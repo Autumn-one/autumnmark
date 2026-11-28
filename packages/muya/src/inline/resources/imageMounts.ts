@@ -99,11 +99,20 @@ export class ImageMounts {
                 return;
         }
         const result = await (typeof request === 'function' ? request() : request);
-        if (!result || signal.aborted)
+        if (!result || signal.aborted || !page.owns(placeholder) || !scope.contains(placeholder))
             return;
+        // A decoded image can be installed during prewarm while its page is detached.
+        if (typeof request !== 'function' && !placeholder.isConnected) {
+            apply(placeholder, result);
+            return;
+        }
         const visible = await page.whenVisible(placeholder, false, signal);
-        if (visible && !signal.aborted && scope.contains(placeholder))
-            page.commit(placeholder, () => apply(placeholder, result));
+        if (visible && !signal.aborted && scope.contains(placeholder)) {
+            await page.queueImageCommit(placeholder, () => {
+                if (scope.contains(placeholder))
+                    apply(placeholder, result);
+            }, signal);
+        }
     }
 
     private _placeholder(id: string, binding: IImageBinding): HTMLElement | null {

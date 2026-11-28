@@ -3,6 +3,14 @@ interface IPreviewWaiter {
     resolve: (visible: boolean) => void;
 }
 
+interface IQueuedPreviewCommit {
+    target: HTMLElement;
+    update: () => void;
+    signal: AbortSignal;
+    resolve: () => void;
+    reject: (reason: unknown) => void;
+}
+
 /** Deferred work belongs to a single generation of a page's block tree. */
 export class PagePreviews {
     private _active = false;
@@ -14,6 +22,8 @@ export class PagePreviews {
     private _cleanup = new Map<() => void, HTMLElement | undefined>();
     private _pauseCallbacks = new Set<() => void>();
     private _visibility: AbortController | undefined;
+    private _commits = new Set<IQueuedPreviewCommit>();
+    private _commitFrame: number | null = null;
 
     constructor(private _root: HTMLElement, private _viewport?: HTMLElement) {}
 
@@ -48,6 +58,55 @@ export class PagePreviews {
         }
     }
 
+    queueImageCommit(target: HTMLElement, update: () => void, signal: AbortSignal): Promise<void> {
+        if (signal.aborted || !this.owns(target))
+            return Promise.resolve();
+        if (!this._viewport) {
+            this.commit(target, update);
+            return Promise.resolve();
+        }
+        return new Promise((resolve, reject) => {
+            this._commits.add({ target, update, signal, resolve, reject });
+            this._scheduleImageCommits();
+        });
+    }
+
+    private _scheduleImageCommits(): void {
+        if (!this._active || this._commitFrame !== null || this._commits.size === 0)
+            return;
+        this._commitFrame = requestAnimationFrame(() => {
+            this._commitFrame = null;
+            this._flushImageCommits();
+            this._scheduleImageCommits();
+        });
+    }
+
+    private _flushImageCommits(): void {
+        if (!this._active)
+            return;
+        // At the top, share the scroll read across the batch so each image
+        // write does not force a new layout before the next image can mount.
+        const atTop = this._viewport?.scrollTop === 0;
+        const deadline = performance.now() + 6;
+        for (const entry of this._commits) {
+            this._commits.delete(entry);
+            try {
+                if (!entry.signal.aborted && this.canCommit(entry.target)) {
+                    if (atTop)
+                        entry.update();
+                    else
+                        this.commit(entry.target, entry.update);
+                }
+                entry.resolve();
+            }
+            catch (error) {
+                entry.reject(error);
+            }
+            if (performance.now() >= deadline)
+                break;
+        }
+    }
+
     setActive(active: boolean): void {
         if (this._disposed || this._active === active)
             return;
@@ -56,6 +115,7 @@ export class PagePreviews {
             this._visibility = new AbortController();
             this._observeRemovals();
             this._scheduleWake();
+            this._scheduleImageCommits();
         }
         else {
             this._visibility?.abort();
@@ -63,6 +123,10 @@ export class PagePreviews {
             this._observer = null;
             this._removals?.disconnect();
             this._removals = null;
+            if (this._commitFrame !== null) {
+                cancelAnimationFrame(this._commitFrame);
+                this._commitFrame = null;
+            }
             for (const pause of this._pauseCallbacks)
                 pause();
         }
@@ -187,5 +251,8 @@ export class PagePreviews {
                 waiter.resolve(false);
         }
         this._waiters.clear();
+        for (const entry of this._commits)
+            entry.resolve();
+        this._commits.clear();
     }
 }

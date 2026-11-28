@@ -3,6 +3,7 @@
 - Added a split editing layout with resizable Markdown source and live preview panes, configurable pane order, and synchronized scrolling.
 - The preview follows the source caret and marks the current block with an orange left-edge bar by default.
 - Large documents prepare their previews in the background so both panes can appear together when switching tabs.
+- Prewarmed tabs can reuse decoded images and batch preview updates to reduce layout work when the tab appears.
 
 ## AutumnMark 0.24.81
 
