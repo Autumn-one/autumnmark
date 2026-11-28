@@ -817,6 +817,22 @@
     },
     "editor": {
       "title": "Editor",
+      "layout": {
+        "title": "Editing layout",
+        "wysiwyg": "WYSIWYG",
+        "split": "Split view",
+        "sourcePosition": "Split view order",
+        "highlightCurrentBlock": "Highlight current block in preview",
+        "highlightStyle": "Preview highlight style",
+        "highlightEdge": "Left edge bar",
+        "highlightLift": "Soft lift",
+        "highlightEdgeColor": "Left edge bar color",
+        "highlightEdgeColorTheme": "Follow theme",
+        "resizePanes": "Resize split panes",
+        "sourceLeft": "Source left, preview right",
+        "sourceRight": "Preview left, source right",
+        "preview": "Markdown preview"
+      },
       "textEditor": {
         "title": "Text Editor",
         "fontSize": "Font size",

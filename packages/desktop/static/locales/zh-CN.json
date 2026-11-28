@@ -817,6 +817,22 @@
     },
     "editor": {
       "title": "编辑器",
+      "layout": {
+        "title": "编辑布局",
+        "wysiwyg": "所见即所得",
+        "split": "双栏",
+        "sourcePosition": "双栏排列",
+        "highlightCurrentBlock": "高亮预览中的当前块",
+        "highlightStyle": "预览高亮样式",
+        "highlightEdge": "左侧细竖条",
+        "highlightLift": "轻浮层",
+        "highlightEdgeColor": "左侧细竖条颜色",
+        "highlightEdgeColorTheme": "跟随主题",
+        "resizePanes": "调整双栏宽度",
+        "sourceLeft": "左侧编辑，右侧预览",
+        "sourceRight": "左侧预览，右侧编辑",
+        "preview": "Markdown 预览"
+      },
       "textEditor": {
         "title": "文本编辑器",
         "fontSize": "字体大小",

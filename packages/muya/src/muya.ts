@@ -265,10 +265,10 @@ export class Muya {
         });
     }
 
-    init(options: { focus?: boolean } = {}) {
+    init(options: { focus?: boolean; plugins?: boolean } = {}) {
         this.runDocumentUpdate(() => this.editor.init({ ...options, focus: !this.isReadOnly && options.focus !== false }));
         this._refreshReadingPresentation();
-        if (Muya.plugins.length) {
+        if (options.plugins !== false) {
             for (const { plugin: Plugin, options: opts } of Muya.plugins)
                 this._uiPlugins[Plugin.pluginName] = new Plugin(this, opts);
         }
@@ -454,6 +454,14 @@ export class Muya {
 
     setContent(content: TState[] | string, autoFocus = false) {
         this.runDocumentUpdate(() => this.editor.setContent(content, autoFocus && !this.isReadOnly));
+        this._refreshReadingPresentation();
+    }
+
+    /** Apply parsed source to a read-only pane, keeping blocks unaffected by small edits. */
+    updatePreviewContent(state: TState[]): void {
+        if (!this.isReadOnly)
+            return;
+        this.runDocumentUpdate(() => this.editor.setContent(state, false, true));
         this._refreshReadingPresentation();
     }
 

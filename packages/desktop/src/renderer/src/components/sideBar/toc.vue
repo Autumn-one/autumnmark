@@ -156,7 +156,7 @@ function startDrag(event: DragEvent) {
   const file = currentFile.value
   if (!target || !file || file.readOnly || !event.dataTransfer) return
   bus.emit('begin-outline-move', (session: OutlineMoveSession) => {
-    drag = { session, source: target.index, fileId: file.id, sourceMode: preferencesStore.sourceCode, toc: toc.value }
+    drag = { session, source: target.index, fileId: file.id, sourceMode: preferencesStore.isSourceMode, toc: toc.value }
   })
   if (!drag) {
     event.preventDefault()
@@ -168,7 +168,7 @@ function startDrag(event: DragEvent) {
 
 function dropTarget(event: DragEvent) {
   if (!drag || drag.fileId !== currentFile.value?.id || currentFile.value.readOnly ||
-      drag.sourceMode !== preferencesStore.sourceCode || drag.toc !== toc.value) return
+      drag.sourceMode !== preferencesStore.isSourceMode || drag.toc !== toc.value) return
   const target = dragRow(event)
   if (!target) return
   const rect = target.row.getBoundingClientRect()

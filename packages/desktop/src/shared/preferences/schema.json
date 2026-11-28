@@ -132,6 +132,33 @@
     "type": "boolean",
     "default": true
   },
+  "editorLayout": {
+    "description": "Editor--Layout for editing Markdown documents.",
+    "enum": ["wysiwyg", "split"],
+    "default": "wysiwyg"
+  },
+  "splitSourcePosition": {
+    "description": "Editor--Side of the Markdown source pane in split view.",
+    "enum": ["left", "right"],
+    "default": "left"
+  },
+  "splitPreviewHighlight": {
+    "description": "Editor--Highlight the block at the source caret in split preview.",
+    "type": "boolean",
+    "default": true
+  },
+  "splitPreviewHighlightStyle": {
+    "description": "Editor--Appearance of the current block highlight in split preview.",
+    "type": "string",
+    "enum": ["edge", "lift"],
+    "default": "edge"
+  },
+  "splitPreviewHighlightEdgeColor": {
+    "description": "Editor--Hex color of the split preview highlight bar. Empty uses the current theme.",
+    "type": "string",
+    "pattern": "^(?:#[0-9a-fA-F]{6})?$",
+    "default": "#f49d1b"
+  },
   "editorLineWidth": {
     "description": "Editor--Defines the maximum editor area width. An empty string or suffixes of ch (characters), px (pixels) or % (percentage) are allowed.",
     "type": "string",

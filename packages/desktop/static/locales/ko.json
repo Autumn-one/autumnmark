@@ -723,6 +723,22 @@
     },
     "editor": {
       "title": "편집기",
+      "layout": {
+        "title": "편집 레이아웃",
+        "wysiwyg": "위지윅",
+        "split": "분할 보기",
+        "sourcePosition": "패널 배치",
+        "highlightCurrentBlock": "미리보기에서 현재 블록 강조",
+        "highlightStyle": "미리보기 강조 스타일",
+        "highlightEdge": "왼쪽 가장자리 막대",
+        "highlightLift": "은은한 그림자",
+        "highlightEdgeColor": "왼쪽 표시줄 색상",
+        "highlightEdgeColorTheme": "테마 따르기",
+        "resizePanes": "분할 창 너비 조정",
+        "sourceLeft": "왼쪽에 소스, 오른쪽에 미리보기",
+        "sourceRight": "왼쪽에 미리보기, 오른쪽에 소스",
+        "preview": "Markdown 미리보기"
+      },
       "textEditor": {
         "title": "텍스트 편집기",
         "fontSize": "글꼴 크기",

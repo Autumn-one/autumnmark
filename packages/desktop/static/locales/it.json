@@ -723,6 +723,22 @@
     },
     "editor": {
       "title": "Editor",
+      "layout": {
+        "title": "Layout di modifica",
+        "wysiwyg": "WYSIWYG",
+        "split": "Vista divisa",
+        "sourcePosition": "Ordine dei riquadri",
+        "highlightCurrentBlock": "Evidenzia il blocco corrente nell’anteprima",
+        "highlightStyle": "Stile di evidenziazione dell’anteprima",
+        "highlightEdge": "Barra sul bordo sinistro",
+        "highlightLift": "Rilievo leggero",
+        "highlightEdgeColor": "Colore della barra a sinistra",
+        "highlightEdgeColorTheme": "Segui il tema",
+        "resizePanes": "Ridimensiona i riquadri",
+        "sourceLeft": "Sorgente a sinistra, anteprima a destra",
+        "sourceRight": "Anteprima a sinistra, sorgente a destra",
+        "preview": "Anteprima Markdown"
+      },
       "textEditor": {
         "title": "Editor di testo",
         "fontSize": "Dimensione caratteri",

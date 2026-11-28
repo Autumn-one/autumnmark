@@ -37,6 +37,37 @@ test('Pine Ink is the default light theme and renders its paper and heading colo
   }
 })
 
+test('the split source pane keeps its theme background and syntax colors', async() => {
+  const { app, page } = await launchWithMarkdown('# Heading\n\nPlain text\n', {
+    preferences: { language: 'en', editorLayout: 'split', theme: 'pine-ink', followSystemTheme: false }
+  })
+  try {
+    const source = page.locator('.split-view .source-code')
+    const previewPane = page.locator('.split-preview-pane')
+    const text = source.locator('.CodeMirror-line').filter({ hasText: 'Plain text' })
+    await expect(source).toHaveCSS('background-color', 'rgb(250, 247, 239)')
+    await expect(text).toHaveCSS('color', 'rgb(48, 60, 53)')
+    await expect(source.locator('.cm-header')).toHaveCSS('color', 'rgb(37, 93, 79)')
+    await expect(source.locator('.CodeMirror-cursor').first()).toHaveCSS('border-left-color', 'rgb(48, 60, 53)')
+    await expect(previewPane).toHaveCSS('background-color', 'rgb(250, 247, 239)')
+
+    await clickMenuById(app, 'light')
+    await expect(source).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await expect(text).toHaveCSS('color', 'rgb(77, 77, 77)')
+
+    await clickMenuById(app, 'graphite')
+    await expect(source).toHaveCSS('background-color', 'rgb(247, 247, 247)')
+    await expect(text).toHaveCSS('color', 'rgb(0, 0, 0)')
+
+    await clickMenuById(app, 'violet-diary')
+    await expect(source).toHaveCSS('background-color', 'rgb(34, 30, 46)')
+    await expect(previewPane).toHaveCSS('background-color', 'rgb(34, 30, 46)')
+    await expect(text).toHaveCSS('color', 'rgb(244, 241, 237)')
+  } finally {
+    await app.close()
+  }
+})
+
 test('Violet Diary is a built-in dark theme with distinct section and subsection headings', async() => {
   const markdown = '# 山间手记\n\n## 雾起之前\n\n### 溪边小径\n\n归途随记\n----'
   const { app, page } = await launchWithMarkdown(markdown, {

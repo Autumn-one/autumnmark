@@ -26,6 +26,7 @@
           :cursor="cursor"
           :muya-index-cursor="muyaIndexCursor"
           :source-code="sourceCode && !currentFile?.readOnly"
+          :split-source-position="editorLayout === 'split' ? splitSourcePosition : undefined"
           :show-tab-bar="showTabBar"
           :text-direction="textDirection"
           :platform="platform"
@@ -154,7 +155,7 @@ const preferredHistoryType = ref<'document' | 'theme' | null>(null)
 
 const { windowActive, platform, init } = storeToRefs(mainStore)
 const { showTabBar } = storeToRefs(layoutStore)
-const { sourceCode, theme, customCss, textDirection, zoom } = storeToRefs(preferencesStore)
+const { isSourceMode: sourceCode, editorLayout, splitSourcePosition, theme, customCss, textDirection, zoom } = storeToRefs(preferencesStore)
 const { currentFile } = storeToRefs(editorStore)
 const lastNote = ref('')
 const currentDrawing = computed(() => !!currentFile.value && isDrawingPath(currentFile.value.pathname || currentFile.value.filename))

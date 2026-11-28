@@ -68,6 +68,7 @@ export const useListenForMainStore = defineStore('listenForMain', () => {
     const preferences = usePreferencesStore()
     const toggle = (name: unknown): void => {
       if (name !== 'sourceCode' && name !== 'typewriter' && name !== 'focus') return
+      if (name === 'sourceCode' && preferences.editorLayout === 'split') return
       const file = useEditorStore().currentFile
       if (!file?.readOnly && !file?.modeChanging) {
         preferences[name] = !preferences[name]

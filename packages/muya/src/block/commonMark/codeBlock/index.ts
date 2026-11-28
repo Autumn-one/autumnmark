@@ -75,9 +75,10 @@ class CodeBlock extends Parent {
 
         const language = codeFenceLanguage(lang ?? '');
         if (language && !codeBlock._renderedGrammar) {
+            const waitForViewport = muya.isReadOnly && !!muya.options.scrollViewport;
             requestAnimationFrame(async () => {
                 const page = codeBlock.previewScope;
-                if (!page || await page.whenVisible(codeBlock.domNode!))
+                if (!page || await page.whenVisible(codeBlock.domNode!, waitForViewport))
                     codeBlock._renderLanguage();
             });
         }

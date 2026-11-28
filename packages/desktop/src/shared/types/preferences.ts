@@ -43,6 +43,11 @@ export interface UserPreferences extends RecoveryPreferences {
   fileSortOrder: 'asc' | 'desc'
   defaultOpenMode: 'edit' | 'read'
   language: string
+  editorLayout: 'wysiwyg' | 'split'
+  splitSourcePosition: 'left' | 'right'
+  splitPreviewHighlight: boolean
+  splitPreviewHighlightStyle: 'edge' | 'lift'
+  splitPreviewHighlightEdgeColor: string
   editorFontFamily: string
   fontSize: number
   lineHeight: number

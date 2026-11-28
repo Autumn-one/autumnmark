@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path'
 import { parse, compileScript } from 'vue/compiler-sfc'
 import ts from 'typescript'
 import { ref, shallowRef } from 'vue'
+import { MarkdownParserWorker } from '@/services/markdownParserWorker'
 import {
   findMarkdownHeadingLine,
   getMarkdownHeadingLines,
@@ -69,7 +70,7 @@ const loadComponent = (deps: Record<string, unknown>) => {
       useEditorStore, usePreferencesStore, storeToRefs, codeMirror,
       setCursorAtFirstLine, setTextDirection, getWordCount, adjustCursor, bus,
       oneDarkThemes, railscastsThemes, findMarkdownHeadingLine, getMarkdownHeadingLines, scrollSourceEditorToLine,
-      registerSourceView, captureSourceHistory, restoreSourceHistory } = __deps
+      registerSourceView, captureSourceHistory, restoreSourceHistory, MarkdownParserWorker } = __deps
     ${js}
     return module.exports`
   ) as (deps: Record<string, unknown>, exports: object, module: object) => SetupModule
@@ -86,6 +87,7 @@ const makeDeps = (over: Record<string, unknown> = {}) => ({
   registerSourceView: () => {},
   captureSourceHistory: () => {},
   restoreSourceHistory: () => {},
+  MarkdownParserWorker,
   ref,
   shallowRef,
   watch: () => {},

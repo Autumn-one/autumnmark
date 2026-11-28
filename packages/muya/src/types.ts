@@ -127,6 +127,8 @@ export interface IMuyaOptions {
     resolveImagePreview?: (src: string, documentPathname?: string) => { key: string; load: (signal?: AbortSignal) => Promise<string> } | undefined;
     deferOffscreenPreviews?: boolean;
     deferOffscreenBlockLayout?: boolean;
+    /** Host viewport when scrolling belongs to an ancestor of the editor root. */
+    scrollViewport?: HTMLElement;
     embeddedDrawing?: {
         preview: (source: string, signal?: AbortSignal) => Promise<string>;
         open: (source: string, index: number) => void;

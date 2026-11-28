@@ -723,6 +723,22 @@
     },
     "editor": {
       "title": "エディタ",
+      "layout": {
+        "title": "編集レイアウト",
+        "wysiwyg": "WYSIWYG",
+        "split": "分割表示",
+        "sourcePosition": "ペインの配置",
+        "highlightCurrentBlock": "プレビューで現在のブロックを強調表示",
+        "highlightStyle": "プレビューの強調表示スタイル",
+        "highlightEdge": "左端の細いバー",
+        "highlightLift": "控えめな浮き上がり",
+        "highlightEdgeColor": "左端のバーの色",
+        "highlightEdgeColorTheme": "テーマに従う",
+        "resizePanes": "分割ペインの幅を調整",
+        "sourceLeft": "左にソース、右にプレビュー",
+        "sourceRight": "左にプレビュー、右にソース",
+        "preview": "Markdown プレビュー"
+      },
       "textEditor": {
         "title": "テキストエディタ",
         "fontSize": "フォントサイズ",

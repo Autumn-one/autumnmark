@@ -723,6 +723,22 @@
     },
     "editor": {
       "title": "Editor",
+      "layout": {
+        "title": "Layout de edição",
+        "wysiwyg": "WYSIWYG",
+        "split": "Vista dividida",
+        "sourcePosition": "Ordem dos painéis",
+        "highlightCurrentBlock": "Realçar o bloco atual na pré-visualização",
+        "highlightStyle": "Estilo de realce da pré-visualização",
+        "highlightEdge": "Barra na margem esquerda",
+        "highlightLift": "Relevo suave",
+        "highlightEdgeColor": "Cor da barra à esquerda",
+        "highlightEdgeColorTheme": "Seguir o tema",
+        "resizePanes": "Redimensionar painéis divididos",
+        "sourceLeft": "Código à esquerda, pré-visualização à direita",
+        "sourceRight": "Pré-visualização à esquerda, código à direita",
+        "preview": "Pré-visualização de Markdown"
+      },
       "textEditor": {
         "title": "Editor de Texto",
         "fontSize": "Tamanho da fonte",

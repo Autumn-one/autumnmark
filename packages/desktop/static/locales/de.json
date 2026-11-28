@@ -723,6 +723,22 @@
     },
     "editor": {
       "title": "Editor",
+      "layout": {
+        "title": "Bearbeitungslayout",
+        "wysiwyg": "WYSIWYG",
+        "split": "Geteilte Ansicht",
+        "sourcePosition": "Anordnung der Ansichten",
+        "highlightCurrentBlock": "Aktuellen Block in der Vorschau hervorheben",
+        "highlightStyle": "Hervorhebungsstil der Vorschau",
+        "highlightEdge": "Schmale Leiste links",
+        "highlightLift": "Leicht erhöht",
+        "highlightEdgeColor": "Farbe der linken Markierungsleiste",
+        "highlightEdgeColorTheme": "Designfarbe verwenden",
+        "resizePanes": "Breite der geteilten Bereiche anpassen",
+        "sourceLeft": "Quelltext links, Vorschau rechts",
+        "sourceRight": "Vorschau links, Quelltext rechts",
+        "preview": "Markdown-Vorschau"
+      },
       "textEditor": {
         "title": "Texteditor",
         "fontSize": "Schriftgröße",

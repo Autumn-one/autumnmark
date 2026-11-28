@@ -26,6 +26,7 @@ import type { IFileState, FileChangePayload, FileNotification, FileWordCount, Li
 import type { SaveDocumentResult } from '@shared/types/ipc'
 import { isDrawingPath } from '@shared/drawing'
 import { drawingDialog, drawingEditorTabs, preserveDrawingFocus } from '@/services/drawingEditors'
+import { LARGE_TAB_MARKDOWN_CHARS } from '@/services/tabPrewarm'
 import {
   finishTabSwitchSync,
   forgetTabSwitchVisit,
@@ -127,6 +128,14 @@ interface SelectionFormat {
 }
 
 export type PrepareTabActivation = (file: IFileState, isPending: () => boolean) => Promise<void> | undefined
+
+let splitTabActivation: {
+  canActivateImmediately: (file: IFileState) => boolean
+  prepareTabActivation: PrepareTabActivation
+} | null = null
+export const setSplitTabActivation = (value: typeof splitTabActivation): void => {
+  splitTabActivation = value
+}
 
 export interface EditorState {
   currentFile: IFileState | null
@@ -726,6 +735,16 @@ export const useEditorStore = defineStore('editor', {
       })
     },
 
+    SELECT_TAB_BY_SHORTCUT(file: IFileState): void {
+      if (splitTabActivation && usePreferencesStore().editorLayout === 'split' &&
+        file.markdown.length >= LARGE_TAB_MARKDOWN_CHARS && !file.readOnly &&
+        !isDrawingPath(file.pathname || file.filename) && !splitTabActivation.canActivateImmediately(file)) {
+        this.SELECT_TAB_AFTER_PAINT(file.id, splitTabActivation.prepareTabActivation)
+      } else {
+        this.UPDATE_CURRENT_FILE(file)
+      }
+    },
+
     UPDATE_CURRENT_FILE(currentFile: IFileState): void {
       this.pendingTabSelection = null
       const oldCurrentFile = this.currentFile
@@ -735,7 +754,7 @@ export const useEditorStore = defineStore('editor', {
           currentFile
         const nextIsDrawing = isDrawingPath(pathname || currentFile.filename)
         const prevIsDrawing = !!oldCurrentFile && isDrawingPath(oldCurrentFile.pathname || oldCurrentFile.filename)
-        const sourceCodeActive = usePreferencesStore().sourceCode && !readOnly
+        const sourceCodeActive = usePreferencesStore().isSourceMode && !readOnly
         startTabSwitchTrace({
           toId: id,
           fromId: oldCurrentFile?.id ?? null,
@@ -1019,7 +1038,7 @@ export const useEditorStore = defineStore('editor', {
         return
       }
 
-      this.UPDATE_CURRENT_FILE(nextTab)
+      this.SELECT_TAB_BY_SHORTCUT(nextTab)
     },
 
     SET_OPEN_INTENT(pathname: string, focus: boolean, preview = false): void {
@@ -1152,7 +1171,7 @@ export const useEditorStore = defineStore('editor', {
         console.error(`Cannot find tab by index="${nextTabIndex}".`)
         return
       }
-      this.UPDATE_CURRENT_FILE(nextTab)
+      this.SELECT_TAB_BY_SHORTCUT(nextTab)
     },
 
     NEW_UNTITLED_TAB({ markdown = '', selected = true }: { markdown?: string; selected?: boolean }): void {

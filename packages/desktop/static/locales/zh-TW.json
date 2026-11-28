@@ -759,6 +759,22 @@
     },
     "editor": {
       "title": "編輯器",
+      "layout": {
+        "title": "編輯版面",
+        "wysiwyg": "所見即所得",
+        "split": "雙欄",
+        "sourcePosition": "雙欄排列",
+        "highlightCurrentBlock": "醒目標示預覽中的目前區塊",
+        "highlightStyle": "預覽醒目樣式",
+        "highlightEdge": "左側細直條",
+        "highlightLift": "輕浮層",
+        "highlightEdgeColor": "左側細直條顏色",
+        "highlightEdgeColorTheme": "跟隨主題",
+        "resizePanes": "調整雙欄寬度",
+        "sourceLeft": "左側編輯，右側預覽",
+        "sourceRight": "左側預覽，右側編輯",
+        "preview": "Markdown 預覽"
+      },
       "textEditor": {
         "title": "文字編輯器",
         "fontSize": "字型大小",

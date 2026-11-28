@@ -39,6 +39,11 @@ export interface PreferencesState {
   language: string
   showPandocConvert: boolean
 
+  editorLayout: UserPreferences['editorLayout']
+  splitSourcePosition: UserPreferences['splitSourcePosition']
+  splitPreviewHighlight: boolean
+  splitPreviewHighlightStyle: UserPreferences['splitPreviewHighlightStyle']
+  splitPreviewHighlightEdgeColor: string
   editorFontFamily: string
   fontSize: number
   lineHeight: number
@@ -176,6 +181,11 @@ export const usePreferencesStore = defineStore('preferences', {
     language: 'en',
     showPandocConvert: false,
 
+    editorLayout: 'wysiwyg',
+    splitSourcePosition: 'left',
+    splitPreviewHighlight: true,
+    splitPreviewHighlightStyle: 'edge',
+    splitPreviewHighlightEdgeColor: '#f49d1b',
     editorFontFamily: 'Open Sans',
     fontSize: 16,
     lineHeight: 1.6,
@@ -277,11 +287,13 @@ export const usePreferencesStore = defineStore('preferences', {
   }),
 
   getters: {
-    getAll: (state): PreferencesState => state
+    getAll: (state): PreferencesState => state,
+    isSourceMode: (state): boolean => state.sourceCode || state.editorLayout === 'split'
   },
 
   actions: {
     SET_USER_PREFERENCE(preference: Partial<PreferencesState> | Record<string, unknown>): void | Promise<void> {
+      const previousLayout = this.editorLayout
       Object.keys(preference).forEach((key) => {
         const incoming = (preference as Record<string, unknown>)[key]
         if (
@@ -291,6 +303,7 @@ export const usePreferencesStore = defineStore('preferences', {
           ;(this as unknown as Record<string, unknown>)[key] = incoming
         }
       })
+      if (this.editorLayout !== previousLayout) this.sourceCode = false
 
       const lang = (preference as { language?: string }).language
       if (lang && lang !== getCurrentLanguage()) {

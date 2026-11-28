@@ -12,6 +12,8 @@
       <div
         ref="documentBody"
         class="document-body"
+        :class="{ 'split-view': showSplitPreview, 'source-right': splitSourcePosition === 'right', 'split-resizing': splitResizing }"
+        :style="{ '--split-source-ratio': splitSourceRatio }"
         :data-document-id="store.currentFile?.id"
       >
         <editor
@@ -36,6 +38,32 @@
           :text-direction="textDirection"
           @heading-link="headingLink = $event"
           @edit-embedded-image="handleImage"
+        />
+        <split-preview
+          v-if="showSplitPreview && store.currentFile"
+          ref="splitPreviewView"
+          :document-id="store.currentFile.id"
+          :pathname="store.currentFile.pathname"
+          :markdown="markdown"
+          :text-direction="textDirection"
+          :get-source-view="sourceEditor?.getScrollView"
+        />
+        <div
+          v-if="showSplitPreview"
+          class="split-resize-handle"
+          role="separator"
+          tabindex="0"
+          aria-orientation="vertical"
+          :aria-label="t('preferences.editor.layout.resizePanes')"
+          :aria-valuemin="Math.round(minPaneRatio * 100)"
+          :aria-valuemax="Math.round((1 - minPaneRatio) * 100)"
+          :aria-valuenow="Math.round(leftPaneRatio * 100)"
+          @pointerdown="startSplitResize"
+          @pointermove="moveSplitResize"
+          @pointerup="endSplitResize"
+          @pointercancel="endSplitResize"
+          @lostpointercapture="endSplitResize"
+          @keydown.left.right.home.end.prevent="resizeSplitWithKeyboard"
         />
         <template v-for="file in drawingTabs" :key="file.id">
           <drawing-canvas
@@ -97,7 +125,7 @@
 <script setup lang="ts">
 import { MIN_EDITOR_WIDTH } from '@/util/editorLayout'
 import Tabs from './tabs.vue'
-import { computed, defineAsyncComponent, ref, shallowRef, shallowReactive, watch, watchEffect } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, shallowReactive, watch } from 'vue'
 import { embedDocumentImages, imagePasteJobs } from '@/services/pastedImages'
 import { t } from '@/i18n'
 import DocumentStatistics from '../titleBar/documentStatistics.vue'
@@ -106,7 +134,7 @@ import { imageDestinationEdits, isInlineImage } from '@/util/documentImages'
 import { isDrawingPath, isDrawingReference } from '@/util/drawingPaths'
 import type { EditMarkdown } from '@shared/markdownEdits'
 import { findDocumentImages, type IEmbeddedImageEdit, type IUpdateEmbeddedDrawingParams } from '@muyajs/core'
-import { useEditorStore, type PrepareTabActivation } from '@/store/editor'
+import { setSplitTabActivation, useEditorStore, type PrepareTabActivation } from '@/store/editor'
 import { documentVideos } from '@/util/videoAttachments'
 import EmbeddedImageDialog from './embeddedImageDialog.vue'
 import { dragOriginal, showImageMenu, type EmbeddedTab, reportImageError } from '@/util/embeddedImageActions'
@@ -115,10 +143,13 @@ import type { HeadingLinkRequest } from '@/util/headingLinks'
 import Editor from './editor.vue'
 import SourceCode from './sourceCode.vue'
 import TabNotifications from './notifications.vue'
+import { useSplitResize } from './useSplitResize'
 import { drawingEditorTabs } from '@/services/drawingEditors'
 import { LARGE_TAB_MARKDOWN_CHARS } from '@/services/tabPrewarm'
 import type { IFileState } from '@shared/types/files'
+import type { UserPreferences } from '@shared/types/preferences'
 const DrawingCanvas = defineAsyncComponent(() => import('@/components/drawingCanvas.vue'))
+const SplitPreview = defineAsyncComponent(() => import('./splitPreview.vue'))
 
 const props = defineProps<{
   markdown: string
@@ -126,6 +157,7 @@ const props = defineProps<{
   cursor: unknown
   muyaIndexCursor?: unknown
   sourceCode: boolean
+  splitSourcePosition?: UserPreferences['splitSourcePosition']
   showTabBar: boolean
   textDirection: string
   platform: string
@@ -155,11 +187,32 @@ const loadingTab = computed(() => {
   return file && file.markdown.length >= LARGE_TAB_MARKDOWN_CHARS &&
     !isDrawingPath(file.pathname || file.filename) ? file : undefined
 })
-// Release the outgoing editor before the synchronous file-changed listener restores focus.
-watchEffect(() => {
-  if (documentBody.value) documentBody.value.inert = !!loadingTab.value
-}, { flush: 'sync' })
 const currentDrawing = computed(() => !!store.currentFile && isDrawingPath(store.currentFile.pathname || store.currentFile.filename))
+const showSplitPreview = computed(() => !!props.splitSourcePosition && props.sourceCode && !currentDrawing.value)
+let focusedSource: HTMLElement | undefined
+// Release inert before file-changed runs. CodeMirror keeps the same input across document swaps.
+watch([documentBody, loadingTab], ([body, loading]) => {
+  if (!body) return
+  if (loading && !body.inert && showSplitPreview.value) {
+    const focused = document.activeElement
+    if (focused instanceof HTMLElement && body.contains(focused) && focused.closest('.source-code')) {
+      focusedSource = focused
+    }
+  }
+  body.inert = !!loading
+  if (!loading && focusedSource) {
+    const input = focusedSource
+    focusedSource = undefined
+    void nextTick(() => {
+      if (!body.inert && input.isConnected && document.activeElement === document.body) input.focus({ preventScroll: true })
+    })
+  }
+}, { flush: 'sync' })
+const {
+  sourceRatio: splitSourceRatio, leftRatio: leftPaneRatio, minPaneRatio, resizing: splitResizing,
+  startResize: startSplitResize, moveResize: moveSplitResize, endResize: endSplitResize,
+  resizeWithKeyboard: resizeSplitWithKeyboard
+} = useSplitResize(documentBody, showSplitPreview, () => props.splitSourcePosition === 'right')
 const drawingTabs = computed(() => store.tabs.filter(file => isDrawingPath(file.pathname || file.filename)))
 const openedDrawings = shallowReactive(new Set<string>())
 watch(() => store.currentFile?.id, id => {
@@ -170,14 +223,19 @@ watch(drawingTabs, files => {
 })
 const sourceEditor = ref<InstanceType<typeof SourceCode> | null>(null)
 const renderedEditor = ref<InstanceType<typeof Editor> | null>(null)
+const splitPreviewView = ref<InstanceType<typeof SplitPreview> | null>(null)
 const canActivateImmediately = (file: IFileState): boolean => {
+  if (showSplitPreview.value) return splitPreviewView.value?.canActivateImmediately(file) ?? false
   if (props.sourceCode && !file.readOnly && !file.modeChanging && !isDrawingPath(file.pathname || file.filename)) {
     return sourceEditor.value?.canActivateImmediately(file.id, file.markdown) ?? false
   }
   return renderedEditor.value?.canActivateImmediately(file) ?? false
 }
-const prepareTabActivation: PrepareTabActivation = (file, isPending) =>
-  renderedEditor.value?.prepareTabActivation(file, isPending)
+const prepareTabActivation: PrepareTabActivation = (file, isPending) => props.sourceCode
+  ? splitPreviewView.value?.prepareTabActivation(file, isPending)
+  : renderedEditor.value?.prepareTabActivation(file, isPending)
+onMounted(() => setSplitTabActivation({ canActivateImmediately, prepareTabActivation }))
+onBeforeUnmount(() => setSplitTabActivation(null))
 const activeEditor = computed(() => props.sourceCode ? sourceEditor.value : renderedEditor.value)
 const readMarkdown = (id: string): string | undefined => activeEditor.value?.readMarkdown(id)
 const drawingInsertion = (id: string) => activeEditor.value?.drawingInsertion(id)
@@ -339,6 +397,53 @@ watch([() => props.sourceCode, () => store.currentFile?.id, () => store.currentF
   container-type: inline-size;
   height: 100%;
   overflow: hidden;
+}
+.split-view {
+  --split-source-width: calc((100% - 1px) * var(--split-source-ratio, 0.5));
+  display: grid;
+  grid-template-columns: var(--split-source-width) 1px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'source divider preview';
+  direction: ltr;
+  background: var(--editorColor10);
+}
+.split-view.source-right {
+  grid-template-columns: minmax(0, 1fr) 1px var(--split-source-width);
+  grid-template-areas: 'preview divider source';
+}
+.split-view > .source-code {
+  grid-area: source;
+}
+.split-view > .split-preview-pane {
+  grid-area: preview;
+  background: var(--editorBgColor);
+}
+.split-resize-handle {
+  position: relative;
+  z-index: 2;
+  grid-area: divider;
+  justify-self: center;
+  width: 11px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.split-resize-handle::before {
+  position: absolute;
+  inset: 0 5px;
+  background: var(--editorColor10);
+  content: '';
+}
+.split-resize-handle:hover::before,
+.split-resize-handle:focus-visible::before,
+.split-resizing > .split-resize-handle::before {
+  background: var(--themeColor);
+}
+.split-resize-handle:focus-visible::before {
+  inset-inline: 4px;
+}
+.split-resizing {
+  cursor: col-resize;
+  user-select: none;
 }
 .document-loading {
   position: absolute;

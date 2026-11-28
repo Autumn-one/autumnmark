@@ -2,11 +2,13 @@ import type { IMarkdownToStateOptions, IParsedMarkdown } from '@muyajs/core/stat
 import type { MarkdownParseReply, MarkdownParseRequest } from './markdownParser.worker'
 import { measureMarkdownWorkerParse } from './tabSwitchPerf'
 
+type ParsedMarkdown = IParsedMarkdown & Pick<MarkdownParseReply, 'offsets' | 'outline'>
+
 interface ParseJob {
   request: MarkdownParseRequest
   optionsKey: string
-  promise: Promise<IParsedMarkdown | null>
-  resolve: (result: IParsedMarkdown | null) => void
+  promise: Promise<ParsedMarkdown | null>
+  resolve: (result: ParsedMarkdown | null) => void
 }
 
 export class MarkdownParserWorker {
@@ -36,17 +38,17 @@ export class MarkdownParserWorker {
     }
   }
 
-  parse(markdown: string, options: IMarkdownToStateOptions): Promise<IParsedMarkdown | null> {
+  parse(markdown: string, options: IMarkdownToStateOptions, projection?: MarkdownParseRequest['projection']): Promise<ParsedMarkdown | null> {
     const ready = this.start()
     if (!ready) return Promise.resolve(null)
     const optionsKey = JSON.stringify(options)
     const existing = [this._running, this._queued, this._completed]
-      .find(job => job?.request.markdown === markdown && job.optionsKey === optionsKey)
+      .find(job => job?.request.markdown === markdown && job.optionsKey === optionsKey && job.request.projection === projection)
     if (existing) return existing.promise
 
     let resolve!: ParseJob['resolve']
-    const promise = new Promise<IParsedMarkdown | null>(settle => { resolve = settle })
-    const job = { request: { id: ++this._nextId, markdown, options }, optionsKey, promise, resolve }
+    const promise = new Promise<ParsedMarkdown | null>(settle => { resolve = settle })
+    const job = { request: { id: ++this._nextId, markdown, options, ...(projection ? { projection } : {}) }, optionsKey, promise, resolve }
     if (this._running) {
       // Parsing a document runs to completion on the worker. Keep only the latest request waiting behind it.
       this._queued?.resolve(null)
@@ -76,11 +78,11 @@ export class MarkdownParserWorker {
     const job = this._running
     if (!job || reply.id !== job.request.id) return
     this._running = null
-    if (reply.state) {
+    if (reply.state || reply.outline) {
       const { markdown, options } = job.request
       this._completed = job
       measureMarkdownWorkerParse(this._startedAt)
-      job.resolve({ markdown, options, state: reply.state })
+      job.resolve({ markdown, options, state: reply.state ?? [], offsets: reply.offsets, outline: reply.outline })
     } else {
       job.resolve(null)
     }

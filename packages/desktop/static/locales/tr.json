@@ -723,6 +723,22 @@
     },
     "editor": {
       "title": "Düzenleyici",
+      "layout": {
+        "title": "Düzenleme yerleşimi",
+        "wysiwyg": "WYSIWYG",
+        "split": "Bölünmüş görünüm",
+        "sourcePosition": "Bölme sırası",
+        "highlightCurrentBlock": "Önizlemede geçerli bloğu vurgula",
+        "highlightStyle": "Önizleme vurgu stili",
+        "highlightEdge": "Sol kenar çubuğu",
+        "highlightLift": "Hafif gölge",
+        "highlightEdgeColor": "Sol kenar çubuğunun rengi",
+        "highlightEdgeColorTheme": "Temayı izle",
+        "resizePanes": "Bölmelerin genişliğini ayarla",
+        "sourceLeft": "Kaynak solda, önizleme sağda",
+        "sourceRight": "Önizleme solda, kaynak sağda",
+        "preview": "Markdown önizlemesi"
+      },
       "textEditor": {
         "title": "Metin Düzenleyici",
         "fontSize": "Yazı tipi boyutu",

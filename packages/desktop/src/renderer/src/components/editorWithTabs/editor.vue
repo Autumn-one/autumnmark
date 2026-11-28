@@ -76,7 +76,7 @@
 
 <script setup lang="ts">
 import { capturedRenderedScrollAnchor, registerRenderedViewState, documentViewChanged } from '@/services/documentViewState'
-import { TabPrewarmScheduler } from '@/services/tabPrewarm'
+import { LARGE_TAB_MARKDOWN_CHARS, TabPrewarmScheduler } from '@/services/tabPrewarm'
 import { getActivationTimer, markTabSwitchEditor, markTabSwitchScroll, markTabSwitchToc } from '@/services/tabSwitchPerf'
 
 import {
@@ -270,7 +270,7 @@ const {
 
   typewriter: typewriterPreference,
   focus: focusPreference,
-  sourceCode: sourceCodePreference
+  isSourceMode: sourceCodePreference
 } = storeToRefs(preferencesStore)
 
 const { currentFile, tabs } = storeToRefs(editorStore)
@@ -282,6 +282,7 @@ let releaseViewState: (() => void) | undefined
 let renderedDocumentId: string | null = null
 let lastWysiwygDocumentId: string | null = null
 let renderedMarkdown = ''
+let deferredWysiwyg = false
 let prewarmScheduler: TabPrewarmScheduler | null = null
 
 const isDocPoolEnabled = (): boolean =>
@@ -1974,6 +1975,13 @@ const setMarkdownToEditor = (payload: unknown) => {
     captureBlockViews()
     const targetId = id ?? currentFile.value?.id ?? null
     const nextMarkdown = newMarkdown ?? ''
+    deferredWysiwyg = sourceCode.value && nextMarkdown.length >= LARGE_TAB_MARKDOWN_CHARS
+    if (deferredWysiwyg) {
+      renderedDocumentId = null
+      lastWysiwygDocumentId = targetId
+      renderedMarkdown = nextMarkdown
+      return
+    }
     if (targetId) {
       editor.value.bindActiveDocument(targetId, nextMarkdown, documentContextFor(targetId, currentFile.value?.pathname))
     }
@@ -2057,6 +2065,13 @@ const handleFileChange = (payload: unknown) => {
 
   if (typeof newMarkdown === 'string') {
     const sameTabSourceHandoff = isSourceModeHandoff && !!id && lastWysiwygDocumentId === id
+    if (sameTabSourceHandoff && deferredWysiwyg) {
+      // A document opened in source mode still needs an undo baseline at the handoff.
+      editor.value.bindActiveDocument(id, renderedMarkdown, documentContextFor(id, resolvedPathname))
+      editor.value.setContent(renderedMarkdown)
+      resetSyntheticHistory(id, editor.value.getMarkdown())
+    }
+    deferredWysiwyg = false
     const poolEnabled = isDocPoolEnabled()
     if (!poolEnabled || isReload || sameTabSourceHandoff) {
       captureBlockViews()
@@ -2383,9 +2398,10 @@ onMounted(() => {
   Muya.use(TableDragBar)
   Muya.use(TableRowColumMenu)
 
+  deferredWysiwyg = sourceCode.value && (props.markdown?.length ?? 0) >= LARGE_TAB_MARKDOWN_CHARS
   const options: Partial<IMuyaOptions> = {
     focusMode: focus.value,
-    markdown: props.markdown,
+    markdown: deferredWysiwyg ? '' : props.markdown,
     readOnly: !!currentFile.value?.readOnly,
     locale: getMuyaLocale(language.value),
     preferLooseListItem: preferLooseListItem.value,
@@ -2501,7 +2517,7 @@ onMounted(() => {
   // Keep the engine outside Vue proxies: DOM/block identity is required by rendering.
   const muya = markRaw(new Muya(ele, options))
   const initialFile = currentFile.value
-  if (initialFile?.id) {
+  if (initialFile?.id && !deferredWysiwyg) {
     muya.bindActiveDocument(
       initialFile.id,
       initialFile.markdown ?? '',
@@ -2522,17 +2538,17 @@ onMounted(() => {
   registerDocumentView((value) => muya.setReadOnly(value))
   // The first document's content is set via constructor options, so no
   // `file-loaded` / `setMarkdownToEditor` runs for it — seed its TOC here.
-  editorStore.UPDATE_TOC(muya.getTOC())
+  if (!deferredWysiwyg) editorStore.UPDATE_TOC(muya.getTOC())
 
   // Seed the mount-loaded document before its first edit so pristine content maps to ID 0.
-  if (currentFile.value?.id) {
+  if (currentFile.value?.id && !deferredWysiwyg) {
     knownTabIds.add(currentFile.value.id)
     getSyntheticHistory(currentFile.value.id, muya.getMarkdown())
   }
 
   const container = getScrollContainer()!
-  renderedDocumentId = currentFile.value?.id ?? null
-  lastWysiwygDocumentId = renderedDocumentId
+  lastWysiwygDocumentId = currentFile.value?.id ?? null
+  renderedDocumentId = deferredWysiwyg ? null : lastWysiwygDocumentId
   renderedMarkdown = currentFile.value?.markdown ?? ''
   releaseViewState = registerRenderedViewState({ documentId: () => renderedDocumentId, markdown: () => renderedMarkdown, view: { engine: muya, container, refreshToc: () => editorStore.UPDATE_TOC(muya.getTOC()) } })
   prewarmScheduler = new TabPrewarmScheduler({

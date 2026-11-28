@@ -723,6 +723,22 @@
     },
     "editor": {
       "title": "Editor",
+      "layout": {
+        "title": "Bewerkingsindeling",
+        "wysiwyg": "WYSIWYG",
+        "split": "Gesplitste weergave",
+        "sourcePosition": "Volgorde van de panelen",
+        "highlightCurrentBlock": "Huidig blok markeren in voorbeeld",
+        "highlightStyle": "Markeringsstijl in voorbeeld",
+        "highlightEdge": "Smalle balk aan de linkerrand",
+        "highlightLift": "Licht verhoogd",
+        "highlightEdgeColor": "Kleur van de linkerbalk",
+        "highlightEdgeColorTheme": "Thema volgen",
+        "resizePanes": "Breedte van de panelen aanpassen",
+        "sourceLeft": "Bron links, voorbeeld rechts",
+        "sourceRight": "Voorbeeld links, bron rechts",
+        "preview": "Markdown-voorbeeld"
+      },
       "textEditor": {
         "title": "Teksteditor",
         "fontSize": "Lettergrootte",

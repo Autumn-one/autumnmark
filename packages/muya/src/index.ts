@@ -31,6 +31,7 @@ export type { ITocItem } from './state/getTOC';
 export { getMarkdownOutline, getStateSections } from './state/markdownOutline';
 export { MarkdownToHtml } from './state/markdownToHtml';
 export type { IExportHeading, IHtmlExport, IHtmlExportOptions } from './state/markdownToHtml';
+export { parseMarkdownWithSourceOffsets } from './state/markdownToState';
 export { renderToStaticHTML } from './state/renderToStaticHTML';
 export type { IRenderToStaticHTMLOptions } from './state/renderToStaticHTML';
 export type { TState } from './state/types';

@@ -134,7 +134,7 @@ class AppMenu {
   }
 
   addEditorMenu(window: BrowserWindow, options: AddEditorMenuOptions = {}): void {
-    const isSourceMode = !!options.sourceCodeModeEnabled
+    const isSourceMode = !!options.sourceCodeModeEnabled || this._preferences.getItem('editorLayout') === 'split'
     const { windowMenus } = this
     const entry = this._buildEditorMenu()
     windowMenus.set(window.id, entry)

@@ -206,7 +206,7 @@ class WindowSession {
       watch(
         () => [
           this._editor.currentFile?.id,
-          this._preferences.sourceCode && !this._editor.currentFile?.readOnly
+          this._preferences.isSourceMode && !this._editor.currentFile?.readOnly
         ] as const,
         ([id, source], [previousId, previousSource]) => {
           if (this._initializing || id !== previousId || source === previousSource) return
@@ -216,6 +216,12 @@ class WindowSession {
         { flush: 'sync' }
       )
     )
+    this._stops.push(watch(() => this._preferences.editorLayout, (layout) => {
+      this._preferences.DISPATCH_EDITOR_VIEW_STATE({
+        sourceCode: this._preferences.isSourceMode,
+        splitEditor: layout === 'split'
+      })
+    }))
     await this._flush()
   }
 
@@ -319,7 +325,8 @@ class WindowSession {
     window.electron.ipcRenderer.send('mt::project-renderer-ready')
     this._layout.DISPATCH_LAYOUT_MENU_ITEMS()
     this._preferences.DISPATCH_EDITOR_VIEW_STATE({
-      sourceCode: this._preferences.sourceCode,
+      sourceCode: this._preferences.isSourceMode,
+      splitEditor: this._preferences.editorLayout === 'split',
       focus: this._preferences.focus,
       typewriter: this._preferences.typewriter
     })
@@ -420,7 +427,7 @@ class WindowSession {
     )
       return
     if (pending.capture) {
-      const selection = this._preferences.sourceCode && !file.readOnly
+      const selection = this._preferences.isSourceMode && !file.readOnly
         ? file.viewState?.sourceSelection
         : file.viewState?.muyaSelection
       if (!selection) {

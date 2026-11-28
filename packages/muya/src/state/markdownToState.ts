@@ -1,6 +1,6 @@
 import type { ISizedDiagramCodeToken, ISizedDrawingParagraphToken } from '../utils/marked/extensions/drawingLayout';
 import type { ISizedTableCell } from '../utils/marked/extensions/tableLayout';
-import type { ListItemToken, TBlockToken } from '../utils/marked/types';
+import type { ListItemToken, TBlockToken, TLexedToken } from '../utils/marked/types';
 import type {
     IAtxHeadingState,
     IBulletListState,
@@ -63,6 +63,34 @@ export interface IParsedMarkdown {
     state: TState[];
 }
 
+/** Pair each root state with its UTF-16 offset in the LF-normalized input. */
+export function parseMarkdownWithSourceOffsets(markdown: string, options: Partial<IMarkdownToStateOptions>) {
+    const offsets: Array<number | null> = [];
+    const state = new MarkdownToState(options).generate(markdown.replace(/\r\n?/g, '\n'), offsets);
+    return { state, offsets };
+}
+
+function sourceTokenOffsets(tokens: TLexedToken[], markdown: string): Map<TBlockToken, number> {
+    const offsets = new Map<TBlockToken, number>();
+    let end = 0;
+    for (const token of tokens) {
+        // A mixed list can produce several root blocks that share the original token's raw text.
+        const parts = token.type === 'list' ? token.items : [token];
+        for (const part of parts) {
+            const raw = part.raw.trimEnd();
+            if (!raw)
+                continue;
+            const start = markdown.indexOf(raw, end);
+            if (start < 0)
+                continue;
+            if (!offsets.has(token))
+                offsets.set(token, start);
+            end = start + raw.length;
+        }
+    }
+    return offsets;
+}
+
 // Container tokens push the parent stack; synthetic block-end tokens pop it.
 const CONTAINER_TOKEN_TYPES = new Set([
     'block-end',
@@ -77,15 +105,16 @@ const CONTAINER_TOKEN_TYPES = new Set([
 export class MarkdownToState {
     constructor(private _options: Partial<IMarkdownToStateOptions> = DEFAULT_OPTIONS) {}
 
-    generate(markdown: string): TState[] {
-        return this._convertMarkdownToState(markdown);
+    generate(markdown: string, offsets?: Array<number | null>): TState[] {
+        return this._convertMarkdownToState(markdown, offsets);
     }
 
-    private _convertMarkdownToState(markdown: string): TState[] {
+    private _convertMarkdownToState(markdown: string, offsets?: Array<number | null>): TState[] {
         const { trimUnnecessaryCodeBlockEmptyLines, ...lexOptions } = getMarkdownToStateOptions(this._options);
 
         // Synthetic block-end markers make this stream wider than the lexer output.
-        const tokens: TBlockToken[] = lexBlock(markdown, lexOptions);
+        const tokens = lexBlock(markdown, lexOptions);
+        const tokenOffsets = offsets && sourceTokenOffsets(tokens, markdown);
 
         const states: TState[] = [];
         // Reversed work stack replaces O(N^2) Array.shift()/unshift() on nested documents.
@@ -96,12 +125,17 @@ export class MarkdownToState {
 
         while (stack.length > 0) {
             const token = stack.pop()!;
+            const before = states.length;
             if (CONTAINER_TOKEN_TYPES.has(token.type))
                 this._handleContainerToken(token, parentStack, stack);
             else
                 this._handleLeafToken(token, parentStack, stack, trimUnnecessaryCodeBlockEmptyLines);
+            if (offsets && states.length > before)
+                offsets.push(tokenOffsets?.get(token) ?? null);
         }
 
+        if (states.length === 0)
+            offsets?.push(0);
         return states.length ? states : [{ name: 'paragraph', text: '' }];
     }
 
@@ -471,8 +505,9 @@ export class MarkdownToState {
         trimUnnecessaryCodeBlockEmptyLines: boolean,
     ): TState {
         const { codeBlockStyle, text, lang: infoString = '', raw = '' } = token;
-        // Marked's fenced token preserves the trailing blank rows represented in the editor.
-        const codeText = codeBlockStyle === 'indented' ? text.replace(/\n$/, '') : text;
+        // Marked includes the final line terminator for indented code and for fences ending in a blank row.
+        // The serializer supplies that terminator when it writes the closing fence.
+        const codeText = text.replace(/\n$/, '');
         // Read the opening fence itself so its character (` or ~) and
         // run length both survive the round trip (CommonMark §4.5).
         const fence = parseFenceLine(raw);

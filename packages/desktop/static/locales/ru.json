@@ -723,6 +723,22 @@
     },
     "editor": {
       "title": "Редактор",
+      "layout": {
+        "title": "Режим отображения редактора",
+        "wysiwyg": "WYSIWYG",
+        "split": "Раздельный вид",
+        "sourcePosition": "Расположение панелей",
+        "highlightCurrentBlock": "Подсвечивать текущий блок в области предпросмотра",
+        "highlightStyle": "Стиль подсветки в предпросмотре",
+        "highlightEdge": "Полоса у левого края",
+        "highlightLift": "Лёгкая тень",
+        "highlightEdgeColor": "Цвет полосы слева",
+        "highlightEdgeColorTheme": "Использовать цвет темы",
+        "resizePanes": "Изменить ширину панелей",
+        "sourceLeft": "Код слева, предпросмотр справа",
+        "sourceRight": "Предпросмотр слева, код справа",
+        "preview": "Предпросмотр Markdown"
+      },
       "textEditor": {
         "title": "Текстовый редактор",
         "fontSize": "Размер шрифта",
