@@ -1450,7 +1450,6 @@
       "anchorLinkCopied": "Anker-Link kopiert",
       "tabNotFound": "Tab nicht gefunden",
       "tocItemNotFound": "Inhaltsverzeichnis {key} nicht gefunden",
-      "loadingDocument": "{name} wird geöffnet …",
       "errorLoadingTabTitle": "Fehler beim Laden des Tabs",
       "errorLoadingTabMessage": "Beim Laden der Dateiänderung ist ein Fehler aufgetreten, da der Tab nicht gefunden werden kann.",
       "mixedLineEndingsNormalized": "„{name}“ enthält gemischte Zeilenenden, die automatisch zu {lineEnding} normalisiert wurden.",
@@ -1519,6 +1518,7 @@
     },
     "tabs": {
       "close": "{name} schließen",
+      "loadingDocument": "{name} wird geöffnet …",
       "preview": "{name}, Vorschauregister"
     }
   },

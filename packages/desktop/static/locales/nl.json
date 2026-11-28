@@ -1450,7 +1450,6 @@
       "anchorLinkCopied": "Ankerlink gekopieerd",
       "tabNotFound": "Tabblad niet gevonden",
       "tocItemNotFound": "Inhoudsopgave-item {key} niet gevonden",
-      "loadingDocument": "{name} openen…",
       "errorLoadingTabTitle": "Fout bij laden tabblad",
       "errorLoadingTabMessage": "Er is een fout opgetreden bij het laden van de bestandswijziging omdat het tabblad niet gevonden kan worden.",
       "mixedLineEndingsNormalized": "\"{name}\" heeft gemengde regeleindes die automatisch genormaliseerd zijn naar {lineEnding}.",
@@ -1519,6 +1518,7 @@
     },
     "tabs": {
       "close": "{name} sluiten",
+      "loadingDocument": "{name} openen…",
       "preview": "{name}, voorbeeldtabblad"
     }
   },

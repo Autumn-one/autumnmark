@@ -1450,7 +1450,6 @@
       "anchorLinkCopied": "アンカーリンクがコピーされました",
       "tabNotFound": "タブが見つかりません",
       "tocItemNotFound": "目次項目 {key} が見つかりません",
-      "loadingDocument": "{name} を開いています…",
       "errorLoadingTabTitle": "タブの読み込みエラー",
       "errorLoadingTabMessage": "ファイル変更の読み込み中にエラーが発生しました。タブが見つかりません。",
       "mixedLineEndingsNormalized": "「{name}」には混在した改行コードが含まれており、{lineEnding} に自動正規化されました。",
@@ -1519,6 +1518,7 @@
     },
     "tabs": {
       "close": "{name} を閉じる",
+      "loadingDocument": "{name} を開いています…",
       "preview": "{name}、プレビュータブ"
     }
   },

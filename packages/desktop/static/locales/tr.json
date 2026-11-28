@@ -1450,7 +1450,6 @@
       "anchorLinkCopied": "Çapa bağlantısı kopyalandı",
       "tabNotFound": "Sekme bulunamadı",
       "tocItemNotFound": "İçindekiler {key} bulunamadı",
-      "loadingDocument": "{name} açılıyor…",
       "errorLoadingTabTitle": "Sekme yüklenirken hata",
       "errorLoadingTabMessage": "Sekme bulunamadığı için dosya değişikliği yüklenirken bir hata oluştu.",
       "mixedLineEndingsNormalized": "\"{name}\" karışık satır sonları içeriyor; otomatik olarak {lineEnding} biçimine normalleştirildi.",
@@ -1519,6 +1518,7 @@
     },
     "tabs": {
       "close": "Kapat: {name}",
+      "loadingDocument": "{name} açılıyor…",
       "preview": "{name}, önizleme sekmesi"
     }
   },

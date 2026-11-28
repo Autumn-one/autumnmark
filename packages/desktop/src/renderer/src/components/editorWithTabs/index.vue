@@ -170,8 +170,12 @@ watch(drawingTabs, files => {
 })
 const sourceEditor = ref<InstanceType<typeof SourceCode> | null>(null)
 const renderedEditor = ref<InstanceType<typeof Editor> | null>(null)
-const canActivateImmediately = (file: IFileState): boolean =>
-  renderedEditor.value?.canActivateImmediately(file) ?? false
+const canActivateImmediately = (file: IFileState): boolean => {
+  if (props.sourceCode && !file.readOnly && !file.modeChanging && !isDrawingPath(file.pathname || file.filename)) {
+    return sourceEditor.value?.canActivateImmediately(file.id, file.markdown) ?? false
+  }
+  return renderedEditor.value?.canActivateImmediately(file) ?? false
+}
 const prepareTabActivation: PrepareTabActivation = (file, isPending) =>
   renderedEditor.value?.prepareTabActivation(file, isPending)
 const activeEditor = computed(() => props.sourceCode ? sourceEditor.value : renderedEditor.value)

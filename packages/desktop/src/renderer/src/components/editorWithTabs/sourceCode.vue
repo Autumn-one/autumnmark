@@ -293,7 +293,10 @@ function findSourceDrawings(markdown: string) {
   return [...embedded, ...linked]
 }
 
-defineExpose({ drawingInsertion, editMarkdown, readMarkdown })
+const canActivateImmediately = (id: string, markdown: string): boolean =>
+  !!editor.value && cmDocsByTab.get(id)?.getValue() === markdown
+
+defineExpose({ canActivateImmediately, drawingInsertion, editMarkdown, readMarkdown })
 
 const showContextMenu = (event: MouseEvent): void => {
   const cm = editor.value

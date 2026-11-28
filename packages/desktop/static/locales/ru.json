@@ -1450,7 +1450,6 @@
       "anchorLinkCopied": "Ссылка-якорь скопирована",
       "tabNotFound": "Вкладка не найдена",
       "tocItemNotFound": "Элемент оглавления {key} не найден",
-      "loadingDocument": "Открываем {name}…",
       "errorLoadingTabTitle": "Ошибка загрузки вкладки",
       "errorLoadingTabMessage": "Произошла ошибка при загрузке изменений файла, так как вкладка не найдена.",
       "mixedLineEndingsNormalized": "В файле \"{name}\" смешанные концы строк, которые автоматически нормализованы в {lineEnding}.",
@@ -1519,6 +1518,7 @@
     },
     "tabs": {
       "close": "Закрыть {name}",
+      "loadingDocument": "Открываем {name}…",
       "preview": "{name}, вкладка предпросмотра"
     }
   },

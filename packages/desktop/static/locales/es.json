@@ -1450,7 +1450,6 @@
       "anchorLinkCopied": "Enlace de ancla copiado",
       "tabNotFound": "Pestaña no encontrada",
       "tocItemNotFound": "Elemento de tabla de contenidos {key} no encontrado",
-      "loadingDocument": "Abriendo {name}…",
       "errorLoadingTabTitle": "Error al cargar la pestaña",
       "errorLoadingTabMessage": "Se produjo un error al cargar la modificación del archivo porque no se puede encontrar la pestaña.",
       "mixedLineEndingsNormalized": "«{name}» tiene finales de línea mixtos que se normalizaron automáticamente a {lineEnding}.",
@@ -1519,6 +1518,7 @@
     },
     "tabs": {
       "close": "Cerrar {name}",
+      "loadingDocument": "Abriendo {name}…",
       "preview": "{name}, pestaña de vista previa"
     }
   },

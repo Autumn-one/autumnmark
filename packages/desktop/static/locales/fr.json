@@ -1450,7 +1450,6 @@
       "anchorLinkCopied": "Lien d'ancrage copié",
       "tabNotFound": "Onglet introuvable",
       "tocItemNotFound": "Élément de la table des matières {key} introuvable",
-      "loadingDocument": "Ouverture de {name}…",
       "errorLoadingTabTitle": "Erreur lors du chargement de l’onglet",
       "errorLoadingTabMessage": "Une erreur s’est produite lors du chargement de la modification du fichier car l’onglet est introuvable.",
       "mixedLineEndingsNormalized": "« {name} » contient des fins de ligne mixtes qui ont été automatiquement normalisées en {lineEnding}.",
@@ -1519,6 +1518,7 @@
     },
     "tabs": {
       "close": "Fermer {name}",
+      "loadingDocument": "Ouverture de {name}…",
       "preview": "{name}, onglet d’aperçu"
     }
   },
