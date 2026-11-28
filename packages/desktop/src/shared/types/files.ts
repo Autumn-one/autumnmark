@@ -1,3 +1,5 @@
+import type { IRenderedScrollAnchor } from '@muyajs/core'
+
 // Core file/tab/document shapes shared between main and renderer.
 
 export type LineEnding = 'lf' | 'crlf'
@@ -198,6 +200,8 @@ export interface DocumentViewState {
   // CSS-pixel offsets in the corresponding editor scroll container.
   sourceScrollTopPx: number
   renderedScrollTopPx: number
+  // The block offset survives reopening after the estimated layout has changed.
+  renderedScrollAnchor?: IRenderedScrollAnchor
   // Heading identities, not Muya DOM or block references.
   collapsedOutlineKeys: string[]
 }

@@ -185,6 +185,7 @@ const { t } = useI18n()
 const editorStore = useEditorStore()
 
 const showSearch = ref(false)
+defineExpose({ isOpen: showSearch })
 const isCaseSensitive = ref(false)
 const isWholeWord = ref(false)
 const isRegexp = ref(false)

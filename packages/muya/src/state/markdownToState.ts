@@ -12,16 +12,16 @@ import type {
     ITaskListState,
     TState,
 } from './types';
-import { parseFenceLine } from '../utils';
 import { codeFenceLanguage, parseCodeFenceAnnotations } from '../utils/codeFenceAnnotations';
 import { createDiagramState, diagramTypeOfLang } from '../utils/diagram/fence';
+import { parseFenceLine } from '../utils/fenceLine';
 import { toListDelimiter } from '../utils/listMarker';
 import logger from '../utils/logger';
-import { lexBlock } from '../utils/marked';
+import { lexBlock } from '../utils/marked/lexBlock';
 
 const debug = logger('import markdown: ');
 
-interface IMarkdownToStateOptions {
+export interface IMarkdownToStateOptions {
     footnote: boolean;
     texMathDollars: boolean;
     texMathGfm: boolean;
@@ -29,12 +29,12 @@ interface IMarkdownToStateOptions {
     texMathDoubleBackslash: boolean;
     trimUnnecessaryCodeBlockEmptyLines: boolean;
     frontMatter: boolean;
-    multilineBlockquote?: boolean;
-    githubAlerts?: boolean;
-    fancyLists?: boolean;
+    multilineBlockquote: boolean;
+    githubAlerts: boolean;
+    fancyLists: boolean;
 };
 
-const DEFAULT_OPTIONS = {
+const DEFAULT_OPTIONS: IMarkdownToStateOptions = {
     footnote: false,
     texMathDollars: true,
     texMathGfm: false,
@@ -43,7 +43,25 @@ const DEFAULT_OPTIONS = {
     trimUnnecessaryCodeBlockEmptyLines: false,
     frontMatter: true,
     multilineBlockquote: false,
+    githubAlerts: false,
+    fancyLists: false,
 };
+
+export function getMarkdownToStateOptions(options: Partial<IMarkdownToStateOptions>): IMarkdownToStateOptions {
+    const result = { ...DEFAULT_OPTIONS };
+    for (const key of Object.keys(result) as (keyof IMarkdownToStateOptions)[]) {
+        const value = options[key];
+        if (value !== undefined)
+            result[key] = value;
+    }
+    return result;
+}
+
+export interface IParsedMarkdown {
+    markdown: string;
+    options: IMarkdownToStateOptions;
+    state: TState[];
+}
 
 // Container tokens push the parent stack; synthetic block-end tokens pop it.
 const CONTAINER_TOKEN_TYPES = new Set([
@@ -64,31 +82,10 @@ export class MarkdownToState {
     }
 
     private _convertMarkdownToState(markdown: string): TState[] {
-        const {
-            footnote = false,
-            texMathDollars = true,
-            texMathGfm = false,
-            texMathSingleBackslash = false,
-            texMathDoubleBackslash = false,
-            trimUnnecessaryCodeBlockEmptyLines = false,
-            frontMatter = true,
-            multilineBlockquote = false,
-            githubAlerts = false,
-            fancyLists = false,
-        } = this._options;
+        const { trimUnnecessaryCodeBlockEmptyLines, ...lexOptions } = getMarkdownToStateOptions(this._options);
 
         // Synthetic block-end markers make this stream wider than the lexer output.
-        const tokens: TBlockToken[] = lexBlock(markdown, {
-            footnote,
-            texMathDollars,
-            frontMatter,
-            texMathGfm,
-            texMathSingleBackslash,
-            texMathDoubleBackslash,
-            multilineBlockquote,
-            githubAlerts,
-            fancyLists,
-        });
+        const tokens: TBlockToken[] = lexBlock(markdown, lexOptions);
 
         const states: TState[] = [];
         // Reversed work stack replaces O(N^2) Array.shift()/unshift() on nested documents.

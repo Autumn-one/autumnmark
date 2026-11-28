@@ -1450,6 +1450,7 @@
       "anchorLinkCopied": "Link all’àncora copiato",
       "tabNotFound": "Scheda non trovata",
       "tocItemNotFound": "Sommario {key} non trovato",
+      "loadingDocument": "Apertura di {name}…",
       "errorLoadingTabTitle": "Errore durante il caricamento di una scheda",
       "errorLoadingTabMessage": "Errore durante il caricamento delle modifiche al file per l’impossibilità di reperire la scheda",
       "mixedLineEndingsNormalized": "\"{name}\" ha i caratteri di fine riga di tipo misto che vengono automaticamente ricondotti a {lineEnding}",

@@ -1,6 +1,7 @@
 import type Content from './block/base/content';
 import type Parent from './block/base/parent';
 import type { IHeadingFoldState } from './block/folding';
+import type { IRenderedScrollAnchor } from './block/scrollPage';
 import type { IActivateDocumentOptions, IActivateDocumentResult, IIdleDocumentPrewarm, IPrewarmDocumentOptions } from './editor/documentSession';
 import type { IUpdateEmbeddedDrawingParams } from './editor/embeddedDrawingUpdate';
 import type { Listener, TEventListener } from './event/types';
@@ -359,8 +360,20 @@ export class Muya {
         return this.editor.documentSessions.createIdlePrewarm(options);
     }
 
+    requiresDocumentParsing(options: IPrewarmDocumentOptions): boolean {
+        return this.editor.documentSessions.requiresDocumentParsing(options);
+    }
+
+    prepareDocumentActivation(options: IPrewarmDocumentOptions): IIdleDocumentPrewarm | null {
+        return this.editor.documentSessions.prepareActivation(options);
+    }
+
     hasRetainedDocument(id: string, markdown: string, pathname?: string, dirname?: string): boolean {
         return this.editor.documentSessions.hasRetained(id, markdown, pathname, dirname);
+    }
+
+    canActivateRetainedDocument(options: Pick<IActivateDocumentOptions, 'id' | 'markdown' | 'context' | 'readOnly'>): boolean {
+        return this.editor.documentSessions.canActivateRetained(options);
     }
 
     evictDocument(id: string, onEvict?: (id: string, history: ISerializedHistory) => void): void {
@@ -741,6 +754,18 @@ export class Muya {
 
     getSelectionState() {
         return this.editor.selection.getSelectionState();
+    }
+
+    completeEstimatedLayout(): void {
+        this.editor.scrollPage?.completeEstimatedLayout();
+    }
+
+    captureEstimatedScrollAnchor(): IRenderedScrollAnchor | null {
+        return this.editor.scrollPage?.captureEstimatedScrollAnchor() ?? null;
+    }
+
+    scrollTopForAnchor(anchor: IRenderedScrollAnchor): number | null {
+        return this.editor.scrollPage?.scrollTopForAnchor(anchor) ?? null;
     }
 
     setSelection(state: TSelectionState | null, options?: { preventScroll?: boolean; preserveFocus?: boolean }): boolean {

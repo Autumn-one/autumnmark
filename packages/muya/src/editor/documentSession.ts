@@ -1,8 +1,10 @@
 import type Content from '../block/base/content';
+import type { IRenderedScrollAnchor } from '../block/scrollPage';
 import type { IHistoryInternalState, ISerializedHistory } from '../history';
 import type { Muya } from '../muya';
 import type { TSelectionState } from '../selection/types';
 import type { ITocItem } from '../state/getTOC';
+import type { IParsedMarkdown } from '../state/markdownToState';
 import type { TState } from '../state/types';
 import type { IDocumentContext, Nullable } from '../types';
 import type { ICompactBlocksSessionState } from './compactBlocks';
@@ -12,6 +14,8 @@ import { refreshFoldVisibility } from '../block/folding';
 import { ScrollPage } from '../block/scrollPage';
 import { createEmptyHistoryInternalState, serializeHistoryInternalState } from '../history';
 import { getTOC } from '../state/getTOC';
+import { getMarkdownToStateOptions } from '../state/markdownToState';
+import { deepClone } from '../utils';
 import { createEmptyCompactBlocksSessionState } from './compactBlocks';
 import { createEmptyContentTabsSessionState } from './contentTabs';
 import { createEmptyFoldBlocksSessionState } from './foldBlocks';
@@ -34,6 +38,8 @@ export interface IActivateDocumentOptions {
     readOnly: boolean;
     searchOpen?: boolean;
     scrollTop?: number;
+    /** Appropriate when the target starts at the top without a saved selection to restore. */
+    deferInitialOffscreenLayout?: boolean;
     onEvict?: (id: string, history: ISerializedHistory) => void;
     onPhase?: (stage: 'attach' | 'reading' | 'layout', start: number) => void;
 }
@@ -45,6 +51,7 @@ export interface IActivateDocumentResult {
     toc: ITocItem[];
     restoredSelection: TSelectionState | null;
     restoredScrollTop: number | null;
+    restoredScrollAnchor?: IRenderedScrollAnchor;
     outgoingScrollTop?: number;
 }
 
@@ -53,11 +60,12 @@ export interface IPrewarmDocumentOptions {
     markdown: string;
     context: IDocumentContext;
     readOnly: boolean;
+    parsedMarkdown?: IParsedMarkdown;
     onEvict?: (id: string, history: ISerializedHistory) => void;
 }
 
 export interface IIdleDocumentPrewarm {
-    /** Returns true once the task has settled. Retention is reported by the pool. */
+    /** Returns true once the task needs no more slices. */
     advance: (timeRemaining: () => number) => boolean;
     cancel: () => void;
 }
@@ -68,9 +76,10 @@ interface IPreparedDocument {
     compact: ICompactBlocksSessionState;
 }
 
-interface IIdlePreparation {
+interface IDetachedPreparation {
     options: IPrewarmDocumentOptions;
     generation: number;
+    task: IIdleDocumentPrewarm;
     take: () => { prepared: IPreparedDocument; next: number };
     cancel: () => void;
 }
@@ -87,6 +96,7 @@ interface IDocumentSession {
     highlightedBlocks: Set<Content>;
     tocCache: { revision: number; items: ITocItem[] } | null;
     scrollTop: number;
+    scrollAnchor?: IRenderedScrollAnchor;
     selection: TSelectionState | null;
     sourceMarkdown: string;
     readOnly: boolean;
@@ -148,7 +158,8 @@ function sameContextPath(a: IDocumentContext, b: IDocumentContext): boolean {
  */
 export class DocumentSessionPool {
     private _sessions = new Map<string, IDocumentSession>();
-    private _idlePreparation: IIdlePreparation | null = null;
+    private _idlePreparation: IDetachedPreparation | null = null;
+    private _activationPreparation: IDetachedPreparation | null = null;
     private _activeId: string | null = null;
     private _activeSourceMarkdown = '';
     private _activeContext: IDocumentContext | null = null;
@@ -213,6 +224,7 @@ export class DocumentSessionPool {
     invalidateAll(): void {
         this._optionsGeneration += 1;
         this._activeTocCache = null;
+        this._activationPreparation?.cancel();
     }
 
     hasRetained(id: string, markdown: string, pathname?: string, dirname?: string): boolean {
@@ -230,6 +242,16 @@ export class DocumentSessionPool {
             && (dirname === undefined || (session.context.dirname ?? '') === dirname);
     }
 
+    canActivateRetained(options: Pick<IActivateDocumentOptions, 'id' | 'markdown' | 'context' | 'readOnly'>): boolean {
+        const { id, markdown, context, readOnly } = options;
+        const session = this._sessions.get(id);
+        return !!session
+            && session.highlightedBlocks.size === 0
+            && session.readOnly === readOnly
+            && this._muya.isReadOnly === readOnly
+            && this.hasRetained(id, markdown, context.pathname, context.dirname ?? '');
+    }
+
     getCachedTOC(): ITocItem[] {
         const revision = this._muya.editor.jsonState.revision;
         if (this._activeTocCache && this._activeTocCache.revision === revision)
@@ -242,6 +264,8 @@ export class DocumentSessionPool {
     evict(id: string, onEvict?: (id: string, history: ISerializedHistory) => void): void {
         if (this._idlePreparation?.options.id === id)
             this._idlePreparation.cancel();
+        if (this._activationPreparation?.options.id === id)
+            this._activationPreparation.cancel();
         const session = this._sessions.get(id);
         if (!session)
             return;
@@ -273,6 +297,7 @@ export class DocumentSessionPool {
         const highlightedBlocks = editor.searchModule.exportHighlightedBlocks();
         const selection = this._muya.getSelectionState();
         const scrollTop = domNode.scrollTop;
+        const scrollAnchor = editor.scrollPage.captureEstimatedScrollAnchor();
         const blockCount = countStateBlocks(stateSnapshot.state);
         const charCount = this._activeSourceMarkdown.length;
 
@@ -280,6 +305,8 @@ export class DocumentSessionPool {
         const retainedScrollPage = oversized ? null : editor.scrollPage;
         if (oversized)
             disposeScrollPageResources(editor.scrollPage);
+        else
+            retainedScrollPage?.prepareOffscreenLayout();
 
         const session: IDocumentSession = {
             id,
@@ -293,6 +320,7 @@ export class DocumentSessionPool {
             highlightedBlocks: oversized ? new Set() : highlightedBlocks,
             tocCache: this._activeTocCache,
             scrollTop,
+            scrollAnchor: scrollAnchor ?? undefined,
             selection,
             sourceMarkdown: this._activeSourceMarkdown,
             readOnly: this._muya.isReadOnly,
@@ -332,16 +360,19 @@ export class DocumentSessionPool {
 
     private _attachScrollPageDom(nextPage: ScrollPage, prevPage: Nullable<ScrollPage>): void {
         const { domNode } = this._muya;
+        nextPage.invalidateOffscreenLayoutIfNeeded();
         if (prevPage?.domNode && prevPage.domNode.parentNode === domNode)
             domNode.replaceChild(nextPage.domNode!, prevPage.domNode);
         else
             domNode.replaceChildren(nextPage.domNode!);
         prevPage?.previewScope?.setActive(false);
+        prevPage?.setViewportLayoutActive(false);
     }
 
     activate(options: IActivateDocumentOptions): IActivateDocumentResult {
-        const { id, markdown, context, readOnly, onEvict, onPhase } = options;
+        const { id, markdown, context, readOnly, scrollTop, onEvict, onPhase } = options;
         const { editor } = this._muya;
+        const deferInitialLayout = options.deferInitialOffscreenLayout && scrollTop === 0;
 
         if (this._activeId === id && editor.scrollPage && this._activeSourceMarkdown === markdown && sameContextPath(this._activeContext ?? context, context)) {
             editor.syncPreviewVisibility();
@@ -381,6 +412,8 @@ export class DocumentSessionPool {
                 editor.activeContentBlock = null;
                 editor.setDocumentContext(context);
                 let start = onPhase ? performance.now() : 0;
+                if (deferInitialLayout && cached.needsLayoutRefresh && !cached.selection)
+                    cached.scrollPage!.prepareOffscreenLayout({ measureBlocks: false });
                 this._attachScrollPageDom(cached.scrollPage!, prevScrollPage);
                 onPhase?.('attach', start);
                 editor.scrollPage = cached.scrollPage;
@@ -411,7 +444,10 @@ export class DocumentSessionPool {
                 if (cached.needsLayoutRefresh) {
                     start = onPhase ? performance.now() : 0;
                     cached.needsLayoutRefresh = false;
-                    editor.compactBlocks.refresh();
+                    // Imported compact bodies are observed on mount. A saved viewport needs
+                    // its caps applied before the host restores the scroll position or caret.
+                    if ((scrollTop ?? cached.scrollTop) > 0 || cached.selection || typeof ResizeObserver === 'undefined')
+                        editor.compactBlocks.refresh();
                     cached.scrollPage!.breadthFirstTraverse((node) => {
                         if (node.blockName === 'codeblock.content') {
                             const sync = (node as { syncCodeDecorations?: () => void }).syncCodeDecorations;
@@ -436,6 +472,7 @@ export class DocumentSessionPool {
                 toc,
                 restoredSelection: cached.selection,
                 restoredScrollTop: cached.scrollTop,
+                restoredScrollAnchor: scrollTop === 0 ? undefined : cached.scrollAnchor,
                 outgoingScrollTop,
             };
         }
@@ -444,7 +481,7 @@ export class DocumentSessionPool {
         if (cached?.scrollPage)
             disposeScrollPageResources(cached.scrollPage);
 
-        const idle = this._takeIdlePreparation(options);
+        const preparation = this._takePreparation(options);
         const reuseState = cached
             && cached.sourceMarkdown === markdown
             && cached.optionsGeneration === this._optionsGeneration
@@ -470,21 +507,24 @@ export class DocumentSessionPool {
             editor.contentTabs.importSessionState(createEmptyContentTabsSessionState());
             editor.searchModule.reset();
 
-            const nextState = idle?.prepared.state ?? reuseState?.state ?? editor.jsonState.markdownToState(markdown);
+            const nextState = preparation?.prepared.state ?? reuseState?.state ?? editor.jsonState.markdownToState(markdown);
             blocks = countStateBlocks(nextState);
             editor.jsonState.importInternalState({
                 state: nextState,
-                revision: !idle && reuseState ? reuseState.revision : editor.jsonState.revision + 1,
+                revision: !preparation && reuseState ? reuseState.revision : editor.jsonState.revision + 1,
             });
 
             const nextPage = this._muya.runDocumentUpdate(() => {
-                if (!idle)
+                if (!preparation)
                     return ScrollPage.createDetached(this._muya, nextState);
-                const { page, compact } = idle.prepared;
+                const { page, compact } = preparation.prepared;
                 editor.compactBlocks.importSessionState(compact);
-                page.appendDetachedBlocks(nextState.slice(idle.next));
+                if (preparation.next < nextState.length)
+                    page.appendDetachedBlocks(nextState.slice(preparation.next));
                 return page;
             });
+            if (deferInitialLayout)
+                nextPage.prepareOffscreenLayout({ measureBlocks: false });
             this._attachScrollPageDom(nextPage, prevScrollPage);
             editor.scrollPage = nextPage;
             if (!outgoingId || this._sessions.get(outgoingId)?.scrollPage !== prevScrollPage)
@@ -504,8 +544,8 @@ export class DocumentSessionPool {
                 this._muya.eventCenter.emit('read-only-changed', readOnly);
         }
         catch (error) {
-            if (idle && editor.scrollPage !== idle.prepared.page)
-                disposeScrollPageResources(idle.prepared.page);
+            if (preparation && editor.scrollPage !== preparation.prepared.page)
+                disposeScrollPageResources(preparation.prepared.page);
             throw error;
         }
         finally {
@@ -522,6 +562,7 @@ export class DocumentSessionPool {
             toc,
             restoredSelection: null,
             restoredScrollTop: null,
+            outgoingScrollTop,
         };
     }
 
@@ -534,13 +575,52 @@ export class DocumentSessionPool {
     }
 
     createIdlePrewarm(options: IPrewarmDocumentOptions): IIdleDocumentPrewarm | null {
+        if (this._activationPreparation && this._matchesPreparation(this._activationPreparation, options))
+            return null;
+        return this._createPreparation(options, false);
+    }
+
+    requiresDocumentParsing(options: IPrewarmDocumentOptions): boolean {
+        const { id, markdown } = options;
+        if (this._activeId === id || this._cachedDocumentState(id, markdown))
+            return false;
+        return ![this._activationPreparation, this._idlePreparation]
+            .some(preparation => preparation && this._matchesPreparation(preparation, options));
+    }
+
+    prepareActivation(options: IPrewarmDocumentOptions): IIdleDocumentPrewarm | null {
+        const { id, markdown, context } = options;
+        if (this.hasRetained(id, markdown, context.pathname, context.dirname ?? ''))
+            return null;
+        const activation = this._activationPreparation;
+        if (activation && this._matchesPreparation(activation, options))
+            return activation.task;
+        const idle = this._idlePreparation;
+        if (idle?.options.id === id) {
+            if (this._matchesPreparation(idle, options)) {
+                activation?.cancel();
+                this._idlePreparation = null;
+                this._activationPreparation = idle;
+                return idle.task;
+            }
+            idle.cancel();
+        }
+        return this._createPreparation(options, true);
+    }
+
+    private _createPreparation(options: IPrewarmDocumentOptions, forActivation: boolean): IIdleDocumentPrewarm | null {
         const { editor } = this._muya;
         if (options.id === this._activeId || editor.isUpdating || editor.transactions.isActive)
             return null;
-        const state = editor.jsonState.markdownToState(options.markdown);
-        if (countStateBlocks(state) > this._maxBlocks || options.markdown.length > this._maxChars)
+        const state = this._cachedDocumentState(options.id, options.markdown)
+            ?? this._receivedDocumentState(options)
+            ?? editor.jsonState.markdownToState(options.markdown);
+        if (!forActivation && (countStateBlocks(state) > this._maxBlocks || options.markdown.length > this._maxChars)) {
+            this._prewarm(options, undefined, state);
             return null;
-        this._idlePreparation?.cancel();
+        }
+        const slot = forActivation ? '_activationPreparation' : '_idlePreparation';
+        this[slot]?.cancel();
         const prepared: IPreparedDocument = {
             state,
             page: new ScrollPage(this._muya),
@@ -549,9 +629,13 @@ export class DocumentSessionPool {
         const generation = this._optionsGeneration;
         let next = 0;
         let finished = false;
+        let preparation: IDetachedPreparation;
         const release = () => {
             finished = true;
-            this._idlePreparation = null;
+            if (this._idlePreparation === preparation)
+                this._idlePreparation = null;
+            if (this._activationPreparation === preparation)
+                this._activationPreparation = null;
         };
         const cancel = () => {
             if (finished)
@@ -559,16 +643,7 @@ export class DocumentSessionPool {
             release();
             disposeScrollPageResources(prepared.page);
         };
-        this._idlePreparation = {
-            options,
-            generation,
-            take: () => {
-                release();
-                return { prepared, next };
-            },
-            cancel,
-        };
-        return {
+        const task: IIdleDocumentPrewarm = {
             advance: (timeRemaining) => {
                 if (finished)
                     return true;
@@ -581,7 +656,11 @@ export class DocumentSessionPool {
                 try {
                     if (next < state.length)
                         next = this._buildIdleBlocks(options, prepared, next, timeRemaining);
-                    if (next < state.length || timeRemaining() < 2)
+                    if (next < state.length)
+                        return false;
+                    if (this._activationPreparation === preparation)
+                        return true;
+                    if (timeRemaining() < 2)
                         return false;
                     const retained = this._prewarm(options, prepared);
                     if (!retained)
@@ -597,16 +676,53 @@ export class DocumentSessionPool {
             },
             cancel,
         };
+        preparation = {
+            options,
+            generation,
+            task,
+            take: () => {
+                release();
+                return { prepared, next };
+            },
+            cancel,
+        };
+        this[slot] = preparation;
+        return task;
     }
 
-    private _takeIdlePreparation(options: IActivateDocumentOptions): ReturnType<IIdlePreparation['take']> | null {
+    private _cachedDocumentState(id: string, markdown: string): TState[] | undefined {
+        const cached = this._sessions.get(id);
+        if (cached?.sourceMarkdown === markdown && cached.optionsGeneration === this._optionsGeneration)
+            return cached.stateSnapshot.state;
+    }
+
+    private _receivedDocumentState(options: IPrewarmDocumentOptions): TState[] | undefined {
+        const parsed = options.parsedMarkdown;
+        if (parsed?.markdown === options.markdown
+            && JSON.stringify(parsed.options) === JSON.stringify(getMarkdownToStateOptions(this._muya.options))) {
+            // Hover and click can consume the same reply, with independently owned block state.
+            return deepClone(parsed.state);
+        }
+    }
+
+    private _matchesPreparation(pending: IDetachedPreparation, options: IPrewarmDocumentOptions): boolean {
+        const saved = pending.options;
+        return saved.id === options.id && saved.markdown === options.markdown
+            && saved.readOnly === options.readOnly && pending.generation === this._optionsGeneration
+            && sameContextPath(saved.context, options.context);
+    }
+
+    private _takePreparation(options: IActivateDocumentOptions): ReturnType<IDetachedPreparation['take']> | null {
+        const activation = this._activationPreparation;
+        if (activation?.options.id === options.id) {
+            if (this._matchesPreparation(activation, options))
+                return activation.take();
+            activation.cancel();
+        }
         const pending = this._idlePreparation;
         if (!pending)
             return null;
-        const saved = pending.options;
-        if (saved.id !== options.id || saved.markdown !== options.markdown
-            || saved.readOnly !== options.readOnly || pending.generation !== this._optionsGeneration
-            || !sameContextPath(saved.context, options.context)) {
+        if (!this._matchesPreparation(pending, options)) {
             pending.cancel();
             return null;
         }
@@ -641,7 +757,7 @@ export class DocumentSessionPool {
         }
     }
 
-    private _prewarm(options: IPrewarmDocumentOptions, prepared?: IPreparedDocument): boolean {
+    private _prewarm(options: IPrewarmDocumentOptions, prepared?: IPreparedDocument, state?: TState[]): boolean {
         const { id, markdown, context, readOnly, onEvict } = options;
         if (id === this._activeId)
             return false;
@@ -660,7 +776,7 @@ export class DocumentSessionPool {
             return false;
 
         const charCount = markdown.length;
-        const parsedState = prepared?.state ?? editor.jsonState.markdownToState(markdown);
+        const parsedState = prepared?.state ?? state ?? editor.jsonState.markdownToState(markdown);
         const blockCount = countStateBlocks(parsedState);
 
         // Enforce single-doc and remaining budget caps (M2): oversized docs keep state-only.
@@ -788,6 +904,7 @@ export class DocumentSessionPool {
     }
 
     dispose(): void {
+        this._activationPreparation?.cancel();
         this._idlePreparation?.cancel();
         disposeScrollPageResources(this._muya.editor.scrollPage);
         for (const session of this._sessions.values())

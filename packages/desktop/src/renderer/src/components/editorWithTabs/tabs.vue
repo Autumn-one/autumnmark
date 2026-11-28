@@ -12,17 +12,17 @@
           v-for="file of tabs"
           :key="file.id"
           :title="file.pathname"
-          :aria-current="currentFile?.id === file.id || undefined"
+          :aria-current="selectedTabId === file.id || undefined"
           :aria-label="
             file.isPreview ? t('editor.tabs.preview', { name: file.filename }) : file.filename
           "
           :class="{
-            active: currentFile?.id === file.id,
+            active: selectedTabId === file.id,
             preview: file.isPreview,
             unsaved: !file.isSaved
           }"
           :data-id="file.id"
-          @pointerenter="handleTabPointerEnter(file)"
+          @pointerenter="handleTabPointerEnter($event, file)"
           @pointerleave="cancelTabHover"
           @click.stop="selectFile($event, file)"
           @click.middle.stop.prevent="removeFileInTab(file)"
@@ -73,7 +73,7 @@
 
 <script setup lang="ts">
 import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { useEditorStore } from '@/store/editor'
+import { useEditorStore, type PrepareTabActivation } from '@/store/editor'
 import { storeToRefs } from 'pinia'
 import { useTabReorder } from '../useTabReorder'
 import { Plus, Close, Lock } from '@element-plus/icons-vue'
@@ -85,8 +85,12 @@ import type { IFileState } from '@shared/types/files'
 
 const { t } = useI18n()
 const editorStore = useEditorStore()
+const props = defineProps<{
+  canActivateImmediately: (file: IFileState) => boolean
+  prepareTabActivation: PrepareTabActivation
+}>()
 
-const { currentFile, tabs } = storeToRefs(editorStore)
+const { selectedTabId, tabs } = storeToRefs(editorStore)
 
 // Delay scrolling a pointer-clicked overflow tab until the OS double-click window passes (Windows default 500ms).
 const CLICK_SCROLL_DELAY_MS = 500
@@ -115,16 +119,17 @@ const scheduleDeferredScroll = (): void => {
   }, CLICK_SCROLL_DELAY_MS)
 }
 
-const handleTabPointerEnter = (file: IFileState): void => {
-  if (file.id && file.id !== currentFile.value?.id) {
+const handleTabPointerEnter = (event: PointerEvent, file: IFileState): void => {
+  if (event.pointerType !== 'touch' && file.id && file.id !== selectedTabId.value) {
     notifyTabHover(file.id)
   }
 }
 
 const selectFile = (event: MouseEvent, file: IFileState): void => {
+  const isSelected = file.id === selectedTabId.value
   if (event.detail === 1) {
     lastPrimaryClickTabId = file.id
-    if (file.id === currentFile.value?.id) {
+    if (isSelected) {
       pendingClickScrollTabId = file.id
       scheduleDeferredScroll()
     }
@@ -132,9 +137,13 @@ const selectFile = (event: MouseEvent, file: IFileState): void => {
     lastPrimaryClickTabId = null
   }
 
-  if (file.id !== currentFile.value?.id) {
+  if (!isSelected) {
     pendingClickScrollTabId = file.id
-    editorStore.UPDATE_CURRENT_FILE(file)
+    if (props.canActivateImmediately(file)) {
+      editorStore.UPDATE_CURRENT_FILE(file)
+    } else {
+      editorStore.SELECT_TAB_AFTER_PAINT(file.id, props.prepareTabActivation)
+    }
   }
 }
 
@@ -203,7 +212,7 @@ const handleContextMenu = (event: MouseEvent, tab: IFileState) => {
 }
 
 watch(
-  () => currentFile.value?.id,
+  selectedTabId,
   (activeId) => {
     const deferScroll = !!activeId && activeId === pendingClickScrollTabId
     pendingClickScrollTabId = null
@@ -293,6 +302,7 @@ onBeforeUnmount(() => {
   & > li {
     transition: background-color 0.15s ease-in-out;
     position: relative;
+    isolation: isolate;
     padding: 0 28px 0 8px;
     cursor: pointer;
     color: var(--editorColor60);
@@ -302,6 +312,17 @@ onBeforeUnmount(() => {
     border-radius: 6px;
     display: flex;
     align-items: center;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      background: var(--themeColor10);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease-in-out;
+    }
     &[aria-grabbed='true'] {
       color: var(--editorColor30) !important;
     }
@@ -319,7 +340,7 @@ onBeforeUnmount(() => {
     &:focus {
       outline: none;
     }
-    &:hover {
+    &:not(.active):hover {
       background: var(--editorColor04);
     }
     &:hover > .close-icon,
@@ -355,9 +376,14 @@ onBeforeUnmount(() => {
     }
   }
   & > li.active {
+    animation: none;
     transition: none;
-    background: var(--themeColor10);
     color: var(--editorColor80);
+    &::before {
+      opacity: 1;
+      animation: none;
+      transition: none;
+    }
   }
   & > li.preview > span {
     font-style: italic;

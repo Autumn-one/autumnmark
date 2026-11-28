@@ -3,9 +3,14 @@
     class="editor-with-tabs"
     :style="{ '--editor-min-width': `${MIN_EDITOR_WIDTH}px` }"
   >
-    <tabs v-show="showTabBar" />
+    <tabs
+      v-show="showTabBar"
+      :can-activate-immediately="canActivateImmediately"
+      :prepare-tab-activation="prepareTabActivation"
+    />
     <div class="container">
       <div
+        ref="documentBody"
         class="document-body"
         :data-document-id="store.currentFile?.id"
       >
@@ -45,10 +50,20 @@
           />
         </template>
       </div>
+      <div
+        v-if="loadingTab"
+        class="document-loading"
+        role="status"
+      >
+        {{ t('editor.tabs.loadingDocument', { name: loadingTab.filename }) }}
+      </div>
     </div>
     <div class="editor-footer">
       <tab-notifications />
-      <div v-if="store.currentFile && !currentDrawing" class="document-status">
+      <div
+        v-if="store.currentFile && !currentDrawing && !loadingTab"
+        class="document-status"
+      >
         <slot name="document-actions" />
         <document-statistics
           :pathname="store.currentFile.pathname"
@@ -82,7 +97,7 @@
 <script setup lang="ts">
 import { MIN_EDITOR_WIDTH } from '@/util/editorLayout'
 import Tabs from './tabs.vue'
-import { computed, defineAsyncComponent, ref, shallowRef, shallowReactive, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, shallowRef, shallowReactive, watch, watchEffect } from 'vue'
 import { embedDocumentImages, imagePasteJobs } from '@/services/pastedImages'
 import { t } from '@/i18n'
 import DocumentStatistics from '../titleBar/documentStatistics.vue'
@@ -91,7 +106,7 @@ import { imageDestinationEdits, isInlineImage } from '@/util/documentImages'
 import { isDrawingPath, isDrawingReference } from '@/util/drawingPaths'
 import type { EditMarkdown } from '@shared/markdownEdits'
 import { findDocumentImages, type IEmbeddedImageEdit, type IUpdateEmbeddedDrawingParams } from '@muyajs/core'
-import { useEditorStore } from '@/store/editor'
+import { useEditorStore, type PrepareTabActivation } from '@/store/editor'
 import { documentVideos } from '@/util/videoAttachments'
 import EmbeddedImageDialog from './embeddedImageDialog.vue'
 import { dragOriginal, showImageMenu, type EmbeddedTab, reportImageError } from '@/util/embeddedImageActions'
@@ -101,6 +116,8 @@ import Editor from './editor.vue'
 import SourceCode from './sourceCode.vue'
 import TabNotifications from './notifications.vue'
 import { drawingEditorTabs } from '@/services/drawingEditors'
+import { LARGE_TAB_MARKDOWN_CHARS } from '@/services/tabPrewarm'
+import type { IFileState } from '@shared/types/files'
 const DrawingCanvas = defineAsyncComponent(() => import('@/components/drawingCanvas.vue'))
 
 const props = defineProps<{
@@ -130,6 +147,18 @@ function handleImage(image: IEmbeddedImageEdit, event?: MouseEvent) {
 }
 const headingLink = shallowRef<HeadingLinkRequest | null>(null)
 const store = useEditorStore()
+const documentBody = ref<HTMLElement | null>(null)
+const loadingTab = computed(() => {
+  const id = store.pendingTabSelection?.id
+  if (!id) return undefined
+  const file = store.tabs.find(tab => tab.id === id)
+  return file && file.markdown.length >= LARGE_TAB_MARKDOWN_CHARS &&
+    !isDrawingPath(file.pathname || file.filename) ? file : undefined
+})
+// Release the outgoing editor before the synchronous file-changed listener restores focus.
+watchEffect(() => {
+  if (documentBody.value) documentBody.value.inert = !!loadingTab.value
+}, { flush: 'sync' })
 const currentDrawing = computed(() => !!store.currentFile && isDrawingPath(store.currentFile.pathname || store.currentFile.filename))
 const drawingTabs = computed(() => store.tabs.filter(file => isDrawingPath(file.pathname || file.filename)))
 const openedDrawings = shallowReactive(new Set<string>())
@@ -141,6 +170,10 @@ watch(drawingTabs, files => {
 })
 const sourceEditor = ref<InstanceType<typeof SourceCode> | null>(null)
 const renderedEditor = ref<InstanceType<typeof Editor> | null>(null)
+const canActivateImmediately = (file: IFileState): boolean =>
+  renderedEditor.value?.canActivateImmediately(file) ?? false
+const prepareTabActivation: PrepareTabActivation = (file, isPending) =>
+  renderedEditor.value?.prepareTabActivation(file, isPending)
 const activeEditor = computed(() => props.sourceCode ? sourceEditor.value : renderedEditor.value)
 const readMarkdown = (id: string): string | undefined => activeEditor.value?.readMarkdown(id)
 const drawingInsertion = (id: string) => activeEditor.value?.drawingInsertion(id)
@@ -302,6 +335,19 @@ watch([() => props.sourceCode, () => store.currentFile?.id, () => store.currentF
   container-type: inline-size;
   height: 100%;
   overflow: hidden;
+}
+.document-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--editorBgColor);
+  color: var(--editorColor60);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 </style>
 

@@ -38,6 +38,12 @@
     container-type: inline-size;
 }
 
+.mu-defer-block-layout > :not(.mu-active, .mu-layout-buffered, :hover, :focus-within) {
+    contain-intrinsic-block-size: auto var(--mu-retained-block-size, 2lh);
+    content-visibility: auto;
+    overflow-clip-margin: 100px;
+}
+
 .mu-container p,
 .mu-container blockquote,
 .mu-container ul,

@@ -181,12 +181,18 @@ const view = (value: unknown): DocumentSnapshot['view'] => {
         return null
     } else return null
   }
+  const anchor = value.renderedScrollAnchor
+  const renderedScrollAnchor = object(anchor) && nonnegative(anchor.blockIndex) &&
+    Number.isSafeInteger(anchor.blockIndex) && finite(anchor.offsetPx)
+    ? { blockIndex: anchor.blockIndex, offsetPx: anchor.offsetPx }
+    : undefined
   return {
     contentSha256: value.contentSha256,
     sourceSelection: source as SourceSelection | null,
     muyaSelection: muya as NonNullable<DocumentSnapshot['view']>['muyaSelection'],
     sourceScrollTopPx: value.sourceScrollTopPx,
     renderedScrollTopPx: value.renderedScrollTopPx,
+    ...(renderedScrollAnchor ? { renderedScrollAnchor } : {}),
     collapsedOutlineKeys: strings(value.collapsedOutlineKeys)
   }
 }

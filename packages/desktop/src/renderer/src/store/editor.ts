@@ -126,8 +126,11 @@ interface SelectionFormat {
   [key: string]: unknown
 }
 
+export type PrepareTabActivation = (file: IFileState, isPending: () => boolean) => Promise<void> | undefined
+
 export interface EditorState {
   currentFile: IFileState | null
+  pendingTabSelection: { id: string } | null
   tabs: IFileState[]
   tabIdToIndex: Record<string, number>
   listToc: TocItem[]
@@ -153,6 +156,7 @@ let latestSidebarRequest: { id: number; pathname: string } | null = null
 export const useEditorStore = defineStore('editor', {
   state: (): EditorState => ({
     currentFile: null,
+    pendingTabSelection: null,
     tabs: [],
     tabIdToIndex: {},
     listToc: [], // Used for equal check and for searching for the correct github-slug to jump to
@@ -162,6 +166,10 @@ export const useEditorStore = defineStore('editor', {
   }),
 
   getters: {
+    selectedTabId(state): string | undefined {
+      return state.pendingTabSelection?.id ?? state.currentFile?.id
+    },
+
     /** Title for an exported file: the shallowest of the first few headings. */
     documentTitle(state): string {
       const { listToc } = state
@@ -680,7 +688,46 @@ export const useEditorStore = defineStore('editor', {
       scheduleWindowCheckpoint()
     },
 
+    SELECT_TAB_AFTER_PAINT(id: string, prepare?: PrepareTabActivation): void {
+      if (id === this.currentFile?.id) {
+        this.pendingTabSelection = null
+        return
+      }
+
+      this.pendingTabSelection = { id }
+      const selection = this.pendingTabSelection
+      const isPending = () => this.pendingTabSelection === selection
+      const activate = () => {
+        if (!isPending()) return
+        const file = this.tabs.find((tab) => tab.id === id)
+        if (file) {
+          this.UPDATE_CURRENT_FILE(file)
+        } else {
+          this.pendingTabSelection = null
+        }
+      }
+      // The first frame's callbacks run before paint. Keep the editor on the
+      // outgoing tab through that frame so it can still flush to its owner.
+      requestAnimationFrame(() => {
+        if (!isPending()) return
+        requestAnimationFrame(() => {
+          if (!isPending()) return
+          const file = this.tabs.find((tab) => tab.id === id)
+          const preparation = file && prepare?.(file, isPending)
+          if (preparation) {
+            void preparation.then(activate, (error) => {
+              console.warn('Could not prepare tab content before activation', error)
+              activate()
+            })
+          } else {
+            activate()
+          }
+        })
+      })
+    },
+
     UPDATE_CURRENT_FILE(currentFile: IFileState): void {
+      this.pendingTabSelection = null
       const oldCurrentFile = this.currentFile
       let didUpdateCurrentFile = false
       if (oldCurrentFile == null || oldCurrentFile.id !== currentFile.id) {
@@ -789,7 +836,7 @@ export const useEditorStore = defineStore('editor', {
     },
 
     CLOSE_TAB(file: IFileState | null = null): void {
-      const target = file ?? this.currentFile
+      const target = file ?? this.tabs.find((tab) => tab.id === this.selectedTabId) ?? this.currentFile
       const session = getSessionActions()
       if (target && session) void session.close([target.id]).catch(console.error)
     },
@@ -832,6 +879,9 @@ export const useEditorStore = defineStore('editor', {
       releaseDocumentVideos(file.id)
       window.electron.ipcRenderer.send('mt::forget-document', file.id)
       const { tabs, currentFile } = this
+      if (file.id === this.pendingTabSelection?.id || file.id === currentFile?.id) {
+        this.pendingTabSelection = null
+      }
       const index = tabs.findIndex((t) => t.id === file.id)
       if (index > -1) {
         tabs.splice(index, 1)
@@ -945,12 +995,12 @@ export const useEditorStore = defineStore('editor', {
 
     // Direction is a boolean where false is left and true right.
     CYCLE_TABS(direction: boolean): void {
-      const { tabs, currentFile } = this
+      const { tabs, selectedTabId } = this
       if (tabs.length <= 1) {
         return
       }
 
-      const currentIndex = tabs.findIndex((t) => t.id === currentFile?.id)
+      const currentIndex = tabs.findIndex((t) => t.id === selectedTabId)
       if (currentIndex === -1) {
         console.error('CYCLE_TABS: Cannot find current tab index.')
         return

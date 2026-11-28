@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getMarkdownToStateOptions } from '@muyajs/core/state/markdownToState'
 import type { IFileState } from '@shared/types/files'
+import type { MarkdownParseReply } from '@/services/markdownParser.worker'
+import { MarkdownParserWorker } from '@/services/markdownParserWorker'
 import {
   cancelTabHover,
+  LARGE_TAB_MARKDOWN_CHARS,
   notifyTabHover,
   setTabDragging,
   TabPrewarmScheduler
@@ -70,7 +74,7 @@ describe('TabPrewarmScheduler', () => {
     scheduler.dispose()
   })
 
-  function startupFixture(slices = 1) {
+  function startupFixture(slices = 1, rightMarkdown = '# Right') {
     const callbacks = new Map<number, IdleRequestCallback>()
     const options: Array<IdleRequestOptions | undefined> = []
     let nextHandle = 0
@@ -87,7 +91,7 @@ describe('TabPrewarmScheduler', () => {
       return true
     })
     const cancel = vi.fn()
-    const createIdleDocumentPrewarm = (options: { id: string }) => {
+    const createIdleDocumentPrewarm = vi.fn((options: { id: string }) => {
       let remaining = slices
       return {
         advance: () => {
@@ -97,8 +101,8 @@ describe('TabPrewarmScheduler', () => {
         },
         cancel
       }
-    }
-    const tabs = [makeTab('left', '# Left'), makeTab('active', '# Active'), makeTab('right', '# Right')]
+    })
+    const tabs = [makeTab('left', '# Left'), makeTab('active', '# Active'), makeTab('right', rightMarkdown)]
     const scheduler = new TabPrewarmScheduler({
       getMuya: () => ({ hasRetainedDocument: (id: string) => retained.has(id), prewarmDocument, createIdleDocumentPrewarm }) as never,
       getTabs: () => tabs,
@@ -116,7 +120,7 @@ describe('TabPrewarmScheduler', () => {
       callbacks.delete(id)
       callback({ didTimeout: false, timeRemaining: () => timeRemaining })
     }
-    return { callbacks, options, prewarmDocument, runIdle, scheduler, cancel }
+    return { callbacks, options, prewarmDocument, createIdleDocumentPrewarm, runIdle, scheduler, cancel }
   }
 
   it('uses the first suitable startup idle period for one adjacent tab', async() => {
@@ -204,16 +208,74 @@ describe('TabPrewarmScheduler', () => {
     }
   })
 
-  it('prioritizes a hovered tab after 50ms debounce and suppresses prewarm while dragging', async() => {
+  it('builds a large adjacent tab across idle slices after the quiet period', async() => {
+    const fixture = startupFixture(2, 'x'.repeat(LARGE_TAB_MARKDOWN_CHARS))
+    try {
+      fixture.scheduler.scheduleAfterPaint({ startup: true })
+      await vi.advanceTimersByTimeAsync(32)
+      fixture.runIdle(45)
+      expect(fixture.prewarmDocument).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(300)
+      fixture.runIdle(45)
+      await Promise.resolve()
+      fixture.runIdle(45)
+      expect(fixture.prewarmDocument).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(16)
+      fixture.runIdle(45)
+      expect(fixture.prewarmDocument.mock.calls.map(([tab]) => tab.id)).toEqual(['right'])
+    } finally {
+      fixture.scheduler.dispose()
+    }
+  })
+
+  it('gives a hovered large tab the first idle slice and keeps its work through the click', async() => {
+    const fixture = startupFixture(2, 'x'.repeat(LARGE_TAB_MARKDOWN_CHARS))
+    const strip = document.createElement('div')
+    strip.className = 'editor-tabs'
+    const tab = document.createElement('li')
+    tab.dataset.id = 'right'
+    strip.append(tab)
+    document.body.append(strip)
+    try {
+      fixture.scheduler.scheduleAfterPaint()
+      await vi.advanceTimersByTimeAsync(332)
+      expect(fixture.options).toEqual([{ timeout: 1000 }])
+      notifyTabHover('right')
+      await vi.advanceTimersByTimeAsync(29)
+      expect(fixture.options).toEqual([{ timeout: 1000 }])
+      await vi.advanceTimersByTimeAsync(1)
+      expect(fixture.options).toEqual([{ timeout: 1000 }, undefined])
+      expect(fixture.callbacks.size).toBe(1)
+
+      fixture.runIdle(45)
+      expect(fixture.createIdleDocumentPrewarm).toHaveBeenCalledWith(expect.objectContaining({ id: 'right' }))
+      expect(fixture.prewarmDocument).not.toHaveBeenCalled()
+
+      tab.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+      await vi.advanceTimersByTimeAsync(16)
+      expect(fixture.cancel).not.toHaveBeenCalled()
+      expect(fixture.callbacks.size).toBe(0)
+    } finally {
+      strip.remove()
+      fixture.scheduler.dispose()
+    }
+  })
+
+  it('prioritizes a hovered tab after 30ms debounce and suppresses prewarm while dragging', async() => {
     const retained = new Set<string>(['t1'])
     const prewarmed: string[] = []
     const fakeMuya = {
       hasRetainedDocument: (id: string) => retained.has(id),
-      prewarmDocument: (opts: { id: string }) => {
-        retained.add(opts.id)
-        prewarmed.push(opts.id)
-        return true
-      }
+      createIdleDocumentPrewarm: (opts: { id: string }) => ({
+        advance: () => {
+          retained.add(opts.id)
+          prewarmed.push(opts.id)
+          return true
+        },
+        cancel: () => {}
+      })
     }
 
     const tabs = [
@@ -241,7 +303,14 @@ describe('TabPrewarmScheduler', () => {
 
     setTabDragging(false)
     notifyTabHover('t4')
-    await vi.advanceTimersByTimeAsync(200)
+    await vi.advanceTimersByTimeAsync(29)
+    expect(prewarmed).toEqual([])
+    cancelTabHover()
+    await vi.advanceTimersByTimeAsync(16)
+    expect(prewarmed).toEqual([])
+
+    notifyTabHover('t4')
+    await vi.advanceTimersByTimeAsync(100)
     expect(prewarmed[0]).toBe('t4')
     scheduler.dispose()
   })
@@ -279,5 +348,37 @@ describe('TabPrewarmScheduler', () => {
     await vi.advanceTimersByTimeAsync(400)
     expect(prewarmed).toEqual(['t2'])
     scheduler.dispose()
+  })
+
+  it('shares one parse between hover and click and replaces stale queued work', async() => {
+    const worker = {
+      onmessage: null as ((event: MessageEvent<MarkdownParseReply>) => void) | null,
+      postMessage: vi.fn(),
+      terminate: vi.fn()
+    }
+    const construct = vi.fn(function() { return worker })
+    vi.stubGlobal('Worker', construct)
+    const parser = new MarkdownParserWorker()
+    const options = getMarkdownToStateOptions({})
+    try {
+      const hovered = parser.parse('Large tab', options)
+      expect(parser.parse('Large tab', options)).toBe(hovered)
+      const superseded = parser.parse('Earlier hover', options)
+      const selected = parser.parse('Latest tab', options)
+      await expect(superseded).resolves.toBeNull()
+      expect(worker.postMessage).toHaveBeenCalledTimes(1)
+
+      const firstId = worker.postMessage.mock.calls[0][0].id
+      worker.onmessage?.(new MessageEvent('message', { data: { id: firstId, state: [] } }))
+      await expect(hovered).resolves.toMatchObject({ markdown: 'Large tab', state: [] })
+      expect(worker.postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ markdown: 'Latest tab' }))
+      const lastId = worker.postMessage.mock.calls[1][0].id
+      worker.onmessage?.(new MessageEvent('message', { data: { id: lastId, state: null } }))
+      await expect(selected).resolves.toBeNull()
+      expect(construct).toHaveBeenCalledOnce()
+    } finally {
+      parser.dispose()
+    }
+    expect(worker.terminate).toHaveBeenCalledOnce()
   })
 })

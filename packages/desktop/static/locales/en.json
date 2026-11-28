@@ -1495,6 +1495,7 @@
       "anchorLinkCopied": "Anchor link copied",
       "tabNotFound": "Tab not found",
       "tocItemNotFound": "Table of contents {key} not found",
+      "loadingDocument": "Opening {name}…",
       "errorLoadingTabTitle": "Error loading tab",
       "errorLoadingTabMessage": "There was an error while loading the file changes because the tab cannot be found.",
       "mixedLineEndingsNormalized": "\"{name}\" has mixed line endings which are automatically normalized to {lineEnding}.",

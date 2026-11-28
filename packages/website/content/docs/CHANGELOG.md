@@ -1,3 +1,8 @@
+## AutumnMark 0.24.81
+
+- The selected tab highlights immediately. Large Markdown documents can start preparing after a brief hover, with Markdown parsing in a background worker.
+- Large documents lay out the visible area and nearby blocks first so you can start scrolling sooner. Returning to a tab restores your place in the document.
+
 ## AutumnMark 0.24.80
 
 - Made the first switch to a nearby Markdown tab faster after startup. AutumnMark prepares the tab in short idle slices and reuses completed work when you click it, preserving the saved scroll position.

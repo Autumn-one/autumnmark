@@ -11,8 +11,15 @@ import { isHTMLElement, isMouseEvent } from '../../utils';
 import logger from '../../utils/logger';
 import Parent from '../base/parent';
 import { refreshFoldVisibility } from '../folding';
+import { ViewportLayoutBuffer } from './viewportLayoutBuffer';
 
 const debug = logger('scrollpage:');
+const MIN_BLOCKS_FOR_DEFERRED_LAYOUT = 100;
+
+export interface IRenderedScrollAnchor {
+    blockIndex: number;
+    offsetPx: number;
+}
 
 interface IBlurFocus {
     blur: Nullable<Content>;
@@ -22,6 +29,9 @@ interface IBlurFocus {
 export class ScrollPage extends Parent {
     private _blurFocus: IBlurFocus = { blur: null, focus: null };
     private _clickEventId = '';
+    private _retainedLayoutKey: string | null = null;
+    private _estimatedOffscreenLayout = false;
+    private _viewportLayoutBuffer: ViewportLayoutBuffer | null = null;
 
     static override blockName = 'scrollpage';
 
@@ -67,7 +77,129 @@ export class ScrollPage extends Parent {
         this.append(...this._buildBlocks(state, this.previewScope!));
     }
 
+    prepareOffscreenLayout({ measureBlocks = true } = {}): void {
+        const root = this.domNode;
+        if (!this.muya.options.deferOffscreenBlockLayout || !root || (measureBlocks && !root.isConnected)
+            || root.childElementCount < MIN_BLOCKS_FOR_DEFERRED_LAYOUT
+            || this._retainedLayoutKey !== null || !globalThis.CSS?.supports('content-visibility', 'auto')) {
+            return;
+        }
+
+        this._retainedLayoutKey = this._layoutKey();
+        if (!measureBlocks)
+            this._estimatedOffscreenLayout = true;
+        if (measureBlocks)
+            this._saveBlockHeights(root);
+        root.classList.add('mu-defer-block-layout');
+        if (this._estimatedOffscreenLayout)
+            root.classList.add('mu-estimated-block-layout');
+    }
+
+    setViewportLayoutActive(active: boolean): void {
+        if (!active || !this._estimatedOffscreenLayout || !this.domNode?.isConnected) {
+            this._viewportLayoutBuffer?.stop();
+            return;
+        }
+        this._viewportLayoutBuffer ??= new ViewportLayoutBuffer(this.domNode, this.muya.domNode);
+        this._viewportLayoutBuffer.start();
+    }
+
+    private _saveBlockHeights(root: HTMLElement): void {
+        // Seed the offscreen boxes from the live layout so positions above the
+        // saved scroll offset survive detaching and reattaching the page.
+        const sizes = new Map<HTMLElement, number>();
+        for (const block of root.children) {
+            if (!(block instanceof HTMLElement))
+                continue;
+            const style = getComputedStyle(block);
+            const height = Number.parseFloat(style.blockSize);
+            if (!Number.isFinite(height) || style.display === 'none')
+                continue;
+            const insets = style.boxSizing === 'border-box'
+                ? [style.paddingBlockStart, style.paddingBlockEnd, style.borderBlockStartWidth, style.borderBlockEndWidth]
+                        .reduce((sum, value) => sum + (Number.parseFloat(value) || 0), 0)
+                : 0;
+            sizes.set(block, Math.max(0, height - insets));
+        }
+        for (const [block, height] of sizes)
+            block.style.setProperty('--mu-retained-block-size', `${height}px`);
+    }
+
+    invalidateOffscreenLayoutIfNeeded(): void {
+        if (this._retainedLayoutKey === null || this._retainedLayoutKey === this._layoutKey())
+            return;
+        this._clearOffscreenLayout();
+    }
+
+    completeEstimatedLayout(): void {
+        if (!this._estimatedOffscreenLayout || !this.domNode?.isConnected)
+            return;
+        // Preserve the visible block when an explicit jump needs exact document geometry.
+        const anchor = this.captureEstimatedScrollAnchor();
+        this._clearOffscreenLayout();
+        if (anchor) {
+            const scrollTop = this.scrollTopForAnchor(anchor);
+            if (scrollTop !== null)
+                this.muya.domNode.scrollTop = scrollTop;
+        }
+    }
+
+    private _clearOffscreenLayout(): void {
+        this._retainedLayoutKey = null;
+        this._estimatedOffscreenLayout = false;
+        this._viewportLayoutBuffer?.stop();
+        this._viewportLayoutBuffer = null;
+        this.domNode?.classList.remove('mu-defer-block-layout', 'mu-estimated-block-layout');
+    }
+
+    captureEstimatedScrollAnchor(): IRenderedScrollAnchor | null {
+        const viewport = this.muya.domNode;
+        if (!this._estimatedOffscreenLayout || !this.domNode?.isConnected || viewport.scrollTop <= 0 || viewport.clientHeight === 0)
+            return null;
+
+        const top = viewport.getBoundingClientRect().top + viewport.clientTop;
+        const bottom = top + viewport.clientHeight;
+        let blockIndex = 0;
+        for (const block of this.children.iterator()) {
+            const bounds = block.domNode?.getBoundingClientRect();
+            if (bounds && bounds.height > 0 && bounds.bottom > top && bounds.top < bottom)
+                return { blockIndex, offsetPx: bounds.top - top };
+            blockIndex++;
+        }
+        return null;
+    }
+
+    scrollTopForAnchor(anchor: IRenderedScrollAnchor): number | null {
+        const block = this.find(anchor.blockIndex)?.domNode;
+        if (!block?.isConnected)
+            return null;
+        const bounds = block.getBoundingClientRect();
+        if (bounds.height === 0)
+            return null;
+        const viewport = this.muya.domNode;
+        const top = viewport.getBoundingClientRect().top + viewport.clientTop;
+        return Math.max(0, viewport.scrollTop + bounds.top - top - anchor.offsetPx);
+    }
+
+    private _layoutKey(): string {
+        const { domNode, options } = this.muya;
+        const style = getComputedStyle(domNode);
+        return JSON.stringify([
+            domNode.offsetWidth,
+            style.getPropertyValue('--editor-area-width'),
+            style.fontFamily,
+            style.fontSize,
+            style.lineHeight,
+            options.wrapCodeBlocks,
+            options.compactMode,
+            options.compactCodeMaxLines,
+            options.compactImageMaxHeight,
+            options.compactVideoMaxHeight,
+        ]);
+    }
+
     disposeDetachedResources(): void {
+        this._viewportLayoutBuffer?.stop();
         this.previewScope?.dispose();
         this.muya.eventCenter.detachDOMEvent(this._clickEventId);
         this._clickEventId = '';

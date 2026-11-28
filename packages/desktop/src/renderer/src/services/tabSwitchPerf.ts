@@ -122,6 +122,13 @@ export const markTabPrewarmed = (id: string): void => {
   if (isPerfEnabled()) safeMark(`mt:tab-prewarm:${id}`)
 }
 
+export const measureMarkdownWorkerParse = (start: number): void => {
+  if (!isPerfEnabled()) return
+  const name = 'mt:markdown-worker:parse'
+  if (performance.getEntriesByName(name).length >= MAX_SAMPLES) performance.clearMeasures(name)
+  performance.measure(name, { start, end: performance.now() })
+}
+
 export const markTabSwitchFlush = (): void => {
   if (!active) return
   active.tFlush = performance.now()

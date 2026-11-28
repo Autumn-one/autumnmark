@@ -67,12 +67,15 @@
         </div>
       </template>
     </el-dialog>
-    <editor-search v-if="!sourceCode" />
+    <editor-search
+      v-if="!sourceCode"
+      ref="editorSearch"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { registerRenderedViewState, documentViewChanged } from '@/services/documentViewState'
+import { capturedRenderedScrollAnchor, registerRenderedViewState, documentViewChanged } from '@/services/documentViewState'
 import { TabPrewarmScheduler } from '@/services/tabPrewarm'
 import { getActivationTimer, markTabSwitchEditor, markTabSwitchScroll, markTabSwitchToc } from '@/services/tabSwitchPerf'
 
@@ -121,7 +124,8 @@ import {
   type ISearchOption,
   type ISerializedHistory,
   type IHeadingFoldState,
-  type IDocumentContext
+  type IDocumentContext,
+  type IRenderedScrollAnchor
 } from '@muyajs/core'
 import { getMuyaLocale } from '@/util/muyaLocale'
 import { createMuyaShortcutResolvers } from '@/util/muyaShortcuts'
@@ -164,6 +168,7 @@ import {
   pruneSourceHistory
 } from '../../services/documentMode'
 import { applyMarkdownEdits, type EditMarkdown } from '@shared/markdownEdits'
+import type { IFileState } from '@shared/types/files'
 import { popupContextMenu, type ContextMenuItem } from '../../contextMenu/popupMenu'
 import { getDocumentLocationMenuItems } from '../../contextMenu/fileLocation'
 import {
@@ -178,7 +183,7 @@ import type { DrawingPreviewChangedPayload } from '@/services/drawingEditors'
 import { isDrawingPath, resolveDrawingPath } from '@/util/drawingPaths'
 import { drawingInsertionAt } from '@/util/drawingInsertion'
 import { isDocumentBackground } from '../../contextMenu/documentBackground'
-import { useEditorStore } from '@/store/editor'
+import { useEditorStore, type PrepareTabActivation } from '@/store/editor'
 import { useProjectStore } from '@/store/project'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
@@ -309,6 +314,7 @@ const selectionChange = shallowRef<ISelectionChangePayload | null>(null)
 // `shallowRef`: the engine instance is `markRaw`d anyway, and a deep ref
 // would map `Muya` through `UnwrapRef` and lose the class's own type.
 const editor = shallowRef<Muya | null>(null)
+const editorSearch = ref<InstanceType<typeof EditorSearch> | null>(null)
 watch(() => commandCenterStore.activeKeybindings, () => {
   editor.value?.refreshShortcutHints()
 })
@@ -383,7 +389,22 @@ function updateEmbeddedDrawing(id: string, params: IUpdateEmbeddedDrawingParams)
   return muya.updateEmbeddedDrawing(params)
 }
 
-defineExpose({ drawingInsertion, editMarkdown, readMarkdown, updateEmbeddedDrawing })
+const canActivateImmediately = (file: IFileState): boolean => {
+  const muya = editor.value
+  if (!muya || props.suspended || sourceCode.value || file.modeChanging || !isDocPoolEnabled() ||
+    isDrawingPath(file.pathname || file.filename) || editorSearch.value?.isOpen) return false
+  return muya.canActivateRetainedDocument({
+    id: file.id,
+    markdown: file.markdown,
+    context: documentContextFor(file.id, file.pathname),
+    readOnly: !!file.readOnly
+  })
+}
+
+const prepareTabActivation: PrepareTabActivation = (file, isPending) =>
+  prewarmScheduler?.prepareForActivation(file, isPending)
+
+defineExpose({ canActivateImmediately, prepareTabActivation, drawingInsertion, editMarkdown, readMarkdown, updateEmbeddedDrawing })
 
 function openInlineDrawing(wrapper: HTMLElement, event: Event) {
   const muya = editor.value
@@ -1638,6 +1659,7 @@ const scrollToSearchResult = () => {
     scrollToCursor(0)
     return
   }
+  editor.value?.completeEstimatedLayout()
   const bounds = container.getBoundingClientRect()
   const match = highlight.getBoundingClientRect()
   const bar = document.querySelector('.search-bar')?.getBoundingClientRect()
@@ -1656,6 +1678,7 @@ const scrollToHeader = (slug: unknown) => {
   if (!container) return
   const heading = resolveTocHeadingElement(container, editorStore.listToc, slug)
   if (!heading) return
+  editor.value?.completeEstimatedLayout()
   editor.value?.revealElement(heading)
   revealAnchor(container, getTocHeadingScrollTop(container, heading))
 }
@@ -1664,6 +1687,7 @@ const scrollToHeader = (slug: unknown) => {
 const scrollToAnchorElement = (element: unknown) => {
   if (props.suspended) return
   if (element instanceof Element) {
+    editor.value?.completeEstimatedLayout()
     editor.value?.revealElement(element)
     const container = getScrollContainer()
     if (container) revealAnchor(container, container.scrollTop + element.getBoundingClientRect().y - STANDAR_Y)
@@ -2028,6 +2052,7 @@ const handleFileChange = (payload: unknown) => {
   const targetReadOnly = typeof payloadReadOnly === 'boolean' ? payloadReadOnly : !!currentFile.value?.readOnly
   const resolvedPathname = payloadPathname ?? (id && currentFile.value?.id === id ? currentFile.value.pathname : undefined)
   let restoredScrollTop: number | null = null
+  let restoredScrollAnchor: IRenderedScrollAnchor | undefined
   let alreadyAtTop = false
 
   if (typeof newMarkdown === 'string') {
@@ -2079,13 +2104,19 @@ const handleFileChange = (payload: unknown) => {
       let pooledActivated = false
       if (typeof id === 'string' && poolEnabled) {
         try {
+          const targetFile = id === currentFile.value?.id ? currentFile.value : undefined
+          const savedView = targetFile?.viewState
+          const opensAtTop = scrollTop === 0 && !newCursor && !isIndexCursor(muyaIndexCursor) &&
+            !isSourceModeHandoff && !savedView?.muyaSelection && (savedView?.renderedScrollTopPx ?? 0) === 0
           const timer = getActivationTimer()
           const result = editor.value.activateDocument({
             id,
             markdown: newMarkdown,
             context: documentContextFor(id, resolvedPathname),
             readOnly: targetReadOnly,
-            searchOpen: Boolean(document.querySelector('.search-bar')),
+            scrollTop,
+            deferInitialOffscreenLayout: opensAtTop,
+            searchOpen: editorSearch.value?.isOpen ?? false,
             onPhase: timer,
             onEvict: (evictedId, history) => {
               engineHistoryByTab.set(evictedId, history)
@@ -2095,6 +2126,10 @@ const handleFileChange = (payload: unknown) => {
           markTabSwitchEditor({ hotHit: result.hotHit, blocks: result.blocks, historyLength: result.historyLength })
           editorStore.UPDATE_TOC(result.toc)
           markTabSwitchToc()
+          restoredScrollAnchor = result.restoredScrollAnchor
+          if (!restoredScrollAnchor && targetFile && typeof scrollTop === 'number' && scrollTop > 0) {
+            restoredScrollAnchor = capturedRenderedScrollAnchor(targetFile)
+          }
 
           if (result.hotHit) {
             const start = timer ? performance.now() : 0
@@ -2114,6 +2149,7 @@ const handleFileChange = (payload: unknown) => {
             }
             restoredScrollTop = result.restoredScrollTop
           } else {
+            alreadyAtTop = opensAtTop && result.outgoingScrollTop === 0
             if (newCursor) {
               applyCursor(editor.value, newCursor, { preventScroll: true })
             } else if (isIndexCursor(muyaIndexCursor)) {
@@ -2203,7 +2239,8 @@ const handleFileChange = (payload: unknown) => {
     prewarmScheduler?.scheduleAfterPaint()
   }
 
-  const targetScrollTop = typeof scrollTop === 'number' ? scrollTop : restoredScrollTop
+  const anchoredTop = restoredScrollAnchor ? editor.value?.scrollTopForAnchor(restoredScrollAnchor) : null
+  const targetScrollTop = anchoredTop ?? (typeof scrollTop === 'number' ? scrollTop : restoredScrollTop)
   if (typeof targetScrollTop === 'number') {
     scrollToCords(targetScrollTop, alreadyAtTop)
   } else {
@@ -2406,6 +2443,7 @@ onMounted(() => {
     imageAction: muyaImageAction,
     resolveImagePreview: resolveDrawingPreview,
     deferOffscreenPreviews: true,
+    deferOffscreenBlockLayout: true,
     embeddedDrawing: {
       preview: renderEmbeddedDrawingPreview,
       open: (source, index) => bus.emit('drawing::open-embedded', { source, index }),
@@ -2501,6 +2539,7 @@ onMounted(() => {
     getMuya: () => editor.value,
     getTabs: () => tabs.value,
     getActiveTabId: () => currentFile.value?.id ?? null,
+    isTabPending: () => !!editorStore.pendingTabSelection,
     isSuspended: () => !!props.suspended,
     isSourceMode: () => sourceCode.value,
     isPoolEnabled: isDocPoolEnabled,
@@ -2833,6 +2872,10 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
   cursor: default;
   overflow-anchor: none !important;
+}
+
+.editor-component:has(> .mu-estimated-block-layout) {
+  overflow-anchor: auto !important;
 }
 
 .editor-component .mu-container {

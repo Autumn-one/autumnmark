@@ -12,7 +12,8 @@ interface SourceView {
   container: HTMLElement
 }
 interface RenderedView {
-  engine: Pick<Muya, 'getMarkdown' | 'getSelectionState' | 'setSelection' | 'focus'>
+  engine: Pick<Muya, 'getMarkdown' | 'getSelectionState' | 'setSelection' | 'focus'> &
+    Partial<Pick<Muya, 'captureEstimatedScrollAnchor' | 'scrollTopForAnchor'>>
   container: HTMLElement
   refreshToc?(): void
 }
@@ -51,9 +52,18 @@ export class DocumentViewAdapter {
     this._hashCache.delete(id)
   }
 
+  capturedScrollAnchor(file: Pick<IFileState, 'id' | 'markdown' | 'viewState'>) {
+    const cached = this._hashCache.get(file.id)
+    const view = file.viewState
+    if (cached?.markdown === file.markdown && cached.sha256 === view?.contentSha256) {
+      return view?.renderedScrollAnchor
+    }
+  }
+
   async capture(markdown: string, ports: ViewPorts): Promise<DocumentViewState> {
     const source = ports.source?.editor
     const selection = !source ? (ports.rendered?.engine.getSelectionState() ?? null) : null
+    const renderedScrollAnchor = ports.rendered?.engine.captureEstimatedScrollAnchor?.()
     const captured = {
       sourceSelection:
         source &&
@@ -69,6 +79,7 @@ export class DocumentViewAdapter {
         : null,
       sourceScrollTopPx: nonnegative(ports.source?.container.scrollTop ?? 0),
       renderedScrollTopPx: nonnegative(ports.rendered?.container.scrollTop ?? 0),
+      ...(renderedScrollAnchor ? { renderedScrollAnchor } : {}),
       collapsedOutlineKeys: keys(ports.collapsedOutlineKeys ?? [])
     }
     return { ...captured, contentSha256: await this._viewHash(markdown, ports.documentId) }
@@ -108,7 +119,9 @@ export class DocumentViewAdapter {
         engine.setSelection(null)
         engine.focus()
       }
-      container.scrollTop = enabled ? nonnegative(state?.renderedScrollTopPx ?? 0) : 0
+      const anchor = matching ? state?.renderedScrollAnchor : undefined
+      const anchoredTop = anchor ? engine.scrollTopForAnchor?.(anchor) : null
+      container.scrollTop = anchoredTop ?? (enabled ? nonnegative(state?.renderedScrollTopPx ?? 0) : 0)
     }
     if (
       focused &&
@@ -168,6 +181,8 @@ export const onDocumentViewChange = (listener: (() => void) | null): void => {
 export const documentViewChanged = (): void => {
   changed?.()
 }
+export const capturedRenderedScrollAnchor = (file: Pick<IFileState, 'id' | 'markdown' | 'viewState'>) =>
+  adapter.capturedScrollAnchor(file)
 const portsFor = (id: string): ViewPorts => ({
   documentId: id,
   source: source?.documentId() === id ? source.view : undefined,
@@ -194,6 +209,7 @@ export const captureDocumentView = async(
         ? JSON.parse(JSON.stringify(previous.muyaSelection))
         : null
       captured.renderedScrollTopPx = previous.renderedScrollTopPx
+      if (previous.renderedScrollAnchor) captured.renderedScrollAnchor = { ...previous.renderedScrollAnchor }
     }
   }
   return captured

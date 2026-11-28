@@ -359,6 +359,7 @@ export class Editor {
 
     syncPreviewVisibility(): void {
         this.scrollPage?.previewScope?.setActive(!this._viewportSuspended);
+        this.scrollPage?.setViewportLayoutActive(!this._viewportSuspended);
     }
 
     get activeContentBlock() {

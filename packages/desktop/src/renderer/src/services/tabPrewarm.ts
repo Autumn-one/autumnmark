@@ -7,12 +7,16 @@ import {
   type ISerializedHistory,
   type Muya
 } from '@muyajs/core'
+import { getMarkdownToStateOptions } from '@muyajs/core/state/markdownToState'
 import type { IFileState } from '@shared/types/files'
 import { isDrawingPath } from '@/util/drawingPaths'
+import { MarkdownParserWorker } from './markdownParserWorker'
 import { markTabPrewarmed } from './tabSwitchPerf'
 
 const IDLE_QUIET_WINDOW_MS = 300
-const HOVER_DEBOUNCE_MS = 50
+const HOVER_DEBOUNCE_MS = 30
+const PREWARM_SLICE_MS = 8
+export const LARGE_TAB_MARKDOWN_CHARS = 30_000
 const DIAGRAM_FENCE_TYPES = new Set(['mermaid', 'vega-lite', 'flowchart', 'sequence', 'plantuml'])
 const FENCE_RE = /^ {0,3}(?:`{3,}|~{3,})[ \t]*([^\s`~{]+)/gm
 
@@ -65,6 +69,7 @@ export interface TabPrewarmHost {
   getMuya: () => Muya | null
   getTabs: () => readonly IFileState[]
   getActiveTabId: () => string | null
+  isTabPending?: () => boolean
   isSuspended: () => boolean
   isSourceMode: () => boolean
   isPoolEnabled: () => boolean
@@ -77,26 +82,28 @@ export interface TabPrewarmHost {
  * Prewarms adjacent or hovered tabs. Diagram chunks need a visible preview consumer.
  */
 export class TabPrewarmScheduler {
+  private readonly _parser = new MarkdownParserWorker()
   private _interactionEpoch = 0
   private _quietTimer: ReturnType<typeof setTimeout> | null = null
-  private _startupIdleHandle: number | null = null
-  private _startupGeneration = 0
-  private _startupPrewarm: { id: string; task: IIdleDocumentPrewarm } | null = null
+  private _cancelPrewarmCallback: (() => void) | null = null
+  private _prewarmGeneration = 0
+  private _prewarmPass: 'startup' | 'idle' | 'hover' | null = null
+  private _preparingDocument: { options: IPrewarmDocumentOptions; task: IIdleDocumentPrewarm } | null = null
   private _idleHandle: number | null = null
   private _idleFallbackTimer: ReturnType<typeof setTimeout> | null = null
   private _inFlightId: string | null = null
-  private _prioritizedHoverId: string | null = null
   private _attemptedContent = new Map<string, string>()
   private _disposed = false
   private readonly _onInteract: (event: Event) => void
 
   constructor(private readonly _host: TabPrewarmHost) {
     this._onInteract = (event) => {
+      cancelTabHover()
       this._interactionEpoch++
       const tab = event.type === 'pointerdown' && event.target instanceof Element
         ? event.target.closest<HTMLElement>('.editor-tabs li[data-id]')
         : null
-      this._cancelScheduled(!!tab && tab.dataset.id === this._startupPrewarm?.id)
+      this._cancelScheduled(!!tab && tab.dataset.id === this._preparingDocument?.options.id)
       this.scheduleAfterQuiet()
     }
     for (const eventName of ['pointerdown', 'keydown', 'beforeinput', 'wheel'] as const) {
@@ -118,7 +125,10 @@ export class TabPrewarmScheduler {
       requestAnimationFrame(() => {
         if (this._disposed || this._interactionEpoch !== epoch) return
         this.scheduleAfterQuiet()
-        if (startup) this._scheduleStartupPrewarm(epoch)
+        if (startup) {
+          this._parser.start()
+          this._scheduleStartupPrewarm(epoch)
+        }
       })
     })
   }
@@ -130,23 +140,69 @@ export class TabPrewarmScheduler {
     this._quietTimer = setTimeout(() => {
       this._quietTimer = null
       if (this._disposed || this._interactionEpoch !== epoch) return
-      this._cancelStartupIdle()
+      if (this._prewarmPass !== 'idle') this._cancelIdlePrewarm()
       this._enqueueIdleRun()
     }, IDLE_QUIET_WINDOW_MS)
   }
 
   prioritizeHover(tabId: string): void {
-    if (this._disposed || isTabDragging) return
-    if (this._host.isSuspended() || this._host.isSourceMode() || !this._host.isPoolEnabled()) return
-    if (tabId === this._host.getActiveTabId()) return
-    if (this._startupPrewarm?.id === tabId) return
-    this._cancelStartupIdle()
-    this._prioritizedHoverId = tabId
-    this._enqueueIdleRun()
+    const epoch = this._interactionEpoch
+    if (!this._canPrewarm(tabId, epoch)) return
+    const tab = this._host.getTabs().find(tab => tab.id === tabId)
+    const muya = this._host.getMuya()
+    if (!tab || !muya || !this._isCandidate(tab, muya)) return
+
+    const options = this._optionsFor(tab)
+    const previous = this._preparingDocument?.options
+    const keepPreparation = previous?.id === tabId && previous.markdown === options.markdown &&
+      previous.readOnly === options.readOnly && previous.context.pathname === options.context.pathname &&
+      previous.context.dirname === options.context.dirname
+    if (keepPreparation && this._prewarmPass === 'hover') return
+    this._cancelScheduled(keepPreparation)
+    this._prewarmPass = 'hover'
+    const generation = this._prewarmGeneration
+    this._schedulePrewarm(muya, options, epoch, generation)
+    // Grammar imports can overlap detached DOM preparation during the short hover window.
+    if (this._inFlightId === null) {
+      void this._loadLanguages(tabId, scanNextTargetLanguages(tab.markdown), epoch, generation)
+    }
+  }
+
+  async prepareForActivation(file: IFileState, isPending: () => boolean): Promise<void> {
+    if (file.markdown.length < LARGE_TAB_MARKDOWN_CHARS || isDrawingPath(file.pathname || file.filename) ||
+      this._disposed || this._host.isSuspended() || this._host.isSourceMode() || !this._host.isPoolEnabled()) return
+    const muya = this._host.getMuya()
+    if (!muya) return
+    const options = this._optionsFor(file)
+    const { id, markdown, context, readOnly } = options
+    if (muya.hasRetainedDocument(id, markdown, context.pathname, context.dirname)) return
+
+    // The selected tab owns this work now. Pointer and hover events only cancel speculative preparation.
+    this._cancelScheduled(this._preparingDocument?.options.id === id)
+    this._preparingDocument = null
+    const parsing = this._parseInWorker(muya, options)
+    if (parsing) {
+      const parsed = await parsing
+      if (!isPending() || this._disposed || this._host.isSuspended() || this._host.isSourceMode()) return
+      if (parsed) options.parsedMarkdown = parsed
+    }
+    let sliceEnd = performance.now() + PREWARM_SLICE_MS
+    const task = muya.prepareDocumentActivation(options)
+    if (!task) return
+
+    while (isPending() && !this._disposed && !this._host.isSuspended() && !this._host.isSourceMode()) {
+      const live = this._host.getTabs().find(tab => tab.id === id)
+      if (!live || live.markdown !== markdown || !!live.readOnly !== readOnly ||
+        (live.pathname || undefined) !== context.pathname) return
+      const finished = task.advance(() => sliceEnd - performance.now())
+      if (finished) return
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+      sliceEnd = performance.now() + PREWARM_SLICE_MS
+    }
   }
 
   private _cancelScheduled(keepForActivation = false): void {
-    this._cancelStartupIdle(keepForActivation)
+    this._cancelIdlePrewarm(keepForActivation)
     if (this._quietTimer !== null) {
       clearTimeout(this._quietTimer)
       this._quietTimer = null
@@ -161,93 +217,137 @@ export class TabPrewarmScheduler {
     }
   }
 
-  private _cancelStartupIdle(keepForActivation = false): void {
-    this._startupGeneration++
-    if (this._startupIdleHandle !== null) {
-      cancelIdleCallback(this._startupIdleHandle)
-      this._startupIdleHandle = null
-    }
+  private _cancelIdlePrewarm(keepForActivation = false): void {
+    this._prewarmGeneration++
+    this._prewarmPass = null
+    this._cancelPrewarmCallback?.()
+    this._cancelPrewarmCallback = null
     if (!keepForActivation) {
-      this._startupPrewarm?.task.cancel()
-      this._startupPrewarm = null
+      this._preparingDocument?.task.cancel()
+      this._preparingDocument = null
     }
   }
 
   private _scheduleStartupPrewarm(epoch: number): void {
-    const generation = this._startupGeneration
-    this._requestStartupIdle(epoch, generation, deadline => {
+    if (this._prewarmPass !== null || typeof requestIdleCallback !== 'function' || typeof cancelIdleCallback !== 'function') return
+    this._prewarmPass = 'startup'
+    const generation = this._prewarmGeneration
+    this._requestPrewarmIdle(epoch, generation, deadline => {
       const tab = this._pickNextCandidate()
-      if (!tab || tab.markdown.length > 30_000) return
-      const options = {
-        id: tab.id,
-        markdown: tab.markdown,
-        context: this._host.contextFor(tab),
-        readOnly: !!tab.readOnly,
-        onEvict: this._host.onEvict
+      if (!tab || tab.markdown.length >= LARGE_TAB_MARKDOWN_CHARS) {
+        this._cancelIdlePrewarm()
+        return
       }
-      const step = this._startupStep(options, epoch, generation)
+      const options = this._optionsFor(tab)
+      const step = this._prewarmStep(options, epoch, generation)
       const languages = scanNextTargetLanguages(tab.markdown)
       if (!languages.size) {
         step(deadline)
         return
       }
 
-      void this._loadLanguages(tab.id, languages, epoch).then(() => {
-        if (this._prioritizedHoverId && this._interactionEpoch === epoch) {
-          this._enqueueIdleRun()
-          return
-        }
-        this._requestStartupIdle(epoch, generation, step)
+      void this._loadLanguages(tab.id, languages, epoch, generation).then(() => {
+        this._requestPrewarmIdle(epoch, generation, step)
       })
     })
   }
 
-  private _startupStep(options: IPrewarmDocumentOptions, epoch: number, generation: number): IdleRequestCallback {
+  private _prewarmStep(options: IPrewarmDocumentOptions, epoch: number, generation: number): IdleRequestCallback {
     const { id, markdown, context } = options
+    const finish = () => {
+      const pass = this._prewarmPass
+      this._cancelIdlePrewarm()
+      if (pass === 'idle') this._enqueueIdleRun()
+      if (pass === 'hover') this.scheduleAfterQuiet()
+    }
     const step: IdleRequestCallback = deadline => {
       const current = this._host.getTabs().find(tab => tab.id === id)
       const muya = this._host.getMuya()
       if (!current || !muya || !this._canPrewarm(id, epoch) || current.markdown !== markdown ||
         !!current.readOnly !== options.readOnly || (current.pathname || undefined) !== context.pathname) {
-        this._cancelStartupIdle()
+        finish()
         return
       }
-      if (deadline.timeRemaining() >= 2) {
-        if (!this._startupPrewarm) {
+      const sliceEnd = performance.now() + PREWARM_SLICE_MS
+      const timeRemaining = () => {
+        const idleBudget = deadline.didTimeout ? PREWARM_SLICE_MS : deadline.timeRemaining()
+        return Math.min(idleBudget, sliceEnd - performance.now())
+      }
+      if (timeRemaining() >= 2) {
+        if (!this._preparingDocument) {
           const task = muya.createIdleDocumentPrewarm(options)
-          if (!task) return
-          this._startupPrewarm = { id, task }
+          if (!task) {
+            this._attemptedContent.set(id, markdown)
+            finish()
+            return
+          }
+          this._preparingDocument = { options, task }
         }
-        const finished = this._startupPrewarm.task.advance(() => deadline.timeRemaining())
+        const finished = this._preparingDocument.task.advance(timeRemaining)
         if (finished) {
-          this._startupPrewarm = null
+          this._preparingDocument = null
           if (muya.hasRetainedDocument(id, markdown, context.pathname, context.dirname)) markTabPrewarmed(id)
+          finish()
           return
         }
       }
       // Request the next slice after rendering, even when the current idle period is too short.
-      requestAnimationFrame(() => this._requestStartupIdle(epoch, generation, step))
+      requestAnimationFrame(() => this._requestPrewarmIdle(epoch, generation, step))
     }
     return step
   }
 
-  private _requestStartupIdle(epoch: number, generation: number, run: IdleRequestCallback): void {
-    if (typeof requestIdleCallback !== 'function' || typeof cancelIdleCallback !== 'function') return
-    if (this._disposed || this._interactionEpoch !== epoch || this._startupGeneration !== generation || this._quietTimer === null) return
-    this._startupIdleHandle = requestIdleCallback(deadline => {
-      this._startupIdleHandle = null
-      if (this._inFlightId !== null || this._disposed || this._interactionEpoch !== epoch || isTabDragging) return
+  private _parseInWorker(muya: Muya, options: IPrewarmDocumentOptions) {
+    if (options.markdown.length < LARGE_TAB_MARKDOWN_CHARS) return null
+    const ready = this._parser.start()
+    if (!ready || !muya.requiresDocumentParsing(options)) return null
+    return this._parser.parse(options.markdown, getMarkdownToStateOptions(muya.options))
+  }
+
+  private _schedulePrewarm(muya: Muya, options: IPrewarmDocumentOptions, epoch: number, generation: number): void {
+    const step = this._prewarmStep(options, epoch, generation)
+    const parsing = this._parseInWorker(muya, options)
+    if (parsing) {
+      void parsing.then(parsed => {
+        if (parsed) options.parsedMarkdown = parsed
+        this._requestPrewarmIdle(epoch, generation, step)
+      })
+    } else {
+      this._requestPrewarmIdle(epoch, generation, step)
+    }
+  }
+
+  private _requestPrewarmIdle(epoch: number, generation: number, run: IdleRequestCallback): void {
+    const pass = this._prewarmPass
+    if (!pass || this._disposed || this._interactionEpoch !== epoch || this._prewarmGeneration !== generation ||
+      (pass === 'startup' && this._quietTimer === null)) return
+    const callback: IdleRequestCallback = deadline => {
+      this._cancelPrewarmCallback = null
+      if (this._disposed || this._interactionEpoch !== epoch || isTabDragging ||
+        (pass !== 'hover' && this._inFlightId !== null)) {
+        this._cancelIdlePrewarm()
+        return
+      }
       try {
         run(deadline)
       } catch {
-        // The ordinary scheduler can retry after a speculative build has been discarded.
-        this._cancelStartupIdle()
+        this._cancelIdlePrewarm()
       }
+    }
+    if (typeof requestIdleCallback === 'function' && typeof cancelIdleCallback === 'function') {
+      const handle = requestIdleCallback(callback, pass === 'idle' ? { timeout: 1000 } : undefined)
+      this._cancelPrewarmCallback = () => cancelIdleCallback(handle)
+      return
+    }
+    const frame = requestAnimationFrame(() => {
+      const sliceEnd = performance.now() + PREWARM_SLICE_MS
+      callback({ didTimeout: false, timeRemaining: () => sliceEnd - performance.now() })
     })
+    this._cancelPrewarmCallback = () => cancelAnimationFrame(frame)
   }
 
   private _enqueueIdleRun(): void {
-    if (this._disposed || this._inFlightId !== null) return
+    if (this._disposed || this._inFlightId !== null || this._prewarmPass !== null || this._host.isTabPending?.()) return
     if (this._idleHandle !== null || this._idleFallbackTimer !== null) return
     const run = () => {
       this._idleHandle = null
@@ -269,30 +369,26 @@ export class TabPrewarmScheduler {
     const tabs = this._host.getTabs()
     const activeId = this._host.getActiveTabId()
     const activeIndex = tabs.findIndex(tab => tab.id === activeId)
-    const candidates: IFileState[] = []
+    if (activeIndex < 0) return null
+    return [tabs[activeIndex + 1], tabs[activeIndex - 1]]
+      .find((tab): tab is IFileState => !!tab && this._isCandidate(tab, muya)) ?? null
+  }
 
-    if (this._prioritizedHoverId) {
-      const hovered = tabs.find(tab => tab.id === this._prioritizedHoverId)
-      this._prioritizedHoverId = null
-      if (hovered) candidates.push(hovered)
-    }
-    if (activeIndex >= 0) {
-      const nextTab = tabs[activeIndex + 1]
-      if (nextTab) candidates.push(nextTab)
-      const prevTab = tabs[activeIndex - 1]
-      if (prevTab) candidates.push(prevTab)
-    }
+  private _isCandidate(tab: IFileState, muya: Muya): boolean {
+    if (isDrawingPath(tab.pathname || tab.filename) || typeof tab.markdown !== 'string' ||
+      this._attemptedContent.get(tab.id) === tab.markdown) return false
+    const { pathname, dirname } = this._host.contextFor(tab)
+    return !muya.hasRetainedDocument(tab.id, tab.markdown, pathname, dirname)
+  }
 
-    for (const tab of candidates) {
-      if (tab.id === activeId) continue
-      if (isDrawingPath(tab.pathname || tab.filename)) continue
-      if (typeof tab.markdown !== 'string') continue
-      const context = this._host.contextFor(tab)
-      if (muya.hasRetainedDocument(tab.id, tab.markdown, context.pathname, context.dirname)) continue
-      if (this._attemptedContent.get(tab.id) === tab.markdown) continue
-      return tab
+  private _optionsFor(tab: IFileState): IPrewarmDocumentOptions {
+    return {
+      id: tab.id,
+      markdown: tab.markdown,
+      context: this._host.contextFor(tab),
+      readOnly: !!tab.readOnly,
+      onEvict: this._host.onEvict
     }
-    return null
   }
 
   private async _runNext(): Promise<void> {
@@ -301,9 +397,19 @@ export class TabPrewarmScheduler {
     if (!target) return
 
     const epoch = this._interactionEpoch
+    const generation = this._prewarmGeneration
     const { id, markdown } = target
-    await this._loadLanguages(id, scanNextTargetLanguages(markdown), epoch)
-    if (!this._canPrewarm(id, epoch)) return
+    await this._loadLanguages(id, scanNextTargetLanguages(markdown), epoch, generation)
+    if (!this._canPrewarm(id, epoch) || this._prewarmGeneration !== generation) return
+    if (markdown.length >= LARGE_TAB_MARKDOWN_CHARS &&
+      typeof requestIdleCallback === 'function' && typeof cancelIdleCallback === 'function') {
+      const muya = this._host.getMuya()
+      if (!muya) return
+      this._prewarmPass = 'idle'
+      const options = this._optionsFor(target)
+      this._schedulePrewarm(muya, options, epoch, generation)
+      return
+    }
     this._prewarmTab(id, markdown, epoch)
     this._enqueueIdleRun()
   }
@@ -311,14 +417,15 @@ export class TabPrewarmScheduler {
   private _canPrewarm(id: string, epoch: number): boolean {
     return !this._disposed && this._interactionEpoch === epoch && !isTabDragging
       && !this._host.isSuspended() && !this._host.isSourceMode() && this._host.isPoolEnabled()
+      && !this._host.isTabPending?.()
       && this._host.getActiveTabId() !== id
   }
 
-  private async _loadLanguages(id: string, languages: Set<string>, epoch: number): Promise<void> {
+  private async _loadLanguages(id: string, languages: Set<string>, epoch: number, generation: number): Promise<void> {
     this._inFlightId = id
     try {
       for (const lang of languages) {
-        if (!this._canPrewarm(id, epoch)) return
+        if (!this._canPrewarm(id, epoch) || this._prewarmGeneration !== generation) return
         await loadPrismLanguage(lang).catch(() => {})
       }
     } finally {
@@ -355,6 +462,7 @@ export class TabPrewarmScheduler {
   dispose(): void {
     this._disposed = true
     this._cancelScheduled()
+    this._parser.dispose()
     cancelTabHover()
     hoverHandler = null
     for (const eventName of ['pointerdown', 'keydown', 'beforeinput', 'wheel'] as const) {

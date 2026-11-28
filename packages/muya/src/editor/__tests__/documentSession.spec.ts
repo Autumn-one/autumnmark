@@ -3,6 +3,7 @@
 import type { ISerializedHistory } from '../../history';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Muya } from '../../muya';
+import { getMarkdownToStateOptions, MarkdownToState } from '../../state/markdownToState';
 import { rewriteMermaidSvgIds } from '../../utils/diagram/mermaid';
 
 const bootedEditors: Muya[] = [];
@@ -249,6 +250,59 @@ describe('documentSessionPool and tab-switch engine optimizations', () => {
         expect(muya.getMarkdown().trim()).toBe(options.markdown);
         task.cancel();
         expect(muya.domNode.querySelector('.mu-container h1')?.textContent).toContain('Target');
+    });
+
+    it('resumes promoted preparation after switching to another ready tab', () => {
+        const active = { id: 'active', context: { id: 'active' }, markdown: 'Active', readOnly: false };
+        const ready = { id: 'ready', context: { id: 'ready' }, markdown: 'Ready', readOnly: false };
+        const target = {
+            id: 'target',
+            context: { id: 'target' },
+            markdown: '# Target\n\nFirst paragraph\n\nSecond paragraph',
+            readOnly: false,
+        };
+        const muya = bootMuya(active.markdown);
+        muya.bindActiveDocument(active.id, active.markdown, active.context);
+        muya.prewarmDocument(ready);
+
+        const idle = muya.createIdleDocumentPrewarm(target);
+        expect(idle?.advance(vi.fn(() => 0).mockReturnValueOnce(5))).toBe(false);
+        const preparation = muya.prepareDocumentActivation(target);
+        expect(preparation).toBe(idle);
+        expect(muya.activateDocument(ready).hotHit).toBe(true);
+        expect(muya.getMarkdown().trim()).toBe(ready.markdown);
+
+        const parse = vi.spyOn(muya.editor.jsonState, 'markdownToState');
+        const resumed = muya.prepareDocumentActivation(target);
+        expect(resumed).toBe(preparation);
+        expect(resumed?.advance(() => 20)).toBe(true);
+        expect(muya.getMarkdown().trim()).toBe(ready.markdown);
+        muya.activateDocument(target);
+        expect(parse).not.toHaveBeenCalled();
+        expect(muya.getMarkdown().trim()).toBe(target.markdown);
+    });
+
+    it('uses parsed blocks only while their Markdown and parser options still match', () => {
+        const muya = bootMuya('Active');
+        muya.bindActiveDocument('active', 'Active', { id: 'active' });
+        const markdown = '# Parsed heading\n\nParagraph';
+        const options = getMarkdownToStateOptions(muya.options);
+        const parsedMarkdown = { markdown, options, state: new MarkdownToState(options).generate(markdown) };
+        const document = { id: 'next', context: { id: 'next' }, markdown, readOnly: false, parsedMarkdown };
+        const parse = vi.spyOn(muya.editor.jsonState, 'markdownToState');
+
+        const prepared = muya.prepareDocumentActivation(document);
+        expect(prepared?.advance(() => 20)).toBe(true);
+        expect(muya.requiresDocumentParsing(document)).toBe(false);
+        muya.activateDocument(document);
+        expect(parse).not.toHaveBeenCalled();
+        expect(muya.getMarkdown().trim()).toBe(markdown);
+
+        const other = { ...document, id: 'other', context: { id: 'other' } };
+        muya.setOptions({ fancyLists: !options.fancyLists });
+        const regenerated = muya.prepareDocumentActivation(other);
+        expect(regenerated?.advance(() => 20)).toBe(true);
+        expect(parse).toHaveBeenCalledWith(markdown);
     });
 
     it('keeps an untitled note from borrowing the active directory during prewarm', () => {
