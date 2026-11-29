@@ -84,6 +84,10 @@ export class CheckpointService {
     return this._documents.get(id)
   }
 
+  getDocumentBaseline(id: string): DiskBaseline | null {
+    return this._documents.baseline(id)
+  }
+
   hasPendingSave(documentId: string): boolean {
     return this._saveQueues.has(documentId)
   }
@@ -217,6 +221,8 @@ export class CheckpointService {
         const updates = captured.documents.map((document) =>
           this._documents.prepare(windowId, document, bodies.get(document.id))
         )
+        if (updates.some(update => update.entry.snapshot.largeFile && bodies.has(update.id) && this._saveQueues.has(update.id)))
+          throw new Error('Cannot update large-file edits during a save')
         const parsed = parseWindowSnapshot({
           ...snapshot,
           layout: captured.layout,

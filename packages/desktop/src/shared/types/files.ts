@@ -1,3 +1,5 @@
+import type { IRenderedScrollAnchor } from '@muyajs/core'
+
 // Core file/tab/document shapes shared between main and renderer.
 
 export type LineEnding = 'lf' | 'crlf'
@@ -63,6 +65,10 @@ export interface IFileState {
   // Empty for untitled buffers; always a string at runtime.
   pathname: string
   markdown: string
+  largeFileEdits?: string
+  largeFileSaving?: boolean
+  largeFileVersion?: string
+  largeFilePage?: number
   isSaved: boolean
   encoding: FileEncoding
   lineEnding: LineEnding | string
@@ -95,6 +101,20 @@ export interface FileChangeDetail {
   pathname: string
   type?: string
   [key: string]: unknown
+}
+
+export interface FileChangePayload {
+  pathname: string
+  data: {
+    isMixedLineEndings?: boolean
+    lineEnding?: LineEnding | string
+    adjustLineEndingOnSave?: boolean
+    trimTrailingNewline?: number
+    encoding?: IFileState['encoding']
+    markdown: string
+    filename: string
+    rawBaseline?: { exists: boolean; rawSha256?: string }
+  }
 }
 
 export interface TabOptions {
@@ -184,6 +204,8 @@ export interface DocumentViewState {
   // CSS-pixel offsets in the corresponding editor scroll container.
   sourceScrollTopPx: number
   renderedScrollTopPx: number
+  // The block offset survives reopening after the estimated layout has changed.
+  renderedScrollAnchor?: IRenderedScrollAnchor
   // Heading identities, not Muya DOM or block references.
   collapsedOutlineKeys: string[]
 }
@@ -198,4 +220,6 @@ export interface SaveFormatState {
 
 /** Raw on-disk bytes observed before editing; differs from the normalized editor hash. */
 export type DiskBaseline =
-  { exists: false } | { exists: true; sizeBytes: number; mtimeMs: number; rawSha256: string }
+  | { exists: false }
+  | { exists: true; sizeBytes: number; mtimeMs: number; rawSha256: string; fileVersion?: never }
+  | { exists: true; sizeBytes: number; mtimeMs: number; fileVersion: string; rawSha256?: never }

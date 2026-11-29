@@ -104,6 +104,28 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "label": "preferences.editor.textEditor.codeFontFamily",
     "notes": "preferences.editor.textEditor.codeFontFamilyNotes"
   },
+  "editorLayout": {
+    "aliases": ["双栏", "分屏", "Split view", "WYSIWYG"],
+    "category": "editor",
+    "label": "preferences.editor.layout.title"
+  },
+  "splitSourcePosition": {
+    "category": "editor",
+    "label": "preferences.editor.layout.sourcePosition"
+  },
+  "splitPreviewHighlight": {
+    "category": "editor",
+    "label": "preferences.editor.layout.highlightCurrentBlock"
+  },
+  "splitPreviewHighlightStyle": {
+    "category": "editor",
+    "label": "preferences.editor.layout.highlightStyle"
+  },
+  "splitPreviewHighlightEdgeColor": {
+    "category": "editor",
+    "label": "preferences.editor.layout.highlightEdgeColor",
+    "fallback": "editorLayout"
+  },
   "editorLineWidth": {
     "category": "appearance",
     "label": "preferences.editor.textEditor.maxWidth",
@@ -199,6 +221,12 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "category": "editor",
     "label": "preferences.editor.misc.autoCheck",
     "notes": "preferences.explanations.taskCascade"
+  },
+  "copyParagraphNewlines": {
+    "aliases": ["复制换行", "单换行", "双换行", "Copy newlines", "Single newline"],
+    "category": "editor",
+    "label": "preferences.editor.writingBehavior.copyParagraphNewlines.title",
+    "notes": "preferences.editor.writingBehavior.copyParagraphNewlines.note"
   },
   "sourceCodeLineNumbers": {
     "category": "editor",

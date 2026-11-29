@@ -195,7 +195,9 @@ export class DocumentRegistry {
       ...current.snapshot,
       ...metadata,
       resource: current.snapshot.resource,
-      title: current.snapshot.title
+      title: current.snapshot.title,
+      largeFile: current.snapshot.largeFile,
+      saveFormat: current.snapshot.largeFile ? current.snapshot.saveFormat : metadata.saveFormat
     })
     const revision = update?.contentRevision ?? current.revision
     if (
@@ -237,6 +239,7 @@ export class DocumentRegistry {
     const acceptsObserved =
       observed?.kind === 'disk' &&
       observed.baseline.exists &&
+      observed.baseline.rawSha256 !== undefined &&
       metadata.acceptedDiskSha256 === observed.baseline.rawSha256
     const baselineChanged =
       acceptsObserved && JSON.stringify(entry.baseline) !== JSON.stringify(observed.baseline)
@@ -287,6 +290,11 @@ export class DocumentRegistry {
       throw new Error('Invalid saved document revision')
     current.saved = { snapshot: saved, textHash: contentSha256(markdown) }
     current.baseline = structuredClone(saved.content.baseline)
+    if (saved.largeFile && savedRevision === current.revision) {
+      // Page edits address the original bytes and are invalid after the disk version changes.
+      current.markdown = markdown
+      current.textHash = current.saved.textHash
+    }
     const clean =
       current.textHash === current.saved.textHash &&
       sameFormat(current.snapshot.saveFormat, saved.saveFormat)

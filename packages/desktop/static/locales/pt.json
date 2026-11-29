@@ -1,4 +1,9 @@
 {
+  "largeFile": {
+    "editLimit": "Salve as alterações pendentes antes de adicionar mais texto.",
+    "reopen": "O arquivo foi alterado no disco. Abra-o novamente para carregar a versão atual.",
+    "exportLimit": "O documento é grande demais para ser exportado por completo em HTML ou PDF."
+  },
   "ai": {
     "restartTools": "Reinicie o AutumnMark para ativar as capturas solicitadas pelo modelo.",
     "inputTypes": "Entradas compatíveis",
@@ -243,7 +248,9 @@
       "screenshot": "Captura de Tela",
       "lineEnding": "Terminação de Linha",
       "lineEndingCrlf": "CRLF(Windows)",
-      "lineEndingLf": "LF(Linux/Mac)"
+      "lineEndingLf": "LF(Linux/Mac)",
+      "copyAsSingleNewline": "Copiar (quebra de linha simples)",
+      "copyAsStandardMarkdown": "Copiar (Markdown padrão)"
     },
     "paragraph": {
       "title": "Parágrafo",
@@ -410,7 +417,9 @@
       "showInFolder": "Mostrar na pasta",
       "showInSideBar": "Mostrar na barra lateral",
       "openContainingFolder": "Abrir pasta do arquivo na barra lateral"
-    }
+    },
+    "copyAsSingleNewline": "Copiar (quebra de linha simples)",
+    "copyAsStandardMarkdown": "Copiar (Markdown padrão)"
   },
   "search": {
     "searchPlaceholder": "Pesquisar",
@@ -676,7 +685,7 @@
         "tocRight": "Direita",
         "showOpenedFiles": "Mostrar arquivos abertos",
         "autoReveal": "Mostrar o arquivo ativo na barra lateral",
-        "openFilesInPreviewMode": "Abrir arquivos da barra lateral em abas de visualização. Editar ou clicar duas vezes mantém a aba.",
+        "openFilesInPreviewMode": "Abrir arquivos da barra lateral em abas de visualização. Editar a visualização ou clicar duas vezes no arquivo na barra lateral mantém a aba.",
         "excludePatterns": "Regras de exclusão da árvore de arquivos",
         "excludePatternsNotes": "Os caminhos que correspondem a qualquer regra glob são excluídos da árvore de arquivos. Pressione Enter para adicionar uma regra e clique em × para removê-la; as vírgulas dentro de uma regra são preservadas. Abra a pasta novamente para aplicar todas as alterações.",
         "removePattern": "Remover",
@@ -719,6 +728,22 @@
     },
     "editor": {
       "title": "Editor",
+      "layout": {
+        "title": "Layout de edição",
+        "wysiwyg": "WYSIWYG",
+        "split": "Vista dividida",
+        "sourcePosition": "Ordem dos painéis",
+        "highlightCurrentBlock": "Realçar o bloco atual na pré-visualização",
+        "highlightStyle": "Estilo de realce da pré-visualização",
+        "highlightEdge": "Barra na margem esquerda",
+        "highlightLift": "Relevo suave",
+        "highlightEdgeColor": "Cor da barra à esquerda",
+        "highlightEdgeColorTheme": "Seguir o tema",
+        "resizePanes": "Redimensionar painéis divididos",
+        "sourceLeft": "Código à esquerda, pré-visualização à direita",
+        "sourceRight": "Pré-visualização à esquerda, código à direita",
+        "preview": "Pré-visualização de Markdown"
+      },
       "textEditor": {
         "title": "Editor de Texto",
         "fontSize": "Tamanho da fonte",
@@ -740,7 +765,13 @@
         "title": "Preferências de escrita",
         "autoCloseBrackets": "Fechar colchetes automaticamente",
         "autoCompleteMarkdown": "Completar pares de marcadores Markdown",
-        "autoCloseQuotes": "Fechar aspas automaticamente"
+        "autoCloseQuotes": "Fechar aspas automaticamente",
+        "copyParagraphNewlines": {
+          "title": "Quebras de parágrafo ao copiar",
+          "note": "Controla o espaçamento entre parágrafos na cópia normal sem alterar os arquivos Markdown salvos. O atalho alternativo (padrão Ctrl+Shift+C / ⌘⇧C) sempre usa o outro modo.",
+          "double": "Markdown padrão (quebra de linha dupla)",
+          "single": "Texto simples visual (quebra de linha simples)"
+        }
       },
       "fileRepresentation": {
         "title": "Representação de Arquivo",
@@ -1120,7 +1151,8 @@
       "findPrevious": "Localizar Anterior",
       "replace": "Substituir",
       "findInFolder": "Localizar na Pasta",
-      "screenshot": "Captura de Tela"
+      "screenshot": "Captura de Tela",
+      "copyAlternateNewlines": "Copiar com quebra de parágrafo alternativa"
     },
     "paragraph": {
       "heading1": "Cabeçalho 1",
@@ -1505,6 +1537,7 @@
       "title": "Verificação Ortográfica"
     },
     "tabs": {
+      "loadingDocument": "Abrindo {name}…",
       "close": "Fechar {name}",
       "preview": "{name}, aba de visualização"
     }

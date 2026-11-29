@@ -127,7 +127,9 @@ export const writeFile = async(
   await retryAtomicSave(() => writeFileAtomic(pathname, content, options))
 }
 
-export async function writeFileChunks(pathname: string, chunks: AsyncIterable<Uint8Array>) {
+export async function writeFileChunks(
+  pathname: string, chunks: AsyncIterable<Uint8Array>, beforeReplace?: () => Promise<void>
+) {
   let target = pathname
   try {
     target = await realpath(pathname)
@@ -152,7 +154,10 @@ export async function writeFileChunks(pathname: string, chunks: AsyncIterable<Ui
     }
     await file.sync()
     await file.close()
-    await retryAtomicSave(() => rename(temporary, target))
+    await retryAtomicSave(async() => {
+      await beforeReplace?.()
+      await rename(temporary, target)
+    })
   } finally {
     await file.close()
     await rm(temporary, { force: true })

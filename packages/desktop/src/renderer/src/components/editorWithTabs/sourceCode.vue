@@ -2,7 +2,14 @@
   <div
     ref="sourceCodeContainer"
     class="source-code"
+    :class="{ 'source-large-file': currentTab?.largeFileEdits !== undefined }"
     @scroll.passive="handleScroll"
+    @click="handleCaretClick"
+    @keydown.capture="emit('largeFileKeydown', $event)"
+    @pointerdown.capture="emit('largeFileScrollInteraction')"
+    @wheel.capture.passive="emit('largeFileScrollInteraction')"
+    @compositionstart.capture="emit('largeFileComposition', true)"
+    @compositionend.capture="emit('largeFileComposition', false)"
     @contextmenu.capture="showContextMenu"
     @paste.capture="pasteEmbeddedImage"
     @drop.capture="dropEmbeddedImage"
@@ -23,12 +30,17 @@ import { useEditorStore } from '@/store/editor'
 import { usePreferencesStore } from '@/store/preferences'
 
 import { registerSourceViewState, documentViewChanged } from '@/services/documentViewState'
+import { markTabSwitchEditor, markTabSwitchScroll, markTabSwitchToc } from '@/services/tabSwitchPerf'
+import { MarkdownParserWorker } from '@/services/markdownParserWorker'
+import { LARGE_TAB_MARKDOWN_CHARS } from '@/services/tabPrewarm'
 import { scrollSourceEditorToLine } from '@/util/sourceModeToc'
 import { sectionEdit, type BeginOutlineMove } from '@/util/outlineMove'
 import type { HeadingLinkRequest } from '@/util/headingLinks'
 import { findDocumentImages, findEmbeddedDrawings, getMarkdownOutline, headingLinkAt } from '@muyajs/core'
+import { getMarkdownToStateOptions } from '@muyajs/core/state/markdownToState'
 import { storeToRefs } from 'pinia'
 import type CodeMirror from 'codemirror'
+import type { LargeFileSourceScroll, LargeFileSourceWindow } from './largeFileViewport'
 import codeMirror, { setCursorAtFirstLine, setTextDirection } from '../../codeMirror'
 import { embeddedImageDestination, findPastedImageSources, getClipboardImageFile, imageDocumentMarkdown, standaloneImageSource, imageToMarkdown } from '@muyajs/core'
 import type { IEmbeddedImageEdit } from '@muyajs/core'
@@ -50,35 +62,55 @@ import { resolveDrawingPath } from '@/util/drawingPaths'
 import type { EditMarkdown } from '@shared/markdownEdits'
 import { popupContextMenu, type ContextMenuItem } from '@/contextMenu/popupMenu'
 import { oneDarkThemes, railscastsThemes, themeBaseId } from 'common/theme'
+import { isSourceCaretClick, type SourceScrollView } from './splitScroll'
 
 interface MuyaIndexCursorLike {
   anchor: CodeMirror.Position
   focus: CodeMirror.Position
 }
 
-const emit = defineEmits<{ editEmbeddedImage: [image: IEmbeddedImageEdit, event?: MouseEvent]; headingLink: [request: HeadingLinkRequest | null] }>()
+const emit = defineEmits<{
+  editEmbeddedImage: [image: IEmbeddedImageEdit, event?: MouseEvent]
+  headingLink: [request: HeadingLinkRequest | null]
+  largeFileScroll: [position: LargeFileSourceScroll]
+  largeFileEdit: [revision: number, markdown: string]
+  largeFileKeydown: [event: KeyboardEvent]
+  largeFileComposition: [composing: boolean]
+  largeFileScrollInteraction: []
+  largeFileUndo: [redo: boolean]
+}>()
 const props = defineProps<{
   imageMenuItem: ContextMenuItem
   markdown?: string
   muyaIndexCursor?: unknown
   textDirection: string
+  largeFileWindow?: LargeFileSourceWindow
 }>()
 
 const editorStore = useEditorStore()
 const preferencesStore = usePreferencesStore()
 
 const sourceCodeContainer = ref<HTMLDivElement | null>(null)
+const virtualSource = ref(false)
+const VIRTUAL_SOURCE_LINES = 1500
 
 const editor = shallowRef<CodeMirror.Editor | null>(null)
 const viewDestroyed = ref(false)
 const tabId = ref<string | null>(null)
+const cmDocsByTab = new Map<string, CodeMirror.Doc>()
+const sourceScrollByTab = new Map<string, number>()
 let resizeObserver: ResizeObserver | undefined
 let releaseViewState: (() => void) | undefined
 let releaseEmbeddedImages: (() => void) | undefined
+let applyingDiskText = false
+let loadedLargeFile: LargeFileSourceWindow | undefined
+let appliedLargeFileTop: number | undefined
+let pendingCaretClick: string | undefined
+let caretClickListener: { id: string; notify: () => void } | undefined
 
 const {
   theme,
-  sourceCode,
+  isSourceMode: sourceCode,
   sourceCodeLineNumbers,
   texMathDollars,
   texMathGfm,
@@ -240,7 +272,8 @@ function dropEmbeddedImage(event: DragEvent) {
 }
 
 function readMarkdown(id: string): string | undefined {
-  if (tabId.value === id && !currentTab.value?.readOnly) return editor.value?.getValue()
+  if (tabId.value === id && !currentTab.value?.readOnly && currentTab.value?.largeFileEdits === undefined)
+    return editor.value?.getValue()
 }
 
 const editMarkdown: EditMarkdown = (id, prepare) => {
@@ -290,7 +323,69 @@ function findSourceDrawings(markdown: string) {
   return [...embedded, ...linked]
 }
 
-defineExpose({ drawingInsertion, editMarkdown, readMarkdown })
+function getScrollView(id: string): SourceScrollView | undefined {
+  const container = getSourceScroller()
+  const cm = editor.value
+  if (tabId.value !== id || !container || !cm) return
+  return {
+    container,
+    editor: cm,
+    virtual: virtualSource.value,
+    subscribeToCaretClicks(notify) {
+      const listener = { id, notify }
+      caretClickListener = listener
+      if (pendingCaretClick === id) {
+        pendingCaretClick = undefined
+        notify()
+      }
+      return () => {
+        if (caretClickListener === listener) caretClickListener = undefined
+      }
+    }
+  }
+}
+
+function handleCaretClick(event: MouseEvent) {
+  const id = tabId.value
+  if (!id || preferencesStore.editorLayout !== 'split' || !isSourceCaretClick(event)) return
+
+  // Clicking a restored caret can leave the selection unchanged and fire no cursorActivity.
+  if (caretClickListener?.id === id) caretClickListener.notify()
+  else pendingCaretClick = id
+}
+
+function getSourceScroller() {
+  return virtualSource.value ? editor.value?.getScrollerElement() : sourceCodeContainer.value
+}
+
+function setSourceViewport(cm: CodeMirror.Editor, enabled: boolean) {
+  if (virtualSource.value === enabled) return
+  virtualSource.value = enabled
+  sourceCodeContainer.value?.classList.toggle('source-virtual', enabled)
+  cm.setOption('viewportMargin', enabled ? 12 : Infinity)
+}
+
+function largeSplitSource(markdown: string): boolean {
+  return preferencesStore.editorLayout === 'split' && markdown.length >= LARGE_TAB_MARKDOWN_CHARS
+}
+
+function swapSourceDoc(cm: CodeMirror.Editor, doc: CodeMirror.Doc, markdown: string) {
+  const virtual = doc.lineCount() >= VIRTUAL_SOURCE_LINES || largeSplitSource(markdown)
+  // CodeMirror must see the incoming viewport margin and document in the same display update.
+  cm.operation(() => {
+    setSourceViewport(cm, virtual)
+    cm.swapDoc(doc)
+  })
+}
+
+function restoreTabScroll(id: string) {
+  const top = sourceScrollByTab.get(id) ?? 0
+  const scroller = getSourceScroller()
+  if (virtualSource.value) editor.value?.scrollTo(null, top)
+  else if (scroller) scroller.scrollTop = top
+}
+
+defineExpose({ drawingInsertion, editMarkdown, getScrollView, readMarkdown })
 
 const showContextMenu = (event: MouseEvent): void => {
   const cm = editor.value
@@ -374,14 +469,36 @@ const markdownMathMode = () => ({
 })
 
 watch([texMathDollars, texMathGfm, texMathSingleBackslash, texMathDoubleBackslash], () => {
-  editor.value?.setOption('mode', markdownMathMode())
+  const mode = markdownMathMode()
+  editor.value?.setOption('mode', mode)
+  for (const id of cmDocsByTab.keys()) {
+    if (id !== tabId.value) cmDocsByTab.delete(id)
+  }
 })
 
-const getMarkdownAndCursor = (cm: CodeMirror.Editor) => {
+watch(
+  () => editorStore.tabs.map((tab) => tab.id),
+  (ids) => {
+    const live = new Set(ids)
+    for (const id of cmDocsByTab.keys()) {
+      if (!live.has(id)) cmDocsByTab.delete(id)
+    }
+    for (const id of sourceScrollByTab.keys()) {
+      if (!live.has(id)) sourceScrollByTab.delete(id)
+    }
+  }
+)
+
+const evictSourceDoc = (reloadedId: unknown) => {
+  if (typeof reloadedId === 'string' && reloadedId !== tabId.value) {
+    cmDocsByTab.delete(reloadedId)
+  }
+}
+
+const getSourceCursor = (cm: CodeMirror.Editor) => {
   let focus = cm.getCursor('head')
   let anchor = cm.getCursor('anchor')
 
-  const markdown: string = cm.getValue()
   const convertToMuyaCursor = (cursor: CodeMirror.Position) => {
     const line = cm.getLine(cursor.line)
     const preLine = cm.getLine(cursor.line - 1)
@@ -408,11 +525,25 @@ const getMarkdownAndCursor = (cm: CodeMirror.Editor) => {
     focus = anchor
     anchor = tmpCursor
   }
-  return { cursor: { focus, anchor }, markdown }
+  return { focus, anchor }
 }
 
+const getMarkdownAndCursor = (cm: CodeMirror.Editor) => ({ cursor: getSourceCursor(cm), markdown: cm.getValue() })
+
 const prepareTabSwitch = () => {
+  pendingCaretClick = undefined
   if (tabId.value && editor.value) {
+    const outgoing = editorStore.tabs.find(tab => tab.id === tabId.value)
+    if (loadedLargeFile?.documentId === tabId.value || outgoing?.largeFileEdits !== undefined) {
+      saveContent(editor.value)
+      loadedLargeFile = undefined
+      appliedLargeFileTop = undefined
+      tabId.value = null
+      return
+    }
+    const scroller = getSourceScroller()
+    if (scroller) sourceScrollByTab.set(tabId.value, scroller.scrollTop)
+    cmDocsByTab.set(tabId.value, editor.value.getDoc())
     const { cursor, markdown: newMarkdown } = getMarkdownAndCursor(editor.value)
     editorStore.LISTEN_FOR_CONTENT_CHANGE({
       id: tabId.value,
@@ -438,6 +569,7 @@ interface FileChangePayloadLike {
 const handleFileChange = (payload: unknown) => {
   const { id, markdown: newMarkdown, muyaIndexCursor, reason } = payload as FileChangePayloadLike
   if (reason === 'source-handoff') return
+  if (editorStore.tabs.find(tab => tab.id === id)?.largeFileEdits !== undefined) return
   if (!editor.value) return
 
   // On same-tab reload (external file change), preserve scroll across
@@ -476,25 +608,65 @@ const handleFileChange = (payload: unknown) => {
   } else {
     prepareTabSwitch()
     tabId.value = id
+
+    const incomingText = typeof newMarkdown === 'string' ? newMarkdown : ''
+    const cachedDoc = cmDocsByTab.get(id)
+    if (cachedDoc && cachedDoc.getValue() === incomingText) {
+      swapSourceDoc(editor.value, cachedDoc, incomingText)
+      markTabSwitchEditor({ hotHit: true })
+      updateSelectionWordCount(editor.value)
+      refreshOutline(editor.value)
+      markTabSwitchToc()
+      restoreTabScroll(id)
+      markTabSwitchScroll()
+      return
+    }
+
+    const nextDoc = markRaw(new codeMirror.Doc(incomingText, markdownMathMode()))
+    cmDocsByTab.set(id, nextDoc)
+    swapSourceDoc(editor.value, nextDoc, incomingText)
+    restoreSourceHistory(id, editor.value)
+    markTabSwitchEditor({ hotHit: false })
+    if (isValidMuyaIndexCursor(muyaIndexCursor)) {
+      const { anchor, focus } = muyaIndexCursor
+      editor.value.setSelection(anchor, focus, { scroll: false })
+    } else {
+      setCursorAtFirstLine(editor.value)
+    }
+    updateSelectionWordCount(editor.value)
+    refreshOutline(editor.value)
+    markTabSwitchToc()
+    restoreTabScroll(id)
+    markTabSwitchScroll()
+    return
   }
 
   if (typeof newMarkdown === 'string' && editor.value.getValue() !== newMarkdown) {
-    editor.value.setValue(newMarkdown)
+    applyingDiskText = true
+    try {
+      const cm = editor.value
+      cm.operation(() => {
+        if (largeSplitSource(newMarkdown)) setSourceViewport(cm, true)
+        cm.setValue(newMarkdown)
+      })
+    } finally {
+      applyingDiskText = false
+    }
   }
-  if (!isSameTabReload) restoreSourceHistory(id, editor.value)
 
-  if (isValidMuyaIndexCursor(muyaIndexCursor)) {
+  const hasCursor = isValidMuyaIndexCursor(muyaIndexCursor)
+  if (hasCursor) {
     const { anchor, focus } = muyaIndexCursor
-
-    editor.value.setSelection(anchor, focus, { scroll: true })
-  } else if (scrollTargets.length) {
+    editor.value.setSelection(anchor, focus, { scroll: scrollTargets.length === 0 })
+  }
+  if (scrollTargets.length) {
     const restoreScroll = () => {
       for (const { el, top } of scrollTargets) el.scrollTop = top
     }
     restoreScroll()
     nextTick(restoreScroll)
     requestAnimationFrame(restoreScroll)
-  } else {
+  } else if (!hasCursor) {
     setCursorAtFirstLine(editor.value)
   }
 }
@@ -523,7 +695,9 @@ const handleUndo = () => {
     return
   }
 
-  if (editor.value) {
+  if (loadedLargeFile && currentTab.value?.id === loadedLargeFile.documentId) {
+    emit('largeFileUndo', false)
+  } else if (editor.value) {
     editor.value.execCommand('undo')
   }
 }
@@ -533,7 +707,9 @@ const handleRedo = () => {
     return
   }
 
-  if (editor.value) {
+  if (loadedLargeFile && currentTab.value?.id === loadedLargeFile.documentId) {
+    emit('largeFileUndo', true)
+  } else if (editor.value) {
     editor.value.execCommand('redo')
   }
 }
@@ -619,6 +795,12 @@ const updateSelectionWordCount = (cm: CodeMirror.Editor) => {
 }
 
 const saveContent = (cm: CodeMirror.Editor) => {
+  if (loadedLargeFile?.documentId === tabId.value) {
+    if (!applyingDiskText && currentTab.value?.id === loadedLargeFile?.documentId && loadedLargeFile)
+      emit('largeFileEdit', loadedLargeFile.revision, cm.getValue())
+    return
+  }
+  if (editorStore.tabs.find(tab => tab.id === tabId.value)?.largeFileEdits !== undefined) return
   const { cursor, markdown: newMarkdown } = getMarkdownAndCursor(cm)
   if (!viewDestroyed.value) {
     if (tabId.value) {
@@ -636,22 +818,58 @@ const saveContent = (cm: CodeMirror.Editor) => {
 }
 
 let headingMarkdown: string | undefined
-let outline: ReturnType<typeof getMarkdownOutline>
+let outline: ReturnType<typeof getMarkdownOutline> | undefined
+let outlineDocument: string | null = null
+let pendingOutline: { markdown: string } | undefined
+const outlineParser = new MarkdownParserWorker()
 
-function refreshOutline(cm: CodeMirror.Editor) {
+function refreshOutline(cm: CodeMirror.Editor, immediate = false) {
   const markdown = cm.getValue()
-  if (markdown !== headingMarkdown || editorStore.listToc[0]?.slug !== outline?.headings[0]?.slug) {
-    headingMarkdown = markdown
-    outline = getMarkdownOutline(markdown, preferencesStore)
-    editorStore.REFRESH_TOC(outline.headings)
+  const id = tabId.value
+  if (id !== outlineDocument) {
+    outlineDocument = id
+    outline = undefined
+    headingMarkdown = undefined
+    pendingOutline = undefined
+    editorStore.REFRESH_TOC([])
   }
+  if (markdown === headingMarkdown && editorStore.listToc[0]?.slug === outline?.headings[0]?.slug) return
+
+  const apply = (result: ReturnType<typeof getMarkdownOutline>) => {
+    headingMarkdown = markdown
+    outline = result
+    editorStore.REFRESH_TOC(result.headings)
+  }
+  if (immediate || (!virtualSource.value && !largeSplitSource(markdown))) {
+    pendingOutline = undefined
+    apply(getMarkdownOutline(markdown, preferencesStore))
+    return
+  }
+  if (pendingOutline?.markdown === markdown) return
+  const request = { markdown }
+  pendingOutline = request
+  const options = {
+    ...getMarkdownToStateOptions(preferencesStore),
+    cjkEmphasis: preferencesStore.cjkEmphasis,
+    superSubScript: preferencesStore.superSubScript,
+    highlightSyntax: preferencesStore.highlightSyntax,
+    inlineDiff: preferencesStore.inlineDiff
+  }
+  void outlineParser.parse(markdown, options, 'outline').then(parsed => {
+    if (pendingOutline !== request || tabId.value !== id || viewDestroyed.value) return
+    pendingOutline = undefined
+    if (cm.getValue() !== markdown) return
+    apply(parsed?.outline ?? getMarkdownOutline(markdown, options))
+    updateActiveHeadingFromScroll()
+  })
 }
 
 function beginOutlineMove(begin: unknown) {
   const cm = editor.value
   const id = tabId.value
   if (!cm || !id || currentTab.value?.readOnly || !sourceCode.value || typeof begin !== 'function') return
-  refreshOutline(cm)
+  refreshOutline(cm, true)
+  if (!outline) return
   const markdown = cm.getValue()
   const send = begin as BeginOutlineMove
   send({ outline, apply(cuts) {
@@ -688,19 +906,18 @@ function updateHeadingLink(cm: CodeMirror.Editor) {
 }
 
 const setActiveHeadingAtLine = (line: number): void => {
-  if (!editor.value) return
-  refreshOutline(editor.value)
+  if (!editor.value || !outline) return
   const lineEnd = editor.value.indexFromPos({ line, ch: Infinity })
   let slug: string | null = null
-  for (let index = 0; index < editorStore.listToc.length; index++) {
-    if (outline.headings[index].offset > lineEnd) break
-    slug = editorStore.listToc[index].slug ?? null
+  for (const heading of outline.headings) {
+    if (heading.offset > lineEnd) break
+    slug = heading.slug ?? null
   }
   editorStore.SET_ACTIVE_HEADING(slug)
 }
 
 const updateActiveHeadingFromScroll = (): void => {
-  const container = sourceCodeContainer.value
+  const container = getSourceScroller()
   if (!container || !editor.value) return
   const top = container.getBoundingClientRect().top + 80
   const line = editor.value.lineAtHeight(top, 'window')
@@ -712,9 +929,71 @@ const handleScroll = (): void => {
   documentViewChanged()
 }
 
+const handleCodeMirrorScroll = (): void => {
+  if (virtualSource.value) handleScroll()
+  const cm = editor.value
+  const view = loadedLargeFile
+  if (!cm || !view || view.documentId !== currentTab.value?.id || applyingDiskText) return
+  const scroller = cm.getScrollerElement()
+  const info = cm.getScrollInfo()
+  if (appliedLargeFileTop !== undefined && Math.abs(info.top - appliedLargeFileTop) < 1) return
+  appliedLargeFileTop = undefined
+  const top = scroller.getBoundingClientRect().top + scroller.clientTop
+  const line = cm.lineAtHeight(top, 'window')
+  emit('largeFileScroll', {
+    revision: view.revision,
+    offset: cm.indexFromPos({ line, ch: 0 }),
+    inset: cm.heightAtLine(line, 'window') - top,
+    atEnd: info.top + info.clientHeight >= info.height - 1
+  })
+}
+
+function sourceReadOnly() {
+  const tab = currentTab.value
+  return !!tab?.readOnly || (tab?.largeFileEdits !== undefined &&
+    (loadedLargeFile?.documentId !== tab.id || !!tab.largeFileSaving))
+}
+
+function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
+  const cm = editor.value
+  if (!cm || !view || view.documentId !== currentTab.value?.id) return
+  if (view.documentId !== tabId.value) prepareTabSwitch()
+  applyingDiskText = true
+  try {
+    tabId.value = view.documentId
+    const sameText = loadedLargeFile?.documentId === view.documentId && cm.getValue() === view.markdown
+    loadedLargeFile = view
+    cm.operation(() => {
+      setSourceViewport(cm, true)
+      if (!sameText) cm.swapDoc(markRaw(new codeMirror.Doc(view.markdown, markdownMathMode())))
+      cm.setOption('readOnly', sourceReadOnly())
+      if (view.focus) {
+        cm.focus()
+        const position = cm.posFromIndex(view.offset)
+        cm.setSelection(position, position, { scroll: false })
+      }
+    })
+    const position = cm.posFromIndex(view.offset)
+    const top = view.end ? cm.getScrollInfo().height :
+      view.firstPage === 0 && view.offset === 0 ? 0 : cm.heightAtLine(position.line, 'local') - view.inset
+    cm.scrollTo(null, top)
+    appliedLargeFileTop = cm.getScrollInfo().top
+  } finally {
+    applyingDiskText = false
+  }
+  updateSelectionWordCount(cm)
+  refreshOutline(cm)
+}
+
+watch(() => props.largeFileWindow, applyLargeFileWindow, { flush: 'post' })
+watch(() => [currentTab.value?.id, currentTab.value?.readOnly, currentTab.value?.largeFileSaving], () => {
+  editor.value?.setOption('readOnly', sourceReadOnly())
+})
+
 const listenChange = (cm: CodeMirror.Editor) => {
   cm.on('cursorActivity', (instance: CodeMirror.Editor) => {
-    saveContent(instance)
+    const tab = currentTab.value
+    if (tab && !tab.readOnly && tab.id === tabId.value) tab.muyaIndexCursor = getSourceCursor(instance)
     updateSelectionWordCount(instance)
     setActiveHeadingAtLine(instance.getCursor().line)
     updateHeadingLink(instance)
@@ -728,12 +1007,11 @@ const handleScrollToHeader = (slug: unknown) => {
   if (!editor.value) return
   const index = editorStore.listToc.findIndex((item) => item.slug === slug)
   if (index < 0) return
+  refreshOutline(editor.value, true)
   const heading = outline?.headings[index]
   if (!heading) return
   const line = editor.value.posFromIndex(heading.offset).line
-  // `.source-code` is the scroll container (CodeMirror renders full-height with
-  // viewportMargin: Infinity, so its own scroller never scrolls).
-  scrollSourceEditorToLine(editor.value, line, sourceCodeContainer.value)
+  scrollSourceEditorToLine(editor.value, line, getSourceScroller())
 }
 
 onMounted(() => {
@@ -744,18 +1022,26 @@ onMounted(() => {
   currentTab.value.blocks = undefined
   currentTab.value.cursor = undefined
 
-  const { markdown, muyaIndexCursor, textDirection } = props
+  const { muyaIndexCursor, textDirection } = props
+  const large = currentTab.value.largeFileEdits !== undefined
+  const markdown = large ? props.largeFileWindow?.markdown ?? '' : props.markdown
   const container = sourceCodeContainer.value
   if (!container) return
+  const mode = markdownMathMode()
+  const doc = markRaw(new codeMirror.Doc(markdown ?? '', mode))
+  virtualSource.value = large || doc.lineCount() >= VIRTUAL_SOURCE_LINES || largeSplitSource(markdown ?? '')
+  container.classList.toggle('source-virtual', virtualSource.value)
   const codeMirrorConfig: Record<string, unknown> = {
-    value: '',
+    value: doc,
+    mode,
     lineNumbers: sourceCodeLineNumbers.value,
+    readOnly: sourceReadOnly(),
     autofocus: true,
     lineWrapping: true,
     styleActiveLine: true,
     extraKeys: getSourceExtraKeys(isWindows),
     direction: textDirection,
-    viewportMargin: Infinity
+    viewportMargin: virtualSource.value ? 12 : Infinity
   }
 
   const base = themeBaseId(theme.value)
@@ -767,6 +1053,7 @@ onMounted(() => {
 
   bus.on('file-loaded', handleFileChange)
   bus.on('file-changed', handleFileChange)
+  bus.on('background-file-reloaded', evictSourceDoc)
   bus.on('selectAll', handleSelectAll)
   bus.on('undo', handleUndo)
   bus.on('redo', handleRedo)
@@ -778,10 +1065,10 @@ onMounted(() => {
   // CodeMirror's line tree relies on object identity and must not be proxied by Vue.
   const codeMirrorInstance = markRaw(codeMirror(container, codeMirrorConfig))
 
+  editor.value = codeMirrorInstance
+  tabId.value = id
   releaseEmbeddedImages = installEmbeddedImages(codeMirrorInstance, (image, event) => emit('editEmbeddedImage', image, event),
     text => tabId.value ? documentVideos(tabId.value).compact(text) : text, findSourceDrawings)
-  codeMirrorInstance.setValue(markdown ?? '')
-  codeMirrorInstance.setOption('mode', markdownMathMode())
 
   codeMirrorInstance.on('contextmenu', (_cm: CodeMirror.Editor, event: Event) => {
     event.preventDefault()
@@ -795,15 +1082,20 @@ onMounted(() => {
     setCursorAtFirstLine(codeMirrorInstance)
   }
 
-  restoreSourceHistory(id, codeMirrorInstance)
-  editor.value = codeMirrorInstance
-  tabId.value = id
+  if (!large) {
+    restoreSourceHistory(id, codeMirrorInstance)
+    cmDocsByTab.set(id, codeMirrorInstance.getDoc())
+  }
   updateSelectionWordCount(codeMirrorInstance)
   refreshOutline(codeMirrorInstance)
-  codeMirrorInstance.on('changes', (cm: CodeMirror.Editor, changes: CodeMirror.EditorChange[]) => {
+  codeMirrorInstance.on('changes', (cm: CodeMirror.Editor) => {
+    if (!virtualSource.value && (cm.lineCount() >= VIRTUAL_SOURCE_LINES || largeSplitSource(cm.getValue()))) {
+      const top = container.scrollTop
+      setSourceViewport(cm, true)
+      cm.scrollTo(null, top)
+    }
     refreshOutline(cm)
-    // Undoing image edits away from the caret does not always emit cursorActivity.
-    if (changes.some(change => change.origin === 'undo' || change.origin === 'redo' || change.origin === 'embedded-image-size')) saveContent(cm)
+    if (!applyingDiskText) saveContent(cm)
   })
 
   // Pane resizing rewraps lines without triggering CodeMirror's window-resize listener.
@@ -819,24 +1111,29 @@ onMounted(() => {
 
   releaseViewState = registerSourceViewState({
     documentId: () => tabId.value,
-    view: { editor: codeMirrorInstance, container }
+    view: { editor: codeMirrorInstance, get container() { return getSourceScroller() ?? container } }
   })
+  codeMirrorInstance.on('scroll', handleCodeMirrorScroll)
   codeMirrorInstance.on('cursorActivity', documentViewChanged)
   listenChange(codeMirrorInstance)
   registerSourceView(async () => {
     if (editor.value) saveContent(editor.value)
   })
+  if (large) applyLargeFileWindow(props.largeFileWindow)
 })
 
 onBeforeUnmount(() => {
+  pendingOutline = undefined
+  outlineParser.dispose()
   releaseEmbeddedImages?.()
   releaseViewState?.()
   editor.value?.off('cursorActivity', documentViewChanged)
+  editor.value?.off('scroll', handleCodeMirrorScroll)
   resizeObserver?.disconnect()
   registerSourceView(null)
   if (editor.value) {
     saveContent(editor.value)
-    captureSourceHistory(
+    if (!loadedLargeFile) captureSourceHistory(
       tabId.value,
       editor.value,
       editorStore.tabs.find((tab) => tab.id === tabId.value)?.markdown
@@ -846,6 +1143,9 @@ onBeforeUnmount(() => {
 
   bus.off('file-loaded', handleFileChange)
   bus.off('file-changed', handleFileChange)
+  bus.off('background-file-reloaded', evictSourceDoc)
+  cmDocsByTab.clear()
+  sourceScrollByTab.clear()
   bus.off('selectAll', handleSelectAll)
   bus.off('undo', handleUndo)
   bus.off('redo', handleRedo)
@@ -856,7 +1156,8 @@ onBeforeUnmount(() => {
   bus.off('scroll-to-header', handleScrollToHeader)
   bus.off('begin-outline-move', beginOutlineMove)
 
-  if (editor.value) {
+  if (editor.value && !loadedLargeFile &&
+      editorStore.tabs.find(tab => tab.id === tabId.value)?.largeFileEdits === undefined) {
     const { cursor, markdown: newMarkdown } = getMarkdownAndCursor(editor.value)
     bus.emit('file-changed', {
       reason: 'source-handoff',
@@ -870,16 +1171,30 @@ onBeforeUnmount(() => {
 </script>
 
 <style>
-.source-code {
+:where(.source-code) {
   height: 100%;
   box-sizing: border-box;
   overflow: auto;
+  background: var(--editorBgColor);
 }
 .source-code .CodeMirror {
   height: auto;
   margin: 50px auto;
   max-width: var(--editorAreaWidth);
   background: transparent;
+}
+.source-code.source-virtual {
+  overflow: clip;
+}
+.source-virtual .CodeMirror {
+  height: 100%;
+  margin: 0 auto;
+}
+.source-virtual .CodeMirror-lines {
+  padding-block: 54px;
+}
+.source-large-file .CodeMirror-vscrollbar {
+  visibility: hidden;
 }
 .source-code .CodeMirror-gutters {
   border-right: none;

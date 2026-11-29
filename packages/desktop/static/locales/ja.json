@@ -1,4 +1,9 @@
 {
+  "largeFile": {
+    "editLimit": "テキストを追加する前に、未保存の変更を保存してください。",
+    "reopen": "ディスク上のファイルが変更されました。開き直して現在のバージョンを読み込んでください。",
+    "exportLimit": "ファイルが大きすぎるため、文書全体を HTML または PDF に書き出せません。"
+  },
   "ai": {
     "restartTools": "AutumnMark を再起動してモデルによるスクリーンショット取得を有効にしてください。",
     "inputTypes": "対応する入力形式",
@@ -243,7 +248,9 @@
       "screenshot": "スクリーンショット",
       "lineEnding": "改行コード",
       "lineEndingCrlf": "CRLF (Windows)",
-      "lineEndingLf": "LF (Linux/Mac)"
+      "lineEndingLf": "LF (Linux/Mac)",
+      "copyAsSingleNewline": "コピー（単一改行）",
+      "copyAsStandardMarkdown": "コピー（標準 Markdown）"
     },
     "paragraph": {
       "title": "段落",
@@ -410,7 +417,9 @@
       "showInFolder": "フォルダーの表示",
       "showInSideBar": "サイドバーに表示",
       "openContainingFolder": "ファイルのあるフォルダーをサイドバーで開く"
-    }
+    },
+    "copyAsSingleNewline": "コピー（単一改行）",
+    "copyAsStandardMarkdown": "コピー（標準 Markdown）"
   },
   "search": {
     "searchPlaceholder": "検索",
@@ -676,7 +685,7 @@
         "tocRight": "右側",
         "showOpenedFiles": "開いているファイルを表示",
         "autoReveal": "サイドバーで現在のファイルを表示",
-        "openFilesInPreviewMode": "サイドバーのファイルをプレビュータブで開きます。編集またはダブルクリックするとタブが保持されます。",
+        "openFilesInPreviewMode": "サイドバーのファイルをプレビュータブで開きます。プレビューを編集するか、サイドバーでファイルをダブルクリックするとタブが保持されます。",
         "excludePatterns": "ファイルツリーの除外ルール",
         "excludePatternsNotes": "いずれかの glob ルールに一致するパスをファイルツリーから除外します。Enter キーでルールを追加し、× をクリックして削除します。ルール内のカンマはそのまま保持されます。変更を完全に適用するには、フォルダーを開き直してください。",
         "removePattern": "削除",
@@ -719,6 +728,22 @@
     },
     "editor": {
       "title": "エディタ",
+      "layout": {
+        "title": "編集レイアウト",
+        "wysiwyg": "WYSIWYG",
+        "split": "分割表示",
+        "sourcePosition": "ペインの配置",
+        "highlightCurrentBlock": "プレビューで現在のブロックを強調表示",
+        "highlightStyle": "プレビューの強調表示スタイル",
+        "highlightEdge": "左端の細いバー",
+        "highlightLift": "控えめな浮き上がり",
+        "highlightEdgeColor": "左端のバーの色",
+        "highlightEdgeColorTheme": "テーマに従う",
+        "resizePanes": "分割ペインの幅を調整",
+        "sourceLeft": "左にソース、右にプレビュー",
+        "sourceRight": "左にプレビュー、右にソース",
+        "preview": "Markdown プレビュー"
+      },
       "textEditor": {
         "title": "テキストエディタ",
         "fontSize": "フォントサイズ",
@@ -740,7 +765,13 @@
         "title": "執筆設定",
         "autoCloseBrackets": "括弧を自動で閉じる",
         "autoCompleteMarkdown": "Markdown 記号のペアを自動補完",
-        "autoCloseQuotes": "引用符を自動で閉じる"
+        "autoCloseQuotes": "引用符を自動で閉じる",
+        "copyParagraphNewlines": {
+          "title": "コピー時の段落改行",
+          "note": "通常のコピー時の段落間隔を設定します。保存される Markdown ファイルには影響しません。別モードのコピーショートカット（既定 Ctrl+Shift+C / ⌘⇧C）は常にもう一方のモードを使用します。",
+          "double": "標準 Markdown（二重改行）",
+          "single": "プレーンテキスト表示（単一改行）"
+        }
       },
       "fileRepresentation": {
         "title": "ファイルの表示形式",
@@ -1120,7 +1151,8 @@
       "findPrevious": "前を検索",
       "replace": "置換",
       "findInFolder": "フォルダー内の検索",
-      "screenshot": "スクリーンショット"
+      "screenshot": "スクリーンショット",
+      "copyAlternateNewlines": "別モードの段落改行でコピー"
     },
     "paragraph": {
       "heading1": "見出し 1",
@@ -1505,6 +1537,7 @@
       "title": "スペルチェック"
     },
     "tabs": {
+      "loadingDocument": "{name} を開いています…",
       "close": "{name} を閉じる",
       "preview": "{name}、プレビュータブ"
     }

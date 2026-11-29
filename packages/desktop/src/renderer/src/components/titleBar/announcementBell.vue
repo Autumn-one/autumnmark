@@ -184,7 +184,6 @@ const open = (): void => {
 
 :global(.announcement-dialog .el-dialog__header) {
   margin: 0;
-  border-bottom: 1px solid var(--floatBorderColor);
   padding: 12px 46px 12px 16px;
 }
 
@@ -236,7 +235,7 @@ const open = (): void => {
   display: grid;
   flex: none;
   width: 36px;
-  height: var(--titleBarHeight);
+  height: 100%;
   place-items: center;
 }
 

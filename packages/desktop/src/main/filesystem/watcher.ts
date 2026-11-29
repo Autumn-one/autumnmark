@@ -12,6 +12,7 @@ import type { BrowserWindow } from 'electron'
 import type { LineEnding } from '@shared/types/files'
 import type Preference from '../preferences'
 import type { ProjectRootWatch } from '@shared/types/project'
+import { LARGE_MARKDOWN_BYTES } from '@shared/largeFile'
 export interface FileWatchChange {
   type: string
   change: { pathname: string; data?: Awaited<ReturnType<typeof loadMarkdownFile>> }
@@ -102,7 +103,7 @@ const add = async(
     mtimeMs,
     isMarkdown
   }
-  if (isMarkdown || (type === 'file' && isDrawingPath(pathname))) {
+  if ((isMarkdown && stats.size < LARGE_MARKDOWN_BYTES) || (type === 'file' && isDrawingPath(pathname))) {
     // HACK: But this should be removed completely in #1034/#1035.
     try {
       const data = await loadMarkdownFile(
@@ -169,16 +170,10 @@ const change = async(
   const isMarkdown = hasMarkdownExtension(pathname)
   if (isMarkdown || isDrawingPath(pathname)) {
     try {
-      const [data, stats] = await Promise.all([
-        loadMarkdownFile(
-          pathname,
-          endOfLine,
-          autoGuessEncoding,
-          trimTrailingNewline,
-          autoNormalizeLineEndings
-        ),
-        fsPromises.stat(pathname)
-      ])
+      const stats = await fsPromises.stat(pathname)
+      const data = isMarkdown && stats.size >= LARGE_MARKDOWN_BYTES
+        ? undefined
+        : await loadMarkdownFile(pathname, endOfLine, autoGuessEncoding, trimTrailingNewline, autoNormalizeLineEndings)
       const file = { pathname, data, mtimeMs: stats.mtimeMs }
       if (!isLatestRead(win, pathname, type, sequence)) return
       emit('mt::update-file', {

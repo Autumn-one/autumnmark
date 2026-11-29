@@ -1,4 +1,9 @@
 {
+  "largeFile": {
+    "editLimit": "Speichere die ausstehenden Änderungen, bevor du weiteren Text hinzufügst.",
+    "reopen": "Die Datei wurde auf dem Datenträger geändert. Öffne sie erneut, um den aktuellen Stand zu laden.",
+    "exportLimit": "Dieses Dokument ist für einen vollständigen HTML- oder PDF-Export zu groß."
+  },
   "ai": {
     "restartTools": "Starte AutumnMark neu, um vom Modell angeforderte Screenshots zu aktivieren.",
     "inputTypes": "Unterstützte Eingaben",
@@ -243,7 +248,9 @@
       "screenshot": "Screenshot",
       "lineEnding": "Zeilenendezeichen",
       "lineEndingCrlf": "CRLF (Windows)",
-      "lineEndingLf": "LF (Linux/Mac)"
+      "lineEndingLf": "LF (Linux/Mac)",
+      "copyAsSingleNewline": "Kopieren (einzelner Zeilenumbruch)",
+      "copyAsStandardMarkdown": "Kopieren (Standard-Markdown)"
     },
     "paragraph": {
       "title": "Absatz",
@@ -410,7 +417,9 @@
       "showInFolder": "Im Ordner anzeigen",
       "showInSideBar": "In Seitenleiste anzeigen",
       "openContainingFolder": "Übergeordneten Ordner in der Seitenleiste öffnen"
-    }
+    },
+    "copyAsSingleNewline": "Kopieren (einzelner Zeilenumbruch)",
+    "copyAsStandardMarkdown": "Kopieren (Standard-Markdown)"
   },
   "search": {
     "searchPlaceholder": "Suchen",
@@ -676,7 +685,7 @@
         "tocRight": "Rechts",
         "showOpenedFiles": "Geöffnete Dateien anzeigen",
         "autoReveal": "Aktive Datei in der Seitenleiste anzeigen",
-        "openFilesInPreviewMode": "Sidebar-Dateien in Vorschauregistern öffnen. Bearbeiten oder Doppelklicken behält das Register bei.",
+        "openFilesInPreviewMode": "Sidebar-Dateien in Vorschauregistern öffnen. Das Bearbeiten der Vorschau oder ein Doppelklick auf die Datei in der Sidebar behält das Register bei.",
         "excludePatterns": "Ausschlussregeln für den Dateibaum",
         "excludePatternsNotes": "Pfade, die einer glob-Regel entsprechen, werden aus dem Dateibaum ausgeschlossen. Drücken Sie Enter, um eine Regel hinzuzufügen, und klicken Sie auf ×, um sie zu entfernen; Kommas innerhalb einer Regel bleiben erhalten. Öffnen Sie den Ordner erneut, um die Änderungen vollständig anzuwenden.",
         "removePattern": "Entfernen",
@@ -719,6 +728,22 @@
     },
     "editor": {
       "title": "Editor",
+      "layout": {
+        "title": "Bearbeitungslayout",
+        "wysiwyg": "WYSIWYG",
+        "split": "Geteilte Ansicht",
+        "sourcePosition": "Anordnung der Ansichten",
+        "highlightCurrentBlock": "Aktuellen Block in der Vorschau hervorheben",
+        "highlightStyle": "Hervorhebungsstil der Vorschau",
+        "highlightEdge": "Schmale Leiste links",
+        "highlightLift": "Leicht erhöht",
+        "highlightEdgeColor": "Farbe der linken Markierungsleiste",
+        "highlightEdgeColorTheme": "Designfarbe verwenden",
+        "resizePanes": "Breite der geteilten Bereiche anpassen",
+        "sourceLeft": "Quelltext links, Vorschau rechts",
+        "sourceRight": "Vorschau links, Quelltext rechts",
+        "preview": "Markdown-Vorschau"
+      },
       "textEditor": {
         "title": "Texteditor",
         "fontSize": "Schriftgröße",
@@ -740,7 +765,13 @@
         "title": "Schreibeinstellungen",
         "autoCloseBrackets": "Klammern automatisch schließen",
         "autoCompleteMarkdown": "Markdown-Zeichen paarweise ergänzen",
-        "autoCloseQuotes": "Anführungszeichen automatisch schließen"
+        "autoCloseQuotes": "Anführungszeichen automatisch schließen",
+        "copyParagraphNewlines": {
+          "title": "Absatzumbrüche beim Kopieren",
+          "note": "Steuert den Absatzabstand beim normalen Kopieren, ohne gespeicherte Markdown-Dateien zu ändern. Der alternative Kopier-Kurzbefehl (Standard Strg+Umschalt+C / ⌘⇧C) nutzt stets den anderen Modus.",
+          "double": "Standard-Markdown (doppelter Zeilenumbruch)",
+          "single": "Klartext-Ansicht (einzelner Zeilenumbruch)"
+        }
       },
       "fileRepresentation": {
         "title": "Dateidarstellung",
@@ -1120,7 +1151,8 @@
       "findPrevious": "Rückwärts suchen",
       "replace": "Ersetzen",
       "findInFolder": "Im Ordner suchen",
-      "screenshot": "Screenshot"
+      "screenshot": "Screenshot",
+      "copyAlternateNewlines": "Mit alternativem Absatzumbruch kopieren"
     },
     "paragraph": {
       "heading1": "Überschrift 1",
@@ -1505,6 +1537,7 @@
       "title": "Rechtschreibprüfung"
     },
     "tabs": {
+      "loadingDocument": "{name} wird geöffnet …",
       "close": "{name} schließen",
       "preview": "{name}, Vorschauregister"
     }

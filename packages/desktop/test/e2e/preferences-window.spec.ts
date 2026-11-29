@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test'
 import en from '../../static/locales/en.json'
-import type { ElectronApplication, Page } from 'playwright'
+import type CodeMirror from 'codemirror'
+import type { ElectronApplication, Locator, Page } from 'playwright'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { themeCatalogBase } from '../../src/shared/themeCatalog'
-import { expectNoRendererErrors, launchWithMarkdown, sendIpcToRenderer } from './helpers'
+import { expectNoRendererErrors, getMarkdownContent, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
 const openSettings = async(app: ElectronApplication, editor: Page): Promise<Page> => {
   const opened = app.waitForEvent('window')
@@ -27,6 +28,42 @@ const closeSettings = async(app: ElectronApplication, settings: Page): Promise<v
 const preferences = async(app: ElectronApplication): Promise<Record<string, unknown>> => {
   const directory = await app.evaluate(({ app }) => app.getPath('userData'))
   return JSON.parse(readFileSync(join(directory, 'preferences.json'), 'utf8'))
+}
+
+for (const initialStyle of ['custom', 'native'] as const) {
+  test(`keeps the existing ${initialStyle} frame after changing the title bar preference`, async() => {
+    test.skip(process.platform === 'darwin', 'macOS always uses hiddenInset windows')
+    const { app, page } = await launchWithMarkdown('# Preferences\n', {
+      preferences: { language: 'en', titleBarStyle: initialStyle }
+    })
+    try {
+      const settings = await openSettings(app, page)
+      const nextLabel = initialStyle === 'custom' ? 'Native' : 'Custom'
+      await settings.locator('.pref-sidebar').getByRole('button', { name: 'Appearance', exact: true }).click({ timeout: 5000 })
+      await settings.locator('#setting-titleBarStyle .el-select').click({ timeout: 5000 })
+      await settings.getByRole('option', { name: nextLabel, exact: true }).click({ timeout: 5000 })
+      const nextStyle = nextLabel.toLowerCase()
+      await expect.poll(async() => (await preferences(app)).titleBarStyle).toBe(nextStyle)
+
+      const settingsBar = settings.locator('.pref-container .title-bar')
+      if (initialStyle === 'custom') {
+        await expect(settingsBar).toHaveCSS('-webkit-app-region', 'drag')
+        const closed = settings.waitForEvent('close', { timeout: 5000 })
+        await settingsBar.getByRole('button').click()
+        await closed
+      } else {
+        await expect(settingsBar).toHaveCount(0)
+        await closeSettings(app, settings)
+      }
+
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 10000 })
+      await expect(page.locator('.title-bar .application-menubar')).toBeVisible()
+      await expect(page.locator('.title-bar .window-controls')).toHaveCount(initialStyle === 'custom' ? 1 : 0)
+      await expect(page.locator('.title-bar.native-menubar')).toHaveCount(initialStyle === 'native' ? 1 : 0)
+    } finally {
+      await app.close()
+    }
+  })
 }
 
 test('the settings button reveals the prepared window without stealing focus on hover', async() => {
@@ -94,6 +131,422 @@ test('the full settings window indexes searchable controls without renderer exce
     const settings = await openSettings(app, page)
     await settings.locator('.pref-sidebar input').fill('auto')
     await expect(settings.locator('.pref-autocomplete li').first()).toBeVisible()
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('split layout previews source edits and preserves them across pane swaps and mode changes', async() => {
+  const { app, page, filePath } = await launchWithMarkdown('# Original\n', {
+    preferences: { language: 'en', autoSave: false },
+    suppressErrorDialog: true
+  })
+  const source = page.locator('.source-code .CodeMirror')
+  const preview = page.getByRole('region', { name: 'Markdown preview' })
+  const chooseLayout = async(settings: Page, value: string) => {
+    await settings.locator('.pref-sidebar input').fill('Editing layout')
+    await settings.locator('.pref-autocomplete li').first().click({ timeout: 5000 })
+    await settings.locator('#setting-editorLayout .el-select__wrapper').click({ timeout: 5000 })
+    await settings.getByRole('option', { name: value, exact: true }).click({ timeout: 5000 })
+  }
+  const paneOrder = () => page.locator('.document-body').evaluate(body => {
+    const source = body.querySelector('.source-code')?.getBoundingClientRect()
+    const preview = body.querySelector('.split-preview')?.getBoundingClientRect()
+    return source && preview ? (source.x < preview.x ? 'left' : 'right') : undefined
+  })
+
+  try {
+    await expect(page.locator('.editor-component.mu-editor')).toHaveAttribute('contenteditable', 'true')
+    await expect(source).toHaveCount(0)
+    await expect(preview).toHaveCount(0)
+
+    const settings = await openSettings(app, page)
+    await chooseLayout(settings, 'Split view')
+    await expect(preview.getByRole('heading', { name: 'Original' })).toBeVisible()
+    await expect(preview.locator('.mu-editor')).toHaveAttribute('contenteditable', 'false')
+    await expect.poll(paneOrder).toBe('left')
+
+    await source.evaluate(el => {
+      const { CodeMirror: cm } = el as Element & { CodeMirror?: CodeMirror.Editor }
+      if (!cm) throw new Error('Source editor was not initialized')
+      cm.replaceRange('Edited', { line: 0, ch: 2 }, { line: 0, ch: 10 })
+    })
+    const heading = preview.getByRole('heading', { name: 'Edited' })
+    await expect(heading).toBeVisible()
+    await settings.locator('#setting-splitSourcePosition .el-select__wrapper').click({ timeout: 5000 })
+    await settings.getByRole('option', { name: 'Preview left, source right', exact: true }).click({ timeout: 5000 })
+    await expect.poll(paneOrder).toBe('right')
+    await expect.poll(() => preferences(app)).toMatchObject({ editorLayout: 'split', splitSourcePosition: 'right' })
+    await closeSettings(app, settings)
+
+    await sendIpcToRenderer(app, 'mt::editor-edit-action', 'undo')
+    await expect(preview.getByRole('heading', { name: 'Original' })).toBeVisible()
+    await sendIpcToRenderer(app, 'mt::editor-edit-action', 'redo')
+    await expect(heading).toBeVisible()
+
+    await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, '# Other tab\n')
+    await expect(preview.getByRole('heading', { name: 'Other tab' })).toBeVisible()
+    await page.locator('.tabs-container > li').first().click()
+    await expect(heading).toBeVisible()
+    expect(await getMarkdownContent(page, app)).toContain('# Edited')
+
+    const reopened = await openSettings(app, page)
+    await chooseLayout(reopened, 'WYSIWYG')
+    await expect(preview).toHaveCount(0)
+    await expect(source).toHaveCount(0)
+    await expect(page.locator('.editor-component').getByRole('heading', { name: 'Edited' })).toBeVisible()
+    await expect(reopened.locator('#setting-splitSourcePosition')).toBeHidden()
+    await expect(reopened.locator('#setting-splitPreviewHighlight')).toBeHidden()
+    await expect(reopened.locator('#setting-splitPreviewHighlightStyle')).toBeHidden()
+    await closeSettings(app, reopened)
+    await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+    await expect.poll(() => readFileSync(filePath, 'utf8')).toContain('# Edited')
+    await expect.poll(() => preferences(app)).toMatchObject({ editorLayout: 'wysiwyg', splitSourcePosition: 'right' })
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('the split divider resizes both panes and keeps its width across tabs and pane swaps', async() => {
+  const { app, page } = await launchWithMarkdown('# Split document\n', {
+    preferences: { language: 'en', editorLayout: 'split', splitSourcePosition: 'left' },
+    suppressErrorDialog: true
+  })
+  const divider = page.getByRole('separator', { name: 'Resize split panes' })
+  const body = page.locator('.document-body')
+  const preview = page.getByRole('region', { name: 'Markdown preview' })
+  const widths = () => body.evaluate(el => {
+    const source = el.querySelector('.source-code')?.getBoundingClientRect().width
+    const preview = el.querySelector('.split-preview-pane')?.getBoundingClientRect().width
+    if (source === undefined || preview === undefined) throw new Error('Split panes were not initialized')
+    return { source, preview, available: source + preview }
+  })
+
+  try {
+    const win = await app.browserWindow(page)
+    await win.evaluate(window => window.setSize(1100, 740))
+    await expect(preview.getByRole('heading', { name: 'Split document' })).toBeVisible()
+    await expect(divider).toHaveAttribute('aria-valuenow', '50')
+    const initial = await widths()
+    const handle = await divider.boundingBox()
+    if (!handle) throw new Error('The split divider was not rendered')
+    const x = handle.x + handle.width / 2
+    const y = handle.y + handle.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    try {
+      await page.mouse.move(x + 100, y, { steps: 5 })
+      await expect.poll(async() => (await widths()).source).toBeGreaterThan(initial.source + 80)
+      await expect.poll(async() => (await widths()).preview).toBeLessThan(initial.preview - 80)
+    } finally {
+      await page.mouse.up()
+    }
+    const dragged = await widths()
+    await page.mouse.move(x + 135, y)
+    expect((await widths()).source).toBe(dragged.source)
+
+    await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, '# Other tab\n')
+    await expect(preview.getByRole('heading', { name: 'Other tab' })).toBeVisible()
+    expect((await widths()).source).toBe(dragged.source)
+
+    await sendIpcToRenderer(app, 'mt::user-preference', { splitSourcePosition: 'right' })
+    await expect(body).toHaveClass(/source-right/)
+    expect((await widths()).source).toBe(dragged.source)
+    await divider.press('ArrowLeft')
+    await expect.poll(async() => (await widths()).source).toBeGreaterThan(dragged.source + 8)
+
+    await divider.press('End')
+    const minimum = Math.min(220, dragged.available / 3)
+    await expect.poll(async() => Math.abs((await widths()).source - minimum)).toBeLessThan(2)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('split panes follow the same Markdown blocks when either pane scrolls', async() => {
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="800"/>').toString('base64')
+  const paragraphs = Array.from({ length: 80 }, (_, i) => `Paragraph ${i}.`)
+  const markdown = [`![Tall image](data:image/svg+xml;base64,${svg})`, '- Item\n- [x] Task\n- Another item', ...paragraphs].join('\n\n')
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { language: 'en', editorLayout: 'split', compactMode: false },
+    suppressErrorDialog: true
+  })
+  const source = page.locator('.source-code')
+  const preview = page.getByRole('region', { name: 'Markdown preview' })
+  const sourceText = (text: string) => source.locator('.CodeMirror-line').filter({ hasText: text })
+  const previewText = (text: string) => preview.locator('.mu-paragraph').filter({ hasText: text })
+  const offset = (block: Locator) => block.evaluate(el => {
+    const pane = el.closest('.source-code, .split-preview')
+    if (!pane) throw new Error('Block is outside the split view')
+    return Math.abs(el.getBoundingClientRect().top - pane.getBoundingClientRect().top)
+  })
+  const scrollTo = (block: Locator) => block.evaluate(el => {
+    const pane = el.closest('.source-code, .split-preview')
+    if (!pane) throw new Error('Block is outside the split view')
+    pane.scrollTop += el.getBoundingClientRect().top - pane.getBoundingClientRect().top
+  })
+  const distanceFromBottom = (pane: Locator) => pane.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)
+
+  try {
+    await expect.poll(() => preview.locator('img').evaluate(img => img.getBoundingClientRect().height)).toBeGreaterThan(500)
+    await scrollTo(sourceText('Paragraph 37.'))
+    await expect.poll(() => offset(previewText('Paragraph 37.'))).toBeLessThan(3)
+    await scrollTo(previewText('Paragraph 24.'))
+    await expect.poll(() => offset(sourceText('Paragraph 24.'))).toBeLessThan(3)
+
+    await source.locator('.CodeMirror').evaluate(el => {
+      const { CodeMirror: cm } = el as Element & { CodeMirror?: CodeMirror.Editor }
+      if (!cm) throw new Error('Source editor was not initialized')
+      const at = cm.getValue().indexOf('Paragraph 24.')
+      cm.replaceRange('## Inserted heading\n\n', cm.posFromIndex(at))
+    })
+    await expect(preview.getByRole('heading', { name: 'Inserted heading' })).toBeVisible()
+    await scrollTo(previewText('Paragraph 37.'))
+    await expect.poll(() => offset(sourceText('Paragraph 37.'))).toBeLessThan(3)
+
+    await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, '# Other tab\n')
+    await expect(preview.getByRole('heading', { name: 'Other tab' })).toBeVisible()
+    await page.locator('.tabs-container > li').first().click()
+    await expect.poll(() => offset(previewText('Paragraph 37.'))).toBeLessThan(3)
+
+    await source.evaluate(el => { el.scrollTop = el.scrollHeight })
+    await expect.poll(() => distanceFromBottom(preview)).toBeLessThan(2)
+    await preview.evaluate(el => { el.scrollTop = 0 })
+    await expect.poll(() => source.evaluate(el => el.scrollTop)).toBe(0)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('split preview aligns the caret block at the same viewport proportion', async() => {
+  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="1200"><!--${'x'.repeat(24_000)}--></svg>`).toString('base64')
+  const markdown = `Start of document.\n\n![Tall image](data:image/svg+xml;base64,${svg})\n\nBelow the image.`
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { language: 'en', editorLayout: 'split', compactMode: false },
+    suppressErrorDialog: true
+  })
+  const source = page.locator('.source-code')
+  const editor = source.locator('.CodeMirror')
+  const preview = page.getByRole('region', { name: 'Markdown preview' })
+  const paragraph = preview.getByText('Below the image.', { exact: true })
+  const positionDifference = async(text: Locator) => {
+    const caretPosition = await editor.evaluate(el => {
+      const { CodeMirror: cm } = el as Element & { CodeMirror?: CodeMirror.Editor }
+      const pane = el.closest('.source-code')
+      if (!cm || !pane) throw new Error('Source viewport was not initialized')
+      const caret = cm.cursorCoords(cm.getCursor('head'), 'window')
+      return (caret.top - pane.getBoundingClientRect().top - pane.clientTop) / pane.clientHeight
+    })
+    const previewPosition = await text.evaluate(el => {
+      const pane = el.closest('.split-preview')
+      const block = el.closest('.mu-paragraph')
+      if (!pane || !block) throw new Error('Preview block was not initialized')
+      return (block.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientTop) / pane.clientHeight
+    })
+    return Math.abs(caretPosition - previewPosition)
+  }
+
+  try {
+    const win = await app.browserWindow(page)
+    await win.evaluate(window => window.setSize(1050, 700))
+    await expect.poll(() => preview.locator('img').evaluate(img => img.getBoundingClientRect().height)).toBeGreaterThan(700)
+    await expect.poll(() => source.evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0)
+    await expect(paragraph).not.toBeInViewport()
+
+    await editor.evaluate(el => {
+      const { CodeMirror: cm } = el as Element & { CodeMirror?: CodeMirror.Editor }
+      if (!cm) throw new Error('Source editor was not initialized')
+      const line = cm.lastLine()
+      cm.focus()
+      cm.setCursor(line, cm.getLine(line).length)
+    })
+    await expect(paragraph).toBeInViewport({ ratio: 1 })
+    await expect.poll(() => positionDifference(paragraph)).toBeLessThan(0.02)
+    await expect.poll(() => page.locator('.split-preview-caret-highlight').evaluate(el => {
+      const block = el.parentElement?.querySelector('[data-split-caret-block]')
+      return block ? Math.abs(el.getBoundingClientRect().top - block.getBoundingClientRect().top) : Infinity
+    })).toBeLessThan(2)
+
+    await preview.evaluate(el => { el.style.height = '80%' })
+    await expect.poll(() => positionDifference(paragraph)).toBeLessThan(0.02)
+
+    await preview.evaluate(el => { el.scrollTop -= 60 })
+    await expect(paragraph).toBeInViewport({ ratio: 1 })
+    await expect.poll(() => positionDifference(paragraph)).toBeGreaterThan(0.05)
+    await page.keyboard.press('ArrowLeft')
+    await expect.poll(() => positionDifference(paragraph)).toBeLessThan(0.02)
+    await page.keyboard.press('End')
+
+    await preview.hover()
+    await page.mouse.wheel(0, -3000)
+    await expect(paragraph).not.toBeInViewport()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('A newly typed paragraph.')
+    const typed = preview.getByText('A newly typed paragraph.', { exact: true })
+    await expect(typed).toBeInViewport({ ratio: 1 })
+    await expect.poll(() => positionDifference(typed)).toBeLessThan(0.02)
+
+    await editor.evaluate(el => {
+      const { CodeMirror: cm } = el as Element & { CodeMirror?: CodeMirror.Editor }
+      cm?.setCursor(0, 0)
+    })
+    await expect.poll(() => positionDifference(preview.getByText('Start of document.', { exact: true }))).toBeLessThan(0.02)
+    await expect.poll(() => source.evaluate(el => el.scrollTop)).toBe(0)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('split preview follows the first source click at a restored caret after switching tabs', async() => {
+  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="1200"><!--${'x'.repeat(24_000)}--></svg>`).toString('base64')
+  const markdown = `Start of document.\n\n![Tall image](data:image/svg+xml;base64,${svg})\n\n## Final heading`
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { language: 'en', editorLayout: 'split', compactMode: false },
+    suppressErrorDialog: true
+  })
+  const source = page.locator('.source-code .CodeMirror')
+  const preview = page.getByRole('region', { name: 'Markdown preview' })
+  const heading = preview.locator('h2').filter({ hasText: 'Final heading' })
+  const tallImage = preview.getByRole('img', { name: 'Tall image', exact: true })
+  const caret = () => source.evaluate(el => {
+    const { CodeMirror: cm } = el as Element & { CodeMirror?: CodeMirror.Editor }
+    const position = cm?.getCursor('head')
+    return position && { line: position.line, ch: position.ch, sticky: position.sticky }
+  })
+  const headingPoint = () => source.evaluate(el => {
+    const { CodeMirror: cm } = el as Element & { CodeMirror?: CodeMirror.Editor }
+    if (!cm) throw new Error('Source editor was not initialized')
+    const box = cm.cursorCoords({ line: 4, ch: 0 }, 'window')
+    return { left: box.left + 1, top: (box.top + box.bottom) / 2 }
+  })
+
+  try {
+    const win = await app.browserWindow(page)
+    await win.evaluate(window => window.setSize(1050, 700))
+    await expect.poll(() => tallImage.evaluate(img => img.getBoundingClientRect().height)).toBeGreaterThan(700)
+
+    const initialPoint = await headingPoint()
+    await source.evaluate((el, point) => {
+      const { CodeMirror: cm } = el as Element & { CodeMirror?: CodeMirror.Editor }
+      if (!cm) throw new Error('Source editor was not initialized')
+      cm.focus()
+      cm.setCursor(cm.coordsChar(point, 'window'))
+    }, initialPoint)
+    await expect(heading).toBeInViewport({ ratio: 1 })
+    const selectedCaret = await caret()
+    expect(selectedCaret).toMatchObject({ line: 4, ch: 0 })
+
+    await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, '# Other tab\n')
+    await expect(preview.getByRole('heading', { name: 'Other tab' })).toBeVisible()
+    await page.locator('.tabs-container > li').first().click()
+    await expect.poll(caret).toEqual(selectedCaret)
+    await expect(heading).toBeInViewport({ ratio: 1 })
+    await expect.poll(() => tallImage.evaluate(img => img.getBoundingClientRect().height)).toBeGreaterThan(700)
+    await preview.evaluate(el => { el.scrollTop = 0 })
+    await expect(heading).not.toBeInViewport()
+
+    const point = await headingPoint()
+    await page.mouse.click(point.left, point.top)
+    expect(await caret()).toEqual(selectedCaret)
+    await expect(heading).toBeInViewport({ ratio: 1 })
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('split preview highlights the current block and saves the chosen style and edge color', async() => {
+  const { app, page } = await launchWithMarkdown('First paragraph.\n\nSecond paragraph.', {
+    preferences: { language: 'en', editorLayout: 'split', splitSourcePosition: 'right' },
+    suppressErrorDialog: true
+  })
+  const preview = page.getByRole('region', { name: 'Markdown preview' })
+  const pane = page.locator('.split-preview-pane')
+  const indicator = pane.locator('.split-preview-caret-highlight')
+  const activeBlock = preview.locator('[data-split-caret-block]')
+  const highlightSetting = async(settings: Page) => {
+    await settings.locator('.pref-sidebar input').fill('splitPreviewHighlight')
+    await settings.locator('.pref-autocomplete li').first().click()
+    return settings.locator('#setting-splitPreviewHighlight')
+  }
+
+  try {
+    await expect(activeBlock).toHaveText('First paragraph.')
+    await expect(pane).toHaveAttribute('data-caret-highlight', 'edge')
+    await expect(indicator).toHaveCSS('width', '2px')
+    await expect(indicator).toHaveCSS('background-color', 'rgb(244, 157, 27)')
+    await page.locator('.source-code .CodeMirror').evaluate(el => {
+      const { CodeMirror: cm } = el as Element & { CodeMirror?: CodeMirror.Editor }
+      if (!cm) throw new Error('Source editor was not initialized')
+      cm.focus()
+      cm.setCursor(2, 0)
+    })
+    await expect(activeBlock).toHaveText('Second paragraph.')
+    const geometry = await indicator.evaluate(el => {
+      const wrapper = el.parentElement
+      const block = wrapper?.querySelector('[data-split-caret-block]')
+      if (!wrapper || !block) throw new Error('Preview block or pane was not initialized')
+      const markerBounds = el.getBoundingClientRect()
+      const paneBounds = wrapper.getBoundingClientRect()
+      const blockBounds = block.getBoundingClientRect()
+      return {
+        paneGap: Math.abs(markerBounds.left - paneBounds.left),
+        blockGap: blockBounds.left - markerBounds.right,
+        topDifference: Math.abs(markerBounds.top - blockBounds.top),
+        heightDifference: Math.abs(markerBounds.height - blockBounds.height)
+      }
+    })
+    expect(geometry.paneGap).toBeLessThan(1)
+    expect(geometry.blockGap).toBeGreaterThan(10)
+    expect(geometry.topDifference).toBeLessThan(2)
+    expect(geometry.heightDifference).toBeLessThan(2)
+
+    const settings = await openSettings(app, page)
+    const setting = await highlightSetting(settings)
+    await expect(setting.getByRole('switch')).toBeChecked()
+    const style = settings.locator('#setting-splitPreviewHighlightStyle')
+    const colorSetting = '#setting-splitPreviewHighlightEdgeColor'
+    await expect(style).toContainText('Left edge bar')
+    await expect(settings.locator(colorSetting)).toContainText('#f49d1b')
+    await settings.getByRole('button', { name: 'Left edge bar color' }).click()
+    const colorPanel = settings.locator('.el-color-picker__panel')
+    await colorPanel.getByRole('textbox').fill('#b451cb')
+    await colorPanel.getByRole('button', { name: 'OK', exact: true }).click()
+    await expect(indicator).toHaveCSS('background-color', 'rgb(180, 81, 203)')
+    await expect.poll(async() => (await preferences(app)).splitPreviewHighlightEdgeColor).toBe('#b451cb')
+
+    await style.locator('.el-select__wrapper').click({ timeout: 5000 })
+    await settings.getByRole('option', { name: 'Soft lift', exact: true }).click({ timeout: 5000 })
+    await expect(settings.locator(colorSetting)).toBeHidden()
+    await expect(pane).toHaveAttribute('data-caret-highlight', 'lift')
+    await expect(indicator).not.toHaveCSS('box-shadow', 'none')
+    await expect.poll(async() => (await indicator.boundingBox())?.width ?? 0).toBeGreaterThan(100)
+    await setting.locator('.el-switch__core').click({ timeout: 5000 })
+    await expect(indicator).toHaveCount(0)
+    await expect.poll(() => preferences(app)).toMatchObject({ splitPreviewHighlight: false, splitPreviewHighlightStyle: 'lift' })
+    await closeSettings(app, settings)
+
+    const reopened = await openSettings(app, page)
+    const savedSetting = await highlightSetting(reopened)
+    await expect(savedSetting.getByRole('switch')).not.toBeChecked()
+    await savedSetting.locator('.el-switch__core').click({ timeout: 5000 })
+    await expect(pane).toHaveAttribute('data-caret-highlight', 'lift')
+    await expect(indicator).toBeVisible()
+    await reopened.locator('#setting-splitPreviewHighlightStyle .el-select__wrapper').click({ timeout: 5000 })
+    await reopened.getByRole('option', { name: 'Left edge bar', exact: true }).click({ timeout: 5000 })
+    await expect(reopened.locator(colorSetting)).toContainText('#b451cb')
+    await expect(indicator).toHaveCSS('background-color', 'rgb(180, 81, 203)')
+    await reopened.getByRole('button', { name: 'Left edge bar color' }).click()
+    await reopened.getByRole('button', { name: 'Follow theme', exact: true }).click()
+    await expect(reopened.locator(colorSetting)).toContainText('Follow theme')
+    await expect(indicator).not.toHaveCSS('background-color', 'rgb(180, 81, 203)')
+    await expect.poll(async() => (await preferences(app)).splitPreviewHighlightEdgeColor).toBe('')
     await expectNoRendererErrors(app)
   } finally {
     await app.close()
@@ -309,7 +762,7 @@ test('theme thumbnails apply the editor cascade to built-in and local themes', a
     await expect(local.locator('h1')).toHaveCSS('color', 'rgb(255, 192, 128)')
     await expect(local.locator('.mu-paragraph').last()).toHaveCSS('color', 'rgb(220, 230, 240)')
     await expect(thumbnail('GitBook Teal').locator('h1')).toHaveCSS('color', 'rgb(16, 185, 123)')
-    const pine = thumbnail('松墨（Pine Ink）')
+    const pine = thumbnail('松风明月')
     await expect(pine.locator('h1')).toHaveCSS('color', 'rgb(255, 245, 220)')
     expect(await pine.locator('code').evaluate(element =>
       element.getBoundingClientRect().bottom <= window.innerHeight
@@ -340,13 +793,19 @@ test('theme preview compares and switches samples before applying a local theme'
     await expect(nord.locator('.mu-footnote')).toHaveCount(1)
     await expect(nord.locator('.mu-inline-diff-addition')).toContainText('slippery')
     await expect(nord.locator('.mu-code-block-title')).toHaveText('trail-time.js')
+    await expect(nord.locator('strong em, em strong')).toHaveText('especially slippery')
+    await expect(nord.locator('.mu-hard-line-break')).toHaveCount(1)
+    await expect(nord.locator('.mu-code-block').filter({ hasText: 'visibility: 950 m' })).toBeVisible()
     await expect(nord.getByAltText('Sketch of the route between the three stops')).toHaveJSProperty('naturalWidth', 192)
+    await expect(nord.locator('main')).not.toContainText('base64,')
     await expect(nord.locator('.mu-diagram-preview svg')).toBeVisible()
     const tabs = nord.locator('.mu-content-tabs-bar').getByRole('tab')
     await expect(tabs).toHaveCount(2)
     await tabs.last().press('Space')
     await expect(tabs.last()).toHaveAttribute('aria-selected', 'true')
     await expect(nord.locator('.mu-html-preview kbd')).toHaveText(['Ctrl', 'S'])
+    await nord.locator('.mu-html-preview summary').press('Space')
+    await expect(nord.locator('.mu-html-preview details')).toHaveAttribute('open', '')
     await dialog.getByRole('button', { name: 'Compare with current theme' }).click()
     const current = dialog.frameLocator('iframe[title="GitBook Teal"]')
     await expect(current.locator('h1')).toContainText('Ridge notes')
@@ -355,6 +814,11 @@ test('theme preview compares and switches samples before applying a local theme'
       await expect(frame.locator('.CodeMirror-line').first()).toContainText('# Ridge notes')
       await expect(frame.locator('main')).toBeHidden()
     }
+    const markdown = await nord.locator('.CodeMirror').evaluate(element =>
+      (element as HTMLElement & { CodeMirror: { getValue(): string } }).CodeMirror.getValue()
+    )
+    expect(markdown).toContain('./ridge-map.png')
+    expect(markdown).not.toContain('base64,')
     const picker = dialog.getByRole('combobox', { name: 'Choose theme', exact: true })
     await picker.hover()
     await settings.mouse.wheel(0, 120)

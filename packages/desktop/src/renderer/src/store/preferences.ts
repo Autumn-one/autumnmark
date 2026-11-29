@@ -1,7 +1,7 @@
 import type { UserPreferences } from '@shared/types/preferences'
 import type { LocalTheme } from '@shared/localTheme'
 import { defineStore } from 'pinia'
-import { pineInkTheme } from 'common/theme'
+import { pineInkTheme, violetDiaryTheme } from 'common/theme'
 import { getCurrentLanguage, setLanguage } from '../i18n'
 
 export type EndOfLine = 'default' | 'lf' | 'crlf'
@@ -39,6 +39,11 @@ export interface PreferencesState {
   language: string
   showPandocConvert: boolean
 
+  editorLayout: UserPreferences['editorLayout']
+  splitSourcePosition: UserPreferences['splitSourcePosition']
+  splitPreviewHighlight: boolean
+  splitPreviewHighlightStyle: UserPreferences['splitPreviewHighlightStyle']
+  splitPreviewHighlightEdgeColor: string
   editorFontFamily: string
   fontSize: number
   lineHeight: number
@@ -72,6 +77,7 @@ export interface PreferencesState {
   imageRelativeDirectoryName: string
   hideLinkPopup: boolean
   autoCheck: boolean
+  copyParagraphNewlines: UserPreferences['copyParagraphNewlines']
 
   preferLooseListItem: boolean
   bulletListMarker: BulletListMarker | string
@@ -175,6 +181,11 @@ export const usePreferencesStore = defineStore('preferences', {
     language: 'en',
     showPandocConvert: false,
 
+    editorLayout: 'wysiwyg',
+    splitSourcePosition: 'left',
+    splitPreviewHighlight: true,
+    splitPreviewHighlightStyle: 'edge',
+    splitPreviewHighlightEdgeColor: '#f49d1b',
     editorFontFamily: 'Open Sans',
     fontSize: 16,
     lineHeight: 1.6,
@@ -188,7 +199,7 @@ export const usePreferencesStore = defineStore('preferences', {
     compactVideoMaxHeight: 0,
     compactCodeMaxLines: 12,
     wrapCodeBlocks: true,
-    editorLineWidth: '',
+    editorLineWidth: '100%',
 
     autoPairBracket: true,
     autoPairMarkdownSyntax: true,
@@ -208,6 +219,7 @@ export const usePreferencesStore = defineStore('preferences', {
     imageRelativeDirectoryName: 'assets',
     hideLinkPopup: false,
     autoCheck: false,
+    copyParagraphNewlines: 'double',
 
     preferLooseListItem: true,
     bulletListMarker: '-',
@@ -241,7 +253,7 @@ export const usePreferencesStore = defineStore('preferences', {
     theme: pineInkTheme.id,
     followSystemTheme: true,
     lightModeTheme: pineInkTheme.id,
-    darkModeTheme: 'dark',
+    darkModeTheme: violetDiaryTheme.id,
     customCss: '',
 
     spellcheckerEnabled: false,
@@ -275,11 +287,13 @@ export const usePreferencesStore = defineStore('preferences', {
   }),
 
   getters: {
-    getAll: (state): PreferencesState => state
+    getAll: (state): PreferencesState => state,
+    isSourceMode: (state): boolean => state.sourceCode || state.editorLayout === 'split'
   },
 
   actions: {
     SET_USER_PREFERENCE(preference: Partial<PreferencesState> | Record<string, unknown>): void | Promise<void> {
+      const previousLayout = this.editorLayout
       Object.keys(preference).forEach((key) => {
         const incoming = (preference as Record<string, unknown>)[key]
         if (
@@ -289,6 +303,7 @@ export const usePreferencesStore = defineStore('preferences', {
           ;(this as unknown as Record<string, unknown>)[key] = incoming
         }
       })
+      if (this.editorLayout !== previousLayout) this.sourceCode = false
 
       const lang = (preference as { language?: string }).language
       if (lang && lang !== getCurrentLanguage()) {

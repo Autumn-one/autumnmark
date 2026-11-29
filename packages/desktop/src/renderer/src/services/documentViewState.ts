@@ -12,7 +12,8 @@ interface SourceView {
   container: HTMLElement
 }
 interface RenderedView {
-  engine: Pick<Muya, 'getMarkdown' | 'getSelectionState' | 'setSelection' | 'focus'>
+  engine: Pick<Muya, 'getMarkdown' | 'getSelectionState' | 'setSelection' | 'focus'> &
+    Partial<Pick<Muya, 'captureEstimatedScrollAnchor' | 'scrollTopForAnchor'>>
   container: HTMLElement
   refreshToc?(): void
 }
@@ -40,14 +41,29 @@ const keys = (values: string[]): string[] =>
   )
 /** Applies editor view state without reading or writing document files or editor contents. */
 export class DocumentViewAdapter {
+  private readonly _hashCache = new Map<string, { markdown: string; sha256: string }>()
+
   constructor(
     private readonly _hash: (markdown: string) => Promise<string> =
       (markdown) => getHash(markdown, 'utf8', 'sha256')
   ) {}
 
+  evictHash(id: string): void {
+    this._hashCache.delete(id)
+  }
+
+  capturedScrollAnchor(file: Pick<IFileState, 'id' | 'markdown' | 'viewState'>) {
+    const cached = this._hashCache.get(file.id)
+    const view = file.viewState
+    if (cached?.markdown === file.markdown && cached.sha256 === view?.contentSha256) {
+      return view?.renderedScrollAnchor
+    }
+  }
+
   async capture(markdown: string, ports: ViewPorts): Promise<DocumentViewState> {
     const source = ports.source?.editor
     const selection = !source ? (ports.rendered?.engine.getSelectionState() ?? null) : null
+    const renderedScrollAnchor = ports.rendered?.engine.captureEstimatedScrollAnchor?.()
     const captured = {
       sourceSelection:
         source &&
@@ -63,6 +79,7 @@ export class DocumentViewAdapter {
         : null,
       sourceScrollTopPx: nonnegative(ports.source?.container.scrollTop ?? 0),
       renderedScrollTopPx: nonnegative(ports.rendered?.container.scrollTop ?? 0),
+      ...(renderedScrollAnchor ? { renderedScrollAnchor } : {}),
       collapsedOutlineKeys: keys(ports.collapsedOutlineKeys ?? [])
     }
     return { ...captured, contentSha256: await this._viewHash(markdown, ports.documentId) }
@@ -102,8 +119,9 @@ export class DocumentViewAdapter {
         engine.setSelection(null)
         engine.focus()
       }
-      ports.rendered.refreshToc?.()
-      container.scrollTop = enabled ? nonnegative(state?.renderedScrollTopPx ?? 0) : 0
+      const anchor = matching ? state?.renderedScrollAnchor : undefined
+      const anchoredTop = anchor ? engine.scrollTopForAnchor?.(anchor) : null
+      container.scrollTop = anchoredTop ?? (enabled ? nonnegative(state?.renderedScrollTopPx ?? 0) : 0)
     }
     if (
       focused &&
@@ -116,8 +134,20 @@ export class DocumentViewAdapter {
   }
 
   private async _viewHash(markdown: string, id?: string) {
+    if (id) {
+      const cached = this._hashCache.get(id)
+      if (cached && cached.markdown === markdown) return cached.sha256
+    }
     const key = id ? await documentVideos(id).viewKey(markdown) : markdown
-    return this._hash(key)
+    const sha256 = await this._hash(key)
+    if (id) {
+      if (this._hashCache.size >= 64) {
+        const oldest = this._hashCache.keys().next().value
+        if (oldest !== undefined) this._hashCache.delete(oldest)
+      }
+      this._hashCache.set(id, { markdown, sha256 })
+    }
+    return sha256
   }
 }
 
@@ -151,6 +181,8 @@ export const onDocumentViewChange = (listener: (() => void) | null): void => {
 export const documentViewChanged = (): void => {
   changed?.()
 }
+export const capturedRenderedScrollAnchor = (file: Pick<IFileState, 'id' | 'markdown' | 'viewState'>) =>
+  adapter.capturedScrollAnchor(file)
 const portsFor = (id: string): ViewPorts => ({
   documentId: id,
   source: source?.documentId() === id ? source.view : undefined,
@@ -177,6 +209,7 @@ export const captureDocumentView = async(
         ? JSON.parse(JSON.stringify(previous.muyaSelection))
         : null
       captured.renderedScrollTopPx = previous.renderedScrollTopPx
+      if (previous.renderedScrollAnchor) captured.renderedScrollAnchor = { ...previous.renderedScrollAnchor }
     }
   }
   return captured
@@ -189,6 +222,10 @@ export const isDocumentViewReady = (id: string, markdown: string, trimTrailingNe
   return current !== null &&
     adjustTrailingNewlines(current, trimTrailingNewline) === adjustTrailingNewlines(markdown, trimTrailingNewline)
 }
+export const evictDocumentViewHash = (id: string): void => {
+  adapter.evictHash(id)
+}
+
 export const restoreDocumentView = (
   id: string,
   markdown: string,

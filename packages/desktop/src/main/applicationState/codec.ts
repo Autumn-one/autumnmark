@@ -1,6 +1,6 @@
 import { RecoveryStatus, SessionLifecycle } from '@shared/types/applicationState'
 import path from 'node:path'
-import { createDefaultLayout } from '@shared/applicationState/defaults'
+import { createDefaultLayout, normalizeTabBarState } from '@shared/applicationState/defaults'
 import type {
   ApplicationState,
   DocumentSnapshot,
@@ -80,8 +80,7 @@ const layout = (value: unknown): WindowLayoutState => {
         result.sidebar.openedFiles.preferredHeightPx = sidebar.openedFiles.preferredHeightPx
     }
   }
-  if (object(value.tabBar) && typeof value.tabBar.visible === 'boolean')
-    result.tabBar.visible = value.tabBar.visible
+  result.tabBar = normalizeTabBarState(value.tabBar)
   if (object(value.modes)) {
     for (const key of ['sourceCode', 'focus', 'typewriter'] as const) {
       if (typeof value.modes[key] === 'boolean') result.modes[key] = value.modes[key]
@@ -96,15 +95,11 @@ const baseline = (value: unknown): DiskBaseline | null => {
   if (
     value.exists === true &&
     nonnegative(value.sizeBytes) &&
-    nonnegative(value.mtimeMs) &&
-    hash(value.rawSha256)
+    nonnegative(value.mtimeMs)
   ) {
-    return {
-      exists: true,
-      sizeBytes: value.sizeBytes,
-      mtimeMs: value.mtimeMs,
-      rawSha256: value.rawSha256
-    }
+    const info = { exists: true as const, sizeBytes: value.sizeBytes, mtimeMs: value.mtimeMs }
+    if (hash(value.rawSha256)) return { ...info, rawSha256: value.rawSha256 }
+    if (hash(value.fileVersion)) return { ...info, fileVersion: value.fileVersion }
   }
   return null
 }
@@ -182,12 +177,18 @@ const view = (value: unknown): DocumentSnapshot['view'] => {
         return null
     } else return null
   }
+  const anchor = value.renderedScrollAnchor
+  const renderedScrollAnchor = object(anchor) && nonnegative(anchor.blockIndex) &&
+    Number.isSafeInteger(anchor.blockIndex) && finite(anchor.offsetPx)
+    ? { blockIndex: anchor.blockIndex, offsetPx: anchor.offsetPx }
+    : undefined
   return {
     contentSha256: value.contentSha256,
     sourceSelection: source as SourceSelection | null,
     muyaSelection: muya as NonNullable<DocumentSnapshot['view']>['muyaSelection'],
     sourceScrollTopPx: value.sourceScrollTopPx,
     renderedScrollTopPx: value.renderedScrollTopPx,
+    ...(renderedScrollAnchor ? { renderedScrollAnchor } : {}),
     collapsedOutlineKeys: strings(value.collapsedOutlineKeys)
   }
 }
@@ -250,7 +251,8 @@ export const parseDocument = (value: unknown): DocumentSnapshot | null => {
     content,
     readOnly: value.readOnly,
     saveFormat: format,
-    view: view(value.view)
+    view: view(value.view),
+    ...(value.largeFile === true && resource.kind === 'file' && !resource.pendingCreation ? { largeFile: true as const } : {})
   }
 }
 
