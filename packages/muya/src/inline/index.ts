@@ -2,7 +2,7 @@ import type Format from '../block/base/format';
 import type Paragraph from '../block/commonMark/paragraph';
 import type { Muya } from '../muya';
 import type { IRenderCursor } from '../selection/types';
-import type { IParagraphState } from '../state/types';
+import type { IParagraphState, TState } from '../state/types';
 import type { IHighlight, Labels, Token } from './model/types';
 import type { ILoadedImage } from './resources/images';
 import { CLASS_NAMES } from '../config';
@@ -67,9 +67,31 @@ function drawingGapAt(content: HTMLElement, { target, clientX, clientY }: MouseE
 
 class InlineEngine {
     private _labels: Labels = new Map();
+    private _viewportReferences: { before: Labels; after: Labels } | undefined;
+    private _mountedLabels: Labels | undefined;
+    private _referenceContextRevision = 0;
 
     get labels(): Labels {
         return this._labels;
+    }
+
+    get referenceContextRevision(): number {
+        return this._referenceContextRevision;
+    }
+
+    setViewportReferenceDefinitions(before: readonly TState[], after: readonly TState[]): void {
+        const prefix = new ReferenceDefinitionIndex().collect(before);
+        const suffix = new ReferenceDefinitionIndex().collect(after);
+        const same = (current: Labels | undefined, next: Labels) =>
+            (current?.size ?? 0) === next.size && [...next].every(([label, info]) => {
+                const previous = current?.get(label);
+                return previous?.href === info.href && previous?.title === info.title;
+            });
+        if (same(this._viewportReferences?.before, prefix) && same(this._viewportReferences?.after, suffix))
+            return;
+        this._viewportReferences = prefix.size || suffix.size ? { before: prefix, after: suffix } : undefined;
+        this._mountedLabels = undefined;
+        this._referenceContextRevision++;
     }
 
     public renderer: Renderer;
@@ -390,7 +412,12 @@ class InlineEngine {
     }
 
     collectReferenceDefinitions(): Labels {
-        this._labels = this._references.collect(this.muya.editor.transactions.candidateState, state => this.getLabelInfo(state));
+        const mounted = this._references.collect(this.muya.editor.transactions.candidateState, state => this.getLabelInfo(state));
+        if (this._mountedLabels === mounted)
+            return this.labels;
+        this._mountedLabels = mounted;
+        const context = this._viewportReferences;
+        this._labels = context ? new Map([...context.after, ...mounted, ...context.before]) : mounted;
         return this.labels;
     }
 

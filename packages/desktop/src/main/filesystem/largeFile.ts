@@ -1,30 +1,97 @@
-import { createHash } from 'node:crypto'
-import { constants } from 'node:buffer'
+import { constants as bufferConstants } from 'node:buffer'
+import { createHash, randomUUID } from 'node:crypto'
 import type { BigIntStats } from 'node:fs'
-import { open, realpath, stat, type FileHandle } from 'node:fs/promises'
+import { open, realpath, rm, stat, type FileHandle } from 'node:fs/promises'
 import path from 'node:path'
-import type { DiskBaseline } from '@shared/types/files'
+import iconv from 'iconv-lite'
+import type { DiskBaseline, LineEnding } from '@shared/types/files'
 import {
-  LARGE_FILE_PAGE_BYTES,
-  LARGE_FILE_PAGE_EDIT_CHARS,
+  LARGE_FILE_PAGE_BYTES, LARGE_FILE_SCAN_PAGES,
   LARGE_FILE_RECOVERY_CHARS,
   LARGE_FILE_SEARCH_CHARS,
-  LARGE_MARKDOWN_BYTES,
+  bufferedDraftLengthLimit,
+  isBufferedSnapshotId,
+  type BufferedEditCommand,
+  type BufferedEditResult,
+  type BufferedFootnote,
+  type BufferedMarkdownContext,
+  type BufferedSaveProjection,
+  type BufferedTextPosition,
+  type BufferedTextRange,
   type LargeFileDraft,
   type LargeFileMatch,
   type LargeFilePage
 } from '@shared/largeFile'
 import { applyMarkdownEdits, type MarkdownEdit } from '@shared/markdownEdits'
+import { findBufferedText } from '@shared/bufferedSearch'
+import {
+  prepareBufferedEdit, readBufferedTextRange, selectionOffset, sourceEditsByPage, streamBufferedTextRange, validateRange
+} from '@shared/bufferedEdit'
 import { writeFileChunks } from './index'
 import { writePreservingHardlinks } from './hardlinkWrite'
+import { MarkdownContextIndex } from '@shared/markdownContextIndex'
+import { guessEncoding } from './encoding'
 
 type LargeFileBaseline = Extract<DiskBaseline, { fileVersion: string }>
-type LargeFileSource = { pathname: string; baseline: LargeFileBaseline; bom: boolean }
+type UnicodeEncoding = 'utf8' | 'utf16le' | 'utf16be'
+type MultibyteLegacyEncoding = 'gbk' | 'gb18030' | 'big5' | 'shiftjis' | 'euckr'
+type SingleByteLegacyEncoding = 'cp1252' | 'cp1251' | 'cp1250' | 'koi8r' | 'iso88591' | 'iso88592'
+type LegacyEncoding = SingleByteLegacyEncoding | MultibyteLegacyEncoding
+type BufferedEncoding = UnicodeEncoding | LegacyEncoding
+type LargeFileSource = { pathname: string; baseline: LargeFileBaseline; bom: boolean; encoding?: BufferedEncoding }
 
 const lookahead = 2048
 const ioChunkBytes = 1024 ** 2
-const utf8Bom = Buffer.from([0xef, 0xbb, 0xbf])
-const decodePage = (bytes: Buffer): string => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
+const boms: Record<UnicodeEncoding, Buffer> = {
+  utf8: Buffer.from([0xef, 0xbb, 0xbf]),
+  utf16le: Buffer.from([0xff, 0xfe]),
+  utf16be: Buffer.from([0xfe, 0xff])
+}
+const decoderNames = { utf8: 'utf-8', utf16le: 'utf-16le', utf16be: 'utf-16be' }
+const multibyteLegacy: ReadonlySet<string> = new Set<MultibyteLegacyEncoding>(['gbk', 'gb18030', 'big5', 'shiftjis', 'euckr'])
+const singleByteLegacy: ReadonlySet<string> = new Set<SingleByteLegacyEncoding>(['cp1252', 'cp1251', 'cp1250', 'koi8r', 'iso88591', 'iso88592'])
+const isMultibyteLegacy = (encoding: string | undefined): encoding is MultibyteLegacyEncoding =>
+  encoding !== undefined && multibyteLegacy.has(encoding)
+const isLegacyEncoding = (encoding: string | undefined): encoding is LegacyEncoding =>
+  encoding !== undefined && (singleByteLegacy.has(encoding) || isMultibyteLegacy(encoding))
+const displayEncoding = (encoding: LegacyEncoding): string =>
+  ({
+    cp1252: 'Windows-1252', cp1251: 'Windows-1251', cp1250: 'Windows-1250',
+    koi8r: 'KOI8-R', iso88591: 'ISO-8859-1', iso88592: 'ISO-8859-2',
+    gbk: 'GBK', gb18030: 'GB18030', big5: 'Big5', shiftjis: 'Shift_JIS', euckr: 'EUC-KR'
+  })[encoding]
+
+function decodePage(bytes: Buffer, encoding: BufferedEncoding = 'utf8'): string {
+  if (!isLegacyEncoding(encoding)) return new TextDecoder(decoderNames[encoding], { fatal: true, ignoreBOM: true }).decode(bytes)
+  const text = iconv.decode(bytes, encoding)
+  if (!iconv.encode(text, encoding).equals(bytes))
+    throw new Error('The document contains undecodable ' + displayEncoding(encoding) + ' bytes.')
+  return text
+}
+const sourceBOM = (source: LargeFileSource) => isLegacyEncoding(source.encoding) ? Buffer.alloc(0) : boms[source.encoding ?? 'utf8']
+
+function encodePage(text: string, source: LargeFileSource): Buffer {
+  if (isLegacyEncoding(source.encoding)) {
+    const bytes = iconv.encode(text, source.encoding)
+    if (iconv.decode(bytes, source.encoding) !== text)
+      throw new Error('The edits contain characters that cannot be represented in ' +
+        displayEncoding(source.encoding) + '.')
+    return bytes
+  }
+  if (source.encoding === 'utf16be') return Buffer.from(text, 'utf16le').swap16()
+  return Buffer.from(text, source.encoding ?? 'utf8')
+}
+
+export function isBufferedMarkdownEncoding(encoding: string): encoding is BufferedEncoding {
+  return encoding === 'utf8' || encoding === 'utf16le' || encoding === 'utf16be' || isLegacyEncoding(encoding)
+}
+
+export function bufferedOffset(source: LargeFileSource, text: string, byteOffset?: number): number {
+  const bytes = encodePage(text, source)
+  if (byteOffset === undefined) return bytes.length
+  if (!Number.isSafeInteger(byteOffset) || byteOffset < 0 || byteOffset > bytes.length) throw new Error('Invalid byte offset.')
+  return decodePage(bytes.subarray(0, byteOffset), source.encoding).length
+}
 const writing = new Set<string>()
 
 function version(info: BigIntStats): LargeFileBaseline {
@@ -41,6 +108,11 @@ export async function largeFileBaseline(pathname: string): Promise<LargeFileBase
   return version(await stat(pathname, { bigint: true }))
 }
 
+export async function bufferedFileIdentity(pathname: string): Promise<{ moveKey: string; diskVersion: string }> {
+  const info = await stat(pathname, { bigint: true })
+  return { moveKey: [info.dev, info.ino, info.size, info.mtimeNs].join('/'), diskVersion: version(info).fileVersion }
+}
+
 async function read(file: FileHandle, position: number, length: number): Promise<Buffer> {
   const buffer = Buffer.allocUnsafe(length)
   let offset = 0
@@ -52,58 +124,211 @@ async function read(file: FileHandle, position: number, length: number): Promise
   return buffer
 }
 
-export async function probeLargeMarkdown(pathname: string, force = false) {
+export async function probeLargeMarkdown(pathname: string, force = false, autoGuessEncoding = true) {
   const info = await stat(pathname, { bigint: true }).catch((error: NodeJS.ErrnoException) => {
     if (error.code === 'ENOENT' && !force) return null
     throw error
   })
-  if (!info?.isFile() || (!force && info.size < LARGE_MARKDOWN_BYTES)) return null
+  if (!info?.isFile()) return null
   if (info.size > Number.MAX_SAFE_INTEGER) throw new Error('The file is too large to address.')
   const file = await open(pathname, 'r')
   try {
     const baseline = version(await file.stat({ bigint: true }))
     const sample = await read(file, 0, Math.min(baseline.sizeBytes, 16 * 1024))
+    const heuristic = (autoGuessEncoding || force) && sample.includes(0) ? detectUtf16WithoutBom(sample) : undefined
+    const unicode: UnicodeEncoding = sample.subarray(0, 2).equals(boms.utf16le) ? 'utf16le' :
+      sample.subarray(0, 2).equals(boms.utf16be) ? 'utf16be' : heuristic ?? 'utf8'
+    let encoding: BufferedEncoding = unicode
+    let text: string
     try {
-      if (sample.includes(0)) throw new Error('Invalid UTF-8')
-      new TextDecoder('utf-8', { fatal: true }).decode(sample, { stream: sample.length < baseline.sizeBytes })
+      if (unicode === 'utf8' && sample.includes(0)) throw new Error('Invalid UTF-8')
+      text = new TextDecoder(decoderNames[unicode], { fatal: true }).decode(sample, { stream: sample.length < baseline.sizeBytes })
     } catch {
-      if (!force && baseline.sizeBytes <= constants.MAX_STRING_LENGTH) return null
-      throw new Error('Large Markdown editing requires a UTF-8 file.')
+      const guess = unicode === 'utf8' && (autoGuessEncoding || force) && !sample.includes(0)
+        ? guessEncoding(sample, true).encoding : undefined
+      const legacy = probeLegacySample(sample, legacyCandidates(guess), sample.length < baseline.sizeBytes)
+      if (!legacy) {
+        if (!force) return null
+        throw new Error('The document encoding changed on disk.')
+      }
+      encoding = legacy.encoding
+      text = legacy.text
     }
-    return { baseline, bom: sample.subarray(0, utf8Bom.length).equals(utf8Bom) }
+    if (encoding === 'utf8' && (autoGuessEncoding || force) && !sample.some(byte => byte >= 0x80) &&
+      sample.length < baseline.sizeBytes) {
+      const detected = await probeAfterAsciiPrefix(file, baseline.sizeBytes, sample.length)
+      if (detected) encoding = detected
+    }
+    const newline = text.indexOf('\n')
+    const lineEnding: LineEnding | undefined = newline < 0 ? undefined : text[newline - 1] === '\r' ? 'crlf' : 'lf'
+    const bom = !isLegacyEncoding(encoding) && sample.subarray(0, boms[encoding].length).equals(boms[encoding])
+    return { baseline, bom, encoding, lineEnding }
   } finally {
     await file.close()
   }
 }
 
+function detectUtf16WithoutBom(sample: Buffer): 'utf16le' | 'utf16be' | undefined {
+  const units = Math.floor(sample.length / 2)
+  if (units < 8) return
+  let evenZero = 0
+  let oddZero = 0
+  let littleAscii = 0
+  let bigAscii = 0
+  let littleNewlines = 0
+  let bigNewlines = 0
+  let littleHan = 0
+  let bigHan = 0
+  for (let index = 0; index < units * 2; index += 2) {
+    const even = sample[index]
+    const odd = sample[index + 1]
+    if (!even) evenZero++
+    if (!odd) oddZero++
+    if (!odd && (even === 10 || even === 13 || even === 9 || even >= 32 && even < 127)) littleAscii++
+    if (!even && (odd === 10 || odd === 13 || odd === 9 || odd >= 32 && odd < 127)) bigAscii++
+    if (even === 10 && !odd) littleNewlines++
+    if (odd === 10 && !even) bigNewlines++
+    const little = even + odd * 256
+    const big = odd + even * 256
+    if (little >= 0x3400 && little <= 0x9fff) littleHan++
+    if (big >= 0x3400 && big <= 0x9fff) bigHan++
+  }
+  if (littleAscii > units / 3 && evenZero < units / 20) return 'utf16le'
+  if (bigAscii > units / 3 && oddZero < units / 20) return 'utf16be'
+  // Han-heavy text supplies few ASCII units, but repeated LF still identifies the byte order.
+  if (littleNewlines >= 2 && !bigNewlines && littleHan > units / 3) return 'utf16le'
+  if (bigNewlines >= 2 && !littleNewlines && bigHan > units / 3) return 'utf16be'
+}
+
+function legacyCandidates(guess?: string): LegacyEncoding[] {
+  if (guess === 'windows1252') return ['cp1252']
+  if (guess === 'windows1251') return ['cp1251']
+  if (guess === 'windows1250') return ['cp1250']
+  if (guess === 'gb2312' || guess === 'gb18030') return ['gbk', 'gb18030']
+  return isLegacyEncoding(guess) ? [guess] : []
+}
+
+function probeLegacySample(sample: Buffer, candidates: LegacyEncoding[], partial: boolean, midstream = false) {
+  for (const encoding of candidates) {
+    const width = isMultibyteLegacy(encoding) ? encoding === 'gb18030' ? 4 : 2 : 1
+    for (let first = 0; first <= (midstream ? width - 1 : 0); first++) {
+      for (let trim = 0; trim <= (partial ? width - 1 : 0) && first + trim < sample.length; trim++) {
+        try {
+          return { encoding, text: decodePage(sample.subarray(first, sample.length - trim), encoding) }
+        } catch {
+          continue
+        }
+      }
+    }
+  }
+}
+
+async function probeAfterAsciiPrefix(file: FileHandle, size: number, prefixLength: number): Promise<LegacyEncoding | undefined> {
+  const bytes = Math.min(size - prefixLength, 16 * 1024)
+  const starts = new Set([Math.max(prefixLength, Math.floor((size - bytes) / 2)), size - bytes])
+  for (const start of starts) {
+    const sample = await read(file, start, bytes)
+    let first = 0
+    while (first < 3 && (sample[first] & 0xc0) === 0x80) first++
+    const partial = start + bytes < size
+    try {
+      new TextDecoder('utf-8', { fatal: true }).decode(sample.subarray(first), { stream: partial })
+    } catch {
+      const guess = guessEncoding(sample, true).encoding
+      const legacy = probeLegacySample(sample, legacyCandidates(guess), partial, true)
+      if (legacy) return legacy.encoding
+    }
+  }
+}
+
 function pageCount(source: LargeFileSource): number {
-  const textBytes = source.baseline.sizeBytes - (source.bom ? utf8Bom.length : 0)
+  const textBytes = source.baseline.sizeBytes - (source.bom ? sourceBOM(source).length : 0)
   return Math.max(1, Math.ceil((textBytes - lookahead) / LARGE_FILE_PAGE_BYTES))
 }
 
-function boundary(bytes: Buffer, index: number): number {
+function boundary(bytes: Buffer, index: number, encoding: BufferedEncoding | undefined): number {
+  if (encoding === 'utf16le' || encoding === 'utf16be') {
+    const unitAt = (offset: number) => encoding === 'utf16le' ? bytes.readUInt16LE(offset) : bytes.readUInt16BE(offset)
+    if (index + 1 >= bytes.length || (index >= 2 && unitAt(index - 2) === 10)) return index
+    for (let offset = index; offset + 1 < Math.min(bytes.length, index + lookahead); offset += 2) {
+      if (unitAt(offset) === 10) return offset + 2
+    }
+    const unit = unitAt(index)
+    return unit >= 0xdc00 && unit <= 0xdfff ? index + 2 : index
+  }
   if (index >= bytes.length || bytes[index - 1] === 10) return index
   const nextLine = bytes.subarray(index, index + lookahead).indexOf(10)
   if (nextLine >= 0) return index + nextLine + 1
-  while ((bytes[index] & 0xc0) === 0x80) index++
+  if (!isLegacyEncoding(encoding)) {
+    while ((bytes[index] & 0xc0) === 0x80) index++
+  }
   return index
 }
 
 async function readPageBytes(file: FileHandle, source: LargeFileSource, index: number) {
-  const head = source.bom ? utf8Bom.length : 0
+  const head = source.bom ? sourceBOM(source).length : 0
   const size = source.baseline.sizeBytes
   const nominalStart = head + index * LARGE_FILE_PAGE_BYTES
   const nominalEnd = index === pageCount(source) - 1 ? size : nominalStart + LARGE_FILE_PAGE_BYTES
-  const position = Math.max(head, nominalStart - 1)
+  if (isMultibyteLegacy(source.encoding)) {
+    const startByte = index === 0 ? 0 : await legacyBoundaryAt(file, source, source.encoding, index, nominalStart)
+    const endByte = nominalEnd === size ? size : await legacyBoundaryAt(file, source, source.encoding, index + 1, nominalEnd)
+    return { startByte, endByte, bytes: await read(file, startByte, endByte - startByte) }
+  }
+  const width = source.encoding === 'utf16le' || source.encoding === 'utf16be' ? 2 : 1
+  const position = Math.max(head, nominalStart - width)
   const bytes = await read(file, position, Math.min(size, nominalEnd + lookahead) - position)
-  const start = index === 0 ? 0 : boundary(bytes, nominalStart - position)
-  const end = nominalEnd >= size ? bytes.length : boundary(bytes, nominalEnd - position)
+  const start = index === 0 ? 0 : boundary(bytes, nominalStart - position, source.encoding)
+  const end = nominalEnd >= size ? bytes.length : boundary(bytes, nominalEnd - position, source.encoding)
   return { startByte: position + start, endByte: position + end, bytes: bytes.subarray(start, end) }
+}
+
+const legacyBoundaries = new Map<string, Map<number, number>>()
+
+function legacyWidth(bytes: Buffer, offset: number, encoding: MultibyteLegacyEncoding): number {
+  const first = bytes[offset]
+  if (encoding === 'shiftjis') return first >= 0x81 && first <= 0x9f || first >= 0xe0 && first <= 0xfc ? 2 : 1
+  if (first < 0x81 || first > 0xfe) return 1
+  const second = bytes[offset + 1]
+  return encoding === 'gb18030' && second >= 0x30 && second <= 0x39 ? 4 : 2
+}
+
+async function legacyBoundaryAt(
+  file: FileHandle, source: LargeFileSource, encoding: MultibyteLegacyEncoding, index: number, nominal: number
+): Promise<number> {
+  const key = encoding + ':' + (source.baseline.diskVersion ?? source.baseline.fileVersion)
+  const boundaries = legacyBoundaries.get(key) ?? new Map([[0, 0]])
+  legacyBoundaries.delete(key)
+  legacyBoundaries.set(key, boundaries)
+  if (legacyBoundaries.size > 8) {
+    const oldest = legacyBoundaries.keys().next().value
+    if (oldest !== undefined) legacyBoundaries.delete(oldest)
+  }
+  const cached = boundaries.get(index)
+  if (cached !== undefined) return cached
+  const around = await read(file, nominal - 1, Math.min(lookahead + 1, source.baseline.sizeBytes - nominal + 1))
+  const line = around.indexOf(10)
+  let offset = nominal + line
+  if (line < 0) {
+    // A trail byte can also look like a lead. Start from a confirmed character boundary.
+    let earlier = index - 1
+    while (!boundaries.has(earlier)) earlier--
+    offset = boundaries.get(earlier) ?? 0
+    while (offset < nominal) {
+      const length = Math.min(ioChunkBytes, nominal - offset)
+      const data = await read(file, offset, Math.min(length + 3, source.baseline.sizeBytes - offset))
+      let local = 0
+      while (local < length) local += legacyWidth(data, local, encoding)
+      offset += local
+    }
+  }
+  boundaries.set(index, offset)
+  return offset
 }
 
 async function verify(file: FileHandle, source: LargeFileSource): Promise<void> {
   const current = version(await file.stat({ bigint: true }))
-  if (current.fileVersion !== source.baseline.fileVersion)
+  if (current.fileVersion !== (source.baseline.diskVersion ?? source.baseline.fileVersion))
     throw new Error('The file changed on disk. Reopen it before continuing.')
 }
 
@@ -119,28 +344,74 @@ async function openSource(source: LargeFileSource): Promise<FileHandle> {
 }
 
 export async function readLargeFilePage(source: LargeFileSource, index: number): Promise<LargeFilePage> {
-  const count = pageCount(source)
+  const [page] = await readLargeFileWindow(source, index, 0)
+  return page
+}
+
+export async function readLargeFileWindow(source: LargeFileSource, index: number, radius = 1): Promise<LargeFilePage[]> {
   if (!Number.isSafeInteger(index) || index < 0) throw new Error('Invalid page number.')
+  const count = pageCount(source)
   index = Math.min(index, count - 1)
+  const first = Math.max(0, index - radius)
+  return readLargeFilePages(source, first, index + radius - first + 1)
+}
+
+export async function readLargeFilePages(source: LargeFileSource, first: number, length: number): Promise<LargeFilePage[]> {
+  const count = pageCount(source)
+  if (!Number.isSafeInteger(first) || first < 0 || first >= count || !Number.isSafeInteger(length) || length < 1 || length > LARGE_FILE_SCAN_PAGES)
+    throw new Error('Invalid page range.')
+  const last = Math.min(count - 1, first + length - 1)
   const file = await openSource(source)
   try {
-    const { bytes, startByte, endByte } = await readPageBytes(file, source, index)
-    await verify(file, source)
-    return {
-      index, count, sizeBytes: source.baseline.sizeBytes, startByte, endByte,
-      text: decodePage(bytes), version: source.baseline.fileVersion
+    const pages: LargeFilePage[] = []
+    const append = (page: number, bytes: Buffer, startByte: number, endByte: number): void => {
+      pages.push({
+        index: page, count, sizeBytes: source.baseline.sizeBytes, startByte, endByte,
+        text: decodePage(bytes, source.encoding), version: source.baseline.fileVersion
+      })
     }
+    if (first === last || isMultibyteLegacy(source.encoding)) {
+      for (let page = first; page <= last; page++) {
+        const { bytes, startByte, endByte } = await readPageBytes(file, source, page)
+        append(page, bytes, startByte, endByte)
+      }
+    } else {
+      const { baseline: { sizeBytes }, encoding } = source
+      const head = source.bom ? sourceBOM(source).length : 0
+      const width = encoding === 'utf16le' || encoding === 'utf16be' ? 2 : 1
+      const nominalStart = head + first * LARGE_FILE_PAGE_BYTES
+      const position = Math.max(head, nominalStart - width)
+      const endByte = last === count - 1 ? sizeBytes : Math.min(sizeBytes, head + (last + 1) * LARGE_FILE_PAGE_BYTES + lookahead)
+      const bytes = await read(file, position, endByte - position)
+      let start = first === 0 ? 0 : boundary(bytes, nominalStart - position, encoding)
+      for (let page = first; page <= last; page++) {
+        const end = page === count - 1 ? bytes.length : boundary(bytes, head + (page + 1) * LARGE_FILE_PAGE_BYTES - position, encoding)
+        append(page, bytes.subarray(start, end), position + start, position + end)
+        start = end
+      }
+    }
+    await verify(file, source)
+    return pages
   } finally {
     await file.close()
   }
 }
 
+function readBufferedDraft(serialized: string): LargeFileDraft {
+  const editLimitError = 'The pending large-file edits exceed the recovery limit.'
+  if (typeof serialized !== 'string' || serialized.length > bufferedDraftLengthLimit(true))
+    throw new Error(editLimitError)
+  const draft = JSON.parse(serialized) as LargeFileDraft | null
+  if (!draft || typeof draft !== 'object' || Array.isArray(draft)) throw new Error('Invalid buffered draft')
+  if (draft.snapshot !== undefined && !isBufferedSnapshotId(draft.snapshot)) throw new Error('Invalid buffered snapshot')
+  if (serialized.length > bufferedDraftLengthLimit(draft.snapshot !== undefined)) throw new Error(editLimitError)
+  return draft
+}
+
 function parseDraft(source: LargeFileSource, serialized: string): LargeFileDraft['pages'] {
   if (!serialized) return []
-  if (typeof serialized !== 'string' || serialized.length > LARGE_FILE_RECOVERY_CHARS)
-    throw new Error('The pending large-file edits exceed the recovery limit.')
-  const draft: LargeFileDraft = JSON.parse(serialized)
-  if (draft?.version !== source.baseline.fileVersion || !Array.isArray(draft.pages))
+  const draft = readBufferedDraft(serialized)
+  if (draft.version !== source.baseline.fileVersion || !Array.isArray(draft.pages))
     throw new Error('These edits belong to a different version of the file.')
   const pages = new Set<number>()
   for (const entry of draft.pages) {
@@ -149,19 +420,278 @@ function parseDraft(source: LargeFileSource, serialized: string): LargeFileDraft
     if (!Number.isSafeInteger(index) || index < 0 || index >= pageCount(source) || pages.has(index) ||
       !edit || !Number.isSafeInteger(edit.start) || !Number.isSafeInteger(edit.end) ||
       edit.start < 0 || edit.end < edit.start || typeof edit.text !== 'string' ||
-      edit.text.length > LARGE_FILE_PAGE_EDIT_CHARS || !edit.text.isWellFormed())
+      edit.text.length > LARGE_FILE_RECOVERY_CHARS || !edit.text.isWellFormed())
       throw new Error('Invalid page edit.')
     pages.add(index)
   }
   return draft.pages
 }
 
-function applyPageEdit(bytes: Buffer, edit?: MarkdownEdit): string {
-  const original = decodePage(bytes)
+function applyPageEdit(source: LargeFileSource, bytes: Buffer, edit?: MarkdownEdit): string {
+  const original = decodePage(bytes, source.encoding)
   if (!edit) return original
   const updated = applyMarkdownEdits(original, [edit])
-  if (updated.length > LARGE_FILE_PAGE_EDIT_CHARS || !updated.isWellFormed()) throw new Error('Invalid page edit.')
+  if (!updated.isWellFormed()) throw new Error('Invalid page edit.')
   return updated
+}
+
+export class BufferedMarkdownSyntax {
+  private readonly _index = new MarkdownContextIndex()
+  private _draft = new Map<number, MarkdownEdit>()
+  private _edits = ''
+  private readonly _lifetime = new AbortController()
+  private _scan: Promise<void> = Promise.resolve()
+
+  constructor(private readonly _source: LargeFileSource) {}
+
+  matches(source: LargeFileSource): boolean {
+    return this._source.pathname === source.pathname && this._source.baseline.fileVersion === source.baseline.fileVersion &&
+      this._source.baseline.diskVersion === source.baseline.diskVersion &&
+      this._source.encoding === source.encoding
+  }
+
+  dispose(): void {
+    this._lifetime.abort()
+  }
+
+  async context(first: number, last: number, labels: readonly string[], edits = '', signal?: AbortSignal): Promise<BufferedMarkdownContext> {
+    const count = pageCount(this._source)
+    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first < 0 || last < first || last >= count ||
+      !Array.isArray(labels) || labels.some(label => typeof label !== 'string' || label.length > 999))
+      throw new Error('Invalid Markdown context request.')
+    return this._request(async() => {
+      this._lifetime.signal.throwIfAborted()
+      signal?.throwIfAborted()
+      this._rebase(edits)
+      await this._scanTo(Math.min(count, last + 2), labels, signal)
+      signal?.throwIfAborted()
+      return this._index.context(first, last, labels)
+    })
+  }
+
+  footnote(identifier: string, edits: string): Promise<BufferedFootnote | null> {
+    if (typeof identifier !== 'string' || !identifier || identifier.length > 999) return Promise.resolve(null)
+    return this._request(async() => {
+      this._lifetime.signal.throwIfAborted()
+      this._rebase(edits)
+      await this._scanTo(0, [], undefined, identifier)
+      return this._index.footnote(identifier) ?? null
+    })
+  }
+
+  private _request<T>(task: () => Promise<T>): Promise<T> {
+    const operation = this._scan.then(task)
+    this._scan = operation.then(() => {}, () => {})
+    return operation
+  }
+
+  private _rebase(edits: string): void {
+    if (edits === this._edits) return
+    const next = new Map(parseDraft(this._source, edits))
+    let firstChanged = Number.POSITIVE_INFINITY
+    for (const [page, previous] of this._draft) {
+      const edit = next.get(page)
+      if (!edit || previous.start !== edit.start || previous.end !== edit.end || previous.text !== edit.text)
+        firstChanged = Math.min(firstChanged, page)
+    }
+    for (const page of next.keys()) {
+      if (!this._draft.has(page)) firstChanged = Math.min(firstChanged, page)
+    }
+    // Changes can affect the grammar that follows them. Keep checkpoints from the unchanged prefix.
+    this._index.invalidateFrom(firstChanged)
+    this._draft = next
+    this._edits = edits
+  }
+
+  private async _scanTo(required: number, labels: readonly string[], request?: AbortSignal, footnote?: string): Promise<void> {
+    const count = pageCount(this._source)
+    const found = () => this._index.hasDefinitions(labels) && (footnote === undefined || this._index.footnote(footnote) !== undefined)
+    if (this._index.pagesIndexed >= required && (this._index.pagesIndexed === count || found())) return
+    const signal = this._lifetime.signal
+    const file = await openSource(this._source)
+    try {
+      for (let index = this._index.pagesIndexed; index < count; index++) {
+        signal.throwIfAborted()
+        if (request?.aborted) break
+        const { bytes } = await readPageBytes(file, this._source, index)
+        const text = applyPageEdit(this._source, bytes, this._draft.get(index)).replace(/\r\n?/g, '\n')
+        this._index.addPage(text, index === count - 1)
+        if (index + 1 >= required && (index + 1 === required || index % 16 === 15) &&
+          found()) break
+      }
+      await verify(file, this._source)
+    } catch (error) {
+      this.dispose()
+      throw error
+    } finally {
+      await file.close()
+    }
+  }
+}
+
+export async function readBufferedExportSnapshot(source: LargeFileSource, serialized: string): Promise<string | null> {
+  // The current styled export pipeline still holds the whole HTML and pagination tree in memory.
+  const maxBytes = 16 * 1024 ** 2
+  if (source.baseline.sizeBytes > maxBytes) return null
+  const edits = new Map(parseDraft(source, serialized))
+  const file = await openSource(source)
+  try {
+    let bytes = 0
+    const parts: string[] = []
+    const count = pageCount(source)
+    for (let index = 0; index < count; index++) {
+      const page = await readPageBytes(file, source, index)
+      const text = applyPageEdit(source, page.bytes, edits.get(index))
+      bytes += Buffer.byteLength(text)
+      if (bytes > maxBytes) return null
+      parts.push(text)
+    }
+    await verify(file, source)
+    return parts.join('').replace(/\r\n?/g, '\n')
+  } finally {
+    await file.close()
+  }
+}
+
+export async function* streamBufferedMarkdown(source: LargeFileSource, serialized: string): AsyncGenerator<string> {
+  const edits = new Map(parseDraft(source, serialized))
+  const file = await openSource(source)
+  try {
+    for (let index = 0; index < pageCount(source); index++) {
+      const { bytes } = await readPageBytes(file, source, index)
+      yield applyPageEdit(source, bytes, edits.get(index))
+    }
+    await verify(file, source)
+  } finally {
+    await file.close()
+  }
+}
+
+export function bufferedDraftSnapshot(serialized: string): string | undefined {
+  if (!serialized) return
+  return readBufferedDraft(serialized).snapshot
+}
+
+export async function readArchivedBuffer(source: LargeFileSource, archive: string, identifier?: string): Promise<LargeFileSource> {
+  if (identifier === undefined) return source
+  if (!isBufferedSnapshotId(identifier))
+    throw new Error('Invalid buffered snapshot')
+  const pathname = path.join(archive, identifier + '.md')
+  const baseline = await largeFileBaseline(pathname)
+  return { ...source, pathname, baseline: { ...baseline, fileVersion: source.baseline.fileVersion, diskVersion: baseline.fileVersion } }
+}
+
+export async function archiveBufferedRangeEdit(
+  source: LargeFileSource, archive: string, serialized: string, range: BufferedTextRange, replacement: string, signal: AbortSignal
+): Promise<{ status: 'snapshot'; before: string; after: string; position?: BufferedTextPosition }> {
+  const draft = new Map(parseDraft(source, serialized))
+  const count = pageCount(source)
+  let outputBytes = source.bom ? sourceBOM(source).length : 0
+  let origin = outputBytes
+  validateRange(range, count)
+  async function* edited(): AsyncGenerator<Uint8Array> {
+    const file = await openSource(source)
+    try {
+      if (source.bom) yield sourceBOM(source)
+      for (let index = 0; index < count; index++) {
+        signal.throwIfAborted()
+        if (index > range.start.page && index < range.end.page) continue
+        const { bytes } = await readPageBytes(file, source, index)
+        if ((index < range.start.page || index > range.end.page) && !draft.has(index)) {
+          yield bytes
+          outputBytes += bytes.length
+          continue
+        }
+        const text = applyPageEdit(source, bytes, draft.get(index))
+        const start = index === range.start.page ? selectionOffset(text, range.start.offset) : 0
+        const end = index === range.end.page ? selectionOffset(text, range.end.offset) : text.length
+        if (start > end || end > text.length) throw new Error('Invalid document selection')
+        if (index === range.start.page || index === range.end.page) {
+          if (index === range.start.page) origin = outputBytes + encodePage(text.slice(0, start), source).length
+          const output = encodePage(text.slice(0, start) + (index === range.start.page ? replacement : '') + text.slice(end), source)
+          yield output
+          outputBytes += output.length
+        } else {
+          const output = encodePage(text, source)
+          yield output
+          outputBytes += output.length
+        }
+      }
+      await verify(file, source)
+    } finally {
+      await file.close()
+    }
+  }
+  const result = await writeArchivedPair(source, archive, serialized, signal, edited())
+  const editedSource = await readArchivedBuffer(source, archive, result.after)
+  return { ...result, position: await positionAtByte(editedSource, origin) }
+}
+
+async function positionAtByte(source: LargeFileSource, byte: number): Promise<BufferedTextPosition | undefined> {
+  const head = source.bom ? sourceBOM(source).length : 0
+  const pages = await readLargeFileWindow(source, Math.max(0, Math.floor((byte - head) / LARGE_FILE_PAGE_BYTES)))
+  const page = pages.find(page => page.startByte <= byte && (page.endByte > byte || page.index === page.count - 1 && page.endByte === byte))
+  if (!page) return
+  const units = bufferedOffset(source, page.text, byte - page.startByte)
+  return { page: page.index, offset: page.text.slice(0, units).replace(/\r\n/g, '\n').length }
+}
+
+export async function archiveBufferedSourceEdits(
+  source: LargeFileSource, archive: string, serialized: string, edits: AsyncIterable<MarkdownEdit>, signal: AbortSignal
+): Promise<{ status: 'snapshot'; before: string; after: string }> {
+  const draft = new Map(parseDraft(source, serialized))
+  async function* edited(): AsyncGenerator<Uint8Array> {
+    const file = await openSource(source)
+    try {
+      if (source.bom) yield sourceBOM(source)
+      for await (const { page, changes } of sourceEditsByPage(pageCount(source), async index => {
+        signal.throwIfAborted()
+        const { bytes } = await readPageBytes(file, source, index)
+        const edit = draft.get(index)
+        return { text: applyPageEdit(source, bytes, edit), original: edit ? undefined : bytes }
+      }, edits)) {
+        const text = changes.length ? applyMarkdownEdits(page.text, changes) : page.text
+        if (!text.isWellFormed()) throw new Error('A document edit splits a Unicode character')
+        yield !changes.length && page.original ? page.original : encodePage(text, source)
+      }
+      await verify(file, source)
+    } finally {
+      await file.close()
+    }
+  }
+  return writeArchivedPair(source, archive, serialized, signal, edited())
+}
+
+async function writeArchivedPair(
+  source: LargeFileSource, archive: string, serialized: string, signal: AbortSignal, edited: AsyncIterable<Uint8Array>
+): Promise<{ status: 'snapshot'; before: string; after: string }> {
+  const existing = bufferedDraftSnapshot(serialized)
+  const before = existing ?? randomUUID()
+  const after = randomUUID()
+  const beforePath = path.join(archive, before + '.md')
+  const afterPath = path.join(archive, after + '.md')
+  async function* original(): AsyncGenerator<Uint8Array> {
+    const file = await openSource(source)
+    try {
+      for (let offset = 0; offset < source.baseline.sizeBytes; offset += ioChunkBytes) {
+        signal.throwIfAborted()
+        yield await read(file, offset, Math.min(ioChunkBytes, source.baseline.sizeBytes - offset))
+      }
+      await verify(file, source)
+    } finally {
+      await file.close()
+    }
+  }
+  const commit = async(): Promise<void> => signal.throwIfAborted()
+  try {
+    if (!existing) await writeFileChunks(beforePath, original(), commit, 0o600)
+    await writeFileChunks(afterPath, edited, commit, 0o600)
+    return { status: 'snapshot', before, after }
+  } catch (error) {
+    if (!existing) await rm(beforePath, { force: true })
+    await rm(afterPath, { force: true })
+    throw error
+  }
 }
 
 export async function findInLargeFile(
@@ -171,72 +701,109 @@ export async function findInLargeFile(
     !Number.isSafeInteger(index) || index < 0 || !Number.isSafeInteger(offset) || offset < 0)
     return null
   const pages = new Map(parseDraft(source, serialized))
-  const pattern = caseSensitive ? null : new RegExp(query.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&'), 'iu')
   const file = await openSource(source)
   try {
-    const previous: Array<{ page: number; start: number; text: string }> = []
-    const overlap = query.length - 1
-    const count = pageCount(source)
-    for (let page = index; page < count; page++) {
-      signal.throwIfAborted()
-      const start = page === index ? offset : 0
+    const found = await findBufferedText(query, caseSensitive, index, offset, pageCount(source), async page => {
       const { bytes } = await readPageBytes(file, source, page)
-      const raw = applyPageEdit(bytes, pages.get(page))
-      const text = raw.replace(/\r\n?/g, '\n').slice(start)
-      const prefix = previous.map(part => part.text).join('')
-      const combined = prefix + text
-      let match = pattern ? combined.search(pattern) : combined.indexOf(query)
-      if (match >= 0) {
-        await verify(file, source)
-        for (const part of previous) {
-          if (match < part.text.length)
-            return { page: part.page, start: part.start + match, end: part.start + Math.min(part.text.length, match + query.length) }
-          match -= part.text.length
-        }
-        return { page, start: start + match, end: start + match + query.length }
-      }
-      if (!overlap || !text.length) continue
-      if (text.length >= overlap) {
-        previous.length = 0
-        previous.push({ page, start: start + text.length - overlap, text: text.slice(-overlap) })
-        continue
-      }
-      previous.push({ page, start, text })
-      let excess = prefix.length + text.length - overlap
-      let first = previous[0]
-      while (excess > 0 && first.text.length <= excess) {
-        excess -= first.text.length
-        previous.shift()
-        first = previous[0]
-      }
-      if (excess > 0) {
-        first.text = first.text.slice(excess)
-        first.start += excess
-      }
-    }
+      return applyPageEdit(source, bytes, pages.get(page)).replace(/\r\n?/g, '\n')
+    }, signal)
     await verify(file, source)
-    return null
+    return found
   } finally {
     await file.close()
   }
 }
 
-export async function writeLargeFile(source: LargeFileSource, destination: string, serialized: string): Promise<void> {
+export async function prepareLargeFileEdit(
+  source: LargeFileSource, serialized: string, command: BufferedEditCommand,
+  extents: Array<{ index: number; start: number; end: number }>, signal: AbortSignal
+): Promise<BufferedEditResult> {
+  const draft = new Map(parseDraft(source, serialized))
+  if (command.kind === 'source-edits') {
+    if (JSON.stringify(command.edits).length > LARGE_FILE_RECOVERY_CHARS) return { status: 'limit' }
+    for (const edit of command.edits) encodePage(edit.text, source)
+  } else encodePage(command.replacement, source)
+  const file = await openSource(source)
+  try {
+    const count = pageCount(source)
+    const result = await prepareBufferedEdit(command, count, async index => {
+      const { bytes, startByte, endByte } = await readPageBytes(file, source, index)
+      return {
+        index, startByte, endByte, text: decodePage(bytes, source.encoding), count,
+        sizeBytes: source.baseline.sizeBytes, version: source.baseline.fileVersion
+      }
+    }, draft, extents, text => encodePage(text, source).length, signal)
+    await verify(file, source)
+    return result
+  } finally {
+    await file.close()
+  }
+}
+
+export async function copyLargeFileRange(source: LargeFileSource, serialized: string, range: BufferedTextRange): Promise<string | null> {
+  const draft = new Map(parseDraft(source, serialized))
+  const file = await openSource(source)
+  try {
+    const readPage = async(index: number): Promise<string> => {
+      const { bytes } = await readPageBytes(file, source, index)
+      return applyPageEdit(source, bytes, draft.get(index))
+    }
+    const maximum = bufferConstants.MAX_STRING_LENGTH
+    if ((range.end.page - range.start.page + 1) * (LARGE_FILE_PAGE_BYTES + lookahead) + serialized.length > maximum) {
+      let units = 0
+      for await (const text of streamBufferedTextRange(range, pageCount(source), readPage)) {
+        units += text.length
+        if (units > maximum) return null
+      }
+    }
+    const result = await readBufferedTextRange(range, pageCount(source), readPage, maximum)
+    await verify(file, source)
+    return result
+  } finally {
+    await file.close()
+  }
+}
+
+export async function writeLargeFile(
+  source: LargeFileSource, destination: string, serialized: string, lineEnding?: LineEnding, verifyTarget?: () => Promise<void>
+): Promise<BufferedSaveProjection | undefined> {
   const edits = parseDraft(source, serialized).sort(([a], [b]) => a - b)
+  const pageShifts: BufferedSaveProjection['pageShifts'] = []
+  let canProject = true
 
   async function* chunks(): AsyncGenerator<Buffer> {
     const file = await openSource(source)
     let position = 0
     try {
+      if (lineEnding) {
+        if (source.bom) yield sourceBOM(source)
+        const byPage = new Map(edits)
+        let pendingCR = ''
+        for (let index = 0; index < pageCount(source); index++) {
+          const { bytes } = await readPageBytes(file, source, index)
+          const text = pendingCR + applyPageEdit(source, bytes, byPage.get(index))
+          pendingCR = text.endsWith('\r') ? '\r' : ''
+          const content = pendingCR ? text.slice(0, -1) : text
+          const encoded = encodePage(content.replace(/\r\n?|\n/g, lineEnding === 'crlf' ? '\r\n' : '\n'), source)
+          if (pendingCR) canProject = false
+          if (encoded.length !== bytes.length) pageShifts.push([index, encoded.length - bytes.length])
+          yield encoded
+        }
+        if (pendingCR) yield encodePage(lineEnding === 'crlf' ? '\r\n' : '\n', source)
+        await verify(file, source)
+        return
+      }
       for (const [index, edit] of edits) {
         const { startByte, endByte, bytes } = await readPageBytes(file, source, index)
-        const text = applyPageEdit(bytes, edit)
+        const text = applyPageEdit(source, bytes, edit)
         while (position < startByte) {
           const size = Math.min(ioChunkBytes, startByte - position)
           yield await read(file, position, size)
           position += size
         }
-        if (text) yield Buffer.from(text)
+        const encoded = encodePage(text, source)
+        if (encoded.length !== bytes.length) pageShifts.push([index, encoded.length - bytes.length])
+        if (encoded.length) yield encoded
         position = endByte
       }
       while (position < source.baseline.sizeBytes) {
@@ -259,11 +826,13 @@ export async function writeLargeFile(source: LargeFileSource, destination: strin
   writing.add(key)
   try {
     await writePreservingHardlinks(destination, target => writeFileChunks(target, chunks(), async() => {
+      await verifyTarget?.()
       const current = await largeFileBaseline(source.pathname)
-      if (current.fileVersion !== source.baseline.fileVersion)
+      if (current.fileVersion !== (source.baseline.diskVersion ?? source.baseline.fileVersion))
         throw new Error('The file changed on disk. The edited copy was not written.')
     }))
   } finally {
     writing.delete(key)
   }
+  if (canProject) return { previousVersion: source.baseline.fileVersion, savedDraft: serialized, pageShifts, lineEnding }
 }

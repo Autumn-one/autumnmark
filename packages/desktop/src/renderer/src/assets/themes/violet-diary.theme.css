@@ -16,6 +16,7 @@
   --violet-diary-heading-font: Georgia, 'Songti SC', STSong, SimSun, serif;
   --violet-diary-body-font: 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
   --editorBgColor: #221e2e;
+  --floatBgColor: var(--violet-diary-code);
   --editorColor: var(--violet-diary-ink);
   --editorColor80: var(--violet-diary-ink);
   --editorColor50: var(--violet-diary-secondary);

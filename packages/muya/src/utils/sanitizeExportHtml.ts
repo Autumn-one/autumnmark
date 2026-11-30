@@ -21,12 +21,15 @@ const preserveMathSource: UponSanitizeElementHook = (node) => {
 };
 
 // Sanitize export HTML after resolving local image sources to absolute file URLs.
-export function sanitizeExportHtml(html: string): string {
+export function sanitizeExportHtml(html: string, preserveFootnoteIdentifiers = false): string {
     // The purifier is shared, so these hooks are attached for this call only.
     addHook('uponSanitizeAttribute', resolveImageSrc);
     addHook('uponSanitizeElement', preserveMathSource);
     try {
-        return sanitize(html, EXPORT_DOMPURIFY_CONFIG, false) as string;
+        const config = preserveFootnoteIdentifiers
+            ? { ...EXPORT_DOMPURIFY_CONFIG, ADD_ATTR: [...EXPORT_DOMPURIFY_CONFIG.ADD_ATTR, 'data-identifier'] }
+            : EXPORT_DOMPURIFY_CONFIG;
+        return sanitize(html, config, false) as string;
     }
     finally {
         removeHook('uponSanitizeElement', preserveMathSource);

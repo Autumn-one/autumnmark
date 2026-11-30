@@ -59,7 +59,8 @@ class Accessor {
         rename: (documentId, pathname) => host.renameDocument(id, documentId, pathname)
           .catch(error => host.report(error, id)),
         move: documentId => host.moveDocument(id, documentId)
-          .catch(error => host.report(error, id))
+          .catch(error => host.report(error, id)),
+        bufferedPdfSource: (documentId, draft) => host.bufferedPdfSource(id, documentId, draft)
       }
     })
 

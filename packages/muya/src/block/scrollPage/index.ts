@@ -262,9 +262,11 @@ export class ScrollPage extends Parent {
         this._clickEventId = eventCenter.attachDOMEvent(domNode!, 'click', this._clickHandler.bind(this));
     }
 
-    updateState(state: TState[], previous?: readonly TState[]) {
+    updateState(state: TState[], previous?: readonly TState[], overlap?: { previous: number; next: number }) {
         if (previous) {
             try {
+                if (overlap && this._patchViewportBlocks(previous, state, overlap))
+                    return;
                 if (this._patchPreviewBlocks(previous, state))
                     return;
             }
@@ -299,6 +301,48 @@ export class ScrollPage extends Parent {
         refreshFoldVisibility(this);
         muya.editor.refreshBlockViews();
         muya.editor.syncPreviewVisibility();
+    }
+
+    private _patchViewportBlocks(
+        previous: readonly TState[],
+        next: readonly TState[],
+        overlap: { previous: number; next: number },
+    ): boolean {
+        const equal = (oldIndex: number, newIndex: number) =>
+            JSON.stringify(previous[oldIndex]) === JSON.stringify(next[newIndex]);
+        let oldStart = overlap.previous;
+        let newStart = overlap.next;
+        if (!previous[oldStart] || !next[newStart] || !equal(oldStart, newStart))
+            return false;
+        while (oldStart > 0 && newStart > 0 && equal(oldStart - 1, newStart - 1)) {
+            oldStart--;
+            newStart--;
+        }
+        let oldEnd = overlap.previous + 1;
+        let newEnd = overlap.next + 1;
+        while (oldEnd < previous.length && newEnd < next.length && equal(oldEnd, newEnd)) {
+            oldEnd++;
+            newEnd++;
+        }
+        const before = next.slice(0, newStart);
+        const after = next.slice(newEnd);
+        // Definition changes can invalidate the inline state of retained blocks.
+        if (JSON.stringify([previous.slice(0, oldStart), previous.slice(oldEnd), before, after]).includes(']:'))
+            return false;
+        const retained = this.find(oldStart) as Parent;
+        const added = this._buildBlocks([...before, ...after], this.previewScope!);
+        const removed = [
+            ...this.children.iterator(this.find(0), oldStart),
+            ...this.children.iterator(this.find(oldEnd), previous.length - oldEnd),
+        ];
+        for (const block of removed)
+            block.remove(ChangeSource.Api);
+        for (const block of added.slice(0, before.length))
+            this.insertBefore(block, retained, ChangeSource.Api);
+        for (const block of added.slice(before.length))
+            this.insertBefore(block, null, ChangeSource.Api);
+        this.muya.editor.refreshBlockViews();
+        return true;
     }
 
     private _patchPreviewBlocks(previous: readonly TState[], next: readonly TState[]): boolean {

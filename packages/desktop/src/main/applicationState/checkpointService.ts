@@ -176,7 +176,12 @@ export class CheckpointService {
     try {
       captured = structuredClone(request)
       if (!captured || typeof captured !== 'object') throw new Error('Invalid checkpoint')
-      digest = contentSha256(JSON.stringify(captured))
+      digest = contentSha256(JSON.stringify({
+        ...captured,
+        dirtyContents: captured.dirtyContents.map(content => ({
+          ...content, markdown: typeof content.markdown === 'string' ? contentSha256(content.markdown) : content.markdown
+        }))
+      }))
     } catch {
       return Promise.resolve({ status: 'failed', reason: 'invalid-data' })
     }
@@ -424,7 +429,8 @@ export class CheckpointService {
     windowId: string,
     documentId: string,
     location: Extract<DocumentSnapshot['resource'], { kind: 'file' }>['location'],
-    title: string
+    title: string,
+    diskVersion?: string
   ): Promise<PersistResult> {
     const captured = structuredClone(location)
     return this._enqueue(async() => {
@@ -433,7 +439,7 @@ export class CheckpointService {
         this._saveQueues.has(documentId)
       )
         throw new Error('Document cannot be relocated while saving')
-      this._documents.relocate(documentId, captured, title)
+      this._documents.relocate(documentId, captured, title, diskVersion)
       this._refreshDocuments(windowId)
       return this._persistResult(windowId)
     })
@@ -443,13 +449,16 @@ export class CheckpointService {
     windowId: string,
     documentId: string,
     snapshot: DocumentSnapshot | null,
-    markdown = ''
+    markdown = '',
+    discardBufferEdits = false
   ): Promise<PersistResult> {
     const captured = snapshot ? structuredClone(snapshot) : null
     return this._enqueue(async() => {
       if (!this.getWindow(windowId)?.documents.some((document) => document.id === documentId))
         return { status: 'failed', reason: 'invalid-data' }
-      this._documents.observeDisk(documentId, captured, markdown)
+      if (discardBufferEdits && this._saveQueues.has(documentId))
+        return { status: 'failed', reason: 'invalid-data' }
+      this._documents.observeDisk(documentId, captured, markdown, discardBufferEdits)
       this._refreshDocuments(windowId)
       return this._persistResult(windowId)
     })

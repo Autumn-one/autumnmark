@@ -1,0 +1,350 @@
+import type { BufferedFootnote, BufferedMarkdownContext } from './largeFile'
+import { parseReferenceDefinition } from '@muyajs/core/inline/referenceDefinitions'
+import { normalizeReferenceLabel } from '@muyajs/core/inline/referenceLabel'
+import getFrontMatterInfo from '@muyajs/core/utils/marked/frontMatter'
+import { parseMarkdownWithSourceOffsets } from '@muyajs/core/state/markdownToState'
+
+interface Fence {
+  marker: string
+  length: number
+  opening: string
+  quoteDepth: number
+}
+
+export function splitQuotePrefix(line: string, limit = Number.POSITIVE_INFINITY): { depth: number; text: string } {
+  let depth = 0
+  let offset = 0
+  while (depth < limit) {
+    const marker = /^ {0,3}>[ \t]?/.exec(line.slice(offset))
+    if (!marker) break
+    offset += marker[0].length
+    depth++
+  }
+  return { depth, text: line.slice(offset) }
+}
+
+interface ScanCheckpoint {
+  fence: Fence | null
+  htmlEnd: string | null
+  htmlUntilBlank: boolean
+  mayDefine: boolean
+  insideList: boolean
+  tablePrefix: string | null
+  tableHeader: { line: string; page: number } | undefined
+  pendingLine: string
+  partialLinePage: number
+  partialLineOffset: number
+  lineTooLong: boolean
+  definitionCount: number
+  ordered: OrderedContinuation | undefined
+  footnoteCount: number
+  listParents: ListParent[]
+}
+
+type OrderedContinuation = { delimiter: string; next: number; blank: boolean; quoteDepth: number; contentIndent: number; page: number }
+type ListParent = { opening: string; indent: number; markerIndent: number; blank: boolean }
+
+const checkpointInterval = 128
+const fenceLine = /^ {0,3}(`{3,}|~{3,})(.*)$/
+const blankLine = /^[ \t]*$/
+const tableDelimiter = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/
+const listMarker = /^ {0,3}(?:[*+-]|\d{1,9}[.)])(?:[ \t]|$)/
+const orderedMarker = /^( {0,3})(\d{1,9})([.)])([ \t]+|$)/
+const explicitListMarker = /^( *)(?:\d{1,9}[.)]|[*+-])( +)(?=\S|$)/
+const footnoteDefinition = /^ {0,3}\[\^([^^[\]\s]+)\]:[ \t]*(.*)$/
+const commentOpeners = [
+  ['<!--', '-->'],
+  ['<?', '?>'],
+  ['<![CDATA[', ']]>']
+] as const
+const rawTag = /^<(script|pre|style|textarea)(?:\s|>|$)/i
+const blockTag = /^<\/?(?:address|article|aside|base|blockquote|body|caption|center|col|colgroup|dd|details|dialog|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|section|search|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?=[\s/>]|$)/i
+
+/** Records prefix context using bounded line storage, including files with individual megabyte-long lines. */
+export class MarkdownContextIndex {
+  private _fence: Fence | null = null
+  private _htmlEnd: string | null = null
+  private _htmlUntilBlank = false
+  private _mayDefine = true
+  private _insideList = false
+  private _ordered: OrderedContinuation | undefined
+  private _listParents: ListParent[] = []
+  private _tablePrefix: string | null = null
+  private _tableHeader: { line: string; page: number } | undefined
+  private _pendingLine = ''
+  private _partialLinePage = 0
+  private _partialLineOffset = 0
+  private _lineTooLong = false
+  private readonly _checkpoints: Array<{
+    fence: string | null; table: string | null; orderedListStart?: number; orderedListQuoteDepth?: number; orderedListOffset?: number
+    openingList?: string
+  }> = []
+  private readonly _resumePoints: ScanCheckpoint[] = []
+  private readonly _definitions = new Map<string, { line: string; page: number }>()
+  private readonly _definitionOrder: string[] = []
+  private readonly _footnotes = new Map<string, BufferedFootnote>()
+  private readonly _footnoteOrder: string[] = []
+
+  get pagesIndexed(): number {
+    return this._checkpoints.length
+  }
+
+  addPage(text: string, final = false): void {
+    const page = this.pagesIndexed
+    if (page % checkpointInterval === 0) {
+      this._resumePoints.push({
+        fence: this._fence, htmlEnd: this._htmlEnd, htmlUntilBlank: this._htmlUntilBlank,
+        mayDefine: this._mayDefine, insideList: this._insideList, tablePrefix: this._tablePrefix,
+        tableHeader: this._tableHeader, pendingLine: this._pendingLine, partialLinePage: this._partialLinePage,
+        partialLineOffset: this._partialLineOffset, lineTooLong: this._lineTooLong,
+        definitionCount: this._definitionOrder.length, ordered: this._ordered, footnoteCount: this._footnoteOrder.length,
+        listParents: this._listParents
+      })
+    }
+    this._checkpoints.push({ fence: this._fence?.opening ?? null, table: this._tablePrefix })
+    const originalLength = text.length
+    if (page === 0) text = getFrontMatterInfo(text).src
+    const frontMatterLength = originalLength - text.length
+    const startsLine = !this._pendingLine && !this._lineTooLong
+    let start = 0
+    for (let end = text.indexOf('\n'); end >= 0; end = text.indexOf('\n', start)) {
+      this._appendLine(text.slice(start, end), page, start + frontMatterLength)
+      this._finishLine(startsLine && start === 0)
+      start = end + 1
+    }
+    if (start < text.length) this._appendLine(text.slice(start), page, start + frontMatterLength)
+    if (final && (this._pendingLine || this._lineTooLong)) this._finishLine(startsLine && start === 0)
+  }
+
+  invalidateFrom(page: number): void {
+    if (page >= this.pagesIndexed) return
+    const index = Math.floor(page / checkpointInterval)
+    const point = this._resumePoints[index]
+    this._checkpoints.length = index * checkpointInterval
+    this._resumePoints.length = index
+    this._fence = point.fence
+    this._htmlEnd = point.htmlEnd
+    this._htmlUntilBlank = point.htmlUntilBlank
+    this._mayDefine = point.mayDefine
+    this._insideList = point.insideList
+    this._ordered = point.ordered
+    this._listParents = point.listParents
+    this._tablePrefix = point.tablePrefix
+    this._tableHeader = point.tableHeader
+    this._pendingLine = point.pendingLine
+    this._partialLinePage = point.partialLinePage
+    this._partialLineOffset = point.partialLineOffset
+    this._lineTooLong = point.lineTooLong
+    for (const label of this._definitionOrder.splice(point.definitionCount)) this._definitions.delete(label)
+    for (const id of this._footnoteOrder.splice(point.footnoteCount)) this._footnotes.delete(id)
+  }
+
+  hasDefinitions(labels: readonly string[]): boolean {
+    return labels.every(label => this._definitions.has(normalizeReferenceLabel(label)))
+  }
+
+  footnote(identifier: string): BufferedFootnote | undefined {
+    return this._footnotes.get(identifier)
+  }
+
+  referenceLines(): string[] {
+    return [...this._definitions.values()].map(definition => definition.line)
+  }
+
+  context(first: number, last: number, labels: readonly string[]): BufferedMarkdownContext {
+    const definitionsBefore: string[] = []
+    const definitionsAfter: string[] = []
+    for (const label of labels) {
+      const definition = this._definitions.get(normalizeReferenceLabel(label))
+      if (!definition) continue
+      if (definition.page < first) definitionsBefore.push(definition.line)
+      else if (definition.page > last) definitionsAfter.push(definition.line)
+    }
+    return {
+      openingFence: this._checkpoints[first]?.fence ?? null,
+      openingTable: this._checkpoints[first]?.table ?? null,
+      orderedListStart: this._checkpoints[first]?.orderedListStart,
+      orderedListQuoteDepth: this._checkpoints[first]?.orderedListQuoteDepth,
+      orderedListOffset: this._checkpoints[first]?.orderedListOffset,
+      openingList: this._checkpoints[first]?.openingList,
+      endsInsideFence: last + 1 < this._checkpoints.length ? this._checkpoints[last + 1].fence !== null : !!this._fence,
+      definitionsBefore, definitionsAfter
+    }
+  }
+
+  private _appendLine(content: string, page: number, offset: number): void {
+    if (this._lineTooLong) return
+    if (!this._pendingLine) {
+      this._partialLinePage = page
+      this._partialLineOffset = offset
+    }
+    if (this._pendingLine.length + content.length > 64 * 1024) {
+      this._pendingLine = ''
+      this._lineTooLong = true
+      return
+    }
+    this._pendingLine += content
+  }
+
+  private _finishLine(firstOnPage: boolean): void {
+    const line = this._pendingLine
+    const page = this._partialLinePage
+    this._pendingLine = ''
+    const tooLong = this._lineTooLong
+    this._lineTooLong = false
+    if (tooLong) {
+      this._mayDefine = false
+      this._tableHeader = undefined
+      return
+    }
+    if (this._fence) {
+      const quote = splitQuotePrefix(line, this._fence.quoteDepth)
+      if (quote.depth === this._fence.quoteDepth) {
+        const match = fenceLine.exec(quote.text)
+        if (match && match[1][0] === this._fence.marker && match[1].length >= this._fence.length && blankLine.test(match[2])) {
+          this._fence = null
+          this._mayDefine = true
+        }
+        return
+      }
+      this._fence = null
+      this._mayDefine = true
+      if (firstOnPage) this._checkpoints[page].fence = null
+    }
+    if (this._htmlEnd) {
+      if (line.toLowerCase().includes(this._htmlEnd)) this._htmlEnd = null
+      return
+    }
+    if (this._htmlUntilBlank) {
+      if (blankLine.test(line)) {
+        this._htmlUntilBlank = false
+        this._mayDefine = true
+      }
+      return
+    }
+    if (this._tablePrefix) {
+      if (this._continuesTable(line)) return
+      this._tablePrefix = null
+      this._mayDefine = true
+      if (firstOnPage) this._checkpoints[page].table = null
+    }
+    const header = this._tableHeader
+    this._tableHeader = undefined
+    if (header && tableDelimiter.test(line)) {
+      const table = header.line + '\n' + line + '\n'
+      if (parseMarkdownWithSourceOffsets(table, {}).state[0]?.name === 'table') {
+        this._tablePrefix = table
+        if (firstOnPage && header.page < page) this._checkpoints[page].table = header.line + '\n'
+        return
+      }
+    }
+    const quote = splitQuotePrefix(line)
+    this._trackOrderedList(quote.text, quote.depth, page)
+    this._trackListParent(line, page, firstOnPage)
+    if (blankLine.test(line)) {
+      this._mayDefine = true
+      return
+    }
+    if (listMarker.test(line)) this._insideList = true
+    else if (!line.startsWith(' ') && !line.startsWith('\t')) this._insideList = false
+    const match = fenceLine.exec(quote.text)
+    if (match && !this._insideList && (match[1][0] === '~' || !match[2].includes('`'))) {
+      this._fence = { marker: match[1][0], length: match[1].length, opening: line, quoteDepth: quote.depth }
+      return
+    }
+    if (/^ {0,3}</.test(line) && this._startHtml(line.trimStart())) return
+    const note = this._mayDefine && !this._insideList ? footnoteDefinition.exec(line) : null
+    if (note && !this._footnotes.has(note[1])) {
+      this._footnotes.set(note[1], { position: { page, offset: this._partialLineOffset }, preview: note[2].slice(0, 100) })
+      this._footnoteOrder.push(note[1])
+    }
+    if (this._mayDefine && !this._insideList && line.includes('|') && !/^ {0,3}(?:#|>)/.test(line))
+      this._tableHeader = { line, page }
+    const definition = this._mayDefine && !this._insideList && /^ {0,3}\[/.test(line)
+      ? parseReferenceDefinition(line) : null
+    if (definition) {
+      const label = normalizeReferenceLabel(definition.label + definition.backlash)
+      if (!this._definitions.has(label)) {
+        this._definitions.set(label, { line, page })
+        this._definitionOrder.push(label)
+      }
+    }
+    this._mayDefine = !!definition
+  }
+
+  private _trackOrderedList(line: string, quoteDepth: number, page: number): void {
+    const marker = orderedMarker.exec(line)
+    const current = this._ordered?.quoteDepth === quoteDepth ? this._ordered : undefined
+    this._ordered = current
+    if (marker) {
+      const [, indentation, number, delimiter, whitespace] = marker
+      if (current && indentation.length >= current.contentIndent) return
+      const literal = Number(number)
+      const ordinal = current?.delimiter === delimiter ? current.next : literal
+      if (current && current.page < page && ordinal !== literal) {
+        this._checkpoints[page].orderedListStart = ordinal
+        if (quoteDepth) this._checkpoints[page].orderedListQuoteDepth = quoteDepth
+        if (this._partialLineOffset) this._checkpoints[page].orderedListOffset = this._partialLineOffset
+      }
+      const markerWidth = indentation.length + number.length + delimiter.length
+      let spacing = 0
+      for (const char of whitespace) spacing += char === '\t' ? 4 - (markerWidth + spacing) % 4 : 1
+      const contentIndent = markerWidth + (spacing >= 1 && spacing <= 4 ? spacing : 1)
+      this._ordered = { delimiter, next: ordinal + 1, blank: false, quoteDepth, contentIndent, page }
+      return
+    }
+    if (!current) return
+    if (blankLine.test(line)) {
+      this._ordered = { ...current, blank: true }
+      return
+    }
+    const content = line.trimStart()
+    if (line.length - content.length >= current.contentIndent || line.startsWith('\t')) return
+    if (current.blank || fenceLine.test(content) || /^(?:#+[ \t]|>|<[!/a-z?]|(?:[*_~-]){3,}[ \t]*$|[*+-][ \t])/i.test(content))
+      this._ordered = undefined
+  }
+
+  private _trackListParent(line: string, page: number, firstOnPage: boolean): void {
+    const marker = explicitListMarker.exec(line)
+    if (marker) {
+      const indent = marker[1].length
+      const parents = this._listParents.filter(item => item.markerIndent < indent)
+      const parent = parents.at(-1)
+      if (indent === 0 || parent?.indent === indent) {
+        if (firstOnPage && parents.length) this._checkpoints[page].openingList = parents.map(item => item.opening).join('\n')
+        this._listParents = [...parents, { opening: marker[0], indent: marker[0].length, markerIndent: indent, blank: false }]
+      }
+      return
+    }
+    const parent = this._listParents[0]
+    if (!parent) return
+    if (blankLine.test(line)) {
+      this._listParents = this._listParents.map(item => ({ ...item, blank: true }))
+    } else if (!line.startsWith(' '.repeat(parent.indent)) &&
+      (parent.blank || fenceLine.test(line) || /^(?:#+[ \t]|>|<[!/a-z?])/i.test(line))) {
+      this._listParents = []
+    }
+  }
+
+  private _continuesTable(line: string): boolean {
+    if (blankLine.test(line)) return false
+    if (/^ {0,3}\|/.test(line)) return true
+    const node = parseMarkdownWithSourceOffsets(this._tablePrefix + line + '\n', {}).state[0]
+    return node?.name === 'table' && node.children.length > 1
+  }
+
+  private _startHtml(text: string): boolean {
+    const tag = rawTag.exec(text)
+    const comment = commentOpeners.find(([opener]) => text.startsWith(opener))
+    const declaration = /^<![a-z]/i.test(text)
+    const end = tag ? '</' + tag[1].toLowerCase() + '>' : comment?.[1].toLowerCase() ?? (declaration ? '>' : undefined)
+    if (end) {
+      const body = comment ? text.slice(comment[0].length) : text
+      if (!body.toLowerCase().includes(end)) this._htmlEnd = end
+      return true
+    }
+    if (!blockTag.test(text)) return false
+    this._htmlUntilBlank = true
+    return true
+  }
+}

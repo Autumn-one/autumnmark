@@ -126,7 +126,7 @@
               type="button"
               class="button right"
               :aria-label="t('search.replaceAll')"
-              :disabled="!canNavigate"
+              :disabled="!!replacementProgress || !canReplaceAll"
               @click="replace(false)"
             >
               <el-icon :size="14">
@@ -139,7 +139,7 @@
               type="button"
               class="button"
               :aria-label="t('search.replaceSingle')"
-              :disabled="!canNavigate"
+              :disabled="!!replacementProgress || !canNavigate"
               @click="replace(true)"
             >
               <el-icon :size="14">
@@ -149,6 +149,24 @@
           </icon-tooltip>
         </div>
       </section>
+      <div v-if="replacementProgress" class="replacement-progress">
+        <span role="status">
+          {{ replacementProgress.phase === 'scan' ? t('largeFile.replacementScan', { percent: replacementProgress.percent }) : t('largeFile.replacementApply') }}
+        </span>
+        <progress
+          :value="replacementProgress.phase === 'scan' ? replacementProgress.percent : undefined"
+          :aria-label="t('search.replaceAll')"
+          max="100"
+        />
+        <button
+          type="button"
+          class="plain-button replacement-cancel"
+          :disabled="replacementProgress.phase === 'commit'"
+          @click="emit('cancelReplacement')"
+        >
+          {{ t('common.cancel') }}
+        </button>
+      </div>
     </div>
     <icon-tooltip :content="`${t('dialog.close')} (Escape)`">
       <button
@@ -179,6 +197,10 @@ import debounce from 'lodash/debounce'
 import escapeRegExp from 'lodash/escapeRegExp'
 import { ArrowDown, ArrowUp, Close, RefreshRight, Switch } from '@element-plus/icons-vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
+import type { BufferedReplacementProgress } from '@/components/editorWithTabs/largeFileViewport'
+
+const props = defineProps<{ replacementProgress?: BufferedReplacementProgress }>()
+const emit = defineEmits<{ cancelReplacement: [] }>()
 
 const { t } = useI18n()
 
@@ -243,6 +265,8 @@ const highlightCount = computed(() => {
   return searchMatches.value ? searchMatches.value.matches.length : 0
 })
 const canNavigate = computed(() => !searchErrorMsg.value && highlightCount.value > 0)
+const canReplaceAll = computed(() => currentFile.value?.bufferedViewportPartial
+  ? !!searchValue.value && !searchErrorMsg.value : canNavigate.value)
 
 onMounted(() => {
   bus.on('find', listenFind)
@@ -436,10 +460,12 @@ const searchFn = (selectHighlight = true) => {
 const debouncedSearchFn = debounce(() => searchFn(), 150)
 
 const replace = (isSingle = true) => {
+  if (props.replacementProgress) return
   debouncedSearchFn.flush()
-  if (!canNavigate.value) return
+  if (isSingle ? !canNavigate.value : !canReplaceAll.value) return
   bus.emit('replaceValue', {
     value: replaceValue.value,
+    query: searchValue.value,
     opt: {
       isSingle,
       ...getSearchOptions()
@@ -487,6 +513,28 @@ const replace = (isSingle = true) => {
 
 .search-bar .right-controls {
   flex: 1;
+}
+.replacement-progress {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 8px 6px 4px;
+  color: var(--editorColor);
+  font-size: 12px;
+}
+.replacement-progress progress {
+  width: 100%;
+  min-width: 28px;
+  height: 8px;
+  accent-color: var(--themeColor);
+}
+.replacement-cancel {
+  padding: 3px 6px;
+  color: var(--editorColor);
+}
+.replacement-cancel:hover:enabled {
+  background: var(--floatHoverColor);
 }
 .search-bar .close-search {
   flex: 0 0 24px;

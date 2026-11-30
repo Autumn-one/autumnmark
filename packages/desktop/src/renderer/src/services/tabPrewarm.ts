@@ -24,6 +24,11 @@ let isTabDragging = false
 const hoverHandlers = new Set<(tabId: string) => void>()
 let hoverTimer: ReturnType<typeof setTimeout> | null = null
 
+export function onTabHover(handler: (tabId: string) => void): () => void {
+  hoverHandlers.add(handler)
+  return () => { hoverHandlers.delete(handler) }
+}
+
 export const setTabDragging = (dragging: boolean): void => {
   isTabDragging = dragging
   if (dragging && hoverTimer !== null) {

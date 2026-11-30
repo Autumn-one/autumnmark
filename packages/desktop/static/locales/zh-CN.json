@@ -1,5 +1,8 @@
 {
   "largeFile": {
+    "locating": "正在定位文档…",
+    "replacementScan": "正在扫描全文… {percent}%",
+    "replacementApply": "正在应用替换…",
     "editLimit": "请先保存已有改动，再继续添加文本。",
     "reopen": "磁盘上的文件已更改。请重新打开以载入当前版本。",
     "exportLimit": "文件过大，暂时无法将全文导出为 HTML 或 PDF。"

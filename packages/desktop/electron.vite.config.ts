@@ -68,6 +68,7 @@ export default defineConfig({
       rolldownOptions: {
         input: {
           editor: resolve(__dirname, 'src/renderer/index.html'),
+          pdfExport: resolve(__dirname, 'src/renderer/pdf-export.html'),
           settings: resolve(__dirname, 'src/renderer/settings.html'),
           themePreview: resolve(__dirname, 'src/renderer/theme-preview.html'),
           themeStudio: resolve(__dirname, 'src/renderer/theme-studio.html')

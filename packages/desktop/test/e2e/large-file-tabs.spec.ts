@@ -16,6 +16,11 @@ test('large split documents render a source viewport and retain preview blocks d
     const source = page.locator('.source-code .CodeMirror')
     const preview = page.getByRole('region', { name: 'Markdown preview' })
     const rendered = preview.locator('h2').filter({ hasText: 'Section 320' })
+    await expect(preview.locator('h2').filter({ hasText: 'Section 0' })).toBeVisible()
+    const rail = page.locator('.large-file-scrollbar')
+    await rail.evaluate((element, fraction) => {
+      element.scrollTop = fraction * (element.scrollHeight - element.clientHeight)
+    }, markdown.indexOf('## Section 320') / markdown.length)
     const scrollToHeading = () => rendered.evaluate(async el => {
       const viewport = el.closest('.split-preview')
       if (!viewport) throw new Error('No preview viewport')
@@ -43,7 +48,9 @@ test('large split documents render a source viewport and retain preview blocks d
     await source.evaluate(el => {
       const cm = (el as Element & { CodeMirror?: CodeMirror.Editor }).CodeMirror
       if (!cm) throw new Error('No source editor')
-      cm.replaceRange('## Inserted heading\n\n', { line: 0, ch: 0 })
+      const line = cm.getValue().split('\n').indexOf('## Section 320')
+      if (line < 0) throw new Error('Expected the section in the active source window')
+      cm.replaceRange('## Inserted heading\n\n', { line, ch: 0 })
     })
     await expect(preview.locator('h2').filter({ hasText: 'Inserted heading' })).toBeAttached()
     await expect(rendered).toHaveAttribute('data-test-retained', 'true')
@@ -61,7 +68,7 @@ test('large split documents render a source viewport and retain preview blocks d
     if (!originalId) throw new Error('Expected the original document ID')
     await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, '# Short tab\n')
     await expect(preview.getByRole('heading', { name: 'Short tab' })).toBeVisible()
-    await expect(page.locator('.source-code')).not.toHaveClass(/source-virtual/)
+    await expect(source.locator('.CodeMirror-line').filter({ hasText: '# Short tab' })).toBeVisible()
     const firstVisiblePreview = await page.locator('.tabs-container > li').first().evaluate(async(tab, id) => {
       if (!(tab instanceof HTMLElement)) throw new Error('Expected the original tab')
       tab.click()
@@ -69,8 +76,8 @@ test('large split documents render a source viewport and retain preview blocks d
         await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
         const body = document.querySelector('.document-body')
         const viewport = body?.querySelector<HTMLElement>('.split-preview')
-        if (body?.getAttribute('data-document-id') === id && viewport && getComputedStyle(viewport).opacity !== '0') {
-          const heading = viewport.querySelector('[data-test-retained]')
+        if (body?.getAttribute('data-document-id') === id && viewport?.closest('[aria-busy="false"]')) {
+          const heading = [...viewport.querySelectorAll('h2')].find(heading => heading.textContent?.includes('Section 320'))
           return {
             top: viewport.scrollTop,
             headingOffset: heading ? heading.getBoundingClientRect().top - viewport.getBoundingClientRect().top : null
@@ -129,15 +136,70 @@ test('a fully prewarmed large tab shows its body on the first frame', async() =>
         selected: tab.getAttribute('aria-current'),
         documentId: document.querySelector('.document-body')?.getAttribute('data-document-id'),
         hasContent: document.querySelector('.editor-component h2')?.textContent?.includes('Prewarmed content'),
-        defersOffscreenLayout: !!document.querySelector('.editor-component > .mu-defer-block-layout'),
+        headingCount: document.querySelectorAll('.editor-component h2').length,
         loading: !!document.querySelector('.document-loading')
       }
     })
-    expect(firstFrame).toEqual({
-      selected: 'true', documentId: id, hasContent: true, defersOffscreenLayout: true, loading: false
-    })
+    expect(firstFrame).toMatchObject({ selected: 'true', documentId: id, hasContent: true, loading: false })
+    expect(firstFrame.headingCount).toBeLessThan(20)
   } finally {
     await app.close()
+  }
+})
+
+test('opening an already listed file cancels a hover prewarm still reading pages', async() => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'autumnmark-prewarm-cancel-'))
+  const files = ['first', 'second'].map(name => {
+    const pathname = path.join(directory, name + '.md')
+    writeFileSync(pathname, '# Body of ' + name + '\n\n' + 'A paragraph for the partial document window.\n\n'.repeat(8000))
+    return pathname
+  })
+  const { app, page } = await launchElectron(files, {
+    preferences: { language: 'en', autoSave: false, openFilesInNewWindow: false },
+    windowLayout: { showTabBar: true }
+  })
+  try {
+    const tabs = page.locator('.tabs-container > li')
+    await expect(tabs).toHaveCount(2)
+    const heading = page.locator('.editor-component h1')
+    await expect(heading).toBeVisible()
+    const active = await heading.textContent()
+    const name = active?.includes('first') ? 'second' : 'first'
+    const pathname = path.join(directory, name + '.md')
+    const tab = tabs.filter({ hasText: name + '.md' })
+    const id = await tab.getAttribute('data-id')
+    await app.evaluate(({ ipcMain }, documentId) => {
+      type Handler = (...args: unknown[]) => Promise<unknown>
+      const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })._invokeHandlers
+      const gates = { reads: 0, contexts: 0, hoverDone: false, releaseHover: undefined as undefined | (() => void) }
+      Reflect.set(globalThis, 'tabReadGates', gates)
+      const read = handlers.get('mt::large-file::window')
+      const context = handlers.get('mt::large-file::context')
+      if (!read || !context) throw new Error('Missing viewport request handlers')
+      handlers.set('mt::large-file::window', async(...args) => {
+        if (args[1] !== documentId || ++gates.reads !== 1) return read(...args)
+        await new Promise<void>(resolve => { gates.releaseHover = resolve })
+        const result = await read(...args)
+        gates.hoverDone = true
+        return result
+      })
+      handlers.set('mt::large-file::context', (...args) => {
+        if (args[1] === documentId) gates.contexts++
+        return context(...args)
+      })
+    }, id)
+    await tab.hover()
+    await expect.poll(() => app.evaluate(() => !!Reflect.get(globalThis, 'tabReadGates').releaseHover)).toBe(true)
+    await sendIpcToRenderer(app, 'mt::switch-tab-by-file_path', pathname)
+    await expect(heading).toContainText('Body of ' + name)
+    await app.evaluate(() => Reflect.get(globalThis, 'tabReadGates').releaseHover())
+    await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'tabReadGates').hoverDone)).toBe(true)
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+    expect(await app.evaluate(() => Reflect.get(globalThis, 'tabReadGates').contexts)).toBe(1)
+    await expect(page.locator('.document-loading')).toBeHidden()
+  } finally {
+    await app.close()
+    rmSync(directory, { recursive: true, force: true })
   }
 })
 
@@ -206,7 +268,9 @@ test('split tabs prewarm the preview and activate both panes together', async() 
     await sourceInput.focus()
     await sendIpcToRenderer(app, 'mt::switch-tab-by-index', 2)
     await expect(page.locator('.split-preview-pane')).toHaveAttribute('aria-busy', 'false')
-    await expect(preview.getByRole('heading', { name: 'Large split tab' })).toHaveCount(180)
+    const headings = preview.getByRole('heading', { name: 'Large split tab' })
+    await expect(headings.first()).toBeVisible()
+    expect(await headings.count()).toBeLessThan(20)
     await expect(sourceInput).toBeFocused()
   } finally {
     await app.close()
@@ -225,7 +289,8 @@ test('large table tabs show loading when needed and restore scroll on same-frame
     ...Array.from({ length: 20 }, (_, i) => `| Row ${i} | ${'Long **formatted** cell with 中文 text. '.repeat(4)} |`),
     ''
   ].join('\n')
-  writeFileSync(largePath, Array.from({ length: 55 }, () => section).join('\n'))
+  writeFileSync(largePath, Array.from({ length: 55 }, (_, index) =>
+    section.replace('## Section', `## Section ${index}`)).join('\n'))
   writeFileSync(smallPath, 'Small document\n\n'.repeat(1000))
   const { app, page } = await launchElectron([smallPath, largePath], { windowLayout: { showTabBar: true },
     preferences: { openFilesInNewWindow: false, language: 'en' }
@@ -288,164 +353,48 @@ test('large table tabs show loading when needed and restore scroll on same-frame
     expect(interrupted.wasBuilding).toBe(true)
     expect(interrupted.after).toEqual({ documentId: smallId, loading: false })
 
-    const scrollSelector = '.editor-component.mu-editor'
-    const viewport = page.locator(scrollSelector)
-    await viewport.evaluate(element => {
-      if (!(element instanceof HTMLElement)) throw new Error('Expected an editor viewport')
-      const original = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')
-      if (!original?.get || !original.set) throw new Error('Expected the native scrollTop property')
-      const { get, set } = original
-      element.dataset.zeroScrollWrites = '0'
-      Object.defineProperty(element, 'scrollTop', {
-        configurable: true,
-        get: () => get.call(element),
-        set: (value: number) => {
-          if (value === 0) element.dataset.zeroScrollWrites = String(Number(element.dataset.zeroScrollWrites) + 1)
-          set.call(element, value)
-        }
-      })
+    const viewport = page.locator('.editor-component.mu-editor')
+    const tables = viewport.locator('table')
+    await largeTab.click()
+    await expect(tables.first()).toBeInViewport()
+    expect(await tables.count()).toBeLessThan(8)
+    await expect(page.locator('.document-loading')).toHaveCount(0)
+
+    const rail = page.locator('.large-file-scrollbar')
+    await rail.evaluate(element => {
+      element.scrollTop = 0.4 * (element.scrollHeight - element.clientHeight)
     })
-    await largeTab.evaluate(tab => {
+    await expect(viewport.locator('h2').filter({ hasText: 'Section 0' })).toHaveCount(0)
+    const readingPosition = () => viewport.evaluate(element => {
+      const viewportTop = element.getBoundingClientRect().top
+      const headings = [...element.querySelectorAll('h2')]
+      const heading = headings.find(heading => heading.getBoundingClientRect().bottom > viewportTop) ?? headings[0]
+      if (!heading) return null
+      return { name: heading.textContent, offset: heading.getBoundingClientRect().top - viewportTop }
+    })
+    await expect.poll(readingPosition).not.toBeNull()
+    const position = await readingPosition()
+    if (!position) throw new Error('Expected a heading near the reading position')
+
+    await smallTab.click()
+    await expect(documentBody).toHaveAttribute('data-document-id', smallId)
+    await expect(viewport).toContainText('Small document')
+    const firstFrame = await largeTab.evaluate(async tab => {
       if (!(tab instanceof HTMLElement)) throw new Error('Expected an HTML tab')
       tab.click()
-    })
-    await expect(page.locator('.editor-component table')).toHaveCount(55, { timeout: 10000 })
-    await expect(page.locator('.document-loading')).toHaveCount(0)
-    await expect(viewport).toHaveAttribute('data-zero-scroll-writes', '0')
-    await viewport.evaluate(element => { Reflect.deleteProperty(element, 'scrollTop') })
-    expect(await viewport.evaluate(element => element.scrollTop)).toBe(0)
-    const documentPage = page.locator(`${scrollSelector} > .mu-container`)
-    await expect(documentPage).toHaveClass(/mu-defer-block-layout/)
-
-    const editorBounds = await viewport.boundingBox()
-    if (!editorBounds) throw new Error('Expected a visible editor viewport')
-    await page.mouse.move(editorBounds.x + editorBounds.width / 2, editorBounds.y + 100)
-    await page.mouse.wheel(0, 300)
-    await expect.poll(() => viewport.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
-    await expect(documentPage).toHaveClass(/mu-estimated-block-layout/)
-    await expect.poll(() => documentPage.locator('.mu-layout-buffered').count()).toBeGreaterThan(0)
-
-    const captureAnchor = () => documentPage.evaluate(element => {
-      const page = element as HTMLElement & {
-        __MUYA_BLOCK__?: { captureEstimatedScrollAnchor(): { blockIndex: number; offsetPx: number } | null }
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+      return {
+        documentId: document.querySelector('.document-body')?.getAttribute('data-document-id'),
+        tables: document.querySelectorAll('.editor-component table').length,
+        loading: !!document.querySelector('.document-loading')
       }
-      return page.__MUYA_BLOCK__?.captureEstimatedScrollAnchor() ?? null
     })
-    const anchor = await captureAnchor()
-    if (!anchor) throw new Error('Expected a block-relative reading position')
-    await smallTab.click()
-    await expect(documentBody).toHaveAttribute('data-document-id', smallId)
-    await largeTab.click()
-    await expect(documentBody).toHaveAttribute('data-document-id', largeId)
-    await expect(documentPage).toHaveClass(/mu-estimated-block-layout/)
-    await expect.poll(async() => {
-      const actual = await captureAnchor()
-      return actual?.blockIndex === anchor.blockIndex && Math.abs(actual.offsetPx - anchor.offsetPx) < 2
-    }).toBe(true)
+    expect(firstFrame).toMatchObject({ documentId: largeId, loading: false })
+    expect(firstFrame.tables).toBeGreaterThan(0)
+    expect(firstFrame.tables).toBeLessThan(8)
+    await expect.poll(readingPosition).toMatchObject({ name: position.name })
+    await expect.poll(async() => Math.abs(((await readingPosition())?.offset ?? Infinity) - position.offset)).toBeLessThan(35)
 
-    // Rebuild the document after eviction to exercise the saved position against exact geometry.
-    await smallTab.click()
-    await expect(documentBody).toHaveAttribute('data-document-id', smallId)
-    const savedAnchorHandle = await page.waitForFunction(id => {
-      const root = document.querySelector('#app') as Element & {
-        __vue_app__?: {
-          config: { globalProperties: { $pinia: {
-            _s: Map<string, { tabs: { id: string; viewState?: {
-              renderedScrollAnchor?: { blockIndex: number; offsetPx: number }
-            } }[] }>
-          } } }
-        }
-      }
-      return root.__vue_app__?.config.globalProperties.$pinia._s.get('editor')?.tabs
-        .find(file => file.id === id)?.viewState?.renderedScrollAnchor
-    }, largeId)
-    const savedAnchor = await savedAnchorHandle.jsonValue()
-    if (!savedAnchor) throw new Error('Expected a saved reading position')
-    await documentPage.evaluate((element, id) => {
-      const page = element as HTMLElement & { __MUYA_BLOCK__?: { muya: { evictDocument(id: string): void } } }
-      page.__MUYA_BLOCK__?.muya.evictDocument(id)
-    }, largeId)
-    await largeTab.click()
-    await expect(documentBody).toHaveAttribute('data-document-id', largeId)
-    await expect(documentPage).not.toHaveClass(/mu-defer-block-layout/)
-    await expect.poll(() => documentPage.evaluate((element, anchor) => {
-      const page = element as HTMLElement & {
-        __MUYA_BLOCK__?: { scrollTopForAnchor(anchor: { blockIndex: number; offsetPx: number }): number | null }
-      }
-      const destination = page.__MUYA_BLOCK__?.scrollTopForAnchor(anchor)
-      return destination == null ? Infinity : Math.abs((element.parentElement?.scrollTop ?? 0) - destination)
-    }, savedAnchor)).toBeLessThan(2)
-    const sectionIndex = 8
-    const section = viewport.locator('h2').nth(sectionIndex)
-    await section.scrollIntoViewIfNeeded()
-    await expect(section).toBeInViewport()
-    const { scrollTop, sectionOffset } = await viewport.evaluate(async(element, index) => {
-      // Wait for the newly visible sections to have their actual sizes.
-      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-      const heading = element.querySelectorAll('h2')[index]
-      if (!heading) throw new Error('Expected a heading below the first viewport')
-      const viewportTop = element.getBoundingClientRect().top
-      return { scrollTop: element.scrollTop, sectionOffset: heading.getBoundingClientRect().top - viewportTop }
-    }, sectionIndex)
-    const headingOffset = () => page.locator(scrollSelector).evaluate((element, index) => {
-      const heading = element.querySelectorAll('h2')[index]
-      if (!heading) throw new Error('Expected the restored heading')
-      return heading.getBoundingClientRect().top - element.getBoundingClientRect().top
-    }, sectionIndex)
-    expect(scrollTop).toBeGreaterThan(3000)
-    for (let i = 0; i < 3; i++) {
-      await smallTab.click()
-      await expect(page.locator('.editor-component')).toContainText('Small document')
-      await expect.poll(() => viewport.evaluate(element => element.scrollTop)).toBe(0)
-      const frame = await largeTab.evaluate(tab => {
-        if (!(tab instanceof HTMLElement)) throw new Error('Expected an HTML tab')
-        tab.click()
-        return new Promise(resolve => requestAnimationFrame(() => {
-          resolve({
-            selected: tab.getAttribute('aria-current'),
-            documentId: document.querySelector('.document-body')?.getAttribute('data-document-id'),
-            loading: !!document.querySelector('.document-loading')
-          })
-        }))
-      })
-      expect(frame).toEqual({ selected: 'true', documentId: largeId, loading: false })
-      await expect(documentPage).toHaveClass(/mu-defer-block-layout/)
-      await expect(page.locator('.editor-component table')).toHaveCount(55)
-      await expect.poll(() => page.locator(scrollSelector).evaluate(element => {
-        return element.scrollTop
-      })).toBe(scrollTop)
-      await expect.poll(async() => Math.abs(await headingOffset() - sectionOffset)).toBeLessThan(2)
-      await expect(page.locator(scrollSelector)).toBeVisible()
-    }
-
-    const documentAfterRapidClicks = await page.evaluate(({ smallId, largeId }) => {
-      const smallTab = document.querySelector<HTMLElement>(`.tabs-container > li[data-id="${smallId}"]`)
-      const largeTab = document.querySelector<HTMLElement>(`.tabs-container > li[data-id="${largeId}"]`)
-      if (!smallTab || !largeTab) throw new Error('Expected both tabs')
-      smallTab.click()
-      return new Promise(resolve => requestAnimationFrame(() => {
-        largeTab.click()
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          resolve(document.querySelector('.document-body')?.getAttribute('data-document-id'))
-        }))
-      }))
-    }, { smallId, largeId })
-    expect(documentAfterRapidClicks).toBe(largeId)
-    await expect(largeTab).toHaveAttribute('aria-current', 'true')
-
-    await smallTab.click()
-    await expect(documentBody).toHaveAttribute('data-document-id', smallId)
-    const layoutWidth = () => page.locator(scrollSelector).evaluate(element => (element as HTMLElement).offsetWidth)
-    const previousWidth = await layoutWidth()
-    await app.evaluate(({ BrowserWindow }) => {
-      const [window] = BrowserWindow.getAllWindows()
-      const [width, height] = window.getContentSize()
-      window.setContentSize(width + 120, height)
-    })
-    await expect.poll(layoutWidth).not.toBe(previousWidth)
-    await largeTab.click()
-    await expect(documentBody).toHaveAttribute('data-document-id', largeId)
-    await expect(documentPage).not.toHaveClass(/mu-defer-block-layout/)
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
     rmSync(directory, { recursive: true, force: true })

@@ -107,7 +107,7 @@ function createSearchRegExp(source: string, flags: string, isRegexp: boolean): R
     return null;
 }
 
-export function matchString(text: string, value: string, options: ISearchOption): IStringMatch[] {
+export function createStringMatcher(value: string, options: ISearchOption): (text: string) => IStringMatch[] {
     const { isCaseSensitive, isWholeWord, isRegexp } = options;
 
     const SPECIAL_CHAR_REG = /[[\]\\^$.|?*+(){}/]/g;
@@ -129,12 +129,16 @@ export function matchString(text: string, value: string, options: ISearchOption)
 
     const regexp = createSearchRegExp(regStr, flag, !!isRegexp);
 
-    return regexp ? alignToGraphemeClusters(text, execAll(regexp, text), !!isRegexp) : [];
+    return regexp ? text => alignToGraphemeClusters(text, execAll(regexp, text), !!isRegexp) : () => [];
+}
+
+export function matchString(text: string, value: string, options: ISearchOption): IStringMatch[] {
+    return createStringMatcher(value, options)(text);
 }
 
 // Resolve $nn as group nn, or group n plus a literal digit when nn does not exist.
 // Use a callback so captured $$ and $& remain literal text.
-export function buildRegexValue(match: IMatch, value: string) {
+export function buildRegexValue(match: Pick<IMatch, 'match' | 'subMatches'>, value: string) {
     const groups = [match.match, ...match.subMatches];
 
     return value.replace(/(?<!\\)\$(0|[1-9]\d?)/g, (reference, digits: string) => {

@@ -16,6 +16,7 @@ import type { IKeyboardLayoutInfo, IKeyboardMapping } from 'native-keymap'
 import type { TabOptions, SidebarOpenOptions, PageOptions, ExportType, SerializedStat, LineEnding, FileChangeDetail, FileChangePayload, PandocExportPayload } from './files'
 import type { MenuTemplate, MenuPopupPosition, ContextMenuPopupOptions, ApplicationMenuCategory } from './menu'
 import type { PandocCommandInfo } from './pandoc'
+import type { BufferedPdfRequest } from './pdfExport'
 
 export interface SaveDialogRequest {
   title?: string
@@ -271,6 +272,7 @@ export interface IpcSendChannels {
       filename: string
       pathname: string
       pageOptions: PageOptions
+      bufferedPdf?: BufferedPdfRequest
     }
   ]
   'mt::response-file-move-to': [payload: { id: string; pathname: string }]

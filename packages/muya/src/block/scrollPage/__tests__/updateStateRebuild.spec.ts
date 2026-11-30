@@ -36,6 +36,29 @@ function contentBlocks(muya: Muya): Content[] {
 }
 
 describe('scrollPage.updateState rebuild', () => {
+    it('retains matching nodes when an editable viewport moves over them', () => {
+        const muya = boot('alpha\n\nbeta\n\ngamma\n');
+        const root = muya.editor.scrollPage!.domNode!;
+        const beta = root.children[1];
+        const gamma = root.children[2];
+        const next = muya.editor.jsonState.markdownToState('beta\n\ngamma\n\ndelta\n');
+
+        muya.updateViewportContent(next, { previous: 1, next: 0 });
+
+        expect(root.children[0]).toBe(beta);
+        expect(root.children[1]).toBe(gamma);
+        expect(muya.getMarkdown()).toBe('beta\n\ngamma\n\ndelta\n');
+    });
+
+    it('resolves a link whose definition is outside the mounted viewport', () => {
+        const muya = boot('before\n');
+        const state = muya.editor.jsonState.markdownToState('see [ref]\n\n[ref]: https://example.com\n');
+        muya.updateViewportContent(state.slice(0, 1), undefined, { before: [], after: state.slice(1) });
+        const link = muya.domNode.querySelector('a[href="https://example.com"]');
+        expect(link).not.toBeNull();
+        expect(muya.getMarkdown()).not.toContain('[ref]:');
+    });
+
     it('only releases the old preview scope after a candidate tree is committed', () => {
         const muya = boot('alpha');
         const page = muya.editor.scrollPage!;

@@ -1,5 +1,8 @@
 {
   "largeFile": {
+    "locating": "Locating in document…",
+    "replacementScan": "Scanning document… {percent}%",
+    "replacementApply": "Applying replacements…",
     "editLimit": "Save pending edits before adding more text.",
     "reopen": "The file changed on disk. Reopen it to load the current version.",
     "exportLimit": "This document is too large for a full HTML or PDF export."

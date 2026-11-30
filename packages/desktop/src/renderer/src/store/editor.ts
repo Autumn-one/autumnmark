@@ -23,7 +23,9 @@ import { t } from '../i18n'
 import { scheduleWindowCheckpoint } from './checkpoint'
 import type { PersistResult } from '@shared/types/applicationState'
 import type { IFileState, FileChangePayload, FileNotification, FileWordCount, LineEnding, PageOptions, TabOptions } from '@shared/types/files'
+import { usesMarkdownViewport } from '@shared/types/files'
 import type { SaveDocumentResult } from '@shared/types/ipc'
+import type { BufferedPdfRequest } from '@shared/types/pdfExport'
 import { isDrawingPath } from '@shared/drawing'
 import { drawingDialog, drawingEditorTabs, preserveDrawingFocus } from '@/services/drawingEditors'
 import { LARGE_TAB_MARKDOWN_CHARS } from '@/services/tabPrewarm'
@@ -81,6 +83,7 @@ interface ExportPayload {
   type: string
   content?: string
   pageOptions?: PageOptions
+  bufferedPdf?: BufferedPdfRequest
 }
 
 interface AutoSavePayload {
@@ -581,7 +584,7 @@ export const useEditorStore = defineStore('editor', {
 
     UPDATE_LARGE_FILE_PAGE(id: string, page: number): void {
       const file = this.tabs.find(tab => tab.id === id)
-      if (file?.largeFileEdits !== undefined) file.largeFilePage = page
+      if (file && usesMarkdownViewport(file)) file.largeFilePage = page
     },
 
     UPDATE_LARGE_FILE_EDITS(id: string, edits: string): void {
@@ -589,6 +592,27 @@ export const useEditorStore = defineStore('editor', {
       if (file?.largeFileEdits === undefined || file.readOnly || file.largeFileSaving) return
       file.largeFileEdits = edits
       file.isSaved = !edits
+      if (edits) file.isPreview = false
+      if (edits && file.pathname && !file.diskConflict && !file.modeChanging && usePreferencesStore().autoSave)
+        this.HANDLE_AUTO_SAVE(file)
+    },
+
+    MARK_MEMORY_BUFFER_DIRTY(id: string): void {
+      const file = this.tabs.find(tab => tab.id === id)
+      if (!file?.bufferedMemory || file.readOnly) return
+      file.isSaved = false
+      file.isPreview = false
+      scheduleWindowCheckpoint()
+    },
+
+    UPDATE_BUFFERED_DOCUMENT_VIEW(id: string, markdown: string | undefined, partial: boolean): void {
+      const file = this.tabs.find(tab => tab.id === id)
+      if (!file || !usesMarkdownViewport(file)) return
+      file.bufferedDocumentComplete = markdown !== undefined
+      file.bufferedViewportPartial = partial
+      if (file.bufferedMemory) return
+      file.markdown = markdown ?? ''
+      if (markdown !== undefined) file.wordCount = documentVideos(id).wordCount(markdown)
     },
 
     FILE_SAVE({ waitForResult = false } = {}): Promise<SaveDocumentResult> | void {
@@ -748,8 +772,9 @@ export const useEditorStore = defineStore('editor', {
     },
 
     SELECT_TAB_BY_SHORTCUT(file: IFileState): void {
-      if (splitTabActivation && usePreferencesStore().editorLayout === 'split' &&
-        file.markdown.length >= LARGE_TAB_MARKDOWN_CHARS && !file.readOnly &&
+      const prepare = usesMarkdownViewport(file) ||
+        usePreferencesStore().editorLayout === 'split' && file.markdown.length >= LARGE_TAB_MARKDOWN_CHARS
+      if (splitTabActivation && prepare && !file.readOnly &&
         !isDrawingPath(file.pathname || file.filename) && !splitTabActivation.canActivateImmediately(file)) {
         this.SELECT_TAB_AFTER_PAINT(file.id, splitTabActivation.prepareTabActivation)
       } else {
@@ -796,7 +821,7 @@ export const useEditorStore = defineStore('editor', {
           this.updateTabIdToIndex()
         }
 
-        if (nextIsDrawing || currentFile.largeFileEdits !== undefined) {
+        if (nextIsDrawing || usesMarkdownViewport(currentFile)) {
           applyReadOnly(currentFile.readOnly)
           this.UPDATE_TOC([])
         } else {
@@ -1371,7 +1396,7 @@ export const useEditorStore = defineStore('editor', {
       )
     },
 
-    EXPORT({ type, content, pageOptions }: ExportPayload): void {
+    EXPORT({ type, content, pageOptions, bufferedPdf }: ExportPayload): void {
       if (this.currentFile === null) return
 
       const { filename, pathname } = this.currentFile
@@ -1381,7 +1406,8 @@ export const useEditorStore = defineStore('editor', {
         content: content ?? '',
         filename,
         pathname,
-        pageOptions: pageOptions ?? {}
+        pageOptions: pageOptions ?? {},
+        bufferedPdf
       })
     },
 
@@ -1446,7 +1472,7 @@ export const useEditorStore = defineStore('editor', {
       const { lineEnding: oldLineEnding } = this.currentFile
       if (lineEnding !== oldLineEnding) {
         this.currentFile.lineEnding = lineEnding
-        this.currentFile.adjustLineEndingOnSave = lineEnding !== 'lf'
+        this.currentFile.adjustLineEndingOnSave = this.currentFile.largeFileEdits !== undefined || lineEnding !== 'lf'
         this.currentFile.isSaved = true
         this.UPDATE_LINE_ENDING_MENU()
         scheduleWindowCheckpoint()

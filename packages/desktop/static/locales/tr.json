@@ -1,5 +1,8 @@
 {
   "largeFile": {
+    "locating": "Belgedeki konum yükleniyor…",
+    "replacementScan": "Belge taranıyor… %{percent}",
+    "replacementApply": "Değişiklikler uygulanıyor…",
     "editLimit": "Daha fazla metin eklemeden önce bekleyen değişiklikleri kaydedin.",
     "reopen": "Diskteki dosya değişti. Geçerli sürümü yüklemek için dosyayı yeniden açın.",
     "exportLimit": "Bu belge, HTML veya PDF olarak tamamen dışa aktarılamayacak kadar büyük."
@@ -1296,6 +1299,7 @@
     "sendFailed": "Mesaj gönderilemedi. Sohbeti kontrol edip tekrar deneyin."
   },
   "drawing": {
+    "embeddedChanged": "Belge diskte değişti veya özgün çizim bulunamadı. Çizim düzenlemeleriniz editörde açık kalır.",
     "insert": "Excalidraw çizimi ekle",
     "openInTab": "Sekmede aç",
     "new": "Yeni Excalidraw çizimi",

@@ -128,7 +128,7 @@ export const writeFile = async(
 }
 
 export async function writeFileChunks(
-  pathname: string, chunks: AsyncIterable<Uint8Array>, beforeReplace?: () => Promise<void>
+  pathname: string, chunks: AsyncIterable<Uint8Array>, beforeReplace?: () => Promise<void>, mode?: number
 ) {
   let target = pathname
   try {
@@ -142,7 +142,7 @@ export async function writeFileChunks(
     if (error.code !== 'ENOENT') throw error
   })
   const temporary = path.join(dir, '.' + randomUUID() + '.tmp')
-  const file = await open(temporary, 'wx', previous?.mode)
+  const file = await open(temporary, 'wx', previous?.mode ?? mode)
   try {
     await file.writeFile(chunks)
     if (previous) {

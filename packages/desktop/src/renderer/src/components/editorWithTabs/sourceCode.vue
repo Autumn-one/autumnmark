@@ -2,19 +2,23 @@
   <div
     ref="sourceCodeContainer"
     class="source-code"
-    :class="{ 'source-large-file': currentTab?.largeFileEdits !== undefined }"
+    :class="{
+      'source-virtual': virtualSource,
+      'source-large-file': usesMarkdownViewport(currentTab) && currentTab?.bufferedViewportPartial !== false
+    }"
     @scroll.passive="handleScroll"
     @click="handleCaretClick"
     @keydown.capture="emit('largeFileKeydown', $event)"
-    @pointerdown.capture="emit('largeFileScrollInteraction')"
+    @beforeinput.capture="emit('largeFileBeforeInput', $event)"
+    @pointerdown.capture="emit('largeFilePointerDown', $event)"
     @wheel.capture.passive="emit('largeFileScrollInteraction')"
     @compositionstart.capture="emit('largeFileComposition', true)"
-    @compositionend.capture="emit('largeFileComposition', false)"
+    @compositionend.capture="emit('largeFileComposition', false, $event.data)"
     @contextmenu.capture="showContextMenu"
-    @paste.capture="pasteEmbeddedImage"
+    @paste.capture="handleSourceClipboard"
     @drop.capture="dropEmbeddedImage"
-    @copy.capture="copyVideoSelection"
-    @cut.capture="copyVideoSelection"
+    @copy.capture="handleSourceClipboard"
+    @cut.capture="handleSourceClipboard"
     @dragstart="expandVideoDrag"
   />
 </template>
@@ -40,6 +44,7 @@ import { findDocumentImages, findEmbeddedDrawings, getMarkdownOutline, headingLi
 import { getMarkdownToStateOptions } from '@muyajs/core/state/markdownToState'
 import { storeToRefs } from 'pinia'
 import type CodeMirror from 'codemirror'
+import { usesMarkdownViewport } from '@shared/types/files'
 import type { LargeFileSourceScroll, LargeFileSourceWindow } from './largeFileViewport'
 import codeMirror, { setCursorAtFirstLine, setTextDirection } from '../../codeMirror'
 import { embeddedImageDestination, findPastedImageSources, getClipboardImageFile, imageDocumentMarkdown, standaloneImageSource, imageToMarkdown } from '@muyajs/core'
@@ -74,8 +79,13 @@ const emit = defineEmits<{
   headingLink: [request: HeadingLinkRequest | null]
   largeFileScroll: [position: LargeFileSourceScroll]
   largeFileEdit: [revision: number, markdown: string]
+  largeFileSelection: [revision: number, anchor: number, focus: number]
   largeFileKeydown: [event: KeyboardEvent]
-  largeFileComposition: [composing: boolean]
+  largeFileBeforeInput: [event: InputEvent]
+  largeFileClipboard: [event: ClipboardEvent]
+  largeFilePointerDown: [event: PointerEvent]
+  largeFileSelectAll: []
+  largeFileComposition: [composing: boolean, text?: string]
   largeFileScrollInteraction: []
   largeFileUndo: [redo: boolean]
 }>()
@@ -104,7 +114,9 @@ let releaseViewState: (() => void) | undefined
 let releaseEmbeddedImages: (() => void) | undefined
 let applyingDiskText = false
 let loadedLargeFile: LargeFileSourceWindow | undefined
+let followBufferedEnd = false
 let appliedLargeFileTop: number | undefined
+let previousLargeFileTop = 0
 let pendingCaretClick: string | undefined
 let caretClickListener: { id: string; notify: () => void } | undefined
 
@@ -272,7 +284,8 @@ function dropEmbeddedImage(event: DragEvent) {
 }
 
 function readMarkdown(id: string): string | undefined {
-  if (tabId.value === id && !currentTab.value?.readOnly && currentTab.value?.largeFileEdits === undefined)
+  if (tabId.value === id && !currentTab.value?.readOnly &&
+      (!usesMarkdownViewport(currentTab.value) || currentTab.value?.bufferedDocumentComplete))
     return editor.value?.getValue()
 }
 
@@ -385,7 +398,19 @@ function restoreTabScroll(id: string) {
   else if (scroller) scroller.scrollTop = top
 }
 
-defineExpose({ drawingInsertion, editMarkdown, getScrollView, readMarkdown })
+function getBufferedPointerOffset(x: number, y: number): number | undefined {
+  const cm = editor.value
+  if (!cm) return
+  return cm.indexFromPos(cm.coordsChar({ left: x, top: y }, 'window'))
+}
+
+function stopEndFollow(): void {
+  followBufferedEnd = false
+}
+
+defineExpose({
+  drawingInsertion, editMarkdown, getScrollView, getSourceScroller, getBufferedPointerOffset, readMarkdown, selectBufferedRange, stopEndFollow
+})
 
 const showContextMenu = (event: MouseEvent): void => {
   const cm = editor.value
@@ -534,7 +559,7 @@ const prepareTabSwitch = () => {
   pendingCaretClick = undefined
   if (tabId.value && editor.value) {
     const outgoing = editorStore.tabs.find(tab => tab.id === tabId.value)
-    if (loadedLargeFile?.documentId === tabId.value || outgoing?.largeFileEdits !== undefined) {
+    if (loadedLargeFile?.documentId === tabId.value || usesMarkdownViewport(outgoing)) {
       saveContent(editor.value)
       loadedLargeFile = undefined
       appliedLargeFileTop = undefined
@@ -569,7 +594,7 @@ interface FileChangePayloadLike {
 const handleFileChange = (payload: unknown) => {
   const { id, markdown: newMarkdown, muyaIndexCursor, reason } = payload as FileChangePayloadLike
   if (reason === 'source-handoff') return
-  if (editorStore.tabs.find(tab => tab.id === id)?.largeFileEdits !== undefined) return
+  if (usesMarkdownViewport(editorStore.tabs.find(tab => tab.id === id))) return
   if (!editor.value) return
 
   // On same-tab reload (external file change), preserve scroll across
@@ -677,7 +702,8 @@ const handleSelectAll = () => {
   }
 
   if (editor.value && editor.value.hasFocus()) {
-    editor.value.execCommand('selectAll')
+    if (loadedLargeFile && currentTab.value?.bufferedViewportPartial) emit('largeFileSelectAll')
+    else editor.value.execCommand('selectAll')
   } else {
     const activeElement = document.activeElement as HTMLElement | null
     const nodeName = activeElement?.nodeName
@@ -688,6 +714,19 @@ const handleSelectAll = () => {
       }
     }
   }
+}
+
+function handleSourceClipboard(event: ClipboardEvent): void {
+  emit('largeFileClipboard', event)
+  if (event.defaultPrevented) return
+  if (event.type === 'paste') pasteEmbeddedImage(event)
+  else copyVideoSelection(event)
+}
+
+function selectBufferedRange(start: number, end: number): void {
+  const cm = editor.value
+  if (!cm) return
+  cm.setSelection(cm.posFromIndex(start), cm.posFromIndex(end), { scroll: false })
 }
 
 const handleUndo = () => {
@@ -800,7 +839,7 @@ const saveContent = (cm: CodeMirror.Editor) => {
       emit('largeFileEdit', loadedLargeFile.revision, cm.getValue())
     return
   }
-  if (editorStore.tabs.find(tab => tab.id === tabId.value)?.largeFileEdits !== undefined) return
+  if (usesMarkdownViewport(editorStore.tabs.find(tab => tab.id === tabId.value))) return
   const { cursor, markdown: newMarkdown } = getMarkdownAndCursor(cm)
   if (!viewDestroyed.value) {
     if (tabId.value) {
@@ -938,20 +977,24 @@ const handleCodeMirrorScroll = (): void => {
   const info = cm.getScrollInfo()
   if (appliedLargeFileTop !== undefined && Math.abs(info.top - appliedLargeFileTop) < 1) return
   appliedLargeFileTop = undefined
+  const direction = Math.sign(info.top - previousLargeFileTop)
+  previousLargeFileTop = info.top
   const top = scroller.getBoundingClientRect().top + scroller.clientTop
   const line = cm.lineAtHeight(top, 'window')
   emit('largeFileScroll', {
     revision: view.revision,
     offset: cm.indexFromPos({ line, ch: 0 }),
     inset: cm.heightAtLine(line, 'window') - top,
-    atEnd: info.top + info.clientHeight >= info.height - 1
+    atEnd: info.top + info.clientHeight >= info.height - 1,
+    nearStart: direction < 0 && info.top < info.clientHeight * 0.35,
+    nearEnd: direction > 0 && info.top + info.clientHeight * 1.35 > info.height
   })
 }
 
 function sourceReadOnly() {
   const tab = currentTab.value
-  return !!tab?.readOnly || (tab?.largeFileEdits !== undefined &&
-    (loadedLargeFile?.documentId !== tab.id || !!tab.largeFileSaving))
+  return !!tab?.readOnly || (!!tab && usesMarkdownViewport(tab) &&
+    (loadedLargeFile?.documentId !== tab.id || !!tab.largeFileSaving || !!tab.bufferedHistoryRebasing))
 }
 
 function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
@@ -963,6 +1006,7 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
     tabId.value = view.documentId
     const sameText = loadedLargeFile?.documentId === view.documentId && cm.getValue() === view.markdown
     loadedLargeFile = view
+    followBufferedEnd = view.end
     cm.operation(() => {
       setSourceViewport(cm, true)
       if (!sameText) cm.swapDoc(markRaw(new codeMirror.Doc(view.markdown, markdownMathMode())))
@@ -972,12 +1016,14 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
         const position = cm.posFromIndex(view.offset)
         cm.setSelection(position, position, { scroll: false })
       }
+      if (view.selection) selectBufferedRange(view.selection.start, view.selection.end)
     })
     const position = cm.posFromIndex(view.offset)
     const top = view.end ? cm.getScrollInfo().height :
-      view.firstPage === 0 && view.offset === 0 ? 0 : cm.heightAtLine(position.line, 'local') - view.inset
+      view.startsDocument && view.offset === 0 ? 0 : cm.heightAtLine(position.line, 'local') - view.inset
     cm.scrollTo(null, top)
     appliedLargeFileTop = cm.getScrollInfo().top
+    previousLargeFileTop = appliedLargeFileTop
   } finally {
     applyingDiskText = false
   }
@@ -986,12 +1032,21 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
 }
 
 watch(() => props.largeFileWindow, applyLargeFileWindow, { flush: 'post' })
-watch(() => [currentTab.value?.id, currentTab.value?.readOnly, currentTab.value?.largeFileSaving], () => {
+watch(() => [
+  currentTab.value?.id, currentTab.value?.readOnly, currentTab.value?.largeFileSaving, currentTab.value?.bufferedHistoryRebasing
+], () => {
   editor.value?.setOption('readOnly', sourceReadOnly())
 })
 
 const listenChange = (cm: CodeMirror.Editor) => {
+  const rememberSelection = () => {
+    const view = loadedLargeFile
+    if (!view || applyingDiskText || currentTab.value?.id !== view.documentId || !cm.hasFocus()) return
+    emit('largeFileSelection', view.revision, cm.indexFromPos(cm.getCursor('anchor')), cm.indexFromPos(cm.getCursor('head')))
+  }
+  cm.on('focus', rememberSelection)
   cm.on('cursorActivity', (instance: CodeMirror.Editor) => {
+    rememberSelection()
     const tab = currentTab.value
     if (tab && !tab.readOnly && tab.id === tabId.value) tab.muyaIndexCursor = getSourceCursor(instance)
     updateSelectionWordCount(instance)
@@ -1023,7 +1078,7 @@ onMounted(() => {
   currentTab.value.cursor = undefined
 
   const { muyaIndexCursor, textDirection } = props
-  const large = currentTab.value.largeFileEdits !== undefined
+  const large = usesMarkdownViewport(currentTab.value)
   const markdown = large ? props.largeFileWindow?.markdown ?? '' : props.markdown
   const container = sourceCodeContainer.value
   if (!container) return
@@ -1100,14 +1155,30 @@ onMounted(() => {
 
   // Pane resizing rewraps lines without triggering CodeMirror's window-resize listener.
   let measuredWidth = 0
-  resizeObserver = new ResizeObserver(([entry]) => {
-    const width = entry.contentRect.width
-    if (width <= 0 || width === measuredWidth) return
-    measuredWidth = width
-    codeMirrorInstance.refresh()
+  const wrapper = codeMirrorInstance.getWrapperElement()
+  resizeObserver = new ResizeObserver(entries => {
+    const width = entries.find(entry => entry.target === wrapper)?.contentRect.width
+    const following = followBufferedEnd && loadedLargeFile?.documentId === currentTab.value?.id
+    if (width && width !== measuredWidth) {
+      measuredWidth = width
+      codeMirrorInstance.refresh()
+    } else if (!following) {
+      return
+    }
+    if (following) {
+      const { top, height, clientHeight } = codeMirrorInstance.getScrollInfo()
+      if (height - top - clientHeight > 1) {
+        codeMirrorInstance.scrollTo(null, height)
+        const appliedTop = codeMirrorInstance.getScrollInfo().top
+        appliedLargeFileTop = appliedTop
+        previousLargeFileTop = appliedTop
+      }
+    }
     updateActiveHeadingFromScroll()
   })
-  resizeObserver.observe(codeMirrorInstance.getWrapperElement())
+  resizeObserver.observe(wrapper)
+  const content = wrapper.querySelector('.CodeMirror-sizer')
+  if (content) resizeObserver.observe(content)
 
   releaseViewState = registerSourceViewState({
     documentId: () => tabId.value,
@@ -1157,7 +1228,7 @@ onBeforeUnmount(() => {
   bus.off('begin-outline-move', beginOutlineMove)
 
   if (editor.value && !loadedLargeFile &&
-      editorStore.tabs.find(tab => tab.id === tabId.value)?.largeFileEdits === undefined) {
+      !usesMarkdownViewport(editorStore.tabs.find(tab => tab.id === tabId.value))) {
     const { cursor, markdown: newMarkdown } = getMarkdownAndCursor(editor.value)
     bus.emit('file-changed', {
       reason: 'source-handoff',

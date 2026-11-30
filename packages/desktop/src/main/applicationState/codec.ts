@@ -13,6 +13,7 @@ import type {
 } from '@shared/types/applicationState'
 import type { DiskBaseline, SourceSelection, SaveFormatState } from '@shared/types/files'
 import { contentSha256 } from 'common/filesystem'
+import { isBufferedSnapshotId } from '@shared/largeFile'
 
 type ObjectValue = Record<string, unknown>
 const object = (value: unknown): value is ObjectValue =>
@@ -99,7 +100,9 @@ const baseline = (value: unknown): DiskBaseline | null => {
   ) {
     const info = { exists: true as const, sizeBytes: value.sizeBytes, mtimeMs: value.mtimeMs }
     if (hash(value.rawSha256)) return { ...info, rawSha256: value.rawSha256 }
-    if (hash(value.fileVersion)) return { ...info, fileVersion: value.fileVersion }
+    if (hash(value.fileVersion)) return {
+      ...info, fileVersion: value.fileVersion, ...(hash(value.diskVersion) ? { diskVersion: value.diskVersion } : {})
+    }
   }
   return null
 }
@@ -244,6 +247,14 @@ export const parseDocument = (value: unknown): DocumentSnapshot | null => {
     if (!base?.exists || resource.kind !== 'file' || resource.pendingCreation) return null
     content = { kind: 'disk', baseline: base }
   } else return null
+  let bufferedBase: DocumentSnapshot['bufferedBase']
+  if (resource.kind === 'untitled' && value.bufferedBase !== undefined) {
+    if (!object(value.bufferedBase) || !isBufferedSnapshotId(value.bufferedBase.snapshot) || content.kind !== 'recovery' ||
+      format.encoding.encoding !== 'utf8' || format.encoding.isBom) return null
+    const base = baseline(value.bufferedBase.baseline)
+    if (!base?.exists || !base.fileVersion) return null
+    bufferedBase = { snapshot: value.bufferedBase.snapshot, baseline: base }
+  }
   return {
     id: value.id,
     title: value.title,
@@ -252,7 +263,8 @@ export const parseDocument = (value: unknown): DocumentSnapshot | null => {
     readOnly: value.readOnly,
     saveFormat: format,
     view: view(value.view),
-    ...(value.largeFile === true && resource.kind === 'file' && !resource.pendingCreation ? { largeFile: true as const } : {})
+    ...(value.largeFile === true && resource.kind === 'file' && !resource.pendingCreation || bufferedBase ? { largeFile: true as const } : {}),
+    ...(bufferedBase ? { bufferedBase } : {})
   }
 }
 

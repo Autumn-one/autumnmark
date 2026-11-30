@@ -52,6 +52,7 @@ export interface IMuyaOptions {
     cjkEmphasis: boolean;
     superSubScript: boolean;
     footnote: boolean;
+    resolveExternalFootnote?: (identifier: string) => Promise<{ preview: string; reveal: () => void } | null>;
     texMathDollars: boolean;
     texMathGfm: boolean;
     texMathSingleBackslash: boolean;

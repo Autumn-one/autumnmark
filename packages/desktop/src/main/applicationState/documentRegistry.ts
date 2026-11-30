@@ -197,7 +197,9 @@ export class DocumentRegistry {
       resource: current.snapshot.resource,
       title: current.snapshot.title,
       largeFile: current.snapshot.largeFile,
-      saveFormat: current.snapshot.largeFile ? current.snapshot.saveFormat : metadata.saveFormat
+      saveFormat: current.snapshot.largeFile
+        ? { ...metadata.saveFormat, encoding: current.snapshot.saveFormat.encoding }
+        : metadata.saveFormat
     })
     const revision = update?.contentRevision ?? current.revision
     if (
@@ -219,6 +221,7 @@ export class DocumentRegistry {
       sameFormat(snapshot.saveFormat, current.saved.snapshot.saveFormat)
     const matchesEmpty =
       !current.saved &&
+      !snapshot.bufferedBase &&
       (snapshot.resource.kind === 'untitled' || snapshot.resource.pendingCreation) &&
       markdown === emptyDocumentBody(snapshot) &&
       sameFormat(snapshot.saveFormat, current.emptyFormat)
@@ -311,15 +314,26 @@ export class DocumentRegistry {
   relocate(
     id: string,
     location: Extract<DocumentSnapshot['resource'], { kind: 'file' }>['location'],
-    title: string
+    title: string,
+    diskVersion?: string
   ): void {
     const entry = this._entry(id)
     if (entry.snapshot.resource.kind !== 'file')
       throw new Error('Cannot relocate an untitled document')
     const resource = { ...entry.snapshot.resource, location: structuredClone(location) }
-    entry.snapshot = checkedDocument({ ...entry.snapshot, resource, title })
+    const relocate = (snapshot: DocumentSnapshot): DocumentSnapshot => {
+      const content = snapshot.content
+      const refreshed = diskVersion && content.kind === 'disk' && content.baseline.exists && content.baseline.fileVersion
+        ? { ...content, baseline: { ...content.baseline, diskVersion } } : content
+      return checkedDocument({ ...snapshot, resource, title, content: refreshed })
+    }
+    entry.snapshot = relocate(entry.snapshot)
     if (entry.saved)
-      entry.saved.snapshot = checkedDocument({ ...entry.saved.snapshot, resource, title })
+      entry.saved.snapshot = relocate(entry.saved.snapshot)
+    if (diskVersion && entry.baseline?.exists && entry.baseline.fileVersion) {
+      // Pending patches continue to address the same bytes after a verified move.
+      entry.baseline = { ...entry.baseline, diskVersion }
+    }
     entry.pending =
       entry.snapshot.content.kind === 'recovery'
         ? RecoveryStatus.DIRTY
@@ -329,7 +343,7 @@ export class DocumentRegistry {
     entry.generation++
   }
 
-  observeDisk(id: string, snapshot: DocumentSnapshot | null, markdown = ''): void {
+  observeDisk(id: string, snapshot: DocumentSnapshot | null, markdown = '', discardBufferEdits = false): void {
     const entry = this._entry(id)
     if (snapshot === null) {
       entry.saved = null
@@ -340,9 +354,16 @@ export class DocumentRegistry {
       if (saved.id !== id || saved.content.kind !== 'disk')
         throw new Error('Invalid observed disk document')
       entry.saved = { snapshot: saved, textHash: contentSha256(markdown) }
-      if (entry.markdown === markdown && sameFormat(entry.snapshot.saveFormat, saved.saveFormat)) {
+      const refreshBuffer = entry.snapshot.largeFile && saved.largeFile &&
+        (entry.snapshot.content.kind === 'disk' || discardBufferEdits)
+      if (refreshBuffer && discardBufferEdits) {
+        entry.markdown = markdown
+        entry.textHash = entry.saved.textHash
+      }
+      if (entry.markdown === markdown && (refreshBuffer || sameFormat(entry.snapshot.saveFormat, saved.saveFormat))) {
         entry.snapshot.content = saved.content
         entry.snapshot.resource = saved.resource
+        entry.snapshot.saveFormat = saved.saveFormat
         entry.baseline = structuredClone(saved.content.baseline)
         entry.pending = RecoveryStatus.SAVED
       }

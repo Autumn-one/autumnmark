@@ -1,5 +1,8 @@
 {
   "largeFile": {
+    "locating": "Positie in het document wordt geladen…",
+    "replacementScan": "Document doorzoeken… {percent}%",
+    "replacementApply": "Vervangingen toepassen…",
     "editLimit": "Sla de openstaande wijzigingen op voordat je meer tekst toevoegt.",
     "reopen": "Het bestand op schijf is gewijzigd. Open het opnieuw om de huidige versie te laden.",
     "exportLimit": "Dit document is te groot om volledig naar HTML of PDF te exporteren."
@@ -1296,6 +1299,7 @@
     "sendFailed": "Het bericht kon niet worden verzonden. Controleer het gesprek en probeer het opnieuw."
   },
   "drawing": {
+    "embeddedChanged": "Het document is op schijf gewijzigd of de oorspronkelijke tekening is niet gevonden. Je wijzigingen aan de tekening staan nog open in de editor.",
     "insert": "Excalidraw-tekening invoegen",
     "openInTab": "Openen in tabblad",
     "new": "Nieuwe Excalidraw-tekening",

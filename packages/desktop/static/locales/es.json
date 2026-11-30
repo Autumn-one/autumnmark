@@ -1,5 +1,8 @@
 {
   "largeFile": {
+    "locating": "Cargando la posición del documento…",
+    "replacementScan": "Buscando en el documento… {percent} %",
+    "replacementApply": "Aplicando los reemplazos…",
     "editLimit": "Guarda los cambios pendientes antes de añadir más texto.",
     "reopen": "El archivo cambió en el disco. Vuelve a abrirlo para cargar la versión actual.",
     "exportLimit": "El documento es demasiado grande para exportarlo completo a HTML o PDF."
@@ -1296,6 +1299,7 @@
     "sendFailed": "No se pudo enviar el mensaje. Revisa la conversación y vuelve a intentarlo."
   },
   "drawing": {
+    "embeddedChanged": "El documento cambió en el disco o no se encontró el dibujo original. Los cambios del dibujo siguen abiertos en el editor.",
     "insert": "Insertar dibujo de Excalidraw",
     "openInTab": "Abrir en una pestaña",
     "new": "Nuevo dibujo de Excalidraw",
