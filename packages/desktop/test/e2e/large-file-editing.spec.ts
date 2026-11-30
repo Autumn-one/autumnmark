@@ -489,15 +489,20 @@ test('regular-expression Replace All searches offscreen editable blocks and keep
 })
 
 test('cancelling a buffered Replace All leaves the document untouched and lets the next replacement run', async() => {
+  console.log('REPLACE TRACE create fixture')
   const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-cancel-replace-'))
   const pathname = path.join(directory, 'cancel-replace.md')
   const initial = '# needle12 start\n\n' + 'A paragraph between separate matches.\n\n'.repeat(48000) + '# needle34 finish\n'
   await writeFile(pathname, initial)
+  console.log('REPLACE TRACE launch Electron')
   const { app, page } = await launchElectron([pathname], { preferences: { language: 'en', autoSave: false }, suppressErrorDialog: true })
   try {
     const editor = page.locator('.editor-component')
+    console.log('REPLACE TRACE read the original heading')
     await expect(editor.locator('h1')).toContainText('needle12 start')
+    console.log('REPLACE TRACE resolve the Electron window')
     const window = await app.browserWindow(page)
+    console.log('REPLACE TRACE install the scan read gate')
     await app.evaluate(({ ipcMain }) => {
       const handlers = (ipcMain as unknown as {
         _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>>
@@ -516,29 +521,44 @@ test('cancelling a buffered Replace All leaves the document untouched and lets t
         return read(...args)
       })
     })
+    console.log('REPLACE TRACE open the replace controls')
     await window.evaluate(win => win.webContents.send('mt::editor-edit-action', 'replace'))
     const search = page.locator('.search-bar')
+    console.log('REPLACE TRACE enable regular expression search')
     await search.getByRole('button', { name: 'Use query as RegEx' }).click()
     await search.locator('input[type="text"]').first().fill('needle(\\d+)')
     await search.locator('input[type="text"]').last().fill('match-$1')
     const replace = search.getByRole('button', { name: 'Replace All', exact: true })
+    console.log('REPLACE TRACE begin cancellation check')
     await test.step('cancel the paused scan after the first batch', async() => {
+      console.log('REPLACE TRACE click Replace All')
       await replace.click()
+      console.log('REPLACE TRACE check the progress indicator')
       await expect(search.locator('progress')).toHaveAttribute('value', /^[1-9][0-9]?$/)
+      console.log('REPLACE TRACE check Replace All is disabled')
       await expect(replace).toBeDisabled()
+      console.log('REPLACE TRACE click Cancel')
       await search.getByRole('button', { name: 'Cancel', exact: true }).click()
+      console.log('REPLACE TRACE check the progress indicator')
       await expect(search.locator('progress')).toBeHidden()
+      console.log('REPLACE TRACE release the paused scan read')
       await app.evaluate(() => (globalThis as unknown as { releaseReplacementRead(): void }).releaseReplacementRead())
       await expect(editor.locator('h1')).toContainText('needle12 start')
       expect(await readFile(pathname, 'utf8')).toBe(initial)
     })
+    console.log('REPLACE TRACE begin replacement retry')
     await test.step('run the same replacement again', async() => {
+      console.log('REPLACE TRACE click Replace All')
       await replace.click()
+      console.log('REPLACE TRACE wait for the replacement heading')
       await expect(editor.locator('h1')).toContainText('match-12 start')
+      console.log('REPLACE TRACE check the progress indicator')
       await expect(search.locator('progress')).toBeHidden()
     })
   } finally {
+    console.log('REPLACE TRACE close Electron')
     await app.close()
+    console.log('REPLACE TRACE remove the fixture')
     await rm(directory, { recursive: true, force: true })
   }
 })
