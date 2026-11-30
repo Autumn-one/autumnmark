@@ -38,6 +38,32 @@ test('reports release Windows file loading diagnostics', async() => {
     }
     const state = await readFile(path.join(profile, 'state', 'application-state.json'), 'utf8').catch(error => String(error))
     console.log('SESSION STATE', state.slice(0, 1700))
+    const versions = await app.evaluate(async(_electron, filename) => {
+      const { stat, open } = process.getBuiltinModule('node:fs/promises') as typeof import('node:fs/promises')
+      const { createHash } = process.getBuiltinModule('node:crypto') as typeof import('node:crypto')
+      const version = (info: Awaited<ReturnType<Awaited<ReturnType<typeof open>>['stat']>>) => {
+        const raw = [info.dev, info.ino, info.size, 'mtimeNs' in info ? info.mtimeNs : info.mtimeMs,
+          'ctimeNs' in info ? info.ctimeNs : info.ctimeMs].join('/')
+        return { raw, hash: createHash('sha256').update(raw).digest('hex') }
+      }
+      const byPath = version(await stat(filename, { bigint: true }))
+      const byHandle = []
+      for (let i = 0; i < 3; i++) {
+        const file = await open(filename, 'r')
+        try {
+          byHandle.push(version(await file.stat({ bigint: true })))
+        } finally {
+          await file.close()
+        }
+      }
+      return { byPath, byHandle }
+    }, filename)
+    for (const [key, value] of Object.entries(versions)) console.log('FILE VERSION', key, JSON.stringify(value))
+    if (state.startsWith('{')) {
+      const snapshot = JSON.parse(state)
+      const documents = snapshot.session.windows.flatMap((win: { documents: unknown[] }) => win.documents)
+      console.log('DISK BASELINES', JSON.stringify(documents.map((doc: { content: unknown }) => doc.content)))
+    }
     await app.close()
     await rm(dir, { recursive: true, force: true })
   }
