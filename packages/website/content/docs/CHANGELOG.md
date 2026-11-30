@@ -2,8 +2,9 @@
 
 - Small and large Markdown files share the same visual editor, source view, and split view. Long documents render the area around the viewport as you scroll, and the editor shows progress when a distant jump needs more time.
 - Large files can load and save in pages, preserving the original encoding and untouched bytes. Undo, redo, and recovery preserve edits made across pages and when switching tabs.
-- Find and replace scans the entire document, shows progress, and can be canceled before changes are applied. A completed replacement can be undone in one step.
+- Find counts matches throughout the document, including unsaved edits, and can jump to matches outside the current viewport. Replace All shows progress, can be canceled before changes are applied, and can be undone in one step.
 - PDF export uses the full document with unsaved edits and lays out pages in a separate window without expanding the editor.
+- Embedded images and drawings stay visible as you scroll across page boundaries. Tab can nest newly selected list items under the preceding item, including when the list marker changes.
 
 ## AutumnMark 0.24.82
 

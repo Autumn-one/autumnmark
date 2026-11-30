@@ -1,7 +1,7 @@
 import type { MarkdownEdit } from '@shared/markdownEdits'
 import { applyMarkdownEdits, pageTextEdit, rawMarkdownOffset } from '@shared/markdownEdits'
 import { mapCanonicalOffset, textChanges } from '@shared/reversibleText'
-import type { TState } from '@muyajs/core'
+import { findEmbeddedDrawings, findEmbeddedImages, type TState } from '@muyajs/core'
 import { parseInline } from '@muyajs/core/inline/parser/lexer'
 import { splitQuotePrefix } from '@shared/markdownContextIndex'
 
@@ -428,15 +428,21 @@ export function limitTableViewportRows(
 /** Select complete root blocks, keeping half a screen ahead of and behind the requested view. */
 export function selectMarkdownViewport(
   state: readonly TState[], offsets: readonly (number | null)[], length: number,
-  target: number, viewportHeight: number, lineHeight: number, columns: number
+  target: number, viewportHeight: number, lineHeight: number, columns: number,
+  { mode = 'rendered', scrollEdge }: { mode?: 'rendered' | 'source'; scrollEdge?: { offset: number; direction: number } } = {}
 ): MarkdownViewportRange {
-  let center = 0
-  for (let i = 0; i < offsets.length; i++) {
-    const position = offsets[i]
-    if (position === null) continue
-    if (position > target) break
-    center = i
+  const blockAt = (offset: number): number => {
+    let index = 0
+    for (let i = 0; i < offsets.length; i++) {
+      const position = offsets[i]
+      if (position === null) continue
+      if (position > offset) break
+      index = i
+    }
+    return index
   }
+  const center = blockAt(target)
+  const edge = scrollEdge ? blockAt(scrollEdge.offset) : center
   const height = (block: TState): number => {
     if (block.name === 'table') return (block.children.length + 1) * lineHeight * 1.5
     if ('children' in block && block.children) {
@@ -448,21 +454,42 @@ export function selectMarkdownViewport(
       return sum
     }
     let lines = 1
+    let imageHeight = 0
     if ('text' in block) {
-      for (const line of (block.text ?? '').split('\n')) {
+      let text = block.text ?? ''
+      if ((mode === 'source' || block.name === 'paragraph' || block.name === 'atx-heading' ||
+        block.name === 'setext-heading' || block.name === 'html-block') && /data:(?:image\/|application\/x-excalidraw;)/i.test(text)) {
+        const images = findEmbeddedImages(text)
+        const drawings = text.includes('data:application/x-excalidraw;') ? findEmbeddedDrawings(text).flatMap(drawing =>
+          drawing.kind === 'inline' ? [{ ...drawing.markup, preview: true, label: '…' }] : []) : []
+        const parts: string[] = []
+        let cursor = 0
+        for (const media of [...images, ...drawings].sort((a, b) => a.start - b.start)) {
+          parts.push(text.slice(cursor, media.start))
+          if (mode === 'rendered' && media.preview) {
+            // An unmounted image has no measured height, and its encoded bytes never wrap as text.
+            imageHeight += viewportHeight / 2
+          } else parts.push(media.label)
+          cursor = media.end
+        }
+        parts.push(text.slice(cursor))
+        text = parts.join('')
+      }
+      for (const line of text.split('\n')) {
         lines += Math.max(1, Math.ceil(line.length / columns))
         if (lines * lineHeight >= viewportHeight * 2) break
       }
     }
-    return lines * lineHeight
+    return lines * lineHeight + imageHeight
   }
-  let first = center
+  // The reading anchor can stay in a tall block even as the other end of the viewport runs out of content.
+  let first = scrollEdge && scrollEdge.direction < 0 ? Math.min(center, edge) : center
   let before = 0
   while (first > 0 && before < viewportHeight * 0.5) {
     first--
     before += height(state[first])
   }
-  let end = center
+  let end = scrollEdge && scrollEdge.direction > 0 ? Math.max(center, edge) : center
   let after = 0
   const budgetAfter = viewportHeight * 1.5
   while (end < state.length && after < budgetAfter) {

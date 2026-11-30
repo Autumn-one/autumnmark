@@ -432,6 +432,7 @@ test.describe('Find session (#5960)', () => {
     await expect(page.locator('.search-bar .search-result')).toContainText('1 / 50')
     for (let i = 0; i < 32; i++) {
       await input.press('Enter')
+      await expect(page.locator('.search-bar .search-result')).toContainText(`${i + 2} / 50`)
       const visible = await page.locator('.mu-highlight').evaluate(element => {
         const match = element.getBoundingClientRect()
         const container = element.closest('.editor-component')?.getBoundingClientRect()

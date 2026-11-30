@@ -1,4 +1,4 @@
-import type { BufferedFootnote, BufferedMarkdownContext } from './largeFile'
+import { LARGE_FILE_MEDIA_LOOKAHEAD_PAGES, type BufferedFootnote, type BufferedMarkdownContext } from './largeFile'
 import { parseReferenceDefinition } from '@muyajs/core/inline/referenceDefinitions'
 import { normalizeReferenceLabel } from '@muyajs/core/inline/referenceLabel'
 import getFrontMatterInfo from '@muyajs/core/utils/marked/frontMatter'
@@ -35,6 +35,7 @@ interface ScanCheckpoint {
   partialLinePage: number
   partialLineOffset: number
   lineTooLong: boolean
+  mediaStartPage: number | undefined
   definitionCount: number
   ordered: OrderedContinuation | undefined
   footnoteCount: number
@@ -58,6 +59,8 @@ const commentOpeners = [
   ['<![CDATA[', ']]>']
 ] as const
 const rawTag = /^<(script|pre|style|textarea)(?:\s|>|$)/i
+const mediaPayloadAtEnd = /data:(?:(?:image|video)\/[\w.+;=-]+|application\/x-excalidraw);base64,[a-z\d+/=]*$/i
+const mediaPayloadContinuation = /^[a-z\d+/=]*$/i
 const blockTag = /^<\/?(?:address|article|aside|base|blockquote|body|caption|center|col|colgroup|dd|details|dialog|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|section|search|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?=[\s/>]|$)/i
 
 /** Records prefix context using bounded line storage, including files with individual megabyte-long lines. */
@@ -75,9 +78,10 @@ export class MarkdownContextIndex {
   private _partialLinePage = 0
   private _partialLineOffset = 0
   private _lineTooLong = false
+  private _mediaStartPage: number | undefined
   private readonly _checkpoints: Array<{
     fence: string | null; table: string | null; orderedListStart?: number; orderedListQuoteDepth?: number; orderedListOffset?: number
-    openingList?: string
+    openingList?: string; mediaStartPage?: number
   }> = []
   private readonly _resumePoints: ScanCheckpoint[] = []
   private readonly _definitions = new Map<string, { line: string; page: number }>()
@@ -97,11 +101,12 @@ export class MarkdownContextIndex {
         mayDefine: this._mayDefine, insideList: this._insideList, tablePrefix: this._tablePrefix,
         tableHeader: this._tableHeader, pendingLine: this._pendingLine, partialLinePage: this._partialLinePage,
         partialLineOffset: this._partialLineOffset, lineTooLong: this._lineTooLong,
+        mediaStartPage: this._mediaStartPage,
         definitionCount: this._definitionOrder.length, ordered: this._ordered, footnoteCount: this._footnoteOrder.length,
         listParents: this._listParents
       })
     }
-    this._checkpoints.push({ fence: this._fence?.opening ?? null, table: this._tablePrefix })
+    this._checkpoints.push({ fence: this._fence?.opening ?? null, table: this._tablePrefix, mediaStartPage: this._mediaStartPage })
     const originalLength = text.length
     if (page === 0) text = getFrontMatterInfo(text).src
     const frontMatterLength = originalLength - text.length
@@ -112,7 +117,13 @@ export class MarkdownContextIndex {
       this._finishLine(startsLine && start === 0)
       start = end + 1
     }
-    if (start < text.length) this._appendLine(text.slice(start), page, start + frontMatterLength)
+    if (start < text.length) {
+      const tail = text.slice(start)
+      const continued = this._mediaStartPage !== undefined && mediaPayloadContinuation.test(tail)
+      const opening = !this._fence && mediaPayloadAtEnd.test(this._pendingLine + tail)
+      this._appendLine(tail, page, start + frontMatterLength)
+      this._mediaStartPage = continued || opening ? this._partialLinePage : undefined
+    }
     if (final && (this._pendingLine || this._lineTooLong)) this._finishLine(startsLine && start === 0)
   }
 
@@ -135,6 +146,7 @@ export class MarkdownContextIndex {
     this._partialLinePage = point.partialLinePage
     this._partialLineOffset = point.partialLineOffset
     this._lineTooLong = point.lineTooLong
+    this._mediaStartPage = point.mediaStartPage
     for (const label of this._definitionOrder.splice(point.definitionCount)) this._definitions.delete(label)
     for (const id of this._footnoteOrder.splice(point.footnoteCount)) this._footnotes.delete(id)
   }
@@ -151,6 +163,11 @@ export class MarkdownContextIndex {
     return [...this._definitions.values()].map(definition => definition.line)
   }
 
+  needsMediaLookahead(last: number): boolean {
+    return this._checkpoints[last + 1]?.mediaStartPage !== undefined && this._mediaStartPage !== undefined &&
+      this.pagesIndexed <= last + LARGE_FILE_MEDIA_LOOKAHEAD_PAGES
+  }
+
   context(first: number, last: number, labels: readonly string[]): BufferedMarkdownContext {
     const definitionsBefore: string[] = []
     const definitionsAfter: string[] = []
@@ -160,6 +177,14 @@ export class MarkdownContextIndex {
       if (definition.page < first) definitionsBefore.push(definition.line)
       else if (definition.page > last) definitionsAfter.push(definition.line)
     }
+    // These bounds extend the render input while recovery and edits keep their original page coordinates.
+    let mediaFirst = first
+    for (let opening = this._checkpoints[mediaFirst]?.mediaStartPage; opening !== undefined &&
+      opening < mediaFirst && first - opening <= LARGE_FILE_MEDIA_LOOKAHEAD_PAGES;
+      opening = this._checkpoints[mediaFirst]?.mediaStartPage) mediaFirst = opening
+    let mediaLast = last
+    while (mediaLast - last < LARGE_FILE_MEDIA_LOOKAHEAD_PAGES &&
+      this._checkpoints[mediaLast + 1]?.mediaStartPage !== undefined) mediaLast++
     return {
       openingFence: this._checkpoints[first]?.fence ?? null,
       openingTable: this._checkpoints[first]?.table ?? null,
@@ -168,6 +193,7 @@ export class MarkdownContextIndex {
       orderedListOffset: this._checkpoints[first]?.orderedListOffset,
       openingList: this._checkpoints[first]?.openingList,
       endsInsideFence: last + 1 < this._checkpoints.length ? this._checkpoints[last + 1].fence !== null : !!this._fence,
+      ...(mediaFirst < first || mediaLast > last ? { mediaPages: { first: mediaFirst, last: mediaLast } } : {}),
       definitionsBefore, definitionsAfter
     }
   }
@@ -190,6 +216,7 @@ export class MarkdownContextIndex {
     const line = this._pendingLine
     const page = this._partialLinePage
     this._pendingLine = ''
+    this._mediaStartPage = undefined
     const tooLong = this._lineTooLong
     this._lineTooLong = false
     if (tooLong) {

@@ -1,6 +1,10 @@
 {
   "largeFile": {
     "locating": "Locating in document…",
+    "searchScanning": "Searching the entire document…",
+    "searchRegexScope": "Use query as RegEx (matches within each line)",
+    "searchLongLine": "A line is too long for regular expression search. Use a text query.",
+    "searchFailed": "Could not finish searching the document.",
     "replacementScan": "Scanning document… {percent}%",
     "replacementApply": "Applying replacements…",
     "editLimit": "Save pending edits before adding more text.",

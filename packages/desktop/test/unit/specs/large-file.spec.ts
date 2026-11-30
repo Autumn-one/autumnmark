@@ -439,6 +439,20 @@ describe('large-file pages', () => {
     expect(index.context(129, 129, []).openingFence).toBe('~~~js')
   })
 
+  it('completes a rendering window on either side of split inline media', async() => {
+    const markdown = '# Drawing\n\n![Sketch](data:application/x-excalidraw;base64,' +
+      'A'.repeat(3 * LARGE_FILE_PAGE_BYTES + 4096) + ')\n\n' + 'Tail paragraph.\n\n'.repeat(5000)
+    await writeFile(pathname, markdown)
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Missing source document')
+    const disk = new BufferedMarkdownSyntax({ pathname, ...info })
+    const memory = new MemoryMarkdownBuffer(markdown, 'test')
+    for (const context of [await disk.context(1, 1, []), await memory.context(1, 1, [], new Map())]) {
+      expect(context.mediaPages).toEqual({ first: 0, last: 3 })
+    }
+    expect((await disk.context(4, 4, [])).mediaPages).toBeUndefined()
+  })
+
   it('cancels a remote syntax scan and reuses the same index for a closer target', async() => {
     const text = '~~~typescript\n' + 'const keep = true\n'.repeat(140000) + '~~~\n'
     await writeFile(pathname, text)

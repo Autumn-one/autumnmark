@@ -398,7 +398,7 @@ test('Replace All reaches offscreen pages and undo restores all matches in one s
   }
 })
 
-test('Find Next continues at the end of the rendered slice before wrapping', async() => {
+test('Find counts the entire large file and navigates both ways across rendered slices', async() => {
   const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-find-next-'))
   const pathname = path.join(directory, 'find.md')
   const filler = 'Paragraph used as viewport filler.\n\n'
@@ -411,11 +411,59 @@ test('Find Next continues at the end of the rendered slice before wrapping', asy
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'find')
     const query = page.locator('.search-bar input').first()
     await query.fill('Needle')
-    await expect(page.locator('.search-result')).toContainText('1 / 1')
-    for (const label of ['near', 'cached', 'last', 'first']) {
+    const count = page.locator('.search-result')
+    await expect(count).toHaveText('1 / 4')
+    for (const [index, label] of ['near', 'cached', 'last', 'first'].entries()) {
       await query.press('Enter')
       await expect(heading).toContainText('Needle ' + label)
+      await expect(count).toHaveText(`${(index + 1) % 4 + 1} / 4`)
     }
+    await query.press('Shift+Enter')
+    await expect(heading).toContainText('Needle last')
+    await expect(count).toHaveText('4 / 4')
+
+    await page.getByRole('button', { name: 'Use query as RegEx' }).click()
+    await query.fill('Needle (near|last)')
+    await expect(count).toHaveText('2 / 2')
+    await query.press('Shift+Enter')
+    await expect(heading).toContainText('Needle near')
+    await expect(count).toHaveText('1 / 2')
+  } finally {
+    await app.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('Find in source mode includes unsaved edits and locates offscreen matches', async() => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-find-source-'))
+  const pathname = path.join(directory, 'find.md')
+  const original = '# Original start\n\n' + 'Filler paragraph for source search.\n\n'.repeat(8000) + '# SearchMarker tail\n'
+  await writeFile(pathname, original)
+  const { app, page } = await launchElectron([pathname], {
+    preferences: { language: 'en', autoSave: false, editorLayout: 'split' }
+  })
+  try {
+    const source = page.locator('.source-code .CodeMirror')
+    await expect(source.locator('.CodeMirror-line').filter({ hasText: 'Original start' })).toBeVisible()
+    await source.evaluate(element => {
+      const cm = (element as HTMLElement & { CodeMirror: CodeMirror.Editor }).CodeMirror
+      cm.replaceRange('SearchMarker ', { line: 0, ch: 2 })
+      cm.setCursor(0, 0)
+    })
+    await sendIpcToRenderer(app, 'mt::editor-edit-action', 'find')
+    const query = page.locator('.search-bar input').first()
+    await query.fill('SearchMarker')
+    const count = page.locator('.search-result')
+    await expect(count).toHaveText('1 / 2')
+    await query.press('Enter')
+    await expect(count).toHaveText('2 / 2')
+    await expect(source.locator('.CodeMirror-line').filter({ hasText: 'SearchMarker tail' })).toBeVisible()
+    const selected = await source.evaluate(element => (element as HTMLElement & { CodeMirror: CodeMirror.Editor }).CodeMirror.getSelection())
+    expect(selected).toBe('SearchMarker')
+    await query.press('Shift+Enter')
+    await expect(count).toHaveText('1 / 2')
+    await expect(source.locator('.CodeMirror-line').filter({ hasText: 'SearchMarker Original start' })).toBeVisible()
+    expect(await readFile(pathname, 'utf8')).toBe(original)
   } finally {
     await app.close()
     await rm(directory, { recursive: true, force: true })
@@ -860,6 +908,7 @@ test('dragging a selection through the bottom of a viewport keeps its original a
       await page.mouse.move(start.x + 80, view.y + view.height - 5, { steps: 18 })
       await expect.poll(() => editor.locator('p').last().evaluate(element =>
         Number(/Drag line (\d+)/.exec(element.textContent ?? '')?.[1]))).toBeGreaterThan(mountedBefore + 4)
+      await expect(editor.locator('p').filter({ hasText: lines[mountedBefore + 1] })).toBeInViewport({ ratio: 1 })
     } finally {
       await page.mouse.up()
     }
@@ -1085,6 +1134,98 @@ test('continuous scrollbar movement reaches the latest target in a dense 15 MiB 
   }
 })
 
+test('keeps the quote after an embedded cover in the initial buffered viewport', async() => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-embedded-cover-'))
+  const pathname = path.join(directory, 'embedded-cover.md')
+  const cover = await readFile(path.join(__dirname, '../../build/icons/512x512/marktext.png'))
+  await writeFile(pathname, '# Cover\n\n![Cover](data:image/png;base64,' + cover.toString('base64') + ')\n\n' +
+    '> The quote immediately follows the cover.\n\n' + 'A paragraph after the cover.\n\n'.repeat(12000))
+  const { app, page } = await launchElectron([pathname], { preferences: { language: 'en', autoSave: false } })
+  try {
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    const image = editor.locator('.mu-embedded-picture img')
+    await image.evaluate(node => (node as HTMLImageElement).decode())
+    const quote = editor.locator('blockquote')
+    await expect(quote).toContainText('The quote immediately follows the cover.')
+    const gap = await quote.evaluate(node => {
+      const cover = node.previousElementSibling?.querySelector('img')
+      return node.getBoundingClientRect().top - (cover?.getBoundingClientRect().bottom ?? -Infinity)
+    })
+    expect(gap).toBeGreaterThanOrEqual(0)
+    expect(gap).toBeLessThan(40)
+  } finally {
+    await app.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('renders cross-page attachments when scrolling back from the last embedded drawing', async() => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-buffered-drawing-'))
+  const pathname = path.join(directory, 'buffered-drawing.md')
+  const scene = { type: 'excalidraw', version: 2, elements: [], appState: {}, files: {} }
+  const drawing = (label: string, padding = '') => `![${label}](data:application/x-excalidraw;base64,${
+    Buffer.from(JSON.stringify({ ...scene, padding })).toString('base64')})`
+  const picture = await readFile(path.join(__dirname, '../../build/linux/img/img2.png'))
+  await writeFile(pathname, `# Drawings\n\n${drawing('Large drawing', 'x'.repeat(112500))}\n\n` +
+    `![Previous picture](data:image/png;base64,${picture.toString('base64')})\n\n${drawing('Last drawing')}\n\n## End\n`)
+  const { app, page } = await launchElectron([pathname], { preferences: { language: 'en', autoSave: false } })
+  try {
+    const editor = page.locator('.editor-component[data-large-file]')
+    await expect(editor.locator('h1')).toContainText('Drawings')
+    await editor.evaluate(node => (node as HTMLElement).focus({ preventScroll: true }))
+    await page.keyboard.press((process.platform === 'darwin' ? 'Meta' : 'Control') + '+End')
+    await expect(editor.locator('h2')).toContainText('End')
+    await expect(editor.getByRole('img', { name: 'Last drawing', exact: true })).toBeVisible()
+    await editor.hover()
+    await page.mouse.wheel(0, -150)
+    const previous = editor.locator('.mu-embedded-picture img[alt="Previous picture"]')
+    await expect(previous).toBeAttached()
+    expect(await editor.evaluate(node => /[\w+/]{150}/.test((node as HTMLElement).innerText))).toBe(false)
+  } finally {
+    await app.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('fills the next viewport while a tall table still crosses the top of the screen', async() => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-table-scroll-edge-'))
+  const pathname = path.join(directory, 'table-scroll-edge.md')
+  const sections = Array.from({ length: 260 }, (_, section) => {
+    const rows = Array.from({ length: 32 }, (_, row) => `| Row ${row} | Observation ${section}-${row} |`).join('\n')
+    return `## Survey ${section}\n\n| Site | Reading |\n| --- | --- |\n${rows}\n\n`
+  })
+  await writeFile(pathname, sections.join(''))
+  const { app, page } = await launchElectron([pathname], { preferences: { language: 'en', autoSave: false } })
+  try {
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    const table = editor.locator('table').first()
+    await expect(table).toBeVisible()
+    const next = editor.locator('h2').filter({ hasText: /Survey 1$/ })
+    await expect(next).toHaveCount(0)
+    const edge = await table.evaluate(node => {
+      const viewport = node.closest('.editor-component')
+      if (!viewport) throw new Error('Expected the table inside the viewport')
+      return node.getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom
+    })
+    expect(edge).toBeGreaterThan(100)
+    await editor.hover()
+    await page.mouse.wheel(0, edge - 70)
+    await expect(next).toBeAttached()
+    const position = await table.evaluate(node => {
+      const viewport = node.closest('.editor-component')
+      if (!viewport) throw new Error('Expected the table inside the viewport')
+      const view = viewport.getBoundingClientRect()
+      const bounds = node.getBoundingClientRect()
+      return { top: bounds.top - view.top, bottom: bounds.bottom - view.bottom }
+    })
+    expect(position.top).toBeLessThan(0)
+    expect(position.bottom).toBeCloseTo(70, -1)
+  } finally {
+    await app.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('turning the wheel during an edge load preserves the latest reading position', async() => {
   const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-edge-scroll-'))
   const pathname = path.join(directory, 'edge-scroll.md')
@@ -1128,9 +1269,10 @@ test('turning the wheel during an edge load preserves the latest reading positio
     await page.mouse.wheel(0, Math.min(initial.max, Math.max(1, initial.edge - Math.floor(initial.height * 0.18))))
     await expect.poll(() => app.evaluate(() => !!Reflect.get(globalThis, 'releaseEdgeContext'))).toBe(true)
     const before = await read()
-    await page.mouse.wheel(0, 140)
+    await page.mouse.wheel(0, before.height * 0.6)
     await expect.poll(async() => (await read()).anchor).toBeGreaterThan(before.anchor)
     const latest = await read()
+    expect(latest.edge).toBeGreaterThanOrEqual(-48)
     await app.evaluate(() => Reflect.get(globalThis, 'releaseEdgeContext')())
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'edgeContextComplete'))).toBe(true)
     await expect.poll(async() => (await read()).last).toBeGreaterThan(initial.last)

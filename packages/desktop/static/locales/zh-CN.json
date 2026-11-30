@@ -1,6 +1,10 @@
 {
   "largeFile": {
     "locating": "正在定位文档…",
+    "searchScanning": "正在搜索全文…",
+    "searchRegexScope": "使用正则表达式（逐行匹配）",
+    "searchLongLine": "文档中有一行过长，无法完成正则搜索。请改用文本查询。",
+    "searchFailed": "无法完成全文搜索。",
     "replacementScan": "正在扫描全文… {percent}%",
     "replacementApply": "正在应用替换…",
     "editLimit": "请先保存已有改动，再继续添加文本。",

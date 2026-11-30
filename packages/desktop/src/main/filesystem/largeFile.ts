@@ -465,7 +465,7 @@ export class BufferedMarkdownSyntax {
       this._lifetime.signal.throwIfAborted()
       signal?.throwIfAborted()
       this._rebase(edits)
-      await this._scanTo(Math.min(count, last + 2), labels, signal)
+      await this._scanTo(Math.min(count, last + 2), labels, signal, undefined, last)
       signal?.throwIfAborted()
       return this._index.context(first, last, labels)
     })
@@ -505,9 +505,10 @@ export class BufferedMarkdownSyntax {
     this._edits = edits
   }
 
-  private async _scanTo(required: number, labels: readonly string[], request?: AbortSignal, footnote?: string): Promise<void> {
+  private async _scanTo(required: number, labels: readonly string[], request?: AbortSignal, footnote?: string, mediaLast?: number): Promise<void> {
     const count = pageCount(this._source)
-    const found = () => this._index.hasDefinitions(labels) && (footnote === undefined || this._index.footnote(footnote) !== undefined)
+    const found = () => this._index.hasDefinitions(labels) && (footnote === undefined || this._index.footnote(footnote) !== undefined) &&
+      (mediaLast === undefined || !this._index.needsMediaLookahead(mediaLast))
     if (this._index.pagesIndexed >= required && (this._index.pagesIndexed === count || found())) return
     const signal = this._lifetime.signal
     const file = await openSource(this._source)

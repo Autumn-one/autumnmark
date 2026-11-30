@@ -10,7 +10,7 @@
     @cut.capture="handleBufferedClipboard"
     @paste.capture="handleBufferedClipboard"
     @pointerdown.capture="handleBufferedPointerDown"
-    @wheel.capture.passive="largeViewport.takeScrollControl()"
+    @wheel.capture.passive="largeViewport.onWheel($event)"
     @compositionstart.capture="largeViewport.composition(true)"
     @compositionend.capture="largeViewport.composition(false, $event.data)"
     @contextmenu="showDocumentBackgroundMenu"
@@ -75,12 +75,20 @@
         </div>
       </template>
     </el-dialog>
-    <editor-search
-      v-if="!sourceCode"
-      ref="editorSearch"
-      :replacement-progress="replacementProgress"
-      @cancel-replacement="largeViewport.cancelDocumentEdit()"
-    />
+    <Teleport
+      to="#buffered-document-body"
+      :disabled="!sourceCode"
+      defer
+    >
+      <editor-search
+        v-if="!sourceCode || useDocumentSearch"
+        ref="editorSearch"
+        :replacement-progress="replacementProgress"
+        :full-document="useDocumentSearch"
+        :document-search="documentSearch"
+        @cancel-replacement="largeViewport.cancelDocumentEdit()"
+      />
+    </Teleport>
   </div>
 </template>
 
@@ -200,6 +208,7 @@ import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { SyntheticHistory, type IFileHistoryLike } from './syntheticHistory'
 import { LargeFileViewport, type BufferedReplacementProgress, type LargeFileSourceScroll, type LargeFileSourceWindow } from './largeFileViewport'
+import type { DocumentSearchStatus } from '@/services/documentSearch'
 
 // Import the engine entrypoint for its editor styles.
 import '@muyajs/core'
@@ -341,6 +350,9 @@ const selectionChange = shallowRef<ISelectionChangePayload | null>(null)
 const editor = shallowRef<Muya | null>(null)
 const editorSearch = ref<InstanceType<typeof EditorSearch> | null>(null)
 const replacementProgress = shallowRef<BufferedReplacementProgress>()
+const documentSearch = shallowRef<DocumentSearchStatus>()
+const useDocumentSearch = computed(() => usesMarkdownViewport(currentFile.value) &&
+  currentFile.value?.bufferedViewportPartial !== false)
 const largeViewport = new LargeFileViewport({
   editor: () => editor.value,
   show(file, markdown, state, outside, overlap) {
@@ -379,6 +391,18 @@ const largeViewport = new LargeFileViewport({
   replacing: (file, progress) => {
     if (!progress || file.id === currentFile.value?.id) replacementProgress.value = progress
   },
+  searching: (file, status) => {
+    if (!status || file.id === currentFile.value?.id) documentSearch.value = status
+  },
+  searchRevealed: match => {
+    const muya = editor.value
+    if (!muya || sourceCode.value || !documentSearch.value) return
+    if (bufferedSearchOptions?.isRegexp) {
+      const text = match && match.length < 4096 ? match : ''
+      updateSearchSelection(() => muya.search(text, { isCaseSensitive: true, selectHighlight: false }))
+    } else updateSearchSelection(() => muya.search(bufferedSearchQuery, { ...bufferedSearchOptions, selectHighlight: false }))
+    scrollToSearchResult()
+  },
   publish: (file, markdown, partial) => editorStore.UPDATE_BUFFERED_DOCUMENT_VIEW(file.id, markdown, partial),
   update: (file, edits) => editorStore.UPDATE_LARGE_FILE_EDITS(file.id, edits),
   touchMemory: file => editorStore.MARK_MEMORY_BUFFER_DIRTY(file.id),
@@ -404,6 +428,9 @@ watch(() => [currentFile.value?.readOnly, currentFile.value?.largeFileSaving, cu
   largeViewport.flushHistoryActions()
 })
 watch(() => tabs.value.map(file => file.id), ids => largeViewport.keepHistory(ids))
+watch(useDocumentSearch, enabled => {
+  if (!enabled) largeViewport.cancelFind()
+})
 watch(() => preferencesStore.editorLayout, () => {
   if (sourceCode.value) largeViewport.setSourceMode(true, true)
 })
@@ -1613,8 +1640,8 @@ const toSearchMatches = (result: unknown) => {
 }
 
 let updatingSearchSelection = false
-let largeSearchOptions: ISearchOption | undefined
-let largeSearchQuery = ''
+let bufferedSearchOptions: ISearchOption | undefined
+let bufferedSearchQuery = ''
 
 const updateSearchSelection = (operation: () => unknown): void => {
   updatingSearchSelection = true
@@ -1629,35 +1656,30 @@ const handleSearch = (payload: unknown) => {
   if (props.suspended || !editor.value) return
   const muya = editor.value
   const { value, opt } = payload as { value: string; opt?: ISearchOption }
+  if (useDocumentSearch.value && largeViewport.active) {
+    bufferedSearchOptions = opt
+    bufferedSearchQuery = value
+    if (!sourceCode.value) updateSearchSelection(() => muya.search(opt?.isRegexp ? '' : value, { ...opt, selectHighlight: false }))
+    largeViewport.findDocument({
+      query: value, caseSensitive: !!opt?.isCaseSensitive, wholeWord: !!opt?.isWholeWord, regexp: !!opt?.isRegexp
+    }, opt?.selectHighlight === true)
+    return
+  }
   largeViewport.cancelFind()
-  largeSearchOptions = opt
-  largeSearchQuery = value
   updateSearchSelection(() => muya.search(value, opt))
   if (opt?.selectHighlight) scrollToSearchResult()
-  if (largeViewport.active && value && opt?.selectHighlight && !opt.isRegexp && !opt.isWholeWord &&
-      muya.editor.searchModule.matches.length === 0) {
-    void findInLargeFileViewport(muya, value, opt, false)
-  }
-}
-
-async function findInLargeFileViewport(muya: Muya, query: string, options: ISearchOption, afterWindow: boolean): Promise<boolean> {
-  const found = await largeViewport.find(query, !!options.isCaseSensitive, afterWindow)
-  if (!found || editor.value !== muya || !largeViewport.active) return false
-  updateSearchSelection(() => muya.search(query, { ...options, selectHighlight: true, highlightIndex: 0 }))
-  scrollToSearchResult()
-  return true
 }
 
 const handleSearchVisibility = (visible: unknown) => {
   if (props.suspended || !editor.value) return
   const muya = editor.value
   if (visible === false) {
-    largeSearchQuery = ''
+    bufferedSearchQuery = ''
     largeViewport.cancelFind()
     largeViewport.cancelDocumentEdit()
   }
   updateSearchSelection(() => muya.setSearchVisible(visible === true))
-  if (visible === false && document.activeElement?.closest('.search-bar')) {
+  if (visible === false && !sourceCode.value && document.activeElement?.closest('.search-bar')) {
     editor.value.domNode.focus({ preventScroll: true })
   }
 }
@@ -1675,9 +1697,13 @@ const handReplace = (payload: unknown) => {
   if (props.suspended || !editor.value) return
   const muya = editor.value
   const { value, opt, query } = payload as { value: string; opt?: IReplaceOption; query?: string }
+  if (opt?.isSingle && useDocumentSearch.value && largeViewport.active) {
+    void largeViewport.replaceSearchMatch(value)
+    return
+  }
   if (opt?.isSingle === false && largeViewport.active && !largeViewport.viewportComplete && query) {
     void largeViewport.replaceAll(query, value, !!opt.isCaseSensitive, !!opt.isWholeWord, !!opt.isRegexp).then(changed => {
-      if (changed && editor.value === muya && muya.editor.searchModule.value === query)
+      if (changed && editor.value === muya && !sourceCode.value && muya.editor.searchModule.value === query)
         updateSearchSelection(() => muya.search(query, opt))
     })
     return
@@ -1686,16 +1712,15 @@ const handReplace = (payload: unknown) => {
   nextTick(scrollToSearchResult)
 }
 
-const handleFindAction = async (action: unknown) => {
+const handleFindAction = (action: unknown) => {
   if (props.suspended || !editor.value) return
+  if (action !== 'previous' && action !== 'next') return
   const muya = editor.value
-  const search = muya.editor.searchModule
-  if (largeViewport.active && action === 'next' && largeSearchQuery && !largeSearchOptions?.isRegexp &&
-      !largeSearchOptions?.isWholeWord && (search.value !== largeSearchQuery || search.index + 1 >= search.matches.length)) {
-    const found = await findInLargeFileViewport(muya, largeSearchQuery, largeSearchOptions ?? {}, true)
-    if (found || editor.value !== muya || !largeViewport.active) return
+  if (useDocumentSearch.value && largeViewport.active) {
+    largeViewport.navigateFind(action)
+    return
   }
-  updateSearchSelection(() => muya.find(action as 'previous' | 'next'))
+  updateSearchSelection(() => muya.find(action))
   if (muya.editor.searchModule.matches.length) nextTick(scrollToSearchResult)
 }
 
@@ -3154,6 +3179,10 @@ onBeforeUnmount(() => {
 .editor-component .mu-container {
   padding-top: 20px;
   padding-bottom: 100vh;
+}
+
+.editor-component[data-buffered-more-below] .mu-container {
+  padding-bottom: 24px;
 }
 
 .typewriter .editor-component {

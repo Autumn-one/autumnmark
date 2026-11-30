@@ -86,7 +86,7 @@ export class MemoryMarkdownBuffer {
     const index = this._syntaxFor(edits)
     const count = this._offsets.length - 1
     const limit = labels.length ? count : Math.min(count, last + 2)
-    while (index.pagesIndexed < limit) {
+    while (index.pagesIndexed < count && (index.pagesIndexed < limit || index.needsMediaLookahead(last))) {
       signal?.throwIfAborted()
       const page = index.pagesIndexed
       index.addPage(normalizePageText(this._pageText(page, edits)), page === count - 1)

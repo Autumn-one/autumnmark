@@ -21,7 +21,7 @@
       <section class="search">
         <div
           class="input-wrapper input-focus-border"
-          :class="{ error: !!searchErrorMsg }"
+          :class="{ error: !!displayError }"
         >
           <input
             ref="search"
@@ -31,8 +31,11 @@
             @keydown="handleSearchKey"
           >
           <div class="controls">
-            <span class="search-result">{{ highlightIndex + 1 }} /
-              {{ highlightCount }}
+            <span
+              class="search-result"
+              :title="isScanning ? t('largeFile.searchScanning') : undefined"
+            >
+              {{ highlightIndex + 1 }} / {{ fullDocument && documentSearch?.error ? '—' : highlightCount }}{{ isScanning ? '…' : '' }}
             </span>
             <icon-tooltip :content="t('search.caseSensitive')">
               <button
@@ -58,7 +61,7 @@
                 <FindWordIcon aria-hidden="true" />
               </button>
             </icon-tooltip>
-            <icon-tooltip :content="t('search.useRegex')">
+            <icon-tooltip :content="t(fullDocument ? 'largeFile.searchRegexScope' : 'search.useRegex')">
               <button
                 type="button"
                 class="plain-button is-regex"
@@ -72,10 +75,10 @@
             </icon-tooltip>
           </div>
           <div
-            v-if="searchErrorMsg"
+            v-if="displayError"
             class="error-msg"
           >
-            {{ searchErrorMsg }}
+            {{ displayError }}
           </div>
         </div>
         <div class="button-group">
@@ -139,7 +142,7 @@
               type="button"
               class="button"
               :aria-label="t('search.replaceSingle')"
-              :disabled="!!replacementProgress || !canNavigate"
+              :disabled="!!replacementProgress || !canReplaceSingle"
               @click="replace(true)"
             >
               <el-icon :size="14">
@@ -149,7 +152,10 @@
           </icon-tooltip>
         </div>
       </section>
-      <div v-if="replacementProgress" class="replacement-progress">
+      <div
+        v-if="replacementProgress"
+        class="replacement-progress"
+      >
         <span role="status">
           {{ replacementProgress.phase === 'scan' ? t('largeFile.replacementScan', { percent: replacementProgress.percent }) : t('largeFile.replacementApply') }}
         </span>
@@ -198,8 +204,12 @@ import escapeRegExp from 'lodash/escapeRegExp'
 import { ArrowDown, ArrowUp, Close, RefreshRight, Switch } from '@element-plus/icons-vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import type { BufferedReplacementProgress } from '@/components/editorWithTabs/largeFileViewport'
-
-const props = defineProps<{ replacementProgress?: BufferedReplacementProgress }>()
+import type { DocumentSearchStatus } from '@/services/documentSearch'
+const props = defineProps<{
+  replacementProgress?: BufferedReplacementProgress
+  fullDocument: boolean
+  documentSearch?: DocumentSearchStatus
+}>()
 const emit = defineEmits<{ cancelReplacement: [] }>()
 
 const { t } = useI18n()
@@ -236,6 +246,7 @@ watch(searchValue, () => {
   if (!showSearch.value || prefilling) return
   debouncedSearchFn()
 }, { flush: 'sync' })
+watch(() => props.fullDocument, () => refreshSearch())
 
 const prefillFromSelection = () => {
   if (document.activeElement?.closest('.search-bar')) return
@@ -257,16 +268,14 @@ const refreshSearch = () => {
   })
 }
 
-const highlightIndex = computed(() => {
-  return searchMatches.value ? searchMatches.value.index : -1
-})
-
-const highlightCount = computed(() => {
-  return searchMatches.value ? searchMatches.value.matches.length : 0
-})
-const canNavigate = computed(() => !searchErrorMsg.value && highlightCount.value > 0)
-const canReplaceAll = computed(() => currentFile.value?.bufferedViewportPartial
-  ? !!searchValue.value && !searchErrorMsg.value : canNavigate.value)
+const highlightIndex = computed(() => props.fullDocument ? props.documentSearch?.index ?? -1 : searchMatches.value?.index ?? -1)
+const highlightCount = computed(() => props.fullDocument ? props.documentSearch?.count ?? 0 : searchMatches.value?.matches.length ?? 0)
+const isScanning = computed(() => props.fullDocument && !!props.documentSearch?.scanning)
+const displayError = computed(() => searchErrorMsg.value || (props.fullDocument && props.documentSearch?.error
+  ? t(props.documentSearch.error === 'lineTooLong' ? 'largeFile.searchLongLine' : 'largeFile.searchFailed') : ''))
+const canNavigate = computed(() => !displayError.value && (highlightCount.value > 0 || isScanning.value))
+const canReplaceSingle = computed(() => !displayError.value && (props.fullDocument ? highlightIndex.value >= 0 : highlightCount.value > 0))
+const canReplaceAll = computed(() => props.fullDocument ? !!searchValue.value && !searchErrorMsg.value : canNavigate.value)
 
 onMounted(() => {
   bus.on('find', listenFind)
@@ -382,7 +391,7 @@ const toggleSearchType = () => {
 
 const find = (action: 'previous' | 'next') => {
   debouncedSearchFn.flush()
-  if (!searchValue.value || searchErrorMsg.value) return
+  if (!searchValue.value || displayError.value) return
   bus.emit('find-action', action)
 }
 
@@ -462,7 +471,7 @@ const debouncedSearchFn = debounce(() => searchFn(), 150)
 const replace = (isSingle = true) => {
   if (props.replacementProgress) return
   debouncedSearchFn.flush()
-  if (isSingle ? !canNavigate.value : !canReplaceAll.value) return
+  if (isSingle ? !canReplaceSingle.value : !canReplaceAll.value) return
   bus.emit('replaceValue', {
     value: replaceValue.value,
     query: searchValue.value,
@@ -613,6 +622,7 @@ const replace = (isSingle = true) => {
     height: 20px;
     margin-right: 5px;
     line-height: 17px;
+    white-space: nowrap;
   }
   & > button {
     width: 24px;
