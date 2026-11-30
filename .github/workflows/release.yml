@@ -54,6 +54,9 @@ jobs:
         with:
           node-version: '24.14.1'
 
+      - name: Build charset detection for Node.js
+        run: pnpm --filter marktext rebuild ced
+
       - name: Verify desktop code and unit tests
         run: pnpm check && pnpm test:unit
 

@@ -66,7 +66,7 @@
                 type="button"
                 class="plain-button is-regex"
                 :class="{ active: isRegexp }"
-                :aria-label="t('search.useRegex')"
+                :aria-label="t(fullDocument ? 'largeFile.searchRegexScope' : 'search.useRegex')"
                 :aria-pressed="isRegexp"
                 @click="toggleCtrl('isRegexp')"
               >

@@ -1,6 +1,10 @@
 {
   "largeFile": {
     "locating": "Belgedeki konum yükleniyor…",
+    "searchScanning": "Belgenin tamamı aranıyor…",
+    "searchRegexScope": "Düzenli ifade kullan (satır satır ara)",
+    "searchLongLine": "Bir satır düzenli ifadeyle arama yapmak için fazla uzun. Metin aramasını kullanın.",
+    "searchFailed": "Belgedeki arama tamamlanamadı.",
     "replacementScan": "Belge taranıyor… %{percent}",
     "replacementApply": "Değişiklikler uygulanıyor…",
     "editLimit": "Daha fazla metin eklemeden önce bekleyen değişiklikleri kaydedin.",

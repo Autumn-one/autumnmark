@@ -1,6 +1,10 @@
 {
   "largeFile": {
     "locating": "Dokumentstelle wird geladen…",
+    "searchScanning": "Das gesamte Dokument wird durchsucht…",
+    "searchRegexScope": "Regulären Ausdruck verwenden (zeilenweise Suche)",
+    "searchLongLine": "Eine Zeile ist für die Suche mit regulären Ausdrücken zu lang. Verwende einen Suchtext.",
+    "searchFailed": "Die Suche im Dokument konnte nicht abgeschlossen werden.",
     "replacementScan": "Dokument wird durchsucht… {percent} %",
     "replacementApply": "Ersetzungen werden angewendet…",
     "editLimit": "Speichere die ausstehenden Änderungen, bevor du weiteren Text hinzufügst.",

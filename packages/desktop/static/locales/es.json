@@ -1,6 +1,10 @@
 {
   "largeFile": {
     "locating": "Cargando la posición del documento…",
+    "searchScanning": "Buscando en todo el documento…",
+    "searchRegexScope": "Usar una expresión regular (búsqueda por línea)",
+    "searchLongLine": "Una línea es demasiado larga para buscar con una expresión regular. Usa una búsqueda de texto.",
+    "searchFailed": "No se pudo completar la búsqueda en el documento.",
     "replacementScan": "Buscando en el documento… {percent} %",
     "replacementApply": "Aplicando los reemplazos…",
     "editLimit": "Guarda los cambios pendientes antes de añadir más texto.",

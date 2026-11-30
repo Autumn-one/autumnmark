@@ -1,6 +1,10 @@
 {
   "largeFile": {
     "locating": "Positie in het document wordt geladen…",
+    "searchScanning": "Het hele document doorzoeken…",
+    "searchRegexScope": "Reguliere expressie gebruiken (zoeken per regel)",
+    "searchLongLine": "Een regel is te lang om met een reguliere expressie te doorzoeken. Gebruik een tekstzoekopdracht.",
+    "searchFailed": "Het doorzoeken van het document kon niet worden voltooid.",
     "replacementScan": "Document doorzoeken… {percent}%",
     "replacementApply": "Vervangingen toepassen…",
     "editLimit": "Sla de openstaande wijzigingen op voordat je meer tekst toevoegt.",

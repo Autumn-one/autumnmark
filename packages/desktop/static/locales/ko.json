@@ -1,6 +1,10 @@
 {
   "largeFile": {
     "locating": "문서의 이동 위치를 불러오는 중…",
+    "searchScanning": "문서 전체를 검색 중…",
+    "searchRegexScope": "정규식 사용(줄 단위로 검색)",
+    "searchLongLine": "정규식으로 검색하기에 너무 긴 줄이 있습니다. 텍스트 검색을 사용하세요.",
+    "searchFailed": "문서 검색을 완료하지 못했습니다.",
     "replacementScan": "문서 검색 중… {percent}%",
     "replacementApply": "바꾸기 적용 중…",
     "editLimit": "텍스트를 더 추가하기 전에 변경 사항을 저장하세요.",

@@ -1,6 +1,10 @@
 {
   "largeFile": {
     "locating": "正在定位文件…",
+    "searchScanning": "正在搜尋全文…",
+    "searchRegexScope": "使用規則運算式（逐行比對）",
+    "searchLongLine": "文件中有一行過長，無法使用規則運算式搜尋。請改用文字搜尋。",
+    "searchFailed": "無法完成全文搜尋。",
     "replacementScan": "正在掃描全文… {percent}%",
     "replacementApply": "正在套用取代…",
     "editLimit": "請先儲存現有變更，再繼續新增文字。",

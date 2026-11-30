@@ -8,7 +8,7 @@ import path from 'node:path'
 import type { ElectronApplication } from 'playwright'
 import type { Muya } from '@muyajs/core'
 import type CodeMirror from 'codemirror'
-import { LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS, type LargeFileDraft } from '../../src/shared/largeFile'
+import { LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_SCAN_PAGES, type LargeFileDraft } from '../../src/shared/largeFile'
 import { launchElectron, sendIpcToRenderer } from './helpers'
 
 function largeMarkdown(): string {
@@ -546,7 +546,13 @@ test('cancelling a buffered Replace All leaves the document untouched and lets t
     const editor = page.locator('.editor-component')
     await expect(editor.locator('h1')).toContainText('needle12 start')
     const window = await app.browserWindow(page)
-    await app.evaluate(({ ipcMain }) => {
+    await window.evaluate(win => win.webContents.send('mt::editor-edit-action', 'replace'))
+    const search = page.locator('.search-bar')
+    await search.getByRole('button', { name: 'Use query as RegEx' }).click()
+    await search.locator('input[type="text"]').first().fill('needle(\\d+)')
+    await search.locator('input[type="text"]').last().fill('match-$1')
+    await expect(search.locator('.search-result')).toHaveText(/\/\s*2$/)
+    await app.evaluate(({ ipcMain }, scanPages) => {
       const handlers = (ipcMain as unknown as {
         _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>>
       })._invokeHandlers
@@ -557,24 +563,19 @@ test('cancelling a buffered Replace All leaves the document untouched and lets t
       const gate = new Promise<void>(resolve => { release = resolve })
       Object.assign(globalThis, { releaseReplacementRead: release })
       handlers.set(channel, async(...args) => {
-        if (typeof args[2] === 'number' && args[2] > 0) {
+        if (args[2] === scanPages && args[3] === scanPages) {
           handlers.set(channel, read)
           await gate
         }
         return read(...args)
       })
-    })
-    await window.evaluate(win => win.webContents.send('mt::editor-edit-action', 'replace'))
-    const search = page.locator('.search-bar')
-    await search.getByRole('button', { name: 'Use query as RegEx' }).click()
-    await search.locator('input[type="text"]').first().fill('needle(\\d+)')
-    await search.locator('input[type="text"]').last().fill('match-$1')
+    }, LARGE_FILE_SCAN_PAGES)
     const replace = search.getByRole('button', { name: 'Replace All', exact: true })
     await test.step('cancel the paused scan after the first batch', async() => {
       await replace.click()
       await expect(search.locator('progress')).toHaveAttribute('value', /^[1-9][0-9]?$/)
       await expect(replace).toBeDisabled()
-      await search.getByRole('button', { name: 'Cancel', exact: true }).click()
+      await search.getByRole('button', { name: 'Cancel', exact: true }).click({ timeout: 5000 })
       await expect(search.locator('progress')).toBeHidden()
       await app.evaluate(() => (globalThis as unknown as { releaseReplacementRead(): void }).releaseReplacementRead())
       await expect(editor.locator('h1')).toContainText('needle12 start')
@@ -586,6 +587,7 @@ test('cancelling a buffered Replace All leaves the document untouched and lets t
       await expect(search.locator('progress')).toBeHidden()
     })
   } finally {
+    await app.evaluate(() => (globalThis as unknown as { releaseReplacementRead?: () => void }).releaseReplacementRead?.())
     await app.close()
     await rm(directory, { recursive: true, force: true })
   }

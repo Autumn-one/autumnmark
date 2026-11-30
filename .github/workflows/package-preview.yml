@@ -29,6 +29,9 @@ jobs:
       - name: Check code and types
         run: pnpm check
 
+      - name: Build charset detection for Node.js
+        run: pnpm --filter marktext rebuild ced
+
       - name: Run unit tests
         run: pnpm test:unit
 
