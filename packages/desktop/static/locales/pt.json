@@ -1299,6 +1299,13 @@
     "changed": "O documento foi alterado ou não pode mais ser editado. Solicite novamente as alterações para a versão atual.",
     "contextTooSmall": "A mensagem e o contexto do editor excedem o limite de contexto do modelo.",
     "documentTooLarge": "The open document exceeds the AI sidebar’s document size limit.",
+    "scopeLoading": "Verificando o que cabe no contexto do modelo…",
+    "scopeFull": "A IA pode ler o documento inteiro.",
+    "scopeViewport": "A IA só pode ler e editar o texto próximo à área visível.",
+    "scopeViewportSent": "Apenas o texto próximo à área que estava visível no momento do envio foi compartilhado.",
+    "scopeOpen": "Abra o documento para compartilhar o texto próximo à área visível.",
+    "scopeUnavailable": "O texto do documento não está disponível para esta mensagem.",
+    "scopeChanged": "O documento ou a área visível mudou. Aguarde até que a visualização se estabilize e envie a mensagem novamente.",
     "invalidEdits": "Não foi possível localizar no documento os trechos das alterações propostas. Peça ao modelo para tentar novamente.",
     "invalidThemeEdits": "Não foi possível aplicar ao CSS atual as alterações propostas para o tema. Peça ao modelo para tentar novamente.",
     "sendFailed": "Não foi possível enviar a mensagem. Verifique a conversa e tente novamente."

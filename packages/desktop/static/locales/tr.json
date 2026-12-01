@@ -1299,6 +1299,13 @@
     "changed": "Belge değişti veya artık düzenlenemiyor. Güncel sürüm için değişikliği yeniden isteyin.",
     "contextTooSmall": "Mesaj ve düzenleyici bağlamı, modelin bağlam sınırını aşıyor.",
     "documentTooLarge": "The open document exceeds the AI sidebar’s document size limit.",
+    "scopeLoading": "Modelin bağlamına hangi metnin sığdığı belirleniyor…",
+    "scopeFull": "Yapay zekâ belgenin tamamını okuyabilir.",
+    "scopeViewport": "Yapay zekâ yalnızca görünür alanın yakınındaki metni okuyabilir ve düzenleyebilir.",
+    "scopeViewportSent": "Yalnızca gönderim sırasında görünür olan alanın yakınındaki metin paylaşıldı.",
+    "scopeOpen": "Görünür alanın yakınındaki metni paylaşmak için belgeyi açın.",
+    "scopeUnavailable": "Bu mesaj için belge metni kullanılamıyor.",
+    "scopeChanged": "Belge veya görünür alan değişti. Görünüm sabitlenince mesajı yeniden gönderin.",
     "invalidEdits": "Önerilen değişikliklerin belgede karşılığı bulunamadı. Modelden tekrar denemesini isteyin.",
     "invalidThemeEdits": "Önerilen tema değişiklikleri mevcut CSS’ye uygulanamadı. Modelden tekrar denemesini isteyin.",
     "sendFailed": "Mesaj gönderilemedi. Sohbeti kontrol edip tekrar deneyin."

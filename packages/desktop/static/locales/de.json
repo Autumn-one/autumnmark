@@ -1299,6 +1299,13 @@
     "changed": "Das Dokument wurde geändert oder kann nicht mehr bearbeitet werden. Bitte fordere die Änderungen für die aktuelle Version erneut an.",
     "contextTooSmall": "Die Nachricht und der Editorkontext überschreiten die Kontextgröße des Modells.",
     "documentTooLarge": "The open document exceeds the AI sidebar’s document size limit.",
+    "scopeLoading": "Es wird geprüft, welcher Text in den Kontext des Modells passt …",
+    "scopeFull": "Die KI kann das gesamte Dokument lesen.",
+    "scopeViewport": "Die KI kann nur Text in der Nähe des aktuell sichtbaren Bereichs lesen und bearbeiten.",
+    "scopeViewportSent": "Es wurde nur Text in der Nähe des beim Senden sichtbaren Bereichs übermittelt.",
+    "scopeOpen": "Öffne das Dokument, um Text in der Nähe des sichtbaren Bereichs zu übermitteln.",
+    "scopeUnavailable": "Für diese Nachricht steht kein Dokumenttext zur Verfügung.",
+    "scopeChanged": "Das Dokument oder der sichtbare Bereich hat sich geändert. Warte, bis die Ansicht stabil ist, und sende die Nachricht erneut.",
     "invalidEdits": "Die vorgeschlagenen Änderungen konnten dem Dokument nicht zugeordnet werden. Bitte versuche es erneut.",
     "invalidThemeEdits": "Die vorgeschlagenen Theme-Änderungen konnten nicht auf das aktuelle CSS angewendet werden. Bitte versuche es erneut.",
     "sendFailed": "Die Nachricht konnte nicht gesendet werden. Prüfe die Unterhaltung und versuche es erneut."
