@@ -11,7 +11,10 @@ import { fileURLToPath } from 'url'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
-const excalidrawFonts = normalizePath(resolve(dirname(createRequire(import.meta.url).resolve('@excalidraw/excalidraw')), 'fonts'))
+const requireDependency = createRequire(import.meta.url)
+const requireMuyaDependency = createRequire(requireDependency.resolve('@muyajs/core'))
+const requireMicromarkDependency = createRequire(requireMuyaDependency.resolve('micromark'))
+const excalidrawFonts = normalizePath(resolve(dirname(requireDependency.resolve('@excalidraw/excalidraw')), 'fonts'))
 const excalidrawFontBase = normalizePath(relative(resolve(__dirname, 'src/renderer'), dirname(excalidrawFonts)))
   .split('/').filter(segment => segment && segment !== '..').length
 const katexWoff2: Plugin = {
@@ -68,6 +71,7 @@ export default defineConfig({
       rolldownOptions: {
         input: {
           editor: resolve(__dirname, 'src/renderer/index.html'),
+          pdfExport: resolve(__dirname, 'src/renderer/pdf-export.html'),
           settings: resolve(__dirname, 'src/renderer/settings.html'),
           themePreview: resolve(__dirname, 'src/renderer/theme-preview.html'),
           themeStudio: resolve(__dirname, 'src/renderer/theme-studio.html')
@@ -86,6 +90,8 @@ export default defineConfig({
         '@': resolve(__dirname, 'src/renderer/src'),
         common: resolve(__dirname, 'src/common'),
         '@shared': resolve(__dirname, 'src/shared'),
+        // Vite shares optimized dependencies with Markdown workers, which have no DOM.
+        'decode-named-character-reference': requireMicromarkDependency.resolve('decode-named-character-reference'),
         // Shared `common/*` helpers import the bare `path` specifier; route it to
         // a platform-correct module so the renderer never builds mixed-separator
         // paths (#5683).

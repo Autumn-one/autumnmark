@@ -639,6 +639,15 @@ class Format extends Content {
         }
     }
 
+    private _needsNativeInputCleanup(domNode: HTMLElement): boolean {
+        // Blink can insert into a revealed marker or carry its color onto a replacement range.
+        const focus = domNode.ownerDocument.getSelection()?.focusNode;
+        const element = focus instanceof Element ? focus : focus?.parentElement;
+        const marker = element?.closest(`.${CLASS_NAMES.MU_GRAY}`);
+        return (marker != null && domNode.contains(marker))
+            || domNode.querySelector(`font[color]:not(.${CLASS_NAMES.MU_RAW_HTML})`) !== null;
+    }
+
     override inputHandler(event: Event): void {
         // compositionend also reaches this handler and has no inputType.
         const inputType = 'inputType' in event && typeof event.inputType === 'string'
@@ -699,9 +708,7 @@ class Format extends Content {
             },
         };
 
-        const checkMarkedUpdate = this.checkNeedRender(cursor);
-
-        if (checkMarkedUpdate || needRender)
+        if (needRender || this.checkNeedRender(cursor) || this._needsNativeInputCleanup(domNode!))
             this.update(cursor);
 
         this.setCursor(start.offset, end.offset);

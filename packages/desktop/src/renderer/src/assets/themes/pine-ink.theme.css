@@ -73,22 +73,14 @@
   }
 
   :scope :is(.mu-atx-heading, .mu-setext-heading):where(h1) {
-    margin-block: 2.4rem 1.65rem;
-    padding-block-end: 0.55em;
-    border-block-end: 1px solid var(--paper-rule);
-    font-size: clamp(1.85em, 8cqi, 2.7em);
-    font-weight: 700;
-    letter-spacing: 0.035em;
-    text-align: start;
-  }
-
-  :scope > :is(.mu-atx-heading, .mu-setext-heading):where(h1):first-child {
     isolation: isolate;
     margin-block: 1.65rem 1.55rem;
     padding: clamp(24px, 6cqi, 48px) clamp(18px, 5cqi, 38px);
     color: #fff5dc;
     font-size: clamp(1.75em, 7.7cqi, 2.9em);
+    font-weight: 700;
     letter-spacing: 0.055em;
+    text-align: start;
     background:
       radial-gradient(circle at 77% 29%, var(--brass-light) 0 9px, #d8b47780 10px, transparent 11px),
       radial-gradient(ellipse at 76% 22%, #89a28252, transparent 42%),
@@ -100,8 +92,8 @@
     --strong-color: #fff5dc;
   }
 
-  :scope > :is(.mu-atx-heading, .mu-setext-heading):where(h1):first-child::before,
-  :scope > :is(.mu-atx-heading, .mu-setext-heading):where(h1):first-child::after {
+  :scope :is(.mu-atx-heading, .mu-setext-heading):where(h1)::before,
+  :scope :is(.mu-atx-heading, .mu-setext-heading):where(h1)::after {
     position: absolute;
     z-index: -1;
     inset: 0;
@@ -110,12 +102,12 @@
     pointer-events: none;
   }
 
-  :scope > :is(.mu-atx-heading, .mu-setext-heading):where(h1):first-child::before {
+  :scope :is(.mu-atx-heading, .mu-setext-heading):where(h1)::before {
     background: linear-gradient(100deg, transparent 25%, #416e5b 61%, #587c64);
     clip-path: polygon(20% 100%, 40% 81%, 55% 44%, 61% 56%, 69% 36%, 77% 51%, 93% 38%, 100% 45%, 100% 100%);
   }
 
-  :scope > :is(.mu-atx-heading, .mu-setext-heading):where(h1):first-child::after {
+  :scope :is(.mu-atx-heading, .mu-setext-heading):where(h1)::after {
     background:
       linear-gradient(95deg, #132f29 28%, transparent 83%),
       repeating-radial-gradient(ellipse 85% 200% at 101% 122%,

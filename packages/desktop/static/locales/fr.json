@@ -1,5 +1,12 @@
 {
   "largeFile": {
+    "searchScanning": "Recherche dans tout le document…",
+    "searchRegexScope": "Utiliser les expressions régulières (correspondances sur une seule ligne)",
+    "searchLongLine": "Une ligne est trop longue pour la recherche par expression régulière. Utilisez une recherche textuelle.",
+    "searchFailed": "Impossible de terminer la recherche dans le document.",
+    "locating": "Chargement de cet emplacement…",
+    "replacementScan": "Recherche dans le document… {percent} %",
+    "replacementApply": "Application des remplacements…",
     "editLimit": "Enregistrez les modifications en cours avant de continuer à ajouter du texte.",
     "reopen": "Le fichier a changé sur le disque. Rouvrez-le pour charger la version actuelle.",
     "exportLimit": "Ce document est trop volumineux pour être exporté intégralement en HTML ou PDF."
@@ -426,6 +433,20 @@
     "caseSensitive": "Sensible à la casse",
     "wholeWord": "Mot entier",
     "useRegex": "Utiliser les expressions régulières",
+    "regexShort": "Regex",
+    "jump": "Aller",
+    "jumpToMatch": "Aller à un résultat",
+    "jumpCurrent": "Résultat {current} sélectionné. Aller à un résultat",
+    "jumpRange": "De 1 à {count} · Appuyez sur Entrée pour y aller",
+    "jumpScanningHint": "{count} résultats pour le moment. Saisissez un numéro plus élevé pour y aller dès qu’il sera trouvé.",
+    "jumpInvalid": "Saisissez un nombre entier compris entre 1 et {count}.",
+    "jumpPositiveInteger": "Saisissez un nombre entier positif.",
+    "jumpWaiting": "Recherche dans tout le document. Le résultat {target} sera affiché dès qu’il sera trouvé.",
+    "jumpLocating": "Localisation du résultat {target}…",
+    "jumpMissing": "Le résultat {target} est introuvable. Le document contient {count} résultats.",
+    "jumpCancel": "Annuler le déplacement",
+    "jumpCompleted": "Résultat {target} affiché.",
+    "scanCount": "Recherche dans tout le document · {count} résultats",
     "replacementPlaceholder": "Remplacer",
     "replaceAll": "Remplacer tout",
     "replaceSingle": "Remplacer un",
@@ -468,6 +489,7 @@
       "resizeOpenedFiles": "Redimensionner la liste des fichiers ouverts"
     },
     "toc": {
+      "unavailable": "Impossible de charger le plan",
       "expand": "Développer la table des matières",
       "collapse": "Réduire la table des matières",
       "empty": "Aucun titre",
@@ -1296,6 +1318,7 @@
     "sendFailed": "Impossible d’envoyer le message. Vérifiez la conversation et réessayez."
   },
   "drawing": {
+    "embeddedChanged": "Le document a changé sur le disque ou le dessin d’origine est introuvable. Vos modifications du dessin sont toujours ouvertes dans l’éditeur.",
     "insert": "Insérer un dessin Excalidraw",
     "openInTab": "Ouvrir dans un onglet",
     "new": "Nouveau dessin Excalidraw",

@@ -1,5 +1,12 @@
 {
   "largeFile": {
+    "searchScanning": "Das gesamte Dokument wird durchsucht…",
+    "searchRegexScope": "Reguläre Ausdrücke verwenden (Treffer innerhalb einer Zeile)",
+    "searchLongLine": "Eine Zeile ist für die Suche mit regulären Ausdrücken zu lang. Verwende eine Textsuche.",
+    "searchFailed": "Die Suche im Dokument konnte nicht abgeschlossen werden.",
+    "locating": "Dokumentstelle wird geladen…",
+    "replacementScan": "Dokument wird durchsucht… {percent} %",
+    "replacementApply": "Ersetzungen werden angewendet…",
     "editLimit": "Speichere die ausstehenden Änderungen, bevor du weiteren Text hinzufügst.",
     "reopen": "Die Datei wurde auf dem Datenträger geändert. Öffne sie erneut, um den aktuellen Stand zu laden.",
     "exportLimit": "Dieses Dokument ist für einen vollständigen HTML- oder PDF-Export zu groß."
@@ -426,6 +433,20 @@
     "caseSensitive": "Groß-/Kleinschreibung beachten",
     "wholeWord": "Ganzes Wort",
     "useRegex": "Reguläre Ausdrücke verwenden",
+    "regexShort": "Regex",
+    "jump": "Springen",
+    "jumpToMatch": "Zu einem Treffer springen",
+    "jumpCurrent": "Aktueller Treffer: {current}. Zu einem Treffer springen",
+    "jumpRange": "Bereich 1–{count} · Eingabetaste zum Springen",
+    "jumpScanningHint": "Bisher {count} Treffer. Gib eine höhere Nummer ein, um beim Fund dorthin zu springen.",
+    "jumpInvalid": "Gib eine ganze Zahl zwischen 1 und {count} ein.",
+    "jumpPositiveInteger": "Gib eine positive ganze Zahl ein.",
+    "jumpWaiting": "Das gesamte Dokument wird durchsucht. Sobald Treffer {target} gefunden wird, springst du dorthin.",
+    "jumpLocating": "Treffer {target} wird gesucht…",
+    "jumpMissing": "Treffer {target} wurde nicht gefunden. Das Dokument enthält {count} Treffer.",
+    "jumpCancel": "Sprung abbrechen",
+    "jumpCompleted": "Zu Treffer {target} gesprungen.",
+    "scanCount": "Gesamtes Dokument wird durchsucht · {count} Treffer",
     "replacementPlaceholder": "Ersetzen",
     "replaceAll": "Alle ersetzen",
     "replaceSingle": "Einzeln ersetzen",
@@ -468,6 +489,7 @@
       "resizeOpenedFiles": "Liste der geöffneten Dateien in der Größe ändern"
     },
     "toc": {
+      "unavailable": "Gliederung konnte nicht geladen werden",
       "expand": "Inhaltsverzeichnis aufklappen",
       "collapse": "Inhaltsverzeichnis zuklappen",
       "empty": "Keine Überschriften",
@@ -1296,6 +1318,7 @@
     "sendFailed": "Die Nachricht konnte nicht gesendet werden. Prüfe die Unterhaltung und versuche es erneut."
   },
   "drawing": {
+    "embeddedChanged": "Das Dokument wurde auf dem Datenträger geändert oder die ursprüngliche Zeichnung wurde nicht gefunden. Deine Änderungen an der Zeichnung sind weiterhin geöffnet.",
     "insert": "Excalidraw-Zeichnung einfügen",
     "openInTab": "Im Tab öffnen",
     "new": "Neue Excalidraw-Zeichnung",

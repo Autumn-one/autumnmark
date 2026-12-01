@@ -3,7 +3,10 @@ import type { ElectronApplication, Page } from 'playwright'
 import { launchWithMarkdown, clickMenuById, setSourceMarkdown } from './helpers'
 
 test('Pine Ink is the default light theme and renders its paper and heading colors', async() => {
-  const markdown = '# Title\n\n## Section\n\n### Subsection\n\n#### Detail\n\n##### Note\n\n###### Colophon'
+  const markdown = [
+    'Introduction', '# Title', '## Section', '### Subsection', '#### Detail', '##### Note',
+    '###### Colophon', '# Another title', 'Setext title\n============'
+  ].join('\n\n')
   const { app, page } = await launchWithMarkdown(markdown, {
     preferences: { language: 'en', followSystemTheme: false }
   })
@@ -15,6 +18,15 @@ test('Pine Ink is the default light theme and renders its paper and heading colo
     const background = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--editorBgColor').trim())
     await expect.poll(background).toBe('#faf7ef')
     const editor = page.locator('.mu-container')
+    const titles = editor.locator('h1')
+    await expect(titles).toHaveCount(3)
+    for (const title of await titles.all()) {
+      await expect(title).toHaveCSS('color', 'rgb(255, 245, 220)')
+      await expect(title).toHaveCSS('background-image', /radial-gradient/)
+      await expect(title).toHaveCSS('border-radius', '13px')
+      await expect.poll(() => title.evaluate(el => getComputedStyle(el, '::after').backgroundImage))
+        .toMatch(/repeating-radial-gradient/)
+    }
     const section = editor.locator('h2')
     await expect(section).toHaveCSS('color', 'rgb(33, 62, 50)')
     await expect(section).toHaveCSS('background-image', /radial-gradient/)

@@ -1,5 +1,12 @@
 {
   "largeFile": {
+    "searchScanning": "Pesquisando em todo o documento…",
+    "searchRegexScope": "Usar consulta como RegEx (correspondência dentro de cada linha)",
+    "searchLongLine": "Uma linha é longa demais para pesquisa com expressão regular. Use uma pesquisa de texto.",
+    "searchFailed": "Não foi possível concluir a pesquisa no documento.",
+    "locating": "A carregar a posição no documento…",
+    "replacementScan": "A pesquisar no documento… {percent}%",
+    "replacementApply": "A aplicar substituições…",
     "editLimit": "Salve as alterações pendentes antes de adicionar mais texto.",
     "reopen": "O arquivo foi alterado no disco. Abra-o novamente para carregar a versão atual.",
     "exportLimit": "O documento é grande demais para ser exportado por completo em HTML ou PDF."
@@ -426,6 +433,20 @@
     "caseSensitive": "Sensível a Maiúsculas",
     "wholeWord": "Selecionar palavra inteira",
     "useRegex": "Usar consulta como RegEx",
+    "regexShort": "Regex",
+    "jump": "Ir",
+    "jumpToMatch": "Ir para uma ocorrência",
+    "jumpCurrent": "Ocorrência atual: {current}. Ir para uma ocorrência",
+    "jumpRange": "Intervalo 1–{count} · Pressione Enter para ir",
+    "jumpScanningHint": "Até agora foram encontradas {count} ocorrências. Digite um número maior para ir até ela assim que for encontrada.",
+    "jumpInvalid": "Digite um número inteiro entre 1 e {count}.",
+    "jumpPositiveInteger": "Digite um número inteiro positivo.",
+    "jumpWaiting": "Pesquisando em todo o documento. A ocorrência {target} será exibida assim que for encontrada.",
+    "jumpLocating": "Localizando a ocorrência {target}…",
+    "jumpMissing": "A ocorrência {target} não foi encontrada. O documento contém {count} ocorrências.",
+    "jumpCancel": "Cancelar o salto",
+    "jumpCompleted": "A ocorrência {target} foi exibida.",
+    "scanCount": "Pesquisando em todo o documento · {count} ocorrências",
     "replacementPlaceholder": "Substituição",
     "replaceAll": "Substituir Todos",
     "replaceSingle": "Substituir Um",
@@ -468,6 +489,7 @@
       "resizeOpenedFiles": "Redimensionar a lista de arquivos abertos"
     },
     "toc": {
+      "unavailable": "Não foi possível carregar o esquema",
       "expand": "Expandir sumário",
       "collapse": "Recolher sumário",
       "empty": "Sem títulos",
@@ -1296,6 +1318,7 @@
     "sendFailed": "Não foi possível enviar a mensagem. Verifique a conversa e tente novamente."
   },
   "drawing": {
+    "embeddedChanged": "O documento foi alterado no disco ou não foi possível encontrar o desenho original. As alterações ao desenho continuam abertas no editor.",
     "insert": "Inserir desenho do Excalidraw",
     "openInTab": "Abrir num separador",
     "new": "Novo desenho do Excalidraw",

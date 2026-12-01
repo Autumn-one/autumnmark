@@ -1,5 +1,12 @@
 {
   "largeFile": {
+    "searchScanning": "전체 문서 검색 중…",
+    "searchRegexScope": "정규식으로 쿼리 사용(줄 단위 일치)",
+    "searchLongLine": "정규식으로 검색하기에 너무 긴 줄이 있습니다. 일반 텍스트 검색을 사용하세요.",
+    "searchFailed": "문서 검색을 완료하지 못했습니다.",
+    "locating": "문서의 이동 위치를 불러오는 중…",
+    "replacementScan": "문서 검색 중… {percent}%",
+    "replacementApply": "바꾸기 적용 중…",
     "editLimit": "텍스트를 더 추가하기 전에 변경 사항을 저장하세요.",
     "reopen": "디스크의 파일이 변경되었습니다. 현재 버전을 불러오려면 파일을 다시 여세요.",
     "exportLimit": "문서가 너무 커서 전체를 HTML 또는 PDF로 내보낼 수 없습니다."
@@ -426,6 +433,20 @@
     "caseSensitive": "대소문자 구분",
     "wholeWord": "전체 단어 선택",
     "useRegex": "정규식으로 쿼리 사용",
+    "regexShort": "정규식",
+    "jump": "이동",
+    "jumpToMatch": "검색 결과 번호로 이동",
+    "jumpCurrent": "현재 {current}번째 결과. 검색 결과 번호로 이동",
+    "jumpRange": "범위 1~{count} · Enter 키로 이동",
+    "jumpScanningHint": "현재까지 {count}개를 찾았습니다. 더 큰 번호를 입력하면 해당 결과를 찾는 즉시 이동합니다.",
+    "jumpInvalid": "1~{count} 사이의 정수를 입력하세요.",
+    "jumpPositiveInteger": "양의 정수를 입력하세요.",
+    "jumpWaiting": "전체 문서를 검색 중입니다. {target}번째 결과를 찾으면 이동합니다.",
+    "jumpLocating": "{target}번째 결과로 이동 중…",
+    "jumpMissing": "{target}번째 결과가 없습니다. 문서에서 일치하는 결과는 총 {count}개입니다.",
+    "jumpCancel": "이동 취소",
+    "jumpCompleted": "{target}번째 결과로 이동했습니다.",
+    "scanCount": "전체 문서 검색 중 · {count}개 찾음",
     "replacementPlaceholder": "바꿀 내용",
     "replaceAll": "모두 바꾸기",
     "replaceSingle": "하나 바꾸기",
@@ -468,6 +489,7 @@
       "resizeOpenedFiles": "열린 파일 목록 크기 조절"
     },
     "toc": {
+      "unavailable": "개요를 불러올 수 없습니다",
       "expand": "목차 펼치기",
       "collapse": "목차 접기",
       "empty": "제목 없음",
@@ -1296,6 +1318,7 @@
     "sendFailed": "메시지를 보내지 못했습니다. 대화를 확인하고 다시 시도하세요."
   },
   "drawing": {
+    "embeddedChanged": "디스크의 문서가 변경되었거나 원본 그림을 찾을 수 없습니다. 그림의 편집 내용은 편집기에 그대로 남아 있습니다.",
     "insert": "Excalidraw 그림 삽입",
     "openInTab": "탭에서 열기",
     "new": "새 Excalidraw 그림",

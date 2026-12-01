@@ -785,7 +785,7 @@ export class Editor {
         return this.transactions.apply(operation, { ...options, selection, source, view: 'rebuild' });
     }
 
-    setContent(content: TState[] | string, autoFocus = false, reusePreviewBlocks = false) {
+    setContent(content: TState[] | string, autoFocus = false, reusePreviewBlocks = false, overlap?: { previous: number; next: number }) {
         this.textDrag?.cancel(false);
         this.transactions.assertStandalone();
         this.transactions.cancel();
@@ -797,7 +797,7 @@ export class Editor {
             this._isComposing = false;
             const previous = reusePreviewBlocks ? this.jsonState.rawState : undefined;
             this.jsonState.setContent(content);
-            this.scrollPage!.updateState(this.jsonState.rawState as TState[], previous);
+            this.scrollPage!.updateState(this.jsonState.rawState as TState[], previous, overlap);
             this.history.clear();
             this.searchModule.reset();
             if (autoFocus)

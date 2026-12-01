@@ -25,6 +25,8 @@ import { EXTENSION_HASN, PANDOC_EXTENSIONS, URL_REG } from '../../config'
 import { normalizeAndResolvePath, resolveLocalLinkTarget, writeFile, writeFileChunks } from '../../filesystem'
 import { expandDiskVideos } from '../../filesystem/diskVideo'
 import { diskVideoReferences } from '@shared/diskVideo'
+import { renderBufferedPDF, renderExportPDF } from '../../filesystem/pdfExport'
+import type { BufferedPdfRequest } from '@shared/types/pdfExport'
 
 import { documentWrites } from '../../filesystem/documentWrites'
 import { getPath } from '../../utils'
@@ -43,6 +45,7 @@ import type { PandocExportPayload, TabOptions } from '@shared/types/files'
 export interface ManagedFileActions {
   rename(id: string, pathname: string): Promise<void>
   move(id: string): Promise<void>
+  bufferedPdfSource(id: string, draft: string): { pathname: string; text: () => AsyncIterable<string> } | undefined
 }
 export type ManagedFileActionsProvider = (sender: WebContents) => ManagedFileActions | undefined
 let managedFileActions: ManagedFileActionsProvider = () => undefined
@@ -99,6 +102,7 @@ interface ExportPayload {
   pathname?: string
   title?: string
   pageOptions?: PageOptions
+  bufferedPdf?: BufferedPdfRequest
 }
 
 /** A title or heading can carry a slash, a basename what the OS refuses; empty is `Untitled`. */
@@ -106,11 +110,22 @@ const sanitizeFilename = (name?: string): string =>
   (name || '').replace(/[/\\:*?"<>|]/g, '-').trim() || 'Untitled'
 
 const handleResponseForExport = async(e: IpcMainEvent, payload: ExportPayload): Promise<void> => {
-  const { type, content, pathname, title, pageOptions } = payload
+  const { type, content, title, pageOptions, bufferedPdf } = payload
   const win = BrowserWindow.fromWebContents(e.sender)
   if (!win) {
     return
   }
+  let buffer: ReturnType<ManagedFileActions['bufferedPdfSource']>
+  if (type === 'pdf' && bufferedPdf) {
+    try {
+      buffer = managedFileActions(e.sender)?.bufferedPdfSource(bufferedPdf.documentId, bufferedPdf.draft)
+      if (!buffer) throw new Error('The selected document is no longer available')
+    } catch (error) {
+      win.webContents.send('mt::show-notification', { title: 'Export failure', type: 'error', message: String(error) })
+      return
+    }
+  }
+  const pathname = buffer?.pathname ?? payload.pathname
   const extension = (EXTENSION_HASN as Record<string, string>)[type]
   const dirname = pathname ? path.dirname(pathname) : getPath('documents')
   const nakedFilename = sanitizeFilename(pathname ? path.basename(pathname, '.md') : title)
@@ -132,7 +147,9 @@ const handleResponseForExport = async(e: IpcMainEvent, payload: ExportPayload): 
           generateDocumentOutline: true
         }
         Object.assign(options, getPdfPageOptions(pageOptions))
-        const data = await win.webContents.printToPDF(options)
+        const data = buffer && bufferedPdf ? await renderBufferedPDF(buffer.text, {
+          ...bufferedPdf, options: { ...bufferedPdf.options, documentPath: buffer.pathname }
+        }, options) : content ? await renderExportPDF(content, options) : await win.webContents.printToPDF(options)
         removePrintServiceFromWindow(win)
         await writeFile(filePath, data, extension, 'binary')
       } else {

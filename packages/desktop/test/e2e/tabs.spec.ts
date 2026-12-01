@@ -135,7 +135,7 @@ test.describe('Tab management', () => {
         const newFileLabel = closeWith === 'button' ? '新建文件' : 'New File'
         const newFileButton = welcome.getByRole('button', { name: newFileLabel, exact: true })
         if (closeWith === 'button') {
-          await expect(newFileButton).toHaveCSS('background-color', 'rgb(101, 71, 184)')
+          await expect(newFileButton).toHaveCSS('background-color', 'rgb(16, 122, 102)')
         }
         await newFileButton.click()
         await expect(lastPage.locator(tabSelector)).toHaveCount(1)

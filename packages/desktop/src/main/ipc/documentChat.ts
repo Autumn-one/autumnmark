@@ -132,6 +132,7 @@ export function registerDocumentChat(app: Accessor, savedSettings: (id: string) 
       throw new Error('invalidRequest')
     }
     if (document !== undefined && (!document || typeof document.markdown !== 'string' ||
+      (document.scope !== undefined && document.scope !== 'viewport') ||
       typeof document.pathname !== 'string' || typeof document.id !== 'string' || typeof document.filename !== 'string')) {
       throw new Error('invalidRequest')
     }
@@ -169,7 +170,8 @@ export function registerDocumentChat(app: Accessor, savedSettings: (id: string) 
       }
       const { capturePreview, sawDocument, ...answer } = reply
       const completed: DocumentChatTurn = {
-        ...turn, ...answer, ...(capturePreview && previewDocumentId ? { capture: { documentId: previewDocumentId } } : {})
+        ...turn, ...answer, documentScope: sawDocument ? document?.scope ?? 'full' : undefined,
+        ...(capturePreview && previewDocumentId ? { capture: { documentId: previewDocumentId } } : {})
       }
       const documentTarget: DocumentChatTarget | undefined = document
         ? { id: document.id, pathname: document.pathname, filename: document.filename }

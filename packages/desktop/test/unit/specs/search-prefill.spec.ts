@@ -40,8 +40,8 @@ const loadComponent = (deps: Record<string, unknown>) => {
     'exports',
     'module',
     `const { _defineComponent, ref, computed, watch, onMounted, onBeforeUnmount,
-      nextTick, bus, FindCaseIcon, FindWordIcon, FindRegexIcon, useEditorStore,
-      storeToRefs, useI18n, debounce, escapeRegExp, ArrowDown, ArrowUp, Close, RefreshRight, Switch, IconTooltip } = __deps
+      nextTick, useId, bus, FindCaseIcon, FindWordIcon, FindRegexIcon, useEditorStore,
+      storeToRefs, useI18n, debounce, escapeRegExp, ArrowDown, ArrowUp, Check, Close, RefreshRight, Switch, IconTooltip } = __deps
     ${js}
     return module.exports`
   ) as (deps: Record<string, unknown>, exports: object, module: object) => {
@@ -64,6 +64,7 @@ const makeBindings = () => {
     computed,
     watch,
     nextTick,
+    useId: () => 'search-test',
     onMounted: () => {},
     onBeforeUnmount: () => {},
     bus: { on: () => {}, off: () => {}, emit: vi.fn() },
@@ -72,13 +73,14 @@ const makeBindings = () => {
     FindRegexIcon: {},
     ArrowDown: {},
     ArrowUp: {},
+    Check: {},
     Close: {},
     RefreshRight: {},
     Switch: {},
     IconTooltip: {},
     useEditorStore: () => new Proxy({}, { get: () => () => {} }),
     storeToRefs: () => ({ currentFile }),
-    useI18n: () => ({ t: (k: string) => k }),
+    useI18n: () => ({ t: (k: string) => k, locale: ref('en') }),
     debounce: (fn: (...a: unknown[]) => unknown) => Object.assign(fn, { cancel: vi.fn(), flush: vi.fn() })
   }
   const comp = loadComponent(deps)

@@ -10,9 +10,10 @@
     />
     <div class="container">
       <div
+        id="buffered-document-body"
         ref="documentBody"
         class="document-body"
-        :class="{ 'split-view': showSplitPreview, 'source-right': splitSourcePosition === 'right', 'split-resizing': splitResizing, 'large-file-document': !!largeFile }"
+        :class="{ 'split-view': showSplitPreview, 'source-right': splitSourcePosition === 'right', 'split-resizing': splitResizing, 'large-file-document': !!largeFile && largeFile.bufferedViewportPartial !== false }"
         :style="{ '--split-source-ratio': splitSourceRatio }"
         :data-document-id="store.currentFile?.id"
       >
@@ -30,7 +31,10 @@
           @edit-embedded-image="handleImage"
           @large-file-source-window="showLargeFileSource"
           @large-file-source-text="largeFileMarkdown = $event"
+          @large-file-select-source="selectBufferedSource"
           @large-file-progress="showLargeFileProgress"
+          @large-file-seeking="showLargeFileSeeking"
+          @large-file-mounted="showLargeFileMounted"
         />
         <source-code
           v-if="sourceCode && !currentDrawing"
@@ -44,8 +48,13 @@
           @edit-embedded-image="handleImage"
           @large-file-scroll="renderedEditor?.scrollLargeFileSource($event)"
           @large-file-edit="editLargeFileSource"
+          @large-file-selection="rememberLargeFileSelection"
           @large-file-keydown="renderedEditor?.largeFileKeydown($event)"
-          @large-file-composition="renderedEditor?.largeFileComposition($event)"
+          @large-file-before-input="renderedEditor?.largeFileBeforeInput($event)"
+          @large-file-clipboard="renderedEditor?.largeFileClipboard($event)"
+          @large-file-select-all="renderedEditor?.largeFileSelectAll()"
+          @large-file-pointer-down="renderedEditor?.largeFilePointerDown($event)"
+          @large-file-composition="forwardBufferedComposition"
           @large-file-scroll-interaction="renderedEditor?.takeLargeFileScrollControl()"
           @large-file-undo="renderedEditor?.undoLargeFile($event)"
         />
@@ -57,7 +66,8 @@
           :markdown="largeFile ? (activeSourceWindow ? largeFileMarkdown : '') : markdown"
           :text-direction="textDirection"
           :get-source-view="sourceEditor?.getScrollView"
-          :large-file-first-page="activeSourceWindow?.firstPage"
+          :large-file-starts-document="activeSourceWindow?.startsDocument"
+          :large-file-syntax="activeSourceWindow?.syntax"
           :large-file-revision="activeSourceWindow?.revision"
           :large-file-at-end="activeSourceWindow?.end"
           @wheel.capture.passive="renderedEditor?.takeLargeFileScrollControl()"
@@ -93,23 +103,60 @@
             :insert="(path, content) => insertDrawing(file.id, path, content)"
           />
         </template>
+        <div
+          v-if="!loadingTab && !bufferedOpening && seekingFile"
+          class="document-loading document-seeking"
+          role="status"
+        >
+          <div class="document-seeking-message">
+            <span
+              class="document-seeking-spinner"
+              aria-hidden="true"
+            />
+            <span>{{ t('largeFile.locating') }}</span>
+          </div>
+        </div>
       </div>
       <div
-        v-if="largeFile && !preferences.hideScrollbar"
+        v-if="largeFile && largeFile.bufferedViewportPartial !== false && !preferences.hideScrollbar"
         :key="largeFile.id"
-        ref="largeFileScrollbar"
-        class="large-file-scrollbar"
-        aria-hidden="true"
-        @scroll.passive="scrollLargeFile"
+        class="large-file-scroll-track"
       >
-        <div />
+        <div
+          ref="largeFileScrollbar"
+          class="large-file-scrollbar"
+          aria-hidden="true"
+          @scroll.passive="scrollLargeFile"
+          @scrollend="renderedEditor?.finishLargeFileSeek()"
+        >
+          <div />
+        </div>
+        <div
+          class="large-file-scroll-control"
+          role="scrollbar"
+          tabindex="0"
+          aria-controls="buffered-document-body"
+          aria-orientation="vertical"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          :aria-label="largeFile.filename"
+          :aria-valuenow="Math.round(scrollProgress * 100)"
+          @pointerdown="startScrollbarDrag"
+          @pointermove="moveScrollbarThumb"
+          @pointerup="releaseScrollbarThumb"
+          @lostpointercapture="finishScrollbarDrag"
+          @keydown="scrollbarKeydown"
+          @wheel.prevent="scrollbarWheel"
+        >
+          <div class="large-file-scroll-thumb" :style="{ top: `calc(${scrollProgress} * (100% - var(--scroll-thumb-height)))` }" />
+        </div>
       </div>
       <div
-        v-if="loadingTab"
-        class="document-loading"
+        v-if="loadingTab || bufferedOpening"
+        class="document-loading document-opening"
         role="status"
       >
-        {{ t('editor.tabs.loadingDocument', { name: loadingTab.filename }) }}
+        {{ t('editor.tabs.loadingDocument', { name: (loadingTab ?? bufferedOpening)?.filename }) }}
       </div>
     </div>
     <div class="editor-footer">
@@ -159,6 +206,8 @@ import DocumentImageStatus from './documentImageStatus.vue'
 import { imageDestinationEdits, isInlineImage } from '@/util/documentImages'
 import { isDrawingPath, isDrawingReference } from '@/util/drawingPaths'
 import type { EditMarkdown } from '@shared/markdownEdits'
+import type { DocumentChatEditor } from '@shared/documentChat'
+import { jsonMarkdownBytes } from '@shared/documentChatContext'
 import { findDocumentImages, type IEmbeddedImageEdit, type IUpdateEmbeddedDrawingParams } from '@muyajs/core'
 import { setSplitTabActivation, useEditorStore, type PrepareTabActivation } from '@/store/editor'
 import { documentVideos } from '@/util/videoAttachments'
@@ -171,10 +220,11 @@ import SourceCode from './sourceCode.vue'
 import TabNotifications from './notifications.vue'
 import { useSplitResize } from './useSplitResize'
 import { drawingEditorTabs } from '@/services/drawingEditors'
-import { LARGE_TAB_MARKDOWN_CHARS } from '@/services/tabPrewarm'
+import { LARGE_TAB_MARKDOWN_CHARS, onTabHover } from '@/services/tabPrewarm'
 import { usePreferencesStore } from '@/store/preferences'
 import type { LargeFileSourceWindow } from './largeFileViewport'
 import type { IFileState } from '@shared/types/files'
+import { usesMarkdownViewport } from '@shared/types/files'
 import type { UserPreferences } from '@shared/types/preferences'
 const DrawingCanvas = defineAsyncComponent(() => import('@/components/drawingCanvas.vue'))
 const SplitPreview = defineAsyncComponent(() => import('./splitPreview.vue'))
@@ -206,20 +256,33 @@ function handleImage(image: IEmbeddedImageEdit, event?: MouseEvent) {
   else open('preview')
 }
 const headingLink = shallowRef<HeadingLinkRequest | null>(null)
+watch(headingLink, request => renderedEditor.value?.requestOutline(!!request && !request.file))
 const store = useEditorStore()
 const preferences = usePreferencesStore()
-const largeFile = computed(() => store.currentFile?.largeFileEdits === undefined ? undefined : store.currentFile)
+const largeFile = computed(() => usesMarkdownViewport(store.currentFile) ? store.currentFile ?? undefined : undefined)
 const largeFileWindow = shallowRef<LargeFileSourceWindow>()
 const activeSourceWindow = computed(() =>
   largeFileWindow.value?.documentId === largeFile.value?.id ? largeFileWindow.value : undefined)
 const largeFileMarkdown = ref('')
 const largeFileScrollbar = ref<HTMLElement | null>(null)
-let scrollProgress = 0
+const seekingFile = shallowRef<IFileState>()
+const mountedBufferedId = ref<string>()
+const bufferedOpening = computed(() => largeFile.value?.id !== mountedBufferedId.value ? largeFile.value : undefined)
+const scrollProgress = ref(0)
+let scrollbarDrag: { pointer: number; offset: number } | undefined
 let appliedScrollbarTop: number | undefined
-watch(() => largeFile.value?.id, () => {
-  scrollProgress = 0
+let pendingOpenSeek: number | undefined
+watch(() => largeFile.value?.id, id => {
+  scrollProgress.value = 0
+  scrollbarDrag = undefined
   appliedScrollbarTop = undefined
-  largeFileWindow.value = undefined
+  pendingOpenSeek = undefined
+  if (largeFileWindow.value?.documentId !== id) largeFileWindow.value = undefined
+  if (seekingFile.value?.id !== id) seekingFile.value = undefined
+  if (mountedBufferedId.value !== id) mountedBufferedId.value = undefined
+}, { flush: 'sync' })
+watch(() => props.sourceCode, () => {
+  if (largeFile.value) mountedBufferedId.value = undefined
 })
 watch(largeFileScrollbar, bar => {
   appliedScrollbarTop = undefined
@@ -230,51 +293,133 @@ function showLargeFileSource(view: LargeFileSourceWindow): void {
   if (view.documentId !== largeFile.value?.id) return
   largeFileMarkdown.value = view.markdown
   largeFileWindow.value = view
+  void nextTick(() => {
+    if (view === largeFileWindow.value && props.sourceCode) showLargeFileMounted(view.documentId)
+  })
+}
+
+function showLargeFileMounted(id: string): void {
+  if (id !== largeFile.value?.id) return
+  mountedBufferedId.value = id
+  if (pendingOpenSeek === undefined) return
+  // The mount event fires before the editor finishes installing its scroll anchors.
+  void nextTick(() => {
+    if (id !== mountedBufferedId.value || pendingOpenSeek === undefined) return
+    const progress = pendingOpenSeek
+    pendingOpenSeek = undefined
+    renderedEditor.value?.seekLargeFile(progress, true)
+  })
 }
 
 function editLargeFileSource(revision: number, markdown: string): void {
   renderedEditor.value?.editLargeFileSource(revision, markdown)
 }
+function selectBufferedSource(start: number, end: number): void {
+  sourceEditor.value?.selectBufferedRange(start, end)
+}
+function forwardBufferedComposition(active: boolean, text?: string): void {
+  renderedEditor.value?.largeFileComposition(active, text)
+}
+
+function rememberLargeFileSelection(revision: number, anchor: number, focus: number): void {
+  renderedEditor.value?.rememberLargeFileSelection(revision, anchor, focus)
+}
 
 function showLargeFileProgress(id: string, progress: number): void {
-  if (id !== largeFile.value?.id) return
-  scrollProgress = progress
+  if (id !== largeFile.value?.id || scrollbarDrag || pendingOpenSeek !== undefined) return
+  scrollProgress.value = progress
   const bar = largeFileScrollbar.value
   if (bar) positionLargeFileScrollbar(bar)
 }
 
+function showLargeFileSeeking(id: string, loading: boolean): void {
+  if (id === largeFile.value?.id) seekingFile.value = loading ? largeFile.value : undefined
+}
+
 function positionLargeFileScrollbar(bar: HTMLElement): void {
-  const top = scrollProgress * (bar.scrollHeight - bar.clientHeight)
+  const top = scrollProgress.value * (bar.scrollHeight - bar.clientHeight)
   if (Math.abs(bar.scrollTop - top) < 1) return
   bar.scrollTop = top
   appliedScrollbarTop = bar.scrollTop
 }
 
-function scrollLargeFile(): void {
+function scrollLargeFile(event: Event): void {
   const bar = largeFileScrollbar.value
-  if (!bar) return
-  const applied = appliedScrollbarTop
+  if (!bar || event.currentTarget !== bar) return
+  if (appliedScrollbarTop !== undefined && Math.abs(bar.scrollTop - appliedScrollbarTop) < 1) return
   appliedScrollbarTop = undefined
-  if (bar.scrollTop === applied) return
   const max = bar.scrollHeight - bar.clientHeight
   if (max <= 0) return
-  scrollProgress = bar.scrollTop / max
-  renderedEditor.value?.seekLargeFile(scrollProgress)
+  seekFromScrollbar(bar.scrollTop / max)
+}
+
+function seekFromScrollbar(progress: number): void {
+  scrollProgress.value = Math.min(Math.max(progress, 0), 1)
+  const bar = largeFileScrollbar.value
+  if (bar) positionLargeFileScrollbar(bar)
+  if (bufferedOpening.value || pendingOpenSeek !== undefined) {
+    pendingOpenSeek = scrollProgress.value
+    return
+  }
+  renderedEditor.value?.seekLargeFile(scrollProgress.value)
+}
+
+function startScrollbarDrag(event: PointerEvent): void {
+  const control = event.currentTarget as HTMLElement
+  const thumb = control.firstElementChild
+  if (event.button !== 0 || !event.isPrimary || !thumb) return
+  const bounds = thumb.getBoundingClientRect()
+  scrollbarDrag = { pointer: event.pointerId, offset: event.target === thumb ? event.clientY - bounds.top : bounds.height / 2 }
+  control.setPointerCapture(event.pointerId)
+  if (event.target !== thumb) moveScrollbarThumb(event)
+}
+
+function moveScrollbarThumb(event: PointerEvent): void {
+  if (scrollbarDrag?.pointer !== event.pointerId) return
+  const control = event.currentTarget as HTMLElement
+  const bounds = control.getBoundingClientRect()
+  const travel = bounds.height - (control.firstElementChild?.getBoundingClientRect().height ?? 0)
+  if (travel <= 0) return
+  const progress = Math.min(Math.max((event.clientY - bounds.top - scrollbarDrag.offset) / travel, 0), 1)
+  if (progress !== scrollProgress.value) seekFromScrollbar(progress)
+}
+
+function releaseScrollbarThumb(event: PointerEvent): void {
+  moveScrollbarThumb(event)
+  finishScrollbarDrag(event)
+}
+
+function finishScrollbarDrag(event: PointerEvent): void {
+  if (scrollbarDrag?.pointer !== event.pointerId) return
+  scrollbarDrag = undefined
+  renderedEditor.value?.finishLargeFileSeek()
+}
+
+function scrollbarKeydown(event: KeyboardEvent): void {
+  const steps: Record<string, number> = { ArrowUp: -0.01, ArrowDown: 0.01, PageUp: -0.1, PageDown: 0.1, Home: -1, End: 1 }
+  if (!Object.hasOwn(steps, event.key)) return
+  event.preventDefault()
+  seekFromScrollbar(scrollProgress.value + steps[event.key])
+}
+
+function scrollbarWheel(event: WheelEvent): void {
+  seekFromScrollbar(scrollProgress.value + Math.sign(event.deltaY) * 0.01)
 }
 const documentBody = ref<HTMLElement | null>(null)
 const loadingTab = computed(() => {
   const id = store.pendingTabSelection?.id
   if (!id) return undefined
   const file = store.tabs.find(tab => tab.id === id)
-  return file && file.markdown.length >= LARGE_TAB_MARKDOWN_CHARS &&
+  return file && (usesMarkdownViewport(file) || file.markdown.length >= LARGE_TAB_MARKDOWN_CHARS) &&
     !isDrawingPath(file.pathname || file.filename) ? file : undefined
 })
 const currentDrawing = computed(() => !!store.currentFile && isDrawingPath(store.currentFile.pathname || store.currentFile.filename))
 const showSplitPreview = computed(() => !!props.splitSourcePosition && props.sourceCode && !currentDrawing.value)
 let focusedSource: HTMLElement | undefined
 // Release inert before file-changed runs. CodeMirror keeps the same input across document swaps.
-watch([documentBody, loadingTab], ([body, loading]) => {
+watch([documentBody, loadingTab, bufferedOpening], ([body, switchingTab, openingBuffer]) => {
   if (!body) return
+  const loading = switchingTab ?? openingBuffer
   if (loading && !body.inert && showSplitPreview.value) {
     const focused = document.activeElement
     if (focused instanceof HTMLElement && body.contains(focused) && focused.closest('.source-code')) {
@@ -307,14 +452,30 @@ const sourceEditor = ref<InstanceType<typeof SourceCode> | null>(null)
 const renderedEditor = ref<InstanceType<typeof Editor> | null>(null)
 const splitPreviewView = ref<InstanceType<typeof SplitPreview> | null>(null)
 const canActivateImmediately = (file: IFileState): boolean =>
-  file.largeFileEdits !== undefined || (props.sourceCode
+  usesMarkdownViewport(file) ? renderedEditor.value?.isBufferedTabReady(file) ?? false : (props.sourceCode
     ? splitPreviewView.value?.canActivateImmediately?.(file) ?? false
     : renderedEditor.value?.canActivateImmediately(file) ?? false)
-const prepareTabActivation: PrepareTabActivation = (file, isPending) => props.sourceCode
-  ? splitPreviewView.value?.prepareTabActivation(file, isPending)
-  : renderedEditor.value?.prepareTabActivation(file, isPending)
-onMounted(() => setSplitTabActivation({ canActivateImmediately, prepareTabActivation }))
-onBeforeUnmount(() => setSplitTabActivation(null))
+const prepareTabActivation: PrepareTabActivation = (file, isPending) => {
+  if (usesMarkdownViewport(file)) return renderedEditor.value?.prewarmBufferedTab(file)
+  return props.sourceCode ? splitPreviewView.value?.prepareTabActivation(file, isPending) :
+    renderedEditor.value?.prepareTabActivation(file, isPending)
+}
+const stopHoverPrewarm = onTabHover(id => {
+  const file = store.tabs.find(tab => tab.id === id)
+  if (file && !store.pendingTabSelection) void renderedEditor.value?.prewarmBufferedTab(file)
+})
+onMounted(() => {
+  setSplitTabActivation({ canActivateImmediately, prepareTabActivation })
+  renderedEditor.value?.setBufferedSourceAccess(
+    () => sourceEditor.value?.getSourceScroller() ?? undefined,
+    (x, y) => sourceEditor.value?.getBufferedPointerOffset(x, y),
+    () => sourceEditor.value?.stopEndFollow()
+  )
+})
+onBeforeUnmount(() => {
+  stopHoverPrewarm()
+  setSplitTabActivation(null)
+})
 const activeEditor = computed(() => props.sourceCode ? sourceEditor.value : renderedEditor.value)
 const readMarkdown = (id: string): string | undefined => activeEditor.value?.readMarkdown(id)
 const drawingInsertion = (id: string) => activeEditor.value?.drawingInsertion(id)
@@ -325,7 +486,30 @@ const editMarkdown: EditMarkdown = (id, prepare, options) => {
 }
 const updateEmbeddedDrawing = (id: string, params: IUpdateEmbeddedDrawingParams): boolean =>
   props.sourceCode ? false : renderedEditor.value?.updateEmbeddedDrawing(id, params) ?? false
-defineExpose({ drawingInsertion, editMarkdown, readMarkdown, updateEmbeddedDrawing })
+const chatEditor: DocumentChatEditor = {
+  async read(id, maxBytes) {
+    const file = store.tabs.find(tab => tab.id === id)
+    if (!file) return
+    const active = id === store.currentFile?.id
+    if (active && usesMarkdownViewport(file)) {
+      if (bufferedOpening.value) return
+      return renderedEditor.value?.readChatMarkdown(id, maxBytes)
+    }
+    if (file.largeFileEdits !== undefined) {
+      return window.electron.ipcRenderer.invoke('mt::large-file::chat-snapshot', id, file.largeFileEdits, maxBytes)
+    }
+    const markdown = (active && !usesMarkdownViewport(file) ? readMarkdown(id) : undefined) ?? file.markdown
+    if (markdown.length > maxBytes || jsonMarkdownBytes(markdown) > maxBytes) return null
+    return markdown
+  },
+  viewport: (id, maxBytes) => renderedEditor.value?.chatViewport(id, maxBytes),
+  async edit(id, before, after, section, isCurrent) {
+    const view = renderedEditor.value
+    if (!view) throw new Error('Document unavailable')
+    return view.editChatMarkdown(id, before, after, section, isCurrent)
+  }
+}
+defineExpose({ drawingInsertion, editMarkdown, readMarkdown, updateEmbeddedDrawing, chatEditor, bufferedOpening })
 const imageCounts = shallowRef({ embedded: 0, pending: 0 })
 const imageCountsCache = new Map<string, { markdown: string; counts: { embedded: number; pending: number } }>()
 const computeImageCounts = (markdown: string): { embedded: number; pending: number } => {
@@ -334,7 +518,7 @@ const computeImageCounts = (markdown: string): { embedded: number; pending: numb
   return { embedded: images.length - pending, pending }
 }
 watch([() => store.currentFile?.id, () => props.markdown], ([id, markdown], previous, onCleanup) => {
-  if (!id || currentDrawing.value || largeFile.value) {
+  if (!id || currentDrawing.value || (largeFile.value && !largeFile.value.bufferedDocumentComplete)) {
     imageCounts.value = { embedded: 0, pending: 0 }
     return
   }
@@ -471,22 +655,49 @@ watch([() => props.sourceCode, () => store.currentFile?.id, () => store.currentF
   }
 }
 .document-body {
+  position: relative;
   flex: 1;
   min-width: var(--editor-min-width);
   container-type: inline-size;
   height: 100%;
   overflow: hidden;
 }
-.large-file-scrollbar {
+.large-file-scroll-track {
+  --scroll-thumb-height: 18px;
+  position: relative;
+  z-index: 4;
   flex: 0 0 8px;
-  overflow: hidden scroll;
+  background: var(--floatHoverColor);
+  user-select: none;
 }
-.large-file-scrollbar::-webkit-scrollbar:vertical {
-  width: 8px;
+.large-file-scrollbar, .large-file-scroll-control {
+  position: absolute;
+  inset: 0;
+}
+.large-file-scrollbar {
+  overflow: hidden scroll;
+  scrollbar-width: none;
 }
 .large-file-scrollbar > div {
   width: 1px;
   height: 8000000px;
+}
+.large-file-scroll-control {
+  touch-action: none;
+}
+.large-file-scroll-control:focus-visible {
+  outline: 1px solid var(--themeColor);
+  outline-offset: -1px;
+}
+.large-file-scroll-thumb {
+  position: absolute;
+  inset-inline: 0;
+  height: var(--scroll-thumb-height);
+  background: var(--editorColor30);
+}
+.large-file-scroll-control:hover .large-file-scroll-thumb,
+.large-file-scroll-control:active .large-file-scroll-thumb {
+  background: var(--editorColor50);
 }
 .large-file-document :deep(.split-preview::-webkit-scrollbar:vertical) {
   display: none;
@@ -541,7 +752,7 @@ watch([() => props.sourceCode, () => store.currentFile?.id, () => store.currentF
 .document-loading {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 3;
   display: grid;
   place-items: center;
   padding: 24px;
@@ -550,6 +761,38 @@ watch([() => props.sourceCode, () => store.currentFile?.id, () => store.currentF
   font-size: 13px;
   overflow-wrap: anywhere;
   text-align: center;
+}
+.document-opening {
+  pointer-events: none;
+}
+.document-loading.document-seeking {
+  background: color-mix(in srgb, var(--editorBgColor) 78%, transparent);
+  color: var(--editorColor);
+  pointer-events: none;
+}
+.document-seeking-message {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--floatBgColor);
+  box-shadow: var(--floatShadow);
+}
+.document-seeking-spinner {
+  flex: 0 0 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid var(--editorColor30);
+  border-top-color: var(--editorColor);
+  border-radius: 50%;
+  animation: document-seeking-spin 0.8s linear infinite;
+}
+@keyframes document-seeking-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .document-seeking-spinner { animation: none; }
 }
 </style>
 

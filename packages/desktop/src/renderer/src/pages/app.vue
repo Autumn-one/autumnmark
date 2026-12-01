@@ -13,6 +13,8 @@
         ref="sideBar"
         :read-markdown="readMarkdown"
         :edit-markdown="editMarkdown"
+        :chat-editor="chatEditor"
+        :chat-document-loading="!!editorView?.bufferedOpening"
         @theme-preview="setThemePreview"
         @open-history="preferredHistoryType = 'document'"
       />
@@ -98,6 +100,7 @@ import EditorWithTabs from '@/components/editorWithTabs/index.vue'
 import BatchMediaDialog from '@/components/batchMediaDialog.vue'
 import { batchMediaTarget } from '@/contextMenu/batchMedia'
 import { applyMarkdownEdits, type EditMarkdown } from '@shared/markdownEdits'
+import type { DocumentChatEditor } from '@shared/documentChat'
 import { t } from '@/i18n'
 import TitleBar from '@/components/titleBar/index.vue'
 import SideBar from '@/components/sideBar/index.vue'
@@ -136,6 +139,14 @@ const DrawingCanvas = defineAsyncComponent(() => import('@/components/drawingCan
 const mainStore = useMainStore()
 const editorView = ref<InstanceType<typeof EditorWithTabs>>()
 const readMarkdown = (id: string): string | undefined => editorView.value?.readMarkdown(id)
+const chatEditor: DocumentChatEditor = {
+  read: async(id, maxBytes) => editorView.value?.chatEditor.read(id, maxBytes),
+  viewport: (id, maxBytes) => editorView.value?.chatEditor.viewport(id, maxBytes),
+  async edit(id, before, after, section, isCurrent) {
+    if (!editorView.value) throw new Error('Document unavailable')
+    return editorView.value.chatEditor.edit(id, before, after, section, isCurrent)
+  }
+}
 const editMarkdown: EditMarkdown = (id, prepare, options) => {
   if (!editorView.value) throw new Error(t('batchMedia.changed'))
   editorView.value.editMarkdown(id, prepare, options)

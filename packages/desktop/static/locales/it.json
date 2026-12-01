@@ -1,5 +1,12 @@
 {
   "largeFile": {
+    "searchScanning": "Ricerca in tutto il documento…",
+    "searchRegexScope": "Usa espressioni regolari (corrispondenze all’interno di ogni riga)",
+    "searchLongLine": "Una riga è troppo lunga per la ricerca con espressioni regolari. Usa una ricerca testuale.",
+    "searchFailed": "Non è stato possibile completare la ricerca nel documento.",
+    "locating": "Caricamento della posizione nel documento…",
+    "replacementScan": "Ricerca nel documento… {percent}%",
+    "replacementApply": "Applicazione delle sostituzioni…",
     "editLimit": "Salva le modifiche in sospeso prima di aggiungere altro testo.",
     "reopen": "Il file è cambiato sul disco. Riaprilo per caricare la versione corrente.",
     "exportLimit": "Il documento è troppo grande per un’esportazione completa in HTML o PDF."
@@ -426,6 +433,20 @@
     "caseSensitive": "Maiuscole/Minuscole",
     "wholeWord": "Seleziona l’intera parola",
     "useRegex": "Usa espressioni regolari",
+    "regexShort": "Regex",
+    "jump": "Vai",
+    "jumpToMatch": "Vai a una corrispondenza",
+    "jumpCurrent": "Corrispondenza attuale: {current}. Vai a una corrispondenza",
+    "jumpRange": "Da 1 a {count} · Premi Invio per andare",
+    "jumpScanningHint": "Finora sono state trovate {count} corrispondenze. Puoi immettere un numero più alto per andarci quando verrà trovato.",
+    "jumpInvalid": "Immetti un numero intero da 1 a {count}.",
+    "jumpPositiveInteger": "Immetti un numero intero positivo.",
+    "jumpWaiting": "Ricerca in tutto il documento. Si passerà alla corrispondenza {target} non appena sarà trovata.",
+    "jumpLocating": "Individuazione della corrispondenza {target}…",
+    "jumpMissing": "Corrispondenza {target} non trovata. Il documento contiene {count} corrispondenze.",
+    "jumpCancel": "Annulla il salto",
+    "jumpCompleted": "Corrispondenza {target} raggiunta.",
+    "scanCount": "Ricerca in tutto il documento · {count} corrispondenze",
     "replacementPlaceholder": "Sostituisci",
     "replaceAll": "Sostituisci tutto",
     "replaceSingle": "Sostituzione singola",
@@ -468,6 +489,7 @@
       "sessionSaveFailed": "Impossibile salvare la sessione"
     },
     "toc": {
+      "unavailable": "Impossibile caricare la struttura",
       "expand": "Espandi sommario",
       "collapse": "Comprimi sommario",
       "empty": "Nessuna intestazione",
@@ -1296,6 +1318,7 @@
     "sendFailed": "Impossibile inviare il messaggio. Controlla la conversazione e riprova."
   },
   "drawing": {
+    "embeddedChanged": "Il documento è cambiato su disco oppure non è stato possibile trovare il disegno originale. Le modifiche al disegno sono ancora aperte nell’editor.",
     "insert": "Inserisci disegno Excalidraw",
     "openInTab": "Apri in una scheda",
     "new": "Nuovo disegno Excalidraw",

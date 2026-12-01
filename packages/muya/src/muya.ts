@@ -457,6 +457,19 @@ export class Muya {
         this._refreshReadingPresentation();
     }
 
+    /** The matching source anchors let a host retain the live blocks shared by two viewports. */
+    updateViewportContent(
+        state: TState[],
+        overlap?: { previous: number; next: number },
+        outside?: { before: readonly TState[]; after: readonly TState[] },
+    ): void {
+        const { inlineEngine } = this.editor;
+        const revision = inlineEngine.referenceContextRevision;
+        inlineEngine.setViewportReferenceDefinitions(outside?.before ?? [], outside?.after ?? []);
+        const canRetain = !!overlap && inlineEngine.referenceContextRevision === revision;
+        this.runDocumentUpdate(() => this.editor.setContent(state, false, canRetain, canRetain ? overlap : undefined));
+    }
+
     /** Apply parsed source to a read-only pane, keeping blocks unaffected by small edits. */
     updatePreviewContent(state: TState[]): void {
         if (!this.isReadOnly)

@@ -1,4 +1,5 @@
 import type { IRenderedScrollAnchor } from '@muyajs/core'
+import type { BufferedSaveProjection } from '../largeFile'
 
 // Core file/tab/document shapes shared between main and renderer.
 
@@ -66,8 +67,14 @@ export interface IFileState {
   pathname: string
   markdown: string
   largeFileEdits?: string
+  bufferedMemory?: boolean
+  bufferedContentRevision?: number
+  bufferedDocumentComplete?: boolean
+  bufferedViewportPartial?: boolean
   largeFileSaving?: boolean
   largeFileVersion?: string
+  bufferedSaveProjection?: BufferedSaveProjection
+  bufferedHistoryRebasing?: boolean
   largeFilePage?: number
   isSaved: boolean
   encoding: FileEncoding
@@ -87,6 +94,10 @@ export interface IFileState {
   // Muya block tree; only populated for the actively edited tab.
   blocks?: unknown
   isMixedLineEndings?: boolean
+}
+
+export function usesMarkdownViewport(file: IFileState | null | undefined): boolean {
+  return !!file && (file.largeFileEdits !== undefined || !!file.bufferedMemory)
 }
 
 export interface FileNotification {
@@ -221,5 +232,5 @@ export interface SaveFormatState {
 /** Raw on-disk bytes observed before editing; differs from the normalized editor hash. */
 export type DiskBaseline =
   | { exists: false }
-  | { exists: true; sizeBytes: number; mtimeMs: number; rawSha256: string; fileVersion?: never }
-  | { exists: true; sizeBytes: number; mtimeMs: number; fileVersion: string; rawSha256?: never }
+  | { exists: true; sizeBytes: number; mtimeMs: number; rawSha256: string; fileVersion?: never; diskVersion?: never }
+  | { exists: true; sizeBytes: number; mtimeMs: number; fileVersion: string; diskVersion?: string; rawSha256?: never }

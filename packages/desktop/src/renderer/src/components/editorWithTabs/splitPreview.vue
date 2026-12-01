@@ -38,7 +38,10 @@ import { useEditorStore, type PrepareTabActivation } from '@/store/editor'
 import { usePreferencesStore } from '@/store/preferences'
 import { documentVideos } from '@/util/videoAttachments'
 import type { IFileState } from '@shared/types/files'
+import { usesMarkdownViewport } from '@shared/types/files'
 import bus from '@/bus'
+import type { ViewportSyntax } from './largeFileViewport'
+import { sourceOffsetsWithoutPrefix, withOrderedListStart } from './largeFileText'
 import { synchronizeSplitScroll, type SourceScrollView, type SplitPreviewPosition } from './splitScroll'
 
 const props = defineProps<{
@@ -47,7 +50,8 @@ const props = defineProps<{
   markdown: string
   textDirection: string
   getSourceView?: (id: string) => SourceScrollView | undefined
-  largeFileFirstPage?: number
+  largeFileStartsDocument?: boolean
+  largeFileSyntax?: ViewportSyntax
   largeFileRevision?: number
   largeFileAtEnd?: boolean
 }>()
@@ -64,6 +68,8 @@ let scrollSync: ReturnType<typeof synchronizeSplitScroll> | undefined
 let syncDocumentId: string | undefined
 let renderedDocumentId: string | undefined
 let renderedMarkdown: string | undefined
+let renderedSyntax: ViewportSyntax | undefined
+let renderedSourceRevision: number | undefined
 let positionedSourceRevision: number | undefined
 let renderGeneration = 0
 let cancelPreparation: (() => void) | undefined
@@ -121,7 +127,7 @@ const contextFor = (id: string, pathname?: string | null) => ({
 })
 const documentContext = computed(() => contextFor(props.documentId, props.pathname))
 const parserOptions = (options: Partial<IMuyaOptions>) => getMarkdownToStateOptions(
-  props.largeFileFirstPage === undefined ? options : { ...options, frontMatter: props.largeFileFirstPage === 0 }
+  props.largeFileStartsDocument === undefined ? options : { ...options, frontMatter: props.largeFileStartsDocument }
 )
 
 function canActivateImmediately(file: IFileState): boolean {
@@ -195,6 +201,7 @@ watch([sourceView, viewport], ([source, element], _, onCleanup) => {
   const saved = previewTabs.get(id)
   const position = saved?.markdown === props.markdown ? saved.position : undefined
   const anchor = saved?.anchor
+  if (position && props.largeFileRevision !== undefined) positionedSourceRevision = props.largeFileRevision
   const sync = synchronizeSplitScroll(source, element,
     () => renderedDocumentId === id && props.documentId === id && renderedMarkdown === props.markdown, {
       initialPosition: position ? {
@@ -218,8 +225,12 @@ watch([sourceView, viewport], ([source, element], _, onCleanup) => {
 onMounted(() => {
   if (!container.value) return
   const { markdown } = props
+  const prefix = props.largeFileSyntax?.prefix ?? ''
   const initial = markdown.length < LARGE_TAB_MARKDOWN_CHARS
-    ? parseMarkdownWithSourceOffsets(markdown, parserOptions(renderingOptions.value)) : undefined
+    ? parseMarkdownWithSourceOffsets(prefix + markdown, parserOptions(renderingOptions.value)) : undefined
+  const initialOrder = props.largeFileSyntax?.orderedList
+  if (initial && initialOrder && initial.state[initialOrder.index])
+    initial.state[initialOrder.index] = withOrderedListStart(initial.state[initialOrder.index], initialOrder.start, initialOrder.quoteDepth)
   preview = new Muya(container.value, {
     ...renderingOptions.value,
     json: initial?.state,
@@ -240,13 +251,15 @@ onMounted(() => {
       playback: (src, id) => documentVideos(id ?? props.documentId).playback(src)
     }
   })
+  if (props.largeFileSyntax)
+    preview.editor.inlineEngine.setViewportReferenceDefinitions(props.largeFileSyntax.before, props.largeFileSyntax.after)
   if (initial) preview.bindActiveDocument(props.documentId, markdown, documentContext.value)
   preview.init({ focus: false, plugins: false })
-  if (initial) setScrollMap(props.documentId, markdown, parserOptions(preview.options), initial.offsets)
+  if (initial) setScrollMap(props.documentId, markdown, parserOptions(preview.options), sourceOffsetsWithoutPrefix(initial.offsets, prefix))
   else void renderMarkdown(markdown)
   prewarmScheduler = new TabPrewarmScheduler({
     getMuya: () => preview ?? null,
-    getTabs: () => editorStore.tabs.filter(tab => tab.largeFileEdits === undefined),
+    getTabs: () => editorStore.tabs.filter(tab => !usesMarkdownViewport(tab)),
     getActiveTabId: () => editorStore.currentFile?.id ?? null,
     isTabPending: () => !!editorStore.pendingTabSelection,
     isSuspended: () => renderedDocumentId !== props.documentId,
@@ -267,13 +280,38 @@ async function renderMarkdown(markdown: string, force = false) {
   const view = preview
   if (!view) return
   const id = props.documentId
+  const file = editorStore.tabs.find(tab => tab.id === id)
+  if (usesMarkdownViewport(file) && props.largeFileRevision === undefined) return
   const context = documentContext.value
   const switching = id !== renderedDocumentId
   const options = parserOptions(view.options)
+  const syntax = props.largeFileSyntax
   const saved = force ? undefined : scrollMapFor(id, markdown, options)
   const generation = ++renderGeneration
   cancelPreparation?.()
   cancelPreparation = undefined
+  if (syntax) {
+    const input = syntax.prefix + markdown
+    const parsed = input.length >= LARGE_TAB_MARKDOWN_CHARS ? await parser.parse(input, options, 'preview') : undefined
+    if (generation !== renderGeneration || props.documentId !== id || props.markdown !== markdown || props.largeFileSyntax !== syntax)
+      return
+    const result = parsed?.offsets ? { state: parsed.state, offsets: parsed.offsets } : parseMarkdownWithSourceOffsets(input, options)
+    const state = result.state.slice()
+    const order = syntax.orderedList
+    if (order && state[order.index]) state[order.index] = withOrderedListStart(state[order.index], order.start, order.quoteDepth)
+    view.bindActiveDocument(id, markdown, context)
+    if (renderedDocumentId === id && renderedSyntax === syntax && renderedSourceRevision === props.largeFileRevision)
+      view.updatePreviewContent(state)
+    else
+      view.updateViewportContent(state, undefined, syntax)
+    renderedSyntax = syntax
+    renderedSourceRevision = props.largeFileRevision
+    setScrollMap(id, markdown, options, sourceOffsetsWithoutPrefix(result.offsets, syntax.prefix))
+    return
+  }
+  view.editor.inlineEngine.setViewportReferenceDefinitions([], [])
+  renderedSyntax = undefined
+  renderedSourceRevision = undefined
   const document = { id, markdown, context, readOnly: true, scrollTop: 0, deferInitialOffscreenLayout: true }
   const activate = (offsets: Array<number | null>) => {
     const previousId = renderedDocumentId
@@ -352,12 +390,14 @@ watch(renderingOptions, options => {
   preview.setOptions(options)
   void renderMarkdown(props.markdown, true)
 })
-watch(() => props.largeFileRevision, revision => {
-  if (revision === undefined || renderedDocumentId !== props.documentId || renderedMarkdown !== props.markdown) return
-  scrollSync?.positionFromSource(props.largeFileAtEnd)
+watch([() => props.largeFileRevision, () => props.largeFileAtEnd], ([revision, atEnd], [, previousEnd]) => {
+  if (revision === undefined || positionedSourceRevision === revision && atEnd === previousEnd ||
+    renderedDocumentId !== props.documentId || renderedMarkdown !== props.markdown) return
+  scrollSync?.positionFromSource(atEnd)
   positionedSourceRevision = revision
 }, { flush: 'post' })
-watch([() => props.documentId, () => props.markdown], ([id, markdown], [previousId], onCleanup) => {
+watch([() => props.documentId, () => props.markdown, () => props.largeFileSyntax, () => props.largeFileRevision],
+  ([id, markdown, syntax, revision], [previousId, , previousSyntax, previousRevision], onCleanup) => {
   if (id !== previousId) {
     rememberPreviewPosition()
     previewPositioned.value = false
@@ -365,9 +405,13 @@ watch([() => props.documentId, () => props.markdown], ([id, markdown], [previous
     void renderMarkdown(markdown)
     return
   }
+  if (syntax && revision !== previousRevision) {
+    void renderMarkdown(markdown)
+    return
+  }
   // Coalesce keystrokes before rebuilding the read-only block tree.
   const refresh = setTimeout(() => {
-    if (renderedMarkdown !== markdown) void renderMarkdown(markdown)
+    if (renderedMarkdown !== markdown || syntax !== previousSyntax) void renderMarkdown(markdown)
   }, 120)
   onCleanup(() => clearTimeout(refresh))
 })

@@ -1,6 +1,7 @@
-import { app, BrowserWindow, dialog, ipcMain, screen, type WebContents } from 'electron'
-import { stat, rename, readdir, writeFile } from 'node:fs/promises'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, screen, type WebContents } from 'electron'
+import { appendFile, mkdir, stat, rename, readdir, rm, rmdir, writeFile } from 'node:fs/promises'
 import { createReadStream } from 'node:fs'
+import { createInterface } from 'node:readline'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import log from 'electron-log'
@@ -11,10 +12,19 @@ import type EditorWindow from '../windows/editor'
 import type WindowManager from '../app/windowManager'
 import type { FileOpenOptions } from '../windows/editor'
 import { loadMarkdownFile, loadCliMarkdownFile, writeMarkdownFile } from '../filesystem/markdown'
-import { findInLargeFile, largeFileBaseline, probeLargeMarkdown, readLargeFilePage, writeLargeFile } from '../filesystem/largeFile'
+import {
+  BufferedMarkdownSyntax, bufferedFileIdentity, findInLargeFile, isBufferedMarkdownEncoding, largeFileBaseline, probeLargeMarkdown, readBufferedExportSnapshot,
+  readLargeFilePages, readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, copyLargeFileRange, streamBufferedMarkdown, bufferedOffset,
+  archiveBufferedRangeEdit, archiveBufferedSourceEdits, bufferedDraftSnapshot, readArchivedBuffer
+} from '../filesystem/largeFile'
+import type { FileWatchChange } from '../filesystem/watcher'
 import { t } from '../i18n'
 import { documentWrites } from '../filesystem/documentWrites'
 import { drawingFilename, isDrawingPath } from '@shared/drawing'
+import type { BufferedEditRequest, BufferedSaveProjection, BufferedTextRange } from '@shared/largeFile'
+import { isBufferedSnapshotId } from '@shared/largeFile'
+import { collectChatMarkdown, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
+import type { MarkdownEdit } from '@shared/markdownEdits'
 import { createDefaultLayout, emptyDocumentBody } from '@shared/applicationState/defaults'
 import { RecoveryStatus, SessionLifecycle } from '@shared/types/applicationState'
 import { StartupAction } from '@shared/types/preferences'
@@ -104,6 +114,17 @@ export class SessionHost {
   private readonly _previews = new Map<string, string>()
   private readonly _untitledNumbers = new Map<string, number>()
   private readonly _largeSearches = new Map<string, { owner: number; controller: AbortController }>()
+  private readonly _bufferEdits = new Map<string, { owner: number; controller: AbortController }>()
+  private readonly _markdownContexts = new Map<string, {
+    owner: number
+    syntax: BufferedMarkdownSyntax
+  }>()
+  private readonly _markdownContextRequests = new Map<string, {
+    owner: number
+    id: number
+    prewarm: boolean
+    controller: AbortController
+  }>()
 
   constructor(private readonly _accessor: {
     preferences: Preference
@@ -227,7 +248,7 @@ export class SessionHost {
   ): Promise<{ document: DocumentSnapshot; content: RegisteredDocumentContent }> {
     const preferences = this._accessor.preferences.getAll()
     const drawing = isDrawingPath(pathname)
-    const large = drawing ? null : await probeLargeMarkdown(pathname, forceLarge)
+    const large = drawing ? null : await probeLargeMarkdown(pathname, forceLarge, preferences.autoGuessEncoding)
     if (large) {
       return {
         document: {
@@ -237,8 +258,8 @@ export class SessionHost {
           content: { kind: 'disk', baseline: large.baseline },
           readOnly: options.readOnly ?? preferences.defaultOpenMode === 'read',
           saveFormat: {
-            encoding: { encoding: 'utf8', isBom: large.bom },
-            lineEnding: this._accessor.preferences.getPreferredEol(),
+            encoding: { encoding: large.encoding, isBom: large.bom },
+            lineEnding: large.lineEnding ?? this._accessor.preferences.getPreferredEol(),
             adjustLineEndingOnSave: false,
             trimTrailingNewline: 0
           },
@@ -336,7 +357,7 @@ export class SessionHost {
     for (const plan of selected) {
       if (plan.kind === 'restore') {
         try {
-          records.set(plan.snapshot.id, await this._recovery.readWindow(plan.snapshot.id))
+          records.set(plan.snapshot.id, await this._recovery.readWindow(plan.snapshot.id, true))
         } catch (error) {
           log.warn('Recovery directory unavailable', error)
           records.set(plan.snapshot.id, [])
@@ -461,6 +482,17 @@ export class SessionHost {
           log.warn('Recovery content unavailable', document.id)
           continue
         }
+        if (record.document.bufferedBase) {
+          document.bufferedBase = record.document.bufferedBase
+          document.largeFile = true
+        }
+        if (document.largeFile) {
+          try {
+            await this._clearArchive(document.id, bufferedDraftSnapshot(record.markdown), document.bufferedBase?.snapshot)
+          } catch (error) {
+            log.warn('Could not identify the buffered recovery snapshot', error)
+          }
+        }
         const content: RegisteredDocumentContent = {
           documentId: document.id,
           markdown: record.markdown,
@@ -479,7 +511,8 @@ export class SessionHost {
             const baseline =
               disk.document.content.kind === 'disk' ? disk.document.content.baseline : null
             diskConflict = record.baseline?.exists
-              ? !baseline?.exists || (record.baseline.fileVersion ?? record.baseline.rawSha256) !== (baseline.fileVersion ?? baseline.rawSha256)
+              ? !baseline?.exists || (record.baseline.diskVersion ?? record.baseline.fileVersion ?? record.baseline.rawSha256) !==
+                (baseline.diskVersion ?? baseline.fileVersion ?? baseline.rawSha256)
               : !!baseline?.exists
             if (!document.resource.pendingCreation && disk.document.largeFile === document.largeFile)
               content.saved = { snapshot: disk.document, markdown: disk.content.markdown }
@@ -502,6 +535,7 @@ export class SessionHost {
             document.largeFile
           )
           loaded.document.view = document.view
+          if (document.largeFile) await this._clearArchive(document.id)
           documents.push(loaded.document)
           contents.push(loaded.content)
         } catch (error) {
@@ -646,6 +680,18 @@ export class SessionHost {
       for (const [documentId, search] of this._largeSearches) {
         if (search.owner === ownerId) this._cancelLargeSearch(documentId)
       }
+      for (const [documentId, edit] of this._bufferEdits) {
+        if (edit.owner === ownerId) {
+          edit.controller.abort()
+          this._bufferEdits.delete(documentId)
+        }
+      }
+      for (const [documentId, entry] of this._markdownContexts) {
+        if (entry.owner === ownerId) this._discardMarkdownContext(documentId)
+      }
+      for (const [documentId, request] of this._markdownContextRequests) {
+        if (request.owner === ownerId) this._discardMarkdownContext(documentId)
+      }
     })
   }
 
@@ -770,7 +816,7 @@ export class SessionHost {
       if (obsolete()) return
       // Checkpoint after the read so edits made during disk IO can keep the outgoing preview open.
       let snapshot = loaded ? await this._requestCheckpoint(id) : current
-      const preview = !loaded?.document.largeFile && options.preview && this._accessor.preferences.getAll().openFilesInPreviewMode
+      const preview = options.preview && this._accessor.preferences.getAll().openFilesInPreviewMode
       let replacedDocumentIds: string[] = []
       for (let attempt = 0; ; attempt++) {
         if (obsolete()) return
@@ -817,7 +863,7 @@ export class SessionHost {
         markdown: loaded.content.markdown,
         contentRevision: 0,
         selected,
-        options: loaded.document.largeFile ? { ...options, preview: false } : options,
+        options,
         replacedDocumentIds
       }
       this._native(id).webContents.send('mt::state::document-opened', payload)
@@ -1089,14 +1135,55 @@ export class SessionHost {
   }
 
   private _largeFileSource(document: DocumentSnapshot, baseline: DiskBaseline | null) {
-    if (!document.largeFile || document.resource.kind !== 'file' || !baseline?.exists || baseline.fileVersion === undefined)
+    const staged = document.resource.kind === 'untitled' ? document.bufferedBase : undefined
+    const source = staged?.baseline ?? baseline
+    if (!document.largeFile || !source?.exists || source.fileVersion === undefined)
       throw new Error('The large document is unavailable.')
-    return { pathname: document.resource.location.path, baseline, bom: document.saveFormat.encoding.isBom }
+    const { encoding, isBom } = document.saveFormat.encoding
+    if (!isBufferedMarkdownEncoding(encoding)) throw new Error('The document buffer encoding is unavailable.')
+    const pathname = staged ? path.join(this._archiveDirectory(document.id), staged.snapshot + '.md') :
+      document.resource.kind === 'file' ? document.resource.location.path : ''
+    if (!pathname) throw new Error('The large document is unavailable.')
+    return { pathname, baseline: source, encoding, bom: isBom }
+  }
+
+  private _archiveDirectory(documentId: string): string {
+    const key = createHash('sha256').update(documentId).digest('hex')
+    return path.join(app.getPath('userData'), 'buffered-edit-history', key)
+  }
+
+  private _editJournal(documentId: string, token: string): string {
+    if (!isBufferedSnapshotId(token)) throw new Error('Invalid edit journal')
+    return path.join(this._archiveDirectory(documentId), token + '.jsonl')
+  }
+
+  private async _clearArchive(documentId: string, ...keep: Array<string | undefined>): Promise<void> {
+    this._bufferEdits.get(documentId)?.controller.abort()
+    const directory = this._archiveDirectory(documentId)
+    try {
+      for (const name of await readdir(directory)) {
+        const extension = path.extname(name)
+        if ((extension === '.md' || extension === '.jsonl') && isBufferedSnapshotId(path.basename(name, extension)) &&
+          !keep.some(id => id && name === id + '.md'))
+          await rm(path.join(directory, name), { force: true })
+      }
+      await rmdir(directory)
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (code !== 'ENOENT' && code !== 'ENOTEMPTY') log.warn('Could not clean up document edit history', error)
+    }
   }
 
   private _cancelLargeSearch(documentId: string): void {
     this._largeSearches.get(documentId)?.controller.abort()
     this._largeSearches.delete(documentId)
+  }
+
+  private _discardMarkdownContext(documentId: string): void {
+    this._markdownContextRequests.get(documentId)?.controller.abort()
+    this._markdownContextRequests.delete(documentId)
+    this._markdownContexts.get(documentId)?.syntax.dispose()
+    this._markdownContexts.delete(documentId)
   }
 
   async saveDocument(
@@ -1114,6 +1201,7 @@ export class SessionHost {
     let conflictPath = ''
     let savedMarkdown = ''
     let savedFormat = document.saveFormat
+    let bufferProjection: BufferedSaveProjection | undefined
     const sender = this._native(windowId).webContents
     if (allowReadOnly && document.readOnly)
       await documentWrites.setReadOnly(sender.id, documentId, false)
@@ -1167,11 +1255,20 @@ export class SessionHost {
         const written = await documentWrites.write(sender.id, documentId, epoch, async() => {
           if (capture.snapshot.largeFile) {
             const source = this._largeFileSource(capture.snapshot, capture.baseline)
-            if (capture.markdown || destination !== previousPath)
-              await writeLargeFile(source, destination, capture.markdown)
-            else {
+            const requestedLineEnding = capture.snapshot.saveFormat.adjustLineEndingOnSave
+              ? capture.snapshot.saveFormat.lineEnding : undefined
+            if (capture.markdown || destination !== previousPath || requestedLineEnding) {
+              const snapshot = bufferedDraftSnapshot(capture.markdown)
+              const input = await readArchivedBuffer(source, this._archiveDirectory(documentId), snapshot)
+              const verifyTarget = snapshot ? async() => {
+                const current = await largeFileBaseline(source.pathname)
+                if (current.fileVersion !== (source.baseline.diskVersion ?? source.baseline.fileVersion))
+                  throw new Error('The file changed on disk. The edited copy was not written.')
+              } : undefined
+              bufferProjection = await writeLargeFile(input, destination, capture.markdown, requestedLineEnding, verifyTarget)
+            } else {
               const current = await largeFileBaseline(source.pathname)
-              if (current.fileVersion !== source.baseline.fileVersion)
+              if (current.fileVersion !== (source.baseline.diskVersion ?? source.baseline.fileVersion))
                 throw new Error('The file changed on disk. Reopen it before continuing.')
             }
           } else await writeMarkdownFile(destination, capture.markdown, capture.snapshot.saveFormat)
@@ -1185,6 +1282,7 @@ export class SessionHost {
           : await this._diskBaseline(destination)
         const snapshot: DocumentSnapshot = {
           ...capture.snapshot,
+          bufferedBase: undefined,
           title: path.basename(destination),
           resource: {
             kind: 'file',
@@ -1230,6 +1328,7 @@ export class SessionHost {
         document: saved,
         savedMarkdown,
         savedFormat,
+        bufferProjection,
         metadataRevision: this._owner().getState().revision
       }
       this._native(windowId).webContents.send('mt::state::document-saved', response)
@@ -1343,15 +1442,29 @@ export class SessionHost {
           ? [document.resource.location.path, document.resource.location.canonicalPath]
           : [])
         await this._accessor.windowManager.withIgnoredFileDeletions(this._native(windowId), oldPaths, async() => {
+          const movableBuffers = new Map<string, string>()
+          for (const { document } of affected) {
+            if (!document.largeFile || document.resource.kind !== 'file') continue
+            const baseline = this._owner().getDocumentBaseline(document.id)
+            if (!baseline?.exists || !baseline.fileVersion) continue
+            const identity = await bufferedFileIdentity(document.resource.location.path).catch(() => null)
+            if (identity && identity.diskVersion === (baseline.diskVersion ?? baseline.fileVersion))
+              movableBuffers.set(document.id, identity.moveKey)
+          }
           await move()
           await this._owner().settlePendingSaves(affected.map(({ document }) => document.id))
           for (const { document, destination } of affected) {
             const previous = document.resource.kind === 'file' ? document.resource.location.path : ''
+            const moveKey = movableBuffers.get(document.id)
+            const identity = moveKey ? await bufferedFileIdentity(destination).catch(() => null) : null
+            const diskVersion = identity && identity.moveKey === moveKey ? identity.diskVersion : undefined
+            this._discardMarkdownContext(document.id)
             const result = await this._owner().relocateDocument(
               windowId,
               document.id,
               createFileLocation(destination),
-              path.basename(destination)
+              path.basename(destination),
+              diskVersion
             )
             this._editors.get(windowId)?.changeOpenedFilePath(destination, previous)
             this._native(windowId).webContents.send(
@@ -1426,7 +1539,11 @@ export class SessionHost {
       (this._statuses.get(windowId) ?? []).filter((status) => !ids.has(status.documentId))
     )
     for (const document of documents) {
-      if (document.largeFile) this._cancelLargeSearch(document.id)
+      if (document.largeFile) {
+        this._cancelLargeSearch(document.id)
+        this._discardMarkdownContext(document.id)
+        void this._clearArchive(document.id)
+      }
       if (document.resource.kind === 'file')
         this._editors.get(windowId)?.removeFromOpenedFiles(document.resource.location.path)
     }
@@ -1436,10 +1553,7 @@ export class SessionHost {
 
   async observeFile(
     windowId: string,
-    payload: {
-      type: string
-      change: { pathname: string; data?: Awaited<ReturnType<typeof loadMarkdownFile>> }
-    }
+    payload: FileWatchChange
   ): Promise<void> {
     const document = this._owner()
       .getWindow(windowId)
@@ -1451,7 +1565,41 @@ export class SessionHost {
             path.resolve(document.resource.location.canonicalPath) ===
               path.resolve(payload.change.pathname))
       )
-    if (!document || document.largeFile) return
+    if (!document) return
+    if (document.largeFile && payload.type !== 'unlink') {
+      const buffer = payload.change.buffer
+      const before = this._owner().getDocumentBaseline(document.id)
+      if (buffer && before?.exists && (before.diskVersion ?? before.fileVersion) === buffer.baseline.fileVersion) return
+      if (this._owner().hasPendingSave(document.id)) return
+      const snapshot = await this._requestCheckpoint(windowId)
+      const current = snapshot.documents.find(file => file.id === document.id)
+      if (!current) return
+      if (buffer && current.content.kind !== 'disk') {
+        this._native(windowId).webContents.send('mt::state::buffer-conflict', current.id, buffer.baseline.fileVersion)
+        return
+      }
+      if (!buffer) {
+        this._native(windowId).webContents.send('mt::show-notification', {
+          type: 'warning', title: t('largeFile.reopen')
+        })
+        return
+      }
+      const next: DocumentSnapshot = {
+        ...current,
+        content: { kind: 'disk', baseline: buffer.baseline },
+        saveFormat: { ...current.saveFormat, encoding: { encoding: buffer.encoding, isBom: buffer.bom } },
+        view: null
+      }
+      const result = await this._owner().observeDisk(windowId, current.id, next)
+      if (result.status !== 'persisted') {
+        this.report(new Error('Could not update the document after a disk change'), windowId)
+        return
+      }
+      const updated = this._owner().getDocument(current.id)
+      if (updated.content.kind === 'disk')
+        this._native(windowId).webContents.send('mt::state::buffer-reloaded', updated)
+      return
+    }
     if (payload.type === 'unlink') {
       const statuses = (this._statuses.get(windowId) ?? []).filter(
         (status) => status.documentId !== document.id
@@ -1549,22 +1697,185 @@ export class SessionHost {
     return [...this._editors.values()].find(editor => editor.browserWindow?.webContents === sender)
   }
 
+  bufferedPdfSource(windowId: string, documentId: string, draft: string): { pathname: string; text: () => AsyncIterable<string> } | undefined {
+    const document = this._owner().getWindow(windowId)?.documents.find(item => item.id === documentId)
+    if (!document?.largeFile) return
+    const source = this._largeFileSource(document, this._owner().getDocumentBaseline(documentId))
+    const archive = this._archiveDirectory(documentId)
+    return {
+      pathname: document.resource.kind === 'file' ? document.resource.location.path : '',
+      async *text() {
+        const input = await readArchivedBuffer(source, archive, bufferedDraftSnapshot(draft))
+        yield* streamBufferedMarkdown(input, draft)
+      }
+    }
+  }
+
   private _registerIpc(): void {
     const editorFor = (sender: WebContents): EditorWindow => {
       const editor = this._findEditor(sender)
       if (!editor) throw new Error('Unrecognized editor window')
       return editor
     }
-    const largeFileFor = (sender: WebContents, documentId: string) => {
+    const physicalFileFor = (sender: WebContents, documentId: string) => {
       const windowId = editorFor(sender).sessionStateId
       const document = this._owner().getWindow(windowId)?.documents.find(item => item.id === documentId)
       if (!document?.largeFile) throw new Error('Invalid large document.')
       return this._largeFileSource(document, this._owner().getDocumentBaseline(documentId))
     }
-    ipcMain.handle('mt::large-file::page', (event, id: string, page: number) =>
-      readLargeFilePage(largeFileFor(event.sender, id), page))
+    const largeFileFor = (sender: WebContents, id: string, snapshot?: string) =>
+      readArchivedBuffer(physicalFileFor(sender, id), this._archiveDirectory(id), snapshot)
+    const syntaxFor = (source: Awaited<ReturnType<typeof largeFileFor>>, owner: number, id: string) => {
+      let entry = this._markdownContexts.get(id)
+      if (!entry?.syntax.matches(source)) {
+        entry?.syntax.dispose()
+        entry = { owner, syntax: new BufferedMarkdownSyntax(source) }
+        this._markdownContexts.set(id, entry)
+      }
+      return entry
+    }
+    ipcMain.handle('mt::large-file::pages', async(event, id: string, first: number, count: number, snapshot?: string) =>
+      readLargeFilePages(await largeFileFor(event.sender, id, snapshot), first, count))
+    ipcMain.handle('mt::large-file::window', async(event, id: string, page: number, snapshot?: string) =>
+      readLargeFileWindow(await largeFileFor(event.sender, id, snapshot), page))
+    ipcMain.handle('mt::large-file::context', async(event, id: string, edits: string, first: number, last: number, labels: string[],
+      requestId: number, prewarm = false) => {
+      const physical = physicalFileFor(event.sender, id)
+      const previous = this._markdownContextRequests.get(id)
+      if (prewarm && previous && !previous.prewarm) return null
+      previous?.controller.abort()
+      const request = { owner: event.sender.id, id: requestId, prewarm, controller: new AbortController() }
+      this._markdownContextRequests.set(id, request)
+      const signal = request.controller.signal
+      try {
+        const source = await readArchivedBuffer(physical, this._archiveDirectory(id), bufferedDraftSnapshot(edits))
+        signal.throwIfAborted()
+        const entry = syntaxFor(source, request.owner, id)
+        return await entry.syntax.context(first, last, labels, edits, signal)
+      } catch (error) {
+        if (signal.aborted) return null
+        if (this._markdownContextRequests.get(id) === request) this._discardMarkdownContext(id)
+        throw error
+      } finally {
+        if (this._markdownContextRequests.get(id) === request) this._markdownContextRequests.delete(id)
+      }
+    })
+    ipcMain.handle('mt::large-file::cancel-context', (event, id: string, requestId: number) => {
+      const request = this._markdownContextRequests.get(id)
+      if (request?.owner === event.sender.id && request.id === requestId)
+        request.controller.abort()
+    })
+    ipcMain.handle('mt::large-file::footnote', async(event, id: string, edits: string, identifier: string) => {
+      const source = await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits))
+      const entry = syntaxFor(source, event.sender.id, id)
+      try {
+        return await entry.syntax.footnote(identifier, edits)
+      } catch (error) {
+        if (this._markdownContexts.get(id) === entry) this._discardMarkdownContext(id)
+        throw error
+      }
+    })
+    ipcMain.handle('mt::large-file::prepare-edit', async(event, id: string, edits: string, command: BufferedEditRequest,
+      extents: Array<{ index: number; start: number; end: number }>) => {
+      this._bufferEdits.get(id)?.controller.abort()
+      const operation = { owner: event.sender.id, controller: new AbortController() }
+      this._bufferEdits.set(id, operation)
+      try {
+        const source = await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits))
+        const signal = operation.controller.signal
+        const archive = this._archiveDirectory(id)
+        if (command.kind === 'journal') {
+          const journal = this._editJournal(id, command.token)
+          async function* changes(): AsyncGenerator<MarkdownEdit> {
+            // Readline starts draining immediately. The archive copies the undo snapshot before it pulls edits.
+            const input = createReadStream(journal)
+            const closed = new Promise<void>(resolve => input.once('close', resolve))
+            const lines = createInterface({ input, crlfDelay: Infinity })
+            try {
+              for await (const line of lines) {
+                signal.throwIfAborted()
+                yield JSON.parse(line) as MarkdownEdit
+              }
+            } finally {
+              lines.close()
+              input.destroy()
+              await closed
+            }
+          }
+          try {
+            return await archiveBufferedSourceEdits(source, archive, edits, changes(), signal)
+          } finally {
+            await rm(journal, { force: true })
+          }
+        }
+        const prepared = await prepareLargeFileEdit(source, edits, command, extents, signal)
+        if (prepared.status === 'limit' && command.kind === 'range')
+          return await archiveBufferedRangeEdit(source, archive, edits, command.range, command.replacement, signal)
+        if (prepared.status === 'limit' && command.kind === 'source-edits') {
+          const replacements = command.edits
+          async function* changes() { yield* replacements }
+          return await archiveBufferedSourceEdits(source, archive, edits, changes(), signal)
+        }
+        return prepared
+      } catch (error) {
+        if (!operation.controller.signal.aborted) throw error
+        return { status: 'canceled' }
+      } finally {
+        if (this._bufferEdits.get(id) === operation) this._bufferEdits.delete(id)
+      }
+    })
+    ipcMain.handle('mt::large-file::append-edit-journal', async(event, id: string, token: string, edits: MarkdownEdit[]) => {
+      physicalFileFor(event.sender, id)
+      const pathname = this._editJournal(id, token)
+      await mkdir(path.dirname(pathname), { recursive: true })
+      await appendFile(pathname, edits.map(edit => JSON.stringify(edit)).join('\n') + '\n', { mode: 0o600 })
+    })
+    ipcMain.handle('mt::large-file::discard-edit-journal', async(event, id: string, token: string) => {
+      physicalFileFor(event.sender, id)
+      await rm(this._editJournal(id, token), { force: true })
+    })
+    ipcMain.handle('mt::large-file::cancel-edit', (event, id: string) => {
+      const active = this._bufferEdits.get(id)
+      if (active?.owner === event.sender.id) active.controller.abort()
+    })
+    ipcMain.handle('mt::large-file::copy-range', async(event, id: string, edits: string, range: BufferedTextRange) => {
+      const source = await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits))
+      const text = await copyLargeFileRange(source, edits, range)
+      if (text === null || event.sender.isDestroyed()) return false
+      await clipboard.writeText(text)
+      return true
+    })
+    ipcMain.handle('mt::large-file::measure-offset', (event, id: string, text: string, byteOffset?: number) =>
+      bufferedOffset(physicalFileFor(event.sender, id), text, byteOffset))
+    ipcMain.handle('mt::large-file::export-snapshot', async(event, id: string, edits: string) =>
+      readBufferedExportSnapshot(await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits)), edits))
+    ipcMain.handle('mt::large-file::chat-snapshot', async(event, id: string, edits: string, maxBytes: number) => {
+      if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > maxDocumentChatMarkdownBytes) throw new Error('Invalid context budget')
+      const source = await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits))
+      return collectChatMarkdown(streamBufferedMarkdown(source, edits), maxBytes)
+    })
+    ipcMain.handle('mt::large-file::chat-range', async(event, id: string, edits: string, range: BufferedTextRange, maxUnits: number) => {
+      if (!Number.isSafeInteger(maxUnits) || maxUnits < 0 || maxUnits > maxDocumentChatMarkdownBytes) throw new Error('Invalid context range limit')
+      const source = await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits))
+      return copyLargeFileRange(source, edits, range, maxUnits)
+    })
+    ipcMain.handle('mt::large-file::reload', async(event, id: string, version: string) => {
+      const windowId = editorFor(event.sender).sessionStateId
+      const current = this._owner().getWindow(windowId)?.documents.find(file => file.id === id)
+      if (!current?.largeFile || current.resource.kind !== 'file') return null
+      const buffer = await probeLargeMarkdown(current.resource.location.path)
+      if (!buffer || buffer.baseline.fileVersion !== version) return null
+      const next: DocumentSnapshot = {
+        ...current,
+        content: { kind: 'disk', baseline: buffer.baseline },
+        saveFormat: { ...current.saveFormat, encoding: { encoding: buffer.encoding, isBom: buffer.bom } },
+        view: null
+      }
+      const result = await this._owner().observeDisk(windowId, id, next, '', true)
+      return result.status === 'persisted' ? this._owner().getDocument(id) : null
+    })
     ipcMain.handle('mt::large-file::find', async(event, id: string, edits: string, query: string, page: number, offset: number, caseSensitive = true) => {
-      const source = largeFileFor(event.sender, id)
+      const source = await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits))
       this._cancelLargeSearch(id)
       const request = { owner: event.sender.id, controller: new AbortController() }
       this._largeSearches.set(id, request)
@@ -1578,7 +1889,7 @@ export class SessionHost {
       }
     })
     ipcMain.handle('mt::large-file::cancel-find', (event, id: string) => {
-      largeFileFor(event.sender, id)
+      physicalFileFor(event.sender, id)
       this._cancelLargeSearch(id)
     })
     ipcMain.on('mt::window-initialized', (event) => {

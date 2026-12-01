@@ -1,5 +1,12 @@
 {
   "largeFile": {
+    "searchScanning": "Buscando en todo el documento…",
+    "searchRegexScope": "Usar consulta como RegEx (coincidencias dentro de cada línea)",
+    "searchLongLine": "Una línea es demasiado larga para la búsqueda con expresiones regulares. Usa una búsqueda de texto.",
+    "searchFailed": "No se pudo completar la búsqueda en el documento.",
+    "locating": "Cargando la posición del documento…",
+    "replacementScan": "Buscando en el documento… {percent} %",
+    "replacementApply": "Aplicando los reemplazos…",
     "editLimit": "Guarda los cambios pendientes antes de añadir más texto.",
     "reopen": "El archivo cambió en el disco. Vuelve a abrirlo para cargar la versión actual.",
     "exportLimit": "El documento es demasiado grande para exportarlo completo a HTML o PDF."
@@ -426,6 +433,20 @@
     "caseSensitive": "Distinguir Mayúsculas",
     "wholeWord": "Seleccionar palabra completa",
     "useRegex": "Usar consulta como RegEx",
+    "regexShort": "RegEx",
+    "jump": "Ir",
+    "jumpToMatch": "Ir a una coincidencia",
+    "jumpCurrent": "Coincidencia actual: {current}. Ir a una coincidencia",
+    "jumpRange": "Intervalo 1–{count} · Pulsa Intro para ir",
+    "jumpScanningHint": "Hay {count} coincidencias por ahora. Puedes introducir un número mayor para ir a esa coincidencia cuando se encuentre.",
+    "jumpInvalid": "Introduce un número entero entre 1 y {count}.",
+    "jumpPositiveInteger": "Introduce un número entero positivo.",
+    "jumpWaiting": "Buscando en todo el documento. Se irá a la coincidencia {target} cuando se encuentre.",
+    "jumpLocating": "Localizando la coincidencia {target}…",
+    "jumpMissing": "No se encontró la coincidencia {target}. El documento tiene {count} coincidencias.",
+    "jumpCancel": "Cancelar el salto",
+    "jumpCompleted": "Se saltó a la coincidencia {target}.",
+    "scanCount": "Buscando en todo el documento · {count} coincidencias",
     "replacementPlaceholder": "Reemplazo",
     "replaceAll": "Reemplazar",
     "replaceSingle": "Reemplazar Uno",
@@ -468,6 +489,7 @@
       "resizeOpenedFiles": "Cambiar el tamaño de la lista de archivos abiertos"
     },
     "toc": {
+      "unavailable": "No se pudo cargar el esquema",
       "expand": "Expandir tabla de contenido",
       "collapse": "Contraer tabla de contenido",
       "empty": "Sin encabezados",
@@ -1296,6 +1318,7 @@
     "sendFailed": "No se pudo enviar el mensaje. Revisa la conversación y vuelve a intentarlo."
   },
   "drawing": {
+    "embeddedChanged": "El documento cambió en el disco o no se encontró el dibujo original. Los cambios del dibujo siguen abiertos en el editor.",
     "insert": "Insertar dibujo de Excalidraw",
     "openInTab": "Abrir en una pestaña",
     "new": "Nuevo dibujo de Excalidraw",

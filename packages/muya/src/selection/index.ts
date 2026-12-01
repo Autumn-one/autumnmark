@@ -430,10 +430,21 @@ class Selection {
         this._hasLiveNativeSelection = liveInDoc !== null;
         if (!liveInDoc || this._isExternalInputFocused())
             return;
+
+        const { editor, isReadOnly } = this._muya;
+        const { anchor, focus, isCollapsed } = liveInDoc;
+        const previous = editor.activeContentBlock;
+        const moveActiveBlock = this._canNotify && !isReadOnly && isCollapsed
+            && previous !== null && previous !== anchor.block && !anchor.block.isInert;
         this._setting = true;
         try {
             this._cacheText(liveInDoc);
             this._image.clear();
+            if (moveActiveBlock) {
+                // The old block needs its last applied offsets to hide revealed syntax on blur.
+                editor.activeContentBlock = anchor.block;
+                this._text.setSelection(anchor, focus, { syncDom: false });
+            }
         }
         finally {
             this._setting = false;

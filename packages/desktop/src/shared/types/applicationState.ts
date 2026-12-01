@@ -2,7 +2,8 @@ import type { ProjectRootsSnapshot } from './project'
 
 import type { PreferenceUpdateResult, UserPreferences, UserPreferencesPatch } from './preferences'
 import type { DocumentViewState, DiskBaseline, FileChangePayload, SaveFormatState } from './files'
-import type { LargeFileMatch, LargeFilePage } from '../largeFile'
+import type { BufferedEditRequest, BufferedEditResult, BufferedFootnote, BufferedMarkdownContext, BufferedSaveProjection, BufferedTextRange, LargeFileMatch, LargeFilePage } from '../largeFile'
+import type { MarkdownEdit } from '../markdownEdits'
 /** UUID of a native editor window; independent of Electron process IDs. */
 export type WindowStateId = string
 /** UUID shared by windows belonging to one application launch. */
@@ -103,6 +104,10 @@ export interface DocumentSnapshot {
   saveFormat: SaveFormatState
   view: DocumentViewState | null
   largeFile?: true
+  bufferedBase?: {
+    snapshot: string
+    baseline: Extract<DiskBaseline, { fileVersion: string }>
+  }
 }
 
 /** Serializable window identity, native placement, layout and ordered document membership. */
@@ -306,7 +311,14 @@ export interface ManagedDocumentPayload {
 
 /** A successful disk save includes its captured text and format, even if newer edits remain. */
 export type ManagedSaveResult =
-  | { status: 'saved'; document: DocumentSnapshot; savedMarkdown: string; savedFormat: SaveFormatState; metadataRevision: number }
+  | {
+    status: 'saved'
+    document: DocumentSnapshot
+    savedMarkdown: string
+    savedFormat: SaveFormatState
+    metadataRevision: number
+    bufferProjection?: BufferedSaveProjection
+  }
   | { status: 'disk-changed'; change?: FileChangePayload }
   | { status: 'canceled' | 'failed' }
 
@@ -317,7 +329,27 @@ export type RegisterUntitledResult =
 
 /** Request/response operations; the native sender determines window ownership. */
 export interface StateIpcInvokeChannels {
-  'mt::large-file::page': { args: [documentId: string, page: number]; ret: LargeFilePage }
+  'mt::large-file::pages': { args: [documentId: string, first: number, count: number, snapshot?: string]; ret: LargeFilePage[] }
+  'mt::large-file::window': { args: [documentId: string, page: number, snapshot?: string]; ret: LargeFilePage[] }
+  'mt::large-file::context': {
+    args: [documentId: string, edits: string, first: number, last: number, labels: string[], request: number, prewarm?: boolean]
+    ret: BufferedMarkdownContext | null
+  }
+  'mt::large-file::cancel-context': { args: [documentId: string, request: number]; ret: void }
+  'mt::large-file::footnote': { args: [documentId: string, edits: string, identifier: string]; ret: BufferedFootnote | null }
+  'mt::large-file::prepare-edit': {
+    args: [documentId: string, edits: string, command: BufferedEditRequest, extents: Array<{ index: number; start: number; end: number }>]
+    ret: BufferedEditResult
+  }
+  'mt::large-file::cancel-edit': { args: [documentId: string]; ret: void }
+  'mt::large-file::append-edit-journal': { args: [documentId: string, token: string, edits: MarkdownEdit[]]; ret: void }
+  'mt::large-file::discard-edit-journal': { args: [documentId: string, token: string]; ret: void }
+  'mt::large-file::copy-range': { args: [documentId: string, edits: string, range: BufferedTextRange]; ret: boolean }
+  'mt::large-file::measure-offset': { args: [documentId: string, text: string, byteOffset?: number]; ret: number }
+  'mt::large-file::reload': { args: [documentId: string, version: string]; ret: DocumentSnapshot | null }
+  'mt::large-file::export-snapshot': { args: [documentId: string, edits: string]; ret: string | null }
+  'mt::large-file::chat-snapshot': { args: [documentId: string, edits: string, maxBytes: number]; ret: string | null }
+  'mt::large-file::chat-range': { args: [documentId: string, edits: string, range: BufferedTextRange, maxUnits: number]; ret: string | null }
   'mt::large-file::find': {
     args: [documentId: string, edits: string, query: string, page: number, offset: number, caseSensitive?: boolean]
     ret: LargeFileMatch | null
@@ -352,6 +384,8 @@ export interface StateIpcMainEvents {
   'mt::state::document-opened': [payload: ManagedDocumentPayload]
   'mt::state::documents-ended': [documentIds: string[]]
   'mt::state::document-saved': [result: Extract<ManagedSaveResult, { status: 'saved' }>]
+  'mt::state::buffer-reloaded': [document: DocumentSnapshot]
+  'mt::state::buffer-conflict': [documentId: string, version: string]
   'mt::preferences::changed': [preferences: UserPreferences]
   'mt::state::prepare-close': [request: { contextToken: string; transactionId: string; closingWindow?: boolean }]
   'mt::state::context-changed': [initialization: WindowInitialization]

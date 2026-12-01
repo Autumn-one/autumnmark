@@ -30,7 +30,7 @@ import BlockQuote from '../../commonMark/blockQuote';
 import OrderList from '../../commonMark/orderList';
 import TaskList from '../../gfm/taskList';
 import { convertGithubAlert } from '../../githubAlerts';
-import { moveListItems } from '../../listOperations';
+import { getListIndentParent, moveListItems } from '../../listOperations';
 import { convertIndentedParagraphs } from '../../paragraphIndentation';
 import { ScrollPage } from '../../scrollPage';
 
@@ -772,24 +772,9 @@ class ParagraphContent extends Format {
 
     private _canIndentListItem() {
         const { parent } = this;
-        if (parent!.blockName !== 'paragraph' || !parent!.parent)
-            return false;
-
         const listItem = parent?.parent;
-        const list = listItem?.parent;
-
-        if (listItem == null || list == null)
-            return false;
-
-        if (
-            (listItem.blockName !== 'list-item'
-                && listItem.blockName !== 'task-list-item')
-            || !this.isCollapsed
-        ) {
-            return false;
-        }
-
-        return list && /ol|ul/.test(list.tagName) && listItem.prev;
+        return this.isCollapsed && parent?.blockName === 'paragraph'
+            && isListItemBlock(listItem) && getListIndentParent(listItem) !== null;
     }
 
     private _placeCursorIn(block: Nullable<Parent>, startOffset: number, endOffset: number) {

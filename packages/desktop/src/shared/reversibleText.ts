@@ -23,6 +23,18 @@ export function textChanges(before: string, after: string): MarkdownEdit[] {
   return edits
 }
 
+export function mapCanonicalOffset(projection: readonly MarkdownEdit[], offset: number, end: boolean): number {
+  let shift = 0
+  for (const edit of projection) {
+    const left = edit.start + shift
+    const right = left + edit.text.length
+    if (offset < left || end && offset === left) return offset - shift
+    if (offset < right) return end ? edit.end : edit.start
+    shift += edit.text.length - (edit.end - edit.start)
+  }
+  return offset - shift
+}
+
 export function reverseTextChange(current: string, before: string, after: string): string | null {
   if (current === before || current === after) return before
   // Both sets of offsets refer to the recorded result, so later edits only shift disjoint inverse ranges.

@@ -5,10 +5,14 @@
     :dir="textDirection"
     @click.capture="activateDrawingPreview"
     @keydown.capture="handleEditorKeydown"
-    @pointerdown.capture="largeViewport.takeScrollControl()"
-    @wheel.capture.passive="largeViewport.takeScrollControl()"
+    @beforeinput.capture="handleBufferedInput"
+    @copy.capture="handleBufferedClipboard"
+    @cut.capture="handleBufferedClipboard"
+    @paste.capture="handleBufferedClipboard"
+    @pointerdown.capture="handleBufferedPointerDown"
+    @wheel.capture.passive="largeViewport.onWheel($event)"
     @compositionstart.capture="largeViewport.composition(true)"
-    @compositionend.capture="largeViewport.composition(false)"
+    @compositionend.capture="largeViewport.composition(false, $event.data)"
     @contextmenu="showDocumentBackgroundMenu"
   >
     <div
@@ -71,10 +75,22 @@
         </div>
       </template>
     </el-dialog>
-    <editor-search
-      v-if="!sourceCode"
-      ref="editorSearch"
-    />
+    <Teleport
+      to="#buffered-document-body"
+      :disabled="!sourceCode"
+      defer
+    >
+      <editor-search
+        v-if="!sourceCode || useDocumentSearch"
+        ref="editorSearch"
+        :replacement-progress="replacementProgress"
+        :full-document="useDocumentSearch"
+        :document-search="documentSearch"
+        @jump-to-match="jumpToSearchMatch"
+        @cancel-jump="largeViewport.cancelFindJump()"
+        @cancel-replacement="largeViewport.cancelDocumentEdit()"
+      />
+    </Teleport>
   </div>
 </template>
 
@@ -173,6 +189,7 @@ import {
 } from '../../services/documentMode'
 import { applyMarkdownEdits, type EditMarkdown } from '@shared/markdownEdits'
 import type { IFileState } from '@shared/types/files'
+import { usesMarkdownViewport } from '@shared/types/files'
 import { popupContextMenu, type ContextMenuItem } from '../../contextMenu/popupMenu'
 import { getDocumentLocationMenuItems } from '../../contextMenu/fileLocation'
 import {
@@ -188,11 +205,13 @@ import { isDrawingPath, resolveDrawingPath } from '@/util/drawingPaths'
 import { drawingInsertionAt } from '@/util/drawingInsertion'
 import { isDocumentBackground } from '../../contextMenu/documentBackground'
 import { useEditorStore, type PrepareTabActivation } from '@/store/editor'
+import { useLayoutStore } from '@/store/layout'
 import { useProjectStore } from '@/store/project'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { SyntheticHistory, type IFileHistoryLike } from './syntheticHistory'
-import { LargeFileViewport, type LargeFileSourceScroll, type LargeFileSourceWindow } from './largeFileViewport'
+import { LargeFileViewport, type BufferedReplacementProgress, type LargeFileSourceScroll, type LargeFileSourceWindow } from './largeFileViewport'
+import type { DocumentSearchStatus } from '@/services/documentSearch'
 
 // Import the engine entrypoint for its editor styles.
 import '@muyajs/core'
@@ -207,7 +226,10 @@ const emit = defineEmits<{
   headingLink: [request: HeadingLinkRequest | null]
   largeFileSourceWindow: [view: LargeFileSourceWindow]
   largeFileSourceText: [markdown: string]
+  largeFileSelectSource: [start: number, end: number]
   largeFileProgress: [documentId: string, progress: number]
+  largeFileSeeking: [documentId: string, loading: boolean]
+  largeFileMounted: [documentId: string]
 }>()
 const props = defineProps<{
   imageMenuItem: ContextMenuItem
@@ -220,6 +242,7 @@ const props = defineProps<{
 
 const preferencesStore = usePreferencesStore()
 const editorStore = useEditorStore()
+const layoutStore = useLayoutStore()
 const commandCenterStore = useCommandCenterStore()
 const projectStore = useProjectStore()
 
@@ -295,6 +318,9 @@ let lastWysiwygDocumentId: string | null = null
 let renderedMarkdown = ''
 let deferredWysiwyg = false
 let prewarmScheduler: TabPrewarmScheduler | null = null
+let bufferedSourcePointer: ((x: number, y: number) => number | undefined) | undefined
+let bufferedSourceScroller: (() => HTMLElement | undefined) | undefined
+let stopBufferedSourceEndFollow: (() => void) | undefined
 
 const isDocPoolEnabled = (): boolean =>
   !(globalThis as { __AUTUMNMARK_DISABLE_DOC_POOL__?: boolean }).__AUTUMNMARK_DISABLE_DOC_POOL__
@@ -327,36 +353,77 @@ const selectionChange = shallowRef<ISelectionChangePayload | null>(null)
 // would map `Muya` through `UnwrapRef` and lose the class's own type.
 const editor = shallowRef<Muya | null>(null)
 const editorSearch = ref<InstanceType<typeof EditorSearch> | null>(null)
+const replacementProgress = shallowRef<BufferedReplacementProgress>()
+const documentSearch = shallowRef<DocumentSearchStatus>()
+const useDocumentSearch = computed(() => usesMarkdownViewport(currentFile.value) &&
+  currentFile.value?.bufferedViewportPartial !== false)
 const largeViewport = new LargeFileViewport({
   editor: () => editor.value,
-  show(file, markdown, state) {
+  show(file, markdown, state, outside, overlap) {
     const muya = editor.value
     if (!muya) return
     loadingContent = true
     try {
+      const freshDraft = file.bufferedMemory && !file.pathname && !file.readOnly && renderedDocumentId !== file.id
       muya.bindActiveDocument(file.id, markdown, documentContextFor(file.id, file.pathname))
-      muya.setReadOnly(file.readOnly || !!file.largeFileSaving)
+      muya.setReadOnly(file.readOnly || !!file.largeFileSaving || !!file.bufferedHistoryRebasing)
       muya.setViewportSuspended(false)
-      muya.setContent(state)
+      muya.updateViewportContent(state, overlap, outside)
       muya.domNode.style.visibility = 'visible'
       muya.domNode.style.pointerEvents = 'auto'
       renderedDocumentId = file.id
       lastWysiwygDocumentId = file.id
       renderedMarkdown = markdown
-      editorStore.UPDATE_TOC(muya.getTOC())
+      if (largeViewport.viewportComplete) editorStore.UPDATE_TOC(muya.getTOC())
+      else editorStore.UPDATE_BUFFERED_LOCAL_TOC(muya.getTOC())
+      documentViewChanged()
+      emit('largeFileMounted', file.id)
+      if (freshDraft && document.activeElement === document.body) focusFreshEditor()
     } finally {
       loadingContent = false
     }
   },
   sourceMode: () => sourceCode.value,
+  splitMode: () => preferencesStore.editorLayout === 'split',
   showSource: view => emit('largeFileSourceWindow', view),
+  selectSource: (start, end) => emit('largeFileSelectSource', start, end),
+  stopSourceEndFollow: () => stopBufferedSourceEndFollow?.(),
+  sourceScroller: () => bufferedSourceScroller?.(),
+  sourcePointer: (x, y) => bufferedSourcePointer?.(x, y),
   updateSource: markdown => emit('largeFileSourceText', markdown),
   progress: (file, progress) => emit('largeFileProgress', file.id, progress),
+  seeking: (file, loading) => emit('largeFileSeeking', file.id, loading),
+  replacing: (file, progress) => {
+    if (!progress || file.id === currentFile.value?.id) replacementProgress.value = progress
+  },
+  searching: (file, status) => {
+    if (!status || file.id === currentFile.value?.id) documentSearch.value = status
+  },
+  outline: status => editorStore.SET_BUFFERED_OUTLINE(status),
+  activeHeading: slug => editorStore.SET_ACTIVE_HEADING(slug),
+  customAnchor: anchor => editorStore.REVEAL_CUSTOM_ANCHOR(anchor),
+  searchRevealed: match => {
+    const muya = editor.value
+    if (!muya || sourceCode.value || !documentSearch.value) return
+    if (bufferedSearchOptions?.isRegexp) {
+      const text = match && match.length < 4096 ? match : ''
+      updateSearchSelection(() => muya.search(text, { isCaseSensitive: true, selectHighlight: false }))
+    } else updateSearchSelection(() => muya.search(bufferedSearchQuery, { ...bufferedSearchOptions, selectHighlight: false }))
+    scrollToSearchResult()
+  },
+  publish: (file, markdown, partial) => editorStore.UPDATE_BUFFERED_DOCUMENT_VIEW(file.id, markdown, partial),
   update: (file, edits) => editorStore.UPDATE_LARGE_FILE_EDITS(file.id, edits),
+  touchMemory: file => editorStore.MARK_MEMORY_BUFFER_DIRTY(file.id),
+  updateMemory: (file, markdown) => editorStore.LISTEN_FOR_CONTENT_CHANGE({
+    id: file.id, markdown, wordCount: documentVideos(file.id).wordCount(markdown)
+  }),
   remember: (file, page) => editorStore.UPDATE_LARGE_FILE_PAGE(file.id, page),
   error: cause => { void notice.notify({ title: cause instanceof Error ? cause.message : String(cause), type: 'error' }) },
   editLimit: () => t('largeFile.editLimit')
 })
+
+const outlineRequested = ref(false)
+watch(() => layoutStore.showToc || outlineRequested.value, visible => largeViewport.setOutlineVisible(visible), { immediate: true })
 
 watch(
   () => [editor.value, currentFile.value?.id, currentFile.value?.largeFileVersion] as const,
@@ -365,16 +432,35 @@ watch(
   },
   { flush: 'sync' }
 )
-watch(() => [currentFile.value?.readOnly, currentFile.value?.largeFileSaving], () => {
+watch(() => [currentFile.value?.readOnly, currentFile.value?.largeFileSaving, currentFile.value?.bufferedHistoryRebasing], () => {
   const file = currentFile.value
-  if (file?.largeFileEdits !== undefined) editor.value?.setReadOnly(file.readOnly || !!file.largeFileSaving)
+  if (file && usesMarkdownViewport(file))
+    editor.value?.setReadOnly(file.readOnly || !!file.largeFileSaving || !!file.bufferedHistoryRebasing)
+  largeViewport.flushHistoryActions()
 })
 watch(() => tabs.value.map(file => file.id), ids => largeViewport.keepHistory(ids))
+watch(useDocumentSearch, enabled => {
+  if (!enabled) largeViewport.cancelFind()
+})
+watch(() => preferencesStore.editorLayout, () => {
+  if (sourceCode.value) largeViewport.setSourceMode(true, true)
+})
 
 function handleEditorKeydown(event: KeyboardEvent): void {
-  largeViewport.keydown(event)
+  if (event.target instanceof Node && editor.value?.domNode.contains(event.target)) largeViewport.keydown(event)
   if (!event.defaultPrevented) activateDrawingByKey(event)
 }
+function handleBufferedInput(event: InputEvent): void {
+  if (event.target instanceof Node && editor.value?.domNode.contains(event.target)) largeViewport.beforeInput(event)
+}
+function handleBufferedClipboard(event: ClipboardEvent): void {
+  if (event.target instanceof Node && editor.value?.domNode.contains(event.target)) largeViewport.clipboard(event)
+}
+function handleBufferedPointerDown(event: PointerEvent): void {
+  if (event.target instanceof Node && editor.value?.domNode.contains(event.target)) largeViewport.pointerDown(event)
+}
+const handleBufferedPointerMove = (event: PointerEvent) => largeViewport.pointerMove(event)
+const handleBufferedPointerUp = (event: PointerEvent) => largeViewport.pointerUp(event)
 watch(() => commandCenterStore.activeKeybindings, () => {
   editor.value?.refreshShortcutHints()
 })
@@ -411,7 +497,8 @@ const showReadingContextMenu = ({ event, href, image }: { event: MouseEvent; hre
 
 function readMarkdown(id: string): string | undefined {
   const muya = editor.value
-  if (!muya || renderedDocumentId !== id || muya.isReadOnly || sourceCode.value || largeViewport.active) return
+  if (!muya || renderedDocumentId !== id || muya.isReadOnly || sourceCode.value ||
+    (largeViewport.active && !largeViewport.viewportComplete)) return
   muya.flush()
   return muya.getMarkdown()
 }
@@ -466,11 +553,31 @@ const prepareTabActivation: PrepareTabActivation = (file, isPending) =>
 
 defineExpose({
   canActivateImmediately, prepareTabActivation, drawingInsertion, editMarkdown, readMarkdown, updateEmbeddedDrawing,
-  seekLargeFile: (progress: number) => largeViewport.seek(progress),
+  readChatMarkdown: largeViewport.readChatMarkdown.bind(largeViewport),
+  chatViewport: largeViewport.chatViewport.bind(largeViewport),
+  editChatMarkdown: largeViewport.editChatMarkdown.bind(largeViewport),
+  requestOutline: (needed: boolean) => { outlineRequested.value = needed },
+  isBufferedTabReady: (file: IFileState) => largeViewport.isTabReady(file),
+  prewarmBufferedTab: (file: IFileState) => largeViewport.prewarmTab(file),
+  seekLargeFile: (progress: number, continuingOpen = false) => largeViewport.seek(progress, continuingOpen),
+  finishLargeFileSeek: () => largeViewport.finishSeek(),
   scrollLargeFileSource: (position: LargeFileSourceScroll) => largeViewport.onSourceScroll(position),
+  rememberLargeFileSelection: (revision: number, anchor: number, focus: number) =>
+    largeViewport.rememberSourceSelection(revision, anchor, focus),
   editLargeFileSource: (revision: number, markdown: string) => largeViewport.editSource(revision, markdown),
   largeFileKeydown: (event: KeyboardEvent) => largeViewport.keydown(event),
-  largeFileComposition: (composing: boolean) => largeViewport.composition(composing),
+  largeFileBeforeInput: (event: InputEvent) => largeViewport.beforeInput(event),
+  largeFileClipboard: (event: ClipboardEvent) => largeViewport.clipboard(event),
+  largeFileSelectAll: () => largeViewport.selectDocument(),
+  largeFilePointerDown: (event: PointerEvent) => largeViewport.pointerDown(event),
+  setBufferedSourceAccess: (
+    scroller: () => HTMLElement | undefined, pointer: (x: number, y: number) => number | undefined, stopEndFollow: () => void
+  ) => {
+    bufferedSourceScroller = scroller
+    bufferedSourcePointer = pointer
+    stopBufferedSourceEndFollow = stopEndFollow
+  },
+  largeFileComposition: (composing: boolean, text?: string) => largeViewport.composition(composing, text),
   takeLargeFileScrollControl: () => largeViewport.takeScrollControl(),
   undoLargeFile: (redo: boolean) => largeViewport.undo(redo)
 })
@@ -866,7 +973,8 @@ const applyOutlineAffectingOption = (options: Partial<IMuyaOptions>): void => {
   const muya = editor.value
   if (!muya) return
   muya.setOptions(options, true)
-  editorStore.REFRESH_TOC(muya.getTOC())
+  if (largeViewport.active && !largeViewport.viewportComplete) largeViewport.refreshOutline()
+  else editorStore.REFRESH_TOC(muya.getTOC())
 }
 
 watch(cjkEmphasis, (value, oldValue) => {
@@ -1501,7 +1609,7 @@ const handleSelectAll = () => {
   if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
     focused.select()
   } else if (editor.value?.hasFocus()) {
-    editor.value.selectAll()
+    if (!largeViewport.selectDocument()) editor.value.selectAll()
   }
 }
 
@@ -1548,7 +1656,8 @@ const toSearchMatches = (result: unknown) => {
 }
 
 let updatingSearchSelection = false
-let largeSearchOptions: ISearchOption | undefined
+let bufferedSearchOptions: ISearchOption | undefined
+let bufferedSearchQuery = ''
 
 const updateSearchSelection = (operation: () => unknown): void => {
   updatingSearchSelection = true
@@ -1563,30 +1672,30 @@ const handleSearch = (payload: unknown) => {
   if (props.suspended || !editor.value) return
   const muya = editor.value
   const { value, opt } = payload as { value: string; opt?: ISearchOption }
+  if (useDocumentSearch.value && largeViewport.active) {
+    bufferedSearchOptions = opt
+    bufferedSearchQuery = value
+    if (!sourceCode.value) updateSearchSelection(() => muya.search(opt?.isRegexp ? '' : value, { ...opt, selectHighlight: false }))
+    largeViewport.findDocument({
+      query: value, caseSensitive: !!opt?.isCaseSensitive, wholeWord: !!opt?.isWholeWord, regexp: !!opt?.isRegexp
+    }, opt?.selectHighlight === true)
+    return
+  }
   largeViewport.cancelFind()
-  largeSearchOptions = opt
   updateSearchSelection(() => muya.search(value, opt))
   if (opt?.selectHighlight) scrollToSearchResult()
-  if (largeViewport.active && value && opt?.selectHighlight && !opt.isRegexp && !opt.isWholeWord &&
-      muya.editor.searchModule.matches.length === 0) {
-    void findInLargeFileViewport(muya, value, opt, false)
-  }
-}
-
-async function findInLargeFileViewport(muya: Muya, query: string, options: ISearchOption, afterWindow: boolean): Promise<boolean> {
-  const found = await largeViewport.find(query, !!options.isCaseSensitive, afterWindow)
-  if (!found || editor.value !== muya || !largeViewport.active) return false
-  updateSearchSelection(() => muya.search(query, { ...options, selectHighlight: true, highlightIndex: 0 }))
-  scrollToSearchResult()
-  return true
 }
 
 const handleSearchVisibility = (visible: unknown) => {
   if (props.suspended || !editor.value) return
   const muya = editor.value
-  if (visible === false) largeViewport.cancelFind()
+  if (visible === false) {
+    bufferedSearchQuery = ''
+    largeViewport.cancelFind()
+    largeViewport.cancelDocumentEdit()
+  }
   updateSearchSelection(() => muya.setSearchVisible(visible === true))
-  if (visible === false && document.activeElement?.closest('.search-bar')) {
+  if (visible === false && !sourceCode.value && document.activeElement?.closest('.search-bar')) {
     editor.value.domNode.focus({ preventScroll: true })
   }
 }
@@ -1603,22 +1712,43 @@ const focusSearchEditor = () => {
 const handReplace = (payload: unknown) => {
   if (props.suspended || !editor.value) return
   const muya = editor.value
-  const { value, opt } = payload as { value: string; opt?: IReplaceOption }
+  const { value, opt, query } = payload as { value: string; opt?: IReplaceOption; query?: string }
+  if (opt?.isSingle && useDocumentSearch.value && largeViewport.active) {
+    void largeViewport.replaceSearchMatch(value)
+    return
+  }
+  if (opt?.isSingle === false && largeViewport.active && !largeViewport.viewportComplete && query) {
+    void largeViewport.replaceAll(query, value, !!opt.isCaseSensitive, !!opt.isWholeWord, !!opt.isRegexp).then(changed => {
+      if (changed && editor.value === muya && !sourceCode.value && muya.editor.searchModule.value === query)
+        updateSearchSelection(() => muya.search(query, opt))
+    })
+    return
+  }
   updateSearchSelection(() => muya.replace(value, { ...opt, fromSelection: true }))
   nextTick(scrollToSearchResult)
 }
 
-const handleFindAction = async (action: unknown) => {
+const handleFindAction = (action: unknown) => {
   if (props.suspended || !editor.value) return
+  if (action !== 'previous' && action !== 'next') return
   const muya = editor.value
-  const search = muya.editor.searchModule
-  if (largeViewport.active && action === 'next' && search.value && !largeSearchOptions?.isRegexp &&
-      !largeSearchOptions?.isWholeWord && search.index + 1 >= search.matches.length) {
-    const found = await findInLargeFileViewport(muya, search.value, largeSearchOptions ?? {}, true)
-    if (found || editor.value !== muya || !largeViewport.active) return
+  if (useDocumentSearch.value && largeViewport.active) {
+    largeViewport.navigateFind(action)
+    return
   }
-  updateSearchSelection(() => muya.find(action as 'previous' | 'next'))
+  updateSearchSelection(() => muya.find(action))
   if (muya.editor.searchModule.matches.length) nextTick(scrollToSearchResult)
+}
+
+const jumpToSearchMatch = (index: number) => {
+  const muya = editor.value
+  if (props.suspended || !muya) return
+  if (useDocumentSearch.value && largeViewport.active) {
+    largeViewport.jumpToFindMatch(index)
+    return
+  }
+  updateSearchSelection(() => muya.editor.searchModule.selectMatch(index))
+  nextTick(scrollToSearchResult)
 }
 
 const handleUploadedImage = (url: unknown, deletionUrl?: unknown) => {
@@ -1695,6 +1825,10 @@ const rebuildHeadingCache = (): void => {
 }
 
 const updateActiveHeading = (viewportY: number): void => {
+  if (largeViewport.active && !largeViewport.viewportComplete) {
+    largeViewport.updateOutlineHighlight(viewportY)
+    return
+  }
   // Locale and view restoration replace the whole block tree without a content-change event.
   if (editor.value && headingElementCache.length > 0 && !headingElementCache[0].el.isConnected) {
     editorStore.REFRESH_TOC(editor.value.getTOC())
@@ -1775,6 +1909,11 @@ const scrollToSearchResult = () => {
 /** Resolve TOC slugs against top-level headings in document order. */
 const scrollToHeader = (slug: unknown) => {
   if (props.suspended) return
+  if (largeViewport.active && typeof slug === 'string' && slug.startsWith('buffered-')) {
+    void largeViewport.revealOutlineHeading(slug)
+    return
+  }
+  if (sourceCode.value) return
   const container = getScrollContainer()
   if (!container) return
   const heading = resolveTocHeadingElement(container, editorStore.listToc, slug)
@@ -1782,6 +1921,10 @@ const scrollToHeader = (slug: unknown) => {
   editor.value?.completeEstimatedLayout()
   editor.value?.revealElement(heading)
   revealAnchor(container, getTocHeadingScrollTop(container, heading))
+}
+
+const scrollToBufferedAnchor = (anchor: unknown): void => {
+  if (!props.suspended && typeof anchor === 'string') largeViewport.revealOutlineAnchor(anchor)
 }
 
 // Custom anchors are resolved separately from heading slugs.
@@ -1812,10 +1955,6 @@ interface ExportOptions {
 
 const handleExport = async (options: unknown) => {
   if (props.suspended) return
-  if (largeViewport.active) {
-    void notice.notify({ title: t('editor.export.error'), message: t('largeFile.exportLimit'), type: 'error' })
-    return
-  }
   const opts = options as ExportOptions
   const { type, headerFooterStyled, htmlTitle } = opts
 
@@ -1827,14 +1966,61 @@ const handleExport = async (options: unknown) => {
   if (!muya) return
 
   editorStore.flushActiveEditor()
+  const file = currentFile.value
+  const draft = file?.largeFileEdits
+  if (type === 'pdf' && file && draft !== undefined) {
+    const { pageSize, pageSizeWidth, pageSizeHeight, isLandscape } = opts
+    const extraCss = await getCssForOptions(opts as unknown as PdfCssOptions)
+    if (currentFile.value?.id !== file.id) return
+    const {
+      cjkEmphasis, superSubScript, footnote, texMathGfm, texMathDollars, texMathSingleBackslash, texMathDoubleBackslash,
+      highlightSyntax, inlineDiff, multilineBlockquote, githubAlerts, fancyLists, softNewlineAsSpace, codeFontFamily,
+      sequenceTheme, plantumlServer
+    } = muya.options
+    editorStore.EXPORT({
+      type, pageOptions: { pageSize, pageSizeWidth, pageSizeHeight, isLandscape },
+      bufferedPdf: {
+        documentId: file.id, draft,
+        options: {
+          printOptimization: true, extraCss, dir: props.textDirection,
+          tocOptions: { tocTitle: opts.tocTitle, tocIncludeTopHeading: opts.tocIncludeTopHeading },
+          header: (opts.header ?? null) as HeaderFooterPart | null,
+          footer: (opts.footer ?? null) as HeaderFooterPart | null,
+          headerFooterStyled: headerFooterStyled as boolean | undefined
+        },
+        engineOptions: {
+          cjkEmphasis, superSubScript, footnote, texMathGfm, texMathDollars, texMathSingleBackslash, texMathDoubleBackslash,
+          highlightSyntax, inlineDiff, multilineBlockquote, githubAlerts, fancyLists, softNewlineAsSpace, codeFontFamily,
+          sequenceTheme, plantumlServer
+        }
+      }
+    })
+    return
+  }
+  let snapshot: string | null | undefined = file?.bufferedMemory ? file.markdown : undefined
+  if (file?.largeFileEdits !== undefined) {
+    try {
+      snapshot = file.bufferedDocumentComplete ? file.markdown :
+        await window.electron.ipcRenderer.invoke('mt::large-file::export-snapshot', file.id, file.largeFileEdits)
+    } catch (error) {
+      log.error('Could not read the document for export:', error)
+      void notice.notify({ title: t('editor.export.error'), message: String(error), type: 'error' })
+      return
+    }
+    if (snapshot === null) {
+      void notice.notify({ title: t('editor.export.error'), message: t('largeFile.exportLimit'), type: 'error' })
+      return
+    }
+  }
+  if (file?.id !== currentFile.value?.id) return
   const extraCss = await getCssForOptions(opts as unknown as PdfCssOptions)
   const tocOptions = {
     tocTitle: opts.tocTitle,
     tocIncludeTopHeading: opts.tocIncludeTopHeading
   }
   // The hidden WYSIWYG engine keeps its pre-source-mode document until the handoff.
-  const text = sourceCode.value ? (editorStore.currentFile?.markdown ?? '') : muya.getMarkdown()
-  const videos = currentFile.value && documentVideos(currentFile.value.id)
+  const text = snapshot ?? (sourceCode.value ? file?.markdown ?? '' : muya.getMarkdown())
+  const videos = file && documentVideos(file.id)
   const markdown = videos ? (type === 'styledHtml' ? videos.expand(text) : videos.externalText(text)) : text
   const header = (opts.header ?? null) as HeaderFooterPart | null
   const footer = (opts.footer ?? null) as HeaderFooterPart | null
@@ -1884,8 +2070,7 @@ const handleExport = async (options: unknown) => {
           headerFooterStyled: headerFooterStyled as boolean | undefined,
           dir: props.textDirection
         })
-        await printer!.renderMarkdown(html, props.textDirection)
-        editorStore.EXPORT({ type, pageOptions })
+        editorStore.EXPORT({ type, pageOptions, content: html })
       } catch (err) {
         log.error('Failed to export document:', err)
         notice.notify({
@@ -2011,7 +2196,11 @@ const handleInlineFormat = (type: unknown) => {
 }
 
 function beginOutlineMove(begin: unknown) {
-  if (props.suspended) return
+  if (props.suspended || typeof begin !== 'function') return
+  if (largeViewport.active && !largeViewport.viewportComplete) {
+    largeViewport.beginOutlineMove(begin as BeginOutlineMove)
+    return
+  }
   const muya = editor.value
   const id = currentFile.value?.id
   if (!muya || !id || sourceCode.value || muya.isReadOnly || typeof begin !== 'function') return
@@ -2074,6 +2263,9 @@ interface FileLoadedPayload {
 
 const setMarkdownToEditor = (payload: unknown) => {
   if (props.suspended) return
+  if (usesMarkdownViewport(currentFile.value)) {
+    return
+  }
   const { id, markdown: newMarkdown, cursor: newCursor } = (payload ?? {}) as FileLoadedPayload
   if (editor.value) {
     captureBlockViews()
@@ -2118,6 +2310,8 @@ const setMarkdownToEditor = (payload: unknown) => {
   }
 }
 
+const restoreBufferedFileHistory = (payload: unknown) => largeViewport.restoreHistoryAfterSave(payload as IFileState)
+
 interface FileChangePayload {
   reason?: string
   id?: string
@@ -2149,6 +2343,10 @@ const handleFileChange = (payload: unknown) => {
     preserveFocus,
     reason
   } = (payload ?? {}) as FileChangePayload
+  if (currentFile.value?.id === id && usesMarkdownViewport(currentFile.value)) {
+    if (currentFile.value?.bufferedMemory && isReload) largeViewport.open(currentFile.value, true)
+    return
+  }
   if (!editor.value) return
   const isSourceModeHandoff =
     reason === 'source-handoff' ||
@@ -2383,6 +2581,7 @@ const blurEditor = () => {
 const flushActiveEditor = () => {
   if (props.suspended) return
   editor.value?.flush()
+  largeViewport.flushMemory()
 }
 
 // The engine's `focus()` only sets the selection range; the contenteditable
@@ -2450,7 +2649,7 @@ const handleLanguageChanged = (newLocale?: unknown) => {
   if (editor.value) {
     const locale = typeof newLocale === 'string' ? newLocale : language.value
     editor.value.locale(getMuyaLocale(locale))
-    editorStore.REFRESH_TOC(editor.value.getTOC())
+    if (!largeViewport.active || largeViewport.viewportComplete) editorStore.REFRESH_TOC(editor.value.getTOC())
   }
 }
 const resizeObserverForEditor = new ResizeObserver(handleResetPaddingBottom)
@@ -2505,7 +2704,7 @@ onMounted(() => {
   deferredWysiwyg = sourceCode.value && (props.markdown?.length ?? 0) >= LARGE_TAB_MARKDOWN_CHARS
   const options: Partial<IMuyaOptions> = {
     focusMode: focus.value,
-    markdown: deferredWysiwyg ? '' : props.markdown,
+    markdown: deferredWysiwyg || usesMarkdownViewport(currentFile.value) ? '' : props.markdown,
     readOnly: !!currentFile.value?.readOnly,
     locale: getMuyaLocale(language.value),
     preferLooseListItem: preferLooseListItem.value,
@@ -2532,6 +2731,7 @@ onMounted(() => {
     cjkEmphasis: cjkEmphasis.value,
     superSubScript: superSubScript.value,
     footnote: footnote.value,
+    resolveExternalFootnote: identifier => largeViewport.resolveExternalFootnote(identifier),
     texMathDollars: texMathDollars.value,
     texMathGfm: texMathGfm.value,
     texMathSingleBackslash: texMathSingleBackslash.value,
@@ -2657,7 +2857,7 @@ onMounted(() => {
   releaseViewState = registerRenderedViewState({ documentId: () => renderedDocumentId, markdown: () => renderedMarkdown, view: { engine: muya, container, refreshToc: () => editorStore.UPDATE_TOC(muya.getTOC()) } })
   prewarmScheduler = new TabPrewarmScheduler({
     getMuya: () => editor.value,
-    getTabs: () => tabs.value.filter(file => file.largeFileEdits === undefined),
+    getTabs: () => tabs.value.filter(file => !usesMarkdownViewport(file)),
     getActiveTabId: () => currentFile.value?.id ?? null,
     isTabPending: () => !!editorStore.pendingTabSelection,
     isSuspended: () => !!props.suspended,
@@ -2685,6 +2885,7 @@ onMounted(() => {
   }
 
   bus.on('file-loaded', setMarkdownToEditor)
+  bus.on('buffered-file-saved', restoreBufferedFileHistory)
   bus.on('invalidate-image-cache', handleInvalidateImageCache)
   bus.on('drawing::preview-changed', refreshDrawingPreviews)
   window.addEventListener('focus', handleWindowDrawingFocus)
@@ -2716,6 +2917,7 @@ onMounted(() => {
   bus.on('deleteParagraph', handleParagraph)
   bus.on('insertParagraph', handleInsertParagraph)
   bus.on('scroll-to-header', scrollToHeader)
+  bus.on('scroll-to-buffered-anchor', scrollToBufferedAnchor)
   bus.on('scroll-to-anchor-element', scrollToAnchorElement)
   bus.on('screenshot-captured', handleScreenShot)
   bus.on('show-command-palette', handleModalOpening)
@@ -2731,11 +2933,12 @@ onMounted(() => {
     const { id, pathname } = tab
     if (!id) return
     const rendered = editor.value.getMarkdown()
-    if (tab.largeFileEdits !== undefined) {
+    if (usesMarkdownViewport(tab)) {
       largeViewport.edit(rendered)
       if (id === renderedDocumentId) {
         renderedMarkdown = rendered
-        editorStore.UPDATE_TOC(editor.value.getTOC())
+        if (largeViewport.viewportComplete) editorStore.UPDATE_TOC(editor.value.getTOC())
+        else editorStore.UPDATE_BUFFERED_LOCAL_TOC(editor.value.getTOC())
       }
       return
     }
@@ -2775,10 +2978,23 @@ onMounted(() => {
     }
   }
   container.addEventListener('scroll', scrollHandler, { passive: true })
+  document.addEventListener('pointermove', handleBufferedPointerMove, true)
+  document.addEventListener('pointerup', handleBufferedPointerUp, true)
+  document.addEventListener('pointercancel', handleBufferedPointerUp, true)
 
   editor.value.on(
     'heading-copy-link',
     async ({ key, onCopied }: { key: string; onCopied?: (ok: boolean) => void }) => {
+      if (largeViewport.active && !largeViewport.viewportComplete) {
+        const local = editor.value?.getTOC() ?? []
+        const item = local.find(heading => heading.slug === key)
+        const container = getScrollContainer()
+        const element = container && resolveTocHeadingElement(container, local, key)
+        const anchor = (element && largeViewport.indexedAnchorFor(element)) ?? item?.anchor
+        const ok = anchor ? await window.electron.clipboard.writeText(`#${anchor}`).catch(() => false) : false
+        onCopied?.(ok)
+        return
+      }
       editorStore.REFRESH_TOC(editor.value?.getTOC() ?? [])
       const ok = await editorStore.copyGithubSlug(key)
       onCopied?.(ok)
@@ -2885,13 +3101,17 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  largeViewport.clear()
+  document.removeEventListener('pointermove', handleBufferedPointerMove, true)
+  document.removeEventListener('pointerup', handleBufferedPointerUp, true)
+  document.removeEventListener('pointercancel', handleBufferedPointerUp, true)
+  largeViewport.dispose()
   prewarmScheduler?.dispose()
   prewarmScheduler = null
   releaseViewState?.()
   registerDocumentView(null)
   document.removeEventListener('selectionchange', readingSelectionChanged)
   bus.off('file-loaded', setMarkdownToEditor)
+  bus.off('buffered-file-saved', restoreBufferedFileHistory)
   bus.off('invalidate-image-cache', handleInvalidateImageCache)
   bus.off('drawing::preview-changed', refreshDrawingPreviews)
   window.removeEventListener('focus', handleWindowDrawingFocus)
@@ -2924,6 +3144,7 @@ onBeforeUnmount(() => {
   bus.off('deleteParagraph', handleParagraph)
   bus.off('insertParagraph', handleInsertParagraph)
   bus.off('scroll-to-header', scrollToHeader)
+  bus.off('scroll-to-buffered-anchor', scrollToBufferedAnchor)
   bus.off('scroll-to-anchor-element', scrollToAnchorElement)
   bus.off('screenshot-captured', handleScreenShot)
   bus.off('show-command-palette', handleModalOpening)
@@ -3008,13 +3229,17 @@ onBeforeUnmount(() => {
   overflow-anchor: auto !important;
 }
 
-.editor-component[data-large-file]::-webkit-scrollbar:vertical {
+.editor-component[data-virtual-document]::-webkit-scrollbar:vertical {
   display: none;
 }
 
 .editor-component .mu-container {
   padding-top: 20px;
   padding-bottom: 100vh;
+}
+
+.editor-component[data-buffered-more-below] .mu-container {
+  padding-bottom: 24px;
 }
 
 .typewriter .editor-component {

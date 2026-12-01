@@ -1,0 +1,107 @@
+import { expect, test } from '@playwright/test'
+import type CodeMirror from 'codemirror'
+import { clickMenuById, launchWithMarkdown, sendIpcToRenderer, showOutline } from './helpers'
+
+test('the buffered outline retains both ends and navigates in all editor layouts', async() => {
+  const markdown = '# First outline heading\r\n\r\n' +
+    'Text between distant headings.\r\n\r\n'.repeat(14000) +
+    '```md\r\n# Inside a fence\r\n```\r\n\r\nLast outline heading\r\n====================\r\n'
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { language: 'en', autoSave: false },
+    windowLayout: { showSideBar: true }
+  })
+  try {
+    await showOutline(app, page)
+    const labels = page.locator('#sidebar-panel-outline .el-tree-node__label')
+    const editor = page.locator('.editor-component[data-large-file]')
+    const source = page.locator('.source-code .CodeMirror')
+    await expect(labels).toHaveText(['First outline heading', 'Last outline heading'])
+    await labels.last().click()
+    await expect(editor.getByRole('heading', { name: 'Last outline heading' })).toBeInViewport()
+    await expect(labels).toHaveText(['First outline heading', 'Last outline heading'])
+
+    await clickMenuById(app, 'sourceCodeModeMenuItem')
+    await expect(source).toBeVisible()
+    await labels.first().click()
+    await expect(source.locator('.CodeMirror-line').filter({ hasText: 'First outline heading' })).toBeInViewport()
+
+    await sendIpcToRenderer(app, 'mt::user-preference', { editorLayout: 'split' })
+    const preview = page.getByRole('region', { name: 'Markdown preview' })
+    await expect(preview).toBeVisible()
+    await labels.last().click()
+    await expect(preview.getByRole('heading', { name: 'Last outline heading' })).toBeInViewport()
+    await expect(labels).toHaveText(['First outline heading', 'Last outline heading'])
+    await source.evaluate(element => {
+      const cm = (element as HTMLElement & { CodeMirror: CodeMirror.Editor }).CodeMirror
+      const title = 'Last outline heading'
+      const index = cm.getValue().indexOf(title)
+      if (index < 0) throw new Error('Expected the source window to contain the final heading')
+      cm.replaceRange('Edited outline heading', cm.posFromIndex(index), cm.posFromIndex(index + title.length))
+    })
+    await expect(labels).toHaveText(['First outline heading', 'Edited outline heading'])
+    await sendIpcToRenderer(app, 'mt::editor-edit-action', 'undo')
+    await expect(labels).toHaveText(['First outline heading', 'Last outline heading'])
+  } finally {
+    await app.close()
+  }
+})
+
+test('a dense buffered outline mounts only a bounded number of rows', async() => {
+  test.setTimeout(60000)
+  const count = 100000
+  const long = 'A long heading '.repeat(8).trim()
+  const markdown = '# Collection\n\n' + Array.from({ length: count }, (_, index) =>
+    `## ${index === count - 2 ? long : `Heading ${index + 1}`}\n`).join('')
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { language: 'en', autoSave: false },
+    windowLayout: { showSideBar: true }
+  })
+  try {
+    await showOutline(app, page)
+    const sidebar = page.locator('#sidebar-panel-outline')
+    const tree = sidebar.getByRole('tree')
+    await expect(tree).toBeVisible()
+    await expect(sidebar.locator('.outline-progress')).toHaveCount(0, { timeout: 35000 })
+    expect(await tree.getByRole('treeitem').count()).toBeLessThan(100)
+    await tree.press('End')
+    await expect(tree.getByRole('treeitem', { name: `Heading ${count}`, exact: true })).toBeInViewport()
+    expect(await tree.getByRole('treeitem').count()).toBeLessThan(100)
+    await tree.press('Enter')
+    await expect(page.locator('.editor-component h2').filter({ hasText: `Heading ${count}` })).toBeInViewport()
+    await sendIpcToRenderer(app, 'mt::user-preference', { wordWrapInToc: true })
+    const wrapped = tree.getByRole('treeitem', { name: long, exact: true })
+    await expect.poll(async() => (await wrapped.boundingBox())?.height ?? 0).toBeGreaterThan(50)
+    await tree.press('End')
+    await expect(tree.getByRole('treeitem', { name: `Heading ${count}`, exact: true })).toBeInViewport()
+    await sidebar.getByRole('button', { name: 'Collapse all' }).click()
+    await expect(tree.getByRole('treeitem')).toHaveCount(1)
+    await sidebar.getByRole('button', { name: 'Expand all' }).click()
+    await tree.press('Home')
+    await expect(tree.getByRole('treeitem', { name: 'Collection', exact: true })).toBeInViewport()
+  } finally {
+    await app.close()
+  }
+})
+
+test('buffered section drag reorders sections with known boundaries and can be undone', async() => {
+  const markdown = '# First\n\nFirst paragraph.\n\n# Second\n\nSecond paragraph.\n\n# Third\n\n' +
+    'Later paragraphs keep the document buffered.\n\n'.repeat(1200)
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { language: 'en', autoSave: false },
+    windowLayout: { showSideBar: true }
+  })
+  try {
+    await showOutline(app, page)
+    const sidebar = page.locator('#sidebar-panel-outline')
+    const labels = sidebar.locator('.el-tree-node__label')
+    await expect(labels).toHaveText(['First', 'Second', 'Third'])
+    await expect(sidebar.locator('.outline-progress')).toHaveCount(0)
+    await labels.first().dragTo(labels.nth(1), { targetPosition: { x: 10, y: 15 } })
+    await expect(labels).toHaveText(['Second', 'First', 'Third'])
+    await expect(page.locator('.editor-component h1').first()).toContainText('Second')
+    await sendIpcToRenderer(app, 'mt::editor-edit-action', 'undo')
+    await expect(labels).toHaveText(['First', 'Second', 'Third'])
+  } finally {
+    await app.close()
+  }
+})

@@ -16,6 +16,7 @@ import type { IKeyboardLayoutInfo, IKeyboardMapping } from 'native-keymap'
 import type { TabOptions, SidebarOpenOptions, PageOptions, ExportType, SerializedStat, LineEnding, FileChangeDetail, FileChangePayload, PandocExportPayload } from './files'
 import type { MenuTemplate, MenuPopupPosition, ContextMenuPopupOptions, ApplicationMenuCategory } from './menu'
 import type { PandocCommandInfo } from './pandoc'
+import type { BufferedPdfRequest } from './pdfExport'
 
 export interface SaveDialogRequest {
   title?: string
@@ -119,9 +120,9 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   }
   'mt::get-recently-used-documents': { args: []; ret: RecentDocument[] }
   'mt::read-heading-link-document': { args: [pathname: string, guessEncoding: boolean]; ret: string | null }
-  'mt::media::read-document': { args: [pathname: string, guessEncoding: boolean]; ret: { markdown: string; hash: string } }
+  'mt::media::read-document': { args: [pathname: string, guessEncoding: boolean, maxFileBytes?: number]; ret: { markdown: string; hash: string } }
   'mt::media::list-documents': { args: [target: string, directory: boolean, excludes: string[], openPaths: string[]]; ret: { files: string[][]; issues: string[] } }
-  'mt::media::update-document': { args: [pathname: string, guessEncoding: boolean, hash: string, edits: MarkdownEdit[]]; ret: 'saved' | 'changed' }
+  'mt::media::update-document': { args: [pathname: string, guessEncoding: boolean, hash: string, edits: MarkdownEdit[], maxFileBytes?: number]; ret: 'saved' | 'changed' }
   'mt::project-remove-root': { args: [key: string]; ret: boolean }
   'mt::project-retry-root': { args: [key: string]; ret: boolean }
   'mt::project-open-containing-folder': { args: [documentId: string]; ret: string | null }
@@ -271,6 +272,7 @@ export interface IpcSendChannels {
       filename: string
       pathname: string
       pageOptions: PageOptions
+      bufferedPdf?: BufferedPdfRequest
     }
   ]
   'mt::response-file-move-to': [payload: { id: string; pathname: string }]

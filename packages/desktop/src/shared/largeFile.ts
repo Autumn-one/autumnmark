@@ -2,11 +2,23 @@
 
 import type { MarkdownEdit } from './markdownEdits'
 
-export const LARGE_MARKDOWN_BYTES = 16 * 1024 ** 2
 export const LARGE_FILE_PAGE_BYTES = 64 * 1024
+export const LARGE_FILE_SCAN_PAGES = 8
+export const LARGE_FILE_MEDIA_LOOKAHEAD_PAGES = 1024
 export const LARGE_FILE_PAGE_EDIT_CHARS = 256 * 1024
 export const LARGE_FILE_RECOVERY_CHARS = 4 * 1024 ** 2
 export const LARGE_FILE_SEARCH_CHARS = 256
+export const BUFFERED_PAGE_END = Number.MAX_SAFE_INTEGER
+
+export function isBufferedSnapshotId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value)
+}
+
+/** Attaching an archive UUID must leave room for the same page patches. */
+export function bufferedDraftLengthLimit(hasSnapshot: boolean): number {
+  const snapshotFieldLength = ',"snapshot":"00000000-0000-0000-0000-000000000000"'.length
+  return LARGE_FILE_RECOVERY_CHARS + (hasSnapshot ? snapshotFieldLength : 0)
+}
 
 export interface LargeFilePage {
   index: number
@@ -24,8 +36,66 @@ export interface LargeFileMatch {
   end: number
 }
 
+/** Offsets address the edited page with normalized line endings. */
+export interface BufferedTextPosition {
+  page: number
+  offset: number
+}
+
+export interface BufferedTextRange {
+  start: BufferedTextPosition
+  end: BufferedTextPosition
+}
+
+export interface BufferedFootnote {
+  position: BufferedTextPosition
+  preview: string
+}
+
+export type BufferedEditCommand =
+  | { kind: 'replace'; query: string; replacement: string; caseSensitive: boolean; wholeWord: boolean }
+  | { kind: 'range'; range: BufferedTextRange; replacement: string }
+  | { kind: 'source-edits'; edits: MarkdownEdit[] }
+export type BufferedEditRequest = BufferedEditCommand | { kind: 'journal'; token: string }
+
+export interface BufferedEditBasis {
+  index: number
+  startByte: number
+  offset: number
+  normalizedOffset: number
+  text: string
+  lineEndingShifts: { lf: number; crlf: number }
+}
+
+export type BufferedEditResult =
+  | { status: 'ready'; changes: Array<{ basis: BufferedEditBasis; edit?: MarkdownEdit }>; count: number }
+  | { status: 'snapshot'; before: string; after: string; position?: BufferedTextPosition; endPosition?: BufferedTextPosition }
+  | { status: 'limit' | 'canceled' }
+
+export interface BufferedMarkdownContext {
+  openingFence: string | null
+  openingTable: string | null
+  endsInsideFence: boolean
+  orderedListStart?: number
+  orderedListQuoteDepth?: number
+  orderedListOffset?: number
+  openingList?: string
+  mediaPages?: { first: number; last: number }
+  definitionsBefore: string[]
+  definitionsAfter: string[]
+}
+
 /** Edit offsets are UTF-16 positions in decoded pages of the original disk version. */
 export interface LargeFileDraft {
   version: string
   pages: Array<[index: number, edit: MarkdownEdit]>
+  snapshot?: string
+}
+
+/** Byte-length changes in the old pages, in file order. Recovery drafts remain keyed to the disk version. */
+export interface BufferedSaveProjection {
+  previousVersion: string
+  savedDraft: string
+  pageShifts: Array<[page: number, deltaBytes: number]>
+  lineEnding?: 'lf' | 'crlf'
 }

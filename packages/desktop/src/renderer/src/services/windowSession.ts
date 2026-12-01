@@ -117,6 +117,29 @@ class WindowSession {
       })
     )
     this._stops.push(ipc.on('mt::state::document-saved', (_event, result) => this._saved(result)))
+    this._stops.push(ipc.on('mt::state::buffer-reloaded', (_event, document) => {
+      const file = this._editor.tabs.find(tab => tab.id === document.id)
+      if (!file) return
+      if (file.largeFileEdits) {
+        file.diskConflict = true
+        return
+      }
+      this._applyBufferReload(file, document)
+    }))
+    this._stops.push(ipc.on('mt::state::buffer-conflict', (_event, id, version) => {
+      const file = this._editor.tabs.find(tab => tab.id === id)
+      if (!file) return
+      file.diskConflict = true
+      this._editor.pushTabNotification({
+        tabId: id,
+        msg: t('store.editor.fileChangedOnDisk', { name: file.filename }),
+        showConfirm: true,
+        exclusiveType: 'file_changed',
+        action: (accepted) => {
+          if (accepted) void this._reloadBuffer(file, version).catch(error => this._failure(error))
+        }
+      })
+    }))
     this._stops.push(ipc.on('mt::large-file::saving', (_event, id, saving) => {
       const file = this._editor.tabs.find(tab => tab.id === id)
       if (file?.largeFileEdits !== undefined) file.largeFileSaving = saving
@@ -258,6 +281,17 @@ class WindowSession {
       file.largeFileEdits = markdown
       if (document.content.kind === 'disk' && document.content.baseline.exists)
         file.largeFileVersion = document.content.baseline.fileVersion
+      else if (document.bufferedBase) file.largeFileVersion = document.bufferedBase.baseline.fileVersion
+      else if (markdown && document.content.kind === 'recovery') {
+        try {
+          const draft = JSON.parse(markdown) as { version?: unknown } | null
+          if (typeof draft?.version === 'string') file.largeFileVersion = draft.version
+        } catch {
+          // The viewport reports malformed recovery data when it opens the document.
+        }
+      }
+    } else if (!isDrawingPath(document.title)) {
+      file.bufferedMemory = true
     }
     file.viewState = deepClone(document.view)
     file.tocCollapsedKeys = [...(document.view?.collapsedOutlineKeys ?? [])]
@@ -577,6 +611,38 @@ class WindowSession {
       window.DIRNAME = file.pathname ? window.path.dirname(file.pathname) : ''
   }
 
+  private _applyBufferReload(file: IFileState, document: DocumentSnapshot): void {
+    if (document.content.kind !== 'disk' || !document.content.baseline.exists) return
+    const observed = this._observed.get(file.id)
+    if (observed) {
+      observed.markdown = ''
+      observed.base = { markdown: '', revision: observed.revision }
+      observed.pending = false
+    }
+    file.encoding = document.saveFormat.encoding
+    file.viewState = null
+    file.diskMissing = false
+    file.diskConflict = false
+    file.isSaved = true
+    file.largeFileEdits = ''
+    file.bufferedSaveProjection = undefined
+    file.largeFileVersion = document.content.baseline.fileVersion
+  }
+
+  private async _reloadBuffer(file: IFileState, version: string): Promise<void> {
+    this._editor.flushActiveEditor()
+    file.largeFileSaving = true
+    try {
+      const checkpoint = await this._flush()
+      if (checkpoint.status !== 'persisted') throw new Error('Could not checkpoint the document before reloading')
+      const document = await window.electron.ipcRenderer.invoke('mt::large-file::reload', file.id, version)
+      if (document) this._applyBufferReload(file, document)
+      else throw new Error('The disk version is no longer available')
+    } finally {
+      file.largeFileSaving = false
+    }
+  }
+
   private _saved(result: Extract<ManagedSaveResult, { status: 'saved' }>): void {
     const file = this._editor.tabs.find((file) => file.id === result.document.id)
     if (!file || result.document.resource.kind !== 'file') return
@@ -589,9 +655,14 @@ class WindowSession {
     file.diskMissing = false
     const disk = result.document.content
     if (result.document.largeFile && disk.kind === 'disk' && disk.baseline.exists) {
-      if (file.largeFileVersion === disk.baseline.fileVersion && file.largeFileEdits) return
+      const changedVersion = file.largeFileVersion !== disk.baseline.fileVersion
+      if (!changedVersion && file.largeFileEdits) return
       file.largeFileEdits = ''
-      file.largeFileVersion = disk.baseline.fileVersion
+      if (changedVersion) {
+        file.bufferedSaveProjection = result.bufferProjection
+        file.largeFileVersion = disk.baseline.fileVersion
+        bus.emit('buffered-file-saved', file)
+      }
       file.isSaved = true
       const observed = this._observed.get(file.id)
       if (observed) {

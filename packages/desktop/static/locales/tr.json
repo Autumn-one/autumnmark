@@ -1,5 +1,12 @@
 {
   "largeFile": {
+    "searchScanning": "Belgenin tamamı aranıyor…",
+    "searchRegexScope": "Sorguyu RegEx olarak kullan (her satır kendi içinde eşleştirilir)",
+    "searchLongLine": "Bir satır düzenli ifadeyle arama yapmak için çok uzun. Metin araması kullanın.",
+    "searchFailed": "Belgede arama tamamlanamadı.",
+    "locating": "Belgedeki konum yükleniyor…",
+    "replacementScan": "Belge taranıyor… %{percent}",
+    "replacementApply": "Değişiklikler uygulanıyor…",
     "editLimit": "Daha fazla metin eklemeden önce bekleyen değişiklikleri kaydedin.",
     "reopen": "Diskteki dosya değişti. Geçerli sürümü yüklemek için dosyayı yeniden açın.",
     "exportLimit": "Bu belge, HTML veya PDF olarak tamamen dışa aktarılamayacak kadar büyük."
@@ -426,6 +433,20 @@
     "caseSensitive": "Büyük/Küçük Harf Duyarlı",
     "wholeWord": "Tam sözcük seç",
     "useRegex": "Sorguyu RegEx olarak kullan",
+    "regexShort": "RegEx",
+    "jump": "Git",
+    "jumpToMatch": "Eşleşme numarasına git",
+    "jumpCurrent": "Şu anki eşleşme {current}. Eşleşme numarasına git",
+    "jumpRange": "Aralık 1–{count} · Gitmek için Enter’a basın",
+    "jumpScanningHint": "Şu ana kadar {count} eşleşme bulundu. Daha büyük bir numara girerseniz eşleşme bulununca oraya gidilir.",
+    "jumpInvalid": "1 ile {count} arasında bir tam sayı girin.",
+    "jumpPositiveInteger": "Pozitif bir tam sayı girin.",
+    "jumpWaiting": "Belgenin tamamı aranıyor. {target} numaralı eşleşme bulunduğunda oraya gidilecek.",
+    "jumpLocating": "{target} numaralı eşleşme konumlandırılıyor…",
+    "jumpMissing": "{target} numaralı eşleşme bulunamadı. Belgede {count} eşleşme var.",
+    "jumpCancel": "Gitmeyi iptal et",
+    "jumpCompleted": "{target} numaralı eşleşmeye gidildi.",
+    "scanCount": "Belgenin tamamı aranıyor · {count} eşleşme bulundu",
     "replacementPlaceholder": "Değiştirme",
     "replaceAll": "Tümünü Değiştir",
     "replaceSingle": "Tek Değiştir",
@@ -468,6 +489,7 @@
       "resizeOpenedFiles": "Açık dosyalar listesini yeniden boyutlandır"
     },
     "toc": {
+      "unavailable": "Anahat yüklenemedi",
       "expand": "İçindekileri genişlet",
       "collapse": "İçindekileri daralt",
       "empty": "Başlık yok",
@@ -1296,6 +1318,7 @@
     "sendFailed": "Mesaj gönderilemedi. Sohbeti kontrol edip tekrar deneyin."
   },
   "drawing": {
+    "embeddedChanged": "Belge diskte değişti veya özgün çizim bulunamadı. Çizim düzenlemeleriniz editörde açık kalır.",
     "insert": "Excalidraw çizimi ekle",
     "openInTab": "Sekmede aç",
     "new": "Yeni Excalidraw çizimi",
