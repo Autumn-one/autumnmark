@@ -71,7 +71,7 @@
         <div class="outline-heading">
           <h2>{{ t('sideBar.toc.title') }}</h2>
           <icon-tooltip
-            v-if="editorStore.listToc.length"
+            v-if="tocRef?.hasHeadings"
             :content="bulkLabel"
           >
             <button
@@ -111,6 +111,9 @@
           ref="documentChat"
           :read-markdown="readMarkdown"
           :edit-markdown="editMarkdown"
+          :chat-editor="chatEditor"
+          :chat-document-loading="chatDocumentLoading"
+          :visible="rightColumn === 'documentChat'"
           @theme-preview="(theme, documentId) => emit('theme-preview', theme, documentId)"
         />
       </div>
@@ -191,6 +194,8 @@ import bus from '@/bus'
 
 const { t } = useI18n()
 defineProps<{
+  chatEditor: import('@shared/documentChat').DocumentChatEditor
+  chatDocumentLoading: boolean
   readMarkdown: (id: string) => string | undefined
   editMarkdown: EditMarkdown
 }>()

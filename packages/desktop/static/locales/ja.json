@@ -475,6 +475,7 @@
       "resizeOpenedFiles": "開いているファイル一覧のサイズを変更"
     },
     "toc": {
+      "unavailable": "アウトラインを読み込めませんでした",
       "expand": "目次を展開",
       "collapse": "目次を折りたたむ",
       "empty": "見出しがありません",

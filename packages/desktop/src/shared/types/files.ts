@@ -68,6 +68,7 @@ export interface IFileState {
   markdown: string
   largeFileEdits?: string
   bufferedMemory?: boolean
+  bufferedContentRevision?: number
   bufferedDocumentComplete?: boolean
   bufferedViewportPartial?: boolean
   largeFileSaving?: boolean

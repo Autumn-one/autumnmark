@@ -1,5 +1,5 @@
 import isEqual from 'lodash/isEqual'
-import { toRaw } from 'vue'
+import { markRaw, toRaw } from 'vue'
 import { adjustTrailingNewlines } from '@/util/markdown'
 import { documentVideos, releaseDocumentVideos } from '@/util/videoAttachments'
 import { prepareReading, applyReadOnly } from '../services/documentMode'
@@ -24,6 +24,8 @@ import { scheduleWindowCheckpoint } from './checkpoint'
 import type { PersistResult } from '@shared/types/applicationState'
 import type { IFileState, FileChangePayload, FileNotification, FileWordCount, LineEnding, PageOptions, TabOptions } from '@shared/types/files'
 import { usesMarkdownViewport } from '@shared/types/files'
+import type { BufferedOutlineStatus } from '@shared/bufferedOutline'
+import { VIRTUAL_OUTLINE_MIN_ITEMS } from '@/util/virtualOutline'
 import type { SaveDocumentResult } from '@shared/types/ipc'
 import type { BufferedPdfRequest } from '@shared/types/pdfExport'
 import { isDrawingPath } from '@shared/drawing'
@@ -147,6 +149,7 @@ export interface EditorState {
   tabIdToIndex: Record<string, number>
   listToc: TocItem[]
   toc: TocTreeNode[]
+  bufferedOutline: BufferedOutlineStatus | undefined
   // Heading the cursor is inside, for the TOC highlight; null above the first.
   activeHeadingSlug: string | null
   selectionWordCount: FileWordCount | null
@@ -173,6 +176,7 @@ export const useEditorStore = defineStore('editor', {
     tabIdToIndex: {},
     listToc: [], // Used for equal check and for searching for the correct github-slug to jump to
     toc: [],
+    bufferedOutline: undefined,
     activeHeadingSlug: null,
     selectionWordCount: null
   }),
@@ -477,14 +481,24 @@ export const useEditorStore = defineStore('editor', {
       }
       if (!anchorSlug) return
 
-      const heading = this.listToc.find((item) => (item.anchor ?? item.githubSlug) === anchorSlug)
+      const buffered = this.bufferedOutline?.fileId === this.currentFile?.id ? this.bufferedOutline : undefined
+      const matches = (item: TocItem) => (item.anchor ?? item.githubSlug) === anchorSlug
+      const indexed = buffered?.items.find(matches)
+      const complete = buffered && buffered.scannedPages === buffered.pageCount
+      if (!complete && usesMarkdownViewport(this.currentFile) && this.currentFile?.bufferedViewportPartial) {
+        bus.emit('scroll-to-buffered-anchor', anchorSlug)
+        return
+      }
+      const heading = indexed ?? (complete ? undefined : this.listToc.find(matches))
       if (heading) {
         bus.emit('scroll-to-header', heading.slug)
         return
       }
 
-      // Fall back to a non-heading target: a custom `<a id="...">` (or any
-      // element with a matching id) rendered in the document.
+      this.REVEAL_CUSTOM_ANCHOR(anchorSlug)
+    },
+
+    REVEAL_CUSTOM_ANCHOR(anchorSlug: string): void {
       const anchorElement = document.getElementById(anchorSlug)
       if (anchorElement) {
         bus.emit('scroll-to-anchor-element', anchorElement)
@@ -600,6 +614,7 @@ export const useEditorStore = defineStore('editor', {
     MARK_MEMORY_BUFFER_DIRTY(id: string): void {
       const file = this.tabs.find(tab => tab.id === id)
       if (!file?.bufferedMemory || file.readOnly) return
+      file.bufferedContentRevision = (file.bufferedContentRevision ?? 0) + 1
       file.isSaved = false
       file.isPreview = false
       scheduleWindowCheckpoint()
@@ -1242,7 +1257,7 @@ export const useEditorStore = defineStore('editor', {
      */
     UPDATE_TOC(toc: TocItem[]): void {
       this.listToc = toc ?? []
-      this.toc = listToTree<TocItem>(toc ?? [])
+      this.toc = this.listToc.length < VIRTUAL_OUTLINE_MIN_ITEMS ? listToTree<TocItem>(this.listToc) : []
       // Every caller replaces the whole document, so the old slug is gone.
       this.activeHeadingSlug = null
     },
@@ -1262,7 +1277,7 @@ export const useEditorStore = defineStore('editor', {
         : -1
       const nextToc = toc ?? []
       this.listToc = nextToc
-      this.toc = listToTree<TocItem>(nextToc)
+      this.toc = nextToc.length < VIRTUAL_OUTLINE_MIN_ITEMS ? listToTree<TocItem>(nextToc) : []
       this.activeHeadingSlug = activeIndex >= 0 ? (nextToc[activeIndex]?.slug ?? null) : null
     },
 
@@ -1270,6 +1285,15 @@ export const useEditorStore = defineStore('editor', {
       if (this.activeHeadingSlug !== slug) {
         this.activeHeadingSlug = slug
       }
+    },
+
+    SET_BUFFERED_OUTLINE(outline?: BufferedOutlineStatus): void {
+      if (!outline || outline.fileId === this.currentFile?.id)
+        this.bufferedOutline = outline ? markRaw(outline) : undefined
+    },
+
+    UPDATE_BUFFERED_LOCAL_TOC(toc: TocItem[]): void {
+      this.listToc = toc
     },
 
     // Content change from realtime preview editor and source code editor
@@ -1312,7 +1336,7 @@ export const useEditorStore = defineStore('editor', {
 
       if (id === this.currentFile?.id && toc && !isEqual(toc, toRaw(this.listToc))) {
         this.listToc = toc
-        this.toc = listToTree<TocItem>(toc)
+        this.toc = toc.length < VIRTUAL_OUTLINE_MIN_ITEMS ? listToTree<TocItem>(toc) : []
       }
 
       if (markdown !== oldMarkdown) {

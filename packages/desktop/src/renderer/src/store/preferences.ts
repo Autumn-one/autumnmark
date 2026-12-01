@@ -113,6 +113,7 @@ export interface PreferencesState {
   lightModeTheme: string
   darkModeTheme: string
   customCss: string
+  themeSystemPrompt: string
 
   spellcheckerEnabled: boolean
   spellcheckerNoUnderline: boolean
@@ -255,6 +256,7 @@ export const usePreferencesStore = defineStore('preferences', {
     lightModeTheme: pineInkTheme.id,
     darkModeTheme: violetDiaryTheme.id,
     customCss: '',
+    themeSystemPrompt: '',
 
     spellcheckerEnabled: false,
     spellcheckerNoUnderline: false,
@@ -316,6 +318,9 @@ export const usePreferencesStore = defineStore('preferences', {
     },
 
     LISTEN_FOR_USER_PREFERENCE(): void {
+      window.electron.ipcRenderer.on('mt::preferences::changed', (_e, preferences) => {
+        this.themeSystemPrompt = preferences.themeSystemPrompt
+      })
       window.electron.ipcRenderer.on('mt::user-preference', (_e, preferences) => {
         this.SET_USER_PREFERENCE(preferences as Partial<PreferencesState>)
       })

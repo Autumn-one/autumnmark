@@ -475,6 +475,7 @@
       "sessionSaveFailed": "Impossibile salvare la sessione"
     },
     "toc": {
+      "unavailable": "Impossibile caricare la struttura",
       "expand": "Espandi sommario",
       "collapse": "Comprimi sommario",
       "empty": "Nessuna intestazione",

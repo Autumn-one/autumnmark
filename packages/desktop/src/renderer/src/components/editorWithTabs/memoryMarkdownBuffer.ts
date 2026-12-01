@@ -6,9 +6,11 @@ import { MarkdownContextIndex } from '@shared/markdownContextIndex'
 import { findBufferedText } from '@shared/bufferedSearch'
 import { prepareBufferedEdit, readBufferedTextRange } from '@shared/bufferedEdit'
 import { normalizePageText } from './largeFileText'
+import { collectChatMarkdown } from '@shared/documentChatContext'
 
 /** Memory storage for documents that have no disk baseline yet. */
 export class MemoryMarkdownBuffer {
+  readonly chatVersion = crypto.randomUUID()
   private readonly _offsets = [0]
   private _patches: ReadonlyMap<number, MarkdownEdit> | undefined
   private _index = new MarkdownContextIndex()
@@ -67,9 +69,17 @@ export class MemoryMarkdownBuffer {
     }, edits, extents, text => text.length, signal)
   }
 
-  readRange(range: BufferedTextRange, edits: ReadonlyMap<number, MarkdownEdit>) {
-    return readBufferedTextRange(range, this._offsets.length - 1, page => this._pageText(page, edits), this._text.length +
-      [...edits.values()].reduce((length, edit) => length + edit.text.length, 0))
+  readRange(range: BufferedTextRange, edits: ReadonlyMap<number, MarkdownEdit>, maxUnits?: number) {
+    return readBufferedTextRange(range, this._offsets.length - 1, page => this._pageText(page, edits), maxUnits ?? (this._text.length +
+      [...edits.values()].reduce((length, edit) => length + edit.text.length, 0)))
+  }
+
+  readChatMarkdown(edits: ReadonlyMap<number, MarkdownEdit>, maxBytes: number) {
+    return collectChatMarkdown(this._chatPages(edits), maxBytes)
+  }
+
+  private *_chatPages(edits: ReadonlyMap<number, MarkdownEdit>): Generator<string> {
+    for (let page = 0; page < this._offsets.length - 1; page++) yield this._pageText(page, edits)
   }
 
   snapshot(edits: ReadonlyMap<number, MarkdownEdit>): string {

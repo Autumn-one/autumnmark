@@ -285,7 +285,7 @@ function dropEmbeddedImage(event: DragEvent) {
 
 function readMarkdown(id: string): string | undefined {
   if (tabId.value === id && !currentTab.value?.readOnly &&
-      (!usesMarkdownViewport(currentTab.value) || currentTab.value?.bufferedDocumentComplete))
+      (!usesMarkdownViewport(currentTab.value) || currentTab.value?.bufferedViewportPartial === false))
     return editor.value?.getValue()
 }
 
@@ -865,19 +865,22 @@ const outlineParser = new MarkdownParserWorker()
 function refreshOutline(cm: CodeMirror.Editor, immediate = false) {
   const markdown = cm.getValue()
   const id = tabId.value
+  const partial = !!currentTab.value?.bufferedViewportPartial
   if (id !== outlineDocument) {
     outlineDocument = id
     outline = undefined
     headingMarkdown = undefined
     pendingOutline = undefined
-    editorStore.REFRESH_TOC([])
+    if (partial) editorStore.UPDATE_BUFFERED_LOCAL_TOC([])
+    else editorStore.REFRESH_TOC([])
   }
   if (markdown === headingMarkdown && editorStore.listToc[0]?.slug === outline?.headings[0]?.slug) return
 
   const apply = (result: ReturnType<typeof getMarkdownOutline>) => {
     headingMarkdown = markdown
     outline = result
-    editorStore.REFRESH_TOC(result.headings)
+    if (partial) editorStore.UPDATE_BUFFERED_LOCAL_TOC(result.headings)
+    else editorStore.REFRESH_TOC(result.headings)
   }
   if (immediate || (!virtualSource.value && !largeSplitSource(markdown))) {
     pendingOutline = undefined
@@ -906,7 +909,8 @@ function refreshOutline(cm: CodeMirror.Editor, immediate = false) {
 function beginOutlineMove(begin: unknown) {
   const cm = editor.value
   const id = tabId.value
-  if (!cm || !id || currentTab.value?.readOnly || !sourceCode.value || typeof begin !== 'function') return
+  if (!cm || !id || currentTab.value?.readOnly || currentTab.value?.bufferedViewportPartial ||
+      !sourceCode.value || typeof begin !== 'function') return
   refreshOutline(cm, true)
   if (!outline) return
   const markdown = cm.getValue()
@@ -945,7 +949,7 @@ function updateHeadingLink(cm: CodeMirror.Editor) {
 }
 
 const setActiveHeadingAtLine = (line: number): void => {
-  if (!editor.value || !outline) return
+  if (!editor.value || !outline || currentTab.value?.bufferedViewportPartial) return
   const lineEnd = editor.value.indexFromPos({ line, ch: Infinity })
   let slug: string | null = null
   for (const heading of outline.headings) {
@@ -1059,7 +1063,7 @@ const listenChange = (cm: CodeMirror.Editor) => {
 // `scroll-to-header` bus event (emitted when a TOC entry is clicked) must scroll
 // CodeMirror instead. Resolve the TOC entry to its heading line in the source.
 const handleScrollToHeader = (slug: unknown) => {
-  if (!editor.value) return
+  if (!editor.value || typeof slug === 'string' && slug.startsWith('buffered-')) return
   const index = editorStore.listToc.findIndex((item) => item.slug === slug)
   if (index < 0) return
   refreshOutline(editor.value, true)

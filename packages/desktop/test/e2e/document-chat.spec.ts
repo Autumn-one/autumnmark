@@ -62,7 +62,7 @@ test('sidebar guides users without a model to external editing or model setup', 
 })
 
 test('sidebar sends the full long note to the model and applies its replacement', async() => {
-  const original = '# Original note\n\n```text\n' + ('PRIVATE_NOTE_TEXT '.repeat(40).trimEnd() + '\n').repeat(1600) + '```\n'
+  const original = '# Original note\n\n' + ('PRIVATE_NOTE_TEXT '.repeat(40).trimEnd() + '\n\n').repeat(120) + '# End of the note\n'
   const demo = '# Markdown demo\n\n- **Bold** and *italic*\n- `Inline code`\n\n> A quotation\n'
   const contexts: Record<string, unknown>[] = []
   const server = createServer(async(req, res) => {
@@ -79,7 +79,7 @@ test('sidebar sends the full long note to the model and applies its replacement'
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   const model = { id: 'notes', model: 'test', baseUrl: 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/v1',
-    encryptedKey: '', requestType: 'chat-completions', reasoningEffort: '', contextSize: 4096, outputSize: 1024, inputTypes: [] }
+    encryptedKey: '', requestType: 'chat-completions', reasoningEffort: '', contextSize: 65_536, outputSize: 1024, inputTypes: [] }
   let running: Awaited<ReturnType<typeof launchWithMarkdown>> | undefined
   try {
     running = await launchWithMarkdown(original, {
@@ -92,6 +92,7 @@ test('sidebar sends the full long note to the model and applies its replacement'
     await page.getByRole('tab', { name: 'AI', exact: true }).click()
     const panel = page.getByRole('tabpanel', { name: 'AI', exact: true })
     const composer = panel.getByRole('textbox', { name: 'Message the assistant' })
+    await expect(panel.getByText('The AI can read the full document.')).toBeVisible()
     await composer.fill('Replace the current note with a Markdown demo.')
     await panel.getByRole('button', { name: 'Send', exact: true }).click()
     const undo = panel.getByRole('button', { name: 'Undo changes' })
@@ -106,8 +107,85 @@ test('sidebar sends the full long note to the model and applies its replacement'
 
     await undo.click()
     await expect(panel.getByText('Changes reverted', { exact: true })).toBeVisible()
-    expect(await getMarkdownContent(page, app)).toBe(original)
+    await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+    await expect.poll(() => readFileSync(filePath, 'utf8')).toBe(original)
   } finally {
+    server.closeAllConnections()
+    server.close()
+    await running?.app.close()
+  }
+})
+
+test('sidebar shares only the original viewport and edits it after scrolling elsewhere', async() => {
+  const original = '# Start marker\n\n' + ('A paragraph with enough text to fill the viewport.\n\n').repeat(4500) + '# Unsent end marker\n'
+  let releaseReply = () => {}
+  const pauseReply = () => new Promise<void>(resolve => { releaseReply = resolve })
+  let replyPending = pauseReply()
+  const contexts: Record<string, unknown>[] = []
+  const server = createServer(async(req, res) => {
+    let body = ''
+    for await (const part of req) body += part
+    const { messages } = JSON.parse(body)
+    const context = JSON.parse(messages.at(-1).content)
+    contexts.push(context)
+    if (context.markdown !== undefined) await replyPending
+    const reply = context.markdown === undefined ? { read: ['markdown'] } : {
+      reply: 'Updated the visible heading.', edits: [{ find: '# Start marker', replace: '# Edited marker' }]
+    }
+    res.setHeader('content-type', 'application/json')
+    res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(reply) } }] }))
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const model = { id: 'notes', model: 'test', baseUrl: 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/v1',
+    encryptedKey: '', requestType: 'chat-completions', reasoningEffort: '', contextSize: 4096, outputSize: 1024, inputTypes: [] }
+  let running: Awaited<ReturnType<typeof launchWithMarkdown>> | undefined
+  try {
+    running = await launchWithMarkdown(original, {
+      preferences: { language: 'en', autoSave: false },
+      windowLayout: { showSideBar: true, showTabBar: true },
+      userDataFiles: { 'theme-model.json': JSON.stringify([model]) }
+    })
+    const { app, page, filePath } = running
+    await enterSourceMode(page, app)
+    await page.getByRole('tab', { name: 'AI', exact: true }).click()
+    const panel = page.getByRole('tabpanel', { name: 'AI', exact: true })
+    await expect(panel.getByText('The AI can read and edit only the text near the current viewport.')).toBeVisible()
+    await panel.getByRole('textbox', { name: 'Message the assistant' }).fill('Improve the visible heading.')
+    await panel.getByRole('button', { name: 'Send', exact: true }).click()
+    await expect.poll(() => contexts.length).toBe(2)
+    expect(contexts[1].documentScope).toBe('viewport')
+    expect(contexts[1].markdown).toContain('# Start marker')
+    expect(contexts[1].markdown).not.toContain('Unsent end marker')
+    expect(String(contexts[1].markdown).length).toBeLessThan(8192)
+
+    await page.locator('.large-file-scrollbar').evaluate(rail => { rail.scrollTop = rail.scrollHeight })
+    await expect.poll(() => getMarkdownContent(page, app)).toContain('# Unsent end marker')
+    releaseReply()
+    await expect(panel.getByText('Only the text near the viewport at send time was shared.')).toBeVisible()
+    const undo = panel.getByRole('button', { name: 'Undo changes' })
+    await expect(undo).toBeEnabled()
+    await expect.poll(() => getMarkdownContent(page, app)).toContain('# Edited marker')
+    expect(readFileSync(filePath, 'utf8')).toBe(original)
+
+    await undo.click()
+    await expect(panel.getByText('Changes reverted', { exact: true })).toBeVisible()
+    await expect.poll(() => getMarkdownContent(page, app)).toContain('# Start marker')
+
+    replyPending = pauseReply()
+    await panel.getByRole('textbox', { name: 'Message the assistant' }).fill('Try improving the visible heading again.')
+    await panel.getByRole('button', { name: 'Send', exact: true }).click()
+    await expect.poll(() => contexts.length).toBe(4)
+    await page.locator('.source-code .CodeMirror').evaluate(element => {
+      const { CodeMirror } = element as Element & { CodeMirror?: { replaceRange(text: string, from: { line: number; ch: number }): void } }
+      if (!CodeMirror) throw new Error('Source editor is unavailable')
+      CodeMirror.replaceRange('Manual ', { line: 0, ch: 0 })
+    })
+    releaseReply()
+    await expect(panel.getByText('The document changed or is no longer editable. Ask for changes again using the current version.')).toBeVisible()
+    expect(await getMarkdownContent(page, app)).toContain('Manual # Start marker')
+  } finally {
+    releaseReply()
     server.closeAllConnections()
     server.close()
     await running?.app.close()
@@ -194,6 +272,7 @@ test('sidebar chat applies and reverts document and theme edits and opens its sc
     expect(Math.abs((modelBox?.y ?? 0) - (sendBox?.y ?? 0))).toBeLessThan(3)
     expect((modelBox?.x ?? 0) + (modelBox?.width ?? 0)).toBeLessThan(sendBox?.x ?? 0)
     await composer.fill('First question')
+    await expect(sendButton).toBeEnabled()
     await composer.press('Enter')
     await expect(panel.getByText('A response to First question')).toBeVisible()
     expect(requests[0].max_completion_tokens).toBe(model.outputSize)
@@ -210,6 +289,7 @@ test('sidebar chat applies and reverts document and theme edits and opens its sc
     await expect.poll(async() => (await composer.boundingBox())?.height ?? 0).toBeGreaterThan(composerHeight)
     expect(await composer.evaluate((element: HTMLTextAreaElement) => element.selectionStart)).toBe(10)
     expect(requests).toHaveLength(1)
+    await expect(sendButton).toBeEnabled()
     await composer.press('Enter')
     await expect(panel.getByText('Here is the current note.')).toBeVisible()
     const screenshot = panel.getByRole('button', { name: 'Preview screenshot 1' })

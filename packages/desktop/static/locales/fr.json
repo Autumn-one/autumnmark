@@ -475,6 +475,7 @@
       "resizeOpenedFiles": "Redimensionner la liste des fichiers ouverts"
     },
     "toc": {
+      "unavailable": "Impossible de charger le plan",
       "expand": "Développer la table des matières",
       "collapse": "Réduire la table des matières",
       "empty": "Aucun titre",

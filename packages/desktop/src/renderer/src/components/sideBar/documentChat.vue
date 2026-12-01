@@ -49,6 +49,12 @@
           :aria-label="t('studio.user')"
         >
           <p>{{ turn.prompt }}</p>
+          <small
+            v-if="turn.documentScope === 'viewport'"
+            class="document-scope"
+          >
+            {{ t('documentChat.scopeViewportSent') }}
+          </small>
         </article>
         <article
           class="assistant-message"
@@ -185,6 +191,13 @@
         rows="2"
         @keydown.enter="composerEnter"
       />
+      <p
+        v-if="scopeLabel"
+        class="document-scope"
+        role="status"
+      >
+        {{ t(scopeLabel) }}
+      </p>
       <div class="composer-actions">
         <select
           v-if="profiles.length"
@@ -239,14 +252,16 @@ import { useI18n } from 'vue-i18n'
 import type { AiModelProfile } from '@shared/aiModel'
 import {
   chatDocumentTarget, maxDocumentChatPromptLength, type DocumentChat,
-  type DocumentChatDocument, type DocumentChatEffects, type DocumentChatMarkdownEffect, type DocumentChatProposal,
+  type DocumentChatDocument, type DocumentChatEditor, type DocumentChatEffects, type DocumentChatMarkdownEffect, type DocumentChatProposal,
+  type DocumentChatExcerpt, type DocumentChatSection,
   type DocumentChatSummary, type DocumentChatTarget, type DocumentChatThemeEffect, type DocumentChatTurn
 } from '@shared/documentChat'
+import { documentChatMarkdownBudget, jsonMarkdownBytes, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
 import { applyMarkdownEdits, type EditMarkdown } from '@shared/markdownEdits'
 import { reverseTextChange, textChanges } from '@shared/reversibleText'
 import { isDrawingPath } from '@shared/drawing'
 import type { LocalTheme } from '@shared/localTheme'
-import type { IFileState } from '@shared/types/files'
+import { usesMarkdownViewport, type IFileState } from '@shared/types/files'
 import { useEditorStore } from '@/store/editor'
 import { usePreferencesStore } from '@/store/preferences'
 import MediaViewer from '@/components/mediaViewer/index.vue'
@@ -258,6 +273,9 @@ import { useEditorThemeTarget } from './useEditorThemeTarget'
 const props = defineProps<{
   readMarkdown: (id: string) => string | undefined
   editMarkdown: EditMarkdown
+  chatEditor: DocumentChatEditor
+  chatDocumentLoading: boolean
+  visible: boolean
 }>()
 const emit = defineEmits<{ 'theme-preview': [theme: LocalTheme | null, documentId?: string] }>()
 const { t } = useI18n()
@@ -273,6 +291,7 @@ const profiles = shallowRef<AiModelProfile[]>([])
 const modelState = ref<'loading' | 'ready' | 'failed'>('loading')
 const ready = ref(false)
 const creating = ref(false)
+const preparing = ref(false)
 const applying = ref(false)
 const error = ref('')
 const screenshotViewer = ref<InstanceType<typeof MediaViewer>>()
@@ -305,6 +324,13 @@ function findTab(target: DocumentChatTarget): IFileState | undefined {
 
 const editableTab = computed(() => isEditableTab(editor.currentFile) ? editor.currentFile : undefined)
 const boundTarget = computed(() => chatDocumentTarget(chat.value))
+const documentTarget = computed(() => boundTarget.value ?? editableTab.value)
+const documentTab = computed(() => documentTarget.value ? findTab(documentTarget.value) : undefined)
+const previewDocumentId = computed(() => {
+  const tab = editor.currentFile
+  const bound = boundTarget.value
+  return tab && (!bound || sameTarget(tab, bound)) ? tab.id : undefined
+})
 const profileId = computed({
   get() {
     const id = modelChoices.get(selectedId.value) ?? chat.value?.profileId
@@ -316,13 +342,67 @@ const draft = computed({
   get: () => prompts.get(selectedId.value) ?? '',
   set: (value: string) => { prompts.set(selectedId.value, value) }
 })
-const canSend = computed(() => ready.value && !creating.value && !sending.has(selectedId.value) &&
+const profile = computed(() => profiles.value.find(model => model.id === profileId.value))
+const themeContext = computed(() => themePreview.value?.getContext())
+const budgetFor = (prompt: string) => profile.value ? documentChatMarkdownBudget(profile.value, prompt, themeContext.value,
+  !!previewDocumentId.value, preferences.themeSystemPrompt) : 0
+const documentBudget = computed(() => budgetFor(draft.value.trim()))
+const maximumBudget = computed(() => budgetFor(''))
+const contextBytes = shallowRef<number | null>()
+const contextUnavailable = ref(false)
+const documentScope = computed(() => {
+  if (!documentTarget.value || !profile.value || !props.visible) return
+  if (!documentBudget.value || contextUnavailable.value) return 'unavailable'
+  if (contextBytes.value === undefined) return 'loading'
+  if (contextBytes.value !== null && contextBytes.value <= documentBudget.value) return 'full'
+  return documentTab.value?.id === editor.currentFile?.id && usesMarkdownViewport(documentTab.value) ? 'viewport' : 'open'
+})
+const scopeLabels = {
+  loading: 'documentChat.scopeLoading', full: 'documentChat.scopeFull', viewport: 'documentChat.scopeViewport',
+  open: 'documentChat.scopeOpen', unavailable: 'documentChat.scopeUnavailable'
+} as const
+const scopeLabel = computed(() => documentScope.value ? scopeLabels[documentScope.value] : undefined)
+const canSend = computed(() => ready.value && !creating.value && !preparing.value && documentScope.value !== 'loading' && !sending.has(selectedId.value) &&
   !applying.value && (!selectedId.value || (chat.value?.id === selectedId.value && !chat.value.inFlight)) && !!profileId.value && !!draft.value.trim())
 const pending = computed(() => sending.has(selectedId.value) || !!chat.value?.inFlight)
 const currentConversation = computed(() => chats.value.find(item => item.id === selectedId.value))
 const conversationTitle = (item: DocumentChatSummary) => item.title || t('studio.newChat')
 const conversationBusy = (item: DocumentChatSummary) => sending.has(item.id) || (item.id === selectedId.value && pending.value)
 const hasAppliedChanges = (turn: DocumentChatTurn) => !!(turn.effects?.markdown || turn.effects?.theme || turn.proposal?.applied)
+
+async function readChatDocument(target: DocumentChatTarget, maxBytes: number): Promise<string | null | undefined> {
+  const tab = findTab(target)
+  if (tab) return isEditableTab(tab) ? props.chatEditor.read(tab.id, maxBytes) : undefined
+  if (!target.pathname) return
+  try {
+    const { markdown } = await ipc.invoke('mt::media::read-document', target.pathname, preferences.autoGuessEncoding, maxBytes * 2 + 4)
+    return markdown.length <= maxBytes && jsonMarkdownBytes(markdown) <= maxBytes ? markdown : null
+  } catch (reason) {
+    if (reason instanceof Error && reason.message.includes('documentTooLarge')) return null
+    throw reason
+  }
+}
+
+watch([documentTarget, maximumBudget, () => props.visible, () => props.chatDocumentLoading, () => editor.currentFile?.id,
+  () => documentTab.value?.pathname, () => documentTab.value?.markdown, () => documentTab.value?.largeFileEdits,
+  () => documentTab.value?.largeFileVersion, () => documentTab.value?.bufferedContentRevision, () => isEditableTab(documentTab.value)],
+([target, budget, visible, loading], _previous, onCleanup) => {
+  contextBytes.value = undefined
+  contextUnavailable.value = false
+  if (!target || !budget || !visible || loading && documentTab.value?.id === editor.currentFile?.id) return
+  let current = true
+  const timer = setTimeout(() => {
+    void readChatDocument(target, budget).then(markdown => {
+      if (!current) return
+      if (markdown === undefined) contextUnavailable.value = true
+      else contextBytes.value = markdown === null ? null : jsonMarkdownBytes(markdown)
+    }).catch(() => { if (current) contextUnavailable.value = true })
+  }, 100)
+  onCleanup(() => {
+    current = false
+    clearTimeout(timer)
+  })
+}, { immediate: true })
 
 watch(selectedId, () => {
   themePreview.value?.clearPreview()
@@ -407,35 +487,6 @@ function composerEnter(event: KeyboardEvent): void {
   if (!event.repeat) void send()
 }
 
-async function readTargetDocument(target: DocumentChatTarget): Promise<DocumentChatDocument | undefined> {
-  const tab = findTab(target)
-  if (!tab) {
-    if (!target.pathname) return
-    try {
-      const { markdown } = await ipc.invoke('mt::media::read-document', target.pathname, preferences.autoGuessEncoding)
-      return { id: target.id, filename: target.filename, pathname: target.pathname, markdown }
-    } catch {
-      return
-    }
-  }
-  if (!isEditableTab(tab)) return
-  const previous = editor.currentFile
-  if (previous?.id !== tab.id) {
-    editor.UPDATE_CURRENT_FILE(tab)
-    await nextTick()
-  }
-  try {
-    const markdown = props.readMarkdown(tab.id)
-    if (markdown === undefined) return
-    return { id: tab.id, filename: tab.filename, pathname: tab.pathname, markdown }
-  } finally {
-    if (previous && previous.id !== tab.id && editor.currentFile?.id === tab.id && editor.tabs.some(file => file.id === previous.id)) {
-      editor.UPDATE_CURRENT_FILE(previous)
-      await nextTick()
-    }
-  }
-}
-
 async function send(): Promise<void> {
   if (!canSend.value) return
   error.value = ''
@@ -443,28 +494,35 @@ async function send(): Promise<void> {
   const model = profileId.value
   const initialId = selectedId.value
   const locked = initialId ? boundTarget.value : undefined
+  const target = documentTarget.value
+  const documentId = previewDocumentId.value
+  const scope = documentScope.value
+  const budget = documentBudget.value
+  const theme = themeContext.value
   let document: DocumentChatDocument | undefined
-  let documentId: string | undefined
-  if (locked) {
-    sending.add(initialId)
+  let excerpt: DocumentChatExcerpt | undefined
+  if (target && (scope === 'full' || scope === 'viewport')) {
+    const { id, filename, pathname } = documentTab.value ?? target
+    preparing.value = true
     try {
-      document = await readTargetDocument(locked)
-    } finally {
-      sending.delete(initialId)
-    }
-    if (selectedId.value !== initialId) return
-    documentId = editor.currentFile && sameTarget(locked, editor.currentFile) ? editor.currentFile.id : undefined
-  } else {
-    const tab = editableTab.value
-    documentId = editor.currentFile?.id
-    if (tab) {
-      const { id, filename, pathname } = tab
-      const markdown = props.readMarkdown(id)
-      if (markdown !== undefined) {
+      if (scope === 'full') {
+        const markdown = await readChatDocument(target, budget)
+        if (markdown === null && selectedId.value === initialId && documentTarget.value === target) contextBytes.value = null
+        if (typeof markdown !== 'string') throw new Error('Document changed')
         document = { id, filename, pathname, markdown }
+      } else {
+        excerpt = props.chatEditor.viewport(id, budget)
+        if (!excerpt) throw new Error('Document changed')
+        document = { id, filename, pathname, markdown: excerpt.markdown, scope: 'viewport' }
       }
+    } catch {
+      if (selectedId.value === initialId) error.value = 'documentChat.scopeChanged'
+      return
+    } finally {
+      preparing.value = false
     }
   }
+  if (selectedId.value !== initialId) return
 
   const firstMessage = !selectedId.value
   const id = selectedId.value || await newChat()
@@ -480,9 +538,9 @@ async function send(): Promise<void> {
   const preview = themePreview.value
   try {
     const turn = await ipc.invoke('mt::document-chat::send', {
-      chatId: id, profileId: model, prompt, document, previewDocumentId: documentId, theme: preview?.getContext()
+      chatId: id, profileId: model, prompt, document, previewDocumentId: documentId, theme
     })
-    await applyReply(id, turn, preview, model, document?.markdown)
+    await applyReply(id, turn, preview, model, document?.markdown, excerpt)
     if (turn.capture && selectedId.value === id && documentId && documentId === editor.currentFile?.id) {
       await nextTick()
       await ipc.invoke('mt::document-chat::capture', id, turn.id).catch(() => {
@@ -513,43 +571,78 @@ async function markdownHash(text: string): Promise<string> {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
-async function changeDocument(target: DocumentChatTarget, transform: (markdown: string) => Promise<string>): Promise<DocumentChatMarkdownEffect> {
-  const tab = findTab(target)
-  if (!tab) {
-    if (!target.pathname) throw new Error('Document unavailable')
-    const encoding = preferences.autoGuessEncoding
-    const { markdown: before, hash } = await ipc.invoke('mt::media::read-document', target.pathname, encoding)
-    const after = await transform(before)
-    if (after !== before) {
-      const result = await ipc.invoke('mt::media::update-document', target.pathname, encoding, hash, textChanges(before, after))
-      if (result !== 'saved') throw new Error('Document changed')
-    }
-    return { target, before, after }
-  }
-  if (tab.readOnly || tab.modeChanging || tab.diskConflict || isDrawingPath(tab.pathname || tab.filename)) throw new Error('Document unavailable')
+async function withEditorTab<T>(tab: IFileState, action: () => Promise<T>): Promise<T> {
+  if (!isEditableTab(tab)) throw new Error('Document unavailable')
   const previous = editor.currentFile
   if (previous?.id !== tab.id) {
     editor.UPDATE_CURRENT_FILE(tab)
     await nextTick()
   }
   try {
-    const before = props.readMarkdown(tab.id)
-    if (before === undefined) throw new Error('Document unavailable')
-    const after = await transform(before)
-    if (after !== before) {
-      props.editMarkdown(tab.id, live => {
-        if (live !== before) throw new Error('Document changed')
-        return textChanges(before, after)
+    if (props.chatDocumentLoading) {
+      await new Promise<void>((resolve, reject) => {
+        const finish = () => {
+          stop()
+          clearTimeout(timer)
+        }
+        const stop = watch([() => props.chatDocumentLoading, () => editor.currentFile?.id], ([loading, id]) => {
+          if (loading && id === tab.id) return
+          finish()
+          resolve()
+        })
+        const timer = setTimeout(() => {
+          finish()
+          reject(new Error('Document unavailable'))
+        }, 5000)
       })
     }
-    return { target: { id: tab.id, pathname: tab.pathname, filename: tab.filename }, before,
-      after: props.readMarkdown(tab.id) ?? after }
+    if (editor.currentFile?.id !== tab.id) throw new Error('Document changed')
+    return await action()
   } finally {
     if (previous && previous.id !== tab.id && editor.currentFile?.id === tab.id && editor.tabs.some(file => file.id === previous.id)) {
       editor.UPDATE_CURRENT_FILE(previous)
       await nextTick()
     }
   }
+}
+
+async function changeDocument(target: DocumentChatTarget, transform: (markdown: string) => Promise<string>): Promise<DocumentChatMarkdownEffect> {
+  const tab = findTab(target)
+  if (!tab) {
+    if (!target.pathname) throw new Error('Document unavailable')
+    const encoding = preferences.autoGuessEncoding
+    const maxFileBytes = maxDocumentChatMarkdownBytes * 2 + 4
+    const { markdown: before, hash } = await ipc.invoke('mt::media::read-document', target.pathname, encoding, maxFileBytes)
+    const after = await transform(before)
+    if (after !== before) {
+      const result = await ipc.invoke('mt::media::update-document', target.pathname, encoding, hash, textChanges(before, after), maxFileBytes)
+      if (result !== 'saved') throw new Error('Document changed')
+    }
+    return { target, before, after }
+  }
+  return withEditorTab(tab, async() => {
+    const buffered = usesMarkdownViewport(tab)
+    const before = buffered ? await props.chatEditor.read(tab.id, maxDocumentChatMarkdownBytes) : props.readMarkdown(tab.id)
+    if (typeof before !== 'string') throw new Error('Document unavailable')
+    const after = await transform(before)
+    if (after !== before) {
+      if (buffered) await props.chatEditor.edit(tab.id, before, after)
+      else props.editMarkdown(tab.id, live => {
+        if (live !== before) throw new Error('Document changed')
+        return textChanges(before, after)
+      })
+    }
+    return { target: { id: tab.id, pathname: tab.pathname, filename: tab.filename }, before,
+      after: buffered ? after : props.readMarkdown(tab.id) ?? after }
+  })
+}
+
+async function changeViewport(target: DocumentChatTarget, before: string, after: string, section: DocumentChatSection, isCurrent?: () => boolean): Promise<DocumentChatMarkdownEffect> {
+  const tab = findTab(target)
+  if (!tab || !usesMarkdownViewport(tab)) throw new Error('Document unavailable')
+  const updated = await withEditorTab(tab, () => props.chatEditor.edit(tab.id, before, after, section, isCurrent))
+  if (!updated) throw new Error('Document changed')
+  return { target: { id: tab.id, pathname: tab.pathname, filename: tab.filename }, before, after, section: updated }
 }
 
 async function recordApplied(id: string, turnId: string, effects: DocumentChatEffects, rollback: () => Promise<unknown>) {
@@ -561,14 +654,15 @@ async function recordApplied(id: string, turnId: string, effects: DocumentChatEf
   }
 }
 
-async function applyReply(id: string, turn: DocumentChatTurn, preview: typeof themePreview.value, model: string, sentMarkdown?: string): Promise<void> {
+async function applyReply(id: string, turn: DocumentChatTurn, preview: typeof themePreview.value, model: string,
+  sentMarkdown?: string, excerpt?: DocumentChatExcerpt): Promise<void> {
   const proposal = turn.proposal
   if (proposal) {
     try {
-      const effect = await changeDocument(proposal.target, async before => {
-        const original = sentMarkdown ?? before
-        if (await markdownHash(original) !== proposal.baseHash) throw new Error('Document changed')
-        const after = applyMarkdownEdits(original, proposal.changes)
+      if (sentMarkdown === undefined || await markdownHash(sentMarkdown) !== proposal.baseHash) throw new Error('Document changed')
+      const original = sentMarkdown
+      const after = applyMarkdownEdits(original, proposal.changes)
+      const effect = excerpt ? await changeViewport(proposal.target, original, after, excerpt.section, excerpt.isCurrent) : await changeDocument(proposal.target, async before => {
         const [change] = proposal.changes
         if (proposal.changes.length === 1 && change.start === 0 && change.end === original.length) {
           if (before !== original) throw new Error('Document changed')
@@ -609,6 +703,7 @@ async function revertLegacy(current: string, proposal: DocumentChatProposal): Pr
 }
 
 function revertMarkdown(effect: DocumentChatMarkdownEffect) {
+  if (effect.section) return changeViewport(effect.target, effect.after, effect.before, effect.section)
   return changeDocument(effect.target, async current => {
     const reverted = reverseTextChange(current, effect.before, effect.after)
     if (reverted === null) throw new Error('Document changed')
@@ -754,6 +849,7 @@ button:disabled, :deep(.preview-actions button:disabled) { opacity: .5; }
   background: var(--editorBgColor);
 }
 .chat-composer:focus-within { border-color: var(--themeColor); }
+.document-scope { display: block; margin: 0; color: var(--editorColor80); font-size: 11px; }
 .chat-composer textarea {
   field-sizing: content;
   display: block;

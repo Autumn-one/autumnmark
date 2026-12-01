@@ -475,6 +475,7 @@
       "resizeOpenedFiles": "Açık dosyalar listesini yeniden boyutlandır"
     },
     "toc": {
+      "unavailable": "Anahat yüklenemedi",
       "expand": "İçindekileri genişlet",
       "collapse": "İçindekileri daralt",
       "empty": "Başlık yok",

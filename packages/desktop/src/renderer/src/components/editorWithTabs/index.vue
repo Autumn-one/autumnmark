@@ -206,6 +206,8 @@ import DocumentImageStatus from './documentImageStatus.vue'
 import { imageDestinationEdits, isInlineImage } from '@/util/documentImages'
 import { isDrawingPath, isDrawingReference } from '@/util/drawingPaths'
 import type { EditMarkdown } from '@shared/markdownEdits'
+import type { DocumentChatEditor } from '@shared/documentChat'
+import { jsonMarkdownBytes } from '@shared/documentChatContext'
 import { findDocumentImages, type IEmbeddedImageEdit, type IUpdateEmbeddedDrawingParams } from '@muyajs/core'
 import { setSplitTabActivation, useEditorStore, type PrepareTabActivation } from '@/store/editor'
 import { documentVideos } from '@/util/videoAttachments'
@@ -254,6 +256,7 @@ function handleImage(image: IEmbeddedImageEdit, event?: MouseEvent) {
   else open('preview')
 }
 const headingLink = shallowRef<HeadingLinkRequest | null>(null)
+watch(headingLink, request => renderedEditor.value?.requestOutline(!!request && !request.file))
 const store = useEditorStore()
 const preferences = usePreferencesStore()
 const largeFile = computed(() => usesMarkdownViewport(store.currentFile) ? store.currentFile ?? undefined : undefined)
@@ -483,7 +486,30 @@ const editMarkdown: EditMarkdown = (id, prepare, options) => {
 }
 const updateEmbeddedDrawing = (id: string, params: IUpdateEmbeddedDrawingParams): boolean =>
   props.sourceCode ? false : renderedEditor.value?.updateEmbeddedDrawing(id, params) ?? false
-defineExpose({ drawingInsertion, editMarkdown, readMarkdown, updateEmbeddedDrawing })
+const chatEditor: DocumentChatEditor = {
+  async read(id, maxBytes) {
+    const file = store.tabs.find(tab => tab.id === id)
+    if (!file) return
+    const active = id === store.currentFile?.id
+    if (active && usesMarkdownViewport(file)) {
+      if (bufferedOpening.value) return
+      return renderedEditor.value?.readChatMarkdown(id, maxBytes)
+    }
+    if (file.largeFileEdits !== undefined) {
+      return window.electron.ipcRenderer.invoke('mt::large-file::chat-snapshot', id, file.largeFileEdits, maxBytes)
+    }
+    const markdown = (active && !usesMarkdownViewport(file) ? readMarkdown(id) : undefined) ?? file.markdown
+    if (markdown.length > maxBytes || jsonMarkdownBytes(markdown) > maxBytes) return null
+    return markdown
+  },
+  viewport: (id, maxBytes) => renderedEditor.value?.chatViewport(id, maxBytes),
+  async edit(id, before, after, section, isCurrent) {
+    const view = renderedEditor.value
+    if (!view) throw new Error('Document unavailable')
+    return view.editChatMarkdown(id, before, after, section, isCurrent)
+  }
+}
+defineExpose({ drawingInsertion, editMarkdown, readMarkdown, updateEmbeddedDrawing, chatEditor, bufferedOpening })
 const imageCounts = shallowRef({ embedded: 0, pending: 0 })
 const imageCountsCache = new Map<string, { markdown: string; counts: { embedded: number; pending: number } }>()
 const computeImageCounts = (markdown: string): { embedded: number; pending: number } => {

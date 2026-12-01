@@ -69,7 +69,7 @@ export interface BufferedEditBasis {
 
 export type BufferedEditResult =
   | { status: 'ready'; changes: Array<{ basis: BufferedEditBasis; edit?: MarkdownEdit }>; count: number }
-  | { status: 'snapshot'; before: string; after: string; position?: BufferedTextPosition }
+  | { status: 'snapshot'; before: string; after: string; position?: BufferedTextPosition; endPosition?: BufferedTextPosition }
   | { status: 'limit' | 'canceled' }
 
 export interface BufferedMarkdownContext {

@@ -475,6 +475,7 @@
       "resizeOpenedFiles": "Lijst met geopende bestanden aanpassen"
     },
     "toc": {
+      "unavailable": "Kan het overzicht niet laden",
       "expand": "Inhoudsopgave uitklappen",
       "collapse": "Inhoudsopgave inklappen",
       "empty": "Geen koppen",

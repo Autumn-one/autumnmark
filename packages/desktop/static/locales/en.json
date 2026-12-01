@@ -116,6 +116,13 @@
     "changed": "The document changed or is no longer editable. Ask for changes again using the current version.",
     "contextTooSmall": "The message and editor context exceed the model’s context size.",
     "documentTooLarge": "The open document exceeds the AI sidebar’s document size limit.",
+    "scopeLoading": "Checking what fits in the model’s context…",
+    "scopeFull": "The AI can read the full document.",
+    "scopeViewport": "The AI can read and edit only the text near the current viewport.",
+    "scopeViewportSent": "Only the text near the viewport at send time was shared.",
+    "scopeOpen": "Open the document to share text near its viewport.",
+    "scopeUnavailable": "Document text is unavailable for this message.",
+    "scopeChanged": "The document or viewport changed. Wait for it to settle and send again.",
     "invalidEdits": "The proposed changes could not be matched to the document. Ask the model to try again.",
     "invalidThemeEdits": "The proposed theme changes could not be applied to the current CSS. Ask the model to try again.",
     "sendFailed": "Could not send the message. Check the conversation and try again."
@@ -569,6 +576,7 @@
       "sessionSaveFailed": "Unable to save session"
     },
     "toc": {
+      "unavailable": "Could not load the outline",
       "expand": "Expand table of contents",
       "collapse": "Collapse table of contents",
       "empty": "No headings",

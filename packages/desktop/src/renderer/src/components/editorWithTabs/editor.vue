@@ -203,6 +203,7 @@ import { isDrawingPath, resolveDrawingPath } from '@/util/drawingPaths'
 import { drawingInsertionAt } from '@/util/drawingInsertion'
 import { isDocumentBackground } from '../../contextMenu/documentBackground'
 import { useEditorStore, type PrepareTabActivation } from '@/store/editor'
+import { useLayoutStore } from '@/store/layout'
 import { useProjectStore } from '@/store/project'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
@@ -239,6 +240,7 @@ const props = defineProps<{
 
 const preferencesStore = usePreferencesStore()
 const editorStore = useEditorStore()
+const layoutStore = useLayoutStore()
 const commandCenterStore = useCommandCenterStore()
 const projectStore = useProjectStore()
 
@@ -370,7 +372,8 @@ const largeViewport = new LargeFileViewport({
       renderedDocumentId = file.id
       lastWysiwygDocumentId = file.id
       renderedMarkdown = markdown
-      editorStore.UPDATE_TOC(muya.getTOC())
+      if (largeViewport.viewportComplete) editorStore.UPDATE_TOC(muya.getTOC())
+      else editorStore.UPDATE_BUFFERED_LOCAL_TOC(muya.getTOC())
       documentViewChanged()
       emit('largeFileMounted', file.id)
       if (freshDraft && document.activeElement === document.body) focusFreshEditor()
@@ -394,6 +397,9 @@ const largeViewport = new LargeFileViewport({
   searching: (file, status) => {
     if (!status || file.id === currentFile.value?.id) documentSearch.value = status
   },
+  outline: status => editorStore.SET_BUFFERED_OUTLINE(status),
+  activeHeading: slug => editorStore.SET_ACTIVE_HEADING(slug),
+  customAnchor: anchor => editorStore.REVEAL_CUSTOM_ANCHOR(anchor),
   searchRevealed: match => {
     const muya = editor.value
     if (!muya || sourceCode.value || !documentSearch.value) return
@@ -413,6 +419,9 @@ const largeViewport = new LargeFileViewport({
   error: cause => { void notice.notify({ title: cause instanceof Error ? cause.message : String(cause), type: 'error' }) },
   editLimit: () => t('largeFile.editLimit')
 })
+
+const outlineRequested = ref(false)
+watch(() => layoutStore.showToc || outlineRequested.value, visible => largeViewport.setOutlineVisible(visible), { immediate: true })
 
 watch(
   () => [editor.value, currentFile.value?.id, currentFile.value?.largeFileVersion] as const,
@@ -542,6 +551,10 @@ const prepareTabActivation: PrepareTabActivation = (file, isPending) =>
 
 defineExpose({
   canActivateImmediately, prepareTabActivation, drawingInsertion, editMarkdown, readMarkdown, updateEmbeddedDrawing,
+  readChatMarkdown: largeViewport.readChatMarkdown.bind(largeViewport),
+  chatViewport: largeViewport.chatViewport.bind(largeViewport),
+  editChatMarkdown: largeViewport.editChatMarkdown.bind(largeViewport),
+  requestOutline: (needed: boolean) => { outlineRequested.value = needed },
   isBufferedTabReady: (file: IFileState) => largeViewport.isTabReady(file),
   prewarmBufferedTab: (file: IFileState) => largeViewport.prewarmTab(file),
   seekLargeFile: (progress: number, continuingOpen = false) => largeViewport.seek(progress, continuingOpen),
@@ -958,7 +971,8 @@ const applyOutlineAffectingOption = (options: Partial<IMuyaOptions>): void => {
   const muya = editor.value
   if (!muya) return
   muya.setOptions(options, true)
-  editorStore.REFRESH_TOC(muya.getTOC())
+  if (largeViewport.active && !largeViewport.viewportComplete) largeViewport.refreshOutline()
+  else editorStore.REFRESH_TOC(muya.getTOC())
 }
 
 watch(cjkEmphasis, (value, oldValue) => {
@@ -1798,6 +1812,10 @@ const rebuildHeadingCache = (): void => {
 }
 
 const updateActiveHeading = (viewportY: number): void => {
+  if (largeViewport.active && !largeViewport.viewportComplete) {
+    largeViewport.updateOutlineHighlight(viewportY)
+    return
+  }
   // Locale and view restoration replace the whole block tree without a content-change event.
   if (editor.value && headingElementCache.length > 0 && !headingElementCache[0].el.isConnected) {
     editorStore.REFRESH_TOC(editor.value.getTOC())
@@ -1878,6 +1896,11 @@ const scrollToSearchResult = () => {
 /** Resolve TOC slugs against top-level headings in document order. */
 const scrollToHeader = (slug: unknown) => {
   if (props.suspended) return
+  if (largeViewport.active && typeof slug === 'string' && slug.startsWith('buffered-')) {
+    void largeViewport.revealOutlineHeading(slug)
+    return
+  }
+  if (sourceCode.value) return
   const container = getScrollContainer()
   if (!container) return
   const heading = resolveTocHeadingElement(container, editorStore.listToc, slug)
@@ -1885,6 +1908,10 @@ const scrollToHeader = (slug: unknown) => {
   editor.value?.completeEstimatedLayout()
   editor.value?.revealElement(heading)
   revealAnchor(container, getTocHeadingScrollTop(container, heading))
+}
+
+const scrollToBufferedAnchor = (anchor: unknown): void => {
+  if (!props.suspended && typeof anchor === 'string') largeViewport.revealOutlineAnchor(anchor)
 }
 
 // Custom anchors are resolved separately from heading slugs.
@@ -2156,7 +2183,11 @@ const handleInlineFormat = (type: unknown) => {
 }
 
 function beginOutlineMove(begin: unknown) {
-  if (props.suspended) return
+  if (props.suspended || typeof begin !== 'function') return
+  if (largeViewport.active && !largeViewport.viewportComplete) {
+    largeViewport.beginOutlineMove(begin as BeginOutlineMove)
+    return
+  }
   const muya = editor.value
   const id = currentFile.value?.id
   if (!muya || !id || sourceCode.value || muya.isReadOnly || typeof begin !== 'function') return
@@ -2605,7 +2636,7 @@ const handleLanguageChanged = (newLocale?: unknown) => {
   if (editor.value) {
     const locale = typeof newLocale === 'string' ? newLocale : language.value
     editor.value.locale(getMuyaLocale(locale))
-    editorStore.REFRESH_TOC(editor.value.getTOC())
+    if (!largeViewport.active || largeViewport.viewportComplete) editorStore.REFRESH_TOC(editor.value.getTOC())
   }
 }
 const resizeObserverForEditor = new ResizeObserver(handleResetPaddingBottom)
@@ -2873,6 +2904,7 @@ onMounted(() => {
   bus.on('deleteParagraph', handleParagraph)
   bus.on('insertParagraph', handleInsertParagraph)
   bus.on('scroll-to-header', scrollToHeader)
+  bus.on('scroll-to-buffered-anchor', scrollToBufferedAnchor)
   bus.on('scroll-to-anchor-element', scrollToAnchorElement)
   bus.on('screenshot-captured', handleScreenShot)
   bus.on('show-command-palette', handleModalOpening)
@@ -2892,7 +2924,8 @@ onMounted(() => {
       largeViewport.edit(rendered)
       if (id === renderedDocumentId) {
         renderedMarkdown = rendered
-        editorStore.UPDATE_TOC(editor.value.getTOC())
+        if (largeViewport.viewportComplete) editorStore.UPDATE_TOC(editor.value.getTOC())
+        else editorStore.UPDATE_BUFFERED_LOCAL_TOC(editor.value.getTOC())
       }
       return
     }
@@ -2939,6 +2972,16 @@ onMounted(() => {
   editor.value.on(
     'heading-copy-link',
     async ({ key, onCopied }: { key: string; onCopied?: (ok: boolean) => void }) => {
+      if (largeViewport.active && !largeViewport.viewportComplete) {
+        const local = editor.value?.getTOC() ?? []
+        const item = local.find(heading => heading.slug === key)
+        const container = getScrollContainer()
+        const element = container && resolveTocHeadingElement(container, local, key)
+        const anchor = (element && largeViewport.indexedAnchorFor(element)) ?? item?.anchor
+        const ok = anchor ? await window.electron.clipboard.writeText(`#${anchor}`).catch(() => false) : false
+        onCopied?.(ok)
+        return
+      }
       editorStore.REFRESH_TOC(editor.value?.getTOC() ?? [])
       const ok = await editorStore.copyGithubSlug(key)
       onCopied?.(ok)
@@ -3088,6 +3131,7 @@ onBeforeUnmount(() => {
   bus.off('deleteParagraph', handleParagraph)
   bus.off('insertParagraph', handleInsertParagraph)
   bus.off('scroll-to-header', scrollToHeader)
+  bus.off('scroll-to-buffered-anchor', scrollToBufferedAnchor)
   bus.off('scroll-to-anchor-element', scrollToAnchorElement)
   bus.off('screenshot-captured', handleScreenShot)
   bus.off('show-command-palette', handleModalOpening)

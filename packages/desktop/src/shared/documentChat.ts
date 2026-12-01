@@ -1,6 +1,7 @@
 import type { MarkdownEdit } from './markdownEdits'
 import type { LocalTheme } from './localTheme'
 import type { UserPreferences } from './types/preferences'
+import type { BufferedTextRange } from './largeFile'
 
 export const maxDocumentChatPromptLength = 16_000
 
@@ -18,6 +19,24 @@ export interface DocumentChatTarget {
 
 export interface DocumentChatDocument extends DocumentChatTarget {
   markdown: string
+  scope?: 'viewport'
+}
+
+export interface DocumentChatSection {
+  range: BufferedTextRange
+  version: string
+}
+
+export interface DocumentChatExcerpt {
+  markdown: string
+  section: DocumentChatSection
+  isCurrent(): boolean
+}
+
+export interface DocumentChatEditor {
+  read(id: string, maxBytes: number): Promise<string | null | undefined>
+  viewport(id: string, maxBytes: number): DocumentChatExcerpt | undefined
+  edit(id: string, before: string, after: string, section?: DocumentChatSection, isCurrent?: () => boolean): Promise<DocumentChatSection | undefined>
 }
 
 export interface DocumentChatProposal {
@@ -64,6 +83,7 @@ export interface DocumentChatMarkdownEffect {
   target: DocumentChatTarget
   before: string
   after: string
+  section?: DocumentChatSection
 }
 
 export interface DocumentChatEffects {
@@ -77,6 +97,7 @@ export interface DocumentChatTurn {
   markdownAppliedAt?: number
   profileId?: string
   reply?: string
+  documentScope?: 'full' | 'viewport'
   proposal?: DocumentChatProposal
   themeProposal?: DocumentChatThemeProposal
   effects?: DocumentChatEffects

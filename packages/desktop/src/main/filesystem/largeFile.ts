@@ -586,7 +586,7 @@ export async function readArchivedBuffer(source: LargeFileSource, archive: strin
 
 export async function archiveBufferedRangeEdit(
   source: LargeFileSource, archive: string, serialized: string, range: BufferedTextRange, replacement: string, signal: AbortSignal
-): Promise<{ status: 'snapshot'; before: string; after: string; position?: BufferedTextPosition }> {
+): Promise<{ status: 'snapshot'; before: string; after: string; position?: BufferedTextPosition; endPosition?: BufferedTextPosition }> {
   const draft = new Map(parseDraft(source, serialized))
   const count = pageCount(source)
   let outputBytes = source.bom ? sourceBOM(source).length : 0
@@ -627,7 +627,8 @@ export async function archiveBufferedRangeEdit(
   }
   const result = await writeArchivedPair(source, archive, serialized, signal, edited())
   const editedSource = await readArchivedBuffer(source, archive, result.after)
-  return { ...result, position: await positionAtByte(editedSource, origin) }
+  return { ...result, position: await positionAtByte(editedSource, origin),
+    endPosition: await positionAtByte(editedSource, origin + encodePage(replacement, source).length) }
 }
 
 async function positionAtByte(source: LargeFileSource, byte: number): Promise<BufferedTextPosition | undefined> {
@@ -743,7 +744,9 @@ export async function prepareLargeFileEdit(
   }
 }
 
-export async function copyLargeFileRange(source: LargeFileSource, serialized: string, range: BufferedTextRange): Promise<string | null> {
+export async function copyLargeFileRange(
+  source: LargeFileSource, serialized: string, range: BufferedTextRange, maximum = bufferConstants.MAX_STRING_LENGTH
+): Promise<string | null> {
   const draft = new Map(parseDraft(source, serialized))
   const file = await openSource(source)
   try {
@@ -751,7 +754,6 @@ export async function copyLargeFileRange(source: LargeFileSource, serialized: st
       const { bytes } = await readPageBytes(file, source, index)
       return applyPageEdit(source, bytes, draft.get(index))
     }
-    const maximum = bufferConstants.MAX_STRING_LENGTH
     if ((range.end.page - range.start.page + 1) * (LARGE_FILE_PAGE_BYTES + lookahead) + serialized.length > maximum) {
       let units = 0
       for await (const text of streamBufferedTextRange(range, pageCount(source), readPage)) {

@@ -3,6 +3,10 @@ import { parseReferenceDefinition } from '@muyajs/core/inline/referenceDefinitio
 import { normalizeReferenceLabel } from '@muyajs/core/inline/referenceLabel'
 import getFrontMatterInfo from '@muyajs/core/utils/marked/frontMatter'
 import { parseMarkdownWithSourceOffsets } from '@muyajs/core/state/markdownToState'
+import type { BufferedTextPosition } from './largeFile'
+
+type OutlineLineKind = 'root' | 'boundary' | 'container'
+type OutlineLine = (line: string, position: BufferedTextPosition, kind: OutlineLineKind) => void
 
 interface Fence {
   marker: string
@@ -45,7 +49,7 @@ interface ScanCheckpoint {
 type OrderedContinuation = { delimiter: string; next: number; blank: boolean; quoteDepth: number; contentIndent: number; page: number }
 type ListParent = { opening: string; indent: number; markerIndent: number; blank: boolean }
 
-const checkpointInterval = 128
+export const MARKDOWN_CONTEXT_CHECKPOINT_PAGES = 128
 const fenceLine = /^ {0,3}(`{3,}|~{3,})(.*)$/
 const blankLine = /^[ \t]*$/
 const tableDelimiter = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/
@@ -89,13 +93,15 @@ export class MarkdownContextIndex {
   private readonly _footnotes = new Map<string, BufferedFootnote>()
   private readonly _footnoteOrder: string[] = []
 
+  constructor(private readonly _outlineLine?: OutlineLine, private readonly _frontMatter = true) {}
+
   get pagesIndexed(): number {
     return this._checkpoints.length
   }
 
   addPage(text: string, final = false): void {
     const page = this.pagesIndexed
-    if (page % checkpointInterval === 0) {
+    if (page % MARKDOWN_CONTEXT_CHECKPOINT_PAGES === 0) {
       this._resumePoints.push({
         fence: this._fence, htmlEnd: this._htmlEnd, htmlUntilBlank: this._htmlUntilBlank,
         mayDefine: this._mayDefine, insideList: this._insideList, tablePrefix: this._tablePrefix,
@@ -108,7 +114,7 @@ export class MarkdownContextIndex {
     }
     this._checkpoints.push({ fence: this._fence?.opening ?? null, table: this._tablePrefix, mediaStartPage: this._mediaStartPage })
     const originalLength = text.length
-    if (page === 0) text = getFrontMatterInfo(text).src
+    if (page === 0 && this._frontMatter) text = getFrontMatterInfo(text).src
     const frontMatterLength = originalLength - text.length
     const startsLine = !this._pendingLine && !this._lineTooLong
     let start = 0
@@ -129,9 +135,9 @@ export class MarkdownContextIndex {
 
   invalidateFrom(page: number): void {
     if (page >= this.pagesIndexed) return
-    const index = Math.floor(page / checkpointInterval)
+    const index = Math.floor(page / MARKDOWN_CONTEXT_CHECKPOINT_PAGES)
     const point = this._resumePoints[index]
-    this._checkpoints.length = index * checkpointInterval
+    this._checkpoints.length = index * MARKDOWN_CONTEXT_CHECKPOINT_PAGES
     this._resumePoints.length = index
     this._fence = point.fence
     this._htmlEnd = point.htmlEnd
@@ -220,6 +226,7 @@ export class MarkdownContextIndex {
     const tooLong = this._lineTooLong
     this._lineTooLong = false
     if (tooLong) {
+      this._reportOutlineLine('', 'boundary')
       this._mayDefine = false
       this._tableHeader = undefined
       return
@@ -269,6 +276,7 @@ export class MarkdownContextIndex {
     this._trackOrderedList(quote.text, quote.depth, page)
     this._trackListParent(line, page, firstOnPage)
     if (blankLine.test(line)) {
+      this._reportOutlineLine('', 'boundary')
       this._mayDefine = true
       return
     }
@@ -276,10 +284,14 @@ export class MarkdownContextIndex {
     else if (!line.startsWith(' ') && !line.startsWith('\t')) this._insideList = false
     const match = fenceLine.exec(quote.text)
     if (match && !this._insideList && (match[1][0] === '~' || !match[2].includes('`'))) {
+      this._reportOutlineLine('', 'boundary')
       this._fence = { marker: match[1][0], length: match[1].length, opening: line, quoteDepth: quote.depth }
       return
     }
-    if (/^ {0,3}</.test(line) && this._startHtml(line.trimStart())) return
+    if (/^ {0,3}</.test(line) && this._startHtml(line.trimStart())) {
+      this._reportOutlineLine(line, 'boundary')
+      return
+    }
     const note = this._mayDefine && !this._insideList ? footnoteDefinition.exec(line) : null
     if (note && !this._footnotes.has(note[1])) {
       this._footnotes.set(note[1], { position: { page, offset: this._partialLineOffset }, preview: note[2].slice(0, 100) })
@@ -296,7 +308,17 @@ export class MarkdownContextIndex {
         this._definitionOrder.push(label)
       }
     }
+    if (this._outlineLine) {
+      const parent = this._listParents[0]
+      const inContainer = quote.depth > 0 || listMarker.test(line) ||
+        !!parent && line.startsWith(' '.repeat(parent.indent))
+      this._reportOutlineLine(line, inContainer ? 'container' : definition || note ? 'boundary' : 'root')
+    }
     this._mayDefine = !!definition
+  }
+
+  private _reportOutlineLine(line: string, kind: OutlineLineKind): void {
+    this._outlineLine?.(line, { page: this._partialLinePage, offset: this._partialLineOffset }, kind)
   }
 
   private _trackOrderedList(line: string, quoteDepth: number, page: number): void {
@@ -370,7 +392,11 @@ export class MarkdownContextIndex {
       if (!body.toLowerCase().includes(end)) this._htmlEnd = end
       return true
     }
-    if (!blockTag.test(text)) return false
+    if (!blockTag.test(text)) {
+      if (!this._outlineLine || !this._mayDefine || !/^<\/?[a-z]/i.test(text)) return false
+      const block = parseMarkdownWithSourceOffsets(text + '\n', { frontMatter: false }).state[0]
+      if (block?.name !== 'html-block') return false
+    }
     this._htmlUntilBlank = true
     return true
   }

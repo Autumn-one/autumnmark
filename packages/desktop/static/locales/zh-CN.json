@@ -116,6 +116,13 @@
     "changed": "文档已变更或当前不可编辑，请基于当前版本重新请求修改。",
     "contextTooSmall": "消息和编辑器上下文超出了模型的容量。",
     "documentTooLarge": "当前打开的文档超出了 AI 侧边栏的文档大小上限。",
+    "scopeLoading": "正在检查模型能读取多少正文…",
+    "scopeFull": "AI 可以读取全文。",
+    "scopeViewport": "本文档超出上下文预算，AI 只能读取和修改当前视口附近的内容。",
+    "scopeViewportSent": "本轮只发送了发送时视口附近的内容。",
+    "scopeOpen": "打开文档即可发送其视口附近的内容。",
+    "scopeUnavailable": "本轮无法发送文档正文。",
+    "scopeChanged": "文档或视口已变化，请等待加载完成后重新发送。",
     "invalidEdits": "改动建议无法匹配到文档内容，请让模型重试。",
     "invalidThemeEdits": "无法将样式建议应用到当前 CSS，请让模型重试。",
     "sendFailed": "无法发送消息，请检查对话后重试。"
@@ -569,6 +576,7 @@
       "resizeOpenedFiles": "调整已打开文件列表的大小"
     },
     "toc": {
+      "unavailable": "无法加载大纲",
       "expand": "展开目录",
       "collapse": "收起目录",
       "empty": "暂无标题",

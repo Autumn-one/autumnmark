@@ -475,6 +475,7 @@
       "resizeOpenedFiles": "Redimensionar a lista de arquivos abertos"
     },
     "toc": {
+      "unavailable": "Não foi possível carregar o esquema",
       "expand": "Expandir sumário",
       "collapse": "Recolher sumário",
       "empty": "Sem títulos",

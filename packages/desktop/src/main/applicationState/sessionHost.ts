@@ -23,6 +23,7 @@ import { documentWrites } from '../filesystem/documentWrites'
 import { drawingFilename, isDrawingPath } from '@shared/drawing'
 import type { BufferedEditRequest, BufferedSaveProjection, BufferedTextRange } from '@shared/largeFile'
 import { isBufferedSnapshotId } from '@shared/largeFile'
+import { collectChatMarkdown, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
 import type { MarkdownEdit } from '@shared/markdownEdits'
 import { createDefaultLayout, emptyDocumentBody } from '@shared/applicationState/defaults'
 import { RecoveryStatus, SessionLifecycle } from '@shared/types/applicationState'
@@ -1848,6 +1849,16 @@ export class SessionHost {
       bufferedOffset(physicalFileFor(event.sender, id), text, byteOffset))
     ipcMain.handle('mt::large-file::export-snapshot', async(event, id: string, edits: string) =>
       readBufferedExportSnapshot(await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits)), edits))
+    ipcMain.handle('mt::large-file::chat-snapshot', async(event, id: string, edits: string, maxBytes: number) => {
+      if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > maxDocumentChatMarkdownBytes) throw new Error('Invalid context budget')
+      const source = await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits))
+      return collectChatMarkdown(streamBufferedMarkdown(source, edits), maxBytes)
+    })
+    ipcMain.handle('mt::large-file::chat-range', async(event, id: string, edits: string, range: BufferedTextRange, maxUnits: number) => {
+      if (!Number.isSafeInteger(maxUnits) || maxUnits < 0 || maxUnits > maxDocumentChatMarkdownBytes) throw new Error('Invalid context range limit')
+      const source = await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits))
+      return copyLargeFileRange(source, edits, range, maxUnits)
+    })
     ipcMain.handle('mt::large-file::reload', async(event, id: string, version: string) => {
       const windowId = editorFor(event.sender).sessionStateId
       const current = this._owner().getWindow(windowId)?.documents.find(file => file.id === id)

@@ -475,6 +475,7 @@
       "resizeOpenedFiles": "Cambiar el tamaño de la lista de archivos abiertos"
     },
     "toc": {
+      "unavailable": "No se pudo cargar el esquema",
       "expand": "Expandir tabla de contenido",
       "collapse": "Contraer tabla de contenido",
       "empty": "Sin encabezados",
