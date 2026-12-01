@@ -1,3 +1,9 @@
+## AutumnMark 0.25.1
+
+- The outline indexes headings across the full Markdown document and renders the visible rows as you scroll. Jump to a heading or reorder sections even when they extend beyond the current editor viewport.
+- The AI sidebar shows how much document text fits in the model’s context. It uses the full document when it fits and otherwise works with text near the current viewport.
+- AI edits use the latest unsaved document content and check that the affected text still matches before applying a change.
+
 ## AutumnMark 0.25.0
 
 - Small and large Markdown files share the same visual editor, source view, and split view. Long documents render the area around the viewport as you scroll, and the editor shows progress when a distant jump needs more time.
