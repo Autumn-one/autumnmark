@@ -26,7 +26,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  diagnose:
+    if: github.event.head_commit.message == 'ci: diagnose v0.25.3 hosted tests'
+    name: Inspect failed hosted tests
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Collect failure messages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          for id in 143155637087 143155636959; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$id/logs" > "job-$id.log"
+          done
+          node <<'NODE'
+          const { readFileSync } = require('node:fs')
+          for (const id of ['143155637087', '143155636959']) {
+            const lines = readFileSync('job-' + id + '.log', 'utf8')
+              .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
+              .split('\n')
+              .map(line => line.replace(/^\d{4}-\S+Z\s/, '').trimEnd())
+            for (let start = 0; start < lines.length; start++) {
+              if (!/^\s*\d+\) .*\.spec\.ts:\d+/i.test(lines[start])) continue
+              const details = [lines[start].trim()]
+              for (const line of lines.slice(start + 1, start + 36)) {
+                if (/^\s*\d+\) .*\.spec\.ts:\d+|^\s*\[\d+\/\d+\]|^\s*\d+ failed/i.test(line)) break
+                if (/^\s/.test(line)) details.push(line)
+              }
+              const annotation = (id + '\n' + details.join('\n')).slice(0, 3200)
+                .replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')
+              console.log('::notice::' + annotation)
+            }
+          }
+          NODE
+
   verify-release:
+    if: github.event.head_commit.message != 'ci: diagnose v0.25.3 hosted tests'
     name: Verify release code before tagging
     runs-on: ubuntu-latest
     steps:
@@ -53,6 +90,7 @@ jobs:
         run: pnpm -C packages/muya test src/__tests__/contentTabs.spec.ts src/__tests__/setContent.spec.ts src/state/__tests__/contentTabs.spec.ts src/utils/__tests__/contentTabs.spec.ts src/block/base/__tests__/formatColor.spec.ts
 
   muya-diagrams:
+    if: github.event.head_commit.message != 'ci: diagnose v0.25.3 hosted tests'
     name: Muya diagram interactions
     runs-on: ubuntu-latest
     steps:
@@ -62,6 +100,7 @@ jobs:
       - run: pnpm -C packages/muya/e2e exec playwright test --project=chromium tests/typing/math-and-diagrams.spec.ts
 
   e2e:
+    if: github.event.head_commit.message != 'ci: diagnose v0.25.3 hosted tests'
     name: Desktop E2E (${{ matrix.platform }})
     runs-on: ${{ matrix.platform == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
     strategy:
@@ -118,7 +157,7 @@ jobs:
           "${tests[@]}" 2>&1 | tee verify-e2e.log
           result=${PIPESTATUS[0]}
           if (( result != 0 )); then
-            grep -E 'Error:|[0-9]+\) \[|[0-9]+ failed|No tests found' verify-e2e.log | tail -n 25 | while IFS= read -r line; do
+            grep -E 'Error:|[0-9]+\) .*\.spec\.ts|Locator:|Expected:|Received:|[0-9]+ failed|No tests found' verify-e2e.log | tail -n 45 | while IFS= read -r line; do
               printf '::error::%s\n' "$line"
             done
           fi
