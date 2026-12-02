@@ -111,7 +111,7 @@ jobs:
         env:
           TEST_GREP: ${{ inputs.grep }}
           RELEASE_TEST_GREP: >-
-            large-file-editing.spec.ts.*(recovered large untitled|saves edits from both ends|undo and redo survive saving|journals a large change set|survives save, undo and redo|survives archived undo|survives renderer restart|saves an edit at the correct absolute position)
+            buffered-outline.spec.ts|outline-edit-stability.spec.ts|large-file-editing.spec.ts.*(recovered large untitled|saves edits from both ends|undo and redo survive saving|journals a large change set|survives save, undo and redo|survives archived undo|survives renderer restart|saves an edit at the correct absolute position)
         run: |
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             TEST_GREP="$RELEASE_TEST_GREP"
