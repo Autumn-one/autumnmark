@@ -1,6 +1,8 @@
 name: E2E Test
 
 on:
+  push:
+    branches: [release/v0.25.3-verify]
   workflow_dispatch:
     inputs:
       platform:
@@ -24,8 +26,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  verify-release:
+    name: Verify release code before tagging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24.14.1'
+          build-ced: 'true'
+
+      - name: Verify desktop code and unit tests
+        shell: bash
+        run: |
+          set +e
+          (pnpm check && pnpm test:unit) 2>&1 | tee verify-desktop.log
+          result=${PIPESTATUS[0]}
+          if (( result != 0 )); then
+            grep -E 'FAIL |Error:|error TS[0-9]+|error  ' verify-desktop.log | tail -n 25 | while IFS= read -r line; do
+              printf '::error::%s\n' "$line"
+            done
+          fi
+          exit "$result"
+
+      - name: Verify Muya document sessions and formatting
+        run: pnpm -C packages/muya test src/__tests__/contentTabs.spec.ts src/__tests__/setContent.spec.ts src/state/__tests__/contentTabs.spec.ts src/utils/__tests__/contentTabs.spec.ts src/block/base/__tests__/formatColor.spec.ts
+
+  muya-diagrams:
+    name: Muya diagram interactions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm -C packages/muya/e2e exec playwright install --with-deps chromium
+      - run: pnpm -C packages/muya/e2e exec playwright test --project=chromium tests/typing/math-and-diagrams.spec.ts
+
   e2e:
-    runs-on: ${{ inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
+    name: Desktop E2E (${{ matrix.platform }})
+    runs-on: ${{ matrix.platform == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux, windows]
     steps:
       - uses: actions/checkout@v7
 
@@ -62,10 +104,22 @@ jobs:
         shell: bash
         env:
           TEST_GREP: ${{ inputs.grep }}
+          RELEASE_TEST_GREP: >-
+            top-format-toolbar.spec.ts|large-file-operations.spec.ts|selection-review-regressions.spec.ts|find-session-5960.spec.ts|find-replace.spec.ts|editor-input.spec.ts|Find counts the entire large file|Find in source mode includes|cancelling a buffered Replace All|a long inline-styled paragraph|same large file switches to split
         run: |
-          tests=(pnpm test:e2e --grep="${TEST_GREP:-.*}")
-          if [[ "$RUNNER_OS" == Linux ]]; then
-            xvfb-run --auto-servernum "${tests[@]}"
-          else
-            "${tests[@]}"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            TEST_GREP="$RELEASE_TEST_GREP"
           fi
+          tests=(pnpm test:e2e --grep="${TEST_GREP:-.*}" --reporter=line)
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            tests=(xvfb-run --auto-servernum "${tests[@]}")
+          fi
+          set +e
+          "${tests[@]}" 2>&1 | tee verify-e2e.log
+          result=${PIPESTATUS[0]}
+          if (( result != 0 )); then
+            grep -E 'Error:|[0-9]+\) \[|[0-9]+ failed|No tests found' verify-e2e.log | tail -n 25 | while IFS= read -r line; do
+              printf '::error::%s\n' "$line"
+            done
+          fi
+          exit "$result"
