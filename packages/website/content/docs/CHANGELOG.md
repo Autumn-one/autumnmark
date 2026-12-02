@@ -1,3 +1,9 @@
+## AutumnMark 0.25.4
+
+- Kept the document outline visible during edits and undo. Outline jumps follow headings after their positions change, including in paged Markdown documents.
+- Improved formatting at the caret and on selections in the visual editor and split view. Heading commands can turn selected text into its own heading while preserving surrounding formatting and link references.
+- Kept visible edits in view when undoing or redoing in the visual editor and source view.
+
 ## AutumnMark 0.25.3
 
 - Added a collapsible formatting toolbar for the visual editor and split view. Change block types and text formatting, including colors, sizes, and fonts. The right-hand controls let you collapse the toolbar or turn it off with an option to undo.
