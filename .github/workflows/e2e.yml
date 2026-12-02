@@ -1,6 +1,8 @@
 name: E2E Test
 
 on:
+  push:
+    branches: [hotfix/v0.25.5-verify]
   workflow_dispatch:
     inputs:
       platform:
@@ -24,8 +26,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  verify-release:
+    name: Verify release code before tagging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24.14.1'
+          build-ced: 'true'
+
+      - name: Verify desktop code and unit tests
+        shell: bash
+        run: |
+          set +e
+          (pnpm check && pnpm test:unit) 2>&1 | tee verify-desktop.log
+          result=${PIPESTATUS[0]}
+          if (( result != 0 )); then
+            grep -E 'FAIL |Error:|error TS[0-9]+|error  ' verify-desktop.log | tail -n 25 | while IFS= read -r line; do
+              printf '::error::%s\n' "$line"
+            done
+          fi
+          exit "$result"
+
+      - name: Verify Muya document sessions and formatting
+        run: pnpm -C packages/muya test src/__tests__/outlineEditing.spec.ts src/block/scrollPage/__tests__/updateStateRebuild.spec.ts src/inline/__tests__/referenceDefinitions.spec.ts src/state/__tests__/referenceLink.spec.ts
+
   e2e:
-    runs-on: ${{ inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
+    name: Desktop E2E (${{ matrix.platform }})
+    runs-on: ${{ matrix.platform == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux, windows]
     steps:
       - uses: actions/checkout@v7
 
@@ -62,10 +95,42 @@ jobs:
         shell: bash
         env:
           TEST_GREP: ${{ inputs.grep }}
+          RELEASE_TEST_GREP: >-
+            buffered-outline.spec.ts|outline-edit-stability.spec.ts|large-file-editing.spec.ts.*(distant reference|pending remote reference|turning the wheel|footnote tool|nested blockquotes|full-file scrollbar|undo and redo survive)
         run: |
-          tests=(pnpm test:e2e --grep="${TEST_GREP:-.*}")
-          if [[ "$RUNNER_OS" == Linux ]]; then
-            xvfb-run --auto-servernum "${tests[@]}"
-          else
-            "${tests[@]}"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            TEST_GREP="$RELEASE_TEST_GREP"
           fi
+          export PLAYWRIGHT_JSON_OUTPUT_FILE="$GITHUB_WORKSPACE/packages/desktop/test-results/release-e2e.json"
+          tests=(pnpm test:e2e --grep="${TEST_GREP:-.*}" --reporter=line,json)
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            tests=(xvfb-run --auto-servernum "${tests[@]}")
+          fi
+          set +e
+          "${tests[@]}" 2>&1 | tee verify-e2e.log
+          result=${PIPESTATUS[0]}
+          if (( result != 0 )); then
+            grep -E 'Error:|[0-9]+\) .*\.spec\.ts|Locator:|Expected:|Received:|[0-9]+ failed|No tests found' verify-e2e.log | tail -n 45 | while IFS= read -r line; do
+              printf '::error::%s\n' "$line"
+            done
+            if [[ -f "$PLAYWRIGHT_JSON_OUTPUT_FILE" ]]; then
+              node <<'NODE'
+          const { readFileSync } = require('node:fs')
+          const report = JSON.parse(readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, 'utf8'))
+          const annotate = message => console.log('::notice::' + message.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
+            .slice(0, 3200).replaceAll('%', '%25').replaceAll('\n', '%0A').replaceAll('\r', '%0D'))
+          function visit(suite) {
+            for (const spec of suite.specs ?? []) {
+              for (const test of spec.tests.filter(test => test.status === 'unexpected')) {
+                const result = test.results.at(-1)
+                const details = result?.errors?.map(error => error.message ?? error.stack).join('\n')
+                annotate(spec.file + ':' + spec.line + ' ' + spec.title + '\n' + (details || result?.status))
+              }
+            }
+            for (const child of suite.suites ?? []) visit(child)
+          }
+          for (const suite of report.suites) visit(suite)
+          NODE
+            fi
+          fi
+          exit "$result"
