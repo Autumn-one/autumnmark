@@ -287,6 +287,8 @@ function checkTokenIsInlineFormat(token: Token) {
 }
 
 class Format extends Content {
+    private _inputRender?: { text: string; anchor: number; focus: number; firstChild: ChildNode | null };
+
     static override blockName = 'format';
 
     protected override get autoPairType() {
@@ -388,6 +390,7 @@ class Format extends Content {
     }
 
     override blurHandler() {
+        this._inputRender = undefined;
         super.blurHandler();
         const needRender = this.checkNeedRender();
         if (needRender)
@@ -554,6 +557,8 @@ class Format extends Content {
     }
 
     override keyupHandler(): void {
+        const inputRender = this._inputRender;
+        this._inputRender = undefined;
         if (this.isComposed)
             return;
 
@@ -571,8 +576,13 @@ class Format extends Content {
             focus,
             block: this,
         };
-        const needUpdate = this.checkNeedRender(cursor)
-            || (this.selection.anchorBlock === this && this.checkNeedRender());
+        // An input render already reconciled the native DOM at this caret.
+        // A replaced child means another repaint ran before keyup.
+        const rendered = inputRender && inputRender.text === this.text
+            && inputRender.anchor === anchor.offset && inputRender.focus === focus.offset
+            && inputRender.firstChild === this.domNode?.firstChild;
+        const needUpdate = !rendered && (this.checkNeedRender(cursor)
+            || (this.selection.anchorBlock === this && this.checkNeedRender()));
 
         if (
             anchor.offset !== oldAnchor?.offset
@@ -667,8 +677,11 @@ class Format extends Content {
             },
         };
 
-        if (needRender || this.checkNeedRender(cursor) || this._needsNativeInputCleanup(domNode!))
+        this._inputRender = undefined;
+        if (needRender || this.checkNeedRender(cursor) || this._needsNativeInputCleanup(domNode!)) {
             this.update(cursor);
+            this._inputRender = { text, anchor: start.offset, focus: end.offset, firstChild: domNode!.firstChild };
+        }
 
         this.setCursor(start.offset, end.offset);
         if (

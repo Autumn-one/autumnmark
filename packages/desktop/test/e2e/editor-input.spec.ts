@@ -52,6 +52,82 @@ test.describe('Editor input and source-mode roundtrip', () => {
   })
 })
 
+for (const suffix of ['', '已有正文']) {
+  test(`composing after closed bold uses the paragraph style ${suffix ? 'before existing text' : 'at paragraph end'}`, async() => {
+    const bold = '**加粗部分**'
+    const { app, page } = await launchWithMarkdown(`${bold}${suffix}\n`, { preferences: { autoSave: false } })
+    try {
+      const paragraph = page.locator('.mu-paragraph-content')
+      await paragraph.click()
+      if (suffix) {
+        await paragraph.getByText(suffix, { exact: true }).evaluate(node => {
+          const text = node.firstChild
+          if (!text) throw new Error('Expected the plain text after bold')
+          document.getSelection()?.collapse(text, 0)
+        })
+      } else {
+        await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End')
+      }
+
+      const cdp = await page.context().newCDPSession(page)
+      const composing = '不加粗'
+      await cdp.send('Input.imeSetComposition', { text: composing, selectionStart: 3, selectionEnd: 3 })
+      const composingStyle = () => paragraph.evaluate((node, value) => {
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          if (!text.textContent?.includes(value) || !text.parentElement) continue
+          const parent = getComputedStyle(text.parentElement)
+          const base = getComputedStyle(node)
+          return { color: parent.color === base.color, size: parent.fontSize === base.fontSize, weight: parent.fontWeight === base.fontWeight }
+        }
+        return null
+      }, composing)
+      const plain = { color: true, size: true, weight: true }
+      await expect.poll(composingStyle).toEqual(plain)
+      await cdp.send('Input.insertText', { text: composing })
+      await cdp.detach()
+
+      await expect(paragraph.locator('strong')).toHaveText('加粗部分')
+      await expect.poll(composingStyle).toEqual(plain)
+      expect((await getMarkdownContent(page, app)).trimEnd()).toBe(`${bold}${composing}${suffix}`)
+    } finally {
+      await app.close()
+    }
+  })
+}
+
+test('a completed keystroke repaints the active bold text once', async() => {
+  const { app, page } = await launchWithMarkdown('**alpha** suffix\n', { preferences: { autoSave: false } })
+  try {
+    const paragraph = page.locator('.mu-paragraph-content')
+    const bold = paragraph.locator('strong')
+    await bold.click()
+    await expect(paragraph.locator('.mu-gray.mu-remove')).toHaveCount(2)
+    await bold.evaluate(node => {
+      const text = node.querySelector('.mu-plain-text')?.firstChild
+      if (!text) throw new Error('Expected bold text at the caret')
+      document.getSelection()?.collapse(text, 2)
+    })
+    await paragraph.evaluate(node => {
+      let count = 0
+      const observer = new MutationObserver(records => {
+        count += records.filter(record => record.removedNodes.length > 0 && record.addedNodes.length > 0).length
+      })
+      observer.observe(node, { childList: true })
+      Reflect.set(window, 'afterBoldKeystroke', () => { observer.disconnect(); return count })
+    })
+
+    await page.keyboard.press('x')
+    await expect(bold).toHaveText('alxpha')
+    const repaints = await page.evaluate(() => Reflect.get(window, 'afterBoldKeystroke')())
+    expect(repaints).toBe(1)
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End')
+    await expect(paragraph.locator('.mu-gray.mu-remove')).toHaveCount(0)
+  } finally {
+    await app.close()
+  }
+})
+
 for (const source of [false, true]) {
   test(`Undo and redo keep a visible edit in place in ${source ? 'source' : 'rich text'} mode`, async() => {
     const markdown = Array.from({ length: 40 }, (_, index) => `Paragraph ${index + 1}.`).join('\n\n') + '\n'

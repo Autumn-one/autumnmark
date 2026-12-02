@@ -8,8 +8,8 @@ import type { Listener, TEventListener } from './event/types';
 import type { ISerializedHistory } from './history';
 import type { ILocale } from './i18n/types';
 import type { IReplaceOption, ISearchOption } from './search/types';
-import type { IIndexCursor } from './selection/offsetCursor';
-import type { ITextSelection, TSelectionState } from './selection/types';
+import type { IIndexCursor, IIndexPosition } from './selection/offsetCursor';
+import type { ITextSelection, ITextSelectionState, TSelectionState } from './selection/types';
 import type { ITocItem } from './state/getTOC';
 import type { IBulletListState, IOrderListState, ITableState, ITaskListState, TState } from './state/types';
 import type { IDocumentContext, IMuyaOptions, Nullable } from './types';
@@ -38,7 +38,8 @@ import {
     locateSentinelOffsets,
     resolveSentinelCursorFromState,
 } from './selection/offsetCursor';
-import { createTextSelectionState } from './selection/state';
+import { contentPath, createTextSelectionState } from './selection/state';
+import { SelectionType } from './selection/types';
 import { atxHeadingBody, atxHeadingBodyRange } from './state/headings';
 import { isAnyListState, isAtxHeadingState, isCodeBlockState, isSetextHeadingState, markdownListMarker } from './state/types';
 import { ChangeSource } from './types';
@@ -622,8 +623,9 @@ export class Muya {
         this.options.focusMode = focusMode;
     }
 
-    selectAll() {
-        this.editor.selection.selectAll();
+    /** A host that renders a document in slices can supply its own whole-document selection. */
+    selectAll(selectDocument?: () => void): void {
+        this.editor.selection.selectAll(selectDocument);
     }
 
     format(type: string) {
@@ -1330,28 +1332,40 @@ export class Muya {
     }
 
     /**
-     * Restore a source-mode line/ch cursor without changing the document or
-     * undo history. Returns false when the cursor cannot be resolved.
-     * Hosts that restore a viewport separately can suppress caret scrolling.
+     * Restore a selection using source coordinates or editable document edges.
+     * Returns false if either endpoint cannot be resolved.
      */
-    setCursorByOffset(indexCursor: IIndexCursor, options?: { preventScroll?: boolean; preserveFocus?: boolean }): boolean {
+    setCursorByOffset(
+        { anchor, focus }: IIndexCursor<IIndexPosition | 'start' | 'end'>,
+        options?: { preventScroll?: boolean; preserveFocus?: boolean },
+    ): boolean {
         const { scrollPage } = this.editor;
-        if (!scrollPage)
+        if (!scrollPage || !anchor || !focus)
             return false;
 
-        const cleanMarkdown = this.getMarkdown();
-        const sentinelMarkdown = injectSentinels(cleanMarkdown, indexCursor);
-        if (sentinelMarkdown == null)
+        const edge = (side: 'start' | 'end') => {
+            const block = side === 'start' ? scrollPage.firstContentInDescendant() : scrollPage.lastContentInDescendant();
+            return block && { path: contentPath(block), offset: side === 'start' ? 0 : block.text.length };
+        };
+
+        const anchorIndex = typeof anchor === 'string' ? null : anchor;
+        const focusIndex = typeof focus === 'string' ? null : focus;
+        let cursor: ITextSelectionState | null = null;
+        if (anchorIndex || focusIndex) {
+            const sentinelMarkdown = injectSentinels(this.getMarkdown(), {
+                anchor: anchorIndex ?? focusIndex,
+                focus: focusIndex ?? anchorIndex,
+            });
+            if (sentinelMarkdown != null)
+                cursor = resolveSentinelCursorFromState(this.editor.jsonState.markdownToState(sentinelMarkdown));
+        }
+
+        const start = typeof anchor === 'string' ? edge(anchor) : cursor?.anchor;
+        const end = typeof focus === 'string' ? edge(focus) : cursor?.focus;
+        if (!start || !end)
             return false;
 
-        // Resolve sentinels offscreen on parsed state so live DOM, history, and view state stay untouched.
-        const sentinelState = this.editor.jsonState.markdownToState(sentinelMarkdown);
-        const cursor = resolveSentinelCursorFromState(sentinelState);
-
-        if (!cursor)
-            return false;
-
-        return this.setSelection(cursor, options);
+        return this.setSelection({ kind: SelectionType.TEXT, anchor: start, focus: end }, options);
     }
 
     /**

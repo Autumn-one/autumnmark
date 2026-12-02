@@ -743,12 +743,12 @@ class Selection {
         return '';
     }
 
-    selectAll(): void {
+    selectAll(selectDocument = () => this._text.selectAllContent()): void {
         if (this.type === SelectionType.IMAGE)
             this.clear();
         if (this._muya.isReadOnly || this._muya.options.selectAllBehavior === 'document') {
             this._table.clear();
-            this._text.selectAllContent();
+            selectDocument();
             this.syncTextSelection();
             this.flush();
             return;
@@ -759,7 +759,7 @@ class Selection {
         if (tableSelection.hasSelection) {
             if (tableSelection.isWholeTableSelected()) {
                 tableSelection.clear();
-                this._text.selectAllContent();
+                selectDocument();
             }
             else {
                 tableSelection.selectWholeTable();
@@ -768,11 +768,12 @@ class Selection {
         }
 
         // The live caret may have moved since the last cached menu selection.
-        const live = this.getTextSelection();
-        const anchorBlock = live ? live.anchor.block : this._text.anchorBlock;
-        const focusBlock = live ? live.focus.block : this._text.focusBlock;
-        const anchorOffset = live ? live.anchor.offset : this._text.anchor?.offset;
-        const focusOffset = live ? live.focus.offset : this._text.focus?.offset;
+        const { anchor, focus } = this.getTextSelection() ?? {
+            anchor: { block: this._text.anchorBlock, offset: this._text.anchor?.offset },
+            focus: { block: this._text.focusBlock, offset: this._text.focus?.offset },
+        };
+        const { block: anchorBlock, offset: anchorOffset } = anchor;
+        const { block: focusBlock, offset: focusOffset } = focus;
 
         // Undo may detach the cached block without restoring a caret (#5387).
         if (anchorBlock?.outMostBlock && anchorBlock === focusBlock && anchorOffset != null && focusOffset != null) {
@@ -794,7 +795,7 @@ class Selection {
             }
         }
 
-        this._text.selectAllContent();
+        selectDocument();
     }
 }
 

@@ -164,12 +164,16 @@ class TextSelection {
         if (!anchorNode || !focusNode)
             return null;
 
+        const nativeCollapsed = selection.isCollapsed;
         const anchor = resolveEndpoint(anchorNode, anchorOffset)
-            ?? (selection.isCollapsed ? null : resolveHtmlFigureBoundary(anchorNode, anchorOffset));
-        const focus = resolveEndpoint(focusNode, focusOffset)
-            ?? (selection.isCollapsed ? null : resolveHtmlFigureBoundary(focusNode, focusOffset));
+            ?? (nativeCollapsed ? null : resolveHtmlFigureBoundary(anchorNode, anchorOffset));
+        if (!anchor)
+            return null;
 
-        if (!anchor || !focus)
+        const focus = nativeCollapsed
+            ? { ...anchor, path: [...anchor.path] }
+            : resolveEndpoint(focusNode, focusOffset) ?? resolveHtmlFigureBoundary(focusNode, focusOffset);
+        if (!focus)
             return null;
 
         const anchorBlock = anchor.block;
@@ -226,13 +230,14 @@ class TextSelection {
     }
 
     setSelection(anchor: IAnchorFocusInfo, focus: IAnchorFocusInfo, { syncDom = true } = {}) {
-        if (syncDom) {
+        const reveal = syncDom && !this._muya.isReadOnly;
+        if (reveal) {
             this._muya.editor.contentTabs.revealSelection(anchor.block, focus.block);
             this._muya.editor.foldBlocks.revealSelection(anchor.block, focus.block);
         }
         if (anchor.block !== focus.block)
             this._muya.editor.activeContentBlock = null;
-        if (syncDom && !this._muya.isReadOnly) {
+        if (reveal) {
             revealBlock(anchor.block);
             revealBlock(focus.block);
         }

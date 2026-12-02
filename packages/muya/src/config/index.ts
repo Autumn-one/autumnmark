@@ -187,6 +187,7 @@ export const CLASS_NAMES = genUpper2LowerKeyHash([
     'MU_REFERENCE_MARKER',
     'MU_REFERENCE_TITLE',
     'MU_REMOVE',
+    'MU_INLINE_FORMAT_END',
     'MU_RUBY',
     'MU_RUBY_RENDER',
     'MU_RUBY_TEXT',

@@ -108,10 +108,7 @@ function extractWord(
     };
 }
 
-/**
- * Zero-width space an IME composes into instead of the block's trailing
- * newline — see `Content._seedCompositionAnchor`.
- */
+/** Gives the native IME an insertion point until the editor consumes its committed text. */
 const COMPOSITION_ANCHOR = '\u200B';
 
 function countKeptBefore(text: string, offset: number): number {
@@ -361,7 +358,7 @@ function lineBreakAutoPair(
 class Content extends TreeNode {
     private _text: string;
     protected isComposed: boolean;
-    private _compositionAnchor: Nullable<Text> = null;
+    private _compositionAnchor: Nullable<{ node: Text; offset: number }> = null;
     private _compositionLineEnd: Nullable<Element> = null;
 
     static override blockName = 'content';
@@ -771,39 +768,47 @@ class Content extends TreeNode {
         }
     }
 
-    // Give Chromium an IME anchor after a trailing newline so it does not overwrite
-    // the newline and lose the first keystroke (#3468). An empty node is ignored.
-    // The zero-width anchor exists only during composition, outside text-offset mapping.
+    private _closingMarkerBefore(content: HTMLElement, offset: number): Element | null {
+        if (!/[*_~=]/.test(this.text.charAt(offset - 1)))
+            return null;
+
+        const point = getNodeAndOffset(content, offset);
+        const marker = point.node.parentElement?.closest(`.${CLASS_NAMES.MU_INLINE_FORMAT_END}`);
+        if (!marker || !content.contains(marker))
+            return null;
+
+        const end = getOffsetOfParagraph(marker, content) + (marker.textContent?.length ?? 0);
+        return end === offset ? marker : null;
+    }
+
     private _seedCompositionAnchor() {
-        const { domNode } = this;
+        const { domNode, text } = this;
         const cursor = this.getCursor();
-        if (
-            domNode == null
-            || cursor == null
-            || cursor.start.offset !== cursor.end.offset
-            || cursor.start.offset !== this.text.length
-            || !this.text.endsWith('\n')
-        ) {
+        if (!domNode || !cursor?.isCollapsed)
             return;
-        }
+
+        const { offset } = cursor.start;
+        const trailingNewline = offset === text.length && text.endsWith('\n');
+        const marker = trailingNewline ? null : this._closingMarkerBefore(domNode, offset);
+        if (!trailingNewline && !marker)
+            return;
 
         const anchor = document.createTextNode(COMPOSITION_ANCHOR);
-        // Ahead of a code block's trailing line break: past it, the composition
-        // would start a line below the caret.
-        domNode.insertBefore(anchor, domNode.querySelector(`:scope > .${CLASS_NAMES.MU_TRAILING_BREAK}`));
-        this._compositionAnchor = anchor;
-
-        // Remove the artificial newline layout while the anchor supplies a real following node,
-        // or composition appears one line below the caret.
-        const lineEnd = domNode.querySelector(`.${CLASS_NAMES.MU_LINE_END}`);
-        if (lineEnd != null) {
-            lineEnd.classList.remove(CLASS_NAMES.MU_LINE_END);
-            this._compositionLineEnd = lineEnd;
+        this._compositionAnchor = { node: anchor, offset };
+        if (marker) {
+            // Blink otherwise inserts into the delimiter and inherits its syntax style.
+            marker.after(anchor);
+        }
+        else {
+            // A dedicated anchor keeps the IME from overwriting the newline (#3468).
+            domNode.insertBefore(anchor, domNode.querySelector(`:scope > .${CLASS_NAMES.MU_TRAILING_BREAK}`));
+            this._compositionLineEnd = domNode.querySelector(`.${CLASS_NAMES.MU_LINE_END}`);
+            this._compositionLineEnd?.classList.remove(CLASS_NAMES.MU_LINE_END);
         }
 
-        // Place the caret before the zero-width space; a trailing caret draws left of the composing glyph.
+        // Blink treats offset zero here as the end of the preceding marker.
         const range = document.createRange();
-        range.setStart(anchor, 0);
+        range.setStart(anchor, marker ? anchor.length : 0);
         range.collapse(true);
         const selection = document.getSelection();
         selection?.removeAllRanges();
@@ -816,14 +821,15 @@ class Content extends TreeNode {
      * reads an anchor-free block.
      */
     private _consumeCompositionAnchor() {
-        const anchor = this._compositionAnchor;
+        const seeded = this._compositionAnchor;
         const lineEnd = this._compositionLineEnd;
         this._compositionAnchor = null;
         this._compositionLineEnd = null;
         lineEnd?.classList.add(CLASS_NAMES.MU_LINE_END);
-        if (anchor == null)
+        if (!seeded)
             return;
 
+        const { node: anchor, offset } = seeded;
         const selection = document.getSelection();
         const text = anchor.textContent ?? '';
         // Capture the caret before touching the node: assigning `textContent`
@@ -834,10 +840,9 @@ class Content extends TreeNode {
         const stripped = text.split(COMPOSITION_ANCHOR).join('');
 
         if (stripped === '') {
-            // Cancelled composition removes its anchor; restore the caret to the original block end.
             anchor.parentNode?.removeChild(anchor);
             if (caretOffset != null)
-                this.setCursor(this.text.length, this.text.length);
+                this.setCursor(offset, offset);
 
             return;
         }

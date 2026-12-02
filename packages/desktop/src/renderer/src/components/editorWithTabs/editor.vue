@@ -504,10 +504,7 @@ const showReadingContextMenu = ({ event, href, image }: { event: MouseEvent; hre
     { label: alternateCopyLabel, enabled: hasSelection, click: () => handleCopyPaste('copyAlternateNewlines') },
     { label: t('menu.edit.copyAsRich'), enabled: hasSelection, click: () => handleCopyPaste('copyAsRich') },
     { label: t('menu.edit.copyAsHtml'), enabled: hasSelection, click: () => handleCopyPaste('copyAsHtml') },
-    { label: t('menu.edit.selectAll'), click: () => {
-      const selected = largeViewport.selectDocument()
-      if (!selected) muya.selectAll()
-    } },
+    { label: t('menu.edit.selectAll'), click: () => largeViewport.selectAll() },
     ...(href ? [{ label: t('readingMode.copyLink'), click: () => window.electron.clipboard.writeText(href) }] : []),
     ...(image ? [{ label: t('readingMode.viewImage'), click: () => mediaViewer.value?.openImage(image) }] : [])
   ]
@@ -614,7 +611,7 @@ defineExpose({
   largeFileKeydown: (event: KeyboardEvent) => largeViewport.keydown(event),
   largeFileBeforeInput: (event: InputEvent) => largeViewport.beforeInput(event),
   largeFileClipboard: (event: ClipboardEvent) => largeViewport.clipboard(event),
-  largeFileSelectAll: () => largeViewport.selectDocument(),
+  largeFileSelectAll: () => largeViewport.selectAll(),
   largeFilePointerDown: (event: PointerEvent) => largeViewport.pointerDown(event),
   setBufferedSourceAccess: (
     scroller: () => HTMLElement | undefined, pointer: (x: number, y: number) => number | undefined,
@@ -1666,10 +1663,7 @@ const handleSelectAll = () => {
   // A loaded tab can be visible before any control has taken focus.
   const documentHasNoFocusedControl = focused === document.body &&
     renderedDocumentId === currentFile.value?.id && !muya.domNode.closest('[inert]')
-  if (muya.hasFocus() || documentHasNoFocusedControl) {
-    const selected = largeViewport.selectDocument()
-    if (!selected) muya.selectAll()
-  }
+  if (muya.hasFocus() || documentHasNoFocusedControl) largeViewport.selectAll()
 }
 
 // Rich copy sets text/html and text/plain; HTML copy puts source only in text/plain.

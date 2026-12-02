@@ -1945,9 +1945,20 @@ export class LargeFileViewport {
     return target.element.getBoundingClientRect()
   }
 
-  private _clippedBody(element: HTMLElement, range: MarkdownViewportRange): DOMRect | undefined {
+  private _clippedBody(element: HTMLElement, range: MarkdownViewportRange): Pick<DOMRect, 'top' | 'bottom' | 'height'> | undefined {
+    if (range.table) {
+      const rows = element.querySelector('table')?.rows
+      const first = rows?.item(1)
+      const last = rows?.item(rows.length - 1)
+      if (!first || !last) return
+
+      // The repeated header is outside the sliced source range.
+      const top = first.getBoundingClientRect().top
+      const bottom = last.getBoundingClientRect().bottom
+      return { top, bottom, height: bottom - top }
+    }
     if (range.list) return element.getBoundingClientRect()
-    const selector = range.code ? '.mu-codeblock-content' : range.table ? 'tbody' : '.mu-paragraph-content'
+    const selector = range.code ? '.mu-codeblock-content' : '.mu-paragraph-content'
     return element.querySelector(selector)?.getBoundingClientRect()
   }
 
@@ -2156,17 +2167,36 @@ export class LargeFileViewport {
     } else if (!this._source) {
       const editor = this.port.editor()
       const caret = editor?.getCursorOffset()?.focus
-      if (caret) editor?.setCursorByOffset({ anchor: caret, focus: caret }, { preserveFocus: true })
+      if (editor && caret) editor.setCursorByOffset({ anchor: caret, focus: caret }, {
+        preventScroll: true, preserveFocus: !editor.hasFocus()
+      })
     }
   }
 
-  selectDocument(): boolean {
-    const last = this._pages[0]?.disk.count
-    if (!this._file || !last || this.viewportComplete) return false
+  private get _canSelectDocument(): boolean {
+    return !!this._file && !!this._pages[0]?.disk.count && !this.viewportComplete
+  }
+
+  selectAll(): void {
+    const editor = this.port.editor()
+    if (!this._canSelectDocument) {
+      this.dismissRange()
+      editor?.selectAll()
+      return
+    }
+    if (this._source || this._documentRange || document.activeElement === document.body) {
+      this._selectDocument()
+      return
+    }
+    editor?.selectAll(() => this._selectDocument())
+  }
+
+  private _selectDocument(): void {
+    const count = this._pages[0]?.disk.count
+    if (!count) return
     this._documentRangeAnchor = { page: 0, offset: 0 }
-    this._documentRange = { start: this._documentRangeAnchor, end: { page: last - 1, offset: BUFFERED_PAGE_END } }
+    this._documentRange = { start: this._documentRangeAnchor, end: { page: count - 1, offset: BUFFERED_PAGE_END } }
     this._paintRange()
-    return true
   }
 
   private _visibleRange(selection = this._documentRange): { start: number; end: number } | undefined {
@@ -2188,11 +2218,19 @@ export class LargeFileViewport {
       this.port.selectSource(selection.start, selection.end)
       return
     }
+    const editor = this.port.editor()
+    if (!editor) return
     const source = this._sourceSlice()
-    this.port.editor()?.setCursorByOffset({
-      anchor: textCursor(this._rendered, projectOffset(source, this._rendered, selection.start)),
-      focus: textCursor(this._rendered, projectOffset(source, this._rendered, selection.end, includeEndInsertion))
-    }, { preserveFocus: true })
+    const endpoint = (offset: number, end = false) => {
+      const rendered = projectOffset(source, this._rendered, offset, end)
+      if (rendered === 0) return 'start'
+      if (rendered === this._rendered.length) return 'end'
+      return textCursor(this._rendered, rendered)
+    }
+    editor.setCursorByOffset({
+      anchor: endpoint(selection.start),
+      focus: endpoint(selection.end, includeEndInsertion)
+    }, { preventScroll: true, preserveFocus: document.activeElement !== document.body && !editor.hasFocus() })
   }
 
   private _selectionOrigin(): BufferedTextPosition | undefined {
@@ -2578,15 +2616,16 @@ export class LargeFileViewport {
     }
     if (event.key === 'Escape') {
       this.cancelDocumentEdit()
-      this.dismissRange()
+      this.dismissRange(true)
     }
     if (!command) {
       if (event.key.startsWith('Arrow') || event.key === 'Home' || event.key === 'End') this.dismissRange()
       return
     }
-    if (event.key.toLowerCase() === 'a' && !event.shiftKey && this.selectDocument()) {
+    if (event.key.toLowerCase() === 'a' && !event.shiftKey && (this._canSelectDocument || this._documentRange)) {
       event.preventDefault()
       event.stopImmediatePropagation()
+      this.selectAll()
     } else if (event.key === 'Home' || event.key === 'End') {
       if (event.shiftKey && this.viewportComplete) return
       event.preventDefault()

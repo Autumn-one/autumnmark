@@ -751,6 +751,42 @@ test('Replace All journals a large change set and can undo it after saving', asy
   }
 })
 
+for (const selectAllBehavior of ['document', 'progressive'] as const) {
+  test(`Ctrl+A paints a buffered ${selectAllBehavior} selection and copies the full document`, async() => {
+    const first = 'Beginning of the document.'
+    const middle = 'A second paragraph in the first viewport.'
+    const tail = 'Last paragraph outside the first viewport.'
+    const body = Array.from({ length: 117 }, () => '山间的风吹过树林我们写下眼前景色'.repeat(2)).join('\n\n')
+    const markdown = [first, middle, body, tail].join('\n\n') + '\n'
+    const { app, page } = await launchWithMarkdown(markdown, {
+      preferences: { language: 'en', autoSave: false, selectAllBehavior }
+    })
+    try {
+      await app.evaluate(({ clipboard }) => {
+        clipboard.writeText = async text => { Reflect.set(globalThis, 'bufferedTestClipboard', text) }
+      })
+      const editor = page.locator('.editor-component[data-virtual-document]')
+      await editor.getByText(first, { exact: true }).click()
+      await expect(editor.getByText(tail, { exact: true })).toHaveCount(0)
+      const selected = () => page.evaluate(() => document.getSelection()?.toString() ?? '')
+      const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+      await page.keyboard.press(`${mod}+a`)
+      if (selectAllBehavior === 'progressive') {
+        await expect.poll(selected).toBe(first)
+        await page.keyboard.press(`${mod}+a`)
+      }
+      await expect.poll(selected).toContain(middle)
+      expect(await selected()).toContain(first)
+      await page.keyboard.press(`${mod}+c`)
+      await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'bufferedTestClipboard'))).toBe(markdown)
+      await page.keyboard.press('Escape')
+      await expect.poll(selected).toBe('')
+    } finally {
+      await app.close()
+    }
+  })
+}
+
 test('a cross-viewport selection copies and removes the entire range, then undoes as one edit', async() => {
   const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-cross-viewport-selection-'))
   const pathname = path.join(directory, 'selection.md')
@@ -1335,6 +1371,48 @@ test('fills the next viewport while a tall table still crosses the top of the sc
   } finally {
     await app.close()
     await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('dragging and wheeling advance through a clipped table in a short Markdown file', async() => {
+  const rows = Array.from({ length: 190 }, (_, index) => `| ${index} | ${'山间清风'.repeat(6)} |`).join('\n')
+  const markdown = `# Start\n\n| Number | Reading |\n| --- | --- |\n${rows}\n\n# After the table\n`
+  const { app, page } = await launchWithMarkdown(markdown, { preferences: { language: 'en', autoSave: false } })
+  try {
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    const table = editor.locator('table')
+    await expect(table).toBeVisible()
+    expect(await table.locator('tr').count()).toBeLessThan(190)
+    const tail = editor.getByRole('heading', { name: 'After the table' })
+    await expect(tail).toHaveCount(0)
+
+    const control = page.locator('.large-file-scroll-control')
+    const track = await control.boundingBox()
+    const thumb = await control.locator('.large-file-scroll-thumb').boundingBox()
+    if (!track || !thumb) throw new Error('Expected the document scrollbar')
+    const x = track.x + track.width / 2
+    const offset = thumb.height / 2
+    const y = (fraction: number) => track.y + offset + (track.height - thumb.height) * fraction
+    await page.mouse.move(x, thumb.y + offset)
+    await page.mouse.down()
+    await page.mouse.move(x, y(0.1), { steps: 5 })
+    const top = () => editor.evaluate(node => node.scrollTop)
+    await expect.poll(top).toBeGreaterThan(100)
+    const earlier = await top()
+    await page.mouse.move(x, y(0.22), { steps: 5 })
+    await page.mouse.up()
+    await expect.poll(top).toBeGreaterThan(earlier + 100)
+
+    await editor.hover()
+    const step = await editor.evaluate(node => Math.floor(node.clientHeight / 2))
+    await expect.poll(async() => {
+      if (await tail.count()) return true
+      await page.mouse.wheel(0, step)
+      return false
+    }, { intervals: [80], timeout: 10000 }).toBe(true)
+    await expect(table.locator('tr').last()).toContainText('189')
+  } finally {
+    await app.close()
   }
 })
 
