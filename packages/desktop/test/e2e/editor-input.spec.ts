@@ -56,6 +56,10 @@ for (const source of [false, true]) {
   test(`Undo and redo keep a visible edit in place in ${source ? 'source' : 'rich text'} mode`, async() => {
     const markdown = Array.from({ length: 40 }, (_, index) => `Paragraph ${index + 1}.`).join('\n\n') + '\n'
     const { app, page } = await launchElectron([], { preferences: { autoSave: false } })
+    const traces: string[] = []
+    page.on('console', message => {
+      if (message.text().startsWith('HISTORY_TRACE ')) traces.push(message.text())
+    })
     try {
       await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, markdown)
       await expect(page.locator('.mu-paragraph-content').filter({ hasText: /^Paragraph 13\./ })).toBeVisible()
@@ -102,7 +106,9 @@ for (const source of [false, true]) {
         const precedingInset = await getInset(preceding, true)
         await page.keyboard.press('ControlOrMeta+z')
         await expect(paragraph).toHaveText('Paragraph 13.')
-        expect(Math.abs(await getInset(preceding) - precedingInset)).toBeLessThanOrEqual(1)
+        const nextInset = await getInset(preceding)
+        console.log('HISTORY_TRACE', JSON.stringify({ precedingInset, nextInset, traces: traces.slice(-6) }))
+        expect(Math.abs(nextInset - precedingInset), traces.slice(-6).join('\n')).toBeLessThanOrEqual(1)
       }
     } finally {
       await app.close()

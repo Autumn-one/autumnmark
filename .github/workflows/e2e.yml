@@ -28,6 +28,7 @@ concurrency:
 jobs:
   verify-release:
     name: Verify release code before tagging
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -58,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [linux, windows]
+        platform: [windows]
     steps:
       - uses: actions/checkout@v7
 
@@ -96,7 +97,7 @@ jobs:
         env:
           TEST_GREP: ${{ inputs.grep }}
           RELEASE_TEST_GREP: >-
-            selection-review-regressions.spec.ts|top-format-toolbar.spec.ts|outline-edit-stability.spec.ts|editor-input.spec.ts|large-file-editing.spec.ts.*(undo and redo survive|full-file scrollbar|distant reference)
+            editor-input.spec.ts.*Undo and redo keep a visible edit in place in rich text mode
         run: |
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             TEST_GREP="$RELEASE_TEST_GREP"
@@ -109,6 +110,9 @@ jobs:
           set +e
           "${tests[@]}" 2>&1 | tee verify-e2e.log
           result=${PIPESTATUS[0]}
+          grep -F 'HISTORY_TRACE {' verify-e2e.log | while IFS= read -r line; do
+            printf '::notice::%s\n' "$line"
+          done
           if (( result != 0 )); then
             grep -E 'Error:|[0-9]+\) .*\.spec\.ts|Locator:|Expected:|Received:|[0-9]+ failed|No tests found' verify-e2e.log | tail -n 45 | while IFS= read -r line; do
               printf '::error::%s\n' "$line"

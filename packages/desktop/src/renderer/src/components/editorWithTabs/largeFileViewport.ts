@@ -2624,6 +2624,11 @@ export class LargeFileViewport {
       const top = container.getBoundingClientRect().top
       const bounds = this._positionBounds(live, offset)
       if (bounds.bottom >= top && bounds.top < top + container.clientHeight) anchor = this._captureAnchor()
+      console.debug('HISTORY_TRACE', JSON.stringify({
+        offset, live: { index: live.index, offset: live.offset, top: bounds.top - top },
+        scroll: container.scrollTop, height: container.clientHeight, anchor,
+        detached: this._positions.filter(position => !position.element.isConnected).map(position => position.index)
+      }))
     }
     if (!anchor) return
 
@@ -2631,7 +2636,9 @@ export class LargeFileViewport {
     if (!page) return
     const patch = patches.get(anchor.page)
     const next = normalizePageText(patch ? applyMarkdownEdits(page.disk.text, [patch]) : page.disk.text)
-    return { ...anchor, offset: projectOffset(page.normalized, next, anchor.offset) }
+    const projected = { ...anchor, offset: projectOffset(page.normalized, next, anchor.offset) }
+    console.debug('HISTORY_TRACE', JSON.stringify({ projected }))
+    return projected
   }
 
   undo(redo = false): void {
