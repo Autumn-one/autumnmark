@@ -1,3 +1,7 @@
+## AutumnMark 0.25.9
+
+- Keep the document scrollbar in sync while scrolling through tall tables in paged Markdown. Drag the thumb to jump to a position inside the table.
+
 ## AutumnMark 0.25.8
 
 - Keep the outline visible and usable when saving a paged document. If page boundaries change, the editor resumes indexing at the first affected page.
