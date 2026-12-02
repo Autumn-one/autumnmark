@@ -27,7 +27,6 @@ concurrency:
 
 jobs:
   diagnose:
-    if: "github.event.head_commit.message == 'ci: diagnose v0.25.3 hosted tests'"
     name: Inspect failed hosted tests
     runs-on: ubuntu-latest
     permissions:
@@ -39,7 +38,11 @@ jobs:
         shell: bash
         run: |
           for id in 143155637087 143155636959; do
-            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$id/logs" > "job-$id.log"
+            if ! gh run view 46791747104 --repo "$GITHUB_REPOSITORY" --job "$id" --log-failed > "job-$id.log" 2> "job-$id.err"; then
+              if ! gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$id/logs" > "job-$id.log" 2>> "job-$id.err"; then
+                while IFS= read -r line; do printf '::notice::%s\n' "$line"; done < "job-$id.err"
+              fi
+            fi
           done
           node <<'NODE'
           const { readFileSync } = require('node:fs')
@@ -47,7 +50,7 @@ jobs:
             const lines = readFileSync('job-' + id + '.log', 'utf8')
               .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
               .split('\n')
-              .map(line => line.replace(/^\d{4}-\S+Z\s/, '').trimEnd())
+              .map(line => line.replace(/^.*?\d{4}-\d{2}-\d{2}T\S+Z[ \t]/, '').trimEnd())
             for (let start = 0; start < lines.length; start++) {
               if (!/^\s*\d+\) .*\.spec\.ts:\d+/i.test(lines[start])) continue
               const details = [lines[start].trim()]
@@ -63,7 +66,6 @@ jobs:
           NODE
 
   verify-release:
-    if: "github.event.head_commit.message != 'ci: diagnose v0.25.3 hosted tests'"
     name: Verify release code before tagging
     runs-on: ubuntu-latest
     steps:
@@ -90,7 +92,6 @@ jobs:
         run: pnpm -C packages/muya test src/__tests__/contentTabs.spec.ts src/__tests__/setContent.spec.ts src/state/__tests__/contentTabs.spec.ts src/utils/__tests__/contentTabs.spec.ts src/block/base/__tests__/formatColor.spec.ts
 
   muya-diagrams:
-    if: "github.event.head_commit.message != 'ci: diagnose v0.25.3 hosted tests'"
     name: Muya diagram interactions
     runs-on: ubuntu-latest
     steps:
@@ -100,7 +101,6 @@ jobs:
       - run: pnpm -C packages/muya/e2e exec playwright test --project=chromium tests/typing/math-and-diagrams.spec.ts
 
   e2e:
-    if: "github.event.head_commit.message != 'ci: diagnose v0.25.3 hosted tests'"
     name: Desktop E2E (${{ matrix.platform }})
     runs-on: ${{ matrix.platform == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
     strategy:
@@ -149,7 +149,8 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             TEST_GREP="$RELEASE_TEST_GREP"
           fi
-          tests=(pnpm test:e2e --grep="${TEST_GREP:-.*}" --reporter=line)
+          export PLAYWRIGHT_JSON_OUTPUT_FILE="$GITHUB_WORKSPACE/packages/desktop/test-results/release-e2e.json"
+          tests=(pnpm test:e2e --grep="${TEST_GREP:-.*}" --reporter=line,json)
           if [[ "$RUNNER_OS" == Linux ]]; then
             tests=(xvfb-run --auto-servernum "${tests[@]}")
           fi
@@ -160,5 +161,24 @@ jobs:
             grep -E 'Error:|[0-9]+\) .*\.spec\.ts|Locator:|Expected:|Received:|[0-9]+ failed|No tests found' verify-e2e.log | tail -n 45 | while IFS= read -r line; do
               printf '::error::%s\n' "$line"
             done
+            if [[ -f "$PLAYWRIGHT_JSON_OUTPUT_FILE" ]]; then
+              node <<'NODE'
+          const { readFileSync } = require('node:fs')
+          const report = JSON.parse(readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, 'utf8'))
+          const annotate = message => console.log('::notice::' + message.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
+            .slice(0, 3200).replaceAll('%', '%25').replaceAll('\n', '%0A').replaceAll('\r', '%0D'))
+          function visit(suite) {
+            for (const spec of suite.specs ?? []) {
+              for (const test of spec.tests.filter(test => test.status === 'unexpected')) {
+                const result = test.results.at(-1)
+                const details = result?.errors?.map(error => error.message ?? error.stack).join('\n')
+                annotate(spec.file + ':' + spec.line + ' ' + spec.title + '\n' + (details || result?.status))
+              }
+            }
+            for (const child of suite.suites ?? []) visit(child)
+          }
+          for (const suite of report.suites) visit(suite)
+          NODE
+            fi
           fi
           exit "$result"
