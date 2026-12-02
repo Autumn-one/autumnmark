@@ -1,3 +1,7 @@
+## AutumnMark 0.25.8
+
+- On Windows, you can keep reading, editing, and saving a paged Markdown file after another program changes only its file attributes. AutumnMark checks the saved contents before accepting the change and protects edits made on disk by another program.
+
 ## AutumnMark 0.25.7
 
 - Keep text entered with an input method in the paragraph style when typing after bold text. Refresh inline formatting once per keystroke.
