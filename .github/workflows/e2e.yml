@@ -26,45 +26,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  diagnose:
-    name: Inspect failed hosted tests
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-    steps:
-      - name: Collect failure messages
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          for id in 143155637087 143155636959; do
-            if ! gh run view 46791747104 --repo "$GITHUB_REPOSITORY" --job "$id" --log-failed > "job-$id.log" 2> "job-$id.err"; then
-              if ! gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$id/logs" > "job-$id.log" 2>> "job-$id.err"; then
-                while IFS= read -r line; do printf '::notice::%s\n' "$line"; done < "job-$id.err"
-              fi
-            fi
-          done
-          node <<'NODE'
-          const { readFileSync } = require('node:fs')
-          for (const id of ['143155637087', '143155636959']) {
-            const lines = readFileSync('job-' + id + '.log', 'utf8')
-              .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
-              .split('\n')
-              .map(line => line.replace(/^.*?\d{4}-\d{2}-\d{2}T\S+Z[ \t]/, '').trimEnd())
-            for (let start = 0; start < lines.length; start++) {
-              if (!/^\s*\d+\) .*\.spec\.ts:\d+/i.test(lines[start])) continue
-              const details = [lines[start].trim()]
-              for (const line of lines.slice(start + 1, start + 36)) {
-                if (/^\s*\d+\) .*\.spec\.ts:\d+|^\s*\[\d+\/\d+\]|^\s*\d+ failed/i.test(line)) break
-                if (/^\s/.test(line)) details.push(line)
-              }
-              const annotation = (id + '\n' + details.join('\n')).slice(0, 3200)
-                .replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')
-              console.log('::notice::' + annotation)
-            }
-          }
-          NODE
-
   verify-release:
     name: Verify release code before tagging
     runs-on: ubuntu-latest
