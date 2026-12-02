@@ -24,7 +24,7 @@
         :style="{ top: scrollTop + heights.offset(first + index) - logicalTop + 'px' }"
         :data-visible-index="first + index"
         role="treeitem"
-        :aria-label="row.item.content"
+        :aria-label="titleOf(row).content"
         :aria-level="row.depth"
         :aria-selected="row.key === current?.key"
         :aria-expanded="row.end > row.index + 1 ? !collapsed(row.key) : undefined"
@@ -52,7 +52,10 @@
             class="virtual-outline-toggle"
             aria-hidden="true"
           />
-          <slot :row="row" />
+          <slot
+            :row="row"
+            :title="titleOf(row)"
+          />
         </div>
       </div>
     </div>
@@ -63,6 +66,7 @@
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { ArrowRight } from '@element-plus/icons-vue'
 import { OutlineHeights, type OutlineRow, type OutlineRows } from '@/util/virtualOutline'
+import type { BufferedOutlineStatus } from '@shared/bufferedOutline'
 
 export interface OutlineScrollPosition {
   key: string
@@ -73,6 +77,7 @@ const props = defineProps<{
   model: OutlineRows
   count: number
   revision?: number
+  liveTitles?: BufferedOutlineStatus['liveTitles']
   wrap: boolean
   filtered: boolean
   collapsed(key: string): boolean
@@ -86,6 +91,8 @@ const emit = defineEmits<{
   toggle: [key: string]
   position: [position: OutlineScrollPosition]
 }>()
+
+const titleOf = ({ item }: OutlineRow) => (item.slug && props.liveTitles?.get(item.slug)) || item
 
 const rowHeight = 34
 const scrollHeightLimit = 8_000_000

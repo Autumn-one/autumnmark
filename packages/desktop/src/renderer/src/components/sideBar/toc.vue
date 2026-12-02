@@ -24,6 +24,7 @@
       :model="virtualModel"
       :count="outlineCount"
       :revision="buffered?.projection"
+      :live-titles="buffered?.liveTitles"
       :wrap="wordWrapInToc"
       :filtered="defaultCollapsed || collapsedKeys.size > 0"
       :collapsed="isCollapsed"
@@ -35,7 +36,7 @@
       @toggle="key => setCollapsed(key, !isCollapsed(key))"
       @position="rememberPosition"
     >
-      <template #default="{ row }">
+      <template #default="{ row, title }">
         <!-- eslint-disable vue/no-v-html -- sanitized by labelHtmlOf -->
         <span
           class="el-tree-node__label"
@@ -43,8 +44,8 @@
           :class="dropMark && dropMark.key === row.key ? 'toc-drop-' + dropMark.side : undefined"
           :data-toc-key="row.key"
           :data-outline-index="row.index"
-          :title="row.item.content"
-          v-html="labelHtmlOf({ label: row.item.content, labelHtml: row.item.contentHtml })"
+          :title="title.content"
+          v-html="labelHtmlOf({ label: title.content, labelHtml: title.contentHtml })"
         />
         <!-- eslint-enable vue/no-v-html -->
       </template>

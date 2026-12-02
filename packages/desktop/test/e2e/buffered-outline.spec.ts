@@ -76,11 +76,80 @@ test('a local title edit reuses the indexed suffix and keeps distant headings na
     await page.keyboard.insertText(' edited')
     await expect(labels).toHaveText(['Start edited', 'Distant'])
     const renamed = page.getByRole('treeitem', { name: 'Start edited', exact: true })
+    await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'outlineEditPages'))).toEqual([0, 8])
+    await expect(labels.first()).toHaveAttribute('draggable', 'true')
     expect(await renamed.evaluate((element, before) => element === before, originalRow)).toBe(true)
-    expect(await app.evaluate(() => Reflect.get(globalThis, 'outlineEditPages'))).toEqual([0, 8])
     await labels.last().click()
     await expect(page.locator('.editor-component h1').filter({ hasText: 'Distant' })).toBeInViewport()
   } finally {
+    await app.close()
+  }
+})
+
+test('edited titles stay current while the buffered outline scan is blocked', async() => {
+  const markdown = '# Start\r\n\r\nOrdinary body text.\r\n\r\nNearby\r\n======\r\n\r\n[^note]: A footnote.\r\n\r\n' +
+    'Text between distant headings.\r\n\r\n'.repeat(50000) + '# Distant\r\n'
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { language: 'en', autoSave: false },
+    windowLayout: { showSideBar: true }
+  })
+  try {
+    await showOutline(app, page)
+    const labels = page.locator('#sidebar-panel-outline .el-tree-node__label')
+    await expect(labels).toHaveText(['Start', 'Nearby', 'Distant'])
+    await expect(page.locator('#sidebar-panel-outline .outline-progress')).toHaveCount(0)
+    await app.evaluate(({ ipcMain }) => {
+      const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>> })._invokeHandlers
+      const channel = 'mt::large-file::pages'
+      const read = handlers.get(channel)
+      if (!read) throw new Error('Missing outline page reader')
+      const scan = { blocked: 0, release: () => {} }
+      const pause = new Promise<void>(resolve => { scan.release = resolve })
+      Reflect.set(globalThis, 'pausedOutlineScan', scan)
+      handlers.set(channel, async(...args) => {
+        scan.blocked++
+        await pause
+        return read(...args)
+      })
+    })
+
+    const editor = page.locator('.editor-component')
+    const start = editor.locator('.mu-container h1').filter({ hasText: 'Start' })
+    await start.click()
+    await page.keyboard.press('End')
+    await page.keyboard.insertText(' edited')
+    await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'pausedOutlineScan').blocked)).toBeGreaterThan(0)
+    await expect(labels).toHaveText(['Start edited', 'Nearby', 'Distant'])
+    await page.getByRole('treeitem', { name: 'Start edited', exact: true }).click()
+    await expect(start.filter({ hasText: 'Start edited' })).toBeInViewport()
+
+    await clickMenuById(app, 'sourceCodeModeMenuItem')
+    const source = page.locator('.source-code .CodeMirror')
+    await expect(source).toBeVisible()
+    await source.evaluate(element => {
+      const cm = (element as HTMLElement & { CodeMirror: CodeMirror.Editor }).CodeMirror
+      const text = 'Ordinary body text.'
+      const body = cm.getValue().indexOf(text)
+      if (body < 0) throw new Error('Expected the body in the source window')
+      cm.replaceRange(' Changed.', cm.posFromIndex(body + text.length))
+      const start = cm.getValue().indexOf('Nearby')
+      if (start < 0) throw new Error('Expected the Setext title in the source window')
+      cm.replaceRange(' new', cm.posFromIndex(start + 'Nearby'.length))
+    })
+    await expect(labels).toHaveText(['Start edited', 'Nearby new', 'Distant'])
+    const nearby = page.getByRole('treeitem', { name: 'Nearby new', exact: true })
+    await nearby.click()
+    await expect(source.locator('.CodeMirror-line').filter({ hasText: 'Nearby new' })).toBeInViewport()
+    await sendIpcToRenderer(app, 'mt::editor-edit-action', 'undo')
+    await expect(labels).toHaveText(['Start edited', 'Nearby', 'Distant'])
+
+    await app.evaluate(() => Reflect.get(globalThis, 'pausedOutlineScan').release())
+    await expect(labels).toHaveText(['Start edited', 'Nearby', 'Distant'])
+    await expect(labels.first()).toHaveAttribute('draggable', 'true')
+    await labels.last().click()
+    await expect(source.locator('.CodeMirror-line').filter({ hasText: /^# Distant$/ })).toBeInViewport()
+  } finally {
+    await app.evaluate(() => Reflect.get(globalThis, 'pausedOutlineScan')?.release()).catch(() => {})
     await app.close()
   }
 })

@@ -11,9 +11,13 @@ export interface BufferedOutlineHeading extends ITocItem {
   position: BufferedTextPosition
 }
 
+export type BufferedOutlineTitle = Pick<BufferedOutlineHeading, 'content' | 'contentHtml' | 'position'>
+
 export interface BufferedOutlineStatus {
   fileId: string
   items: BufferedOutlineHeading[]
+  /** Inherit the indexed row's identity until the background scan resolves document-wide anchors. */
+  liveTitles?: ReadonlyMap<string, BufferedOutlineTitle>
   scannedPages: number
   pageCount: number
   projection?: number

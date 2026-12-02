@@ -5,7 +5,7 @@ import { buildRegexValue } from '@muyajs/core/utils/search'
 import { MarkdownParserWorker } from '@/services/markdownParserWorker'
 import { BufferedDocumentSearch, type DocumentSearchStatus } from '@/services/documentSearch'
 import { BufferedOutlineReader } from '@/services/bufferedOutline'
-import type { BufferedOutlineHeading, BufferedOutlineStatus } from '@shared/bufferedOutline'
+import type { BufferedOutlineHeading, BufferedOutlineStatus, BufferedOutlineTitle } from '@shared/bufferedOutline'
 import type { BufferedReplaceRequest, BufferedReplaceResponse } from '@/services/bufferedReplace.worker'
 import type { DocumentSearchOptions } from '@shared/documentSearch'
 import {
@@ -231,6 +231,7 @@ export class LargeFileViewport {
   private _searchTimer: ReturnType<typeof setTimeout> | undefined
   private _outlineVisible = false
   private _outline: BufferedOutlineStatus | undefined
+  private _outlinePatches: ReadonlyMap<number, MarkdownEdit> | undefined
   private _outlineScan: AbortController | undefined
   private _outlineReader: BufferedOutlineReader | undefined
   private _outlineDirtyPage: number | undefined
@@ -1023,6 +1024,7 @@ export class LargeFileViewport {
     this._outlineDirtyThrough = undefined
     this._outlineAnchor = undefined
     this._outline = undefined
+    this._outlinePatches = undefined
     this.port.outline()
     this.port.activeHeading(null)
   }
@@ -1037,19 +1039,77 @@ export class LargeFileViewport {
     if (!outline) return
     let first = Number.POSITIVE_INFINITY
     let last = -1
+    const liveTitles = new Map(outline.liveTitles)
     for (const page of changedPageEdits(this._patches, patches)) {
       first = Math.min(first, page)
       last = Math.max(last, page)
+      this._updateLiveOutlineTitle(outline, liveTitles, page, patches.get(page))
     }
     if (last < 0) return
     this._outlineDirtyPage = Math.min(this._outlineDirtyPage ?? first, first)
     this._outlineDirtyThrough = Math.max(this._outlineDirtyThrough ?? last, last)
     this._pauseOutline()
-    if (!outline.updating) {
-      this._outline = { ...outline, updating: true, failed: undefined }
+    if (!outline.updating || outline.liveTitles || liveTitles.size) {
+      this._outline = { ...outline, updating: true, failed: undefined, liveTitles: liveTitles.size ? liveTitles : undefined }
       this.port.outline(this._outline)
     }
     this._scheduleOutline()
+  }
+
+  private _updateLiveOutlineTitle(
+    outline: BufferedOutlineStatus, titles: Map<string, BufferedOutlineTitle>,
+    page: number, patch: MarkdownEdit | undefined
+  ): void {
+    for (const [slug, title] of titles) {
+      if (title.position.page === page) titles.delete(slug)
+    }
+    const disk = this._pages.find(candidate => candidate.disk.index === page)?.disk
+    const editor = this.port.editor()
+    if (!this._outlinePatches || !disk || !editor || page >= outline.scannedPages) return
+    const last = outline.items[this._headingIndex(outline.items, { page, offset: Infinity })]
+    if (last?.position.page !== page) return
+    const indexed = this._outlinePatches.get(page)
+    if (indexed === patch) return
+    const before = normalizePageText(indexed ? applyMarkdownEdits(disk.text, [indexed]) : disk.text)
+    const after = normalizePageText(patch ? applyMarkdownEdits(disk.text, [patch]) : disk.text)
+    const edits = textChanges(before, after)
+    let shift = 0
+    for (let index = 0; index < edits.length;) {
+      const start = edits[index].start
+      const offset = start ? before.lastIndexOf('\n', start - 1) + 1 : 0
+      const lineEnd = before.indexOf('\n', start)
+      const end = lineEnd < 0 ? before.length : lineEnd
+      const adjustedStart = offset + shift
+      while (index < edits.length && edits[index].start <= end) {
+        const { end: editEnd, start: editStart, text } = edits[index++]
+        if (editEnd > end || text.includes('\n')) return
+        shift += text.length - (editEnd - editStart)
+      }
+      if (lineEnd < 0 && page + 1 < outline.pageCount) return
+      const heading = outline.items[this._headingIndex(outline.items, { page, offset })]
+      const line = before.slice(offset, end)
+      const adjustedLine = after.slice(adjustedStart, end + shift)
+      if (heading?.position.page !== page || heading.position.offset !== offset) {
+        // A preceding syntax change can put later titles inside a container.
+        const plainParagraph = /^[\p{L}\p{N}][^<>`~|]*$/u
+        if (plainParagraph.test(line) && plainParagraph.test(adjustedLine)) continue
+        return
+      }
+      const atx = /^ {0,3}#{1,6}(?:[ \t]|$)/.test(line)
+      const underline = atx ? undefined : /^\n {0,3}(?:=+|-+)[ \t]*(?=\n|$)/.exec(before.slice(end))
+      const headingEnd = end + (underline?.[0].length ?? 0)
+      if ((!atx && !underline) || (headingEnd === before.length && page + 1 < outline.pageCount) ||
+        edits[index]?.start <= headingEnd) return
+      try {
+        const [title] = getMarkdownOutline(after.slice(adjustedStart, headingEnd + shift), {
+          ...editor.options, frontMatter: false
+        }).headings
+        if (title?.offset !== 0 || title.lvl !== heading.lvl) return
+        titles.set(heading.slug, { content: title.content, contentHtml: title.contentHtml, position: { page, offset: adjustedStart } })
+      } catch {
+        return
+      }
+    }
   }
 
   private _scheduleOutline(): void {
@@ -1102,7 +1162,8 @@ export class LargeFileViewport {
 
         // Publish once the new scan covers the displayed range, including any document-wide anchors.
         if (updating && scannedPages < status.scannedPages) return
-        this._outline = { ...status, items, scannedPages, updating: undefined, projection, change }
+        this._outline = { ...status, items, liveTitles: undefined, scannedPages, updating: undefined, projection, change }
+        this._outlinePatches = patches
         this._outlineDirtyPage = undefined
         this._outlineDirtyThrough = undefined
         const nextPercent = Math.floor(100 * scannedPages / status.pageCount)
@@ -1178,14 +1239,15 @@ export class LargeFileViewport {
     if (!outline) return
     const heading = outline.items.find(item => item.slug === slug)
     if (!heading) return
-    if (heading.position.page >= (this._outlineDirtyPage ?? Infinity)) {
+    const title = outline.liveTitles?.get(slug)
+    if (!title && heading.position.page >= (this._outlineDirtyPage ?? Infinity)) {
       if (outline.updating) this.revealOutlineAnchor(heading.anchor)
       return
     }
     const patches = this._patches
     this.dismissRange()
     this.takeScrollControl()
-    const target = { ...heading.position, inset: TOC_HEADING_TOP_GAP }
+    const target = { ...(title?.position ?? heading.position), inset: TOC_HEADING_TOP_GAP }
     const loaded = await this.goTo(target.page, 'anchor', false, 0, target, false, {
       isCurrent: () => this._patches === patches && this._outline?.fileId === outline.fileId
     })
