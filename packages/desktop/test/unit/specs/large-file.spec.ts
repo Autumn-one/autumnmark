@@ -1,4 +1,4 @@
-import { chmod, mkdtemp, readFile, readdir, rm, stat, statfs, truncate, writeFile } from 'node:fs/promises'
+import { chmod, link, mkdtemp, readFile, readdir, rm, stat, statfs, truncate, unlink, writeFile } from 'node:fs/promises'
 import type * as FileSystemPromises from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -132,10 +132,14 @@ describe('large-file pages', () => {
     const { baseline } = await writeLargeFile(source, pathname, JSON.stringify({ version: page.version, pages: [[0, firstEdit]] }))
 
     const before = await stat(pathname, { bigint: true })
-    await chmod(pathname, 0o444)
-    await chmod(pathname, 0o644)
+    const secondName = path.join(directory, 'linked.md')
+    await expect.poll(async() => {
+      await link(pathname, secondName)
+      await unlink(secondName)
+      return (await stat(pathname, { bigint: true })).ctimeNs
+    }).not.toBe(before.ctimeNs)
     const after = await stat(pathname, { bigint: true })
-    expect(after.ctimeNs).not.toBe(before.ctimeNs)
+    expect(after.ino).toBe(before.ino)
     expect(after.mtimeNs).toBe(before.mtimeNs)
     expect(after.size).toBe(before.size)
 
