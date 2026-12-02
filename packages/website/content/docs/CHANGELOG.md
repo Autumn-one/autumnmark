@@ -1,3 +1,8 @@
+## AutumnMark 0.25.5
+
+- Keep scrolling after editing a large Markdown document while the editor looks up distant link definitions in the background.
+- Refresh the document outline from the pages affected by an edit. Renaming a heading at the same level keeps its collapsed state and place in the outline.
+
 ## AutumnMark 0.25.4
 
 - Kept the document outline visible during edits and undo. Outline jumps follow headings after their positions change, including in paged Markdown documents.
