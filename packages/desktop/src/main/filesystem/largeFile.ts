@@ -14,7 +14,7 @@ import {
   type BufferedEditCommand,
   type BufferedEditResult,
   type BufferedFootnote,
-  type BufferedMarkdownContext,
+  type BufferedMarkdownContext, type BufferedReferenceLookup,
   type BufferedSaveProjection,
   type BufferedTextPosition,
   type BufferedTextRange,
@@ -22,7 +22,7 @@ import {
   type LargeFileMatch,
   type LargeFilePage
 } from '@shared/largeFile'
-import { applyMarkdownEdits, type MarkdownEdit } from '@shared/markdownEdits'
+import { applyMarkdownEdits, changedPageEdits, type MarkdownEdit } from '@shared/markdownEdits'
 import { findBufferedText } from '@shared/bufferedSearch'
 import {
   prepareBufferedEdit, readBufferedTextRange, selectionOffset, sourceEditsByPage, streamBufferedTextRange, validateRange
@@ -456,7 +456,9 @@ export class BufferedMarkdownSyntax {
     this._lifetime.abort()
   }
 
-  async context(first: number, last: number, labels: readonly string[], edits = '', signal?: AbortSignal): Promise<BufferedMarkdownContext> {
+  async context(
+    first: number, last: number, labels: readonly string[], edits = '', signal?: AbortSignal, references: BufferedReferenceLookup = 'complete'
+  ): Promise<BufferedMarkdownContext> {
     const count = pageCount(this._source)
     if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first < 0 || last < first || last >= count ||
       !Array.isArray(labels) || labels.some(label => typeof label !== 'string' || label.length > 999))
@@ -465,9 +467,9 @@ export class BufferedMarkdownSyntax {
       this._lifetime.signal.throwIfAborted()
       signal?.throwIfAborted()
       this._rebase(edits)
-      await this._scanTo(Math.min(count, last + 2), labels, signal, undefined, last)
+      await this._scanTo(Math.min(count, last + 2), references === 'available' ? [] : labels, signal, undefined, last)
       signal?.throwIfAborted()
-      return this._index.context(first, last, labels)
+      return this._index.context(first, last, labels, count)
     })
   }
 
@@ -491,16 +493,12 @@ export class BufferedMarkdownSyntax {
     if (edits === this._edits) return
     const next = new Map(parseDraft(this._source, edits))
     let firstChanged = Number.POSITIVE_INFINITY
-    for (const [page, previous] of this._draft) {
-      const edit = next.get(page)
-      if (!edit || previous.start !== edit.start || previous.end !== edit.end || previous.text !== edit.text)
-        firstChanged = Math.min(firstChanged, page)
+    let lastChanged = -1
+    for (const page of changedPageEdits(this._draft, next)) {
+      firstChanged = Math.min(firstChanged, page)
+      lastChanged = Math.max(lastChanged, page)
     }
-    for (const page of next.keys()) {
-      if (!this._draft.has(page)) firstChanged = Math.min(firstChanged, page)
-    }
-    // Changes can affect the grammar that follows them. Keep checkpoints from the unchanged prefix.
-    this._index.invalidateFrom(firstChanged)
+    if (lastChanged >= 0) this._index.invalidateFrom(firstChanged, lastChanged)
     this._draft = next
     this._edits = edits
   }
@@ -513,14 +511,16 @@ export class BufferedMarkdownSyntax {
     const signal = this._lifetime.signal
     const file = await openSource(this._source)
     try {
-      for (let index = this._index.pagesIndexed; index < count; index++) {
+      while (this._index.pagesIndexed < count) {
         signal.throwIfAborted()
         if (request?.aborted) break
+        const index = this._index.pagesIndexed
         const { bytes } = await readPageBytes(file, this._source, index)
         const text = applyPageEdit(this._source, bytes, this._draft.get(index)).replace(/\r\n?/g, '\n')
         this._index.addPage(text, index === count - 1)
-        if (index + 1 >= required && (index + 1 === required || index % 16 === 15) &&
-          found()) break
+        if (this._index.canReuseSuffix()) this._index.reuseSuffix()
+        const scanned = this._index.pagesIndexed
+        if (scanned >= required && (scanned === required || scanned % 16 === 0 || scanned === count) && found()) break
       }
       await verify(file, this._source)
     } catch (error) {

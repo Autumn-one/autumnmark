@@ -2,7 +2,7 @@ import type { ProjectRootsSnapshot } from './project'
 
 import type { PreferenceUpdateResult, UserPreferences, UserPreferencesPatch } from './preferences'
 import type { DocumentViewState, DiskBaseline, FileChangePayload, SaveFormatState } from './files'
-import type { BufferedEditRequest, BufferedEditResult, BufferedFootnote, BufferedMarkdownContext, BufferedSaveProjection, BufferedTextRange, LargeFileMatch, LargeFilePage } from '../largeFile'
+import type { BufferedEditRequest, BufferedEditResult, BufferedFootnote, BufferedMarkdownContext, BufferedReferenceLookup, BufferedSaveProjection, BufferedTextRange, LargeFileMatch, LargeFilePage } from '../largeFile'
 import type { MarkdownEdit } from '../markdownEdits'
 /** UUID of a native editor window; independent of Electron process IDs. */
 export type WindowStateId = string
@@ -332,7 +332,8 @@ export interface StateIpcInvokeChannels {
   'mt::large-file::pages': { args: [documentId: string, first: number, count: number, snapshot?: string]; ret: LargeFilePage[] }
   'mt::large-file::window': { args: [documentId: string, page: number, snapshot?: string]; ret: LargeFilePage[] }
   'mt::large-file::context': {
-    args: [documentId: string, edits: string, first: number, last: number, labels: string[], request: number, prewarm?: boolean]
+    args: [documentId: string, edits: string, first: number, last: number, labels: string[], request: number,
+      prewarm?: boolean, references?: BufferedReferenceLookup]
     ret: BufferedMarkdownContext | null
   }
   'mt::large-file::cancel-context': { args: [documentId: string, request: number]; ret: void }

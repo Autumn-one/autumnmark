@@ -43,6 +43,7 @@
           @heading-link="headingLink = $event"
           @edit-embedded-image="handleImage"
           @large-file-source-window="showLargeFileSource"
+          @large-file-source-syntax="updateLargeFileSyntax"
           @large-file-source-text="largeFileMarkdown = $event"
           @large-file-select-source="selectBufferedSource"
           @large-file-progress="showLargeFileProgress"
@@ -81,7 +82,7 @@
           :text-direction="textDirection"
           :get-source-view="sourceEditor?.getScrollView"
           :large-file-starts-document="activeSourceWindow?.startsDocument"
-          :large-file-syntax="activeSourceWindow?.syntax"
+          :large-file-syntax="activeSourceWindow && largeFileSyntax"
           :large-file-revision="activeSourceWindow?.revision"
           :large-file-at-end="activeSourceWindow?.end"
           @wheel.capture.passive="renderedEditor?.takeLargeFileScrollControl()"
@@ -309,6 +310,7 @@ const store = useEditorStore()
 const preferences = usePreferencesStore()
 const largeFile = computed(() => usesMarkdownViewport(store.currentFile) ? store.currentFile ?? undefined : undefined)
 const largeFileWindow = shallowRef<LargeFileSourceWindow>()
+const largeFileSyntax = shallowRef<LargeFileSourceWindow['syntax']>()
 const activeSourceWindow = computed(() =>
   largeFileWindow.value?.documentId === largeFile.value?.id ? largeFileWindow.value : undefined)
 const largeFileMarkdown = ref('')
@@ -325,7 +327,10 @@ watch(() => largeFile.value?.id, id => {
   scrollbarDrag = undefined
   appliedScrollbarTop = undefined
   pendingOpenSeek = undefined
-  if (largeFileWindow.value?.documentId !== id) largeFileWindow.value = undefined
+  if (largeFileWindow.value?.documentId !== id) {
+    largeFileWindow.value = undefined
+    largeFileSyntax.value = undefined
+  }
   if (seekingFile.value?.id !== id) seekingFile.value = undefined
   if (mountedBufferedId.value !== id) mountedBufferedId.value = undefined
 }, { flush: 'sync' })
@@ -340,10 +345,16 @@ watch(largeFileScrollbar, bar => {
 function showLargeFileSource(view: LargeFileSourceWindow): void {
   if (view.documentId !== largeFile.value?.id) return
   largeFileMarkdown.value = view.markdown
+  largeFileSyntax.value = view.syntax
   largeFileWindow.value = view
   void nextTick(() => {
     if (view === largeFileWindow.value && props.sourceCode) showLargeFileMounted(view.documentId)
   })
+}
+
+function updateLargeFileSyntax(id: string, revision: number, syntax: LargeFileSourceWindow['syntax']): void {
+  if (activeSourceWindow.value?.documentId === id && activeSourceWindow.value.revision === revision)
+    largeFileSyntax.value = syntax
 }
 
 function showLargeFileMounted(id: string): void {

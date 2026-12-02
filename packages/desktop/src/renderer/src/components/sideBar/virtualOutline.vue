@@ -70,6 +70,7 @@ export interface OutlineScrollPosition {
 const props = defineProps<{
   model: OutlineRows
   count: number
+  revision?: number
   wrap: boolean
   filtered: boolean
   collapsed(key: string): boolean
@@ -114,11 +115,13 @@ const first = computed(() => {
 })
 const mountedRows = computed(() => {
   void measureRevision.value
+  void props.revision
   const last = heights.value.indexAt(logicalTop.value + 2 * Math.max(viewportHeight.value, 250))
   return visible.value.slice(first.value, last + 1)
 })
 const focusedId = computed(() => `outline-item-${mountedRows.value.find(row => row.key === focused.value)?.index}`)
 const current = computed(() => {
+  void props.revision
   const { bySlug, rows } = props.model
   const index = props.active ? bySlug.get(props.active) : undefined
   if (index === undefined) return

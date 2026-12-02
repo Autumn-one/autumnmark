@@ -1,3 +1,4 @@
+import isEqual from 'lodash/isEqual'
 import type { BufferedTextPosition } from './largeFile'
 import type { ILexOption } from '@muyajs/core/utils/marked/types'
 import type { ITocItem } from '@muyajs/core/state/getTOC'
@@ -15,14 +16,29 @@ export interface BufferedOutlineStatus {
   items: BufferedOutlineHeading[]
   scannedPages: number
   pageCount: number
+  projection?: number
+  change?: { previousProjection: number; start: number; previousEnd: number; count: number }
   /** Edits are being indexed while the published items remain available to the sidebar. */
   updating?: boolean
   failed?: boolean
 }
 
-type HeadingSource = { position: BufferedTextPosition; text: string; level: number; atx: boolean }
+type HeadingSource = {
+  position: BufferedTextPosition; text: string; level: number; atx: boolean
+  label?: ReturnType<typeof headingLabel>; item?: BufferedOutlineHeading
+}
 type Paragraph = { position: BufferedTextPosition; text: string }
 type OutlineCheckpoint = { start: number; tabBlocks: number; inContainer: boolean; paragraph?: Paragraph }
+type TabBlock = IContentTabBlock & { headingIndex?: number }
+type OutlineSuffix = {
+  firstPage: number
+  pageCount: number
+  sources: HeadingSource[]
+  checkpoints: OutlineCheckpoint[]
+  tabBlocks: TabBlock[]
+  end: OutlineCheckpoint
+  complete: boolean
+}
 
 const atxHeading = /^ {0,3}(#{1,6})(?:[ \t]|$)/
 const setextUnderline = /^ {0,3}(=+|-+)[ \t]*$/
@@ -67,9 +83,11 @@ export class BufferedOutlineScanner {
   private readonly _sources: HeadingSource[] = []
   private readonly _anchors = new OutlineAnchors()
   private readonly _checkpoints: OutlineCheckpoint[] = []
-  private readonly _tabBlocks: Array<IContentTabBlock & { headingIndex?: number }> = []
+  private readonly _tabBlocks: TabBlock[] = []
   private _inContainer = false
   private _paragraph: Paragraph | undefined
+  private _suffix: OutlineSuffix | undefined
+  private _complete = false
 
   constructor(private readonly _options: ILexOption) {
     this._context = new MarkdownContextIndex((line, position, kind) => {
@@ -84,35 +102,56 @@ export class BufferedOutlineScanner {
     }, _options.frontMatter !== false)
   }
 
-  rewind(page: number): { page: number; start: number } {
-    if (page >= this._context.pagesIndexed) return { page: this._context.pagesIndexed, start: this._sources.length }
-    this._context.invalidateFrom(page)
+  rewind(page: number, changedThrough?: number): { page: number; start: number } {
+    const indexed = this._context.pagesIndexed
+    this._context.invalidateFrom(page, changedThrough)
+    const retained = this._context.retainedPageCount
+    if (page >= indexed) {
+      if (retained === undefined) this._suffix = undefined
+      return { page: indexed, start: this._sources.length }
+    }
     const resume = this._context.pagesIndexed
     const index = resume / MARKDOWN_CONTEXT_CHECKPOINT_PAGES
     const { start, paragraph, inContainer, tabBlocks } = this._checkpoints[index]
-    this._checkpoints.length = index
-    this._sources.length = start
+    const end = this._checkpoint()
+    const checkpoints = this._checkpoints.splice(index)
+    const sources = this._sources.splice(start)
+    const tabs = this._tabBlocks.splice(tabBlocks)
+    if (retained === undefined) this._suffix = undefined
+    else if (this._suffix?.firstPage !== resume || this._suffix?.pageCount !== retained) {
+      this._suffix = { firstPage: resume, pageCount: indexed, sources, checkpoints, tabBlocks: tabs, end, complete: this._complete }
+    }
+    this._complete = false
     this._anchors.truncate(start)
-    this._paragraph = paragraph
+    this._paragraph = paragraph && { ...paragraph }
     this._inContainer = inContainer
-    this._tabBlocks.length = tabBlocks
     return { page: resume, start }
   }
 
-  addPages(pages: string[], final: boolean): { start: number; items: BufferedOutlineHeading[] } {
+  addPages(pages: string[], final: boolean): { start: number; items: BufferedOutlineHeading[]; scannedPages: number } {
     const start = this._sources.length
-    for (const [index, page] of pages.entries()) {
+    const firstPage = this._context.pagesIndexed
+    for (let index = 0; index < pages.length;) {
       if (this._context.pagesIndexed % MARKDOWN_CONTEXT_CHECKPOINT_PAGES === 0) {
-        this._checkpoints.push({
-          start: this._sources.length, tabBlocks: this._tabBlocks.length,
-          inContainer: this._inContainer, paragraph: this._paragraph && { ...this._paragraph }
-        })
+        this._checkpoints.push(this._checkpoint())
       }
-      this._context.addPage(page, final && index === pages.length - 1)
+      this._context.addPage(pages[index], final && index === pages.length - 1)
+      const suffix = this._suffix
+      const next = this._context.pagesIndexed
+      const point = suffix?.checkpoints[(next - suffix.firstPage) / MARKDOWN_CONTEXT_CHECKPOINT_PAGES]
+      if (suffix && point && point.inContainer === this._inContainer && isEqual(point.paragraph, this._paragraph) &&
+        this._context.canReuseSuffix()) {
+        this._reuseSuffix(suffix, point, next)
+      } else if (suffix && next >= suffix.pageCount) {
+        this._suffix = undefined
+      }
+      index = this._context.pagesIndexed - firstPage
     }
 
+    this._complete ||= final
+    const scannedPages = this._context.pagesIndexed
     const items = this._project(start, new Map(), this._anchors)
-    if (final) {
+    if (this._complete) {
       const panels = new Map<number, string>()
       for (const group of findContentTabGroups(this._tabBlocks)) {
         for (const index of group.headings) {
@@ -120,27 +159,61 @@ export class BufferedOutlineScanner {
           if (panel.headingIndex !== undefined && panel.heading) panels.set(panel.headingIndex, panel.heading.source)
         }
       }
-      if (!panels.size && !this._sources.some(heading => heading.text.includes('['))) return { start, items }
+      if (!panels.size && !this._sources.some(heading => heading.text.includes('['))) return { start, items, scannedPages }
       const labels = new Map<string, { href: string; title: string }>()
       for (const text of this._context.referenceLines()) {
         const { label, info } = getReferenceDefinition({ text })
         if (label && info) labels.set(label, info)
       }
-      return { start: 0, items: this._project(0, labels, new OutlineAnchors(), panels) }
+      return { start: 0, items: this._project(0, labels, new OutlineAnchors(), panels), scannedPages }
     }
-    return { start, items }
+    return { start, items, scannedPages }
+  }
+
+  private _checkpoint(): OutlineCheckpoint {
+    return {
+      start: this._sources.length, tabBlocks: this._tabBlocks.length,
+      inContainer: this._inContainer, paragraph: this._paragraph && { ...this._paragraph }
+    }
+  }
+
+  private _reuseSuffix(suffix: OutlineSuffix, point: OutlineCheckpoint, page: number): void {
+    const since = suffix.checkpoints[0]
+    const headingShift = this._sources.length - point.start
+    const tabShift = this._tabBlocks.length - point.tabBlocks
+    for (let i = point.start - since.start; i < suffix.sources.length; i++) this._sources.push(suffix.sources[i])
+    for (let i = point.tabBlocks - since.tabBlocks; i < suffix.tabBlocks.length; i++) {
+      const tab = suffix.tabBlocks[i]
+      this._tabBlocks.push(tab.headingIndex === undefined || !headingShift ? tab : { ...tab, headingIndex: tab.headingIndex + headingShift })
+    }
+    for (let i = (page - suffix.firstPage) / MARKDOWN_CONTEXT_CHECKPOINT_PAGES; i < suffix.checkpoints.length; i++) {
+      const saved = suffix.checkpoints[i]
+      this._checkpoints.push({ ...saved, start: saved.start + headingShift, tabBlocks: saved.tabBlocks + tabShift })
+    }
+    this._paragraph = suffix.end.paragraph
+    this._inContainer = suffix.end.inContainer
+    this._complete = suffix.complete
+    this._context.reuseSuffix()
+    this._suffix = undefined
   }
 
   private _project(
     start: number, labels: Map<string, { href: string; title: string }>, anchors: OutlineAnchors,
     panels?: ReadonlyMap<number, string>
   ): BufferedOutlineHeading[] {
-    return this._sources.slice(start).map(({ position, text, level, atx }, index) => {
-      const label = headingLabel(panels?.get(start + index) ?? text, {
+    return this._sources.slice(start).map((source, index) => {
+      const panel = panels?.get(start + index)
+      const { position, text, level, atx } = source
+      const canCache = panel === undefined && (!labels.size || !text.includes('['))
+      const label = (canCache ? source.label : undefined) ?? headingLabel(panel ?? text, {
         profile: atx ? 'atx-heading' : 'setext-heading', labels, options: this._options
       }, new Set())
+      if (canCache) source.label = label
       const anchor = anchors.add(label.anchor)
-      return { ...label, anchor, slug: `buffered-${anchor}`, lvl: level, position }
+      if (canCache && source.item?.anchor === anchor) return source.item
+      const item = { ...label, anchor, slug: `buffered-${anchor}`, lvl: level, position }
+      if (canCache) source.item = item
+      return item
     })
   }
 

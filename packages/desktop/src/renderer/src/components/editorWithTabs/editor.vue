@@ -229,6 +229,7 @@ const emit = defineEmits<{
   headingLink: [request: HeadingLinkRequest | null]
   largeFileSourceWindow: [view: LargeFileSourceWindow]
   largeFileSourceText: [markdown: string]
+  largeFileSourceSyntax: [documentId: string, revision: number, syntax: NonNullable<LargeFileSourceWindow['syntax']>]
   largeFileSelectSource: [start: number, end: number]
   largeFileProgress: [documentId: string, progress: number]
   largeFileSeeking: [documentId: string, loading: boolean]
@@ -395,6 +396,7 @@ const largeViewport = new LargeFileViewport({
   sourceMode: () => sourceCode.value,
   splitMode: () => preferencesStore.editorLayout === 'split',
   showSource: view => emit('largeFileSourceWindow', view),
+  updateSourceSyntax: (id, revision, syntax) => emit('largeFileSourceSyntax', id, revision, syntax),
   selectSource: (start, end) => emit('largeFileSelectSource', start, end),
   stopSourceEndFollow: () => stopBufferedSourceEndFollow?.(),
   sourceScroller: () => bufferedSourceScroller?.(),

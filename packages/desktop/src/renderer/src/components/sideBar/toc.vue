@@ -23,6 +23,7 @@
       :key="currentFile?.id"
       :model="virtualModel"
       :count="outlineCount"
+      :revision="buffered?.projection"
       :wrap="wordWrapInToc"
       :filtered="defaultCollapsed || collapsedKeys.size > 0"
       :collapsed="isCollapsed"
@@ -197,13 +198,21 @@ const scanning = computed(() => partial.value && !buffered.value?.failed &&
 const useVirtual = computed(() => partial.value || outlineCount.value >= VIRTUAL_OUTLINE_MIN_ITEMS)
 let rows = new OutlineRows()
 let previousItems: readonly OutlineItem[] | undefined
+let previousProjection: { fileId: string; id: number } | undefined
 const virtualModel = computed(() => {
   void outlineCount.value
+  const status = partial.value ? buffered.value : undefined
+  const change = status?.change
   const nextItems = items.value
   if (previousItems !== nextItems) {
-    if (!nextItems || !rows.matches(nextItems)) rows = new OutlineRows()
+    if (nextItems && change && previousProjection?.fileId === status?.fileId &&
+      previousProjection?.id === change.previousProjection &&
+      rows.canReplaceItems(change.start, change.previousEnd, change.count, nextItems)) {
+      rows.replaceItems(change.start, change.previousEnd, nextItems)
+    } else if (!nextItems || !rows.matches(nextItems)) rows = new OutlineRows()
     previousItems = nextItems
   }
+  previousProjection = status && status.projection !== undefined ? { fileId: status.fileId, id: status.projection } : undefined
   if (nextItems && useVirtual.value) rows.append(nextItems)
   return rows
 })

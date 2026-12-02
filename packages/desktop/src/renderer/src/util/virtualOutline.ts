@@ -43,6 +43,27 @@ export class OutlineRows {
     })
   }
 
+  canReplaceItems(start: number, previousEnd: number, count: number, items: readonly OutlineItem[]): boolean {
+    if (this.rows.length !== items.length || previousEnd - start !== count) return false
+    for (let index = start; index < previousEnd; index++) {
+      if (this.rows[index].item.lvl !== items[index].lvl) return false
+    }
+    return true
+  }
+
+  replaceItems(start: number, end: number, items: readonly OutlineItem[]): void {
+    // The unchanged hierarchy lets row keys continue to own focus, collapse state and heights across a rename.
+    for (let index = start; index < end; index++) {
+      const { slug } = this.rows[index].item
+      if (slug) this.bySlug.delete(slug)
+    }
+    for (let index = start; index < end; index++) {
+      const item = items[index]
+      this.rows[index].item = item
+      if (item.slug) this.bySlug.set(item.slug, index)
+    }
+  }
+
   append(items: readonly OutlineItem[]): void {
     for (let index = this.rows.length; index < items.length; index++) {
       const item = items[index]

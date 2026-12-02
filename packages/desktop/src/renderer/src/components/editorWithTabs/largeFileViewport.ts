@@ -10,10 +10,11 @@ import type { BufferedReplaceRequest, BufferedReplaceResponse } from '@/services
 import type { DocumentSearchOptions } from '@shared/documentSearch'
 import {
   BUFFERED_PAGE_END, LARGE_FILE_CLIPBOARD_MAX_UNITS, LARGE_FILE_PAGE_EDIT_CHARS, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_SCAN_PAGES,
-  bufferedDraftLengthLimit, type BufferedEditRequest, type BufferedEditResult, type BufferedMarkdownContext, type BufferedTextPosition, type BufferedTextRange,
+  bufferedDraftLengthLimit, type BufferedEditRequest, type BufferedEditResult, type BufferedMarkdownContext, type BufferedReferenceLookup,
+  type BufferedTextPosition, type BufferedTextRange,
   type LargeFileDraft, type LargeFilePage
 } from '@shared/largeFile'
-import { applyMarkdownEdits, rawMarkdownOffset, type MarkdownEdit } from '@shared/markdownEdits'
+import { applyMarkdownEdits, changedPageEdits, rawMarkdownOffset, type MarkdownEdit } from '@shared/markdownEdits'
 import { textChanges } from '@shared/reversibleText'
 import type { DocumentChatExcerpt, DocumentChatSection } from '@shared/documentChat'
 import { clipChatViewport, jsonMarkdownBytes, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
@@ -94,12 +95,21 @@ type PointerSelection = {
   anchor?: BufferedTextPosition
   frame?: number
 }
-type ReadContext = (labels: string[]) => Promise<BufferedMarkdownContext | null>
+type ReadContext = (labels: string[], references?: BufferedReferenceLookup) => Promise<BufferedMarkdownContext | null>
+type OutsideViewport = { before: Parsed['state']; after: Parsed['state'] }
 type ParsedWindow = {
   context?: BufferedMarkdownContext
   external?: BufferedMarkdownContext
+  pendingLabels?: string[]
   prepared?: Parsed
   orderedList?: { index: number; quoteDepth?: number }
+}
+type PendingViewportReferences = {
+  file: IFileState
+  first: number
+  last: number
+  labels: string[]
+  apply: (context: BufferedMarkdownContext) => void
 }
 type WarmTab = {
   fileId: string
@@ -197,6 +207,8 @@ export class LargeFileViewport {
     references: boolean
     memory?: AbortController
   } | undefined
+  private _pendingViewportReferences: PendingViewportReferences | undefined
+  private _referenceTimer: ReturnType<typeof setTimeout> | undefined
   private _seekLoadingTimer: ReturnType<typeof setTimeout> | undefined
   private _seekLoading = false
   private _scrollbarDriven = false
@@ -222,6 +234,7 @@ export class LargeFileViewport {
   private _outlineScan: AbortController | undefined
   private _outlineReader: BufferedOutlineReader | undefined
   private _outlineDirtyPage: number | undefined
+  private _outlineDirtyThrough: number | undefined
   private _outlineAnchor: string | undefined
   private _outlineTimer: ReturnType<typeof setTimeout> | undefined
   private _documentEdit: {
@@ -240,12 +253,13 @@ export class LargeFileViewport {
     editor(): Muya | null | undefined
     show(
       file: IFileState, markdown: string, state: Parsed['state'],
-      outside: { before: Parsed['state']; after: Parsed['state'] },
+      outside: OutsideViewport,
       overlap?: { previous: number; next: number }
     ): void
     sourceMode(): boolean
     splitMode(): boolean
     showSource(view: LargeFileSourceWindow): void
+    updateSourceSyntax(documentId: string, revision: number, syntax: ViewportSyntax): void
     selectSource(start: number, end: number): void
     stopSourceEndFollow(): void
     sourceScroller(): HTMLElement | undefined
@@ -498,6 +512,8 @@ export class LargeFileViewport {
     this.dismissRange()
     this.pointerUp()
     this._cancelContext()
+    this._pendingViewportReferences = undefined
+    clearTimeout(this._referenceTimer)
     this._cancelSeek()
     this._stopFollowingEnd()
     this._epoch++
@@ -647,13 +663,13 @@ export class LargeFileViewport {
     const diskPages = memory ? memory.window(index) : await ipc().invoke('mt::large-file::window', file.id, index, snapshot)
     if (!wanted()) return
     const patches = new Map(draft?.pages)
-    const readContext = async(first: number, last: number, labels: string[]) => {
-      if (memory) return memory.context(first, last, labels, patches, signal)
+    const readContext = async(first: number, last: number, labels: string[], references?: BufferedReferenceLookup) => {
+      if (memory) return memory.context(first, last, labels, patches, signal, references)
       const request = ++this._contextNumber
       const cancel = () => { void ipc().invoke('mt::large-file::cancel-context', file.id, request).catch(() => {}) }
       signal.addEventListener('abort', cancel, { once: true })
       try {
-        return await ipc().invoke('mt::large-file::context', file.id, pending, first, last, labels, request, true)
+        return await ipc().invoke('mt::large-file::context', file.id, pending, first, last, labels, request, true, references)
       } finally {
         signal.removeEventListener('abort', cancel)
       }
@@ -679,6 +695,7 @@ export class LargeFileViewport {
       ? { anchor: renderedAnchor, focus: renderedFocus } : undefined
     const selection = source ? renderedSelection : this._sourceSelection
     this._sourceSelection = undefined
+    this._pendingViewportReferences = undefined
     this._source = source
     this.takeScrollControl()
     const target = source ? anchor ?? selection?.focus : selection?.focus ?? anchor
@@ -1003,6 +1020,7 @@ export class LargeFileViewport {
     this._outlineReader?.close()
     this._outlineReader = undefined
     this._outlineDirtyPage = undefined
+    this._outlineDirtyThrough = undefined
     this._outlineAnchor = undefined
     this._outline = undefined
     this.port.outline()
@@ -1017,15 +1035,15 @@ export class LargeFileViewport {
   private _invalidateOutline(patches: ReadonlyMap<number, MarkdownEdit>): void {
     const outline = this._outline
     if (!outline) return
-    let first = this._outlineDirtyPage ?? Number.POSITIVE_INFINITY
-    for (const [page, edit] of this._patches) {
-      if (patches.get(page) !== edit) first = Math.min(first, page)
+    let first = Number.POSITIVE_INFINITY
+    let last = -1
+    for (const page of changedPageEdits(this._patches, patches)) {
+      first = Math.min(first, page)
+      last = Math.max(last, page)
     }
-    for (const page of patches.keys()) {
-      if (!this._patches.has(page)) first = Math.min(first, page)
-    }
-    if (!Number.isFinite(first)) return
-    this._outlineDirtyPage = first
+    if (last < 0) return
+    this._outlineDirtyPage = Math.min(this._outlineDirtyPage ?? first, first)
+    this._outlineDirtyThrough = Math.max(this._outlineDirtyThrough ?? last, last)
     this._pauseOutline()
     if (!outline.updating) {
       this._outline = { ...outline, updating: true, failed: undefined }
@@ -1039,7 +1057,7 @@ export class LargeFileViewport {
     this._outlineTimer = setTimeout(() => {
       this._outlineTimer = undefined
       this._startOutline()
-    }, 180)
+    }, 25)
   }
 
   private _startOutline(): void {
@@ -1047,7 +1065,7 @@ export class LargeFileViewport {
     const first = this._pages[0]?.disk
     const editor = this.port.editor()
     if ((!this._outlineVisible && !this._outlineAnchor) || !file || !first || !editor || this.viewportComplete ||
-        this._outlineScan || this._outline?.failed || this._outlineTimer !== undefined || this._loading) return
+        this._outlineScan || this._outline?.failed || this._outlineTimer !== undefined) return
     const status = this._outline ?? { fileId: file.id, items: [], scannedPages: 0, pageCount: first.count }
     const startPage = Math.min(status.scannedPages, this._outlineDirtyPage ?? status.scannedPages)
     if (startPage === first.count) return
@@ -1066,18 +1084,27 @@ export class LargeFileViewport {
     const options = { ...getMarkdownToStateOptions(editor.options), cjkEmphasis, superSubScript, highlightSyntax, inlineDiff }
     this._outlineReader ??= new BufferedOutlineReader()
     let percent = Math.floor(100 * status.scannedPages / status.pageCount)
-    void this._outlineReader.scan(first.count, startPage, options, signal,
+    void this._outlineReader.scan(first.count, startPage, this._outlineDirtyThrough, status.projection, options, signal,
       index => this._readScanPages(file.id, index, first, memory, patches, snapshot),
-      (start, batch, scannedPages) => {
+      ({ start, items: batch, scannedPages, projection, previousEnd }) => {
         const rewound = start !== items.length
         const updating = this._outline?.updating
-        if (rewound || (updating && batch.length && items === status.items)) items = items.slice(0, start)
-        for (const heading of batch) items.push(heading)
+        const change = previousEnd !== undefined && status.projection !== undefined ? {
+          previousProjection: status.projection, start, previousEnd, count: batch.length
+        } : undefined
+        if (change) {
+          items = change.previousEnd === start && !batch.length
+            ? status.items : status.items.slice(0, start).concat(batch, status.items.slice(change.previousEnd))
+        } else {
+          if (rewound || (updating && batch.length && items === status.items)) items = items.slice(0, start)
+          for (const heading of batch) items.push(heading)
+        }
 
         // Publish once the new scan covers the displayed range, including any document-wide anchors.
         if (updating && scannedPages < status.scannedPages) return
-        this._outline = { ...status, items, scannedPages, updating: undefined }
+        this._outline = { ...status, items, scannedPages, updating: undefined, projection, change }
         this._outlineDirtyPage = undefined
+        this._outlineDirtyThrough = undefined
         const nextPercent = Math.floor(100 * scannedPages / status.pageCount)
         if (updating || rewound || batch.length || nextPercent !== percent) {
           percent = nextPercent
@@ -1244,20 +1271,48 @@ export class LargeFileViewport {
     else void ipc().invoke('mt::large-file::cancel-context', request.file.id, request.id).catch(() => {})
   }
 
-  private async _markdownContext(file: IFileState, first: number, last: number, labels: string[], draft = file.largeFileEdits ?? '') {
+  private async _markdownContext(
+    file: IFileState, first: number, last: number, labels: string[],
+    references: BufferedReferenceLookup = 'available', draft = file.largeFileEdits ?? ''
+  ) {
     this._cancelContext()
     const memory = this._memory ? new AbortController() : undefined
-    const request = { id: ++this._contextNumber, file, first, last, references: labels.length > 0, memory }
+    const request = { id: ++this._contextNumber, file, first, last, references: references === 'complete', memory }
     this._contextRequest = request
     try {
-      if (this._memory) return await this._memory.context(first, last, labels, this._patches, memory?.signal)
-      return await ipc().invoke('mt::large-file::context', file.id, draft, first, last, labels, request.id)
+      if (this._memory) return await this._memory.context(first, last, labels, this._patches, memory?.signal, references)
+      return await ipc().invoke('mt::large-file::context', file.id, draft, first, last, labels, request.id, false, references)
     } catch (error) {
       if (memory?.signal.aborted) return null
       throw error
     } finally {
       if (this._contextRequest === request) this._contextRequest = undefined
     }
+  }
+
+  private _scheduleViewportReferences(delay = 50): void {
+    clearTimeout(this._referenceTimer)
+    const pending = this._pendingViewportReferences
+    if (!pending || this._loading || this._composition) return
+    if (this._contextRequest?.references) this._cancelContext()
+    this._referenceTimer = setTimeout(() => {
+      const { file, first, last, labels } = pending
+      if (pending !== this._pendingViewportReferences || this._loading || this._composition) return
+      const { largeFileVersion: version, largeFileEdits: draft } = file
+      const patches = this._patches
+      const epoch = this._epoch
+      const wanted = () => pending === this._pendingViewportReferences && epoch === this._epoch &&
+        this._file === file && version === file.largeFileVersion && draft === file.largeFileEdits && patches === this._patches
+      void this._markdownContext(file, first, last, labels, 'complete').then(context => {
+        if (!context || !wanted() || this._composition) return
+        this.port.editor()?.flush()
+        if (!wanted()) return
+        this._pendingViewportReferences = undefined
+        pending.apply(context)
+      }).catch(error => {
+        if (wanted()) console.error('Could not resolve references for the Markdown viewport', error)
+      })
+    }, delay)
   }
 
   private _visibleAnchor(container: HTMLElement, top = container.getBoundingClientRect().top): Position | undefined {
@@ -1364,7 +1419,7 @@ export class LargeFileViewport {
     diskPages: LargeFilePage[], patches: ReadonlyMap<number, MarkdownEdit>, editor: Muya,
     parser: MarkdownParserWorker, wanted: () => boolean,
     { readContext, readPages, styled, prepared }: {
-      readContext: (first: number, last: number, labels: string[]) => ReturnType<ReadContext>
+      readContext: (first: number, last: number, ...args: Parameters<ReadContext>) => ReturnType<ReadContext>
       readPages: (first: number, count: number) => LargeFilePage[] | Promise<LargeFilePage[]>
       styled: boolean
       prepared?: ParsedWindow
@@ -1399,7 +1454,8 @@ export class LargeFileViewport {
     })
     const markdown = pages.map(page => page.normalized).join('')
     const options = getMarkdownToStateOptions({ ...editor.options, frontMatter: first === 0 })
-    const definitions: ReadContext | undefined = diskPages.length < count ? labels => readContext(first, last, labels) : undefined
+    const definitions: ReadContext | undefined = diskPages.length < count
+      ? (labels, references) => readContext(first, last, labels, references) : undefined
     const parsed = prepared ?? (styled ? await this._parseWindow(markdown, options, parser, wanted, context, definitions) : {})
     return parsed && wanted() ? { diskPages, pages, markdown, parsed } : null
   }
@@ -1435,9 +1491,9 @@ export class LargeFileViewport {
     }
     const prepared = { state, offsets }
     const labels = readContext ? getViewportReferenceLabels(prepared.state) : []
-    const external = readContext && labels.length ? await readContext(labels) : undefined
+    const external = readContext && labels.length ? await readContext(labels, 'available') : undefined
     if (external === null || !wanted()) return null
-    return { context, prepared, external, orderedList }
+    return { context, prepared, external, orderedList, pendingLabels: external?.referencesPending ? labels : undefined }
   }
 
   async goTo(
@@ -1480,7 +1536,7 @@ export class LargeFileViewport {
       const memory = this._memory
       const snapshot = archive ? archive.snapshot : this._snapshot
       const window = await this._prepareWindow(diskPages, patches, editor, this._parser, wanted, {
-        readContext: (first, last, labels) => this._markdownContext(file, first, last, labels, archive?.draft),
+        readContext: (first, last, labels, references) => this._markdownContext(file, first, last, labels, references, archive?.draft),
         readPages: (first, count) => memory ? memory.pages(first, count) : ipc().invoke('mt::large-file::pages', file.id, first, count, snapshot),
         styled, prepared: warm?.parsed
       })
@@ -1489,7 +1545,7 @@ export class LargeFileViewport {
       const { pages, markdown, parsed } = window
       const first = diskPages[0].index
       const last = diskPages[diskPages.length - 1].index
-      const { context, prepared, external } = parsed
+      const { context, prepared, external, pendingLabels } = parsed
       const fencePrefix = context?.openingFence ? context.openingFence + '\n' : ''
       const tablePrefix = context?.openingTable ?? ''
       const listPrefix = context?.openingList ? context.openingList + '\n' : ''
@@ -1499,6 +1555,14 @@ export class LargeFileViewport {
         return false
       if (edits !== (this._memory ? this._patches : file.largeFileEdits)) {
         if (fromScrollbar && this._seekTarget) this._seekTarget = { ...this._seekTarget }
+        if (trackScroll && !archive) {
+          const anchor = this._captureAnchor() ?? previous
+          const range = this._renderedRange
+          const offset = range && scrollEdge && this._sourcePosition(scrollEdge.direction > 0 ? range.endOffset : range.startOffset, 0)
+          return this.goTo(index, placement, focus, fraction, anchor, fromScrollbar, {
+            trackScroll, scrollEdge: offset && scrollEdge && { position: offset, direction: scrollEdge.direction }, isCurrent
+          })
+        }
         return false
       }
       const seek = fromScrollbar ? this._seekTarget : undefined
@@ -1518,6 +1582,7 @@ export class LargeFileViewport {
       const sameVersion = !archive && this._pages[0]?.disk.version === center.version
       const previousStartOffset = this._renderedRange?.startOffset
       if (archive) archive.commit()
+      this._pendingViewportReferences = undefined
       this._center = center.index
       this._atEnd = placement === 'bottom'
       this._pages = pages
@@ -1545,14 +1610,14 @@ export class LargeFileViewport {
         if (placement === 'bottom') this.port.progress(file, 1)
         else this._progress(destination)
       }
-      const outside = (range: MarkdownViewportRange): { before: Parsed['state']; after: Parsed['state'] } => ({
+      const outside = (range: MarkdownViewportRange, definitions = external): OutsideViewport => ({
         before: [
-          ...(external?.definitionsBefore.map(text => ({ name: 'paragraph' as const, text })) ?? []),
+          ...(definitions?.definitionsBefore.map(text => ({ name: 'paragraph' as const, text })) ?? []),
           ...(prepared?.state.slice(0, range.first) ?? [])
         ],
         after: [
           ...(prepared?.state.slice(range.end) ?? []),
-          ...(external?.definitionsAfter.map(text => ({ name: 'paragraph' as const, text })) ?? [])
+          ...(definitions?.definitionsAfter.map(text => ({ name: 'paragraph' as const, text })) ?? [])
         ]
       })
       const limitRows = (range: MarkdownViewportRange, document: Parsed, offset: number, rows: number, columns: number) =>
@@ -1627,6 +1692,13 @@ export class LargeFileViewport {
           markdown: markdown.slice(startOffset, endOffset), offset: offset - startOffset,
           inset: destination.inset, end: placement === 'bottom', focus: focusSource, syntax: this._sourceSyntax, selection: visibleSelection
         })
+        const syntax = this._sourceSyntax
+        if (pendingLabels && range && syntax) {
+          this._pendingViewportReferences = { file, first, last, labels: pendingLabels, apply: definitions => {
+            this._sourceSyntax = { ...syntax, ...outside(range, definitions) }
+            this.port.updateSourceSyntax(file.id, epoch, this._sourceSyntax)
+          } }
+        }
         if (seek === this._seekTarget && seek) this._cancelSeek()
         return true
       }
@@ -1701,6 +1773,15 @@ export class LargeFileViewport {
       this._placeholder = undefined
       this._positions = this._locate(container, positions)
       this._positionsReusable = true
+      if (pendingLabels) {
+        this._pendingViewportReferences = { file, first, last, labels: pendingLabels, apply: definitions => {
+          const anchor = this._captureAnchor()
+          const revision = editor.editor.inlineEngine.referenceContextRevision
+          editor.updateViewportReferenceDefinitions(outside(range, definitions))
+          if (anchor && !this._atEnd && revision !== editor.editor.inlineEngine.referenceContextRevision)
+            this._reveal(container, 'anchor', anchor)
+        } }
+      }
       if (visual) {
         container.scrollTop = visual.top
         this._lastScrollTop = container.scrollTop
@@ -1753,6 +1834,7 @@ export class LargeFileViewport {
       if (epoch === this._epoch) {
         this._loading = false
         this._scrollLoadEpoch = undefined
+        this._scheduleViewportReferences(0)
         this.flushHistoryActions()
         this._startFind()
         this._startOutline()
@@ -1908,6 +1990,7 @@ export class LargeFileViewport {
       if (!this._file?.readOnly) this._compositionRange = this._documentRange
       return
     }
+    this._scheduleViewportReferences()
     const range = this._compositionRange
     if (!range) return
     const file = this._file
@@ -2465,6 +2548,7 @@ export class LargeFileViewport {
     if (this._memory) {
       this._invalidateOutline(patches)
       this._patches = patches
+      this._scheduleViewportReferences()
       this._refreshFind()
       if (!this._memoryNeedsSnapshot) {
         this._memoryNeedsSnapshot = true
@@ -2478,6 +2562,7 @@ export class LargeFileViewport {
     this._invalidateOutline(patches)
     this._patches = patches
     this.port.update(file, serialized)
+    this._scheduleViewportReferences()
     this._refreshFind()
     return true
   }

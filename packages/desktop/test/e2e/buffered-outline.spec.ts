@@ -46,6 +46,45 @@ test('the buffered outline retains both ends and navigates in all editor layouts
   }
 })
 
+test('a local title edit reuses the indexed suffix and keeps distant headings navigable', async() => {
+  const markdown = '# Start\n\nBody text.\n\n## Nearby\n\n' +
+    'Paragraphs between headings keep the document buffered.\n\n'.repeat(50000) + '# Distant\n'
+  const { app, page } = await launchWithMarkdown(markdown, { preferences: { language: 'en', autoSave: false } })
+  try {
+    await showOutline(app, page)
+    const labels = page.locator('#sidebar-panel-outline .el-tree-node__label')
+    await expect(labels).toHaveText(['Start', 'Nearby', 'Distant'])
+    const root = page.getByRole('treeitem', { name: 'Start', exact: true })
+    const originalRow = await root.evaluateHandle(element => element)
+    await root.locator('.virtual-outline-toggle').click()
+    await expect(labels).toHaveText(['Start', 'Distant'])
+    await app.evaluate(({ ipcMain }) => {
+      const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>> })._invokeHandlers
+      const channel = 'mt::large-file::pages'
+      const read = handlers.get(channel)
+      if (!read) throw new Error('Missing outline page reader')
+      const pages: unknown[] = []
+      Reflect.set(globalThis, 'outlineEditPages', pages)
+      handlers.set(channel, (...args) => {
+        pages.push(args[2])
+        return read(...args)
+      })
+    })
+    const heading = page.locator('.editor-component h1').filter({ hasText: 'Start' })
+    await heading.click()
+    await page.keyboard.press('End')
+    await page.keyboard.insertText(' edited')
+    await expect(labels).toHaveText(['Start edited', 'Distant'])
+    const renamed = page.getByRole('treeitem', { name: 'Start edited', exact: true })
+    expect(await renamed.evaluate((element, before) => element === before, originalRow)).toBe(true)
+    expect(await app.evaluate(() => Reflect.get(globalThis, 'outlineEditPages'))).toEqual([0, 8])
+    await labels.last().click()
+    await expect(page.locator('.editor-component h1').filter({ hasText: 'Distant' })).toBeInViewport()
+  } finally {
+    await app.close()
+  }
+})
+
 test('a dense buffered outline mounts only a bounded number of rows', async() => {
   test.setTimeout(60000)
   const count = 100000

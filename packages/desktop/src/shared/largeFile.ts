@@ -89,7 +89,11 @@ export interface BufferedMarkdownContext {
   mediaPages?: { first: number; last: number }
   definitionsBefore: string[]
   definitionsAfter: string[]
+  /** At least one requested label has yet to be found or ruled out. */
+  referencesPending?: true
 }
+
+export type BufferedReferenceLookup = 'available' | 'complete'
 
 /** Edit offsets are UTF-16 positions in decoded pages of the original disk version. */
 export interface LargeFileDraft {

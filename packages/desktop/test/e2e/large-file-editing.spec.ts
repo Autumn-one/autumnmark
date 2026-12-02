@@ -323,6 +323,65 @@ test('a distant reference and long fenced code keep their semantics while changi
   }
 })
 
+test('a pending remote reference lets the next viewport mount and can resolve after editing', async() => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-reference-scroll-'))
+  const pathname = path.join(directory, 'references.md')
+  const paragraphs = Array.from({ length: 6000 }, (_, index) => 'Paragraph ' + index + ' with a [remote link][g].\n\n')
+  await writeFile(pathname, '# Start\n\n' + paragraphs.join('') + '[g]: https://example.com/guide\n')
+  const { app, page } = await launchElectron([], { preferences: { language: 'en', autoSave: false } })
+  try {
+    await app.evaluate(({ ipcMain, BrowserWindow }, filename) => {
+      const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>> })._invokeHandlers
+      const channel = 'mt::large-file::context'
+      const context = handlers.get(channel)
+      if (!context) throw new Error('Missing viewport context reader')
+      let release!: () => void
+      const gate = new Promise<void>(resolve => { release = resolve })
+      const lookup = { requests: 0, release }
+      Reflect.set(globalThis, 'referenceLookup', lookup)
+      handlers.set(channel, async(...args) => {
+        const result = await context(...args)
+        if (Array.isArray(args[5]) && args[5].length && args[8] !== 'available') {
+          lookup.requests++
+          await gate
+        }
+        return result
+      })
+      const win = BrowserWindow.getAllWindows()[0]
+      ipcMain.emit('mt::open-file-by-window-id', { sender: win.webContents }, win.id, filename)
+    }, pathname)
+    const editor = page.locator('.editor-component[data-large-file]')
+    const heading = editor.locator('h1').filter({ hasText: 'Start' })
+    await expect(heading).toBeInViewport()
+    await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'referenceLookup').requests)).toBeGreaterThan(0)
+    await expect(editor.locator('a[href="https://example.com/guide"]')).toHaveCount(0)
+    await heading.click()
+    await page.keyboard.press('End')
+    await page.keyboard.insertText(' edited')
+    await expect(heading).toContainText('Start edited')
+
+    const mounted = () => editor.evaluate(element => {
+      const last = element.querySelector('.mu-container > :last-child')
+      if (!last) throw new Error('The editor viewport is empty')
+      return {
+        paragraph: Number(/Paragraph (\d+)/.exec(last.textContent ?? '')?.[1]),
+        delta: last.getBoundingClientRect().bottom - element.getBoundingClientRect().bottom
+      }
+    })
+    const before = await mounted()
+    await page.mouse.wheel(0, before.delta)
+    await expect.poll(async() => (await mounted()).paragraph).toBeGreaterThan(before.paragraph)
+    await app.evaluate(() => Reflect.get(globalThis, 'referenceLookup').release())
+    await expect(editor.locator('a[href="https://example.com/guide"]').first()).toBeVisible()
+    const shortcut = process.platform === 'darwin' ? 'Meta' : 'Control'
+    await editor.press(shortcut + '+Home')
+    await expect(heading.filter({ hasText: 'Start edited' })).toBeInViewport()
+  } finally {
+    await app.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('a fenced block inside nested blockquotes remains quoted and styled across physical pages', async() => {
   const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-nested-fences-'))
   const pathname = path.join(directory, 'nested.md')

@@ -472,6 +472,25 @@ export class Muya {
         this.runDocumentUpdate(() => this.editor.setContent(state, false, canRetain, canRetain ? overlap : undefined));
     }
 
+    /** Update the presentation of external definitions without replacing the mounted document. */
+    updateViewportReferenceDefinitions(outside: { before: readonly TState[]; after: readonly TState[] }): void {
+        const { inlineEngine, scrollPage } = this.editor;
+        const revision = inlineEngine.referenceContextRevision;
+        inlineEngine.setViewportReferenceDefinitions(outside.before, outside.after);
+        if (inlineEngine.referenceContextRevision === revision)
+            return;
+
+        inlineEngine.collectReferenceDefinitions();
+        const selection = this.getSelectionState();
+        scrollPage?.breadthFirstTraverse((block) => {
+            if (block instanceof Format && block.domNode?.isConnected && block.text.includes('['))
+                block.update();
+        });
+        if (selection)
+            this.setSelection(selection, { preventScroll: true, preserveFocus: true });
+        this.editor.searchModule.refresh();
+    }
+
     /** Apply parsed source to a read-only pane, keeping blocks unaffected by small edits. */
     updatePreviewContent(state: TState[]): void {
         if (!this.isReadOnly)

@@ -23,7 +23,7 @@ import type { FileWatchChange } from '../filesystem/watcher'
 import { t } from '../i18n'
 import { documentWrites } from '../filesystem/documentWrites'
 import { drawingFilename, isDrawingPath } from '@shared/drawing'
-import type { BufferedEditRequest, BufferedSaveProjection, BufferedTextRange } from '@shared/largeFile'
+import type { BufferedEditRequest, BufferedReferenceLookup, BufferedSaveProjection, BufferedTextRange } from '@shared/largeFile'
 import { isBufferedSnapshotId } from '@shared/largeFile'
 import { collectChatMarkdown, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
 import type { MarkdownEdit } from '@shared/markdownEdits'
@@ -1747,7 +1747,7 @@ export class SessionHost {
     ipcMain.handle('mt::large-file::window', async(event, id: string, page: number, snapshot?: string) =>
       readLargeFileWindow(await largeFileFor(event.sender, id, snapshot), page))
     ipcMain.handle('mt::large-file::context', async(event, id: string, edits: string, first: number, last: number, labels: string[],
-      requestId: number, prewarm = false) => {
+      requestId: number, prewarm = false, references?: BufferedReferenceLookup) => {
       const physical = physicalFileFor(event.sender, id)
       const previous = this._markdownContextRequests.get(id)
       if (prewarm && previous && !previous.prewarm) return null
@@ -1759,7 +1759,7 @@ export class SessionHost {
         const source = await readArchivedBuffer(physical, this._archiveDirectory(id), bufferedDraftSnapshot(edits))
         signal.throwIfAborted()
         const entry = syntaxFor(source, request.owner, id)
-        return await entry.syntax.context(first, last, labels, edits, signal)
+        return await entry.syntax.context(first, last, labels, edits, signal, references)
       } catch (error) {
         if (signal.aborted) return null
         if (this._markdownContextRequests.get(id) === request) this._discardMarkdownContext(id)
