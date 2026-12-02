@@ -1,3 +1,11 @@
+## AutumnMark 0.25.3
+
+- Added a collapsible formatting toolbar for the visual editor and split view. Change block types and text formatting, including colors, sizes, and fonts. The right-hand controls let you collapse the toolbar or turn it off with an option to undo.
+- The Find counter opens a jump field for numbered matches, including matches beyond the current viewport. You can cancel a jump while the document is being searched.
+- Diagram blocks show a live preview with a control for opening the diagram source in place.
+- Select All selects the whole document by default. The editor settings also offer progressive selection from the current block to the whole document.
+- Large-document statistics, export, and clipboard commands use the full document when supported. The editor explains when an operation reaches a document or clipboard limit.
+
 ## AutumnMark 0.25.2
 
 - The outline indexes headings across the full Markdown document and renders the visible rows as you scroll. Jump to a heading or reorder sections even when they extend beyond the current editor viewport.
