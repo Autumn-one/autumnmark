@@ -1,3 +1,7 @@
+## AutumnMark 0.25.6
+
+- Renaming an indexed heading in a paged Markdown document updates its title in the sidebar while the outline is rebuilt in the background. You can select the renamed heading to jump to it during the rebuild.
+
 ## AutumnMark 0.25.5
 
 - Keep scrolling after editing a large Markdown document while the editor looks up distant link definitions in the background.
