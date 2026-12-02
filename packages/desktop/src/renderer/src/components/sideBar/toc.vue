@@ -208,8 +208,8 @@ const virtualModel = computed(() => {
   if (previousItems !== nextItems) {
     if (nextItems && change && previousProjection?.fileId === status?.fileId &&
       previousProjection?.id === change.previousProjection &&
-      rows.canReplaceItems(change.start, change.previousEnd, change.count, nextItems)) {
-      rows.replaceItems(change.start, change.previousEnd, nextItems)
+      (change.labelsUnchanged || rows.canReplaceItems(change.start, change.previousEnd, change.count, nextItems))) {
+      if (!change.labelsUnchanged) rows.replaceItems(change.start, change.previousEnd, nextItems)
     } else if (!nextItems || !rows.matches(nextItems)) rows = new OutlineRows()
     previousItems = nextItems
   }

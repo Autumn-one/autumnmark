@@ -97,6 +97,23 @@ describe('large-file pages', () => {
       .resolves.toEqual({ page: 0, start: first.length - 2, end: first.length })
   })
 
+  it('marks a shifted page boundary even if the save keeps the original byte length', async() => {
+    const markdown = 'a'.repeat(2 * LARGE_FILE_PAGE_BYTES - 1) + '\n# Next page\n' + 'b'.repeat(LARGE_FILE_PAGE_BYTES)
+    await writeFile(pathname, markdown)
+    const info = await probeLargeMarkdown(pathname, true)
+    if (!info) throw new Error('Expected a paged document')
+    const source = { pathname, ...info }
+    const page = await readLargeFilePage(source, 1)
+    const edit = { start: page.text.length - 1, end: page.text.length, text: 'a' }
+    const draft = JSON.stringify({ version: page.version, pages: [[1, edit]] })
+    const { baseline, projection } = await writeLargeFile(source, pathname, draft)
+
+    expect(projection?.pageShifts).toEqual([])
+    expect(projection?.firstReflowedPage).toBe(1)
+    const savedPage = await readLargeFilePage({ ...source, baseline }, 1)
+    expect(savedPage.endByte).toBeGreaterThan(page.endByte)
+  })
+
   it('rewrites only the edited page and refuses to overwrite a replaced source', async() => {
     const first = '# Heading\r\n' + 'a'.repeat(LARGE_FILE_PAGE_BYTES)
     const second = 'other text ending\r\n' + 'z'.repeat(LARGE_FILE_PAGE_BYTES)

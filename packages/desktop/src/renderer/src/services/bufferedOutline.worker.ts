@@ -1,18 +1,22 @@
 /// <reference lib="webworker" />
 
 import type { ILexOption } from '@muyajs/core/utils/marked/types'
-import { BufferedOutlineScanner, type BufferedOutlineHeading } from '@shared/bufferedOutline'
+import { BufferedOutlineScanner, type BufferedOutlineChange, type BufferedOutlineHeading } from '@shared/bufferedOutline'
+import { applyMarkdownEdits, type MarkdownEdit } from '@shared/markdownEdits'
+
+export type BufferedOutlinePage = { text: string; edit?: MarkdownEdit }
 
 export type BufferedOutlineRequest =
   | { type: 'rewind'; page: number; pageCount: number; changedThrough?: number; projection?: number; options: ILexOption }
-  | { type: 'scan'; pages: string[]; final: boolean }
+  | { type: 'scan'; pages: BufferedOutlinePage[]; final: boolean }
 
 export type BufferedOutlineUpdate = {
   start: number
   items: BufferedOutlineHeading[]
   scannedPages: number
   projection?: number
-  previousEnd?: number
+  change?: BufferedOutlineChange
+  replacesProjection?: boolean
 }
 
 export type BufferedOutlineResponse =
@@ -29,13 +33,16 @@ let items: BufferedOutlineHeading[] = []
 let baseline: Projection | undefined
 let latest: Projection | undefined
 
-function sameHeading(a: BufferedOutlineHeading, b: BufferedOutlineHeading): boolean {
+function sameLabel(a: BufferedOutlineHeading, b: BufferedOutlineHeading): boolean {
   return a === b || (a.slug === b.slug && a.githubSlug === b.githubSlug && a.lvl === b.lvl &&
-    a.content === b.content && a.contentHtml === b.contentHtml &&
-    a.position.page === b.position.page && a.position.offset === b.position.offset)
+    a.content === b.content && a.contentHtml === b.contentHtml)
 }
 
-function outlineChange(previous: BufferedOutlineHeading[], current: BufferedOutlineHeading[]) {
+function sameHeading(a: BufferedOutlineHeading, b: BufferedOutlineHeading): boolean {
+  return a === b || (a.position.page === b.position.page && a.position.offset === b.position.offset && sameLabel(a, b))
+}
+
+function outlineChange(previous: BufferedOutlineHeading[], current: BufferedOutlineHeading[]): BufferedOutlineChange {
   let start = 0
   let previousEnd = previous.length
   let end = current.length
@@ -44,7 +51,9 @@ function outlineChange(previous: BufferedOutlineHeading[], current: BufferedOutl
     previousEnd--
     end--
   }
-  return { start, previousEnd, items: current.slice(start, end) }
+  let labelsUnchanged = previousEnd === end
+  for (let index = start; labelsUnchanged && index < end; index++) labelsUnchanged = sameLabel(previous[index], current[index])
+  return { start, previousEnd, count: end - start, labelsUnchanged }
 }
 
 worker.onmessage = ({ data }: MessageEvent<BufferedOutlineRequest & { id: number }>) => {
@@ -59,13 +68,18 @@ worker.onmessage = ({ data }: MessageEvent<BufferedOutlineRequest & { id: number
       baseline = [baseline, latest].find(projection => projection && projection.id === data.projection)
       response = { type: 'rewind', ...resume }
     } else if (scanner) {
-      const batch = scanner.addPages(data.pages, data.final)
+      const pages = data.pages.map(({ text, edit }) => (edit ? applyMarkdownEdits(text, [edit]) : text).replace(/\r\n?/g, '\n'))
+      const batch = scanner.addPages(pages, data.final)
       items.length = batch.start
       for (const item of batch.items) items.push(item)
       if (batch.scannedPages === pageCount) {
         latest = { id: data.id, items }
         const change = baseline ? outlineChange(baseline.items, items) : undefined
-        response = { type: 'scan', ...batch, ...change, projection: data.id }
+        // The renderer already has the preceding batches after a long rescan.
+        const patch = change && change.count <= batch.items.length ? {
+          start: change.start, items: items.slice(change.start, change.start + change.count), replacesProjection: true
+        } : undefined
+        response = { type: 'scan', ...batch, ...patch, change, projection: data.id }
       } else response = { type: 'scan', ...batch }
     } else response = { type: 'error' }
   } catch {

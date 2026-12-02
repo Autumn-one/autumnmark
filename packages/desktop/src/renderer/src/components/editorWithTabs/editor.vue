@@ -455,6 +455,7 @@ watch(() => [currentFile.value?.readOnly, currentFile.value?.largeFileSaving, cu
     editor.value?.setReadOnly(file.readOnly || !!file.largeFileSaving || !!file.bufferedHistoryRebasing)
   largeViewport.flushHistoryActions()
 })
+watch(() => currentFile.value?.largeFileSaving, saving => largeViewport.onSavingChange(!!saving))
 watch(() => tabs.value.map(file => file.id), ids => largeViewport.keepHistory(ids))
 watch(useDocumentSearch, enabled => {
   if (!enabled) largeViewport.cancelFind()

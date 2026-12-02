@@ -1,5 +1,5 @@
 import type { ILexOption } from '@muyajs/core/utils/marked/types'
-import type { BufferedOutlineRequest, BufferedOutlineResponse, BufferedOutlineUpdate } from './bufferedOutline.worker'
+import type { BufferedOutlinePage, BufferedOutlineRequest, BufferedOutlineResponse, BufferedOutlineUpdate } from './bufferedOutline.worker'
 import BufferedOutlineWorker from './bufferedOutline.worker?worker'
 
 export class BufferedOutlineReader {
@@ -9,7 +9,7 @@ export class BufferedOutlineReader {
   async scan(
     count: number, page: number, changedThrough: number | undefined, projection: number | undefined,
     options: ILexOption, signal: AbortSignal,
-    read: (page: number) => Promise<string[]>,
+    read: (page: number) => Promise<BufferedOutlinePage[]>,
     publish: (update: BufferedOutlineUpdate) => void
   ): Promise<void> {
     const resume = await this._request({ type: 'rewind', page, pageCount: count, changedThrough, projection, options }, signal)

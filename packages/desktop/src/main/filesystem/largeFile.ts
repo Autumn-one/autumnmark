@@ -824,6 +824,9 @@ export async function writeLargeFile(
 ): Promise<{ baseline: LargeFileBaseline; projection?: BufferedSaveProjection }> {
   const edits = parseDraft(source, serialized).sort(([a], [b]) => a - b)
   const pageShifts: BufferedSaveProjection['pageShifts'] = []
+  const count = pageCount(source)
+  const head = source.bom ? sourceBOM(source).length : 0
+  let firstReflowedPage: number | undefined
   let canProject = true
 
   async function* chunks(): AsyncGenerator<Buffer> {
@@ -834,7 +837,7 @@ export async function writeLargeFile(
         if (source.bom) yield sourceBOM(source)
         const byPage = new Map(edits)
         let pendingCR = ''
-        for (let index = 0; index < pageCount(source); index++) {
+        for (let index = 0; index < count; index++) {
           const { bytes } = await readPageBytes(file, source, index)
           const text = pendingCR + applyPageEdit(source, bytes, byPage.get(index))
           pendingCR = text.endsWith('\r') ? '\r' : ''
@@ -857,7 +860,22 @@ export async function writeLargeFile(
           position += size
         }
         const encoded = encodePage(text, source)
-        if (encoded.length !== bytes.length) pageShifts.push([index, encoded.length - bytes.length])
+        const shift = encoded.length - bytes.length
+        if (shift) pageShifts.push([index, shift])
+        if (firstReflowedPage === undefined) {
+          for (const cut of [index, index + 1]) {
+            if (cut === 0 || cut === count) continue
+            const nominal = head + cut * LARGE_FILE_PAGE_BYTES - startByte
+            // A cut inspects the preceding newline and up to one character beyond its lookahead.
+            const start = Math.max(0, nominal - 2)
+            const end = Math.max(0, nominal + lookahead + 4)
+            const moved = cut > index && shift !== 0
+            if (moved || isMultibyteLegacy(source.encoding) || !bytes.subarray(start, end).equals(encoded.subarray(start, end))) {
+              firstReflowedPage = cut - 1
+              break
+            }
+          }
+        }
         if (encoded.length) yield encoded
         position = endByte
       }
@@ -908,7 +926,12 @@ export async function writeLargeFile(
         sha256: digest.digest('hex')
       }
     }
-    const projection = canProject ? { previousVersion: source.baseline.fileVersion, savedDraft: serialized, pageShifts, lineEnding } : undefined
+    const savedCount = pageCount({ ...source, baseline })
+    if (!lineEnding && savedCount !== count)
+      firstReflowedPage = Math.min(firstReflowedPage ?? Infinity, Math.min(count, savedCount) - 1)
+    const projection = canProject
+      ? { previousVersion: source.baseline.fileVersion, savedDraft: serialized, pageShifts, firstReflowedPage, lineEnding }
+      : undefined
     return { baseline, projection }
   } finally {
     writing.delete(key)

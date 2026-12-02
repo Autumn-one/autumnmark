@@ -10,7 +10,7 @@ import type { BufferedReplaceRequest, BufferedReplaceResponse } from '@/services
 import type { DocumentSearchOptions } from '@shared/documentSearch'
 import {
   BUFFERED_PAGE_END, LARGE_FILE_CLIPBOARD_MAX_UNITS, LARGE_FILE_PAGE_EDIT_CHARS, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_SCAN_PAGES,
-  bufferedDraftLengthLimit, type BufferedEditRequest, type BufferedEditResult, type BufferedMarkdownContext, type BufferedReferenceLookup,
+  bufferedDraftLengthLimit, type BufferedEditRequest, type BufferedEditResult, type BufferedMarkdownContext, type BufferedReferenceLookup, type BufferedSaveProjection,
   type BufferedTextPosition, type BufferedTextRange,
   type LargeFileDraft, type LargeFilePage
 } from '@shared/largeFile'
@@ -409,11 +409,15 @@ export class LargeFileViewport {
       this._epoch++
       this.takeScrollControl()
       this.cancelFind()
-      this._resetOutline()
+      const patches = new Map<number, MarkdownEdit>()
+      const outline = this._outline
+      const projection = !reload && outline && this._outlineSaveProjection(file)
+      if (outline && projection) this._reuseSavedOutline(outline, projection, patches)
+      else this._resetOutline()
       this.cancelDocumentEdit()
       this.dismissRange()
       this._cache.clear()
-      this._patches = new Map()
+      this._patches = patches
       this._memoryNeedsSnapshot = false
       if (file.bufferedMemory) this._history.delete(file.id)
     } else {
@@ -958,7 +962,11 @@ export class LargeFileViewport {
     const patches = this._patches
     const snapshot = this._snapshot
     const search: BufferedDocumentSearch = new BufferedDocumentSearch(request.options, first.count, async index => {
-      return this._readScanPages(file.id, index, first, memory, patches, snapshot)
+      const pages = await this._readScanPages(file.id, index, first, memory, snapshot)
+      return pages.map(({ text, index }) => {
+        const edit = patches.get(index)
+        return normalizePageText(edit ? applyMarkdownEdits(text, [edit]) : text)
+      })
     }, status => this.port.searching(file, status), async(range, match, signal) => {
       const isCurrent = () => this._search === search && !signal.aborted
       if (!isCurrent()) return false
@@ -988,18 +996,14 @@ export class LargeFileViewport {
   }
 
   private async _readScanPages(
-    id: string, index: number, first: LargeFilePage, memory: MemoryMarkdownBuffer | undefined,
-    patches: ReadonlyMap<number, MarkdownEdit>, snapshot: string | undefined
-  ): Promise<string[]> {
+    id: string, index: number, first: LargeFilePage, memory: MemoryMarkdownBuffer | undefined, snapshot: string | undefined
+  ): Promise<LargeFilePage[]> {
     const pages = memory ? memory.pages(index, LARGE_FILE_SCAN_PAGES) :
       await ipc().invoke('mt::large-file::pages', id, index, LARGE_FILE_SCAN_PAGES, snapshot)
     if (pages.length !== Math.min(LARGE_FILE_SCAN_PAGES, first.count - index) ||
       pages.some((page, offset) => page.index !== index + offset || page.version !== first.version || page.count !== first.count))
       throw new Error('The document changed during scanning')
-    return pages.map(({ text, index }) => {
-      const edit = patches.get(index)
-      return normalizePageText(edit ? applyMarkdownEdits(text, [edit]) : text)
-    })
+    return pages
   }
 
   setOutlineVisible(visible: boolean): void {
@@ -1007,6 +1011,37 @@ export class LargeFileViewport {
     if (visible) this._startOutline()
     else if (this._outline?.failed) this._resetOutline()
     else if (!this._outlineAnchor) this._pauseOutline()
+  }
+
+  onSavingChange(saving: boolean): void {
+    if (saving) this._pauseOutline()
+    else this._scheduleOutline()
+  }
+
+  private _outlineSaveProjection(file: IFileState): BufferedSaveProjection | undefined {
+    const projection = file.bufferedSaveProjection
+    if (!projection || projection.lineEnding || !file.largeFileVersion || projection.previousVersion === file.largeFileVersion ||
+      projection.previousVersion !== this._pages[0]?.disk.version) return
+    const draft = projection.savedDraft ? JSON.parse(projection.savedDraft) as LargeFileDraft : undefined
+    if (draft?.snapshot === this._snapshot && changedPageEdits(this._patches, new Map(draft?.pages)).next().done)
+      return projection
+  }
+
+  private _reuseSavedOutline(
+    outline: BufferedOutlineStatus, projection: BufferedSaveProjection, patches: ReadonlyMap<number, MarkdownEdit>
+  ): void {
+    this._pauseOutline()
+    const reflow = projection.firstReflowedPage
+    this._outlinePatches = reflow === undefined && this._outlinePatches === this._patches ? patches : undefined
+    if (reflow !== undefined) {
+      this._outlineDirtyPage = Math.min(this._outlineDirtyPage ?? reflow, reflow)
+      // An edit can move every later page boundary, so the scanner cannot splice in the old suffix.
+      this._outlineDirtyThrough = Infinity
+    }
+    if (reflow !== undefined || outline.failed) {
+      this._outline = { ...outline, updating: reflow !== undefined || outline.updating, failed: undefined }
+      this.port.outline(this._outline)
+    }
   }
 
   private _pauseOutline(): void {
@@ -1113,7 +1148,7 @@ export class LargeFileViewport {
   }
 
   private _scheduleOutline(): void {
-    if (!this._outlineVisible && !this._outlineAnchor) return
+    if ((!this._outlineVisible && !this._outlineAnchor) || this._outlineScan || this._outlineTimer !== undefined) return
     this._outlineTimer = setTimeout(() => {
       this._outlineTimer = undefined
       this._startOutline()
@@ -1125,9 +1160,11 @@ export class LargeFileViewport {
     const first = this._pages[0]?.disk
     const editor = this.port.editor()
     if ((!this._outlineVisible && !this._outlineAnchor) || !file || !first || !editor || this.viewportComplete ||
+        this._loading || file.largeFileSaving || (!this._memory && first.version !== file.largeFileVersion) ||
         this._outlineScan || this._outline?.failed || this._outlineTimer !== undefined) return
     const status = this._outline ?? { fileId: file.id, items: [], scannedPages: 0, pageCount: first.count }
-    const startPage = Math.min(status.scannedPages, this._outlineDirtyPage ?? status.scannedPages)
+    const publishFrom = Math.min(status.scannedPages, first.count)
+    const startPage = Math.min(publishFrom, this._outlineDirtyPage ?? publishFrom)
     if (startPage === first.count) return
     const controller = new AbortController()
     const { signal } = controller
@@ -1145,14 +1182,15 @@ export class LargeFileViewport {
     this._outlineReader ??= new BufferedOutlineReader()
     let percent = Math.floor(100 * status.scannedPages / status.pageCount)
     void this._outlineReader.scan(first.count, startPage, this._outlineDirtyThrough, status.projection, options, signal,
-      index => this._readScanPages(file.id, index, first, memory, patches, snapshot),
-      ({ start, items: batch, scannedPages, projection, previousEnd }) => {
+      async index => {
+        const pages = await this._readScanPages(file.id, index, first, memory, snapshot)
+        return pages.map(({ text, index }) => ({ text, edit: patches.get(index) }))
+      },
+      ({ start, items: batch, scannedPages, projection, change: diff, replacesProjection }) => {
         const rewound = start !== items.length
         const updating = this._outline?.updating
-        const change = previousEnd !== undefined && status.projection !== undefined ? {
-          previousProjection: status.projection, start, previousEnd, count: batch.length
-        } : undefined
-        if (change) {
+        const change = diff && status.projection !== undefined ? { ...diff, previousProjection: status.projection } : undefined
+        if (replacesProjection && change) {
           items = change.previousEnd === start && !batch.length
             ? status.items : status.items.slice(0, start).concat(batch, status.items.slice(change.previousEnd))
         } else {
@@ -1161,18 +1199,18 @@ export class LargeFileViewport {
         }
 
         // Publish once the new scan covers the displayed range, including any document-wide anchors.
-        if (updating && scannedPages < status.scannedPages) return
-        this._outline = { ...status, items, liveTitles: undefined, scannedPages, updating: undefined, projection, change }
+        if (updating && scannedPages < publishFrom) return
+        this._outline = { ...status, items, liveTitles: undefined, scannedPages, pageCount: first.count, updating: undefined, projection, change }
         this._outlinePatches = patches
         this._outlineDirtyPage = undefined
         this._outlineDirtyThrough = undefined
-        const nextPercent = Math.floor(100 * scannedPages / status.pageCount)
+        const nextPercent = Math.floor(100 * scannedPages / first.count)
         if (updating || rewound || batch.length || nextPercent !== percent) {
           percent = nextPercent
           this.port.outline(this._outline)
           this.updateOutlineHighlight()
         }
-        if (scannedPages === status.pageCount) this._revealPendingAnchor()
+        if (scannedPages === first.count) this._revealPendingAnchor()
       }).catch(error => {
       if (signal.aborted || !this._outline) return
       console.error('Could not load the document outline', error)
@@ -1210,7 +1248,7 @@ export class LargeFileViewport {
   indexedAnchorFor(element: Element): string | undefined {
     const items = this._outline?.items
     const position = this._positions.find(candidate => candidate.element === element)
-    if (!items || !position) return
+    if (!items || !position || (this._outlineDirtyThrough === Infinity && position.page >= (this._outlineDirtyPage ?? Infinity))) return
     const heading = items[this._headingIndex(items, position)]
     if (heading?.position.page === position.page && heading.position.offset === position.offset)
       return heading.anchor
@@ -1240,7 +1278,7 @@ export class LargeFileViewport {
     const heading = outline.items.find(item => item.slug === slug)
     if (!heading) return
     const title = outline.liveTitles?.get(slug)
-    if (!title && heading.position.page >= (this._outlineDirtyPage ?? Infinity)) {
+    if ((!title || this._outlineDirtyThrough === Infinity) && heading.position.page >= (this._outlineDirtyPage ?? Infinity)) {
       if (outline.updating) this.revealOutlineAnchor(heading.anchor)
       return
     }
@@ -1899,7 +1937,7 @@ export class LargeFileViewport {
         this._scheduleViewportReferences(0)
         this.flushHistoryActions()
         this._startFind()
-        this._startOutline()
+        this._scheduleOutline()
         this.updateOutlineHighlight()
       }
     }
