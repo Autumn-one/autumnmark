@@ -1265,11 +1265,12 @@ export class LargeFileViewport {
     let right = this._positions.length
     while (left < right) {
       const middle = Math.floor((left + right) / 2)
-      const element = this._positions[middle].element
-      if (!element.isConnected || element.getBoundingClientRect().bottom <= top) left = middle + 1
+      const position = this._livePosition(container, this._positions[middle])
+      if (position && position.element.getBoundingClientRect().bottom <= top) left = middle + 1
       else right = middle
     }
-    return this._positions[left]
+    const position = this._positions[left]
+    if (position) return this._livePosition(container, position)
   }
 
   private _sourceLocations(pages: Page[], offsets: Parsed['offsets']): SourcePosition[] {
@@ -1295,6 +1296,11 @@ export class LargeFileViewport {
       const element = root?.children[position.index]
       return element instanceof HTMLElement ? [{ ...position, element }] : []
     })
+  }
+
+  private _livePosition(container: HTMLElement, position: Position): Position | undefined {
+    // Block conversion can replace an element before the viewport refreshes its positions.
+    return position.element.isConnected ? position : this._locate(container, [position])[0]
   }
 
   private _overlap(positions: SourcePosition[]): { previous: number; next: number } | undefined {
@@ -2618,8 +2624,7 @@ export class LargeFileViewport {
       const container = this.port.editor()?.domNode
       const position = this._positionAt(target)
       if (!container || !position) return
-      // Formatting can replace a block's DOM node before its source position is rebuilt.
-      const live = position.element.isConnected ? position : this._locate(container, [position])[0]
+      const live = this._livePosition(container, position)
       if (!live) return
       const top = container.getBoundingClientRect().top
       const bounds = this._positionBounds(live, offset)
