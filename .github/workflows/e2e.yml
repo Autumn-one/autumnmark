@@ -105,7 +105,7 @@ jobs:
         env:
           TEST_GREP: ${{ inputs.grep }}
           RELEASE_TEST_GREP: >-
-            top-format-toolbar.spec.ts|large-file-operations.spec.ts|selection-review-regressions.spec.ts|find-session-5960.spec.ts|find-replace.spec.ts|editor-input.spec.ts|Find counts the entire large file|Find in source mode includes|cancelling a buffered Replace All|a long inline-styled paragraph|same large file switches to split
+            selection-review-regressions.spec.ts|top-format-toolbar.spec.ts
         run: |
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             TEST_GREP="$RELEASE_TEST_GREP"

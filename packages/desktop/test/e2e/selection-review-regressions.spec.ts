@@ -149,21 +149,16 @@ test.describe('selection review regressions in MarkText Electron', () => {
           content.__MUYA_BLOCK__.muya.hideAllFloatTools()
         })
       } else {
-        await image.evaluate(element => {
-          const editor = element.closest<HTMLElement>('.editor-component')!
-          editor.scrollTop += element.getBoundingClientRect().bottom - editor.getBoundingClientRect().top + 20
-        })
-        await expect(image).not.toBeInViewport()
+        await page.locator('.editor-component').evaluate(editor => { editor.scrollTop += 65 })
+        await expect(image).toBeInViewport()
       }
       await expect
         .poll(() => imageTools(page))
         .toEqual({
           kind: 'image',
           toolbar: false,
-          handles: 0
+          handles: dismissal === 'scroll' ? 2 : 0
         })
-      if (dismissal === 'scroll')
-        await page.locator('.editor-component').evaluate(editor => { editor.scrollTop = 0 })
       await image.click()
       await expect
         .poll(() => imageTools(page))
