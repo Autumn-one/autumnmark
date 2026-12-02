@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash, randomUUID, type Hash } from 'node:crypto'
 import type { BigIntStats } from 'node:fs'
 import { open, realpath, rm, stat, type FileHandle } from 'node:fs/promises'
 import path from 'node:path'
@@ -93,16 +93,21 @@ export function bufferedOffset(source: LargeFileSource, text: string, byteOffset
   return decodePage(bytes.subarray(0, byteOffset), source.encoding).length
 }
 const writing = new Set<string>()
+const savedContentChecks = new Map<string, Promise<boolean>>()
 
-function version(info: BigIntStats): LargeFileBaseline {
-  // NTFS can update change time on a read when it records the last access time.
-  const metadataTime = process.platform === 'win32' ? info.birthtimeNs : info.ctimeNs
-  const identity = [info.dev, info.ino, info.size, info.mtimeNs, metadataTime].join('/')
+function fileIdentity(info: BigIntStats): string {
+  return [info.dev, info.ino, info.size, info.mtimeNs].join('/')
+}
+
+function version(info: BigIntStats, hasSavedContent = false): LargeFileBaseline {
+  // NTFS reads can change ctime. Open files keep the identity used by older recovery records.
+  const openTime = process.platform === 'win32' ? info.birthtimeNs : info.ctimeNs
+  const stamp = hasSavedContent ? 'saved/' + info.ctimeNs : openTime
   return {
     exists: true,
     sizeBytes: Number(info.size),
     mtimeMs: Number(info.mtimeNs) / 1_000_000,
-    fileVersion: createHash('sha256').update(identity).digest('hex')
+    fileVersion: createHash('sha256').update(fileIdentity(info) + '/' + stamp).digest('hex')
   }
 }
 
@@ -110,9 +115,9 @@ export async function largeFileBaseline(pathname: string): Promise<LargeFileBase
   return version(await stat(pathname, { bigint: true }))
 }
 
-export async function bufferedFileIdentity(pathname: string): Promise<{ moveKey: string; diskVersion: string }> {
+export async function bufferedFileIdentity(pathname: string, hasSavedContent = false): Promise<{ moveKey: string; diskVersion: string }> {
   const info = await stat(pathname, { bigint: true })
-  return { moveKey: [info.dev, info.ino, info.size, info.mtimeNs].join('/'), diskVersion: version(info).fileVersion }
+  return { moveKey: fileIdentity(info), diskVersion: version(info, hasSavedContent).fileVersion }
 }
 
 async function read(file: FileHandle, position: number, length: number): Promise<Buffer> {
@@ -328,9 +333,54 @@ async function legacyBoundaryAt(
   return offset
 }
 
+async function checkSavedContent(file: FileHandle, before: LargeFileBaseline, sha256: string): Promise<boolean> {
+  const digest = createHash('sha256')
+  const chunk = Buffer.allocUnsafe(Math.min(ioChunkBytes, before.sizeBytes))
+  for (let offset = 0; offset < before.sizeBytes;) {
+    const length = Math.min(chunk.length, before.sizeBytes - offset)
+    const { bytesRead } = await file.read(chunk, 0, length, offset)
+    if (bytesRead === 0) return false
+    digest.update(chunk.subarray(0, bytesRead))
+    offset += bytesRead
+  }
+  const after = version(await file.stat({ bigint: true }), true)
+  return after.fileVersion === before.fileVersion && digest.digest('hex') === sha256
+}
+
+async function matchesOpenFile(file: FileHandle, baseline: LargeFileBaseline): Promise<boolean> {
+  const info = await file.stat({ bigint: true })
+  const current = version(info, !!baseline.savedContent)
+  const { fileVersion } = current
+  if (fileVersion === (baseline.diskVersion ?? baseline.fileVersion)) return true
+
+  // Windows can update change time after a save. Prove the bytes still match before accepting the new timestamp.
+  const saved = baseline.savedContent
+  if (!saved || saved.identity !== createHash('sha256').update(fileIdentity(info)).digest('hex')) return false
+  const key = fileVersion + ':' + saved.sha256
+  const pending = savedContentChecks.get(key)
+  if (pending) return pending
+  const check: Promise<boolean> = checkSavedContent(file, current, saved.sha256).catch(error => {
+    if (savedContentChecks.get(key) === check) savedContentChecks.delete(key)
+    throw error
+  })
+  savedContentChecks.set(key, check)
+  const oldest = savedContentChecks.keys().next().value
+  if (savedContentChecks.size > 32 && oldest !== undefined) savedContentChecks.delete(oldest)
+  return check
+}
+
+export async function matchesLargeFileBaseline(pathname: string, baseline: LargeFileBaseline): Promise<boolean> {
+  const file = await open(pathname, 'r')
+  try {
+    return await matchesOpenFile(file, baseline)
+  } finally {
+    await file.close()
+  }
+}
+
 async function verify(file: FileHandle, source: LargeFileSource): Promise<void> {
-  const current = version(await file.stat({ bigint: true }))
-  if (current.fileVersion !== (source.baseline.diskVersion ?? source.baseline.fileVersion))
+  const matches = await matchesOpenFile(file, source.baseline)
+  if (!matches)
     throw new Error('The file changed on disk. Reopen it before continuing.')
 }
 
@@ -771,7 +821,7 @@ export async function copyLargeFileRange(
 
 export async function writeLargeFile(
   source: LargeFileSource, destination: string, serialized: string, lineEnding?: LineEnding, verifyTarget?: () => Promise<void>
-): Promise<BufferedSaveProjection | undefined> {
+): Promise<{ baseline: LargeFileBaseline; projection?: BufferedSaveProjection }> {
   const edits = parseDraft(source, serialized).sort(([a], [b]) => a - b)
   const pageShifts: BufferedSaveProjection['pageShifts'] = []
   let canProject = true
@@ -822,6 +872,13 @@ export async function writeLargeFile(
     }
   }
 
+  async function* hashedChunks(digest: Hash): AsyncGenerator<Buffer> {
+    for await (const bytes of chunks()) {
+      digest.update(bytes)
+      yield bytes
+    }
+  }
+
   const canonical = await realpath(destination).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== 'ENOENT') throw error
     return path.resolve(destination)
@@ -830,19 +887,30 @@ export async function writeLargeFile(
   if (writing.has(key)) throw new Error('Another save is updating this file.')
   writing.add(key)
   try {
+    const digest = process.platform === 'win32' ? createHash('sha256') : undefined
     const minimumBytes = lineEnding ? 0 :
       Math.max(0, source.baseline.sizeBytes - edits.length * (LARGE_FILE_PAGE_BYTES + 2 * lookahead))
     await writePreservingHardlinks(destination, async target => {
       const reserveBytes = target === destination ? 0 : (await stat(destination)).size
-      await writeFileChunks(target, chunks(), async() => {
+      const output = digest ? hashedChunks(digest) : chunks()
+      await writeFileChunks(target, output, async() => {
         await verifyTarget?.()
-        const current = await largeFileBaseline(source.pathname)
-        if (current.fileVersion !== (source.baseline.diskVersion ?? source.baseline.fileVersion))
+        const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
+        if (!matches)
           throw new Error('The file changed on disk. The edited copy was not written.')
       }, undefined, { minimumBytes, reserveBytes })
     })
+    const info = await stat(destination, { bigint: true })
+    const baseline = version(info, !!digest)
+    if (digest) {
+      baseline.savedContent = {
+        identity: createHash('sha256').update(fileIdentity(info)).digest('hex'),
+        sha256: digest.digest('hex')
+      }
+    }
+    const projection = canProject ? { previousVersion: source.baseline.fileVersion, savedDraft: serialized, pageShifts, lineEnding } : undefined
+    return { baseline, projection }
   } finally {
     writing.delete(key)
   }
-  if (canProject) return { previousVersion: source.baseline.fileVersion, savedDraft: serialized, pageShifts, lineEnding }
 }

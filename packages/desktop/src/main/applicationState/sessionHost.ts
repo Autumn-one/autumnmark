@@ -15,7 +15,7 @@ import { loadMarkdownFile, loadCliMarkdownFile, writeMarkdownFile } from '../fil
 import { DocumentFileError } from '../filesystem'
 import type { BufferedPdfSource } from '../filesystem/pdfExport'
 import {
-  BufferedMarkdownSyntax, bufferedFileIdentity, findInLargeFile, isBufferedMarkdownEncoding, largeFileBaseline, probeLargeMarkdown, readBufferedExportSnapshot,
+  BufferedMarkdownSyntax, bufferedFileIdentity, findInLargeFile, isBufferedMarkdownEncoding, matchesLargeFileBaseline, probeLargeMarkdown, readBufferedExportSnapshot,
   readLargeFilePages, readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, copyLargeFileRange, streamBufferedMarkdown, bufferedOffset,
   archiveBufferedRangeEdit, archiveBufferedSourceEdits, bufferedDraftSnapshot, readArchivedBuffer
 } from '../filesystem/largeFile'
@@ -516,6 +516,11 @@ export class SessionHost {
               ? !baseline?.exists || (record.baseline.diskVersion ?? record.baseline.fileVersion ?? record.baseline.rawSha256) !==
                 (baseline.diskVersion ?? baseline.fileVersion ?? baseline.rawSha256)
               : !!baseline?.exists
+            if (diskConflict && baseline?.exists && record.baseline?.exists &&
+              record.baseline.fileVersion !== undefined && record.baseline.savedContent) {
+              const matches = await matchesLargeFileBaseline(document.resource.location.path, record.baseline)
+              diskConflict = !matches
+            }
             if (!document.resource.pendingCreation && disk.document.largeFile === document.largeFile)
               content.saved = { snapshot: disk.document, markdown: disk.content.markdown }
           } catch {
@@ -1256,6 +1261,7 @@ export class SessionHost {
             if (choice.response !== 0) return null
           }
         }
+        let bufferBaseline: DiskBaseline | undefined
         const written = await documentWrites.write(sender.id, documentId, epoch, async() => {
           if (capture.snapshot.largeFile) {
             const source = this._largeFileSource(capture.snapshot, capture.baseline)
@@ -1265,15 +1271,18 @@ export class SessionHost {
               const snapshot = bufferedDraftSnapshot(capture.markdown)
               const input = await readArchivedBuffer(source, this._archiveDirectory(documentId), snapshot)
               const verifyTarget = snapshot ? async() => {
-                const current = await largeFileBaseline(source.pathname)
-                if (current.fileVersion !== (source.baseline.diskVersion ?? source.baseline.fileVersion))
+                const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
+                if (!matches)
                   throw new Error('The file changed on disk. The edited copy was not written.')
               } : undefined
-              bufferProjection = await writeLargeFile(input, destination, capture.markdown, requestedLineEnding, verifyTarget)
+              const saved = await writeLargeFile(input, destination, capture.markdown, requestedLineEnding, verifyTarget)
+              bufferProjection = saved.projection
+              bufferBaseline = saved.baseline
             } else {
-              const current = await largeFileBaseline(source.pathname)
-              if (current.fileVersion !== (source.baseline.diskVersion ?? source.baseline.fileVersion))
+              const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
+              if (!matches)
                 throw new Error('The file changed on disk. Reopen it before continuing.')
+              bufferBaseline = source.baseline
             }
           } else await writeMarkdownFile(destination, capture.markdown, capture.snapshot.saveFormat)
           return true
@@ -1281,9 +1290,7 @@ export class SessionHost {
         if (!written) throw new Error('Document became read-only before the save completed')
         savedMarkdown = capture.snapshot.largeFile ? '' : capture.markdown
         savedFormat = capture.snapshot.saveFormat
-        const baseline = capture.snapshot.largeFile
-          ? await largeFileBaseline(destination)
-          : await this._diskBaseline(destination)
+        const baseline = bufferBaseline ?? await this._diskBaseline(destination)
         const snapshot: DocumentSnapshot = {
           ...capture.snapshot,
           bufferedBase: undefined,
@@ -1446,22 +1453,28 @@ export class SessionHost {
           ? [document.resource.location.path, document.resource.location.canonicalPath]
           : [])
         await this._accessor.windowManager.withIgnoredFileDeletions(this._native(windowId), oldPaths, async() => {
-          const movableBuffers = new Map<string, string>()
+          const movableBuffers = new Map<string, { moveKey: string; hasSavedContent: boolean }>()
           for (const { document } of affected) {
             if (!document.largeFile || document.resource.kind !== 'file') continue
             const baseline = this._owner().getDocumentBaseline(document.id)
             if (!baseline?.exists || !baseline.fileVersion) continue
-            const identity = await bufferedFileIdentity(document.resource.location.path).catch(() => null)
-            if (identity && identity.diskVersion === (baseline.diskVersion ?? baseline.fileVersion))
-              movableBuffers.set(document.id, identity.moveKey)
+            const hasSavedContent = !!baseline.savedContent
+            const identity = await bufferedFileIdentity(document.resource.location.path, hasSavedContent).catch(() => null)
+            if (!identity) continue
+            if (identity.diskVersion !== (baseline.diskVersion ?? baseline.fileVersion)) {
+              if (!hasSavedContent) continue
+              const matches = await matchesLargeFileBaseline(document.resource.location.path, baseline).catch(() => false)
+              if (!matches) continue
+            }
+            movableBuffers.set(document.id, { moveKey: identity.moveKey, hasSavedContent })
           }
           await move()
           await this._owner().settlePendingSaves(affected.map(({ document }) => document.id))
           for (const { document, destination } of affected) {
             const previous = document.resource.kind === 'file' ? document.resource.location.path : ''
-            const moveKey = movableBuffers.get(document.id)
-            const identity = moveKey ? await bufferedFileIdentity(destination).catch(() => null) : null
-            const diskVersion = identity && identity.moveKey === moveKey ? identity.diskVersion : undefined
+            const before = movableBuffers.get(document.id)
+            const identity = before ? await bufferedFileIdentity(destination, before.hasSavedContent).catch(() => null) : null
+            const diskVersion = identity && identity.moveKey === before?.moveKey ? identity.diskVersion : undefined
             this._discardMarkdownContext(document.id)
             const result = await this._owner().relocateDocument(
               windowId,
@@ -1573,8 +1586,14 @@ export class SessionHost {
     if (document.largeFile && payload.type !== 'unlink') {
       const buffer = payload.change.buffer
       const before = this._owner().getDocumentBaseline(document.id)
-      if (buffer && before?.exists && (before.diskVersion ?? before.fileVersion) === buffer.baseline.fileVersion) return
       if (this._owner().hasPendingSave(document.id)) return
+      if (buffer && before?.exists && before.fileVersion !== undefined) {
+        if ((before.diskVersion ?? before.fileVersion) === buffer.baseline.fileVersion) return
+        if (before.savedContent) {
+          const matches = await matchesLargeFileBaseline(payload.change.pathname, before)
+          if (matches) return
+        }
+      }
       const snapshot = await this._requestCheckpoint(windowId)
       const current = snapshot.documents.find(file => file.id === document.id)
       if (!current) return

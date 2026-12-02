@@ -234,4 +234,12 @@ export interface SaveFormatState {
 export type DiskBaseline =
   | { exists: false }
   | { exists: true; sizeBytes: number; mtimeMs: number; rawSha256: string; fileVersion?: never; diskVersion?: never }
-  | { exists: true; sizeBytes: number; mtimeMs: number; fileVersion: string; diskVersion?: string; rawSha256?: never }
+  | {
+    exists: true
+    sizeBytes: number
+    mtimeMs: number
+    fileVersion: string
+    diskVersion?: string
+    savedContent?: { identity: string; sha256: string }
+    rawSha256?: never
+  }

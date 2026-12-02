@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rm, statfs, truncate, writeFile } from 'node:fs/promises'
+import { chmod, mkdtemp, readFile, readdir, rm, stat, statfs, truncate, writeFile } from 'node:fs/promises'
 import type * as FileSystemPromises from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -117,6 +117,40 @@ describe('large-file pages', () => {
     await writeFile(pathname, '# External revision\n')
     await expect(writeLargeFile(source, pathname, edits)).rejects.toThrow('changed on disk')
     expect(await readFile(pathname, 'utf8')).toBe('# External revision\n')
+  })
+
+  it.skipIf(process.platform !== 'win32')('reads and saves after Windows changes only the metadata of a saved file', async() => {
+    const original = '# Original heading\n\n' + 'Paragraph text.\n\n'.repeat(LARGE_FILE_PAGE_BYTES / 8)
+    await writeFile(pathname, original)
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Missing document buffer')
+    const source = { pathname, ...info }
+    await chmod(pathname, 0o444)
+    await chmod(pathname, 0o644)
+    const page = await readLargeFilePage(source, 0)
+    const firstEdit = pageTextEdit(page.text, page.text.replace('Original', 'Saved'))
+    const { baseline } = await writeLargeFile(source, pathname, JSON.stringify({ version: page.version, pages: [[0, firstEdit]] }))
+
+    const before = await stat(pathname, { bigint: true })
+    await chmod(pathname, 0o444)
+    await chmod(pathname, 0o644)
+    const after = await stat(pathname, { bigint: true })
+    expect(after.ctimeNs).not.toBe(before.ctimeNs)
+    expect(after.mtimeNs).toBe(before.mtimeNs)
+    expect(after.size).toBe(before.size)
+
+    const saved = { ...source, baseline }
+    const [firstPage, secondPage] = await Promise.all([readLargeFilePage(saved, 0), readLargeFilePage(saved, 1)])
+    expect(firstPage.text).toMatch(/^# Saved heading\n/)
+    expect(secondPage.text).toContain('Paragraph text.')
+    const nextEdit = pageTextEdit(firstPage.text, firstPage.text.replace('Saved', 'Updated'))
+    const updated = await writeLargeFile(saved, pathname, JSON.stringify({ version: firstPage.version, pages: [[0, nextEdit]] }))
+    expect(await readFile(pathname, 'utf8')).toBe(original.replace('Original', 'Updated'))
+
+    const external = original.replace('Original', 'Outside')
+    await writeFile(pathname, external)
+    await expect(writeLargeFile({ ...source, baseline: updated.baseline }, pathname, '')).rejects.toThrow('changed on disk')
+    expect(await readFile(pathname, 'utf8')).toBe(external)
   })
 
   it('keeps the original line endings outside the edit', () => {
@@ -357,7 +391,7 @@ describe('large-file pages', () => {
     const offset = original.text.indexOf('\r\n')
     const after = { start: offset, end: offset, text: 'é😀'.repeat(19500) }
     const draft = JSON.stringify({ version: original.version, pages: [[0, after]] })
-    const projection = await writeLargeFile(source, pathname, draft, lineEnding)
+    const { projection } = await writeLargeFile(source, pathname, draft, lineEnding)
     const saved = await probeLargeMarkdown(pathname)
     if (!saved || !projection) throw new Error('Missing saved UTF-16 projection')
 
@@ -405,7 +439,7 @@ describe('large-file pages', () => {
     if (across.status !== 'ready') throw new Error('Expected the cross-page edit')
     expect(across.changes[0].basis.text).toBe('a\r\n')
     const changes = [...separate.changes, ...across.changes]
-    const projection = await writeLargeFile(source, pathname, draftFor(changes), 'lf')
+    const { projection } = await writeLargeFile(source, pathname, draftFor(changes), 'lf')
     const saved = await probeLargeMarkdown(pathname)
     if (!saved || !projection) throw new Error('Expected a saved projection')
     const savedSource = { pathname, ...saved }
@@ -616,7 +650,7 @@ describe('large-file pages', () => {
     expect(result.count).toBe(1)
     expect(result.changes).toHaveLength(2)
     const draft = JSON.stringify({ version: source.baseline.fileVersion, pages: result.changes.map(change => [change.basis.index, change.edit]) })
-    const saved = await writeLargeFile(source, pathname, draft)
+    const { projection: saved } = await writeLargeFile(source, pathname, draft)
     expect(await readFile(pathname, 'utf8')).toBe(initial.replace(command.query, command.replacement))
     const fresh = await probeLargeMarkdown(pathname)
     if (!saved || !fresh) throw new Error('Expected a saved projection')
