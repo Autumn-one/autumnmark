@@ -252,13 +252,13 @@ test.describe('Find bar — option toggles re-run the search (items 185, 186, 18
     await expect.poll(() => counterText(page)).toContain('/ 2')
 
     const toggle = page.locator('.search-bar .is-whole-word')
-    await expect(toggle).not.toHaveClass(/active/)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-pressed', 'true')
     await expect.poll(() => counterText(page)).toContain('/ 1')
 
     await toggle.click()
-    await expect(toggle).not.toHaveClass(/active/)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await closeFindBar(page)
   })
 
@@ -268,7 +268,7 @@ test.describe('Find bar — option toggles re-run the search (items 185, 186, 18
 
     const regexToggle = page.locator('.search-bar .is-regex')
     await regexToggle.click()
-    await expect(regexToggle).toHaveClass(/active/)
+    await expect(regexToggle).toHaveAttribute('aria-pressed', 'true')
 
     const errorMsg = page.locator('.search-bar .error-msg')
 
@@ -296,7 +296,7 @@ test.describe('Find bar — option toggles re-run the search (items 185, 186, 18
 
     await page.locator(FIND_INPUT).fill('')
     await regexToggle.click()
-    await expect(regexToggle).not.toHaveClass(/active/)
+    await expect(regexToggle).toHaveAttribute('aria-pressed', 'false')
     await closeFindBar(page)
   })
 })

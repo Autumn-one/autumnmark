@@ -142,7 +142,10 @@ test('Edit > Select All replaces just the inline content tab title', async() => 
   try {
     await expect(page.locator('.mu-content-tabs-source')).toHaveAttribute('aria-pressed', 'false')
     await page.locator('.mu-paragraph-content', { hasText: 'Panel body.' }).click()
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowLeft' : 'Home')
     await page.keyboard.press('ArrowUp')
+    await expect(page.getByRole('tab', { name: 'Windows' })).toBeFocused()
+    await page.keyboard.press('Enter')
     const input = page.locator('.mu-content-tabs-list input')
     await expect(input).toBeFocused()
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'selectAll')
@@ -151,7 +154,8 @@ test('Edit > Select All replaces just the inline content tab title', async() => 
     )).toBe('Windows')
     await page.keyboard.insertText('桌面端')
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('tab', { name: '桌面端' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: '桌面端' })).toBeFocused()
+    await page.keyboard.press('ArrowDown')
     await page.keyboard.insertText('新')
     expect((await getMarkdownContent(page, app)).trim()).toBe(
       source.replace('Windows', '桌面端').replace('Panel body.', '新Panel body.').trim()

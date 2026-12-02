@@ -22,7 +22,7 @@ const imageTools = async(page: Page) =>
     return {
       kind: content.__MUYA_BLOCK__.muya.getSelection()?.kind,
       toolbar: wrapper?.style.opacity === '1',
-      handles: document.querySelectorAll('.mu-transformer .bar').length
+      handles: document.querySelectorAll('.mu-transformer:not([hidden]) .bar').length
     }
   })
 
@@ -149,13 +149,11 @@ test.describe('selection review regressions in MarkText Electron', () => {
           content.__MUYA_BLOCK__.muya.hideAllFloatTools()
         })
       } else {
-        await page.evaluate(() => {
-          const content = document.querySelector('.editor-component .mu-content') as ContentElement
-          content.__MUYA_BLOCK__.muya.domNode.dispatchEvent(new Event('scroll'))
+        await image.evaluate(element => {
+          const editor = element.closest<HTMLElement>('.editor-component')!
+          editor.scrollTop += element.getBoundingClientRect().bottom - editor.getBoundingClientRect().top + 20
         })
-        await page.locator('.editor-component').evaluate((element) => {
-          element.scrollTop += 65
-        })
+        await expect(image).not.toBeInViewport()
       }
       await expect
         .poll(() => imageTools(page))
@@ -164,6 +162,8 @@ test.describe('selection review regressions in MarkText Electron', () => {
           toolbar: false,
           handles: 0
         })
+      if (dismissal === 'scroll')
+        await page.locator('.editor-component').evaluate(editor => { editor.scrollTop = 0 })
       await image.click()
       await expect
         .poll(() => imageTools(page))

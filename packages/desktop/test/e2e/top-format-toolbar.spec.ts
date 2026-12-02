@@ -38,10 +38,13 @@ async function openToolbarSetting(app: ElectronApplication, editor: Page) {
 test('the toolbar starts collapsed and its settings switch hides both the controls and arrow', async() => {
   const { app, page } = await launchDraft('Weekly plan\n')
   try {
+    await page.locator('.editor-component .mu-paragraph-content', { hasText: 'Weekly plan' }).click()
     const fold = foldButton(page)
     await expect(fold).toHaveAttribute('aria-expanded', 'false')
     await expect(toolbar(page)).toBeHidden()
-    await fold.press('Enter')
+    await fold.focus()
+    await expect(fold).toBeFocused()
+    await page.keyboard.press('Enter')
     await expect(toolbar(page)).toBeVisible()
     await expect(fold).toHaveCount(0)
     await expect(collapseButton(page)).toBeFocused()
