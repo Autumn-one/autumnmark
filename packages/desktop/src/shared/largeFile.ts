@@ -107,5 +107,7 @@ export interface BufferedSaveProjection {
   previousVersion: string
   savedDraft: string
   pageShifts: Array<[page: number, deltaBytes: number]>
+  /** First page whose saved text may differ from the corresponding edited page. Applies when line endings are preserved. */
+  firstReflowedPage?: number
   lineEnding?: 'lf' | 'crlf'
 }

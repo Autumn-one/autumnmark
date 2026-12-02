@@ -1,5 +1,6 @@
 ## AutumnMark 0.25.8
 
+- Keep the outline visible and usable when saving a paged document. If page boundaries change, the editor resumes indexing at the first affected page.
 - On Windows, you can keep reading, editing, and saving a paged Markdown file after another program changes only its file attributes. AutumnMark checks the saved contents before accepting the change and protects edits made on disk by another program.
 
 ## AutumnMark 0.25.7

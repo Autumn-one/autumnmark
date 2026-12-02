@@ -13,6 +13,13 @@ export interface BufferedOutlineHeading extends ITocItem {
 
 export type BufferedOutlineTitle = Pick<BufferedOutlineHeading, 'content' | 'contentHtml' | 'position'>
 
+export interface BufferedOutlineChange {
+  start: number
+  previousEnd: number
+  count: number
+  labelsUnchanged: boolean
+}
+
 export interface BufferedOutlineStatus {
   fileId: string
   items: BufferedOutlineHeading[]
@@ -21,7 +28,7 @@ export interface BufferedOutlineStatus {
   scannedPages: number
   pageCount: number
   projection?: number
-  change?: { previousProjection: number; start: number; previousEnd: number; count: number }
+  change?: BufferedOutlineChange & { previousProjection: number }
   /** Edits are being indexed while the published items remain available to the sidebar. */
   updating?: boolean
   failed?: boolean

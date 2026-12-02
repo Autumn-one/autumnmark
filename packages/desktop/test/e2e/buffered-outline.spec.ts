@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import type CodeMirror from 'codemirror'
 import { clickMenuById, launchWithMarkdown, sendIpcToRenderer, showOutline } from './helpers'
@@ -85,6 +86,66 @@ test('a local title edit reuses the indexed suffix and keeps distant headings na
     await app.close()
   }
 })
+
+for (const { title, resumePage, name } of [
+  { title: 'Center', name: 'saving reuses the outline when the page boundaries stay the same' },
+  { title: 'Expanded middle heading', resumePage: 16, name: 'saving keeps the outline mounted while reindexing shifted pages' }
+]) {
+  test(name, async() => {
+    const spacer = 'Paragraph text to keep the outline buffered.\n\n'.repeat(28000)
+    const markdown = '# Start\n\n' + spacer + '## Middle\n\n' + spacer + '# Distant\n'
+    const { app, page, filePath } = await launchWithMarkdown(markdown, { preferences: { language: 'en', autoSave: false } })
+    try {
+      await showOutline(app, page)
+      const labels = page.locator('#sidebar-panel-outline .el-tree-node__label')
+      await expect(labels).toHaveText(['Start', 'Middle', 'Distant'])
+      await clickMenuById(app, 'sourceCodeModeMenuItem')
+      const source = page.locator('.source-code .CodeMirror')
+      await labels.nth(1).click()
+      await expect(source.locator('.CodeMirror-line').filter({ hasText: '## Middle' })).toBeInViewport()
+      await source.evaluate((element, title) => {
+        const cm = (element as HTMLElement & { CodeMirror: CodeMirror.Editor }).CodeMirror
+        const index = cm.getValue().indexOf('Middle')
+        if (index < 0) throw new Error('Expected the middle heading in the source window')
+        cm.replaceRange(title, cm.posFromIndex(index), cm.posFromIndex(index + 'Middle'.length))
+      }, title)
+      await expect(labels.nth(1)).toHaveText(title)
+      await expect(labels.nth(1)).toHaveAttribute('draggable', 'true')
+      const before = await labels.nth(1).evaluateHandle(element => element)
+
+      await app.evaluate(({ ipcMain }) => {
+        const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>> })._invokeHandlers
+        const channel = 'mt::large-file::pages'
+        const read = handlers.get(channel)
+        if (!read) throw new Error('Missing outline page reader')
+        const scan = { pages: [] as unknown[], release: () => {} }
+        const pause = new Promise<void>(resolve => { scan.release = resolve })
+        Reflect.set(globalThis, 'savedOutlineScan', scan)
+        handlers.set(channel, async(...args) => {
+          scan.pages.push(args[2])
+          await pause
+          return read(...args)
+        })
+      })
+      const readPages = () => app.evaluate(() => Reflect.get(globalThis, 'savedOutlineScan').pages)
+      await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+      await expect.poll(async() => (await readFile(filePath, 'utf8')).includes(`## ${title}\n`)).toBe(true)
+      await expect(page.locator('.tabs-container > li[aria-current="true"]')).not.toHaveClass(/unsaved/)
+      if (resumePage !== undefined) await expect.poll(readPages).toEqual([resumePage])
+      await expect(labels).toHaveText(['Start', title, 'Distant'])
+      expect(await labels.nth(1).evaluate((element, before) => element === before, before)).toBe(true)
+
+      await labels.last().click()
+      await app.evaluate(() => Reflect.get(globalThis, 'savedOutlineScan').release())
+      await expect(source.locator('.CodeMirror-line').filter({ hasText: '# Distant' })).toBeInViewport()
+      await expect(labels.last()).toHaveAttribute('draggable', 'true')
+      if (resumePage === undefined) expect(await readPages()).toEqual([])
+    } finally {
+      await app.evaluate(() => Reflect.get(globalThis, 'savedOutlineScan')?.release()).catch(() => {})
+      await app.close()
+    }
+  })
+}
 
 test('edited titles stay current while the buffered outline scan is blocked', async() => {
   const markdown = '# Start\r\n\r\nOrdinary body text.\r\n\r\nNearby\r\n======\r\n\r\n[^note]: A footnote.\r\n\r\n' +
