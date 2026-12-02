@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   diagnose:
-    if: github.event.head_commit.message == 'ci: diagnose v0.25.3 hosted tests'
+    if: "github.event.head_commit.message == 'ci: diagnose v0.25.3 hosted tests'"
     name: Inspect failed hosted tests
     runs-on: ubuntu-latest
     permissions:
@@ -63,7 +63,7 @@ jobs:
           NODE
 
   verify-release:
-    if: github.event.head_commit.message != 'ci: diagnose v0.25.3 hosted tests'
+    if: "github.event.head_commit.message != 'ci: diagnose v0.25.3 hosted tests'"
     name: Verify release code before tagging
     runs-on: ubuntu-latest
     steps:
@@ -90,7 +90,7 @@ jobs:
         run: pnpm -C packages/muya test src/__tests__/contentTabs.spec.ts src/__tests__/setContent.spec.ts src/state/__tests__/contentTabs.spec.ts src/utils/__tests__/contentTabs.spec.ts src/block/base/__tests__/formatColor.spec.ts
 
   muya-diagrams:
-    if: github.event.head_commit.message != 'ci: diagnose v0.25.3 hosted tests'
+    if: "github.event.head_commit.message != 'ci: diagnose v0.25.3 hosted tests'"
     name: Muya diagram interactions
     runs-on: ubuntu-latest
     steps:
@@ -100,7 +100,7 @@ jobs:
       - run: pnpm -C packages/muya/e2e exec playwright test --project=chromium tests/typing/math-and-diagrams.spec.ts
 
   e2e:
-    if: github.event.head_commit.message != 'ci: diagnose v0.25.3 hosted tests'
+    if: "github.event.head_commit.message != 'ci: diagnose v0.25.3 hosted tests'"
     name: Desktop E2E (${{ matrix.platform }})
     runs-on: ${{ matrix.platform == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
     strategy:
