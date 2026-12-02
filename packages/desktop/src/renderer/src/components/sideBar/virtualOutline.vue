@@ -7,6 +7,8 @@
     :aria-label="label"
     :aria-activedescendant="mountedRows.some(row => row.key === focused) ? focusedId : undefined"
     @scroll.passive="onScroll"
+    @wheel.passive="clearReveal"
+    @pointerdown="clearReveal"
     @keydown="onKeydown"
   >
     <div
@@ -136,6 +138,11 @@ let observer: ResizeObserver | undefined
 let width = 0
 let topRow = props.position
 let restoring = !!topRow
+let revealKey: string | undefined
+
+function clearReveal(): void {
+  revealKey = undefined
+}
 
 function visibleIndex(index: number): number {
   const rows = visible.value
@@ -167,6 +174,14 @@ function onScroll(): void {
 }
 
 function restoreTop(): void {
+  if (revealKey) {
+    const index = visibleIndex(props.model.byKey.get(revealKey) ?? -1)
+    if (index >= 0) {
+      revealIndex(index)
+      return
+    }
+    clearReveal()
+  }
   if (!topRow) return
   const { key, inset } = topRow
   const index = visibleIndex(props.model.byKey.get(key) ?? -1)
@@ -179,6 +194,11 @@ function restoreTop(): void {
 function reveal(row: OutlineRow): void {
   const index = visibleIndex(row.index)
   if (index < 0) return
+  revealKey = row.key
+  revealIndex(index)
+}
+
+function revealIndex(index: number): void {
   restoring = false
   const top = heights.value.offset(index)
   const bottom = heights.value.offset(index + 1)
@@ -227,7 +247,9 @@ function onKeydown(event: KeyboardEvent): void {
     case 'Enter':
       select(row)
       break
-    default: return
+    default:
+      clearReveal()
+      return
   }
   event.preventDefault()
   if (target) {
@@ -273,7 +295,8 @@ onMounted(() => {
       const anchor = topRow
       measureRevision.value++
       void nextTick(() => {
-        if (topRow === anchor) restoreTop()
+        // Row wrapping can grow the scroll range after the keyboard reveal was clamped by the DOM.
+        if (revealKey || topRow === anchor) restoreTop()
       })
     }
   })
@@ -296,6 +319,7 @@ watch([current, () => props.follow], ([row, follow]) => {
 <style>
 .side-bar-toc .virtual-outline {
   overflow: auto;
+  overflow-anchor: none;
   scrollbar-width: thin;
 }
 
