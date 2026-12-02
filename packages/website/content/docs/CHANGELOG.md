@@ -1,3 +1,9 @@
+## AutumnMark 0.25.7
+
+- Keep text entered with an input method in the paragraph style when typing after bold text. Refresh inline formatting once per keystroke.
+- Select All highlights the visible portion of a paged Markdown document and copies the full document. Progressive selection starts with the current block.
+- Drag the scrollbar or use the mouse wheel to scroll through long tables in paged Markdown, including short documents with tall tables.
+
 ## AutumnMark 0.25.6
 
 - Renaming an indexed heading in a paged Markdown document updates its title in the sidebar while the outline is rebuilt in the background. You can select the renamed heading to jump to it during the rebuild.
