@@ -2509,7 +2509,14 @@ export class LargeFileViewport {
       if (changes.length) this._positionsReusable = false
     } catch (error) {
       this.port.error(error)
-      queueMicrotask(() => { if (file === this._file) void this.goTo(this._center, 'anchor') })
+      // The rejected edit can move the DOM before the viewport is restored.
+      const change = this._source ? undefined : pageTextEdit(before, rendered)
+      const position = change && this._renderedPosition(textCursor(before, change.start))
+      queueMicrotask(() => {
+        if (file !== this._file) return
+        const anchor = position && { ...position, inset: 35 }
+        void this.goTo(anchor?.page ?? this._center, 'anchor', false, 0, anchor)
+      })
     }
   }
 

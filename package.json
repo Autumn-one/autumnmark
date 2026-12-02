@@ -1,6 +1,6 @@
 {
   "name": "autumnmark-monorepo",
-  "version": "0.25.0-dev",
+  "version": "0.25.2",
   "description": "AutumnMark monorepo root",
   "private": true,
   "homepage": "https://github.com/Autumn-one/autumnmark",

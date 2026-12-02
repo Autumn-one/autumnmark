@@ -209,7 +209,10 @@
           >
         </div>
         <div class="button-group">
-          <icon-tooltip :content="t('search.replaceAll')">
+          <icon-tooltip
+            :content="t('search.replaceAll')"
+            :disabled="!!replacementProgress"
+          >
             <button
               type="button"
               class="button right"
@@ -222,7 +225,10 @@
               </el-icon>
             </button>
           </icon-tooltip>
-          <icon-tooltip :content="t('search.replaceSingle')">
+          <icon-tooltip
+            :content="t('search.replaceSingle')"
+            :disabled="!!replacementProgress"
+          >
             <button
               type="button"
               class="button"

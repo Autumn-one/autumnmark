@@ -95,7 +95,9 @@ export function bufferedOffset(source: LargeFileSource, text: string, byteOffset
 const writing = new Set<string>()
 
 function version(info: BigIntStats): LargeFileBaseline {
-  const identity = [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs].join('/')
+  // NTFS can update change time on a read when it records the last access time.
+  const metadataTime = process.platform === 'win32' ? info.birthtimeNs : info.ctimeNs
+  const identity = [info.dev, info.ino, info.size, info.mtimeNs, metadataTime].join('/')
   return {
     exists: true,
     sizeBytes: Number(info.size),

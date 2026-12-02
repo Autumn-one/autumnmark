@@ -87,7 +87,8 @@ electronFuses:
 asarUnpack:
   - resources/**
 win:
-  executableName: autumnmark
+  # NSIS uses the executable name for its default directory. Keep it consistent across updates.
+  executableName: autumnmark-editor
   artifactName: 'autumnmark-win-${arch}-${version}.${ext}'
   target:
     - target: 'nsis'
@@ -130,6 +131,7 @@ mac:
       arch: [arm64]
 dmg:
   artifactName: 'autumnmark-mac-${arch}-${version}.${ext}'
+  filesystem: APFS
   contents:
     - x: 410
       y: 240

@@ -1357,6 +1357,13 @@
     "changed": "문서가 변경되었거나 더 이상 편집할 수 없습니다. 현재 버전을 기준으로 변경 사항을 다시 요청하세요.",
     "contextTooSmall": "메시지와 편집기 컨텍스트가 모델의 컨텍스트 한도를 초과합니다.",
     "documentTooLarge": "The open document exceeds the AI sidebar’s document size limit.",
+    "scopeLoading": "모델의 컨텍스트에 들어갈 수 있는 텍스트를 확인하는 중…",
+    "scopeFull": "AI가 문서 전체를 읽을 수 있습니다.",
+    "scopeViewport": "AI는 현재 화면에 보이는 영역 주변의 텍스트만 읽고 편집할 수 있습니다.",
+    "scopeViewportSent": "전송할 때 화면에 보이던 영역 주변의 텍스트만 공유되었습니다.",
+    "scopeOpen": "문서를 열면 화면에 보이는 영역 주변의 텍스트를 공유할 수 있습니다.",
+    "scopeUnavailable": "이 메시지에는 문서 텍스트를 사용할 수 없습니다.",
+    "scopeChanged": "문서 또는 화면에 보이는 영역이 변경되었습니다. 화면이 안정되면 다시 보내세요.",
     "invalidEdits": "제안된 변경 사항과 일치하는 부분을 문서에서 찾을 수 없습니다. 모델에 다시 요청하세요.",
     "invalidThemeEdits": "제안된 테마 변경 사항을 현재 CSS에 적용할 수 없습니다. 모델에 다시 요청하세요.",
     "sendFailed": "메시지를 보내지 못했습니다. 대화를 확인하고 다시 시도하세요."
