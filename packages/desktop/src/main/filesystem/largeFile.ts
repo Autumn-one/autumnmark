@@ -1,4 +1,3 @@
-import { constants as bufferConstants } from 'node:buffer'
 import { createHash, randomUUID } from 'node:crypto'
 import type { BigIntStats } from 'node:fs'
 import { open, realpath, rm, stat, type FileHandle } from 'node:fs/promises'
@@ -6,6 +5,7 @@ import path from 'node:path'
 import iconv from 'iconv-lite'
 import type { DiskBaseline, LineEnding } from '@shared/types/files'
 import {
+  LARGE_FILE_CLIPBOARD_MAX_UNITS,
   LARGE_FILE_PAGE_BYTES, LARGE_FILE_SCAN_PAGES,
   LARGE_FILE_RECOVERY_CHARS,
   LARGE_FILE_SEARCH_CHARS,
@@ -686,8 +686,8 @@ async function writeArchivedPair(
   }
   const commit = async(): Promise<void> => signal.throwIfAborted()
   try {
-    if (!existing) await writeFileChunks(beforePath, original(), commit, 0o600)
-    await writeFileChunks(afterPath, edited, commit, 0o600)
+    if (!existing) await writeFileChunks(beforePath, original(), commit, 0o600, { minimumBytes: source.baseline.sizeBytes })
+    await writeFileChunks(afterPath, edited, commit, 0o600, { minimumBytes: 0 })
     return { status: 'snapshot', before, after }
   } catch (error) {
     if (!existing) await rm(beforePath, { force: true })
@@ -743,7 +743,7 @@ export async function prepareLargeFileEdit(
 }
 
 export async function copyLargeFileRange(
-  source: LargeFileSource, serialized: string, range: BufferedTextRange, maximum = bufferConstants.MAX_STRING_LENGTH
+  source: LargeFileSource, serialized: string, range: BufferedTextRange, maximum = LARGE_FILE_CLIPBOARD_MAX_UNITS
 ): Promise<string | null> {
   const draft = new Map(parseDraft(source, serialized))
   const file = await openSource(source)
@@ -828,12 +828,17 @@ export async function writeLargeFile(
   if (writing.has(key)) throw new Error('Another save is updating this file.')
   writing.add(key)
   try {
-    await writePreservingHardlinks(destination, target => writeFileChunks(target, chunks(), async() => {
-      await verifyTarget?.()
-      const current = await largeFileBaseline(source.pathname)
-      if (current.fileVersion !== (source.baseline.diskVersion ?? source.baseline.fileVersion))
-        throw new Error('The file changed on disk. The edited copy was not written.')
-    }))
+    const minimumBytes = lineEnding ? 0 :
+      Math.max(0, source.baseline.sizeBytes - edits.length * (LARGE_FILE_PAGE_BYTES + 2 * lookahead))
+    await writePreservingHardlinks(destination, async target => {
+      const reserveBytes = target === destination ? 0 : (await stat(destination)).size
+      await writeFileChunks(target, chunks(), async() => {
+        await verifyTarget?.()
+        const current = await largeFileBaseline(source.pathname)
+        if (current.fileVersion !== (source.baseline.diskVersion ?? source.baseline.fileVersion))
+          throw new Error('The file changed on disk. The edited copy was not written.')
+      }, undefined, { minimumBytes, reserveBytes })
+    })
   } finally {
     writing.delete(key)
   }

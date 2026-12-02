@@ -1,5 +1,13 @@
 {
   "largeFile": {
+    "formattedCopyLimit": "Formatierte Kopien sind für Auswahlen außerhalb der aktuellen Ansicht nicht verfügbar. Verwenden Sie „Kopieren“ oder wählen Sie einen kleineren Bereich.",
+    "statisticsUnavailable": "Statistik für das gesamte Dokument nicht verfügbar",
+    "pdfLimit": "Das Dokument überschreitet die Eingabegrenze von {limit} für den PDF-Export.",
+    "pasteLimit": "Der Text in der Zwischenablage überschreitet die Einfügegrenze von {limit}.",
+    "replaceBlockLimit": "Ein Markdown-Block ist für „Alle ersetzen“ zu groß. Wechseln Sie für eine Textersetzung in den Quelltextmodus.",
+    "diskSpace": "Es ist nicht genügend Speicherplatz für das Dokument oder den Rückgängig-Verlauf vorhanden.",
+    "unbufferedOpenLimit": "Das Dokument ist für das Laden ohne Seitenaufteilung zu groß. Prüfen Sie die Dateikodierung.",
+    "clipboardLimit": "Der ausgewählte Text überschreitet das Kopierlimit von {limit}. Wählen Sie einen kleineren Bereich aus und versuchen Sie es erneut.",
     "searchScanning": "Das gesamte Dokument wird durchsucht…",
     "searchRegexScope": "Reguläre Ausdrücke verwenden (Treffer innerhalb einer Zeile)",
     "searchLongLine": "Eine Zeile ist für die Suche mit regulären Ausdrücken zu lang. Verwende eine Textsuche.",
@@ -9,7 +17,7 @@
     "replacementApply": "Ersetzungen werden angewendet…",
     "editLimit": "Speichere die ausstehenden Änderungen, bevor du weiteren Text hinzufügst.",
     "reopen": "Die Datei wurde auf dem Datenträger geändert. Öffne sie erneut, um den aktuellen Stand zu laden.",
-    "exportLimit": "Dieses Dokument ist für einen vollständigen HTML- oder PDF-Export zu groß."
+    "exportLimit": "Das Dokument ist für das gewählte Export- oder Druckformat zu groß."
   },
   "ai": {
     "restartTools": "Starte AutumnMark neu, um vom Modell angeforderte Screenshots zu aktivieren.",
@@ -752,6 +760,35 @@
       "title": "Editor",
       "layout": {
         "title": "Bearbeitungslayout",
+        "topFormatToolbar": "Obere Formatierungsleiste",
+        "topFormatToolbarNote": "Die Leiste ist zunächst eingeklappt. Klicke auf den Pfeil über dem Editor, um sie zu öffnen. Beim Deaktivieren werden Leiste und Pfeil ausgeblendet.",
+        "formatToolbar": {
+          "expand": "Formatierungsleiste ausklappen",
+          "collapse": "Formatierungsleiste einklappen",
+          "close": "Formatierungsleiste schließen",
+          "closed": "Formatierungsleiste geschlossen",
+          "paragraphType": "Blocktyp",
+          "default": "Standard",
+          "mixed": "Uneinheitlich",
+          "custom": "Benutzerdefiniert",
+          "small": "Klein",
+          "large": "Groß",
+          "fontFamily": "Schriftfamilie",
+          "serif": "Mit Serifen",
+          "sansSerif": "Serifenlos",
+          "monospace": "Feste Zeichenbreite",
+          "colors": "Farben",
+          "textColor": "Textfarbe",
+          "backgroundColor": "Hintergrundfarbe",
+          "htmlDisabled": "Aktiviere HTML in den Markdown-Einstellungen, um Farben, Schriftgrößen und Schriftarten zu verwenden.",
+          "Gray": "Grau",
+          "Red": "Rot",
+          "Orange": "Orange",
+          "Yellow": "Gelb",
+          "Green": "Grün",
+          "Blue": "Blau",
+          "Purple": "Violett"
+        },
         "wysiwyg": "WYSIWYG",
         "split": "Geteilte Ansicht",
         "sourcePosition": "Anordnung der Ansichten",
@@ -788,6 +825,13 @@
         "autoCloseBrackets": "Klammern automatisch schließen",
         "autoCompleteMarkdown": "Markdown-Zeichen paarweise ergänzen",
         "autoCloseQuotes": "Anführungszeichen automatisch schließen",
+        "selectAllBehavior": {
+          "title": "Verhalten von „Alles auswählen“",
+          "progressive": "Stufenweise auswählen",
+          "document": "Gesamtes Dokument auswählen (Standard)",
+          "progressiveNote": "Wählt im visuellen Editor erst den aktuellen Inhalt aus. Erneutes Auslösen erweitert die Auswahl.",
+          "documentNote": "Wählt im visuellen Editor das gesamte Dokument auf einmal aus."
+        },
         "copyParagraphNewlines": {
           "title": "Absatzumbrüche beim Kopieren",
           "note": "Steuert den Absatzabstand beim normalen Kopieren, ohne gespeicherte Markdown-Dateien zu ändern. Der alternative Kopier-Kurzbefehl (Standard Strg+Umschalt+C / ⌘⇧C) nutzt stets den anderen Modus.",

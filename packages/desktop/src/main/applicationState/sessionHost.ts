@@ -12,6 +12,8 @@ import type EditorWindow from '../windows/editor'
 import type WindowManager from '../app/windowManager'
 import type { FileOpenOptions } from '../windows/editor'
 import { loadMarkdownFile, loadCliMarkdownFile, writeMarkdownFile } from '../filesystem/markdown'
+import { DocumentFileError } from '../filesystem'
+import type { BufferedPdfSource } from '../filesystem/pdfExport'
 import {
   BufferedMarkdownSyntax, bufferedFileIdentity, findInLargeFile, isBufferedMarkdownEncoding, largeFileBaseline, probeLargeMarkdown, readBufferedExportSnapshot,
   readLargeFilePages, readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, copyLargeFileRange, streamBufferedMarkdown, bufferedOffset,
@@ -582,6 +584,7 @@ export class SessionHost {
         snapshot.documents.push(loaded.document)
         contents.push(loaded.content)
       } catch (error) {
+        if (error instanceof DocumentFileError) this._startupWarning ??= error.message
         log.warn(error)
       }
     }
@@ -654,6 +657,7 @@ export class SessionHost {
         prepared.contents.push(loaded.content)
         snapshot.activeDocumentId = loaded.document.id
       } catch (error) {
+        if (error instanceof DocumentFileError) this._startupWarning ??= error.message
         log.warn(error)
         return
       }
@@ -1681,10 +1685,16 @@ export class SessionHost {
   }
 
   report(error: unknown, windowId?: string): void {
-    log.error('Session recovery operation failed', error)
     const native = windowId
       ? this._editors.get(windowId)?.browserWindow
       : [...this._editors.values()][0]?.browserWindow
+    if (error instanceof DocumentFileError) {
+      log.warn(error)
+      if (native && !native.isDestroyed())
+        native.webContents.send('mt::show-notification', { title: error.message, type: 'error' })
+      return
+    }
+    log.error('Session recovery operation failed', error)
     if (native && !native.isDestroyed())
       native.webContents.send('mt::show-notification', {
         title: t('sideBar.tree.sessionSaveFailed'),
@@ -1697,17 +1707,15 @@ export class SessionHost {
     return [...this._editors.values()].find(editor => editor.browserWindow?.webContents === sender)
   }
 
-  bufferedPdfSource(windowId: string, documentId: string, draft: string): { pathname: string; text: () => AsyncIterable<string> } | undefined {
+  async bufferedPdfSource(windowId: string, documentId: string, draft: string): Promise<BufferedPdfSource | undefined> {
     const document = this._owner().getWindow(windowId)?.documents.find(item => item.id === documentId)
     if (!document?.largeFile) return
     const source = this._largeFileSource(document, this._owner().getDocumentBaseline(documentId))
-    const archive = this._archiveDirectory(documentId)
+    const input = await readArchivedBuffer(source, this._archiveDirectory(documentId), bufferedDraftSnapshot(draft))
     return {
       pathname: document.resource.kind === 'file' ? document.resource.location.path : '',
-      async *text() {
-        const input = await readArchivedBuffer(source, archive, bufferedDraftSnapshot(draft))
-        yield* streamBufferedMarkdown(input, draft)
-      }
+      sizeBytes: input.baseline.sizeBytes,
+      text: () => streamBufferedMarkdown(input, draft)
     }
   }
 

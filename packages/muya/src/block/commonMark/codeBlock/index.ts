@@ -222,7 +222,7 @@ class CodeBlock extends Parent {
         super(muya);
         this.tagName = 'pre';
         this.meta = meta;
-        this.classList = ['mu-code-block', `mu-${meta.type}-code`];
+        this.classList = ['mu-code-block', 'mu-code-panel', `mu-${meta.type}-code`];
         if (meta.fenceChar === '~')
             this.classList.push('mu-tilde-fence');
         if (muya.options.codeBlockLineNumbers)

@@ -167,7 +167,8 @@ test.describe('Edit > Select All (item 169)', () => {
 
   test.beforeAll(async() => {
     const launched = await launchWithMarkdown(
-      'First paragraph alpha.\n\nMiddle paragraph beta.\n\nLast paragraph gamma.\n'
+      'First paragraph alpha.\n\nMiddle paragraph beta.\n\nLast paragraph gamma.\n',
+      { preferences: { selectAllBehavior: 'progressive' } }
     )
     app = launched.app
     page = launched.page
@@ -175,6 +176,24 @@ test.describe('Edit > Select All (item 169)', () => {
 
   test.afterAll(async() => {
     if (app) await app.close()
+  })
+
+  test('Ctrl+A selects the opened document while focus is on the page body', async() => {
+    await expect(page.locator('.editor-component p').last()).toHaveText('Last paragraph gamma.')
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      document.getSelection()?.removeAllRanges()
+    })
+    await expect(page.locator('body')).toBeFocused()
+
+    const window = await app.browserWindow(page)
+    await window.evaluate((win, modifiers) => {
+      win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'A', modifiers })
+      win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'A', modifiers })
+    }, [process.platform === 'darwin' ? 'meta' : 'control'])
+
+    await expect.poll(() => page.evaluate(() => document.getSelection()?.toString()))
+      .toMatch(/First paragraph alpha\.[\s\S]*Last paragraph gamma\./)
   })
 
   test('Select All escalates the selection to the whole WYSIWYG document', async() => {

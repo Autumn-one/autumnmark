@@ -9,7 +9,7 @@ import type { BufferedOutlineHeading, BufferedOutlineStatus } from '@shared/buff
 import type { BufferedReplaceRequest, BufferedReplaceResponse } from '@/services/bufferedReplace.worker'
 import type { DocumentSearchOptions } from '@shared/documentSearch'
 import {
-  BUFFERED_PAGE_END, LARGE_FILE_PAGE_EDIT_CHARS, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_SCAN_PAGES,
+  BUFFERED_PAGE_END, LARGE_FILE_CLIPBOARD_MAX_UNITS, LARGE_FILE_PAGE_EDIT_CHARS, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_SCAN_PAGES,
   bufferedDraftLengthLimit, type BufferedEditRequest, type BufferedEditResult, type BufferedMarkdownContext, type BufferedTextPosition, type BufferedTextRange,
   type LargeFileDraft, type LargeFilePage
 } from '@shared/largeFile'
@@ -69,7 +69,13 @@ type SavedViewport = {
   }
 }
 type Placement = 'top' | 'bottom' | 'anchor'
-type Seek = { page: number; fraction: number; atEnd: boolean }
+type Seek = {
+  page: number
+  fraction: number
+  atEnd: boolean
+  focus?: boolean
+  previousSelection?: { range?: BufferedTextRange; anchor?: BufferedTextPosition }
+}
 type WindowLoadOptions = {
   selection?: { anchor: Anchor; focus: Anchor }
   archive?: { snapshot?: string; patches: Map<number, MarkdownEdit>; draft: string; commit(): void }
@@ -249,16 +255,20 @@ export class LargeFileViewport {
     activeHeading(slug: string | null): void
     customAnchor(anchor: string): void
     searchRevealed(match?: string): void
-    publish(file: IFileState, markdown: string | undefined, partial: boolean): void
+    publish(file: IFileState, markdown: string | undefined, partial: boolean, sizeBytes: number): void
     update(file: IFileState, edits: string): void
     touchMemory(file: IFileState): void
     updateMemory(file: IFileState, markdown: string): void
     remember(file: IFileState, page: number): void
     error(error: unknown): void
+    showClipboardLimit(): void
+    showPasteLimit(): void
+    replaceBlockLimit(): string
     editLimit(): string
   }) {}
 
   get active(): boolean { return !!this._file }
+  get hasDocumentRange(): boolean { return this._documentRange !== undefined }
   get complete(): boolean {
     return this._pages.length > 0 && this._pages.length === this._pages[0].disk.count
   }
@@ -672,9 +682,14 @@ export class LargeFileViewport {
     if (anchor && focus) this._sourceSelection = { anchor, focus }
   }
 
+  canFormatLocalSelection(): boolean {
+    return !this._loading && !this._documentRange && !this._compositionRange
+  }
+
   seek(progress: number, continuingOpen = false): void {
     const count = this._pages[0]?.disk.count
     if (!count) return
+    if (this._seekTarget?.focus) this.takeScrollControl()
     this._stopFollowingEnd()
     if (!this._scrollbarDriven) {
       this._epoch++
@@ -699,7 +714,12 @@ export class LargeFileViewport {
   takeScrollControl(): void {
     this._scrollbarDriven = false
     this._stopFollowingEnd()
-    if (this._seekTarget) {
+    const target = this._seekTarget
+    if (target) {
+      if (target.previousSelection) {
+        this._documentRange = target.previousSelection.range
+        this._documentRangeAnchor = target.previousSelection.anchor
+      }
       this._epoch++
       this._cancelContext()
       this._cancelSeek()
@@ -799,7 +819,7 @@ export class LargeFileViewport {
     const file = this._file
     const target = this._seekTarget
     if (!file || !target) return
-    if (this._scrollWithin(target, file)) {
+    if (!target.focus && this._scrollWithin(target, file)) {
       this._cancelContext()
       this._cancelSeek()
       return
@@ -812,10 +832,10 @@ export class LargeFileViewport {
     if (this._seekBusy) return
     this._seekBusy = true
     try {
-      await this.goTo(target.page, target.atEnd ? 'bottom' : 'top', false, target.fraction, undefined, true)
+      await this.goTo(target.page, target.atEnd ? 'bottom' : 'top', target.focus ?? false, target.fraction, undefined, true)
     } catch (error) {
       if (this._file === file && this._seekTarget === target) {
-        this._cancelSeek()
+        this.takeScrollControl()
         this.port.error(error)
       }
     } finally {
@@ -1564,7 +1584,7 @@ export class LargeFileViewport {
           }
         }
         container.toggleAttribute('data-virtual-document', !this.viewportComplete)
-        this.port.publish(file, this.complete ? markdown : undefined, !this.viewportComplete)
+        this.port.publish(file, this.complete ? markdown : undefined, !this.viewportComplete, diskPages[0].sizeBytes)
         this.port.showSource({
           documentId: file.id, revision: epoch, startsDocument: first === 0 && !range?.startOffset,
           markdown: markdown.slice(startOffset, endOffset), offset: offset - startOffset,
@@ -1602,7 +1622,7 @@ export class LargeFileViewport {
       this._syntheticList = syntheticList.split('\n').length - 1
       container.toggleAttribute('data-virtual-document', !this.viewportComplete)
       container.toggleAttribute('data-buffered-more-below', range.endOffset < markdown.length || last < center.count - 1)
-      this.port.publish(file, this.complete ? markdown : undefined, !this.viewportComplete)
+      this.port.publish(file, this.complete ? markdown : undefined, !this.viewportComplete, diskPages[0].sizeBytes)
       const visibleOffsets = prepared.offsets.slice(range.first, range.end)
       const visibleStates = prepared.state.slice(range.first, range.end)
       if (range.code) {
@@ -1996,31 +2016,57 @@ export class LargeFileViewport {
     const anchor = this._documentRangeAnchor ?? this._selectionOrigin()
     if (!anchor) return
     const boundary = { page, offset: end ? BUFFERED_PAGE_END : 0 }
+    const previous = { range: this._documentRange, anchor: this._documentRangeAnchor }
     this._documentRangeAnchor = anchor
     this._documentRange = end ? { start: anchor, end: boundary } : { start: boundary, end: anchor }
-    void this.goTo(page, end ? 'bottom' : 'top', true)
+    this._goToBoundary(page, end, previous)
+  }
+
+  private _goToBoundary(page: number, end: boolean, previousSelection?: Seek['previousSelection']): void {
+    this._seekTarget = { page, fraction: end ? 1 : 0, atEnd: end, focus: true, previousSelection }
+    this.finishSeek()
   }
 
   clipboard(event: ClipboardEvent): void {
     const range = this._documentRange
     const file = this._file
-    if (!range || !file) return
-    event.preventDefault()
-    event.stopImmediatePropagation()
+    if (!file) return
     if (event.type === 'paste') {
-      const text = event.clipboardData?.getData('text/plain')
-      if (text && !file.readOnly) void this._replaceRange(range, text)
+      if (file.readOnly) return
+      const text = event.clipboardData?.getData('text/plain') ?? ''
+      const htmlUnits = range || text.length > LARGE_FILE_CLIPBOARD_MAX_UNITS ? 0 :
+        event.clipboardData?.getData('text/html').length ?? 0
+      const tooLarge = text.length + htmlUnits > LARGE_FILE_CLIPBOARD_MAX_UNITS
+      if (!range && !tooLarge) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (tooLarge) this.port.showPasteLimit()
+      else if (range && text) void this._replaceRange(range, text)
       return
     }
+    if (!range) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
     const memory = this._memory
     const draft = file.largeFileEdits ?? ''
     const patches = this._patches
-    const copy = memory ? memory.readRange(range, patches).then(text => text !== null && window.electron.clipboard.writeText(text)) :
-      ipc().invoke('mt::large-file::copy-range', file.id, draft, range)
-    void copy.then(copied => {
-      if (!copied) throw new Error('The selection is too large for the text clipboard')
-      if (event.type === 'cut' && this._file === file && this._patches === patches && this._documentRange === range && !file.readOnly)
-        return this._replaceRange(range, '')
+    const copy = memory
+      ? memory.readRange(range, patches, LARGE_FILE_CLIPBOARD_MAX_UNITS).then(async(text) => {
+        if (text === null) return false
+        const written = await window.electron.clipboard.writeText(text)
+        if (!written) throw new Error('Could not write text to the clipboard.')
+        return true
+      })
+      : ipc().invoke('mt::large-file::copy-range', file.id, draft, range)
+    void copy.then(async(copied) => {
+      if (this._file !== file) return
+      if (!copied) {
+        this.port.showClipboardLimit()
+        return
+      }
+      if (event.type === 'cut' && this._patches === patches && this._documentRange === range && !file.readOnly) {
+        await this._replaceRange(range, '')
+      }
     }).catch(error => { if (file === this._file) this.port.error(error) })
   }
 
@@ -2107,7 +2153,10 @@ export class LargeFileViewport {
           cancel = () => reject(signal.reason)
           signal.addEventListener('abort', cancel, { once: true })
           worker.onmessage = (event: MessageEvent<BufferedReplaceResponse>) => {
-            if ('error' in event.data) reject(new Error(event.data.error))
+            if ('error' in event.data) {
+              const message = event.data.error === 'block-too-large' ? this.port.replaceBlockLimit() : event.data.error
+              reject(new Error(message))
+            }
             else resolve(event.data)
           }
           worker.onerror = event => reject(new Error(event.message || 'The replacement worker stopped'))
@@ -2351,7 +2400,7 @@ export class LargeFileViewport {
       if (event.shiftKey) this._extendRange(end, end ? count - 1 : 0)
       else {
         this.dismissRange()
-        void this.goTo(end ? count - 1 : 0, end ? 'bottom' : 'top', true)
+        this._goToBoundary(end ? count - 1 : 0, end)
       }
     } else if (event.key.toLowerCase() === 'z' || event.key.toLowerCase() === 'y') {
       event.preventDefault()
@@ -2451,7 +2500,10 @@ export class LargeFileViewport {
       this._recordEdit(changes, typingBase, rendered)
       this._pages = this._pages.map((page, index) => visiblePage(page.disk, updated[index]))
       if (range && rangeEdit) range.endOffset = rangeEdit.endOffset
-      this.port.publish(file, this.complete ? this._pages.map(page => page.normalized).join('') : undefined, !this.viewportComplete)
+      this.port.publish(
+        file, this.complete ? this._pages.map(page => page.normalized).join('') : undefined,
+        !this.viewportComplete, this._pages[0].disk.sizeBytes
+      )
       if (this._source) this.port.updateSource(rendered)
       else this._rendered = rendered
       if (changes.length) this._positionsReusable = false

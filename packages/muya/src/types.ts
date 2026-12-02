@@ -63,6 +63,7 @@ export interface IMuyaOptions {
     githubAlerts: boolean;
     fancyLists: boolean;
     softNewlineAsSpace: boolean;
+    selectAllBehavior: 'progressive' | 'document';
     copyParagraphNewlines: 'double' | 'single';
     autoMoveCheckedToEnd: boolean;
     disableHtml: boolean;

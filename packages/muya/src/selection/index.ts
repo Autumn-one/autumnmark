@@ -746,7 +746,7 @@ class Selection {
     selectAll(): void {
         if (this.type === SelectionType.IMAGE)
             this.clear();
-        if (this._muya.isReadOnly) {
+        if (this._muya.isReadOnly || this._muya.options.selectAllBehavior === 'document') {
             this._table.clear();
             this._text.selectAllContent();
             this.syncTextSelection();

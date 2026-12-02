@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { themeCatalogBase } from '../../src/shared/themeCatalog'
-import { expectNoRendererErrors, getMarkdownContent, launchWithMarkdown, sendIpcToRenderer } from './helpers'
+import { expectNoRendererErrors, getMarkdownContent, launchElectron, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
 const openSettings = async(app: ElectronApplication, editor: Page): Promise<Page> => {
   const opened = app.waitForEvent('window')
@@ -131,6 +131,50 @@ test('the full settings window indexes searchable controls without renderer exce
     const settings = await openSettings(app, page)
     await settings.locator('.pref-sidebar input').fill('auto')
     await expect(settings.locator('.pref-autocomplete li').first()).toBeVisible()
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('Select All defaults to the entire visual document and can switch to progressive selection', async() => {
+  const markdown = 'Opening paragraph.\n\n| Header |\n| --- |\n| Table contents |\n\nClosing paragraph.\n'
+  const { app, page } = await launchElectron([], {
+    preferences: { language: 'zh-CN', autoSave: false },
+    suppressErrorDialog: true
+  })
+  try {
+    const editor = await app.browserWindow(page)
+    const selectAll = () => editor.evaluate((win, modifiers) => {
+      win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'A', modifiers })
+      win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'A', modifiers })
+    }, [process.platform === 'darwin' ? 'meta' : 'control'])
+    const selection = () => page.evaluate(() => document.getSelection()?.toString())
+    const wholeDocument = /Opening paragraph\.[\s\S]*Table contents[\s\S]*Closing paragraph\./
+
+    await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, markdown)
+    await page.getByText('Table contents', { exact: true }).click()
+    await selectAll()
+    await expect.poll(selection).toMatch(wholeDocument)
+
+    const settings = await openSettings(app, page)
+    await settings.locator('.pref-sidebar input').fill('Ctrl+A')
+    await settings.locator('.pref-autocomplete li').filter({ hasText: '全选行为' }).click()
+    const behavior = settings.locator('#setting-selectAllBehavior')
+    await expect(behavior.locator('kbd')).toHaveText(process.platform === 'darwin' ? '⌘A' : 'Ctrl+A')
+    await expect(behavior).toContainText('直接全选文档（默认）')
+    await behavior.locator('.el-select__wrapper').click()
+    await settings.getByRole('option', { name: '逐级选择', exact: true }).click()
+    await expect(behavior.locator('.notes')).toHaveText('在可视化编辑区先选中当前内容，再按可扩大选区。')
+    await expect.poll(() => preferences(app)).toMatchObject({ selectAllBehavior: 'progressive' })
+    await closeSettings(app, settings)
+
+    await editor.evaluate(win => win.focus())
+    await page.getByText('Opening paragraph.', { exact: true }).click()
+    await selectAll()
+    await expect.poll(selection).toBe('Opening paragraph.')
+    await selectAll()
+    await expect.poll(selection).toMatch(wholeDocument)
     await expectNoRendererErrors(app)
   } finally {
     await app.close()

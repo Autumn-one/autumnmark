@@ -1,5 +1,13 @@
 {
   "largeFile": {
+    "formattedCopyLimit": "現在の表示範囲を超える選択には、書式付きコピーを使用できません。通常のコピーを使うか、選択範囲を小さくしてください。",
+    "statisticsUnavailable": "文書全体の統計は未集計です",
+    "pdfLimit": "文書が PDF 書き出しの入力上限（{limit}）を超えています。",
+    "pasteLimit": "クリップボードのテキストが貼り付けの上限（{limit}）を超えています。",
+    "replaceBlockLimit": "Markdown ブロックが大きすぎるため、すべて置換できません。プレーンテキストの置換にはソースモードをお使いください。",
+    "diskSpace": "文書または取り消し履歴を保存するためのディスク空き容量が不足しています。",
+    "unbufferedOpenLimit": "文書が大きすぎるため、ページ分割せずに読み込めません。ファイルの文字コードを確認してください。",
+    "clipboardLimit": "選択したテキストがコピーの上限（{limit}）を超えています。選択範囲を小さくして、もう一度お試しください。",
     "searchScanning": "文書全体を検索中…",
     "searchRegexScope": "正規表現を使用（行単位で照合）",
     "searchLongLine": "正規表現で検索するには長すぎる行があります。通常のテキスト検索を使用してください。",
@@ -9,7 +17,7 @@
     "replacementApply": "置換を適用中…",
     "editLimit": "テキストを追加する前に、未保存の変更を保存してください。",
     "reopen": "ディスク上のファイルが変更されました。開き直して現在のバージョンを読み込んでください。",
-    "exportLimit": "ファイルが大きすぎるため、文書全体を HTML または PDF に書き出せません。"
+    "exportLimit": "文書が大きすぎるため、選択した形式で書き出しまたは印刷できません。"
   },
   "ai": {
     "restartTools": "AutumnMark を再起動してモデルによるスクリーンショット取得を有効にしてください。",
@@ -752,6 +760,35 @@
       "title": "エディタ",
       "layout": {
         "title": "編集レイアウト",
+        "topFormatToolbar": "上部の書式ツールバー",
+        "topFormatToolbarNote": "初期状態では折りたたまれています。エディター上部の矢印をクリックすると展開できます。この設定をオフにするとツールバーと矢印が非表示になります。",
+        "formatToolbar": {
+          "expand": "書式ツールバーを展開",
+          "collapse": "書式ツールバーを折りたたむ",
+          "close": "書式ツールバーを閉じる",
+          "closed": "書式ツールバーを閉じました",
+          "paragraphType": "ブロックの種類",
+          "default": "既定",
+          "mixed": "混在",
+          "custom": "カスタム",
+          "small": "小",
+          "large": "大",
+          "fontFamily": "フォント",
+          "serif": "セリフ",
+          "sansSerif": "サンセリフ",
+          "monospace": "等幅",
+          "colors": "色",
+          "textColor": "文字色",
+          "backgroundColor": "背景色",
+          "htmlDisabled": "文字色、サイズ、フォントを変更するには Markdown 設定で HTML を有効にしてください。",
+          "Gray": "灰色",
+          "Red": "赤",
+          "Orange": "オレンジ",
+          "Yellow": "黄",
+          "Green": "緑",
+          "Blue": "青",
+          "Purple": "紫"
+        },
         "wysiwyg": "WYSIWYG",
         "split": "分割表示",
         "sourcePosition": "ペインの配置",
@@ -788,6 +825,13 @@
         "autoCloseBrackets": "括弧を自動で閉じる",
         "autoCompleteMarkdown": "Markdown 記号のペアを自動補完",
         "autoCloseQuotes": "引用符を自動で閉じる",
+        "selectAllBehavior": {
+          "title": "すべて選択の動作",
+          "progressive": "段階的に選択",
+          "document": "文書全体を選択（既定）",
+          "progressiveNote": "ビジュアルエディターで現在の内容を先に選択し、繰り返すたびに選択範囲を広げます。",
+          "documentNote": "ビジュアルエディターで文書全体を一度に選択します。"
+        },
         "copyParagraphNewlines": {
           "title": "コピー時の段落改行",
           "note": "通常のコピー時の段落間隔を設定します。保存される Markdown ファイルには影響しません。別モードのコピーショートカット（既定 Ctrl+Shift+C / ⌘⇧C）は常にもう一方のモードを使用します。",

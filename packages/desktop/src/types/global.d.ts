@@ -51,6 +51,7 @@ declare global {
     readImageInput(kind?: 'video'): Promise<ClipboardImageInput>
     writeText(text: string): Promise<boolean>
     readText(): Promise<string>
+    readPasteText(): Promise<string | null>
     guessFilePath(): Promise<string | null>
     writeImage(bytes: Uint8Array, options?: ClipboardImageWriteOptions): Promise<boolean>
     beginImageCopy(marker?: string): Promise<number | null>

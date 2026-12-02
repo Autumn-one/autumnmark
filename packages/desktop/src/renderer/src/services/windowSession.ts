@@ -279,10 +279,13 @@ class WindowSession {
     )
     if (document.largeFile) {
       file.largeFileEdits = markdown
-      if (document.content.kind === 'disk' && document.content.baseline.exists)
+      if (document.content.kind === 'disk' && document.content.baseline.exists) {
         file.largeFileVersion = document.content.baseline.fileVersion
-      else if (document.bufferedBase) file.largeFileVersion = document.bufferedBase.baseline.fileVersion
-      else if (markdown && document.content.kind === 'recovery') {
+        file.largeFileSizeBytes = document.content.baseline.sizeBytes
+      } else if (document.bufferedBase) {
+        file.largeFileVersion = document.bufferedBase.baseline.fileVersion
+        file.largeFileSizeBytes = document.bufferedBase.baseline.sizeBytes
+      } else if (markdown && document.content.kind === 'recovery') {
         try {
           const draft = JSON.parse(markdown) as { version?: unknown } | null
           if (typeof draft?.version === 'string') file.largeFileVersion = draft.version
@@ -381,9 +384,8 @@ class WindowSession {
     await this._restoreActiveView()
     if (initialized.startupWarning)
       notice.notify({
-        title: t('sideBar.tree.unavailableFolder'),
-        type: 'warning',
-        message: initialized.startupWarning
+        title: initialized.startupWarning,
+        type: 'warning'
       })
     if (initialized.persistenceAvailable === false)
       this._failure(new Error('Recovery storage unavailable'))
@@ -627,6 +629,7 @@ class WindowSession {
     file.largeFileEdits = ''
     file.bufferedSaveProjection = undefined
     file.largeFileVersion = document.content.baseline.fileVersion
+    file.largeFileSizeBytes = document.content.baseline.sizeBytes
   }
 
   private async _reloadBuffer(file: IFileState, version: string): Promise<void> {
@@ -655,6 +658,7 @@ class WindowSession {
     file.diskMissing = false
     const disk = result.document.content
     if (result.document.largeFile && disk.kind === 'disk' && disk.baseline.exists) {
+      file.largeFileSizeBytes = disk.baseline.sizeBytes
       const changedVersion = file.largeFileVersion !== disk.baseline.fileVersion
       if (!changedVersion && file.largeFileEdits) return
       file.largeFileEdits = ''

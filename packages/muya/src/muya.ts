@@ -13,6 +13,7 @@ import type { TSelectionState } from './selection/types';
 import type { ITocItem } from './state/getTOC';
 import type { IBulletListState, IOrderListState, ITableState, ITaskListState, TState } from './state/types';
 import type { IDocumentContext, IMuyaOptions, Nullable } from './types';
+import type { InlineStyleProperty, TInlineStyleSelection } from './utils/colorSpan';
 import Format from './block/base/format';
 import { canTurnInto, insertBlockBelowByLabel, insertFrontMatterAtStart, replaceBlockByLabel } from './block/blockTransforms';
 import { getHeadingFoldState, revealBlock, setHeadingFoldState } from './block/folding';
@@ -634,6 +635,36 @@ export class Muya {
             Math.max(anchor.offset, focus.offset),
             true,
         );
+    }
+
+    getInlineStyleSelection(): TInlineStyleSelection | null {
+        const range = this._inlineStyleRange();
+        return range ? range.block.inlineStylesInRange(range.start, range.end) : null;
+    }
+
+    setInlineStyle(property: InlineStyleProperty, value: string | null): void {
+        if (!this.canMutate || this.editor.isComposing)
+            return;
+        const range = this._inlineStyleRange();
+        if (range)
+            this.transact(() => range.block.setInlineStyle(property, value, range.start, range.end, range.reversed));
+    }
+
+    private _inlineStyleRange() {
+        if (this.options.disableHtml)
+            return null;
+        const selection = this.editor.selection.getTextSelection();
+        if (!selection || selection.isCollapsed || !selection.isSelectionInSameBlock)
+            return null;
+        const { anchor, focus } = selection;
+        const block = anchor.block;
+        if (!(block instanceof Format))
+            return null;
+
+        const body = this._headingBodyRange(block);
+        const start = Math.max(Math.min(anchor.offset, focus.offset), body?.start ?? 0);
+        const end = Math.min(Math.max(anchor.offset, focus.offset), body?.end ?? block.text.length);
+        return start < end ? { block, start, end, reversed: anchor.offset > focus.offset } : null;
     }
 
     private _formatAcrossBlocks(type: string) {
@@ -1334,11 +1365,19 @@ export class Muya {
      * `table`, `front-matter`, `ul-bullet`/`ol-order`/`ul-task`,
      * `loose-list-item`, `reset-to-paragraph`, and the diagram types.
      */
-    updateParagraph(type: string) {
-        return this.transact(() => this._updateParagraph(type));
+    canConvertParagraph(type: string): boolean {
+        const block = this._immediateBlockAtCursor();
+        const label = PARAGRAPH_LABEL_MAP[type];
+        if (!block || !label || WHOLE_BLOCK_NAMES.has(block.blockName))
+            return false;
+        return (label.endsWith('-list') && !!this._closestListAtCursor()) || canTurnInto(block, label);
     }
 
-    private _updateParagraph(type: string) {
+    updateParagraph(type: string, { toggle = true } = {}) {
+        return this.transact(() => this._updateParagraph(type, toggle));
+    }
+
+    private _updateParagraph(type: string, toggle: boolean) {
         if (!this.canMutate)
             return;
         const block = this._outmostBlockAtCursor();
@@ -1389,8 +1428,11 @@ export class Muya {
         if (label === 'paragraph')
             return this._convertLeafToParagraph();
 
-        if (this._toggleIfActive(label))
-            return;
+        if (toggle) {
+            const toggled = this._toggleIfActive(label);
+            if (toggled)
+                return;
+        }
 
         if (label.endsWith('-list')) {
             const list = this._closestListAtCursor();

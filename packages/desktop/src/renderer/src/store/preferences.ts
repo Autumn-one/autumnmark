@@ -40,6 +40,7 @@ export interface PreferencesState {
   showPandocConvert: boolean
 
   editorLayout: UserPreferences['editorLayout']
+  showTopFormatToolbar: boolean
   splitSourcePosition: UserPreferences['splitSourcePosition']
   splitPreviewHighlight: boolean
   splitPreviewHighlightStyle: UserPreferences['splitPreviewHighlightStyle']
@@ -77,6 +78,7 @@ export interface PreferencesState {
   imageRelativeDirectoryName: string
   hideLinkPopup: boolean
   autoCheck: boolean
+  selectAllBehavior: UserPreferences['selectAllBehavior']
   copyParagraphNewlines: UserPreferences['copyParagraphNewlines']
 
   preferLooseListItem: boolean
@@ -183,6 +185,7 @@ export const usePreferencesStore = defineStore('preferences', {
     showPandocConvert: false,
 
     editorLayout: 'wysiwyg',
+    showTopFormatToolbar: true,
     splitSourcePosition: 'left',
     splitPreviewHighlight: true,
     splitPreviewHighlightStyle: 'edge',
@@ -220,6 +223,7 @@ export const usePreferencesStore = defineStore('preferences', {
     imageRelativeDirectoryName: 'assets',
     hideLinkPopup: false,
     autoCheck: false,
+    selectAllBehavior: 'document',
     copyParagraphNewlines: 'double',
 
     preferLooseListItem: true,

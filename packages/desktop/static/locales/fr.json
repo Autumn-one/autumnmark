@@ -1,5 +1,13 @@
 {
   "largeFile": {
+    "formattedCopyLimit": "La copie mise en forme est indisponible pour une sélection qui dépasse la vue actuelle. Utilisez Copier ou sélectionnez un passage plus court.",
+    "statisticsUnavailable": "Statistiques du document entier indisponibles",
+    "pdfLimit": "Le document dépasse la limite de {limit} pour l’exportation en PDF.",
+    "pasteLimit": "Le texte du presse-papiers dépasse la limite de {limit} pour le collage.",
+    "replaceBlockLimit": "Un bloc Markdown est trop volumineux pour Tout remplacer. Passez en mode source pour remplacer du texte brut.",
+    "diskSpace": "L’espace disque disponible ne permet pas d’enregistrer le document ou son historique d’annulation.",
+    "unbufferedOpenLimit": "Le document est trop volumineux pour être chargé sans pagination. Vérifiez son encodage.",
+    "clipboardLimit": "Le texte sélectionné dépasse la limite de copie de {limit}. Sélectionnez une portion de texte plus courte et réessayez.",
     "searchScanning": "Recherche dans tout le document…",
     "searchRegexScope": "Utiliser les expressions régulières (correspondances sur une seule ligne)",
     "searchLongLine": "Une ligne est trop longue pour la recherche par expression régulière. Utilisez une recherche textuelle.",
@@ -9,7 +17,7 @@
     "replacementApply": "Application des remplacements…",
     "editLimit": "Enregistrez les modifications en cours avant de continuer à ajouter du texte.",
     "reopen": "Le fichier a changé sur le disque. Rouvrez-le pour charger la version actuelle.",
-    "exportLimit": "Ce document est trop volumineux pour être exporté intégralement en HTML ou PDF."
+    "exportLimit": "Le document est trop volumineux pour le format d’exportation ou d’impression choisi."
   },
   "ai": {
     "restartTools": "Redémarrez AutumnMark pour activer les captures à la demande du modèle.",
@@ -752,6 +760,35 @@
       "title": "Éditeur",
       "layout": {
         "title": "Disposition de l’éditeur",
+        "topFormatToolbar": "Barre de mise en forme supérieure",
+        "topFormatToolbarNote": "Elle est repliée par défaut. Cliquez sur la flèche au-dessus de l’éditeur pour la déployer. Désactivez cette option pour masquer la barre et la flèche.",
+        "formatToolbar": {
+          "expand": "Déployer la barre de mise en forme",
+          "collapse": "Replier la barre de mise en forme",
+          "close": "Fermer la barre de mise en forme",
+          "closed": "Barre de mise en forme fermée",
+          "paragraphType": "Type de bloc",
+          "default": "Par défaut",
+          "mixed": "Mixte",
+          "custom": "Personnalisé",
+          "small": "Petit",
+          "large": "Grand",
+          "fontFamily": "Police",
+          "serif": "Avec empattements",
+          "sansSerif": "Sans empattements",
+          "monospace": "Chasse fixe",
+          "colors": "Couleurs",
+          "textColor": "Couleur du texte",
+          "backgroundColor": "Couleur d’arrière-plan",
+          "htmlDisabled": "Activez le HTML dans les réglages Markdown pour utiliser les couleurs, les tailles et les polices de texte.",
+          "Gray": "Gris",
+          "Red": "Rouge",
+          "Orange": "Orange",
+          "Yellow": "Jaune",
+          "Green": "Vert",
+          "Blue": "Bleu",
+          "Purple": "Violet"
+        },
         "wysiwyg": "WYSIWYG",
         "split": "Vue scindée",
         "sourcePosition": "Ordre des volets",
@@ -788,6 +825,13 @@
         "autoCloseBrackets": "Fermeture automatique des crochets",
         "autoCompleteMarkdown": "Compléter les paires de marqueurs Markdown",
         "autoCloseQuotes": "Fermeture automatique des guillemets",
+        "selectAllBehavior": {
+          "title": "Comportement de Tout sélectionner",
+          "progressive": "Sélection progressive",
+          "document": "Sélectionner tout le document (par défaut)",
+          "progressiveNote": "Dans l’éditeur visuel, sélectionne d’abord le contenu actuel, puis étend la sélection à chaque utilisation.",
+          "documentNote": "Sélectionne tout le document dans l’éditeur visuel en une seule fois."
+        },
         "copyParagraphNewlines": {
           "title": "Sauts de paragraphe lors de la copie",
           "note": "Définit l’espacement des paragraphes pour la copie normale sans modifier les fichiers Markdown enregistrés. Le raccourci alternatif (par défaut Ctrl+Maj+C / ⌘⇧C) utilise toujours l’autre mode.",

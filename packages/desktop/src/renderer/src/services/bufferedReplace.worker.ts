@@ -8,6 +8,7 @@ import { buildRegexValue, createStringMatcher } from '@muyajs/core/utils/search'
 import { applyMarkdownEdits, type MarkdownEdit } from '@shared/markdownEdits'
 import { mapCanonicalOffset, textChanges } from '@shared/reversibleText'
 import { completedMarkdownBlocks } from '@shared/markdownBlockCut'
+import { LARGE_FILE_REPLACE_BLOCK_MAX_UNITS } from '@shared/largeFile'
 
 export type BufferedReplaceRequest =
   | { type: 'page'; text: string }
@@ -99,7 +100,13 @@ worker.onmessage = ({ data }: MessageEvent<BufferedReplaceRequest>) => {
       return
     }
     if (!scan) throw new Error('Missing replacement settings')
-    if (data.type === 'page') pending += data.text
+    if (data.type === 'page') {
+      if (pending.length + data.text.length > LARGE_FILE_REPLACE_BLOCK_MAX_UNITS) {
+        worker.postMessage({ error: 'block-too-large' } satisfies BufferedReplaceResponse)
+        return
+      }
+      pending += data.text
+    }
     const result = prepare(pending, scan, data.type === 'prepare')
     consumed += result.completed
     pending = pending.slice(result.completed)

@@ -1,5 +1,13 @@
 {
   "largeFile": {
+    "formattedCopyLimit": "La copia formattata non è disponibile per selezioni oltre la vista corrente. Usa Copia o seleziona un brano più breve.",
+    "statisticsUnavailable": "Statistiche dell’intero documento non disponibili",
+    "pdfLimit": "Il documento supera il limite di {limit} per l’esportazione in PDF.",
+    "pasteLimit": "Il testo negli appunti supera il limite di {limit} per l’incollaggio.",
+    "replaceBlockLimit": "Un blocco Markdown è troppo grande per Sostituisci tutto. Passa alla modalità sorgente per sostituire testo semplice.",
+    "diskSpace": "Lo spazio su disco non è sufficiente per salvare il documento o la cronologia di annullamento.",
+    "unbufferedOpenLimit": "Il documento è troppo grande per essere caricato senza paginazione. Controlla la codifica del file.",
+    "clipboardLimit": "Il testo selezionato supera il limite di copia di {limit}. Seleziona una porzione di testo più piccola e riprova.",
     "searchScanning": "Ricerca in tutto il documento…",
     "searchRegexScope": "Usa espressioni regolari (corrispondenze all’interno di ogni riga)",
     "searchLongLine": "Una riga è troppo lunga per la ricerca con espressioni regolari. Usa una ricerca testuale.",
@@ -9,7 +17,7 @@
     "replacementApply": "Applicazione delle sostituzioni…",
     "editLimit": "Salva le modifiche in sospeso prima di aggiungere altro testo.",
     "reopen": "Il file è cambiato sul disco. Riaprilo per caricare la versione corrente.",
-    "exportLimit": "Il documento è troppo grande per un’esportazione completa in HTML o PDF."
+    "exportLimit": "Il documento è troppo grande per il formato di esportazione o stampa selezionato."
   },
   "ai": {
     "restartTools": "Riavvia AutumnMark per attivare le schermate richieste dal modello.",
@@ -752,6 +760,35 @@
       "title": "Editor",
       "layout": {
         "title": "Layout di modifica",
+        "topFormatToolbar": "Barra di formattazione superiore",
+        "topFormatToolbarNote": "La barra è inizialmente compressa. Fai clic sulla freccia sopra l’editor per espanderla. Disattiva l’opzione per nascondere la barra e la freccia.",
+        "formatToolbar": {
+          "expand": "Espandi la barra di formattazione",
+          "collapse": "Comprimi la barra di formattazione",
+          "close": "Chiudi la barra di formattazione",
+          "closed": "Barra di formattazione chiusa",
+          "paragraphType": "Tipo di blocco",
+          "default": "Predefinito",
+          "mixed": "Misto",
+          "custom": "Personalizzato",
+          "small": "Piccolo",
+          "large": "Grande",
+          "fontFamily": "Famiglia di caratteri",
+          "serif": "Con grazie",
+          "sansSerif": "Senza grazie",
+          "monospace": "Monospaziato",
+          "colors": "Colori",
+          "textColor": "Colore del testo",
+          "backgroundColor": "Colore di sfondo",
+          "htmlDisabled": "Abilita HTML nelle impostazioni Markdown per usare colori, dimensioni e famiglie di caratteri.",
+          "Gray": "Grigio",
+          "Red": "Rosso",
+          "Orange": "Arancione",
+          "Yellow": "Giallo",
+          "Green": "Verde",
+          "Blue": "Blu",
+          "Purple": "Viola"
+        },
         "wysiwyg": "WYSIWYG",
         "split": "Vista divisa",
         "sourcePosition": "Ordine dei riquadri",
@@ -788,6 +825,13 @@
         "autoCloseBrackets": "Chiusura automatica delle parentesi",
         "autoCompleteMarkdown": "Completamento delle coppie di marcatori Markdown",
         "autoCloseQuotes": "Chiusura automatica delle virgolette",
+        "selectAllBehavior": {
+          "title": "Comportamento di Seleziona tutto",
+          "progressive": "Selezione progressiva",
+          "document": "Seleziona tutto il documento (predefinito)",
+          "progressiveNote": "Nell’editor visuale seleziona prima il contenuto corrente, poi estende la selezione a ogni utilizzo.",
+          "documentNote": "Seleziona tutto il documento nell’editor visuale in un solo passaggio."
+        },
         "copyParagraphNewlines": {
           "title": "Interruzioni di paragrafo durante la copia",
           "note": "Controlla la spaziatura dei paragrafi nella copia normale senza modificare i file Markdown salvati. La scorciatoia alternativa (predefinita Ctrl+Maiusc+C / ⌘⇧C) usa sempre l’altra modalità.",

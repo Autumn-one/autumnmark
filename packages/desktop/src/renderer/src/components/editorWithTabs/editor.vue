@@ -157,6 +157,7 @@ import MediaViewer from '../mediaViewer/index.vue'
 import bus from '@/bus'
 import { DEFAULT_EDITOR_FONT_FAMILY, DEFAULT_CODE_FONT_FAMILY } from '@/config'
 import notice from '@/services/notification'
+import { readPasteText, showDocumentWarning, showPasteLimit } from '@/services/documentWarning'
 import { beforeImageDrop } from '@/services/imageDrop'
 import Printer from '@/services/printService'
 import { SpellcheckerLanguageCommand } from '@/commands'
@@ -180,6 +181,7 @@ import {
 import { findActiveHeadingSlug, type HeadingPosition } from '@/util/findActiveHeading'
 import type { BeginOutlineMove } from '@/util/outlineMove'
 import type { HeadingLinkRequest } from '@/util/headingLinks'
+import { applyToolbarAction, readToolbarState, type ToolbarAction } from './formatToolbarCommands'
 import { addCommonStyle, setEditorWidth } from '@/util/theme'
 import { isDarkThemeId, resolveMermaidTheme } from 'common/theme'
 import { usePreferencesStore } from '@/store/preferences'
@@ -188,6 +190,7 @@ import {
   pruneSourceHistory
 } from '../../services/documentMode'
 import { applyMarkdownEdits, type EditMarkdown } from '@shared/markdownEdits'
+import { LARGE_FILE_CLIPBOARD_LIMIT_MIB } from '@shared/largeFile'
 import type { IFileState } from '@shared/types/files'
 import { usesMarkdownViewport } from '@shared/types/files'
 import { popupContextMenu, type ContextMenuItem } from '../../contextMenu/popupMenu'
@@ -238,6 +241,7 @@ const props = defineProps<{
   textDirection: string
   platform?: string
   suspended?: boolean
+  formatToolbarExpanded?: boolean
 }>()
 
 const preferencesStore = usePreferencesStore()
@@ -280,6 +284,7 @@ const {
   hideQuickInsertHint,
   hideLinkPopup,
   autoCheck,
+  selectAllBehavior,
   copyParagraphNewlines,
   editorLineWidth,
   compactMode,
@@ -411,7 +416,7 @@ const largeViewport = new LargeFileViewport({
     } else updateSearchSelection(() => muya.search(bufferedSearchQuery, { ...bufferedSearchOptions, selectHighlight: false }))
     scrollToSearchResult()
   },
-  publish: (file, markdown, partial) => editorStore.UPDATE_BUFFERED_DOCUMENT_VIEW(file.id, markdown, partial),
+  publish: (file, markdown, partial, sizeBytes) => editorStore.UPDATE_BUFFERED_DOCUMENT_VIEW(file.id, markdown, partial, sizeBytes),
   update: (file, edits) => editorStore.UPDATE_LARGE_FILE_EDITS(file.id, edits),
   touchMemory: file => editorStore.MARK_MEMORY_BUFFER_DIRTY(file.id),
   updateMemory: (file, markdown) => editorStore.LISTEN_FOR_CONTENT_CHANGE({
@@ -419,6 +424,11 @@ const largeViewport = new LargeFileViewport({
   }),
   remember: (file, page) => editorStore.UPDATE_LARGE_FILE_PAGE(file.id, page),
   error: cause => { void notice.notify({ title: cause instanceof Error ? cause.message : String(cause), type: 'error' }) },
+  showClipboardLimit() {
+    showDocumentWarning(t('menu.edit.copy'), t('largeFile.clipboardLimit', { limit: `${LARGE_FILE_CLIPBOARD_LIMIT_MIB} MiB` }))
+  },
+  showPasteLimit,
+  replaceBlockLimit: () => t('largeFile.replaceBlockLimit'),
   editLimit: () => t('largeFile.editLimit')
 })
 
@@ -484,10 +494,13 @@ const showReadingContextMenu = ({ event, href, image }: { event: MouseEvent; hre
     : t('menu.edit.copyAsSingleNewline')
   const items = [
     { label: t('menu.edit.copy'), enabled: hasSelection, click: () => document.execCommand('copy') },
-    { label: alternateCopyLabel, enabled: hasSelection, click: () => muya.copyWithAlternateNewlines() },
-    { label: t('menu.edit.copyAsRich'), enabled: hasSelection, click: () => muya.copyAsRich() },
-    { label: t('menu.edit.copyAsHtml'), enabled: hasSelection, click: () => muya.copyAsHtml() },
-    { label: t('menu.edit.selectAll'), click: () => muya.selectAll() },
+    { label: alternateCopyLabel, enabled: hasSelection, click: () => handleCopyPaste('copyAlternateNewlines') },
+    { label: t('menu.edit.copyAsRich'), enabled: hasSelection, click: () => handleCopyPaste('copyAsRich') },
+    { label: t('menu.edit.copyAsHtml'), enabled: hasSelection, click: () => handleCopyPaste('copyAsHtml') },
+    { label: t('menu.edit.selectAll'), click: () => {
+      const selected = largeViewport.selectDocument()
+      if (!selected) muya.selectAll()
+    } },
     ...(href ? [{ label: t('readingMode.copyLink'), click: () => window.electron.clipboard.writeText(href) }] : []),
     ...(image ? [{ label: t('readingMode.viewImage'), click: () => mediaViewer.value?.openImage(image) }] : [])
   ]
@@ -551,8 +564,34 @@ const canActivateImmediately = (file: IFileState): boolean => {
 const prepareTabActivation: PrepareTabActivation = (file, isPending) =>
   prewarmScheduler?.prepareForActivation(file, isPending)
 
+function formatToolbarTarget() {
+  const muya = editor.value
+  if (!muya || props.suspended || sourceCode.value || muya.isReadOnly || muya.editor.isComposing ||
+      currentFile.value?.id !== renderedDocumentId) return
+  return muya
+}
+
+const formatToolbarState = computed(() => {
+  if (!props.formatToolbarExpanded || !selectionChange.value) return null
+  const muya = formatToolbarTarget()
+  return muya ? readToolbarState(muya) : null
+})
+
+function runFormatToolbarAction(action: ToolbarAction): void {
+  const muya = formatToolbarTarget()
+  if (!muya) return
+  muya.flush()
+  applyToolbarAction(muya, action)
+}
+
+watch(() => props.formatToolbarExpanded, expanded => {
+  if (expanded) editor.value?.hideAllFloatTools()
+})
+
 defineExpose({
   canActivateImmediately, prepareTabActivation, drawingInsertion, editMarkdown, readMarkdown, updateEmbeddedDrawing,
+  formatToolbarState, runFormatToolbarAction,
+  canFormatViewportSelection: () => largeViewport.canFormatLocalSelection(),
   readChatMarkdown: largeViewport.readChatMarkdown.bind(largeViewport),
   chatViewport: largeViewport.chatViewport.bind(largeViewport),
   editChatMarkdown: largeViewport.editChatMarkdown.bind(largeViewport),
@@ -1035,6 +1074,10 @@ watch(softNewlineAsSpace, (value, oldValue) => {
   if (value !== oldValue && editor.value) {
     editor.value.setOptions({ softNewlineAsSpace: value }, true)
   }
+})
+
+watch(selectAllBehavior, value => {
+  editor.value?.setOptions({ selectAllBehavior: value })
 })
 
 watch(copyParagraphNewlines, (value, oldValue) => {
@@ -1601,15 +1644,22 @@ const handleRedo = () => {
 }
 
 const handleSelectAll = () => {
-  if (props.suspended || sourceCode.value) {
-    return
-  }
+  if (isRenderedViewportHidden.value) return
 
   const focused = document.activeElement
   if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
     focused.select()
-  } else if (editor.value?.hasFocus()) {
-    if (!largeViewport.selectDocument()) editor.value.selectAll()
+    return
+  }
+
+  const muya = editor.value
+  if (!muya) return
+  // A loaded tab can be visible before any control has taken focus.
+  const documentHasNoFocusedControl = focused === document.body &&
+    renderedDocumentId === currentFile.value?.id && !muya.domNode.closest('[inert]')
+  if (muya.hasFocus() || documentHasNoFocusedControl) {
+    const selected = largeViewport.selectDocument()
+    if (!selected) muya.selectAll()
   }
 }
 
@@ -1626,10 +1676,13 @@ const COPY_PASTE_METHOD_MAP: Record<
 const handleCopyPaste = (type: unknown) => {
   if (props.suspended) return
   if (type === 'copyAlternateNewlines' && sourceCode.value) return
-  if (editor.value) {
-    const method = COPY_PASTE_METHOD_MAP[type as string]
-    if (method) editor.value[method]()
+  const method = COPY_PASTE_METHOD_MAP[type as string]
+  if (!editor.value || !method) return
+  if (method !== 'pasteAsPlainText' && largeViewport.hasDocumentRange) {
+    showDocumentWarning(t('menu.edit.copy'), t('largeFile.formattedCopyLimit'))
+    return
   }
+  void editor.value[method]()
 }
 
 const insertImage = (src: unknown) => {
@@ -2688,7 +2741,8 @@ onMounted(() => {
   Muya.use(ImageToolBar)
   Muya.use(InlineFormatToolbar, {
     keyboardShortcuts: false,
-    getShortcut: shortcuts.format
+    getShortcut: shortcuts.format,
+    showOnSelection: () => !props.formatToolbarExpanded
   })
   Muya.use(ParagraphFrontButton)
   Muya.use(ParagraphFrontMenu, { getShortcut: shortcuts.front })
@@ -2743,6 +2797,7 @@ onMounted(() => {
     githubAlerts: githubAlerts.value,
     disableHtml: !isHtmlEnabled.value,
     softNewlineAsSpace: softNewlineAsSpace.value,
+    selectAllBehavior: selectAllBehavior.value,
     copyParagraphNewlines: copyParagraphNewlines.value,
     hideQuickInsertHint: hideQuickInsertHint.value,
     hideLinkPopup: hideLinkPopup.value,
@@ -2753,7 +2808,7 @@ onMounted(() => {
     spellcheckHideMarks: spellcheckerNoUnderline.value,
     clipboardFilePath: guessClipboardFilePath,
     // Read the OS clipboard's plain text for "Paste as Plain Text" (execCommand('paste') no longer fires).
-    clipboardText: () => window.electron.clipboard.readText(),
+    clipboardText: async() => (await readPasteText()) ?? '',
     clipboardWriteText: text => window.electron.clipboard.writeText(currentFile.value ? documentVideos(currentFile.value.id).externalText(text) : text),
     documentId: () => currentFile.value?.pathname || currentFile.value?.id || '',
     clipboardWriteImage: (data) => copyImageToClipboard(() => readImagePng(data.src), data),

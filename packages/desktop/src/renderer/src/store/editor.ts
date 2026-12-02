@@ -8,6 +8,7 @@ import { getUniqueId, deepClone } from '../util'
 import listToTree, { type ListItem, type TreeNode } from '../util/listToTree'
 import { createDocumentState } from './help'
 import notice from '../services/notification'
+import { showDocumentWarning } from '../services/documentWarning'
 import {
   FileEncodingCommand,
   LineEndingCommand,
@@ -156,6 +157,8 @@ export interface EditorState {
 }
 
 const autoSaveTimers = new Map<string, ReturnType<typeof setTimeout>>()
+const largeFileAutoSaveThreshold = 128 * 1024 ** 2
+const largeFileAutoSaveDelay = 60_000
 
 interface OpenIntent {
   focus: boolean
@@ -620,12 +623,13 @@ export const useEditorStore = defineStore('editor', {
       scheduleWindowCheckpoint()
     },
 
-    UPDATE_BUFFERED_DOCUMENT_VIEW(id: string, markdown: string | undefined, partial: boolean): void {
+    UPDATE_BUFFERED_DOCUMENT_VIEW(id: string, markdown: string | undefined, partial: boolean, sizeBytes: number): void {
       const file = this.tabs.find(tab => tab.id === id)
       if (!file || !usesMarkdownViewport(file)) return
       file.bufferedDocumentComplete = markdown !== undefined
       file.bufferedViewportPartial = partial
       if (file.bufferedMemory) return
+      file.largeFileSizeBytes = sizeBytes
       file.markdown = markdown ?? ''
       if (markdown !== undefined) file.wordCount = documentVideos(id).wordCount(markdown)
     },
@@ -1354,6 +1358,8 @@ export const useEditorStore = defineStore('editor', {
 
       const preferencesStore = usePreferencesStore()
       const { autoSaveDelay } = preferencesStore
+      const sizeBytes = this.tabs.find(tab => tab.id === id)?.largeFileSizeBytes ?? 0
+      const delay = sizeBytes >= largeFileAutoSaveThreshold ? Math.max(autoSaveDelay, largeFileAutoSaveDelay) : autoSaveDelay
 
       if (autoSaveTimers.has(id)) {
         const timer = autoSaveTimers.get(id)
@@ -1375,7 +1381,7 @@ export const useEditorStore = defineStore('editor', {
               this.notifyDiskConflict(tab, result.change)
           }).catch(console.error)
         }
-      }, autoSaveDelay)
+      }, delay)
       autoSaveTimers.set(id, timer)
     },
 
@@ -1435,17 +1441,33 @@ export const useEditorStore = defineStore('editor', {
       })
     },
 
-    // Reads `currentFile.markdown` after a flush, the way `FILE_SAVE` does: in source-code
-    // mode CodeMirror writes straight to it, so `engine.getMarkdown()` would be stale (#5379).
-    EXPORT_PANDOC(target: string): void {
+    // CodeMirror can have edits that the rendered engine has never seen (#5379).
+    async EXPORT_PANDOC(target: string): Promise<void> {
       if (this.currentFile === null) return
 
       this.flushActiveEditor()
-      const { pathname, markdown } = this.currentFile
+      const file = this.currentFile
+      const { pathname, largeFileEdits } = file
+      let markdown = file.markdown
+      if (largeFileEdits !== undefined && !file.bufferedDocumentComplete) {
+        try {
+          const snapshot = await window.electron.ipcRenderer.invoke('mt::large-file::export-snapshot', file.id, largeFileEdits)
+          if (this.currentFile !== file || file.largeFileEdits !== largeFileEdits) return
+          if (snapshot === null) {
+            showDocumentWarning(t('editor.export.error'), t('largeFile.exportLimit'))
+            return
+          }
+          markdown = snapshot
+        } catch (error) {
+          if (this.currentFile === file)
+            void notice.notify({ title: t('editor.export.error'), message: String(error), type: 'error' })
+          return
+        }
+      }
       const preferencesStore = usePreferencesStore()
       window.electron.ipcRenderer.send('mt::response-pandoc-export', {
         target,
-        markdown: documentVideos(this.currentFile.id).externalText(markdown),
+        markdown: documentVideos(file.id).externalText(markdown),
         superSubScript: preferencesStore.superSubScript === true,
         githubAlerts: preferencesStore.githubAlerts === true,
         footnote: preferencesStore.footnote === true,

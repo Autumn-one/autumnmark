@@ -25,7 +25,8 @@ import { EXTENSION_HASN, PANDOC_EXTENSIONS, URL_REG } from '../../config'
 import { normalizeAndResolvePath, resolveLocalLinkTarget, writeFile, writeFileChunks } from '../../filesystem'
 import { expandDiskVideos } from '../../filesystem/diskVideo'
 import { diskVideoReferences } from '@shared/diskVideo'
-import { renderBufferedPDF, renderExportPDF } from '../../filesystem/pdfExport'
+import { BufferedPdfLimitError, renderBufferedPDF, renderExportPDF, type BufferedPdfSource } from '../../filesystem/pdfExport'
+import { LARGE_FILE_PDF_LIMIT_MIB, LARGE_FILE_PDF_MAX_BYTES } from '@shared/largeFile'
 import type { BufferedPdfRequest } from '@shared/types/pdfExport'
 
 import { documentWrites } from '../../filesystem/documentWrites'
@@ -45,7 +46,7 @@ import type { PandocExportPayload, TabOptions } from '@shared/types/files'
 export interface ManagedFileActions {
   rename(id: string, pathname: string): Promise<void>
   move(id: string): Promise<void>
-  bufferedPdfSource(id: string, draft: string): { pathname: string; text: () => AsyncIterable<string> } | undefined
+  bufferedPdfSource(id: string, draft: string): Promise<BufferedPdfSource | undefined>
 }
 export type ManagedFileActionsProvider = (sender: WebContents) => ManagedFileActions | undefined
 let managedFileActions: ManagedFileActionsProvider = () => undefined
@@ -115,15 +116,19 @@ const handleResponseForExport = async(e: IpcMainEvent, payload: ExportPayload): 
   if (!win) {
     return
   }
-  let buffer: ReturnType<ManagedFileActions['bufferedPdfSource']>
+  let buffer: BufferedPdfSource | undefined
   if (type === 'pdf' && bufferedPdf) {
     try {
-      buffer = managedFileActions(e.sender)?.bufferedPdfSource(bufferedPdf.documentId, bufferedPdf.draft)
+      buffer = await managedFileActions(e.sender)?.bufferedPdfSource(bufferedPdf.documentId, bufferedPdf.draft)
       if (!buffer) throw new Error('The selected document is no longer available')
     } catch (error) {
       win.webContents.send('mt::show-notification', { title: 'Export failure', type: 'error', message: String(error) })
       return
     }
+  }
+  if (buffer && buffer.sizeBytes > LARGE_FILE_PDF_MAX_BYTES) {
+    await warnBufferedPdfLimit(win)
+    return
   }
   const pathname = buffer?.pathname ?? payload.pathname
   const extension = (EXTENSION_HASN as Record<string, string>)[type]
@@ -165,6 +170,10 @@ const handleResponseForExport = async(e: IpcMainEvent, payload: ExportPayload): 
       }
       win.webContents.send('mt::export-success', { type, filePath })
     } catch (err) {
+      if (err instanceof BufferedPdfLimitError) {
+        await warnBufferedPdfLimit(win)
+        return
+      }
       log.error('Error while exporting:', err)
       const ERROR_MSG =
         (err instanceof Error && err.message) || `Error happened when export ${filePath}`
@@ -179,6 +188,16 @@ const handleResponseForExport = async(e: IpcMainEvent, payload: ExportPayload): 
       removePrintServiceFromWindow(win)
     }
   }
+}
+
+async function warnBufferedPdfLimit(win: BrowserWindow): Promise<void> {
+  if (win.isDestroyed()) return
+  await dialog.showMessageBox(win, {
+    type: 'warning',
+    title: t('editor.export.error'),
+    message: t('largeFile.pdfLimit', { limit: LARGE_FILE_PDF_LIMIT_MIB + ' MiB' }),
+    buttons: [t('common.ok')]
+  })
 }
 
 /** Bodies are HTML and pandoc echoes document text into them, so escape first. */

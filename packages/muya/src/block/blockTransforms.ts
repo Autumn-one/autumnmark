@@ -330,6 +330,7 @@ export function canTurnInto(block: Parent, label: string): boolean {
         }
 
         case 'atx-heading':
+        case 'setext-heading':
             return /atx-heading|paragraph/.test(label);
 
         case 'order-list':

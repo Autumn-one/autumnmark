@@ -44,6 +44,7 @@ export interface UserPreferences extends RecoveryPreferences {
   defaultOpenMode: 'edit' | 'read'
   language: string
   editorLayout: 'wysiwyg' | 'split'
+  showTopFormatToolbar: boolean
   splitSourcePosition: 'left' | 'right'
   splitPreviewHighlight: boolean
   splitPreviewHighlightStyle: 'edge' | 'lift'
@@ -109,6 +110,7 @@ export interface UserPreferences extends RecoveryPreferences {
   hideQuickInsertHint: boolean
   hideLinkPopup: boolean
   autoCheck: boolean
+  selectAllBehavior: 'progressive' | 'document'
   copyParagraphNewlines: 'double' | 'single'
   autoNormalizeLineEndings: boolean
   preferLooseListItem: boolean

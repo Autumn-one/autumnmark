@@ -8,8 +8,10 @@ import path from 'node:path'
 import type { ElectronApplication } from 'playwright'
 import type { Muya } from '@muyajs/core'
 import type CodeMirror from 'codemirror'
-import { LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS, type LargeFileDraft } from '../../src/shared/largeFile'
-import { launchElectron, sendIpcToRenderer } from './helpers'
+import {
+  LARGE_FILE_CLIPBOARD_MAX_UNITS, LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS, type LargeFileDraft
+} from '../../src/shared/largeFile'
+import { launchElectron, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
 function largeMarkdown(): string {
   const section = '## Section\n\nA **bold** example with `code`.\n\n' +
@@ -729,6 +731,37 @@ test('a cross-viewport selection copies and removes the entire range, then undoe
   } finally {
     await app.close()
     await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('copying a selection over the clipboard limit shows a warning and keeps the previous clipboard text', async() => {
+  const paragraph = 'Paragraph outside the visible window. '.repeat(32).trimEnd() + '\n\n'
+  const markdown = '# Clipboard selection\n\n' + paragraph.repeat(Math.ceil(LARGE_FILE_CLIPBOARD_MAX_UNITS / paragraph.length))
+  const { app, page, filePath } = await launchWithMarkdown('# Clipboard test fixture\n', {
+    preferences: { language: 'en', autoSave: false }
+  })
+  try {
+    const pathname = path.join(path.dirname(filePath), 'oversized.md')
+    await writeFile(pathname, markdown)
+    await app.evaluate(({ app, clipboard }) => {
+      // Windows can change the fixture's file metadata when adding it to OS recents.
+      app.addRecentDocument = () => {}
+      Reflect.set(globalThis, 'bufferedTestClipboard', 'previous clipboard text')
+      clipboard.writeText = async text => { Reflect.set(globalThis, 'bufferedTestClipboard', text) }
+    })
+    await page.evaluate(file => window.electron.ipcRenderer.send('mt::open-file', file, { preview: false }), pathname)
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    await editor.locator('h1').filter({ hasText: 'Clipboard selection' }).click()
+    const ctrl = process.platform === 'darwin' ? 'Meta' : 'Control'
+    await page.keyboard.press(ctrl + '+a')
+    await page.keyboard.press(ctrl + '+c')
+    const warning = page.locator('.el-message-box')
+    await expect(warning).toContainText('Select a smaller range and try again.')
+    expect(await app.evaluate(() => Reflect.get(globalThis, 'bufferedTestClipboard'))).toBe('previous clipboard text')
+    await warning.getByRole('button', { name: 'OK', exact: true }).click()
+    await expect(warning).toBeHidden()
+  } finally {
+    await app.close()
   }
 })
 

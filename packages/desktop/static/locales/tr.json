@@ -1,5 +1,13 @@
 {
   "largeFile": {
+    "formattedCopyLimit": "Geçerli görünümü aşan seçimlerde biçimli kopyalama kullanılamaz. Kopyala komutunu kullanın veya daha küçük bir aralık seçin.",
+    "statisticsUnavailable": "Belgenin tamamı için istatistikler kullanılamıyor",
+    "pdfLimit": "Belge, PDF dışa aktarma için {limit} giriş sınırını aşıyor.",
+    "pasteLimit": "Panodaki metin {limit} yapıştırma sınırını aşıyor.",
+    "replaceBlockLimit": "Bir Markdown bloğu Tümünü Değiştir için çok büyük. Düz metni değiştirmek için kaynak moduna geçin.",
+    "diskSpace": "Belgeyi veya geri alma geçmişini kaydetmek için yeterli disk alanı yok.",
+    "unbufferedOpenLimit": "Belge sayfalara bölünmeden yüklenemeyecek kadar büyük. Dosya kodlamasını kontrol edin.",
+    "clipboardLimit": "Seçilen metin {limit} kopyalama sınırını aşıyor. Daha kısa bir metin seçip tekrar deneyin.",
     "searchScanning": "Belgenin tamamı aranıyor…",
     "searchRegexScope": "Sorguyu RegEx olarak kullan (her satır kendi içinde eşleştirilir)",
     "searchLongLine": "Bir satır düzenli ifadeyle arama yapmak için çok uzun. Metin araması kullanın.",
@@ -9,7 +17,7 @@
     "replacementApply": "Değişiklikler uygulanıyor…",
     "editLimit": "Daha fazla metin eklemeden önce bekleyen değişiklikleri kaydedin.",
     "reopen": "Diskteki dosya değişti. Geçerli sürümü yüklemek için dosyayı yeniden açın.",
-    "exportLimit": "Bu belge, HTML veya PDF olarak tamamen dışa aktarılamayacak kadar büyük."
+    "exportLimit": "Belge, seçilen dışa aktarma veya yazdırma biçimi için çok büyük."
   },
   "ai": {
     "restartTools": "Modelin ekran görüntüsü isteyebilmesi için AutumnMark’ı yeniden başlatın.",
@@ -752,6 +760,35 @@
       "title": "Düzenleyici",
       "layout": {
         "title": "Düzenleme yerleşimi",
+        "topFormatToolbar": "Üst biçimlendirme araç çubuğu",
+        "topFormatToolbarNote": "Araç çubuğu başlangıçta daraltılmıştır. Genişletmek için düzenleyicinin üzerindeki oku tıklayın. Ayarı kapattığınızda araç çubuğu ve ok gizlenir.",
+        "formatToolbar": {
+          "expand": "Biçimlendirme araç çubuğunu aç",
+          "collapse": "Biçimlendirme araç çubuğunu daralt",
+          "close": "Biçimlendirme araç çubuğunu kapat",
+          "closed": "Biçimlendirme araç çubuğu kapatıldı",
+          "paragraphType": "Blok türü",
+          "default": "Varsayılan",
+          "mixed": "Karışık",
+          "custom": "Özel",
+          "small": "Küçük",
+          "large": "Büyük",
+          "fontFamily": "Yazı tipi ailesi",
+          "serif": "Tırnaklı",
+          "sansSerif": "Tırnaksız",
+          "monospace": "Eş aralıklı",
+          "colors": "Renkler",
+          "textColor": "Metin rengi",
+          "backgroundColor": "Arka plan rengi",
+          "htmlDisabled": "Renkleri, boyutları ve yazı tiplerini kullanmak için Markdown ayarlarında HTML’yi etkinleştirin.",
+          "Gray": "Gri",
+          "Red": "Kırmızı",
+          "Orange": "Turuncu",
+          "Yellow": "Sarı",
+          "Green": "Yeşil",
+          "Blue": "Mavi",
+          "Purple": "Mor"
+        },
         "wysiwyg": "WYSIWYG",
         "split": "Bölünmüş görünüm",
         "sourcePosition": "Bölme sırası",
@@ -788,6 +825,13 @@
         "autoCloseBrackets": "Parantezleri otomatik kapat",
         "autoCompleteMarkdown": "Markdown işaretlerini çift olarak tamamla",
         "autoCloseQuotes": "Tırnakları otomatik kapat",
+        "selectAllBehavior": {
+          "title": "Tümünü seç davranışı",
+          "progressive": "Aşamalı seçim",
+          "document": "Belgenin tamamını seç (varsayılan)",
+          "progressiveNote": "Görsel düzenleyicide önce geçerli içeriği seçer. Komut tekrar kullanıldıkça seçim genişler.",
+          "documentNote": "Görsel düzenleyicide belgenin tamamını tek adımda seçer."
+        },
         "copyParagraphNewlines": {
           "title": "Kopyalarken paragraf satır sonları",
           "note": "Kaydedilen Markdown dosyalarını değiştirmeden normal kopyalamadaki paragraf aralığını belirler. Alternatif kopyalama kısayolu (varsayılan Ctrl+Shift+C / ⌘⇧C) her zaman diğer modu kullanır.",

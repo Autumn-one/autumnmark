@@ -1,16 +1,18 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, statfs, truncate, writeFile } from 'node:fs/promises'
+import type * as FileSystemPromises from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import iconv from 'iconv-lite'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS } from '@shared/largeFile'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { BUFFERED_PAGE_END, LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_UNBUFFERED_OPEN_MAX_BYTES } from '@shared/largeFile'
 import { MarkdownContextIndex } from '@shared/markdownContextIndex'
 import { parseMarkdownWithSourceOffsets } from '@muyajs/core/state/markdownToState'
 import { ReferenceDefinitionIndex } from '@muyajs/core/inline/referenceDefinitions'
 import {
   BufferedMarkdownSyntax, bufferedDraftSnapshot, findInLargeFile, probeLargeMarkdown, readBufferedExportSnapshot, readLargeFilePage, readLargeFilePages,
-  readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, bufferedOffset
+  readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, bufferedOffset, archiveBufferedRangeEdit
 } from 'main_renderer/filesystem/largeFile'
+import { readMarkdownSource } from 'main_renderer/filesystem/markdown'
 import {
   applyRenderedRangeEdits, applyRenderedWindowEdits, excludeSyntheticFenceLines, excludeSyntheticTableHeader,
   getViewportReferenceLabels, limitFencedViewportRows, limitTableViewportRows, pageTextEdit, preservePageLineEndings,
@@ -20,6 +22,11 @@ import { MemoryMarkdownBuffer } from '@/components/editorWithTabs/memoryMarkdown
 import { rebaseSavedPageHistory } from '@/components/editorWithTabs/bufferedSaveHistory'
 import { applyMarkdownEdits } from '@shared/markdownEdits'
 import { compactPdfComments } from '@shared/pdfCommentCompaction'
+
+vi.mock('node:fs/promises', async(importOriginal) => {
+  const fs = await importOriginal<typeof FileSystemPromises>()
+  return { ...fs, statfs: vi.fn(fs.statfs) }
+})
 
 describe('large-file pages', () => {
   let directory: string
@@ -32,6 +39,32 @@ describe('large-file pages', () => {
 
   afterEach(async() => {
     await rm(directory, { recursive: true, force: true })
+  })
+
+  it('rejects a document over the unbuffered-read budget before decoding it', async() => {
+    await writeFile(pathname, Buffer.from([0xff]))
+    await truncate(pathname, LARGE_FILE_UNBUFFERED_OPEN_MAX_BYTES + 1)
+    await expect(readMarkdownSource(pathname, false)).rejects.toThrow(/too large to load/)
+  })
+
+  it('preserves the source when the destination or undo archive lacks space', async() => {
+    const markdown = '# Original text\n'
+    await writeFile(pathname, markdown)
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Expected a paged document')
+    const source = { pathname, ...info }
+    const disk = { ...await statfs(directory, { bigint: true }), bavail: 0n }
+    const archive = path.join(directory, 'undo')
+    const range = { start: { page: 0, offset: 0 }, end: { page: 0, offset: BUFFERED_PAGE_END } }
+
+    vi.mocked(statfs).mockResolvedValueOnce(disk)
+    await expect(writeLargeFile(source, path.join(directory, 'copy.md'), '')).rejects.toThrow(/disk space/)
+    expect(await readdir(directory)).toEqual(['document.md'])
+
+    vi.mocked(statfs).mockResolvedValueOnce(disk)
+    await expect(archiveBufferedRangeEdit(source, archive, '', range, '', new AbortController().signal)).rejects.toThrow(/disk space/)
+    expect(await readdir(archive)).toEqual([])
+    expect(await readFile(pathname, 'utf8')).toBe(markdown)
   })
 
   it.each(['utf8', 'utf16le', 'utf16be'] as const)('reads contiguous %s scan batches at the same boundaries as individual pages', async encoding => {

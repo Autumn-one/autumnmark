@@ -1,5 +1,13 @@
 {
   "largeFile": {
+    "formattedCopyLimit": "跨頁選取範圍暫不支援帶格式複製。請使用一般複製或縮小選取範圍。",
+    "statisticsUnavailable": "全文未統計",
+    "pdfLimit": "文件超過 {limit} 的 PDF 匯出上限。",
+    "pasteLimit": "剪貼簿的文字超過 {limit} 的貼上上限。",
+    "replaceBlockLimit": "文件中有一個 Markdown 區塊過大，無法全部取代。純文字取代可在原始碼模式下進行。",
+    "diskSpace": "磁碟空間不足，無法儲存文件或復原記錄。",
+    "unbufferedOpenLimit": "文件過大，無法一次載入。請檢查檔案編碼。",
+    "clipboardLimit": "所選文字超過 {limit} 的複製上限。請縮小選取範圍後重試。",
     "searchScanning": "正在搜尋全文…",
     "searchRegexScope": "使用正規表示式（逐行比對）",
     "searchLongLine": "有一行太長，無法使用正規表示式搜尋。請改用文字搜尋。",
@@ -9,7 +17,7 @@
     "replacementApply": "正在套用取代…",
     "editLimit": "請先儲存現有變更，再繼續新增文字。",
     "reopen": "磁碟上的檔案已變更。請重新開啟以載入目前版本。",
-    "exportLimit": "檔案過大，目前無法將全文匯出為 HTML 或 PDF。"
+    "exportLimit": "文件過大，無法依選取的格式匯出或列印。"
   },
   "ai": {
     "restartTools": "請重新啟動 AutumnMark，讓模型可以按需擷取畫面。",
@@ -788,6 +796,35 @@
       "title": "編輯器",
       "layout": {
         "title": "編輯版面",
+        "topFormatToolbar": "頂部格式工具列",
+        "topFormatToolbarNote": "預設收合，點按編輯器頂部的小箭頭即可展開。關閉後會隱藏工具列和箭頭。",
+        "formatToolbar": {
+          "expand": "展開格式工具列",
+          "collapse": "收合格式工具列",
+          "close": "關閉頂部格式工具列",
+          "closed": "頂部格式工具列已關閉",
+          "paragraphType": "段落類型",
+          "default": "預設",
+          "mixed": "混合",
+          "custom": "自訂",
+          "small": "小",
+          "large": "大",
+          "fontFamily": "字型",
+          "serif": "襯線",
+          "sansSerif": "無襯線",
+          "monospace": "等寬",
+          "colors": "色彩",
+          "textColor": "文字色彩",
+          "backgroundColor": "背景色彩",
+          "htmlDisabled": "在 Markdown 設定中啟用 HTML 後即可使用文字色彩、字級和字型。",
+          "Gray": "灰色",
+          "Red": "紅色",
+          "Orange": "橙色",
+          "Yellow": "黃色",
+          "Green": "綠色",
+          "Blue": "藍色",
+          "Purple": "紫色"
+        },
         "wysiwyg": "所見即所得",
         "split": "雙欄",
         "sourcePosition": "雙欄排列",
@@ -824,6 +861,13 @@
         "autoCloseBrackets": "自動關閉括號",
         "autoCompleteMarkdown": "自動補全 Markdown 成對標記",
         "autoCloseQuotes": "自動關閉引號",
+        "selectAllBehavior": {
+          "title": "全選行為",
+          "progressive": "逐級選取",
+          "document": "直接全選文件（預設）",
+          "progressiveNote": "在視覺化編輯區先選取目前的內容，再按可擴大選取範圍。",
+          "documentNote": "在視覺化編輯區一次選取整份文件。"
+        },
         "copyParagraphNewlines": {
           "title": "複製時的段落換行",
           "note": "控制一般複製時的段落間距，不影響儲存的 .md 檔案。切換換行複製快捷鍵（預設 Ctrl+Shift+C / ⌘⇧C）將自動使用另一種模式。",

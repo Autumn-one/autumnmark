@@ -1,5 +1,13 @@
 {
   "largeFile": {
+    "formattedCopyLimit": "La copia con formato no está disponible para selecciones que sobrepasan la vista actual. Usa Copiar o selecciona un fragmento más pequeño.",
+    "statisticsUnavailable": "Estadísticas del documento completo no disponibles",
+    "pdfLimit": "El documento supera el límite de {limit} para la exportación a PDF.",
+    "pasteLimit": "El texto del portapapeles supera el límite de {limit} para pegar.",
+    "replaceBlockLimit": "Un bloque Markdown es demasiado grande para Reemplazar todo. Cambia al modo de código fuente para reemplazar texto sin formato.",
+    "diskSpace": "No hay espacio suficiente en disco para guardar el documento o su historial de deshacer.",
+    "unbufferedOpenLimit": "El documento es demasiado grande para cargarlo sin paginación. Comprueba la codificación del archivo.",
+    "clipboardLimit": "El texto seleccionado supera el límite de copia de {limit}. Selecciona un fragmento más pequeño e inténtalo de nuevo.",
     "searchScanning": "Buscando en todo el documento…",
     "searchRegexScope": "Usar consulta como RegEx (coincidencias dentro de cada línea)",
     "searchLongLine": "Una línea es demasiado larga para la búsqueda con expresiones regulares. Usa una búsqueda de texto.",
@@ -9,7 +17,7 @@
     "replacementApply": "Aplicando los reemplazos…",
     "editLimit": "Guarda los cambios pendientes antes de añadir más texto.",
     "reopen": "El archivo cambió en el disco. Vuelve a abrirlo para cargar la versión actual.",
-    "exportLimit": "El documento es demasiado grande para exportarlo completo a HTML o PDF."
+    "exportLimit": "El documento es demasiado grande para el formato de exportación o impresión seleccionado."
   },
   "ai": {
     "restartTools": "Reinicia AutumnMark para habilitar las capturas solicitadas por el modelo.",
@@ -752,6 +760,35 @@
       "title": "Editor",
       "layout": {
         "title": "Diseño de edición",
+        "topFormatToolbar": "Barra de formato superior",
+        "topFormatToolbarNote": "Empieza plegada. Haz clic en la flecha sobre el editor para desplegarla. Al desactivarla se ocultan la barra y la flecha.",
+        "formatToolbar": {
+          "expand": "Desplegar la barra de formato",
+          "collapse": "Plegar la barra de formato",
+          "close": "Cerrar la barra de formato",
+          "closed": "Se cerró la barra de formato",
+          "paragraphType": "Tipo de bloque",
+          "default": "Predeterminado",
+          "mixed": "Mixto",
+          "custom": "Personalizado",
+          "small": "Pequeño",
+          "large": "Grande",
+          "fontFamily": "Familia tipográfica",
+          "serif": "Con serifa",
+          "sansSerif": "Sin serifa",
+          "monospace": "Monoespaciada",
+          "colors": "Colores",
+          "textColor": "Color del texto",
+          "backgroundColor": "Color de fondo",
+          "htmlDisabled": "Activa HTML en los ajustes de Markdown para usar colores, tamaños y tipos de letra.",
+          "Gray": "Gris",
+          "Red": "Rojo",
+          "Orange": "Naranja",
+          "Yellow": "Amarillo",
+          "Green": "Verde",
+          "Blue": "Azul",
+          "Purple": "Morado"
+        },
         "wysiwyg": "WYSIWYG",
         "split": "Vista dividida",
         "sourcePosition": "Orden de los paneles",
@@ -788,6 +825,13 @@
         "autoCloseBrackets": "Cerrar corchetes automáticamente",
         "autoCompleteMarkdown": "Completar pares de marcadores Markdown",
         "autoCloseQuotes": "Cerrar comillas automáticamente",
+        "selectAllBehavior": {
+          "title": "Comportamiento de Seleccionar todo",
+          "progressive": "Selección progresiva",
+          "document": "Seleccionar todo el documento (predeterminado)",
+          "progressiveNote": "En el editor visual, selecciona primero el contenido actual y amplía la selección cada vez que se usa el comando.",
+          "documentNote": "Selecciona todo el documento en el editor visual en un solo paso."
+        },
         "copyParagraphNewlines": {
           "title": "Saltos de párrafo al copiar",
           "note": "Controla el espaciado entre párrafos en la copia normal sin modificar los archivos Markdown guardados. El atajo de copia alternativo (por defecto Ctrl+Mayús+C / ⌘⇧C) usa siempre el otro modo.",

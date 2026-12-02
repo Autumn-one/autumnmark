@@ -12,8 +12,8 @@
     @beforeinput.capture="emit('largeFileBeforeInput', $event)"
     @pointerdown.capture="emit('largeFilePointerDown', $event)"
     @wheel.capture.passive="emit('largeFileScrollInteraction')"
-    @compositionstart.capture="emit('largeFileComposition', true)"
-    @compositionend.capture="emit('largeFileComposition', false, $event.data)"
+    @compositionstart.capture="recordComposition(true)"
+    @compositionend.capture="recordComposition(false, $event.data)"
     @contextmenu.capture="showContextMenu"
     @paste.capture="handleSourceClipboard"
     @drop.capture="dropEmbeddedImage"
@@ -29,7 +29,7 @@ import {
   captureSourceHistory,
   restoreSourceHistory
 } from '../../services/documentMode'
-import { ref, shallowRef, markRaw, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { computed, ref, shallowRef, markRaw, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useEditorStore } from '@/store/editor'
 import { usePreferencesStore } from '@/store/preferences'
 
@@ -51,6 +51,7 @@ import { embeddedImageDestination, findPastedImageSources, getClipboardImageFile
 import type { IEmbeddedImageEdit } from '@muyajs/core'
 import { installEmbeddedImages } from '../../codeMirror/embeddedImages'
 import { embedImage, readClipboardImage } from '@/util/embedImage'
+import { readPasteText } from '@/services/documentWarning'
 import { embedDocumentImages } from '@/services/pastedImages'
 import { videoFromTransfer } from '@muyajs/core'
 import { pickVideo, savedVideoDocument, videoMarkdown } from '@/util/video'
@@ -68,6 +69,8 @@ import type { EditMarkdown } from '@shared/markdownEdits'
 import { popupContextMenu, type ContextMenuItem } from '@/contextMenu/popupMenu'
 import { oneDarkThemes, railscastsThemes, themeBaseId } from 'common/theme'
 import { isSourceCaretClick, type SourceScrollView } from './splitScroll'
+import { createSourceFormatToolbar } from './sourceFormatToolbar'
+import type { ToolbarAction, ToolbarState } from './formatToolbarCommands'
 
 interface MuyaIndexCursorLike {
   anchor: CodeMirror.Position
@@ -95,6 +98,7 @@ const props = defineProps<{
   muyaIndexCursor?: unknown
   textDirection: string
   largeFileWindow?: LargeFileSourceWindow
+  formatToolbarExpanded?: boolean
 }>()
 
 const editorStore = useEditorStore()
@@ -105,6 +109,9 @@ const virtualSource = ref(false)
 const VIRTUAL_SOURCE_LINES = 1500
 
 const editor = shallowRef<CodeMirror.Editor | null>(null)
+const sourceComposing = ref(false)
+const formatToolbarVersion = ref(0)
+const sourceToolbar = createSourceFormatToolbar()
 const viewDestroyed = ref(false)
 const tabId = ref<string | null>(null)
 const cmDocsByTab = new Map<string, CodeMirror.Doc>()
@@ -130,6 +137,52 @@ const {
   texMathDoubleBackslash
 } = storeToRefs(preferencesStore)
 const { currentFile: currentTab } = storeToRefs(editorStore)
+
+const sourceToolbarOptions = computed(() => ({
+  ...getMarkdownToStateOptions(preferencesStore),
+  frontMatter: props.largeFileWindow?.startsDocument ?? true,
+  cjkEmphasis: preferencesStore.cjkEmphasis,
+  superSubScript: preferencesStore.superSubScript,
+  highlightSyntax: preferencesStore.highlightSyntax,
+  inlineDiff: preferencesStore.inlineDiff,
+  bulletListMarker: preferencesStore.bulletListMarker,
+  orderListDelimiter: preferencesStore.orderListDelimiter,
+  listIndentation: preferencesStore.listIndentation,
+  preferLooseListItem: preferencesStore.preferLooseListItem,
+  disableHtml: !preferencesStore.isHtmlEnabled
+}))
+
+function recordComposition(composing: boolean, text?: string): void {
+  sourceComposing.value = composing
+  emit('largeFileComposition', composing, text)
+}
+
+function formatToolbarTarget() {
+  const cm = editor.value
+  const tab = currentTab.value
+  if (!cm || !tab || tab.id !== tabId.value || tab.modeChanging || viewDestroyed.value ||
+      sourceComposing.value || sourceReadOnly() || formattingBounds()?.syntax?.prefix) return
+  return cm
+}
+
+function formattingBounds() {
+  const tab = currentTab.value
+  return usesMarkdownViewport(tab) && tab?.bufferedViewportPartial !== false ? props.largeFileWindow : undefined
+}
+
+const formatToolbarState = shallowRef<ToolbarState | null>(null)
+watch(
+  [() => props.formatToolbarExpanded, formatToolbarVersion, sourceToolbarOptions, formatToolbarTarget],
+  ([expanded, , options, cm]) => {
+    formatToolbarState.value = expanded && cm ? sourceToolbar.read(cm, options, formattingBounds()) : null
+  },
+  { flush: 'post' }
+)
+
+function runFormatToolbarAction(action: ToolbarAction): void {
+  const cm = formatToolbarTarget()
+  if (cm) sourceToolbar.apply(cm, sourceToolbarOptions.value, formattingBounds(), action)
+}
 
 function transferredImage(data: DataTransfer | null): File | string | null | undefined {
   if (!data) return
@@ -409,7 +462,8 @@ function stopEndFollow(): void {
 }
 
 defineExpose({
-  drawingInsertion, editMarkdown, getScrollView, getSourceScroller, getBufferedPointerOffset, readMarkdown, selectBufferedRange, stopEndFollow
+  drawingInsertion, editMarkdown, getScrollView, getSourceScroller, getBufferedPointerOffset, readMarkdown, selectBufferedRange,
+  stopEndFollow, formatToolbarState, runFormatToolbarAction
 })
 
 const showContextMenu = (event: MouseEvent): void => {
@@ -431,7 +485,8 @@ const showContextMenu = (event: MouseEvent): void => {
       id: 'pasteMenuItem',
       label: t('contextMenu.paste'),
       click: async() => {
-        const text = await window.electron.clipboard.readText()
+        const text = await readPasteText()
+        if (text === null) return
         if (editor.value !== cm || tabId.value !== tab.id || viewDestroyed.value) return
         if (preferencesStore.imageInsertAction === 'embed' && /!\[|<img\b/i.test(text)) {
           await pasteImageDocument(text)
@@ -1050,6 +1105,7 @@ const listenChange = (cm: CodeMirror.Editor) => {
   }
   cm.on('focus', rememberSelection)
   cm.on('cursorActivity', (instance: CodeMirror.Editor) => {
+    formatToolbarVersion.value++
     rememberSelection()
     const tab = currentTab.value
     if (tab && !tab.readOnly && tab.id === tabId.value) tab.muyaIndexCursor = getSourceCursor(instance)
@@ -1148,6 +1204,7 @@ onMounted(() => {
   updateSelectionWordCount(codeMirrorInstance)
   refreshOutline(codeMirrorInstance)
   codeMirrorInstance.on('changes', (cm: CodeMirror.Editor) => {
+    formatToolbarVersion.value++
     if (!virtualSource.value && (cm.lineCount() >= VIRTUAL_SOURCE_LINES || largeSplitSource(cm.getValue()))) {
       const top = container.scrollTop
       setSourceViewport(cm, true)
