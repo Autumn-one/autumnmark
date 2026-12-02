@@ -11,6 +11,7 @@ export type { ILocale } from './i18n/types';
 export { headingLinkAt } from './inline/headingLink';
 export { embeddedPictureSize } from './inline/imageDimensions';
 export { linkedImageAt } from './inline/linkedImage';
+export { getReferenceDefinitionParagraphs } from './inline/referenceDefinitions';
 export { de, en, es, fr, it, ja, ko, nl, pt, ru, tr, zhCN, zhTW } from './locales';
 export { Muya } from './muya';
 export type { IMatch, IReplaceOption, ISearchOption } from './search/types';

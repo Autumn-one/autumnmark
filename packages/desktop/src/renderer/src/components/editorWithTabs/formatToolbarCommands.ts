@@ -42,12 +42,13 @@ const typesByBlock: Readonly<Record<string, BlockType>> = {
 const blockTypes = toolbarBlockTypes.map(([type]) => type)
 const wrapperTypes: readonly BlockType[] = ['blockquote', 'ul-bullet', 'ol-order', 'ul-task', 'pre']
 const inlineLeaves = new Set(['paragraph.content', 'atxheading.content', 'setextheading.content', 'table.cell.content'])
+const isHeadingType = (type: BlockType) => type.startsWith('heading ')
 
-export function readToolbarState(muya: Muya): ToolbarState | null {
+function readToolbarContext(muya: Muya) {
   if (!muya.canMutate || muya.editor.isComposing) return null
   const selection = muya.getSelection()
   if (selection?.kind !== SelectionType.TEXT) return null
-  const { anchorBlock, focusBlock, affiliation, isSelectionInSameBlock, formats } = selection.context
+  const { anchorBlock, focusBlock, affiliation, isCollapsed, isSelectionInSameBlock, formats } = selection.context
   const inline = inlineLeaves.has(anchorBlock.blockName) && inlineLeaves.has(focusBlock.blockName)
   const inTable = affiliation.some(entry => entry.blockName === 'table')
   const sameRoot = selection.anchor.path[0] === selection.focus.path[0]
@@ -61,40 +62,67 @@ export function readToolbarState(muya: Muya): ToolbarState | null {
   if (block === 'pre') {
     availableTypes = ['paragraph', 'pre']
   } else if (inline && !inTable) {
-    availableTypes = isSelectionInSameBlock
+    const blockOperations = isSelectionInSameBlock
       ? blockTypes.filter(type => type === block || type === 'paragraph' || muya.canConvertParagraph(type))
       : sameRoot ? [] : wrapperTypes
+    if (isCollapsed) {
+      availableTypes = blockOperations
+    } else {
+      const canMakeHeading = muya.canMakeHeadingFromSelection(selection)
+      availableTypes = blockTypes.filter(type => isHeadingType(type) ? canMakeHeading : blockOperations.includes(type))
+    }
   }
-  return {
+  const inlineBlock = inline && isCollapsed ? muya.getInlineBlockSelection(anchorBlock) : null
+  const canFormatInline = inline && (!isCollapsed || inlineBlock !== null)
+  const state: ToolbarState = {
     block,
     blockTypes: availableTypes,
-    formats: formats.map(token => token.type),
-    inline,
-    link: inline && isSelectionInSameBlock,
-    styles: inline ? muya.getInlineStyleSelection() : null
+    formats: (isCollapsed ? inlineBlock?.formats ?? [] : formats).map(token => token.type),
+    inline: canFormatInline,
+    link: canFormatInline && isSelectionInSameBlock,
+    styles: isCollapsed ? inlineBlock?.styles ?? null : inline ? muya.getInlineStyleSelection() : null
   }
+  return { selection, inlineBlock, state }
+}
+
+export function readToolbarState(muya: Muya): ToolbarState | null {
+  return readToolbarContext(muya)?.state ?? null
 }
 
 export function applyToolbarAction(muya: Muya, action: ToolbarAction): void {
-  const state = readToolbarState(muya)
-  if (!state) return
+  const target = readToolbarContext(muya)
+  if (!target) return
+  const { selection, inlineBlock, state } = target
 
   if (action.kind === 'block') {
     if (action.type === state.block || !state.blockTypes.includes(action.type)) return
+    if (isHeadingType(action.type) && !selection.context.isCollapsed) {
+      muya.makeHeadingFromSelection(Number(action.type.slice('heading '.length)))
+      return
+    }
     const unwrap = action.type === 'paragraph' && state.block !== null && wrapperTypes.includes(state.block)
     if (unwrap) {
-      const selection = muya.getSelection()
       const targetName = Object.keys(typesByBlock).find(name => typesByBlock[name] === state.block)
-      const target = selection?.kind === SelectionType.TEXT && targetName
-        ? selection.context.anchorBlock.closestBlock(targetName)
-        : null
-      if (target?.isParent()) muya.withPreservedSelection(() => muya.resetToParagraph(target))
+      const wrapper = targetName ? selection.context.anchorBlock.closestBlock(targetName) : null
+      if (wrapper?.isParent()) muya.withPreservedSelection(() => muya.resetToParagraph(wrapper))
     } else {
       muya.updateParagraph(action.type, { toggle: false })
     }
-  } else if (action.kind === 'style') {
-    if (state.styles) muya.setInlineStyle(action.property, action.value)
-  } else if (action.type === 'link' ? state.link : state.inline) {
-    muya.transact(() => muya.format(action.type))
+    return
   }
+
+  const enabled = action.kind === 'style' ? state.styles !== null : action.type === 'link' ? state.link : state.inline
+  if (!enabled) return
+
+  muya.transact(() => {
+    if (inlineBlock) {
+      const selected = muya.setSelection(inlineBlock.selection, { preserveFocus: true })
+      if (!selected) return
+    }
+    if (action.kind === 'style') {
+      muya.setInlineStyle(action.property, action.value)
+    } else {
+      muya.format(action.type)
+    }
+  })
 }

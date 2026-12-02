@@ -15,6 +15,8 @@ export interface BufferedOutlineStatus {
   items: BufferedOutlineHeading[]
   scannedPages: number
   pageCount: number
+  /** Edits are being indexed while the published items remain available to the sidebar. */
+  updating?: boolean
   failed?: boolean
 }
 
@@ -137,9 +139,8 @@ export class BufferedOutlineScanner {
       const label = headingLabel(panels?.get(start + index) ?? text, {
         profile: atx ? 'atx-heading' : 'setext-heading', labels, options: this._options
       }, new Set())
-      return {
-        ...label, anchor: anchors.add(label.anchor), slug: `buffered-${position.page}-${position.offset}`, lvl: level, position
-      }
+      const anchor = anchors.add(label.anchor)
+      return { ...label, anchor, slug: `buffered-${anchor}`, lvl: level, position }
     })
   }
 

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
+import type { Muya } from '@muyajs/core'
 import type CodeMirror from 'codemirror'
-import type { ElectronApplication, Page } from 'playwright'
+import type { ElectronApplication, Locator, Page } from 'playwright'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { enterSourceMode, expectNoRendererErrors, getMarkdownContent, launchElectron, sendIpcToRenderer, type LaunchOptions } from './helpers'
@@ -9,15 +10,29 @@ const foldButton = (page: Page) => page.locator('.top-format-fold')
 const toolbar = (page: Page) => page.getByRole('group', { name: 'Top formatting toolbar' })
 const collapseButton = (page: Page) => toolbar(page).getByRole('button', { name: 'Collapse formatting toolbar' })
 
-async function selectSourceText(page: Page, text: string) {
-  await page.locator('.source-code .CodeMirror').evaluate((element, selection) => {
+type ContentElement = HTMLElement & {
+  __MUYA_BLOCK__: { muya: Muya; text: string; setCursor: (start: number, end: number, update: boolean) => void }
+}
+
+async function placeCaretInBlock(content: Locator, text: string) {
+  await content.click()
+  await content.evaluate((element, text) => {
+    const block = (element as ContentElement).__MUYA_BLOCK__
+    const offset = block.text.indexOf(text)
+    if (offset < 0) throw new Error('Text is outside the content block')
+    block.setCursor(offset, offset, true)
+  }, text)
+}
+
+async function selectSourceText(page: Page, text: string, range = { start: 0, end: text.length }) {
+  await page.locator('.source-code .CodeMirror').evaluate((element, { text, range }) => {
     const cm = (element as Element & { CodeMirror?: CodeMirror.Editor }).CodeMirror
     if (!cm) throw new Error('Source editor not initialized')
-    const offset = cm.getValue().indexOf(selection)
+    const offset = cm.getValue().indexOf(text)
     if (offset < 0) throw new Error('Selected text is outside the source window')
     cm.focus()
-    cm.setSelection(cm.posFromIndex(offset), cm.posFromIndex(offset + selection.length))
-  }, text)
+    cm.setSelection(cm.posFromIndex(offset + range.start), cm.posFromIndex(offset + range.end))
+  }, { text, range })
 }
 
 async function launchDraft(markdown: string, preferences: LaunchOptions['preferences'] = {}) {
@@ -135,6 +150,70 @@ test('formats the original WYSIWYG selection when toolbar controls take focus', 
   }
 })
 
+test('uses the heading body for inline commands at a WYSIWYG caret', async() => {
+  const original = 'Intro\n\n## Weekly plan ##\n\nTail\n'
+  const { app, page } = await launchDraft(original)
+  try {
+    const content = page.locator('.editor-component h2 .mu-atxheading-content')
+    const readMarkdown = () => content.evaluate(element => (element as ContentElement).__MUYA_BLOCK__.muya.getMarkdown())
+    const undo = process.platform === 'darwin' ? 'Meta+z' : 'Control+z'
+    await placeCaretInBlock(content, 'plan')
+    await foldButton(page).click()
+
+    const controls = toolbar(page)
+    const bold = controls.getByRole('button', { name: 'Bold' })
+    await bold.click()
+    await expect.poll(readMarkdown).toBe(original.replace('Weekly plan', '**Weekly plan**'))
+    await expect(bold).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press(undo)
+    await expect.poll(readMarkdown).toBe(original)
+
+    await placeCaretInBlock(content, 'plan')
+    const size = controls.getByRole('combobox', { name: 'Font size' })
+    await size.focus()
+    await size.selectOption('1.125em')
+    await expect.poll(readMarkdown).toBe(original.replace('Weekly plan', '<span style="font-size:1.125em">Weekly plan</span>'))
+    await page.keyboard.press(undo)
+    await expect.poll(readMarkdown).toBe(original)
+
+    await placeCaretInBlock(content, 'plan')
+    await controls.getByRole('button', { name: 'Hyperlink' }).click()
+    await page.keyboard.insertText('https://example.com')
+    await expect.poll(readMarkdown).toBe(original.replace('Weekly plan', '[Weekly plan](https://example.com)'))
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('turns only the selected text into a heading and preserves surrounding bold text', async() => {
+  const original = '开头 **甲乙丙丁戊** 结尾\n'
+  const { app, page } = await launchDraft(original)
+  try {
+    const content = page.locator('.editor-component .mu-paragraph-content', { hasText: '甲乙丙丁戊' })
+    await content.click()
+    await content.evaluate(element => {
+      const block = (element as ContentElement).__MUYA_BLOCK__
+      const start = block.text.indexOf('丙丁')
+      block.setCursor(start + 2, start, true)
+    })
+
+    const editor = page.locator('.editor-component')
+    const readMarkdown = () => editor.locator('.mu-content').first().evaluate(element =>
+      (element as ContentElement).__MUYA_BLOCK__.muya.getMarkdown())
+    await foldButton(page).click()
+    await toolbar(page).getByRole('combobox', { name: 'Block type' }).selectOption('heading 2')
+    await expect(editor.locator('h2')).toContainText('丙丁')
+    await expect.poll(readMarkdown).toBe('开头 **甲乙**\n\n## **丙丁**\n\n**戊** 结尾\n')
+
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z')
+    await expect.poll(readMarkdown).toBe(original)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
 test('writes split-view commands to the source and follows the source pane when it moves', async() => {
   const initial = '# Intro\n\n\nFormat me\n\nTail\n'
   const { app, page } = await launchDraft(initial, { editorLayout: 'split', splitSourcePosition: 'left' })
@@ -181,6 +260,33 @@ test('writes split-view commands to the source and follows the source pane when 
   }
 })
 
+test('formats a source caret’s cell and an explicit substring in split view', async() => {
+  const original = '| Full cell | Another cell |\n| --- | --- |\n| First | Second |\n'
+  const { app, page } = await launchDraft(original, { editorLayout: 'split' })
+  try {
+    const readMarkdown = () => getMarkdownContent(page, app)
+    const preview = page.getByRole('region', { name: 'Markdown preview' })
+    const cell = preview.locator('.mu-table-cell-content', { hasText: 'Full cell' })
+    await expect(cell).toBeVisible()
+    await selectSourceText(page, 'Full cell', { start: 5, end: 5 })
+    await foldButton(page).click()
+    const italic = toolbar(page).getByRole('button', { name: 'Italic' })
+    await italic.click()
+    await expect(cell.locator('em')).toHaveText('Full cell')
+    await expect.poll(readMarkdown).toMatch(/^\| \*Full cell\* *\| Another cell \|/)
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z')
+    await expect.poll(readMarkdown).toBe(original)
+
+    await selectSourceText(page, 'Full cell', { start: 5, end: 9 })
+    await italic.click()
+    await expect.poll(readMarkdown).toMatch(/^\| Full \*cell\* *\| Another cell \|/)
+    await expect(preview.locator('.mu-table-cell-content').first().locator('em')).toHaveText('cell')
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
 test('formats a complete source block inside a partially loaded split document', async() => {
   const markdown = '# First section\n\nLocal target\n\n' + 'Long document paragraph.\n\n'.repeat(6000)
   const { app, page } = await launchDraft(markdown, { editorLayout: 'split' })
@@ -193,6 +299,51 @@ test('formats a complete source block inside a partially loaded split document',
     await toolbar(page).getByRole('button', { name: 'Italic' }).click()
     await expect(preview.locator('em', { hasText: 'Local target' })).toBeVisible()
     await expect.poll(() => getMarkdownContent(page, app)).toContain('*Local target*')
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('applies headings to the selected range in split view and undoes the source edit together', async() => {
+  const original = 'Intro\n\n\nBefore [red blue green](/target) after.\n\nRelated [warm center cool][palette] details.\n\n' +
+    'Tail alpha\n\nMiddle\n\nomega end.\n\n[palette]: /reference\n'
+  const { app, page } = await launchDraft(original, { editorLayout: 'split' })
+  try {
+    const preview = page.getByRole('region', { name: 'Markdown preview' })
+    const headingType = toolbar(page).getByRole('combobox', { name: 'Block type' })
+    const undo = process.platform === 'darwin' ? 'Meta+z' : 'Control+z'
+    await expect(preview.getByText('Before', { exact: false }).first()).toBeVisible()
+    await selectSourceText(page, 'blue')
+    await foldButton(page).click()
+    await headingType.selectOption('heading 2')
+    await expect(preview.locator('h2').getByRole('link', { name: 'blue', exact: true })).toBeVisible()
+    await expect.poll(() => getMarkdownContent(page, app)).toBe(original.replace(
+      'Before [red blue green](/target) after.',
+      'Before [red](/target)\n\n## [blue](/target)\n\n[green](/target) after.'
+    ))
+    await page.keyboard.press(undo)
+    await expect.poll(() => getMarkdownContent(page, app)).toBe(original)
+
+    await selectSourceText(page, 'center')
+    await headingType.selectOption('heading 2')
+    await expect(preview.locator('h2').getByRole('link', { name: 'center', exact: true })).toBeVisible()
+    await expect.poll(() => getMarkdownContent(page, app)).toBe(original.replace(
+      'Related [warm center cool][palette] details.',
+      'Related [warm][palette]\n\n## [center][palette]\n\n[cool][palette] details.'
+    ))
+    await page.keyboard.press(undo)
+    await expect.poll(() => getMarkdownContent(page, app)).toBe(original)
+
+    await selectSourceText(page, 'alpha\n\nMiddle\n\nomega')
+    await headingType.selectOption('heading 3')
+    await expect(preview.locator('h3')).toContainText(['alpha', 'Middle', 'omega'])
+    await expect.poll(() => getMarkdownContent(page, app)).toBe(original.replace(
+      'Tail alpha\n\nMiddle\n\nomega end.',
+      'Tail\n\n### alpha\n\n### Middle\n\n### omega\n\nend.'
+    ))
+    await page.keyboard.press(undo)
+    await expect.poll(() => getMarkdownContent(page, app)).toBe(original)
     await expectNoRendererErrors(app)
   } finally {
     await app.close()

@@ -541,6 +541,7 @@ onMounted(() => {
   renderedEditor.value?.setBufferedSourceAccess(
     () => sourceEditor.value?.getSourceScroller() ?? undefined,
     (x, y) => sourceEditor.value?.getBufferedPointerOffset(x, y),
+    offset => sourceEditor.value?.getBufferedSourceAnchor(offset),
     () => sourceEditor.value?.stopEndFollow()
   )
 })

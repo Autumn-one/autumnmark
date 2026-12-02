@@ -1,5 +1,5 @@
 import type CodeMirror from 'codemirror'
-import { Muya, parseMarkdownWithSourceOffsets, type IMuyaOptions } from '@muyajs/core'
+import { getReferenceDefinitionParagraphs, Muya, parseMarkdownWithSourceOffsets, type IMuyaOptions, type TState } from '@muyajs/core'
 import { applyMarkdownEdits } from '@shared/markdownEdits'
 import { mapCanonicalOffset, textChanges } from '@shared/reversibleText'
 import { applyToolbarAction, readToolbarState, type ToolbarAction } from './formatToolbarCommands'
@@ -20,7 +20,12 @@ function offsetAt(text: string, position: CodeMirror.Position): number {
 }
 
 export function createSourceFormatToolbar() {
-  let cachedSource: { markdown: string; options: Partial<IMuyaOptions>; starts: number[] } | undefined
+  let cachedSource: {
+    markdown: string
+    options: Partial<IMuyaOptions>
+    starts: number[]
+    definitions: Array<{ offset: number; block: TState }>
+  } | undefined
 
   function withSelection<T>(
     cm: CodeMirror.Editor,
@@ -33,11 +38,15 @@ export function createSourceFormatToolbar() {
     const anchor = cm.indexFromPos(cm.getCursor('anchor'))
     const head = cm.indexFromPos(cm.getCursor('head'))
     if (cachedSource?.markdown !== markdown || cachedSource.options !== options) {
-      const { offsets } = parseMarkdownWithSourceOffsets(markdown, options)
+      const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, options)
       const starts = [...new Set(offsets.filter((offset): offset is number => offset !== null))]
-      cachedSource = { markdown, options, starts }
+      const definitions = state.flatMap((root, index) => {
+        const offset = offsets[index]
+        return offset == null ? [] : getReferenceDefinitionParagraphs(root).map(block => ({ offset, block }))
+      })
+      cachedSource = { markdown, options, starts, definitions }
     }
-    const { starts } = cachedSource
+    const { starts, definitions } = cachedSource
     const firstAfterStart = starts.findIndex(offset => offset > Math.min(anchor, head))
     const firstAfterEnd = starts.findIndex(offset => offset > Math.max(anchor, head))
     const firstSelected = (firstAfterStart < 0 ? starts.length : firstAfterStart) - 1
@@ -52,6 +61,13 @@ export function createSourceFormatToolbar() {
     })
     try {
       muya.editor.setViewportSuspended(true)
+      // Links in the snapshot can refer to definitions outside its neighboring blocks.
+      if (definitions.length) {
+        muya.editor.inlineEngine.setViewportReferenceDefinitions(
+          definitions.filter(item => item.offset < start).map(item => item.block),
+          definitions.filter(item => item.offset >= end).map(item => item.block)
+        )
+      }
       muya.init({ focus: false, plugins: false })
       const canonical = muya.getMarkdown()
       const projection = textChanges(canonical, source)

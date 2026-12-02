@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
-import type { ElectronApplication, Page } from 'playwright'
+import type { ElectronApplication, Locator, Page } from 'playwright'
 import {
+  launchElectron,
   launchWithMarkdown,
   getMarkdownContent,
   enterSourceMode,
@@ -50,6 +51,64 @@ test.describe('Editor input and source-mode roundtrip', () => {
     await expect.poll(async() => await getMarkdownContent(page, app)).toContain('typed-token')
   })
 })
+
+for (const source of [false, true]) {
+  test(`Undo and redo keep a visible edit in place in ${source ? 'source' : 'rich text'} mode`, async() => {
+    const markdown = Array.from({ length: 40 }, (_, index) => `Paragraph ${index + 1}.`).join('\n\n') + '\n'
+    const { app, page } = await launchElectron([], { preferences: { autoSave: false } })
+    try {
+      await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, markdown)
+      await expect(page.locator('.mu-paragraph-content').filter({ hasText: /^Paragraph 13\./ })).toBeVisible()
+      if (source) await enterSourceMode(page, app)
+      const paragraph = page.locator(source ? '.CodeMirror-line' : '.mu-paragraph-content')
+        .filter({ hasText: /^Paragraph 13\./ })
+      await paragraph.click()
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End')
+      await page.keyboard.insertText(' edited')
+      await expect(paragraph).toHaveText('Paragraph 13. edited')
+
+      const getInset = (target: Locator, center = false) => target.evaluate((element, center) => {
+        const viewport = element.closest<HTMLElement>('.editor-component, .CodeMirror-scroll')
+        if (!viewport) throw new Error('Expected a scrollable editor')
+        if (center) {
+          const inset = element.getBoundingClientRect().top - viewport.getBoundingClientRect().top
+          viewport.scrollTop += inset - viewport.clientHeight / 2
+        }
+        return element.getBoundingClientRect().top - viewport.getBoundingClientRect().top
+      }, center)
+      const inset = await getInset(paragraph, true)
+      expect(inset).toBeGreaterThan(100)
+
+      await page.keyboard.press('ControlOrMeta+z')
+      await expect(paragraph).toHaveText('Paragraph 13.')
+      expect(Math.abs(await getInset(paragraph) - inset)).toBeLessThanOrEqual(1)
+
+      await page.keyboard.press(process.platform === 'win32' ? 'Control+y' : 'ControlOrMeta+Shift+z')
+      await expect(paragraph).toHaveText('Paragraph 13. edited')
+      expect(Math.abs(await getInset(paragraph) - inset)).toBeLessThanOrEqual(1)
+
+      await page.keyboard.press('ControlOrMeta+End')
+      await expect(page.getByText('Paragraph 40.', { exact: true })).toBeInViewport()
+      await expect(paragraph).not.toBeInViewport()
+      await page.keyboard.press('ControlOrMeta+z')
+      await expect(paragraph).toHaveText('Paragraph 13.')
+      await expect(paragraph).toBeInViewport()
+
+      if (!source) {
+        await paragraph.click()
+        await sendIpcToRenderer(app, 'mt::editor-paragraph-action', { type: 'heading 1' })
+        await expect(page.locator('.editor-component h1', { hasText: 'Paragraph 13.' })).toBeVisible()
+        const preceding = page.locator('.mu-paragraph-content', { hasText: /^Paragraph 12\.$/ })
+        const precedingInset = await getInset(preceding, true)
+        await page.keyboard.press('ControlOrMeta+z')
+        await expect(paragraph).toHaveText('Paragraph 13.')
+        expect(Math.abs(await getInset(preceding) - precedingInset)).toBeLessThanOrEqual(1)
+      }
+    } finally {
+      await app.close()
+    }
+  })
+}
 
 // ---------------------------------------------------------------------------
 const WORD_COUNT_TEXT = '.document-status .word-count'

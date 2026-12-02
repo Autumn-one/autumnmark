@@ -213,7 +213,7 @@ import { useProjectStore } from '@/store/project'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { SyntheticHistory, type IFileHistoryLike } from './syntheticHistory'
-import { LargeFileViewport, type BufferedReplacementProgress, type LargeFileSourceScroll, type LargeFileSourceWindow } from './largeFileViewport'
+import { LargeFileViewport, type BufferedReplacementProgress, type LargeFileSourceAnchor, type LargeFileSourceScroll, type LargeFileSourceWindow } from './largeFileViewport'
 import type { DocumentSearchStatus } from '@/services/documentSearch'
 
 // Import the engine entrypoint for its editor styles.
@@ -325,6 +325,7 @@ let deferredWysiwyg = false
 let prewarmScheduler: TabPrewarmScheduler | null = null
 let bufferedSourcePointer: ((x: number, y: number) => number | undefined) | undefined
 let bufferedSourceScroller: (() => HTMLElement | undefined) | undefined
+let getBufferedSourceAnchor: ((offset: number) => LargeFileSourceAnchor | undefined) | undefined
 let stopBufferedSourceEndFollow: (() => void) | undefined
 
 const isDocPoolEnabled = (): boolean =>
@@ -369,7 +370,8 @@ const largeViewport = new LargeFileViewport({
     if (!muya) return
     loadingContent = true
     try {
-      const freshDraft = file.bufferedMemory && !file.pathname && !file.readOnly && renderedDocumentId !== file.id
+      const sameDocument = renderedDocumentId === file.id
+      const freshDraft = file.bufferedMemory && !file.pathname && !file.readOnly && !sameDocument
       muya.bindActiveDocument(file.id, markdown, documentContextFor(file.id, file.pathname))
       muya.setReadOnly(file.readOnly || !!file.largeFileSaving || !!file.bufferedHistoryRebasing)
       muya.setViewportSuspended(false)
@@ -379,8 +381,10 @@ const largeViewport = new LargeFileViewport({
       renderedDocumentId = file.id
       lastWysiwygDocumentId = file.id
       renderedMarkdown = markdown
-      if (largeViewport.viewportComplete) editorStore.UPDATE_TOC(muya.getTOC())
-      else editorStore.UPDATE_BUFFERED_LOCAL_TOC(muya.getTOC())
+      const toc = muya.getTOC()
+      if (!largeViewport.viewportComplete) editorStore.UPDATE_BUFFERED_LOCAL_TOC(toc)
+      else if (sameDocument) editorStore.SYNC_TOC(toc)
+      else editorStore.UPDATE_TOC(toc)
       documentViewChanged()
       emit('largeFileMounted', file.id)
       if (freshDraft && document.activeElement === document.body) focusFreshEditor()
@@ -395,6 +399,7 @@ const largeViewport = new LargeFileViewport({
   stopSourceEndFollow: () => stopBufferedSourceEndFollow?.(),
   sourceScroller: () => bufferedSourceScroller?.(),
   sourcePointer: (x, y) => bufferedSourcePointer?.(x, y),
+  sourceAnchorForVisibleOffset: offset => getBufferedSourceAnchor?.(offset),
   updateSource: markdown => emit('largeFileSourceText', markdown),
   progress: (file, progress) => emit('largeFileProgress', file.id, progress),
   seeking: (file, loading) => emit('largeFileSeeking', file.id, loading),
@@ -610,10 +615,12 @@ defineExpose({
   largeFileSelectAll: () => largeViewport.selectDocument(),
   largeFilePointerDown: (event: PointerEvent) => largeViewport.pointerDown(event),
   setBufferedSourceAccess: (
-    scroller: () => HTMLElement | undefined, pointer: (x: number, y: number) => number | undefined, stopEndFollow: () => void
+    scroller: () => HTMLElement | undefined, pointer: (x: number, y: number) => number | undefined,
+    anchor: (offset: number) => LargeFileSourceAnchor | undefined, stopEndFollow: () => void
   ) => {
     bufferedSourceScroller = scroller
     bufferedSourcePointer = pointer
+    getBufferedSourceAnchor = anchor
     stopBufferedSourceEndFollow = stopEndFollow
   },
   largeFileComposition: (composing: boolean, text?: string) => largeViewport.composition(composing, text),
@@ -2992,7 +2999,7 @@ onMounted(() => {
       largeViewport.edit(rendered)
       if (id === renderedDocumentId) {
         renderedMarkdown = rendered
-        if (largeViewport.viewportComplete) editorStore.UPDATE_TOC(editor.value.getTOC())
+        if (largeViewport.viewportComplete) editorStore.SYNC_TOC(editor.value.getTOC())
         else editorStore.UPDATE_BUFFERED_LOCAL_TOC(editor.value.getTOC())
       }
       return

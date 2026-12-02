@@ -45,7 +45,7 @@ import { getMarkdownToStateOptions } from '@muyajs/core/state/markdownToState'
 import { storeToRefs } from 'pinia'
 import type CodeMirror from 'codemirror'
 import { usesMarkdownViewport } from '@shared/types/files'
-import type { LargeFileSourceScroll, LargeFileSourceWindow } from './largeFileViewport'
+import type { LargeFileSourceAnchor, LargeFileSourceScroll, LargeFileSourceWindow } from './largeFileViewport'
 import codeMirror, { setCursorAtFirstLine, setTextDirection } from '../../codeMirror'
 import { embeddedImageDestination, findPastedImageSources, getClipboardImageFile, imageDocumentMarkdown, standaloneImageSource, imageToMarkdown } from '@muyajs/core'
 import type { IEmbeddedImageEdit } from '@muyajs/core'
@@ -457,13 +457,27 @@ function getBufferedPointerOffset(x: number, y: number): number | undefined {
   return cm.indexFromPos(cm.coordsChar({ left: x, top: y }, 'window'))
 }
 
+function sourceAnchorAtTop(cm: CodeMirror.Editor, top: number): LargeFileSourceAnchor {
+  const line = cm.lineAtHeight(top, 'window')
+  return { offset: cm.indexFromPos({ line, ch: 0 }), inset: cm.heightAtLine(line, 'window') - top }
+}
+
+function getBufferedSourceAnchor(offset: number): LargeFileSourceAnchor | undefined {
+  const cm = editor.value
+  if (!cm || !loadedLargeFile || loadedLargeFile.documentId !== currentTab.value?.id) return
+  const scroller = cm.getScrollerElement()
+  const top = scroller.getBoundingClientRect().top + scroller.clientTop
+  const coords = cm.charCoords(cm.posFromIndex(offset), 'window')
+  if (coords.bottom > top && coords.top < top + cm.getScrollInfo().clientHeight) return sourceAnchorAtTop(cm, top)
+}
+
 function stopEndFollow(): void {
   followBufferedEnd = false
 }
 
 defineExpose({
   drawingInsertion, editMarkdown, getScrollView, getSourceScroller, getBufferedPointerOffset, readMarkdown, selectBufferedRange,
-  stopEndFollow, formatToolbarState, runFormatToolbarAction
+  getBufferedSourceAnchor, stopEndFollow, formatToolbarState, runFormatToolbarAction
 })
 
 const showContextMenu = (event: MouseEvent): void => {
@@ -914,8 +928,10 @@ const saveContent = (cm: CodeMirror.Editor) => {
 let headingMarkdown: string | undefined
 let outline: ReturnType<typeof getMarkdownOutline> | undefined
 let outlineDocument: string | null = null
-let pendingOutline: { markdown: string } | undefined
+let outlinePartial: boolean | undefined
+let pendingOutline: { markdown: string; partial: boolean } | undefined
 const outlineParser = new MarkdownParserWorker()
+const sourceHeadingSlug = (anchor: string) => `source-${anchor}`
 
 function refreshOutline(cm: CodeMirror.Editor, immediate = false) {
   const markdown = cm.getValue()
@@ -925,25 +941,39 @@ function refreshOutline(cm: CodeMirror.Editor, immediate = false) {
     outlineDocument = id
     outline = undefined
     headingMarkdown = undefined
+    outlinePartial = undefined
     pendingOutline = undefined
     if (partial) editorStore.UPDATE_BUFFERED_LOCAL_TOC([])
-    else editorStore.REFRESH_TOC([])
+    else editorStore.UPDATE_TOC([])
   }
-  if (markdown === headingMarkdown && editorStore.listToc[0]?.slug === outline?.headings[0]?.slug) return
+  const first = outline?.headings[0]
+  if (markdown === headingMarkdown && outlinePartial === partial &&
+      editorStore.listToc[0]?.slug === (first && sourceHeadingSlug(first.anchor))) return
 
   const apply = (result: ReturnType<typeof getMarkdownOutline>) => {
     headingMarkdown = markdown
+    outlinePartial = partial
     outline = result
-    if (partial) editorStore.UPDATE_BUFFERED_LOCAL_TOC(result.headings)
-    else editorStore.REFRESH_TOC(result.headings)
+
+    // Anchors identify the sidebar entries as preceding paragraphs grow or shrink.
+    const headings = result.headings.map(({ lvl, content, contentHtml, githubSlug, anchor }) => ({
+      lvl, content, contentHtml, githubSlug, anchor, slug: sourceHeadingSlug(anchor)
+    }))
+    if (partial) {
+      editorStore.UPDATE_BUFFERED_LOCAL_TOC(headings)
+      return
+    }
+    editorStore.SYNC_TOC(headings)
+    if (cm.hasFocus()) setActiveHeadingAtLine(cm.getCursor().line)
+    else updateActiveHeadingFromScroll()
   }
   if (immediate || (!virtualSource.value && !largeSplitSource(markdown))) {
     pendingOutline = undefined
     apply(getMarkdownOutline(markdown, preferencesStore))
     return
   }
-  if (pendingOutline?.markdown === markdown) return
-  const request = { markdown }
+  if (pendingOutline?.markdown === markdown && pendingOutline.partial === partial) return
+  const request = { markdown, partial }
   pendingOutline = request
   const options = {
     ...getMarkdownToStateOptions(preferencesStore),
@@ -955,9 +985,8 @@ function refreshOutline(cm: CodeMirror.Editor, immediate = false) {
   void outlineParser.parse(markdown, options, 'outline').then(parsed => {
     if (pendingOutline !== request || tabId.value !== id || viewDestroyed.value) return
     pendingOutline = undefined
-    if (cm.getValue() !== markdown) return
+    if (cm.getValue() !== markdown || !!currentTab.value?.bufferedViewportPartial !== partial) return
     apply(parsed?.outline ?? getMarkdownOutline(markdown, options))
-    updateActiveHeadingFromScroll()
   })
 }
 
@@ -1009,7 +1038,7 @@ const setActiveHeadingAtLine = (line: number): void => {
   let slug: string | null = null
   for (const heading of outline.headings) {
     if (heading.offset > lineEnd) break
-    slug = heading.slug ?? null
+    slug = sourceHeadingSlug(heading.anchor)
   }
   editorStore.SET_ACTIVE_HEADING(slug)
 }
@@ -1039,11 +1068,9 @@ const handleCodeMirrorScroll = (): void => {
   const direction = Math.sign(info.top - previousLargeFileTop)
   previousLargeFileTop = info.top
   const top = scroller.getBoundingClientRect().top + scroller.clientTop
-  const line = cm.lineAtHeight(top, 'window')
   emit('largeFileScroll', {
     revision: view.revision,
-    offset: cm.indexFromPos({ line, ch: 0 }),
-    inset: cm.heightAtLine(line, 'window') - top,
+    ...sourceAnchorAtTop(cm, top),
     atEnd: info.top + info.clientHeight >= info.height - 1,
     nearStart: direction < 0 && info.top < info.clientHeight * 0.35,
     nearEnd: direction > 0 && info.top + info.clientHeight * 1.35 > info.height
@@ -1079,7 +1106,7 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
     })
     const position = cm.posFromIndex(view.offset)
     const top = view.end ? cm.getScrollInfo().height :
-      view.startsDocument && view.offset === 0 ? 0 : cm.heightAtLine(position.line, 'local') - view.inset
+      view.startsDocument && view.offset === 0 && view.inset === 0 ? 0 : cm.heightAtLine(position.line, 'local') - view.inset
     cm.scrollTo(null, top)
     appliedLargeFileTop = cm.getScrollInfo().top
     previousLargeFileTop = appliedLargeFileTop
@@ -1119,14 +1146,13 @@ const listenChange = (cm: CodeMirror.Editor) => {
 // `scroll-to-header` bus event (emitted when a TOC entry is clicked) must scroll
 // CodeMirror instead. Resolve the TOC entry to its heading line in the source.
 const handleScrollToHeader = (slug: unknown) => {
-  if (!editor.value || typeof slug === 'string' && slug.startsWith('buffered-')) return
-  const index = editorStore.listToc.findIndex((item) => item.slug === slug)
-  if (index < 0) return
-  refreshOutline(editor.value, true)
-  const heading = outline?.headings[index]
+  const cm = editor.value
+  if (!cm || typeof slug !== 'string' || !slug.startsWith('source-')) return
+  refreshOutline(cm, true)
+  const heading = outline?.headings.find(item => sourceHeadingSlug(item.anchor) === slug)
   if (!heading) return
-  const line = editor.value.posFromIndex(heading.offset).line
-  scrollSourceEditorToLine(editor.value, line, getSourceScroller())
+  const line = cm.posFromIndex(heading.offset).line
+  scrollSourceEditorToLine(cm, line, getSourceScroller())
 }
 
 onMounted(() => {

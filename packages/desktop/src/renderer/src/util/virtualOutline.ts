@@ -3,7 +3,15 @@ export interface OutlineItem {
   contentHtml?: string
   githubSlug?: string
   slug?: string
+  anchor?: string
   lvl: number | null
+}
+
+export const outlineItemId = (item: OutlineItem): string | undefined => item.anchor ?? item.slug
+
+export function outlineItemForDisplay(item: OutlineItem): OutlineItem {
+  const { content, contentHtml, lvl, githubSlug } = item
+  return { content, contentHtml, lvl, githubSlug, slug: outlineItemId(item) }
 }
 
 export const VIRTUAL_OUTLINE_MIN_ITEMS = 201
@@ -25,6 +33,15 @@ export class OutlineRows {
   hasBranches = false
   private readonly _ordinals = new Map<string, number>()
   private readonly _parents: OutlineRow[] = []
+
+  // Retaining the model preserves measured row heights as text offsets move.
+  matches(items: readonly OutlineItem[]): boolean {
+    return this.rows.length === items.length && this.rows.every(({ item }, index) => {
+      const next = items[index]
+      return item.slug === next.slug && item.lvl === next.lvl && item.githubSlug === next.githubSlug &&
+        item.content === next.content && item.contentHtml === next.contentHtml
+    })
+  }
 
   append(items: readonly OutlineItem[]): void {
     for (let index = this.rows.length; index < items.length; index++) {

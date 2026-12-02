@@ -9,7 +9,7 @@ import type { ISerializedHistory } from './history';
 import type { ILocale } from './i18n/types';
 import type { IReplaceOption, ISearchOption } from './search/types';
 import type { IIndexCursor } from './selection/offsetCursor';
-import type { TSelectionState } from './selection/types';
+import type { ITextSelection, TSelectionState } from './selection/types';
 import type { ITocItem } from './state/getTOC';
 import type { IBulletListState, IOrderListState, ITableState, ITaskListState, TState } from './state/types';
 import type { IDocumentContext, IMuyaOptions, Nullable } from './types';
@@ -18,6 +18,7 @@ import Format from './block/base/format';
 import { canTurnInto, insertBlockBelowByLabel, insertFrontMatterAtStart, replaceBlockByLabel } from './block/blockTransforms';
 import { getHeadingFoldState, revealBlock, setHeadingFoldState } from './block/folding';
 import { canConvertGithubAlert, convertGithubAlert } from './block/githubAlerts';
+import { canMakeHeadingFromSelection, makeHeadingFromSelection } from './block/headingSelection';
 import { ScrollPage } from './block/scrollPage';
 import emptyStates from './config/emptyStates';
 import {
@@ -30,7 +31,7 @@ import { Editor } from './editor/index';
 import { attachReadingEvents, prepareReadingLinks } from './editor/readOnly';
 import EventCenter from './event/index';
 import I18n from './i18n/index';
-
+import { readInlineStyles } from './inline/styleText';
 import {
     injectSentinels,
     injectStateSentinels,
@@ -635,6 +636,24 @@ export class Muya {
             Math.max(anchor.offset, focus.offset),
             true,
         );
+    }
+
+    getInlineBlockSelection(block: Content) {
+        if (!(block instanceof Format))
+            return null;
+        const { start, end } = this._headingBodyRange(block) ?? { start: 0, end: block.text.length };
+        if (!block.text.slice(start, end).trim())
+            return null;
+
+        const path = block.path;
+        const anchor = { offset: start, path, block };
+        const focus = { offset: end, path, block };
+        const { formats, tokens } = block.getFormatsInRange({ start: anchor, end: focus });
+        return {
+            selection: createTextSelectionState(anchor, focus),
+            formats,
+            styles: this.options.disableHtml ? null : readInlineStyles(tokens, { start, end }),
+        };
     }
 
     getInlineStyleSelection(): TInlineStyleSelection | null {
@@ -1294,8 +1313,9 @@ export class Muya {
     /**
      * Restore a source-mode line/ch cursor without changing the document or
      * undo history. Returns false when the cursor cannot be resolved.
+     * Hosts that restore a viewport separately can suppress caret scrolling.
      */
-    setCursorByOffset(indexCursor: IIndexCursor, options?: { preserveFocus?: boolean }): boolean {
+    setCursorByOffset(indexCursor: IIndexCursor, options?: { preventScroll?: boolean; preserveFocus?: boolean }): boolean {
         const { scrollPage } = this.editor;
         if (!scrollPage)
             return false;
@@ -1371,6 +1391,14 @@ export class Muya {
         if (!block || !label || WHOLE_BLOCK_NAMES.has(block.blockName))
             return false;
         return (label.endsWith('-list') && !!this._closestListAtCursor()) || canTurnInto(block, label);
+    }
+
+    canMakeHeadingFromSelection(selection: ITextSelection): boolean {
+        return canMakeHeadingFromSelection(this, selection);
+    }
+
+    makeHeadingFromSelection(level: number): void {
+        makeHeadingFromSelection(this, level);
     }
 
     updateParagraph(type: string, { toggle = true } = {}) {

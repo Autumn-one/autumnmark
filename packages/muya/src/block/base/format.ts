@@ -1694,7 +1694,7 @@ class Format extends Content {
         cursorBlock.setCursor(0, 0, true);
     }
 
-    getFormatsInRange(cursor: IContentCursor | null = this.getCursor()) {
+    getFormatsInRange(cursor: Pick<IContentCursor, 'start' | 'end'> | null = this.getCursor()) {
         if (cursor == null)
             return { formats: [], tokens: [], neighbors: [] };
 
