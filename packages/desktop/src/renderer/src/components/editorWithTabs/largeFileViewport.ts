@@ -15,7 +15,7 @@ import {
   type LargeFileDraft, type LargeFilePage
 } from '@shared/largeFile'
 import { applyMarkdownEdits, changedPageEdits, rawMarkdownOffset, type MarkdownEdit } from '@shared/markdownEdits'
-import { textChanges } from '@shared/reversibleText'
+import { mapCanonicalOffset, textChanges } from '@shared/reversibleText'
 import type { DocumentChatExcerpt, DocumentChatSection } from '@shared/documentChat'
 import { clipChatViewport, jsonMarkdownBytes, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
 import type { IFileState } from '@shared/types/files'
@@ -24,7 +24,7 @@ import {
   applyRenderedRangeEdits, applyRenderedWindowEdits, excludeSyntheticFenceLines, excludeSyntheticListParent, excludeSyntheticTableHeader,
   getOrderedListStart, getViewportReferenceLabels, hasFencedBoundary, limitFencedViewportRows, limitListViewportItems, limitParagraphViewport,
   limitTableViewportRows, listVisibleItems, normalizePageText, pageTextEdit, visibleFenceText, withOrderedListStart,
-  selectMarkdownViewport, sourceOffsetsWithoutPrefix,
+  selectMarkdownViewport, sourceOffsetsWithoutPrefix, tableRowOffsets,
   type MarkdownViewportRange
 } from './largeFileText'
 import { MemoryMarkdownBuffer } from './memoryMarkdownBuffer'
@@ -38,7 +38,7 @@ import { TOC_HEADING_TOP_GAP } from '@/util/tocNavigation'
 
 type Parsed = ReturnType<typeof parseMarkdownWithSourceOffsets>
 type Page = { disk: LargeFilePage; text: string; normalized: string }
-type SourcePosition = { index: number; page: number; offset: number }
+type SourcePosition = { index: number; page: number; offset: number; tableOffsets?: number[] }
 type Position = SourcePosition & { element: HTMLElement }
 type Anchor = { page: number; offset: number; inset: number }
 type Typing = { time: number; index: number; edit: MarkdownEdit }
@@ -171,6 +171,33 @@ function textCursor(text: string, offset: number) {
   return { line: before.length - 1, ch: before.at(-1)?.length ?? 0 }
 }
 
+function renderedTable(element: HTMLElement) {
+  return element.querySelector<HTMLTableElement>(':scope > .mu-table-inner')
+}
+
+function positionedTable({ element, tableOffsets }: Position) {
+  if (!tableOffsets) return
+  const table = renderedTable(element)
+  if (table && table.rows.length + 1 === tableOffsets.length) return { rows: table.rows, offsets: tableOffsets }
+}
+
+function findTableRow(count: number, startsAfter: (row: number) => boolean): number {
+  let left = 1
+  let right = count
+  while (left < right) {
+    const middle = Math.floor((left + right) / 2)
+    if (startsAfter(middle)) right = middle
+    else left = middle + 1
+  }
+  return left - 1
+}
+
+function tableRowBounds(rows: HTMLCollectionOf<HTMLTableRowElement>, figure: DOMRect, index: number) {
+  const top = index === 0 ? figure.top : rows[index].getBoundingClientRect().top
+  const bottom = rows[index + 1]?.getBoundingClientRect().top ?? figure.bottom
+  return { top, height: bottom - top }
+}
+
 /** A scroll window rendered by the same Muya instance that owns ordinary documents. */
 export class LargeFileViewport {
   private _file: IFileState | undefined
@@ -188,6 +215,7 @@ export class LargeFileViewport {
   private _tabPositions = new Map<string, SavedViewport>()
   private _positions: Position[] = []
   private _positionsReusable = false
+  private _tableOffsetPages: Page[] | undefined
   private _endLayout: ResizeObserver | undefined
   private _epoch = 0
   private _scrollLoadEpoch: number | undefined
@@ -539,6 +567,7 @@ export class LargeFileViewport {
     this._pages = []
     this._positions = []
     this._positionsReusable = false
+    this._tableOffsetPages = undefined
     this._patches = new Map()
     this._cache.clear()
     this._rendered = ''
@@ -1468,17 +1497,53 @@ export class LargeFileViewport {
     }
   }
 
+  private _refreshTableOffsets(): void {
+    const previous = this._tableOffsetPages
+    if (!previous || previous === this._pages) return
+    this._tableOffsetPages = this._pages
+    const markdown = this._pages.map(page => page.normalized).join('')
+    const projection = textChanges(markdown, previous.map(page => page.normalized).join(''))
+    for (const position of this._positions) {
+      const offsets = position.tableOffsets
+      if (!offsets) continue
+      const table = renderedTable(position.element)
+      if (!table?.isConnected) {
+        position.tableOffsets = undefined
+        continue
+      }
+      const start = mapCanonicalOffset(projection, offsets[0], true)
+      const end = mapCanonicalOffset(projection, offsets[offsets.length - 1], false)
+      position.tableOffsets = tableRowOffsets(markdown, start, end, table.rows.length, offsets[0] === offsets[1])
+    }
+  }
+
   private _captureAnchor(): Anchor | undefined {
     if (this._source) return this._sourceAnchor
     const container = this.port.editor()?.domNode
     if (!container) return
-    const visible = this._visibleAnchor(container)
+    const top = container.getBoundingClientRect().top
+    const visible = this._visibleAnchor(container, top)
     if (!visible) return
+    const figure = visible.element.getBoundingClientRect()
+    if (visible.tableOffsets) this._refreshTableOffsets()
+    const table = positionedTable(visible)
+    if (table) {
+      const { rows, offsets } = table
+      const index = findTableRow(rows.length, row => rows[row].getBoundingClientRect().top > top)
+      const bounds = tableRowBounds(rows, figure, index)
+      const span = offsets[index + 1] - offsets[index]
+      if (bounds.height > 0) {
+        // A repeated header shares the source position of the first body row.
+        if (!span) return this._sourcePosition(offsets[index], bounds.top + bounds.height - top)
+        const local = Math.floor(Math.max(0, top - bounds.top) / bounds.height * span)
+        const inset = bounds.top + local / span * bounds.height - top
+        return this._sourcePosition(offsets[index] + local, inset)
+      }
+    }
     const range = this._renderedRange
     const segment = range?.code ?? range?.table ?? range?.paragraph ?? range?.list
     if (range && segment && visible.index === segment.index - range.first) {
       const body = this._clippedBody(visible.element, range)
-      const top = container.getBoundingClientRect().top
       if (body && body.height > 0 && top >= body.top && top < body.bottom) {
         const offset = segment.startOffset + Math.floor((top - body.top) / body.height * (segment.endOffset - segment.startOffset))
         return this._sourcePosition(offset, 0)
@@ -1487,7 +1552,7 @@ export class LargeFileViewport {
     return {
       page: visible.page,
       offset: visible.offset,
-      inset: visible.element.getBoundingClientRect().top - container.getBoundingClientRect().top
+      inset: figure.top - top
     }
   }
 
@@ -1864,6 +1929,16 @@ export class LargeFileViewport {
         visibleOffsets[slot] = startOffset
       }
       const positions = this._sourceLocations(pages, visibleOffsets)
+      if (!this.viewportComplete) {
+        for (const position of positions) {
+          const index = position.index
+          const table = visibleStates[index]
+          const start = visibleOffsets[index]
+          if (table.name !== 'table' || start == null) continue
+          const end = Math.min(range.endOffset, prepared.offsets[range.first + index + 1] ?? markdown.length)
+          position.tableOffsets = tableRowOffsets(markdown, start, end, table.children.length, index === 0 && this._syntheticTable)
+        }
+      }
       this.port.show(
         file, markdown.slice(range.startOffset, range.endOffset), visibleStates,
         outside(range),
@@ -1873,6 +1948,7 @@ export class LargeFileViewport {
       this._placeholder = undefined
       this._positions = this._locate(container, positions)
       this._positionsReusable = true
+      this._tableOffsetPages = this._positions.some(position => position.tableOffsets) ? pages : undefined
       if (pendingLabels) {
         this._pendingViewportReferences = { file, first, last, labels: pendingLabels, apply: definitions => {
           const anchor = this._captureAnchor()
@@ -1958,7 +2034,15 @@ export class LargeFileViewport {
     this._lastScrollTop = container.scrollTop
   }
 
-  private _positionAt(anchor: BufferedTextPosition): Position | undefined {
+  private _positionAt(anchor: BufferedTextPosition, offset = this._sourceOffset(anchor)): Position | undefined {
+    if (this._tableOffsetPages) {
+      this._refreshTableOffsets()
+      const table = this._positions.find(position => {
+        const offsets = position.tableOffsets
+        return offsets && offsets[0] <= offset && offset < offsets[offsets.length - 1]
+      })
+      if (table) return table
+    }
     let target: Position | undefined
     for (const position of this._positions) {
       if (position.page < anchor.page) continue
@@ -1970,6 +2054,17 @@ export class LargeFileViewport {
   }
 
   private _positionBounds(target: Position, offset: number): Pick<DOMRect, 'top' | 'bottom'> {
+    const figure = target.element.getBoundingClientRect()
+    const table = positionedTable(target)
+    if (table) {
+      const { rows, offsets } = table
+      if (offset >= offsets[0] && offset < offsets[rows.length]) {
+        const index = findTableRow(rows.length, row => offsets[row] > offset)
+        const bounds = tableRowBounds(rows, figure, index)
+        const top = bounds.top + (offset - offsets[index]) / (offsets[index + 1] - offsets[index]) * bounds.height
+        return { top, bottom: top }
+      }
+    }
     const range = this._renderedRange
     const segment = range?.code ?? range?.table ?? range?.paragraph ?? range?.list
     if (range && segment && target.index === segment.index - range.first &&
@@ -1980,7 +2075,7 @@ export class LargeFileViewport {
         return { top, bottom: top }
       }
     }
-    return target.element.getBoundingClientRect()
+    return figure
   }
 
   private _clippedBody(element: HTMLElement, range: MarkdownViewportRange): Pick<DOMRect, 'top' | 'bottom' | 'height'> | undefined {
@@ -2846,7 +2941,7 @@ export class LargeFileViewport {
       if (visible) anchor = this._sourcePosition(start + visible.offset, visible.inset)
     } else {
       const container = this.port.editor()?.domNode
-      const position = this._positionAt(target)
+      const position = this._positionAt(target, offset)
       if (!container || !position) return
       const live = this._livePosition(container, position)
       if (!live) return

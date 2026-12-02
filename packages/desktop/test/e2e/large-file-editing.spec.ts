@@ -1374,6 +1374,80 @@ test('fills the next viewport while a tall table still crosses the top of the sc
   }
 })
 
+test('the scrollbar follows wheel and drag positions inside a fully mounted tall table', async() => {
+  const sections = Array.from({ length: 8 }, (_, section) => {
+    const rows = Array.from({ length: 32 }, (_, row) => `| Row ${section}-${row} | ${'Observation '.repeat(row % 4 + 1).trim()} |`)
+    const layout = section === 0 ? '<!-- table-layout: row-min-heights="4:190" -->\n\n' : ''
+    return `## Survey ${section}\n\n${layout}| Site | Reading |\n| --- | --- |\n${rows.join('\n')}\n\n`
+  })
+  const markdown = sections.join('')
+  const { app, page } = await launchElectron([], { preferences: { language: 'en', autoSave: false } })
+  try {
+    await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, markdown)
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    const table = editor.locator('figure.mu-table').first()
+    const rows = table.locator('tr')
+    await expect(rows).toHaveCount(33)
+    const next = editor.locator('h2').filter({ hasText: /Survey 1$/ })
+    await expect(next).toHaveCount(0)
+
+    const control = page.locator('.large-file-scroll-control')
+    const thumb = control.locator('.large-file-scroll-thumb')
+    const thumbTop = () => thumb.evaluate(node => node.getBoundingClientRect().top)
+    const rowTop = (index: number) => rows.nth(index).evaluate(row =>
+      row.getBoundingClientRect().top - (row.closest('.editor-component')?.getBoundingClientRect().top ?? 0)
+    )
+    await editor.hover()
+    await page.mouse.wheel(0, Math.ceil(await rowTop(2)) + 12)
+    await expect.poll(() => rowTop(2)).toBeLessThan(0)
+    const before = await thumbTop()
+    await page.mouse.wheel(0, 100)
+    await expect.poll(thumbTop).toBeGreaterThan(before + 2)
+    const after = await thumbTop()
+    await page.mouse.wheel(0, -100)
+    await expect.poll(thumbTop).toBeLessThan(after - 2)
+    await expect.poll(thumbTop).toBeCloseTo(before, 0)
+
+    const start = markdown.indexOf('| Row 0-9 |')
+    const end = markdown.indexOf('| Row 0-10 |')
+    const track = await control.boundingBox()
+    const handle = await thumb.boundingBox()
+    if (!track || !handle) throw new Error('Expected the document scrollbar')
+    const fraction = (start + end) / (2 * markdown.length)
+    const x = track.x + track.width / 2
+    const y = track.y + handle.height / 2 + fraction * (track.height - handle.height)
+    await page.mouse.move(x, handle.y + handle.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(x, y, { steps: 4 })
+    await page.mouse.up()
+    await expect.poll(() => rowTop(10)).toBeLessThan(0)
+    await expect.poll(() => rowTop(11)).toBeGreaterThan(0)
+
+    await editor.hover()
+    const beforeEdge = await thumbTop()
+    const beforeEdgeRow = await rowTop(10)
+    const edge = await rows.last().evaluate(row =>
+      row.getBoundingClientRect().bottom - (row.closest('.editor-component')?.getBoundingClientRect().bottom ?? 0)
+    )
+    const distance = Math.max(50, Math.ceil(edge - 70))
+    await page.mouse.wheel(0, distance)
+    await expect(next).toBeAttached()
+    await expect.poll(thumbTop).toBeGreaterThan(beforeEdge)
+    await expect.poll(() => rowTop(10)).toBeCloseTo(beforeEdgeRow - distance, -1)
+
+    await table.evaluate(node => {
+      const block = Reflect.get(node, '__MUYA_BLOCK__') as { muya: Muya; insertRow(index: number): void }
+      block.muya.transact(() => block.insertRow(10))
+    })
+    await expect(rows).toHaveCount(34)
+    const afterEdit = await thumbTop()
+    await page.mouse.wheel(0, 100)
+    await expect.poll(thumbTop).toBeGreaterThan(afterEdit + 2)
+  } finally {
+    await app.close()
+  }
+})
+
 test('dragging and wheeling advance through a clipped table in a short Markdown file', async() => {
   const rows = Array.from({ length: 190 }, (_, index) => `| ${index} | ${'山间清风'.repeat(6)} |`).join('\n')
   const markdown = `# Start\n\n| Number | Reading |\n| --- | --- |\n${rows}\n\n# After the table\n`
