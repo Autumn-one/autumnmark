@@ -1,79 +1,83 @@
-<p align="center"><img src="docs/assets/logo-small.png" alt="AutumnMark 秋笺" width="80" height="80"></p>
+<p align="center"><img src="docs/assets/logo-small.png" alt="AutumnMark" width="80" height="80"></p>
 
-<h1 align="center">AutumnMark · 秋笺</h1>
+<h1 align="center">AutumnMark</h1>
 
-<p align="center">开源桌面 Markdown 编辑器——图文与手绘单文件保存，扩展语法优雅回退。</p>
-
-<p align="center">
-  <a href="https://autumn-one.github.io/autumnmark/">访问官网</a> ·
-  <a href="https://github.com/Autumn-one/autumnmark/releases/latest">下载正式版</a> ·
-  <a href="https://github.com/Autumn-one/autumnmark/releases">发布记录</a> ·
-  <a href="docs/examples/ridge-notes.md">示例文档</a>
-</p>
-
-![秋笺「松风明月」主题编辑《雾岭山脊 · 踏秋观测手记》：左侧是文件、大纲与 AI 侧边栏，正文顶部展示多选项卡、单文件内嵌海拔剖面图与折叠块。](docs/assets/autumnmark-pine-ink-2x.webp)
-
-![同一份手记下方的内嵌 Excalidraw 手绘图与增强代码块：手绘图直接内嵌在 Markdown 中并支持点击二次编辑，代码块展示居中文件名 ridge_metrics.py、第 2-4 行高亮与可展开预览。](docs/assets/autumnmark-drawing-code-2x.webp)
+<p align="center">An open-source desktop Markdown editor — save text, images, and hand-drawn diagrams in a single file, with extended syntax that degrades gracefully.</p>
 
 <p align="center">
-  <a href="docs/examples/ridge-notes.md">查看截图中的示例 Markdown</a> ·
-  <a href="https://autumn-one.github.io/autumnmark/#preview">在官网切换浅色、手绘与代码、源码和深色视图</a>
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文（中文 README）</a>
 </p>
 
-## 核心特色
+<p align="center">
+  <a href="https://autumn-one.github.io/autumnmark/">Website</a> ·
+  <a href="https://github.com/Autumn-one/autumnmark/releases/latest">Download</a> ·
+  <a href="https://github.com/Autumn-one/autumnmark/releases">Releases</a> ·
+  <a href="docs/examples/ridge-notes.md">Sample Document</a>
+</p>
 
-- **无需图床的内嵌图片**：粘贴截图、本地图片或网页图片默认直接写入 `.md`，单文件离线可读；支持拖拽调宽、批量内嵌，也可随时右键转为本地图片。
-- **内嵌 Excalidraw 手绘图**：输入 `/excalidraw` 直接在文档内绘制流程图与草图，默认单文件内嵌，点击画布随时修改并支持拖拽调宽。
-- **可回退的扩展语法**：所有增强均附着在标准标题、HTML 注释、图片链接与代码围栏上，换用其他 Markdown 编辑器打开也不会乱码或丢内容。
-- **多选项卡 · 折叠语法 · 代码块增强**：`/tabs` 切换多步骤内容，`/fold` 收起补充说明，代码块支持居中文件名、重点行高亮与可拖拽预览高度。
+![Editing a sample field note in AutumnMark with the Pine Ink (松风明月) theme: file, outline, and AI sidebar on the left; content tabs, an embedded elevation profile image, and a fold block in the editor.](docs/assets/autumnmark-pine-ink-2x.webp)
 
-### 换个编辑器打开同一份 `.md` 会怎样？
+![Embedded Excalidraw drawing and enhanced code block further down the same note: the hand-drawn diagram is stored directly inside the Markdown file and opens for editing on click; the code block shows a centered title (ridge_metrics.py), highlighted lines 2–4, and an expandable preview.](docs/assets/autumnmark-drawing-code-2x.webp)
 
-| 功能           | 在秋笺里                                       | 在其他 Markdown 编辑器里                                  |
-| -------------- | ---------------------------------------------- | --------------------------------------------------------- |
-| **内嵌图片**   | 默认内嵌单文件、源码折叠芯片、拖拽调宽         | 支持 `data:` 即可离线看图；遇限制平台可右键转为本地图片   |
-| **内嵌手绘图** | 内置 Excalidraw 实时编辑、导出自动渲染高清图   | 标准图片语法（亦支持 `.excalidraw` 引用），不破坏文档结构 |
-| **多选项卡**   | 点击标签切换不同平台步骤或节点记录             | 每个标签按普通标题（`#### \| 标题`）依次展示全部内容      |
-| **折叠语法**   | 点击标题收起或展开补充说明，导出 HTML 仍可交互 | HTML 注释自动隐藏，标题与正文按原顺序完整可读             |
-| **代码块增强** | 顶栏居中文件名、重点行高亮、可调预览高度       | 仍是标准围栏代码块，完整保留高亮与源码复制                |
+<p align="center">
+  <a href="docs/examples/ridge-notes.md">View the sample Markdown shown above</a> ·
+  <a href="https://autumn-one.github.io/autumnmark/#preview">Switch between Light, Drawing &amp; Code, Source, and Dark views on the website</a>
+</p>
 
-## 快速上手扩展语法
+## Key Features
 
-### 多选项卡
+- **Zero-Image-Host Embedded Images**: Pasted screenshots, local images, and web images are embedded directly into your `.md` file by default for single-file offline reading. Drag to resize, batch-embed images, or right-click anytime to convert back to a local image file.
+- **Embedded Excalidraw Drawings**: Type `/excalidraw` to sketch flowcharts and diagrams right inside your document. Drawings are embedded in the single `.md` file by default — click the canvas to edit anytime and drag to resize.
+- **Gracefully Degrading Extended Syntax**: Every enhancement builds on standard headings, HTML comments, image links, and fenced code blocks, so opening the file in any other Markdown editor never breaks layout or loses content.
+- **Content Tabs · Fold Blocks · Enhanced Code Blocks**: Use `/tabs` for multi-step or multi-platform sections, `/fold` to collapse supporting notes, and fenced code blocks with centered titles, highlighted lines, and drag-resizable preview height.
 
-输入 `/tabs` 插入选项卡组，用 `+` 添加标签；也可直接编写标准 Markdown，组内以 `| ` 开头的标题即为标签名：
+### What happens if you open the same `.md` in another editor?
+
+| Feature                  | In AutumnMark                                                                        | In Other Markdown Editors                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| **Embedded Images**      | Embedded in a single file by default, collapsed source chips, drag-to-resize         | Displays offline wherever `data:` URLs are supported; right-click to convert to local files |
+| **Embedded Drawings**    | Built-in Excalidraw live editing, crisp high-DPI rendering on export                 | Standard image syntax (`.excalidraw` file links also supported), keeping structure intact   |
+| **Content Tabs**         | Click tabs to switch between platform steps or waypoint notes                        | Renders every tab sequentially as ordinary headings (`#### \| Title`) with all content      |
+| **Fold Blocks**          | Click the title to collapse or expand notes; interactive disclosure in exported HTML | HTML comments stay hidden; headings and body remain completely readable in source order     |
+| **Enhanced Code Blocks** | Centered header title, highlighted lines, adjustable preview height                  | Standard fenced code block with syntax highlighting and full source copy preserved          |
+
+## Quick Start: Extended Syntax
+
+### Content Tabs
+
+Type `/tabs` to insert a tab group and click `+` to add tabs, or write standard Markdown directly — any heading inside the group starting with `| ` becomes a tab label:
 
 ```markdown
 <!-- tabs -->
 
-#### | 杉林口 · 720m
+#### | Cedar Trailhead · 720m
 
-**06:40 · 晨雾初散**　林间能见度约五十米，松针上的露珠尚未落下。
+**06:40 · Morning mist clearing** — Visibility is about 50 meters through the pines, with dew still clinging to the needles.
 
-#### | 听风垭 · 1160m
+#### | Wind Pass · 1160m
 
-**07:25 · 雾线交汇**　东坡的雾沿着垭口倾泻下沉，西侧山脊已经见光。
+**07:25 · Cloud line converging** — Mist spills down from the eastern slope while sunlight breaks over the western ridge.
 
 <!-- /tabs -->
 ```
 
-### 折叠语法
+### Fold Blocks
 
-输入 `/fold`（或 `/折叠`），用两行 HTML 注释包住标题与正文；如需默认展开，开头改写为 `<!-- fold open -->`：
+Type `/fold` to wrap a heading and body between two HTML comments. To expand a block by default, use `<!-- fold open -->`:
 
 ```markdown
 <!-- fold -->
 
-### 为什么要在听风垭多停十分钟？
+### Why pause ten extra minutes at Wind Pass?
 
-东西两侧坡面的气流在此交汇。每分钟拍一张照片，就能看出雾线抬升与回落的方向。
+Airflow from both slopes meets right at the saddle. Taking one photo every minute reveals how the cloud line rises and recedes.
 
 <!-- /fold -->
 ```
 
-### 代码块增强
+### Enhanced Code Blocks
 
-在代码围栏首行写 `title="文件名"`、`{2-4}` 高亮行与 `max-lines=5` 预览行数，也可直接拖拽代码块底边调整高度：
+Add `title="filename"`, `{2-4}` for highlighted lines, and `max-lines=5` for preview height on the opening fence — or simply drag the bottom edge of the code block to resize:
 
 ````markdown
 ```python title="ridge_metrics.py" {2-4} max-lines=5
@@ -82,35 +86,35 @@ start, summit = elevations[0], elevations[-1]
 gain = summit - start
 temp_drop = round(gain / 100 * 0.6, 1)
 
-print(f"累计爬升 +{gain} m，山顶约降温 {temp_drop} °C")
+print(f"Total elevation gain: +{gain} m, estimated summit drop: {temp_drop} °C")
 ```
 ````
 
-[完整扩展语法文档](https://github.com/Autumn-one/autumnmark/blob/develop/packages/website/content/docs/end-user/MARKDOWN_SYNTAX.md#content-tabs) · [图片与媒体内嵌指南](https://github.com/Autumn-one/autumnmark/blob/develop/packages/website/content/docs/end-user/IMAGES.md#embed-in-markdown-base64)
+[Full Extended Syntax Docs](https://github.com/Autumn-one/autumnmark/blob/develop/packages/website/content/docs/end-user/MARKDOWN_SYNTAX.md#content-tabs) · [Image & Media Embedding Guide](https://github.com/Autumn-one/autumnmark/blob/develop/packages/website/content/docs/end-user/IMAGES.md#embed-in-markdown-base64)
 
-## 更多桌面端体验
+## More Desktop Features
 
-- **主题与外观**：默认内置「松风明月」浅色与「暮紫日记」深色主题，支持在线主题库与自定义 CSS 工坊。
-- **完整写作工具链**：CommonMark & GFM、KaTeX 数学公式、Mermaid / PlantUML 图表、表格拖拽调宽与排序、专注/打字机/阅读模式、文档 AI 侧边栏，以及 HTML / PDF 导出。
+- **Themes & Appearance**: Ships with default light (_松风明月_ / `pine-ink`) and dark (_暮紫日记_ / `violet-diary`) themes, plus an online theme catalog and a Custom CSS Theme Studio.
+- **Complete Writing Toolkit**: CommonMark & GFM, KaTeX math equations, Mermaid & PlantUML diagrams, drag-resizable and sortable tables, Focus / Typewriter / Reading modes, an AI document sidebar, and HTML / PDF export.
 
-## 下载与本地开发
+## Download & Local Development
 
-正式版提供 **Windows x64**（安装程序、便携 ZIP / 7z）、**macOS ARM64（Apple 芯片）** 与 **Linux x64** 安装包。[前往 Releases 下载](https://github.com/Autumn-one/autumnmark/releases/latest)
+Prebuilt releases are available for **Windows x64** (installer and portable ZIP / 7z), **macOS ARM64 (Apple Silicon)**, and **Linux x64**. [Download from Releases](https://github.com/Autumn-one/autumnmark/releases/latest)
 
 ```bash
-pnpm install        # 安装依赖
-pnpm run dev        # 启动桌面端开发模式
-pnpm run build:win:x64  # 构建 Windows x64 安装包
+pnpm install            # Install dependencies
+pnpm run dev            # Start desktop development mode
+pnpm run build:win:x64  # Build Windows x64 installer
 ```
 
-开发规范与贡献方式见 [贡献指南](.github/CONTRIBUTING.md)。
+See the [Contributing Guide](.github/CONTRIBUTING.md) for development conventions and how to contribute.
 
-## 上游与许可
+## Upstream & License
 
-秋笺基于 MarkText 构建，感谢上游作者与社区贡献者。项目采用 MIT 许可证。[MarkText](https://github.com/marktext/marktext) · [上游贡献者](https://github.com/marktext/marktext/graphs/contributors) · [上游 README 译本](docs/i18n/) · [MIT 许可证](LICENSE)
+AutumnMark is built on top of MarkText — thank you to the upstream authors and community contributors. Licensed under the MIT License. [MarkText](https://github.com/marktext/marktext) · [Upstream Contributors](https://github.com/marktext/marktext/graphs/contributors) · [Upstream README Translations](docs/i18n/) · [MIT License](LICENSE)
 
 <details>
-<summary>MarkText 上游赞助信息</summary>
+<summary>MarkText Upstream Sponsors</summary>
 
 **Special Sponsor**
 
