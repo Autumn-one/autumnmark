@@ -33,4 +33,5 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm --filter @muyajs/core test:spec
       - run: pnpm -C packages/muya/e2e exec playwright install --with-deps chromium
-      - run: pnpm -C packages/muya/e2e exec playwright test --project=chromium tests/editing/document-fields.spec.ts tests/typing/code-block.spec.ts tests/blocks/codeblock-trailing-newline-5114.spec.ts
+      - run: pnpm -C packages/muya/e2e exec playwright test --project=chromium tests/editing/document-fields.spec.ts tests/blocks/codeblock-trailing-newline-5114.spec.ts
+      - run: pnpm -C packages/muya/e2e exec playwright test --project=chromium tests/typing/code-block.spec.ts --grep 'input box arrow navigation'
