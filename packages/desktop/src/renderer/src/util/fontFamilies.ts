@@ -3,6 +3,20 @@ const GENERIC_FAMILIES = new Set([
   'ui-serif', 'ui-sans-serif', 'ui-monospace', 'ui-rounded', 'emoji', 'math', 'fangsong'
 ])
 
+let systemFontFamilies: Promise<string[]> | undefined
+
+export function loadSystemFontFamilies(): Promise<string[]> {
+  systemFontFamilies ??= window.fonts.list().then(fonts => {
+    const families = [...new Set(fonts.map(font => font.trim().replace(/^"(.*)"$/, '$1')).filter(Boolean))]
+    if (!families.length) systemFontFamilies = undefined
+    return families
+  }).catch(() => {
+    systemFontFamilies = undefined
+    return []
+  })
+  return systemFontFamilies
+}
+
 export const parseFontFamilies = (value: string): string[] => {
   const families: string[] = []
   let family = ''

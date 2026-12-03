@@ -62,6 +62,7 @@ export { TableDragBar } from './ui/tableDragBar';
 export { TableRowColumMenu } from './ui/tableRowColumMenu';
 export type { IKeyboardShortcutOptions, IShortcutHintOptions } from './ui/types';
 export type { InlineStyleProperty, TInlineStyleSelection } from './utils/colorSpan';
+export { validInlineStyleValue } from './utils/colorSpan';
 export { decodeInlineDrawing, encodeInlineDrawing, isInlineDrawingSource } from './utils/diagram/drawingData';
 export { findEmbeddedDrawings, inlineDrawingToMarkdown } from './utils/diagram/drawingSource';
 export { default as loadDiagramRenderer } from './utils/diagram/index';

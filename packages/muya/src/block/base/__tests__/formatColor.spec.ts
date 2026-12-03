@@ -153,6 +153,24 @@ describe('format.formatColor()', () => {
 });
 
 describe('format.setInlineStyle()', () => {
+    it('round-trips quoted system family names when editing another property or clearing the font', () => {
+        const family = JSON.stringify('文字 + "Book"; A&B, Vol. 2');
+        const content = selectInFirstBlock(bootMuya('my text'), 3, 7);
+        content.setInlineStyle('font-family', family, 3, 7);
+        let start = content.text.indexOf('>text') + 1;
+        expect(content.inlineStylesInRange(start, start + 4)['font-family']).toBe(family);
+        content.setInlineStyle('font-size', '21.25pt', start, start + 4);
+
+        const reopened = selectInFirstBlock(bootMuya(content.text), 0, 1);
+        start = reopened.text.indexOf('>text') + 1;
+        expect(reopened.inlineStylesInRange(start, start + 4)).toMatchObject({
+            'font-size': '21.25pt',
+            'font-family': family,
+        });
+        reopened.setInlineStyle('font-family', null, start, start + 4);
+        expect(reopened.text).toBe('my <span style="font-size:21.25pt">text</span>');
+    });
+
     it('preserves color on both sides of a selected font-size change', () => {
         const content = selectInFirstBlock(bootMuya(`${RED_OPEN}abc</span> de`), 0, 1);
         const from = RED_OPEN.length + 1;

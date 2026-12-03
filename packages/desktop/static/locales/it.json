@@ -763,6 +763,8 @@
         "topFormatToolbar": "Barra di formattazione superiore",
         "topFormatToolbarNote": "La barra è inizialmente compressa. Fai clic sulla freccia sopra l’editor per espanderla. Disattiva l’opzione per nascondere la barra e la freccia.",
         "formatToolbar": {
+          "fontSizePresets": "Dimensioni predefinite del carattere",
+          "fontSizeHint": "Inserisci una dimensione positiva in px, pt, em, rem o %. Senza unità si usano i px. Svuota il campo per ripristinare la dimensione predefinita.",
           "expand": "Espandi la barra di formattazione",
           "collapse": "Comprimi la barra di formattazione",
           "close": "Chiudi la barra di formattazione",

@@ -4,24 +4,28 @@ import type CodeMirror from 'codemirror'
 import type { ElectronApplication, Locator, Page } from 'playwright'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { enterSourceMode, expectNoRendererErrors, getMarkdownContent, launchElectron, sendIpcToRenderer, type LaunchOptions } from './helpers'
+import {
+  clickMenuById, enterSourceMode, expectNoRendererErrors, getMarkdownContent, launchElectron,
+  launchWithDoc, launchWithMarkdown, sendIpcToRenderer, type LaunchOptions
+} from './helpers'
 
 const foldButton = (page: Page) => page.locator('.top-format-fold')
 const toolbar = (page: Page) => page.getByRole('group', { name: 'Top formatting toolbar' })
+const fontList = (page: Page) => page.getByRole('listbox', { name: 'Font family' })
 const collapseButton = (page: Page) => toolbar(page).getByRole('button', { name: 'Collapse formatting toolbar' })
 
 type ContentElement = HTMLElement & {
   __MUYA_BLOCK__: { muya: Muya; text: string; setCursor: (start: number, end: number, update: boolean) => void }
 }
 
-async function placeCaretInBlock(content: Locator, text: string) {
+async function selectWysiwygText(content: Locator, text: string, length = text.length) {
   await content.click()
-  await content.evaluate((element, text) => {
+  await content.evaluate((element, { text, length }) => {
     const block = (element as ContentElement).__MUYA_BLOCK__
     const offset = block.text.indexOf(text)
     if (offset < 0) throw new Error('Text is outside the content block')
-    block.setCursor(offset, offset, true)
-  }, text)
+    block.setCursor(offset, offset + length, true)
+  }, { text, length })
 }
 
 async function selectSourceText(page: Page, text: string, range = { start: 0, end: text.length }) {
@@ -127,13 +131,14 @@ test('formats the original WYSIWYG selection when toolbar controls take focus', 
     await page.keyboard.press('Shift+End')
     await foldButton(page).click()
     const controls = toolbar(page)
-    const size = controls.getByRole('combobox', { name: 'Font size' })
+    const size = controls.getByRole('textbox', { name: 'Font size' })
     await expect(size).toBeEnabled()
-    await size.focus()
-    await size.selectOption('1.125em')
+    await size.fill('23.5')
+    await size.press('Enter')
     await controls.getByRole('button', { name: 'Colors' }).click()
     await page.getByRole('button', { name: 'Red (#e64340)' }).click()
-    await controls.getByRole('combobox', { name: 'Font family' }).selectOption('serif')
+    await controls.getByRole('combobox', { name: 'Font family' }).click()
+    await fontList(page).getByRole('option', { name: 'Serif', exact: true }).click()
 
     const blockType = controls.getByRole('combobox', { name: 'Block type' })
     await expect(blockType.locator('option[value="pre"]')).toBeDisabled()
@@ -142,11 +147,164 @@ test('formats the original WYSIWYG selection when toolbar controls take focus', 
     await expect(page.locator('.editor-component h2')).toContainText('Weekly plan')
     await enterSourceMode(page, app)
     await expect.poll(() => getMarkdownContent(page, app)).toContain(
-      '## <span style="color:#e64340;font-size:1.125em;font-family:serif">Weekly plan</span>'
+      '## <span style="color:#e64340;font-size:23.5px;font-family:serif">Weekly plan</span>'
     )
     await expectNoRendererErrors(app)
   } finally {
     await app.close()
+  }
+})
+
+test('keeps a mouse selection visible while choosing a font and restores it on Escape or selection', async() => {
+  const original = 'Before chosen after\n'
+  const { app, page } = await launchDraft(original)
+  try {
+    await foldButton(page).click()
+    const content = page.locator('.editor-component .mu-paragraph-content', { hasText: 'chosen' })
+    const family = toolbar(page).getByRole('combobox', { name: 'Font family' })
+    const arrow = toolbar(page).locator('.toolbar-font-family .el-select__suffix')
+    const nativeSelection = () => page.evaluate(() => {
+      const selection = document.getSelection()
+      return [selection?.toString(), selection?.direction]
+    })
+    const highlightedText = () => page.evaluate(() =>
+      Array.from(CSS.highlights.get('format-toolbar-selection') ?? [], range => range.toString()))
+    const bounds = await content.evaluate(element => {
+      const text = document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode()
+      if (!text?.textContent) throw new Error('Missing paragraph text')
+      const start = text.textContent.indexOf('chosen')
+      const range = document.createRange()
+      range.setStart(text, start)
+      range.setEnd(text, start + 'chosen'.length)
+      const { left, right, top, bottom } = range.getBoundingClientRect()
+      return { left, right, y: (top + bottom) / 2 }
+    })
+    await page.mouse.move(bounds.right - 0.1, bounds.y)
+    await page.mouse.down()
+    await page.mouse.move(bounds.left + 0.1, bounds.y, { steps: 10 })
+    await page.mouse.up()
+    const selected = ['chosen', 'backward']
+    await expect.poll(nativeSelection).toEqual(selected)
+
+    await arrow.click()
+    await expect(family).toBeFocused()
+    await expect(fontList(page)).toBeVisible()
+    await expect.poll(highlightedText).toEqual(['chosen'])
+    const colors = await content.evaluate(element => [
+      getComputedStyle(element, '::selection').backgroundColor,
+      getComputedStyle(element, '::highlight(format-toolbar-selection)').backgroundColor
+    ])
+    expect(colors[1]).toBe(colors[0])
+    await family.press('Escape')
+    await expect(fontList(page)).toBeHidden()
+    await expect(page.locator('.editor-component')).toBeFocused()
+    await expect.poll(nativeSelection).toEqual(selected)
+    await expect.poll(highlightedText).toEqual([])
+
+    await family.focus()
+    await family.press('ArrowDown')
+    await family.fill('Mono')
+    await expect.poll(highlightedText).toEqual(['chosen'])
+    const option = fontList(page).getByRole('option', { name: 'Monospace', exact: true })
+    await option.click()
+    const styled = content.locator('span[style]')
+    await expect(styled).toHaveText('chosen')
+    await expect(styled).toHaveCSS('font-family', 'monospace')
+    await expect.poll(nativeSelection).toEqual(selected)
+    await arrow.click()
+    await option.click()
+    await expect(page.locator('.editor-component')).toBeFocused()
+    await expect.poll(nativeSelection).toEqual(selected)
+    await arrow.click()
+    await expect(fontList(page)).toBeVisible()
+    await content.click({ position: { x: 2, y: 8 } })
+    await expect(fontList(page)).toBeHidden()
+    await expect.poll(highlightedText).toEqual([])
+    await expect.poll(async() => (await nativeSelection())[0]).toBe('')
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z')
+    await expect(styled).toHaveCount(0)
+    await expect(content).toHaveText(original.trimEnd())
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('saves a custom size and a searchable installed font on just the selected text', async() => {
+  const original = 'Before chosen after\n'
+  const options = { preferences: { language: 'en' }, suppressErrorDialog: true }
+  const { app, page, filePath } = await launchWithMarkdown(original, options)
+  let font: string
+  try {
+    font = await page.evaluate(async() => {
+      const fonts = (await window.fonts.list()).map(name => name.replace(/^"(.*)"$/, '$1'))
+      return fonts.find(name => name.includes(' ')) ?? fonts[0]
+    })
+    expect(font).toBeTruthy()
+    const content = page.locator('.editor-component .mu-paragraph-content', { hasText: 'chosen' })
+    await selectWysiwygText(content, 'chosen')
+    await foldButton(page).click()
+    const family = toolbar(page).getByRole('combobox', { name: 'Font family' })
+    await family.fill(font)
+    await fontList(page).getByRole('option', { name: font, exact: true }).click()
+    const styled = content.locator('span[style]')
+    await expect(styled).toHaveText('chosen')
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z')
+    await expect(styled).toHaveCount(0)
+    await selectWysiwygText(content, 'chosen')
+    await family.fill(font)
+    await fontList(page).getByRole('option', { name: font, exact: true }).click()
+    const size = toolbar(page).getByRole('textbox', { name: 'Font size' })
+    await size.fill('63.75')
+    await size.press('Enter')
+    await expect(styled).toHaveText('chosen')
+    await expect(styled).toHaveCSS('font-size', '63.75px')
+    await clickMenuById(app, 'fileSaveMenuItem')
+    await expect.poll(() => readFile(filePath, 'utf8')).toMatch(/Before <span style="font-size:63\.75px;font-family:[^"]+">chosen<\/span> after/)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+
+  const reopened = await launchWithDoc(filePath, options)
+  try {
+    const { page } = reopened
+    const content = page.locator('.editor-component .mu-paragraph-content', { hasText: 'chosen' })
+    const styled = content.locator('span[style]')
+    await expect(styled).toHaveCSS('font-size', '63.75px')
+    const familyCss = await page.evaluate(name => {
+      const { style } = document.createElement('span')
+      style.fontFamily = JSON.stringify(name)
+      return style.fontFamily
+    }, font)
+    await expect(styled).toHaveCSS('font-family', familyCss)
+    await selectWysiwygText(content, 'chosen')
+    await foldButton(page).click()
+    const controls = toolbar(page)
+    const size = controls.getByRole('textbox', { name: 'Font size' })
+    await expect(size).toHaveValue('63.75px')
+    await expect(controls.getByText(font, { exact: true })).toBeVisible()
+    await size.fill('-3px')
+    await size.press('Enter')
+    await expect.poll(() => size.evaluate(input => (input as HTMLInputElement).validity.valid)).toBe(false)
+    await expect(styled).toHaveCSS('font-size', '63.75px')
+    await size.press('Escape')
+    await expect(size).toHaveValue('63.75px')
+    await size.fill('')
+    await size.press('Enter')
+    await expect(styled).toHaveText('chosen')
+    await expect(styled).toHaveCSS('font-family', familyCss)
+    await expect(styled).not.toHaveAttribute('style', /font-size/)
+
+    await selectWysiwygText(content, 'Before', 0)
+    await expect(controls.getByText('Font family · Mixed')).toBeVisible()
+    await controls.getByRole('combobox', { name: 'Font family' }).click()
+    await fontList(page).getByRole('option', { name: 'Default', exact: true }).click()
+    await expect(styled).toHaveCount(0)
+    await expect(content).toHaveText(original.trimEnd())
+    await expectNoRendererErrors(reopened.app)
+  } finally {
+    await reopened.app.close()
   }
 })
 
@@ -157,7 +315,7 @@ test('uses the heading body for inline commands at a WYSIWYG caret', async() => 
     const content = page.locator('.editor-component h2 .mu-atxheading-content')
     const readMarkdown = () => content.evaluate(element => (element as ContentElement).__MUYA_BLOCK__.muya.getMarkdown())
     const undo = process.platform === 'darwin' ? 'Meta+z' : 'Control+z'
-    await placeCaretInBlock(content, 'plan')
+    await selectWysiwygText(content, 'plan', 0)
     await foldButton(page).click()
 
     const controls = toolbar(page)
@@ -168,15 +326,15 @@ test('uses the heading body for inline commands at a WYSIWYG caret', async() => 
     await page.keyboard.press(undo)
     await expect.poll(readMarkdown).toBe(original)
 
-    await placeCaretInBlock(content, 'plan')
-    const size = controls.getByRole('combobox', { name: 'Font size' })
-    await size.focus()
-    await size.selectOption('1.125em')
+    await selectWysiwygText(content, 'plan', 0)
+    const presets = controls.getByRole('combobox', { name: 'Font size presets' })
+    await presets.focus()
+    await presets.selectOption('1.125em')
     await expect.poll(readMarkdown).toBe(original.replace('Weekly plan', '<span style="font-size:1.125em">Weekly plan</span>'))
     await page.keyboard.press(undo)
     await expect.poll(readMarkdown).toBe(original)
 
-    await placeCaretInBlock(content, 'plan')
+    await selectWysiwygText(content, 'plan', 0)
     await controls.getByRole('button', { name: 'Hyperlink' }).click()
     await page.keyboard.insertText('https://example.com')
     await expect.poll(readMarkdown).toBe(original.replace('Weekly plan', '[Weekly plan](https://example.com)'))
@@ -243,13 +401,22 @@ test('writes split-view commands to the source and follows the source pane when 
     await expect.poll(arrowDistanceFromSourceCenter).toBeLessThan(2)
     await fold.click()
 
-    await toolbar(page).getByRole('combobox', { name: 'Font size' }).selectOption('1.125em')
-    await expect(preview.locator('span[style="font-size:1.125em"]', { hasText: 'Format me' })).toBeVisible()
+    const size = toolbar(page).getByRole('textbox', { name: 'Font size' })
+    await size.fill('17.75pt')
+    await size.press('Tab')
+    await expect(preview.locator('span[style="font-size:17.75pt"]', { hasText: 'Format me' })).toBeVisible()
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z')
     await expect.poll(() => getMarkdownContent(page, app)).toBe(initial.replace('Format me', '**Format me**'))
     await expect(preview.locator('strong', { hasText: 'Format me' })).toBeVisible()
 
     await selectSourceText(page, 'Format me')
+    const family = toolbar(page).getByRole('combobox', { name: 'Font family' })
+    await family.click()
+    await expect(fontList(page)).toBeVisible()
+    await expect(source.locator('.CodeMirror-selected')).toBeVisible()
+    await family.press('Escape')
+    await expect(source.locator('.CodeMirror textarea')).toBeFocused()
+    await expect(source.locator('.CodeMirror-selected')).toBeVisible()
     const blockType = toolbar(page).getByRole('combobox', { name: 'Block type' })
     await blockType.selectOption('heading 2')
     await expect(preview.locator('h2', { hasText: 'Format me' })).toBeVisible()

@@ -259,7 +259,9 @@
   }
 
   :scope .mu-content:not(.mu-hide)::selection,
-  :scope .mu-content :not(.mu-hide)::selection {
+  :scope .mu-content :not(.mu-hide)::selection,
+  :scope .mu-content:not(.mu-hide)::highlight(format-toolbar-selection),
+  :scope .mu-content :not(.mu-hide)::highlight(format-toolbar-selection) {
     color: white;
     background: var(--proseAccent);
   }

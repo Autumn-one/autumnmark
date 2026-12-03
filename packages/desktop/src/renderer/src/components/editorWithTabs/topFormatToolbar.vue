@@ -94,40 +94,13 @@
             >A</span>
             <ArrowDown aria-hidden="true" />
           </button>
-          <select
-            v-for="control in textStyles"
-            :key="control.property"
-            :aria-label="control.label"
-            :title="htmlEnabled ? control.label : label('htmlDisabled')"
-            :value="selectedStyle(control.property, control.options)"
-            :disabled="!htmlEnabled || !state?.styles"
-            @change="setStyle(control.property, readValue($event))"
-          >
-            <option value="">
-              {{ control.label }} · {{ label('default') }}
-            </option>
-            <option
-              v-if="state?.styles?.[control.property] === 'mixed'"
-              value="mixed"
-              disabled
-            >
-              {{ label('mixed') }}
-            </option>
-            <option
-              v-if="selectedStyle(control.property, control.options) === 'custom'"
-              value="custom"
-              disabled
-            >
-              {{ label('custom') }}
-            </option>
-            <option
-              v-for="[value, name] in control.options"
-              :key="value"
-              :value="value"
-            >
-              {{ label(name) }}
-            </option>
-          </select>
+          <toolbar-font-controls
+            v-if="expanded"
+            :styles="state?.styles"
+            :html-enabled="htmlEnabled"
+            @close-family="restoreFontSelection"
+            @change="(property, value) => emit('action', { kind: 'style', property, value })"
+          />
         </div>
       </div>
       <div class="top-format-actions">
@@ -196,11 +169,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { ArrowDown, ArrowUp, Link } from '@element-plus/icons-vue'
 import { COLOR_SECTIONS, type InlineStyleProperty } from '@muyajs/core'
 import { t } from '@/i18n'
 import { toolbarBlockTypes, type ToolbarAction, type ToolbarState } from './formatToolbarCommands'
+import ToolbarFontControls from './toolbarFontControls.vue'
 
 const props = defineProps<{
   expanded: boolean
@@ -223,6 +197,8 @@ const collapseButton = ref<HTMLButtonElement | null>(null)
 const closeButton = ref<HTMLButtonElement | null>(null)
 const paletteButton = ref<HTMLButtonElement | null>(null)
 const paletteOpen = ref(false)
+const selectionHighlight = 'format-toolbar-selection'
+let editorSelection: { editor: HTMLElement; range?: Range; backward: boolean } | undefined
 const label = (key: string) => t('preferences.editor.layout.formatToolbar.' + key)
 const marks = [
   { type: 'strong', symbol: 'B', label: 'menu.format.bold' },
@@ -230,13 +206,6 @@ const marks = [
   { type: 'del', symbol: 'S', label: 'menu.format.strikethrough' },
   { type: 'link', label: 'menu.format.hyperlink' }
 ] as const
-const sizes = [['0.875em', 'small'], ['1.125em', 'large']] as const
-const families = [['sans-serif', 'sansSerif'], ['serif', 'serif'], ['monospace', 'monospace']] as const
-const textStyles = computed(() => [
-  { property: 'font-size', label: t('preferences.editor.textEditor.fontSize'), options: sizes },
-  { property: 'font-family', label: label('fontFamily'), options: families }
-] as const)
-
 const readValue = (event: Event) => (event.target as HTMLSelectElement).value
 const colorProperty = (type: 'color' | 'bg_color') => type === 'color' ? 'color' : 'background-color'
 
@@ -254,19 +223,9 @@ defineExpose({
   focusCloseButton: () => closeButton.value?.focus({ preventScroll: true })
 })
 
-function selectedStyle(property: InlineStyleProperty, options: readonly (readonly [string, string])[]) {
-  const value = props.state?.styles?.[property]
-  if (value == null || value === 'mixed') return value ?? ''
-  return options.some(([option]) => option === value) ? value : 'custom'
-}
-
 function setBlock(event: Event) {
   const choice = toolbarBlockTypes.find(([value]) => value === readValue(event))
   if (choice) emit('action', { kind: 'block', type: choice[0] })
-}
-
-function setStyle(property: InlineStyleProperty, value: string) {
-  emit('action', { kind: 'style', property, value: value || null })
 }
 
 function chooseColor(property: InlineStyleProperty, value: string | null) {
@@ -290,25 +249,72 @@ function closePaletteWithKeyboard(event: KeyboardEvent) {
   paletteButton.value?.focus()
 }
 
+function rememberEditorSelection(event: FocusEvent) {
+  if (!props.expanded || !props.htmlEnabled || !props.state?.styles || !(event.target instanceof HTMLElement) ||
+      !(event.relatedTarget instanceof Node) || !root.value?.contains(event.relatedTarget)) return
+  const editor = event.target.closest<HTMLElement>('.editor-component[contenteditable="true"], .source-code .CodeMirror textarea')
+  if (!editor) return
+  // Blink still exposes the editor range on focusout. The font search input owns the native selection after that.
+  const selection = document.getSelection()
+  const nativeRange = selection?.rangeCount ? selection.getRangeAt(0) : undefined
+  const range = nativeRange && editor.contains(nativeRange.commonAncestorContainer) ? nativeRange.cloneRange() : undefined
+  editorSelection = { editor, range, backward: selection?.direction === 'backward' }
+  if (range && !range.collapsed) CSS.highlights.set(selectionHighlight, new Highlight(range))
+}
+
+function clearEditorSelection() {
+  if (!editorSelection) return
+  editorSelection = undefined
+  CSS.highlights.delete(selectionHighlight)
+}
+
+function restoreFontSelection() {
+  const saved = editorSelection
+  if (!saved || !document.activeElement?.closest('.toolbar-font-family')) return
+  clearEditorSelection()
+  const { editor, range, backward } = saved
+  if (!editor.isConnected || !editor.checkVisibility() || editor.closest('[inert]')) return
+  if (range && !editor.contains(range.commonAncestorContainer)) return
+  editor.focus({ preventScroll: true })
+  if (range) {
+    const { startContainer, startOffset, endContainer, endOffset } = range
+    const selection = document.getSelection()
+    if (backward) selection?.setBaseAndExtent(endContainer, endOffset, startContainer, startOffset)
+    else selection?.setBaseAndExtent(startContainer, startOffset, endContainer, endOffset)
+  }
+}
+
 function closeOutside(event: Event) {
-  if (paletteOpen.value && event.target instanceof Node && !root.value?.contains(event.target))
-    paletteOpen.value = false
+  const target = event.target
+  if (!(target instanceof Element) || root.value?.contains(target)) return
+  if (!target.closest('.toolbar-font-family-menu')) clearEditorSelection()
+  paletteOpen.value = false
 }
 
 watch(() => props.expanded && props.htmlEnabled && !!props.state?.styles, canSetStyle => {
-  if (!canSetStyle) paletteOpen.value = false
+  if (!canSetStyle) {
+    clearEditorSelection()
+    paletteOpen.value = false
+  }
 })
 onMounted(() => {
+  root.value?.parentElement?.addEventListener('focusout', rememberEditorSelection)
   document.addEventListener('pointerdown', closeOutside, true)
   document.addEventListener('focusin', closeOutside)
 })
 onBeforeUnmount(() => {
+  root.value?.parentElement?.removeEventListener('focusout', rememberEditorSelection)
+  clearEditorSelection()
   document.removeEventListener('pointerdown', closeOutside, true)
   document.removeEventListener('focusin', closeOutside)
 })
 </script>
 
 <style scoped>
+:global(.editor-component :not(.mu-hide)::highlight(format-toolbar-selection)) {
+  color: var(--editor-color);
+  background-color: var(--selection-color, var(--selectionColor));
+}
 .top-format-toolbar {
   position: relative;
   z-index: 5;
@@ -449,9 +455,6 @@ onBeforeUnmount(() => {
 }
 .top-format-type {
   max-width: 148px;
-}
-.top-format-controls select:not(.top-format-type) {
-  max-width: min(145px, 100%);
 }
 .top-format-controls option {
   background: var(--editorBgColor);

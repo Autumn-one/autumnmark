@@ -1,5 +1,6 @@
 import type { InlineStyleProperty, TInlineStyle, TInlineStyleSelection } from '../utils/colorSpan';
 import type { ITokenRange, Token } from './model/types';
+import { escapeHTML } from '../utils';
 import { COLOR_SPAN_CLOSE_TAG, INLINE_STYLE_PROPERTIES, parseInlineStyle, serializeInlineStyle } from '../utils/colorSpan';
 import { tokenEvents } from './model/traversal';
 
@@ -77,7 +78,7 @@ export function rewriteInlineStyle(
             if (openStyle)
                 output += COLOR_SPAN_CLOSE_TAG;
             if (css)
-                output += `<span style="${css}">`;
+                output += `<span style="${escapeHTML(css)}">`;
             openStyle = css;
         }
         if (intersects({ start, end }, selection)) {
