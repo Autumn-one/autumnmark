@@ -94,18 +94,22 @@ test('edits and clears a blank without replacing its reference answer or adjacen
     await expect(page.locator('u').first()).toHaveText('＿＿＿＿');
 });
 
-test('finds both slash commands by their Chinese names', async ({ page }) => {
+test('finds the input box slash command by its Chinese name', async ({ page }) => {
     await page.locator('#language-select').selectOption('zh-CN');
     await loadMarkdown(page, '');
-    await focusEditor(page);
+    await page.locator('.mu-paragraph-content').first().click();
     await page.keyboard.insertText('/输入框');
-    await page.keyboard.press('Enter');
+    await page.locator('[data-label="input-box"]').click();
     await expect(page.getByRole('textbox', { name: '输入框' })).toBeVisible();
+    await expect.poll(() => getMarkdown(page)).toBe('```input\n```\n');
+});
 
+test('finds the fill-in slash command by its Chinese name', async ({ page }) => {
+    await page.locator('#language-select').selectOption('zh-CN');
     await loadMarkdown(page, '');
-    await focusEditor(page);
+    await page.locator('.mu-paragraph-content').first().click();
     await page.keyboard.insertText('/填空');
-    await page.keyboard.press('Enter');
+    await page.locator('[data-label="inline-blank"]').click();
     await expect(page.getByRole('textbox', { name: '填空' })).toBeFocused();
     await expect.poll(() => getMarkdown(page)).toBe('<u data-blank>＿＿＿＿</u>\n');
 });
