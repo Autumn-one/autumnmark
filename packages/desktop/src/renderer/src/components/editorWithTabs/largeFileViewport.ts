@@ -41,6 +41,7 @@ type Page = { disk: LargeFilePage; text: string; normalized: string }
 type SourcePosition = { index: number; page: number; offset: number; tableOffsets?: number[] }
 type Position = SourcePosition & { element: HTMLElement }
 type Anchor = { page: number; offset: number; inset: number }
+type SourceSelection = { anchor: Anchor; focus: Anchor }
 type Typing = { time: number; index: number; edit: MarkdownEdit }
 type HistoryEntry = PageHistoryEntry & { typing?: Typing }
 type ViewportHistory = { version?: string; undo: HistoryEntry[]; redo: HistoryEntry[]; pages: Map<number, PageHistoryBasis> }
@@ -78,7 +79,8 @@ type Seek = {
   previousSelection?: { range?: BufferedTextRange; anchor?: BufferedTextPosition }
 }
 type WindowLoadOptions = {
-  selection?: { anchor: Anchor; focus: Anchor }
+  selection?: SourceSelection
+  preventSelectionScroll?: boolean
   historyCaret?: BufferedTextPosition
   archive?: { snapshot?: string; patches: Map<number, MarkdownEdit>; draft: string; commit(): void }
   trackScroll?: boolean
@@ -243,7 +245,14 @@ export class LargeFileViewport {
   private _source = false
   private _sourceRevision = 0
   private _sourceAnchor: Anchor | undefined
-  private _sourceSelection: { anchor: Anchor; focus: Anchor } | undefined
+  private _sourceSelection: SourceSelection | undefined
+  private _renderedBeforeSource: {
+    anchor: Anchor
+    epoch: number
+    followingEnd: boolean
+    patches: ReadonlyMap<number, MarkdownEdit>
+    selection?: SourceSelection
+  } | undefined
   private _rendered = ''
   private _renderedRange: MarkdownViewportRange | undefined
   private _sourceSyntax: ViewportSyntax | undefined
@@ -567,6 +576,7 @@ export class LargeFileViewport {
     this._sourceAnchor = undefined
     this._sourceRevision = 0
     this._sourceSelection = undefined
+    this._renderedBeforeSource = undefined
     this._pages = []
     this._positions = []
     this._positionsReusable = false
@@ -726,19 +736,33 @@ export class LargeFileViewport {
     if (previousEdit) previousEdit.typing = undefined
     const anchor = this._captureAnchor()
     const enteringSource = source && !this._source
+    const followingEnd = this._atEnd && !!this._endLayout
     const cursor = enteringSource ? this.port.editor()?.getCursorOffset() : undefined
     const renderedAnchor = cursor?.anchor && this._renderedPosition(cursor.anchor)
     const renderedFocus = cursor?.focus && this._renderedPosition(cursor.focus)
     const renderedSelection = renderedAnchor && renderedFocus
       ? { anchor: renderedAnchor, focus: renderedFocus } : undefined
-    const selection = source ? renderedSelection : this._sourceSelection
+    const previousView = this._renderedBeforeSource
+    const saved = !source && previousView?.epoch === this._epoch && previousView.patches === this._patches
+      ? previousView : undefined
+    // A quick toggle can return before the source window installs its selection.
+    const selection = source ? renderedSelection : saved && this._sourceRevision !== saved.epoch
+      ? saved.selection : this._sourceSelection
+    const samePosition = (a?: Anchor, b?: Anchor) => a?.page === b?.page && a?.offset === b?.offset
+    // Source and rendered views lay out the same text differently, especially near the end.
+    const restored = saved && samePosition(saved.selection?.anchor, selection?.anchor) &&
+      samePosition(saved.selection?.focus, selection?.focus)
+      ? saved : undefined
     this._sourceSelection = undefined
     this._pendingViewportReferences = undefined
     this._source = source
     this.takeScrollControl()
-    const target = source ? anchor ?? selection?.focus : selection?.focus ?? anchor
-    void this.goTo(this._atEnd ? this._center : target?.page ?? this._center,
-      this._atEnd ? 'bottom' : 'anchor', false, 0, target, false, { selection })
+    const target = restored?.anchor ?? (source ? anchor ?? selection?.focus : selection?.focus ?? anchor)
+    const atEnd = restored?.followingEnd ?? this._atEnd
+    void this.goTo(atEnd ? this._center : target?.page ?? this._center,
+      atEnd ? 'bottom' : 'anchor', false, 0, target, false, { selection, preventSelectionScroll: !!restored })
+    this._renderedBeforeSource = enteringSource && anchor
+      ? { anchor, epoch: this._epoch, followingEnd, patches: this._patches, selection: renderedSelection } : undefined
   }
 
   rememberSourceSelection(revision: number, anchorOffset: number, focusOffset: number): void {
@@ -862,6 +886,7 @@ export class LargeFileViewport {
     const anchor = this._seekAnchor(target)
     if (!anchor) return false
     if (this._source) {
+      this._renderedBeforeSource = undefined
       const offset = this._sourceOffset(anchor)
       const bounds = this._renderedRange
       const markdown = this._pages.map(entry => entry.normalized).join('').slice(bounds?.startOffset, bounds?.endOffset)
@@ -1683,7 +1708,7 @@ export class LargeFileViewport {
 
   async goTo(
     index: number, placement: Placement = 'top', focus = false, fraction = 0, previous?: Anchor, fromScrollbar = false,
-    { selection, historyCaret, archive, trackScroll, scrollEdge, isCurrent }: WindowLoadOptions = {}
+    { selection, preventSelectionScroll, historyCaret, archive, trackScroll, scrollEdge, isCurrent }: WindowLoadOptions = {}
   ): Promise<boolean> {
     const file = this._file
     const editor = this.port.editor()
@@ -1998,7 +2023,7 @@ export class LargeFileViewport {
         }
         editor.domNode.focus({ preventScroll: true })
         editor.setCursorByOffset({ anchor: locate(restoredSelection.anchor), focus: locate(restoredSelection.focus) },
-          { preventScroll: !!historySelection })
+          { preventScroll: preventSelectionScroll || !!historySelection })
       } else if (focus) {
         const lines = this._rendered.trimEnd().split('\n')
         const line = placement === 'bottom'
@@ -2190,6 +2215,7 @@ export class LargeFileViewport {
     const anchor = this._sourcePosition((range?.startOffset ?? 0) + position.offset, position.inset)
     if (!anchor || !first || !last) return
     this._sourceAnchor = anchor
+    this._renderedBeforeSource = undefined
     this.updateOutlineHighlight()
     if (this._loading || this.viewportComplete) return
     if (range && (position.nearEnd && range.endOffset < this._sourceLength() ||
