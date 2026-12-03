@@ -1,3 +1,7 @@
+## AutumnMark 0.25.14
+
+- Rebuilt the Windows, macOS, and Linux packages from the v0.25.13 application code.
+
 ## AutumnMark 0.25.13
 
 - Input boxes now look like multiline text fields, with the document font, a placeholder, and a theme-colored focus border. The `input` fence still displays as a code block in other Markdown editors.
