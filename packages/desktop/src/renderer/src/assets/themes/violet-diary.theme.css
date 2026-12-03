@@ -67,6 +67,9 @@
   color: var(--violet-diary-ink);
   margin-block: 0.65em 0.8em;
 }
+.mu-container .mu-input-box {
+  font-family: var(--violet-diary-body-font);
+}
 .mu-container .mu-tight-list > li > .mu-paragraph {
   margin-block: 0;
 }
