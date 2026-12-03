@@ -1,0 +1,36 @@
+name: Verify AutumnMark v0.25.13
+
+on:
+  push:
+    branches:
+      - release/v0.25.13-verify
+
+permissions:
+  contents: read
+
+jobs:
+  release-code:
+    name: Verify release code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24.14.1'
+          build-ced: 'true'
+      - run: pnpm check && pnpm test:unit
+      - run: pnpm -C packages/muya test src/__tests__/contentTabs.spec.ts src/__tests__/setContent.spec.ts src/state/__tests__/contentTabs.spec.ts src/utils/__tests__/contentTabs.spec.ts
+
+  document-fields:
+    name: Verify document fields
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm --filter @muyajs/core test:spec
+      - run: pnpm -C packages/muya/e2e exec playwright install --with-deps chromium
+      - run: pnpm -C packages/muya/e2e exec playwright test --project=chromium tests/editing/document-fields.spec.ts tests/typing/code-block.spec.ts tests/blocks/codeblock-trailing-newline-5114.spec.ts
