@@ -10,6 +10,38 @@ const scrollTopAfterLayout = (element: Locator) => element.evaluate(async el => 
   return el.scrollTop
 })
 
+test('Backspace at the table edge keeps a visible destination caret from scrolling the editor', async() => {
+  const before = Array.from({ length: 10 }, (_, i) => `Before ${i + 1}.`).join('\n\n')
+  const after = Array.from({ length: 35 }, (_, i) => `After ${i + 1}.`).join('\n\n')
+  const { app, page } = await launchWithMarkdown(`${before}\n\n| Header |\n| --- |\n| Cell |\n\n${after}\n`)
+  try {
+    const editor = page.locator('.editor-component')
+    const table = editor.locator('.mu-table')
+    const next = editor.getByText('After 1.', { exact: true })
+    await expect(next).toHaveCount(1)
+    await next.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await next.click({ timeout: 5000 })
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowLeft' : 'Home')
+    await table.evaluate(el => {
+      const viewport = el.closest('.editor-component')
+      if (!viewport) throw new Error('Missing editor viewport')
+      viewport.scrollTop += el.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 16
+    })
+    const scrollTop = await scrollTopAfterLayout(editor)
+    expect(scrollTop).toBeGreaterThan(100)
+    await page.keyboard.press('Backspace')
+    await expect(editor.locator('.mu-table-end-caret')).toBeVisible()
+    expect(await scrollTopAfterLayout(editor)).toBe(scrollTop)
+    await page.keyboard.press('Backspace')
+    await expect(table).toHaveCount(0)
+    expect(await next.evaluate(el => el.contains(window.getSelection()?.focusNode ?? null))).toBe(true)
+    await expect(next).toBeInViewport()
+    expect(await scrollTopAfterLayout(editor)).toBe(scrollTop)
+  } finally {
+    await app.close()
+  }
+})
+
 for (const axis of ['column', 'row'] as const) {
   test(`resizing a ${axis} in the last table keeps the viewport and the opening caret`, async() => {
     const layout = '<!-- table-layout: col-widths="1:95,2:81" row-min-heights="1:148,2:76" -->'

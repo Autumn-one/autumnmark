@@ -12,6 +12,8 @@ export const zhTW = {
         'Collapse': '收合',
         'Add tab': '新增分頁',
         'Fold block': '摺疊區塊',
+        'Input box': '輸入框',
+        'Fill in the blank': '填空',
         'Fold options': '摺疊區塊選項',
         'Edit fold title': '編輯區塊標題',
         'Open by default': '預設展開',

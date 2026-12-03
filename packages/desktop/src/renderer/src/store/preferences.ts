@@ -34,6 +34,7 @@ export interface PreferencesState {
   restoreLayoutState: boolean
   restoreEditors: boolean
   restoreViewState: boolean
+  rememberDocumentScrollPosition: boolean
   defaultDirectoryToOpen: string
   treePathExcludePatterns: string[]
   language: string
@@ -179,6 +180,7 @@ export const usePreferencesStore = defineStore('preferences', {
     restoreLayoutState: true,
     restoreEditors: true,
     restoreViewState: true,
+    rememberDocumentScrollPosition: true,
     defaultDirectoryToOpen: '',
     treePathExcludePatterns: [],
     language: 'en',

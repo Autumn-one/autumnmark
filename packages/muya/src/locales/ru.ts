@@ -12,6 +12,8 @@ export const ru = {
         'Collapse': 'Свернуть',
         'Add tab': 'Добавить вкладку',
         'Fold block': 'Сворачиваемый блок',
+        'Input box': 'Поле ввода',
+        'Fill in the blank': 'Заполнить пропуск',
         'Fold options': 'Параметры блока',
         'Edit fold title': 'Изменить заголовок блока',
         'Open by default': 'Развёрнут по умолчанию',

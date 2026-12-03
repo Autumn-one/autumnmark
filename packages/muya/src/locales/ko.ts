@@ -12,6 +12,8 @@ export const ko = {
         'Collapse': '접기',
         'Add tab': '탭 추가',
         'Fold block': '접이식 블록',
+        'Input box': '입력 상자',
+        'Fill in the blank': '빈칸 채우기',
         'Fold options': '블록 옵션',
         'Edit fold title': '블록 제목 편집',
         'Open by default': '기본값으로 펼치기',

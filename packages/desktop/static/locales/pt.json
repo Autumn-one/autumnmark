@@ -696,8 +696,10 @@
         "restoreLayoutStateNote": "Restaurar o tamanho, a posição e a disposição de elementos como a barra lateral ao reiniciar.",
         "restoreEditors": "Restaurar os arquivos abertos",
         "restoreEditorsNote": "Reabrir as abas de arquivos anteriores ao reiniciar.",
-        "restoreViewState": "Restaurar as posições de leitura e seleções",
-        "restoreViewStateNote": "Restaurar a última posição de leitura e seleção ao restaurar um arquivo.",
+        "restoreViewState": "Restaurar a seleção e os títulos recolhidos",
+        "restoreViewStateNote": "Ao restaurar uma sessão, recuperar a seleção de texto e os títulos recolhidos na estrutura do documento.",
+        "rememberDocumentScrollPosition": "Lembrar a posição de rolagem de cada documento",
+        "rememberDocumentScrollPositionNote": "Reabra cada documento de onde parou, mesmo depois de reiniciar o aplicativo.",
         "failure": "Não foi possível salvar as configurações. As configurações anteriores continuam em uso."
       },
       "pandoc": {

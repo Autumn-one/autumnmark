@@ -503,7 +503,12 @@
     "default": true
   },
   "restoreViewState": {
-    "description": "General--Restore document reading positions on startup.",
+    "description": "General--Restore document selections and outline folding on startup.",
+    "type": "boolean",
+    "default": true
+  },
+  "rememberDocumentScrollPosition": {
+    "description": "General--Remember the last scroll position when reopening a document.",
     "type": "boolean",
     "default": true
   },

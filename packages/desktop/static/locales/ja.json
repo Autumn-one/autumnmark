@@ -696,8 +696,10 @@
         "restoreLayoutStateNote": "再起動時に、ウィンドウのサイズ、位置、サイドバーなどのレイアウトを復元します。",
         "restoreEditors": "開いていたファイルを復元",
         "restoreEditorsNote": "再起動時に、前回のファイルタブを開き直します。",
-        "restoreViewState": "閲覧位置と選択範囲を復元",
-        "restoreViewStateNote": "ファイルの復元時に、前回の閲覧位置と選択範囲を復元します。",
+        "restoreViewState": "選択範囲とアウトラインの折りたたみ状態を復元",
+        "restoreViewStateNote": "セッションを復元するときに、テキストの選択範囲と見出しの折りたたみ状態を復元します。",
+        "rememberDocumentScrollPosition": "文書ごとにスクロール位置を記憶",
+        "rememberDocumentScrollPositionNote": "文書を開き直したときに前回の閲覧位置に戻ります。アプリの再起動後も有効です。",
         "failure": "設定を保存できませんでした。以前の設定を引き続き使用します。"
       },
       "pandoc": {

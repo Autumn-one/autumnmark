@@ -696,8 +696,10 @@
         "restoreLayoutStateNote": "Restaurer la taille, la position et la disposition des éléments comme la barre latérale au redémarrage.",
         "restoreEditors": "Restaurer les fichiers ouverts",
         "restoreEditorsNote": "Rouvrir les onglets de fichiers précédents au redémarrage.",
-        "restoreViewState": "Restaurer les positions de lecture et les sélections",
-        "restoreViewStateNote": "Retrouver la dernière position de lecture et la sélection lors de la restauration d’un fichier.",
+        "restoreViewState": "Restaurer la sélection et les titres repliés",
+        "restoreViewStateNote": "Rétablir la sélection de texte et les titres repliés du plan à la restauration d’une session.",
+        "rememberDocumentScrollPosition": "Mémoriser la position de défilement de chaque document",
+        "rememberDocumentScrollPositionNote": "Reprendre la lecture au même endroit en rouvrant un document, même après un redémarrage de l’application.",
         "failure": "Les paramètres n’ont pas pu être enregistrés. Les paramètres précédents restent en vigueur."
       },
       "pandoc": {

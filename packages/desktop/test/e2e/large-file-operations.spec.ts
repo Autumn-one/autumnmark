@@ -18,10 +18,6 @@ async function openPagedMarkdown(markdown: string, sizeBytes?: number) {
     const pathname = path.join(path.dirname(filePath), 'paged.md')
     await writeFile(pathname, markdown)
     if (sizeBytes !== undefined) await truncate(pathname, sizeBytes)
-    await app.evaluate(({ app }) => {
-      // Adding a fixture to Windows recents can change its disk version during open.
-      app.addRecentDocument = () => {}
-    })
     await page.evaluate(file => window.electron.ipcRenderer.send('mt::open-file', file, { preview: false }), pathname)
     const editor = page.locator('.editor-component[data-virtual-document]')
     await expect(editor.locator('h1')).toContainText('Beginning here')
@@ -33,8 +29,10 @@ async function openPagedMarkdown(markdown: string, sizeBytes?: number) {
 }
 
 test('paged export, statistics and clipboard commands use the full document state', async() => {
-  const { app, page, editor } = await openPagedMarkdown(pagedMarkdown)
+  const { app, page, editor, pathname } = await openPagedMarkdown(pagedMarkdown)
   try {
+    const recents = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::get-recently-used-documents'))
+    expect(recents).toContainEqual(expect.objectContaining({ pathname }))
     await app.evaluate(({ clipboard, dialog, ipcMain }) => {
       dialog.showSaveDialog = async() => ({ canceled: true, filePath: '' })
       ipcMain.on('mt::response-pandoc-export', (_event, payload) => {

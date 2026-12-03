@@ -12,6 +12,8 @@ export const fr = {
         'Collapse': 'Replier',
         'Add tab': 'Ajouter un onglet',
         'Fold block': 'Bloc repliable',
+        'Input box': 'Champ de saisie',
+        'Fill in the blank': 'Texte à trous',
         'Fold options': 'Options du bloc',
         'Edit fold title': 'Modifier le titre du bloc',
         'Open by default': 'Déplié par défaut',

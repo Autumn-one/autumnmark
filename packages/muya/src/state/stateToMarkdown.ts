@@ -21,6 +21,7 @@ import type {
 } from './types';
 /* eslint-disable no-fallthrough */
 import { deepClone } from '../utils';
+import { isInputFence } from '../utils/documentFields';
 import { drawingLayoutComment } from '../utils/drawingLayout';
 import { githubAlertMarker } from '../utils/githubAlerts';
 import { indentationWidth, indentToTabStop, indentWithTabs, removeIndent } from '../utils/indentation';
@@ -447,9 +448,11 @@ export default class ExportMarkdown {
                 this._codeFenceLength(text, meta.fenceLength, fenceChar),
             );
             result.push(`${indent}${lang ? `${fence}${lang}\n` : `${fence}\n`}`);
-            textList.forEach((text) => {
-                result.push(`${indent}${text}\n`);
-            });
+            if (text || !isInputFence(lang)) {
+                textList.forEach((text) => {
+                    result.push(`${indent}${text}\n`);
+                });
+            }
             result.push(`${indent}${fence}\n`);
         }
         else {

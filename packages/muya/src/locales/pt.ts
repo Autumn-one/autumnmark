@@ -12,6 +12,8 @@ export const pt = {
         'Collapse': 'Recolher',
         'Add tab': 'Adicionar aba',
         'Fold block': 'Bloco recolhível',
+        'Input box': 'Campo de texto',
+        'Fill in the blank': 'Preencher a lacuna',
         'Fold options': 'Opções do bloco',
         'Edit fold title': 'Editar título do bloco',
         'Open by default': 'Expandir por padrão',

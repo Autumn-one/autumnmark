@@ -12,6 +12,8 @@ export const it = {
         'Collapse': 'Comprimi',
         'Add tab': 'Aggiungi scheda',
         'Fold block': 'Blocco comprimibile',
+        'Input box': 'Campo di testo',
+        'Fill in the blank': 'Completa lo spazio',
         'Fold options': 'Opzioni del blocco',
         'Edit fold title': 'Modifica titolo del blocco',
         'Open by default': 'Espanso per impostazione predefinita',

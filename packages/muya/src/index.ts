@@ -21,6 +21,8 @@ export type {
     IImageSelection,
     IImageSelectionState,
     ISelectionChangePayload,
+    ITableEndSelection,
+    ITableEndSelectionState,
     ITableRectSelection,
     ITableRectSelectionState,
     ITextSelection,

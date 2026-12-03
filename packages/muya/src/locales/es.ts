@@ -12,6 +12,8 @@ export const es = {
         'Collapse': 'Contraer',
         'Add tab': 'Añadir pestaña',
         'Fold block': 'Bloque plegable',
+        'Input box': 'Campo de texto',
+        'Fill in the blank': 'Completar el espacio',
         'Fold options': 'Opciones del bloque',
         'Edit fold title': 'Editar título del bloque',
         'Open by default': 'Abierto por defecto',

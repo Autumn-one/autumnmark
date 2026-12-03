@@ -285,6 +285,31 @@
         display: none;
     }
 
+    .mu-editor .mu-code-block.mu-input-box {
+        padding-bottom: 0.7em;
+
+        font: inherit;
+    }
+
+    .mu-editor .mu-code-block.mu-input-box::before {
+        content: attr(data-reading-language);
+    }
+
+    .mu-editor .mu-input-box > .mu-code {
+        min-height: 2lh;
+
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .mu-editor .mu-input-box [data-input-box] {
+        min-height: inherit;
+    }
+
+    .mu-editor .mu-input-box > :is(.mu-code-copy, .mu-code-edge, .mu-code-resize, .mu-line-numbers-rows) {
+        display: none;
+    }
+
     .mu-code-edge:not(:empty) {
         position: absolute;
         inset: auto 0 0;
@@ -358,7 +383,7 @@
         max-height: var(--mu-compact-height);
     }
 
-    .mu-editor .mu-code-block:has(.mu-line-numbers-rows) > .mu-code {
+    .mu-editor .mu-code-block:not(.mu-input-box):has(.mu-line-numbers-rows) > .mu-code {
         margin-left: 1.5em;
     }
 

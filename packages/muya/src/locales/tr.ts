@@ -12,6 +12,8 @@ export const tr = {
         'Collapse': 'Daralt',
         'Add tab': 'Sekme ekle',
         'Fold block': 'Katlanabilir blok',
+        'Input box': 'Giriş alanı',
+        'Fill in the blank': 'Boşluğu doldur',
         'Fold options': 'Blok seçenekleri',
         'Edit fold title': 'Blok başlığını düzenle',
         'Open by default': 'Varsayılan olarak açık',

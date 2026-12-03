@@ -15,6 +15,7 @@
   "restoreLayoutState": true,
   "restoreEditors": true,
   "restoreViewState": true,
+  "rememberDocumentScrollPosition": true,
   "defaultDirectoryToOpen": "",
   "treePathExcludePatterns": [],
   "language": "en",

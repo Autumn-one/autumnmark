@@ -797,8 +797,10 @@
         "restoreLayoutStateNote": "重新启动时，恢复窗口大小、位置及侧边栏等布局。",
         "restoreEditors": "恢复已打开的文件",
         "restoreEditorsNote": "重新启动时，重新打开上次的文件标签页。",
-        "restoreViewState": "恢复阅读位置和选区",
-        "restoreViewStateNote": "恢复文件时，回到上次阅读位置并还原选区。",
+        "restoreViewState": "恢复选区和大纲折叠状态",
+        "restoreViewStateNote": "恢复会话时，还原文档中的选区和已折叠的大纲标题。",
+        "rememberDocumentScrollPosition": "记住每个文档的滚动位置",
+        "rememberDocumentScrollPositionNote": "重新打开文档时回到上次阅读的位置，重启应用后也有效。",
         "failure": "设置未能保存，仍使用之前的设置。"
       },
       "pandoc": {

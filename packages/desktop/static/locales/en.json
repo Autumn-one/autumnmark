@@ -797,8 +797,10 @@
         "restoreLayoutStateNote": "Restore window size, position, and layouts such as the sidebar on restart.",
         "restoreEditors": "Restore opened files",
         "restoreEditorsNote": "Reopen the previous file tabs on restart.",
-        "restoreViewState": "Restore reading positions and selections",
-        "restoreViewStateNote": "Return to the previous reading position and selection when restoring a file.",
+        "restoreViewState": "Restore selections and outline folding",
+        "restoreViewStateNote": "Restore the selection and collapsed headings when reopening a session.",
+        "rememberDocumentScrollPosition": "Remember document scroll positions",
+        "rememberDocumentScrollPositionNote": "Reopen each document where you left off, even after restarting the app.",
         "failure": "The settings could not be saved. Your previous settings are still in use."
       },
       "pandoc": {

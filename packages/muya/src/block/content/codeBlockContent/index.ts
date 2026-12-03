@@ -16,6 +16,7 @@ import { ChangeSource } from '../../../types';
 import { adjustOffset, escapeHTML, firstGraphemeLength, lastGraphemeLength, lineBounds } from '../../../utils';
 import { computeLineCount, syncLineNumbersSpans } from '../../../utils/codeBlockLineNumbers';
 import { codeFenceLanguage } from '../../../utils/codeFenceAnnotations';
+import { isInputFence } from '../../../utils/documentFields';
 import { getHighlightHtml, MARKER_HASH } from '../../../utils/highlightHTML';
 import prism, { loadedLanguages, transformAliasToOrigin, walkTokens } from '../../../utils/prism/index';
 import { tabText } from '../../../utils/tab';
@@ -107,7 +108,12 @@ class CodeBlockContent extends Content {
     private get _lang() {
         const { _codeContainer: codeContainer } = this;
 
-        return codeFenceLanguage(codeContainer ? codeContainer.lang : this._initialLang);
+        const info = codeContainer ? codeContainer.lang : this._initialLang;
+        return isInputFence(info) ? '' : codeFenceLanguage(info);
+    }
+
+    private get _isInputBox() {
+        return this._codeContainer?.blockName === 'code-block' && isInputFence(this._codeContainer.lang);
     }
 
     private get _codeContainer() {
@@ -168,6 +174,8 @@ class CodeBlockContent extends Content {
             parentCode.copyButton.hidden = !text;
         const fullLengthLang = transformAliasToOrigin([lang])[0];
         const domNode = this.domNode!;
+        if (domNode.hasAttribute('data-input-box'))
+            domNode.setAttribute('aria-readonly', String(this.muya.isReadOnly));
         const projection = projectEmbeddedImages(this);
         const ranges = projection ? highlights.map(h => ({ ...h, start: projection.offset(h.start), end: projection.offset(h.end) })) : highlights;
         const code = escapeHTML(getHighlightHtml(projection?.text ?? text, ranges, true))
@@ -266,6 +274,11 @@ class CodeBlockContent extends Content {
         // Chromium can insert the next line's text inside the trailing <br> wrapper.
         const textContent = getTextContent(this.domNode!, []);
         const { start, end } = this.getCursor()!;
+        if (this._isInputBox) {
+            this.text = textContent;
+            this.setCursor(start.offset, end.offset, true);
+            return;
+        }
         const { text } = this.autoPair(
             event,
             textContent,
@@ -306,6 +319,13 @@ class CodeBlockContent extends Content {
             const offset = adjustOffset(0, cursorBlock, event);
             cursorBlock.setCursor(offset, offset, true);
 
+            return;
+        }
+
+        if (this._isInputBox) {
+            const { start, end } = this.getCursor()!;
+            this.replaceTextRange(start.offset, end.offset, '\n');
+            this.setCursor(start.offset + 1, start.offset + 1, true);
             return;
         }
 

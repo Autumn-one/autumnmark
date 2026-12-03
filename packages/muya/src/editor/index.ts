@@ -18,6 +18,7 @@ import { Search } from '../search';
 import Selection from '../selection';
 import { findContentDOM } from '../selection/dom';
 import { createTextSelectionState, resolveTextSelectionEndpoints } from '../selection/state';
+import { SelectionType } from '../selection/types';
 import JSONState from '../state';
 import { createChangePayload } from '../state/changePayload';
 import { stateAtPath } from '../state/paths';
@@ -545,6 +546,14 @@ export class Editor {
 
     focus() {
         const { selection, scrollPage } = this;
+        if (selection.type === SelectionType.TABLE_END) {
+            const state = selection.getSelectionState();
+            if (state?.kind === SelectionType.TABLE_END) {
+                const restored = selection.setSelection(state, { preventScroll: true });
+                if (restored)
+                    return;
+            }
+        }
         const { anchorBlock, anchorPath, anchor, focus } = selection;
 
         // Restore the user's last caret when it is still in the tree, so a

@@ -62,5 +62,6 @@ export const createEmptyApplicationState = (
   },
   lastActiveWorkspaceId: null,
   recentWorkspaces: [],
+  documentScrollPositions: {},
   recentEmptyWindowLayout: null
 })

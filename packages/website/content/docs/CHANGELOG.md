@@ -1,3 +1,10 @@
+## AutumnMark 0.25.11
+
+- Insert multiline input boxes with `/input` and fill-in blanks with `/blank` in the visual editor. Both save their contents in Markdown.
+- Reopen a Markdown file at the last scroll position, including after restarting AutumnMark. Use Files & saving in Preferences to turn scroll memory off.
+- Press Backspace at the start of a paragraph after a table to move the caret to the table edge. A second press removes the table. Undo restores the table and paragraph in separate steps.
+- Keep paged Markdown files in AutumnMark's recent documents on Windows without adding the open file to the Windows recent list.
+
 ## AutumnMark 0.25.10
 
 - Enter a custom font size in the formatting toolbar, including decimal values. A number uses pixels, and you can also enter a size in pt, em, rem, or %.

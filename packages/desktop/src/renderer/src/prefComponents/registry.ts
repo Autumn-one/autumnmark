@@ -411,6 +411,11 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "label": "preferences.general.startup.restoreViewState",
     "notes": "preferences.general.startup.restoreViewStateNote"
   },
+  "rememberDocumentScrollPosition": {
+    "category": "files",
+    "label": "preferences.general.startup.rememberDocumentScrollPosition",
+    "notes": "preferences.general.startup.rememberDocumentScrollPositionNote"
+  },
   "spellcheckerEnabled": {
     "category": "editor",
     "label": "preferences.spellchecker.enableSpellChecking"

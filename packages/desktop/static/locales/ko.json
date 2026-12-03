@@ -696,8 +696,10 @@
         "restoreLayoutStateNote": "다시 시작할 때 창 크기, 위치 및 사이드바 등의 레이아웃을 복원합니다.",
         "restoreEditors": "열려 있던 파일 복원",
         "restoreEditorsNote": "다시 시작할 때 이전 파일 탭을 다시 엽니다.",
-        "restoreViewState": "읽기 위치 및 선택 영역 복원",
-        "restoreViewStateNote": "파일을 복원할 때 이전 읽기 위치와 선택 영역을 복원합니다.",
+        "restoreViewState": "선택 영역 및 개요 접기 상태 복원",
+        "restoreViewStateNote": "세션을 복원할 때 텍스트 선택 영역과 개요에서 접은 제목을 복원합니다.",
+        "rememberDocumentScrollPosition": "문서별 스크롤 위치 기억",
+        "rememberDocumentScrollPositionNote": "앱을 다시 시작한 후에도 문서를 열면 마지막으로 읽던 위치로 돌아갑니다.",
         "failure": "설정을 저장하지 못했습니다. 이전 설정이 유지됩니다."
       },
       "pandoc": {

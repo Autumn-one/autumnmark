@@ -11,7 +11,7 @@ import type {
   WorkspaceDescriptor,
   WorkspaceRecentState
 } from '@shared/types/applicationState'
-import type { DiskBaseline, SourceSelection, SaveFormatState } from '@shared/types/files'
+import type { DiskBaseline, DocumentScrollPosition, SourceSelection, SaveFormatState } from '@shared/types/files'
 import { contentSha256 } from 'common/filesystem'
 import { isBufferedSnapshotId } from '@shared/largeFile'
 
@@ -154,6 +154,14 @@ const tablePosition = (value: unknown): boolean =>
   Number.isInteger(value.column) &&
   nonnegative(value.column)
 
+const scrollPosition = (value: unknown): DocumentScrollPosition | undefined => {
+  if (object(value) && nonnegative(value.page) && Number.isSafeInteger(value.page) &&
+    nonnegative(value.offset) && Number.isSafeInteger(value.offset) && finite(value.inset) &&
+    typeof value.atEnd === 'boolean') {
+    return { page: value.page, offset: value.offset, inset: value.inset, atEnd: value.atEnd }
+  }
+}
+
 const view = (value: unknown): DocumentSnapshot['view'] => {
   if (
     !object(value) ||
@@ -183,6 +191,8 @@ const view = (value: unknown): DocumentSnapshot['view'] => {
         typeof muya.raw !== 'string'
       )
         return null
+    } else if (muya.kind === 'table-end') {
+      if (!blockPath(muya.tablePath)) return null
     } else if (muya.kind === 'table') {
       if (!blockPath(muya.tablePath) || !tablePosition(muya.anchor) || !tablePosition(muya.focus))
         return null
@@ -255,6 +265,7 @@ export const parseDocument = (value: unknown): DocumentSnapshot | null => {
     if (!base?.exists || resource.kind !== 'file' || resource.pendingCreation) return null
     content = { kind: 'disk', baseline: base }
   } else return null
+  const position = scrollPosition(value.scrollPosition)
   let bufferedBase: DocumentSnapshot['bufferedBase']
   if (resource.kind === 'untitled' && value.bufferedBase !== undefined) {
     if (!object(value.bufferedBase) || !isBufferedSnapshotId(value.bufferedBase.snapshot) || content.kind !== 'recovery' ||
@@ -271,6 +282,7 @@ export const parseDocument = (value: unknown): DocumentSnapshot | null => {
     readOnly: value.readOnly,
     saveFormat: format,
     view: view(value.view),
+    ...(position && { scrollPosition: position }),
     ...(value.largeFile === true && resource.kind === 'file' && !resource.pendingCreation || bufferedBase ? { largeFile: true as const } : {}),
     ...(bufferedBase ? { bufferedBase } : {})
   }
@@ -400,6 +412,13 @@ export const parseApplicationState = (input: unknown): ApplicationState => {
     }
   }
   const empty = value.recentEmptyWindowLayout
+  const documentScrollPositions: ApplicationState['documentScrollPositions'] = {}
+  if (object(value.documentScrollPositions)) {
+    for (const [key, entry] of Object.entries(value.documentScrollPositions)) {
+      const position = scrollPosition(entry)
+      if (hash(key) && position) documentScrollPositions[key] = position
+    }
+  }
   return {
     schemaVersion: 1,
     revision: value.revision,
@@ -414,6 +433,7 @@ export const parseApplicationState = (input: unknown): ApplicationState => {
       lastWindow: windows.length === 0 ? parseWindowSnapshot(session.lastWindow) : null
     },
     recentWorkspaces,
+    documentScrollPositions,
     lastActiveWorkspaceId: recentWorkspaces.some(
       (entry) => entry.workspace.id === value.lastActiveWorkspaceId
     )

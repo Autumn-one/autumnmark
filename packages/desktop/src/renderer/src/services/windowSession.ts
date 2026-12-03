@@ -297,6 +297,9 @@ class WindowSession {
       file.bufferedMemory = true
     }
     file.viewState = deepClone(document.view)
+    if (this._preferences.rememberDocumentScrollPosition && document.scrollPosition) {
+      file.scrollPosition = { ...document.scrollPosition }
+    }
     file.tocCollapsedKeys = [...(document.view?.collapsedOutlineKeys ?? [])]
     this._observed.set(document.id, {
       base: { markdown: sessionText(file), revision: payload.contentRevision },
@@ -492,7 +495,11 @@ class WindowSession {
       this._interactionEpoch === epoch
     this._pendingRestore = null
     this._needsInitialViewRestore.delete(id)
-    const keys = await restoreDocumentView(id, markdown, file.viewState ?? null, isCurrent, pending.capture !== null)
+    const keys = await restoreDocumentView(id, markdown, file.viewState ?? null, {
+      isCurrent,
+      preserveCaret: pending.capture !== null,
+      preserveScroll: pending.capture === null && !!file.scrollPosition
+    })
     // Mode handoffs retain live fold edits; only document restoration reapplies saved keys.
     if (isCurrent() && !pending.capture) file.tocCollapsedKeys = keys
   }
@@ -557,6 +564,8 @@ class WindowSession {
         content: { kind: 'recovery' as const, contentRevision: observed.revision },
         saveFormat,
         readOnly: file.readOnly,
+        scrollPosition: this._preferences.rememberDocumentScrollPosition && file.scrollPosition
+          ? { ...file.scrollPosition } : undefined,
         view: deepClone(file.viewState ?? null)
       }
     })

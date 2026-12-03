@@ -696,8 +696,10 @@
         "restoreLayoutStateNote": "Yeniden başlatıldığında pencere boyutunu, konumunu ve kenar çubuğu gibi düzen öğelerini geri yükler.",
         "restoreEditors": "Açık dosyaları geri yükle",
         "restoreEditorsNote": "Yeniden başlatıldığında önceki dosya sekmelerini yeniden açar.",
-        "restoreViewState": "Okuma konumlarını ve seçimleri geri yükle",
-        "restoreViewStateNote": "Dosya geri yüklendiğinde önceki okuma konumunu ve seçimi geri yükler.",
+        "restoreViewState": "Seçimi ve daraltılmış başlıkları geri yükle",
+        "restoreViewStateNote": "Oturumu geri yüklerken metin seçimini ve ana hattaki daraltılmış başlıkları geri yükler.",
+        "rememberDocumentScrollPosition": "Her belgenin kaydırma konumunu hatırla",
+        "rememberDocumentScrollPositionNote": "Uygulamayı yeniden başlattıktan sonra bile her belgeyi en son okuduğunuz konumda açar.",
         "failure": "Ayarlar kaydedilemedi. Önceki ayarlar kullanılmaya devam ediyor."
       },
       "pandoc": {

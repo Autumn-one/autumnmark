@@ -50,7 +50,8 @@ export function getAttributes(html: string): Record<string, string> {
     attributes.lastIndex = name[0].length;
     for (const match of html.matchAll(attributes)) {
         const attribute = match[1].toLowerCase();
-        if (!WHITELIST_ATTRIBUTES.includes(attribute) || seen.has(attribute))
+        const allowed = WHITELIST_ATTRIBUTES.includes(attribute) || (tagName === 'u' && attribute === 'data-blank');
+        if (!allowed || seen.has(attribute))
             continue;
         seen.add(attribute);
         const value = decodeHTMLAttribute(match[2] ?? match[3] ?? match[4] ?? '');

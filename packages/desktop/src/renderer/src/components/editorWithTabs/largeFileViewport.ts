@@ -19,7 +19,7 @@ import { mapCanonicalOffset, textChanges } from '@shared/reversibleText'
 import type { DocumentChatExcerpt, DocumentChatSection } from '@shared/documentChat'
 import { clipChatViewport, jsonMarkdownBytes, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
 import type { IFileState } from '@shared/types/files'
-import { usesMarkdownViewport } from '@shared/types/files'
+import { isDocumentScrollStart, usesMarkdownViewport } from '@shared/types/files'
 import {
   applyRenderedRangeEdits, applyRenderedWindowEdits, excludeSyntheticFenceLines, excludeSyntheticListParent, excludeSyntheticTableHeader,
   getOrderedListStart, getViewportReferenceLabels, hasFencedBoundary, limitFencedViewportRows, limitListViewportItems, limitParagraphViewport,
@@ -287,6 +287,7 @@ export class LargeFileViewport {
     ): void
     sourceMode(): boolean
     splitMode(): boolean
+    rememberScrollPosition(): boolean
     showSource(view: LargeFileSourceWindow): void
     updateSourceSyntax(documentId: string, revision: number, syntax: ViewportSyntax): void
     selectSource(start: number, end: number): void
@@ -480,9 +481,11 @@ export class LargeFileViewport {
       } else this._snapshot = undefined
       const view = this._tabPositions.get(file.id)
       const retained = view?.version === file.largeFileVersion && !sameFile ? view : undefined
-      const page = this._tabStart(file, retained) ?? (sameFile ? this._center : file.largeFilePage ?? 0)
-      void this.goTo(page, this._atEnd || retained?.atEnd ? 'bottom' : sameFile || retained ? 'anchor' : 'top',
-        false, 0, retained?.anchor)
+      const saved = !retained && !sameFile && this.port.rememberScrollPosition() ? file.scrollPosition : undefined
+      const page = this._tabStart(file, retained) ?? (sameFile ? this._center : saved?.page ?? file.largeFilePage ?? 0)
+      const placement = this._atEnd || retained?.atEnd || saved?.atEnd ? 'bottom'
+        : sameFile || retained || (saved && !isDocumentScrollStart(saved)) ? 'anchor' : 'top'
+      void this.goTo(page, placement, false, 0, retained?.anchor ?? saved)
       if (search) this.findDocument(search, false)
     } catch (error) {
       this.port.error(error)
@@ -612,7 +615,8 @@ export class LargeFileViewport {
 
   private _warmIndex(file: IFileState): number {
     const saved = this._tabPositions.get(file.id)
-    return this._tabStart(file, saved) ?? file.largeFilePage ?? 0
+    const position = this.port.rememberScrollPosition() ? file.scrollPosition : undefined
+    return this._tabStart(file, saved) ?? position?.page ?? file.largeFilePage ?? 0
   }
 
   private _tabStart(file: IFileState, view: SavedViewport | undefined): number | undefined {
@@ -1049,7 +1053,7 @@ export class LargeFileViewport {
 
   private _outlineSaveProjection(file: IFileState): BufferedSaveProjection | undefined {
     const projection = file.bufferedSaveProjection
-    if (!projection || projection.lineEnding || !file.largeFileVersion || projection.previousVersion === file.largeFileVersion ||
+    if (!projection || !file.largeFileVersion || projection.previousVersion === file.largeFileVersion ||
       projection.previousVersion !== this._pages[0]?.disk.version) return
     const draft = projection.savedDraft ? JSON.parse(projection.savedDraft) as LargeFileDraft : undefined
     if (draft?.snapshot === this._snapshot && changedPageEdits(this._patches, new Map(draft?.pages)).next().done)
@@ -1060,7 +1064,7 @@ export class LargeFileViewport {
     outline: BufferedOutlineStatus, projection: BufferedSaveProjection, patches: ReadonlyMap<number, MarkdownEdit>
   ): void {
     this._pauseOutline()
-    const reflow = projection.firstReflowedPage
+    const reflow = projection.lineEnding ? 0 : projection.firstReflowedPage
     this._outlinePatches = reflow === undefined && this._outlinePatches === this._patches ? patches : undefined
     if (reflow !== undefined) {
       this._outlineDirtyPage = Math.min(this._outlineDirtyPage ?? reflow, reflow)
@@ -1514,6 +1518,22 @@ export class LargeFileViewport {
       const start = mapCanonicalOffset(projection, offsets[0], true)
       const end = mapCanonicalOffset(projection, offsets[offsets.length - 1], false)
       position.tableOffsets = tableRowOffsets(markdown, start, end, table.rows.length, offsets[0] === offsets[1])
+    }
+  }
+
+  captureScrollPosition(): void {
+    const file = this._file
+    const last = this._pages.at(-1)
+    if (!file || !last || this._loading || !this.port.rememberScrollPosition()) return
+    const container = this._source ? this.port.sourceScroller() : this.port.editor()?.domNode
+    if (!container?.clientHeight) return
+    if (this._atEnd && (!this.viewportComplete || this._scrollbarDriven || this._endLayout)) {
+      file.scrollPosition = { page: last.disk.index, offset: last.normalized.length, inset: 0, atEnd: true }
+    } else if (container.scrollTop === 0 && this._pages[0].disk.index === 0 && !this._renderedRange?.startOffset) {
+      file.scrollPosition = { page: 0, offset: 0, inset: 0, atEnd: false }
+    } else {
+      const anchor = this._captureAnchor()
+      if (anchor) file.scrollPosition = { ...anchor, atEnd: false }
     }
   }
 

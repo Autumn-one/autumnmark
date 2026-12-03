@@ -395,6 +395,7 @@ const largeViewport = new LargeFileViewport({
   },
   sourceMode: () => sourceCode.value,
   splitMode: () => preferencesStore.editorLayout === 'split',
+  rememberScrollPosition: () => preferencesStore.rememberDocumentScrollPosition,
   showSource: view => emit('largeFileSourceWindow', view),
   updateSourceSyntax: (id, revision, syntax) => emit('largeFileSourceSyntax', id, revision, syntax),
   selectSource: (start, end) => emit('largeFileSelectSource', start, end),
@@ -2639,6 +2640,7 @@ const flushActiveEditor = () => {
   if (props.suspended) return
   editor.value?.flush()
   largeViewport.flushMemory()
+  largeViewport.captureScrollPosition()
 }
 
 // The engine's `focus()` only sets the selection range; the contenteditable

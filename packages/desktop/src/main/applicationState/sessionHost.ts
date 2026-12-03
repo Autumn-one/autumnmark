@@ -401,8 +401,10 @@ export class SessionHost {
         lastWindow: null
       }
     }
-    this._service = new CheckpointService(runtime, this._metadata, this._recovery, Date.now, (error) =>
-      log.warn('Recovery cleanup will be retried', error)
+    this._service = new CheckpointService(
+      runtime, this._metadata, this._recovery, Date.now,
+      error => log.warn('Recovery cleanup will be retried', error),
+      () => this._accessor.preferences.getItem<boolean>('rememberDocumentScrollPosition')
     )
     for (const window of prepared) await this._attachPrepared(window)
     for (const window of prepared) this._startupWindowIds.add(window.snapshot.id)
@@ -542,6 +544,7 @@ export class SessionHost {
             document.largeFile
           )
           loaded.document.view = document.view
+          loaded.document.scrollPosition = document.scrollPosition
           if (document.largeFile) await this._clearArchive(document.id)
           documents.push(loaded.document)
           contents.push(loaded.content)
@@ -716,12 +719,17 @@ export class SessionHost {
         pathname: root.location.path
       })) ?? []
     )
+    const bufferedLocations = new Set<string>()
     for (const document of prepared.snapshot.documents) {
-      if (document.resource.kind === 'file' && !document.resource.pendingCreation)
-        editor.addToOpenedFiles(document.resource.location.path)
+      if (document.resource.kind !== 'file' || document.resource.pendingCreation) continue
+      const { location } = document.resource
+      editor.addToOpenedFiles(location.path)
+      if (document.largeFile) bufferedLocations.add(location.key)
     }
-    for (const pathname of prepared.rememberPaths ?? [])
-      this._accessor.menu.addRecentlyUsedDocument(pathname)
+    for (const pathname of prepared.rememberPaths ?? []) {
+      const buffered = bufferedLocations.size > 0 && bufferedLocations.has(createFileLocation(pathname).key)
+      this._accessor.menu.addRecentlyUsedDocument(pathname, { buffered })
+    }
     let geometry = prepared.restoreGeometry ? prepared.snapshot.geometry : undefined
     const updateGeometry = (): void => {
       if (native.isDestroyed() || !this._owner().getWindow(id)) return
@@ -866,9 +874,9 @@ export class SessionHost {
       if (preview) this._previews.set(id, loaded.document.id)
       if (loaded.document.resource.kind === 'file' && !loaded.document.resource.pendingCreation)
         editor.addToOpenedFiles(pathname)
-      this._accessor.menu.addRecentlyUsedDocument(pathname)
+      this._accessor.menu.addRecentlyUsedDocument(pathname, { buffered: loaded.document.largeFile })
       const payload: ManagedDocumentPayload = {
-        document: loaded.document,
+        document: this._owner().getDocument(loaded.document.id),
         markdown: loaded.content.markdown,
         contentRevision: 0,
         selected,
@@ -1331,7 +1339,7 @@ export class SessionHost {
         if (previousPath && previousPath !== saved.resource.location.path)
           editor?.changeOpenedFilePath(saved.resource.location.path, previousPath)
         else editor?.addToOpenedFiles(saved.resource.location.path)
-        this._accessor.menu.addRecentlyUsedDocument(saved.resource.location.path)
+        this._accessor.menu.addRecentlyUsedDocument(saved.resource.location.path, { buffered: saved.largeFile })
         ipcMain.emit('window-file-saved', this._native(windowId).id, saved.resource.location.path)
       }
       const response: Extract<ManagedSaveResult, { status: 'saved' }> = {
@@ -1526,7 +1534,8 @@ export class SessionHost {
     }
     await this.moveResource(windowId, source, target, () => rename(source, target))
     const moved = this._owner().getDocument(documentId)
-    if (moved.resource.kind === 'file') this._accessor.menu.addRecentlyUsedDocument(moved.resource.location.path)
+    if (moved.resource.kind === 'file')
+      this._accessor.menu.addRecentlyUsedDocument(moved.resource.location.path, { buffered: moved.largeFile })
   }
 
   async moveDocument(windowId: string, documentId: string): Promise<void> {

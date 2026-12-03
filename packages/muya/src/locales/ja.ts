@@ -12,6 +12,8 @@ export const ja = {
         'Collapse': '折りたたむ',
         'Add tab': 'タブを追加',
         'Fold block': '折りたたみブロック',
+        'Input box': '入力欄',
+        'Fill in the blank': '穴埋め',
         'Fold options': '折りたたみブロックの設定',
         'Edit fold title': 'ブロックのタイトルを編集',
         'Open by default': '既定で展開する',

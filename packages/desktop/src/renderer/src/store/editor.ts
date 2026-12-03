@@ -601,7 +601,10 @@ export const useEditorStore = defineStore('editor', {
 
     UPDATE_LARGE_FILE_PAGE(id: string, page: number): void {
       const file = this.tabs.find(tab => tab.id === id)
-      if (file && usesMarkdownViewport(file)) file.largeFilePage = page
+      if (file && usesMarkdownViewport(file)) {
+        file.largeFilePage = page
+        scheduleWindowCheckpoint()
+      }
     },
 
     UPDATE_LARGE_FILE_EDITS(id: string, edits: string): void {

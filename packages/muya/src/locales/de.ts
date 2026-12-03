@@ -12,6 +12,8 @@ export const de = {
         'Collapse': 'Einklappen',
         'Add tab': 'Registerkarte hinzufügen',
         'Fold block': 'Klappblock',
+        'Input box': 'Eingabefeld',
+        'Fill in the blank': 'Lückentext',
         'Fold options': 'Klappblock-Optionen',
         'Edit fold title': 'Blocktitel bearbeiten',
         'Open by default': 'Standardmäßig geöffnet',
