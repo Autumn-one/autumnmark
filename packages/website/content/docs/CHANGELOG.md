@@ -1,3 +1,8 @@
+## AutumnMark 0.25.10
+
+- Enter a custom font size in the formatting toolbar, including decimal values. A number uses pixels, and you can also enter a size in pt, em, rem, or %.
+- Search the fonts installed on your computer and apply a font to selected text. The text stays highlighted while the list is open. Choosing a font or closing the list with Escape returns you to the selection.
+
 ## AutumnMark 0.25.9
 
 - Keep the document scrollbar in sync while scrolling through tall tables in paged Markdown. Drag the thumb to jump to a position inside the table.
