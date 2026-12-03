@@ -1,5 +1,5 @@
 import type { IRenderedScrollAnchor } from '@muyajs/core'
-import type { BufferedSaveProjection } from '../largeFile'
+import type { BufferedSaveProjection, BufferedTextPosition } from '../largeFile'
 
 // Core file/tab/document shapes shared between main and renderer.
 
@@ -73,9 +73,11 @@ export interface IFileState {
   bufferedViewportPartial?: boolean
   largeFileSaving?: boolean
   largeFileVersion?: string
+  largeFileSizeBytes?: number
   bufferedSaveProjection?: BufferedSaveProjection
   bufferedHistoryRebasing?: boolean
   largeFilePage?: number
+  scrollPosition?: DocumentScrollPosition
   isSaved: boolean
   encoding: FileEncoding
   lineEnding: LineEnding | string
@@ -193,6 +195,7 @@ export interface MuyaEndpoint {
 /** JSON-safe Muya selection; valid only while the captured content hash still matches. */
 export type MuyaSelection =
   | { kind: 'text'; anchor: MuyaEndpoint; focus: MuyaEndpoint }
+  | { kind: 'table-end'; tablePath: Array<string | number> }
   | {
     kind: 'image'
     path: Array<string | number>
@@ -205,6 +208,15 @@ export type MuyaSelection =
     anchor: { row: number; column: number }
     focus: { row: number; column: number }
   }
+
+/** Page and normalized text offset at the viewport edge, with its signed CSS-pixel inset. */
+export interface DocumentScrollPosition extends BufferedTextPosition {
+  inset: number
+  atEnd: boolean
+}
+
+export const isDocumentScrollStart = (position: DocumentScrollPosition): boolean =>
+  position.page === 0 && position.offset === 0 && position.inset === 0 && !position.atEnd
 
 /** Independent rendered/source positions plus folding state for one document. */
 export interface DocumentViewState {
@@ -233,4 +245,12 @@ export interface SaveFormatState {
 export type DiskBaseline =
   | { exists: false }
   | { exists: true; sizeBytes: number; mtimeMs: number; rawSha256: string; fileVersion?: never; diskVersion?: never }
-  | { exists: true; sizeBytes: number; mtimeMs: number; fileVersion: string; diskVersion?: string; rawSha256?: never }
+  | {
+    exists: true
+    sizeBytes: number
+    mtimeMs: number
+    fileVersion: string
+    diskVersion?: string
+    savedContent?: { identity: string; sha256: string }
+    rawSha256?: never
+  }

@@ -93,7 +93,8 @@ export class PreviewToolBar extends BaseFloat {
                 this._block = block;
                 this.render();
                 this._tuckInsideBlock();
-                this.show(container);
+                const reference = container.querySelector(':scope > .mu-diagram-preview-panel') ?? container;
+                this.show(reference);
             }
             else {
                 this.hide();

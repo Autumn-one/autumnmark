@@ -1,16 +1,18 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { chmod, link, mkdtemp, readFile, readdir, rm, stat, statfs, truncate, unlink, writeFile } from 'node:fs/promises'
+import type * as FileSystemPromises from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import iconv from 'iconv-lite'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS } from '@shared/largeFile'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { BUFFERED_PAGE_END, LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_UNBUFFERED_OPEN_MAX_BYTES } from '@shared/largeFile'
 import { MarkdownContextIndex } from '@shared/markdownContextIndex'
 import { parseMarkdownWithSourceOffsets } from '@muyajs/core/state/markdownToState'
 import { ReferenceDefinitionIndex } from '@muyajs/core/inline/referenceDefinitions'
 import {
   BufferedMarkdownSyntax, bufferedDraftSnapshot, findInLargeFile, probeLargeMarkdown, readBufferedExportSnapshot, readLargeFilePage, readLargeFilePages,
-  readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, bufferedOffset
+  readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, bufferedOffset, archiveBufferedRangeEdit
 } from 'main_renderer/filesystem/largeFile'
+import { readMarkdownSource } from 'main_renderer/filesystem/markdown'
 import {
   applyRenderedRangeEdits, applyRenderedWindowEdits, excludeSyntheticFenceLines, excludeSyntheticTableHeader,
   getViewportReferenceLabels, limitFencedViewportRows, limitTableViewportRows, pageTextEdit, preservePageLineEndings,
@@ -20,6 +22,11 @@ import { MemoryMarkdownBuffer } from '@/components/editorWithTabs/memoryMarkdown
 import { rebaseSavedPageHistory } from '@/components/editorWithTabs/bufferedSaveHistory'
 import { applyMarkdownEdits } from '@shared/markdownEdits'
 import { compactPdfComments } from '@shared/pdfCommentCompaction'
+
+vi.mock('node:fs/promises', async(importOriginal) => {
+  const fs = await importOriginal<typeof FileSystemPromises>()
+  return { ...fs, statfs: vi.fn(fs.statfs) }
+})
 
 describe('large-file pages', () => {
   let directory: string
@@ -32,6 +39,32 @@ describe('large-file pages', () => {
 
   afterEach(async() => {
     await rm(directory, { recursive: true, force: true })
+  })
+
+  it('rejects a document over the unbuffered-read budget before decoding it', async() => {
+    await writeFile(pathname, Buffer.from([0xff]))
+    await truncate(pathname, LARGE_FILE_UNBUFFERED_OPEN_MAX_BYTES + 1)
+    await expect(readMarkdownSource(pathname, false)).rejects.toThrow(/too large to load/)
+  })
+
+  it('preserves the source when the destination or undo archive lacks space', async() => {
+    const markdown = '# Original text\n'
+    await writeFile(pathname, markdown)
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Expected a paged document')
+    const source = { pathname, ...info }
+    const disk = { ...await statfs(directory, { bigint: true }), bavail: 0n }
+    const archive = path.join(directory, 'undo')
+    const range = { start: { page: 0, offset: 0 }, end: { page: 0, offset: BUFFERED_PAGE_END } }
+
+    vi.mocked(statfs).mockResolvedValueOnce(disk)
+    await expect(writeLargeFile(source, path.join(directory, 'copy.md'), '')).rejects.toThrow(/disk space/)
+    expect(await readdir(directory)).toEqual(['document.md'])
+
+    vi.mocked(statfs).mockResolvedValueOnce(disk)
+    await expect(archiveBufferedRangeEdit(source, archive, '', range, '', new AbortController().signal)).rejects.toThrow(/disk space/)
+    expect(await readdir(archive)).toEqual([])
+    expect(await readFile(pathname, 'utf8')).toBe(markdown)
   })
 
   it.each(['utf8', 'utf16le', 'utf16be'] as const)('reads contiguous %s scan batches at the same boundaries as individual pages', async encoding => {
@@ -64,6 +97,23 @@ describe('large-file pages', () => {
       .resolves.toEqual({ page: 0, start: first.length - 2, end: first.length })
   })
 
+  it('marks a shifted page boundary even if the save keeps the original byte length', async() => {
+    const markdown = 'a'.repeat(2 * LARGE_FILE_PAGE_BYTES - 1) + '\n# Next page\n' + 'b'.repeat(LARGE_FILE_PAGE_BYTES)
+    await writeFile(pathname, markdown)
+    const info = await probeLargeMarkdown(pathname, true)
+    if (!info) throw new Error('Expected a paged document')
+    const source = { pathname, ...info }
+    const page = await readLargeFilePage(source, 1)
+    const edit = { start: page.text.length - 1, end: page.text.length, text: 'a' }
+    const draft = JSON.stringify({ version: page.version, pages: [[1, edit]] })
+    const { baseline, projection } = await writeLargeFile(source, pathname, draft)
+
+    expect(projection?.pageShifts).toEqual([])
+    expect(projection?.firstReflowedPage).toBe(1)
+    const savedPage = await readLargeFilePage({ ...source, baseline }, 1)
+    expect(savedPage.endByte).toBeGreaterThan(page.endByte)
+  })
+
   it('rewrites only the edited page and refuses to overwrite a replaced source', async() => {
     const first = '# Heading\r\n' + 'a'.repeat(LARGE_FILE_PAGE_BYTES)
     const second = 'other text ending\r\n' + 'z'.repeat(LARGE_FILE_PAGE_BYTES)
@@ -84,6 +134,44 @@ describe('large-file pages', () => {
     await writeFile(pathname, '# External revision\n')
     await expect(writeLargeFile(source, pathname, edits)).rejects.toThrow('changed on disk')
     expect(await readFile(pathname, 'utf8')).toBe('# External revision\n')
+  })
+
+  it.skipIf(process.platform !== 'win32')('reads and saves after Windows changes only the metadata of a saved file', async() => {
+    const original = '# Original heading\n\n' + 'Paragraph text.\n\n'.repeat(LARGE_FILE_PAGE_BYTES / 8)
+    await writeFile(pathname, original)
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Missing document buffer')
+    const source = { pathname, ...info }
+    await chmod(pathname, 0o444)
+    await chmod(pathname, 0o644)
+    const page = await readLargeFilePage(source, 0)
+    const firstEdit = pageTextEdit(page.text, page.text.replace('Original', 'Saved'))
+    const { baseline } = await writeLargeFile(source, pathname, JSON.stringify({ version: page.version, pages: [[0, firstEdit]] }))
+
+    const before = await stat(pathname, { bigint: true })
+    const secondName = path.join(directory, 'linked.md')
+    await expect.poll(async() => {
+      await link(pathname, secondName)
+      await unlink(secondName)
+      return (await stat(pathname, { bigint: true })).ctimeNs
+    }).not.toBe(before.ctimeNs)
+    const after = await stat(pathname, { bigint: true })
+    expect(after.ino).toBe(before.ino)
+    expect(after.mtimeNs).toBe(before.mtimeNs)
+    expect(after.size).toBe(before.size)
+
+    const saved = { ...source, baseline }
+    const [firstPage, secondPage] = await Promise.all([readLargeFilePage(saved, 0), readLargeFilePage(saved, 1)])
+    expect(firstPage.text).toMatch(/^# Saved heading\n/)
+    expect(secondPage.text).toContain('Paragraph text.')
+    const nextEdit = pageTextEdit(firstPage.text, firstPage.text.replace('Saved', 'Updated'))
+    const updated = await writeLargeFile(saved, pathname, JSON.stringify({ version: firstPage.version, pages: [[0, nextEdit]] }))
+    expect(await readFile(pathname, 'utf8')).toBe(original.replace('Original', 'Updated'))
+
+    const external = original.replace('Original', 'Outside')
+    await writeFile(pathname, external)
+    await expect(writeLargeFile({ ...source, baseline: updated.baseline }, pathname, '')).rejects.toThrow('changed on disk')
+    expect(await readFile(pathname, 'utf8')).toBe(external)
   })
 
   it('keeps the original line endings outside the edit', () => {
@@ -324,7 +412,7 @@ describe('large-file pages', () => {
     const offset = original.text.indexOf('\r\n')
     const after = { start: offset, end: offset, text: 'é😀'.repeat(19500) }
     const draft = JSON.stringify({ version: original.version, pages: [[0, after]] })
-    const projection = await writeLargeFile(source, pathname, draft, lineEnding)
+    const { projection } = await writeLargeFile(source, pathname, draft, lineEnding)
     const saved = await probeLargeMarkdown(pathname)
     if (!saved || !projection) throw new Error('Missing saved UTF-16 projection')
 
@@ -372,7 +460,7 @@ describe('large-file pages', () => {
     if (across.status !== 'ready') throw new Error('Expected the cross-page edit')
     expect(across.changes[0].basis.text).toBe('a\r\n')
     const changes = [...separate.changes, ...across.changes]
-    const projection = await writeLargeFile(source, pathname, draftFor(changes), 'lf')
+    const { projection } = await writeLargeFile(source, pathname, draftFor(changes), 'lf')
     const saved = await probeLargeMarkdown(pathname)
     if (!saved || !projection) throw new Error('Expected a saved projection')
     const savedSource = { pathname, ...saved }
@@ -583,7 +671,7 @@ describe('large-file pages', () => {
     expect(result.count).toBe(1)
     expect(result.changes).toHaveLength(2)
     const draft = JSON.stringify({ version: source.baseline.fileVersion, pages: result.changes.map(change => [change.basis.index, change.edit]) })
-    const saved = await writeLargeFile(source, pathname, draft)
+    const { projection: saved } = await writeLargeFile(source, pathname, draft)
     expect(await readFile(pathname, 'utf8')).toBe(initial.replace(command.query, command.replacement))
     const fresh = await probeLargeMarkdown(pathname)
     if (!saved || !fresh) throw new Error('Expected a saved projection')

@@ -325,7 +325,7 @@
   }
 }
 
-.mu-container .mu-code-block {
+.mu-container .mu-code-panel {
   --code-block-bg-color: #1b352f;
   --code-block-color: #f3efdd;
   --editor-color: #f3efdd;
@@ -336,23 +336,26 @@
   --mu-code-line-highlight: #d4b27426;
   --selection-color: #e8c27e55;
   caret-color: var(--code-block-color);
+}
+
+.mu-container .mu-code-block {
   border-color: #315347;
   border-radius: 9px;
 }
 
-.mu-container .mu-code-block :is(.token.comment, .token.prolog, .token.doctype, .token.cdata, .token.punctuation) {
+.mu-container .mu-code-panel :is(.token.comment, .token.prolog, .token.doctype, .token.cdata, .token.punctuation) {
   color: #b4c6bb;
 }
 
-.mu-container .mu-code-block :is(.token.atrule, .token.attr-value, .token.keyword, .token.selector, .token.attr-name, .token.string, .token.char, .token.builtin) {
+.mu-container .mu-code-panel :is(.token.atrule, .token.attr-value, .token.keyword, .token.selector, .token.attr-name, .token.string, .token.char, .token.builtin) {
   color: #a4e3cb;
 }
 
-.mu-container .mu-code-block :is(.token.property, .token.tag, .token.boolean, .token.number, .token.constant, .token.symbol, .token.operator, .token.entity, .token.url, .token.regex, .token.important, .token.variable) {
+.mu-container .mu-code-panel :is(.token.property, .token.tag, .token.boolean, .token.number, .token.constant, .token.symbol, .token.operator, .token.entity, .token.url, .token.regex, .token.important, .token.variable) {
   color: #edc683;
 }
 
-.mu-container .mu-code-block :is(.token.function, .token.class-name) {
+.mu-container .mu-code-panel :is(.token.function, .token.class-name) {
   color: #f1bdad;
 }
 

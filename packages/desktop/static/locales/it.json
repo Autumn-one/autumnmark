@@ -1,5 +1,13 @@
 {
   "largeFile": {
+    "formattedCopyLimit": "La copia formattata non è disponibile per selezioni oltre la vista corrente. Usa Copia o seleziona un brano più breve.",
+    "statisticsUnavailable": "Statistiche dell’intero documento non disponibili",
+    "pdfLimit": "Il documento supera il limite di {limit} per l’esportazione in PDF.",
+    "pasteLimit": "Il testo negli appunti supera il limite di {limit} per l’incollaggio.",
+    "replaceBlockLimit": "Un blocco Markdown è troppo grande per Sostituisci tutto. Passa alla modalità sorgente per sostituire testo semplice.",
+    "diskSpace": "Lo spazio su disco non è sufficiente per salvare il documento o la cronologia di annullamento.",
+    "unbufferedOpenLimit": "Il documento è troppo grande per essere caricato senza paginazione. Controlla la codifica del file.",
+    "clipboardLimit": "Il testo selezionato supera il limite di copia di {limit}. Seleziona una porzione di testo più piccola e riprova.",
     "searchScanning": "Ricerca in tutto il documento…",
     "searchRegexScope": "Usa espressioni regolari (corrispondenze all’interno di ogni riga)",
     "searchLongLine": "Una riga è troppo lunga per la ricerca con espressioni regolari. Usa una ricerca testuale.",
@@ -9,7 +17,7 @@
     "replacementApply": "Applicazione delle sostituzioni…",
     "editLimit": "Salva le modifiche in sospeso prima di aggiungere altro testo.",
     "reopen": "Il file è cambiato sul disco. Riaprilo per caricare la versione corrente.",
-    "exportLimit": "Il documento è troppo grande per un’esportazione completa in HTML o PDF."
+    "exportLimit": "Il documento è troppo grande per il formato di esportazione o stampa selezionato."
   },
   "ai": {
     "restartTools": "Riavvia AutumnMark per attivare le schermate richieste dal modello.",
@@ -688,8 +696,10 @@
         "restoreLayoutStateNote": "Al riavvio ripristina dimensioni, posizione e disposizione degli elementi (per es. la barra laterale).",
         "restoreEditors": "Ripristina i file aperti",
         "restoreEditorsNote": "Al riavvio riapre le schede dei file precedenti.",
-        "restoreViewState": "Ripristina le posizioni di lettura e le selezioni",
-        "restoreViewStateNote": "Ripristina l’ultima posizione di lettura e la selezione quando viene ripristinato un file.",
+        "restoreViewState": "Ripristina la selezione e i titoli compressi",
+        "restoreViewStateNote": "Quando ripristini una sessione, recupera la selezione del testo e i titoli compressi nella struttura.",
+        "rememberDocumentScrollPosition": "Ricorda la posizione di scorrimento di ogni documento",
+        "rememberDocumentScrollPositionNote": "Riapri ogni documento dal punto in cui avevi interrotto la lettura, anche dopo aver riavviato l’app.",
         "failure": "Impossibile salvare le impostazioni. Restano in uso quelle precedenti."
       },
       "pandoc": {
@@ -752,6 +762,37 @@
       "title": "Editor",
       "layout": {
         "title": "Layout di modifica",
+        "topFormatToolbar": "Barra di formattazione superiore",
+        "topFormatToolbarNote": "La barra è inizialmente compressa. Fai clic sulla freccia sopra l’editor per espanderla. Disattiva l’opzione per nascondere la barra e la freccia.",
+        "formatToolbar": {
+          "fontSizePresets": "Dimensioni predefinite del carattere",
+          "fontSizeHint": "Inserisci una dimensione positiva in px, pt, em, rem o %. Senza unità si usano i px. Svuota il campo per ripristinare la dimensione predefinita.",
+          "expand": "Espandi la barra di formattazione",
+          "collapse": "Comprimi la barra di formattazione",
+          "close": "Chiudi la barra di formattazione",
+          "closed": "Barra di formattazione chiusa",
+          "paragraphType": "Tipo di blocco",
+          "default": "Predefinito",
+          "mixed": "Misto",
+          "custom": "Personalizzato",
+          "small": "Piccolo",
+          "large": "Grande",
+          "fontFamily": "Famiglia di caratteri",
+          "serif": "Con grazie",
+          "sansSerif": "Senza grazie",
+          "monospace": "Monospaziato",
+          "colors": "Colori",
+          "textColor": "Colore del testo",
+          "backgroundColor": "Colore di sfondo",
+          "htmlDisabled": "Abilita HTML nelle impostazioni Markdown per usare colori, dimensioni e famiglie di caratteri.",
+          "Gray": "Grigio",
+          "Red": "Rosso",
+          "Orange": "Arancione",
+          "Yellow": "Giallo",
+          "Green": "Verde",
+          "Blue": "Blu",
+          "Purple": "Viola"
+        },
         "wysiwyg": "WYSIWYG",
         "split": "Vista divisa",
         "sourcePosition": "Ordine dei riquadri",
@@ -788,6 +829,13 @@
         "autoCloseBrackets": "Chiusura automatica delle parentesi",
         "autoCompleteMarkdown": "Completamento delle coppie di marcatori Markdown",
         "autoCloseQuotes": "Chiusura automatica delle virgolette",
+        "selectAllBehavior": {
+          "title": "Comportamento di Seleziona tutto",
+          "progressive": "Selezione progressiva",
+          "document": "Seleziona tutto il documento (predefinito)",
+          "progressiveNote": "Nell’editor visuale seleziona prima il contenuto corrente, poi estende la selezione a ogni utilizzo.",
+          "documentNote": "Seleziona tutto il documento nell’editor visuale in un solo passaggio."
+        },
         "copyParagraphNewlines": {
           "title": "Interruzioni di paragrafo durante la copia",
           "note": "Controlla la spaziatura dei paragrafi nella copia normale senza modificare i file Markdown salvati. La scorciatoia alternativa (predefinita Ctrl+Maiusc+C / ⌘⇧C) usa sempre l’altra modalità.",
@@ -1313,6 +1361,13 @@
     "changed": "Il documento è cambiato o non è più modificabile. Richiedi nuovamente le modifiche per la versione corrente.",
     "contextTooSmall": "Il messaggio e il contesto dell’editor superano la capacità di contesto del modello.",
     "documentTooLarge": "The open document exceeds the AI sidebar’s document size limit.",
+    "scopeLoading": "Verifica del testo che può rientrare nel contesto del modello…",
+    "scopeFull": "L’IA può leggere l’intero documento.",
+    "scopeViewport": "L’IA può leggere e modificare solo il testo vicino all’area visibile.",
+    "scopeViewportSent": "È stato condiviso solo il testo vicino all’area visibile al momento dell’invio.",
+    "scopeOpen": "Apri il documento per condividere il testo vicino all’area visibile.",
+    "scopeUnavailable": "Il testo del documento non è disponibile per questo messaggio.",
+    "scopeChanged": "Il documento o l’area visibile è cambiata. Attendi che la vista si stabilizzi e invia di nuovo il messaggio.",
     "invalidEdits": "Non è stato possibile individuare nel documento le modifiche proposte. Chiedi al modello di riprovare.",
     "invalidThemeEdits": "Non è stato possibile applicare le modifiche proposte al CSS corrente. Chiedi al modello di riprovare.",
     "sendFailed": "Impossibile inviare il messaggio. Controlla la conversazione e riprova."

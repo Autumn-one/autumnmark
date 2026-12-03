@@ -109,6 +109,11 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "category": "editor",
     "label": "preferences.editor.layout.title"
   },
+  "showTopFormatToolbar": {
+    "category": "editor",
+    "label": "preferences.editor.layout.topFormatToolbar",
+    "notes": "preferences.editor.layout.topFormatToolbarNote"
+  },
   "splitSourcePosition": {
     "category": "editor",
     "label": "preferences.editor.layout.sourcePosition"
@@ -221,6 +226,12 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "category": "editor",
     "label": "preferences.editor.misc.autoCheck",
     "notes": "preferences.explanations.taskCascade"
+  },
+  "selectAllBehavior": {
+    "aliases": ["Ctrl+A", "Cmd+A", "⌘A"],
+    "category": "editor",
+    "label": "preferences.editor.writingBehavior.selectAllBehavior.title",
+    "notes": "preferences.editor.writingBehavior.selectAllBehavior.documentNote"
   },
   "copyParagraphNewlines": {
     "aliases": ["复制换行", "单换行", "双换行", "Copy newlines", "Single newline"],
@@ -399,6 +410,11 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "category": "files",
     "label": "preferences.general.startup.restoreViewState",
     "notes": "preferences.general.startup.restoreViewStateNote"
+  },
+  "rememberDocumentScrollPosition": {
+    "category": "files",
+    "label": "preferences.general.startup.rememberDocumentScrollPosition",
+    "notes": "preferences.general.startup.rememberDocumentScrollPositionNote"
   },
   "spellcheckerEnabled": {
     "category": "editor",

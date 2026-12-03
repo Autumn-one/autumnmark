@@ -394,6 +394,7 @@ export class DocumentRegistry {
     if (keepSavedTab && entry.saved) {
       const document = structuredClone(entry.saved.snapshot)
       document.view = structuredClone(entry.snapshot.view)
+      document.scrollPosition = structuredClone(entry.snapshot.scrollPosition)
       document.readOnly = entry.snapshot.readOnly
       return { ...common, status: RecoveryStatus.SAVED, document }
     }

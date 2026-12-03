@@ -25,6 +25,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           node-version: '24.14.1'
+          build-ced: 'true'
 
       - name: Check code and types
         run: pnpm check

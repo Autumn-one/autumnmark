@@ -129,11 +129,13 @@
   background: color-mix(in srgb, var(--violet-diary-tint) 32%, transparent);
 }
 
-.mu-container pre.mu-code-block {
+.mu-container pre.mu-code-panel {
   --mu-code-font-family: 'Cascadia Code', Consolas, monospace;
-  margin-block: 11px 14px;
   color: var(--violet-diary-ink);
   background: var(--violet-diary-code);
+}
+.mu-container pre.mu-code-block {
+  margin-block: 11px 14px;
   border: 1px solid var(--violet-diary-rule);
   border-radius: 11px;
 }
@@ -144,27 +146,27 @@
   font-family: var(--mu-code-font-family);
   font-size: 0.88em;
 }
-.mu-container pre.mu-code-block > code.mu-code {
+.mu-container pre.mu-code-panel > code.mu-code {
   color: var(--violet-diary-ink);
   text-shadow: none;
 }
-.mu-container pre.mu-code-block .token {
+.mu-container pre.mu-code-panel .token {
   text-shadow: none;
 }
-.mu-container pre.mu-code-block .token:is(.comment, .prolog, .doctype) {
+.mu-container pre.mu-code-panel .token:is(.comment, .prolog, .doctype) {
   color: var(--violet-diary-comment);
 }
-.mu-container pre.mu-code-block .token:is(.keyword, .operator, .function) {
+.mu-container pre.mu-code-panel .token:is(.keyword, .operator, .function) {
   color: var(--violet-diary-accent);
   background: transparent;
 }
-.mu-container pre.mu-code-block .token:is(.string, .template-string) {
+.mu-container pre.mu-code-panel .token:is(.string, .template-string) {
   color: var(--violet-diary-literal);
 }
-.mu-container pre.mu-code-block .token:is(.number, .boolean) {
+.mu-container pre.mu-code-panel .token:is(.number, .boolean) {
   color: var(--violet-diary-number);
 }
-.mu-container pre.mu-code-block .token.punctuation {
+.mu-container pre.mu-code-panel .token.punctuation {
   color: var(--violet-diary-secondary);
 }
 

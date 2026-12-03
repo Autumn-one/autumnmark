@@ -8,15 +8,17 @@ import type { Listener, TEventListener } from './event/types';
 import type { ISerializedHistory } from './history';
 import type { ILocale } from './i18n/types';
 import type { IReplaceOption, ISearchOption } from './search/types';
-import type { IIndexCursor } from './selection/offsetCursor';
-import type { TSelectionState } from './selection/types';
+import type { IIndexCursor, IIndexPosition } from './selection/offsetCursor';
+import type { ITextSelection, ITextSelectionState, TSelectionState } from './selection/types';
 import type { ITocItem } from './state/getTOC';
 import type { IBulletListState, IOrderListState, ITableState, ITaskListState, TState } from './state/types';
 import type { IDocumentContext, IMuyaOptions, Nullable } from './types';
+import type { InlineStyleProperty, TInlineStyleSelection } from './utils/colorSpan';
 import Format from './block/base/format';
 import { canTurnInto, insertBlockBelowByLabel, insertFrontMatterAtStart, replaceBlockByLabel } from './block/blockTransforms';
 import { getHeadingFoldState, revealBlock, setHeadingFoldState } from './block/folding';
 import { canConvertGithubAlert, convertGithubAlert } from './block/githubAlerts';
+import { canMakeHeadingFromSelection, makeHeadingFromSelection } from './block/headingSelection';
 import { ScrollPage } from './block/scrollPage';
 import emptyStates from './config/emptyStates';
 import {
@@ -29,14 +31,15 @@ import { Editor } from './editor/index';
 import { attachReadingEvents, prepareReadingLinks } from './editor/readOnly';
 import EventCenter from './event/index';
 import I18n from './i18n/index';
-
+import { readInlineStyles } from './inline/styleText';
 import {
     injectSentinels,
     injectStateSentinels,
     locateSentinelOffsets,
     resolveSentinelCursorFromState,
 } from './selection/offsetCursor';
-import { createTextSelectionState } from './selection/state';
+import { contentPath, createTextSelectionState } from './selection/state';
+import { SelectionType } from './selection/types';
 import { atxHeadingBody, atxHeadingBodyRange } from './state/headings';
 import { isAnyListState, isAtxHeadingState, isCodeBlockState, isSetextHeadingState, markdownListMarker } from './state/types';
 import { ChangeSource } from './types';
@@ -470,6 +473,25 @@ export class Muya {
         this.runDocumentUpdate(() => this.editor.setContent(state, false, canRetain, canRetain ? overlap : undefined));
     }
 
+    /** Update the presentation of external definitions without replacing the mounted document. */
+    updateViewportReferenceDefinitions(outside: { before: readonly TState[]; after: readonly TState[] }): void {
+        const { inlineEngine, scrollPage } = this.editor;
+        const revision = inlineEngine.referenceContextRevision;
+        inlineEngine.setViewportReferenceDefinitions(outside.before, outside.after);
+        if (inlineEngine.referenceContextRevision === revision)
+            return;
+
+        inlineEngine.collectReferenceDefinitions();
+        const selection = this.getSelectionState();
+        scrollPage?.breadthFirstTraverse((block) => {
+            if (block instanceof Format && block.domNode?.isConnected && block.text.includes('['))
+                block.update();
+        });
+        if (selection)
+            this.setSelection(selection, { preventScroll: true, preserveFocus: true });
+        this.editor.searchModule.refresh();
+    }
+
     /** Apply parsed source to a read-only pane, keeping blocks unaffected by small edits. */
     updatePreviewContent(state: TState[]): void {
         if (!this.isReadOnly)
@@ -601,8 +623,9 @@ export class Muya {
         this.options.focusMode = focusMode;
     }
 
-    selectAll() {
-        this.editor.selection.selectAll();
+    /** A host that renders a document in slices can supply its own whole-document selection. */
+    selectAll(selectDocument?: () => void): void {
+        this.editor.selection.selectAll(selectDocument);
     }
 
     format(type: string) {
@@ -634,6 +657,54 @@ export class Muya {
             Math.max(anchor.offset, focus.offset),
             true,
         );
+    }
+
+    getInlineBlockSelection(block: Content) {
+        if (!(block instanceof Format))
+            return null;
+        const { start, end } = this._headingBodyRange(block) ?? { start: 0, end: block.text.length };
+        if (!block.text.slice(start, end).trim())
+            return null;
+
+        const path = block.path;
+        const anchor = { offset: start, path, block };
+        const focus = { offset: end, path, block };
+        const { formats, tokens } = block.getFormatsInRange({ start: anchor, end: focus });
+        return {
+            selection: createTextSelectionState(anchor, focus),
+            formats,
+            styles: this.options.disableHtml ? null : readInlineStyles(tokens, { start, end }),
+        };
+    }
+
+    getInlineStyleSelection(): TInlineStyleSelection | null {
+        const range = this._inlineStyleRange();
+        return range ? range.block.inlineStylesInRange(range.start, range.end) : null;
+    }
+
+    setInlineStyle(property: InlineStyleProperty, value: string | null): void {
+        if (!this.canMutate || this.editor.isComposing)
+            return;
+        const range = this._inlineStyleRange();
+        if (range)
+            this.transact(() => range.block.setInlineStyle(property, value, range.start, range.end, range.reversed));
+    }
+
+    private _inlineStyleRange() {
+        if (this.options.disableHtml)
+            return null;
+        const selection = this.editor.selection.getTextSelection();
+        if (!selection || selection.isCollapsed || !selection.isSelectionInSameBlock)
+            return null;
+        const { anchor, focus } = selection;
+        const block = anchor.block;
+        if (!(block instanceof Format))
+            return null;
+
+        const body = this._headingBodyRange(block);
+        const start = Math.max(Math.min(anchor.offset, focus.offset), body?.start ?? 0);
+        const end = Math.min(Math.max(anchor.offset, focus.offset), body?.end ?? block.text.length);
+        return start < end ? { block, start, end, reversed: anchor.offset > focus.offset } : null;
     }
 
     private _formatAcrossBlocks(type: string) {
@@ -1261,27 +1332,40 @@ export class Muya {
     }
 
     /**
-     * Restore a source-mode line/ch cursor without changing the document or
-     * undo history. Returns false when the cursor cannot be resolved.
+     * Restore a selection using source coordinates or editable document edges.
+     * Returns false if either endpoint cannot be resolved.
      */
-    setCursorByOffset(indexCursor: IIndexCursor, options?: { preserveFocus?: boolean }): boolean {
+    setCursorByOffset(
+        { anchor, focus }: IIndexCursor<IIndexPosition | 'start' | 'end'>,
+        options?: { preventScroll?: boolean; preserveFocus?: boolean },
+    ): boolean {
         const { scrollPage } = this.editor;
-        if (!scrollPage)
+        if (!scrollPage || !anchor || !focus)
             return false;
 
-        const cleanMarkdown = this.getMarkdown();
-        const sentinelMarkdown = injectSentinels(cleanMarkdown, indexCursor);
-        if (sentinelMarkdown == null)
+        const edge = (side: 'start' | 'end') => {
+            const block = side === 'start' ? scrollPage.firstContentInDescendant() : scrollPage.lastContentInDescendant();
+            return block && { path: contentPath(block), offset: side === 'start' ? 0 : block.text.length };
+        };
+
+        const anchorIndex = typeof anchor === 'string' ? null : anchor;
+        const focusIndex = typeof focus === 'string' ? null : focus;
+        let cursor: ITextSelectionState | null = null;
+        if (anchorIndex || focusIndex) {
+            const sentinelMarkdown = injectSentinels(this.getMarkdown(), {
+                anchor: anchorIndex ?? focusIndex,
+                focus: focusIndex ?? anchorIndex,
+            });
+            if (sentinelMarkdown != null)
+                cursor = resolveSentinelCursorFromState(this.editor.jsonState.markdownToState(sentinelMarkdown));
+        }
+
+        const start = typeof anchor === 'string' ? edge(anchor) : cursor?.anchor;
+        const end = typeof focus === 'string' ? edge(focus) : cursor?.focus;
+        if (!start || !end)
             return false;
 
-        // Resolve sentinels offscreen on parsed state so live DOM, history, and view state stay untouched.
-        const sentinelState = this.editor.jsonState.markdownToState(sentinelMarkdown);
-        const cursor = resolveSentinelCursorFromState(sentinelState);
-
-        if (!cursor)
-            return false;
-
-        return this.setSelection(cursor, options);
+        return this.setSelection({ kind: SelectionType.TEXT, anchor: start, focus: end }, options);
     }
 
     /**
@@ -1334,11 +1418,27 @@ export class Muya {
      * `table`, `front-matter`, `ul-bullet`/`ol-order`/`ul-task`,
      * `loose-list-item`, `reset-to-paragraph`, and the diagram types.
      */
-    updateParagraph(type: string) {
-        return this.transact(() => this._updateParagraph(type));
+    canConvertParagraph(type: string): boolean {
+        const block = this._immediateBlockAtCursor();
+        const label = PARAGRAPH_LABEL_MAP[type];
+        if (!block || !label || WHOLE_BLOCK_NAMES.has(block.blockName))
+            return false;
+        return (label.endsWith('-list') && !!this._closestListAtCursor()) || canTurnInto(block, label);
     }
 
-    private _updateParagraph(type: string) {
+    canMakeHeadingFromSelection(selection: ITextSelection): boolean {
+        return canMakeHeadingFromSelection(this, selection);
+    }
+
+    makeHeadingFromSelection(level: number): void {
+        makeHeadingFromSelection(this, level);
+    }
+
+    updateParagraph(type: string, { toggle = true } = {}) {
+        return this.transact(() => this._updateParagraph(type, toggle));
+    }
+
+    private _updateParagraph(type: string, toggle: boolean) {
         if (!this.canMutate)
             return;
         const block = this._outmostBlockAtCursor();
@@ -1389,8 +1489,11 @@ export class Muya {
         if (label === 'paragraph')
             return this._convertLeafToParagraph();
 
-        if (this._toggleIfActive(label))
-            return;
+        if (toggle) {
+            const toggled = this._toggleIfActive(label);
+            if (toggled)
+                return;
+        }
 
         if (label.endsWith('-list')) {
             const list = this._closestListAtCursor();

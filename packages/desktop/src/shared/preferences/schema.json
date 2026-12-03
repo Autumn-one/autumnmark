@@ -137,6 +137,11 @@
     "enum": ["wysiwyg", "split"],
     "default": "wysiwyg"
   },
+  "showTopFormatToolbar": {
+    "description": "Editor--Enable the collapsible formatting toolbar above the document.",
+    "type": "boolean",
+    "default": true
+  },
   "splitSourcePosition": {
     "description": "Editor--Side of the Markdown source pane in split view.",
     "enum": ["left", "right"],
@@ -284,6 +289,11 @@
     "description": "Editor--Whether to automatically check related task.",
     "type": "boolean",
     "default": false
+  },
+  "selectAllBehavior": {
+    "description": "Editor--Selection scope when using Select All in the visual editor.",
+    "enum": ["progressive", "document"],
+    "default": "document"
   },
   "copyParagraphNewlines": {
     "description": "Editor--Paragraph newline separation when copying text.",
@@ -493,7 +503,12 @@
     "default": true
   },
   "restoreViewState": {
-    "description": "General--Restore document reading positions on startup.",
+    "description": "General--Restore document selections and outline folding on startup.",
+    "type": "boolean",
+    "default": true
+  },
+  "rememberDocumentScrollPosition": {
+    "description": "General--Remember the last scroll position when reopening a document.",
     "type": "boolean",
     "default": true
   },

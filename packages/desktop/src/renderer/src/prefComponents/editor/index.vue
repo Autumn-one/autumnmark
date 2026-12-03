@@ -15,6 +15,13 @@
           ]"
           :on-change="(value) => onSelectChange('editorLayout', value)"
         />
+        <bool
+          id="setting-showTopFormatToolbar"
+          :description="preferenceLabel('showTopFormatToolbar')"
+          :notes="preferenceNotes('showTopFormatToolbar')"
+          :bool="showTopFormatToolbar"
+          :on-change="(value) => onSelectChange('showTopFormatToolbar', value)"
+        />
         <cur-select
           v-show="editorLayout === 'split'"
           id="setting-splitSourcePosition"
@@ -235,6 +242,18 @@
           :on-change="(value) => onSelectChange('autoCheck', value)"
         />
         <cur-select
+          id="setting-selectAllBehavior"
+          :description="preferenceLabel('selectAllBehavior')"
+          :shortcut="selectAllShortcut"
+          :notes="selectAllNote"
+          :value="selectAllBehavior"
+          :options="[
+            { label: t('preferences.editor.writingBehavior.selectAllBehavior.document'), value: 'document' },
+            { label: t('preferences.editor.writingBehavior.selectAllBehavior.progressive'), value: 'progressive' }
+          ]"
+          :on-change="(value) => onSelectChange('selectAllBehavior', value)"
+        />
+        <cur-select
           id="setting-copyParagraphNewlines"
           :description="preferenceLabel('copyParagraphNewlines')"
           :notes="preferenceNotes('copyParagraphNewlines')"
@@ -325,8 +344,12 @@
 import { ElColorPicker } from 'element-plus'
 import elementLocale from 'element-plus/es/locale/lang/en'
 import 'element-plus/es/components/color-picker/style/css'
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
+import COMMANDS from 'common/commands/constants'
 import { preferenceLabel, preferenceNotes } from '@/prefComponents/registry'
+import { useKeybindingsStore } from '@/store/keybindings'
+import { isMac } from '@/util'
+import { acceleratorToLabel } from '@/util/accelerator'
 
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
@@ -356,6 +379,15 @@ const show = (group: string): boolean => props.groups.includes('all') || props.g
 
 const { t } = useI18n()
 const preferenceStore = usePreferencesStore()
+const keybindings = useKeybindingsStore()
+const selectAllShortcut = computed(() => {
+  const binding = keybindings.commands.find(command => command.id === COMMANDS.EDIT_SELECT_ALL)
+  return acceleratorToLabel(binding?.accelerator ?? '', isMac)
+})
+onMounted(() => {
+  if (show('writing')) void keybindings.ensureLoaded()
+})
+
 const highlightColorLocale = computed(() => ({
   ...elementLocale,
   el: {
@@ -372,6 +404,7 @@ const defaultEncodingOptions = getDefaultEncodingOptions()
 
 const {
   editorLayout,
+  showTopFormatToolbar,
   splitSourcePosition,
   splitPreviewHighlight,
   splitPreviewHighlightStyle,
@@ -392,6 +425,7 @@ const {
   hideQuickInsertHint,
   hideLinkPopup,
   autoCheck,
+  selectAllBehavior,
   copyParagraphNewlines,
   sourceCodeLineNumbers,
   autoNormalizeLineEndings,
@@ -402,6 +436,10 @@ const {
   autoGuessEncoding,
   trimTrailingNewline
 } = storeToRefs(preferenceStore)
+
+const selectAllNote = computed(() => selectAllBehavior.value === 'progressive'
+  ? t('preferences.editor.writingBehavior.selectAllBehavior.progressiveNote')
+  : preferenceNotes('selectAllBehavior'))
 
 const onSelectChange = (type: keyof PreferencesState, value: unknown): void => {
   preferenceStore.SET_SINGLE_PREFERENCE({ type, value })

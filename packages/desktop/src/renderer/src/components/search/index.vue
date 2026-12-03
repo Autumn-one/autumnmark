@@ -5,17 +5,15 @@
   >
     <button
       type="button"
-      class="plain-button left-arrow"
+      class="plain-button search-icon-button left-arrow"
       :aria-label="t('menu.edit.replace')"
       :aria-expanded="type === 'replace'"
       @click="toggleSearchType"
     >
-      <el-icon
-        :size="14"
+      <ArrowDown
         :class="{ 'arrow-right': type === 'search' }"
-      >
-        <ArrowDown />
-      </el-icon>
+        aria-hidden="true"
+      />
     </button>
     <div class="right-controls">
       <section class="search">
@@ -39,11 +37,7 @@
                 :aria-pressed="isCaseSensitive"
                 @click="toggleCtrl('isCaseSensitive')"
               >
-                <FindCaseIcon aria-hidden="true" />
-                <Check
-                  class="toggle-check"
-                  aria-hidden="true"
-                />
+                <span aria-hidden="true">Aa</span>
               </button>
             </icon-tooltip>
             <icon-tooltip :content="t('search.wholeWord')">
@@ -54,11 +48,7 @@
                 :aria-pressed="isWholeWord"
                 @click="toggleCtrl('isWholeWord')"
               >
-                <FindWordIcon aria-hidden="true" />
-                <Check
-                  class="toggle-check"
-                  aria-hidden="true"
-                />
+                <span aria-hidden="true">ab</span>
               </button>
             </icon-tooltip>
             <icon-tooltip :content="regexLabel">
@@ -70,11 +60,6 @@
                 @click="toggleCtrl('isRegexp')"
               >
                 <FindRegexIcon aria-hidden="true" />
-                <span class="regex-label">{{ t('search.regexShort') }}</span>
-                <Check
-                  class="toggle-check"
-                  aria-hidden="true"
-                />
               </button>
             </icon-tooltip>
           </div>
@@ -89,17 +74,19 @@
               ref="jumpButton"
               type="button"
               class="plain-button match-counter"
-              :aria-label="t('search.jumpCurrent', { current: formatNumber(highlightIndex + 1) })"
+              :aria-label="t('search.jumpCurrent', { current: currentMatch + ' / ' + matchTotal })"
+              aria-haspopup="dialog"
               :aria-expanded="jumpOpen"
               :aria-controls="jumpOpen ? `${jumpId}-panel` : undefined"
               :disabled="!canJump"
               @click="toggleJump"
             >
-              {{ formatNumber(highlightIndex + 1) }}<ArrowDown aria-hidden="true" />
+              <span>
+                <span class="match-current">{{ currentMatch }}</span>
+                <span class="match-total">{{ ' / ' + matchTotal }}</span>
+              </span>
+              <ArrowDown aria-hidden="true" />
             </button>
-            <span class="match-total">
-              {{ ' / ' }}{{ fullDocument && documentSearch?.error ? '—' : formatNumber(highlightCount) }}{{ isScanning ? '…' : '' }}
-            </span>
             <form
               v-if="jumpOpen"
               :id="`${jumpId}-panel`"
@@ -143,34 +130,41 @@
               </p>
             </form>
           </div>
-          <div class="button-group">
+          <div class="match-arrows">
             <icon-tooltip :content="t('menu.edit.findPrevious')">
               <button
                 type="button"
-                class="button right"
+                class="plain-button search-icon-button"
                 :aria-label="t('menu.edit.findPrevious')"
                 :disabled="!canNavigate"
                 @click="find('previous')"
               >
-                <el-icon :size="14">
-                  <ArrowUp />
-                </el-icon>
+                <ArrowUp aria-hidden="true" />
               </button>
             </icon-tooltip>
             <icon-tooltip :content="t('menu.edit.findNext')">
               <button
                 type="button"
-                class="button"
+                class="plain-button search-icon-button"
                 :aria-label="t('menu.edit.findNext')"
                 :disabled="!canNavigate"
                 @click="find('next')"
               >
-                <el-icon :size="14">
-                  <ArrowDown />
-                </el-icon>
+                <ArrowDown aria-hidden="true" />
               </button>
             </icon-tooltip>
           </div>
+          <icon-tooltip :content="`${t('dialog.close')} (Escape)`">
+            <button
+              type="button"
+              class="plain-button search-icon-button close-search"
+              :aria-label="`${t('dialog.close')} (Escape)`"
+              aria-keyshortcuts="Escape"
+              @click="hideSearch"
+            >
+              <Close aria-hidden="true" />
+            </button>
+          </icon-tooltip>
         </div>
       </section>
       <div
@@ -215,7 +209,10 @@
           >
         </div>
         <div class="button-group">
-          <icon-tooltip :content="t('search.replaceAll')">
+          <icon-tooltip
+            :content="t('search.replaceAll')"
+            :disabled="!!replacementProgress"
+          >
             <button
               type="button"
               class="button right"
@@ -228,7 +225,10 @@
               </el-icon>
             </button>
           </icon-tooltip>
-          <icon-tooltip :content="t('search.replaceSingle')">
+          <icon-tooltip
+            :content="t('search.replaceSingle')"
+            :disabled="!!replacementProgress"
+          >
             <button
               type="button"
               class="button"
@@ -265,34 +265,19 @@
         </button>
       </div>
     </div>
-    <icon-tooltip :content="`${t('dialog.close')} (Escape)`">
-      <button
-        type="button"
-        class="plain-button close-search"
-        :aria-label="`${t('dialog.close')} (Escape)`"
-        aria-keyshortcuts="Escape"
-        @click="hideSearch"
-      >
-        <el-icon :size="14">
-          <Close />
-        </el-icon>
-      </button>
-    </icon-tooltip>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, watch, computed, onMounted, onBeforeUnmount, nextTick, useId } from 'vue'
 import bus from '../../bus'
-import FindCaseIcon from '@/assets/icons/searchIcons/iconCase.svg'
-import FindWordIcon from '@/assets/icons/searchIcons/iconWord.svg'
 import FindRegexIcon from '@/assets/icons/searchIcons/iconRegex.svg'
 import { useEditorStore } from '@/store/editor'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import debounce from 'lodash/debounce'
 import escapeRegExp from 'lodash/escapeRegExp'
-import { ArrowDown, ArrowUp, Check, Close, RefreshRight, Switch } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowUp, Close, RefreshRight, Switch } from '@element-plus/icons-vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import type { BufferedReplacementProgress } from '@/components/editorWithTabs/largeFileViewport'
 import type { DocumentSearchStatus } from '@/services/documentSearch'
@@ -383,6 +368,11 @@ const canReplaceSingle = computed(() => !displayError.value && (props.fullDocume
 const canReplaceAll = computed(() => props.fullDocument ? !!searchValue.value && !searchErrorMsg.value : canNavigate.value)
 const numberFormat = computed(() => new Intl.NumberFormat(locale.value))
 const formatNumber = (value: number) => numberFormat.value.format(value)
+const currentMatch = computed(() => formatNumber(highlightIndex.value + 1))
+const matchTotal = computed(() => {
+  const total = props.fullDocument && props.documentSearch?.error ? '—' : formatNumber(highlightCount.value)
+  return isScanning.value ? total + '…' : total
+})
 const jumpState = computed(() => props.fullDocument ? props.documentSearch?.jump : undefined)
 const jumpInProgress = computed(() => jumpState.value?.phase === 'waiting' || jumpState.value?.phase === 'locating')
 const jumpHelp = computed(() => {
@@ -682,12 +672,16 @@ const replace = (isSingle = true) => {
 
 <style scoped>
 .search-bar {
+  --search-rule: color-mix(in srgb, var(--sideBarTitleColor) 12%, var(--floatBgColor));
+
   position: absolute;
+  box-sizing: border-box;
   width: min(510px, calc(100% - 24px));
   padding: 0;
   top: 0;
   right: 12px;
-  border-radius: 6px;
+  border: 1px solid var(--search-rule);
+  border-radius: 8px;
   z-index: 999;
   box-shadow: var(--floatShadow);
   background: var(--floatBgColor);
@@ -699,21 +693,32 @@ const replace = (isSingle = true) => {
   cursor: default;
 }
 
-.search-bar .left-arrow {
-  width: 20px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.search-icon-button {
+  width: 26px;
+  height: 28px;
+  border-radius: 5px;
+  color: var(--sideBarIconColor);
 }
-.search-bar .left-arrow:hover {
+.search-icon-button:hover:enabled,
+.controls > button:hover,
+.match-counter:hover:enabled,
+.match-counter[aria-expanded='true'] {
   background: var(--floatHoverColor);
 }
-.search-bar .left-arrow svg {
+.search-icon-button > svg {
+  height: 14px;
+  width: 14px;
+}
+.search-bar .left-arrow {
+  width: 22px;
+  flex: none;
+  margin: 6px 0 0 2px;
+}
+.left-arrow > svg {
   height: 12px;
   width: 12px;
 }
-.search-bar .left-arrow .arrow-right {
+.left-arrow .arrow-right {
   transform: rotate(-90deg);
 }
 
@@ -744,19 +749,6 @@ const replace = (isSingle = true) => {
 .replacement-cancel:hover:enabled {
   background: var(--floatHoverColor);
 }
-.search-bar .close-search {
-  flex: 0 0 24px;
-  height: 32px;
-  margin: 4px 4px 0 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 3px;
-  color: var(--sideBarIconColor);
-}
-.search-bar .close-search:hover {
-  background: var(--floatHoverColor);
-}
 .search,
 .replace {
   display: flex;
@@ -770,15 +762,27 @@ const replace = (isSingle = true) => {
   justify-content: flex-end;
 }
 .search .input-wrapper {
-  flex: 1 1 170px;
+  flex: 1 1 156px;
   padding: 2px;
   align-items: center;
 }
 .search-navigation {
   display: flex;
   flex: none;
+  position: relative;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+}
+.match-arrows {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.match-arrows::after {
+  content: '';
+  height: 20px;
+  margin-inline-start: 4px;
+  border-inline-start: 1px solid var(--search-rule);
 }
 .replace .button-group {
   flex: none;
@@ -814,9 +818,9 @@ const replace = (isSingle = true) => {
   flex: 1;
   min-width: 0;
   position: relative;
-  border: 1px solid color-mix(in srgb, var(--sideBarTitleColor) 17%, var(--inputBgColor));
-  background: var(--inputBgColor);
-  border-radius: 5px;
+  border: 1px solid var(--search-rule);
+  background: color-mix(in srgb, var(--editorBgColor) 60%, var(--inputBgColor));
+  border-radius: 6px;
   overflow: visible;
 }
 .input-wrapper.error {
@@ -829,52 +833,48 @@ const replace = (isSingle = true) => {
   align-items: center;
 }
 .controls > button {
-  min-width: 24px;
-  height: 26px;
-  gap: 3px;
-  padding-inline: 4px;
-  border-radius: 4px;
+  width: 28px;
+  height: 24px;
+  border-radius: 5px;
   color: var(--sideBarIconColor);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 1;
 }
 .controls > button > svg {
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
   fill: currentColor;
+  transform: translateY(2px);
 }
-.controls > button > .toggle-check {
-  width: 9px;
-  height: 9px;
-  visibility: hidden;
+.is-whole-word > span {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
 }
-.controls > button[aria-pressed='false']:hover {
-  background: var(--floatHoverColor);
+.controls > button[aria-pressed='true'] {
+  border: 1px solid color-mix(in srgb, var(--themeColor) 30%, var(--floatBgColor));
+  background: color-mix(in srgb, var(--themeColor) 20%, var(--floatBgColor));
+  color: color-mix(in srgb, var(--editorColor) 80%, var(--themeColor));
 }
-.controls > button[aria-pressed='true'],
+.controls > button[aria-pressed='true']:hover {
+  background: color-mix(in srgb, var(--themeColor) 27%, var(--floatBgColor));
+}
 .jump-submit {
   background: var(--buttonPrimaryBgColor);
   color: var(--buttonPrimaryFontColor);
 }
-.controls > button[aria-pressed='true']:hover,
 .jump-submit:hover {
   background: var(--buttonPrimaryBgColorHover);
   color: var(--buttonPrimaryFontColorHover);
 }
-.controls > button[aria-pressed='true']:focus-visible,
 .jump-submit:focus-visible {
   outline-color: var(--buttonPrimaryFontColor);
-}
-.controls > button[aria-pressed='true'] > .toggle-check {
-  visibility: visible;
-}
-.regex-label {
-  white-space: nowrap;
 }
 .input-wrapper input {
   flex: 1;
   min-width: 0;
-  padding: 0 6px;
+  padding: 0 9px;
   height: 26px;
   outline: none;
   border: none;
@@ -887,36 +887,38 @@ const replace = (isSingle = true) => {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 4px;
-  position: relative;
-  color: var(--sideBarTitleColor);
+}
+.match-counter {
+  min-height: 28px;
+  padding-inline: 6px;
+  gap: 5px;
+  border-radius: 5px;
+  color: var(--sideBarIconColor);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.match-counter {
-  min-width: 36px;
-  min-height: 28px;
-  padding: 0 5px;
-  gap: 3px;
-  border: 1px solid color-mix(in srgb, var(--sideBarTitleColor) 20%, var(--inputBgColor));
-  border-radius: 4px;
-  background: var(--inputBgColor);
+.match-current {
+  color: var(--sideBarTitleColor);
   font-weight: 600;
 }
 .match-counter svg {
   width: 10px;
   height: 10px;
 }
-.match-counter:hover:enabled,
-.match-counter[aria-expanded='true'] {
-  border-color: var(--themeColor);
-  background: var(--floatHoverColor);
+.search-bar .match-counter:disabled {
+  opacity: 1;
+}
+.match-counter:disabled .match-current {
+  color: inherit;
+}
+.match-counter:disabled svg {
+  opacity: 0.4;
 }
 .jump-panel {
   position: absolute;
   top: calc(100% + 8px);
-  right: -48px;
+  inset-inline-end: 0;
   z-index: 2;
   box-sizing: border-box;
   width: min(250px, calc(100cqw - 12px));
@@ -926,6 +928,7 @@ const replace = (isSingle = true) => {
   background: var(--floatBgColor);
   box-shadow: var(--floatShadow);
   color: var(--editorColor);
+  font-size: 12px;
   white-space: normal;
 }
 .jump-panel label {

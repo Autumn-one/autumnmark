@@ -23,10 +23,12 @@
       :key="currentFile?.id"
       :model="virtualModel"
       :count="outlineCount"
+      :revision="buffered?.projection"
+      :live-titles="buffered?.liveTitles"
       :wrap="wordWrapInToc"
       :filtered="defaultCollapsed || collapsedKeys.size > 0"
       :collapsed="isCollapsed"
-      :active="editorStore.activeHeadingSlug"
+      :active="activeOutlineSlug"
       :follow="!preserveOutlinePosition"
       :label="t('sideBar.toc.title')"
       :position="currentFile && scrollPositions.get(currentFile.id) || undefined"
@@ -34,16 +36,16 @@
       @toggle="key => setCollapsed(key, !isCollapsed(key))"
       @position="rememberPosition"
     >
-      <template #default="{ row }">
+      <template #default="{ row, title }">
         <!-- eslint-disable vue/no-v-html -- sanitized by labelHtmlOf -->
         <span
           class="el-tree-node__label"
-          :draggable="!currentFile?.readOnly && !scanning && !buffered?.failed"
+          :draggable="!currentFile?.readOnly && !scanning && !buffered?.updating && !buffered?.failed"
           :class="dropMark && dropMark.key === row.key ? 'toc-drop-' + dropMark.side : undefined"
           :data-toc-key="row.key"
           :data-outline-index="row.index"
-          :title="row.item.content"
-          v-html="labelHtmlOf({ label: row.item.content, labelHtml: row.item.contentHtml })"
+          :title="title.content"
+          v-html="labelHtmlOf({ label: title.content, labelHtml: title.contentHtml })"
         />
         <!-- eslint-enable vue/no-v-html -->
       </template>
@@ -104,7 +106,7 @@ import bus from '../../bus'
 import { storeToRefs } from 'pinia'
 import { ArrowRight } from '@element-plus/icons-vue'
 import VirtualOutline, { type OutlineScrollPosition } from './virtualOutline.vue'
-import { OutlineRows, VIRTUAL_OUTLINE_MIN_ITEMS, type OutlineItem } from '@/util/virtualOutline'
+import { outlineItemForDisplay, outlineItemId, OutlineRows, VIRTUAL_OUTLINE_MIN_ITEMS, type OutlineItem } from '@/util/virtualOutline'
 import { usesMarkdownViewport } from '@shared/types/files'
 import { useI18n } from 'vue-i18n'
 import type { TreeInstance } from 'element-plus'
@@ -176,7 +178,17 @@ const buffered = computed(() => {
   const status = editorStore.bufferedOutline
   return status?.fileId === currentFile.value?.id ? status : undefined
 })
-const items = computed(() => partial.value ? buffered.value?.items : editorStore.listToc)
+const items = computed(() => {
+  if (partial.value) return buffered.value?.items
+  const headings = editorStore.listToc
+  return headings.length >= VIRTUAL_OUTLINE_MIN_ITEMS ? headings.map(outlineItemForDisplay) : headings
+})
+const activeOutlineSlug = computed(() => {
+  const slug = editorStore.activeHeadingSlug
+  if (partial.value || !slug) return slug
+  const item = editorStore.listToc.find(item => item.slug === slug)
+  return item ? outlineItemId(item) ?? null : null
+})
 const outlineCount = computed(() => {
   void buffered.value?.scannedPages
   return items.value?.length ?? 0
@@ -187,13 +199,22 @@ const scanning = computed(() => partial.value && !buffered.value?.failed &&
 const useVirtual = computed(() => partial.value || outlineCount.value >= VIRTUAL_OUTLINE_MIN_ITEMS)
 let rows = new OutlineRows()
 let previousItems: readonly OutlineItem[] | undefined
+let previousProjection: { fileId: string; id: number } | undefined
 const virtualModel = computed(() => {
   void outlineCount.value
-  if (previousItems !== items.value) {
-    rows = new OutlineRows()
-    previousItems = items.value
+  const status = partial.value ? buffered.value : undefined
+  const change = status?.change
+  const nextItems = items.value
+  if (previousItems !== nextItems) {
+    if (nextItems && change && previousProjection?.fileId === status?.fileId &&
+      previousProjection?.id === change.previousProjection &&
+      (change.labelsUnchanged || rows.canReplaceItems(change.start, change.previousEnd, change.count, nextItems))) {
+      if (!change.labelsUnchanged) rows.replaceItems(change.start, change.previousEnd, nextItems)
+    } else if (!nextItems || !rows.matches(nextItems)) rows = new OutlineRows()
+    previousItems = nextItems
   }
-  if (items.value && useVirtual.value) rows.append(items.value)
+  previousProjection = status && status.projection !== undefined ? { fileId: status.fileId, id: status.projection } : undefined
+  if (nextItems && useVirtual.value) rows.append(nextItems)
   return rows
 })
 const scrollPositions = new Map<string, OutlineScrollPosition>()
@@ -220,7 +241,7 @@ function dragRow(event: DragEvent) {
   if (row && key && data?.outlineIndex !== undefined) return { row, key, index: Number(data.outlineIndex) }
   const node = key ? tocTreeRef.value?.getNode(key) : undefined
   if (!row || !node || !key) return
-  const index = editorStore.listToc.findIndex(item => item.slug === node.data.slug)
+  const index = editorStore.listToc.findIndex(item => outlineItemId(item) === node.data.slug)
   if (index >= 0) return { row, key, index }
 }
 
@@ -403,10 +424,8 @@ onBeforeUnmount(() => {
   cancelRestoreTreeFrame()
 })
 
-// The store names the caret's heading by engine slug; el-tree keys its nodes by
-// githubSlug. Both sit on the same node, so one resolves to the other.
 const activeNodeKey = computed<string>(() => {
-  const slug = editorStore.activeHeadingSlug
+  const slug = activeOutlineSlug.value
   if (typeof slug !== 'string') return ''
   const findKey = (nodes: KeyedTocNode[]): string => {
     for (const node of nodes) {
@@ -449,10 +468,11 @@ const revealActiveHeading = async(): Promise<void> => {
 watch([activeNodeKey, () => props.visible, keyedToc, expandedKeys], revealActiveHeading, { flush: 'post' })
 
 const handleClick = (data: { slug?: unknown }): void => {
-  // Skip headings without usable slugs; the editor resolves scroll targets by slug.
-  if (typeof data.slug !== 'string' || data.slug.length === 0) return
+  if (typeof data.slug !== 'string' || !data.slug) return
+  const slug = partial.value ? data.slug : editorStore.listToc.find(item => outlineItemId(item) === data.slug)?.slug
+  if (!slug) return
   preserveOutlinePosition.value = true
-  bus.emit('scroll-to-header', data.slug)
+  bus.emit('scroll-to-header', slug)
 }
 </script>
 

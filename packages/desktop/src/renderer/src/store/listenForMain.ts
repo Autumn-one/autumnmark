@@ -89,7 +89,7 @@ export const useListenForMainStore = defineStore('listenForMain', () => {
   /** Main asked for the document to convert; reply from the editor store. */
   function LISTEN_FOR_PANDOC_EXPORT(): void {
     window.electron.ipcRenderer.on('mt::export-with-pandoc', (_e, target) => {
-      useEditorStore().EXPORT_PANDOC(target as string)
+      void useEditorStore().EXPORT_PANDOC(target as string)
     })
   }
 

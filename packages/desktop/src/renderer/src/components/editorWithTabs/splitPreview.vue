@@ -286,6 +286,13 @@ async function renderMarkdown(markdown: string, force = false) {
   const switching = id !== renderedDocumentId
   const options = parserOptions(view.options)
   const syntax = props.largeFileSyntax
+  if (!force && !switching && renderedMarkdown === markdown && renderedSourceRevision === props.largeFileRevision &&
+    syntax && renderedSyntax && syntax !== renderedSyntax && syntax.prefix === renderedSyntax.prefix &&
+    syntax.orderedList === renderedSyntax.orderedList) {
+    view.updateViewportReferenceDefinitions(syntax)
+    renderedSyntax = syntax
+    return
+  }
   const saved = force ? undefined : scrollMapFor(id, markdown, options)
   const generation = ++renderGeneration
   cancelPreparation?.()

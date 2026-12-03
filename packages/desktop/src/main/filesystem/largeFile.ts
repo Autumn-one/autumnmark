@@ -1,11 +1,11 @@
-import { constants as bufferConstants } from 'node:buffer'
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash, randomUUID, type Hash } from 'node:crypto'
 import type { BigIntStats } from 'node:fs'
 import { open, realpath, rm, stat, type FileHandle } from 'node:fs/promises'
 import path from 'node:path'
 import iconv from 'iconv-lite'
 import type { DiskBaseline, LineEnding } from '@shared/types/files'
 import {
+  LARGE_FILE_CLIPBOARD_MAX_UNITS,
   LARGE_FILE_PAGE_BYTES, LARGE_FILE_SCAN_PAGES,
   LARGE_FILE_RECOVERY_CHARS,
   LARGE_FILE_SEARCH_CHARS,
@@ -14,7 +14,7 @@ import {
   type BufferedEditCommand,
   type BufferedEditResult,
   type BufferedFootnote,
-  type BufferedMarkdownContext,
+  type BufferedMarkdownContext, type BufferedReferenceLookup,
   type BufferedSaveProjection,
   type BufferedTextPosition,
   type BufferedTextRange,
@@ -22,7 +22,7 @@ import {
   type LargeFileMatch,
   type LargeFilePage
 } from '@shared/largeFile'
-import { applyMarkdownEdits, type MarkdownEdit } from '@shared/markdownEdits'
+import { applyMarkdownEdits, changedPageEdits, type MarkdownEdit } from '@shared/markdownEdits'
 import { findBufferedText } from '@shared/bufferedSearch'
 import {
   prepareBufferedEdit, readBufferedTextRange, selectionOffset, sourceEditsByPage, streamBufferedTextRange, validateRange
@@ -93,14 +93,21 @@ export function bufferedOffset(source: LargeFileSource, text: string, byteOffset
   return decodePage(bytes.subarray(0, byteOffset), source.encoding).length
 }
 const writing = new Set<string>()
+const savedContentChecks = new Map<string, Promise<boolean>>()
 
-function version(info: BigIntStats): LargeFileBaseline {
-  const identity = [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs].join('/')
+function fileIdentity(info: BigIntStats): string {
+  return [info.dev, info.ino, info.size, info.mtimeNs].join('/')
+}
+
+function version(info: BigIntStats, hasSavedContent = false): LargeFileBaseline {
+  // NTFS reads can change ctime. Open files keep the identity used by older recovery records.
+  const openTime = process.platform === 'win32' ? info.birthtimeNs : info.ctimeNs
+  const stamp = hasSavedContent ? 'saved/' + info.ctimeNs : openTime
   return {
     exists: true,
     sizeBytes: Number(info.size),
     mtimeMs: Number(info.mtimeNs) / 1_000_000,
-    fileVersion: createHash('sha256').update(identity).digest('hex')
+    fileVersion: createHash('sha256').update(fileIdentity(info) + '/' + stamp).digest('hex')
   }
 }
 
@@ -108,9 +115,9 @@ export async function largeFileBaseline(pathname: string): Promise<LargeFileBase
   return version(await stat(pathname, { bigint: true }))
 }
 
-export async function bufferedFileIdentity(pathname: string): Promise<{ moveKey: string; diskVersion: string }> {
+export async function bufferedFileIdentity(pathname: string, hasSavedContent = false): Promise<{ moveKey: string; diskVersion: string }> {
   const info = await stat(pathname, { bigint: true })
-  return { moveKey: [info.dev, info.ino, info.size, info.mtimeNs].join('/'), diskVersion: version(info).fileVersion }
+  return { moveKey: fileIdentity(info), diskVersion: version(info, hasSavedContent).fileVersion }
 }
 
 async function read(file: FileHandle, position: number, length: number): Promise<Buffer> {
@@ -326,9 +333,54 @@ async function legacyBoundaryAt(
   return offset
 }
 
+async function checkSavedContent(file: FileHandle, before: LargeFileBaseline, sha256: string): Promise<boolean> {
+  const digest = createHash('sha256')
+  const chunk = Buffer.allocUnsafe(Math.min(ioChunkBytes, before.sizeBytes))
+  for (let offset = 0; offset < before.sizeBytes;) {
+    const length = Math.min(chunk.length, before.sizeBytes - offset)
+    const { bytesRead } = await file.read(chunk, 0, length, offset)
+    if (bytesRead === 0) return false
+    digest.update(chunk.subarray(0, bytesRead))
+    offset += bytesRead
+  }
+  const after = version(await file.stat({ bigint: true }), true)
+  return after.fileVersion === before.fileVersion && digest.digest('hex') === sha256
+}
+
+async function matchesOpenFile(file: FileHandle, baseline: LargeFileBaseline): Promise<boolean> {
+  const info = await file.stat({ bigint: true })
+  const current = version(info, !!baseline.savedContent)
+  const { fileVersion } = current
+  if (fileVersion === (baseline.diskVersion ?? baseline.fileVersion)) return true
+
+  // Windows can update change time after a save. Prove the bytes still match before accepting the new timestamp.
+  const saved = baseline.savedContent
+  if (!saved || saved.identity !== createHash('sha256').update(fileIdentity(info)).digest('hex')) return false
+  const key = fileVersion + ':' + saved.sha256
+  const pending = savedContentChecks.get(key)
+  if (pending) return pending
+  const check: Promise<boolean> = checkSavedContent(file, current, saved.sha256).catch(error => {
+    if (savedContentChecks.get(key) === check) savedContentChecks.delete(key)
+    throw error
+  })
+  savedContentChecks.set(key, check)
+  const oldest = savedContentChecks.keys().next().value
+  if (savedContentChecks.size > 32 && oldest !== undefined) savedContentChecks.delete(oldest)
+  return check
+}
+
+export async function matchesLargeFileBaseline(pathname: string, baseline: LargeFileBaseline): Promise<boolean> {
+  const file = await open(pathname, 'r')
+  try {
+    return await matchesOpenFile(file, baseline)
+  } finally {
+    await file.close()
+  }
+}
+
 async function verify(file: FileHandle, source: LargeFileSource): Promise<void> {
-  const current = version(await file.stat({ bigint: true }))
-  if (current.fileVersion !== (source.baseline.diskVersion ?? source.baseline.fileVersion))
+  const matches = await matchesOpenFile(file, source.baseline)
+  if (!matches)
     throw new Error('The file changed on disk. Reopen it before continuing.')
 }
 
@@ -454,7 +506,9 @@ export class BufferedMarkdownSyntax {
     this._lifetime.abort()
   }
 
-  async context(first: number, last: number, labels: readonly string[], edits = '', signal?: AbortSignal): Promise<BufferedMarkdownContext> {
+  async context(
+    first: number, last: number, labels: readonly string[], edits = '', signal?: AbortSignal, references: BufferedReferenceLookup = 'complete'
+  ): Promise<BufferedMarkdownContext> {
     const count = pageCount(this._source)
     if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first < 0 || last < first || last >= count ||
       !Array.isArray(labels) || labels.some(label => typeof label !== 'string' || label.length > 999))
@@ -463,9 +517,9 @@ export class BufferedMarkdownSyntax {
       this._lifetime.signal.throwIfAborted()
       signal?.throwIfAborted()
       this._rebase(edits)
-      await this._scanTo(Math.min(count, last + 2), labels, signal, undefined, last)
+      await this._scanTo(Math.min(count, last + 2), references === 'available' ? [] : labels, signal, undefined, last)
       signal?.throwIfAborted()
-      return this._index.context(first, last, labels)
+      return this._index.context(first, last, labels, count)
     })
   }
 
@@ -489,16 +543,12 @@ export class BufferedMarkdownSyntax {
     if (edits === this._edits) return
     const next = new Map(parseDraft(this._source, edits))
     let firstChanged = Number.POSITIVE_INFINITY
-    for (const [page, previous] of this._draft) {
-      const edit = next.get(page)
-      if (!edit || previous.start !== edit.start || previous.end !== edit.end || previous.text !== edit.text)
-        firstChanged = Math.min(firstChanged, page)
+    let lastChanged = -1
+    for (const page of changedPageEdits(this._draft, next)) {
+      firstChanged = Math.min(firstChanged, page)
+      lastChanged = Math.max(lastChanged, page)
     }
-    for (const page of next.keys()) {
-      if (!this._draft.has(page)) firstChanged = Math.min(firstChanged, page)
-    }
-    // Changes can affect the grammar that follows them. Keep checkpoints from the unchanged prefix.
-    this._index.invalidateFrom(firstChanged)
+    if (lastChanged >= 0) this._index.invalidateFrom(firstChanged, lastChanged)
     this._draft = next
     this._edits = edits
   }
@@ -511,14 +561,16 @@ export class BufferedMarkdownSyntax {
     const signal = this._lifetime.signal
     const file = await openSource(this._source)
     try {
-      for (let index = this._index.pagesIndexed; index < count; index++) {
+      while (this._index.pagesIndexed < count) {
         signal.throwIfAborted()
         if (request?.aborted) break
+        const index = this._index.pagesIndexed
         const { bytes } = await readPageBytes(file, this._source, index)
         const text = applyPageEdit(this._source, bytes, this._draft.get(index)).replace(/\r\n?/g, '\n')
         this._index.addPage(text, index === count - 1)
-        if (index + 1 >= required && (index + 1 === required || index % 16 === 15) &&
-          found()) break
+        if (this._index.canReuseSuffix()) this._index.reuseSuffix()
+        const scanned = this._index.pagesIndexed
+        if (scanned >= required && (scanned === required || scanned % 16 === 0 || scanned === count) && found()) break
       }
       await verify(file, this._source)
     } catch (error) {
@@ -686,8 +738,8 @@ async function writeArchivedPair(
   }
   const commit = async(): Promise<void> => signal.throwIfAborted()
   try {
-    if (!existing) await writeFileChunks(beforePath, original(), commit, 0o600)
-    await writeFileChunks(afterPath, edited, commit, 0o600)
+    if (!existing) await writeFileChunks(beforePath, original(), commit, 0o600, { minimumBytes: source.baseline.sizeBytes })
+    await writeFileChunks(afterPath, edited, commit, 0o600, { minimumBytes: 0 })
     return { status: 'snapshot', before, after }
   } catch (error) {
     if (!existing) await rm(beforePath, { force: true })
@@ -743,7 +795,7 @@ export async function prepareLargeFileEdit(
 }
 
 export async function copyLargeFileRange(
-  source: LargeFileSource, serialized: string, range: BufferedTextRange, maximum = bufferConstants.MAX_STRING_LENGTH
+  source: LargeFileSource, serialized: string, range: BufferedTextRange, maximum = LARGE_FILE_CLIPBOARD_MAX_UNITS
 ): Promise<string | null> {
   const draft = new Map(parseDraft(source, serialized))
   const file = await openSource(source)
@@ -769,9 +821,12 @@ export async function copyLargeFileRange(
 
 export async function writeLargeFile(
   source: LargeFileSource, destination: string, serialized: string, lineEnding?: LineEnding, verifyTarget?: () => Promise<void>
-): Promise<BufferedSaveProjection | undefined> {
+): Promise<{ baseline: LargeFileBaseline; projection?: BufferedSaveProjection }> {
   const edits = parseDraft(source, serialized).sort(([a], [b]) => a - b)
   const pageShifts: BufferedSaveProjection['pageShifts'] = []
+  const count = pageCount(source)
+  const head = source.bom ? sourceBOM(source).length : 0
+  let firstReflowedPage: number | undefined
   let canProject = true
 
   async function* chunks(): AsyncGenerator<Buffer> {
@@ -782,7 +837,7 @@ export async function writeLargeFile(
         if (source.bom) yield sourceBOM(source)
         const byPage = new Map(edits)
         let pendingCR = ''
-        for (let index = 0; index < pageCount(source); index++) {
+        for (let index = 0; index < count; index++) {
           const { bytes } = await readPageBytes(file, source, index)
           const text = pendingCR + applyPageEdit(source, bytes, byPage.get(index))
           pendingCR = text.endsWith('\r') ? '\r' : ''
@@ -805,7 +860,22 @@ export async function writeLargeFile(
           position += size
         }
         const encoded = encodePage(text, source)
-        if (encoded.length !== bytes.length) pageShifts.push([index, encoded.length - bytes.length])
+        const shift = encoded.length - bytes.length
+        if (shift) pageShifts.push([index, shift])
+        if (firstReflowedPage === undefined) {
+          for (const cut of [index, index + 1]) {
+            if (cut === 0 || cut === count) continue
+            const nominal = head + cut * LARGE_FILE_PAGE_BYTES - startByte
+            // A cut inspects the preceding newline and up to one character beyond its lookahead.
+            const start = Math.max(0, nominal - 2)
+            const end = Math.max(0, nominal + lookahead + 4)
+            const moved = cut > index && shift !== 0
+            if (moved || isMultibyteLegacy(source.encoding) || !bytes.subarray(start, end).equals(encoded.subarray(start, end))) {
+              firstReflowedPage = cut - 1
+              break
+            }
+          }
+        }
         if (encoded.length) yield encoded
         position = endByte
       }
@@ -820,6 +890,13 @@ export async function writeLargeFile(
     }
   }
 
+  async function* hashedChunks(digest: Hash): AsyncGenerator<Buffer> {
+    for await (const bytes of chunks()) {
+      digest.update(bytes)
+      yield bytes
+    }
+  }
+
   const canonical = await realpath(destination).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== 'ENOENT') throw error
     return path.resolve(destination)
@@ -828,14 +905,35 @@ export async function writeLargeFile(
   if (writing.has(key)) throw new Error('Another save is updating this file.')
   writing.add(key)
   try {
-    await writePreservingHardlinks(destination, target => writeFileChunks(target, chunks(), async() => {
-      await verifyTarget?.()
-      const current = await largeFileBaseline(source.pathname)
-      if (current.fileVersion !== (source.baseline.diskVersion ?? source.baseline.fileVersion))
-        throw new Error('The file changed on disk. The edited copy was not written.')
-    }))
+    const digest = process.platform === 'win32' ? createHash('sha256') : undefined
+    const minimumBytes = lineEnding ? 0 :
+      Math.max(0, source.baseline.sizeBytes - edits.length * (LARGE_FILE_PAGE_BYTES + 2 * lookahead))
+    await writePreservingHardlinks(destination, async target => {
+      const reserveBytes = target === destination ? 0 : (await stat(destination)).size
+      const output = digest ? hashedChunks(digest) : chunks()
+      await writeFileChunks(target, output, async() => {
+        await verifyTarget?.()
+        const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
+        if (!matches)
+          throw new Error('The file changed on disk. The edited copy was not written.')
+      }, undefined, { minimumBytes, reserveBytes })
+    })
+    const info = await stat(destination, { bigint: true })
+    const baseline = version(info, !!digest)
+    if (digest) {
+      baseline.savedContent = {
+        identity: createHash('sha256').update(fileIdentity(info)).digest('hex'),
+        sha256: digest.digest('hex')
+      }
+    }
+    const savedCount = pageCount({ ...source, baseline })
+    if (!lineEnding && savedCount !== count)
+      firstReflowedPage = Math.min(firstReflowedPage ?? Infinity, Math.min(count, savedCount) - 1)
+    const projection = canProject
+      ? { previousVersion: source.baseline.fileVersion, savedDraft: serialized, pageShifts, firstReflowedPage, lineEnding }
+      : undefined
+    return { baseline, projection }
   } finally {
     writing.delete(key)
   }
-  if (canProject) return { previousVersion: source.baseline.fileVersion, savedDraft: serialized, pageShifts, lineEnding }
 }

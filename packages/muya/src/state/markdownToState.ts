@@ -14,6 +14,7 @@ import type {
 } from './types';
 import { codeFenceLanguage, parseCodeFenceAnnotations } from '../utils/codeFenceAnnotations';
 import { createDiagramState, diagramTypeOfLang } from '../utils/diagram/fence';
+import { isInputFence } from '../utils/documentFields';
 import { parseFenceLine } from '../utils/fenceLine';
 import { toListDelimiter } from '../utils/listMarker';
 import logger from '../utils/logger';
@@ -515,11 +516,14 @@ export class MarkdownToState {
         // Preserve info-string attributes; diagram detection uses only the first word.
         const info = (fence?.info ?? infoString).trim();
         const lang = codeFenceLanguage(info);
+        // walkTokens adds 'fenced', which marked's declared codeBlockStyle type omits.
+        const isFenced = (codeBlockStyle as 'indented' | 'fenced' | undefined) === 'fenced';
+        const input = isFenced && isInputFence(info);
 
-        let value = codeText;
+        let value = input ? text : codeText;
         // Fix: #1265.
         if (
-            trimUnnecessaryCodeBlockEmptyLines
+            !input && trimUnnecessaryCodeBlockEmptyLines
             && (value.endsWith('\n') || value.startsWith('\n'))
             && !parseCodeFenceAnnotations(info).ranges.length
         ) {
@@ -530,8 +534,6 @@ export class MarkdownToState {
         if (diagramType)
             return createDiagramState(diagramType, value, (token as ISizedDiagramCodeToken).drawingWidth);
 
-        // walkTokens adds 'fenced', which marked's declared codeBlockStyle type omits.
-        const isFenced = (codeBlockStyle as 'indented' | 'fenced' | undefined) === 'fenced';
         return {
             name: 'code-block' as const,
             meta: {

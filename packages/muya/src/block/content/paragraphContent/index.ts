@@ -18,6 +18,7 @@ import type Paragraph from '../../commonMark/paragraph';
 import { HTML_TAGS, VOID_HTML_TAGS } from '../../../config';
 import { tokenEvents } from '../../../inline/model/traversal';
 import { parseInline } from '../../../inline/parser/lexer';
+import { SelectionType } from '../../../selection/types';
 import { isListItemState, isTaskListItemState } from '../../../state/types';
 import { ChangeSource } from '../../../types';
 import { isKeyboardEvent, isLengthEven, parseFenceLine } from '../../../utils';
@@ -654,8 +655,9 @@ class ParagraphContent extends Format {
         const previousBlock = this.parent!.prev;
         if (previousBlock?.blockName === 'table') {
             this.muya.transact(() => {
-                previousBlock.remove();
-                this.setCursor(0, 0);
+                if (this.text === '')
+                    this.parent!.remove();
+                this.muya.setSelection({ kind: SelectionType.TABLE_END, tablePath: previousBlock.path });
             });
             return;
         }

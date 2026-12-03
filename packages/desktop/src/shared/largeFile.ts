@@ -8,6 +8,12 @@ export const LARGE_FILE_MEDIA_LOOKAHEAD_PAGES = 1024
 export const LARGE_FILE_PAGE_EDIT_CHARS = 256 * 1024
 export const LARGE_FILE_RECOVERY_CHARS = 4 * 1024 ** 2
 export const LARGE_FILE_SEARCH_CHARS = 256
+export const LARGE_FILE_CLIPBOARD_LIMIT_MIB = 32
+export const LARGE_FILE_CLIPBOARD_MAX_UNITS = LARGE_FILE_CLIPBOARD_LIMIT_MIB * 1024 ** 2 / 2
+export const LARGE_FILE_PDF_LIMIT_MIB = 32
+export const LARGE_FILE_PDF_MAX_BYTES = LARGE_FILE_PDF_LIMIT_MIB * 1024 ** 2
+export const LARGE_FILE_UNBUFFERED_OPEN_MAX_BYTES = 64 * 1024 ** 2
+export const LARGE_FILE_REPLACE_BLOCK_MAX_UNITS = 4 * 1024 ** 2
 export const BUFFERED_PAGE_END = Number.MAX_SAFE_INTEGER
 
 export function isBufferedSnapshotId(value: unknown): value is string {
@@ -83,7 +89,11 @@ export interface BufferedMarkdownContext {
   mediaPages?: { first: number; last: number }
   definitionsBefore: string[]
   definitionsAfter: string[]
+  /** At least one requested label has yet to be found or ruled out. */
+  referencesPending?: true
 }
+
+export type BufferedReferenceLookup = 'available' | 'complete'
 
 /** Edit offsets are UTF-16 positions in decoded pages of the original disk version. */
 export interface LargeFileDraft {
@@ -97,5 +107,7 @@ export interface BufferedSaveProjection {
   previousVersion: string
   savedDraft: string
   pageShifts: Array<[page: number, deltaBytes: number]>
+  /** First page whose saved text may differ from the corresponding edited page. Applies when line endings are preserved. */
+  firstReflowedPage?: number
   lineEnding?: 'lf' | 'crlf'
 }

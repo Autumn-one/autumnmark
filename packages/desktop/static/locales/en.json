@@ -1,5 +1,13 @@
 {
   "largeFile": {
+    "formattedCopyLimit": "Formatted copy is unavailable for selections beyond the current view. Use Copy or select a smaller range.",
+    "statisticsUnavailable": "Full document statistics unavailable",
+    "pdfLimit": "The document exceeds the {limit} input limit for PDF export.",
+    "pasteLimit": "The clipboard text exceeds the {limit} paste limit.",
+    "replaceBlockLimit": "A Markdown block is too large for Replace All. For plain-text replacement, switch to source mode.",
+    "diskSpace": "There is not enough disk space to save the document or its undo history.",
+    "unbufferedOpenLimit": "The document is too large to load without paging. Check the file encoding.",
+    "clipboardLimit": "The selected text exceeds the {limit} clipboard limit. Select a smaller range and try again.",
     "locating": "Locating in document…",
     "searchScanning": "Searching the entire document…",
     "searchRegexScope": "Use query as RegEx (matches within each line)",
@@ -9,7 +17,7 @@
     "replacementApply": "Applying replacements…",
     "editLimit": "Save pending edits before adding more text.",
     "reopen": "The file changed on disk. Reopen it to load the current version.",
-    "exportLimit": "This document is too large for a full HTML or PDF export."
+    "exportLimit": "This document is too large for the requested export or print format."
   },
   "ai": {
     "restartTools": "Restart AutumnMark to enable model-requested screenshots.",
@@ -789,8 +797,10 @@
         "restoreLayoutStateNote": "Restore window size, position, and layouts such as the sidebar on restart.",
         "restoreEditors": "Restore opened files",
         "restoreEditorsNote": "Reopen the previous file tabs on restart.",
-        "restoreViewState": "Restore reading positions and selections",
-        "restoreViewStateNote": "Return to the previous reading position and selection when restoring a file.",
+        "restoreViewState": "Restore selections and outline folding",
+        "restoreViewStateNote": "Restore the selection and collapsed headings when reopening a session.",
+        "rememberDocumentScrollPosition": "Remember document scroll positions",
+        "rememberDocumentScrollPositionNote": "Reopen each document where you left off, even after restarting the app.",
         "failure": "The settings could not be saved. Your previous settings are still in use."
       },
       "pandoc": {
@@ -853,6 +863,37 @@
       "title": "Editor",
       "layout": {
         "title": "Editing layout",
+        "topFormatToolbar": "Top formatting toolbar",
+        "topFormatToolbarNote": "Starts collapsed. Click the arrow above the editor to expand it. Turning this off hides the toolbar and the arrow.",
+        "formatToolbar": {
+          "fontSizePresets": "Font size presets",
+          "fontSizeHint": "Enter a positive size in px, pt, em, rem or %. A number alone uses px. Clear the field to restore the default.",
+          "expand": "Expand formatting toolbar",
+          "collapse": "Collapse formatting toolbar",
+          "close": "Close formatting toolbar",
+          "closed": "Top formatting toolbar closed",
+          "paragraphType": "Block type",
+          "default": "Default",
+          "mixed": "Mixed",
+          "custom": "Custom",
+          "small": "Small",
+          "large": "Large",
+          "fontFamily": "Font family",
+          "serif": "Serif",
+          "sansSerif": "Sans serif",
+          "monospace": "Monospace",
+          "colors": "Colors",
+          "textColor": "Text color",
+          "backgroundColor": "Background color",
+          "htmlDisabled": "Enable HTML in Markdown settings to use text colors, sizes, and fonts.",
+          "Gray": "Gray",
+          "Red": "Red",
+          "Orange": "Orange",
+          "Yellow": "Yellow",
+          "Green": "Green",
+          "Blue": "Blue",
+          "Purple": "Purple"
+        },
         "wysiwyg": "WYSIWYG",
         "split": "Split view",
         "sourcePosition": "Split view order",
@@ -889,6 +930,13 @@
         "autoCloseBrackets": "Auto close brackets",
         "autoCompleteMarkdown": "Auto-pair Markdown markers",
         "autoCloseQuotes": "Auto close quotes",
+        "selectAllBehavior": {
+          "title": "Select All behavior",
+          "progressive": "Progressive selection",
+          "document": "Select entire document (default)",
+          "progressiveNote": "In the visual editor, select the current content first, then expand the selection with each press.",
+          "documentNote": "Select the entire document in the visual editor in one step."
+        },
         "copyParagraphNewlines": {
           "title": "Paragraph newlines when copying",
           "note": "Controls paragraph spacing for normal copy without changing saved Markdown files. The alternate copy shortcut (default Ctrl+Shift+C / ⌘⇧C) always uses the other mode.",

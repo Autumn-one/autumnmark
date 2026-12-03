@@ -1,6 +1,5 @@
 import type { ILexOption } from '@muyajs/core/utils/marked/types'
-import type { BufferedOutlineHeading } from '@shared/bufferedOutline'
-import type { BufferedOutlineRequest, BufferedOutlineResponse } from './bufferedOutline.worker'
+import type { BufferedOutlinePage, BufferedOutlineRequest, BufferedOutlineResponse, BufferedOutlineUpdate } from './bufferedOutline.worker'
 import BufferedOutlineWorker from './bufferedOutline.worker?worker'
 
 export class BufferedOutlineReader {
@@ -8,22 +7,23 @@ export class BufferedOutlineReader {
   private _nextId = 0
 
   async scan(
-    count: number, page: number, options: ILexOption, signal: AbortSignal,
-    read: (page: number) => Promise<string[]>,
-    publish: (start: number, items: BufferedOutlineHeading[], scanned: number) => void
+    count: number, page: number, changedThrough: number | undefined, projection: number | undefined,
+    options: ILexOption, signal: AbortSignal,
+    read: (page: number) => Promise<BufferedOutlinePage[]>,
+    publish: (update: BufferedOutlineUpdate) => void
   ): Promise<void> {
-    const resume = await this._request({ type: 'rewind', page, options }, signal)
+    const resume = await this._request({ type: 'rewind', page, pageCount: count, changedThrough, projection, options }, signal)
     if (resume.type !== 'rewind') throw new Error('Could not resume the outline scan')
     signal.throwIfAborted()
-    publish(resume.start, [], resume.page)
+    publish({ start: resume.start, items: [], scannedPages: resume.page })
     for (let index = resume.page; index < count;) {
       const pages = await read(index)
       signal.throwIfAborted()
-      index += pages.length
-      const result = await this._request({ type: 'scan', pages, final: index === count }, signal)
+      const result = await this._request({ type: 'scan', pages, final: index + pages.length === count }, signal)
       if (result.type !== 'scan') throw new Error('Could not scan Markdown headings')
       signal.throwIfAborted()
-      publish(result.start, result.items, index)
+      index = result.scannedPages
+      publish(result)
     }
   }
 

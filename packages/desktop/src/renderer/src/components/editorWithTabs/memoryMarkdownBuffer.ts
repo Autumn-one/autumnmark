@@ -1,7 +1,8 @@
 import {
-  LARGE_FILE_PAGE_BYTES, type BufferedEditCommand, type BufferedMarkdownContext, type BufferedTextRange, type LargeFileMatch, type LargeFilePage
+  LARGE_FILE_PAGE_BYTES, type BufferedEditCommand, type BufferedMarkdownContext, type BufferedReferenceLookup,
+  type BufferedTextRange, type LargeFileMatch, type LargeFilePage
 } from '@shared/largeFile'
-import { applyMarkdownEdits, type MarkdownEdit } from '@shared/markdownEdits'
+import { applyMarkdownEdits, changedPageEdits, type MarkdownEdit } from '@shared/markdownEdits'
 import { MarkdownContextIndex } from '@shared/markdownContextIndex'
 import { findBufferedText } from '@shared/bufferedSearch'
 import { prepareBufferedEdit, readBufferedTextRange } from '@shared/bufferedEdit'
@@ -12,8 +13,9 @@ import { collectChatMarkdown } from '@shared/documentChatContext'
 export class MemoryMarkdownBuffer {
   readonly chatVersion = crypto.randomUUID()
   private readonly _offsets = [0]
-  private _patches: ReadonlyMap<number, MarkdownEdit> | undefined
-  private _index = new MarkdownContextIndex()
+  private _patches: ReadonlyMap<number, MarkdownEdit> = new Map()
+  private readonly _index = new MarkdownContextIndex()
+  private _scan: Promise<void> = Promise.resolve()
 
   constructor(private readonly _text: string, private readonly _version: string) {
     const length = _text.length
@@ -89,39 +91,54 @@ export class MemoryMarkdownBuffer {
     })))
   }
 
-  async context(
-    first: number, last: number, labels: string[], edits: ReadonlyMap<number, MarkdownEdit>, signal?: AbortSignal
+  context(
+    first: number, last: number, labels: string[], edits: ReadonlyMap<number, MarkdownEdit>,
+    signal?: AbortSignal, references: BufferedReferenceLookup = 'complete'
   ): Promise<BufferedMarkdownContext> {
-    signal?.throwIfAborted()
-    const index = this._syntaxFor(edits)
     const count = this._offsets.length - 1
-    const limit = labels.length ? count : Math.min(count, last + 2)
-    while (index.pagesIndexed < count && (index.pagesIndexed < limit || index.needsMediaLookahead(last))) {
-      signal?.throwIfAborted()
-      const page = index.pagesIndexed
-      index.addPage(normalizePageText(this._pageText(page, edits)), page === count - 1)
-      if (page % 8 === 7) await new Promise(resolve => setTimeout(resolve, 0))
-    }
-    return index.context(first, last, labels)
+    const limit = Math.min(count, last + 2)
+    return this._scanSyntax(edits, index => index.pagesIndexed < limit || index.needsMediaLookahead(last) ||
+      (references === 'complete' && !index.hasDefinitions(labels)), index => index.context(first, last, labels, count), signal)
   }
 
-  async footnote(identifier: string, edits: ReadonlyMap<number, MarkdownEdit>) {
-    const index = this._syntaxFor(edits)
-    const count = this._offsets.length - 1
-    while (index.pagesIndexed < count && !index.footnote(identifier)) {
-      const page = index.pagesIndexed
-      index.addPage(normalizePageText(this._pageText(page, edits)), page === count - 1)
-      if (page % 8 === 7) await new Promise(resolve => setTimeout(resolve, 0))
-    }
-    return index.footnote(identifier) ?? null
+  footnote(identifier: string, edits: ReadonlyMap<number, MarkdownEdit>) {
+    return this._scanSyntax(edits, index => !index.footnote(identifier), index => index.footnote(identifier) ?? null)
   }
 
-  private _syntaxFor(edits: ReadonlyMap<number, MarkdownEdit>): MarkdownContextIndex {
+  private _rebaseSyntax(edits: ReadonlyMap<number, MarkdownEdit>): void {
     if (edits !== this._patches) {
+      let first = Number.POSITIVE_INFINITY
+      let last = -1
+      for (const page of changedPageEdits(this._patches, edits)) {
+        first = Math.min(first, page)
+        last = Math.max(last, page)
+      }
+      if (last >= 0) this._index.invalidateFrom(first, last)
       this._patches = edits
-      this._index = new MarkdownContextIndex()
     }
-    return this._index
+  }
+
+  private _scanSyntax<T>(
+    edits: ReadonlyMap<number, MarkdownEdit>, needsPage: (index: MarkdownContextIndex) => boolean,
+    read: (index: MarkdownContextIndex) => T, signal?: AbortSignal
+  ): Promise<T> {
+    const operation = this._scan.then(async() => {
+      signal?.throwIfAborted()
+      this._rebaseSyntax(edits)
+      const index = this._index
+      const count = this._offsets.length - 1
+      while (index.pagesIndexed < count && needsPage(index)) {
+        signal?.throwIfAborted()
+        const page = index.pagesIndexed
+        index.addPage(normalizePageText(this._pageText(page, edits)), page === count - 1)
+        if (index.canReuseSuffix()) index.reuseSuffix()
+        if (page % 8 === 7) await new Promise(resolve => setTimeout(resolve, 0))
+      }
+      signal?.throwIfAborted()
+      return read(index)
+    })
+    this._scan = operation.then(() => {}, () => {})
+    return operation
   }
 
   find(

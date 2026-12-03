@@ -1,5 +1,13 @@
 {
   "largeFile": {
+    "formattedCopyLimit": "跨页选区暂不支持带格式复制。请使用普通复制或缩小选区。",
+    "statisticsUnavailable": "全文未统计",
+    "pdfLimit": "文档超过 {limit} 的 PDF 导出上限。",
+    "pasteLimit": "剪贴板文本超过 {limit} 的粘贴上限。",
+    "replaceBlockLimit": "文档中有一个 Markdown 块过大，无法全部替换。纯文本替换可在源码模式下进行。",
+    "diskSpace": "磁盘空间不足，无法保存文档或撤销记录。",
+    "unbufferedOpenLimit": "文档过大，无法一次性载入。请检查文件编码。",
+    "clipboardLimit": "所选文本超过 {limit} 的复制上限。请缩小选区后重试。",
     "locating": "正在定位文档…",
     "searchScanning": "正在搜索全文…",
     "searchRegexScope": "使用正则表达式（逐行匹配）",
@@ -9,7 +17,7 @@
     "replacementApply": "正在应用替换…",
     "editLimit": "请先保存已有改动，再继续添加文本。",
     "reopen": "磁盘上的文件已更改。请重新打开以载入当前版本。",
-    "exportLimit": "文件过大，暂时无法将全文导出为 HTML 或 PDF。"
+    "exportLimit": "文档过大，无法按所选格式导出或打印。"
   },
   "ai": {
     "restartTools": "请重新启动 AutumnMark，以启用模型按需截图。",
@@ -789,8 +797,10 @@
         "restoreLayoutStateNote": "重新启动时，恢复窗口大小、位置及侧边栏等布局。",
         "restoreEditors": "恢复已打开的文件",
         "restoreEditorsNote": "重新启动时，重新打开上次的文件标签页。",
-        "restoreViewState": "恢复阅读位置和选区",
-        "restoreViewStateNote": "恢复文件时，回到上次阅读位置并还原选区。",
+        "restoreViewState": "恢复选区和大纲折叠状态",
+        "restoreViewStateNote": "恢复会话时，还原文档中的选区和已折叠的大纲标题。",
+        "rememberDocumentScrollPosition": "记住每个文档的滚动位置",
+        "rememberDocumentScrollPositionNote": "重新打开文档时回到上次阅读的位置，重启应用后也有效。",
         "failure": "设置未能保存，仍使用之前的设置。"
       },
       "pandoc": {
@@ -853,6 +863,37 @@
       "title": "编辑器",
       "layout": {
         "title": "编辑布局",
+        "topFormatToolbar": "顶部格式工具栏",
+        "topFormatToolbarNote": "默认收起，点击编辑器顶部的小箭头展开。关闭后会隐藏工具栏和箭头。",
+        "formatToolbar": {
+          "fontSizePresets": "常用字号",
+          "fontSizeHint": "输入正数字号，可用 px、pt、em、rem 或 %。只填数字时使用 px，清空可恢复默认字号。",
+          "expand": "展开格式工具栏",
+          "collapse": "收起格式工具栏",
+          "close": "关闭顶部格式工具栏",
+          "closed": "顶部格式工具栏已关闭",
+          "paragraphType": "段落类型",
+          "default": "默认",
+          "mixed": "混合",
+          "custom": "自定义",
+          "small": "小",
+          "large": "大",
+          "fontFamily": "字体",
+          "serif": "衬线",
+          "sansSerif": "无衬线",
+          "monospace": "等宽",
+          "colors": "颜色",
+          "textColor": "文字颜色",
+          "backgroundColor": "背景颜色",
+          "htmlDisabled": "在 Markdown 设置中启用 HTML 后可使用文字颜色、字号和字体。",
+          "Gray": "灰色",
+          "Red": "红色",
+          "Orange": "橙色",
+          "Yellow": "黄色",
+          "Green": "绿色",
+          "Blue": "蓝色",
+          "Purple": "紫色"
+        },
         "wysiwyg": "所见即所得",
         "split": "双栏",
         "sourcePosition": "双栏排列",
@@ -889,6 +930,13 @@
         "autoCloseBrackets": "自动关闭括号",
         "autoCompleteMarkdown": "自动补全 Markdown 成对标记",
         "autoCloseQuotes": "自动关闭引号",
+        "selectAllBehavior": {
+          "title": "全选行为",
+          "progressive": "逐级选择",
+          "document": "直接全选文档（默认）",
+          "progressiveNote": "在可视化编辑区先选中当前内容，再按可扩大选区。",
+          "documentNote": "在可视化编辑区一次选中整篇文档。"
+        },
         "copyParagraphNewlines": {
           "title": "复制时的段落换行",
           "note": "控制普通复制时的段落间距，不影响保存的 .md 文件。切换换行复制快捷键（默认 Ctrl+Shift+C / ⌘⇧C）将自动使用另一种模式。",

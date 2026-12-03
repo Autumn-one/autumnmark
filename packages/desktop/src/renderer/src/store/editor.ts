@@ -8,6 +8,7 @@ import { getUniqueId, deepClone } from '../util'
 import listToTree, { type ListItem, type TreeNode } from '../util/listToTree'
 import { createDocumentState } from './help'
 import notice from '../services/notification'
+import { showDocumentWarning } from '../services/documentWarning'
 import {
   FileEncodingCommand,
   LineEndingCommand,
@@ -25,7 +26,7 @@ import type { PersistResult } from '@shared/types/applicationState'
 import type { IFileState, FileChangePayload, FileNotification, FileWordCount, LineEnding, PageOptions, TabOptions } from '@shared/types/files'
 import { usesMarkdownViewport } from '@shared/types/files'
 import type { BufferedOutlineStatus } from '@shared/bufferedOutline'
-import { VIRTUAL_OUTLINE_MIN_ITEMS } from '@/util/virtualOutline'
+import { outlineItemForDisplay, VIRTUAL_OUTLINE_MIN_ITEMS } from '@/util/virtualOutline'
 import type { SaveDocumentResult } from '@shared/types/ipc'
 import type { BufferedPdfRequest } from '@shared/types/pdfExport'
 import { isDrawingPath } from '@shared/drawing'
@@ -156,6 +157,8 @@ export interface EditorState {
 }
 
 const autoSaveTimers = new Map<string, ReturnType<typeof setTimeout>>()
+const largeFileAutoSaveThreshold = 128 * 1024 ** 2
+const largeFileAutoSaveDelay = 60_000
 
 interface OpenIntent {
   focus: boolean
@@ -484,7 +487,7 @@ export const useEditorStore = defineStore('editor', {
       const buffered = this.bufferedOutline?.fileId === this.currentFile?.id ? this.bufferedOutline : undefined
       const matches = (item: TocItem) => (item.anchor ?? item.githubSlug) === anchorSlug
       const indexed = buffered?.items.find(matches)
-      const complete = buffered && buffered.scannedPages === buffered.pageCount
+      const complete = buffered && !buffered.updating && !buffered.failed && buffered.scannedPages === buffered.pageCount
       if (!complete && usesMarkdownViewport(this.currentFile) && this.currentFile?.bufferedViewportPartial) {
         bus.emit('scroll-to-buffered-anchor', anchorSlug)
         return
@@ -598,7 +601,10 @@ export const useEditorStore = defineStore('editor', {
 
     UPDATE_LARGE_FILE_PAGE(id: string, page: number): void {
       const file = this.tabs.find(tab => tab.id === id)
-      if (file && usesMarkdownViewport(file)) file.largeFilePage = page
+      if (file && usesMarkdownViewport(file)) {
+        file.largeFilePage = page
+        scheduleWindowCheckpoint()
+      }
     },
 
     UPDATE_LARGE_FILE_EDITS(id: string, edits: string): void {
@@ -620,12 +626,13 @@ export const useEditorStore = defineStore('editor', {
       scheduleWindowCheckpoint()
     },
 
-    UPDATE_BUFFERED_DOCUMENT_VIEW(id: string, markdown: string | undefined, partial: boolean): void {
+    UPDATE_BUFFERED_DOCUMENT_VIEW(id: string, markdown: string | undefined, partial: boolean, sizeBytes: number): void {
       const file = this.tabs.find(tab => tab.id === id)
       if (!file || !usesMarkdownViewport(file)) return
       file.bufferedDocumentComplete = markdown !== undefined
       file.bufferedViewportPartial = partial
       if (file.bufferedMemory) return
+      file.largeFileSizeBytes = sizeBytes
       file.markdown = markdown ?? ''
       if (markdown !== undefined) file.wordCount = documentVideos(id).wordCount(markdown)
     },
@@ -1244,41 +1251,45 @@ export const useEditorStore = defineStore('editor', {
       }
     },
 
-    /**
-     * Replaces the table of contents with a fresh snapshot from the engine.
-     *
-     * Used on file load and tab switch, where the engine fires no `json-change`
-     * event (so `LISTEN_FOR_CONTENT_CHANGE` never runs and the TOC would
-     * otherwise stay empty until the first edit). Assigns unconditionally: this
-     * is a re-seed on load/switch, so there is no `equal` guard to short-circuit
-     * — the incoming snapshot always wins, even if it happens to deep-equal the
-     * current TOC.
-     * @param toc Flat list of headings returned by `muya.getTOC()`.
-     */
+    // Opening or switching documents can produce identical headings with a different view state.
     UPDATE_TOC(toc: TocItem[]): void {
-      this.listToc = toc ?? []
-      this.toc = this.listToc.length < VIRTUAL_OUTLINE_MIN_ITEMS ? listToTree<TocItem>(this.listToc) : []
-      // Every caller replaces the whole document, so the old slug is gone.
+      this.SYNC_TOC(toc ?? [], true)
       this.activeHeadingSlug = null
     },
 
-    /**
-     * Re-seeds the table of contents after a preference change. `setOptions` on
-     * a render-affecting option re-renders in place without emitting
-     * `json-change`, so nothing else would refresh the outline.
-     *
-     * `setOptions` also rebuilds every block, so each heading gets a fresh
-     * per-instance `slug`; the highlighted one is remapped by document position
-     * (a preference toggle does not reorder or drop headings).
-     */
+    SYNC_TOC(toc: TocItem[], replace = false): void {
+      const previous = toRaw(this.listToc)
+      const needsTree = toc.length > 0 && toc.length < VIRTUAL_OUTLINE_MIN_ITEMS
+      const hasTree = this.toc.length > 0
+      const same = !replace && isEqual(toc, previous)
+      if (same && needsTree === hasTree) return
+
+      if (!same) this.listToc = toc
+      const active = this.activeHeadingSlug
+      if (!replace && active && !toc.some(item => item.slug === active)) {
+        const anchor = previous.find(item => item.slug === active)?.anchor
+        this.SET_ACTIVE_HEADING((anchor && toc.find(item => item.anchor === anchor)?.slug) || null)
+      }
+
+      if (needsTree) {
+        // Muya can reassign slugs when undo remounts the viewport. The sidebar identifies headings by anchor.
+        const headings = toc.map(outlineItemForDisplay)
+        if (replace || !hasTree || !isEqual(headings, previous.map(outlineItemForDisplay))) {
+          this.toc = listToTree<TocItem>(headings)
+        }
+      } else if (hasTree) {
+        this.toc = []
+      }
+    },
+
+    // Render preferences can recreate every block outside `json-change`.
+    // Heading order identifies the highlighted entry across the re-render.
     REFRESH_TOC(toc: TocItem[]): void {
       const activeIndex = this.activeHeadingSlug
         ? this.listToc.findIndex((item) => item.slug === this.activeHeadingSlug)
         : -1
-      const nextToc = toc ?? []
-      this.listToc = nextToc
-      this.toc = nextToc.length < VIRTUAL_OUTLINE_MIN_ITEMS ? listToTree<TocItem>(nextToc) : []
-      this.activeHeadingSlug = activeIndex >= 0 ? (nextToc[activeIndex]?.slug ?? null) : null
+      this.SYNC_TOC(toc ?? [])
+      this.SET_ACTIVE_HEADING(activeIndex >= 0 ? (this.listToc[activeIndex]?.slug ?? null) : null)
     },
 
     SET_ACTIVE_HEADING(slug: string | null): void {
@@ -1293,7 +1304,8 @@ export const useEditorStore = defineStore('editor', {
     },
 
     UPDATE_BUFFERED_LOCAL_TOC(toc: TocItem[]): void {
-      this.listToc = toc
+      if (this.toc.length) this.toc = []
+      if (!isEqual(toc, toRaw(this.listToc))) this.listToc = toc
     },
 
     // Content change from realtime preview editor and source code editor
@@ -1334,10 +1346,7 @@ export const useEditorStore = defineStore('editor', {
       if (history) tab.history = history
       if (blocks) tab.blocks = blocks
 
-      if (id === this.currentFile?.id && toc && !isEqual(toc, toRaw(this.listToc))) {
-        this.listToc = toc
-        this.toc = toc.length < VIRTUAL_OUTLINE_MIN_ITEMS ? listToTree<TocItem>(toc) : []
-      }
+      if (id === this.currentFile?.id && toc) this.SYNC_TOC(toc)
 
       if (markdown !== oldMarkdown) {
         tab.isPreview = false
@@ -1354,6 +1363,8 @@ export const useEditorStore = defineStore('editor', {
 
       const preferencesStore = usePreferencesStore()
       const { autoSaveDelay } = preferencesStore
+      const sizeBytes = this.tabs.find(tab => tab.id === id)?.largeFileSizeBytes ?? 0
+      const delay = sizeBytes >= largeFileAutoSaveThreshold ? Math.max(autoSaveDelay, largeFileAutoSaveDelay) : autoSaveDelay
 
       if (autoSaveTimers.has(id)) {
         const timer = autoSaveTimers.get(id)
@@ -1375,7 +1386,7 @@ export const useEditorStore = defineStore('editor', {
               this.notifyDiskConflict(tab, result.change)
           }).catch(console.error)
         }
-      }, autoSaveDelay)
+      }, delay)
       autoSaveTimers.set(id, timer)
     },
 
@@ -1435,17 +1446,33 @@ export const useEditorStore = defineStore('editor', {
       })
     },
 
-    // Reads `currentFile.markdown` after a flush, the way `FILE_SAVE` does: in source-code
-    // mode CodeMirror writes straight to it, so `engine.getMarkdown()` would be stale (#5379).
-    EXPORT_PANDOC(target: string): void {
+    // CodeMirror can have edits that the rendered engine has never seen (#5379).
+    async EXPORT_PANDOC(target: string): Promise<void> {
       if (this.currentFile === null) return
 
       this.flushActiveEditor()
-      const { pathname, markdown } = this.currentFile
+      const file = this.currentFile
+      const { pathname, largeFileEdits } = file
+      let markdown = file.markdown
+      if (largeFileEdits !== undefined && !file.bufferedDocumentComplete) {
+        try {
+          const snapshot = await window.electron.ipcRenderer.invoke('mt::large-file::export-snapshot', file.id, largeFileEdits)
+          if (this.currentFile !== file || file.largeFileEdits !== largeFileEdits) return
+          if (snapshot === null) {
+            showDocumentWarning(t('editor.export.error'), t('largeFile.exportLimit'))
+            return
+          }
+          markdown = snapshot
+        } catch (error) {
+          if (this.currentFile === file)
+            void notice.notify({ title: t('editor.export.error'), message: String(error), type: 'error' })
+          return
+        }
+      }
       const preferencesStore = usePreferencesStore()
       window.electron.ipcRenderer.send('mt::response-pandoc-export', {
         target,
-        markdown: documentVideos(this.currentFile.id).externalText(markdown),
+        markdown: documentVideos(file.id).externalText(markdown),
         superSubScript: preferencesStore.superSubScript === true,
         githubAlerts: preferencesStore.githubAlerts === true,
         footnote: preferencesStore.footnote === true,

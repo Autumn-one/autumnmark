@@ -1,5 +1,13 @@
 {
   "largeFile": {
+    "formattedCopyLimit": "Formatierte Kopien sind für Auswahlen außerhalb der aktuellen Ansicht nicht verfügbar. Verwenden Sie „Kopieren“ oder wählen Sie einen kleineren Bereich.",
+    "statisticsUnavailable": "Statistik für das gesamte Dokument nicht verfügbar",
+    "pdfLimit": "Das Dokument überschreitet die Eingabegrenze von {limit} für den PDF-Export.",
+    "pasteLimit": "Der Text in der Zwischenablage überschreitet die Einfügegrenze von {limit}.",
+    "replaceBlockLimit": "Ein Markdown-Block ist für „Alle ersetzen“ zu groß. Wechseln Sie für eine Textersetzung in den Quelltextmodus.",
+    "diskSpace": "Es ist nicht genügend Speicherplatz für das Dokument oder den Rückgängig-Verlauf vorhanden.",
+    "unbufferedOpenLimit": "Das Dokument ist für das Laden ohne Seitenaufteilung zu groß. Prüfen Sie die Dateikodierung.",
+    "clipboardLimit": "Der ausgewählte Text überschreitet das Kopierlimit von {limit}. Wählen Sie einen kleineren Bereich aus und versuchen Sie es erneut.",
     "searchScanning": "Das gesamte Dokument wird durchsucht…",
     "searchRegexScope": "Reguläre Ausdrücke verwenden (Treffer innerhalb einer Zeile)",
     "searchLongLine": "Eine Zeile ist für die Suche mit regulären Ausdrücken zu lang. Verwende eine Textsuche.",
@@ -9,7 +17,7 @@
     "replacementApply": "Ersetzungen werden angewendet…",
     "editLimit": "Speichere die ausstehenden Änderungen, bevor du weiteren Text hinzufügst.",
     "reopen": "Die Datei wurde auf dem Datenträger geändert. Öffne sie erneut, um den aktuellen Stand zu laden.",
-    "exportLimit": "Dieses Dokument ist für einen vollständigen HTML- oder PDF-Export zu groß."
+    "exportLimit": "Das Dokument ist für das gewählte Export- oder Druckformat zu groß."
   },
   "ai": {
     "restartTools": "Starte AutumnMark neu, um vom Modell angeforderte Screenshots zu aktivieren.",
@@ -688,8 +696,10 @@
         "restoreLayoutStateNote": "Beim Neustart Fenstergröße, Position und Layout wie die Seitenleiste wiederherstellen.",
         "restoreEditors": "Geöffnete Dateien wiederherstellen",
         "restoreEditorsNote": "Beim Neustart die vorherigen Datei-Tabs erneut öffnen.",
-        "restoreViewState": "Lesepositionen und Auswahl wiederherstellen",
-        "restoreViewStateNote": "Beim Wiederherstellen einer Datei zur letzten Leseposition und Auswahl zurückkehren.",
+        "restoreViewState": "Auswahl und eingeklappte Überschriften wiederherstellen",
+        "restoreViewStateNote": "Beim Wiederherstellen einer Sitzung die Textauswahl und eingeklappten Überschriften wiederherstellen.",
+        "rememberDocumentScrollPosition": "Scrollposition jedes Dokuments merken",
+        "rememberDocumentScrollPositionNote": "Jedes Dokument an der letzten Leseposition öffnen, auch nach einem Neustart der App.",
         "failure": "Die Einstellungen konnten nicht gespeichert werden. Die bisherigen Einstellungen bleiben gültig."
       },
       "pandoc": {
@@ -752,6 +762,37 @@
       "title": "Editor",
       "layout": {
         "title": "Bearbeitungslayout",
+        "topFormatToolbar": "Obere Formatierungsleiste",
+        "topFormatToolbarNote": "Die Leiste ist zunächst eingeklappt. Klicke auf den Pfeil über dem Editor, um sie zu öffnen. Beim Deaktivieren werden Leiste und Pfeil ausgeblendet.",
+        "formatToolbar": {
+          "fontSizePresets": "Voreingestellte Schriftgrößen",
+          "fontSizeHint": "Positive Größe in px, pt, em, rem oder % eingeben. Ohne Einheit gilt px. Das Feld leeren, um den Standard wiederherzustellen.",
+          "expand": "Formatierungsleiste ausklappen",
+          "collapse": "Formatierungsleiste einklappen",
+          "close": "Formatierungsleiste schließen",
+          "closed": "Formatierungsleiste geschlossen",
+          "paragraphType": "Blocktyp",
+          "default": "Standard",
+          "mixed": "Uneinheitlich",
+          "custom": "Benutzerdefiniert",
+          "small": "Klein",
+          "large": "Groß",
+          "fontFamily": "Schriftfamilie",
+          "serif": "Mit Serifen",
+          "sansSerif": "Serifenlos",
+          "monospace": "Feste Zeichenbreite",
+          "colors": "Farben",
+          "textColor": "Textfarbe",
+          "backgroundColor": "Hintergrundfarbe",
+          "htmlDisabled": "Aktiviere HTML in den Markdown-Einstellungen, um Farben, Schriftgrößen und Schriftarten zu verwenden.",
+          "Gray": "Grau",
+          "Red": "Rot",
+          "Orange": "Orange",
+          "Yellow": "Gelb",
+          "Green": "Grün",
+          "Blue": "Blau",
+          "Purple": "Violett"
+        },
         "wysiwyg": "WYSIWYG",
         "split": "Geteilte Ansicht",
         "sourcePosition": "Anordnung der Ansichten",
@@ -788,6 +829,13 @@
         "autoCloseBrackets": "Klammern automatisch schließen",
         "autoCompleteMarkdown": "Markdown-Zeichen paarweise ergänzen",
         "autoCloseQuotes": "Anführungszeichen automatisch schließen",
+        "selectAllBehavior": {
+          "title": "Verhalten von „Alles auswählen“",
+          "progressive": "Stufenweise auswählen",
+          "document": "Gesamtes Dokument auswählen (Standard)",
+          "progressiveNote": "Wählt im visuellen Editor erst den aktuellen Inhalt aus. Erneutes Auslösen erweitert die Auswahl.",
+          "documentNote": "Wählt im visuellen Editor das gesamte Dokument auf einmal aus."
+        },
         "copyParagraphNewlines": {
           "title": "Absatzumbrüche beim Kopieren",
           "note": "Steuert den Absatzabstand beim normalen Kopieren, ohne gespeicherte Markdown-Dateien zu ändern. Der alternative Kopier-Kurzbefehl (Standard Strg+Umschalt+C / ⌘⇧C) nutzt stets den anderen Modus.",
@@ -1313,6 +1361,13 @@
     "changed": "Das Dokument wurde geändert oder kann nicht mehr bearbeitet werden. Bitte fordere die Änderungen für die aktuelle Version erneut an.",
     "contextTooSmall": "Die Nachricht und der Editorkontext überschreiten die Kontextgröße des Modells.",
     "documentTooLarge": "The open document exceeds the AI sidebar’s document size limit.",
+    "scopeLoading": "Es wird geprüft, welcher Text in den Kontext des Modells passt …",
+    "scopeFull": "Die KI kann das gesamte Dokument lesen.",
+    "scopeViewport": "Die KI kann nur Text in der Nähe des aktuell sichtbaren Bereichs lesen und bearbeiten.",
+    "scopeViewportSent": "Es wurde nur Text in der Nähe des beim Senden sichtbaren Bereichs übermittelt.",
+    "scopeOpen": "Öffne das Dokument, um Text in der Nähe des sichtbaren Bereichs zu übermitteln.",
+    "scopeUnavailable": "Für diese Nachricht steht kein Dokumenttext zur Verfügung.",
+    "scopeChanged": "Das Dokument oder der sichtbare Bereich hat sich geändert. Warte, bis die Ansicht stabil ist, und sende die Nachricht erneut.",
     "invalidEdits": "Die vorgeschlagenen Änderungen konnten dem Dokument nicht zugeordnet werden. Bitte versuche es erneut.",
     "invalidThemeEdits": "Die vorgeschlagenen Theme-Änderungen konnten nicht auf das aktuelle CSS angewendet werden. Bitte versuche es erneut.",
     "sendFailed": "Die Nachricht konnte nicht gesendet werden. Prüfe die Unterhaltung und versuche es erneut."

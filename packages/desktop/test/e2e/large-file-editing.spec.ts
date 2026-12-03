@@ -8,8 +8,10 @@ import path from 'node:path'
 import type { ElectronApplication } from 'playwright'
 import type { Muya } from '@muyajs/core'
 import type CodeMirror from 'codemirror'
-import { LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS, type LargeFileDraft } from '../../src/shared/largeFile'
-import { launchElectron, sendIpcToRenderer } from './helpers'
+import {
+  LARGE_FILE_CLIPBOARD_MAX_UNITS, LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_SCAN_PAGES, type LargeFileDraft
+} from '../../src/shared/largeFile'
+import { launchElectron, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
 function largeMarkdown(): string {
   const section = '## Section\n\nA **bold** example with `code`.\n\n' +
@@ -321,6 +323,65 @@ test('a distant reference and long fenced code keep their semantics while changi
   }
 })
 
+test('a pending remote reference lets the next viewport mount and can resolve after editing', async() => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-reference-scroll-'))
+  const pathname = path.join(directory, 'references.md')
+  const paragraphs = Array.from({ length: 6000 }, (_, index) => 'Paragraph ' + index + ' with a [remote link][g].\n\n')
+  await writeFile(pathname, '# Start\n\n' + paragraphs.join('') + '[g]: https://example.com/guide\n')
+  const { app, page } = await launchElectron([], { preferences: { language: 'en', autoSave: false } })
+  try {
+    await app.evaluate(({ ipcMain, BrowserWindow }, filename) => {
+      const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>> })._invokeHandlers
+      const channel = 'mt::large-file::context'
+      const context = handlers.get(channel)
+      if (!context) throw new Error('Missing viewport context reader')
+      let release!: () => void
+      const gate = new Promise<void>(resolve => { release = resolve })
+      const lookup = { requests: 0, release }
+      Reflect.set(globalThis, 'referenceLookup', lookup)
+      handlers.set(channel, async(...args) => {
+        const result = await context(...args)
+        if (Array.isArray(args[5]) && args[5].length && args[8] !== 'available') {
+          lookup.requests++
+          await gate
+        }
+        return result
+      })
+      const win = BrowserWindow.getAllWindows()[0]
+      ipcMain.emit('mt::open-file-by-window-id', { sender: win.webContents }, win.id, filename)
+    }, pathname)
+    const editor = page.locator('.editor-component[data-large-file]')
+    const heading = editor.locator('h1').filter({ hasText: 'Start' })
+    await expect(heading).toBeInViewport()
+    await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'referenceLookup').requests)).toBeGreaterThan(0)
+    await expect(editor.locator('a[href="https://example.com/guide"]')).toHaveCount(0)
+    await heading.click()
+    await page.keyboard.press('End')
+    await page.keyboard.insertText(' edited')
+    await expect(heading).toContainText('Start edited')
+
+    const mounted = () => editor.evaluate(element => {
+      const last = element.querySelector('.mu-container > :last-child')
+      if (!last) throw new Error('The editor viewport is empty')
+      return {
+        paragraph: Number(/Paragraph (\d+)/.exec(last.textContent ?? '')?.[1]),
+        delta: last.getBoundingClientRect().bottom - element.getBoundingClientRect().bottom
+      }
+    })
+    const before = await mounted()
+    await page.mouse.wheel(0, before.delta)
+    await expect.poll(async() => (await mounted()).paragraph).toBeGreaterThan(before.paragraph)
+    await app.evaluate(() => Reflect.get(globalThis, 'referenceLookup').release())
+    await expect(editor.locator('a[href="https://example.com/guide"]').first()).toBeVisible()
+    const shortcut = process.platform === 'darwin' ? 'Meta' : 'Control'
+    await editor.press(shortcut + '+Home')
+    await expect(heading.filter({ hasText: 'Start edited' })).toBeInViewport()
+  } finally {
+    await app.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('a fenced block inside nested blockquotes remains quoted and styled across physical pages', async() => {
   const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-nested-fences-'))
   const pathname = path.join(directory, 'nested.md')
@@ -564,7 +625,13 @@ test('cancelling a buffered Replace All leaves the document untouched and lets t
     const editor = page.locator('.editor-component')
     await expect(editor.locator('h1')).toContainText('needle12 start')
     const window = await app.browserWindow(page)
-    await app.evaluate(({ ipcMain }) => {
+    await window.evaluate(win => win.webContents.send('mt::editor-edit-action', 'replace'))
+    const search = page.locator('.search-bar')
+    await search.getByRole('button', { name: 'Use query as RegEx' }).click()
+    await search.locator('input[type="text"]').first().fill('needle(\\d+)')
+    await search.locator('input[type="text"]').last().fill('match-$1')
+    await expect(search.locator('.search-result')).toHaveText(/\/\s*2$/)
+    await app.evaluate(({ ipcMain }, scanPages) => {
       const handlers = (ipcMain as unknown as {
         _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>>
       })._invokeHandlers
@@ -575,24 +642,19 @@ test('cancelling a buffered Replace All leaves the document untouched and lets t
       const gate = new Promise<void>(resolve => { release = resolve })
       Object.assign(globalThis, { releaseReplacementRead: release })
       handlers.set(channel, async(...args) => {
-        if (typeof args[2] === 'number' && args[2] > 0) {
+        if (args[2] === scanPages && args[3] === scanPages) {
           handlers.set(channel, read)
           await gate
         }
         return read(...args)
       })
-    })
-    await window.evaluate(win => win.webContents.send('mt::editor-edit-action', 'replace'))
-    const search = page.locator('.search-bar')
-    await search.getByRole('button', { name: 'Use query as RegEx' }).click()
-    await search.locator('input[type="text"]').first().fill('needle(\\d+)')
-    await search.locator('input[type="text"]').last().fill('match-$1')
+    }, LARGE_FILE_SCAN_PAGES)
     const replace = search.getByRole('button', { name: 'Replace All', exact: true })
     await test.step('cancel the paused scan after the first batch', async() => {
       await replace.click()
       await expect(search.locator('progress')).toHaveAttribute('value', /^[1-9][0-9]?$/)
       await expect(replace).toBeDisabled()
-      await search.getByRole('button', { name: 'Cancel', exact: true }).click()
+      await search.getByRole('button', { name: 'Cancel', exact: true }).click({ timeout: 5000 })
       await expect(search.locator('progress')).toBeHidden()
       await app.evaluate(() => (globalThis as unknown as { releaseReplacementRead(): void }).releaseReplacementRead())
       await expect(editor.locator('h1')).toContainText('needle12 start')
@@ -604,6 +666,7 @@ test('cancelling a buffered Replace All leaves the document untouched and lets t
       await expect(search.locator('progress')).toBeHidden()
     })
   } finally {
+    await app.evaluate(() => (globalThis as unknown as { releaseReplacementRead?: () => void }).releaseReplacementRead?.())
     await app.close()
     await rm(directory, { recursive: true, force: true })
   }
@@ -688,6 +751,42 @@ test('Replace All journals a large change set and can undo it after saving', asy
   }
 })
 
+for (const selectAllBehavior of ['document', 'progressive'] as const) {
+  test(`Ctrl+A paints a buffered ${selectAllBehavior} selection and copies the full document`, async() => {
+    const first = 'Beginning of the document.'
+    const middle = 'A second paragraph in the first viewport.'
+    const tail = 'Last paragraph outside the first viewport.'
+    const body = Array.from({ length: 117 }, () => '山间的风吹过树林我们写下眼前景色'.repeat(2)).join('\n\n')
+    const markdown = [first, middle, body, tail].join('\n\n') + '\n'
+    const { app, page } = await launchWithMarkdown(markdown, {
+      preferences: { language: 'en', autoSave: false, selectAllBehavior }
+    })
+    try {
+      await app.evaluate(({ clipboard }) => {
+        clipboard.writeText = async text => { Reflect.set(globalThis, 'bufferedTestClipboard', text) }
+      })
+      const editor = page.locator('.editor-component[data-virtual-document]')
+      await editor.getByText(first, { exact: true }).click()
+      await expect(editor.getByText(tail, { exact: true })).toHaveCount(0)
+      const selected = () => page.evaluate(() => document.getSelection()?.toString() ?? '')
+      const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+      await page.keyboard.press(`${mod}+a`)
+      if (selectAllBehavior === 'progressive') {
+        await expect.poll(selected).toBe(first)
+        await page.keyboard.press(`${mod}+a`)
+      }
+      await expect.poll(selected).toContain(middle)
+      expect(await selected()).toContain(first)
+      await page.keyboard.press(`${mod}+c`)
+      await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'bufferedTestClipboard'))).toBe(markdown)
+      await page.keyboard.press('Escape')
+      await expect.poll(selected).toBe('')
+    } finally {
+      await app.close()
+    }
+  })
+}
+
 test('a cross-viewport selection copies and removes the entire range, then undoes as one edit', async() => {
   const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-cross-viewport-selection-'))
   const pathname = path.join(directory, 'selection.md')
@@ -729,6 +828,37 @@ test('a cross-viewport selection copies and removes the entire range, then undoe
   } finally {
     await app.close()
     await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('copying a selection over the clipboard limit shows a warning and keeps the previous clipboard text', async() => {
+  const paragraph = 'Paragraph outside the visible window. '.repeat(32).trimEnd() + '\n\n'
+  const markdown = '# Clipboard selection\n\n' + paragraph.repeat(Math.ceil(LARGE_FILE_CLIPBOARD_MAX_UNITS / paragraph.length))
+  const { app, page, filePath } = await launchWithMarkdown('# Clipboard test fixture\n', {
+    preferences: { language: 'en', autoSave: false }
+  })
+  try {
+    const pathname = path.join(path.dirname(filePath), 'oversized.md')
+    await writeFile(pathname, markdown)
+    await app.evaluate(({ app, clipboard }) => {
+      // Windows can change the fixture's file metadata when adding it to OS recents.
+      app.addRecentDocument = () => {}
+      Reflect.set(globalThis, 'bufferedTestClipboard', 'previous clipboard text')
+      clipboard.writeText = async text => { Reflect.set(globalThis, 'bufferedTestClipboard', text) }
+    })
+    await page.evaluate(file => window.electron.ipcRenderer.send('mt::open-file', file, { preview: false }), pathname)
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    await editor.locator('h1').filter({ hasText: 'Clipboard selection' }).click()
+    const ctrl = process.platform === 'darwin' ? 'Meta' : 'Control'
+    await page.keyboard.press(ctrl + '+a')
+    await page.keyboard.press(ctrl + '+c')
+    const warning = page.locator('.el-message-box')
+    await expect(warning).toContainText('Select a smaller range and try again.')
+    expect(await app.evaluate(() => Reflect.get(globalThis, 'bufferedTestClipboard'))).toBe('previous clipboard text')
+    await warning.getByRole('button', { name: 'OK', exact: true }).click()
+    await expect(warning).toBeHidden()
+  } finally {
+    await app.close()
   }
 })
 
@@ -1241,6 +1371,122 @@ test('fills the next viewport while a tall table still crosses the top of the sc
   } finally {
     await app.close()
     await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('the scrollbar follows wheel and drag positions inside a fully mounted tall table', async() => {
+  const sections = Array.from({ length: 8 }, (_, section) => {
+    const rows = Array.from({ length: 32 }, (_, row) => `| Row ${section}-${row} | ${'Observation '.repeat(row % 4 + 1).trim()} |`)
+    const layout = section === 0 ? '<!-- table-layout: row-min-heights="4:190" -->\n\n' : ''
+    return `## Survey ${section}\n\n${layout}| Site | Reading |\n| --- | --- |\n${rows.join('\n')}\n\n`
+  })
+  const markdown = sections.join('')
+  const { app, page } = await launchElectron([], { preferences: { language: 'en', autoSave: false } })
+  try {
+    await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, markdown)
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    const table = editor.locator('figure.mu-table').first()
+    const rows = table.locator('tr')
+    await expect(rows).toHaveCount(33)
+    const next = editor.locator('h2').filter({ hasText: /Survey 1$/ })
+    await expect(next).toHaveCount(0)
+
+    const control = page.locator('.large-file-scroll-control')
+    const thumb = control.locator('.large-file-scroll-thumb')
+    const thumbTop = () => thumb.evaluate(node => node.getBoundingClientRect().top)
+    const rowTop = (index: number) => rows.nth(index).evaluate(row =>
+      row.getBoundingClientRect().top - (row.closest('.editor-component')?.getBoundingClientRect().top ?? 0)
+    )
+    await editor.hover()
+    await page.mouse.wheel(0, Math.ceil(await rowTop(2)) + 12)
+    await expect.poll(() => rowTop(2)).toBeLessThan(0)
+    const before = await thumbTop()
+    await page.mouse.wheel(0, 100)
+    await expect.poll(thumbTop).toBeGreaterThan(before + 2)
+    const after = await thumbTop()
+    await page.mouse.wheel(0, -100)
+    await expect.poll(thumbTop).toBeLessThan(after - 2)
+    await expect.poll(thumbTop).toBeCloseTo(before, 0)
+
+    const start = markdown.indexOf('| Row 0-9 |')
+    const end = markdown.indexOf('| Row 0-10 |')
+    const track = await control.boundingBox()
+    const handle = await thumb.boundingBox()
+    if (!track || !handle) throw new Error('Expected the document scrollbar')
+    const fraction = (start + end) / (2 * markdown.length)
+    const x = track.x + track.width / 2
+    const y = track.y + handle.height / 2 + fraction * (track.height - handle.height)
+    await page.mouse.move(x, handle.y + handle.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(x, y, { steps: 4 })
+    await page.mouse.up()
+    await expect.poll(() => rowTop(10)).toBeLessThan(0)
+    await expect.poll(() => rowTop(11)).toBeGreaterThan(0)
+
+    await editor.hover()
+    const beforeEdge = await thumbTop()
+    const beforeEdgeRow = await rowTop(10)
+    const edge = await rows.last().evaluate(row =>
+      row.getBoundingClientRect().bottom - (row.closest('.editor-component')?.getBoundingClientRect().bottom ?? 0)
+    )
+    const distance = Math.max(50, Math.ceil(edge - 70))
+    await page.mouse.wheel(0, distance)
+    await expect(next).toBeAttached()
+    await expect.poll(thumbTop).toBeGreaterThan(beforeEdge)
+    await expect.poll(() => rowTop(10)).toBeCloseTo(beforeEdgeRow - distance, -1)
+
+    await table.evaluate(node => {
+      const block = Reflect.get(node, '__MUYA_BLOCK__') as { muya: Muya; insertRow(index: number): void }
+      block.muya.transact(() => block.insertRow(10))
+    })
+    await expect(rows).toHaveCount(34)
+    const afterEdit = await thumbTop()
+    await page.mouse.wheel(0, 100)
+    await expect.poll(thumbTop).toBeGreaterThan(afterEdit + 2)
+  } finally {
+    await app.close()
+  }
+})
+
+test('dragging and wheeling advance through a clipped table in a short Markdown file', async() => {
+  const rows = Array.from({ length: 190 }, (_, index) => `| ${index} | ${'山间清风'.repeat(6)} |`).join('\n')
+  const markdown = `# Start\n\n| Number | Reading |\n| --- | --- |\n${rows}\n\n# After the table\n`
+  const { app, page } = await launchWithMarkdown(markdown, { preferences: { language: 'en', autoSave: false } })
+  try {
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    const table = editor.locator('table')
+    await expect(table).toBeVisible()
+    expect(await table.locator('tr').count()).toBeLessThan(190)
+    const tail = editor.getByRole('heading', { name: 'After the table' })
+    await expect(tail).toHaveCount(0)
+
+    const control = page.locator('.large-file-scroll-control')
+    const track = await control.boundingBox()
+    const thumb = await control.locator('.large-file-scroll-thumb').boundingBox()
+    if (!track || !thumb) throw new Error('Expected the document scrollbar')
+    const x = track.x + track.width / 2
+    const offset = thumb.height / 2
+    const y = (fraction: number) => track.y + offset + (track.height - thumb.height) * fraction
+    await page.mouse.move(x, thumb.y + offset)
+    await page.mouse.down()
+    await page.mouse.move(x, y(0.1), { steps: 5 })
+    const top = () => editor.evaluate(node => node.scrollTop)
+    await expect.poll(top).toBeGreaterThan(100)
+    const earlier = await top()
+    await page.mouse.move(x, y(0.22), { steps: 5 })
+    await page.mouse.up()
+    await expect.poll(top).toBeGreaterThan(earlier + 100)
+
+    await editor.hover()
+    const step = await editor.evaluate(node => Math.floor(node.clientHeight / 2))
+    await expect.poll(async() => {
+      if (await tail.count()) return true
+      await page.mouse.wheel(0, step)
+      return false
+    }, { intervals: [80], timeout: 10000 }).toBe(true)
+    await expect(table.locator('tr').last()).toContainText('189')
+  } finally {
+    await app.close()
   }
 })
 

@@ -1,11 +1,28 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { constants as bufferConstants } from 'node:buffer'
 import path from 'node:path'
 import { BrowserWindow, type PrintToPDFOptions, type WebContents } from 'electron'
 import type { BufferedPdfRequest } from '@shared/types/pdfExport'
 import { editorWinOptions } from '../config'
 import { MarkdownContextIndex } from '@shared/markdownContextIndex'
+import { LARGE_FILE_PDF_MAX_BYTES } from '@shared/largeFile'
+
+export interface BufferedPdfSource {
+  pathname: string
+  sizeBytes: number
+  text(): AsyncIterable<string>
+}
+
+export class BufferedPdfLimitError extends Error {}
+
+async function* boundedPdfText(source: AsyncIterable<string>): AsyncGenerator<string> {
+  let bytes = 0
+  for await (const chunk of source) {
+    bytes += Buffer.byteLength(chunk)
+    if (bytes > LARGE_FILE_PDF_MAX_BYTES) throw new BufferedPdfLimitError()
+    yield chunk
+  }
+}
 
 function configureExportWindow(contents: WebContents): void {
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -56,7 +73,7 @@ export async function renderExportPDF(html: string, options: PrintToPDFOptions):
 export async function renderBufferedPDF(
   source: () => AsyncIterable<string>, request: BufferedPdfRequest, options: PrintToPDFOptions
 ): Promise<Buffer> {
-  const definitions = await pdfStreamDefinitions(source(), !!request.engineOptions.footnote)
+  const definitions = await pdfStreamDefinitions(boundedPdfText(source()), !!request.engineOptions.footnote)
   const streaming = definitions !== null
   const window = new BrowserWindow({
     show: false,
@@ -75,14 +92,11 @@ export async function renderBufferedPDF(
     const namespace = 'globalThis.autumnmarkPdfExport.'
     if (streaming)
       await contents.executeJavaScript(namespace + 'startStream(' + JSON.stringify(request) + ',' + JSON.stringify(definitions) + ')')
-    let length = 0
     let batch = ''
     const append = async(text: string): Promise<void> => {
       await contents.executeJavaScript(namespace + (streaming ? 'appendStream(' : 'append(') + JSON.stringify(text) + ')')
     }
-    for await (const chunk of source()) {
-      length += chunk.length
-      if (!streaming && length > bufferConstants.MAX_STRING_LENGTH) throw new Error('The document exceeds the PDF renderer’s text capacity')
+    for await (const chunk of boundedPdfText(source())) {
       batch += chunk
       if (batch.length >= 512 * 1024) {
         await append(batch)
