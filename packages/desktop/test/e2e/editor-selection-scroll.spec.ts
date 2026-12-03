@@ -1,5 +1,4 @@
 import { expect, test, type Locator } from '@playwright/test'
-import type { Muya } from '@muyajs/core'
 import { readFileSync } from 'node:fs'
 import { clickMenuById, launchWithMarkdown } from './helpers'
 
@@ -20,7 +19,9 @@ test('Backspace at the table edge keeps a visible destination caret from scrolli
     const table = editor.locator('.mu-table')
     const next = editor.getByText('After 1.', { exact: true })
     await next.evaluate(el => {
-      type ContentElement = HTMLElement & { __MUYA_BLOCK__: NonNullable<Muya['editor']['activeContentBlock']> }
+      type ContentElement = HTMLElement & {
+        __MUYA_BLOCK__: { setCursor(start: number, end: number, update: boolean): void }
+      }
       const content = el.closest<ContentElement>('.mu-paragraph-content')
       if (!content) throw new Error('Missing paragraph content')
       content.__MUYA_BLOCK__.setCursor(0, 0, true)

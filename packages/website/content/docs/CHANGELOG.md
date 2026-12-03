@@ -1,4 +1,4 @@
-## AutumnMark 0.25.11
+## AutumnMark 0.25.12
 
 - Insert multiline input boxes with `/input` and fill-in blanks with `/blank` in the visual editor. Both save their contents in Markdown.
 - Reopen a Markdown file at the last scroll position, including after restarting AutumnMark. Use Files & saving in Preferences to turn scroll memory off.
