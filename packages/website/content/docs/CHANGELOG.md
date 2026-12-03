@@ -1,3 +1,7 @@
+## AutumnMark 0.25.15
+
+- Keep the same scroll position when switching to source mode and back after inserting an input box at the end of a document.
+
 ## AutumnMark 0.25.14
 
 - Rebuilt the Windows, macOS, and Linux packages from the v0.25.13 application code.
