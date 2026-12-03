@@ -13,6 +13,7 @@ export const fr = {
         'Add tab': 'Ajouter un onglet',
         'Fold block': 'Bloc repliable',
         'Input box': 'Champ de saisie',
+        'Type here…': 'Écrivez ici…',
         'Fill in the blank': 'Texte à trous',
         'Fold options': 'Options du bloc',
         'Edit fold title': 'Modifier le titre du bloc',

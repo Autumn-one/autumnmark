@@ -55,6 +55,7 @@ import './assets/styles/inlineSyntax.css';
 import './assets/styles/githubAlerts.css';
 import './assets/styles/contentTabs.css';
 import './assets/styles/compactBlocks.css';
+import './assets/styles/inputBox.css';
 import './assets/styles/foldBlocks.css';
 import './assets/styles/dragDropText.css';
 import './assets/styles/prismjs/light.theme.css';

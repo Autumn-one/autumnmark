@@ -13,6 +13,7 @@ export const de = {
         'Add tab': 'Registerkarte hinzufügen',
         'Fold block': 'Klappblock',
         'Input box': 'Eingabefeld',
+        'Type here…': 'Hier eingeben…',
         'Fill in the blank': 'Lückentext',
         'Fold options': 'Klappblock-Optionen',
         'Edit fold title': 'Blocktitel bearbeiten',

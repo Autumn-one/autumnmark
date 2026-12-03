@@ -13,6 +13,7 @@ export const zhTW = {
         'Add tab': '新增分頁',
         'Fold block': '摺疊區塊',
         'Input box': '輸入框',
+        'Type here…': '在此輸入…',
         'Fill in the blank': '填空',
         'Fold options': '摺疊區塊選項',
         'Edit fold title': '編輯區塊標題',

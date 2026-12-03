@@ -13,6 +13,7 @@ export const zhCN = {
         'Add tab': '添加选项卡',
         'Fold block': '折叠块',
         'Input box': '输入框',
+        'Type here…': '在此输入…',
         'Fill in the blank': '填空',
         'Fold options': '折叠块选项',
         'Edit fold title': '编辑折叠块标题',

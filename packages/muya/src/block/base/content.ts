@@ -647,10 +647,14 @@ class Content extends TreeNode {
         if (Selection.getCursorCoords() == null && this._lineBreakOnCaretSide(event, start, end))
             return true;
 
-        const { topOffset, bottomOffset } = Selection.getCursorYOffset(this.domNode!);
+        if (event.key === EVENT_KEYS.ArrowDown)
+            return this.hasVisualLineBelow(end);
 
-        return (event.key === EVENT_KEYS.ArrowUp && topOffset > 0)
-            || (event.key === EVENT_KEYS.ArrowDown && bottomOffset > 0);
+        return event.key === EVENT_KEYS.ArrowUp && Selection.getCursorYOffset(this.domNode!).topOffset > 0;
+    }
+
+    protected hasVisualLineBelow(_offset: number): boolean {
+        return Selection.getCursorYOffset(this.domNode!).bottomOffset > 0;
     }
 
     /** The cross-block direction the key moves in, or null for the keys the browser keeps. */

@@ -13,6 +13,7 @@ export const en = {
         'Add tab': 'Add tab',
         'Fold block': 'Fold block',
         'Input box': 'Input box',
+        'Type here…': 'Type here…',
         'Fill in the blank': 'Fill in the blank',
         'Fold options': 'Fold options',
         'Edit fold title': 'Edit fold title',

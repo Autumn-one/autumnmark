@@ -13,6 +13,7 @@ export const ko = {
         'Add tab': '탭 추가',
         'Fold block': '접이식 블록',
         'Input box': '입력 상자',
+        'Type here…': '여기에 입력…',
         'Fill in the blank': '빈칸 채우기',
         'Fold options': '블록 옵션',
         'Edit fold title': '블록 제목 편집',

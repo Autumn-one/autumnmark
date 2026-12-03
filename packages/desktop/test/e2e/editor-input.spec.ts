@@ -52,6 +52,30 @@ test.describe('Editor input and source-mode roundtrip', () => {
   })
 })
 
+test('an input box uses the prose font and lets the caret move out after typing', async() => {
+  const markdown = 'Your answer\n\n```text\nExample code\n```\n\n```input\n```\n'
+  const { app, page } = await launchWithMarkdown(markdown, { preferences: { autoSave: false } })
+  try {
+    const box = page.locator('[data-input-box]')
+    const prose = page.locator('.mu-paragraph-content').first()
+    await expect(box).toBeVisible()
+    await expect(page.locator('pre.mu-code-block')).toHaveCount(1)
+    await expect(box).toHaveCSS('font-family', await prose.evaluate(el => getComputedStyle(el).fontFamily))
+    await expect(box).toHaveAttribute('aria-placeholder', /.+/)
+
+    await box.click()
+    await page.keyboard.insertText('First line')
+    await page.keyboard.press('Enter')
+    await page.keyboard.insertText('Second line')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.insertText('Outside')
+    await expect.poll(() => getMarkdownContent(page, app))
+      .toContain('```input\nFirst line\nSecond line\n```\n\nOutside')
+  } finally {
+    await app.close()
+  }
+})
+
 for (const suffix of ['', '已有正文']) {
   test(`composing after closed bold uses the paragraph style ${suffix ? 'before existing text' : 'at paragraph end'}`, async() => {
     const bold = '**加粗部分**'

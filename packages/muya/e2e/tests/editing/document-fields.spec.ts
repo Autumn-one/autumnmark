@@ -25,6 +25,28 @@ test('creates a multiline input from the slash menu and saves its text in the fe
     await expect(box).toHaveAttribute('aria-readonly', 'true');
 });
 
+test('displays a prose text field alongside a themed code block', async ({ page }) => {
+    await loadMarkdown(page, 'Your answer\n\n```input\n```\n\n```text\nExample code\n```\n');
+    await page.addStyleTag({ content: `
+        :root { --editor-bg-color: rgb(40, 40, 40); --theme-color: rgb(64, 158, 255); }
+        pre { background: rgb(66, 67, 68) !important; border: 0 !important; }
+    ` });
+
+    const box = page.getByRole('textbox', { name: 'Input box' });
+    await expect(box).toHaveCSS('background-color', 'rgb(40, 40, 40)');
+    await expect(box).toHaveCSS('border-top-style', 'solid');
+    await expect(page.locator('pre.mu-code-block')).toHaveCSS('background-color', 'rgb(66, 67, 68)');
+    const proseFont = await page.locator('.mu-paragraph-content').first().evaluate(el => getComputedStyle(el).fontFamily);
+    await expect(box).toHaveCSS('font-family', proseFont);
+    expect(await box.evaluate(el => getComputedStyle(el, '::after').content)).toBe('"Type here…"');
+
+    await box.click();
+    await expect(box).toHaveCSS('border-top-color', 'rgb(64, 158, 255)');
+    await page.keyboard.insertText('A written answer.');
+    expect(await box.evaluate(el => getComputedStyle(el, '::after').content)).toBe('none');
+    await expect.poll(() => getMarkdown(page)).toContain('```input\nA written answer.\n```');
+});
+
 test('inserts a fill-in from a sentence and preserves both sides of the command', async ({ page }) => {
     await loadMarkdown(page, '中国的首都是。\n');
     await focusEditor(page);

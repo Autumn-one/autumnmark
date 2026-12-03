@@ -11,6 +11,7 @@ import type Code from '../../commonMark/codeBlock/code';
 import type HTMLPreview from '../../commonMark/html/htmlPreview';
 import { CLASS_NAMES, HTML_TAGS, VOID_HTML_TAGS } from '../../../config';
 import { projectEmbeddedImages } from '../../../inline/embeddedImages';
+import { getCursorCoords } from '../../../selection/cursorCoords';
 import { getTextContent } from '../../../selection/dom';
 import { ChangeSource } from '../../../types';
 import { adjustOffset, escapeHTML, firstGraphemeLength, lastGraphemeLength, lineBounds } from '../../../utils';
@@ -152,6 +153,27 @@ class CodeBlockContent extends Content {
 
     override getAnchor() {
         return this.outContainer;
+    }
+
+    protected override hasVisualLineBelow(offset: number): boolean {
+        if (!this._isInputBox)
+            return super.hasVisualLineBelow(offset);
+        if (this.text.includes('\n', offset))
+            return true;
+        if (offset === this.text.length)
+            return false;
+
+        const caret = getCursorCoords();
+        if (!caret)
+            return false;
+
+        // The input's padding and minimum height reserve space below its editable lines.
+        const content = this.domNode!;
+        const range = content.ownerDocument.createRange();
+        range.selectNodeContents(content);
+        const lineHeight = Number.parseFloat(getComputedStyle(content).lineHeight) || caret.height;
+
+        return range.getBoundingClientRect().bottom - caret.bottom > lineHeight / 2;
     }
 
     private _updatePreviewIfHave(text: string) {

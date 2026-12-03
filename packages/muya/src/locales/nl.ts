@@ -13,6 +13,7 @@ export const nl = {
         'Add tab': 'Tabblad toevoegen',
         'Fold block': 'Uitklapbaar blok',
         'Input box': 'Invoerveld',
+        'Type here…': 'Typ hier…',
         'Fill in the blank': 'Vul de lege plek in',
         'Fold options': 'Blokopties',
         'Edit fold title': 'Bloktitel bewerken',

@@ -154,10 +154,8 @@ class CodeBlock extends Parent {
         this._annotationInfo = info;
         const language = codeFenceLanguage(info);
         const input = this.meta.type === 'fenced' && isInputFence(info);
-        this.domNode!.classList.toggle('mu-input-box', input);
-        this.domNode!.dataset.readingLanguage = input
-            ? this.muya.i18n.t('Input box')
-            : language ? languageTitle(language) : this.muya.i18n.t('Plain text');
+        const container = this._updatePresentation(input);
+        container.dataset.readingLanguage = language ? languageTitle(language) : this.muya.i18n.t('Plain text');
         const viewport = this.lastChild!.domNode!;
         const body = this.lastContentInDescendant()!.domNode!;
         this.muya.editor.compactBlocks.track(viewport, input ? null : body);
@@ -165,11 +163,12 @@ class CodeBlock extends Parent {
             body.setAttribute('data-input-box', '');
             body.setAttribute('role', 'textbox');
             body.setAttribute('aria-label', this.muya.i18n.t('Input box'));
+            body.setAttribute('aria-placeholder', this.muya.i18n.t('Type here…'));
             body.setAttribute('aria-multiline', 'true');
             body.setAttribute('aria-readonly', String(this.muya.isReadOnly));
         }
         else if (body.hasAttribute('data-input-box')) {
-            for (const attr of ['data-input-box', 'role', 'aria-label', 'aria-multiline', 'aria-readonly'])
+            for (const attr of ['data-input-box', 'role', 'aria-label', 'aria-placeholder', 'aria-multiline', 'aria-readonly'])
                 body.removeAttribute(attr);
         }
         const previous = this.annotations;
@@ -195,6 +194,25 @@ class CodeBlock extends Parent {
         }
         if (previous.title || next.title || previous.ranges.length || next.ranges.length)
             this.lastContentInDescendant()?.update();
+    }
+
+    private _updatePresentation(input: boolean): HTMLElement {
+        const tag = input ? 'div' : 'pre';
+        if (tag !== this.tagName) {
+            // Keep the live editing surfaces and their listeners when an info string changes.
+            const previous = this.domNode!;
+            this.tagName = tag;
+            this.createDomNode();
+            for (const { name, value } of previous.attributes)
+                this.domNode!.setAttribute(name, value);
+            this.domNode!.append(...previous.childNodes);
+            previous.replaceWith(this.domNode!);
+        }
+        const container = this.domNode!;
+        container.classList.toggle('mu-input-box', input);
+        container.classList.toggle('mu-code-block', !input);
+        container.classList.toggle('mu-code-panel', !input);
+        return container;
     }
 
     private _renderLanguage() {
@@ -237,7 +255,7 @@ class CodeBlock extends Parent {
 
     constructor(muya: Muya, { meta }: ICodeBlockState) {
         super(muya);
-        this.tagName = 'pre';
+        this.tagName = meta.type === 'fenced' && isInputFence(meta.lang) ? 'div' : 'pre';
         this.meta = meta;
         this.classList = ['mu-code-block', 'mu-code-panel', `mu-${meta.type}-code`];
         if (meta.fenceChar === '~')

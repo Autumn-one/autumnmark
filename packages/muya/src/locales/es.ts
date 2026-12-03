@@ -13,6 +13,7 @@ export const es = {
         'Add tab': 'Añadir pestaña',
         'Fold block': 'Bloque plegable',
         'Input box': 'Campo de texto',
+        'Type here…': 'Escribe aquí…',
         'Fill in the blank': 'Completar el espacio',
         'Fold options': 'Opciones del bloque',
         'Edit fold title': 'Editar título del bloque',

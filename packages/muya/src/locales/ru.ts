@@ -13,6 +13,7 @@ export const ru = {
         'Add tab': 'Добавить вкладку',
         'Fold block': 'Сворачиваемый блок',
         'Input box': 'Поле ввода',
+        'Type here…': 'Введите текст…',
         'Fill in the blank': 'Заполнить пропуск',
         'Fold options': 'Параметры блока',
         'Edit fold title': 'Изменить заголовок блока',

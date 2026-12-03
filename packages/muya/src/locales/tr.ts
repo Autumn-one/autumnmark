@@ -13,6 +13,7 @@ export const tr = {
         'Add tab': 'Sekme ekle',
         'Fold block': 'Katlanabilir blok',
         'Input box': 'Giriş alanı',
+        'Type here…': 'Buraya yazın…',
         'Fill in the blank': 'Boşluğu doldur',
         'Fold options': 'Blok seçenekleri',
         'Edit fold title': 'Blok başlığını düzenle',

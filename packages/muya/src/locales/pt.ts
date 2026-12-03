@@ -13,6 +13,7 @@ export const pt = {
         'Add tab': 'Adicionar aba',
         'Fold block': 'Bloco recolhível',
         'Input box': 'Campo de texto',
+        'Type here…': 'Digite aqui…',
         'Fill in the blank': 'Preencher a lacuna',
         'Fold options': 'Opções do bloco',
         'Edit fold title': 'Editar título do bloco',

@@ -13,6 +13,7 @@ export const it = {
         'Add tab': 'Aggiungi scheda',
         'Fold block': 'Blocco comprimibile',
         'Input box': 'Campo di testo',
+        'Type here…': 'Scrivi qui…',
         'Fill in the blank': 'Completa lo spazio',
         'Fold options': 'Opzioni del blocco',
         'Edit fold title': 'Modifica titolo del blocco',
