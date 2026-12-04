@@ -1,4 +1,4 @@
-import { chmod, link, mkdtemp, readFile, readdir, rm, stat, statfs, truncate, unlink, writeFile } from 'node:fs/promises'
+import { chmod, link, mkdtemp, open, readFile, readdir, rm, stat, statfs, truncate, unlink, writeFile } from 'node:fs/promises'
 import type * as FileSystemPromises from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -35,6 +35,59 @@ describe('large-file pages', () => {
   beforeEach(async() => {
     directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-large-file-'))
     pathname = path.join(directory, 'document.md')
+  })
+
+  it('prepares local edits around the middle page seam of a 1 GiB file', async() => {
+    const middle = 512 * 1024 ** 2
+    const index = middle / LARGE_FILE_PAGE_BYTES
+    const handle = await open(pathname, 'w')
+    try {
+      await handle.truncate(1024 ** 3)
+      await handle.write(Buffer.alloc(16 * 1024, 0x61), 0, 16 * 1024, 0)
+      await handle.write(Buffer.from('left\r\nright\r\n'), 0, 13, middle - 6)
+    } finally {
+      await handle.close()
+    }
+
+    const info = await probeLargeMarkdown(pathname, false, false)
+    if (!info) throw new Error('Missing disk buffer')
+    const source = { pathname, ...info }
+    const [left, right] = await readLargeFilePages(source, index - 1, 2)
+    expect(left.endByte).toBe(middle)
+    expect(right.startByte).toBe(middle)
+    const endOfLeft = left.text.replace(/\r\n/g, '\n').length
+    const replacement = ('Unicode text 中文 😀.\r\n').repeat(31000)
+    for (const position of [
+      { page: index - 1, offset: endOfLeft - 2 },
+      { page: index, offset: 0 },
+      { page: index, offset: 1 }
+    ]) {
+      const result = await prepareLargeFileEdit(source, '', {
+        kind: 'range', range: { start: position, end: position }, replacement
+      }, [], new AbortController().signal)
+      expect(result.status).toBe('ready')
+      if (result.status !== 'ready') throw new Error('Expected a local patch')
+      expect(result.changes).toHaveLength(1)
+      expect(result.changes[0]).toMatchObject({
+        basis: { index: position.page },
+        edit: { text: replacement }
+      })
+    }
+    expect((await stat(pathname)).size).toBe(1024 ** 3)
+  }, 20000)
+
+  it('maps positions after large inline media and preserves payloads inside code', () => {
+    const image = '![Image](data:image/png;base64,' + 'A'.repeat(12 * 1024 ** 2) + ')'
+    const literal = '![Literal](data:image/png;base64,' + 'B'.repeat(128 * 1024) + ')'
+    const markdown = '# Start\n\n' + image + '\n\n~~~text\n' + literal + '\n~~~\n\n# End\n'
+    const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+    expect(state).toMatchObject([
+      { name: 'atx-heading', text: '# Start' },
+      { name: 'paragraph', text: image },
+      { name: 'code-block', text: literal },
+      { name: 'atx-heading', text: '# End' }
+    ])
+    expect(offsets).toEqual([0, markdown.indexOf(image), markdown.indexOf('~~~text'), markdown.indexOf('# End')])
   })
 
   afterEach(async() => {

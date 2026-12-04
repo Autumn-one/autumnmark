@@ -260,6 +260,8 @@ export function limitParagraphViewport(
       target < origin || target > (offsets[index + 1] ?? markdown.length)) continue
     const budget = maxRows * (/[\u2e80-\uffff]/.test(node.text) ? Math.max(16, Math.floor(columns * 0.6)) : columns)
     if (node.text.length <= budget || !markdown.startsWith(node.text, origin)) continue
+    if (/data:image\//i.test(node.text) &&
+        findEmbeddedImages(node.text).some(image => image.preview && image.end - image.start > budget)) continue
     const styled = /[\\`*_[\]<>~$^@#!|:{}]|www\./i.test(node.text)
     const tokens = styled ? parseInline(node.text, inlineContext()) : []
     const latest = node.text.length - budget
@@ -515,13 +517,13 @@ export function selectMarkdownViewport(
   }
   let end = scrollEdge && scrollEdge.direction > 0 ? Math.max(center, edge) : center
   let after = 0
-  const budgetAfter = viewportHeight * 1.5
+  const budgetAfter = viewportHeight * 1.75
   while (end < state.length && after < budgetAfter) {
     after += height(state[end])
     end++
   }
   if (end === state.length) {
-    while (first > 0 && before + after < viewportHeight * 1.5) {
+    while (first > 0 && before + after < budgetAfter) {
       first--
       before += height(state[first])
     }

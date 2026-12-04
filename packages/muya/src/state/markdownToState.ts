@@ -19,6 +19,7 @@ import { parseFenceLine } from '../utils/fenceLine';
 import { toListDelimiter } from '../utils/listMarker';
 import logger from '../utils/logger';
 import { lexBlock } from '../utils/marked/lexBlock';
+import { projectMarkdownMedia } from './mediaProjection';
 
 const debug = logger('import markdown: ');
 
@@ -67,8 +68,10 @@ export interface IParsedMarkdown {
 /** Pair each root state with its UTF-16 offset in the LF-normalized input. */
 export function parseMarkdownWithSourceOffsets(markdown: string, options: Partial<IMarkdownToStateOptions>) {
     const offsets: Array<number | null> = [];
-    const state = new MarkdownToState(options).generate(markdown.replace(/\r\n?/g, '\n'), offsets);
-    return { state, offsets };
+    const source = markdown.replace(/\r\n?/g, '\n');
+    const projection = projectMarkdownMedia(source);
+    const state = new MarkdownToState(options).generate(projection?.markdown ?? source, offsets);
+    return projection?.restore(state, offsets) ?? { state, offsets };
 }
 
 function sourceTokenOffsets(tokens: TLexedToken[], markdown: string): Map<TBlockToken, number> {

@@ -9,7 +9,7 @@ import type { BufferedOutlineHeading, BufferedOutlineStatus, BufferedOutlineTitl
 import type { BufferedReplaceRequest, BufferedReplaceResponse } from '@/services/bufferedReplace.worker'
 import type { DocumentSearchOptions } from '@shared/documentSearch'
 import {
-  BUFFERED_PAGE_END, LARGE_FILE_CLIPBOARD_MAX_UNITS, LARGE_FILE_PAGE_EDIT_CHARS, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_SCAN_PAGES,
+  BUFFERED_PAGE_END, LARGE_FILE_CLIPBOARD_MAX_UNITS, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_SCAN_PAGES,
   bufferedDraftLengthLimit, type BufferedEditRequest, type BufferedEditResult, type BufferedMarkdownContext, type BufferedReferenceLookup, type BufferedSaveProjection,
   type BufferedTextPosition, type BufferedTextRange,
   type LargeFileDraft, type LargeFilePage
@@ -89,6 +89,7 @@ type Seek = {
   focus?: boolean
   previousSelection?: { range?: BufferedTextRange; anchor?: BufferedTextPosition }
 }
+type WheelHandoff = { direction: number; pixels: number }
 type WindowLoadOptions = {
   selection?: SourceSelection
   preventSelectionScroll?: boolean
@@ -97,6 +98,7 @@ type WindowLoadOptions = {
   trackScroll?: boolean
   preserveSavedView?: boolean
   scrollEdge?: { position: BufferedTextPosition; direction: number }
+  wheelHandoff?: WheelHandoff
   isCurrent?: () => boolean
 }
 export type BufferedReplacementProgress = { phase: 'scan'; percent: number } | { phase: 'prepare' | 'commit' }
@@ -176,6 +178,17 @@ function atScrollLimit(container: HTMLElement, direction: number): boolean {
     : container.scrollTop <= 1
 }
 
+function wheelCanReachEditor(event: WheelEvent, container: HTMLElement, direction: number): boolean {
+  for (const target of event.composedPath()) {
+    if (target === container) return true
+    if (!(target instanceof HTMLElement) || target.scrollHeight <= target.clientHeight) continue
+    const style = getComputedStyle(target)
+    if (/^(auto|scroll|overlay)$/.test(style.overflowY) &&
+        (!atScrollLimit(target, direction) || style.overscrollBehaviorY !== 'auto')) return false
+  }
+  return false
+}
+
 function projectOffset(before: string, after: string, offset: number, end = false): number {
   let shift = 0
   for (const edit of textChanges(before, after)) {
@@ -240,6 +253,7 @@ export class LargeFileViewport {
   private _endLayout: ResizeObserver | undefined
   private _epoch = 0
   private _scrollLoadEpoch: number | undefined
+  private _wheelHandoff: WheelHandoff | undefined
   private _loading = false
   private _center = 0
   private _atEnd = false
@@ -305,6 +319,7 @@ export class LargeFileViewport {
   private readonly _parser = new MarkdownParserWorker()
   private readonly _prewarmer = new MarkdownParserWorker()
   private _warmTab: WarmTab | undefined
+  private _warmScroll: (WarmTab & { direction: number }) | undefined
   private _recentTabs = new Map<string, WarmTab>()
 
   constructor(private readonly port: {
@@ -342,7 +357,7 @@ export class LargeFileViewport {
     showClipboardLimit(): void
     showPasteLimit(): void
     replaceBlockLimit(): string
-    editLimit(): string
+    editLimit(hasPendingEdits?: boolean): string
   }) {}
 
   get active(): boolean { return !!this._file }
@@ -594,6 +609,7 @@ export class LargeFileViewport {
     this._pendingViewportReferences = undefined
     clearTimeout(this._referenceTimer)
     this._cancelSeek()
+    this._cancelWarmScroll()
     this._stopFollowingEnd()
     this._epoch++
     this._file = undefined
@@ -601,6 +617,7 @@ export class LargeFileViewport {
     this._snapshot = undefined
     this._memory = undefined
     this._loading = false
+    this._wheelHandoff = undefined
     this._atEnd = false
     this._composition = false
     this._compositionRange = undefined
@@ -710,6 +727,32 @@ export class LargeFileViewport {
     warm?.controller?.abort()
   }
 
+  private _cancelWarmScroll(): void {
+    const warm = this._warmScroll
+    this._warmScroll = undefined
+    warm?.controller?.abort()
+  }
+
+  private _prewarmScroll(file: IFileState, index: number, direction: number): void {
+    const editor = this.port.editor()
+    if (!editor || this._memory || this._matchingTab(file, index, this._warmScroll) || this._preparedTab(file, index)) return
+    this._cancelWarmScroll()
+    const controller = new AbortController()
+    const pending = file.largeFileEdits ?? ''
+    const warm: WarmTab & { direction: number } = {
+      fileId: file.id, key: file.largeFileVersion ?? file.markdown, draft: file.largeFileEdits,
+      index, settings: this._warmSettings(), controller, direction
+    }
+    this._warmScroll = warm
+    const wanted = () => !controller.signal.aborted && this._file === file &&
+      this._matchingTab(file, index, this._warmScroll) === warm
+    void this._readWarmTab(file, index, editor, pending, controller.signal, wanted).then(ready => {
+      if (ready && wanted()) warm.ready = ready
+    }).catch(() => {}).finally(() => {
+      if (this._warmScroll === warm && !warm.ready) this._warmScroll = undefined
+    })
+  }
+
   prewarmTab(file: IFileState): Promise<void> | undefined {
     const editor = this.port.editor()
     if (!editor || !usesMarkdownViewport(file) || file.diskMissing || file.largeFileSaving || file.id === this._file?.id) return
@@ -815,6 +858,8 @@ export class LargeFileViewport {
   seek(progress: number, continuingOpen = false): void {
     const count = this._pages[0]?.disk.count
     if (!count) return
+    this._wheelHandoff = undefined
+    this._cancelWarmScroll()
     if (this._seekTarget?.focus) this.takeScrollControl()
     this._stopFollowingEnd()
     if (!this._scrollbarDriven) {
@@ -837,7 +882,11 @@ export class LargeFileViewport {
     void this._runSeek()
   }
 
-  takeScrollControl(): void {
+  takeScrollControl(keepWheelHandoff = false): void {
+    if (!keepWheelHandoff) {
+      this._wheelHandoff = undefined
+      this._cancelWarmScroll()
+    }
     this._scrollbarDriven = false
     this._stopFollowingEnd()
     const target = this._seekTarget
@@ -1797,7 +1846,7 @@ export class LargeFileViewport {
 
   async goTo(
     index: number, placement: Placement = 'top', focus = false, fraction = 0, previous?: Anchor, fromScrollbar = false,
-    { selection, preventSelectionScroll, historyCaret, archive, trackScroll, preserveSavedView, scrollEdge, isCurrent }: WindowLoadOptions = {}
+    { selection, preventSelectionScroll, historyCaret, archive, trackScroll, preserveSavedView, scrollEdge, wheelHandoff, isCurrent }: WindowLoadOptions = {}
   ): Promise<boolean> {
     const file = this._file
     const editor = this.port.editor()
@@ -1807,6 +1856,7 @@ export class LargeFileViewport {
     const epoch = ++this._epoch
     this._loading = true
     this._scrollLoadEpoch = trackScroll ? epoch : undefined
+    this._wheelHandoff = wheelHandoff
     const container = editor.domNode
     const outgoingPatches = this._patches
     const version = file.largeFileVersion
@@ -1814,7 +1864,9 @@ export class LargeFileViewport {
       const rebase = this._historyRebases.get(file.id)
       if (rebase) await rebase.promise
       if (epoch !== this._epoch) return false
-      const warm = archive ? undefined : this._preparedTab(file, index)
+      const warmedScroll = this._matchingTab(file, index, this._warmScroll)?.ready
+      this._cancelWarmScroll()
+      const warm = archive ? undefined : warmedScroll ?? this._preparedTab(file, index)
       if (warm && this._warmTab?.ready === warm) this._warmTab = undefined
       if (this._warmTab?.fileId === file.id) this._cancelWarmTab()
       let diskPages = archive ? await ipc().invoke('mt::large-file::window', file.id, Math.max(index, 0), archive.snapshot)
@@ -1859,7 +1911,8 @@ export class LargeFileViewport {
           const range = this._renderedRange
           const offset = range && scrollEdge && this._sourcePosition(scrollEdge.direction > 0 ? range.endOffset : range.startOffset, 0)
           return this.goTo(index, placement, focus, fraction, anchor, fromScrollbar, {
-            trackScroll, scrollEdge: offset && scrollEdge && { position: offset, direction: scrollEdge.direction }, isCurrent
+            trackScroll, scrollEdge: offset && scrollEdge && { position: offset, direction: scrollEdge.direction },
+            wheelHandoff: this._wheelHandoff, isCurrent
           })
         }
         return false
@@ -1873,7 +1926,7 @@ export class LargeFileViewport {
       const center = diskPages[Math.max(0, Math.min(index, last) - first)]
       const latest = trackScroll ? this._captureAnchor() : undefined
       if (latest && (latest.page < first || latest.page > last))
-        return this.goTo(latest.page, 'anchor', false, 0, latest, false, { trackScroll, scrollEdge })
+        return this.goTo(latest.page, 'anchor', false, 0, latest, false, { trackScroll, scrollEdge, wheelHandoff: this._wheelHandoff })
       const anchor = latest ?? previous ?? (placement === 'anchor' ? this._captureAnchor() : undefined)
       const editorFocused = container.contains(document.activeElement)
       const sameVersion = !archive && this._pages[0]?.disk.version === center.version
@@ -2022,7 +2075,7 @@ export class LargeFileViewport {
         ? { offset: this._sourceOffset(scrollEdge.position), direction: scrollEdge.direction } : undefined
       const range = visual?.range ?? limitRows(
         selectMarkdownViewport(prepared.state, prepared.offsets, markdown.length, target, viewportHeight, fontSize * 1.6, columns, { scrollEdge: edge }),
-        prepared, target, Math.max(12, Math.ceil(viewportHeight / (fontSize * 1.4) * 2)), columns
+        prepared, target, Math.max(12, Math.ceil(viewportHeight / (fontSize * 1.4) * 2.25)), columns
       )
       this._renderedRange = range
       this._syntheticFence = {
@@ -2140,6 +2193,8 @@ export class LargeFileViewport {
       }
       this._paintRange()
       if (seek === this._seekTarget && seek) this._cancelSeek()
+      if (wheelHandoff && this._wheelHandoff === wheelHandoff && wheelHandoff.pixels &&
+          !this._composition && !file.largeFileSaving) container.scrollTop += wheelHandoff.pixels
       return true
     } catch (error) {
       if (epoch === this._epoch) {
@@ -2152,6 +2207,7 @@ export class LargeFileViewport {
       if (epoch === this._epoch) {
         this._loading = false
         this._scrollLoadEpoch = undefined
+        this._wheelHandoff = undefined
         this._scheduleViewportReferences(0)
         this.flushHistoryActions()
         this._startFind()
@@ -2253,13 +2309,28 @@ export class LargeFileViewport {
   }
 
   onWheel(event: WheelEvent): void {
-    this.takeScrollControl()
-    if (!this._file || this._source || this._loading || event.ctrlKey || !event.deltaY || this.viewportComplete) return
     const container = this.port.editor()?.domNode
-    if (!container) return
+    const vertical = !!container && event.target instanceof Node && container.contains(event.target) &&
+      !event.ctrlKey && !event.shiftKey && !!event.deltaY && Math.abs(event.deltaY) >= Math.abs(event.deltaX)
+    this.takeScrollControl(vertical)
+    if (!container || !vertical || !this._file || this._source || this._composition ||
+        this._file.largeFileSaving || this.viewportComplete) return
     const direction = Math.sign(event.deltaY)
-    // A wheel tick at the native limit does not emit a scroll event.
-    if (atScrollLimit(container, direction)) this.onScroll(direction)
+    if (this._warmScroll && this._warmScroll.direction !== direction) this._cancelWarmScroll()
+    if (this._wheelHandoff && this._wheelHandoff.direction !== direction) this._wheelHandoff.pixels = 0
+    if (!atScrollLimit(container, direction) || !wheelCanReachEditor(event, container, direction)) return
+    if (!this._loading) {
+      this.onScroll(direction)
+      return
+    }
+    if (container.scrollHeight - container.clientHeight <= 1) return
+    const handoff = this._wheelHandoff
+    if (handoff?.direction !== direction) return
+    const height = container.clientHeight
+    const unit = event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? height : event.deltaMode === WheelEvent.DOM_DELTA_LINE
+      ? parseFloat(getComputedStyle(container).lineHeight) || 16 : 1
+    // Bound the delayed movement so a long IO wait cannot turn one handoff into a multi-screen jump.
+    handoff.pixels = direction * Math.min(height, Math.abs(handoff.pixels + event.deltaY * unit))
   }
 
   onScroll(wheelDirection?: number): void {
@@ -2289,10 +2360,17 @@ export class LargeFileViewport {
     const anchor = this._captureAnchor()
     const direction = wheelDirection ?? Math.sign(container.scrollTop - this._lastScrollTop)
     this._lastScrollTop = container.scrollTop
+    const wheelHandoff = direction ? { direction, pixels: 0 } : undefined
     const edge = container.clientHeight * 0.35
     if (anchor && range && firstBlock && lastBlock) {
-      const forward = direction > 0 && (hasFollowingBlocks || hasFollowingPage) && lastBlock.bottom - view.bottom < edge
-      const backward = direction < 0 && (hasPrecedingBlocks || first.index > 0) && view.top - firstBlock.top < edge
+      const bottom = lastBlock.bottom - view.bottom
+      const top = view.top - firstBlock.top
+      if (direction > 0 && hasFollowingPage && !hasFollowingBlocks && bottom >= edge && bottom < container.clientHeight)
+        this._prewarmScroll(this._file, last.index, direction)
+      else if (direction < 0 && first.index > 0 && !hasPrecedingBlocks && top >= edge && top < container.clientHeight)
+        this._prewarmScroll(this._file, first.index, direction)
+      const forward = direction > 0 && (hasFollowingBlocks || hasFollowingPage) && bottom < edge
+      const backward = direction < 0 && (hasPrecedingBlocks || first.index > 0) && top < edge
       if (forward || backward) {
         const position = this._sourcePosition(forward ? range.endOffset : range.startOffset, 0)
         if (position) {
@@ -2303,25 +2381,27 @@ export class LargeFileViewport {
           if (!keepsAnchor && !atScrollLimit(container, direction)) return
           void this.goTo(page, 'anchor', false, 0, keepsAnchor ? anchor : position, false, {
             trackScroll: keepsAnchor,
-            scrollEdge: { position, direction }
+            scrollEdge: { position, direction },
+            wheelHandoff
           })
           return
         }
       }
     }
     if (anchor) {
-      this._scrollToAnchor(anchor, first, last)
+      this._scrollToAnchor(anchor, first, last, wheelHandoff)
       return
     }
     if (!direction) return
     const forward = direction > 0
     if (range && (forward ? hasFollowingBlocks : hasPrecedingBlocks)) {
       const next = this._sourcePosition(forward ? range.endOffset : range.startOffset, 20)
-      if (next) void this.goTo(next.page, 'top', false, 0, next)
+      if (next) void this.goTo(next.page, 'top', false, 0, next, false, { wheelHandoff })
       return
     }
     const nextPage = forward ? last.index + 1 : first.index - 1
-    if (nextPage >= 0 && nextPage < last.count) void this.goTo(nextPage, 'top', false, forward ? 0 : 1)
+    if (nextPage >= 0 && nextPage < last.count)
+      void this.goTo(nextPage, 'top', false, forward ? 0 : 1, undefined, false, { wheelHandoff })
     else this.port.progress(this._file, forward ? 1 : 0)
   }
 
@@ -2349,11 +2429,11 @@ export class LargeFileViewport {
     else this._scrollToAnchor(anchor, first, last)
   }
 
-  private _scrollToAnchor(anchor: Anchor, first: LargeFilePage, last: LargeFilePage): void {
+  private _scrollToAnchor(anchor: Anchor, first: LargeFilePage, last: LargeFilePage, wheelHandoff?: WheelHandoff): void {
     this._progress(anchor)
     if (anchor.page === this._center) return
     if ((anchor.page === first.index && first.index > 0) || (anchor.page === last.index && last.index < last.count - 1))
-      void this.goTo(anchor.page, 'anchor', false, 0, anchor, false, { trackScroll: true })
+      void this.goTo(anchor.page, 'anchor', false, 0, anchor, false, { trackScroll: true, wheelHandoff })
   }
 
   composition(active: boolean, text?: string): void {
@@ -3018,9 +3098,7 @@ export class LargeFileViewport {
       }
       const rangeEdit = range ? applyRenderedRangeEdits(texts, original, edited, file.lineEnding === 'crlf', range) : undefined
       const updated = rangeEdit?.pages ?? applyRenderedWindowEdits(texts, before, rendered, file.lineEnding === 'crlf')
-      if (updated.some((text, index) => !text.isWellFormed() ||
-        (!this._memory && text.length > Math.max(LARGE_FILE_PAGE_EDIT_CHARS, texts[index].length))))
-        throw new Error(this.port.editLimit())
+      if (updated.some(text => !text.isWellFormed())) throw new Error(this.port.editLimit())
       const next = new Map(this._patches)
       const changes: PatchChange[] = []
       this._pages.forEach((page, index) => {
@@ -3031,7 +3109,7 @@ export class LargeFileViewport {
         else next.delete(page.disk.index)
         changes.push({ index: page.disk.index, before, after })
       })
-      if (!this._savePatches(file, next)) throw new Error(this.port.editLimit())
+      if (!this._savePatches(file, next)) throw new Error(this.port.editLimit(!file.isSaved))
       const typingBase = this._placeholder ?? before
       this._placeholder = undefined
       this._recordEdit(changes, typingBase, rendered)

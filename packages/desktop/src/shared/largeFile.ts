@@ -5,7 +5,6 @@ import type { MarkdownEdit } from './markdownEdits'
 export const LARGE_FILE_PAGE_BYTES = 64 * 1024
 export const LARGE_FILE_SCAN_PAGES = 8
 export const LARGE_FILE_MEDIA_LOOKAHEAD_PAGES = 1024
-export const LARGE_FILE_PAGE_EDIT_CHARS = 256 * 1024
 export const LARGE_FILE_RECOVERY_CHARS = 4 * 1024 ** 2
 export const LARGE_FILE_SEARCH_CHARS = 256
 export const LARGE_FILE_CLIPBOARD_LIMIT_MIB = 32

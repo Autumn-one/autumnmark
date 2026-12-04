@@ -16,6 +16,7 @@
     "replacementScan": "Scanning document… {percent}%",
     "replacementApply": "Applying replacements…",
     "editLimit": "Save pending edits before adding more text.",
+    "singleEditLimit": "This change is too large to store in a recovery draft. Make a smaller change and try again.",
     "reopen": "The file changed on disk. Reopen it to load the current version.",
     "exportLimit": "This document is too large for the requested export or print format."
   },

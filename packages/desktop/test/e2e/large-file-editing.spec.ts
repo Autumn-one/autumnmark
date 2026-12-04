@@ -1553,7 +1553,7 @@ test('the wheel continues past the last words of a clipped paragraph', async() =
   }
 })
 
-test('turning the wheel during an edge load preserves the latest reading position', async() => {
+for (const scenario of ['reading-position', 'blocked-wheel', 'reversed-wheel'] as const) test(`edge load handles ${scenario} scrolling`, async() => {
   const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-edge-scroll-'))
   const pathname = path.join(directory, 'edge-scroll.md')
   const paragraphs = Array.from({ length: 14000 }, (_, index) => `Paragraph ${index} has a visible scroll anchor.\n\n`)
@@ -1584,6 +1584,7 @@ test('turning the wheel during an edge load preserves the latest reading positio
       const paragraphs = Array.from(el.querySelectorAll('p'))
       const visible = paragraphs.find(p => p.getBoundingClientRect().bottom > viewport.top + 30)
       return {
+        top: el.scrollTop,
         edge: (paragraphs.at(-1)?.getBoundingClientRect().bottom ?? 0) - viewport.bottom,
         max: el.scrollHeight - el.clientHeight,
         height: el.clientHeight,
@@ -1596,16 +1597,33 @@ test('turning the wheel during an edge load preserves the latest reading positio
     await page.mouse.wheel(0, Math.min(initial.max, Math.max(1, initial.edge - Math.floor(initial.height * 0.18))))
     await expect.poll(() => app.evaluate(() => !!Reflect.get(globalThis, 'releaseEdgeContext'))).toBe(true)
     const before = await read()
-    await page.mouse.wheel(0, before.height * 0.6)
-    await expect.poll(async() => (await read()).anchor).toBeGreaterThan(before.anchor)
+    if (scenario === 'reading-position') {
+      await page.mouse.wheel(0, (before.max - before.top) * 0.6)
+      await expect.poll(async() => (await read()).anchor).toBeGreaterThan(before.anchor)
+    } else {
+      await editor.evaluate(element => { element.scrollTop = element.scrollHeight })
+      const limit = await read()
+      expect(Math.abs(limit.top - limit.max)).toBeLessThanOrEqual(1)
+      await page.mouse.wheel(0, before.height * 0.4)
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+      expect((await read()).top).toBe(limit.top)
+      if (scenario === 'reversed-wheel') {
+        await page.mouse.wheel(0, -before.height * 0.15)
+        await expect.poll(async() => (await read()).top).toBeLessThan(limit.top)
+      }
+    }
     const latest = await read()
     expect(latest.edge).toBeGreaterThanOrEqual(-48)
     await app.evaluate(() => Reflect.get(globalThis, 'releaseEdgeContext')())
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'edgeContextComplete'))).toBe(true)
     await expect.poll(async() => (await read()).last).toBeGreaterThan(initial.last)
-    await expect.poll(async() => Math.abs((await read()).anchor - latest.anchor)).toBeLessThanOrEqual(1)
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
-    expect((await read()).anchor).toBeGreaterThan(before.anchor)
+    if (scenario === 'blocked-wheel') {
+      await expect.poll(async() => (await read()).anchor).toBeGreaterThan(latest.anchor + 1)
+    } else {
+      await expect.poll(async() => Math.abs((await read()).anchor - latest.anchor)).toBeLessThanOrEqual(1)
+      if (scenario === 'reading-position') expect((await read()).anchor).toBeGreaterThan(before.anchor)
+    }
   } finally {
     await app.close()
     await rm(directory, { recursive: true, force: true })

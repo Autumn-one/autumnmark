@@ -438,7 +438,7 @@ const largeViewport = new LargeFileViewport({
   },
   showPasteLimit,
   replaceBlockLimit: () => t('largeFile.replaceBlockLimit'),
-  editLimit: () => t('largeFile.editLimit')
+  editLimit: (hasPendingEdits = true) => t(hasPendingEdits ? 'largeFile.editLimit' : 'largeFile.singleEditLimit')
 })
 
 const outlineRequested = ref(false)
