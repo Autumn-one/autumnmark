@@ -1,3 +1,9 @@
+## AutumnMark 0.25.16
+
+- Export PDFs with the current editor theme by default, including custom themes, heading decorations, and code colors.
+- Raise the PDF input size limit for disk-backed Markdown files to 1 GiB.
+- Fix mouse wheel scrolling at page boundaries in large Markdown files, including sections with little visible content.
+
 ## AutumnMark 0.25.15
 
 - Keep the same scroll position when switching to source mode and back after inserting an input box at the end of a document.
