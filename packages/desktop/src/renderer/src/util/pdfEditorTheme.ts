@@ -1,6 +1,6 @@
 import type { IMuyaOptions } from '@muyajs/core'
 import type { ExportStyledHtmlOptions } from '@shared/types/pdfExport'
-import { DEFAULT_EDITOR_FONT_FAMILY, THEME_STYLE_ID } from '@/config'
+import { DEFAULT_EDITOR_FONT_FAMILY, THEME_STYLE_ID } from '@/editorStyleConfig'
 import pdfEditorThemeCss from '@/assets/styles/pdfEditorTheme.css?inline'
 import githubAlertCss from '@muyajs/core/assets/styles/githubAlerts.css?inline'
 
