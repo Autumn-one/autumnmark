@@ -1,4 +1,4 @@
-## AutumnMark 0.25.17
+## AutumnMark 0.25.18
 
 - Export PDFs with the current editor theme by default, including custom themes, heading decorations, and code colors.
 - Raise the PDF input size limit for disk-backed Markdown files to 1 GiB.
