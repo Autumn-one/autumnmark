@@ -173,6 +173,7 @@ import { pickVideo, savedVideoDocument, videoMarkdown } from '@/util/video'
 import { documentVideos } from '@/util/videoAttachments'
 import type { IEmbeddedImageEdit, IUpdateEmbeddedDrawingParams } from '@muyajs/core'
 import { getCssForOptions, type PdfCssOptions } from '@/util/pdf'
+import { capturePdfEditorTheme } from '@/util/pdfEditorTheme'
 import {
   getTocHeadingScrollTop,
   resolveTocHeadingElement,
@@ -1996,7 +1997,7 @@ const scrollToAnchorElement = (element: unknown) => {
   }
 }
 
-interface ExportOptions {
+interface ExportOptions extends PdfCssOptions {
   type: string
   header?: unknown
   footer?: unknown
@@ -2023,24 +2024,27 @@ const handleExport = async (options: unknown) => {
   const muya = editor.value
   if (!muya) return
 
+  const editorTheme = type === 'pdf' && (!opts.theme || opts.theme === 'default')
+    ? capturePdfEditorTheme(!editorFontFamily.value || editorFontFamily.value === 'Open Sans')
+    : undefined
   editorStore.flushActiveEditor()
   const file = currentFile.value
   const draft = file?.largeFileEdits
   if (type === 'pdf' && file && draft !== undefined) {
     const { pageSize, pageSizeWidth, pageSizeHeight, isLandscape } = opts
-    const extraCss = await getCssForOptions(opts as unknown as PdfCssOptions)
+    const extraCss = await getCssForOptions(opts, !!editorTheme)
     if (currentFile.value?.id !== file.id) return
     const {
       cjkEmphasis, superSubScript, footnote, texMathGfm, texMathDollars, texMathSingleBackslash, texMathDoubleBackslash,
       highlightSyntax, inlineDiff, multilineBlockquote, githubAlerts, fancyLists, softNewlineAsSpace, codeFontFamily,
-      sequenceTheme, plantumlServer
+      sequenceTheme, plantumlServer, mermaidTheme, vegaTheme, fontSize, lineHeight, editorFontFamily, codeFontSize
     } = muya.options
     editorStore.EXPORT({
       type, pageOptions: { pageSize, pageSizeWidth, pageSizeHeight, isLandscape },
       bufferedPdf: {
         documentId: file.id, draft,
         options: {
-          printOptimization: true, extraCss, dir: props.textDirection,
+          printOptimization: true, extraCss, editorTheme, dir: props.textDirection,
           tocOptions: { tocTitle: opts.tocTitle, tocIncludeTopHeading: opts.tocIncludeTopHeading },
           header: (opts.header ?? null) as HeaderFooterPart | null,
           footer: (opts.footer ?? null) as HeaderFooterPart | null,
@@ -2049,7 +2053,7 @@ const handleExport = async (options: unknown) => {
         engineOptions: {
           cjkEmphasis, superSubScript, footnote, texMathGfm, texMathDollars, texMathSingleBackslash, texMathDoubleBackslash,
           highlightSyntax, inlineDiff, multilineBlockquote, githubAlerts, fancyLists, softNewlineAsSpace, codeFontFamily,
-          sequenceTheme, plantumlServer
+          sequenceTheme, plantumlServer, mermaidTheme, vegaTheme, fontSize, lineHeight, editorFontFamily, codeFontSize
         }
       }
     })
@@ -2071,7 +2075,8 @@ const handleExport = async (options: unknown) => {
     }
   }
   if (file?.id !== currentFile.value?.id) return
-  const extraCss = await getCssForOptions(opts as unknown as PdfCssOptions)
+  const extraCss = await getCssForOptions(opts, !!editorTheme)
+  if (file?.id !== currentFile.value?.id) return
   const tocOptions = {
     tocTitle: opts.tocTitle,
     tocIncludeTopHeading: opts.tocIncludeTopHeading
@@ -2122,6 +2127,7 @@ const handleExport = async (options: unknown) => {
           title: '',
           printOptimization: true,
           extraCss,
+          editorTheme,
           tocOptions,
           header,
           footer,

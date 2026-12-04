@@ -733,6 +733,7 @@
       "themes": {
         "academic": "Academic",
         "default": "GitHub (Default)",
+        "editor": "Current editor theme",
         "liber": "Liber"
       }
     }

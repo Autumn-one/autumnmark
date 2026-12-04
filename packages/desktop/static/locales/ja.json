@@ -632,6 +632,7 @@
       "themes": {
         "academic": "アカデミック",
         "default": "GitHub (デフォルト)",
+        "editor": "現在のエディターテーマ",
         "liber": "Liber"
       }
     }

@@ -1490,6 +1490,31 @@ test('dragging and wheeling advance through a clipped table in a short Markdown 
   }
 })
 
+test('the wheel crosses a gap with no rendered scroll height in a buffered document', async() => {
+  const markdown = '# Before the gap\n\n<!--\n' + ' '.repeat(5 * LARGE_FILE_PAGE_BYTES) + '\n-->\n\n' +
+    '# After the gap\n\n' + 'A visible paragraph after the gap.\n\n'.repeat(12000)
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { language: 'en', editorLayout: 'wysiwyg', isHtmlEnabled: true, autoSave: false }
+  })
+  try {
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    const before = editor.getByRole('heading', { name: 'Before the gap' })
+    const after = editor.getByRole('heading', { name: 'After the gap' })
+    await expect(before).toBeInViewport()
+    await expect.poll(() => editor.evaluate(element => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1)
+
+    await editor.hover()
+    await expect.poll(async() => {
+      if (await after.count()) return true
+      await page.mouse.wheel(0, 680)
+      return false
+    }, { intervals: [120], timeout: 5000 }).toBe(true)
+    await expect(after).toBeInViewport()
+  } finally {
+    await app.close()
+  }
+})
+
 test('turning the wheel during an edge load preserves the latest reading position', async() => {
   const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-edge-scroll-'))
   const pathname = path.join(directory, 'edge-scroll.md')

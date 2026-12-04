@@ -632,6 +632,7 @@
       "themes": {
         "academic": "학술",
         "default": "GitHub (기본값)",
+        "editor": "현재 편집기 테마",
         "liber": "Liber"
       }
     }

@@ -26,7 +26,7 @@ import { normalizeAndResolvePath, resolveLocalLinkTarget, writeFile, writeFileCh
 import { expandDiskVideos } from '../../filesystem/diskVideo'
 import { diskVideoReferences } from '@shared/diskVideo'
 import { BufferedPdfLimitError, renderBufferedPDF, renderExportPDF, type BufferedPdfSource } from '../../filesystem/pdfExport'
-import { LARGE_FILE_PDF_LIMIT_MIB, LARGE_FILE_PDF_MAX_BYTES } from '@shared/largeFile'
+import { LARGE_FILE_PDF_LIMIT_GIB, LARGE_FILE_PDF_MAX_BYTES } from '@shared/largeFile'
 import type { BufferedPdfRequest } from '@shared/types/pdfExport'
 
 import { documentWrites } from '../../filesystem/documentWrites'
@@ -195,7 +195,7 @@ async function warnBufferedPdfLimit(win: BrowserWindow): Promise<void> {
   await dialog.showMessageBox(win, {
     type: 'warning',
     title: t('editor.export.error'),
-    message: t('largeFile.pdfLimit', { limit: LARGE_FILE_PDF_LIMIT_MIB + ' MiB' }),
+    message: t('largeFile.pdfLimit', { limit: LARGE_FILE_PDF_LIMIT_GIB + ' GiB' }),
     buttons: [t('common.ok')]
   })
 }

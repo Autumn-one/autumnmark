@@ -632,6 +632,7 @@
       "themes": {
         "academic": "Академическая",
         "default": "GitHub (по умолчанию)",
+        "editor": "Текущая тема редактора",
         "liber": "Liber"
       }
     }

@@ -668,6 +668,7 @@
       "themes": {
         "academic": "學術",
         "default": "GitHub（預設）",
+        "editor": "目前的編輯器主題",
         "liber": "Liber"
       }
     }

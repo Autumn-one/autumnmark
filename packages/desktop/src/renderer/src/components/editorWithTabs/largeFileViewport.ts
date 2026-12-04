@@ -158,6 +158,12 @@ export interface LargeFileSourceScroll extends LargeFileSourceAnchor {
 const ipc = () => window.electron.ipcRenderer
 const visiblePage = (disk: LargeFilePage, text: string): Page => ({ disk, text, normalized: normalizePageText(text) })
 
+function atScrollLimit(container: HTMLElement, direction: number): boolean {
+  return direction > 0
+    ? container.scrollTop + container.clientHeight >= container.scrollHeight - 1
+    : container.scrollTop <= 1
+}
+
 function projectOffset(before: string, after: string, offset: number, end = false): number {
   let shift = 0
   for (const edit of textChanges(before, after)) {
@@ -2146,11 +2152,8 @@ export class LargeFileViewport {
     const container = this.port.editor()?.domNode
     if (!container) return
     const direction = Math.sign(event.deltaY)
-    const atEdge = direction > 0
-      ? container.scrollTop + container.clientHeight >= container.scrollHeight - 1
-      : container.scrollTop <= 1
     // A wheel tick at the native limit does not emit a scroll event.
-    if (atEdge) this.onScroll(direction)
+    if (atScrollLimit(container, direction)) this.onScroll(direction)
   }
 
   onScroll(wheelDirection?: number): void {
@@ -2164,45 +2167,56 @@ export class LargeFileViewport {
     this._restoredScroll = -1
     const first = this._pages[0]?.disk
     const last = this._pages.at(-1)?.disk
-    if (!first || !last || !this._positions.length) return
-    if (this.viewportComplete) return
+    if (!first || !last || this.viewportComplete) return
     const selection = document.getSelection()
     if (!this._documentRange && selection && !selection.isCollapsed && container.contains(selection.anchorNode)) return
     const view = container.getBoundingClientRect()
-    const firstBlock = this._positions[0].element.getBoundingClientRect()
-    const lastBlock = this._positions[this._positions.length - 1].element.getBoundingClientRect()
+    const firstBlock = this._positions[0]?.element.getBoundingClientRect()
+    const lastBlock = this._positions.at(-1)?.element.getBoundingClientRect()
     const sourceLength = this._sourceLength()
     const range = this._renderedRange
     const hasFollowingPage = last.index < last.count - 1
     const hasFollowingBlocks = !!range && range.endOffset < sourceLength
     const hasPrecedingBlocks = !!range && range.startOffset > 0
     this._atEnd = last.index === last.count - 1 &&
-      !hasFollowingBlocks && lastBlock.bottom <= view.bottom
+      !hasFollowingBlocks && (!lastBlock || lastBlock.bottom <= view.bottom)
     const anchor = this._captureAnchor()
     const direction = wheelDirection ?? Math.sign(container.scrollTop - this._lastScrollTop)
     this._lastScrollTop = container.scrollTop
     const edge = container.clientHeight * 0.35
-    if (anchor && range) {
+    if (anchor && range && firstBlock && lastBlock) {
       const forward = direction > 0 && (hasFollowingBlocks || hasFollowingPage) && lastBlock.bottom - view.bottom < edge
       const backward = direction < 0 && (hasPrecedingBlocks || first.index > 0) && view.top - firstBlock.top < edge
       if (forward || backward) {
         const position = this._sourcePosition(forward ? range.endOffset : range.startOffset, 0)
         if (position) {
-          let page = anchor.page
-          if (forward && !hasFollowingBlocks && anchor.page >= last.index - 1) page = last.index
-          if (backward && !hasPrecedingBlocks && anchor.page <= first.index + 1) page = first.index
-          void this.goTo(page, 'anchor', false, 0, anchor, false, { trackScroll: true, scrollEdge: { position, direction } })
+          const crossesPage = forward ? !hasFollowingBlocks : !hasPrecedingBlocks
+          const page = crossesPage ? (forward ? last.index : first.index) : this._center
+          const keepsAnchor = !crossesPage || Math.abs(page - anchor.page) <= 1
+          // A sparse viewport can leave the reading anchor outside the next disk window.
+          if (!keepsAnchor && !atScrollLimit(container, direction)) return
+          void this.goTo(page, 'anchor', false, 0, keepsAnchor ? anchor : position, false, {
+            trackScroll: keepsAnchor,
+            scrollEdge: { position, direction }
+          })
           return
         }
       }
     }
-    if (anchor) this._scrollToAnchor(anchor, first, last)
-    else if (range && hasFollowingBlocks) {
-      const next = this._sourcePosition(range.endOffset, 20)
-      if (next) void this.goTo(next.page, 'top', false, 0, next)
+    if (anchor) {
+      this._scrollToAnchor(anchor, first, last)
+      return
     }
-    else if (hasFollowingPage) void this.goTo(last.index + 1)
-    else this.port.progress(this._file, 1)
+    if (!direction) return
+    const forward = direction > 0
+    if (range && (forward ? hasFollowingBlocks : hasPrecedingBlocks)) {
+      const next = this._sourcePosition(forward ? range.endOffset : range.startOffset, 20)
+      if (next) void this.goTo(next.page, 'top', false, 0, next)
+      return
+    }
+    const nextPage = forward ? last.index + 1 : first.index - 1
+    if (nextPage >= 0 && nextPage < last.count) void this.goTo(nextPage, 'top', false, forward ? 0 : 1)
+    else this.port.progress(this._file, forward ? 1 : 0)
   }
 
   onSourceScroll(position: LargeFileSourceScroll): void {

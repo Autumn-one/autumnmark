@@ -733,6 +733,7 @@
       "themes": {
         "academic": "学术",
         "default": "GitHub (默认)",
+        "editor": "当前编辑器主题",
         "liber": "Liber"
       }
     }

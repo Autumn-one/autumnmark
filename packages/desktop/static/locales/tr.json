@@ -632,6 +632,7 @@
       "themes": {
         "academic": "Akademik",
         "default": "GitHub (Varsayılan)",
+        "editor": "Geçerli düzenleyici teması",
         "liber": "Liber"
       }
     }
