@@ -1,3 +1,9 @@
+## AutumnMark 0.25.21
+
+- Continue scrolling after the next part of a large document loads. AutumnMark prepares nearby content ahead of the scroll and applies wheel movement held at the edge.
+- Type and paste across file page boundaries, even when the insertion is larger than a single page. Local edits remain undoable and can be saved without making a full-document undo copy.
+- Open Markdown files with large embedded images without sending their full Base64 data through the Markdown parser. Image decoding is deferred until the image is near the visible area.
+
 ## AutumnMark 0.25.20
 
 - Drag from the start of a line to select across consecutive HTML previews in either direction, including lines with double-brace placeholders.
