@@ -1,3 +1,10 @@
+## AutumnMark 0.25.19
+
+- Type / in the source pane of split view to insert headings, tables, and other Markdown elements. Pick a command with the keyboard or mouse and see the result in the live preview.
+- Keep the formatting toolbar's expand button centered when resizing or swapping the panes in split view.
+- Keep the caret and empty paragraphs in place after saving, including when only part of a long document is on screen.
+- Keep mouse-wheel scrolling working past the last visible words of a clipped paragraph in a large document.
+
 ## AutumnMark 0.25.18
 
 - Export PDFs with the current editor theme by default, including custom themes, heading decorations, and code colors.
