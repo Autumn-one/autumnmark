@@ -175,12 +175,14 @@ export const exportStyledHTML = async(
   })
 
   const toc = tocOptions ? getHtmlToc(headings, tocOptions) : ''
-  const articleOpening = '\n<body>\n  <article class="markdown-body">'
-  const headEnd = fullDoc.indexOf(`\n</head>${articleOpening}`)
-  if (headEnd === -1) throw new Error('Missing export document body')
-  const bodyStart = headEnd + '\n</head>'.length
-  const articleStart = bodyStart + articleOpening.length
-  let article = fullDoc.slice(articleStart, fullDoc.lastIndexOf('</article>'))
+  const headEnd = fullDoc.lastIndexOf('</head>')
+  const bodyStart = headEnd + '</head>'.length
+  const articleOpening = /^\s*<body>\s*<article class="markdown-body">/.exec(fullDoc.slice(bodyStart))
+  const articleEnd = fullDoc.lastIndexOf('</article>')
+  if (headEnd === -1 || !articleOpening || articleEnd < bodyStart + articleOpening[0].length) {
+    throw new Error('Missing export document body')
+  }
+  let article = fullDoc.slice(bodyStart + articleOpening[0].length, articleEnd)
 
   // The engine already resolved local images to file:// URLs while sanitizing.
   // Do the same for relative local links so they still resolve after the
