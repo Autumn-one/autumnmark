@@ -91,6 +91,18 @@ export class MemoryMarkdownBuffer {
     })))
   }
 
+  /** The new buffer contains the edited text with the tab's trailing newline policy applied. */
+  firstReflowedPage(next: MemoryMarkdownBuffer, edits: ReadonlyMap<number, MarkdownEdit>): number | undefined {
+    let shift = 0
+    const count = Math.min(this._offsets.length, next._offsets.length) - 1
+    for (let page = 0; page < count; page++) {
+      const edit = edits.get(page)
+      if (edit) shift += edit.text.length - (edit.end - edit.start)
+      if (this._offsets[page + 1] + shift !== next._offsets[page + 1]) return page
+    }
+    if (this._offsets.length !== next._offsets.length) return count - 1
+  }
+
   context(
     first: number, last: number, labels: string[], edits: ReadonlyMap<number, MarkdownEdit>,
     signal?: AbortSignal, references: BufferedReferenceLookup = 'complete'

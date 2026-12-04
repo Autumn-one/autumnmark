@@ -820,6 +820,7 @@ const pruneClosedTabState = (liveTabIds: Set<string>): void => {
 
 const handleBackgroundFileReloaded = (tabId: unknown): void => {
   if (typeof tabId !== 'string' || !tabId) return
+  largeViewport.invalidateTabOutlines(tabId)
   editor.value?.evictDocument(tabId)
   engineHistoryByTab.delete(tabId)
   syntheticHistoryByTab.delete(tabId)
@@ -1029,6 +1030,7 @@ const applyOutlineAffectingOption = (options: Partial<IMuyaOptions>): void => {
   const muya = editor.value
   if (!muya) return
   muya.setOptions(options, true)
+  largeViewport.invalidateTabOutlines()
   if (largeViewport.active && !largeViewport.viewportComplete) largeViewport.refreshOutline()
   else editorStore.REFRESH_TOC(muya.getTOC())
 }

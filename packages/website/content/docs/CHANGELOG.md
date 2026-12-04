@@ -1,3 +1,8 @@
+## AutumnMark 0.25.20
+
+- Drag from the start of a line to select across consecutive HTML previews in either direction, including lines with double-brace placeholders.
+- Keep the outline index for large Markdown files when switching tabs, so the outline is ready when you return and edits can reuse the indexed headings.
+
 ## AutumnMark 0.25.19
 
 - Type / in the source pane of split view to insert headings, tables, and other Markdown elements. Pick a command with the keyboard or mouse and see the result in the live preview.

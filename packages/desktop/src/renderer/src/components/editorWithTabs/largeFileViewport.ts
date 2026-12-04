@@ -70,6 +70,17 @@ type SavedViewport = {
     syntax?: ViewportSyntax
   }
 }
+type SavedOutline = {
+  status: BufferedOutlineStatus
+  reader: BufferedOutlineReader
+  version?: string
+  snapshot?: string
+  markdown?: string
+  patches: Map<number, MarkdownEdit>
+  indexedPatches?: ReadonlyMap<number, MarkdownEdit>
+  dirtyPage?: number
+  dirtyThrough?: number
+}
 type Placement = 'top' | 'bottom' | 'anchor'
 type Seek = {
   page: number
@@ -283,6 +294,7 @@ export class LargeFileViewport {
   private _outlineDirtyThrough: number | undefined
   private _outlineAnchor: string | undefined
   private _outlineTimer: ReturnType<typeof setTimeout> | undefined
+  private readonly _tabOutlines = new Map<string, SavedOutline>()
   private _documentEdit: {
     file: IFileState; controller: AbortController; memory: boolean; replacement: boolean; committing: boolean
   } | undefined
@@ -485,7 +497,7 @@ export class LargeFileViewport {
         } : undefined
         if (anchor) this._tabPositions.set(old.id, { anchor, version: old.largeFileVersion, atEnd: this._atEnd, visual, source })
       }
-      this.clear()
+      this._clear(true)
     }
     if (!file || !usesMarkdownViewport(file)) return
     this._file = file
@@ -498,6 +510,7 @@ export class LargeFileViewport {
         this._snapshot = draft.snapshot
         this._patches = new Map(draft.pages)
       } else this._snapshot = undefined
+      if (!sameFile) this._restoreTabOutline(file)
       const view = this._tabPositions.get(file.id)
       const retained = view?.version === file.largeFileVersion && !sameFile ? view : undefined
       const saved = !retained && !sameFile && this.port.rememberScrollPosition() ? file.scrollPosition : undefined
@@ -566,12 +579,13 @@ export class LargeFileViewport {
     this._historyRebases.set(file.id, { version, promise })
   }
 
-  clear(): void {
+  private _clear(retainOutline = false): void {
     const file = this._file
     if (!file) return
     this.flushMemory()
     if (this._memory && this._patches.size) this._rebaseMemoryHistory(file)
     this.cancelFind()
+    if (retainOutline) this._saveTabOutline(file)
     this._resetOutline()
     this.cancelDocumentEdit()
     this.dismissRange()
@@ -637,7 +651,8 @@ export class LargeFileViewport {
   }
 
   dispose(): void {
-    this.clear()
+    this._clear()
+    this.invalidateTabOutlines()
     this._parser.dispose()
     this._cancelWarmTab()
     this._prewarmer.dispose()
@@ -976,6 +991,12 @@ export class LargeFileViewport {
     for (const id of this._recentTabs.keys()) {
       if (!ids.includes(id)) this._recentTabs.delete(id)
     }
+    for (const [id, outline] of this._tabOutlines) {
+      if (!ids.includes(id)) {
+        outline.reader.close()
+        this._tabOutlines.delete(id)
+      }
+    }
   }
 
   cancelFind(): void {
@@ -1127,6 +1148,54 @@ export class LargeFileViewport {
     this._outlineScan = undefined
     clearTimeout(this._outlineTimer)
     this._outlineTimer = undefined
+  }
+
+  private _saveTabOutline(file: IFileState): void {
+    const { _outline: status, _outlineReader: reader, _memory: memory } = this
+    const disk = this._pages[0]?.disk
+    if (!status || status.failed || !reader || !disk || (!memory && disk.version !== file.largeFileVersion)) return
+    if (memory && !this._patches.size && memory.snapshot(this._patches) !== file.markdown) return
+    const nextMemory = memory && this._patches.size ? new MemoryMarkdownBuffer(file.markdown, disk.version) : undefined
+    const reflow = memory && nextMemory && memory.firstReflowedPage(nextMemory, this._patches)
+    const patches = nextMemory ? new Map<number, MarkdownEdit>() : this._patches
+    const indexedPatches = !nextMemory ? this._outlinePatches :
+      reflow === undefined && this._outlinePatches === this._patches ? patches : undefined
+    this._tabOutlines.set(file.id, {
+      status: reflow === undefined ? status : { ...status, updating: true, liveTitles: undefined }, reader,
+      version: file.largeFileVersion, snapshot: this._snapshot, markdown: memory && file.markdown, patches,
+      indexedPatches,
+      dirtyPage: reflow === undefined ? this._outlineDirtyPage : Math.min(reflow, this._outlineDirtyPage ?? Infinity),
+      dirtyThrough: reflow === undefined ? this._outlineDirtyThrough : Infinity
+    })
+    this._outlineReader = undefined
+  }
+
+  private _restoreTabOutline(file: IFileState): void {
+    const saved = this._tabOutlines.get(file.id)
+    if (!saved) return
+    this._tabOutlines.delete(file.id)
+    if (saved.version !== file.largeFileVersion || saved.snapshot !== this._snapshot ||
+      saved.markdown !== (file.bufferedMemory ? file.markdown : undefined) ||
+      !changedPageEdits(saved.patches, this._patches).next().done) {
+      saved.reader.close()
+      return
+    }
+    this._outline = saved.status
+    this._outlineReader = saved.reader
+    this._outlinePatches = saved.indexedPatches
+    this._patches = saved.patches
+    this._outlineDirtyPage = saved.dirtyPage
+    this._outlineDirtyThrough = saved.dirtyThrough
+    this.port.outline(saved.status)
+  }
+
+  invalidateTabOutlines(fileId?: string): void {
+    for (const [id, outline] of this._tabOutlines) {
+      if (fileId === undefined || fileId === id) {
+        outline.reader.close()
+        this._tabOutlines.delete(id)
+      }
+    }
   }
 
   private _resetOutline(): void {
