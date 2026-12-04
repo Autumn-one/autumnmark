@@ -8,7 +8,7 @@
     }"
     @scroll.passive="handleScroll"
     @click="handleCaretClick"
-    @keydown.capture="emit('largeFileKeydown', $event)"
+    @keydown.capture="handleSourceKeydown"
     @beforeinput.capture="emit('largeFileBeforeInput', $event)"
     @pointerdown.capture="emit('largeFilePointerDown', $event)"
     @wheel.capture.passive="emit('largeFileScrollInteraction')"
@@ -70,7 +70,9 @@ import { popupContextMenu, type ContextMenuItem } from '@/contextMenu/popupMenu'
 import { oneDarkThemes, railscastsThemes, themeBaseId } from 'common/theme'
 import { isSourceCaretClick, type SourceScrollView } from './splitScroll'
 import { createSourceFormatToolbar } from './sourceFormatToolbar'
+import { createSourceQuickInsert } from './sourceQuickInsert'
 import type { ToolbarAction, ToolbarState } from './formatToolbarCommands'
+import { getMuyaLocale } from '@/util/muyaLocale'
 
 interface MuyaIndexCursorLike {
   anchor: CodeMirror.Position
@@ -112,6 +114,7 @@ const editor = shallowRef<CodeMirror.Editor | null>(null)
 const sourceComposing = ref(false)
 const formatToolbarVersion = ref(0)
 const sourceToolbar = createSourceFormatToolbar()
+let sourceQuickInsert: ReturnType<typeof createSourceQuickInsert> | undefined
 const viewDestroyed = ref(false)
 const tabId = ref<string | null>(null)
 const cmDocsByTab = new Map<string, CodeMirror.Doc>()
@@ -141,6 +144,8 @@ const { currentFile: currentTab } = storeToRefs(editorStore)
 const sourceToolbarOptions = computed(() => ({
   ...getMarkdownToStateOptions(preferencesStore),
   frontMatter: props.largeFileWindow?.startsDocument ?? true,
+  frontmatterType: preferencesStore.frontmatterType,
+  locale: getMuyaLocale(preferencesStore.language),
   cjkEmphasis: preferencesStore.cjkEmphasis,
   superSubScript: preferencesStore.superSubScript,
   highlightSyntax: preferencesStore.highlightSyntax,
@@ -154,7 +159,13 @@ const sourceToolbarOptions = computed(() => ({
 
 function recordComposition(composing: boolean, text?: string): void {
   sourceComposing.value = composing
+  if (composing) sourceQuickInsert?.close()
   emit('largeFileComposition', composing, text)
+}
+
+function handleSourceKeydown(event: KeyboardEvent): void {
+  sourceQuickInsert?.keydown(event)
+  if (!event.defaultPrevented) emit('largeFileKeydown', event)
 }
 
 function formatToolbarTarget() {
@@ -625,6 +636,7 @@ const getSourceCursor = (cm: CodeMirror.Editor) => {
 const getMarkdownAndCursor = (cm: CodeMirror.Editor) => ({ cursor: getSourceCursor(cm), markdown: cm.getValue() })
 
 const prepareTabSwitch = () => {
+  sourceQuickInsert?.close()
   pendingCaretClick = undefined
   if (tabId.value && editor.value) {
     const outgoing = editorStore.tabs.find(tab => tab.id === tabId.value)
@@ -665,6 +677,7 @@ const handleFileChange = (payload: unknown) => {
   if (reason === 'source-handoff') return
   if (usesMarkdownViewport(editorStore.tabs.find(tab => tab.id === id))) return
   if (!editor.value) return
+  sourceQuickInsert?.close()
 
   // On same-tab reload (external file change), preserve scroll across
   // setValue. Snapshot every plausible scroll element (the outer
@@ -1091,6 +1104,7 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
   try {
     tabId.value = view.documentId
     const sameText = loadedLargeFile?.documentId === view.documentId && cm.getValue() === view.markdown
+    if (!sameText) sourceQuickInsert?.close()
     loadedLargeFile = view
     followBufferedEnd = view.end
     cm.operation(() => {
@@ -1123,6 +1137,9 @@ watch(() => [
 ], () => {
   editor.value?.setOption('readOnly', sourceReadOnly())
 })
+watch([formatToolbarTarget, () => preferencesStore.editorLayout], ([cm, layout]) => {
+  if (!cm || layout !== 'split') sourceQuickInsert?.close()
+})
 
 const listenChange = (cm: CodeMirror.Editor) => {
   const rememberSelection = () => {
@@ -1131,7 +1148,9 @@ const listenChange = (cm: CodeMirror.Editor) => {
     emit('largeFileSelection', view.revision, cm.indexFromPos(cm.getCursor('anchor')), cm.indexFromPos(cm.getCursor('head')))
   }
   cm.on('focus', rememberSelection)
+  cm.on('blur', () => sourceQuickInsert?.blur())
   cm.on('cursorActivity', (instance: CodeMirror.Editor) => {
+    sourceQuickInsert?.cursorActivity()
     formatToolbarVersion.value++
     rememberSelection()
     const tab = currentTab.value
@@ -1208,6 +1227,14 @@ onMounted(() => {
 
   editor.value = codeMirrorInstance
   tabId.value = id
+  sourceQuickInsert = createSourceQuickInsert(codeMirrorInstance, sourceToolbar, () => {
+    if (preferencesStore.editorLayout !== 'split' || !formatToolbarTarget()) return
+    return {
+      options: sourceToolbarOptions.value,
+      bounds: formattingBounds(),
+      drawingDocumentId: currentTab.value?.largeFileEdits === undefined ? tabId.value ?? undefined : undefined
+    }
+  })
   releaseEmbeddedImages = installEmbeddedImages(codeMirrorInstance, (image, event) => emit('editEmbeddedImage', image, event),
     text => tabId.value ? documentVideos(tabId.value).compact(text) : text, findSourceDrawings)
 
@@ -1229,7 +1256,7 @@ onMounted(() => {
   }
   updateSelectionWordCount(codeMirrorInstance)
   refreshOutline(codeMirrorInstance)
-  codeMirrorInstance.on('changes', (cm: CodeMirror.Editor) => {
+  codeMirrorInstance.on('changes', (cm: CodeMirror.Editor, changes: CodeMirror.EditorChange[]) => {
     formatToolbarVersion.value++
     if (!virtualSource.value && (cm.lineCount() >= VIRTUAL_SOURCE_LINES || largeSplitSource(cm.getValue()))) {
       const top = container.scrollTop
@@ -1237,7 +1264,10 @@ onMounted(() => {
       cm.scrollTo(null, top)
     }
     refreshOutline(cm)
-    if (!applyingDiskText) saveContent(cm)
+    if (!applyingDiskText) {
+      saveContent(cm)
+      sourceQuickInsert?.update(changes)
+    }
   })
 
   // Pane resizing rewraps lines without triggering CodeMirror's window-resize listener.
@@ -1281,6 +1311,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  sourceQuickInsert?.destroy()
+  sourceQuickInsert = undefined
   pendingOutline = undefined
   outlineParser.dispose()
   releaseEmbeddedImages?.()

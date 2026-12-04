@@ -3,8 +3,8 @@ import { encodeInlineDrawing, findEmbeddedDrawings, imageToMarkdown, type IDrawi
 const probeSource = encodeInlineDrawing('')
 const probeImage = imageToMarkdown({ src: probeSource })
 
-export function drawingInsertionAt(markdown: string, offset: number): IDrawingInsertion | undefined {
-  const replace = (markup: string) => markdown.slice(0, offset) + markup + markdown.slice(offset)
+export function drawingInsertionAt(markdown: string, offset: number, end = offset): IDrawingInsertion | undefined {
+  const replace = (markup: string) => markdown.slice(0, offset) + markup + markdown.slice(end)
   // Parsing a placeholder rules out positions such as code spans and link destinations.
   const destination = offset + probeImage.indexOf(probeSource)
   const embeddedIndex = findEmbeddedDrawings(replace(probeImage)).findIndex(drawing =>

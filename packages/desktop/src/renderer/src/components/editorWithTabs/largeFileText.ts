@@ -264,10 +264,12 @@ export function limitParagraphViewport(
     const tokens = styled ? parseInline(node.text, inlineContext()) : []
     const latest = node.text.length - budget
     let start = Math.max(0, Math.min(latest, target - origin - Math.floor(budget / 4)))
+    // Snapping the final slice to a word boundary must keep the paragraph end mounted.
+    const reachesEnd = start === latest
     const previousSpace = node.text.lastIndexOf(' ', start)
     if (previousSpace >= 0 && start - previousSpace < 48) start = previousSpace + 1
     if (node.text.charCodeAt(start) >= 0xdc00 && node.text.charCodeAt(start) <= 0xdfff) start--
-    let end = target >= origin + node.text.length ? node.text.length : Math.min(node.text.length, start + budget)
+    let end = reachesEnd ? node.text.length : Math.min(node.text.length, start + budget)
     const nextSpace = node.text.indexOf(' ', end)
     if (nextSpace >= 0 && nextSpace - end < 48) end = nextSpace
     // A visible fragment must carry both delimiters of any inline format it intersects.

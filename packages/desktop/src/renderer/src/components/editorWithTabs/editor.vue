@@ -453,8 +453,16 @@ watch(
 )
 watch(() => [currentFile.value?.readOnly, currentFile.value?.largeFileSaving, currentFile.value?.bufferedHistoryRebasing], () => {
   const file = currentFile.value
-  if (file && usesMarkdownViewport(file))
-    editor.value?.setReadOnly(file.readOnly || !!file.largeFileSaving || !!file.bufferedHistoryRebasing)
+  const muya = editor.value
+  if (muya && file && usesMarkdownViewport(file)) {
+    const readOnly = file.readOnly || !!file.largeFileSaving || !!file.bufferedHistoryRebasing
+    if (readOnly !== muya.isReadOnly) {
+      // Chromium can move the caret when the save lock changes contenteditable on its parent.
+      const selection = !file.readOnly && muya.hasFocus() ? muya.getSelectionState() : null
+      muya.setReadOnly(readOnly)
+      if (selection) muya.setSelection(selection, { preventScroll: true })
+    }
+  }
   largeViewport.flushHistoryActions()
 })
 watch(() => currentFile.value?.largeFileSaving, saving => largeViewport.onSavingChange(!!saving))

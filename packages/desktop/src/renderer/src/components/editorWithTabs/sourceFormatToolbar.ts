@@ -71,8 +71,10 @@ export function createSourceFormatToolbar() {
       muya.init({ focus: false, plugins: false })
       const canonical = muya.getMarkdown()
       const projection = textChanges(canonical, source)
-      const a = mapCanonicalOffset(projection, anchor - start, anchor > head)
-      const h = mapCanonicalOffset(projection, head - start, head > anchor)
+      // A collapsed caret at EOF belongs before any newline added by the serializer.
+      const atEnd = anchor === head && head === end && !source.endsWith('\n')
+      const a = mapCanonicalOffset(projection, anchor - start, atEnd || anchor > head)
+      const h = mapCanonicalOffset(projection, head - start, atEnd || head > anchor)
       const ready = muya.setCursorByOffset(
         { anchor: positionAt(canonical, a), focus: positionAt(canonical, h) },
         { preserveFocus: true }
@@ -83,9 +85,9 @@ export function createSourceFormatToolbar() {
     }
   }
 
-  function apply(cm: CodeMirror.Editor, options: Partial<IMuyaOptions>, bounds: SourceBounds | undefined, action: ToolbarAction): void {
+  function edit(cm: CodeMirror.Editor, options: Partial<IMuyaOptions>, bounds: SourceBounds | undefined, run: (muya: Muya) => void, origin: string): void {
     const result = withSelection(cm, options, bounds, (muya, source, canonical, start) => {
-      applyToolbarAction(muya, action)
+      run(muya)
       muya.flush()
       const updated = muya.getMarkdown()
       if (updated === canonical) return
@@ -110,7 +112,7 @@ export function createSourceFormatToolbar() {
     cm.operation(() => {
       for (const edit of result.edits.reverse()) {
         cm.replaceRange(edit.text, cm.posFromIndex(result.start + edit.start),
-          cm.posFromIndex(result.start + edit.end), 'format-toolbar')
+          cm.posFromIndex(result.start + edit.end), origin)
       }
       if (result.anchor != null && result.head != null) {
         cm.setSelection(cm.posFromIndex(result.anchor), cm.posFromIndex(result.head))
@@ -120,8 +122,11 @@ export function createSourceFormatToolbar() {
   }
 
   return {
+    withSelection,
+    edit,
     read: (cm: CodeMirror.Editor, options: Partial<IMuyaOptions>, bounds: SourceBounds | undefined) =>
       withSelection(cm, options, bounds, readToolbarState) ?? null,
-    apply
+    apply: (cm: CodeMirror.Editor, options: Partial<IMuyaOptions>, bounds: SourceBounds | undefined, action: ToolbarAction) =>
+      edit(cm, options, bounds, muya => applyToolbarAction(muya, action), 'format-toolbar')
   }
 }

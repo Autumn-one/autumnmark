@@ -9,7 +9,6 @@
       ref="foldButton"
       class="top-format-fold"
       type="button"
-      :style="{ left: `${arrowPosition}%` }"
       :aria-label="label('expand')"
       :title="label('expand')"
       :aria-controls="toolbarId"
@@ -178,7 +177,6 @@ import ToolbarFontControls from './toolbarFontControls.vue'
 
 const props = defineProps<{
   expanded: boolean
-  arrowPosition: number
   htmlEnabled: boolean
   savingVisibility: boolean
   state: ToolbarState | null
@@ -333,6 +331,7 @@ onBeforeUnmount(() => {
 .top-format-fold {
   position: absolute;
   top: 100%;
+  left: 50%;
   display: grid;
   place-items: center;
   width: 30px;

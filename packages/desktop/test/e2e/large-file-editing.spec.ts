@@ -1515,6 +1515,44 @@ test('the wheel crosses a gap with no rendered scroll height in a buffered docum
   }
 })
 
+test('the wheel continues past the last words of a clipped paragraph', async() => {
+  const paragraph = Array.from({ length: 36 }, (_, index) =>
+    `Reading line ${index + 1}. This paragraph belongs to the visible text in the 512 MiB Markdown test.`
+  ).join('  \n')
+  const markdown = Array.from({ length: 12 }, (_, index) => {
+    const heading = index === 0 ? '# Scroll sample\n\n' : ''
+    const section = `${heading}## Reading section ${index + 1}\n\n${paragraph}\n\n<!--\n`
+    const end = '\n-->\n\n'
+    return section + ' '.repeat(LARGE_FILE_PAGE_BYTES - section.length - end.length) + end
+  }).join('')
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { language: 'en', editorLayout: 'wysiwyg', theme: 'pine-ink', followSystemTheme: false, autoSave: false }
+  })
+  try {
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    await expect(editor.getByRole('heading', { name: 'Reading section 1' })).toBeVisible()
+    await editor.evaluate(element => {
+      element.style.width = '802px'
+      element.style.height = '574px'
+    })
+    await editor.hover()
+    await expect.poll(async() => {
+      const reached = await editor.evaluate(element => {
+        const view = element.getBoundingClientRect()
+        return Array.from(element.querySelectorAll('h2')).some(heading => {
+          const bounds = heading.getBoundingClientRect()
+          return heading.textContent?.includes('Reading section 3') && bounds.bottom > view.top && bounds.top < view.bottom
+        })
+      })
+      if (reached) return true
+      await page.mouse.wheel(0, 300)
+      return false
+    }, { intervals: [120], timeout: 8000 }).toBe(true)
+  } finally {
+    await app.close()
+  }
+})
+
 test('turning the wheel during an edge load preserves the latest reading position', async() => {
   const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-edge-scroll-'))
   const pathname = path.join(directory, 'edge-scroll.md')

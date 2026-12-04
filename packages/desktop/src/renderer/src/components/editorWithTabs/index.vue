@@ -13,7 +13,6 @@
       :key="store.currentFile?.id"
       ref="formatToolbar"
       v-model:expanded="formatToolbarExpanded"
-      :arrow-position="formatToolbarArrow"
       :html-enabled="preferences.isHtmlEnabled"
       :saving-visibility="formatToolbarSaving"
       :state="formatToolbarState"
@@ -518,11 +517,6 @@ const {
   startResize: startSplitResize, moveResize: moveSplitResize, endResize: endSplitResize,
   resizeWithKeyboard: resizeSplitWithKeyboard
 } = useSplitResize(documentBody, showSplitPreview, () => props.splitSourcePosition === 'right')
-const formatToolbarArrow = computed(() => {
-  if (!showSplitPreview.value) return 50
-  const sourceMidpoint = splitSourceRatio.value * 50
-  return props.splitSourcePosition === 'right' ? 100 - sourceMidpoint : sourceMidpoint
-})
 const drawingTabs = computed(() => store.tabs.filter(file => isDrawingPath(file.pathname || file.filename)))
 const openedDrawings = shallowReactive(new Set<string>())
 watch(() => store.currentFile?.id, id => {

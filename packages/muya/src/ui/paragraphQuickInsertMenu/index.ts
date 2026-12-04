@@ -1,3 +1,4 @@
+import type { ReferenceElement } from '@floating-ui/dom';
 import type { VNode } from 'snabbdom';
 import type { Muya } from '../../index';
 import type { TDrawingInsertTrace } from '../../types';
@@ -25,29 +26,22 @@ import {
 
 import './index.css';
 
-const checkQuickInsert = (text: string) => /^[/、]\S*$/.test(text);
+export const checkQuickInsert = (text: string) => /^[/、]\S*$/.test(text);
 const checkShowPlaceholder = (text: string) => /^[/、]$/.test(text);
 const isKnownDrawingQuery = (text: string) => /^\s*[/、](?:excel|excalidraw)\s*$/i.test(text);
 
-function inlineBlankQuery(block: ParagraphContent) {
-    const cursor = block.getCursor();
-    if (!cursor || cursor.start.offset !== cursor.end.offset)
-        return null;
-    const end = cursor.start.offset;
-    const query = /(?:^|[\s\p{Script=Han}，。！？；：）】])\/([a-z填空]*)$/iu.exec(block.text.slice(0, end))?.[1];
+export function inlineBlankQuery(text: string, end: number) {
+    const query = /(?:^|[\s\p{Script=Han}，。！？；：）】])\/([a-z填空]*)$/iu.exec(text.slice(0, end))?.[1];
     if (query === undefined || (!'blank'.startsWith(query.toLowerCase()) && !'填空'.startsWith(query)))
         return null;
     return { query, start: end - query.length - 1, end };
 }
 
-function checkCanInsertFrontMatter(muya: Muya, block: ParagraphContent) {
-    const { frontMatter } = muya.options;
-
-    return (
-        frontMatter
-        && !block.parent?.prev
-        && block.parent?.parent?.blockName === 'scrollpage'
-    );
+interface IQuickInsertContext {
+    topLevel: boolean;
+    frontMatter: boolean;
+    inline: boolean;
+    drawingTitle?: string;
 }
 
 export class ParagraphQuickInsertMenu extends BaseScrollFloat {
@@ -58,6 +52,7 @@ export class ParagraphQuickInsertMenu extends BaseScrollFloat {
     private _block: ParagraphContent | null = null;
     private _inlineBlank: ReturnType<typeof inlineBlankQuery> = null;
     private _drawingTrace?: TDrawingInsertTrace;
+    private _selectSource?: (label: string) => void;
     public override activeItem: IQuickInsertMenuItem['children'][number] | null = null;
     public override renderArray: IQuickInsertMenuItem['children'] = [];
     private _renderData: IQuickInsertMenuItem[] = [];
@@ -80,8 +75,8 @@ export class ParagraphQuickInsertMenu extends BaseScrollFloat {
         this._renderData = data;
 
         this.renderArray = data.flatMap(d => d.children);
-        if (this.renderArray.length > 0) {
-            this.activeItem = this.renderArray[0];
+        this.activeItem = this.renderArray[0] ?? null;
+        if (this.activeItem) {
             const activeEle = this.getItemElement(this.activeItem);
             if (activeEle)
                 this.activeEleScrollIntoView(activeEle);
@@ -99,7 +94,8 @@ export class ParagraphQuickInsertMenu extends BaseScrollFloat {
 
             const { text, domNode } = block;
             const wholeParagraph = checkQuickInsert(text);
-            this._inlineBlank = wholeParagraph ? null : inlineBlankQuery(block);
+            const cursor = wholeParagraph ? null : block.getCursor();
+            this._inlineBlank = cursor?.isCollapsed ? inlineBlankQuery(text, cursor.start.offset) : null;
             const needToShowQuickInsert = wholeParagraph || this._inlineBlank !== null;
             const needToShowPlaceholder = wholeParagraph && checkShowPlaceholder(text);
             const drawingQuery = isKnownDrawingQuery(text);
@@ -173,6 +169,8 @@ export class ParagraphQuickInsertMenu extends BaseScrollFloat {
     }
 
     override step(direction: 'previous' | 'next') {
+        if (!this.renderArray.length)
+            return;
         this.container!.classList.add('mu-keyboard-navigation');
         super.step(direction);
     }
@@ -181,8 +179,15 @@ export class ParagraphQuickInsertMenu extends BaseScrollFloat {
         if (this.status)
             this._drawingTrace?.('menu-hidden');
         this._drawingTrace = undefined;
+        this._selectSource = undefined;
         this.container!.classList.remove('mu-keyboard-navigation');
         super.hide();
+    }
+
+    showForSource(reference: ReferenceElement, text: string, context: IQuickInsertContext, select: (label: string) => void) {
+        this._selectSource = select;
+        this.show(reference);
+        this._search(text, context);
     }
 
     render() {
@@ -244,20 +249,29 @@ export class ParagraphQuickInsertMenu extends BaseScrollFloat {
         this.oldVNode = vnode;
     }
 
-    private _search(text: string) {
+    private _getBlockContext(): IQuickInsertContext {
         const { muya, _block: block } = this;
+        const topLevel = !!block?.parent?.parent?.isScrollPage;
+        return {
+            topLevel,
+            frontMatter: muya.options.frontMatter && topLevel && !block?.parent?.prev,
+            inline: this._inlineBlank !== null,
+            drawingTitle: muya.options.embeddedDrawing?.quickInsert?.title(),
+        };
+    }
+
+    private _search(text: string, { topLevel, frontMatter, inline, drawingTitle } = this._getBlockContext()) {
+        const { muya } = this;
         const { i18n } = muya;
-        const canInsertFrontMatter = checkCanInsertFrontMatter(muya, block!);
         const menuConfig = deepClone(MENU_CONFIG);
-        const drawing = muya.options.embeddedDrawing?.quickInsert;
-        if (drawing) {
+        if (drawingTitle) {
             menuConfig.find(menu => menu.name === 'diagrams')?.children.push({
                 ...DRAWING_INSERT_ITEM,
-                title: drawing.title(),
+                title: drawingTitle,
             });
         }
 
-        if (!canInsertFrontMatter) {
+        if (!frontMatter) {
             menuConfig
                 .find(menu => menu.name === 'basic blocks')
                 ?.children
@@ -266,16 +280,16 @@ export class ParagraphQuickInsertMenu extends BaseScrollFloat {
 
         for (const menu of menuConfig) {
             menu.children = menu.children.filter(({ label }) => {
-                if (this._inlineBlank)
+                if (inline)
                     return label === 'inline-blank';
                 if (!canInsertLabel(label, muya))
                     return false;
-                return !(label.startsWith('github-alert ') || label === 'content-tabs' || label === 'fold-block') || block?.parent?.parent?.isScrollPage;
+                return !(label.startsWith('github-alert ') || label === 'content-tabs' || label === 'fold-block') || topLevel;
             });
         }
         const availableMenus = menuConfig.filter(menu => menu.children.length);
         let result = availableMenus;
-        if (text !== '' && !this._inlineBlank) {
+        if (text !== '' && !inline) {
             result = [];
 
             for (const menu of availableMenus) {
@@ -309,7 +323,16 @@ export class ParagraphQuickInsertMenu extends BaseScrollFloat {
         this.render();
     }
 
-    override selectItem({ label }: IQuickInsertMenuItem['children'][number]) {
+    override selectItem(item: IQuickInsertMenuItem['children'][number] | null) {
+        if (!item || !this.renderArray.includes(item))
+            return;
+        const { label } = item;
+        if (this._selectSource) {
+            const select = this._selectSource;
+            this.hide();
+            select(label);
+            return;
+        }
         const { _block: block, muya } = this;
         if (label === 'inline-blank' && block) {
             const range = this._inlineBlank;
@@ -368,7 +391,9 @@ export class ParagraphQuickInsertMenu extends BaseScrollFloat {
         }, trace);
     }
 
-    getItemElement(item: IQuickInsertMenuItem['children'][number]) {
+    getItemElement(item: IQuickInsertMenuItem['children'][number] | undefined) {
+        if (!item)
+            return null;
         const { label } = item;
 
         return query<HTMLElement>(`[data-label="${label}"]`, this.scrollElement!);

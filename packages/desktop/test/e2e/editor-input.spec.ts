@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Locator, Page } from 'playwright'
+import type CodeMirror from 'codemirror'
+import { readFile } from 'node:fs/promises'
 import {
+  clickMenuById,
   launchElectron,
   launchWithMarkdown,
   getMarkdownContent,
@@ -9,7 +12,8 @@ import {
   typeIntoEditor,
   placeCaretInEditor,
   setSourceMarkdown,
-  sendIpcToRenderer
+  sendIpcToRenderer,
+  expectNoRendererErrors
 } from './helpers'
 
 test.describe('Editor input and source-mode roundtrip', () => {
@@ -75,6 +79,111 @@ test('an input box uses the prose font and lets the caret move out after typing'
     await app.close()
   }
 })
+
+test('split source opens the slash menu and inserts the chosen block into the preview', async() => {
+  const { app, page } = await launchWithMarkdown('# Original\n\n', {
+    preferences: { language: 'en', editorLayout: 'split', splitSourcePosition: 'right' },
+    suppressErrorDialog: true
+  })
+  const source = page.locator('.source-code .CodeMirror')
+  const preview = page.getByRole('region', { name: 'Markdown preview' })
+  const menu = page.locator('.mu-float-wrapper:has(> .mu-quick-insert)').last()
+  const tablePicker = page.locator('.mu-float-wrapper:has(> .mu-table-picker)').last()
+
+  try {
+    await expect(preview.getByRole('heading', { name: 'Original' })).toBeVisible()
+    await source.evaluate(el => {
+      const cm = (el as Element & { CodeMirror?: CodeMirror.Editor }).CodeMirror
+      if (!cm) throw new Error('Source editor was not initialized')
+      cm.focus()
+      cm.setCursor(cm.lastLine(), 0)
+    })
+    await page.keyboard.type('/')
+    await expect(menu).toHaveCSS('opacity', '1')
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCSS('opacity', '0')
+    await page.keyboard.type('heading')
+    await expect(menu).toHaveCSS('opacity', '1')
+    await expect(menu.locator('.item.active')).toHaveAttribute('data-label', 'atx-heading 1')
+    await page.keyboard.press('ArrowDown')
+    await expect(menu.locator('.item.active')).toHaveAttribute('data-label', 'atx-heading 2')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('Inserted heading')
+    await expect(preview.getByRole('heading', { name: 'Inserted heading', level: 2 })).toBeVisible()
+    await expect(menu).toHaveCSS('opacity', '0')
+
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('/table')
+    await expect(menu).toHaveCSS('opacity', '1')
+    await menu.locator('[data-label="table"]').click()
+    await expect(tablePicker).toHaveCSS('opacity', '1')
+    await tablePicker.locator('.mu-table-picker-cell[data-row="2"][data-column="1"]').click()
+    await expect(preview.locator('table tr')).toHaveCount(3)
+    await expect(preview.locator('table tr').first().locator('td')).toHaveCount(2)
+    await sendIpcToRenderer(app, 'mt::editor-edit-action', 'undo')
+    await expect(preview.getByText('/table', { exact: true })).toBeVisible()
+
+    await source.evaluate(el => {
+      const cm = (el as Element & { CodeMirror?: CodeMirror.Editor }).CodeMirror
+      if (!cm) throw new Error('Source editor was not initialized')
+      cm.setValue('```\n\n```')
+      cm.focus()
+      cm.setCursor(1, 0)
+    })
+    await page.keyboard.type('/heading')
+    await expect(preview.locator('pre').first()).toContainText('/heading')
+    await expect(menu).toHaveCSS('opacity', '0')
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+for (const { label, newline, trailingParagraphs } of [
+  { label: 'LF', newline: '\n', trailingParagraphs: 0 },
+  { label: 'CRLF', newline: '\r\n', trailingParagraphs: 0 },
+  { label: 'a partially rendered document', newline: '\n', trailingParagraphs: 8000 }
+]) {
+  test(`saving ${label} preserves the caret and empty paragraphs`, async() => {
+    const tail = `Other paragraph${newline}` + `${newline}A paragraph beyond the first screen.${newline}`.repeat(trailingParagraphs)
+    const { app, page, filePath } = await launchWithMarkdown(`Alpha beta${newline}${newline}${tail}`, {
+      preferences: { autoSave: false },
+      windowLayout: { tabBarMode: 'visible' }
+    })
+    try {
+      const editor = page.locator('.editor-component')
+      const paragraphs = editor.locator('.mu-paragraph-content')
+      const tab = page.locator('.editor-tabs li').filter({ hasText: 'note.md' })
+      await expect(paragraphs.nth(1)).toHaveText('Other paragraph')
+      if (trailingParagraphs) await expect(editor).toHaveAttribute('data-virtual-document', '')
+      await placeCaretInEditor(page)
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Enter')
+      await page.keyboard.insertText('Middle text')
+      await page.keyboard.press('ArrowLeft')
+      await page.keyboard.press('ArrowLeft')
+      await expect(tab).toHaveClass(/unsaved/)
+
+      const save = async(middle: string) => {
+        await clickMenuById(app, 'fileSaveMenuItem')
+        const expected = ['Alpha beta', '', '', '', middle, '', tail].join(newline)
+        await expect.poll(() => readFile(filePath, 'utf8')).toBe(expected)
+        await expect(tab).not.toHaveClass(/unsaved/)
+        await expect(editor).toHaveAttribute('contenteditable', 'true')
+        await expect(paragraphs.nth(1)).toHaveText('')
+        await expect(paragraphs.nth(2)).toHaveText(middle)
+        await expect(paragraphs.nth(3)).toHaveText('Other paragraph')
+      }
+
+      await save('Middle text')
+      await page.keyboard.insertText('!')
+      await save('Middle te!xt')
+    } finally {
+      await app.close()
+    }
+  })
+}
 
 for (const suffix of ['', '已有正文']) {
   test(`composing after closed bold uses the paragraph style ${suffix ? 'before existing text' : 'at paragraph end'}`, async() => {
