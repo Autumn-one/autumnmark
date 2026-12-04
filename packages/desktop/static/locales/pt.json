@@ -16,6 +16,7 @@
     "replacementScan": "A pesquisar no documento… {percent}%",
     "replacementApply": "A aplicar substituições…",
     "editLimit": "Salve as alterações pendentes antes de adicionar mais texto.",
+    "singleEditLimit": "Essa alteração é grande demais para ser salva em um rascunho de recuperação. Faça uma alteração menor e tente novamente.",
     "reopen": "O arquivo foi alterado no disco. Abra-o novamente para carregar a versão atual.",
     "exportLimit": "O documento é grande demais para o formato de exportação ou impressão selecionado."
   },

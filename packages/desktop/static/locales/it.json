@@ -16,6 +16,7 @@
     "replacementScan": "Ricerca nel documento… {percent}%",
     "replacementApply": "Applicazione delle sostituzioni…",
     "editLimit": "Salva le modifiche in sospeso prima di aggiungere altro testo.",
+    "singleEditLimit": "Questa modifica è troppo grande per essere salvata in una bozza di recupero. Riduci la portata della modifica e riprova.",
     "reopen": "Il file è cambiato sul disco. Riaprilo per caricare la versione corrente.",
     "exportLimit": "Il documento è troppo grande per il formato di esportazione o stampa selezionato."
   },

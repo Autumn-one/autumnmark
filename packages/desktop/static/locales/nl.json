@@ -16,6 +16,7 @@
     "replacementScan": "Document doorzoeken… {percent}%",
     "replacementApply": "Vervangingen toepassen…",
     "editLimit": "Sla de openstaande wijzigingen op voordat je meer tekst toevoegt.",
+    "singleEditLimit": "Deze wijziging is te groot om in een hersteldocument op te slaan. Maak een kleinere wijziging en probeer het opnieuw.",
     "reopen": "Het bestand op schijf is gewijzigd. Open het opnieuw om de huidige versie te laden.",
     "exportLimit": "Het document is te groot voor de gekozen export- of afdrukindeling."
   },

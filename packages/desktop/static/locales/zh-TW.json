@@ -16,6 +16,7 @@
     "replacementScan": "正在掃描全文… {percent}%",
     "replacementApply": "正在套用取代…",
     "editLimit": "請先儲存現有變更，再繼續新增文字。",
+    "singleEditLimit": "這次變更過大，無法寫入復原草稿。請縮小編輯範圍後再試一次。",
     "reopen": "磁碟上的檔案已變更。請重新開啟以載入目前版本。",
     "exportLimit": "文件過大，無法依選取的格式匯出或列印。"
   },

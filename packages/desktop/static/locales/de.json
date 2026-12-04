@@ -16,6 +16,7 @@
     "replacementScan": "Dokument wird durchsucht… {percent} %",
     "replacementApply": "Ersetzungen werden angewendet…",
     "editLimit": "Speichere die ausstehenden Änderungen, bevor du weiteren Text hinzufügst.",
+    "singleEditLimit": "Diese Änderung ist zu groß für den Wiederherstellungsentwurf. Verkleinere die Änderung und versuche es erneut.",
     "reopen": "Die Datei wurde auf dem Datenträger geändert. Öffne sie erneut, um den aktuellen Stand zu laden.",
     "exportLimit": "Das Dokument ist für das gewählte Export- oder Druckformat zu groß."
   },

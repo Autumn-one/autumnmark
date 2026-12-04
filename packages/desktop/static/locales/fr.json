@@ -16,6 +16,7 @@
     "replacementScan": "Recherche dans le document… {percent} %",
     "replacementApply": "Application des remplacements…",
     "editLimit": "Enregistrez les modifications en cours avant de continuer à ajouter du texte.",
+    "singleEditLimit": "Cette modification est trop volumineuse pour être enregistrée dans un brouillon de récupération. Limitez la taille de la modification et réessayez.",
     "reopen": "Le fichier a changé sur le disque. Rouvrez-le pour charger la version actuelle.",
     "exportLimit": "Le document est trop volumineux pour le format d’exportation ou d’impression choisi."
   },

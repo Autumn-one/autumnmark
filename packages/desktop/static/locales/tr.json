@@ -16,6 +16,7 @@
     "replacementScan": "Belge taranıyor… %{percent}",
     "replacementApply": "Değişiklikler uygulanıyor…",
     "editLimit": "Daha fazla metin eklemeden önce bekleyen değişiklikleri kaydedin.",
+    "singleEditLimit": "Bu değişiklik kurtarma taslağına kaydedilemeyecek kadar büyük. Daha küçük bir değişiklik yapıp yeniden deneyin.",
     "reopen": "Diskteki dosya değişti. Geçerli sürümü yüklemek için dosyayı yeniden açın.",
     "exportLimit": "Belge, seçilen dışa aktarma veya yazdırma biçimi için çok büyük."
   },

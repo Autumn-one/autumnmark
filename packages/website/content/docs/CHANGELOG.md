@@ -1,4 +1,4 @@
-## AutumnMark 0.25.21
+## AutumnMark 0.25.22
 
 - Continue scrolling after the next part of a large document loads. AutumnMark prepares nearby content ahead of the scroll and applies wheel movement held at the edge.
 - Type and paste across file page boundaries, even when the insertion is larger than a single page. Local edits remain undoable and can be saved without making a full-document undo copy.
