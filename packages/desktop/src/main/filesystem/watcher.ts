@@ -6,15 +6,14 @@ import { exists } from 'common/filesystem'
 import { hasMarkdownExtension, checkPathExcludePattern } from 'common/filesystem/paths'
 import { isDrawingPath } from '@shared/drawing'
 import { getUniqueId } from '../utils'
-import { loadMarkdownFile } from '../filesystem/markdown'
+import type { loadMarkdownFile } from '../filesystem/markdown'
 import { isLinux, isOsx } from '../config'
 import type { BrowserWindow } from 'electron'
-import type { LineEnding } from '@shared/types/files'
 import type Preference from '../preferences'
 import type { ProjectRootWatch } from '@shared/types/project'
-import { probeLargeMarkdown } from './largeFile'
+import type { probeLargeMarkdown } from './largeFile'
 export interface FileWatchChange {
-  type: string
+  type: 'add' | 'change' | 'unlink'
   change: {
     pathname: string
     data?: Awaited<ReturnType<typeof loadMarkdownFile>>
@@ -38,13 +37,6 @@ type WatchType = 'dir' | 'file'
 
 export const isUncPath = (pathname: string): boolean =>
   /^(?:\\\\|\/\/)[^\\/]+[\\/][^\\/]+/.test(pathname)
-
-interface IgnoreEntry {
-  windowId: number
-  pathname: string
-  duration: number
-  start: Date
-}
 
 interface WatcherEntry {
   win: BrowserWindow
@@ -74,117 +66,37 @@ const isLatestRead = (
   sequence: number
 ): boolean => readSequences.get(win)?.get(`${type}:${pathname}`) === sequence
 
-const add = async(
-  win: BrowserWindow,
-  pathname: string,
-  type: WatchType,
-  endOfLine: LineEnding,
-  autoGuessEncoding: boolean,
-  trimTrailingNewline: number,
-  autoNormalizeLineEndings: boolean,
-  emit: WatchEmit
-): Promise<void> => {
-  const sequence = nextRead(win, pathname, type)
+const add = async(win: BrowserWindow, pathname: string, emit: WatchEmit): Promise<void> => {
+  const sequence = nextRead(win, pathname, 'dir')
   const stats = await fsPromises.stat(pathname)
-  const birthTime = stats.birthtime
-  const mtimeMs = stats.mtimeMs
   const isMarkdown = hasMarkdownExtension(pathname)
   if (!isMarkdown && !isDrawingPath(pathname)) return
-  const file: {
-    pathname: string
-    name: string
-    isFile: boolean
-    isDirectory: boolean
-    birthTime: Date
-    mtimeMs: number
-    isMarkdown: boolean
-    data?: Awaited<ReturnType<typeof loadMarkdownFile>>
-    buffer?: NonNullable<Awaited<ReturnType<typeof probeLargeMarkdown>>>
-  } = {
-    pathname,
-    name: path.basename(pathname),
-    isFile: true,
-    isDirectory: false,
-    birthTime,
-    mtimeMs,
-    isMarkdown
-  }
-  if (type === 'file') {
-    try {
-      file.buffer = isMarkdown ? (await probeLargeMarkdown(pathname, false, autoGuessEncoding)) ?? undefined : undefined
-      if (!file.buffer)
-        file.data = await loadMarkdownFile(pathname, endOfLine, autoGuessEncoding, trimTrailingNewline, autoNormalizeLineEndings)
-    } catch (err) {
-      emit('mt::show-notification', {
-        title: 'Watcher I/O error',
-        type: 'error',
-        message: err instanceof Error ? err.message : String(err)
-      })
-      return
+  if (!isLatestRead(win, pathname, 'dir', sequence)) return
+  emit('mt::update-object-tree', {
+    type: 'add',
+    change: {
+      pathname,
+      name: path.basename(pathname),
+      isFile: true,
+      isDirectory: false,
+      birthTime: stats.birthtime,
+      mtimeMs: stats.mtimeMs,
+      isMarkdown
     }
-  }
-  if (!isLatestRead(win, pathname, type, sequence)) return
-  emit(EVENT_NAME[type], { type: 'add', change: file })
+  })
 }
 
 const unlink = (win: BrowserWindow, pathname: string, type: WatchType, emit: WatchEmit): void => {
   nextRead(win, pathname, type)
-  const file = { pathname }
-  emit(EVENT_NAME[type], {
-    type: 'unlink',
-    change: file
-  })
+  emit(EVENT_NAME[type], { type: 'unlink', change: { pathname } })
 }
 
-const change = async(
-  win: BrowserWindow,
-  pathname: string,
-  type: WatchType,
-  endOfLine: LineEnding,
-  autoGuessEncoding: boolean,
-  trimTrailingNewline: number,
-  autoNormalizeLineEndings: boolean,
-  emit: WatchEmit
-): Promise<void> => {
-  const sequence = nextRead(win, pathname, type)
-  if (type === 'dir') {
-    // Only send mtimeMs so the sidebar can re-sort; skip loading file content.
-    try {
-      const stats = await fsPromises.stat(pathname)
-      emit('mt::update-object-tree', {
-        type: 'change',
-        change: { pathname, mtimeMs: stats.mtimeMs }
-      })
-    } catch {
-      // File may have been deleted between the event and the stat; ignore.
-    }
-    return
-  }
-
-  const isMarkdown = hasMarkdownExtension(pathname)
-  if (isMarkdown || isDrawingPath(pathname)) {
-    try {
-      const stats = await fsPromises.stat(pathname)
-      const buffer = isMarkdown ? (await probeLargeMarkdown(pathname, false, autoGuessEncoding)) ?? undefined : undefined
-      const data = buffer
-        ? undefined
-        : await loadMarkdownFile(pathname, endOfLine, autoGuessEncoding, trimTrailingNewline, autoNormalizeLineEndings)
-      const file = { pathname, data, buffer, mtimeMs: stats.mtimeMs }
-      if (!isLatestRead(win, pathname, type, sequence)) return
-      emit('mt::update-file', {
-        type: 'change',
-        change: file
-      })
-    } catch (err) {
-      if (type === 'file') {
-        emit('mt::show-notification', {
-          title: 'Watcher I/O error',
-          type: 'error',
-          message: err instanceof Error ? err.message : String(err)
-        })
-      }
-    }
-  }
+const change = async(pathname: string, emit: WatchEmit): Promise<void> => {
+  const stats = await fsPromises.stat(pathname).catch(() => null)
+  if (stats) emit('mt::update-object-tree', {
+    type: 'change',
+    change: { pathname, mtimeMs: stats.mtimeMs }
+  })
 }
 
 const addDir = (win: BrowserWindow, pathname: string, type: WatchType, emit: WatchEmit): void => {
@@ -219,16 +131,14 @@ const unlinkDir = (win: BrowserWindow, pathname: string, type: WatchType, emit: 
 
 class Watcher {
   private _preferences: Preference
-  private _ignoreChangeEvents: IgnoreEntry[]
   private readonly _fileDeletionBarriers = new Set<{ windowId: number; pathnames: readonly string[] }>()
   watchers: Record<string, WatcherEntry>
 
   constructor(
     preferences: Preference,
-    private readonly _onFileChange?: (win: BrowserWindow, change: FileWatchChange) => void
+    private readonly _onFileChange?: (win: BrowserWindow, change: FileWatchChange, isCurrent?: () => boolean) => void
   ) {
     this._preferences = preferences
-    this._ignoreChangeEvents = []
     this.watchers = {}
   }
 
@@ -350,11 +260,13 @@ class Watcher {
     let renameTimer: NodeJS.Timeout | null = null
 
     const handleFileEvent = async(pathname: string, event: 'add' | 'change'): Promise<void> => {
-      if (disposed || await this._shouldIgnoreEvent(win.id, pathname, type, usePolling)) return
-      const { autoGuessEncoding = true, trimTrailingNewline = 2, autoNormalizeLineEndings = false } = this._preferences.getAll()
-      await (event === 'add' ? add : change)(win, pathname, type,
-        this._preferences.getPreferredEol() as LineEnding,
-        autoGuessEncoding, trimTrailingNewline, autoNormalizeLineEndings, emit)
+      if (disposed) return
+      if (type === 'file') {
+        const sequence = nextRead(win, pathname, type)
+        this._onFileChange?.(win, { type: event, change: { pathname } },
+          () => !disposed && !win.isDestroyed?.() && isLatestRead(win, pathname, type, sequence))
+      } else if (event === 'add') await add(win, pathname, emit)
+      else await change(pathname, emit)
     }
     watcher
       .on('add', (pathname: string) => read(handleFileEvent(pathname, 'add')))
@@ -463,66 +375,6 @@ class Watcher {
   close(): void {
     Object.keys(this.watchers).forEach((id) => this.watchers[id].close())
     this.watchers = {}
-    this._ignoreChangeEvents = []
-  }
-
-  /**
-   * Ignore the next changed event within a certain time for the current file
-   * and window. Only valid for files and "add"/"change" events.
-   */
-  ignoreChangedEvent(
-    windowId: number,
-    pathname: string,
-    duration: number = WATCHER_STABILITY_THRESHOLD + WATCHER_STABILITY_POLL_INTERVAL * 2
-  ): void {
-    this._ignoreChangeEvents.push({ windowId, pathname, duration, start: new Date() })
-  }
-
-  /**
-   * Check whether we should ignore the current event because the file may be
-   * changed from MarkText itself.
-   */
-  async _shouldIgnoreEvent(
-    winId: number,
-    pathname: string,
-    type: WatchType,
-    usePolling: boolean
-  ): Promise<boolean> {
-    if (type === 'file') {
-      const { _ignoreChangeEvents } = this
-      const currentTime = new Date()
-      for (let i = 0; i < _ignoreChangeEvents.length; ++i) {
-        const { windowId, pathname: pathToIgnore, start, duration } = _ignoreChangeEvents[i]
-        if (windowId === winId && pathToIgnore === pathname) {
-          _ignoreChangeEvents.splice(i, 1)
-          --i
-
-          // Modification origin is the editor and we should ignore the event.
-          if (currentTime.getTime() - start.getTime() < duration) {
-            return true
-          }
-
-          // Try to catch cloud drives that emit the change event not
-          // immediately or re-sync the change (GH#3044).
-          if (!usePolling) {
-            try {
-              const fileInfo = await fsPromises.stat(pathname)
-              if (fileInfo.mtime.getTime() - start.getTime() < duration) {
-                if (globalThis.MARKTEXT_DEBUG_VERBOSE >= 3) {
-                  console.log(
-                    `Ignoring file event after "stat": current="${currentTime.toISOString()}", start="${start.toISOString()}", file="${fileInfo.mtime.toISOString()}".`
-                  )
-                }
-                return true
-              }
-            } catch (error) {
-              console.error('Failed to "stat" file to determine modification time:', error)
-            }
-          }
-        }
-      }
-    }
-    return false
   }
 }
 

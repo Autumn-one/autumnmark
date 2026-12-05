@@ -2,10 +2,7 @@ import { app, BrowserWindow, ipcMain } from 'electron'
 import type { BrowserWindow as IBrowserWindow } from 'electron'
 import log from 'electron-log'
 import { TypedEmitter } from '@shared/types/typedEmitter'
-import Watcher, {
-  WATCHER_STABILITY_THRESHOLD,
-  WATCHER_STABILITY_POLL_INTERVAL
-} from '../filesystem/watcher'
+import Watcher from '../filesystem/watcher'
 import { onInternalChannel } from '../utils/internalIpc'
 import type BaseWindow from '../windows/base'
 import type Preference from '../preferences'
@@ -63,7 +60,7 @@ class WindowActivityList {
 /** Active-window changes carry the new window ID, or null when none is active. */
 export interface WindowManagerEvents {
   activeWindowChanged: [windowId: number | null]
-  fileChanged: [windowId: number, change: FileWatchChange]
+  fileChanged: [windowId: number, change: FileWatchChange, isCurrent?: () => boolean]
 }
 
 interface AppMenuLike {
@@ -94,8 +91,8 @@ class WindowManager extends TypedEmitter<WindowManagerEvents> {
     this._windowActivity = new WindowActivityList()
 
     // TODO(need::refactor): Please see #1035.
-    this._watcher = new Watcher(preferences, (win, change) => {
-      this.emit('fileChanged', win.id, change)
+    this._watcher = new Watcher(preferences, (win, change, isCurrent) => {
+      this.emit('fileChanged', win.id, change, isCurrent)
     })
 
     this._listenForIpcMain()
@@ -412,12 +409,6 @@ class WindowManager extends TypedEmitter<WindowManagerEvents> {
         editor.changeOpenedFilePath(pathname, oldPathname)
       }
     )
-
-    onInternalChannel('window-file-saved', (windowId: number, pathname: string) => {
-      // A changed event is emitted earliest after the stability threshold.
-      const duration = WATCHER_STABILITY_THRESHOLD + WATCHER_STABILITY_POLL_INTERVAL * 2
-      this._watcher.ignoreChangedEvent(windowId, pathname, duration)
-    })
 
     onInternalChannel('window-close-by-id', (id: number) => {
       this.forceCloseById(id)
