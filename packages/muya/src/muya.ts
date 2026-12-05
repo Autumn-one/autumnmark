@@ -174,14 +174,23 @@ export class Muya {
 
     private _uiPlugins: Record<string, unknown> = {};
     private _documentUpdateDepth = 0;
+    private _editingLocked = false;
     private _cancelReadingLink: () => void;
 
     get isReadOnly(): boolean {
         return this.options.readOnly;
     }
 
+    get isEditingLocked(): boolean {
+        return this._editingLocked;
+    }
+
+    get isEditable(): boolean {
+        return !this.isReadOnly && !this.isEditingLocked;
+    }
+
     get canMutate() {
-        return !this.isReadOnly || this._documentUpdateDepth > 0;
+        return this.isEditable || this._documentUpdateDepth > 0;
     }
 
     isBlockInDocument(block: Nullable<Content | Parent>): boolean {
@@ -197,6 +206,15 @@ export class Muya {
         finally {
             this._documentUpdateDepth--;
         }
+    }
+
+    /** Pause input during host writes without switching the document to reading mode. */
+    setEditingLocked(locked: boolean): void {
+        if (locked === this._editingLocked)
+            return;
+        this.flush();
+        this._editingLocked = locked;
+        this._syncEditableContents(false, true);
     }
 
     setReadOnly(readOnly: boolean) {
@@ -234,14 +252,21 @@ export class Muya {
 
     private _refreshReadingPresentation(modeChanged = false, refreshBlocks = true): void {
         const { domNode, isReadOnly } = this;
-        const contentEditable = String(!isReadOnly);
-        // Reassigning editability on a connected tree makes Chromium revisit every descendant (#5860).
-        if (domNode.contentEditable !== contentEditable)
-            domNode.contentEditable = contentEditable;
         domNode.classList.toggle('mu-read-only', isReadOnly);
         domNode.setAttribute('tabindex', '0');
         domNode.setAttribute('role', isReadOnly ? 'document' : 'textbox');
         domNode.setAttribute('aria-label', this.i18n.t(isReadOnly ? 'Read-only document' : 'Document'));
+        this._syncEditableContents(modeChanged, refreshBlocks);
+        if (isReadOnly && refreshBlocks)
+            prepareReadingLinks(domNode);
+    }
+
+    private _syncEditableContents(modeChanged: boolean, refreshBlocks: boolean): void {
+        const { domNode, isReadOnly } = this;
+        const contentEditable = String(this.isEditable);
+        // Reassigning editability on a connected tree makes Chromium revisit every descendant (#5860).
+        if (domNode.contentEditable !== contentEditable)
+            domNode.contentEditable = contentEditable;
         if (!refreshBlocks)
             return;
         this.editor.scrollPage?.breadthFirstTraverse((node) => {
@@ -256,8 +281,6 @@ export class Muya {
                     node.update({});
             }
         });
-        if (isReadOnly)
-            prepareReadingLinks(domNode);
     }
 
     private _bindFocusBlurEvents() {

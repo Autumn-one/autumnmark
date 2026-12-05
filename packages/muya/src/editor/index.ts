@@ -411,18 +411,18 @@ export class Editor {
             if (!this._isContentEvent(event))
                 return;
             // Browser rich-text commands must not mutate DOM outside the document model.
-            if (event instanceof InputEvent && event.inputType.startsWith('format')) {
+            if (!this._muya.isEditable || (event instanceof InputEvent && event.inputType.startsWith('format'))) {
                 event.preventDefault();
                 return;
             }
-            if (this._muya.isReadOnly || this._isComposing)
+            if (this._isComposing)
                 return;
             this.transactions.flush();
             this._inputSelection = this.selection.getSelectionState();
         }, true);
 
         const eventHandler = (event: Event) => {
-            if (this._muya.isReadOnly)
+            if (!this._muya.isEditable)
                 return;
             if (!this._isContentEvent(event))
                 return;

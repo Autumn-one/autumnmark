@@ -363,6 +363,14 @@ const editor = shallowRef<Muya | null>(null)
 const editorSearch = ref<InstanceType<typeof EditorSearch> | null>(null)
 const replacementProgress = shallowRef<BufferedReplacementProgress>()
 const documentSearch = shallowRef<DocumentSearchStatus>()
+const syncViewportEditingLock = (muya: Muya, file: IFileState | null) => {
+  const locked = !!file && usesMarkdownViewport(file) && (!!file.largeFileSaving || !!file.bufferedHistoryRebasing)
+  if (locked === muya.isEditingLocked) return
+  // Chromium may move the caret when contenteditable changes on an ancestor.
+  const selection = !muya.isReadOnly && muya.hasFocus() ? muya.getSelectionState() : null
+  muya.setEditingLocked(locked)
+  if (selection) muya.setSelection(selection, { preventScroll: true })
+}
 const useDocumentSearch = computed(() => usesMarkdownViewport(currentFile.value) &&
   currentFile.value?.bufferedViewportPartial !== false)
 const largeViewport = new LargeFileViewport({
@@ -375,7 +383,8 @@ const largeViewport = new LargeFileViewport({
       const sameDocument = renderedDocumentId === file.id
       const freshDraft = file.bufferedMemory && !file.pathname && !file.readOnly && !sameDocument
       muya.bindActiveDocument(file.id, markdown, documentContextFor(file.id, file.pathname))
-      muya.setReadOnly(file.readOnly || !!file.largeFileSaving || !!file.bufferedHistoryRebasing)
+      muya.setReadOnly(file.readOnly)
+      syncViewportEditingLock(muya, file)
       muya.setViewportSuspended(false)
       muya.updateViewportContent(state, overlap, outside)
       muya.domNode.style.visibility = 'visible'
@@ -451,18 +460,11 @@ watch(
   },
   { flush: 'sync' }
 )
-watch(() => [currentFile.value?.readOnly, currentFile.value?.largeFileSaving, currentFile.value?.bufferedHistoryRebasing], () => {
-  const file = currentFile.value
-  const muya = editor.value
-  if (muya && file && usesMarkdownViewport(file)) {
-    const readOnly = file.readOnly || !!file.largeFileSaving || !!file.bufferedHistoryRebasing
-    if (readOnly !== muya.isReadOnly) {
-      // Chromium can move the caret when the save lock changes contenteditable on its parent.
-      const selection = !file.readOnly && muya.hasFocus() ? muya.getSelectionState() : null
-      muya.setReadOnly(readOnly)
-      if (selection) muya.setSelection(selection, { preventScroll: true })
-    }
-  }
+watch(() => [
+  currentFile.value?.id, currentFile.value?.readOnly,
+  currentFile.value?.largeFileSaving, currentFile.value?.bufferedHistoryRebasing
+], () => {
+  if (editor.value) syncViewportEditingLock(editor.value, currentFile.value)
   largeViewport.flushHistoryActions()
 })
 watch(() => currentFile.value?.largeFileSaving, saving => largeViewport.onSavingChange(!!saving))
