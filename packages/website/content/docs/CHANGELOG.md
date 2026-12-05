@@ -1,3 +1,7 @@
+## AutumnMark 0.25.26
+
+- Keep the page and scroll position steady when saving at the bottom of a Markdown document.
+
 ## AutumnMark 0.25.25
 
 - Keep empty paragraphs between blocks of text when reopening a saved Markdown document.
