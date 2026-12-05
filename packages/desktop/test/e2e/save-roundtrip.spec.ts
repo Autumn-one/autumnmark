@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import type * as FileSystem from 'node:fs'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -66,7 +67,7 @@ test('save roundtrip waits for the save before classifying a watched write', asy
     await expect(dirtyTabs).toHaveCount(0)
 
     await app.evaluate((_electron, targetPath) => {
-      const fs = process.getBuiltinModule('fs') as typeof import('node:fs')
+      const fs = process.getBuiltinModule('fs') as typeof FileSystem
       const rename = fs.rename
       fs.rename = (source, destination, callback) => {
         rename(source, destination, (error) => {
