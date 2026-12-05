@@ -81,7 +81,7 @@ function sourceTokenOffsets(tokens: TLexedToken[], markdown: string): Map<TBlock
         // A mixed list can produce several root blocks that share the original token's raw text.
         const parts = token.type === 'list' ? token.items : [token];
         for (const part of parts) {
-            const raw = part.raw.trimEnd();
+            const raw = token.type === 'space' ? part.raw : part.raw.trimEnd();
             if (!raw)
                 continue;
             const start = markdown.indexOf(raw, end);
@@ -129,6 +129,14 @@ export class MarkdownToState {
 
         while (stack.length > 0) {
             const token = stack.pop()!;
+            if (token.type === 'space') {
+                const parent = parentStack[parentStack.length - 1]!;
+                const next = stack[stack.length - 1];
+                if (parent.at(-1)?.name === 'paragraph' && (next?.type === 'paragraph' || next?.type === 'text')) {
+                    this._appendEmptyParagraphs(parent, token.raw, parent === states ? offsets : undefined, tokenOffsets?.get(token));
+                }
+                continue;
+            }
             const before = states.length;
             if (CONTAINER_TOKEN_TYPES.has(token.type))
                 this._handleContainerToken(token, parentStack, stack);
@@ -141,6 +149,24 @@ export class MarkdownToState {
         if (states.length === 0)
             offsets?.push(0);
         return states.length ? states : [{ name: 'paragraph', text: '' }];
+    }
+
+    private _appendEmptyParagraphs(
+        parent: TState[],
+        raw: string,
+        offsets: Array<number | null> | undefined,
+        start: number | undefined,
+    ) {
+        // The first two line breaks separate the paragraphs. Muya writes two
+        // more per empty paragraph, with a single break left in some source files.
+        const lines = [...raw.matchAll(/\n/g)];
+        for (let i = 2; i < lines.length; i += 2) {
+            const singleBlankLine = i + 1 === lines.length;
+            parent.push(singleBlankLine
+                ? { name: 'paragraph', text: '', meta: { singleBlankLine: true } }
+                : { name: 'paragraph', text: '' });
+            offsets?.push(start === undefined ? null : start + lines[i - 1]!.index + 1);
+        }
     }
 
     private _pushReversed(stack: TBlockToken[], items: readonly TBlockToken[]) {
@@ -433,10 +459,6 @@ export class MarkdownToState {
                     text: value,
                 };
                 currentParent.push(state);
-                break;
-            }
-
-            case 'space': {
                 break;
             }
 

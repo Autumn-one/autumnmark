@@ -1,4 +1,4 @@
-import { chmod, link, mkdtemp, open, readFile, readdir, rm, stat, statfs, truncate, unlink, writeFile } from 'node:fs/promises'
+import { chmod, link, mkdtemp, open, readFile, readdir, rm, stat, statfs, truncate, unlink, utimes, writeFile } from 'node:fs/promises'
 import type * as FileSystemPromises from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -10,7 +10,7 @@ import { parseMarkdownWithSourceOffsets } from '@muyajs/core/state/markdownToSta
 import { ReferenceDefinitionIndex } from '@muyajs/core/inline/referenceDefinitions'
 import {
   BufferedMarkdownSyntax, bufferedDraftSnapshot, findInLargeFile, probeLargeMarkdown, readBufferedExportSnapshot, readLargeFilePage, readLargeFilePages,
-  readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, bufferedOffset, archiveBufferedRangeEdit
+  readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, bufferedOffset, archiveBufferedRangeEdit, matchesLargeFileBaseline
 } from 'main_renderer/filesystem/largeFile'
 import { readMarkdownSource } from 'main_renderer/filesystem/markdown'
 import {
@@ -75,6 +75,18 @@ describe('large-file pages', () => {
     }
     expect((await stat(pathname)).size).toBe(1024 ** 3)
   }, 20000)
+
+  it('reports source offsets for editable empty paragraphs between text blocks', () => {
+    const markdown = 'First\n\n\n\n\nSecond\n'
+    const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+    expect(state).toMatchObject([
+      { name: 'paragraph', text: 'First' },
+      { name: 'paragraph', text: '' },
+      { name: 'paragraph', text: '' },
+      { name: 'paragraph', text: 'Second' }
+    ])
+    expect(offsets).toEqual([0, 7, 9, 10])
+  })
 
   it('maps positions after large inline media and preserves payloads inside code', () => {
     const image = '![Image](data:image/png;base64,' + 'A'.repeat(12 * 1024 ** 2) + ')'
@@ -187,6 +199,21 @@ describe('large-file pages', () => {
     await writeFile(pathname, '# External revision\n')
     await expect(writeLargeFile(source, pathname, edits)).rejects.toThrow('changed on disk')
     expect(await readFile(pathname, 'utf8')).toBe('# External revision\n')
+  })
+
+  it('checks saved bytes when a file changes timestamps without changing size', async() => {
+    const markdown = 'Saved paragraph\n'
+    await writeFile(pathname, markdown)
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Missing document buffer')
+    const destination = path.join(directory, 'saved.md')
+    const { baseline } = await writeLargeFile({ pathname, ...info }, destination, '')
+    const written = await stat(destination)
+    await utimes(destination, written.atime, new Date(written.mtimeMs + 4000))
+    await expect(matchesLargeFileBaseline(destination, baseline)).resolves.toBe(true)
+
+    await writeFile(destination, 'Other paragraph\n')
+    await expect(matchesLargeFileBaseline(destination, baseline)).resolves.toBe(false)
   })
 
   it.skipIf(process.platform !== 'win32')('reads and saves after Windows changes only the metadata of a saved file', async() => {

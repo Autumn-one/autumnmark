@@ -188,7 +188,8 @@ export default class ExportMarkdown {
         indent: string,
         separation: TBlockSeparation,
     ) {
-        if (state.name !== 'frontmatter' && separation !== 'adjacent')
+        const singleBlankLine = state.name === 'paragraph' && !state.text && state.meta?.singleBlankLine;
+        if (state.name !== 'frontmatter' && separation !== 'adjacent' && !singleBlankLine)
             this._insertLineBreak(result, indent);
 
         switch (state.name) {

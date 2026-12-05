@@ -1,3 +1,8 @@
+## AutumnMark 0.25.23
+
+- Keep empty paragraphs between blocks of text when reopening a saved Markdown document.
+- Suppress file-change warnings caused by a save or by timestamp changes that leave the saved contents intact.
+
 ## AutumnMark 0.25.22
 
 - Continue scrolling after the next part of a large document loads. AutumnMark prepares nearby content ahead of the scroll and applies wheel movement held at the edge.

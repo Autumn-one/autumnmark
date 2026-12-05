@@ -1340,7 +1340,6 @@ export class SessionHost {
           editor?.changeOpenedFilePath(saved.resource.location.path, previousPath)
         else editor?.addToOpenedFiles(saved.resource.location.path)
         this._accessor.menu.addRecentlyUsedDocument(saved.resource.location.path, { buffered: saved.largeFile })
-        ipcMain.emit('window-file-saved', this._native(windowId).id, saved.resource.location.path)
       }
       const response: Extract<ManagedSaveResult, { status: 'saved' }> = {
         status: 'saved',
@@ -1577,20 +1576,63 @@ export class SessionHost {
     return result
   }
 
+  private _watchedDocument(windowId: string, pathname: string): DocumentSnapshot | undefined {
+    return this._owner().getWindow(windowId)?.documents.find(document =>
+      document.resource.kind === 'file' &&
+      (path.relative(document.resource.location.path, pathname) === '' ||
+        path.relative(document.resource.location.canonicalPath, pathname) === ''))
+  }
+
+  async observeWatchedFile(windowId: string, event: FileWatchChange, isCurrent?: () => boolean): Promise<void> {
+    if (event.type === 'unlink' || !isCurrent) {
+      await this.observeFile(windowId, event)
+      return
+    }
+
+    const { pathname } = event.change
+    const owner = this._owner()
+    const document = this._watchedDocument(windowId, pathname)
+    if (!document) return
+
+    const preferences = this._accessor.preferences
+    const { autoGuessEncoding, trimTrailingNewline, autoNormalizeLineEndings } = preferences.getAll()
+    // The write can be visible while the saved revision is still being committed.
+    // Read the current file when the save settles, so external changes still reach the tab.
+    while (isCurrent()) {
+      await owner.settlePendingSaves([document.id])
+      if (!isCurrent() || this._watchedDocument(windowId, pathname)?.id !== document.id) return
+      const baseline = owner.getDocumentBaseline(document.id)
+      const change: FileWatchChange['change'] = { pathname }
+      try {
+        if (document.largeFile)
+          change.buffer = await probeLargeMarkdown(pathname, false, autoGuessEncoding) ?? undefined
+        else
+          change.data = await loadMarkdownFile(pathname, preferences.getPreferredEol(), autoGuessEncoding,
+            trimTrailingNewline, autoNormalizeLineEndings)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
+        throw error
+      }
+      if (!isCurrent() || this._watchedDocument(windowId, pathname)?.id !== document.id) return
+      if (owner.hasPendingSave(document.id) ||
+        JSON.stringify(baseline) !== JSON.stringify(owner.getDocumentBaseline(document.id))) continue
+
+      const wasMissing = this._statuses.get(windowId)?.some(status => status.documentId === document.id && status.diskMissing)
+      const raw = change.data?.rawBaseline
+      if (!wasMissing && baseline?.exists && raw?.exists && raw.rawSha256 && raw.rawSha256 === baseline.rawSha256) return
+      const observed = { type: event.type, change }
+      await this.observeFile(windowId, observed, isCurrent)
+      if (!document.largeFile && isCurrent()) this._native(windowId).webContents.send('mt::update-file', observed)
+      return
+    }
+  }
+
   async observeFile(
     windowId: string,
-    payload: FileWatchChange
+    payload: FileWatchChange,
+    isCurrent = () => true
   ): Promise<void> {
-    const document = this._owner()
-      .getWindow(windowId)
-      ?.documents.find(
-        (document) =>
-          document.resource.kind === 'file' &&
-          (path.resolve(document.resource.location.path) ===
-            path.resolve(payload.change.pathname) ||
-            path.resolve(document.resource.location.canonicalPath) ===
-              path.resolve(payload.change.pathname))
-      )
+    const document = this._watchedDocument(windowId, payload.change.pathname)
     if (!document) return
     if (document.largeFile && payload.type !== 'unlink') {
       const buffer = payload.change.buffer
@@ -1603,7 +1645,9 @@ export class SessionHost {
           if (matches) return
         }
       }
+      if (!isCurrent()) return
       const snapshot = await this._requestCheckpoint(windowId)
+      if (!isCurrent() || this._owner().hasPendingSave(document.id)) return
       const current = snapshot.documents.find(file => file.id === document.id)
       if (!current) return
       if (buffer && current.content.kind !== 'disk') {
