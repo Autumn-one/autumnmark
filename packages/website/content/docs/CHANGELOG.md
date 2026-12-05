@@ -1,4 +1,4 @@
-## AutumnMark 0.25.24
+## AutumnMark 0.25.25
 
 - Keep empty paragraphs between blocks of text when reopening a saved Markdown document.
 - Suppress file-change warnings caused by a save or by timestamp changes that leave the saved contents intact.

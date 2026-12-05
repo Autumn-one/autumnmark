@@ -69,12 +69,12 @@ test('save roundtrip waits for the save before classifying a watched write', asy
     await app.evaluate((_electron, targetPath) => {
       const fs = process.getBuiltinModule('fs') as typeof FileSystem
       const rename = fs.rename
-      fs.rename = (source, destination, callback) => {
+      fs.rename = ((source, destination, callback) => {
         rename(source, destination, (error) => {
           if (error || String(destination).toLowerCase() !== targetPath.toLowerCase()) callback(error)
           else setTimeout(() => callback(null), 2600)
         })
-      }
+      }) as typeof rename
     }, pathname)
 
     await paragraph.click()
