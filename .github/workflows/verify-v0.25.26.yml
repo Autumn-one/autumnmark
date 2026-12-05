@@ -1,0 +1,25 @@
+name: Verify AutumnMark v0.25.26
+on:
+  push:
+    branches: [hotfix/v0.25.26-verify]
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Verify release code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24.14.1'
+          build-ced: 'true'
+
+      - name: Verify desktop code and unit tests
+        run: pnpm check && pnpm test:unit
+
+      - name: Test Muya content tabs and document switching
+        run: pnpm -C packages/muya test src/__tests__/contentTabs.spec.ts src/__tests__/setContent.spec.ts src/state/__tests__/contentTabs.spec.ts src/utils/__tests__/contentTabs.spec.ts
+      - name: Test Muya edit locks and clipboard handling
+        run: pnpm -C packages/muya test src/editor/__tests__/readOnly.spec.ts src/editor/__tests__/transactions.spec.ts src/clipboard/__tests__/copyParagraphNewlines.spec.ts
