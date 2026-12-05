@@ -820,7 +820,7 @@ export async function copyLargeFileRange(
 
 export async function writeLargeFile(
   source: LargeFileSource, destination: string, serialized: string, lineEnding?: LineEnding, verifyTarget?: () => Promise<void>
-): Promise<BufferedSaveProjection | undefined> {
+): Promise<{ baseline: LargeFileBaseline; projection?: BufferedSaveProjection }> {
   const edits = parseDraft(source, serialized).sort(([a], [b]) => a - b)
   const pageShifts: BufferedSaveProjection['pageShifts'] = []
   let canProject = true
