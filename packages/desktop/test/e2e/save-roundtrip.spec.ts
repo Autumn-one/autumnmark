@@ -1,0 +1,101 @@
+import { expect, test } from '@playwright/test'
+import type * as FileSystem from 'node:fs'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import {
+  clickMenuById,
+  expectNoRendererErrors,
+  launchElectron,
+  launchWithMarkdown,
+  waitForMenuReady
+} from './helpers'
+
+const options = { preferences: { language: 'en', autoSave: false }, suppressErrorDialog: true }
+const paragraphSelector = '.editor-component .mu-paragraph-content'
+
+test('save roundtrip keeps three empty paragraphs on reopen', async() => {
+  const first = await launchWithMarkdown('First\n\nSecond\n', options)
+  const separator = '\n'.repeat(8)
+  try {
+    const paragraphs = first.page.locator(paragraphSelector)
+    await paragraphs.first().click()
+    await first.page.keyboard.press('End')
+    for (let index = 0; index < 3; index++) await first.page.keyboard.press('Enter')
+    await expect(paragraphs).toHaveText(['First', '', '', '', 'Second'])
+    await clickMenuById(first.app, 'fileSaveMenuItem')
+    await expect.poll(() => readFile(first.filePath, 'utf8')).toBe('First' + separator + 'Second\n')
+    await expectNoRendererErrors(first.app)
+  } finally {
+    await first.app.close()
+  }
+
+  const reopened = await launchElectron([first.filePath], options)
+  try {
+    await waitForMenuReady(reopened.app)
+    const paragraphs = reopened.page.locator(paragraphSelector)
+    await expect(paragraphs).toHaveText(['First', '', '', '', 'Second'])
+    await paragraphs.first().click()
+    await reopened.page.keyboard.press('End')
+    await reopened.page.keyboard.insertText(' edited')
+    await clickMenuById(reopened.app, 'fileSaveMenuItem')
+    await expect.poll(() => readFile(first.filePath, 'utf8')).toBe('First edited' + separator + 'Second\n')
+    await expectNoRendererErrors(reopened.app)
+  } finally {
+    await reopened.app.close()
+  }
+})
+
+test('save roundtrip waits for the save before classifying a watched write', async() => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-watched-save-'))
+  const pathname = path.join(directory, 'document.md')
+  const { app, page } = await launchElectron([pathname], {
+    ...options,
+    preferences: { ...options.preferences, watcherUsePolling: true }
+  })
+  const diskText = () => readFile(pathname, 'utf8').catch(() => '')
+  const dirtyTabs = page.locator('.editor-tabs li.unsaved')
+  const notification = page.locator('.editor-notifications .msg')
+
+  try {
+    await waitForMenuReady(app)
+    const paragraph = page.locator(paragraphSelector).first()
+    await paragraph.click()
+    await page.keyboard.insertText('First')
+    await clickMenuById(app, 'fileSaveMenuItem')
+    await expect.poll(diskText).toContain('First')
+    await expect(dirtyTabs).toHaveCount(0)
+
+    await app.evaluate((_electron, targetPath) => {
+      const fs = process.getBuiltinModule('fs') as typeof FileSystem
+      const rename = fs.rename
+      fs.rename = ((source, destination, callback) => {
+        rename(source, destination, (error) => {
+          if (error || String(destination).toLowerCase() !== targetPath.toLowerCase()) callback(error)
+          else setTimeout(() => callback(null), 2600)
+        })
+      }) as typeof rename
+    }, pathname)
+
+    await paragraph.click()
+    await page.keyboard.press('End')
+    await page.keyboard.insertText(' saved')
+    await expect(dirtyTabs).toHaveCount(1)
+    await clickMenuById(app, 'fileSaveMenuItem')
+    await expect.poll(diskText).toContain('First saved')
+    await expect(dirtyTabs).toHaveCount(0)
+    await expect(notification).toHaveCount(0)
+
+    await paragraph.click()
+    await page.keyboard.press('End')
+    await page.keyboard.insertText(' local')
+    await expect(dirtyTabs).toHaveCount(1)
+    await writeFile(pathname, 'External update')
+    await expect(notification).toContainText('Do you want to reload it?')
+    await expect(paragraph).toHaveText('First saved local')
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})

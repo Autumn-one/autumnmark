@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import iconv from 'iconv-lite'
@@ -9,7 +9,7 @@ import { parseMarkdownWithSourceOffsets } from '@muyajs/core/state/markdownToSta
 import { ReferenceDefinitionIndex } from '@muyajs/core/inline/referenceDefinitions'
 import {
   BufferedMarkdownSyntax, bufferedDraftSnapshot, findInLargeFile, probeLargeMarkdown, readBufferedExportSnapshot, readLargeFilePage, readLargeFilePages,
-  readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, bufferedOffset
+  readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, bufferedOffset, matchesLargeFileBaseline
 } from 'main_renderer/filesystem/largeFile'
 import {
   applyRenderedRangeEdits, applyRenderedWindowEdits, excludeSyntheticFenceLines, excludeSyntheticTableHeader,
@@ -32,6 +32,33 @@ describe('large-file pages', () => {
 
   afterEach(async() => {
     await rm(directory, { recursive: true, force: true })
+  })
+
+  it('reports source offsets for editable empty paragraphs between text blocks', () => {
+    const markdown = 'First\n\n\n\n\nSecond\n'
+    const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+    expect(state).toMatchObject([
+      { name: 'paragraph', text: 'First' },
+      { name: 'paragraph', text: '' },
+      { name: 'paragraph', text: '' },
+      { name: 'paragraph', text: 'Second' }
+    ])
+    expect(offsets).toEqual([0, 7, 9, 10])
+  })
+
+  it('checks saved bytes when a file changes timestamps without changing size', async() => {
+    const markdown = 'Saved paragraph\n'
+    await writeFile(pathname, markdown)
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Missing document buffer')
+    const destination = path.join(directory, 'saved.md')
+    const { baseline } = await writeLargeFile({ pathname, ...info }, destination, '')
+    const written = await stat(destination)
+    await utimes(destination, written.atime, new Date(written.mtimeMs + 4000))
+    await expect(matchesLargeFileBaseline(destination, baseline)).resolves.toBe(true)
+
+    await writeFile(destination, 'Other paragraph\n')
+    await expect(matchesLargeFileBaseline(destination, baseline)).resolves.toBe(false)
   })
 
   it.each(['utf8', 'utf16le', 'utf16be'] as const)('reads contiguous %s scan batches at the same boundaries as individual pages', async encoding => {
@@ -324,7 +351,7 @@ describe('large-file pages', () => {
     const offset = original.text.indexOf('\r\n')
     const after = { start: offset, end: offset, text: 'é😀'.repeat(19500) }
     const draft = JSON.stringify({ version: original.version, pages: [[0, after]] })
-    const projection = await writeLargeFile(source, pathname, draft, lineEnding)
+    const { projection } = await writeLargeFile(source, pathname, draft, lineEnding)
     const saved = await probeLargeMarkdown(pathname)
     if (!saved || !projection) throw new Error('Missing saved UTF-16 projection')
 
@@ -372,7 +399,7 @@ describe('large-file pages', () => {
     if (across.status !== 'ready') throw new Error('Expected the cross-page edit')
     expect(across.changes[0].basis.text).toBe('a\r\n')
     const changes = [...separate.changes, ...across.changes]
-    const projection = await writeLargeFile(source, pathname, draftFor(changes), 'lf')
+    const { projection } = await writeLargeFile(source, pathname, draftFor(changes), 'lf')
     const saved = await probeLargeMarkdown(pathname)
     if (!saved || !projection) throw new Error('Expected a saved projection')
     const savedSource = { pathname, ...saved }
@@ -583,16 +610,16 @@ describe('large-file pages', () => {
     expect(result.count).toBe(1)
     expect(result.changes).toHaveLength(2)
     const draft = JSON.stringify({ version: source.baseline.fileVersion, pages: result.changes.map(change => [change.basis.index, change.edit]) })
-    const saved = await writeLargeFile(source, pathname, draft)
+    const { projection } = await writeLargeFile(source, pathname, draft)
     expect(await readFile(pathname, 'utf8')).toBe(initial.replace(command.query, command.replacement))
     const fresh = await probeLargeMarkdown(pathname)
-    if (!saved || !fresh) throw new Error('Expected a saved projection')
+    if (!projection || !fresh) throw new Error('Expected a saved projection')
     const lastSource = { pathname, ...fresh }
     const history = await rebaseSavedPageHistory({
       undo: [{ page: 0, changes: result.changes.map(change => ({ index: change.basis.index, after: change.edit })) }],
       redo: [],
       pages: new Map(result.changes.map(change => [change.basis.index, change.basis]))
-    }, saved, fresh.baseline.fileVersion, { encoding: fresh.encoding }, index => readLargeFileWindow(lastSource, index))
+    }, projection, fresh.baseline.fileVersion, { encoding: fresh.encoding }, index => readLargeFileWindow(lastSource, index))
     await writeLargeFile(lastSource, pathname, JSON.stringify({
       version: fresh.baseline.fileVersion, pages: history.undo[0].changes.map(change => [change.index, change.before])
     }))
