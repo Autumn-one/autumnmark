@@ -113,6 +113,17 @@ export default class ExportMarkdown {
 
     generate(states: TState[]) {
         this._blockBoundary.reset();
+        let prefix = '';
+        let firstContent = 0;
+        for (const state of states) {
+            if (state.name !== 'paragraph' || state.text !== '')
+                break;
+            prefix += this._compactBlockNewlines || state.meta?.singleBlankLine ? '\n' : '\n\n';
+            firstContent++;
+        }
+        // A wholly empty document starts with the editor's placeholder paragraph.
+        if (firstContent > 0 && firstContent < states.length)
+            return prefix + this._convertStatesToMarkdown(states.slice(firstContent));
         return this._convertStatesToMarkdown(states);
     }
 

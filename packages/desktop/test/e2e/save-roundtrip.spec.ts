@@ -5,10 +5,13 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import {
   clickMenuById,
+  enterSourceMode,
   expectNoRendererErrors,
+  exitSourceMode,
   getMarkdownContent,
   launchElectron,
   launchWithMarkdown,
+  placeCaretInEditor,
   waitForMenuReady
 } from './helpers'
 
@@ -76,6 +79,58 @@ test('save roundtrip keeps empty paragraphs beside headings, tables and code blo
     await expectNoRendererErrors(reopened.app)
   } finally {
     await reopened.app.close()
+  }
+})
+
+for (const { count, newline } of [{ count: 1, newline: '\n' }, { count: 2, newline: '\r\n' }, { count: 6, newline: '\n' }]) {
+  test('reopening a saved document restores ' + count + ' trailing empty paragraphs', async() => {
+    const options = { preferences: { autoSave: false } }
+    const first = await launchWithMarkdown('Last paragraph' + newline, options)
+    const paragraphs = '.editor-component .mu-paragraph-content'
+    const empty = Array<string>(count).fill('')
+    const ending = newline.repeat(1 + count * 2)
+    try {
+      await expect(first.page.locator(paragraphs)).toHaveText(['Last paragraph'])
+      await placeCaretInEditor(first.page)
+      for (let index = 0; index < count; index++) await first.page.keyboard.press('Enter')
+      await expect(first.page.locator(paragraphs)).toHaveText(['Last paragraph', ...empty])
+      await clickMenuById(first.app, 'fileSaveMenuItem')
+      await expect.poll(() => readFile(first.filePath, 'utf8')).toBe('Last paragraph' + ending)
+    } finally {
+      await first.app.close()
+    }
+
+    const reopened = await launchElectron([first.filePath], options)
+    try {
+      await expect(reopened.page.locator(paragraphs)).toHaveText(['Last paragraph', ...empty])
+      await placeCaretInEditor(reopened.page)
+      await reopened.page.keyboard.insertText(' edited')
+      await clickMenuById(reopened.app, 'fileSaveMenuItem')
+      await expect.poll(() => readFile(first.filePath, 'utf8')).toBe('Last paragraph edited' + ending)
+      await enterSourceMode(reopened.page, reopened.app)
+      await exitSourceMode(reopened.page, reopened.app)
+      await expect(reopened.page.locator(paragraphs)).toHaveText(['Last paragraph edited', ...empty])
+    } finally {
+      await reopened.app.close()
+    }
+  })
+}
+
+test('opening Markdown restores leading empty paragraphs and entirely blank documents', async() => {
+  const cases = [
+    { markdown: '\n\n\n\nFirst paragraph\n', expected: ['', '', 'First paragraph'] },
+    { markdown: '\n\n\n\n\n', expected: ['', '', ''] }
+  ]
+  for (const { markdown, expected } of cases) {
+    const { app, page } = await launchWithMarkdown(markdown, { preferences: { autoSave: false } })
+    try {
+      const paragraphs = page.locator('.editor-component .mu-paragraph-content')
+      await expect(paragraphs).toHaveText(expected)
+      expect(await getMarkdownContent(page, app)).toBe(markdown)
+      await expect(paragraphs).toHaveText(expected)
+    } finally {
+      await app.close()
+    }
   }
 })
 

@@ -145,6 +145,8 @@ const { currentFile: currentTab } = storeToRefs(editorStore)
 const sourceToolbarOptions = computed(() => ({
   ...getMarkdownToStateOptions(preferencesStore),
   frontMatter: props.largeFileWindow?.startsDocument ?? true,
+  preserveLeadingEmptyParagraphs: props.largeFileWindow?.startsDocument ?? true,
+  preserveTrailingEmptyParagraphs: props.largeFileWindow?.endsDocument ?? true,
   frontmatterType: preferencesStore.frontmatterType,
   locale: getMuyaLocale(preferencesStore.language),
   cjkEmphasis: preferencesStore.cjkEmphasis,

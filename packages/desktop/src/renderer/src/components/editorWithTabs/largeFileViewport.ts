@@ -149,6 +149,7 @@ export interface LargeFileSourceWindow {
   documentId: string
   revision: number
   startsDocument: boolean
+  endsDocument: boolean
   markdown: string
   offset: number
   inset: number
@@ -981,9 +982,11 @@ export class LargeFileViewport {
       const bounds = this._renderedRange
       const markdown = this._pages.map(entry => entry.normalized).join('').slice(bounds?.startOffset, bounds?.endOffset)
       this._sourceAnchor = anchor
+      const last = this._pages.at(-1)?.disk
       this.port.showSource({
         documentId: file.id, revision: this._sourceRevision, markdown,
         startsDocument: this._pages[0].disk.index === 0 && !bounds?.startOffset,
+        endsDocument: !!last && last.index === last.count - 1 && (!bounds || bounds.endOffset === this._sourceLength()),
         offset: offset - (bounds?.startOffset ?? 0), inset: 0, end: target.atEnd, focus: false, syntax: this._sourceSyntax
       })
     } else {
@@ -1807,7 +1810,12 @@ export class LargeFileViewport {
       return visiblePage(page, edit ? applyMarkdownEdits(page.text, [edit]) : page.text)
     })
     const markdown = pages.map(page => page.normalized).join('')
-    const options = getMarkdownToStateOptions({ ...editor.options, frontMatter: first === 0 })
+    const options = getMarkdownToStateOptions({
+      ...editor.options,
+      frontMatter: first === 0,
+      preserveLeadingEmptyParagraphs: first === 0,
+      preserveTrailingEmptyParagraphs: last === count - 1
+    })
     const definitions: ReadContext | undefined = diskPages.length < count
       ? (labels, references) => readContext(first, last, labels, references) : undefined
     const parsed = prepared ?? (styled ? await this._parseWindow(markdown, options, parser, wanted, context, definitions) : {})
@@ -2055,6 +2063,7 @@ export class LargeFileViewport {
         this.port.publish(file, this.complete ? markdown : undefined, !this.viewportComplete, diskPages[0].sizeBytes)
         this.port.showSource({
           documentId: file.id, revision: epoch, startsDocument: first === 0 && !range?.startOffset,
+          endsDocument: last === diskPages[0].count - 1 && endOffset === markdown.length,
           markdown: markdown.slice(startOffset, endOffset), offset: offset - startOffset,
           inset: destination.inset, end: placement === 'bottom', focus: focusSource, syntax: this._sourceSyntax, selection: visibleSelection
         })
