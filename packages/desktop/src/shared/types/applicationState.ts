@@ -3,6 +3,7 @@ import type { ProjectRootsSnapshot } from './project'
 import type { PreferenceUpdateResult, UserPreferences, UserPreferencesPatch } from './preferences'
 import type { DocumentViewState, DiskBaseline, FileChangePayload, SaveFormatState } from './files'
 import type { BufferedEditRequest, BufferedEditResult, BufferedFootnote, BufferedMarkdownContext, BufferedSaveProjection, BufferedTextRange, LargeFileMatch, LargeFilePage } from '../largeFile'
+import type { DocumentChatProjectionOptions, DocumentChatSnapshot } from '../documentChat'
 import type { MarkdownEdit } from '../markdownEdits'
 /** UUID of a native editor window; independent of Electron process IDs. */
 export type WindowStateId = string
@@ -348,7 +349,7 @@ export interface StateIpcInvokeChannels {
   'mt::large-file::measure-offset': { args: [documentId: string, text: string, byteOffset?: number]; ret: number }
   'mt::large-file::reload': { args: [documentId: string, version: string]; ret: DocumentSnapshot | null }
   'mt::large-file::export-snapshot': { args: [documentId: string, edits: string]; ret: string | null }
-  'mt::large-file::chat-snapshot': { args: [documentId: string, edits: string, maxBytes: number]; ret: string | null }
+  'mt::large-file::chat-snapshot': { args: [documentId: string, edits: string, maxBytes: number, options?: DocumentChatProjectionOptions]; ret: DocumentChatSnapshot | null }
   'mt::large-file::chat-range': { args: [documentId: string, edits: string, range: BufferedTextRange, maxUnits: number]; ret: string | null }
   'mt::large-file::find': {
     args: [documentId: string, edits: string, query: string, page: number, offset: number, caseSensitive?: boolean]

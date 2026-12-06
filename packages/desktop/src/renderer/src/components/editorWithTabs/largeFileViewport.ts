@@ -14,9 +14,10 @@ import {
   type LargeFileDraft, type LargeFilePage
 } from '@shared/largeFile'
 import { applyMarkdownEdits, rawMarkdownOffset, type MarkdownEdit } from '@shared/markdownEdits'
-import { textChanges } from '@shared/reversibleText'
-import type { DocumentChatExcerpt, DocumentChatSection } from '@shared/documentChat'
+import { mapCanonicalOffset, textChanges } from '@shared/reversibleText'
+import type { DocumentChatExcerpt, DocumentChatProjectionOptions, DocumentChatSection, DocumentChatSnapshot } from '@shared/documentChat'
 import { clipChatViewport, jsonMarkdownBytes, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
+import { chatImageProjectedOffset, projectChatImages } from '@shared/documentChatImages'
 import type { IFileState } from '@shared/types/files'
 import { usesMarkdownViewport } from '@shared/types/files'
 import {
@@ -270,18 +271,18 @@ export class LargeFileViewport {
     return this._memory?.chatVersion ?? this._snapshot ?? this._file?.largeFileVersion
   }
 
-  async readChatMarkdown(id: string, maxBytes: number): Promise<string | null | undefined> {
+  async readChatMarkdown(id: string, maxBytes: number, options?: DocumentChatProjectionOptions): Promise<DocumentChatSnapshot | null | undefined> {
     const file = this._file
     if (file?.id !== id || !this._pages.length) return
     this.port.editor()?.flush()
     const patches = this._patches
     const version = this._chatVersion()
-    const markdown = this._memory ? await this._memory.readChatMarkdown(patches, maxBytes) :
-      await ipc().invoke('mt::large-file::chat-snapshot', id, file.largeFileEdits ?? '', maxBytes)
-    if (file === this._file && patches === this._patches && version === this._chatVersion()) return markdown
+    const snapshot = this._memory ? await this._memory.readChatMarkdown(patches, maxBytes, options) :
+      await ipc().invoke('mt::large-file::chat-snapshot', id, file.largeFileEdits ?? '', maxBytes, options)
+    if (file === this._file && patches === this._patches && version === this._chatVersion()) return snapshot
   }
 
-  chatViewport(id: string, maxBytes: number): DocumentChatExcerpt | undefined {
+  chatViewport(id: string, maxBytes: number, imageNamespace: string): DocumentChatExcerpt | undefined {
     const file = this._file
     if (file?.id !== id || !this._pages.length || this._loading || this._seekTarget) return
     this.port.editor()?.flush()
@@ -290,14 +291,19 @@ export class LargeFileViewport {
     const viewportStart = this._renderedRange?.startOffset ?? 0
     const anchor = this._captureAnchor()
     const markdown = this._sourceSlice()
-    const offsets = clipChatViewport(markdown, anchor ? this._sourceOffset(anchor) - viewportStart : 0, maxBytes)
+    const { markdown: compact, projection } = projectChatImages(markdown, imageNamespace)
+    const origin = anchor ? this._sourceOffset(anchor) - viewportStart : 0
+    const offsets = clipChatViewport(compact, chatImageProjectedOffset(projection.images, origin), maxBytes)
     if (!offsets) return
-    const start = this._sourcePosition(viewportStart + offsets.start, 0)
-    const end = this._sourcePosition(viewportStart + offsets.end, 0)
+    const from = mapCanonicalOffset(projection.images, offsets.start, true)
+    const to = mapCanonicalOffset(projection.images, offsets.end, false)
+    if (from >= to) return
+    const start = this._sourcePosition(viewportStart + from, 0)
+    const end = this._sourcePosition(viewportStart + to, 0)
     if (start && end) {
       const patches = this._patches
       return {
-        markdown: markdown.slice(offsets.start, offsets.end), section: {
+        markdown: markdown.slice(from, to), section: {
           range: { start: { page: start.page, offset: start.offset }, end: { page: end.page, offset: end.offset } }, version
         },
         isCurrent: () => this._file === file && this._patches === patches && this._chatVersion() === version
@@ -315,7 +321,7 @@ export class LargeFileViewport {
       if (isCurrent && !isCurrent()) throw new Error('Document changed')
       if (!section) {
         const live = await this.readChatMarkdown(id, Math.min(maxDocumentChatMarkdownBytes, jsonMarkdownBytes(before)))
-        if (live !== before) throw new Error('Document changed')
+        if (live?.markdown !== before) throw new Error('Document changed')
         return { kind: 'source-edits', edits: textChanges(before, after).map(edit => ({ ...edit, text: edit.text.replaceAll('\n', newline) })) }
       }
       const { range, version } = section

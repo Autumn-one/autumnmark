@@ -116,6 +116,141 @@ test('sidebar sends the full long note to the model and applies its replacement'
   }
 })
 
+test('sidebar shares embedded images as short references and preserves their bytes after editing', async() => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><!--' + 'x'.repeat(150_000) + '--></svg>'
+  const image = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64')
+  const original = '# Illustrated note\n\n![Original diagram](' + image + ')\n\n# End of note\n'
+  const edited = original.replace('Original diagram', 'Updated diagram')
+  const contexts: { markdown?: string; documentScope?: string }[] = []
+  const server = createServer(async(req, res) => {
+    let body = ''
+    for await (const part of req) body += part
+    const { messages } = JSON.parse(body)
+    const context = JSON.parse(messages.at(-1).content) as (typeof contexts)[number]
+    contexts.push(context)
+    const find = context.markdown?.split('\n').find(line => line.startsWith('![Original diagram]'))
+    const reply = find ? { reply: 'Updated the image description.', edits: [{ find, replace: find.replace('Original diagram', 'Updated diagram') }] }
+      : { read: ['markdown'] }
+    res.setHeader('content-type', 'application/json')
+    res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(reply) } }] }))
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const model = { id: 'notes', model: 'test', baseUrl: 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/v1',
+    encryptedKey: '', requestType: 'chat-completions', reasoningEffort: '', contextSize: 4096, outputSize: 1024, inputTypes: [] }
+  let running: Awaited<ReturnType<typeof launchWithMarkdown>> | undefined
+  try {
+    running = await launchWithMarkdown(original, {
+      preferences: { language: 'en', autoSave: false },
+      windowLayout: { showSideBar: true, showTabBar: true },
+      userDataFiles: { 'theme-model.json': JSON.stringify([model]) }
+    })
+    const { app, page, filePath } = running
+    await enterSourceMode(page, app)
+    await page.getByRole('tab', { name: 'AI', exact: true }).click()
+    const panel = page.getByRole('tabpanel', { name: 'AI', exact: true })
+    await expect(panel.getByText('The AI can read the full document.')).toBeVisible()
+    await panel.getByRole('textbox', { name: 'Message the assistant' }).fill('Change the image description to Updated diagram.')
+    await panel.getByRole('button', { name: 'Send', exact: true }).click()
+    const undo = panel.getByRole('button', { name: 'Undo changes' })
+    await expect(undo).toBeEnabled()
+    expect(contexts).toHaveLength(2)
+    expect(contexts[0].markdown).toBeUndefined()
+    expect(contexts[1].documentScope).toBeUndefined()
+    expect(contexts[1].markdown).toMatch(/!\[Original diagram\]\(autumnmark-image:[\w-]+\)/)
+    expect(contexts[1].markdown).toContain('# End of note')
+    expect(contexts[1].markdown).not.toContain('base64')
+    await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+    await expect.poll(() => readFileSync(filePath, 'utf8')).toBe(edited)
+    await undo.click()
+    await expect(panel.getByText('Changes reverted', { exact: true })).toBeVisible()
+    await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+    await expect.poll(() => readFileSync(filePath, 'utf8')).toBe(original)
+  } finally {
+    server.closeAllConnections()
+    server.close()
+    await running?.app.close()
+  }
+})
+
+for (const requestType of ['chat-completions', 'responses'] as const) {
+  test('sidebar reads requested embedded image pixels via ' + requestType, async() => {
+    const swatch = (color: string) => 'data:image/svg+xml;base64,' + Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="' + color + '"/></svg>'
+    ).toString('base64')
+    const original = '# Swatches\n\n![Figure A](' + swatch('#ff0000') + ')\n\n![Figure B](' +
+      swatch('#0000ff') + ')\n\n# End of note\n'
+    const calls: { markdown?: string; imageInputAvailable?: boolean; images: string[] }[] = []
+    let running: Awaited<ReturnType<typeof launchWithMarkdown>> | undefined
+    let requestedImage: string | undefined
+    let decodedColor: string | undefined
+    const server = createServer(async(req, res) => {
+      try {
+        let body = ''
+        for await (const part of req) body += part
+        const wire = JSON.parse(body)
+        const message = (wire.messages ?? wire.input).at(-1).content as string | {
+          type: string; text?: string; image_url?: string | { url: string }
+        }[]
+        const context = JSON.parse(typeof message === 'string' ? message : message[0].text ?? '')
+        const images = typeof message === 'string' ? [] : message.flatMap(({ type, image_url: image }) =>
+          image && (type === 'image_url' || type === 'input_image') ? [typeof image === 'string' ? image : image.url] : [])
+        calls.push({ markdown: context.markdown, imageInputAvailable: context.imageInputAvailable, images })
+        let reply: string
+        if (!context.markdown) reply = JSON.stringify({ read: ['markdown'] })
+        else if (!images.length) {
+          requestedImage = context.markdown.match(/!\[Figure B\]\((autumnmark-image:[\w-]+)\)/)?.[1]
+          reply = JSON.stringify({ readImages: [requestedImage] })
+        } else {
+          decodedColor = await running?.app.evaluate(({ nativeImage }, dataUrl) => {
+            const pixels = nativeImage.createFromDataURL(dataUrl).toBitmap()
+            return pixels[0] > 220 && pixels[2] < 30 ? 'blue' : 'unexpected color'
+          }, images[0])
+          reply = 'The center of Figure B is ' + decodedColor + '.'
+        }
+        res.setHeader('content-type', 'application/json')
+        res.end(JSON.stringify(requestType === 'responses'
+          ? { output: [{ type: 'message', content: [{ type: 'output_text', text: reply }] }] }
+          : { choices: [{ message: { content: reply } }] }))
+      } catch {
+        res.writeHead(500).end()
+      }
+    })
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    const model = { id: 'vision', model: 'test', baseUrl: 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/v1',
+      encryptedKey: '', requestType, reasoningEffort: '', contextSize: 4096, outputSize: 1024, inputTypes: ['image'] }
+    try {
+      running = await launchWithMarkdown(original, {
+        preferences: { language: 'en', autoSave: false },
+        windowLayout: { showSideBar: true, showTabBar: true },
+        userDataFiles: { 'theme-model.json': JSON.stringify([model]) }
+      })
+      const { app, page, filePath } = running
+      await page.getByRole('tab', { name: 'AI', exact: true }).click()
+      const panel = page.getByRole('tabpanel', { name: 'AI', exact: true })
+      await panel.getByRole('textbox', { name: 'Message the assistant' }).fill('What color is visible in Figure B?')
+      await panel.getByRole('button', { name: 'Send', exact: true }).click()
+      await expect(panel.getByText('The center of Figure B is blue.', { exact: true })).toBeVisible()
+      expect(calls).toHaveLength(3)
+      expect(calls[0]).toEqual({ imageInputAvailable: true, images: [] })
+      expect(calls[1].images).toEqual([])
+      expect(calls[1].markdown).toContain('# End of note')
+      expect(calls[1].markdown).toContain(requestedImage)
+      expect(calls[1].markdown).not.toContain('base64,')
+      expect(calls[2].images).toHaveLength(1)
+      expect(calls[2].images[0]).toMatch(/^data:image\/jpeg;base64,/)
+      expect(decodedColor).toBe('blue')
+      await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+      await expect.poll(() => readFileSync(filePath, 'utf8')).toBe(original)
+    } finally {
+      server.closeAllConnections()
+      server.close()
+      await running?.app.close()
+    }
+  })
+}
+
 test('sidebar shares only the original viewport and edits it after scrolling elsewhere', async() => {
   const original = '# Start marker\n\n' + ('A paragraph with enough text to fill the viewport.\n\n').repeat(4500) + '# Unsent end marker\n'
   let releaseReply = () => {}

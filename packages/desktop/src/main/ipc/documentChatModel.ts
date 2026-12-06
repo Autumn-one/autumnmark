@@ -1,10 +1,13 @@
 import { contentSha256 } from 'common/filesystem'
-import type { DocumentChatRequest, DocumentChatTurn } from '@shared/documentChat'
+import type { DocumentChatImage, DocumentChatRequest, DocumentChatTurn } from '@shared/documentChat'
 import { editThemeCss } from '@shared/themeCss'
 import { chatInputBudget, documentChatInstructions, estimateChatTokens } from '@shared/documentChatContext'
+import { chatImageReferences, maxDocumentChatImages } from '@shared/documentChatImages'
 import { assistantSourceNames, availableContext, fitContextSources, parseContextReads, type AssistantSource, type AssistantSources } from './assistantContext'
 import { completionBody } from './completionBody'
 import { completionText, requestCompletion, type ChatMessage, type ChatSettings } from './openAi'
+
+const estimatedImageTokens = 768
 
 type Reply = Pick<DocumentChatTurn, 'reply' | 'proposal' | 'themeProposal' | 'error'> & {
   capturePreview?: boolean
@@ -16,6 +19,8 @@ function documentProposal(edits: unknown, document: DocumentChatRequest['documen
   if (!document || !Array.isArray(edits) || edits.length > 100) return { error: 'invalidEdits' }
   const { markdown, id, pathname, filename } = document
   const target = { id, pathname, filename }
+  const references = [...chatImageReferences(markdown)]
+  const knownReferences = new Set(references.map(reference => reference[0]))
   const changes: NonNullable<Reply['proposal']>['changes'] = []
   for (const edit of edits) {
     if (typeof edit?.find !== 'string' || typeof edit.replace !== 'string' || (!edit.find && markdown)) {
@@ -23,7 +28,15 @@ function documentProposal(edits: unknown, document: DocumentChatRequest['documen
     }
     const start = markdown.indexOf(edit.find)
     if (start === -1 || markdown.indexOf(edit.find, start + 1) !== -1) return { error: 'invalidEdits' }
-    changes.push({ start, end: start + edit.find.length, text: edit.replace.replace(/\r\n?/g, '\n'), before: edit.find })
+    const end = start + edit.find.length
+    const splitsReference = references.some(({ index, 0: reference }) => {
+      const limit = index + reference.length
+      return (start > index && start < limit) || (end > index && end < limit)
+    })
+    if (splitsReference || [...chatImageReferences(edit.replace)].some(reference => !knownReferences.has(reference[0]))) {
+      return { error: 'invalidEdits' }
+    }
+    changes.push({ start, end, text: edit.replace.replace(/\r\n?/g, '\n'), before: edit.find })
   }
   changes.sort((a, b) => a.start - b.start)
   if (changes.some((change, index) => index > 0 &&
@@ -58,6 +71,7 @@ interface ReplyFields {
   themeEdits?: unknown
   read?: unknown
   readDocument?: unknown
+  readImages?: unknown
   capturePreview?: unknown
 }
 
@@ -89,11 +103,17 @@ function proposedReply(text: string, value: ReplyFields | undefined, request: Do
 
 export async function generateDocumentChatReply(
   settings: ChatSettings, history: DocumentChatTurn[], request: DocumentChatRequest,
-  signal: AbortSignal, themeSystemPrompt?: string
+  signal: AbortSignal, themeSystemPrompt?: string,
+  loadImages?: (references: string[], signal: AbortSignal) => Promise<DocumentChatImage[]>
 ): Promise<Reply> {
   const { document, theme, prompt } = request
   const sources: AssistantSources = { markdown: document?.markdown, themeCss: theme?.css, baseCss: theme?.baseCss }
   const availableSources = availableContext(sources)
+  const imagePrefix = 'autumnmark-image:' + request.imageNamespace + '-'
+  const references = new Set([...chatImageReferences(document?.markdown ?? '')]
+    .map(match => match[0]).filter(reference => reference.startsWith(imagePrefix)))
+  const imageInputAvailable = !!loadImages && !!settings.inputTypes?.includes('image') && references.size > 0
+  let imageRead: { references: string[]; images: DocumentChatImage[] } | undefined
   const instructions: ChatMessage = { role: 'system', content: documentChatInstructions(!!document, !!theme, !!request.previewDocumentId, themeSystemPrompt) }
   const historyBudget = chatInputBudget(settings, instructions.content)
   const timeout = AbortSignal.any([signal, AbortSignal.timeout(120_000)])
@@ -101,16 +121,29 @@ export async function generateDocumentChatReply(
   async function complete(requested: readonly AssistantSource[]): Promise<{ text: string; includedDocument: boolean } | { error: Reply['error'] }> {
     const data = {
       request: prompt, availableContext: availableSources, base: theme?.base,
-      previewAvailable: request.previewDocumentId ? true : undefined, documentScope: document?.scope
+      previewAvailable: request.previewDocumentId ? true : undefined, documentScope: document?.scope,
+      imageInputAvailable: document ? imageInputAvailable : undefined
     }
     const supplied = fitContextSources(sources, requested, context => estimateChatTokens(JSON.stringify({ ...data, ...context })) <= historyBudget)
     if (document && requested.includes('markdown') && supplied.markdown === undefined) return { error: 'contextTooSmall' }
-    const user: ChatMessage = {
-      role: 'user', content: availableSources.length || request.previewDocumentId || requested.length
-        ? JSON.stringify({ ...data, ...supplied }) : prompt
-    }
-    let remaining = historyBudget - estimateChatTokens(user.content)
+    const metadata = { ...data, ...supplied }
+    const responses = settings.requestType === 'responses'
+    const imageBudget = historyBudget - estimateChatTokens(JSON.stringify({ ...metadata, unavailableImages: imageRead?.references }))
+    const images = imageRead?.images.slice(0, Math.max(0, Math.floor(imageBudget / estimatedImageTokens))) ?? []
+    const unavailableImages = imageRead?.references.filter(reference => !images.some(image => image.reference === reference))
+    const text = availableSources.length || request.previewDocumentId || requested.length || imageRead
+      ? JSON.stringify({ ...metadata, unavailableImages: unavailableImages?.length ? unavailableImages : undefined }) : prompt
+    let remaining = historyBudget - estimateChatTokens(text) - images.length * estimatedImageTokens
     if (remaining < 0) return { error: 'contextTooSmall' }
+    const textPart = responses ? 'input_text' : 'text'
+    const user = { role: 'user', content: images.length ? [
+      { type: textPart, text },
+      ...images.flatMap(({ reference, url }) => [
+        { type: textPart, text: 'Image for ' + reference },
+        responses ? { type: 'input_image', image_url: url, detail: 'auto' }
+          : { type: 'image_url', image_url: { url, detail: 'auto' } }
+      ])
+    ] : text }
     const messages: ChatMessage[] = []
     for (const turn of history.slice(-30).reverse()) {
       // Earlier replies may quote Markdown outside the excerpt selected for this turn.
@@ -137,6 +170,22 @@ export async function generateDocumentChatReply(
     const completion = await complete(assistantSourceNames.filter(source => requested.has(source)))
     if ('error' in completion) return completion
     const fields = replyFields(completion.text)
+    if (fields?.readImages !== undefined) {
+      const input = fields.readImages
+      if (imageRead || !Array.isArray(input) || !input.length || input.length > maxDocumentChatImages ||
+        !input.every(item => typeof item === 'string' && /^autumnmark-image:[a-f0-9]{8}-\d{1,8}-[a-f0-9]{8}$/.test(item))) {
+        return { error: 'requestFailed' }
+      }
+      if (document && !completion.includedDocument) {
+        requested.add('markdown')
+        continue
+      }
+      const reads = [...new Set<string>(input)]
+      const known = reads.filter(reference => references.has(reference))
+      const images = imageInputAvailable && known.length ? await loadImages(known, timeout) : []
+      imageRead = { references: reads, images }
+      continue
+    }
     let reads = parseContextReads(fields?.read)
     if (!reads && fields?.read !== undefined) return { error: 'requestFailed' }
     const proposesDocumentEdit = fields?.replaceMarkdown !== undefined || (Array.isArray(fields?.edits) && fields.edits.length > 0)

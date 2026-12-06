@@ -6,7 +6,8 @@ import { MarkdownContextIndex } from '@shared/markdownContextIndex'
 import { findBufferedText } from '@shared/bufferedSearch'
 import { prepareBufferedEdit, readBufferedTextRange } from '@shared/bufferedEdit'
 import { normalizePageText } from './largeFileText'
-import { collectChatMarkdown } from '@shared/documentChatContext'
+import type { DocumentChatProjectionOptions } from '@shared/documentChat'
+import { collectChatSnapshot } from '@shared/documentChatContext'
 
 /** Memory storage for documents that have no disk baseline yet. */
 export class MemoryMarkdownBuffer {
@@ -74,8 +75,8 @@ export class MemoryMarkdownBuffer {
       [...edits.values()].reduce((length, edit) => length + edit.text.length, 0)))
   }
 
-  readChatMarkdown(edits: ReadonlyMap<number, MarkdownEdit>, maxBytes: number) {
-    return collectChatMarkdown(this._chatPages(edits), maxBytes)
+  readChatMarkdown(edits: ReadonlyMap<number, MarkdownEdit>, maxBytes: number, options?: DocumentChatProjectionOptions) {
+    return collectChatSnapshot(this._chatPages(edits), maxBytes, options)
   }
 
   private *_chatPages(edits: ReadonlyMap<number, MarkdownEdit>): Generator<string> {

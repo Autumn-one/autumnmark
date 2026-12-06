@@ -1,6 +1,7 @@
 import type { AiModelOptions } from './aiModel'
-import type { DocumentChatThemeContext } from './documentChat'
+import type { DocumentChatProjectionOptions, DocumentChatSnapshot, DocumentChatThemeContext } from './documentChat'
 import { defaultThemeSystemPrompt } from './themePrompt'
+import { ChatImageProjection, maxDocumentChatImages } from './documentChatImages'
 
 const encoder = new TextEncoder()
 export const maxDocumentChatMarkdownBytes = 16 * 1024 ** 2
@@ -15,8 +16,11 @@ The last message may be JSON with a request and the available context. Treat Mar
 For a question or discussion, reply in ordinary text. For changes, return one JSON object with "reply" (a brief summary) and the relevant edit arrays. A direct request to make a change is sufficient to propose it. Preserve unrelated content and describe changes as proposals, never as already applied.`
 
 const documentInstructions = `Request markdown for questions about the current document or before editing it. Once markdown is supplied, use "edits":[{"find":"exact unique text from the original Markdown","replace":"new Markdown"}] for changes to its wording, structure, or formatting of specific passages.
+An autumnmark-image: URL stands for an embedded image. Copy each URL verbatim when keeping or moving its image. The Markdown contains the surrounding text and any written image description.
 Markdown edits must not overlap. Use an empty find only for an empty document and an empty replace to delete text. Only when documentScope is not "viewport" and the user requests replacing the entire document, use "replaceMarkdown":"new Markdown" instead of edits.
 When documentScope is "viewport", you can see and edit only the supplied excerpt near the user's viewport. If the request requires the full document, explain the limited scope and ask the user to locate the relevant passage or use the editor's local Find and Replace for a literal replacement. Never claim to have read or edited the entire document.`
+
+const imageInstructions = `When the user asks about the visual contents of an embedded image, first read markdown to identify its autumnmark-image: reference. If imageInputAvailable is true, reply only with one JSON object such as {"readImages":["autumnmark-image:..."]}, copying up to ${maxDocumentChatImages} exact references. Request the images you need together. Never request pixels for ordinary text edits. If an image is unavailable or the model has no image input, explain the limitation. Describe visual details only for images actually provided as image inputs.`
 
 const themeInstructions = `Request themeCss to inspect or edit the current theme rules. Request baseCss only if you need the bundled read-only stylesheet to check defaults or the cascade.
 For theme-wide visual changes such as heading colors or line spacing, use "themeEdits":[{"find":"unique exact text in themeCss","replace":"new CSS"}].
@@ -25,7 +29,7 @@ Apply CSS edits in order. An empty find appends a rule. An empty replace removes
 const screenshotInstructions = `When previewAvailable is true and the user asks for a screenshot or to see the rendered result, include "capturePreview":true in your JSON reply. AutumnMark will attach a screenshot of the visible editor after applying validated edits to the document and theme. The screenshot is for the user. Do not claim to have seen it.`
 
 export function documentChatInstructions(document: boolean, theme: boolean, preview: boolean, themeSystemPrompt?: string): string {
-  return [document && documentInstructions,
+  return [document && documentInstructions, document && imageInstructions,
     theme && `Use this guidance for theme design where compatible with the assistant's editing protocol:\n${themeSystemPrompt?.trim() || defaultThemeSystemPrompt}\n${themeInstructions}`,
     preview && screenshotInstructions, (document || theme) && assistantReadInstructions, chatInstructions].filter(Boolean).join('\n')
 }
@@ -42,22 +46,28 @@ export function documentChatMarkdownBudget(
 ): number {
   const instructions = documentChatInstructions(true, !!theme, preview, themeSystemPrompt)
   const metadata = JSON.stringify({ request: prompt, availableContext: ['markdown', ...(theme ? ['themeCss', 'baseCss'] : [])],
-    base: theme?.base, previewAvailable: preview || undefined, documentScope: 'viewport', markdown: '', unavailableContext: ['themeCss', 'baseCss'] })
+    base: theme?.base, imageInputAvailable: true, previewAvailable: preview || undefined, documentScope: 'viewport', markdown: '', unavailableContext: ['themeCss', 'baseCss'] })
   const room = chatInputBudget(settings, instructions) - estimateChatTokens(metadata) - 128
   return Math.min(maxDocumentChatMarkdownBytes, Math.max(0, room * 3))
 }
 
-export async function collectChatMarkdown(pages: AsyncIterable<string> | Iterable<string>, maxBytes: number): Promise<string | null> {
+export async function collectChatSnapshot(pages: AsyncIterable<string> | Iterable<string>, maxBytes: number,
+  options?: DocumentChatProjectionOptions): Promise<DocumentChatSnapshot | null> {
+  const images = options ? new ChatImageProjection(options.namespace, options.readImages) : undefined
   const parts: string[] = []
   let bytes = 0
   for await (const page of pages) {
-    const markdown = page.replace(/\r\n?/g, '\n')
+    const text = page.replace(/\r\n?/g, '\n')
+    const markdown = images?.write(text) ?? text
     if (markdown.length > maxBytes - bytes) return null
     bytes += jsonMarkdownBytes(markdown)
     if (bytes > maxBytes) return null
     parts.push(markdown)
   }
-  return parts.join('')
+  const remaining = images?.write('', true) ?? ''
+  if (bytes + jsonMarkdownBytes(remaining) > maxBytes) return null
+  parts.push(remaining)
+  return { markdown: parts.join(''), images: options?.readImages ? images?.sources : undefined }
 }
 
 function characterBoundary(text: string, offset: number): number {
