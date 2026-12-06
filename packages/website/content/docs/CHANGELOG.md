@@ -1,3 +1,7 @@
+## AutumnMark 0.25.27
+
+- Show short references for embedded images in AI document chat so image data stays out of the text context. Document edits preserve the original image data.
+
 ## AutumnMark 0.25.26
 
 - Keep the page and scroll position steady when saving at the bottom of a Markdown document.
