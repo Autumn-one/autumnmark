@@ -859,6 +859,8 @@
       "codeBlock": {
         "title": "程式碼區塊",
         "fontSize": "程式碼區塊字型大小",
+        "theme": "程式碼區塊主題",
+        "followAppTheme": "跟隨應用程式主題",
         "showLineNumbers": "顯示行號",
         "removeEmptyLines": "移除空行"
       },

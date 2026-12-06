@@ -823,6 +823,8 @@
       "codeBlock": {
         "title": "코드 블록",
         "fontSize": "코드 블록 글꼴 크기",
+        "theme": "코드 블록 테마",
+        "followAppTheme": "앱 테마 따르기",
         "showLineNumbers": "줄 번호 보기",
         "removeEmptyLines": "빈 줄 제거"
       },

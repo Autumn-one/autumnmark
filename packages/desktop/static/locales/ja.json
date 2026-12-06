@@ -823,6 +823,8 @@
       "codeBlock": {
         "title": "コードブロック",
         "fontSize": "コードブロックのフォントサイズ",
+        "theme": "コードブロックのテーマ",
+        "followAppTheme": "アプリのテーマに合わせる",
         "showLineNumbers": "行番号を表示",
         "removeEmptyLines": "空行を削除"
       },

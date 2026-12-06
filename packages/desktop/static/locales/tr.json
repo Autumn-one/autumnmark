@@ -823,6 +823,8 @@
       "codeBlock": {
         "title": "Kod Bloğu",
         "fontSize": "Kod bloğu yazı tipi boyutu",
+        "theme": "Kod bloğu teması",
+        "followAppTheme": "Uygulama temasını izle",
         "showLineNumbers": "Satır numaralarını göster",
         "removeEmptyLines": "Boş satırları kaldır"
       },

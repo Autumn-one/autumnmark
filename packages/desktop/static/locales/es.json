@@ -823,6 +823,8 @@
       "codeBlock": {
         "title": "Bloque de Código",
         "fontSize": "Tamaño de fuente de los bloques de código",
+        "theme": "Tema de los bloques de código",
+        "followAppTheme": "Usar el tema de la aplicación",
         "showLineNumbers": "Mostrar números de línea",
         "removeEmptyLines": "Eliminar líneas vacías"
       },

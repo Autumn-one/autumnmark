@@ -823,6 +823,8 @@
       "codeBlock": {
         "title": "Codeblok",
         "fontSize": "Lettergrootte van codeblokken",
+        "theme": "Thema voor codeblokken",
+        "followAppTheme": "App-thema volgen",
         "showLineNumbers": "Regelnummers tonen",
         "removeEmptyLines": "Lege regels verwijderen"
       },
