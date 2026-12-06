@@ -70,6 +70,7 @@ describe('tolerant preference persistence', () => {
       startUpAction: 'restoreAll',
       restoreEditors: true,
       restoreViewState: true,
+      rememberDocumentScrollPosition: true,
       restoreLayoutState: true
     })
     expect(() => readFileSync(join(directory, 'preferences.json'))).toThrow()
@@ -77,6 +78,14 @@ describe('tolerant preference persistence', () => {
     expect(
       JSON.parse(readFileSync(join(directory, 'preferences.json'), 'utf8')).startUpAction
     ).toBe('restoreLastWindow')
+  })
+  it('preserves an existing reading-position opt-out and allows changing it independently', () => {
+    const directory = profile()
+    writeFileSync(join(directory, 'preferences.json'), JSON.stringify({ restoreViewState: false }))
+    const file = new PreferenceFile(directory)
+    expect(file.get().rememberDocumentScrollPosition).toBe(false)
+    expect(file.update({ rememberDocumentScrollPosition: true }).status).toBe('persisted')
+    expect(new PreferenceFile(directory).get()).toMatchObject({ restoreViewState: false, rememberDocumentScrollPosition: true })
   })
   it('upgrades the legacy system light and dark themes once and allows switching back', () => {
     const directory = profile()

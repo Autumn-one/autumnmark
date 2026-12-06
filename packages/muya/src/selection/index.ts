@@ -33,6 +33,7 @@ import {
     resolveContent,
     resolveTextSelectionEndpoints,
 } from './state';
+import TableEndCaret from './TableEndCaret';
 import TableRectSelection from './TableRectSelection';
 import TextSelection from './TextSelection';
 import { SelectionDirection, SelectionType } from './types';
@@ -45,6 +46,7 @@ class Selection {
     private _text: TextSelection;
     private _image: ImageSelection;
     private _table: TableRectSelection;
+    readonly tableEnd: TableEndCaret;
     private _state: TSelectionState | null = null;
     private _setting = false;
     private _frame: number | null = null;
@@ -63,6 +65,7 @@ class Selection {
         this._image = new ImageSelection(_muya, this);
         this._image.attach();
         this._table = TableRectSelection.create(_muya);
+        this.tableEnd = new TableEndCaret(_muya);
         _muya.eventCenter.attachDOMEvent(document, 'selectionchange', () => this.syncTextSelection());
         _muya.eventCenter.attachDOMEvent(document, 'mouseup', () => this.flush());
         const markPointerFocus = () => {
@@ -257,6 +260,10 @@ class Selection {
         // Blink synthesizes a collapsed caret at block 0 when a contenteditable root
         // receives non-pointer focus with an empty native selection; restore our last
         // valid caret without scrolling instead of letting selectionchange jump to top.
+        if (this._state?.kind === SelectionType.TABLE_END) {
+            this.setSelection(this._state, { preventScroll: true });
+            return;
+        }
         if (this._isNonTextSelectionActive()) {
             this._clearNativeSelectionInsideRoot();
             this._hasLiveNativeSelection = false;
@@ -276,6 +283,7 @@ class Selection {
 
     private _cacheText(live: IResolvedTextSelection) {
         const { anchor, focus } = live;
+        this.tableEnd.clear();
         // Native reads refresh the public state; block handlers still need the
         // previously applied endpoints when updating inline presentation.
         this._state = createTextSelectionState(anchor, focus);
@@ -295,7 +303,7 @@ class Selection {
     }
 
     getSelectionState(): TSelectionState | null {
-        if (!this._setting && (!this._state || this._state.kind === SelectionType.TEXT)) {
+        if (!this._setting && (!this._state || this._state.kind === SelectionType.TEXT || this._state.kind === SelectionType.TABLE_END)) {
             const live = this._readNative();
             if (live)
                 this._cacheText(live);
@@ -352,10 +360,7 @@ class Selection {
             this._state = copySelectionState(state);
             this._image.clear();
             this._table.clear();
-            if (selection?.kind !== SelectionType.TEXT) {
-                this._muya.editor.activeContentBlock = null;
-                this._text.collapse();
-            }
+            this.tableEnd.clear();
             if (selection?.kind === SelectionType.TEXT) {
                 if (preserveFocus)
                     this._clearNativeSelectionInsideRoot();
@@ -377,10 +382,19 @@ class Selection {
                 );
             }
             else {
-                if (selection?.kind === SelectionType.IMAGE)
-                    this._image.setSelection(this._resolveImage(selection) ?? selection);
-                else if (selection?.kind === SelectionType.TABLE)
-                    this._table.setSelection(selection, { preserveFocus });
+                this._muya.editor.activeContentBlock = null;
+                this._text.collapse();
+                switch (selection?.kind) {
+                    case SelectionType.IMAGE:
+                        this._image.setSelection(this._resolveImage(selection) ?? selection);
+                        break;
+                    case SelectionType.TABLE:
+                        this._table.setSelection(selection, { preserveFocus });
+                        break;
+                    case SelectionType.TABLE_END:
+                        this.tableEnd.place(selection.context.table, preserveFocus, preventScroll);
+                        break;
+                }
             }
             this._syncLiveNativePresence(selection);
         }
@@ -463,6 +477,7 @@ class Selection {
         try {
             this._state = copySelectionState(state);
             if (state) {
+                this.tableEnd.clear();
                 this._text.collapse();
                 this._image.clear();
             }
@@ -525,6 +540,7 @@ class Selection {
                 this._state = null;
                 this._image.clear();
                 this._table.clear();
+                this.tableEnd.clear();
                 this._muya.editor.activeContentBlock = null;
                 this._text.collapse();
             }
@@ -551,6 +567,7 @@ class Selection {
     }
 
     cancel() {
+        this.tableEnd.clear();
         if (this._imageCaret) {
             clearImageCaret(this._imageCaret.element);
             this._imageCaret = null;
@@ -578,6 +595,8 @@ class Selection {
                 return this._resolveImage(state);
             case SelectionType.TABLE:
                 return this._resolveTable(state);
+            case SelectionType.TABLE_END:
+                return this.tableEnd.resolve(state);
         }
     }
 
@@ -743,12 +762,12 @@ class Selection {
         return '';
     }
 
-    selectAll(): void {
+    selectAll(selectDocument = () => this._text.selectAllContent()): void {
         if (this.type === SelectionType.IMAGE)
             this.clear();
-        if (this._muya.isReadOnly) {
+        if (this._muya.isReadOnly || this._muya.options.selectAllBehavior === 'document') {
             this._table.clear();
-            this._text.selectAllContent();
+            selectDocument();
             this.syncTextSelection();
             this.flush();
             return;
@@ -759,7 +778,7 @@ class Selection {
         if (tableSelection.hasSelection) {
             if (tableSelection.isWholeTableSelected()) {
                 tableSelection.clear();
-                this._text.selectAllContent();
+                selectDocument();
             }
             else {
                 tableSelection.selectWholeTable();
@@ -768,11 +787,12 @@ class Selection {
         }
 
         // The live caret may have moved since the last cached menu selection.
-        const live = this.getTextSelection();
-        const anchorBlock = live ? live.anchor.block : this._text.anchorBlock;
-        const focusBlock = live ? live.focus.block : this._text.focusBlock;
-        const anchorOffset = live ? live.anchor.offset : this._text.anchor?.offset;
-        const focusOffset = live ? live.focus.offset : this._text.focus?.offset;
+        const { anchor, focus } = this.getTextSelection() ?? {
+            anchor: { block: this._text.anchorBlock, offset: this._text.anchor?.offset },
+            focus: { block: this._text.focusBlock, offset: this._text.focus?.offset },
+        };
+        const { block: anchorBlock, offset: anchorOffset } = anchor;
+        const { block: focusBlock, offset: focusOffset } = focus;
 
         // Undo may detach the cached block without restoring a caret (#5387).
         if (anchorBlock?.outMostBlock && anchorBlock === focusBlock && anchorOffset != null && focusOffset != null) {
@@ -794,7 +814,7 @@ class Selection {
             }
         }
 
-        this._text.selectAllContent();
+        selectDocument();
     }
 }
 

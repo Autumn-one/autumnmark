@@ -18,6 +18,7 @@ import { Search } from '../search';
 import Selection from '../selection';
 import { findContentDOM } from '../selection/dom';
 import { createTextSelectionState, resolveTextSelectionEndpoints } from '../selection/state';
+import { SelectionType } from '../selection/types';
 import JSONState from '../state';
 import { createChangePayload } from '../state/changePayload';
 import { stateAtPath } from '../state/paths';
@@ -410,18 +411,18 @@ export class Editor {
             if (!this._isContentEvent(event))
                 return;
             // Browser rich-text commands must not mutate DOM outside the document model.
-            if (event instanceof InputEvent && event.inputType.startsWith('format')) {
+            if (!this._muya.isEditable || (event instanceof InputEvent && event.inputType.startsWith('format'))) {
                 event.preventDefault();
                 return;
             }
-            if (this._muya.isReadOnly || this._isComposing)
+            if (this._isComposing)
                 return;
             this.transactions.flush();
             this._inputSelection = this.selection.getSelectionState();
         }, true);
 
         const eventHandler = (event: Event) => {
-            if (this._muya.isReadOnly)
+            if (!this._muya.isEditable)
                 return;
             if (!this._isContentEvent(event))
                 return;
@@ -545,6 +546,14 @@ export class Editor {
 
     focus() {
         const { selection, scrollPage } = this;
+        if (selection.type === SelectionType.TABLE_END) {
+            const state = selection.getSelectionState();
+            if (state?.kind === SelectionType.TABLE_END) {
+                const restored = selection.setSelection(state, { preventScroll: true });
+                if (restored)
+                    return;
+            }
+        }
         const { anchorBlock, anchorPath, anchor, focus } = selection;
 
         // Restore the user's last caret when it is still in the tree, so a

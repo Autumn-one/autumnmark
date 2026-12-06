@@ -73,6 +73,10 @@ export class PreferenceFile {
       const input: unknown = JSON.parse(readFileSync(this._pathname, 'utf8'))
       if (!object(input)) throw new Error('Invalid preferences')
       this._raw = input
+      if (input.rememberDocumentScrollPosition === undefined && input.restoreViewState === false) {
+        // Older profiles used a single switch for both selections and reading positions.
+        this._value.rememberDocumentScrollPosition = false
+      }
       for (const [key, rule] of Object.entries(rules)) {
         if (accepts(input[key], rule) && input[key] !== undefined)
           this._value[key] = structuredClone(input[key])
@@ -101,6 +105,10 @@ export class PreferenceFile {
 
   get(): UserPreferences & Record<string, unknown> {
     return structuredClone(this._value)
+  }
+
+  getItem(key: string): unknown {
+    return structuredClone(this._value[key])
   }
 
   update(patch: unknown): PreferenceUpdateResult {

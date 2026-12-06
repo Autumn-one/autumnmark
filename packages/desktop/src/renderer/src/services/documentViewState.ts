@@ -28,6 +28,8 @@ interface ViewPorts {
   isCurrent?: () => boolean
   // Mode handoffs already synchronize the caret; only their stored scroll is restored.
   preserveCaret?: boolean
+  // Paged documents position their own viewport while loading the saved text range.
+  preserveScroll?: boolean
 }
 const nonnegative = (value: number): number => (Number.isFinite(value) ? Math.max(0, value) : 0)
 const position = (source: SourceView['editor'], value: SourcePosition): SourcePosition => {
@@ -97,14 +99,16 @@ export class DocumentViewAdapter {
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const source = ports.source
     if (source) {
+      const viewportTop = ports.preserveScroll ? source.container.scrollTop : undefined
       const selection = enabled ? state?.sourceSelection : null
       const anchor = position(source.editor, selection?.anchor ?? { line: 0, ch: 0 })
       const focus = position(source.editor, selection?.focus ?? { line: 0, ch: 0 })
       if (!ports.preserveCaret) source.editor.setSelection(anchor, focus, { scroll: false })
-      source.container.scrollTop = enabled ? nonnegative(state?.sourceScrollTopPx ?? 0) : 0
+      source.container.scrollTop = viewportTop ?? (enabled ? nonnegative(state?.sourceScrollTopPx ?? 0) : 0)
     }
     if (ports.rendered) {
       const { engine, container } = ports.rendered
+      const viewportTop = ports.preserveScroll ? container.scrollTop : undefined
       let restored = false
       if (!ports.preserveCaret && matching && state?.muyaSelection) {
         try {
@@ -119,9 +123,9 @@ export class DocumentViewAdapter {
         engine.setSelection(null)
         engine.focus()
       }
-      const anchor = matching ? state?.renderedScrollAnchor : undefined
+      const anchor = matching && !ports.preserveScroll ? state?.renderedScrollAnchor : undefined
       const anchoredTop = anchor ? engine.scrollTopForAnchor?.(anchor) : null
-      container.scrollTop = anchoredTop ?? (enabled ? nonnegative(state?.renderedScrollTopPx ?? 0) : 0)
+      container.scrollTop = viewportTop ?? anchoredTop ?? (enabled ? nonnegative(state?.renderedScrollTopPx ?? 0) : 0)
     }
     if (
       focused &&
@@ -230,8 +234,7 @@ export const restoreDocumentView = (
   id: string,
   markdown: string,
   state: DocumentViewState | null,
-  isCurrent: () => boolean,
-  preserveCaret = false
+  options: Pick<ViewPorts, 'isCurrent' | 'preserveCaret' | 'preserveScroll'>
 ): Promise<string[]> => {
   const ports = portsFor(id)
   return adapter.restore(
@@ -240,8 +243,7 @@ export const restoreDocumentView = (
     {
       ...ports,
       rendered: ports.source ? undefined : ports.rendered,
-      isCurrent,
-      preserveCaret
+      ...options
     }
   )
 }

@@ -5,6 +5,7 @@ export type TDrawingWidth = number | '100%';
 
 export interface IParagraphMeta {
     drawingWidths?: Record<string, TDrawingWidth>;
+    singleBlankLine?: true;
 }
 
 export interface IParagraphState {

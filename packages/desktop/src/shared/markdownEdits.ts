@@ -10,6 +10,18 @@ export type EditMarkdown = (
   options?: { preventScroll?: boolean; preserveFocus?: boolean }
 ) => void
 
+export function* changedPageEdits(
+  before: ReadonlyMap<number, MarkdownEdit>, after: ReadonlyMap<number, MarkdownEdit>
+): Generator<number> {
+  for (const [page, edit] of before) {
+    const next = after.get(page)
+    if (!next || (next !== edit && (next.start !== edit.start || next.end !== edit.end || next.text !== edit.text))) yield page
+  }
+  for (const page of after.keys()) {
+    if (!before.has(page)) yield page
+  }
+}
+
 const isLowSurrogate = (text: string, index: number): boolean => {
   const code = text.charCodeAt(index)
   return code >= 0xdc00 && code <= 0xdfff

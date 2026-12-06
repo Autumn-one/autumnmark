@@ -116,20 +116,24 @@ test.describe('#5541: the export render container stays out of the page layout',
   })
 })
 
-for (const streamable of [false, true]) test('a disk Markdown export beyond 16 MiB keeps links and headings, streaming=' + streamable, async() => {
+for (const streamable of [false, true]) test('a disk Markdown export beyond 32 MiB keeps links and headings, streaming=' + streamable, async() => {
   test.setTimeout(75000)
   const directory = fs.mkdtempSync(join(tmpdir(), 'autumnmark-buffered-pdf-'))
   const pathname = join(directory, 'large-pdf.md')
   const out = join(directory, 'document.pdf')
   const comment = '<!-- ' + 'benchmark filler with text '.repeat(20000) + ' -->'
+  const partCount = 64
   const text = '# Start of the document\n\nRead [the guide][guide] and note[^tag].\n\n' +
     '\n'.repeat(192 * 1024) +
-    Array.from({ length: 36 }, () => comment + '\n\n## Part\n\nSome **content**.\n\n').join('') +
+    Array.from({ length: partCount }, () => comment + '\n\n## Part\n\nSome **content**.\n\n').join('') +
     '# Final chapter in the large PDF\n\n[guide]: https://example.test/guide\n\n[^tag]: The note is also on the last page.\n'
-  expect(Buffer.byteLength(text)).toBeGreaterThan(16 * 1024 ** 2)
+  expect(Buffer.byteLength(text)).toBeGreaterThan(32 * 1024 ** 2)
   fs.writeFileSync(pathname, text)
   const { app, page } = await test.step('open the large input in the editor', () =>
-    launchElectron([pathname], { preferences: { language: 'en', autoSave: false }, suppressErrorDialog: true }))
+    launchElectron([pathname], {
+      preferences: { language: 'en', autoSave: false, footnote: streamable, theme: 'pine-ink', followSystemTheme: false },
+      suppressErrorDialog: true
+    }))
   try {
     await waitForMenuReady(app)
     await expect(page.locator('.editor-component h1')).toContainText('Start of the document')
@@ -154,21 +158,15 @@ for (const streamable of [false, true]) test('a disk Markdown export beyond 16 M
           const result = await contents.executeJavaScript('({ heading: document.querySelector("h1:last-of-type")?.textContent,' +
             ' link: document.querySelector("article a[href]")?.getAttribute("href"), parts: document.querySelectorAll("article h2").length,' +
             ' lastId: Array.from(document.querySelectorAll("article h2")).at(-1)?.id,' +
+            ' background: getComputedStyle(document.body).backgroundColor,' +
             ' notes: document.querySelector("section.footnotes li")?.textContent?.trim() ?? null })')
           Object.assign(globalThis, { bufferedPdfTest: { ...result, usedStream } })
           return print(options)
         }
       })
     })
-    const id = await page.locator('.document-body').getAttribute('data-document-id')
-    if (!id) throw new Error('Expected a managed Markdown document')
-    await page.evaluate(({ id, pathname, streamable }) => {
-      window.electron.ipcRenderer.send('mt::response-export', {
-        type: 'pdf', title: 'Large PDF', filename: 'large-pdf.md', pathname, content: '',
-        pageOptions: { pageSize: 'A4' },
-        bufferedPdf: { documentId: id, draft: '', options: {}, engineOptions: { footnote: streamable } }
-      })
-    }, { id, pathname, streamable })
+    await sendIpcToRenderer(app, 'mt::show-export-dialog', 'pdf')
+    await page.locator('.print-settings-dialog .button-primary').click()
     await expect(page.locator('.editor-component h1')).toContainText('Start of the document')
     try {
       await test.step('write the paginated PDF', () => waitForFile(out, 30000))
@@ -178,8 +176,9 @@ for (const streamable of [false, true]) test('a disk Markdown export beyond 16 M
     }
     expect(fs.readFileSync(out).subarray(0, 5).toString()).toBe('%PDF-')
     expect(await app.evaluate(() => Reflect.get(globalThis, 'bufferedPdfTest'))).toEqual({
-      heading: 'Final chapter in the large PDF', link: 'https://example.test/guide', parts: 36, lastId: 'part-35',
-      usedStream: streamable, notes: streamable ? 'The note is also on the last page. ↩' : null
+      heading: 'Final chapter in the large PDF', link: 'https://example.test/guide', parts: partCount, lastId: `part-${partCount - 1}`,
+      background: 'rgb(250, 247, 239)', usedStream: streamable,
+      notes: streamable ? 'The note is also on the last page. ↩' : null
     })
   } finally {
     await app.close()

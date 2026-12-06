@@ -5,10 +5,12 @@ import type { TBlockPath } from '../../types';
 import diff from 'fast-diff';
 import { diffToTextOp } from '../../../utils';
 import { codeFenceLanguage, parseCodeFenceAnnotations, replaceCodeFenceMaxLines } from '../../../utils/codeFenceAnnotations';
+import { isInputFence } from '../../../utils/documentFields';
 import { operateClassName } from '../../../utils/dom';
 import logger from '../../../utils/logger';
 import { languageTitle, loadedLanguages, loadLanguage, transformAliasToOrigin } from '../../../utils/prism';
 import Parent from '../../base/parent';
+import { createCodeBlockSettingsButton } from '../../codeBlockSettings';
 import { ScrollPage } from '../../scrollPage';
 import { createCodeResizeHandle } from './resizeHandle';
 
@@ -16,7 +18,7 @@ const debug = logger('codeblock:');
 
 // Must match CodeBlockContent.update() so grammar-change detection agrees with rendering.
 function renderedGrammarFor(infoString: string): string {
-    const language = codeFenceLanguage(infoString);
+    const language = isInputFence(infoString) ? '' : codeFenceLanguage(infoString);
     if (!language)
         return '';
     const resolved = transformAliasToOrigin([language])[0];
@@ -48,7 +50,6 @@ class CodeBlock extends Parent {
 
         codeBlock.append(langInput);
         codeBlock.append(code);
-        muya.editor.compactBlocks.track(code.domNode!, code.lastContentInDescendant()!.domNode!);
         codeBlock.domNode!.append(createCodeResizeHandle(codeBlock, code.domNode!));
         const edge = codeBlock.domNode!.ownerDocument.createElement('span');
         edge.className = 'mu-code-edge mu-copy-remove mu-output-remove';
@@ -57,6 +58,9 @@ class CodeBlock extends Parent {
         const copyButton = (code as { copyButton?: HTMLButtonElement | null }).copyButton;
         if (copyButton)
             codeBlock.domNode!.appendChild(copyButton);
+        const settingsButton = createCodeBlockSettingsButton(codeBlock.domNode!.ownerDocument, muya.options.codeBlockSettings);
+        if (settingsButton)
+            codeBlock.domNode!.append(settingsButton);
 
         // Keep the gutter outside the code element’s clipping overflow.
         const lnWrapper = (code as { lineNumbersWrapper?: HTMLElement | null }).lineNumbersWrapper;
@@ -74,7 +78,7 @@ class CodeBlock extends Parent {
         content?.syncCodeDecorations?.();
 
         const language = codeFenceLanguage(lang ?? '');
-        if (language && !codeBlock._renderedGrammar) {
+        if (language && !isInputFence(lang) && !codeBlock._renderedGrammar) {
             const waitForViewport = muya.isReadOnly && !!muya.options.scrollViewport;
             requestAnimationFrame(async () => {
                 const page = codeBlock.previewScope;
@@ -153,12 +157,28 @@ class CodeBlock extends Parent {
             return;
         this._annotationInfo = info;
         const language = codeFenceLanguage(info);
-        this.domNode!.dataset.readingLanguage = language ? languageTitle(language) : this.muya.i18n.t('Plain text');
+        const input = this.meta.type === 'fenced' && isInputFence(info);
+        const container = this._updatePresentation(input);
+        container.dataset.readingLanguage = language ? languageTitle(language) : this.muya.i18n.t('Plain text');
+        const viewport = this.lastChild!.domNode!;
+        const body = this.lastContentInDescendant()!.domNode!;
+        this.muya.editor.compactBlocks.track(viewport, input ? null : body);
+        if (input) {
+            body.setAttribute('data-input-box', '');
+            body.setAttribute('role', 'textbox');
+            body.setAttribute('aria-label', this.muya.i18n.t('Input box'));
+            body.setAttribute('aria-placeholder', this.muya.i18n.t('Type here…'));
+            body.setAttribute('aria-multiline', 'true');
+            body.setAttribute('aria-readonly', String(this.muya.isReadOnly));
+        }
+        else if (body.hasAttribute('data-input-box')) {
+            for (const attr of ['data-input-box', 'role', 'aria-label', 'aria-placeholder', 'aria-multiline', 'aria-readonly'])
+                body.removeAttribute(attr);
+        }
         const previous = this.annotations;
         const next = parseCodeFenceAnnotations(info);
         this.annotations = next;
         if (previous.maxLines !== next.maxLines) {
-            const viewport = this.lastChild!.domNode!;
             viewport.classList.remove('mu-compact-expanded');
             this.muya.editor.compactBlocks.setCodeLimit(viewport, next.maxLines);
         }
@@ -180,6 +200,25 @@ class CodeBlock extends Parent {
             this.lastContentInDescendant()?.update();
     }
 
+    private _updatePresentation(input: boolean): HTMLElement {
+        const tag = input ? 'div' : 'pre';
+        if (tag !== this.tagName) {
+            // Keep the live editing surfaces and their listeners when an info string changes.
+            const previous = this.domNode!;
+            this.tagName = tag;
+            this.createDomNode();
+            for (const { name, value } of previous.attributes)
+                this.domNode!.setAttribute(name, value);
+            this.domNode!.append(...previous.childNodes);
+            previous.replaceWith(this.domNode!);
+        }
+        const container = this.domNode!;
+        container.classList.toggle('mu-input-box', input);
+        container.classList.toggle('mu-code-block', !input);
+        container.classList.toggle('mu-code-panel', !input);
+        return container;
+    }
+
     private _renderLanguage() {
         // Rerender only when the displayed grammar changes, including to plain text (#5515).
         // Load status cannot detect this; every unknown language prefix should not rebuild the DOM.
@@ -197,7 +236,7 @@ class CodeBlock extends Parent {
 
         // The full info string may include attributes; Prism uses only its first word.
         const language = codeFenceLanguage(this.meta.lang ?? '');
-        if (!language) {
+        if (!language || isInputFence(this.meta.lang)) {
             void rerenderIfGrammarChanged();
 
             return;
@@ -220,9 +259,9 @@ class CodeBlock extends Parent {
 
     constructor(muya: Muya, { meta }: ICodeBlockState) {
         super(muya);
-        this.tagName = 'pre';
+        this.tagName = meta.type === 'fenced' && isInputFence(meta.lang) ? 'div' : 'pre';
         this.meta = meta;
-        this.classList = ['mu-code-block', `mu-${meta.type}-code`];
+        this.classList = ['mu-code-block', 'mu-code-panel', `mu-${meta.type}-code`];
         if (meta.fenceChar === '~')
             this.classList.push('mu-tilde-fence');
         if (muya.options.codeBlockLineNumbers)

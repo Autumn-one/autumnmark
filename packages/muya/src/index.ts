@@ -11,6 +11,7 @@ export type { ILocale } from './i18n/types';
 export { headingLinkAt } from './inline/headingLink';
 export { embeddedPictureSize } from './inline/imageDimensions';
 export { linkedImageAt } from './inline/linkedImage';
+export { getReferenceDefinitionParagraphs } from './inline/referenceDefinitions';
 export { de, en, es, fr, it, ja, ko, nl, pt, ru, tr, zhCN, zhTW } from './locales';
 export { Muya } from './muya';
 export type { IMatch, IReplaceOption, ISearchOption } from './search/types';
@@ -20,6 +21,8 @@ export type {
     IImageSelection,
     IImageSelectionState,
     ISelectionChangePayload,
+    ITableEndSelection,
+    ITableEndSelectionState,
     ITableRectSelection,
     ITableRectSelectionState,
     ITextSelection,
@@ -48,6 +51,7 @@ export type { IImagePathSuggestion } from './ui/imagePicker';
 export { ImageResizeBar } from './ui/imageResizeBar';
 export { ImageToolBar } from './ui/imageToolbar';
 export { InlineFormatToolbar } from './ui/inlineFormatToolbar';
+export { COLOR_SECTIONS } from './ui/inlineFormatToolbar/config';
 export { default as LinkTools } from './ui/linkTools';
 export { ParagraphFrontButton } from './ui/paragraphFrontButton';
 export { ParagraphFrontMenu } from './ui/paragraphFrontMenu';
@@ -59,6 +63,8 @@ export { TableColumnToolbar } from './ui/tableColumnToolbar';
 export { TableDragBar } from './ui/tableDragBar';
 export { TableRowColumMenu } from './ui/tableRowColumMenu';
 export type { IKeyboardShortcutOptions, IShortcutHintOptions } from './ui/types';
+export type { InlineStyleProperty, TInlineStyleSelection } from './utils/colorSpan';
+export { validInlineStyleValue } from './utils/colorSpan';
 export { decodeInlineDrawing, encodeInlineDrawing, isInlineDrawingSource } from './utils/diagram/drawingData';
 export { findEmbeddedDrawings, inlineDrawingToMarkdown } from './utils/diagram/drawingSource';
 export { default as loadDiagramRenderer } from './utils/diagram/index';

@@ -1,8 +1,8 @@
 import type { ProjectRootsSnapshot } from './project'
 
 import type { PreferenceUpdateResult, UserPreferences, UserPreferencesPatch } from './preferences'
-import type { DocumentViewState, DiskBaseline, FileChangePayload, SaveFormatState } from './files'
-import type { BufferedEditRequest, BufferedEditResult, BufferedFootnote, BufferedMarkdownContext, BufferedSaveProjection, BufferedTextRange, LargeFileMatch, LargeFilePage } from '../largeFile'
+import type { DocumentScrollPosition, DocumentViewState, DiskBaseline, FileChangePayload, SaveFormatState } from './files'
+import type { BufferedEditRequest, BufferedEditResult, BufferedFootnote, BufferedMarkdownContext, BufferedReferenceLookup, BufferedSaveProjection, BufferedTextRange, LargeFileMatch, LargeFilePage } from '../largeFile'
 import type { MarkdownEdit } from '../markdownEdits'
 /** UUID of a native editor window; independent of Electron process IDs. */
 export type WindowStateId = string
@@ -103,6 +103,7 @@ export interface DocumentSnapshot {
   readOnly: boolean
   saveFormat: SaveFormatState
   view: DocumentViewState | null
+  scrollPosition?: DocumentScrollPosition
   largeFile?: true
   bufferedBase?: {
     snapshot: string
@@ -171,6 +172,8 @@ export interface ApplicationState {
   lastActiveWorkspaceId: WorkspaceId | null
   // Most recently active first. Active window snapshots do not depend on this cache.
   recentWorkspaces: WorkspaceRecentState[]
+  // Canonical file identities survive closing a tab or starting a different workspace.
+  documentScrollPositions: Record<ResourceKey, DocumentScrollPosition>
   recentEmptyWindowLayout: {
     updatedAtMs: TimestampMs
     layout: WindowLayoutState
@@ -236,6 +239,7 @@ export interface RendererDocumentCheckpoint {
   readOnly: boolean
   saveFormat: SaveFormatState
   view: DocumentViewState | null
+  scrollPosition?: DocumentScrollPosition
 }
 
 /** Offsets count UTF-16 units. Insert prior document slices at offsets in the transmitted Markdown. */
@@ -332,7 +336,8 @@ export interface StateIpcInvokeChannels {
   'mt::large-file::pages': { args: [documentId: string, first: number, count: number, snapshot?: string]; ret: LargeFilePage[] }
   'mt::large-file::window': { args: [documentId: string, page: number, snapshot?: string]; ret: LargeFilePage[] }
   'mt::large-file::context': {
-    args: [documentId: string, edits: string, first: number, last: number, labels: string[], request: number, prewarm?: boolean]
+    args: [documentId: string, edits: string, first: number, last: number, labels: string[], request: number,
+      prewarm?: boolean, references?: BufferedReferenceLookup]
     ret: BufferedMarkdownContext | null
   }
   'mt::large-file::cancel-context': { args: [documentId: string, request: number]; ret: void }

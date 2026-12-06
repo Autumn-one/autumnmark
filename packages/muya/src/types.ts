@@ -37,6 +37,7 @@ export interface IMuyaOptions {
     orderListDelimiter: string;
     tabSize: number | 'tab';
     codeBlockLineNumbers: boolean;
+    codeBlockSettings?: { popoverId: string; label: () => string };
     listIndentation: number | 'dfm' | 'tab';
     frontMatter: boolean;
     frontmatterType: string; // '-' | '+' | ';' | '{';
@@ -63,6 +64,7 @@ export interface IMuyaOptions {
     githubAlerts: boolean;
     fancyLists: boolean;
     softNewlineAsSpace: boolean;
+    selectAllBehavior: 'progressive' | 'document';
     copyParagraphNewlines: 'double' | 'single';
     autoMoveCheckedToEnd: boolean;
     disableHtml: boolean;

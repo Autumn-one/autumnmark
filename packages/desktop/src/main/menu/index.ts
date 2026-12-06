@@ -88,8 +88,9 @@ class AppMenu {
     this._listenForIpcMain()
   }
 
-  addRecentlyUsedDocument(filePath: string): void {
-    if (this.isOsxOrWindows) app.addRecentDocument(filePath)
+  addRecentlyUsedDocument(filePath: string, { buffered = false }: { buffered?: boolean } = {}): void {
+    // Windows Shell can change the NTFS timestamp used to verify an open buffer's disk version.
+    if (this.isOsxOrWindows && !(isWindows && buffered)) app.addRecentDocument(filePath)
 
     const documents = this._recentDocuments.add(filePath)
     this.updateAppMenu(documents.map((document) => document.pathname))

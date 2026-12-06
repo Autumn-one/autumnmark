@@ -16,17 +16,27 @@ import LeafQueryBlock from '../../mixins/leafQueryBlock';
 import { ScrollPage } from '../../scrollPage';
 
 function metaAsDoc(meta: IParagraphMeta): Doc {
-    const widths: { [key: string]: Doc } = {};
+    const result: { [key: string]: Doc } = {};
     if (meta.drawingWidths) {
+        const widths: { [key: string]: Doc } = {};
         for (const [key, value] of Object.entries(meta.drawingWidths))
             widths[key] = value;
+        result.drawingWidths = widths;
     }
-    return { drawingWidths: widths };
+    if (meta.singleBlankLine)
+        result.singleBlankLine = true;
+    return result;
 }
 
 function normalizeParagraphMeta(meta?: IParagraphMeta): IParagraphMeta | undefined {
     const drawingWidths = normalizeDrawingWidths(meta?.drawingWidths);
-    return drawingWidths ? { drawingWidths } : undefined;
+    const singleBlankLine = meta?.singleBlankLine;
+    if (drawingWidths || singleBlankLine) {
+        return {
+            ...(drawingWidths && { drawingWidths }),
+            ...(singleBlankLine && { singleBlankLine }),
+        };
+    }
 }
 
 @mixins(LeafQueryBlock)

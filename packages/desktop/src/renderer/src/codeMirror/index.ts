@@ -7,6 +7,7 @@ import codeMirror from 'codemirror/lib/codemirror'
 import type CodeMirror from 'codemirror'
 
 import loadmode from './loadmode'
+import registerDiagramModes from './diagramModes'
 import overlayMode from './overlayMode'
 import multiplexMode from './mltiplexMode'
 import registerMarkdownMathMode from './markdownMathMode'
@@ -38,6 +39,7 @@ interface MatchedMode {
 loadmode(codeMirror)
 overlayMode(codeMirror)
 multiplexMode(codeMirror)
+registerDiagramModes(codeMirror)
 registerMarkdownMathMode(codeMirror)
 ;(window as unknown as { CodeMirror: CodeMirrorLike }).CodeMirror = codeMirror
 

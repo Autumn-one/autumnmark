@@ -15,10 +15,6 @@ import { localThemeCss } from '@shared/themeOverrides'
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const ORIGINAL_THEME = '#409EFF'
 
-const patchTheme = (css: string): string => {
-  return `@media not print {\n${css}\n}`
-}
-
 const getEmojiPickerPatch = (): string => {
   return isLinux
     ? '.mu-emoji-picker section .emoji-wrapper .item span { font-family: sans-serif, "Noto Color Emoji"; }'
@@ -40,7 +36,8 @@ export const addThemeStyle = (id: string, library?: LocalTheme[]): LocalTheme | 
     document.head.appendChild(themeStyleEle)
   }
 
-  themeStyleEle.textContent = patchTheme(builtinThemeCss(theme) + '\n' + localThemeCss(custom))
+  themeStyleEle.media = 'not print'
+  themeStyleEle.textContent = builtinThemeCss(theme) + '\n' + localThemeCss(custom)
 
   // workaround: use dark icons
   document.body.classList.remove('dark')

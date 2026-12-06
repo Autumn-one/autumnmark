@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test'
-import type { ElectronApplication, Page } from 'playwright'
+import type { ElectronApplication, Locator, Page } from 'playwright'
+import type CodeMirror from 'codemirror'
+import { readFile } from 'node:fs/promises'
 import {
+  clickMenuById,
+  launchElectron,
   launchWithMarkdown,
   getMarkdownContent,
   enterSourceMode,
@@ -8,7 +12,8 @@ import {
   typeIntoEditor,
   placeCaretInEditor,
   setSourceMarkdown,
-  sendIpcToRenderer
+  sendIpcToRenderer,
+  expectNoRendererErrors
 } from './helpers'
 
 test.describe('Editor input and source-mode roundtrip', () => {
@@ -50,6 +55,339 @@ test.describe('Editor input and source-mode roundtrip', () => {
     await expect.poll(async() => await getMarkdownContent(page, app)).toContain('typed-token')
   })
 })
+
+test('split source opens the slash menu and inserts the chosen block into the preview', async() => {
+  const { app, page } = await launchWithMarkdown('# Original\n\n', {
+    preferences: { language: 'en', editorLayout: 'split', splitSourcePosition: 'right' },
+    suppressErrorDialog: true
+  })
+  const source = page.locator('.source-code .CodeMirror')
+  const preview = page.getByRole('region', { name: 'Markdown preview' })
+  const menu = page.locator('.mu-float-wrapper:has(> .mu-quick-insert)').last()
+  const tablePicker = page.locator('.mu-float-wrapper:has(> .mu-table-picker)').last()
+
+  try {
+    await expect(preview.getByRole('heading', { name: 'Original' })).toBeVisible()
+    await source.evaluate(el => {
+      const cm = (el as Element & { CodeMirror?: CodeMirror.Editor }).CodeMirror
+      if (!cm) throw new Error('Source editor was not initialized')
+      cm.focus()
+      cm.setCursor(cm.lastLine(), 0)
+    })
+    await page.keyboard.type('/')
+    await expect(menu).toHaveCSS('opacity', '1')
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCSS('opacity', '0')
+    await page.keyboard.type('heading')
+    await expect(menu).toHaveCSS('opacity', '1')
+    await expect(menu.locator('.item.active')).toHaveAttribute('data-label', 'atx-heading 1')
+    await page.keyboard.press('ArrowDown')
+    await expect(menu.locator('.item.active')).toHaveAttribute('data-label', 'atx-heading 2')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('Inserted heading')
+    await expect(preview.getByRole('heading', { name: 'Inserted heading', level: 2 })).toBeVisible()
+    await expect(menu).toHaveCSS('opacity', '0')
+
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('/table')
+    await expect(menu).toHaveCSS('opacity', '1')
+    await menu.locator('[data-label="table"]').click()
+    await expect(tablePicker).toHaveCSS('opacity', '1')
+    await tablePicker.locator('.mu-table-picker-cell[data-row="2"][data-column="1"]').click()
+    await expect(preview.locator('table tr')).toHaveCount(3)
+    await expect(preview.locator('table tr').first().locator('td')).toHaveCount(2)
+    await sendIpcToRenderer(app, 'mt::editor-edit-action', 'undo')
+    await expect(preview.getByText('/table', { exact: true })).toBeVisible()
+
+    await source.evaluate(el => {
+      const cm = (el as Element & { CodeMirror?: CodeMirror.Editor }).CodeMirror
+      if (!cm) throw new Error('Source editor was not initialized')
+      cm.setValue('```\n\n```')
+      cm.focus()
+      cm.setCursor(1, 0)
+    })
+    await page.keyboard.type('/heading')
+    await expect(preview.locator('pre').first()).toContainText('/heading')
+    await expect(menu).toHaveCSS('opacity', '0')
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('split source selects the table slash command after Chinese IME confirmation', async() => {
+  const { app, page } = await launchWithMarkdown('# Original\n\n', {
+    preferences: { language: 'zh-CN', editorLayout: 'split' },
+    suppressErrorDialog: true
+  })
+  const source = page.locator('.source-code .CodeMirror')
+  const menu = page.locator('.mu-float-wrapper:has(> .mu-quick-insert)').last()
+  const tablePicker = page.locator('.mu-float-wrapper:has(> .mu-table-picker)').last()
+
+  try {
+    await source.evaluate(el => {
+      const cm = (el as Element & { CodeMirror?: CodeMirror.Editor }).CodeMirror
+      if (!cm) throw new Error('Source editor was not initialized')
+      cm.focus()
+      cm.setCursor(cm.lastLine(), 0)
+    })
+    await page.keyboard.type('/')
+    await expect(menu).toHaveCSS('opacity', '1')
+
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Input.imeSetComposition', { text: '表格', selectionStart: 2, selectionEnd: 2 })
+    await expect(source.locator('.CodeMirror-composing')).toHaveText('表格')
+    await expect(menu).toHaveCSS('opacity', '0')
+    await cdp.send('Input.insertText', { text: '表格' })
+    await cdp.detach()
+
+    const activeCommand = menu.locator('.item.active')
+    await expect(menu).toHaveCSS('opacity', '1')
+    await expect(activeCommand).toHaveAttribute('data-label', 'table')
+    await expect(activeCommand).toHaveText('表格')
+    await page.keyboard.press('Enter')
+    await expect(tablePicker).toHaveCSS('opacity', '1')
+    await tablePicker.locator('.mu-table-picker-cell[data-row="2"][data-column="1"]').click()
+    const table = page.locator('.split-preview table')
+    await expect(table.locator('tr')).toHaveCount(3)
+    await expect(table.locator('tr').first().locator('td')).toHaveCount(2)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+for (const { label, newline, trailingParagraphs } of [
+  { label: 'LF', newline: '\n', trailingParagraphs: 0 },
+  { label: 'CRLF', newline: '\r\n', trailingParagraphs: 0 },
+  { label: 'a partially rendered document', newline: '\n', trailingParagraphs: 8000 }
+]) {
+  test(`saving ${label} preserves the caret and empty paragraphs`, async() => {
+    const tail = `Other paragraph${newline}` + `${newline}A paragraph beyond the first screen.${newline}`.repeat(trailingParagraphs)
+    const { app, page, filePath } = await launchWithMarkdown(`Alpha beta${newline}${newline}${tail}`, {
+      preferences: { autoSave: false },
+      windowLayout: { tabBarMode: 'visible' }
+    })
+    try {
+      const editor = page.locator('.editor-component')
+      const paragraphs = editor.locator('.mu-paragraph-content')
+      const tab = page.locator('.editor-tabs li').filter({ hasText: 'note.md' })
+      await expect(paragraphs.nth(1)).toHaveText('Other paragraph')
+      if (trailingParagraphs) await expect(editor).toHaveAttribute('data-virtual-document', '')
+      await placeCaretInEditor(page)
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Enter')
+      await page.keyboard.insertText('Middle text')
+      await page.keyboard.press('ArrowLeft')
+      await page.keyboard.press('ArrowLeft')
+      await expect(tab).toHaveClass(/unsaved/)
+
+      const save = async(middle: string) => {
+        await clickMenuById(app, 'fileSaveMenuItem')
+        const expected = ['Alpha beta', '', '', '', middle, '', tail].join(newline)
+        await expect.poll(() => readFile(filePath, 'utf8')).toBe(expected)
+        await expect(tab).not.toHaveClass(/unsaved/)
+        await expect(editor).toHaveAttribute('contenteditable', 'true')
+        await expect(paragraphs.nth(1)).toHaveText('')
+        await expect(paragraphs.nth(2)).toHaveText(middle)
+        await expect(paragraphs.nth(3)).toHaveText('Other paragraph')
+      }
+
+      await save('Middle text')
+      await page.keyboard.insertText('!')
+      await save('Middle te!xt')
+    } finally {
+      await app.close()
+    }
+  })
+}
+
+for (const { count, newline } of [{ count: 1, newline: '\n' }, { count: 2, newline: '\r\n' }, { count: 6, newline: '\n' }]) {
+  test('reopening a saved document restores ' + count + ' trailing empty paragraphs', async() => {
+    const options = { preferences: { autoSave: false } }
+    const first = await launchWithMarkdown('Last paragraph' + newline, options)
+    const paragraphs = '.editor-component .mu-paragraph-content'
+    const empty = Array<string>(count).fill('')
+    const ending = newline.repeat(1 + count * 2)
+    try {
+      await expect(first.page.locator(paragraphs)).toHaveText(['Last paragraph'])
+      await placeCaretInEditor(first.page)
+      for (let index = 0; index < count; index++) await first.page.keyboard.press('Enter')
+      await expect(first.page.locator(paragraphs)).toHaveText(['Last paragraph', ...empty])
+      await clickMenuById(first.app, 'fileSaveMenuItem')
+      await expect.poll(() => readFile(first.filePath, 'utf8')).toBe('Last paragraph' + ending)
+    } finally {
+      await first.app.close()
+    }
+
+    const reopened = await launchElectron([first.filePath], options)
+    try {
+      await expect(reopened.page.locator(paragraphs)).toHaveText(['Last paragraph', ...empty])
+      await placeCaretInEditor(reopened.page)
+      await reopened.page.keyboard.insertText(' edited')
+      await clickMenuById(reopened.app, 'fileSaveMenuItem')
+      await expect.poll(() => readFile(first.filePath, 'utf8')).toBe('Last paragraph edited' + ending)
+      await enterSourceMode(reopened.page, reopened.app)
+      await exitSourceMode(reopened.page, reopened.app)
+      await expect(reopened.page.locator(paragraphs)).toHaveText(['Last paragraph edited', ...empty])
+    } finally {
+      await reopened.app.close()
+    }
+  })
+}
+
+test('opening Markdown restores leading empty paragraphs and entirely blank documents', async() => {
+  const cases = [
+    { markdown: '\n\n\n\nFirst paragraph\n', expected: ['', '', 'First paragraph'] },
+    { markdown: '\n\n\n\n\n', expected: ['', '', ''] }
+  ]
+  for (const { markdown, expected } of cases) {
+    const { app, page } = await launchWithMarkdown(markdown, { preferences: { autoSave: false } })
+    try {
+      const paragraphs = page.locator('.editor-component .mu-paragraph-content')
+      await expect(paragraphs).toHaveText(expected)
+      expect(await getMarkdownContent(page, app)).toBe(markdown)
+      await expect(paragraphs).toHaveText(expected)
+    } finally {
+      await app.close()
+    }
+  }
+})
+
+for (const suffix of ['', '已有正文']) {
+  test(`composing after closed bold uses the paragraph style ${suffix ? 'before existing text' : 'at paragraph end'}`, async() => {
+    const bold = '**加粗部分**'
+    const { app, page } = await launchWithMarkdown(`${bold}${suffix}\n`, { preferences: { autoSave: false } })
+    try {
+      const paragraph = page.locator('.mu-paragraph-content')
+      await paragraph.click()
+      if (suffix) {
+        await paragraph.getByText(suffix, { exact: true }).evaluate(node => {
+          const text = node.firstChild
+          if (!text) throw new Error('Expected the plain text after bold')
+          document.getSelection()?.collapse(text, 0)
+        })
+      } else {
+        await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End')
+      }
+
+      const cdp = await page.context().newCDPSession(page)
+      const composing = '不加粗'
+      await cdp.send('Input.imeSetComposition', { text: composing, selectionStart: 3, selectionEnd: 3 })
+      const composingStyle = () => paragraph.evaluate((node, value) => {
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          if (!text.textContent?.includes(value) || !text.parentElement) continue
+          const parent = getComputedStyle(text.parentElement)
+          const base = getComputedStyle(node)
+          return { color: parent.color === base.color, size: parent.fontSize === base.fontSize, weight: parent.fontWeight === base.fontWeight }
+        }
+        return null
+      }, composing)
+      const plain = { color: true, size: true, weight: true }
+      await expect.poll(composingStyle).toEqual(plain)
+      await cdp.send('Input.insertText', { text: composing })
+      await cdp.detach()
+
+      await expect(paragraph.locator('strong')).toHaveText('加粗部分')
+      await expect.poll(composingStyle).toEqual(plain)
+      expect((await getMarkdownContent(page, app)).trimEnd()).toBe(`${bold}${composing}${suffix}`)
+    } finally {
+      await app.close()
+    }
+  })
+}
+
+test('a completed keystroke repaints the active bold text once', async() => {
+  const { app, page } = await launchWithMarkdown('**alpha** suffix\n', { preferences: { autoSave: false } })
+  try {
+    const paragraph = page.locator('.mu-paragraph-content')
+    const bold = paragraph.locator('strong')
+    await bold.click()
+    await expect(paragraph.locator('.mu-gray.mu-remove')).toHaveCount(2)
+    await bold.evaluate(node => {
+      const text = node.querySelector('.mu-plain-text')?.firstChild
+      if (!text) throw new Error('Expected bold text at the caret')
+      document.getSelection()?.collapse(text, 2)
+    })
+    await paragraph.evaluate(node => {
+      let count = 0
+      const observer = new MutationObserver(records => {
+        count += records.filter(record => record.removedNodes.length > 0 && record.addedNodes.length > 0).length
+      })
+      observer.observe(node, { childList: true })
+      Reflect.set(window, 'afterBoldKeystroke', () => { observer.disconnect(); return count })
+    })
+
+    await page.keyboard.press('x')
+    await expect(bold).toHaveText('alxpha')
+    const repaints = await page.evaluate(() => Reflect.get(window, 'afterBoldKeystroke')())
+    expect(repaints).toBe(1)
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End')
+    await expect(paragraph.locator('.mu-gray.mu-remove')).toHaveCount(0)
+  } finally {
+    await app.close()
+  }
+})
+
+for (const source of [false, true]) {
+  test(`Undo and redo keep a visible edit in place in ${source ? 'source' : 'rich text'} mode`, async() => {
+    const markdown = Array.from({ length: 40 }, (_, index) => `Paragraph ${index + 1}.`).join('\n\n') + '\n'
+    const { app, page } = await launchElectron([], { preferences: { autoSave: false } })
+    try {
+      await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, markdown)
+      await expect(page.locator('.mu-paragraph-content').filter({ hasText: /^Paragraph 13\./ })).toBeVisible()
+      if (source) await enterSourceMode(page, app)
+      const paragraph = page.locator(source ? '.CodeMirror-line' : '.mu-paragraph-content')
+        .filter({ hasText: /^Paragraph 13\./ })
+      await paragraph.click()
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End')
+      await page.keyboard.insertText(' edited')
+      await expect(paragraph).toHaveText('Paragraph 13. edited')
+
+      const getInset = (target: Locator, center = false) => target.evaluate((element, center) => {
+        const viewport = element.closest<HTMLElement>('.editor-component, .CodeMirror-scroll')
+        if (!viewport) throw new Error('Expected a scrollable editor')
+        if (center) {
+          const inset = element.getBoundingClientRect().top - viewport.getBoundingClientRect().top
+          viewport.scrollTop += inset - viewport.clientHeight / 2
+        }
+        return element.getBoundingClientRect().top - viewport.getBoundingClientRect().top
+      }, center)
+      const inset = await getInset(paragraph, true)
+      expect(inset).toBeGreaterThan(100)
+
+      await page.keyboard.press('ControlOrMeta+z')
+      await expect(paragraph).toHaveText('Paragraph 13.')
+      expect(Math.abs(await getInset(paragraph) - inset)).toBeLessThanOrEqual(1)
+
+      await page.keyboard.press(process.platform === 'win32' ? 'Control+y' : 'ControlOrMeta+Shift+z')
+      await expect(paragraph).toHaveText('Paragraph 13. edited')
+      expect(Math.abs(await getInset(paragraph) - inset)).toBeLessThanOrEqual(1)
+
+      await page.keyboard.press('ControlOrMeta+End')
+      await expect(page.getByText('Paragraph 40.', { exact: true })).toBeInViewport()
+      await expect(paragraph).not.toBeInViewport()
+      await page.keyboard.press('ControlOrMeta+z')
+      await expect(paragraph).toHaveText('Paragraph 13.')
+      await expect(paragraph).toBeInViewport()
+
+      if (!source) {
+        await paragraph.click()
+        await sendIpcToRenderer(app, 'mt::editor-paragraph-action', { type: 'heading 1' })
+        await expect(page.locator('.editor-component h1', { hasText: 'Paragraph 13.' })).toBeVisible()
+        const preceding = page.locator('.mu-paragraph-content', { hasText: /^Paragraph 12\.$/ })
+        const precedingInset = await getInset(preceding, true)
+        await page.keyboard.press('ControlOrMeta+z')
+        await expect(paragraph).toHaveText('Paragraph 13.')
+        expect(Math.abs(await getInset(preceding) - precedingInset)).toBeLessThanOrEqual(1)
+      }
+    } finally {
+      await app.close()
+    }
+  })
+}
 
 // ---------------------------------------------------------------------------
 const WORD_COUNT_TEXT = '.document-status .word-count'
@@ -167,7 +505,8 @@ test.describe('Edit > Select All (item 169)', () => {
 
   test.beforeAll(async() => {
     const launched = await launchWithMarkdown(
-      'First paragraph alpha.\n\nMiddle paragraph beta.\n\nLast paragraph gamma.\n'
+      'First paragraph alpha.\n\nMiddle paragraph beta.\n\nLast paragraph gamma.\n',
+      { preferences: { selectAllBehavior: 'progressive' } }
     )
     app = launched.app
     page = launched.page
@@ -175,6 +514,24 @@ test.describe('Edit > Select All (item 169)', () => {
 
   test.afterAll(async() => {
     if (app) await app.close()
+  })
+
+  test('Ctrl+A selects the opened document while focus is on the page body', async() => {
+    await expect(page.locator('.editor-component p').last()).toHaveText('Last paragraph gamma.')
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      document.getSelection()?.removeAllRanges()
+    })
+    await expect(page.locator('body')).toBeFocused()
+
+    const window = await app.browserWindow(page)
+    await window.evaluate((win, modifiers) => {
+      win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'A', modifiers })
+      win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'A', modifiers })
+    }, [process.platform === 'darwin' ? 'meta' : 'control'])
+
+    await expect.poll(() => page.evaluate(() => document.getSelection()?.toString()))
+      .toMatch(/First paragraph alpha\.[\s\S]*Last paragraph gamma\./)
   })
 
   test('Select All escalates the selection to the whole WYSIWYG document', async() => {

@@ -264,10 +264,12 @@ export function limitParagraphViewport(
     const tokens = styled ? parseInline(node.text, inlineContext()) : []
     const latest = node.text.length - budget
     let start = Math.max(0, Math.min(latest, target - origin - Math.floor(budget / 4)))
+    // Snapping the final slice to a word boundary must keep the paragraph end mounted.
+    const reachesEnd = start === latest
     const previousSpace = node.text.lastIndexOf(' ', start)
     if (previousSpace >= 0 && start - previousSpace < 48) start = previousSpace + 1
     if (node.text.charCodeAt(start) >= 0xdc00 && node.text.charCodeAt(start) <= 0xdfff) start--
-    let end = target >= origin + node.text.length ? node.text.length : Math.min(node.text.length, start + budget)
+    let end = reachesEnd ? node.text.length : Math.min(node.text.length, start + budget)
     const nextSpace = node.text.indexOf(' ', end)
     if (nextSpace >= 0 && nextSpace - end < 48) end = nextSpace
     // A visible fragment must carry both delimiters of any inline format it intersects.
@@ -376,6 +378,31 @@ export function limitFencedViewportRows(
   return range
 }
 
+function nextLineOffset(markdown: string, offset: number, end: number): number {
+  const newline = markdown.indexOf('\n', offset)
+  return newline < 0 ? end : Math.min(newline + 1, end)
+}
+
+/** Row starts followed by the end of the last row. A repeated header occupies no source text. */
+export function tableRowOffsets(
+  markdown: string, start: number, end: number, rowCount: number, repeatedHeader: boolean
+): number[] | undefined {
+  if (!rowCount || start >= end) return
+  let bodyStart = start
+  if (!repeatedHeader) {
+    const layout = / {0,3}<!-- table-layout: [^\n]*? -->[ \t]*\n(?:[ \t]*\n)*/y
+    layout.lastIndex = start
+    const header = start + (layout.exec(markdown)?.[0].length ?? 0)
+    bodyStart = nextLineOffset(markdown, nextLineOffset(markdown, header, end), end)
+  }
+  const offsets = [start, bodyStart]
+  for (let row = 1; row < rowCount; row++) {
+    if (offsets[row] >= end) return
+    offsets.push(nextLineOffset(markdown, offsets[row], end))
+  }
+  return offsets
+}
+
 /** The table header remains available to the renderer without becoming part of an edited body slice. */
 export function limitTableViewportRows(
   range: MarkdownViewportRange, state: readonly TState[], offsets: readonly (number | null)[],
@@ -398,11 +425,8 @@ export function limitTableViewportRows(
     const prefix = synthetic + markdown.slice(blockStart, bodyStart)
     if (prefix.split('\n').length !== 3) continue
     const offsetsByRow = [bodyStart]
-    for (let i = 1; i < table.children.length; i++) {
-      const offset = offsetsByRow[i - 1]
-      const newline = markdown.indexOf('\n', offset)
-      offsetsByRow.push(newline < 0 || newline >= blockEnd ? blockEnd : newline + 1)
-    }
+    for (let i = 1; i < table.children.length; i++)
+      offsetsByRow.push(nextLineOffset(markdown, offsetsByRow[i - 1], blockEnd))
     const bodyEnd = offsetsByRow.at(-1) ?? bodyStart
     const nextRow = offsetsByRow.findIndex(offset => offset > target)
     const wanted = nextRow < 0 ? offsetsByRow.length - 2 : Math.max(0, nextRow - 1)
