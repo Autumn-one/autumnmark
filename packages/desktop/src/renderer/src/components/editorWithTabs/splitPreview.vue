@@ -52,6 +52,7 @@ const props = defineProps<{
   textDirection: string
   getSourceView?: (id: string) => SourceScrollView | undefined
   largeFileStartsDocument?: boolean
+  largeFileEndsDocument?: boolean
   largeFileSyntax?: ViewportSyntax
   largeFileRevision?: number
   largeFileAtEnd?: boolean
@@ -127,9 +128,14 @@ const contextFor = (id: string, pathname?: string | null) => ({
   dirname: pathname ? window.path.dirname(pathname) : ''
 })
 const documentContext = computed(() => contextFor(props.documentId, props.pathname))
-const parserOptions = (options: Partial<IMuyaOptions>) => getMarkdownToStateOptions(
-  props.largeFileStartsDocument === undefined ? options : { ...options, frontMatter: props.largeFileStartsDocument }
-)
+const parserOptions = (options: Partial<IMuyaOptions>) => getMarkdownToStateOptions({
+  ...options,
+  ...(props.largeFileRevision !== undefined && {
+    frontMatter: props.largeFileStartsDocument,
+    preserveLeadingEmptyParagraphs: props.largeFileStartsDocument,
+    preserveTrailingEmptyParagraphs: props.largeFileEndsDocument
+  })
+})
 
 function canActivateImmediately(file: IFileState): boolean {
   return !!preview && !file.readOnly && !file.modeChanging &&

@@ -61,12 +61,13 @@ function findCodeBlock(muya: Muya): CodeBlock {
     return node as CodeBlock;
 }
 
-describe('stateToMarkdown — empty paragraphs between blocks', () => {
+describe('stateToMarkdown — empty paragraphs', () => {
     it.each([
         ['paragraph', 'Middle'],
         ['atx-heading', '# Heading'],
         ['table', '| Name |\n| ---- |\n| Cell |'],
         ['code-block', '~~~text\nCode\n~~~'],
+        ['math-block', '$$\nx+y\n$$'],
     ])('round-trips empty paragraphs on both sides of a %s', (name, block) => {
         const blocks = ['Before', block, 'After'];
         const paragraph = { name: 'paragraph', text: '' };
@@ -98,6 +99,37 @@ describe('stateToMarkdown — empty paragraphs between blocks', () => {
         const state = muya.editor.scrollPage!.children.map(block => (block as Parent).getState());
         muya.setContent(state);
         expect(muya.getMarkdown()).toBe(markdown);
+    });
+
+    it.each([0, 1, 2, 7, 40])('round-trips %i empty paragraphs at each document edge', (count) => {
+        const before = '\n'.repeat(count * 2);
+        const markdown = `${before}# Heading${'\n'.repeat(1 + count * 2)}`;
+        const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {});
+        expect(state).toHaveLength(count * 2 + 1);
+        expect(state[count].name).toBe('atx-heading');
+        expect(state.filter(block => block.name === 'paragraph' && block.text === '')).toHaveLength(count * 2);
+        expect(offsets[count]).toBe(before.length);
+        expect(roundTrip(markdown)).toBe(markdown);
+    });
+
+    it('keeps the original line ending counts in Markdown from other editors', () => {
+        for (const markdown of ['\nAfter\n\n', '\n\n\nAfter\n\n\n\n', '---\nname: test\n---\n\n\n\n\n', '$$\nx+y\n$$\n\n\n\n\n']) {
+            expect(roundTrip(markdown)).toBe(markdown);
+        }
+    });
+
+    it('restores each editable paragraph in a whitespace-only document', () => {
+        const markdown = '\n'.repeat(5);
+        expect(parse(markdown)).toEqual(Array.from({ length: 3 }, () => ({ name: 'paragraph', text: '' })));
+        expect(roundTrip(markdown)).toBe(markdown);
+    });
+
+    it('ignores outer whitespace on a document fragment', () => {
+        const { state } = parseMarkdownWithSourceOffsets('\n\n\nBefore\n\n\n# Heading\n\n\n\n\n', {
+            preserveLeadingEmptyParagraphs: false,
+            preserveTrailingEmptyParagraphs: false,
+        });
+        expect(state.map(block => block.name)).toEqual(['paragraph', 'paragraph', 'atx-heading']);
     });
 });
 

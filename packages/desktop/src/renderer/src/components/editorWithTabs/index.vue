@@ -81,6 +81,7 @@
           :text-direction="textDirection"
           :get-source-view="sourceEditor?.getScrollView"
           :large-file-starts-document="activeSourceWindow?.startsDocument"
+          :large-file-ends-document="activeSourceWindow?.endsDocument"
           :large-file-syntax="activeSourceWindow && largeFileSyntax"
           :large-file-revision="activeSourceWindow?.revision"
           :large-file-at-end="activeSourceWindow?.end"

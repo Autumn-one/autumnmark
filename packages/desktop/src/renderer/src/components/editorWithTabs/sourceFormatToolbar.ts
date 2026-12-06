@@ -7,6 +7,7 @@ import { applyToolbarAction, readToolbarState, type ToolbarAction } from './form
 interface SourceBounds {
   startsDocument: boolean
   end: boolean
+  endsDocument?: boolean
 }
 
 function positionAt(text: string, offset: number): CodeMirror.Position {
@@ -51,14 +52,19 @@ export function createSourceFormatToolbar() {
     const firstAfterEnd = starts.findIndex(offset => offset > Math.max(anchor, head))
     const firstSelected = (firstAfterStart < 0 ? starts.length : firstAfterStart) - 1
     // The blocks at a window edge can continue into Markdown that CodeMirror has not loaded.
-    if (bounds && ((!bounds.startsDocument && firstSelected <= 0) || (!bounds.end && firstAfterEnd < 0))) return
+    const endsDocument = bounds?.endsDocument ?? bounds?.end ?? true
+    if (bounds && ((!bounds.startsDocument && firstSelected <= 0) || (!endsDocument && firstAfterEnd < 0))) return
     // The adjacent blocks retain any separators required when a conversion changes the selected block's type.
     const start = firstSelected > 0 ? starts[firstSelected - 1] : 0
     const end = firstAfterEnd >= 0 ? starts[firstAfterEnd + 1] ?? markdown.length : markdown.length
     const source = markdown.slice(start, end)
-    const muya = new Muya(document.createElement('div'), {
-      ...options, markdown: source, frontMatter: options.frontMatter && start === 0
-    })
+    const fragmentOptions = {
+      ...options,
+      frontMatter: options.frontMatter && start === 0,
+      preserveLeadingEmptyParagraphs: start === 0 && (bounds?.startsDocument ?? true),
+      preserveTrailingEmptyParagraphs: end === markdown.length && endsDocument
+    }
+    const muya = new Muya(document.createElement('div'), { ...fragmentOptions, markdown: source })
     try {
       muya.editor.setViewportSuspended(true)
       // Links in the snapshot can refer to definitions outside its neighboring blocks.
