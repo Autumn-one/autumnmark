@@ -25,7 +25,8 @@ import { documentWrites } from '../filesystem/documentWrites'
 import { drawingFilename, isDrawingPath } from '@shared/drawing'
 import type { BufferedEditRequest, BufferedReferenceLookup, BufferedSaveProjection, BufferedTextRange } from '@shared/largeFile'
 import { isBufferedSnapshotId } from '@shared/largeFile'
-import { collectChatMarkdown, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
+import type { DocumentChatProjectionOptions } from '@shared/documentChat'
+import { collectChatSnapshot, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
 import type { MarkdownEdit } from '@shared/markdownEdits'
 import { createDefaultLayout, emptyDocumentBody } from '@shared/applicationState/defaults'
 import { RecoveryStatus, SessionLifecycle } from '@shared/types/applicationState'
@@ -1929,10 +1930,10 @@ export class SessionHost {
       bufferedOffset(physicalFileFor(event.sender, id), text, byteOffset))
     ipcMain.handle('mt::large-file::export-snapshot', async(event, id: string, edits: string) =>
       readBufferedExportSnapshot(await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits)), edits))
-    ipcMain.handle('mt::large-file::chat-snapshot', async(event, id: string, edits: string, maxBytes: number, imageNamespace?: string) => {
+    ipcMain.handle('mt::large-file::chat-snapshot', async(event, id: string, edits: string, maxBytes: number, options?: DocumentChatProjectionOptions) => {
       if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > maxDocumentChatMarkdownBytes) throw new Error('Invalid context budget')
       const source = await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits))
-      return collectChatMarkdown(streamBufferedMarkdown(source, edits), maxBytes, imageNamespace)
+      return collectChatSnapshot(streamBufferedMarkdown(source, edits), maxBytes, options)
     })
     ipcMain.handle('mt::large-file::chat-range', async(event, id: string, edits: string, range: BufferedTextRange, maxUnits: number) => {
       if (!Number.isSafeInteger(maxUnits) || maxUnits < 0 || maxUnits > maxDocumentChatMarkdownBytes) throw new Error('Invalid context range limit')

@@ -254,7 +254,7 @@ import { isDrawingPath, isDrawingReference } from '@/util/drawingPaths'
 import type { EditMarkdown } from '@shared/markdownEdits'
 import type { DocumentChatEditor } from '@shared/documentChat'
 import { jsonMarkdownBytes } from '@shared/documentChatContext'
-import { projectChatImages } from '@shared/documentChatImages'
+import { projectChatSnapshot } from '@shared/documentChatImages'
 import { findDocumentImages, type IEmbeddedImageEdit, type IUpdateEmbeddedDrawingParams } from '@muyajs/core'
 import { setSplitTabActivation, useEditorStore, type PrepareTabActivation } from '@/store/editor'
 import { documentVideos } from '@/util/videoAttachments'
@@ -620,21 +620,21 @@ const editMarkdown: EditMarkdown = (id, prepare, options) => {
 const updateEmbeddedDrawing = (id: string, params: IUpdateEmbeddedDrawingParams): boolean =>
   props.sourceCode ? false : renderedEditor.value?.updateEmbeddedDrawing(id, params) ?? false
 const chatEditor: DocumentChatEditor = {
-  async read(id, maxBytes, imageNamespace) {
+  async read(id, maxBytes, options) {
     const file = store.tabs.find(tab => tab.id === id)
     if (!file) return
     const active = id === store.currentFile?.id
     if (active && usesMarkdownViewport(file)) {
       if (bufferedOpening.value) return
-      return renderedEditor.value?.readChatMarkdown(id, maxBytes, imageNamespace)
+      return renderedEditor.value?.readChatMarkdown(id, maxBytes, options)
     }
     if (file.largeFileEdits !== undefined) {
-      return window.electron.ipcRenderer.invoke('mt::large-file::chat-snapshot', id, file.largeFileEdits, maxBytes, imageNamespace)
+      return window.electron.ipcRenderer.invoke('mt::large-file::chat-snapshot', id, file.largeFileEdits, maxBytes, options)
     }
     const source = (active && !usesMarkdownViewport(file) ? readMarkdown(id) : undefined) ?? file.markdown
-    const markdown = imageNamespace ? projectChatImages(source, imageNamespace).markdown : source
-    if (markdown.length > maxBytes || jsonMarkdownBytes(markdown) > maxBytes) return null
-    return markdown
+    const snapshot = projectChatSnapshot(source, options)
+    if (snapshot.markdown.length > maxBytes || jsonMarkdownBytes(snapshot.markdown) > maxBytes) return null
+    return snapshot
   },
   viewport: (id, maxBytes, imageNamespace) => renderedEditor.value?.chatViewport(id, maxBytes, imageNamespace),
   async edit(id, before, after, section, isCurrent) {

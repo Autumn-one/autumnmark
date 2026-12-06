@@ -15,7 +15,8 @@ import { loadMarkdownFile, readMarkdownSource, writeMarkdownFile } from '../file
 import { applyMarkdownEdits, type MarkdownEdit } from '@shared/markdownEdits'
 import { listMediaDocuments, mediaFileKey } from '../filesystem/mediaDocuments'
 import { isDrawingPath } from '@shared/drawing'
-import { projectChatImages } from '@shared/documentChatImages'
+import type { DocumentChatProjectionOptions } from '@shared/documentChat'
+import { projectChatSnapshot } from '@shared/documentChatImages'
 import { t } from '../i18n'
 
 const serializeStat = (stats: Stats): SerializedStat => ({
@@ -73,15 +74,14 @@ export const registerFsHandlers = (operations?: FileOperations): void => {
   })
   ipcMain.handle('mt::media::list-documents', (_event, target: string, directory: boolean, excludes: string[], openPaths: string[]) =>
     listMediaDocuments(target, directory, excludes, openPaths))
-  ipcMain.handle('mt::media::read-document', async(_event, pathname: string, guessEncoding: boolean, maxFileBytes?: number, imageNamespace?: string) => {
+  ipcMain.handle('mt::media::read-document', async(_event, pathname: string, guessEncoding: boolean, maxFileBytes?: number, options?: DocumentChatProjectionOptions) => {
     if (!hasMarkdownExtension(pathname)) throw new Error('Expected a Markdown document')
     const target = await fs.realpath(pathname)
     const info = await fs.stat(target, { bigint: true })
     if (maxFileBytes !== undefined && info.size > maxFileBytes) throw new Error('documentTooLarge')
     const key = mediaFileKey(info, target)
     const source = await readMarkdownSource(target, guessEncoding, true)
-    const markdown = imageNamespace ? projectChatImages(source.markdown, imageNamespace).markdown : source.markdown
-    return { markdown, hash: key + '/' + source.rawBaseline.rawSha256 }
+    return { ...projectChatSnapshot(source.markdown, options), hash: key + '/' + source.rawBaseline.rawSha256 }
   })
   ipcMain.handle('mt::media::update-document', async(_event, pathname: string, guessEncoding: boolean, hash: string, edits: MarkdownEdit[], maxFileBytes?: number) => {
     if (!hasMarkdownExtension(pathname)) throw new Error('Expected a Markdown document')
