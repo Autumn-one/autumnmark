@@ -140,8 +140,8 @@ const mainStore = useMainStore()
 const editorView = ref<InstanceType<typeof EditorWithTabs>>()
 const readMarkdown = (id: string): string | undefined => editorView.value?.readMarkdown(id)
 const chatEditor: DocumentChatEditor = {
-  read: async(id, maxBytes) => editorView.value?.chatEditor.read(id, maxBytes),
-  viewport: (id, maxBytes) => editorView.value?.chatEditor.viewport(id, maxBytes),
+  read: async(...args) => editorView.value?.chatEditor.read(...args),
+  viewport: (...args) => editorView.value?.chatEditor.viewport(...args),
   async edit(id, before, after, section, isCurrent) {
     if (!editorView.value) throw new Error('Document unavailable')
     return editorView.value.chatEditor.edit(id, before, after, section, isCurrent)

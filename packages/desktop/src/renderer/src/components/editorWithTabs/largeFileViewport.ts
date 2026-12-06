@@ -14,7 +14,7 @@ import {
   type LargeFileDraft, type LargeFilePage
 } from '@shared/largeFile'
 import { applyMarkdownEdits, rawMarkdownOffset, type MarkdownEdit } from '@shared/markdownEdits'
-import { textChanges } from '@shared/reversibleText'
+import { mapCanonicalOffset, textChanges } from '@shared/reversibleText'
 import type { DocumentChatExcerpt, DocumentChatSection } from '@shared/documentChat'
 import { clipChatViewport, jsonMarkdownBytes, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
 import { chatImageProjectedOffset, projectChatImages } from '@shared/documentChatImages'
