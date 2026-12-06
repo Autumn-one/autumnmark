@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clipChatViewport, collectChatMarkdown, documentChatMarkdownBudget, jsonMarkdownBytes } from '@shared/documentChatContext'
+import { clipChatViewport, collectChatSnapshot, documentChatMarkdownBudget, jsonMarkdownBytes } from '@shared/documentChatContext'
 import { projectChatImages } from '@shared/documentChatImages'
 
 describe('document chat context', () => {
@@ -12,7 +12,7 @@ describe('document chat context', () => {
         yield page
       }
     }
-    expect(await collectChatMarkdown(document(), 80 * 1024)).toBeNull()
+    expect(await collectChatSnapshot(document(), 80 * 1024)).toBeNull()
     expect(pagesRead).toBe(2)
   })
 
@@ -31,8 +31,13 @@ describe('document chat context', () => {
     expect(projection.restore(markdown.replace('Map', 'New map'), original)).toBe(original.replace('Map', 'New map'))
     expect(projection.restore(markdown, original)).toBe(original)
     const pages = ['![Map](', ...header, bytes.slice(0, 65_536), bytes.slice(65_536), 'AA== "Caption")\n\n', html, '\n\n![Local](local.png)']
-    await expect(collectChatMarkdown(pages, jsonMarkdownBytes(markdown), namespace)).resolves.toBe(markdown)
-    await expect(collectChatMarkdown(pages, jsonMarkdownBytes(markdown) - 1, namespace)).resolves.toBeNull()
+    await expect(collectChatSnapshot(pages, jsonMarkdownBytes(markdown), { namespace })).resolves.toEqual({ markdown })
+    await expect(collectChatSnapshot(pages, jsonMarkdownBytes(markdown) - 1, { namespace })).resolves.toBeNull()
+    const reference = projection.images[0].text
+    const selectedImage = await collectChatSnapshot(pages, jsonMarkdownBytes(markdown), { namespace, readImages: [reference] })
+    expect(selectedImage).toEqual({ markdown, images: [{ reference, url: header + bytes + 'AA==' }] })
+    const stale = await collectChatSnapshot(pages, jsonMarkdownBytes(markdown), { namespace, readImages: [reference + '-stale'] })
+    expect(stale?.images).toEqual([])
   })
 
   it('keeps a well-formed excerpt near the viewport within the serialized budget', () => {

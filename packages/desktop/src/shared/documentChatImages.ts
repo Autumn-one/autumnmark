@@ -1,3 +1,4 @@
+import type { DocumentChatImage, DocumentChatProjectionOptions } from './documentChat'
 import type { MarkdownEdit } from './markdownEdits'
 
 const imageHeader = /data:image\/[\w.+-]+(?:;[\w-]+=[\w.%+-]+)*;base64,(?=[a-z\d+/])/gi
@@ -25,14 +26,24 @@ function completeTextEnd(text: string): number {
 
 export const newChatImageNamespace = () => crypto.randomUUID().slice(0, 8)
 
+export const maxDocumentChatImages = 4
+const maxSourceImageChars = 16 * 1024 ** 2
+
+interface PendingImage {
+  start: number
+  hash: number
+  parts?: string[]
+}
+
 export class ChatImageProjection {
   readonly images: MarkdownEdit[] = []
+  readonly sources: DocumentChatImage[] = []
   private readonly _prefix: string
   private _tail = ''
   private _offset = 0
-  private _image?: { start: number; hash: number }
+  private _image?: PendingImage
 
-  constructor(namespace: string) {
+  constructor(namespace: string, private readonly requested: readonly string[] = []) {
     this._prefix = 'autumnmark-image:' + namespace + '-'
   }
 
@@ -45,14 +56,19 @@ export class ChatImageProjection {
         imagePayload.lastIndex = cursor
         const payload = imagePayload.exec(source)
         if (payload) {
+          if (this._image.parts) {
+            if (this._offset + imagePayload.lastIndex - this._image.start <= maxSourceImageChars) this._image.parts.push(payload[0])
+            else delete this._image.parts
+          }
           for (; cursor < imagePayload.lastIndex; cursor++) {
             this._image.hash = Math.imul(this._image.hash ^ source.charCodeAt(cursor), 0x01000193)
           }
         }
         if (cursor === source.length && !final) break
         const end = this._offset + cursor
-        const { start, hash } = this._image
+        const { start, hash, parts: sourceParts } = this._image
         const reference = this._prefix + (this.images.length + 1) + '-' + (hash >>> 0).toString(16).padStart(8, '0')
+        if (sourceParts && this.requested.includes(reference)) this.sources.push({ reference, url: sourceParts.join('') })
         this.images.push({ start, end, text: reference })
         parts.push(reference)
         this._image = undefined
@@ -62,7 +78,10 @@ export class ChatImageProjection {
       const header = imageHeader.exec(source)
       if (header) {
         parts.push(source.slice(cursor, header.index))
-        this._image = { start: this._offset + header.index, hash: 0x811c9dc5 }
+        const ordinalPrefix = this._prefix + (this.images.length + 1) + '-'
+        const capture = this.requested.some(reference => reference.startsWith(ordinalPrefix))
+        this._image = { start: this._offset + header.index, hash: 0x811c9dc5,
+          parts: capture ? [header[0]] : undefined }
         for (cursor = header.index; cursor < imageHeader.lastIndex; cursor++) {
           this._image.hash = Math.imul(this._image.hash ^ source.charCodeAt(cursor), 0x01000193)
         }
@@ -90,9 +109,15 @@ export class ChatImageProjection {
   }
 }
 
-export function projectChatImages(source: string, namespace: string) {
-  const projection = new ChatImageProjection(namespace)
+export function projectChatImages(source: string, namespace: string, requested?: readonly string[]) {
+  const projection = new ChatImageProjection(namespace, requested)
   return { markdown: projection.write(source, true), projection }
+}
+
+export function projectChatSnapshot(source: string, options?: DocumentChatProjectionOptions) {
+  if (!options) return { markdown: source }
+  const { markdown, projection } = projectChatImages(source, options.namespace, options.readImages)
+  return { markdown, images: options.readImages ? projection.sources : undefined }
 }
 
 export function chatImageProjectedOffset(images: readonly MarkdownEdit[], offset: number): number {

@@ -1,7 +1,7 @@
 import type { ProjectRootsSnapshot, ProjectTreeEvent, SidebarMoveRequest, SidebarMoveResult } from './project'
 import type { MarkdownEdit } from '../markdownEdits'
 import type { AiConnectionDraft, AiModelDraft, AiModelProfile } from '../aiModel'
-import type { DocumentChat, DocumentChatEffects, DocumentChatHistoryEntry, DocumentChatRequest, DocumentChatSummary, DocumentChatTarget, DocumentChatThemeEffect, DocumentChatTurn } from '../documentChat'
+import type { DocumentChat, DocumentChatEffects, DocumentChatHistoryEntry, DocumentChatImage, DocumentChatProjectionOptions, DocumentChatRequest, DocumentChatSnapshot, DocumentChatSummary, DocumentChatTarget, DocumentChatThemeEffect, DocumentChatTurn } from '../documentChat'
 import type { LocalTheme, PreparedPreview, ThemeGenerationResult, ThemeModelEvent, ThemeModelRequest } from '../localTheme'
 import type { AppliedThemeHistory, ThemeVersionChange } from '../themeVersion'
 import type { ThemeCatalogSnapshot } from '../themeCatalog'
@@ -120,7 +120,7 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   }
   'mt::get-recently-used-documents': { args: []; ret: RecentDocument[] }
   'mt::read-heading-link-document': { args: [pathname: string, guessEncoding: boolean]; ret: string | null }
-  'mt::media::read-document': { args: [pathname: string, guessEncoding: boolean, maxFileBytes?: number, imageNamespace?: string]; ret: { markdown: string; hash: string } }
+  'mt::media::read-document': { args: [pathname: string, guessEncoding: boolean, maxFileBytes?: number, options?: DocumentChatProjectionOptions]; ret: DocumentChatSnapshot & { hash: string } }
   'mt::media::list-documents': { args: [target: string, directory: boolean, excludes: string[], openPaths: string[]]; ret: { files: string[][]; issues: string[] } }
   'mt::media::update-document': { args: [pathname: string, guessEncoding: boolean, hash: string, edits: MarkdownEdit[], maxFileBytes?: number]; ret: 'saved' | 'changed' }
   'mt::project-remove-root': { args: [key: string]; ret: boolean }
@@ -208,6 +208,7 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
 }
 
 export interface IpcSendChannels {
+  'mt::document-chat::images': [token: string, images: DocumentChatImage[]]
   'mt::autumnmark-skill::response': [id: string, response: SkillWindowResponse]
   'mt::cmd-add-folder': []
   'mt::project-renderer-ready': []
@@ -324,6 +325,7 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::autumnmark-skill::request': [id: string, request: SkillWindowRequest]
   'mt::ai::changed': [profiles: AiModelProfile[]]
   'mt::document-chat::changed': []
+  'mt::document-chat::read-images': [token: string, chatId: string, namespace: string, references: string[]]
   'mt::theme::show': [id: string, editing: boolean]
   'mt::theme::show-active-history': []
   'mt::theme::progress': [id: string, change: ThemeModelEvent]

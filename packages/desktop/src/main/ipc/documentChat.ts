@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
-import { ipcMain } from 'electron'
+import { ipcMain, type IpcMainEvent, type WebContents } from 'electron'
 import { isSamePathSync } from 'common/filesystem/paths'
 import {
   chatDocumentTarget, maxDocumentChatPromptLength,
-  type DocumentChat, type DocumentChatEffects, type DocumentChatHistoryEntry, type DocumentChatRequest,
+  type DocumentChat, type DocumentChatEffects, type DocumentChatHistoryEntry, type DocumentChatImage, type DocumentChatRequest,
   type DocumentChatTarget, type DocumentChatTurn
 } from '@shared/documentChat'
 import { themeBases } from '@shared/localTheme'
@@ -43,6 +43,43 @@ function parseArchive(value: unknown): Archive {
     throw new Error('Invalid chat history')
   }
   return { version: 1, chats: archive.chats }
+}
+
+async function readDocumentChatImages(sender: WebContents, chatId: string, namespace: string, references: string[],
+  signal: AbortSignal): Promise<DocumentChatImage[]> {
+  if (sender.isDestroyed()) return []
+  const ipc = sender.ipc
+  const token = randomUUID()
+  const wait = AbortSignal.any([signal, AbortSignal.timeout(15000)])
+  const channel = 'mt::document-chat::images'
+  let receive: ((event: IpcMainEvent, id: string, data: unknown) => void) | undefined
+  let abort: (() => void) | undefined
+  try {
+    wait.throwIfAborted()
+    const result = await new Promise<unknown>((resolve, reject) => {
+      receive = (event, id, data) => {
+        if (event.senderFrame === sender.mainFrame && id === token) resolve(data)
+      }
+      abort = () => reject(wait.reason)
+      ipc.on(channel, receive)
+      wait.addEventListener('abort', abort, { once: true })
+      sender.send('mt::document-chat::read-images', token, chatId, namespace, references)
+    })
+    wait.throwIfAborted()
+    if (!Array.isArray(result) || result.length > references.length) return []
+    return references.flatMap(reference => {
+      const match = result.find(item => item?.reference === reference)
+      const url: unknown = match?.url
+      return typeof url === 'string' && url.length <= 2 * 1024 ** 2 && url.startsWith('data:image/jpeg;base64,')
+        ? [{ reference, url }] : []
+    })
+  } catch {
+    signal.throwIfAborted()
+    return []
+  } finally {
+    if (receive) ipc.removeListener(channel, receive)
+    if (abort) wait.removeEventListener('abort', abort)
+  }
 }
 
 export function registerDocumentChat(app: Accessor, savedSettings: (id: string) => Promise<ChatSettings>): void {
@@ -127,7 +164,10 @@ export function registerDocumentChat(app: Accessor, savedSettings: (id: string) 
       typeof request.prompt !== 'string' || !request.prompt.trim() || request.prompt.length > maxDocumentChatPromptLength) {
       throw new Error('invalidRequest')
     }
-    const { chatId, document, profileId, theme, previewDocumentId } = request
+    const { chatId, document, profileId, theme, previewDocumentId, imageNamespace } = request
+    if (imageNamespace !== undefined && (typeof imageNamespace !== 'string' || !/^[a-f0-9]{8}$/.test(imageNamespace))) {
+      throw new Error('invalidRequest')
+    }
     if (previewDocumentId !== undefined && (typeof previewDocumentId !== 'string' || previewDocumentId.length > 120)) {
       throw new Error('invalidRequest')
     }
@@ -162,7 +202,8 @@ export function registerDocumentChat(app: Accessor, savedSettings: (id: string) 
         const settings = await savedSettings(profileId)
         const themeSystemPrompt = theme ? app.preferences.getItem<string>('themeSystemPrompt') : undefined
         reply = await generateDocumentChatReply(settings, chat.turns.slice(0, -1), { ...request, prompt },
-          controller.signal, themeSystemPrompt)
+          controller.signal, themeSystemPrompt, imageNamespace
+            ? (references, signal) => readDocumentChatImages(event.sender, chatId, imageNamespace, references, signal) : undefined)
         controller.signal.throwIfAborted()
       } catch (error) {
         if (controller.signal.aborted) reply = { error: 'cancelled' }

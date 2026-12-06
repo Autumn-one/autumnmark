@@ -33,8 +33,23 @@ export interface DocumentChatExcerpt {
   isCurrent(): boolean
 }
 
+export interface DocumentChatImage {
+  reference: string
+  url: string
+}
+
+export interface DocumentChatProjectionOptions {
+  namespace: string
+  readImages?: readonly string[]
+}
+
+export interface DocumentChatSnapshot {
+  markdown: string
+  images?: DocumentChatImage[]
+}
+
 export interface DocumentChatEditor {
-  read(id: string, maxBytes: number, imageNamespace?: string): Promise<string | null | undefined>
+  read(id: string, maxBytes: number, options?: DocumentChatProjectionOptions): Promise<DocumentChatSnapshot | null | undefined>
   viewport(id: string, maxBytes: number, imageNamespace: string): DocumentChatExcerpt | undefined
   edit(id: string, before: string, after: string, section?: DocumentChatSection, isCurrent?: () => boolean): Promise<DocumentChatSection | undefined>
 }
@@ -130,5 +145,6 @@ export interface DocumentChatRequest {
   prompt: string
   document?: DocumentChatDocument
   previewDocumentId?: string
+  imageNamespace?: string
   theme?: DocumentChatThemeContext
 }
