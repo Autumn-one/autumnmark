@@ -1,3 +1,7 @@
+## AutumnMark 0.25.31
+
+- Keep editable empty paragraphs beside headings, tables, and code blocks when reopening Markdown or switching back from source mode.
+
 ## AutumnMark 0.25.30
 
 - Choose a syntax highlighting theme from a code block or Editor settings. The choice applies to rendered code blocks, split preview, and diagram source.
