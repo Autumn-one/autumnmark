@@ -6,6 +6,7 @@ import path from 'node:path'
 import {
   clickMenuById,
   expectNoRendererErrors,
+  getMarkdownContent,
   launchElectron,
   launchWithMarkdown,
   waitForMenuReady
@@ -40,6 +41,38 @@ test('save roundtrip keeps three empty paragraphs on reopen', async() => {
     await reopened.page.keyboard.insertText(' edited')
     await clickMenuById(reopened.app, 'fileSaveMenuItem')
     await expect.poll(() => readFile(first.filePath, 'utf8')).toBe('First edited' + separator + 'Second\n')
+    await expectNoRendererErrors(reopened.app)
+  } finally {
+    await reopened.app.close()
+  }
+})
+
+test('save roundtrip keeps empty paragraphs beside headings, tables and code blocks', async() => {
+  const blocks = ['# Heading', '| Name |\n| ---- |\n| Cell |', '~~~text\nCode\n~~~', 'After']
+  const separator = '\n\n\n'
+  const markdown = ['Before', ...blocks].join(separator) + '\n'
+  const edited = ['Before edited', ...blocks].join(separator) + '\n'
+  const paragraphs = ['Before', '', '', '', '', 'After']
+  const first = await launchWithMarkdown(markdown, options)
+  try {
+    const rendered = first.page.locator(paragraphSelector)
+    await expect(rendered).toHaveText(paragraphs)
+    expect(await getMarkdownContent(first.page, first.app)).toBe(markdown)
+    await expect(rendered).toHaveText(paragraphs)
+    await rendered.first().click()
+    await first.page.keyboard.press('End')
+    await first.page.keyboard.insertText(' edited')
+    await clickMenuById(first.app, 'fileSaveMenuItem')
+    await expect.poll(() => readFile(first.filePath, 'utf8')).toBe(edited)
+    await expectNoRendererErrors(first.app)
+  } finally {
+    await first.app.close()
+  }
+
+  const reopened = await launchElectron([first.filePath], options)
+  try {
+    await waitForMenuReady(reopened.app)
+    await expect(reopened.page.locator(paragraphSelector)).toHaveText(['Before edited', ...paragraphs.slice(1)])
     await expectNoRendererErrors(reopened.app)
   } finally {
     await reopened.app.close()

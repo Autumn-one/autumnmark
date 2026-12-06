@@ -131,9 +131,10 @@ export class MarkdownToState {
             const token = stack.pop()!;
             if (token.type === 'space') {
                 const parent = parentStack[parentStack.length - 1]!;
-                const next = stack[stack.length - 1];
-                if (parent.at(-1)?.name === 'paragraph' && (next?.type === 'paragraph' || next?.type === 'text')) {
-                    this._appendEmptyParagraphs(parent, token.raw, parent === states ? offsets : undefined, tokenOffsets?.get(token));
+                const next = stack.at(-1);
+                if (parent.length && next && next.type !== 'block-end') {
+                    const rootOffsets = parent === states ? offsets : undefined;
+                    this._appendEmptyParagraphs(parent, token.raw, rootOffsets, tokenOffsets?.get(token));
                 }
                 continue;
             }
@@ -157,8 +158,7 @@ export class MarkdownToState {
         offsets: Array<number | null> | undefined,
         start: number | undefined,
     ) {
-        // The first two line breaks separate the paragraphs. Muya writes two
-        // more per empty paragraph, with a single break left in some source files.
+        // Two line endings separate blocks. Files saved by Muya use two more per empty paragraph.
         const lines = [...raw.matchAll(/\n/g)];
         for (let i = 2; i < lines.length; i += 2) {
             const singleBlankLine = i + 1 === lines.length;
