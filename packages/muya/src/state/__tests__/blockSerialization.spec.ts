@@ -6,7 +6,7 @@ import type { Nullable } from '../../types';
 import type { ICodeBlockState } from '../types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Muya } from '../../muya';
-import { MarkdownToState } from '../markdownToState';
+import { MarkdownToState, parseMarkdownWithSourceOffsets } from '../markdownToState';
 import ExportMarkdown from '../stateToMarkdown';
 
 function roundTrip(md: string): string {
@@ -60,6 +60,46 @@ function findCodeBlock(muya: Muya): CodeBlock {
         node = node.parent;
     return node as CodeBlock;
 }
+
+describe('stateToMarkdown — empty paragraphs between blocks', () => {
+    it.each([
+        ['paragraph', 'Middle'],
+        ['atx-heading', '# Heading'],
+        ['table', '| Name |\n| ---- |\n| Cell |'],
+        ['code-block', '~~~text\nCode\n~~~'],
+    ])('round-trips empty paragraphs on both sides of a %s', (name, block) => {
+        const blocks = ['Before', block, 'After'];
+        const paragraph = { name: 'paragraph', text: '' };
+        expect(parse(`${blocks.join('\n\n')}\n`).map(state => state.name)).toEqual(['paragraph', name, 'paragraph']);
+
+        for (const lineEnds of [3, 4, 8]) {
+            const separator = '\n'.repeat(lineEnds);
+            const markdown = `${blocks.join(separator)}\n`;
+            const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {});
+            const count = Math.ceil((lineEnds - 2) / 2);
+            expect(state).toHaveLength(3 + count * 2);
+            expect(state[count + 1].name).toBe(name);
+            for (let i = 0; i < count; i++) {
+                const first = i + 1;
+                const second = count + i + 2;
+                expect(state[first]).toMatchObject(paragraph);
+                expect(state[second]).toMatchObject(paragraph);
+                expect(offsets[first]).toBe('Before'.length + 2 + i * 2);
+                expect(offsets[second]).toBe('Before'.length + lineEnds + block.length + 2 + i * 2);
+            }
+            expect(roundTrip(markdown)).toBe(markdown);
+        }
+    });
+
+    it('keeps a short blank paragraph when rebuilding live editor state', () => {
+        const markdown = 'Before\n\n\n# Heading\n\n\nAfter\n';
+        const muya = bootMuya(markdown);
+        expect(muya.domNode.querySelectorAll('.mu-paragraph')).toHaveLength(4);
+        const state = muya.editor.scrollPage!.children.map(block => (block as Parent).getState());
+        muya.setContent(state);
+        expect(muya.getMarkdown()).toBe(markdown);
+    });
+});
 
 describe('stateToMarkdown — heading round-trip', () => {
     it('round-trips an atx heading at every level', () => {

@@ -170,9 +170,10 @@ export default class ExportMarkdown {
     }
 
     private _prepareBlockBoundary(state: TState, previous: TState | undefined, tightListItem: boolean) {
-        let separation: TBlockSeparation = previous
-            ? this._blockBoundary.resolve(previous, state, { tightListItem })
-            : 'adjacent';
+        const singleBlankLine = state.name === 'paragraph' && !state.text && state.meta?.singleBlankLine;
+        let separation: TBlockSeparation = 'adjacent';
+        if (previous && !singleBlankLine)
+            separation = this._blockBoundary.resolve(previous, state, { tightListItem });
         if (separation === 'rewrite-required' && state.name === 'code-block') {
             // Blank lines remain part of indented code. Fence the next
             // block on output to keep two code blocks without mutating state.
@@ -188,8 +189,7 @@ export default class ExportMarkdown {
         indent: string,
         separation: TBlockSeparation,
     ) {
-        const singleBlankLine = state.name === 'paragraph' && !state.text && state.meta?.singleBlankLine;
-        if (state.name !== 'frontmatter' && separation !== 'adjacent' && !singleBlankLine)
+        if (state.name !== 'frontmatter' && separation !== 'adjacent')
             this._insertLineBreak(result, indent);
 
         switch (state.name) {
