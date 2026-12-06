@@ -1,3 +1,8 @@
+## AutumnMark 0.25.28
+
+- Let the document assistant inspect embedded images when asked about their visual contents. Enable image input for the selected AI model to use this feature.
+- Use short image references for ordinary document edits and preserve the original embedded images when saving.
+
 ## AutumnMark 0.25.27
 
 - Show short references for embedded images in AI document chat so image data stays out of the text context. Document edits preserve the original image data.
