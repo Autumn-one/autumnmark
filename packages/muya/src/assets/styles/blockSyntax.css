@@ -911,7 +911,8 @@ figure.mu-diagram-block:not(.mu-diagram-card) > .mu-diagram-container {
 
 figure:not(.mu-active, .mu-disable-html-render).mu-html-block .mu-html-container,
 figure:not(.mu-active).mu-math-block .mu-math-container,
-figure.mu-diagram-block:not(.mu-diagram-card):where(:not(.mu-active), .mu-embedded-drawing-block) > .mu-diagram-container {
+figure.mu-diagram-block:not(.mu-diagram-card):where(:not(.mu-active), .mu-embedded-drawing-block)
+    > .mu-diagram-container {
     overflow: hidden;
 }
 

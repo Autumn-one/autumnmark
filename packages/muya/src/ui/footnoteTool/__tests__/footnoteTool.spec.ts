@@ -73,6 +73,8 @@ function makeFakeMuya(): { muya: Muya; eventCenter: EventCenter; appendSpy: Retu
 
     const muya = {
         domNode: editorDomNode,
+        canMutate: true,
+        isEditable: true,
         eventCenter,
         i18n: { t: (s: string) => s },
         options: {

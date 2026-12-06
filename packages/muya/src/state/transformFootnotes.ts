@@ -101,7 +101,7 @@ export function assembleExportFootnotes(article: HTMLElement): void {
     for (const marker of article.querySelectorAll(refs)) {
         const id = marker.getAttribute('data-identifier') ?? '';
         if (!definitions.has(id)) {
-            marker.replaceWith(owner.createTextNode('[^' + id + ']'));
+            marker.replaceWith(owner.createTextNode(`[^${id}]`));
             continue;
         }
         const note = numbers.get(id) ?? { number: numbers.size + 1, count: 0 };
@@ -110,7 +110,7 @@ export function assembleExportFootnotes(article: HTMLElement): void {
         const sup = owner.createElement('sup');
         sup.className = 'footnote-ref';
         const link = owner.createElement('a');
-        link.href = '#fn-' + note.number;
+        link.href = `#fn-${note.number}`;
         link.id = refAnchor(note.number, note.count);
         link.textContent = String(note.number);
         sup.append(link);
@@ -126,17 +126,17 @@ export function assembleExportFootnotes(article: HTMLElement): void {
         if (!definition)
             continue;
         for (const ref of definition.querySelectorAll(refs))
-            ref.replaceWith(owner.createTextNode('[^' + (ref.getAttribute('data-identifier') ?? '') + ']'));
+            ref.replaceWith(owner.createTextNode(`[^${ref.getAttribute('data-identifier') ?? ''}]`));
         const item = owner.createElement('li');
-        item.id = 'fn-' + note.number;
+        item.id = `fn-${note.number}`;
         item.append(...definition.childNodes);
         const paragraphs = item.querySelectorAll('p');
         const target = paragraphs[paragraphs.length - 1] ?? item;
         for (let index = 1; index <= note.count; index++) {
             const backref = owner.createElement('a');
             backref.className = 'footnote-backref';
-            backref.href = '#' + refAnchor(note.number, index);
-            backref.textContent = index === 1 ? '↩' : '↩' + index;
+            backref.href = `#${refAnchor(note.number, index)}`;
+            backref.textContent = index === 1 ? '↩' : `↩${index}`;
             target.append(' ', backref);
         }
         list.append(item);

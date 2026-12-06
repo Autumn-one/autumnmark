@@ -531,9 +531,6 @@ export class MarkdownToState {
         trimUnnecessaryCodeBlockEmptyLines: boolean,
     ): TState {
         const { codeBlockStyle, text, lang: infoString = '', raw = '' } = token;
-        // Marked includes the final line terminator for indented code and for fences ending in a blank row.
-        // The serializer supplies that terminator when it writes the closing fence.
-        const codeText = text.replace(/\n$/, '');
         // Read the opening fence itself so its character (` or ~) and
         // run length both survive the round trip (CommonMark §4.5).
         const fence = parseFenceLine(raw);
@@ -545,7 +542,8 @@ export class MarkdownToState {
         const isFenced = (codeBlockStyle as 'indented' | 'fenced' | undefined) === 'fenced';
         const input = isFenced && isInputFence(info);
 
-        let value = input ? text : codeText;
+        // Marked excludes the line break before a closing fence, so a trailing newline represents a blank row.
+        let value = isFenced ? text : text.replace(/\n$/, '');
         // Fix: #1265.
         if (
             !input && trimUnnecessaryCodeBlockEmptyLines

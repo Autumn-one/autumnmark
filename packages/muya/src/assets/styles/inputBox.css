@@ -54,7 +54,9 @@
     inset-inline-end: 0.85em;
 }
 
-.mu-editor:focus-within:not(.mu-read-only) .mu-input-box.mu-active:not(:has(> .mu-code.mu-active)) > .mu-language-input {
+.mu-editor:focus-within:not(.mu-read-only)
+    .mu-input-box.mu-active:not(:has(> .mu-code.mu-active))
+    > .mu-language-input {
     z-index: 1;
 
     background: var(--editor-bg-color);

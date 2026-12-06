@@ -15,6 +15,7 @@ import { tokenizer } from '../lexer';
 
 function makeRenderer(blocks: TState[]) {
     const muya = {
+        domNode: document.createElement('div'),
         options: {
             footnote: false,
             trimUnnecessaryCodeBlockEmptyLines: false,
@@ -22,7 +23,7 @@ function makeRenderer(blocks: TState[]) {
             texMathDollars: false,
             listIndentation: 1,
         },
-        eventCenter: { emit: () => {}, attachDOMEvent: () => {} },
+        eventCenter: { emit: () => {}, attachDOMEvent: () => {}, subscribe: () => {} },
     } as unknown as Muya;
     const jsonState = new JSONState(muya, blocks);
     const transactions = new EditTransactions(jsonState, () => muya.options, () => {}, () => {}, () => {});
