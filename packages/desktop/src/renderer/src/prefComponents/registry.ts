@@ -140,6 +140,10 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "category": "appearance",
     "label": "preferences.editor.codeBlock.fontSize"
   },
+  "codeBlockTheme": {
+    "category": "editor",
+    "label": "preferences.editor.codeBlock.theme"
+  },
   "codeBlockLineNumbers": {
     "category": "editor",
     "label": "preferences.editor.codeBlock.showLineNumbers"

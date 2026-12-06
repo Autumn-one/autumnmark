@@ -924,6 +924,8 @@
       "codeBlock": {
         "title": "代码块",
         "fontSize": "代码块字体大小",
+        "theme": "代码块主题",
+        "followAppTheme": "跟随应用主题",
         "showLineNumbers": "显示行号",
         "removeEmptyLines": "删除空行"
       },

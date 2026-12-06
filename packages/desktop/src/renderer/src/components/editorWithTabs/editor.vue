@@ -184,6 +184,7 @@ import type { BeginOutlineMove } from '@/util/outlineMove'
 import type { HeadingLinkRequest } from '@/util/headingLinks'
 import { applyToolbarAction, readToolbarState, type ToolbarAction } from './formatToolbarCommands'
 import { addCommonStyle, setEditorWidth } from '@/util/theme'
+import { codeBlockSettings } from '@/util/codeBlockTheme'
 import { isDarkThemeId, resolveMermaidTheme } from 'common/theme'
 import { usePreferencesStore } from '@/store/preferences'
 import {
@@ -2804,6 +2805,7 @@ onMounted(() => {
     compactCodeMaxLines: compactCodeMaxLines.value,
     wrapCodeBlocks: wrapCodeBlocks.value,
     codeBlockLineNumbers: codeBlockLineNumbers.value,
+    codeBlockSettings,
     listIndentation: listIndentation.value,
     frontmatterType: frontmatterType.value,
     cjkEmphasis: cjkEmphasis.value,

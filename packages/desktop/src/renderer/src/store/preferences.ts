@@ -51,6 +51,7 @@ export interface PreferencesState {
   lineHeight: number
   codeFontSize: number
   codeFontFamily: string
+  codeBlockTheme: UserPreferences['codeBlockTheme']
   codeBlockLineNumbers: boolean
   sourceCodeLineNumbers: boolean
   trimUnnecessaryCodeBlockEmptyLines: boolean
@@ -197,6 +198,7 @@ export const usePreferencesStore = defineStore('preferences', {
     lineHeight: 1.6,
     codeFontSize: 14,
     codeFontFamily: 'DejaVu Sans Mono',
+    codeBlockTheme: 'auto',
     codeBlockLineNumbers: false,
     sourceCodeLineNumbers: true,
     trimUnnecessaryCodeBlockEmptyLines: true,
@@ -326,6 +328,7 @@ export const usePreferencesStore = defineStore('preferences', {
     LISTEN_FOR_USER_PREFERENCE(): void {
       window.electron.ipcRenderer.on('mt::preferences::changed', (_e, preferences) => {
         this.themeSystemPrompt = preferences.themeSystemPrompt
+        this.codeBlockTheme = preferences.codeBlockTheme
       })
       window.electron.ipcRenderer.on('mt::user-preference', (_e, preferences) => {
         this.SET_USER_PREFERENCE(preferences as Partial<PreferencesState>)

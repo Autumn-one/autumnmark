@@ -140,6 +140,48 @@ test('split source opens the slash menu and inserts the chosen block into the pr
   }
 })
 
+test('split source selects the table slash command after Chinese IME confirmation', async() => {
+  const { app, page } = await launchWithMarkdown('# Original\n\n', {
+    preferences: { language: 'zh-CN', editorLayout: 'split' },
+    suppressErrorDialog: true
+  })
+  const source = page.locator('.source-code .CodeMirror')
+  const menu = page.locator('.mu-float-wrapper:has(> .mu-quick-insert)').last()
+  const tablePicker = page.locator('.mu-float-wrapper:has(> .mu-table-picker)').last()
+
+  try {
+    await source.evaluate(el => {
+      const cm = (el as Element & { CodeMirror?: CodeMirror.Editor }).CodeMirror
+      if (!cm) throw new Error('Source editor was not initialized')
+      cm.focus()
+      cm.setCursor(cm.lastLine(), 0)
+    })
+    await page.keyboard.type('/')
+    await expect(menu).toHaveCSS('opacity', '1')
+
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Input.imeSetComposition', { text: '表格', selectionStart: 2, selectionEnd: 2 })
+    await expect(source.locator('.CodeMirror-composing')).toHaveText('表格')
+    await expect(menu).toHaveCSS('opacity', '0')
+    await cdp.send('Input.insertText', { text: '表格' })
+    await cdp.detach()
+
+    const activeCommand = menu.locator('.item.active')
+    await expect(menu).toHaveCSS('opacity', '1')
+    await expect(activeCommand).toHaveAttribute('data-label', 'table')
+    await expect(activeCommand).toHaveText('表格')
+    await page.keyboard.press('Enter')
+    await expect(tablePicker).toHaveCSS('opacity', '1')
+    await tablePicker.locator('.mu-table-picker-cell[data-row="2"][data-column="1"]').click()
+    const table = page.locator('.split-preview table')
+    await expect(table.locator('tr')).toHaveCount(3)
+    await expect(table.locator('tr').first().locator('td')).toHaveCount(2)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
 for (const { label, newline, trailingParagraphs } of [
   { label: 'LF', newline: '\n', trailingParagraphs: 0 },
   { label: 'CRLF', newline: '\r\n', trailingParagraphs: 0 },

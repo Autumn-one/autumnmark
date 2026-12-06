@@ -14,6 +14,7 @@
     @wheel.capture.passive="emit('largeFileScrollInteraction')"
     @compositionstart.capture="recordComposition(true)"
     @compositionend.capture="recordComposition(false, $event.data)"
+    @compositionend="sourceQuickInsert?.compositionEnd($event.data)"
     @contextmenu.capture="showContextMenu"
     @paste.capture="handleSourceClipboard"
     @drop.capture="dropEmbeddedImage"

@@ -8,6 +8,7 @@ import { inlineDrawingToMarkdown } from '../../../utils/diagram/drawingSource';
 import logger from '../../../utils/logger';
 import { loadLanguage } from '../../../utils/prism';
 import Parent from '../../base/parent';
+import { createCodeBlockSettingsButton } from '../../codeBlockSettings';
 import { ScrollPage } from '../../scrollPage';
 import { embeddedDrawingFor } from './embedded';
 
@@ -37,14 +38,15 @@ class DiagramBlock extends Parent {
 
     static create(muya: Muya, state: IDiagramState) {
         const diagramBlock = new DiagramBlock(muya, state);
-        const { lang } = state.meta;
+        const { type } = state.meta;
+        const lang = type === 'mermaid' || type === 'flowchart' ? type : state.meta.lang;
         const diagramPreview = ScrollPage.loadBlock('diagram-preview').create(
             muya,
             state,
         );
         const diagramContainer = ScrollPage.loadBlock('diagram-container').create(
             muya,
-            state,
+            { ...state, meta: { ...state.meta, lang } },
         );
 
         diagramBlock.appendAttachment(diagramPreview);
@@ -146,6 +148,9 @@ class DiagramBlock extends Parent {
             this._toggleSource();
         });
         header.append(icon, title, toggle);
+        const settingsButton = createCodeBlockSettingsButton(doc, this.muya.options.codeBlockSettings);
+        if (settingsButton)
+            header.append(settingsButton);
 
         const previewPanel = doc.createElement('div');
         previewPanel.className = 'mu-diagram-preview-panel';

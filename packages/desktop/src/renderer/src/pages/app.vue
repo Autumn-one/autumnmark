@@ -95,6 +95,7 @@ import { computed, defineAsyncComponent, watch, nextTick, onMounted, onUnmounted
 import { useMainStore } from '@/store'
 import { storeToRefs } from 'pinia'
 import { addStyles, addThemeStyle, addCustomStyle } from '@/util/theme'
+import { applyCodeBlockTheme } from '@/util/codeBlockTheme'
 import Recent from '@/components/recent/index.vue'
 import EditorWithTabs from '@/components/editorWithTabs/index.vue'
 import BatchMediaDialog from '@/components/batchMediaDialog.vue'
@@ -815,6 +816,8 @@ async function openHistoryConversation(chatId: string, turnId: string): Promise<
   await nextTick()
   await sideBar.value?.showHistoryTurn(chatId, turnId)
 }
+
+watch(() => preferencesStore.codeBlockTheme, applyCodeBlockTheme, { immediate: true })
 
 let renderedThemeState = ''
 watch([theme, () => preferencesStore.localThemes, activeThemePreview], ([id, library, preview]) => {

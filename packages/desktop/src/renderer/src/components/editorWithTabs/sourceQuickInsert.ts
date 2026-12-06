@@ -109,9 +109,22 @@ export function createSourceQuickInsert(
 
   function update(changes: CodeMirror.EditorChange[]): void {
     const continuing = tools?.menu.status
-    const active = cm.hasFocus() ? context() : undefined
-    if (!active || cm.somethingSelected() || !changes.every(change =>
+    if (!changes.every(change =>
       change.origin === '+input' || change.origin === '*compose' || (continuing && change.origin === '+delete'))) {
+      close()
+      return
+    }
+    refresh()
+  }
+
+  function compositionEnd(text: string): void {
+    // CodeMirror may have already applied the same text while the IME candidates were open.
+    if (text && !sameTarget()) refresh()
+  }
+
+  function refresh(): void {
+    const active = cm.hasFocus() ? context() : undefined
+    if (!active || cm.somethingSelected()) {
       close()
       return
     }
@@ -175,7 +188,7 @@ export function createSourceQuickInsert(
   }
 
   return {
-    close, update, keydown,
+    close, update, compositionEnd, keydown,
     cursorActivity() {
       if (target) queueMicrotask(() => {
         if (target && !sameTarget()) close()

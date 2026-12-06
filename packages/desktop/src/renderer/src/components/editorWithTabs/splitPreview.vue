@@ -31,6 +31,7 @@ import { getMarkdownToStateOptions, type IMarkdownToStateOptions } from '@muyajs
 import { isDarkThemeId, resolveMermaidTheme } from 'common/theme'
 import { DEFAULT_CODE_FONT_FAMILY, DEFAULT_EDITOR_FONT_FAMILY } from '@/config'
 import { t } from '@/i18n'
+import { codeBlockSettings } from '@/util/codeBlockTheme'
 import { resolveDrawingPreview, renderEmbeddedDrawingPreview } from '@/services/drawingPreviews'
 import { MarkdownParserWorker } from '@/services/markdownParserWorker'
 import { LARGE_TAB_MARKDOWN_CHARS, TabPrewarmScheduler } from '@/services/tabPrewarm'
@@ -233,6 +234,7 @@ onMounted(() => {
     initial.state[initialOrder.index] = withOrderedListStart(initial.state[initialOrder.index], initialOrder.start, initialOrder.quoteDepth)
   preview = new Muya(container.value, {
     ...renderingOptions.value,
+    codeBlockSettings,
     json: initial?.state,
     readOnly: true,
     hideQuickInsertHint: true,

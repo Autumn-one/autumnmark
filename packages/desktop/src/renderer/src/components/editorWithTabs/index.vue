@@ -230,6 +230,10 @@
         />
       </div>
     </div>
+    <code-block-theme-menu
+      v-if="store.currentFile && !currentDrawing && (!sourceCode || showSplitPreview)"
+      :key="store.currentFile.id"
+    />
     <heading-link-picker v-if="headingLink" :request="headingLink" @close="headingLink = null" />
     <embedded-image-dialog
       v-if="embeddedImage"
@@ -261,6 +265,7 @@ import { documentVideos } from '@/util/videoAttachments'
 import EmbeddedImageDialog from './embeddedImageDialog.vue'
 import { dragOriginal, showImageMenu, type EmbeddedTab, reportImageError } from '@/util/embeddedImageActions'
 import HeadingLinkPicker from './headingLinkPicker.vue'
+import CodeBlockThemeMenu from './codeBlockThemeMenu.vue'
 import type { HeadingLinkRequest } from '@/util/headingLinks'
 import Editor from './editor.vue'
 import SourceCode from './sourceCode.vue'

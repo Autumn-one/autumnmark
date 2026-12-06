@@ -63,6 +63,11 @@ const multiplexMode = (CodeMirror: CodeMirrorLike): void => {
 
       token(stream: AnyObj, state: AnyObj): string | null {
         if (!state.innerActive) {
+          // Diagram labels and comments can contain literal TeX delimiters.
+          const { mode } = CodeMirror.innerMode(outer, state.outer)
+          if (mode.name === 'mermaid' || mode.name === 'flowchart') {
+            return outer.token(stream, state.outer)
+          }
           let cutOff = Infinity
           const oldContent = stream.string
           for (let i = 0; i < others.length; ++i) {

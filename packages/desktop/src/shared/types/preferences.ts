@@ -61,6 +61,7 @@ export interface UserPreferences extends RecoveryPreferences {
   editorLineWidth: string
   codeFontSize: number
   codeFontFamily: string
+  codeBlockTheme: string
   codeBlockLineNumbers: boolean
   sourceCodeLineNumbers: boolean
   trimUnnecessaryCodeBlockEmptyLines: boolean

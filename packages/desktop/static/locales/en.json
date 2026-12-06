@@ -924,6 +924,8 @@
       "codeBlock": {
         "title": "Code Block",
         "fontSize": "Code block font size",
+        "theme": "Code block theme",
+        "followAppTheme": "Follow app theme",
         "showLineNumbers": "Show line numbers",
         "removeEmptyLines": "Remove empty lines"
       },
