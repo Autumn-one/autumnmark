@@ -1,3 +1,8 @@
+## AutumnMark 0.25.32
+
+- Keep consecutive empty paragraphs at the beginning and end of documents and in entirely blank files when saving, reopening, or switching editor modes.
+- Preserve empty paragraphs next to display math and front matter.
+
 ## AutumnMark 0.25.31
 
 - Keep editable empty paragraphs beside headings, tables, and code blocks when reopening Markdown or switching back from source mode.
