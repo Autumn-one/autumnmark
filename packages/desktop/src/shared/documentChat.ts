@@ -34,8 +34,8 @@ export interface DocumentChatExcerpt {
 }
 
 export interface DocumentChatEditor {
-  read(id: string, maxBytes: number): Promise<string | null | undefined>
-  viewport(id: string, maxBytes: number): DocumentChatExcerpt | undefined
+  read(id: string, maxBytes: number, imageNamespace?: string): Promise<string | null | undefined>
+  viewport(id: string, maxBytes: number, imageNamespace: string): DocumentChatExcerpt | undefined
   edit(id: string, before: string, after: string, section?: DocumentChatSection, isCurrent?: () => boolean): Promise<DocumentChatSection | undefined>
 }
 

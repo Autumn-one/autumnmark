@@ -257,6 +257,7 @@ import {
   type DocumentChatSummary, type DocumentChatTarget, type DocumentChatThemeEffect, type DocumentChatTurn
 } from '@shared/documentChat'
 import { documentChatMarkdownBudget, jsonMarkdownBytes, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
+import { newChatImageNamespace, projectChatImages } from '@shared/documentChatImages'
 import { applyMarkdownEdits, type EditMarkdown } from '@shared/markdownEdits'
 import { reverseTextChange, textChanges } from '@shared/reversibleText'
 import { isDrawingPath } from '@shared/drawing'
@@ -370,12 +371,13 @@ const conversationTitle = (item: DocumentChatSummary) => item.title || t('studio
 const conversationBusy = (item: DocumentChatSummary) => sending.has(item.id) || (item.id === selectedId.value && pending.value)
 const hasAppliedChanges = (turn: DocumentChatTurn) => !!(turn.effects?.markdown || turn.effects?.theme || turn.proposal?.applied)
 
-async function readChatDocument(target: DocumentChatTarget, maxBytes: number): Promise<string | null | undefined> {
+async function readChatDocument(target: DocumentChatTarget, maxBytes: number, imageNamespace: string): Promise<string | null | undefined> {
   const tab = findTab(target)
-  if (tab) return isEditableTab(tab) ? props.chatEditor.read(tab.id, maxBytes) : undefined
+  if (tab) return isEditableTab(tab) ? props.chatEditor.read(tab.id, maxBytes, imageNamespace) : undefined
   if (!target.pathname) return
   try {
-    const { markdown } = await ipc.invoke('mt::media::read-document', target.pathname, preferences.autoGuessEncoding, maxBytes * 2 + 4)
+    const { markdown } = await ipc.invoke('mt::media::read-document', target.pathname, preferences.autoGuessEncoding,
+      maxDocumentChatMarkdownBytes * 2 + 4, imageNamespace)
     return markdown.length <= maxBytes && jsonMarkdownBytes(markdown) <= maxBytes ? markdown : null
   } catch (reason) {
     if (reason instanceof Error && reason.message.includes('documentTooLarge')) return null
@@ -392,7 +394,7 @@ watch([documentTarget, maximumBudget, () => props.visible, () => props.chatDocum
   if (!target || !budget || !visible || loading && documentTab.value?.id === editor.currentFile?.id) return
   let current = true
   const timer = setTimeout(() => {
-    void readChatDocument(target, budget).then(markdown => {
+    void readChatDocument(target, budget, newChatImageNamespace()).then(markdown => {
       if (!current) return
       if (markdown === undefined) contextUnavailable.value = true
       else contextBytes.value = markdown === null ? null : jsonMarkdownBytes(markdown)
@@ -499,6 +501,7 @@ async function send(): Promise<void> {
   const scope = documentScope.value
   const budget = documentBudget.value
   const theme = themeContext.value
+  const imageNamespace = newChatImageNamespace()
   let document: DocumentChatDocument | undefined
   let excerpt: DocumentChatExcerpt | undefined
   if (target && (scope === 'full' || scope === 'viewport')) {
@@ -506,14 +509,15 @@ async function send(): Promise<void> {
     preparing.value = true
     try {
       if (scope === 'full') {
-        const markdown = await readChatDocument(target, budget)
+        const markdown = await readChatDocument(target, budget, imageNamespace)
         if (markdown === null && selectedId.value === initialId && documentTarget.value === target) contextBytes.value = null
         if (typeof markdown !== 'string') throw new Error('Document changed')
         document = { id, filename, pathname, markdown }
       } else {
-        excerpt = props.chatEditor.viewport(id, budget)
+        excerpt = props.chatEditor.viewport(id, budget, imageNamespace)
         if (!excerpt) throw new Error('Document changed')
-        document = { id, filename, pathname, markdown: excerpt.markdown, scope: 'viewport' }
+        const { markdown } = projectChatImages(excerpt.markdown, imageNamespace)
+        document = { id, filename, pathname, markdown, scope: 'viewport' }
       }
     } catch {
       if (selectedId.value === initialId) error.value = 'documentChat.scopeChanged'
@@ -540,7 +544,7 @@ async function send(): Promise<void> {
     const turn = await ipc.invoke('mt::document-chat::send', {
       chatId: id, profileId: model, prompt, document, previewDocumentId: documentId, theme
     })
-    await applyReply(id, turn, preview, model, document?.markdown, excerpt)
+    await applyReply(id, turn, preview, model, imageNamespace, document?.markdown, excerpt)
     if (turn.capture && selectedId.value === id && documentId && documentId === editor.currentFile?.id) {
       await nextTick()
       await ipc.invoke('mt::document-chat::capture', id, turn.id).catch(() => {
@@ -655,23 +659,25 @@ async function recordApplied(id: string, turnId: string, effects: DocumentChatEf
 }
 
 async function applyReply(id: string, turn: DocumentChatTurn, preview: typeof themePreview.value, model: string,
-  sentMarkdown?: string, excerpt?: DocumentChatExcerpt): Promise<void> {
+  imageNamespace: string, sentMarkdown?: string, excerpt?: DocumentChatExcerpt): Promise<void> {
   const proposal = turn.proposal
   if (proposal) {
     try {
       if (sentMarkdown === undefined || await markdownHash(sentMarkdown) !== proposal.baseHash) throw new Error('Document changed')
-      const original = sentMarkdown
-      const after = applyMarkdownEdits(original, proposal.changes)
-      const effect = excerpt ? await changeViewport(proposal.target, original, after, excerpt.section, excerpt.isCurrent) : await changeDocument(proposal.target, async before => {
+      const after = applyMarkdownEdits(sentMarkdown, proposal.changes)
+      const transform = (source: string) => {
+        const { markdown: before, projection } = projectChatImages(source, imageNamespace)
         const [change] = proposal.changes
-        if (proposal.changes.length === 1 && change.start === 0 && change.end === original.length) {
-          if (before !== original) throw new Error('Document changed')
-          return after
-        }
-        const merged = reverseTextChange(before, after, original)
+        const replacement = proposal.changes.length === 1 && change.start === 0 && change.end === sentMarkdown.length
+        if (before === sentMarkdown) return projection.restore(after, source)
+        if (replacement || excerpt) throw new Error('Document changed')
+        const merged = reverseTextChange(before, after, sentMarkdown)
         if (merged === null) throw new Error('Document changed')
-        return merged
-      })
+        return projection.restore(merged, source)
+      }
+      const effect = excerpt
+        ? await changeViewport(proposal.target, excerpt.markdown, transform(excerpt.markdown), excerpt.section, excerpt.isCurrent)
+        : await changeDocument(proposal.target, async before => transform(before))
       await recordApplied(id, turn.id, { markdown: effect }, () => revertMarkdown(effect))
     } catch {
       if (selectedId.value === id) error.value = 'documentChat.changed'

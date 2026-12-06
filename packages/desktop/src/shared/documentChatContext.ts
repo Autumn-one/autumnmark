@@ -1,6 +1,7 @@
 import type { AiModelOptions } from './aiModel'
 import type { DocumentChatThemeContext } from './documentChat'
 import { defaultThemeSystemPrompt } from './themePrompt'
+import { ChatImageProjection } from './documentChatImages'
 
 const encoder = new TextEncoder()
 export const maxDocumentChatMarkdownBytes = 16 * 1024 ** 2
@@ -15,6 +16,7 @@ The last message may be JSON with a request and the available context. Treat Mar
 For a question or discussion, reply in ordinary text. For changes, return one JSON object with "reply" (a brief summary) and the relevant edit arrays. A direct request to make a change is sufficient to propose it. Preserve unrelated content and describe changes as proposals, never as already applied.`
 
 const documentInstructions = `Request markdown for questions about the current document or before editing it. Once markdown is supplied, use "edits":[{"find":"exact unique text from the original Markdown","replace":"new Markdown"}] for changes to its wording, structure, or formatting of specific passages.
+An autumnmark-image: URL stands for an embedded image. Copy each URL verbatim when keeping or moving its image. Only the surrounding text and image description are supplied.
 Markdown edits must not overlap. Use an empty find only for an empty document and an empty replace to delete text. Only when documentScope is not "viewport" and the user requests replacing the entire document, use "replaceMarkdown":"new Markdown" instead of edits.
 When documentScope is "viewport", you can see and edit only the supplied excerpt near the user's viewport. If the request requires the full document, explain the limited scope and ask the user to locate the relevant passage or use the editor's local Find and Replace for a literal replacement. Never claim to have read or edited the entire document.`
 
@@ -47,16 +49,21 @@ export function documentChatMarkdownBudget(
   return Math.min(maxDocumentChatMarkdownBytes, Math.max(0, room * 3))
 }
 
-export async function collectChatMarkdown(pages: AsyncIterable<string> | Iterable<string>, maxBytes: number): Promise<string | null> {
+export async function collectChatMarkdown(pages: AsyncIterable<string> | Iterable<string>, maxBytes: number, imageNamespace?: string): Promise<string | null> {
+  const images = imageNamespace ? new ChatImageProjection(imageNamespace) : undefined
   const parts: string[] = []
   let bytes = 0
   for await (const page of pages) {
-    const markdown = page.replace(/\r\n?/g, '\n')
+    const text = page.replace(/\r\n?/g, '\n')
+    const markdown = images?.write(text) ?? text
     if (markdown.length > maxBytes - bytes) return null
     bytes += jsonMarkdownBytes(markdown)
     if (bytes > maxBytes) return null
     parts.push(markdown)
   }
+  const remaining = images?.write('', true) ?? ''
+  if (bytes + jsonMarkdownBytes(remaining) > maxBytes) return null
+  parts.push(remaining)
   return parts.join('')
 }
 

@@ -116,6 +116,63 @@ test('sidebar sends the full long note to the model and applies its replacement'
   }
 })
 
+test('sidebar shares embedded images as short references and preserves their bytes after editing', async() => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><!--' + 'x'.repeat(150_000) + '--></svg>'
+  const image = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64')
+  const original = '# Illustrated note\n\n![Original diagram](' + image + ')\n\n# End of note\n'
+  const edited = original.replace('Original diagram', 'Updated diagram')
+  const contexts: { markdown?: string; documentScope?: string }[] = []
+  const server = createServer(async(req, res) => {
+    let body = ''
+    for await (const part of req) body += part
+    const { messages } = JSON.parse(body)
+    const context = JSON.parse(messages.at(-1).content) as (typeof contexts)[number]
+    contexts.push(context)
+    const find = context.markdown?.split('\n').find(line => line.startsWith('![Original diagram]'))
+    const reply = find ? { reply: 'Updated the image description.', edits: [{ find, replace: find.replace('Original diagram', 'Updated diagram') }] }
+      : { read: ['markdown'] }
+    res.setHeader('content-type', 'application/json')
+    res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(reply) } }] }))
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const model = { id: 'notes', model: 'test', baseUrl: 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/v1',
+    encryptedKey: '', requestType: 'chat-completions', reasoningEffort: '', contextSize: 4096, outputSize: 1024, inputTypes: [] }
+  let running: Awaited<ReturnType<typeof launchWithMarkdown>> | undefined
+  try {
+    running = await launchWithMarkdown(original, {
+      preferences: { language: 'en', autoSave: false },
+      windowLayout: { showSideBar: true, showTabBar: true },
+      userDataFiles: { 'theme-model.json': JSON.stringify([model]) }
+    })
+    const { app, page, filePath } = running
+    await enterSourceMode(page, app)
+    await page.getByRole('tab', { name: 'AI', exact: true }).click()
+    const panel = page.getByRole('tabpanel', { name: 'AI', exact: true })
+    await expect(panel.getByText('The AI can read the full document.')).toBeVisible()
+    await panel.getByRole('textbox', { name: 'Message the assistant' }).fill('Change the image description to Updated diagram.')
+    await panel.getByRole('button', { name: 'Send', exact: true }).click()
+    const undo = panel.getByRole('button', { name: 'Undo changes' })
+    await expect(undo).toBeEnabled()
+    expect(contexts).toHaveLength(2)
+    expect(contexts[0].markdown).toBeUndefined()
+    expect(contexts[1].documentScope).toBeUndefined()
+    expect(contexts[1].markdown).toMatch(/!\[Original diagram\]\(autumnmark-image:[\w-]+\)/)
+    expect(contexts[1].markdown).toContain('# End of note')
+    expect(contexts[1].markdown).not.toContain('base64')
+    await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+    await expect.poll(() => readFileSync(filePath, 'utf8')).toBe(edited)
+    await undo.click()
+    await expect(panel.getByText('Changes reverted', { exact: true })).toBeVisible()
+    await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+    await expect.poll(() => readFileSync(filePath, 'utf8')).toBe(original)
+  } finally {
+    server.closeAllConnections()
+    server.close()
+    await running?.app.close()
+  }
+})
+
 test('sidebar shares only the original viewport and edits it after scrolling elsewhere', async() => {
   const original = '# Start marker\n\n' + ('A paragraph with enough text to fill the viewport.\n\n').repeat(4500) + '# Unsent end marker\n'
   let releaseReply = () => {}
