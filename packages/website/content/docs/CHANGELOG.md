@@ -1,3 +1,9 @@
+## AutumnMark 0.25.30
+
+- Choose a syntax highlighting theme from a code block or Editor settings. The choice applies to rendered code blocks, split preview, and diagram source.
+- Highlight Mermaid and flowchart syntax in source mode and in the editor's diagram source panels.
+- Keep slash commands available in the split source pane after confirming Chinese IME input.
+
 ## AutumnMark 0.25.28
 
 - Let the document assistant inspect embedded images when asked about their visual contents. Enable image input for the selected AI model to use this feature.
