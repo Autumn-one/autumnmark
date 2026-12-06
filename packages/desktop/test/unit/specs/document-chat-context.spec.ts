@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { clipChatViewport, collectChatMarkdown, documentChatMarkdownBudget, jsonMarkdownBytes } from '@shared/documentChatContext'
+import { projectChatImages } from '@shared/documentChatImages'
 
 describe('document chat context', () => {
   it('stops collecting immediately after a large source exceeds the budget', async() => {
@@ -13,6 +14,25 @@ describe('document chat context', () => {
     }
     expect(await collectChatMarkdown(document(), 80 * 1024)).toBeNull()
     expect(pagesRead).toBe(2)
+  })
+
+  it('counts image references within the budget even when the header and payload cross pages', async() => {
+    const namespace = '01234567'
+    const header = 'data:image/png;name=photo.png;base64,'
+    const bytes = 'aB0+'.repeat(20_000)
+    const html = '<img alt="Chart" src="data:image/gif;base64,QkJC" width="50">'
+    const original = '![Map](' + header + bytes + 'AA== "Caption")\n\n' + html + '\n\n![Local](local.png)'
+    const { markdown, projection } = projectChatImages(original, namespace)
+    expect(markdown).toMatch(/^!\[Map\]\(autumnmark-image:01234567-1-[a-f0-9]{8} "Caption"\)/)
+    expect(markdown).toContain('<img alt="Chart" src="autumnmark-image:01234567-2-')
+    expect(markdown).toContain('width="50"')
+    expect(markdown).toContain('![Local](local.png)')
+    expect(markdown).not.toContain('base64')
+    expect(projection.restore(markdown.replace('Map', 'New map'), original)).toBe(original.replace('Map', 'New map'))
+    expect(projection.restore(markdown, original)).toBe(original)
+    const pages = ['![Map](', ...header, bytes.slice(0, 65_536), bytes.slice(65_536), 'AA== "Caption")\n\n', html, '\n\n![Local](local.png)']
+    await expect(collectChatMarkdown(pages, jsonMarkdownBytes(markdown), namespace)).resolves.toBe(markdown)
+    await expect(collectChatMarkdown(pages, jsonMarkdownBytes(markdown) - 1, namespace)).resolves.toBeNull()
   })
 
   it('keeps a well-formed excerpt near the viewport within the serialized budget', () => {

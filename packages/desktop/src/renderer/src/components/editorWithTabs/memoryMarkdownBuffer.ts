@@ -76,8 +76,8 @@ export class MemoryMarkdownBuffer {
       [...edits.values()].reduce((length, edit) => length + edit.text.length, 0)))
   }
 
-  readChatMarkdown(edits: ReadonlyMap<number, MarkdownEdit>, maxBytes: number) {
-    return collectChatMarkdown(this._chatPages(edits), maxBytes)
+  readChatMarkdown(edits: ReadonlyMap<number, MarkdownEdit>, maxBytes: number, imageNamespace?: string) {
+    return collectChatMarkdown(this._chatPages(edits), maxBytes, imageNamespace)
   }
 
   private *_chatPages(edits: ReadonlyMap<number, MarkdownEdit>): Generator<string> {

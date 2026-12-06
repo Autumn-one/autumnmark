@@ -353,7 +353,7 @@ export interface StateIpcInvokeChannels {
   'mt::large-file::measure-offset': { args: [documentId: string, text: string, byteOffset?: number]; ret: number }
   'mt::large-file::reload': { args: [documentId: string, version: string]; ret: DocumentSnapshot | null }
   'mt::large-file::export-snapshot': { args: [documentId: string, edits: string]; ret: string | null }
-  'mt::large-file::chat-snapshot': { args: [documentId: string, edits: string, maxBytes: number]; ret: string | null }
+  'mt::large-file::chat-snapshot': { args: [documentId: string, edits: string, maxBytes: number, imageNamespace?: string]; ret: string | null }
   'mt::large-file::chat-range': { args: [documentId: string, edits: string, range: BufferedTextRange, maxUnits: number]; ret: string | null }
   'mt::large-file::find': {
     args: [documentId: string, edits: string, query: string, page: number, offset: number, caseSensitive?: boolean]

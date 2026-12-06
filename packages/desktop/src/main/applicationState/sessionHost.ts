@@ -1929,10 +1929,10 @@ export class SessionHost {
       bufferedOffset(physicalFileFor(event.sender, id), text, byteOffset))
     ipcMain.handle('mt::large-file::export-snapshot', async(event, id: string, edits: string) =>
       readBufferedExportSnapshot(await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits)), edits))
-    ipcMain.handle('mt::large-file::chat-snapshot', async(event, id: string, edits: string, maxBytes: number) => {
+    ipcMain.handle('mt::large-file::chat-snapshot', async(event, id: string, edits: string, maxBytes: number, imageNamespace?: string) => {
       if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > maxDocumentChatMarkdownBytes) throw new Error('Invalid context budget')
       const source = await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits))
-      return collectChatMarkdown(streamBufferedMarkdown(source, edits), maxBytes)
+      return collectChatMarkdown(streamBufferedMarkdown(source, edits), maxBytes, imageNamespace)
     })
     ipcMain.handle('mt::large-file::chat-range', async(event, id: string, edits: string, range: BufferedTextRange, maxUnits: number) => {
       if (!Number.isSafeInteger(maxUnits) || maxUnits < 0 || maxUnits > maxDocumentChatMarkdownBytes) throw new Error('Invalid context range limit')

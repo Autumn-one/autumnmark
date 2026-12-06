@@ -2,6 +2,7 @@ import { contentSha256 } from 'common/filesystem'
 import type { DocumentChatRequest, DocumentChatTurn } from '@shared/documentChat'
 import { editThemeCss } from '@shared/themeCss'
 import { chatInputBudget, documentChatInstructions, estimateChatTokens } from '@shared/documentChatContext'
+import { chatImageReferences } from '@shared/documentChatImages'
 import { assistantSourceNames, availableContext, fitContextSources, parseContextReads, type AssistantSource, type AssistantSources } from './assistantContext'
 import { completionBody } from './completionBody'
 import { completionText, requestCompletion, type ChatMessage, type ChatSettings } from './openAi'
@@ -16,6 +17,8 @@ function documentProposal(edits: unknown, document: DocumentChatRequest['documen
   if (!document || !Array.isArray(edits) || edits.length > 100) return { error: 'invalidEdits' }
   const { markdown, id, pathname, filename } = document
   const target = { id, pathname, filename }
+  const references = [...chatImageReferences(markdown)]
+  const knownReferences = new Set(references.map(reference => reference[0]))
   const changes: NonNullable<Reply['proposal']>['changes'] = []
   for (const edit of edits) {
     if (typeof edit?.find !== 'string' || typeof edit.replace !== 'string' || (!edit.find && markdown)) {
@@ -23,7 +26,15 @@ function documentProposal(edits: unknown, document: DocumentChatRequest['documen
     }
     const start = markdown.indexOf(edit.find)
     if (start === -1 || markdown.indexOf(edit.find, start + 1) !== -1) return { error: 'invalidEdits' }
-    changes.push({ start, end: start + edit.find.length, text: edit.replace.replace(/\r\n?/g, '\n'), before: edit.find })
+    const end = start + edit.find.length
+    const splitsReference = references.some(({ index, 0: reference }) => {
+      const limit = index + reference.length
+      return (start > index && start < limit) || (end > index && end < limit)
+    })
+    if (splitsReference || [...chatImageReferences(edit.replace)].some(reference => !knownReferences.has(reference[0]))) {
+      return { error: 'invalidEdits' }
+    }
+    changes.push({ start, end, text: edit.replace.replace(/\r\n?/g, '\n'), before: edit.find })
   }
   changes.sort((a, b) => a.start - b.start)
   if (changes.some((change, index) => index > 0 &&

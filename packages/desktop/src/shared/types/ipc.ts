@@ -120,7 +120,7 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   }
   'mt::get-recently-used-documents': { args: []; ret: RecentDocument[] }
   'mt::read-heading-link-document': { args: [pathname: string, guessEncoding: boolean]; ret: string | null }
-  'mt::media::read-document': { args: [pathname: string, guessEncoding: boolean, maxFileBytes?: number]; ret: { markdown: string; hash: string } }
+  'mt::media::read-document': { args: [pathname: string, guessEncoding: boolean, maxFileBytes?: number, imageNamespace?: string]; ret: { markdown: string; hash: string } }
   'mt::media::list-documents': { args: [target: string, directory: boolean, excludes: string[], openPaths: string[]]; ret: { files: string[][]; issues: string[] } }
   'mt::media::update-document': { args: [pathname: string, guessEncoding: boolean, hash: string, edits: MarkdownEdit[], maxFileBytes?: number]; ret: 'saved' | 'changed' }
   'mt::project-remove-root': { args: [key: string]; ret: boolean }
