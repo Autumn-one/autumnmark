@@ -136,3 +136,8 @@ Only active, public GitHub sponsors are listed here. Thank you to our private sp
 <!-- current-sponsors:end -->
 
 </details>
+
+
+## 社区友链
+
+- [LINUX DO](https://linux.do/) — 新的理想型社区
