@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import en from '../../static/locales/en.json'
-import type CodeMirror from 'codemirror'
+import type * as CodeMirror from '@/codeMirror'
 import type { ElectronApplication, Locator, Page } from 'playwright'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -461,7 +461,7 @@ test('split preview follows the first source click at a restored caret after swi
   const caret = () => source.evaluate(el => {
     const { CodeMirror: cm } = el as Element & { CodeMirror?: CodeMirror.Editor }
     const position = cm?.getCursor('head')
-    return position && { line: position.line, ch: position.ch, sticky: position.sticky }
+    return position && { line: position.line, ch: position.ch }
   })
   const headingPoint = () => source.evaluate(el => {
     const { CodeMirror: cm } = el as Element & { CodeMirror?: CodeMirror.Editor }

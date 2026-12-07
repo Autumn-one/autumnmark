@@ -44,7 +44,7 @@ import type { HeadingLinkRequest } from '@/util/headingLinks'
 import { findDocumentImages, findEmbeddedDrawings, getMarkdownOutline, headingLinkAt } from '@muyajs/core'
 import { getMarkdownToStateOptions } from '@muyajs/core/state/markdownToState'
 import { storeToRefs } from 'pinia'
-import type CodeMirror from 'codemirror'
+import type * as CodeMirror from '@/codeMirror'
 import { usesMarkdownViewport } from '@shared/types/files'
 import type { LargeFileSourceAnchor, LargeFileSourceScroll, LargeFileSourceWindow } from './largeFileViewport'
 import codeMirror, { setCursorAtFirstLine, setTextDirection } from '../../codeMirror'
@@ -438,11 +438,10 @@ function getSourceScroller() {
   return virtualSource.value ? editor.value?.getScrollerElement() : sourceCodeContainer.value
 }
 
-function setSourceViewport(cm: CodeMirror.Editor, enabled: boolean) {
+function setSourceViewport(enabled: boolean) {
   if (virtualSource.value === enabled) return
   virtualSource.value = enabled
   sourceCodeContainer.value?.classList.toggle('source-virtual', enabled)
-  cm.setOption('viewportMargin', enabled ? 12 : Infinity)
 }
 
 function largeSplitSource(markdown: string): boolean {
@@ -451,9 +450,8 @@ function largeSplitSource(markdown: string): boolean {
 
 function swapSourceDoc(cm: CodeMirror.Editor, doc: CodeMirror.Doc, markdown: string) {
   const virtual = doc.lineCount() >= VIRTUAL_SOURCE_LINES || largeSplitSource(markdown)
-  // CodeMirror must see the incoming viewport margin and document in the same display update.
   cm.operation(() => {
-    setSourceViewport(cm, virtual)
+    setSourceViewport(virtual)
     cm.swapDoc(doc)
   })
 }
@@ -569,7 +567,7 @@ watch(sourceCodeLineNumbers, (value) => {
 // A fresh instance reads these at mount; the watch is for a preference changed
 // while the source view is already open (#5446).
 const markdownMathMode = () => ({
-  name: 'markdown-math',
+  name: 'markdown-math' as const,
   texMathDollars: texMathDollars.value,
   texMathGfm: texMathGfm.value,
   texMathSingleBackslash: texMathSingleBackslash.value,
@@ -756,7 +754,7 @@ const handleFileChange = (payload: unknown) => {
     try {
       const cm = editor.value
       cm.operation(() => {
-        if (largeSplitSource(newMarkdown)) setSourceViewport(cm, true)
+        if (largeSplitSource(newMarkdown)) setSourceViewport(true)
         cm.setValue(newMarkdown)
       })
     } finally {
@@ -1029,7 +1027,7 @@ function updateHeadingLink(cm: CodeMirror.Editor) {
   const text = cm.getLine(pos.line)
   const link = !currentTab.value?.readOnly && cm.hasFocus() && !cm.somethingSelected()
     ? headingLinkAt(text, pos.ch) : undefined
-  if (!link || cm.getModeAt(pos).name !== 'markdown' || /(?:comment|math|code-block)/.test(cm.getTokenTypeAt(pos) ?? '')) {
+  if (!link || !cm.isMarkdownProse(pos)) {
     emit('headingLink', null)
     return
   }
@@ -1111,7 +1109,7 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
     loadedLargeFile = view
     followBufferedEnd = view.end
     cm.operation(() => {
-      setSourceViewport(cm, true)
+      setSourceViewport(true)
       if (!sameText) cm.swapDoc(markRaw(new codeMirror.Doc(view.markdown, markdownMathMode())))
       cm.setOption('readOnly', sourceReadOnly())
       if (view.focus) {
@@ -1194,7 +1192,7 @@ onMounted(() => {
   const doc = markRaw(new codeMirror.Doc(markdown ?? '', mode))
   virtualSource.value = large || doc.lineCount() >= VIRTUAL_SOURCE_LINES || largeSplitSource(markdown ?? '')
   container.classList.toggle('source-virtual', virtualSource.value)
-  const codeMirrorConfig: Record<string, unknown> = {
+  const codeMirrorConfig: CodeMirror.EditorOptions = {
     value: doc,
     mode,
     lineNumbers: sourceCodeLineNumbers.value,
@@ -1203,8 +1201,7 @@ onMounted(() => {
     lineWrapping: true,
     styleActiveLine: true,
     extraKeys: getSourceExtraKeys(isWindows),
-    direction: textDirection,
-    viewportMargin: virtualSource.value ? 12 : Infinity
+    direction: textDirection
   }
 
   const base = themeBaseId(theme.value)
@@ -1263,7 +1260,7 @@ onMounted(() => {
     formatToolbarVersion.value++
     if (!virtualSource.value && (cm.lineCount() >= VIRTUAL_SOURCE_LINES || largeSplitSource(cm.getValue()))) {
       const top = container.scrollTop
-      setSourceViewport(cm, true)
+      setSourceViewport(true)
       cm.scrollTo(null, top)
     }
     refreshOutline(cm)
@@ -1360,6 +1357,7 @@ onBeforeUnmount(() => {
       renderCursor: true
     })
   }
+  editor.value?.destroy()
 })
 </script>
 
@@ -1376,6 +1374,10 @@ onBeforeUnmount(() => {
   max-width: var(--editorAreaWidth);
   background: transparent;
 }
+.source-code:not(.source-virtual) .cm-scroller {
+  overflow: visible;
+  height: auto;
+}
 .source-code.source-virtual {
   overflow: clip;
 }
@@ -1385,9 +1387,6 @@ onBeforeUnmount(() => {
 }
 .source-virtual .CodeMirror-lines {
   padding-block: 54px;
-}
-.source-large-file .CodeMirror-vscrollbar {
-  visibility: hidden;
 }
 .source-code .CodeMirror-gutters {
   border-right: none;

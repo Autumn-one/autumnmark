@@ -250,7 +250,7 @@ function closePaletteWithKeyboard(event: KeyboardEvent) {
 function rememberEditorSelection(event: FocusEvent) {
   if (!props.expanded || !props.htmlEnabled || !props.state?.styles || !(event.target instanceof HTMLElement) ||
       !(event.relatedTarget instanceof Node) || !root.value?.contains(event.relatedTarget)) return
-  const editor = event.target.closest<HTMLElement>('.editor-component[contenteditable="true"], .source-code .CodeMirror textarea')
+  const editor = event.target.closest<HTMLElement>('.editor-component[contenteditable="true"], .source-code .CodeMirror .cm-content')
   if (!editor) return
   // Blink still exposes the editor range on focusout. The font search input owns the native selection after that.
   const selection = document.getSelection()

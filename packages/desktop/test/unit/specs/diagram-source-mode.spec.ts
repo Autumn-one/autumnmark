@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import 'codemirror/addon/runmode/runmode'
-import codeMirror from '@/codeMirror'
+import { highlightTree } from '@lezer/highlight'
+import { editorHighlight, editorLanguage } from '@/codeMirror/languages'
+
+function renderHighlighting(source: string): HTMLElement {
+  const output = document.createElement('div')
+  const tree = editorLanguage('markdown-math').language.parser.parse(source)
+  highlightTree(tree, editorHighlight, (from, to, classes) => {
+    const token = document.createElement('span')
+    token.className = classes
+    token.textContent = source.slice(from, to)
+    output.append(token)
+  })
+  return output
+}
 
 describe('diagram highlighting in Markdown source mode', () => {
   it('treats TeX delimiters in Mermaid labels as diagram text', () => {
-    const output = document.createElement('div')
-    codeMirror.runMode([
+    const output = renderHighlighting([
       '```mermaid',
       'flowchart LR',
       '%% Example',
@@ -13,7 +24,7 @@ describe('diagram highlighting in Markdown source mode', () => {
       '```',
       '',
       'Outside $x$'
-    ].join('\n'), 'markdown-math', output)
+    ].join('\n'))
 
     expect(output.querySelector('.cm-keyword')?.textContent).toBe('flowchart')
     expect(output.querySelector('.cm-diagram-arrow')?.textContent).toBe('-->')
@@ -22,13 +33,12 @@ describe('diagram highlighting in Markdown source mode', () => {
   })
 
   it('highlights Flowchart.js declarations, labels, arrows and branch arguments', () => {
-    const output = document.createElement('div')
-    codeMirror.runMode([
+    const output = renderHighlighting([
       '~~~flowchart',
       'check=>condition: Ready?|approved',
       'check(yes, right)->done',
       '~~~'
-    ].join('\n'), 'markdown-math', output)
+    ].join('\n'))
 
     const styledText = (selector: string) =>
       Array.from(output.querySelectorAll(selector), token => token.textContent).join('')

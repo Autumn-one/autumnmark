@@ -1,4 +1,4 @@
-import type CodeMirror from 'codemirror'
+import type * as CodeMirror from '@/codeMirror'
 import { getReferenceDefinitionParagraphs, Muya, parseMarkdownWithSourceOffsets, type IMuyaOptions, type TState } from '@muyajs/core'
 import { applyMarkdownEdits } from '@shared/markdownEdits'
 import { mapCanonicalOffset, textChanges } from '@shared/reversibleText'

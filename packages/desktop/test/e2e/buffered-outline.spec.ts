@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import type CodeMirror from 'codemirror'
+import type * as CodeMirror from '@/codeMirror'
 import { clickMenuById, launchWithMarkdown, sendIpcToRenderer, showOutline } from './helpers'
 
 test('switching tabs preserves the buffered index for subsequent edits', async() => {
