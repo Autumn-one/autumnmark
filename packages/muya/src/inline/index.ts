@@ -12,6 +12,7 @@ import { isInlineDrawingImage } from '../utils/diagram/drawingData';
 import { getBlock } from '../utils/dom';
 import { decodeImageElement, getImageInfo, isImageToken } from '../utils/image';
 import logger from '../utils/logger';
+import { InlineBlankEditor } from './blankEditor';
 import { projectEmbeddedImages } from './embeddedImages';
 import { tokenizer } from './lexer';
 import { profileForBlock } from './parser/profiles';
@@ -95,10 +96,12 @@ class InlineEngine {
     }
 
     public renderer: Renderer;
+    readonly blankEditor: InlineBlankEditor;
     private _references = new ReferenceDefinitionIndex();
     private _drawingSwaps = new WeakMap<Format, Map<number, AbortController>>();
 
     constructor(public muya: Muya) {
+        this.blankEditor = new InlineBlankEditor(muya);
         this.renderer = new Renderer(() => {
             const selected = muya.editor.selection?.image;
             const context = muya.editor.documentContext;
@@ -366,6 +369,7 @@ class InlineEngine {
     }
 
     dispose(): void {
+        this.blankEditor.close();
         this.renderer.dispose();
     }
 

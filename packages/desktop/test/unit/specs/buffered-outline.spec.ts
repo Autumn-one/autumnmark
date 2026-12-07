@@ -40,6 +40,56 @@ describe('buffered heading index', () => {
     expect(next.items.map(heading => heading.anchor)).toEqual([`same-${prefix.length}`, `same-${prefix.length + 1}`])
   })
 
+  it('reuses the indexed suffix while updating duplicate anchors and offsets', () => {
+    const interval = MARKDOWN_CONTEXT_CHECKPOINT_PAGES
+    const pages = Array.from({ length: interval * 3 }, () => 'Ordinary text\n\n')
+    pages[0] = '# Same\n\n## Nearby\n\n'
+    pages[interval + 1] = '# Same\n\n'
+    pages[interval * 2] = '# Tail\n\n'
+    const scanner = new BufferedOutlineScanner({})
+    scanner.addPages(pages, true)
+
+    pages[0] = '# Renamed\n\n## Nearby\n\n'
+    scanner.rewind(0, 0)
+    const updated = scanner.addPages(pages.slice(0, interval), false)
+    expect(updated.scannedPages).toBe(pages.length)
+    expect(updated.items).toEqual(new BufferedOutlineScanner({}).addPages(pages, true).items)
+    expect(updated.items.map(item => item.anchor)).toEqual(['renamed', 'nearby', 'same', 'tail'])
+  })
+
+  it('keeps scanning when an edit changes the syntax that enters a previously indexed page', () => {
+    const interval = MARKDOWN_CONTEXT_CHECKPOINT_PAGES
+    const pages = Array.from({ length: interval * 3 }, () => '# Ordinary title\n\n')
+    pages[interval + 1] = '~~~\n'
+    const scanner = new BufferedOutlineScanner({})
+    scanner.addPages(pages, true)
+
+    pages[0] = '~~~\n'
+    scanner.rewind(0, 0)
+    expect(scanner.addPages(pages.slice(0, interval), false)).toMatchObject({ scannedPages: interval, items: [] })
+    const updated = scanner.addPages(pages.slice(interval), true)
+    expect(updated.items).toEqual(new BufferedOutlineScanner({}).addPages(pages, true).items)
+  })
+
+  it('extends an interrupted rescan through newly changed pages before reusing the suffix', () => {
+    const interval = MARKDOWN_CONTEXT_CHECKPOINT_PAGES
+    const pages = Array.from({ length: interval * 3 }, () => 'Ordinary text\n\n')
+    pages[0] = '# Initial\n\n'
+    const scanner = new BufferedOutlineScanner({})
+    scanner.addPages(pages, true)
+
+    pages[0] = '# Changed\n\n'
+    scanner.rewind(0, 0)
+    scanner.addPages(pages.slice(0, 4), false)
+    pages[interval + 1] = '# Added during the rescan\n\n'
+    scanner.rewind(0, interval + 1)
+    const first = scanner.addPages(pages.slice(0, interval), false)
+    expect(first.scannedPages).toBe(interval)
+    const finished = scanner.addPages(pages.slice(interval, interval * 2), false)
+    expect(finished.scannedPages).toBe(pages.length)
+    expect([...first.items, ...finished.items]).toEqual(new BufferedOutlineScanner({}).addPages(pages, true).items)
+  })
+
   it('keeps container titles out of the outline and resolves tab labels across pages', () => {
     const pages = [
       '> # Quoted\nquoted paragraph\n===\n\n- # Nested\n  ## Also nested\n\n',

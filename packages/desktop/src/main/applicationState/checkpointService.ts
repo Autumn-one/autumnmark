@@ -15,7 +15,8 @@ import type {
   RegisteredDocumentContent,
   RecoveryRecord
 } from '@shared/types/applicationState'
-import type { DiskBaseline } from '@shared/types/files'
+import { isDocumentScrollStart, type DiskBaseline } from '@shared/types/files'
+import { isDeepStrictEqual } from 'node:util'
 import { parseWindowSnapshot } from './codec'
 import { DocumentRegistry, type DocumentCloseRecord } from './documentRegistry'
 import { createStateId } from './identity'
@@ -48,6 +49,15 @@ type RendererInitialization = Omit<WindowInitialization, 'preferences'>
 
 const failed = (): PersistResult => ({ status: 'failed', reason: 'storage-unavailable' })
 
+function omitScrollPosition(document: Pick<DocumentSnapshot, 'scrollPosition' | 'view'>): void {
+  document.scrollPosition = undefined
+  if (document.view) {
+    document.view.sourceScrollTopPx = 0
+    document.view.renderedScrollTopPx = 0
+    delete document.view.renderedScrollAnchor
+  }
+}
+
 /** Serializes all application metadata changes; disk saves run outside the checkpoint queue. */
 export class CheckpointService {
   private _state: ApplicationState
@@ -61,7 +71,8 @@ export class CheckpointService {
     private readonly _metadata: ApplicationStateStorage,
     private readonly _recovery: DocumentRecoveryStorage,
     private readonly _now: () => number = Date.now,
-    private readonly _onCleanupError: (error: unknown) => void = () => {}
+    private readonly _onCleanupError: (error: unknown) => void = () => {},
+    private readonly _rememberScrollPosition: () => boolean = () => true
   ) {
     this._state = structuredClone(initial)
   }
@@ -82,6 +93,17 @@ export class CheckpointService {
 
   getDocument(id: string): DocumentSnapshot {
     return this._documents.get(id)
+  }
+
+  private _restoreScrollPositions(documents: DocumentSnapshot[]): void {
+    const enabled = this._rememberScrollPosition()
+    for (const document of documents) {
+      if (!enabled) omitScrollPosition(document)
+      else if (!document.scrollPosition && document.resource.kind === 'file' && !document.resource.pendingCreation) {
+        const saved = this._state.documentScrollPositions[document.resource.location.key]
+        if (saved) document.scrollPosition = { ...saved }
+      }
+    }
   }
 
   getDocumentBaseline(id: string): DiskBaseline | null {
@@ -112,6 +134,7 @@ export class CheckpointService {
         new Set(bodies.map((body) => body.documentId)).size !== bodies.length
       )
         throw new Error('Invalid window registration')
+      this._restoreScrollPositions(parsed.documents)
       const validation = new DocumentRegistry()
       for (const document of parsed.documents) {
         const body = bodies.find((body) => body.documentId === document.id)
@@ -158,6 +181,7 @@ export class CheckpointService {
     return this._enqueue(() => {
       const snapshot = this.getWindow(windowId)
       if (!snapshot || !this._contexts.has(windowId)) throw new Error('Unknown window')
+      this._restoreScrollPositions(snapshot.documents)
       return {
         context: this._rotateContext(windowId),
         snapshot,
@@ -223,6 +247,9 @@ export class CheckpointService {
           (captured.activeDocumentId !== null && !ids.has(captured.activeDocumentId))
         )
           throw new Error('Invalid checkpoint membership')
+        if (!this._rememberScrollPosition()) {
+          for (const document of captured.documents) omitScrollPosition(document)
+        }
         const updates = captured.documents.map((document) =>
           this._documents.prepare(windowId, document, bodies.get(document.id))
         )
@@ -281,6 +308,19 @@ export class CheckpointService {
   private _replaceWindow(snapshot: WindowSnapshot): void {
     const index = this._state.session.windows.findIndex((window) => window.id === snapshot.id)
     if (index < 0) throw new Error('Unknown window')
+    if (this._rememberScrollPosition()) {
+      const previous = new Map(this._state.session.windows[index].documents.map(file => [file.id, file]))
+      for (const { id, resource, scrollPosition } of snapshot.documents) {
+        if (!scrollPosition || resource.kind !== 'file' || resource.pendingCreation) continue
+        const old = previous.get(id)
+        const key = resource.location.key
+        // An idle copy of the file in another window can checkpoint after the reader has moved on.
+        if (old?.resource.kind === 'file' && old.resource.location.key === key &&
+          isDeepStrictEqual(old.scrollPosition, scrollPosition)) continue
+        if (isDocumentScrollStart(scrollPosition)) delete this._state.documentScrollPositions[key]
+        else this._state.documentScrollPositions[key] = { ...scrollPosition }
+      }
+    }
     this._state.session.windows[index] = snapshot
   }
 
@@ -313,6 +353,7 @@ export class CheckpointService {
     return this._enqueue(async() => {
       const context = this._contexts.get(windowId)
       if (!this.getWindow(windowId) || !context) throw new Error('Unknown window')
+      this._restoreScrollPositions([document])
       this._documents.register(windowId, document, markdown, registration)
       this._refreshDocuments(windowId)
       return this._persistResult(windowId)

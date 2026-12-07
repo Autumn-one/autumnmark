@@ -21,6 +21,7 @@ import type {
 } from './types';
 /* eslint-disable no-fallthrough */
 import { deepClone } from '../utils';
+import { isInputFence } from '../utils/documentFields';
 import { drawingLayoutComment } from '../utils/drawingLayout';
 import { githubAlertMarker } from '../utils/githubAlerts';
 import { indentationWidth, indentToTabStop, indentWithTabs, removeIndent } from '../utils/indentation';
@@ -112,6 +113,17 @@ export default class ExportMarkdown {
 
     generate(states: TState[]) {
         this._blockBoundary.reset();
+        let prefix = '';
+        let firstContent = 0;
+        for (const state of states) {
+            if (state.name !== 'paragraph' || state.text !== '')
+                break;
+            prefix += this._compactBlockNewlines || state.meta?.singleBlankLine ? '\n' : '\n\n';
+            firstContent++;
+        }
+        // A wholly empty document starts with the editor's placeholder paragraph.
+        if (firstContent > 0 && firstContent < states.length)
+            return prefix + this._convertStatesToMarkdown(states.slice(firstContent));
         return this._convertStatesToMarkdown(states);
     }
 
@@ -169,9 +181,10 @@ export default class ExportMarkdown {
     }
 
     private _prepareBlockBoundary(state: TState, previous: TState | undefined, tightListItem: boolean) {
-        let separation: TBlockSeparation = previous
-            ? this._blockBoundary.resolve(previous, state, { tightListItem })
-            : 'adjacent';
+        const singleBlankLine = state.name === 'paragraph' && !state.text && state.meta?.singleBlankLine;
+        let separation: TBlockSeparation = 'adjacent';
+        if (previous && !singleBlankLine)
+            separation = this._blockBoundary.resolve(previous, state, { tightListItem });
         if (separation === 'rewrite-required' && state.name === 'code-block') {
             // Blank lines remain part of indented code. Fence the next
             // block on output to keep two code blocks without mutating state.
@@ -447,9 +460,11 @@ export default class ExportMarkdown {
                 this._codeFenceLength(text, meta.fenceLength, fenceChar),
             );
             result.push(`${indent}${lang ? `${fence}${lang}\n` : `${fence}\n`}`);
-            textList.forEach((text) => {
-                result.push(`${indent}${text}\n`);
-            });
+            if (text || !isInputFence(lang)) {
+                textList.forEach((text) => {
+                    result.push(`${indent}${text}\n`);
+                });
+            }
             result.push(`${indent}${fence}\n`);
         }
         else {

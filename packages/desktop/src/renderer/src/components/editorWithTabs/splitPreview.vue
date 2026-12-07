@@ -31,6 +31,7 @@ import { getMarkdownToStateOptions, type IMarkdownToStateOptions } from '@muyajs
 import { isDarkThemeId, resolveMermaidTheme } from 'common/theme'
 import { DEFAULT_CODE_FONT_FAMILY, DEFAULT_EDITOR_FONT_FAMILY } from '@/config'
 import { t } from '@/i18n'
+import { codeBlockSettings } from '@/util/codeBlockTheme'
 import { resolveDrawingPreview, renderEmbeddedDrawingPreview } from '@/services/drawingPreviews'
 import { MarkdownParserWorker } from '@/services/markdownParserWorker'
 import { LARGE_TAB_MARKDOWN_CHARS, TabPrewarmScheduler } from '@/services/tabPrewarm'
@@ -51,6 +52,7 @@ const props = defineProps<{
   textDirection: string
   getSourceView?: (id: string) => SourceScrollView | undefined
   largeFileStartsDocument?: boolean
+  largeFileEndsDocument?: boolean
   largeFileSyntax?: ViewportSyntax
   largeFileRevision?: number
   largeFileAtEnd?: boolean
@@ -126,9 +128,14 @@ const contextFor = (id: string, pathname?: string | null) => ({
   dirname: pathname ? window.path.dirname(pathname) : ''
 })
 const documentContext = computed(() => contextFor(props.documentId, props.pathname))
-const parserOptions = (options: Partial<IMuyaOptions>) => getMarkdownToStateOptions(
-  props.largeFileStartsDocument === undefined ? options : { ...options, frontMatter: props.largeFileStartsDocument }
-)
+const parserOptions = (options: Partial<IMuyaOptions>) => getMarkdownToStateOptions({
+  ...options,
+  ...(props.largeFileRevision !== undefined && {
+    frontMatter: props.largeFileStartsDocument,
+    preserveLeadingEmptyParagraphs: props.largeFileStartsDocument,
+    preserveTrailingEmptyParagraphs: props.largeFileEndsDocument
+  })
+})
 
 function canActivateImmediately(file: IFileState): boolean {
   return !!preview && !file.readOnly && !file.modeChanging &&
@@ -233,6 +240,7 @@ onMounted(() => {
     initial.state[initialOrder.index] = withOrderedListStart(initial.state[initialOrder.index], initialOrder.start, initialOrder.quoteDepth)
   preview = new Muya(container.value, {
     ...renderingOptions.value,
+    codeBlockSettings,
     json: initial?.state,
     readOnly: true,
     hideQuickInsertHint: true,
@@ -286,6 +294,13 @@ async function renderMarkdown(markdown: string, force = false) {
   const switching = id !== renderedDocumentId
   const options = parserOptions(view.options)
   const syntax = props.largeFileSyntax
+  if (!force && !switching && renderedMarkdown === markdown && renderedSourceRevision === props.largeFileRevision &&
+    syntax && renderedSyntax && syntax !== renderedSyntax && syntax.prefix === renderedSyntax.prefix &&
+    syntax.orderedList === renderedSyntax.orderedList) {
+    view.updateViewportReferenceDefinitions(syntax)
+    renderedSyntax = syntax
+    return
+  }
   const saved = force ? undefined : scrollMapFor(id, markdown, options)
   const generation = ++renderGeneration
   cancelPreparation?.()

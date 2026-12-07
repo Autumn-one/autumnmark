@@ -34,12 +34,14 @@ export interface PreferencesState {
   restoreLayoutState: boolean
   restoreEditors: boolean
   restoreViewState: boolean
+  rememberDocumentScrollPosition: boolean
   defaultDirectoryToOpen: string
   treePathExcludePatterns: string[]
   language: string
   showPandocConvert: boolean
 
   editorLayout: UserPreferences['editorLayout']
+  showTopFormatToolbar: boolean
   splitSourcePosition: UserPreferences['splitSourcePosition']
   splitPreviewHighlight: boolean
   splitPreviewHighlightStyle: UserPreferences['splitPreviewHighlightStyle']
@@ -49,6 +51,7 @@ export interface PreferencesState {
   lineHeight: number
   codeFontSize: number
   codeFontFamily: string
+  codeBlockTheme: UserPreferences['codeBlockTheme']
   codeBlockLineNumbers: boolean
   sourceCodeLineNumbers: boolean
   trimUnnecessaryCodeBlockEmptyLines: boolean
@@ -77,6 +80,7 @@ export interface PreferencesState {
   imageRelativeDirectoryName: string
   hideLinkPopup: boolean
   autoCheck: boolean
+  selectAllBehavior: UserPreferences['selectAllBehavior']
   copyParagraphNewlines: UserPreferences['copyParagraphNewlines']
 
   preferLooseListItem: boolean
@@ -177,12 +181,14 @@ export const usePreferencesStore = defineStore('preferences', {
     restoreLayoutState: true,
     restoreEditors: true,
     restoreViewState: true,
+    rememberDocumentScrollPosition: true,
     defaultDirectoryToOpen: '',
     treePathExcludePatterns: [],
     language: 'en',
     showPandocConvert: false,
 
     editorLayout: 'wysiwyg',
+    showTopFormatToolbar: true,
     splitSourcePosition: 'left',
     splitPreviewHighlight: true,
     splitPreviewHighlightStyle: 'edge',
@@ -192,6 +198,7 @@ export const usePreferencesStore = defineStore('preferences', {
     lineHeight: 1.6,
     codeFontSize: 14,
     codeFontFamily: 'DejaVu Sans Mono',
+    codeBlockTheme: 'auto',
     codeBlockLineNumbers: false,
     sourceCodeLineNumbers: true,
     trimUnnecessaryCodeBlockEmptyLines: true,
@@ -220,6 +227,7 @@ export const usePreferencesStore = defineStore('preferences', {
     imageRelativeDirectoryName: 'assets',
     hideLinkPopup: false,
     autoCheck: false,
+    selectAllBehavior: 'document',
     copyParagraphNewlines: 'double',
 
     preferLooseListItem: true,
@@ -320,6 +328,7 @@ export const usePreferencesStore = defineStore('preferences', {
     LISTEN_FOR_USER_PREFERENCE(): void {
       window.electron.ipcRenderer.on('mt::preferences::changed', (_e, preferences) => {
         this.themeSystemPrompt = preferences.themeSystemPrompt
+        this.codeBlockTheme = preferences.codeBlockTheme
       })
       window.electron.ipcRenderer.on('mt::user-preference', (_e, preferences) => {
         this.SET_USER_PREFERENCE(preferences as Partial<PreferencesState>)

@@ -137,6 +137,7 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::boot-info-async': { args: []; ret: BootInfo }
   'mt::clipboard::guess-file-path': { args: []; ret: string | null }
   'mt::clipboard::read-text': { args: []; ret: string }
+  'mt::clipboard::read-paste-text': { args: []; ret: string | null }
   'mt::link::fetch-html': { args: [url: string]; ret: string }
   'mt::remote-content::fetch': {
     args: [kind: RemoteContentKind, refresh: boolean]

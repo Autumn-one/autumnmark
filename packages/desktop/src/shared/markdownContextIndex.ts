@@ -1,3 +1,4 @@
+import isEqual from 'lodash/isEqual'
 import { LARGE_FILE_MEDIA_LOOKAHEAD_PAGES, type BufferedFootnote, type BufferedMarkdownContext } from './largeFile'
 import { parseReferenceDefinition } from '@muyajs/core/inline/referenceDefinitions'
 import { normalizeReferenceLabel } from '@muyajs/core/inline/referenceLabel'
@@ -48,8 +49,22 @@ interface ScanCheckpoint {
 
 type OrderedContinuation = { delimiter: string; next: number; blank: boolean; quoteDepth: number; contentIndent: number; page: number }
 type ListParent = { opening: string; indent: number; markerIndent: number; blank: boolean }
+type PageContext = {
+  fence: string | null; table: string | null; orderedListStart?: number; orderedListQuoteDepth?: number; orderedListOffset?: number
+  openingList?: string; mediaStartPage?: number
+}
+type Definition = { line: string; page: number }
+type ContextSuffix = {
+  start: number
+  changedThrough: number
+  pages: PageContext[]
+  checkpoints: ScanCheckpoint[]
+  definitions: Array<[string, Definition]>
+  footnotes: Array<[string, BufferedFootnote]>
+  end: ScanCheckpoint
+}
 
-export const MARKDOWN_CONTEXT_CHECKPOINT_PAGES = 128
+export const MARKDOWN_CONTEXT_CHECKPOINT_PAGES = 16
 const fenceLine = /^ {0,3}(`{3,}|~{3,})(.*)$/
 const blankLine = /^[ \t]*$/
 const tableDelimiter = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/
@@ -83,15 +98,13 @@ export class MarkdownContextIndex {
   private _partialLineOffset = 0
   private _lineTooLong = false
   private _mediaStartPage: number | undefined
-  private readonly _checkpoints: Array<{
-    fence: string | null; table: string | null; orderedListStart?: number; orderedListQuoteDepth?: number; orderedListOffset?: number
-    openingList?: string; mediaStartPage?: number
-  }> = []
+  private readonly _checkpoints: PageContext[] = []
   private readonly _resumePoints: ScanCheckpoint[] = []
-  private readonly _definitions = new Map<string, { line: string; page: number }>()
+  private readonly _definitions = new Map<string, Definition>()
   private readonly _definitionOrder: string[] = []
   private readonly _footnotes = new Map<string, BufferedFootnote>()
   private readonly _footnoteOrder: string[] = []
+  private _suffix: ContextSuffix | undefined
 
   constructor(private readonly _outlineLine?: OutlineLine, private readonly _frontMatter = true) {}
 
@@ -99,19 +112,14 @@ export class MarkdownContextIndex {
     return this._checkpoints.length
   }
 
+  get retainedPageCount(): number | undefined {
+    const suffix = this._suffix
+    if (suffix) return suffix.start + suffix.pages.length
+  }
+
   addPage(text: string, final = false): void {
     const page = this.pagesIndexed
-    if (page % MARKDOWN_CONTEXT_CHECKPOINT_PAGES === 0) {
-      this._resumePoints.push({
-        fence: this._fence, htmlEnd: this._htmlEnd, htmlUntilBlank: this._htmlUntilBlank,
-        mayDefine: this._mayDefine, insideList: this._insideList, tablePrefix: this._tablePrefix,
-        tableHeader: this._tableHeader, pendingLine: this._pendingLine, partialLinePage: this._partialLinePage,
-        partialLineOffset: this._partialLineOffset, lineTooLong: this._lineTooLong,
-        mediaStartPage: this._mediaStartPage,
-        definitionCount: this._definitionOrder.length, ordered: this._ordered, footnoteCount: this._footnoteOrder.length,
-        listParents: this._listParents
-      })
-    }
+    if (page % MARKDOWN_CONTEXT_CHECKPOINT_PAGES === 0) this._resumePoints.push(this._scanCheckpoint())
     this._checkpoints.push({ fence: this._fence?.opening ?? null, table: this._tablePrefix, mediaStartPage: this._mediaStartPage })
     const originalLength = text.length
     if (page === 0 && this._frontMatter) text = getFrontMatterInfo(text).src
@@ -131,14 +139,102 @@ export class MarkdownContextIndex {
       this._mediaStartPage = continued || opening ? this._partialLinePage : undefined
     }
     if (final && (this._pendingLine || this._lineTooLong)) this._finishLine(startsLine && start === 0)
+    if (this._suffix && this.pagesIndexed >= this._suffix.start + this._suffix.pages.length) this._suffix = undefined
   }
 
-  invalidateFrom(page: number): void {
-    if (page >= this.pagesIndexed) return
+  invalidateFrom(page: number, changedThrough?: number): void {
+    const suffix = this._suffix
+    this._suffix = undefined
+    if (page >= this.pagesIndexed) {
+      if (suffix && changedThrough !== undefined) {
+        suffix.changedThrough = Math.max(suffix.changedThrough, changedThrough)
+        this._suffix = suffix
+      }
+      return
+    }
     const index = Math.floor(page / MARKDOWN_CONTEXT_CHECKPOINT_PAGES)
+    const start = index * MARKDOWN_CONTEXT_CHECKPOINT_PAGES
     const point = this._resumePoints[index]
-    this._checkpoints.length = index * MARKDOWN_CONTEXT_CHECKPOINT_PAGES
-    this._resumePoints.length = index
+    const end = this._scanCheckpoint()
+    const pages = this._checkpoints.splice(start)
+    const checkpoints = this._resumePoints.splice(index)
+    const definitions = this._removeEntries(this._definitions, this._definitionOrder, point.definitionCount)
+    const footnotes = this._removeEntries(this._footnotes, this._footnoteOrder, point.footnoteCount)
+    if (changedThrough !== undefined) {
+      // Repeated typing can interrupt a rescan before it has caught up to the old index.
+      if (suffix?.start === start) {
+        suffix.changedThrough = Math.max(suffix.changedThrough, changedThrough)
+        this._suffix = suffix
+      } else if (changedThrough < start + pages.length - 1) {
+        this._suffix = { start, changedThrough, pages, checkpoints, definitions, footnotes, end }
+      }
+    }
+    this._restoreCheckpoint(point)
+  }
+
+  canReuseSuffix(): boolean {
+    const suffix = this._suffix
+    const page = this.pagesIndexed
+    if (!suffix || page <= suffix.changedThrough || page % MARKDOWN_CONTEXT_CHECKPOINT_PAGES) return false
+    const point = suffix.checkpoints[(page - suffix.start) / MARKDOWN_CONTEXT_CHECKPOINT_PAGES]
+    if (!point || !isEqual(this._scanCheckpoint(), point)) return false
+    // A definition emitted before this boundary can change which later duplicate the index keeps.
+    const first = suffix.checkpoints[0]
+    return this._sameEntries(this._definitions, this._definitionOrder, first.definitionCount, suffix.definitions) &&
+      this._sameEntries(this._footnotes, this._footnoteOrder, first.footnoteCount, suffix.footnotes)
+  }
+
+  reuseSuffix(): void {
+    const suffix = this._suffix
+    if (!suffix) return
+    const start = this.pagesIndexed - suffix.start
+    const first = suffix.checkpoints[0]
+    for (let i = start; i < suffix.pages.length; i++) this._checkpoints.push(suffix.pages[i])
+    for (let i = start / MARKDOWN_CONTEXT_CHECKPOINT_PAGES; i < suffix.checkpoints.length; i++)
+      this._resumePoints.push(suffix.checkpoints[i])
+    this._restoreEntries(this._definitions, this._definitionOrder, first.definitionCount, suffix.definitions)
+    this._restoreEntries(this._footnotes, this._footnoteOrder, first.footnoteCount, suffix.footnotes)
+    this._restoreCheckpoint(suffix.end)
+    this._suffix = undefined
+  }
+
+  private _removeEntries<T>(entries: Map<string, T>, order: string[], start: number): Array<[string, T]> {
+    return order.splice(start).map(key => {
+      const value = entries.get(key) as T
+      entries.delete(key)
+      return [key, value]
+    })
+  }
+
+  private _sameEntries<T>(entries: Map<string, T>, order: string[], start: number, previous: Array<[string, T]>): boolean {
+    for (let i = start; i < order.length; i++) {
+      const saved = previous[i - start]
+      if (!saved || saved[0] !== order[i] || !isEqual(saved[1], entries.get(order[i]))) return false
+    }
+    return true
+  }
+
+  private _restoreEntries<T>(entries: Map<string, T>, order: string[], start: number, previous: Array<[string, T]>): void {
+    for (let i = order.length - start; i < previous.length; i++) {
+      const [key, value] = previous[i]
+      entries.set(key, value)
+      order.push(key)
+    }
+  }
+
+  private _scanCheckpoint(): ScanCheckpoint {
+    const hasLine = !!this._pendingLine || this._lineTooLong
+    return {
+      fence: this._fence, htmlEnd: this._htmlEnd, htmlUntilBlank: this._htmlUntilBlank,
+      mayDefine: this._mayDefine, insideList: this._insideList, tablePrefix: this._tablePrefix,
+      tableHeader: this._tableHeader, pendingLine: this._pendingLine, partialLinePage: hasLine ? this._partialLinePage : 0,
+      partialLineOffset: hasLine ? this._partialLineOffset : 0, lineTooLong: this._lineTooLong,
+      mediaStartPage: this._mediaStartPage, definitionCount: this._definitionOrder.length,
+      ordered: this._ordered, footnoteCount: this._footnoteOrder.length, listParents: this._listParents
+    }
+  }
+
+  private _restoreCheckpoint(point: ScanCheckpoint): void {
     this._fence = point.fence
     this._htmlEnd = point.htmlEnd
     this._htmlUntilBlank = point.htmlUntilBlank
@@ -153,8 +249,6 @@ export class MarkdownContextIndex {
     this._partialLineOffset = point.partialLineOffset
     this._lineTooLong = point.lineTooLong
     this._mediaStartPage = point.mediaStartPage
-    for (const label of this._definitionOrder.splice(point.definitionCount)) this._definitions.delete(label)
-    for (const id of this._footnoteOrder.splice(point.footnoteCount)) this._footnotes.delete(id)
   }
 
   hasDefinitions(labels: readonly string[]): boolean {
@@ -174,7 +268,7 @@ export class MarkdownContextIndex {
       this.pagesIndexed <= last + LARGE_FILE_MEDIA_LOOKAHEAD_PAGES
   }
 
-  context(first: number, last: number, labels: readonly string[]): BufferedMarkdownContext {
+  context(first: number, last: number, labels: readonly string[], pageCount = this.pagesIndexed): BufferedMarkdownContext {
     const definitionsBefore: string[] = []
     const definitionsAfter: string[] = []
     for (const label of labels) {
@@ -200,7 +294,8 @@ export class MarkdownContextIndex {
       openingList: this._checkpoints[first]?.openingList,
       endsInsideFence: last + 1 < this._checkpoints.length ? this._checkpoints[last + 1].fence !== null : !!this._fence,
       ...(mediaFirst < first || mediaLast > last ? { mediaPages: { first: mediaFirst, last: mediaLast } } : {}),
-      definitionsBefore, definitionsAfter
+      definitionsBefore, definitionsAfter,
+      referencesPending: this.pagesIndexed < pageCount && !this.hasDefinitions(labels) ? true : undefined
     }
   }
 

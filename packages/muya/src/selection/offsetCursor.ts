@@ -11,9 +11,9 @@ export interface IIndexPosition {
     ch: number;
 }
 
-export interface IIndexCursor {
-    anchor: IIndexPosition | null;
-    focus: IIndexPosition | null;
+export interface IIndexCursor<T = IIndexPosition> {
+    anchor: T | null;
+    focus: T | null;
 }
 
 // ASCII markers must survive Markdown parsing as literal text and be unlikely

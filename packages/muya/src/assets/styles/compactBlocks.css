@@ -212,7 +212,8 @@
 
 @media print {
     .mu-language-input,
-    .mu-compact-toggle {
+    .mu-compact-toggle,
+    .mu-code-settings {
         display: none;
     }
 }
@@ -331,6 +332,43 @@
         inset: auto;
         grid-area: 1 / 2;
         opacity: 1;
+    }
+
+    .mu-editor .mu-code-block:has(> .mu-code-settings) {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+
+    .mu-editor .mu-code-block:has(> .mu-code-settings) > .mu-code-copy {
+        grid-column: 3;
+    }
+
+    .mu-code-settings {
+        z-index: 1;
+
+        display: grid;
+        grid-area: 1 / 2;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+
+        color: var(--icon-color);
+        font: 16px/1 system-ui, sans-serif;
+
+        background: transparent;
+        border: 0;
+        border-radius: 4px;
+        cursor: pointer;
+
+        user-select: none;
+        place-items: center;
+    }
+
+    .mu-code-settings:is(:hover, :focus-visible) {
+        background: var(--float-hover-color);
+    }
+
+    .mu-input-box > .mu-code-settings {
+        display: none;
     }
 
     .mu-editor .mu-code-block > .mu-code-block-title {

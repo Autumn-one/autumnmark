@@ -5,25 +5,26 @@ import { buildRegexValue } from '@muyajs/core/utils/search'
 import { MarkdownParserWorker } from '@/services/markdownParserWorker'
 import { BufferedDocumentSearch, type DocumentSearchStatus } from '@/services/documentSearch'
 import { BufferedOutlineReader } from '@/services/bufferedOutline'
-import type { BufferedOutlineHeading, BufferedOutlineStatus } from '@shared/bufferedOutline'
+import type { BufferedOutlineHeading, BufferedOutlineStatus, BufferedOutlineTitle } from '@shared/bufferedOutline'
 import type { BufferedReplaceRequest, BufferedReplaceResponse } from '@/services/bufferedReplace.worker'
 import type { DocumentSearchOptions } from '@shared/documentSearch'
 import {
-  BUFFERED_PAGE_END, LARGE_FILE_PAGE_EDIT_CHARS, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_SCAN_PAGES,
-  bufferedDraftLengthLimit, type BufferedEditRequest, type BufferedEditResult, type BufferedMarkdownContext, type BufferedTextPosition, type BufferedTextRange,
+  BUFFERED_PAGE_END, LARGE_FILE_CLIPBOARD_MAX_UNITS, LARGE_FILE_PAGE_EDIT_CHARS, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_SCAN_PAGES,
+  bufferedDraftLengthLimit, type BufferedEditRequest, type BufferedEditResult, type BufferedMarkdownContext, type BufferedReferenceLookup, type BufferedSaveProjection,
+  type BufferedTextPosition, type BufferedTextRange,
   type LargeFileDraft, type LargeFilePage
 } from '@shared/largeFile'
-import { applyMarkdownEdits, rawMarkdownOffset, type MarkdownEdit } from '@shared/markdownEdits'
-import { textChanges } from '@shared/reversibleText'
+import { applyMarkdownEdits, changedPageEdits, rawMarkdownOffset, type MarkdownEdit } from '@shared/markdownEdits'
+import { mapCanonicalOffset, textChanges } from '@shared/reversibleText'
 import type { DocumentChatExcerpt, DocumentChatSection } from '@shared/documentChat'
 import { clipChatViewport, jsonMarkdownBytes, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
 import type { IFileState } from '@shared/types/files'
-import { usesMarkdownViewport } from '@shared/types/files'
+import { isDocumentScrollStart, usesMarkdownViewport } from '@shared/types/files'
 import {
   applyRenderedRangeEdits, applyRenderedWindowEdits, excludeSyntheticFenceLines, excludeSyntheticListParent, excludeSyntheticTableHeader,
   getOrderedListStart, getViewportReferenceLabels, hasFencedBoundary, limitFencedViewportRows, limitListViewportItems, limitParagraphViewport,
   limitTableViewportRows, listVisibleItems, normalizePageText, pageTextEdit, visibleFenceText, withOrderedListStart,
-  selectMarkdownViewport, sourceOffsetsWithoutPrefix,
+  selectMarkdownViewport, sourceOffsetsWithoutPrefix, tableRowOffsets,
   type MarkdownViewportRange
 } from './largeFileText'
 import { MemoryMarkdownBuffer } from './memoryMarkdownBuffer'
@@ -37,9 +38,10 @@ import { TOC_HEADING_TOP_GAP } from '@/util/tocNavigation'
 
 type Parsed = ReturnType<typeof parseMarkdownWithSourceOffsets>
 type Page = { disk: LargeFilePage; text: string; normalized: string }
-type SourcePosition = { index: number; page: number; offset: number }
+type SourcePosition = { index: number; page: number; offset: number; tableOffsets?: number[] }
 type Position = SourcePosition & { element: HTMLElement }
 type Anchor = { page: number; offset: number; inset: number }
+type SourceSelection = { anchor: Anchor; focus: Anchor }
 type Typing = { time: number; index: number; edit: MarkdownEdit }
 type HistoryEntry = PageHistoryEntry & { typing?: Typing }
 type ViewportHistory = { version?: string; undo: HistoryEntry[]; redo: HistoryEntry[]; pages: Map<number, PageHistoryBasis> }
@@ -68,12 +70,32 @@ type SavedViewport = {
     syntax?: ViewportSyntax
   }
 }
+type SavedOutline = {
+  status: BufferedOutlineStatus
+  reader: BufferedOutlineReader
+  version?: string
+  snapshot?: string
+  markdown?: string
+  patches: Map<number, MarkdownEdit>
+  indexedPatches?: ReadonlyMap<number, MarkdownEdit>
+  dirtyPage?: number
+  dirtyThrough?: number
+}
 type Placement = 'top' | 'bottom' | 'anchor'
-type Seek = { page: number; fraction: number; atEnd: boolean }
+type Seek = {
+  page: number
+  fraction: number
+  atEnd: boolean
+  focus?: boolean
+  previousSelection?: { range?: BufferedTextRange; anchor?: BufferedTextPosition }
+}
 type WindowLoadOptions = {
-  selection?: { anchor: Anchor; focus: Anchor }
+  selection?: SourceSelection
+  preventSelectionScroll?: boolean
+  historyCaret?: BufferedTextPosition
   archive?: { snapshot?: string; patches: Map<number, MarkdownEdit>; draft: string; commit(): void }
   trackScroll?: boolean
+  preserveSavedView?: boolean
   scrollEdge?: { position: BufferedTextPosition; direction: number }
   isCurrent?: () => boolean
 }
@@ -87,12 +109,21 @@ type PointerSelection = {
   anchor?: BufferedTextPosition
   frame?: number
 }
-type ReadContext = (labels: string[]) => Promise<BufferedMarkdownContext | null>
+type ReadContext = (labels: string[], references?: BufferedReferenceLookup) => Promise<BufferedMarkdownContext | null>
+type OutsideViewport = { before: Parsed['state']; after: Parsed['state'] }
 type ParsedWindow = {
   context?: BufferedMarkdownContext
   external?: BufferedMarkdownContext
+  pendingLabels?: string[]
   prepared?: Parsed
   orderedList?: { index: number; quoteDepth?: number }
+}
+type PendingViewportReferences = {
+  file: IFileState
+  first: number
+  last: number
+  labels: string[]
+  apply: (context: BufferedMarkdownContext) => void
 }
 type WarmTab = {
   fileId: string
@@ -115,6 +146,7 @@ export interface LargeFileSourceWindow {
   documentId: string
   revision: number
   startsDocument: boolean
+  endsDocument: boolean
   markdown: string
   offset: number
   inset: number
@@ -124,10 +156,13 @@ export interface LargeFileSourceWindow {
   syntax?: ViewportSyntax
 }
 
-export interface LargeFileSourceScroll {
-  revision: number
+export interface LargeFileSourceAnchor {
   offset: number
   inset: number
+}
+
+export interface LargeFileSourceScroll extends LargeFileSourceAnchor {
+  revision: number
   atEnd: boolean
   nearStart: boolean
   nearEnd: boolean
@@ -135,6 +170,12 @@ export interface LargeFileSourceScroll {
 
 const ipc = () => window.electron.ipcRenderer
 const visiblePage = (disk: LargeFilePage, text: string): Page => ({ disk, text, normalized: normalizePageText(text) })
+
+function atScrollLimit(container: HTMLElement, direction: number): boolean {
+  return direction > 0
+    ? container.scrollTop + container.clientHeight >= container.scrollHeight - 1
+    : container.scrollTop <= 1
+}
 
 function projectOffset(before: string, after: string, offset: number, end = false): number {
   let shift = 0
@@ -151,6 +192,33 @@ function textCursor(text: string, offset: number) {
   return { line: before.length - 1, ch: before.at(-1)?.length ?? 0 }
 }
 
+function renderedTable(element: HTMLElement) {
+  return element.querySelector<HTMLTableElement>(':scope > .mu-table-inner')
+}
+
+function positionedTable({ element, tableOffsets }: Position) {
+  if (!tableOffsets) return
+  const table = renderedTable(element)
+  if (table && table.rows.length + 1 === tableOffsets.length) return { rows: table.rows, offsets: tableOffsets }
+}
+
+function findTableRow(count: number, startsAfter: (row: number) => boolean): number {
+  let left = 1
+  let right = count
+  while (left < right) {
+    const middle = Math.floor((left + right) / 2)
+    if (startsAfter(middle)) right = middle
+    else left = middle + 1
+  }
+  return left - 1
+}
+
+function tableRowBounds(rows: HTMLCollectionOf<HTMLTableRowElement>, figure: DOMRect, index: number) {
+  const top = index === 0 ? figure.top : rows[index].getBoundingClientRect().top
+  const bottom = rows[index + 1]?.getBoundingClientRect().top ?? figure.bottom
+  return { top, height: bottom - top }
+}
+
 /** A scroll window rendered by the same Muya instance that owns ordinary documents. */
 export class LargeFileViewport {
   private _file: IFileState | undefined
@@ -165,9 +233,11 @@ export class LargeFileViewport {
   private _cache = new Map<number, LargeFilePage>()
   private _history = new Map<string, ViewportHistory>()
   private _historyRebases = new Map<string, { version: string; promise: Promise<void> }>()
+  private _savedViewportLoads = new Map<string, Promise<boolean>>()
   private _tabPositions = new Map<string, SavedViewport>()
   private _positions: Position[] = []
   private _positionsReusable = false
+  private _tableOffsetPages: Page[] | undefined
   private _endLayout: ResizeObserver | undefined
   private _epoch = 0
   private _scrollLoadEpoch: number | undefined
@@ -187,13 +257,22 @@ export class LargeFileViewport {
     references: boolean
     memory?: AbortController
   } | undefined
+  private _pendingViewportReferences: PendingViewportReferences | undefined
+  private _referenceTimer: ReturnType<typeof setTimeout> | undefined
   private _seekLoadingTimer: ReturnType<typeof setTimeout> | undefined
   private _seekLoading = false
   private _scrollbarDriven = false
   private _source = false
   private _sourceRevision = 0
   private _sourceAnchor: Anchor | undefined
-  private _sourceSelection: { anchor: Anchor; focus: Anchor } | undefined
+  private _sourceSelection: SourceSelection | undefined
+  private _renderedBeforeSource: {
+    anchor: Anchor
+    epoch: number
+    followingEnd: boolean
+    patches: ReadonlyMap<number, MarkdownEdit>
+    selection?: SourceSelection
+  } | undefined
   private _rendered = ''
   private _renderedRange: MarkdownViewportRange | undefined
   private _sourceSyntax: ViewportSyntax | undefined
@@ -209,11 +288,14 @@ export class LargeFileViewport {
   private _searchTimer: ReturnType<typeof setTimeout> | undefined
   private _outlineVisible = false
   private _outline: BufferedOutlineStatus | undefined
+  private _outlinePatches: ReadonlyMap<number, MarkdownEdit> | undefined
   private _outlineScan: AbortController | undefined
   private _outlineReader: BufferedOutlineReader | undefined
   private _outlineDirtyPage: number | undefined
+  private _outlineDirtyThrough: number | undefined
   private _outlineAnchor: string | undefined
   private _outlineTimer: ReturnType<typeof setTimeout> | undefined
+  private readonly _tabOutlines = new Map<string, SavedOutline>()
   private _documentEdit: {
     file: IFileState; controller: AbortController; memory: boolean; replacement: boolean; committing: boolean
   } | undefined
@@ -230,16 +312,19 @@ export class LargeFileViewport {
     editor(): Muya | null | undefined
     show(
       file: IFileState, markdown: string, state: Parsed['state'],
-      outside: { before: Parsed['state']; after: Parsed['state'] },
+      outside: OutsideViewport,
       overlap?: { previous: number; next: number }
     ): void
     sourceMode(): boolean
     splitMode(): boolean
+    rememberScrollPosition(): boolean
     showSource(view: LargeFileSourceWindow): void
+    updateSourceSyntax(documentId: string, revision: number, syntax: ViewportSyntax): void
     selectSource(start: number, end: number): void
     stopSourceEndFollow(): void
     sourceScroller(): HTMLElement | undefined
     sourcePointer(x: number, y: number): number | undefined
+    sourceAnchorForVisibleOffset(offset: number): LargeFileSourceAnchor | undefined
     updateSource(markdown: string): void
     progress(file: IFileState, progress: number): void
     seeking(file: IFileState, loading: boolean): void
@@ -249,16 +334,20 @@ export class LargeFileViewport {
     activeHeading(slug: string | null): void
     customAnchor(anchor: string): void
     searchRevealed(match?: string): void
-    publish(file: IFileState, markdown: string | undefined, partial: boolean): void
+    publish(file: IFileState, markdown: string | undefined, partial: boolean, sizeBytes: number): void
     update(file: IFileState, edits: string): void
     touchMemory(file: IFileState): void
     updateMemory(file: IFileState, markdown: string): void
     remember(file: IFileState, page: number): void
     error(error: unknown): void
+    showClipboardLimit(): void
+    showPasteLimit(): void
+    replaceBlockLimit(): string
     editLimit(): string
   }) {}
 
   get active(): boolean { return !!this._file }
+  get hasDocumentRange(): boolean { return this._documentRange !== undefined }
   get complete(): boolean {
     return this._pages.length > 0 && this._pages.length === this._pages[0].disk.count
   }
@@ -375,15 +464,21 @@ export class LargeFileViewport {
     const sameFile = !!old && old.id === file?.id
     const search = sameFile ? this._searchRequest?.options : undefined
     if (sameFile && file.bufferedMemory && !reload) return
+    let savedVersion = false
     if (sameFile) {
       this._epoch++
       this.takeScrollControl()
       this.cancelFind()
-      this._resetOutline()
+      const patches = new Map<number, MarkdownEdit>()
+      const outline = this._outline
+      const projection = !reload && this._matchingSaveProjection(file)
+      savedVersion = !!projection
+      if (outline && projection) this._reuseSavedOutline(outline, projection, patches)
+      else this._resetOutline()
       this.cancelDocumentEdit()
       this.dismissRange()
       this._cache.clear()
-      this._patches = new Map()
+      this._patches = patches
       this._memoryNeedsSnapshot = false
       if (file.bufferedMemory) this._history.delete(file.id)
     } else {
@@ -403,7 +498,7 @@ export class LargeFileViewport {
         } : undefined
         if (anchor) this._tabPositions.set(old.id, { anchor, version: old.largeFileVersion, atEnd: this._atEnd, visual, source })
       }
-      this.clear()
+      this._clear(true)
     }
     if (!file || !usesMarkdownViewport(file)) return
     this._file = file
@@ -416,11 +511,24 @@ export class LargeFileViewport {
         this._snapshot = draft.snapshot
         this._patches = new Map(draft.pages)
       } else this._snapshot = undefined
+      if (!sameFile) this._restoreTabOutline(file)
       const view = this._tabPositions.get(file.id)
       const retained = view?.version === file.largeFileVersion && !sameFile ? view : undefined
-      const page = this._tabStart(file, retained) ?? (sameFile ? this._center : file.largeFilePage ?? 0)
-      void this.goTo(page, this._atEnd || retained?.atEnd ? 'bottom' : sameFile || retained ? 'anchor' : 'top',
-        false, 0, retained?.anchor)
+      const saved = !retained && !sameFile && this.port.rememberScrollPosition() ? file.scrollPosition : undefined
+      const page = this._tabStart(file, retained) ?? (sameFile ? this._center : saved?.page ?? file.largeFilePage ?? 0)
+      const placement = this._atEnd || retained?.atEnd || saved?.atEnd ? 'bottom'
+        : sameFile || retained || (saved && !isDocumentScrollStart(saved)) ? 'anchor' : 'top'
+      const load = this.goTo(page, placement, false, 0, retained?.anchor ?? saved, false, { preserveSavedView: savedVersion && !this._loading })
+      if (savedVersion) {
+        // Until the viewport uses the new disk version, it cannot translate keystrokes into page edits.
+        file.bufferedHistoryRebasing = true
+        this._savedViewportLoads.set(file.id, load)
+        void load.finally(() => {
+          if (this._savedViewportLoads.get(file.id) !== load) return
+          this._savedViewportLoads.delete(file.id)
+          if (!this._historyRebases.has(file.id)) file.bufferedHistoryRebasing = false
+        })
+      }
       if (search) this.findDocument(search, false)
     } catch (error) {
       this.port.error(error)
@@ -465,24 +573,27 @@ export class LargeFileViewport {
       }).finally(() => {
         if (this._historyRebases.get(file.id)?.version === version) {
           this._historyRebases.delete(file.id)
-          file.bufferedHistoryRebasing = false
+          if (!this._savedViewportLoads.has(file.id)) file.bufferedHistoryRebasing = false
           if (file.bufferedSaveProjection === projection) file.bufferedSaveProjection = undefined
         }
       })
     this._historyRebases.set(file.id, { version, promise })
   }
 
-  clear(): void {
+  private _clear(retainOutline = false): void {
     const file = this._file
     if (!file) return
     this.flushMemory()
     if (this._memory && this._patches.size) this._rebaseMemoryHistory(file)
     this.cancelFind()
+    if (retainOutline) this._saveTabOutline(file)
     this._resetOutline()
     this.cancelDocumentEdit()
     this.dismissRange()
     this.pointerUp()
     this._cancelContext()
+    this._pendingViewportReferences = undefined
+    clearTimeout(this._referenceTimer)
     this._cancelSeek()
     this._stopFollowingEnd()
     this._epoch++
@@ -500,9 +611,11 @@ export class LargeFileViewport {
     this._sourceAnchor = undefined
     this._sourceRevision = 0
     this._sourceSelection = undefined
+    this._renderedBeforeSource = undefined
     this._pages = []
     this._positions = []
     this._positionsReusable = false
+    this._tableOffsetPages = undefined
     this._patches = new Map()
     this._cache.clear()
     this._rendered = ''
@@ -539,7 +652,8 @@ export class LargeFileViewport {
   }
 
   dispose(): void {
-    this.clear()
+    this._clear()
+    this.invalidateTabOutlines()
     this._parser.dispose()
     this._cancelWarmTab()
     this._prewarmer.dispose()
@@ -547,7 +661,8 @@ export class LargeFileViewport {
 
   private _warmIndex(file: IFileState): number {
     const saved = this._tabPositions.get(file.id)
-    return this._tabStart(file, saved) ?? file.largeFilePage ?? 0
+    const position = this.port.rememberScrollPosition() ? file.scrollPosition : undefined
+    return this._tabStart(file, saved) ?? position?.page ?? file.largeFilePage ?? 0
   }
 
   private _tabStart(file: IFileState, view: SavedViewport | undefined): number | undefined {
@@ -578,7 +693,14 @@ export class LargeFileViewport {
     return !!this._preparedTab(file, this._warmIndex(file))
   }
 
+  private _canReuseCachedWindow(file: IFileState): boolean {
+    // The tab cache uses the stored snapshot. Active memory edits can be newer than that snapshot.
+    return file !== this._file || !this._memory ||
+      (!this._patches.size && this._memory.snapshot(this._patches) === file.markdown)
+  }
+
   private _preparedTab(file: IFileState, index: number) {
+    if (!this._canReuseCachedWindow(file)) return
     return this._matchingTab(file, index, this._warmTab)?.ready ??
       this._matchingTab(file, index, this._recentTabs.get(file.id))?.ready
   }
@@ -625,13 +747,13 @@ export class LargeFileViewport {
     const diskPages = memory ? memory.window(index) : await ipc().invoke('mt::large-file::window', file.id, index, snapshot)
     if (!wanted()) return
     const patches = new Map(draft?.pages)
-    const readContext = async(first: number, last: number, labels: string[]) => {
-      if (memory) return memory.context(first, last, labels, patches, signal)
+    const readContext = async(first: number, last: number, labels: string[], references?: BufferedReferenceLookup) => {
+      if (memory) return memory.context(first, last, labels, patches, signal, references)
       const request = ++this._contextNumber
       const cancel = () => { void ipc().invoke('mt::large-file::cancel-context', file.id, request).catch(() => {}) }
       signal.addEventListener('abort', cancel, { once: true })
       try {
-        return await ipc().invoke('mt::large-file::context', file.id, pending, first, last, labels, request, true)
+        return await ipc().invoke('mt::large-file::context', file.id, pending, first, last, labels, request, true, references)
       } finally {
         signal.removeEventListener('abort', cancel)
       }
@@ -650,18 +772,33 @@ export class LargeFileViewport {
     if (previousEdit) previousEdit.typing = undefined
     const anchor = this._captureAnchor()
     const enteringSource = source && !this._source
+    const followingEnd = this._atEnd && !!this._endLayout
     const cursor = enteringSource ? this.port.editor()?.getCursorOffset() : undefined
     const renderedAnchor = cursor?.anchor && this._renderedPosition(cursor.anchor)
     const renderedFocus = cursor?.focus && this._renderedPosition(cursor.focus)
     const renderedSelection = renderedAnchor && renderedFocus
       ? { anchor: renderedAnchor, focus: renderedFocus } : undefined
-    const selection = source ? renderedSelection : this._sourceSelection
+    const previousView = this._renderedBeforeSource
+    const saved = !source && previousView?.epoch === this._epoch && previousView.patches === this._patches
+      ? previousView : undefined
+    // A quick toggle can return before the source window installs its selection.
+    const selection = source ? renderedSelection : saved && this._sourceRevision !== saved.epoch
+      ? saved.selection : this._sourceSelection
+    const samePosition = (a?: Anchor, b?: Anchor) => a?.page === b?.page && a?.offset === b?.offset
+    // Source and rendered views lay out the same text differently, especially near the end.
+    const restored = saved && samePosition(saved.selection?.anchor, selection?.anchor) &&
+      samePosition(saved.selection?.focus, selection?.focus)
+      ? saved : undefined
     this._sourceSelection = undefined
+    this._pendingViewportReferences = undefined
     this._source = source
     this.takeScrollControl()
-    const target = source ? anchor ?? selection?.focus : selection?.focus ?? anchor
-    void this.goTo(this._atEnd ? this._center : target?.page ?? this._center,
-      this._atEnd ? 'bottom' : 'anchor', false, 0, target, false, { selection })
+    const target = restored?.anchor ?? (source ? anchor ?? selection?.focus : selection?.focus ?? anchor)
+    const atEnd = restored?.followingEnd ?? this._atEnd
+    void this.goTo(atEnd ? this._center : target?.page ?? this._center,
+      atEnd ? 'bottom' : 'anchor', false, 0, target, false, { selection, preventSelectionScroll: !!restored })
+    this._renderedBeforeSource = enteringSource && anchor
+      ? { anchor, epoch: this._epoch, followingEnd, patches: this._patches, selection: renderedSelection } : undefined
   }
 
   rememberSourceSelection(revision: number, anchorOffset: number, focusOffset: number): void {
@@ -672,9 +809,14 @@ export class LargeFileViewport {
     if (anchor && focus) this._sourceSelection = { anchor, focus }
   }
 
+  canFormatLocalSelection(): boolean {
+    return !this._loading && !this._documentRange && !this._compositionRange
+  }
+
   seek(progress: number, continuingOpen = false): void {
     const count = this._pages[0]?.disk.count
     if (!count) return
+    if (this._seekTarget?.focus) this.takeScrollControl()
     this._stopFollowingEnd()
     if (!this._scrollbarDriven) {
       this._epoch++
@@ -699,7 +841,12 @@ export class LargeFileViewport {
   takeScrollControl(): void {
     this._scrollbarDriven = false
     this._stopFollowingEnd()
-    if (this._seekTarget) {
+    const target = this._seekTarget
+    if (target) {
+      if (target.previousSelection) {
+        this._documentRange = target.previousSelection.range
+        this._documentRangeAnchor = target.previousSelection.anchor
+      }
       this._epoch++
       this._cancelContext()
       this._cancelSeek()
@@ -775,13 +922,16 @@ export class LargeFileViewport {
     const anchor = this._seekAnchor(target)
     if (!anchor) return false
     if (this._source) {
+      this._renderedBeforeSource = undefined
       const offset = this._sourceOffset(anchor)
       const bounds = this._renderedRange
       const markdown = this._pages.map(entry => entry.normalized).join('').slice(bounds?.startOffset, bounds?.endOffset)
       this._sourceAnchor = anchor
+      const last = this._pages.at(-1)?.disk
       this.port.showSource({
         documentId: file.id, revision: this._sourceRevision, markdown,
         startsDocument: this._pages[0].disk.index === 0 && !bounds?.startOffset,
+        endsDocument: !!last && last.index === last.count - 1 && (!bounds || bounds.endOffset === this._sourceLength()),
         offset: offset - (bounds?.startOffset ?? 0), inset: 0, end: target.atEnd, focus: false, syntax: this._sourceSyntax
       })
     } else {
@@ -799,7 +949,7 @@ export class LargeFileViewport {
     const file = this._file
     const target = this._seekTarget
     if (!file || !target) return
-    if (this._scrollWithin(target, file)) {
+    if (!target.focus && this._scrollWithin(target, file)) {
       this._cancelContext()
       this._cancelSeek()
       return
@@ -812,10 +962,10 @@ export class LargeFileViewport {
     if (this._seekBusy) return
     this._seekBusy = true
     try {
-      await this.goTo(target.page, target.atEnd ? 'bottom' : 'top', false, target.fraction, undefined, true)
+      await this.goTo(target.page, target.atEnd ? 'bottom' : 'top', target.focus ?? false, target.fraction, undefined, true)
     } catch (error) {
       if (this._file === file && this._seekTarget === target) {
-        this._cancelSeek()
+        this.takeScrollControl()
         this.port.error(error)
       }
     } finally {
@@ -843,6 +993,12 @@ export class LargeFileViewport {
     }
     for (const id of this._recentTabs.keys()) {
       if (!ids.includes(id)) this._recentTabs.delete(id)
+    }
+    for (const [id, outline] of this._tabOutlines) {
+      if (!ids.includes(id)) {
+        outline.reader.close()
+        this._tabOutlines.delete(id)
+      }
     }
   }
 
@@ -908,7 +1064,11 @@ export class LargeFileViewport {
     const patches = this._patches
     const snapshot = this._snapshot
     const search: BufferedDocumentSearch = new BufferedDocumentSearch(request.options, first.count, async index => {
-      return this._readScanPages(file.id, index, first, memory, patches, snapshot)
+      const pages = await this._readScanPages(file.id, index, first, memory, snapshot)
+      return pages.map(({ text, index }) => {
+        const edit = patches.get(index)
+        return normalizePageText(edit ? applyMarkdownEdits(text, [edit]) : text)
+      })
     }, status => this.port.searching(file, status), async(range, match, signal) => {
       const isCurrent = () => this._search === search && !signal.aborted
       if (!isCurrent()) return false
@@ -938,18 +1098,14 @@ export class LargeFileViewport {
   }
 
   private async _readScanPages(
-    id: string, index: number, first: LargeFilePage, memory: MemoryMarkdownBuffer | undefined,
-    patches: ReadonlyMap<number, MarkdownEdit>, snapshot: string | undefined
-  ): Promise<string[]> {
+    id: string, index: number, first: LargeFilePage, memory: MemoryMarkdownBuffer | undefined, snapshot: string | undefined
+  ): Promise<LargeFilePage[]> {
     const pages = memory ? memory.pages(index, LARGE_FILE_SCAN_PAGES) :
       await ipc().invoke('mt::large-file::pages', id, index, LARGE_FILE_SCAN_PAGES, snapshot)
     if (pages.length !== Math.min(LARGE_FILE_SCAN_PAGES, first.count - index) ||
       pages.some((page, offset) => page.index !== index + offset || page.version !== first.version || page.count !== first.count))
       throw new Error('The document changed during scanning')
-    return pages.map(({ text, index }) => {
-      const edit = patches.get(index)
-      return normalizePageText(edit ? applyMarkdownEdits(text, [edit]) : text)
-    })
+    return pages
   }
 
   setOutlineVisible(visible: boolean): void {
@@ -959,6 +1115,37 @@ export class LargeFileViewport {
     else if (!this._outlineAnchor) this._pauseOutline()
   }
 
+  onSavingChange(saving: boolean): void {
+    if (saving) this._pauseOutline()
+    else this._scheduleOutline()
+  }
+
+  private _matchingSaveProjection(file: IFileState): BufferedSaveProjection | undefined {
+    const projection = file.bufferedSaveProjection
+    if (!projection || !file.largeFileVersion || projection.previousVersion === file.largeFileVersion ||
+      projection.previousVersion !== this._pages[0]?.disk.version) return
+    const draft = projection.savedDraft ? JSON.parse(projection.savedDraft) as LargeFileDraft : undefined
+    if (draft?.snapshot === this._snapshot && changedPageEdits(this._patches, new Map(draft?.pages)).next().done)
+      return projection
+  }
+
+  private _reuseSavedOutline(
+    outline: BufferedOutlineStatus, projection: BufferedSaveProjection, patches: ReadonlyMap<number, MarkdownEdit>
+  ): void {
+    this._pauseOutline()
+    const reflow = projection.lineEnding ? 0 : projection.firstReflowedPage
+    this._outlinePatches = reflow === undefined && this._outlinePatches === this._patches ? patches : undefined
+    if (reflow !== undefined) {
+      this._outlineDirtyPage = Math.min(this._outlineDirtyPage ?? reflow, reflow)
+      // An edit can move every later page boundary, so the scanner cannot splice in the old suffix.
+      this._outlineDirtyThrough = Infinity
+    }
+    if (reflow !== undefined || outline.failed) {
+      this._outline = { ...outline, updating: reflow !== undefined || outline.updating, failed: undefined }
+      this.port.outline(this._outline)
+    }
+  }
+
   private _pauseOutline(): void {
     this._outlineScan?.abort()
     this._outlineScan = undefined
@@ -966,13 +1153,63 @@ export class LargeFileViewport {
     this._outlineTimer = undefined
   }
 
+  private _saveTabOutline(file: IFileState): void {
+    const { _outline: status, _outlineReader: reader, _memory: memory } = this
+    const disk = this._pages[0]?.disk
+    if (!status || status.failed || !reader || !disk || (!memory && disk.version !== file.largeFileVersion)) return
+    if (memory && !this._patches.size && memory.snapshot(this._patches) !== file.markdown) return
+    const nextMemory = memory && this._patches.size ? new MemoryMarkdownBuffer(file.markdown, disk.version) : undefined
+    const reflow = memory && nextMemory && memory.firstReflowedPage(nextMemory, this._patches)
+    const patches = nextMemory ? new Map<number, MarkdownEdit>() : this._patches
+    const indexedPatches = !nextMemory ? this._outlinePatches :
+      reflow === undefined && this._outlinePatches === this._patches ? patches : undefined
+    this._tabOutlines.set(file.id, {
+      status: reflow === undefined ? status : { ...status, updating: true, liveTitles: undefined }, reader,
+      version: file.largeFileVersion, snapshot: this._snapshot, markdown: memory && file.markdown, patches,
+      indexedPatches,
+      dirtyPage: reflow === undefined ? this._outlineDirtyPage : Math.min(reflow, this._outlineDirtyPage ?? Infinity),
+      dirtyThrough: reflow === undefined ? this._outlineDirtyThrough : Infinity
+    })
+    this._outlineReader = undefined
+  }
+
+  private _restoreTabOutline(file: IFileState): void {
+    const saved = this._tabOutlines.get(file.id)
+    if (!saved) return
+    this._tabOutlines.delete(file.id)
+    if (saved.version !== file.largeFileVersion || saved.snapshot !== this._snapshot ||
+      saved.markdown !== (file.bufferedMemory ? file.markdown : undefined) ||
+      !changedPageEdits(saved.patches, this._patches).next().done) {
+      saved.reader.close()
+      return
+    }
+    this._outline = saved.status
+    this._outlineReader = saved.reader
+    this._outlinePatches = saved.indexedPatches
+    this._patches = saved.patches
+    this._outlineDirtyPage = saved.dirtyPage
+    this._outlineDirtyThrough = saved.dirtyThrough
+    this.port.outline(saved.status)
+  }
+
+  invalidateTabOutlines(fileId?: string): void {
+    for (const [id, outline] of this._tabOutlines) {
+      if (fileId === undefined || fileId === id) {
+        outline.reader.close()
+        this._tabOutlines.delete(id)
+      }
+    }
+  }
+
   private _resetOutline(): void {
     this._pauseOutline()
     this._outlineReader?.close()
     this._outlineReader = undefined
     this._outlineDirtyPage = undefined
+    this._outlineDirtyThrough = undefined
     this._outlineAnchor = undefined
     this._outline = undefined
+    this._outlinePatches = undefined
     this.port.outline()
     this.port.activeHeading(null)
   }
@@ -983,28 +1220,89 @@ export class LargeFileViewport {
   }
 
   private _invalidateOutline(patches: ReadonlyMap<number, MarkdownEdit>): void {
-    if (!this._outline) return
-    let first = this._outlineDirtyPage ?? Number.POSITIVE_INFINITY
-    for (const [page, edit] of this._patches) {
-      if (patches.get(page) !== edit) first = Math.min(first, page)
+    const outline = this._outline
+    if (!outline) return
+    let first = Number.POSITIVE_INFINITY
+    let last = -1
+    const liveTitles = new Map(outline.liveTitles)
+    for (const page of changedPageEdits(this._patches, patches)) {
+      first = Math.min(first, page)
+      last = Math.max(last, page)
+      this._updateLiveOutlineTitle(outline, liveTitles, page, patches.get(page))
     }
-    for (const page of patches.keys()) {
-      if (!this._patches.has(page)) first = Math.min(first, page)
-    }
-    if (!Number.isFinite(first)) return
-    this._outlineDirtyPage = first
+    if (last < 0) return
+    this._outlineDirtyPage = Math.min(this._outlineDirtyPage ?? first, first)
+    this._outlineDirtyThrough = Math.max(this._outlineDirtyThrough ?? last, last)
     this._pauseOutline()
-    this._outline = { ...this._outline, scannedPages: Math.min(first, this._outline.scannedPages), failed: undefined }
-    this.port.outline(this._outline)
+    if (!outline.updating || outline.liveTitles || liveTitles.size) {
+      this._outline = { ...outline, updating: true, failed: undefined, liveTitles: liveTitles.size ? liveTitles : undefined }
+      this.port.outline(this._outline)
+    }
     this._scheduleOutline()
   }
 
+  private _updateLiveOutlineTitle(
+    outline: BufferedOutlineStatus, titles: Map<string, BufferedOutlineTitle>,
+    page: number, patch: MarkdownEdit | undefined
+  ): void {
+    for (const [slug, title] of titles) {
+      if (title.position.page === page) titles.delete(slug)
+    }
+    const disk = this._pages.find(candidate => candidate.disk.index === page)?.disk
+    const editor = this.port.editor()
+    if (!this._outlinePatches || !disk || !editor || page >= outline.scannedPages) return
+    const last = outline.items[this._headingIndex(outline.items, { page, offset: Infinity })]
+    if (last?.position.page !== page) return
+    const indexed = this._outlinePatches.get(page)
+    if (indexed === patch) return
+    const before = normalizePageText(indexed ? applyMarkdownEdits(disk.text, [indexed]) : disk.text)
+    const after = normalizePageText(patch ? applyMarkdownEdits(disk.text, [patch]) : disk.text)
+    const edits = textChanges(before, after)
+    let shift = 0
+    for (let index = 0; index < edits.length;) {
+      const start = edits[index].start
+      const offset = start ? before.lastIndexOf('\n', start - 1) + 1 : 0
+      const lineEnd = before.indexOf('\n', start)
+      const end = lineEnd < 0 ? before.length : lineEnd
+      const adjustedStart = offset + shift
+      while (index < edits.length && edits[index].start <= end) {
+        const { end: editEnd, start: editStart, text } = edits[index++]
+        if (editEnd > end || text.includes('\n')) return
+        shift += text.length - (editEnd - editStart)
+      }
+      if (lineEnd < 0 && page + 1 < outline.pageCount) return
+      const heading = outline.items[this._headingIndex(outline.items, { page, offset })]
+      const line = before.slice(offset, end)
+      const adjustedLine = after.slice(adjustedStart, end + shift)
+      if (heading?.position.page !== page || heading.position.offset !== offset) {
+        // A preceding syntax change can put later titles inside a container.
+        const plainParagraph = /^[\p{L}\p{N}][^<>`~|]*$/u
+        if (plainParagraph.test(line) && plainParagraph.test(adjustedLine)) continue
+        return
+      }
+      const atx = /^ {0,3}#{1,6}(?:[ \t]|$)/.test(line)
+      const underline = atx ? undefined : /^\n {0,3}(?:=+|-+)[ \t]*(?=\n|$)/.exec(before.slice(end))
+      const headingEnd = end + (underline?.[0].length ?? 0)
+      if ((!atx && !underline) || (headingEnd === before.length && page + 1 < outline.pageCount) ||
+        edits[index]?.start <= headingEnd) return
+      try {
+        const [title] = getMarkdownOutline(after.slice(adjustedStart, headingEnd + shift), {
+          ...editor.options, frontMatter: false
+        }).headings
+        if (title?.offset !== 0 || title.lvl !== heading.lvl) return
+        titles.set(heading.slug, { content: title.content, contentHtml: title.contentHtml, position: { page, offset: adjustedStart } })
+      } catch {
+        return
+      }
+    }
+  }
+
   private _scheduleOutline(): void {
-    if (!this._outlineVisible && !this._outlineAnchor) return
+    if ((!this._outlineVisible && !this._outlineAnchor) || this._outlineScan || this._outlineTimer !== undefined) return
     this._outlineTimer = setTimeout(() => {
       this._outlineTimer = undefined
       this._startOutline()
-    }, 180)
+    }, 25)
   }
 
   private _startOutline(): void {
@@ -1012,41 +1310,61 @@ export class LargeFileViewport {
     const first = this._pages[0]?.disk
     const editor = this.port.editor()
     if ((!this._outlineVisible && !this._outlineAnchor) || !file || !first || !editor || this.viewportComplete ||
-        this._outlineScan || this._outline?.failed || this._outline?.scannedPages === first.count ||
-        this._outlineTimer !== undefined || this._loading) return
+        this._loading || file.largeFileSaving || (!this._memory && first.version !== file.largeFileVersion) ||
+        this._outlineScan || this._outline?.failed || this._outlineTimer !== undefined) return
+    const status = this._outline ?? { fileId: file.id, items: [], scannedPages: 0, pageCount: first.count }
+    const publishFrom = Math.min(status.scannedPages, first.count)
+    const startPage = Math.min(publishFrom, this._outlineDirtyPage ?? publishFrom)
+    if (startPage === first.count) return
     const controller = new AbortController()
     const { signal } = controller
     const memory = this._memory
     const patches = this._patches
     const snapshot = this._snapshot
-    const status = this._outline ?? { fileId: file.id, items: [], scannedPages: 0, pageCount: first.count }
     let items: BufferedOutlineHeading[] = status.items
-    this._outline = status
     this._outlineScan = controller
-    this.port.outline(status)
+    if (!this._outline) {
+      this._outline = status
+      this.port.outline(status)
+    }
     const { cjkEmphasis, superSubScript, highlightSyntax, inlineDiff } = editor.options
     const options = { ...getMarkdownToStateOptions(editor.options), cjkEmphasis, superSubScript, highlightSyntax, inlineDiff }
     this._outlineReader ??= new BufferedOutlineReader()
     let percent = Math.floor(100 * status.scannedPages / status.pageCount)
-    void this._outlineReader.scan(first.count, status.scannedPages, options, signal,
-      index => this._readScanPages(file.id, index, first, memory, patches, snapshot),
-      (start, batch, scannedPages) => {
+    void this._outlineReader.scan(first.count, startPage, this._outlineDirtyThrough, status.projection, options, signal,
+      async index => {
+        const pages = await this._readScanPages(file.id, index, first, memory, snapshot)
+        return pages.map(({ text, index }) => ({ text, edit: patches.get(index) }))
+      },
+      ({ start, items: batch, scannedPages, projection, change: diff, replacesProjection }) => {
         const rewound = start !== items.length
-        if (rewound) items = items.slice(0, start)
-        for (const heading of batch) items.push(heading)
-        this._outline = { ...status, items, scannedPages }
+        const updating = this._outline?.updating
+        const change = diff && status.projection !== undefined ? { ...diff, previousProjection: status.projection } : undefined
+        if (replacesProjection && change) {
+          items = change.previousEnd === start && !batch.length
+            ? status.items : status.items.slice(0, start).concat(batch, status.items.slice(change.previousEnd))
+        } else {
+          if (rewound || (updating && batch.length && items === status.items)) items = items.slice(0, start)
+          for (const heading of batch) items.push(heading)
+        }
+
+        // Publish once the new scan covers the displayed range, including any document-wide anchors.
+        if (updating && scannedPages < publishFrom) return
+        this._outline = { ...status, items, liveTitles: undefined, scannedPages, pageCount: first.count, updating: undefined, projection, change }
+        this._outlinePatches = patches
         this._outlineDirtyPage = undefined
-        const nextPercent = Math.floor(100 * scannedPages / status.pageCount)
-        if (rewound || batch.length || nextPercent !== percent) {
+        this._outlineDirtyThrough = undefined
+        const nextPercent = Math.floor(100 * scannedPages / first.count)
+        if (updating || rewound || batch.length || nextPercent !== percent) {
           percent = nextPercent
           this.port.outline(this._outline)
           this.updateOutlineHighlight()
         }
-        if (scannedPages === status.pageCount) this._revealPendingAnchor()
+        if (scannedPages === first.count) this._revealPendingAnchor()
       }).catch(error => {
       if (signal.aborted || !this._outline) return
       console.error('Could not load the document outline', error)
-      this._outline = { ...this._outline, failed: true }
+      this._outline = { ...this._outline, updating: undefined, failed: true }
       this.port.outline(this._outline)
       this._revealPendingAnchor()
     }).finally(() => {
@@ -1059,7 +1377,7 @@ export class LargeFileViewport {
     if (!outline || this.viewportComplete) return
     const container = this.port.editor()?.domNode
     const position = this._source ? this._sourceAnchor : container && this._visibleAnchor(container, viewportY)
-    if (!position || position.page >= outline.scannedPages) return
+    if (!position || position.page >= Math.min(outline.scannedPages, this._outlineDirtyPage ?? Infinity)) return
     const index = this._headingIndex(outline.items, position)
     this.port.activeHeading(outline.items[index]?.slug ?? null)
   }
@@ -1080,7 +1398,7 @@ export class LargeFileViewport {
   indexedAnchorFor(element: Element): string | undefined {
     const items = this._outline?.items
     const position = this._positions.find(candidate => candidate.element === element)
-    if (!items || !position) return
+    if (!items || !position || (this._outlineDirtyThrough === Infinity && position.page >= (this._outlineDirtyPage ?? Infinity))) return
     const heading = items[this._headingIndex(items, position)]
     if (heading?.position.page === position.page && heading.position.offset === position.offset)
       return heading.anchor
@@ -1089,7 +1407,8 @@ export class LargeFileViewport {
   revealOutlineAnchor(anchor: string): void {
     const outline = this._outline
     this._outlineAnchor = anchor
-    if (outline && (outline.scannedPages === outline.pageCount || outline.failed)) this._revealPendingAnchor()
+    if (outline && (outline.failed || (!outline.updating && outline.scannedPages === outline.pageCount)))
+      this._revealPendingAnchor()
     else this._startOutline()
   }
 
@@ -1098,7 +1417,8 @@ export class LargeFileViewport {
     if (!anchor) return
     this._outlineAnchor = undefined
     const heading = this._outline?.items.find(item => item.anchor === anchor)
-    if (heading) void this.revealOutlineHeading(heading.slug)
+    if (heading && heading.position.page < (this._outlineDirtyPage ?? Infinity))
+      void this.revealOutlineHeading(heading.slug)
     else this.port.customAnchor(anchor)
   }
 
@@ -1106,11 +1426,16 @@ export class LargeFileViewport {
     const outline = this._outline
     if (!outline) return
     const heading = outline.items.find(item => item.slug === slug)
-    if (!heading || heading.position.page >= (this._outlineDirtyPage ?? Number.POSITIVE_INFINITY)) return
+    if (!heading) return
+    const title = outline.liveTitles?.get(slug)
+    if ((!title || this._outlineDirtyThrough === Infinity) && heading.position.page >= (this._outlineDirtyPage ?? Infinity)) {
+      if (outline.updating) this.revealOutlineAnchor(heading.anchor)
+      return
+    }
     const patches = this._patches
     this.dismissRange()
     this.takeScrollControl()
-    const target = { ...heading.position, inset: TOC_HEADING_TOP_GAP }
+    const target = { ...(title?.position ?? heading.position), inset: TOC_HEADING_TOP_GAP }
     const loaded = await this.goTo(target.page, 'anchor', false, 0, target, false, {
       isCurrent: () => this._patches === patches && this._outline?.fileId === outline.fileId
     })
@@ -1121,8 +1446,8 @@ export class LargeFileViewport {
     const outline = this._outline
     const file = this._file
     const editor = this.port.editor()
-    if (!outline || outline.scannedPages !== outline.pageCount || !file || file.readOnly ||
-      file.largeFileSaving || !editor || this._loading) return
+    if (!outline || outline.updating || outline.failed || outline.scannedPages !== outline.pageCount ||
+      !file || file.readOnly || file.largeFileSaving || !editor || this._loading) return
     editor.flush()
     if (outline !== this._outline) return
     const range = this._renderedRange
@@ -1196,20 +1521,48 @@ export class LargeFileViewport {
     else void ipc().invoke('mt::large-file::cancel-context', request.file.id, request.id).catch(() => {})
   }
 
-  private async _markdownContext(file: IFileState, first: number, last: number, labels: string[], draft = file.largeFileEdits ?? '') {
+  private async _markdownContext(
+    file: IFileState, first: number, last: number, labels: string[],
+    references: BufferedReferenceLookup = 'available', draft = file.largeFileEdits ?? ''
+  ) {
     this._cancelContext()
     const memory = this._memory ? new AbortController() : undefined
-    const request = { id: ++this._contextNumber, file, first, last, references: labels.length > 0, memory }
+    const request = { id: ++this._contextNumber, file, first, last, references: references === 'complete', memory }
     this._contextRequest = request
     try {
-      if (this._memory) return await this._memory.context(first, last, labels, this._patches, memory?.signal)
-      return await ipc().invoke('mt::large-file::context', file.id, draft, first, last, labels, request.id)
+      if (this._memory) return await this._memory.context(first, last, labels, this._patches, memory?.signal, references)
+      return await ipc().invoke('mt::large-file::context', file.id, draft, first, last, labels, request.id, false, references)
     } catch (error) {
       if (memory?.signal.aborted) return null
       throw error
     } finally {
       if (this._contextRequest === request) this._contextRequest = undefined
     }
+  }
+
+  private _scheduleViewportReferences(delay = 50): void {
+    clearTimeout(this._referenceTimer)
+    const pending = this._pendingViewportReferences
+    if (!pending || this._loading || this._composition) return
+    if (this._contextRequest?.references) this._cancelContext()
+    this._referenceTimer = setTimeout(() => {
+      const { file, first, last, labels } = pending
+      if (pending !== this._pendingViewportReferences || this._loading || this._composition) return
+      const { largeFileVersion: version, largeFileEdits: draft } = file
+      const patches = this._patches
+      const epoch = this._epoch
+      const wanted = () => pending === this._pendingViewportReferences && epoch === this._epoch &&
+        this._file === file && version === file.largeFileVersion && draft === file.largeFileEdits && patches === this._patches
+      void this._markdownContext(file, first, last, labels, 'complete').then(context => {
+        if (!context || !wanted() || this._composition) return
+        this.port.editor()?.flush()
+        if (!wanted()) return
+        this._pendingViewportReferences = undefined
+        pending.apply(context)
+      }).catch(error => {
+        if (wanted()) console.error('Could not resolve references for the Markdown viewport', error)
+      })
+    }, delay)
   }
 
   private _visibleAnchor(container: HTMLElement, top = container.getBoundingClientRect().top): Position | undefined {
@@ -1259,17 +1612,69 @@ export class LargeFileViewport {
     }
   }
 
+  private _refreshTableOffsets(): void {
+    const previous = this._tableOffsetPages
+    if (!previous || previous === this._pages) return
+    this._tableOffsetPages = this._pages
+    const markdown = this._pages.map(page => page.normalized).join('')
+    const projection = textChanges(markdown, previous.map(page => page.normalized).join(''))
+    for (const position of this._positions) {
+      const offsets = position.tableOffsets
+      if (!offsets) continue
+      const table = renderedTable(position.element)
+      if (!table?.isConnected) {
+        position.tableOffsets = undefined
+        continue
+      }
+      const start = mapCanonicalOffset(projection, offsets[0], true)
+      const end = mapCanonicalOffset(projection, offsets[offsets.length - 1], false)
+      position.tableOffsets = tableRowOffsets(markdown, start, end, table.rows.length, offsets[0] === offsets[1])
+    }
+  }
+
+  captureScrollPosition(): void {
+    const file = this._file
+    const last = this._pages.at(-1)
+    if (!file || !last || this._loading || !this.port.rememberScrollPosition()) return
+    const container = this._source ? this.port.sourceScroller() : this.port.editor()?.domNode
+    if (!container?.clientHeight) return
+    if (this._atEnd && (!this.viewportComplete || this._scrollbarDriven || this._endLayout)) {
+      file.scrollPosition = { page: last.disk.index, offset: last.normalized.length, inset: 0, atEnd: true }
+    } else if (container.scrollTop === 0 && this._pages[0].disk.index === 0 && !this._renderedRange?.startOffset) {
+      file.scrollPosition = { page: 0, offset: 0, inset: 0, atEnd: false }
+    } else {
+      const anchor = this._captureAnchor()
+      if (anchor) file.scrollPosition = { ...anchor, atEnd: false }
+    }
+  }
+
   private _captureAnchor(): Anchor | undefined {
     if (this._source) return this._sourceAnchor
     const container = this.port.editor()?.domNode
     if (!container) return
-    const visible = this._visibleAnchor(container)
+    const top = container.getBoundingClientRect().top
+    const visible = this._visibleAnchor(container, top)
     if (!visible) return
+    const figure = visible.element.getBoundingClientRect()
+    if (visible.tableOffsets) this._refreshTableOffsets()
+    const table = positionedTable(visible)
+    if (table) {
+      const { rows, offsets } = table
+      const index = findTableRow(rows.length, row => rows[row].getBoundingClientRect().top > top)
+      const bounds = tableRowBounds(rows, figure, index)
+      const span = offsets[index + 1] - offsets[index]
+      if (bounds.height > 0) {
+        // A repeated header shares the source position of the first body row.
+        if (!span) return this._sourcePosition(offsets[index], bounds.top + bounds.height - top)
+        const local = Math.floor(Math.max(0, top - bounds.top) / bounds.height * span)
+        const inset = bounds.top + local / span * bounds.height - top
+        return this._sourcePosition(offsets[index] + local, inset)
+      }
+    }
     const range = this._renderedRange
     const segment = range?.code ?? range?.table ?? range?.paragraph ?? range?.list
     if (range && segment && visible.index === segment.index - range.first) {
       const body = this._clippedBody(visible.element, range)
-      const top = container.getBoundingClientRect().top
       if (body && body.height > 0 && top >= body.top && top < body.bottom) {
         const offset = segment.startOffset + Math.floor((top - body.top) / body.height * (segment.endOffset - segment.startOffset))
         return this._sourcePosition(offset, 0)
@@ -1278,13 +1683,13 @@ export class LargeFileViewport {
     return {
       page: visible.page,
       offset: visible.offset,
-      inset: visible.element.getBoundingClientRect().top - container.getBoundingClientRect().top
+      inset: figure.top - top
     }
   }
 
-  private _sourceOffset(anchor: BufferedTextPosition): number {
+  private _sourceOffset(anchor: BufferedTextPosition, pages = this._pages): number {
     let offset = 0
-    for (const page of this._pages) {
+    for (const page of pages) {
       if (page.disk.index === anchor.page) return offset + Math.min(anchor.offset, page.normalized.length)
       if (page.disk.index > anchor.page) return offset
       offset += page.normalized.length
@@ -1310,7 +1715,7 @@ export class LargeFileViewport {
     diskPages: LargeFilePage[], patches: ReadonlyMap<number, MarkdownEdit>, editor: Muya,
     parser: MarkdownParserWorker, wanted: () => boolean,
     { readContext, readPages, styled, prepared }: {
-      readContext: (first: number, last: number, labels: string[]) => ReturnType<ReadContext>
+      readContext: (first: number, last: number, ...args: Parameters<ReadContext>) => ReturnType<ReadContext>
       readPages: (first: number, count: number) => LargeFilePage[] | Promise<LargeFilePage[]>
       styled: boolean
       prepared?: ParsedWindow
@@ -1344,8 +1749,14 @@ export class LargeFileViewport {
       return visiblePage(page, edit ? applyMarkdownEdits(page.text, [edit]) : page.text)
     })
     const markdown = pages.map(page => page.normalized).join('')
-    const options = getMarkdownToStateOptions({ ...editor.options, frontMatter: first === 0 })
-    const definitions: ReadContext | undefined = diskPages.length < count ? labels => readContext(first, last, labels) : undefined
+    const options = getMarkdownToStateOptions({
+      ...editor.options,
+      frontMatter: first === 0,
+      preserveLeadingEmptyParagraphs: first === 0,
+      preserveTrailingEmptyParagraphs: last === count - 1
+    })
+    const definitions: ReadContext | undefined = diskPages.length < count
+      ? (labels, references) => readContext(first, last, labels, references) : undefined
     const parsed = prepared ?? (styled ? await this._parseWindow(markdown, options, parser, wanted, context, definitions) : {})
     return parsed && wanted() ? { diskPages, pages, markdown, parsed } : null
   }
@@ -1381,14 +1792,14 @@ export class LargeFileViewport {
     }
     const prepared = { state, offsets }
     const labels = readContext ? getViewportReferenceLabels(prepared.state) : []
-    const external = readContext && labels.length ? await readContext(labels) : undefined
+    const external = readContext && labels.length ? await readContext(labels, 'available') : undefined
     if (external === null || !wanted()) return null
-    return { context, prepared, external, orderedList }
+    return { context, prepared, external, orderedList, pendingLabels: external?.referencesPending ? labels : undefined }
   }
 
   async goTo(
     index: number, placement: Placement = 'top', focus = false, fraction = 0, previous?: Anchor, fromScrollbar = false,
-    { selection, archive, trackScroll, scrollEdge, isCurrent }: WindowLoadOptions = {}
+    { selection, preventSelectionScroll, historyCaret, archive, trackScroll, preserveSavedView, scrollEdge, isCurrent }: WindowLoadOptions = {}
   ): Promise<boolean> {
     const file = this._file
     const editor = this.port.editor()
@@ -1426,7 +1837,7 @@ export class LargeFileViewport {
       const memory = this._memory
       const snapshot = archive ? archive.snapshot : this._snapshot
       const window = await this._prepareWindow(diskPages, patches, editor, this._parser, wanted, {
-        readContext: (first, last, labels) => this._markdownContext(file, first, last, labels, archive?.draft),
+        readContext: (first, last, labels, references) => this._markdownContext(file, first, last, labels, references, archive?.draft),
         readPages: (first, count) => memory ? memory.pages(first, count) : ipc().invoke('mt::large-file::pages', file.id, first, count, snapshot),
         styled, prepared: warm?.parsed
       })
@@ -1435,7 +1846,7 @@ export class LargeFileViewport {
       const { pages, markdown, parsed } = window
       const first = diskPages[0].index
       const last = diskPages[diskPages.length - 1].index
-      const { context, prepared, external } = parsed
+      const { context, prepared, external, pendingLabels } = parsed
       const fencePrefix = context?.openingFence ? context.openingFence + '\n' : ''
       const tablePrefix = context?.openingTable ?? ''
       const listPrefix = context?.openingList ? context.openingList + '\n' : ''
@@ -1445,6 +1856,14 @@ export class LargeFileViewport {
         return false
       if (edits !== (this._memory ? this._patches : file.largeFileEdits)) {
         if (fromScrollbar && this._seekTarget) this._seekTarget = { ...this._seekTarget }
+        if (trackScroll && !archive) {
+          const anchor = this._captureAnchor() ?? previous
+          const range = this._renderedRange
+          const offset = range && scrollEdge && this._sourcePosition(scrollEdge.direction > 0 ? range.endOffset : range.startOffset, 0)
+          return this.goTo(index, placement, focus, fraction, anchor, fromScrollbar, {
+            trackScroll, scrollEdge: offset && scrollEdge && { position: offset, direction: scrollEdge.direction }, isCurrent
+          })
+        }
         return false
       }
       const seek = fromScrollbar ? this._seekTarget : undefined
@@ -1458,22 +1877,30 @@ export class LargeFileViewport {
       if (latest && (latest.page < first || latest.page > last))
         return this.goTo(latest.page, 'anchor', false, 0, latest, false, { trackScroll, scrollEdge })
       const anchor = latest ?? previous ?? (placement === 'anchor' ? this._captureAnchor() : undefined)
-      const cursor = !archive && placement === 'anchor' && !this._source && this._pages[0]?.disk.index === first &&
-        container.contains(document.activeElement) ? editor.getCursorOffset() : null
+      const editorFocused = container.contains(document.activeElement)
       const sameVersion = !archive && this._pages[0]?.disk.version === center.version
-      const previousStartOffset = this._renderedRange?.startOffset
+      const previousPages = this._pages
+      const previousRange = this._renderedRange
+      // Parsing a saved viewport would discard live empty paragraphs even when its Markdown is identical.
+      const keepView = preserveSavedView && !this._source && previousRange && previousPages[0]?.disk.index === first &&
+        previousPages.map(page => page.normalized).join('').slice(0, previousRange.endOffset) === markdown.slice(0, previousRange.endOffset)
+      const cursor = !archive && !keepView && (placement === 'anchor' || preserveSavedView) && !this._source && editorFocused &&
+        previousPages[0]?.disk.index === first ? editor.getCursorOffset() : null
       if (archive) archive.commit()
+      if (!keepView) this._pendingViewportReferences = undefined
       this._center = center.index
       this._atEnd = placement === 'bottom'
       this._pages = pages
       this._recentTabs.delete(file.id)
-      this._recentTabs.set(file.id, {
-        fileId: file.id, key: file.largeFileVersion ?? file.markdown, draft: file.largeFileEdits, index: center.index,
-        settings: this._warmSettings(), ready: { pages: diskPages, parsed }
-      })
-      if (this._recentTabs.size > 2) {
-        const oldest = this._recentTabs.keys().next().value
-        if (oldest !== undefined) this._recentTabs.delete(oldest)
+      if (this._canReuseCachedWindow(file)) {
+        this._recentTabs.set(file.id, {
+          fileId: file.id, key: file.largeFileVersion ?? file.markdown, draft: file.largeFileEdits, index: center.index,
+          settings: this._warmSettings(), ready: { pages: diskPages, parsed }
+        })
+        if (this._recentTabs.size > 2) {
+          const oldest = this._recentTabs.keys().next().value
+          if (oldest !== undefined) this._recentTabs.delete(oldest)
+        }
       }
       for (const key of this._cache.keys()) {
         if (key < first || key > last) this._cache.delete(key)
@@ -1488,14 +1915,18 @@ export class LargeFileViewport {
         if (placement === 'bottom') this.port.progress(file, 1)
         else this._progress(destination)
       }
-      const outside = (range: MarkdownViewportRange): { before: Parsed['state']; after: Parsed['state'] } => ({
+      if (keepView) {
+        this._retainSavedView(file, container, previousPages, previousRange, markdown, diskPages[0].sizeBytes)
+        return true
+      }
+      const outside = (range: MarkdownViewportRange, definitions = external): OutsideViewport => ({
         before: [
-          ...(external?.definitionsBefore.map(text => ({ name: 'paragraph' as const, text })) ?? []),
+          ...(definitions?.definitionsBefore.map(text => ({ name: 'paragraph' as const, text })) ?? []),
           ...(prepared?.state.slice(0, range.first) ?? [])
         ],
         after: [
           ...(prepared?.state.slice(range.end) ?? []),
-          ...(external?.definitionsAfter.map(text => ({ name: 'paragraph' as const, text })) ?? [])
+          ...(definitions?.definitionsAfter.map(text => ({ name: 'paragraph' as const, text })) ?? [])
         ]
       })
       const limitRows = (range: MarkdownViewportRange, document: Parsed, offset: number, rows: number, columns: number) =>
@@ -1564,12 +1995,20 @@ export class LargeFileViewport {
           }
         }
         container.toggleAttribute('data-virtual-document', !this.viewportComplete)
-        this.port.publish(file, this.complete ? markdown : undefined, !this.viewportComplete)
+        this.port.publish(file, this.complete ? markdown : undefined, !this.viewportComplete, diskPages[0].sizeBytes)
         this.port.showSource({
           documentId: file.id, revision: epoch, startsDocument: first === 0 && !range?.startOffset,
+          endsDocument: last === diskPages[0].count - 1 && endOffset === markdown.length,
           markdown: markdown.slice(startOffset, endOffset), offset: offset - startOffset,
           inset: destination.inset, end: placement === 'bottom', focus: focusSource, syntax: this._sourceSyntax, selection: visibleSelection
         })
+        const syntax = this._sourceSyntax
+        if (pendingLabels && range && syntax) {
+          this._pendingViewportReferences = { file, first, last, labels: pendingLabels, apply: definitions => {
+            this._sourceSyntax = { ...syntax, ...outside(range, definitions) }
+            this.port.updateSourceSyntax(file.id, epoch, this._sourceSyntax)
+          } }
+        }
         if (seek === this._seekTarget && seek) this._cancelSeek()
         return true
       }
@@ -1602,7 +2041,7 @@ export class LargeFileViewport {
       this._syntheticList = syntheticList.split('\n').length - 1
       container.toggleAttribute('data-virtual-document', !this.viewportComplete)
       container.toggleAttribute('data-buffered-more-below', range.endOffset < markdown.length || last < center.count - 1)
-      this.port.publish(file, this.complete ? markdown : undefined, !this.viewportComplete)
+      this.port.publish(file, this.complete ? markdown : undefined, !this.viewportComplete, diskPages[0].sizeBytes)
       const visibleOffsets = prepared.offsets.slice(range.first, range.end)
       const visibleStates = prepared.state.slice(range.first, range.end)
       if (range.code) {
@@ -1635,6 +2074,16 @@ export class LargeFileViewport {
         visibleOffsets[slot] = startOffset
       }
       const positions = this._sourceLocations(pages, visibleOffsets)
+      if (!this.viewportComplete) {
+        for (const position of positions) {
+          const index = position.index
+          const table = visibleStates[index]
+          const start = visibleOffsets[index]
+          if (table.name !== 'table' || start == null) continue
+          const end = Math.min(range.endOffset, prepared.offsets[range.first + index + 1] ?? markdown.length)
+          position.tableOffsets = tableRowOffsets(markdown, start, end, table.children.length, index === 0 && this._syntheticTable)
+        }
+      }
       this.port.show(
         file, markdown.slice(range.startOffset, range.endOffset), visibleStates,
         outside(range),
@@ -1644,13 +2093,27 @@ export class LargeFileViewport {
       this._placeholder = undefined
       this._positions = this._locate(container, positions)
       this._positionsReusable = true
+      this._tableOffsetPages = this._positions.some(position => position.tableOffsets) ? pages : undefined
+      if (pendingLabels) {
+        this._pendingViewportReferences = { file, first, last, labels: pendingLabels, apply: definitions => {
+          const anchor = this._captureAnchor()
+          const revision = editor.editor.inlineEngine.referenceContextRevision
+          editor.updateViewportReferenceDefinitions(outside(range, definitions))
+          if (anchor && !this._atEnd && revision !== editor.editor.inlineEngine.referenceContextRevision)
+            this._reveal(container, 'anchor', anchor)
+        } }
+      }
       if (visual) {
         container.scrollTop = visual.top
         this._lastScrollTop = container.scrollTop
         this._restoredScroll = container.scrollTop
       } else this._reveal(container, placement, destination)
-      if (selection) {
-        const locate = (point: Anchor) => {
+      const retainedCursor = previousRange?.startOffset === range.startOffset ? cursor : null
+      const historySelection = historyCaret && editorFocused && !retainedCursor
+        ? { anchor: historyCaret, focus: historyCaret } : undefined
+      const restoredSelection = selection ?? historySelection
+      if (restoredSelection) {
+        const locate = (point: BufferedTextPosition) => {
           const offset = Math.max(0, Math.min(this._sourceOffset(point) - range.startOffset, range.endOffset - range.startOffset))
           const lines = markdown.slice(range.startOffset, range.startOffset + offset).split('\n')
           return {
@@ -1659,7 +2122,8 @@ export class LargeFileViewport {
           }
         }
         editor.domNode.focus({ preventScroll: true })
-        editor.setCursorByOffset({ anchor: locate(selection.anchor), focus: locate(selection.focus) })
+        editor.setCursorByOffset({ anchor: locate(restoredSelection.anchor), focus: locate(restoredSelection.focus) },
+          { preventScroll: preventSelectionScroll || !!historySelection })
       } else if (focus) {
         const lines = this._rendered.trimEnd().split('\n')
         const line = placement === 'bottom'
@@ -1668,9 +2132,9 @@ export class LargeFileViewport {
         const ch = placement === 'bottom' ? lines[line].length : 0
         editor.domNode.focus({ preventScroll: true })
         editor.setCursorByOffset({ anchor: { line, ch }, focus: { line, ch } })
-      } else if (cursor && previousStartOffset === range.startOffset) {
+      } else if (retainedCursor) {
         const scrollTop = container.scrollTop
-        editor.setCursorByOffset(cursor)
+        editor.setCursorByOffset(retainedCursor, { preventScroll: !!historyCaret || preserveSavedView })
         container.scrollTop = scrollTop
       }
       if (placement === 'bottom') {
@@ -1691,47 +2155,103 @@ export class LargeFileViewport {
       if (epoch === this._epoch) {
         this._loading = false
         this._scrollLoadEpoch = undefined
+        this._scheduleViewportReferences(0)
         this.flushHistoryActions()
         this._startFind()
-        this._startOutline()
+        this._scheduleOutline()
         this.updateOutlineHighlight()
       }
     }
   }
 
+  private _retainSavedView(
+    file: IFileState, container: HTMLElement, previousPages: Page[], range: MarkdownViewportRange,
+    markdown: string, sizeBytes: number
+  ): void {
+    this._positions = this._positions.map(position => {
+      const rebased = this._sourcePosition(this._sourceOffset(position, previousPages), 0)
+      return rebased ? { ...position, page: rebased.page, offset: rebased.offset } : position
+    })
+    this._restoredScroll = this._lastScrollTop = container.scrollTop
+    const last = this._pages.at(-1)?.disk
+    container.toggleAttribute('data-virtual-document', !this.viewportComplete)
+    container.toggleAttribute('data-buffered-more-below', range.endOffset < markdown.length || !!last && last.index < last.count - 1)
+    this.port.publish(file, this.complete ? markdown : undefined, !this.viewportComplete, sizeBytes)
+  }
+
   private _reveal(container: HTMLElement, placement: Placement, anchor: Anchor): void {
-    let target = placement === 'bottom' ? this._positions.at(-1) : undefined
-    if (placement !== 'bottom') {
-      for (const position of this._positions) {
-        if (position.page < anchor.page) continue
-        target ??= position
-        if (position.page > anchor.page || position.offset > anchor.offset) break
-        target = position
-      }
-    }
+    const target = placement === 'bottom' ? this._positions.at(-1) : this._positionAt(anchor)
     if (!target || (placement === 'top' && anchor.page === 0 && anchor.offset === 0)) container.scrollTop = 0
     else {
       const top = container.getBoundingClientRect().top
-      const rect = target.element.getBoundingClientRect()
-      const range = this._renderedRange
-      const segment = range?.code ?? range?.table ?? range?.paragraph ?? range?.list
-      const offset = this._sourceOffset(anchor)
-      const body = range && segment && target.index === segment.index - range.first &&
-        offset >= segment.startOffset && offset < segment.endOffset
-        ? this._clippedBody(target.element, range) : undefined
-      if (placement === 'bottom') container.scrollTop += rect.bottom - top - container.clientHeight + 24
-      else if (body && segment) {
-        const ratio = (offset - segment.startOffset) / (segment.endOffset - segment.startOffset)
-        container.scrollTop += body.top - top - anchor.inset + ratio * body.height
-      } else container.scrollTop += rect.top - top - anchor.inset
+      if (placement === 'bottom') {
+        container.scrollTop += target.element.getBoundingClientRect().bottom - top - container.clientHeight + 24
+      } else {
+        container.scrollTop += this._positionBounds(target, this._sourceOffset(anchor)).top - top - anchor.inset
+      }
     }
     this._restoredScroll = container.scrollTop
     this._lastScrollTop = container.scrollTop
   }
 
-  private _clippedBody(element: HTMLElement, range: MarkdownViewportRange): DOMRect | undefined {
+  private _positionAt(anchor: BufferedTextPosition, offset = this._sourceOffset(anchor)): Position | undefined {
+    if (this._tableOffsetPages) {
+      this._refreshTableOffsets()
+      const table = this._positions.find(position => {
+        const offsets = position.tableOffsets
+        return offsets && offsets[0] <= offset && offset < offsets[offsets.length - 1]
+      })
+      if (table) return table
+    }
+    let target: Position | undefined
+    for (const position of this._positions) {
+      if (position.page < anchor.page) continue
+      target ??= position
+      if (position.page > anchor.page || position.offset > anchor.offset) break
+      target = position
+    }
+    return target
+  }
+
+  private _positionBounds(target: Position, offset: number): Pick<DOMRect, 'top' | 'bottom'> {
+    const figure = target.element.getBoundingClientRect()
+    const table = positionedTable(target)
+    if (table) {
+      const { rows, offsets } = table
+      if (offset >= offsets[0] && offset < offsets[rows.length]) {
+        const index = findTableRow(rows.length, row => offsets[row] > offset)
+        const bounds = tableRowBounds(rows, figure, index)
+        const top = bounds.top + (offset - offsets[index]) / (offsets[index + 1] - offsets[index]) * bounds.height
+        return { top, bottom: top }
+      }
+    }
+    const range = this._renderedRange
+    const segment = range?.code ?? range?.table ?? range?.paragraph ?? range?.list
+    if (range && segment && target.index === segment.index - range.first &&
+        offset >= segment.startOffset && offset < segment.endOffset) {
+      const body = this._clippedBody(target.element, range)
+      if (body) {
+        const top = body.top + (offset - segment.startOffset) / (segment.endOffset - segment.startOffset) * body.height
+        return { top, bottom: top }
+      }
+    }
+    return figure
+  }
+
+  private _clippedBody(element: HTMLElement, range: MarkdownViewportRange): Pick<DOMRect, 'top' | 'bottom' | 'height'> | undefined {
+    if (range.table) {
+      const rows = element.querySelector('table')?.rows
+      const first = rows?.item(1)
+      const last = rows?.item(rows.length - 1)
+      if (!first || !last) return
+
+      // The repeated header is outside the sliced source range.
+      const top = first.getBoundingClientRect().top
+      const bottom = last.getBoundingClientRect().bottom
+      return { top, bottom, height: bottom - top }
+    }
     if (range.list) return element.getBoundingClientRect()
-    const selector = range.code ? '.mu-codeblock-content' : range.table ? 'tbody' : '.mu-paragraph-content'
+    const selector = range.code ? '.mu-codeblock-content' : '.mu-paragraph-content'
     return element.querySelector(selector)?.getBoundingClientRect()
   }
 
@@ -1741,11 +2261,8 @@ export class LargeFileViewport {
     const container = this.port.editor()?.domNode
     if (!container) return
     const direction = Math.sign(event.deltaY)
-    const atEdge = direction > 0
-      ? container.scrollTop + container.clientHeight >= container.scrollHeight - 1
-      : container.scrollTop <= 1
     // A wheel tick at the native limit does not emit a scroll event.
-    if (atEdge) this.onScroll(direction)
+    if (atScrollLimit(container, direction)) this.onScroll(direction)
   }
 
   onScroll(wheelDirection?: number): void {
@@ -1759,45 +2276,56 @@ export class LargeFileViewport {
     this._restoredScroll = -1
     const first = this._pages[0]?.disk
     const last = this._pages.at(-1)?.disk
-    if (!first || !last || !this._positions.length) return
-    if (this.viewportComplete) return
+    if (!first || !last || this.viewportComplete) return
     const selection = document.getSelection()
     if (!this._documentRange && selection && !selection.isCollapsed && container.contains(selection.anchorNode)) return
     const view = container.getBoundingClientRect()
-    const firstBlock = this._positions[0].element.getBoundingClientRect()
-    const lastBlock = this._positions[this._positions.length - 1].element.getBoundingClientRect()
+    const firstBlock = this._positions[0]?.element.getBoundingClientRect()
+    const lastBlock = this._positions.at(-1)?.element.getBoundingClientRect()
     const sourceLength = this._sourceLength()
     const range = this._renderedRange
     const hasFollowingPage = last.index < last.count - 1
     const hasFollowingBlocks = !!range && range.endOffset < sourceLength
     const hasPrecedingBlocks = !!range && range.startOffset > 0
     this._atEnd = last.index === last.count - 1 &&
-      !hasFollowingBlocks && lastBlock.bottom <= view.bottom
+      !hasFollowingBlocks && (!lastBlock || lastBlock.bottom <= view.bottom)
     const anchor = this._captureAnchor()
     const direction = wheelDirection ?? Math.sign(container.scrollTop - this._lastScrollTop)
     this._lastScrollTop = container.scrollTop
     const edge = container.clientHeight * 0.35
-    if (anchor && range) {
+    if (anchor && range && firstBlock && lastBlock) {
       const forward = direction > 0 && (hasFollowingBlocks || hasFollowingPage) && lastBlock.bottom - view.bottom < edge
       const backward = direction < 0 && (hasPrecedingBlocks || first.index > 0) && view.top - firstBlock.top < edge
       if (forward || backward) {
         const position = this._sourcePosition(forward ? range.endOffset : range.startOffset, 0)
         if (position) {
-          let page = anchor.page
-          if (forward && !hasFollowingBlocks && anchor.page >= last.index - 1) page = last.index
-          if (backward && !hasPrecedingBlocks && anchor.page <= first.index + 1) page = first.index
-          void this.goTo(page, 'anchor', false, 0, anchor, false, { trackScroll: true, scrollEdge: { position, direction } })
+          const crossesPage = forward ? !hasFollowingBlocks : !hasPrecedingBlocks
+          const page = crossesPage ? (forward ? last.index : first.index) : this._center
+          const keepsAnchor = !crossesPage || Math.abs(page - anchor.page) <= 1
+          // A sparse viewport can leave the reading anchor outside the next disk window.
+          if (!keepsAnchor && !atScrollLimit(container, direction)) return
+          void this.goTo(page, 'anchor', false, 0, keepsAnchor ? anchor : position, false, {
+            trackScroll: keepsAnchor,
+            scrollEdge: { position, direction }
+          })
           return
         }
       }
     }
-    if (anchor) this._scrollToAnchor(anchor, first, last)
-    else if (range && hasFollowingBlocks) {
-      const next = this._sourcePosition(range.endOffset, 20)
-      if (next) void this.goTo(next.page, 'top', false, 0, next)
+    if (anchor) {
+      this._scrollToAnchor(anchor, first, last)
+      return
     }
-    else if (hasFollowingPage) void this.goTo(last.index + 1)
-    else this.port.progress(this._file, 1)
+    if (!direction) return
+    const forward = direction > 0
+    if (range && (forward ? hasFollowingBlocks : hasPrecedingBlocks)) {
+      const next = this._sourcePosition(forward ? range.endOffset : range.startOffset, 20)
+      if (next) void this.goTo(next.page, 'top', false, 0, next)
+      return
+    }
+    const nextPage = forward ? last.index + 1 : first.index - 1
+    if (nextPage >= 0 && nextPage < last.count) void this.goTo(nextPage, 'top', false, forward ? 0 : 1)
+    else this.port.progress(this._file, forward ? 1 : 0)
   }
 
   onSourceScroll(position: LargeFileSourceScroll): void {
@@ -1810,6 +2338,7 @@ export class LargeFileViewport {
     const anchor = this._sourcePosition((range?.startOffset ?? 0) + position.offset, position.inset)
     if (!anchor || !first || !last) return
     this._sourceAnchor = anchor
+    this._renderedBeforeSource = undefined
     this.updateOutlineHighlight()
     if (this._loading || this.viewportComplete) return
     if (range && (position.nearEnd && range.endOffset < this._sourceLength() ||
@@ -1836,6 +2365,7 @@ export class LargeFileViewport {
       if (!this._file?.readOnly) this._compositionRange = this._documentRange
       return
     }
+    this._scheduleViewportReferences()
     const range = this._compositionRange
     if (!range) return
     const file = this._file
@@ -1939,17 +2469,36 @@ export class LargeFileViewport {
     } else if (!this._source) {
       const editor = this.port.editor()
       const caret = editor?.getCursorOffset()?.focus
-      if (caret) editor?.setCursorByOffset({ anchor: caret, focus: caret }, { preserveFocus: true })
+      if (editor && caret) editor.setCursorByOffset({ anchor: caret, focus: caret }, {
+        preventScroll: true, preserveFocus: !editor.hasFocus()
+      })
     }
   }
 
-  selectDocument(): boolean {
-    const last = this._pages[0]?.disk.count
-    if (!this._file || !last || this.viewportComplete) return false
+  private get _canSelectDocument(): boolean {
+    return !!this._file && !!this._pages[0]?.disk.count && !this.viewportComplete
+  }
+
+  selectAll(): void {
+    const editor = this.port.editor()
+    if (!this._canSelectDocument) {
+      this.dismissRange()
+      editor?.selectAll()
+      return
+    }
+    if (this._source || this._documentRange || document.activeElement === document.body) {
+      this._selectDocument()
+      return
+    }
+    editor?.selectAll(() => this._selectDocument())
+  }
+
+  private _selectDocument(): void {
+    const count = this._pages[0]?.disk.count
+    if (!count) return
     this._documentRangeAnchor = { page: 0, offset: 0 }
-    this._documentRange = { start: this._documentRangeAnchor, end: { page: last - 1, offset: BUFFERED_PAGE_END } }
+    this._documentRange = { start: this._documentRangeAnchor, end: { page: count - 1, offset: BUFFERED_PAGE_END } }
     this._paintRange()
-    return true
   }
 
   private _visibleRange(selection = this._documentRange): { start: number; end: number } | undefined {
@@ -1971,11 +2520,19 @@ export class LargeFileViewport {
       this.port.selectSource(selection.start, selection.end)
       return
     }
+    const editor = this.port.editor()
+    if (!editor) return
     const source = this._sourceSlice()
-    this.port.editor()?.setCursorByOffset({
-      anchor: textCursor(this._rendered, projectOffset(source, this._rendered, selection.start)),
-      focus: textCursor(this._rendered, projectOffset(source, this._rendered, selection.end, includeEndInsertion))
-    }, { preserveFocus: true })
+    const endpoint = (offset: number, end = false) => {
+      const rendered = projectOffset(source, this._rendered, offset, end)
+      if (rendered === 0) return 'start'
+      if (rendered === this._rendered.length) return 'end'
+      return textCursor(this._rendered, rendered)
+    }
+    editor.setCursorByOffset({
+      anchor: endpoint(selection.start),
+      focus: endpoint(selection.end, includeEndInsertion)
+    }, { preventScroll: true, preserveFocus: document.activeElement !== document.body && !editor.hasFocus() })
   }
 
   private _selectionOrigin(): BufferedTextPosition | undefined {
@@ -1996,31 +2553,57 @@ export class LargeFileViewport {
     const anchor = this._documentRangeAnchor ?? this._selectionOrigin()
     if (!anchor) return
     const boundary = { page, offset: end ? BUFFERED_PAGE_END : 0 }
+    const previous = { range: this._documentRange, anchor: this._documentRangeAnchor }
     this._documentRangeAnchor = anchor
     this._documentRange = end ? { start: anchor, end: boundary } : { start: boundary, end: anchor }
-    void this.goTo(page, end ? 'bottom' : 'top', true)
+    this._goToBoundary(page, end, previous)
+  }
+
+  private _goToBoundary(page: number, end: boolean, previousSelection?: Seek['previousSelection']): void {
+    this._seekTarget = { page, fraction: end ? 1 : 0, atEnd: end, focus: true, previousSelection }
+    this.finishSeek()
   }
 
   clipboard(event: ClipboardEvent): void {
     const range = this._documentRange
     const file = this._file
-    if (!range || !file) return
-    event.preventDefault()
-    event.stopImmediatePropagation()
+    if (!file) return
     if (event.type === 'paste') {
-      const text = event.clipboardData?.getData('text/plain')
-      if (text && !file.readOnly) void this._replaceRange(range, text)
+      if (file.readOnly) return
+      const text = event.clipboardData?.getData('text/plain') ?? ''
+      const htmlUnits = range || text.length > LARGE_FILE_CLIPBOARD_MAX_UNITS ? 0 :
+        event.clipboardData?.getData('text/html').length ?? 0
+      const tooLarge = text.length + htmlUnits > LARGE_FILE_CLIPBOARD_MAX_UNITS
+      if (!range && !tooLarge) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (tooLarge) this.port.showPasteLimit()
+      else if (range && text) void this._replaceRange(range, text)
       return
     }
+    if (!range) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
     const memory = this._memory
     const draft = file.largeFileEdits ?? ''
     const patches = this._patches
-    const copy = memory ? memory.readRange(range, patches).then(text => text !== null && window.electron.clipboard.writeText(text)) :
-      ipc().invoke('mt::large-file::copy-range', file.id, draft, range)
-    void copy.then(copied => {
-      if (!copied) throw new Error('The selection is too large for the text clipboard')
-      if (event.type === 'cut' && this._file === file && this._patches === patches && this._documentRange === range && !file.readOnly)
-        return this._replaceRange(range, '')
+    const copy = memory
+      ? memory.readRange(range, patches, LARGE_FILE_CLIPBOARD_MAX_UNITS).then(async(text) => {
+        if (text === null) return false
+        const written = await window.electron.clipboard.writeText(text)
+        if (!written) throw new Error('Could not write text to the clipboard.')
+        return true
+      })
+      : ipc().invoke('mt::large-file::copy-range', file.id, draft, range)
+    void copy.then(async(copied) => {
+      if (this._file !== file) return
+      if (!copied) {
+        this.port.showClipboardLimit()
+        return
+      }
+      if (event.type === 'cut' && this._patches === patches && this._documentRange === range && !file.readOnly) {
+        await this._replaceRange(range, '')
+      }
     }).catch(error => { if (file === this._file) this.port.error(error) })
   }
 
@@ -2107,7 +2690,10 @@ export class LargeFileViewport {
           cancel = () => reject(signal.reason)
           signal.addEventListener('abort', cancel, { once: true })
           worker.onmessage = (event: MessageEvent<BufferedReplaceResponse>) => {
-            if ('error' in event.data) reject(new Error(event.data.error))
+            if ('error' in event.data) {
+              const message = event.data.error === 'block-too-large' ? this.port.replaceBlockLimit() : event.data.error
+              reject(new Error(message))
+            }
             else resolve(event.data)
           }
           worker.onerror = event => reject(new Error(event.message || 'The replacement worker stopped'))
@@ -2332,15 +2918,16 @@ export class LargeFileViewport {
     }
     if (event.key === 'Escape') {
       this.cancelDocumentEdit()
-      this.dismissRange()
+      this.dismissRange(true)
     }
     if (!command) {
       if (event.key.startsWith('Arrow') || event.key === 'Home' || event.key === 'End') this.dismissRange()
       return
     }
-    if (event.key.toLowerCase() === 'a' && !event.shiftKey && this.selectDocument()) {
+    if (event.key.toLowerCase() === 'a' && !event.shiftKey && (this._canSelectDocument || this._documentRange)) {
       event.preventDefault()
       event.stopImmediatePropagation()
+      this.selectAll()
     } else if (event.key === 'Home' || event.key === 'End') {
       if (event.shiftKey && this.viewportComplete) return
       event.preventDefault()
@@ -2351,7 +2938,7 @@ export class LargeFileViewport {
       if (event.shiftKey) this._extendRange(end, end ? count - 1 : 0)
       else {
         this.dismissRange()
-        void this.goTo(end ? count - 1 : 0, end ? 'bottom' : 'top', true)
+        this._goToBoundary(end ? count - 1 : 0, end)
       }
     } else if (event.key.toLowerCase() === 'z' || event.key.toLowerCase() === 'y') {
       event.preventDefault()
@@ -2364,6 +2951,7 @@ export class LargeFileViewport {
     if (this._memory) {
       this._invalidateOutline(patches)
       this._patches = patches
+      this._scheduleViewportReferences()
       this._refreshFind()
       if (!this._memoryNeedsSnapshot) {
         this._memoryNeedsSnapshot = true
@@ -2377,6 +2965,7 @@ export class LargeFileViewport {
     this._invalidateOutline(patches)
     this._patches = patches
     this.port.update(file, serialized)
+    this._scheduleViewportReferences()
     this._refreshFind()
     return true
   }
@@ -2451,7 +3040,10 @@ export class LargeFileViewport {
       this._recordEdit(changes, typingBase, rendered)
       this._pages = this._pages.map((page, index) => visiblePage(page.disk, updated[index]))
       if (range && rangeEdit) range.endOffset = rangeEdit.endOffset
-      this.port.publish(file, this.complete ? this._pages.map(page => page.normalized).join('') : undefined, !this.viewportComplete)
+      this.port.publish(
+        file, this.complete ? this._pages.map(page => page.normalized).join('') : undefined,
+        !this.viewportComplete, this._pages[0].disk.sizeBytes
+      )
       if (this._source) this.port.updateSource(rendered)
       else this._rendered = rendered
       if (changes.length) this._positionsReusable = false
@@ -2498,6 +3090,37 @@ export class LargeFileViewport {
     if (archived) archived.redo.length = 0
   }
 
+  private _historyViewportAnchor(target: BufferedTextPosition, patches: ReadonlyMap<number, MarkdownEdit>): Anchor | undefined {
+    if (!this._pages.some(page => page.disk.index === target.page)) return
+    const offset = this._sourceOffset(target)
+    const range = this._renderedRange
+    const start = range?.startOffset ?? 0
+    if (range && (offset < start || offset > range.endOffset)) return
+
+    let anchor: Anchor | undefined
+    if (this._source) {
+      const visible = this.port.sourceAnchorForVisibleOffset(offset - start)
+      if (visible) anchor = this._sourcePosition(start + visible.offset, visible.inset)
+    } else {
+      const container = this.port.editor()?.domNode
+      const position = this._positionAt(target, offset)
+      if (!container || !position) return
+      // Formatting can replace a block's DOM node before its source position is rebuilt.
+      const live = position.element.isConnected ? position : this._locate(container, [position])[0]
+      if (!live) return
+      const top = container.getBoundingClientRect().top
+      const bounds = this._positionBounds(live, offset)
+      if (bounds.bottom >= top && bounds.top < top + container.clientHeight) anchor = this._captureAnchor()
+    }
+    if (!anchor) return
+
+    const page = this._pages.find(page => page.disk.index === anchor.page)
+    if (!page) return
+    const patch = patches.get(anchor.page)
+    const next = normalizePageText(patch ? applyMarkdownEdits(page.disk.text, [patch]) : page.disk.text)
+    return { ...anchor, offset: projectOffset(page.normalized, next, anchor.offset) }
+  }
+
   undo(redo = false): void {
     const file = this._file
     if (!file || file.readOnly) return
@@ -2537,7 +3160,10 @@ export class LargeFileViewport {
     const offset = pageTextEdit(before, after)?.start ?? 0
     const origin = 'normalizedOffset' in base ? base.normalizedOffset : 0
     const target = { page: change.index, offset: origin + normalizePageText((redo ? after : before).slice(0, offset)).length, inset: 35 }
-    void this.goTo(change.index, 'anchor', false, 0, target)
+    const viewportAnchor = this._historyViewportAnchor(target, patches)
+    const anchor = viewportAnchor ?? target
+    const historyCaret = viewportAnchor && !this._source ? target : undefined
+    void this.goTo(anchor.page, 'anchor', false, 0, anchor, false, { historyCaret })
   }
 
   private _historyReady(file: IFileState): boolean {

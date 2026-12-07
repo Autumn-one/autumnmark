@@ -7,6 +7,8 @@
     :aria-label="label"
     :aria-activedescendant="mountedRows.some(row => row.key === focused) ? focusedId : undefined"
     @scroll.passive="onScroll"
+    @wheel.passive="clearReveal"
+    @pointerdown="clearReveal"
     @keydown="onKeydown"
   >
     <div
@@ -22,7 +24,7 @@
         :style="{ top: scrollTop + heights.offset(first + index) - logicalTop + 'px' }"
         :data-visible-index="first + index"
         role="treeitem"
-        :aria-label="row.item.content"
+        :aria-label="titleOf(row).content"
         :aria-level="row.depth"
         :aria-selected="row.key === current?.key"
         :aria-expanded="row.end > row.index + 1 ? !collapsed(row.key) : undefined"
@@ -50,7 +52,10 @@
             class="virtual-outline-toggle"
             aria-hidden="true"
           />
-          <slot :row="row" />
+          <slot
+            :row="row"
+            :title="titleOf(row)"
+          />
         </div>
       </div>
     </div>
@@ -61,6 +66,7 @@
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { ArrowRight } from '@element-plus/icons-vue'
 import { OutlineHeights, type OutlineRow, type OutlineRows } from '@/util/virtualOutline'
+import type { BufferedOutlineStatus } from '@shared/bufferedOutline'
 
 export interface OutlineScrollPosition {
   key: string
@@ -70,6 +76,8 @@ export interface OutlineScrollPosition {
 const props = defineProps<{
   model: OutlineRows
   count: number
+  revision?: number
+  liveTitles?: BufferedOutlineStatus['liveTitles']
   wrap: boolean
   filtered: boolean
   collapsed(key: string): boolean
@@ -83,6 +91,8 @@ const emit = defineEmits<{
   toggle: [key: string]
   position: [position: OutlineScrollPosition]
 }>()
+
+const titleOf = ({ item }: OutlineRow) => (item.slug && props.liveTitles?.get(item.slug)) || item
 
 const rowHeight = 34
 const scrollHeightLimit = 8_000_000
@@ -114,11 +124,13 @@ const first = computed(() => {
 })
 const mountedRows = computed(() => {
   void measureRevision.value
+  void props.revision
   const last = heights.value.indexAt(logicalTop.value + 2 * Math.max(viewportHeight.value, 250))
   return visible.value.slice(first.value, last + 1)
 })
 const focusedId = computed(() => `outline-item-${mountedRows.value.find(row => row.key === focused.value)?.index}`)
 const current = computed(() => {
+  void props.revision
   const { bySlug, rows } = props.model
   const index = props.active ? bySlug.get(props.active) : undefined
   if (index === undefined) return
@@ -133,6 +145,11 @@ let observer: ResizeObserver | undefined
 let width = 0
 let topRow = props.position
 let restoring = !!topRow
+let revealKey: string | undefined
+
+function clearReveal(): void {
+  revealKey = undefined
+}
 
 function visibleIndex(index: number): number {
   const rows = visible.value
@@ -164,6 +181,14 @@ function onScroll(): void {
 }
 
 function restoreTop(): void {
+  if (revealKey) {
+    const index = visibleIndex(props.model.byKey.get(revealKey) ?? -1)
+    if (index >= 0) {
+      revealIndex(index)
+      return
+    }
+    clearReveal()
+  }
   if (!topRow) return
   const { key, inset } = topRow
   const index = visibleIndex(props.model.byKey.get(key) ?? -1)
@@ -176,6 +201,11 @@ function restoreTop(): void {
 function reveal(row: OutlineRow): void {
   const index = visibleIndex(row.index)
   if (index < 0) return
+  revealKey = row.key
+  revealIndex(index)
+}
+
+function revealIndex(index: number): void {
   restoring = false
   const top = heights.value.offset(index)
   const bottom = heights.value.offset(index + 1)
@@ -224,7 +254,9 @@ function onKeydown(event: KeyboardEvent): void {
     case 'Enter':
       select(row)
       break
-    default: return
+    default:
+      clearReveal()
+      return
   }
   event.preventDefault()
   if (target) {
@@ -270,7 +302,8 @@ onMounted(() => {
       const anchor = topRow
       measureRevision.value++
       void nextTick(() => {
-        if (topRow === anchor) restoreTop()
+        // Row wrapping can grow the scroll range after the keyboard reveal was clamped by the DOM.
+        if (revealKey || topRow === anchor) restoreTop()
       })
     }
   })
@@ -293,6 +326,7 @@ watch([current, () => props.follow], ([row, follow]) => {
 <style>
 .side-bar-toc .virtual-outline {
   overflow: auto;
+  overflow-anchor: none;
   scrollbar-width: thin;
 }
 

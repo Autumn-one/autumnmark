@@ -157,6 +157,7 @@ import MediaViewer from '../mediaViewer/index.vue'
 import bus from '@/bus'
 import { DEFAULT_EDITOR_FONT_FAMILY, DEFAULT_CODE_FONT_FAMILY } from '@/config'
 import notice from '@/services/notification'
+import { readPasteText, showDocumentWarning, showPasteLimit } from '@/services/documentWarning'
 import { beforeImageDrop } from '@/services/imageDrop'
 import Printer from '@/services/printService'
 import { SpellcheckerLanguageCommand } from '@/commands'
@@ -172,6 +173,7 @@ import { pickVideo, savedVideoDocument, videoMarkdown } from '@/util/video'
 import { documentVideos } from '@/util/videoAttachments'
 import type { IEmbeddedImageEdit, IUpdateEmbeddedDrawingParams } from '@muyajs/core'
 import { getCssForOptions, type PdfCssOptions } from '@/util/pdf'
+import { capturePdfEditorTheme } from '@/util/pdfEditorTheme'
 import {
   getTocHeadingScrollTop,
   resolveTocHeadingElement,
@@ -180,7 +182,9 @@ import {
 import { findActiveHeadingSlug, type HeadingPosition } from '@/util/findActiveHeading'
 import type { BeginOutlineMove } from '@/util/outlineMove'
 import type { HeadingLinkRequest } from '@/util/headingLinks'
+import { applyToolbarAction, readToolbarState, type ToolbarAction } from './formatToolbarCommands'
 import { addCommonStyle, setEditorWidth } from '@/util/theme'
+import { codeBlockSettings } from '@/util/codeBlockTheme'
 import { isDarkThemeId, resolveMermaidTheme } from 'common/theme'
 import { usePreferencesStore } from '@/store/preferences'
 import {
@@ -188,6 +192,7 @@ import {
   pruneSourceHistory
 } from '../../services/documentMode'
 import { applyMarkdownEdits, type EditMarkdown } from '@shared/markdownEdits'
+import { LARGE_FILE_CLIPBOARD_LIMIT_MIB } from '@shared/largeFile'
 import type { IFileState } from '@shared/types/files'
 import { usesMarkdownViewport } from '@shared/types/files'
 import { popupContextMenu, type ContextMenuItem } from '../../contextMenu/popupMenu'
@@ -210,7 +215,7 @@ import { useProjectStore } from '@/store/project'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { SyntheticHistory, type IFileHistoryLike } from './syntheticHistory'
-import { LargeFileViewport, type BufferedReplacementProgress, type LargeFileSourceScroll, type LargeFileSourceWindow } from './largeFileViewport'
+import { LargeFileViewport, type BufferedReplacementProgress, type LargeFileSourceAnchor, type LargeFileSourceScroll, type LargeFileSourceWindow } from './largeFileViewport'
 import type { DocumentSearchStatus } from '@/services/documentSearch'
 
 // Import the engine entrypoint for its editor styles.
@@ -226,6 +231,7 @@ const emit = defineEmits<{
   headingLink: [request: HeadingLinkRequest | null]
   largeFileSourceWindow: [view: LargeFileSourceWindow]
   largeFileSourceText: [markdown: string]
+  largeFileSourceSyntax: [documentId: string, revision: number, syntax: NonNullable<LargeFileSourceWindow['syntax']>]
   largeFileSelectSource: [start: number, end: number]
   largeFileProgress: [documentId: string, progress: number]
   largeFileSeeking: [documentId: string, loading: boolean]
@@ -238,6 +244,7 @@ const props = defineProps<{
   textDirection: string
   platform?: string
   suspended?: boolean
+  formatToolbarExpanded?: boolean
 }>()
 
 const preferencesStore = usePreferencesStore()
@@ -280,6 +287,7 @@ const {
   hideQuickInsertHint,
   hideLinkPopup,
   autoCheck,
+  selectAllBehavior,
   copyParagraphNewlines,
   editorLineWidth,
   compactMode,
@@ -320,6 +328,7 @@ let deferredWysiwyg = false
 let prewarmScheduler: TabPrewarmScheduler | null = null
 let bufferedSourcePointer: ((x: number, y: number) => number | undefined) | undefined
 let bufferedSourceScroller: (() => HTMLElement | undefined) | undefined
+let getBufferedSourceAnchor: ((offset: number) => LargeFileSourceAnchor | undefined) | undefined
 let stopBufferedSourceEndFollow: (() => void) | undefined
 
 const isDocPoolEnabled = (): boolean =>
@@ -355,6 +364,14 @@ const editor = shallowRef<Muya | null>(null)
 const editorSearch = ref<InstanceType<typeof EditorSearch> | null>(null)
 const replacementProgress = shallowRef<BufferedReplacementProgress>()
 const documentSearch = shallowRef<DocumentSearchStatus>()
+const syncViewportEditingLock = (muya: Muya, file: IFileState | null) => {
+  const locked = !!file && usesMarkdownViewport(file) && (!!file.largeFileSaving || !!file.bufferedHistoryRebasing)
+  if (locked === muya.isEditingLocked) return
+  // Chromium may move the caret when contenteditable changes on an ancestor.
+  const selection = !muya.isReadOnly && muya.hasFocus() ? muya.getSelectionState() : null
+  muya.setEditingLocked(locked)
+  if (selection) muya.setSelection(selection, { preventScroll: true })
+}
 const useDocumentSearch = computed(() => usesMarkdownViewport(currentFile.value) &&
   currentFile.value?.bufferedViewportPartial !== false)
 const largeViewport = new LargeFileViewport({
@@ -364,9 +381,11 @@ const largeViewport = new LargeFileViewport({
     if (!muya) return
     loadingContent = true
     try {
-      const freshDraft = file.bufferedMemory && !file.pathname && !file.readOnly && renderedDocumentId !== file.id
+      const sameDocument = renderedDocumentId === file.id
+      const freshDraft = file.bufferedMemory && !file.pathname && !file.readOnly && !sameDocument
       muya.bindActiveDocument(file.id, markdown, documentContextFor(file.id, file.pathname))
-      muya.setReadOnly(file.readOnly || !!file.largeFileSaving || !!file.bufferedHistoryRebasing)
+      muya.setReadOnly(file.readOnly)
+      syncViewportEditingLock(muya, file)
       muya.setViewportSuspended(false)
       muya.updateViewportContent(state, overlap, outside)
       muya.domNode.style.visibility = 'visible'
@@ -374,8 +393,10 @@ const largeViewport = new LargeFileViewport({
       renderedDocumentId = file.id
       lastWysiwygDocumentId = file.id
       renderedMarkdown = markdown
-      if (largeViewport.viewportComplete) editorStore.UPDATE_TOC(muya.getTOC())
-      else editorStore.UPDATE_BUFFERED_LOCAL_TOC(muya.getTOC())
+      const toc = muya.getTOC()
+      if (!largeViewport.viewportComplete) editorStore.UPDATE_BUFFERED_LOCAL_TOC(toc)
+      else if (sameDocument) editorStore.SYNC_TOC(toc)
+      else editorStore.UPDATE_TOC(toc)
       documentViewChanged()
       emit('largeFileMounted', file.id)
       if (freshDraft && document.activeElement === document.body) focusFreshEditor()
@@ -385,11 +406,14 @@ const largeViewport = new LargeFileViewport({
   },
   sourceMode: () => sourceCode.value,
   splitMode: () => preferencesStore.editorLayout === 'split',
+  rememberScrollPosition: () => preferencesStore.rememberDocumentScrollPosition,
   showSource: view => emit('largeFileSourceWindow', view),
+  updateSourceSyntax: (id, revision, syntax) => emit('largeFileSourceSyntax', id, revision, syntax),
   selectSource: (start, end) => emit('largeFileSelectSource', start, end),
   stopSourceEndFollow: () => stopBufferedSourceEndFollow?.(),
   sourceScroller: () => bufferedSourceScroller?.(),
   sourcePointer: (x, y) => bufferedSourcePointer?.(x, y),
+  sourceAnchorForVisibleOffset: offset => getBufferedSourceAnchor?.(offset),
   updateSource: markdown => emit('largeFileSourceText', markdown),
   progress: (file, progress) => emit('largeFileProgress', file.id, progress),
   seeking: (file, loading) => emit('largeFileSeeking', file.id, loading),
@@ -411,7 +435,7 @@ const largeViewport = new LargeFileViewport({
     } else updateSearchSelection(() => muya.search(bufferedSearchQuery, { ...bufferedSearchOptions, selectHighlight: false }))
     scrollToSearchResult()
   },
-  publish: (file, markdown, partial) => editorStore.UPDATE_BUFFERED_DOCUMENT_VIEW(file.id, markdown, partial),
+  publish: (file, markdown, partial, sizeBytes) => editorStore.UPDATE_BUFFERED_DOCUMENT_VIEW(file.id, markdown, partial, sizeBytes),
   update: (file, edits) => editorStore.UPDATE_LARGE_FILE_EDITS(file.id, edits),
   touchMemory: file => editorStore.MARK_MEMORY_BUFFER_DIRTY(file.id),
   updateMemory: (file, markdown) => editorStore.LISTEN_FOR_CONTENT_CHANGE({
@@ -419,6 +443,11 @@ const largeViewport = new LargeFileViewport({
   }),
   remember: (file, page) => editorStore.UPDATE_LARGE_FILE_PAGE(file.id, page),
   error: cause => { void notice.notify({ title: cause instanceof Error ? cause.message : String(cause), type: 'error' }) },
+  showClipboardLimit() {
+    showDocumentWarning(t('menu.edit.copy'), t('largeFile.clipboardLimit', { limit: `${LARGE_FILE_CLIPBOARD_LIMIT_MIB} MiB` }))
+  },
+  showPasteLimit,
+  replaceBlockLimit: () => t('largeFile.replaceBlockLimit'),
   editLimit: () => t('largeFile.editLimit')
 })
 
@@ -432,12 +461,14 @@ watch(
   },
   { flush: 'sync' }
 )
-watch(() => [currentFile.value?.readOnly, currentFile.value?.largeFileSaving, currentFile.value?.bufferedHistoryRebasing], () => {
-  const file = currentFile.value
-  if (file && usesMarkdownViewport(file))
-    editor.value?.setReadOnly(file.readOnly || !!file.largeFileSaving || !!file.bufferedHistoryRebasing)
+watch(() => [
+  currentFile.value?.id, currentFile.value?.readOnly,
+  currentFile.value?.largeFileSaving, currentFile.value?.bufferedHistoryRebasing
+], () => {
+  if (editor.value) syncViewportEditingLock(editor.value, currentFile.value)
   largeViewport.flushHistoryActions()
 })
+watch(() => currentFile.value?.largeFileSaving, saving => largeViewport.onSavingChange(!!saving))
 watch(() => tabs.value.map(file => file.id), ids => largeViewport.keepHistory(ids))
 watch(useDocumentSearch, enabled => {
   if (!enabled) largeViewport.cancelFind()
@@ -484,10 +515,10 @@ const showReadingContextMenu = ({ event, href, image }: { event: MouseEvent; hre
     : t('menu.edit.copyAsSingleNewline')
   const items = [
     { label: t('menu.edit.copy'), enabled: hasSelection, click: () => document.execCommand('copy') },
-    { label: alternateCopyLabel, enabled: hasSelection, click: () => muya.copyWithAlternateNewlines() },
-    { label: t('menu.edit.copyAsRich'), enabled: hasSelection, click: () => muya.copyAsRich() },
-    { label: t('menu.edit.copyAsHtml'), enabled: hasSelection, click: () => muya.copyAsHtml() },
-    { label: t('menu.edit.selectAll'), click: () => muya.selectAll() },
+    { label: alternateCopyLabel, enabled: hasSelection, click: () => handleCopyPaste('copyAlternateNewlines') },
+    { label: t('menu.edit.copyAsRich'), enabled: hasSelection, click: () => handleCopyPaste('copyAsRich') },
+    { label: t('menu.edit.copyAsHtml'), enabled: hasSelection, click: () => handleCopyPaste('copyAsHtml') },
+    { label: t('menu.edit.selectAll'), click: () => largeViewport.selectAll() },
     ...(href ? [{ label: t('readingMode.copyLink'), click: () => window.electron.clipboard.writeText(href) }] : []),
     ...(image ? [{ label: t('readingMode.viewImage'), click: () => mediaViewer.value?.openImage(image) }] : [])
   ]
@@ -551,8 +582,34 @@ const canActivateImmediately = (file: IFileState): boolean => {
 const prepareTabActivation: PrepareTabActivation = (file, isPending) =>
   prewarmScheduler?.prepareForActivation(file, isPending)
 
+function formatToolbarTarget() {
+  const muya = editor.value
+  if (!muya || props.suspended || sourceCode.value || muya.isReadOnly || muya.editor.isComposing ||
+      currentFile.value?.id !== renderedDocumentId) return
+  return muya
+}
+
+const formatToolbarState = computed(() => {
+  if (!props.formatToolbarExpanded || !selectionChange.value) return null
+  const muya = formatToolbarTarget()
+  return muya ? readToolbarState(muya) : null
+})
+
+function runFormatToolbarAction(action: ToolbarAction): void {
+  const muya = formatToolbarTarget()
+  if (!muya) return
+  muya.flush()
+  applyToolbarAction(muya, action)
+}
+
+watch(() => props.formatToolbarExpanded, expanded => {
+  if (expanded) editor.value?.hideAllFloatTools()
+})
+
 defineExpose({
   canActivateImmediately, prepareTabActivation, drawingInsertion, editMarkdown, readMarkdown, updateEmbeddedDrawing,
+  formatToolbarState, runFormatToolbarAction,
+  canFormatViewportSelection: () => largeViewport.canFormatLocalSelection(),
   readChatMarkdown: largeViewport.readChatMarkdown.bind(largeViewport),
   chatViewport: largeViewport.chatViewport.bind(largeViewport),
   editChatMarkdown: largeViewport.editChatMarkdown.bind(largeViewport),
@@ -568,13 +625,15 @@ defineExpose({
   largeFileKeydown: (event: KeyboardEvent) => largeViewport.keydown(event),
   largeFileBeforeInput: (event: InputEvent) => largeViewport.beforeInput(event),
   largeFileClipboard: (event: ClipboardEvent) => largeViewport.clipboard(event),
-  largeFileSelectAll: () => largeViewport.selectDocument(),
+  largeFileSelectAll: () => largeViewport.selectAll(),
   largeFilePointerDown: (event: PointerEvent) => largeViewport.pointerDown(event),
   setBufferedSourceAccess: (
-    scroller: () => HTMLElement | undefined, pointer: (x: number, y: number) => number | undefined, stopEndFollow: () => void
+    scroller: () => HTMLElement | undefined, pointer: (x: number, y: number) => number | undefined,
+    anchor: (offset: number) => LargeFileSourceAnchor | undefined, stopEndFollow: () => void
   ) => {
     bufferedSourceScroller = scroller
     bufferedSourcePointer = pointer
+    getBufferedSourceAnchor = anchor
     stopBufferedSourceEndFollow = stopEndFollow
   },
   largeFileComposition: (composing: boolean, text?: string) => largeViewport.composition(composing, text),
@@ -764,6 +823,7 @@ const pruneClosedTabState = (liveTabIds: Set<string>): void => {
 
 const handleBackgroundFileReloaded = (tabId: unknown): void => {
   if (typeof tabId !== 'string' || !tabId) return
+  largeViewport.invalidateTabOutlines(tabId)
   editor.value?.evictDocument(tabId)
   engineHistoryByTab.delete(tabId)
   syntheticHistoryByTab.delete(tabId)
@@ -973,6 +1033,7 @@ const applyOutlineAffectingOption = (options: Partial<IMuyaOptions>): void => {
   const muya = editor.value
   if (!muya) return
   muya.setOptions(options, true)
+  largeViewport.invalidateTabOutlines()
   if (largeViewport.active && !largeViewport.viewportComplete) largeViewport.refreshOutline()
   else editorStore.REFRESH_TOC(muya.getTOC())
 }
@@ -1035,6 +1096,10 @@ watch(softNewlineAsSpace, (value, oldValue) => {
   if (value !== oldValue && editor.value) {
     editor.value.setOptions({ softNewlineAsSpace: value }, true)
   }
+})
+
+watch(selectAllBehavior, value => {
+  editor.value?.setOptions({ selectAllBehavior: value })
 })
 
 watch(copyParagraphNewlines, (value, oldValue) => {
@@ -1601,16 +1666,20 @@ const handleRedo = () => {
 }
 
 const handleSelectAll = () => {
-  if (props.suspended || sourceCode.value) {
-    return
-  }
+  if (isRenderedViewportHidden.value) return
 
   const focused = document.activeElement
   if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
     focused.select()
-  } else if (editor.value?.hasFocus()) {
-    if (!largeViewport.selectDocument()) editor.value.selectAll()
+    return
   }
+
+  const muya = editor.value
+  if (!muya) return
+  // A loaded tab can be visible before any control has taken focus.
+  const documentHasNoFocusedControl = focused === document.body &&
+    renderedDocumentId === currentFile.value?.id && !muya.domNode.closest('[inert]')
+  if (muya.hasFocus() || documentHasNoFocusedControl) largeViewport.selectAll()
 }
 
 // Rich copy sets text/html and text/plain; HTML copy puts source only in text/plain.
@@ -1626,10 +1695,13 @@ const COPY_PASTE_METHOD_MAP: Record<
 const handleCopyPaste = (type: unknown) => {
   if (props.suspended) return
   if (type === 'copyAlternateNewlines' && sourceCode.value) return
-  if (editor.value) {
-    const method = COPY_PASTE_METHOD_MAP[type as string]
-    if (method) editor.value[method]()
+  const method = COPY_PASTE_METHOD_MAP[type as string]
+  if (!editor.value || !method) return
+  if (method !== 'pasteAsPlainText' && largeViewport.hasDocumentRange) {
+    showDocumentWarning(t('menu.edit.copy'), t('largeFile.formattedCopyLimit'))
+    return
   }
+  void editor.value[method]()
 }
 
 const insertImage = (src: unknown) => {
@@ -1938,7 +2010,7 @@ const scrollToAnchorElement = (element: unknown) => {
   }
 }
 
-interface ExportOptions {
+interface ExportOptions extends PdfCssOptions {
   type: string
   header?: unknown
   footer?: unknown
@@ -1965,24 +2037,27 @@ const handleExport = async (options: unknown) => {
   const muya = editor.value
   if (!muya) return
 
+  const editorTheme = type === 'pdf' && (!opts.theme || opts.theme === 'default')
+    ? capturePdfEditorTheme(!editorFontFamily.value || editorFontFamily.value === 'Open Sans')
+    : undefined
   editorStore.flushActiveEditor()
   const file = currentFile.value
   const draft = file?.largeFileEdits
   if (type === 'pdf' && file && draft !== undefined) {
     const { pageSize, pageSizeWidth, pageSizeHeight, isLandscape } = opts
-    const extraCss = await getCssForOptions(opts as unknown as PdfCssOptions)
+    const extraCss = await getCssForOptions(opts, !!editorTheme)
     if (currentFile.value?.id !== file.id) return
     const {
       cjkEmphasis, superSubScript, footnote, texMathGfm, texMathDollars, texMathSingleBackslash, texMathDoubleBackslash,
       highlightSyntax, inlineDiff, multilineBlockquote, githubAlerts, fancyLists, softNewlineAsSpace, codeFontFamily,
-      sequenceTheme, plantumlServer
+      sequenceTheme, plantumlServer, mermaidTheme, vegaTheme, fontSize, lineHeight, editorFontFamily, codeFontSize
     } = muya.options
     editorStore.EXPORT({
       type, pageOptions: { pageSize, pageSizeWidth, pageSizeHeight, isLandscape },
       bufferedPdf: {
         documentId: file.id, draft,
         options: {
-          printOptimization: true, extraCss, dir: props.textDirection,
+          printOptimization: true, extraCss, editorTheme, dir: props.textDirection,
           tocOptions: { tocTitle: opts.tocTitle, tocIncludeTopHeading: opts.tocIncludeTopHeading },
           header: (opts.header ?? null) as HeaderFooterPart | null,
           footer: (opts.footer ?? null) as HeaderFooterPart | null,
@@ -1991,7 +2066,7 @@ const handleExport = async (options: unknown) => {
         engineOptions: {
           cjkEmphasis, superSubScript, footnote, texMathGfm, texMathDollars, texMathSingleBackslash, texMathDoubleBackslash,
           highlightSyntax, inlineDiff, multilineBlockquote, githubAlerts, fancyLists, softNewlineAsSpace, codeFontFamily,
-          sequenceTheme, plantumlServer
+          sequenceTheme, plantumlServer, mermaidTheme, vegaTheme, fontSize, lineHeight, editorFontFamily, codeFontSize
         }
       }
     })
@@ -2013,7 +2088,8 @@ const handleExport = async (options: unknown) => {
     }
   }
   if (file?.id !== currentFile.value?.id) return
-  const extraCss = await getCssForOptions(opts as unknown as PdfCssOptions)
+  const extraCss = await getCssForOptions(opts, !!editorTheme)
+  if (file?.id !== currentFile.value?.id) return
   const tocOptions = {
     tocTitle: opts.tocTitle,
     tocIncludeTopHeading: opts.tocIncludeTopHeading
@@ -2064,6 +2140,7 @@ const handleExport = async (options: unknown) => {
           title: '',
           printOptimization: true,
           extraCss,
+          editorTheme,
           tocOptions,
           header,
           footer,
@@ -2582,6 +2659,7 @@ const flushActiveEditor = () => {
   if (props.suspended) return
   editor.value?.flush()
   largeViewport.flushMemory()
+  largeViewport.captureScrollPosition()
 }
 
 // The engine's `focus()` only sets the selection range; the contenteditable
@@ -2688,7 +2766,8 @@ onMounted(() => {
   Muya.use(ImageToolBar)
   Muya.use(InlineFormatToolbar, {
     keyboardShortcuts: false,
-    getShortcut: shortcuts.format
+    getShortcut: shortcuts.format,
+    showOnSelection: () => !props.formatToolbarExpanded
   })
   Muya.use(ParagraphFrontButton)
   Muya.use(ParagraphFrontMenu, { getShortcut: shortcuts.front })
@@ -2726,6 +2805,7 @@ onMounted(() => {
     compactCodeMaxLines: compactCodeMaxLines.value,
     wrapCodeBlocks: wrapCodeBlocks.value,
     codeBlockLineNumbers: codeBlockLineNumbers.value,
+    codeBlockSettings,
     listIndentation: listIndentation.value,
     frontmatterType: frontmatterType.value,
     cjkEmphasis: cjkEmphasis.value,
@@ -2743,6 +2823,7 @@ onMounted(() => {
     githubAlerts: githubAlerts.value,
     disableHtml: !isHtmlEnabled.value,
     softNewlineAsSpace: softNewlineAsSpace.value,
+    selectAllBehavior: selectAllBehavior.value,
     copyParagraphNewlines: copyParagraphNewlines.value,
     hideQuickInsertHint: hideQuickInsertHint.value,
     hideLinkPopup: hideLinkPopup.value,
@@ -2753,7 +2834,7 @@ onMounted(() => {
     spellcheckHideMarks: spellcheckerNoUnderline.value,
     clipboardFilePath: guessClipboardFilePath,
     // Read the OS clipboard's plain text for "Paste as Plain Text" (execCommand('paste') no longer fires).
-    clipboardText: () => window.electron.clipboard.readText(),
+    clipboardText: async() => (await readPasteText()) ?? '',
     clipboardWriteText: text => window.electron.clipboard.writeText(currentFile.value ? documentVideos(currentFile.value.id).externalText(text) : text),
     documentId: () => currentFile.value?.pathname || currentFile.value?.id || '',
     clipboardWriteImage: (data) => copyImageToClipboard(() => readImagePng(data.src), data),
@@ -2937,7 +3018,7 @@ onMounted(() => {
       largeViewport.edit(rendered)
       if (id === renderedDocumentId) {
         renderedMarkdown = rendered
-        if (largeViewport.viewportComplete) editorStore.UPDATE_TOC(editor.value.getTOC())
+        if (largeViewport.viewportComplete) editorStore.SYNC_TOC(editor.value.getTOC())
         else editorStore.UPDATE_BUFFERED_LOCAL_TOC(editor.value.getTOC())
       }
       return

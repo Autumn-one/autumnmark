@@ -137,6 +137,11 @@
     "enum": ["wysiwyg", "split"],
     "default": "wysiwyg"
   },
+  "showTopFormatToolbar": {
+    "description": "Editor--Enable the collapsible formatting toolbar above the document.",
+    "type": "boolean",
+    "default": true
+  },
   "splitSourcePosition": {
     "description": "Editor--Side of the Markdown source pane in split view.",
     "enum": ["left", "right"],
@@ -177,6 +182,45 @@
     "type": "string",
     "pattern": "^(?:$|[^\\s]+((-|\\s)*[^\\s])*)$",
     "default": "DejaVu Sans Mono"
+  },
+  "codeBlockTheme": {
+    "description": "Editor--Syntax highlighting theme for rendered code blocks",
+    "type": "string",
+    "enum": [
+      "auto",
+      "ayu-dark",
+      "ayu-light",
+      "ayu-mirage",
+      "catppuccin-latte",
+      "catppuccin-mocha",
+      "cyberdream",
+      "dark",
+      "dracula",
+      "everforest-dark",
+      "everforest-light",
+      "graphite",
+      "gruvbox-dark",
+      "gruvbox-light",
+      "horizon-dark",
+      "kanagawa",
+      "monokai-pro",
+      "nightfox",
+      "nord",
+      "one-dark",
+      "oxocarbon-dark",
+      "palenight",
+      "rose-pine",
+      "rose-pine-dawn",
+      "rose-pine-moon",
+      "solarized-dark",
+      "solarized-light",
+      "synthwave-84",
+      "tokyo-night",
+      "tokyo-night-light",
+      "tokyo-night-storm",
+      "ulysses"
+    ],
+    "default": "auto"
   },
   "codeBlockLineNumbers": {
     "description": "Editor--Whether to show the line numbers",
@@ -284,6 +328,11 @@
     "description": "Editor--Whether to automatically check related task.",
     "type": "boolean",
     "default": false
+  },
+  "selectAllBehavior": {
+    "description": "Editor--Selection scope when using Select All in the visual editor.",
+    "enum": ["progressive", "document"],
+    "default": "document"
   },
   "copyParagraphNewlines": {
     "description": "Editor--Paragraph newline separation when copying text.",
@@ -493,7 +542,12 @@
     "default": true
   },
   "restoreViewState": {
-    "description": "General--Restore document reading positions on startup.",
+    "description": "General--Restore document selections and outline folding on startup.",
+    "type": "boolean",
+    "default": true
+  },
+  "rememberDocumentScrollPosition": {
+    "description": "General--Remember the last scroll position when reopening a document.",
     "type": "boolean",
     "default": true
   },
