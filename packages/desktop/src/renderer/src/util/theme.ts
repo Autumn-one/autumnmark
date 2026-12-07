@@ -11,6 +11,7 @@ import { isLinux } from './index'
 import { themeBaseId } from 'common/theme'
 import { localThemeList, type LocalTheme } from '@shared/localTheme'
 import { localThemeCss } from '@shared/themeOverrides'
+import type { Editor } from '@/codeMirror'
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const ORIGINAL_THEME = '#409EFF'
@@ -45,19 +46,8 @@ export const addThemeStyle = (id: string, library?: LocalTheme[]): LocalTheme | 
     document.body.classList.add('dark')
   }
 
-  const cm = document.querySelector('.CodeMirror')
-  if (cm) {
-    cm.classList.remove('cm-s-default')
-    cm.classList.remove('cm-s-one-dark')
-    cm.classList.remove('cm-s-railscasts')
-    if (isCmOneDark) {
-      cm.classList.add('cm-s-one-dark')
-    } else if (isCmRailscasts) {
-      cm.classList.add('cm-s-railscasts')
-    } else {
-      cm.classList.add('cm-s-default')
-    }
-  }
+  const source = document.querySelector<HTMLElement & { CodeMirror?: Editor }>('.source-code .CodeMirror')
+  source?.CodeMirror?.setOption('theme', isCmOneDark ? 'one-dark' : isCmRailscasts ? 'railscasts' : 'default')
   return custom
 }
 

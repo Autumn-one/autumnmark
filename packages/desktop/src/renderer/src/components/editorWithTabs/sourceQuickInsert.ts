@@ -1,4 +1,4 @@
-import type CodeMirror from 'codemirror'
+import type * as CodeMirror from '@/codeMirror'
 import { Muya, ParagraphQuickInsertMenu, TableChessboard, type IMuyaOptions } from '@muyajs/core'
 import { replaceBlockByLabel } from '@muyajs/core/block/blockTransforms'
 import { checkQuickInsert, inlineBlankQuery } from '@muyajs/core/ui/paragraphQuickInsertMenu/index'

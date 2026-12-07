@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Locator, Page } from 'playwright'
-import type CodeMirror from 'codemirror'
+import type * as CodeMirror from '@/codeMirror'
 import { readFile } from 'node:fs/promises'
 import {
   clickMenuById,

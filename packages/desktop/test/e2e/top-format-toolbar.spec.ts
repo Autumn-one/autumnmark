@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Muya } from '@muyajs/core'
-import type CodeMirror from 'codemirror'
+import type * as CodeMirror from '@/codeMirror'
 import type { ElectronApplication, Locator, Page } from 'playwright'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -418,7 +418,7 @@ test('centers the split-view toolbar arrow and applies commands to the source', 
     await expect(fontList(page)).toBeVisible()
     await expect(source.locator('.CodeMirror-selected')).toBeVisible()
     await family.press('Escape')
-    await expect(source.locator('.CodeMirror textarea')).toBeFocused()
+    await expect(source.locator('.CodeMirror .cm-content')).toBeFocused()
     await expect(source.locator('.CodeMirror-selected')).toBeVisible()
     const blockType = toolbar(page).getByRole('combobox', { name: 'Block type' })
     await blockType.selectOption('heading 2')

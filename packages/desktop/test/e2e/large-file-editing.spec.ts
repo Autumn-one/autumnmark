@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication } from 'playwright'
 import type { Muya } from '@muyajs/core'
-import type CodeMirror from 'codemirror'
+import type * as CodeMirror from '@/codeMirror'
 import {
   LARGE_FILE_CLIPBOARD_MAX_UNITS, LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_SCAN_PAGES, type LargeFileDraft
 } from '../../src/shared/largeFile'
@@ -268,7 +268,7 @@ test('the full-file scrollbar keeps its position and the same large file switche
       const source = page.locator('.source-code .CodeMirror')
       const preview = page.getByRole('region', { name: 'Markdown preview' })
       await expect(preview.locator('h1').filter({ hasText: 'Tail marker' })).toBeInViewport()
-      await source.locator('textarea').focus()
+      await source.locator('.cm-content').focus()
       const shortcut = process.platform === 'darwin' ? 'Meta' : 'Control'
       await page.keyboard.press(`${shortcut}+Home`)
       await expect(preview.locator('h1').filter({ hasText: 'Beginning' })).toBeInViewport()
