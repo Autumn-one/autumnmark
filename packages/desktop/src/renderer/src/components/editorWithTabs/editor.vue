@@ -10,9 +10,9 @@
     @cut.capture="handleBufferedClipboard"
     @paste.capture="handleBufferedClipboard"
     @pointerdown.capture="handleBufferedPointerDown"
-    @wheel.capture.passive="largeViewport.onWheel($event)"
-    @compositionstart.capture="largeViewport.composition(true)"
-    @compositionend.capture="largeViewport.composition(false, $event.data)"
+    @wheel.capture.passive="handleEditorWheel"
+    @compositionstart.capture="handleEditorComposition($event, true)"
+    @compositionend.capture="handleEditorComposition($event, false)"
     @contextmenu="showDocumentBackgroundMenu"
   >
     <div
@@ -183,6 +183,7 @@ import { findActiveHeadingSlug, type HeadingPosition } from '@/util/findActiveHe
 import type { BeginOutlineMove } from '@/util/outlineMove'
 import type { HeadingLinkRequest } from '@/util/headingLinks'
 import { applyToolbarAction, readToolbarState, type ToolbarAction } from './formatToolbarCommands'
+import { attachCodeBlockEditor } from '@/codeMirror/inlineEdit'
 import { addCommonStyle, setEditorWidth } from '@/util/theme'
 import { codeBlockSettings } from '@/util/codeBlockTheme'
 import { isDarkThemeId, resolveMermaidTheme } from 'common/theme'
@@ -321,6 +322,7 @@ const typewriter = computed(() => typewriterPreference.value && !currentFile.val
 const focus = computed(() => focusPreference.value && !currentFile.value?.readOnly)
 let loadingContent = false
 let releaseViewState: (() => void) | undefined
+let codeBlockEditor: ReturnType<typeof attachCodeBlockEditor> | undefined
 let renderedDocumentId: string | null = null
 let lastWysiwygDocumentId: string | null = null
 let renderedMarkdown = ''
@@ -477,18 +479,32 @@ watch(() => preferencesStore.editorLayout, () => {
   if (sourceCode.value) largeViewport.setSourceMode(true, true)
 })
 
+function isCodeBlockEditorEvent(event: Event): boolean {
+  return event.target instanceof Node && !!codeBlockEditor?.contains(event.target)
+}
+
+function isBufferedEditorEvent(event: Event): boolean {
+  return event.target instanceof Node && !!editor.value?.domNode.contains(event.target) && !isCodeBlockEditorEvent(event)
+}
+
 function handleEditorKeydown(event: KeyboardEvent): void {
-  if (event.target instanceof Node && editor.value?.domNode.contains(event.target)) largeViewport.keydown(event)
+  if (isBufferedEditorEvent(event)) largeViewport.keydown(event)
   if (!event.defaultPrevented) activateDrawingByKey(event)
 }
 function handleBufferedInput(event: InputEvent): void {
-  if (event.target instanceof Node && editor.value?.domNode.contains(event.target)) largeViewport.beforeInput(event)
+  if (isBufferedEditorEvent(event)) largeViewport.beforeInput(event)
 }
 function handleBufferedClipboard(event: ClipboardEvent): void {
-  if (event.target instanceof Node && editor.value?.domNode.contains(event.target)) largeViewport.clipboard(event)
+  if (isBufferedEditorEvent(event)) largeViewport.clipboard(event)
 }
 function handleBufferedPointerDown(event: PointerEvent): void {
-  if (event.target instanceof Node && editor.value?.domNode.contains(event.target)) largeViewport.pointerDown(event)
+  if (isBufferedEditorEvent(event)) largeViewport.pointerDown(event)
+}
+function handleEditorWheel(event: WheelEvent): void {
+  if (!isCodeBlockEditorEvent(event)) largeViewport.onWheel(event)
+}
+function handleEditorComposition(event: CompositionEvent, active: boolean): void {
+  if (!isCodeBlockEditorEvent(event)) largeViewport.composition(active, active ? undefined : event.data)
 }
 const handleBufferedPointerMove = (event: PointerEvent) => largeViewport.pointerMove(event)
 const handleBufferedPointerUp = (event: PointerEvent) => largeViewport.pointerUp(event)
@@ -934,6 +950,7 @@ watch(focus, (value) => {
 watch(sourceCode, (isSource) => {
   const windowId = window.marktext?.env?.windowId ?? -1
   if (isSource) {
+    codeBlockEditor?.close()
     window.electron.ipcRenderer.send('mt::set-editor-format-menus-enabled', windowId, false)
     return
   }
@@ -1646,6 +1663,10 @@ const handleUndo = () => {
     return
   }
 
+  if (codeBlockEditor?.hasFocus()) {
+    codeBlockEditor.undo()
+    return
+  }
   if (largeViewport.active) {
     largeViewport.undo()
   } else if (editor.value) {
@@ -1658,6 +1679,10 @@ const handleRedo = () => {
     return
   }
 
+  if (codeBlockEditor?.hasFocus()) {
+    codeBlockEditor.redo()
+    return
+  }
   if (largeViewport.active) {
     largeViewport.undo(true)
   } else if (editor.value) {
@@ -1667,6 +1692,10 @@ const handleRedo = () => {
 
 const handleSelectAll = () => {
   if (isRenderedViewportHidden.value) return
+  if (codeBlockEditor?.hasFocus()) {
+    codeBlockEditor.selectAll()
+    return
+  }
 
   const focused = document.activeElement
   if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
@@ -2912,6 +2941,7 @@ onMounted(() => {
   muya.setViewportSuspended(isRenderedViewportHidden.value)
   muya.init({ focus: editorStore.TAKE_OPEN_INTENT(currentFile.value?.pathname) !== false })
   editor.value = muya
+  codeBlockEditor = attachCodeBlockEditor(muya)
   muya.on('video-import-error', () => {
     void notice.notify({ title: t('video.invalid'), type: 'error' })
   })
@@ -2920,7 +2950,10 @@ onMounted(() => {
   })
   muya.on('reading-context-menu', showReadingContextMenu)
   document.addEventListener('selectionchange', readingSelectionChanged)
-  registerDocumentView((value) => muya.setReadOnly(value))
+  registerDocumentView((value) => {
+    if (value) codeBlockEditor?.close()
+    muya.setReadOnly(value)
+  })
   // The first document's content is set via constructor options, so no
   // `file-loaded` / `setMarkdownToEditor` runs for it — seed its TOC here.
   if (!deferredWysiwyg) editorStore.UPDATE_TOC(muya.getTOC())
@@ -3189,6 +3222,7 @@ onBeforeUnmount(() => {
   prewarmScheduler?.dispose()
   prewarmScheduler = null
   releaseViewState?.()
+  codeBlockEditor?.dispose()
   registerDocumentView(null)
   document.removeEventListener('selectionchange', readingSelectionChanged)
   bus.off('file-loaded', setMarkdownToEditor)
@@ -3254,6 +3288,39 @@ onBeforeUnmount(() => {
 </script>
 
 <style>
+.cm-inline-block {
+  width: 100%;
+  color: inherit;
+  white-space: normal;
+}
+
+.cm-inline-block .cm-scroller {
+  max-height: 360px;
+  overflow: auto;
+  font-family: inherit;
+}
+
+.cm-inline-block-controls {
+  display: flex;
+  justify-content: end;
+  gap: 6px;
+  padding-block: 4px;
+}
+
+.cm-inline-block-controls button {
+  padding: 3px 7px;
+  color: inherit;
+  font: inherit;
+  background: var(--floatHoverColor);
+  border: 1px solid var(--floatBorderColor);
+  border-radius: 4px;
+}
+
+.cm-inline-block-active > .mu-line-numbers-rows,
+.cm-inline-block-active .mu-codeblock-content[hidden] {
+  display: none;
+}
+
 .editor-wrapper {
   height: 100%;
   position: relative;
