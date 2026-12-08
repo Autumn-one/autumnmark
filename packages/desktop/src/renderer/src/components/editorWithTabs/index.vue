@@ -31,7 +31,7 @@
         <editor
           v-show="!currentDrawing"
           ref="renderedEditor"
-          :inert="currentDrawing || undefined"
+          :inert="currentDrawing || sourceCode || undefined"
           :suspended="currentDrawing"
           :format-toolbar-expanded="formatToolbarActive"
           :image-menu-item="imageMenuItem"
@@ -356,7 +356,8 @@ function showLargeFileSource(view: LargeFileSourceWindow): void {
   void nextTick(() => {
     if (view !== activeSourceWindow.value || !props.sourceCode) return
     showLargeFileMounted(view.documentId)
-    if (view.focus) sourceEditor.value?.focusBufferedWindow(view)
+    // The source viewport can take DOM focus once document opening releases inert.
+    if (view.focus && !documentBody.value?.inert) sourceEditor.value?.focusBufferedWindow(view)
   })
 }
 

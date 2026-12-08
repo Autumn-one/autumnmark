@@ -1103,11 +1103,7 @@ function sourceReadOnly() {
 }
 
 function focusBufferedWindow(view: LargeFileSourceWindow): void {
-  // Chromium can still reject focus while it updates inert and the editor layout.
-  requestAnimationFrame(() => {
-    const cm = editor.value
-    if (cm && loadedLargeFile === view && !cm.getWrapperElement().closest('[inert]')) cm.focus()
-  })
+  if (loadedLargeFile === view) editor.value?.focus()
 }
 
 function restoreLargeFileScroll(cm: CodeMirror.Editor, view: LargeFileSourceWindow): void {
