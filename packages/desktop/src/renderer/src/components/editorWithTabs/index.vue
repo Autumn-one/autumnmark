@@ -356,8 +356,7 @@ function showLargeFileSource(view: LargeFileSourceWindow): void {
   void nextTick(() => {
     if (view !== activeSourceWindow.value || !props.sourceCode) return
     showLargeFileMounted(view.documentId)
-    // The source viewport can take DOM focus once document opening releases inert.
-    if (view.focus && !documentBody.value?.inert) sourceEditor.value?.focusBufferedWindow(view)
+    if (view.focus) sourceEditor.value?.focusBufferedWindow(view)
   })
 }
 

@@ -93,7 +93,8 @@ test('the CSS inspector docks beside the studio and selects live preview HTML', 
     await studio.getByRole('button', { name: 'CSS source' }).click()
     const input = studio.getByRole('textbox', { name: 'CSS source' })
     await input.focus()
-    await studio.keyboard.insertText(layout)
+    const headingRule = layout.replace('47px;', '47px; padding-inline-end: 24px;')
+    await studio.keyboard.insertText(headingRule)
     const width = await studio.evaluate(() => innerWidth)
     const inspector = studio.getByRole('button', { name: 'Inspect element', exact: true })
     await inspector.click()
@@ -171,14 +172,15 @@ test('Elements tree selections add or focus a rule in the writable theme CSS', a
     const selector = studio.getByRole('combobox', { name: 'Selector', exact: true })
     await expect(studio.locator('main.inspecting')).toBeVisible()
     const heading = preview.locator('h2.mu-atx-heading')
-    await expect(heading).toHaveCSS('margin-top', '47px')
-    await heading.click()
+    await expect(heading).toHaveCSS('padding-inline-end', '24px')
+    const paddingPoint = await heading.evaluate(element => ({ x: element.clientWidth - 12, y: element.clientHeight / 2 }))
+    await heading.click({ position: paddingPoint })
     await expect(selector).toHaveValue('.mu-atx-heading')
     const locate = studio.getByRole('button', { name: 'Go to rule' })
     await locate.click()
     await expect(input).toBeFocused()
     await studio.keyboard.insertText('padding: 12px; ')
-    await expect(studio.locator('.css-source .CodeMirror-code')).toContainText(layout.replace('margin-top', 'padding: 12px; margin-top'))
+    await expect(studio.locator('.css-source .CodeMirror-code')).toContainText(headingRule.replace('margin-top', 'padding: 12px; margin-top'))
 
     function paragraphInTree(): { x: number; y: number } | null {
       const roots: Array<Document | ShadowRoot> = [document]
