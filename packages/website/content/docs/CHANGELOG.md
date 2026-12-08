@@ -1,3 +1,8 @@
+## AutumnMark 0.25.33
+
+- Make paragraph handles and preview tools follow the pointer more quickly as it moves between blocks.
+- Highlight title-bar menu buttons on mouse press, before opening the menu on release.
+
 ## AutumnMark 0.25.32
 
 - Keep consecutive empty paragraphs at the beginning and end of documents and in entirely blank files when saving, reopening, or switching editor modes.
