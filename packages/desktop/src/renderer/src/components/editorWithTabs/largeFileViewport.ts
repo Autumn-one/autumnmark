@@ -821,9 +821,10 @@ export class LargeFileViewport {
     if (previousEdit) previousEdit.typing = undefined
     const anchor = this._captureAnchor()
     const enteringSource = source && !this._source
-    const transferFocus = this._source
+    // The source editor mounts while the document is inert, so autofocus waits for the viewport.
+    const transferFocus = enteringSource || (this._source
       ? !!this.port.sourceScroller()?.contains(document.activeElement)
-      : !!this.port.editor()?.hasFocus()
+      : !!this.port.editor()?.hasFocus())
     const followingEnd = this._atEnd && !!this._endLayout
     const cursor = enteringSource ? this.port.editor()?.getCursorOffset() : undefined
     const renderedAnchor = cursor?.anchor && this._renderedPosition(cursor.anchor)
