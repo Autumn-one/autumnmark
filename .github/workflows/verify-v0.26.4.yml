@@ -1,0 +1,209 @@
+name: Verify AutumnMark v0.26.4
+
+on:
+  push:
+    branches: [test/verify-v0.26.4]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify the release commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: d116b3e65216448f4d3fd71b086a34113df9464e
+
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24.14.1'
+          build-ced: 'true'
+
+      - name: Check desktop code and run unit tests
+        run: pnpm check && pnpm test:unit
+
+  windows:
+    name: Verify Windows portable and installed upgrades
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: d116b3e65216448f4d3fd71b086a34113df9464e
+
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24.14.1'
+          desktop-only: 'true'
+
+      - name: Run Windows portable updater tests
+        run: pnpm -C packages/desktop exec vitest run test/unit/specs/portable-updates.spec.ts
+
+      - name: Exercise NSIS upgrades from the old uninstaller
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $fixture = [IO.Directory]::CreateTempSubdirectory('autumnmark-nsis-fix-').FullName
+          $script = Join-Path $fixture 'verify-installer.cjs'
+          @'
+          const assert = require('node:assert/strict')
+          const fs = require('node:fs')
+          const path = require('node:path')
+          const cp = require('node:child_process')
+          const { randomUUID } = require('node:crypto')
+
+          const root = fs.realpathSync(process.cwd())
+          assert.match(path.basename(root), /^autumnmark-nsis-fix-/)
+          const repo = process.env.GITHUB_WORKSPACE
+          const project = fs.mkdtempSync(path.join(root, 'upgrade-fixture-'))
+          const output = path.join(project, 'output')
+          const payload = path.join(project, 'payload')
+          const build = path.join(project, 'build')
+          const id = randomUUID()
+          const shortId = id.slice(0, 8)
+          const application = 'autumnmark-profile-fixture'
+          const product = 'AutumnMark Profile Test ' + shortId
+          const installDir = path.join(project, 'installed app [用户]')
+          const backupDir = installDir + '.autumnmark-user-data-backup'
+          const portableProfile = path.join(installDir, 'autumnmark-user-data')
+          const file = path.join(portableProfile, 'recovery', 'draft.json')
+          const currentVersion = path.join(installDir, 'installed-version.txt')
+          const oldVersion = '1.0.0'
+          const newVersion = '1.0.1'
+          const draft = '{"saved":"a portable recovery draft"}'
+          const builder = path.join(repo, 'packages', 'desktop', 'node_modules', 'electron-builder', 'cli.js')
+          const installedManifest = path.join(path.dirname(builder), 'package.json')
+          const builderRequire = require('node:module').createRequire(installedManifest)
+          const template = path.join(path.dirname(builderRequire.resolve('app-builder-lib/package.json')), 'templates', 'nsis', 'include', 'installUtil.nsh')
+          assert.match(fs.readFileSync(template, 'utf8'), /!insertmacro customBeforeUninstallOldVersion "\$installationDir"/)
+
+          for (const folder of [payload, output, build]) fs.mkdirSync(folder, { recursive: true })
+          fs.mkdirSync(path.join(payload, 'resources'))
+          fs.copyFileSync(path.join(process.env.SystemRoot, 'System32', 'whoami.exe'), path.join(payload, application + '.exe'))
+          const include = path.join(build, 'fixture.nsh')
+          const source = fs.readFileSync(path.join(repo, 'packages', 'desktop', 'build', 'windows', 'installer.nsh'), 'utf8')
+            .replace('"AutumnMark.Document"', '"AutumnMark.ProfileTest.' + shortId + '"')
+            .replace(/"\.(md|markdown|mmd|mdown|mdtxt|mdtext|mdx)"/g, (_match, extension) => '".' + shortId + '-fixture-' + extension + '"')
+          fs.writeFileSync(include, source)
+
+          function packageInstaller(version, withCustomInstaller) {
+            fs.writeFileSync(path.join(payload, 'installed-version.txt'), version)
+            fs.writeFileSync(path.join(project, 'package.json'), JSON.stringify({
+              name: 'autumnmark-profile-fixture-' + shortId, description: 'Local NSIS fixture', author: 'Local testing', version
+            }))
+            const nsis = {
+              guid: id,
+              artifactName: 'fixture-' + '$' + '{version}-setup.exe',
+              oneClick: false, perMachine: false, allowElevation: false, allowToChangeInstallationDirectory: true,
+              createDesktopShortcut: false, createStartMenuShortcut: false, runAfterFinish: false, packElevateHelper: false
+            }
+            if (withCustomInstaller) nsis.include = include
+            const config = path.join(project, 'builder.json')
+            fs.writeFileSync(config, JSON.stringify({
+              appId: 'org.local.autumnmark.fixture.' + id, productName: product, electronVersion: '45.0.0',
+              npmRebuild: false, directories: { output, buildResources: build },
+              win: { target: ['nsis'], executableName: application, signAndEditExecutable: false }, nsis
+            }))
+            cp.execFileSync(process.execPath, [builder, 'build', '--win', 'nsis', '--x64', '--prepackaged', payload,
+              '--projectDir', project, '--config', config, '--publish', 'never'], { cwd: project, windowsHide: true, stdio: 'inherit', timeout: 90000 })
+            return path.join(output, 'fixture-' + version + '-setup.exe')
+          }
+
+          function validateInstallPath() {
+            assert.equal(path.dirname(installDir), fs.realpathSync(project))
+            assert.equal(path.basename(installDir), 'installed app [用户]')
+            if (fs.existsSync(installDir)) {
+              assert.equal(fs.realpathSync(installDir).toLowerCase(), installDir.toLowerCase())
+              assert.ok(!fs.lstatSync(installDir).isSymbolicLink())
+            }
+          }
+          function run(exe, args, expectedExit = 0) {
+            validateInstallPath()
+            assert.ok(exe.startsWith(project + path.sep))
+            const result = cp.spawnSync(exe, args, {
+              cwd: project, windowsHide: true, windowsVerbatimArguments: true, timeout: 45000, stdio: 'inherit'
+            })
+            if (result.error) throw result.error
+            assert.equal(result.status, expectedExit, path.basename(exe))
+          }
+          function install(exe, updated, expectedExit) {
+            const args = ['/S', '/currentuser']
+            if (updated) args.push('--updated')
+            args.push('/D=' + installDir)
+            run(exe, args, expectedExit)
+          }
+          function uninstallIfPresent() {
+            if (!fs.existsSync(installDir)) return
+            const basename = fs.readdirSync(installDir).find(name => /^Uninstall .+\.exe$/i.test(name))
+            if (!basename) return
+            run(path.join(installDir, basename), ['/S', '/currentuser'])
+            const until = Date.now() + 15000
+            while (fs.existsSync(path.join(installDir, basename)) && Date.now() < until) {
+              Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100)
+            }
+            assert.ok(!fs.existsSync(path.join(installDir, basename)), 'Fixture uninstall still pending')
+          }
+          function checkProfile() {
+            validateInstallPath()
+            assert.equal(fs.readFileSync(path.join(portableProfile, 'preferences.json'), 'utf8'), '{}')
+            assert.equal(fs.readFileSync(file, 'utf8'), draft)
+            assert.ok(!fs.existsSync(backupDir), 'Successful upgrade left a backup in place')
+          }
+          function moveFixtureProfile(from, to) {
+            validateInstallPath()
+            assert.ok([backupDir, portableProfile, path.join(project, 'isolated-conflict')].includes(from))
+            assert.ok([backupDir, portableProfile, path.join(project, 'isolated-conflict')].includes(to))
+            assert.equal(fs.realpathSync(from).toLowerCase(), from.toLowerCase())
+            assert.ok(!fs.existsSync(to))
+            fs.renameSync(from, to)
+          }
+
+          const oldInstaller = packageInstaller(oldVersion, false)
+          const newInstaller = packageInstaller(newVersion, true)
+
+          try {
+            install(oldInstaller, false)
+            assert.equal(fs.readFileSync(currentVersion, 'utf8'), oldVersion)
+            fs.mkdirSync(path.dirname(file), { recursive: true })
+            fs.writeFileSync(file, draft)
+            fs.writeFileSync(path.join(portableProfile, 'preferences.json'), '{}')
+            install(newInstaller, true)
+            assert.equal(fs.readFileSync(currentVersion, 'utf8'), newVersion)
+            checkProfile()
+            assert.equal(fs.readFileSync(path.join(installDir, 'resources', 'nsis-installed'), 'utf8'), 'NSIS')
+            console.log('PASS: new installer preserved the profile through the old stock uninstaller.')
+
+            install(newInstaller, false)
+            checkProfile()
+            console.log('PASS: manual setup without --updated also preserved the profile.')
+
+            fs.mkdirSync(backupDir)
+            const collision = path.join(backupDir, 'conflict-marker')
+            fs.writeFileSync(collision, 'previous profile backup')
+            install(newInstaller, true, 2)
+            assert.equal(fs.readFileSync(file, 'utf8'), draft)
+            assert.equal(fs.readFileSync(collision, 'utf8'), 'previous profile backup')
+            moveFixtureProfile(backupDir, path.join(project, 'isolated-conflict'))
+            console.log('PASS: a conflicting backup stopped the upgrade with both sets of data intact.')
+
+            moveFixtureProfile(portableProfile, backupDir)
+            uninstallIfPresent()
+            assert.ok(fs.existsSync(path.join(backupDir, 'recovery', 'draft.json')))
+            assert.ok(!fs.existsSync(portableProfile))
+            install(newInstaller, false)
+            checkProfile()
+            console.log('PASS: reinstall recovered an interrupted upgrade after the old installation registry entry was gone.')
+          } finally {
+            uninstallIfPresent()
+          }
+          '@ | Set-Content -LiteralPath $script -Encoding utf8
+          Push-Location -LiteralPath $fixture
+          try {
+            node $script
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Pop-Location
+          }
