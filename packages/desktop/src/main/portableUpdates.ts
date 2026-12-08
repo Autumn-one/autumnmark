@@ -26,10 +26,14 @@ export interface PortableDownload {
 
 const execFileAsync = promisify(execFile)
 
-export async function checkPortableUpdate(isNewer: (version: string) => boolean): Promise<PortableRelease | null> {
+export async function checkPortableUpdate(
+  isNewer: (version: string) => boolean,
+  signal?: AbortSignal
+): Promise<PortableRelease | null> {
+  const timeout = AbortSignal.timeout(30_000)
   const response = await net.fetch(`${GITHUB_REPO_URL}/releases/latest/download/SHA256SUMS.txt`, {
     credentials: 'omit',
-    signal: AbortSignal.timeout(30_000)
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout
   })
   if (!response.ok) throw new Error(`Release checksums returned HTTP ${response.status}`)
 
@@ -42,13 +46,16 @@ export async function checkPortableUpdate(isNewer: (version: string) => boolean)
 
 export async function downloadPortableUpdate(
   release: PortableRelease,
-  report: (progress: UpdateProgress) => void
+  report: (progress: UpdateProgress) => void,
+  cancellation?: AbortSignal
 ): Promise<PortableDownload> {
   const directory = await mkdtemp(path.join(app.getPath('temp'), 'autumnmark-download-'))
   const archivePath = path.join(directory, release.archive)
   try {
     const url = `${GITHUB_REPO_URL}/releases/download/v${release.version}/${release.archive}`
-    const response = await net.fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(60 * 60_000) })
+    const timeout = AbortSignal.timeout(60 * 60_000)
+    const signal = cancellation ? AbortSignal.any([cancellation, timeout]) : timeout
+    const response = await net.fetch(url, { credentials: 'omit', signal })
     if (!response.ok || !response.body) throw new Error(`Portable ZIP returned HTTP ${response.status}`)
 
     const total = Number(response.headers.get('content-length')) || 0
@@ -71,7 +78,7 @@ export async function downloadPortableUpdate(
         callback(null, chunk)
       }
     })
-    await pipeline(response.body, track, createWriteStream(archivePath, { flags: 'wx' }))
+    await pipeline(response.body, track, createWriteStream(archivePath, { flags: 'wx' }), { signal })
     if (hash.digest('hex') !== release.checksum) throw new Error('Portable ZIP checksum mismatch')
     return { directory, archivePath }
   } catch (error) {

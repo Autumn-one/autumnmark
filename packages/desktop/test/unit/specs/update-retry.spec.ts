@@ -1,11 +1,13 @@
 import { EventEmitter } from 'node:events'
 import { app, ipcMain, type BrowserWindow } from 'electron'
+import type { UserPreferences, UserPreferencesPatch } from '@shared/types/preferences'
 import type * as DesktopUpdates from '../../../src/main/updates'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { updater, portable, isUpdatable, quit } = vi.hoisted(() => ({
+const { updater, portable, isUpdatable, quit, handle } = vi.hoisted(() => ({
   isUpdatable: vi.fn(),
   quit: vi.fn(),
+  handle: vi.fn(),
   portable: {
     isUpdatable: vi.fn(),
     check: vi.fn(),
@@ -26,7 +28,7 @@ const { updater, portable, isUpdatable, quit } = vi.hoisted(() => ({
 vi.mock('electron-updater', () => ({ autoUpdater: updater }))
 vi.mock('electron', async() => {
   const { EventEmitter } = await import('node:events')
-  return { app: Object.assign(new EventEmitter(), { quit }), ipcMain: new EventEmitter(), BrowserWindow: {} }
+  return { app: Object.assign(new EventEmitter(), { quit }), ipcMain: Object.assign(new EventEmitter(), { handle }), BrowserWindow: {} }
 })
 vi.mock('electron-log', () => ({ default: { warn: vi.fn() } }))
 vi.mock('../../../src/main/utils/isUpdatable', () => ({
@@ -48,6 +50,22 @@ const available = (version: string) => ({ isUpdateAvailable: true, updateInfo: {
 const listen = (): void => { ipcMain.emit('mt::update-listen', { sender }) }
 let updates: typeof DesktopUpdates
 const updaterEvents = new EventEmitter()
+const savedPreferences = { automaticUpdates: true, ignoredUpdateVersion: '' }
+const preferences = {
+  getItem: <T>(key: string): T => savedPreferences[key as keyof typeof savedPreferences] as T,
+  update: vi.fn<Parameters<typeof DesktopUpdates.startAutomaticUpdateChecks>[1]['update']>()
+}
+const startAutomatic = (getWindow = (): BrowserWindow | null => win): void => {
+  updates.startAutomaticUpdateChecks(getWindow, preferences)
+}
+const updatePreferences = (patch: UserPreferencesPatch): void => {
+  Object.assign(savedPreferences, patch)
+  ipcMain.emit('broadcast-preferences-changed', patch)
+}
+const invokeIgnore = (version: string): unknown => {
+  const call = handle.mock.calls.find(([channel]) => channel === 'mt::update-ignore')
+  return call?.[1]({ sender }, version)
+}
 
 describe('desktop updates', () => {
   beforeEach(async() => {
@@ -62,6 +80,11 @@ describe('desktop updates', () => {
     portable.isUpdatable.mockReturnValue(false)
     updater.checkForUpdates.mockResolvedValue({ isUpdateAvailable: false })
     updater.downloadUpdate.mockResolvedValue([])
+    Object.assign(savedPreferences, { automaticUpdates: true, ignoredUpdateVersion: '' })
+    preferences.update.mockImplementation(patch => {
+      updatePreferences(patch as UserPreferencesPatch)
+      return { status: 'persisted', preferences: savedPreferences as UserPreferences }
+    })
     updates = await import('../../../src/main/updates')
     listen()
     send.mockClear()
@@ -81,8 +104,8 @@ describe('desktop updates', () => {
 
   it('retries silent checks on the timer, stopping on quit', async() => {
     updater.checkForUpdates.mockRejectedValueOnce(new Error('offline'))
-    updates.startAutomaticUpdateChecks(() => win)
-    updates.startAutomaticUpdateChecks(() => win)
+    startAutomatic()
+    startAutomatic()
     await vi.advanceTimersByTimeAsync(interval)
     expect(updater.checkForUpdates).toHaveBeenCalledTimes(2)
     expect(send.mock.calls.some(call => call[2] === true)).toBe(false)
@@ -93,14 +116,14 @@ describe('desktop updates', () => {
 
   it('skips scheduled checks on unsupported installations', async() => {
     isUpdatable.mockReturnValue(false)
-    updates.startAutomaticUpdateChecks(() => win)
+    startAutomatic()
     await vi.advanceTimersByTimeAsync(interval)
     expect(updater.checkForUpdates).not.toHaveBeenCalled()
   })
 
   it('shows an ongoing check immediately and allows retry after a network error', async() => {
     updater.checkForUpdates.mockRejectedValueOnce(new Error('offline'))
-    updates.startAutomaticUpdateChecks(() => win)
+    startAutomatic()
     updates.checkUpdates(win)
     expect(send).toHaveBeenCalledWith('mt::update-state', { phase: 'checking' }, true)
     await vi.advanceTimersByTimeAsync(0)
@@ -114,7 +137,7 @@ describe('desktop updates', () => {
   it('shares live progress with manual checks and newly opened windows', async() => {
     updater.checkForUpdates.mockResolvedValue(available('1.1'))
     updater.downloadUpdate.mockImplementation(() => new Promise(resolve => setTimeout(resolve, interval + 1)))
-    updates.startAutomaticUpdateChecks(() => win)
+    startAutomatic()
     await vi.advanceTimersByTimeAsync(0)
     expect(updater.downloadUpdate).toHaveBeenCalledOnce()
     expect(send.mock.calls.some(call => call[2] === true)).toBe(false)
@@ -138,7 +161,7 @@ describe('desktop updates', () => {
   it('offers a prefetched version once, even when the renderer starts after the download', async() => {
     sender.emit('destroyed')
     updater.checkForUpdates.mockResolvedValue(available('1.2'))
-    updates.startAutomaticUpdateChecks(() => null)
+    startAutomatic(() => null)
     await vi.advanceTimersByTimeAsync(0)
     listen()
     expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version: '1.2' }, true)
@@ -189,7 +212,7 @@ describe('desktop updates', () => {
     })
     portable.prepare.mockResolvedValue({ cancel, apply })
 
-    updates.startAutomaticUpdateChecks(() => win)
+    startAutomatic()
     await vi.advanceTimersByTimeAsync(0)
     expect(send).toHaveBeenCalledWith('mt::update-state', { phase: 'downloading', version: release.version, progress })
     expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version: release.version }, true)
@@ -211,5 +234,143 @@ describe('desktop updates', () => {
     expect(apply).toHaveBeenCalledOnce()
     expect(portable.discard).toHaveBeenCalledWith(download.directory)
     expect(updater.quitAndInstall).not.toHaveBeenCalled()
+  })
+
+  it('starts with the persisted automatic update preference and reacts to subsequent changes', async() => {
+    savedPreferences.automaticUpdates = false
+    startAutomatic()
+    await vi.advanceTimersByTimeAsync(interval)
+    expect(updater.checkForUpdates).not.toHaveBeenCalled()
+
+    updates.checkUpdates(win)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(updater.checkForUpdates).toHaveBeenCalledOnce()
+    updatePreferences({ automaticUpdates: true })
+    await vi.advanceTimersByTimeAsync(interval)
+    expect(updater.checkForUpdates).toHaveBeenCalledTimes(3)
+  })
+
+  it('drops results from a disabled background check and runs a queued manual check', async() => {
+    updater.checkForUpdates.mockImplementationOnce(() => new Promise(resolve => {
+      setTimeout(() => resolve(available('1.2.0')), 100)
+    }))
+    startAutomatic()
+    updatePreferences({ automaticUpdates: false })
+    updates.checkUpdates(win)
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'checking' }, true)
+
+    await vi.advanceTimersByTimeAsync(100)
+    expect(updater.checkForUpdates).toHaveBeenCalledTimes(2)
+    expect(updater.downloadUpdate).not.toHaveBeenCalled()
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'current' })
+    await vi.advanceTimersByTimeAsync(interval)
+    expect(updater.checkForUpdates).toHaveBeenCalledTimes(2)
+  })
+
+  it('cancels a background download without a failure prompt when automatic updates are disabled', async() => {
+    let rejectDownload: (error: Error) => void
+    const cancellationToken = { cancel: vi.fn(() => rejectDownload(new Error('canceled'))) }
+    updater.checkForUpdates.mockResolvedValue({ ...available('1.2.0'), cancellationToken })
+    updater.downloadUpdate.mockImplementationOnce(() => new Promise((_resolve, reject) => {
+      rejectDownload = reject
+    }))
+    startAutomatic()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(updater.downloadUpdate).toHaveBeenCalledWith(cancellationToken)
+
+    updatePreferences({ automaticUpdates: false })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(cancellationToken.cancel).toHaveBeenCalledOnce()
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'idle' })
+    expect(send.mock.calls.some(call => call[2] === true)).toBe(false)
+  })
+
+  it('keeps a background download going once the user has checked manually', async() => {
+    const cancellationToken = { cancel: vi.fn() }
+    updater.checkForUpdates.mockResolvedValue({ ...available('1.2.0'), cancellationToken })
+    updater.downloadUpdate.mockImplementationOnce(() => new Promise(resolve => {
+      setTimeout(() => resolve([]), 100)
+    }))
+    startAutomatic()
+    await vi.advanceTimersByTimeAsync(0)
+    updates.checkUpdates(win)
+    updatePreferences({ automaticUpdates: false })
+
+    await vi.advanceTimersByTimeAsync(100)
+    expect(cancellationToken.cancel).not.toHaveBeenCalled()
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version: '1.2.0' })
+  })
+
+  it('hides a prefetched installer on disable and reopens it on manual check', async() => {
+    updater.checkForUpdates.mockResolvedValue(available('1.2.0'))
+    startAutomatic()
+    await vi.advanceTimersByTimeAsync(0)
+    updatePreferences({ automaticUpdates: false })
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'idle' })
+
+    updates.checkUpdates(win)
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version: '1.2.0' }, true)
+    expect(updater.downloadUpdate).toHaveBeenCalledOnce()
+  })
+
+  it('can check for a newer installer manually while automatic updates are disabled', async() => {
+    updater.checkForUpdates.mockResolvedValue(available('1.2.0'))
+    startAutomatic()
+    await vi.advanceTimersByTimeAsync(0)
+    updatePreferences({ automaticUpdates: false })
+    updater.checkForUpdates.mockResolvedValue(available('1.3.0'))
+    updates.checkUpdates(win)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version: '1.3.0' })
+    expect(updater.downloadUpdate).toHaveBeenCalledTimes(2)
+  })
+
+  it('offers a prefetched installer again after automatic updates are re-enabled', async() => {
+    updater.checkForUpdates.mockResolvedValue(available('1.2.0'))
+    startAutomatic()
+    await vi.advanceTimersByTimeAsync(0)
+    updatePreferences({ automaticUpdates: false })
+    updatePreferences({ automaticUpdates: true })
+
+    await vi.advanceTimersByTimeAsync(0)
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version: '1.2.0' }, true)
+    expect(updater.downloadUpdate).toHaveBeenCalledOnce()
+  })
+
+  it('saves an ignored version and allows installing it from a manual check', async() => {
+    updater.checkForUpdates.mockResolvedValue(available('1.2.0'))
+    startAutomatic()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(invokeIgnore('1.1.0')).toBe('stale')
+    preferences.update.mockReturnValueOnce({ status: 'failed', reason: 'storage-unavailable' })
+    expect(invokeIgnore('1.2.0')).toBe('failed')
+    expect(invokeIgnore('1.2.0')).toBe('ignored')
+    expect(savedPreferences.ignoredUpdateVersion).toBe('1.2.0')
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'idle' })
+    send.mockClear()
+    await vi.advanceTimersByTimeAsync(interval)
+    expect(send).not.toHaveBeenCalled()
+
+    updates.checkUpdates(win)
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version: '1.2.0', ignored: true }, true)
+    ipcMain.emit('mt::update-install', { sender }, '1.2.0')
+    expect(updater.downloadUpdate).toHaveBeenCalledOnce()
+    expect(updater.quitAndInstall).toHaveBeenCalledOnce()
+  })
+
+  it('skips a previously ignored version on startup and offers later releases', async() => {
+    savedPreferences.ignoredUpdateVersion = '1.10.0'
+    updater.checkForUpdates.mockResolvedValue(available('1.10.0'))
+    startAutomatic()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(updater.downloadUpdate).not.toHaveBeenCalled()
+
+    updater.checkForUpdates.mockResolvedValue(available('1.9.0'))
+    await vi.advanceTimersByTimeAsync(interval)
+    expect(updater.downloadUpdate).not.toHaveBeenCalled()
+
+    updater.checkForUpdates.mockResolvedValue(available('1.11.0'))
+    await vi.advanceTimersByTimeAsync(interval)
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version: '1.11.0' }, true)
   })
 })

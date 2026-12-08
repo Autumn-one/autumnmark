@@ -18,6 +18,7 @@ export type FileSortBy = 'created' | 'modified' | 'title'
 export type FileSortOrder = 'asc' | 'desc'
 
 export interface PreferencesState {
+  automaticUpdates: boolean
   autoSave: boolean
   autoSaveDelay: number
   titleBarStyle: TitleBarStyle | string
@@ -165,6 +166,7 @@ interface ModeTogglePayload {
 
 export const usePreferencesStore = defineStore('preferences', {
   state: (): PreferencesState => ({
+    automaticUpdates: true,
     autoSave: false,
     autoSaveDelay: 5000,
     titleBarStyle: 'custom',
@@ -327,6 +329,7 @@ export const usePreferencesStore = defineStore('preferences', {
 
     LISTEN_FOR_USER_PREFERENCE(): void {
       window.electron.ipcRenderer.on('mt::preferences::changed', (_e, preferences) => {
+        this.automaticUpdates = preferences.automaticUpdates
         this.themeSystemPrompt = preferences.themeSystemPrompt
         this.codeBlockTheme = preferences.codeBlockTheme
       })

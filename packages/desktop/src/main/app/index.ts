@@ -271,7 +271,7 @@ class App {
       createWindow()
     }
 
-    startAutomaticUpdateChecks(() => this._windowManager.getActiveEditor()?.browserWindow ?? null)
+    startAutomaticUpdateChecks(() => this._windowManager.getActiveEditor()?.browserWindow ?? null, preferences)
 
     //   try {
     //     // write screenshot image into screenshot folder.
@@ -490,23 +490,24 @@ class App {
     pathsToOpen.length = 0
   }
 
-  private _openSettingsWindow(category?: string | null): void {
+  private _openSettingsWindow(category?: string | null, setting?: string): void {
     const settingWins = this._windowManager.getWindowsByType(WindowType.SETTINGS)
     if (settingWins.length >= 1) {
       const settings = settingWins[0].win as SettingWindow
-      if (category) settings.selectCategory(category)
+      if (category) settings.selectCategory(category, setting)
       settings.bringToFront()
       return
     }
     const prepared = this._preparedSettings
     if (prepared) {
       prepared.detach()
-      if (category) prepared.window.selectCategory(category)
+      if (category) prepared.window.selectCategory(category, setting)
       prepared.window.open()
       return
     }
     const settings = new SettingWindow(this._accessor)
     settings.createWindow(category)
+    if (category && setting) settings.selectCategory(category, setting)
     settings.open()
   }
 
@@ -657,7 +658,8 @@ class App {
       if (owner?.isFocused()) this._prepareSettingsWindow(owner)
     })
     ipcMain.on('mt::open-setting-window', (_event, category?: string) => {
-      this._openSettingsWindow(category === 'ai' || category === 'theme' ? category : undefined)
+      if (category === 'updates') this._openSettingsWindow('general', 'automaticUpdates')
+      else this._openSettingsWindow(category === 'ai' || category === 'theme' ? category : undefined)
     })
 
     ipcMain.on('mt::make-screenshot', (e) => {

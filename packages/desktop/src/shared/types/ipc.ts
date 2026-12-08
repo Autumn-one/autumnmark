@@ -58,8 +58,11 @@ export interface UpdateProgress {
 export type UpdateState =
   | { phase: 'idle' | 'checking' | 'current' }
   | { phase: 'downloading'; version: string; progress: UpdateProgress | null }
-  | { phase: 'ready' | 'installing'; version: string }
+  | { phase: 'ready'; version: string; ignored?: true }
+  | { phase: 'installing'; version: string }
   | { phase: 'error'; stage: 'check' | 'download' | 'install'; version?: string }
+
+export type UpdateActivity = 'checking' | 'downloading' | 'ready' | null
 
 export interface RecentDocument {
   pathname: string
@@ -75,6 +78,8 @@ import type { StateIpcInvokeChannels, StateIpcMainEvents } from './applicationSt
 import type { SkillWindowRequest, SkillWindowResponse } from '../autumnmarkSkill'
 
 export interface IpcInvokeChannels extends StateIpcInvokeChannels {
+  'mt::update-activity': { args: []; ret: UpdateActivity }
+  'mt::update-ignore': { args: [version: string]; ret: 'ignored' | 'stale' | 'failed' }
   'mt::autumnmark-skill::status': { args: []; ret: 'ready' | 'conflict' | 'failed' }
   'mt::theme::open': { args: [id: string, editing: boolean]; ret: void }
   'mt::theme::catalog': { args: [refresh: boolean]; ret: ThemeCatalogSnapshot }
@@ -256,7 +261,7 @@ export interface IpcSendChannels {
   'mt::open-file-by-window-id': [windowId: number, filePath: string, options?: unknown]
   'mt::open-directory-by-window-id': [windowId: number, dirPath: string]
   'mt::open-keybindings-config': []
-  'mt::open-setting-window': [category?: 'ai' | 'theme']
+  'mt::open-setting-window': [category?: 'ai' | 'theme' | 'updates']
   'mt::prepare-setting-window': []
   'mt::settings-ready': []
   'mt::theme::ready': []
@@ -392,7 +397,7 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::window-maximize': []
   'mt::window-unmaximize': []
   'mt::window-zoom': [zoomLevel: number]
-  'settings::change-tab': [tab: string]
+  'settings::change-tab': [tab: string, setting?: string]
 }
 
 /**

@@ -5,6 +5,8 @@ import type { IpcMainEvent } from 'electron'
 export function onInternalChannel<TArgs extends unknown[]>(
   channel: string,
   listener: (...args: TArgs) => void
-): void {
-  ipcMain.on(channel, listener as unknown as (event: IpcMainEvent, ...args: unknown[]) => void)
+): () => void {
+  const handler = listener as unknown as (event: IpcMainEvent, ...args: unknown[]) => void
+  ipcMain.on(channel, handler)
+  return () => { ipcMain.off(channel, handler) }
 }

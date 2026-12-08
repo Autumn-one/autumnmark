@@ -9,17 +9,12 @@
     @update:model-value="updates.hide"
   >
     <template #header="{ titleId }">
-      <div class="update-header">
-        <el-icon
-          class="update-icon"
-          :size="22"
-        >
-          <Download />
-        </el-icon>
-        <h2 :id="titleId">
-          {{ t('updates.title') }}
-        </h2>
-      </div>
+      <update-dialog-header
+        :title-id="titleId"
+        :title="t('updates.title')"
+      >
+        <Download />
+      </update-dialog-header>
     </template>
     <div class="update-status">
       <span role="status">{{ status }}</span>
@@ -54,24 +49,58 @@
     >
       {{ t('updates.waiting') }}
     </p>
+    <p
+      v-if="state.phase === 'ready' && state.ignored"
+      class="update-hint"
+    >
+      {{ t('updates.ignoredReady') }}
+    </p>
+    <p
+      v-if="ignoreError"
+      class="update-hint update-error"
+      role="alert"
+    >
+      {{ t('updates.saveFailed') }}
+    </p>
     <template #footer>
-      <el-button @click="updates.hide">
-        {{ busy ? t('updates.background') : state.phase === 'ready' ? t('updates.later') : t('titleBar.close') }}
-      </el-button>
-      <el-button
-        v-if="canInstall"
-        type="primary"
-        @click="updates.install"
-      >
-        {{ t('updates.install') }}
-      </el-button>
-      <el-button
-        v-else-if="state.phase === 'error'"
-        type="primary"
-        @click="updates.retry"
-      >
-        {{ t('updates.retry') }}
-      </el-button>
+      <div class="update-footer">
+        <el-button
+          v-if="supported && state.phase !== 'installing'"
+          link
+          type="primary"
+          @click="openSettings"
+        >
+          {{ t('updates.settings') }}
+        </el-button>
+        <div class="update-actions">
+          <el-button
+            v-if="state.phase === 'ready' && !state.ignored"
+            link
+            :loading="ignoring"
+            @click="ignoreVersion"
+          >
+            {{ t('updates.ignoreVersion') }}
+          </el-button>
+          <el-button @click="updates.hide">
+            {{ busy ? t('updates.background') : state.phase === 'ready' ? t('updates.later') : t('titleBar.close') }}
+          </el-button>
+          <el-button
+            v-if="canInstall"
+            type="primary"
+            :disabled="ignoring"
+            @click="updates.install"
+          >
+            {{ t('updates.install') }}
+          </el-button>
+          <el-button
+            v-else-if="state.phase === 'error'"
+            type="primary"
+            @click="updates.retry"
+          >
+            {{ t('updates.retry') }}
+          </el-button>
+        </div>
+      </div>
     </template>
   </el-dialog>
 </template>
@@ -81,13 +110,18 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { Download } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
 import { useAutoUpdatesStore } from '@/store/autoUpdates'
+import { usePreferencesStore } from '@/store/preferences'
+import UpdateDialogHeader from './updateDialogHeader.vue'
 
 const updates = useAutoUpdatesStore()
 const stopListening = updates.listen()
 onBeforeUnmount(stopListening)
 const { t, locale } = useI18n()
 const { state, progress, percent, status } = storeToRefs(updates)
+const preferences = usePreferencesStore()
+const { ipcRenderer: ipc, isUpdatable: supported } = window.electron
 const busy = computed(() => ['checking', 'downloading'].includes(state.value.phase))
 const size = computed(() => new Intl.NumberFormat(locale.value, {
   style: 'unit', unit: 'megabyte', maximumFractionDigits: 1
@@ -97,6 +131,35 @@ const speed = computed(() => new Intl.NumberFormat(locale.value, {
 }))
 const canInstall = computed(() => state.value.phase === 'ready' ||
   (state.value.phase === 'error' && state.value.stage === 'install'))
+const ignoring = ref(false)
+const ignoreError = ref(false)
+
+function openSettings(): void {
+  updates.hide()
+  ipc.send('mt::open-setting-window', 'updates')
+}
+
+async function ignoreVersion(): Promise<void> {
+  const current = state.value
+  if (current.phase !== 'ready' || current.ignored || ignoring.value) return
+  ignoring.value = true
+  ignoreError.value = false
+  try {
+    const result = await ipc.invoke('mt::update-ignore', current.version)
+    if (result === 'ignored') {
+      const message = preferences.automaticUpdates ? 'updates.ignoredNoticeWithReminder' : 'updates.ignoredNotice'
+      ElMessage.success(t(message, { version: current.version }))
+    } else {
+      ignoreError.value = result === 'failed'
+    }
+  } catch {
+    ignoreError.value = true
+  } finally {
+    ignoring.value = false
+  }
+}
+
+watch(() => updates.visible, () => { ignoreError.value = false })
 const waiting = ref(false)
 watch([() => updates.visible, () => state.value.phase, () => progress.value?.transferred], (_, __, cleanUp) => {
   waiting.value = false
@@ -107,31 +170,10 @@ watch([() => updates.visible, () => state.value.phase, () => progress.value?.tra
 </script>
 
 <style scoped>
-:global(.el-dialog.update-dialog) {
-  --el-dialog-padding-primary: 24px;
-  border-radius: 16px;
-}
-
-.update-header, .update-status, .update-details {
+.update-status, .update-details {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.update-icon {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  color: var(--themeColor);
-  background: var(--themeColor10);
-}
-
-.update-header h2 {
-  margin: 0;
-  color: var(--editorColor);
-  font-size: 18px;
-  font-weight: 600;
 }
 
 .update-status, .update-details {
@@ -169,6 +211,26 @@ watch([() => updates.visible, () => state.value.phase, () => progress.value?.tra
   margin: 8px 0 0;
   color: var(--editorColor60);
   font-size: 12px;
+}
+
+.update-error {
+  color: var(--deleteColor);
+}
+
+.update-footer, .update-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.update-actions {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
+.update-actions .el-button + .el-button {
+  margin-inline-start: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

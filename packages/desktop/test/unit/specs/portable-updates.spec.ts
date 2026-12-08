@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
@@ -46,6 +46,24 @@ describe('Windows portable releases', () => {
     expect(report).toHaveBeenCalledWith(expect.objectContaining({ transferred: content.length, total: content.length }))
     expect(net.fetch).toHaveBeenCalledWith(expect.stringContaining(`/releases/download/v0.25.0/${expectedArchive}`), expect.anything())
     await expect(downloadPortableUpdate(release, report)).rejects.toThrow('checksum mismatch')
+  })
+
+  it('aborts a portable download and removes its incomplete archive', async() => {
+    const release = { version: '0.25.0', archive: expectedArchive, checksum }
+    const cancellation = new AbortController()
+    net.fetch.mockImplementation(async(_url, { signal }: { signal: AbortSignal }) => new Response(new ReadableStream({
+      start(controller) {
+        controller.enqueue(content)
+        signal.addEventListener('abort', () => controller.error(signal.reason), { once: true })
+      }
+    })))
+
+    const download = downloadPortableUpdate(release, vi.fn(), cancellation.signal)
+    await vi.waitFor(() => expect(net.fetch).toHaveBeenCalledOnce())
+    cancellation.abort()
+    await expect(download).rejects.toMatchObject({ name: 'AbortError' })
+    expect(net.fetch.mock.calls[0][1].signal.aborted).toBe(true)
+    expect(await readdir(temp)).toEqual([])
   })
 })
 

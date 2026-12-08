@@ -1,4 +1,14 @@
 {
+  "automaticUpdates": {
+    "description": "General--Check for and download software updates in the background.",
+    "type": "boolean",
+    "default": true
+  },
+  "ignoredUpdateVersion": {
+    "description": "The latest release skipped during automatic software updates.",
+    "type": "string",
+    "default": ""
+  },
   "autoSave": {
     "description": "General--Automatically save the content being edited.",
     "type": "boolean",

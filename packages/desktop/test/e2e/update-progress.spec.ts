@@ -6,7 +6,7 @@ import type * as ElectronUpdater from 'electron-updater'
 import type { ElectronApplication } from 'playwright'
 import { expectNoRendererErrors, launchElectron } from './helpers'
 
-test('keeps a download running while its progress dialog is in the background', async() => {
+test('keeps a manual download running in the background and can ignore the ready version', async() => {
   test.skip(process.platform !== 'win32', 'Exercises the NSIS download provider')
   const payload = Buffer.alloc(2_000_000, 65)
   const file = { url: 'fixture.exe', size: payload.length, sha512: createHash('sha512').update(payload).digest('base64') }
@@ -73,6 +73,18 @@ test('keeps a download running while its progress dialog is in the background', 
     await expect(meter).toHaveAttribute('aria-valuenow', '100')
     await dialog.getByRole('button', { name: '稍后' }).click()
     await expect(dialog).toBeHidden()
+    const updateButton = page.getByRole('button', { name: '软件更新' })
+    await updateButton.click()
+    await dialog.getByRole('button', { name: '忽略此版本' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(updateButton).toBeHidden()
+    await expect(page.getByText('已忽略 99.0.0 版本。', { exact: false })).toBeVisible()
+    const preferences = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
+    expect(preferences.ignoredUpdateVersion).toBe('99.0.0')
+
+    await page.evaluate(() => window.electron.ipcRenderer.send('mt::check-for-update'))
+    await expect(dialog.getByText('已忽略此版本的后台更新。你可以在这里手动安装。')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: '重启并安装' })).toBeEnabled()
     expect(packageRequests).toBe(1)
     await expectNoRendererErrors(app)
   } finally {
@@ -80,5 +92,48 @@ test('keeps a download running while its progress dialog is in the background', 
     server.closeAllConnections()
     server.close()
     if (app) await app.close()
+  }
+})
+
+test('opens update settings and persists a confirmed switch change', async() => {
+  const { app, page } = await launchElectron([], { preferences: { language: 'zh-CN' } })
+  try {
+    // Expose the packaged UI in the development build without enabling real update requests.
+    const bootInfo = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::boot-info-async'))
+    await app.evaluate(({ ipcMain }, info) => {
+      ipcMain.removeAllListeners('mt::boot-info')
+      ipcMain.on('mt::boot-info', event => { event.returnValue = { ...info, isUpdatable: true } })
+    }, bootInfo)
+
+    const opened = app.waitForEvent('window')
+    await page.evaluate(() => window.electron.ipcRenderer.send('mt::open-setting-window', 'updates'))
+    const settings = await opened
+    const field = settings.locator('#setting-automaticUpdates')
+    const control = field.locator('.el-switch')
+    const toggle = field.getByRole('switch', { name: '自动更新' })
+    const dialog = settings.getByRole('dialog', { name: '关闭自动更新？' })
+    const automaticUpdates = () => page.evaluate(async() => {
+      const preferences = await window.electron.ipcRenderer.invoke('mt::preferences::get')
+      return preferences.automaticUpdates
+    })
+
+    await expect(field).toHaveClass(/is-search-target/)
+    await expect(toggle).toBeChecked()
+    await control.click()
+    await dialog.getByRole('button', { name: '取消' }).click()
+    await expect(dialog).toBeHidden()
+    expect(await automaticUpdates()).toBe(true)
+
+    await control.click()
+    await dialog.getByRole('button', { name: '关闭自动更新', exact: true }).click()
+    await expect(toggle).not.toBeChecked()
+    await expect(settings.getByRole('button', { name: '检查更新' })).toBeEnabled()
+    expect(await automaticUpdates()).toBe(false)
+
+    await control.click()
+    await expect(toggle).toBeChecked()
+    expect(await automaticUpdates()).toBe(true)
+  } finally {
+    await app.close()
   }
 })

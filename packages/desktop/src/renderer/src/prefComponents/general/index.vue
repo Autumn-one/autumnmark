@@ -19,6 +19,7 @@
         />
       </template>
     </compound>
+    <update-settings v-if="show('updates')" />
     <compound v-if="show('opening')">
       <template #head>
         <h6 class="title">
@@ -209,6 +210,7 @@ import { preferenceLabel, preferenceNotes } from '@/prefComponents/registry'
 
 import { computed, onMounted, ref } from 'vue'
 import RecoverySettings from './recoverySettings.vue'
+import UpdateSettings from './updateSettings.vue'
 import ExcludePatterns from './excludePatterns.vue'
 import type { UserPreferences, RecoveryPreferences } from '@shared/types/preferences'
 import { storeToRefs } from 'pinia'
