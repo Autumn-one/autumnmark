@@ -1,3 +1,10 @@
+## AutumnMark 0.26.0
+
+- Upgrade Markdown source editing in source and split views, theme CSS editing, and theme previews to CodeMirror 6.
+- Keep focus and the caret when switching between source and rich-text modes, including at the end of a fenced code block.
+- Insert a tab at the caret when no text is selected and keep visible paragraphs in place during undo and redo in source mode.
+- Keep fenced code blocks intact when deleting a word at the start of the block. An untitled draft cleared in rich-text mode can be closed without a save prompt.
+
 ## AutumnMark 0.25.33
 
 - Make paragraph handles and preview tools follow the pointer more quickly as it moves between blocks.
