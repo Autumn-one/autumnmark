@@ -169,6 +169,43 @@ for (const closeTarget of ['tab', 'window'] as const) {
   })
 }
 
+for (const precedingText of ['', 'Before the code']) {
+  test(`closing an untitled tab after clearing ${precedingText ? 'text and code' : 'a code block'} skips the save prompt`, async() => {
+    const { app, page } = await launchElectron([], {
+      windowLayout: { showTabBar: true },
+      preferences: { language: 'en', autoSave: false, selectAllBehavior: 'document' }
+    })
+    apps.push(app)
+    await waitForEditor(page)
+    await mockDialogs(app, 2, '')
+
+    if (precedingText) {
+      await typeIntoEditor(page, precedingText)
+      await page.keyboard.press('Enter')
+      await page.keyboard.type('```')
+    } else {
+      await typeIntoEditor(page, '```')
+    }
+    await page.keyboard.press('Enter')
+    const code = page.locator('.editor-component .mu-codeblock-content')
+    await expect(code).toBeVisible()
+    await page.keyboard.type('code to delete')
+    await expect(code).toHaveText('code to delete')
+
+    await sendIpcToRenderer(app, 'mt::editor-edit-action', 'selectAll')
+    await expect.poll(() => page.evaluate(() => document.getSelection()?.toString())).toContain('code to delete')
+    await page.keyboard.press('Backspace')
+    await expect(code).toHaveCount(0)
+    await expect.poll(async() => (await readTabs(page))[0]?.markdown).toBe('')
+
+    await page.locator('.tabs-container > li.active .close-icon').click()
+    await expect(page.locator('.tabs-container > li')).toHaveCount(0)
+    expect(await app.evaluate(() =>
+      (globalThis as unknown as { closeDialogs: CloseDialogs }).closeDialogs.buttons
+    )).toEqual([])
+  })
+}
+
 test('a newline entered in source mode still prompts after switching to the visual editor', async() => {
   const { app, page, savePath } = await setup(true)
   await setSourceMarkdown(page, app, '\n')

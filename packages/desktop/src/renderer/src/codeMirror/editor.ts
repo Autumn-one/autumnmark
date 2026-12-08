@@ -7,7 +7,7 @@ import {
   lineNumbers, placeholder, ViewPlugin, WidgetType, type DecorationSet, type KeyBinding
 } from '@codemirror/view'
 import {
-  defaultKeymap, history, historyField, historyKeymap, indentWithTab, isolateHistory, redo, redoDepth,
+  defaultKeymap, history, historyField, historyKeymap, indentLess, insertTab, isolateHistory, redo, redoDepth,
   selectAll, undo, undoDepth
 } from '@codemirror/commands'
 import { bracketMatching, indentUnit, syntaxHighlighting, syntaxTree } from '@codemirror/language'
@@ -224,7 +224,8 @@ export class Editor {
         class: 'CodeMirror-code CodeMirror-lines CodeMirror-sizer',
         tabindex: options.readOnly === 'nocursor' ? '-1' : '0' }),
       EditorState.tabSize.of(options.tabSize ?? 4), indentUnit.of(' '.repeat(indent)),
-      keymap.of([...(options.extraKeys ?? []), ...historyKeymap, ...defaultKeymap, indentWithTab]),
+      keymap.of([...(options.extraKeys ?? []), ...historyKeymap, ...defaultKeymap]),
+      options.readOnly ? [] : keymap.of([{ key: 'Tab', run: insertTab, shift: indentLess }]),
       options.lineNumbers ? lineNumbers() : [],
       options.lineWrapping ? EditorView.lineWrapping : [],
       options.styleActiveLine ? [highlightActiveLine(), highlightActiveLineGutter()] : [],
@@ -509,10 +510,11 @@ export class Editor {
   }
   heightAtLine(line: number, space: 'local' | 'window' = 'local') {
     const top = this.view.lineBlockAt(this.indexFromPos({ line, ch: 0 })).top
-    return space === 'window' ? top + this.view.documentTop : top
+    return top + (space === 'window' ? this.view.documentTop : this.view.documentPadding.top)
   }
   lineAtHeight(top: number, space: 'local' | 'window' = 'local') {
-    return this.posFromIndex(this.view.lineBlockAtHeight(top - (space === 'window' ? this.view.documentTop : 0)).from).line
+    const origin = space === 'window' ? this.view.documentTop : this.view.documentPadding.top
+    return this.posFromIndex(this.view.lineBlockAtHeight(top - origin).from).line
   }
   coordsChar(point: { left: number; top: number }, _space: 'window' = 'window') {
     const offset = this.view.posAtCoords({ x: point.left, y: point.top }, false)

@@ -303,6 +303,36 @@ test('a completed keystroke repaints the active bold text once', async() => {
   }
 })
 
+for (const editorLayout of ['wysiwyg', 'split'] as const) {
+  test(`Tab inserts a literal tab at the source caret in ${editorLayout === 'split' ? 'split' : 'source'} mode`, async() => {
+    const initial = 'Start\n\n```text\nalphaomega\n```\n'
+    const expected = initial.replace('alphaomega', 'alpha\tomega')
+    const { app, page, filePath } = await launchWithMarkdown(initial, {
+      preferences: { autoSave: false, editorLayout }
+    })
+    try {
+      if (editorLayout === 'wysiwyg') await enterSourceMode(page, app)
+      const source = page.locator('.source-code .CodeMirror')
+      await expect(source.locator('.cm-content')).toHaveAttribute('contenteditable', 'true')
+      await source.evaluate(el => {
+        const { CodeMirror: cm } = el as HTMLElement & { CodeMirror?: CodeMirror.Editor }
+        if (!cm) throw new Error('Source editor was not initialized')
+        cm.focus()
+        cm.setCursor(3, 5)
+      })
+      await page.keyboard.press('Tab')
+      await expect.poll(() => source.evaluate(el => {
+        const { CodeMirror: cm } = el as HTMLElement & { CodeMirror?: CodeMirror.Editor }
+        return cm?.getValue()
+      })).toBe(expected)
+      await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+      await expect.poll(() => readFile(filePath, 'utf8')).toBe(expected)
+    } finally {
+      await app.close()
+    }
+  })
+}
+
 for (const source of [false, true]) {
   test(`Undo and redo keep a visible edit in place in ${source ? 'source' : 'rich text'} mode`, async() => {
     const markdown = Array.from({ length: 40 }, (_, index) => `Paragraph ${index + 1}.`).join('\n\n') + '\n'
