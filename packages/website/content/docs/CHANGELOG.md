@@ -1,3 +1,8 @@
+## AutumnMark 0.26.2
+
+- Turn off background update checks, downloads, and reminders under Preferences → General → Software Update. You can still check for updates manually.
+- Ignore a downloaded update from the Software Update dialog. AutumnMark will notify you when a newer version is available if automatic updates are enabled.
+
 ## AutumnMark 0.26.1
 
 - Keep unsaved Markdown drafts when closing a window or quitting. Use File → Recover Drafts to reopen drafts from closed windows.
