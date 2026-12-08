@@ -325,6 +325,8 @@
       "openFolder": "打开文件夹…",
       "openRecent": "打开最近",
       "openRecentMore": "搜索最近使用...",
+      "recoverDrafts": "恢复草稿",
+      "noDraftsToRecover": "没有可恢复的已关闭草稿",
       "clearRecentlyUsed": "清除最近使用",
       "save": "保存",
       "saveAs": "另存为…",

@@ -224,6 +224,8 @@
       "openFolder": "Klasör Aç...",
       "openRecent": "Son Kullanılanları Aç",
       "openRecentMore": "Son kullanılanlarda ara...",
+      "recoverDrafts": "Taslakları kurtar",
+      "noDraftsToRecover": "Kurtarılacak kapalı taslak yok",
       "clearRecentlyUsed": "Son Kullanılanları Temizle",
       "save": "Kaydet",
       "saveAs": "Farklı Kaydet...",

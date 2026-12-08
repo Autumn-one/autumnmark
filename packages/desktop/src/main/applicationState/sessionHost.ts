@@ -35,6 +35,7 @@ import { activateSessionWindow } from '@shared/applicationState/session'
 import {
   buildWorkspacePlan,
   buildStartupPlan,
+  unsavedDocuments,
   type StartupWindowPlan,
   type ExplicitTarget
 } from '@shared/applicationState/startupPlan'
@@ -140,16 +141,6 @@ export class SessionHost {
     this._coordinator = new CloseCoordinator({
       getSession: () => this._owner().getState().session,
       checkpoint: (id, transactionId) => this._requestCheckpoint(id, transactionId, true),
-      choose: (snapshot) => this._choose(snapshot),
-      save: async(snapshot) => {
-        for (const document of snapshot.documents.filter(
-          (document) => document.content.kind === 'recovery'
-        )) {
-          const result = await this.saveDocument(snapshot.id, document.id, false, true)
-          if (result.status !== 'saved') return result.status === 'canceled' ? 'canceled' : 'failed'
-        }
-        return 'saved'
-      },
       commit: (snapshots, windowId) => this._owner().closeWindows(snapshots, windowId),
       destroy: async(id) => {
         const editor = this._editors.get(id)
@@ -315,6 +306,39 @@ export class SessionHost {
 
   start(paths: StartupPath[], create: (prepared: PreparedSessionWindow) => void, forceNewWindow = false): Promise<void> {
     const result = this._startQueue.then(() => this._startNow(paths, create, forceNewWindow))
+    this._startQueue = result.catch(() => {})
+    return result
+  }
+
+  recoverDrafts(create: (prepared: PreparedSessionWindow) => void, sender?: BrowserWindow): Promise<void> {
+    const result = this._startQueue.then(async() => {
+      if (!this._service || this._quitting) return
+      const windowIds = await this._recovery.listWindowIds()
+      let opened = false
+      for (const id of windowIds) {
+        if (this._quitting) return
+        if (this._editors.has(id)) continue
+        const records = await this._recovery.readWindow(id, true)
+        const drafts = records.filter(record => record.status === RecoveryStatus.DIRTY)
+        if (!drafts.length) continue
+        const snapshot = {
+          ...this._blankWindow(),
+          id,
+          documents: drafts.map(record => record.document)
+        }
+        const prepared = await this._preparePlan({ kind: 'restore', snapshot, restoreGeometry: false }, [], drafts)
+        if (this._quitting) return
+        if (!prepared.openable) continue
+        create(prepared)
+        opened = true
+      }
+      if (!opened && sender && !sender.isDestroyed())
+        sender.webContents.send('mt::show-notification', {
+          title: t('menu.file.noDraftsToRecover'),
+          message: '',
+          type: 'info'
+        })
+    })
     this._startQueue = result.catch(() => {})
     return result
   }
@@ -1107,7 +1131,7 @@ export class SessionHost {
   }
 
   private async _choose(snapshot: WindowSnapshot): Promise<'save' | 'discard' | 'cancel'> {
-    const documents = snapshot.documents.filter((document) => document.content.kind === 'recovery')
+    const documents = unsavedDocuments(snapshot)
     const documentLabels = documents.map((document) =>
       document.resource.kind === 'file' ? document.resource.location.path : document.title
     )
@@ -1722,7 +1746,7 @@ export class SessionHost {
       const selected = initial.documents.filter((document) => ids.includes(document.id))
       if (selected.length !== new Set(ids).size) return { status: 'failed' }
       const snapshot = { ...initial, documents: selected }
-      const dirty = selected.filter((document) => document.content.kind === 'recovery')
+      const dirty = unsavedDocuments(snapshot)
       const choice = dirty.length ? await this._choose(snapshot) : 'discard'
       if (choice === 'cancel') return { status: 'canceled' }
       if (choice === 'save') {

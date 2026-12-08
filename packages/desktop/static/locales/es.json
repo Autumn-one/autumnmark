@@ -224,6 +224,8 @@
       "openFolder": "Abrir Carpeta...",
       "openRecent": "Abrir Reciente",
       "openRecentMore": "Buscar en recientes...",
+      "recoverDrafts": "Recuperar borradores",
+      "noDraftsToRecover": "No hay borradores cerrados para recuperar",
       "clearRecentlyUsed": "Limpiar Recientes",
       "save": "Guardar",
       "saveAs": "Guardar Como...",

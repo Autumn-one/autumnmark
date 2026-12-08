@@ -623,6 +623,10 @@ export const newEditorWindow = (): void => {
   ipcMain.emit('app-create-editor-window')
 }
 
+export const recoverDrafts = (win: Win): void => {
+  ipcMain.emit('app-recover-drafts', win)
+}
+
 export const closeTab = (win: Win): void => {
   if (win && win.webContents) {
     win.webContents.send('mt::editor-close-tab')

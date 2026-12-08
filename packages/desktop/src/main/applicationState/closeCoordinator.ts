@@ -1,5 +1,4 @@
 import type { SessionState, WindowSnapshot } from '@shared/types/applicationState'
-import { unsavedDocuments } from '@shared/applicationState/startupPlan'
 import { createStateId } from './identity'
 
 export class WindowCloseCanceled extends Error {}
@@ -8,17 +7,8 @@ export class WindowCloseCanceled extends Error {}
 export interface ClosePorts {
   getSession(): SessionState
   checkpoint(windowId: string, transactionId: string): Promise<WindowSnapshot>
-  choose(snapshot: WindowSnapshot, transactionId: string): Promise<'save' | 'discard' | 'cancel'>
-  save(snapshot: WindowSnapshot): Promise<'saved' | 'canceled' | 'failed'>
-  // The owner validates every prepared document and applies discards in one serialized commit.
   commit(snapshots: WindowSnapshot[], windowId?: string): Promise<boolean>
   destroy(windowId: string): Promise<void>
-}
-
-/** Discard consent applies only to the document revisions seen in the prompt. */
-interface PreparedWindow {
-  snapshot: WindowSnapshot
-  discarded: Map<string, number>
 }
 
 export class CloseCoordinator {
@@ -51,46 +41,18 @@ export class CloseCoordinator {
       )
       if (windowId && windows.length === 0) return
       const transactionId = createStateId()
-      const prepared: PreparedWindow[] = []
+      const prepared: WindowSnapshot[] = []
       for (const window of windows) {
-        let snapshot = await this._capture(window.id, transactionId)
-        let dirty = unsavedDocuments(snapshot)
-        const discarded = new Map<string, number>()
-        if (dirty.length > 0) {
-          const choice = await this._ports.choose(snapshot, transactionId)
-          if (choice === 'cancel') return
-          if (choice === 'save') {
-            const result = await this._ports.save(snapshot)
-            if (result !== 'saved') return
-            snapshot = await this._capture(window.id, transactionId)
-            dirty = unsavedDocuments(snapshot)
-            if (dirty.length > 0) return
-          } else {
-            for (const document of dirty) {
-              if (document.content.kind === 'recovery')
-                discarded.set(document.id, document.content.contentRevision)
-            }
-          }
-        }
-        prepared.push({ snapshot, discarded })
+        prepared.push(await this._capture(window.id, transactionId))
       }
-      // Other windows can change while their neighbors' dialogs are being answered.
-      for (const entry of prepared) {
-        const latest = await this._capture(entry.snapshot.id, transactionId)
-        const unexpected = unsavedDocuments(latest).some(
-          (document) =>
-            document.content.kind === 'recovery' &&
-            entry.discarded.get(document.id) !== document.content.contentRevision
-        )
-        if (unexpected) return
-        entry.snapshot = latest
+      if (prepared.length > 1) {
+        // A background window can change while another renderer prepares its draft.
+        for (const [index, snapshot] of prepared.entries())
+          prepared[index] = await this._capture(snapshot.id, transactionId)
       }
-      const committed = await this._ports.commit(
-        prepared.map((entry) => entry.snapshot),
-        windowId
-      )
+      const committed = await this._ports.commit(prepared, windowId)
       if (!committed) return
-      for (const entry of prepared) await this._ports.destroy(entry.snapshot.id)
+      for (const snapshot of prepared) await this._ports.destroy(snapshot.id)
     } catch (error) {
       if (!(error instanceof WindowCloseCanceled)) throw error
     } finally {

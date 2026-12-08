@@ -260,6 +260,8 @@
       "openFolder": "開啟資料夾…",
       "openRecent": "開啟最近使用",
       "openRecentMore": "搜尋最近使用...",
+      "recoverDrafts": "復原草稿",
+      "noDraftsToRecover": "沒有可復原的已關閉草稿",
       "clearRecentlyUsed": "清除最近使用",
       "save": "儲存",
       "saveAs": "另存為…",

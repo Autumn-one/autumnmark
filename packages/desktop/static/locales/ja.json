@@ -224,6 +224,8 @@
       "openFolder": "フォルダーを開く...",
       "openRecent": "最近使ったファイル",
       "openRecentMore": "最近使った項目を検索...",
+      "recoverDrafts": "下書きを復元",
+      "noDraftsToRecover": "復元できる閉じた下書きはありません",
       "clearRecentlyUsed": "最近使ったファイルをクリア",
       "save": "保存",
       "saveAs": "名前を付けて保存...",

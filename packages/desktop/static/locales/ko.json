@@ -224,6 +224,8 @@
       "openFolder": "폴더 열기...",
       "openRecent": "최근 파일",
       "openRecentMore": "최근 항목 검색...",
+      "recoverDrafts": "초안 복구",
+      "noDraftsToRecover": "복구할 닫힌 초안이 없습니다",
       "clearRecentlyUsed": "최근 사용 목록 지우기",
       "save": "저장",
       "saveAs": "다른 이름으로 저장...",

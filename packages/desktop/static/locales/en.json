@@ -325,6 +325,8 @@
       "openFolder": "Open Folder...",
       "openRecent": "Open Recent",
       "openRecentMore": "Search Recent...",
+      "recoverDrafts": "Recover Drafts",
+      "noDraftsToRecover": "No closed drafts to recover",
       "clearRecentlyUsed": "Clear Recently Used",
       "save": "Save",
       "saveAs": "Save As...",

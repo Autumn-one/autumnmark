@@ -505,13 +505,12 @@ class WindowSession {
   }
 
   private async _prepareWindowClose(transactionId: string): Promise<void> {
-    const drawings = [...drawingEditorTabs.values(), drawingDialog.value]
-    for (const drawing of drawings) {
-      const close = await drawing?.beforeClose?.(transactionId)
-      if (close === false) {
-        await this._flush(transactionId, true)
-        return
-      }
+    try {
+      const drawings = [...drawingEditorTabs.values(), drawingDialog.value]
+      for (const drawing of drawings) await drawing?.checkpointOnWindowClose?.()
+    } catch (error) {
+      await this._flush(transactionId, true)
+      throw error
     }
     await this._flush(transactionId)
   }

@@ -523,6 +523,14 @@ class App {
       this._createEditorWindow()
     })
 
+    onInternalChannel('app-recover-drafts', (sender?: BrowserWindow) => {
+      const host = this._accessor.sessionHost
+      void host.recoverDrafts(
+        prepared => this._createEditorWindow(null, [], [], {}, {}, prepared),
+        sender
+      ).catch(error => host.report(error))
+    })
+
     onInternalChannel('screen-capture', async(win: BrowserWindow) => {
       if (isOsx) {
         const screenshotFileName = await this.getScreenshotFileName()

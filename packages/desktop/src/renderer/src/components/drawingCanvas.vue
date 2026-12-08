@@ -276,6 +276,7 @@ import type { TreeFolderNode } from '@/components/sideBar/types'
 import { isDarkThemeId } from 'common/theme'
 import bus from '@/bus'
 import type { DrawingEditor } from '@/services/drawingEditors'
+import { drawingFilename } from '@shared/drawing'
 import {
   documentReference,
   makeDocumentCard,
@@ -379,7 +380,8 @@ let refreshVersion = 0
 let dirtyTimer: ReturnType<typeof setTimeout> | undefined
 let pendingSourceApply: Promise<void> | undefined
 let pendingSave: Promise<SaveOutcome> | undefined
-let discarded: { transactionId: string; content: string } | undefined
+let checkpointedDrawing: string | undefined
+let checkpointedSource: string | undefined
 let cardRequest = 0
 
 function isEditingInteraction(state: Partial<AppState> | undefined): boolean {
@@ -615,6 +617,7 @@ onMounted(() => {
   if (session) {
     session.save = async() => (await saveSession('explicit')) === 'saved'
     session.beforeClose = beforeClose
+    session.checkpointOnWindowClose = checkpointOnWindowClose
   }
 })
 onBeforeUnmount(() => {
@@ -625,6 +628,7 @@ onBeforeUnmount(() => {
   if (session?.beforeClose === beforeClose) {
     session.save = undefined
     session.beforeClose = undefined
+    session.checkpointOnWindowClose = undefined
   }
   root?.unmount()
 })
@@ -757,7 +761,31 @@ async function commitDrawing(action: 'save' | 'insert') {
   }
 }
 
-async function beforeClose(transactionId?: string): Promise<boolean> {
+async function checkpointOnWindowClose(): Promise<void> {
+  if (!session || readOnly.value) return
+  clearTimeout(dirtyTimer)
+  await pendingSourceApply
+  await pendingSave
+  commitActiveTextEditor()
+  clearTimeout(dirtyTimer)
+  const actions = getSessionActions()
+  if (!actions || busy.value) throw new Error('Drawing checkpoint unavailable')
+
+  if (sourceDirty.value && sourceDraft.value !== checkpointedSource) {
+    const source = sourceDraft.value
+    await actions.create(source, false, `${name.value} - ${t('drawing.source')}.md`)
+    checkpointedSource = source
+  }
+  // A drawing embedded in a note has no document ID of its own for recovery.
+  const scene = currentScene()
+  const content = scene ? serializeDrawing(scene) : readSource()
+  if (!content || content === checkpointedDrawing) return
+  if (!saveFailed.value && !session.dirtyDraft && (baseline === undefined || content === baseline)) return
+  await actions.create(content, false, drawingFilename(filename.value) ?? drawingFilename(name.value) ?? 'Drawing.excalidraw')
+  checkpointedDrawing = content
+}
+
+async function beforeClose(): Promise<boolean> {
   if (!session || readOnly.value) return true
   await pendingSourceApply
   if (busy.value && !pendingSave) return false
@@ -773,14 +801,12 @@ async function beforeClose(transactionId?: string): Promise<boolean> {
   const scene = currentScene()
   const content = scene && serializeDrawing(scene)
   if (pending && !saveFailed.value && !session.dirtyDraft && (content === undefined || baseline === undefined || content === baseline)) return true
-  if (transactionId && discarded?.transactionId === transactionId && discarded.content === content) return true
   try {
     await ElMessageBox.confirm(t('drawing.discardChanges'), {
       confirmButtonText: t('drawing.discard'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    if (transactionId && content !== undefined) discarded = { transactionId, content }
     return true
   } catch {
     return false

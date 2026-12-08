@@ -224,6 +224,8 @@
       "openFolder": "Открыть папку...",
       "openRecent": "Недавние",
       "openRecentMore": "Поиск в недавних...",
+      "recoverDrafts": "Восстановить черновики",
+      "noDraftsToRecover": "Нет закрытых черновиков для восстановления",
       "clearRecentlyUsed": "Очистить недавние",
       "save": "Сохранить",
       "saveAs": "Сохранить как...",

@@ -224,6 +224,8 @@
       "openFolder": "Map openen...",
       "openRecent": "Recent geopend",
       "openRecentMore": "Recente items doorzoeken...",
+      "recoverDrafts": "Concepten herstellen",
+      "noDraftsToRecover": "Geen gesloten concepten om te herstellen",
       "clearRecentlyUsed": "Recent gewist",
       "save": "Opslaan",
       "saveAs": "Opslaan als...",

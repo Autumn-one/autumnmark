@@ -224,6 +224,8 @@
       "openFolder": "Ordner öffnen...",
       "openRecent": "Zuletzt verwendet",
       "openRecentMore": "Zuletzt verwendet durchsuchen...",
+      "recoverDrafts": "Entwürfe wiederherstellen",
+      "noDraftsToRecover": "Keine geschlossenen Entwürfe zum Wiederherstellen",
       "clearRecentlyUsed": "Zuletzt verwendet löschen",
       "save": "Speichern",
       "saveAs": "Speichern unter...",

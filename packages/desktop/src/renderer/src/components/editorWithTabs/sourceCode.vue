@@ -1388,8 +1388,10 @@ onBeforeUnmount(() => {
   background: var(--editorBgColor);
 }
 .source-code .CodeMirror {
+  --source-top-spacing: 32px;
   height: auto;
-  margin: 50px auto;
+  /* CodeMirror adds 4px of content padding when the outer container scrolls. */
+  margin: calc(var(--source-top-spacing) - 4px) auto 50px;
   max-width: var(--editorAreaWidth);
   background: transparent;
 }
@@ -1405,7 +1407,7 @@ onBeforeUnmount(() => {
   margin: 0 auto;
 }
 .source-virtual .CodeMirror-lines {
-  padding-block: 54px;
+  padding-block: var(--source-top-spacing) 54px;
 }
 .source-code .CodeMirror-gutters {
   border-right: none;

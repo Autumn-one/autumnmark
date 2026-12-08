@@ -224,6 +224,8 @@
       "openFolder": "Apri cartella…",
       "openRecent": "Documenti recenti",
       "openRecentMore": "Cerca nei documenti recenti…",
+      "recoverDrafts": "Recupera bozze",
+      "noDraftsToRecover": "Nessuna bozza chiusa da recuperare",
       "clearRecentlyUsed": "Svuota elenco dei file recenti",
       "save": "Salva",
       "saveAs": "Salva con nome…",

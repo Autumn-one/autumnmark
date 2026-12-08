@@ -224,6 +224,8 @@
       "openFolder": "Abrir Pasta...",
       "openRecent": "Abrir Recente",
       "openRecentMore": "Pesquisar nos recentes...",
+      "recoverDrafts": "Recuperar rascunhos",
+      "noDraftsToRecover": "Não há rascunhos fechados para recuperar",
       "clearRecentlyUsed": "Limpar Recentes",
       "save": "Salvar",
       "saveAs": "Salvar Como...",
