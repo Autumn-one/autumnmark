@@ -772,6 +772,9 @@ export class LargeFileViewport {
     if (previousEdit) previousEdit.typing = undefined
     const anchor = this._captureAnchor()
     const enteringSource = source && !this._source
+    const transferFocus = this._source
+      ? !!this.port.sourceScroller()?.contains(document.activeElement)
+      : !!this.port.editor()?.hasFocus()
     const followingEnd = this._atEnd && !!this._endLayout
     const cursor = enteringSource ? this.port.editor()?.getCursorOffset() : undefined
     const renderedAnchor = cursor?.anchor && this._renderedPosition(cursor.anchor)
@@ -796,7 +799,7 @@ export class LargeFileViewport {
     const target = restored?.anchor ?? (source ? anchor ?? selection?.focus : selection?.focus ?? anchor)
     const atEnd = restored?.followingEnd ?? this._atEnd
     void this.goTo(atEnd ? this._center : target?.page ?? this._center,
-      atEnd ? 'bottom' : 'anchor', false, 0, target, false, { selection, preventSelectionScroll: !!restored })
+      atEnd ? 'bottom' : 'anchor', transferFocus, 0, target, false, { selection, preventSelectionScroll: !!restored })
     this._renderedBeforeSource = enteringSource && anchor
       ? { anchor, epoch: this._epoch, followingEnd, patches: this._patches, selection: renderedSelection } : undefined
   }
@@ -2113,9 +2116,21 @@ export class LargeFileViewport {
         ? { anchor: historyCaret, focus: historyCaret } : undefined
       const restoredSelection = selection ?? historySelection
       if (restoredSelection) {
+        const sourceText = markdown.slice(range.startOffset, range.endOffset)
+        const trimmed = sourceText.replace(/[ \t\n]+$/, '')
+        const finalLineStart = trimmed.lastIndexOf('\n') + 1
+        const marker = /^(?: {0,3}>[ \t]?)* {0,3}(`{3,}|~{3,})$/.exec(trimmed.slice(finalLineStart))?.[1]
+        let lastBlock = visibleStates.at(-1)
+        while (lastBlock?.name === 'block-quote') lastBlock = lastBlock.children.at(-1)
+        const closesCode = !this._syntheticFence.closing && lastBlock?.name === 'code-block' &&
+          lastBlock.meta.type === 'fenced' && marker?.[0] === (lastBlock.meta.fenceChar ?? '`') &&
+          marker.length >= (lastBlock.meta.fenceLength ?? 3)
+        const editableEnd = closesCode ? finalLineStart : sourceText.length
         const locate = (point: BufferedTextPosition) => {
-          const offset = Math.max(0, Math.min(this._sourceOffset(point) - range.startOffset, range.endOffset - range.startOffset))
-          const lines = markdown.slice(range.startOffset, range.startOffset + offset).split('\n')
+          const offset = Math.max(0, this._sourceOffset(point) - range.startOffset)
+          // The closing delimiter and the final Markdown newline have no editable caret position.
+          if (offset >= editableEnd) return 'end' as const
+          const lines = sourceText.slice(0, offset).split('\n')
           return {
             line: lines.length - 1 + Number(this._syntheticFence.opening) + (this._syntheticTable ? 2 : 0),
             ch: lines.at(-1)?.length ?? 0
@@ -3010,7 +3025,10 @@ export class LargeFileViewport {
     try {
       const texts = this._pages.map(page => page.text)
       const range = this._renderedRange
-      let [original, edited] = [before, rendered]
+      // A cleared visual draft still serializes its editable placeholder paragraph with a newline.
+      const clearedDraft = !this._source && file.bufferedMemory && !file.pathname && this.viewportComplete && rendered === '\n'
+      const sourceText = clearedDraft ? '' : rendered
+      let [original, edited] = [before, sourceText]
       if (!this._source) {
         if (this._syntheticTable) {
           [original, edited] = excludeSyntheticTableHeader(original, edited)
@@ -3020,7 +3038,7 @@ export class LargeFileViewport {
         [original, edited] = excludeSyntheticFenceLines(original, edited, this._syntheticFence.opening, this._syntheticFence.closing)
       }
       const rangeEdit = range ? applyRenderedRangeEdits(texts, original, edited, file.lineEnding === 'crlf', range) : undefined
-      const updated = rangeEdit?.pages ?? applyRenderedWindowEdits(texts, before, rendered, file.lineEnding === 'crlf')
+      const updated = rangeEdit?.pages ?? applyRenderedWindowEdits(texts, before, sourceText, file.lineEnding === 'crlf')
       if (updated.some((text, index) => !text.isWellFormed() ||
         (!this._memory && text.length > Math.max(LARGE_FILE_PAGE_EDIT_CHARS, texts[index].length))))
         throw new Error(this.port.editLimit())

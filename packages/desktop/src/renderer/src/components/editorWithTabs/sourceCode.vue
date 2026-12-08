@@ -126,6 +126,7 @@ let releaseEmbeddedImages: (() => void) | undefined
 let applyingDiskText = false
 let loadedLargeFile: LargeFileSourceWindow | undefined
 let followBufferedEnd = false
+let pendingLargeFileScroll: number | undefined
 let appliedLargeFileTop: number | undefined
 let previousLargeFileTop = 0
 let pendingCaretClick: string | undefined
@@ -485,11 +486,15 @@ function getBufferedSourceAnchor(offset: number): LargeFileSourceAnchor | undefi
 
 function stopEndFollow(): void {
   followBufferedEnd = false
+  if (pendingLargeFileScroll !== undefined) {
+    cancelAnimationFrame(pendingLargeFileScroll)
+    pendingLargeFileScroll = undefined
+  }
 }
 
 defineExpose({
   drawingInsertion, editMarkdown, getScrollView, getSourceScroller, getBufferedPointerOffset, readMarkdown, selectBufferedRange,
-  getBufferedSourceAnchor, stopEndFollow, formatToolbarState, runFormatToolbarAction
+  getBufferedSourceAnchor, stopEndFollow, focusBufferedWindow, formatToolbarState, runFormatToolbarAction
 })
 
 const showContextMenu = (event: MouseEvent): void => {
@@ -1074,7 +1079,7 @@ const handleCodeMirrorScroll = (): void => {
   if (virtualSource.value) handleScroll()
   const cm = editor.value
   const view = loadedLargeFile
-  if (!cm || !view || view.documentId !== currentTab.value?.id || applyingDiskText) return
+  if (!cm || !view || view.documentId !== currentTab.value?.id || applyingDiskText || pendingLargeFileScroll !== undefined) return
   const scroller = cm.getScrollerElement()
   const info = cm.getScrollInfo()
   if (appliedLargeFileTop !== undefined && Math.abs(info.top - appliedLargeFileTop) < 1) return
@@ -1097,6 +1102,25 @@ function sourceReadOnly() {
     (loadedLargeFile?.documentId !== tab.id || !!tab.largeFileSaving || !!tab.bufferedHistoryRebasing))
 }
 
+function focusBufferedWindow(view: LargeFileSourceWindow): void {
+  if (loadedLargeFile === view) editor.value?.focus()
+}
+
+function restoreLargeFileScroll(cm: CodeMirror.Editor, view: LargeFileSourceWindow): void {
+  if (pendingLargeFileScroll !== undefined) cancelAnimationFrame(pendingLargeFileScroll)
+  // A document swap resets CodeMirror's line heights and padding until its next measurement.
+  pendingLargeFileScroll = requestAnimationFrame(() => {
+    pendingLargeFileScroll = undefined
+    if (editor.value !== cm || loadedLargeFile !== view || view.documentId !== currentTab.value?.id) return
+    const position = cm.posFromIndex(view.offset)
+    const top = view.end ? cm.getScrollInfo().height :
+      view.startsDocument && view.offset === 0 && view.inset === 0 ? 0 : cm.heightAtLine(position.line, 'local') - view.inset
+    cm.scrollTo(null, top)
+    appliedLargeFileTop = cm.getScrollInfo().top
+    previousLargeFileTop = appliedLargeFileTop
+  })
+}
+
 function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
   const cm = editor.value
   if (!cm || !view || view.documentId !== currentTab.value?.id) return
@@ -1113,18 +1137,12 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
       if (!sameText) cm.swapDoc(markRaw(new codeMirror.Doc(view.markdown, markdownMathMode())))
       cm.setOption('readOnly', sourceReadOnly())
       if (view.focus) {
-        cm.focus()
         const position = cm.posFromIndex(view.offset)
         cm.setSelection(position, position, { scroll: false })
       }
       if (view.selection) selectBufferedRange(view.selection.start, view.selection.end)
     })
-    const position = cm.posFromIndex(view.offset)
-    const top = view.end ? cm.getScrollInfo().height :
-      view.startsDocument && view.offset === 0 && view.inset === 0 ? 0 : cm.heightAtLine(position.line, 'local') - view.inset
-    cm.scrollTo(null, top)
-    appliedLargeFileTop = cm.getScrollInfo().top
-    previousLargeFileTop = appliedLargeFileTop
+    restoreLargeFileScroll(cm, view)
   } finally {
     applyingDiskText = false
   }
@@ -1311,6 +1329,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  stopEndFollow()
   sourceQuickInsert?.destroy()
   sourceQuickInsert = undefined
   pendingOutline = undefined
