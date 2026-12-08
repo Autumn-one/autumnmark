@@ -39,13 +39,9 @@ test('restoreAll restores exactly the live manifest windows with independent dra
       suppressErrorDialog: true
     })
     running = first.app
-    await first.page
-      .getByRole('textbox', { name: 'Document', exact: true })
-      .fill('First independent draft')
+    await typeIntoEditor(first.page, 'First independent draft')
     const second = await createWindow(first.app)
-    await second
-      .getByRole('textbox', { name: 'Document', exact: true })
-      .fill('Second independent draft')
+    await typeIntoEditor(second, 'Second independent draft')
     await expect
       .poll(
         () =>
