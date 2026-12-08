@@ -1,3 +1,9 @@
+## AutumnMark 0.26.1
+
+- Keep unsaved Markdown drafts when closing a window or quitting. Use File → Recover Drafts to reopen drafts from closed windows.
+- Keep unapplied drawing source and unsaved embedded drawing edits available for recovery when quitting.
+- Reduce the top margin in Markdown source view and keep it consistent for large files.
+
 ## AutumnMark 0.26.0
 
 - Upgrade Markdown source editing in source and split views, theme CSS editing, and theme previews to CodeMirror 6.
