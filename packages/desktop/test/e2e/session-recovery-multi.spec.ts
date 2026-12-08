@@ -148,13 +148,9 @@ test('a successful application quit preserves all window drafts and restores the
       suppressErrorDialog: true
     })
     running = first.app
-    await first.page
-      .getByRole('textbox', { name: 'Document', exact: true })
-      .fill('First draft on quit')
+    await typeIntoEditor(first.page, 'First draft on quit')
     const second = await createWindow(first.app)
-    await second
-      .getByRole('textbox', { name: 'Document', exact: true })
-      .fill('Second draft on quit')
+    await typeIntoEditor(second, 'Second draft on quit')
     await first.app.evaluate(({ dialog }) => {
       dialog.showMessageBox = async() => ({ response: 2, checkboxChecked: false })
     })
@@ -171,6 +167,12 @@ test('a successful application quit preserves all window drafts and restores the
     const restored = await launchElectron([], { userDataDir: directory, suppressErrorDialog: true })
     running = restored.app
     await expect.poll(() => restored.app.windows().length).toBe(2)
+    await expect.poll(async() => {
+      const texts = await Promise.all(restored.app.windows().map(page =>
+        page.getByRole('textbox', { name: 'Document', exact: true }).innerText()
+      ))
+      return texts.map(text => text.trim()).sort()
+    }).toEqual(['First draft on quit', 'Second draft on quit'])
     expect(
       state(directory)
         .session.windows.map((window: { id: string }) => window.id)
@@ -306,11 +308,9 @@ for (const policy of ['restoreLastWindow', 'blank'] as const) {
         suppressErrorDialog: true
       })
       running = first.app
-      await first.page
-        .getByRole('textbox', { name: 'Document', exact: true })
-        .fill('First retained draft')
+      await typeIntoEditor(first.page, 'First retained draft')
       const second = await createWindow(first.app)
-      await second.getByRole('textbox', { name: 'Document', exact: true }).fill('Most recent draft')
+      await typeIntoEditor(second, 'Most recent draft')
       const native = await first.app.browserWindow(second)
       await native.evaluate((window) => window.focus())
       await expect

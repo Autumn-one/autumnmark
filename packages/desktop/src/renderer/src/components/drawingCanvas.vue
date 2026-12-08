@@ -776,6 +776,10 @@ async function checkpointOnWindowClose(): Promise<void> {
     await actions.create(source, false, `${name.value} - ${t('drawing.source')}.md`)
     checkpointedSource = source
   }
+  if (session.noteId && !session.draft) {
+    const result = await saveSession('flush')
+    if (result === 'saved') return
+  }
   // A drawing embedded in a note has no document ID of its own for recovery.
   const scene = currentScene()
   const content = scene ? serializeDrawing(scene) : readSource()
