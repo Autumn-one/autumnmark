@@ -129,10 +129,11 @@ class SettingWindow extends BaseWindow {
   }
 
   selectCategory(category: string, setting?: string): void {
+    const location: [category: string, setting?: string] = setting ? [category, setting] : [category]
     if (this.lifecycle === WindowLifecycle.READY) {
-      this.browserWindow?.webContents.send('settings::change-tab', category, setting)
+      this.browserWindow?.webContents.send('settings::change-tab', ...location)
     } else {
-      this.pendingLocation = [category, setting]
+      this.pendingLocation = location
     }
   }
 

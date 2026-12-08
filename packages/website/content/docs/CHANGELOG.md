@@ -1,4 +1,4 @@
-## AutumnMark 0.26.2
+## AutumnMark 0.26.3
 
 - Turn off background update checks, downloads, and reminders under Preferences → General → Software Update. You can still check for updates manually.
 - Ignore a downloaded update from the Software Update dialog. AutumnMark will notify you when a newer version is available if automatic updates are enabled.
