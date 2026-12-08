@@ -1,3 +1,8 @@
+## AutumnMark 0.26.4
+
+- Keep the `autumnmark-user-data` folder beside the app when upgrading a Windows installation in place.
+- Fix Windows portable updates for archives containing either `autumnmark-editor.exe` or `autumnmark.exe`. If the previous updater rejects this release, extract the new archive manually and copy your `autumnmark-user-data` folder beside the executable.
+
 ## AutumnMark 0.26.3
 
 - Turn off background update checks, downloads, and reminders under Preferences → General → Software Update. You can still check for updates manually.
