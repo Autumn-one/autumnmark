@@ -1,0 +1,28 @@
+name: Verify AutumnMark v0.26.3
+
+on:
+  push:
+    branches: [test/verify-v0.26.3]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify the release commit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: f8969c2e311ff09b150abb1c946b37ee88ca3dd8
+
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24.14.1'
+          build-ced: 'true'
+
+      - name: Verify desktop code and unit tests
+        run: pnpm check && pnpm test:unit
+
+      - name: Test Muya content tabs and document switching
+        run: pnpm -C packages/muya test src/__tests__/contentTabs.spec.ts src/__tests__/setContent.spec.ts src/state/__tests__/contentTabs.spec.ts src/utils/__tests__/contentTabs.spec.ts
