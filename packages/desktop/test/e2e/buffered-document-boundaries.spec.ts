@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
+import type * as CodeMirror from '@/codeMirror'
 import { randomFillSync } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { crc32, deflateSync } from 'node:zlib'
-import type CodeMirror from 'codemirror'
 import { LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS } from '../../src/shared/largeFile'
 import { launchElectron, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
