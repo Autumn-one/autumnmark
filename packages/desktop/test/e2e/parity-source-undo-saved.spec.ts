@@ -96,9 +96,21 @@ test.describe('Parity PG2 — WYSIWYG caret restored after a source-mode edit', 
 
   test('keeps the source caret inside a literal fence at the end of an unclosed code block', async() => {
     const { app, page } = await launchWithMarkdown('Start\n\n````txt\nprefix\n```\n')
+    page.on('console', event => {
+      if (event.text().startsWith('release focus:')) console.log(event.text())
+    })
+    page.on('pageerror', error => console.log('release focus: pageerror', error.message))
     const code = page.locator('.editor-wrapper:not(.source) .mu-codeblock-content')
     try {
+      await page.evaluate(() => {
+        for (const name of ['focusin', 'focusout']) {
+          document.addEventListener(name, event => {
+            console.log('release focus:', name, (event.target as HTMLElement).className, (event as FocusEvent).relatedTarget && ((event as FocusEvent).relatedTarget as HTMLElement).className)
+          })
+        }
+      })
       await code.click()
+      console.log('release focus: after code click', await page.evaluate(() => [document.activeElement?.className, document.getSelection()?.focusNode?.parentElement?.className]))
       await enterSourceMode(page, app)
       await expect(page.locator('.source-code .cm-content')).toBeFocused()
       await page.locator('.source-code .CodeMirror').evaluate(el => {
@@ -111,6 +123,7 @@ test.describe('Parity PG2 — WYSIWYG caret restored after a source-mode edit', 
       await page.keyboard.insertText('x')
       await expect(code).toHaveJSProperty('textContent', 'prefix\n`x``')
     } finally {
+      console.log('release focus: final DOM', await page.evaluate(() => [document.activeElement?.outerHTML.slice(0, 200), !!document.querySelector('.document-body[inert]'), document.querySelector('.source-code .cm-content')?.textContent?.slice(0, 80)]))
       await app.close()
     }
   })

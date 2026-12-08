@@ -1103,7 +1103,9 @@ function sourceReadOnly() {
 }
 
 function focusBufferedWindow(view: LargeFileSourceWindow): void {
+  console.log('release focus: focusBufferedWindow', loadedLargeFile === view, !!editor.value, document.activeElement?.className)
   if (loadedLargeFile === view) editor.value?.focus()
+  console.log('release focus: after focusBufferedWindow', document.activeElement?.className)
 }
 
 function restoreLargeFileScroll(cm: CodeMirror.Editor, view: LargeFileSourceWindow): void {
@@ -1242,6 +1244,7 @@ onMounted(() => {
 
   // CodeMirror's line tree relies on object identity and must not be proxied by Vue.
   const codeMirrorInstance = markRaw(codeMirror(container, codeMirrorConfig))
+  console.log('release focus: source mounted', large, !!props.largeFileWindow, document.activeElement?.className, container.closest('[inert]')?.className)
 
   editor.value = codeMirrorInstance
   tabId.value = id

@@ -816,6 +816,7 @@ export class LargeFileViewport {
   }
 
   setSourceMode(source: boolean, layoutChanged = false): void {
+    console.log('release focus: setSourceMode', source, this._source, !!this._file, layoutChanged, document.activeElement?.className)
     if (!this._file || source === this._source && !layoutChanged) return
     const previousEdit = this._history.get(this._file.id)?.undo.at(-1)
     if (previousEdit) previousEdit.typing = undefined

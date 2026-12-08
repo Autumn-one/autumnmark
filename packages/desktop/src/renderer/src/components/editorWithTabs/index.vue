@@ -349,6 +349,7 @@ watch(largeFileScrollbar, bar => {
 }, { flush: 'post' })
 
 function showLargeFileSource(view: LargeFileSourceWindow): void {
+  console.log('release focus: showLargeFileSource', view.focus, view.revision, !!activeSourceWindow.value)
   if (view.documentId !== largeFile.value?.id) return
   largeFileMarkdown.value = view.markdown
   largeFileSyntax.value = view.syntax
@@ -356,6 +357,7 @@ function showLargeFileSource(view: LargeFileSourceWindow): void {
   void nextTick(() => {
     if (view !== activeSourceWindow.value || !props.sourceCode) return
     showLargeFileMounted(view.documentId)
+    console.log('release focus: after showLargeFileMounted', documentBody.value?.inert, !!sourceEditor.value, document.activeElement?.className)
     // The source viewport can take DOM focus once document opening releases inert.
     if (view.focus && !documentBody.value?.inert) sourceEditor.value?.focusBufferedWindow(view)
   })
