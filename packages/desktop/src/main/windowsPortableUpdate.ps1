@@ -40,13 +40,18 @@ if (!$Apply) {
   Set-Content -LiteralPath $snapshot -Value (Get-AppSnapshot)
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   [IO.Compression.ZipFile]::ExtractToDirectory($config.archive, $staged)
-  if (!(Test-Path -LiteralPath (Join-Path $staged 'autumnmark.exe') -PathType Leaf) -or
+  $archiveExecutable = Join-Path $staged 'autumnmark-editor.exe'
+  if (!(Test-Path -LiteralPath $archiveExecutable -PathType Leaf)) {
+    $archiveExecutable = Join-Path $staged 'autumnmark.exe'
+  }
+  if (!(Test-Path -LiteralPath $archiveExecutable -PathType Leaf) -or
       !(Test-Path -LiteralPath (Join-Path $staged 'resources\app.asar') -PathType Leaf) -or
       (Test-Path -LiteralPath (Join-Path $staged 'resources\nsis-installed'))) {
     throw 'The archive is not a portable AutumnMark package'
   }
-  if ($config.executable -ine 'autumnmark.exe') {
-    [IO.File]::Move((Join-Path $staged 'autumnmark.exe'), (Join-Path $staged $config.executable))
+  $stagedExecutable = Join-Path $staged $config.executable
+  if ($archiveExecutable -ine $stagedExecutable) {
+    [IO.File]::Move($archiveExecutable, $stagedExecutable)
   }
   foreach ($entry in Get-ChildItem -LiteralPath $staged -Force) {
     $destination = Join-Path $root $entry.Name

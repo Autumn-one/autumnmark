@@ -9,6 +9,11 @@ overrides:
   esbuild@>=0.27.0 <0.28.1: 0.28.1
   '@electron/rebuild>node-abi': 4.40.0
 
+patchedDependencies:
+  app-builder-lib@26.18.1:
+    hash: f5055cd15a37f8674191fa7ba447a4870df1889b244b44ce797beeffd3a081a2
+    path: patches/app-builder-lib@26.18.1.patch
+
 importers:
 
   .:
@@ -14844,7 +14849,7 @@ snapshots:
 
   anynum@1.0.1: {}
 
-  app-builder-lib@26.18.1(dmg-builder@26.18.1)(electron-builder-squirrel-windows@26.18.1):
+  app-builder-lib@26.18.1(patch_hash=f5055cd15a37f8674191fa7ba447a4870df1889b244b44ce797beeffd3a081a2)(dmg-builder@26.18.1)(electron-builder-squirrel-windows@26.18.1):
     dependencies:
       '@electron/asar': 3.4.1
       '@electron/fuses': 1.8.0
@@ -15958,7 +15963,7 @@ snapshots:
 
   dmg-builder@26.18.1(electron-builder-squirrel-windows@26.18.1):
     dependencies:
-      app-builder-lib: 26.18.1(dmg-builder@26.18.1)(electron-builder-squirrel-windows@26.18.1)
+      app-builder-lib: 26.18.1(patch_hash=f5055cd15a37f8674191fa7ba447a4870df1889b244b44ce797beeffd3a081a2)(dmg-builder@26.18.1)(electron-builder-squirrel-windows@26.18.1)
       builder-util: 26.18.1
       fs-extra: 10.1.0
       js-yaml: 4.2.0
@@ -16050,7 +16055,7 @@ snapshots:
 
   electron-builder-squirrel-windows@26.18.1(dmg-builder@26.18.1):
     dependencies:
-      app-builder-lib: 26.18.1(dmg-builder@26.18.1)(electron-builder-squirrel-windows@26.18.1)
+      app-builder-lib: 26.18.1(patch_hash=f5055cd15a37f8674191fa7ba447a4870df1889b244b44ce797beeffd3a081a2)(dmg-builder@26.18.1)(electron-builder-squirrel-windows@26.18.1)
       builder-util: 26.18.1
       electron-winstaller: 5.4.0
     transitivePeerDependencies:
@@ -16059,7 +16064,7 @@ snapshots:
 
   electron-builder@26.18.1(electron-builder-squirrel-windows@26.18.1):
     dependencies:
-      app-builder-lib: 26.18.1(dmg-builder@26.18.1)(electron-builder-squirrel-windows@26.18.1)
+      app-builder-lib: 26.18.1(patch_hash=f5055cd15a37f8674191fa7ba447a4870df1889b244b44ce797beeffd3a081a2)(dmg-builder@26.18.1)(electron-builder-squirrel-windows@26.18.1)
       builder-util: 26.18.1
       builder-util-runtime: 9.7.1
       chalk: 4.1.2

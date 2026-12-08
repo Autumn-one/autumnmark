@@ -68,7 +68,11 @@ describe('Windows portable releases', () => {
 })
 
 describe.skipIf(process.platform !== 'win32')('portable Windows replacement', () => {
-  it('replaces packaged files after exit and preserves the portable profile and documents', async() => {
+  it.each([
+    { archiveExecutable: 'autumnmark-editor.exe', executable: 'autumnmark-editor.exe' },
+    { archiveExecutable: 'autumnmark-editor.exe', executable: 'autumnmark.exe' },
+    { archiveExecutable: 'autumnmark.exe', executable: 'Custom AutumnMark.exe' }
+  ])('replaces $executable from $archiveExecutable after exit and preserves user files', async({ archiveExecutable, executable }) => {
     const root = path.join(temp, 'AutumnMark [便携版]')
     const userData = path.join(root, 'autumnmark-user-data')
     const documents = path.join(temp, 'documents')
@@ -86,28 +90,29 @@ describe.skipIf(process.platform !== 'win32')('portable Windows replacement', ()
     await Promise.all([
       writeFile(path.join(root, 'resources', 'app.asar'), 'old version'),
       writeFile(path.join(root, 'resources', 'old-runtime-file'), 'obsolete'),
-      writeFile(path.join(root, 'autumnmark.exe'), 'old executable'),
+      writeFile(path.join(root, executable), 'old executable'),
       writeFile(path.join(root, 'notes.md'), 'portable document'),
       writeFile(path.join(documents, 'linked.md'), 'linked document'),
       symlink(documents, path.join(root, 'resources', 'linked-documents'), 'junction'),
       writeFile(path.join(userData, 'preferences.json'), '{}'),
       writeFile(path.join(replacement, 'resources', 'app.asar'), 'new version'),
-      copyFile(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'where.exe'), path.join(replacement, 'autumnmark.exe')),
+      copyFile(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'where.exe'), path.join(replacement, archiveExecutable)),
       writeFile(script, updateScript),
       writeFile(path.join(workspace, 'update.json'), JSON.stringify({
-        archive, executable: 'autumnmark.exe', userData, parentPid: 2147483647, restartArgs: 'cmd.exe',
+        archive, executable, userData, parentPid: 2147483647, restartArgs: 'cmd.exe',
         failureMessage: 'Update failed', title: 'AutumnMark'
       }))
     ])
     const windows = process.env.SystemRoot ?? 'C:\\Windows'
     const powershell = path.join(windows, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
     const options = { cwd: root, windowsHide: true, timeout: 15_000 }
-    await exec(path.join(windows, 'System32', 'tar.exe'), ['-a', '-c', '-f', archive, '-C', replacement, 'autumnmark.exe', 'resources'], options)
+    await exec(path.join(windows, 'System32', 'tar.exe'), ['-a', '-c', '-f', archive, '-C', replacement, archiveExecutable, 'resources'], options)
     const args = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script]
     await exec(powershell, args, options)
     expect(await readFile(path.join(root, 'resources', 'app.asar'), 'utf8')).toBe('old version')
     await exec(powershell, [...args, '-Apply'], options)
     expect(await readFile(path.join(root, 'resources', 'app.asar'), 'utf8')).toBe('new version')
+    expect(await readFile(path.join(root, executable))).toEqual(await readFile(path.join(replacement, archiveExecutable)))
     await expect(readFile(path.join(root, 'resources', 'old-runtime-file'))).rejects.toMatchObject({ code: 'ENOENT' })
     expect(await readFile(path.join(root, 'notes.md'), 'utf8')).toBe('portable document')
     expect(await readFile(path.join(documents, 'linked.md'), 'utf8')).toBe('linked document')
