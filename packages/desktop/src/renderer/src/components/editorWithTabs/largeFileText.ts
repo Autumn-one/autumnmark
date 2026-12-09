@@ -206,9 +206,24 @@ function nestedListForViewport(node: ListState, raw: string, continuation?: stri
   return { list, children, openings, indent }
 }
 
+/** Scoped to a single parsed window, whose blocks, source text and synthetic prefixes are fixed. */
+export type ViewportRowOffsets = Map<TState, readonly number[]>
+
+/** The final row start at or before a source offset or screen coordinate, clamped to the available rows. */
+export function findRow(count: number, startsAfter: (row: number) => boolean): number {
+  let left = 1
+  let right = count
+  while (left < right) {
+    const middle = Math.floor((left + right) / 2)
+    if (startsAfter(middle)) right = middle
+    else left = middle + 1
+  }
+  return left - 1
+}
+
 export function limitListViewportItems(
   range: MarkdownViewportRange, state: readonly TState[], offsets: readonly (number | null)[],
-  markdown: string, target: number, maxItems: number, continuation?: string
+  markdown: string, target: number, maxItems: number, continuation?: string, rows?: ViewportRowOffsets
 ): MarkdownViewportRange {
   if (range.code || range.table || range.paragraph) return range
   for (let index = range.first; index < range.end; index++) {
@@ -221,14 +236,18 @@ export function limitListViewportItems(
     const nested = nestedListForViewport(node, raw, outer)
     const active = nested.list
     if (active.children.length <= maxItems) continue
-    const marker = orderedListMeta(active) ? '\\d{1,9}[.)]' : '[*+-]'
-    const markers = new RegExp('^' + nested.indent + marker + '(?:[ \\t]|$)', 'gm')
-    const itemOffsets = [...raw.matchAll(markers)].map(match => start + match.index)
-    // Count against the real parsed children so nested or unusual marker syntax never changes the source mapping.
-    if (itemOffsets.length !== active.children.length || (!nested.children.length || outer) && itemOffsets[0] !== start) continue
-    itemOffsets.push(end)
-    const after = itemOffsets.findIndex(offset => offset > target)
-    const wanted = after < 0 ? active.children.length - 1 : Math.max(0, after - 1)
+    let itemOffsets = rows?.get(node)
+    if (!itemOffsets) {
+      const marker = orderedListMeta(active) ? '\\d{1,9}[.)]' : '[*+-]'
+      const markers = new RegExp('^' + nested.indent + marker + '(?:[ \\t]|$)', 'gm')
+      const starts = [...raw.matchAll(markers)].map(match => start + match.index)
+      // Nested or unusual markers must agree with the parser before they can serve as source coordinates.
+      if (starts.length !== active.children.length || (!nested.children.length || outer) && starts[0] !== start) continue
+      starts.push(end)
+      itemOffsets = starts
+      rows?.set(node, starts)
+    }
+    const wanted = findRow(active.children.length, row => itemOffsets[row] > target)
     const firstItem = Math.min(Math.max(0, wanted - Math.floor(maxItems / 3)), active.children.length - maxItems)
     const endItem = firstItem + maxItems
     const startOffset = firstItem || outer ? itemOffsets[firstItem] : start
@@ -415,7 +434,7 @@ export function tableRowOffsets(
 /** The table header remains available to the renderer without becoming part of an edited body slice. */
 export function limitTableViewportRows(
   range: MarkdownViewportRange, state: readonly TState[], offsets: readonly (number | null)[],
-  markdown: string, target: number, syntheticHeader: string, maxRows: number
+  markdown: string, target: number, syntheticHeader: string, maxRows: number, rows?: ViewportRowOffsets
 ): MarkdownViewportRange {
   if (range.code) return range
   for (let index = range.first; index < range.end; index++) {
@@ -433,12 +452,16 @@ export function limitTableViewportRows(
     }
     const prefix = synthetic + markdown.slice(blockStart, bodyStart)
     if (prefix.split('\n').length !== 3) continue
-    const offsetsByRow = [bodyStart]
-    for (let i = 1; i < table.children.length; i++)
-      offsetsByRow.push(nextLineOffset(markdown, offsetsByRow[i - 1], blockEnd))
+    let offsetsByRow = rows?.get(table)
+    if (!offsetsByRow) {
+      const starts = [bodyStart]
+      for (let i = 1; i < table.children.length; i++)
+        starts.push(nextLineOffset(markdown, starts[i - 1], blockEnd))
+      offsetsByRow = starts
+      rows?.set(table, starts)
+    }
     const bodyEnd = offsetsByRow.at(-1) ?? bodyStart
-    const nextRow = offsetsByRow.findIndex(offset => offset > target)
-    const wanted = nextRow < 0 ? offsetsByRow.length - 2 : Math.max(0, nextRow - 1)
+    const wanted = findRow(table.children.length - 1, row => offsetsByRow[row] > target)
     const preceding = target >= bodyEnd ? maxRows - 1 : Math.floor(maxRows / 3)
     const firstRow = Math.max(0, wanted - preceding)
     const endRow = Math.min(firstRow + maxRows, table.children.length - 1)
@@ -486,7 +509,8 @@ export function selectMarkdownViewport(
       }
       return sum
     }
-    let lines = 1
+    const scrollingParagraph = mode === 'rendered' && !!scrollEdge && block.name === 'paragraph'
+    let lines = scrollingParagraph ? 0.65 : 1
     let imageHeight = 0
     if ('text' in block) {
       let text = block.text ?? ''
@@ -509,7 +533,13 @@ export function selectMarkdownViewport(
         text = parts.join('')
       }
       for (const line of text.split('\n')) {
-        lines += Math.max(1, Math.ceil(line.length / columns))
+        let width = line.length
+        if (scrollingParagraph && width > columns && line.includes('](') && !line.includes('`')) {
+          // Keep part of the source width as a guard against unusually dense or unparsed links.
+          const visible = line.replace(/(?<![!\\])(\[[^[\]\\]*\])\(https?:\/\/[^\s()\\]{24,}\)/gi, '$1')
+          width = Math.max(visible.length, width * 0.4)
+        }
+        lines += Math.max(1, Math.ceil(width / columns))
         if (lines * lineHeight >= viewportHeight * 2) break
       }
     }

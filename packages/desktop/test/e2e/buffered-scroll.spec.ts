@@ -87,6 +87,47 @@ for (const pane of ['source', 'preview']) {
   })
 }
 
+test('the split preview retains shared paragraphs when the disk window advances', async() => {
+  // Exactly 512 numbered paragraphs per 64 KiB page.
+  const markdown = Array.from({ length: 2048 }, (_, i) => ('Row ' + i + ' ').padEnd(126, 'x') + '\n\n').join('')
+  const { app, page } = await launchWithMarkdown(markdown, { preferences: { ...preferences, editorLayout: 'split' } })
+  try {
+    const preview = page.locator('.split-preview')
+    const source = page.locator('.source-code .cm-scroller')
+    await expect(preview.locator('p').first()).toContainText('Row 0 ')
+    await page.locator('.large-file-scrollbar').evaluate(bar => { bar.scrollTop = 0.245 * (bar.scrollHeight - bar.clientHeight) })
+    await expect(preview.locator('p').first()).toContainText(/Row 4\d\d /)
+    await source.hover()
+    const sample = await preview.evaluateHandle(element => {
+      const root = document.querySelector('#app') as HTMLElement & {
+        __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, { currentFile: { largeFilePage: number } }> } } } }
+      }
+      const store = root.__vue_app__.config.globalProperties.$pinia._s.get('editor')
+      if (!store) throw new Error('Expected the active editor')
+      let previous = Array.from(element.querySelectorAll('p'))
+      return async() => {
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+        const current = Array.from(element.querySelectorAll('p'))
+        const retained = previous.filter(node => element.contains(node)).length
+        previous = current
+        return { center: store.currentFile.largeFilePage, retained }
+      }
+    })
+    expect((await sample.evaluate(read => read())).center).toBe(0)
+    for (let i = 0; i < 24; i++) {
+      await page.mouse.wheel(0, 420)
+      const { center, retained } = await sample.evaluate(read => read())
+      if (center === 1) {
+        expect(retained).toBeGreaterThan(0)
+        return
+      }
+    }
+    throw new Error('The source did not cross into the adjacent disk window')
+  } finally {
+    await app.close()
+  }
+})
+
 for (const kind of ['paragraph', 'list', 'table'] as const) {
   test(`fast wheel bursts and reversals preserve distance across buffered ${kind} slices`, async() => {
     const rows = Array.from({ length: 4800 }, (_, i) => {
@@ -177,6 +218,60 @@ test('hidden destinations cannot strand the wheel in a short rendered fragment o
     const link = editor.locator('.mu-link').first()
     await expect(link).toHaveText(/ref\d+/)
     await expect(link).toHaveAttribute('data-raw', /^\[ref(\d+)\]\(https:\/\/example\.org\/guide\/chapter\/reading\/material\/section\/\1\)$/)
+  } finally {
+    await app.close()
+  }
+})
+
+test('a single native scroll to zero loads preceding text without a second wheel event', async() => {
+  const markdown = Array.from({ length: 2400 }, (_, i) => 'Row ' + i + ' with visible text.\n\n').join('')
+  const { app, page } = await launchWithMarkdown(markdown, { preferences })
+  try {
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    const first = editor.locator('p').first()
+    await expect(first).toContainText('Row 0 ')
+    const index = () => first.evaluate(el => Number(/Row (\d+)/.exec(el.textContent ?? '')?.[1]))
+    await editor.hover()
+    for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 510)
+    await expect.poll(index).toBeGreaterThan(20)
+    await editor.evaluate(async el => {
+      el.scrollTop = el.clientHeight * 1.25
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    })
+    const before = await index()
+    await editor.evaluate(el => { el.scrollTop = 0 })
+    await expect.poll(index).toBeLessThan(before)
+    expect(await editor.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+  } finally {
+    await app.close()
+  }
+})
+
+test('an isolated height-limited fence lets the outer wheel reach both neighboring headings', async() => {
+  const code = Array.from({ length: 300 }, (_, i) => 'line ' + i).join('\n')
+  const markdown = '# Before\n\n~~~text max-lines=4\n' + code + '\n~~~\n\n# After\n'
+  const { app, page } = await launchWithMarkdown(markdown, { preferences: { ...preferences, compactMode: false } })
+  try {
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    const inner = editor.locator('.mu-code.mu-compact-limited')
+    const before = editor.getByRole('heading', { name: 'Before' })
+    const after = editor.getByRole('heading', { name: 'After' })
+    await expect(before).toBeInViewport()
+    await expect(inner).toBeVisible()
+    expect(await editor.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+    await inner.hover()
+    await page.mouse.wheel(0, 90)
+    await expect.poll(() => inner.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+    await expect(before).toBeInViewport()
+    await editor.hover({ position: { x: 24, y: await editor.evaluate(el => el.clientHeight - 32) } })
+    for (const [direction, heading] of [[1, after], [-1, before]] as const) {
+      await expect.poll(async() => {
+        if (await heading.isVisible()) return true
+        await page.mouse.wheel(0, direction * 360)
+        return false
+      }, { intervals: [80], timeout: 6000 }).toBe(true)
+      await expect(heading).toBeInViewport()
+    }
   } finally {
     await app.close()
   }

@@ -1,7 +1,26 @@
 import { expect, it, vi } from 'vitest'
 import { synchronizeSplitScroll } from '@/components/editorWithTabs/splitScroll'
+import { firstBlockBelow, viewportBlocks } from '@/components/editorWithTabs/viewportBlocks'
 
-it('aligns a source click when the mounted source view has no click subscription', () => {
+it('keeps hidden source indices while skipping fold and tab controls and unmeasurable rows', () => {
+  const root = document.createElement('div')
+  root.innerHTML = '<div class="mu-fold-block-header"></div><p>before</p><p hidden>title</p>' +
+    '<div class="mu-fold-block-footer"></div><p hidden>end</p><div class="mu-content-tabs-bar"></div>' +
+    '<p hidden>tab</p><p hidden>body</p><div class="mu-content-tabs-end"></div><p>after</p><p hidden>last</p>'
+  const positions = Array.from(viewportBlocks(root), element => ({ element }))
+  expect(positions).toHaveLength(7)
+  for (const [index, top] of [[0, 0], [5, 40]]) {
+    const rect = new DOMRect(0, top, 200, 40)
+    vi.spyOn(positions[index].element, 'getClientRects').mockReturnValue(Object.assign([rect], { item: () => rect }))
+  }
+  const anchor = (top: number) => firstBlockBelow(positions.length, top, i => positions[i])?.element.textContent
+  expect(anchor(10)).toBe('before')
+  expect(anchor(40)).toBe('after')
+  expect(anchor(80)).toBeUndefined()
+  expect(firstBlockBelow(4, 0, i => positions[i + 1])).toBeUndefined()
+})
+
+it('aligns a source click past fold controls when the mounted source view has no click subscription', () => {
   vi.useFakeTimers()
   vi.stubGlobal('ResizeObserver', class {
     observe() {}
@@ -15,6 +34,9 @@ it('aligns a source click when the mounted source view has no click subscription
   const preview = document.createElement('div')
   const root = document.createElement('div')
   const block = document.createElement('h2')
+  const header = document.createElement('div')
+  header.className = 'mu-fold-block-header'
+  root.append(header)
   root.append(block)
   preview.append(root)
   Object.defineProperty(source, 'clientHeight', { value: 300 })

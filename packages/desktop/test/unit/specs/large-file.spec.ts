@@ -15,8 +15,8 @@ import {
 import { readMarkdownSource } from 'main_renderer/filesystem/markdown'
 import {
   applyRenderedRangeEdits, applyRenderedWindowEdits, excludeSyntheticFenceLines, excludeSyntheticTableHeader,
-  getViewportReferenceLabels, limitFencedViewportRows, limitTableViewportRows, pageTextEdit, preservePageLineEndings,
-  getOrderedListStart, selectMarkdownViewport, sourceOffsetsWithoutPrefix, withOrderedListStart
+  getViewportReferenceLabels, limitFencedViewportRows, limitListViewportItems, limitTableViewportRows, pageTextEdit, preservePageLineEndings,
+  getOrderedListStart, selectMarkdownViewport, sourceOffsetsWithoutPrefix, withOrderedListStart, type ViewportRowOffsets
 } from '@/components/editorWithTabs/largeFileText'
 import { MemoryMarkdownBuffer } from '@/components/editorWithTabs/memoryMarkdownBuffer'
 import { rebaseSavedPageHistory } from '@/components/editorWithTabs/bufferedSaveHistory'
@@ -680,6 +680,31 @@ describe('large-file pages', () => {
     expect(viewport.children).toHaveLength(43)
   })
 
+  it.each(['table', 'list'])('reuses %s row offsets through reversals without sharing offsets with a new parse', kind => {
+    const rows: ViewportRowOffsets = new Map()
+    for (const label of ['a', 'a much longer row']) {
+      const header = kind === 'table' ? '| Name |\n| --- |\n' : ''
+      const lines = Array.from({ length: 120 }, (_, i) => kind === 'table' ? `| ${label} ${i} |\n` : `- ${label} ${i}\n`)
+      const text = header + lines.join('')
+      const { state, offsets } = parseMarkdownWithSourceOffsets(text, {})
+      const range = { first: 0, end: 1, startOffset: 0, endOffset: text.length }
+      const clip = (target: number) => kind === 'table'
+        ? limitTableViewportRows(range, state, offsets, text, target, '', 12, rows)
+        : limitListViewportItems(range, state, offsets, text, target, 12, undefined, rows)
+      expect(clip(0).startOffset).toBe(0)
+      const indexed = rows.get(state[0])
+      expect(indexed).toHaveLength(121)
+      for (const i of [65, 95, 32]) {
+        const slice = clip(text.indexOf(lines[i]))
+        expect(rows.get(state[0])).toBe(indexed)
+        expect(text.slice(slice.startOffset, slice.endOffset)).toBe(lines.slice(i - 4, i + 8).join(''))
+        expect(slice.list?.itemOffsets).not.toBe(indexed)
+      }
+      expect(clip(text.length).endOffset).toBe(text.length)
+    }
+    expect(rows.size).toBe(2)
+  })
+
   it('allows body edits that change column padding without writing the synthetic header', () => {
     expect(excludeSyntheticTableHeader(
       '| Header | Key |\n| :--- | ---: |\n| a | b |\n',
@@ -776,6 +801,19 @@ describe('large-file pages', () => {
     expect(range.end - range.first).toBeLessThan(25)
     expect(range.startOffset).toBe(offsets[range.first])
     expect(range.endOffset).toBe(offsets[range.end])
+  })
+
+  it('discounts long link destinations only while scrolling rendered paragraphs', () => {
+    const link = '[short](https://example.test/' + 'path/'.repeat(29) + ')'
+    const blocks = Array.from({ length: 120 }, () => ({ name: 'paragraph' as const, text: link }))
+    const offsets = blocks.map((_, i) => i * (link.length + 2))
+    const length = blocks.length * (link.length + 2)
+    const scrollEdge = { offset: offsets[60], direction: 1, distance: 840 }
+    const select = (mode: 'source' | 'rendered', scrolling: boolean) =>
+      selectMarkdownViewport(blocks, offsets, length, offsets[50], 720, 24, 80, { mode, scrollEdge: scrolling ? scrollEdge : undefined })
+    expect(select('rendered', false)).toEqual(select('source', false))
+    expect(select('rendered', true).end).toBeGreaterThan(select('source', true).end)
+    expect(select('rendered', true).end).toBeLessThan(95)
   })
 
   it('maps partial-window edits without rewriting offscreen bytes', () => {

@@ -1,3 +1,9 @@
+## AutumnMark 0.26.8
+
+- Keep the split preview in place as it loads the next part of a large Markdown document.
+- Keep scrolling past height-limited code blocks and across the edges of loaded sections. Improve scrolling through long lists and tables.
+- Resume resolving distant Markdown link references after a slow read of nearby text.
+
 ## AutumnMark 0.26.7
 
 - Keep text visible when scrolling quickly through large Markdown documents, including in source and split views. The last line stays on screen when you reach the end.
