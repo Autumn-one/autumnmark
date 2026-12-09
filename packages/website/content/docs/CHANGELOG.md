@@ -1,3 +1,9 @@
+## AutumnMark 0.26.7
+
+- Keep text visible when scrolling quickly through large Markdown documents, including in source and split views. The last line stays on screen when you reach the end.
+- Preserve your reading position when reversing direction in long lists and tables. Fix a scrolling stall in paragraphs with many links.
+- Keep the current text readable while a scrollbar jump loads a distant section.
+
 ## AutumnMark 0.26.6
 
 - Fix a flash of full-height code when opening a fold. Code blocks now respect their line limits from the first frame.
