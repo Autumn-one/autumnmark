@@ -43,7 +43,7 @@ import { usesMarkdownViewport } from '@shared/types/files'
 import bus from '@/bus'
 import type { ViewportSyntax } from './largeFileViewport'
 import { sourceOffsetsWithoutPrefix, withOrderedListStart } from './largeFileText'
-import { synchronizeSplitScroll, type SourceScrollView, type SplitPreviewPosition } from './splitScroll'
+import { synchronizeSplitScroll, type SourceScrollView, type SplitPreviewAnchor, type SplitPreviewPosition } from './splitScroll'
 
 const props = defineProps<{
   documentId: string
@@ -178,7 +178,9 @@ function saveScrollMap(id: string, markdown: string, options: IMarkdownToStateOp
   return lines
 }
 
-function setScrollMap(id: string, markdown: string, options: IMarkdownToStateOptions, offsets: Array<number | null>) {
+function setScrollMap(
+  id: string, markdown: string, options: IMarkdownToStateOptions, offsets: Array<number | null>, anchor?: SplitPreviewAnchor
+) {
   const lines = saveScrollMap(id, markdown, options, offsets)
   const switching = renderedDocumentId !== id
   renderedDocumentId = id
@@ -192,7 +194,7 @@ function setScrollMap(id: string, markdown: string, options: IMarkdownToStateOpt
       if (props.largeFileScrolling) {
         // Source positions are installed by a post-flush watcher in the same Vue update.
         queueMicrotask(() => {
-          if (revision === props.largeFileRevision && renderedDocumentId === id) scrollSync?.positionFromSource(false, true)
+          if (revision === props.largeFileRevision && renderedDocumentId === id) scrollSync?.positionFromSource(false, true, anchor)
         })
       } else scrollSync?.positionFromSource(props.largeFileAtEnd)
     }
@@ -322,6 +324,8 @@ async function renderMarkdown(markdown: string, force = false) {
     const state = result.state.slice()
     const order = syntax.orderedList
     if (order && state[order.index]) state[order.index] = withOrderedListStart(state[order.index], order.start, order.quoteDepth)
+    const anchor = !switching && props.largeFileScrolling && renderedSourceRevision !== props.largeFileRevision
+      ? scrollSync?.capturePreviewAnchor() : undefined
     view.bindActiveDocument(id, markdown, context)
     if (renderedDocumentId === id && renderedSyntax === syntax && renderedSourceRevision === props.largeFileRevision)
       view.updatePreviewContent(state)
@@ -329,7 +333,7 @@ async function renderMarkdown(markdown: string, force = false) {
       view.updateViewportContent(state, switching ? undefined : syntax.overlap, syntax)
     renderedSyntax = syntax
     renderedSourceRevision = props.largeFileRevision
-    setScrollMap(id, markdown, options, sourceOffsetsWithoutPrefix(result.offsets, syntax.prefix))
+    setScrollMap(id, markdown, options, sourceOffsetsWithoutPrefix(result.offsets, syntax.prefix), anchor)
     return
   }
   view.editor.inlineEngine.setViewportReferenceDefinitions([], [])
