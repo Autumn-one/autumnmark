@@ -72,6 +72,7 @@ import { oneDarkThemes, railscastsThemes, themeBaseId } from 'common/theme'
 import { isSourceCaretClick, type SourceScrollView } from './splitScroll'
 import { createSourceFormatToolbar } from './sourceFormatToolbar'
 import { createSourceQuickInsert } from './sourceQuickInsert'
+import { SourceSearch } from './sourceSearch'
 import type { ToolbarAction, ToolbarState } from './formatToolbarCommands'
 import { getMuyaLocale } from '@/util/muyaLocale'
 
@@ -112,6 +113,7 @@ const virtualSource = ref(false)
 const VIRTUAL_SOURCE_LINES = 1500
 
 const editor = shallowRef<CodeMirror.Editor | null>(null)
+const sourceSearch = shallowRef<SourceSearch>()
 const sourceComposing = ref(false)
 const formatToolbarVersion = ref(0)
 const sourceToolbar = createSourceFormatToolbar()
@@ -493,6 +495,7 @@ function stopEndFollow(): void {
 }
 
 defineExpose({
+  sourceSearch,
   drawingInsertion, editMarkdown, getScrollView, getSourceScroller, getBufferedPointerOffset, readMarkdown, selectBufferedRange,
   getBufferedSourceAnchor, stopEndFollow, focusBufferedWindow, formatToolbarState, runFormatToolbarAction
 })
@@ -1255,6 +1258,7 @@ onMounted(() => {
   })
   releaseEmbeddedImages = installEmbeddedImages(codeMirrorInstance, (image, event) => emit('editEmbeddedImage', image, event),
     text => tabId.value ? documentVideos(tabId.value).compact(text) : text, findSourceDrawings)
+  sourceSearch.value = markRaw(new SourceSearch(codeMirrorInstance))
 
   codeMirrorInstance.on('contextmenu', (_cm: CodeMirror.Editor, event: Event) => {
     event.preventDefault()
@@ -1330,6 +1334,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   stopEndFollow()
+  sourceSearch.value?.destroy()
   sourceQuickInsert?.destroy()
   sourceQuickInsert = undefined
   pendingOutline = undefined
@@ -1412,6 +1417,14 @@ onBeforeUnmount(() => {
 .source-code .CodeMirror-gutters {
   border-right: none;
   background-color: transparent;
+}
+.source-code .cm-searchMatch {
+  background-color: var(--selectionColor);
+}
+.source-code .cm-searchMatch-selected {
+  background-color: var(--highlightColor);
+  outline: 1px solid var(--themeColor);
+  border-radius: 2px;
 }
 .source-code .CodeMirror-activeline-background,
 .source-code .CodeMirror-activeline-gutter {

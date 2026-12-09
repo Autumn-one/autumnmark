@@ -33,6 +33,7 @@
           ref="renderedEditor"
           :inert="currentDrawing || sourceCode || undefined"
           :suspended="currentDrawing"
+          :source-search="sourceEditor?.sourceSearch"
           :format-toolbar-expanded="formatToolbarActive"
           :image-menu-item="imageMenuItem"
           :markdown="markdown"

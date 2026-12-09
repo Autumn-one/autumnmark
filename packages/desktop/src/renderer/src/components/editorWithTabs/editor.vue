@@ -81,8 +81,9 @@
       defer
     >
       <editor-search
-        v-if="!sourceCode || useDocumentSearch"
+        v-if="!suspended && (!sourceCode || useDocumentSearch || sourceSearch)"
         ref="editorSearch"
+        :source-search="sourceCode && !useDocumentSearch ? sourceSearch : undefined"
         :replacement-progress="replacementProgress"
         :full-document="useDocumentSearch"
         :document-search="documentSearch"
@@ -217,6 +218,7 @@ import { useI18n } from 'vue-i18n'
 import { SyntheticHistory, type IFileHistoryLike } from './syntheticHistory'
 import { LargeFileViewport, type BufferedReplacementProgress, type LargeFileSourceAnchor, type LargeFileSourceScroll, type LargeFileSourceWindow } from './largeFileViewport'
 import type { DocumentSearchStatus } from '@/services/documentSearch'
+import type { SourceSearch } from './sourceSearch'
 
 // Import the engine entrypoint for its editor styles.
 import '@muyajs/core'
@@ -239,6 +241,7 @@ const emit = defineEmits<{
 }>()
 const props = defineProps<{
   imageMenuItem: ContextMenuItem
+  sourceSearch?: SourceSearch
   markdown?: string
   cursor?: unknown
   textDirection: string
