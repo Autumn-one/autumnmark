@@ -1,3 +1,8 @@
+## AutumnMark 0.26.5
+
+- Press Ctrl+F (⌘F on macOS) in source or split view to find text and Markdown syntax. Press Enter or Shift+Enter to move between matches.
+- Use the same search bar to match case, search for whole words, or use regular expressions. Replace one match or undo a Replace All operation in a single step.
+
 ## AutumnMark 0.26.4
 
 - Keep the `autumnmark-user-data` folder beside the app when upgrading a Windows installation in place.
