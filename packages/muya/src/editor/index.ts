@@ -1,6 +1,7 @@
 import type { JSONOp, JSONOpComponent, JSONOpList } from 'ot-json1';
 import type Content from '../block/base/content';
 import type Format from '../block/base/format';
+import type { IViewportOverlap } from '../block/scrollPage';
 import type { Muya } from '../muya';
 import type { TSelectionState } from '../selection/types';
 import type { TState } from '../state/types';
@@ -794,7 +795,7 @@ export class Editor {
         return this.transactions.apply(operation, { ...options, selection, source, view: 'rebuild' });
     }
 
-    setContent(content: TState[] | string, autoFocus = false, reusePreviewBlocks = false, overlap?: { previous: number; next: number }) {
+    setContent(content: TState[] | string, autoFocus = false, reusePreviewBlocks = false, overlap?: IViewportOverlap) {
         this.textDrag?.cancel(false);
         this.transactions.assertStandalone();
         this.transactions.cancel();
