@@ -1,4 +1,5 @@
 import type * as CodeMirror from '@/codeMirror'
+import { viewportBlocks } from './viewportBlocks'
 
 export interface SourceScrollView {
   container: HTMLElement
@@ -140,8 +141,9 @@ export function synchronizeSplitScroll(
     if (rebuildAnchors) {
       anchors = []
       visibleAnchors = []
+      const blocks = viewportBlocks(page)
       offsets.forEach((offset, index) => {
-        const block = page?.children[index]
+        const block = blocks[index]
         if (offset === null || !(block instanceof HTMLElement)) return
         const anchor = { offset, line: sourceLines?.[index] ?? source.editor.posFromIndex(offset).line, block }
         anchors.push(anchor)

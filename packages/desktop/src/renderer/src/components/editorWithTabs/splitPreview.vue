@@ -330,7 +330,7 @@ async function renderMarkdown(markdown: string, force = false) {
     if (renderedDocumentId === id && renderedSyntax === syntax && renderedSourceRevision === props.largeFileRevision)
       view.updatePreviewContent(state)
     else
-      view.updateViewportContent(state, switching ? undefined : syntax.overlap, syntax)
+      view.updateViewportContent(state, !switching && renderedSourceRevision === syntax.overlapRevision ? syntax.overlap : undefined, syntax)
     renderedSyntax = syntax
     renderedSourceRevision = props.largeFileRevision
     setScrollMap(id, markdown, options, sourceOffsetsWithoutPrefix(result.offsets, syntax.prefix), anchor)

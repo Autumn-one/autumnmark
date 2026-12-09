@@ -6,6 +6,7 @@ import type TreeNode from '../base/treeNode';
 import type { IConstructor, TBlockPath } from '../types';
 import { BLOCK_DOM_PROPERTY, CLASS_NAMES } from '../../config';
 import { PagePreviews } from '../../editor/pagePreviews';
+import { hasReferenceDefinition } from '../../inline/referenceDefinitions';
 import { ChangeSource } from '../../types';
 import { isHTMLElement, isMouseEvent } from '../../utils';
 import logger from '../../utils/logger';
@@ -387,7 +388,7 @@ export class ScrollPage extends Parent {
         const before = next.slice(0, newStart);
         const after = next.slice(newEnd);
         // Definition changes can invalidate the inline state of retained blocks.
-        if (JSON.stringify([previous.slice(0, oldStart), previous.slice(oldEnd), before, after]).includes(']:'))
+        if ([previous.slice(0, oldStart), previous.slice(oldEnd), before, after].some(hasReferenceDefinition))
             return;
         const retained = parent.find(skip + oldStart);
         if (!retained?.isParent() || parent.length() !== previous.length + skip)
@@ -434,7 +435,7 @@ export class ScrollPage extends Parent {
 
         const changed = next.slice(first, newEnd);
         // A changed reference definition can affect inline rendering outside the replaced blocks.
-        if (JSON.stringify([previous.slice(first, oldEnd), changed]).includes(']:'))
+        if (hasReferenceDefinition(previous.slice(first, oldEnd)) || hasReferenceDefinition(changed))
             return false;
 
         const replacements = this._buildBlocks(changed, this.previewScope!);

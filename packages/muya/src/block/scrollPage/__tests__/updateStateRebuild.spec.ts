@@ -57,6 +57,30 @@ describe('scrollPage.updateState rebuild', () => {
         expect(muya.getMarkdown()).toBe('beta\n\ngamma\n\ndelta\n');
     });
 
+    it('keeps shared blocks when code containing a definition-like marker leaves the viewport', () => {
+        const muya = boot('~~~ts\n[info]: value\n~~~\n\nshared\n', true);
+        const root = muya.editor.scrollPage!.domNode!;
+        const shared = root.children[1];
+        const next = muya.editor.jsonState.markdownToState('shared\n\nlog[0]: value\n');
+        muya.updateViewportContent(next, { previous: 1, next: 0 });
+        expect(root.children[0]).toBe(shared);
+        muya.updatePreviewContent(muya.editor.jsonState.markdownToState('shared\n\nlog[1]: value\n'));
+        expect(root.children[0]).toBe(shared);
+        expect(root.textContent).toContain('log[1]: value');
+    });
+
+    it('refreshes retained links when a nested definition or its external replacement changes', () => {
+        const muya = boot('see [ref]\n\n> [ref]: https://first.test\n');
+        const root = muya.editor.scrollPage!.domNode!;
+        const next = muya.editor.jsonState.markdownToState('see [ref]\n\n> [ref]: https://second.test\n');
+        expect(root.querySelector('a')?.getAttribute('href')).toBe('https://first.test');
+        muya.updateViewportContent(next, { previous: 0, next: 0 });
+        expect(root.querySelector('a')?.getAttribute('href')).toBe('https://second.test');
+        const before = muya.editor.jsonState.markdownToState('[ref]: https://external.test\n');
+        muya.updateViewportContent(next, { previous: 0, next: 0 }, { before, after: [] });
+        expect(root.querySelector('a')?.getAttribute('href')).toBe('https://external.test');
+    });
+
     it('resolves a link whose definition is outside the mounted viewport', () => {
         const muya = boot('before\n');
         const state = muya.editor.jsonState.markdownToState('see [ref]\n\n[ref]: https://example.com\n');
