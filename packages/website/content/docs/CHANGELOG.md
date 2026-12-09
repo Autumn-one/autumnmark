@@ -1,3 +1,7 @@
+## AutumnMark 0.26.6
+
+- Fix a flash of full-height code when opening a fold. Code blocks now respect their line limits from the first frame.
+
 ## AutumnMark 0.26.5
 
 - Press Ctrl+F (⌘F on macOS) in source or split view to find text and Markdown syntax. Press Enter or Shift+Enter to move between matches.
