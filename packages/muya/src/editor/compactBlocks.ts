@@ -82,8 +82,13 @@ export class CompactBlocks {
 
     private _flush(): void {
         this._frame = undefined;
+        const { scrollViewport, onPreviewScrollAdjustment } = this._muya.options;
+        const viewport = scrollViewport ?? this._muya.domNode;
+        const previous = onPreviewScrollAdjustment ? viewport.scrollTop : 0;
         this._measure(this._pending);
         this._pending.clear();
+        if (onPreviewScrollAdjustment && previous !== viewport.scrollTop)
+            onPreviewScrollAdjustment(previous, viewport.scrollTop);
     }
 
     // Watch the uncapped body so edits, image loads and line wrapping still report their full height.

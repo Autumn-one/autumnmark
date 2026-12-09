@@ -1,3 +1,15 @@
+## AutumnMark 0.27.0
+
+- Scroll through long documents with fewer pauses and missed wheel movements in rich text, source and split views. Keep your place when reversing direction in lists and tables.
+- Fill the reading area more reliably in documents with small inline images, collapsed sections and height-limited code blocks. Fix a stall between consecutive long code blocks.
+- See intermediate sections as you drag the scrollbar through a large file. Jump to distant sections with fewer disk reads.
+
+## AutumnMark 0.26.8
+
+- Keep the split preview in place as it loads the next part of a large Markdown document.
+- Keep scrolling past height-limited code blocks and across the edges of loaded sections. Improve scrolling through long lists and tables.
+- Resume resolving distant Markdown link references after a slow read of nearby text.
+
 ## AutumnMark 0.26.7
 
 - Keep text visible when scrolling quickly through large Markdown documents, including in source and split views. The last line stays on screen when you reach the end.

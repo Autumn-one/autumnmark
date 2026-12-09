@@ -25,7 +25,11 @@ export class PagePreviews {
     private _commits = new Set<IQueuedPreviewCommit>();
     private _commitFrame: number | null = null;
 
-    constructor(private _root: HTMLElement, private _viewport?: HTMLElement) {}
+    constructor(
+        private _root: HTMLElement,
+        private _viewport?: HTMLElement,
+        private _onScrollAdjustment?: (previous: number, current: number) => void,
+    ) {}
 
     owns(target: HTMLElement): boolean {
         return !this._disposed && this._root.contains(target);
@@ -53,8 +57,10 @@ export class PagePreviews {
         update();
         if (above && target.isConnected) {
             const delta = target.getBoundingClientRect().bottom - before;
-            if (delta !== 0)
+            if (delta !== 0) {
                 viewport.scrollTop = scrollTop + delta;
+                this._onScrollAdjustment?.(scrollTop, viewport.scrollTop);
+            }
         }
     }
 

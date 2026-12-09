@@ -1847,7 +1847,7 @@ export class SessionHost {
       requestId: number, prewarm = false, references?: BufferedReferenceLookup) => {
       const physical = physicalFileFor(event.sender, id)
       const previous = this._markdownContextRequests.get(id)
-      if (prewarm && previous && !previous.prewarm) return null
+      if (prewarm && previous && !previous.prewarm && !previous.controller.signal.aborted) return null
       previous?.controller.abort()
       const request = { owner: event.sender.id, id: requestId, prewarm, controller: new AbortController() }
       this._markdownContextRequests.set(id, request)
