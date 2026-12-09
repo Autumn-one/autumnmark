@@ -1,7 +1,7 @@
 import type Content from './block/base/content';
 import type Parent from './block/base/parent';
 import type { IHeadingFoldState } from './block/folding';
-import type { IRenderedScrollAnchor } from './block/scrollPage';
+import type { IRenderedScrollAnchor, IViewportOverlap } from './block/scrollPage';
 import type { IActivateDocumentOptions, IActivateDocumentResult, IIdleDocumentPrewarm, IPrewarmDocumentOptions } from './editor/documentSession';
 import type { IUpdateEmbeddedDrawingParams } from './editor/embeddedDrawingUpdate';
 import type { Listener, TEventListener } from './event/types';
@@ -487,7 +487,7 @@ export class Muya {
     /** The matching source anchors let a host retain the live blocks shared by two viewports. */
     updateViewportContent(
         state: TState[],
-        overlap?: { previous: number; next: number },
+        overlap?: IViewportOverlap,
         outside?: { before: readonly TState[]; after: readonly TState[] },
     ): void {
         const { inlineEngine } = this.editor;

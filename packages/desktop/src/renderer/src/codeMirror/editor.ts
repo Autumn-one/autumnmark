@@ -505,6 +505,14 @@ export class Editor {
     if (left !== null) this.view.scrollDOM.scrollLeft = left
     if (top !== null) this.view.scrollDOM.scrollTop = top
   }
+  positionWindow(offset: number, inset: number): void {
+    const view = this.view
+    const anchor = Math.min(Math.max(0, offset), view.state.doc.length)
+    // setState starts with estimated heights. Resolve the new visible lines before the old scroll offset can paint.
+    view.dispatch({ effects: EditorView.scrollIntoView(anchor, { y: 'start', yMargin: inset }) })
+    view.lineBlockAtHeight(view.scrollDOM.scrollTop)
+    view.scrollDOM.scrollTop = view.lineBlockAt(anchor).top + view.documentPadding.top - inset
+  }
   scrollIntoView(position: Position, margin = 0) {
     this.view.dispatch({ effects: EditorView.scrollIntoView(this.indexFromPos(position), { yMargin: margin }) })
   }

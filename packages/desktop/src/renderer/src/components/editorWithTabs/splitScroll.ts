@@ -290,13 +290,16 @@ export function synchronizeSplitScroll(
   })
 
   return {
-    positionFromSource(atEnd = false): void {
+    positionFromSource(atEnd = false, immediate = false): void {
       leader = 'source'
       pendingCaret = false
       followSourceEnd = atEnd
       setCaretSpace(0, 0)
       applied.preview = preview.scrollTop
-      schedule()
+      if (immediate) {
+        if (frame !== undefined) cancelAnimationFrame(frame)
+        sync()
+      } else schedule()
     },
     capturePosition(): SplitPreviewPosition {
       return { top: preview.scrollTop, spaceBefore: caretSpaceBefore, spaceAfter: caretSpaceAfter }

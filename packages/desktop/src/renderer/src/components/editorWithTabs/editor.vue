@@ -637,7 +637,7 @@ defineExpose({
     stopBufferedSourceEndFollow = stopEndFollow
   },
   largeFileComposition: (composing: boolean, text?: string) => largeViewport.composition(composing, text),
-  takeLargeFileScrollControl: () => largeViewport.takeScrollControl(),
+  takeLargeFileScrollControl: (wheel = false) => largeViewport.takeScrollControl(wheel),
   undoLargeFile: (redo: boolean) => largeViewport.undo(redo)
 })
 
@@ -3319,7 +3319,7 @@ onBeforeUnmount(() => {
   padding-bottom: 100vh;
 }
 
-.editor-component[data-buffered-more-below] .mu-container {
+.editor-component[data-virtual-document] .mu-container {
   padding-bottom: 24px;
 }
 
