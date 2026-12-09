@@ -273,15 +273,18 @@ test('reading code previews wrap, expand and copy the complete source', async() 
 
 for (const type of ['fenced', 'indented'] as const) {
   test(`resizing ${type} code preserves document scroll with the caret offscreen`, async() => {
-    const rows = Array.from({ length: 24 }, (_, i) => `row ${i + 1}`)
+    const rows = Array.from({ length: 12 }, (_, i) => `row ${i + 1}`)
     const code = type === 'fenced' ? `~~~js\n${rows.join('\n')}\n~~~` : rows.map(row => `    ${row}`).join('\n')
-    const markdown = `${'Introduction.\n\n'.repeat(25)}${code}\n\n${'Paragraph.\n\n'.repeat(45)}Last paragraph.\n`
+    const markdown = `Introduction.\n\n${code}\n\nLast paragraph.\n`
     const { app, page, filePath } = await launchWithMarkdown(markdown, {
       preferences: { language: 'en', compactMode: true, compactCodeMaxLines: 6 }
     })
     try {
       const editor = page.locator('.editor-component')
+      // Keep both targets in the same rendered document window while separating them by more than a screen.
+      await page.addStyleTag({ content: '.editor-component .mu-code-block { margin-block: 110vh !important }' })
       const last = editor.getByText('Last paragraph.', { exact: true })
+      await expect(last).toBeAttached()
       await last.click()
       const caretText = () => page.evaluate(() => window.getSelection()?.focusNode?.textContent)
       await expect.poll(caretText).toBe('Last paragraph.')
