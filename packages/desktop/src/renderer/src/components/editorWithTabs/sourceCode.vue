@@ -1102,13 +1102,15 @@ const handleCodeMirrorScroll = (): void => {
   const direction = Math.sign(info.top - previousLargeFileTop)
   previousLargeFileTop = info.top
   const top = scroller.getBoundingClientRect().top + scroller.clientTop
+  // A fast preview can traverse the usual margin in one tick before the source sees its next scroll.
+  const margin = Math.max(info.clientHeight * 1.5, Math.min(info.clientHeight * 3.5, distance * 1.15))
   emit('largeFileScroll', {
     revision: view.revision,
     direction, distance,
     ...sourceAnchorAtTop(cm, top),
     atEnd: info.top + info.clientHeight >= info.height - 1,
-    nearStart: direction < 0 && info.top < info.clientHeight * 1.5,
-    nearEnd: direction > 0 && info.top + info.clientHeight * 2.5 > info.height
+    nearStart: direction < 0 && info.top < margin,
+    nearEnd: direction > 0 && info.top + info.clientHeight + margin > info.height
   })
 }
 

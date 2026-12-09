@@ -234,6 +234,7 @@ export function synchronizeSplitScroll(
   function didScroll(pane: Pane) {
     const top = panes[pane].scrollTop
     if (top === observedTop[pane]) return
+    const distance = Math.abs(top - observedTop[pane])
     observedTop[pane] = top
     const expected = applied[pane]
     delete applied[pane]
@@ -241,7 +242,11 @@ export function synchronizeSplitScroll(
     if (top === expected) return
     if (pendingCaret) return
     leader = pane
-    schedule()
+    // At multi-screen speeds the compositor can reach the old slice edge before another frame.
+    if (pane === 'preview' && source.virtual && distance > preview.clientHeight) {
+      if (frame !== undefined) cancelAnimationFrame(frame)
+      sync()
+    } else schedule()
   }
 
   const onSourceScroll = () => didScroll('source')
