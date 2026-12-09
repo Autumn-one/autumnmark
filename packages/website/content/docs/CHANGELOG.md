@@ -1,6 +1,7 @@
 ## AutumnMark 0.26.6
 
 - Fix a flash of full-height code when opening a fold. Code blocks now respect their line limits from the first frame.
+- Prevent resizing a code block from saving `max-lines` twice and keep code titles intact when editing the fence.
 
 ## AutumnMark 0.26.5
 
