@@ -70,7 +70,7 @@
           @large-file-select-all="renderedEditor?.largeFileSelectAll()"
           @large-file-pointer-down="renderedEditor?.largeFilePointerDown($event)"
           @large-file-composition="forwardBufferedComposition"
-          @large-file-scroll-interaction="renderedEditor?.takeLargeFileScrollControl()"
+          @large-file-scroll-interaction="renderedEditor?.takeLargeFileScrollControl(true)"
           @large-file-undo="renderedEditor?.undoLargeFile($event)"
         />
         <split-preview
@@ -86,7 +86,8 @@
           :large-file-syntax="activeSourceWindow && largeFileSyntax"
           :large-file-revision="activeSourceWindow?.revision"
           :large-file-at-end="activeSourceWindow?.end"
-          @wheel.capture.passive="renderedEditor?.takeLargeFileScrollControl()"
+          :large-file-scrolling="activeSourceWindow?.scrolling"
+          @wheel.capture.passive="renderedEditor?.takeLargeFileScrollControl(true)"
           @pointerdown.capture="renderedEditor?.takeLargeFileScrollControl()"
           @keydown.capture="renderedEditor?.takeLargeFileScrollControl()"
         />
@@ -953,7 +954,8 @@ watch([() => props.sourceCode, () => store.currentFile?.id, () => store.currentF
   pointer-events: none;
 }
 .document-loading.document-seeking {
-  background: color-mix(in srgb, var(--editorBgColor) 78%, transparent);
+  align-items: end;
+  background: transparent;
   color: var(--editorColor);
   pointer-events: none;
 }

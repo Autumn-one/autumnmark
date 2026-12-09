@@ -56,6 +56,7 @@ const props = defineProps<{
   largeFileSyntax?: ViewportSyntax
   largeFileRevision?: number
   largeFileAtEnd?: boolean
+  largeFileScrolling?: boolean
 }>()
 
 const preferences = usePreferencesStore()
@@ -186,8 +187,15 @@ function setScrollMap(id: string, markdown: string, options: IMarkdownToStateOpt
   const page = preview?.editor.scrollPage?.domNode
   if (page && syncDocumentId === id) {
     scrollSync?.setBlocks(page, offsets, lines)
-    if (props.largeFileRevision !== undefined && positionedSourceRevision !== props.largeFileRevision)
-      scrollSync?.positionFromSource(props.largeFileAtEnd)
+    if (props.largeFileRevision !== undefined && positionedSourceRevision !== props.largeFileRevision) {
+      const revision = props.largeFileRevision
+      if (props.largeFileScrolling) {
+        // Source positions are installed by a post-flush watcher in the same Vue update.
+        queueMicrotask(() => {
+          if (revision === props.largeFileRevision && renderedDocumentId === id) scrollSync?.positionFromSource(false, true)
+        })
+      } else scrollSync?.positionFromSource(props.largeFileAtEnd)
+    }
     positionedSourceRevision = props.largeFileRevision
   }
   if (switching) prewarmScheduler?.scheduleAfterPaint()
@@ -318,7 +326,7 @@ async function renderMarkdown(markdown: string, force = false) {
     if (renderedDocumentId === id && renderedSyntax === syntax && renderedSourceRevision === props.largeFileRevision)
       view.updatePreviewContent(state)
     else
-      view.updateViewportContent(state, undefined, syntax)
+      view.updateViewportContent(state, switching ? undefined : syntax.overlap, syntax)
     renderedSyntax = syntax
     renderedSourceRevision = props.largeFileRevision
     setScrollMap(id, markdown, options, sourceOffsetsWithoutPrefix(result.offsets, syntax.prefix))

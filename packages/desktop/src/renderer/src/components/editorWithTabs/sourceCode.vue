@@ -1092,10 +1092,11 @@ const handleCodeMirrorScroll = (): void => {
   const top = scroller.getBoundingClientRect().top + scroller.clientTop
   emit('largeFileScroll', {
     revision: view.revision,
+    direction,
     ...sourceAnchorAtTop(cm, top),
     atEnd: info.top + info.clientHeight >= info.height - 1,
-    nearStart: direction < 0 && info.top < info.clientHeight * 0.35,
-    nearEnd: direction > 0 && info.top + info.clientHeight * 1.35 > info.height
+    nearStart: direction < 0 && info.top < info.clientHeight * 1.5,
+    nearEnd: direction > 0 && info.top + info.clientHeight * 2.5 > info.height
   })
 }
 
@@ -1111,6 +1112,13 @@ function focusBufferedWindow(view: LargeFileSourceWindow): void {
 
 function restoreLargeFileScroll(cm: CodeMirror.Editor, view: LargeFileSourceWindow): void {
   if (pendingLargeFileScroll !== undefined) cancelAnimationFrame(pendingLargeFileScroll)
+  if (view.scrolling) {
+    pendingLargeFileScroll = undefined
+    cm.positionWindow(view.offset, view.inset)
+    appliedLargeFileTop = cm.getScrollInfo().top
+    previousLargeFileTop = appliedLargeFileTop
+    return
+  }
   // A document swap resets CodeMirror's line heights and padding until its next measurement.
   pendingLargeFileScroll = requestAnimationFrame(() => {
     pendingLargeFileScroll = undefined
