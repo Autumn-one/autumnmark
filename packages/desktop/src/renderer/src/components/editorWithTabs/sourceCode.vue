@@ -11,7 +11,7 @@
     @keydown.capture="handleSourceKeydown"
     @beforeinput.capture="emit('largeFileBeforeInput', $event)"
     @pointerdown.capture="emit('largeFilePointerDown', $event)"
-    @wheel.capture.passive="emit('largeFileScrollInteraction')"
+    @wheel.capture.passive="handleSourceWheel"
     @compositionstart.capture="recordComposition(true)"
     @compositionend.capture="recordComposition(false, $event.data)"
     @compositionend="sourceQuickInsert?.compositionEnd($event.data)"
@@ -93,7 +93,7 @@ const emit = defineEmits<{
   largeFilePointerDown: [event: PointerEvent]
   largeFileSelectAll: []
   largeFileComposition: [composing: boolean, text?: string]
-  largeFileScrollInteraction: []
+  largeFileWheel: [event: WheelEvent, pane: HTMLElement, previous: number]
   largeFileUndo: [redo: boolean]
 }>()
 const props = defineProps<{
@@ -414,6 +414,9 @@ function getScrollView(id: string): SourceScrollView | undefined {
     container,
     editor: cm,
     virtual: virtualSource.value,
+    reportPosition() {
+      if (loadedLargeFile) handleCodeMirrorScroll()
+    },
     subscribeToCaretClicks(notify) {
       const listener = { id, notify }
       caretClickListener = listener
@@ -949,6 +952,7 @@ const saveContent = (cm: CodeMirror.Editor) => {
 
 let headingMarkdown: string | undefined
 let outline: ReturnType<typeof getMarkdownOutline> | undefined
+let scrollOutlineTimer: ReturnType<typeof setTimeout> | undefined
 let outlineDocument: string | null = null
 let outlinePartial: boolean | undefined
 let pendingOutline: { markdown: string; partial: boolean } | undefined
@@ -956,6 +960,7 @@ const outlineParser = new MarkdownParserWorker()
 const sourceHeadingSlug = (anchor: string) => `source-${anchor}`
 
 function refreshOutline(cm: CodeMirror.Editor, immediate = false) {
+  clearTimeout(scrollOutlineTimer)
   const markdown = cm.getValue()
   const id = tabId.value
   const partial = !!currentTab.value?.bufferedViewportPartial
@@ -1078,6 +1083,11 @@ const handleScroll = (): void => {
   documentViewChanged()
 }
 
+function handleSourceWheel(event: WheelEvent) {
+  const pane = getSourceScroller()
+  if (pane && loadedLargeFile) emit('largeFileWheel', event, pane, previousLargeFileTop)
+}
+
 const handleCodeMirrorScroll = (): void => {
   if (virtualSource.value) handleScroll()
   const cm = editor.value
@@ -1087,12 +1097,14 @@ const handleCodeMirrorScroll = (): void => {
   const info = cm.getScrollInfo()
   if (appliedLargeFileTop !== undefined && Math.abs(info.top - appliedLargeFileTop) < 1) return
   appliedLargeFileTop = undefined
+  if (info.top === previousLargeFileTop) return
+  const distance = Math.abs(info.top - previousLargeFileTop)
   const direction = Math.sign(info.top - previousLargeFileTop)
   previousLargeFileTop = info.top
   const top = scroller.getBoundingClientRect().top + scroller.clientTop
   emit('largeFileScroll', {
     revision: view.revision,
-    direction,
+    direction, distance,
     ...sourceAnchorAtTop(cm, top),
     atEnd: info.top + info.clientHeight >= info.height - 1,
     nearStart: direction < 0 && info.top < info.clientHeight * 1.5,
@@ -1117,6 +1129,13 @@ function restoreLargeFileScroll(cm: CodeMirror.Editor, view: LargeFileSourceWind
     cm.positionWindow(view.offset, view.inset)
     appliedLargeFileTop = cm.getScrollInfo().top
     previousLargeFileTop = appliedLargeFileTop
+    const pane = cm.getScrollerElement()
+    view.finishScroll?.(pane)
+    if (Math.abs(pane.scrollTop - appliedLargeFileTop) > 1) {
+      // The carried wheel motion can cross CodeMirror's rendered margin before its next scroll event.
+      cm.refresh()
+      cm.lineAtHeight(pane.scrollTop, 'local')
+    }
     return
   }
   // A document swap resets CodeMirror's line heights and padding until its next measurement.
@@ -1158,7 +1177,13 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
     applyingDiskText = false
   }
   updateSelectionWordCount(cm)
-  refreshOutline(cm)
+  if (view.scrolling && currentTab.value?.bufferedViewportPartial) {
+    clearTimeout(scrollOutlineTimer)
+    pendingOutline = undefined
+    scrollOutlineTimer = setTimeout(() => {
+      if (loadedLargeFile === view && view.documentId === currentTab.value?.id && editor.value === cm) refreshOutline(cm)
+    }, 120)
+  } else refreshOutline(cm)
 }
 
 watch(() => props.largeFileWindow, applyLargeFileWindow, { flush: 'post' })
@@ -1293,7 +1318,7 @@ onMounted(() => {
       setSourceViewport(true)
       cm.scrollTo(null, top)
     }
-    refreshOutline(cm)
+    if (!applyingDiskText || !loadedLargeFile) refreshOutline(cm)
     if (!applyingDiskText) {
       saveContent(cm)
       sourceQuickInsert?.update(changes)
@@ -1341,6 +1366,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  clearTimeout(scrollOutlineTimer)
   stopEndFollow()
   sourceSearch.value?.destroy()
   sourceQuickInsert?.destroy()

@@ -7,6 +7,7 @@ export interface SourceScrollView {
     'getWrapperElement' | 'getScrollInfo' | 'heightAtLine' | 'posFromIndex' | 'scrollTo' |
     'getCursor' | 'indexFromPos' | 'cursorCoords' | 'hasFocus' | 'on' | 'off'>
   virtual: boolean
+  reportPosition?(): void
   subscribeToCaretClicks?(notify: () => void): () => void
 }
 
@@ -220,7 +221,10 @@ export function synchronizeSplitScroll(
       destination = targetStart + progress * (position(follower, after) - targetStart)
     }
 
+    const previous = panes[follower].scrollTop
     movePane(follower, Math.min(Math.max(destination, 0), targetMax))
+    // A queued source event can arrive after the next wheel tick has already hit the old preview edge.
+    if (follower === 'source' && panes.source.scrollTop !== previous) source.reportPosition?.()
   }
 
   function schedule() {
@@ -297,6 +301,9 @@ export function synchronizeSplitScroll(
   })
 
   return {
+    previousPreviewTop(): number {
+      return applied.preview ?? observedTop.preview
+    },
     capturePreviewAnchor(): SplitPreviewAnchor | undefined {
       if (leader !== 'preview' || !page) return
       const top = preview.getBoundingClientRect().top + preview.clientTop

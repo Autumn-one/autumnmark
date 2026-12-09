@@ -1,6 +1,23 @@
 import { expect, it, vi } from 'vitest'
 import { synchronizeSplitScroll } from '@/components/editorWithTabs/splitScroll'
-import { firstBlockBelow, viewportBlocks } from '@/components/editorWithTabs/viewportBlocks'
+import { firstBlockBelow, measureScrollBuffer, viewportBlocks } from '@/components/editorWithTabs/viewportBlocks'
+
+it('trims only distant whole blocks and retains tall blocks crossing the buffer edge', () => {
+  const measure = (tops: number[], direction: number) => {
+    const blocks = tops.slice(0, -1).map((top, index) => {
+      const element = document.createElement('p')
+      const bounds = new DOMRect(0, top, 100, tops[index + 1] - top)
+      vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(bounds)
+      vi.spyOn(element, 'getClientRects').mockReturnValue(Object.assign([bounds], { item: () => bounds }))
+      return { element, index }
+    })
+    return measureScrollBuffer(blocks, blocks.length, 0, 100, direction)
+  }
+  expect(measure([-220, -180, -130, 5, 100, 160], 1)).toEqual({ boundary: 0, remaining: 60 })
+  expect(measure([-355, -200, -160, 50, 90, 130], 1)).toEqual({ boundary: 2, remaining: 30 })
+  expect(measure([-40, -5, 65, 260, 410], -1)).toEqual({ boundary: 3, remaining: 40 })
+  expect(measure([-85, -5, 65, 260, 320], -1)).toEqual({ boundary: 4, remaining: 85 })
+})
 
 it('keeps hidden source indices while skipping fold and tab controls and unmeasurable rows', () => {
   const root = document.createElement('div')
@@ -18,6 +35,16 @@ it('keeps hidden source indices while skipping fold and tab controls and unmeasu
   expect(anchor(40)).toBe('after')
   expect(anchor(80)).toBeUndefined()
   expect(firstBlockBelow(4, 0, i => positions[i + 1])).toBeUndefined()
+})
+
+it('maps a visible fold header to the hidden opener without changing parser indices', () => {
+  const root = document.createElement('div')
+  root.className = 'mu-has-fold-blocks'
+  root.innerHTML = '<div class="mu-fold-block-header">Title</div><div class="mu-fold-block-hidden">marker</div>' +
+    '<p class="mu-fold-block-hidden">body</p><div class="mu-fold-block-footer"></div><div>end</div><p>after</p>'
+  expect(Array.from(viewportBlocks(root), block => block.textContent)).toEqual(['Title', 'body', 'end', 'after'])
+  root.firstElementChild?.setAttribute('hidden', '')
+  expect(viewportBlocks(root)[0].textContent).toBe('marker')
 })
 
 it('aligns a source click past fold controls when the mounted source view has no click subscription', () => {

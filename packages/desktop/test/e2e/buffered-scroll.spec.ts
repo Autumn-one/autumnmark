@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Locator } from 'playwright'
-import { launchWithMarkdown } from './helpers'
+import { launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
 const preferences = { language: 'en', editorLayout: 'wysiwyg', autoSave: false, autoGuessEncoding: false }
 
@@ -18,6 +18,8 @@ async function monitorScroll(editor: Locator, selector: string) {
     let wheelPixels = 0
     let distance = 0
     let blankFrames = 0
+    let stalledFrames = 0
+    let sampledWheel = 0
     let previous = performance.now()
     let frame = 0
     const wheel = (event: Event) => {
@@ -28,6 +30,7 @@ async function monitorScroll(editor: Locator, selector: string) {
       const now = performance.now()
       intervals.push(now - previous)
       previous = now
+      const previousDistance = distance
       const row = source ? Array.from(root.querySelectorAll(selector)).find(line => {
         const rect = line.getBoundingClientRect()
         return rect.top < view.bottom && rect.bottom > view.top && line.textContent?.includes('Row ')
@@ -41,15 +44,19 @@ async function monitorScroll(editor: Locator, selector: string) {
         // scrollTop is local to each slice. The numbered rows recover the displacement across swaps.
         distance = Number(match[1]) * pitch + origin - row.getBoundingClientRect().top
       }
+      if (wheelPixels !== sampledWheel && Math.abs(distance - previousDistance) < 1) stalledFrames++
+      sampledWheel = wheelPixels
       frame = requestAnimationFrame(sample)
     }
     sample()
-    return () => {
-      cancelAnimationFrame(frame)
-      element.removeEventListener('wheel', wheel)
+    return (continueSampling = false) => {
+      if (!continueSampling) {
+        cancelAnimationFrame(frame)
+        element.removeEventListener('wheel', wheel)
+      }
       intervals.sort((a, b) => a - b)
       return {
-        wheelPixels, distance, blankFrames, frames: intervals.length,
+        wheelPixels, distance, blankFrames, stalledFrames, frames: intervals.length,
         p95: Math.round(intervals[Math.floor(intervals.length * 0.95)]), longest: Math.round(intervals.at(-1) ?? 0)
       }
     }
@@ -161,6 +168,187 @@ for (const kind of ['paragraph', 'list', 'table'] as const) {
   })
 }
 
+for (const kind of ['paragraph', 'list', 'table', 'source', 'split source', 'split preview']) {
+  test(`multi-screen wheel steps keep the ${kind} reading distance in each direction`, async() => {
+    const source = kind.endsWith('source')
+    const rows = Array.from({ length: 16000 }, (_, i) => {
+      const label = 'Row ' + i + ' test content to verify.'
+      if (kind === 'table') return '| ' + label + ' | value |\n'
+      return kind === 'list' ? '- ' + label + '\n' : label + '\n\n'
+    })
+    const markdown = (kind === 'table' ? '| Name | Data |\n| --- | --- |\n' : '') + rows.join('')
+    const { app, page } = await launchWithMarkdown(markdown, {
+      preferences: { ...preferences, editorLayout: kind.startsWith('split') ? 'split' : 'wysiwyg' }
+    })
+    try {
+      if (kind === 'source') await sendIpcToRenderer(app, 'mt::toggle-view-mode-entry', 'sourceCode')
+      const editor = page.locator(source ? '.source-code .cm-scroller' :
+        kind === 'split preview' ? '.split-preview' : '.editor-component[data-virtual-document]')
+      const selector = source ? '.cm-line' : kind === 'table' ? 'table tr:nth-child(2)' : kind === 'list' ? 'li' : 'p'
+      await expect(editor.locator(selector).first()).toContainText('Row 0 ')
+      await editor.hover()
+      const step = await editor.evaluate(el => Math.max(2000, Math.round(el.clientHeight * 3.2)))
+      const monitor = await monitorScroll(editor, selector)
+      let input = 0
+      let position = 0
+      for (const count of [20, -10]) {
+        for (let i = 0; i < Math.abs(count); i++) await page.mouse.wheel(0, Math.sign(count) * step)
+        await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())))))
+        const stats = await monitor.evaluate((read, more) => read(more), count > 0)
+        const requested = stats.wheelPixels - input
+        const ratio = (stats.distance - position) / requested
+        console.info(kind, { requested, ratio, ...stats })
+        expect(stats.blankFrames).toBe(0)
+        expect(Math.abs(requested)).toBeGreaterThan(step * (Math.abs(count) - 1))
+        expect(ratio).toBeGreaterThanOrEqual(0.92)
+        expect(ratio).toBeLessThanOrEqual(1.08)
+        input = stats.wheelPixels
+        position = stats.distance
+      }
+    } finally {
+      await app.close()
+    }
+  })
+}
+
+for (const kind of ['badges', 'compact code', 'closed folds']) {
+  test(`a window of ${kind} fills the screen and advances with the outer wheel`, async() => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"><rect width="30" height="20"/></svg>'
+    const badge = '![badge](data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64') + ')'
+    const markdown = Array.from({ length: kind === 'badges' ? 1200 : 200 }, (_, i) => {
+      if (kind === 'badges') return 'Row ' + i + ' ' + badge + ' info.\n\n'
+      if (kind === 'closed folds') return '<!-- fold -->\n\n**Row ' + i + '**\n\n' +
+        'Hidden paragraph.\n\n'.repeat(15) + '<!-- /fold -->\n\n'
+      return '# Row ' + i + '\n\n~~~text max-lines=6\n' + 'line of code for scrolling\n'.repeat(150) + '~~~\n\n'
+    }).join('')
+    const { app, page } = await launchWithMarkdown(markdown, {
+      preferences: { ...preferences, compactMode: true, compactCodeMaxLines: 6 }
+    })
+    try {
+      const editor = page.locator('.editor-component[data-virtual-document]')
+      await expect(editor.getByText('Row 0', { exact: false }).first()).toBeAttached()
+      await app.evaluate(({ ipcMain }) => {
+        const handlers = Reflect.get(ipcMain, '_invokeHandlers') as Map<string, (...args: unknown[]) => Promise<unknown>>
+        const channel = 'mt::large-file::window'
+        const read = handlers.get(channel)
+        if (!read) throw new Error('Missing disk reader')
+        Reflect.set(globalThis, 'firstAdjacentReads', 0)
+        handlers.set(channel, async(...args) => {
+          if (args[2] === 1) Reflect.set(globalThis, 'firstAdjacentReads', Reflect.get(globalThis, 'firstAdjacentReads') + 1)
+          return read(...args)
+        })
+      })
+      const sample = () => editor.evaluate(el => {
+        const view = el.getBoundingClientRect()
+        const blocks = Array.from(el.querySelectorAll('.mu-container > *')).filter(node => node.getClientRects().length)
+        const visible = blocks.filter(node => {
+          const rect = node.getBoundingClientRect()
+          return rect.bottom > view.top && rect.top < view.bottom
+        })
+        return {
+          row: Number(/Row (\d+)/.exec(visible.map(node => node.textContent).join(' '))?.[1]),
+          gap: view.bottom - (blocks.at(-1)?.getBoundingClientRect().bottom ?? view.top),
+          leaked: visible.some(node => node.textContent?.includes('Hidden paragraph.')),
+          height: view.height
+        }
+      })
+      await editor.hover({ position: { x: 12, y: 52 } })
+      const initial = await sample()
+      expect(initial.gap).toBeLessThan(initial.height * 0.15)
+      expect(initial.leaked).toBe(false)
+      for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 600)
+      await expect.poll(async() => (await sample()).row).toBeGreaterThan(2)
+      const after = await sample()
+      expect(after.gap).toBeLessThan(after.height * 0.15)
+      expect(after.leaked).toBe(false)
+      expect(await app.evaluate(() => Reflect.get(globalThis, 'firstAdjacentReads'))).toBeLessThanOrEqual(2)
+    } finally {
+      await app.close()
+    }
+  })
+}
+
+test('foreground context contention backs off adjacent reads and allows a later prewarm', async() => {
+  const markdown = Array.from({ length: 14000 }, (_, i) => 'Row ' + i + ' with an [UNDEF] reference.\n\n').join('')
+  const { app, page } = await launchWithMarkdown(markdown, { preferences })
+  try {
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    await expect(editor.locator('p').first()).toContainText('Row 0 ')
+    await app.evaluate(({ ipcMain }) => {
+      const handlers = Reflect.get(ipcMain, '_invokeHandlers') as Map<string, (...args: unknown[]) => Promise<unknown>>
+      const context = handlers.get('mt::large-file::context')
+      const read = handlers.get('mt::large-file::window')
+      if (!context || !read) throw new Error('Missing document readers')
+      const probe = { reads: 0, rejected: 0, recovered: false, retryDelay: 0 }
+      let rejectedAt = 0
+      Reflect.set(globalThis, 'prewarmProbe', probe)
+      handlers.set('mt::large-file::window', async(...args) => {
+        if (args[2] === 1) {
+          probe.reads++
+          if (rejectedAt) probe.retryDelay = performance.now() - rejectedAt
+        }
+        return read(...args)
+      })
+      handlers.set('mt::large-file::context', async(...args) => {
+        if (args[7] && !probe.rejected) {
+          probe.rejected++
+          rejectedAt = performance.now()
+          return null
+        }
+        const result = await context(...args)
+        if (args[7] && result) probe.recovered = true
+        return result
+      })
+    })
+    await editor.hover()
+    for (let i = 0; i < 16; i++) await page.mouse.wheel(0, 65)
+    const stats = () => app.evaluate(() => Reflect.get(globalThis, 'prewarmProbe'))
+    await expect.poll(async() => {
+      await page.mouse.wheel(0, 30)
+      return stats()
+    }).toMatchObject({ rejected: 1, recovered: true, reads: 2 })
+    expect((await stats()).retryDelay).toBeGreaterThanOrEqual(100)
+  } finally {
+    await app.close()
+  }
+})
+
+test('a sustained scrollbar drag paints intermediate positions and settles at the released endpoint', async() => {
+  const section = 'Reading an ordinary paragraph in a large document. '.repeat(5)
+  const markdown = Array.from({ length: 84000 }, (_, i) => 'Row ' + i + ' ' + section + '\n\n').join('') + '# Finished\n'
+  const { app, page } = await launchWithMarkdown(markdown, { preferences })
+  try {
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    await expect(editor.locator('p').first()).toContainText('Row 0 ')
+    const control = page.locator('.large-file-scroll-control')
+    const track = await control.boundingBox()
+    const thumb = await control.locator('.large-file-scroll-thumb').boundingBox()
+    if (!track || !thumb) throw new Error('Missing scrollbar thumb')
+    const x = track.x + track.width / 2
+    await page.mouse.move(x, thumb.y + thumb.height / 2)
+    await page.mouse.down()
+    const positions = new Set<number>()
+    try {
+      for (let step = 1; step <= 55; step++) {
+        await page.mouse.move(x, track.y + track.height * (step / 60))
+        const row = await editor.evaluate(el => Number(/Row (\d+)/.exec(el.querySelector('p')?.textContent ?? '')?.[1]))
+        if (row > 0) positions.add(row)
+      }
+      await page.mouse.move(x, track.y + track.height - 1)
+    } finally {
+      await page.mouse.up()
+    }
+    console.info('Distinct intermediate positions', positions.size)
+    expect(positions.size).toBeGreaterThan(1)
+    await expect(editor.locator('h1')).toContainText('Finished')
+    await expect(control).toHaveAttribute('aria-valuenow', '100')
+    await expect(page.locator('.document-seeking')).toBeHidden()
+  } finally {
+    await app.close()
+  }
+})
+
 test('a slow adjacent page read stays in flight while local slices keep moving', async() => {
   const markdown = Array.from({ length: 7200 }, (_, i) => 'Row ' + i + ' with a short paragraph of text.\n\n').join('')
   const { app, page } = await launchWithMarkdown(markdown, { preferences })
@@ -242,6 +430,31 @@ test('a single native scroll to zero loads preceding text without a second wheel
     await editor.evaluate(el => { el.scrollTop = 0 })
     await expect.poll(index).toBeLessThan(before)
     expect(await editor.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+  } finally {
+    await app.close()
+  }
+})
+
+test('adjacent oversized capped fences keep advancing past their midpoint in both directions', async() => {
+  const markdown = Array.from({ length: 40 }, (_, index) =>
+    '# Part ' + index + '\n\n~~~text max-lines=6\n' + ('code in part ' + index + '\n').repeat(300) + '~~~\n\n').join('')
+  const { app, page } = await launchWithMarkdown(markdown, { preferences })
+  try {
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    const first = editor.getByRole('heading', { name: /Part 0$/ })
+    await expect(first).toBeInViewport()
+    await editor.hover({ position: { x: 12, y: 60 } })
+    const moveUntil = async(direction: number, target: Locator) => {
+      for (let i = 0; i < 48; i++) {
+        const visible = await target.isVisible()
+        if (visible) return
+        await page.mouse.wheel(0, direction * 600)
+      }
+      await expect(target).toBeInViewport()
+    }
+    await moveUntil(1, editor.getByText('code in part 1', { exact: false }).first())
+    await moveUntil(-1, first)
+    await expect(first).toBeInViewport()
   } finally {
     await app.close()
   }

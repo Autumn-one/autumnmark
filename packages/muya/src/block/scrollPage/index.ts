@@ -32,11 +32,17 @@ export interface IViewportOverlap {
     previous: number;
     next: number;
     unit?: 'row' | 'item';
+    /** Root positions of a table or list that can gain or lose surrounding siblings. */
+    container?: { previous: number; next: number };
+    /** Only for complete, unchanged blocks from the same immutable parse, starting at the matching pair. */
+    unchanged?: { root: readonly TState[]; count: number };
 }
 
 interface IViewportPatch {
     parent: Parent;
     retained: Parent;
+    following: Parent | null;
+    child?: IViewportPatch;
     removed: TreeNode[];
     before: TState[];
     after: TState[];
@@ -247,7 +253,11 @@ export class ScrollPage extends Parent {
     }
 
     private _newPreviewScope(): PagePreviews {
-        return new PagePreviews(this.domNode!, this.muya.options.deferOffscreenPreviews ? this._scrollViewport : undefined);
+        return new PagePreviews(
+            this.domNode!,
+            this.muya.options.deferOffscreenPreviews ? this._scrollViewport : undefined,
+            this.muya.options.onPreviewScrollAdjustment,
+        );
     }
 
     private get _scrollViewport(): HTMLElement {
@@ -336,13 +346,18 @@ export class ScrollPage extends Parent {
     ): IViewportPatch | undefined {
         if (!overlap.unit)
             return this._siblingPatch(this, previous, next, overlap);
-        const current = previous[0];
-        const replacement = next[0];
-        const root = this.firstChild;
-        if (previous.length !== 1 || next.length !== 1 || !root?.isParent()
-            || current.name !== replacement.name || root.blockName !== current.name) {
+        const container = overlap.container ?? { previous: 0, next: 0 };
+        const current = previous[container.previous];
+        const replacement = next[container.next];
+        const root = this.find(container.previous);
+        if (!current || !replacement || !root?.isParent() || root.blockName !== current.name)
             return;
-        }
+        const child = this._childPatch(root, current, replacement, overlap);
+        if (child)
+            return this._siblingPatch(this, previous, next, container, 0, child);
+    }
+
+    private _childPatch(root: Parent, current: TState, replacement: TState, overlap: IViewportOverlap): IViewportPatch | undefined {
         if (overlap.unit === 'row') {
             const table = root.firstChild;
             if (current.name !== 'table' || replacement.name !== 'table' || !table?.isParent()
@@ -351,15 +366,15 @@ export class ScrollPage extends Parent {
             }
             return this._siblingPatch(table, current.children.slice(1), replacement.children.slice(1), overlap, 1);
         }
-        if (!(root instanceof ListBlock) || !isList(current) || !isList(replacement))
+        if (!(root instanceof ListBlock) || !isList(current) || current.name !== replacement.name)
             return;
         const stableMeta = (meta: ListBlock['meta']) => JSON.stringify({ ...meta, start: undefined, sourceMarkers: undefined });
         if (stableMeta(current.meta) !== stableMeta(replacement.meta))
             return;
-        const patch = this._siblingPatch(root, current.children, replacement.children, overlap);
-        if (patch && 'start' in replacement.meta)
-            patch.numbering = { list: root, meta: replacement.meta };
-        return patch;
+        const child = this._siblingPatch(root, current.children, replacement.children, overlap);
+        if (child && 'start' in replacement.meta)
+            child.numbering = { list: root, meta: replacement.meta };
+        return child;
     }
 
     private _siblingPatch(
@@ -368,12 +383,13 @@ export class ScrollPage extends Parent {
         next: readonly TState[],
         overlap: IViewportOverlap,
         skip = 0,
+        child?: IViewportPatch,
     ): IViewportPatch | undefined {
         const equal = (oldIndex: number, newIndex: number) =>
-            JSON.stringify(previous[oldIndex]) === JSON.stringify(next[newIndex]);
+            previous[oldIndex] === next[newIndex] || JSON.stringify(previous[oldIndex]) === JSON.stringify(next[newIndex]);
         let oldStart = overlap.previous;
         let newStart = overlap.next;
-        if (!previous[oldStart] || !next[newStart] || !equal(oldStart, newStart))
+        if (!previous[oldStart] || !next[newStart] || (!child && !equal(oldStart, newStart)))
             return;
         while (oldStart > 0 && newStart > 0 && equal(oldStart - 1, newStart - 1)) {
             oldStart--;
@@ -393,25 +409,35 @@ export class ScrollPage extends Parent {
         const retained = parent.find(skip + oldStart);
         if (!retained?.isParent() || parent.length() !== previous.length + skip)
             return;
+        const following = parent.find(skip + oldEnd) ?? null;
+        if (following && !following.isParent())
+            return;
         const removed = [
             ...parent.children.iterator(parent.find(skip), oldStart),
-            ...parent.children.iterator(parent.find(skip + oldEnd), previous.length - oldEnd),
+            ...parent.children.iterator(following, previous.length - oldEnd),
         ];
-        return { parent, retained, removed, before, after };
+        return { parent, retained, following, removed, before, after, child };
     }
 
-    private _patchViewportBlocks({ parent, retained, removed, before, after, numbering }: IViewportPatch): void {
-        const added = this._buildBlocks([...before, ...after], this.previewScope!);
-        if (numbering) {
-            numbering.list.meta = numbering.meta;
-            numbering.list.domNode!.setAttribute('start', String(numbering.meta.start));
+    private _patchViewportBlocks(patch: IViewportPatch): void {
+        // Prepare both levels before touching the live tree. Removing the old edge first can clamp scrollTop.
+        const changes = patch.child ? [patch, patch.child] : [patch];
+        const prepared = changes.map(change => ({
+            ...change,
+            added: this._buildBlocks([...change.before, ...change.after], this.previewScope!),
+        }));
+        for (const { parent, retained, following, before, added, numbering } of prepared) {
+            if (numbering) {
+                numbering.list.meta = numbering.meta;
+                numbering.list.domNode!.setAttribute('start', String(numbering.meta.start));
+            }
+            for (const [index, block] of added.entries())
+                parent.insertBefore(block, index < before.length ? retained : following, ChangeSource.Api);
         }
-        for (const block of removed)
-            block.remove(ChangeSource.Api);
-        for (const block of added.slice(0, before.length))
-            parent.insertBefore(block, retained, ChangeSource.Api);
-        for (const block of added.slice(before.length))
-            parent.insertBefore(block, null, ChangeSource.Api);
+        for (const { removed } of changes) {
+            for (const block of removed)
+                block.remove(ChangeSource.Api);
+        }
         this.muya.editor.refreshBlockViews();
     }
 

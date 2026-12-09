@@ -16,7 +16,8 @@ import { readMarkdownSource } from 'main_renderer/filesystem/markdown'
 import {
   applyRenderedRangeEdits, applyRenderedWindowEdits, excludeSyntheticFenceLines, excludeSyntheticTableHeader,
   getViewportReferenceLabels, limitFencedViewportRows, limitListViewportItems, limitTableViewportRows, pageTextEdit, preservePageLineEndings,
-  getOrderedListStart, selectMarkdownViewport, sourceOffsetsWithoutPrefix, withOrderedListStart, type ViewportRowOffsets
+  extendMeasuredRange, getOrderedListStart, includeReadingPage, selectMarkdownViewport, sourceOffsetsWithoutPrefix, viewportFolds,
+  withOrderedListStart, type ViewportRowOffsets
 } from '@/components/editorWithTabs/largeFileText'
 import { MemoryMarkdownBuffer } from '@/components/editorWithTabs/memoryMarkdownBuffer'
 import { rebaseSavedPageHistory } from '@/components/editorWithTabs/bufferedSaveHistory'
@@ -642,6 +643,44 @@ describe('large-file pages', () => {
     expect((await syntax.context(last, last, [])).endsInsideFence).toBe(false)
   })
 
+  it('keeps a bounded capped fence whole without disabling row clipping for uncapped or oversized fences', () => {
+    const slice = (annotation: string, count: number, compactMode: boolean) => {
+      const markdown = '~~~js ' + annotation + '\n' + 'const a = 1\n'.repeat(count) + '~~~\n\nAfter\n'
+      const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+      return limitFencedViewportRows(
+        { first: 0, end: state.length, startOffset: 0, endOffset: markdown.length },
+        state, offsets, markdown, 0, '', 56, { compactMode, compactCodeMaxLines: 6 }
+      )
+    }
+    expect(slice('', 150, true)).toMatchObject({ first: 0, end: 2 })
+    expect(slice('max-lines=4', 150, false).code).toBeUndefined()
+    expect(slice('max-lines=none', 150, true).code?.clippedEnd).toBe(true)
+    expect(slice('', 150, false).code?.clippedEnd).toBe(true)
+    expect(slice('', 3000, true).code?.clippedEnd).toBe(true)
+  })
+
+  it('aligns both edges to complete fold groups and keeps their source offsets intact', () => {
+    const makeGroup = (title: string, open = '') =>
+      '<!-- fold' + open + ' -->\n\n' + title + '\n\n' + 'Hidden.\n\n'.repeat(15) + '<!-- /fold -->\n\n'
+    const markdown = makeGroup('Not a title') + makeGroup('**Open**', ' open') + makeGroup('**Closed**').repeat(90)
+    const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+    const folds = viewportFolds(state, offsets, markdown, {})
+    expect(folds?.has(0)).toBe(false)
+    expect(folds?.get(19)?.defaultOpen).toBe(true)
+    const target = markdown.indexOf('**Closed**') + 80
+    const range = selectMarkdownViewport(state, offsets, markdown.length, target, 720, 25, 70, { folds })
+    expect(folds?.get(range.end - 1)?.end).toBe(range.end - 1)
+    expect(range.end - range.first).toBeGreaterThan(100)
+    const grown = extendMeasuredRange(range, offsets, markdown.length, 1, 2, folds)
+    expect(grown?.end).toBe(range.end + 36)
+    expect(grown?.endOffset).toBe(offsets[range.end + 36])
+    const backward = selectMarkdownViewport(state, offsets, markdown.length, markdown.length - 40, 720, 25, 70, {
+      folds, scrollEdge: { direction: -1, offset: markdown.length - 1000, distance: 800 }
+    })
+    expect(folds?.get(backward.first)?.start).toBe(backward.first)
+    expect(backward.startOffset).toBe(offsets[backward.first])
+  })
+
   it('limits a long fenced block to rows surrounding the requested source position', () => {
     const lines = Array.from({ length: 6000 }, (_, index) => 'const row' + index + ' = true')
     const original = '# Before\n\n~~~js\n' + lines.join('\n') + '\n~~~\n\n# After\n'
@@ -790,6 +829,62 @@ describe('large-file pages', () => {
       version: fresh.baseline.fileVersion, pages: history.undo[0].changes.map(change => [change.index, change.before])
     }))
     expect(await readFile(pathname, 'utf8')).toBe(initial)
+  })
+
+  it('extends a moving disk window only across contiguous pages of the same version within the bound', () => {
+    const memory = new MemoryMarkdownBuffer('a'.repeat(10 * LARGE_FILE_PAGE_BYTES), 'test')
+    const pages = memory.pages(0, 10)
+    const next = pages.slice(2, 5)
+    expect(includeReadingPage(next, pages.slice(0, 4), 0, 1)).toEqual(pages.slice(0, 5))
+    expect(includeReadingPage(next, pages.slice(3, 7), 6, -1)).toEqual(pages.slice(2, 7))
+    expect(includeReadingPage(next, pages.slice(0, 4), 3, 1)).toBe(next)
+    expect(includeReadingPage(next, [pages[0]], 0, 1)).toBe(next)
+    expect(includeReadingPage(next, [{ ...pages[1], version: 'changed' }], 1, 1)).toBe(next)
+    const distant = pages.slice(5, 8)
+    expect(includeReadingPage(distant, pages.slice(0, 7), 0, 1)).toBe(distant)
+    expect(includeReadingPage(next, pages.slice(0, 5), 0, 1)).toBe(next)
+  })
+
+  it('extends only the leading edge until the measured opposite boundary advances', () => {
+    const state = Array.from({ length: 200 }, () => ({ name: 'paragraph' as const, text: 'row' }))
+    const offsets = state.map((_, i) => i * 5)
+    const select = (direction: number, retain: number) =>
+      selectMarkdownViewport(state, offsets, 1000, offsets[80], 700, 25, 70, {
+        scrollEdge: { direction, offset: offsets[direction > 0 ? 104 : 61], retain, remaining: 500, distance: 45 }
+      })
+    expect(select(1, 41).first).toBe(41)
+    expect(select(1, 55).first).toBe(55)
+    expect(select(1, 55).end).toBeGreaterThan(104)
+    expect(select(-1, 121).end).toBe(121)
+    expect(select(-1, 98).end).toBe(98)
+    expect(select(-1, 98).first).toBeLessThan(61)
+  })
+
+  it.each(['![Photo](local.png)', '<img src="local.png">'])('budgets for unmeasured images while appending %s', text => {
+    const state = Array.from({ length: 60 }, () => ({ name: 'paragraph' as const, text }))
+    const offsets = state.map((_, i) => i * 32)
+    const select = (mode: 'source' | 'rendered') =>
+      selectMarkdownViewport(state, offsets, 1920, offsets[10], 700, 25, 70, {
+        mode, scrollEdge: { direction: 1, offset: offsets[20], distance: 350 }
+      })
+    expect(select('rendered').end).toBe(22)
+    expect(select('source').end).toBeGreaterThan(22)
+  })
+
+  it('keeps moderately tall complete tables together within the row, cell and byte budgets', () => {
+    const clip = (rows: number, columns: number, value = 'x', endsDocument = true, maxRows = 60) => {
+      const row = (cell: string) => '|' + (cell + '|').repeat(columns) + '\n'
+      const text = row('Name') + row('---') + row(value).repeat(rows)
+      const { state, offsets } = parseMarkdownWithSourceOffsets(text, {})
+      return limitTableViewportRows({ first: 0, end: 1, startOffset: 0, endOffset: text.length },
+        state, offsets, text, 0, '', maxRows, undefined, { endsDocument }).table
+    }
+    expect(clip(128, 4)).toBeUndefined()
+    expect(clip(129, 4)).toBeDefined()
+    expect(clip(120, 5)).toBeDefined()
+    expect(clip(90, 2, '表'.repeat(130))).toBeDefined()
+    expect(clip(100, 2, 'x', false)).toBeDefined()
+    expect(clip(60, 12)).toBeUndefined()
   })
 
   it('limits rendering to complete blocks around the target', () => {

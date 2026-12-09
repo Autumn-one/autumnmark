@@ -1,7 +1,10 @@
 import type { MarkdownEdit } from '@shared/markdownEdits'
+import { LARGE_FILE_PAGE_BYTES, type LargeFilePage } from '@shared/largeFile'
 import { applyMarkdownEdits, pageTextEdit, rawMarkdownOffset } from '@shared/markdownEdits'
 import { mapCanonicalOffset, textChanges } from '@shared/reversibleText'
-import { findEmbeddedDrawings, findEmbeddedImages, type TState } from '@muyajs/core'
+import { findEmbeddedDrawings, findEmbeddedImages, type IMuyaOptions, type TState } from '@muyajs/core'
+import { parseCodeFenceAnnotations } from '@muyajs/core/utils/codeFenceAnnotations'
+import { findFoldBlockGroups, foldBlockMarker, foldTitleStrong, type IFoldBlockGroup } from '@muyajs/core/utils/foldBlocks'
 import { parseInline } from '@muyajs/core/inline/parser/lexer'
 import { splitQuotePrefix } from '@shared/markdownContextIndex'
 
@@ -28,6 +31,28 @@ export function preservePageLineEndings(raw: string, edited: string, preferCrlf:
 }
 
 export const normalizePageText = (text: string): string => text.replace(/\r\n?/g, '\n')
+
+/** Keep a visible page across a sparse stretch only when the new window advances in the requested direction. */
+export function includeReadingPage(
+  next: LargeFilePage[], previous: readonly LargeFilePage[], page: number, direction: number
+): LargeFilePage[] {
+  const first = next[0]
+  const last = next.at(-1)
+  const oldLast = previous.at(-1)
+  if (!first || !last || !oldLast || page >= first.index && page <= last.index) return next
+  const forward = direction > 0
+  if (forward ? page >= first.index || last.index <= oldLast.index : page <= last.index || first.index >= previous[0].index) return next
+  const start = forward ? page : first.index
+  const end = forward ? last.index : page
+  if (end - start >= 6) return next
+  const extra = previous.filter(part => forward
+    ? part.index >= start && part.index < first.index
+    : part.index > last.index && part.index <= end)
+  const pages = forward ? [...extra, ...next] : [...next, ...extra]
+  if (pages.length !== end - start + 1 || pages.some((part, index) =>
+    part.index !== start + index || part.version !== first.version || part.count !== first.count)) return next
+  return pages
+}
 
 export function getViewportReferenceLabels(state: readonly TState[]): string[] {
   const labels = new Set<string>()
@@ -343,16 +368,31 @@ export function visibleFenceText(block: TState, text: string): TState {
   return block
 }
 
+function codeLineLimit(block: TState, options: Partial<IMuyaOptions>): number {
+  if (block.name !== 'code-block') return 0
+  const limit = parseCodeFenceAnnotations(block.meta.lang).maxLines
+  if (limit === 'none') return 0
+  return limit ?? (options.compactMode ? options.compactCodeMaxLines ?? 12 : 0)
+}
+
 /** Fenced rows retain their raw offsets even when the editor needs temporary delimiters to render them. */
 export function limitFencedViewportRows(
   range: MarkdownViewportRange, state: readonly TState[], offsets: readonly (number | null)[],
-  markdown: string, target: number, prefix: string, maxRows: number
+  markdown: string, target: number, prefix: string, maxRows: number, rendered?: Partial<IMuyaOptions>
 ): MarkdownViewportRange {
+  const distance = (index: number) => {
+    const start = offsets[index] ?? 0
+    // In the second half of a long fence, the next opening delimiter can be closer than this one.
+    if (start <= target && target < (offsets[index + 1] ?? markdown.length)) return 0
+    return Math.abs(start - target)
+  }
   const candidates = state.slice(range.first, range.end)
     .map((block, index) => ({ block, index: index + range.first }))
     .filter(({ block }) => pureFence(block))
-    .sort((a, b) => Math.abs((offsets[a.index] ?? 0) - target) - Math.abs((offsets[b.index] ?? 0) - target))
-  for (const { index } of candidates) {
+    .sort((a, b) => distance(a.index) - distance(b.index))
+  let fullRows = 0
+  let fullBytes = 0
+  for (const { index, block } of candidates) {
     const blockStart = offsets[index]
     if (blockStart == null) continue
     const blockEnd = offsets[index + 1] ?? markdown.length
@@ -371,6 +411,17 @@ export function limitFencedViewportRows(
     const bodyEnd = closer && closer[2][0] === fence[2][0] && closer[2].length >= fence[2].length && !closer[3].trim()
       ? lastLine : blockEnd
     if (bodyEnd <= bodyStart) continue
+    // A clipped fence consumes the rest of the slice even when its inner scroller is only a few lines tall.
+    if (rendered && !synthetic && bodyEnd === lastLine && block.name === 'code-block' &&
+        blockEnd - blockStart <= LARGE_FILE_PAGE_BYTES && codeLineLimit(block, rendered)) {
+      const lines = block.text.split('\n').length
+      const bytes = new TextEncoder().encode(block.text).length
+      if (lines <= 256 && fullRows + lines <= 3072 && fullBytes + bytes <= LARGE_FILE_PAGE_BYTES * 2) {
+        fullRows += lines
+        fullBytes += bytes
+        continue
+      }
+    }
     const step = (offset: number) => {
       const next = markdown.indexOf('\n', offset)
       return next < 0 || next >= bodyEnd ? bodyEnd : next + 1
@@ -395,11 +446,22 @@ export function limitFencedViewportRows(
       const spaces = content.slice(0, indent).match(/^ */)?.[0].length ?? 0
       return content.slice(spaces)
     }).join('\n') : body
+    let first = clippedStart ? index : range.first
+    let last = clippedEnd ? index + 1 : range.end
+    // A slice represents one partial fence. Do not pull an entire adjacent oversized fence into its overlap.
+    for (const other of candidates) {
+      const slot = other.index
+      if (slot === index || slot < first || slot >= last || other.block.name !== 'code-block' ||
+          other.block.text.split('\n', maxRows + 1).length <= maxRows) continue
+      const cut = offsets[slot < index ? slot + 1 : slot]
+      if (cut == null) continue
+      if (slot < index && target >= cut) first = slot + 1
+      if (slot > index && target < cut) last = slot
+    }
     return {
-      first: clippedStart ? index : range.first,
-      end: clippedEnd ? index + 1 : range.end,
-      startOffset: clippedStart ? start : range.startOffset,
-      endOffset: clippedEnd ? end : range.endOffset,
+      first, end: last,
+      startOffset: clippedStart ? start : first === range.first ? range.startOffset : offsets[first] ?? range.startOffset,
+      endOffset: clippedEnd ? end : last === range.end ? range.endOffset : offsets[last] ?? range.endOffset,
       code: { index, startOffset: start, endOffset: end, text, opening: opener + '\n', clippedStart, clippedEnd }
     }
   }
@@ -434,7 +496,8 @@ export function tableRowOffsets(
 /** The table header remains available to the renderer without becoming part of an edited body slice. */
 export function limitTableViewportRows(
   range: MarkdownViewportRange, state: readonly TState[], offsets: readonly (number | null)[],
-  markdown: string, target: number, syntheticHeader: string, maxRows: number, rows?: ViewportRowOffsets
+  markdown: string, target: number, syntheticHeader: string, maxRows: number, rows?: ViewportRowOffsets,
+  rendered?: { endsDocument: boolean }
 ): MarkdownViewportRange {
   if (range.code) return range
   for (let index = range.first; index < range.end; index++) {
@@ -443,6 +506,11 @@ export function limitTableViewportRows(
     if (table.name !== 'table' || table.children.length <= maxRows + 1 || blockStart == null) continue
     const blockEnd = offsets[index + 1] ?? markdown.length
     const synthetic = index === 0 ? syntheticHeader : ''
+    // A complete table can exceed the height budget without incurring unbounded cell or text costs.
+    if (rendered && !synthetic && (offsets[index + 1] != null || rendered.endsDocument) &&
+        table.children.length <= 129 && blockEnd - blockStart <= LARGE_FILE_PAGE_BYTES &&
+        table.children.slice(1).reduce((total, row) => total + row.children.length, 0) <= 512 &&
+        new TextEncoder().encode(markdown.slice(blockStart, blockEnd)).length <= LARGE_FILE_PAGE_BYTES) continue
     const syntheticLines = synthetic.split('\n').length - 1
     let bodyStart = blockStart
     for (let line = syntheticLines; line < 2; line++) {
@@ -481,11 +549,75 @@ export function limitTableViewportRows(
   return range
 }
 
+export type ScrollEdge = {
+  offset: number
+  direction: number
+  distance?: number
+  remaining?: number
+  retain?: number
+}
+
+export type ViewportFolds = Map<number, IFoldBlockGroup>
+
+/** Only complete, bounded groups can be kept as one unit in a physical window. */
+export function viewportFolds(
+  state: readonly TState[], offsets: readonly (number | null)[], markdown: string, options: Partial<IMuyaOptions>
+): ViewportFolds | undefined {
+  if (!markdown.includes('/fold')) return
+  const groups = findFoldBlockGroups(state.map(block => ({
+    marker: block.name === 'html-block' ? foldBlockMarker(block.text) : undefined
+  })), index => {
+    const block = state[index]
+    if (block.name === 'atx-heading' || block.name === 'setext-heading') return true
+    if (block.name !== 'paragraph') return false
+    const tokens = parseInline(block.text, { options })
+    return !!foldTitleStrong(tokens, token => token.type === 'em' ? token.children : undefined)
+  })
+  const folds: ViewportFolds = new Map()
+  const encoder = new TextEncoder()
+  for (const group of groups) {
+    const start = offsets[group.start]
+    const end = offsets[group.end + 1] ?? markdown.length
+    if (folds.has(group.start) || group.end - group.start >= 96 || start == null || end - start > 16384 ||
+        encoder.encode(markdown.slice(start, end)).length > 16384) continue
+    for (let i = group.start; i <= group.end; i++) folds.set(i, group)
+  }
+  return folds
+}
+
+/** The estimate can be much taller than the rendered content, especially for inline media. */
+export function extendMeasuredRange(
+  range: MarkdownViewportRange, offsets: readonly (number | null)[], length: number,
+  direction: number, count: number, folds?: ViewportFolds
+): MarkdownViewportRange | undefined {
+  let { first, end, startOffset, endOffset } = range
+  const forward = direction > 0
+  const limit = Math.min(48, Math.max(1, count))
+  for (let i = 0; i < limit && (forward ? end < offsets.length : first > 0); i++) {
+    const group = folds?.get(forward ? end : first - 1)
+    const next = forward ? (group?.end ?? end) + 1 : group?.start ?? first - 1
+    const offset = next === offsets.length ? length : next === 0 ? 0 : offsets[next]
+    if (offset == null || offset === offsets[next - 1] ||
+        Math.abs(offset - (forward ? range.endOffset : range.startOffset)) > LARGE_FILE_PAGE_BYTES ||
+        (forward ? next - first : end - next) > 768) break
+    if (forward) {
+      end = next
+      endOffset = offset
+    } else {
+      first = next
+      startOffset = offset
+    }
+  }
+  if (startOffset < range.startOffset || endOffset > range.endOffset) return { first, end, startOffset, endOffset }
+}
+
 /** Keep the reading anchor and extend past the old edge even when a tall block fills the screen. */
 export function selectMarkdownViewport(
   state: readonly TState[], offsets: readonly (number | null)[], length: number,
   target: number, viewportHeight: number, lineHeight: number, columns: number,
-  { mode = 'rendered', scrollEdge }: { mode?: 'rendered' | 'source'; scrollEdge?: { offset: number; direction: number; distance?: number } } = {}
+  { mode = 'rendered', scrollEdge, options, folds }: {
+    mode?: 'rendered' | 'source'; scrollEdge?: ScrollEdge; options?: Partial<IMuyaOptions>; folds?: ViewportFolds
+  } = {}
 ): MarkdownViewportRange {
   const blockAt = (offset: number): number => {
     let index = 0
@@ -525,13 +657,22 @@ export function selectMarkdownViewport(
           parts.push(text.slice(cursor, media.start))
           if (mode === 'rendered' && media.preview) {
             // An unmounted image has no measured height, and its encoded bytes never wrap as text.
-            imageHeight += viewportHeight / 2
+            if (media.end - media.start > 4096 || (images.length + drawings.length === 1 &&
+                !text.slice(0, media.start).trim() && !text.slice(media.end).trim()))
+              imageHeight += viewportHeight / 2
           } else parts.push(media.label)
           cursor = media.end
         }
         parts.push(text.slice(cursor))
         text = parts.join('')
       }
+      if (mode === 'rendered' && scrollEdge && !imageHeight &&
+          (block.name === 'paragraph' || block.name === 'html-block') && /^\s*(?:!\[[^\]\n]*\]\(.*\)|<img\b[^>]*>)\s*$/i.test(text))
+        imageHeight = viewportHeight / 2
+      if (options?.compactMode && options.compactImageMaxHeight)
+        imageHeight = Math.min(imageHeight, options.compactImageMaxHeight)
+      if (mode === 'rendered' && options?.compactMode && options.compactVideoMaxHeight && /^\s*<video\b/i.test(text))
+        imageHeight = Math.min(viewportHeight / 2, options.compactVideoMaxHeight)
       for (const line of text.split('\n')) {
         let width = line.length
         if (scrollingParagraph && width > columns && line.includes('](') && !line.includes('`')) {
@@ -543,34 +684,51 @@ export function selectMarkdownViewport(
         if (lines * lineHeight >= viewportHeight * 2) break
       }
     }
-    return lines * lineHeight + imageHeight
+    const cap = options && mode === 'rendered' ? codeLineLimit(block, options) : 0
+    return (cap ? Math.min(lines, cap + 2) : lines) * lineHeight + imageHeight
+  }
+  const blockHeight = (index: number) => {
+    const group = folds?.get(index)
+    if (!group || group.defaultOpen) return height(state[index])
+    // Hidden blocks still cost DOM nodes. Bound the number brought in by one screen of titles.
+    return index === group.start ? lineHeight * Math.max(1.7, (group.end - index + 1) / 12) : 0
   }
   // Small wheel steps need fewer new blocks per paint. Keep room on the opposite side for reversals.
-  const stride = scrollEdge?.distance === undefined ? 1.75 : Math.min(2, Math.max(0.6, 1.5 * scrollEdge.distance / viewportHeight))
+  const movement = scrollEdge?.distance === undefined ? 1.75 : 1.5 * scrollEdge.distance / viewportHeight
+  const deficit = scrollEdge?.remaining === undefined ? 0 : 1.75 - scrollEdge.remaining / viewportHeight
+  const stride = Math.min(3.5, Math.max(0.6, movement, deficit))
   const backward = scrollEdge && scrollEdge.direction < 0
   const budgetBefore = viewportHeight * (backward ? stride : scrollEdge ? 1.5 : 0.5)
   const budgetAfter = viewportHeight * (backward ? 3 : stride)
   let first = scrollEdge && scrollEdge.direction < 0 ? Math.min(center, edge) : center
   let before = 0
-  while (first > 0 && before < budgetBefore) {
+  const retained = scrollEdge?.retain
+  const retainStart = !backward && retained !== undefined && retained <= center
+  if (retainStart) first = retained
+  while (!retainStart && first > 0 && before < budgetBefore) {
     first--
-    before += height(state[first])
+    before += blockHeight(first)
   }
   let end = scrollEdge && scrollEdge.direction > 0 ? Math.max(center, edge) : center
   let after = 0
-  while (end < state.length && after < budgetAfter) {
-    after += height(state[end])
+  const retainEnd = backward && retained !== undefined && retained > center
+  if (retainEnd) end = retained
+  while (!retainEnd && end < state.length && after < budgetAfter) {
+    after += blockHeight(end)
     end++
   }
-  if (end === state.length) {
+  if (end === state.length && !retainStart && !retainEnd) {
     while (first > 0 && before + after < budgetAfter) {
       first--
-      before += height(state[first])
+      before += blockHeight(first)
     }
   }
   const usable = (index: number) => offsets[index] != null && offsets[index] !== offsets[index - 1]
   while (first > 0 && !usable(first)) first--
   while (end < state.length && !usable(end)) end++
+  first = folds?.get(first)?.start ?? first
+  const closing = folds?.get(end - 1)
+  if (closing) end = closing.end + 1
   return {
     first, end,
     startOffset: first === 0 ? 0 : offsets[first] ?? 0,
