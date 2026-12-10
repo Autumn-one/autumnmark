@@ -1964,6 +1964,17 @@ export class SessionHost {
       const source = await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits))
       return copyLargeFileRange(source, edits, range, maxUnits)
     })
+    ipcMain.handle('mt::large-file::refresh', async(event, id: string) => {
+      const windowId = editorFor(event.sender).sessionStateId
+      const { pathname, baseline } = physicalFileFor(event.sender, id)
+      const matches = await matchesLargeFileBaseline(pathname, baseline)
+      if (matches) return baseline.fileVersion
+      // A drawing autosave can beat the file watcher's stability delay. Reuse its clean-reload and conflict rules.
+      const current = () => this._watchedDocument(windowId, pathname)?.id === id
+      await this.observeWatchedFile(windowId, { type: 'change', change: { pathname } }, current)
+      const updated = physicalFileFor(event.sender, id)
+      return updated.baseline.fileVersion === baseline.fileVersion ? null : updated.baseline.fileVersion
+    })
     ipcMain.handle('mt::large-file::reload', async(event, id: string, version: string) => {
       const windowId = editorFor(event.sender).sessionStateId
       const current = this._owner().getWindow(windowId)?.documents.find(file => file.id === id)

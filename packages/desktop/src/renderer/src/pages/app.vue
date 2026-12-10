@@ -203,11 +203,15 @@ function editDrawingNote(note: IFileState, prepare: Parameters<EditMarkdown>[1],
 }
 
 function appendDrawing(note: IFileState, block: string) {
-  editDrawingNote(note, markdown => [{
-    start: markdown.length,
-    end: markdown.length,
-    text: `${markdown && !markdown.endsWith('\n\n') ? markdown.endsWith('\n') ? '\n' : '\n\n' : ''}${block}\n`
-  }])
+  editDrawingNote(note, markdown => {
+    // An empty Muya draft has a placeholder paragraph even before the first keystroke.
+    if (!note.pathname && markdown === '\n') return [{ start: 0, end: 1, text: block + '\n' }]
+    return [{
+      start: markdown.length,
+      end: markdown.length,
+      text: `${markdown && !markdown.endsWith('\n\n') ? markdown.endsWith('\n') ? '\n' : '\n\n' : ''}${block}\n`
+    }]
+  })
 }
 
 interface DrawingTarget extends IDrawingInsertion {
@@ -320,6 +324,13 @@ function embeddedDrawingCommit(note: IFileState, source: string, drawing: Drawin
   let location: EmbeddedDrawingLocation = { markdown: read(), source, index: drawing.embeddedIndex }
   let staged: EmbeddedDrawingLocation | undefined
   return async(content: string, _filename?: string, scene?: DrawingScene) => {
+    if (!drawing.draft && note.isSaved && note.largeFileEdits === '' && currentFile.value?.id === note.id) {
+      try {
+        await editorView.value?.refreshDrawingNote(note.id)
+      } catch {
+        throw new Error(t('drawing.embeddedChanged'))
+      }
+    }
     for (let attempt = 0; attempt < 2; attempt++) {
       const before = read()
       const pathname = note.pathname

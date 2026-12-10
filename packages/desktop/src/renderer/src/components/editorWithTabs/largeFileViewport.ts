@@ -163,6 +163,7 @@ export interface ViewportSyntax {
 export interface LargeFileSourceWindow {
   documentId: string
   revision: number
+  viewportRevision?: number
   startsDocument: boolean
   endsDocument: boolean
   markdown: string
@@ -333,7 +334,8 @@ export class LargeFileViewport {
   private _scrollbarDriven = false
   private _source = false
   private _sourceRevision = 0
-  private _renderedRevision = 0
+  private _viewportRevision = 0
+  private _opening?: Promise<boolean>
   private _sourceAnchor: Anchor | undefined
   private _sourceSelection: SourceSelection | undefined
   private _renderedBeforeSource: {
@@ -428,8 +430,17 @@ export class LargeFileViewport {
   }
 
   // Identical text can appear in separate windows. Keep the identity when a save retains the mounted blocks.
-  get renderedRevision(): number | undefined {
-    if (this._file && !this._source && !this.viewportComplete) return this._renderedRevision
+  get viewportRevision(): number | undefined {
+    if (this._file && !this.viewportComplete) return this._viewportRevision
+  }
+
+  async refreshDrawingNote(id: string): Promise<void> {
+    const file = this._file
+    if (file?.id !== id) throw new Error('Document unavailable')
+    const version = await ipc().invoke('mt::large-file::refresh', id)
+    await this._opening
+    if (file !== this._file || !version || file.diskConflict || this._pages[0]?.disk.version !== version)
+      throw new Error('Document changed')
   }
 
   private _chatVersion(): string | undefined {
@@ -601,6 +612,7 @@ export class LargeFileViewport {
       const placement = this._atEnd || retained?.atEnd || saved?.atEnd ? 'bottom'
         : sameFile || retained || (saved && !isDocumentScrollStart(saved)) ? 'anchor' : 'top'
       const load = this.goTo(page, placement, false, 0, retained?.anchor ?? saved, false, { preserveSavedView: savedVersion && !this._loading })
+      this._opening = load
       if (savedVersion) {
         // Until the viewport uses the new disk version, it cannot translate keystrokes into page edits.
         file.bufferedHistoryRebasing = true
@@ -696,6 +708,8 @@ export class LargeFileViewport {
     this._scrollbarDriven = false
     this._sourceAnchor = undefined
     this._sourceRevision = 0
+    this._viewportRevision = 0
+    this._opening = undefined
     this._sourceSelection = undefined
     this._renderedBeforeSource = undefined
     this._pages = []
@@ -1098,7 +1112,7 @@ export class LargeFileViewport {
       this._sourceAnchor = anchor
       const last = this._pages.at(-1)?.disk
       this.port.showSource({
-        documentId: file.id, revision: this._sourceRevision, markdown,
+        documentId: file.id, revision: this._sourceRevision, viewportRevision: this.viewportRevision, markdown,
         startsDocument: this._pages[0].disk.index === 0 && !bounds?.startOffset,
         endsDocument: !!last && last.index === last.count - 1 && (!bounds || bounds.endOffset === this._sourceLength()),
         offset: offset - (bounds?.startOffset ?? 0), inset: 0, end: target.atEnd, focus: false, syntax: this._sourceSyntax
@@ -2311,6 +2325,10 @@ export class LargeFileViewport {
             { mode: 'source', scrollEdge: edge && { ...edge, distance: undefined } }),
           prepared, offset, Math.max(12, Math.ceil(height / (font * 1.4) * Math.max(2, travel * 2.25))), 60
         ) : undefined
+        // A source save reissues the CodeMirror window even when its coordinates are unchanged.
+        if (!preserveSavedView || previousPages[0]?.disk.index !== first ||
+          previousRange?.startOffset !== range?.startOffset || previousRange?.endOffset !== range?.endOffset)
+          this._viewportRevision = epoch
         this._renderedRange = range
         const continuation = parsed.orderedList
         const continuedIndex = range && continuation && continuation.index >= range.first && continuation.index < range.end
@@ -2358,7 +2376,7 @@ export class LargeFileViewport {
         container.toggleAttribute('data-virtual-document', !this.viewportComplete)
         this.port.publish(file, this.complete ? markdown : undefined, !this.viewportComplete, diskPages[0].sizeBytes)
         this.port.showSource({
-          documentId: file.id, revision: epoch, startsDocument, endsDocument,
+          documentId: file.id, revision: epoch, viewportRevision: this.viewportRevision, startsDocument, endsDocument,
           markdown: sourceText, offset: offset - startOffset,
           inset: destination.inset, end: placement === 'bottom', focus: focusSource, syntax: this._sourceSyntax, selection: visibleSelection,
           scrolling: trackScroll,
@@ -2412,7 +2430,7 @@ export class LargeFileViewport {
         range: MarkdownViewportRange, before: MarkdownViewportRange | undefined, beforePages: Page[],
         reading: typeof liveAnchor
       ) => {
-        this._renderedRevision = epoch
+        this._viewportRevision = epoch
         this._renderedRange = range
         this._syntheticFence = {
           opening: !!range.code?.clippedStart || !!fencePrefix && range.first === 0 && hasFencedBoundary(prepared.state[0], 'first'),

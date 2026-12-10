@@ -537,7 +537,7 @@ const showReadingContextMenu = ({ event, href, image }: { event: MouseEvent; hre
   popupContextMenu([...items, ...locationItems], { x: event.clientX, y: event.clientY })
 }
 
-const viewportRevision = () => largeViewport.renderedRevision
+const viewportRevision = () => largeViewport.viewportRevision
 
 function readMarkdown(id: string, revision?: number): string | undefined {
   const muya = editor.value
@@ -623,6 +623,7 @@ defineExpose({
   canActivateImmediately, prepareTabActivation, drawingInsertion, editMarkdown, readMarkdown, viewportRevision, updateEmbeddedDrawing,
   formatToolbarState, runFormatToolbarAction,
   canFormatViewportSelection: () => largeViewport.canFormatLocalSelection(),
+  refreshDrawingNote: largeViewport.refreshDrawingNote.bind(largeViewport),
   readChatMarkdown: largeViewport.readChatMarkdown.bind(largeViewport),
   chatViewport: largeViewport.chatViewport.bind(largeViewport),
   editChatMarkdown: largeViewport.editChatMarkdown.bind(largeViewport),

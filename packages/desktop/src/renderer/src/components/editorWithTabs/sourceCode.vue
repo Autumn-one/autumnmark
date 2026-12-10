@@ -353,7 +353,7 @@ function dropEmbeddedImage(event: DragEvent) {
   else if (image) void insertEmbeddedImage(image, position)
 }
 
-const viewportRevision = () => currentTab.value?.bufferedViewportPartial ? loadedLargeFile?.revision : undefined
+const viewportRevision = () => loadedLargeFile?.viewportRevision
 
 function readMarkdown(id: string, revision?: number): string | undefined {
   if (tabId.value === id && !sourceReadOnly() && revision === viewportRevision())
