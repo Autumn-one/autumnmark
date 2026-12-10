@@ -57,6 +57,66 @@ describe('scrollPage.updateState rebuild', () => {
         expect(muya.getMarkdown()).toBe('beta\n\ngamma\n\ndelta\n');
     });
 
+    it('inserts new edges before reclaiming old siblings and shares only the verified snapshot', () => {
+        const muya = boot('alpha\n\nbeta\n\ngamma\n');
+        const state = muya.editor.jsonState;
+        const root = state.rawState;
+        const original = state.captureMarkdown();
+        const next = state.markdownToState('delta\n\nbeta\n\nepsilon\n');
+        const page = muya.editor.scrollPage!;
+        const beta = page.find(1);
+        const insert = vi.spyOn(page, 'insertBefore');
+        const remove = vi.spyOn(page.firstChild!, 'remove');
+        muya.updateViewportContent(next, { previous: 1, next: 1, unchanged: { root, count: 1 } });
+
+        expect(insert.mock.invocationCallOrder[1]).toBeLessThan(remove.mock.invocationCallOrder[0]);
+        expect(page.find(1)).toBe(beta);
+        expect(page.map(block => block.domNode!.textContent)).toEqual(['delta', 'beta', 'epsilon']);
+        expect(state.rawState).not.toBe(root);
+        expect(state.rawState[1]).toBe(root[1]);
+        expect(state.rawState[0]).not.toBe(next[0]);
+        expect(state.rawState[2]).not.toBe(next[2]);
+        expect(original()).toBe('alpha\n\nbeta\n\ngamma\n');
+        expect(muya.getMarkdown()).toBe('delta\n\nbeta\n\nepsilon\n');
+
+        const fresh = state.markdownToState('unrelated\n');
+        muya.updateViewportContent(fresh, { previous: 0, next: 0, unchanged: { root, count: 1 } });
+        expect(muya.getMarkdown()).toBe('unrelated\n');
+        expect(original()).toBe('alpha\n\nbeta\n\ngamma\n');
+    });
+
+    it('defers serialization using the list settings at the time of the snapshot', () => {
+        const muya = boot('- a\n  - b\n');
+        const original = muya.editor.jsonState.captureMarkdown();
+        muya.setListIndentation(4);
+        expect(muya.getMarkdown()).toBe('- a\n     - b\n');
+        expect(original()).toBe('- a\n  - b\n');
+    });
+
+    it('keeps shared blocks when code containing a definition-like marker leaves the viewport', () => {
+        const muya = boot('~~~ts\n[info]: value\n~~~\n\nshared\n', true);
+        const root = muya.editor.scrollPage!.domNode!;
+        const shared = root.children[1];
+        const next = muya.editor.jsonState.markdownToState('shared\n\nlog[0]: value\n');
+        muya.updateViewportContent(next, { previous: 1, next: 0 });
+        expect(root.children[0]).toBe(shared);
+        muya.updatePreviewContent(muya.editor.jsonState.markdownToState('shared\n\nlog[1]: value\n'));
+        expect(root.children[0]).toBe(shared);
+        expect(root.textContent).toContain('log[1]: value');
+    });
+
+    it('refreshes retained links when a nested definition or its external replacement changes', () => {
+        const muya = boot('see [ref]\n\n> [ref]: https://first.test\n');
+        const root = muya.editor.scrollPage!.domNode!;
+        const next = muya.editor.jsonState.markdownToState('see [ref]\n\n> [ref]: https://second.test\n');
+        expect(root.querySelector('a')?.getAttribute('href')).toBe('https://first.test');
+        muya.updateViewportContent(next, { previous: 0, next: 0 });
+        expect(root.querySelector('a')?.getAttribute('href')).toBe('https://second.test');
+        const before = muya.editor.jsonState.markdownToState('[ref]: https://external.test\n');
+        muya.updateViewportContent(next, { previous: 0, next: 0 }, { before, after: [] });
+        expect(root.querySelector('a')?.getAttribute('href')).toBe('https://external.test');
+    });
+
     it('resolves a link whose definition is outside the mounted viewport', () => {
         const muya = boot('before\n');
         const state = muya.editor.jsonState.markdownToState('see [ref]\n\n[ref]: https://example.com\n');
@@ -84,6 +144,31 @@ describe('scrollPage.updateState rebuild', () => {
         muya.updateViewportContent(previous, { unit: 'row', previous: 0, next: 1 });
         expect(table.rows[2]).toBe(beta);
         expect(firstBlockState(muya)).toEqual(previous[0]);
+    });
+
+    it.each(['row', 'item'] as const)('keeps the same %s across changes to outer siblings', (unit) => {
+        const render = (labels: string[]) => unit === 'row'
+            ? `| Name |\n| --- |\n${labels.map(label => `| ${label} |\n`).join('')}`
+            : labels.map(label => `- ${label}\n`).join('');
+        const muya = boot(`Before\n\n${render(['alpha', 'beta', 'gamma'])}`);
+        const page = muya.editor.scrollPage!;
+        const tableOrList = page.find(1)!;
+        const block = tableOrList.domNode!;
+        const body = () => Array.from(block.querySelectorAll(unit === 'row' ? 'tr' : 'li')).slice(unit === 'row' ? 1 : 0);
+        const beta = body()[1];
+        const before = muya.getState();
+        const after = muya.editor.jsonState.markdownToState(`${render(['beta', 'gamma', 'delta'])}\nAfter\n`);
+        muya.updateViewportContent(after, { unit, previous: 1, next: 0, container: { previous: 1, next: 0 } });
+        expect(page.firstChild).toBe(tableOrList);
+        expect(body()[0]).toBe(beta);
+        expect(page.lastChild?.domNode?.textContent).toBe('After');
+        expect(firstBlockState(muya)).toEqual(after[0]);
+
+        muya.updateViewportContent(before, { unit, previous: 0, next: 1, container: { previous: 0, next: 1 } });
+        expect(page.lastChild).toBe(tableOrList);
+        expect(body()[1]).toBe(beta);
+        expect(page.firstChild?.domNode?.textContent).toBe('Before');
+        expect(body()).toHaveLength(3);
     });
 
     it('updates ordered list numbering without replacing the items that are still visible', () => {

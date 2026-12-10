@@ -131,6 +131,8 @@ export interface IMuyaOptions {
     deferOffscreenBlockLayout?: boolean;
     /** Host viewport when scrolling belongs to an ancestor of the editor root. */
     scrollViewport?: HTMLElement;
+    /** Lets the host distinguish layout compensation above the viewport from user scrolling. */
+    onPreviewScrollAdjustment?: (previous: number, current: number) => void;
     embeddedDrawing?: {
         preview: (source: string, signal?: AbortSignal) => Promise<string>;
         open: (source: string, index: number) => void;

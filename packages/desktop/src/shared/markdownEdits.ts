@@ -7,7 +7,8 @@ export interface MarkdownEdit {
 export type EditMarkdown = (
   id: string,
   prepare: (markdown: string) => MarkdownEdit[],
-  options?: { preventScroll?: boolean; preserveFocus?: boolean }
+  // Without a viewport revision, offsets must refer to the entire document.
+  options?: { preventScroll?: boolean; preserveFocus?: boolean; viewportRevision?: number }
 ) => void
 
 export function* changedPageEdits(

@@ -408,6 +408,29 @@ export async function readLargeFileWindow(source: LargeFileSource, index: number
   return readLargeFilePages(source, first, index + radius - first + 1)
 }
 
+async function readPageBatch(file: FileHandle, source: LargeFileSource, first: number, last: number) {
+  const pages: Awaited<ReturnType<typeof readPageBytes>>[] = []
+  if (first === last || isMultibyteLegacy(source.encoding)) {
+    for (let page = first; page <= last; page++) pages.push(await readPageBytes(file, source, page))
+    return pages
+  }
+  const count = pageCount(source)
+  const { baseline: { sizeBytes }, encoding } = source
+  const head = source.bom ? sourceBOM(source).length : 0
+  const width = encoding === 'utf16le' || encoding === 'utf16be' ? 2 : 1
+  const nominalStart = head + first * LARGE_FILE_PAGE_BYTES
+  const position = Math.max(head, nominalStart - width)
+  const endByte = last === count - 1 ? sizeBytes : Math.min(sizeBytes, head + (last + 1) * LARGE_FILE_PAGE_BYTES + lookahead)
+  const bytes = await read(file, position, endByte - position)
+  let start = first === 0 ? 0 : boundary(bytes, nominalStart - position, encoding)
+  for (let page = first; page <= last; page++) {
+    const end = page === count - 1 ? bytes.length : boundary(bytes, head + (page + 1) * LARGE_FILE_PAGE_BYTES - position, encoding)
+    pages.push({ startByte: position + start, endByte: position + end, bytes: bytes.subarray(start, end) })
+    start = end
+  }
+  return pages
+}
+
 export async function readLargeFilePages(source: LargeFileSource, first: number, length: number): Promise<LargeFilePage[]> {
   const count = pageCount(source)
   if (!Number.isSafeInteger(first) || first < 0 || first >= count || !Number.isSafeInteger(length) || length < 1 || length > LARGE_FILE_SCAN_PAGES)
@@ -415,33 +438,11 @@ export async function readLargeFilePages(source: LargeFileSource, first: number,
   const last = Math.min(count - 1, first + length - 1)
   const file = await openSource(source)
   try {
-    const pages: LargeFilePage[] = []
-    const append = (page: number, bytes: Buffer, startByte: number, endByte: number): void => {
-      pages.push({
-        index: page, count, sizeBytes: source.baseline.sizeBytes, startByte, endByte,
-        text: decodePage(bytes, source.encoding), version: source.baseline.fileVersion
-      })
-    }
-    if (first === last || isMultibyteLegacy(source.encoding)) {
-      for (let page = first; page <= last; page++) {
-        const { bytes, startByte, endByte } = await readPageBytes(file, source, page)
-        append(page, bytes, startByte, endByte)
-      }
-    } else {
-      const { baseline: { sizeBytes }, encoding } = source
-      const head = source.bom ? sourceBOM(source).length : 0
-      const width = encoding === 'utf16le' || encoding === 'utf16be' ? 2 : 1
-      const nominalStart = head + first * LARGE_FILE_PAGE_BYTES
-      const position = Math.max(head, nominalStart - width)
-      const endByte = last === count - 1 ? sizeBytes : Math.min(sizeBytes, head + (last + 1) * LARGE_FILE_PAGE_BYTES + lookahead)
-      const bytes = await read(file, position, endByte - position)
-      let start = first === 0 ? 0 : boundary(bytes, nominalStart - position, encoding)
-      for (let page = first; page <= last; page++) {
-        const end = page === count - 1 ? bytes.length : boundary(bytes, head + (page + 1) * LARGE_FILE_PAGE_BYTES - position, encoding)
-        append(page, bytes.subarray(start, end), position + start, position + end)
-        start = end
-      }
-    }
+    const batch = await readPageBatch(file, source, first, last)
+    const pages = batch.map(({ bytes, startByte, endByte }, i) => ({
+      index: first + i, count, sizeBytes: source.baseline.sizeBytes, startByte, endByte,
+      text: decodePage(bytes, source.encoding), version: source.baseline.fileVersion
+    }))
     await verify(file, source)
     return pages
   } finally {
@@ -564,13 +565,22 @@ export class BufferedMarkdownSyntax {
       while (this._index.pagesIndexed < count) {
         signal.throwIfAborted()
         if (request?.aborted) break
-        const index = this._index.pagesIndexed
-        const { bytes } = await readPageBytes(file, this._source, index)
-        const text = applyPageEdit(this._source, bytes, this._draft.get(index)).replace(/\r\n?/g, '\n')
-        this._index.addPage(text, index === count - 1)
-        if (this._index.canReuseSuffix()) this._index.reuseSuffix()
+        const first = this._index.pagesIndexed
+        // A nearby viewport only needs its lookahead. Distant seeks can share one physical read.
+        const limit = isMultibyteLegacy(this._source.encoding) || first >= required && !labels.length && !footnote
+          ? 1 : Math.floor(ioChunkBytes / LARGE_FILE_PAGE_BYTES)
+        const last = Math.min(first + limit, first < required ? required : count) - 1
+        const batch = await readPageBatch(file, this._source, first, last)
+        for (const [i, { bytes }] of batch.entries()) {
+          signal.throwIfAborted()
+          const index = first + i
+          if (request?.aborted || this._index.pagesIndexed !== index) break
+          const text = applyPageEdit(this._source, bytes, this._draft.get(index)).replace(/\r\n?/g, '\n')
+          this._index.addPage(text, index === count - 1)
+          if (this._index.canReuseSuffix()) this._index.reuseSuffix()
+        }
         const scanned = this._index.pagesIndexed
-        if (scanned >= required && (scanned === required || scanned % 16 === 0 || scanned === count) && found()) break
+        if (scanned >= required && found()) break
       }
       await verify(file, this._source)
     } catch (error) {

@@ -1847,7 +1847,7 @@ export class SessionHost {
       requestId: number, prewarm = false, references?: BufferedReferenceLookup) => {
       const physical = physicalFileFor(event.sender, id)
       const previous = this._markdownContextRequests.get(id)
-      if (prewarm && previous && !previous.prewarm) return null
+      if (prewarm && previous && !previous.prewarm && !previous.controller.signal.aborted) return null
       previous?.controller.abort()
       const request = { owner: event.sender.id, id: requestId, prewarm, controller: new AbortController() }
       this._markdownContextRequests.set(id, request)
@@ -1963,6 +1963,17 @@ export class SessionHost {
       if (!Number.isSafeInteger(maxUnits) || maxUnits < 0 || maxUnits > maxDocumentChatMarkdownBytes) throw new Error('Invalid context range limit')
       const source = await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits))
       return copyLargeFileRange(source, edits, range, maxUnits)
+    })
+    ipcMain.handle('mt::large-file::refresh', async(event, id: string) => {
+      const windowId = editorFor(event.sender).sessionStateId
+      const { pathname, baseline } = physicalFileFor(event.sender, id)
+      const matches = await matchesLargeFileBaseline(pathname, baseline)
+      if (matches) return baseline.fileVersion
+      // A drawing autosave can beat the file watcher's stability delay. Reuse its clean-reload and conflict rules.
+      const current = () => this._watchedDocument(windowId, pathname)?.id === id
+      await this.observeWatchedFile(windowId, { type: 'change', change: { pathname } }, current)
+      const updated = physicalFileFor(event.sender, id)
+      return updated.baseline.fileVersion === baseline.fileVersion ? null : updated.baseline.fileVersion
     })
     ipcMain.handle('mt::large-file::reload', async(event, id: string, version: string) => {
       const windowId = editorFor(event.sender).sessionStateId

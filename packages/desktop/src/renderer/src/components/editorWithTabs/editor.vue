@@ -377,9 +377,10 @@ const syncViewportEditingLock = (muya: Muya, file: IFileState | null) => {
 }
 const useDocumentSearch = computed(() => usesMarkdownViewport(currentFile.value) &&
   currentFile.value?.bufferedViewportPartial !== false)
+let bufferedTocTimer: ReturnType<typeof setTimeout> | undefined
 const largeViewport = new LargeFileViewport({
   editor: () => editor.value,
-  show(file, markdown, state, outside, overlap) {
+  show(file, markdown, state, outside, overlap, scrolling) {
     const muya = editor.value
     if (!muya) return
     loadingContent = true
@@ -396,10 +397,17 @@ const largeViewport = new LargeFileViewport({
       renderedDocumentId = file.id
       lastWysiwygDocumentId = file.id
       renderedMarkdown = markdown
-      const toc = muya.getTOC()
-      if (!largeViewport.viewportComplete) editorStore.UPDATE_BUFFERED_LOCAL_TOC(toc)
-      else if (sameDocument) editorStore.SYNC_TOC(toc)
-      else editorStore.UPDATE_TOC(toc)
+      clearTimeout(bufferedTocTimer)
+      const headings = () => state.some(block => block.name === 'atx-heading' || block.name === 'setext-heading') ? muya.getTOC() : []
+      if (scrolling && !largeViewport.viewportComplete) {
+        // The sidebar uses the document-wide index while the local headings change with each slice.
+        bufferedTocTimer = setTimeout(() => {
+          if (currentFile.value?.id === file.id && renderedDocumentId === file.id && !sourceCode.value &&
+              editor.value === muya && !largeViewport.viewportComplete) editorStore.UPDATE_BUFFERED_LOCAL_TOC(headings())
+        }, 120)
+      } else if (!largeViewport.viewportComplete) editorStore.UPDATE_BUFFERED_LOCAL_TOC(headings())
+      else if (sameDocument) editorStore.SYNC_TOC(headings())
+      else editorStore.UPDATE_TOC(headings())
       documentViewChanged()
       emit('largeFileMounted', file.id)
       if (freshDraft && document.activeElement === document.body) focusFreshEditor()
@@ -529,17 +537,19 @@ const showReadingContextMenu = ({ event, href, image }: { event: MouseEvent; hre
   popupContextMenu([...items, ...locationItems], { x: event.clientX, y: event.clientY })
 }
 
-function readMarkdown(id: string): string | undefined {
+const viewportRevision = () => largeViewport.viewportRevision
+
+function readMarkdown(id: string, revision?: number): string | undefined {
   const muya = editor.value
-  if (!muya || renderedDocumentId !== id || muya.isReadOnly || sourceCode.value ||
-    (largeViewport.active && !largeViewport.viewportComplete)) return
+  if (!muya || renderedDocumentId !== id || !muya.isEditable || sourceCode.value ||
+    revision !== viewportRevision()) return
   muya.flush()
   return muya.getMarkdown()
 }
 
 const editMarkdown: EditMarkdown = (id, prepare, options) => {
   const muya = editor.value
-  const markdown = readMarkdown(id)
+  const markdown = readMarkdown(id, options?.viewportRevision)
   if (!muya || markdown === undefined) throw new Error(t('batchMedia.changed'))
   const edits = prepare(markdown)
   if (!edits.length) return
@@ -552,7 +562,7 @@ const editMarkdown: EditMarkdown = (id, prepare, options) => {
 
 function drawingInsertion(id: string) {
   const muya = editor.value
-  const markdown = readMarkdown(id)
+  const markdown = readMarkdown(id, viewportRevision())
   if (!muya || markdown === undefined) return
   const selection = muya.getSelection()
   if (selection?.kind !== SelectionType.TEXT || !selection.context.isSelectionInSameBlock ||
@@ -610,16 +620,18 @@ watch(() => props.formatToolbarExpanded, expanded => {
 })
 
 defineExpose({
-  canActivateImmediately, prepareTabActivation, drawingInsertion, editMarkdown, readMarkdown, updateEmbeddedDrawing,
+  canActivateImmediately, prepareTabActivation, drawingInsertion, editMarkdown, readMarkdown, viewportRevision, updateEmbeddedDrawing,
   formatToolbarState, runFormatToolbarAction,
   canFormatViewportSelection: () => largeViewport.canFormatLocalSelection(),
+  refreshDrawingNote: largeViewport.refreshDrawingNote.bind(largeViewport),
   readChatMarkdown: largeViewport.readChatMarkdown.bind(largeViewport),
   chatViewport: largeViewport.chatViewport.bind(largeViewport),
   editChatMarkdown: largeViewport.editChatMarkdown.bind(largeViewport),
   requestOutline: (needed: boolean) => { outlineRequested.value = needed },
   isBufferedTabReady: (file: IFileState) => largeViewport.isTabReady(file),
   prewarmBufferedTab: (file: IFileState) => largeViewport.prewarmTab(file),
-  seekLargeFile: (progress: number, continuingOpen = false) => largeViewport.seek(progress, continuingOpen),
+  seekLargeFile: (progress: number, continuingOpen = false, dragging = false) =>
+    largeViewport.seek(progress, continuingOpen, dragging),
   finishLargeFileSeek: () => largeViewport.finishSeek(),
   scrollLargeFileSource: (position: LargeFileSourceScroll) => largeViewport.onSourceScroll(position),
   rememberLargeFileSelection: (revision: number, anchor: number, focus: number) =>
@@ -641,6 +653,7 @@ defineExpose({
   },
   largeFileComposition: (composing: boolean, text?: string) => largeViewport.composition(composing, text),
   takeLargeFileScrollControl: (wheel = false) => largeViewport.takeScrollControl(wheel),
+  largeFileWheel: (event: WheelEvent, pane: HTMLElement, previous: number) => largeViewport.onWheel(event, pane, previous),
   undoLargeFile: (redo: boolean) => largeViewport.undo(redo)
 })
 
@@ -2847,6 +2860,7 @@ onMounted(() => {
     imageAction: muyaImageAction,
     resolveImagePreview: resolveDrawingPreview,
     deferOffscreenPreviews: true,
+    onPreviewScrollAdjustment: (previous, current) => largeViewport.onPreviewScrollAdjustment(previous, current),
     deferOffscreenBlockLayout: true,
     embeddedDrawing: {
       preview: renderEmbeddedDrawingPreview,
@@ -3018,6 +3032,7 @@ onMounted(() => {
     if (!id) return
     const rendered = editor.value.getMarkdown()
     if (usesMarkdownViewport(tab)) {
+      clearTimeout(bufferedTocTimer)
       largeViewport.edit(rendered)
       if (id === renderedDocumentId) {
         renderedMarkdown = rendered
@@ -3056,10 +3071,11 @@ onMounted(() => {
   scrollHandler = () => {
     largeViewport.onScroll()
     documentViewChanged()
-    if (!sourceCode.value) updateActiveHeading(container.getBoundingClientRect().top + 80)
-    if (currentFile.value) {
-      editorStore.updateScrollPosition(currentFile.value.id, container.scrollTop)
-    }
+    if (!sourceCode.value && (!largeViewport.active || largeViewport.viewportComplete || editorStore.bufferedOutline))
+      updateActiveHeading(container.getBoundingClientRect().top + 80)
+    const tab = currentFile.value
+    const top = container.scrollTop
+    if (tab && tab.scrollTop !== top) editorStore.updateScrollPosition(tab.id, top)
   }
   container.addEventListener('scroll', scrollHandler, { passive: true })
   document.addEventListener('pointermove', handleBufferedPointerMove, true)
@@ -3188,6 +3204,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('pointermove', handleBufferedPointerMove, true)
   document.removeEventListener('pointerup', handleBufferedPointerUp, true)
   document.removeEventListener('pointercancel', handleBufferedPointerUp, true)
+  clearTimeout(bufferedTocTimer)
   largeViewport.dispose()
   prewarmScheduler?.dispose()
   prewarmScheduler = null
