@@ -333,6 +333,7 @@ export class LargeFileViewport {
   private _scrollbarDriven = false
   private _source = false
   private _sourceRevision = 0
+  private _renderedRevision = 0
   private _sourceAnchor: Anchor | undefined
   private _sourceSelection: SourceSelection | undefined
   private _renderedBeforeSource: {
@@ -424,6 +425,11 @@ export class LargeFileViewport {
   }
   get viewportComplete(): boolean {
     return this.complete && !this._isClipped()
+  }
+
+  // Identical text can appear in separate windows. Keep the identity when a save retains the mounted blocks.
+  get renderedRevision(): number | undefined {
+    if (this._file && !this._source && !this.viewportComplete) return this._renderedRevision
   }
 
   private _chatVersion(): string | undefined {
@@ -2406,6 +2412,7 @@ export class LargeFileViewport {
         range: MarkdownViewportRange, before: MarkdownViewportRange | undefined, beforePages: Page[],
         reading: typeof liveAnchor
       ) => {
+        this._renderedRevision = epoch
         this._renderedRange = range
         this._syntheticFence = {
           opening: !!range.code?.clippedStart || !!fencePrefix && range.first === 0 && hasFencedBoundary(prepared.state[0], 'first'),

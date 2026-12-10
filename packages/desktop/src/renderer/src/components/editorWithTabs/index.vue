@@ -638,7 +638,8 @@ async function setFormatToolbarVisibility(enabled: boolean, moveFocus: boolean):
   }
 }
 
-const readMarkdown = (id: string): string | undefined => activeEditor.value?.readMarkdown(id)
+const readMarkdown = (id: string, revision?: number): string | undefined => activeEditor.value?.readMarkdown(id, revision)
+const viewportRevision = () => activeEditor.value?.viewportRevision()
 const drawingInsertion = (id: string) => activeEditor.value?.drawingInsertion(id)
 const editMarkdown: EditMarkdown = (id, prepare, options) => {
   const view = activeEditor.value
@@ -671,7 +672,7 @@ const chatEditor: DocumentChatEditor = {
     return view.editChatMarkdown(id, before, after, section, isCurrent)
   }
 }
-defineExpose({ drawingInsertion, editMarkdown, readMarkdown, updateEmbeddedDrawing, chatEditor, bufferedOpening })
+defineExpose({ drawingInsertion, editMarkdown, readMarkdown, viewportRevision, updateEmbeddedDrawing, chatEditor, bufferedOpening })
 const imageCounts = shallowRef({ embedded: 0, pending: 0 })
 const imageCountsCache = new Map<string, { markdown: string; counts: { embedded: number; pending: number } }>()
 const computeImageCounts = (markdown: string): { embedded: number; pending: number } => {

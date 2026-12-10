@@ -353,15 +353,16 @@ function dropEmbeddedImage(event: DragEvent) {
   else if (image) void insertEmbeddedImage(image, position)
 }
 
-function readMarkdown(id: string): string | undefined {
-  if (tabId.value === id && !currentTab.value?.readOnly &&
-      (!usesMarkdownViewport(currentTab.value) || currentTab.value?.bufferedViewportPartial === false))
+const viewportRevision = () => currentTab.value?.bufferedViewportPartial ? loadedLargeFile?.revision : undefined
+
+function readMarkdown(id: string, revision?: number): string | undefined {
+  if (tabId.value === id && !sourceReadOnly() && revision === viewportRevision())
     return editor.value?.getValue()
 }
 
-const editMarkdown: EditMarkdown = (id, prepare) => {
+const editMarkdown: EditMarkdown = (id, prepare, options) => {
   const cm = editor.value
-  const markdown = readMarkdown(id)
+  const markdown = readMarkdown(id, options?.viewportRevision)
   if (!cm || markdown === undefined) throw new Error(t('batchMedia.changed'))
   const edits = prepare(markdown)
   cm.operation(() => {
@@ -374,7 +375,7 @@ const editMarkdown: EditMarkdown = (id, prepare) => {
 
 function drawingInsertion(id: string) {
   const cm = editor.value
-  const markdown = readMarkdown(id)
+  const markdown = readMarkdown(id, viewportRevision())
   if (cm && markdown !== undefined) return drawingInsertionAt(markdown, cm.indexFromPos(cm.getCursor()))
 }
 
@@ -499,7 +500,7 @@ function stopEndFollow(): void {
 
 defineExpose({
   sourceSearch,
-  drawingInsertion, editMarkdown, getScrollView, getSourceScroller, getBufferedPointerOffset, readMarkdown, selectBufferedRange,
+  drawingInsertion, editMarkdown, getScrollView, getSourceScroller, getBufferedPointerOffset, readMarkdown, viewportRevision, selectBufferedRange,
   getBufferedSourceAnchor, stopEndFollow, focusBufferedWindow, formatToolbarState, runFormatToolbarAction
 })
 

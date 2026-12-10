@@ -537,17 +537,19 @@ const showReadingContextMenu = ({ event, href, image }: { event: MouseEvent; hre
   popupContextMenu([...items, ...locationItems], { x: event.clientX, y: event.clientY })
 }
 
-function readMarkdown(id: string): string | undefined {
+const viewportRevision = () => largeViewport.renderedRevision
+
+function readMarkdown(id: string, revision?: number): string | undefined {
   const muya = editor.value
-  if (!muya || renderedDocumentId !== id || muya.isReadOnly || sourceCode.value ||
-    (largeViewport.active && !largeViewport.viewportComplete)) return
+  if (!muya || renderedDocumentId !== id || !muya.isEditable || sourceCode.value ||
+    revision !== viewportRevision()) return
   muya.flush()
   return muya.getMarkdown()
 }
 
 const editMarkdown: EditMarkdown = (id, prepare, options) => {
   const muya = editor.value
-  const markdown = readMarkdown(id)
+  const markdown = readMarkdown(id, options?.viewportRevision)
   if (!muya || markdown === undefined) throw new Error(t('batchMedia.changed'))
   const edits = prepare(markdown)
   if (!edits.length) return
@@ -560,7 +562,7 @@ const editMarkdown: EditMarkdown = (id, prepare, options) => {
 
 function drawingInsertion(id: string) {
   const muya = editor.value
-  const markdown = readMarkdown(id)
+  const markdown = readMarkdown(id, viewportRevision())
   if (!muya || markdown === undefined) return
   const selection = muya.getSelection()
   if (selection?.kind !== SelectionType.TEXT || !selection.context.isSelectionInSameBlock ||
@@ -618,7 +620,7 @@ watch(() => props.formatToolbarExpanded, expanded => {
 })
 
 defineExpose({
-  canActivateImmediately, prepareTabActivation, drawingInsertion, editMarkdown, readMarkdown, updateEmbeddedDrawing,
+  canActivateImmediately, prepareTabActivation, drawingInsertion, editMarkdown, readMarkdown, viewportRevision, updateEmbeddedDrawing,
   formatToolbarState, runFormatToolbarAction,
   canFormatViewportSelection: () => largeViewport.canFormatLocalSelection(),
   readChatMarkdown: largeViewport.readChatMarkdown.bind(largeViewport),
