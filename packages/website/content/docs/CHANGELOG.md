@@ -1,3 +1,9 @@
+## AutumnMark 0.27.1
+
+- Insert a drawing with the slash menu at the end of a long note without a false “document changed” warning. Drawing edits stay at the selected position even when earlier pages contain identical drawings.
+- Preserve the surrounding text when inserting drawings in rich text and split views. Avoid an extra blank paragraph when inserting the first drawing in an empty draft.
+- Check for external changes before saving edits to an embedded drawing. Keep the canvas open if the original drawing is gone.
+
 ## AutumnMark 0.27.0
 
 - Scroll through long documents with fewer pauses and missed wheel movements in rich text, source and split views. Keep your place when reversing direction in lists and tables.
