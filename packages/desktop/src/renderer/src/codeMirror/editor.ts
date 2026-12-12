@@ -40,10 +40,17 @@ export interface EditorOptions {
   extraKeys?: readonly KeyBinding[]
   direction?: string
   theme?: string
-  indentUnit?: number
+  indentUnit?: number | 'tab'
   tabSize?: number
   placeholder?: string
   lineWiseCopyCut?: boolean
+}
+
+function indentText(size: number | 'tab' = 2): string {
+  if (size === 'tab') return '\t'
+  // The preferences file accepts arbitrary numbers, including values outside the UI's 1–4 range.
+  const width = Number.isFinite(size) && size >= 1 ? Math.min(16, Math.floor(size)) : 4
+  return ' '.repeat(width)
 }
 
 export const changeOrigin = Annotation.define<string>()
@@ -235,7 +242,6 @@ export class Editor {
 
   private settingsExtension(): Extension {
     const options = this.options
-    const indent = Math.max(1, options.indentUnit ?? 2)
     return [
       editorLanguage(options.mode ?? 'markdown'),
       EditorState.readOnly.of(!!options.readOnly), EditorView.editable.of(!options.readOnly),
@@ -243,7 +249,7 @@ export class Editor {
       EditorView.contentAttributes.of({ dir: options.direction === 'rtl' ? 'rtl' : 'ltr',
         class: 'CodeMirror-code CodeMirror-lines CodeMirror-sizer',
         tabindex: options.readOnly === 'nocursor' ? '-1' : '0' }),
-      EditorState.tabSize.of(options.tabSize ?? 4), indentUnit.of(' '.repeat(indent)),
+      EditorState.tabSize.of(options.tabSize ?? 4), indentUnit.of(indentText(options.indentUnit)),
       keymap.of([...(options.extraKeys ?? []), ...historyKeymap, ...defaultKeymap]),
       options.readOnly ? [] : keymap.of([{ key: 'Tab', run: insertTab, shift: indentLess }]),
       options.lineNumbers ? lineNumbers() : [],

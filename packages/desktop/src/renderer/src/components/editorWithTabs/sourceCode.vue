@@ -145,6 +145,7 @@ const {
   texMathDoubleBackslash
 } = storeToRefs(preferencesStore)
 const { currentFile: currentTab } = storeToRefs(editorStore)
+const sourceIndentUnit = computed(() => preferencesStore.tabSize ?? 4)
 
 const sourceToolbarOptions = computed(() => ({
   ...getMarkdownToStateOptions(preferencesStore),
@@ -596,6 +597,10 @@ watch(
 
 watch(sourceCodeLineNumbers, (value) => {
   editor.value?.setOption('lineNumbers', value)
+})
+
+watch(sourceIndentUnit, value => {
+  editor.value?.setOption('indentUnit', value)
 })
 
 // A fresh instance reads these at mount; the watch is for a preference changed
@@ -1299,6 +1304,7 @@ onMounted(() => {
     value: doc,
     mode,
     lineNumbers: sourceCodeLineNumbers.value,
+    indentUnit: sourceIndentUnit.value,
     readOnly: sourceReadOnly(),
     autofocus: true,
     lineWrapping: true,
