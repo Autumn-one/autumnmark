@@ -14,9 +14,17 @@ The flow below covers both release candidates and stable releases — same steps
 
 - Push access to `Autumn-one/autumnmark`
 - `gh` CLI authenticated (`gh auth status`)
-- A clean checkout of the latest `develop`
+- A release checkout that includes the current workspace features and all subsequent fixes from the latest stable release and `develop`
 
-## 1. Cut a release branch (first RC only)
+## Check the release scope
+
+For a general release, review the active workspace before changing branches. Include staged, unstaged and untracked project changes. Check other active worktrees for newer feature work. Compare the intended features with the latest published version and remote `develop`. Keep temporary files, secrets and local discussion records out of the release.
+
+If the workspace started on an old tag, reconcile the newer work in a separate release worktree. When the latest stable version is ahead of `develop`, preserve those shipped fixes too. For each feature, verify that its UI, supporting code, translations, tests and documentation are present in the candidate. Repeat the comparison before tagging and run the corresponding hosted checks on the exact release commit. Use the hotfix procedure only for an explicitly scoped hotfix.
+
+## 1. Cut a release branch
+
+When `develop` includes the latest stable version, start from the updated branch and integrate the workspace changes identified above. Otherwise start from the latest stable release and integrate any newer development changes as well.
 
 ```bash
 git checkout develop

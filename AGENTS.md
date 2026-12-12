@@ -205,6 +205,27 @@ its browser suite uses `pnpm --filter muya-e2e e2e:chromium`. Website checks use
 
 ### Preparing a release
 
+When the user asks to publish a new version (including “发布一个新的版本”),
+ship the latest project code, including completed work in the active workspace.
+Only narrow the scope to a particular fix, commit or old version when the user
+explicitly requests that scope.
+
+- Before creating a release branch, compare the active checkout with the latest
+  published stable tag, remote `develop` and relevant worktrees. Inventory staged,
+  unstaged and untracked project files, including new modules, UI entry points,
+  translations, patches, dependencies, tests and docs. Keep secrets, local AI
+  discussions, temporary files and build output out of the release.
+- If the checkout is on an older branch, reconcile its new work with subsequent
+  releases in an isolated release worktree. Preserve newer shipped fixes and the
+  user's original changes. A clean worktree created from a tag or `develop` alone
+  cannot capture uncommitted work. Never silently drop a feature or limit a
+  general release to the last conversation's fix.
+- Review the candidate against both the workspace inventory and the previous
+  release. Account for every difference, describe all new features in the
+  changelog, and cover their entry points in hosted checks. Recheck the workspace
+  and remote heads before tagging. If any intended work is missing, integrate it
+  and verify the new commit first. Report any unresolved scope conflict to the user.
+
 Release tests and installer builds run exclusively on GitHub-hosted runners.
 Never run tests locally during preparation of a stable release, hotfix, RC or
 preview. This includes unit, conformance, smoke and E2E tests, including headless
