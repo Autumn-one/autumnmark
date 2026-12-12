@@ -750,7 +750,10 @@ export function selectMarkdownViewport(
     return index === group.start ? lineHeight * Math.max(1.7, (group.end - index + 1) / 12) : 0
   }
   // Small wheel steps need fewer new blocks per paint. Keep room on the opposite side for reversals.
-  const advance = state[edge]?.name === 'paragraph' ? 2.5 : 1.5
+  // Links can hide most of a paragraph's source width, and image heights remain estimates until layout.
+  const leading = state[edge]
+  const plain = leading?.name === 'paragraph' && !leading.text?.includes('[') && !leading.text?.includes('<')
+  const advance = plain ? 2.5 : 1.5
   const movement = scrollEdge?.distance === undefined ? 1.75 : advance * scrollEdge.distance / viewportHeight
   const deficit = scrollEdge?.remaining === undefined ? 0 : 1.75 - scrollEdge.remaining / viewportHeight
   const stride = Math.min(3.5, Math.max(0.6, movement, deficit))
