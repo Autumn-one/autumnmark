@@ -128,7 +128,7 @@ let releaseEmbeddedImages: (() => void) | undefined
 let applyingDiskText = false
 let loadedLargeFile: LargeFileSourceWindow | undefined
 let followBufferedEnd = false
-let pendingLargeFileScroll: number | undefined
+let pendingLargeFileScroll: { frame: number; view?: LargeFileSourceWindow } | undefined
 let appliedLargeFileTop: number | undefined
 let previousLargeFileTop = 0
 let pendingCaretClick: string | undefined
@@ -498,10 +498,9 @@ function getBufferedSourceAnchor(offset: number): LargeFileSourceAnchor | undefi
 
 function stopEndFollow(): void {
   followBufferedEnd = false
-  if (pendingLargeFileScroll !== undefined) {
-    cancelAnimationFrame(pendingLargeFileScroll)
-    pendingLargeFileScroll = undefined
-  }
+  // A new seek supersedes the destination but may still need the first
+  // layout measurement for this CodeMirror document.
+  if (pendingLargeFileScroll) pendingLargeFileScroll.view = undefined
 }
 
 defineExpose({
@@ -1099,7 +1098,7 @@ const handleCodeMirrorScroll = (): void => {
   if (virtualSource.value) handleScroll()
   const cm = editor.value
   const view = loadedLargeFile
-  if (!cm || !view || view.documentId !== currentTab.value?.id || applyingDiskText || pendingLargeFileScroll !== undefined) return
+  if (!cm || !view || view.documentId !== currentTab.value?.id || applyingDiskText || pendingLargeFileScroll?.view) return
   const scroller = cm.getScrollerElement()
   const info = cm.getScrollInfo()
   if (appliedLargeFileTop !== undefined && Math.abs(info.top - appliedLargeFileTop) < 1) return
@@ -1131,10 +1130,16 @@ function focusBufferedWindow(view: LargeFileSourceWindow): void {
   if (loadedLargeFile === view) editor.value?.focus()
 }
 
-function restoreLargeFileScroll(cm: CodeMirror.Editor, view: LargeFileSourceWindow): void {
-  if (pendingLargeFileScroll !== undefined) cancelAnimationFrame(pendingLargeFileScroll)
-  if (view.scrolling) {
+function restoreLargeFileScroll(cm: CodeMirror.Editor, view: LargeFileSourceWindow, sameWindow: boolean): void {
+  if (sameWindow && pendingLargeFileScroll) {
+    pendingLargeFileScroll.view = view
+    return
+  }
+  if (pendingLargeFileScroll) {
+    cancelAnimationFrame(pendingLargeFileScroll.frame)
     pendingLargeFileScroll = undefined
+  }
+  if (view.scrolling) {
     cm.positionWindow(view.offset, view.inset)
     appliedLargeFileTop = cm.getScrollInfo().top
     previousLargeFileTop = appliedLargeFileTop
@@ -1147,17 +1152,25 @@ function restoreLargeFileScroll(cm: CodeMirror.Editor, view: LargeFileSourceWind
     }
     return
   }
-  // A document swap resets CodeMirror's line heights and padding until its next measurement.
-  pendingLargeFileScroll = requestAnimationFrame(() => {
-    pendingLargeFileScroll = undefined
-    if (editor.value !== cm || loadedLargeFile !== view || view.documentId !== currentTab.value?.id) return
-    const position = cm.posFromIndex(view.offset)
-    const top = view.end ? cm.getScrollInfo().height :
-      view.startsDocument && view.offset === 0 && view.inset === 0 ? 0 : cm.heightAtLine(position.line, 'local') - view.inset
+  const reveal = (target: LargeFileSourceWindow) => {
+    if (editor.value !== cm || loadedLargeFile !== target || target.documentId !== currentTab.value?.id) return
+    const position = cm.posFromIndex(target.offset)
+    const top = target.end ? cm.getScrollInfo().height :
+      target.startsDocument && target.offset === 0 && target.inset === 0 ? 0 : cm.heightAtLine(position.line, 'local') - target.inset
     cm.scrollTo(null, top)
     appliedLargeFileTop = cm.getScrollInfo().top
     previousLargeFileTop = appliedLargeFileTop
+  }
+  if (sameWindow) {
+    reveal(view)
+    return
+  }
+  const frame = requestAnimationFrame(() => {
+    const latest = pendingLargeFileScroll?.view
+    pendingLargeFileScroll = undefined
+    if (latest) reveal(latest)
   })
+  pendingLargeFileScroll = { frame, view }
 }
 
 function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
@@ -1168,9 +1181,14 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
   try {
     tabId.value = view.documentId
     const sameText = loadedLargeFile?.documentId === view.documentId && cm.getValue() === view.markdown
+    const sameWindow = sameText && loadedLargeFile?.revision === view.revision && loadedLargeFile.markdown === view.markdown
     if (!sameText) sourceQuickInsert?.close()
     loadedLargeFile = view
     followBufferedEnd = view.end
+    if (sameWindow && !view.scrolling && !view.focus && !view.selection) {
+      restoreLargeFileScroll(cm, view, true)
+      return
+    }
     cm.operation(() => {
       setSourceViewport(true)
       if (!sameText) cm.swapDoc(markRaw(new codeMirror.Doc(view.markdown, markdownMathMode())))
@@ -1181,7 +1199,7 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
       }
       if (view.selection) selectBufferedRange(view.selection.start, view.selection.end)
     })
-    restoreLargeFileScroll(cm, view)
+    restoreLargeFileScroll(cm, view, false)
   } finally {
     applyingDiskText = false
   }
@@ -1378,6 +1396,10 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearTimeout(scrollOutlineTimer)
   stopEndFollow()
+  if (pendingLargeFileScroll) {
+    cancelAnimationFrame(pendingLargeFileScroll.frame)
+    pendingLargeFileScroll = undefined
+  }
   sourceSearch.value?.destroy()
   sourceQuickInsert?.destroy()
   sourceQuickInsert = undefined

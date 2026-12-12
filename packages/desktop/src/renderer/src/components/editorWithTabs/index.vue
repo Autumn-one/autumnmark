@@ -337,7 +337,7 @@ const seekingFile = shallowRef<IFileState>()
 const mountedBufferedId = ref<string>()
 const bufferedOpening = computed(() => largeFile.value?.id !== mountedBufferedId.value ? largeFile.value : undefined)
 const scrollProgress = ref(0)
-let scrollbarDrag: { pointer: number; offset: number } | undefined
+let scrollbarDrag: { pointer: number; offset: number; track?: { top: number; travel: number } } | undefined
 let appliedScrollbarTop: number | undefined
 let scrollbarTravel = 0
 let pendingOpenSeek: number | undefined
@@ -359,10 +359,14 @@ watch(() => props.sourceCode, () => {
 watch(largeFileScrollbar, (bar, _previous, onCleanup) => {
   appliedScrollbarTop = undefined
   scrollbarTravel = 0
-  if (!bar) return
+  if (!bar) {
+    if (scrollbarDrag) endScrollbarDrag()
+    return
+  }
   const measure = () => {
     scrollbarTravel = bar.scrollHeight - bar.clientHeight
-    positionLargeFileScrollbar(bar)
+    if (scrollbarDrag) scrollbarDrag.track = undefined
+    else positionLargeFileScrollbar(bar)
   }
   measure()
   const observer = new ResizeObserver(measure)
@@ -439,7 +443,7 @@ function positionLargeFileScrollbar(bar: HTMLElement): void {
 
 function scrollLargeFile(event: Event): void {
   const bar = largeFileScrollbar.value
-  if (!bar || event.currentTarget !== bar) return
+  if (scrollbarDrag || !bar || event.currentTarget !== bar) return
   const max = bar.scrollHeight - bar.clientHeight
   if (max <= 0) return
   if (appliedScrollbarTop !== undefined && Math.abs(bar.scrollTop - Math.min(max, appliedScrollbarTop)) < 1) return
@@ -454,7 +458,9 @@ function finishNativeSeek(): void {
 function seekFromScrollbar(progress: number, dragging = false): void {
   scrollProgress.value = Math.min(Math.max(progress, 0), 1)
   const bar = largeFileScrollbar.value
-  if (bar) positionLargeFileScrollbar(bar)
+  // While captured, the visible thumb owns the position. Mirroring every
+  // sample would force a scrollTop readback and dispatch extra scroll events.
+  if (bar && !scrollbarDrag) positionLargeFileScrollbar(bar)
   if (bufferedOpening.value || pendingOpenSeek !== undefined) {
     pendingOpenSeek = scrollProgress.value
     return
@@ -467,36 +473,54 @@ function startScrollbarDrag(event: PointerEvent): void {
   const thumb = control.firstElementChild
   if (event.button !== 0 || !event.isPrimary || !thumb) return
   const bounds = thumb.getBoundingClientRect()
-  scrollbarDrag = { pointer: event.pointerId, offset: event.target === thumb ? event.clientY - bounds.top : bounds.height / 2 }
+  scrollbarDrag = {
+    pointer: event.pointerId,
+    offset: event.target === thumb ? event.clientY - bounds.top : bounds.height / 2,
+    track: scrollbarTrack(control, bounds.height)
+  }
   control.setPointerCapture(event.pointerId)
   if (event.target !== thumb) moveScrollbarThumb(event)
 }
 
+function scrollbarTrack(control: HTMLElement, thumbHeight = control.firstElementChild?.getBoundingClientRect().height ?? 0) {
+  const { top, height } = control.getBoundingClientRect()
+  return { top, travel: height - thumbHeight }
+}
+
 function moveScrollbarThumb(event: PointerEvent): void {
   if (scrollbarDrag?.pointer !== event.pointerId) return
-  const control = event.currentTarget as HTMLElement
-  const bounds = control.getBoundingClientRect()
-  const travel = bounds.height - (control.firstElementChild?.getBoundingClientRect().height ?? 0)
+  if (!scrollbarDrag.track) scrollbarDrag.track = scrollbarTrack(event.currentTarget as HTMLElement)
+  const { top, travel } = scrollbarDrag.track
   if (travel <= 0) return
-  const progress = Math.min(Math.max((event.clientY - bounds.top - scrollbarDrag.offset) / travel, 0), 1)
+  const progress = Math.min(Math.max((event.clientY - top - scrollbarDrag.offset) / travel, 0), 1)
   if (progress !== scrollProgress.value) seekFromScrollbar(progress, true)
 }
 
 function releaseScrollbarThumb(event: PointerEvent): void {
+  if (scrollbarDrag?.pointer !== event.pointerId) return
+  scrollbarDrag.track = undefined
   moveScrollbarThumb(event)
-  finishScrollbarDrag(event)
+  endScrollbarDrag()
 }
 
 function cancelScrollbarDrag(event: PointerEvent): void {
   if (scrollbarDrag?.pointer !== event.pointerId) return
   scrollbarDrag = undefined
   pendingOpenSeek = undefined
+  const bar = largeFileScrollbar.value
+  if (bar) positionLargeFileScrollbar(bar)
   renderedEditor.value?.takeLargeFileScrollControl()
 }
 
 function finishScrollbarDrag(event: PointerEvent): void {
-  if (scrollbarDrag?.pointer !== event.pointerId) return
+  if (scrollbarDrag?.pointer === event.pointerId) endScrollbarDrag()
+}
+
+function endScrollbarDrag(): void {
   scrollbarDrag = undefined
+  appliedScrollbarTop = undefined
+  const bar = largeFileScrollbar.value
+  if (bar) positionLargeFileScrollbar(bar)
   renderedEditor.value?.finishLargeFileSeek()
 }
 

@@ -1,6 +1,6 @@
-import type { Token } from 'marked';
+import type { MarkedExtension, Token, TokenizerStartFunction, TokensList } from 'marked';
 import type { IFrontmatterToken, ILexOption, TLexedToken } from './types';
-import { Marked } from 'marked';
+import { Lexer, Marked } from 'marked';
 import compatibleTaskList from './compatibleTaskList';
 import drawingLayoutExtension from './extensions/drawingLayout';
 import fancyListsExtension, { endListItemsAtFancyMarkers } from './extensions/fancyLists';
@@ -16,6 +16,71 @@ import { restoreCodeTabs } from './restoreCodeTabs';
 import walkTokens from './walkTokens';
 
 const markedCache = new Map<string, Marked>();
+const blockMarkers = new WeakMap<TokenizerStartFunction, string>();
+
+function useBlockHint(marked: Marked, extension: MarkedExtension, marker: string) {
+    for (const rule of extension.extensions ?? []) {
+        if ('level' in rule && rule.level === 'block' && rule.start)
+            blockMarkers.set(rule.start, marker);
+    }
+    marked.use(extension);
+}
+
+// Marked gives each paragraph's start hints the remaining source minus one
+// character. The next match stays put as the root lexer consumes that suffix.
+function cachedStart(source: string, start: TokenizerStartFunction): TokenizerStartFunction {
+    let next = -1;
+    return function (suffix) {
+        const offset = source.length - suffix.length;
+        if (offset < 1 || source[offset] !== suffix[0])
+            return start.call(this, suffix);
+        // A hint can point just past its required newline. At equality the
+        // newline is already gone and the original matcher must run again.
+        if (offset < next)
+            return next === Infinity ? undefined : next - offset;
+        const found = start.call(this, suffix);
+        next = typeof found === 'number' && found >= 0 ? offset + found : Infinity;
+        return found;
+    };
+}
+
+function rootHints(source: string, starts: TokenizerStartFunction[]) {
+    const hints: TokenizerStartFunction[] = [];
+    for (const start of starts) {
+        const marker = blockMarkers.get(start);
+        if (!marker)
+            hints.push(start);
+        else if (source.includes(marker))
+            hints.push(cachedStart(source, start));
+    }
+    return hints;
+}
+
+class SourceLexer extends Lexer {
+    private _depth = 0;
+    private readonly _originalStarts = this.options.extensions?.startBlock ?? [];
+
+    override blockTokens(src: string, tokens?: Token[], clipped?: boolean): Token[];
+    override blockTokens(src: string, tokens?: TokensList, clipped?: boolean): TokensList;
+    override blockTokens(src: string, tokens?: Token[], clipped?: boolean): Token[] {
+        const { extensions, pedantic } = this.options;
+        if (!extensions?.startBlock || pedantic || this._depth > 1)
+            return super.blockTokens(src, tokens, clipped);
+
+        // Deindented list, quote and footnote bodies have independent offsets.
+        // They must never read or advance the root's next-match positions.
+        const hints = this._depth ? this._originalStarts : rootHints(src, extensions.startBlock);
+        this.options.extensions = { ...extensions, startBlock: hints.length ? hints : undefined };
+        this._depth++;
+        try {
+            return super.blockTokens(src, tokens, clipped);
+        }
+        finally {
+            this._depth--;
+            this.options.extensions = extensions;
+        }
+    }
+}
 
 function markedCacheKey(options: ILexOption): string {
     return [
@@ -39,12 +104,10 @@ function getMarkedInstance(options: ILexOption): Marked {
     const m = new Marked(referenceDefinitionTabs(), tableLayoutExtension(), drawingLayoutExtension());
 
     if (options.texMathDollars) {
-        m.use(
-            mathExtension({
-                throwOnError: false,
-                useKatexRender: false,
-            }),
-        );
+        useBlockHint(m, mathExtension({
+            throwOnError: false,
+            useKatexRender: false,
+        }), '$');
     }
 
     if (options.texMathGfm) {
@@ -75,10 +138,10 @@ function getMarkedInstance(options: ILexOption): Marked {
     }
 
     if (options.footnote) {
-        m.use(footnoteExtension());
+        useBlockHint(m, footnoteExtension(), '[^');
     }
 
-    m.use(multilineBlockquoteExtension(options.multilineBlockquote === true));
+    useBlockHint(m, multilineBlockquoteExtension(options.multilineBlockquote === true), '>>>');
 
     if (options.fancyLists)
         m.use(fancyListsExtension());
@@ -110,7 +173,7 @@ export function lexSourceBlocks(
         }
     }
 
-    const lexer = new m.Lexer(m.defaults);
+    const lexer = new SourceLexer({ ...m.defaults });
     if (fancyLists)
         endListItemsAtFancyMarkers(lexer);
     const parsed = lexer.blockTokens(src);

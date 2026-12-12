@@ -643,8 +643,9 @@ export function extendMeasuredRange(
 export function selectMarkdownViewport(
   state: readonly TState[], offsets: readonly (number | null)[], length: number,
   target: number, viewportHeight: number, lineHeight: number, columns: number,
-  { mode = 'rendered', scrollEdge, options, folds }: {
+  { mode = 'rendered', scrollEdge, options, folds, scrollbar }: {
     mode?: 'rendered' | 'source'; scrollEdge?: ScrollEdge; options?: Partial<IMuyaOptions>; folds?: ViewportFolds
+    scrollbar?: 'window' | 'document-end'
   } = {}
 ): MarkdownViewportRange {
   const blockAt = (offset: number): number => {
@@ -727,7 +728,9 @@ export function selectMarkdownViewport(
   const stride = Math.min(3.5, Math.max(0.6, movement, deficit))
   const backward = scrollEdge && scrollEdge.direction < 0
   const budgetBefore = viewportHeight * (backward ? stride : scrollEdge ? 1.5 : 0.5)
-  const budgetAfter = viewportHeight * (backward ? 3 : stride)
+  // The final screen uses a different thumb scale. Include it before the
+  // target crosses into that region so the scale cannot change mid-screen.
+  let budgetAfter = viewportHeight * (backward ? 3 : scrollbar === 'document-end' ? 2.75 : stride)
   let first = scrollEdge && scrollEdge.direction < 0 ? Math.min(center, edge) : center
   let before = 0
   const retained = scrollEdge?.retain
@@ -743,6 +746,10 @@ export function selectMarkdownViewport(
   if (retainEnd) end = retained
   while (!retainEnd && end < state.length && after < budgetAfter) {
     after += blockHeight(end)
+    // A drag can land near the bottom of a tall paragraph. Its preceding
+    // lines do not contribute to the screen below the thumb's destination.
+    if (scrollbar && end === center && state[end].name === 'paragraph')
+      budgetAfter = Math.max(budgetAfter, after + viewportHeight * 1.35)
     end++
   }
   if (end === state.length && !retainStart && !retainEnd) {
