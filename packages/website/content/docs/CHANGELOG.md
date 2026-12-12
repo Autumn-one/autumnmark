@@ -1,3 +1,12 @@
+## AutumnMark 0.28.0
+
+- Choose **Compact embed (AutumnMark)** in **Preferences → Images & export** to store pasted and dropped images in the lossless AM3 format. Base64 remains the default for compatibility with other editors.
+- View and copy the AM3 source before saving. Switch to Base64 to edit an image, or convert embedded images in a file or folder from the sidebar.
+- Reuse unchanged images on save and load previews as you scroll. Large images stay inside the Markdown file, so you can move it on its own.
+- Insert AVIF files from the image picker. When a copied web image cannot be downloaded, use the bitmap included in the same paste.
+- Find and replace text around embedded media without searching the encoded image or video data. Keep folder search results aligned with the text in the editor.
+- Preserve nearby text and table cells when editing long notes or switching between source and rich text views.
+
 ## AutumnMark 0.27.1
 
 - Insert a drawing with the slash menu at the end of a long note without a false “document changed” warning. Drawing edits stay at the selected position even when earlier pages contain identical drawings.
