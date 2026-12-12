@@ -242,7 +242,7 @@ const emit = defineEmits<{
   largeFileMounted: [documentId: string]
 }>()
 const props = defineProps<{
-  imageMenuItem: ContextMenuItem
+  mediaMenuItems: ContextMenuItem[]
   sourceSearch?: SourceSearch
   markdown?: string
   cursor?: unknown
@@ -540,7 +540,7 @@ const showReadingContextMenu = ({ event, href, image }: { event: MouseEvent; hre
     ...(href ? [{ label: t('readingMode.copyLink'), click: () => window.electron.clipboard.writeText(href) }] : []),
     ...(image ? [{ label: t('readingMode.viewImage'), click: () => mediaViewer.value?.openImage(image) }] : [])
   ]
-  const locationItems = isDocumentBackground(event) ? [{ type: 'separator' }, ...getDocumentLocationMenuItems(tab), { type: 'separator' }, props.imageMenuItem] : []
+  const locationItems = isDocumentBackground(event) ? [{ type: 'separator' }, ...getDocumentLocationMenuItems(tab), { type: 'separator' }, ...props.mediaMenuItems] : []
   popupContextMenu([...items, ...locationItems], { x: event.clientX, y: event.clientY })
 }
 
@@ -759,7 +759,7 @@ const showDocumentBackgroundMenu = (event: MouseEvent): void => {
     showReadingContextMenu({ event })
     return
   }
-  popupContextMenu([{ type: 'separator' }, ...getDocumentLocationMenuItems(tab), { type: 'separator' }, props.imageMenuItem,
+  popupContextMenu([{ type: 'separator' }, ...getDocumentLocationMenuItems(tab), { type: 'separator' }, ...props.mediaMenuItems,
     { id: 'newDrawing', label: t('drawing.insert'), click: () => bus.emit('drawing::insert', { id: tab.id, atCaret: false }) }], {
     x: event.clientX,
     y: event.clientY,

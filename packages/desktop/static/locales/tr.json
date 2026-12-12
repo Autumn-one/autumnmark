@@ -1440,12 +1440,16 @@
     "copy": "Video dosyasını kopyala"
   },
   "mediaConversion": {
-    "convert": "Belge medyasını dönüştür",
+    "convert": "Görüntüleri ve videoları dönüştür",
+    "embed": "Bağlantılı görüntüleri ve videoları göm",
+    "noLinks": "Gömülecek bağlantılı görüntü veya video yok.",
+    "documentPending": "Gömülü görüntüler dönüştürülecek ve özgün belge {encoding} kodlamasıyla kaydedilecek. Görüntü bağlantıları ve videolar değişmeyecek.",
+    "formatPending": "Bağlantılı ve gömülü görüntüler {format} biçiminde gömülecek. Videolar değişmeyecek.",
     "base64": "Base64’e dönüştür",
     "compact": "Gömülü görüntüleri kompakt biçime dönüştür",
     "pending": "{files} Markdown dosyasındaki gömülü görüntüler dönüştürülecek ve özgün dosyalar {encoding} kodlamasıyla kaydedilecek. Görüntü bağlantıları ve videolar değişmeyecek.",
     "confirm": "Görüntüleri dönüştür ({count})",
-    "empty": "Dönüştürülecek gömülü görüntü yok.",
+    "empty": "Dönüştürülecek görüntü yok.",
     "unsaved": "Bu belgeyi dönüştürmeden önce değişikliklerinizi kaydedin.",
     "images": "Görüntüleri dönüştür",
     "imageTarget": "Görüntüleri {format} biçimine dönüştür",
@@ -1456,11 +1460,11 @@
     "protectedImage": "Animasyonu, vektör içeriğini veya birden fazla kareyi korumak için özgün görüntü saklandı."
   },
   "batchMedia": {
-    "title": "Resimleri ve videoları topluca göm",
+    "title": "Görüntüleri ve videoları topluca dönüştür",
     "images": "Resimler ({count})",
     "videos": "Videolar ({count})",
     "scanning": "Belgeler taranıyor ({current}/{total})…",
-    "pending": "Gömülecek medya içeren belge sayısı: {count}",
+    "pending": "{count} belge güncellenecek.",
     "convert": "Seçilenleri göm ({count})",
     "converting": "Belgeler dönüştürülüyor ({current}/{total})…",
     "done": "Gömülen medya başvurusu: {count}",

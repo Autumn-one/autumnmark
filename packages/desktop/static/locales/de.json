@@ -1440,12 +1440,16 @@
     "copy": "Videodatei kopieren"
   },
   "mediaConversion": {
-    "convert": "Dokumentmedien konvertieren",
+    "convert": "Bilder und Videos konvertieren",
+    "embed": "Verknüpfte Bilder und Videos einbetten",
+    "noLinks": "Keine verknüpften Bilder oder Videos zum Einbetten gefunden.",
+    "documentPending": "Die eingebetteten Bilder werden konvertiert und das Dokument wird in {encoding} überschrieben. Bildlinks und Videos bleiben unverändert.",
+    "formatPending": "Verknüpfte und eingebettete Bilder werden als {format} eingebettet. Videos bleiben unverändert.",
     "base64": "In Base64 umwandeln",
     "compact": "In kompakt eingebettete Bilder umwandeln",
     "pending": "Die eingebetteten Bilder in {files} Markdown-Dateien werden umgewandelt. Die Originaldateien werden in {encoding} gespeichert. Bildlinks und Videos bleiben unverändert.",
     "confirm": "Bilder umwandeln ({count})",
-    "empty": "Keine eingebetteten Bilder zum Umwandeln gefunden.",
+    "empty": "Keine Bilder zum Konvertieren gefunden.",
     "unsaved": "Speichere die Änderungen vor der Umwandlung.",
     "images": "Bilder konvertieren in",
     "imageTarget": "Bilder in {format} konvertieren",
@@ -1456,11 +1460,11 @@
     "protectedImage": "Das Original wurde beibehalten, um Animationen, Vektordaten oder mehrere Bilder zu erhalten."
   },
   "batchMedia": {
-    "title": "Bilder und Videos gesammelt einbetten",
+    "title": "Bilder und Videos gesammelt konvertieren",
     "images": "Bilder ({count})",
     "videos": "Videos ({count})",
     "scanning": "Dokumente werden durchsucht ({current}/{total})…",
-    "pending": "Dokumente mit einzubettenden Medien: {count}",
+    "pending": "Zu aktualisierende Dokumente ({count})",
     "convert": "Auswahl einbetten ({count})",
     "converting": "Dokumente werden konvertiert ({current}/{total})…",
     "done": "Eingebettete Medienverweise: {count}",

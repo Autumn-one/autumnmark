@@ -97,7 +97,7 @@ const emit = defineEmits<{
   largeFileUndo: [redo: boolean]
 }>()
 const props = defineProps<{
-  imageMenuItem: ContextMenuItem
+  mediaMenuItems: ContextMenuItem[]
   markdown?: string
   muyaIndexCursor?: unknown
   textDirection: string
@@ -560,7 +560,7 @@ const showContextMenu = (event: MouseEvent): void => {
     { type: 'separator' },
     ...getDocumentLocationMenuItems(tab),
     { type: 'separator' },
-    props.imageMenuItem,
+    ...props.mediaMenuItems,
     tab.readOnly ? null : { id: 'newDrawing', label: t('drawing.insert'), click: () => bus.emit('drawing::insert', { id: tab.id, atCaret: false }) }
   ], { x: event.clientX, y: event.clientY })
 }

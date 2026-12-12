@@ -2,7 +2,77 @@ import { expect, test, type Locator } from '@playwright/test'
 import { copyFile, link, mkdir, mkdtemp, readFile, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
+import type { MenuTemplate } from '../../src/shared/types/menu'
 import { enterSourceMode, getMarkdownContent, launchElectron, waitForEditor, expectNoRendererErrors, setSourceMarkdown } from './helpers'
+
+test('document backgrounds and image status convert only the current document', async() => {
+  test.setTimeout(60_000)
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'autumnmark-document-media-')))
+  const current = join(root, 'current.md')
+  const sibling = join(root, 'sibling.md')
+  const text = '![logo](picture.png)\n\n<video src="clip.mp4"></video>\n'
+  await copyFile(resolve('static/logo-96px.png'), join(root, 'picture.png'))
+  await copyFile(resolve('test/e2e/data/portrait.mp4'), join(root, 'clip.mp4'))
+  await writeFile(current, text)
+  await writeFile(sibling, text)
+  const { app, page } = await launchElectron([current], {
+    preferences: { language: 'zh-CN', autoSave: false, imageInsertAction: 'embed' },
+    suppressErrorDialog: true
+  })
+  try {
+    await waitForEditor(page)
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeAllListeners('mt::menu::popup')
+      ipcMain.on('mt::menu::popup', (event, template: MenuTemplate) => {
+        const action = template.find(item => item.label === '转换图片和视频')
+        if (action?.enabled) event.sender.send('mt::menu::click', { id: action.id })
+        event.sender.send('mt::menu::closed')
+      })
+    })
+    const dialog = page.getByRole('dialog', { name: '转换图片和视频', exact: true })
+    const close = async() => {
+      await dialog.getByRole('button', { name: '关闭', exact: true }).last().click()
+      await expect(dialog).toBeHidden()
+    }
+    await page.locator('.mu-editor').click({ button: 'right', position: { x: 8, y: 8 } })
+    await expect(dialog.getByRole('radio')).toHaveCount(6)
+    await dialog.getByText('图片（1）', { exact: true }).click()
+    await dialog.getByRole('radio', { name: '将图片转换为 WebP' }).check()
+    await expect(dialog.getByRole('checkbox')).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: '转换 1 张图片' })).toBeEnabled()
+    expect(await readFile(current, 'utf8')).toBe(text)
+    await dialog.getByRole('button', { name: '转换 1 张图片' }).click()
+    await expect(dialog.getByRole('status')).toHaveText('已转换 1 张图片')
+    const converted = await readFile(current, 'utf8')
+    expect(converted).toContain('data:image/webp;base64,')
+    expect(converted).toContain('src="clip.mp4"')
+    await close()
+
+    const status = page.locator('.image-status-button')
+    await expect(status).toHaveAttribute('aria-label', '图片已全部内嵌')
+    await status.click()
+    await page.locator('.image-details:visible').getByRole('button', { name: '转换图片和视频' }).click()
+    await expect(dialog.getByRole('checkbox', { name: '视频（1）' })).toBeChecked()
+    await dialog.getByRole('radio', { name: '转换为紧凑内嵌图片' }).check()
+    await expect(dialog.getByRole('status')).toContainText('UTF-16LE')
+    await dialog.getByRole('button', { name: '转换 1 张图片' }).click()
+    await expect(dialog.getByRole('status')).toHaveText('已转换 1 张图片')
+    expect(await readFile(current, 'utf16le')).toContain('![logo](am3:')
+    await close()
+
+    await enterSourceMode(page, app)
+    await page.locator('.source-code').click({ button: 'right', position: { x: 8, y: 8 } })
+    await expect(dialog.getByRole('checkbox', { name: '视频（1）' })).toBeChecked()
+    await dialog.getByRole('button', { name: '开始转换（1）' }).click()
+    await expect(dialog.getByRole('status')).toHaveText('已内嵌 1 处媒体引用')
+    expect(await readFile(current, 'utf16le')).toContain('data:video/mp4;base64,')
+    expect(await readFile(sibling, 'utf8')).toBe(text)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
 
 test('scans the selected folder, converts only checked media, and reopens on a single file', async() => {
   test.setTimeout(60000)
@@ -29,13 +99,14 @@ test('scans the selected folder, converts only checked media, and reopens on a s
     await app.evaluate(({ ipcMain, BrowserWindow }, pathname) => {
       ipcMain.removeAllListeners('mt::menu::popup')
       ipcMain.on('mt::menu::popup', (event, template: Array<{ id?: string }>) => {
-        const action = template.find(item => item.id?.startsWith('embedBatchMedia-'))
+        const action = template.find(item => item.id?.startsWith('convertBatchMedia-') || item.id?.startsWith('convertDocumentMedia-'))
         if (action) event.sender.send('mt::menu::click', { id: action.id })
+        event.sender.send('mt::menu::closed')
       })
       ipcMain.emit('app-add-directory-by-id', BrowserWindow.getAllWindows()[0].id, pathname)
     }, root)
     const folder = page.locator('.project-root')
-    const dialog = page.getByRole('dialog', { name: 'Batch embed images and videos' })
+    const dialog = page.getByRole('dialog', { name: 'Batch convert images and videos' })
     await expect(folder).toBeVisible()
     await expect(page.locator('.root-status')).toHaveCount(0)
     await folder.click({ button: 'right' })
@@ -58,12 +129,13 @@ test('scans the selected folder, converts only checked media, and reopens on a s
     expect((await readFile(first, 'utf8')).includes(data)).toBe(true)
     await dialog.getByRole('button', { name: 'Close', exact: true }).last().click()
     await page.locator('.tabs-container > li.active').click({ button: 'right' })
-    await expect(dialog.getByRole('checkbox', { name: 'Videos (0)' })).toBeChecked()
-    await expect(dialog.getByRole('checkbox', { name: 'Images (1)' })).toBeChecked()
-    await dialog.getByRole('button', { name: 'Embed selected (1)' }).click()
-    await expect(dialog.getByRole('status')).toHaveText('Media references embedded: 1')
+    const documentDialog = page.getByRole('dialog', { name: 'Convert images and videos', exact: true })
+    await expect(documentDialog.getByRole('checkbox', { name: 'Videos (0)' })).toBeDisabled()
+    await expect(documentDialog.getByRole('checkbox', { name: 'Images (1)' })).toBeChecked()
+    await documentDialog.getByRole('button', { name: 'Embed selected (1)' }).click()
+    await expect(documentDialog.getByRole('status')).toHaveText('Media references embedded: 1')
     expect(await readFile(first, 'utf16le')).toContain('![picture](am3:')
-    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click()
+    await documentDialog.getByRole('button', { name: 'Close', exact: true }).last().click()
 
     const saved = await readFile(first)
     await setSourceMarkdown(page, app, 'Unsaved note\n\n![new](picture.png)\n')
@@ -117,6 +189,12 @@ test('converts embedded images in place from the sidebar for a file, nested fold
   try {
     await waitForEditor(page)
     await app.evaluate(({ ipcMain, BrowserWindow }, pathname) => {
+      ipcMain.removeAllListeners('mt::menu::popup')
+      ipcMain.on('mt::menu::popup', (event, template: { id?: string; label?: string; enabled?: boolean }[]) => {
+        const action = template.find(item => item.label === 'Batch convert images and videos')
+        if (action?.enabled) event.sender.send('mt::menu::click', { id: action.id })
+        event.sender.send('mt::menu::closed')
+      })
       ipcMain.emit('app-add-directory-by-id', BrowserWindow.getAllWindows()[0].id, pathname)
     }, root)
     const project = page.locator('.project-root')
@@ -127,17 +205,10 @@ test('converts embedded images in place from the sidebar for a file, nested fold
     const expanded = await file.isVisible()
     if (!expanded) await project.click()
     const select = async(target: Locator, storage: 'base64' | 'compact') => {
-      const title = storage === 'base64' ? 'Convert to Base64' : 'Convert to compact embedded images'
-      await app.evaluate(({ ipcMain }, label) => {
-        ipcMain.removeAllListeners('mt::menu::popup')
-        ipcMain.on('mt::menu::popup', (event, template: { id?: string; label?: string; enabled?: boolean }[]) => {
-          const action = template.find(item => item.label === label)
-          if (action?.enabled) event.sender.send('mt::menu::click', { id: action.id })
-          event.sender.send('mt::menu::closed')
-        })
-      }, title)
       await target.click({ button: 'right' })
-      const dialog = page.getByRole('dialog', { name: title })
+      const dialog = page.getByRole('dialog', { name: 'Batch convert images and videos' })
+      const option = storage === 'base64' ? 'Convert to Base64' : 'Convert to compact embedded images'
+      await dialog.getByRole('radio', { name: option }).check()
       await expect(dialog.getByRole('status')).toContainText(storage === 'compact' ? 'UTF-16LE' : 'UTF-8')
       return dialog
     }

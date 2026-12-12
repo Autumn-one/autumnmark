@@ -35,7 +35,7 @@ Both embedding options keep the original image bytes in the Markdown file, so yo
 - **Embed in Markdown (Base64)** writes standard image data URLs. Choose this when sharing with other editors that support data URLs.
 - **Compact embed (AutumnMark)** stores images as lossless `am3:` strings when you save. AutumnMark writes the file in UTF-16LE. Other editors may show encoded text in place of the picture.
 
-The setting applies to new images in both editing modes. Previously saved images keep their format. To change all the images in a file, use the [conversion commands](#switch-between-compact-images-and-base64).
+The setting applies to new images in both editing modes. Previously saved images keep their format. To change the images already in a file, use the [conversion dialog](#switch-between-compact-images-and-base64).
 
 Pasting Markdown such as `![map](images/map.png)` or `<img src="images/map.png" width="240">` also embeds the images in both editing modes. Relative paths use the folder of the Markdown file you are editing. You can continue typing while web images download. Longer pastes show an image count in the bottom corner. If an image cannot be read, its original link stays in the document.
 
@@ -49,20 +49,24 @@ Drag an image from the document into a file manager or an application that accep
 
 ### Switch between compact images and Base64
 
-Right-click a Markdown file, folder or project root in the sidebar. You can also right-click a saved document's tab.
+Right-click a Markdown file, folder or project root in the sidebar and choose **Batch convert images and videos**. A folder scan includes its subfolders.
 
+For one document, right-click an empty area in the editor or the document's tab and choose **Convert images and videos**. You can also open the same dialog from the image status button in the lower-right corner, even when all images are embedded.
+
+Select a conversion and review the counts before confirming.
+
+- Choose **Embed linked images and videos** to bring linked files into the document. You can select images, videos or both.
 - Choose **Convert to Base64** to share with an editor that understands image data URLs. The resulting Markdown uses UTF-8.
 - Choose **Convert to compact embedded images** to use AutumnMark's lossless text encoding. The resulting Markdown uses UTF-16LE with a byte order mark. Other editors may show the encoded text instead of the picture.
+- Choose **PNG**, **JPEG** or **WebP** to convert linked and embedded still images and embed the results. AutumnMark keeps the originals for animations, vector images and other inputs it cannot safely convert to a still image.
 
-Review the counts before confirming. Conversion updates the original files in place and scans subfolders. It leaves linked images, code examples and videos alone. Save pending edits before converting. If a document changes during the scan, review the reported issue and scan again.
-
-Converting the storage format preserves the original image bytes. To include images that are still linked, first use **Batch embed images and videos**.
+Switching between Base64 and compact storage updates the original Markdown files in place. Save pending edits first. Both storage formats preserve the original image bytes and leave image links, code examples and videos alone. If a document changes during the scan, review the reported issue and scan again.
 
 AutumnMark reuses unchanged compact images when you save. Editing text or rearranging pictures does not require compressing those pictures again. When you open a document with several compact images, AutumnMark loads previews as you scroll. The first view of a large picture may take a moment.
 
 Large pictures are stored in checked chunks inside the same Markdown file. You can move the saved file without copying any other files. Leave disk space for the local image cache and a temporary copy of the file during saves and conversions. Copying a full Base64 URL still depends on the system clipboard.
 
-To change the image format, choose **Convert images to** in the file tree. On an image file this creates a sibling PNG, JPEG or WebP. On a Markdown file it updates images inside that document. AutumnMark preserves animation, vector originals and inputs it cannot safely convert to a still image. The sidebar image menu also lets you copy a Base64 data URL or insert the image into the active document.
+To make a separate copy of an image file, right-click it in the sidebar and choose **Convert images to**. This creates a PNG, JPEG or WebP next to the original. The sidebar image menu also lets you copy a Base64 data URL or insert the image into the active document.
 
 ## Video files
 

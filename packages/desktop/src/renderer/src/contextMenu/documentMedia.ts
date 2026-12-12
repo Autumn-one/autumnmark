@@ -8,7 +8,6 @@ import { escape as escapeHtml } from 'lodash'
 import bus from '@/bus'
 import notice from '@/services/notification'
 import type { ContextMenuItem } from './popupMenu'
-import { batchMediaTarget } from './batchMedia'
 
 const action = (operation: () => Promise<void>) => () => {
   void operation().catch(error => notice.notify({
@@ -20,19 +19,6 @@ function completed(pathname: string) {
   void notice.notify({ type: 'info', title: t('mediaConversion.created'), message: escapeHtml(pathname),
     actions: [{ label: t('contextMenu.tabs.showInFolder'), onClick: () => window.electron.shell.showItemInFolder(pathname) }]
   }).catch(() => {})
-}
-
-export function documentConversionMenu(pathname: string, readOnly = false): ContextMenuItem {
-  return {
-    label: t('mediaConversion.images'),
-    id: 'documentImageFormat',
-    enabled: !readOnly,
-    submenu: imageFormats.map(format => ({
-      label: format.toUpperCase(), click: () => {
-        if (!batchMediaTarget.value) batchMediaTarget.value = { pathname, isDirectory: false, format }
-      }
-    }))
-  }
 }
 
 export function imageFileMenu(pathname: string): ContextMenuItem[] {

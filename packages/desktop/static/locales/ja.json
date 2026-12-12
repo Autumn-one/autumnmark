@@ -1440,12 +1440,16 @@
     "copy": "動画ファイルをコピー"
   },
   "mediaConversion": {
-    "convert": "文書のメディアを変換",
+    "convert": "画像と動画を変換",
+    "embed": "リンクされた画像と動画を埋め込む",
+    "noLinks": "埋め込める画像や動画のリンクはありません。",
+    "documentPending": "この文書の埋め込み画像を変換し、元のファイルに {encoding} で上書き保存します。画像リンクと動画は変更されません。",
+    "formatPending": "リンク画像と埋め込み画像を {format} に変換して埋め込みます。動画は変更されません。",
     "base64": "Base64 に変換",
     "compact": "埋め込み画像をコンパクト形式に変換",
     "pending": "{files} 件の Markdown ファイル内の埋め込み画像を変換し、元のファイルに {encoding} で上書き保存します。画像リンクと動画は変更されません。",
     "confirm": "画像を変換（{count} 件）",
-    "empty": "変換が必要な埋め込み画像はありません。",
+    "empty": "変換が必要な画像はありません。",
     "unsaved": "この文書を変換する前に変更を保存してください。",
     "images": "画像形式を変換",
     "imageTarget": "画像を {format} に変換",
@@ -1456,11 +1460,11 @@
     "protectedImage": "アニメーション、ベクター、複数フレームを保持するため元の画像を残しました。"
   },
   "batchMedia": {
-    "title": "画像と動画を一括で埋め込む",
+    "title": "画像と動画を一括変換",
     "images": "画像（{count}）",
     "videos": "動画（{count}）",
     "scanning": "文書を検索中（{current}/{total}）…",
-    "pending": "埋め込み対象のメディアを含む文書：{count} 件",
+    "pending": "{count} 件の文書を更新します。",
     "convert": "選択した項目を埋め込む（{count}）",
     "converting": "文書を変換中（{current}/{total}）…",
     "done": "埋め込んだメディア参照：{count} 件",

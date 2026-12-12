@@ -1440,12 +1440,16 @@
     "copy": "Copia file video"
   },
   "mediaConversion": {
-    "convert": "Converti i contenuti multimediali",
+    "convert": "Converti immagini e video",
+    "embed": "Incorpora immagini e video collegati",
+    "noLinks": "Nessuna immagine o video collegato da incorporare.",
+    "documentPending": "Le immagini incorporate verranno convertite e il documento originale verrà salvato in {encoding}. I collegamenti alle immagini e i video resteranno invariati.",
+    "formatPending": "Le immagini collegate e incorporate verranno incorporate in formato {format}. I video resteranno invariati.",
     "base64": "Converti in Base64",
     "compact": "Converti le immagini incorporate in formato compatto",
     "pending": "Le immagini incorporate in {files} file Markdown verranno convertite e i file originali saranno salvati in {encoding}. I collegamenti alle immagini e i video resteranno invariati.",
     "confirm": "Converti immagini ({count})",
-    "empty": "Nessuna immagine incorporata da convertire.",
+    "empty": "Nessuna immagine da convertire.",
     "unsaved": "Salva le modifiche prima di convertire questo documento.",
     "images": "Converti immagini in",
     "imageTarget": "Converti immagini in {format}",
@@ -1456,11 +1460,11 @@
     "protectedImage": "Originale conservato per preservare animazioni, vettori o fotogrammi multipli."
   },
   "batchMedia": {
-    "title": "Incorpora immagini e video in blocco",
+    "title": "Converti immagini e video in blocco",
     "images": "Immagini ({count})",
     "videos": "Video ({count})",
     "scanning": "Analisi dei documenti ({current}/{total})…",
-    "pending": "Documenti con contenuti da incorporare: {count}",
+    "pending": "Documenti da aggiornare ({count})",
     "convert": "Incorpora selezione ({count})",
     "converting": "Conversione dei documenti ({current}/{total})…",
     "done": "Riferimenti multimediali incorporati: {count}",

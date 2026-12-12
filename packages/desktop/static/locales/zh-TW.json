@@ -1476,12 +1476,16 @@
     "copy": "複製影片檔案"
   },
   "mediaConversion": {
-    "convert": "轉換文件媒體",
+    "convert": "轉換圖片和影片",
+    "embed": "內嵌引用的圖片和影片",
+    "noLinks": "沒有可內嵌的圖片或影片連結。",
+    "documentPending": "將轉換此文件中的內嵌圖片，並以 {encoding} 編碼儲存至原始檔案。圖片連結和影片保持不變。",
+    "formatPending": "將引用的圖片和已內嵌的圖片轉為 {format} 並嵌入文件，影片保持不變。",
     "base64": "轉換為 Base64",
     "compact": "轉換為精簡內嵌圖片",
     "pending": "將轉換 {files} 個 Markdown 檔案中的內嵌圖片，並以 {encoding} 編碼直接儲存至原始檔案。圖片連結和影片保持不變。",
     "confirm": "轉換 {count} 張圖片",
-    "empty": "沒有需要轉換的內嵌圖片。",
+    "empty": "沒有需要轉換的圖片。",
     "unsaved": "文件有尚未儲存的變更，請先儲存再轉換。",
     "images": "轉換圖片格式",
     "imageTarget": "將圖片轉換為 {format}",
@@ -1492,11 +1496,11 @@
     "protectedImage": "已保留原圖，以免遺失動畫、向量或多影格內容。"
   },
   "batchMedia": {
-    "title": "批次內嵌圖片和影片",
+    "title": "批次轉換圖片和影片",
     "images": "圖片（{count}）",
     "videos": "影片（{count}）",
     "scanning": "正在掃描文件（{current}/{total}）…",
-    "pending": "有 {count} 份文件包含待內嵌的媒體",
+    "pending": "將更新 {count} 份文件。",
     "convert": "開始轉換（{count}）",
     "converting": "正在轉換文件（{current}/{total}）…",
     "done": "已內嵌 {count} 處媒體參照",

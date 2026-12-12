@@ -521,7 +521,8 @@ for (const mode of ['wysiwyg', 'source']) {
       }
       await expect(status).toHaveAttribute('aria-label', 'All images embedded')
       await status.click()
-      await expect(page.locator('.image-details:visible')).toHaveText('Document imagesEmbedded: 3 · Not embedded: 0')
+      await expect(page.locator('.image-details:visible .image-counts')).toHaveText('Embedded: 3 · Not embedded: 0')
+      await expect(page.locator('.image-details:visible').getByRole('button', { name: 'Convert images and videos' })).toBeEnabled()
       await status.click()
       await clickMenuById(app, 'fileSaveMenuItem')
       await expect.poll(() => readFileSync(filePath, 'utf8')).toContain(`![first](${src} "note")`)

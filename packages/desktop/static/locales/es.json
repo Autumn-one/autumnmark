@@ -1440,12 +1440,16 @@
     "copy": "Copiar archivo de vídeo"
   },
   "mediaConversion": {
-    "convert": "Convertir medios del documento",
+    "convert": "Convertir imágenes y vídeos",
+    "embed": "Incrustar imágenes y vídeos enlazados",
+    "noLinks": "No hay imágenes ni vídeos enlazados que incrustar.",
+    "documentPending": "Se convertirán las imágenes incrustadas y se guardará el documento original en {encoding}. Los enlaces a imágenes y los vídeos no cambiarán.",
+    "formatPending": "Las imágenes enlazadas e incrustadas se incrustarán en formato {format}. Los vídeos no cambiarán.",
     "base64": "Convertir a Base64",
     "compact": "Convertir a imágenes incrustadas compactas",
     "pending": "Se convertirán las imágenes incrustadas en {files} archivos Markdown y se guardarán los archivos originales en {encoding}. Los enlaces a imágenes y los vídeos no cambiarán.",
     "confirm": "Convertir imágenes ({count})",
-    "empty": "No hay imágenes incrustadas que convertir.",
+    "empty": "No hay imágenes que convertir.",
     "unsaved": "Guarda los cambios antes de convertir este documento.",
     "images": "Convertir imágenes a",
     "imageTarget": "Convertir imágenes a {format}",
@@ -1456,11 +1460,11 @@
     "protectedImage": "Se conservó el original para mantener la animación, los vectores o los fotogramas."
   },
   "batchMedia": {
-    "title": "Incrustar imágenes y vídeos en lote",
+    "title": "Convertir imágenes y vídeos en lote",
     "images": "Imágenes ({count})",
     "videos": "Vídeos ({count})",
     "scanning": "Analizando documentos ({current}/{total})…",
-    "pending": "Documentos con medios por incrustar: {count}",
+    "pending": "Documentos que se actualizarán ({count})",
     "convert": "Incrustar selección ({count})",
     "converting": "Convirtiendo documentos ({current}/{total})…",
     "done": "Referencias multimedia incrustadas: {count}",

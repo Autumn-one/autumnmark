@@ -1,30 +1,32 @@
 import { shallowRef } from 'vue'
 import { t } from '@/i18n'
-import type { ImageFormat } from '@/util/imageConversion'
-import type { ImageStorage } from '@/services/batchMedia'
+import type { IFileState } from '@shared/types/files'
 
-export interface BatchMediaTarget {
-  pathname: string
-  isDirectory: boolean
-  format?: ImageFormat
-  storage?: ImageStorage
-}
+export type BatchMediaTarget =
+  | { scope: 'batch'; pathname: string; isDirectory: boolean }
+  | { scope: 'document'; pathname: string; filename: string; tabId: string }
 
 export const batchMediaTarget = shallowRef<BatchMediaTarget | null>(null)
 
-export function batchMediaMenuItems(target: { pathname: string; isDirectory?: boolean }, disabled = false) {
-  const item = (id: string, label: string, storage?: ImageStorage) => ({
-    id,
-    label,
+function conversionMenuItem(target: BatchMediaTarget, disabled = false) {
+  return {
+    id: target.scope === 'batch' ? 'convertBatchMedia' : 'convertDocumentMedia',
+    label: t(target.scope === 'batch' ? 'batchMedia.title' : 'mediaConversion.convert'),
     enabled: !disabled,
     click: () => {
       if (disabled || batchMediaTarget.value) return
-      batchMediaTarget.value = { pathname: target.pathname, isDirectory: !!target.isDirectory, storage }
+      batchMediaTarget.value = target
     }
-  })
-  return [
-    item('embedBatchMedia', t('batchMedia.title')),
-    item('convertToBase64', t('mediaConversion.base64'), 'base64'),
-    item('convertToCompact', t('mediaConversion.compact'), 'compact')
-  ]
+  }
+}
+
+export function batchMediaMenuItem({ pathname, isDirectory }: { pathname: string; isDirectory: boolean }) {
+  return conversionMenuItem({ scope: 'batch', pathname, isDirectory })
+}
+
+export function documentMediaMenuItem(tab: Pick<IFileState, 'id' | 'pathname' | 'filename' | 'readOnly' | 'modeChanging'>, busy = false) {
+  return conversionMenuItem(
+    { scope: 'document', tabId: tab.id, pathname: tab.pathname, filename: tab.filename },
+    tab.readOnly || tab.modeChanging || busy
+  )
 }

@@ -27,6 +27,7 @@
         :class="{ 'split-view': showSplitPreview, 'source-right': splitSourcePosition === 'right', 'split-resizing': splitResizing, 'large-file-document': !!largeFile && largeFile.bufferedViewportPartial !== false }"
         :style="{ '--split-source-ratio': splitSourceRatio }"
         :data-document-id="store.currentFile?.id"
+        @contextmenu.self="showBackgroundMenu"
       >
         <editor
           v-show="!currentDrawing"
@@ -35,7 +36,7 @@
           :suspended="currentDrawing"
           :source-search="sourceEditor?.sourceSearch"
           :format-toolbar-expanded="formatToolbarActive"
-          :image-menu-item="imageMenuItem"
+          :media-menu-items="mediaMenuItems"
           :markdown="markdown"
           :cursor="cursor"
           :text-direction="textDirection"
@@ -53,7 +54,7 @@
         <source-code
           v-if="sourceCode && !currentDrawing"
           ref="sourceEditor"
-          :image-menu-item="imageMenuItem"
+          :media-menu-items="mediaMenuItems"
           :markdown="markdown"
           :muya-index-cursor="muyaIndexCursor"
           :text-direction="textDirection"
@@ -88,6 +89,7 @@
           :large-file-at-end="activeSourceWindow?.end"
           :large-file-scrolling="activeSourceWindow?.scrolling"
           :finish-scroll="activeSourceWindow?.finishScroll"
+          @contextmenu="showBackgroundMenu"
           @large-file-wheel="handlePaneWheel"
           @pointerdown.capture="renderedEditor?.takeLargeFileScrollControl()"
           @keydown.capture="renderedEditor?.takeLargeFileScrollControl()"
@@ -233,8 +235,7 @@
           :embedded="imageCounts.embedded"
           :pending="imageCounts.pending"
           :progress="progress"
-          :menu-item="imageMenuItem"
-          @convert="convertCurrentImages"
+          :menu-items="mediaMenuItems"
         />
       </div>
     </div>
@@ -257,6 +258,10 @@ import { MIN_EDITOR_WIDTH } from '@/util/editorLayout'
 import Tabs from './tabs.vue'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, shallowReactive, watch } from 'vue'
 import { embedDocumentImages, imagePasteJobs } from '@/services/pastedImages'
+import { documentMediaMenuItem } from '@/contextMenu/batchMedia'
+import { isDocumentBackground } from '@/contextMenu/documentBackground'
+import { getDocumentLocationMenuItems } from '@/contextMenu/fileLocation'
+import { popupContextMenu } from '@/contextMenu/popupMenu'
 import notice from '@/services/notification'
 import { t } from '@/i18n'
 import DocumentStatistics from '../titleBar/documentStatistics.vue'
@@ -729,17 +734,28 @@ watch([() => store.currentFile?.id, () => props.markdown], ([id, markdown], prev
 
 const busy = shallowReactive(new Set<string>())
 const ready = shallowReactive(new Map<string, { pathname?: string | null; converted: Map<string, string> }>())
-const imageMenuItem = computed(() => {
+const mediaMenuItems = computed(() => {
   const tab = store.currentFile
+  if (!tab || currentDrawing.value) return []
+  const conversion = documentMediaMenuItem(tab, busy.has(tab.id))
   const count = imageCounts.value.pending
-  const key = count ? 'convertAll' : imageCounts.value.embedded ? 'allEmbedded' : 'noImages'
-  return {
+  if (!count) return [conversion]
+  return [{
     id: 'embedDocumentImages',
-    label: t('documentImages.' + key, { count }),
-    enabled: !!tab && !tab.readOnly && !tab.modeChanging && count > 0 && !busy.has(tab.id),
-    click: () => { if (tab?.id === store.currentFile?.id) void convertCurrentImages() }
-  }
+    label: t('documentImages.convertAll', { count }),
+    enabled: conversion.enabled,
+    click: () => { if (tab.id === store.currentFile?.id) void convertCurrentImages() }
+  }, conversion]
 })
+
+function showBackgroundMenu(event: MouseEvent) {
+  const tab = store.currentFile
+  if (!tab || currentDrawing.value || !isDocumentBackground(event)) return
+  event.preventDefault()
+  popupContextMenu([...getDocumentLocationMenuItems(tab), { type: 'separator' }, ...mediaMenuItems.value], {
+    x: event.clientX, y: event.clientY
+  })
+}
 
 async function convertCurrentImages() {
   const tab = store.currentFile

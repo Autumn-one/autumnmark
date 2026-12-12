@@ -1440,12 +1440,16 @@
     "copy": "Videobestand kopiëren"
   },
   "mediaConversion": {
-    "convert": "Documentmedia converteren",
+    "convert": "Afbeeldingen en video's converteren",
+    "embed": "Gekoppelde afbeeldingen en video's insluiten",
+    "noLinks": "Er zijn geen gekoppelde afbeeldingen of video's om in te sluiten.",
+    "documentPending": "De ingesloten afbeeldingen worden geconverteerd en het oorspronkelijke document wordt opgeslagen in {encoding}. Afbeeldingslinks en video's blijven ongewijzigd.",
+    "formatPending": "Gekoppelde en ingesloten afbeeldingen worden ingesloten als {format}. Video’s blijven ongewijzigd.",
     "base64": "Converteren naar Base64",
     "compact": "Ingesloten afbeeldingen naar compact formaat converteren",
     "pending": "De ingesloten afbeeldingen in {files} Markdown-bestanden worden geconverteerd. De oorspronkelijke bestanden worden opgeslagen in {encoding}. Afbeeldingslinks en video’s blijven ongewijzigd.",
     "confirm": "Afbeeldingen converteren ({count})",
-    "empty": "Er zijn geen ingesloten afbeeldingen om te converteren.",
+    "empty": "Er zijn geen afbeeldingen om te converteren.",
     "unsaved": "Sla je wijzigingen op voordat je dit document converteert.",
     "images": "Afbeeldingen converteren naar",
     "imageTarget": "Afbeeldingen converteren naar {format}",
@@ -1456,11 +1460,11 @@
     "protectedImage": "Het origineel is behouden om animatie, vectorgegevens of meerdere frames te bewaren."
   },
   "batchMedia": {
-    "title": "Afbeeldingen en video's in bulk insluiten",
+    "title": "Afbeeldingen en video's in bulk converteren",
     "images": "Afbeeldingen ({count})",
     "videos": "Video's ({count})",
     "scanning": "Documenten doorzoeken ({current}/{total})…",
-    "pending": "Documenten met in te sluiten media: {count}",
+    "pending": "Bij te werken documenten ({count})",
     "convert": "Selectie insluiten ({count})",
     "converting": "Documenten omzetten ({current}/{total})…",
     "done": "Ingesloten mediaverwijzingen: {count}",

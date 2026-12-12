@@ -13,9 +13,11 @@ import { convertStillImage, type ImageFormat } from '@/util/imageConversion'
 import { embedImage } from '@/util/embedImage'
 
 type Media = ReturnType<typeof findLinkedDocumentMedia>[number]
-const convertibleMedia = (markdown: string) => findLinkedDocumentMedia(markdown).filter(item => !isDrawingReference(item.src))
 function selectedMedia(markdown: string, format?: ImageFormat) {
-  return format ? findStoredDocumentMedia(markdown).filter(item => item.kind === 'image' && !isDrawingReference(item.src)) : convertibleMedia(markdown)
+  if (!format) return findLinkedDocumentMedia(markdown).filter(item => !isDrawingReference(item.src))
+  const prefix = `data:image/${format};`
+  return findStoredDocumentMedia(markdown).filter(item =>
+    item.kind === 'image' && !item.src.startsWith(prefix) && !isDrawingReference(item.src))
 }
 export type MediaSelection = Record<Media['kind'], boolean>
 export type MediaEditor = EditMarkdown
@@ -24,6 +26,7 @@ export type ImageStorage = 'base64' | 'compact'
 export interface ImageStorageDocument {
   pathname: string
   paths: string[]
+  tabId?: string
   storage: ImageStorage
   count: number
   hash: string
@@ -37,12 +40,14 @@ export interface MediaDocument {
   origin: { tabId: string; markdown: string } | { hash: string }
 }
 
-function openTab(pathname: string) {
-  return useEditorStore().tabs.find(tab => tab.pathname && window.fileUtils.isSamePathSync(tab.pathname, pathname))
-}
-
-function openAlias(paths: string[]) {
-  const open = useEditorStore().tabs.filter(tab =>
+function openAlias(paths: string[], tabId?: string) {
+  const { tabs } = useEditorStore()
+  if (tabId) {
+    const tab = tabs.find(file => file.id === tabId)
+    if (!tab || !paths.includes(tab.pathname)) throw new Error(t('batchMedia.changed'))
+    return tab
+  }
+  const open = tabs.filter(tab =>
     tab.pathname && paths.some(path => window.fileUtils.isSamePathSync(path, tab.pathname)))
   if (open.length > 1) throw new Error(t('batchMedia.changed'))
   return open[0]
@@ -50,21 +55,21 @@ function openAlias(paths: string[]) {
 
 // An open editor uses the same image URLs for both storage modes. Only the on-disk text
 // identifies the actual encoding, so a draft must be saved before switching it.
-function checkImageStorageTarget(paths: string[]) {
-  const tab = openAlias(paths)
+function checkImageStorageTarget(paths: string[], tabId?: string) {
+  const tab = openAlias(paths, tabId)
   if (tab?.readOnly) throw new Error(t('batchMedia.locked'))
-  if (tab && (!tab.isSaved || tab.isPendingCreation || tab.largeFileEdits)) throw new Error(t('mediaConversion.unsaved'))
+  if (tab && (!tab.pathname || !tab.isSaved || tab.isPendingCreation || tab.largeFileEdits)) throw new Error(t('mediaConversion.unsaved'))
   if (tab && (tab.modeChanging || tab.largeFileSaving || tab.diskConflict || tab.diskMissing)) {
     throw new Error(t('batchMedia.changed'))
   }
   return tab?.pathname ?? paths[0]
 }
 
-export async function scanImageStorage(paths: string[], storage: ImageStorage): Promise<ImageStorageDocument> {
-  const pathname = checkImageStorageTarget(paths)
+export async function scanImageStorage(paths: string[], storage: ImageStorage, tabId?: string): Promise<ImageStorageDocument> {
+  const pathname = checkImageStorageTarget(paths, tabId)
   const result = await window.electron.ipcRenderer.invoke('mt::media::inspect-images', pathname)
   const count = storage === 'base64' ? result.compact : result.base64
-  return { pathname, paths, storage, count, hash: result.hash }
+  return { pathname, paths, tabId, storage, count, hash: result.hash }
 }
 
 export async function convertImageStorage(doc: ImageStorageDocument): Promise<number> {
@@ -73,14 +78,14 @@ export async function convertImageStorage(doc: ImageStorageDocument): Promise<nu
   if (activePath && doc.paths.some(path => window.fileUtils.isSamePathSync(path, activePath))) {
     store.flushActiveEditor()
   }
-  checkImageStorageTarget(doc.paths)
+  checkImageStorageTarget(doc.paths, doc.tabId)
   const result = await window.electron.ipcRenderer.invoke('mt::media::convert-images', doc.pathname, doc.storage, doc.hash)
   if (result === 'changed') throw new Error(t('batchMedia.changed'))
   return result === 'saved' ? doc.count : 0
 }
 
-export async function scanMediaDocument(paths: string[], format?: ImageFormat): Promise<MediaDocument> {
-  const tab = openAlias(paths)
+export async function scanMediaDocument(paths: string[], format?: ImageFormat, tabId?: string): Promise<MediaDocument> {
+  const tab = openAlias(paths, tabId)
   const pathname = tab?.pathname ?? paths[0]
   const aliases = paths.filter(path => path !== pathname)
   if (tab) {
@@ -96,7 +101,8 @@ export async function scanMediaDocument(paths: string[], format?: ImageFormat): 
 
 async function readMedia(media: Media, doc: MediaDocument) {
   const src = documentMediaSource(media.src)
-  const absolute = /^(?:https?|file):/i.test(src) || window.path.isAbsolute(src)
+  const absolute = /^(?:https?|file|data):/i.test(src) || window.path.isAbsolute(src)
+  if (!absolute && !doc.pathname) throw new Error(t('mediaConversion.unsaved'))
   const paths = absolute ? [doc.pathname] : [doc.pathname, ...doc.aliases]
   for (const [index, path] of paths.entries()) {
     try {
@@ -142,9 +148,9 @@ export async function convertMediaDocument(
   const count = sources.filter(item => data[item.kind].has(item.src)).length
   if (!count) return 0
   const { pathname, origin } = doc
-  const tab = openTab(pathname)
   const changed = () => new Error(t('batchMedia.changed'))
   if ('hash' in origin) {
+    const tab = openAlias([pathname, ...doc.aliases])
     if (tab) throw changed()
     const status = await window.electron.ipcRenderer.invoke(
       'mt::media::update-document', pathname, usePreferencesStore().autoGuessEncoding, origin.hash, edits(sources)
@@ -155,8 +161,9 @@ export async function convertMediaDocument(
 
   const store = useEditorStore()
   store.flushActiveEditor()
-  if (!tab || tab.id !== origin.tabId || tab.markdown !== origin.markdown || tab.readOnly || tab.modeChanging) throw changed()
-  const wasSaved = tab.isSaved && !tab.isPendingCreation
+  const tab = openAlias([pathname], origin.tabId)
+  if (tab.markdown !== origin.markdown || tab.readOnly || tab.modeChanging) throw changed()
+  const wasSaved = !!pathname && tab.isSaved && !tab.isPendingCreation
   const previous = store.currentFile
   try {
     // Inactive tabs also need their editor's undo history and video attachment table.

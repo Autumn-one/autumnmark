@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TreeFileNode, TreeFolderNode } from '@/components/sideBar/types'
 import type { ContextMenuItem } from '@/contextMenu/popupMenu'
-import { batchMediaTarget } from '@/contextMenu/batchMedia'
+import { batchMediaTarget, documentMediaMenuItem } from '@/contextMenu/batchMedia'
 import { showContextMenu, showRootContextMenu } from '@/contextMenu/sideBar'
-import { convertImageStorage, scanImageStorage } from '@/services/batchMedia'
+import { convertImageStorage, scanImageStorage, scanMediaDocument } from '@/services/batchMedia'
 
 const { popup, invoke, store } = vi.hoisted(() => ({
   popup: vi.fn(),
   invoke: vi.fn(),
   store: {
-    tabs: [] as { pathname: string; isSaved: boolean; readOnly?: boolean }[],
+    tabs: [] as { id?: string; pathname: string; isSaved: boolean; readOnly?: boolean; markdown?: string }[],
     flushActiveEditor: vi.fn()
   }
 }))
@@ -23,7 +23,7 @@ vi.mock('@/util/embedImage', () => ({}))
 vi.mock('@/util/video', () => ({}))
 vi.mock('@/util/videoAttachments', () => ({}))
 vi.mock('@/services/notification', () => ({ default: {} }))
-vi.mock('@muyajs/core', () => ({}))
+vi.mock('@muyajs/core', () => ({ findLinkedDocumentMedia: () => [] }))
 
 const point = { clientX: 5, clientY: 10 }
 const folder: TreeFolderNode = {
@@ -45,26 +45,60 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('sidebar image storage actions', () => {
-  it.each(['root', 'folder', 'file'])('opens the conversion dialog for a %s without writing during selection', async kind => {
+describe('media conversion actions', () => {
+  it.each(['root', 'folder', 'file'])('offers one batch dialog for a %s without choosing a format or writing', async kind => {
     const target = kind === 'file' ? file : folder
     if (kind === 'root') showRootContextMenu(point, false, true, vi.fn(), vi.fn(), folder)
     else await showContextMenu(point, false, target)
     const items = popup.mock.lastCall?.[0] as ContextMenuItem[]
-    for (const storage of ['base64', 'compact'] as const) {
-      const item = items.find(item => item.id === (storage === 'base64' ? 'convertToBase64' : 'convertToCompact'))
-      expect(item?.enabled).toBe(true)
-      item?.click?.()
-      expect(batchMediaTarget.value).toEqual({ pathname: target.pathname, isDirectory: target.isDirectory, storage })
-      batchMediaTarget.value = null
-    }
+    const conversions = items.filter(item => /convert|embed/i.test(item.label ?? ''))
+    expect(conversions.map(item => item.label)).toEqual(['Batch convert images and videos'])
+    expect(conversions[0].enabled).toBe(true)
+    conversions[0].click?.()
+    expect(batchMediaTarget.value).toEqual({ scope: 'batch', pathname: target.pathname, isDirectory: target.isDirectory })
     expect(invoke).not.toHaveBeenCalled()
   })
 
   it('does not offer document conversion for other files', async() => {
     await showContextMenu(point, false, { ...file, isMarkdown: false, pathname: '/notes/other.txt' })
     const items = popup.mock.lastCall?.[0] as ContextMenuItem[]
-    expect(items.some(item => item.id === 'convertToBase64' || item.id === 'convertToCompact')).toBe(false)
+    expect(items.some(item => item.id === 'convertBatchMedia')).toBe(false)
+  })
+
+  it('binds the dialog to one editable document and keeps an open dialog on its original target', () => {
+    const tab = { id: 'one', filename: 'Untitled', pathname: '', readOnly: false }
+    for (const blocked of [{ readOnly: true }, { modeChanging: true }]) {
+      const item = documentMediaMenuItem({ ...tab, ...blocked })
+      expect(item.enabled).toBe(false)
+      item.click()
+      expect(batchMediaTarget.value).toBeNull()
+    }
+    const item = documentMediaMenuItem(tab)
+    expect(item.label).toBe('Convert images and videos')
+    item.click()
+    documentMediaMenuItem({ ...tab, id: 'two' }).click()
+    expect(batchMediaTarget.value).toEqual({ scope: 'document', pathname: '', filename: 'Untitled', tabId: 'one' })
+  })
+
+  it('identifies untitled drafts by ID and requires a saved file only for storage conversion', async() => {
+    store.tabs = [
+      { id: 'other', pathname: '', markdown: 'unrelated', isSaved: false },
+      { id: 'draft', pathname: '', markdown: 'current', isSaved: false }
+    ]
+    const doc = await scanMediaDocument([''], undefined, 'draft')
+    expect(doc.origin).toEqual({ tabId: 'draft', markdown: 'current' })
+    await expect(scanImageStorage([''], 'compact', 'draft')).rejects.toThrow('Save your changes')
+    expect(invoke).not.toHaveBeenCalled()
+  })
+
+  it('never falls back to the disk file or a replacement tab after the targeted tab closes', async() => {
+    store.tabs = [{ id: 'open', pathname: file.pathname, isSaved: true }]
+    invoke.mockResolvedValueOnce({ compact: 0, base64: 1, hash: 'before' })
+    const target = await scanImageStorage([file.pathname], 'compact', 'open')
+    store.tabs[0].id = 'reopened'
+    await expect(convertImageStorage(target)).rejects.toThrow('changed')
+    await expect(scanMediaDocument([file.pathname], undefined, 'open')).rejects.toThrow('changed')
+    expect(invoke).toHaveBeenCalledOnce()
   })
 
   it.each([['base64', 2], ['compact', 3]] as const)('counts only images eligible for %s and checks the scanned disk hash', async(storage, expected) => {
