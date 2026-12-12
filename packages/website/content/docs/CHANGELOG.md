@@ -1,3 +1,10 @@
+## AutumnMark 0.29.0
+
+- Choose **Batch convert images and videos** in the sidebar to embed linked media, switch embedded images between Base64 and compact storage, or convert still images to PNG, JPEG or WebP. Review the affected files and media counts before confirming.
+- Right-click a blank area of the editor or a document tab, or open the image status button in the lower-right corner, to convert media in just that document. The shortcut to embed all linked images is still available.
+- Drop images into the space after the last paragraph. AutumnMark also recognizes image files by extension when the operating system omits the image type.
+- Keep the picture, caret, scroll position and undo history in place when a long note is first saved with compact images.
+
 ## AutumnMark 0.28.0
 
 - Choose **Compact embed (AutumnMark)** in **Preferences → Images & export** to store pasted and dropped images in the lossless AM3 format. Base64 remains the default for compatibility with other editors.
