@@ -874,6 +874,67 @@ test('the /excel slash query inserts an embedded drawing at the paragraph in a q
   }
 })
 
+test('inserts and edits a slash drawing at the end of a virtualized note', async() => {
+  const body = Array.from({ length: 120 }, (_, i) => `Paragraph ${i} with **original formatting** and a [link](./note.md).`).join('\n\n')
+  const original = `# Start\n\n${blankInlineDrawing}\n\n${body}\n\n1. First\n2. Second\n\nLast paragraph`
+  const { app, page, filePath } = await launchWithMarkdown(original + '\n', {
+    preferences: { language: 'en', editorLayout: 'wysiwyg', autoSave: false, embedDrawings: true }
+  })
+  try {
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    await editor.locator('h1').click()
+    await page.keyboard.press('ControlOrMeta+End')
+    await expect(editor.getByText('Last paragraph', { exact: true })).toBeVisible()
+    await expect(editor.locator('h1')).toHaveCount(0)
+    await page.keyboard.press('Enter')
+    await page.keyboard.insertText('/ex')
+    await page.locator('.mu-quick-insert [data-label="insert-drawing"]').click()
+
+    const popup = page.getByRole('dialog', { name: 'Embedded drawing' })
+    await expect(popup.locator('canvas.interactive')).toBeVisible()
+    await expect(page.getByText(/The document changed\. Start the drawing/)).toHaveCount(0)
+    const saved = async() => (await readFile(filePath, 'utf8')).replace(/\r\n/g, '\n')
+    await expect.poll(async() => inlineScenes(await saved()).length).toBe(2)
+    await drawShape(page, popup, 'toolbar-rectangle')
+    await expect.poll(async() => inlineScenes(await saved()).map(scene => scene.elements.length)).toEqual([0, 1])
+    await popup.locator('.el-dialog__headerbtn').click()
+    await expect(popup).toBeHidden()
+    const markdown = await saved()
+    expect(markdown.startsWith(original + '\n\n![Embedded drawing](')).toBe(true)
+    expect(markdown).not.toContain('/ex\n')
+    await expect(editor.locator('.mu-inline-drawing')).toHaveCount(1)
+  } finally {
+    await app.close()
+  }
+})
+
+for (const editorLayout of ['wysiwyg', 'split']) {
+  test(`keeps offscreen pages intact when inserting a drawing at the caret (${editorLayout})`, async() => {
+    const tail = '\n\n' + ('An offscreen page. '.repeat(20) + '\n\n').repeat(1200) + '# Last page\n'
+    const { app, page, filePath } = await launchWithMarkdown('LeftRight' + tail, {
+      preferences: { language: 'en', editorLayout, autoSave: false, embedDrawings: true }
+    })
+    try {
+      const editor = page.locator(editorLayout === 'split' ? '.source-code .cm-content' : '.editor-component[data-virtual-document]')
+      await editor.getByText('LeftRight', { exact: true }).click()
+      await page.keyboard.press('Home')
+      for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
+      await sendIpcToRenderer(app, 'mt::execute-command-by-id', 'drawing.insert')
+      const popup = page.getByRole('dialog', { name: 'Embedded drawing' })
+      await expect(popup.locator('canvas.interactive')).toBeVisible()
+      const saved = async() => (await readFile(filePath, 'utf8')).replace(/\r\n/g, '\n')
+      await expect.poll(async() => (await saved()).startsWith('Left![Embedded drawing](')).toBe(true)
+      await drawShape(page, popup, 'toolbar-rectangle')
+      await expect.poll(async() => inlineScenes(await saved())[0]?.elements.length).toBe(1)
+      await popup.locator('.el-dialog__headerbtn').click()
+      await expect(popup).toBeHidden()
+      expect((await saved()).endsWith(')Right' + tail)).toBe(true)
+    } finally {
+      await app.close()
+    }
+  })
+}
+
 test('the slash menu creates a sibling drawing in a tab when embedding is disabled', async() => {
   const { app, page, filePath } = await launchWithMarkdown('Draw here', { preferences: { language: 'en' } })
   try {

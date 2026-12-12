@@ -390,7 +390,7 @@ class InlineEngine {
         if (block.isParent())
             debug.error('Patch can only handle content block');
 
-        const projection = projectEmbeddedImages(block);
+        const projection = projectEmbeddedImages(block, highlights);
         if (domNode)
             this.renderer.mounts.replaceBlockMounts(domNode);
         const view = projection ? { text: projection.text, blockName: block.blockName, domNode, previewScope: block.previewScope } : block;

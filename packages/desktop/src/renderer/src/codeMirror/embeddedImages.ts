@@ -1,6 +1,6 @@
-import { cmpPos } from './editor'
+import { cmpPos, SEARCH_REPLACE_ORIGIN } from './editor'
 import type * as CodeMirror from './editor'
-import { bindEmbeddedImageEvents, embeddedPictureSize, findEmbeddedMedia, replaceEmbeddedImage, type IEmbeddedImageEdit } from '@muyajs/core'
+import { bindEmbeddedImageEvents, embeddedPictureSize, findEmbeddedImages, findEmbeddedMedia, replaceEmbeddedImage, type IEmbeddedImageEdit } from '@muyajs/core'
 
 interface SourceDrawing {
   start: number
@@ -48,7 +48,7 @@ export function installEmbeddedImages(
         event.stopPropagation()
         drawing.open()
       }
-      const marker = cm.markText(from, to, { replacedWith: button, handleMouseEvents: false, atomic: true })
+      const marker = cm.markText(from, to, { replacedWith: button, handleMouseEvents: false, atomic: true, protectSearch: true })
       drawingWidgets.add(marker)
       previousEnd = drawing.end
     }
@@ -93,6 +93,8 @@ export function installEmbeddedImages(
             kind: image.kind,
             readOnly: !!cm.getOption('readOnly'),
             name: image.name ?? /^!\[([^\]]*)\]/.exec(raw)?.[1] ?? '',
+            sourceOccurrence: src => findEmbeddedImages(cm.getRange({ line: cm.firstLine(), ch: 0 }, from))
+              .filter(item => item.src === src).length,
             matches,
             size: embeddedPictureSize(raw, image, (markup, expected) => {
               if (cm.getOption('readOnly') || !matches(expected)) return
@@ -125,6 +127,8 @@ export function installEmbeddedImages(
     let { from, to } = change
     for (const marker of cm.findMarks(from, to)) {
       const drawing = drawingWidgets.has(marker)
+      // Search has already validated exact text ranges against the media projection.
+      if (!drawing && change.origin === SEARCH_REPLACE_ORIGIN) continue
       // Drawing saves replace the scene inside the marker through the document edit API.
       if (drawing ? change.origin === 'document-edit' : !widgets.has(marker)) continue
       const range = marker.find()

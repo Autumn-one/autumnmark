@@ -167,6 +167,27 @@ it('disposal disconnects observation and prevents future subscriptions', async (
     expect(disconnect).toHaveBeenCalledOnce();
 });
 
+it('reports the actual scroll adjustment when a preview above the viewport grows', () => {
+    const adjusted = vi.fn();
+    const page = new PagePreviews(root, root, adjusted);
+    const image = document.createElement('span');
+    root.append(image);
+    root.scrollTop = 140;
+    let height = 20;
+    vi.spyOn(image, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, -100, 20, height));
+    page.setActive(true);
+    try {
+        page.commit(image, () => {
+            height = 75;
+        });
+        expect(adjusted).toHaveBeenCalledWith(140, 195);
+        expect(root.scrollTop).toBe(195);
+    }
+    finally {
+        page.dispose();
+    }
+});
+
 it('batches ready images at the top of an activated page with one scroll read', async () => {
     const readScroll = vi.fn(() => 0);
     Object.defineProperty(root, 'scrollTop', { get: readScroll });

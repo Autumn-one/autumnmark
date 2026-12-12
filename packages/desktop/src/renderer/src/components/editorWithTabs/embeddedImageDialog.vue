@@ -124,7 +124,7 @@
             v-if="!isVideo"
             ref="picture"
             class="embedded-image-preview"
-            :src="src"
+            :src="diskImageUrl(src) ?? src"
             :alt="image.name || label('title')"
             draggable="false"
             @load="imageLoaded"
@@ -187,35 +187,82 @@
         aria-labelledby="embedded-tab-source"
         class="source-pane"
       >
-        <p v-if="diskVideo">{{ t('video.streamedSource', { size: (diskVideo.size / 1048576).toFixed(1) }) }}</p>
-        <div v-else class="source-heading">
-          <label for="embedded-data">{{
-            linkedVideo ? t('video.location') : 'Base64 · ' + mime
-          }}</label>
+        <p
+          v-if="loadingSource"
+          role="status"
+          class="source-status"
+        >
+          {{ t('embeddedImage.loadingSource') }}
+        </p>
+        <p v-else-if="diskVideo">
+          {{ t('video.streamedSource', { size: (diskVideo.size / 1048576).toFixed(1) }) }}
+        </p>
+        <div
+          v-else
+          class="source-heading"
+        >
+          <div
+            v-if="compactSource"
+            class="source-formats"
+            role="group"
+            :aria-label="t('embeddedImage.source')"
+          >
+            <button
+              :aria-pressed="showCompact"
+              :disabled="draft !== initialDraft"
+              @click="showBase64 = false"
+            >
+              AM3
+            </button>
+            <button
+              :aria-pressed="showBase64"
+              @click="viewBase64"
+            >
+              Base64
+            </button>
+          </div>
+          <label for="embedded-data">
+            {{ compactSource ? mime : sourceLabel }}
+            <span v-if="diskImage?.size"> · {{ (diskImage.size / 1048576).toFixed(1) }} MiB</span>
+          </label>
           <button @click="copyDraft">
             <DocumentCopy />{{ t('menu.edit.copy') }}
           </button>
         </div>
         <textarea
-          v-if="!diskVideo"
+          v-if="!loadingSource && showCompact"
+          id="embedded-data"
+          :aria-label="sourceLabel"
+          :value="compactSource?.text"
+          readonly
+          spellcheck="false"
+          dir="ltr"
+        />
+        <textarea
+          v-else-if="!loadingSource && !diskVideo"
           id="embedded-data"
           v-model="draft"
+          :aria-label="sourceLabel"
+          :placeholder="diskImage ? (image.readOnly ? mime : label('replace') + ' · data:' + mime + ';base64,…') : undefined"
           :readonly="image.readOnly || linkedVideo"
           spellcheck="false"
           autocapitalize="off"
           @input="draftChanged"
         />
-        <footer v-if="!image.readOnly && !linkedVideo && !diskVideo">
-          <span class="hint">{{ draft !== src ? t('embeddedImage.dirty') : '' }}</span>
+        <footer v-if="!loadingSource && showCompact">
+          <span class="hint">{{ t(compactSource?.truncated ? 'embeddedImage.partialSource' : 'preferences.image.actions.compact') }}</span>
+        </footer>
+        <footer v-else-if="!loadingSource && !image.readOnly && !linkedVideo && !diskVideo">
+          <span class="hint">{{ draft !== initialDraft ? t('embeddedImage.dirty') : '' }}</span>
           <button
-            :disabled="draft === src"
+            :disabled="draft === initialDraft"
             @click="discardDraft"
           >
             {{ t('embeddedImage.discard') }}
           </button>
           <button
             class="primary"
-            :disabled="draft === src"
+            :disabled="draft === initialDraft"
             @click="applyDraft"
           >
             {{ t('embeddedImage.apply') }}
@@ -240,7 +287,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   Close,
@@ -257,12 +304,16 @@ import type { IEmbeddedImageEdit, IImageDimensions } from '@muyajs/core'
 import EmbeddedPictureSize from './embeddedPictureSize.vue'
 import { isVideoData, videoPlaybackUrl } from '@/util/video'
 import { diskVideoInfo } from '@shared/diskVideo'
+import { diskImageInfo, diskImageThreshold } from '@shared/diskImage'
+import type { CompactImageSource } from '@shared/types/ipc'
+import { diskImageFile, diskImageUrl } from '@/util/diskImage'
 import { documentVideos } from '@/util/videoAttachments'
 import { useEditorStore } from '@/store/editor'
+import { usePreferencesStore } from '@/store/preferences'
 import { videoFromTransfer } from '@muyajs/core'
 import { ZoomPanController } from '@/util/zoomPan'
 import { isMac } from '@/util'
-import { readClipboardImage, isEmbeddedImageUrl } from '@/util/embedImage'
+import { readClipboardImage, isEmbeddedImageUrl, toDataUrl } from '@/util/embedImage'
 import {
   copySource,
   dragOriginal,
@@ -286,15 +337,28 @@ const sizeEntry = ref<InstanceType<typeof EmbeddedPictureSize>>()
 const natural = ref({ width: 0, height: 0 })
 const src = ref(props.image.src)
 const editorStore = useEditorStore()
+const preferences = usePreferencesStore()
 const playbackUrl = computed(() => {
   const file = editorStore.currentFile
   const videos = file && documentVideos(file.id)
   return videos?.playback(videos.storedSource(src.value)) ?? videoPlaybackUrl(src.value)
 })
-const draft = ref(src.value)
 const diskVideo = computed(() => isVideo.value && diskVideoInfo(src.value))
+const diskImage = computed(() => diskImageInfo(src.value))
+// The source field accepts a replacement without allocating a second copy of a large image.
+const expanded = shallowRef<{ marker: string; url: string }>()
+const initialDraft = computed(() => {
+  if (!diskImage.value) return src.value
+  return expanded.value?.marker === src.value ? expanded.value.url : ''
+})
+const draft = ref(initialDraft.value)
 const linkedVideo = computed(() => isVideo.value && !isVideoData(src.value))
 const mime = computed(() => src.value.slice(5, src.value.indexOf(';')))
+const compactSource = shallowRef<CompactImageSource | null>(null)
+const showBase64 = ref(false)
+const loadingSource = ref(false)
+const showCompact = computed(() => !!compactSource.value && !showBase64.value)
+const sourceLabel = computed(() => linkedVideo.value ? t('video.location') : (showCompact.value ? 'AM3' : 'Base64') + ' · ' + mime.value)
 const history = ref<string[]>([])
 const error = ref('')
 const stage = ref<HTMLElement>()
@@ -305,6 +369,37 @@ const dropping = ref(false)
 const percent = ref(100)
 let controller: ZoomPanController | undefined
 let generation = 0
+
+// Resolve the on-disk representation only on demand. Preview, replacement and undo
+// continue to use the editor URL, even while the compact source is visible.
+watch(
+  [tab, src, () => preferences.imageInsertAction, () => editorStore.currentFile?.pathname],
+  async([selected, expected], _, cleanup) => {
+    const file = editorStore.currentFile
+    if (isVideo.value || selected !== 'source' || !file || draft.value !== initialDraft.value) return
+    let active = true
+    cleanup(() => {
+      active = false
+      loadingSource.value = false
+    })
+    loadingSource.value = true
+    try {
+      const occurrence = file.pathname ? props.image.sourceOccurrence?.(expected) ?? 0 : 0
+      const result = await window.electron.ipcRenderer.invoke('mt::media::compact-image-source', file.id, expected, occurrence)
+      if (!active) return
+      compactSource.value = result
+      showBase64.value = false
+    } catch {
+      if (active) {
+        compactSource.value = null
+        error.value = label('invalid')
+      }
+    } finally {
+      if (active) loadingSource.value = false
+    }
+  },
+  { immediate: true }
+)
 
 watch(
   [stage, picture],
@@ -367,7 +462,8 @@ function undo() {
   props.image.undo()
   if (props.image.matches(previous)) {
     history.value.pop()
-    src.value = draft.value = previous
+    src.value = previous
+    draft.value = initialDraft.value
     error.value = ''
   }
   workspace.value?.focus()
@@ -394,7 +490,32 @@ function onKey(event: KeyboardEvent) {
 
 function discardDraft() {
   draftChanged()
-  draft.value = src.value
+  draft.value = initialDraft.value
+}
+
+async function viewBase64() {
+  if (!diskImage.value?.compact || initialDraft.value) {
+    showBase64.value = true
+    return
+  }
+  const marker = src.value
+  const request = ++generation
+  loadingSource.value = true
+  try {
+    const raw = await window.electron.ipcRenderer.invoke('mt::media::resolve-image', marker)
+    const info = diskImageInfo(raw)
+    if (!info) throw new Error('Invalid image reference')
+    const file = info.size < diskImageThreshold ? await diskImageFile(raw) : undefined
+    const url = file ? await toDataUrl(file) : ''
+    if (generation !== request || src.value !== marker) return
+    expanded.value = { marker, url }
+    draft.value = url
+    showBase64.value = true
+  } catch {
+    if (request === generation) error.value = label('invalid')
+  } finally {
+    if (request === generation) loadingSource.value = false
+  }
 }
 
 function draftChanged() {
@@ -408,7 +529,8 @@ function applySource(next: string, expected: string) {
     if (!props.image.matches(next)) return
     history.value.push(expected)
   }
-  src.value = draft.value = next
+  src.value = next
+  draft.value = initialDraft.value
   error.value = ''
   workspace.value?.focus()
 }
@@ -498,7 +620,12 @@ function drop(event: DragEvent) {
 }
 async function copyDraft() {
   try {
-    await copySource(draft.value)
+    if (showCompact.value && compactSource.value) {
+      if (compactSource.value.truncated) await window.electron.ipcRenderer.invoke('mt::media::copy-compact-image', src.value)
+      else await copySource(compactSource.value.text)
+      return
+    }
+    await copySource(diskImage.value && !draft.value ? src.value : draft.value)
   } catch {
     error.value = t('embeddedImage.copyFailed')
   }
@@ -688,10 +815,25 @@ footer {
 }
 .source-heading {
   min-height: 48px;
-  justify-content: space-between;
 }
 .source-heading label {
   font-weight: 600;
+  margin-right: auto;
+}
+.source-status {
+  margin: auto;
+  color: #52605a;
+}
+.source-formats {
+  display: flex;
+  padding: 3px;
+  background: #edf2ef;
+  border-radius: 6px;
+}
+.source-formats button[aria-pressed='true'] {
+  color: #067146;
+  background: white;
+  box-shadow: 0 1px 3px #0002;
 }
 textarea {
   box-sizing: border-box;

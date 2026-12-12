@@ -184,16 +184,17 @@ watch(() => editorStore.tabs.length > 1 || currentDrawing.value, autoVisible => 
 let choosingDrawing = false
 let creatingDrawing = false
 
-function editDrawingNote(note: IFileState, prepare: Parameters<EditMarkdown>[1]) {
+function editDrawingNote(note: IFileState, prepare: Parameters<EditMarkdown>[1], viewportRevision?: number) {
   if (!editorStore.tabs.some(tab => tab.id === note.id) || note.readOnly || note.modeChanging || note.diskConflict)
     throw new Error(t('drawing.documentUnavailable'))
   if (currentFile.value?.id === note.id) {
     preserveDrawingFocus(() => {
-      editMarkdown(note.id, prepare, { preventScroll: true, preserveFocus: true })
+      editMarkdown(note.id, prepare, { preventScroll: true, preserveFocus: true, viewportRevision })
       editorStore.flushActiveEditor()
     })
     return
   }
+  if (viewportRevision !== undefined) throw new Error(t('drawing.insertionChanged'))
   const markdown = applyMarkdownEdits(note.markdown, prepare(note.markdown))
   if (note.markdown === markdown) return
   note.blocks = undefined
@@ -202,30 +203,41 @@ function editDrawingNote(note: IFileState, prepare: Parameters<EditMarkdown>[1])
 }
 
 function appendDrawing(note: IFileState, block: string) {
-  editDrawingNote(note, markdown => [{
-    start: markdown.length,
-    end: markdown.length,
-    text: `${markdown && !markdown.endsWith('\n\n') ? markdown.endsWith('\n') ? '\n' : '\n\n' : ''}${block}\n`
-  }])
+  editDrawingNote(note, markdown => {
+    // An empty Muya draft has a placeholder paragraph even before the first keystroke.
+    if (!note.pathname && markdown === '\n') return [{ start: 0, end: 1, text: block + '\n' }]
+    return [{
+      start: markdown.length,
+      end: markdown.length,
+      text: `${markdown && !markdown.endsWith('\n\n') ? markdown.endsWith('\n') ? '\n' : '\n\n' : ''}${block}\n`
+    }]
+  })
 }
 
-function insertNoteDrawing(note: IFileState, markup: string, target?: IDrawingInsertion, trace?: TDrawingInsertTrace) {
+interface DrawingTarget extends IDrawingInsertion {
+  viewportRevision?: number
+}
+
+function assertDrawingTarget(markdown: string | undefined, target: DrawingTarget, trace?: TDrawingInsertTrace) {
+  if (markdown?.trimEnd() !== target.markdown.trimEnd()) {
+    trace?.('target-markdown-changed')
+    throw new Error(t('drawing.insertionChanged'))
+  }
+}
+
+function insertNoteDrawing(note: IFileState, markup: string, target?: DrawingTarget, trace?: TDrawingInsertTrace) {
   if (!target) {
     appendDrawing(note, markup)
     return
   }
   editDrawingNote(note, markdown => {
-    if (markdown.trimEnd() !== target.markdown.trimEnd()) {
-      trace?.('target-markdown-changed')
-      throw new Error(t('drawing.insertionChanged'))
-    }
+    assertDrawingTarget(markdown, target, trace)
     return [{ start: 0, end: markdown.length, text: target.replace(markup) }]
-  })
+  }, target.viewportRevision)
 }
 
 const embeddedMarkup = (content: string) => inlineDrawingToMarkdown(content, t('drawing.embedded'))
 const comparableScene = (source: string) => source.split('\n').filter(line => line.trim()).join('\n').trim()
-const noteMarkdown = (note: IFileState) => readMarkdown(note.id) ?? note.markdown
 
 interface EmbeddedDrawingLocation {
   markdown: string
@@ -301,11 +313,26 @@ function renderedEmbeddedIndex(
 }
 
 function embeddedDrawingCommit(note: IFileState, source: string, drawing: DrawingEditor, trace?: TDrawingInsertTrace) {
-  let location: EmbeddedDrawingLocation = { markdown: noteMarkdown(note), source, index: drawing.embeddedIndex }
+  // The drawing index counts previews in the mounted editor, including when earlier pages are offscreen.
+  const viewportRevision = editorView.value?.viewportRevision()
+  const read = () => {
+    const markdown = editorView.value?.readMarkdown(note.id, viewportRevision)
+    if (viewportRevision !== undefined && (markdown === undefined || currentFile.value?.id !== note.id))
+      throw new Error(t('drawing.embeddedChanged'))
+    return markdown ?? note.markdown
+  }
+  let location: EmbeddedDrawingLocation = { markdown: read(), source, index: drawing.embeddedIndex }
   let staged: EmbeddedDrawingLocation | undefined
   return async(content: string, _filename?: string, scene?: DrawingScene) => {
+    if (!drawing.draft && note.isSaved && note.largeFileEdits === '' && currentFile.value?.id === note.id) {
+      try {
+        await editorView.value?.refreshDrawingNote(note.id)
+      } catch {
+        throw new Error(t('drawing.embeddedChanged'))
+      }
+    }
     for (let attempt = 0; attempt < 2; attempt++) {
-      const before = noteMarkdown(note)
+      const before = read()
       const pathname = note.pathname
       const wasSaved = note.isSaved
       const format = JSON.stringify(getOptionsFromState(note))
@@ -359,10 +386,10 @@ function embeddedDrawingCommit(note: IFileState, source: string, drawing: Drawin
               text: target.kind === 'inline' ? encodeInlineDrawing(content)
                 : content.split('\n').map(line => target.prefix + line).join('\n') + '\n'
             }]
-          })
+          }, viewportRevision)
         }
       }
-      const next = { markdown: noteMarkdown(note), source: content, index }
+      const next = { markdown: read(), source: content, index }
       staged = next
       if (!pathname || drawing.draft) {
         await saveDrawingNote(note, drawing.draft ? trace : undefined)
@@ -371,7 +398,7 @@ function embeddedDrawingCommit(note: IFileState, source: string, drawing: Drawin
         if (result?.status === 'disk-changed') {
           // Only the drawing's provisional edit may be replaced by a silent reload.
           if (result.change && result.change.pathname === note.pathname && editorStore.tabs.includes(note)) {
-            if (wasSaved && !note.readOnly && !note.modeChanging && noteMarkdown(note) === next.markdown &&
+            if (wasSaved && !note.readOnly && !note.modeChanging && read() === next.markdown &&
                 JSON.stringify(getOptionsFromState(note)) === format) {
               editorStore.loadChange(result.change)
               staged = undefined
@@ -554,7 +581,8 @@ async function showDrawing(requestedPath?: unknown) {
   }
 }
 
-function newNoteDrawing(note: IFileState, embed: boolean, target?: IDrawingInsertion, trace?: TDrawingInsertTrace): DrawingEditor {
+function newNoteDrawing(note: IFileState, embed: boolean, insertion?: IDrawingInsertion, trace?: TDrawingInsertTrace): DrawingEditor {
+  const target = insertion && { ...insertion, viewportRevision: editorView.value?.viewportRevision() }
   let saveAttached: ((content: string, filename?: string, scene?: DrawingScene) => Promise<boolean>) | undefined
   let linkedFile: { path: string; source: string; save: (content: string, filename?: string, scene?: DrawingScene) => Promise<boolean> } | undefined
   const drawing: DrawingEditor = shallowReactive({
@@ -582,18 +610,15 @@ function newNoteDrawing(note: IFileState, embed: boolean, target?: IDrawingInser
         if (saved?.status !== 'saved') return false
       }
       if (!saveAttached) {
-        if (target && noteMarkdown(note).trimEnd() !== target.markdown.trimEnd()) {
-          trace?.('target-markdown-changed')
-          throw new Error(t('drawing.insertionChanged'))
-        }
         if (embed) {
           insertNoteDrawing(note, embeddedMarkup(content), target, trace)
           trace?.('markdown-updated')
-          drawing.embeddedIndex = target?.embeddedIndex ?? findEmbeddedDrawings(noteMarkdown(note)).length - 1
+          drawing.embeddedIndex = target?.embeddedIndex ?? findEmbeddedDrawings(readMarkdown(note.id) ?? note.markdown).length - 1
           saveAttached = embeddedDrawingCommit(note, content, drawing, trace)
           drawing.pathname = note.pathname
         } else {
           if (!linkedFile) {
+            if (target) assertDrawingTarget(editorView.value?.readMarkdown(note.id, target.viewportRevision), target, trace)
             trace?.('linked-file-create-started')
             const path = await window.electron.ipcRenderer.invoke('mt::drawing::create', note.id, content, filename?.trim() || undefined)
             trace?.('linked-file-created')

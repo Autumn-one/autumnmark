@@ -9,6 +9,7 @@ import { prepareBufferedEdit, readBufferedTextRange } from '@shared/bufferedEdit
 import { normalizePageText } from './largeFileText'
 import type { DocumentChatProjectionOptions } from '@shared/documentChat'
 import { collectChatSnapshot } from '@shared/documentChatContext'
+import { prepareSearchProjection, type SearchProjectionResult } from '@shared/searchProjection'
 
 /** Memory storage for documents that have no disk baseline yet. */
 export class MemoryMarkdownBuffer {
@@ -17,6 +18,7 @@ export class MemoryMarkdownBuffer {
   private _patches: ReadonlyMap<number, MarkdownEdit> = new Map()
   private readonly _index = new MarkdownContextIndex()
   private _scan: Promise<void> = Promise.resolve()
+  private _searchSnapshot: { edits: ReadonlyMap<number, MarkdownEdit>; value: SearchProjectionResult } | undefined
 
   constructor(private readonly _text: string, private readonly _version: string) {
     const length = _text.length
@@ -79,6 +81,23 @@ export class MemoryMarkdownBuffer {
 
   readChatMarkdown(edits: ReadonlyMap<number, MarkdownEdit>, maxBytes: number, options?: DocumentChatProjectionOptions) {
     return collectChatSnapshot(this._chatPages(edits), maxBytes, options)
+  }
+
+  async searchProjection(edits: ReadonlyMap<number, MarkdownEdit>, signal: AbortSignal): Promise<SearchProjectionResult> {
+    signal.throwIfAborted()
+    if (this._searchSnapshot?.edits === edits) return this._searchSnapshot.value
+    const count = this._offsets.length - 1
+    const read = (index: number) => this._pageText(index, edits)
+    async function* pages() {
+      for (let index = 0; index < count; index++) {
+        signal.throwIfAborted()
+        yield read(index)
+        if (index % 8 === 7) await new Promise<void>(resolve => setTimeout(resolve, 0))
+      }
+    }
+    const value = await prepareSearchProjection(pages(), signal)
+    this._searchSnapshot = { edits, value }
+    return value
   }
 
   private *_chatPages(edits: ReadonlyMap<number, MarkdownEdit>): Generator<string> {

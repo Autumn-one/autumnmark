@@ -17,6 +17,8 @@ export interface IEmbeddedImageEdit {
     src: string;
     name: string;
     readOnly: boolean;
+    /** Equal image URLs may use different encodings on disk. Count earlier copies only on demand. */
+    sourceOccurrence?: (src: string) => number;
     size?: IImageDimensions & { apply: (dimensions: IImageDimensions, expected: string) => void };
     matches: (expected: string) => boolean;
     apply: (src: string | null, expected?: string) => void;
@@ -28,7 +30,7 @@ export interface IImageDimensions {
     height?: number;
 }
 
-const dataImage = /data:image\/[\w.+-]+(?:;[\w-]+=[\w.+-]+)*;base64,[a-z\d+/]+={0,2}/gi;
+const dataImage = /data:image\/[\w.+-]+(?:;[\w-]+=[\w.+-]+)*;base64,(?:[a-z\d+/]+={0,2}|~ami-[a-f\d]{64}~)/gi;
 // A host may replace the Base64 payload with a private-use attachment reference while editing.
 const videoData = /data:video\/[\w.+-]+(?:;[\w-]+=[\w.+-]+)*;base64,(?:[a-z\d+/]+={0,2}|\uE200[\uE300-\uE3FF]{16}\uE201)/gi;
 

@@ -19,6 +19,24 @@ describe('wordCount', () => {
         expect(result.all).toBe(8);
     });
 
+    it('counts adjacent ideographs without separating the surrounding letters', () => {
+        expect(wordCount('a中b 中文')).toEqual({ word: 4, character: 5, paragraph: 1, all: 6 });
+    });
+
+    it('excludes Unicode whitespace but counts UTF-16 units in each token', () => {
+        expect(wordCount('\n\nA中文b\u3000😀\u00A0e\u0301\n\n\n')).toEqual({
+            word: 5,
+            character: 8,
+            paragraph: 1,
+            all: 15,
+        });
+    });
+
+    it('keeps a single newline distinct from a run of blank lines', () => {
+        expect(wordCount('\n')).toEqual({ word: 0, character: 0, paragraph: 1, all: 1 });
+        expect(wordCount('\n\n\n')).toEqual({ word: 0, character: 0, paragraph: 0, all: 3 });
+    });
+
     it('splits paragraphs on blank lines', () => {
         const result = wordCount('a\n\nb\n\nc');
         expect(result.paragraph).toBe(3);

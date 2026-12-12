@@ -1,4 +1,7 @@
-import { app, BrowserWindow, ipcMain, net } from 'electron'
+import { app, BrowserWindow, ipcMain, net, protocol } from 'electron'
+import { pathToFileURL } from 'node:url'
+import { compactPreviewSource, diskImageInfo } from '@shared/diskImage'
+import { imagePreviewPath } from '../filesystem/diskImage'
 import { registerBootInfo } from './bootInfo'
 import { registerFsHandlers, type FileOperations } from './fs'
 import { registerPathHandlers } from './paths'
@@ -41,6 +44,22 @@ export const registerSandboxIpcHandlers = (fileOperations?: FileOperations): voi
     remoteContent.load(kind, refresh === true)
   )
   void app.whenReady().then(() => {
+    protocol.handle('am-image', async request => {
+      const source = compactPreviewSource(request.url)
+      const info = source && diskImageInfo(source)
+      if (!source || !info || request.method !== 'GET') return new Response(null, { status: 404 })
+      try {
+        const path = await imagePreviewPath(source)
+        const result = await net.fetch(pathToFileURL(path).href)
+        return new Response(result.body, { headers: {
+          'Content-Type': info.mime,
+          'Content-Security-Policy': "default-src 'none'",
+          'X-Content-Type-Options': 'nosniff'
+        } })
+      } catch {
+        return new Response(null, { status: 422 })
+      }
+    })
     void remoteContent.load('announcement')
     void remoteContent.load('about')
     const timer = setInterval(() => { void remoteContent.load('announcement', true) }, 15 * 60_000)

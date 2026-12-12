@@ -500,7 +500,8 @@
     "invalidRegex": "無效的正規表示式 \"{pattern}\"",
     "regexMatchEmpty": "正規表示式 \"{pattern}\" 符合空字串",
     "searchResultInfo": "在 {fileCount} 個檔案中找到 {matchCount} 個符合項目",
-    "searchLimited": "搜尋僅限前 {count} 個結果"
+    "searchLimited": "搜尋僅限前 {count} 個結果",
+    "resultsIncomplete": "搜尋結果不完整：部分檔案已變更、無法讀取或超出搜尋限制。"
   },
   "sideBar": {
     "resize": "調整側邊欄寬度",
@@ -931,8 +932,10 @@
         "upload": "上傳到雲端",
         "folder": "複製到資料夾",
         "path": "使用絕對路徑",
-        "embed": "嵌入 Markdown（Base64）"
+        "embed": "嵌入 Markdown（Base64）",
+        "compact": "精簡內嵌（AutumnMark）"
       },
+      "embedNote": "精簡內嵌會在儲存時使用 AutumnMark 專用的無損格式。若要在其他編輯器中檢視圖片，請選擇 Base64。",
       "folderSetting": {
         "title": "資料夾設定",
         "globalFolder": "全域圖片資料夾",
@@ -1472,6 +1475,22 @@
     "toEmbedded": "轉換為內嵌影片",
     "copy": "複製影片檔案"
   },
+  "mediaConversion": {
+    "convert": "轉換文件媒體",
+    "base64": "轉換為 Base64",
+    "compact": "轉換為精簡內嵌圖片",
+    "pending": "將轉換 {files} 個 Markdown 檔案中的內嵌圖片，並以 {encoding} 編碼直接儲存至原始檔案。圖片連結和影片保持不變。",
+    "confirm": "轉換 {count} 張圖片",
+    "empty": "沒有需要轉換的內嵌圖片。",
+    "unsaved": "文件有尚未儲存的變更，請先儲存再轉換。",
+    "images": "轉換圖片格式",
+    "imageTarget": "將圖片轉換為 {format}",
+    "imagesDone": "已轉換 {count} 張圖片",
+    "insert": "將原始圖片內嵌至目前文件",
+    "copyBase64": "複製 Base64 資料網址",
+    "created": "已建立轉換後的檔案",
+    "protectedImage": "已保留原圖，以免遺失動畫、向量或多影格內容。"
+  },
   "batchMedia": {
     "title": "批次內嵌圖片和影片",
     "images": "圖片（{count}）",
@@ -1508,6 +1527,8 @@
     "pasteFailed": "{total} 張圖片中有 {failed} 張無法內嵌，已保留原連結",
     "preview": "圖片預覽",
     "source": "內嵌原始碼",
+      "loadingSource": "正在載入圖片原始碼…",
+      "partialSource": "這裡只顯示 AM3 原始碼的開頭。按一下「複製」即可複製完整原始碼。",
     "replace": "取代圖片",
     "copyAs": "複製為",
     "jpeg": "JPG 圖片",
