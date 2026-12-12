@@ -1,6 +1,7 @@
 import { createHash, type Hash } from 'node:crypto'
 import { inlineVideoThreshold } from '@shared/diskVideo'
 import { diskImageInfo } from '@shared/diskImage'
+import type { LinkedMedia } from '@shared/types/ipc'
 import { processImages } from './imageStorage'
 import { isCompactImageMime } from './compactImage/codec'
 import type { CompactRange } from './compactImage/reuse'
@@ -42,20 +43,26 @@ const videoPlaceholder = 'data:video/mp4;base64,AAAA'
 
 // The retained text is used only to classify candidates. Keep the syntax at both
 // page boundaries and around Markdown delimiters, never copy this into the file.
-function syntaxFragment(value: string) {
+function syntaxFragment(value: string, shortened?: (start: number, length: number, removed: number) => void) {
   if (value.length < 4096) return value
-  return value.replace(/[^\x60~<>[\]\\!()]+/g, prose => {
+  let delta = 0
+  return value.replace(/[^\x60~<>[\]\\!()]+/g, (prose, offset: number) => {
     if (prose.length < 4096) return prose
     const body = prose.slice(128, -128)
     const middle = /\n[\t ]*\r?\n/.test(body) ? '\n\n' : /[\r\n]/.test(body) ? '\n' : ''
-    return prose.slice(0, 128) + (body.trim() ? 'word' : ' ') + middle + prose.slice(-128)
+    const replacement = (body.trim() ? 'word' : ' ') + middle
+    const removed = body.length - replacement.length
+    shortened?.(offset + 128 - delta, replacement.length, removed)
+    delta += removed
+    return prose.slice(0, 128) + replacement + prose.slice(-128)
   })
 }
 
 // Keep the original source offsets, but let Muya distinguish actual image destinations
 // from examples and prose without feeding the parser a multi-gigabyte URL.
 export async function scanImageSpans(
-  source: TextSource, editor = false, observeCompact?: (span: MediaSpan, part: string, final: boolean) => void
+  source: TextSource, editor = false, observeCompact?: (span: MediaSpan, part: string, final: boolean) => void,
+  links?: LinkedMedia[]
 ) {
   const fragments: string[] = []
   const candidates = new Map<number, MediaSpan>()
@@ -66,9 +73,15 @@ export async function scanImageSpans(
   let carry = ''
   let active: MediaSpan | undefined
   let digest: Hash | undefined
-  function literal(value: string) {
+  const cuts: { start: number; end: number; removed: number }[] = []
+  function shortened(offset: number, length: number, removed: number) {
+    const start = maskedLength + offset
+    cuts.push({ start, end: start + length, removed })
+  }
+  function literal(value: string, span?: MediaSpan) {
     if (!value) return
-    const text = syntaxFragment(value)
+    if (links && span) shortened(0, value.length, span.end - span.start - value.length)
+    const text = syntaxFragment(value, links ? shortened : undefined)
     fragments.push(text)
     maskedLength += text.length
   }
@@ -85,12 +98,12 @@ export async function scanImageSpans(
         span.kind = 'inlineVideo'
         candidates.set(maskedLength, span)
       }
-      literal(videoPlaceholder)
+      literal(videoPlaceholder, span)
     } else if (span.kind === 'cache' || (hasPayload && (span.kind === 'compact' || isCompactImageMime(span.mime)))) {
       candidates.set(maskedLength, span)
-      literal(placeholder)
+      literal(placeholder, span)
     } else {
-      literal(span.header)
+      literal(span.header, span)
     }
   }
   function scan(text: string, final: boolean) {
@@ -151,8 +164,21 @@ export async function scanImageSpans(
   for await (const part of source()) scan(carry + part, false)
   scan(carry, true)
   if (active) finish(active)
-  if (candidates.size) {
-    const result = await processImages(fragments.join(''), 'destinations')
+  if (candidates.size || links) {
+    const result = await processImages(fragments.join(''), links ? 'media' : 'destinations')
+    // Link edits use original file offsets. Never treat shortened text as a real file path.
+    if (links && result.links) {
+      let index = 0
+      let delta = 0
+      for (const { start, end, src, kind, unquotedAttribute, referenceTitle } of result.links) {
+        while (index < cuts.length && cuts[index].end <= start) {
+          delta += cuts[index].removed
+          index++
+        }
+        if (index < cuts.length && cuts[index].start < end) continue
+        links.push({ start: start + delta, end: end + delta, src, kind, unquotedAttribute, referenceTitle })
+      }
+    }
     for (const [start, span] of candidates) {
       const destination = result.destinations?.get(start)
       // A URL such as an SVG data URI with a #fragment must never be rewritten by prefix.
@@ -170,9 +196,9 @@ export async function scanImageSpans(
 }
 
 /** The producer is replayed once after parsing. Consumers must exhaust each span in order. */
-export async function* rewriteSpans(
-  source: TextSource, spans: MediaSpan[],
-  transform: (span: MediaSpan, input: AsyncIterable<string>) => AsyncIterable<string>
+export async function* rewriteSpans<T extends { start: number; end: number }>(
+  source: TextSource, spans: T[],
+  transform: (span: T, input: AsyncIterable<string>) => AsyncIterable<string>
 ): AsyncGenerator<string> {
   const reader = source()[Symbol.asyncIterator]()
   let position = 0

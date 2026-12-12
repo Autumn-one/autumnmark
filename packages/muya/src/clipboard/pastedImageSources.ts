@@ -156,7 +156,7 @@ function finishImageUse(owners: IImageUse[], end: number, images: IPastedImageSo
     }
 }
 
-function documentSources(markdown: string, includeVideos: boolean, storedDestinations = false) {
+function documentSources(markdown: string, includeVideos: boolean, storedDestinations?: 'all' | 'referenced') {
     const images: IPastedImageSource[] = [];
     const videos: IPastedImageSource[] = [];
     if (!/!\[|<img\b|data:image\/|am3:/i.test(markdown) && !(includeVideos && /<video\b/i.test(markdown)))
@@ -177,7 +177,7 @@ function documentSources(markdown: string, includeVideos: boolean, storedDestina
             if (!definitions.has(definition.key))
                 definitions.set(definition.key, definition);
             // Unused definitions can outlive their references and must survive storage changes.
-            if (storedDestinations && /^(?:data:image\/|am3:)/i.test(definition.src)) {
+            if (storedDestinations === 'all' && /^(?:data:image\/|am3:)/i.test(definition.src)) {
                 const { start, end, src } = definition;
                 storedDefinitions.add(start);
                 images.push({ start, end, src });
@@ -214,12 +214,14 @@ function documentSources(markdown: string, includeVideos: boolean, storedDestina
     }
     for (const { key, image } of references) {
         const def = definitions.get(key);
-        if (def && storedDestinations && !storedDefinitions.has(def.start)) {
+        if (!def)
+            continue;
+        if (!storedDestinations || (storedDestinations === 'referenced' && isLinkedSource(def.src))) {
+            images.push({ ...image, src: def.src, referenceTitle: def.title });
+        }
+        else if (!storedDefinitions.has(def.start)) {
             storedDefinitions.add(def.start);
             images.push({ src: def.src, start: def.start, end: def.end });
-        }
-        else if (def && !storedDestinations) {
-            images.push({ ...image, src: def.src, referenceTitle: def.title });
         }
     }
     const restoreOffsets = (sources: IPastedImageSource[]) => sources.sort((a, b) => a.start - b.start).map((image) => {
@@ -240,9 +242,9 @@ export function findDocumentImages(markdown: string): IPastedImageSource[] {
     return documentSources(markdown, false).images;
 }
 
-/** Storage rewrites keep reference definitions in place, including definitions shared by several images. */
-export function findStoredDocumentMedia(markdown: string) {
-    const { images, videos } = documentSources(markdown, true, true);
+/** Use 'referenced' for external copies so unused definitions stay private and shared file links stay intact. */
+export function findStoredDocumentMedia(markdown: string, definitions: 'all' | 'referenced' = 'all') {
+    const { images, videos } = documentSources(markdown, true, definitions);
     return [...images.map(image => ({ ...image, kind: 'image' as const })), ...videos.map(video => ({ ...video, kind: 'video' as const }))].sort((a, b) => a.start - b.start);
 }
 

@@ -93,21 +93,21 @@ describe('media conversion actions', () => {
 
   it('never falls back to the disk file or a replacement tab after the targeted tab closes', async() => {
     store.tabs = [{ id: 'open', pathname: file.pathname, isSaved: true }]
-    invoke.mockResolvedValueOnce({ compact: 0, base64: 1, hash: 'before' })
+    invoke.mockResolvedValueOnce({ compact: 0, base64: 1, hash: 'before', links: [] })
     const target = await scanImageStorage([file.pathname], 'compact', 'open')
     store.tabs[0].id = 'reopened'
-    await expect(convertImageStorage(target)).rejects.toThrow('changed')
+    await expect(convertImageStorage(target, { image: true, video: false }, vi.fn(), vi.fn())).rejects.toThrow('changed')
     await expect(scanMediaDocument([file.pathname], undefined, 'open')).rejects.toThrow('changed')
     expect(invoke).toHaveBeenCalledOnce()
   })
 
   it.each([['base64', 2], ['compact', 3]] as const)('counts only images eligible for %s and checks the scanned disk hash', async(storage, expected) => {
-    invoke.mockResolvedValueOnce({ compact: 2, base64: 3, hash: 'before' }).mockResolvedValueOnce('saved')
+    invoke.mockResolvedValueOnce({ compact: 2, base64: 3, hash: 'before', links: [] }).mockResolvedValueOnce('saved')
     const target = await scanImageStorage([file.pathname], storage)
-    expect(target.count).toBe(expected)
+    expect(target.embeddedCount).toBe(expected)
     expect(invoke).toHaveBeenCalledWith('mt::media::inspect-images', file.pathname)
-    expect(await convertImageStorage(target)).toBe(expected)
-    expect(invoke).toHaveBeenLastCalledWith('mt::media::convert-images', file.pathname, storage, 'before')
+    expect(await convertImageStorage(target, { image: true, video: false }, vi.fn(), vi.fn())).toBe(expected)
+    expect(invoke).toHaveBeenLastCalledWith('mt::media::convert-images', file.pathname, storage, 'before', [])
   })
 
   it('skips drafts and rechecks aliases if a tab changes before confirmation', async() => {
@@ -116,19 +116,19 @@ describe('media conversion actions', () => {
     await expect(scanImageStorage([file.pathname, alias], 'base64')).rejects.toThrow('Save your changes')
     expect(invoke).not.toHaveBeenCalled()
     store.tabs[0].isSaved = true
-    invoke.mockResolvedValueOnce({ compact: 1, base64: 0, hash: 'before' })
+    invoke.mockResolvedValueOnce({ compact: 1, base64: 0, hash: 'before', links: [] })
     const target = await scanImageStorage([file.pathname, alias], 'base64')
     expect(target.pathname).toBe(alias)
     store.tabs[0].readOnly = true
-    await expect(convertImageStorage(target)).rejects.toThrow('read-only')
+    await expect(convertImageStorage(target, { image: true, video: false }, vi.fn(), vi.fn())).rejects.toThrow('read-only')
     expect(invoke).toHaveBeenCalledOnce()
   })
 
   it('reports a concurrent disk change and never counts an unchanged document as saved', async() => {
-    invoke.mockResolvedValueOnce({ compact: 1, base64: 0, hash: 'before' })
+    invoke.mockResolvedValueOnce({ compact: 1, base64: 0, hash: 'before', links: [] })
       .mockResolvedValueOnce('changed').mockResolvedValueOnce('unchanged')
     const target = await scanImageStorage([file.pathname], 'base64')
-    await expect(convertImageStorage(target)).rejects.toThrow('changed')
-    expect(await convertImageStorage(target)).toBe(0)
+    await expect(convertImageStorage(target, { image: true, video: false }, vi.fn(), vi.fn())).rejects.toThrow('changed')
+    expect(await convertImageStorage(target, { image: true, video: false }, vi.fn(), vi.fn())).toBe(0)
   })
 })

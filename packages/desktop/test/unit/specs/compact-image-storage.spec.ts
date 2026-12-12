@@ -2,6 +2,7 @@ import { link, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { embeddedImageDestination } from '@muyajs/core/clipboard/pastedImageSources'
 import { inspectImageStorage, prepareImageConversion, ImageSourceChanged } from 'main_renderer/filesystem/imageConversion'
 import { imageSourceFormat, loadMarkdownFile, readMarkdownSource, writeMarkdownFile } from 'main_renderer/filesystem/markdown'
 import { hasCompactImages, processImages } from 'main_renderer/filesystem/imageStorage'
@@ -106,6 +107,36 @@ describe('plain text Markdown image storage', () => {
     expect(await readFile(file, 'utf8')).toBe(content)
     await writeMarkdownFile(file, content + 'more', options)
     expect(await readFile(file, 'utf8')).toBe(content + 'more')
+  })
+
+  it('keeps exact link offsets after long prose, existing media, and code when embedding mixed sources', async() => {
+    const video = 'data:video/mp4;base64,YQ=='
+    const text = [
+      '秋'.repeat(140_000),
+      '![photo](' + src + ')',
+      '<video src="' + video + '"></video>',
+      '![unsupported](data:image/unrecognized;base64,AAAA)',
+      '`![code](untouched.png)`',
+      '<img width="96" src=local.png>',
+      '![remote][ref] [keep][ref]',
+      '[ref]: https://images.invalid/remote.png "caption"',
+      '<video controls src="movie.mp4"></video>'
+    ].join('\r\n\r\n')
+    await writeFile(file, text)
+    const before = await inspectImageStorage(file)
+    expect(before.links.map(item => text.slice(item.start, item.end))).toEqual(['local.png', '[ref]', 'movie.mp4'])
+    const edits = before.links.map(item => ({
+      start: item.start, end: item.end, text: embeddedImageDestination(item, item.kind === 'image' ? src : video)
+    }))
+    const packed = await prepareImageConversion(file, 'compact', before.hash, edits)
+    await packed?.write()
+    const after = await inspectImageStorage(file)
+    expect(after).toMatchObject({ compact: 3, base64: 0, links: [] })
+    const portable = await prepareImageConversion(file, 'base64', after.hash)
+    await portable?.write()
+    const expected = text.replace('src=local.png', 'src="' + src + '"')
+      .replace('[remote][ref]', '[remote](' + src + ' "caption")').replace('movie.mp4', video)
+    expect(await readFile(file, 'utf8')).toBe(expected)
   })
 
   it('does not replace an externally edited document after a scan or during conversion', async() => {

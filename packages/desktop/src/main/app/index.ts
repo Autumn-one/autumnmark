@@ -659,6 +659,7 @@ class App {
     })
     ipcMain.on('mt::open-setting-window', (_event, category?: string) => {
       if (category === 'updates') this._openSettingsWindow('general', 'automaticUpdates')
+      else if (category === 'imageUploader') this._openSettingsWindow('images', 'imageUploader')
       else this._openSettingsWindow(category === 'ai' || category === 'theme' ? category : undefined)
     })
 

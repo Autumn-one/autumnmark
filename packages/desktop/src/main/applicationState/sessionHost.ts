@@ -1257,9 +1257,9 @@ export class SessionHost {
     this._markdownContexts.delete(documentId)
   }
 
-  private async _convertDocumentImages(windowId: string, pathname: string, format: ImageStorage, hash: string) {
+  private async _convertDocumentImages(windowId: string, pathname: string, format: ImageStorage, hash: string, edits?: MarkdownEdit[]) {
     try {
-      const conversion = await prepareImageConversion(pathname, format, hash)
+      const conversion = await prepareImageConversion(pathname, format, hash, edits)
       if (!conversion) return 'unchanged'
       const location = createFileLocation(conversion.target)
       const owner = this._owner()
@@ -1391,7 +1391,7 @@ export class SessionHost {
             await conversion.write()
             savedFormat = { ...savedFormat, encoding: conversion.encoding }
             projectedRevision = capture.contentRevision
-            if (capture.snapshot.largeFile || capture.markdown.includes(';am-compact=') || conversion.encoding.encoding === 'utf16le')
+            if (conversion.hasEdits || capture.snapshot.largeFile || capture.markdown.includes(';am-compact=') || conversion.encoding.encoding === 'utf16le')
               await reloadProjection()
           } else if (capture.snapshot.largeFile) {
             const source = this._largeFileSource(capture.snapshot, capture.baseline)
@@ -2138,8 +2138,8 @@ export class SessionHost {
       editorFor(event.sender)
       return copyCompactImage(src)
     })
-    ipcMain.handle('mt::media::convert-images', (event, pathname: string, format: ImageStorage, hash: string) =>
-      this._convertDocumentImages(editorFor(event.sender).sessionStateId, pathname, format, hash))
+    ipcMain.handle('mt::media::convert-images', (event, pathname: string, format: ImageStorage, hash: string, edits?: MarkdownEdit[]) =>
+      this._convertDocumentImages(editorFor(event.sender).sessionStateId, pathname, format, hash, edits))
     ipcMain.handle('mt::large-file::chat-snapshot', async(event, id: string, edits: string, maxBytes: number, options?: DocumentChatProjectionOptions) => {
       if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > maxDocumentChatMarkdownBytes) throw new Error('Invalid context budget')
       const source = await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits))

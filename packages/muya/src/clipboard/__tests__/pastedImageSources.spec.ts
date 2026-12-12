@@ -35,6 +35,20 @@ describe('pasted image destinations', () => {
         expect(findStoredDocumentMedia(`[unused]: ${src}`)[0]?.src).toBe(src);
     });
 
+    it('exports only used images and leaves ordinary links sharing a local file definition intact', () => {
+        const src = `data:image/png;base64,${'A'.repeat(2048)}`;
+        const markdown = [
+            '![photo][file] [download][file] ![a][icon] ![b][icon]',
+            '[file]: photo.png "Title"',
+            `[icon]: ${src}`,
+            '[unused]: data:image/png;base64,AA==',
+        ].join('\n\n');
+        const media = findStoredDocumentMedia(markdown, 'referenced');
+        expect(media.map(item => item.src)).toEqual(['photo.png', src]);
+        expect(media.map(item => markdown.slice(item.start, item.end))).toEqual(['[file]', src]);
+        expect(embeddedImageDestination(media[0], 'assets/file.png')).toBe('(assets/file.png "Title")');
+    });
+
     it('finds linked media in document order without including code, audio or embedded sources', () => {
         const markdown = [
             `![existing](data:image/png;base64,${'A'.repeat(2000)})`,

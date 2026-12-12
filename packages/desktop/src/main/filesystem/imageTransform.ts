@@ -1,13 +1,14 @@
 import { inlineVideoReferenceLength, inlineVideoThreshold } from '@shared/diskVideo'
 import { createHash } from 'node:crypto'
-import { embeddedImageDestination, findStoredDocumentMedia } from '@muyajs/core/clipboard/pastedImageSources'
+import { embeddedImageDestination, findLinkedDocumentMedia, findStoredDocumentMedia } from '@muyajs/core/clipboard/pastedImageSources'
+import type { LinkedMedia } from '@shared/types/ipc'
 import { applyMarkdownEdits, type MarkdownEdit } from '@shared/markdownEdits'
 import { decodeCompactImage, encodeCompactImage, isCompactImageMime } from './compactImage/codec'
 
 export type ImageStorage = 'compact' | 'base64'
 export interface ImageJob {
   markdown: string
-  operation: ImageStorage | 'auto' | 'inspect' | 'expand' | 'columns' | 'destinations' | 'compactSource'
+  operation: ImageStorage | 'auto' | 'inspect' | 'expand' | 'columns' | 'destinations' | 'media' | 'compactSource'
 }
 export interface ImageResult {
   markdown: string
@@ -15,6 +16,7 @@ export interface ImageResult {
   base64: number
   changed: number
   originals?: Map<string, string>
+  links?: LinkedMedia[]
   destinations?: Map<number, { end: number; unquoted: boolean; kind: 'image' | 'video' }>
   /** Change in editor columns keyed by the destination's original UTF-16 offset. */
   columnChanges?: Map<number, number>
@@ -88,12 +90,13 @@ export function transformImages({ markdown, operation }: ImageJob): ImageResult 
   const replacements = new Map<string, string>()
   const originals = new Map<string, string>()
   const media = findStoredDocumentMedia(markdown)
-  if (operation === 'destinations') {
+  if (operation === 'destinations' || operation === 'media') {
     const destinations = new Map<number, { end: number; unquoted: boolean; kind: 'image' | 'video' }>()
     for (const item of media) {
       destinations.set(item.start, { end: item.end, unquoted: !!item.unquotedAttribute, kind: item.kind })
     }
-    return { markdown: '', compact, base64, changed: 0, destinations }
+    const links = operation === 'media' ? findLinkedDocumentMedia(markdown) : undefined
+    return { markdown: '', compact, base64, changed: 0, destinations, links }
   }
   for (const item of media) {
     if (item.kind !== 'image') continue

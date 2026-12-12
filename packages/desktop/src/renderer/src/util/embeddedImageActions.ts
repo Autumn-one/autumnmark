@@ -25,7 +25,7 @@ import { useProjectStore } from '@/store/project'
 import { copyImageToClipboard, rasterizeImage } from './clipboard'
 import { dataURLToFile } from './dataURLToFile'
 import { embedImage, isEmbeddedImageUrl, readClipboardImage } from './embedImage'
-import { moveImageToFolder } from './fileSystem'
+import { mediaFolderName, saveRelativeMedia } from './mediaAssets'
 import { diskVideoPath, documentVideos } from './videoAttachments'
 import { diskVideoInfo } from '@shared/diskVideo'
 import { diskImageInfo } from '@shared/diskImage'
@@ -165,32 +165,9 @@ async function convertImage(image: IEmbeddedImageEdit, current: () => boolean) {
     prefs.imageRelativeDirectoryBase === 'file'
       ? directory
       : useProjectStore().ROOT_BASE(tab.pathname) || directory
-  const folder = (prefs.imageRelativeDirectoryName || 'assets').replace(
-    /\$\{filename\}/g,
-    tab.filename.replace(/\.[^.]+$/, '')
-  )
-  const cached = image.kind === 'video' ? diskVideoPath(image.src) : undefined
-  const outputDir = window.path.resolve(root, folder)
-  let relative: string
-  if (diskImageInfo(image.src)) {
-    const asset = await window.electron.ipcRenderer.invoke('mt::media::save-image', image.src, outputDir, 'asset')
-    relative = window.path.relative(directory, asset)
-  } else if (cached) {
-    await window.fileUtils.ensureDir(outputDir)
-    const asset = await window.fileUtils.copyWithContentHash(cached, outputDir)
-    relative = window.path.relative(directory, asset)
-  } else {
-    const file = image.kind === 'video' ? await videoFile(image.src) : originalImage(image.src)
-    const asset = new File([file], embeddedImageFilename(image.kind || 'image', file.type), { type: file.type })
-    relative = await moveImageToFolder(tab.pathname, asset, outputDir, true, tab.pathname)
-  }
-  if (!current()) return
-  const reference = relative
-    .replace(/\\/g, '/')
-    .split('/')
-    .map((segment) => encodeURIComponent(segment).replace(/\(/g, '%28').replace(/\)/g, '%29'))
-    .join('/')
-  image.apply(reference)
+  const folder = mediaFolderName(prefs.imageRelativeDirectoryName, tab.filename)
+  const reference = await saveRelativeMedia(image.src, image.kind ?? 'image', tab.pathname, window.path.resolve(root, folder))
+  if (current()) image.apply(reference)
 }
 
 export async function showImageMenu(

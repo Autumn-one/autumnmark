@@ -48,6 +48,15 @@ export interface CompactImageSource {
   truncated: boolean
 }
 
+export interface LinkedMedia {
+  kind: 'image' | 'video'
+  src: string
+  start: number
+  end: number
+  unquotedAttribute?: boolean
+  referenceTitle?: string
+}
+
 export type PlantumlFetchResult =
   { ok: true; mime: string; data: Uint8Array } | { ok: false; error: string }
 
@@ -142,8 +151,8 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::read-heading-link-document': { args: [pathname: string, guessEncoding: boolean]; ret: string | null }
   'mt::media::read-document': { args: [pathname: string, guessEncoding: boolean, maxFileBytes?: number, options?: DocumentChatProjectionOptions]; ret: DocumentChatSnapshot & { hash: string } }
   'mt::media::list-documents': { args: [target: string, directory: boolean, excludes: string[], openPaths: string[]]; ret: { files: string[][]; issues: string[] } }
-  'mt::media::inspect-images': { args: [pathname: string]; ret: { compact: number; base64: number; hash: string } }
-  'mt::media::convert-images': { args: [pathname: string, format: 'compact' | 'base64', hash: string]; ret: 'saved' | 'changed' | 'unchanged' }
+  'mt::media::inspect-images': { args: [pathname: string]; ret: { compact: number; base64: number; hash: string; links: LinkedMedia[] } }
+  'mt::media::convert-images': { args: [pathname: string, format: 'compact' | 'base64', hash: string, edits?: MarkdownEdit[]]; ret: 'saved' | 'changed' | 'unchanged' }
   'mt::media::import-image': { args: [pathname: string]; ret: string }
   'mt::media::stage-image': { args: [request: MediaUploadRequest]; ret: string }
   'mt::media::stage-video': { args: [request: MediaUploadRequest]; ret: string }
@@ -288,7 +297,7 @@ export interface IpcSendChannels {
   'mt::open-file-by-window-id': [windowId: number, filePath: string, options?: unknown]
   'mt::open-directory-by-window-id': [windowId: number, dirPath: string]
   'mt::open-keybindings-config': []
-  'mt::open-setting-window': [category?: 'ai' | 'theme' | 'updates']
+  'mt::open-setting-window': [category?: 'ai' | 'theme' | 'updates' | 'imageUploader']
   'mt::prepare-setting-window': []
   'mt::settings-ready': []
   'mt::theme::ready': []
