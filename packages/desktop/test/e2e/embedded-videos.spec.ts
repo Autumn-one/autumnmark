@@ -79,11 +79,17 @@ test('compact videos scale and play inline while images and code retain their to
   const code = ['```', ...Array.from({ length: 100 }, (_, i) => 'line ' + i), '```'].join('\n')
   const video = markup.replace('<video ', '<video width="180" height="1800" ')
   const videoBlock = `<video controls width="180" height="1800">\n<source src="${source}">\n</video>`
-  const { app, page } = await launchWithMarkdown([paragraphs, image, code, video, videoBlock, paragraphs].join('\n\n'), {
+  const note = [paragraphs, image, code, video, videoBlock, paragraphs].join('\n\n')
+  const { app, page } = await launchWithMarkdown(note, {
     preferences: { language: 'en', compactMode: true, compactImageMaxHeight: 320, compactVideoMaxHeight: 180 }
   })
   try {
     const toggles = page.locator('.editor-component .mu-compact-toggle')
+    // The virtual editor only mounts blocks around the requested source position.
+    const seek = (block: string) => page.locator('.large-file-scrollbar').evaluate((bar, progress) => {
+      bar.scrollTop = (bar.scrollHeight - bar.clientHeight) * progress
+    }, (note.indexOf(block) + block.length / 2) / note.length)
+    await seek(image)
     await expect(toggles).toHaveCount(2)
     for (const toggle of await toggles.all()) {
       await toggle.click()
@@ -96,6 +102,7 @@ test('compact videos scale and play inline while images and code retain their to
       await expect(toggle).toHaveAttribute('aria-expanded', 'false')
       await expect.poll(() => toggle.evaluate((el, top) => Math.abs(el.getBoundingClientRect().top - top), before)).toBeLessThan(2)
     }
+    await seek(video)
     const players = page.locator('.mu-embedded-video video:visible')
     await expect(players).toHaveCount(2)
     for (const player of await players.all()) {

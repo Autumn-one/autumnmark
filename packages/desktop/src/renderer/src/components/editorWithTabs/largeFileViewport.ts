@@ -34,7 +34,7 @@ import { MemoryMarkdownBuffer } from './memoryMarkdownBuffer'
 import { changedTableCell, projectedOffset, renderedTextChanges, type RenderedCellEdit } from './renderedTextChanges'
 import { firstBlockBelow, measureScrollBuffer, viewportBlocks } from './viewportBlocks'
 import {
-  applyHistoryBasis, historyBasisOffset, rebaseMemoryPageHistory, rebaseSavedPageHistory,
+  applyHistoryBasis, historyBasisOffset, rebaseImagePageHistory, rebaseMemoryPageHistory, rebaseSavedPageHistory,
   type PageHistoryBasis, type PageHistoryEntry, type PatchChange
 } from './bufferedSaveHistory'
 import { markTabPrewarmed } from '@/services/tabSwitchPerf'
@@ -562,7 +562,8 @@ export class LargeFileViewport {
     const old = this._file
     const sameFile = !!old && old.id === file?.id
     const search = sameFile ? this._searchRequest?.options : undefined
-    if (sameFile && file.bufferedMemory && !reload) return
+    const pageEnds = reload ? undefined : file?.bufferedSaveProjection?.memoryPageEnds
+    if (sameFile && file.bufferedMemory && !reload && !pageEnds) return
     let savedVersion = false
     if (sameFile) {
       this._epoch++
@@ -579,7 +580,7 @@ export class LargeFileViewport {
       this._cache.clear()
       this._patches = patches
       this._memoryNeedsSnapshot = false
-      if (file.bufferedMemory) this._history.delete(file.id)
+      if (file.bufferedMemory && !pageEnds) this._history.delete(file.id)
     } else {
       if (old) {
         const anchor = this._captureAnchor()
@@ -601,7 +602,7 @@ export class LargeFileViewport {
     }
     if (!file || !usesMarkdownViewport(file)) return
     this._file = file
-    this._memory = file.bufferedMemory ? new MemoryMarkdownBuffer(file.markdown, 'memory:' + file.id) : undefined
+    this._memory = file.bufferedMemory ? new MemoryMarkdownBuffer(file.markdown, 'memory:' + file.id, pageEnds) : undefined
     this._source = this.port.sourceMode()
     this.restoreHistoryAfterSave(file)
     try {
@@ -610,6 +611,16 @@ export class LargeFileViewport {
         this._snapshot = draft.snapshot
         this._patches = new Map(draft.pages)
       } else this._snapshot = undefined
+      // The old page boundaries keep all mounted positions valid, including the source editor's selection.
+      if (savedVersion && this._memory && !this._loading && this._renderedRange) {
+        const pages = this._memory.pages(this._pages[0].disk.index, this._pages.length)
+        if (pages.length === this._pages.length && pages.every((page, i) => page.text === this._pages[i].normalized)) {
+          this._pages = pages.map(page => visiblePage(page, page.text))
+          this._scheduleViewportReferences(0)
+          if (search) this.findDocument(search, false)
+          return
+        }
+      }
       if (!sameFile) this._restoreTabOutline(file)
       const view = this._tabPositions.get(file.id)
       const retained = view?.version === file.largeFileVersion && !sameFile ? view : undefined
@@ -639,6 +650,23 @@ export class LargeFileViewport {
     const history = this._history.get(file.id)
     const version = file.largeFileVersion
     const projection = file.bufferedSaveProjection
+    if (projection?.memoryPageEnds && this._memory && this._file === file) {
+      const memory = this._memory
+      this._history.delete(file.id)
+      if (history?.version === projection.previousVersion) {
+        try {
+          const draft = projection.savedDraft ? JSON.parse(projection.savedDraft) as LargeFileDraft : undefined
+          const rebased = rebaseImagePageHistory(history, new Map(draft?.pages), index => memory.pages(index, 1)[0])
+          this._history.set(file.id, rebased)
+        } catch (error) {
+          this.port.error(error)
+        }
+      }
+      this._archivedHistory.delete(file.id)
+      this._savedArchive.delete(file.id)
+      file.bufferedSaveProjection = undefined
+      return
+    }
     const archived = this._archivedHistory.get(file.id)
     if (version && archived && archived.version !== version) {
       if (projection?.previousVersion === archived.version) {
@@ -684,7 +712,7 @@ export class LargeFileViewport {
     const file = this._file
     if (!file) return
     this.flushMemory()
-    if (this._memory && this._patches.size) this._rebaseMemoryHistory(file)
+    if (this._memory && (this._patches.size || this._memory.retainedPages)) this._rebaseMemoryHistory(file)
     this.cancelFind()
     if (retainOutline) this._saveTabOutline(file)
     this._resetOutline()
@@ -809,9 +837,9 @@ export class LargeFileViewport {
   }
 
   private _canReuseCachedWindow(file: IFileState): boolean {
-    // The tab cache uses the stored snapshot. Active memory edits can be newer than that snapshot.
+    // A new tab activation paginates the stored snapshot, which can differ in text or page boundaries.
     return file !== this._file || !this._memory ||
-      (!this._patches.size && this._memory.snapshot(this._patches) === file.markdown)
+      (!this._memory.retainedPages && !this._patches.size && this._memory.snapshot(this._patches) === file.markdown)
   }
 
   private _preparedTab(file: IFileState, index: number) {
@@ -1400,7 +1428,7 @@ export class LargeFileViewport {
 
   private _matchingSaveProjection(file: IFileState): BufferedSaveProjection | undefined {
     const projection = file.bufferedSaveProjection
-    if (!projection || !file.largeFileVersion || projection.previousVersion === file.largeFileVersion ||
+    if (!projection || (!file.largeFileVersion && !projection.memoryPageEnds) || projection.previousVersion === file.largeFileVersion ||
       projection.previousVersion !== this._pages[0]?.disk.version) return
     const draft = projection.savedDraft ? JSON.parse(projection.savedDraft) as LargeFileDraft : undefined
     if (draft?.snapshot === this._snapshot && changedPageEdits(this._patches, new Map(draft?.pages)).next().done)
@@ -1436,7 +1464,7 @@ export class LargeFileViewport {
     const disk = this._pages[0]?.disk
     if (!status || status.failed || !reader || !disk || (!memory && disk.version !== file.largeFileVersion)) return
     if (memory && !this._patches.size && memory.snapshot(this._patches) !== file.markdown) return
-    const nextMemory = memory && this._patches.size ? new MemoryMarkdownBuffer(file.markdown, disk.version) : undefined
+    const nextMemory = memory && (this._patches.size || memory.retainedPages) ? new MemoryMarkdownBuffer(file.markdown, disk.version) : undefined
     const reflow = memory && nextMemory && memory.firstReflowedPage(nextMemory, this._patches)
     const patches = nextMemory ? new Map<number, MarkdownEdit>() : this._patches
     const indexedPatches = !nextMemory ? this._outlinePatches :
@@ -3410,6 +3438,7 @@ export class LargeFileViewport {
   }
 
   beforeInput(event: InputEvent): void {
+    this._beginEditing()
     const range = this._documentRange
     if (!range || this._compositionRange) return
     const { inputType } = event
@@ -3863,6 +3892,7 @@ export class LargeFileViewport {
     if (!file || file.readOnly || file.largeFileSaving || file.bufferedHistoryRebasing || this._compositionRange ||
       rendered === before || !this._pages.length ||
       (!file.bufferedMemory && this._pages[0].disk.version !== file.largeFileVersion)) return
+    if (!this._source) this._beginEditing()
     try {
       const texts = this._pages.map(page => page.text)
       const range = this._renderedRange

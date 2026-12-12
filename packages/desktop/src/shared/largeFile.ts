@@ -105,6 +105,8 @@ export interface BufferedSaveProjection {
   previousVersion: string
   savedDraft: string
   pageShifts: Array<[page: number, deltaBytes: number]>
+  /** Exclusive UTF-16 offsets in the live Markdown when an image save replaces disk paging with memory. */
+  memoryPageEnds?: number[]
   /** First page whose saved text may differ from the corresponding edited page. Applies when line endings are preserved. */
   firstReflowedPage?: number
   lineEnding?: 'lf' | 'crlf'

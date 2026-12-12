@@ -229,9 +229,9 @@ async function insertMarkup(load: () => Promise<string>, position?: CodeMirror.P
 }
 
 function insertEmbeddedImage(image: File | string, position?: CodeMirror.Position, fallbackBitmap?: File) {
-  const path = currentTab.value?.pathname
+  const tab = currentTab.value
   return insertMarkup(async() => {
-    const src = await embedTransferredImage(image, path, fallbackBitmap)
+    const src = await embedTransferredImage(image, tab, fallbackBitmap)
     const alt = typeof image === 'string' ? '' : image.name.replace(/[\\[\]]/g, '\\$&')
     return imageToMarkdown({ src, alt })
   }, position)

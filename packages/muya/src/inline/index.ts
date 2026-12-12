@@ -374,8 +374,10 @@ class InlineEngine {
     }
 
     refreshDocumentImageSources(): void {
+        // Embedded pictures have no directory dependency. Repatching them replaces the decoded image on Save As.
+        const selector = `.${CLASS_NAMES.MU_INLINE_IMAGE}, .${CLASS_NAMES.MU_IMAGE_MARKED_TEXT}, .mu-embedded-video`;
         this.muya.editor.scrollPage?.breadthFirstTraverse((node) => {
-            if (node.isContent() && /[[!]|<(?:img|video)\b/i.test(node.text))
+            if (node.isContent() && node.domNode?.querySelector(selector))
                 node.update();
             if (node.blockName === 'html-block' && node.isParent()) {
                 const preview = node.attachments.head as { update?: (html: string) => void } | null;

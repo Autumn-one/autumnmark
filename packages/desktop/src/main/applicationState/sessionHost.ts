@@ -11,7 +11,7 @@ import type AppMenu from '../menu'
 import type EditorWindow from '../windows/editor'
 import type WindowManager from '../app/windowManager'
 import type { FileOpenOptions } from '../windows/editor'
-import { imageSourceFormat, loadMarkdownFile, loadCliMarkdownFile, loadProjectedMarkdownFile, normalizeStream, planImageSave, writeEmbeddedImages, writeMarkdownFile } from '../filesystem/markdown'
+import { asMarkdownDocument, imageSourceFormat, loadMarkdownFile, loadCliMarkdownFile, loadProjectedMarkdownFile, normalizeStream, planImageSave, writeEmbeddedImages, writeMarkdownFile } from '../filesystem/markdown'
 import { compactImageSource, copyCompactImage } from '../ipc/diskImage'
 import { DocumentFileError } from '../filesystem'
 import type { BufferedPdfSource } from '../filesystem/pdfExport'
@@ -1371,8 +1371,7 @@ export class SessionHost {
         const imageAction = this._accessor.preferences.getItem<UserPreferences['imageInsertAction']>('imageInsertAction')
         const preferredImageStorage = imageInsertStorage[imageAction]
         savedFormat = capture.snapshot.saveFormat
-        const reloadProjection = async() => {
-          const loaded = await loadMarkdownFile(destination, capture.snapshot.saveFormat.lineEnding, true, 2, false, true)
+        const applyProjection = (loaded: Awaited<ReturnType<typeof loadMarkdownFile>>) => {
           projectedMarkdown = loaded.markdown
           bufferBaseline = loaded.rawBaseline
           projectedRevision = capture.contentRevision
@@ -1383,6 +1382,9 @@ export class SessionHost {
             adjustLineEndingOnSave: loaded.adjustLineEndingOnSave,
             trimTrailingNewline: loaded.trimTrailingNewline as SaveFormatState['trimTrailingNewline']
           }
+        }
+        const reloadProjection = async() => {
+          applyProjection(await loadMarkdownFile(destination, capture.snapshot.saveFormat.lineEnding, true, 2, false, true))
         }
         const written = await documentWrites.write(sender.id, documentId, epoch, async() => {
           if (conversion) {
@@ -1407,12 +1409,27 @@ export class SessionHost {
                 const pages = () => streamBufferedMarkdown(input, capture.markdown)
                 const sourceText = requestedLineEnding ? () => normalizeStream(pages(), requestedLineEnding) : pages
                 const plan = await planImageSave(previousPath || destination, preferredImageStorage)
+                const editorPages: string[] = []
                 const encoded = await writeEmbeddedImages(destination, sourceText, plan, async() => {
                   const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
                   if (!matches) throw new ImageSourceChanged('Document changed during save')
-                }, true)
+                }, true, editorPages)
                 if (encoded) {
-                  await reloadProjection()
+                  const rawBaseline = await this._diskBaseline(destination)
+                  const loaded = asMarkdownDocument(destination, {
+                    markdown: editorPages.join(''), encoding: encoded, rawBaseline
+                  }, savedFormat.lineEnding, 2, false)
+                  applyProjection(loaded)
+                  let end = 0
+                  const memoryPageEnds = editorPages.map(page => {
+                    end += page.replace(/\r\n/g, '\n').length
+                    return end
+                  })
+                  if (end === loaded.markdown.length) {
+                    bufferProjection = {
+                      previousVersion: source.baseline.fileVersion, savedDraft: capture.markdown, pageShifts: [], memoryPageEnds
+                    }
+                  }
                   return true
                 }
               }

@@ -1,7 +1,8 @@
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { diskImageThreshold } from '@shared/diskImage'
-import { embedImage, isEmbeddedImageUrl } from '@/util/embedImage'
+import { LARGE_FILE_RECOVERY_CHARS } from '@shared/largeFile'
+import { embedImage, embedTransferredImage, isEmbeddedImageUrl } from '@/util/embedImage'
 import { copyImageSource, diskImageFile, diskImagePath, diskImageUrl, resolveDiskImagePreview } from '@/util/diskImage'
 import { VideoAttachments } from '@/util/videoAttachments'
 
@@ -61,6 +62,18 @@ describe('large image attachments', () => {
     ])
     expect(isEmbeddedImageUrl(marker)).toBe(true)
     expect(readFile).not.toHaveBeenCalled()
+  })
+
+  it('accounts for earlier unsaved edits when deciding whether a dropped image fits in a page draft', async() => {
+    const { invoke, getPathForFile } = host()
+    const pathname = 'C:/images/shot.png'
+    getPathForFile.mockReturnValue(pathname)
+    invoke.mockResolvedValue(marker)
+    const image = new File([new Uint8Array(1024 * 1024)], 'shot.png', { type: 'image/png' })
+    const tab = { pathname: 'C:/note.md', largeFileEdits: 'x'.repeat(LARGE_FILE_RECOVERY_CHARS - image.size) }
+    expect(await embedTransferredImage(image, tab)).toBe(marker)
+    expect(invoke).toHaveBeenCalledWith('mt::media::import-image', pathname)
+    expect(await embedTransferredImage(image, { pathname: tab.pathname })).toMatch(/^data:image\/png;base64,A/)
   })
 
   it.each([false, true])('stages a browser blob in bounded chunks and cleans up on failure (%s)', async fail => {

@@ -672,22 +672,33 @@ class WindowSession {
       observed.format = JSON.stringify(result.savedFormat)
     }
     const buffered = file.largeFileEdits !== undefined
-    // Explicit format conversion can change the lengths of attachment references.
-    // Refresh both editors only if the saved revision is still current.
     if (projected && observed.markdown === sessionText(file) && disk.kind === 'disk' &&
         (buffered || result.savedMarkdown !== documentVideos(file.id).expand(observed.markdown))) {
+      const keepPages = buffered && result.bufferProjection?.memoryPageEnds !== undefined
       if (buffered) {
-        file.largeFileEdits = undefined
+        // The synchronous mount watcher makes the editor inert if both buffer flags are absent, even briefly.
         file.bufferedMemory = true
-        file.bufferedDocumentComplete = undefined
-        file.bufferedViewportPartial = undefined
+        file.largeFileEdits = undefined
+        if (keepPages) {
+          if (!file.bufferedDocumentComplete) file.wordCount = documentVideos(file.id).wordCount(result.savedMarkdown)
+          // The version change synchronously switches the active viewport to this memory buffer.
+          file.markdown = result.savedMarkdown
+          Object.assign(file, result.savedFormat)
+          file.bufferedSaveProjection = result.bufferProjection
+        } else {
+          file.bufferedDocumentComplete = undefined
+          file.bufferedViewportPartial = undefined
+        }
         file.largeFileVersion = undefined
         file.largeFileSizeBytes = undefined
       }
-      this._editor.loadChange({ pathname: file.pathname, data: {
-        markdown: result.savedMarkdown, filename: file.filename,
-        ...result.savedFormat, isMixedLineEndings: false, rawBaseline: disk.baseline
-      } })
+      if (!keepPages) {
+        // Explicit conversions can change the lengths of attachment references.
+        this._editor.loadChange({ pathname: file.pathname, data: {
+          markdown: result.savedMarkdown, filename: file.filename,
+          ...result.savedFormat, isMixedLineEndings: false, rawBaseline: disk.baseline
+        } })
+      }
       observed.markdown = result.savedMarkdown
       observed.base = { markdown: result.savedMarkdown, revision: observed.revision }
       observed.pending = false

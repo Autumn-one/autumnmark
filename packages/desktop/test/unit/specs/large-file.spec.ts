@@ -21,7 +21,7 @@ import {
 } from '@/components/editorWithTabs/largeFileText'
 import { MemoryMarkdownBuffer } from '@/components/editorWithTabs/memoryMarkdownBuffer'
 import { renderedTextChanges } from '@/components/editorWithTabs/renderedTextChanges'
-import { rebaseSavedPageHistory } from '@/components/editorWithTabs/bufferedSaveHistory'
+import { rebaseImagePageHistory, rebaseSavedPageHistory } from '@/components/editorWithTabs/bufferedSaveHistory'
 import { applyMarkdownEdits } from '@shared/markdownEdits'
 import * as reversibleText from '@shared/reversibleText'
 import { compactPdfComments } from '@shared/pdfCommentCompaction'
@@ -517,6 +517,30 @@ describe('large-file pages', () => {
       pieces.push(edit ? applyMarkdownEdits(page.text, [edit]) : page.text)
     }
     expect(pieces.join('')).toBe(lineEnding === 'lf' ? text.replace(/\r\n/g, '\n') : text)
+  })
+
+  it('retains undo and redo for a partial CRLF page when an image save switches to memory', () => {
+    const first = 'Earlier page\n'
+    const image = '![shot](data:image/png;base64,AAAA)'
+    const prefix = 'Before\n'
+    const saved = first + prefix + image + '\nAfter'
+    const memory = new MemoryMarkdownBuffer(saved, 'memory', [first.length, saved.length])
+    const offset = 'Before\r\n'.length
+    const inserted = { start: offset, end: offset, text: image }
+    const later = { ...inserted, text: image + '!' }
+    const history = rebaseImagePageHistory({
+      undo: [{ page: 1, changes: [{ index: 1, after: inserted }] }],
+      redo: [{ page: 1, changes: [{ index: 1, before: inserted, after: later }] }],
+      pages: new Map([[1, {
+        index: 1, startByte: first.length + offset, offset, normalizedOffset: prefix.length, text: '\r\n',
+        lineEndingShifts: { lf: -1, crlf: 0 }
+      }]])
+    }, new Map([[1, inserted]]), index => memory.pages(index, 1)[0])
+    const before = history.undo[0].changes[0].before
+    const after = history.redo[0].changes[0].after
+    if (!before || !after) throw new Error('Missing image history')
+    expect(memory.snapshot(new Map([[1, before]]))).toBe(first + prefix + '\nAfter')
+    expect(memory.snapshot(new Map([[1, after]]))).toBe(first + prefix + image + '!\nAfter')
   })
 
   it('rebases a cross-page edit when a compact history extent ends inside CRLF', async() => {

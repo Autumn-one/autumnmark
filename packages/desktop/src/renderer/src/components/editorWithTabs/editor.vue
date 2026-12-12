@@ -2925,7 +2925,7 @@ onMounted(() => {
     },
     editEmbeddedImage: (image, event) => emit('editEmbeddedImage', image, event),
     embedImage: (image, fallbackBitmap) => shouldEmbedImages.value
-      ? embedTransferredImage(image, currentFile.value?.pathname, fallbackBitmap) : undefined,
+      ? embedTransferredImage(image, currentFile.value, fallbackBitmap) : undefined,
     embedPastedImages: shouldEmbedImages.value ? embedPastedImages : undefined,
     getPathForFile: (file: File) => window.electron.webUtils.getPathForFile(file)
   }

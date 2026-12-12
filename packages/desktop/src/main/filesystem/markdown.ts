@@ -294,7 +294,8 @@ export async function imageSourceFormat(pathname: string | undefined, preferred:
 }
 
 export async function writeEmbeddedImages(
-  destination: string, source: TextSource, plan: ImageSavePlan, verify?: () => Promise<void>, videos = false
+  destination: string, source: TextSource, plan: ImageSavePlan, verify?: () => Promise<void>, videos = false,
+  editorPages?: string[]
 ) {
   const spans = await scanImageSpans(source, true)
   const images = spans.filter(span => span.kind === 'cache' || span.kind === 'base64')
@@ -313,7 +314,15 @@ export async function writeEmbeddedImages(
     }
   }
   if (!targets.length) return
-  return writeImageStream(destination, source, targets, mode, verify, videos)
+  // Only the final pass needs a memory buffer. Keep the editor's URLs before the
+  // writer substitutes AM3 records or expands staged attachments.
+  async function* capturePages() {
+    for await (const page of source()) {
+      editorPages?.push(page)
+      yield page
+    }
+  }
+  return writeImageStream(destination, editorPages ? capturePages : source, targets, mode, verify, videos)
 }
 
 /** Keep the page-backed editor unless an actual attachment needs a different in-memory representation. */
@@ -355,9 +364,9 @@ export const loadMarkdownFile = async(
   return asMarkdownDocument(pathname, source, preferredEol, trimTrailingNewline, autoNormalizeLineEndings)
 }
 
-function asMarkdownDocument(
+export function asMarkdownDocument(
   pathname: string,
-  source: Awaited<ReturnType<typeof readMarkdownStorage>>,
+  source: Pick<MarkdownDocumentRaw, 'encoding' | 'markdown' | 'rawBaseline'>,
   preferredEol: LineEnding,
   trimTrailingNewline: number,
   autoNormalizeLineEndings: boolean

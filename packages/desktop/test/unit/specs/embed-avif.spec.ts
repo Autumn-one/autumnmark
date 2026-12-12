@@ -19,8 +19,8 @@ describe('AVIF embedding', () => {
     expect(embedded).toBe(`data:image/avif;base64,${avif}`)
   })
 
-  it('embeds a dropped AVIF file without transcoding it', async() => {
-    const file = new File([new Uint8Array(Buffer.from(avif, 'base64'))], 'screenshot.avif', { type: 'image/avif' })
+  it.each(['image/avif', '', 'application/octet-stream'])('embeds a dropped AVIF with type "%s" without transcoding it', async(type) => {
+    const file = new File([new Uint8Array(Buffer.from(avif, 'base64'))], 'screenshot.avif', { type })
 
     expect(await embedImage(file)).toBe(`data:image/avif;base64,${avif}`)
   })

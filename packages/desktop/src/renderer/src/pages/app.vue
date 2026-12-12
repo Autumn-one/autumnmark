@@ -125,7 +125,7 @@ import { serveSkillDocuments } from '@/services/skillDocuments'
 import { appliedThemeRevisionInput } from '@shared/autumnmarkSkill'
 import { videoMime } from '@shared/embeddedImage'
 import type { LocalTheme } from '@shared/localTheme'
-import { encodeInlineDrawing, findEmbeddedDrawings, imageToMarkdown, inlineDrawingToMarkdown, type IDrawingInsertion, type IUpdateEmbeddedDrawingParams, type TDrawingInsertTrace } from '@muyajs/core'
+import { encodeInlineDrawing, findEmbeddedDrawings, imageToMarkdown, inlineDrawingToMarkdown, isImageFile, type IDrawingInsertion, type IUpdateEmbeddedDrawingParams, type TDrawingInsertTrace } from '@muyajs/core'
 import { drawingDestination, isDrawingPath } from '@/util/drawingPaths'
 import notice from '@/services/notification'
 import { blankDrawing } from '@shared/drawing'
@@ -901,7 +901,7 @@ function handleWindowDrop(event: DragEvent) {
     ? Array.from(data.files)
     : items.map(item => item.getAsFile()).filter(file => file !== null)
   if (!files.length) return
-  const mediaOnly = files.every(file => /^(image|video)\//.test(file.type) || videoMime(file.name))
+  const mediaOnly = files.every(file => isImageFile(file) || file.type.startsWith('video/') || videoMime(file.name))
   if (mediaOnly && !items.some(item => item.webkitGetAsEntry()?.isDirectory)) {
     if (!(event.target instanceof Element && event.target.closest('.mu-editor, .source-code'))) {
       event.preventDefault()

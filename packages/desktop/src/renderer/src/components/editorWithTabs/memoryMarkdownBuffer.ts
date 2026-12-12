@@ -11,16 +11,22 @@ import type { DocumentChatProjectionOptions } from '@shared/documentChat'
 import { collectChatSnapshot } from '@shared/documentChatContext'
 import { prepareSearchProjection, type SearchProjectionResult } from '@shared/searchProjection'
 
-/** Memory storage for documents that have no disk baseline yet. */
+/** Memory storage for drafts and documents whose editor text differs from the disk encoding. */
 export class MemoryMarkdownBuffer {
   readonly chatVersion = crypto.randomUUID()
+  readonly retainedPages: boolean
   private readonly _offsets = [0]
   private _patches: ReadonlyMap<number, MarkdownEdit> = new Map()
   private readonly _index = new MarkdownContextIndex()
   private _scan: Promise<void> = Promise.resolve()
   private _searchSnapshot: { edits: ReadonlyMap<number, MarkdownEdit>; value: SearchProjectionResult } | undefined
 
-  constructor(private readonly _text: string, private readonly _version: string) {
+  constructor(private readonly _text: string, private readonly _version: string, pageEnds?: readonly number[]) {
+    this.retainedPages = !!pageEnds
+    if (pageEnds) {
+      for (const end of pageEnds) this._offsets.push(end)
+      return
+    }
     const length = _text.length
     for (let offset = LARGE_FILE_PAGE_BYTES; offset + 2048 < length; offset += LARGE_FILE_PAGE_BYTES) {
       const lookahead = _text.slice(offset, offset + 2048).indexOf('\n')

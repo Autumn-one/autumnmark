@@ -5,8 +5,105 @@ import { resolve } from 'node:path'
 import { encodeCompactImage } from '../../src/main/filesystem/compactImage/codec'
 import {
   clickMenuById, enterSourceMode, exitSourceMode, expectNoRendererErrors, getMarkdownContent,
-  launchElectron, launchWithDoc, setSourceMarkdown, waitForEditor
+  launchElectron, launchWithDoc, launchWithMarkdown, setSourceMarkdown, waitForEditor
 } from './helpers'
+
+function bitmapHeader(width: number, height: number) {
+  const header = Buffer.alloc(54)
+  header.write('BM')
+  header.writeUInt32LE(width * height * 4 + 54, 2)
+  header.writeUInt32LE(54, 10)
+  header.writeUInt32LE(40, 14)
+  header.writeUInt32LE(width, 18)
+  header.writeUInt32LE(height, 22)
+  header.writeUInt16LE(1, 26)
+  header.writeUInt16LE(32, 28)
+  return header
+}
+
+test('a native image drag into the space after the last paragraph embeds the original file', async() => {
+  const { app, page, filePath } = await launchWithMarkdown('Start\n', {
+    preferences: { autoSave: true, autoSaveDelay: 1000, imageInsertAction: 'compact' }, suppressErrorDialog: true
+  })
+  try {
+    const editor = page.locator('.editor-component')
+    await expect(editor.locator('.mu-paragraph-content')).toHaveText('Start')
+    const box = await editor.boundingBox()
+    if (!box) throw new Error('Missing editor')
+    // Inline Base64 for this picture alone would exceed the page draft limit.
+    const path = test.info().outputPath('screen.bmp')
+    const bytes = Buffer.concat([bitmapHeader(1024, 768), Buffer.alloc(1024 * 768 * 4, 0xff)])
+    await writeFile(path, bytes)
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    const data = { items: [], files: [path], dragOperationsMask: 1 }
+    const session = await page.context().newCDPSession(page)
+    for (const type of ['dragEnter', 'dragOver'] as const) {
+      await session.send('Input.dispatchDragEvent', { type, ...point, data })
+    }
+    await expect(page.locator('#mu-dragover-ghost')).toBeVisible()
+    await session.send('Input.dispatchDragEvent', { type: 'drop', ...point, data })
+    const picture = editor.locator('.mu-embedded-image img')
+    await expect(picture).toHaveJSProperty('naturalWidth', 1024)
+    const original = await picture.elementHandle()
+    const source = encodeCompactImage(bytes, 'image/bmp')
+    await expect.poll(() => readFile(filePath, 'utf16le'), { timeout: 15_000 }).toContain('Start\n\n![screen.bmp](' + source + ')')
+    await expect(editor).toHaveAttribute('contenteditable', 'true')
+    expect(await original?.evaluate(node => node.isConnected)).toBe(true)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('the first compact save keeps the pasted image, caret, scroll position and undo history', async() => {
+  const note = 'A paragraph above the picture.\r\n\r\n'.repeat(4200) + 'Paste here\r\n\r\nEnd\r\n'
+  const { app, page, filePath } = await launchWithMarkdown(note, {
+    preferences: { autoSave: false, imageInsertAction: 'compact' }, suppressErrorDialog: true
+  })
+  try {
+    const editor = page.locator('.editor-component')
+    const paragraph = editor.locator('.mu-paragraph-content').filter({ hasText: 'Paste here' })
+    await editor.locator('.mu-paragraph-content').first().click()
+    await page.keyboard.press('ControlOrMeta+End')
+    await expect(paragraph).toBeInViewport()
+    await paragraph.click()
+    await page.keyboard.press('End')
+    const bytes = await readFile(resolve('static/logo-96px.png'))
+    await paragraph.evaluate((node, data) => {
+      const transfer = new DataTransfer()
+      transfer.items.add(new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))], 'pasted.png', { type: 'image/png' }))
+      node.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }))
+    }, bytes.toString('base64'))
+    const picture = paragraph.locator('.mu-embedded-image img')
+    await expect(picture).toHaveJSProperty('naturalWidth', 96)
+    const original = await picture.elementHandle()
+    const scroll = await editor.evaluate(node => node.scrollTop)
+    expect(scroll).toBeGreaterThan(0)
+    const source = encodeCompactImage(bytes, 'image/png')
+    const markup = 'Paste here![pasted.png](' + source + ')'
+    await clickMenuById(app, 'fileSaveMenuItem')
+    await expect.poll(() => readFile(filePath, 'utf16le')).toBe('\uFEFF' + note.replace('Paste here', markup))
+    await expect(editor).toHaveAttribute('contenteditable', 'true')
+    await expect(editor).toBeFocused()
+    expect(await original?.evaluate(node => node.isConnected)).toBe(true)
+    expect(await editor.evaluate(node => node.scrollTop)).toBe(scroll)
+    await page.keyboard.type('!')
+    await expect(paragraph).toContainText('!')
+    await clickMenuById(app, 'fileSaveMenuItem')
+    await expect.poll(() => readFile(filePath, 'utf16le')).toBe('\uFEFF' + note.replace('Paste here', markup + '!'))
+    await page.keyboard.press('ControlOrMeta+z')
+    await expect(paragraph).not.toContainText('!')
+    await page.keyboard.press('ControlOrMeta+z')
+    await expect(picture).toHaveCount(0)
+    await page.keyboard.press('ControlOrMeta+Shift+z')
+    await expect(picture).toHaveJSProperty('naturalWidth', 96)
+    await page.keyboard.press('ControlOrMeta+Shift+z')
+    await expect(paragraph).toContainText('!')
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
 
 test('defers an offscreen compact image through text edits and loads it when scrolled into view', async() => {
   const path = test.info().outputPath('scroll.md')
@@ -96,11 +193,13 @@ test('an untitled document shows and copies the AM3 source of a pasted screensho
     const source = await app.evaluate(({ clipboard }) => clipboard.readText())
     expect(source.startsWith(preview)).toBe(true)
     await page.keyboard.press('Escape')
+    const original = await page.locator('.mu-editor .mu-embedded-image img').elementHandle()
     await clickMenuById(app, 'fileSaveMenuItem')
     await expect.poll(async() => {
       const markdown = await readFile(path, 'utf16le').catch(() => '')
       return markdown.includes('](' + source + ')')
     }, { timeout: 15_000 }).toBe(true)
+    expect(await original?.evaluate(node => node.isConnected)).toBe(true)
     await expectNoRendererErrors(app)
   } finally {
     await app.close()
@@ -167,15 +266,7 @@ test('saves, reopens and converts a picture bigger than 64 MiB without the origi
   const width = 4096
   const height = 4160
   const bitmapSize = width * height * 4
-  const header = Buffer.alloc(54)
-  header.write('BM')
-  header.writeUInt32LE(bitmapSize + 54, 2)
-  header.writeUInt32LE(54, 10)
-  header.writeUInt32LE(40, 14)
-  header.writeUInt32LE(width, 18)
-  header.writeUInt32LE(height, 22)
-  header.writeUInt16LE(1, 26)
-  header.writeUInt16LE(32, 28)
+  const header = bitmapHeader(width, height)
   const block = createHash('shake256', { outputLength: 1024 ** 2 }).update('pixels').digest()
   const digest = createHash('sha256').update(header)
   const fixture = await open(imagePath, 'wx')
