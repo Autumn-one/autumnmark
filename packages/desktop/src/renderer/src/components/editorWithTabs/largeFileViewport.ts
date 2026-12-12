@@ -1,4 +1,4 @@
-import { getMarkdownOutline, parseMarkdownWithSourceOffsets, type IViewportOverlap, type Muya } from '@muyajs/core'
+import { getMarkdownOutline, parseMarkdownWithSourceOffsets, type ClipboardText, type IViewportOverlap, type Muya } from '@muyajs/core'
 import { getMarkdownToStateOptions } from '@muyajs/core/state/markdownToState'
 import { getReferenceDefinitionParagraphs, ReferenceDefinitionIndex } from '@muyajs/core/inline/referenceDefinitions'
 import { buildRegexValue } from '@muyajs/core/utils/search'
@@ -40,6 +40,8 @@ import {
 import { markTabPrewarmed } from '@/services/tabSwitchPerf'
 import { sectionEdit, type BeginOutlineMove } from '@/util/outlineMove'
 import { TOC_HEADING_TOP_GAP } from '@/util/tocNavigation'
+import { documentVideos } from '@/util/videoAttachments'
+import { isNestedEditorControl } from '@/contextMenu/documentBackground'
 
 type Parsed = ReturnType<typeof parseMarkdownWithSourceOffsets>
 type Page = { disk: LargeFilePage; text: string; normalized: string }
@@ -48,6 +50,14 @@ type Position = SourcePosition & { element: HTMLElement }
 type Anchor = { page: number; offset: number; inset: number }
 type ScrollAnchor = Anchor & { track?: BufferedTextPosition }
 type SourceSelection = { anchor: Anchor; focus: Anchor }
+export type LocalSourceSelection = { anchor: number; focus: number; text: string }
+type ScrollSelection = {
+  file: IFileState
+  version: string | undefined
+  patches: Map<number, MarkdownEdit>
+  content: { source: string } | { rendered: ClipboardText }
+  points?: SourceSelection
+}
 type Typing = { time: number; index: number; edit: MarkdownEdit }
 type HistoryEntry = PageHistoryEntry & { typing?: Typing }
 type ViewportHistory = { version?: string; undo: HistoryEntry[]; redo: HistoryEntry[]; pages: Map<number, PageHistoryBasis> }
@@ -383,7 +393,8 @@ export class LargeFileViewport {
   } | undefined
   private _documentRange: BufferedTextRange | undefined
   private _documentRangeAnchor: BufferedTextPosition | undefined
-  private _compositionRange: BufferedTextRange | undefined
+  private _scrollSelection?: ScrollSelection
+  private _compositionRange: BufferedTextRange | 'blocked' | undefined
   private _pointerSelection: PointerSelection | undefined
   private readonly _parser = new MarkdownParserWorker()
   private readonly _prewarmer = new MarkdownParserWorker()
@@ -405,6 +416,8 @@ export class LargeFileViewport {
     showSource(view: LargeFileSourceWindow): void
     updateSourceSyntax(documentId: string, revision: number, syntax: ViewportSyntax): void
     selectSource(start: number, end: number): void
+    sourceSelection(revision: number): LocalSourceSelection | undefined
+    clearSelectionCount(): void
     stopSourceEndFollow(): void
     sourceScroller(): HTMLElement | undefined
     sourcePointer(x: number, y: number): number | undefined
@@ -432,6 +445,11 @@ export class LargeFileViewport {
 
   get active(): boolean { return !!this._file }
   get hasDocumentRange(): boolean { return this._documentRange !== undefined }
+  get hasScrollSelection(): boolean { return !!this._scrollSelection }
+  get hasBufferedSelection(): boolean { return this.hasDocumentRange || this.hasScrollSelection }
+  get canCutSelection(): boolean {
+    return this.hasDocumentRange && !!this._file && !this._file.readOnly && !this._file.largeFileSaving && !this._file.bufferedHistoryRebasing
+  }
   get complete(): boolean {
     return this._pages.length > 0 && this._pages.length === this._pages[0].disk.count
   }
@@ -963,6 +981,7 @@ export class LargeFileViewport {
 
   setSourceMode(source: boolean, layoutChanged = false): void {
     if (!this._file || source === this._source && !layoutChanged) return
+    if (this._scrollSelection) this.dismissRange(true)
     const previousEdit = this._history.get(this._file.id)?.undo.at(-1)
     if (previousEdit) previousEdit.typing = undefined
     const anchor = this._captureAnchor()
@@ -997,7 +1016,7 @@ export class LargeFileViewport {
   }
 
   rememberSourceSelection(revision: number, anchorOffset: number, focusOffset: number): void {
-    if (!this._source || revision !== this._sourceRevision) return
+    if (!this._source || revision !== this._sourceRevision || this._scrollSelection) return
     const start = this._renderedRange?.startOffset ?? 0
     const anchor = this._sourcePosition(start + anchorOffset, 35)
     const focus = this._sourcePosition(start + focusOffset, 35)
@@ -1005,7 +1024,7 @@ export class LargeFileViewport {
   }
 
   canFormatLocalSelection(): boolean {
-    return !this._loading && !this._documentRange && !this._compositionRange
+    return !this._loading && !this.hasBufferedSelection && !this._compositionRange
   }
 
   seek(progress: number, continuingOpen = false, dragging = false): void {
@@ -2397,7 +2416,7 @@ export class LargeFileViewport {
       editor.flush()
       if (scrollEdge || wheelHandoff) {
         if (this._composition || file.largeFileSaving || version !== file.largeFileVersion || !wanted()) return false
-        if (!this._source && this._hasNativeSelection(container)) return false
+        if (!this._source && this._selectionBlocksScrolling(container)) return false
       }
       if (archive && (outgoingPatches !== this._patches || version !== file.largeFileVersion || file.largeFileSaving || file.readOnly))
         return false
@@ -2440,8 +2459,11 @@ export class LargeFileViewport {
       // Parsing a saved viewport would discard live empty paragraphs even when its Markdown is identical.
       const keepView = preserveSavedView && !this._source && previousRange && previousPages[0]?.disk.index === first &&
         previousPages.map(page => page.normalized).join('').slice(0, previousRange.endOffset) === markdown.slice(0, previousRange.endOffset)
+      const scrolling = trackScroll || wheelHandoff || (seek && !seek.focus)
+      const captured = scrolling && sameVersion && !focus && !selection && !historyCaret
+        ? this._captureScrollSelection(file, editor) : undefined
       const oldText = !archive && !keepView && !selection && !focus && (placement === 'anchor' || preserveSavedView) &&
-        !this._source && editorFocused && !this._documentRange ? this._viewportTextMap() : undefined
+        !this._source && editorFocused && !captured && !this.hasBufferedSelection ? this._viewportTextMap() : undefined
       const cursor = oldText ? editor.getCursorOffset() : null
       if (archive) archive.commit()
       if (!keepView) this._pendingViewportReferences = undefined
@@ -2573,7 +2595,8 @@ export class LargeFileViewport {
         const endsDocument = last === diskPages[0].count - 1 && endOffset === markdown.length
         if (trackScroll && range && this._sourceSyntax && !this._sourceSyntax.prefix && !this._sourceSyntax.orderedList && !prefix)
           this._sourceSyntax.preview = preparedPreview(parsed, range, epoch, sourceText, startsDocument, endsDocument)
-        let visibleSelection = this._visibleRange()
+        if (captured) this._adoptScrollSelection(captured)
+        let visibleSelection = this._scrollSelection ? this._sourceProjection() : this._visibleRange()
         let focusSource = focus
         if (selection && !visibleSelection) {
           const localOffset = (point: Anchor) => {
@@ -2729,7 +2752,8 @@ export class LargeFileViewport {
         this.port.show(
           file, markdown.slice(range.startOffset, range.endOffset), visibleStates,
           outside(range),
-          sameVersion ? this._overlap(positions, range, before, beforePages) : undefined,
+          // IME may have written into a DOM node even when its backing state stayed unchanged.
+          sameVersion && !this._compositionRange ? this._overlap(positions, range, before, beforePages) : undefined,
           !!scrollEdge || fromScrollbar
         )
         this._mountedRoot = editor.editor.jsonState.rawState
@@ -2769,6 +2793,7 @@ export class LargeFileViewport {
         } else this._reveal(container, placement, destination)
         return visibleStates
       }
+      if (captured) this._adoptScrollSelection(captured)
       let visibleStates = mount(range, previousRange, previousPages, liveAnchor)
       // Correct a short estimate without replacing the parsed window or chasing a clipped row boundary.
       const direction = edge?.direction ?? (placement === 'bottom' ? -1 : 1)
@@ -3164,9 +3189,10 @@ export class LargeFileViewport {
     handoff.pixels = direction * Math.min(height * MAX_CARRIED_SCREENS, Math.abs(handoff.pixels + pixels))
   }
 
-  private _hasNativeSelection(container: HTMLElement): boolean {
+  private _selectionBlocksScrolling(container: HTMLElement): boolean {
     const selection = document.getSelection()
-    return !this._documentRange && !!selection && !selection.isCollapsed && container.contains(selection.anchorNode)
+    return !this.hasBufferedSelection && !!selection && !selection.isCollapsed && container.contains(selection.anchorNode) &&
+      (!!this._pointerSelection || !container.contains(selection.focusNode) || !this.port.editor()?.editor.selection.getTextSelection())
   }
 
   onScroll(wheelDirection?: number, pixels = 0): void {
@@ -3220,7 +3246,7 @@ export class LargeFileViewport {
     const first = this._pages[0]?.disk
     const last = this._pages.at(-1)?.disk
     if (!first || !last || this.viewportComplete) return
-    if (this._hasNativeSelection(container)) return
+    if (this._selectionBlocksScrolling(container)) return
     const view = container.getBoundingClientRect()
     const firstBlock = this._edgePosition(container, false)?.element.getBoundingClientRect()
     const lastBlock = this._edgePosition(container, true)?.element.getBoundingClientRect()
@@ -3324,6 +3350,7 @@ export class LargeFileViewport {
     this._renderedBeforeSource = undefined
     this.updateOutlineHighlight()
     if (this._loading || this.viewportComplete) return
+    if (this._pointerSelection && !this._documentRange && this.hasLocalSelection()) return
     this._prewarmAdjacent(this._file, first, last, position.direction)
     if (range && (position.nearEnd && (range.endOffset < this._sourceLength() || last.index < last.count - 1) ||
       position.nearStart && (range.startOffset > 0 || first.index > 0))) {
@@ -3354,7 +3381,8 @@ export class LargeFileViewport {
     if (active) {
       this._beginEditing()
       this._wheelHandoff = undefined
-      if (!this._file?.readOnly) this._compositionRange = this._documentRange
+      // Chromium can commit IME input even after a non-cancelable beforeinput.
+      if (this.hasBufferedSelection) this._compositionRange = this.canCutSelection ? this._documentRange : 'blocked'
       return
     }
     this._scheduleViewportReferences()
@@ -3365,7 +3393,8 @@ export class LargeFileViewport {
       void (async() => {
         if (file !== this._file || range !== this._compositionRange) return
         try {
-          const changed = text ? await this._replaceRange(range, text) : false
+          const changed = range !== 'blocked' && text && this.canCutSelection && range === this._documentRange
+            ? await this._replaceRange(range, text) : false
           if (!changed && file === this._file) await this.goTo(this._center, 'anchor')
         } finally {
           if (range === this._compositionRange) this._compositionRange = undefined
@@ -3375,6 +3404,7 @@ export class LargeFileViewport {
   }
 
   pointerDown(event?: PointerEvent): void {
+    if (event && (event.button !== 0 || isNestedEditorControl(event.target))) return
     this.takeScrollControl()
     this.dismissRange()
     this._pointerEditing = true
@@ -3409,7 +3439,7 @@ export class LargeFileViewport {
     const edge = 28
     const delta = drag.y >= bounds.bottom - edge ? Math.min(64, drag.y - bounds.bottom + edge) :
       drag.y <= bounds.top + edge ? Math.max(-64, drag.y - bounds.top - edge) : 0
-    if (!drag.anchor && delta && this._hasLocalSelection()) drag.anchor = this._selectionOrigin()
+    if (!drag.anchor && delta && this.hasLocalSelection()) drag.anchor = this._selectionOrigin()
     if (drag.anchor && !this._loading) {
       const x = Math.max(bounds.left + 1, Math.min(drag.x, bounds.right - 1))
       const y = Math.max(bounds.top + 1, Math.min(drag.y, bounds.bottom - 1))
@@ -3427,10 +3457,13 @@ export class LargeFileViewport {
     if (delta) drag.frame = requestAnimationFrame(() => this._dragRange(drag))
   }
 
-  private _hasLocalSelection(): boolean {
-    if (!this._source) return document.getSelection()?.isCollapsed === false
-    const selection = this._sourceSelection
-    return !!selection && (selection.anchor.page !== selection.focus.page || selection.anchor.offset !== selection.focus.offset)
+  hasLocalSelection(): boolean {
+    if (!this._source) {
+      const sel = document.getSelection()
+      const owner = this.port.editor()?.domNode
+      return !!sel && !sel.isCollapsed && !!owner && owner.contains(sel.anchorNode) && owner.contains(sel.focusNode)
+    }
+    return !!this.port.sourceSelection(this._sourceRevision)
   }
 
   private _pointerPosition(x: number, y: number): BufferedTextPosition | undefined {
@@ -3448,12 +3481,21 @@ export class LargeFileViewport {
     return cursor ? this._renderedPosition(cursor) : undefined
   }
 
-  dismissRange(collapseSelection = false): void {
-    const hadRange = this._documentRange !== undefined
-    const sourceCaret = collapseSelection && this._source ? this._visibleRange()?.end : undefined
+  private _releaseRange(): void {
+    if (this._scrollSelection) {
+      this._scrollSelection = undefined
+      this._hideCaret(false)
+    }
     this._documentRange = undefined
     this._documentRangeAnchor = undefined
-    if (!hadRange || !collapseSelection) return
+  }
+
+  dismissRange(collapseSelection = false): void {
+    if (!this.hasBufferedSelection) return
+    const sourceCaret = collapseSelection && this._source ? this._visibleRange()?.end : undefined
+    if (this._scrollSelection) this.port.clearSelectionCount()
+    this._releaseRange()
+    if (!collapseSelection) return
     this._compositionRange = undefined
     this.pointerUp()
     if (sourceCaret !== undefined) {
@@ -3478,7 +3520,7 @@ export class LargeFileViewport {
       editor?.selectAll()
       return
     }
-    if (this._source || this._documentRange || document.activeElement === document.body) {
+    if (this._source || this.hasBufferedSelection || document.activeElement === document.body) {
       this._selectDocument()
       return
     }
@@ -3486,6 +3528,7 @@ export class LargeFileViewport {
   }
 
   private _selectDocument(): void {
+    if (this._scrollSelection) this.dismissRange()
     const count = this._pages[0]?.disk.count
     if (!count) return
     this._documentRangeAnchor = { page: 0, offset: 0 }
@@ -3493,12 +3536,84 @@ export class LargeFileViewport {
     this._paintRange()
   }
 
+  ownsSelectionTarget(target: EventTarget | null): boolean {
+    const owner = this._source ? this.port.sourceScroller() : this.port.editor()?.domNode
+    if (!owner || owner.closest('[inert]')) return false
+    const scrollbar = owner.closest('.container')?.querySelector('.large-file-scroll-control')
+    const belongs = (node: EventTarget | null) => node === document.body || (node instanceof Node &&
+      (scrollbar?.contains(node) || (owner.contains(node) && !isNestedEditorControl(node))))
+    if (!belongs(target) || !belongs(document.activeElement)) return false
+    const sel = document.getSelection()
+    return !sel || sel.isCollapsed || (belongs(sel.anchorNode) && belongs(sel.focusNode))
+  }
+
+  private _captureScrollSelection(file: IFileState, editor: Muya): ScrollSelection | undefined {
+    if (this.hasBufferedSelection || this._pointerSelection || this._composition || this.viewportComplete ||
+        (!this._source && !this.hasLocalSelection()) || !this.ownsSelectionTarget(document.activeElement)) return
+    const identity = { file, version: file.largeFileVersion, patches: this._patches }
+    if (this._source) {
+      const local = this.port.sourceSelection(this._sourceRevision)
+      if (!local || local.anchor === local.focus || !local.text) return
+      const start = this._renderedRange?.startOffset ?? 0
+      const anchor = this._sourcePosition(start + local.anchor, 0)
+      const focus = this._sourcePosition(start + local.focus, 0)
+      const points = anchor && focus ? { anchor, focus } : undefined
+      return { ...identity, content: { source: local.text }, points }
+    }
+    const rendered = editor.editor.clipboard.captureText()
+    if (!rendered?.length) return
+    const cursor = editor.getCursorOffset()
+    const points = cursor ? this._renderedSelection(cursor, this._viewportTextMap(true)) : undefined
+    return { ...identity, content: { rendered }, points }
+  }
+
+  private _adoptScrollSelection(selection: ScrollSelection): void {
+    this._scrollSelection = selection
+    this._sourceSelection = undefined
+    // A synthetic fence or table header can be copied but has no editable source span.
+    if (!selection.points) return
+    const { anchor, focus } = selection.points
+    if (anchor.page === focus.page && anchor.offset === focus.offset) return
+    const forward = anchor.page < focus.page || (anchor.page === focus.page && anchor.offset < focus.offset)
+    this._documentRangeAnchor = anchor
+    this._documentRange = forward ? { start: anchor, end: focus } : { start: focus, end: anchor }
+  }
+
+  private _hideCaret(hidden: boolean): void {
+    this.port.editor()?.domNode.closest('.document-body')?.toggleAttribute('data-offscreen-selection', hidden)
+  }
+
+  private _containsRange(range: BufferedTextRange): boolean {
+    const first = this._pages[0].disk.index
+    const last = this._pages[this._pages.length - 1].disk.index
+    return range.start.page >= first && (range.end.page <= last || (range.end.page === last + 1 && range.end.offset === 0)) &&
+      this._sourceOffset(range.start) >= (this._renderedRange?.startOffset ?? 0) &&
+      this._sourceOffset(range.end) <= (this._renderedRange?.endOffset ?? this._sourceLength())
+  }
+
+  private _sourceProjection(): { start: number; end: number } | undefined {
+    const range = this._documentRange
+    const visible = this._visibleRange(range)
+    this._hideCaret(!visible)
+    if (!visible || !range) return
+    const { start, end } = visible
+    const local = this._documentRangeAnchor === range.end ? { start: end, end: start } : visible
+    if (this._containsRange(range)) {
+      this._releaseRange()
+      this.rememberSourceSelection(this._sourceRevision, local.start, local.end)
+    }
+    return local
+  }
+
   private _visibleRange(selection = this._documentRange): { start: number; end: number } | undefined {
     if (!selection) return
     const startOffset = this._renderedRange?.startOffset ?? 0
     const endOffset = this._renderedRange?.endOffset ?? this._sourceLength()
     const limit = (position: BufferedTextPosition) => Math.max(0, Math.min(this._sourceOffset(position), endOffset) - startOffset)
-    return { start: limit(selection.start), end: limit(selection.end) }
+    const start = limit(selection.start)
+    const end = limit(selection.end)
+    if (this._scrollSelection && start >= end) return
+    return { start, end }
   }
 
   private _sourceSlice(): string {
@@ -3507,7 +3622,8 @@ export class LargeFileViewport {
 
   private _paintRange(range = this._documentRange, includeEndInsertion = true): void {
     const selection = this._visibleRange(range)
-    if (!selection) return
+    if (this._scrollSelection) this._hideCaret(!selection)
+    if (!selection || !range) return
     if (this._source) {
       this.port.selectSource(selection.start, selection.end)
       return
@@ -3522,10 +3638,14 @@ export class LargeFileViewport {
       if (rendered === baseline.length) return 'end'
       return textCursor(baseline, rendered)
     }
-    editor.setCursorByOffset({
-      anchor: endpoint(selection.start),
-      focus: endpoint(selection.end, includeEndInsertion)
-    }, { preventScroll: true, preserveFocus: document.activeElement !== document.body && !editor.hasFocus() })
+    const start = endpoint(selection.start)
+    const end = endpoint(selection.end, !this._scrollSelection && includeEndInsertion)
+    const backward = this._scrollSelection && this._documentRangeAnchor === range.end
+    const preserveFocus = document.activeElement !== document.body && !editor.hasFocus()
+    const restored = editor.setCursorByOffset({
+      anchor: backward ? end : start, focus: backward ? start : end
+    }, { preventScroll: true, preserveFocus })
+    if (restored && this._scrollSelection && !preserveFocus && this._containsRange(range)) this._releaseRange()
   }
 
   private _selectionOrigin(): BufferedTextPosition | undefined {
@@ -3546,7 +3666,7 @@ export class LargeFileViewport {
     if (anchor && focus) return { anchor, focus }
   }
 
-  private _viewportTextMap() {
+  private _viewportTextMap(requireExact = false) {
     const pages = this._pages
     const origin = this._renderedRange?.startOffset ?? 0
     const source = this._sourceSlice()
@@ -3561,7 +3681,9 @@ export class LargeFileViewport {
           if (newline < 0) return
           offset = newline + 1
         }
-        const local = map.sourceOffset(offset + caret.ch)
+        const renderedOffset = offset + caret.ch
+        const local = map.sourceOffset(renderedOffset)
+        if (requireExact && local !== undefined && map.renderedOffset(local) !== renderedOffset) return
         if (local !== undefined) return this._sourcePosition(origin + local, 0, pages)
       }
     }
@@ -3569,6 +3691,7 @@ export class LargeFileViewport {
 
   private _extendRange(end: boolean, page: number): void {
     const anchor = this._documentRangeAnchor ?? this._selectionOrigin()
+    if (this._scrollSelection) this.dismissRange()
     if (!anchor) return
     const boundary = { page, offset: end ? BUFFERED_PAGE_END : 0 }
     const previous = { range: this._documentRange, anchor: this._documentRangeAnchor }
@@ -3582,11 +3705,63 @@ export class LargeFileViewport {
     this.finishSeek()
   }
 
+  private _copyScrollSelection(event: ClipboardEvent, snapshot: ScrollSelection): void {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    const { file, version, patches, content } = snapshot
+    const range = this._documentRange
+    if (file !== this._file || version !== file.largeFileVersion || patches !== this._patches) {
+      this.dismissRange()
+      return
+    }
+    const payload = 'source' in content
+      ? { text: documentVideos(file.id).externalText(content.source), html: '' }
+      : this.port.editor()?.editor.clipboard.formatText(content.rendered)
+    if (!payload?.text) return
+    if (payload.text.length + payload.html.length > LARGE_FILE_CLIPBOARD_MAX_UNITS) {
+      this.port.showClipboardLimit()
+      return
+    }
+    if (event.type === 'cut') {
+      if (!range || !this.canCutSelection) return
+      void window.electron.clipboard.writeText(payload.text).then(async written => {
+        if (!written) throw new Error('Could not write text to the clipboard.')
+        if (snapshot === this._scrollSelection && this._patches === patches && file.largeFileVersion === version &&
+          range === this._documentRange && this.canCutSelection) await this._replaceRange(range, '')
+      }).catch(error => { if (file === this._file) this.port.error(error) })
+      return
+    }
+    if (payload.html) event.clipboardData?.setData('text/html', payload.html)
+    event.clipboardData?.setData('text/plain', payload.text)
+  }
+
+  async pastePlainText(read: () => Promise<string | null>): Promise<void> {
+    const range = this._documentRange
+    const file = this._file
+    if (!range || !file || !this.canCutSelection || !this.ownsSelectionTarget(document.activeElement)) return
+    const patches = this._patches
+    const version = file.largeFileVersion
+    const text = await read()
+    if (!text || this._file !== file || version !== file.largeFileVersion || patches !== this._patches ||
+        range !== this._documentRange || !this.canCutSelection || !this.ownsSelectionTarget(document.activeElement)) return
+    if (text.length > LARGE_FILE_CLIPBOARD_MAX_UNITS) this.port.showPasteLimit()
+    else await this._replaceRange(range, text)
+  }
+
   clipboard(event: ClipboardEvent): void {
     const range = this._documentRange
     const file = this._file
-    if (!file) return
+    if (!file || isNestedEditorControl(event.target) || (this.hasBufferedSelection && !this.ownsSelectionTarget(event.target))) return
+    if (this._scrollSelection && event.type !== 'paste') {
+      this._copyScrollSelection(event, this._scrollSelection)
+      return
+    }
     if (event.type === 'paste') {
+      if (this._scrollSelection && !this.canCutSelection) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        return
+      }
       if (file.readOnly) return
       const text = event.clipboardData?.getData('text/plain') ?? ''
       const htmlUnits = range || text.length > LARGE_FILE_CLIPBOARD_MAX_UNITS ? 0 :
@@ -3626,7 +3801,13 @@ export class LargeFileViewport {
   }
 
   beforeInput(event: InputEvent): void {
+    if (isNestedEditorControl(event.target)) return
     this._beginEditing()
+    if (this._scrollSelection && !this.canCutSelection) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      return
+    }
     const range = this._documentRange
     if (!range || this._compositionRange) return
     const { inputType } = event
@@ -3926,11 +4107,17 @@ export class LargeFileViewport {
   }
 
   keydown(event: KeyboardEvent): void {
-    if (!this._file || event.isComposing) return
+    if (!this._file || event.isComposing || isNestedEditorControl(event.target)) return
     this._pointerEditing = false
     this.takeScrollControl()
     const command = (event.ctrlKey || event.metaKey) && !event.altKey
-    if (this._documentRange && (event.key === 'Backspace' || event.key === 'Delete') && !this._file.readOnly) {
+    if (this._scrollSelection && !this.canCutSelection &&
+        (event.key === 'Backspace' || event.key === 'Delete' || event.key === 'Enter' || (!command && event.key.length === 1))) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      return
+    }
+    if (this._documentRange && (event.key === 'Backspace' || event.key === 'Delete') && this.canCutSelection) {
       event.preventDefault()
       event.stopImmediatePropagation()
       void this._replaceRange(this._documentRange, '')
@@ -3940,8 +4127,12 @@ export class LargeFileViewport {
       this.cancelDocumentEdit()
       this.dismissRange(true)
     }
+    if (event.key.startsWith('Arrow') || event.key === 'PageUp' || event.key === 'PageDown') {
+      this.dismissRange()
+      return
+    }
     if (!command) {
-      if (event.key.startsWith('Arrow') || event.key === 'Home' || event.key === 'End') this.dismissRange()
+      if (event.key === 'Home' || event.key === 'End') this.dismissRange()
       return
     }
     if (event.key.toLowerCase() === 'a' && !event.shiftKey && (this._canSelectDocument || this._documentRange)) {
@@ -3968,6 +4159,7 @@ export class LargeFileViewport {
   }
 
   private _savePatches(file: IFileState, patches: Map<number, MarkdownEdit>): boolean {
+    if (this._scrollSelection) this.dismissRange()
     if (this._memory) {
       this._invalidateOutline(patches)
       this._patches = patches
@@ -4079,6 +4271,7 @@ export class LargeFileViewport {
     const file = this._file
     if (rendered === '\n' && this.complete && this._sourceLength() === 0) return
     if (!file || file.readOnly || file.largeFileSaving || file.bufferedHistoryRebasing || this._compositionRange ||
+      (this._scrollSelection && !this.canCutSelection) ||
       rendered === before || !this._pages.length ||
       (!file.bufferedMemory && this._pages[0].disk.version !== file.largeFileVersion)) return
     if (!this._source) this._beginEditing()

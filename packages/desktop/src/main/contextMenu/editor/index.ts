@@ -61,7 +61,8 @@ export const buildEditorContextMenu = (
   canCopy = true,
   misspelledWord?: string,
   dictionarySuggestions?: string[],
-  copyParagraphNewlines: 'double' | 'single' = 'double'
+  copyParagraphNewlines: 'double' | 'single' = 'double',
+  bufferedSelection?: { cut: boolean; formatted: boolean }
 ): Menu => {
   const menu = new Menu()
   const hasText = selectionText.trim().length > 0
@@ -83,7 +84,11 @@ export const buildEditorContextMenu = (
     'copyAsRichMenuItem'
   ])
   for (const item of getContextItems(copyParagraphNewlines)) {
-    if (item.id && copyItemIds.has(item.id)) item.enabled = hasText && canCopy
+    if (item.id && copyItemIds.has(item.id)) {
+      if (!bufferedSelection) item.enabled = hasText && canCopy
+      else if (item.id === 'cutMenuItem') item.enabled = bufferedSelection.cut
+      else item.enabled = item.id === 'copyMenuItem' || bufferedSelection.formatted
+    }
     menu.append(new MenuItem(item))
   }
   return menu

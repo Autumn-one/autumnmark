@@ -1,3 +1,8 @@
+export function isNestedEditorControl(target: EventTarget | null): boolean {
+  const element = target instanceof Element ? target : target instanceof Node ? target.parentElement : null
+  return !!element?.closest('input,textarea,select,[role="dialog"]')
+}
+
 export const isDocumentBackground = (event: MouseEvent): boolean => {
   const { target, clientX, clientY } = event
   if (!(target instanceof Element)) return false

@@ -27,6 +27,7 @@ export interface MenuPopupPosition {
 export interface ContextMenuPopupOptions extends MenuPopupPosition {
   editor?: {
     selectionText: string
+    bufferedSelection?: { cut: boolean; formatted: boolean }
     spellcheckerEnabled: boolean
     copyParagraphNewlines?: 'double' | 'single'
   }

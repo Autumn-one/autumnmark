@@ -59,6 +59,7 @@
           :muya-index-cursor="muyaIndexCursor"
           :text-direction="textDirection"
           :large-file-window="activeSourceWindow"
+          :buffered-selection="renderedEditor?.bufferedSelection"
           :format-toolbar-expanded="formatToolbarActive"
           @heading-link="headingLink = $event"
           @edit-embedded-image="handleImage"
@@ -472,6 +473,7 @@ function startScrollbarDrag(event: PointerEvent): void {
   const control = event.currentTarget as HTMLElement
   const thumb = control.firstElementChild
   if (event.button !== 0 || !event.isPrimary || !thumb) return
+  if (renderedEditor.value?.hasScrollableSelection()) event.preventDefault()
   const bounds = thumb.getBoundingClientRect()
   scrollbarDrag = {
     pointer: event.pointerId,
@@ -618,7 +620,8 @@ onMounted(() => {
     () => sourceEditor.value?.getSourceScroller() ?? undefined,
     (x, y) => sourceEditor.value?.getBufferedPointerOffset(x, y),
     offset => sourceEditor.value?.getBufferedSourceAnchor(offset),
-    () => sourceEditor.value?.stopEndFollow()
+    () => sourceEditor.value?.stopEndFollow(),
+    revision => sourceEditor.value?.getSourceSelection(revision)
   )
 })
 onBeforeUnmount(() => {
@@ -921,6 +924,13 @@ watch([() => props.sourceCode, () => store.currentFile?.id, () => store.currentF
   container-type: inline-size;
   height: 100%;
   overflow: hidden;
+}
+.document-body[data-offscreen-selection] :deep(.mu-editor),
+.document-body[data-offscreen-selection] :deep(.cm-content) {
+  caret-color: transparent !important;
+}
+.document-body[data-offscreen-selection] :deep(.cm-cursorLayer) {
+  visibility: hidden;
 }
 .large-file-scroll-track {
   --scroll-thumb-height: 18px;

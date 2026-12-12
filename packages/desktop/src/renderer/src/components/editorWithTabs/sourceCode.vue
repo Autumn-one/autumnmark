@@ -12,8 +12,8 @@
     @beforeinput.capture="emit('largeFileBeforeInput', $event)"
     @pointerdown.capture="emit('largeFilePointerDown', $event)"
     @wheel.capture.passive="handleSourceWheel"
-    @compositionstart.capture="recordComposition(true)"
-    @compositionend.capture="recordComposition(false, $event.data)"
+    @compositionstart.capture="recordComposition"
+    @compositionend.capture="recordComposition"
     @compositionend="sourceQuickInsert?.compositionEnd($event.data)"
     @contextmenu.capture="showContextMenu"
     @paste.capture="handleSourceClipboard"
@@ -63,7 +63,7 @@ import { getSourceExtraKeys } from '../../codeMirror/keybindings'
 import bus from '../../bus'
 import { t } from '@/i18n'
 import { getDocumentLocationMenuItems } from '@/contextMenu/fileLocation'
-import { isDocumentBackground } from '@/contextMenu/documentBackground'
+import { isDocumentBackground, isNestedEditorControl } from '@/contextMenu/documentBackground'
 import { drawingInsertionAt } from '@/util/drawingInsertion'
 import { resolveDrawingPath } from '@/util/drawingPaths'
 import type { EditMarkdown } from '@shared/markdownEdits'
@@ -102,6 +102,7 @@ const props = defineProps<{
   muyaIndexCursor?: unknown
   textDirection: string
   largeFileWindow?: LargeFileSourceWindow
+  bufferedSelection?: () => { cut: boolean; local: boolean; paste(): Promise<void> } | undefined
   formatToolbarExpanded?: boolean
 }>()
 
@@ -163,13 +164,16 @@ const sourceToolbarOptions = computed(() => ({
   disableHtml: !preferencesStore.isHtmlEnabled
 }))
 
-function recordComposition(composing: boolean, text?: string): void {
+function recordComposition(event: CompositionEvent): void {
+  if (isNestedEditorControl(event.target)) return
+  const composing = event.type === 'compositionstart'
   sourceComposing.value = composing
   if (composing) sourceQuickInsert?.close()
-  emit('largeFileComposition', composing, text)
+  emit('largeFileComposition', composing, event.data)
 }
 
 function handleSourceKeydown(event: KeyboardEvent): void {
+  if (isNestedEditorControl(event.target)) return
   sourceQuickInsert?.keydown(event)
   if (!event.defaultPrevented) emit('largeFileKeydown', event)
 }
@@ -451,6 +455,14 @@ function getSourceScroller() {
   return virtualSource.value ? editor.value?.getScrollerElement() : sourceCodeContainer.value
 }
 
+function getSourceSelection(revision: number) {
+  const cm = editor.value
+  if (!cm || loadedLargeFile?.revision !== revision || !cm.somethingSelected()) return
+  const ranges = cm.listSelections()
+  if (ranges.length !== 1) return
+  return { anchor: cm.indexFromPos(ranges[0].anchor), focus: cm.indexFromPos(ranges[0].head), text: cm.getSelection() }
+}
+
 function setSourceViewport(enabled: boolean) {
   if (virtualSource.value === enabled) return
   virtualSource.value = enabled
@@ -505,29 +517,36 @@ function stopEndFollow(): void {
 
 defineExpose({
   sourceSearch,
-  drawingInsertion, editMarkdown, getScrollView, getSourceScroller, getBufferedPointerOffset, readMarkdown, viewportRevision, selectBufferedRange,
+  drawingInsertion, editMarkdown, getScrollView, getSourceScroller, getSourceSelection, getBufferedPointerOffset, readMarkdown, viewportRevision, selectBufferedRange,
   getBufferedSourceAnchor, stopEndFollow, focusBufferedWindow, formatToolbarState, runFormatToolbarAction
 })
 
 const showContextMenu = (event: MouseEvent): void => {
   const cm = editor.value
   const tab = currentTab.value
-  if (!cm || !tab || !isDocumentBackground(event)) return
+  const buffered = props.bufferedSelection?.()
+  const background = isDocumentBackground(event)
+  if (!cm || !tab || isNestedEditorControl(event.target) || (!buffered && !background)) return
   event.preventDefault()
   event.stopPropagation()
-  const hasSelection = cm.somethingSelected()
+  const hasSelection = !!buffered || cm.somethingSelected()
   const copySelection = (action: 'copy' | 'cut'): void => {
     if (currentTab.value?.id !== tab.id) return
     cm.focus()
     document.execCommand(action)
   }
   popupContextMenu([
-    { id: 'cutMenuItem', label: t('contextMenu.cut'), enabled: hasSelection, click: () => copySelection('cut') },
+    { id: 'cutMenuItem', label: t('contextMenu.cut'), enabled: buffered?.cut ?? (hasSelection && !tab.readOnly), click: () => copySelection('cut') },
     { id: 'copyMenuItem', label: t('contextMenu.copy'), enabled: hasSelection, click: () => copySelection('copy') },
     {
       id: 'pasteMenuItem',
       label: t('contextMenu.paste'),
+      enabled: !tab.readOnly && (!buffered || buffered.cut),
       click: async() => {
+        if (buffered) {
+          if (currentTab.value?.id === tab.id) await buffered.paste()
+          return
+        }
         const text = await readPasteText()
         if (text === null) return
         if (editor.value !== cm || tabId.value !== tab.id || viewDestroyed.value) return
@@ -556,9 +575,7 @@ const showContextMenu = (event: MouseEvent): void => {
       }
     },
     { type: 'separator' },
-    ...getDocumentLocationMenuItems(tab),
-    { type: 'separator' },
-    ...props.mediaMenuItems,
+    ...(background ? [...getDocumentLocationMenuItems(tab), { type: 'separator' }, ...props.mediaMenuItems] : []),
     tab.readOnly ? null : { id: 'newDrawing', label: t('drawing.insert'), click: () => bus.emit('drawing::insert', { id: tab.id, atCaret: false }) }
   ], { x: event.clientX, y: event.clientY })
 }
@@ -817,10 +834,11 @@ const handleSelectAll = () => {
 }
 
 function handleSourceClipboard(event: ClipboardEvent): void {
-  emit('largeFileClipboard', event)
-  if (event.defaultPrevented) return
-  if (event.type === 'paste') pasteEmbeddedImage(event)
-  else copyVideoSelection(event)
+  if (isNestedEditorControl(event.target)) return
+  if (event.type === 'paste') {
+    emit('largeFileClipboard', event)
+    if (!event.defaultPrevented) pasteEmbeddedImage(event)
+  } else copyVideoSelection(event)
 }
 
 function selectBufferedRange(start: number, end: number): void {
@@ -922,6 +940,7 @@ const selectionKey = (cm: CodeMirror.Editor): string =>
     .join(',')
 
 const updateSelectionWordCount = (cm: CodeMirror.Editor) => {
+  if (props.bufferedSelection?.()?.local) return
   const key = selectionKey(cm)
   if (key === lastSelectionKey && editorStore.selectionWordCount != null) return
   lastSelectionKey = key

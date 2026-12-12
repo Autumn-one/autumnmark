@@ -6,13 +6,11 @@
     @click.capture="activateDrawingPreview"
     @keydown.capture="handleEditorKeydown"
     @beforeinput.capture="handleBufferedInput"
-    @copy.capture="handleBufferedClipboard"
-    @cut.capture="handleBufferedClipboard"
     @paste.capture="handleBufferedClipboard"
     @pointerdown.capture="handleBufferedPointerDown"
     @wheel.capture.passive="largeViewport.onWheel($event)"
-    @compositionstart.capture="largeViewport.composition(true)"
-    @compositionend.capture="largeViewport.composition(false, $event.data)"
+    @compositionstart.capture="handleBufferedComposition"
+    @compositionend.capture="handleBufferedComposition"
     @contextmenu="showDocumentBackgroundMenu"
   >
     <div
@@ -211,14 +209,14 @@ import {
 import type { DrawingPreviewChangedPayload } from '@/services/drawingEditors'
 import { isDrawingPath, resolveDrawingPath } from '@/util/drawingPaths'
 import { drawingInsertionAt } from '@/util/drawingInsertion'
-import { isDocumentBackground } from '../../contextMenu/documentBackground'
+import { isDocumentBackground, isNestedEditorControl } from '../../contextMenu/documentBackground'
 import { useEditorStore, type PrepareTabActivation } from '@/store/editor'
 import { useLayoutStore } from '@/store/layout'
 import { useProjectStore } from '@/store/project'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { SyntheticHistory, type IFileHistoryLike } from './syntheticHistory'
-import { LargeFileViewport, type BufferedReplacementProgress, type LargeFileSourceAnchor, type LargeFileSourceScroll, type LargeFileSourceWindow } from './largeFileViewport'
+import { LargeFileViewport, type BufferedReplacementProgress, type LargeFileSourceAnchor, type LargeFileSourceScroll, type LargeFileSourceWindow, type LocalSourceSelection } from './largeFileViewport'
 import type { DocumentSearchStatus } from '@/services/documentSearch'
 import type { SourceSearch } from './sourceSearch'
 
@@ -335,6 +333,7 @@ let deferredWysiwyg = false
 let prewarmScheduler: TabPrewarmScheduler | null = null
 let bufferedSourcePointer: ((x: number, y: number) => number | undefined) | undefined
 let bufferedSourceScroller: (() => HTMLElement | undefined) | undefined
+let getSourceSelection: ((revision: number) => LocalSourceSelection | undefined) | undefined
 let getBufferedSourceAnchor: ((offset: number) => LargeFileSourceAnchor | undefined) | undefined
 let stopBufferedSourceEndFollow: (() => void) | undefined
 
@@ -429,6 +428,8 @@ const largeViewport = new LargeFileViewport({
   selectSource: (start, end) => emit('largeFileSelectSource', start, end),
   stopSourceEndFollow: () => stopBufferedSourceEndFollow?.(),
   sourceScroller: () => bufferedSourceScroller?.(),
+  sourceSelection: revision => getSourceSelection?.(revision),
+  clearSelectionCount: () => editorStore.SET_SELECTION_WORD_COUNT(null),
   sourcePointer: (x, y) => bufferedSourcePointer?.(x, y),
   sourceAnchorForVisibleOffset: offset => getBufferedSourceAnchor?.(offset),
   updateSource: markdown => emit('largeFileSourceText', markdown),
@@ -508,6 +509,25 @@ function handleBufferedInput(event: InputEvent): void {
 function handleBufferedClipboard(event: ClipboardEvent): void {
   if (event.target instanceof Node && editor.value?.domNode.contains(event.target)) largeViewport.clipboard(event)
 }
+
+function handleBufferedComposition(event: CompositionEvent): void {
+  if (!isNestedEditorControl(event.target)) largeViewport.composition(event.type === 'compositionstart', event.data)
+}
+
+function ownsBufferedCommand(target: EventTarget | null): boolean {
+  return !props.suspended && largeViewport.hasBufferedSelection && usesMarkdownViewport(currentFile.value) &&
+    largeViewport.ownsSelectionTarget(target)
+}
+
+function handleDocumentCopy(event: ClipboardEvent): void {
+  if (!props.suspended && largeViewport.hasBufferedSelection && usesMarkdownViewport(currentFile.value))
+    largeViewport.clipboard(event)
+}
+
+function handleDocumentEscape(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && ownsBufferedCommand(event.target)) largeViewport.dismissRange(true)
+}
+
 function handleBufferedPointerDown(event: PointerEvent): void {
   if (event.target instanceof Node && editor.value?.domNode.contains(event.target)) largeViewport.pointerDown(event)
 }
@@ -530,15 +550,16 @@ const showReadingContextMenu = ({ event, href, image }: { event: MouseEvent; hre
   const muya = editor.value
   const tab = currentFile.value
   if (!muya || !tab) return
-  const hasSelection = document.getSelection()?.isCollapsed === false
+  const hasSelection = largeViewport.hasBufferedSelection || document.getSelection()?.isCollapsed === false
+  const formatted = hasSelection && (!largeViewport.hasDocumentRange || largeViewport.hasScrollSelection)
   const alternateCopyLabel = copyParagraphNewlines.value === 'single'
     ? t('menu.edit.copyAsStandardMarkdown')
     : t('menu.edit.copyAsSingleNewline')
   const items = [
     { label: t('menu.edit.copy'), enabled: hasSelection, click: () => document.execCommand('copy') },
-    { label: alternateCopyLabel, enabled: hasSelection, click: () => handleCopyPaste('copyAlternateNewlines') },
-    { label: t('menu.edit.copyAsRich'), enabled: hasSelection, click: () => handleCopyPaste('copyAsRich') },
-    { label: t('menu.edit.copyAsHtml'), enabled: hasSelection, click: () => handleCopyPaste('copyAsHtml') },
+    { label: alternateCopyLabel, enabled: formatted, click: () => handleCopyPaste('copyAlternateNewlines') },
+    { label: t('menu.edit.copyAsRich'), enabled: formatted, click: () => handleCopyPaste('copyAsRich') },
+    { label: t('menu.edit.copyAsHtml'), enabled: formatted, click: () => handleCopyPaste('copyAsHtml') },
     { label: t('menu.edit.selectAll'), click: () => largeViewport.selectAll() },
     ...(href ? [{ label: t('readingMode.copyLink'), click: () => window.electron.clipboard.writeText(href) }] : []),
     ...(image ? [{ label: t('readingMode.viewImage'), click: () => mediaViewer.value?.openImage(image) }] : [])
@@ -650,13 +671,19 @@ defineExpose({
   largeFileKeydown: (event: KeyboardEvent) => largeViewport.keydown(event),
   largeFileBeforeInput: (event: InputEvent) => largeViewport.beforeInput(event),
   largeFileClipboard: (event: ClipboardEvent) => largeViewport.clipboard(event),
+  hasScrollableSelection: () => largeViewport.hasBufferedSelection || largeViewport.hasLocalSelection(),
+  bufferedSelection: () => largeViewport.hasBufferedSelection
+    ? { cut: largeViewport.canCutSelection, local: largeViewport.hasScrollSelection, paste: () => largeViewport.pastePlainText(readPasteText) }
+    : undefined,
   largeFileSelectAll: () => largeViewport.selectAll(),
   largeFilePointerDown: (event: PointerEvent) => largeViewport.pointerDown(event),
   setBufferedSourceAccess: (
     scroller: () => HTMLElement | undefined, pointer: (x: number, y: number) => number | undefined,
-    anchor: (offset: number) => LargeFileSourceAnchor | undefined, stopEndFollow: () => void
+    anchor: (offset: number) => LargeFileSourceAnchor | undefined, stopEndFollow: () => void,
+    selection: (revision: number) => LocalSourceSelection | undefined
   ) => {
     bufferedSourceScroller = scroller
+    getSourceSelection = selection
     bufferedSourcePointer = pointer
     getBufferedSourceAnchor = anchor
     stopBufferedSourceEndFollow = stopEndFollow
@@ -718,9 +745,17 @@ function activateDrawingPreview(event: MouseEvent) {
   }
 }
 
+const editorMenuOptions = () => ({
+  selectionText: largeViewport.hasBufferedSelection ? '' : document.getSelection()?.toString() ?? '',
+  bufferedSelection: largeViewport.hasBufferedSelection
+    ? { cut: largeViewport.canCutSelection, formatted: largeViewport.hasScrollSelection } : undefined,
+  spellcheckerEnabled: spellcheckerEnabled.value,
+  copyParagraphNewlines: copyParagraphNewlines.value
+})
+
 const showDocumentBackgroundMenu = (event: MouseEvent): void => {
   const tab = currentFile.value
-  if (event.defaultPrevented || !tab) return
+  if (event.defaultPrevented || !tab || isNestedEditorControl(event.target)) return
   const muya = editor.value
   const linked = muya && event.target instanceof Element ? linkedImageAt(muya, event.target) : undefined
   const drawing = linked && resolveDrawingPath(linked.src, tab.pathname)
@@ -748,29 +783,23 @@ const showDocumentBackgroundMenu = (event: MouseEvent): void => {
       }
     }], {
       x: event.clientX, y: event.clientY,
-      editor: {
-        selectionText: document.getSelection()?.toString() ?? '',
-        spellcheckerEnabled: spellcheckerEnabled.value,
-        copyParagraphNewlines: copyParagraphNewlines.value
-      }
+      editor: editorMenuOptions()
     })
     return
   }
-  if (!isDocumentBackground(event)) return
+  const background = isDocumentBackground(event)
+  if (!background && !largeViewport.hasBufferedSelection) return
   event.preventDefault()
   if (tab.readOnly) {
     showReadingContextMenu({ event })
     return
   }
-  popupContextMenu([{ type: 'separator' }, ...getDocumentLocationMenuItems(tab), { type: 'separator' }, ...props.mediaMenuItems,
+  const locationItems = background ? [...getDocumentLocationMenuItems(tab), { type: 'separator' }, ...props.mediaMenuItems] : []
+  popupContextMenu([{ type: 'separator' }, ...locationItems,
     { id: 'newDrawing', label: t('drawing.insert'), click: () => bus.emit('drawing::insert', { id: tab.id, atCaret: false }) }], {
     x: event.clientX,
     y: event.clientY,
-    editor: {
-      selectionText: document.getSelection()?.toString() ?? '',
-      spellcheckerEnabled: spellcheckerEnabled.value,
-      copyParagraphNewlines: copyParagraphNewlines.value
-    }
+    editor: editorMenuOptions()
   })
 }
 const rowInput = ref<InputNumberInstance | null>(null)
@@ -927,6 +956,7 @@ const adaptSelectionChange = ({ selection }: ISelectionChangePayload) => {
 
 // Native drag notifications are coalesced by the engine to one per frame.
 const setSelectionWordCountFromText = (selectedText: string) => {
+  if (largeViewport.hasScrollSelection) return
   const hasSelection = selectedText.trim().length > 0
   if (!hasSelection && editorStore.selectionWordCount == null) return
 
@@ -1357,6 +1387,7 @@ watch(
     // Same-tab read-only toggles apply immediately; cross-tab switches apply readOnly in handleFileChange
     // so the outgoing document is never repainted before replacement.
     if (id && id === previousId) {
+      if (largeViewport.hasScrollSelection) largeViewport.dismissRange(true)
       editor.value?.setReadOnly(!!value)
     }
   },
@@ -1721,10 +1752,14 @@ const COPY_PASTE_METHOD_MAP: Record<
 }
 const handleCopyPaste = (type: unknown) => {
   if (props.suspended) return
-  if (type === 'copyAlternateNewlines' && sourceCode.value) return
+  if (type === 'pasteAsPlainText' && largeViewport.hasBufferedSelection) {
+    void largeViewport.pastePlainText(readPasteText)
+    return
+  }
+  if (sourceCode.value) return
   const method = COPY_PASTE_METHOD_MAP[type as string]
   if (!editor.value || !method) return
-  if (method !== 'pasteAsPlainText' && largeViewport.hasDocumentRange) {
+  if (method !== 'pasteAsPlainText' && largeViewport.hasDocumentRange && !largeViewport.hasScrollSelection) {
     showDocumentWarning(t('menu.edit.copy'), t('largeFile.formattedCopyLimit'))
     return
   }
@@ -2970,6 +3005,9 @@ onMounted(() => {
   })
   muya.on('reading-context-menu', showReadingContextMenu)
   document.addEventListener('selectionchange', readingSelectionChanged)
+  document.addEventListener('copy', handleDocumentCopy, true)
+  document.addEventListener('cut', handleDocumentCopy, true)
+  document.addEventListener('keydown', handleDocumentEscape, true)
   registerDocumentView((value) => muya.setReadOnly(value))
   // The first document's content is set via constructor options, so no
   // `file-loaded` / `setMarkdownToEditor` runs for it — seed its TOC here.
@@ -3179,7 +3217,7 @@ onMounted(() => {
   editor.value.on('selection-change', (changes: ISelectionChangePayload) => {
     const { selection } = changes
     const coords = selection?.context.cursorCoords
-    if (coords && !changes.preventScroll && !currentFile.value?.readOnly) {
+    if (coords && !changes.preventScroll && !currentFile.value?.readOnly && !largeViewport.hasScrollSelection) {
       // A table command can change the document while the scrollbar owns
       // focus. The saved caret may still be in a paragraph far above the view.
       const followCaret = selection.kind === SelectionType.TEXT && selection.context.isCollapsed &&
@@ -3248,6 +3286,9 @@ onBeforeUnmount(() => {
   releaseViewState?.()
   registerDocumentView(null)
   document.removeEventListener('selectionchange', readingSelectionChanged)
+  document.removeEventListener('copy', handleDocumentCopy, true)
+  document.removeEventListener('cut', handleDocumentCopy, true)
+  document.removeEventListener('keydown', handleDocumentEscape, true)
   bus.off('file-loaded', setMarkdownToEditor)
   bus.off('buffered-file-saved', restoreBufferedFileHistory)
   bus.off('invalidate-image-cache', handleInvalidateImageCache)
