@@ -464,7 +464,8 @@
     "invalidRegex": "無効な正規表現 \"{pattern}\"",
     "regexMatchEmpty": "正規表現が空文字列 \"{pattern}\" に一致",
     "searchResultInfo": "{fileCount} 個のファイルで {matchCount} 件一致",
-    "searchLimited": "最初の {count} 件まで表示しています"
+    "searchLimited": "最初の {count} 件まで表示しています",
+    "resultsIncomplete": "検索結果は不完全です。一部のファイルが変更されたか、読み取れないか、検索の上限を超えています。"
   },
   "sideBar": {
     "resize": "サイドバーの幅を調整",
@@ -895,8 +896,10 @@
         "upload": "クラウドにアップロード",
         "folder": "フォルダーにコピー",
         "path": "絶対パスを使用",
-        "embed": "Markdown に埋め込む（Base64）"
+        "embed": "Markdown に埋め込む（Base64）",
+        "compact": "コンパクトに埋め込む（AutumnMark）"
       },
+      "embedNote": "コンパクト埋め込みでは、保存時に AutumnMark 独自の可逆形式を使用します。他のエディターでも画像を表示するには、Base64 を選択してください。",
       "folderSetting": {
         "title": "フォルダーの設定",
         "globalFolder": "グローバル画像フォルダー",
@@ -1436,12 +1439,32 @@
     "toEmbedded": "Markdown に動画を埋め込む",
     "copy": "動画ファイルをコピー"
   },
+  "mediaConversion": {
+    "convert": "画像と動画を変換",
+    "embed": "リンクされた画像と動画を埋め込む",
+    "noLinks": "埋め込める画像や動画のリンクはありません。",
+    "documentPending": "この文書の埋め込み画像を変換し、元のファイルに {encoding} で上書き保存します。画像リンクと動画は変更されません。",
+    "formatPending": "リンク画像と埋め込み画像を {format} に変換して埋め込みます。動画は変更されません。",
+    "base64": "Base64 に変換",
+    "compact": "埋め込み画像をコンパクト形式に変換",
+    "pending": "{files} 件の Markdown ファイル内の埋め込み画像を変換し、元のファイルに {encoding} で上書き保存します。画像リンクと動画は変更されません。",
+    "confirm": "画像を変換（{count} 件）",
+    "empty": "変換が必要な画像はありません。",
+    "unsaved": "この文書を変換する前に変更を保存してください。",
+    "images": "画像形式を変換",
+    "imageTarget": "画像を {format} に変換",
+    "imagesDone": "変換した画像数：{count}",
+    "insert": "元の画像を現在の文書に埋め込む",
+    "copyBase64": "Base64 データ URL をコピー",
+    "created": "変換したファイルを作成しました",
+    "protectedImage": "アニメーション、ベクター、複数フレームを保持するため元の画像を残しました。"
+  },
   "batchMedia": {
-    "title": "画像と動画を一括で埋め込む",
+    "title": "画像と動画を一括変換",
     "images": "画像（{count}）",
     "videos": "動画（{count}）",
     "scanning": "文書を検索中（{current}/{total}）…",
-    "pending": "埋め込み対象のメディアを含む文書：{count} 件",
+    "pending": "{count} 件の文書を更新します。",
     "convert": "選択した項目を埋め込む（{count}）",
     "converting": "文書を変換中（{current}/{total}）…",
     "done": "埋め込んだメディア参照：{count} 件",
@@ -1472,6 +1495,8 @@
     "pasteFailed": "{total} 枚中 {failed} 枚は元のリンクを保持しました",
     "preview": "画像プレビュー",
     "source": "埋め込みソース",
+      "loadingSource": "画像のソースを読み込み中…",
+      "partialSource": "AM3 ソースの先頭のみを表示しています。「コピー」でソース全体をコピーできます。",
     "replace": "画像を置換",
     "copyAs": "形式を指定してコピー",
     "jpeg": "JPEG 画像",

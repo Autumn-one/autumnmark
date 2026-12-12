@@ -305,6 +305,19 @@ describe('documentSessionPool and tab-switch engine optimizations', () => {
         expect(parse).toHaveBeenCalledWith(markdown);
     });
 
+    it('resolves linked images on first save without remounting an embedded picture', () => {
+        const markdown = '![local](./photo.png)\n\n![inline](data:image/png;base64,AAAA)';
+        const resolveImagePreview = vi.fn(() => undefined);
+        const muya = bootMuya(markdown, { resolveImagePreview, editEmbeddedImage: vi.fn() });
+        muya.bindActiveDocument('draft', markdown, { id: 'draft' });
+        const picture = muya.domNode.querySelector('.mu-embedded-image img');
+        expect(picture).not.toBeNull();
+        resolveImagePreview.mockClear();
+        muya.updateDocumentContext({ id: 'draft', dirname: '/notes', pathname: '/notes/file.md' });
+        expect(resolveImagePreview).toHaveBeenCalledWith('./photo.png', '/notes/file.md');
+        expect(muya.domNode.querySelector('.mu-embedded-image img')).toBe(picture);
+    });
+
     it('keeps an untitled note from borrowing the active directory during prewarm', () => {
         window.DIRNAME = '/active-dir';
         const resolvePreview = vi.fn(() => undefined);

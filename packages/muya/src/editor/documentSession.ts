@@ -209,10 +209,11 @@ export class DocumentSessionPool {
         this._activeContext = context;
         this._muya.editor.setDocumentContext(context);
         if ((previous?.dirname ?? '') !== (context.dirname ?? '')) {
+            const preserveFocus = !this._muya.hasFocus();
             const selection = this._muya.getSelectionState();
             this._muya.editor.inlineEngine.refreshDocumentImageSources();
             if (selection)
-                this._muya.setSelection(selection, { preventScroll: true, preserveFocus: true });
+                this._muya.setSelection(selection, { preventScroll: true, preserveFocus });
         }
     }
 

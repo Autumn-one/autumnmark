@@ -4,6 +4,7 @@ import os from 'os'
 import path from 'path'
 
 import { searchFilesAndDir, watchers } from 'main_renderer/utils/imagePathAutoComplement'
+import { isImageFile } from 'common/filesystem/paths'
 
 // `searchFilesAndDir` is a main-process helper backed by real Node `fs`:
 // it reads a directory, keeps only sub-directories + image files, fuzzy
@@ -37,6 +38,18 @@ afterEach(() => {
 })
 
 describe('searchFilesAndDir', () => {
+  it.each(['avif', 'AVIF'])('recognizes .%s files and suggests them as images', async(extension) => {
+    const dir = seedDir()
+    tmpDirs.push(dir)
+    const filename = `screenshot.${extension}`
+    const imagePath = path.join(dir, filename)
+    fs.writeFileSync(imagePath, '')
+
+    expect(isImageFile(imagePath)).toBe(true)
+    expect(isImageFile(path.join(dir, `missing.${extension}`))).toBe(false)
+    expect(await searchFilesAndDir(dir, 'screenshot')).toEqual([{ file: filename, type: 'image' }])
+  })
+
   it('returns image files as "image", sub-directories as "directory", and excludes non-image files', async() => {
     const dir = seedDir()
     tmpDirs.push(dir)

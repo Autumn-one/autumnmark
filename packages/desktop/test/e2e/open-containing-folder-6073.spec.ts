@@ -144,14 +144,14 @@ test('appends file locations to the editor menu on blank lines, line ends and ma
   }, id)
   const backgroundItems = [
     'separator', 'Show in folder', 'Open Containing Folder in Side Bar',
-    'Copy File Path', 'Copy Containing Folder Path', 'separator', 'No images'
+    'Copy File Path', 'Copy Containing Folder Path', 'separator', 'Convert images and videos'
   ]
   const editorItems = [
     'insertParagraphBeforeMenuItem', 'insertParagraphAfterMenuItem', 'separator',
     'cutMenuItem', 'copyMenuItem', 'pasteMenuItem', 'separator',
     'copyAlternateNewlinesMenuItem', 'copyAsRichMenuItem', 'copyAsHtmlMenuItem', 'pasteAsPlainTextMenuItem'
   ]
-  const menuSuffix = [...editorItems, ...backgroundItems]
+  const menuSuffix = [...editorItems, ...backgroundItems, 'Insert Excalidraw Drawing']
   await selectItem('Show in folder')
   await page.locator('.mu-editor').click({ button: 'right', position: { x: 8, y: 8 } })
   await expect.poll(async() => (await menuState()).items.slice(-menuSuffix.length)).toEqual(menuSuffix)
@@ -180,7 +180,8 @@ test('appends file locations to the editor menu on blank lines, line ends and ma
   })
   await page.mouse.click(textPoint.x, textPoint.y, { button: 'right' })
   await expect.poll(async() => (await menuState()).count).toBe(4)
-  expect((await menuState()).items.slice(-editorItems.length)).toEqual(editorItems)
+  const textItems = [...editorItems, 'separator', 'Insert Excalidraw Drawing']
+  expect((await menuState()).items.slice(-textItems.length)).toEqual(textItems)
 
   await toggleReadingMode(page)
   await page.locator('.mu-read-only').click({ button: 'right', position: { x: 8, y: 8 } })
@@ -191,7 +192,7 @@ test('appends file locations to the editor menu on blank lines, line ends and ma
 
   await showOutline(app, page)
   await enterSourceMode(page, app)
-  const sourceItems = ['Cut', 'Copy', 'Paste', ...backgroundItems]
+  const sourceItems = ['Cut', 'Copy', 'Paste', ...backgroundItems, 'Insert Excalidraw Drawing']
   const sourceLine = page.locator('.CodeMirror-code .CodeMirror-line').first()
   const sourceEnd = await sourceLine.evaluate(line => ({ x: line.clientWidth - 12, y: Math.floor(line.clientHeight / 2) }))
   await sourceLine.click({ button: 'right', position: sourceEnd })

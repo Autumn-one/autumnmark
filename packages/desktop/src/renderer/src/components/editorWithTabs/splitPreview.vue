@@ -8,6 +8,7 @@
     <section
       ref="viewport"
       class="split-preview"
+      @wheel.capture.passive="handlePreviewWheel"
       :class="{ 'use-theme-font': !preferences.editorFontFamily || preferences.editorFontFamily === 'Open Sans' }"
       :aria-label="t('preferences.editor.layout.preview')"
       :dir="textDirection"
@@ -33,6 +34,7 @@ import { DEFAULT_CODE_FONT_FAMILY, DEFAULT_EDITOR_FONT_FAMILY } from '@/config'
 import { t } from '@/i18n'
 import { codeBlockSettings } from '@/util/codeBlockTheme'
 import { resolveDrawingPreview, renderEmbeddedDrawingPreview } from '@/services/drawingPreviews'
+import { diskImageUrl, resolveDiskImagePreview } from '@/util/diskImage'
 import { MarkdownParserWorker } from '@/services/markdownParserWorker'
 import { LARGE_TAB_MARKDOWN_CHARS, TabPrewarmScheduler } from '@/services/tabPrewarm'
 import { useEditorStore, type PrepareTabActivation } from '@/store/editor'
@@ -57,7 +59,17 @@ const props = defineProps<{
   largeFileRevision?: number
   largeFileAtEnd?: boolean
   largeFileScrolling?: boolean
+  finishScroll?: (pane: HTMLElement) => void
 }>()
+
+const emit = defineEmits<{
+  largeFileWheel: [event: WheelEvent, pane: HTMLElement, previous: number]
+}>()
+
+function handlePreviewWheel(event: WheelEvent) {
+  if (viewport.value && scrollSync && props.largeFileRevision !== undefined)
+    emit('largeFileWheel', event, viewport.value, scrollSync.previousPreviewTop())
+}
 
 const preferences = usePreferencesStore()
 const highlightStyle = computed(() => preferences.splitPreviewHighlight === false
@@ -194,7 +206,9 @@ function setScrollMap(
       if (props.largeFileScrolling) {
         // Source positions are installed by a post-flush watcher in the same Vue update.
         queueMicrotask(() => {
-          if (revision === props.largeFileRevision && renderedDocumentId === id) scrollSync?.positionFromSource(false, true, anchor)
+          if (revision !== props.largeFileRevision || renderedDocumentId !== id) return
+          scrollSync?.positionFromSource(false, true, anchor)
+          if (viewport.value) props.finishScroll?.(viewport.value)
         })
       } else scrollSync?.positionFromSource(props.largeFileAtEnd)
     }
@@ -257,7 +271,8 @@ onMounted(() => {
     deferOffscreenPreviews: true,
     deferOffscreenBlockLayout: true,
     scrollViewport: viewport.value ?? undefined,
-    resolveImagePreview: resolveDrawingPreview,
+    resolveImageAttachment: diskImageUrl,
+    resolveImagePreview: (src, pathname) => resolveDiskImagePreview(src) ?? resolveDrawingPreview(src, pathname),
     embeddedDrawing: {
       preview: renderEmbeddedDrawingPreview,
       open: (source, index) => bus.emit('drawing::open-embedded', { source, index }),
@@ -317,7 +332,10 @@ async function renderMarkdown(markdown: string, force = false) {
   cancelPreparation = undefined
   if (syntax) {
     const input = syntax.prefix + markdown
-    const parsed = input.length >= LARGE_TAB_MARKDOWN_CHARS ? await parser.parse(input, options, 'preview') : undefined
+    const prepared = syntax.preview
+    const reuse = !force && prepared && prepared.revision === props.largeFileRevision &&
+      prepared.markdown === markdown && prepared.optionsKey === JSON.stringify(options)
+    const parsed = reuse ? prepared : input.length >= LARGE_TAB_MARKDOWN_CHARS ? await parser.parse(input, options, 'preview') : undefined
     if (generation !== renderGeneration || props.documentId !== id || props.markdown !== markdown || props.largeFileSyntax !== syntax)
       return
     const result = parsed?.offsets ? { state: parsed.state, offsets: parsed.offsets } : parseMarkdownWithSourceOffsets(input, options)
@@ -330,7 +348,7 @@ async function renderMarkdown(markdown: string, force = false) {
     if (renderedDocumentId === id && renderedSyntax === syntax && renderedSourceRevision === props.largeFileRevision)
       view.updatePreviewContent(state)
     else
-      view.updateViewportContent(state, switching ? undefined : syntax.overlap, syntax)
+      view.updateViewportContent(state, !switching && renderedSourceRevision === syntax.overlapRevision ? syntax.overlap : undefined, syntax)
     renderedSyntax = syntax
     renderedSourceRevision = props.largeFileRevision
     setScrollMap(id, markdown, options, sourceOffsetsWithoutPrefix(result.offsets, syntax.prefix), anchor)

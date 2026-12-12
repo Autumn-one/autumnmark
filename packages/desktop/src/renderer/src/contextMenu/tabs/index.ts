@@ -11,7 +11,9 @@ import { useEditorStore } from '@/store/editor'
 import { t } from '../../i18n'
 import { popupContextMenu } from '../popupMenu'
 import { getFileLocationMenuItems } from '../fileLocation'
-import { batchMediaMenuItem } from '../batchMedia'
+import { documentMediaMenuItem } from '../batchMedia'
+import type { IFileState } from '@shared/types/files'
+import { isDrawingPath } from '@/util/drawingPaths'
 
 type MenuItemShape = {
   type?: string
@@ -34,14 +36,7 @@ interface ContextMenuClickEvent {
   clientY: number
 }
 
-interface TabLike {
-  readOnly?: boolean
-  modeChanging?: boolean
-  id: string
-  pathname?: string | null
-}
-
-export const showContextMenu = (event: ContextMenuClickEvent, tab: TabLike): void => {
+export const showContextMenu = (event: ContextMenuClickEvent, tab: IFileState): void => {
   const closeThis = getCloseThis()
   const closeOthers = getCloseOthers()
   const closeSaved = getCloseSaved()
@@ -66,6 +61,6 @@ export const showContextMenu = (event: ContextMenuClickEvent, tab: TabLike): voi
     { ...getCopyPath(), enabled }
   ].map((item) => wrapClick(item as MenuItemShape, tab.id))
 
-  const media = tab.pathname ? [{ ...batchMediaMenuItem({ pathname: tab.pathname }), enabled: !tab.readOnly && !tab.modeChanging }] : []
+  const media = isDrawingPath(tab.pathname || tab.filename) ? [] : [documentMediaMenuItem(tab)]
   popupContextMenu([...items, ...media, ...getFileLocationMenuItems(tab)], { x: event.clientX, y: event.clientY })
 }

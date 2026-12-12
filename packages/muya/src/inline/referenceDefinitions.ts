@@ -57,6 +57,14 @@ export function getReferenceDefinitionParagraphs(block: TState): IParagraphState
     return Array.from(paragraphsIn([block])).filter(paragraph => parseReferenceDefinition(paragraph.text));
 }
 
+export function hasReferenceDefinition(state: readonly TState[]): boolean {
+    for (const paragraph of paragraphsIn(state)) {
+        if (parseReferenceDefinition(paragraph.text))
+            return true;
+    }
+    return false;
+}
+
 export class ReferenceDefinitionIndex {
     private _labelsState: readonly TState[] | null = null;
     private _labels: Labels = new Map();

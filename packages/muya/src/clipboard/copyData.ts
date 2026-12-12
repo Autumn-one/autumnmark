@@ -441,7 +441,7 @@ export function writeClipboardData(
         const data = clipboard.copyType === CopyType.NORMAL ? imageClipboardData(clipboard) : null;
         if (raw.length > 0) {
             event.clipboardData.setData('text/html', data?.html ?? '');
-            event.clipboardData.setData('text/plain', raw);
+            event.clipboardData.setData('text/plain', data?.text ?? expandAttachments(clipboard, raw));
         }
         if (data && clipboard.muya.options.clipboardWriteImage) {
             // Chromium commits DataTransfer only after all copy listeners have returned.

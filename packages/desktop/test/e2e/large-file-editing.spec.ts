@@ -382,6 +382,65 @@ test('a pending remote reference lets the next viewport mount and can resolve af
   }
 })
 
+test('a scroll within one slice resumes distant references after a slow adjacent read', async() => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-reference-prewarm-'))
+  const pathname = path.join(directory, 'references.md')
+  await writeFile(pathname, 'See [guide].\n\n' + 'Paragraph with ordinary text.\n\n'.repeat(12000) + '[guide]: https://example.org/guide\n')
+  const { app, page } = await launchElectron([], { preferences: { language: 'en', autoSave: false } })
+  try {
+    await app.evaluate(({ ipcMain, BrowserWindow }, filename) => {
+      const handlers = Reflect.get(ipcMain, '_invokeHandlers') as Map<string, (...args: unknown[]) => Promise<unknown>>
+      const context = handlers.get('mt::large-file::context')
+      const read = handlers.get('mt::large-file::window')
+      if (!context || !read) throw new Error('Missing document readers')
+      const lookup = { requests: 0, warming: false, released: false, staleReturned: false }
+      Reflect.set(globalThis, 'lookup', lookup)
+      const stale = new Promise<void>(resolve => Reflect.set(globalThis, 'releaseStale', resolve))
+      const adjacent = new Promise<void>(resolve => Reflect.set(globalThis, 'releaseAdjacent', resolve))
+      handlers.set('mt::large-file::context', async(...args) => {
+        const result = await context(...args)
+        if (args[8] === 'complete') {
+          lookup.requests++
+          if (lookup.requests === 1) {
+            await stale
+            lookup.staleReturned = true
+          }
+        }
+        return result
+      })
+      handlers.set('mt::large-file::window', async(...args) => {
+        if (args[2] === 1) {
+          lookup.warming = true
+          await adjacent
+          lookup.released = true
+        }
+        return read(...args)
+      })
+      const win = BrowserWindow.getAllWindows()[0]
+      ipcMain.emit('mt::open-file-by-window-id', { sender: win.webContents }, win.id, filename)
+    }, pathname)
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    const link = editor.locator('a[href="https://example.org/guide"]')
+    const status = () => app.evaluate(() => Reflect.get(globalThis, 'lookup'))
+    await expect.poll(status).toMatchObject({ requests: 1 })
+    // Keep the original slice mounted so another goTo cannot restart the lookup for us.
+    await editor.locator('p').first().evaluate(element => { element.style.minHeight = '300vh' })
+    await editor.evaluate(el => { el.scrollTop = 40 })
+    await expect.poll(status).toMatchObject({ warming: true })
+    await app.evaluate(() => Reflect.get(globalThis, 'releaseStale')())
+    await expect.poll(status).toMatchObject({ staleReturned: true })
+    await page.waitForTimeout(350)
+    expect(await status()).toMatchObject({ requests: 1, released: false })
+    await expect(link).toHaveCount(0)
+    await app.evaluate(() => Reflect.get(globalThis, 'releaseAdjacent')())
+    await expect(link).toBeVisible()
+    expect(await status()).toMatchObject({ requests: 2, released: true })
+  } finally {
+    await app.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('a fenced block inside nested blockquotes remains quoted and styled across physical pages', async() => {
   const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-nested-fences-'))
   const pathname = path.join(directory, 'nested.md')

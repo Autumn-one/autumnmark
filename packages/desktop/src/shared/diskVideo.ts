@@ -1,5 +1,9 @@
 import { videoFormats } from './embeddedImage'
 
+// The renderer replaces long inline video payloads with one 16-unit nonce and two delimiters.
+export const inlineVideoThreshold = 64 * 1024
+export const inlineVideoReferenceLength = 18
+
 // Above this size, IPC and the document model carry only an immutable attachment reference.
 export const diskVideoThreshold = 32 * 1024 * 1024
 export const diskVideoDirectory = 'video-attachments'
