@@ -1,3 +1,8 @@
+## AutumnMark 0.30.1
+
+- Tab now follows **Preferences → Editor → Tab key input** in source and split views. Choose one to four spaces or a tab character. Changes take effect immediately, including when you indent selected lines. [#44](https://github.com/Autumn-one/autumnmark/issues/44)
+- `Shift+Tab` and `Ctrl+[` (`Cmd+[` on macOS) remove one leading tab or up to one level of spaces. They preserve the remaining indentation, full-width spaces and non-breaking spaces.
+
 ## AutumnMark 0.30.0
 
 - Open **Convert images and videos** for a document or folder. Use the **Image storage** tab to choose Base64, compact embedding, local relative paths or hosted images. Use **Image format** to convert still images to PNG, JPEG or WebP.
