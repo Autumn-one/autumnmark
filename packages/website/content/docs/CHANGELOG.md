@@ -1,3 +1,9 @@
+## AutumnMark 0.29.3
+
+- Keep scrolling after selecting text in a long note. Copy the original selection even when it has scrolled out of view, and see it highlighted again when you return.
+- Preserve paragraph spacing and formatting when copying offscreen text as Markdown, rich text or HTML. Copy also works in source and reading modes.
+- Apply cuts and plain-text pastes to the original selection. If the editor cannot locate it reliably, you can still copy it without changing the text on screen.
+
 ## AutumnMark 0.29.2
 
 - Keep your place when scrolling quickly or reversing direction in long lists, wide tables and code blocks.
