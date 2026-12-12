@@ -3175,8 +3175,11 @@ onMounted(() => {
     const { selection } = changes
     const coords = selection?.context.cursorCoords
     if (coords && !changes.preventScroll && !currentFile.value?.readOnly) {
+      // A table command can change the document while the scrollbar owns
+      // focus. The saved caret may still be in a paragraph far above the view.
       const followCaret = selection.kind === SelectionType.TEXT && selection.context.isCollapsed &&
-        !updatingSearchSelection && !revealingAnchor
+        !updatingSearchSelection && !revealingAnchor &&
+        (!largeViewport.active || !changes.docChanged || muya.hasFocus())
       let y = coords.y
       if (followCaret) {
         const viewport = selection.context.focusBlock.domNode?.parentElement
