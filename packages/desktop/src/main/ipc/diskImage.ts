@@ -5,22 +5,23 @@ import { isUint8Array } from 'node:util/types'
 import { clipboard, type WebContents } from 'electron'
 import log from 'electron-log'
 import { diskImageInfo } from '@shared/diskImage'
-import type { CompactImageSource, DiskImageReadRequest, DiskImageRequest } from '@shared/types/ipc'
+import type { CompactImageSource, DiskImageReadRequest, MediaUploadRequest } from '@shared/types/ipc'
 import { copyFileWithContentHash, writeFileChunks } from '../filesystem'
 import { beginDiskImage, readCompactSource, readDiskImage, resolveDiskImage } from '../filesystem/diskImage'
+import { beginDiskVideo } from '../filesystem/diskVideo'
 import { encodeInWorker } from '../filesystem/compactImage/streamWorker'
 import { processImages } from '../filesystem/imageStorage'
 
-type PendingImage = { busy: boolean } & (
-  { image: Awaited<ReturnType<typeof beginDiskImage>> } | { reader: ReturnType<typeof readDiskImage> }
+type PendingTransfer = { busy: boolean } & (
+  { kind: 'image' | 'video'; upload: Awaited<ReturnType<typeof beginDiskImage>> } | { reader: ReturnType<typeof readDiskImage> }
 )
 
-const pending = new WeakMap<WebContents, Map<string, PendingImage>>()
+const pending = new WeakMap<WebContents, Map<string, PendingTransfer>>()
 
 function transfersFor(sender: WebContents) {
   const active = pending.get(sender)
   if (active) return active
-  const transfers = new Map<string, PendingImage>()
+  const transfers = new Map<string, PendingTransfer>()
   pending.set(sender, transfers)
   // A reload replaces the owner of the Blob even if the WebContents survives.
   const discard = () => {
@@ -29,8 +30,8 @@ function transfersFor(sender: WebContents) {
     sender.off('did-start-loading', discard)
     pending.delete(sender)
     for (const entry of transfers.values()) {
-      const close = 'image' in entry ? entry.image.dispose() : entry.reader.return(undefined)
-      void close.catch(error => log.warn('Image transfer cleanup failed', error))
+      const close = 'upload' in entry ? entry.upload.dispose() : entry.reader.return(undefined)
+      void close.catch(error => log.warn('Media transfer cleanup failed', error))
     }
     transfers.clear()
   }
@@ -40,30 +41,30 @@ function transfersFor(sender: WebContents) {
   return transfers
 }
 
-export async function stageImage(sender: WebContents, request: DiskImageRequest): Promise<string> {
+export async function stageMedia(sender: WebContents, kind: 'image' | 'video', request: MediaUploadRequest): Promise<string> {
   if (request.op === 'begin') {
     const uploads = transfersFor(sender)
-    const image = await beginDiskImage(request.mime)
+    const upload = kind === 'video' ? await beginDiskVideo(request.mime) : await beginDiskImage(request.mime)
     if (sender.isDestroyed() || pending.get(sender) !== uploads) {
-      await image.dispose()
-      throw new Error('Image upload interrupted')
+      await upload.dispose()
+      throw new Error('Media upload interrupted')
     }
     const id = randomUUID()
-    uploads.set(id, { image, busy: false })
+    uploads.set(id, { kind, upload, busy: false })
     return id
   }
   const uploads = pending.get(sender)
   const entry = uploads?.get(request.id)
-  if (!uploads || !entry || !('image' in entry) || entry.busy) throw new Error('Invalid or busy image upload')
+  if (!uploads || !entry || !('upload' in entry) || entry.kind !== kind || entry.busy) throw new Error('Invalid or busy media upload')
   if (request.op === 'append') {
     entry.busy = true
     try {
-      if (!isUint8Array(request.bytes)) throw new Error('Invalid image data')
-      await entry.image.append(request.bytes)
+      if (!isUint8Array(request.bytes)) throw new Error('Invalid media data')
+      await entry.upload.append(request.bytes)
       return request.id
     } catch (error) {
       uploads.delete(request.id)
-      await entry.image.dispose()
+      await entry.upload.dispose()
       throw error
     } finally {
       entry.busy = false
@@ -71,11 +72,11 @@ export async function stageImage(sender: WebContents, request: DiskImageRequest)
   }
   uploads.delete(request.id)
   try {
-    if (request.op === 'finish') return await entry.image.finish()
+    if (request.op === 'finish') return await entry.upload.finish()
     if (request.op === 'cancel') return ''
-    throw new Error('Invalid image upload operation')
+    throw new Error('Invalid media upload operation')
   } finally {
-    await entry.image.dispose()
+    await entry.upload.dispose()
   }
 }
 

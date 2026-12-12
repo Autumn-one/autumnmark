@@ -31,11 +31,13 @@ interface Attachment {
 
 /** References live as long as the tab, including videos reachable only through undo. */
 export class VideoAttachments {
+  // Page drafts are saved and recovered without running the whole-document checkpoint that expands these references.
+  pageBacked = false
   private readonly attachments = new Map<string, Attachment>()
   private readonly references = new Map<string, string>()
 
   compactSource(source: string): string {
-    if (source.length < inlineVideoThreshold || !/^data:video\//i.test(source)) return source
+    if (this.pageBacked || source.length < inlineVideoThreshold || !/^data:video\//i.test(source)) return source
     const comma = source.indexOf(',') + 1
     const payload = source.slice(comma)
     let ref = this.references.get(payload)
@@ -50,7 +52,7 @@ export class VideoAttachments {
   }
 
   compact(markdown: string): string {
-    if (markdown.length < inlineVideoThreshold || !/data:video\//i.test(markdown)) return markdown
+    if (this.pageBacked || markdown.length < inlineVideoThreshold || !/data:video\//i.test(markdown)) return markdown
     // Parse the tag structure on short values, including unquoted src attributes.
     const candidates: string[] = []
     const prefix = 'am-' + crypto.randomUUID() + '-'

@@ -1,9 +1,9 @@
 import { findEmbeddedImages } from '@muyajs/core'
 import { mimeFromImagePath } from '@shared/embeddedImage'
 import { diskImageThreshold } from '@shared/diskImage'
-import { LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS } from '@shared/largeFile'
 import type { IFileState } from '@shared/types/files'
 import { clipboardImagePath } from './clipboard'
+import { base64Chunks, blobChunks, mediaThreshold, stageMedia } from './mediaTransfer'
 
 export const isEmbeddedImageUrl = (text: string): boolean => {
   const image = findEmbeddedImages(text)[0]
@@ -23,32 +23,8 @@ export function toDataUrl(blob: Blob, kind: 'image' | 'video' = 'image'): Promis
   })
 }
 
-async function stageImage(mime: string, chunks: AsyncIterable<Uint8Array>) {
-  const ipc = window.electron.ipcRenderer
-  const id = await ipc.invoke('mt::media::stage-image', { op: 'begin', mime })
-  try {
-    for await (const bytes of chunks) await ipc.invoke('mt::media::stage-image', { op: 'append', id, bytes })
-    return await ipc.invoke('mt::media::stage-image', { op: 'finish', id })
-  } catch (error) {
-    await ipc.invoke('mt::media::stage-image', { op: 'cancel', id }).catch(() => {})
-    throw error
-  }
-}
-
-const chunkSize = 1024 * 1024
-
 function imageMime(file: File) {
   return file.type.startsWith('image/') ? file.type.split(';')[0] : mimeFromImagePath(file.name)
-}
-
-async function* blobChunks(blob: Blob) {
-  for (let pos = 0; pos < blob.size; pos += chunkSize)
-    yield new Uint8Array(await blob.slice(pos, pos + chunkSize).arrayBuffer())
-}
-
-async function* base64Chunks(text: string, start: number) {
-  for (let pos = start; pos < text.length; pos += chunkSize)
-    yield Uint8Array.fromBase64(text.slice(pos, pos + chunkSize))
 }
 
 export async function embedImage(image: File | string, documentPath?: string | null, threshold = diskImageThreshold): Promise<string> {
@@ -57,12 +33,12 @@ export async function embedImage(image: File | string, documentPath?: string | n
     if (image.size < threshold) return toDataUrl(image.type === mime ? image : image.slice(0, image.size, mime))
     const pathname = window.electron.webUtils.getPathForFile(image)
     if (pathname && mimeFromImagePath(pathname)) return window.electron.ipcRenderer.invoke('mt::media::import-image', pathname)
-    return stageImage(mime, blobChunks(image))
+    return stageMedia('mt::media::stage-image', mime, blobChunks(image))
   }
   if (isEmbeddedImageUrl(image)) {
     const header = /^data:(image\/[\w.+-]+);base64,/i.exec(image)
     if (header && image.length - header[0].length >= Math.ceil(threshold / 3) * 4)
-      return stageImage(header[1].toLowerCase(), base64Chunks(image, header[0].length))
+      return stageMedia('mt::media::stage-image', header[1].toLowerCase(), base64Chunks(image, header[0].length))
     return image
   }
   if (/^https?:\/\//i.test(image)) return window.electron.ipcRenderer.invoke('mt::media::import-image', image)
@@ -82,10 +58,7 @@ export async function embedImage(image: File | string, documentPath?: string | n
 export async function embedTransferredImage(
   image: File | string, tab?: Pick<IFileState, 'pathname' | 'largeFileEdits'> | null, fallbackBitmap?: File
 ): Promise<string> {
-  const draft = tab?.largeFileEdits
-  // Base64 uses four characters per three bytes. A page patch may also span existing edits on that page.
-  const threshold = draft === undefined ? diskImageThreshold :
-    Math.max(0, Math.floor((LARGE_FILE_RECOVERY_CHARS - draft.length - LARGE_FILE_PAGE_BYTES) / 4) * 3)
+  const threshold = mediaThreshold(tab?.largeFileEdits, diskImageThreshold)
   const documentPath = tab?.pathname
   try {
     return await embedImage(image, documentPath, threshold)

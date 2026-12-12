@@ -5,9 +5,12 @@ import { clipboardImagePath } from './clipboard'
 import { encodeDirnameForUrl, localPathToFileUrl } from './fileUrl'
 import { resolveLocalLinkHref } from './resolveLinkHref'
 import { toDataUrl } from './embedImage'
-import type { VideoAttachments } from './videoAttachments'
-import { diskVideoUrl } from './videoAttachments'
+import { base64Chunks, blobChunks, mediaThreshold, stageMedia } from './mediaTransfer'
+import { diskVideoUrl, documentVideos } from './videoAttachments'
 import { diskVideoInfo, diskVideoThreshold } from '@shared/diskVideo'
+import type { IFileState } from '@shared/types/files'
+
+type VideoDocument = Pick<IFileState, 'id' | 'pathname' | 'isPendingCreation' | 'largeFileEdits'>
 
 export const isVideoData = (src: string) =>
   !!diskVideoInfo(src) || /^data:video\/[\w.+-]+(?:;[\w-]+=[\w.+-]+)*;base64,[a-z\d+/]+={0,2}$/i.test(src)
@@ -52,23 +55,27 @@ export async function videoData(input: File | string) {
   return toDataUrl(await videoFile(input), 'video')
 }
 
-export async function embedVideo(input: File | string) {
+export async function embedVideo(input: File | string, draft?: string) {
+  const threshold = mediaThreshold(draft, diskVideoThreshold)
   if (typeof input === 'string') {
-    if (/^(?:https?:|data:)/i.test(input)) return videoData(input)
+    if (isVideoData(input)) {
+      const start = input.indexOf(',') + 1
+      if (diskVideoInfo(input) || input.length - start < Math.ceil(threshold / 3) * 4) return input
+      const mime = input.slice(5, input.indexOf(';')).toLowerCase()
+      return stageMedia('mt::media::stage-video', mime, base64Chunks(input, start))
+    }
     const path = input.startsWith('file:') ? clipboardImagePath(input) : input
     if (window.path.isAbsolute(path)) {
       const { size } = await window.fileUtils.stat(path)
-      if (size >= diskVideoThreshold) return window.electron.ipcRenderer.invoke('mt::video::embed-file', path)
+      if (size >= threshold) return window.electron.ipcRenderer.invoke('mt::video::embed-file', path)
     }
-  } else if (input.size >= diskVideoThreshold) {
+  } else if (input.size >= threshold) {
     const path = window.electron.webUtils.getPathForFile(input)
-    if (path) return window.electron.ipcRenderer.invoke('mt::video::embed-file', path)
+    if (path && videoMime(path)) return window.electron.ipcRenderer.invoke('mt::video::embed-file', path)
   }
-  return videoData(input)
-}
-
-export function savedVideoDocument(tab?: { pathname?: string | null; isPendingCreation?: boolean } | null) {
-  return tab?.isPendingCreation ? undefined : tab?.pathname
+  const file = await videoFile(input)
+  if (file.size >= threshold) return stageMedia('mt::media::stage-video', file.type.split(';')[0], blobChunks(file))
+  return toDataUrl(file, 'video')
 }
 
 function fileReference(path: string, documentPath?: string | null) {
@@ -83,9 +90,10 @@ function fileReference(path: string, documentPath?: string | null) {
 export async function videoSource(
   input: File | string,
   embed: boolean,
-  documentPath?: string | null
+  tab?: VideoDocument | null
 ) {
-  if (embed) return embedVideo(input)
+  if (embed) return embedVideo(input, tab?.largeFileEdits)
+  const documentPath = tab?.isPendingCreation ? undefined : tab?.pathname
   if (typeof input === 'string' && /^https?:\/\//i.test(input)) return input
   let path =
     typeof input === 'string'
@@ -112,8 +120,9 @@ export async function videoSource(
   return fileReference(path.startsWith('file:') ? clipboardImagePath(path) : path, documentPath)
 }
 
-export async function videoMarkdown(input: File | string, documentPath?: string | null, videos?: VideoAttachments | null) {
-  const src = await videoSource(input, usePreferencesStore().embedVideos, documentPath)
+export async function videoMarkdown(input: File | string, tab?: VideoDocument | null) {
+  const videos = tab && documentVideos(tab.id)
+  const src = await videoSource(input, usePreferencesStore().embedVideos, tab)
   if (!src) return ''
   let name = ''
   if (typeof input !== 'string') name = input.name

@@ -55,7 +55,7 @@ import { embedTransferredImage, readClipboardImage } from '@/util/embedImage'
 import { readPasteText } from '@/services/documentWarning'
 import { embedDocumentImages } from '@/services/pastedImages'
 import { videoFromTransfer } from '@muyajs/core'
-import { pickVideo, savedVideoDocument, videoMarkdown } from '@/util/video'
+import { pickVideo, videoMarkdown } from '@/util/video'
 import { documentVideos } from '@/util/videoAttachments'
 import notice from '@/services/notification'
 import { adjustCursor, isWindows } from '../../util'
@@ -243,11 +243,10 @@ function insertSidebarImage(src: unknown) {
 }
 
 function insertVideo(input: File | string | Promise<string>, position?: CodeMirror.Position) {
-  const path = savedVideoDocument(currentTab.value)
-  const videos = currentTab.value && documentVideos(currentTab.value.id)
+  const tab = currentTab.value
   return insertMarkup(async() => {
     const file = await input
-    return file ? videoMarkdown(file, path, videos) : ''
+    return file ? videoMarkdown(file, tab) : ''
   }, position, 'video.invalid')
 }
 

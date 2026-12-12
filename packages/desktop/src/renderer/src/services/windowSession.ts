@@ -278,6 +278,7 @@ class WindowSession {
       document.id
     )
     if (document.largeFile) {
+      documentVideos(document.id).pageBacked = true
       file.largeFileEdits = markdown
       if (document.content.kind === 'disk' && document.content.baseline.exists) {
         file.largeFileVersion = document.content.baseline.fileVersion
@@ -678,6 +679,7 @@ class WindowSession {
       if (buffered) {
         // The synchronous mount watcher makes the editor inert if both buffer flags are absent, even briefly.
         file.bufferedMemory = true
+        documentVideos(file.id).pageBacked = false
         file.largeFileEdits = undefined
         if (keepPages) {
           if (!file.bufferedDocumentComplete) file.wordCount = documentVideos(file.id).wordCount(result.savedMarkdown)

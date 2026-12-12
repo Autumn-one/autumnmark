@@ -4,6 +4,7 @@
 - Right-click a blank area of the editor or a document tab, or open the image status button in the lower-right corner, to convert media in just that document. The shortcut to embed all linked images is still available.
 - Drop images into the space after the last paragraph. AutumnMark also recognizes image files by extension when the operating system omits the image type.
 - Keep the picture, caret, scroll position and undo history in place when a long note is first saved with compact images.
+- Preserve the original video data when saving a document after dragging, pasting or embedding a video. Large pasted videos can also be recovered with an unsaved draft.
 
 ## AutumnMark 0.28.0
 

@@ -15,9 +15,9 @@ import { loadMarkdownFile, readMarkdownSource, writeMarkdownFile } from '../file
 import { applyMarkdownEdits, type MarkdownEdit } from '@shared/markdownEdits'
 import { listMediaDocuments, mediaFileKey } from '../filesystem/mediaDocuments'
 import { isDrawingPath } from '@shared/drawing'
-import type { DiskImageReadRequest, DiskImageRequest } from '@shared/types/ipc'
+import type { DiskImageReadRequest, MediaUploadRequest } from '@shared/types/ipc'
 import { importDiskImage, resolveDiskImage } from '../filesystem/diskImage'
-import { copyImageBase64, readImageChunk, saveDiskImage, stageImage } from './diskImage'
+import { copyImageBase64, readImageChunk, saveDiskImage, stageMedia } from './diskImage'
 import { downloadImage } from './downloadImage'
 import { saveConvertedImage } from '../filesystem/mediaCopies'
 import type { DocumentChatProjectionOptions } from '@shared/documentChat'
@@ -61,7 +61,8 @@ export const registerFsHandlers = (operations?: FileOperations): void => {
     if (/^https?:\/\//i.test(pathname)) return downloadImage(pathname)
     return importDiskImage(pathname)
   })
-  ipcMain.handle('mt::media::stage-image', (event, request: DiskImageRequest) => stageImage(event.sender, request))
+  ipcMain.handle('mt::media::stage-image', (event, request: MediaUploadRequest) => stageMedia(event.sender, 'image', request))
+  ipcMain.handle('mt::media::stage-video', (event, request: MediaUploadRequest) => stageMedia(event.sender, 'video', request))
   ipcMain.handle('mt::media::read-image', (event, request: DiskImageReadRequest) => readImageChunk(event.sender, request))
   ipcMain.handle('mt::media::resolve-image', (_event, src: string) => resolveDiskImage(src))
   ipcMain.handle('mt::media::save-image', (_event, src: string, target: string, mode: 'file' | 'asset') => saveDiskImage(src, target, mode))

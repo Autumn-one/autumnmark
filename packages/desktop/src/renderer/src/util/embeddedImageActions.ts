@@ -12,7 +12,6 @@ import {
   videoSource,
   videoPlaybackUrl,
   videoTransferSource,
-  savedVideoDocument,
   isVideoData,
   validateVideo
 } from './video'
@@ -49,7 +48,7 @@ export async function validatedSource(input: string | File, kind?: 'video', expe
     const src = await videoSource(
       input,
       isVideoData(expected) || usePreferencesStore().embedVideos,
-      savedVideoDocument(useEditorStore().currentFile)
+      useEditorStore().currentFile
     )
     if (src) await validateVideo(src)
     return src.replace(/&(?!(?:amp|quot|lt|gt);)/g, '&amp;').replace(/"/g, '&quot;')
@@ -276,7 +275,7 @@ export async function showImageMenu(
         enabled: !image.readOnly,
         click: action(async() => {
           if (video && !isVideoData(image.src)) {
-            const data = await embedVideo(videoPlaybackUrl(image.src))
+            const data = await embedVideo(videoPlaybackUrl(image.src), useEditorStore().currentFile?.largeFileEdits)
             if (current()) image.apply(data)
           } else await convertImage(image, current)
         })

@@ -8,7 +8,7 @@ import type { WebContents } from 'electron'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { diskImageDirectory, diskImageInfo, diskImageReferences, diskImageThreshold } from '@shared/diskImage'
 import { cleanDiskImagesOnStartup, importDiskImage, readDiskImage, storeDiskImage } from 'main_renderer/filesystem/diskImage'
-import { compactImageSource, copyCompactImage, copyImageBase64, readImageChunk, saveDiskImage, stageImage } from 'main_renderer/ipc/diskImage'
+import { compactImageSource, copyCompactImage, copyImageBase64, readImageChunk, saveDiskImage, stageMedia } from 'main_renderer/ipc/diskImage'
 import { encodeCompactImage } from 'main_renderer/filesystem/compactImage/codec'
 import { registerEmbeddedImageDrag } from 'main_renderer/ipc/embeddedImageDrag'
 
@@ -148,7 +148,7 @@ it('ties image read sessions to a renderer and closes them on cancellation and r
   const part = await readImageChunk(owner, { op: 'begin', src })
   if (!part) throw new Error('Expected a first chunk')
   await expect(readImageChunk(sender(), { op: 'next', id: part.id })).rejects.toThrow()
-  await expect(stageImage(owner, { op: 'cancel', id: part.id })).rejects.toThrow()
+  await expect(stageMedia(owner, 'image', { op: 'cancel', id: part.id })).rejects.toThrow()
   await readImageChunk(owner, { op: 'cancel', id: part.id })
   await expect(readImageChunk(owner, { op: 'next', id: part.id })).rejects.toThrow()
   const existing = await readImageChunk(owner, { op: 'begin', src })
@@ -171,13 +171,13 @@ it('cleans up incomplete streams, empty images and failed imports', async() => {
 it('isolates Blob uploads by WebContents and copies only verified, portable Base64', async() => {
   const owner = sender()
   const other = sender()
-  const id = await stageImage(owner, { op: 'begin', mime: 'image/avif' })
+  const id = await stageMedia(owner, 'image', { op: 'begin', mime: 'image/avif' })
   const bytes = Buffer.alloc(768 * 1024 + 11, 45)
-  await stageImage(owner, { op: 'append', id, bytes: bytes.subarray(0, 5) })
-  await expect(stageImage(other, { op: 'finish', id })).rejects.toThrow()
-  await stageImage(owner, { op: 'append', id, bytes: bytes.subarray(5) })
-  const src = await stageImage(owner, { op: 'finish', id })
-  await expect(stageImage(owner, { op: 'finish', id })).rejects.toThrow()
+  await stageMedia(owner, 'image', { op: 'append', id, bytes: bytes.subarray(0, 5) })
+  await expect(stageMedia(other, 'image', { op: 'finish', id })).rejects.toThrow()
+  await stageMedia(owner, 'image', { op: 'append', id, bytes: bytes.subarray(5) })
+  const src = await stageMedia(owner, 'image', { op: 'finish', id })
+  await expect(stageMedia(owner, 'image', { op: 'finish', id })).rejects.toThrow()
   expect((await collect(src)).equals(bytes)).toBe(true)
   expect(await copyImageBase64(src)).toBe(true)
   expect(writeText.mock.calls[0][0] === 'data:image/avif;base64,' + bytes.toString('base64')).toBe(true)
@@ -185,15 +185,15 @@ it('isolates Blob uploads by WebContents and copies only verified, portable Base
 
 it('disposes partial uploads on cancellation, invalid requests and renderer exit', async() => {
   const owner = sender()
-  await expect(stageImage(owner, { op: 'begin', mime: 'video/mp4' })).rejects.toThrow()
-  const cancelled = await stageImage(owner, { op: 'begin', mime: 'image/png' })
-  await stageImage(owner, { op: 'cancel', id: cancelled })
-  const invalid = await stageImage(owner, { op: 'begin', mime: 'image/png' })
-  await expect(stageImage(owner, { op: 'append', id: invalid, bytes: {} as Uint8Array })).rejects.toThrow()
+  await expect(stageMedia(owner, 'image', { op: 'begin', mime: 'video/mp4' })).rejects.toThrow()
+  const cancelled = await stageMedia(owner, 'image', { op: 'begin', mime: 'image/png' })
+  await stageMedia(owner, 'image', { op: 'cancel', id: cancelled })
+  const invalid = await stageMedia(owner, 'image', { op: 'begin', mime: 'image/png' })
+  await expect(stageMedia(owner, 'image', { op: 'append', id: invalid, bytes: {} as Uint8Array })).rejects.toThrow()
   expect(await readdir(folder)).toEqual([])
-  const interrupted = await stageImage(owner, { op: 'begin', mime: 'image/png' })
+  const interrupted = await stageMedia(owner, 'image', { op: 'begin', mime: 'image/png' })
   owner.emit('render-process-gone')
-  await expect(stageImage(owner, { op: 'finish', id: interrupted })).rejects.toThrow()
+  await expect(stageMedia(owner, 'image', { op: 'finish', id: interrupted })).rejects.toThrow()
   await expect.poll(() => readdir(folder)).toEqual([])
 })
 

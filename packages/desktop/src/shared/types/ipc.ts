@@ -34,7 +34,7 @@ export interface ClipboardImageWriteOptions {
 
 export type ClipboardImageInput = string | { mime: string; data: Uint8Array } | null
 
-export type DiskImageRequest =
+export type MediaUploadRequest =
   | { op: 'begin'; mime: string }
   | { op: 'append'; id: string; bytes: Uint8Array }
   | { op: 'finish' | 'cancel'; id: string }
@@ -145,7 +145,8 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::media::inspect-images': { args: [pathname: string]; ret: { compact: number; base64: number; hash: string } }
   'mt::media::convert-images': { args: [pathname: string, format: 'compact' | 'base64', hash: string]; ret: 'saved' | 'changed' | 'unchanged' }
   'mt::media::import-image': { args: [pathname: string]; ret: string }
-  'mt::media::stage-image': { args: [request: DiskImageRequest]; ret: string }
+  'mt::media::stage-image': { args: [request: MediaUploadRequest]; ret: string }
+  'mt::media::stage-video': { args: [request: MediaUploadRequest]; ret: string }
   'mt::media::read-image': { args: [request: DiskImageReadRequest]; ret: { id: string; bytes: Uint8Array } | null }
   'mt::media::resolve-image': { args: [src: string]; ret: string }
   'mt::media::save-image': { args: [src: string, target: string, mode: 'file' | 'asset']; ret: string }

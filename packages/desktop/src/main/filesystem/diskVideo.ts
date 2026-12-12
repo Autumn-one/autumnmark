@@ -55,7 +55,7 @@ async function stageVideo(mime: string) {
   const hash = createHash('sha256')
   let size = 0
   return {
-    async append(bytes: Buffer) {
+    async append(bytes: Uint8Array) {
       await file.writeFile(bytes)
       hash.update(bytes)
       size += bytes.length
@@ -95,16 +95,27 @@ export async function cacheVideo(input: AsyncIterable<Buffer>, mime: string, exp
   }
 }
 
-export async function importDiskVideo(pathname: string) {
-  const mime = videoMime(pathname)
-  if (!mime) throw new Error('Unsupported video file')
+export async function beginDiskVideo(mime: string) {
+  if (typeof mime !== 'string' || !/^video\/[\w.+-]{1,64}$/.test(mime)) throw new Error('Unsupported video file')
   const video = await stageVideo(mime)
+  return {
+    append: video.append,
+    dispose: video.dispose,
+    async finish() {
+      const { size, marker } = await video.finish()
+      if (!size) throw new Error('Empty video file')
+      return `data:${mime};am-size=${size};base64,${marker}`
+    }
+  }
+}
+
+export async function importDiskVideo(pathname: string) {
+  const video = await beginDiskVideo(videoMime(pathname))
   try {
     for await (const bytes of createReadStream(pathname, { highWaterMark: chunkSize })) {
       await video.append(bytes)
     }
-    const { size, marker } = await video.finish()
-    return `data:${mime};am-size=${size};base64,${marker}`
+    return await video.finish()
   } finally {
     await video.dispose()
   }

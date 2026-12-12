@@ -171,7 +171,7 @@ import { embedImage, embedTransferredImage } from '@/util/embedImage'
 import { diskImageFile, diskImageUrl, materializeCompactImages, resolveDiskImagePreview } from '@/util/diskImage'
 import { reportImageError } from '@/util/embeddedImageActions'
 import { embedDocumentImages, embedLinkedImage } from '@/services/pastedImages'
-import { pickVideo, savedVideoDocument, videoMarkdown } from '@/util/video'
+import { pickVideo, videoMarkdown } from '@/util/video'
 import { documentVideos } from '@/util/videoAttachments'
 import type { IEmbeddedImageEdit, IUpdateEmbeddedDrawingParams } from '@muyajs/core'
 import { getCssForOptions, type PdfCssOptions } from '@/util/pdf'
@@ -2303,9 +2303,8 @@ const handleInlineFormat = (type: unknown) => {
   const muya = editor.value
   if (!muya || muya.isReadOnly) return
   if (type === 'video') {
-    const path = savedVideoDocument(currentFile.value)
-    const videos = currentFile.value && documentVideos(currentFile.value.id)
-    void muya.editor.clipboard.insertVideo(pickVideo().then(file => file ? videoMarkdown(file, path, videos) : ''))
+    const tab = currentFile.value
+    void muya.editor.clipboard.insertVideo(pickVideo().then(file => file ? videoMarkdown(file, tab) : ''))
     return
   }
   muya.format(type as string)
@@ -2908,7 +2907,7 @@ onMounted(() => {
       }
     },
     beforeImageDrop,
-    importVideo: input => videoMarkdown(input, savedVideoDocument(currentFile.value), currentFile.value && documentVideos(currentFile.value.id)),
+    importVideo: input => videoMarkdown(input, currentFile.value),
     videoAttachments: {
       compact: (text, id) => {
         const targetId = id ?? currentFile.value?.id

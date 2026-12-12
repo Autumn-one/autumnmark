@@ -111,7 +111,8 @@ async function readMedia(media: Media, doc: MediaDocument) {
         return await embedImage(file, path)
       }
       if (media.kind === 'image') return await embedLinkedImage(media.src, path)
-      return await embedVideo(absolute ? src : window.path.resolve(window.path.dirname(path), src))
+      const draft = 'tabId' in doc.origin ? openAlias([doc.pathname], doc.origin.tabId).largeFileEdits : undefined
+      return await embedVideo(absolute ? src : window.path.resolve(window.path.dirname(path), src), draft)
     } catch (error) {
       if (index === paths.length - 1) throw error
     }
