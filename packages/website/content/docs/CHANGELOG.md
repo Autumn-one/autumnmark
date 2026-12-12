@@ -1,3 +1,9 @@
+## AutumnMark 0.29.1
+
+- Follow the text as you drag the scrollbar through a large document. Changing direction or releasing the scrollbar takes you to the latest position.
+- Scroll smoothly within long paragraphs and through the final screen of a document. Source and split views also keep the latest position while new content loads.
+- Cancel a slow jump even when the target paragraph is already visible and the editor is still loading the rest of the screen.
+
 ## AutumnMark 0.29.0
 
 - Choose **Batch convert images and videos** in the sidebar to embed linked media, switch embedded images between Base64 and compact storage, or convert still images to PNG, JPEG or WebP. Review the affected files and media counts before confirming.
