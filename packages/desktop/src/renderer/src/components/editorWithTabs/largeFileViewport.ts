@@ -4,12 +4,14 @@ import { ReferenceDefinitionIndex } from '@muyajs/core/inline/referenceDefinitio
 import { buildRegexValue } from '@muyajs/core/utils/search'
 import { MarkdownParserWorker } from '@/services/markdownParserWorker'
 import { BufferedDocumentSearch, type DocumentSearchStatus } from '@/services/documentSearch'
+import { SearchProjectionCache } from '@/services/searchProjectionCache'
+import type { RipgrepTextMatch } from '@shared/ripgrep'
 import { BufferedOutlineReader } from '@/services/bufferedOutline'
 import type { BufferedOutlineHeading, BufferedOutlineStatus, BufferedOutlineTitle } from '@shared/bufferedOutline'
 import type { BufferedReplaceRequest, BufferedReplaceResponse } from '@/services/bufferedReplace.worker'
 import type { DocumentSearchOptions } from '@shared/documentSearch'
 import {
-  BUFFERED_PAGE_END, LARGE_FILE_CLIPBOARD_MAX_UNITS, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_SCAN_PAGES,
+  BUFFERED_PAGE_END, LARGE_FILE_CLIPBOARD_MAX_UNITS, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_SCAN_PAGES, LARGE_FILE_SEARCH_CHARS,
   bufferedDraftLengthLimit, type BufferedEditRequest, type BufferedEditResult, type BufferedMarkdownContext, type BufferedReferenceLookup, type BufferedSaveProjection,
   type BufferedTextPosition, type BufferedTextRange,
   type LargeFileDraft, type LargeFilePage
@@ -25,10 +27,11 @@ import {
   applyRenderedRangeEdits, applyRenderedWindowEdits, excludeSyntheticFenceLines, excludeSyntheticListParent, excludeSyntheticTableHeader,
   findRow, getOrderedListStart, getViewportReferenceLabels, hasFencedBoundary, includeReadingPage, limitFencedViewportRows, limitListViewportItems, limitParagraphViewport,
   limitTableViewportRows, listVisibleItems, normalizePageText, pageTextEdit, visibleFenceText, withOrderedListStart,
-  extendMeasuredRange, selectMarkdownViewport, sourceOffsetsWithoutPrefix, tableRowOffsets, viewportFolds,
+  extendMeasuredRange, selectMarkdownViewport, sourceOffsetsWithoutPrefix, tableRowOffsets, viewportFolds, viewportTextOffsets,
   type MarkdownViewportRange, type ParagraphSpans, type ScrollEdge, type ViewportRowOffsets
 } from './largeFileText'
 import { MemoryMarkdownBuffer } from './memoryMarkdownBuffer'
+import { changedTableCell, projectedOffset, renderedTextChanges, type RenderedCellEdit } from './renderedTextChanges'
 import { firstBlockBelow, measureScrollBuffer, viewportBlocks } from './viewportBlocks'
 import {
   applyHistoryBasis, historyBasisOffset, rebaseMemoryPageHistory, rebaseSavedPageHistory,
@@ -254,16 +257,6 @@ function wheelCanReachEditor(event: WheelEvent, container: HTMLElement, directio
   return false
 }
 
-function projectOffset(before: string, after: string, offset: number, end = false): number {
-  let shift = 0
-  for (const edit of textChanges(before, after)) {
-    if (offset < edit.start || !end && offset === edit.start) break
-    if (offset < edit.end) return edit.start + shift + (end ? edit.text.length : 0)
-    shift += edit.text.length - (edit.end - edit.start)
-  }
-  return offset + shift
-}
-
 function textCursor(text: string, offset: number) {
   const before = text.slice(0, offset).split('\n')
   return { line: before.length - 1, ch: before.at(-1)?.length ?? 0 }
@@ -335,6 +328,9 @@ export class LargeFileViewport {
   private _source = false
   private _sourceRevision = 0
   private _viewportRevision = 0
+  private _folderJump = 0
+  private _lastInputAt = -Infinity
+  private _scrollRetry: ReturnType<typeof setTimeout> | undefined
   private _opening?: Promise<boolean>
   private _sourceAnchor: Anchor | undefined
   private _sourceSelection: SourceSelection | undefined
@@ -709,6 +705,8 @@ export class LargeFileViewport {
     this._sourceAnchor = undefined
     this._sourceRevision = 0
     this._viewportRevision = 0
+    this._cancelScrollRetry()
+    this._lastInputAt = -Infinity
     this._opening = undefined
     this._sourceSelection = undefined
     this._renderedBeforeSource = undefined
@@ -921,10 +919,7 @@ export class LargeFileViewport {
       : !!this.port.editor()?.hasFocus()
     const followingEnd = this._atEnd && !!this._endLayout
     const cursor = enteringSource ? this.port.editor()?.getCursorOffset() : undefined
-    const renderedAnchor = cursor?.anchor && this._renderedPosition(cursor.anchor)
-    const renderedFocus = cursor?.focus && this._renderedPosition(cursor.focus)
-    const renderedSelection = renderedAnchor && renderedFocus
-      ? { anchor: renderedAnchor, focus: renderedFocus } : undefined
+    const renderedSelection = this._renderedSelection(cursor)
     const previousView = this._renderedBeforeSource
     const saved = !source && previousView?.epoch === this._epoch && previousView.patches === this._patches
       ? previousView : undefined
@@ -1186,7 +1181,10 @@ export class LargeFileViewport {
     }
   }
 
-  cancelFind(): void {
+  private readonly _searchProjection = new SearchProjectionCache()
+
+  cancelFind(keepProjection = false): void {
+    if (!keepProjection) this._searchProjection.clear()
     this._search?.close()
     this._search = undefined
     this._searchRequest = undefined
@@ -1199,7 +1197,7 @@ export class LargeFileViewport {
     const current = this._searchRequest?.options
     if (current?.query === options.query && current.caseSensitive === options.caseSensitive &&
       current.wholeWord === options.wholeWord && current.regexp === options.regexp) return
-    this.cancelFind()
+    this.cancelFind(true)
     if (!options.query || !this._file) return
     this._searchRequest = { options, select }
     this.port.searching(this._file, { index: -1, count: 0, scanning: true })
@@ -1215,6 +1213,61 @@ export class LargeFileViewport {
     this._search?.jumpTo(index)
   }
 
+  /** Folder matches use editor UTF-16 columns. Long lines may cross several page boundaries. */
+  async revealFolderMatch(range: RipgrepTextMatch['range']): Promise<void> {
+    const file = this._file
+    if (!file) return
+    const jump = ++this._folderJump
+    const epoch = this._epoch
+    const patches = this._patches
+    const current = () => jump === this._folderJump && file === this._file && this._patches === patches
+    await this._opening
+    const first = this._pages[0]?.disk
+    if (!first || !current() || epoch !== this._epoch) return
+    let line = 0
+    let column = 0
+    const points: Anchor[] = []
+    try {
+      for (let index = 0; index < first.count;) {
+        const pages = this.complete ? this._pages.map(page => page.disk)
+          : await this._readScanPages(file.id, index, first, this._memory, this._snapshot)
+        if (!current() || epoch !== this._epoch) return
+        for (const page of pages) {
+          const edit = patches.get(page.index)
+          const text = normalizePageText(edit ? applyMarkdownEdits(page.text, [edit]) : page.text)
+          let offset = 0
+          while (offset <= text.length) {
+            const newline = text.indexOf('\n', offset)
+            const length = (newline < 0 ? text.length : newline) - offset
+            const [row, ch] = range[points.length]
+            if (row === line && ch >= column && ch <= column + length) {
+              points.push({ page: page.index, offset: offset + ch - column, inset: 72 })
+              if (points.length === 2) {
+                const [anchor, focus] = points
+                this.takeScrollControl()
+                this.dismissRange()
+                await this.goTo(anchor.page, 'top', true, 0, anchor, false, { selection: { anchor, focus }, isCurrent: current })
+                return
+              }
+              continue
+            }
+            if (newline < 0) {
+              column += length
+              break
+            }
+            if (line >= row) return
+            line++
+            column = 0
+            offset = newline + 1
+          }
+        }
+        index += pages.length
+      }
+    } catch (error) {
+      if (current()) this.port.error(error)
+    }
+  }
+
   cancelFindJump(): void {
     this._search?.cancelJump()
   }
@@ -1228,6 +1281,7 @@ export class LargeFileViewport {
   }
 
   private _refreshFind(): void {
+    this._searchProjection.clear()
     const options = this._searchRequest?.options
     if (!options || !this._file) return
     this.cancelFind()
@@ -1253,8 +1307,11 @@ export class LargeFileViewport {
         const edit = patches.get(index)
         return normalizePageText(edit ? applyMarkdownEdits(text, [edit]) : text)
       })
-    }, status => this.port.searching(file, status), async(range, match, signal) => {
-      const isCurrent = () => this._search === search && !signal.aborted
+    }, status => {
+      if (status.error && this._search === search) this.dismissRange(true)
+      this.port.searching(file, status)
+    }, async(range, match, signal) => {
+      const isCurrent = () => this._search === search && !signal.aborted && !search.failed
       if (!isCurrent()) return false
       const editor = this._source || document.activeElement?.closest('.search-bar') ? undefined : this.port.editor()
       this.takeScrollControl()
@@ -1273,6 +1330,23 @@ export class LargeFileViewport {
       this.port.searchRevealed(match)
       if (selection) editor?.setSelection(selection, { preventScroll: true })
       return true
+    }, async signal => {
+      if (memory) return memory.searchProjection(patches, signal)
+      const edits = this._serializePatches(file, patches, snapshot)
+      if (edits === undefined) throw new Error('The document draft exceeds the search limit')
+      return this._searchProjection.get({ documentId: file.id, version: first.version, snapshot, edits }, signal, async() => {
+        const request = crypto.randomUUID()
+        const cancel = () => { void ipc().invoke('mt::large-file::cancel-search-projection', file.id, request).catch(() => {}) }
+        signal.addEventListener('abort', cancel, { once: true })
+        try {
+          const projection = await ipc().invoke('mt::large-file::search-projection', file.id, edits, request)
+          signal.throwIfAborted()
+          if (!projection) throw new Error('Search projection was cancelled')
+          return projection
+        } finally {
+          signal.removeEventListener('abort', cancel)
+        }
+      })
     })
     this._search = search
     if (request.direction) search.navigate(request.direction)
@@ -1674,9 +1748,9 @@ export class LargeFileViewport {
 
   private _searchSelection(): BufferedTextRange | undefined {
     const cursor = this._source ? undefined : this.port.editor()?.getCursorOffset()
-    const anchor = this._source ? this._sourceSelection?.anchor : cursor?.anchor && this._renderedPosition(cursor.anchor)
-    const focus = this._source ? this._sourceSelection?.focus : cursor?.focus && this._renderedPosition(cursor.focus)
-    if (!anchor || !focus) return
+    const selection = this._source ? this._sourceSelection : this._renderedSelection(cursor)
+    if (!selection) return
+    const { anchor, focus } = selection
     return anchor.page < focus.page || anchor.page === focus.page && anchor.offset <= focus.offset
       ? { start: anchor, end: focus } : { start: focus, end: anchor }
   }
@@ -2292,7 +2366,7 @@ export class LargeFileViewport {
             limitTableViewportRows(
               limitFencedViewportRows(range, document.state, document.offsets, markdown, offset, fencePrefix, rows, this._source ? undefined : editor.options),
               document.state, document.offsets, markdown, offset, tablePrefix, rows, rowOffsets,
-              this._source ? undefined : { endsDocument: last === diskPages[0].count - 1 }
+              this._source ? undefined : { endsDocument: last === diskPages[0].count - 1 }, edge?.direction
             ),
             document.state, document.offsets, markdown, offset, rows, columns, () => {
               const context = outside({ first: 0, end: document.state.length, startOffset: 0, endOffset: markdown.length })
@@ -2557,15 +2631,12 @@ export class LargeFileViewport {
           lastBlock.meta.type === 'fenced' && marker?.[0] === (lastBlock.meta.fenceChar ?? '`') &&
           marker.length >= (lastBlock.meta.fenceLength ?? 3)
         const editableEnd = closesCode ? finalLineStart : sourceText.length
+        const offsets = this._viewportTextMap()
         const locate = (point: BufferedTextPosition) => {
           const offset = Math.max(0, this._sourceOffset(point) - range.startOffset)
           // The closing delimiter and the final Markdown newline have no editable caret position.
-          if (offset >= editableEnd) return 'end' as const
-          const lines = sourceText.slice(0, offset).split('\n')
-          return {
-            line: lines.length - 1 + Number(this._syntheticFence.opening) + (this._syntheticTable ? 2 : 0),
-            ch: lines.at(-1)?.length ?? 0
-          }
+          if (offset >= editableEnd && !this._syntheticFence.closing) return 'end' as const
+          return textCursor(this._renderedMarkdown(), offsets.renderedOffset(offset))
         }
         editor.domNode.focus({ preventScroll: true })
         editor.setCursorByOffset({ anchor: locate(restoredSelection.anchor), focus: locate(restoredSelection.focus) },
@@ -2765,6 +2836,11 @@ export class LargeFileViewport {
     if (!container || !this._file || this._source || this._scrollbarDriven || this._composition || this._file.largeFileSaving) return
     const pending = this._pendingWheel
     this._pendingWheel = undefined
+    if (!wheelDirection && !pending && performance.now() - this._lastInputAt < 250) {
+      this._lastScrollTop = container.scrollTop
+      this._scheduleEditedEdge(0)
+      return
+    }
     if (this._loading) {
       if (this._scrollLoadEpoch === this._epoch) {
         const handoff = this._wheelHandoff
@@ -2901,7 +2977,7 @@ export class LargeFileViewport {
   composition(active: boolean, text?: string): void {
     this._composition = active
     if (active) {
-      this._pendingWheel = undefined
+      this._beginEditing()
       this._wheelHandoff = undefined
       if (!this._file?.readOnly) this._compositionRange = this._documentRange
       return
@@ -3063,10 +3139,10 @@ export class LargeFileViewport {
     }
     const editor = this.port.editor()
     if (!editor) return
-    const source = this._sourceSlice()
+    const map = this._viewportTextMap()
     const baseline = this._renderedMarkdown()
     const endpoint = (offset: number, end = false) => {
-      const rendered = projectOffset(source, baseline, offset, end)
+      const rendered = map.renderedOffset(offset, end)
       if (rendered === 0) return 'start'
       if (rendered === baseline.length) return 'end'
       return textCursor(baseline, rendered)
@@ -3084,12 +3160,36 @@ export class LargeFileViewport {
   }
 
   private _renderedPosition(caret: { line: number; ch: number }): Anchor | undefined {
-    const baseline = this._renderedMarkdown()
-    const lines = baseline.split('\n')
-    let offset = caret.ch
-    for (let line = 0; line < caret.line; line++) offset += (lines[line]?.length ?? 0) + 1
-    const start = this._renderedRange?.startOffset ?? 0
-    return this._sourcePosition(start + projectOffset(baseline, this._sourceSlice(), offset), 0)
+    return this._viewportTextMap().documentPosition(caret)
+  }
+
+  private _renderedSelection(cursor: ReturnType<Muya['getCursorOffset']> | undefined, captured?: ReturnType<LargeFileViewport['_viewportTextMap']>): SourceSelection | undefined {
+    if (!cursor?.anchor || !cursor.focus) return
+    const map = captured ?? this._viewportTextMap()
+    const anchor = map.documentPosition(cursor.anchor)
+    const focus = cursor.anchor.line === cursor.focus.line && cursor.anchor.ch === cursor.focus.ch ? anchor : map.documentPosition(cursor.focus)
+    if (anchor && focus) return { anchor, focus }
+  }
+
+  private _viewportTextMap() {
+    const pages = this._pages
+    const origin = this._renderedRange?.startOffset ?? 0
+    const source = this._sourceSlice()
+    const rendered = this._renderedMarkdown()
+    const map = viewportTextOffsets(source, rendered, this._syntheticTable, this._syntheticList, this._syntheticFence)
+    return {
+      renderedOffset: map.renderedOffset,
+      documentPosition: (caret: { line: number; ch: number }) => {
+        let offset = 0
+        for (let line = 0; line < caret.line; line++) {
+          const newline = rendered.indexOf('\n', offset)
+          if (newline < 0) return
+          offset = newline + 1
+        }
+        const local = map.sourceOffset(offset + caret.ch)
+        if (local !== undefined) return this._sourcePosition(origin + local, 0, pages)
+      }
+    }
   }
 
   private _extendRange(end: boolean, page: number): void {
@@ -3171,7 +3271,8 @@ export class LargeFileViewport {
   }
 
   replaceAll(query: string, replacement: string, caseSensitive: boolean, wholeWord: boolean, regexp: boolean): Promise<boolean> {
-    if (this._source && !regexp) return this._editDocument({ kind: 'replace', query, replacement, caseSensitive, wholeWord }, true)
+    if (this._source && !regexp && query.length <= LARGE_FILE_SEARCH_CHARS)
+      return this._editDocument({ kind: 'replace', query, replacement, caseSensitive, wholeWord }, true)
     return this._editDocument(signal => this._prepareReplacement(query, replacement, caseSensitive, wholeWord, regexp, signal), true)
   }
 
@@ -3249,7 +3350,7 @@ export class LargeFileViewport {
     }
     try {
       await send({
-        type: 'begin', query, replacement, caseSensitive, wholeWord, regexp, crlf: file.lineEnding === 'crlf',
+        type: 'begin', query, replacement, caseSensitive, wholeWord, regexp, sourceMode: this._source, crlf: file.lineEnding === 'crlf',
         options: getMarkdownToStateOptions(editor.options)
       })
       let percent = 0
@@ -3532,7 +3633,7 @@ export class LargeFileViewport {
     return this._baseline
   }
 
-  edit(rendered: string): void {
+  edit(rendered: string, op?: unknown): void {
     if (this._source) return
     const baseline = this._renderedMarkdown()
     const edit = this._pointerEditing ? pageTextEdit(baseline, rendered) : undefined
@@ -3541,7 +3642,10 @@ export class LargeFileViewport {
       this._placeholder = rendered
       return
     }
-    this._edit(baseline, rendered)
+    const state = this.port.editor()?.editor.jsonState.rawState
+    const cell = state && changedTableCell(state, op)
+    if (cell && this._syntheticTable && Array.isArray(op) && op[0] === 0) cell.headerOmitted = true
+    this._edit(baseline, rendered, cell)
   }
 
   editSource(revision: number, markdown: string): void {
@@ -3550,7 +3654,50 @@ export class LargeFileViewport {
     this._edit(this._pages.map(page => page.normalized).join('').slice(range?.startOffset, range?.endOffset), markdown)
   }
 
-  private _edit(before: string, rendered: string): void {
+  private _cancelScrollRetry(): void {
+    if (this._scrollRetry !== undefined) clearTimeout(this._scrollRetry)
+    this._scrollRetry = undefined
+  }
+
+  private _scheduleEditedEdge(direction: number): void {
+    const editor = this.port.editor()
+    const page = editor?.editor.scrollPage
+    const block = editor?.editor.activeContentBlock?.outMostBlock
+    const range = this._renderedRange
+    if (this._source || this._composition || !page || !block || !range || !this._pages.length) return
+    const backward = block === page.firstChild && direction <= 0 && (range.startOffset > 0 || this._pages[0].disk.index > 0)
+    const last = this._pages[this._pages.length - 1].disk
+    const forward = block === page.lastChild && direction >= 0 && (range.endOffset < this._sourceLength() || last.index < last.count - 1)
+    if (!backward && !forward) return
+    const epoch = this._epoch
+    this._cancelScrollRetry()
+    this._scrollRetry = setTimeout(() => {
+      this._scrollRetry = undefined
+      if (epoch !== this._epoch || this._loading || this._composition || this._source || !editor.hasFocus() ||
+          block !== editor.editor.activeContentBlock?.outMostBlock) return
+      const viewport = editor.domNode
+      const margin = Math.min(120, viewport.clientHeight / 4)
+      const bottom = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop
+      if (forward && bottom <= margin && (!backward || bottom <= viewport.scrollTop)) this.onScroll(1)
+      else if (backward && viewport.scrollTop <= margin) this.onScroll(-1)
+    }, 250)
+  }
+
+  private _beginEditing(): void {
+    if (this._source) return
+    this._lastInputAt = performance.now()
+    this._cancelScrollRetry()
+    this._pendingWheel = undefined
+    if (this._loading && this._scrollLoadEpoch === this._epoch) {
+      this._epoch++
+      this._loading = false
+      this._scrollLoadEpoch = undefined
+      this._wheelHandoff = undefined
+      this._cancelContext()
+    }
+  }
+
+  private _edit(before: string, rendered: string, cell?: RenderedCellEdit): void {
     const file = this._file
     if (rendered === '\n' && this.complete && this._sourceLength() === 0) return
     if (!file || file.readOnly || file.largeFileSaving || file.bufferedHistoryRebasing || this._compositionRange ||
@@ -3571,8 +3718,8 @@ export class LargeFileViewport {
         }
         [original, edited] = excludeSyntheticFenceLines(original, edited, this._syntheticFence.opening, this._syntheticFence.closing)
       }
-      const rangeEdit = range ? applyRenderedRangeEdits(texts, original, edited, file.lineEnding === 'crlf', range) : undefined
-      const updated = rangeEdit?.pages ?? applyRenderedWindowEdits(texts, before, sourceText, file.lineEnding === 'crlf')
+      const rangeEdit = range ? applyRenderedRangeEdits(texts, original, edited, file.lineEnding === 'crlf', range, cell) : undefined
+      const updated = rangeEdit?.pages ?? applyRenderedWindowEdits(texts, before, sourceText, file.lineEnding === 'crlf', cell)
       if (updated.some(text => !text.isWellFormed())) throw new Error(this.port.editLimit())
       const next = new Map(this._patches)
       const changes: PatchChange[] = []
@@ -3599,6 +3746,7 @@ export class LargeFileViewport {
       if (changes.length) {
         this._positionsReusable = false
         this._mountedRoot = undefined
+        this._scheduleEditedEdge(0)
       }
     } catch (error) {
       this.port.error(error)
@@ -3677,7 +3825,7 @@ export class LargeFileViewport {
     if (!page) return
     const patch = patches.get(anchor.page)
     const next = normalizePageText(patch ? applyMarkdownEdits(page.disk.text, [patch]) : page.disk.text)
-    return { ...anchor, offset: projectOffset(page.normalized, next, anchor.offset) }
+    return { ...anchor, offset: projectedOffset(renderedTextChanges(page.normalized, next), anchor.offset) }
   }
 
   undo(redo = false): void {

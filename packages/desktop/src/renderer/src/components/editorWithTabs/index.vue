@@ -177,7 +177,10 @@
           @keydown="scrollbarKeydown"
           @wheel.prevent="scrollbarWheel"
         >
-          <div class="large-file-scroll-thumb" :style="{ top: `calc(${scrollProgress} * (100% - var(--scroll-thumb-height)))` }" />
+          <div
+            class="large-file-scroll-thumb"
+            :style="{ transform: `translateY(calc(${scrollProgress} * (100cqh - 100%)))` }"
+          />
         </div>
       </div>
       <div
@@ -331,6 +334,7 @@ const bufferedOpening = computed(() => largeFile.value?.id !== mountedBufferedId
 const scrollProgress = ref(0)
 let scrollbarDrag: { pointer: number; offset: number } | undefined
 let appliedScrollbarTop: number | undefined
+let scrollbarTravel = 0
 let pendingOpenSeek: number | undefined
 watch(() => largeFile.value?.id, id => {
   scrollProgress.value = 0
@@ -347,9 +351,18 @@ watch(() => largeFile.value?.id, id => {
 watch(() => props.sourceCode, () => {
   if (largeFile.value) mountedBufferedId.value = undefined
 })
-watch(largeFileScrollbar, bar => {
+watch(largeFileScrollbar, (bar, _previous, onCleanup) => {
   appliedScrollbarTop = undefined
-  if (bar) positionLargeFileScrollbar(bar)
+  scrollbarTravel = 0
+  if (!bar) return
+  const measure = () => {
+    scrollbarTravel = bar.scrollHeight - bar.clientHeight
+    positionLargeFileScrollbar(bar)
+  }
+  measure()
+  const observer = new ResizeObserver(measure)
+  observer.observe(bar)
+  onCleanup(() => observer.disconnect())
 }, { flush: 'post' })
 
 function showLargeFileSource(view: LargeFileSourceWindow): void {
@@ -413,8 +426,8 @@ function showLargeFileSeeking(id: string, loading: boolean): void {
 }
 
 function positionLargeFileScrollbar(bar: HTMLElement): void {
-  const top = scrollProgress.value * (bar.scrollHeight - bar.clientHeight)
-  if (Math.abs(bar.scrollTop - top) < 1) return
+  const top = scrollProgress.value * scrollbarTravel
+  if (appliedScrollbarTop !== undefined && Math.abs(appliedScrollbarTop - top) < 1) return
   bar.scrollTop = top
   appliedScrollbarTop = bar.scrollTop
 }
@@ -422,10 +435,10 @@ function positionLargeFileScrollbar(bar: HTMLElement): void {
 function scrollLargeFile(event: Event): void {
   const bar = largeFileScrollbar.value
   if (!bar || event.currentTarget !== bar) return
-  if (appliedScrollbarTop !== undefined && Math.abs(bar.scrollTop - appliedScrollbarTop) < 1) return
-  appliedScrollbarTop = undefined
   const max = bar.scrollHeight - bar.clientHeight
   if (max <= 0) return
+  if (appliedScrollbarTop !== undefined && Math.abs(bar.scrollTop - Math.min(max, appliedScrollbarTop)) < 1) return
+  appliedScrollbarTop = undefined
   seekFromScrollbar(bar.scrollTop / max)
 }
 
@@ -890,6 +903,7 @@ watch([() => props.sourceCode, () => store.currentFile?.id, () => store.currentF
   height: 8000000px;
 }
 .large-file-scroll-control {
+  container-type: size;
   touch-action: none;
 }
 .large-file-scroll-control:focus-visible {
@@ -898,6 +912,7 @@ watch([() => props.sourceCode, () => store.currentFile?.id, () => store.currentF
 }
 .large-file-scroll-thumb {
   position: absolute;
+  top: 0;
   inset-inline: 0;
   height: var(--scroll-thumb-height);
   background: var(--editorColor30);

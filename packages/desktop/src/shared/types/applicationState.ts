@@ -1,3 +1,5 @@
+import type { SearchProjectionResult } from '../searchProjection'
+
 import type { ProjectRootsSnapshot } from './project'
 
 import type { PreferenceUpdateResult, UserPreferences, UserPreferencesPatch } from './preferences'
@@ -321,6 +323,7 @@ export type ManagedSaveResult =
     document: DocumentSnapshot
     savedMarkdown: string
     savedFormat: SaveFormatState
+    projectedRevision?: number
     metadataRevision: number
     bufferProjection?: BufferedSaveProjection
   }
@@ -335,6 +338,8 @@ export type RegisterUntitledResult =
 /** Request/response operations; the native sender determines window ownership. */
 export interface StateIpcInvokeChannels {
   'mt::large-file::pages': { args: [documentId: string, first: number, count: number, snapshot?: string]; ret: LargeFilePage[] }
+  'mt::large-file::search-projection': { args: [documentId: string, edits: string, request: string]; ret: SearchProjectionResult | null }
+  'mt::large-file::cancel-search-projection': { args: [documentId: string, request: string]; ret: void }
   'mt::large-file::window': { args: [documentId: string, page: number, snapshot?: string]; ret: LargeFilePage[] }
   'mt::large-file::context': {
     args: [documentId: string, edits: string, first: number, last: number, labels: string[], request: number,

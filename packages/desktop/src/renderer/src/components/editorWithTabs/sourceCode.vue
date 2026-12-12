@@ -51,7 +51,7 @@ import codeMirror, { setCursorAtFirstLine, setTextDirection } from '../../codeMi
 import { embeddedImageDestination, findPastedImageSources, getClipboardImageFile, imageDocumentMarkdown, standaloneImageSource, imageToMarkdown } from '@muyajs/core'
 import type { IEmbeddedImageEdit } from '@muyajs/core'
 import { installEmbeddedImages } from '../../codeMirror/embeddedImages'
-import { embedImage, readClipboardImage } from '@/util/embedImage'
+import { embedTransferredImage, readClipboardImage } from '@/util/embedImage'
 import { readPasteText } from '@/services/documentWarning'
 import { embedDocumentImages } from '@/services/pastedImages'
 import { videoFromTransfer } from '@muyajs/core'
@@ -201,9 +201,9 @@ function runFormatToolbarAction(action: ToolbarAction): void {
   if (cm) sourceToolbar.apply(cm, sourceToolbarOptions.value, formattingBounds(), action)
 }
 
-function transferredImage(data: DataTransfer | null): File | string | null | undefined {
+function transferredImage(data: DataTransfer | null, bitmap: File | null): File | string | null | undefined {
   if (!data) return
-  return standaloneImageSource(data.getData('text/html'), data.getData('text/uri-list') || data.getData('text/plain')) ?? getClipboardImageFile(data)
+  return standaloneImageSource(data.getData('text/html'), data.getData('text/uri-list') || data.getData('text/plain')) ?? bitmap
 }
 
 async function insertMarkup(load: () => Promise<string>, position?: CodeMirror.Position, errorKey = 'embeddedImage.invalid') {
@@ -228,13 +228,18 @@ async function insertMarkup(load: () => Promise<string>, position?: CodeMirror.P
   }
 }
 
-function insertEmbeddedImage(image: File | string, position?: CodeMirror.Position) {
+function insertEmbeddedImage(image: File | string, position?: CodeMirror.Position, fallbackBitmap?: File) {
   const path = currentTab.value?.pathname
   return insertMarkup(async() => {
-    const src = await embedImage(image, path)
+    const src = await embedTransferredImage(image, path, fallbackBitmap)
     const alt = typeof image === 'string' ? '' : image.name.replace(/[\\[\]]/g, '\\$&')
     return imageToMarkdown({ src, alt })
   }, position)
+}
+
+function insertSidebarImage(src: unknown) {
+  if (sourceCode.value && typeof src === 'string' && currentTab.value && !currentTab.value.readOnly)
+    void insertMarkup(async() => imageToMarkdown({ src, alt: '' }))
 }
 
 function insertVideo(input: File | string | Promise<string>, position?: CodeMirror.Position) {
@@ -324,33 +329,35 @@ function pasteEmbeddedImage(event: ClipboardEvent) {
     void insertVideo(video)
     return
   }
-  if (preferencesStore.imageInsertAction !== 'embed') return
+  if (!preferencesStore.shouldEmbedImages) return
   const transfer = event.clipboardData
+  const bitmap = getClipboardImageFile(transfer)
   const markdown = transfer && imageDocumentMarkdown(transfer.getData('text/plain'), transfer.getData('text/html'),
-    getClipboardImageFile(transfer), preferencesStore.bulletListMarker)
+    bitmap, preferencesStore.bulletListMarker)
   if (markdown) {
     event.preventDefault()
     event.stopPropagation()
     void pasteImageDocument(markdown)
     return
   }
-  const image = transferredImage(event.clipboardData)
+  const image = transferredImage(transfer, bitmap)
   if (!image) return
   event.preventDefault()
   event.stopPropagation()
-  void insertEmbeddedImage(image)
+  void insertEmbeddedImage(image, undefined, bitmap ?? undefined)
 }
 
 function dropEmbeddedImage(event: DragEvent) {
   if (!editor.value) return
   const video = videoFromTransfer(event.dataTransfer)
-  const image = preferencesStore.imageInsertAction === 'embed' ? transferredImage(event.dataTransfer) : null
+  const bitmap = preferencesStore.shouldEmbedImages ? getClipboardImageFile(event.dataTransfer) : null
+  const image = preferencesStore.shouldEmbedImages ? transferredImage(event.dataTransfer, bitmap) : null
   if (!video && !image) return
   event.preventDefault()
   event.stopPropagation()
   const position = editor.value.coordsChar({ left: event.clientX, top: event.clientY }, 'window')
   if (video) void insertVideo(video, position)
-  else if (image) void insertEmbeddedImage(image, position)
+  else if (image) void insertEmbeddedImage(image, position, bitmap ?? undefined)
 }
 
 const viewportRevision = () => loadedLargeFile?.viewportRevision
@@ -526,7 +533,7 @@ const showContextMenu = (event: MouseEvent): void => {
         const text = await readPasteText()
         if (text === null) return
         if (editor.value !== cm || tabId.value !== tab.id || viewDestroyed.value) return
-        if (preferencesStore.imageInsertAction === 'embed' && /!\[|<img\b/i.test(text)) {
+        if (preferencesStore.shouldEmbedImages && /!\[|<img\b/i.test(text)) {
           await pasteImageDocument(text)
           return
         }
@@ -536,7 +543,7 @@ const showContextMenu = (event: MouseEvent): void => {
           await insertVideo(video)
           return
         }
-        if (preferencesStore.imageInsertAction === 'embed') {
+        if (preferencesStore.shouldEmbedImages) {
           const image = await readClipboardImage().catch(() => undefined)
           if (editor.value !== cm || tabId.value !== tab.id || viewDestroyed.value) return
           if (image) {
@@ -1275,6 +1282,7 @@ onMounted(() => {
   bus.on('undo', handleUndo)
   bus.on('redo', handleRedo)
   bus.on('format', handleVideoFormat)
+  bus.on('insert-image', insertSidebarImage)
   bus.on('image-action', handleImageAction)
   bus.on('scroll-to-header', handleScrollToHeader)
   bus.on('begin-outline-move', beginOutlineMove)
@@ -1401,6 +1409,7 @@ onBeforeUnmount(() => {
   bus.off('undo', handleUndo)
   bus.off('redo', handleRedo)
   bus.off('format', handleVideoFormat)
+  bus.off('insert-image', insertSidebarImage)
   bus.off('image-action', handleImageAction)
   editorStore.SET_SELECTION_WORD_COUNT(null)
   lastSelectionKey = ''
@@ -1454,6 +1463,13 @@ onBeforeUnmount(() => {
 .source-code .CodeMirror-gutters {
   border-right: none;
   background-color: transparent;
+}
+.source-code .media-search-match {
+  outline: 2px solid var(--highlightColor);
+  outline-offset: 2px;
+}
+.source-code .media-search-active {
+  outline: 3px solid var(--themeColor);
 }
 .source-code .cm-searchMatch {
   background-color: var(--selectionColor);

@@ -1,3 +1,9 @@
+import {
+  StreamingMediaProjector, coversSearchMedia, safeSearchMatch, searchProjectedOffset, searchSourceOffset,
+  type ISearchMediaSpan
+} from '@muyajs/core/utils/searchMediaProjection'
+import { SEARCH_PROJECTION_MAX_SPANS } from './searchProjection'
+
 export interface DocumentSearchOptions {
   query: string
   caseSensitive: boolean
@@ -32,6 +38,7 @@ export interface DocumentSearchRequest {
     options: DocumentSearchOptions
     checkpoint: DocumentSearchCheckpoint
     target?: number
+    spans?: ISearchMediaSpan[]
   }
 }
 
@@ -44,7 +51,7 @@ function patternFor({ query, caseSensitive, wholeWord, regexp }: DocumentSearchO
   if (!regexp && caseSensitive && !wholeWord) return
   const source = regexp ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const pattern = wholeWord ? `\\b(?:${source})\\b` : source
-  const flags = caseSensitive ? 'g' : 'gi'
+  const flags = caseSensitive ? 'gd' : 'gid'
   try {
     return new RegExp(pattern, flags + 'u')
   } catch {
@@ -62,21 +69,46 @@ export class DocumentSearchScanner {
   private _tail = ''
   private _lineParts: string[] = []
   private _lineLength = 0
+  private readonly _projector: StreamingMediaProjector | undefined
+  private readonly _spans: ISearchMediaSpan[]
+  private readonly _sourceBase: number
+  private readonly _projectedBase: number
 
   constructor(
     private readonly _options: DocumentSearchOptions,
     checkpoint: DocumentSearchCheckpoint,
-    private readonly _target?: number
+    private readonly _target?: number,
+    spans?: ISearchMediaSpan[]
   ) {
     this._pattern = patternFor(_options)
     this._count = checkpoint.index
-    this._offset = checkpoint.context
+    // A restarted streaming projector uses local coordinates; snapshots retain document coordinates.
+    this._sourceBase = spans ? 0 : checkpoint.context
+    this._projectedBase = spans ? searchProjectedOffset(spans, checkpoint.context) : 0
+    this._spans = spans ?? []
+    this._projector = spans ? undefined : new StreamingMediaProjector()
+    this._offset = this._projectedBase
     this._minimum = checkpoint.start
   }
 
-  scan(text: string, final: boolean, origin?: number): DocumentSearchBatch {
+  scan(
+    text: string, final: boolean, origin?: number,
+    receive?: (start: number, end: number, match?: RegExpExecArray) => void
+  ): DocumentSearchBatch {
+    if (this._projector) {
+      const result = this._projector.push(text, final)
+      if (this._spans.length + result.spans.length > SEARCH_PROJECTION_MAX_SPANS)
+        throw new Error('Search media index exceeds the document limit')
+      for (const span of result.spans) this._spans.push(span)
+      text = result.text
+    }
     const batch: DocumentSearchBatch = { count: this._count, checkpoints: [] }
     const accept = (start: number, end: number, context: number, result?: RegExpExecArray): void => {
+      start = this._toSource(start)
+      end = this._toSource(end)
+      // Restart before all media so a fresh projector never resumes inside a data URL.
+      context = this._projector && this._spans.length ? 0 : this._toSource(context)
+      receive?.(start, end, result)
       const index = this._count++
       const first = !batch.first
       const selected = !batch.selected && (this._target === undefined ? origin !== undefined && start >= origin : index === this._target)
@@ -96,6 +128,14 @@ export class DocumentSearchScanner {
     return batch
   }
 
+  private _toSource(offset: number): number {
+    return this._sourceBase + searchSourceOffset(this._spans, offset)
+  }
+
+  private _toProjected(offset: number): number {
+    return searchProjectedOffset(this._spans, offset - this._sourceBase)
+  }
+
   private _scanLiteral(text: string, final: boolean, accept: AcceptMatch): void {
     const input = this._tail + text
     const { query, wholeWord } = this._options
@@ -105,7 +145,7 @@ export class DocumentSearchScanner {
     const next = this._match(input, limit, false, accept)
     let context = Math.max(0, Math.min(next, input.length) - 2)
     if (splitsSurrogate(input, context)) context--
-    this._minimum = this._offset + next
+    this._minimum = this._toSource(this._offset + next)
     this._offset += context
     this._tail = input.slice(context)
   }
@@ -137,7 +177,7 @@ export class DocumentSearchScanner {
 
   private _match(input: string, limit: number, line: boolean, accept: AcceptMatch): number {
     const pattern = this._pattern
-    let next = Math.max(0, this._minimum - this._offset)
+    let next = Math.max(0, this._toProjected(this._minimum) - this._offset)
     while (next < limit) {
       if (pattern) pattern.lastIndex = next
       const result = pattern?.exec(input)
@@ -145,7 +185,9 @@ export class DocumentSearchScanner {
       if (start < 0 || start >= limit) break
       const end = start + (result?.[0].length ?? this._options.query.length)
       const context = line ? this._offset : this._offset + Math.max(0, start - 2)
-      accept(this._offset + start, this._offset + end, context, result ?? undefined)
+      const safe = result ? safeSearchMatch(this._spans, result, this._offset) :
+        !coversSearchMedia(this._spans, this._offset + start, this._offset + end)
+      if (safe) accept(this._offset + start, this._offset + end, context, result ?? undefined)
       if (this._target !== undefined && this._count > this._target) return end
       next = end > start ? end : end + (pattern?.unicode && splitsSurrogate(input, end + 1) ? 2 : 1)
     }

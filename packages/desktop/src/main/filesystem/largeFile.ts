@@ -31,6 +31,8 @@ import { writeFileChunks } from './index'
 import { writePreservingHardlinks } from './hardlinkWrite'
 import { MarkdownContextIndex } from '@shared/markdownContextIndex'
 import { guessEncoding } from './encoding'
+import { expandBufferedVideos } from './diskVideo'
+import { prepareSearchProjection, type SearchProjectionResult } from '@shared/searchProjection'
 
 type LargeFileBaseline = Extract<DiskBaseline, { fileVersion: string }>
 type UnicodeEncoding = 'utf8' | 'utf16le' | 'utf16be'
@@ -488,6 +490,9 @@ function applyPageEdit(source: LargeFileSource, bytes: Buffer, edit?: MarkdownEd
   return updated
 }
 
+const searchSnapshots = new Map<BufferedMarkdownSyntax, { edits: string; value: SearchProjectionResult; bytes: number }>()
+let searchSnapshotBytes = 0
+
 export class BufferedMarkdownSyntax {
   private readonly _index = new MarkdownContextIndex()
   private _draft = new Map<number, MarkdownEdit>()
@@ -505,6 +510,62 @@ export class BufferedMarkdownSyntax {
 
   dispose(): void {
     this._lifetime.abort()
+    this._discardSearch()
+  }
+
+  private _discardSearch(): void {
+    const previous = searchSnapshots.get(this)
+    if (previous) searchSnapshotBytes -= previous.bytes
+    searchSnapshots.delete(this)
+  }
+
+  async searchProjection(edits: string, requestSignal?: AbortSignal): Promise<SearchProjectionResult> {
+    const signal = requestSignal ? AbortSignal.any([requestSignal, this._lifetime.signal]) : this._lifetime.signal
+    signal.throwIfAborted()
+    const file = await openSource(this._source)
+    try {
+      signal.throwIfAborted()
+      const cached = searchSnapshots.get(this)
+      if (cached?.edits === edits) {
+        searchSnapshots.delete(this)
+        searchSnapshots.set(this, cached)
+        return cached.value
+      }
+    } finally {
+      await file.close()
+    }
+    this._discardSearch()
+    const source = this._source
+    const draft = new Map(parseDraft(source, edits))
+    const build = async() => {
+      const file = await openSource(source)
+      try {
+        async function* pages() {
+          for (let index = 0; index < pageCount(source); index++) {
+            signal.throwIfAborted()
+            const { bytes } = await readPageBytes(file, source, index)
+            yield applyPageEdit(source, bytes, draft.get(index))
+          }
+        }
+        const value = await prepareSearchProjection(pages(), signal)
+        await verify(file, source)
+        signal.throwIfAborted()
+        return value
+      } finally {
+        await file.close()
+      }
+    }
+    const value = await build()
+    signal.throwIfAborted()
+    const bytes = value.kind === 'snapshot' ?
+      value.snapshot.text.length * 2 + value.snapshot.spans.length * 64 + value.snapshot.pageStarts.length * 8 : 64
+    this._discardSearch()
+    while (searchSnapshotBytes + bytes > 96 * 1024 ** 2 && searchSnapshots.size) {
+      searchSnapshots.keys().next().value?._discardSearch()
+    }
+    searchSnapshots.set(this, { edits, value, bytes })
+    searchSnapshotBytes += bytes
+    return value
   }
 
   async context(
@@ -831,13 +892,14 @@ export async function copyLargeFileRange(
 
 export async function writeLargeFile(
   source: LargeFileSource, destination: string, serialized: string, lineEnding?: LineEnding, verifyTarget?: () => Promise<void>
-): Promise<{ baseline: LargeFileBaseline; projection?: BufferedSaveProjection }> {
+): Promise<{ baseline: LargeFileBaseline; projection?: BufferedSaveProjection; expandedVideos: boolean }> {
   const edits = parseDraft(source, serialized).sort(([a], [b]) => a - b)
   const pageShifts: BufferedSaveProjection['pageShifts'] = []
   const count = pageCount(source)
   const head = source.bom ? sourceBOM(source).length : 0
   let firstReflowedPage: number | undefined
   let canProject = true
+  let expandedVideos = false
 
   async function* chunks(): AsyncGenerator<Buffer> {
     const file = await openSource(source)
@@ -901,7 +963,10 @@ export async function writeLargeFile(
   }
 
   async function* hashedChunks(digest: Hash): AsyncGenerator<Buffer> {
-    for await (const bytes of chunks()) {
+    const input = serialized.includes('~amv-') || bufferedDraftSnapshot(serialized)
+      ? expandBufferedVideos(chunks(), source.encoding ?? 'utf8', () => { expandedVideos = true })
+      : chunks()
+    for await (const bytes of input) {
       digest.update(bytes)
       yield bytes
     }
@@ -936,10 +1001,10 @@ export async function writeLargeFile(
     const savedCount = pageCount({ ...source, baseline })
     if (!lineEnding && savedCount !== count)
       firstReflowedPage = Math.min(firstReflowedPage ?? Infinity, Math.min(count, savedCount) - 1)
-    const projection = canProject
+    const projection = canProject && !expandedVideos
       ? { previousVersion: source.baseline.fileVersion, savedDraft: serialized, pageShifts, firstReflowedPage, lineEnding }
       : undefined
-    return { baseline, projection }
+    return { baseline, projection, expandedVideos }
   } finally {
     writing.delete(key)
   }

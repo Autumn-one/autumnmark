@@ -1,11 +1,12 @@
 import type { MarkdownEdit } from '@shared/markdownEdits'
 import { LARGE_FILE_PAGE_BYTES, type LargeFilePage } from '@shared/largeFile'
 import { applyMarkdownEdits, pageTextEdit, rawMarkdownOffset } from '@shared/markdownEdits'
-import { mapCanonicalOffset, textChanges } from '@shared/reversibleText'
+import { mapCanonicalOffset } from '@shared/reversibleText'
 import { findEmbeddedDrawings, findEmbeddedImages, type IMuyaOptions, type TState } from '@muyajs/core'
 import { parseCodeFenceAnnotations } from '@muyajs/core/utils/codeFenceAnnotations'
 import { findFoldBlockGroups, foldBlockMarker, foldTitleStrong, type IFoldBlockGroup } from '@muyajs/core/utils/foldBlocks'
 import { parseInline } from '@muyajs/core/inline/parser/lexer'
+import { projectedOffset, renderedCellChanges, renderedTextChanges, type RenderedCellEdit } from './renderedTextChanges'
 import { splitQuotePrefix } from '@shared/markdownContextIndex'
 
 export { pageTextEdit } from '@shared/markdownEdits'
@@ -80,6 +81,33 @@ export function sourceOffsetsWithoutPrefix(offsets: Array<number | null>, prefix
   return prefix ? offsets.map(offset => offset === null ? null : Math.max(0, offset - prefix.length)) : offsets
 }
 
+const syntheticCloser = /(?:^|\n)((?: {0,3}>[ \t]?)* {0,3}(?:`{3,}|~{3,})[ \t]*(?:\n(?: {0,3}>[ \t]?)*[ \t]*)*)$/
+
+/** Synthetic rows have screen coordinates, but no position in the source document. */
+function renderedBodyBounds(text: string, table: boolean, listDepth: number, fence: { opening: boolean; closing: boolean }) {
+  let start = 0
+  let rows = (table ? 2 : listDepth) + Number(fence.opening)
+  while (rows > 0 && start < text.length) {
+    const newline = text.indexOf('\n', start)
+    if (newline < 0) return { start: text.length, end: text.length }
+    if (table || !listDepth || text.slice(start, newline).trim()) rows--
+    start = newline + 1
+  }
+  const suffix = fence.closing ? syntheticCloser.exec(text)?.[1] : undefined
+  return { start, end: Math.max(start, text.length - (suffix?.length ?? 0)) }
+}
+
+export function viewportTextOffsets(source: string, rendered: string, table: boolean, listDepth: number, fence: { opening: boolean; closing: boolean }) {
+  const { start, end } = renderedBodyBounds(rendered, table, listDepth, fence)
+  let projection: MarkdownEdit[] | undefined
+  const edits = () => (projection ??= renderedTextChanges(source, rendered.slice(start, end)))
+  return {
+    renderedOffset: (offset: number, right = false) => start + projectedOffset(edits(), offset, right),
+    sourceOffset: (offset: number) => offset < start || offset > end || (offset === end && end < rendered.length)
+      ? undefined : mapCanonicalOffset(edits(), offset - start, false)
+  }
+}
+
 export function excludeSyntheticFenceLines(
   before: string, after: string, opening: boolean, closing: boolean
 ): [string, string] {
@@ -90,7 +118,7 @@ export function excludeSyntheticFenceLines(
     after = after.slice(line.length)
   }
   if (closing) {
-    const match = /(?:^|\n)((?: {0,3}>[ \t]?)* {0,3}(?:`{3,}|~{3,})[ \t]*(?:\n(?: {0,3}>[ \t]?)*[ \t]*)*)$/.exec(before)
+    const match = syntheticCloser.exec(before)
     const line = match?.[1]
     const start = line ? after.length - line.length : -1
     if (!line || !after.endsWith(line) || (start > 0 && after[start - 1] !== '\n'))
@@ -497,7 +525,7 @@ export function tableRowOffsets(
 export function limitTableViewportRows(
   range: MarkdownViewportRange, state: readonly TState[], offsets: readonly (number | null)[],
   markdown: string, target: number, syntheticHeader: string, maxRows: number, rows?: ViewportRowOffsets,
-  rendered?: { endsDocument: boolean }
+  rendered?: { endsDocument: boolean }, direction = 0
 ): MarkdownViewportRange {
   if (range.code) return range
   for (let index = range.first; index < range.end; index++) {
@@ -530,7 +558,7 @@ export function limitTableViewportRows(
     }
     const bodyEnd = offsetsByRow.at(-1) ?? bodyStart
     const wanted = findRow(table.children.length - 1, row => offsetsByRow[row] > target)
-    const preceding = target >= bodyEnd ? maxRows - 1 : Math.floor(maxRows / 3)
+    const preceding = target >= bodyEnd && direction <= 0 ? maxRows - 1 : Math.floor(maxRows * (direction < 0 ? 0.55 : 1 / 3))
     const firstRow = Math.max(0, wanted - preceding)
     const endRow = Math.min(firstRow + maxRows, table.children.length - 1)
     const startOffset = offsetsByRow[firstRow]
@@ -738,7 +766,7 @@ export function selectMarkdownViewport(
 
 export function applyRenderedRangeEdits(
   pages: string[], before: string, after: string, preferCrlf: boolean,
-  range: { startOffset: number; endOffset: number }
+  range: { startOffset: number; endOffset: number }, cell?: RenderedCellEdit
 ): { pages: string[]; endOffset: number } {
   const slices: { page: number; start: number; end: number; text: string }[] = []
   let offset = 0
@@ -755,7 +783,7 @@ export function applyRenderedRangeEdits(
     offset += length
   }
   if (!slices.length) return { pages, endOffset: range.endOffset }
-  const edited = applyRenderedWindowEdits(slices.map(slice => slice.text), before, after, preferCrlf)
+  const edited = applyRenderedWindowEdits(slices.map(slice => slice.text), before, after, preferCrlf, cell)
   const updated = [...pages]
   let endOffset = range.startOffset
   slices.forEach(({ page, start, end }, index) => {
@@ -766,13 +794,14 @@ export function applyRenderedRangeEdits(
 }
 
 /** Translate edits from Muya's serialization to the source without rewriting its untouched spelling. */
-export function applyRenderedWindowEdits(pages: string[], before: string, after: string, preferCrlf: boolean): string[] {
+export function applyRenderedWindowEdits(pages: string[], before: string, after: string, preferCrlf: boolean, cell?: RenderedCellEdit): string[] {
   const normalized = pages.map(normalizePageText)
-  const projection = textChanges(normalized.join(''), before)
+  const projection = renderedTextChanges(normalized.join(''), before)
   const boundaries = [0]
   for (const page of normalized) boundaries.push((boundaries.at(-1) ?? 0) + page.length)
   const changes: MarkdownEdit[][] = pages.map(() => [])
-  for (const edit of textChanges(before, after)) {
+  const edits = cell ? renderedCellChanges(before, after, cell) : undefined
+  for (const edit of edits ?? renderedTextChanges(before, after)) {
     const start = mapCanonicalOffset(projection, edit.start, false)
     const end = edit.end === edit.start ? start : Math.max(start, mapCanonicalOffset(projection, edit.end, true))
     let owner = boundaries.findIndex(boundary => boundary > start) - 1

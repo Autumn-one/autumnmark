@@ -2,8 +2,7 @@ import { expect, test } from '@playwright/test'
 import { truncate, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import {
-  LARGE_FILE_CLIPBOARD_MAX_UNITS, LARGE_FILE_PDF_MAX_BYTES, LARGE_FILE_REPLACE_BLOCK_MAX_UNITS,
-  LARGE_FILE_UNBUFFERED_OPEN_MAX_BYTES
+  LARGE_FILE_CLIPBOARD_MAX_UNITS, LARGE_FILE_PDF_MAX_BYTES, LARGE_FILE_REPLACE_BLOCK_MAX_UNITS
 } from '../../src/shared/largeFile'
 import { launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
@@ -150,7 +149,7 @@ test('opening an oversized document with an unsupported encoding reports the fil
   try {
     const unsupported = path.join(path.dirname(pathname), 'unsupported.md')
     await writeFile(unsupported, Buffer.from([0xff]))
-    await truncate(unsupported, LARGE_FILE_UNBUFFERED_OPEN_MAX_BYTES + 1)
+    await truncate(unsupported, 65 * 1024 ** 2)
     await page.evaluate(file => window.electron.ipcRenderer.send('mt::open-file', file, { preview: false }), unsupported)
     await expect(page.getByText('The document is too large to load without paging.', { exact: false })).toBeVisible()
     await expect(editor.locator('h1')).toContainText('Beginning here')

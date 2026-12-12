@@ -1,10 +1,18 @@
+const numberFormats = new Map<string, Intl.NumberFormat>()
+
 export const formatCount = (value: number, locale: string): string => {
   const safeValue = Number.isFinite(value) ? value : 0
-  try {
-    return new Intl.NumberFormat(locale).format(safeValue)
-  } catch {
-    return new Intl.NumberFormat('en').format(safeValue)
+  let formatter = numberFormats.get(locale)
+  if (!formatter) {
+    try {
+      formatter = new Intl.NumberFormat(locale)
+    } catch {
+      formatter = new Intl.NumberFormat('en')
+    }
+    if (numberFormats.size >= 16) numberFormats.clear()
+    numberFormats.set(locale, formatter)
   }
+  return formatter.format(safeValue)
 }
 
 export const formatCountPair = (

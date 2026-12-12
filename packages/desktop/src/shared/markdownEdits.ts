@@ -32,11 +32,12 @@ export function pageTextEdit(original: string, edited: string): MarkdownEdit | u
   if (original === edited) return undefined
   let start = 0
   const sharedLength = Math.min(original.length, edited.length)
-  while (start < sharedLength && original[start] === edited[start]) start++
+  while (start < sharedLength && original.charCodeAt(start) === edited.charCodeAt(start)) start++
   if (isLowSurrogate(original, start) || isLowSurrogate(edited, start)) start--
   let suffix = 0
   const suffixLimit = sharedLength - start
-  while (suffix < suffixLimit && original.at(-suffix - 1) === edited.at(-suffix - 1)) suffix++
+  while (suffix < suffixLimit &&
+    original.charCodeAt(original.length - suffix - 1) === edited.charCodeAt(edited.length - suffix - 1)) suffix++
   if (isLowSurrogate(original, original.length - suffix) || isLowSurrogate(edited, edited.length - suffix)) suffix--
   return { start, end: original.length - suffix, text: edited.slice(start, edited.length - suffix) }
 }

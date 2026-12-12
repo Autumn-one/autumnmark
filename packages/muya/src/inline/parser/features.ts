@@ -1,17 +1,16 @@
 import type { IInlineFeatures } from './types';
 
-const DEFAULT_FEATURES: Readonly<IInlineFeatures> = {
-    cjkEmphasis: true,
-    superSubScript: true,
-    footnote: false,
-    texMathDollars: true,
-    texMathGfm: false,
-    texMathSingleBackslash: false,
-    texMathDoubleBackslash: false,
-    highlightSyntax: false,
-    inlineDiff: false,
-};
-
+// Live blocks pass the entire editor configuration for every inline parse.
 export function resolveInlineFeatures(options: Partial<IInlineFeatures> = {}): IInlineFeatures {
-    return { ...DEFAULT_FEATURES, ...options };
+    return {
+        cjkEmphasis: options.cjkEmphasis ?? true,
+        superSubScript: options.superSubScript ?? true,
+        footnote: options.footnote ?? false,
+        texMathDollars: options.texMathDollars ?? true,
+        texMathGfm: options.texMathGfm ?? false,
+        texMathSingleBackslash: options.texMathSingleBackslash ?? false,
+        texMathDoubleBackslash: options.texMathDoubleBackslash ?? false,
+        highlightSyntax: options.highlightSyntax ?? false,
+        inlineDiff: options.inlineDiff ?? false,
+    };
 }

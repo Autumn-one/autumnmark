@@ -171,6 +171,38 @@ describe('scrollPage.updateState rebuild', () => {
         expect(body()).toHaveLength(3);
     });
 
+    it('keeps overlapping rows as the prose around a clipped table enters and leaves the viewport', () => {
+        const header = '| Name | Value |\n| --- | --- |\n';
+        const rows = ['alpha', 'beta', 'gamma', 'delta'].map(name => `| ${name} | 1 |\n`);
+        const muya = boot(`before\n\n${header}${rows.slice(0, 3).join('')}`);
+        const previous = muya.getState();
+        const next = muya.editor.jsonState.markdownToState(`${header}${rows.slice(1).join('')}\nafter\n`);
+        const table = muya.domNode.querySelector('table')!;
+        const beta = table.rows[2];
+
+        muya.updateViewportContent(next, { unit: 'row', previous: 1, next: 0, container: { previous: 1, next: 0 } });
+        expect(muya.domNode.querySelector('table')).toBe(table);
+        expect(table.rows[1]).toBe(beta);
+        expect(firstBlockState(muya)).toEqual(next[0]);
+        expect(muya.domNode.querySelector('p')?.textContent).toBe('after');
+
+        muya.updateViewportContent(previous, { unit: 'row', previous: 0, next: 1, container: { previous: 0, next: 1 } });
+        expect(muya.domNode.querySelector('table')).toBe(table);
+        expect(table.rows[2]).toBe(beta);
+        expect(muya.domNode.querySelector('p')?.textContent).toBe('before');
+        expect(muya.editor.scrollPage!.queryBlock([1, 'children', 2, 'children', 0])?.domNode).toBe(beta.cells[0]);
+    });
+
+    it('rebuilds shared rows when a surrounding reference definition changes', () => {
+        const header = '| Name | Value |\n| --- | --- |\n';
+        const muya = boot(`[ref]: https://old.example\n\n${header}| alpha | 1 |\n| [ref] | 2 |\n`);
+        const next = muya.editor.jsonState.markdownToState(`${header}| [ref] | 2 |\n| gamma | 3 |\n\n[ref]: https://new.example\n`);
+
+        muya.updateViewportContent(next, { unit: 'row', previous: 1, next: 0, container: { previous: 1, next: 0 } });
+        expect(muya.domNode.querySelector('td a')?.getAttribute('href')).toBe('https://new.example');
+        expect(firstBlockState(muya)).toEqual(next[0]);
+    });
+
     it('updates ordered list numbering without replacing the items that are still visible', () => {
         const muya = boot('1. alpha\n2. beta\n3. gamma\n');
         const next = muya.editor.jsonState.markdownToState('2. beta\n3. gamma\n4. delta\n');

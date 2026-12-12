@@ -464,7 +464,8 @@
     "invalidRegex": "Ungültiger regulärer Ausdruck \"{pattern}\"",
     "regexMatchEmpty": "Regulärer Ausdruck entspricht leerem String \"{pattern}\"",
     "searchResultInfo": "{matchCount} Treffer in {fileCount} Dateien",
-    "searchLimited": "Suche auf die ersten {count} Ergebnisse beschränkt"
+    "searchLimited": "Suche auf die ersten {count} Ergebnisse beschränkt",
+    "resultsIncomplete": "Die Suchergebnisse sind unvollständig. Einige Dateien wurden geändert, konnten nicht gelesen werden oder überschreiten die Suchlimits."
   },
   "sideBar": {
     "resize": "Breite der Seitenleiste ändern",
@@ -895,8 +896,10 @@
         "upload": "In die Cloud hochladen",
         "folder": "In Ordner kopieren",
         "path": "Absoluten Pfad verwenden",
-        "embed": "In Markdown einbetten (Base64)"
+        "embed": "In Markdown einbetten (Base64)",
+        "compact": "Kompakt einbetten (AutumnMark)"
       },
+      "embedNote": "Beim kompakten Einbetten speichert AutumnMark Bilder im eigenen verlustfreien Format. Wähle Base64, wenn du die Bilder in anderen Editoren anzeigen möchtest.",
       "folderSetting": {
         "title": "Ordnereinstellungen",
         "globalFolder": "Globaler Bilderordner",
@@ -1436,6 +1439,22 @@
     "toEmbedded": "Video in Markdown einbetten",
     "copy": "Videodatei kopieren"
   },
+  "mediaConversion": {
+    "convert": "Dokumentmedien konvertieren",
+    "base64": "In Base64 umwandeln",
+    "compact": "In kompakt eingebettete Bilder umwandeln",
+    "pending": "Die eingebetteten Bilder in {files} Markdown-Dateien werden umgewandelt. Die Originaldateien werden in {encoding} gespeichert. Bildlinks und Videos bleiben unverändert.",
+    "confirm": "Bilder umwandeln ({count})",
+    "empty": "Keine eingebetteten Bilder zum Umwandeln gefunden.",
+    "unsaved": "Speichere die Änderungen vor der Umwandlung.",
+    "images": "Bilder konvertieren in",
+    "imageTarget": "Bilder in {format} konvertieren",
+    "imagesDone": "Konvertierte Bilder: {count}",
+    "insert": "Original im aktuellen Dokument einbetten",
+    "copyBase64": "Base64-Daten-URL kopieren",
+    "created": "Konvertierte Datei erstellt",
+    "protectedImage": "Das Original wurde beibehalten, um Animationen, Vektordaten oder mehrere Bilder zu erhalten."
+  },
   "batchMedia": {
     "title": "Bilder und Videos gesammelt einbetten",
     "images": "Bilder ({count})",
@@ -1472,6 +1491,8 @@
     "pasteFailed": "Originallinks für {failed} von {total} Bildern beibehalten",
     "preview": "Bildvorschau",
     "source": "Eingebetteter Quelltext",
+      "loadingSource": "Quelltext wird geladen…",
+      "partialSource": "Nur der Anfang des AM3-Quelltexts wird angezeigt. Mit „Kopieren“ kopierst du den vollständigen Quelltext.",
     "replace": "Bild ersetzen",
     "copyAs": "Kopieren als",
     "jpeg": "JPEG-Bild",

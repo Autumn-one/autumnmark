@@ -34,6 +34,7 @@ import { DEFAULT_CODE_FONT_FAMILY, DEFAULT_EDITOR_FONT_FAMILY } from '@/config'
 import { t } from '@/i18n'
 import { codeBlockSettings } from '@/util/codeBlockTheme'
 import { resolveDrawingPreview, renderEmbeddedDrawingPreview } from '@/services/drawingPreviews'
+import { diskImageUrl, resolveDiskImagePreview } from '@/util/diskImage'
 import { MarkdownParserWorker } from '@/services/markdownParserWorker'
 import { LARGE_TAB_MARKDOWN_CHARS, TabPrewarmScheduler } from '@/services/tabPrewarm'
 import { useEditorStore, type PrepareTabActivation } from '@/store/editor'
@@ -270,7 +271,8 @@ onMounted(() => {
     deferOffscreenPreviews: true,
     deferOffscreenBlockLayout: true,
     scrollViewport: viewport.value ?? undefined,
-    resolveImagePreview: resolveDrawingPreview,
+    resolveImageAttachment: diskImageUrl,
+    resolveImagePreview: (src, pathname) => resolveDiskImagePreview(src) ?? resolveDrawingPreview(src, pathname),
     embeddedDrawing: {
       preview: renderEmbeddedDrawingPreview,
       open: (source, index) => bus.emit('drawing::open-embedded', { source, index }),
