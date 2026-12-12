@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import iconv from 'iconv-lite'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { diskVideoDirectory, diskVideoInfo } from '@shared/diskVideo'
-import { importDiskVideo, readVideoMarkdown } from 'main_renderer/filesystem/diskVideo'
+import { expandBufferedVideos, importDiskVideo, readVideoMarkdown } from 'main_renderer/filesystem/diskVideo'
 import { writeMarkdownFile } from 'main_renderer/filesystem/markdown'
 
 let directory: string
@@ -55,4 +55,20 @@ it('preserves the previous document if attachment integrity fails during save', 
     lineEnding: 'lf', adjustLineEndingOnSave: false, encoding: { encoding: 'utf8' }
   })).rejects.toThrow('checksum')
   expect(await readFile(target, 'utf8')).toBe('Previous content')
+})
+
+it.each(['utf8', 'utf16le', 'utf16be', 'gbk'])('expands a video reference split across encoded %s pages', async encoding => {
+  const video = join(directory, 'clip.mp4')
+  await writeFile(video, 'original payload')
+  const marker = await importDiskVideo(video)
+  const text = '正文'.repeat(333) + '<video src="' + marker + '"></video>\r\n结尾'
+  const bytes = iconv.encode(text, encoding)
+  async function* pages() {
+    for (let pos = 0; pos < bytes.length; pos += 31) yield bytes.subarray(pos, pos + 31)
+  }
+  const expanded = vi.fn()
+  const output: Buffer[] = []
+  for await (const part of expandBufferedVideos(pages(), encoding, expanded)) output.push(part)
+  expect(expanded).toHaveBeenCalledOnce()
+  expect(Buffer.concat(output)).toEqual(iconv.encode(text.replace(/~amv-[a-f0-9]{64}~/, Buffer.from('original payload').toString('base64')), encoding))
 })

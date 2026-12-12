@@ -1,4 +1,5 @@
 import { isLinux } from './index'
+import { diskImageFile } from './diskImage'
 
 interface ImageClipboardFallback {
   text: string
@@ -9,6 +10,8 @@ interface ImageClipboardFallback {
 const MAX_PIXELS = 40_000_000
 
 export const readImagePng = async(src: string): Promise<Uint8Array> => {
+  const attachment = await diskImageFile(src)
+  if (attachment) return rasterizeImage(attachment, 'image/png')
   const result = await window.electron.clipboard.readImageSource(src)
   if (!result.ok) throw new Error(result.error)
   const bytes = new Uint8Array(result.data)
@@ -19,7 +22,17 @@ export const readImagePng = async(src: string): Promise<Uint8Array> => {
   return rasterizeImage(`data:${result.mime};base64,${btoa(binary)}`, 'image/png')
 }
 
-export async function rasterizeImage(src: string, mime: 'image/png' | 'image/jpeg') {
+type RasterMime = 'image/png' | 'image/jpeg' | 'image/webp'
+
+export async function rasterizeImage(src: string | Blob, mime: RasterMime) {
+  if (typeof src !== 'string') {
+    const bitmap = await createImageBitmap(src)
+    try {
+      return await encodeRaster(bitmap, bitmap.width, bitmap.height, mime)
+    } finally {
+      bitmap.close()
+    }
+  }
   const image = new Image()
   await new Promise<void>((resolve, reject) => {
     const timer = window.setTimeout(() => reject(new Error('Image decoding timed out')), 15_000)
@@ -33,7 +46,10 @@ export async function rasterizeImage(src: string, mime: 'image/png' | 'image/jpe
     }
     image.src = src
   })
-  const { naturalWidth: width, naturalHeight: height } = image
+  return encodeRaster(image, image.naturalWidth, image.naturalHeight, mime)
+}
+
+async function encodeRaster(image: CanvasImageSource, width: number, height: number, mime: RasterMime) {
   if (!width || !height || width * height > MAX_PIXELS)
     throw new Error('Image dimensions are too large')
   const canvas = document.createElement('canvas')
@@ -48,7 +64,7 @@ export async function rasterizeImage(src: string, mime: 'image/png' | 'image/jpe
     }
     context.drawImage(image, 0, 0)
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, 0.92))
-    if (!blob) throw new Error('Image could not be copied')
+    if (!blob || blob.type !== mime) throw new Error('Image could not be encoded as ' + mime)
     return new Uint8Array(await blob.arrayBuffer())
   } finally {
     canvas.width = canvas.height = 0

@@ -464,7 +464,8 @@
     "invalidRegex": "Expresión regular inválida \"{pattern}\"",
     "regexMatchEmpty": "La expresión regular coincide con la cadena vacía \"{pattern}\"",
     "searchResultInfo": "{matchCount} coincidencias en {fileCount} archivos",
-    "searchLimited": "Búsqueda limitada a los primeros {count} resultados"
+    "searchLimited": "Búsqueda limitada a los primeros {count} resultados",
+    "resultsIncomplete": "Los resultados están incompletos. Algunos archivos cambiaron, no se pudieron leer o superaron los límites de búsqueda."
   },
   "sideBar": {
     "resize": "Cambiar el ancho de la barra lateral",
@@ -895,8 +896,10 @@
         "upload": "Subir a la nube",
         "folder": "Copiar a carpeta",
         "path": "Usar ruta absoluta",
-        "embed": "Incrustar en Markdown (Base64)"
+        "embed": "Incrustar en Markdown (Base64)",
+        "compact": "Incrustación compacta (AutumnMark)"
       },
+      "embedNote": "La incrustación compacta guarda las imágenes en el formato sin pérdida de AutumnMark. Elige Base64 para verlas en otros editores.",
       "folderSetting": {
         "title": "Configuración de Carpeta",
         "globalFolder": "Carpeta global de imágenes",
@@ -1436,6 +1439,22 @@
     "toEmbedded": "Incrustar vídeo en Markdown",
     "copy": "Copiar archivo de vídeo"
   },
+  "mediaConversion": {
+    "convert": "Convertir medios del documento",
+    "base64": "Convertir a Base64",
+    "compact": "Convertir a imágenes incrustadas compactas",
+    "pending": "Se convertirán las imágenes incrustadas en {files} archivos Markdown y se guardarán los archivos originales en {encoding}. Los enlaces a imágenes y los vídeos no cambiarán.",
+    "confirm": "Convertir imágenes ({count})",
+    "empty": "No hay imágenes incrustadas que convertir.",
+    "unsaved": "Guarda los cambios antes de convertir este documento.",
+    "images": "Convertir imágenes a",
+    "imageTarget": "Convertir imágenes a {format}",
+    "imagesDone": "Imágenes convertidas: {count}",
+    "insert": "Incrustar el original en el documento actual",
+    "copyBase64": "Copiar URL de datos Base64",
+    "created": "Archivo convertido creado",
+    "protectedImage": "Se conservó el original para mantener la animación, los vectores o los fotogramas."
+  },
   "batchMedia": {
     "title": "Incrustar imágenes y vídeos en lote",
     "images": "Imágenes ({count})",
@@ -1472,6 +1491,8 @@
     "pasteFailed": "Se conservaron los enlaces originales de {failed} de {total} imágenes",
     "preview": "Vista previa",
     "source": "Código incrustado",
+      "loadingSource": "Cargando el código de la imagen…",
+      "partialSource": "Solo se muestra el inicio del código AM3. Pulsa Copiar para copiarlo completo.",
     "replace": "Reemplazar imagen",
     "copyAs": "Copiar como",
     "jpeg": "Imagen JPEG",

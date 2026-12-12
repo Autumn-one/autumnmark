@@ -55,3 +55,22 @@ it('does not repaint a plain-text caret movement', () => {
     expect(update).not.toHaveBeenCalled();
     expect(block.getCursor()?.anchor.offset).toBe(11);
 });
+
+it.each([
+    ['plain text', false, false],
+    ['inside $x$ now', true, false],
+    ['inside \\(x\\) now', true, false],
+    ['inside `x` now', false, true],
+    ['inside `$x$` now', false, true],
+] as const)('uses the inline context at the insertion point in %s', (text, math, code) => {
+    const muya = bootMuya('plain\n');
+    muya.options.texMathSingleBackslash = true;
+    const block = muya.editor.scrollPage!.firstContentInDescendant()! as Format;
+    const pair = vi.spyOn(block, 'autoPair');
+    block.domNode!.textContent = text;
+    moveNativeCaret(block, text.indexOf('x') + 1);
+
+    block.inputHandler(new InputEvent('input', { inputType: 'insertText', data: 'x' }));
+
+    expect(pair.mock.calls[0].slice(4, 6)).toEqual([math, code]);
+});

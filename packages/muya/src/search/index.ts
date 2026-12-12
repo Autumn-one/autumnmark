@@ -3,16 +3,19 @@ import type TreeNode from '../block/base/treeNode';
 import type { IHighlight } from '../inline/model/types';
 import type { Muya } from '../muya';
 import type { IAnchorFocusInfo, ISelectionEndpoint, TSelectionState } from '../selection/types';
+import type { ISearchTextProjection } from '../utils/searchMediaProjection';
 import type { IMatch, IReplaceOption, ISearchOption } from './types';
 import { revealBlock, unfoldAllSections } from '../block/folding';
 import { DEFAULT_SEARCH_OPTIONS } from '../config';
 import { comparePaths, contentPath, resolveContent, resolveEndpoint } from '../selection/state';
 import { SelectionDirection, SelectionType } from '../selection/types';
-import { buildRegexValue, matchString } from '../utils/search';
+import { buildRegexValue, createProjectedStringMatcher, projectSearchText } from '../utils/search';
+import { SearchMediaLimit } from '../utils/searchMediaProjection';
 
 type SearchPosition = Pick<IAnchorFocusInfo, 'block' | 'offset'>;
 
 export class Search {
+    private _projections = new WeakMap<Content, { text: string; projection: ISearchTextProjection }>();
     private _query: string = '';
     private _options: ISearchOption = { ...DEFAULT_SEARCH_OPTIONS };
     // Query edits reuse this origin; selecting a search result must not advance it.
@@ -20,10 +23,13 @@ export class Search {
     private _updating = false;
     private _visible = true;
     private _dirty = false;
+    // The native selection cannot represent a text range inside a non-editable media preview.
+    private _mediaSelection: IMatch | undefined;
     // DOM identity detects highlights cleared by editing/focus even when text is unchanged.
     private _renderedMatches = new Map<Content, { text: string; highlights: IHighlight[]; firstChild: ChildNode | null }>();
     public matches: IMatch[] = [];
     public index: number = -1;
+    public error: 'mediaLimit' | undefined;
 
     get value() {
         return this._query;
@@ -41,6 +47,7 @@ export class Search {
         _muya.eventCenter.on('selection-change', ({ selection, docChanged }) => {
             if (this._updating)
                 return;
+            this._mediaSelection = undefined;
             if (selection?.kind === SelectionType.TEXT)
                 this._startPosition = { path: [...selection.focus.path], offset: selection.focus.offset };
             if (docChanged && this._query) {
@@ -85,6 +92,7 @@ export class Search {
     private _selectMatch(match: IMatch) {
         const focused = document.activeElement;
         match.block.setCursor(match.start, match.end);
+        this._mediaSelection = match.block.domNode?.querySelector('.mu-media-search-active') ? match : undefined;
         this._restoreExternalFocus(focused);
     }
 
@@ -147,6 +155,8 @@ export class Search {
     // Drop match state when the document is replaced (e.g. a tab switch), so
     // stale matches don't reference the previous document's blocks (#1932).
     reset() {
+        this.error = undefined;
+        this._mediaSelection = undefined;
         this._query = '';
         this._options = { ...DEFAULT_SEARCH_OPTIONS };
         this.matches = [];
@@ -279,8 +289,8 @@ export class Search {
     private _replaceFromSelection(replaceValue: string, options: ISearchOption): void {
         const selection = this._muya.editor.selection.getTextSelection();
         let index = this.index;
-        let selectedMatch = false;
-        if (selection) {
+        let selectedMatch = this._mediaSelection !== undefined && this._mediaSelection === this.matches[index];
+        if (selection && !selectedMatch) {
             const forward = selection.direction !== SelectionDirection.BACKWARD;
             const start = forward ? selection.anchor : selection.focus;
             const end = forward ? selection.focus : selection.anchor;
@@ -330,7 +340,7 @@ export class Search {
             const position = action === 'next'
                 ? end
                 : start;
-            if (this._isSelectedMatch(active, start, end)) {
+            if ((this._mediaSelection !== undefined && this._mediaSelection === active) || this._isSelectedMatch(active, start, end)) {
                 index += action === 'next' ? 1 : -1;
             }
             else {
@@ -387,6 +397,16 @@ export class Search {
         try {
             return this._search(query, opts);
         }
+        catch (error) {
+            if (!(error instanceof SearchMediaLimit))
+                throw error;
+            this.error = 'mediaLimit';
+            this.matches = [];
+            this.index = -1;
+            this._mediaSelection = undefined;
+            this._updateMatches();
+            return this;
+        }
         finally {
             this._updating = false;
             // Restoring a DOM selection can focus the editor even without selecting a match.
@@ -395,6 +415,8 @@ export class Search {
     }
 
     private _search(query: string, opts: ISearchOption) {
+        this.error = undefined;
+        this._mediaSelection = undefined;
         const selection = this._muya.editor.selection.getSelectionState();
         const matches: IMatch[] = [];
         this._options = Object.assign({}, DEFAULT_SEARCH_OPTIONS, opts);
@@ -408,11 +430,17 @@ export class Search {
             unfoldAllSections(this._scrollPage);
 
         if (query) {
+            const matchText = createProjectedStringMatcher(query, this._options);
             this._scrollPage?.depthFirstTraverse((block: TreeNode) => {
                 if (block.isContent()) {
                     const { text } = block;
                     if (text && typeof text === 'string') {
-                        const strMatches = matchString(text, query, this._options);
+                        let cached = this._projections.get(block);
+                        if (!cached || cached.text !== text) {
+                            cached = { text, projection: projectSearchText(text) };
+                            this._projections.set(block, cached);
+                        }
+                        const strMatches = matchText(cached.projection);
                         matches.push(
                             ...strMatches.map(({ index, match, subMatches }) => {
                                 return {

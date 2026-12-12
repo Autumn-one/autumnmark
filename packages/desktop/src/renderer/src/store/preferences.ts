@@ -1,4 +1,4 @@
-import type { UserPreferences } from '@shared/types/preferences'
+import { imageInsertStorage, type UserPreferences } from '@shared/types/preferences'
 import type { LocalTheme } from '@shared/localTheme'
 import { defineStore } from 'pinia'
 import { pineInkTheme, violetDiaryTheme } from 'common/theme'
@@ -12,7 +12,7 @@ export type OrderListDelimiter = '.' | ')'
 export type PreferHeadingStyle = 'atx' | 'setext'
 export type FrontmatterType = '-' | ';' | '{' | '+'
 export type SequenceTheme = 'hand' | 'simple'
-export type ImageInsertAction = 'folder' | 'path' | 'upload' | 'embed'
+export type ImageInsertAction = UserPreferences['imageInsertAction']
 export type ImageRelativeDirectoryBase = 'file' | 'root'
 export type FileSortBy = 'created' | 'modified' | 'title'
 export type FileSortOrder = 'asc' | 'desc'
@@ -74,7 +74,7 @@ export interface PreferencesState {
   trimTrailingNewline: number
   textDirection: TextDirection | string
   hideQuickInsertHint: boolean
-  imageInsertAction: ImageInsertAction | string
+  imageInsertAction: ImageInsertAction
   embedVideos: boolean
   imagePreferRelativeDirectory: boolean
   imageRelativeDirectoryBase: ImageRelativeDirectoryBase | string
@@ -300,6 +300,7 @@ export const usePreferencesStore = defineStore('preferences', {
 
   getters: {
     getAll: (state): PreferencesState => state,
+    shouldEmbedImages: (state): boolean => !!imageInsertStorage[state.imageInsertAction],
     isSourceMode: (state): boolean => state.sourceCode || state.editorLayout === 'split'
   },
 

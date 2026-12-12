@@ -10,10 +10,14 @@ import { completedMarkdownBlocks } from '@shared/markdownBlockCut'
 import getFrontMatterInfo from '@muyajs/core/utils/marked/frontMatter'
 import { diskVideoReferences } from '@shared/diskVideo'
 import { diskVideoUrl } from '@/util/videoAttachments'
+import { externalImageText, materializeCompactImages } from '@/util/diskImage'
 import { applyPdfEditorClasses } from '@/util/pdfEditorTheme'
 
 const chunks: string[] = []
-const expandDiskVideoLinks = (text: string): string => text.replace(diskVideoReferences(), source => diskVideoUrl(source) ?? source)
+const expandDiskLinks = async(text: string) => {
+  const images = text.includes(';am-compact=') ? await materializeCompactImages(text) : text
+  return externalImageText(images.replace(diskVideoReferences(), source => diskVideoUrl(source) ?? source))
+}
 const engineFor = (engineOptions: BufferedPdfRequest['engineOptions']) => ({
   options: {
     ...engineOptions,
@@ -63,7 +67,7 @@ async function appendStream(text: string, final = false): Promise<void> {
       fragment = fragment.slice(0, start) + current.definitions + '\n\n' + fragment.slice(start)
     }
     const rendered = await renderStyledArticleFragment(
-      engineFor(request.engineOptions), expandDiskVideoLinks(fragment), request.options, !current.started
+      engineFor(request.engineOptions), await expandDiskLinks(fragment), request.options, !current.started
     )
     const template = document.createElement('template')
     template.innerHTML = rendered
@@ -96,7 +100,7 @@ Object.assign(globalThis, {
     async render({ options, engineOptions }: BufferedPdfRequest): Promise<void> {
       const pathname = options.documentPath
       window.DIRNAME = pathname ? window.path.dirname(pathname) : ''
-      const markdown = expandDiskVideoLinks(compactPdfComments(chunks.join('').replace(/\r\n?/g, '\n')))
+      const markdown = await expandDiskLinks(compactPdfComments(chunks.join('').replace(/\r\n?/g, '\n')))
       chunks.length = 0
       const html = await exportStyledHTML(engineFor(engineOptions), markdown, options)
 

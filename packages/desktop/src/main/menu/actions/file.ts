@@ -23,7 +23,8 @@ import { COMMANDS } from '../../commands'
 import type { CommandManager } from '../../commands'
 import { EXTENSION_HASN, PANDOC_EXTENSIONS, URL_REG } from '../../config'
 import { normalizeAndResolvePath, resolveLocalLinkTarget, writeFile, writeFileChunks } from '../../filesystem'
-import { expandDiskVideos } from '../../filesystem/diskVideo'
+import { portableHtmlImages } from '../../filesystem/imageStream'
+import { diskImageReferences } from '@shared/diskImage'
 import { diskVideoReferences } from '@shared/diskVideo'
 import { BufferedPdfLimitError, renderBufferedPDF, renderExportPDF, type BufferedPdfSource } from '../../filesystem/pdfExport'
 import { LARGE_FILE_PDF_LIMIT_GIB, LARGE_FILE_PDF_MAX_BYTES } from '@shared/largeFile'
@@ -161,9 +162,9 @@ const handleResponseForExport = async(e: IpcMainEvent, payload: ExportPayload): 
         if (!content) {
           throw new Error('No HTML content found.')
         }
-        if (diskVideoReferences().test(content)) {
+        if (diskVideoReferences().test(content) || diskImageReferences().test(content)) {
           const target = filePath.endsWith(extension) ? filePath : filePath + extension
-          await writeFileChunks(target, expandDiskVideos(content, 'utf8', false))
+          await writeFileChunks(target, portableHtmlImages(content))
         } else {
           await writeFile(filePath, content, extension, 'utf8')
         }
