@@ -46,6 +46,7 @@ type Page = { disk: LargeFilePage; text: string; normalized: string }
 type SourcePosition = { index: number; page: number; offset: number; tableOffsets?: number[] }
 type Position = SourcePosition & { element: HTMLElement }
 type Anchor = { page: number; offset: number; inset: number }
+type ScrollAnchor = Anchor & { track?: BufferedTextPosition }
 type SourceSelection = { anchor: Anchor; focus: Anchor }
 type Typing = { time: number; index: number; edit: MarkdownEdit }
 type HistoryEntry = PageHistoryEntry & { typing?: Typing }
@@ -95,6 +96,7 @@ type Seek = {
   previousSelection?: { range?: BufferedTextRange; anchor?: BufferedTextPosition }
 }
 type WheelHandoff = { direction: number; pixels: number; scrolled: number }
+type NestedWheel = { target: Element; top: number; innerTop: number; direction: number; pixels: number; frame: number; time: number }
 type PendingWheel = { container: HTMLElement; direction: number; pixels: number; distance: number }
 type WindowLoadOptions = {
   selection?: SourceSelection
@@ -328,6 +330,8 @@ export class LargeFileViewport {
   private _source = false
   private _sourceRevision = 0
   private _viewportRevision = 0
+  private _nestedWheel: NestedWheel | undefined
+  private _flowFence: BufferedTextPosition | undefined
   private _folderJump = 0
   private _lastInputAt = -Infinity
   private _scrollRetry: ReturnType<typeof setTimeout> | undefined
@@ -548,6 +552,12 @@ export class LargeFileViewport {
     return this._pages.reduce((length, page) => length + page.normalized.length, 0)
   }
 
+  // The center page and its immediate neighbors cover these documents at every seek position.
+  // A short final page should occupy only its share of the text on the track.
+  private _scrollLength(): number | undefined {
+    return this.complete && this._pages.length <= 2 ? this._sourceLength() : undefined
+  }
+
   open(file: IFileState | undefined, reload = false): void {
     const old = this._file
     const sameFile = !!old && old.id === file?.id
@@ -707,6 +717,8 @@ export class LargeFileViewport {
     this._viewportRevision = 0
     this._cancelScrollRetry()
     this._lastInputAt = -Infinity
+    this._flowFence = undefined
+    this._cancelNestedWheel()
     this._opening = undefined
     this._sourceSelection = undefined
     this._renderedBeforeSource = undefined
@@ -958,6 +970,8 @@ export class LargeFileViewport {
   seek(progress: number, continuingOpen = false, dragging = false): void {
     const count = this._pages[0]?.disk.count
     if (!count) return
+    this._cancelScrollRetry()
+    this._cancelNestedWheel()
     this._wheelHandoff = undefined
     this._pendingWheel = undefined
     this._cancelWarmScroll()
@@ -969,8 +983,11 @@ export class LargeFileViewport {
       this._loading = false
     }
     this._scrollbarDriven = true
-    const page = Math.min(count - 1, Math.floor(progress * count))
-    const target = { page, fraction: progress * count - page, atEnd: progress >= 1 }
+    const length = this._scrollLength()
+    const position = length ? this._sourcePosition(length * progress, 0) : undefined
+    const page = position?.page ?? Math.min(count - 1, Math.floor(progress * count))
+    const fraction = position ? position.offset / Math.max(this._pages[page].normalized.length, 1) : progress * count - page
+    const target = { page, fraction, atEnd: progress >= 1 }
     const previous = this._dragSample
     const delta = previous ? progress - previous.progress : 0
     const direction = Math.sign(delta)
@@ -997,6 +1014,9 @@ export class LargeFileViewport {
   }
 
   takeScrollControl(keepWheelHandoff = false): void {
+    this._lastInputAt = -Infinity
+    this._cancelScrollRetry()
+    if (!keepWheelHandoff) this._cancelNestedWheel()
     this._dragSample = undefined
     if (!keepWheelHandoff) {
       this._pendingWheel = undefined
@@ -2008,11 +2028,11 @@ export class LargeFileViewport {
     if (rows.length + 1 === list.itemOffsets.length) return { rows, offsets: list.itemOffsets }
   }
 
-  private _captureAnchor(): Anchor | undefined {
+  private _captureAnchor(trackY?: number): ScrollAnchor | undefined {
     if (this._source) return this._sourceAnchor
     const container = this.port.editor()?.domNode
     if (!container) return
-    const top = container.getBoundingClientRect().top
+    const top = trackY ?? container.getBoundingClientRect().top
     const visible = this._visibleAnchor(container, top)
     if (!visible) return
     const figure = visible.element.getBoundingClientRect()
@@ -2040,11 +2060,17 @@ export class LargeFileViewport {
         return this._sourcePosition(offset, 0)
       }
     }
-    return {
-      page: visible.page,
-      offset: visible.offset,
-      inset: figure.top - top
+    // The thumb can move inside a block while layout restoration still needs its exact start and pixel inset.
+    const anchor: ScrollAnchor = { page: visible.page, offset: visible.offset, inset: figure.top - top }
+    if (trackY !== undefined && this._positionsReusable && !positioned && top > figure.top && figure.height > 0) {
+      const next = this._positions[visible.index + 1]
+      if (next?.index === visible.index + 1) {
+        const start = this._sourceOffset(visible)
+        const span = this._sourceOffset(next) - start
+        anchor.track = this._sourcePosition(start + (top - figure.top) / figure.height * span, 0)
+      }
     }
+    return anchor
   }
 
   private _captureLiveAnchor(container: HTMLElement) {
@@ -2091,11 +2117,34 @@ export class LargeFileViewport {
     }
   }
 
-  private _progress(anchor: Anchor): void {
+  private _progressAt(anchor: ScrollAnchor): number | undefined {
+    const point = anchor.track ?? anchor
+    const length = this._scrollLength()
+    if (length) return this._sourceOffset(point) / length
+    const page = this._pages.find(part => part.disk.index === point.page)
+    if (page) return (page.disk.index + Math.min(point.offset / Math.max(page.normalized.length, 1), 1)) / page.disk.count
+  }
+
+  // A compact fence can occupy much of the remaining source. Map the final screen of travel
+  // to the rest of the track, using the same endpoint for wheel and drag.
+  private _endTrack(view: DOMRect, lastBlock?: DOMRect) {
+    const last = this._pages.at(-1)?.disk
+    if (!last || last.index !== last.count - 1 || this._renderedRange?.endOffset !== this._sourceLength()) return
+    const bottom = lastBlock?.bottom ?? this._positions.at(-1)?.element.getBoundingClientRect().bottom
+    if (bottom === undefined) return
+    const top = bottom - 2 * view.height
+    const first = this._positions[0]?.element
+    if (!first || view.height <= 0 || first.getBoundingClientRect().top > top) return
+    const anchor = this._captureAnchor(top)
+    const start = anchor && this._progressAt(anchor)
+    if (start !== undefined && start < 1) return { start, remaining: bottom - view.bottom }
+  }
+
+  private _progress(anchor: ScrollAnchor): void {
     const file = this._file
-    const page = this._pages.find(part => part.disk.index === anchor.page)
-    if (!file || !page || this._scrollbarDriven) return
-    this.port.progress(file, (page.disk.index + Math.min(anchor.offset / Math.max(page.normalized.length, 1), 1)) / page.disk.count)
+    if (!file || this._scrollbarDriven) return
+    const progress = this._progressAt(anchor)
+    if (progress !== undefined) this.port.progress(file, progress)
   }
 
   private async _prepareWindow(
@@ -2302,8 +2351,9 @@ export class LargeFileViewport {
       // Parsing a saved viewport would discard live empty paragraphs even when its Markdown is identical.
       const keepView = preserveSavedView && !this._source && previousRange && previousPages[0]?.disk.index === first &&
         previousPages.map(page => page.normalized).join('').slice(0, previousRange.endOffset) === markdown.slice(0, previousRange.endOffset)
-      const cursor = !archive && !keepView && (placement === 'anchor' || preserveSavedView) && !this._source && editorFocused &&
-        previousPages[0]?.disk.index === first ? editor.getCursorOffset() : null
+      const oldText = !archive && !keepView && !selection && !focus && (placement === 'anchor' || preserveSavedView) &&
+        !this._source && editorFocused && !this._documentRange ? this._viewportTextMap() : undefined
+      const cursor = oldText ? editor.getCursorOffset() : null
       if (archive) archive.commit()
       if (!keepView) this._pendingViewportReferences = undefined
       this._center = center.index
@@ -2495,11 +2545,31 @@ export class LargeFileViewport {
       const fastScreens = Math.min(3.5, (edge?.distance ?? 0) / viewportHeight)
       const rows = Math.max(12, Math.ceil(viewportHeight / (fontSize * 1.4) * Math.max(2.25, fastScreens * 2.25)))
       const { folds } = parsed
-      let range = visual?.range ?? limitRows(
-        selectMarkdownViewport(prepared.state, prepared.offsets, markdown.length, target, viewportHeight, fontSize * 1.6, columns,
-          { scrollEdge: edge, options: editor.options, folds }),
-        prepared, target, rows, columns, measuredChars
-      )
+      const selected = selectMarkdownViewport(prepared.state, prepared.offsets, markdown.length, target, viewportHeight,
+        fontSize * 1.6, columns, { scrollEdge: edge, options: editor.options, folds })
+      let range = visual?.range ?? limitRows(selected, prepared, target, rows, columns, measuredChars)
+      const oldFence = previousRange?.code
+      const oldCode = oldFence && previousRange && this._positions[oldFence.index - previousRange.first]?.element.querySelector<HTMLElement>('.mu-code')
+      if (this._flowFence && !oldCode?.classList.contains('mu-compact-expanded')) this._flowFence = undefined
+      const stalled = () => edge && (edge.direction > 0 ? range.endOffset <= edge.offset : range.startOffset >= edge.offset)
+      if (!visual && edge && previousRange?.code && stalled()) {
+        const sameWindow = trackScroll && previousPages === pages && this._positionsReusable
+        if (sameWindow && !atScrollLimit(container, edge.direction)) return true
+        // Compact blocks can leave the reading anchor before the clipped content, even at the scroll limit.
+        // First extend around that anchor; only slide the window when the overlap is exhausted.
+        range = limitRows(selected, prepared, target, rows * 2, columns, measuredChars)
+        if (stalled()) {
+          if (sameWindow && oldFence && oldCode?.matches('.mu-compact-limited:not(.mu-compact-expanded)') && oldCode.scrollHeight > oldCode.clientHeight + 1) {
+            // A compact box and a sliced fence can both run out of scroll room while earlier prose is still visible.
+            // Let the already-mounted rows scroll with the document before evicting that prose.
+            this._flowFence = this._sourcePosition(prepared.offsets[oldFence.index] ?? 0, 0)
+            editor.editor.compactBlocks.expand(oldCode)
+            this._reveal(container, placement, destination)
+            return true
+          }
+          range = limitRows(selected, prepared, edge.offset, rows, columns, measuredChars)
+        }
+      }
       const mount = (
         range: MarkdownViewportRange, before: MarkdownViewportRange | undefined, beforePages: Page[],
         reading: typeof liveAnchor
@@ -2561,6 +2631,7 @@ export class LargeFileViewport {
             position.tableOffsets = tableRowOffsets(markdown, start, end, table.children.length, index === 0 && this._syntheticTable)
           }
         }
+        this._cancelNestedWheel()
         this.port.show(
           file, markdown.slice(range.startOffset, range.endOffset), visibleStates,
           outside(range),
@@ -2577,6 +2648,12 @@ export class LargeFileViewport {
         if (visibleStates.some(block => block.name === 'code-block' || block.name === 'block-quote')) {
           const code = container.querySelectorAll<HTMLElement>('.mu-code:not(.mu-compact-limited)')
           if (code.length) editor.editor.compactBlocks.refresh(code)
+        }
+        if (this._flowFence) {
+          const fence = range.code && this._sourcePosition(prepared.offsets[range.code.index] ?? 0, 0)
+          const code = range.code && this._positions[range.code.index - range.first]?.element.querySelector<HTMLElement>('.mu-code')
+          if (fence?.page === this._flowFence.page && fence.offset === this._flowFence.offset && code) editor.editor.compactBlocks.expand(code)
+          else this._flowFence = undefined
         }
         if (visual && range === visual.range) {
           container.scrollTop = visual.top
@@ -2616,10 +2693,27 @@ export class LargeFileViewport {
             this._reveal(container, 'anchor', anchor)
         } }
       }
-      const retainedCursor = previousRange?.startOffset === range.startOffset ? cursor : null
+      const retainedCursor = previousPages[0]?.disk.index === first && previousRange?.startOffset === range.startOffset &&
+        previousRange.endOffset === range.endOffset ? cursor : null
       const historySelection = historyCaret && editorFocused && !retainedCursor
         ? { anchor: historyCaret, focus: historyCaret } : undefined
-      const restoredSelection = selection ?? historySelection
+      let liveSelection: SourceSelection | undefined
+      if (!historySelection && !retainedCursor && cursor?.anchor && cursor.focus && oldText) {
+        const a = cursor.anchor
+        const b = cursor.focus
+        const collapsed = a.line === b.line && a.ch === b.ch
+        const mapped = this._renderedSelection(cursor, oldText)
+        const backward = a.line > b.line || (a.line === b.line && a.ch > b.ch)
+        const inViewport = (point: Anchor, rangeEnd: boolean) => {
+          const adjoiningEnd = rangeEnd && point.page === last + 1 && point.offset === 0
+          if (point.page < first || (point.page > last && !adjoiningEnd)) return false
+          const offset = this._sourceOffset(point)
+          return offset >= range.startOffset && (offset < range.endOffset || (offset === range.endOffset &&
+            (rangeEnd || (last === diskPages[0].count - 1 && range.endOffset === markdown.length))))
+        }
+        if (mapped && inViewport(mapped.anchor, backward) && inViewport(mapped.focus, !backward && !collapsed)) liveSelection = mapped
+      }
+      const restoredSelection = selection ?? historySelection ?? liveSelection
       if (restoredSelection) {
         const sourceText = markdown.slice(range.startOffset, range.endOffset)
         const trimmed = sourceText.replace(/[ \t\n]+$/, '')
@@ -2640,7 +2734,7 @@ export class LargeFileViewport {
         }
         editor.domNode.focus({ preventScroll: true })
         editor.setCursorByOffset({ anchor: locate(restoredSelection.anchor), focus: locate(restoredSelection.focus) },
-          { preventScroll: preventSelectionScroll || !!historySelection })
+          { preventScroll: preventSelectionScroll || !!historySelection || !!liveSelection })
       } else if (focus) {
         const lines = this._renderedMarkdown().trimEnd().split('\n')
         const line = placement === 'bottom'
@@ -2706,11 +2800,16 @@ export class LargeFileViewport {
     const target = placement === 'bottom' ? this._edgePosition(container, true) : this._positionAt(anchor)
     if (!target || (placement === 'top' && anchor.page === 0 && anchor.offset === 0)) container.scrollTop = 0
     else {
-      const top = container.getBoundingClientRect().top
+      const view = container.getBoundingClientRect()
+      const top = view.top
       if (placement === 'bottom') {
         container.scrollTop += target.element.getBoundingClientRect().bottom - top - container.clientHeight + 24
       } else {
-        container.scrollTop += this._positionBounds(target, this._sourceOffset(anchor)).top - top - anchor.inset
+        const track = this._scrollbarDriven && placement === 'top' ? this._endTrack(view) : undefined
+        const progress = track && this._progressAt(anchor)
+        if (track && progress !== undefined && progress >= track.start)
+          container.scrollTop += track.remaining - view.height * (1 - progress) / (1 - track.start)
+        else container.scrollTop += this._positionBounds(target, this._sourceOffset(anchor)).top - top - anchor.inset
       }
     }
     this._restoredScroll = container.scrollTop
@@ -2784,6 +2883,40 @@ export class LargeFileViewport {
     return block?.element.querySelector<HTMLElement>('.mu-code')
   }
 
+  private _cancelNestedWheel(): void {
+    if (this._nestedWheel) cancelAnimationFrame(this._nestedWheel.frame)
+    this._nestedWheel = undefined
+  }
+
+  private _observeNestedWheel(container: HTMLElement, target: Element, delta: number): void {
+    const direction = Math.sign(delta)
+    const previous = this._nestedWheel
+    const now = performance.now()
+    let probe: NestedWheel
+    if (previous?.target === target && previous.top === container.scrollTop && previous.innerTop === target.scrollTop &&
+        previous.direction === direction && now - previous.time < 250) {
+      previous.pixels = direction * Math.min(container.clientHeight, Math.abs(previous.pixels + delta))
+      previous.time = now
+      if (previous.frame) return
+      probe = previous
+    } else {
+      this._cancelNestedWheel()
+      probe = { target, top: container.scrollTop, innerTop: target.scrollTop, direction, pixels: 0, frame: 0, time: now }
+      this._nestedWheel = probe
+    }
+    // Passive events can precede compositor scrolling. Allow a paint before crediting any unconsumed input.
+    probe.frame = requestAnimationFrame(() => {
+      probe.frame = requestAnimationFrame(() => {
+        if (this._nestedWheel !== probe) return
+        probe.frame = 0
+        if (!probe.pixels) return
+        this._nestedWheel = undefined
+        if (probe.pixels && target.isConnected && container.contains(target) && target.scrollTop === probe.innerTop && container.scrollTop === probe.top)
+          container.scrollTop += probe.pixels
+      })
+    })
+  }
+
   onWheel(event: WheelEvent, pane?: HTMLElement, previousTop?: number): void {
     const container = pane ?? this.port.editor()?.domNode
     const vertical = !!container && event.target instanceof Node && container.contains(event.target) &&
@@ -2805,8 +2938,21 @@ export class LargeFileViewport {
     // Passive wheel events may arrive on either side of the compositor's native scroll.
     const available = Math.max(0, direction > 0 ? max - before : before)
     const atLimit = atScrollLimit(container, direction)
-    if (!pane && !atLimit && distance <= available && distance <= height * 1.15) return
-    if (!wheelCanReachEditor(event, container, direction)) return
+    const nested = !pane && event.target instanceof Element
+      ? event.target.closest('.mu-code, .mu-paragraph-content.mu-compact-limited') : null
+    if ((!nested || nested.scrollHeight <= nested.clientHeight + 1) && !pane && !atLimit && distance <= available && distance <= height * 1.15) {
+      this._cancelNestedWheel()
+      return
+    }
+    if (!wheelCanReachEditor(event, container, direction)) {
+      this._cancelNestedWheel()
+      return
+    }
+    if (nested && !atLimit && nested.scrollHeight > nested.clientHeight + 1) {
+      this._observeNestedWheel(container, nested, event.deltaY * unit)
+      return
+    }
+    this._cancelNestedWheel()
     const excess = max > 1 ? Math.max(0, distance - available) : 0
     const carried = prior?.container === container && prior.direction === direction ? Math.abs(prior.pixels) : 0
     const pixels = direction * Math.min(height * MAX_CARRIED_SCREENS, excess + carried)
@@ -2837,8 +2983,9 @@ export class LargeFileViewport {
     const pending = this._pendingWheel
     this._pendingWheel = undefined
     if (!wheelDirection && !pending && performance.now() - this._lastInputAt < 250) {
+      const direction = Math.sign(container.scrollTop - this._lastScrollTop)
       this._lastScrollTop = container.scrollTop
-      this._scheduleEditedEdge(0)
+      this._scheduleEditedEdge(direction)
       return
     }
     if (this._loading) {
@@ -2875,7 +3022,7 @@ export class LargeFileViewport {
     const hasPrecedingBlocks = !!range && range.startOffset > 0
     this._atEnd = last.index === last.count - 1 &&
       !hasFollowingBlocks && (!lastBlock || lastBlock.bottom <= view.bottom)
-    const anchor = this._captureAnchor()
+    const anchor = this._captureAnchor(view.top)
     const direction = wheelDirection ?? Math.sign(container.scrollTop - this._lastScrollTop)
     const scrolled = Math.max(0, direction * (container.scrollTop - this._lastScrollTop))
     this._lastScrollTop = container.scrollTop
@@ -2893,6 +3040,13 @@ export class LargeFileViewport {
       const forward = direction > 0 && (hasFollowingBlocks || hasFollowingPage) && bottom < edge
       const backward = direction < 0 && (hasPrecedingBlocks || first.index > 0) && top < edge
       if (forward || backward) {
+        if (range.code && !atScrollLimit(container, direction)) {
+          const offset = this._sourceOffset(anchor)
+          if ((forward && offset < range.code.startOffset) || (backward && offset >= range.code.endOffset)) {
+            this._progress(anchor)
+            return
+          }
+        }
         const position = this._sourcePosition(forward ? range.endOffset : range.startOffset, 0)
         if (position) {
           const adjacent = forward ? last.index : first.index
@@ -2920,7 +3074,12 @@ export class LargeFileViewport {
       }
     }
     if (anchor) {
-      this._progress(anchor)
+      if (this._atEnd) this.port.progress(this._file, 1)
+      else {
+        const track = lastBlock && lastBlock.bottom - view.bottom < view.height ? this._endTrack(view, lastBlock) : undefined
+        if (track) this.port.progress(this._file, 1 - (1 - track.start) * track.remaining / view.height)
+        else this._progress(anchor)
+      }
       return
     }
     if (!direction) return
@@ -3687,6 +3846,7 @@ export class LargeFileViewport {
     if (this._source) return
     this._lastInputAt = performance.now()
     this._cancelScrollRetry()
+    this._cancelNestedWheel()
     this._pendingWheel = undefined
     if (this._loading && this._scrollLoadEpoch === this._epoch) {
       this._epoch++
