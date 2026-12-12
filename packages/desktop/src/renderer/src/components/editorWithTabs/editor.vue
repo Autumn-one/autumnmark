@@ -326,6 +326,7 @@ const sourceCode = computed(() => sourceCodePreference.value && !currentFile.val
 const typewriter = computed(() => typewriterPreference.value && !currentFile.value?.readOnly)
 const focus = computed(() => focusPreference.value && !currentFile.value?.readOnly)
 let loadingContent = false
+let scrollingViewport = false
 let releaseViewState: (() => void) | undefined
 let renderedDocumentId: string | null = null
 let lastWysiwygDocumentId: string | null = null
@@ -389,6 +390,7 @@ const largeViewport = new LargeFileViewport({
     loadingContent = true
     try {
       const sameDocument = renderedDocumentId === file.id
+      scrollingViewport = sameDocument && !!scrolling
       const freshDraft = file.bufferedMemory && !file.pathname && !file.readOnly && !sameDocument
       muya.bindActiveDocument(file.id, markdown, documentContextFor(file.id, file.pathname))
       muya.setReadOnly(file.readOnly)
@@ -415,6 +417,7 @@ const largeViewport = new LargeFileViewport({
       emit('largeFileMounted', file.id)
       if (freshDraft && document.activeElement === document.body) focusFreshEditor()
     } finally {
+      scrollingViewport = false
       loadingContent = false
     }
   },
@@ -940,6 +943,7 @@ watch(
 
 watch(typewriter, (value) => {
   if (value) {
+    largeViewport.takeScrollControl()
     scrollToCursor()
   }
 })
@@ -971,7 +975,7 @@ watch(sourceCode, (isSource) => {
 
 // nextTick: the rebuilt headings have to be in the DOM before we pair them up.
 watch(
-  () => editorStore.listToc,
+  [() => editorStore.listToc, () => currentFile.value?.bufferedViewportPartial],
   () => {
     nextTick(rebuildHeadingCache)
   }
@@ -1904,7 +1908,7 @@ let headingElementCache: CachedHeading[] = []
 
 const rebuildHeadingCache = (): void => {
   const container = getScrollContainer()
-  if (!container || editorStore.listToc.length === 0) {
+  if (!container || currentFile.value?.bufferedViewportPartial || editorStore.listToc.length === 0) {
     headingElementCache = []
     return
   }
@@ -2232,18 +2236,19 @@ const handlePrintServiceClearup = () => {
   printer!.clearup()
 }
 
+let emptySelectionMenu: { documentId: string; hasFrontMatter: boolean } | undefined
 // Push the current selection to the application-menu / toolbar state. Called on
 // every muya selection-change, and again right after a paragraph action: a no-op
 // action (e.g. "Paragraph" inside a list/quote) fires no selection-change, so the
 // clicked checkbox menu item's auto-toggled OS checkmark would otherwise linger.
 const pushSelectionMenuState = (changes: ISelectionChangePayload) => {
   const { selection } = changes
-  editorStore.SELECTION_CHANGE({
-    ...adaptSelectionChange(changes),
-    // Read the live block tree (O(1)) rather than getState(), which deep-clones
-    // the whole document — this runs on every cursor move.
-    hasFrontMatter: editor.value?.editor?.scrollPage?.firstChild?.blockName === 'frontmatter'
-  })
+  const documentId = currentFile.value?.id
+  const hasFrontMatter = editor.value?.editor.scrollPage?.firstChild?.blockName === 'frontmatter'
+  if (scrollingViewport && !selection && emptySelectionMenu && emptySelectionMenu.documentId === documentId &&
+      emptySelectionMenu.hasFrontMatter === hasFrontMatter) return
+  emptySelectionMenu = !selection && documentId ? { documentId, hasFrontMatter } : undefined
+  editorStore.SELECTION_CHANGE({ ...adaptSelectionChange(changes), hasFrontMatter })
   const formats =
     selection?.kind === SelectionType.TEXT
       ? selection.context.formats.map((token) => ({
@@ -3374,6 +3379,17 @@ onBeforeUnmount(() => {
 
 .editor-component[data-virtual-document] .mu-container {
   padding-bottom: 24px;
+}
+
+.editor-component[data-table-scroll-buffer]::before,
+.editor-component[data-table-scroll-buffer]::after {
+  display: block;
+  height: 200%;
+  content: '';
+}
+
+.editor-component[data-table-scroll-buffer] > .mu-container {
+  position: sticky;
 }
 
 .typewriter .editor-component {

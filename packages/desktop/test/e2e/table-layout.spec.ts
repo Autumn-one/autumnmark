@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { clickMenuById, launchWithMarkdown, toggleReadingMode } from './helpers'
+import { clickMenuById, launchWithMarkdown, sendIpcToRenderer, toggleReadingMode } from './helpers'
 
 test('resizes the full table height, then moves a divider without moving the bottom edge', async() => {
   const source = '<!-- table-layout: row-min-heights="1:64,2:96" -->\n\n| Name | Notes |\n| --- | --- |\n| A | B |\n'
@@ -55,6 +55,13 @@ test('shrinking the outside edge scales both columns and saves their widths', as
     expect(Math.abs(during.x - first.x - first.width * scale)).toBeLessThanOrEqual(1)
     expect(Math.abs(during.x + during.width - (x + 1 - 32))).toBeLessThanOrEqual(1)
     await page.mouse.up()
+    const table = page.locator('.mu-table-inner')
+    await expect(table).not.toHaveClass(/mu-table-fill/)
+    await sendIpcToRenderer(app, 'mt::editor-edit-action', 'undo')
+    await expect(table).toHaveClass(/mu-table-fill/)
+    await expect.poll(async() => Math.round((await header.first().boundingBox())?.width ?? 0)).toBe(Math.round(first.width))
+    await sendIpcToRenderer(app, 'mt::editor-edit-action', 'redo')
+    await expect(table).not.toHaveClass(/mu-table-fill/)
     await clickMenuById(app, 'fileSaveMenuItem')
     await expect.poll(() => readFileSync(filePath, 'utf8')).toContain(`2:${Math.round(during.width)}"`)
     await toggleReadingMode(page)

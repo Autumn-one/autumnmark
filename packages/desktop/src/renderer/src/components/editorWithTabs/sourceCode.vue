@@ -1068,15 +1068,18 @@ function updateHeadingLink(cm: CodeMirror.Editor) {
 const setActiveHeadingAtLine = (line: number): void => {
   if (!editor.value || !outline || currentTab.value?.bufferedViewportPartial) return
   const lineEnd = editor.value.indexFromPos({ line, ch: Infinity })
-  let slug: string | null = null
-  for (const heading of outline.headings) {
-    if (heading.offset > lineEnd) break
-    slug = sourceHeadingSlug(heading.anchor)
+  let first = 0
+  let end = outline.headings.length
+  while (first < end) {
+    const middle = Math.floor((first + end) / 2)
+    if (outline.headings[middle].offset <= lineEnd) first = middle + 1
+    else end = middle
   }
-  editorStore.SET_ACTIVE_HEADING(slug)
+  editorStore.SET_ACTIVE_HEADING(first ? sourceHeadingSlug(outline.headings[first - 1].anchor) : null)
 }
 
 const updateActiveHeadingFromScroll = (): void => {
+  if (currentTab.value?.bufferedViewportPartial || !outline) return
   const container = getSourceScroller()
   if (!container || !editor.value) return
   const top = container.getBoundingClientRect().top + 80

@@ -126,6 +126,41 @@ describe('scrollPage.updateState rebuild', () => {
         expect(muya.getMarkdown()).not.toContain('[ref]:');
     });
 
+    it('retains links as their definitions move across either edge of the viewport', () => {
+        const muya = boot('before\n');
+        const state = muya.editor.jsonState.markdownToState('> [a]: /a\n\nsee [a] and [b]\n\n[b]: /b\n');
+        muya.updateViewportContent(state);
+        const links = muya.domNode.querySelectorAll('a');
+        expect([...links].map(link => link.getAttribute('href'))).toEqual(['/a', '/b']);
+
+        muya.updateViewportContent(state.slice(1, 2), { previous: 1, next: 0 }, { before: [state[0]], after: [state[2]] });
+        expect(muya.domNode.querySelector('a[href="/a"]')).toBe(links[0]);
+        expect(muya.domNode.querySelector('a[href="/b"]')).toBe(links[1]);
+        muya.updateViewportContent(state, { previous: 0, next: 1 });
+        expect(muya.domNode.querySelector('a[href="/a"]')).toBe(links[0]);
+        expect(muya.domNode.querySelector('a[href="/b"]')).toBe(links[1]);
+    });
+
+    it('refreshes retained text when a winning definition or its title changes', () => {
+        const muya = boot('see [ref]\n');
+        const parse = (text: string) => muya.editor.jsonState.markdownToState(text);
+        const state = parse('see [ref]\n\n[ref]: /mounted\n');
+        const before = parse('[REF]: /first "first"\n');
+        const after = parse('[ref]: /last\n');
+        const overlap = { previous: 0, next: 0 };
+        const link = () => muya.domNode.querySelector('a');
+        muya.updateViewportContent(state, undefined, { before, after });
+        expect(link()?.getAttribute('href')).toBe('/first');
+        muya.updateViewportContent(state, overlap, { before: parse('[ref]: /first "changed"\n'), after });
+        expect(link()?.getAttribute('title')).toBe('changed');
+        muya.updateViewportContent(state, overlap, { before: [], after });
+        expect(link()?.getAttribute('href')).toBe('/mounted');
+        muya.updateViewportContent(state.slice(0, 1), overlap, { before: [], after });
+        expect(link()?.getAttribute('href')).toBe('/last');
+        muya.updateViewportReferenceDefinitions({ before: [], after: parse('[ref]: /late\n') });
+        expect(link()?.getAttribute('href')).toBe('/late');
+    });
+
     it('retains the table header and shared body rows when scrolling in both directions', () => {
         const header = '| Name | Value |\n| --- | --- |\n';
         const rows = ['alpha', 'beta', 'gamma', 'delta'].map(name => `| ${name} | 1 |\n`);

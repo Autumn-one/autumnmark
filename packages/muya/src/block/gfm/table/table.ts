@@ -38,6 +38,9 @@ class TableInner extends Parent {
     }
 
     updateMinWidth(widths = this.children.head?.children.map(cell => cell.meta.width) ?? []) {
+        // Column sizing also covers drag previews. Sliding body rows should not invalidate the table's width rules.
+        this.domNode!.classList.toggle('mu-table-sized', widths.some(width => typeof width === 'number'));
+        this.domNode!.classList.toggle('mu-table-fill', widths.includes('100%'));
         const style = this.domNode!.style;
         if (!widths.length || !widths.every(width => typeof width === 'number')) {
             style.minWidth = '';

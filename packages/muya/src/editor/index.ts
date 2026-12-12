@@ -1,7 +1,7 @@
 import type { JSONOp, JSONOpComponent, JSONOpList } from 'ot-json1';
 import type Content from '../block/base/content';
 import type Format from '../block/base/format';
-import type { IViewportOverlap } from '../block/scrollPage';
+import type { IViewportUpdate } from '../block/scrollPage';
 import type { Muya } from '../muya';
 import type { TSelectionState } from '../selection/types';
 import type { TState } from '../state/types';
@@ -54,6 +54,7 @@ type BlockNode = {
     replaceWith?: (newBlock: BlockNode, source: ChangeSource) => void;
     insertBefore?: (newBlock: BlockNode, ref: BlockNode, source: ChangeSource) => void;
     append?: (newBlock: BlockNode, source: ChangeSource) => void;
+    updateMinWidth?: () => void;
     update?: (value?: unknown, source?: ChangeSource) => void;
     setLoose?: (loose: boolean) => void;
     setChecked?: (checked: boolean) => void;
@@ -67,6 +68,12 @@ type BlockNode = {
     meta?: { lang?: string; type?: string };
     parent?: BlockNode;
 } | undefined;
+
+function refreshColumnSizing(row: BlockNode): void {
+    // History replays individual cells. Only the header carries the table's column sizing.
+    if (row?.blockName === 'table.row' && row.parent?.find?.(0) === row)
+        row.parent.updateMinWidth?.();
+}
 
 function descend(
     subDoc: BlockNode,
@@ -118,6 +125,8 @@ function restore(
                         container?.find?.(d)?.replaceWith?.(subDoc, ChangeSource.Api);
                     subDoc = container;
                 }
+                if (typeof d === 'number')
+                    refreshColumnSizing(container);
             }
         }
         else if (!Array.isArray(d) && hasPick(d)) {
@@ -203,6 +212,7 @@ function drop(root: BlockNode, descent: JSONOpList, muya: Muya, snapshot: () => 
                     cur.insertBefore?.(newBlock, ref, ChangeSource.Api);
                 else
                     cur.append?.(newBlock, ChangeSource.Api);
+                refreshColumnSizing(cur);
             }
 
             subDoc = newBlock;
@@ -795,7 +805,7 @@ export class Editor {
         return this.transactions.apply(operation, { ...options, selection, source, view: 'rebuild' });
     }
 
-    setContent(content: TState[] | string, autoFocus = false, reusePreviewBlocks = false, overlap?: IViewportOverlap) {
+    setContent(content: TState[] | string, autoFocus = false, reusePreviewBlocks = false, overlap?: IViewportUpdate) {
         this.textDrag?.cancel(false);
         this.transactions.assertStandalone();
         this.transactions.cancel();

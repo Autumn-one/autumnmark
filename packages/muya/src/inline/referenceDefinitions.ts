@@ -65,6 +65,17 @@ export function hasReferenceDefinition(state: readonly TState[]): boolean {
     return false;
 }
 
+export function sameReferenceDefinitions(current: Labels | undefined, next: Labels): boolean {
+    if ((current?.size ?? 0) !== next.size)
+        return false;
+    for (const [label, info] of next) {
+        const previous = current?.get(label);
+        if (!previous || previous.href !== info.href || previous.title !== info.title)
+            return false;
+    }
+    return true;
+}
+
 export class ReferenceDefinitionIndex {
     private _labelsState: readonly TState[] | null = null;
     private _labels: Labels = new Map();

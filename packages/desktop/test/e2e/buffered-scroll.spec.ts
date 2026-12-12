@@ -135,19 +135,21 @@ test('the split preview retains shared paragraphs when the disk window advances'
   }
 })
 
-for (const kind of ['paragraph', 'list', 'table'] as const) {
+for (const kind of ['paragraph', 'list', 'table', 'wide table'] as const) {
   test(`fast wheel bursts and reversals preserve distance across buffered ${kind} slices`, async() => {
+    const columns = kind === 'wide table' ? 9 : kind === 'table' ? 2 : 0
     const rows = Array.from({ length: 4800 }, (_, i) => {
       const label = 'Row ' + i + ' 这是一段用于跨页滚动测试的文字'
-      if (kind === 'table') return '| ' + label + ' | value |\n'
+      if (columns) return '| ' + label + ' |' + ' value |'.repeat(columns - 1) + '\n'
       if (kind === 'list') return '- ' + label + '\n'
       return label + '\n\n'
     })
-    const markdown = (kind === 'table' ? '| Name | Data |\n| --- | --- |\n' : '') + rows.join('')
+    const header = columns ? '| Name |' + ' Data |'.repeat(columns - 1) + '\n|' + ' --- |'.repeat(columns) + '\n' : ''
+    const markdown = header + rows.join('')
     const { app, page } = await launchWithMarkdown(markdown, { preferences })
     try {
       const editor = page.locator('.editor-component[data-virtual-document]')
-      const selector = kind === 'table' ? 'table tr:nth-child(2)' : kind === 'list' ? 'li' : 'p'
+      const selector = columns ? 'table tr:nth-child(2)' : kind === 'list' ? 'li' : 'p'
       await expect(editor.locator(selector).first()).toContainText('Row 0 ')
       await editor.hover()
       const step = await editor.evaluate(el => Math.round(el.clientHeight * 1.08))
@@ -162,11 +164,63 @@ for (const kind of ['paragraph', 'list', 'table'] as const) {
       expect(stats.longest).toBeLessThan(500)
       expect(stats.wheelPixels).toBeGreaterThan(60 * step)
       expect(Math.abs(stats.wheelPixels - stats.distance)).toBeLessThan(step * 0.45)
+      if (kind === 'wide table') {
+        const first = editor.locator(selector).first()
+        const top = await first.evaluate(row => row.getBoundingClientRect().top)
+        await expect(editor).not.toHaveAttribute('data-table-scroll-buffer')
+        expect(Math.abs(await first.evaluate(row => row.getBoundingClientRect().top) - top)).toBeLessThan(1)
+      }
     } finally {
       await app.close()
     }
   })
 }
+
+test('a wheel dispatched before native scrolling hands off only the remainder at either slice edge', async() => {
+  const markdown = Array.from({ length: 2600 }, (_, i) => 'Row ' + i + ' with short text.\n\n').join('')
+  const { app, page } = await launchWithMarkdown(markdown, { preferences })
+  try {
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    await expect(editor.locator('p').first()).toContainText('Row 0 ')
+    const result = await editor.evaluate(async el => {
+      const frames = () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      const first = el.querySelector('p')
+      if (!first?.nextElementSibling) throw new Error('Expected consecutive paragraphs')
+      const origin = first.getBoundingClientRect().top
+      const pitch = first.nextElementSibling.getBoundingClientRect().top - origin
+      const distance = () => {
+        const row = el.querySelector('p')
+        if (!row) throw new Error('No paragraph mounted after handoff')
+        const index = Number(row.textContent?.match(/Row (\d+)/)?.[1])
+        return index * pitch + origin - row.getBoundingClientRect().top
+      }
+      const step = async(deltaY: number) => {
+        const start = distance()
+        // Reproduce compositor delivery after the passive handler, independently of the host's timing.
+        el.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY }))
+        el.scrollTop += deltaY
+        el.dispatchEvent(new Event('scroll'))
+        await frames()
+        return distance() - start - deltaY
+      }
+      const down = await step(el.scrollHeight - el.clientHeight + 120)
+      for (let i = 0; i < 6; i++) {
+        el.scrollTop += el.clientHeight * 0.75
+        await frames()
+      }
+      el.scrollTop = Math.round(el.clientHeight * 0.85)
+      await frames()
+      const mounted = el.querySelector('p')?.textContent
+      const up = await step(-el.scrollTop - 120)
+      return { down, up, mounted }
+    })
+    expect(result.mounted).toMatch(/^Row [1-9]/)
+    expect(Math.abs(result.down)).toBeLessThan(2)
+    expect(Math.abs(result.up)).toBeLessThan(2)
+  } finally {
+    await app.close()
+  }
+})
 
 for (const kind of ['paragraph', 'list', 'table', 'source', 'split source', 'split preview']) {
   test(`multi-screen wheel steps keep the ${kind} reading distance in each direction`, async() => {

@@ -82,22 +82,41 @@ const classAliases = new Map([
   ['cm-placeholder', 'CodeMirror-placeholder']
 ])
 
-// Existing themes target these names. Apply them to CM6's generated view elements.
+const aliasTargets = [...classAliases].flat().concat('cm-gutterElement', 'CodeMirror-linenumber')
+  .map(name => '.' + name).join(',')
+
+function syncAliases(element: Element) {
+  const classes = element.classList
+  for (const [selector, alias] of classAliases) {
+    classes.toggle(alias, classes.contains(selector))
+  }
+  classes.toggle('CodeMirror-linenumber', classes.contains('cm-gutterElement') && !!element.closest('.cm-lineNumbers'))
+}
+
+// Existing themes target the old names. CM6 recycles lines and gutters as its viewport moves.
 const viewAliases = ViewPlugin.define(view => {
-  const sync = () => {
-    for (const [selector, alias] of classAliases) {
-      for (const element of view.dom.querySelectorAll('.' + selector + ', .' + alias)) {
-        const matches = element.classList.contains(selector)
-        if (matches !== element.classList.contains(alias)) element.classList.toggle(alias, matches)
+  const syncChildren = (root: Element) => {
+    for (const child of root.querySelectorAll(aliasTargets)) syncAliases(child)
+  }
+  const observer = new MutationObserver(records => {
+    for (const record of records) {
+      const target = record.target
+      if (record.type === 'attributes' && target instanceof Element) {
+        if (target.matches(aliasTargets)) syncAliases(target)
+        if (target.classList.contains('cm-lineNumbers') || record.oldValue?.includes('cm-lineNumbers')) syncChildren(target)
+        continue
+      }
+      for (const node of record.addedNodes) {
+        if (!(node instanceof Element)) continue
+        if (node.matches(aliasTargets)) syncAliases(node)
+        if (node.childElementCount) syncChildren(node)
       }
     }
-    for (const element of view.dom.querySelectorAll('.cm-lineNumbers .cm-gutterElement:not(.CodeMirror-linenumber)')) {
-      element.classList.add('CodeMirror-linenumber')
-    }
-  }
-  const observer = new MutationObserver(sync)
-  observer.observe(view.dom, { childList: true, subtree: true, attributeFilter: ['class'] })
-  sync()
+    // Class mutations made by this observer already reflect the current CM6 state.
+    observer.takeRecords()
+  })
+  syncChildren(view.dom)
+  observer.observe(view.dom, { childList: true, subtree: true, attributeOldValue: true, attributeFilter: ['class'] })
   return { destroy: () => observer.disconnect() }
 })
 

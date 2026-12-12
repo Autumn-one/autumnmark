@@ -491,10 +491,11 @@ export class Muya {
         outside?: { before: readonly TState[]; after: readonly TState[] },
     ): void {
         const { inlineEngine } = this.editor;
-        const revision = inlineEngine.referenceContextRevision;
+        const update = overlap && !this.editor.transactions.isActive
+            ? { ...overlap, previousLabels: inlineEngine.collectReferenceDefinitions() }
+            : undefined;
         inlineEngine.setViewportReferenceDefinitions(outside?.before ?? [], outside?.after ?? []);
-        const canRetain = !!overlap && inlineEngine.referenceContextRevision === revision;
-        this.runDocumentUpdate(() => this.editor.setContent(state, false, canRetain, canRetain ? overlap : undefined));
+        this.runDocumentUpdate(() => this.editor.setContent(state, false, !!update, update));
     }
 
     /** Update the presentation of external definitions without replacing the mounted document. */

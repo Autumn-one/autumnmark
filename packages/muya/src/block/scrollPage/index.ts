@@ -1,3 +1,4 @@
+import type { Labels } from '../../inline/model/types';
 import type { Muya } from '../../muya';
 import type { TState } from '../../state/types';
 import type { Nullable } from '../../types';
@@ -6,7 +7,7 @@ import type TreeNode from '../base/treeNode';
 import type { IConstructor, TBlockPath } from '../types';
 import { BLOCK_DOM_PROPERTY, CLASS_NAMES } from '../../config';
 import { PagePreviews } from '../../editor/pagePreviews';
-import { hasReferenceDefinition } from '../../inline/referenceDefinitions';
+import { hasReferenceDefinition, sameReferenceDefinitions } from '../../inline/referenceDefinitions';
 import { ChangeSource } from '../../types';
 import { isHTMLElement, isMouseEvent } from '../../utils';
 import logger from '../../utils/logger';
@@ -36,6 +37,10 @@ export interface IViewportOverlap {
     container?: { previous: number; next: number };
     /** Only for complete, unchanged blocks from the same immutable parse, starting at the matching pair. */
     unchanged?: { root: readonly TState[]; count: number };
+}
+
+export interface IViewportUpdate extends IViewportOverlap {
+    previousLabels: Labels;
 }
 
 interface IViewportPatch {
@@ -294,8 +299,10 @@ export class ScrollPage extends Parent {
         this._clickEventId = eventCenter.attachDOMEvent(domNode!, 'click', this._clickHandler.bind(this));
     }
 
-    updateState(state: TState[], previous?: readonly TState[], overlap?: IViewportOverlap) {
-        if (previous) {
+    updateState(state: TState[], previous?: readonly TState[], overlap?: IViewportUpdate) {
+        // A definition can cross the viewport boundary without changing what a retained link resolves to.
+        // JSONState already holds the incoming slice, so both sides include their own mounted definitions.
+        if (previous && (!overlap || sameReferenceDefinitions(overlap.previousLabels, this.muya.editor.inlineEngine.collectReferenceDefinitions()))) {
             try {
                 const patch = overlap && this._viewportPatch(previous, state, overlap);
                 if (patch) {
@@ -403,9 +410,6 @@ export class ScrollPage extends Parent {
         }
         const before = next.slice(0, newStart);
         const after = next.slice(newEnd);
-        // Definition changes can invalidate the inline state of retained blocks.
-        if ([previous.slice(0, oldStart), previous.slice(oldEnd), before, after].some(hasReferenceDefinition))
-            return;
         const retained = parent.find(skip + oldStart);
         if (!retained?.isParent() || parent.length() !== previous.length + skip)
             return;

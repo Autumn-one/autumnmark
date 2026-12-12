@@ -20,6 +20,8 @@ import {
   withOrderedListStart, type ViewportRowOffsets
 } from '@/components/editorWithTabs/largeFileText'
 import { MemoryMarkdownBuffer } from '@/components/editorWithTabs/memoryMarkdownBuffer'
+import { LargeFileViewport } from '@/components/editorWithTabs/largeFileViewport'
+import type { IFileState } from '@shared/types/files'
 import { renderedTextChanges } from '@/components/editorWithTabs/renderedTextChanges'
 import { rebaseImagePageHistory, rebaseSavedPageHistory } from '@/components/editorWithTabs/bufferedSaveHistory'
 import { applyMarkdownEdits } from '@shared/markdownEdits'
@@ -29,6 +31,88 @@ import { compactPdfComments } from '@shared/pdfCommentCompaction'
 vi.mock('node:fs/promises', async(importOriginal) => {
   const fs = await importOriginal<typeof FileSystemPromises>()
   return { ...fs, statfs: vi.fn(fs.statfs) }
+})
+
+describe('short table scroll range', () => {
+  function tableViewport(height = 1600) {
+    const container = document.createElement('div')
+    const page = container.appendChild(document.createElement('div'))
+    const element = page.appendChild(document.createElement('figure'))
+    const editor = { domNode: container, flush: vi.fn() }
+    type ViewportPort = ConstructorParameters<typeof LargeFileViewport>[0]
+    const port: Pick<ViewportPort, 'editor' | 'stopSourceEndFollow'> = {
+      editor: vi.fn().mockReturnValue(editor), stopSourceEndFollow: vi.fn()
+    }
+    const viewport = new LargeFileViewport(port as ViewportPort)
+    viewport['_file'] = { id: 'table' } as IFileState
+    viewport['_positions'] = [{ element, page: 0, offset: 0, index: 0 }]
+    Object.defineProperty(container, 'clientHeight', { value: 800 })
+    Object.defineProperty(container, 'scrollHeight', {
+      get: () => height + (container.hasAttribute('data-table-scroll-buffer') ? 3200 : 0)
+    })
+    Object.defineProperty(page, 'offsetHeight', { value: height })
+    page.getBoundingClientRect = () => new DOMRect(0, 0, 900, height)
+    viewport['_bufferTableScroll'](container)
+    return { container, viewport }
+  }
+
+  it.each([640, 800, 801])('does not pin a %i px table without real scroll travel', height => {
+    const { container } = tableViewport(height)
+    expect(container.hasAttribute('data-table-scroll-buffer')).toBe(false)
+  })
+
+  it('can remeasure the same step after the destination moves to a different disk window', () => {
+    const { container, viewport } = tableViewport()
+    const handoff = { direction: 1, pixels: 120, scrolled: 0 }
+    viewport['_wheelHandoff'] = handoff
+    viewport['_positionsReusable'] = true
+    viewport['_renderedRange'] = {
+      first: 0, end: 1, startOffset: 0, endOffset: 600,
+      table: { index: 0, firstRow: 0, endRow: 20, prefix: '', clippedStart: true, startOffset: 0, endOffset: 600 }
+    }
+    viewport['_captureAnchor'] = y => ({ page: 3, offset: y ?? 0, inset: 0 })
+    viewport['_sourceOffset'] = anchor => anchor.offset
+    const expected = { anchor: { page: 3, offset: 120, inset: 0 }, shift: 120 }
+    expect(viewport['_scrollAnchor'](container, handoff)).toEqual(expected)
+    expect(viewport['_scrollAnchor'](container, handoff)).toEqual(expected)
+    expect(handoff.pixels).toBe(120)
+    viewport.takeScrollControl()
+  })
+
+  it.each([1, -1])('keeps new overflow during an outstanding window read in direction %i', async direction => {
+    const { container, viewport } = tableViewport()
+    const edge = direction > 0 ? 2400 : 1600
+    const handoff = { direction, pixels: direction * 100, scrolled: 0 }
+    container.scrollTop = edge - direction * 40
+    viewport['_lastScrollTop'] = container.scrollTop
+    viewport['_applyWheelHandoff'](container, handoff, 0, performance.now())
+    expect(viewport['_atSliceLimit'](container, direction)).toBe(true)
+    expect(viewport['_lastScrollTop']).toBe(edge - direction * 40)
+
+    // The next load already owns the 60 px outside the rendered rows.
+    handoff.pixels = direction * 60
+    viewport['_lastScrollTop'] = container.scrollTop
+    let resume: (() => void) | undefined
+    viewport['_loadWindow'] = () => new Promise(resolve => { resume = () => resolve([]) })
+    const loading = viewport.goTo(2, 'anchor', false, 0, undefined, false, { trackScroll: true, wheelHandoff: handoff })
+    container.scrollTop += direction * 130
+    viewport.onScroll()
+    expect(handoff.pixels).toBe(direction * 190)
+    expect(container.scrollTop).toBe(edge)
+    viewport.onScroll()
+    expect(handoff.pixels).toBe(direction * 190)
+    container.scrollTop += direction * 700
+    viewport.onScroll()
+    expect(handoff.pixels).toBe(direction * container.clientHeight)
+    expect(container.scrollTop).toBe(edge)
+    container.scrollTop -= direction * 20
+    viewport.onScroll()
+    expect(viewport['_atSliceLimit'](container, direction)).toBe(false)
+    viewport.composition(true)
+    resume?.()
+    await expect(loading).resolves.toBe(false)
+    expect(container.hasAttribute('data-table-scroll-buffer')).toBe(false)
+  })
 })
 
 describe('large-file pages', () => {
@@ -770,6 +854,47 @@ describe('large-file pages', () => {
     expect(rows.size).toBe(2)
   })
 
+  it('reuses row offsets when the direction and row budget change in a parsed window', () => {
+    const lines = Array.from({ length: 180 }, (_, i) => 'item' + i)
+    for (const markdown of [
+      '| ID |\n| --- |\n' + lines.map(line => '| ' + line + ' |\n').join(''),
+      '- outer\n' + lines.map(line => '  - ' + line + '\n').join('')
+    ]) {
+      const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+      const range = { first: 0, end: state.length, startOffset: 0, endOffset: markdown.length }
+      const cache: ViewportRowOffsets = new Map()
+      const slice = (line: number, direction: number, budget: number, cached?: ViewportRowOffsets) => {
+        const at = markdown.indexOf('item' + line + (markdown.startsWith('|') ? ' ' : '\n'))
+        return state[0].name === 'table'
+          ? limitTableViewportRows(range, state, offsets, markdown, at, '', budget, cached, undefined, direction)
+          : limitListViewportItems(range, state, offsets, markdown, at, budget, undefined, cached, direction)
+      }
+      expect(slice(100, 1, 32, cache)).toEqual(slice(100, 1, 32))
+      const starts = cache.get(state[0])
+      expect(starts).toHaveLength(lines.length + 1)
+      const earlier = slice(62, -1, 40, cache)
+      expect(earlier).toEqual(slice(62, -1, 40))
+      expect(markdown.slice(earlier.startOffset, earlier.endOffset)).toContain('item62')
+      expect(cache.get(state[0])).toBe(starts)
+    }
+  })
+
+  it('keeps null and duplicate block offsets together when looking up a viewport', () => {
+    const offsets = [null, 10, 20, null, 30, 30, null, 40, 50, 60, null, 70]
+    const state = offsets.map(() => ({ name: 'paragraph' as const, text: 'short' }))
+    const range = selectMarkdownViewport(state, offsets, 80, 30, 20, 24, 40)
+    expect(range).toEqual({ first: 4, end: 7, startOffset: 30, endOffset: 40 })
+  })
+
+  it('keeps a full body slice when a fast scroll lands on the last row of a wide table', () => {
+    const markdown = '|' + ' Header |'.repeat(12) + '\n|' + ' --- |'.repeat(12) + '\n' +
+      Array.from({ length: 120 }, (_, i) => '| Row ' + i + ' |' + ' value |'.repeat(11) + '\n').join('')
+    const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+    const range = { first: 0, end: 1, startOffset: 0, endOffset: markdown.length }
+    const slice = limitTableViewportRows(range, state, offsets, markdown, markdown.indexOf('Row 119'), '', 72, undefined, { endsDocument: true, fast: true }, 1)
+    expect(slice.table).toMatchObject({ firstRow: 88, endRow: 120 })
+  })
+
   it('does not remount discarded table rows after scrolling past the final row', () => {
     const rows = Array.from({ length: 90 }, (_, i) => `| ${i} | value |\n`)
     const markdown = '| ID | Text |\n| --- | --- |\n' + rows.join('') + '\nAfter the table.\n'
@@ -1029,6 +1154,17 @@ describe('large-file pages', () => {
     expect(select('rendered', false)).toEqual(select('source', false))
     expect(select('rendered', true).end).toBeGreaterThan(select('source', true).end)
     expect(select('rendered', true).end).toBeLessThan(95)
+  })
+
+  it('reserves space for large media without charging half a screen for each inline icon', () => {
+    const icon = '![icon](data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==)'
+    const range = (image: string) => {
+      const markdown = ('Text ' + image + '\n\n').repeat(100)
+      const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+      return selectMarkdownViewport(state, offsets, markdown.length, 0, 720, 24, 80)
+    }
+    expect(range(icon).end).toBeGreaterThanOrEqual(20)
+    expect(range('![picture](data:image/png;base64,' + 'A'.repeat(5000) + ')').end).toBeLessThan(6)
   })
 
   it('maps partial-window edits without rewriting offscreen bytes', () => {

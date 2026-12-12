@@ -274,9 +274,26 @@ export function findRow(count: number, startsAfter: (row: number) => boolean): n
   return left - 1
 }
 
+function blockAtOffset(offsets: readonly (number | null)[], offset: number): number {
+  let first = 0
+  let end = offsets.length
+  let found = 0
+  while (first < end) {
+    const middle = Math.floor((first + end) / 2)
+    let probe = middle
+    while (probe >= first && offsets[probe] === null) probe--
+    const position = offsets[probe]
+    if (probe < first || position === null || position <= offset) {
+      if (probe >= first) found = probe
+      first = middle + 1
+    } else end = probe
+  }
+  return found
+}
+
 export function limitListViewportItems(
   range: MarkdownViewportRange, state: readonly TState[], offsets: readonly (number | null)[],
-  markdown: string, target: number, maxItems: number, continuation?: string, rows?: ViewportRowOffsets
+  markdown: string, target: number, maxItems: number, continuation?: string, rows?: ViewportRowOffsets, fastDirection = 0
 ): MarkdownViewportRange {
   if (range.code || range.table || range.paragraph) return range
   for (let index = range.first; index < range.end; index++) {
@@ -290,18 +307,24 @@ export function limitListViewportItems(
     const active = nested.list
     if (active.children.length <= maxItems) continue
     let itemOffsets = rows?.get(node)
+    if (itemOffsets?.length === 0) continue
     if (!itemOffsets) {
       const marker = orderedListMeta(active) ? '\\d{1,9}[.)]' : '[*+-]'
       const markers = new RegExp('^' + nested.indent + marker + '(?:[ \\t]|$)', 'gm')
-      const starts = [...raw.matchAll(markers)].map(match => start + match.index)
+      const starts: number[] = []
+      for (const match of raw.matchAll(markers)) starts.push(start + match.index)
       // Nested or unusual markers must agree with the parser before they can serve as source coordinates.
-      if (starts.length !== active.children.length || (!nested.children.length || outer) && starts[0] !== start) continue
+      if (starts.length !== active.children.length || (!nested.children.length || outer) && starts[0] !== start) {
+        rows?.set(node, [])
+        continue
+      }
       starts.push(end)
       itemOffsets = starts
       rows?.set(node, starts)
     }
     const wanted = findRow(active.children.length, row => itemOffsets[row] > target)
-    const firstItem = Math.min(Math.max(0, wanted - Math.floor(maxItems / 3)), active.children.length - maxItems)
+    const preceding = Math.floor(maxItems * (fastDirection < 0 ? 0.55 : fastDirection > 0 ? 0.2 : 1 / 3))
+    const firstItem = Math.min(Math.max(0, wanted - preceding), active.children.length - maxItems)
     const endItem = firstItem + maxItems
     const startOffset = firstItem || outer ? itemOffsets[firstItem] : start
     const endOffset = itemOffsets[endItem]
@@ -406,7 +429,7 @@ function codeLineLimit(block: TState, options: Partial<IMuyaOptions>): number {
 /** Fenced rows retain their raw offsets even when the editor needs temporary delimiters to render them. */
 export function limitFencedViewportRows(
   range: MarkdownViewportRange, state: readonly TState[], offsets: readonly (number | null)[],
-  markdown: string, target: number, prefix: string, maxRows: number, rendered?: Partial<IMuyaOptions>
+  markdown: string, target: number, prefix: string, maxRows: number, rendered?: Partial<IMuyaOptions>, fastDirection = 0
 ): MarkdownViewportRange {
   const distance = (index: number) => {
     const start = offsets[index] ?? 0
@@ -460,7 +483,8 @@ export function limitFencedViewportRows(
 
     const at = Math.max(bodyStart, Math.min(target, bodyEnd - 1))
     let start = Math.max(bodyStart, markdown.lastIndexOf('\n', at - 1) + 1)
-    const preceding = target >= bodyEnd ? maxRows - 1 : Math.floor(maxRows / 4)
+    const preceding = target >= bodyEnd ? maxRows - 1
+      : Math.floor(maxRows * (fastDirection < 0 ? 0.5 : fastDirection > 0 ? 0.125 : 0.25))
     for (let row = 0; row < preceding && start > bodyStart; row++)
       start = Math.max(bodyStart, markdown.lastIndexOf('\n', start - 2) + 1)
     let end = start
@@ -524,14 +548,20 @@ export function tableRowOffsets(
 /** The table header remains available to the renderer without becoming part of an edited body slice. */
 export function limitTableViewportRows(
   range: MarkdownViewportRange, state: readonly TState[], offsets: readonly (number | null)[],
-  markdown: string, target: number, syntheticHeader: string, maxRows: number, rows?: ViewportRowOffsets,
-  rendered?: { endsDocument: boolean }, direction = 0
+  markdown: string, target: number, syntheticHeader: string, rowBudget: number, rows?: ViewportRowOffsets,
+  rendered?: { endsDocument: boolean; fast?: boolean; extraBefore?: number }, direction = 0
 ): MarkdownViewportRange {
   if (range.code) return range
   for (let index = range.first; index < range.end; index++) {
     const table = state[index]
     const blockStart = offsets[index]
-    if (table.name !== 'table' || table.children.length <= maxRows + 1 || blockStart == null) continue
+    if (table.name !== 'table' || blockStart == null) continue
+    const { fast, extraBefore = 0 } = rendered ?? {}
+    const columns = Math.max(1, table.children[0].children.length)
+    const maxRows = !rendered || table.children.length <= rowBudget + 1 ? rowBudget
+      : fast && columns <= 3 ? Math.ceil(rowBudget * 1.4)
+        : Math.min(rowBudget, Math.max(32, Math.ceil(rowBudget * 5 / columns)))
+    if (table.children.length <= maxRows + 1) continue
     const blockEnd = offsets[index + 1] ?? markdown.length
     const synthetic = index === 0 ? syntheticHeader : ''
     // A complete table can exceed the height budget without incurring unbounded cell or text costs.
@@ -558,8 +588,15 @@ export function limitTableViewportRows(
     }
     const bodyEnd = offsetsByRow.at(-1) ?? bodyStart
     const wanted = findRow(table.children.length - 1, row => offsetsByRow[row] > target)
-    const preceding = target >= bodyEnd && direction <= 0 ? maxRows - 1 : Math.floor(maxRows * (direction < 0 ? 0.55 : 1 / 3))
-    const firstRow = Math.max(0, wanted - preceding)
+    // A cell-limited table can barely fit the anchor and one more screen. The repeated header already provides overlap above it.
+    const limited = fast && maxRows < rowBudget
+    const reserve = direction < 0 ? (limited ? 0.5 : 0.55) : limited ? 0 : fast ? 0.2 : 1 / 3
+    // Once the anchor passes the table, scrolling forward must not bring discarded rows back into view.
+    const preceding = target >= bodyEnd && direction <= 0 ? maxRows - 1
+      : Math.min(maxRows - 1, Math.floor(maxRows * reserve) + extraBefore)
+    const start = Math.max(0, wanted - preceding)
+    // No following block can fill a short final fragment in this slice.
+    const firstRow = index + 1 === range.end ? Math.min(start, table.children.length - 1 - maxRows) : start
     const endRow = Math.min(firstRow + maxRows, table.children.length - 1)
     const startOffset = offsetsByRow[firstRow]
     const endOffset = offsetsByRow[endRow]
@@ -648,18 +685,8 @@ export function selectMarkdownViewport(
     scrollbar?: 'window' | 'document-end'
   } = {}
 ): MarkdownViewportRange {
-  const blockAt = (offset: number): number => {
-    let index = 0
-    for (let i = 0; i < offsets.length; i++) {
-      const position = offsets[i]
-      if (position === null) continue
-      if (position > offset) break
-      index = i
-    }
-    return index
-  }
-  const center = blockAt(target)
-  const edge = scrollEdge ? blockAt(scrollEdge.offset) : center
+  const center = blockAtOffset(offsets, target)
+  const edge = scrollEdge ? blockAtOffset(offsets, scrollEdge.offset) : center
   const height = (block: TState): number => {
     if (block.name === 'table') return (block.children.length + 1) * lineHeight * 1.5
     if ('children' in block && block.children) {
@@ -723,7 +750,8 @@ export function selectMarkdownViewport(
     return index === group.start ? lineHeight * Math.max(1.7, (group.end - index + 1) / 12) : 0
   }
   // Small wheel steps need fewer new blocks per paint. Keep room on the opposite side for reversals.
-  const movement = scrollEdge?.distance === undefined ? 1.75 : 1.5 * scrollEdge.distance / viewportHeight
+  const advance = state[edge]?.name === 'paragraph' ? 2.5 : 1.5
+  const movement = scrollEdge?.distance === undefined ? 1.75 : advance * scrollEdge.distance / viewportHeight
   const deficit = scrollEdge?.remaining === undefined ? 0 : 1.75 - scrollEdge.remaining / viewportHeight
   const stride = Math.min(3.5, Math.max(0.6, movement, deficit))
   const backward = scrollEdge && scrollEdge.direction < 0

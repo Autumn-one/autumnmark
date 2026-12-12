@@ -108,6 +108,38 @@ describe('table.insertRow', () => {
 });
 
 describe('table.insertColumn', () => {
+    it.each([
+        ['1:100%,2:160', true, true, false],
+        ['1:120', true, false, false],
+        ['1:120,2:160', true, false, true],
+    ] as const)('restores column sizing through remove and insert history for %s', (widths, sized, fill, fixed) => {
+        const muya = bootMuya(`<!-- table-layout: col-widths="${widths}" -->\n\n${ALIGNED_TABLE}`);
+        const sizing = () => {
+            const grid = muya.domNode.querySelector('table')!;
+            return [grid.classList.contains('mu-table-sized'), grid.classList.contains('mu-table-fill'), grid.style.minWidth];
+        };
+        const initial = sizing();
+        expect(initial.slice(0, 2)).toEqual([sized, fill]);
+        expect(Boolean(initial[2])).toBe(fixed);
+        findTable(muya).removeColumn(0);
+        muya.flush();
+        const removed = sizing();
+        expect(removed.slice(0, 2)).toEqual([widths.includes('2:160'), false]);
+        muya.undo();
+        expect(sizing()).toEqual(initial);
+        muya.redo();
+        expect(sizing()).toEqual(removed);
+        muya.undo();
+        findTable(muya).insertColumn(1);
+        muya.flush();
+        const inserted = sizing();
+        expect(inserted).toEqual([sized, fill, '']);
+        muya.undo();
+        expect(sizing()).toEqual(initial);
+        muya.redo();
+        expect(sizing()).toEqual(inserted);
+    });
+
     it('inserts an empty column and grows the column count', async () => {
         const muya = bootMuya(ALIGNED_TABLE);
         const table = findTable(muya);
