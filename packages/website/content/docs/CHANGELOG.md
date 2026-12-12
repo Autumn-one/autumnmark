@@ -1,3 +1,10 @@
+## AutumnMark 0.29.2
+
+- Keep your place when scrolling quickly or reversing direction in long lists, wide tables and code blocks.
+- Scroll through notes with reference links with fewer pauses. Unchanged links stay on screen as their definitions move in and out of view.
+- Reduce repeated work in source and split views while keeping line numbers and active-line highlighting in sync with the text.
+- Restore column widths correctly when undoing or redoing a table column change.
+
 ## AutumnMark 0.29.1
 
 - Follow the text as you drag the scrollbar through a large document. Changing direction or releasing the scrollbar takes you to the latest position.
