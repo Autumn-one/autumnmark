@@ -1,3 +1,10 @@
+## AutumnMark 0.30.0
+
+- Open **Convert images and videos** for a document or folder. Use the **Image storage** tab to choose Base64, compact embedding, local relative paths or hosted images. Use **Image format** to convert still images to PNG, JPEG or WebP.
+- Save image files beside each Markdown document, including in a folder named after the document. Move that folder with your note to keep the relative links working.
+- Upload embedded and local images through PicGo or a custom upload script. Review the image count before confirming. Existing web links and references to images that fail to upload stay unchanged.
+- Convert mixed image sources to one embedding format and optionally embed linked videos as Base64.
+
 ## AutumnMark 0.29.3
 
 - Keep scrolling after selecting text in a long note. Copy the original selection even when it has scrolled out of view, and see it highlighted again when you return.
