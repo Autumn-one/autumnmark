@@ -27,6 +27,7 @@
         :class="{ 'split-view': showSplitPreview, 'source-right': splitSourcePosition === 'right', 'split-resizing': splitResizing, 'large-file-document': !!largeFile && largeFile.bufferedViewportPartial !== false }"
         :style="{ '--split-source-ratio': splitSourceRatio }"
         :data-document-id="store.currentFile?.id"
+        @contextmenu.self="showBackgroundMenu"
       >
         <editor
           v-show="!currentDrawing"
@@ -35,7 +36,7 @@
           :suspended="currentDrawing"
           :source-search="sourceEditor?.sourceSearch"
           :format-toolbar-expanded="formatToolbarActive"
-          :image-menu-item="imageMenuItem"
+          :media-menu-items="mediaMenuItems"
           :markdown="markdown"
           :cursor="cursor"
           :text-direction="textDirection"
@@ -53,7 +54,7 @@
         <source-code
           v-if="sourceCode && !currentDrawing"
           ref="sourceEditor"
-          :image-menu-item="imageMenuItem"
+          :media-menu-items="mediaMenuItems"
           :markdown="markdown"
           :muya-index-cursor="muyaIndexCursor"
           :text-direction="textDirection"
@@ -70,7 +71,7 @@
           @large-file-select-all="renderedEditor?.largeFileSelectAll()"
           @large-file-pointer-down="renderedEditor?.largeFilePointerDown($event)"
           @large-file-composition="forwardBufferedComposition"
-          @large-file-scroll-interaction="renderedEditor?.takeLargeFileScrollControl(true)"
+          @large-file-wheel="handlePaneWheel"
           @large-file-undo="renderedEditor?.undoLargeFile($event)"
         />
         <split-preview
@@ -87,7 +88,9 @@
           :large-file-revision="activeSourceWindow?.revision"
           :large-file-at-end="activeSourceWindow?.end"
           :large-file-scrolling="activeSourceWindow?.scrolling"
-          @wheel.capture.passive="renderedEditor?.takeLargeFileScrollControl(true)"
+          :finish-scroll="activeSourceWindow?.finishScroll"
+          @contextmenu="showBackgroundMenu"
+          @large-file-wheel="handlePaneWheel"
           @pointerdown.capture="renderedEditor?.takeLargeFileScrollControl()"
           @keydown.capture="renderedEditor?.takeLargeFileScrollControl()"
         />
@@ -154,7 +157,7 @@
           class="large-file-scrollbar"
           aria-hidden="true"
           @scroll.passive="scrollLargeFile"
-          @scrollend="renderedEditor?.finishLargeFileSeek()"
+          @scrollend="finishNativeSeek"
         >
           <div />
         </div>
@@ -171,11 +174,15 @@
           @pointerdown="startScrollbarDrag"
           @pointermove="moveScrollbarThumb"
           @pointerup="releaseScrollbarThumb"
+          @pointercancel="cancelScrollbarDrag"
           @lostpointercapture="finishScrollbarDrag"
           @keydown="scrollbarKeydown"
           @wheel.prevent="scrollbarWheel"
         >
-          <div class="large-file-scroll-thumb" :style="{ top: `calc(${scrollProgress} * (100% - var(--scroll-thumb-height)))` }" />
+          <div
+            class="large-file-scroll-thumb"
+            :style="{ transform: `translateY(calc(${scrollProgress} * (100cqh - 100%)))` }"
+          />
         </div>
       </div>
       <div
@@ -228,8 +235,7 @@
           :embedded="imageCounts.embedded"
           :pending="imageCounts.pending"
           :progress="progress"
-          :menu-item="imageMenuItem"
-          @convert="convertCurrentImages"
+          :menu-items="mediaMenuItems"
         />
       </div>
     </div>
@@ -252,6 +258,10 @@ import { MIN_EDITOR_WIDTH } from '@/util/editorLayout'
 import Tabs from './tabs.vue'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, shallowReactive, watch } from 'vue'
 import { embedDocumentImages, imagePasteJobs } from '@/services/pastedImages'
+import { documentMediaMenuItem } from '@/contextMenu/batchMedia'
+import { isDocumentBackground } from '@/contextMenu/documentBackground'
+import { getDocumentLocationMenuItems } from '@/contextMenu/fileLocation'
+import { popupContextMenu } from '@/contextMenu/popupMenu'
 import notice from '@/services/notification'
 import { t } from '@/i18n'
 import DocumentStatistics from '../titleBar/documentStatistics.vue'
@@ -329,6 +339,7 @@ const bufferedOpening = computed(() => largeFile.value?.id !== mountedBufferedId
 const scrollProgress = ref(0)
 let scrollbarDrag: { pointer: number; offset: number } | undefined
 let appliedScrollbarTop: number | undefined
+let scrollbarTravel = 0
 let pendingOpenSeek: number | undefined
 watch(() => largeFile.value?.id, id => {
   scrollProgress.value = 0
@@ -345,9 +356,18 @@ watch(() => largeFile.value?.id, id => {
 watch(() => props.sourceCode, () => {
   if (largeFile.value) mountedBufferedId.value = undefined
 })
-watch(largeFileScrollbar, bar => {
+watch(largeFileScrollbar, (bar, _previous, onCleanup) => {
   appliedScrollbarTop = undefined
-  if (bar) positionLargeFileScrollbar(bar)
+  scrollbarTravel = 0
+  if (!bar) return
+  const measure = () => {
+    scrollbarTravel = bar.scrollHeight - bar.clientHeight
+    positionLargeFileScrollbar(bar)
+  }
+  measure()
+  const observer = new ResizeObserver(measure)
+  observer.observe(bar)
+  onCleanup(() => observer.disconnect())
 }, { flush: 'post' })
 
 function showLargeFileSource(view: LargeFileSourceWindow): void {
@@ -381,6 +401,10 @@ function showLargeFileMounted(id: string): void {
   })
 }
 
+function handlePaneWheel(event: WheelEvent, pane: HTMLElement, previous: number): void {
+  renderedEditor.value?.largeFileWheel(event, pane, previous)
+}
+
 function editLargeFileSource(revision: number, markdown: string): void {
   renderedEditor.value?.editLargeFileSource(revision, markdown)
 }
@@ -407,8 +431,8 @@ function showLargeFileSeeking(id: string, loading: boolean): void {
 }
 
 function positionLargeFileScrollbar(bar: HTMLElement): void {
-  const top = scrollProgress.value * (bar.scrollHeight - bar.clientHeight)
-  if (Math.abs(bar.scrollTop - top) < 1) return
+  const top = scrollProgress.value * scrollbarTravel
+  if (appliedScrollbarTop !== undefined && Math.abs(appliedScrollbarTop - top) < 1) return
   bar.scrollTop = top
   appliedScrollbarTop = bar.scrollTop
 }
@@ -416,14 +440,18 @@ function positionLargeFileScrollbar(bar: HTMLElement): void {
 function scrollLargeFile(event: Event): void {
   const bar = largeFileScrollbar.value
   if (!bar || event.currentTarget !== bar) return
-  if (appliedScrollbarTop !== undefined && Math.abs(bar.scrollTop - appliedScrollbarTop) < 1) return
-  appliedScrollbarTop = undefined
   const max = bar.scrollHeight - bar.clientHeight
   if (max <= 0) return
+  if (appliedScrollbarTop !== undefined && Math.abs(bar.scrollTop - Math.min(max, appliedScrollbarTop)) < 1) return
+  appliedScrollbarTop = undefined
   seekFromScrollbar(bar.scrollTop / max)
 }
 
-function seekFromScrollbar(progress: number): void {
+function finishNativeSeek(): void {
+  if (!scrollbarDrag) renderedEditor.value?.finishLargeFileSeek()
+}
+
+function seekFromScrollbar(progress: number, dragging = false): void {
   scrollProgress.value = Math.min(Math.max(progress, 0), 1)
   const bar = largeFileScrollbar.value
   if (bar) positionLargeFileScrollbar(bar)
@@ -431,7 +459,7 @@ function seekFromScrollbar(progress: number): void {
     pendingOpenSeek = scrollProgress.value
     return
   }
-  renderedEditor.value?.seekLargeFile(scrollProgress.value)
+  renderedEditor.value?.seekLargeFile(scrollProgress.value, false, dragging)
 }
 
 function startScrollbarDrag(event: PointerEvent): void {
@@ -451,12 +479,19 @@ function moveScrollbarThumb(event: PointerEvent): void {
   const travel = bounds.height - (control.firstElementChild?.getBoundingClientRect().height ?? 0)
   if (travel <= 0) return
   const progress = Math.min(Math.max((event.clientY - bounds.top - scrollbarDrag.offset) / travel, 0), 1)
-  if (progress !== scrollProgress.value) seekFromScrollbar(progress)
+  if (progress !== scrollProgress.value) seekFromScrollbar(progress, true)
 }
 
 function releaseScrollbarThumb(event: PointerEvent): void {
   moveScrollbarThumb(event)
   finishScrollbarDrag(event)
+}
+
+function cancelScrollbarDrag(event: PointerEvent): void {
+  if (scrollbarDrag?.pointer !== event.pointerId) return
+  scrollbarDrag = undefined
+  pendingOpenSeek = undefined
+  renderedEditor.value?.takeLargeFileScrollControl()
 }
 
 function finishScrollbarDrag(event: PointerEvent): void {
@@ -621,7 +656,9 @@ async function setFormatToolbarVisibility(enabled: boolean, moveFocus: boolean):
   }
 }
 
-const readMarkdown = (id: string): string | undefined => activeEditor.value?.readMarkdown(id)
+const readMarkdown = (id: string, revision?: number): string | undefined => activeEditor.value?.readMarkdown(id, revision)
+const viewportRevision = () => activeEditor.value?.viewportRevision()
+const refreshDrawingNote = (id: string) => renderedEditor.value?.refreshDrawingNote(id)
 const drawingInsertion = (id: string) => activeEditor.value?.drawingInsertion(id)
 const editMarkdown: EditMarkdown = (id, prepare, options) => {
   const view = activeEditor.value
@@ -654,7 +691,7 @@ const chatEditor: DocumentChatEditor = {
     return view.editChatMarkdown(id, before, after, section, isCurrent)
   }
 }
-defineExpose({ drawingInsertion, editMarkdown, readMarkdown, updateEmbeddedDrawing, chatEditor, bufferedOpening })
+defineExpose({ drawingInsertion, editMarkdown, readMarkdown, viewportRevision, refreshDrawingNote, updateEmbeddedDrawing, chatEditor, bufferedOpening })
 const imageCounts = shallowRef({ embedded: 0, pending: 0 })
 const imageCountsCache = new Map<string, { markdown: string; counts: { embedded: number; pending: number } }>()
 const computeImageCounts = (markdown: string): { embedded: number; pending: number } => {
@@ -697,17 +734,28 @@ watch([() => store.currentFile?.id, () => props.markdown], ([id, markdown], prev
 
 const busy = shallowReactive(new Set<string>())
 const ready = shallowReactive(new Map<string, { pathname?: string | null; converted: Map<string, string> }>())
-const imageMenuItem = computed(() => {
+const mediaMenuItems = computed(() => {
   const tab = store.currentFile
+  if (!tab || currentDrawing.value) return []
+  const conversion = documentMediaMenuItem(tab, busy.has(tab.id))
   const count = imageCounts.value.pending
-  const key = count ? 'convertAll' : imageCounts.value.embedded ? 'allEmbedded' : 'noImages'
-  return {
+  if (!count) return [conversion]
+  return [{
     id: 'embedDocumentImages',
-    label: t('documentImages.' + key, { count }),
-    enabled: !!tab && !tab.readOnly && !tab.modeChanging && count > 0 && !busy.has(tab.id),
-    click: () => { if (tab?.id === store.currentFile?.id) void convertCurrentImages() }
-  }
+    label: t('documentImages.convertAll', { count }),
+    enabled: conversion.enabled,
+    click: () => { if (tab.id === store.currentFile?.id) void convertCurrentImages() }
+  }, conversion]
 })
+
+function showBackgroundMenu(event: MouseEvent) {
+  const tab = store.currentFile
+  if (!tab || currentDrawing.value || !isDocumentBackground(event)) return
+  event.preventDefault()
+  popupContextMenu([...getDocumentLocationMenuItems(tab), { type: 'separator' }, ...mediaMenuItems.value], {
+    x: event.clientX, y: event.clientY
+  })
+}
 
 async function convertCurrentImages() {
   const tab = store.currentFile
@@ -871,6 +919,7 @@ watch([() => props.sourceCode, () => store.currentFile?.id, () => store.currentF
   height: 8000000px;
 }
 .large-file-scroll-control {
+  container-type: size;
   touch-action: none;
 }
 .large-file-scroll-control:focus-visible {
@@ -879,6 +928,7 @@ watch([() => props.sourceCode, () => store.currentFile?.id, () => store.currentF
 }
 .large-file-scroll-thumb {
   position: absolute;
+  top: 0;
   inset-inline: 0;
   height: var(--scroll-thumb-height);
   background: var(--editorColor30);

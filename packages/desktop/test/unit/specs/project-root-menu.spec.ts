@@ -14,7 +14,7 @@ describe('root folder context menu (#2222)', () => {
     const items = popup.mock.lastCall?.[0] as ContextMenuItem[]
     const labels = items.map((item) => item.label)
     expect(labels).toContain('Remove from Sidebar')
-    expect(items.some(item => item.id === 'embedBatchMedia')).toBe(true)
+    expect(labels).toContain('Batch convert images and videos')
     expect(labels).not.toContain('Move to Trash')
     expect(labels).not.toContain('Rename')
     expect(labels).not.toContain('Cut')

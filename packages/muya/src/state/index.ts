@@ -1,4 +1,5 @@
 import type { Doc, JSONOp, JSONOpList } from 'ot-json1';
+import type { IViewportOverlap } from '../block/scrollPage';
 import type { Muya } from '../muya';
 import type { TState } from './types';
 import * as json1 from 'ot-json1';
@@ -73,15 +74,27 @@ class JSONState {
         this._revision += 1;
     }
 
-    setContent(content: TState[] | string) {
+    setContent(content: TState[] | string, overlap?: IViewportOverlap) {
         if (typeof content === 'object')
-            this._setState(content);
+            this._setState(content, overlap);
         else
             this._setMarkdown(content);
         this._revision += 1;
     }
 
-    private _setState(state: TState[]) {
+    private _setState(state: TState[], overlap?: IViewportOverlap) {
+        if (overlap?.unchanged && !overlap.unit && overlap.unchanged.root === this._state) {
+            const { previous, next, unchanged: { count } } = overlap;
+            if (count > 0 && previous >= 0 && next >= 0 && previous + count <= this._state.length && next + count <= state.length) {
+                // History and the reference index retain the previous root by identity.
+                this._state = [
+                    ...deepClone(state.slice(0, next)),
+                    ...this._state.slice(previous, previous + count),
+                    ...deepClone(state.slice(next + count)),
+                ];
+                return;
+            }
+        }
         this._state = deepClone(state);
     }
 
@@ -154,18 +167,25 @@ class JSONState {
         return this.getMarkdownFromState(this._state);
     }
 
+    private _markdownOptions() {
+        const { listIndentation, fancyLists } = this._muya.options;
+        return { listIndentation, fancyLists };
+    }
+
+    /** The host needs the previous Markdown and its serialization settings even after the first edit commits. */
+    captureMarkdown(): () => string {
+        const state = this._state;
+        const options = this._markdownOptions();
+        return () => new StateToMarkdown(options).generate(state);
+    }
+
     getTOC() {
         return getTOC(this._muya);
     }
 
     // Serialize supplied state without changing the live document.
     getMarkdownFromState(state: TState[]): string {
-        const mdGenerator = new StateToMarkdown({
-            listIndentation: this._muya.options.listIndentation,
-            fancyLists: this._muya.options.fancyLists,
-        });
-
-        return mdGenerator.generate(state);
+        return new StateToMarkdown(this._markdownOptions()).generate(state);
     }
 }
 

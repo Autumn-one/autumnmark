@@ -66,14 +66,18 @@ export const resolveLocalLinkTarget = (
 
 /**
  * Copies src once while hashing to <SHA-1><extension> in the existing outputDir.
+ * With a verified input stream, src supplies only the extension. A stream error
+ * must discard the temporary copy before an asset name becomes visible.
  * Returns the destination; keeps an identical existing file and discards the new copy.
  */
-export const copyFileWithContentHash = async(src: string, outputDir: string): Promise<string> => {
+export const copyFileWithContentHash = async(
+  src: string, outputDir: string, chunks: AsyncIterable<Uint8Array> = createReadStream(src)
+): Promise<string> => {
   const hash = createHash('sha1')
   const tempPath = path.join(outputDir, `.${randomUUID()}.tmp`)
   try {
     await pipeline(
-      createReadStream(src),
+      chunks,
       new Transform({
         transform(chunk, _encoding, callback) {
           hash.update(chunk)

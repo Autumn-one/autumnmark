@@ -1,7 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { embeddedImageDestination, findDocumentImages, findLinkedDocumentMedia, findPastedImageSources } from '../pastedImageSources';
+import { embeddedImageDestination, findDocumentImages, findLinkedDocumentMedia, findPastedImageSources, findStoredDocumentMedia } from '../pastedImageSources';
 
 describe('pasted image destinations', () => {
+    it('retains compact image destinations in Markdown, HTML and shared references at their original offsets', () => {
+        const src = `am3:${'秋\uE000'.repeat(100_000)}`;
+        const data = `data:image/png;base64,${'A'.repeat(2048)}`;
+        const markdown = [
+            `🍁 [![map](<${src}> "title")](https://example.org)`,
+            `<img width="80" src='${src}'>`,
+            `<IMG SRC=${src}>`,
+            '![first][art] ![second][art]',
+            `[art]: <${src}> "caption"`,
+            `[unused]: ${data}`,
+            '![local](leaf.png)',
+        ].join('\r\n\r\n');
+        const stored = findStoredDocumentMedia(markdown);
+        expect(stored.map(item => item.src)).toEqual([src, src, src, src, data, 'leaf.png']);
+        expect(stored.every(item => item.kind === 'image' && markdown.slice(item.start, item.end) === item.src)).toBe(true);
+        expect(embeddedImageDestination(stored[2], 'data:image/png;base64,AA==')).toBe('"data:image/png;base64,AA=="');
+        expect(findLinkedDocumentMedia(markdown).map(item => item.src)).toEqual(['leaf.png']);
+    });
+
+    it('finds standalone image definitions but skips destinations in code, comments and prose', () => {
+        const src = 'am3:秋雨';
+        const markdown = [
+            `[unused]: ${src}`,
+            `[unused]: <${src}>`,
+            `example ${src} [link](${src})`,
+            `\`![sample](${src})\``,
+            `~~~markdown\n![sample](${src})\n~~~`,
+            `<!-- <img src="${src}"> -->`,
+        ].join('\n\n');
+        expect(findStoredDocumentMedia(markdown).map(item => item.start)).toEqual([markdown.indexOf(src), markdown.indexOf('<') + 1]);
+        expect(findStoredDocumentMedia(`[unused]: ${src}`)[0]?.src).toBe(src);
+    });
+
     it('finds linked media in document order without including code, audio or embedded sources', () => {
         const markdown = [
             `![existing](data:image/png;base64,${'A'.repeat(2000)})`,

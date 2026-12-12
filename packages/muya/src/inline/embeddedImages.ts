@@ -1,7 +1,8 @@
 import type Content from '../block/base/content';
 import type { IEmbeddedImage } from '../utils/embeddedImage';
+import type { IHighlight } from './model/types';
 import { getOffsetOfParagraph } from '../selection/dom';
-import { bindEmbeddedImageEvents, embeddedImageSource, embeddedImageWidths, findEmbeddedMedia, replaceEmbeddedImage } from '../utils/embeddedImage';
+import { bindEmbeddedImageEvents, embeddedImageSource, embeddedImageWidths, findEmbeddedImages, findEmbeddedMedia, replaceEmbeddedImage } from '../utils/embeddedImage';
 import { resolveVideoSource } from '../utils/fileUrl';
 import { imageToHtml, isFullImageWidth, isImageToken, replaceImageMarkup } from '../utils/image';
 import { embeddedPictureSize } from './imageDimensions';
@@ -42,6 +43,15 @@ export function openEmbeddedMedia(block: Content, image: IEmbeddedImage, raw: st
         kind: image.kind,
         name,
         readOnly: block.muya.isReadOnly,
+        sourceOccurrence: (src) => {
+            const count = (text: string) => findEmbeddedImages(text).filter(item => item.src === src).length;
+            let occurrence = count(block.text.slice(0, start));
+            for (let previous = block.previousContentInContext(); previous; previous = previous.previousContentInContext()) {
+                if (previous.text.includes('data:image/'))
+                    occurrence += count(previous.text);
+            }
+            return occurrence;
+        },
         size: embeddedPictureSize(raw, image, (markup, expected) => {
             replaceImageMarkup(block, start, replaceEmbeddedImage(raw, image, expected), markup);
         }),
@@ -67,7 +77,7 @@ function imagePreview(block: Content, node: HTMLElement, image: IEmbeddedImage, 
     const img = document.createElement('img');
     img.loading = 'lazy';
     img.decoding = 'async';
-    img.src = image.src;
+    img.src = block.muya.options.resolveImageAttachment?.(image.src) ?? image.src;
     const token = parseInline(replaceEmbeddedImage(raw, image, 'image.png'))[0];
     node.classList.add('mu-embedded-picture');
     if (isImageToken(token)) {
@@ -101,7 +111,7 @@ function imagePreview(block: Content, node: HTMLElement, image: IEmbeddedImage, 
 }
 
 /** Only the display copy goes through the inline lexer and syntax highlighter. */
-export function projectEmbeddedImages(block: Content) {
+export function projectEmbeddedImages(block: Content, highlights: IHighlight[] = []) {
     if (!block.muya.options.editEmbeddedImage)
         return;
     const original = block.text;
@@ -139,6 +149,11 @@ export function projectEmbeddedImages(block: Content) {
     function atom(image: IEmbeddedImage, preview: boolean) {
         const node = document.createElement('span');
         node.className = 'mu-embedded-image';
+        const hits = highlights.filter(hit => hit.start < image.end && hit.end > image.start);
+        if (hits.length)
+            node.classList.add('mu-media-search-match');
+        if (hits.some(hit => hit.active))
+            node.classList.add('mu-media-search-active');
         node.contentEditable = 'false';
         const raw = original.slice(image.start, image.end);
         embeddedImageSource.set(node, raw);

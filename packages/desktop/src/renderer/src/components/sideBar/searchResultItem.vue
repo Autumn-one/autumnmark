@@ -36,16 +36,12 @@
           v-for="(searchMatch, index) of getMatches"
           :key="index"
           class="text-overflow"
-          :title="searchMatch.lineText"
-          @click="handleSearchResultClick(searchMatch)"
+          :title="searchMatch.preview.before + searchMatch.preview.match + searchMatch.preview.after"
+          @click="emit('select', searchMatch.range)"
         >
-          <span>{{
-            ellipsisText(searchMatch.lineText.substring(0, searchMatch.range[0][1]))
-          }}</span>
-          <span class="highlight">{{
-            searchMatch.lineText.substring(searchMatch.range[0][1], searchMatch.range[1][1])
-          }}</span>
-          <span>{{ searchMatch.lineText.substring(searchMatch.range[1][1]) }}</span>
+          <span class="before">{{ searchMatch.preview.before }}</span>
+          <span class="highlight">{{ searchMatch.preview.match }}</span>
+          <span class="after">{{ searchMatch.preview.after }}</span>
         </li>
       </ul>
       <div v-if="!allMatchesShown">
@@ -63,9 +59,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useProjectStore } from '@/store/project'
-import { useEditorStore } from '@/store/editor'
-import { storeToRefs } from 'pinia'
-import bus from '../../bus'
 import { useI18n } from 'vue-i18n'
 import { ArrowRight } from '@element-plus/icons-vue'
 import type { SearchResult, SearchMatch } from './types'
@@ -77,13 +70,11 @@ const props = defineProps<{
 }>()
 
 const projectStore = useProjectStore()
-const editorStore = useEditorStore()
+const emit = defineEmits<{ select: [range: SearchMatch['range']] }>()
 
 const showSearchMatches = ref(props.searchResult.matches.length <= 20)
 const allMatchesShown = ref(props.searchResult.matches.length <= 10)
 const shownMatches = ref(10)
-
-const { tabs, currentFile } = storeToRefs(editorStore)
 
 const getMatches = computed<SearchMatch[]>(() => {
   if (props.searchResult.matches.length === 0 || allMatchesShown.value) {
@@ -118,51 +109,6 @@ const handleShowMoreMatches = (event: MouseEvent): void => {
   }
 }
 
-const ellipsisText = (text: string): string => {
-  const len = text.length
-  const MAX_PRETEXT_LEN = 6
-  return len > MAX_PRETEXT_LEN ? `...${text.substring(len - MAX_PRETEXT_LEN)}` : text
-}
-
-const handleSearchResultClick = (searchMatch: SearchMatch): void => {
-  const { range } = searchMatch
-  const { filePath } = props.searchResult
-
-  const openedTab = tabs.value.find((file) =>
-    window.fileUtils.isSamePathSync(file.pathname, filePath)
-  )
-  const cursor = {
-    isCollapsed: range[0][0] !== range[1][0],
-    anchor: {
-      line: range[0][0],
-      ch: range[0][1]
-    },
-    focus: {
-      line: range[1][0],
-      ch: range[1][1]
-    }
-  }
-
-  if (openedTab) {
-    openedTab.cursor = cursor
-    if (currentFile.value !== openedTab) {
-      editorStore.UPDATE_CURRENT_FILE(openedTab)
-    } else {
-      const { id, markdown, history } = currentFile.value
-      bus.emit('file-changed', {
-        id,
-        markdown,
-        cursor: currentFile.value.cursor,
-        renderCursor: true,
-        history
-      })
-    }
-  } else {
-    window.electron.ipcRenderer.send('mt::open-file', filePath, {
-      cursor
-    })
-  }
-}
 </script>
 
 <style scoped>
@@ -197,18 +143,31 @@ const handleSearchResultClick = (searchMatch: SearchMatch): void => {
   list-style-type: none;
 }
 .search-result-item .matches ul li {
-  display: block;
+  display: flex;
+  align-items: center;
   padding: 2px 16px;
   padding-right: 0;
   cursor: pointer;
-  /* Hide space between inline spans */
-  font-size: 0;
+}
+.search-result-item .matches ul li .before {
+  display: flex;
+  justify-content: flex-end;
+  max-width: 45%;
+  overflow: hidden;
+}
+.search-result-item .matches ul li .after {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .search-result-item .matches ul li .highlight {
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: var(--highlightColor);
   line-height: 16px;
   height: 16px;
-  display: inline-block;
   color: var(--sideBarTextColor);
   border-radius: 1px;
 }

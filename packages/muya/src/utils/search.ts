@@ -1,5 +1,9 @@
 import type { IMatch, ISearchOption } from '../search/types';
+import type { ISearchTextProjection } from './searchMediaProjection';
 import { graphemeClusters } from '.';
+import { coversSearchMedia, projectSearchText, safeSearchMatch, searchSourceOffset } from './searchMediaProjection';
+
+export { projectSearchText } from './searchMediaProjection';
 
 export interface IStringMatch {
     match: string;
@@ -19,7 +23,7 @@ function splitsSurrogatePair(text: string, index: number) {
     return isHighSurrogate(text.charCodeAt(index - 1)) && isLowSurrogate(text.charCodeAt(index));
 }
 
-function execAll(regexp: RegExp, text: string): IStringMatch[] {
+function execAll(regexp: RegExp, text: string, projection?: ISearchTextProjection): IStringMatch[] {
     const matches: IStringMatch[] = [];
     let result: RegExpExecArray | null;
 
@@ -32,7 +36,8 @@ function execAll(regexp: RegExp, text: string): IStringMatch[] {
         if (match === '')
             regexp.lastIndex = index + (regexp.unicode && splitsSurrogatePair(text, index + 1) ? 2 : 1);
 
-        matches.push({ match, subMatches, index });
+        if (!projection || safeSearchMatch(projection.spans, result))
+            matches.push({ match, subMatches, index });
     }
 
     return matches;
@@ -96,6 +101,10 @@ function alignToGraphemeClusters(text: string, matches: IStringMatch[], expand: 
 // the plain flags.
 function createSearchRegExp(source: string, flags: string, isRegexp: boolean): RegExp | null {
     const candidates = isRegexp ? [`${flags}u`, flags] : [flags];
+    if (flags.includes('d')) {
+        const fallback = flags.replace('d', '');
+        candidates.push(...(isRegexp ? [`${fallback}u`, fallback] : [fallback]));
+    }
     for (const candidate of candidates) {
         try {
             return new RegExp(source, candidate);
@@ -108,12 +117,17 @@ function createSearchRegExp(source: string, flags: string, isRegexp: boolean): R
 }
 
 export function createStringMatcher(value: string, options: ISearchOption): (text: string) => IStringMatch[] {
+    const matcher = createProjectedStringMatcher(value, options);
+    return text => matcher({ text, sourceLength: text.length, spans: [] });
+}
+
+export function createProjectedStringMatcher(value: string, options: ISearchOption): (projection: ISearchTextProjection) => IStringMatch[] {
     const { isCaseSensitive, isWholeWord, isRegexp } = options;
 
     const SPECIAL_CHAR_REG = /[[\]\\^$.|?*+(){}/]/g;
 
     let regStr = value;
-    let flag = 'g';
+    let flag = 'gd';
 
     if (!isCaseSensitive)
         flag += 'i';
@@ -129,7 +143,18 @@ export function createStringMatcher(value: string, options: ISearchOption): (tex
 
     const regexp = createSearchRegExp(regStr, flag, !!isRegexp);
 
-    return regexp ? text => alignToGraphemeClusters(text, execAll(regexp, text), !!isRegexp) : () => [];
+    return regexp
+        ? (projection) => {
+                const { text, spans } = projection;
+                const matches = alignToGraphemeClusters(text, execAll(regexp, text, projection), !!isRegexp);
+                return matches.filter(match => !coversSearchMedia(spans, match.index, match.index + match.match.length))
+                    .map(match => ({ ...match, index: searchSourceOffset(spans, match.index) }));
+            }
+        : () => [];
+}
+
+export function matchSearchText(text: string, value: string, options: ISearchOption): IStringMatch[] {
+    return createProjectedStringMatcher(value, options)(projectSearchText(text));
 }
 
 export function matchString(text: string, value: string, options: ISearchOption): IStringMatch[] {

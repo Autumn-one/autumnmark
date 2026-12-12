@@ -505,7 +505,7 @@ export class CheckpointService {
     documentId: string,
     write: (
       capture: SaveCapture
-    ) => Promise<{ snapshot: DocumentSnapshot; markdown: string } | null>
+    ) => Promise<{ snapshot: DocumentSnapshot; markdown: string; reprojected?: boolean } | null>
   ): Promise<SaveDocumentResult> {
     const previous = this._saveQueues.get(documentId) ?? Promise.resolve()
     const operation = previous
@@ -525,7 +525,7 @@ export class CheckpointService {
         const saved = structuredClone(await write(capture))
         if (saved === null) return { status: 'cancelled' }
         return this._enqueue(async() => {
-          this._documents.markSaved(documentId, revision, saved.snapshot, saved.markdown)
+          this._documents.markSaved(documentId, revision, saved.snapshot, saved.markdown, saved.reprojected)
           this._refreshDocuments(windowId)
           return this._persistResult(windowId)
         })

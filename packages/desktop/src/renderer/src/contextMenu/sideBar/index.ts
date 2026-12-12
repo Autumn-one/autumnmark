@@ -12,14 +12,22 @@ import {
 } from './menuItems'
 import { t } from '../../i18n'
 import { batchMediaMenuItem } from '../batchMedia'
+import { mimeFromImagePath } from '@shared/embeddedImage'
 import type { TreeFileNode, TreeFolderNode } from '@/components/sideBar/types'
 import { popupContextMenu, type ContextMenuItem } from '../popupMenu'
 
-export const showContextMenu = (
+export const showContextMenu = async(
   event: { clientX: number; clientY: number },
   hasPathCache: boolean,
   target: TreeFileNode | TreeFolderNode
-): void => {
+): Promise<void> => {
+  const conversions: ContextMenuItem[] = []
+  if (target.isDirectory || target.isMarkdown) {
+    conversions.push(batchMediaMenuItem(target))
+  } else if (mimeFromImagePath(target.pathname)) {
+    const { imageFileMenu } = await import('../documentMedia')
+    conversions.push(...imageFileMenu(target.pathname))
+  }
   const contextItems: ContextMenuItem[] = [
     getNewFile(),
     getNewDirectory(),
@@ -31,7 +39,7 @@ export const showContextMenu = (
     getRENAME(),
     getDELETE(),
     SEPARATOR,
-    ...(target.isDirectory || target.isMarkdown ? [batchMediaMenuItem(target), SEPARATOR] : []),
+    ...(conversions.length ? [...conversions, SEPARATOR] : []),
     getCopyPath(),
     getShowInFolder()
   ]

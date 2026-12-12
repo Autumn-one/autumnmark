@@ -30,8 +30,14 @@
     <section class="image-details" @keydown.esc="open = false">
       <strong>{{ t('documentImages.title') }}</strong>
       <span class="image-counts">{{ t('documentImages.summary', { embedded, pending }) }}</span>
-      <el-button v-if="pending" size="small" :disabled="!menuItem.enabled" @click="startConversion">
-        {{ menuItem.label }}
+      <el-button
+        v-for="item in menuItems"
+        :key="item.id"
+        size="small"
+        :disabled="!item.enabled"
+        @click="startConversion(item)"
+      >
+        {{ item.label }}
       </el-button>
     </section>
   </el-popover>
@@ -49,9 +55,8 @@ const props = defineProps<{
   embedded: number
   pending: number
   progress: { total: number; completed: number; failed: number }
-  menuItem: ContextMenuItem
+  menuItems: ContextMenuItem[]
 }>()
-const emit = defineEmits<{ convert: [] }>()
 const { t } = useI18n()
 const open = ref(false)
 watch(() => props.documentId, () => {
@@ -66,9 +71,9 @@ const hint = computed(() => {
   return props.pending ? t('documentImages.pending', { count: props.pending }) : t('documentImages.allEmbedded')
 })
 
-function startConversion() {
+function startConversion(item: ContextMenuItem) {
   open.value = false
-  emit('convert')
+  item.click?.()
 }
 </script>
 
@@ -107,6 +112,12 @@ function startConversion() {
 }
 .image-symbol .embedded { color: var(--editorColor); }
 .image-details { display: grid; gap: 9px; color: var(--editorColor); }
+.image-details .el-button {
+  margin: 0;
+  height: auto;
+  white-space: normal;
+  line-height: 1.4;
+}
 .image-counts { font-size: 13px; color: var(--editorColor80); font-variant-numeric: tabular-nums; }
 .image-paste-progress { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

@@ -464,7 +464,8 @@
     "invalidRegex": "\"{pattern}\": espressione regolare non valida",
     "regexMatchEmpty": "\"{pattern}\": espressione regolare corrispondente a una stringa vuota",
     "searchResultInfo": "{matchCount} corrispondenze in {fileCount} file",
-    "searchLimited": "Ricerca limitata ai primi {count} risultati"
+    "searchLimited": "Ricerca limitata ai primi {count} risultati",
+    "resultsIncomplete": "I risultati sono incompleti. Alcuni file sono cambiati, non sono leggibili o superano i limiti di ricerca."
   },
   "sideBar": {
     "resize": "Ridimensiona la barra laterale",
@@ -895,8 +896,10 @@
         "upload": "Carica l’immagine nel cloud",
         "folder": "Copia l’immagine nella cartella predefinita",
         "path": "Usa l’immagine da un percorso (path) assoluto",
-        "embed": "Incorpora in Markdown (Base64)"
+        "embed": "Incorpora in Markdown (Base64)",
+        "compact": "Incorporamento compatto (AutumnMark)"
       },
+      "embedNote": "L’incorporamento compatto salva le immagini nel formato senza perdita di AutumnMark. Scegli Base64 per visualizzarle in altri editor.",
       "folderSetting": {
         "title": "Impostazione cartella",
         "globalFolder": "Cartella globale per le immagini",
@@ -1436,12 +1439,32 @@
     "toEmbedded": "Incorpora video in Markdown",
     "copy": "Copia file video"
   },
+  "mediaConversion": {
+    "convert": "Converti immagini e video",
+    "embed": "Incorpora immagini e video collegati",
+    "noLinks": "Nessuna immagine o video collegato da incorporare.",
+    "documentPending": "Le immagini incorporate verranno convertite e il documento originale verrà salvato in {encoding}. I collegamenti alle immagini e i video resteranno invariati.",
+    "formatPending": "Le immagini collegate e incorporate verranno incorporate in formato {format}. I video resteranno invariati.",
+    "base64": "Converti in Base64",
+    "compact": "Converti le immagini incorporate in formato compatto",
+    "pending": "Le immagini incorporate in {files} file Markdown verranno convertite e i file originali saranno salvati in {encoding}. I collegamenti alle immagini e i video resteranno invariati.",
+    "confirm": "Converti immagini ({count})",
+    "empty": "Nessuna immagine da convertire.",
+    "unsaved": "Salva le modifiche prima di convertire questo documento.",
+    "images": "Converti immagini in",
+    "imageTarget": "Converti immagini in {format}",
+    "imagesDone": "Immagini convertite: {count}",
+    "insert": "Incorpora l’originale nel documento corrente",
+    "copyBase64": "Copia URL dati Base64",
+    "created": "File convertito creato",
+    "protectedImage": "Originale conservato per preservare animazioni, vettori o fotogrammi multipli."
+  },
   "batchMedia": {
-    "title": "Incorpora immagini e video in blocco",
+    "title": "Converti immagini e video in blocco",
     "images": "Immagini ({count})",
     "videos": "Video ({count})",
     "scanning": "Analisi dei documenti ({current}/{total})…",
-    "pending": "Documenti con contenuti da incorporare: {count}",
+    "pending": "Documenti da aggiornare ({count})",
     "convert": "Incorpora selezione ({count})",
     "converting": "Conversione dei documenti ({current}/{total})…",
     "done": "Riferimenti multimediali incorporati: {count}",
@@ -1472,6 +1495,8 @@
     "pasteFailed": "Link originali mantenuti per {failed} immagini su {total}",
     "preview": "Anteprima immagine",
     "source": "Sorgente incorporato",
+      "loadingSource": "Caricamento del sorgente dell’immagine…",
+      "partialSource": "È visibile solo l’inizio del sorgente AM3. Seleziona Copia per copiare tutto il sorgente.",
     "replace": "Sostituisci immagine",
     "copyAs": "Copia come",
     "jpeg": "Immagine JPEG",

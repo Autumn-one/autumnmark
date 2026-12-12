@@ -1,8 +1,10 @@
 import { isolateHistory } from '@codemirror/commands'
-import { StateEffect } from '@codemirror/state'
+import { StateEffect, type Text } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, type DecorationSet } from '@codemirror/view'
 import type { IReplaceOption, ISearchOption } from '@muyajs/core'
-import { buildRegexValue, matchString, type IStringMatch } from '@muyajs/core/utils/search'
+import { buildRegexValue, createProjectedStringMatcher, projectSearchText, type IStringMatch } from '@muyajs/core/utils/search'
+import { SearchMediaLimit, type ISearchTextProjection } from '@muyajs/core/utils/searchMediaProjection'
+import { changeOrigin, SEARCH_REPLACE_ORIGIN } from '@/codeMirror/editor'
 import findLastIndex from 'lodash/findLastIndex'
 import { shallowRef } from 'vue'
 import type { Editor } from '@/codeMirror'
@@ -32,12 +34,18 @@ const searchHighlights = ViewPlugin.define(() => ({
 })
 
 const endOf = (match: IStringMatch) => match.index + match.match.length
+const projections = new WeakMap<Text, ISearchTextProjection>()
 
 function sourceMatches(cm: Editor, query: string, options: ISearchOption): IStringMatch[] {
   if (!query) return []
-  const matches = matchString(cm.getValue(), query, options)
-  // Editing any part of an atomic media chip replaces the entire attachment.
-  const chips = [...cm.getDoc().markers].filter(marker => marker.options.replacedWith)
+  const doc = cm.view.state.doc
+  let projection = projections.get(doc)
+  if (!projection) {
+    projection = projectSearchText(doc.toString())
+    projections.set(doc, projection)
+  }
+  const matches = createProjectedStringMatcher(query, options)(projection)
+  const chips = [...cm.getDoc().markers].filter(marker => marker.options.protectSearch)
     .sort((a, b) => a.from - b.from)
   let chip = 0
   return matches.filter(match => {
@@ -47,21 +55,23 @@ function sourceMatches(cm: Editor, query: string, options: ISearchOption): IStri
 }
 
 export class SourceSearch {
-  readonly status = shallowRef({ index: -1, count: 0 })
+  readonly status = shallowRef<{ index: number; count: number; error?: 'mediaLimit' }>({ index: -1, count: 0 })
+  private error: 'mediaLimit' | undefined
   private matches: IStringMatch[] = []
   private highlights = Decoration.none
   private query = ''
   private options: ISearchOption = {}
   private origin = 0
+  private document: Text | undefined
 
   constructor(private readonly cm: Editor) {
     cm.on('changes', this.refresh)
-    cm.on('swapDoc', this.refresh)
+    cm.on('swapDoc', this.activateDocument)
   }
 
   destroy() {
     this.cm.off('changes', this.refresh)
-    this.cm.off('swapDoc', this.refresh)
+    this.cm.off('swapDoc', this.activateDocument)
   }
 
   getSelection() {
@@ -82,6 +92,8 @@ export class SourceSearch {
   }
 
   clear() {
+    this.error = undefined
+    this.document = undefined
     this.query = ''
     this.matches = []
     this.highlights = Decoration.none
@@ -94,10 +106,28 @@ export class SourceSearch {
     this.search(this.query, { ...this.options, selectHighlight: false })
   }
 
+  private activateDocument = () => {
+    // Cached media buttons outlive their view plugins, including a search closed in another tab.
+    if (this.query) this.refresh()
+    else this.clear()
+  }
+
   search(query: string, options: ISearchOption) {
     this.query = query
     this.options = options
-    this.matches = sourceMatches(this.cm, query, options)
+    this.error = undefined
+    try {
+      this.matches = sourceMatches(this.cm, query, options)
+    } catch (error) {
+      if (!(error instanceof SearchMediaLimit)) throw error
+      this.error = 'mediaLimit'
+      this.matches = []
+      this.document = undefined
+      this.highlights = Decoration.none
+      this.paint(-1, false)
+      return
+    }
+    this.document = this.cm.view.state.doc
     this.highlights = Decoration.set(this.matches.map(match => highlight.range(match.index, endOf(match))))
     const index = this.matches.findIndex(match => match.index >= this.origin)
     this.paint(this.matches.length ? Math.max(0, index) : -1, !!options.selectHighlight)
@@ -106,7 +136,21 @@ export class SourceSearch {
   private paint(index: number, select: boolean) {
     const view = this.cm.view
     const match = this.matches[index]
-    this.status.value = { index, count: this.matches.length }
+    for (const marker of this.cm.getDoc().markers) {
+      const node = marker.options.replacedWith
+      if (!node) continue
+      const overlaps = (item: IStringMatch) => item.index < marker.to && endOf(item) > marker.from
+      let low = 0
+      let high = this.matches.length
+      while (low < high) {
+        const middle = (low + high) >>> 1
+        if (endOf(this.matches[middle]) <= marker.from) low = middle + 1
+        else high = middle
+      }
+      node.classList.toggle('media-search-match', !!this.matches[low] && overlaps(this.matches[low]))
+      node.classList.toggle('media-search-active', !!match && overlaps(match))
+    }
+    this.status.value = { index, count: this.matches.length, error: this.error }
     if (!view.plugin(searchHighlights)) {
       if (!match) return
       view.dispatch({ effects: StateEffect.appendConfig.of(searchHighlights) })
@@ -140,6 +184,10 @@ export class SourceSearch {
   replace(value: string, options: IReplaceOption) {
     const view = this.cm.view
     if (view.state.readOnly || !this.matches.length) return
+    if (view.state.doc !== this.document) {
+      this.refresh()
+      return
+    }
     const { from, to } = view.state.selection.main
     let targets = this.matches
     if (options.isSingle) {
@@ -156,7 +204,7 @@ export class SourceSearch {
     view.dispatch({
       changes,
       selection: options.isSingle ? { anchor: from + changes[0].insert.length } : undefined,
-      annotations: isolateHistory.of('full')
+      annotations: [isolateHistory.of('full'), changeOrigin.of(SEARCH_REPLACE_ORIGIN)]
     })
     if (options.isSingle) this.find('next')
   }
