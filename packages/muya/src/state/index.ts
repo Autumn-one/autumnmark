@@ -163,6 +163,13 @@ class JSONState {
         return deepClone(this._state);
     }
 
+    /** Top-level UTF-16 offsets include live empty blocks that a Markdown reparse can merge. */
+    getMarkdownWithBlockOffsets() {
+        const offsets: number[] = [];
+        const markdown = this.getMarkdownFromState(this._state, offsets);
+        return { markdown, offsets };
+    }
+
     getMarkdown() {
         return this.getMarkdownFromState(this._state);
     }
@@ -184,8 +191,8 @@ class JSONState {
     }
 
     // Serialize supplied state without changing the live document.
-    getMarkdownFromState(state: TState[]): string {
-        return new StateToMarkdown(this._markdownOptions()).generate(state);
+    getMarkdownFromState(state: TState[], offsets?: number[]): string {
+        return new StateToMarkdown(this._markdownOptions()).generate(state, offsets);
     }
 }
 

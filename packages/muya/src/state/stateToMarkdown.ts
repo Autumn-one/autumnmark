@@ -57,6 +57,14 @@ function wouldMergeAdjacentLists(previous: TListMeta, meta: TListMeta): boolean 
     return 'marker' in previous && 'marker' in meta && previous.marker === meta.marker;
 }
 
+function recordBlockOffset(offsets: number[], chunks: string[], start: number, offset: number): number {
+    // Separators precede the block body, which is always emitted as one final chunk.
+    for (let i = start; i < chunks.length - 1; i++)
+        offset += chunks[i].length;
+    offsets.push(offset);
+    return chunks.length > start ? offset + chunks[chunks.length - 1].length : offset;
+}
+
 function escapeText(str: string) {
     return str.replace(/(?<!\\)\|/g, '\\|');
 }
@@ -111,20 +119,25 @@ export default class ExportMarkdown {
         }
     }
 
-    generate(states: TState[]) {
+    generate(states: TState[], offsets?: number[]) {
         this._blockBoundary.reset();
+        if (offsets)
+            offsets.length = 0;
         let prefix = '';
         let firstContent = 0;
         for (const state of states) {
             if (state.name !== 'paragraph' || state.text !== '')
                 break;
+            offsets?.push(prefix.length);
             prefix += this._compactBlockNewlines || state.meta?.singleBlankLine ? '\n' : '\n\n';
             firstContent++;
         }
         // A wholly empty document starts with the editor's placeholder paragraph.
         if (firstContent > 0 && firstContent < states.length)
-            return prefix + this._convertStatesToMarkdown(states.slice(firstContent));
-        return this._convertStatesToMarkdown(states);
+            return prefix + this._convertStatesToMarkdown(states.slice(firstContent), '', '', false, offsets, prefix.length);
+        if (offsets && firstContent)
+            offsets.length = 0;
+        return this._convertStatesToMarkdown(states, '', '', false, offsets);
     }
 
     private _convertStatesToMarkdown(
@@ -132,6 +145,8 @@ export default class ExportMarkdown {
         indent = '',
         listIndent = '',
         isTightItem = false,
+        offsets?: number[],
+        offset = 0,
     ): string {
         const result: string[] = [];
         // helper for CommonMark 264
@@ -139,6 +154,7 @@ export default class ExportMarkdown {
         let previousState: TState | undefined;
 
         for (const originalState of states) {
+            const start = result.length;
             let state = originalState;
             if (
                 state.name !== 'order-list'
@@ -174,6 +190,8 @@ export default class ExportMarkdown {
                 this._serializeSimpleBlock(state, result, indent, prepared.separation);
             }
 
+            if (offsets)
+                offset = recordBlockOffset(offsets, result, start, offset);
             previousState = state;
         }
 
