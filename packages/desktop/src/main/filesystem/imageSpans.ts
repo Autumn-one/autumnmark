@@ -281,10 +281,10 @@ export function spanReader(source: TextSource, signal?: AbortSignal) {
   return { until, position: () => position, close: () => reader.return?.() }
 }
 
-export async function* rewriteSpans<T extends { start: number; end: number }>(
+export async function* rewriteSpans<T extends { start: number; end: number }, R extends string | Buffer>(
   source: TextSource, spans: T[],
-  transform: (span: T, input: AsyncIterable<string>) => AsyncIterable<string>
-): AsyncGenerator<string> {
+  transform: (span: T, input: AsyncIterable<string>) => AsyncIterable<R>
+): AsyncGenerator<string | R> {
   const { until, position, close } = spanReader(source)
   try {
     for (const span of spans) {

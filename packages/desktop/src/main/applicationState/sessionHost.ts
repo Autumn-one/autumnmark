@@ -18,9 +18,9 @@ import type { BufferedPdfSource } from '../filesystem/pdfExport'
 import {
   BufferedMarkdownSyntax, bufferedFileIdentity, findInLargeFile, isBufferedMarkdownEncoding, matchesLargeFileBaseline, probeLargeMarkdown, readBufferedExportSnapshot,
   readLargeFilePages, readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, copyLargeFileRange, streamBufferedMarkdown, bufferedOffset,
-  archiveBufferedRangeEdit, archiveBufferedSourceEdits, bufferedDraftSnapshot, readArchivedBuffer, largeFileBaseline, type PagedMedia
+  archiveBufferedRangeEdit, archiveBufferedSourceEdits, archiveMayContainMedia, bufferedDraftSnapshot, readArchivedBuffer, largeFileBaseline, type PagedMedia
 } from '../filesystem/largeFile'
-import { maxProjectedUnits } from '../filesystem/imageStream'
+import { imageFileVersion, matchesImageWrite, maxProjectedUnits } from '../filesystem/imageStream'
 import type { FileWatchChange } from '../filesystem/watcher'
 import { t } from '../i18n'
 import { documentWrites } from '../filesystem/documentWrites'
@@ -110,6 +110,8 @@ export class SessionHost {
   private readonly _readyRenderers = new Set<string>()
   private readonly _geometryWriters = new Map<string, ReturnType<typeof debounce<() => void>>>()
   private readonly _coordinator: CloseCoordinator
+  private readonly _saving = new Map<Promise<ManagedSaveResult>, { windowId: string; documentId: string }>()
+  private readonly _saveCloseNotices = new Set<string>()
   private _quitAllowed = false
   private _quitting = false
   private _startupWarning: string | undefined
@@ -150,6 +152,7 @@ export class SessionHost {
     this._loaded = this._metadata.load().then((result) => result.value)
     this._coordinator = new CloseCoordinator({
       getSession: () => this._owner().getState().session,
+      waitForSaves: ids => this._waitForSaves(ids),
       checkpoint: (id, transactionId) => this._requestCheckpoint(id, transactionId, true),
       commit: (snapshots, windowId) => this._owner().closeWindows(snapshots, windowId),
       destroy: async(id) => {
@@ -187,6 +190,7 @@ export class SessionHost {
         .catch((error) => this.report(error))
         .finally(() => {
           this._quitting = false
+          this._saveCloseNotices.clear()
           if (!this._quitAllowed) ipcMain.emit('app-quit-canceled')
         })
     })
@@ -1151,11 +1155,18 @@ export class SessionHost {
     if (!context) throw new Error('Missing renderer context')
     return new Promise<WindowSnapshot>((resolve, reject) => {
       const timeout = setTimeout(() => {
+        // A renderer can start saving between the native close request and its final checkpoint.
+        if (closingWindow && [...this._saving.values()].some(save => save.windowId === windowId)) {
+          timeout.refresh()
+          return
+        }
         this._waiting.delete(windowId)
         void this._owner().cancelCloseCheckpoint(windowId, transactionId)
         reject(closingWindow ? new WindowCloseCanceled() : new Error('The editor did not finish its recovery checkpoint'))
       }, closingWindow ? 60000 : 10000)
       this._waiting.set(windowId, { transactionId, closingWindow, resolve, reject, timeout })
+      if (closingWindow && [...this._saving.values()].some(save => save.windowId === windowId))
+        this._notifyClosingAfterSave(windowId)
       this._native(windowId).webContents.send('mt::state::prepare-close', {
         contextToken: context.contextToken,
         transactionId,
@@ -1166,7 +1177,14 @@ export class SessionHost {
 
   async closeWindow(editor: EditorWindow): Promise<void> {
     await editor.sessionReady
-    if (editor.sessionStateId) await this._coordinator.closeWindow(editor.sessionStateId)
+    const windowId = editor.sessionStateId
+    if (windowId) {
+      try {
+        await this._coordinator.closeWindow(windowId)
+      } finally {
+        if (!this._quitting) this._saveCloseNotices.delete(windowId)
+      }
+    }
     if (this._editors.size === 0 && process.platform !== 'darwin') app.quit()
   }
 
@@ -1322,6 +1340,29 @@ export class SessionHost {
     }
   }
 
+  private _notifyClosingAfterSave(windowId: string): void {
+    if (this._saveCloseNotices.has(windowId)) return
+    const native = this._editors.get(windowId)?.browserWindow
+    if (!native || native.isDestroyed()) return
+    this._saveCloseNotices.add(windowId)
+    native.webContents.send('mt::show-notification', {
+      type: 'info', title: t('largeFile.closingAfterSave'), message: '', showConfirm: false
+    })
+  }
+
+  private async _waitForSaves(windows: string[], documents?: string[]): Promise<void> {
+    for (;;) {
+      const pending = [...this._saving].filter(([, save]) =>
+        windows.includes(save.windowId) && (!documents || documents.includes(save.documentId)))
+      if (!pending.length) return
+      if (!documents) {
+        for (const [, { windowId }] of pending) this._notifyClosingAfterSave(windowId)
+      }
+      const results = await Promise.all(pending.map(([save]) => save))
+      if (results.some(result => result.status !== 'saved')) throw new WindowCloseCanceled()
+    }
+  }
+
   async saveDocument(
     windowId: string,
     documentId: string,
@@ -1329,6 +1370,20 @@ export class SessionHost {
     allowReadOnly = false,
     preserveDiskChanges = false,
     conversion?: ImageConversion
+  ): Promise<ManagedSaveResult> {
+    const operation = this._saveDocument(windowId, documentId, saveAs, allowReadOnly, preserveDiskChanges, conversion)
+    this._saving.set(operation, { windowId, documentId })
+    try {
+      if (this._waiting.get(windowId)?.closingWindow) this._notifyClosingAfterSave(windowId)
+      return await operation
+    } finally {
+      this._saving.delete(operation)
+    }
+  }
+
+  private async _saveDocument(
+    windowId: string, documentId: string, saveAs: boolean, allowReadOnly: boolean,
+    preserveDiskChanges: boolean, conversion?: ImageConversion
   ): Promise<ManagedSaveResult> {
     const document = this._owner()
       .getWindow(windowId)
@@ -1358,6 +1413,7 @@ export class SessionHost {
         previousPath = resource.kind === 'file' ? resource.location.path : ''
         let destination = resource.kind === 'file' ? resource.location.path : ''
         let verifyImageTarget: (() => Promise<void>) | undefined
+        let previousSha256: string | undefined
         if (conversion && (!destination || capture.snapshot.content.kind !== 'disk' ||
             createFileLocation(destination).key !== createFileLocation(conversion.target).key)) return null
         if (saveAs || !destination) {
@@ -1373,9 +1429,16 @@ export class SessionHost {
           destination = choice.filePath
           if (drawing && !isDrawingPath(destination)) throw new Error(t('drawing.invalidFile'))
         } else if (!capture.snapshot.largeFile) {
+          const images = !conversion && /data:image\//i.test(capture.markdown)
+          const before = images ? await imageFileVersion(destination) : undefined
           const current = await this._diskBaseline(destination)
-          if (!conversion && /data:image\//i.test(capture.markdown)) {
+          if (images) {
+            const after = await imageFileVersion(destination)
+            if (before && after && before !== after) throw new ImageSourceChanged('Document changed during save')
+            if (current.exists) previousSha256 = current.rawSha256
             verifyImageTarget = async() => {
+              const version = await imageFileVersion(destination)
+              if (before && before === after && before === version) return
               const latest = await this._diskBaseline(destination)
               if (latest.exists !== current.exists || (latest.exists && current.exists && latest.rawSha256 !== current.rawSha256))
                 throw new ImageSourceChanged('Document changed during save')
@@ -1455,23 +1518,28 @@ export class SessionHost {
                   throw new Error('The file changed on disk. The edited copy was not written.')
               } : undefined
               // A page edit can omit the unchanged data URL prefix when replacing an embedded image.
-              if (input.media || snapshot || /data:image\/|~ami-/i.test(capture.markdown)) {
+              const archivedMedia = snapshot ? await archiveMayContainMedia(input, capture.markdown) : false
+              if (input.media || archivedMedia || /data:image\/|~ami-/i.test(capture.markdown)) {
                 const pages = () => streamBufferedMarkdown(input, capture.markdown)
                 const sourceText = requestedLineEnding ? () => normalizeStream(pages(), requestedLineEnding) : pages
                 const plan = () => planImageSave(previousPath || destination, preferredImageStorage)
                 const editorPages: string[] | undefined = input.baseline.sizeBytes > maxProjectedUnits ? undefined : []
                 let prepared: { media?: PagedMedia } | undefined
-                const encoded = await writeEmbeddedImages(destination, sourceText, plan, async temporary => {
-                  // A cache failure must leave the original and its page offsets usable.
-                  // Windows may retry the rename, but only the conflict check needs repeating.
-                  if (!editorPages?.length && !prepared) {
-                    const next = await probeLargeMarkdown(temporary, true)
-                    if (!next) throw new Error('Cannot read the saved image document')
-                    prepared = await this._openMedia(temporary, next, true)
+                const encoded = await writeEmbeddedImages(destination, sourceText, plan, {
+                  editorPages, videos: true,
+                  onSaved: baseline => { bufferBaseline = baseline },
+                  verify: async temporary => {
+                    // A cache failure must leave the original and its page offsets usable.
+                    // Windows may retry the rename, but only the conflict check needs repeating.
+                    if (!editorPages?.length && !prepared) {
+                      const next = await probeLargeMarkdown(temporary, true)
+                      if (!next) throw new Error('Cannot read the saved image document')
+                      prepared = await this._openMedia(temporary, next, true)
+                    }
+                    const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
+                    if (!matches) throw new ImageSourceChanged('Document changed during save')
                   }
-                  const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
-                  if (!matches) throw new ImageSourceChanged('Document changed during save')
-                }, true, editorPages)
+                })
                 if (encoded) {
                   if (!editorPages?.length) {
                     const baseline = await largeFileBaseline(destination)
@@ -1480,7 +1548,7 @@ export class SessionHost {
                     savedFormat = { ...savedFormat, encoding: encoded }
                     return true
                   }
-                  const rawBaseline = await this._diskBaseline(destination)
+                  const rawBaseline = bufferBaseline ?? await this._diskBaseline(destination)
                   const loaded = asMarkdownDocument(destination, {
                     markdown: editorPages.join(''), encoding: encoded, rawBaseline
                   }, savedFormat.lineEnding, 2, false)
@@ -1498,7 +1566,8 @@ export class SessionHost {
                   return true
                 }
               }
-              const saved = await writeLargeFile(input, destination, capture.markdown, requestedLineEnding, verifyTarget)
+              const saved = await writeLargeFile(input, destination, capture.markdown, requestedLineEnding, verifyTarget,
+                archivedMedia || capture.markdown.includes('~amv-'))
               bufferProjection = saved.projection
               bufferBaseline = saved.baseline
               if (saved.expandedVideos) {
@@ -1516,7 +1585,8 @@ export class SessionHost {
             }
           } else {
             const encoding = await writeMarkdownFile(destination, capture.markdown, {
-              ...capture.snapshot.saveFormat, previousPath, preferredImageStorage, verifyTarget: verifyImageTarget
+              ...capture.snapshot.saveFormat, previousPath, preferredImageStorage, verifyTarget: verifyImageTarget,
+              previousSha256, onImageSaved: baseline => { bufferBaseline = baseline }
             })
             if (encoding.encoding !== savedFormat.encoding.encoding || !!encoding.isBom !== savedFormat.encoding.isBom) {
               savedFormat = { ...savedFormat, encoding: { encoding: encoding.encoding, isBom: !!encoding.isBom } }
@@ -1581,10 +1651,10 @@ export class SessionHost {
         bufferProjection,
         metadataRevision: this._owner().getState().revision
       }
-      this._native(windowId).webContents.send('mt::state::document-saved', response)
+      if (!sender.isDestroyed()) sender.send('mt::state::document-saved', response)
       return response
     } catch (error) {
-      this._native(windowId).webContents.send(
+      if (!sender.isDestroyed()) sender.send(
         'mt::tab-save-failure',
         documentId,
         error instanceof Error ? error.message : String(error)
@@ -1837,7 +1907,17 @@ export class SessionHost {
       if (!isCurrent() || this._watchedDocument(windowId, pathname)?.id !== document.id) return
       const baseline = owner.getDocumentBaseline(document.id)
       const change: FileWatchChange['change'] = { pathname }
+      const wasMissing = this._statuses.get(windowId)?.some(status => status.documentId === document.id && status.diskMissing)
       try {
+        if (!wasMissing && baseline?.exists) {
+          if (document.largeFile && baseline.fileVersion && baseline.savedContent) {
+            const identity = await bufferedFileIdentity(pathname, true)
+            if (identity.diskVersion === (baseline.diskVersion ?? baseline.fileVersion)) return
+          } else if (baseline.rawSha256) {
+            const ownWrite = await matchesImageWrite(pathname, baseline.rawSha256)
+            if (ownWrite) return
+          }
+        }
         if (document.largeFile)
           change.buffer = await probeLargeMarkdown(pathname, false, autoGuessEncoding) ?? undefined
         else
@@ -1851,7 +1931,6 @@ export class SessionHost {
       if (owner.hasPendingSave(document.id) ||
         JSON.stringify(baseline) !== JSON.stringify(owner.getDocumentBaseline(document.id))) continue
 
-      const wasMissing = this._statuses.get(windowId)?.some(status => status.documentId === document.id && status.diskMissing)
       const raw = change.data?.rawBaseline
       if (!wasMissing && baseline?.exists && raw?.exists && raw.rawSha256 && raw.rawSha256 === baseline.rawSha256) return
       const observed = { type: event.type, change }
@@ -1954,6 +2033,7 @@ export class SessionHost {
     if (this._tabClosePending) return { status: 'canceled' }
     this._tabClosePending = true
     try {
+      await this._waitForSaves([windowId], ids)
       const initial = await this._requestCheckpoint(windowId)
       const selected = initial.documents.filter((document) => ids.includes(document.id))
       if (selected.length !== new Set(ids).size) return { status: 'failed' }
@@ -1986,6 +2066,7 @@ export class SessionHost {
       if (result.reason === 'stale-sequence') return { status: 'canceled' }
       throw new Error('Document close was not committed')
     } catch (error) {
+      if (error instanceof WindowCloseCanceled) return { status: 'canceled' }
       this.report(error, windowId)
       return { status: 'failed' }
     } finally {

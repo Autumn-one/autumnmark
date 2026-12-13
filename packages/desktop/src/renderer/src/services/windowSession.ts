@@ -56,6 +56,7 @@ class WindowSession {
   private _sequence = 0
   private _initializing = true
   private _closing = false
+  private readonly _saves = new Map<Promise<SaveDocumentResult>, string>()
   private _interactionEpoch = 0
   private _deferredSelection: string | null = null
   private _queue: Promise<unknown> = Promise.resolve()
@@ -505,8 +506,24 @@ class WindowSession {
     if (isCurrent() && !pending.capture) file.tocCollapsedKeys = keys
   }
 
+  // The native save queue cannot see requests still flushing their editor state.
+  private async _waitForSaves(ids?: string[]): Promise<SaveDocumentResult | undefined> {
+    for (;;) {
+      const saves = [...this._saves].filter(([, id]) => !ids || ids.includes(id))
+      if (!saves.length) return
+      const results = await Promise.all(saves.map(([operation]) => operation))
+      const failure = results.find(result => result.status !== 'saved')
+      if (failure) return failure
+    }
+  }
+
   private async _prepareWindowClose(transactionId: string): Promise<void> {
     try {
+      const failure = await this._waitForSaves()
+      if (failure) {
+        await this._flush(transactionId, true)
+        return
+      }
       const drawings = [...drawingEditorTabs.values(), drawingDialog.value]
       for (const drawing of drawings) await drawing?.checkpointOnWindowClose?.()
     } catch (error) {
@@ -743,13 +760,16 @@ class WindowSession {
         : { status: 'canceled' }
     }
     const file = this._editor.tabs.find(tab => tab.id === id)
-    if (file?.largeFileEdits === undefined) return this._saveManaged(id, saveAs, preserveDiskChanges)
-    if (file.largeFileSaving) return { status: 'canceled' }
-    file.largeFileSaving = true
+    const buffered = file?.largeFileEdits !== undefined
+    if (buffered && file.largeFileSaving) return { status: 'canceled' }
+    if (buffered) file.largeFileSaving = true
+    const operation = this._saveManaged(id, saveAs, preserveDiskChanges)
+    this._saves.set(operation, id)
     try {
-      return await this._saveManaged(id, saveAs, preserveDiskChanges)
+      return await operation
     } finally {
-      file.largeFileSaving = false
+      this._saves.delete(operation)
+      if (buffered) file.largeFileSaving = false
     }
   }
 
@@ -796,6 +816,8 @@ class WindowSession {
         if (close === false) return
       }
       if (managed.length) {
+        const failure = await this._waitForSaves(managed)
+        if (failure) return
         const result = await window.electron.ipcRenderer.invoke('mt::state::close-documents', this._context.contextToken, managed)
         if (result.status !== 'closed') return
       }

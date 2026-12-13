@@ -1,5 +1,6 @@
 {
   "largeFile": {
+    "closingAfterSave": "正在儲存文件，儲存成功後將自動關閉視窗。",
     "formattedCopyLimit": "跨頁選取範圍暫不支援帶格式複製。請使用一般複製或縮小選取範圍。",
     "statisticsUnavailable": "全文未統計",
     "pdfLimit": "文件超過 {limit} 的 PDF 匯出上限。",

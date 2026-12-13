@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto'
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,7 +9,7 @@ import { diskVideoThreshold } from '@shared/diskVideo'
 import { encodeCompactImage } from 'main_renderer/filesystem/compactImage/codec'
 import { inspectImageStorage, prepareImageConversion } from 'main_renderer/filesystem/imageConversion'
 import { readDiskImage, storeDiskImage } from 'main_renderer/filesystem/diskImage'
-import { forEditor, portableHtmlImages, streamHash } from 'main_renderer/filesystem/imageStream'
+import { forEditor, matchesImageWrite, portableHtmlImages, streamHash, type ImageBaseline } from 'main_renderer/filesystem/imageStream'
 import { scanImageSpans, rewriteSpans } from 'main_renderer/filesystem/imageSpans'
 import { probeLargeMarkdown, readLargeFilePages, streamBufferedMarkdown, type PagedMedia } from 'main_renderer/filesystem/largeFile'
 import { imageSourceFormat, loadProjectedMarkdownFile, readMarkdownSource, writeEmbeddedImages, writeMarkdownFile } from 'main_renderer/filesystem/markdown'
@@ -41,6 +41,34 @@ async function openProjection() {
 }
 
 describe('image streams', () => {
+  it('reuses compact ranges after two offset changes and distinguishes an external write from its own', async() => {
+    const images = [Buffer.from('first'), Buffer.from('second')].map(bytes => encodeCompactImage(bytes, 'image/png'))
+    const body = '![one](' + images[0] + ')\r\n\r\n![two](' + images[1] + ')'
+    await writeFile(file, '\uFEFF' + body, 'utf16le')
+    const info = await probeLargeMarkdown(file)
+    if (!info) throw new Error('Missing image source')
+    const projected = await loadProjectedMarkdownFile(file, info, 'lf', true, 0, false, true)
+    if (!projected?.rawBaseline.exists || !projected.rawBaseline.rawSha256) throw new Error('Missing projection')
+    let previousSha256 = projected.rawBaseline.rawSha256
+    for (const title of ['新标题 😀', 'different']) {
+      const saves: ImageBaseline[] = []
+      await writeMarkdownFile(file, title + '\n' + projected.markdown, {
+        ...options, previousSha256, onImageSaved: saved => { saves.push(saved) }
+      })
+      const expected = Buffer.from('\uFEFF' + title + '\n' + body.replaceAll('\r\n', '\n'), 'utf16le')
+      expect(await readFile(file)).toEqual(expected)
+      previousSha256 = createHash('sha256').update(expected).digest('hex')
+      expect(saves).toMatchObject([{ rawSha256: previousSha256, sizeBytes: expected.length }])
+      expect(await matchesImageWrite(file, previousSha256)).toBe(true)
+    }
+    const previous = await stat(file)
+    await utimes(file, previous.atime, new Date(previous.mtimeMs + 2000))
+    expect(await matchesImageWrite(file, previousSha256)).toBe(true)
+    await writeFile(file, Buffer.alloc(previous.size, 1))
+    await utimes(file, previous.atime, previous.mtime)
+    expect(await matchesImageWrite(file, previousSha256)).toBe(false)
+  })
+
   it.each(['utf8', 'utf16le'] as const)('edits and resaves paged %s text across a split marker without changing either image', async encoding => {
     const cover = encodeCompactImage(Buffer.from('cover'), 'image/png')
     const end = encodeCompactImage(Buffer.from('other'), 'image/png')

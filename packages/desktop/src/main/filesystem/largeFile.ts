@@ -1,4 +1,4 @@
-import { createHash, randomUUID, type Hash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import type { BigIntStats } from 'node:fs'
 import { open, realpath, rm, stat, type FileHandle } from 'node:fs/promises'
 import path from 'node:path'
@@ -129,13 +129,21 @@ export async function largeFileBaseline(pathname: string): Promise<LargeFileBase
   return version(await stat(pathname, { bigint: true }))
 }
 
+export function savedFileBaseline(info: BigIntStats, sha256: string): LargeFileBaseline {
+  const baseline = version(info, true)
+  baseline.savedContent = {
+    identity: createHash('sha256').update(fileIdentity(info)).digest('hex'),
+    sha256
+  }
+  return baseline
+}
+
 export async function bufferedFileIdentity(pathname: string, hasSavedContent = false): Promise<{ moveKey: string; diskVersion: string }> {
   const info = await stat(pathname, { bigint: true })
   return { moveKey: fileIdentity(info), diskVersion: version(info, hasSavedContent).fileVersion }
 }
 
-async function read(file: FileHandle, position: number, length: number): Promise<Buffer> {
-  const buffer = Buffer.allocUnsafe(length)
+async function read(file: FileHandle, position: number, length: number, buffer: Buffer = Buffer.allocUnsafe(length)): Promise<Buffer> {
   let offset = 0
   while (offset < length) {
     const { bytesRead } = await file.read(buffer, offset, length - offset, position + offset)
@@ -264,9 +272,9 @@ async function probeAfterAsciiPrefix(file: FileHandle, size: number, prefixLengt
 
 // Read the same virtual byte stream for page boundaries, edits, search and recovery.
 // Even a marker split by the read falls entirely inside the editor's coordinate system.
-async function readRange(file: FileHandle, source: LargeFileSource, position: number, length: number) {
+async function readRange(file: FileHandle, source: LargeFileSource, position: number, length: number, buffer?: Buffer) {
   const ranges = source.media?.ranges
-  if (!ranges?.length) return read(file, position, length)
+  if (!ranges?.length) return read(file, position, length, buffer)
   let first = 0
   let last = ranges.length
   while (first < last) {
@@ -277,7 +285,7 @@ async function readRange(file: FileHandle, source: LargeFileSource, position: nu
   const previous = ranges[first - 1]
   let shift = previous ? previous.diskEnd - previous.end : 0
   const end = position + length
-  if (first === ranges.length || ranges[first].start >= end) return read(file, position + shift, length)
+  if (first === ranges.length || ranges[first].start >= end) return read(file, position + shift, length, buffer)
   const parts: Buffer[] = []
   for (let i = first; i < ranges.length && ranges[i].start < end; i++) {
     const range = ranges[i]
@@ -748,6 +756,70 @@ export async function readArchivedBuffer(source: LargeFileSource, archive: strin
   return { ...source, media: undefined, pathname, baseline: { ...baseline, fileVersion: source.baseline.fileVersion, diskVersion: baseline.fileVersion } }
 }
 
+// At most one prior block is still being written when the consumer requests another.
+async function* patchedBlocks(
+  file: FileHandle, source: LargeFileSource, edits: LargeFileDraft['pages'],
+  record?: (index: number, startByte: number, original: Buffer, encoded: Buffer) => void
+) {
+  const blockSize = Math.min(2 * ioChunkBytes, sourceSize(source))
+  const buffers: Buffer[] = []
+  let next = 0
+  let position = 0
+  async function* unchanged(end: number) {
+    while (position < end) {
+      const size = Math.min(blockSize, end - position)
+      if (!buffers[next]) buffers[next] = Buffer.allocUnsafe(blockSize)
+      const block = buffers[next]
+      next = 1 - next
+      yield await readRange(file, source, position, size, block.subarray(0, size))
+      position += size
+    }
+  }
+  for (const [index, edit] of edits) {
+    const { startByte, endByte, bytes } = await readPageBytes(file, source, index)
+    const encoded = encodePage(applyPageEdit(source, bytes, edit), source)
+    yield* unchanged(startByte)
+    record?.(index, startByte, bytes, encoded)
+    if (encoded.length) yield encoded
+    position = endByte
+  }
+  yield* unchanged(sourceSize(source))
+}
+
+/** Staged attachment headers end in ";base64," even when an edit joins two fragments. */
+export async function archiveMayContainMedia(source: LargeFileSource, serialized: string): Promise<boolean> {
+  const edits = parseDraft(source, serialized).sort(([a], [b]) => a - b)
+  const marker = encodePage(';base64,', source)
+  const prefix = marker.toString('latin1')
+  const suffix = encodePage('64,', source)
+  const overlap = marker.length - 1
+  let tail: Buffer = Buffer.alloc(0)
+  function hasMarker(bytes: Buffer) {
+    let offset = bytes.indexOf(suffix)
+    while (offset >= 0) {
+      const start = offset + suffix.length - marker.length
+      if (start >= 0) {
+        const header = bytes.subarray(start, start + marker.length).toString('latin1')
+        if (header.toLowerCase() === prefix) return true
+      }
+      offset = bytes.indexOf(suffix, offset + 1)
+    }
+    return false
+  }
+  const file = await openSource(source)
+  try {
+    for await (const bytes of patchedBlocks(file, source, edits)) {
+      const seam = Buffer.concat([tail, bytes.subarray(0, overlap)])
+      if (hasMarker(seam) || hasMarker(bytes)) return true
+      tail = Buffer.from((bytes.length < overlap ? seam : bytes).subarray(-overlap))
+    }
+    await verify(file, source)
+    return false
+  } finally {
+    await file.close()
+  }
+}
+
 export async function archiveBufferedRangeEdit(
   source: LargeFileSource, archive: string, serialized: string, range: BufferedTextRange, replacement: string, signal: AbortSignal
 ): Promise<{ status: 'snapshot'; before: string; after: string; position?: BufferedTextPosition; endPosition?: BufferedTextPosition }> {
@@ -934,7 +1006,8 @@ export async function copyLargeFileRange(
 }
 
 export async function writeLargeFile(
-  source: LargeFileSource, destination: string, serialized: string, lineEnding?: LineEnding, verifyTarget?: () => Promise<void>
+  source: LargeFileSource, destination: string, serialized: string, lineEnding?: LineEnding, verifyTarget?: () => Promise<void>,
+  checkVideos = serialized.includes('~amv-') || !!bufferedDraftSnapshot(serialized)
 ): Promise<{ baseline: LargeFileBaseline; projection?: BufferedSaveProjection; expandedVideos: boolean }> {
   const edits = parseDraft(source, serialized).sort(([a], [b]) => a - b)
   const pageShifts: BufferedSaveProjection['pageShifts'] = []
@@ -944,9 +1017,26 @@ export async function writeLargeFile(
   let canProject = true
   let expandedVideos = false
 
+  function record(index: number, startByte: number, bytes: Buffer, encoded: Buffer) {
+    const shift = encoded.length - bytes.length
+    if (shift) pageShifts.push([index, shift])
+    if (firstReflowedPage !== undefined) return
+    for (const cut of [index, index + 1]) {
+      if (cut === 0 || cut === count) continue
+      const nominal = head + cut * LARGE_FILE_PAGE_BYTES - startByte
+      // A cut inspects the preceding newline and up to one character beyond its lookahead.
+      const start = Math.max(0, nominal - 2)
+      const end = Math.max(0, nominal + lookahead + 4)
+      const moved = cut > index && shift !== 0
+      if (moved || isMultibyteLegacy(source.encoding) || !bytes.subarray(start, end).equals(encoded.subarray(start, end))) {
+        firstReflowedPage = cut - 1
+        break
+      }
+    }
+  }
+
   async function* chunks(): AsyncGenerator<Buffer> {
     const file = await openSource(source)
-    let position = 0
     try {
       if (lineEnding) {
         if (source.bom) yield sourceBOM(source)
@@ -966,52 +1056,10 @@ export async function writeLargeFile(
         await verify(file, source)
         return
       }
-      for (const [index, edit] of edits) {
-        const { startByte, endByte, bytes } = await readPageBytes(file, source, index)
-        const text = applyPageEdit(source, bytes, edit)
-        while (position < startByte) {
-          const size = Math.min(ioChunkBytes, startByte - position)
-          yield await readRange(file, source, position, size)
-          position += size
-        }
-        const encoded = encodePage(text, source)
-        const shift = encoded.length - bytes.length
-        if (shift) pageShifts.push([index, shift])
-        if (firstReflowedPage === undefined) {
-          for (const cut of [index, index + 1]) {
-            if (cut === 0 || cut === count) continue
-            const nominal = head + cut * LARGE_FILE_PAGE_BYTES - startByte
-            // A cut inspects the preceding newline and up to one character beyond its lookahead.
-            const start = Math.max(0, nominal - 2)
-            const end = Math.max(0, nominal + lookahead + 4)
-            const moved = cut > index && shift !== 0
-            if (moved || isMultibyteLegacy(source.encoding) || !bytes.subarray(start, end).equals(encoded.subarray(start, end))) {
-              firstReflowedPage = cut - 1
-              break
-            }
-          }
-        }
-        if (encoded.length) yield encoded
-        position = endByte
-      }
-      while (position < sourceSize(source)) {
-        const size = Math.min(ioChunkBytes, sourceSize(source) - position)
-        yield await readRange(file, source, position, size)
-        position += size
-      }
+      yield* patchedBlocks(file, source, edits, record)
       await verify(file, source)
     } finally {
       await file.close()
-    }
-  }
-
-  async function* hashedChunks(digest: Hash): AsyncGenerator<Buffer> {
-    const input = source.media || serialized.includes('~amv-') || bufferedDraftSnapshot(serialized)
-      ? expandBufferedVideos(chunks(), source.encoding ?? 'utf8', () => { expandedVideos = true })
-      : chunks()
-    for await (const bytes of input) {
-      digest.update(bytes)
-      yield bytes
     }
   }
 
@@ -1028,19 +1076,18 @@ export async function writeLargeFile(
       Math.max(0, sourceSize(source) - edits.length * (LARGE_FILE_PAGE_BYTES + 2 * lookahead))
     await writePreservingHardlinks(destination, async target => {
       const reserveBytes = target === destination ? 0 : (await stat(destination)).size
-      await writeFileChunks(target, hashedChunks(digest), async() => {
+      const input = source.media || checkVideos
+        ? expandBufferedVideos(chunks(), source.encoding ?? 'utf8', () => { expandedVideos = true })
+        : chunks()
+      await writeFileChunks(target, input, async() => {
         await verifyTarget?.()
         const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
         if (!matches)
           throw new Error('The file changed on disk. The edited copy was not written.')
-      }, undefined, { minimumBytes, reserveBytes })
+      }, undefined, { minimumBytes, reserveBytes, digest })
     })
     const info = await stat(destination, { bigint: true })
-    const baseline = version(info, true)
-    baseline.savedContent = {
-      identity: createHash('sha256').update(fileIdentity(info)).digest('hex'),
-      sha256: digest.digest('hex')
-    }
+    const baseline = savedFileBaseline(info, digest.digest('hex'))
     const savedCount = pageCount({ ...source, media: undefined, baseline })
     if (!lineEnding && savedCount !== count)
       firstReflowedPage = Math.min(firstReflowedPage ?? Infinity, Math.min(count, savedCount) - 1)

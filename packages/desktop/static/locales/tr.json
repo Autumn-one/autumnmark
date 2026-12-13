@@ -1,5 +1,6 @@
 {
   "largeFile": {
+    "closingAfterSave": "Kaydetme tamamlandığında bu pencere kapanacak.",
     "formattedCopyLimit": "Geçerli görünümü aşan seçimlerde biçimli kopyalama kullanılamaz. Kopyala komutunu kullanın veya daha küçük bir aralık seçin.",
     "statisticsUnavailable": "Belgenin tamamı için istatistikler kullanılamıyor",
     "pdfLimit": "Belge, PDF dışa aktarma için {limit} giriş sınırını aşıyor.",

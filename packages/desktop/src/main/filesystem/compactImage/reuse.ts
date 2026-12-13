@@ -78,11 +78,11 @@ export async function* encodeForSave(input: AsyncIterable<Buffer>, mime: string,
 export async function* readCompactRange(range: CompactRange) {
   const hash = createHash('sha256')
   const stream = createReadStream(range.pathname, {
-    start: range.start, end: range.end - 1, highWaterMark: 512 * 1024, encoding: 'utf16le'
+    start: range.start, end: range.end - 1, highWaterMark: 1024 * 1024
   })
   for await (const part of stream) {
-    hash.update(part, 'utf16le')
-    yield part as string
+    hash.update(part)
+    yield part as Buffer
   }
   if (hash.digest('hex') !== range.digest) throw new Error('Compact image changed during save')
 }

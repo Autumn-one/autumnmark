@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
-import { createReadStream } from 'node:fs'
+import { createReadStream, type BigIntStats } from 'node:fs'
+import { stat } from 'node:fs/promises'
+import type { DiskBaseline } from '@shared/types/files'
 import iconv from 'iconv-lite'
 import { compactReference, diskImageInfo, diskImageThreshold, diskImageReferences, imageStorageOverride, withImageStorage } from '@shared/diskImage'
 import { diskVideoReferences, diskVideoThreshold, inlineVideoReferenceLength } from '@shared/diskVideo'
@@ -8,7 +10,7 @@ import { cacheVideo, expandBufferedVideos } from './diskVideo'
 import { compactImageMime, FramedImageMeasurement, InvalidCompactImage } from './compactImage/codec'
 import { decodeInWorker } from './compactImage/streamWorker'
 import { cachedCompactImage, encodeForSave, originalImageKey, readCompactRange, rememberOriginal, type CompactRange } from './compactImage/reuse'
-import { encodePage, probeLargeMarkdown, streamBufferedMarkdown, type LargeFileSource, type PagedMedia } from './largeFile'
+import { encodePage, matchesLargeFileBaseline, probeLargeMarkdown, savedFileBaseline, streamBufferedMarkdown, type LargeFileSource, type PagedMedia } from './largeFile'
 import { imageDestinations, rewriteSpans, scanImageSpans, spanReader, stringSource, type MediaSpan, type TextSource } from './imageSpans'
 import type { ImageStorage } from './imageTransform'
 import { writePreservingHardlinks } from './hardlinkWrite'
@@ -110,6 +112,7 @@ async function imageKeys(source: TextSource, spans: MediaSpan[], deferred?: Set<
     const digest = span.compactDigest ?? (span.kind === 'cache' ? diskImageInfo(span.header)?.compact : undefined)
     const known = digest && (deferred?.has(digest) ? 'am3/' + digest : originalImageKey(digest))
     if (known) keys.set(span, known)
+    else if (span.kind === 'base64' && span.imageKey) keys.set(span, span.imageKey)
     else if (span.kind === 'cache') {
       const raw = diskImageReferences().exec(span.header)?.[3]
       if (digest) keys.set(span, 'am3/' + digest)
@@ -316,6 +319,8 @@ export async function matchSavedImages(
   return matched
 }
 
+function transform(span: MediaSpan, input: AsyncIterable<string>, mode: 'editor'): AsyncGenerator<string>
+function transform(span: MediaSpan, input: AsyncIterable<string>, mode: ImageStorage): AsyncGenerator<string | Buffer>
 async function* transform(span: MediaSpan, input: AsyncIterable<string>, mode: ImageStorage | 'editor') {
   if (span.kind === 'inlineVideo') {
     // The renderer owns the in-memory object URL and expands it on copy and save.
@@ -529,10 +534,11 @@ export function targetImages(spans: MediaSpan[], mode: ImageStorage) {
   return spans.filter(span => span.kind === 'cache' || (mode === 'compact' ? span.kind === 'base64' : span.kind === 'compact'))
 }
 
-async function* encodedChunks(text: AsyncIterable<string>, encoding: string, bom: boolean) {
-  const encoder = iconv.getEncoder(encoding, { addBOM: bom })
+async function* encodedChunks(text: AsyncIterable<string | Buffer>, encoding: string, bom: boolean) {
+  if (bom) yield Buffer.from([0xff, 0xfe])
+  const encoder = iconv.getEncoder(encoding)
   for await (const part of text) {
-    const bytes = encoder.write(part)
+    const bytes = typeof part === 'string' ? encoder.write(part) : part
     if (bytes.length) yield bytes
   }
   const end = encoder.end()
@@ -546,10 +552,55 @@ export function imageChunks(source: TextSource, spans: MediaSpan[], mode: ImageS
   return videos ? expandBufferedVideos(bytes, encoding, () => {}) : bytes
 }
 
+export type ImageBaseline = Extract<DiskBaseline, { rawSha256: string }>
+
+function imageVersion(info: BigIntStats) {
+  // A coarse timestamp can hide two edits of equal size within a single clock tick.
+  if (!info.ino || !info.ctimeNs || !info.mtimeNs || info.ctimeNs % 1_000_000n === 0n) return
+  return [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs].join('/')
+}
+
+export async function imageFileVersion(pathname: string) {
+  const info = await stat(pathname, { bigint: true }).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'ENOENT') throw error
+  })
+  if (info) return imageVersion(info)
+}
+
+const recentWrites = new Map<string, ReturnType<typeof savedFileBaseline>>()
+
+export async function matchesImageWrite(pathname: string, sha256: string) {
+  const baseline = recentWrites.get(sha256)
+  if (!baseline) return false
+  const version = await imageFileVersion(pathname)
+  if (!version) {
+    const current = await streamHash(pathname)
+    return current === sha256
+  }
+  // NTFS may advance ctime again after rename. Verify the bytes before rebuilding the projection.
+  return matchesLargeFileBaseline(pathname, baseline)
+}
+
 export async function writeImageStream(
-  path: string, source: TextSource, spans: MediaSpan[], mode: ImageStorage, verifyTarget?: (temporary: string) => Promise<void>, videos = false
+  path: string, source: TextSource, spans: MediaSpan[], mode: ImageStorage, verifyTarget?: (temporary: string) => Promise<void>, videos = false,
+  onSaved?: (baseline: ImageBaseline) => void
 ) {
-  await writePreservingHardlinks(path, target => writeFileChunks(target, imageChunks(source, spans, mode, videos), verifyTarget))
+  const digest = createHash('sha256')
+  let staged: BigIntStats | undefined
+  await writePreservingHardlinks(path, target => writeFileChunks(target, imageChunks(source, spans, mode, videos),
+    verifyTarget, undefined, onSaved ? { digest, staged: info => { staged = info } } : undefined))
+  if (onSaved && staged) {
+    const info = await stat(path, { bigint: true })
+    const rawSha256 = digest.digest('hex')
+    // Rename changes ctime. Only remember the new stamp if the staged inode arrived intact.
+    if (info.ino && staged.dev === info.dev && staged.ino === info.ino &&
+      staged.size === info.size && staged.mtimeNs === info.mtimeNs) {
+      recentWrites.set(rawSha256, savedFileBaseline(info, rawSha256))
+      const oldest = recentWrites.keys().next().value
+      if (recentWrites.size > 128 && oldest) recentWrites.delete(oldest)
+    }
+    onSaved({ exists: true, rawSha256, sizeBytes: Number(staged.size), mtimeMs: Number(info.mtimeNs) / 1e6 })
+  }
   return { encoding: mode === 'compact' ? 'utf16le' : 'utf8', isBom: mode === 'compact' }
 }
 

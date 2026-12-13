@@ -1,5 +1,6 @@
 {
   "largeFile": {
+    "closingAfterSave": "Cette fenêtre se fermera à la fin de l’enregistrement.",
     "formattedCopyLimit": "La copie mise en forme est indisponible pour une sélection qui dépasse la vue actuelle. Utilisez Copier ou sélectionnez un passage plus court.",
     "statisticsUnavailable": "Statistiques du document entier indisponibles",
     "pdfLimit": "Le document dépasse la limite de {limit} pour l’exportation en PDF.",

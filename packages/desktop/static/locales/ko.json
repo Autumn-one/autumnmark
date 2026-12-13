@@ -1,5 +1,6 @@
 {
   "largeFile": {
+    "closingAfterSave": "저장이 완료되면 이 창이 자동으로 닫힙니다.",
     "formattedCopyLimit": "현재 보기 범위를 벗어난 선택에는 서식 있는 복사를 사용할 수 없습니다. 일반 복사를 사용하거나 더 작은 범위를 선택하세요.",
     "statisticsUnavailable": "전체 문서 통계 사용 불가",
     "pdfLimit": "문서가 PDF 내보내기 입력 한도인 {limit}를 초과합니다.",

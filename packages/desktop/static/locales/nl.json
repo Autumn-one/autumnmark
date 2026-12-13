@@ -1,5 +1,6 @@
 {
   "largeFile": {
+    "closingAfterSave": "Dit venster sluit zodra het opslaan is voltooid.",
     "formattedCopyLimit": "Opgemaakt kopiëren is niet beschikbaar voor selecties buiten de huidige weergave. Gebruik Kopiëren of selecteer een kleiner bereik.",
     "statisticsUnavailable": "Statistieken voor het volledige document niet beschikbaar",
     "pdfLimit": "Het document overschrijdt de invoerlimiet van {limit} voor PDF-export.",

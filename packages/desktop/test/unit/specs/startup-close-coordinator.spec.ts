@@ -51,6 +51,7 @@ const setup = (snapshots = [snapshot('a'), snapshot('b')]) => {
   const events: string[] = []
   const ports: ClosePorts = {
     getSession: () => session,
+    waitForSaves: vi.fn(async() => {}),
     checkpoint: vi.fn<ClosePorts['checkpoint']>(async(id) => {
       events.push(`checkpoint:${id}`)
       const window = session.windows.find((entry) => entry.id === id)
@@ -82,6 +83,71 @@ const setup = (snapshots = [snapshot('a'), snapshot('b')]) => {
 }
 
 describe('close preparation and commit ordering', () => {
+  it('joins repeated requests and upgrades a waiting window close to a single session quit', async() => {
+    const { coordinator, ports, session } = setup()
+    let finish!: () => void
+    const save = new Promise<void>(resolve => { finish = resolve })
+    vi.mocked(ports.waitForSaves).mockReturnValue(save)
+    const requests = [coordinator.closeWindow('a'), coordinator.closeWindow('a'), coordinator.quit()]
+    expect(ports.checkpoint).not.toHaveBeenCalled()
+    finish()
+    await Promise.all(requests)
+    expect(vi.mocked(ports.waitForSaves).mock.calls.filter(([ids]) => ids.length === 1)).toEqual([[['a']]])
+    expect(ports.commit).toHaveBeenCalledTimes(1)
+    expect(session().windows.map(window => window.id)).toEqual(['a', 'b'])
+    expect(session().lifecycle).toBe('closed')
+  })
+
+  it('rechecks saves in another window and includes a new window before capturing quit checkpoints', async() => {
+    const { coordinator, ports, session } = setup()
+    let releaseClose!: () => void
+    let releaseSave!: () => void
+    const close = new Promise<void>(resolve => { releaseClose = resolve })
+    const otherSave = new Promise<void>(resolve => { releaseSave = resolve })
+    vi.mocked(ports.waitForSaves).mockReturnValueOnce(close).mockResolvedValueOnce().mockReturnValueOnce(otherSave)
+    const single = coordinator.closeWindow('a')
+    const quitting = coordinator.quit()
+    releaseClose()
+    await single
+    await vi.waitFor(() => expect(ports.waitForSaves).toHaveBeenCalledTimes(3))
+    expect(ports.checkpoint).not.toHaveBeenCalled()
+    session().windows.push(snapshot('c'))
+    releaseSave()
+    await quitting
+    expect(ports.waitForSaves).toHaveBeenLastCalledWith(['a', 'b', 'c'])
+    expect(session().lifecycle).toBe('closed')
+    expect(ports.destroy).toHaveBeenCalledTimes(3)
+  })
+
+  it('allows another window to close independently and leaves a failed save open', async() => {
+    const { coordinator, ports, session } = setup()
+    let fail!: () => void
+    const save = new Promise<void>((_, reject) => { fail = () => reject(new WindowCloseCanceled()) })
+    vi.mocked(ports.waitForSaves).mockReturnValueOnce(save)
+    const waiting = coordinator.closeWindow('a')
+    await coordinator.closeWindow('b')
+    fail()
+    await waiting
+    expect(session().windows.map(window => window.id)).toEqual(['a'])
+    expect(ports.destroy).toHaveBeenCalledTimes(1)
+  })
+
+  it('quits the remaining windows when a single close was already committing', async() => {
+    const { coordinator, ports, session } = setup()
+    const commit = vi.mocked(ports.commit).getMockImplementation()
+    if (!commit) throw new Error('Missing commit fixture')
+    let quitting: Promise<void> | undefined
+    vi.mocked(ports.commit).mockImplementationOnce(async(prepared, id) => {
+      quitting = coordinator.quit()
+      return commit(prepared, id)
+    })
+    await coordinator.closeWindow('a')
+    await quitting
+    expect(session().lifecycle).toBe('closed')
+    expect(session().windows.map(window => window.id)).toEqual(['b'])
+    expect(ports.destroy).toHaveBeenCalledTimes(2)
+  })
+
   it('does not interpret a missing window identity as an application quit', async() => {
     const { ports, coordinator } = setup()
     await expect(coordinator.closeWindow('')).rejects.toThrow(/identity/i)

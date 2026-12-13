@@ -1,11 +1,11 @@
-import { createHash, randomUUID } from 'crypto'
-import { createReadStream, createWriteStream } from 'fs'
+import { createHash, randomUUID, type Hash } from 'crypto'
+import { createReadStream, createWriteStream, type BigIntStats } from 'fs'
 import { readlinkSync, ensureDir, pathExists, rename, rm, unlink } from 'fs-extra'
 import path from 'path'
 import { Transform } from 'stream'
 import { pipeline } from 'stream/promises'
 import writeFileAtomic from 'write-file-atomic'
-import { open, realpath, stat, statfs } from 'node:fs/promises'
+import { open, realpath, stat, statfs, type FileHandle } from 'node:fs/promises'
 import { isDirectory, isFile, isSymbolicLink } from 'common/filesystem'
 import { t } from '../i18n'
 
@@ -154,9 +154,35 @@ async function* chunksWithinSpace(chunks: AsyncIterable<Uint8Array>, available: 
   }
 }
 
+async function writeChunk(file: FileHandle, bytes: Uint8Array) {
+  let offset = 0
+  while (offset < bytes.byteLength) {
+    const { bytesWritten } = await file.write(bytes, offset, bytes.byteLength - offset)
+    if (!bytesWritten) throw new Error('Could not finish writing the document')
+    offset += bytesWritten
+  }
+}
+
+// Read and hash the next block while the OS writes the previous one. The producer
+// must keep two consecutive blocks alive, including when a write is short.
+async function writeHashedChunks(file: FileHandle, chunks: AsyncIterable<Uint8Array>, digest: Hash) {
+  let pending: Promise<void> | undefined
+  try {
+    for await (const bytes of chunks) {
+      digest.update(bytes)
+      await pending
+      pending = writeChunk(file, bytes)
+      // Observe failures immediately even if reading the next block stalls.
+      void pending.catch(() => {})
+    }
+  } finally {
+    await pending
+  }
+}
+
 export async function writeFileChunks(
   pathname: string, chunks: AsyncIterable<Uint8Array>, beforeReplace?: (temporary: string) => Promise<void>, mode?: number,
-  space?: { minimumBytes: number; reserveBytes?: number }
+  options?: { minimumBytes?: number; reserveBytes?: number; digest?: Hash; staged?: (info: BigIntStats) => void }
 ) {
   let target = pathname
   try {
@@ -166,14 +192,17 @@ export async function writeFileChunks(
   }
   const dir = path.dirname(target)
   if (!isDirectory(dir)) await ensureDir(dir)
-  const available = space && await availableChunkSpace(dir, space.minimumBytes, space.reserveBytes ?? 0)
+  const available = options?.minimumBytes === undefined ? undefined :
+    await availableChunkSpace(dir, options.minimumBytes, options.reserveBytes ?? 0)
   const previous = await stat(target).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== 'ENOENT') throw error
   })
   const temporary = path.join(dir, '.' + randomUUID() + '.tmp')
   const file = await open(temporary, 'wx', previous?.mode ?? mode)
   try {
-    await file.writeFile(available === undefined ? chunks : chunksWithinSpace(chunks, available))
+    const input = available === undefined ? chunks : chunksWithinSpace(chunks, available)
+    if (options?.digest) await writeHashedChunks(file, input, options.digest)
+    else await file.writeFile(input)
     if (previous) {
       const current = await file.stat()
       if (current.uid !== previous.uid || current.gid !== previous.gid) {
@@ -183,13 +212,15 @@ export async function writeFileChunks(
     }
     await file.sync()
     await file.close()
+    if (options?.staged) options.staged(await stat(temporary, { bigint: true }))
     await retryAtomicSave(async() => {
       await beforeReplace?.(temporary)
       await rename(temporary, target)
     })
   } catch (error) {
     const { code } = error as NodeJS.ErrnoException
-    if (space && (code === 'ENOSPC' || code === 'EDQUOT')) throw new DocumentFileError(t('largeFile.diskSpace'), { cause: error })
+    if (options?.minimumBytes !== undefined && (code === 'ENOSPC' || code === 'EDQUOT'))
+      throw new DocumentFileError(t('largeFile.diskSpace'), { cause: error })
     throw error
   } finally {
     await file.close()

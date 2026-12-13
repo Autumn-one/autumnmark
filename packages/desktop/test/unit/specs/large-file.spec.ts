@@ -1,4 +1,5 @@
 import { chmod, link, mkdtemp, open, readFile, readdir, rm, stat, statfs, truncate, unlink, utimes, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import type * as FileSystemPromises from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -10,7 +11,8 @@ import { parseMarkdownWithSourceOffsets } from '@muyajs/core/state/markdownToSta
 import { hasReferenceDefinition, ReferenceDefinitionIndex } from '@muyajs/core/inline/referenceDefinitions'
 import {
   BufferedMarkdownSyntax, bufferedDraftSnapshot, findInLargeFile, probeLargeMarkdown, readBufferedExportSnapshot, readLargeFilePage, readLargeFilePages,
-  readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, bufferedOffset, archiveBufferedRangeEdit, matchesLargeFileBaseline
+  readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, bufferedOffset, archiveBufferedRangeEdit, matchesLargeFileBaseline,
+  archiveMayContainMedia
 } from 'main_renderer/filesystem/largeFile'
 import { readMarkdownSource } from 'main_renderer/filesystem/markdown'
 import {
@@ -122,6 +124,35 @@ describe('large-file pages', () => {
   beforeEach(async() => {
     directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-large-file-'))
     pathname = path.join(directory, 'document.md')
+  })
+
+  it('hashes the exact bytes after alternating unchanged blocks around edits and a short final block', async() => {
+    const text = Array.from({ length: 135 }, (_, i) => String.fromCharCode(65 + i % 26).repeat(LARGE_FILE_PAGE_BYTES - 1) + '\n').join('') + '尾声'
+    await writeFile(pathname, text)
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Missing disk buffer')
+    const source = { pathname, ...info }
+    const start = 103 * LARGE_FILE_PAGE_BYTES
+    const pages = [[103, { start: 0, end: 2, text: '改变' }], [0, { start: 0, end: 1, text: '标题' }]]
+    const draft = JSON.stringify({ version: info.baseline.fileVersion, pages })
+    expect(await archiveMayContainMedia(source, draft)).toBe(false)
+    expect(await archiveMayContainMedia(source, draft.replace('标题', ';'))).toBe(false)
+    expect(await archiveMayContainMedia(source, draft.replace('标题', ';BaSe64,'))).toBe(true)
+    const expected = '标题' + text.slice(1, start) + '改变' + text.slice(start + 2)
+    const { baseline } = await writeLargeFile(source, pathname, draft)
+    expect(baseline.savedContent?.sha256).toBe(createHash('sha256').update(expected).digest('hex'))
+    expect(await readFile(pathname, 'utf8')).toBe(expected)
+  })
+
+  it.each(['utf8', 'utf16be', 'utf16le'])('detects an archived %s attachment assembled over a read boundary', async encoding => {
+    const width = encoding === 'utf8' ? 1 : 2
+    await writeFile(pathname, iconv.encode('x'.repeat(2 * 1024 ** 2 / width - 4) + ';base64,AA==', encoding))
+    const info = await probeLargeMarkdown(pathname, true)
+    if (!info) throw new Error('Missing disk buffer')
+    const draft = JSON.stringify({ version: info.baseline.fileVersion, pages: [] })
+    expect(info.encoding).toBe(encoding)
+    const source = { ...info, pathname }
+    expect(await archiveMayContainMedia(source, draft)).toBe(true)
   })
 
   it('prepares local edits around the middle page seam of a 1 GiB file', async() => {

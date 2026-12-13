@@ -1,5 +1,6 @@
 {
   "largeFile": {
+    "closingAfterSave": "正在保存文档，保存成功后将自动关闭窗口。",
     "formattedCopyLimit": "跨页选区暂不支持带格式复制。请使用普通复制或缩小选区。",
     "statisticsUnavailable": "全文未统计",
     "pdfLimit": "文档超过 {limit} 的 PDF 导出上限。",

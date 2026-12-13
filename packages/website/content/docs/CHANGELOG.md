@@ -1,3 +1,9 @@
+## AutumnMark 0.30.4
+
+- Save large Markdown files faster after editing text, including notes with embedded AM3 or Base64 images and documents with a long edit history.
+- Close a tab or window, or quit AutumnMark, while a save is in progress. AutumnMark waits for the save to finish and shows a notice when a window is waiting to close.
+- If a save fails or encounters a conflicting edit on disk, the affected document stays open so you can review your changes.
+
 ## AutumnMark 0.30.3
 
 - Switch from AM3 to Base64 immediately after converting an embedded picture. Images of 8 MiB or more show a read-only preview with an option to copy the full source.

@@ -1,5 +1,6 @@
 {
   "largeFile": {
+    "closingAfterSave": "保存が完了すると、このウィンドウは自動的に閉じます。",
     "formattedCopyLimit": "現在の表示範囲を超える選択には、書式付きコピーを使用できません。通常のコピーを使うか、選択範囲を小さくしてください。",
     "statisticsUnavailable": "文書全体の統計は未集計です",
     "pdfLimit": "文書が PDF 書き出しの入力上限（{limit}）を超えています。",

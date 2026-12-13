@@ -1,5 +1,6 @@
 {
   "largeFile": {
+    "closingAfterSave": "Das Fenster wird nach dem Speichern automatisch geschlossen.",
     "formattedCopyLimit": "Formatierte Kopien sind für Auswahlen außerhalb der aktuellen Ansicht nicht verfügbar. Verwenden Sie „Kopieren“ oder wählen Sie einen kleineren Bereich.",
     "statisticsUnavailable": "Statistik für das gesamte Dokument nicht verfügbar",
     "pdfLimit": "Das Dokument überschreitet die Eingabegrenze von {limit} für den PDF-Export.",
