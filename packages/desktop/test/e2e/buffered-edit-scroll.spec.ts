@@ -89,6 +89,8 @@ test('typing near the top of a middle slice keeps the live caret and saves every
   try {
     const editor = page.locator('.editor-component[data-virtual-document]')
     const control = page.getByRole('scrollbar')
+    // The scrollbar is available before the initial text has been laid out.
+    await expect(editor.getByRole('heading', { name: /Start$/ })).toBeInViewport()
     await control.focus()
     for (let i = 0; i < 5; i++) await page.keyboard.press('PageDown')
     await expect(control).toHaveAttribute('aria-valuenow', '50')
