@@ -205,6 +205,13 @@ its browser suite uses `pnpm --filter muya-e2e e2e:chromium`. Website checks use
 
 ### Preparing a release
 
+**Default to a patch release.** Unless the user explicitly specifies a different
+target version or bump level, take the highest published stable `vX.Y.Z` on
+GitHub and increment only the last number by one (e.g. `v0.30.1` → `v0.30.2`).
+Keep the major and minor numbers unchanged, even for new features or large
+changes. Ignore drafts, prereleases and local development versions when choosing
+the base. Recheck the published stable version before tagging.
+
 When the user asks to publish a new version (including “发布一个新的版本”),
 ship the latest project code, including completed work in the active workspace.
 Only narrow the scope to a particular fix, commit or old version when the user
