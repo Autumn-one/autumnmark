@@ -1,3 +1,7 @@
+## AutumnMark 0.30.9
+
+- Keep your reading position when scrolling through large TXT files and long Markdown paragraphs with the mouse wheel or the Down Arrow key. This fixes jumps back to earlier text when short lines of dialogue and longer passages wrap differently.
+
 ## AutumnMark 0.30.8
 
 - Fix PDF export with custom paper sizes. Enter the width and height in millimeters, such as 148 × 197 mm, and export in portrait or landscape. [#46](https://github.com/Autumn-one/autumnmark/issues/46)

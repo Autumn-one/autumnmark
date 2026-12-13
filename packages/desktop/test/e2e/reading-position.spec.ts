@@ -5,9 +5,9 @@ import { launchWithDoc } from './helpers'
 const preferences = { language: 'en', editorLayout: 'wysiwyg', autoSave: false, autoGuessEncoding: false }
 
 for (const input of ['wheel', 'ArrowDown']) {
-  test(`reading a large TXT with ${input} keeps moving forward across soft line breaks`, async({}, testInfo) => {
+  test(`reading a large TXT with ${input} keeps moving forward across soft line breaks`, async() => {
     test.setTimeout(90000)
-    const path = testInfo.outputPath('novel.txt')
+    const path = test.info().outputPath('novel.txt')
     const lines = Array.from({ length: 24000 }, (_, i) => {
       const prose = '他回头望了望远处的灯火，沿着山路向下走去。'
       return '第' + i + '行　' + (i % 40 < 8 ? prose.repeat(15) : '“走吧。”')
@@ -24,7 +24,6 @@ for (const input of ['wheel', 'ArrowDown']) {
       // The native scroll offset resets when a new slice is mounted. Read the first visible numbered line instead.
       const monitor = await editor.evaluateHandle(element => {
         let previous = 0
-        let largestDrop = 0
         let frame = 0
         const drops: string[] = []
         const sample = () => {
@@ -39,10 +38,7 @@ for (const input of ['wheel', 'ArrowDown']) {
             const top = range.getBoundingClientRect().top
             if (top < view.top || top >= view.bottom) continue
             const current = Number(match[1])
-            if (current < previous) {
-              largestDrop = Math.max(largestDrop, previous - current)
-              drops.push(previous + ' -> ' + current)
-            }
+            if (current < previous) drops.push(previous + ' -> ' + current)
             previous = current
             break
           }
@@ -51,10 +47,10 @@ for (const input of ['wheel', 'ArrowDown']) {
         sample()
         return () => {
           cancelAnimationFrame(frame)
-          return { previous, largestDrop, drops: drops.slice(0, 12) }
+          return { lastLine: previous, drops: drops.slice(0, 12) }
         }
       })
-      const steps = input === 'wheel' ? 360 : 330
+      const steps = input === 'wheel' ? 540 : 330
       for (let i = 0; i < steps; i++) {
         if (input === 'wheel') await page.mouse.wheel(0, i < 220 ? 42 : 110)
         else await page.keyboard.press('ArrowDown')
@@ -63,7 +59,7 @@ for (const input of ['wheel', 'ArrowDown']) {
       const result = await monitor.evaluate(stop => stop())
       console.info(input, result)
       expect(result.drops).toEqual([])
-      expect(result.previous).toBeGreaterThan(75)
+      expect(result.lastLine).toBeGreaterThan(input === 'wheel' ? 400 : 75)
     } finally {
       await app.close()
     }
