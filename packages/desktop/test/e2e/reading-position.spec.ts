@@ -54,15 +54,15 @@ for (const input of ['wheel', 'ArrowDown']) {
           return { previous, largestDrop, drops: drops.slice(0, 12) }
         }
       })
-      const steps = input === 'wheel' ? 180 : 330
+      const steps = input === 'wheel' ? 360 : 330
       for (let i = 0; i < steps; i++) {
-        if (input === 'wheel') await page.mouse.wheel(0, 110)
+        if (input === 'wheel') await page.mouse.wheel(0, i < 220 ? 42 : 110)
         else await page.keyboard.press('ArrowDown')
       }
       await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
       const result = await monitor.evaluate(stop => stop())
       console.info(input, result)
-      expect(result.largestDrop).toBeLessThanOrEqual(1)
+      expect(result.drops).toEqual([])
       expect(result.previous).toBeGreaterThan(75)
     } finally {
       await app.close()
