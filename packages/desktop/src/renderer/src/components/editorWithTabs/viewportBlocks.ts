@@ -1,3 +1,5 @@
+import { caretAt, getNodeAndOffset, resolveEndpoint } from '@muyajs/core/selection/dom'
+
 // Fold and tab controls are siblings of the Markdown blocks, but have no parser offset.
 export function viewportBlocks(root: Element) {
   const blocks = root.querySelectorAll<HTMLElement>(
@@ -35,6 +37,36 @@ export function firstBlockBelow<T extends { element: HTMLElement }>(
     }
   }
   return result
+}
+
+function characterTop(content: HTMLElement, offset: number): number | undefined {
+  const point = getNodeAndOffset(content, offset)
+  if (!(point.node instanceof Text) || point.offset < 0 || point.offset > point.node.length) return
+  const range = content.ownerDocument.createRange()
+  range.setStart(point.node, point.offset)
+  if (point.offset < point.node.length) range.setEnd(point.node, point.offset + 1)
+  const rect = range.getClientRects()[0]
+  if (rect?.height) return rect.top
+}
+
+// Short lines and wrapped prose can occupy very different heights for the same source length.
+// Measure one character in both slices without moving the user's selection.
+export function paragraphReadingPoint(block: HTMLElement, text: string, top: number) {
+  const content = block.querySelector<HTMLElement>('.mu-paragraph-content')
+  if (!content) return
+  const bounds = content.getBoundingClientRect()
+  if (top < bounds.top || top >= bounds.bottom) return
+  const caret = caretAt(content.ownerDocument, bounds.left + bounds.width / 4, top + 8)
+  if (!caret || !content.contains(caret.node)) return
+  const point = resolveEndpoint(caret.node, caret.offset)
+  if (!point || point.block.text !== text || point.offset >= text.length) return
+  const y = characterTop(content, point.offset)
+  if (y !== undefined) return { offset: point.offset, inset: y - top }
+}
+
+export function paragraphCharacterTop(block: HTMLElement, offset: number) {
+  const content = block.querySelector<HTMLElement>('.mu-paragraph-content')
+  if (content && offset >= 0) return characterTop(content, offset)
 }
 
 /** The retained boundary is a block index in the old slice, exclusive at the trailing edge. */

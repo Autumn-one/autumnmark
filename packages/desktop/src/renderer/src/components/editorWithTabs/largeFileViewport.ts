@@ -33,7 +33,7 @@ import {
 } from './largeFileText'
 import { MemoryMarkdownBuffer } from './memoryMarkdownBuffer'
 import { changedTableCell, projectedOffset, renderedTextChanges, type RenderedCellEdit } from './renderedTextChanges'
-import { firstBlockBelow, measureScrollBuffer, viewportBlocks } from './viewportBlocks'
+import { firstBlockBelow, measureScrollBuffer, paragraphCharacterTop, paragraphReadingPoint, viewportBlocks } from './viewportBlocks'
 import {
   applyHistoryBasis, historyBasisOffset, rebaseImagePageHistory, rebaseMemoryPageHistory, rebaseSavedPageHistory,
   type PageHistoryBasis, type PageHistoryEntry, type PatchChange
@@ -48,7 +48,7 @@ type Parsed = ReturnType<typeof parseMarkdownWithSourceOffsets>
 type Page = { disk: LargeFilePage; text: string; normalized: string }
 type SourcePosition = { index: number; page: number; offset: number; tableOffsets?: number[] }
 type Position = SourcePosition & { element: HTMLElement }
-type Anchor = { page: number; offset: number; inset: number }
+type Anchor = { page: number; offset: number; inset: number; character?: true }
 type ScrollAnchor = Anchor & { track?: BufferedTextPosition }
 type SourceSelection = { anchor: Anchor; focus: Anchor }
 export type LocalSourceSelection = { anchor: number; focus: number; text: string }
@@ -3016,7 +3016,17 @@ export class LargeFileViewport {
   private _scrollAnchor(container: HTMLElement, handoff?: WheelHandoff) {
     if (this._source) return { anchor: this._sourceAnchor, shift: 0 }
     const top = container.getBoundingClientRect().top
-    const table = this._renderedRange?.table
+    const range = this._renderedRange
+    const paragraph = range?.paragraph
+    if (range && paragraph && this._positionsReusable) {
+      const block = this._positions[paragraph.index - range.first]
+      const point = block && paragraphReadingPoint(block.element, paragraph.text, top)
+      if (point) {
+        const anchor = this._sourcePosition(paragraph.startOffset + point.offset, point.inset)
+        if (anchor) return { anchor: { ...anchor, character: true as const }, shift: 0 }
+      }
+    }
+    const table = range?.table
     if (table && handoff && this._wheelHandoff === handoff && handoff.pixels > 0 && this._positionsReusable) {
       // Wide tables may only fit two screens. Measure the destination in the still-mounted rows
       // so the new slice has room for the next step. The final row's bounds include table padding.
@@ -3044,7 +3054,12 @@ export class LargeFileViewport {
         const progress = track && this._progressAt(anchor)
         if (track && progress !== undefined && progress >= track.start)
           container.scrollTop += track.remaining + endPadding - (track.travel + endPadding) * (1 - progress) / (1 - track.start)
-        else container.scrollTop += this._positionBounds(target, this._sourceOffset(anchor), scrollbar).top - top - anchor.inset - this._tableOverflow(container)
+        else {
+          const offset = this._sourceOffset(anchor)
+          const character = anchor.character ? paragraphCharacterTop(target.element, offset - this._sourceOffset(target)) : undefined
+          const y = character ?? this._positionBounds(target, offset, scrollbar).top
+          container.scrollTop += y - top - anchor.inset - this._tableOverflow(container)
+        }
       }
     }
     this._restoredScroll = container.scrollTop
