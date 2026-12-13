@@ -1420,7 +1420,8 @@ export class SessionHost {
                 if (!matches)
                   throw new Error('The file changed on disk. The edited copy was not written.')
               } : undefined
-              if (snapshot || /data:image\//i.test(capture.markdown)) {
+              // A page edit can omit the unchanged data URL prefix when replacing an embedded image.
+              if (snapshot || /data:image\/|~ami-/i.test(capture.markdown)) {
                 const pages = () => streamBufferedMarkdown(input, capture.markdown)
                 const sourceText = requestedLineEnding ? () => normalizeStream(pages(), requestedLineEnding) : pages
                 const plan = await planImageSave(previousPath || destination, preferredImageStorage)
