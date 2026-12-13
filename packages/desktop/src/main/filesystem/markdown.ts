@@ -416,9 +416,15 @@ export async function loadProjectedMarkdownFile(
   const input = { ...file, pathname }
   const source = () => streamBufferedMarkdown(input, '')
   let units = 0
+  let privateMarker = false
+  let tail = ''
   async function* measured() {
     for await (const part of source()) {
       units += part.length
+      if (!privateMarker && paged && file.encoding === 'utf16le') {
+        privateMarker = /~am[iv]-/i.test(tail + part.slice(0, 4)) || /~am[iv]-/i.test(part)
+        tail = part.length < 4 ? (tail + part).slice(-4) : part.slice(-4)
+      }
       yield part
     }
   }
@@ -433,6 +439,9 @@ export async function loadProjectedMarkdownFile(
     span.kind === 'inlineVideo' ? length : length - (span.end - span.start) + 256, units)
   if (paged && (paged.force || projected > maxProjectedUnits)) {
     const media = await indexPagedMedia(input, source, staged)
+    // Small inline images can stay in the text and never appear in the range index.
+    media.compactOnly = !privateMarker && media.ranges.length === spans.length &&
+      spans.every(span => span.kind === 'compact' && !span.unquoted)
     if (media.ranges.length) paged.accept(media)
     return
   }

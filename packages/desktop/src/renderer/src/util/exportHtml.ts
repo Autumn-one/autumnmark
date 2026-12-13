@@ -107,10 +107,6 @@ const createTableBody = (article: string): string =>
   </div>
 </td></tr></tbody>`
 
-// Match a standalone `[TOC]` line (mirrors legacy marked TOC block token).
-const TOC_REG = /^ {0,3}\[TOC\] *$/im
-const TOC_PARAGRAPH_REG = /<p\b(?:[^>"']|"[^"]*"|'[^']*')*>\s*\[TOC\]\s*<\/p>/i
-
 // Match the `href="…"` of an <a> tag in the (already sanitized, double-quoted)
 // engine output, so relative local links can be rewritten to absolute `file://`
 // URLs. A string rewrite avoids re-serializing the whole article DOM (which
@@ -137,12 +133,25 @@ export async function renderStyledArticleFragment(
   return rewriteAnchorHrefs(html.slice('<article class="markdown-body">'.length, -'</article>'.length))
 }
 
-export const injectHtmlToc = (article: string, toc: string): string => {
-  if (!toc) return article
-  if (TOC_PARAGRAPH_REG.test(article)) {
-    return article.replace(TOC_PARAGRAPH_REG, () => toc)
+export function replaceTocPlaceholder(root: ParentNode, createToc: () => string): void {
+  for (const paragraph of root.querySelectorAll('p')) {
+    if (paragraph.childNodes.length !== 1 || paragraph.firstChild?.nodeType !== Node.TEXT_NODE) continue
+    if (!/^\s*\[toc\]\s*$/i.test(paragraph.textContent ?? '') || paragraph.closest('code, pre, svg')) continue
+    const toc = createToc()
+    if (!toc) return
+    const template = document.createElement('template')
+    template.innerHTML = toc
+    paragraph.replaceWith(template.content)
+    return
   }
-  return article.replace(TOC_REG, () => toc)
+}
+
+export const injectHtmlToc = (article: string, toc: string | (() => string)): string => {
+  if (!toc || !/\[toc\]/i.test(article)) return article
+  const template = document.createElement('template')
+  template.innerHTML = article
+  replaceTocPlaceholder(template.content, typeof toc === 'string' ? () => toc : toc)
+  return template.innerHTML
 }
 
 /**
@@ -174,7 +183,6 @@ export const exportStyledHTML = async(
     dir
   })
 
-  const toc = tocOptions ? getHtmlToc(headings, tocOptions) : ''
   const headEnd = fullDoc.lastIndexOf('</head>')
   const bodyStart = headEnd + '</head>'.length
   const articleOpening = /^\s*<body>\s*<article class="markdown-body">/.exec(fullDoc.slice(bodyStart))
@@ -189,13 +197,16 @@ export const exportStyledHTML = async(
   // document is moved out of the source folder (#1688).
   article = rewriteAnchorHrefs(article)
 
+  const buildToc = () => getHtmlToc(headings, tocOptions)
   if (editorTheme && article) {
     const template = document.createElement('template')
     template.innerHTML = article
     applyPdfEditorClasses(template.content)
+    if (tocOptions) replaceTocPlaceholder(template.content, buildToc)
     article = template.innerHTML
+  } else if (tocOptions) {
+    article = injectHtmlToc(article, buildToc)
   }
-  article = injectHtmlToc(article, toc)
 
   let bodyHtml = editorTheme
     ? `<div class="editor-wrapper${editorTheme.useThemeFont ? ' use-theme-font' : ''}"><div class="mu-editor"><article class="markdown-body mu-container">${article}</article></div></div>`

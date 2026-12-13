@@ -1,10 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { parseMarkdownWithSourceOffsets } from '../../../state/markdownToState';
+import { getHighlightHtml } from '../getHighlightHtml';
 import { lexSourceBlocks } from '../lexBlock';
 
 const options = { frontMatter: false, footnote: true, texMathDollars: true, multilineBlockquote: true };
 
 describe('block extension start hints', () => {
+    it.each([false, true])('isolates nested export hints with fancy lists set to %s', (fancyLists) => {
+        const paragraphs = Array.from({ length: 500 }, (_, i) => `Row ${i} costs $100`);
+        const tail = [
+            '> before\n> $$\n> x\n> $$',
+            '1. **bold**\n   - inner\n\n     $$\n     y\n     $$',
+            'a. **item**\nb. [*second*](https://example.test)',
+            'after\n$\nx\n$\n$$\ny\n$$',
+            '>>>\nquoted\n>>>',
+            'note[^a]\n\n[^a]: body\n    [^b]: literal',
+            '>>>\nunfinished',
+        ].join('\n\n');
+        for (const multilineBlockquote of [true, false, true]) {
+            const settings = { ...options, multilineBlockquote, fancyLists };
+            const expected = getHighlightHtml(tail, settings);
+            expect(expected).toContain('<strong>bold</strong>');
+            expect(expected).toContain('unfinished');
+            expect(expected).toContain('literal');
+            expect(getHighlightHtml([...paragraphs, tail].join('\n\n'), settings).endsWith(expected)).toBe(true);
+        }
+    });
+
     it('preserves the offsets of sparse markers after many paragraphs', () => {
         const blocks = Array.from({ length: 3200 }, (_, i) => `Row ${i} costs $100`);
         blocks[800] = '$$\na+b\n$$';

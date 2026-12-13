@@ -27,4 +27,13 @@ describe('export TOC paragraph attributes (#4954)', () => {
   it('accepts data attributes added after sanitization', () => {
     expect(injectHtmlToc('<p data-md="">[TOC]</p>', TOC)).toBe(TOC)
   })
+
+  it('leaves literal and formatted examples alone without building a directory', () => {
+    const build = vi.fn(() => TOC)
+    const code = '<pre><code>example\n[TOC]\n</code></pre><p><strong>[toc]</strong></p><p><code>[ToC]</code></p>'
+    expect(injectHtmlToc(code, build)).toBe(code)
+    expect(build).not.toHaveBeenCalled()
+    expect(injectHtmlToc(code + '<p> [ToC] </p>', build)).toBe(code + TOC)
+    expect(build).toHaveBeenCalledTimes(1)
+  })
 })

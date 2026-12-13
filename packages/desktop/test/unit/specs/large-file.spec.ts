@@ -264,6 +264,22 @@ describe('large-file pages', () => {
     await expect(readLargeFilePages(source, 0, 9)).rejects.toThrow('Invalid page range')
   })
 
+  it('checks the HTML snapshot limit against both disk bytes and unsaved edits', async() => {
+    const limit = 16 * 1024 ** 2
+    await writeFile(pathname, 'x'.repeat(limit))
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Expected a paged document')
+    const source = { pathname, ...info }
+    await expect(readBufferedExportSnapshot(source, '')).resolves.toHaveLength(limit)
+    const page = await readLargeFilePage(source, 0)
+    const draft = JSON.stringify({ version: page.version, pages: [[0, { start: 0, end: 0, text: 'x' }]] })
+    await expect(readBufferedExportSnapshot(source, draft)).resolves.toBeNull()
+    await truncate(pathname, limit + 1)
+    const larger = await probeLargeMarkdown(pathname)
+    if (!larger) throw new Error('Missing oversized document')
+    await expect(readBufferedExportSnapshot({ pathname, ...larger }, '')).resolves.toBeNull()
+  })
+
   it('preserves UTF-8 boundaries and finds text across pages', async() => {
     const first = 'a'.repeat(LARGE_FILE_PAGE_BYTES - 2) + '😀'
     const second = 'suffix' + 'b'.repeat(LARGE_FILE_PAGE_BYTES)

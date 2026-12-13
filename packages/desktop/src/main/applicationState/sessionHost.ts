@@ -17,9 +17,10 @@ import { DocumentFileError } from '../filesystem'
 import type { BufferedPdfSource } from '../filesystem/pdfExport'
 import {
   BufferedMarkdownSyntax, bufferedFileIdentity, findInLargeFile, isBufferedMarkdownEncoding, matchesLargeFileBaseline, probeLargeMarkdown, readBufferedExportSnapshot,
-  readLargeFilePages, readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, copyLargeFileRange, streamBufferedMarkdown, bufferedOffset,
+  readLargeFilePages, readLargeFileWindow, writeCompactText, writeLargeFile, prepareLargeFileEdit, copyLargeFileRange, streamBufferedMarkdown, bufferedOffset,
   archiveBufferedRangeEdit, archiveBufferedSourceEdits, archiveMayContainMedia, bufferedDraftSnapshot, readArchivedBuffer, largeFileBaseline, type PagedMedia
 } from '../filesystem/largeFile'
+import { prepareCompactTextSave } from '../filesystem/compactTextSave'
 import { imageFileVersion, matchesImageWrite, maxProjectedUnits } from '../filesystem/imageStream'
 import type { FileWatchChange } from '../filesystem/watcher'
 import { t } from '../i18n'
@@ -1299,7 +1300,7 @@ export class SessionHost {
     this._largeSearches.delete(documentId)
   }
 
-  private _discardMarkdownContext(documentId: string): void {
+  private _cancelMarkdownRequests(documentId: string): void {
     for (const [key, request] of this._searchProjectionRequests) {
       if (request.documentId === documentId) {
         request.controller.abort()
@@ -1308,6 +1309,10 @@ export class SessionHost {
     }
     this._markdownContextRequests.get(documentId)?.controller.abort()
     this._markdownContextRequests.delete(documentId)
+  }
+
+  private _discardMarkdownContext(documentId: string): void {
+    this._cancelMarkdownRequests(documentId)
     this._markdownContexts.get(documentId)?.syntax.dispose()
     this._markdownContexts.delete(documentId)
   }
@@ -1512,6 +1517,22 @@ export class SessionHost {
             if (capture.markdown || destination !== previousPath || requestedLineEnding) {
               const snapshot = bufferedDraftSnapshot(capture.markdown)
               const input = await readArchivedBuffer(source, this._archiveDirectory(documentId), snapshot)
+              if (input.media && !saveAs && !snapshot && !requestedLineEnding && input.pathname === destination) {
+                const plan = await prepareCompactTextSave(input, capture.markdown)
+                if (plan) {
+                  const { baseline, media, projection } = await writeCompactText(plan)
+                  this._setPagedMedia(documentId, baseline.fileVersion, media)
+                  const entry = this._markdownContexts.get(documentId)
+                  if (entry?.syntax.matches(input)) {
+                    this._cancelMarkdownRequests(documentId)
+                    const syntax = entry.syntax.afterSave({ ...input, baseline, media }, projection.firstReflowedPage)
+                    this._markdownContexts.set(documentId, { owner: entry.owner, syntax })
+                  }
+                  bufferBaseline = baseline
+                  bufferProjection = projection
+                  return true
+                }
+              }
               const verifyTarget = snapshot ? async() => {
                 const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
                 if (!matches)

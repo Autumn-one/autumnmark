@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { createHash } from 'node:crypto'
+import type * as FileSystem from 'node:fs/promises'
 import { open, readFile, readdir, stat, unlink, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { encodeCompactImage } from '../../src/main/filesystem/compactImage/codec'
@@ -20,6 +21,71 @@ function bitmapHeader(width: number, height: number) {
   header.writeUInt16LE(32, 28)
   return header
 }
+
+test('two paged text saves keep compact images and undo without rescanning the document', async() => {
+  const file = test.info().outputPath('paged-am3.md')
+  const bytes = await readFile(resolve('static/logo-96px.png'))
+  const picture = '![logo](' + encodeCompactImage(bytes, 'image/png') + ')'
+  const body = '\n\n' + picture + '\n\n' + ('Long note. '.repeat(24) + '\n\n').repeat(66000) + picture
+  const note = (heading: string) => '\uFEFF# ' + heading + body
+  await writeFile(file, note('Start'), 'utf16le')
+  const options = { preferences: { language: 'en', autoSave: false }, suppressErrorDialog: true }
+  const { app, page } = await launchWithDoc(file, options)
+  try {
+    const editor = page.getByRole('textbox', { name: 'Document', exact: true })
+    const heading = editor.locator('h1').first()
+    await expect(heading).toHaveText('# Start')
+    await expect(editor.locator('img[alt=logo]').first()).toHaveJSProperty('naturalWidth', 96)
+    await app.evaluate((_, file) => {
+      const fs = process.getBuiltinModule('node:fs/promises') as typeof FileSystem
+      const open = fs.open
+      let readBytes = 0
+      Object.assign(globalThis, { savedBytesRead: () => readBytes })
+      fs.open = async(...args: Parameters<typeof open>) => {
+        const handle = await open(...args)
+        if (args[0] === file && args[1] === 'r') {
+          const read = handle.read.bind(handle)
+          handle.read = (async(...params: Parameters<typeof read>) => {
+            const result = await read(...params)
+            readBytes += result.bytesRead
+            return result
+          }) as typeof handle.read
+        }
+        return handle
+      }
+    }, file)
+    let title = 'Start'
+    for (const change of [' here', ' 再次']) {
+      await heading.click()
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End')
+      await page.keyboard.insertText(change)
+      title += change
+      await expect(heading).toHaveText('# ' + title)
+      await clickMenuById(app, 'fileSaveMenuItem')
+      await expect.poll(async() => (await stat(file)).size).toBe(note(title).length * 2)
+      await expect(editor).toHaveAttribute('contenteditable', 'true')
+      await page.keyboard.press('ControlOrMeta+z')
+      await expect(heading).toHaveText('# ' + title.slice(0, -change.length))
+      await page.keyboard.press('ControlOrMeta+Shift+z')
+      await expect(heading).toHaveText('# ' + title)
+    }
+    const count = await app.evaluate(() => (globalThis as unknown as { savedBytesRead: () => number }).savedBytesRead())
+    const size = (await stat(file)).size
+    expect(count).toBeGreaterThan(size)
+    expect(count).toBeLessThan(size * 3)
+    expect((await readFile(file)).equals(Buffer.from(note(title), 'utf16le'))).toBe(true)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+  const reopened = await launchWithDoc(file, options)
+  try {
+    await expect(reopened.page.locator('.editor-component h1').first()).toHaveText('# Start here 再次')
+    await expect(reopened.page.locator('.mu-embedded-image img[alt=logo]').first()).toHaveJSProperty('naturalWidth', 96)
+  } finally {
+    await reopened.app.close()
+  }
+})
 
 test('a native image drag into the space after the last paragraph embeds the original file', async() => {
   const { app, page, filePath } = await launchWithMarkdown('Start\n', {

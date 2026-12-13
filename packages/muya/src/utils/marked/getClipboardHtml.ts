@@ -36,7 +36,7 @@ export function getClipBoardHtml(src: string, options: ILexOption = {}) {
         walkTokens: walkTokens({ texMathDollars, texMathGfm }),
     });
 
-    marked.use(inlineDelimitersExtension(options.cjkEmphasis));
+    marked.use(inlineDelimitersExtension(options.cjkEmphasis, fancyLists));
 
     if (texMathDollars) {
         marked.use(

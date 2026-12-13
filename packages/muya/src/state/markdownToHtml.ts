@@ -51,6 +51,8 @@ export interface IHtmlExportOptions {
     dir?: string;
 }
 
+const diagramSelector = 'code.language-vega-lite, code.language-plantuml, code.language-flowchart, code.language-sequence';
+
 export function assignExportHeadingIds(container: HTMLElement): IExportHeading[] {
     const headings = container.querySelectorAll('h1, h2, h3, h4, h5, h6');
     const seen = new Set<string>();
@@ -115,9 +117,7 @@ export class MarkdownToHtml {
     }
 
     private async _renderDiagram() {
-        const selector
-            = 'code.language-vega-lite, code.language-plantuml, code.language-flowchart, code.language-sequence';
-        const codes = this._exportContainer!.querySelectorAll(selector);
+        const codes = this._exportContainer!.querySelectorAll(diagramSelector);
 
         for (const code of codes) {
             const rawCode = unescapeHTML(code.innerHTML);
@@ -215,7 +215,7 @@ export class MarkdownToHtml {
         return (await this.renderHtmlWithHeadings()).html;
     }
 
-    async renderHtmlWithHeadings(assignHeadings = true, frontMatter = true, deferFootnotes = false): Promise<IHtmlExport> {
+    private _renderMarkdown(frontMatter: boolean, deferFootnotes: boolean): string {
         const options: Partial<IMuyaOptions> = this._muya?.options ?? {};
         const footnote = options.footnote ?? false;
         let html = getHighlightHtml(this.markdown, {
@@ -238,20 +238,27 @@ export class MarkdownToHtml {
         if (footnote && !deferFootnotes)
             html = transformFootnotes(html);
 
-        html = sanitizeExportHtml(html, footnote && deferFootnotes);
+        return sanitizeExportHtml(html, footnote && deferFootnotes);
+    }
 
-        const exportContainer = (this._exportContainer
-            = document.createElement('div'));
+    async renderHtmlWithHeadings(assignHeadings = true, frontMatter = true, deferFootnotes = false): Promise<IHtmlExport> {
+        // A detached element in the live document still fetches image URLs, including temporary attachment references.
+        const inertDocument = document.createElement('template').content.ownerDocument;
+        const exportContainer = inertDocument.createElement('div');
         exportContainer.classList.add('mu-render-container');
-        exportContainer.innerHTML = html;
-        document.body.appendChild(exportContainer);
+        exportContainer.innerHTML = this._renderMarkdown(frontMatter, deferFootnotes);
+        const needsLayout = exportContainer.querySelector(`${diagramSelector}, code.language-mermaid, div.mermaid, code.language-excalidraw`);
 
         let result: string;
         let headings: IExportHeading[];
         try {
-            await this._renderMermaid();
-            await this._renderDiagram();
-            await this._renderEmbeddedDrawings();
+            if (needsLayout) {
+                this._exportContainer = exportContainer;
+                document.body.appendChild(exportContainer);
+                await this._renderMermaid();
+                await this._renderDiagram();
+                await this._renderEmbeddedDrawings();
+            }
 
             // Exported TOC links require matching heading IDs; spec conformance rendering omits this pass.
             headings = assignHeadings ? assignExportHeadingIds(exportContainer) : [];

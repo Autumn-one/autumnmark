@@ -2,6 +2,7 @@ import type { ILexOption } from './types';
 import { Marked } from 'marked';
 import { markedHighlight } from 'marked-highlight';
 import Prism from 'prismjs';
+import { projectMarkdownMedia } from '../../state/mediaProjection';
 import { codeFenceLanguage } from '../codeFenceAnnotations';
 import compactNestedLists from './compactNestedLists';
 import codeFenceAnnotationsExtension from './extensions/codeFenceAnnotations';
@@ -22,6 +23,7 @@ import superSubScriptExtension from './extensions/superSubscript';
 import tableLayoutExtension from './extensions/tableLayout';
 import fm, { frontMatterRender } from './frontMatter';
 import { DEFAULT_OPTIONS } from './options';
+import { useBlockHint } from './sourceLexer';
 import walkTokens from './walkTokens';
 
 const DIAGRAM_TYPE = [
@@ -64,17 +66,15 @@ export function getHighlightHtml(src: string, options: ILexOption = {}) {
         walkTokens: walkTokens({ texMathDollars, texMathGfm }),
     });
 
-    marked.use(inlineDelimitersExtension(options.cjkEmphasis));
+    marked.use(inlineDelimitersExtension(options.cjkEmphasis, fancyLists));
 
     marked.use(emojiExtension({ isRenderEmoji: true }));
 
     if (texMathDollars) {
-        marked.use(
-            mathExtension({
-                throwOnError: false,
-                useKatexRender: true,
-            }),
-        );
+        useBlockHint(marked, mathExtension({
+            throwOnError: false,
+            useKatexRender: true,
+        }), '$');
     }
 
     if (texMathGfm) {
@@ -113,12 +113,12 @@ export function getHighlightHtml(src: string, options: ILexOption = {}) {
     if (inlineDiff)
         marked.use(inlineDiffExtension());
 
-    marked.use(multilineBlockquoteExtension(multilineBlockquote === true));
+    useBlockHint(marked, multilineBlockquoteExtension(multilineBlockquote === true), '>>>');
     marked.use(githubAlertsExtension(options.githubAlerts === true));
     marked.use(contentTabsExtension());
 
     if (footnote)
-        marked.use(footnoteExtension());
+        useBlockHint(marked, footnoteExtension(), '[^');
 
     if (fancyLists)
         marked.use(fancyListsHtmlExtension());
@@ -136,7 +136,9 @@ export function getHighlightHtml(src: string, options: ILexOption = {}) {
         }
     }
 
-    html += marked.parse(src);
+    const projection = projectMarkdownMedia(src);
+    const body = marked.parse(projection?.markdown ?? src, { async: false });
+    html += projection ? projection.restoreText(body) : body;
 
     return html;
 }

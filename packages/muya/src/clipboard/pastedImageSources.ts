@@ -4,6 +4,7 @@ import { parseFragment } from 'parse5';
 import { isInlineDrawingSource } from '../utils/diagram/drawingData';
 import { findEmbeddedImages } from '../utils/embeddedImage';
 import { decodeMarkdownString } from '../utils/markdownEscape';
+import { mediaPayloads } from '../utils/mediaPayloads';
 
 export interface IPastedImageSource {
     src: string;
@@ -71,14 +72,16 @@ export function compactImagePayloads(markdown: string) {
     // Keep multi-megabyte media payloads out of the tokenizer while retaining offsets in the editor's text.
     const cuts: { end: number; removed: number }[] = [];
     let removed = 0;
-    const payload = /(data:(?:(?:image|video)\/[\w.+;=-]+|application\/x-excalidraw);base64,)[a-z\d+/=]{128,}|am3:[\u00A1-\uD7FF\uE000-\uFFFD]{128,}/gi;
-    const text = markdown.replace(payload, (match: string, dataHeader: string | undefined, offset: number) => {
-        const header = dataHeader ?? match.slice(0, 4);
-        const end = offset - removed + header.length + 1;
-        removed += match.length - header.length - 1;
-        cuts.push({ end, removed });
-        return `${header}A`;
-    });
+    const parts: string[] = [];
+    let cursor = 0;
+    for (const { start, end } of mediaPayloads(markdown, 128)) {
+        parts.push(markdown.slice(cursor, start), 'A');
+        cursor = end;
+        removed += end - start - 1;
+        cuts.push({ end: end - removed, removed });
+    }
+    parts.push(markdown.slice(cursor));
+    const text = parts.join('');
     function original(offset: number) {
         let low = 0;
         let high = cuts.length;

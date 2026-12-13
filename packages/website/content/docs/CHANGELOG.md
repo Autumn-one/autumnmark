@@ -1,3 +1,10 @@
+## AutumnMark 0.30.5
+
+- Save text edits faster in very large notes with embedded AM3 images. For ordinary paragraph edits, AutumnMark now copies unchanged image data directly and updates image positions as it writes. Edits that could change how Markdown interprets an image still use the full save process.
+- Export long notes with large embedded images to HTML and PDF more reliably. Long image data and large numbers of headings or paragraphs no longer exhaust the call stack in these export steps.
+- Generate the table of contents from a standalone `[TOC]` or `[toc]` paragraph. Code examples and formatted markers stay as written, and links still reach the correct section when several headings share a title.
+- Improve parsing of long documents with nested lists, block quotes, math and footnotes during export and formatted copy.
+
 ## AutumnMark 0.30.4
 
 - Save large Markdown files faster after editing text, including notes with embedded AM3 or Base64 images and documents with a long edit history.

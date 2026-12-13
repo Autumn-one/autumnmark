@@ -211,7 +211,7 @@ describe('getHtmlToc', () => {
     expect(html).toContain('href="#sub"')
   })
 
-  it('clones its input — repeated calls are stable (the helper shifts internally)', async() => {
+  it('keeps the original headings intact across repeated calls', async() => {
     const { getHtmlToc } = await loadPdf()
     const toc = [
       { lvl: 1, content: 'Top', slug: 'top' },
@@ -224,6 +224,23 @@ describe('getHtmlToc', () => {
     expect(toc).toHaveLength(2)
     expect(toc[0]).toEqual({ lvl: 1, content: 'Top', slug: 'top' })
   })
+
+  it('keeps skipped H1 boundaries and closes skipped levels', async() => {
+    const { getHtmlToc } = await loadPdf()
+    const toc = [2, 1, 3, 6, 3].map((lvl, index) => ({ lvl, content: String(index), slug: String(index) }))
+    const doc = new DOMParser().parseFromString(getHtmlToc(toc), 'text/html')
+    const links = doc.querySelectorAll('.toc-list > li > span > a')
+    expect(Array.from(links, link => link.textContent)).toEqual(['0', '2', '4'])
+    expect(doc.querySelector('.toc-list > li:nth-child(2) ul a')?.textContent).toBe('3')
+  })
+
+  it('renders thousands of siblings without consuming one stack frame per entry', async() => {
+    const { getHtmlToc } = await loadPdf()
+    const toc = Array.from({ length: 12000 }, (_, i) => ({ lvl: 2, slug: 's' + i, content: 'Section ' + i }))
+    const html = getHtmlToc(toc)
+    expect(html.match(/class="toc-h2"/g)).toHaveLength(toc.length)
+    expect(html).toContain('href="#s11999">Section 11999</a>')
+  }, 30000)
 
   it('uses assigned export IDs even when they differ from the heading text', async() => {
     const { getHtmlToc } = await loadPdf()

@@ -1,5 +1,5 @@
 import type { BufferedPdfRequest } from '@shared/types/pdfExport'
-import { exportStyledHTML, renderStyledArticleFragment } from '@/util/exportHtml'
+import { exportStyledHTML, renderStyledArticleFragment, replaceTocPlaceholder } from '@/util/exportHtml'
 import { getHtmlToc } from '@/util/pdf'
 import { renderEmbeddedDrawingPreview } from '@/services/drawingPreviews'
 import { compactPdfComments } from '@shared/pdfCommentCompaction'
@@ -48,7 +48,10 @@ async function appendStream(text: string, final = false): Promise<void> {
   const combined = current.carriage + text
   const holdsCR = !final && combined.endsWith('\r')
   current.carriage = holdsCR ? '\r' : ''
-  current.markdown += (holdsCR ? combined.slice(0, -1) : combined).replace(/\r\n?/g, '\n')
+  const chunk = (holdsCR ? combined.slice(0, -1) : combined).replace(/\r\n?/g, '\n')
+  current.markdown += chunk
+  // A long data URL may span many batches before another block can start.
+  if (!final && !chunk.includes('\n')) return
   current.markdown = compactPdfComments(current.markdown)
   const { request } = current
   let length = current.markdown.length
@@ -79,15 +82,8 @@ async function appendStream(text: string, final = false): Promise<void> {
   if (final) {
     if (request.engineOptions.footnote) assembleExportFootnotes(current.article)
     const headings = assignExportHeadingIds(current.article)
-    const toc = request.options.tocOptions ? getHtmlToc(headings, request.options.tocOptions) : ''
-    if (toc) {
-      const placeholder = [...current.article.querySelectorAll('p')].find(element => element.textContent?.trim() === '[TOC]')
-      if (placeholder) {
-        const fragment = document.createElement('template')
-        fragment.innerHTML = toc
-        placeholder.replaceWith(fragment.content)
-      }
-    }
+    const { tocOptions } = request.options
+    if (tocOptions) replaceTocPlaceholder(current.article, () => getHtmlToc(headings, tocOptions))
     stream = undefined
   }
 }
