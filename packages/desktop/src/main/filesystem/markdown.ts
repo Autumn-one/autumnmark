@@ -301,7 +301,8 @@ export async function imageSourceFormat(
 }
 
 export async function writeEmbeddedImages(
-  destination: string, source: TextSource, requested: ImageSavePlan | (() => Promise<ImageSavePlan>), verify?: () => Promise<void>, videos = false,
+  destination: string, source: TextSource, requested: ImageSavePlan | (() => Promise<ImageSavePlan>),
+  verify?: (temporary: string) => Promise<void>, videos = false,
   editorPages?: string[]
 ) {
   const spans = await scanImageSpans(source, true)

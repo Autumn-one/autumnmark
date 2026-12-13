@@ -41,7 +41,9 @@ Pasting Markdown such as `![map](images/map.png)` or `<img src="images/map.png" 
 
 Click an embedded image to open **Image preview**. Scroll to zoom, drag the image to pan at any zoom level, or select **Fit to window**. Drop or paste an image into the preview to replace it.
 
-**Embedded source** shows how the picture will be saved. For compact images, the **AM3** view shows the read-only `am3:` string even before the first save. Long strings have a shortened preview. **Copy** copies the full source. Switch to **Base64** to copy or edit the data URL. Switching views leaves the storage format unchanged. Select **Apply changes** to update the image. Each replacement can be undone, including after the preview closes.
+**Embedded source** shows how the picture will be saved. For compact images, the **AM3** view shows the read-only `am3:` string even before the first save. Switch to **Base64** to copy or edit the data URL. Switching views leaves the storage format unchanged. Select **Apply changes** to update the image. Each replacement can be undone, including after the preview closes.
+
+Long AM3 strings and Base64 data for images of 8 MiB or more have a shortened, read-only preview. Choose **Copy** for the full source or **Replace** to choose another image.
 
 Right-click the image in either editor to copy it as PNG, JPEG, or a data URL. **Save image as…** exports a copy.
 

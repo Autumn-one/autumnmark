@@ -547,7 +547,7 @@ export function imageChunks(source: TextSource, spans: MediaSpan[], mode: ImageS
 }
 
 export async function writeImageStream(
-  path: string, source: TextSource, spans: MediaSpan[], mode: ImageStorage, verifyTarget?: () => Promise<void>, videos = false
+  path: string, source: TextSource, spans: MediaSpan[], mode: ImageStorage, verifyTarget?: (temporary: string) => Promise<void>, videos = false
 ) {
   await writePreservingHardlinks(path, target => writeFileChunks(target, imageChunks(source, spans, mode, videos), verifyTarget))
   return { encoding: mode === 'compact' ? 'utf16le' : 'utf8', isBom: mode === 'compact' }

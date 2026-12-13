@@ -155,7 +155,7 @@ async function* chunksWithinSpace(chunks: AsyncIterable<Uint8Array>, available: 
 }
 
 export async function writeFileChunks(
-  pathname: string, chunks: AsyncIterable<Uint8Array>, beforeReplace?: () => Promise<void>, mode?: number,
+  pathname: string, chunks: AsyncIterable<Uint8Array>, beforeReplace?: (temporary: string) => Promise<void>, mode?: number,
   space?: { minimumBytes: number; reserveBytes?: number }
 ) {
   let target = pathname
@@ -184,7 +184,7 @@ export async function writeFileChunks(
     await file.sync()
     await file.close()
     await retryAtomicSave(async() => {
-      await beforeReplace?.()
+      await beforeReplace?.(temporary)
       await rename(temporary, target)
     })
   } catch (error) {

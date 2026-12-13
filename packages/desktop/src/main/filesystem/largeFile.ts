@@ -345,7 +345,7 @@ function legacyWidth(bytes: Buffer, offset: number, encoding: MultibyteLegacyEnc
 async function legacyBoundaryAt(
   file: FileHandle, source: LargeFileSource, encoding: MultibyteLegacyEncoding, index: number, nominal: number
 ): Promise<number> {
-  const key = encoding + ':' + (source.baseline.diskVersion ?? source.baseline.fileVersion)
+  const key = encoding + (source.media ? ':media:' : ':') + (source.baseline.diskVersion ?? source.baseline.fileVersion)
   const boundaries = legacyBoundaries.get(key) ?? new Map([[0, 0]])
   legacyBoundaries.delete(key)
   legacyBoundaries.set(key, boundaries)

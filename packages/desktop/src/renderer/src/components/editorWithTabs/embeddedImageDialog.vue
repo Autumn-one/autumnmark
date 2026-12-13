@@ -306,7 +306,7 @@ import type { IEmbeddedImageEdit, IImageDimensions } from '@muyajs/core'
 import EmbeddedPictureSize from './embeddedPictureSize.vue'
 import { isVideoData, videoPlaybackUrl } from '@/util/video'
 import { diskVideoInfo } from '@shared/diskVideo'
-import { diskImageInfo, diskImageThreshold } from '@shared/diskImage'
+import { diskImageInfo, diskImageThreshold, imageStorageOverride } from '@shared/diskImage'
 import type { CompactImageSource } from '@shared/types/ipc'
 import { diskImageBase64Prefix, diskImageFile, diskImageUrl } from '@/util/diskImage'
 import { documentVideos } from '@/util/videoAttachments'
@@ -393,7 +393,8 @@ watch(
     })
     lookingUpFormat.value = true
     try {
-      const occurrence = file.pathname && !diskImage.value?.compact ? props.image.sourceOccurrence?.(expected) ?? 0 : 0
+      const lookup = file.pathname && !diskImage.value?.compact && !imageStorageOverride(expected)
+      const occurrence = lookup ? props.image.sourceOccurrence?.(expected) ?? 0 : 0
       const result = await ipc.invoke('mt::media::compact-image-source', documentId, expected, occurrence, requestId)
       if (!active) return
       compactSource.value = result
@@ -518,7 +519,13 @@ watch([tab, src, showCompact, lookingUpFormat], async([selected, marker, compact
     const info = diskImageInfo(raw)
     if (!info) throw new Error('Invalid image reference')
     const truncated = info.size >= diskImageThreshold
-    const url = truncated ? await diskImageBase64Prefix(raw, info.mime) : await toDataUrl((await diskImageFile(raw))!)
+    let url: string
+    if (truncated) url = await diskImageBase64Prefix(raw, info.mime)
+    else {
+      const file = await diskImageFile(raw)
+      if (!file) throw new Error('Missing image attachment')
+      url = await toDataUrl(file)
+    }
     if (!active || draft.value) return
     expanded.value = { marker, url, truncated }
     draft.value = url

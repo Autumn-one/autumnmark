@@ -11,8 +11,8 @@ import { inspectImageStorage, prepareImageConversion } from 'main_renderer/files
 import { readDiskImage, storeDiskImage } from 'main_renderer/filesystem/diskImage'
 import { forEditor, portableHtmlImages, streamHash } from 'main_renderer/filesystem/imageStream'
 import { scanImageSpans, rewriteSpans } from 'main_renderer/filesystem/imageSpans'
-import { probeLargeMarkdown } from 'main_renderer/filesystem/largeFile'
-import { imageSourceFormat, loadProjectedMarkdownFile, readMarkdownSource, writeMarkdownFile } from 'main_renderer/filesystem/markdown'
+import { probeLargeMarkdown, readLargeFilePages, streamBufferedMarkdown, type PagedMedia } from 'main_renderer/filesystem/largeFile'
+import { imageSourceFormat, loadProjectedMarkdownFile, readMarkdownSource, writeEmbeddedImages, writeMarkdownFile } from 'main_renderer/filesystem/markdown'
 
 let root: string
 let file: string
@@ -41,6 +41,36 @@ async function openProjection() {
 }
 
 describe('image streams', () => {
+  it.each(['utf8', 'utf16le'] as const)('edits and resaves paged %s text across a split marker without changing either image', async encoding => {
+    const cover = encodeCompactImage(Buffer.from('cover'), 'image/png')
+    const end = encodeCompactImage(Buffer.from('other'), 'image/png')
+    const before = 'x'.repeat((encoding === 'utf8' ? 65536 : 32768) - 48) + '\n\n![a]('
+    const between = ') 中文 😀' + ' text '.repeat(400) + '\r\n\r\n' + 'Plain text.\r\n\r\n'.repeat(12000) + '![b]('
+    const original = before + cover + between + end + ')\n\nTail'
+    await writeFile(file, '\uFEFF' + original, encoding)
+    const info = await probeLargeMarkdown(file)
+    if (!info) throw new Error('Expected a paged note')
+    let media: PagedMedia | undefined
+    const projected = await loadProjectedMarkdownFile(file, info, 'lf', true, 0, false, true,
+      { force: true, accept: index => { media = index } })
+    expect(projected).toBeUndefined()
+    if (!media) throw new Error('Missing media index')
+    expect(media.ranges).toHaveLength(2)
+    const source = { ...info, media, pathname: file }
+    const pages = await readLargeFilePages(source, 0, 8)
+    expect(pages[0].text).toContain('data:image/png;am-compact=')
+    expect(pages[0].text).not.toContain('~ami-')
+    expect(await readLargeFilePages(source, 1, 1)).toEqual([pages[1]])
+    const visible = pages.map(page => page.text).join('')
+    expect(visible.replace(diskImageReferences(), 'marker')).toBe(before + 'marker' + between + 'marker)\n\nTail')
+    const last = pages.at(-1)!
+    const offset = last.text.length - 4
+    const edits = JSON.stringify({ version: last.version, pages: [[last.index, { start: offset, end: last.text.length, text: 'Changed' }]] })
+    const input = () => streamBufferedMarkdown(source, edits)
+    await writeEmbeddedImages(file, input, async() => { throw new Error('Unexpected full format scan') })
+    expect(await readFile(file, 'utf16le')).toBe('\uFEFF' + original.replace('Tail', 'Changed'))
+  })
+
   it('honors a per-image override on repeated saves and strips editor hints from the file', async() => {
     const marker = await storeDiskImage((async function* () { yield Buffer.from('photo') })(), 'image/png')
     const compact = withImageStorage(marker, 'compact')

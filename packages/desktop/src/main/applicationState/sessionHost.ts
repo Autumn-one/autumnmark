@@ -18,7 +18,7 @@ import type { BufferedPdfSource } from '../filesystem/pdfExport'
 import {
   BufferedMarkdownSyntax, bufferedFileIdentity, findInLargeFile, isBufferedMarkdownEncoding, matchesLargeFileBaseline, probeLargeMarkdown, readBufferedExportSnapshot,
   readLargeFilePages, readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, copyLargeFileRange, streamBufferedMarkdown, bufferedOffset,
-  archiveBufferedRangeEdit, archiveBufferedSourceEdits, bufferedDraftSnapshot, readArchivedBuffer, type PagedMedia
+  archiveBufferedRangeEdit, archiveBufferedSourceEdits, bufferedDraftSnapshot, readArchivedBuffer, largeFileBaseline, type PagedMedia
 } from '../filesystem/largeFile'
 import { maxProjectedUnits } from '../filesystem/imageStream'
 import type { FileWatchChange } from '../filesystem/watcher'
@@ -244,14 +244,21 @@ export class SessionHost {
     }
   }
 
-  private async _openMedia(id: string, pathname: string, file: NonNullable<Awaited<ReturnType<typeof probeLargeMarkdown>>>, force: boolean) {
+  private async _openMedia(pathname: string, file: NonNullable<Awaited<ReturnType<typeof probeLargeMarkdown>>>, force: boolean) {
     const preferences = this._accessor.preferences
     const { autoGuessEncoding, trimTrailingNewline, autoNormalizeLineEndings } = preferences.getAll()
-    return loadProjectedMarkdownFile(pathname, file, preferences.getPreferredEol(),
+    let media: PagedMedia | undefined
+    const document = await loadProjectedMarkdownFile(pathname, file, preferences.getPreferredEol(),
       autoGuessEncoding, trimTrailingNewline, autoNormalizeLineEndings, true, {
         force,
-        accept: media => this._pagedMedia.set(id, { version: file.baseline.fileVersion, media })
+        accept: index => { media = index }
       })
+    return { document, media }
+  }
+
+  private _setPagedMedia(id: string, version: string, media?: PagedMedia) {
+    if (media) this._pagedMedia.set(id, { version, media })
+    else this._pagedMedia.delete(id)
   }
 
   private async _readDocument(
@@ -266,7 +273,9 @@ export class SessionHost {
     let mediaDocument: Awaited<ReturnType<typeof loadMarkdownFile>> | undefined
     if (large) {
       try {
-        mediaDocument = await this._openMedia(id, pathname, large, forceLarge)
+        const opened = await this._openMedia(pathname, large, forceLarge)
+        mediaDocument = opened.document
+        this._setPagedMedia(id, large.baseline.fileVersion, opened.media)
       } catch (error) {
         log.warn('Opening Markdown in pages because its media projection is unavailable', error)
       }
@@ -1230,7 +1239,8 @@ export class SessionHost {
       document.resource.kind === 'file' ? document.resource.location.path : ''
     if (!pathname) throw new Error('The large document is unavailable.')
     const indexed = this._pagedMedia.get(document.id)
-    const media = !staged && indexed?.version === source.fileVersion ? indexed.media : undefined
+    const media = !staged && indexed && (indexed.version === source.fileVersion || indexed.version === source.diskVersion)
+      ? indexed.media : undefined
     return { pathname, baseline: source, encoding, bom: isBom, media }
   }
 
@@ -1414,7 +1424,8 @@ export class SessionHost {
           if (capture.snapshot.largeFile) {
             const file = await probeLargeMarkdown(destination, true)
             if (file && file.baseline.sizeBytes > maxProjectedUnits) {
-              await this._openMedia(documentId, destination, file, true)
+              const { media } = await this._openMedia(destination, file, true)
+              this._setPagedMedia(documentId, file.baseline.fileVersion, media)
               bufferBaseline = file.baseline
               savedFormat = { ...savedFormat, encoding: { encoding: file.encoding, isBom: file.bom } }
               projectedRevision = undefined
@@ -1449,13 +1460,24 @@ export class SessionHost {
                 const sourceText = requestedLineEnding ? () => normalizeStream(pages(), requestedLineEnding) : pages
                 const plan = () => planImageSave(previousPath || destination, preferredImageStorage)
                 const editorPages: string[] | undefined = input.baseline.sizeBytes > maxProjectedUnits ? undefined : []
-                const encoded = await writeEmbeddedImages(destination, sourceText, plan, async() => {
+                let prepared: { media?: PagedMedia } | undefined
+                const encoded = await writeEmbeddedImages(destination, sourceText, plan, async temporary => {
+                  // A cache failure must leave the original and its page offsets usable.
+                  // Windows may retry the rename, but only the conflict check needs repeating.
+                  if (!editorPages?.length && !prepared) {
+                    const next = await probeLargeMarkdown(temporary, true)
+                    if (!next) throw new Error('Cannot read the saved image document')
+                    prepared = await this._openMedia(temporary, next, true)
+                  }
                   const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
                   if (!matches) throw new ImageSourceChanged('Document changed during save')
                 }, true, editorPages)
                 if (encoded) {
                   if (!editorPages?.length) {
-                    await reloadProjection()
+                    const baseline = await largeFileBaseline(destination)
+                    this._setPagedMedia(documentId, baseline.fileVersion, prepared?.media)
+                    bufferBaseline = baseline
+                    savedFormat = { ...savedFormat, encoding: encoded }
                     return true
                   }
                   const rawBaseline = await this._diskBaseline(destination)
@@ -1858,6 +1880,8 @@ export class SessionHost {
         }
       }
       if (!isCurrent()) return
+      const opened = buffer ? await this._openMedia(payload.change.pathname, buffer, true) : undefined
+      if (!isCurrent() || this._owner().hasPendingSave(document.id)) return
       const snapshot = await this._requestCheckpoint(windowId)
       if (!isCurrent() || this._owner().hasPendingSave(document.id)) return
       const current = snapshot.documents.find(file => file.id === document.id)
@@ -1872,8 +1896,6 @@ export class SessionHost {
         })
         return
       }
-      await this._openMedia(document.id, payload.change.pathname, buffer, true)
-      if (!isCurrent() || this._owner().hasPendingSave(document.id)) return
       const next: DocumentSnapshot = {
         ...current,
         content: { kind: 'disk', baseline: buffer.baseline },
@@ -1885,6 +1907,7 @@ export class SessionHost {
         this.report(new Error('Could not update the document after a disk change'), windowId)
         return
       }
+      this._setPagedMedia(current.id, buffer.baseline.fileVersion, opened?.media)
       const updated = this._owner().getDocument(current.id)
       if (updated.content.kind === 'disk')
         this._native(windowId).webContents.send('mt::state::buffer-reloaded', updated)
@@ -2231,7 +2254,7 @@ export class SessionHost {
       if (!current?.largeFile || current.resource.kind !== 'file') return null
       const buffer = await probeLargeMarkdown(current.resource.location.path)
       if (!buffer || buffer.baseline.fileVersion !== version) return null
-      await this._openMedia(id, current.resource.location.path, buffer, true)
+      const opened = await this._openMedia(current.resource.location.path, buffer, true)
       const next: DocumentSnapshot = {
         ...current,
         content: { kind: 'disk', baseline: buffer.baseline },
@@ -2239,6 +2262,7 @@ export class SessionHost {
         view: null
       }
       const result = await this._owner().observeDisk(windowId, id, next, '', true)
+      if (result.status === 'persisted') this._setPagedMedia(id, buffer.baseline.fileVersion, opened.media)
       return result.status === 'persisted' ? this._owner().getDocument(id) : null
     })
     ipcMain.handle('mt::large-file::find', async(event, id: string, edits: string, query: string, page: number, offset: number, caseSensitive = true) => {
