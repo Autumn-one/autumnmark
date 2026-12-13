@@ -305,12 +305,25 @@ async function selectImageAction(app: ElectronApplication, target: Locator, labe
     ipcMain.removeAllListeners('mt::menu::popup')
     ipcMain.on('mt::menu::popup', (event, template: MenuTemplate) => {
       const items = template.flatMap(item => [item, ...(item.submenu ?? [])])
+      if (label === 'Convert image') {
+        const conversions = items.filter(item => ['Convert to local image', 'Embed this image', label].includes(item.label ?? ''))
+        Reflect.set(globalThis, 'imageConversions', conversions.map(item => item.label))
+      }
       const match = items.find(item => item.label === label && item.enabled)
       if (match) event.sender.send('mt::menu::click', { id: match.id })
       event.sender.send('mt::menu::closed', {})
     })
   }, label)
   await target.click({ button: 'right' })
+}
+
+async function openImageConversion(app: ElectronApplication, target: Locator) {
+  await selectImageAction(app, target, 'Convert image')
+  const dialog = target.page().getByRole('dialog', { name: 'Convert image', exact: true })
+  await expect(dialog).toBeVisible()
+  expect(await app.evaluate(() => Reflect.get(globalThis, 'imageConversions'))).toEqual(['Convert image'])
+  await expect(dialog.getByRole('checkbox')).toHaveCount(0)
+  return dialog
 }
 
 test('resizes an embedded picture from either edge without opening its preview', async() => {
@@ -448,7 +461,10 @@ test('embeds only the right-clicked occurrence and preserves its size and captio
   const { app, page, filePath } = await launchWithMarkdown(markdown, { preferences: { language: 'en' } })
   try {
     const target = page.locator('.mu-inline-image img').last()
-    await selectImageAction(app, target, 'Embed this image')
+    const dialog = await openImageConversion(app, target)
+    await dialog.getByRole('radio', { name: 'Embed as Base64' }).check()
+    await dialog.getByRole('button', { name: 'Convert image' }).click()
+    await expect(dialog).toBeHidden()
     await expect(page.locator('.mu-embedded-image img')).toHaveCount(2)
     await expect(page.locator('.mu-embedded-image img').last()).toHaveAttribute('width', '93')
     await clickMenuById(app, 'fileSaveMenuItem')
@@ -457,6 +473,92 @@ test('embeds only the right-clicked occurrence and preserves its size and captio
     expect(saved()).toContain(`![first](${local})`)
     await clickMenuById(app, 'undoMenuItem')
     await expect(page.locator('.mu-inline-image')).toHaveCount(2)
+  } finally {
+    await app.close()
+  }
+})
+
+test('single image conversion keeps identical pictures independent across storage changes', async() => {
+  const original = `![first](${src})\n\n![second](${src} "Leaf")`
+  const { app, page, filePath } = await launchWithMarkdown(original, {
+    preferences: { language: 'en', autoSave: false, imageInsertAction: 'embed' }
+  })
+  try {
+    const target = page.locator('.mu-embedded-picture img').last()
+    const dialog = await openImageConversion(app, target)
+    await expect(dialog.getByRole('radio', { name: 'Hosted images' })).toBeDisabled()
+    await dialog.getByRole('radio', { name: 'Compact embedding' }).check()
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toBeHidden()
+    expect(readFileSync(filePath, 'utf8').trim()).toBe(original)
+    await openImageConversion(app, target)
+    await dialog.getByRole('radio', { name: 'Compact embedding' }).check()
+    await dialog.getByRole('button', { name: 'Convert image' }).click()
+    await expect(dialog).toBeHidden()
+    await clickMenuById(app, 'fileSaveMenuItem')
+    await expect.poll(() => readFileSync(filePath, 'utf16le')).toContain(`![first](${src})\n\n![second](am3:`)
+    const saved = readFileSync(filePath, 'utf16le')
+    expect(saved.trim()).toMatch(/ "Leaf"\)$/)
+    expect(saved).not.toContain('~ami-')
+    await openImageConversion(app, target)
+    await dialog.getByRole('radio', { name: 'Embed as Base64' }).check()
+    await dialog.getByRole('button', { name: 'Convert image' }).click()
+    await expect(dialog).toBeHidden()
+    await clickMenuById(app, 'fileSaveMenuItem')
+    await expect.poll(() => readFileSync(filePath, 'utf8').trim()).toBe(original)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('single image conversion uploads only after confirmation and leaves the other copy alone', async() => {
+  const { app, page } = await launchWithMarkdown(`![first](${src}) ![second](${src})`, {
+    preferences: { language: 'en', autoSave: false, currentUploader: 'picgo' }
+  })
+  try {
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler('mt::cmd::exists')
+      ipcMain.handle('mt::cmd::exists', (_, name) => name === 'picgo')
+      ipcMain.removeHandler('mt::uploader::upload')
+      let count = 0
+      ipcMain.handle('mt::uploader::upload', () => {
+        Reflect.set(globalThis, 'singleUploads', ++count)
+        return 'https://images.invalid/test(1).png'
+      })
+    })
+    const target = page.locator('.mu-embedded-picture img').first()
+    const dialog = await openImageConversion(app, target)
+    await dialog.getByRole('radio', { name: 'Hosted images' }).check()
+    expect(await app.evaluate(() => Reflect.get(globalThis, 'singleUploads'))).toBeUndefined()
+    await dialog.getByRole('button', { name: 'Upload image' }).click()
+    await expect(dialog).toBeHidden()
+    expect(await app.evaluate(() => Reflect.get(globalThis, 'singleUploads'))).toBe(1)
+    expect(await getMarkdownContent(page, app)).toContain(`![first](https://images.invalid/test%281%29.png) ![second](${src})`)
+  } finally {
+    await app.close()
+  }
+})
+
+test('single image conversion in source mode changes only the chosen picture format and supports undo', async() => {
+  const original = `![first](${src})\n\n![second](${src})`
+  const { app, page } = await launchWithMarkdown(original, {
+    preferences: { language: 'en', autoSave: false, imageInsertAction: 'embed' }
+  })
+  try {
+    await enterSourceMode(page, app)
+    const dialog = await openImageConversion(app, page.locator('.CodeMirror .embedded-image-chip').last())
+    await dialog.getByRole('tab', { name: 'Image format' }).click()
+    for (const name of ['PNG', 'JPEG', 'WebP']) {
+      await expect(dialog.getByRole('radio', { name: 'Convert images to ' + name })).toBeVisible()
+    }
+    await dialog.getByRole('radio', { name: 'Convert images to WebP' }).check()
+    await dialog.getByRole('button', { name: 'Convert image' }).click()
+    await expect(dialog).toBeHidden()
+    await expect.poll(() => getMarkdownContent(page, app)).toContain(`![first](${src})\n\n![second](data:image/webp;base64,`)
+    await clickMenuById(app, 'undoMenuItem')
+    await expect.poll(async() => (await getMarkdownContent(page, app)).trim()).toBe(original)
+    await expectNoRendererErrors(app)
   } finally {
     await app.close()
   }
@@ -775,7 +877,10 @@ test('downloads a remote image with default preferences and converts it to a rel
     await expect(atom.locator('img')).toHaveAttribute('src', src)
     await atom.click()
     const preview = page.locator('.embedded-image-preview')
-    await selectImageAction(app, preview, 'Convert to local image')
+    const dialog = await openImageConversion(app, preview)
+    await dialog.getByRole('radio', { name: 'Local relative paths' }).check()
+    await dialog.getByRole('button', { name: 'Convert image' }).click()
+    await expect(dialog).toBeHidden()
     await expect(preview).toBeHidden()
     await expect(atom).toHaveCount(0)
     await clickMenuById(app, 'fileSaveMenuItem')

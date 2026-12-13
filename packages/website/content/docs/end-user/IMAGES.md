@@ -43,11 +43,13 @@ Click an embedded image to open **Image preview**. Scroll to zoom, drag the imag
 
 **Embedded source** shows how the picture will be saved. For compact images, the **AM3** view shows the read-only `am3:` string even before the first save. Long strings have a shortened preview. **Copy** copies the full source. Switch to **Base64** to copy or edit the data URL. Switching views leaves the storage format unchanged. Select **Apply changes** to update the image. Each replacement can be undone, including after the preview closes.
 
-Right-click the image in either editor to copy it as PNG, JPEG, or a data URL. **Save image as…** exports a copy. **Convert to local image** writes the original bytes into the configured relative assets folder and updates the document reference. Undo restores the embedded reference and keeps the saved file.
+Right-click the image in either editor to copy it as PNG, JPEG, or a data URL. **Save image as…** exports a copy.
 
 Drag an image from the document into a file manager or an application that accepts dropped files. In the preview, **Drag original out** works at any zoom level. The exported file retains the original format.
 
 ### Convert images and videos
+
+To change one picture, right-click a linked or embedded image and choose **Convert image**. You can also right-click an embedded image in its preview or in source mode. Choose **Image storage** or **Image format**, then confirm. Only the selected occurrence changes, even when several pictures use the same source. Undo restores the previous reference and keeps any file you created or uploaded.
 
 Right-click a Markdown file, folder or project root in the sidebar and choose **Batch convert images and videos**. A folder scan includes its subfolders.
 
@@ -64,7 +66,7 @@ With either embedding option, you can select **Embed videos as Base64** when the
 
 To change the image format, open **Image format** and choose **PNG**, **JPEG** or **WebP**. AutumnMark converts linked and embedded still images and embeds the results. It keeps the originals for animations, vector images and other inputs it cannot safely convert to a still image.
 
-Save pending edits before changing how embedded images are stored. Conversion updates saved Markdown files in place. If an image cannot be read or uploaded, its original reference stays in the document. Review any reported issues before trying again.
+For document and folder conversions, save pending edits before changing how embedded images are stored. These conversions update saved Markdown files in place. A document containing any compact pictures uses UTF-16LE even when other pictures use Base64. If an image cannot be read or uploaded, its original reference stays in the document. Review any reported issues before trying again.
 
 AutumnMark reuses unchanged compact images when you save. Editing text or rearranging pictures does not require compressing those pictures again. When you open a document with several compact images, AutumnMark loads previews as you scroll. The first view of a large picture may take a moment.
 

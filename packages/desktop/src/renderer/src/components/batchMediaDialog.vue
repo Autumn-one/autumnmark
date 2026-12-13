@@ -109,7 +109,7 @@
             </label>
           </div>
           <p class="hint">
-            {{ t('mediaConversion.formatPending', { format: formatLabel(format) }) }}
+            {{ t(single ? 'embeddedImage.formatHint' : 'mediaConversion.formatPending', { format: formatLabel(format) }) }}
           </p>
         </el-tab-pane>
       </el-tabs>
@@ -145,6 +145,7 @@
       <el-button
         v-if="phase !== 'done'"
         type="primary"
+        :loading="!!single && busy"
         :disabled="!canConvert"
         @click="convert"
       >
@@ -161,9 +162,11 @@ import type { BatchMediaTarget } from '@/contextMenu/batchMedia'
 import { imageFormats, type ImageFormat } from '@/util/imageConversion'
 import type { UploadImagePreferences } from '@/util/fileSystem'
 import { mediaFolderName } from '@/util/mediaAssets'
-import { availableUploader, relativeFolder } from '@/services/imageDestinations'
+import { imageStorageOverride } from '@shared/diskImage'
+import { availableUploader, needsExternalImage, relativeFolder, type ExternalTarget } from '@/services/imageDestinations'
 import {
   convertImageStorage,
+  convertSingleImage,
   convertMediaDocument,
   scanEmbeddedMedia,
   scanMediaDocument,
@@ -182,14 +185,19 @@ const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 const prefs = usePreferencesStore()
 const formatLabel = (format: ImageFormat) => format === 'webp' ? 'WebP' : format.toUpperCase()
-const destination = ref<Destination>(prefs.imageInsertAction === 'compact' ? 'compact' : 'base64')
-const format = ref<ImageFormat>('png')
+const single = props.target.scope === 'image' ? props.target : undefined
+const explicit = single ? imageStorageOverride(single.src) : undefined
+const destination = ref<Destination>(explicit === 'base64' || (!explicit && prefs.imageInsertAction === 'compact') ? 'compact' : 'base64')
+const format = ref<ImageFormat>(single?.src.startsWith('data:image/png;') ? 'jpeg' : 'png')
 const section = ref('storage')
 const mode = computed(() => section.value === 'storage' ? destination.value : format.value)
 const embedding = computed(() => mode.value === 'base64' || mode.value === 'compact')
-const tabId = props.target.scope === 'document' ? props.target.tabId : undefined
-const targetName = props.target.scope === 'document' ? props.target.pathname || props.target.filename : props.target.pathname
-const title = computed(() => t(props.target.scope === 'batch' ? 'batchMedia.title' : 'mediaConversion.convert'))
+const tabId = props.target.scope === 'batch' ? undefined : props.target.tabId
+const targetName = props.target.scope === 'batch' ? props.target.pathname : props.target.pathname || props.target.filename
+const title = computed(() => {
+  if (single) return t('embeddedImage.convert')
+  return t(props.target.scope === 'batch' ? 'batchMedia.title' : 'mediaConversion.convert')
+})
 const phase = ref<'scanning' | 'ready' | 'converting' | 'done'>('scanning')
 const busy = computed(() => phase.value === 'converting')
 const folder = relativeFolder(prefs.imageRelativeDirectoryName)
@@ -199,9 +207,9 @@ const displayFolder = props.target.scope === 'batch' && props.target.isDirectory
 const uploader = shallowRef<UploadImagePreferences | null>()
 const uploaderCheck = ref(0)
 const destinations = computed(() => [
-  { value: 'base64', hint: t('mediaConversion.base64Hint') },
+  { value: 'base64', hint: t(single ? 'embeddedImage.base64Hint' : 'mediaConversion.base64Hint') },
   { value: 'compact', hint: t('mediaConversion.compactHint') },
-  { value: 'relative', hint: t('mediaConversion.relativeHint', { folder: './' + displayFolder + '/' }) },
+  { value: 'relative', hint: t(single ? 'embeddedImage.relativeHint' : 'mediaConversion.relativeHint', { folder: './' + displayFolder + '/' }) },
   {
     value: 'upload',
     hint: uploader.value
@@ -213,10 +221,20 @@ const destinations = computed(() => [
 const selection = reactive({ image: true, video: false })
 const counts = reactive({ image: 0, video: 0 })
 const selectedTypes = computed(() => embedding.value && counts.video ? selection : { image: true, video: false })
-const selectedCount = computed(() => (selectedTypes.value.image ? counts.image : 0) + (selectedTypes.value.video ? counts.video : 0))
+const selectedCount = computed(() => {
+  if (!single) return (selectedTypes.value.image ? counts.image : 0) + (selectedTypes.value.video ? counts.video : 0)
+  const choice = mode.value
+  if (choice === 'upload' || choice === 'relative') {
+    if (choice === 'upload' && !uploader.value) return 0
+    return needsExternalImage(single.src, single.pathname, externalTarget(choice)) ? 1 : 0
+  }
+  if (choice === 'base64' || choice === 'compact') return explicit === choice ? 0 : 1
+  return single.src.startsWith('data:image/' + choice + ';') ? 0 : 1
+})
 const hasVideos = computed(() => selectedTypes.value.video && counts.video > 0)
 const canConvert = computed(() => phase.value === 'ready' && selectedCount.value > 0 && (mode.value !== 'upload' || !!uploader.value))
 const confirmLabel = computed(() => {
+  if (single) return mode.value === 'upload' ? 'embeddedImage.upload' : 'embeddedImage.convert'
   if (mode.value === 'upload') return 'mediaConversion.uploadConfirm'
   return hasVideos.value ? 'batchMedia.convert' : 'mediaConversion.confirm'
 })
@@ -231,6 +249,11 @@ const converted = ref(0)
 const total = ref(0)
 let closed = false
 const status = computed(() => {
+  if (single) {
+    if (busy.value) return ''
+    if (issues.value.length) return issues.value[0]
+    return selectedCount.value ? '' : t('mediaConversion.empty')
+  }
   if (phase.value === 'done') return t(hasVideos.value ? 'batchMedia.done' : 'mediaConversion.imagesDone', { count: converted.value })
   if (phase.value === 'ready') {
     if (singleScanError.value) return issues.value[0]
@@ -268,9 +291,13 @@ watch(() => [prefs.currentUploader, prefs.cliScript, uploaderCheck.value] as con
 
 onMounted(async() => {
   window.addEventListener('focus', recheckUploader)
+  const { target } = props
+  if (target.scope === 'image') {
+    phase.value = 'ready'
+    return
+  }
   const store = useEditorStore()
   store.flushActiveEditor()
-  const { target } = props
   if (target.scope === 'document' || store.tabs.some(tab => tab.isPendingCreation && tab.pathname === target.pathname)) {
     targets.value = { files: [[target.pathname]], issues: [] }
     return
@@ -286,17 +313,20 @@ onMounted(async() => {
   }
 })
 
+function externalTarget(mode: 'relative' | 'upload'): ExternalTarget {
+  if (mode === 'relative') return { mode, folder }
+  if (!uploader.value) throw new Error(t('mediaConversion.configureUploader'))
+  return { mode, uploader: uploader.value }
+}
+
 function scan(paths: string[], option: Destination | ImageFormat) {
   if (option === 'base64' || option === 'compact') return scanEmbeddedMedia(paths, option, tabId)
-  if (option === 'relative') return scanMediaDocument(paths, { mode: option, folder }, tabId)
-  if (option === 'upload') {
-    if (!uploader.value) throw new Error(t('mediaConversion.configureUploader'))
-    return scanMediaDocument(paths, { mode: option, uploader: uploader.value }, tabId)
-  }
-  return scanMediaDocument(paths, option, tabId)
+  const target = option === 'relative' || option === 'upload' ? externalTarget(option) : option
+  return scanMediaDocument(paths, target, tabId)
 }
 
 watch([targets, mode], async([list, option], _, onCleanup) => {
+  if (single) issues.value = []
   if (!list) return
   let cancelled = false
   onCleanup(() => { cancelled = true })
@@ -334,6 +364,18 @@ onBeforeUnmount(() => {
 async function convert() {
   if (!canConvert.value) return
   phase.value = 'converting'
+  if (single) {
+    issues.value = []
+    try {
+      const choice = mode.value
+      await convertSingleImage(single, choice === 'relative' || choice === 'upload' ? externalTarget(choice) : choice)
+      emit('close')
+    } catch (error) {
+      report(single.pathname, error)
+      phase.value = 'ready'
+    }
+    return
+  }
   processed.value = 0
   const pending = selectedDocuments.value
   total.value = pending.length

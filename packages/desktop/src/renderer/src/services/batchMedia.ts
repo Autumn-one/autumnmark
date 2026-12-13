@@ -7,6 +7,8 @@ import { embedVideo } from '@/util/video'
 import { documentVideos } from '@/util/videoAttachments'
 import { isDrawingReference } from '@/util/drawingPaths'
 import { documentMediaSource, embedLinkedImage } from './pastedImages'
+import type { SingleImageTarget } from '@/contextMenu/batchMedia'
+import { withImageStorage } from '@shared/diskImage'
 import type { EditMarkdown } from '@shared/markdownEdits'
 import type { LinkedMedia } from '@shared/types/ipc'
 import { imageInsertStorage } from '@shared/types/preferences'
@@ -138,7 +140,7 @@ export async function scanMediaDocument(paths: string[], target?: ImageTarget, t
 
 type MediaSource = Pick<MediaDocument, 'pathname' | 'aliases' | 'target'>
 
-async function readMedia(media: LinkedMedia, doc: MediaSource) {
+async function readMedia(media: Pick<LinkedMedia, 'src' | 'kind'>, doc: MediaSource) {
   const src = documentMediaSource(media.src)
   const absolute = /^(?:https?|file|data):/i.test(src) || window.path.isAbsolute(src)
   if (!absolute && !doc.pathname) throw new Error(t('mediaConversion.unsaved'))
@@ -156,6 +158,37 @@ async function readMedia(media: LinkedMedia, doc: MediaSource) {
     }
   }
   throw new Error('Missing document path')
+}
+
+export async function convertSingleImage(image: SingleImageTarget, target: ImageTarget | ImageStorage) {
+  const store = useEditorStore()
+  function checkTarget(path: string) {
+    const tab = store.currentFile
+    if (!tab || tab.id !== image.tabId || tab.pathname !== path || tab.readOnly || tab.modeChanging ||
+        tab.largeFileSaving || tab.diskConflict || tab.diskMissing || !image.current()) throw new Error(t('batchMedia.changed'))
+    return tab
+  }
+
+  let tab = checkTarget(image.pathname)
+  if (typeof target === 'object' && target.mode === 'relative' && (!tab.pathname || tab.isPendingCreation)) {
+    const result = await store.FILE_SAVE({ waitForResult: true })
+    if (result?.status !== 'saved') throw new Error(t('mediaConversion.unsaved'))
+    tab = checkTarget(tab.pathname)
+  }
+  const { pathname } = tab
+  const storage = target === 'compact' || target === 'base64'
+  const doc = { pathname, aliases: [], target: storage ? undefined : target }
+  const original = await readMedia({ src: image.src, kind: 'image' }, doc)
+  checkTarget(pathname)
+  let value = original
+  if (storage) {
+    const staged = await embedImage(original, pathname, 0)
+    value = withImageStorage(staged, target)
+  } else if (typeof target === 'object') {
+    value = await externalImage(original, pathname, [], target)
+  }
+  checkTarget(pathname)
+  if (value !== image.src) image.apply(value.replace(/&/g, '&amp;'))
 }
 
 async function prepareMedia(sources: LinkedMedia[], doc: MediaSource, report: (detail: string) => void) {

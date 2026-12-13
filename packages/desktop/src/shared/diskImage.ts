@@ -6,7 +6,19 @@ export const diskImageDirectory = 'image-attachments'
 // The editor and recovery records use these references only while a file is staged.
 // Markdown writers must replace them with the complete image before committing.
 export const diskImageReferences = () =>
-  /data:(image\/[\w.+-]{1,64});(?:am-size|am-compact)=([1-9]\d{0,15});base64,~ami-([a-f\d]{64})~/gi
+  /data:(image\/[\w.+-]{1,64});(?:am-size|am-compact)=([1-9]\d{0,15})(?:;am-store=(?:compact|base64))?;base64,~ami-([a-f\d]{64})~/gi
+
+// Keep a single occurrence's storage choice in the editor's undoable reference.
+// The writer consumes the hint before serializing the attachment.
+export function withImageStorage(src: string, storage: 'base64' | 'compact') {
+  if (!diskImageInfo(src)) throw new Error('Expected a staged image')
+  return src.replace(/(?:;am-store=(?:compact|base64))?;base64,/i, ';am-store=' + storage + ';base64,')
+}
+
+export function imageStorageOverride(src: string) {
+  if (src.includes(';am-store=compact;')) return 'compact'
+  if (src.includes(';am-store=base64;')) return 'base64'
+}
 
 // The compact reference identifies the encoded bytes. Its decoded size and
 // checksum are available only after the first preview or binary operation.

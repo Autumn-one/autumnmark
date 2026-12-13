@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import iconv from 'iconv-lite'
-import { compactReference, diskImageInfo, diskImageThreshold, diskImageReferences } from '@shared/diskImage'
+import { compactReference, diskImageInfo, diskImageThreshold, diskImageReferences, imageStorageOverride } from '@shared/diskImage'
 import { diskVideoReferences, diskVideoThreshold, inlineVideoReferenceLength } from '@shared/diskVideo'
 import { readCompactSource, readDiskImage, stageCompactImage, storeDiskImage } from './diskImage'
 import { cacheVideo, expandBufferedVideos } from './diskVideo'
@@ -295,13 +295,22 @@ export async function matchSavedImages(
     }
   }
   const current = await imageKeys(source, images, deferred)
+  // Embedding a link can insert a duplicate before an existing picture. Reserve
+  // saved occurrences for the original pictures before matching a newly staged one.
+  const remaining = new Map<string, number>()
+  for (const key of current.values()) remaining.set(key, (remaining.get(key) ?? 0) + 1)
   const matched = new Map<MediaSpan, ImageStorage>()
   for (const image of images) {
     const key = current.get(image)
     if (!key) continue
     image.imageKey = key
     image.reuse = ranges.get(key)
-    const format = formats.get(key)?.pop()
+    const occurrences = formats.get(key)
+    if (!occurrences?.length) continue
+    const count = remaining.get(key) ?? 0
+    remaining.set(key, count - 1)
+    if (count > occurrences.length && imageStorageOverride(image.header)) continue
+    const format = occurrences.pop()
     if (format) matched.set(image, format)
   }
   return matched

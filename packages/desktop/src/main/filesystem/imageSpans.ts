@@ -39,7 +39,7 @@ export function stringSource(text: string): TextSource {
   }
 }
 
-const headerPattern = /data:(image\/[\w.+-]{1,64});(?:am-size|am-compact)=\d{1,16};base64,~ami-[a-f\d]{64}~|data:(image\/[\w.+-]{1,64});base64,|am3:|data:(video\/[\w.+-]{1,64});(?:am-size=\d{1,16};)?base64,/gi
+const headerPattern = /data:(image\/[\w.+-]{1,64});(?:am-size|am-compact)=\d{1,16}(?:;am-store=(?:compact|base64))?;base64,~ami-[a-f\d]{64}~|data:(image\/[\w.+-]{1,64});base64,|am3:|data:(video\/[\w.+-]{1,64});(?:am-size=\d{1,16};)?base64,/gi
 const placeholder = 'data:image/png;base64,AAAA'
 const videoPlaceholder = 'data:video/mp4;base64,AAAA'
 
@@ -121,8 +121,8 @@ export async function* imageDestinations(source: TextSource, options: {
     }
   }
   function scan(text: string, final: boolean) {
-    // Leave a whole possible header for the next page. The longest marker is under 192 units.
-    const limit = final ? text.length : Math.max(0, text.length - 192)
+    // Leave room for a complete attachment header and its optional storage hint across pages.
+    const limit = final ? text.length : Math.max(0, text.length - 256)
     let pos = 0
     while (pos < limit) {
       if (active) {

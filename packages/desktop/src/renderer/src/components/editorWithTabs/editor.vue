@@ -167,8 +167,8 @@ import { guessClipboardFilePath, copyImageToClipboard, readImagePng, clipboardIm
 import { dataURLToFile } from '@/util/dataURLToFile'
 import { embedImage, embedTransferredImage } from '@/util/embedImage'
 import { diskImageFile, diskImageUrl, materializeCompactImages, resolveDiskImagePreview } from '@/util/diskImage'
-import { reportImageError } from '@/util/embeddedImageActions'
-import { embedDocumentImages, embedLinkedImage } from '@/services/pastedImages'
+import { imageConversionMenuItem } from '@/contextMenu/batchMedia'
+import { embedDocumentImages } from '@/services/pastedImages'
 import { pickVideo, videoMarkdown } from '@/util/video'
 import { documentVideos } from '@/util/videoAttachments'
 import type { IEmbeddedImageEdit, IUpdateEmbeddedDrawingParams } from '@muyajs/core'
@@ -769,19 +769,7 @@ const showDocumentBackgroundMenu = (event: MouseEvent): void => {
     const { id, pathname } = tab
     const current = () => currentFile.value?.id === id && currentFile.value.pathname === pathname &&
       !currentFile.value.readOnly && !sourceCode.value && linked.current()
-    popupContextMenu([{ type: 'separator' }, {
-      id: 'embedLinkedImage',
-      label: t('embeddedImage.toEmbedded'),
-      click: async() => {
-        if (!current()) return
-        try {
-          const data = await embedLinkedImage(linked.src, pathname)
-          if (current()) linked.embed(data)
-        } catch (error) {
-          if (current()) reportImageError(error)
-        }
-      }
-    }], {
+    popupContextMenu([{ type: 'separator' }, imageConversionMenuItem(tab, linked.src, current, linked.embed)], {
       x: event.clientX, y: event.clientY,
       editor: editorMenuOptions()
     })

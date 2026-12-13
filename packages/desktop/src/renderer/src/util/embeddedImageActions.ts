@@ -16,6 +16,7 @@ import {
   validateVideo
 } from './video'
 import { embeddedImageExtension, embeddedImageFilename } from '@shared/embeddedImage'
+import { imageConversionMenuItem } from '@/contextMenu/batchMedia'
 import { popupContextMenu } from '@/contextMenu/popupMenu'
 import { t } from '@/i18n'
 import notice from '@/services/notification'
@@ -152,7 +153,7 @@ export async function saveImage(image: Pick<IEmbeddedImageEdit, 'src' | 'name' |
   await window.fileUtils.writeFile(path, bytes)
 }
 
-async function convertImage(image: IEmbeddedImageEdit, current: () => boolean) {
+async function saveLocalVideo(image: IEmbeddedImageEdit, current: () => boolean) {
   const store = useEditorStore()
   if (!store.currentFile?.pathname || store.currentFile.isPendingCreation) {
     await store.FILE_SAVE({ waitForResult: true })
@@ -166,7 +167,7 @@ async function convertImage(image: IEmbeddedImageEdit, current: () => boolean) {
       ? directory
       : useProjectStore().ROOT_BASE(tab.pathname) || directory
   const folder = mediaFolderName(prefs.imageRelativeDirectoryName, tab.filename)
-  const reference = await saveRelativeMedia(image.src, image.kind ?? 'image', tab.pathname, window.path.resolve(root, folder))
+  const reference = await saveRelativeMedia(image.src, 'video', tab.pathname, window.path.resolve(root, folder))
   if (current()) image.apply(reference)
 }
 
@@ -247,16 +248,18 @@ export async function showImageMenu(
         ]),
       { label: label('saveAs'), click: action(() => saveImage(image)) },
       ...(image.size && !image.readOnly ? [{ label: t('embeddedImage.setSize'), click: action(() => open('size')) }] : []),
-      {
-        label: video && !isVideoData(image.src) ? t('video.toEmbedded') : label('convert'),
+      video ? {
+        label: t(isVideoData(image.src) ? 'video.convert' : 'video.toEmbedded'),
         enabled: !image.readOnly,
         click: action(async() => {
-          if (video && !isVideoData(image.src)) {
-            const data = await embedVideo(videoPlaybackUrl(image.src), useEditorStore().currentFile?.largeFileEdits)
-            if (current()) image.apply(data)
-          } else await convertImage(image, current)
+          if (isVideoData(image.src)) {
+            await saveLocalVideo(image, current)
+            return
+          }
+          const data = await embedVideo(videoPlaybackUrl(image.src), store.currentFile?.largeFileEdits)
+          if (current()) image.apply(data)
         })
-      },
+      } : imageConversionMenuItem(image.readOnly ? null : store.currentFile, image.src, current, source => image.apply(source)),
       { type: 'separator' },
       ...(video ? [{ label: t('video.preview'), click: action(() => open('preview')) }] : []),
       {

@@ -1405,7 +1405,8 @@ export class SessionHost {
             await conversion.write()
             savedFormat = { ...savedFormat, encoding: conversion.encoding }
             projectedRevision = capture.contentRevision
-            if (conversion.hasEdits || capture.snapshot.largeFile || capture.markdown.includes(';am-compact=') || conversion.encoding.encoding === 'utf16le')
+            if (conversion.hasEdits || capture.snapshot.largeFile || capture.markdown.includes(';am-compact=') ||
+              capture.markdown.includes(';am-store=') || conversion.encoding.encoding === 'utf16le')
               await reloadProjection()
           } else if (capture.snapshot.largeFile) {
             const source = this._largeFileSource(capture.snapshot, capture.baseline)

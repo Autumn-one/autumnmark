@@ -8,7 +8,7 @@ import { isDirectory2, isFile2 } from 'common/filesystem'
 import { hasMarkdownExtension, isMarkdownFile } from 'common/filesystem/paths'
 import { isDrawingPath } from '@shared/drawing'
 import { expandCompactImages, hasCompactImages } from './imageStorage'
-import { diskImageReferences, diskImageThreshold } from '@shared/diskImage'
+import { diskImageReferences, diskImageThreshold, imageStorageOverride } from '@shared/diskImage'
 import {
   diskImageSource, forEditor, matchSavedImages, projectStreamedImages, rememberProjectedImages, savedImageFormat,
   shouldDeferCompact, streamHash, writeImageStream, type PreviousImages
@@ -290,6 +290,8 @@ export async function imageSourceFormat(
   signal = new AbortController().signal
 ) {
   signal.throwIfAborted()
+  const explicit = imageStorageOverride(src)
+  if (explicit) return explicit
   if (!pathname) return preferred ?? 'compact'
   if (!hasMarkdownExtension(pathname) && !diskImageReferences().test(src)) return 'base64'
   const file = await diskImageSource(pathname)
@@ -310,7 +312,7 @@ export async function writeEmbeddedImages(
   const targets: MediaSpan[] = []
   let mode: ImageStorage = 'base64'
   for (const image of images) {
-    const format = saved.get(image) ?? plan.mode
+    const format = imageStorageOverride(image.header) ?? saved.get(image) ?? plan.mode
     if (!image.keepBase64 && format === 'compact') {
       targets.push(image)
       mode = 'compact'

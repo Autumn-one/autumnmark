@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { diskImageInfo, diskImageReferences, diskImageThreshold } from '@shared/diskImage'
+import { diskImageInfo, diskImageReferences, diskImageThreshold, withImageStorage } from '@shared/diskImage'
 import { diskVideoThreshold } from '@shared/diskVideo'
 import { encodeCompactImage } from 'main_renderer/filesystem/compactImage/codec'
 import { inspectImageStorage, prepareImageConversion } from 'main_renderer/filesystem/imageConversion'
@@ -12,7 +12,7 @@ import { readDiskImage, storeDiskImage } from 'main_renderer/filesystem/diskImag
 import { forEditor, portableHtmlImages, streamHash } from 'main_renderer/filesystem/imageStream'
 import { scanImageSpans, rewriteSpans } from 'main_renderer/filesystem/imageSpans'
 import { probeLargeMarkdown } from 'main_renderer/filesystem/largeFile'
-import { loadProjectedMarkdownFile, readMarkdownSource, writeMarkdownFile } from 'main_renderer/filesystem/markdown'
+import { imageSourceFormat, loadProjectedMarkdownFile, readMarkdownSource, writeMarkdownFile } from 'main_renderer/filesystem/markdown'
 
 let root: string
 let file: string
@@ -41,6 +41,25 @@ async function openProjection() {
 }
 
 describe('image streams', () => {
+  it('honors a per-image override on repeated saves and strips editor hints from the file', async() => {
+    const marker = await storeDiskImage((async function* () { yield Buffer.from('photo') })(), 'image/png')
+    const compact = withImageStorage(marker, 'compact')
+    const portable = withImageStorage(compact, 'base64')
+    const url = 'data:image/png;base64,cGhvdG8='
+    const original = '![a](' + url + ') ![b](' + url + ')'
+    await writeFile(file, original)
+    for (const preference of ['base64', 'compact'] as const) {
+      await writeMarkdownFile(file, '![a](' + compact + ') ![b](' + url + ')', { ...options, preferredImageStorage: preference })
+      const disk = await readFile(file, 'utf16le')
+      expect(disk).toContain('![a](am3:')
+      expect(disk).toContain('![b](' + url + ')')
+      expect(disk).not.toContain('am-store')
+    }
+    expect(await imageSourceFormat(file, 'compact', portable, 0)).toBe('base64')
+    await writeMarkdownFile(file, '![a](' + portable + ') ![b](' + url + ')', { ...options, preferredImageStorage: 'compact' })
+    expect(await readFile(file, 'utf8')).toBe(original)
+  })
+
   it('expands staged images in the selected format without changing existing Base64 images', async() => {
     const marker = await storeDiskImage((async function* () { yield Buffer.from('photo') })(), 'image/png')
     const old = '![photo](' + marker + ')'
