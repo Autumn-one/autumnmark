@@ -81,6 +81,11 @@ interface Preparation {
   work?: Promise<PreparedCompactWrite | undefined>
 }
 
+function matches(pending: Preparation, source: LargeFileSource, draft: string) {
+  return pending.source.pathname === source.pathname && pending.source.media === source.media &&
+    pending.source.baseline.fileVersion === source.baseline.fileVersion && pending.draft === draft
+}
+
 /** At most one speculative copy per app. Never reserve the document's write lock while the user is typing. */
 export class CompactSavePreparation {
   private _pending?: Preparation
@@ -88,7 +93,11 @@ export class CompactSavePreparation {
 
   schedule(windowId: string, documentId: string, source: LargeFileSource, draft: string) {
     if (!source.media?.compactOnly || source.encoding !== 'utf16le' || !source.bom ||
-      source.baseline.sizeBytes < LARGE_FILE_PREPARE_SAVE_BYTES || !draft) return
+      source.baseline.sizeBytes < LARGE_FILE_PREPARE_SAVE_BYTES || !draft) {
+      void this.cancel(windowId, documentId)
+      return
+    }
+    if (this._pending?.documentId === documentId && this._pending.windowId === windowId && matches(this._pending, source, draft)) return
     void this.cancel()
     const delay = Math.max(450, this._retryAfter - Date.now())
     const controller = new AbortController()
@@ -136,8 +145,7 @@ export class CompactSavePreparation {
     const pending = this._pending
     if (!pending || pending.documentId !== documentId) return
     const { source, projection } = plan
-    if (pending.source.pathname !== source.pathname || pending.source.media !== source.media ||
-      pending.source.baseline.fileVersion !== source.baseline.fileVersion || pending.draft !== projection.savedDraft) {
+    if (!matches(pending, source, projection.savedDraft)) {
       await this.cancel(undefined, documentId)
       return
     }

@@ -11,7 +11,9 @@ test('saves a gigabyte of paged tables with a compact cover', async() => {
   test.setTimeout(360_000)
   const file = test.info().outputPath('tables.md')
   const image = encodeCompactImage(await readFile(resolve('static/logo-96px.png')), 'image/png')
-  const prefix = (title: string) => Buffer.from('\uFEFF# ' + title + '\n\n*Archive*\n\n![Cover](' + image + ')\n\n', 'utf16le')
+  let place = 'North'
+  const prefix = (title: string) => Buffer.from('\uFEFF# ' + title + '\n\n*Archive*\n\n![Cover](' + image + ')\n\n' +
+    '| Place | Link |\n| :--- | ---: |\n| ' + place + ' | [Daily](#daily) |\n\n', 'utf16le')
   const row = '| 01-01 00:00 | 北京 | 12.6 | 85 | 13.7 | 南风 2.5 | ' + '日常记录'.repeat(6) + ' |\n'
   const table = '## Daily\n\n| Date | Place | T | H | P | Wind | Notes |\n| --- | --- | --- | --- | --- | --- | --- |\n' +
     row.repeat(100) + '\n'
@@ -32,12 +34,14 @@ test('saves a gigabyte of paged tables with a compact cover', async() => {
     const editor = page.getByRole('textbox', { name: 'Document', exact: true })
     const heading = editor.locator('h1').first()
     await expect(heading).toHaveText('# ' + title, { timeout: 120_000 })
-    for (const mode of ['immediate', 'idle', 'typing']) {
-      await heading.click()
+    for (const mode of ['immediate', 'idle', 'typing', 'cell']) {
+      const target = mode === 'cell' ? editor.locator('td').filter({ hasText: 'North' }).first() : heading
+      await target.click()
       await page.keyboard.press('End')
       await page.keyboard.insertText('文')
-      title += '文'
-      await expect(heading).toHaveText('# ' + title)
+      if (mode === 'cell') place += '文'
+      else title += '文'
+      await expect(target).toHaveText(mode === 'cell' ? place : '# ' + title)
       if (mode === 'idle') await page.waitForTimeout(15000)
       const before = await stat(file)
       expect(before.size).toBe(prefix(title).length + blocks * block.length - 2)
@@ -70,7 +74,7 @@ test('saves a gigabyte of paged tables with a compact cover', async() => {
       console.log(JSON.stringify({ size, mode, diskMs: disk, editableMs: Math.round(performance.now() - start), lockMs: lock }))
       expect(lock).toBeLessThan(2500)
       if (mode === 'idle') expect(disk).toBeLessThan(2500)
-      await expect(heading).toHaveText('# ' + title)
+      await expect(target).toHaveText(mode === 'cell' ? place : '# ' + title)
     }
     const expected = createHash('sha256').update(prefix(title))
     for (let i = 0; i < blocks; i++) expected.update(block)

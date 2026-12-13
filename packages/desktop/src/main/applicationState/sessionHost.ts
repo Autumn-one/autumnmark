@@ -1273,20 +1273,20 @@ export class SessionHost {
     return path.join(app.getPath('userData'), 'buffered-edit-history', key)
   }
 
-  private _prepareLargeSave(windowId: string, request: WindowCheckpointRequest) {
-    for (const { documentId, markdown } of request.dirtyContents) {
-      if (!this._pagedMedia.has(documentId)) continue
+  private _prepareLargeSave(windowId: string, documentId: string) {
+    if (!this._pagedMedia.has(documentId)) return
+    const owner = this._owner()
+    const document = owner.getWindow(windowId)?.documents.find(item => item.id === documentId)
+    if (!document?.largeFile || document.readOnly || document.resource.kind !== 'file' ||
+      document.saveFormat.adjustLineEndingOnSave || document.saveFormat.encoding.encoding !== 'utf16le' ||
+      owner.hasPendingSave(documentId)) {
       void this._savePreparation.cancel(windowId, documentId)
-      if (documentId !== request.activeDocumentId || !markdown) continue
-      const owner = this._owner()
-      const document = owner.getDocument(documentId)
-      const baseline = owner.getDocumentBaseline(documentId)
-      if (!document.largeFile || document.readOnly || document.resource.kind !== 'file' || !baseline?.exists ||
-        !baseline.fileVersion || document.saveFormat.adjustLineEndingOnSave || document.saveFormat.encoding.encoding !== 'utf16le' ||
-        owner.hasPendingSave(documentId)) continue
-      const source = this._largeFileSource(document, baseline)
-      this._savePreparation.schedule(windowId, documentId, source, markdown)
+      return
     }
+    const baseline = owner.getDocumentBaseline(documentId)
+    if (!baseline?.exists || !baseline.fileVersion) return
+    const source = this._largeFileSource(document, baseline)
+    this._savePreparation.schedule(windowId, documentId, source, owner.getDocumentText(documentId))
   }
 
   private _editJournal(documentId: string, token: string): string {
@@ -2209,6 +2209,8 @@ export class SessionHost {
     ipcMain.handle('mt::large-file::prepare-save', async(event, token: string, id: string) => {
       const windowId = editorFor(event.sender).sessionStateId
       if (!windowId || !this._contextMatches(windowId, token)) return
+      // A previous idle copy may have expired or yielded its disk space to another tab.
+      this._prepareLargeSave(windowId, id)
       await this._savePreparation.prepareNow(windowId, id)
     })
     ipcMain.handle('mt::large-file::context', async(event, id: string, edits: string, first: number, last: number, labels: string[],
@@ -2490,7 +2492,12 @@ export class SessionHost {
         const id = editor.sessionStateId!
         const result = await this._owner().checkpoint(id, request)
         if (result.status === 'persisted') {
-          if (!request.closeTransactionId) this._prepareLargeSave(id, request)
+          if (!request.closeTransactionId) {
+            for (const { documentId } of request.dirtyContents) {
+              if (documentId === request.activeDocumentId) this._prepareLargeSave(id, documentId)
+              else void this._savePreparation.cancel(id, documentId)
+            }
+          }
           if (
             request.previewDocumentId &&
             this._owner()
