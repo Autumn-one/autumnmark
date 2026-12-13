@@ -290,6 +290,23 @@ describe('useEditorStore EXPORT (title derivation from listToc)', () => {
     expect(sendSpy.mock.calls[0][1]).toMatchObject({ title: '' })
   })
 
+  it('forwards optional pdfTitle without overwriting documentTitle', () => {
+    const store = useEditorStore()
+    setCurrentFile(store)
+    store.listToc = [{ lvl: 1, content: 'Top' }]
+
+    const sendSpy = vi.spyOn(window.electron.ipcRenderer, 'send')
+
+    store.EXPORT({ type: 'pdf', pageOptions: {}, pdfTitle: 'Custom PDF Title' })
+
+    expect(sendSpy).toHaveBeenCalledTimes(1)
+    expect(sendSpy.mock.calls[0][1]).toMatchObject({
+      type: 'pdf',
+      title: 'Top',
+      pdfTitle: 'Custom PDF Title'
+    })
+  })
+
   it('sends no IPC when currentFile is null (guard)', () => {
     const store = useEditorStore()
     store.currentFile = null

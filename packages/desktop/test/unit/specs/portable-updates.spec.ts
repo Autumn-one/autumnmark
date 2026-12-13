@@ -1,16 +1,22 @@
 // @vitest-environment node
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { getEventListeners } from 'node:events'
+import { chmod, copyFile, mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { checkPortableUpdate, downloadPortableUpdate } from '../../../src/main/portableUpdates'
-import updateScript from '../../../src/main/windowsPortableUpdate.ps1?raw'
+import {
+  checkPortableUpdate, downloadPortableUpdate, PortableArchiveInvalidError, preparePortableInstall
+} from '../../../src/main/portableUpdates'
 
 const net = vi.hoisted(() => ({ fetch: vi.fn() }))
-vi.mock('electron', () => ({ net, app: { getPath: () => temp } }))
+const app = vi.hoisted(() => ({
+  getPath: vi.fn<(name: string) => string>(),
+  relaunch: vi.fn<(options: { execPath: string; args: string[] }) => void>()
+}))
+vi.mock('electron', () => ({ net, app }))
 vi.mock('../../../src/main/i18n', () => ({ t: (key: string) => key }))
 
 const exec = promisify(execFile)
@@ -22,9 +28,14 @@ let temp: string
 beforeEach(async() => {
   net.fetch.mockReset()
   temp = await mkdtemp(path.join(os.tmpdir(), 'autumnmark-portable-test-'))
+  app.getPath.mockReturnValue(temp)
+  app.relaunch.mockReset()
 })
 
-afterEach(async() => { await rm(temp, { recursive: true, force: true }) })
+afterEach(async() => {
+  vi.unstubAllGlobals()
+  await rm(temp, { recursive: true, force: true })
+})
 
 describe('Windows portable releases', () => {
   it('finds only the ZIP for the Windows portable edition and checks its version', async() => {
@@ -41,7 +52,9 @@ describe('Windows portable releases', () => {
     const report = vi.fn()
     net.fetch.mockResolvedValueOnce(new Response(content, { headers: { 'Content-Length': String(content.length) } }))
     net.fetch.mockResolvedValueOnce(new Response('corrupt archive'))
-    const { archivePath } = await downloadPortableUpdate(release, report)
+    const download = await downloadPortableUpdate(release, report)
+    const { archivePath } = download
+    expect(download.checksum).toBe(checksum)
     expect(await readFile(archivePath)).toEqual(content)
     expect(report).toHaveBeenCalledWith(expect.objectContaining({ transferred: content.length, total: content.length }))
     expect(net.fetch).toHaveBeenCalledWith(expect.stringContaining(`/releases/download/v0.25.0/${expectedArchive}`), expect.anything())
@@ -68,6 +81,52 @@ describe('Windows portable releases', () => {
 })
 
 describe.skipIf(process.platform !== 'win32')('portable Windows replacement', () => {
+  const windows = process.env.SystemRoot ?? 'C:\\Windows'
+  const powershell = path.join(windows, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+
+  function usePortableApp(root: string, executable: string): void {
+    app.getPath.mockReturnValue(path.join(root, 'autumnmark-user-data'))
+    // Simulate an exited parent so the helper doesn't wait for the test runner.
+    vi.stubGlobal('process', Object.create(process, {
+      execPath: { value: path.join(root, executable) },
+      pid: { value: 2147483647 }
+    }))
+  }
+
+  async function existingApp(): Promise<string> {
+    const root = path.join(temp, 'portable')
+    await mkdir(path.join(root, 'resources'), { recursive: true })
+    await mkdir(path.join(root, 'autumnmark-user-data'))
+    await writeFile(path.join(root, 'resources', 'app.asar'), 'old version')
+    usePortableApp(root, 'autumnmark-editor.exe')
+    return root
+  }
+
+  it('closes the staging helper before cleaning up an interrupted preparation', async() => {
+    const root = await existingApp()
+    const archivePath = path.join(temp, expectedArchive)
+    await writeFile(archivePath, content)
+    const controller = new AbortController()
+    const preparation = preparePortableInstall({ directory: temp, archivePath, checksum }, controller.signal)
+    const interrupted = expect(preparation).rejects.toMatchObject({ name: 'AbortError' })
+    await vi.waitFor(() => expect(getEventListeners(controller.signal, 'abort')).toHaveLength(1))
+    controller.abort()
+    await interrupted
+    expect(await readdir(root)).toEqual(['autumnmark-user-data', 'resources'])
+    expect(await readFile(archivePath)).toEqual(content)
+    expect(app.relaunch).not.toHaveBeenCalled()
+  }, 15_000)
+
+  it.each(['missing', 'changed'])('rejects a %s download before extraction and removes staging', async problem => {
+    const root = await existingApp()
+    const archivePath = path.join(temp, expectedArchive)
+    if (problem === 'changed') await writeFile(archivePath, 'changed contents')
+    const preparation = preparePortableInstall({ directory: temp, archivePath, checksum })
+    await expect(preparation).rejects.toBeInstanceOf(PortableArchiveInvalidError)
+    expect(await readdir(root)).toEqual(['autumnmark-user-data', 'resources'])
+    expect(app.relaunch).not.toHaveBeenCalled()
+  }, 15_000)
+
   it.each([
     { archiveExecutable: 'autumnmark-editor.exe', executable: 'autumnmark-editor.exe' },
     { archiveExecutable: 'autumnmark-editor.exe', executable: 'autumnmark.exe' },
@@ -76,46 +135,57 @@ describe.skipIf(process.platform !== 'win32')('portable Windows replacement', ()
     const root = path.join(temp, 'AutumnMark [便携版]')
     const userData = path.join(root, 'autumnmark-user-data')
     const documents = path.join(temp, 'documents')
+    const otherDocuments = path.join(temp, 'other-documents')
     const replacement = path.join(temp, 'replacement')
-    const workspace = path.join(root, '.autumnmark-update-fixture')
-    const script = path.join(workspace, 'update.ps1')
     const archive = path.join(temp, expectedArchive)
+    const oldFile = path.join(root, 'resources', 'old-runtime-file')
+    const lingeringProcess = executable === 'autumnmark-editor.exe'
     await Promise.all([
       mkdir(path.join(root, 'resources'), { recursive: true }),
       mkdir(userData, { recursive: true }),
       mkdir(documents),
-      mkdir(path.join(replacement, 'resources'), { recursive: true }),
-      mkdir(workspace, { recursive: true })
+      mkdir(otherDocuments),
+      mkdir(path.join(replacement, 'resources'), { recursive: true })
     ])
     await Promise.all([
       writeFile(path.join(root, 'resources', 'app.asar'), 'old version'),
-      writeFile(path.join(root, 'resources', 'old-runtime-file'), 'obsolete'),
-      writeFile(path.join(root, executable), 'old executable'),
+      writeFile(oldFile, 'obsolete'),
+      copyFile(path.join(windows, 'System32', 'ping.exe'), path.join(root, executable)),
       writeFile(path.join(root, 'notes.md'), 'portable document'),
       writeFile(path.join(documents, 'linked.md'), 'linked document'),
       symlink(documents, path.join(root, 'resources', 'linked-documents'), 'junction'),
+      writeFile(path.join(otherDocuments, 'other.md'), 'other document'),
+      symlink(otherDocuments, path.join(root, 'resources', 'other-link'), 'junction'),
       writeFile(path.join(userData, 'preferences.json'), '{}'),
       writeFile(path.join(replacement, 'resources', 'app.asar'), 'new version'),
-      copyFile(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'where.exe'), path.join(replacement, archiveExecutable)),
-      writeFile(script, updateScript),
-      writeFile(path.join(workspace, 'update.json'), JSON.stringify({
-        archive, executable, userData, parentPid: 2147483647, restartArgs: 'cmd.exe',
-        failureMessage: 'Update failed', title: 'AutumnMark'
-      }))
+      copyFile(path.join(windows, 'System32', 'where.exe'), path.join(replacement, archiveExecutable))
     ])
-    const windows = process.env.SystemRoot ?? 'C:\\Windows'
-    const powershell = path.join(windows, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+    await chmod(oldFile, 0o444)
     const options = { cwd: root, windowsHide: true, timeout: 15_000 }
     await exec(path.join(windows, 'System32', 'tar.exe'), ['-a', '-c', '-f', archive, '-C', replacement, archiveExecutable, 'resources'], options)
-    const args = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script]
-    await exec(powershell, args, options)
+    usePortableApp(root, executable)
+    const digest = createHash('sha256').update(await readFile(archive)).digest('hex')
+    const install = await preparePortableInstall({ directory: temp, archivePath: archive, checksum: digest })
+    vi.unstubAllGlobals()
+    expect(app.relaunch).not.toHaveBeenCalled()
     expect(await readFile(path.join(root, 'resources', 'app.asar'), 'utf8')).toBe('old version')
-    await exec(powershell, [...args, '-Apply'], options)
+    install.apply()
+    expect(app.relaunch).toHaveBeenCalledOnce()
+    const [{ execPath, args }] = app.relaunch.mock.calls[0]
+    expect(execPath).toBe(powershell)
+    expect(args.slice(-3)).toEqual(['-File', expect.stringMatching(/update\.ps1$/), '-Apply'])
+    const workspace = path.dirname(args[args.length - 2])
+    const config = JSON.parse(await readFile(path.join(workspace, 'update.json'), 'utf8'))
+    expect(config.restartArgs).toBe(`--user-data-dir "${await realpath(userData)}"`)
+    const child = lingeringProcess ? exec(path.join(root, executable), ['-n', '5', '127.0.0.1'], options) : undefined
+    await Promise.all([child, exec(execPath, args, { ...options, cwd: path.join(root, 'resources') })])
+    await expect(readdir(workspace)).rejects.toMatchObject({ code: 'ENOENT' })
     expect(await readFile(path.join(root, 'resources', 'app.asar'), 'utf8')).toBe('new version')
     expect(await readFile(path.join(root, executable))).toEqual(await readFile(path.join(replacement, archiveExecutable)))
     await expect(readFile(path.join(root, 'resources', 'old-runtime-file'))).rejects.toMatchObject({ code: 'ENOENT' })
     expect(await readFile(path.join(root, 'notes.md'), 'utf8')).toBe('portable document')
     expect(await readFile(path.join(documents, 'linked.md'), 'utf8')).toBe('linked document')
+    expect(await readFile(path.join(otherDocuments, 'other.md'), 'utf8')).toBe('other document')
     expect(await readFile(path.join(userData, 'preferences.json'), 'utf8')).toBe('{}')
   }, 30_000)
 })

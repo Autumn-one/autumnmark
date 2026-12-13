@@ -32,7 +32,7 @@ async function startStream(request: BufferedPdfRequest, definitions: string[]): 
   const { options, engineOptions } = request
   window.DIRNAME = options.documentPath ? window.path.dirname(options.documentPath) : ''
   const shell = new DOMParser().parseFromString(await exportStyledHTML(engineFor(engineOptions), '', options), 'text/html')
-  for (const item of shell.head.querySelectorAll('style, link, title')) document.head.append(document.adoptNode(item))
+  for (const item of shell.head.querySelectorAll('style, link')) document.head.append(document.adoptNode(item))
   document.body.className = shell.body.className
   document.body.replaceChildren(...[...shell.body.childNodes].map(node => document.adoptNode(node)))
   const direction = shell.documentElement.getAttribute('dir')

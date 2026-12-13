@@ -87,6 +87,7 @@ interface ExportPayload {
   type: string
   content?: string
   pageOptions?: PageOptions
+  pdfTitle?: string
   bufferedPdf?: BufferedPdfRequest
 }
 
@@ -1433,7 +1434,7 @@ export const useEditorStore = defineStore('editor', {
       )
     },
 
-    EXPORT({ type, content, pageOptions, bufferedPdf }: ExportPayload): void {
+    EXPORT({ type, content, pageOptions, pdfTitle, bufferedPdf }: ExportPayload): void {
       if (this.currentFile === null) return
 
       const { filename, pathname } = this.currentFile
@@ -1444,6 +1445,7 @@ export const useEditorStore = defineStore('editor', {
         filename,
         pathname,
         pageOptions: pageOptions ?? {},
+        ...(pdfTitle !== undefined ? { pdfTitle } : {}),
         bufferedPdf
       })
     },

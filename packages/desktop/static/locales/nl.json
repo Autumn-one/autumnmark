@@ -1,5 +1,9 @@
 {
   "largeFile": {
+    "saving": "Document opslaan…",
+    "refreshing": "Editor bijwerken…",
+    "refreshFailed": "De nieuwe versie kon niet worden geladen. Bewerken is gepauzeerd.",
+    "retry": "Opnieuw proberen",
     "closingAfterSave": "Dit venster sluit zodra het opslaan is voltooid.",
     "formattedCopyLimit": "Opgemaakt kopiëren is niet beschikbaar voor selecties buiten de huidige weergave. Gebruik Kopiëren of selecteer een kleiner bereik.",
     "statisticsUnavailable": "Statistieken voor het volledige document niet beschikbaar",
@@ -571,6 +575,8 @@
     "page": {
       "label": "Pagina",
       "pageTitle": "Paginatitel",
+      "pdfTitle": "PDF-titel",
+      "pdfTitleHint": "Laat leeg om de geëxporteerde bestandsnaam te gebruiken",
       "pageSize": "Paginaformaat:",
       "landscapeOrientation": "Liggende oriëntatie:",
       "pageMargin": "Paginamarge in mm:",

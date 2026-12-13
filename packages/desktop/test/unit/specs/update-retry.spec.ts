@@ -9,6 +9,7 @@ const { updater, portable, isUpdatable, quit, handle } = vi.hoisted(() => ({
   quit: vi.fn(),
   handle: vi.fn(),
   portable: {
+    invalidArchive: class PortableArchiveInvalidError extends Error {},
     isUpdatable: vi.fn(),
     check: vi.fn(),
     download: vi.fn(),
@@ -36,6 +37,7 @@ vi.mock('../../../src/main/utils/isUpdatable', () => ({
   isPortableUpdatable: portable.isUpdatable
 }))
 vi.mock('../../../src/main/portableUpdates', () => ({
+  PortableArchiveInvalidError: portable.invalidArchive,
   checkPortableUpdate: portable.check,
   downloadPortableUpdate: portable.download,
   preparePortableInstall: portable.prepare,
@@ -92,6 +94,7 @@ describe('desktop updates', () => {
 
   afterEach(() => {
     app.emit('will-quit', {} as Electron.Event)
+    app.removeAllListeners('will-quit')
     app.removeAllListeners('quit')
     vi.useRealTimers()
   })
@@ -221,7 +224,7 @@ describe('desktop updates', () => {
 
     ipcMain.emit('mt::update-install', { sender }, release.version)
     await vi.advanceTimersByTimeAsync(0)
-    expect(portable.prepare).toHaveBeenCalledWith(download)
+    expect(portable.prepare).toHaveBeenCalledWith(download, expect.any(AbortSignal))
     expect(quit).toHaveBeenCalledOnce()
     expect(apply).not.toHaveBeenCalled()
     ipcMain.emit('app-quit-canceled')
@@ -234,6 +237,117 @@ describe('desktop updates', () => {
     expect(apply).toHaveBeenCalledOnce()
     expect(portable.discard).toHaveBeenCalledWith(download.directory)
     expect(updater.quitAndInstall).not.toHaveBeenCalled()
+  })
+
+  describe('portable installation lifecycle', () => {
+    const version = '1.4.0'
+    const download = { directory: 'download', archivePath: 'download/portable.zip', checksum: 'sha256' }
+    const install = (): void => { ipcMain.emit('mt::update-install', { sender }, version) }
+    const prepared = { cancel: vi.fn(), apply: vi.fn() }
+    const delayedPreparation = () => new Promise(resolve => setTimeout(() => resolve(prepared), 50))
+
+    beforeEach(async() => {
+      portable.isUpdatable.mockReturnValue(true)
+      portable.check.mockResolvedValue({ version })
+      portable.download.mockResolvedValue(download)
+      portable.prepare.mockResolvedValue(prepared)
+      startAutomatic()
+      await vi.advanceTimersByTimeAsync(0)
+    })
+
+    it('redownloads the same release after losing the cached ZIP', async() => {
+      portable.prepare.mockRejectedValueOnce(new portable.invalidArchive())
+      install()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(portable.discard).toHaveBeenCalledWith(download.directory)
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'error', stage: 'download', version })
+      expect(quit).not.toHaveBeenCalled()
+
+      const replacement = { ...download, directory: 'new', archivePath: 'new/portable.zip' }
+      portable.download.mockResolvedValueOnce(replacement)
+      updates.checkUpdates(win)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(portable.download).toHaveBeenCalledTimes(2)
+      install()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(portable.prepare).toHaveBeenLastCalledWith(replacement, expect.any(AbortSignal))
+      expect(quit).toHaveBeenCalledOnce()
+    })
+
+    it('ignores a late background check and keeps the valid ZIP on an installation error', async() => {
+      portable.check.mockImplementationOnce(() => new Promise(resolve => {
+        setTimeout(() => resolve({ version: '1.5.0' }), 50)
+      }))
+      await vi.advanceTimersByTimeAsync(interval)
+      const signal = portable.check.mock.calls[1][1]
+      portable.prepare.mockRejectedValueOnce(new Error('No disk space'))
+      install()
+      expect(signal.aborted).toBe(true)
+      await vi.advanceTimersByTimeAsync(50)
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'error', stage: 'install', version })
+      expect(portable.discard).not.toHaveBeenCalled()
+      install()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(portable.download).toHaveBeenCalledOnce()
+      expect(portable.prepare).toHaveBeenCalledTimes(2)
+      expect(quit).toHaveBeenCalledOnce()
+    })
+
+    it('discards a canceled preparation even when it finishes after a retry', async() => {
+      const retry = { cancel: vi.fn(), apply: vi.fn() }
+      portable.prepare.mockImplementationOnce(delayedPreparation).mockResolvedValueOnce(retry)
+      install()
+      ipcMain.emit('app-quit-canceled')
+      expect(portable.prepare.mock.calls[0][1].aborted).toBe(true)
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version })
+      expect(quit).not.toHaveBeenCalled()
+      install()
+      await vi.advanceTimersByTimeAsync(50)
+      expect(quit).toHaveBeenCalledOnce()
+      expect(prepared.cancel).toHaveBeenCalledOnce()
+      expect(portable.discard).not.toHaveBeenCalled()
+      app.emit('quit', {} as Electron.Event, 0)
+      expect(prepared.apply).not.toHaveBeenCalled()
+      expect(retry.apply).toHaveBeenCalledOnce()
+    })
+
+    it('does not quit or drop a retryable download on a late failure after canceling', async() => {
+      portable.prepare.mockImplementationOnce(() => new Promise((_resolve, reject) => {
+        setTimeout(() => reject(new portable.invalidArchive()), 50)
+      }))
+      install()
+      ipcMain.emit('app-quit-canceled')
+      await vi.advanceTimersByTimeAsync(50)
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version })
+      expect(quit).not.toHaveBeenCalled()
+      expect(portable.discard).not.toHaveBeenCalled()
+    })
+
+    it('cancels staging and allows retry if Electron cannot initiate quit', async() => {
+      quit.mockImplementationOnce(() => { throw new Error('Quit failed') })
+      install()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(prepared.cancel).toHaveBeenCalledOnce()
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'error', stage: 'install', version })
+      app.emit('quit', {} as Electron.Event, 0)
+      expect(prepared.apply).not.toHaveBeenCalled()
+    })
+
+    it('waits for interrupted staging to finish before continuing a manual quit', async() => {
+      portable.prepare.mockImplementationOnce(delayedPreparation)
+      install()
+      const preventDefault = vi.fn()
+      app.emit('will-quit', { preventDefault } as unknown as Electron.Event)
+      expect(preventDefault).toHaveBeenCalledOnce()
+      expect(portable.prepare.mock.calls[0][1].aborted).toBe(true)
+      expect(quit).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(50)
+      expect(prepared.cancel).toHaveBeenCalledOnce()
+      expect(quit).toHaveBeenCalledOnce()
+      app.emit('quit', {} as Electron.Event, 0)
+      expect(prepared.apply).not.toHaveBeenCalled()
+      expect(portable.discard).toHaveBeenCalledWith(download.directory)
+    })
   })
 
   it('starts with the persisted automatic update preference and reacts to subsequent changes', async() => {

@@ -1,5 +1,9 @@
 {
   "largeFile": {
+    "saving": "Guardando el documento…",
+    "refreshing": "Actualizando el editor…",
+    "refreshFailed": "No se pudo cargar la nueva versión. La edición está en pausa.",
+    "retry": "Reintentar",
     "closingAfterSave": "La ventana se cerrará al terminar de guardar.",
     "formattedCopyLimit": "La copia con formato no está disponible para selecciones que sobrepasan la vista actual. Usa Copiar o selecciona un fragmento más pequeño.",
     "statisticsUnavailable": "Estadísticas del documento completo no disponibles",
@@ -571,6 +575,8 @@
     "page": {
       "label": "Página",
       "pageTitle": "El título de la página",
+      "pdfTitle": "Título del PDF",
+      "pdfTitleHint": "Dejar vacío para usar el nombre del archivo exportado",
       "pageSize": "Tamaño de página:",
       "landscapeOrientation": "Orientación horizontal:",
       "pageMargin": "Margen de página en mm:",

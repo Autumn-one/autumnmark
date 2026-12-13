@@ -316,6 +316,7 @@ export interface IpcSendChannels {
       filename: string
       pathname: string
       pageOptions: PageOptions
+      pdfTitle?: string
       bufferedPdf?: BufferedPdfRequest
     }
   ]

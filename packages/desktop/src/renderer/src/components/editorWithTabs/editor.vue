@@ -195,7 +195,7 @@ import { applyMarkdownEdits, type EditMarkdown } from '@shared/markdownEdits'
 import { LARGE_FILE_CLIPBOARD_LIMIT_MIB } from '@shared/largeFile'
 import type { IFileState } from '@shared/types/files'
 import type { RipgrepTextMatch } from '@shared/ripgrep'
-import { usesMarkdownViewport } from '@shared/types/files'
+import { usesMarkdownViewport, viewportEditingLocked } from '@shared/types/files'
 import { popupContextMenu, type ContextMenuItem } from '../../contextMenu/popupMenu'
 import { getDocumentLocationMenuItems } from '../../contextMenu/fileLocation'
 import {
@@ -371,7 +371,7 @@ const editorSearch = ref<InstanceType<typeof EditorSearch> | null>(null)
 const replacementProgress = shallowRef<BufferedReplacementProgress>()
 const documentSearch = shallowRef<DocumentSearchStatus>()
 const syncViewportEditingLock = (muya: Muya, file: IFileState | null) => {
-  const locked = !!file && usesMarkdownViewport(file) && (!!file.largeFileSaving || !!file.bufferedHistoryRebasing)
+  const locked = !!file && usesMarkdownViewport(file) && viewportEditingLocked(file)
   if (locked === muya.isEditingLocked) return
   // Chromium may move the caret when contenteditable changes on an ancestor.
   const selection = !muya.isReadOnly && muya.hasFocus() ? muya.getSelectionState() : null
@@ -485,11 +485,11 @@ watch(
 )
 watch(() => [
   currentFile.value?.id, currentFile.value?.readOnly,
-  currentFile.value?.largeFileSaving, currentFile.value?.bufferedHistoryRebasing
+  currentFile.value?.largeFileSaving, currentFile.value?.bufferedHistoryRebasing, currentFile.value?.bufferedViewportStatus
 ], () => {
   if (editor.value) syncViewportEditingLock(editor.value, currentFile.value)
   largeViewport.flushHistoryActions()
-})
+}, { flush: 'sync' })
 watch(() => currentFile.value?.largeFileSaving, saving => largeViewport.onSavingChange(!!saving))
 watch(() => tabs.value.map(file => file.id), ids => largeViewport.keepHistory(ids))
 watch(useDocumentSearch, enabled => {
@@ -664,6 +664,7 @@ defineExpose({
   seekLargeFile: (progress: number, continuingOpen = false, dragging = false) =>
     largeViewport.seek(progress, continuingOpen, dragging),
   finishLargeFileSeek: () => largeViewport.finishSeek(),
+  retryViewport: () => largeViewport.retryViewport(),
   scrollLargeFileSource: (position: LargeFileSourceScroll) => largeViewport.onSourceScroll(position),
   rememberLargeFileSelection: (revision: number, anchor: number, focus: number) =>
     largeViewport.rememberSourceSelection(revision, anchor, focus),
@@ -2073,6 +2074,7 @@ interface ExportOptions extends PdfCssOptions {
   footer?: unknown
   headerFooterStyled?: unknown
   htmlTitle?: string
+  pdfTitle?: string
   tocTitle?: string
   tocIncludeTopHeading?: boolean
   pageSize?: string
@@ -2085,7 +2087,7 @@ interface ExportOptions extends PdfCssOptions {
 const handleExport = async (options: unknown) => {
   if (props.suspended) return
   const opts = options as ExportOptions
-  const { type, headerFooterStyled, htmlTitle } = opts
+  const { type, headerFooterStyled, htmlTitle, pdfTitle } = opts
 
   if (!/^pdf|print|styledHtml$/.test(type)) {
     throw new Error(`Invalid type to export: "${type}".`)
@@ -2110,7 +2112,7 @@ const handleExport = async (options: unknown) => {
       sequenceTheme, plantumlServer, mermaidTheme, vegaTheme, fontSize, lineHeight, editorFontFamily, codeFontSize
     } = muya.options
     editorStore.EXPORT({
-      type, pageOptions: { pageSize, pageSizeWidth, pageSizeHeight, isLandscape },
+      type, pageOptions: { pageSize, pageSizeWidth, pageSizeHeight, isLandscape }, pdfTitle,
       bufferedPdf: {
         documentId: file.id, draft,
         options: {
@@ -2213,7 +2215,7 @@ const handleExport = async (options: unknown) => {
           headerFooterStyled: headerFooterStyled as boolean | undefined,
           dir: props.textDirection
         })
-        editorStore.EXPORT({ type, pageOptions, content: html })
+        editorStore.EXPORT({ type, pageOptions, content: html, pdfTitle })
       } catch (err) {
         log.error('Failed to export document:', err)
         notice.notify({

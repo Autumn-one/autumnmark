@@ -1,3 +1,10 @@
+## AutumnMark 0.30.6
+
+- Set a custom **PDF title** in the export dialog. Leave it blank to use the exported filename without the PDF extension. The title resets for each export and no longer defaults to “AutumnMark PDF”. [#45](https://github.com/Autumn-one/autumnmark/issues/45)
+- Save text changes faster in large notes with embedded AM3 images, including edits to list items, headings, table cells and paragraphs near links or inline code. AutumnMark preserves unchanged image data and uses the full save process when an edit could change the document structure.
+- See when a large note is saving or refreshing. Editing pauses until the saved content is ready in the visual, source or split view, so new input cannot land on an outdated page. If the refresh fails, choose **Retry** to resume editing.
+- Fix Windows portable update detection and restart. AutumnMark now rechecks the downloaded ZIP before installation, requests a fresh download if the archive changed or disappeared, and waits for lingering app processes to release files. Canceling an update during preparation now stops the helper and cleans up its files.
+
 ## AutumnMark 0.30.5
 
 - Save text edits faster in very large notes with embedded AM3 images. For ordinary paragraph edits, AutumnMark now copies unchanged image data directly and updates image positions as it writes. Edits that could change how Markdown interprets an image still use the full save process.

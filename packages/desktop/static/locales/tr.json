@@ -1,5 +1,9 @@
 {
   "largeFile": {
+    "saving": "Belge kaydediliyor…",
+    "refreshing": "Düzenleyici güncelleniyor…",
+    "refreshFailed": "Yeni sürüm yüklenemedi. Düzenleme duraklatıldı.",
+    "retry": "Yeniden dene",
     "closingAfterSave": "Kaydetme tamamlandığında bu pencere kapanacak.",
     "formattedCopyLimit": "Geçerli görünümü aşan seçimlerde biçimli kopyalama kullanılamaz. Kopyala komutunu kullanın veya daha küçük bir aralık seçin.",
     "statisticsUnavailable": "Belgenin tamamı için istatistikler kullanılamıyor",
@@ -571,6 +575,8 @@
     "page": {
       "label": "Sayfa",
       "pageTitle": "Sayfa başlığı",
+      "pdfTitle": "PDF başlığı",
+      "pdfTitleHint": "Dışa aktarılan dosya adını kullanmak için boş bırakın",
       "pageSize": "Sayfa boyutu:",
       "landscapeOrientation": "Yatay yönlendirme:",
       "pageMargin": "mm cinsinden sayfa kenar boşluğu:",

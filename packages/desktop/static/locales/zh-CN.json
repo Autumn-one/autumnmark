@@ -1,5 +1,9 @@
 {
   "largeFile": {
+    "saving": "正在保存文档…",
+    "refreshing": "正在更新编辑区…",
+    "refreshFailed": "无法加载最新内容，已暂停编辑。",
+    "retry": "重试",
     "closingAfterSave": "正在保存文档，保存成功后将自动关闭窗口。",
     "formattedCopyLimit": "跨页选区暂不支持带格式复制。请使用普通复制或缩小选区。",
     "statisticsUnavailable": "全文未统计",
@@ -671,6 +675,8 @@
     "page": {
       "label": "页面",
       "pageTitle": "页面标题",
+      "pdfTitle": "PDF 标题",
+      "pdfTitleHint": "留空时使用导出的文件名",
       "pageSize": "页面大小：",
       "landscapeOrientation": "横向方向：",
       "pageMargin": "页面边距（毫米）：",

@@ -1,5 +1,9 @@
 {
   "largeFile": {
+    "saving": "Enregistrement du document…",
+    "refreshing": "Mise à jour de l’éditeur…",
+    "refreshFailed": "Impossible de charger la nouvelle version. La modification est suspendue.",
+    "retry": "Réessayer",
     "closingAfterSave": "Cette fenêtre se fermera à la fin de l’enregistrement.",
     "formattedCopyLimit": "La copie mise en forme est indisponible pour une sélection qui dépasse la vue actuelle. Utilisez Copier ou sélectionnez un passage plus court.",
     "statisticsUnavailable": "Statistiques du document entier indisponibles",
@@ -571,6 +575,8 @@
     "page": {
       "label": "Page",
       "pageTitle": "Titre de la page",
+      "pdfTitle": "Titre du PDF",
+      "pdfTitleHint": "Laisser vide pour utiliser le nom du fichier exporté",
       "pageSize": "Taille de la page :",
       "landscapeOrientation": "Orientation paysage :",
       "pageMargin": "Marge de page (mm) :",

@@ -45,7 +45,7 @@ import { findDocumentImages, findEmbeddedDrawings, getMarkdownOutline, headingLi
 import { getMarkdownToStateOptions } from '@muyajs/core/state/markdownToState'
 import { storeToRefs } from 'pinia'
 import type * as CodeMirror from '@/codeMirror'
-import { usesMarkdownViewport } from '@shared/types/files'
+import { usesMarkdownViewport, viewportEditingLocked } from '@shared/types/files'
 import type { LargeFileSourceAnchor, LargeFileSourceScroll, LargeFileSourceWindow } from './largeFileViewport'
 import codeMirror, { setCursorAtFirstLine, setTextDirection } from '../../codeMirror'
 import { embeddedImageDestination, findPastedImageSources, getClipboardImageFile, imageDocumentMarkdown, standaloneImageSource, imageToMarkdown } from '@muyajs/core'
@@ -1150,7 +1150,7 @@ const handleCodeMirrorScroll = (): void => {
 function sourceReadOnly() {
   const tab = currentTab.value
   return !!tab?.readOnly || (!!tab && usesMarkdownViewport(tab) &&
-    (loadedLargeFile?.documentId !== tab.id || !!tab.largeFileSaving || !!tab.bufferedHistoryRebasing))
+    (loadedLargeFile?.documentId !== tab.id || loadedLargeFile.version !== tab.largeFileVersion || viewportEditingLocked(tab)))
 }
 
 function focusBufferedWindow(view: LargeFileSourceWindow): void {
@@ -1202,18 +1202,20 @@ function restoreLargeFileScroll(cm: CodeMirror.Editor, view: LargeFileSourceWind
 
 function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
   const cm = editor.value
-  if (!cm || !view || view.documentId !== currentTab.value?.id) return
+  if (!cm || !view || view.documentId !== currentTab.value?.id || view.version !== currentTab.value.largeFileVersion) return
   if (view.documentId !== tabId.value) prepareTabSwitch()
   applyingDiskText = true
   try {
     tabId.value = view.documentId
     const sameText = loadedLargeFile?.documentId === view.documentId && cm.getValue() === view.markdown
-    const sameWindow = sameText && loadedLargeFile?.revision === view.revision && loadedLargeFile.markdown === view.markdown
+    const sameWindow = sameText && loadedLargeFile?.revision === view.revision && loadedLargeFile.version === view.version &&
+      loadedLargeFile.markdown === view.markdown
     if (!sameText) sourceQuickInsert?.close()
     loadedLargeFile = view
     followBufferedEnd = view.end
     if (sameWindow && !view.scrolling && !view.focus && !view.selection) {
       restoreLargeFileScroll(cm, view, true)
+      view.installed?.()
       return
     }
     cm.operation(() => {
@@ -1227,6 +1229,7 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
       if (view.selection) selectBufferedRange(view.selection.start, view.selection.end)
     })
     restoreLargeFileScroll(cm, view, false)
+    view.installed?.()
   } finally {
     applyingDiskText = false
   }
@@ -1242,10 +1245,11 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
 
 watch(() => props.largeFileWindow, applyLargeFileWindow, { flush: 'post' })
 watch(() => [
-  currentTab.value?.id, currentTab.value?.readOnly, currentTab.value?.largeFileSaving, currentTab.value?.bufferedHistoryRebasing
+  currentTab.value?.id, currentTab.value?.readOnly, currentTab.value?.largeFileVersion, currentTab.value?.largeFileSaving,
+  currentTab.value?.bufferedHistoryRebasing, currentTab.value?.bufferedViewportStatus
 ], () => {
   editor.value?.setOption('readOnly', sourceReadOnly())
-})
+}, { flush: 'sync' })
 watch([formatToolbarTarget, () => preferencesStore.editorLayout], ([cm, layout]) => {
   if (!cm || layout !== 'split') sourceQuickInsert?.close()
 })

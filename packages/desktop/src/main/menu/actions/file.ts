@@ -26,7 +26,13 @@ import { normalizeAndResolvePath, resolveLocalLinkTarget, writeFile, writeFileCh
 import { portableHtmlImages } from '../../filesystem/imageStream'
 import { diskImageReferences } from '@shared/diskImage'
 import { diskVideoReferences } from '@shared/diskVideo'
-import { BufferedPdfLimitError, renderBufferedPDF, renderExportPDF, type BufferedPdfSource } from '../../filesystem/pdfExport'
+import {
+  BufferedPdfLimitError,
+  renderBufferedPDF,
+  renderExportPDF,
+  resolvePdfTitle,
+  type BufferedPdfSource
+} from '../../filesystem/pdfExport'
 import { LARGE_FILE_PDF_LIMIT_GIB, LARGE_FILE_PDF_MAX_BYTES } from '@shared/largeFile'
 import type { BufferedPdfRequest } from '@shared/types/pdfExport'
 
@@ -103,6 +109,7 @@ interface ExportPayload {
   content?: string
   pathname?: string
   title?: string
+  pdfTitle?: string
   pageOptions?: PageOptions
   bufferedPdf?: BufferedPdfRequest
 }
@@ -112,7 +119,7 @@ const sanitizeFilename = (name?: string): string =>
   (name || '').replace(/[/\\:*?"<>|]/g, '-').trim() || 'Untitled'
 
 const handleResponseForExport = async(e: IpcMainEvent, payload: ExportPayload): Promise<void> => {
-  const { type, content, title, pageOptions, bufferedPdf } = payload
+  const { type, content, title, pdfTitle, pageOptions, bufferedPdf } = payload
   const win = BrowserWindow.fromWebContents(e.sender)
   if (!win) {
     return
@@ -153,9 +160,10 @@ const handleResponseForExport = async(e: IpcMainEvent, payload: ExportPayload): 
           generateDocumentOutline: true
         }
         Object.assign(options, getPdfPageOptions(pageOptions))
+        const resolvedPdfTitle = resolvePdfTitle(filePath, pdfTitle, nakedFilename)
         const data = buffer && bufferedPdf ? await renderBufferedPDF(buffer.text, {
           ...bufferedPdf, options: { ...bufferedPdf.options, documentPath: buffer.pathname }
-        }, options) : content ? await renderExportPDF(content, options) : await win.webContents.printToPDF(options)
+        }, options, resolvedPdfTitle) : content ? await renderExportPDF(content, options, resolvedPdfTitle) : await win.webContents.printToPDF(options)
         removePrintServiceFromWindow(win)
         await writeFile(filePath, data, extension, 'binary')
       } else {

@@ -654,6 +654,7 @@ class WindowSession {
     file.isSaved = true
     file.largeFileEdits = ''
     file.bufferedSaveProjection = undefined
+    if (file.largeFileVersion !== document.content.baseline.fileVersion) file.bufferedViewportStatus = 'loading'
     file.largeFileVersion = document.content.baseline.fileVersion
     file.largeFileSizeBytes = document.content.baseline.sizeBytes
   }
@@ -696,6 +697,7 @@ class WindowSession {
       if (buffered) {
         // The synchronous mount watcher makes the editor inert if both buffer flags are absent, even briefly.
         file.bufferedMemory = true
+        file.bufferedViewportStatus = undefined
         documentVideos(file.id).pageBacked = false
         file.largeFileEdits = undefined
         if (keepPages) {
@@ -729,6 +731,8 @@ class WindowSession {
       file.largeFileEdits = ''
       if (changedVersion) {
         file.bufferedSaveProjection = result.bufferProjection
+        // A background tab has no mounted viewport until it is selected again.
+        file.bufferedViewportStatus = 'loading'
         file.largeFileVersion = disk.baseline.fileVersion
         bus.emit('buffered-file-saved', file)
       }

@@ -783,7 +783,7 @@ async function* patchedBlocks(
 }
 
 // At most one prior block is still being written when the consumer requests another.
-async function* spliceBlocks(file: FileHandle, source: LargeFileSource, patches: AsyncIterable<BytePatch> | BytePatch[]) {
+async function* spliceBlocks(file: FileHandle, source: LargeFileSource, patches: AsyncIterable<BytePatch>) {
   const blockSize = Math.min(2 * ioChunkBytes, sourceSize(source))
   const buffers: Buffer[] = []
   let next = 0
@@ -1098,12 +1098,33 @@ export async function writeLargeFile(
   return { baseline, projection, expandedVideos }
 }
 
+// Each nearby group was classified against the combined edited text. Keep intervening
+// bytes from disk, even if the editor represents a small AM3 record by a longer marker.
+async function* compactPatches(file: FileHandle, patches: BytePatch[]) {
+  for (let i = 0; i < patches.length; i++) {
+    const { startByte, encoded } = patches[i]
+    const parts = [encoded]
+    let endByte = patches[i].endByte
+    while (i + 1 < patches.length) {
+      const next = patches[i + 1]
+      const gap = next.startByte - endByte
+      if (gap >= 256 * 2) break
+      if (gap < 0) throw new Error('Overlapping image document edits.')
+      if (gap) parts.push(await read(file, endByte, gap))
+      parts.push(next.encoded)
+      endByte = next.endByte
+      i++
+    }
+    yield { startByte, endByte, encoded: parts.length === 1 ? encoded : Buffer.concat(parts) }
+  }
+}
+
 export async function writeCompactText({ source, media, patches, projection }: CompactTextSave) {
   const physical = { ...source, media: undefined }
   async function* chunks() {
     const file = await openSource(physical)
     try {
-      yield* spliceBlocks(file, physical, patches)
+      yield* spliceBlocks(file, physical, compactPatches(file, patches))
       await verify(file, physical)
     } finally {
       await file.close()

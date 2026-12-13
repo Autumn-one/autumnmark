@@ -10,6 +10,7 @@ import {
   checkPortableUpdate,
   discardPortableFiles,
   downloadPortableUpdate,
+  PortableArchiveInvalidError,
   preparePortableInstall,
   type PortableDownload
 } from './portableUpdates'
@@ -38,6 +39,8 @@ let pendingDialog: WebContents | 'any' | undefined
 let timer: ReturnType<typeof setInterval> | undefined
 let readyVersion: string | undefined
 let portableDownload: PortableDownload | undefined
+// A canceled helper can still be closing its files when the user retries.
+const preparations = new Map<AbortController, ReturnType<typeof preparePortableInstall>>()
 let pendingPortableInstall: Awaited<ReturnType<typeof preparePortableInstall>> | undefined
 
 autoUpdater.allowPrerelease = false
@@ -104,10 +107,37 @@ const reportInstallError = (error: unknown): void => {
 // Platform installers can report launch errors after quitAndInstall returns.
 autoUpdater.on('error', reportInstallError)
 
-const installPortableUpdate = async(): Promise<void> => {
+const abortPreparations = (): void => {
+  for (const controller of preparations.keys()) controller.abort()
+}
+
+const installPortableUpdate = async(version: string): Promise<void> => {
+  const controller = new AbortController()
   try {
     if (!portableDownload) throw new Error('No portable update has been downloaded')
-    pendingPortableInstall = await preparePortableInstall(portableDownload)
+    const preparation = preparePortableInstall(portableDownload, controller.signal)
+    preparations.set(controller, preparation)
+    const install = await preparation
+    if (controller.signal.aborted) {
+      install.cancel()
+      return
+    }
+    pendingPortableInstall = install
+  } catch (error) {
+    if (controller.signal.aborted) return
+    if (error instanceof PortableArchiveInvalidError && portableDownload) {
+      discardPortableFiles(portableDownload.directory)
+      portableDownload = undefined
+      readyVersion = undefined
+      publish({ phase: 'error', stage: 'download', version }, false)
+    } else {
+      reportInstallError(error)
+    }
+    return
+  } finally {
+    preparations.delete(controller)
+  }
+  try {
     app.quit()
   } catch (error) {
     pendingPortableInstall?.cancel()
@@ -117,8 +147,9 @@ const installPortableUpdate = async(): Promise<void> => {
 }
 
 ipcMain.on('app-quit-canceled', () => {
-  if (!pendingPortableInstall || state.phase !== 'installing') return
-  pendingPortableInstall.cancel()
+  if (state.phase !== 'installing' || (!pendingPortableInstall && !preparations.size)) return
+  abortPreparations()
+  pendingPortableInstall?.cancel()
   pendingPortableInstall = undefined
   publish(readyState(state.version))
 })
@@ -128,7 +159,9 @@ ipcMain.on('mt::update-install', (_event, version: string) => {
   if (!version || state.version !== version) return
   publish({ phase: 'installing', version }, false)
   if (isPortableUpdatable()) {
-    void installPortableUpdate()
+    queuedManualCheck = undefined
+    activeCheck?.controller.abort()
+    void installPortableUpdate(version)
     return
   }
   try {
@@ -298,7 +331,18 @@ export const startAutomaticUpdateChecks = (getWindow: GetWindow, preferences: Up
     activeCheck?.controller.abort()
   })
   if (isPortableUpdatable()) {
+    let waitingForCleanup = false
+    const waitForPreparations = (event: Electron.Event): void => {
+      if (!preparations.size) return
+      event.preventDefault()
+      if (waitingForCleanup) return
+      waitingForCleanup = true
+      abortPreparations()
+      void Promise.allSettled(preparations.values()).then(() => app.quit())
+    }
+    app.on('will-quit', waitForPreparations)
     app.once('quit', () => {
+      app.off('will-quit', waitForPreparations)
       pendingPortableInstall?.apply()
       if (portableDownload) discardPortableFiles(portableDownload.directory)
     })
