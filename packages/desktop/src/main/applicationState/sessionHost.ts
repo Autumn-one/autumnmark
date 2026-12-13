@@ -21,6 +21,7 @@ import {
   archiveBufferedRangeEdit, archiveBufferedSourceEdits, archiveMayContainMedia, bufferedDraftSnapshot, readArchivedBuffer, largeFileBaseline, type PagedMedia
 } from '../filesystem/largeFile'
 import { prepareCompactTextSave } from '../filesystem/compactTextSave'
+import { CompactSavePreparation } from '../filesystem/compactSavePreparation'
 import { imageFileVersion, matchesImageWrite, maxProjectedUnits } from '../filesystem/imageStream'
 import type { FileWatchChange } from '../filesystem/watcher'
 import { t } from '../i18n'
@@ -127,6 +128,7 @@ export class SessionHost {
   private readonly _untitledNumbers = new Map<string, number>()
   private readonly _largeSearches = new Map<string, { owner: number; controller: AbortController }>()
   private readonly _pagedMedia = new Map<string, { version: string; media: PagedMedia }>()
+  private readonly _savePreparation = new CompactSavePreparation()
   private readonly _imageSources = new Map<string, { owner: number; id: string; controller: AbortController }>()
   private readonly _searchProjectionRequests = new Map<string, {
     owner: number; documentId: string; id: string; controller: AbortController
@@ -157,6 +159,7 @@ export class SessionHost {
       checkpoint: (id, transactionId) => this._requestCheckpoint(id, transactionId, true),
       commit: (snapshots, windowId) => this._owner().closeWindows(snapshots, windowId),
       destroy: async(id) => {
+        await this._savePreparation.cancel(id)
         const editor = this._editors.get(id)
         if (!editor) return
         if (editor.id !== null) this._accessor.menu.removeWindowMenu(editor.id)
@@ -262,6 +265,7 @@ export class SessionHost {
   }
 
   private _setPagedMedia(id: string, version: string, media?: PagedMedia) {
+    void this._savePreparation.cancel(undefined, id)
     if (media) this._pagedMedia.set(id, { version, media })
     else this._pagedMedia.delete(id)
   }
@@ -1192,6 +1196,7 @@ export class SessionHost {
   rendererGone(editor: EditorWindow): void {
     const id = editor.sessionStateId
     if (!id) return
+    void this._savePreparation.cancel(id)
     this._readyRenderers.delete(id)
     const pending = this._waiting.get(id)
     if (pending) {
@@ -1266,6 +1271,22 @@ export class SessionHost {
   private _archiveDirectory(documentId: string): string {
     const key = createHash('sha256').update(documentId).digest('hex')
     return path.join(app.getPath('userData'), 'buffered-edit-history', key)
+  }
+
+  private _prepareLargeSave(windowId: string, request: WindowCheckpointRequest) {
+    for (const { documentId, markdown } of request.dirtyContents) {
+      if (!this._pagedMedia.has(documentId)) continue
+      void this._savePreparation.cancel(windowId, documentId)
+      if (documentId !== request.activeDocumentId || !markdown) continue
+      const owner = this._owner()
+      const document = owner.getDocument(documentId)
+      const baseline = owner.getDocumentBaseline(documentId)
+      if (!document.largeFile || document.readOnly || document.resource.kind !== 'file' || !baseline?.exists ||
+        !baseline.fileVersion || document.saveFormat.adjustLineEndingOnSave || document.saveFormat.encoding.encoding !== 'utf16le' ||
+        owner.hasPendingSave(documentId)) continue
+      const source = this._largeFileSource(document, baseline)
+      this._savePreparation.schedule(windowId, documentId, source, markdown)
+    }
   }
 
   private _editJournal(documentId: string, token: string): string {
@@ -1503,6 +1524,7 @@ export class SessionHost {
           applyProjection(await loadMarkdownFile(destination, capture.snapshot.saveFormat.lineEnding, true, 2, false, true))
         }
         const written = await documentWrites.write(sender.id, documentId, epoch, async() => {
+          if (conversion || saveAs) await this._savePreparation.cancel(windowId, documentId)
           if (conversion) {
             await conversion.write()
             savedFormat = { ...savedFormat, encoding: conversion.encoding }
@@ -1520,7 +1542,8 @@ export class SessionHost {
               if (input.media && !saveAs && !snapshot && !requestedLineEnding && input.pathname === destination) {
                 const plan = await prepareCompactTextSave(input, capture.markdown)
                 if (plan) {
-                  const { baseline, media, projection } = await writeCompactText(plan)
+                  const prepared = await this._savePreparation.take(documentId, plan)
+                  const { baseline, media, projection } = await writeCompactText(plan, prepared)
                   this._setPagedMedia(documentId, baseline.fileVersion, media)
                   const entry = this._markdownContexts.get(documentId)
                   if (entry?.syntax.matches(input)) {
@@ -1533,6 +1556,7 @@ export class SessionHost {
                   return true
                 }
               }
+              await this._savePreparation.cancel(windowId, documentId)
               const verifyTarget = snapshot ? async() => {
                 const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
                 if (!matches)
@@ -1779,6 +1803,7 @@ export class SessionHost {
       async() => {
         if (affected.some(({ document }) => this._owner().hasPendingSave(document.id)))
           throw new Error('Cannot move a document while saving')
+        await this._savePreparation.cancel(windowId)
         const oldPaths = affected.flatMap(({ document }) => document.resource.kind === 'file'
           ? [document.resource.location.path, document.resource.location.canonicalPath]
           : [])
@@ -1888,6 +1913,7 @@ export class SessionHost {
     )
     for (const document of documents) {
       this._cancelImageSource(document.id)
+      await this._savePreparation.cancel(windowId, document.id)
       this._pagedMedia.delete(document.id)
       if (document.largeFile) {
         this._cancelLargeSearch(document.id)
@@ -2459,6 +2485,7 @@ export class SessionHost {
         const id = editor.sessionStateId!
         const result = await this._owner().checkpoint(id, request)
         if (result.status === 'persisted') {
+          if (!request.closeTransactionId) this._prepareLargeSave(id, request)
           if (
             request.previewDocumentId &&
             this._owner()

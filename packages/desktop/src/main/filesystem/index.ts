@@ -154,10 +154,10 @@ async function* chunksWithinSpace(chunks: AsyncIterable<Uint8Array>, available: 
   }
 }
 
-async function writeChunk(file: FileHandle, bytes: Uint8Array) {
+export async function writeChunk(file: FileHandle, bytes: Uint8Array, position?: number) {
   let offset = 0
   while (offset < bytes.byteLength) {
-    const { bytesWritten } = await file.write(bytes, offset, bytes.byteLength - offset)
+    const { bytesWritten } = await file.write(bytes, offset, bytes.byteLength - offset, position === undefined ? null : position + offset)
     if (!bytesWritten) throw new Error('Could not finish writing the document')
     offset += bytesWritten
   }
@@ -165,13 +165,13 @@ async function writeChunk(file: FileHandle, bytes: Uint8Array) {
 
 // Read and hash the next block while the OS writes the previous one. The producer
 // must keep two consecutive blocks alive, including when a write is short.
-async function writeHashedChunks(file: FileHandle, chunks: AsyncIterable<Uint8Array>, digest: Hash) {
+async function writeHashedChunks(file: FileHandle, chunks: AsyncIterable<Uint8Array>, digest: Hash, withheld?: ReadonlySet<Uint8Array>) {
   let pending: Promise<void> | undefined
   try {
     for await (const bytes of chunks) {
       digest.update(bytes)
       await pending
-      pending = writeChunk(file, bytes)
+      pending = writeChunk(file, withheld?.has(bytes) ? Buffer.alloc(bytes.byteLength) : bytes)
       // Observe failures immediately even if reading the next block stalls.
       void pending.catch(() => {})
     }
@@ -180,9 +180,30 @@ async function writeHashedChunks(file: FileHandle, chunks: AsyncIterable<Uint8Ar
   }
 }
 
+interface ChunkOptions {
+  minimumBytes?: number
+  reserveBytes?: number
+  digest?: Hash
+  staged?: (info: BigIntStats) => void
+}
+
 export async function writeFileChunks(
   pathname: string, chunks: AsyncIterable<Uint8Array>, beforeReplace?: (temporary: string) => Promise<void>, mode?: number,
-  options?: { minimumBytes?: number; reserveBytes?: number; digest?: Hash; staged?: (info: BigIntStats) => void }
+  options?: ChunkOptions
+) {
+  const staged = await stageFileChunks(pathname, chunks, mode, options)
+  try {
+    await staged.replace(beforeReplace)
+  } finally {
+    await staged.discard()
+  }
+}
+
+/** The caller owns the temporary file until replace or discard. Withheld edits count
+ * towards the final digest, but their bytes stay in memory until the user saves. */
+export async function stageFileChunks(
+  pathname: string, chunks: AsyncIterable<Uint8Array>, mode?: number,
+  options?: ChunkOptions & { withheld?: ReadonlySet<Uint8Array> }
 ) {
   let target = pathname
   try {
@@ -199,9 +220,10 @@ export async function writeFileChunks(
   })
   const temporary = path.join(dir, '.' + randomUUID() + '.tmp')
   const file = await open(temporary, 'wx', previous?.mode ?? mode)
+  const discard = () => rm(temporary, { force: true })
   try {
     const input = available === undefined ? chunks : chunksWithinSpace(chunks, available)
-    if (options?.digest) await writeHashedChunks(file, input, options.digest)
+    if (options?.digest) await writeHashedChunks(file, input, options.digest, options.withheld)
     else await file.writeFile(input)
     if (previous) {
       const current = await file.stat()
@@ -213,18 +235,20 @@ export async function writeFileChunks(
     await file.sync()
     await file.close()
     if (options?.staged) options.staged(await stat(temporary, { bigint: true }))
-    await retryAtomicSave(async() => {
-      await beforeReplace?.(temporary)
-      await rename(temporary, target)
-    })
+    return {
+      target, temporary, discard,
+      replace: (beforeReplace?: (temporary: string) => Promise<void>) => retryAtomicSave(async() => {
+        await beforeReplace?.(temporary)
+        await rename(temporary, target)
+      })
+    }
   } catch (error) {
+    await file.close()
+    await discard()
     const { code } = error as NodeJS.ErrnoException
     if (options?.minimumBytes !== undefined && (code === 'ENOSPC' || code === 'EDQUOT'))
       throw new DocumentFileError(t('largeFile.diskSpace'), { cause: error })
     throw error
-  } finally {
-    await file.close()
-    await rm(temporary, { force: true })
   }
 }
 

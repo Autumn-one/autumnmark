@@ -782,20 +782,32 @@ async function* patchedBlocks(
   yield* spliceBlocks(file, source, pages())
 }
 
-// At most one prior block is still being written when the consumer requests another.
-async function* spliceBlocks(file: FileHandle, source: LargeFileSource, patches: AsyncIterable<BytePatch>) {
+// Three slots keep the next read, the current hash and the previous write independent.
+async function* spliceBlocks(file: FileHandle, source: LargeFileSource, patches: AsyncIterable<BytePatch> | Iterable<BytePatch>) {
   const blockSize = Math.min(2 * ioChunkBytes, sourceSize(source))
   const buffers: Buffer[] = []
   let next = 0
   let position = 0
+  function readBlock(end: number) {
+    const size = Math.min(blockSize, end - position)
+    if (!buffers[next]) buffers[next] = Buffer.allocUnsafe(blockSize)
+    const block = buffers[next]
+    next = (next + 1) % 3
+    const pending = readRange(file, source, position, size, block.subarray(0, size))
+    position += size
+    void pending.catch(() => {})
+    return pending
+  }
   async function* unchanged(end: number) {
-    while (position < end) {
-      const size = Math.min(blockSize, end - position)
-      if (!buffers[next]) buffers[next] = Buffer.allocUnsafe(blockSize)
-      const block = buffers[next]
-      next = 1 - next
-      yield await readRange(file, source, position, size, block.subarray(0, size))
-      position += size
+    let pending = position < end ? readBlock(end) : undefined
+    try {
+      while (pending) {
+        const block = await pending
+        pending = position < end ? readBlock(end) : undefined
+        yield block
+      }
+    } finally {
+      await pending
     }
   }
   for await (const { startByte, endByte, encoded } of patches) {
@@ -1119,19 +1131,40 @@ async function* compactPatches(file: FileHandle, patches: BytePatch[]) {
   }
 }
 
-export async function writeCompactText({ source, media, patches, projection }: CompactTextSave) {
+export async function* compactTextChunks({ source, patches }: CompactTextSave, signal?: AbortSignal) {
   const physical = { ...source, media: undefined }
-  async function* chunks() {
-    const file = await openSource(physical)
-    try {
-      yield* spliceBlocks(file, physical, compactPatches(file, patches))
-      await verify(file, physical)
-    } finally {
-      await file.close()
+  const file = await openSource(physical)
+  try {
+    // Idle preparation needs one separate buffer per withheld edit.
+    const changes = signal ? patches : compactPatches(file, patches)
+    for await (const chunk of spliceBlocks(file, physical, changes)) {
+      signal?.throwIfAborted()
+      yield chunk
     }
+    await verify(file, physical)
+  } finally {
+    await file.close()
   }
-  const size = source.baseline.sizeBytes + (media.size - sourceSize(source))
-  const baseline = await commitLargeFile(physical, source.pathname, chunks(), size)
+}
+
+export function compactTextSize({ source, media }: CompactTextSave) {
+  return source.baseline.sizeBytes + (media.size - sourceSize(source))
+}
+
+export interface PreparedCompactWrite {
+  publish(verify: () => Promise<void>): Promise<string>
+  discard(): Promise<void>
+}
+
+export async function writeCompactText(plan: CompactTextSave, prepared?: PreparedCompactWrite) {
+  const { source, media, projection } = plan
+  const size = compactTextSize(plan)
+  let baseline: LargeFileBaseline
+  try {
+    baseline = await commitLargeFile(source, source.pathname, compactTextChunks(plan), size, undefined, prepared)
+  } finally {
+    await prepared?.discard()
+  }
   if (baseline.sizeBytes !== size) throw new Error('The file changed on disk during save.')
   const count = pageCount(source)
   const savedCount = pageCount({ ...source, media, baseline })
@@ -1141,7 +1174,8 @@ export async function writeCompactText({ source, media, patches, projection }: C
 }
 
 async function commitLargeFile(
-  source: LargeFileSource, destination: string, input: AsyncIterable<Buffer>, minimumBytes: number, verifyTarget?: () => Promise<void>
+  source: LargeFileSource, destination: string, input: AsyncIterable<Buffer>, minimumBytes: number, verifyTarget?: () => Promise<void>,
+  prepared?: PreparedCompactWrite
 ) {
   const canonical = await realpath(destination).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== 'ENOENT') throw error
@@ -1151,18 +1185,25 @@ async function commitLargeFile(
   if (writing.has(key)) throw new Error('Another save is updating this file.')
   writing.add(key)
   try {
-    const digest = createHash('sha256')
+    let sha256 = ''
+    const verifySource = async() => {
+      await verifyTarget?.()
+      const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
+      if (!matches) throw new Error('The file changed on disk. The edited copy was not written.')
+    }
     await writePreservingHardlinks(destination, async target => {
+      if (prepared && target === destination) {
+        sha256 = await prepared.publish(verifySource)
+        return
+      }
+      await prepared?.discard()
+      const digest = createHash('sha256')
       const reserveBytes = target === destination ? 0 : (await stat(destination)).size
-      await writeFileChunks(target, input, async() => {
-        await verifyTarget?.()
-        const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
-        if (!matches)
-          throw new Error('The file changed on disk. The edited copy was not written.')
-      }, undefined, { minimumBytes, reserveBytes, digest })
+      await writeFileChunks(target, input, verifySource, undefined, { minimumBytes, reserveBytes, digest })
+      sha256 = digest.digest('hex')
     })
     const info = await stat(destination, { bigint: true })
-    return savedFileBaseline(info, digest.digest('hex'))
+    return savedFileBaseline(info, sha256)
   } finally {
     writing.delete(key)
   }
