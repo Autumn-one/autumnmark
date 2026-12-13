@@ -223,6 +223,47 @@ test.describe('PDF export to a real file (item 231)', () => {
   })
 })
 
+for (const { size, landscape, width, height } of [
+  { size: 'Custom', landscape: false, width: 148, height: 197 },
+  { size: 'Custom', landscape: true, width: 197, height: 148 },
+  { size: 'A4', landscape: false, width: 210, height: 297 }
+]) {
+  test(`PDF page size ${size} exports ${width} × ${height} mm`, async() => {
+    const { app, page } = await launchWithMarkdown(PDF_DOC, { preferences: { language: 'en' } })
+    try {
+      await waitForMenuReady(app)
+      const out = test.info().outputPath('page-size.pdf')
+      await stubSaveDialog(app, out)
+      await sendIpcToRenderer(app, 'mt::show-export-dialog', 'pdf')
+      const dialog = page.locator('.print-settings-dialog')
+      const settings = dialog.locator('#pane-page')
+      await settings.locator('.page-size-select .el-select__wrapper').click()
+      await page.getByRole('option', { name: size }).click()
+      if (size === 'Custom') {
+        const dimensions = settings.locator('.row').filter({ hasText: 'Width/Height in mm' }).getByRole('spinbutton')
+        await dimensions.first().fill('148')
+        await dimensions.last().fill('197')
+        await dimensions.last().blur()
+      }
+      if (landscape) {
+        await settings.locator('.el-switch__core').click()
+      }
+      await dialog.locator('.button-primary').click()
+      const notice = page.locator('.mt-notification').filter({ hasText: /Exported successfully|Export failure/ })
+      await expect(notice).toContainText('Exported successfully', { timeout: 10000 })
+
+      const pdf = fs.readFileSync(out, 'latin1')
+      const box = pdf.match(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/)
+      expect(box).not.toBeNull()
+      // Chromium rounds the page bounds to within one PDF point (1/72 inch).
+      expect(Math.abs(Number(box?.[1]) - width * 72 / 25.4)).toBeLessThan(1)
+      expect(Math.abs(Number(box?.[2]) - height * 72 / 25.4)).toBeLessThan(1)
+    } finally {
+      await app.close()
+    }
+  })
+}
+
 test('the default PDF uses the current editor theme after switching themes', async() => {
   const markdown = [
     '# Themed document', '## Section', 'Body text with **emphasis** and `inline code`.', '> A quotation.',
