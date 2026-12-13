@@ -118,6 +118,8 @@ for (const mode of ['rich', 'source', 'split', 'retry', 'switch']) {
       } else await releaseRefresh(app)
       await expect(status).toHaveCount(0)
       await expect(editor).toHaveAttribute('contenteditable', 'true')
+      const scrollbar = page.locator('.large-file-scrollbar').first()
+      await expect.poll(() => scrollbar.evaluate(el => el.scrollTop / (el.scrollHeight - el.clientHeight))).toBeLessThan(0.01)
       await expect(heading).toHaveText('# Start!')
       if (mode === 'switch' || mode === 'retry') {
         await heading.click()

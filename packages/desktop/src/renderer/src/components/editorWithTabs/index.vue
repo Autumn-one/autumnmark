@@ -384,6 +384,13 @@ watch(() => largeFile.value?.id, id => {
 watch(() => props.sourceCode, () => {
   if (largeFile.value) mountedBufferedId.value = undefined
 })
+watch([largeFile, () => largeFile.value?.bufferedViewportStatus], ([file, status], [previous, priorStatus]) => {
+  const bar = largeFileScrollbar.value
+  if (!bar || file !== previous || !priorStatus || status) return
+  // A native scroll started during refresh can be delivered after the new pages become editable.
+  appliedScrollbarTop = undefined
+  positionLargeFileScrollbar(bar)
+}, { flush: 'sync' })
 watch(largeFileScrollbar, (bar, _previous, onCleanup) => {
   appliedScrollbarTop = undefined
   scrollbarTravel = 0

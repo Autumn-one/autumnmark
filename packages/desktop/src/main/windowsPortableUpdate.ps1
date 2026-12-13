@@ -125,7 +125,14 @@ $appExited = $false
 $keepBackup = $false
 try {
   $parent = Get-Process -Id $config.parentPid -ErrorAction SilentlyContinue
-  if ($parent -and !$parent.WaitForExit(30000)) { throw 'AutumnMark did not exit' }
+  if ($parent) {
+    try {
+      $exited = $parent.WaitForExit(30000)
+      if (!$exited) { throw 'AutumnMark did not exit' }
+    } finally {
+      $parent.Dispose()
+    }
+  }
 
   $lockPath = Join-Path $root '.autumnmark-update.lock'
   $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'Write', 'None')
@@ -133,8 +140,15 @@ try {
   $processName = [Management.Automation.WildcardPattern]::Escape([IO.Path]::GetFileNameWithoutExtension($exe))
   $timer = [Diagnostics.Stopwatch]::StartNew()
   while ($true) {
-    $otherCopy = Get-Process -Name $processName -ErrorAction SilentlyContinue |
-      Where-Object { $_.Path -ieq $exe } | Select-Object -First 1
+    $otherCopy = $false
+    foreach ($candidate in Get-Process -Name $processName -ErrorAction SilentlyContinue) {
+      try {
+        if ($candidate.Path -ieq $exe) { $otherCopy = $true }
+      } finally {
+        # Open process handles can keep the old executable pending deletion after exit.
+        $candidate.Dispose()
+      }
+    }
     if (!$otherCopy) { break }
     if ($timer.ElapsedMilliseconds -ge 8000) { throw 'AutumnMark is still running from this directory' }
     Start-Sleep -Milliseconds 100
@@ -188,12 +202,13 @@ try {
     Remove-Item -LiteralPath $lockPath -Force -ErrorAction SilentlyContinue
   }
   if (!$keepBackup) {
-    foreach ($attempt in 1..2) {
+    foreach ($attempt in 1..8) {
       try {
         Remove-UpdateDirectory ([IO.DirectoryInfo]::new($PSScriptRoot))
         break
       } catch {
-        if ($attempt -eq 2) { Write-Warning $_.Exception.Message }
+        if ($attempt -eq 8) { Write-Warning $_.Exception.Message }
+        else { Start-Sleep -Milliseconds 200 }
       }
     }
   }

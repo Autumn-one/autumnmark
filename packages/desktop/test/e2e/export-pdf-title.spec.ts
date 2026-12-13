@@ -133,8 +133,16 @@ const triggerPdfExport = async(
   await dialog.locator('.button-primary').click()
 }
 
+const dismissExportNotice = async(page: Page) => {
+  // On small desktops the previous export notice covers the next dialog's Export button.
+  const notice = page.locator('.mt-notification.mt-confirm').filter({ hasText: 'Exported successfully' })
+  await notice.locator('.el-notification__closeBtn').click()
+  await expect(notice).toHaveCount(0)
+}
+
 const waitForPdfExport = async(page: Page, previousCount: number, expectedFile: string): Promise<Buffer> => {
   await expect.poll(() => exportCount(page), { timeout: 30000 }).toBeGreaterThan(previousCount)
+  await dismissExportNotice(page)
   await expect.poll(() => existsSync(expectedFile), { timeout: 10000 }).toBe(true)
   return readFileSync(expectedFile)
 }
@@ -246,6 +254,7 @@ test('PDF /Title metadata across buffered streaming, non-streaming, snapshot, cu
     await stubSaveDialog(app, { canceled: false, filePath: htmlOut })
     await page.locator('.print-settings-dialog .button-primary').click()
     await expect.poll(() => exportCount(page), { timeout: 15000 }).toBeGreaterThan(count)
+    await dismissExportNotice(page)
     expect(readFileSync(htmlOut, 'utf8')).toContain('<title>HTML Page Title</title>')
 
     const afterHtmlOut = join(outputDir, 'post-html-export.pdf')
