@@ -10,11 +10,11 @@ import { isDrawingPath } from '@shared/drawing'
 import { expandCompactImages, hasCompactImages } from './imageStorage'
 import { diskImageReferences, diskImageThreshold, imageStorageOverride } from '@shared/diskImage'
 import {
-  diskImageSource, forEditor, matchSavedImages, projectStreamedImages, rememberProjectedImages, savedImageFormat,
+  diskImageSource, forEditor, indexPagedMedia, matchSavedImages, maxProjectedUnits, projectStreamedImages, rememberProjectedImages, savedImageFormat,
   shouldDeferCompact, streamHash, writeImageStream, type PreviousImages
 } from './imageStream'
 import { scanImageSpans, stringSource, type MediaSpan, type TextSource } from './imageSpans'
-import { type probeLargeMarkdown, streamBufferedMarkdown } from './largeFile'
+import { type PagedMedia, type probeLargeMarkdown, streamBufferedMarkdown } from './largeFile'
 import type { ImageStorage } from './imageTransform'
 import { t } from '../i18n'
 import { DocumentFileError, normalizeAndResolvePath, writeFile, writeFileChunks } from '../filesystem'
@@ -301,12 +301,15 @@ export async function imageSourceFormat(
 }
 
 export async function writeEmbeddedImages(
-  destination: string, source: TextSource, plan: ImageSavePlan, verify?: () => Promise<void>, videos = false,
+  destination: string, source: TextSource, requested: ImageSavePlan | (() => Promise<ImageSavePlan>), verify?: () => Promise<void>, videos = false,
   editorPages?: string[]
 ) {
   const spans = await scanImageSpans(source, true)
   const images = spans.filter(span => span.kind === 'cache' || span.kind === 'base64')
   if (!images.length) return
+  // Paged attachments carry their own storage format, including after a cold reopen.
+  const plan: ImageSavePlan = images.every(image => imageStorageOverride(image.header) || image.keepBase64)
+    ? { mode: 'base64' } : typeof requested === 'function' ? await requested() : requested
   if (!plan.preserve && plan.mode === 'base64' && images.every(span => span.kind === 'base64')) return
   const saved = await matchSavedImages(plan.previous, source, images.filter(image => !image.keepBase64), !!plan.preserve)
   const targets: MediaSpan[] = []
@@ -324,8 +327,11 @@ export async function writeEmbeddedImages(
   // Only the final pass needs a memory buffer. Keep the editor's URLs before the
   // writer substitutes AM3 records or expands staged attachments.
   async function* capturePages() {
+    let units = 0
     for await (const page of source()) {
-      editorPages?.push(page)
+      units += page.length
+      if (units <= maxProjectedUnits) editorPages?.push(page)
+      else if (editorPages?.length) editorPages.length = 0
       yield page
     }
   }
@@ -340,7 +346,8 @@ export async function loadProjectedMarkdownFile(
   autoGuessEncoding: boolean,
   trimTrailingNewline: number,
   autoNormalizeLineEndings: boolean,
-  deferImages = false
+  deferImages = false,
+  paged?: { force: boolean; accept: (media: PagedMedia) => void }
 ): Promise<MarkdownDocumentRaw | undefined> {
   const size = file.baseline.sizeBytes
   const found = await hasCompactImages(pathname, file.encoding, size >= diskImageThreshold, size >= inlineVideoThreshold)
@@ -348,11 +355,27 @@ export async function loadProjectedMarkdownFile(
     rememberProjectedImages(file.baseline.fileVersion, [])
     return
   }
-  const source = () => streamBufferedMarkdown({ ...file, pathname }, '')
-  const spans = await scanImageSpans(source)
+  const input = { ...file, pathname }
+  const source = () => streamBufferedMarkdown(input, '')
+  let units = 0
+  async function* measured() {
+    for await (const part of source()) {
+      units += part.length
+      yield part
+    }
+  }
+  const spans = await scanImageSpans(measured)
   const staged = forEditor(spans, size)
   if (!staged.length) {
     rememberProjectedImages(file.baseline.fileVersion, [])
+    return
+  }
+  // Include room for each generated marker. Inline video payloads remain in the editor.
+  const projected = staged.reduce((length, span) =>
+    span.kind === 'inlineVideo' ? length : length - (span.end - span.start) + 256, units)
+  if (paged && (paged.force || projected > maxProjectedUnits)) {
+    const media = await indexPagedMedia(input, source, staged)
+    if (media.ranges.length) paged.accept(media)
     return
   }
   let storage

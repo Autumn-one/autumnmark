@@ -40,7 +40,19 @@ type MultibyteLegacyEncoding = 'gbk' | 'gb18030' | 'big5' | 'shiftjis' | 'euckr'
 type SingleByteLegacyEncoding = 'cp1252' | 'cp1251' | 'cp1250' | 'koi8r' | 'iso88591' | 'iso88592'
 type LegacyEncoding = SingleByteLegacyEncoding | MultibyteLegacyEncoding
 type BufferedEncoding = UnicodeEncoding | LegacyEncoding
-type LargeFileSource = { pathname: string; baseline: LargeFileBaseline; bom: boolean; encoding?: BufferedEncoding }
+export type LargeFileSource = {
+  pathname: string; baseline: LargeFileBaseline; bom: boolean; encoding?: BufferedEncoding; media?: PagedMedia
+}
+
+/** Ranges use editor byte offsets. diskEnd resumes the physical file just after the embedded payload. */
+export interface PagedMedia {
+  size: number
+  ranges: Array<{ start: number; end: number; diskEnd: number; marker: Buffer }>
+}
+
+function sourceSize(source: LargeFileSource) {
+  return source.media?.size ?? source.baseline.sizeBytes
+}
 
 const lookahead = 2048
 const ioChunkBytes = 1024 ** 2
@@ -72,7 +84,7 @@ function decodePage(bytes: Buffer, encoding: BufferedEncoding = 'utf8'): string 
 }
 const sourceBOM = (source: LargeFileSource) => isLegacyEncoding(source.encoding) ? Buffer.alloc(0) : boms[source.encoding ?? 'utf8']
 
-function encodePage(text: string, source: LargeFileSource): Buffer {
+export function encodePage(text: string, source: LargeFileSource): Buffer {
   if (isLegacyEncoding(source.encoding)) {
     const bytes = iconv.encode(text, source.encoding)
     if (iconv.decode(bytes, source.encoding) !== text)
@@ -250,8 +262,36 @@ async function probeAfterAsciiPrefix(file: FileHandle, size: number, prefixLengt
   }
 }
 
+// Read the same virtual byte stream for page boundaries, edits, search and recovery.
+// Even a marker split by the read falls entirely inside the editor's coordinate system.
+async function readRange(file: FileHandle, source: LargeFileSource, position: number, length: number) {
+  const ranges = source.media?.ranges
+  if (!ranges?.length) return read(file, position, length)
+  let first = 0
+  let last = ranges.length
+  while (first < last) {
+    const mid = Math.floor((first + last) / 2)
+    if (ranges[mid].end <= position) first = mid + 1
+    else last = mid
+  }
+  const previous = ranges[first - 1]
+  let shift = previous ? previous.diskEnd - previous.end : 0
+  const end = position + length
+  if (first === ranges.length || ranges[first].start >= end) return read(file, position + shift, length)
+  const parts: Buffer[] = []
+  for (let i = first; i < ranges.length && ranges[i].start < end; i++) {
+    const range = ranges[i]
+    if (position < range.start) parts.push(await read(file, position + shift, range.start - position))
+    parts.push(range.marker.subarray(Math.max(0, position - range.start), end - range.start))
+    position = range.end
+    shift = range.diskEnd - range.end
+  }
+  if (position < end) parts.push(await read(file, position + shift, end - position))
+  return Buffer.concat(parts, length)
+}
+
 function pageCount(source: LargeFileSource): number {
-  const textBytes = source.baseline.sizeBytes - (source.bom ? sourceBOM(source).length : 0)
+  const textBytes = sourceSize(source) - (source.bom ? sourceBOM(source).length : 0)
   return Math.max(1, Math.ceil((textBytes - lookahead) / LARGE_FILE_PAGE_BYTES))
 }
 
@@ -276,17 +316,17 @@ function boundary(bytes: Buffer, index: number, encoding: BufferedEncoding | und
 
 async function readPageBytes(file: FileHandle, source: LargeFileSource, index: number) {
   const head = source.bom ? sourceBOM(source).length : 0
-  const size = source.baseline.sizeBytes
+  const size = sourceSize(source)
   const nominalStart = head + index * LARGE_FILE_PAGE_BYTES
   const nominalEnd = index === pageCount(source) - 1 ? size : nominalStart + LARGE_FILE_PAGE_BYTES
   if (isMultibyteLegacy(source.encoding)) {
     const startByte = index === 0 ? 0 : await legacyBoundaryAt(file, source, source.encoding, index, nominalStart)
     const endByte = nominalEnd === size ? size : await legacyBoundaryAt(file, source, source.encoding, index + 1, nominalEnd)
-    return { startByte, endByte, bytes: await read(file, startByte, endByte - startByte) }
+    return { startByte, endByte, bytes: await readRange(file, source, startByte, endByte - startByte) }
   }
   const width = source.encoding === 'utf16le' || source.encoding === 'utf16be' ? 2 : 1
   const position = Math.max(head, nominalStart - width)
-  const bytes = await read(file, position, Math.min(size, nominalEnd + lookahead) - position)
+  const bytes = await readRange(file, source, position, Math.min(size, nominalEnd + lookahead) - position)
   const start = index === 0 ? 0 : boundary(bytes, nominalStart - position, source.encoding)
   const end = nominalEnd >= size ? bytes.length : boundary(bytes, nominalEnd - position, source.encoding)
   return { startByte: position + start, endByte: position + end, bytes: bytes.subarray(start, end) }
@@ -315,7 +355,7 @@ async function legacyBoundaryAt(
   }
   const cached = boundaries.get(index)
   if (cached !== undefined) return cached
-  const around = await read(file, nominal - 1, Math.min(lookahead + 1, source.baseline.sizeBytes - nominal + 1))
+  const around = await readRange(file, source, nominal - 1, Math.min(lookahead + 1, sourceSize(source) - nominal + 1))
   const line = around.indexOf(10)
   let offset = nominal + line
   if (line < 0) {
@@ -325,7 +365,7 @@ async function legacyBoundaryAt(
     offset = boundaries.get(earlier) ?? 0
     while (offset < nominal) {
       const length = Math.min(ioChunkBytes, nominal - offset)
-      const data = await read(file, offset, Math.min(length + 3, source.baseline.sizeBytes - offset))
+      const data = await readRange(file, source, offset, Math.min(length + 3, sourceSize(source) - offset))
       let local = 0
       while (local < length) local += legacyWidth(data, local, encoding)
       offset += local
@@ -417,13 +457,14 @@ async function readPageBatch(file: FileHandle, source: LargeFileSource, first: n
     return pages
   }
   const count = pageCount(source)
-  const { baseline: { sizeBytes }, encoding } = source
+  const { encoding } = source
+  const sizeBytes = sourceSize(source)
   const head = source.bom ? sourceBOM(source).length : 0
   const width = encoding === 'utf16le' || encoding === 'utf16be' ? 2 : 1
   const nominalStart = head + first * LARGE_FILE_PAGE_BYTES
   const position = Math.max(head, nominalStart - width)
   const endByte = last === count - 1 ? sizeBytes : Math.min(sizeBytes, head + (last + 1) * LARGE_FILE_PAGE_BYTES + lookahead)
-  const bytes = await read(file, position, endByte - position)
+  const bytes = await readRange(file, source, position, endByte - position)
   let start = first === 0 ? 0 : boundary(bytes, nominalStart - position, encoding)
   for (let page = first; page <= last; page++) {
     const end = page === count - 1 ? bytes.length : boundary(bytes, head + (page + 1) * LARGE_FILE_PAGE_BYTES - position, encoding)
@@ -681,9 +722,11 @@ export async function* streamBufferedMarkdown(source: LargeFileSource, serialize
   const edits = new Map(parseDraft(source, serialized))
   const file = await openSource(source)
   try {
-    for (let index = 0; index < pageCount(source); index++) {
-      const { bytes } = await readPageBytes(file, source, index)
-      yield applyPageEdit(source, bytes, edits.get(index))
+    const count = pageCount(source)
+    const batchSize = ioChunkBytes / LARGE_FILE_PAGE_BYTES
+    for (let first = 0; first < count; first += batchSize) {
+      const batch = await readPageBatch(file, source, first, Math.min(count, first + batchSize) - 1)
+      for (const [i, { bytes }] of batch.entries()) yield applyPageEdit(source, bytes, edits.get(first + i))
     }
     await verify(file, source)
   } finally {
@@ -702,7 +745,7 @@ export async function readArchivedBuffer(source: LargeFileSource, archive: strin
     throw new Error('Invalid buffered snapshot')
   const pathname = path.join(archive, identifier + '.md')
   const baseline = await largeFileBaseline(pathname)
-  return { ...source, pathname, baseline: { ...baseline, fileVersion: source.baseline.fileVersion, diskVersion: baseline.fileVersion } }
+  return { ...source, media: undefined, pathname, baseline: { ...baseline, fileVersion: source.baseline.fileVersion, diskVersion: baseline.fileVersion } }
 }
 
 export async function archiveBufferedRangeEdit(
@@ -798,9 +841,9 @@ async function writeArchivedPair(
   async function* original(): AsyncGenerator<Uint8Array> {
     const file = await openSource(source)
     try {
-      for (let offset = 0; offset < source.baseline.sizeBytes; offset += ioChunkBytes) {
+      for (let offset = 0; offset < sourceSize(source); offset += ioChunkBytes) {
         signal.throwIfAborted()
-        yield await read(file, offset, Math.min(ioChunkBytes, source.baseline.sizeBytes - offset))
+        yield await readRange(file, source, offset, Math.min(ioChunkBytes, sourceSize(source) - offset))
       }
       await verify(file, source)
     } finally {
@@ -809,7 +852,7 @@ async function writeArchivedPair(
   }
   const commit = async(): Promise<void> => signal.throwIfAborted()
   try {
-    if (!existing) await writeFileChunks(beforePath, original(), commit, 0o600, { minimumBytes: source.baseline.sizeBytes })
+    if (!existing) await writeFileChunks(beforePath, original(), commit, 0o600, { minimumBytes: sourceSize(source) })
     await writeFileChunks(afterPath, edited, commit, 0o600, { minimumBytes: 0 })
     return { status: 'snapshot', before, after }
   } catch (error) {
@@ -928,7 +971,7 @@ export async function writeLargeFile(
         const text = applyPageEdit(source, bytes, edit)
         while (position < startByte) {
           const size = Math.min(ioChunkBytes, startByte - position)
-          yield await read(file, position, size)
+          yield await readRange(file, source, position, size)
           position += size
         }
         const encoded = encodePage(text, source)
@@ -951,9 +994,9 @@ export async function writeLargeFile(
         if (encoded.length) yield encoded
         position = endByte
       }
-      while (position < source.baseline.sizeBytes) {
-        const size = Math.min(ioChunkBytes, source.baseline.sizeBytes - position)
-        yield await read(file, position, size)
+      while (position < sourceSize(source)) {
+        const size = Math.min(ioChunkBytes, sourceSize(source) - position)
+        yield await readRange(file, source, position, size)
         position += size
       }
       await verify(file, source)
@@ -963,7 +1006,7 @@ export async function writeLargeFile(
   }
 
   async function* hashedChunks(digest: Hash): AsyncGenerator<Buffer> {
-    const input = serialized.includes('~amv-') || bufferedDraftSnapshot(serialized)
+    const input = source.media || serialized.includes('~amv-') || bufferedDraftSnapshot(serialized)
       ? expandBufferedVideos(chunks(), source.encoding ?? 'utf8', () => { expandedVideos = true })
       : chunks()
     for await (const bytes of input) {
@@ -982,7 +1025,7 @@ export async function writeLargeFile(
   try {
     const digest = createHash('sha256')
     const minimumBytes = lineEnding ? 0 :
-      Math.max(0, source.baseline.sizeBytes - edits.length * (LARGE_FILE_PAGE_BYTES + 2 * lookahead))
+      Math.max(0, sourceSize(source) - edits.length * (LARGE_FILE_PAGE_BYTES + 2 * lookahead))
     await writePreservingHardlinks(destination, async target => {
       const reserveBytes = target === destination ? 0 : (await stat(destination)).size
       await writeFileChunks(target, hashedChunks(digest), async() => {
@@ -998,7 +1041,7 @@ export async function writeLargeFile(
       identity: createHash('sha256').update(fileIdentity(info)).digest('hex'),
       sha256: digest.digest('hex')
     }
-    const savedCount = pageCount({ ...source, baseline })
+    const savedCount = pageCount({ ...source, media: undefined, baseline })
     if (!lineEnding && savedCount !== count)
       firstReflowedPage = Math.min(firstReflowedPage ?? Infinity, Math.min(count, savedCount) - 1)
     const projection = canProject && !expandedVideos

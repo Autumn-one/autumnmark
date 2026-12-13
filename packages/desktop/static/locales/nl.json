@@ -1503,7 +1503,7 @@
     "preview": "Afbeeldingsvoorbeeld",
     "source": "Ingesloten bron",
       "loadingSource": "Afbeeldingsbron laden…",
-      "partialSource": "Alleen het begin van de AM3-bron wordt getoond. Kies Kopiëren voor de volledige bron.",
+      "partialSource": "Alleen het begin van de {format}-bron wordt getoond. Kies Kopiëren voor de volledige bron.",
     "replace": "Afbeelding vervangen",
     "copyAs": "Kopiëren als",
     "jpeg": "JPEG-afbeelding",

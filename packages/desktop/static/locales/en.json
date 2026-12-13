@@ -1548,7 +1548,7 @@
     "preview": "Image preview",
     "source": "Embedded source",
       "loadingSource": "Loading image source…",
-      "partialSource": "Only the beginning of the AM3 source is shown. Copy puts the full source on the clipboard.",
+      "partialSource": "Only the beginning of the {format} source is shown. Copy puts the full source on the clipboard.",
     "replace": "Replace image",
     "copyAs": "Copy as",
     "jpeg": "JPEG image",

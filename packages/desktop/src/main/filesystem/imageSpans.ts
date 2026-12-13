@@ -71,8 +71,8 @@ export async function scanImageSpans(
   return spans.sort((a, b) => a.start - b.start)
 }
 
-// Saving needs document-wide syntax and original offsets. A preview can stop
-// at the matching destination and only needs the surrounding Markdown blocks.
+// A preview can stop at the matching destination. Saves keep absolute offsets
+// but must not retain a document-sized syntax string for the worker.
 export async function* imageDestinations(source: TextSource, options: {
   editor?: boolean; observeCompact?: CompactObserver; links?: LinkedMedia[]; preview?: AbortSignal
 }) {
@@ -178,7 +178,7 @@ export async function* imageDestinations(source: TextSource, options: {
   for await (const part of source()) {
     preview?.throwIfAborted()
     scan(carry + part, false)
-    if (!preview || (!candidates.size && maskedLength < LARGE_FILE_PAGE_BYTES)) continue
+    if (links || (preview ? !candidates.size && maskedLength < LARGE_FILE_PAGE_BYTES : maskedLength < 8 * LARGE_FILE_PAGE_BYTES)) continue
     const text = fragments.join('')
     const boundary = previewBoundary(text)
     if (!boundary) continue
@@ -195,7 +195,7 @@ export async function* imageDestinations(source: TextSource, options: {
       const blank = /\n\r?\n/g
       blank.lastIndex = last
       const after = blank.exec(text)
-      yield* classify(after ? text.slice(0, blank.lastIndex) : text)
+      yield* classify(preview && after ? text.slice(0, blank.lastIndex) : text)
     }
     candidates = remaining
     fragments.length = 0

@@ -307,6 +307,13 @@ test('saves, reopens and converts a picture bigger than 64 MiB without the origi
   try {
     const preview = page.locator('.mu-editor .mu-embedded-image img').first()
     await expect(preview).toHaveJSProperty('naturalWidth', width, { timeout: 30_000 })
+    await preview.click()
+    await page.locator('#embedded-tab-source').click()
+    await page.getByRole('button', { name: 'Base64', exact: true }).click({ timeout: 30_000 })
+    const field = page.getByRole('textbox', { name: 'Base64' })
+    await expect(field).toHaveValue('data:image/bmp;base64,' + Buffer.concat([header, block]).subarray(0, 3072).toString('base64'))
+    await expect(field).toHaveJSProperty('readOnly', true)
+    await page.keyboard.press('Escape')
     const marker = await getMarkdownContent(page, app)
     expect(marker.length).toBeLessThan(500)
     expect(marker).toContain(sha)

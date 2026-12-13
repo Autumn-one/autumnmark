@@ -216,7 +216,7 @@
             </button>
             <button
               :aria-pressed="showBase64"
-              @click="viewBase64"
+              @click="showBase64 = true"
             >
               Base64
             </button>
@@ -244,13 +244,15 @@
           v-model="draft"
           :aria-label="sourceLabel"
           :placeholder="diskImage ? (image.readOnly ? mime : label('replace') + ' · data:' + mime + ';base64,…') : undefined"
-          :readonly="image.readOnly || linkedVideo"
+          :readonly="image.readOnly || linkedVideo || partialBase64"
           spellcheck="false"
           autocapitalize="off"
           @input="draftChanged"
         />
-        <footer v-if="!loadingSource && showCompact">
-          <span class="hint">{{ t(compactSource?.truncated ? 'embeddedImage.partialSource' : 'preferences.image.actions.compact') }}</span>
+        <footer v-if="!loadingSource && (showCompact || partialBase64)">
+          <span class="hint">{{ showCompact && !compactSource?.truncated
+            ? t('preferences.image.actions.compact')
+            : t('embeddedImage.partialSource', { format: showCompact ? 'AM3' : 'Base64' }) }}</span>
         </footer>
         <footer v-else-if="!loadingSource && !image.readOnly && !linkedVideo && !diskVideo">
           <span class="hint">{{ draft !== initialDraft ? t('embeddedImage.dirty') : '' }}</span>
@@ -306,7 +308,7 @@ import { isVideoData, videoPlaybackUrl } from '@/util/video'
 import { diskVideoInfo } from '@shared/diskVideo'
 import { diskImageInfo, diskImageThreshold } from '@shared/diskImage'
 import type { CompactImageSource } from '@shared/types/ipc'
-import { diskImageFile, diskImageUrl } from '@/util/diskImage'
+import { diskImageBase64Prefix, diskImageFile, diskImageUrl } from '@/util/diskImage'
 import { documentVideos } from '@/util/videoAttachments'
 import { useEditorStore } from '@/store/editor'
 import { usePreferencesStore } from '@/store/preferences'
@@ -345,8 +347,8 @@ const playbackUrl = computed(() => {
 })
 const diskVideo = computed(() => isVideo.value && diskVideoInfo(src.value))
 const diskImage = computed(() => diskImageInfo(src.value))
-// The source field accepts a replacement without allocating a second copy of a large image.
-const expanded = shallowRef<{ marker: string; url: string }>()
+const expanded = shallowRef<{ marker: string; url: string; truncated: boolean }>()
+const partialBase64 = computed(() => expanded.value?.marker === src.value && expanded.value.truncated)
 const initialDraft = computed(() => {
   if (!diskImage.value) return src.value
   return expanded.value?.marker === src.value ? expanded.value.url : ''
@@ -356,7 +358,9 @@ const linkedVideo = computed(() => isVideo.value && !isVideoData(src.value))
 const mime = computed(() => src.value.slice(5, src.value.indexOf(';')))
 const compactSource = shallowRef<CompactImageSource | null>(null)
 const showBase64 = ref(false)
-const loadingSource = ref(false)
+const lookingUpFormat = ref(false)
+const loadingBase64 = ref(false)
+const loadingSource = computed(() => lookingUpFormat.value || loadingBase64.value)
 const showCompact = computed(() => !!compactSource.value && !showBase64.value)
 const sourceLabel = computed(() => linkedVideo.value ? t('video.location') : (showCompact.value ? 'AM3' : 'Base64') + ' · ' + mime.value)
 const history = ref<string[]>([])
@@ -384,10 +388,10 @@ watch(
     let pending = true
     cleanup(() => {
       active = false
-      loadingSource.value = false
+      lookingUpFormat.value = false
       if (pending) void ipc.invoke('mt::media::cancel-image-source', documentId, requestId).catch(() => {})
     })
-    loadingSource.value = true
+    lookingUpFormat.value = true
     try {
       const occurrence = file.pathname && !diskImage.value?.compact ? props.image.sourceOccurrence?.(expected) ?? 0 : 0
       const result = await ipc.invoke('mt::media::compact-image-source', documentId, expected, occurrence, requestId)
@@ -401,7 +405,7 @@ watch(
       }
     } finally {
       pending = false
-      if (active) loadingSource.value = false
+      if (active) lookingUpFormat.value = false
     }
   },
   { immediate: true }
@@ -499,30 +503,31 @@ function discardDraft() {
   draft.value = initialDraft.value
 }
 
-async function viewBase64() {
-  if (!diskImage.value?.compact || initialDraft.value) {
-    showBase64.value = true
-    return
-  }
-  const marker = src.value
-  const request = ++generation
-  loadingSource.value = true
+// A storage choice can point at either the original bytes or a deferred AM3 record.
+watch([tab, src, showCompact, lookingUpFormat], async([selected, marker, compact, pending], _, cleanup) => {
+  if (selected !== 'source' || compact || pending || !diskImage.value || initialDraft.value || draft.value) return
+  let active = true
+  cleanup(() => {
+    active = false
+    loadingBase64.value = false
+  })
+  loadingBase64.value = true
   try {
-    const raw = await window.electron.ipcRenderer.invoke('mt::media::resolve-image', marker)
+    const raw = diskImage.value.compact ? await window.electron.ipcRenderer.invoke('mt::media::resolve-image', marker) : marker
+    if (!active) return
     const info = diskImageInfo(raw)
     if (!info) throw new Error('Invalid image reference')
-    const file = info.size < diskImageThreshold ? await diskImageFile(raw) : undefined
-    const url = file ? await toDataUrl(file) : ''
-    if (generation !== request || src.value !== marker) return
-    expanded.value = { marker, url }
+    const truncated = info.size >= diskImageThreshold
+    const url = truncated ? await diskImageBase64Prefix(raw, info.mime) : await toDataUrl((await diskImageFile(raw))!)
+    if (!active || draft.value) return
+    expanded.value = { marker, url, truncated }
     draft.value = url
-    showBase64.value = true
   } catch {
-    if (request === generation) error.value = label('invalid')
+    if (active) error.value = label('invalid')
   } finally {
-    if (request === generation) loadingSource.value = false
+    if (active) loadingBase64.value = false
   }
-}
+}, { immediate: true })
 
 function draftChanged() {
   generation++
@@ -631,7 +636,7 @@ async function copyDraft() {
       else await copySource(compactSource.value.text)
       return
     }
-    await copySource(diskImage.value && !draft.value ? src.value : draft.value)
+    await copySource(diskImage.value && (!draft.value || partialBase64.value) ? src.value : draft.value)
   } catch {
     error.value = t('embeddedImage.copyFailed')
   }

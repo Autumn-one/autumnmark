@@ -43,6 +43,19 @@ export function copyImageSource(src: string) {
   return window.electron.clipboard.writeText(src)
 }
 
+// A preview can stop after the first chunk. Copy and export still verify the entire attachment.
+export async function diskImageBase64Prefix(marker: string, mime: string) {
+  const ipc = window.electron.ipcRenderer
+  const chunk = await ipc.invoke('mt::media::read-image', { op: 'begin', src: marker })
+  if (!chunk) throw new Error('Missing image attachment')
+  try {
+    const bytes = new Uint8Array(chunk.bytes).subarray(0, 3072)
+    return 'data:' + mime + ';base64,' + bytes.subarray(0, bytes.length - bytes.length % 3).toBase64()
+  } finally {
+    await ipc.invoke('mt::media::read-image', { op: 'cancel', id: chunk.id })
+  }
+}
+
 // Clipboard and media viewer requests can carry a display URL instead of the original marker.
 async function attachmentFromUrl(src: string) {
   if (src.startsWith('am-image:')) return compactPreviewSource(src)

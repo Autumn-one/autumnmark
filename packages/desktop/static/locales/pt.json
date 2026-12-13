@@ -1503,7 +1503,7 @@
     "preview": "Pré-visualizar imagem",
     "source": "Código incorporado",
       "loadingSource": "Carregando o código da imagem…",
-      "partialSource": "Apenas o início do código AM3 é exibido. Selecione Copiar para copiar todo o código.",
+      "partialSource": "Apenas o início do código {format} é exibido. Selecione Copiar para copiar todo o código.",
     "replace": "Substituir imagem",
     "copyAs": "Copiar como",
     "jpeg": "Imagem JPEG",

@@ -1503,7 +1503,7 @@
     "preview": "Görüntü önizlemesi",
     "source": "Gömülü kaynak",
       "loadingSource": "Görsel kaynağı yükleniyor…",
-      "partialSource": "AM3 kaynağının yalnızca başı gösteriliyor. Tamamını kopyalamak için Kopyala’yı seçin.",
+      "partialSource": "{format} kaynağının yalnızca başı gösteriliyor. Tamamını kopyalamak için Kopyala’yı seçin.",
     "replace": "Görüntüyü değiştir",
     "copyAs": "Farklı kopyala",
     "jpeg": "JPEG görüntüsü",

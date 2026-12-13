@@ -1503,7 +1503,7 @@
     "preview": "이미지 미리보기",
     "source": "내장 소스",
       "loadingSource": "이미지 소스를 불러오는 중…",
-      "partialSource": "AM3 소스의 앞부분만 표시됩니다. 복사를 누르면 전체 소스가 복사됩니다.",
+      "partialSource": "{format} 소스의 앞부분만 표시됩니다. 복사를 누르면 전체 소스가 복사됩니다.",
     "replace": "이미지 교체",
     "copyAs": "다른 형식으로 복사",
     "jpeg": "JPEG 이미지",

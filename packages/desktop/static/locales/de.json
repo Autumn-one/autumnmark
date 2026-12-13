@@ -1503,7 +1503,7 @@
     "preview": "Bildvorschau",
     "source": "Eingebetteter Quelltext",
       "loadingSource": "Quelltext wird geladen…",
-      "partialSource": "Nur der Anfang des AM3-Quelltexts wird angezeigt. Mit „Kopieren“ kopierst du den vollständigen Quelltext.",
+      "partialSource": "Nur der Anfang des {format}-Quelltexts wird angezeigt. Mit „Kopieren“ kopierst du den vollständigen Quelltext.",
     "replace": "Bild ersetzen",
     "copyAs": "Kopieren als",
     "jpeg": "JPEG-Bild",

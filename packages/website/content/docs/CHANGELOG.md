@@ -1,3 +1,8 @@
+## AutumnMark 0.30.3
+
+- Switch from AM3 to Base64 immediately after converting an embedded picture. Images of 8 MiB or more show a read-only preview with an option to copy the full source.
+- Save and reopen very large notes with embedded pictures without collecting every page in memory. The editor keeps the text paged and loads compact pictures as needed.
+
 ## AutumnMark 0.30.2
 
 - Right-click a linked or embedded picture and choose **Convert image**. Choose Base64, compact embedding, a local relative path or a hosted image. You can also convert a still image to PNG, JPEG or WebP. Only the selected picture changes, even if others use the same source.

@@ -1503,7 +1503,7 @@
     "preview": "Aperçu",
     "source": "Source intégrée",
       "loadingSource": "Chargement de la source de l’image…",
-      "partialSource": "Seul le début de la source AM3 est affiché. Cliquez sur Copier pour copier la source complète.",
+      "partialSource": "Seul le début de la source {format} est affiché. Cliquez sur Copier pour copier la source complète.",
     "replace": "Remplacer l’image",
     "copyAs": "Copier en tant que",
     "jpeg": "Image JPEG",

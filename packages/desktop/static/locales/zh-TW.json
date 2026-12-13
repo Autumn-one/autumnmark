@@ -1539,7 +1539,7 @@
     "preview": "圖片預覽",
     "source": "內嵌原始碼",
       "loadingSource": "正在載入圖片原始碼…",
-      "partialSource": "這裡只顯示 AM3 原始碼的開頭。按一下「複製」即可複製完整原始碼。",
+      "partialSource": "這裡只顯示 {format} 原始碼的開頭。按一下「複製」即可複製完整原始碼。",
     "replace": "取代圖片",
     "copyAs": "複製為",
     "jpeg": "JPG 圖片",

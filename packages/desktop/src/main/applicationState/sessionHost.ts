@@ -18,8 +18,9 @@ import type { BufferedPdfSource } from '../filesystem/pdfExport'
 import {
   BufferedMarkdownSyntax, bufferedFileIdentity, findInLargeFile, isBufferedMarkdownEncoding, matchesLargeFileBaseline, probeLargeMarkdown, readBufferedExportSnapshot,
   readLargeFilePages, readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, copyLargeFileRange, streamBufferedMarkdown, bufferedOffset,
-  archiveBufferedRangeEdit, archiveBufferedSourceEdits, bufferedDraftSnapshot, readArchivedBuffer
+  archiveBufferedRangeEdit, archiveBufferedSourceEdits, bufferedDraftSnapshot, readArchivedBuffer, type PagedMedia
 } from '../filesystem/largeFile'
+import { maxProjectedUnits } from '../filesystem/imageStream'
 import type { FileWatchChange } from '../filesystem/watcher'
 import { t } from '../i18n'
 import { documentWrites } from '../filesystem/documentWrites'
@@ -122,6 +123,7 @@ export class SessionHost {
   private readonly _previews = new Map<string, string>()
   private readonly _untitledNumbers = new Map<string, number>()
   private readonly _largeSearches = new Map<string, { owner: number; controller: AbortController }>()
+  private readonly _pagedMedia = new Map<string, { version: string; media: PagedMedia }>()
   private readonly _imageSources = new Map<string, { owner: number; id: string; controller: AbortController }>()
   private readonly _searchProjectionRequests = new Map<string, {
     owner: number; documentId: string; id: string; controller: AbortController
@@ -242,6 +244,16 @@ export class SessionHost {
     }
   }
 
+  private async _openMedia(id: string, pathname: string, file: NonNullable<Awaited<ReturnType<typeof probeLargeMarkdown>>>, force: boolean) {
+    const preferences = this._accessor.preferences
+    const { autoGuessEncoding, trimTrailingNewline, autoNormalizeLineEndings } = preferences.getAll()
+    return loadProjectedMarkdownFile(pathname, file, preferences.getPreferredEol(),
+      autoGuessEncoding, trimTrailingNewline, autoNormalizeLineEndings, true, {
+        force,
+        accept: media => this._pagedMedia.set(id, { version: file.baseline.fileVersion, media })
+      })
+  }
+
   private async _readDocument(
     pathname: string,
     options: FileOpenOptions = {},
@@ -252,10 +264,9 @@ export class SessionHost {
     const drawing = isDrawingPath(pathname)
     const large = drawing ? null : await probeLargeMarkdown(pathname, forceLarge, preferences.autoGuessEncoding)
     let mediaDocument: Awaited<ReturnType<typeof loadMarkdownFile>> | undefined
-    if (large && !forceLarge) {
+    if (large) {
       try {
-        mediaDocument = await loadProjectedMarkdownFile(pathname, large, this._accessor.preferences.getPreferredEol(),
-          preferences.autoGuessEncoding, preferences.trimTrailingNewline, preferences.autoNormalizeLineEndings, true)
+        mediaDocument = await this._openMedia(id, pathname, large, forceLarge)
       } catch (error) {
         log.warn('Opening Markdown in pages because its media projection is unavailable', error)
       }
@@ -1218,7 +1229,9 @@ export class SessionHost {
     const pathname = staged ? path.join(this._archiveDirectory(document.id), staged.snapshot + '.md') :
       document.resource.kind === 'file' ? document.resource.location.path : ''
     if (!pathname) throw new Error('The large document is unavailable.')
-    return { pathname, baseline: source, encoding, bom: isBom }
+    const indexed = this._pagedMedia.get(document.id)
+    const media = !staged && indexed?.version === source.fileVersion ? indexed.media : undefined
+    return { pathname, baseline: source, encoding, bom: isBom, media }
   }
 
   private _archiveDirectory(documentId: string): string {
@@ -1398,6 +1411,16 @@ export class SessionHost {
           }
         }
         const reloadProjection = async() => {
+          if (capture.snapshot.largeFile) {
+            const file = await probeLargeMarkdown(destination, true)
+            if (file && file.baseline.sizeBytes > maxProjectedUnits) {
+              await this._openMedia(documentId, destination, file, true)
+              bufferBaseline = file.baseline
+              savedFormat = { ...savedFormat, encoding: { encoding: file.encoding, isBom: file.bom } }
+              projectedRevision = undefined
+              return
+            }
+          }
           applyProjection(await loadMarkdownFile(destination, capture.snapshot.saveFormat.lineEnding, true, 2, false, true))
         }
         const written = await documentWrites.write(sender.id, documentId, epoch, async() => {
@@ -1421,16 +1444,20 @@ export class SessionHost {
                   throw new Error('The file changed on disk. The edited copy was not written.')
               } : undefined
               // A page edit can omit the unchanged data URL prefix when replacing an embedded image.
-              if (snapshot || /data:image\/|~ami-/i.test(capture.markdown)) {
+              if (input.media || snapshot || /data:image\/|~ami-/i.test(capture.markdown)) {
                 const pages = () => streamBufferedMarkdown(input, capture.markdown)
                 const sourceText = requestedLineEnding ? () => normalizeStream(pages(), requestedLineEnding) : pages
-                const plan = await planImageSave(previousPath || destination, preferredImageStorage)
-                const editorPages: string[] = []
+                const plan = () => planImageSave(previousPath || destination, preferredImageStorage)
+                const editorPages: string[] | undefined = input.baseline.sizeBytes > maxProjectedUnits ? undefined : []
                 const encoded = await writeEmbeddedImages(destination, sourceText, plan, async() => {
                   const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
                   if (!matches) throw new ImageSourceChanged('Document changed during save')
                 }, true, editorPages)
                 if (encoded) {
+                  if (!editorPages?.length) {
+                    await reloadProjection()
+                    return true
+                  }
                   const rawBaseline = await this._diskBaseline(destination)
                   const loaded = asMarkdownDocument(destination, {
                     markdown: editorPages.join(''), encoding: encoded, rawBaseline
@@ -1748,6 +1775,7 @@ export class SessionHost {
     )
     for (const document of documents) {
       this._cancelImageSource(document.id)
+      this._pagedMedia.delete(document.id)
       if (document.largeFile) {
         this._cancelLargeSearch(document.id)
         this._discardMarkdownContext(document.id)
@@ -1844,6 +1872,8 @@ export class SessionHost {
         })
         return
       }
+      await this._openMedia(document.id, payload.change.pathname, buffer, true)
+      if (!isCurrent() || this._owner().hasPendingSave(document.id)) return
       const next: DocumentSnapshot = {
         ...current,
         content: { kind: 'disk', baseline: buffer.baseline },
@@ -2201,6 +2231,7 @@ export class SessionHost {
       if (!current?.largeFile || current.resource.kind !== 'file') return null
       const buffer = await probeLargeMarkdown(current.resource.location.path)
       if (!buffer || buffer.baseline.fileVersion !== version) return null
+      await this._openMedia(id, current.resource.location.path, buffer, true)
       const next: DocumentSnapshot = {
         ...current,
         content: { kind: 'disk', baseline: buffer.baseline },

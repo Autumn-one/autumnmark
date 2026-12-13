@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import iconv from 'iconv-lite'
-import { compactReference, diskImageInfo, diskImageThreshold, diskImageReferences, imageStorageOverride } from '@shared/diskImage'
+import { compactReference, diskImageInfo, diskImageThreshold, diskImageReferences, imageStorageOverride, withImageStorage } from '@shared/diskImage'
 import { diskVideoReferences, diskVideoThreshold, inlineVideoReferenceLength } from '@shared/diskVideo'
 import { readCompactSource, readDiskImage, stageCompactImage, storeDiskImage } from './diskImage'
 import { cacheVideo, expandBufferedVideos } from './diskVideo'
 import { compactImageMime, FramedImageMeasurement, InvalidCompactImage } from './compactImage/codec'
 import { decodeInWorker } from './compactImage/streamWorker'
 import { cachedCompactImage, encodeForSave, originalImageKey, readCompactRange, rememberOriginal, type CompactRange } from './compactImage/reuse'
-import { probeLargeMarkdown, streamBufferedMarkdown } from './largeFile'
+import { encodePage, probeLargeMarkdown, streamBufferedMarkdown, type LargeFileSource, type PagedMedia } from './largeFile'
 import { imageDestinations, rewriteSpans, scanImageSpans, spanReader, stringSource, type MediaSpan, type TextSource } from './imageSpans'
 import type { ImageStorage } from './imageTransform'
 import { writePreservingHardlinks } from './hardlinkWrite'
@@ -395,16 +395,59 @@ function deferredMime(span: MediaSpan) {
   return compactImageMime(span.compactPrefix)
 }
 
+async function* projectImage(span: MediaSpan, data: AsyncIterable<string>, deferCompact: boolean) {
+  if (deferCompact && span.kind === 'compact' && span.compactDigest) {
+    yield await stageCompactImage(data, deferredMime(span), span.compactDigest)
+  } else {
+    yield* transform(span, data, 'editor')
+  }
+}
+
+// The baseline and conflict checks describe the actual Markdown. Only page reads
+// see the shorter stream, with a stable marker for each staged destination.
+export async function indexPagedMedia(file: LargeFileSource, source: TextSource, spans: MediaSpan[]): Promise<PagedMedia> {
+  const ranges: PagedMedia['ranges'] = []
+  const reader = spanReader(source)
+  const wide = file.encoding === 'utf16le' || file.encoding === 'utf16be'
+  let disk = file.bom ? (wide ? 2 : 3) : 0
+  let shift = 0
+  async function* measured(end: number) {
+    for await (const part of reader.until(end)) {
+      disk += wide ? part.length * 2 : file.encoding === 'utf8' ? Buffer.byteLength(part) : encodePage(part, file).length
+      yield part
+    }
+  }
+  try {
+    for (const span of spans) {
+      if (span.kind === 'inlineVideo') continue
+      for await (const _part of measured(span.start)) {
+        // The next byte offset depends on the encoding of the intervening text.
+      }
+      const start = disk - shift
+      let text = ''
+      for await (const part of projectImage(span, measured(span.end), true)) text += part
+      if (span.kind === 'compact' || span.kind === 'base64') text = withImageStorage(text, span.kind)
+      const marker = encodePage(text, file)
+      const end = start + marker.length
+      ranges.push({ start, end, diskEnd: disk, marker })
+      shift = disk - end
+    }
+  } finally {
+    await reader.close()
+  }
+  return { size: file.baseline.sizeBytes - shift, ranges }
+}
+
+export const maxProjectedUnits = 16 * 1024 ** 2
+
 export async function projectStreamedImages(source: TextSource, editor: MediaSpan[], deferCompact = false) {
   const parts: string[] = []
-  async function* project(span: MediaSpan, data: AsyncIterable<string>) {
-    if (!deferCompact || span.kind !== 'compact' || !span.compactDigest) {
-      yield* transform(span, data, 'editor')
-      return
-    }
-    yield await stageCompactImage(data, deferredMime(span), span.compactDigest)
+  let units = 0
+  for await (const part of rewriteSpans(source, editor, (span, data) => projectImage(span, data, deferCompact))) {
+    units += part.length
+    if (units > maxProjectedUnits) throw new RangeError('Document requires paged editing')
+    parts.push(part)
   }
-  for await (const part of rewriteSpans(source, editor, project)) parts.push(part)
   return parts.join('')
 }
 

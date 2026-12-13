@@ -668,7 +668,7 @@ class WindowSession {
     const disk = result.document.content
     const observed = this._observed.get(file.id)
     const projected = result.projectedRevision !== undefined && observed && observed.revision === result.projectedRevision
-    if (projected) {
+    if (projected || (result.document.largeFile && observed)) {
       file.encoding = result.savedFormat.encoding
       observed.format = JSON.stringify(result.savedFormat)
     }

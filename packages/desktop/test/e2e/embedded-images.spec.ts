@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 import type * as CodeMirror from '@/codeMirror'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { createReadStream, readFileSync, writeFileSync } from 'node:fs'
+import { open, stat } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join, dirname } from 'node:path'
@@ -475,6 +477,64 @@ test('embeds only the right-clicked occurrence and preserves its size and captio
     await expect(page.locator('.mu-inline-image')).toHaveCount(2)
   } finally {
     await app.close()
+  }
+})
+
+test('a 1 GiB note shows Base64 after converting the cover, saves and reopens with the original body', async() => {
+  test.setTimeout(240_000)
+  const filePath = test.info().outputPath('gigabyte.md')
+  const cover = (url: string) => `![cover](${url} "Leaf")\r\n\r\n`
+  const record = encodeCompactImage(Buffer.from(png, 'base64'), 'image/png')
+  const expected = createHash('sha256').update('\uFEFF' + cover(record), 'utf16le')
+  const tail = '\r\n\r\nEnd 秋 😀\r\n'
+  const block = ('An ordinary paragraph. '.repeat(44) + '\r\n\r\n').repeat(1024)
+  const file = await open(filePath, 'wx')
+  try {
+    await file.writeFile(cover(src))
+    let remaining = 1024 ** 3 - Buffer.byteLength(cover(src) + tail)
+    while (remaining > 0) {
+      const part = block.slice(0, remaining)
+      await file.writeFile(part)
+      expected.update(part, 'utf16le')
+      remaining -= part.length
+    }
+    await file.writeFile(tail)
+    expected.update(tail, 'utf16le')
+  } finally {
+    await file.close()
+  }
+  expect((await stat(filePath)).size).toBe(1024 ** 3)
+  const options = { preferences: { language: 'en', autoSave: false, imageInsertAction: 'embed' }, suppressErrorDialog: true }
+  for (const initial of [true, false]) {
+    const { app, page } = await launchWithDoc(filePath, options)
+    try {
+      const target = page.locator('.mu-embedded-picture img').first()
+      await expect(target).toHaveJSProperty('naturalWidth', 16, { timeout: 30_000 })
+      if (initial) {
+        const dialog = await openImageConversion(app, target)
+        await dialog.getByRole('radio', { name: 'Compact embedding' }).check()
+        await dialog.getByRole('button', { name: 'Convert image' }).click()
+        await expect(dialog).toBeHidden()
+      }
+      await target.click()
+      await page.locator('#embedded-tab-source').click()
+      await expect(page.getByRole('textbox', { name: 'AM3' })).toHaveValue(record)
+      await page.getByRole('button', { name: 'Base64', exact: true }).click()
+      await expect(page.getByRole('textbox', { name: 'Base64' })).toHaveValue(src)
+      await page.keyboard.press('Escape')
+      if (initial) {
+        await clickMenuById(app, 'fileSaveMenuItem')
+        await expect.poll(async() => (await stat(filePath)).size, { timeout: 120_000 }).toBeGreaterThan(1024 ** 3)
+        await expect(page.locator('.editor-component')).toHaveAttribute('contenteditable', 'true', { timeout: 60_000 })
+        await expect(target).toHaveJSProperty('naturalWidth', 16)
+        const actual = createHash('sha256')
+        for await (const part of createReadStream(filePath, { highWaterMark: 1024 ** 2 })) actual.update(part)
+        expect(actual.digest('hex')).toBe(expected.digest('hex'))
+      }
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
   }
 })
 

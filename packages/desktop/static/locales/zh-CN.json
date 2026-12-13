@@ -1548,7 +1548,7 @@
     "preview": "图片预览",
     "source": "内嵌源码",
       "loadingSource": "正在加载图片源码…",
-      "partialSource": "这里只显示 AM3 源码的开头。点击“复制”可复制完整源码。",
+      "partialSource": "这里只显示 {format} 源码的开头。点击“复制”可复制完整源码。",
     "replace": "替换图片",
     "copyAs": "复制为",
     "jpeg": "JPG 图片",

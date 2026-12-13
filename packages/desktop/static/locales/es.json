@@ -1503,7 +1503,7 @@
     "preview": "Vista previa",
     "source": "Código incrustado",
       "loadingSource": "Cargando el código de la imagen…",
-      "partialSource": "Solo se muestra el inicio del código AM3. Pulsa Copiar para copiarlo completo.",
+      "partialSource": "Solo se muestra el inicio del código {format}. Pulsa Copiar para copiarlo completo.",
     "replace": "Reemplazar imagen",
     "copyAs": "Copiar como",
     "jpeg": "Imagen JPEG",
