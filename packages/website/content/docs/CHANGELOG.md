@@ -1,3 +1,9 @@
+## AutumnMark 0.30.2
+
+- Right-click a linked or embedded picture and choose **Convert image**. Choose Base64, compact embedding, a local relative path or a hosted image. You can also convert a still image to PNG, JPEG or WebP. Only the selected picture changes, even if others use the same source.
+- Open the same conversion dialog from an embedded image preview or a source-mode image chip. Review the destination before confirming an upload.
+- Open image source previews more quickly in long notes. Closing a preview cancels its pending lookup, and a damaged compact image no longer blocks the source view for later pictures.
+
 ## AutumnMark 0.30.1
 
 - Tab now follows **Preferences → Editor → Tab key input** in source and split views. Choose one to four spaces or a tab character. Changes take effect immediately, including when you indent selected lines. [#44](https://github.com/Autumn-one/autumnmark/issues/44)
