@@ -94,9 +94,9 @@ const getPdfPageOptions = (options?: PageOptions): Record<string, unknown> => {
 
   const { pageSize, pageSizeWidth, pageSizeHeight, isLandscape } = options
   if (pageSize === 'custom' && pageSizeWidth && pageSizeHeight) {
+    const millimetersPerInch = 25.4
     return {
-      // Note: mm to microns
-      pageSize: { height: pageSizeHeight * 1000, width: pageSizeWidth * 1000 },
+      pageSize: { width: pageSizeWidth / millimetersPerInch, height: pageSizeHeight / millimetersPerInch },
       landscape: !!isLandscape
     }
   } else {

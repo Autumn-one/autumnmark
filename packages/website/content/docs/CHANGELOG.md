@@ -1,3 +1,7 @@
+## AutumnMark 0.30.8
+
+- Fix PDF export with custom paper sizes. Enter the width and height in millimeters, such as 148 × 197 mm, and export in portrait or landscape. [#46](https://github.com/Autumn-one/autumnmark/issues/46)
+
 ## AutumnMark 0.30.7
 
 - Save text edits sooner after a pause in very large notes with AM3 pictures. AutumnMark prepares unchanged content in the background and fills in the edited text only when you save. It checks for external changes before replacing your file.
