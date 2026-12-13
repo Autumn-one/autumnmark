@@ -1,0 +1,22 @@
+name: Verify Windows portable updates
+on:
+  push:
+    branches: ['test/verify-v0.30.6-9fe5f04f']
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 9fe5f04f81be5a31857baed1ebb963226b8c3571
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24.14.1'
+          desktop-only: 'true'
+          build-ced: 'true'
+      - name: Verify portable installation and update retries
+        run: pnpm -C packages/desktop exec vitest run test/unit/specs/portable-updates.spec.ts test/unit/specs/update-retry.spec.ts test/unit/specs/update-support.spec.ts
