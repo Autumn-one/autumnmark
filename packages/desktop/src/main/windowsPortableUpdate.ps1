@@ -202,13 +202,18 @@ try {
     Remove-Item -LiteralPath $lockPath -Force -ErrorAction SilentlyContinue
   }
   if (!$keepBackup) {
-    foreach ($attempt in 1..8) {
+    # Windows can allow a rename while the old image is still mapped and cannot be deleted.
+    $cleanup = [Diagnostics.Stopwatch]::StartNew()
+    while ($true) {
       try {
         Remove-UpdateDirectory ([IO.DirectoryInfo]::new($PSScriptRoot))
         break
       } catch {
-        if ($attempt -eq 8) { Write-Warning $_.Exception.Message }
-        else { Start-Sleep -Milliseconds 200 }
+        if ($cleanup.ElapsedMilliseconds -ge 8000) {
+          Write-Warning $_.Exception.Message
+          break
+        }
+        Start-Sleep -Milliseconds 200
       }
     }
   }

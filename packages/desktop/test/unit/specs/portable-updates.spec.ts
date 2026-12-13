@@ -179,7 +179,10 @@ describe.skipIf(process.platform !== 'win32')('portable Windows replacement', ()
     expect(config.restartArgs).toBe(`--user-data-dir "${await realpath(userData)}"`)
     const child = lingeringProcess ? exec(path.join(root, executable), ['-n', '5', '127.0.0.1'], options) : undefined
     const [, helper] = await Promise.all([child, exec(execPath, args, { ...options, cwd: path.join(root, 'resources') })])
-    await expect(readdir(workspace), helper.stdout + helper.stderr).rejects.toMatchObject({ code: 'ENOENT' })
+    const remaining = await readdir(workspace, { recursive: true }).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error
+    })
+    expect(remaining, helper.stdout + helper.stderr).toBeUndefined()
     expect(await readFile(path.join(root, 'resources', 'app.asar'), 'utf8')).toBe('new version')
     expect(await readFile(path.join(root, executable))).toEqual(await readFile(path.join(replacement, archiveExecutable)))
     await expect(readFile(path.join(root, 'resources', 'old-runtime-file'))).rejects.toMatchObject({ code: 'ENOENT' })
