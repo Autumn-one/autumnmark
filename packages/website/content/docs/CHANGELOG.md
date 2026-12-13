@@ -1,6 +1,7 @@
 ## AutumnMark 0.30.10
 
 - Keep newly pasted paragraphs at the end of long documents reachable with the mouse wheel and scrollbar. Jump back to the end after scrolling away and save the full pasted text. [#47](https://github.com/Autumn-one/autumnmark/issues/47)
+- Keep custom font sizes readable and use the editor theme colors for font controls when they are disabled.
 
 ## AutumnMark 0.30.9
 

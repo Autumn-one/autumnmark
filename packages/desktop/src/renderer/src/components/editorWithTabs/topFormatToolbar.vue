@@ -469,7 +469,8 @@ onBeforeUnmount(() => {
 .top-format-swatch[aria-pressed="true"] {
   border-color: var(--themeColor);
 }
-.top-format-controls :disabled {
+.top-format-controls button:disabled,
+.top-format-type:disabled {
   opacity: 0.48;
 }
 .top-format-controls svg {

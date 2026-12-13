@@ -283,6 +283,7 @@ test('saves a custom size and a searchable installed font on just the selected t
     const controls = toolbar(page)
     const size = controls.getByRole('textbox', { name: 'Font size' })
     await expect(size).toHaveValue('63.75px')
+    await expect(controls.locator('.toolbar-font-size')).toHaveCSS('opacity', '1')
     await expect(controls.getByText(font, { exact: true })).toBeVisible()
     await size.fill('-3px')
     await size.press('Enter')
