@@ -1,6 +1,8 @@
 import { createHash, type Hash } from 'node:crypto'
 import { inlineVideoThreshold } from '@shared/diskVideo'
 import { diskImageInfo } from '@shared/diskImage'
+import { MarkdownContextIndex } from '@shared/markdownContextIndex'
+import { LARGE_FILE_PAGE_BYTES } from '@shared/largeFile'
 import type { LinkedMedia } from '@shared/types/ipc'
 import { processImages } from './imageStorage'
 import { isCompactImageMime } from './compactImage/codec'
@@ -58,15 +60,26 @@ function syntaxFragment(value: string, shortened?: (start: number, length: numbe
   })
 }
 
-// Keep the original source offsets, but let Muya distinguish actual image destinations
-// from examples and prose without feeding the parser a multi-gigabyte URL.
+type CompactObserver = (span: MediaSpan, part: string, final: boolean) => void
+
 export async function scanImageSpans(
-  source: TextSource, editor = false, observeCompact?: (span: MediaSpan, part: string, final: boolean) => void,
+  source: TextSource, editor = false, observeCompact?: CompactObserver,
   links?: LinkedMedia[]
 ) {
-  const fragments: string[] = []
-  const candidates = new Map<number, MediaSpan>()
   const spans: MediaSpan[] = []
+  for await (const span of imageDestinations(source, { editor, observeCompact, links })) spans.push(span)
+  return spans.sort((a, b) => a.start - b.start)
+}
+
+// Saving needs document-wide syntax and original offsets. A preview can stop
+// at the matching destination and only needs the surrounding Markdown blocks.
+export async function* imageDestinations(source: TextSource, options: {
+  editor?: boolean; observeCompact?: CompactObserver; links?: LinkedMedia[]; preview?: AbortSignal
+}) {
+  const { editor, observeCompact, links, preview } = options
+  const fragments: string[] = []
+  let candidates = new Map<number, MediaSpan>()
+  const videos: MediaSpan[] = []
   const matcher = new RegExp(headerPattern)
   let maskedLength = 0
   let offset = 0
@@ -93,8 +106,9 @@ export async function scanImageSpans(
     }
     const hasPayload = span.end > span.start + span.header.length
     if (span.kind === 'video') {
-      if (span.header.includes(';am-size=') && hasPayload) spans.push(span)
-      else if (span.end - span.start >= inlineVideoThreshold) {
+      if (span.header.includes(';am-size=') && hasPayload) {
+        if (!preview) videos.push(span)
+      } else if (span.end - span.start >= inlineVideoThreshold) {
         span.kind = 'inlineVideo'
         candidates.set(maskedLength, span)
       }
@@ -161,11 +175,40 @@ export async function scanImageSpans(
     offset += pos
     carry = text.slice(pos)
   }
-  for await (const part of source()) scan(carry + part, false)
+  for await (const part of source()) {
+    preview?.throwIfAborted()
+    scan(carry + part, false)
+    if (!preview || (!candidates.size && maskedLength < LARGE_FILE_PAGE_BYTES)) continue
+    const text = fragments.join('')
+    const boundary = previewBoundary(text)
+    if (!boundary) continue
+    const prefix = blockPrefix(text.slice(0, boundary))
+    const remaining = new Map<number, MediaSpan>()
+    let last = -1
+    for (const [start, span] of candidates) {
+      if (start >= boundary) {
+        remaining.set(prefix.length + start - boundary, span)
+        candidates.delete(start)
+      } else last = start
+    }
+    if (last >= 0) {
+      const blank = /\n\r?\n/g
+      blank.lastIndex = last
+      const after = blank.exec(text)
+      yield* classify(after ? text.slice(0, blank.lastIndex) : text)
+    }
+    candidates = remaining
+    fragments.length = 0
+    fragments.push(prefix + text.slice(boundary))
+    maskedLength = fragments[0].length
+  }
   scan(carry, true)
   if (active) finish(active)
-  if (candidates.size || links) {
-    const result = await processImages(fragments.join(''), links ? 'media' : 'destinations')
+  yield* videos
+  if (candidates.size || links) yield* classify(fragments.join(''))
+
+  async function* classify(text: string) {
+    const result = await processImages(text, links ? 'media' : 'destinations', preview)
     // Link edits use original file offsets. Never treat shortened text as a real file path.
     if (links && result.links) {
       let index = 0
@@ -185,26 +228,41 @@ export async function scanImageSpans(
       const video = span.kind === 'inlineVideo'
       if (destination?.kind === (video ? 'video' : 'image') &&
           destination.end === start + (video ? videoPlaceholder : placeholder).length) {
-        spans.push({ ...span, unquoted: destination.unquoted })
+        yield { ...span, unquoted: destination.unquoted }
       } else if (span.kind === 'cache') {
         // Moving the image into code or prose removes the syntax that would decode am3 on reopen.
-        spans.push({ ...span, keepBase64: true })
+        yield { ...span, keepBase64: true }
       }
     }
   }
-  return spans.sort((a, b) => a.start - b.start)
+}
+
+function previewBoundary(text: string) {
+  const blank = Math.max(text.lastIndexOf('\n\n'), text.lastIndexOf('\n\r\n'))
+  if (blank >= 0 && text.length - blank <= LARGE_FILE_PAGE_BYTES) return blank + (text[blank + 1] === '\r' ? 3 : 2)
+  if (text.length < LARGE_FILE_PAGE_BYTES) return 0
+  // A single paragraph can be longer than the JS string limit. Keep a suffix
+  // for destinations whose surrounding markup crosses the page boundary.
+  const limit = text.length - LARGE_FILE_PAGE_BYTES / 4
+  const line = text.lastIndexOf('\n', limit)
+  return line > limit / 2 ? line + 1 : limit
+}
+
+function blockPrefix(text: string) {
+  if (!/\x60{3}|~{3}|<[!?a-z]/i.test(text)) return ''
+  const context = new MarkdownContextIndex(undefined, false)
+  context.addPage(text, true)
+  return context.blockPrefix
 }
 
 /** The producer is replayed once after parsing. Consumers must exhaust each span in order. */
-export async function* rewriteSpans<T extends { start: number; end: number }>(
-  source: TextSource, spans: T[],
-  transform: (span: T, input: AsyncIterable<string>) => AsyncIterable<string>
-): AsyncGenerator<string> {
+export function spanReader(source: TextSource, signal?: AbortSignal) {
   const reader = source()[Symbol.asyncIterator]()
   let position = 0
   let pending = ''
   async function* until(end: number) {
     while (position < end) {
+      signal?.throwIfAborted()
       if (!pending) {
         const next = await reader.next()
         if (next.done) {
@@ -220,14 +278,22 @@ export async function* rewriteSpans<T extends { start: number; end: number }>(
       if (piece) yield piece
     }
   }
+  return { until, position: () => position, close: () => reader.return?.() }
+}
+
+export async function* rewriteSpans<T extends { start: number; end: number }>(
+  source: TextSource, spans: T[],
+  transform: (span: T, input: AsyncIterable<string>) => AsyncIterable<string>
+): AsyncGenerator<string> {
+  const { until, position, close } = spanReader(source)
   try {
     for (const span of spans) {
       yield* until(span.start)
       yield* transform(span, until(span.end))
-      if (position !== span.end) throw new Error('Image source was not consumed')
+      if (position() !== span.end) throw new Error('Image source was not consumed')
     }
     yield* until(Infinity)
   } finally {
-    await reader.return?.()
+    await close()
   }
 }

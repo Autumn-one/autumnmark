@@ -10,7 +10,7 @@ import { isDrawingPath } from '@shared/drawing'
 import { expandCompactImages, hasCompactImages } from './imageStorage'
 import { diskImageReferences, diskImageThreshold } from '@shared/diskImage'
 import {
-  diskImageSource, forEditor, matchSavedImages, projectStreamedImages, savedImageFormat,
+  diskImageSource, forEditor, matchSavedImages, projectStreamedImages, rememberProjectedImages, savedImageFormat,
   shouldDeferCompact, streamHash, writeImageStream, type PreviousImages
 } from './imageStream'
 import { scanImageSpans, stringSource, type MediaSpan, type TextSource } from './imageSpans'
@@ -205,9 +205,10 @@ export const writeMarkdownFile = async(
 
 type ProbedMarkdown = NonNullable<Awaited<ReturnType<typeof probeLargeMarkdown>>>
 
-async function readProjectedStorage(pathname: string, file: ProbedMarkdown, source: TextSource, staged: MediaSpan[], deferCompact: boolean) {
+async function readProjectedStorage(pathname: string, file: ProbedMarkdown, source: TextSource, spans: MediaSpan[], deferCompact: boolean) {
   const rawSha256 = await streamHash(pathname)
-  const markdown = await projectStreamedImages(source, staged, deferCompact)
+  const markdown = await projectStreamedImages(source, forEditor(spans, file.baseline.sizeBytes), deferCompact)
+  rememberProjectedImages(file.baseline.fileVersion, spans, deferCompact)
   return {
     markdown,
     encoding: { encoding: file.encoding, isBom: file.bom },
@@ -221,7 +222,7 @@ export const readMarkdownStorage = async(pathname: string, autoGuessEncoding: bo
     const file = await diskImageSource(pathname, autoGuessEncoding)
     if (file) {
       const spans = await scanImageSpans(file.source)
-      return readProjectedStorage(pathname, file, file.source, forEditor(spans, file.baseline.sizeBytes), deferImages && shouldDeferCompact(spans))
+      return readProjectedStorage(pathname, file, file.source, spans, deferImages && shouldDeferCompact(spans))
     }
     throw new DocumentFileError(t('largeFile.unbufferedOpenLimit'))
   }
@@ -284,13 +285,17 @@ export async function planImageSave(pathname: string, preferred?: ImageStorage):
   }
 }
 
-export async function imageSourceFormat(pathname: string | undefined, preferred: ImageStorage | undefined, src: string, occurrence: number) {
+export async function imageSourceFormat(
+  pathname: string | undefined, preferred: ImageStorage | undefined, src: string, occurrence: number,
+  signal = new AbortController().signal
+) {
+  signal.throwIfAborted()
   if (!pathname) return preferred ?? 'compact'
   if (!hasMarkdownExtension(pathname) && !diskImageReferences().test(src)) return 'base64'
-  const plan = await planImageSave(pathname, preferred)
-  if (!plan.preserve || !plan.previous) return plan.mode
-  const saved = await savedImageFormat(plan.previous, src, occurrence)
-  return saved ?? plan.mode
+  const file = await diskImageSource(pathname)
+  signal.throwIfAborted()
+  if (!file) return preferred ?? 'compact'
+  return savedImageFormat(file.source, file.baseline.fileVersion, preferred, src, occurrence, signal)
 }
 
 export async function writeEmbeddedImages(
@@ -337,14 +342,21 @@ export async function loadProjectedMarkdownFile(
 ): Promise<MarkdownDocumentRaw | undefined> {
   const size = file.baseline.sizeBytes
   const found = await hasCompactImages(pathname, file.encoding, size >= diskImageThreshold, size >= inlineVideoThreshold)
-  if (!found) return
+  if (!found) {
+    rememberProjectedImages(file.baseline.fileVersion, [])
+    return
+  }
   const source = () => streamBufferedMarkdown({ ...file, pathname }, '')
-  const staged = forEditor(await scanImageSpans(source), size)
-  if (!staged.length) return
+  const spans = await scanImageSpans(source)
+  const staged = forEditor(spans, size)
+  if (!staged.length) {
+    rememberProjectedImages(file.baseline.fileVersion, [])
+    return
+  }
   let storage
   const deferred = deferImages && shouldDeferCompact(staged)
   if (deferred || size >= diskImageThreshold || staged.some(span => span.framed)) {
-    storage = await readProjectedStorage(pathname, file, source, staged, deferred)
+    storage = await readProjectedStorage(pathname, file, source, spans, deferred)
   } else {
     storage = await readMarkdownStorage(pathname, autoGuessEncoding)
     storage.markdown = await expandCompactImages(storage.markdown)

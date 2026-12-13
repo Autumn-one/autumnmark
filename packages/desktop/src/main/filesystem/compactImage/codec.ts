@@ -168,14 +168,25 @@ class ImageDecoder<T extends { mime: string }> {
   }
 }
 
+export class InvalidCompactImage extends Error {}
+
+// A preview may skip damaged records, but must propagate failures of the input stream.
+function* checkedRecords(records: Generator<DecodedImage>) {
+  try {
+    yield* records
+  } catch (error) {
+    throw new InvalidCompactImage(error instanceof Error ? error.message : String(error), { cause: error })
+  }
+}
+
 /**
  * Consume through EOF before committing output. Individual chunks are checked
  * before delivery, but only the footer verifies their order and completeness.
  */
 export async function* decodeCompactImageStream(input: AsyncIterable<string>): AsyncGenerator<DecodedImage> {
   const decoder = new ImageDecoder(decodeImageRecord, part => part.bytes.length)
-  for await (const text of input) yield* decoder.push(text)
-  yield* decoder.finish()
+  for await (const text of input) yield* checkedRecords(decoder.push(text))
+  yield* checkedRecords(decoder.finish())
 }
 
 /** The footer covers the encoded frames themselves. Search verifies it and reads the

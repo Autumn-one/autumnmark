@@ -1,6 +1,6 @@
 import { on } from 'node:events'
 import { parentPort } from 'node:worker_threads'
-import { decodeCompactImageStream, encodeCompactImageStream } from './codec'
+import { decodeCompactImageStream, encodeCompactImageStream, InvalidCompactImage } from './codec'
 import type { Reply, Request, StreamJob } from './streamWorker'
 
 async function processStream({ port, mime }: StreamJob) {
@@ -31,7 +31,7 @@ async function processStream({ port, mime }: StreamJob) {
     }
     port.postMessage('done')
   } catch (error) {
-    port.postMessage({ error: error instanceof Error ? error.message : String(error) })
+    port.postMessage({ error: error instanceof Error ? error.message : String(error), invalidImage: error instanceof InvalidCompactImage })
   } finally {
     port.close()
   }

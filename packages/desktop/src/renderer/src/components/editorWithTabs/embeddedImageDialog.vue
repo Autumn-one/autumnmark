@@ -373,19 +373,24 @@ let generation = 0
 // Resolve the on-disk representation only on demand. Preview, replacement and undo
 // continue to use the editor URL, even while the compact source is visible.
 watch(
-  [tab, src, () => preferences.imageInsertAction, () => editorStore.currentFile?.pathname],
+  [tab, src, () => preferences.imageInsertAction, () => editorStore.currentFile?.pathname, () => editorStore.currentFile?.id],
   async([selected, expected], _, cleanup) => {
     const file = editorStore.currentFile
     if (isVideo.value || selected !== 'source' || !file || draft.value !== initialDraft.value) return
+    const documentId = file.id
+    const requestId = crypto.randomUUID()
+    const ipc = window.electron.ipcRenderer
     let active = true
+    let pending = true
     cleanup(() => {
       active = false
       loadingSource.value = false
+      if (pending) void ipc.invoke('mt::media::cancel-image-source', documentId, requestId).catch(() => {})
     })
     loadingSource.value = true
     try {
-      const occurrence = file.pathname ? props.image.sourceOccurrence?.(expected) ?? 0 : 0
-      const result = await window.electron.ipcRenderer.invoke('mt::media::compact-image-source', file.id, expected, occurrence)
+      const occurrence = file.pathname && !diskImage.value?.compact ? props.image.sourceOccurrence?.(expected) ?? 0 : 0
+      const result = await ipc.invoke('mt::media::compact-image-source', documentId, expected, occurrence, requestId)
       if (!active) return
       compactSource.value = result
       showBase64.value = false
@@ -395,6 +400,7 @@ watch(
         error.value = label('invalid')
       }
     } finally {
+      pending = false
       if (active) loadingSource.value = false
     }
   },

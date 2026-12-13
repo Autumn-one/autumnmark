@@ -5,11 +5,11 @@ import { compactReference, diskImageInfo, diskImageThreshold, diskImageReference
 import { diskVideoReferences, diskVideoThreshold, inlineVideoReferenceLength } from '@shared/diskVideo'
 import { readCompactSource, readDiskImage, stageCompactImage, storeDiskImage } from './diskImage'
 import { cacheVideo, expandBufferedVideos } from './diskVideo'
-import { compactImageMime, FramedImageMeasurement } from './compactImage/codec'
+import { compactImageMime, FramedImageMeasurement, InvalidCompactImage } from './compactImage/codec'
 import { decodeInWorker } from './compactImage/streamWorker'
 import { cachedCompactImage, encodeForSave, originalImageKey, readCompactRange, rememberOriginal, type CompactRange } from './compactImage/reuse'
 import { probeLargeMarkdown, streamBufferedMarkdown } from './largeFile'
-import { rewriteSpans, scanImageSpans, stringSource, type MediaSpan, type TextSource } from './imageSpans'
+import { imageDestinations, rewriteSpans, scanImageSpans, spanReader, stringSource, type MediaSpan, type TextSource } from './imageSpans'
 import type { ImageStorage } from './imageTransform'
 import { writePreservingHardlinks } from './hardlinkWrite'
 import { writeFileChunks } from './index'
@@ -88,6 +88,19 @@ async function* imageBytes(span: MediaSpan, input: AsyncIterable<string>) {
   }
 }
 
+async function imageIdentity(span: MediaSpan, input: AsyncIterable<string>, signal?: AbortSignal) {
+  const hash = createHash('sha256')
+  try {
+    for await (const bytes of imageBytes(span, input)) {
+      signal?.throwIfAborted()
+      hash.update(bytes)
+    }
+    return span.mime + '/' + hash.digest('hex')
+  } catch (error) {
+    if (!(error instanceof InvalidEmbeddedBase64)) throw error
+  }
+}
+
 // The editor represents both storage formats as data URLs or cache references.
 // Cache references already carry the SHA-256 of the original bytes.
 async function imageKeys(source: TextSource, spans: MediaSpan[], deferred?: Set<string>) {
@@ -105,14 +118,9 @@ async function imageKeys(source: TextSource, spans: MediaSpan[], deferred?: Set<
   }
   if (!inline.length) return keys
   async function* identify(span: MediaSpan, input: AsyncIterable<string>) {
-    const hash = createHash('sha256')
-    try {
-      for await (const bytes of imageBytes(span, input)) hash.update(bytes)
-      keys.set(span, span.mime + '/' + hash.digest('hex'))
-    } catch (error) {
-      if (!(error instanceof InvalidEmbeddedBase64)) throw error
-      span.keepBase64 = true
-    }
+    const key = await imageIdentity(span, input)
+    if (key) keys.set(span, key)
+    else span.keepBase64 = true
     yield ''
   }
   for await (const _part of rewriteSpans(source, inline, identify)) {
@@ -136,9 +144,53 @@ async function savedImageFormats(previous: PreviousImages, deferred?: Set<string
   return formats
 }
 
-export async function savedImageFormat(previous: PreviousImages, src: string, occurrence: number) {
-  const digest = diskImageInfo(src)?.compact
-  if (digest && previous.spans.some(span => span.compactDigest === digest)) return 'compact'
+const sourceFormats = new Map<string, ImageStorage>()
+const maxSourceFormats = 4096
+
+function rememberFormat(key: string, format: ImageStorage) {
+  if (sourceFormats.size >= maxSourceFormats) {
+    const oldest = sourceFormats.keys().next().value
+    if (oldest) sourceFormats.delete(oldest)
+  }
+  sourceFormats.set(key, format)
+}
+
+export function rememberProjectedImages(version: string, spans: MediaSpan[], deferred = false) {
+  if (!spans.some(span => span.kind === 'compact')) rememberFormat(version, 'base64')
+  const counts = new Map<string, number>()
+  let ordered = true
+  let written = 0
+  for (const span of spans) {
+    if (written >= maxSourceFormats) break
+    if (span.kind !== 'base64' && span.kind !== 'compact') continue
+    // An unknown digest may match any later picture. Only exact AM3
+    // references remain unambiguous beyond this point.
+    if (deferred && span.compactDigest) {
+      ordered = false
+      rememberFormat(version + '/am3/' + span.compactDigest, 'compact')
+      written++
+      continue
+    }
+    if (!ordered || !span.imageKey) {
+      ordered = false
+      if (deferred) continue
+      break
+    }
+    const occurrence = counts.get(span.imageKey) ?? 0
+    rememberFormat(version + '/' + span.imageKey + '/' + occurrence, span.kind)
+    counts.set(span.imageKey, occurrence + 1)
+    written++
+  }
+}
+
+export async function savedImageFormat(
+  source: TextSource, version: string, preferred: ImageStorage | undefined, src: string, occurrence: number, signal: AbortSignal
+): Promise<ImageStorage> {
+  const attachment = diskImageInfo(src)
+  if (preferred === 'base64' && sourceFormats.get(version) === 'base64') return 'base64'
+  const digest = attachment?.compact
+  const compactKey = version + '/am3/' + digest
+  if (digest && sourceFormats.has(compactKey)) return 'compact'
   const header = /^data:(image\/[\w.+-]+);base64,/i.exec(src)
   const span: MediaSpan = {
     start: 0, end: src.length, kind: header ? 'base64' : 'cache',
@@ -147,8 +199,69 @@ export async function savedImageFormat(previous: PreviousImages, src: string, oc
   const keys = await imageKeys(stringSource(src), [span])
   const key = keys.get(span)
   if (!key) return 'base64'
-  const formats = await savedImageFormats(previous)
-  return formats.get(key)?.[occurrence]
+  const cacheKey = version + '/' + key + '/' + occurrence
+  const cached = digest ? undefined : sourceFormats.get(cacheKey)
+  if (cached) return cached
+  const padding = src.endsWith('==') ? 2 : src.endsWith('=') ? 1 : 0
+  const size = attachment?.size ?? Math.floor((src.length - span.header.length - padding) * 3 / 4)
+  let portable = false
+  let compact = false
+  let fallback: ImageStorage | undefined
+  let matches = 0
+  const reader = spanReader(source, signal)
+  try {
+    for await (const image of imageDestinations(source, { preview: signal })) {
+      signal.throwIfAborted()
+      if (image.kind === 'compact') {
+        compact = true
+        if (digest && image.compactDigest === digest) {
+          rememberFormat(compactKey, 'compact')
+          return 'compact'
+        }
+      } else if (image.kind === 'base64') {
+        portable = true
+        const units = image.end - image.start - image.header.length - (image.padding ?? 0)
+        if (image.mime !== span.mime || (size && Math.floor(units * 3 / 4) !== size)) continue
+      } else continue
+      if (fallback || (digest && key === 'am3/' + digest)) continue
+      let identity = image.compactDigest && originalImageKey(image.compactDigest)
+      if (!identity || identity.startsWith('am3/')) {
+        if (image.kind === 'compact') {
+          let mime: string
+          try {
+            mime = deferredMime(image)
+          } catch {
+            continue
+          }
+          if (mime !== span.mime) continue
+        }
+        for await (const _part of reader.until(image.start)) signal.throwIfAborted()
+        try {
+          identity = await imageIdentity(image, reader.until(image.end), signal)
+        } catch (error) {
+          signal.throwIfAborted()
+          if (error instanceof InvalidCompactImage) continue
+          throw error
+        }
+      }
+      if (identity !== key) continue
+      // Later pictures can affect the default for a new image, never an existing occurrence.
+      if (matches === occurrence) {
+        // A deferred marker names the encoded record itself, even if an earlier
+        // Base64 destination happens to contain the same decoded bytes.
+        if (digest) {
+          fallback = image.kind
+          continue
+        }
+        rememberFormat(cacheKey, image.kind)
+        return image.kind
+      }
+      matches++
+    }
+    return fallback ?? preferred ?? (portable && !compact ? 'base64' : 'compact')
+  } finally {
+    await reader.close()
+  }
 }
 
 export interface PreviousImages {
@@ -232,7 +345,10 @@ async function* transform(span: MediaSpan, input: AsyncIterable<string>, mode: I
   }
   try {
     if (mode === 'editor') {
-      yield await storeDiskImage(bytes(), span.mime)
+      const marker = await storeDiskImage(bytes(), span.mime)
+      const digest = diskImageReferences().exec(marker)?.[3]
+      if (digest) span.imageKey = span.mime + '/' + digest
+      yield marker
     } else {
       if (span.unquoted) yield '"'
       if (mode === 'base64' || span.keepBase64) yield* asBase64(span.mime, bytes())

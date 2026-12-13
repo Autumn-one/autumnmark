@@ -112,6 +112,16 @@ export class MarkdownContextIndex {
     return this._checkpoints.length
   }
 
+  /** Reopen blocks that can cross a blank line when parsing a separate syntax window. */
+  get blockPrefix(): string {
+    if (this._fence) return this._fence.opening + '\n'
+    if (!this._htmlEnd) return ''
+    const opener = commentOpeners.find(([, end]) => end === this._htmlEnd)
+    if (opener) return opener[0] + '\n'
+    if (this._htmlEnd === '>') return '<!DOCTYPE\n'
+    return this._htmlEnd.replace('</', '<') + '\n'
+  }
+
   get retainedPageCount(): number | undefined {
     const suffix = this._suffix
     if (suffix) return suffix.start + suffix.pages.length

@@ -1,6 +1,7 @@
 /// <reference types="electron-vite/node" />
 import type { Worker } from 'node:worker_threads'
 import { open } from 'node:fs/promises'
+import { diskImageThreshold } from '@shared/diskImage'
 import type { ImageJob, ImageResult } from './imageTransform'
 import { rememberCompactImage, rememberOriginal } from './compactImage/reuse'
 
@@ -55,9 +56,12 @@ async function run(job: ImageJob): Promise<ImageResult> {
 }
 
 // Only one document crosses the worker boundary at a time, even during folder imports.
-export function processImages(markdown: string, operation: ImageJob['operation']): Promise<ImageResult> {
+export async function processImages(markdown: string, operation: ImageJob['operation'], signal?: AbortSignal): Promise<ImageResult> {
+  signal?.throwIfAborted()
   const job = queue.then(async() => {
+    signal?.throwIfAborted()
     const result = await run({ markdown, operation })
+    signal?.throwIfAborted()
     for (const [digest, key] of result.originals ?? []) {
       rememberOriginal(digest, key)
       if (operation === 'compactSource') rememberCompactImage(key, result.markdown)
@@ -65,7 +69,17 @@ export function processImages(markdown: string, operation: ImageJob['operation']
     return result
   })
   queue = job.then(() => {}, () => {})
-  return job
+  if (!signal) return job
+  // The worker may still be busy with a save. Release the queued text and let
+  // the caller close its file without waiting for that save to finish.
+  return new Promise<ImageResult>((resolve, reject) => {
+    const abort = () => {
+      markdown = ''
+      reject(signal.reason)
+    }
+    signal.addEventListener('abort', abort, { once: true })
+    void job.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort))
+  })
 }
 
 export async function expandCompactImages(markdown: string): Promise<string> {
@@ -74,27 +88,39 @@ export async function expandCompactImages(markdown: string): Promise<string> {
   return result.markdown
 }
 
-// A single byte scan can rule out all attachment types before decoding any pages.
-// A match is only a hint. Markdown syntax still determines which URLs are active.
+// Count whole blocks as an upper bound on Base64 bytes. A small cover alone
+// should not force a gigabyte of ordinary Markdown through the image parser.
 export async function hasCompactImages(pathname: string, encoding: string, checkBase64 = false, checkVideo = false) {
   const prefixes = ['am3:']
-  if (checkBase64) prefixes.push('data:image/')
   if (checkVideo) prefixes.push('data:video/')
-  const tokens = prefixes.map(prefix => {
+  function encode(prefix: string) {
     const token = Buffer.from(prefix, encoding === 'utf16le' || encoding === 'utf16be' ? 'utf16le' : 'utf8')
     if (encoding === 'utf16be') token.swap16()
     return token
-  })
-  const overlap = Math.max(...tokens.map(token => token.length)) - 1
+  }
+  const tokens = prefixes.map(encode)
+  const image = encode('data:image/')
+  const newline = encode('\n')
+  const overlap = image.length - 1
   const block = Buffer.allocUnsafe(512 * 1024 + overlap)
   const file = await open(pathname, 'r')
   try {
     let carry = 0
+    let possibleBytes = 0
+    let continued = false
     while (true) {
       const { bytesRead } = await file.read(block, carry, block.length - carry, null)
       if (!bytesRead) return false
       const bytes = block.subarray(0, carry + bytesRead)
       if (tokens.some(token => bytes.includes(token))) return true
+      if (checkBase64) {
+        const start = bytes.lastIndexOf(image)
+        if (start >= 0 || continued) {
+          possibleBytes += bytes.length
+          if (possibleBytes >= diskImageThreshold) return true
+          continued = bytes.indexOf(newline, start < 0 ? carry : start) < 0
+        }
+      }
       carry = Math.min(bytes.length, overlap)
       bytes.copy(block, 0, bytes.length - carry)
     }

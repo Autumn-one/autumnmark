@@ -160,7 +160,8 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::media::resolve-image': { args: [src: string]; ret: string }
   'mt::media::save-image': { args: [src: string, target: string, mode: 'file' | 'asset']; ret: string }
   'mt::media::copy-image-base64': { args: [src: string]; ret: boolean }
-  'mt::media::compact-image-source': { args: [documentId: string, src: string, occurrence: number]; ret: CompactImageSource | null }
+  'mt::media::compact-image-source': { args: [documentId: string, src: string, occurrence: number, requestId: string]; ret: CompactImageSource | null }
+  'mt::media::cancel-image-source': { args: [documentId: string, requestId: string]; ret: void }
   'mt::media::copy-compact-image': { args: [src: string]; ret: void }
   'mt::media::write-image-copy': { args: [source: string, format: 'png' | 'jpeg' | 'webp', bytes: Uint8Array]; ret: string }
   'mt::media::update-document': { args: [pathname: string, guessEncoding: boolean, hash: string, edits: MarkdownEdit[], maxFileBytes?: number]; ret: 'saved' | 'changed' }

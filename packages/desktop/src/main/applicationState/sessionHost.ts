@@ -122,6 +122,7 @@ export class SessionHost {
   private readonly _previews = new Map<string, string>()
   private readonly _untitledNumbers = new Map<string, number>()
   private readonly _largeSearches = new Map<string, { owner: number; controller: AbortController }>()
+  private readonly _imageSources = new Map<string, { owner: number; id: string; controller: AbortController }>()
   private readonly _searchProjectionRequests = new Map<string, {
     owner: number; documentId: string; id: string; controller: AbortController
   }>()
@@ -729,7 +730,15 @@ export class SessionHost {
     if (!native || !id) throw new Error('Missing editor identity')
     this._editors.set(id, editor)
     const ownerId = native.webContents.id
+    const cancelImageSources = () => {
+      for (const [id, request] of this._imageSources) {
+        if (request.owner === ownerId) this._cancelImageSource(id)
+      }
+    }
+    native.webContents.on('did-start-loading', cancelImageSources)
+    native.webContents.on('render-process-gone', cancelImageSources)
     native.webContents.once('destroyed', () => {
+      cancelImageSources()
       documentWrites.clearOwner(ownerId)
       for (const [key, request] of this._searchProjectionRequests) {
         if (request.owner === ownerId) {
@@ -1239,6 +1248,11 @@ export class SessionHost {
     }
   }
 
+  private _cancelImageSource(documentId: string): void {
+    this._imageSources.get(documentId)?.controller.abort()
+    this._imageSources.delete(documentId)
+  }
+
   private _cancelLargeSearch(documentId: string): void {
     this._largeSearches.get(documentId)?.controller.abort()
     this._largeSearches.delete(documentId)
@@ -1731,6 +1745,7 @@ export class SessionHost {
       (this._statuses.get(windowId) ?? []).filter((status) => !ids.has(status.documentId))
     )
     for (const document of documents) {
+      this._cancelImageSource(document.id)
       if (document.largeFile) {
         this._cancelLargeSearch(document.id)
         this._discardMarkdownContext(document.id)
@@ -2123,16 +2138,33 @@ export class SessionHost {
       editorFor(event.sender)
       return inspectImageStorage(pathname)
     })
-    ipcMain.handle('mt::media::compact-image-source', async(event, id: string, src: string, occurrence: number) => {
+    ipcMain.handle('mt::media::compact-image-source', async(event, id: string, src: string, occurrence: number, requestId: string) => {
       const windowId = editorFor(event.sender).sessionStateId
       const document = this._owner().getWindow(windowId)?.documents.find(item => item.id === id)
-      if (!document || typeof src !== 'string' || !/^data:image\//i.test(src) || !Number.isSafeInteger(occurrence) || occurrence < 0)
+      if (!document || typeof src !== 'string' || !/^data:image\//i.test(src) || !Number.isSafeInteger(occurrence) || occurrence < 0 ||
+        typeof requestId !== 'string' || requestId.length > 128)
         throw new Error('Invalid image source request')
       const pathname = document.resource.kind === 'file' ? document.resource.location.path : undefined
       const action = this._accessor.preferences.getItem<UserPreferences['imageInsertAction']>('imageInsertAction')
-      const format = await imageSourceFormat(pathname, imageInsertStorage[action], src, occurrence)
-      if (format === 'compact') return compactImageSource(src)
-      return null
+      this._cancelImageSource(id)
+      const request = { owner: event.sender.id, id: requestId, controller: new AbortController() }
+      this._imageSources.set(id, request)
+      const { signal } = request.controller
+      try {
+        const format = await imageSourceFormat(pathname, imageInsertStorage[action], src, occurrence, signal)
+        signal.throwIfAborted()
+        if (format === 'compact') return await compactImageSource(src, signal)
+        return null
+      } catch (error) {
+        if (signal.aborted) return null
+        throw error
+      } finally {
+        if (this._imageSources.get(id) === request) this._imageSources.delete(id)
+      }
+    })
+    ipcMain.handle('mt::media::cancel-image-source', (event, id: string, requestId: string) => {
+      const request = this._imageSources.get(id)
+      if (request?.owner === event.sender.id && request.id === requestId) this._cancelImageSource(id)
     })
     ipcMain.handle('mt::media::copy-compact-image', (event, src: string) => {
       editorFor(event.sender)

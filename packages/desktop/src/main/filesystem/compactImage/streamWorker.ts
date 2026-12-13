@@ -2,11 +2,12 @@
 import { on } from 'node:events'
 import { MessageChannel, type MessagePort, type Worker } from 'node:worker_threads'
 import type { DecodedImage } from './record'
+import { InvalidCompactImage } from './codec'
 
 type Input = string | Uint8Array
 type Output = string | { mime: string; bytes: Uint8Array }
 export type StreamJob = { port: MessagePort; mime?: string }
-export type Request = 'pull' | 'done' | { output: Output } | { error: string }
+export type Request = 'pull' | 'done' | { output: Output } | { error: string; invalidImage: boolean }
 export type Reply = 'continue' | 'end' | { input: Input }
 
 let worker: Worker | undefined
@@ -56,6 +57,7 @@ async function* run(input: AsyncIterable<Input>, mime?: string): AsyncGenerator<
         else if (typeof step.value === 'string') port1.postMessage({ input: step.value })
         else port1.postMessage({ input: step.value }, [step.value.buffer])
       } else if ('error' in request) {
+        if (request.invalidImage) throw new InvalidCompactImage(request.error)
         throw new Error(request.error)
       } else {
         yield request.output

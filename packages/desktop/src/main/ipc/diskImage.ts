@@ -144,20 +144,27 @@ export async function copyImageBase64(src: string): Promise<boolean> {
   }
 }
 
-export async function compactImageSource(src: string): Promise<CompactImageSource | null> {
+export async function compactImageSource(src: string, signal?: AbortSignal): Promise<CompactImageSource | null> {
   // Laying out a long run of mixed Unicode scripts can block Chromium for seconds.
   // Keep the full payload out of the textarea and retrieve it only on explicit copy.
   const limit = 4096
   const cached = diskImageInfo(src)
   if (!cached) {
-    const result = await processImages(src, 'compactSource')
+    const result = await processImages(src, 'compactSource', signal)
     if (!result.changed) return null
     return { text: result.markdown.slice(0, limit), truncated: result.markdown.length > limit }
   }
 
   let text = ''
-  const source = cached.compact ? readCompactSource(src) : encodeInWorker(readDiskImage(src), cached.mime)
+  async function* bytes() {
+    for await (const chunk of readDiskImage(src)) {
+      signal?.throwIfAborted()
+      yield chunk
+    }
+  }
+  const source = cached.compact ? readCompactSource(src) : encodeInWorker(bytes(), cached.mime)
   for await (const part of source) {
+    signal?.throwIfAborted()
     if (text.length + part.length > limit) return { text: text + part.slice(0, limit - text.length), truncated: true }
     text += part
   }

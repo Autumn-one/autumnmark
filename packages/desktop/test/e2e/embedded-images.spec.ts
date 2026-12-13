@@ -7,8 +7,8 @@ import { join, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { ElectronApplication, Locator } from 'playwright'
 import type { MenuTemplate } from '../../src/shared/types/menu'
-import { decodeCompactImage } from '../../src/main/filesystem/compactImage/codec'
-import { clickMenuById, enterSourceMode, exitSourceMode, getMarkdownContent, launchWithDoc, launchWithMarkdown } from './helpers'
+import { decodeCompactImage, encodeCompactImage } from '../../src/main/filesystem/compactImage/codec'
+import { clickMenuById, enterSourceMode, exitSourceMode, expectNoRendererErrors, getMarkdownContent, launchWithDoc, launchWithMarkdown } from './helpers'
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAAdSURBVDhPY5Cb8P8/JZgBXYBUPGrAqAGjBgwWAwAsZKwfgyie3AAAAABJRU5ErkJggg=='
 const src = 'data:image/png;base64,' + png
@@ -26,6 +26,62 @@ async function savedCompactMarkdown(filePath: string, imageCount: number) {
   expect(count).toBe(imageCount)
   return markdown
 }
+
+test('closing a pending source view cancels only that request and the cover reopens', async() => {
+  const note = `![top](${src})\n\n` + 'A [link](note.md) and `code`.\n\n'.repeat(300000)
+  const { app, page } = await launchWithMarkdown(note, {
+    preferences: { language: 'en', imageInsertAction: 'compact', autoSave: false }, suppressErrorDialog: true
+  })
+  try {
+    await app.evaluate(({ ipcMain }) => {
+      const handlers = Reflect.get(ipcMain, '_invokeHandlers') as Map<string, (...args: unknown[]) => Promise<unknown>>
+      const channel = 'mt::media::cancel-image-source'
+      const cancel = handlers.get(channel)
+      if (!cancel) throw new Error('Missing source cancellation')
+      handlers.set(channel, (...args) => {
+        Reflect.set(globalThis, 'cancelledSourceId', args[2])
+        return cancel(...args)
+      })
+    })
+    const cover = page.locator('.mu-embedded-image').first()
+    await cover.click()
+    await page.locator('#embedded-tab-source').evaluate(async(button: HTMLButtonElement) => {
+      button.click()
+      // Vue has sent the request, but Electron cannot have delivered the reply in this microtask.
+      await Promise.resolve()
+      document.querySelector<HTMLButtonElement>('.embedded-image-workspace .header-actions > button:last-child')?.click()
+    })
+    await expect(page.locator('.embedded-image-workspace')).toHaveCount(0)
+    await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'cancelledSourceId'))).toBeTruthy()
+    for (let i = 0; i < 3; i++) {
+      await cover.click()
+      await page.locator('#embedded-tab-source').click()
+      await expect(page.locator('#embedded-data')).toHaveValue(src)
+      await expect(page.locator('.embedded-image-workspace [role="alert"]')).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await expect(page.locator('.embedded-image-workspace')).toHaveCount(0)
+    }
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('a damaged AM3 record does not prevent viewing the next image source', async() => {
+  const broken = encodeCompactImage(Buffer.from(png, 'base64'), 'image/png').slice(0, -2)
+  const { app, page } = await launchWithMarkdown(`![broken](${broken})\n\n![valid](${src})`, {
+    preferences: { language: 'en', imageInsertAction: 'compact' }, suppressErrorDialog: true
+  })
+  try {
+    await page.locator('.mu-embedded-image img[alt="valid"]').click()
+    await page.locator('#embedded-tab-source').click()
+    await expect(page.locator('#embedded-data')).toHaveValue(src)
+    await expect(page.locator('.embedded-image-workspace [role="alert"]')).toHaveCount(0)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
 
 test('dragging a fitted preview image pans it inside the dialog', async() => {
   const { app, page } = await launchWithMarkdown(`![square](${src})`)
