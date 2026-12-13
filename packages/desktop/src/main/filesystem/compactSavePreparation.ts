@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { BigIntStats } from 'node:fs'
 import { lstat, open, realpath, stat } from 'node:fs/promises'
+import { LARGE_FILE_PREPARE_SAVE_BYTES } from '@shared/largeFile'
 import { prepareCompactTextSave, type CompactTextSave } from './compactTextSave'
 import { stageFileChunks, writeChunk } from './index'
 import {
@@ -87,18 +88,29 @@ export class CompactSavePreparation {
 
   schedule(windowId: string, documentId: string, source: LargeFileSource, draft: string) {
     if (!source.media?.compactOnly || source.encoding !== 'utf16le' || !source.bom ||
-      source.baseline.sizeBytes < 128 * 1024 ** 2 || !draft) return
+      source.baseline.sizeBytes < LARGE_FILE_PREPARE_SAVE_BYTES || !draft) return
     void this.cancel()
     const delay = Math.max(450, this._retryAfter - Date.now())
     const controller = new AbortController()
-    const timer = setTimeout(() => {
-      pending.timer = setTimeout(() => {
-        if (this._pending === pending) void this.cancel()
-      }, 120_000)
-      pending.work = this._prepare(source, draft, controller.signal).catch(() => undefined)
-    }, delay)
-    const pending = { windowId, documentId, source, draft, timer, controller } as Preparation
+    const timer = setTimeout(() => this._start(pending), delay)
+    const pending: Preparation = { windowId, documentId, source, draft, timer, controller }
     this._pending = pending
+  }
+
+  private _start(pending: Preparation) {
+    if (pending.work || pending !== this._pending) return
+    clearTimeout(pending.timer)
+    pending.timer = setTimeout(() => {
+      if (this._pending === pending) void this.cancel()
+    }, 120_000)
+    pending.work = this._prepare(pending.source, pending.draft, pending.controller.signal).catch(() => undefined)
+  }
+
+  async prepareNow(windowId: string, documentId: string) {
+    const pending = this._pending
+    if (pending?.windowId !== windowId || pending.documentId !== documentId) return
+    this._start(pending)
+    await pending.work
   }
 
   private async _prepare(source: LargeFileSource, draft: string, signal: AbortSignal) {

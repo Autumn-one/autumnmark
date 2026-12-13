@@ -21,6 +21,7 @@ const structural = /[\x60~<>[\]\\!()|\r]/
 const tabHeading = /^ {0,3}#{1,6}[ \t]+\\?\|[ \t]+/
 const blockPrefix = /^ {0,3}(?:#{1,6}|[-+*](?: +\[[ xX]\])?|\d{1,9}[.)]|>+)[ ]+/
 const plainStart = /^(?!\d+\.(?:\s|$))[\p{L}\p{N}]/u
+const emphasizedStart = /^(\*{1,2})(?=[\p{L}\p{N}])[^*\n]+\1(?!\*)/u
 
 function splitsUnit(text: string, at: number) {
   return /[\uDC00-\uDFFF]/.test(text[at] ?? '') || (text[at - 1] === '\r' && text[at] === '\n')
@@ -65,15 +66,21 @@ function tableCell(rows: string[], row: number, start: number, end: number) {
   if (row < 2 || !rows[1]) return
   const divider = rows[1].trim().split('|')
   if (divider.length < 3 || !divider.slice(1, -1).every(cell => /^:?-+:?$/.test(cell.trim()))) return
-  for (const line of rows) {
-    if (!/^ {0,3}\|.*\| *$/.test(line) || /[\x60~<>[\]\\!()]/.test(line) ||
+  const links: string[] = []
+  for (const [index, line] of rows.entries()) {
+    const stripped = line.replace(/\[[^[\]|]+\]\([^()|]+\)/g, (link, offset: number) => {
+      if (index === row && start < offset + link.length && end > offset) return link
+      links.push(link)
+      return ''
+    })
+    if (!/^ {0,3}\|.*\| *$/.test(line) || /[\x60~<>[\]\\!()]/.test(stripped) ||
         line.split('|').length !== divider.length) return
   }
   const line = rows[row]
   const left = line.lastIndexOf('|', start - 1)
   const right = line.indexOf('|', end)
   if (left < 0 || left >= start || right < end) return
-  return 'table:' + divider.length + '/' + row + '/' + line.slice(0, start).split('|').length
+  return JSON.stringify(['table', divider.length, row, line.slice(0, start).split('|').length, links])
 }
 
 // Compare only the structural prefix and protected inline tokens. Edits inside a link,
@@ -94,8 +101,9 @@ function structure({ block, prefix, change }: EditBlock): string | undefined {
   for (const [index, value] of rows.entries()) {
     const lead = blockPrefix.exec(value)?.[0] ?? ''
     const body = value.slice(lead.length)
-    if (!plainStart.test(body) || (row === index && start < lead.length)) return
-    shape.push(lead)
+    const emphasis = emphasizedStart.exec(body)?.[1] ?? ''
+    if ((!emphasis && !plainStart.test(body)) || (row === index && start < lead.length + emphasis.length)) return
+    shape.push(lead, emphasis)
     let cursor = 0
     for (const match of body.matchAll(/\x60[^\x60]+\x60|\[[^[\]]+\]\([^()]+\)/g)) {
       if (structural.test(body.slice(cursor, match.index))) return

@@ -2206,6 +2206,11 @@ export class SessionHost {
     })
     ipcMain.handle('mt::large-file::window', async(event, id: string, page: number, snapshot?: string) =>
       readLargeFileWindow(await largeFileFor(event.sender, id, snapshot), page))
+    ipcMain.handle('mt::large-file::prepare-save', async(event, token: string, id: string) => {
+      const windowId = editorFor(event.sender).sessionStateId
+      if (!windowId || !this._contextMatches(windowId, token)) return
+      await this._savePreparation.prepareNow(windowId, id)
+    })
     ipcMain.handle('mt::large-file::context', async(event, id: string, edits: string, first: number, last: number, labels: string[],
       requestId: number, prewarm = false, references?: BufferedReferenceLookup) => {
       const physical = physicalFileFor(event.sender, id)

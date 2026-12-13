@@ -11,6 +11,7 @@ import type {
   WindowInitialization
 } from '@shared/types/applicationState'
 import type { IFileState } from '@shared/types/files'
+import { LARGE_FILE_PREPARE_SAVE_BYTES } from '@shared/largeFile'
 import type { SaveDocumentResult } from '@shared/types/ipc'
 import { setSessionActions, useEditorStore } from '@/store/editor'
 import { drawingDialog, drawingEditorTabs } from './drawingEditors'
@@ -57,6 +58,7 @@ class WindowSession {
   private _initializing = true
   private _closing = false
   private readonly _saves = new Map<Promise<SaveDocumentResult>, string>()
+  private _composing?: EventTarget | null
   private _interactionEpoch = 0
   private _deferredSelection: string | null = null
   private _queue: Promise<unknown> = Promise.resolve()
@@ -83,6 +85,14 @@ class WindowSession {
     for (const name of ['pointerdown', 'keydown', 'beforeinput', 'wheel']) {
       document.addEventListener(name, interacted, { capture: true, passive: true })
       this._stops.push(() => document.removeEventListener(name, interacted, true))
+    }
+    const composition = (event: Event) => {
+      if (event.type === 'compositionstart') this._composing = event.target
+      else if (this._composing === event.target) this._composing = null
+    }
+    for (const name of ['compositionstart', 'compositionend', 'focusout']) {
+      document.addEventListener(name, composition, true)
+      this._stops.push(() => document.removeEventListener(name, composition, true))
     }
     const finishRename = (): void => {
       void nextTick().then(() => {
@@ -765,16 +775,45 @@ class WindowSession {
     }
     const file = this._editor.tabs.find(tab => tab.id === id)
     const buffered = file?.largeFileEdits !== undefined
-    if (buffered && file.largeFileSaving) return { status: 'canceled' }
-    if (buffered) file.largeFileSaving = true
-    const operation = this._saveManaged(id, saveAs, preserveDiskChanges)
+    if (buffered && (file.largeFileSaving || file.largeFilePreparing)) return { status: 'canceled' }
+    const prepare = buffered && !saveAs && file.encoding.encoding === 'utf16le' && file.largeFileEdits &&
+      (file.largeFileSizeBytes ?? 0) >= LARGE_FILE_PREPARE_SAVE_BYTES
+    if (buffered) {
+      if (prepare) file.largeFilePreparing = true
+      else file.largeFileSaving = true
+    }
+    const operation = prepare ? this._prepareAndSave(file, preserveDiskChanges) : this._saveManaged(id, saveAs, preserveDiskChanges)
     this._saves.set(operation, id)
     try {
       return await operation
     } finally {
       this._saves.delete(operation)
-      if (buffered) file.largeFileSaving = false
+      if (buffered) {
+        file.largeFilePreparing = false
+        file.largeFileSaving = false
+      }
     }
+  }
+
+  private async _prepareAndSave(file: IFileState, preserveDiskChanges: boolean): Promise<SaveDocumentResult> {
+    const { id, pathname, largeFileVersion } = file
+    // Preparation only copies unchanged ranges. Capture the live draft again under the
+    // usual save lock, so typing or undo during that copy cannot be lost on refresh.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const draft = file.largeFileEdits
+      const checkpoint = await this._flush()
+      if (checkpoint.status !== 'persisted' || !this._context) break
+      await window.electron.ipcRenderer.invoke('mt::large-file::prepare-save', this._context.contextToken, id)
+      while (this._composing instanceof Element && this._composing.isConnected && this._editor.currentFile?.id === id)
+        await new Promise(resolve => setTimeout(resolve, 30))
+      this._editor.flushActiveEditor()
+      if (draft === file.largeFileEdits || !file.largeFileEdits) break
+    }
+    if (file.readOnly || file.diskConflict || file.pathname !== pathname || file.largeFileVersion !== largeFileVersion ||
+      !this._editor.tabs.includes(file)) return { status: 'canceled' }
+    file.largeFileSaving = true
+    file.largeFilePreparing = false
+    return this._saveManaged(id, false, preserveDiskChanges)
   }
 
   private async _saveManaged(id: string, saveAs: boolean, preserveDiskChanges: boolean): Promise<SaveDocumentResult> {

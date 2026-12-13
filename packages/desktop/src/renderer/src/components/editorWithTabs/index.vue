@@ -27,7 +27,7 @@
         :class="{ 'split-view': showSplitPreview, 'source-right': splitSourcePosition === 'right', 'split-resizing': splitResizing, 'large-file-document': !!largeFile && largeFile.bufferedViewportPartial !== false }"
         :style="{ '--split-source-ratio': splitSourceRatio }"
         :data-document-id="store.currentFile?.id"
-        :aria-busy="!!(largeFile?.largeFileSaving || largeFile?.bufferedViewportStatus === 'loading')"
+        :aria-busy="!!(largeFile?.largeFilePreparing || largeFile?.largeFileSaving || largeFile?.bufferedViewportStatus === 'loading')"
         @contextmenu.self="showBackgroundMenu"
       >
         <editor
@@ -188,8 +188,9 @@
         </div>
       </div>
       <div
-        v-if="!loadingTab && largeFile && (largeFile.bufferedViewportStatus || largeFile.largeFileSaving)"
-        class="document-loading document-seeking document-refresh"
+        v-if="!loadingTab && largeFile && (largeFile.bufferedViewportStatus || largeFile.largeFileSaving || largeFile.largeFilePreparing)"
+        class="document-loading document-seeking"
+        :class="largeFile.largeFilePreparing && !largeFile.bufferedViewportStatus ? 'document-preparing' : 'document-refresh'"
         role="status"
         @mousedown.prevent
         @wheel.prevent

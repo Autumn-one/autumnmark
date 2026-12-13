@@ -32,21 +32,44 @@ test('saves a gigabyte of paged tables with a compact cover', async() => {
     const editor = page.getByRole('textbox', { name: 'Document', exact: true })
     const heading = editor.locator('h1').first()
     await expect(heading).toHaveText('# ' + title, { timeout: 120_000 })
-    for (const delay of [0, 15000]) {
+    for (const mode of ['immediate', 'idle', 'typing']) {
       await heading.click()
       await page.keyboard.press('End')
       await page.keyboard.insertText('文')
       title += '文'
       await expect(heading).toHaveText('# ' + title)
-      if (delay) await page.waitForTimeout(delay)
-      const size = prefix(title).length + blocks * block.length
-      expect((await stat(file)).size).toBe(size - 2)
+      if (mode === 'idle') await page.waitForTimeout(15000)
+      const before = await stat(file)
+      expect(before.size).toBe(prefix(title).length + blocks * block.length - 2)
+      await editor.evaluate(element => {
+        const observer = new MutationObserver(() => {
+          if (element.getAttribute('contenteditable') !== 'false') return
+          element.setAttribute('data-test-lock-time', String(performance.now()))
+          observer.disconnect()
+        })
+        element.removeAttribute('data-test-lock-time')
+        observer.observe(element, { attributes: true, attributeFilter: ['contenteditable'] })
+      })
       const start = performance.now()
       await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+      if (mode === 'typing') {
+        await expect(page.locator('.document-preparing')).toBeVisible()
+        await expect(editor).toHaveAttribute('contenteditable', 'true')
+        await page.keyboard.insertText('继续')
+        title += '继续'
+        await expect(heading).toHaveText('# ' + title)
+      }
+      const size = prefix(title).length + blocks * block.length
       await expect.poll(async() => (await stat(file)).size, { timeout: 90_000, intervals: [25] }).toBe(size)
       const disk = Math.round(performance.now() - start)
       await expect(editor).toHaveAttribute('contenteditable', 'true', { timeout: 20_000 })
-      console.log(JSON.stringify({ size, idleMs: delay, diskMs: disk, editableMs: Math.round(performance.now() - start) }))
+      const lock = await editor.evaluate(element => {
+        const at = element.getAttribute('data-test-lock-time')
+        return at ? Math.round(performance.now() - Number(at)) : 0
+      })
+      console.log(JSON.stringify({ size, mode, diskMs: disk, editableMs: Math.round(performance.now() - start), lockMs: lock }))
+      expect(lock).toBeLessThan(2500)
+      if (mode === 'idle') expect(disk).toBeLessThan(2500)
       await expect(heading).toHaveText('# ' + title)
     }
     const expected = createHash('sha256').update(prefix(title))

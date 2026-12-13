@@ -341,6 +341,7 @@ export interface StateIpcInvokeChannels {
   'mt::large-file::search-projection': { args: [documentId: string, edits: string, request: string]; ret: SearchProjectionResult | null }
   'mt::large-file::cancel-search-projection': { args: [documentId: string, request: string]; ret: void }
   'mt::large-file::window': { args: [documentId: string, page: number, snapshot?: string]; ret: LargeFilePage[] }
+  'mt::large-file::prepare-save': { args: [contextToken: string, documentId: string]; ret: void }
   'mt::large-file::context': {
     args: [documentId: string, edits: string, first: number, last: number, labels: string[], request: number,
       prewarm?: boolean, references?: BufferedReferenceLookup]

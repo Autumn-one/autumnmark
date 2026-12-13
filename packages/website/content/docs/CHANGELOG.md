@@ -1,3 +1,9 @@
+## AutumnMark 0.30.7
+
+- Save text edits sooner after a pause in very large notes with AM3 pictures. AutumnMark prepares unchanged content in the background and fills in the edited text only when you save. It checks for external changes before replacing your file.
+- Keep typing while a large text save prepares the copy. Edits made during preparation are included in the final save. The editor pauses briefly when switching to the saved version. Structural edits and image conversions still use the full save process.
+- Keep the faster save path when editing emphasized labels, subtitles or plain table cells alongside links.
+
 ## AutumnMark 0.30.6
 
 - Set a custom **PDF title** in the export dialog. Leave it blank to use the exported filename without the PDF extension. The title resets for each export and no longer defaults to “AutumnMark PDF”. [#45](https://github.com/Autumn-one/autumnmark/issues/45)

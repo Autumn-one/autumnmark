@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { link as hardlink, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,6 +10,7 @@ import { MarkdownContextIndex } from '@shared/markdownContextIndex'
 import { pageTextEdit } from '@shared/markdownEdits'
 import { encodeCompactImage } from 'main_renderer/filesystem/compactImage/codec'
 import { prepareCompactTextSave } from 'main_renderer/filesystem/compactTextSave'
+import { stageCompactText } from 'main_renderer/filesystem/compactSavePreparation'
 import {
   BufferedMarkdownSyntax, bufferedFileIdentity, probeLargeMarkdown, readLargeFilePage, streamBufferedMarkdown,
   writeCompactText, type LargeFileSource, type PagedMedia
@@ -63,6 +64,9 @@ describe('text edits in paged compact documents', () => {
   const link = 'North [guide](https://example.org) and \x60inline\x60 code.'
   it.each([
     ['cell', table, 'North', '北站'],
+    ['cell next to a link', table.replace('South', '[South](#station)'), 'North', '北站'],
+    ['cover subtitle', '*North station*', 'North', '北站'],
+    ['bold label', '**North** \x60station\x60', 'North', '北站'],
     ['tab title', tabs, 'North', '一号站'],
     ['escaped tab title', tabs.replace('| North', '\\| North'), 'North', '西门'],
     ['task', '- [x] North\n- [ ] South', 'North', '北站'],
@@ -106,6 +110,8 @@ describe('text edits in paged compact documents', () => {
   it.each([
     [tabs, 'North', 'N--orth'], [tabs, 'North', 'N>orth'], [tabs, '<!-- tabs -->', '<!-- tabs'],
     [table, 'North', 'N|orth'], [table, 'North', 'N\x60orth'], [table, '---:', '--:'],
+    [table.replace('South', '[South](#station)'), 'station', 'new'],
+    ['**North**', 'North', '![North](am3:abc)'],
     [table, 'Name', 'Label'], [link, 'guide', 'other'], [link, 'inline', 'other'], [link, 'org', 'net'],
     ['North\\*', 'North', 'NorthX'], ['North', 'North', 'North---'], ['North', 'North', 'North\n\n    code'],
     ['North', 'North', 'North\n---'], ['North', 'North', 'North\n\n<!--'], ['    North', 'North', 'Northern'],
@@ -220,6 +226,65 @@ describe('text edits in paged compact documents', () => {
     await writeFile(pathname, 'External')
     await expect(writeCompactText(plan)).rejects.toThrow(/changed on disk/)
     expect(await readFile(pathname, 'utf8')).toBe('External')
+  })
+
+  it('prepares only unchanged bytes and fills shifted patches before replacing the document', async() => {
+    const text = 'First\n\n' + image + '\n\nMiddle\n\nLast\n\n' + ('Data'.repeat(256) + '\n\n').repeat(4500)
+    const source = await openNote(text)
+    const page = await readLargeFilePage(source, 0)
+    const change = (value: string) => value.replace('First', '新增内容😀').replace('Middle', '小').replace('Last', '尾声')
+    const edit = pageTextEdit(page.text, change(page.text))
+    if (!edit) throw new Error('Missing edit')
+    const plan = await prepareCompactTextSave(source, draft(source, [[0, edit]]))
+    if (!plan) throw new Error('Expected a direct text save')
+    const staged = await stageCompactText(plan, new AbortController().signal)
+    if (!staged) throw new Error('Expected a staged document')
+    const temp = (await readdir(root)).find(name => name.endsWith('.tmp'))
+    if (!temp) throw new Error('Missing staged copy')
+    const pending = await readFile(join(root, temp), 'utf16le')
+    expect(pending.includes('新增内容')).toBe(false)
+    expect(pending.includes('尾声')).toBe(false)
+    expect((await readFile(pathname, 'utf16le')) === '\uFEFF' + text).toBe(true)
+    const saved = await writeCompactText(plan, staged)
+    const expected = Buffer.from('\uFEFF' + change(text), 'utf16le')
+    expect((await readFile(pathname)).equals(expected)).toBe(true)
+    expect(saved.baseline.savedContent?.sha256).toBe(createHash('sha256').update(expected).digest('hex'))
+    expect(await readdir(root)).not.toContain(temp)
+  })
+
+  it.each(['source', 'temporary'])('rejects changes to the %s file while a prepared copy waits', async which => {
+    const source = await openNote('Title\n\n' + image)
+    const plan = await prepareCompactTextSave(source, draft(source, [[0, { start: 2, end: 3, text: 'new' }]]))
+    if (!plan) throw new Error('Expected a direct text save')
+    const staged = await stageCompactText(plan, new AbortController().signal)
+    if (!staged) throw new Error('Expected a staged document')
+    const temp = (await readdir(root)).find(name => name.endsWith('.tmp'))
+    if (!temp) throw new Error('Missing staged copy')
+    await writeFile(which === 'source' ? pathname : join(root, temp), 'External')
+    const original = await readFile(pathname)
+    await expect(writeCompactText(plan, staged)).rejects.toThrow(/changed/)
+    expect(await readFile(pathname)).toEqual(original)
+    expect(await readdir(root)).not.toContain(temp)
+  })
+
+  it('discards canceled preparations and saves linked documents through the normal writer', async() => {
+    const source = await openNote('Title\n\n' + image)
+    const plan = await prepareCompactTextSave(source, draft(source, [[0, { start: 2, end: 3, text: 'new' }]]))
+    if (!plan) throw new Error('Expected a direct text save')
+    const controller = new AbortController()
+    controller.abort()
+    await expect(stageCompactText(plan, controller.signal)).rejects.toThrow()
+    const other = join(root, 'linked.md')
+    await hardlink(pathname, other)
+    const linked = await probeLargeMarkdown(pathname, true)
+    if (!linked) throw new Error('Missing linked document')
+    const current = { ...source, baseline: linked.baseline }
+    const next = await prepareCompactTextSave(current, draft(current, [[0, { start: 2, end: 3, text: 'new' }]]))
+    if (!next) throw new Error('Expected a direct text save')
+    expect(await stageCompactText(next, new AbortController().signal)).toBeUndefined()
+    await writeCompactText(next)
+    expect(await readFile(other, 'utf16le')).toBe('\uFEFFTinewle\n\n' + image)
+    expect((await readdir(root)).some(name => name.endsWith('.tmp'))).toBe(false)
   })
 
   it.each([
