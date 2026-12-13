@@ -1,0 +1,61 @@
+import { expect, test } from '@playwright/test'
+import { createHash } from 'node:crypto'
+import { createReadStream } from 'node:fs'
+import { open, readFile, stat } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { encodeCompactImage } from '../../src/main/filesystem/compactImage/codec'
+import { expectNoRendererErrors, launchElectron, sendIpcToRenderer } from './helpers'
+
+test('saves a gigabyte of paged tables with a compact cover', async() => {
+  test.skip(!process.env.TEST_GREP?.includes('gigabyte'), 'Run this disk workload explicitly on a hosted runner')
+  test.setTimeout(360_000)
+  const file = test.info().outputPath('tables.md')
+  const image = encodeCompactImage(await readFile(resolve('static/logo-96px.png')), 'image/png')
+  const prefix = (title: string) => Buffer.from('\uFEFF# ' + title + '\n\n*Archive*\n\n![Cover](' + image + ')\n\n', 'utf16le')
+  const row = '| 01-01 00:00 | 北京 | 12.6 | 85 | 13.7 | 南风 2.5 | ' + '日常记录'.repeat(6) + ' |\n'
+  const table = '## Daily\n\n| Date | Place | T | H | P | Wind | Notes |\n| --- | --- | --- | --- | --- | --- | --- |\n' +
+    row.repeat(100) + '\n'
+  const block = Buffer.from(table.repeat(128), 'utf16le')
+  const blocks = Math.ceil(1_220_000_000 / block.length)
+  let title = 'Start'
+  const handle = await open(file, 'wx')
+  try {
+    await handle.writeFile(prefix(title))
+    for (let i = 0; i < blocks; i++) await handle.writeFile(block)
+  } finally {
+    await handle.close()
+  }
+  const { app, page } = await launchElectron([file], {
+    preferences: { autoSave: false, language: 'en' }, suppressErrorDialog: true
+  })
+  try {
+    const editor = page.getByRole('textbox', { name: 'Document', exact: true })
+    const heading = editor.locator('h1').first()
+    await expect(heading).toHaveText('# ' + title, { timeout: 120_000 })
+    for (const delay of [0, 15000]) {
+      await heading.click()
+      await page.keyboard.press('End')
+      await page.keyboard.insertText('文')
+      title += '文'
+      await expect(heading).toHaveText('# ' + title)
+      if (delay) await page.waitForTimeout(delay)
+      const size = prefix(title).length + blocks * block.length
+      expect((await stat(file)).size).toBe(size - 2)
+      const start = performance.now()
+      await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+      await expect.poll(async() => (await stat(file)).size, { timeout: 90_000, intervals: [25] }).toBe(size)
+      const disk = Math.round(performance.now() - start)
+      await expect(editor).toHaveAttribute('contenteditable', 'true', { timeout: 20_000 })
+      console.log(JSON.stringify({ size, idleMs: delay, diskMs: disk, editableMs: Math.round(performance.now() - start) }))
+      await expect(heading).toHaveText('# ' + title)
+    }
+    const expected = createHash('sha256').update(prefix(title))
+    for (let i = 0; i < blocks; i++) expected.update(block)
+    const actual = createHash('sha256')
+    for await (const bytes of createReadStream(file)) actual.update(bytes)
+    expect(actual.digest('hex')).toBe(expected.digest('hex'))
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
