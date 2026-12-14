@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tokenizer } from '../../inline/lexer';
 import { Muya } from '../../muya';
 import { SelectionDirection } from '../../selection/types';
+import { renderToStaticHTML } from '../../state/renderToStaticHTML';
 import { getImageInfo } from '../../utils/image';
 import { imageClipboardData, readClipboardImage } from '../image';
 import { PasteType } from '../types';
@@ -63,6 +64,32 @@ function pasteEvent(data: { text: string; html: string }, withBitmap = true): Cl
 }
 
 describe('selected image clipboard formats', () => {
+    it('displays an attachment URL without substituting it into Markdown or portable HTML output', () => {
+        const marker = `data:image/png;am-size=8388608;base64,~ami-${'b'.repeat(64)}~`;
+        const source = boot(`![leaf](${marker})`, '/docs/source.md', {
+            editEmbeddedImage: vi.fn(),
+            resolveImageAttachment: (src: string) => src === marker ? 'file:///cache/leaf.png' : undefined,
+        });
+        expect(source.domNode.querySelector('.mu-embedded-picture img')?.getAttribute('src')).toBe('file:///cache/leaf.png');
+        const markdown = source.getMarkdown();
+        expect(markdown).toContain(marker);
+        expect(renderToStaticHTML(markdown)).toContain(`src="${marker}"`);
+    });
+
+    it('resolves host image attachments without exposing an editor-only marker in clipboard output', () => {
+        const marker = `data:image/png;am-size=8388608;base64,~ami-${'a'.repeat(64)}~`;
+        const source = boot(`![leaf](${marker})`, '/docs/source.md', {
+            resolveImageAttachment: (src: string) => src === marker ? 'file:///cache/leaf.png' : undefined,
+            resolveImagePreview: () => ({ key: 'file:///cache/leaf.png', load: async () => 'file:///cache/leaf.png' }),
+        });
+        selectImage(source);
+        const data = imageClipboardData(source.editor.clipboard)!;
+        expect(data.src).toBe('file:///cache/leaf.png');
+        expect(data.text).not.toContain(marker);
+        expect(data.html).not.toContain(marker);
+        expect(source.getMarkdown()).toContain(marker);
+    });
+
     it.each(['</img>', '</IMG >'])('rejects a closing tag carried as image metadata: %j', (markdown) => {
         const image = document.createElement('img');
         const src = 'https://example.com/source.png';

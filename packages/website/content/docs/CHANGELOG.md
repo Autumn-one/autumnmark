@@ -1,3 +1,38 @@
+## AutumnMark 0.29.0
+
+- Choose **Batch convert images and videos** in the sidebar to embed linked media, switch embedded images between Base64 and compact storage, or convert still images to PNG, JPEG or WebP. Review the affected files and media counts before confirming.
+- Right-click a blank area of the editor or a document tab, or open the image status button in the lower-right corner, to convert media in just that document. The shortcut to embed all linked images is still available.
+- Drop images into the space after the last paragraph. AutumnMark also recognizes image files by extension when the operating system omits the image type.
+- Keep the picture, caret, scroll position and undo history in place when a long note is first saved with compact images.
+- Preserve the original video data when saving a document after dragging, pasting or embedding a video. Large pasted videos can also be recovered with an unsaved draft.
+
+## AutumnMark 0.28.0
+
+- Choose **Compact embed (AutumnMark)** in **Preferences → Images & export** to store pasted and dropped images in the lossless AM3 format. Base64 remains the default for compatibility with other editors.
+- View and copy the AM3 source before saving. Switch to Base64 to edit an image, or convert embedded images in a file or folder from the sidebar.
+- Reuse unchanged images on save and load previews as you scroll. Large images stay inside the Markdown file, so you can move it on its own.
+- Insert AVIF files from the image picker. When a copied web image cannot be downloaded, use the bitmap included in the same paste.
+- Find and replace text around embedded media without searching the encoded image or video data. Keep folder search results aligned with the text in the editor.
+- Preserve nearby text and table cells when editing long notes or switching between source and rich text views.
+
+## AutumnMark 0.27.1
+
+- Insert a drawing with the slash menu at the end of a long note without a false “document changed” warning. Drawing edits stay at the selected position even when earlier pages contain identical drawings.
+- Preserve the surrounding text when inserting drawings in rich text and split views. Avoid an extra blank paragraph when inserting the first drawing in an empty draft.
+- Check for external changes before saving edits to an embedded drawing. Keep the canvas open if the original drawing is gone.
+
+## AutumnMark 0.27.0
+
+- Scroll through long documents with fewer pauses and missed wheel movements in rich text, source and split views. Keep your place when reversing direction in lists and tables.
+- Fill the reading area more reliably in documents with small inline images, collapsed sections and height-limited code blocks. Fix a stall between consecutive long code blocks.
+- See intermediate sections as you drag the scrollbar through a large file. Jump to distant sections with fewer disk reads.
+
+## AutumnMark 0.26.8
+
+- Keep the split preview in place as it loads the next part of a large Markdown document.
+- Keep scrolling past height-limited code blocks and across the edges of loaded sections. Improve scrolling through long lists and tables.
+- Resume resolving distant Markdown link references after a slow read of nearby text.
+
 ## AutumnMark 0.26.7
 
 - Keep text visible when scrolling quickly through large Markdown documents, including in source and split views. The last line stays on screen when you reach the end.

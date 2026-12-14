@@ -107,7 +107,7 @@ Invalid individual values fall back to defaults. An unreadable, malformed or non
 
 | Key                          | Type    | Default  | Description                                                                                      |
 | ---------------------------- | ------- | -------- | ------------------------------------------------------------------------------------------------ |
-| imageInsertAction            | String  | `embed`  | Image insertion mode. Supported values are `embed`, `upload`, `folder`, and `path`.              |
+| imageInsertAction            | String  | `embed`  | Paste or drop images using `embed` (Base64), `compact` (AutumnMark), `upload`, `folder`, or `path`. |
 | embedVideos                  | Boolean | `false`  | Embed newly inserted video files as Base64. Available under **Preferences → Video**.             |
 | imagePreferRelativeDirectory | Boolean | `false`  | Prefer the relative image directory when copying images.                                         |
 | imageRelativeDirectoryBase   | String  | `file`   | Where relative images are anchored: `file` (next to the document) or `folder` (project root).    |

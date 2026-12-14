@@ -9,13 +9,15 @@ import log from 'electron-log'
 import { embeddedImageFilename, videoMime } from '../../shared/embeddedImage'
 import { cleanDiskVideosOnStartup, importDiskVideo } from '../filesystem/diskVideo'
 import { diskVideoDirectory } from '@shared/diskVideo'
+import { cleanDiskImagesOnStartup, readDiskImage } from '../filesystem/diskImage'
+import { diskImageInfo } from '@shared/diskImage'
 
 function decodeMedia(src: string, name: string) {
   const comma = src.indexOf(',')
   const header = /^data:((?:image|video)\/[\w.+-]+)(?:;[\w-]+=[\w.+-]+)*;base64$/i.exec(
     src.slice(0, comma)
   )
-  if (!header || comma < 0) throw new Error('Invalid embedded media')
+  if (!header || comma < 0 || src[comma + 1] === '~') throw new Error('Invalid embedded media')
   return {
     filename: embeddedImageFilename(name, header[1]),
     mime: header[1],
@@ -55,6 +57,7 @@ async function expireClipboardVideos(cache: string, current: string) {
 
 export function registerEmbeddedImageDrag() {
   cleanDiskVideosOnStartup()
+  void cleanDiskImagesOnStartup()
   ipcMain.handle('mt::video::embed-file', (_event, pathname: string) => importDiskVideo(pathname))
   let directory: Promise<string> | undefined
   let ownedDirectory: string | undefined
@@ -87,6 +90,12 @@ export function registerEmbeddedImageDrag() {
   }
 
   async function materialize(src: string, name: string) {
+    const image = diskImageInfo(src)
+    if (image) {
+      const file = await temporaryFile(embeddedImageFilename(name, image.mime))
+      await writeFile(file, readDiskImage(src), { flag: 'wx', mode: 0o600 })
+      return { file }
+    }
     if (src.startsWith('file:')) {
       const path = referencedVideo(src)
       const file = await temporaryFile(embeddedImageFilename(name, videoMime(path)))

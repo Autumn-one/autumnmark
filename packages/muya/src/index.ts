@@ -79,6 +79,6 @@ export { getImageInfo, imageToMarkdown, standaloneRemoteMarkdownImage } from './
 export { escapeHTML, sanitize, unescapeHTML, wordCount } from './utils/index';
 export { default as logger } from './utils/logger';
 export type { TLogLevel, TLogSink } from './utils/logger';
-export { getClipboardImageFile, standaloneImageSource, videoFromTransfer } from './utils/paste';
+export { getClipboardImageFile, isImageFile, standaloneImageSource, videoFromTransfer } from './utils/paste';
 export { loadedLanguages as loadedPrismLanguages, loadLanguage as loadPrismLanguage } from './utils/prism';
 export { generateGithubSlug } from './utils/slug';

@@ -279,7 +279,7 @@ export class DocumentRegistry {
     for (const update of updates) this._entries.set(update.id, cloneEntry(update.entry))
   }
 
-  markSaved(id: string, savedRevision: number, snapshot: DocumentSnapshot, markdown: string): void {
+  markSaved(id: string, savedRevision: number, snapshot: DocumentSnapshot, markdown: string, reprojected = false): void {
     const current = this._entry(id)
     const saved = checkedDocument(snapshot)
     if (
@@ -292,16 +292,19 @@ export class DocumentRegistry {
       throw new Error('Invalid saved document revision')
     current.saved = { snapshot: saved, textHash: contentSha256(markdown) }
     current.baseline = structuredClone(saved.content.baseline)
-    if (saved.largeFile && savedRevision === current.revision) {
-      // Page edits address the original bytes and are invalid after the disk version changes.
+    const changedModel = current.snapshot.largeFile && !saved.largeFile
+    if ((saved.largeFile || changedModel || reprojected) && savedRevision === current.revision) {
+      // Page offsets and media URLs can have a different representation in the saved document.
       current.markdown = markdown
       current.textHash = current.saved.textHash
     }
+    if (savedRevision === current.revision) current.snapshot.saveFormat = saved.saveFormat
     const clean =
       current.textHash === current.saved.textHash &&
       sameFormat(current.snapshot.saveFormat, saved.saveFormat)
     current.snapshot = {
       ...current.snapshot,
+      largeFile: saved.largeFile,
       title: saved.title,
       resource: saved.resource,
       content: clean ? saved.content : { kind: 'recovery', contentRevision: current.revision }

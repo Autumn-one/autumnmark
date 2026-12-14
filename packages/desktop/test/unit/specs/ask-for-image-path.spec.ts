@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { IMAGE_EXTENSIONS } from 'common/filesystem/paths'
-
 // `DataCenter` (main process) registers `mt::ask-for-image-path` via
 // `ipcMain.handle`. The handler opens a native file dialog and maps the
 // result to `filePaths[0]` or `''`. We mock the Electron surface, capture
@@ -68,13 +66,14 @@ describe('mt::ask-for-image-path handler', () => {
     fromWebContents.mockReturnValue(FAKE_WIN)
   })
 
-  it('returns filePaths[0] when the user picks a file', async() => {
+  it.each(['png', 'avif', 'AVIF'])('returns the selected .%s file path', async(extension) => {
     const handler = getHandler()
-    showOpenDialog.mockResolvedValue({ filePaths: ['/abs/x.png'], canceled: false })
+    const imagePath = `/abs/x.${extension}`
+    showOpenDialog.mockResolvedValue({ filePaths: [imagePath], canceled: false })
 
     const result = await handler(fakeEvent)
 
-    expect(result).toBe('/abs/x.png')
+    expect(result).toBe(imagePath)
   })
 
   it("returns '' when the dialog is canceled (empty filePaths)", async() => {
@@ -106,7 +105,10 @@ describe('mt::ask-for-image-path handler', () => {
       FAKE_WIN,
       expect.objectContaining({
         properties: ['openFile'],
-        filters: [{ name: 'Images', extensions: [...IMAGE_EXTENSIONS] }]
+        filters: [{
+          name: 'Images',
+          extensions: expect.arrayContaining(['jpeg', 'jpg', 'png', 'gif', 'svg', 'webp', 'avif'])
+        }]
       })
     )
   })

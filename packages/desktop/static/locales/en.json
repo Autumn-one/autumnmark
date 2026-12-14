@@ -565,7 +565,8 @@
     "invalidRegex": "Invalid regular expression \"{pattern}\"",
     "regexMatchEmpty": "Regular expression matches empty string \"{pattern}\"",
     "searchResultInfo": "{matchCount} matches in {fileCount} files",
-    "searchLimited": "Searched limited to first {count} results"
+    "searchLimited": "Searched limited to first {count} results",
+    "resultsIncomplete": "Search results are incomplete. Some files changed, could not be read, or exceeded the search limits."
   },
   "sideBar": {
     "resize": "Resize sidebar",
@@ -996,8 +997,10 @@
         "upload": "Upload to cloud",
         "folder": "Copy to folder",
         "path": "Use absolute path",
-        "embed": "Embed in Markdown (Base64)"
+        "embed": "Embed in Markdown (Base64)",
+        "compact": "Compact embed (AutumnMark)"
       },
+      "embedNote": "Compact embedding uses AutumnMark’s lossless format when you save. Choose Base64 to display images in other editors.",
       "folderSetting": {
         "title": "Folder Setting",
         "globalFolder": "Global image folder",
@@ -1481,12 +1484,32 @@
     "toEmbedded": "Embed video in Markdown",
     "copy": "Copy video file"
   },
+  "mediaConversion": {
+    "convert": "Convert images and videos",
+    "embed": "Embed linked images and videos",
+    "noLinks": "No linked images or videos to embed.",
+    "documentPending": "This will convert embedded images and save this document in place as {encoding}. Image links and videos will stay unchanged.",
+    "formatPending": "Linked and embedded images will be converted to {format} and embedded in the document. Videos will stay unchanged.",
+    "base64": "Convert to Base64",
+    "compact": "Convert to compact embedded images",
+    "pending": "This will change the embedded images in {files} Markdown files and save those files in place as {encoding}. Image links and videos will stay unchanged.",
+    "confirm": "Convert images ({count})",
+    "empty": "No images need conversion.",
+    "unsaved": "Save your changes before converting this document.",
+    "images": "Convert images to",
+    "imageTarget": "Convert images to {format}",
+    "imagesDone": "Images converted: {count}",
+    "insert": "Embed original in current document",
+    "copyBase64": "Copy Base64 data URL",
+    "created": "Converted file created",
+    "protectedImage": "Kept the original to preserve animation, vector content or multiple frames."
+  },
   "batchMedia": {
-    "title": "Batch embed images and videos",
+    "title": "Batch convert images and videos",
     "images": "Images ({count})",
     "videos": "Videos ({count})",
     "scanning": "Scanning documents ({current}/{total})…",
-    "pending": "Documents with media to embed: {count}",
+    "pending": "Documents to update ({count})",
     "convert": "Embed selected ({count})",
     "converting": "Converting documents ({current}/{total})…",
     "done": "Media references embedded: {count}",
@@ -1517,6 +1540,8 @@
     "pasteFailed": "Kept original links for {failed} of {total} images",
     "preview": "Image preview",
     "source": "Embedded source",
+      "loadingSource": "Loading image source…",
+      "partialSource": "Only the beginning of the AM3 source is shown. Copy puts the full source on the clipboard.",
     "replace": "Replace image",
     "copyAs": "Copy as",
     "jpeg": "JPEG image",

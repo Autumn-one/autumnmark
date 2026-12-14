@@ -82,8 +82,13 @@ export class CompactBlocks {
 
     private _flush(): void {
         this._frame = undefined;
+        const { scrollViewport, onPreviewScrollAdjustment } = this._muya.options;
+        const viewport = scrollViewport ?? this._muya.domNode;
+        const previous = onPreviewScrollAdjustment ? viewport.scrollTop : 0;
         this._measure(this._pending);
         this._pending.clear();
+        if (onPreviewScrollAdjustment && previous !== viewport.scrollTop)
+            onPreviewScrollAdjustment(previous, viewport.scrollTop);
     }
 
     // Watch the uncapped body so edits, image loads and line wrapping still report their full height.
@@ -220,6 +225,16 @@ export class CompactBlocks {
         viewport.classList.remove('mu-compact-limited');
         viewport.style.removeProperty('--mu-compact-height');
         toggleContainer(viewport)?.querySelector(':scope > .mu-compact-toggle')?.remove();
+    }
+
+    /** A paged host can unfold the mounted rows when the inner and outer scroll limits coincide. */
+    expand(viewport: HTMLElement): void {
+        if (!this._bodies.has(viewport))
+            return;
+        viewport.classList.add('mu-compact-expanded');
+        const button = toggleContainer(viewport)?.querySelector<HTMLButtonElement>(':scope > .mu-compact-toggle');
+        if (button)
+            this._updateButton(viewport, button);
     }
 
     expandedPaths(): string[] {

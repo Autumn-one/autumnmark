@@ -31,6 +31,8 @@ import { writeFileChunks } from './index'
 import { writePreservingHardlinks } from './hardlinkWrite'
 import { MarkdownContextIndex } from '@shared/markdownContextIndex'
 import { guessEncoding } from './encoding'
+import { expandBufferedVideos } from './diskVideo'
+import { prepareSearchProjection, type SearchProjectionResult } from '@shared/searchProjection'
 
 type LargeFileBaseline = Extract<DiskBaseline, { fileVersion: string }>
 type UnicodeEncoding = 'utf8' | 'utf16le' | 'utf16be'
@@ -408,6 +410,29 @@ export async function readLargeFileWindow(source: LargeFileSource, index: number
   return readLargeFilePages(source, first, index + radius - first + 1)
 }
 
+async function readPageBatch(file: FileHandle, source: LargeFileSource, first: number, last: number) {
+  const pages: Awaited<ReturnType<typeof readPageBytes>>[] = []
+  if (first === last || isMultibyteLegacy(source.encoding)) {
+    for (let page = first; page <= last; page++) pages.push(await readPageBytes(file, source, page))
+    return pages
+  }
+  const count = pageCount(source)
+  const { baseline: { sizeBytes }, encoding } = source
+  const head = source.bom ? sourceBOM(source).length : 0
+  const width = encoding === 'utf16le' || encoding === 'utf16be' ? 2 : 1
+  const nominalStart = head + first * LARGE_FILE_PAGE_BYTES
+  const position = Math.max(head, nominalStart - width)
+  const endByte = last === count - 1 ? sizeBytes : Math.min(sizeBytes, head + (last + 1) * LARGE_FILE_PAGE_BYTES + lookahead)
+  const bytes = await read(file, position, endByte - position)
+  let start = first === 0 ? 0 : boundary(bytes, nominalStart - position, encoding)
+  for (let page = first; page <= last; page++) {
+    const end = page === count - 1 ? bytes.length : boundary(bytes, head + (page + 1) * LARGE_FILE_PAGE_BYTES - position, encoding)
+    pages.push({ startByte: position + start, endByte: position + end, bytes: bytes.subarray(start, end) })
+    start = end
+  }
+  return pages
+}
+
 export async function readLargeFilePages(source: LargeFileSource, first: number, length: number): Promise<LargeFilePage[]> {
   const count = pageCount(source)
   if (!Number.isSafeInteger(first) || first < 0 || first >= count || !Number.isSafeInteger(length) || length < 1 || length > LARGE_FILE_SCAN_PAGES)
@@ -415,33 +440,11 @@ export async function readLargeFilePages(source: LargeFileSource, first: number,
   const last = Math.min(count - 1, first + length - 1)
   const file = await openSource(source)
   try {
-    const pages: LargeFilePage[] = []
-    const append = (page: number, bytes: Buffer, startByte: number, endByte: number): void => {
-      pages.push({
-        index: page, count, sizeBytes: source.baseline.sizeBytes, startByte, endByte,
-        text: decodePage(bytes, source.encoding), version: source.baseline.fileVersion
-      })
-    }
-    if (first === last || isMultibyteLegacy(source.encoding)) {
-      for (let page = first; page <= last; page++) {
-        const { bytes, startByte, endByte } = await readPageBytes(file, source, page)
-        append(page, bytes, startByte, endByte)
-      }
-    } else {
-      const { baseline: { sizeBytes }, encoding } = source
-      const head = source.bom ? sourceBOM(source).length : 0
-      const width = encoding === 'utf16le' || encoding === 'utf16be' ? 2 : 1
-      const nominalStart = head + first * LARGE_FILE_PAGE_BYTES
-      const position = Math.max(head, nominalStart - width)
-      const endByte = last === count - 1 ? sizeBytes : Math.min(sizeBytes, head + (last + 1) * LARGE_FILE_PAGE_BYTES + lookahead)
-      const bytes = await read(file, position, endByte - position)
-      let start = first === 0 ? 0 : boundary(bytes, nominalStart - position, encoding)
-      for (let page = first; page <= last; page++) {
-        const end = page === count - 1 ? bytes.length : boundary(bytes, head + (page + 1) * LARGE_FILE_PAGE_BYTES - position, encoding)
-        append(page, bytes.subarray(start, end), position + start, position + end)
-        start = end
-      }
-    }
+    const batch = await readPageBatch(file, source, first, last)
+    const pages = batch.map(({ bytes, startByte, endByte }, i) => ({
+      index: first + i, count, sizeBytes: source.baseline.sizeBytes, startByte, endByte,
+      text: decodePage(bytes, source.encoding), version: source.baseline.fileVersion
+    }))
     await verify(file, source)
     return pages
   } finally {
@@ -487,6 +490,9 @@ function applyPageEdit(source: LargeFileSource, bytes: Buffer, edit?: MarkdownEd
   return updated
 }
 
+const searchSnapshots = new Map<BufferedMarkdownSyntax, { edits: string; value: SearchProjectionResult; bytes: number }>()
+let searchSnapshotBytes = 0
+
 export class BufferedMarkdownSyntax {
   private readonly _index = new MarkdownContextIndex()
   private _draft = new Map<number, MarkdownEdit>()
@@ -504,6 +510,62 @@ export class BufferedMarkdownSyntax {
 
   dispose(): void {
     this._lifetime.abort()
+    this._discardSearch()
+  }
+
+  private _discardSearch(): void {
+    const previous = searchSnapshots.get(this)
+    if (previous) searchSnapshotBytes -= previous.bytes
+    searchSnapshots.delete(this)
+  }
+
+  async searchProjection(edits: string, requestSignal?: AbortSignal): Promise<SearchProjectionResult> {
+    const signal = requestSignal ? AbortSignal.any([requestSignal, this._lifetime.signal]) : this._lifetime.signal
+    signal.throwIfAborted()
+    const file = await openSource(this._source)
+    try {
+      signal.throwIfAborted()
+      const cached = searchSnapshots.get(this)
+      if (cached?.edits === edits) {
+        searchSnapshots.delete(this)
+        searchSnapshots.set(this, cached)
+        return cached.value
+      }
+    } finally {
+      await file.close()
+    }
+    this._discardSearch()
+    const source = this._source
+    const draft = new Map(parseDraft(source, edits))
+    const build = async() => {
+      const file = await openSource(source)
+      try {
+        async function* pages() {
+          for (let index = 0; index < pageCount(source); index++) {
+            signal.throwIfAborted()
+            const { bytes } = await readPageBytes(file, source, index)
+            yield applyPageEdit(source, bytes, draft.get(index))
+          }
+        }
+        const value = await prepareSearchProjection(pages(), signal)
+        await verify(file, source)
+        signal.throwIfAborted()
+        return value
+      } finally {
+        await file.close()
+      }
+    }
+    const value = await build()
+    signal.throwIfAborted()
+    const bytes = value.kind === 'snapshot' ?
+      value.snapshot.text.length * 2 + value.snapshot.spans.length * 64 + value.snapshot.pageStarts.length * 8 : 64
+    this._discardSearch()
+    while (searchSnapshotBytes + bytes > 96 * 1024 ** 2 && searchSnapshots.size) {
+      searchSnapshots.keys().next().value?._discardSearch()
+    }
+    searchSnapshots.set(this, { edits, value, bytes })
+    searchSnapshotBytes += bytes
+    return value
   }
 
   async context(
@@ -564,13 +626,22 @@ export class BufferedMarkdownSyntax {
       while (this._index.pagesIndexed < count) {
         signal.throwIfAborted()
         if (request?.aborted) break
-        const index = this._index.pagesIndexed
-        const { bytes } = await readPageBytes(file, this._source, index)
-        const text = applyPageEdit(this._source, bytes, this._draft.get(index)).replace(/\r\n?/g, '\n')
-        this._index.addPage(text, index === count - 1)
-        if (this._index.canReuseSuffix()) this._index.reuseSuffix()
+        const first = this._index.pagesIndexed
+        // A nearby viewport only needs its lookahead. Distant seeks can share one physical read.
+        const limit = isMultibyteLegacy(this._source.encoding) || first >= required && !labels.length && !footnote
+          ? 1 : Math.floor(ioChunkBytes / LARGE_FILE_PAGE_BYTES)
+        const last = Math.min(first + limit, first < required ? required : count) - 1
+        const batch = await readPageBatch(file, this._source, first, last)
+        for (const [i, { bytes }] of batch.entries()) {
+          signal.throwIfAborted()
+          const index = first + i
+          if (request?.aborted || this._index.pagesIndexed !== index) break
+          const text = applyPageEdit(this._source, bytes, this._draft.get(index)).replace(/\r\n?/g, '\n')
+          this._index.addPage(text, index === count - 1)
+          if (this._index.canReuseSuffix()) this._index.reuseSuffix()
+        }
         const scanned = this._index.pagesIndexed
-        if (scanned >= required && (scanned === required || scanned % 16 === 0 || scanned === count) && found()) break
+        if (scanned >= required && found()) break
       }
       await verify(file, this._source)
     } catch (error) {
@@ -821,13 +892,14 @@ export async function copyLargeFileRange(
 
 export async function writeLargeFile(
   source: LargeFileSource, destination: string, serialized: string, lineEnding?: LineEnding, verifyTarget?: () => Promise<void>
-): Promise<{ baseline: LargeFileBaseline; projection?: BufferedSaveProjection }> {
+): Promise<{ baseline: LargeFileBaseline; projection?: BufferedSaveProjection; expandedVideos: boolean }> {
   const edits = parseDraft(source, serialized).sort(([a], [b]) => a - b)
   const pageShifts: BufferedSaveProjection['pageShifts'] = []
   const count = pageCount(source)
   const head = source.bom ? sourceBOM(source).length : 0
   let firstReflowedPage: number | undefined
   let canProject = true
+  let expandedVideos = false
 
   async function* chunks(): AsyncGenerator<Buffer> {
     const file = await openSource(source)
@@ -891,7 +963,10 @@ export async function writeLargeFile(
   }
 
   async function* hashedChunks(digest: Hash): AsyncGenerator<Buffer> {
-    for await (const bytes of chunks()) {
+    const input = serialized.includes('~amv-') || bufferedDraftSnapshot(serialized)
+      ? expandBufferedVideos(chunks(), source.encoding ?? 'utf8', () => { expandedVideos = true })
+      : chunks()
+    for await (const bytes of input) {
       digest.update(bytes)
       yield bytes
     }
@@ -926,10 +1001,10 @@ export async function writeLargeFile(
     const savedCount = pageCount({ ...source, baseline })
     if (!lineEnding && savedCount !== count)
       firstReflowedPage = Math.min(firstReflowedPage ?? Infinity, Math.min(count, savedCount) - 1)
-    const projection = canProject
+    const projection = canProject && !expandedVideos
       ? { previousVersion: source.baseline.fileVersion, savedDraft: serialized, pageShifts, firstReflowedPage, lineEnding }
       : undefined
-    return { baseline, projection }
+    return { baseline, projection, expandedVideos }
   } finally {
     writing.delete(key)
   }

@@ -35,7 +35,8 @@ export default defineConfig({
     build: {
       externalizeDeps: {
         // Optional dependencies are outside the production dependency list.
-        include: ['native-keymap']
+        include: ['native-keymap'],
+        exclude: ['@muyajs/core']
       }
     },
     define: {

@@ -1,4 +1,5 @@
 import type * as CodeMirror from '@/codeMirror'
+import { viewportBlocks } from './viewportBlocks'
 
 export interface SourceScrollView {
   container: HTMLElement
@@ -6,6 +7,7 @@ export interface SourceScrollView {
     'getWrapperElement' | 'getScrollInfo' | 'heightAtLine' | 'posFromIndex' | 'scrollTo' |
     'getCursor' | 'indexFromPos' | 'cursorCoords' | 'hasFocus' | 'on' | 'off'>
   virtual: boolean
+  reportPosition?(): void
   subscribeToCaretClicks?(notify: () => void): () => void
 }
 
@@ -140,8 +142,9 @@ export function synchronizeSplitScroll(
     if (rebuildAnchors) {
       anchors = []
       visibleAnchors = []
+      const blocks = viewportBlocks(page)
       offsets.forEach((offset, index) => {
-        const block = page?.children[index]
+        const block = blocks[index]
         if (offset === null || !(block instanceof HTMLElement)) return
         const anchor = { offset, line: sourceLines?.[index] ?? source.editor.posFromIndex(offset).line, block }
         anchors.push(anchor)
@@ -218,7 +221,10 @@ export function synchronizeSplitScroll(
       destination = targetStart + progress * (position(follower, after) - targetStart)
     }
 
+    const previous = panes[follower].scrollTop
     movePane(follower, Math.min(Math.max(destination, 0), targetMax))
+    // A queued source event can arrive after the next wheel tick has already hit the old preview edge.
+    if (follower === 'source' && panes.source.scrollTop !== previous) source.reportPosition?.()
   }
 
   function schedule() {
@@ -228,6 +234,7 @@ export function synchronizeSplitScroll(
   function didScroll(pane: Pane) {
     const top = panes[pane].scrollTop
     if (top === observedTop[pane]) return
+    const distance = Math.abs(top - observedTop[pane])
     observedTop[pane] = top
     const expected = applied[pane]
     delete applied[pane]
@@ -235,7 +242,11 @@ export function synchronizeSplitScroll(
     if (top === expected) return
     if (pendingCaret) return
     leader = pane
-    schedule()
+    // At multi-screen speeds the compositor can reach the old slice edge before another frame.
+    if (pane === 'preview' && source.virtual && distance > preview.clientHeight) {
+      if (frame !== undefined) cancelAnimationFrame(frame)
+      sync()
+    } else schedule()
   }
 
   const onSourceScroll = () => didScroll('source')
@@ -295,6 +306,9 @@ export function synchronizeSplitScroll(
   })
 
   return {
+    previousPreviewTop(): number {
+      return applied.preview ?? observedTop.preview
+    },
     capturePreviewAnchor(): SplitPreviewAnchor | undefined {
       if (leader !== 'preview' || !page) return
       const top = preview.getBoundingClientRect().top + preview.clientTop

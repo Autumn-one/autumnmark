@@ -2,6 +2,7 @@ import isEqual from 'lodash/isEqual'
 import { markRaw, toRaw } from 'vue'
 import { adjustTrailingNewlines } from '@/util/markdown'
 import { documentVideos, releaseDocumentVideos } from '@/util/videoAttachments'
+import { materializeCompactImages } from '@/util/diskImage'
 import { prepareReading, applyReadOnly } from '../services/documentMode'
 import bus from '../bus'
 import { getUniqueId, deepClone } from '../util'
@@ -1467,6 +1468,15 @@ export const useEditorStore = defineStore('editor', {
         } catch (error) {
           if (this.currentFile === file)
             void notice.notify({ title: t('editor.export.error'), message: String(error), type: 'error' })
+          return
+        }
+      }
+      if (markdown.includes(';am-compact=')) {
+        try {
+          markdown = await materializeCompactImages(markdown)
+          if (this.currentFile !== file || file.largeFileEdits !== largeFileEdits) return
+        } catch (error) {
+          void notice.notify({ title: t('editor.export.error'), message: String(error), type: 'error' })
           return
         }
       }

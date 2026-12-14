@@ -376,18 +376,18 @@ const status = computed(() => {
   if (props.fullDocument) return props.documentSearch
   if (props.sourceSearch) return props.sourceSearch.status.value
   const matches = searchMatches.value
-  return matches && { index: matches.index, count: matches.matches.length }
+  return matches && { index: matches.index, count: matches.matches.length, error: matches.error }
 })
 const highlightIndex = computed(() => status.value?.index ?? -1)
 const highlightCount = computed(() => status.value?.count ?? 0)
 const isScanning = computed(() => props.fullDocument && !!props.documentSearch?.scanning)
 const regexLabel = computed(() => t(props.fullDocument ? 'largeFile.searchRegexScope' : 'search.useRegex'))
-const displayError = computed(() => searchErrorMsg.value || (props.fullDocument && props.documentSearch?.error
-  ? t(props.documentSearch.error === 'lineTooLong' ? 'largeFile.searchLongLine' : 'largeFile.searchFailed') : ''))
+const displayError = computed(() => searchErrorMsg.value || (status.value?.error
+  ? t(status.value.error === 'lineTooLong' ? 'largeFile.searchLongLine' : 'largeFile.searchFailed') : ''))
 const canNavigate = computed(() => !displayError.value && (highlightCount.value > 0 || isScanning.value))
 const canJump = computed(() => !displayError.value && highlightCount.value > 0 && searchValue.value === searchedValue.value)
 const canReplaceSingle = computed(() => !displayError.value && (props.fullDocument ? highlightIndex.value >= 0 : highlightCount.value > 0))
-const canReplaceAll = computed(() => props.fullDocument ? !!searchValue.value && !searchErrorMsg.value : canNavigate.value)
+const canReplaceAll = computed(() => props.fullDocument ? !!searchValue.value && !displayError.value : canNavigate.value)
 const numberFormat = computed(() => new Intl.NumberFormat(locale.value))
 const formatNumber = (value: number) => numberFormat.value.format(value)
 const currentMatch = computed(() => formatNumber(highlightIndex.value + 1))
@@ -666,7 +666,12 @@ const searchFn = (selectHighlight = true) => {
     return
   }
 
-  actions.value.search(searchValue.value, { selectHighlight, ...getSearchOptions() })
+  try {
+    actions.value.search(searchValue.value, { selectHighlight, ...getSearchOptions() })
+  } catch {
+    actions.value.search('', { selectHighlight: false })
+    searchErrorMsg.value = t('largeFile.searchFailed')
+  }
 }
 
 const debouncedSearchFn = debounce(() => searchFn(), 150)

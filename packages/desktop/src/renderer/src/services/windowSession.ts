@@ -142,7 +142,7 @@ class WindowSession {
     }))
     this._stops.push(ipc.on('mt::large-file::saving', (_event, id, saving) => {
       const file = this._editor.tabs.find(tab => tab.id === id)
-      if (file?.largeFileEdits !== undefined) file.largeFileSaving = saving
+      if (file && (!saving || file.largeFileEdits !== undefined)) file.largeFileSaving = saving
     }))
     this._stops.push(ipc.on('mt::tab-save-failure', (_event, id, message) => {
       this._editor.pushTabNotification({
@@ -278,6 +278,7 @@ class WindowSession {
       document.id
     )
     if (document.largeFile) {
+      documentVideos(document.id).pageBacked = true
       file.largeFileEdits = markdown
       if (document.content.kind === 'disk' && document.content.baseline.exists) {
         file.largeFileVersion = document.content.baseline.fileVersion
@@ -665,6 +666,45 @@ class WindowSession {
     file.diskConflict = false
     file.diskMissing = false
     const disk = result.document.content
+    const observed = this._observed.get(file.id)
+    const projected = result.projectedRevision !== undefined && observed && observed.revision === result.projectedRevision
+    if (projected) {
+      file.encoding = result.savedFormat.encoding
+      observed.format = JSON.stringify(result.savedFormat)
+    }
+    const buffered = file.largeFileEdits !== undefined
+    if (projected && observed.markdown === sessionText(file) && disk.kind === 'disk' &&
+        (buffered || result.savedMarkdown !== documentVideos(file.id).expand(observed.markdown))) {
+      const keepPages = buffered && result.bufferProjection?.memoryPageEnds !== undefined
+      if (buffered) {
+        // The synchronous mount watcher makes the editor inert if both buffer flags are absent, even briefly.
+        file.bufferedMemory = true
+        documentVideos(file.id).pageBacked = false
+        file.largeFileEdits = undefined
+        if (keepPages) {
+          if (!file.bufferedDocumentComplete) file.wordCount = documentVideos(file.id).wordCount(result.savedMarkdown)
+          // The version change synchronously switches the active viewport to this memory buffer.
+          file.markdown = result.savedMarkdown
+          Object.assign(file, result.savedFormat)
+          file.bufferedSaveProjection = result.bufferProjection
+        } else {
+          file.bufferedDocumentComplete = undefined
+          file.bufferedViewportPartial = undefined
+        }
+        file.largeFileVersion = undefined
+        file.largeFileSizeBytes = undefined
+      }
+      if (!keepPages) {
+        // Explicit conversions can change the lengths of attachment references.
+        this._editor.loadChange({ pathname: file.pathname, data: {
+          markdown: result.savedMarkdown, filename: file.filename,
+          ...result.savedFormat, isMixedLineEndings: false, rawBaseline: disk.baseline
+        } })
+      }
+      observed.markdown = result.savedMarkdown
+      observed.base = { markdown: result.savedMarkdown, revision: observed.revision }
+      observed.pending = false
+    }
     if (result.document.largeFile && disk.kind === 'disk' && disk.baseline.exists) {
       file.largeFileSizeBytes = disk.baseline.sizeBytes
       const changedVersion = file.largeFileVersion !== disk.baseline.fileVersion

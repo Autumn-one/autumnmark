@@ -598,8 +598,8 @@
     "default": false
   },
   "imageInsertAction": {
-    "description": "Image--The default behavior after insert image from local folder",
-    "enum": ["upload", "folder", "path", "embed"],
+    "description": "Image--Default action when pasting or dropping an image",
+    "enum": ["upload", "folder", "path", "embed", "compact"],
     "default": "embed"
   },
   "imagePreferRelativeDirectory": {

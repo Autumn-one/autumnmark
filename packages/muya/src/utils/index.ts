@@ -222,18 +222,18 @@ export function escapeInBlockHtml(html: string) {
 
 export function wordCount(markdown: string) {
     const paragraph = markdown.split(/\n{2,}/).filter(line => line).length;
-    let word = 0;
-    let character = 0;
-    let all = 0;
+    // Removing ideographs preserves the existing count of two words for “a中b”.
+    const remaining = markdown.replace(/[\u4E00-\u9FA5]+/g, '');
+    const ideographs = markdown.length - remaining.length;
+    let word = ideographs;
+    let character = ideographs;
+    const tokens = /\S+/g;
+    for (let token = tokens.exec(remaining); token; token = tokens.exec(remaining)) {
+        word++;
+        character += token[0].length;
+    }
 
-    const removedChinese = markdown.replace(/[\u4E00-\u9FA5]/g, '');
-    const tokens = removedChinese.split(/\s+/).filter(t => t);
-    const chineseWordLength = markdown.length - removedChinese.length;
-    word += chineseWordLength + tokens.length;
-    character += tokens.reduce((acc, t) => acc + t.length, 0) + chineseWordLength;
-    all += markdown.length;
-
-    return { word, paragraph, character, all };
+    return { word, paragraph, character, all: markdown.length };
 }
 
 export function sanitize(html: string, purifyOptions: Config, disableHtml: boolean) {

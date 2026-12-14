@@ -49,6 +49,28 @@ function selectionCount(muya: Muya): number {
 }
 
 describe('search.search()', () => {
+    it('clears prior highlights and blocks replacement on malformed media, then recovers', () => {
+        const muya = bootMuya('old old\n');
+        const block = placeCursorOnFirstBlock(muya);
+        const search = muya.editor.searchModule;
+        search.search('old');
+        expect(search.matches).toHaveLength(2);
+        const malformed = `new data:image/${'a'.repeat(9000)}`;
+        block.text = malformed;
+        expect(() => search.search('new')).not.toThrow();
+        expect(search.error).toBe('mediaLimit');
+        expect(search.matches).toEqual([]);
+        expect(search.index).toBe(-1);
+        expect(highlightCount(muya) + selectionCount(muya)).toBe(0);
+        search.replace('changed', { isSingle: false });
+        expect(block.text).toBe(malformed);
+        block.text = 'new new';
+        search.search('new');
+        expect(search.error).toBeUndefined();
+        expect(search.matches).toHaveLength(2);
+        muya.destroy();
+    });
+
     it('collects every match and highlights the first (one mu-highlight, rest mu-selection)', () => {
         const muya = bootMuya('apple banana apple cherry\n');
         placeCursorOnFirstBlock(muya);

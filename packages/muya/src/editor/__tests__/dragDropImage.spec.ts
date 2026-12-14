@@ -123,6 +123,17 @@ afterEach(() => {
 });
 
 describe('attachDragDropImageHandlers — local image FILE', () => {
+    it.each(['', 'application/octet-stream'])('recognizes a local image by extension when its type is "%s"', (type) => {
+        const muya = makeMuya({ getPathForFile: () => '/abs/photo.PNG' });
+        const target = makeDropTarget(muya);
+        attachDragDropImageHandlers(muya as unknown as Muya);
+        const data = new DataTransfer();
+        data.items.add(new File(['x'], 'photo.PNG', { type }));
+        muya.domNode.dispatchEvent(dropEvent(target, data));
+        expect(createdBlocks).toHaveLength(1);
+        expect(createdBlocks[0].text).toBe('![photo.PNG](/abs/photo.PNG)');
+    });
+
     function dropLocalImage(options: IMockMuya['options']) {
         const muya = makeMuya({ getPathForFile: () => '/abs/shot.png', ...options });
         const target = makeDropTarget(muya);
@@ -457,7 +468,7 @@ describe('attachDragDropImageHandlers — dragover guard', () => {
 });
 
 describe('attachDragDropImageHandlers — drop target resolution', () => {
-    it('inserts nothing when the drop is not over an editor content block', () => {
+    it('ignores a drop when there is no mounted page or content block', () => {
         const getPathForFile = vi.fn().mockReturnValue('/abs/shot.png');
         const muya = makeMuya({ imageAction: vi.fn(), getPathForFile });
         attachDragDropImageHandlers(muya as unknown as Muya);

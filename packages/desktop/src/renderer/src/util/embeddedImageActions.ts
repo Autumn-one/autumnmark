@@ -12,7 +12,6 @@ import {
   videoSource,
   videoPlaybackUrl,
   videoTransferSource,
-  savedVideoDocument,
   isVideoData,
   validateVideo
 } from './video'
@@ -29,6 +28,8 @@ import { embedImage, isEmbeddedImageUrl, readClipboardImage } from './embedImage
 import { moveImageToFolder } from './fileSystem'
 import { diskVideoPath, documentVideos } from './videoAttachments'
 import { diskVideoInfo } from '@shared/diskVideo'
+import { diskImageInfo } from '@shared/diskImage'
+import { copyImageSource, diskImageFile, diskImageUrl } from './diskImage'
 
 export type EmbeddedTab = 'preview' | 'source' | 'size'
 
@@ -47,7 +48,7 @@ export async function validatedSource(input: string | File, kind?: 'video', expe
     const src = await videoSource(
       input,
       isVideoData(expected) || usePreferencesStore().embedVideos,
-      savedVideoDocument(useEditorStore().currentFile)
+      useEditorStore().currentFile
     )
     if (src) await validateVideo(src)
     return src.replace(/&(?!(?:amp|quot|lt|gt);)/g, '&amp;').replace(/"/g, '&quot;')
@@ -55,7 +56,7 @@ export async function validatedSource(input: string | File, kind?: 'video', expe
   const src = await embedImage(input, useEditorStore().currentFile?.pathname)
   if (!isEmbeddedImageUrl(src)) throw new Error(t('embeddedImage.invalid'))
   const image = new Image()
-  image.src = src
+  image.src = diskImageUrl(src) ?? src
   await image.decode()
   return src
 }
@@ -67,10 +68,12 @@ function originalImage(src: string) {
 }
 
 async function imageBytes(src: string, mime: 'image/jpeg' | 'image/png') {
+  const cached = await diskImageFile(src)
   if (src.slice(5, src.indexOf(';')).toLowerCase() === mime) {
-    return new Uint8Array(await originalImage(src).arrayBuffer())
+    const file = cached ?? originalImage(src)
+    return new Uint8Array(await file.arrayBuffer())
   }
-  return rasterizeImage(src, mime)
+  return rasterizeImage(cached ?? src, mime)
 }
 
 export function reportImageError(error: unknown, kind?: 'video') {
@@ -102,7 +105,7 @@ function fallbackName(src: string, kind?: 'video') {
 }
 
 export async function copySource(src: string) {
-  const written = await window.electron.clipboard.writeText(src)
+  const written = await copyImageSource(src)
   if (!written) throw new Error(t('embeddedImage.copyFailed'))
 }
 
@@ -110,8 +113,9 @@ export async function saveImage(image: Pick<IEmbeddedImageEdit, 'src' | 'name' |
   const video = image.kind === 'video'
   const src = video ? image.src : await embedImage(image.src)
   const cached = video ? diskVideoPath(src) : undefined
-  const file = cached ? undefined : video ? await videoFile(videoPlaybackUrl(src)) : originalImage(src)
-  const mime = file?.type ?? diskVideoInfo(src)?.mime
+  const attachment = diskImageInfo(src)
+  const file = cached || attachment ? undefined : video ? await videoFile(videoPlaybackUrl(src)) : originalImage(src)
+  const mime = file?.type ?? diskVideoInfo(src)?.mime ?? attachment?.mime
   if (!mime) throw new Error(t(video ? 'video.invalid' : 'embeddedImage.invalid'))
   const ext = embeddedImageExtension(mime)
   const formats = video ? [ext] : [...new Set([ext, 'png', 'jpg'])]
@@ -132,6 +136,10 @@ export async function saveImage(image: Pick<IEmbeddedImageEdit, 'src' | 'name' |
     .slice(1)
     .toLowerCase()
     .replace(/^jpeg$/, 'jpg')
+  if (attachment && suffix === ext) {
+    await window.electron.ipcRenderer.invoke('mt::media::save-image', src, path, 'file')
+    return
+  }
   if (cached && suffix === ext) {
     if (!window.fileUtils.isSamePathSync(cached, path)) await window.fileUtils.copy(cached, path)
     return
@@ -164,7 +172,10 @@ async function convertImage(image: IEmbeddedImageEdit, current: () => boolean) {
   const cached = image.kind === 'video' ? diskVideoPath(image.src) : undefined
   const outputDir = window.path.resolve(root, folder)
   let relative: string
-  if (cached) {
+  if (diskImageInfo(image.src)) {
+    const asset = await window.electron.ipcRenderer.invoke('mt::media::save-image', image.src, outputDir, 'asset')
+    relative = window.path.relative(directory, asset)
+  } else if (cached) {
     await window.fileUtils.ensureDir(outputDir)
     const asset = await window.fileUtils.copyWithContentHash(cached, outputDir)
     relative = window.path.relative(directory, asset)
@@ -264,7 +275,7 @@ export async function showImageMenu(
         enabled: !image.readOnly,
         click: action(async() => {
           if (video && !isVideoData(image.src)) {
-            const data = await embedVideo(videoPlaybackUrl(image.src))
+            const data = await embedVideo(videoPlaybackUrl(image.src), useEditorStore().currentFile?.largeFileEdits)
             if (current()) image.apply(data)
           } else await convertImage(image, current)
         })

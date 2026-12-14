@@ -3,8 +3,10 @@ import { findEmbeddedMedia, type IEmbeddedImageEdit, wordCount } from '@muyajs/c
 import type { ReusedContent } from '@shared/types/applicationState'
 import { pageTextEdit } from '@shared/markdownEdits'
 import { getHash } from './fileSystem'
-import { diskVideoDirectory, diskVideoInfo, diskVideoReferences } from '@shared/diskVideo'
+import { diskVideoDirectory, diskVideoInfo, diskVideoReferences, inlineVideoThreshold } from '@shared/diskVideo'
+import { diskImageReferences } from '@shared/diskImage'
 import { encodeDirnameForUrl, localPathToFileUrl } from './fileUrl'
+import { externalImageText } from './diskImage'
 
 export function diskVideoPath(src: string) {
   const info = diskVideoInfo(src)
@@ -18,7 +20,6 @@ export function diskVideoUrl(src: string) {
   if (path) return new URL(localPathToFileUrl(encodeDirnameForUrl(path))).href
 }
 
-const minimumDataUrlLength = 64 * 1024
 const dataUrl = /data:video\/[\w.+-]+(?:;[\w-]+=[\w.+-]+)*;base64,[a-z\d+/]+={0,2}/gi
 const reference = /\uE200[\uE300-\uE3FF]{16}\uE201/g
 
@@ -30,11 +31,13 @@ interface Attachment {
 
 /** References live as long as the tab, including videos reachable only through undo. */
 export class VideoAttachments {
+  // Page drafts are saved and recovered without running the whole-document checkpoint that expands these references.
+  pageBacked = false
   private readonly attachments = new Map<string, Attachment>()
   private readonly references = new Map<string, string>()
 
   compactSource(source: string): string {
-    if (source.length < minimumDataUrlLength || !/^data:video\//i.test(source)) return source
+    if (this.pageBacked || source.length < inlineVideoThreshold || !/^data:video\//i.test(source)) return source
     const comma = source.indexOf(',') + 1
     const payload = source.slice(comma)
     let ref = this.references.get(payload)
@@ -49,12 +52,12 @@ export class VideoAttachments {
   }
 
   compact(markdown: string): string {
-    if (markdown.length < minimumDataUrlLength || !/data:video\//i.test(markdown)) return markdown
+    if (this.pageBacked || markdown.length < inlineVideoThreshold || !/data:video\//i.test(markdown)) return markdown
     // Parse the tag structure on short values, including unquoted src attributes.
     const candidates: string[] = []
     const prefix = 'am-' + crypto.randomUUID() + '-'
     const masked = markdown.replace(dataUrl, (src) => {
-      if (src.length < minimumDataUrlLength) return src
+      if (src.length < inlineVideoThreshold) return src
       candidates.push(src)
       return prefix + candidates.length
     })
@@ -73,15 +76,16 @@ export class VideoAttachments {
 
   // Clipboard text and print DOM must resolve without the editor's private attachment markers.
   externalText(text: string): string {
-    return this.expand(text.replace(diskVideoReferences(), src => diskVideoUrl(src) ?? src))
+    return externalImageText(this.expand(text.replace(diskVideoReferences(), src => diskVideoUrl(src) ?? src)))
   }
 
   wordCount(text: string) {
-    return wordCount(this.attachments.size ? text.replace(reference, ref => this.attachments.has(ref) ? '' : ref) : text)
+    const visible = text.includes('~ami-') ? text.replace(diskImageReferences(), 'data:$1;base64,') : text
+    return wordCount(this.attachments.size ? visible.replace(reference, ref => this.attachments.has(ref) ? '' : ref) : visible)
   }
 
   storedSource(src: string): string {
-    if (src.length < minimumDataUrlLength || !/^data:video\//i.test(src)) return src
+    if (src.length < inlineVideoThreshold || !/^data:video\//i.test(src)) return src
     const comma = src.indexOf(',') + 1
     const ref = this.references.get(src.slice(comma))
     return ref ? src.slice(0, comma) + ref : src

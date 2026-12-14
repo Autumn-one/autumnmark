@@ -1,12 +1,14 @@
 // Preserve the cancellable FileSearcher/TextSearcher surface while delegating execution to main via IPC.
 
 import { deepClone } from '../util'
+import type { RipgrepCompletion } from '@shared/ripgrep'
 
 export type RipgrepMode = 'text' | 'files'
 
 export interface RipgrepSearchOptions {
   didMatch?: (payload: unknown) => void
   didSearchPaths?: (num: unknown) => void
+  didComplete?: (status: RipgrepCompletion) => void
   [key: string]: unknown
 }
 
@@ -26,6 +28,9 @@ interface RipgrepPayloadEnvelope {
   payload?: unknown
   num?: unknown
   error?: string
+  limited?: boolean
+  reasons?: string[]
+  invalidatedPaths?: string[]
 }
 
 let nextId = 1
@@ -75,6 +80,7 @@ const startSearch = ({ mode, directories, pattern, options }: StartArgs): Cancel
       const env = payload as RipgrepPayloadEnvelope | null
       if (!env || env.searchId !== searchId) return
       cleanup()
+      options.didComplete?.({ limited: !!env.limited, reasons: env.reasons ?? [], invalidatedPaths: env.invalidatedPaths })
       resolve()
     })
     offError = window.ripgrep.onError((payload: unknown) => {
@@ -94,7 +100,7 @@ const startSearch = ({ mode, directories, pattern, options }: StartArgs): Cancel
     // Pinia/Vue can hand us reactive Proxies that fail structured clone, so
     // do a JSON round-trip on the remaining options to get plain values.
 
-    const { didMatch: _a, didSearchPaths: _b, ...rest } = options
+    const { didMatch: _a, didSearchPaths: _b, didComplete: _c, ...rest } = options
     let serializable: unknown
     try {
       serializable = deepClone(rest)

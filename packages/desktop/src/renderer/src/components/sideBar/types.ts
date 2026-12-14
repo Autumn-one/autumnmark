@@ -1,6 +1,7 @@
 // Sidebar payloads share the project store, search and editor contracts.
 
 import type { IFileState } from '@shared/types/files'
+import type { SearchPreview } from '@shared/ripgrep'
 
 
 export interface TreeFileNode {
@@ -32,7 +33,7 @@ export type TreeNode = TreeFolderNode
 export type SearchRange = [[number, number], [number, number]]
 
 export interface SearchMatch {
-  lineText: string
+  preview: SearchPreview
   range: SearchRange
 }
 
