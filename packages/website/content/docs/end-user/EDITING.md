@@ -6,6 +6,12 @@ Let us take a look at the realtime editor and editing features.
 
 MarkText shows you formatted text in realtime, where you can simply write and edit text, as well as use markdown syntax. To improve your writing efficiency there are a lot of key bindings for better text manipulation. In the preferences you can control the editor settings such as font settings, autocompletion and line width.
 
+## Table of contents
+
+Put `[TOC]` in its own paragraph, with a blank line above and below it. The editor and split preview show a clickable outline that updates as you edit headings. Click the directory title in the editor to edit or delete the marker. The Markdown file keeps the original marker.
+
+HTML and PDF exports include the directory at the same position. In the **Table of Contents** tab of the export dialog, you can change its title or exclude level-1 headings. Use inline code or a fenced code block to show `[TOC]` literally.
+
 ## Selections
 
 You can select text with your mouse cursor, double click on a word or use the keyboard <kbd>Shift</kbd>+<kbd>Arrow Keys</kbd>.
@@ -69,6 +75,24 @@ It's sometimes hard to write and manage tables in markdown. In MarkText you can 
 **Insert and delete rows and columns:**
 
 You can insert or delete a new row or column by clicking on an existing cell and clicking on the menu on the right side for rows or bottom for columns.
+
+**Merge and split cells**
+
+Drag across a rectangle of cells, then right-click inside the selection and choose **Merge Cells**. Only the top-left cell is shown. Right-click it and choose **Split Cells** to reveal the other values. Those values remain in the Markdown file and are visible to anyone who reads the source or opens the file in an editor that ignores the layout comment.
+
+```markdown
+<!-- table-layout: merge="A1:C1,A3:A4" -->
+
+| Sales |       |       |
+| ----- | ----- | ----- |
+| Group | Item  | Count |
+| Fruit | Apple | 10    |
+|       | Pear  | 12    |
+```
+
+The first range spans the three header cells. The second spans the two fruit rows. Columns run from A through Z, then AA, AB and so on. Row 1 is the header. The delimiter line does not count as a row. Use a comma between ranges and keep them within the table without overlaps. You can include `merge` alongside `col-widths` and `row-min-heights` in the same comment.
+
+Inserting a row or column inside a merged area extends it. Deleting a row or column removes its values and shrinks the area. Split the cells first if you need to move a row or column that would break a merged area apart.
 
 **Move rows and columns**
 

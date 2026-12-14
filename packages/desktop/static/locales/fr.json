@@ -404,6 +404,8 @@
     }
   },
   "contextMenu": {
+    "mergeCells": "Fusionner les cellules",
+    "splitCells": "Fractionner les cellules",
     "copyFilePath": "Copier le chemin du fichier",
     "copyFolderPath": "Copier le chemin du dossier parent",
     "cut": "Couper",

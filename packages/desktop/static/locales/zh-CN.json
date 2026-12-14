@@ -505,6 +505,8 @@
     }
   },
   "contextMenu": {
+    "mergeCells": "合并单元格",
+    "splitCells": "拆分单元格",
     "copyFilePath": "复制文件路径",
     "copyFolderPath": "复制所在文件夹路径",
     "cut": "剪切",

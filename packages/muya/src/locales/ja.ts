@@ -1,6 +1,7 @@
 export const ja = {
     name: 'ja',
     resource: {
+        'Table of Contents': '目次',
         'Expand all': 'すべて展開',
         'Plain text': 'プレーンテキスト',
         'Resize code block': 'コードブロックの高さを変更',

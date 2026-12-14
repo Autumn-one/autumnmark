@@ -56,6 +56,14 @@ class TableBodyCell extends Parent {
         return this.row!.offset(this);
     }
 
+    get rowSpan() {
+        return (this.domNode as HTMLTableCellElement).rowSpan || 1;
+    }
+
+    get colSpan() {
+        return (this.domNode as HTMLTableCellElement).colSpan || 1;
+    }
+
     get align() {
         return this.meta.align;
     }

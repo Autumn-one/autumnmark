@@ -404,6 +404,8 @@
     }
   },
   "contextMenu": {
+    "mergeCells": "Zellen verbinden",
+    "splitCells": "Zellen teilen",
     "copyFilePath": "Dateipfad kopieren",
     "copyFolderPath": "Pfad des übergeordneten Ordners kopieren",
     "cut": "Ausschneiden",

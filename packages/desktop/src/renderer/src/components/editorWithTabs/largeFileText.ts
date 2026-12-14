@@ -555,7 +555,7 @@ export function limitTableViewportRows(
   for (let index = range.first; index < range.end; index++) {
     const table = state[index]
     const blockStart = offsets[index]
-    if (table.name !== 'table' || blockStart == null) continue
+    if (table.name !== 'table' || table.merges?.length || blockStart == null) continue
     const { fast, extraBefore = 0 } = rendered ?? {}
     const columns = Math.max(1, table.children[0].children.length)
     const maxRows = !rendered || table.children.length <= rowBudget + 1 ? rowBudget

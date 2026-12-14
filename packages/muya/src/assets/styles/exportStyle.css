@@ -147,11 +147,17 @@
 }
 
 .toc-container > ul {
-    padding-left: 0;
+    padding-inline-start: 0;
+}
+
+.markdown-body .toc-container .toc-list ul {
+    margin-block: 0;
+    padding-inline-start: 1.25em;
 }
 
 .toc-container ul li span {
     display: flex;
+    break-inside: avoid;
 }
 
 .toc-container ul li span a {
@@ -164,7 +170,8 @@
     height: 0.65em;
     margin: 0 10px;
 
-    border-bottom: 2px dotted black;
+    border-bottom: 2px dotted currentcolor;
+    opacity: 0.45;
 }
 
 .markdown-body sup.footnote-ref a {

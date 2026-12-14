@@ -443,7 +443,7 @@ const handleClicked = () => {
     autoNumberingHeadings: autoNumberingHeadings.value,
     showFrontMatter: showFrontMatter.value,
     theme: theme.value === 'default' ? null : theme.value,
-    tocTitle: tocTitle.value,
+    tocTitle: tocTitle.value || t('exportSettings.toc.label'),
     tocIncludeTopHeading: tocIncludeTopHeading.value
   }
 

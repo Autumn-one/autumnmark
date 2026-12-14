@@ -37,6 +37,7 @@ import { TextDrag } from './dragDropText';
 import { FoldBlocks } from './foldBlocks';
 import { attachLinkMouseHandlers } from './linkMouseEvents';
 import { handleIndentShortcut, handleTabSelection, shouldHandleIndentation } from './tab';
+import { refreshTableOfContents } from './tableOfContents';
 import { EditTransactions } from './transactions';
 
 const debug = logger('editor:');
@@ -724,6 +725,11 @@ export class Editor {
         this.compactBlocks.prune();
         this.foldBlocks.refresh();
         this.contentTabs.refresh();
+        this.refreshTableOfContents();
+    }
+
+    refreshTableOfContents(): void {
+        refreshTableOfContents(this._muya);
     }
 
     private _updateBlocks(

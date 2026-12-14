@@ -1,6 +1,7 @@
 export const zhTW = {
     name: 'zh-TW',
     resource: {
+        'Table of Contents': '目錄',
         'Expand all': '展開全部',
         'Plain text': '純文字',
         'Resize code block': '調整程式碼區塊高度',

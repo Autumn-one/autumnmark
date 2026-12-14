@@ -1,6 +1,7 @@
 export const nl = {
     name: 'nl',
     resource: {
+        'Table of Contents': 'Inhoudsopgave',
         'Expand all': 'Alles uitvouwen',
         'Plain text': 'Platte tekst',
         'Resize code block': 'Hoogte van het codeblok aanpassen',

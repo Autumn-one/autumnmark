@@ -115,11 +115,11 @@ export class TableRowColumMenu extends BaseFloat {
             let cursorBlock = null;
 
             if (target === 'row') {
-                const offset = location === 'previous' ? rowCount : rowCount + 1;
+                const offset = location === 'previous' ? rowCount : rowCount + block.rowSpan;
                 cursorBlock = table.insertRow(offset);
             }
             else {
-                const offset = location === 'left' ? columnCount : columnCount + 1;
+                const offset = location === 'left' ? columnCount : columnCount + block.colSpan;
                 cursorBlock = table.insertColumn(offset);
             }
 

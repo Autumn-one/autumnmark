@@ -1,3 +1,8 @@
+## AutumnMark 0.30.11
+
+- Put `[TOC]` in its own paragraph to insert a clickable table of contents in the editor and split preview. It updates as headings change and links to headings beyond the visible part of large documents. HTML and PDF exports keep the directory where you inserted it.
+- Select a rectangle of table cells and use **Merge Cells** in the context menu. Use **Split Cells** to show the original values again. Merged cells are preserved when saving Markdown and when exporting to HTML or PDF.
+
 ## AutumnMark 0.30.10
 
 - Keep newly pasted paragraphs at the end of long documents reachable with the mouse wheel and scrollbar. Jump back to the end after scrolling away and save the full pasted text. [#47](https://github.com/Autumn-one/autumnmark/issues/47)

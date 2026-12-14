@@ -165,11 +165,11 @@ export const getHtmlToc = (toc: readonly TocEntry[], options: HtmlTocOptions = {
   const parts: string[] = []
   for (const [index, entry] of toc.entries()) {
     const { lvl, slug } = entry
-    if (!options.tocIncludeTopHeading && lvl <= 1) continue
     while (parents.length && lvl <= parents[parents.length - 1]) {
       parents.pop()
       parts.push('</ul></li>')
     }
+    if (!options.tocIncludeTopHeading && lvl <= 1) continue
     parts.push(`<li><span><a class="toc-h${lvl}" href="#${escapeHTML(slug)}">${getTocLabel(entry)}</a><span class="dots"></span></span>`)
     // A skipped H1 between sections must not make the next heading a child of this one.
     if (toc[index + 1]?.lvl > lvl) {

@@ -1,6 +1,7 @@
 export const tr = {
     name: 'tr',
     resource: {
+        'Table of Contents': 'İçindekiler',
         'Expand all': 'Tümünü genişlet',
         'Plain text': 'Düz metin',
         'Resize code block': 'Kod bloğunun yüksekliğini ayarla',

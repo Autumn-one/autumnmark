@@ -1,6 +1,7 @@
 export const ru = {
     name: 'ru',
     resource: {
+        'Table of Contents': 'Оглавление',
         'Expand all': 'Развернуть всё',
         'Plain text': 'Обычный текст',
         'Resize code block': 'Изменить высоту блока кода',

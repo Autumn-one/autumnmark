@@ -52,6 +52,55 @@ function bootMuya(markdown: string): Muya {
     return muya;
 }
 
+describe('in-document table of contents', () => {
+    it('projects top-level headings into each marker without rewriting the Markdown', () => {
+        const markdown = '[TOC]\n\n# Guide\n\n#### **Install**\n\n[toc]\n\nNext\n----';
+        const muya = bootMuya(markdown);
+        const lists = muya.domNode.querySelectorAll('.mu-toc-list');
+        expect(lists).toHaveLength(2);
+        for (const list of lists) {
+            const links = list.querySelectorAll('button');
+            expect([...links].map(link => link.textContent)).toEqual(['Guide', 'Install', 'Next']);
+            expect(links[1].style.paddingInlineStart).not.toBe(links[0].style.paddingInlineStart);
+            expect(links[1].style.paddingInlineStart).toBe(links[2].style.paddingInlineStart);
+        }
+        expect(muya.getMarkdown().match(/\[toc\]/gi)).toEqual(['[TOC]', '[toc]']);
+        expect(muya.getMarkdown().match(/Install/g)).toHaveLength(1);
+    });
+
+    it('leaves examples, escapes and reference links alone', () => {
+        const muya = bootMuya('# Intro\n\n`[TOC]`\n\n**[TOC]**\n\n\\[toc]\n\nSee [TOC]\n\n```\n[TOC]\n```');
+        expect(muya.domNode.querySelector('.mu-toc-list')).toBeNull();
+        muya.setContent('# Intro\n\n[TOC]\n\n[toc]: https://example.com');
+        expect(muya.domNode.querySelector('.mu-toc-list')).toBeNull();
+    });
+
+    it('refreshes a retained marker when headings change in a read-only preview', () => {
+        const muya = bootMuya('[TOC]\n\n# Before');
+        muya.setReadOnly(true);
+        const update = (markdown: string) => muya.updatePreviewContent(muya.editor.jsonState.markdownToState(markdown));
+        update('[TOC]\n\n# After');
+        expect(muya.domNode.querySelector('.mu-toc-list')?.textContent).toBe('After');
+        update('[TOC]\n\nBody');
+        expect(muya.domNode.querySelector('.mu-toc-list')).toBeNull();
+        update('[TOC]\n\n## New');
+        expect(muya.domNode.querySelector('.mu-toc-list')?.textContent).toBe('New');
+    });
+
+    it('keeps the right headings when switching between prewarmed tabs', () => {
+        const first = { id: 'one', context: { id: 'one' }, markdown: '[TOC]\n\n# One', readOnly: false };
+        const second = { id: 'two', context: { id: 'two' }, markdown: '[TOC]\n\n# Two', readOnly: false };
+        const muya = bootMuya(first.markdown);
+        muya.bindActiveDocument(first.id, first.markdown, first.context);
+        muya.prewarmDocument(second);
+        const result = muya.activateDocument(second);
+        expect(result.hotHit).toBe(true);
+        expect(muya.domNode.querySelector('.mu-toc-list')?.textContent).toBe('Two');
+        muya.activateDocument(first);
+        expect(muya.domNode.querySelector('.mu-toc-list')?.textContent).toBe('One');
+    });
+});
+
 describe('muya.getTOC()', () => {
     it('returns [] for an empty document', () => {
         const muya = bootMuya('');

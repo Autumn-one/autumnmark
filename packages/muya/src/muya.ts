@@ -507,6 +507,7 @@ export class Muya {
             return;
 
         inlineEngine.collectReferenceDefinitions();
+        this.editor.refreshTableOfContents();
         const selection = this.getSelectionState();
         scrollPage?.breadthFirstTraverse((block) => {
             if (block instanceof Format && block.domNode?.isConnected && block.text.includes('['))

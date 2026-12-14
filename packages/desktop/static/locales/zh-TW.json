@@ -440,6 +440,8 @@
     }
   },
   "contextMenu": {
+    "mergeCells": "合併儲存格",
+    "splitCells": "分割儲存格",
     "copyFilePath": "複製檔案路徑",
     "copyFolderPath": "複製所在資料夾路徑",
     "cut": "剪下",

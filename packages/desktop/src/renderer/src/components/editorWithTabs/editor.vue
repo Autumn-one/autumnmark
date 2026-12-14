@@ -147,6 +147,7 @@ import {
   type IRenderedScrollAnchor
 } from '@muyajs/core'
 import { getMuyaLocale } from '@/util/muyaLocale'
+import { useViewportToc } from './viewportToc'
 import { createMuyaShortcutResolvers } from '@/util/muyaShortcuts'
 import { useCommandCenterStore } from '@/store/commandCenter'
 import { exportStyledHTML, type HeaderFooterPart } from '@/util/exportHtml'
@@ -367,6 +368,11 @@ const selectionChange = shallowRef<ISelectionChangePayload | null>(null)
 // `shallowRef`: the engine instance is `markRaw`d anyway, and a deep ref
 // would map `Muya` through `UnwrapRef` and lose the class's own type.
 const editor = shallowRef<Muya | null>(null)
+const getViewportOutline = useViewportToc(() => editor.value)
+const inlineToc = ref(false)
+function updateInlineToc(markdown: string) {
+  inlineToc.value = /^[ \t]*\[toc\][ \t]*$/im.test(markdown)
+}
 const editorSearch = ref<InstanceType<typeof EditorSearch> | null>(null)
 const replacementProgress = shallowRef<BufferedReplacementProgress>()
 const documentSearch = shallowRef<DocumentSearchStatus>()
@@ -396,6 +402,7 @@ const largeViewport = new LargeFileViewport({
       syncViewportEditingLock(muya, file)
       muya.setViewportSuspended(false)
       muya.updateViewportContent(state, overlap, outside)
+      updateInlineToc(markdown)
       muya.domNode.style.visibility = 'visible'
       muya.domNode.style.pointerEvents = 'auto'
       renderedDocumentId = file.id
@@ -423,7 +430,10 @@ const largeViewport = new LargeFileViewport({
   sourceMode: () => sourceCode.value,
   splitMode: () => preferencesStore.editorLayout === 'split',
   rememberScrollPosition: () => preferencesStore.rememberDocumentScrollPosition,
-  showSource: view => emit('largeFileSourceWindow', view),
+  showSource: view => {
+    updateInlineToc(view.markdown)
+    emit('largeFileSourceWindow', view)
+  },
   updateSourceSyntax: (id, revision, syntax) => emit('largeFileSourceSyntax', id, revision, syntax),
   selectSource: (start, end) => emit('largeFileSelectSource', start, end),
   stopSourceEndFollow: () => stopBufferedSourceEndFollow?.(),
@@ -432,7 +442,10 @@ const largeViewport = new LargeFileViewport({
   clearSelectionCount: () => editorStore.SET_SELECTION_WORD_COUNT(null),
   sourcePointer: (x, y) => bufferedSourcePointer?.(x, y),
   sourceAnchorForVisibleOffset: offset => getBufferedSourceAnchor?.(offset),
-  updateSource: markdown => emit('largeFileSourceText', markdown),
+  updateSource: markdown => {
+    updateInlineToc(markdown)
+    emit('largeFileSourceText', markdown)
+  },
   progress: (file, progress) => emit('largeFileProgress', file.id, progress),
   seeking: (file, loading) => emit('largeFileSeeking', file.id, loading),
   replacing: (file, progress) => {
@@ -474,7 +487,8 @@ const largeViewport = new LargeFileViewport({
 })
 
 const outlineRequested = ref(false)
-watch(() => layoutStore.showToc || outlineRequested.value, visible => largeViewport.setOutlineVisible(visible), { immediate: true })
+watch(() => layoutStore.showToc || outlineRequested.value || inlineToc.value,
+  visible => largeViewport.setOutlineVisible(visible), { immediate: true })
 
 watch(
   () => [editor.value, currentFile.value?.id, currentFile.value?.largeFileVersion] as const,
@@ -774,6 +788,28 @@ const showDocumentBackgroundMenu = (event: MouseEvent): void => {
       x: event.clientX, y: event.clientY,
       editor: editorMenuOptions()
     })
+    return
+  }
+  const cellAction = !tab.readOnly && !sourceCode.value && !largeViewport.hasRepeatedTableHeader(event.target)
+    ? muya?.editor.selection.table.cellAction(event.target) : undefined
+  if (cellAction && muya) {
+    event.preventDefault()
+    const revision = muya.editor.jsonState.revision
+    const options = editorMenuOptions()
+    if (muya.editor.selection.table.hasSelection) options.selectionText = muya.getSelectedText()
+    popupContextMenu([
+      { type: 'separator' },
+      {
+        id: cellAction.type,
+        label: t(`contextMenu.${cellAction.type}`),
+        click: () => {
+          if (currentFile.value?.id !== tab.id || editor.value !== muya || currentFile.value.readOnly ||
+            sourceCode.value || muya.editor.jsonState.revision !== revision) return
+          cellAction.run()
+        }
+      },
+      { id: 'newDrawing', label: t('drawing.insert'), click: () => bus.emit('drawing::insert', { id: tab.id, atCaret: true }) }
+    ], { x: event.clientX, y: event.clientY, editor: options })
     return
   }
   const background = isDocumentBackground(event)
@@ -2854,6 +2890,7 @@ onMounted(() => {
     markdown: deferredWysiwyg || usesMarkdownViewport(currentFile.value) ? '' : props.markdown,
     readOnly: !!currentFile.value?.readOnly,
     locale: getMuyaLocale(language.value),
+    getViewportOutline,
     preferLooseListItem: preferLooseListItem.value,
     autoPairBracket: autoPairBracket.value,
     autoPairMarkdownSyntax: autoPairMarkdownSyntax.value,
@@ -3097,6 +3134,7 @@ onMounted(() => {
       clearTimeout(bufferedTocTimer)
       largeViewport.edit(rendered, offsets, op)
       if (id === renderedDocumentId) {
+        updateInlineToc(rendered)
         renderedMarkdown = rendered
         if (largeViewport.viewportComplete) editorStore.SYNC_TOC(editor.value.getTOC())
         else editorStore.UPDATE_BUFFERED_LOCAL_TOC(editor.value.getTOC())

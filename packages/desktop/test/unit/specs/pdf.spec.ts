@@ -227,10 +227,10 @@ describe('getHtmlToc', () => {
 
   it('keeps skipped H1 boundaries and closes skipped levels', async() => {
     const { getHtmlToc } = await loadPdf()
-    const toc = [2, 1, 3, 6, 3].map((lvl, index) => ({ lvl, content: String(index), slug: String(index) }))
+    const toc = [2, 1, 3, 6, 3, 4, 1, 5].map((lvl, index) => ({ lvl, content: String(index), slug: String(index) }))
     const doc = new DOMParser().parseFromString(getHtmlToc(toc), 'text/html')
     const links = doc.querySelectorAll('.toc-list > li > span > a')
-    expect(Array.from(links, link => link.textContent)).toEqual(['0', '2', '4'])
+    expect(Array.from(links, link => link.textContent)).toEqual(['0', '2', '4', '7'])
     expect(doc.querySelector('.toc-list > li:nth-child(2) ul a')?.textContent).toBe('3')
   })
 

@@ -134,15 +134,15 @@ export async function renderStyledArticleFragment(
 }
 
 export function replaceTocPlaceholder(root: ParentNode, createToc: () => string): void {
+  let template: HTMLTemplateElement | undefined
   for (const paragraph of root.querySelectorAll('p')) {
     if (paragraph.childNodes.length !== 1 || paragraph.firstChild?.nodeType !== Node.TEXT_NODE) continue
     if (!/^\s*\[toc\]\s*$/i.test(paragraph.textContent ?? '') || paragraph.closest('code, pre, svg')) continue
-    const toc = createToc()
-    if (!toc) return
-    const template = document.createElement('template')
-    template.innerHTML = toc
-    paragraph.replaceWith(template.content)
-    return
+    if (!template) {
+      template = document.createElement('template')
+      template.innerHTML = createToc()
+    }
+    paragraph.replaceWith(template.content.cloneNode(true))
   }
 }
 
@@ -165,7 +165,7 @@ export const exportStyledHTML = async(
   markdown: string,
   options: ExportStyledHtmlOptions = {}
 ): Promise<string> => {
-  const { title = '', tocOptions, header, footer, headerFooterStyled, dir, editorTheme } = options
+  const { title = '', tocOptions = { tocIncludeTopHeading: true }, header, footer, headerFooterStyled, dir, editorTheme } = options
   let { extraCss = '' } = options
 
   if (editorTheme) extraCss = getPdfEditorThemeCss(editorTheme, muya.options) + '\n' + extraCss
@@ -202,9 +202,9 @@ export const exportStyledHTML = async(
     const template = document.createElement('template')
     template.innerHTML = article
     applyPdfEditorClasses(template.content)
-    if (tocOptions) replaceTocPlaceholder(template.content, buildToc)
+    replaceTocPlaceholder(template.content, buildToc)
     article = template.innerHTML
-  } else if (tocOptions) {
+  } else {
     article = injectHtmlToc(article, buildToc)
   }
 

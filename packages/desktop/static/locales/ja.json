@@ -404,6 +404,8 @@
     }
   },
   "contextMenu": {
+    "mergeCells": "セルを結合",
+    "splitCells": "セルの結合を解除",
     "copyFilePath": "ファイルのパスをコピー",
     "copyFolderPath": "親フォルダーのパスをコピー",
     "cut": "切り取り",

@@ -404,6 +404,8 @@
     }
   },
   "contextMenu": {
+    "mergeCells": "Hücreleri birleştir",
+    "splitCells": "Hücreleri böl",
     "copyFilePath": "Dosya yolunu kopyala",
     "copyFolderPath": "Üst klasörün yolunu kopyala",
     "cut": "Kes",

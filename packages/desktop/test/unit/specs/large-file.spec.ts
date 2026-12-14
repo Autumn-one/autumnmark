@@ -901,6 +901,15 @@ describe('large-file pages', () => {
     expect(rows.size).toBe(2)
   })
 
+  it('keeps a merged table together when the viewport would split a span', () => {
+    const markdown = '<!-- table-layout: merge="A2:A150" -->\n\n| Group | Item |\n| --- | --- |\n' +
+      Array.from({ length: 180 }, (_, i) => '| Group | item' + i + ' |\n').join('')
+    const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+    expect(state[0]).toMatchObject({ name: 'table', merges: [{ startRow: 1, endRow: 149 }] })
+    const range = { first: 0, end: state.length, startOffset: 0, endOffset: markdown.length }
+    expect(limitTableViewportRows(range, state, offsets, markdown, markdown.indexOf('item80'), '', 42)).toEqual(range)
+  })
+
   it('reuses row offsets when the direction and row budget change in a parsed window', () => {
     const lines = Array.from({ length: 180 }, (_, i) => 'item' + i)
     for (const markdown of [

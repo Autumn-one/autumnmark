@@ -404,6 +404,8 @@
     }
   },
   "contextMenu": {
+    "mergeCells": "Cellen samenvoegen",
+    "splitCells": "Cellen splitsen",
     "copyFilePath": "Bestandspad kopiëren",
     "copyFolderPath": "Pad van de bovenliggende map kopiëren",
     "cut": "Knippen",

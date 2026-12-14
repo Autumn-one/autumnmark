@@ -404,6 +404,8 @@
     }
   },
   "contextMenu": {
+    "mergeCells": "셀 병합",
+    "splitCells": "셀 병합 해제",
     "copyFilePath": "파일 경로 복사",
     "copyFolderPath": "상위 폴더 경로 복사",
     "cut": "잘라내기",

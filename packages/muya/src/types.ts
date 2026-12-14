@@ -1,4 +1,5 @@
 import type { IClipboardImageCopy } from './clipboard/image';
+import type { ITocItem } from './state/getTOC';
 import type { TState } from './state/types';
 
 export enum ChangeSource {
@@ -54,6 +55,8 @@ export interface IMuyaOptions {
     superSubScript: boolean;
     footnote: boolean;
     resolveExternalFootnote?: (identifier: string) => Promise<{ preview: string; reveal: () => void } | null>;
+    /** Hosts mounting a slice of a document can supply headings outside that slice. */
+    getViewportOutline?: (id: string) => { items: ITocItem[]; reveal: (slug: string) => void } | undefined;
     texMathDollars: boolean;
     texMathGfm: boolean;
     texMathSingleBackslash: boolean;

@@ -451,6 +451,11 @@ export class LargeFileViewport {
   get hasDocumentRange(): boolean { return this._documentRange !== undefined }
   get hasScrollSelection(): boolean { return !!this._scrollSelection }
   get hasBufferedSelection(): boolean { return this.hasDocumentRange || this.hasScrollSelection }
+  // A repeated header has no source lines in this window to hold the layout comment.
+  hasRepeatedTableHeader(target: EventTarget | null): boolean {
+    return this._syntheticTable && target instanceof Node && !!this._positions[0]?.element.contains(target)
+  }
+
   get canCutSelection(): boolean {
     return this.hasDocumentRange && !!this._file && !this._file.readOnly && !viewportEditingLocked(this._file)
   }

@@ -505,6 +505,8 @@
     }
   },
   "contextMenu": {
+    "mergeCells": "Merge Cells",
+    "splitCells": "Split Cells",
     "copyFilePath": "Copy File Path",
     "copyFolderPath": "Copy Containing Folder Path",
     "cut": "Cut",

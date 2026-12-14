@@ -82,8 +82,8 @@ async function appendStream(text: string, final = false): Promise<void> {
   if (final) {
     if (request.engineOptions.footnote) assembleExportFootnotes(current.article)
     const headings = assignExportHeadingIds(current.article)
-    const { tocOptions } = request.options
-    if (tocOptions) replaceTocPlaceholder(current.article, () => getHtmlToc(headings, tocOptions))
+    const { tocOptions = { tocIncludeTopHeading: true } } = request.options
+    replaceTocPlaceholder(current.article, () => getHtmlToc(headings, tocOptions))
     stream = undefined
   }
 }

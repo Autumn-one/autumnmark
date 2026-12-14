@@ -49,6 +49,43 @@ describe('table layout annotations', () => {
         expect(state.map(node => node.name)).toEqual(['html-block', 'table']);
         expect(new ExportMarkdown().generate(state)).toContain(comment);
     });
+    it.each([renderToStaticHTML, getClipBoardHtml])('preserves covered data only in Markdown and spans the header boundary', (render) => {
+        const layout = '<!-- table-layout: col-widths="2:144" merge="A1:B2" -->';
+        const markdown = `${layout}\n${table}`;
+        const parser = new MarkdownToState();
+        const state = parser.generate(markdown);
+        const saved = new ExportMarkdown().generate(state);
+        expect(saved).toContain(layout);
+        expect(saved).toContain('*a*');
+        expect(parser.generate(saved)).toEqual(state);
+        const host = document.createElement('div');
+        host.innerHTML = render(saved);
+        expect(host.querySelector('tbody th[rowspan="2"][colspan="2"]')?.textContent).toBe('A');
+        expect(host.querySelectorAll('td,th')).toHaveLength(1);
+        expect(host.querySelector('em')).toBeNull();
+    });
+
+    it('combines multiple spans beyond Z with column widths and row heights', () => {
+        const marker = '<!-- table-layout: col-widths="1:100%,27:120" row-min-heights="3:68" merge="A1:C1,AA2:AC3" -->';
+        const row = `|${Array.from({ length: 29 }, (_, i) => i).join('|')}|`;
+        const markdown = [marker, '', row, `|${'---|'.repeat(29)}`, row, row].join('\n');
+        const state = new MarkdownToState().generate(markdown);
+        const saved = new ExportMarkdown().generate(state);
+        expect(saved).toContain(marker);
+        const host = document.createElement('div');
+        host.innerHTML = renderToStaticHTML(saved);
+        expect(host.querySelector('thead th[colspan="3"]')?.textContent).toBe('0');
+        expect(host.querySelector('tbody td[rowspan="2"][colspan="3"]')?.textContent).toBe('26');
+        expect(host.querySelector('table')!.rows[2].style.height).toBe('68px');
+    });
+
+    it.each(['A1:A1', 'A2:A1', 'A1:C1', 'A1:B2,B1:B2', 'A0:B1', 'A1:', 'A1:B1,'])('preserves invalid merge %s as a comment', (merge) => {
+        const comment = `<!-- table-layout: merge="${merge}" -->`;
+        const state = new MarkdownToState().generate(`${comment}\n\n${table}`);
+        expect(state.map(node => node.name)).toEqual(['html-block', 'table']);
+        expect(new ExportMarkdown().generate(state)).toContain(comment);
+    });
+
     it('requires the marker to immediately precede its table', () => {
         const state = new MarkdownToState().generate(`${marker}\n\ntext\n\n${table}`);
         expect(state.map(node => node.name)).toEqual(['html-block', 'paragraph', 'table']);

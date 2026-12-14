@@ -20,6 +20,7 @@ import { createEmptyCompactBlocksSessionState } from './compactBlocks';
 import { createEmptyContentTabsSessionState } from './contentTabs';
 import { createEmptyFoldBlocksSessionState } from './foldBlocks';
 import { prepareReadingLinks } from './readOnly';
+import { refreshTableOfContents } from './tableOfContents';
 
 export const DEFAULT_MAX_RETAINED_SESSIONS = 8;
 export const DEFAULT_MAX_RETAINED_BLOCKS = 8000;
@@ -857,6 +858,7 @@ export class DocumentSessionPool {
                 prepareReadingLinks(detachedPage.domNode);
             }
             tocItems = getTOC(this._muya);
+            refreshTableOfContents(this._muya, tocItems);
             detachedCompact = editor.compactBlocks.exportSessionState();
             detachedFold = editor.foldBlocks.exportSessionState();
             detachedTabs = editor.contentTabs.exportSessionState();

@@ -42,6 +42,17 @@ export function stableSlug(block: Parent): string {
     return slug;
 }
 
+export function findHeadingBySlug(muya: Muya, slug: string): HTMLElement | null {
+    const page = muya.editor.scrollPage;
+    if (!page)
+        return null;
+    for (const block of page.children.iterator()) {
+        if (block.isParent() && slugCache.get(block) === slug)
+            return block.domNode ?? null;
+    }
+    return null;
+}
+
 export function getTOC(muya: Muya): ITocItem[] {
     const { scrollPage } = muya.editor;
     if (!scrollPage)

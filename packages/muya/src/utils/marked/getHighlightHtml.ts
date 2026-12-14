@@ -64,6 +64,14 @@ export function getHighlightHtml(src: string, options: ILexOption = {}) {
 
     marked.use({
         walkTokens: walkTokens({ texMathDollars, texMathGfm }),
+        renderer: {
+            paragraph(token) {
+                // The desktop exporter sees only rendered paragraphs, after Markdown escapes are gone.
+                if (!token.text.includes('\\') || !/^\s*\\?\[toc\\?\]\s*$/i.test(token.text))
+                    return false;
+                return `<p><span>${this.parser.parseInline(token.tokens)}</span></p>\n`;
+            },
+        },
     });
 
     marked.use(inlineDelimitersExtension(options.cjkEmphasis, fancyLists));

@@ -5,7 +5,7 @@ vi.hoisted(() => {
 })
 
 import { MarkdownToHtml } from '@muyajs/core'
-import { injectHtmlToc } from '@/util/exportHtml'
+import { exportStyledHTML, injectHtmlToc } from '@/util/exportHtml'
 
 const TOC = '<div class="toc-container">Contents</div>'
 
@@ -26,6 +26,31 @@ describe('export TOC paragraph attributes (#4954)', () => {
 
   it('accepts data attributes added after sanitization', () => {
     expect(injectHtmlToc('<p data-md="">[TOC]</p>', TOC)).toBe(TOC)
+  })
+
+  it('expands all markers with default settings, including a document with only H1s', async() => {
+    const markdown = '[toc]\n\n# 目录项\n\n[TOC]\n\n# 目录项'
+    const html = await exportStyledHTML({ options: {} }, markdown)
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    expect([...doc.querySelectorAll('.toc-container a')].map(link => link.getAttribute('href')))
+      .toEqual(['#目录项', '#目录项-1', '#目录项', '#目录项-1'])
+    expect(doc.body.textContent).not.toMatch(/\[toc\]/i)
+  })
+
+  it('omits empty directories when all headings are filtered out', async() => {
+    const html = await exportStyledHTML({ options: {} }, '# Top\n\n[TOC]', { tocOptions: { tocIncludeTopHeading: false } })
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    expect(doc.querySelector('.toc-container')).toBeNull()
+    expect(doc.body.textContent).not.toContain('[TOC]')
+  })
+
+  it('preserves escaped markers and reference links', async() => {
+    const markdown = '# Top\n\n\\[TOC]\n\n[TOC]\n\n[toc]: https://example.com'
+    const html = await exportStyledHTML({ options: {} }, markdown)
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    expect(doc.querySelector('.toc-container')).toBeNull()
+    expect(doc.querySelector('p')?.textContent).toBe('[TOC]')
+    expect(doc.querySelector('p a')?.textContent).toBe('TOC')
   })
 
   it('leaves literal and formatted examples alone without building a directory', () => {

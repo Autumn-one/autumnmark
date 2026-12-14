@@ -1,3 +1,4 @@
+import type { ITableSelectionRange } from '../selection/types';
 import type { GithubAlertType } from '../utils/githubAlerts';
 import type { ListDelimiter, ListStyle } from '../utils/listMarker';
 
@@ -136,6 +137,7 @@ export interface ITableCellState {
 }
 
 export interface ITableState {
+    merges?: ITableSelectionRange[];
     name: 'table';
     children: ITableRowState[];
 }

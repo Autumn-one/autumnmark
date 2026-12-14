@@ -32,6 +32,8 @@ import { getMarkdownToStateOptions, type IMarkdownToStateOptions } from '@muyajs
 import { isDarkThemeId, resolveMermaidTheme } from 'common/theme'
 import { DEFAULT_CODE_FONT_FAMILY, DEFAULT_EDITOR_FONT_FAMILY } from '@/config'
 import { t } from '@/i18n'
+import { getMuyaLocale } from '@/util/muyaLocale'
+import { useViewportToc } from './viewportToc'
 import { codeBlockSettings } from '@/util/codeBlockTheme'
 import { resolveDrawingPreview, renderEmbeddedDrawingPreview } from '@/services/drawingPreviews'
 import { diskImageUrl, resolveDiskImagePreview } from '@/util/diskImage'
@@ -79,6 +81,7 @@ const container = ref<HTMLElement | null>(null)
 const viewport = ref<HTMLElement | null>(null)
 const previewPositioned = ref(false)
 let preview: Muya | undefined
+const getViewportOutline = useViewportToc(() => preview)
 let scrollSync: ReturnType<typeof synchronizeSplitScroll> | undefined
 let syncDocumentId: string | undefined
 let renderedDocumentId: string | undefined
@@ -264,6 +267,8 @@ onMounted(() => {
     initial.state[initialOrder.index] = withOrderedListStart(initial.state[initialOrder.index], initialOrder.start, initialOrder.quoteDepth)
   preview = new Muya(container.value, {
     ...renderingOptions.value,
+    locale: getMuyaLocale(preferences.language),
+    getViewportOutline,
     codeBlockSettings,
     json: initial?.state,
     readOnly: true,
@@ -430,6 +435,7 @@ watch(documentContext, (context, previous) => {
   if (context.id === renderedDocumentId) preview.updateDocumentContext(context)
   if (context.id !== renderedDocumentId || renderedMarkdown !== props.markdown) void renderMarkdown(props.markdown)
 })
+watch(() => preferences.language, language => preview?.locale(getMuyaLocale(language)))
 watch(renderingOptions, options => {
   if (!preview) return
   preview.setOptions(options)

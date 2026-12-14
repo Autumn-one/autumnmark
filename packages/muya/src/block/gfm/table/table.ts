@@ -2,6 +2,7 @@ import type { Muya } from '../../../muya';
 import type { ITableState } from '../../../state/types';
 import type TableRow from './row';
 import { mixins } from '../../../utils';
+import { visitMergedCells } from '../../../utils/tableMerges';
 import { LinkedList } from '../../base/linkedList/linkedList';
 import Parent from '../../base/parent';
 import IContainerQueryBlock from '../../mixins/containerQueryBlock';
@@ -21,7 +22,10 @@ class TableInner extends Parent {
                 ScrollPage.loadBlock('table.row').create(muya, child),
             ),
         );
-        table.updateMinWidth();
+        if (state.merges)
+            table.renderMerges(state.merges);
+        else
+            table.updateMinWidth();
         return table;
     }
 
@@ -37,10 +41,44 @@ class TableInner extends Parent {
         this.createDomNode();
     }
 
+    renderMerges(merges: NonNullable<ITableState['merges']>) {
+        const grid = this.domNode as HTMLTableElement;
+        grid.querySelector(':scope > colgroup')?.remove();
+        for (const cell of grid.querySelectorAll<HTMLTableCellElement>('.mu-table-cell:is([hidden], [colspan], [rowspan])')) {
+            cell.removeAttribute('rowspan');
+            cell.removeAttribute('colspan');
+            cell.removeAttribute('inert');
+            cell.hidden = false;
+        }
+        if (merges.length) {
+            const columns = document.createElement('colgroup');
+            for (let c = 0; c < grid.rows[0].cells.length; c++)
+                columns.append(document.createElement('col'));
+            grid.prepend(columns);
+        }
+        visitMergedCells(merges, (r, c, anchor) => {
+            const cell = grid.rows[r].cells[c];
+            if (!anchor) {
+                cell.hidden = true;
+                cell.setAttribute('inert', '');
+                return;
+            }
+            if (anchor.endRow > r)
+                cell.rowSpan = anchor.endRow - r + 1;
+            if (anchor.endColumn > c)
+                cell.colSpan = anchor.endColumn - c + 1;
+        });
+        this.updateMinWidth();
+    }
+
     updateMinWidth(widths = this.children.head?.children.map(cell => cell.meta.width) ?? []) {
         // Column sizing also covers drag previews. Sliding body rows should not invalidate the table's width rules.
         this.domNode!.classList.toggle('mu-table-sized', widths.some(width => typeof width === 'number'));
         this.domNode!.classList.toggle('mu-table-fill', widths.includes('100%'));
+        this.domNode!.querySelectorAll<HTMLTableColElement>(':scope > colgroup > col').forEach((col, index) => {
+            const width = widths[index];
+            col.style.width = typeof width === 'number' ? `${width}px` : '';
+        });
         const style = this.domNode!.style;
         if (!widths.length || !widths.every(width => typeof width === 'number')) {
             style.minWidth = '';

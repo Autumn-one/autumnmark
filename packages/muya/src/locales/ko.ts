@@ -1,6 +1,7 @@
 export const ko = {
     name: 'ko',
     resource: {
+        'Table of Contents': '목차',
         'Expand all': '모두 펼치기',
         'Plain text': '일반 텍스트',
         'Resize code block': '코드 블록 높이 조절',
