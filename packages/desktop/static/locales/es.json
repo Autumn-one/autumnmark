@@ -332,11 +332,11 @@
       "hideOthers": "Ocultar Otros",
       "showAll": "Mostrar",
       "quit": "Salir de AutumnMark"
-      "toggleRightSidebar": "Alternar barra lateral derecha",
     },
     "view": {
       "view": "Ver",
       "toggleSidebar": "Alternar Barra Lateral",
+      "toggleRightSidebar": "Alternar barra lateral derecha",
       "toggleTabbar": "Alternar Barra de Pestañas",
       "commandPalette": "Paleta de Comandos",
       "sourceCodeMode": "Modo Código Fuente",
@@ -473,6 +473,10 @@
     "regexMatchEmpty": "La expresión regular coincide con la cadena vacía \"{pattern}\"",
     "searchResultInfo": "{matchCount} coincidencias en {fileCount} archivos",
     "searchLimited": "Búsqueda limitada a los primeros {count} resultados",
+    "resultsIncomplete": "Los resultados están incompletos. Algunos archivos cambiaron, no se pudieron leer o superaron los límites de búsqueda."
+  },
+  "sideBar": {
+    "resize": "Cambiar el ancho de la barra lateral",
     "resizeRight": "Cambiar tamaño de la barra lateral derecha",
     "leftTitle": "Barra lateral izquierda",
     "rightTitle": "Barra lateral derecha",
@@ -482,10 +486,6 @@
       "hide": "Ocultar barra lateral",
       "resetLayout": "Restablecer diseño de barras laterales"
     },
-    "resultsIncomplete": "Los resultados están incompletos. Algunos archivos cambiaron, no se pudieron leer o superaron los límites de búsqueda."
-  },
-  "sideBar": {
-    "resize": "Cambiar el ancho de la barra lateral",
     "search": {
       "backToFiles": "Volver a archivos",
       "searchInFolder": "Buscar en carpeta...",
@@ -1305,6 +1305,10 @@
       "sourceCodeMode": "Modo Código Fuente",
       "typewriterMode": "Modo Máquina de Escribir",
       "focusMode": "Modo Enfoque",
+      "toggleSourceCodeMode": "Alternar Modo Código Fuente",
+      "toggleTypewriterMode": "Alternar Modo Máquina de Escribir",
+      "toggleFocusMode": "Alternar Modo Enfoque",
+      "toggleSidebar": "Alternar Barra Lateral",
       "toggleRightSidebar": "Alternar barra lateral derecha",
       "resetSidebarLayout": "Restablecer diseño de barras laterales",
       "moveFilesToLeftSidebar": "Mover Archivos a la barra lateral izquierda",
@@ -1313,10 +1317,6 @@
       "moveOutlineToRightSidebar": "Mover Esquema a la barra lateral derecha",
       "moveChatToLeftSidebar": "Mover Chat IA a la barra lateral izquierda",
       "moveChatToRightSidebar": "Mover Chat IA a la barra lateral derecha",
-      "toggleSourceCodeMode": "Alternar Modo Código Fuente",
-      "toggleTypewriterMode": "Alternar Modo Máquina de Escribir",
-      "toggleFocusMode": "Alternar Modo Enfoque",
-      "toggleSidebar": "Alternar Barra Lateral",
       "outlineCollapseAll": "Tabla de Contenidos: Contraer todo",
       "outlineExpandAll": "Tabla de Contenidos: Expandir todo",
       "toggleToc": "Alternar Tabla de Contenidos",

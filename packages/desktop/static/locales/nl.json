@@ -332,11 +332,11 @@
       "hideOthers": "Verberg overige",
       "showAll": "Toon alles",
       "quit": "AutumnMark afsluiten"
-      "toggleRightSidebar": "Rechterzijbalk in-/uitschakelen",
     },
     "view": {
       "view": "Weergave",
       "toggleSidebar": "Zijbalk in-/uitschakelen",
+      "toggleRightSidebar": "Rechterzijbalk in-/uitschakelen",
       "toggleTabbar": "Tabbalk in-/uitschakelen",
       "commandPalette": "Opdrachtpalet",
       "sourceCodeMode": "Broncodeweergave",
@@ -473,6 +473,10 @@
     "regexMatchEmpty": "Reguliere expressie matcht lege tekenreeks \"{pattern}\"",
     "searchResultInfo": "{matchCount} resultaten in {fileCount} bestanden",
     "searchLimited": "Zoeken beperkt tot eerste {count} resultaten",
+    "resultsIncomplete": "De zoekresultaten zijn onvolledig. Sommige bestanden zijn gewijzigd, konden niet worden gelezen of overschrijden de zoeklimieten."
+  },
+  "sideBar": {
+    "resize": "Zijbalkformaat wijzigen",
     "resizeRight": "Breedte van rechterzijbalk aanpassen",
     "leftTitle": "Linkerzijbalk",
     "rightTitle": "Rechterzijbalk",
@@ -482,10 +486,6 @@
       "hide": "Zijbalk verbergen",
       "resetLayout": "Zijbalkindeling herstellen"
     },
-    "resultsIncomplete": "De zoekresultaten zijn onvolledig. Sommige bestanden zijn gewijzigd, konden niet worden gelezen of overschrijden de zoeklimieten."
-  },
-  "sideBar": {
-    "resize": "Zijbalkformaat wijzigen",
     "search": {
       "backToFiles": "Terug naar bestanden",
       "searchInFolder": "Zoeken in map...",
@@ -1305,6 +1305,10 @@
       "sourceCodeMode": "Broncodeweergave",
       "typewriterMode": "Typemachinestand",
       "focusMode": "Focusstand",
+      "toggleSourceCodeMode": "Broncodeweergave in-/uitschakelen",
+      "toggleTypewriterMode": "Typemachinestand in-/uitschakelen",
+      "toggleFocusMode": "Focusstand in-/uitschakelen",
+      "toggleSidebar": "Zijbalk in-/uitschakelen",
       "toggleRightSidebar": "Rechterzijbalk in-/uitschakelen",
       "resetSidebarLayout": "Zijbalkindeling herstellen",
       "moveFilesToLeftSidebar": "Bestanden naar linkerzijbalk verplaatsen",
@@ -1313,10 +1317,6 @@
       "moveOutlineToRightSidebar": "Overzicht naar rechterzijbalk verplaatsen",
       "moveChatToLeftSidebar": "AI-chat naar linkerzijbalk verplaatsen",
       "moveChatToRightSidebar": "AI-chat naar rechterzijbalk verplaatsen",
-      "toggleSourceCodeMode": "Broncodeweergave in-/uitschakelen",
-      "toggleTypewriterMode": "Typemachinestand in-/uitschakelen",
-      "toggleFocusMode": "Focusstand in-/uitschakelen",
-      "toggleSidebar": "Zijbalk in-/uitschakelen",
       "outlineCollapseAll": "Inhoudsopgave: Alles inklappen",
       "outlineExpandAll": "Inhoudsopgave: Alles uitklappen",
       "toggleToc": "Inhoudsopgave in-/uitschakelen",

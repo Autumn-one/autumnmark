@@ -433,11 +433,11 @@
       "hideOthers": "隐藏其他",
       "showAll": "显示全部",
       "quit": "退出 AutumnMark"
-      "toggleRightSidebar": "切换右侧边栏",
     },
     "view": {
       "view": "视图",
       "toggleSidebar": "切换侧边栏",
+      "toggleRightSidebar": "切换右侧边栏",
       "toggleTabbar": "切换标签栏",
       "commandPalette": "命令面板",
       "sourceCodeMode": "源码模式",
@@ -574,6 +574,10 @@
     "regexMatchEmpty": "正则表达式 \"{pattern}\" 匹配到了空字符串",
     "searchResultInfo": "在 {fileCount} 个文件中找到 {matchCount} 个匹配项",
     "searchLimited": "仅搜索前 {count} 个结果",
+    "resultsIncomplete": "搜索结果不完整：部分文件已变更、无法读取或超出搜索限制。"
+  },
+  "sideBar": {
+    "resize": "调整侧边栏宽度",
     "resizeRight": "调整右侧边栏宽度",
     "leftTitle": "左侧边栏",
     "rightTitle": "右侧边栏",
@@ -583,10 +587,6 @@
       "hide": "隐藏此侧边栏",
       "resetLayout": "重置侧边栏布局"
     },
-    "resultsIncomplete": "搜索结果不完整：部分文件已变更、无法读取或超出搜索限制。"
-  },
-  "sideBar": {
-    "resize": "调整侧边栏宽度",
     "search": {
       "backToFiles": "返回文件",
       "searchInFolder": "在文件夹中搜索…",
@@ -1406,6 +1406,10 @@
       "sourceCodeMode": "源码模式",
       "typewriterMode": "打字机模式",
       "focusMode": "专注模式",
+      "toggleSourceCodeMode": "切换源码模式",
+      "toggleTypewriterMode": "切换打字机模式",
+      "toggleFocusMode": "切换专注模式",
+      "toggleSidebar": "切换侧边栏",
       "toggleRightSidebar": "切换右侧边栏",
       "resetSidebarLayout": "重置侧边栏布局",
       "moveFilesToLeftSidebar": "将文件移至左侧边栏",
@@ -1414,10 +1418,6 @@
       "moveOutlineToRightSidebar": "将大纲移至右侧边栏",
       "moveChatToLeftSidebar": "将 AI 对话移至左侧边栏",
       "moveChatToRightSidebar": "将 AI 对话移至右侧边栏",
-      "toggleSourceCodeMode": "切换源码模式",
-      "toggleTypewriterMode": "切换打字机模式",
-      "toggleFocusMode": "切换专注模式",
-      "toggleSidebar": "切换侧边栏",
       "outlineCollapseAll": "大纲：全部折叠",
       "outlineExpandAll": "大纲：全部展开",
       "toggleToc": "切换大纲",

@@ -332,11 +332,11 @@
       "hideOthers": "다른 앱 숨기기",
       "showAll": "모두 보기",
       "quit": "AutumnMark 종료"
-      "toggleRightSidebar": "오른쪽 사이드바 전환",
     },
     "view": {
       "view": "보기",
       "toggleSidebar": "사이드바 토글",
+      "toggleRightSidebar": "오른쪽 사이드바 전환",
       "toggleTabbar": "탭바 토글",
       "commandPalette": "명령 팔레트",
       "sourceCodeMode": "소스 코드 모드",
@@ -473,6 +473,10 @@
     "regexMatchEmpty": "정규식이 빈 문자열 \"{pattern}\"과 일치",
     "searchResultInfo": "{fileCount}개의 파일에서 {matchCount}개 일치",
     "searchLimited": "처음 {count}개의 결과까지만 검색",
+    "resultsIncomplete": "검색 결과가 불완전합니다. 일부 파일이 변경되었거나, 읽을 수 없거나, 검색 제한을 초과했습니다."
+  },
+  "sideBar": {
+    "resize": "사이드바 크기 조절",
     "resizeRight": "오른쪽 사이드바 크기 조정",
     "leftTitle": "왼쪽 사이드바",
     "rightTitle": "오른쪽 사이드바",
@@ -482,10 +486,6 @@
       "hide": "사이드바 숨기기",
       "resetLayout": "사이드바 레이아웃 초기화"
     },
-    "resultsIncomplete": "검색 결과가 불완전합니다. 일부 파일이 변경되었거나, 읽을 수 없거나, 검색 제한을 초과했습니다."
-  },
-  "sideBar": {
-    "resize": "사이드바 크기 조절",
     "search": {
       "backToFiles": "파일로 돌아가기",
       "searchInFolder": "폴더에서 검색...",
@@ -1305,6 +1305,10 @@
       "sourceCodeMode": "소스 코드 모드",
       "typewriterMode": "타자기 모드",
       "focusMode": "집중 모드",
+      "toggleSourceCodeMode": "소스 코드 모드 토글",
+      "toggleTypewriterMode": "타자기 모드 토글",
+      "toggleFocusMode": "집중 모드 토글",
+      "toggleSidebar": "사이드바 토글",
       "toggleRightSidebar": "오른쪽 사이드바 전환",
       "resetSidebarLayout": "사이드바 레이아웃 초기화",
       "moveFilesToLeftSidebar": "파일을 왼쪽 사이드바로 이동",
@@ -1313,10 +1317,6 @@
       "moveOutlineToRightSidebar": "개요를 오른쪽 사이드바로 이동",
       "moveChatToLeftSidebar": "AI 채팅을 왼쪽 사이드바로 이동",
       "moveChatToRightSidebar": "AI 채팅을 오른쪽 사이드바로 이동",
-      "toggleSourceCodeMode": "소스 코드 모드 토글",
-      "toggleTypewriterMode": "타자기 모드 토글",
-      "toggleFocusMode": "집중 모드 토글",
-      "toggleSidebar": "사이드바 토글",
       "outlineCollapseAll": "목차: 모두 접기",
       "outlineExpandAll": "목차: 모두 펼치기",
       "toggleToc": "목차 토글",

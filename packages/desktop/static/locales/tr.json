@@ -332,11 +332,11 @@
       "hideOthers": "Diğerlerini Gizle",
       "showAll": "Tümünü Göster",
       "quit": "AutumnMark'ten Çık"
-      "toggleRightSidebar": "Sağ Kenar Çubuğunu Aç/Kapat",
     },
     "view": {
       "view": "Görünüm",
       "toggleSidebar": "Kenar Çubuğunu Aç/Kapat",
+      "toggleRightSidebar": "Sağ Kenar Çubuğunu Aç/Kapat",
       "toggleTabbar": "Sekme Çubuğunu Aç/Kapat",
       "commandPalette": "Komut Paleti",
       "sourceCodeMode": "Kaynak Kod Modu",
@@ -473,6 +473,10 @@
     "regexMatchEmpty": "Düzenli ifade boş dizeyle eşleşiyor \"{pattern}\"",
     "searchResultInfo": "{fileCount} dosyada {matchCount} eşleşme",
     "searchLimited": "Arama ilk {count} sonuçla sınırlandırıldı",
+    "resultsIncomplete": "Arama sonuçları eksik. Bazı dosyalar değişti, okunamadı veya arama sınırlarını aştı."
+  },
+  "sideBar": {
+    "resize": "Kenar çubuğunu yeniden boyutlandır",
     "resizeRight": "Sağ kenar çubuğunu yeniden boyutlandır",
     "leftTitle": "Sol Kenar Çubuğu",
     "rightTitle": "Sağ Kenar Çubuğu",
@@ -482,10 +486,6 @@
       "hide": "Kenar Çubuğunu Gizle",
       "resetLayout": "Kenar Çubuğu Düzenini Sıfırla"
     },
-    "resultsIncomplete": "Arama sonuçları eksik. Bazı dosyalar değişti, okunamadı veya arama sınırlarını aştı."
-  },
-  "sideBar": {
-    "resize": "Kenar çubuğunu yeniden boyutlandır",
     "search": {
       "backToFiles": "Dosyalara dön",
       "searchInFolder": "Klasörde ara...",
@@ -1305,6 +1305,10 @@
       "sourceCodeMode": "Kaynak Kod Modu",
       "typewriterMode": "Daktilo Modu",
       "focusMode": "Odak Modu",
+      "toggleSourceCodeMode": "Kaynak Kod Modunu Aç/Kapat",
+      "toggleTypewriterMode": "Daktilo Modunu Aç/Kapat",
+      "toggleFocusMode": "Odak Modunu Aç/Kapat",
+      "toggleSidebar": "Kenar Çubuğunu Aç/Kapat",
       "toggleRightSidebar": "Sağ Kenar Çubuğunu Aç/Kapat",
       "resetSidebarLayout": "Kenar Çubuğu Düzenini Sıfırla",
       "moveFilesToLeftSidebar": "Dosyaları Sol Kenar Çubuğuna Taşı",
@@ -1313,10 +1317,6 @@
       "moveOutlineToRightSidebar": "Anahattı Sağ Kenar Çubuğuna Taşı",
       "moveChatToLeftSidebar": "Yapay Zeka Sohbetini Sol Kenar Çubuğuna Taşı",
       "moveChatToRightSidebar": "Yapay Zeka Sohbetini Sağ Kenar Çubuğuna Taşı",
-      "toggleSourceCodeMode": "Kaynak Kod Modunu Aç/Kapat",
-      "toggleTypewriterMode": "Daktilo Modunu Aç/Kapat",
-      "toggleFocusMode": "Odak Modunu Aç/Kapat",
-      "toggleSidebar": "Kenar Çubuğunu Aç/Kapat",
       "outlineCollapseAll": "İçindekiler: Tümünü daralt",
       "outlineExpandAll": "İçindekiler: Tümünü genişlet",
       "toggleToc": "İçindekileri Aç/Kapat",

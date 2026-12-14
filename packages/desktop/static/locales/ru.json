@@ -332,11 +332,11 @@
       "hideOthers": "Скрыть остальные",
       "showAll": "Показать все",
       "quit": "Выйти из AutumnMark"
-      "toggleRightSidebar": "Показать/скрыть правую боковую панель",
     },
     "view": {
       "view": "Вид",
       "toggleSidebar": "Боковая панель",
+      "toggleRightSidebar": "Показать/скрыть правую боковую панель",
       "toggleTabbar": "Показать/скрыть панель вкладок",
       "commandPalette": "Палитра команд",
       "sourceCodeMode": "Режим исходного кода",
@@ -473,6 +473,10 @@
     "regexMatchEmpty": "Регулярное выражение соответствует пустой строке \"{pattern}\"",
     "searchResultInfo": "{matchCount} совпадений в {fileCount} файлах",
     "searchLimited": "Поиск ограничен первыми {count} результатами",
+    "resultsIncomplete": "Результаты поиска неполные. Некоторые файлы изменились, недоступны для чтения или превышают ограничения поиска."
+  },
+  "sideBar": {
+    "resize": "Изменить ширину боковой панели",
     "resizeRight": "Изменить ширину правой боковой панели",
     "leftTitle": "Левая боковая панель",
     "rightTitle": "Правая боковая панель",
@@ -482,10 +486,6 @@
       "hide": "Скрыть боковую панель",
       "resetLayout": "Сбросить расположение боковых панелей"
     },
-    "resultsIncomplete": "Результаты поиска неполные. Некоторые файлы изменились, недоступны для чтения или превышают ограничения поиска."
-  },
-  "sideBar": {
-    "resize": "Изменить ширину боковой панели",
     "search": {
       "backToFiles": "Вернуться к файлам",
       "searchInFolder": "Поиск в папке...",
@@ -1305,6 +1305,10 @@
       "sourceCodeMode": "Режим исходного кода",
       "typewriterMode": "Режим печатной машинки",
       "focusMode": "Режим фокусировки",
+      "toggleSourceCodeMode": "Режим исходного кода",
+      "toggleTypewriterMode": "Режим печатной машинки",
+      "toggleFocusMode": "Режим фокусировки",
+      "toggleSidebar": "Переключить боковую панель",
       "toggleRightSidebar": "Показать/скрыть правую боковую панель",
       "resetSidebarLayout": "Сбросить расположение боковых панелей",
       "moveFilesToLeftSidebar": "Переместить Файлы в левую боковую панель",
@@ -1313,10 +1317,6 @@
       "moveOutlineToRightSidebar": "Переместить Структуру в правую боковую панель",
       "moveChatToLeftSidebar": "Переместить ИИ-чат в левую боковую панель",
       "moveChatToRightSidebar": "Переместить ИИ-чат в правую боковую панель",
-      "toggleSourceCodeMode": "Режим исходного кода",
-      "toggleTypewriterMode": "Режим печатной машинки",
-      "toggleFocusMode": "Режим фокусировки",
-      "toggleSidebar": "Переключить боковую панель",
       "outlineCollapseAll": "Оглавление: Свернуть всё",
       "outlineExpandAll": "Оглавление: Развернуть всё",
       "toggleToc": "Переключить оглавление",

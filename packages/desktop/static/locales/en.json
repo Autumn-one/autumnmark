@@ -433,11 +433,11 @@
       "hideOthers": "Hide Others",
       "showAll": "Show All",
       "quit": "Quit AutumnMark"
-      "toggleRightSidebar": "Toggle Right Sidebar",
     },
     "view": {
       "view": "View",
       "toggleSidebar": "Toggle Sidebar",
+      "toggleRightSidebar": "Toggle Right Sidebar",
       "toggleTabbar": "Toggle Tabbar",
       "commandPalette": "Command Palette",
       "sourceCodeMode": "Source Code Mode",
@@ -574,6 +574,10 @@
     "regexMatchEmpty": "Regular expression matches empty string \"{pattern}\"",
     "searchResultInfo": "{matchCount} matches in {fileCount} files",
     "searchLimited": "Searched limited to first {count} results",
+    "resultsIncomplete": "Search results are incomplete. Some files changed, could not be read, or exceeded the search limits."
+  },
+  "sideBar": {
+    "resize": "Resize sidebar",
     "resizeRight": "Resize right sidebar",
     "leftTitle": "Left Sidebar",
     "rightTitle": "Right Sidebar",
@@ -583,10 +587,6 @@
       "hide": "Hide Sidebar",
       "resetLayout": "Reset Sidebar Layout"
     },
-    "resultsIncomplete": "Search results are incomplete. Some files changed, could not be read, or exceeded the search limits."
-  },
-  "sideBar": {
-    "resize": "Resize sidebar",
     "search": {
       "backToFiles": "Back to files",
       "searchInFolder": "Search in folder...",
@@ -1406,6 +1406,10 @@
       "sourceCodeMode": "Source Code Mode",
       "typewriterMode": "Typewriter Mode",
       "focusMode": "Focus Mode",
+      "toggleSourceCodeMode": "Toggle Source Code Mode",
+      "toggleTypewriterMode": "Toggle Typewriter Mode",
+      "toggleFocusMode": "Toggle Focus Mode",
+      "toggleSidebar": "Toggle Sidebar",
       "toggleRightSidebar": "Toggle Right Sidebar",
       "resetSidebarLayout": "Reset Sidebar Layout",
       "moveFilesToLeftSidebar": "Move Files to Left Sidebar",
@@ -1414,10 +1418,6 @@
       "moveOutlineToRightSidebar": "Move Outline to Right Sidebar",
       "moveChatToLeftSidebar": "Move AI Chat to Left Sidebar",
       "moveChatToRightSidebar": "Move AI Chat to Right Sidebar",
-      "toggleSourceCodeMode": "Toggle Source Code Mode",
-      "toggleTypewriterMode": "Toggle Typewriter Mode",
-      "toggleFocusMode": "Toggle Focus Mode",
-      "toggleSidebar": "Toggle Sidebar",
       "outlineCollapseAll": "Outline: Collapse All",
       "outlineExpandAll": "Outline: Expand All",
       "toggleToc": "Toggle Outline",

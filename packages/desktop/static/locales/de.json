@@ -332,11 +332,11 @@
       "hideOthers": "Andere ausblenden",
       "showAll": "Alle anzeigen",
       "quit": "AutumnMark beenden"
-      "toggleRightSidebar": "Rechte Seitenleiste umschalten",
     },
     "view": {
       "view": "Ansicht",
       "toggleSidebar": "Seitenleiste umschalten",
+      "toggleRightSidebar": "Rechte Seitenleiste umschalten",
       "toggleTabbar": "Tab-Leiste umschalten",
       "commandPalette": "Befehlspalette",
       "sourceCodeMode": "Quellcode-Modus",
@@ -473,6 +473,10 @@
     "regexMatchEmpty": "Regulärer Ausdruck entspricht leerem String \"{pattern}\"",
     "searchResultInfo": "{matchCount} Treffer in {fileCount} Dateien",
     "searchLimited": "Suche auf die ersten {count} Ergebnisse beschränkt",
+    "resultsIncomplete": "Die Suchergebnisse sind unvollständig. Einige Dateien wurden geändert, konnten nicht gelesen werden oder überschreiten die Suchlimits."
+  },
+  "sideBar": {
+    "resize": "Breite der Seitenleiste ändern",
     "resizeRight": "Rechte Seitenleiste anpassen",
     "leftTitle": "Linke Seitenleiste",
     "rightTitle": "Rechte Seitenleiste",
@@ -482,10 +486,6 @@
       "hide": "Seitenleiste ausblenden",
       "resetLayout": "Seitenleisten-Layout zurücksetzen"
     },
-    "resultsIncomplete": "Die Suchergebnisse sind unvollständig. Einige Dateien wurden geändert, konnten nicht gelesen werden oder überschreiten die Suchlimits."
-  },
-  "sideBar": {
-    "resize": "Breite der Seitenleiste ändern",
     "search": {
       "backToFiles": "Zurück zu Dateien",
       "searchInFolder": "Im Ordner suchen...",
@@ -1305,6 +1305,10 @@
       "sourceCodeMode": "Quellcode-Modus",
       "typewriterMode": "Schreibmaschinen-Modus",
       "focusMode": "Fokus-Modus",
+      "toggleSourceCodeMode": "Quellcode-Modus umschalten",
+      "toggleTypewriterMode": "Schreibmaschinen-Modus umschalten",
+      "toggleFocusMode": "Fokus-Modus umschalten",
+      "toggleSidebar": "Seitenleiste umschalten",
       "toggleRightSidebar": "Rechte Seitenleiste umschalten",
       "resetSidebarLayout": "Seitenleisten-Layout zurücksetzen",
       "moveFilesToLeftSidebar": "Dateien in linke Seitenleiste verschieben",
@@ -1313,10 +1317,6 @@
       "moveOutlineToRightSidebar": "Gliederung in rechte Seitenleiste verschieben",
       "moveChatToLeftSidebar": "KI-Chat in linke Seitenleiste verschieben",
       "moveChatToRightSidebar": "KI-Chat in rechte Seitenleiste verschieben",
-      "toggleSourceCodeMode": "Quellcode-Modus umschalten",
-      "toggleTypewriterMode": "Schreibmaschinen-Modus umschalten",
-      "toggleFocusMode": "Fokus-Modus umschalten",
-      "toggleSidebar": "Seitenleiste umschalten",
       "outlineCollapseAll": "Inhaltsverzeichnis: Alle einklappen",
       "outlineExpandAll": "Inhaltsverzeichnis: Alle ausklappen",
       "toggleToc": "Inhaltsverzeichnis umschalten",

@@ -332,11 +332,11 @@
       "hideOthers": "他を隠す",
       "showAll": "すべて表示",
       "quit": "AutumnMark を終了"
-      "toggleRightSidebar": "右サイドバーを切り替え",
     },
     "view": {
       "view": "表示",
       "toggleSidebar": "サイドバーの切り替え",
+      "toggleRightSidebar": "右サイドバーを切り替え",
       "toggleTabbar": "タブバーの切り替え",
       "commandPalette": "コマンドパレット",
       "sourceCodeMode": "ソースコードモード",
@@ -473,6 +473,10 @@
     "regexMatchEmpty": "正規表現が空文字列 \"{pattern}\" に一致",
     "searchResultInfo": "{fileCount} 個のファイルで {matchCount} 件一致",
     "searchLimited": "最初の {count} 件まで表示しています",
+    "resultsIncomplete": "検索結果は不完全です。一部のファイルが変更されたか、読み取れないか、検索の上限を超えています。"
+  },
+  "sideBar": {
+    "resize": "サイドバーの幅を調整",
     "resizeRight": "右サイドバーのサイズを変更",
     "leftTitle": "左サイドバー",
     "rightTitle": "右サイドバー",
@@ -482,10 +486,6 @@
       "hide": "サイドバーを非表示",
       "resetLayout": "サイドバーのレイアウトをリセット"
     },
-    "resultsIncomplete": "検索結果は不完全です。一部のファイルが変更されたか、読み取れないか、検索の上限を超えています。"
-  },
-  "sideBar": {
-    "resize": "サイドバーの幅を調整",
     "search": {
       "backToFiles": "ファイルに戻る",
       "searchInFolder": "フォルダー内の検索...",
@@ -1305,6 +1305,10 @@
       "sourceCodeMode": "ソースコードモード",
       "typewriterMode": "タイプライターモード",
       "focusMode": "フォーカスモード",
+      "toggleSourceCodeMode": "ソースコードモードの切り替え",
+      "toggleTypewriterMode": "タイプライターモードの切り替え",
+      "toggleFocusMode": "フォーカスモードの切り替え",
+      "toggleSidebar": "サイドバーの切り替え",
       "toggleRightSidebar": "右サイドバーを切り替え",
       "resetSidebarLayout": "サイドバーのレイアウトをリセット",
       "moveFilesToLeftSidebar": "ファイルを左サイドバーへ移動",
@@ -1313,10 +1317,6 @@
       "moveOutlineToRightSidebar": "アウトラインを右サイドバーへ移動",
       "moveChatToLeftSidebar": "AI チャットを左サイドバーへ移動",
       "moveChatToRightSidebar": "AI チャットを右サイドバーへ移動",
-      "toggleSourceCodeMode": "ソースコードモードの切り替え",
-      "toggleTypewriterMode": "タイプライターモードの切り替え",
-      "toggleFocusMode": "フォーカスモードの切り替え",
-      "toggleSidebar": "サイドバーの切り替え",
       "outlineCollapseAll": "目次：すべて折りたたむ",
       "outlineExpandAll": "目次：すべて展開",
       "toggleToc": "目次の切り替え",
