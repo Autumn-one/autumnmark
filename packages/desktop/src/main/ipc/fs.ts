@@ -15,6 +15,11 @@ import { loadMarkdownFile, readMarkdownSource, writeMarkdownFile } from '../file
 import { applyMarkdownEdits, type MarkdownEdit } from '@shared/markdownEdits'
 import { listMediaDocuments, mediaFileKey } from '../filesystem/mediaDocuments'
 import { isDrawingPath } from '@shared/drawing'
+import type { DiskImageReadRequest, DiskImageRequest } from '@shared/types/ipc'
+import { importDiskImage, resolveDiskImage } from '../filesystem/diskImage'
+import { copyImageBase64, readImageChunk, saveDiskImage, stageImage } from './diskImage'
+import { downloadImage } from './downloadImage'
+import { saveConvertedImage } from '../filesystem/mediaCopies'
 import type { DocumentChatProjectionOptions } from '@shared/documentChat'
 import { projectChatSnapshot } from '@shared/documentChatImages'
 import { t } from '../i18n'
@@ -52,6 +57,17 @@ export interface FileOperations {
 }
 export const registerFsHandlers = (operations?: FileOperations): void => {
   const updating = new Set<string>()
+  ipcMain.handle('mt::media::import-image', (_event, pathname: string) => {
+    if (/^https?:\/\//i.test(pathname)) return downloadImage(pathname)
+    return importDiskImage(pathname)
+  })
+  ipcMain.handle('mt::media::stage-image', (event, request: DiskImageRequest) => stageImage(event.sender, request))
+  ipcMain.handle('mt::media::read-image', (event, request: DiskImageReadRequest) => readImageChunk(event.sender, request))
+  ipcMain.handle('mt::media::resolve-image', (_event, src: string) => resolveDiskImage(src))
+  ipcMain.handle('mt::media::save-image', (_event, src: string, target: string, mode: 'file' | 'asset') => saveDiskImage(src, target, mode))
+  ipcMain.handle('mt::media::copy-image-base64', (_event, src: string) => copyImageBase64(src))
+  ipcMain.handle('mt::media::write-image-copy', (_event, source: string, format: 'png' | 'jpeg' | 'webp', bytes: Uint8Array) =>
+    saveConvertedImage(source, format, bytes))
   ipcMain.handle('mt::drawing::write', async(_event, pathname: string, content: string, expected?: string) => {
     if (typeof pathname !== 'string' || !path.isAbsolute(pathname) || !isDrawingPath(pathname) ||
         typeof content !== 'string' || (expected !== undefined && typeof expected !== 'string'))

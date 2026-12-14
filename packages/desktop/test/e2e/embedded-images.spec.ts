@@ -7,10 +7,25 @@ import { join, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { ElectronApplication, Locator } from 'playwright'
 import type { MenuTemplate } from '../../src/shared/types/menu'
+import { decodeCompactImage } from '../../src/main/filesystem/compactImage/codec'
 import { clickMenuById, enterSourceMode, exitSourceMode, getMarkdownContent, launchWithDoc, launchWithMarkdown } from './helpers'
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAAdSURBVDhPY5Cb8P8/JZgBXYBUPGrAqAGjBgwWAwAsZKwfgyie3AAAAABJRU5ErkJggg=='
 const src = 'data:image/png;base64,' + png
+
+async function savedCompactMarkdown(filePath: string, imageCount: number) {
+  await expect.poll(() => readFileSync(filePath).subarray(0, 2).toString('hex'), { timeout: 15_000 }).toBe('fffe')
+  const disk = new TextDecoder('utf-16le', { fatal: true }).decode(readFileSync(filePath))
+  expect(disk.includes('data:image/')).toBe(false)
+  let count = 0
+  const markdown = disk.replace(/am3:[\u00a1-\ud7ff\ue000-\ufffd]+/g, url => {
+    const { bytes, mime } = decodeCompactImage(url)
+    count++
+    return 'data:' + mime + ';base64,' + bytes.toString('base64')
+  })
+  expect(count).toBe(imageCount)
+  return markdown
+}
 
 test('dragging a fitted preview image pans it inside the dialog', async() => {
   const { app, page } = await launchWithMarkdown(`![square](${src})`)
@@ -167,7 +182,7 @@ test('embedded images survive save and mode changes and delete in one keystroke'
 })
 
 test('paste, drop and replace embedded images without changing the original bytes', async() => {
-  const { app, page, filePath } = await launchWithMarkdown('Paragraph', { preferences: { imageInsertAction: 'embed' } })
+  const { app, page, filePath } = await launchWithMarkdown('Paragraph', { preferences: { imageInsertAction: 'compact' } })
   try {
     const paragraph = page.locator('.mu-paragraph-content').first()
     await paragraph.click()
@@ -186,6 +201,10 @@ test('paste, drop and replace embedded images without changing the original byte
     const atom = page.locator('.mu-embedded-image')
     await transferImage('.mu-paragraph-content', 'paste')
     await expect(atom).toHaveCount(1)
+    await atom.click()
+    await page.locator('#embedded-tab-source').click()
+    await expect(page.getByRole('textbox', { name: 'AM3' })).toHaveValue(/^am3:/)
+    await page.keyboard.press('Escape')
     await transferImage('.mu-paragraph-content', 'drop')
     await expect(atom).toHaveCount(2)
     await enterSourceMode(page, app)
@@ -213,7 +232,9 @@ test('paste, drop and replace embedded images without changing the original byte
     await page.keyboard.press('Escape')
     await expect(page.locator('.CodeMirror-code')).not.toContainText(replacement.slice(30, 90))
     await clickMenuById(app, 'fileSaveMenuItem')
-    await expect.poll(() => readFileSync(filePath, 'utf8').includes(replacement)).toBe(true)
+    const saved = await savedCompactMarkdown(filePath, 3)
+    expect(saved.includes(replacement)).toBe(true)
+    expect(saved.split(src)).toHaveLength(3)
     await exitSourceMode(page, app)
     await expect(atom).toHaveCount(3)
     await expect(atom.first().locator('img')).toHaveJSProperty('naturalWidth', 640)
@@ -546,8 +567,55 @@ async function pasteDocument(target: Locator, content: string, format = 'text/pl
 }
 
 for (const mode of ['wysiwyg', 'source']) {
+  test(`uses the captured clipboard bitmap when a web image or the first image read fails in ${mode}`, async() => {
+    const { app, page, filePath } = await launchWithMarkdown('Here ', {
+      preferences: { language: 'en', autoSave: false, imageInsertAction: 'compact' }
+    })
+    const server = createServer((_req, res) => res.writeHead(403).end())
+    try {
+      await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+      const url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/denied.png'
+      if (mode === 'source') await enterSourceMode(page, app)
+      const target = page.locator(mode === 'source' ? '.CodeMirror' : '.mu-paragraph-content').first()
+      const images = page.locator(mode === 'source' ? '.embedded-image-chip' : '.mu-embedded-image')
+      await target.click()
+      await page.keyboard.press('End')
+      for (const remote of [true, false]) {
+        await target.evaluate((node, { png, url, remote }) => {
+          const data = new DataTransfer()
+          const file = new File([Uint8Array.from(atob(png), c => c.charCodeAt(0))], 'clipboard.png', { type: 'image/png' })
+          data.items.add(file)
+          const read = FileReader.prototype.readAsDataURL
+          if (remote) data.setData('text/html', '<img src="' + url + '">')
+          else {
+            FileReader.prototype.readAsDataURL = function(blob) {
+              if (blob instanceof File && blob.name === file.name) throw new DOMException('Clipboard busy', 'NotReadableError')
+              read.call(this, blob)
+            }
+          }
+          try {
+            const input = node.querySelector('.cm-content') ?? node
+            input.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data }))
+          } finally {
+            FileReader.prototype.readAsDataURL = read
+          }
+        }, { png, url, remote })
+        await expect(images).toHaveCount(remote ? 1 : 2)
+      }
+      await expect(page.locator('.mt-notification.mt-error')).toHaveCount(0)
+      await clickMenuById(app, 'fileSaveMenuItem')
+      const saved = await savedCompactMarkdown(filePath, 2)
+      expect(saved.split(src)).toHaveLength(3)
+      expect(saved).not.toContain(url)
+    } finally {
+      server.close()
+      server.closeAllConnections()
+      await app.close()
+    }
+  })
+
   test(`embeds both images from an HTML clipboard document in ${mode}`, async() => {
-    const { app, page, filePath } = await launchWithMarkdown('Here ', { preferences: { imageInsertAction: 'embed' } })
+    const { app, page, filePath } = await launchWithMarkdown('Here ', { preferences: { imageInsertAction: 'compact' } })
     try {
       writeFileSync(join(dirname(filePath), 'square.png'), Buffer.from(png, 'base64'))
       if (mode === 'source') await enterSourceMode(page, app)
@@ -557,8 +625,9 @@ for (const mode of ['wysiwyg', 'source']) {
       await pasteDocument(target, '<p>First <img src="square.png" alt="first"></p><p>Second <img src="square.png" alt="second"></p>', 'text/html')
       await expect(page.locator(mode === 'source' ? '.embedded-image-chip' : '.mu-embedded-image')).toHaveCount(2)
       await clickMenuById(app, 'fileSaveMenuItem')
-      await expect.poll(() => readFileSync(filePath, 'utf8').split(src).length).toBe(3)
-      expect(readFileSync(filePath, 'utf8')).toContain('Second')
+      const saved = await savedCompactMarkdown(filePath, 2)
+      expect(saved.split(src)).toHaveLength(3)
+      expect(saved).toContain('Second')
     } finally { await app.close() }
   })
 
@@ -756,7 +825,7 @@ test('existing embedded images stay compact in references, literal code and HTML
 for (const mode of ['wysiwyg', 'source']) {
   test(`embeds a pasted image document in ${mode} while a web image is downloading`, async() => {
     const { app, page, filePath } = await launchWithMarkdown('Keep ![existing](local%20pic.png)\n\nPaste here ', {
-      preferences: { imageInsertAction: 'embed', language: 'en' }
+      preferences: { imageInsertAction: 'compact', language: 'en' }
     })
     let release!: () => void
     const pending = new Promise<void>(resolve => { release = resolve })
@@ -788,8 +857,8 @@ for (const mode of ['wysiwyg', 'source']) {
       await expect(progress).toContainText('Kept original links for 1 of 4 images')
       if (mode === 'source') await expect(page.locator('.CodeMirror .embedded-image-chip')).toHaveCount(3)
       await clickMenuById(app, 'fileSaveMenuItem')
-      await expect.poll(() => readFileSync(filePath, 'utf8')).toContain(`![one](${src} "Caption")`)
-      const saved = readFileSync(filePath, 'utf8')
+      const saved = await savedCompactMarkdown(filePath, 3)
+      expect(saved).toContain(`![one](${src} "Caption")`)
       expect(saved).toContain(`<img width="12" alt='two' src="${src}">`)
       expect(saved).toContain(`![again](${src})`)
       expect(saved).toContain(`![failed](${base}/missing)`)

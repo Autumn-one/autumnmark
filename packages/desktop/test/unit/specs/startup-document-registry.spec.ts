@@ -220,6 +220,22 @@ describe('document identity and content lifecycle', () => {
     ])
   })
 
+  it('adopts a converted attachment reference only for the saved revision', () => {
+    const { registry, snapshot, windowId } = registration(true)
+    const projected = '![new](data:image/png;base64,YQ==)'
+    registry.markSaved(snapshot.id, 0, snapshot, projected, true)
+    expect(registry.text(snapshot.id)).toBe(projected)
+    expect(registry.get(snapshot.id).content.kind).toBe('disk')
+    registry.apply([registry.prepare(
+      windowId,
+      { ...metadata(snapshot), content: { kind: 'recovery', contentRevision: 1 } },
+      { documentId: snapshot.id, contentRevision: 1, markdown: 'newer edit' }
+    )])
+    registry.markSaved(snapshot.id, 0, snapshot, projected, true)
+    expect(registry.text(snapshot.id)).toBe('newer edit')
+    expect(registry.get(snapshot.id).content.kind).toBe('recovery')
+  })
+
   it('does not treat an unsaved encoding change as a clean document', () => {
     const { registry, snapshot, windowId } = registration(true)
     const format = structuredClone(snapshot.saveFormat)

@@ -1,6 +1,8 @@
 import type {
-  DocumentSearchCheckpoint, DocumentSearchHit, DocumentSearchOptions, DocumentSearchRequest, DocumentSearchResponse
+  DocumentSearchBatch, DocumentSearchCheckpoint, DocumentSearchHit, DocumentSearchOptions, DocumentSearchRequest, DocumentSearchResponse
 } from '@shared/documentSearch'
+import type { SearchProjectionResult, SearchProjectionSnapshot } from '@shared/searchProjection'
+import { searchProjectedOffset } from '@muyajs/core/utils/searchMediaProjection'
 import type { BufferedTextPosition, BufferedTextRange } from '@shared/largeFile'
 import DocumentSearchWorker from './documentSearch.worker?worker'
 
@@ -13,6 +15,7 @@ export interface DocumentSearchStatus {
 }
 
 type Direction = 'next' | 'previous'
+const SEARCH_CHUNK_UNITS = 256 * 1024
 
 class SearchFailure extends Error {
   constructor(readonly code: NonNullable<DocumentSearchStatus['error']>) {
@@ -75,20 +78,27 @@ export class BufferedDocumentSearch {
   private _jump: DocumentSearchStatus['jump']
   private _jumpController: AbortController | undefined
   private _lastStatus: DocumentSearchStatus | undefined
+  private _snapshot: SearchProjectionSnapshot | undefined
 
   constructor(
     readonly options: DocumentSearchOptions,
     private readonly _pageCount: number,
     private readonly _read: (first: number) => Promise<string[]>,
     private readonly _publish: (status: DocumentSearchStatus) => void,
-    private readonly _reveal: (range: BufferedTextRange, match: string | undefined, signal: AbortSignal) => Promise<boolean>
+    private readonly _reveal: (range: BufferedTextRange, match: string | undefined, signal: AbortSignal) => Promise<boolean>,
+    private readonly _project?: (signal: AbortSignal) => Promise<SearchProjectionResult>
   ) {}
 
   close(): void {
     this._controller.abort()
   }
 
+  get failed(): boolean {
+    return !!this._error
+  }
+
   get selection(): { range: BufferedTextRange; groups?: Array<string | undefined> } | undefined {
+    if (this._error || this._controller.signal.aborted) return
     const hit = this._active
     if (hit) return { range: this._range(hit), groups: hit.groups }
   }
@@ -124,7 +134,27 @@ export class BufferedDocumentSearch {
     let setup: DocumentSearchRequest['setup'] = { options: this.options, checkpoint }
     let scanner: ReturnType<typeof createScanner> | undefined
     try {
+      if (this._pageCount > 1_000_000) throw new SearchFailure('failed')
       scanner = createScanner(signal)
+      const projection = await this._project?.(signal)
+      signal.throwIfAborted()
+      if (projection?.kind === 'snapshot') {
+        const snapshot = projection.snapshot
+        this._snapshot = snapshot
+        this._pageStarts.length = 0
+        for (const start of snapshot.pageStarts) this._pageStarts.push(start)
+        setup.spans = snapshot.spans
+        for (let offset = 0; offset <= snapshot.text.length; offset += SEARCH_CHUNK_UNITS) {
+          const final = offset + SEARCH_CHUNK_UNITS >= snapshot.text.length
+          const batch = await scanner.scan({ setup, text: snapshot.text.slice(offset, offset + SEARCH_CHUNK_UNITS), final,
+            origin: snapshot.pageStarts[origin.page] + origin.offset })
+          signal.throwIfAborted()
+          setup = undefined
+          this._acceptBatch(batch, final, select, selection)
+          if (final) break
+        }
+        return
+      }
       for (let page = 0; page < this._pageCount;) {
         signal.throwIfAborted()
         const pages = await this._read(page)
@@ -141,25 +171,29 @@ export class BufferedDocumentSearch {
         })
         signal.throwIfAborted()
         setup = undefined
-        this._count = batch.count
-        this._checkpoints.push(...batch.checkpoints)
-        this._first ??= batch.first
-        if (!this._initial && batch.selected) {
-          this._initial = batch.selected
-          if (!select && selection && this._isSelection(batch.selected, selection)) this._active = batch.selected
-        }
-        this._scanning = !final
-        this._showStatus()
-        if (this._steps || this._jump?.phase === 'waiting') void this._navigate()
-        else if (select && !this._active && !this._locating) {
-          const hit = this._initial ?? (final ? this._first : undefined)
-          if (hit) void this._select(hit.index, hit)
-        }
+        this._acceptBatch(batch, final, select, selection)
       }
     } catch (error) {
       this._fail(error)
     } finally {
       scanner?.close()
+    }
+  }
+
+  private _acceptBatch(batch: DocumentSearchBatch, final: boolean, select: boolean, selection?: BufferedTextRange): void {
+    this._count = batch.count
+    this._checkpoints.push(...batch.checkpoints)
+    this._first ??= batch.first
+    if (!this._initial && batch.selected) {
+      this._initial = batch.selected
+      if (!select && selection && this._isSelection(batch.selected, selection)) this._active = batch.selected
+    }
+    this._scanning = !final
+    this._showStatus()
+    if (this._steps || this._jump?.phase === 'waiting') void this._navigate()
+    else if (select && !this._active && !this._locating) {
+      const hit = this._initial ?? (final ? this._first : undefined)
+      if (hit) void this._select(hit.index, hit)
     }
   }
 
@@ -176,6 +210,11 @@ export class BufferedDocumentSearch {
   private _fail(error: unknown): void {
     if (this._controller.signal.aborted) return
     this._error = error instanceof SearchFailure ? error.code : 'failed'
+    this._active = this._initial = this._first = undefined
+    this._snapshot = undefined
+    this._count = this._steps = 0
+    this._checkpoints.length = 0
+    this._jumpController?.abort()
     this._scanning = false
     this.cancelJump()
     this._showStatus()
@@ -246,7 +285,7 @@ export class BufferedDocumentSearch {
       const hit = known ?? await this._locate(index, signal)
       signal.throwIfAborted()
       const revealed = await this._reveal(this._range(hit), hit.groups?.[0], signal)
-      if (revealed && !signal.aborted) {
+      if (revealed && !signal.aborted && !this._error) {
         this._active = hit
       }
     } catch (error) {
@@ -268,6 +307,18 @@ export class BufferedDocumentSearch {
     const scanner = createScanner(signal)
     let setup: DocumentSearchRequest['setup'] = { options: this.options, checkpoint, target: index }
     try {
+      if (this._snapshot) {
+        const { text, spans } = this._snapshot
+        setup.spans = spans
+        for (let offset = searchProjectedOffset(spans, checkpoint.context); offset <= text.length; offset += SEARCH_CHUNK_UNITS) {
+          const final = offset + SEARCH_CHUNK_UNITS >= text.length
+          const batch = await scanner.scan({ setup, text: text.slice(offset, offset + SEARCH_CHUNK_UNITS), final })
+          if (batch.selected) return batch.selected
+          setup = undefined
+          if (final) break
+        }
+        throw new SearchFailure('failed')
+      }
       for (let page = context.page; page < this._pageCount;) {
         signal.throwIfAborted()
         const pages = await this._read(page)

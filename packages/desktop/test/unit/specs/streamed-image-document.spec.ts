@@ -1,0 +1,247 @@
+// @vitest-environment node
+import { createHash } from 'node:crypto'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { diskImageInfo, diskImageReferences, diskImageThreshold } from '@shared/diskImage'
+import { diskVideoThreshold } from '@shared/diskVideo'
+import { encodeCompactImage } from 'main_renderer/filesystem/compactImage/codec'
+import { inspectImageStorage, prepareImageConversion } from 'main_renderer/filesystem/imageConversion'
+import { readDiskImage, storeDiskImage } from 'main_renderer/filesystem/diskImage'
+import { forEditor, portableHtmlImages, streamHash } from 'main_renderer/filesystem/imageStream'
+import { scanImageSpans, rewriteSpans } from 'main_renderer/filesystem/imageSpans'
+import { probeLargeMarkdown } from 'main_renderer/filesystem/largeFile'
+import { loadProjectedMarkdownFile, readMarkdownSource, writeMarkdownFile } from 'main_renderer/filesystem/markdown'
+
+let root: string
+let file: string
+vi.mock('electron', () => ({ app: { getPath: () => root } }))
+vi.mock('ced', () => ({ default: () => 'UTF-8' }))
+const options = { encoding: { encoding: 'utf8', isBom: false }, lineEnding: 'lf' as const, adjustLineEndingOnSave: false }
+beforeEach(async() => {
+  root = await mkdtemp(join(tmpdir(), 'am-stream-'))
+  file = join(root, 'images.md')
+})
+afterEach(async() => {
+  await rm(root, { recursive: true, force: true })
+})
+
+async function convert(format: 'base64' | 'compact') {
+  const { hash } = await inspectImageStorage(file)
+  const prepared = await prepareImageConversion(file, format, hash)
+  expect(prepared).toBeDefined()
+  await prepared?.write()
+}
+
+async function openProjection() {
+  const info = await probeLargeMarkdown(file)
+  if (!info) throw new Error('Expected a page-backed file')
+  return loadProjectedMarkdownFile(file, info, 'lf', true, 0, false)
+}
+
+describe('image streams', () => {
+  it('expands staged images in the selected format without changing existing Base64 images', async() => {
+    const marker = await storeDiskImage((async function* () { yield Buffer.from('photo') })(), 'image/png')
+    const old = '![photo](' + marker + ')'
+    const portable = '![photo](data:image/png;base64,cGhvdG8=)'
+    await writeMarkdownFile(file, old, { ...options, preferredImageStorage: 'base64' })
+    expect(await readFile(file, 'utf8')).toBe(portable)
+    const current = old + '\n\n![second](' + marker + ')'
+    await writeMarkdownFile(file, current, { ...options, preferredImageStorage: 'compact' })
+    const saved = await readFile(file, 'utf16le')
+    expect(saved).toContain(portable + '\n\n![second](am3:')
+    expect(saved).not.toContain('~ami-')
+    expect((await readMarkdownSource(file, true)).markdown).toBe(current.replaceAll(marker, 'data:image/png;base64,cGhvdG8='))
+  })
+
+  it('keeps a large UTF-8 note paged when it contains only examples and a small Base64 image', async() => {
+    const paragraphs = 'paragraph line\r\n\r\n'.repeat(500 * 1024)
+    const inline = '![x](data:image/png;base64,YQ==)'
+    const text = paragraphs + 'Example: am3: in regular text\n\n~~~md\n' + inline + '\n~~~\n\n' + inline
+    await writeFile(file, text)
+    expect(await openProjection()).toBeUndefined()
+  })
+
+  it('recognizes a single legacy compact image across a byte-scan seam in a large note', async() => {
+    const url = encodeCompactImage(Buffer.of(97), 'image/png')
+    // The byte scanner's first read includes a ten-byte overlap for "data:image/".
+    const text = 'x'.repeat(diskImageThreshold + 2) + '\n\n![](' + url + ')'
+    await writeFile(file, text)
+    const projected = await openProjection()
+    expect(projected?.markdown.slice(-128)).toContain('data:image/png;am-size=1;base64,~ami-')
+  })
+
+  it('uses the video threshold and decoded Base64 size when selecting editor attachments', () => {
+    const video = { kind: 'video' as const, start: 0, end: 200, mime: 'video/mp4', header: 'data:video/mp4;am-size=100;base64,' }
+    const header = 'data:image/png;base64,'
+    const units = Math.ceil(diskImageThreshold / 3) * 4
+    const image = { kind: 'base64' as const, start: 0, end: header.length + units, mime: 'image/png', header, padding: 2 }
+    expect(forEditor([video, image], diskVideoThreshold - 1)).toEqual([])
+    expect(forEditor([video, image], diskVideoThreshold)).toEqual([video])
+    const larger = { ...image, padding: 1 }
+    expect(forEditor([video, larger], diskImageThreshold * 2)).toEqual([larger])
+  })
+
+  it('keeps code literal and finds HTML, inline and reference destinations at arbitrary page cuts', async() => {
+    const url = 'data:image/png;base64,' + Buffer.alloc(509, 2).toString('base64')
+    const text = ['![a](' + url + ')', '', '<img src="' + url + '">', '', '[id]: ' + url + ' "title"', '',
+      '`![code](' + url + ')`', '~~~md', '![x](' + url + ')', '~~~', 'ordinary text ' + url].join('\r\n')
+    for (const n of [1, 51, 192, 193, 337, 1024]) {
+      async function* input() {
+        for (let i = 0; i < text.length; i += n) yield text.slice(i, i + n)
+      }
+      const spans = await scanImageSpans(input)
+      expect(spans.map(s => text.slice(s.start, s.end))).toEqual([url, url, url])
+      const output = []
+      for await (const part of rewriteSpans(input, spans, async function* (_, data) { yield* data })) output.push(part)
+      expect(output.join('')).toBe(text)
+    }
+  })
+
+  it('converts complete image destinations without rewriting the prefix of a longer URI', async() => {
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" id="leaf"></svg>')
+    const url = 'data:image/svg+xml;base64,' + svg.toString('base64')
+    const text = [
+      '![ordinary](' + url + ')',
+      '![fragment](' + url + '#leaf)',
+      '<img src="' + url + '#leaf">',
+      '[id]: ' + url + '#leaf',
+      '![reference][id]',
+      '![malformed](' + url + '%20)'
+    ].join('\n\n')
+    await writeFile(file, text)
+    expect(await inspectImageStorage(file)).toMatchObject({ compact: 0, base64: 1 })
+    await convert('compact')
+    const stored = await readFile(file, 'utf16le')
+    expect(stored.match(/am3:/g)).toHaveLength(1)
+    expect(stored).toContain(text.slice(text.indexOf('![fragment]')))
+    expect((await readMarkdownSource(file, true)).markdown).toBe(text)
+    await convert('base64')
+    expect(await readFile(file, 'utf8')).toBe(text)
+  })
+
+  it('exports cached images as portable Base64 after moving them outside image syntax', async() => {
+    const bytes = Buffer.from('illustration')
+    const marker = await storeDiskImage((async function* () { yield bytes })(), 'image/png')
+    const media = '![leaf](' + marker + ')'
+    const text = [media, '~~~md\n' + media + '\n~~~', '`' + media + '`', '<!-- ' + media + ' -->',
+      'Plain text ' + marker, '[link](' + marker + ')', '![with suffix](' + marker + '#leaf)'].join('\n\n')
+    const expected = text.replaceAll(marker, 'data:image/png;base64,' + bytes.toString('base64'))
+    await writeMarkdownFile(file, text, options)
+    const stored = await readFile(file, 'utf16le')
+    expect(stored).not.toContain('~ami-')
+    expect(stored.match(/am3:/g)).toHaveLength(1)
+    expect(stored).toContain(expected.slice(expected.indexOf('~~~md')))
+    await rm(join(root, 'image-attachments'), { recursive: true })
+    expect((await readMarkdownSource(file, true)).markdown).toBe(expected)
+    await convert('base64')
+    expect(await readFile(file, 'utf8')).toBe(expected)
+  })
+
+  it('retains trailing Base64 padding when split between pages', async() => {
+    for (const padding of [0, 1, 2]) {
+      const payload = Buffer.alloc(303 - padding, 3).toString('base64')
+      const start = '![x](data:image/png;base64,' + payload.slice(0, -1)
+      async function* pages() {
+        yield start
+        yield payload.slice(-1)
+        yield ')'
+        yield ' '.repeat(256)
+      }
+      const spans = await scanImageSpans(pages)
+      expect(spans).toHaveLength(1)
+      expect(spans[0].padding).toBe(padding)
+    }
+  })
+
+  it('round trips a single incompressible image and a compact Markdown file both beyond 64 MiB', async() => {
+    const part = createHash('shake256', { outputLength: 768 * 1024 }).update('large fixture').digest()
+    const imageHash = createHash('sha256')
+    async function* bytes() {
+      for (let i = 0; i < 86; i++) {
+        imageHash.update(part)
+        yield part
+      }
+    }
+    const marker = await storeDiskImage(bytes(), 'image/bmp')
+    const source = '秋天\r\n\r\n![pic](' + marker + ' "original")\r\n'
+    await writeMarkdownFile(file, source, options)
+    expect((await stat(file)).size).toBeGreaterThan(64 * 1024 ** 2)
+    const digest = await streamHash(file)
+    // Discard the insertion cache to prove that only the Markdown file is needed.
+    await rm(join(root, 'image-attachments'), { recursive: true })
+    const loaded = await readMarkdownSource(file, true)
+    expect(loaded.markdown).toBe(source)
+    const verified = createHash('sha256')
+    for await (const chunk of readDiskImage(marker)) verified.update(chunk)
+    expect(verified.digest('hex')).toBe(imageHash.digest('hex'))
+    await convert('base64')
+    const expected = createHash('sha256').update('秋天\r\n\r\n![pic](data:image/bmp;base64,')
+    const base64 = part.toString('base64')
+    for (let i = 0; i < 86; i++) expected.update(base64)
+    expected.update(' "original")\r\n')
+    expect(await streamHash(file)).toBe(expected.digest('hex'))
+    await convert('compact')
+    expect(await streamHash(file)).toBe(digest)
+  }, 120_000)
+
+  it('reopens many compressed frames past the former aggregate Base64 limit and resaves the note', async() => {
+    async function* chunks(value: number) {
+      const part = Buffer.alloc(1024 ** 2, value)
+      for (let i = 0; i < 50; i++) yield part
+    }
+    const a = await storeDiskImage(chunks(1), 'image/png')
+    const b = await storeDiskImage(chunks(2), 'image/gif')
+    const text = '![a](' + a + ')\n\n<img src="' + b + '">\n'
+    await writeMarkdownFile(file, text, options)
+    const stored = await readFile(file, 'utf16le')
+    expect(stored).not.toContain('~ami-')
+    expect(stored.match(/am3:ǿ/g)).toHaveLength(2)
+    await rm(join(root, 'image-attachments'), { recursive: true })
+    expect((await openProjection())?.markdown).toBe(text)
+    const loaded = await readMarkdownSource(file, true)
+    expect(loaded.markdown).toEqual(text)
+    const sizes = [...loaded.markdown.matchAll(diskImageReferences())].map(m => diskImageInfo(m[0])?.size)
+    expect(sizes).toEqual([50 * 1024 ** 2, 50 * 1024 ** 2])
+    await writeMarkdownFile(file, 'notes\n' + loaded.markdown, { ...options, encoding: loaded.encoding })
+    expect(await readFile(file, 'utf16le')).toEqual('\ufeffnotes\n' + stored.slice(1))
+  }, 60_000)
+
+  it('uses portable image URLs in HTML instead of private cache references', async() => {
+    const input = Buffer.from('1234567')
+    const marker = await storeDiskImage((async function* () { yield input })(), 'image/png')
+    const parts = []
+    for await (const part of portableHtmlImages('<img src="' + marker + '">')) parts.push(part)
+    expect(Buffer.concat(parts).toString('utf8')).toBe('<img src="data:image/png;base64,' + input.toString('base64') + '">')
+  })
+
+  it('finds a small image after 65 MiB of paragraphs and preserves the original text and code', async() => {
+    const prose = 'a regular line of text\r\n\r\n'.repeat(4096)
+    const image = '![tail](data:image/gif;base64,R0lGODlh)'
+    async function* note() {
+      for (let offset = 0; offset < 65 * 1024 ** 2; offset += prose.length) yield prose
+      yield '~~~md\r\n' + image + '\r\n~~~\r\n\r\n' + image + '\r\n'
+    }
+    await writeFile(file, note())
+    const before = await streamHash(file)
+    expect(await inspectImageStorage(file)).toMatchObject({ compact: 0, base64: 1 })
+    await convert('compact')
+    expect(await inspectImageStorage(file)).toMatchObject({ compact: 1, base64: 0 })
+    await convert('base64')
+    expect(await streamHash(file)).toBe(before)
+  }, 120_000)
+
+  it('leaves the original in place when the last integrity check fails', async() => {
+    async function* chunks() {
+      for (let n = 0; n < 6; n++) yield Buffer.alloc(1024 ** 2, n)
+    }
+    const marker = await storeDiskImage(chunks(), 'image/webp')
+    await writeMarkdownFile(file, '![photo](' + marker + ')', options)
+    const stored = await readFile(file, 'utf16le')
+    const damaged = stored.slice(0, -7) + (stored.at(-7) === '秋' ? '春' : '秋') + stored.slice(-6)
+    await writeFile(file, damaged, 'utf16le')
+    await expect(convert('base64')).rejects.toThrow()
+    expect(await readFile(file, 'utf16le')).toBe(damaged)
+  })
+})

@@ -176,7 +176,7 @@ export interface UserPreferences extends RecoveryPreferences {
   spellcheckerEnabled: boolean
   spellcheckerNoUnderline: boolean
   spellcheckerLanguage: string
-  imageInsertAction: 'upload' | 'folder' | 'path' | 'embed'
+  imageInsertAction: 'upload' | 'folder' | 'path' | 'embed' | 'compact'
   embedVideos: boolean
   imagePreferRelativeDirectory: boolean
   imageRelativeDirectoryBase: 'file' | 'folder'
@@ -192,6 +192,11 @@ export interface UserPreferences extends RecoveryPreferences {
   searchNoIgnore: boolean
   searchFollowSymlinks: boolean
   watcherUsePolling: boolean
+}
+
+export const imageInsertStorage: Partial<Record<UserPreferences['imageInsertAction'], 'base64' | 'compact'>> = {
+  embed: 'base64',
+  compact: 'compact'
 }
 
 export const RECOVERY_DEFAULTS: RecoveryPreferences = {

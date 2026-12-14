@@ -1,3 +1,5 @@
+import type { SearchProjectionResult } from '../searchProjection'
+
 import type { ProjectRootsSnapshot } from './project'
 
 import type { PreferenceUpdateResult, UserPreferences, UserPreferencesPatch } from './preferences'
@@ -321,6 +323,7 @@ export type ManagedSaveResult =
     document: DocumentSnapshot
     savedMarkdown: string
     savedFormat: SaveFormatState
+    projectedRevision?: number
     metadataRevision: number
     bufferProjection?: BufferedSaveProjection
   }
@@ -335,6 +338,8 @@ export type RegisterUntitledResult =
 /** Request/response operations; the native sender determines window ownership. */
 export interface StateIpcInvokeChannels {
   'mt::large-file::pages': { args: [documentId: string, first: number, count: number, snapshot?: string]; ret: LargeFilePage[] }
+  'mt::large-file::search-projection': { args: [documentId: string, edits: string, request: string]; ret: SearchProjectionResult | null }
+  'mt::large-file::cancel-search-projection': { args: [documentId: string, request: string]; ret: void }
   'mt::large-file::window': { args: [documentId: string, page: number, snapshot?: string]; ret: LargeFilePage[] }
   'mt::large-file::context': {
     args: [documentId: string, edits: string, first: number, last: number, labels: string[], request: number,
@@ -353,6 +358,7 @@ export interface StateIpcInvokeChannels {
   'mt::large-file::copy-range': { args: [documentId: string, edits: string, range: BufferedTextRange]; ret: boolean }
   'mt::large-file::measure-offset': { args: [documentId: string, text: string, byteOffset?: number]; ret: number }
   'mt::large-file::reload': { args: [documentId: string, version: string]; ret: DocumentSnapshot | null }
+  'mt::large-file::refresh': { args: [documentId: string]; ret: string | null }
   'mt::large-file::export-snapshot': { args: [documentId: string, edits: string]; ret: string | null }
   'mt::large-file::chat-snapshot': { args: [documentId: string, edits: string, maxBytes: number, options?: DocumentChatProjectionOptions]; ret: DocumentChatSnapshot | null }
   'mt::large-file::chat-range': { args: [documentId: string, edits: string, range: BufferedTextRange, maxUnits: number]; ret: string | null }

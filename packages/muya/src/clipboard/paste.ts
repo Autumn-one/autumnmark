@@ -835,7 +835,8 @@ async function applyPaste(clipboard: Clipboard, data: IPasteData): Promise<void>
 
     if (clipboard.muya.options.embedImage && data.pasteType === PasteType.NORMAL) {
         const { source, alt, title } = getEmbeddedPaste(target, data);
-        const embedded = source ? clipboard.muya.options.embedImage(source) : undefined;
+        const fallback = typeof source === 'string' ? data.imageFile ?? undefined : undefined;
+        const embedded = source ? clipboard.muya.options.embedImage(source, fallback) : undefined;
         if (embedded) {
             await pasteEmbeddedImage(clipboard, target, embedded, alt, title);
             return;

@@ -53,6 +53,12 @@ interface IOffsetWithDelta extends IOffset {
 
 const debug = logger('block.format:');
 
+const CURSOR_TOKEN_MARKERS = {
+    inline_math: /[$\\]/,
+    inline_code: /`/,
+    emoji: /:/,
+};
+
 function isEmojiToken(token: Token): token is CodeEmojiMathToken {
     return token.type === 'emoji';
 }
@@ -298,9 +304,12 @@ class Format extends Content {
     private _checkCursorInTokenType(
         text: string,
         offset: number,
-        type: Token['type'],
+        type: keyof typeof CURSOR_TOKEN_MARKERS,
         includeEnd = false,
     ): Nullable<Token> {
+        if (!CURSOR_TOKEN_MARKERS[type].test(text))
+            return null;
+
         const tokens = parseInline(text, {
             profile: 'inline',
             options: this.muya.options,

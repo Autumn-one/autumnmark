@@ -11,7 +11,8 @@ import type AppMenu from '../menu'
 import type EditorWindow from '../windows/editor'
 import type WindowManager from '../app/windowManager'
 import type { FileOpenOptions } from '../windows/editor'
-import { loadMarkdownFile, loadCliMarkdownFile, writeMarkdownFile } from '../filesystem/markdown'
+import { imageSourceFormat, loadMarkdownFile, loadCliMarkdownFile, loadProjectedMarkdownFile, normalizeStream, planImageSave, writeEmbeddedImages, writeMarkdownFile } from '../filesystem/markdown'
+import { compactImageSource, copyCompactImage } from '../ipc/diskImage'
 import { DocumentFileError } from '../filesystem'
 import type { BufferedPdfSource } from '../filesystem/pdfExport'
 import {
@@ -23,6 +24,9 @@ import type { FileWatchChange } from '../filesystem/watcher'
 import { t } from '../i18n'
 import { documentWrites } from '../filesystem/documentWrites'
 import { drawingFilename, isDrawingPath } from '@shared/drawing'
+import { ImageSourceChanged, inspectImageStorage, prepareImageConversion, type ImageConversion } from '../filesystem/imageConversion'
+import type { ImageStorage } from '../filesystem/imageTransform'
+import { VideoDocumentTextLimit } from '../filesystem/diskVideo'
 import type { BufferedEditRequest, BufferedReferenceLookup, BufferedSaveProjection, BufferedTextRange } from '@shared/largeFile'
 import { isBufferedSnapshotId } from '@shared/largeFile'
 import type { DocumentChatProjectionOptions } from '@shared/documentChat'
@@ -30,7 +34,7 @@ import { collectChatSnapshot, maxDocumentChatMarkdownBytes } from '@shared/docum
 import type { MarkdownEdit } from '@shared/markdownEdits'
 import { createDefaultLayout, emptyDocumentBody } from '@shared/applicationState/defaults'
 import { RecoveryStatus, SessionLifecycle } from '@shared/types/applicationState'
-import { StartupAction } from '@shared/types/preferences'
+import { imageInsertStorage, StartupAction, type UserPreferences } from '@shared/types/preferences'
 import { activateSessionWindow } from '@shared/applicationState/session'
 import {
   buildWorkspacePlan,
@@ -118,6 +122,9 @@ export class SessionHost {
   private readonly _previews = new Map<string, string>()
   private readonly _untitledNumbers = new Map<string, number>()
   private readonly _largeSearches = new Map<string, { owner: number; controller: AbortController }>()
+  private readonly _searchProjectionRequests = new Map<string, {
+    owner: number; documentId: string; id: string; controller: AbortController
+  }>()
   private readonly _bufferEdits = new Map<string, { owner: number; controller: AbortController }>()
   private readonly _markdownContexts = new Map<string, {
     owner: number
@@ -243,7 +250,16 @@ export class SessionHost {
     const preferences = this._accessor.preferences.getAll()
     const drawing = isDrawingPath(pathname)
     const large = drawing ? null : await probeLargeMarkdown(pathname, forceLarge, preferences.autoGuessEncoding)
-    if (large) {
+    let mediaDocument: Awaited<ReturnType<typeof loadMarkdownFile>> | undefined
+    if (large && !forceLarge) {
+      try {
+        mediaDocument = await loadProjectedMarkdownFile(pathname, large, this._accessor.preferences.getPreferredEol(),
+          preferences.autoGuessEncoding, preferences.trimTrailingNewline, preferences.autoNormalizeLineEndings, true)
+      } catch (error) {
+        log.warn('Opening Markdown in pages because its media projection is unavailable', error)
+      }
+    }
+    if (large && !mediaDocument) {
       return {
         document: {
           id,
@@ -263,7 +279,7 @@ export class SessionHost {
         content: { documentId: id, markdown: '' }
       }
     }
-    const raw =
+    const raw = mediaDocument ?? (
       options.allowMissing && !options.readOnly
         ? await loadCliMarkdownFile(
           pathname,
@@ -280,6 +296,7 @@ export class SessionHost {
           preferences.trimTrailingNewline,
           preferences.autoNormalizeLineEndings
         )
+    )
     const document: DocumentSnapshot = {
       id,
       title: raw.filename,
@@ -714,6 +731,12 @@ export class SessionHost {
     const ownerId = native.webContents.id
     native.webContents.once('destroyed', () => {
       documentWrites.clearOwner(ownerId)
+      for (const [key, request] of this._searchProjectionRequests) {
+        if (request.owner === ownerId) {
+          request.controller.abort()
+          this._searchProjectionRequests.delete(key)
+        }
+      }
       for (const [documentId, search] of this._largeSearches) {
         if (search.owner === ownerId) this._cancelLargeSearch(documentId)
       }
@@ -1222,10 +1245,44 @@ export class SessionHost {
   }
 
   private _discardMarkdownContext(documentId: string): void {
+    for (const [key, request] of this._searchProjectionRequests) {
+      if (request.documentId === documentId) {
+        request.controller.abort()
+        this._searchProjectionRequests.delete(key)
+      }
+    }
     this._markdownContextRequests.get(documentId)?.controller.abort()
     this._markdownContextRequests.delete(documentId)
     this._markdownContexts.get(documentId)?.syntax.dispose()
     this._markdownContexts.delete(documentId)
+  }
+
+  private async _convertDocumentImages(windowId: string, pathname: string, format: ImageStorage, hash: string) {
+    try {
+      const conversion = await prepareImageConversion(pathname, format, hash)
+      if (!conversion) return 'unchanged'
+      const location = createFileLocation(conversion.target)
+      const owner = this._owner()
+      const windows = owner.getState().session.windows
+      if (windows.some(win => win.id !== windowId && findFileTab(win, location))) return 'changed'
+      const window = owner.getWindow(windowId)
+      if (!window) return 'changed'
+      const tab = findFileTab(window, location)
+      if (!tab) {
+        const opened = await this.isDocumentOpen(conversion.target)
+        if (opened) return 'changed'
+        await conversion.write()
+        return 'saved'
+      }
+      const latest = await this._requestCheckpoint(windowId)
+      const document = findFileTab(latest, location)
+      if (document?.id !== tab.id || document.readOnly || document.content.kind !== 'disk') return 'changed'
+      const result = await this.saveDocument(windowId, tab.id, false, false, true, conversion)
+      return result.status === 'saved' ? 'saved' : 'changed'
+    } catch (error) {
+      if (error instanceof ImageSourceChanged) return 'changed'
+      throw error
+    }
   }
 
   async saveDocument(
@@ -1233,7 +1290,8 @@ export class SessionHost {
     documentId: string,
     saveAs = false,
     allowReadOnly = false,
-    preserveDiskChanges = false
+    preserveDiskChanges = false,
+    conversion?: ImageConversion
   ): Promise<ManagedSaveResult> {
     const document = this._owner()
       .getWindow(windowId)
@@ -1242,6 +1300,7 @@ export class SessionHost {
     let previousPath = ''
     let conflictPath = ''
     let savedMarkdown = ''
+    let projectedRevision: number | undefined
     let savedFormat = document.saveFormat
     let bufferProjection: BufferedSaveProjection | undefined
     const sender = this._native(windowId).webContents
@@ -1261,17 +1320,30 @@ export class SessionHost {
         // A preceding queued Save As may have rebound the resource since the request arrived.
         previousPath = resource.kind === 'file' ? resource.location.path : ''
         let destination = resource.kind === 'file' ? resource.location.path : ''
+        let verifyImageTarget: (() => Promise<void>) | undefined
+        if (conversion && (!destination || capture.snapshot.content.kind !== 'disk' ||
+            createFileLocation(destination).key !== createFileLocation(conversion.target).key)) return null
         if (saveAs || !destination) {
           const choice = await dialog.showSaveDialog(native, {
             defaultPath:
               destination || path.join(app.getPath('documents'), drawing ? capture.snapshot.title : `${capture.snapshot.title}.md`),
-            ...(drawing ? { filters: [{ name: 'Excalidraw', extensions: ['excalidraw'] }] } : {})
+            filters: drawing ? [{ name: 'Excalidraw', extensions: ['excalidraw'] }] : [
+              { name: 'All files', extensions: ['*'] },
+              { name: 'Markdown', extensions: ['md'] }
+            ]
           })
           if (choice.canceled || !choice.filePath) return null
           destination = choice.filePath
           if (drawing && !isDrawingPath(destination)) throw new Error(t('drawing.invalidFile'))
         } else if (!capture.snapshot.largeFile) {
           const current = await this._diskBaseline(destination)
+          if (!conversion && /data:image\//i.test(capture.markdown)) {
+            verifyImageTarget = async() => {
+              const latest = await this._diskBaseline(destination)
+              if (latest.exists !== current.exists || (latest.exists && current.exists && latest.rawSha256 !== current.rawSha256))
+                throw new ImageSourceChanged('Document changed during save')
+            }
+          }
           const baseline = capture.baseline
           const changed = baseline?.exists
             ? current.exists
@@ -1295,8 +1367,31 @@ export class SessionHost {
           }
         }
         let bufferBaseline: DiskBaseline | undefined
+        let projectedMarkdown: string | undefined
+        const imageAction = this._accessor.preferences.getItem<UserPreferences['imageInsertAction']>('imageInsertAction')
+        const preferredImageStorage = imageInsertStorage[imageAction]
+        savedFormat = capture.snapshot.saveFormat
+        const reloadProjection = async() => {
+          const loaded = await loadMarkdownFile(destination, capture.snapshot.saveFormat.lineEnding, true, 2, false, true)
+          projectedMarkdown = loaded.markdown
+          bufferBaseline = loaded.rawBaseline
+          projectedRevision = capture.contentRevision
+          savedFormat = {
+            ...savedFormat,
+            encoding: { encoding: loaded.encoding.encoding, isBom: !!loaded.encoding.isBom },
+            lineEnding: loaded.lineEnding,
+            adjustLineEndingOnSave: loaded.adjustLineEndingOnSave,
+            trimTrailingNewline: loaded.trimTrailingNewline as SaveFormatState['trimTrailingNewline']
+          }
+        }
         const written = await documentWrites.write(sender.id, documentId, epoch, async() => {
-          if (capture.snapshot.largeFile) {
+          if (conversion) {
+            await conversion.write()
+            savedFormat = { ...savedFormat, encoding: conversion.encoding }
+            projectedRevision = capture.contentRevision
+            if (capture.snapshot.largeFile || capture.markdown.includes(';am-compact=') || conversion.encoding.encoding === 'utf16le')
+              await reloadProjection()
+          } else if (capture.snapshot.largeFile) {
             const source = this._largeFileSource(capture.snapshot, capture.baseline)
             const requestedLineEnding = capture.snapshot.saveFormat.adjustLineEndingOnSave
               ? capture.snapshot.saveFormat.lineEnding : undefined
@@ -1308,24 +1403,53 @@ export class SessionHost {
                 if (!matches)
                   throw new Error('The file changed on disk. The edited copy was not written.')
               } : undefined
+              if (snapshot || /data:image\//i.test(capture.markdown)) {
+                const pages = () => streamBufferedMarkdown(input, capture.markdown)
+                const sourceText = requestedLineEnding ? () => normalizeStream(pages(), requestedLineEnding) : pages
+                const plan = await planImageSave(previousPath || destination, preferredImageStorage)
+                const encoded = await writeEmbeddedImages(destination, sourceText, plan, async() => {
+                  const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
+                  if (!matches) throw new ImageSourceChanged('Document changed during save')
+                }, true)
+                if (encoded) {
+                  await reloadProjection()
+                  return true
+                }
+              }
               const saved = await writeLargeFile(input, destination, capture.markdown, requestedLineEnding, verifyTarget)
               bufferProjection = saved.projection
               bufferBaseline = saved.baseline
+              if (saved.expandedVideos) {
+                try {
+                  await reloadProjection()
+                } catch (error) {
+                  if (!(error instanceof VideoDocumentTextLimit || error instanceof DocumentFileError)) throw error
+                }
+              }
             } else {
               const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
               if (!matches)
                 throw new Error('The file changed on disk. Reopen it before continuing.')
               bufferBaseline = source.baseline
             }
-          } else await writeMarkdownFile(destination, capture.markdown, capture.snapshot.saveFormat)
+          } else {
+            const encoding = await writeMarkdownFile(destination, capture.markdown, {
+              ...capture.snapshot.saveFormat, previousPath, preferredImageStorage, verifyTarget: verifyImageTarget
+            })
+            if (encoding.encoding !== savedFormat.encoding.encoding || !!encoding.isBom !== savedFormat.encoding.isBom) {
+              savedFormat = { ...savedFormat, encoding: { encoding: encoding.encoding, isBom: !!encoding.isBom } }
+              projectedRevision = capture.contentRevision
+            }
+          }
           return true
         })
         if (!written) throw new Error('Document became read-only before the save completed')
-        savedMarkdown = capture.snapshot.largeFile ? '' : capture.markdown
-        savedFormat = capture.snapshot.saveFormat
+        savedMarkdown = projectedMarkdown ?? (capture.snapshot.largeFile ? '' : capture.markdown)
         const baseline = bufferBaseline ?? await this._diskBaseline(destination)
         const snapshot: DocumentSnapshot = {
           ...capture.snapshot,
+          saveFormat: savedFormat,
+          largeFile: projectedMarkdown === undefined ? capture.snapshot.largeFile : undefined,
           bufferedBase: undefined,
           title: path.basename(destination),
           resource: {
@@ -1335,14 +1459,14 @@ export class SessionHost {
           },
           content: { kind: 'disk', baseline }
         }
-        return { snapshot, markdown: savedMarkdown }
+        return { snapshot, markdown: savedMarkdown, reprojected: projectedMarkdown !== undefined }
       })
       if (result.status === 'cancelled') {
         if (!conflictPath) return { status: 'canceled' }
         const preferences = this._accessor.preferences
         const { autoGuessEncoding, trimTrailingNewline, autoNormalizeLineEndings } = preferences.getAll()
         const data = await loadMarkdownFile(conflictPath, preferences.getPreferredEol(), autoGuessEncoding,
-          trimTrailingNewline, autoNormalizeLineEndings).catch((error: NodeJS.ErrnoException) => {
+          trimTrailingNewline, autoNormalizeLineEndings, true).catch((error: NodeJS.ErrnoException) => {
           if (error.code !== 'ENOENT') throw error
         })
         if (!data) return { status: 'disk-changed' }
@@ -1370,6 +1494,7 @@ export class SessionHost {
         status: 'saved',
         document: saved,
         savedMarkdown,
+        projectedRevision,
         savedFormat,
         bufferProjection,
         metadataRevision: this._owner().getState().revision
@@ -1633,7 +1758,7 @@ export class SessionHost {
           change.buffer = await probeLargeMarkdown(pathname, false, autoGuessEncoding) ?? undefined
         else
           change.data = await loadMarkdownFile(pathname, preferences.getPreferredEol(), autoGuessEncoding,
-            trimTrailingNewline, autoNormalizeLineEndings)
+            trimTrailingNewline, autoNormalizeLineEndings, true)
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
         throw error
@@ -1841,13 +1966,36 @@ export class SessionHost {
     }
     ipcMain.handle('mt::large-file::pages', async(event, id: string, first: number, count: number, snapshot?: string) =>
       readLargeFilePages(await largeFileFor(event.sender, id, snapshot), first, count))
+    ipcMain.handle('mt::large-file::search-projection', async(event, id: string, edits: string, requestId: string) => {
+      const physical = physicalFileFor(event.sender, id)
+      if (typeof requestId !== 'string' || requestId.length > 128) throw new Error('Invalid search request')
+      const key = `${event.sender.id}:${id}`
+      this._searchProjectionRequests.get(key)?.controller.abort()
+      const request = { owner: event.sender.id, documentId: id, id: requestId, controller: new AbortController() }
+      this._searchProjectionRequests.set(key, request)
+      const signal = request.controller.signal
+      try {
+        const source = await readArchivedBuffer(physical, this._archiveDirectory(id), bufferedDraftSnapshot(edits))
+        signal.throwIfAborted()
+        return await syntaxFor(source, request.owner, id).syntax.searchProjection(edits, signal)
+      } catch (error) {
+        if (signal.aborted) return null
+        throw error
+      } finally {
+        if (this._searchProjectionRequests.get(key) === request) this._searchProjectionRequests.delete(key)
+      }
+    })
+    ipcMain.handle('mt::large-file::cancel-search-projection', (event, id: string, requestId: string) => {
+      const request = this._searchProjectionRequests.get(`${event.sender.id}:${id}`)
+      if (request?.id === requestId) request.controller.abort()
+    })
     ipcMain.handle('mt::large-file::window', async(event, id: string, page: number, snapshot?: string) =>
       readLargeFileWindow(await largeFileFor(event.sender, id, snapshot), page))
     ipcMain.handle('mt::large-file::context', async(event, id: string, edits: string, first: number, last: number, labels: string[],
       requestId: number, prewarm = false, references?: BufferedReferenceLookup) => {
       const physical = physicalFileFor(event.sender, id)
       const previous = this._markdownContextRequests.get(id)
-      if (prewarm && previous && !previous.prewarm) return null
+      if (prewarm && previous && !previous.prewarm && !previous.controller.signal.aborted) return null
       previous?.controller.abort()
       const request = { owner: event.sender.id, id: requestId, prewarm, controller: new AbortController() }
       this._markdownContextRequests.set(id, request)
@@ -1954,6 +2102,27 @@ export class SessionHost {
       bufferedOffset(physicalFileFor(event.sender, id), text, byteOffset))
     ipcMain.handle('mt::large-file::export-snapshot', async(event, id: string, edits: string) =>
       readBufferedExportSnapshot(await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits)), edits))
+    ipcMain.handle('mt::media::inspect-images', (event, pathname: string) => {
+      editorFor(event.sender)
+      return inspectImageStorage(pathname)
+    })
+    ipcMain.handle('mt::media::compact-image-source', async(event, id: string, src: string, occurrence: number) => {
+      const windowId = editorFor(event.sender).sessionStateId
+      const document = this._owner().getWindow(windowId)?.documents.find(item => item.id === id)
+      if (!document || typeof src !== 'string' || !/^data:image\//i.test(src) || !Number.isSafeInteger(occurrence) || occurrence < 0)
+        throw new Error('Invalid image source request')
+      const pathname = document.resource.kind === 'file' ? document.resource.location.path : undefined
+      const action = this._accessor.preferences.getItem<UserPreferences['imageInsertAction']>('imageInsertAction')
+      const format = await imageSourceFormat(pathname, imageInsertStorage[action], src, occurrence)
+      if (format === 'compact') return compactImageSource(src)
+      return null
+    })
+    ipcMain.handle('mt::media::copy-compact-image', (event, src: string) => {
+      editorFor(event.sender)
+      return copyCompactImage(src)
+    })
+    ipcMain.handle('mt::media::convert-images', (event, pathname: string, format: ImageStorage, hash: string) =>
+      this._convertDocumentImages(editorFor(event.sender).sessionStateId, pathname, format, hash))
     ipcMain.handle('mt::large-file::chat-snapshot', async(event, id: string, edits: string, maxBytes: number, options?: DocumentChatProjectionOptions) => {
       if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > maxDocumentChatMarkdownBytes) throw new Error('Invalid context budget')
       const source = await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits))
@@ -1963,6 +2132,17 @@ export class SessionHost {
       if (!Number.isSafeInteger(maxUnits) || maxUnits < 0 || maxUnits > maxDocumentChatMarkdownBytes) throw new Error('Invalid context range limit')
       const source = await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits))
       return copyLargeFileRange(source, edits, range, maxUnits)
+    })
+    ipcMain.handle('mt::large-file::refresh', async(event, id: string) => {
+      const windowId = editorFor(event.sender).sessionStateId
+      const { pathname, baseline } = physicalFileFor(event.sender, id)
+      const matches = await matchesLargeFileBaseline(pathname, baseline)
+      if (matches) return baseline.fileVersion
+      // A drawing autosave can beat the file watcher's stability delay. Reuse its clean-reload and conflict rules.
+      const current = () => this._watchedDocument(windowId, pathname)?.id === id
+      await this.observeWatchedFile(windowId, { type: 'change', change: { pathname } }, current)
+      const updated = physicalFileFor(event.sender, id)
+      return updated.baseline.fileVersion === baseline.fileVersion ? null : updated.baseline.fileVersion
     })
     ipcMain.handle('mt::large-file::reload', async(event, id: string, version: string) => {
       const windowId = editorFor(event.sender).sessionStateId

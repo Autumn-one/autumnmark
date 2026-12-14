@@ -11,7 +11,9 @@ import { useEditorStore } from '@/store/editor'
 import { t } from '../../i18n'
 import { popupContextMenu } from '../popupMenu'
 import { getFileLocationMenuItems } from '../fileLocation'
-import { batchMediaMenuItem } from '../batchMedia'
+import { batchMediaMenuItems } from '../batchMedia'
+import { documentConversionMenu } from '../documentMedia'
+import { isDrawingPath } from '@/util/drawingPaths'
 
 type MenuItemShape = {
   type?: string
@@ -66,6 +68,9 @@ export const showContextMenu = (event: ContextMenuClickEvent, tab: TabLike): voi
     { ...getCopyPath(), enabled }
   ].map((item) => wrapClick(item as MenuItemShape, tab.id))
 
-  const media = tab.pathname ? [{ ...batchMediaMenuItem({ pathname: tab.pathname }), enabled: !tab.readOnly && !tab.modeChanging }] : []
+  const media = tab.pathname && !isDrawingPath(tab.pathname) ? [
+    ...batchMediaMenuItems({ pathname: tab.pathname }, tab.readOnly || tab.modeChanging),
+    documentConversionMenu(tab.pathname, tab.readOnly || tab.modeChanging)
+  ] : []
   popupContextMenu([...items, ...media, ...getFileLocationMenuItems(tab)], { x: event.clientX, y: event.clientY })
 }

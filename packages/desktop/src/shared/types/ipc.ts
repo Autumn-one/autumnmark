@@ -7,6 +7,7 @@ import type { AppliedThemeHistory, ThemeVersionChange } from '../themeVersion'
 import type { ThemeCatalogSnapshot } from '../themeCatalog'
 import type { ThemeCollaborationCapture, ThemeCollaborationConnection, ThemeCollaborationFiles, ThemeCollaborationState } from '../themeCollaboration'
 import type { UserPreferences } from './preferences'
+import type { RipgrepCompletion, RipgrepTextResult } from '../ripgrep'
 /**
  * Cross-process IPC contract: invoke returns a Promise, send is fire-and-forget,
  * sync returns directly, and main events push payloads to renderer listeners.
@@ -32,6 +33,20 @@ export interface ClipboardImageWriteOptions {
 }
 
 export type ClipboardImageInput = string | { mime: string; data: Uint8Array } | null
+
+export type DiskImageRequest =
+  | { op: 'begin'; mime: string }
+  | { op: 'append'; id: string; bytes: Uint8Array }
+  | { op: 'finish' | 'cancel'; id: string }
+
+export type DiskImageReadRequest =
+  | { op: 'begin'; src: string }
+  | { op: 'next' | 'cancel'; id: string }
+
+export interface CompactImageSource {
+  text: string
+  truncated: boolean
+}
 
 export type PlantumlFetchResult =
   { ok: true; mime: string; data: Uint8Array } | { ok: false; error: string }
@@ -127,6 +142,17 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::read-heading-link-document': { args: [pathname: string, guessEncoding: boolean]; ret: string | null }
   'mt::media::read-document': { args: [pathname: string, guessEncoding: boolean, maxFileBytes?: number, options?: DocumentChatProjectionOptions]; ret: DocumentChatSnapshot & { hash: string } }
   'mt::media::list-documents': { args: [target: string, directory: boolean, excludes: string[], openPaths: string[]]; ret: { files: string[][]; issues: string[] } }
+  'mt::media::inspect-images': { args: [pathname: string]; ret: { compact: number; base64: number; hash: string } }
+  'mt::media::convert-images': { args: [pathname: string, format: 'compact' | 'base64', hash: string]; ret: 'saved' | 'changed' | 'unchanged' }
+  'mt::media::import-image': { args: [pathname: string]; ret: string }
+  'mt::media::stage-image': { args: [request: DiskImageRequest]; ret: string }
+  'mt::media::read-image': { args: [request: DiskImageReadRequest]; ret: { id: string; bytes: Uint8Array } | null }
+  'mt::media::resolve-image': { args: [src: string]; ret: string }
+  'mt::media::save-image': { args: [src: string, target: string, mode: 'file' | 'asset']; ret: string }
+  'mt::media::copy-image-base64': { args: [src: string]; ret: boolean }
+  'mt::media::compact-image-source': { args: [documentId: string, src: string, occurrence: number]; ret: CompactImageSource | null }
+  'mt::media::copy-compact-image': { args: [src: string]; ret: void }
+  'mt::media::write-image-copy': { args: [source: string, format: 'png' | 'jpeg' | 'webp', bytes: Uint8Array]; ret: string }
   'mt::media::update-document': { args: [pathname: string, guessEncoding: boolean, hash: string, edits: MarkdownEdit[], maxFileBytes?: number]; ret: 'saved' | 'changed' }
   'mt::project-remove-root': { args: [key: string]; ret: boolean }
   'mt::project-retry-root': { args: [key: string]; ret: boolean }
@@ -369,9 +395,9 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::pandoc-not-exists': [opts: Record<string, unknown>]
   'mt::print-service-clearup': []
   'mt::rg::cancelled': [payload: unknown]
-  'mt::rg::done': [payload: unknown]
+  'mt::rg::done': [payload: { searchId: string } & Partial<RipgrepCompletion>]
   'mt::rg::error': [payload: unknown]
-  'mt::rg::match': [payload: unknown]
+  'mt::rg::match': [payload: { searchId: string; payload: RipgrepTextResult | string }]
   'mt::rg::progress': [payload: unknown]
   'mt::screenshot-captured': [filePath: string]
   'mt::set-line-ending': [lineEnding: LineEnding]

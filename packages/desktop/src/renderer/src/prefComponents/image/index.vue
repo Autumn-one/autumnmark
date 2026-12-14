@@ -13,6 +13,7 @@
         <CurSelect
           id="setting-imageInsertAction"
           :description="preferenceLabel('imageInsertAction')"
+          :notes="shouldEmbedImages ? preferenceNotes('imageInsertAction') : ''"
           :value="imageInsertAction"
           :options="imageActions"
           :on-change="selectInsertAction"
@@ -29,7 +30,7 @@
 defineProps<{ embedded?: boolean }>()
 
 import { computed } from 'vue'
-import { preferenceDefinitions, preferenceLabel } from '../registry'
+import { preferenceDefinitions, preferenceLabel, preferenceNotes } from '../registry'
 import { useRoute, useRouter } from 'vue-router'
 import Compound from '../common/compound/index.vue'
 import { storeToRefs } from 'pinia'
@@ -52,7 +53,7 @@ const searchSection = computed(() => typeof route.query.setting === 'string'
 const preferenceStore = usePreferencesStore()
 window.electron.ipcRenderer.send('mt::ask-for-user-data')
 
-const { imageInsertAction } = storeToRefs(preferenceStore)
+const { imageInsertAction, shouldEmbedImages } = storeToRefs(preferenceStore)
 
 const imageActions = computed(() => getImageActions())
 const showFolderSettings = computed(() => imageInsertAction.value === 'folder' || imageInsertAction.value === 'path' || searchSection.value === 'imageFolder')

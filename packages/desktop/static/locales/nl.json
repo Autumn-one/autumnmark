@@ -464,7 +464,8 @@
     "invalidRegex": "Ongeldige reguliere expressie \"{pattern}\"",
     "regexMatchEmpty": "Reguliere expressie matcht lege tekenreeks \"{pattern}\"",
     "searchResultInfo": "{matchCount} resultaten in {fileCount} bestanden",
-    "searchLimited": "Zoeken beperkt tot eerste {count} resultaten"
+    "searchLimited": "Zoeken beperkt tot eerste {count} resultaten",
+    "resultsIncomplete": "De zoekresultaten zijn onvolledig. Sommige bestanden zijn gewijzigd, konden niet worden gelezen of overschrijden de zoeklimieten."
   },
   "sideBar": {
     "resize": "Zijbalkformaat wijzigen",
@@ -895,8 +896,10 @@
         "upload": "Uploaden naar cloud",
         "folder": "Kopiëren naar map",
         "path": "Absoluut pad gebruiken",
-        "embed": "In Markdown insluiten (Base64)"
+        "embed": "In Markdown insluiten (Base64)",
+        "compact": "Compact insluiten (AutumnMark)"
       },
+      "embedNote": "Bij compact insluiten gebruikt AutumnMark een eigen bestandsindeling zonder kwaliteitsverlies. Kies Base64 om afbeeldingen in andere editors te bekijken.",
       "folderSetting": {
         "title": "Mapinstelling",
         "globalFolder": "Globale afbeeldingsmap",
@@ -1436,6 +1439,22 @@
     "toEmbedded": "Video insluiten in Markdown",
     "copy": "Videobestand kopiëren"
   },
+  "mediaConversion": {
+    "convert": "Documentmedia converteren",
+    "base64": "Converteren naar Base64",
+    "compact": "Ingesloten afbeeldingen naar compact formaat converteren",
+    "pending": "De ingesloten afbeeldingen in {files} Markdown-bestanden worden geconverteerd. De oorspronkelijke bestanden worden opgeslagen in {encoding}. Afbeeldingslinks en video’s blijven ongewijzigd.",
+    "confirm": "Afbeeldingen converteren ({count})",
+    "empty": "Er zijn geen ingesloten afbeeldingen om te converteren.",
+    "unsaved": "Sla je wijzigingen op voordat je dit document converteert.",
+    "images": "Afbeeldingen converteren naar",
+    "imageTarget": "Afbeeldingen converteren naar {format}",
+    "imagesDone": "Geconverteerde afbeeldingen: {count}",
+    "insert": "Origineel in huidig document insluiten",
+    "copyBase64": "Base64-gegevens-URL kopiëren",
+    "created": "Geconverteerd bestand aangemaakt",
+    "protectedImage": "Het origineel is behouden om animatie, vectorgegevens of meerdere frames te bewaren."
+  },
   "batchMedia": {
     "title": "Afbeeldingen en video's in bulk insluiten",
     "images": "Afbeeldingen ({count})",
@@ -1472,6 +1491,8 @@
     "pasteFailed": "Originele links behouden voor {failed} van {total} afbeeldingen",
     "preview": "Afbeeldingsvoorbeeld",
     "source": "Ingesloten bron",
+      "loadingSource": "Afbeeldingsbron laden…",
+      "partialSource": "Alleen het begin van de AM3-bron wordt getoond. Kies Kopiëren voor de volledige bron.",
     "replace": "Afbeelding vervangen",
     "copyAs": "Kopiëren als",
     "jpeg": "JPEG-afbeelding",

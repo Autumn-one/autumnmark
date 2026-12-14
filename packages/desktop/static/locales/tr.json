@@ -464,7 +464,8 @@
     "invalidRegex": "Geçersiz düzenli ifade \"{pattern}\"",
     "regexMatchEmpty": "Düzenli ifade boş dizeyle eşleşiyor \"{pattern}\"",
     "searchResultInfo": "{fileCount} dosyada {matchCount} eşleşme",
-    "searchLimited": "Arama ilk {count} sonuçla sınırlandırıldı"
+    "searchLimited": "Arama ilk {count} sonuçla sınırlandırıldı",
+    "resultsIncomplete": "Arama sonuçları eksik. Bazı dosyalar değişti, okunamadı veya arama sınırlarını aştı."
   },
   "sideBar": {
     "resize": "Kenar çubuğunu yeniden boyutlandır",
@@ -895,8 +896,10 @@
         "upload": "Buluta yükle",
         "folder": "Klasöre kopyala",
         "path": "Mutlak yolu kullan",
-        "embed": "Markdown içine göm (Base64)"
+        "embed": "Markdown içine göm (Base64)",
+        "compact": "Kompakt göm (AutumnMark)"
       },
+      "embedNote": "Kompakt gömme, görselleri AutumnMark’a özgü kayıpsız biçimde kaydeder. Görselleri diğer düzenleyicilerde görüntülemek için Base64’ü seçin.",
       "folderSetting": {
         "title": "Klasör Ayarı",
         "globalFolder": "Genel görsel klasörü",
@@ -1436,6 +1439,22 @@
     "toEmbedded": "Videoyu Markdown içine göm",
     "copy": "Video dosyasını kopyala"
   },
+  "mediaConversion": {
+    "convert": "Belge medyasını dönüştür",
+    "base64": "Base64’e dönüştür",
+    "compact": "Gömülü görüntüleri kompakt biçime dönüştür",
+    "pending": "{files} Markdown dosyasındaki gömülü görüntüler dönüştürülecek ve özgün dosyalar {encoding} kodlamasıyla kaydedilecek. Görüntü bağlantıları ve videolar değişmeyecek.",
+    "confirm": "Görüntüleri dönüştür ({count})",
+    "empty": "Dönüştürülecek gömülü görüntü yok.",
+    "unsaved": "Bu belgeyi dönüştürmeden önce değişikliklerinizi kaydedin.",
+    "images": "Görüntüleri dönüştür",
+    "imageTarget": "Görüntüleri {format} biçimine dönüştür",
+    "imagesDone": "Dönüştürülen görüntü: {count}",
+    "insert": "Özgün görüntüyü etkin belgeye göm",
+    "copyBase64": "Base64 veri URL’sini kopyala",
+    "created": "Dönüştürülen dosya oluşturuldu",
+    "protectedImage": "Animasyonu, vektör içeriğini veya birden fazla kareyi korumak için özgün görüntü saklandı."
+  },
   "batchMedia": {
     "title": "Resimleri ve videoları topluca göm",
     "images": "Resimler ({count})",
@@ -1472,6 +1491,8 @@
     "pasteFailed": "{total} görselden {failed} tanesi için özgün bağlantılar korundu",
     "preview": "Görüntü önizlemesi",
     "source": "Gömülü kaynak",
+      "loadingSource": "Görsel kaynağı yükleniyor…",
+      "partialSource": "AM3 kaynağının yalnızca başı gösteriliyor. Tamamını kopyalamak için Kopyala’yı seçin.",
     "replace": "Görüntüyü değiştir",
     "copyAs": "Farklı kopyala",
     "jpeg": "JPEG görüntüsü",

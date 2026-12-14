@@ -11,15 +11,22 @@ import {
   getShowInFolder
 } from './menuItems'
 import { t } from '../../i18n'
-import { batchMediaMenuItem } from '../batchMedia'
+import { batchMediaMenuItems } from '../batchMedia'
+import { mimeFromImagePath } from '@shared/embeddedImage'
 import type { TreeFileNode, TreeFolderNode } from '@/components/sideBar/types'
 import { popupContextMenu, type ContextMenuItem } from '../popupMenu'
 
-export const showContextMenu = (
+export const showContextMenu = async(
   event: { clientX: number; clientY: number },
   hasPathCache: boolean,
   target: TreeFileNode | TreeFolderNode
-): void => {
+): Promise<void> => {
+  const conversions: ContextMenuItem[] = target.isDirectory || target.isMarkdown ? batchMediaMenuItems(target) : []
+  if (!target.isDirectory && (target.isMarkdown || mimeFromImagePath(target.pathname))) {
+    const { documentConversionMenu, imageFileMenu } = await import('../documentMedia')
+    if (target.isMarkdown) conversions.push(documentConversionMenu(target.pathname))
+    else conversions.push(...imageFileMenu(target.pathname))
+  }
   const contextItems: ContextMenuItem[] = [
     getNewFile(),
     getNewDirectory(),
@@ -31,7 +38,7 @@ export const showContextMenu = (
     getRENAME(),
     getDELETE(),
     SEPARATOR,
-    ...(target.isDirectory || target.isMarkdown ? [batchMediaMenuItem(target), SEPARATOR] : []),
+    ...(conversions.length ? [...conversions, SEPARATOR] : []),
     getCopyPath(),
     getShowInFolder()
   ]
@@ -60,7 +67,7 @@ export const showRootContextMenu = (
 ): void => {
   const paste = getPASTE()
   const items: ContextMenuItem[] = ready
-    ? [getNewFile(), getNewDirectory(), { ...paste, enabled: hasClipboard }, SEPARATOR, batchMediaMenuItem(folder), SEPARATOR]
+    ? [getNewFile(), getNewDirectory(), { ...paste, enabled: hasClipboard }, SEPARATOR, ...batchMediaMenuItems(folder), SEPARATOR]
     : [{ label: t('sideBar.tree.retryFolder'), click: retry }, SEPARATOR]
   items.push(getCopyPath(), getShowInFolder(), SEPARATOR, { label: t('sideBar.tree.removeFolder'), click: remove })
   popupContextMenu(items.map(item => {

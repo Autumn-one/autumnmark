@@ -565,7 +565,8 @@
     "invalidRegex": "无效的正则表达式 \"{pattern}\"",
     "regexMatchEmpty": "正则表达式 \"{pattern}\" 匹配到了空字符串",
     "searchResultInfo": "在 {fileCount} 个文件中找到 {matchCount} 个匹配项",
-    "searchLimited": "仅搜索前 {count} 个结果"
+    "searchLimited": "仅搜索前 {count} 个结果",
+    "resultsIncomplete": "搜索结果不完整：部分文件已变更、无法读取或超出搜索限制。"
   },
   "sideBar": {
     "resize": "调整侧边栏宽度",
@@ -996,8 +997,10 @@
         "upload": "上传到云端",
         "folder": "复制到文件夹",
         "path": "使用绝对路径",
-        "embed": "嵌入 Markdown（Base64）"
+        "embed": "嵌入 Markdown（Base64）",
+        "compact": "紧凑内嵌（AutumnMark）"
       },
+      "embedNote": "紧凑内嵌会在保存时使用 AutumnMark 专用的无损格式。如果还要在其他编辑器中查看图片，请选择 Base64。",
       "folderSetting": {
         "title": "文件夹设置",
         "globalFolder": "全局图片文件夹",
@@ -1481,6 +1484,22 @@
     "toEmbedded": "转换为内嵌视频",
     "copy": "复制视频文件"
   },
+  "mediaConversion": {
+    "convert": "转换文档媒体",
+    "base64": "转换为 Base64",
+    "compact": "转换为紧凑内嵌图片",
+    "pending": "将转换 {files} 个 Markdown 文件中的内嵌图片，并以 {encoding} 编码直接保存到原文件。图片链接和视频保持不变。",
+    "confirm": "转换 {count} 张图片",
+    "empty": "没有需要转换的内嵌图片。",
+    "unsaved": "文档有未保存的更改，请先保存再转换。",
+    "images": "转换图片格式",
+    "imageTarget": "将图片转换为 {format}",
+    "imagesDone": "已转换 {count} 张图片",
+    "insert": "原样内嵌到当前文档",
+    "copyBase64": "复制 Base64 数据地址",
+    "created": "已生成转换后的文件",
+    "protectedImage": "已保留原图，以免丢失动画、矢量或多帧内容。"
+  },
   "batchMedia": {
     "title": "批量内嵌图片和视频",
     "images": "图片（{count}）",
@@ -1517,6 +1536,8 @@
     "pasteFailed": "{total} 张图片中有 {failed} 张未能内嵌，已保留原链接",
     "preview": "图片预览",
     "source": "内嵌源码",
+      "loadingSource": "正在加载图片源码…",
+      "partialSource": "这里只显示 AM3 源码的开头。点击“复制”可复制完整源码。",
     "replace": "替换图片",
     "copyAs": "复制为",
     "jpeg": "JPG 图片",

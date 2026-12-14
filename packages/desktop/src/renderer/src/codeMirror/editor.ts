@@ -46,7 +46,8 @@ export interface EditorOptions {
   lineWiseCopyCut?: boolean
 }
 
-const changeOrigin = Annotation.define<string>()
+export const changeOrigin = Annotation.define<string>()
+export const SEARCH_REPLACE_ORIGIN = 'search-replace'
 const setWidgets = StateEffect.define<DecorationSet>()
 const widgets = StateField.define({
   create: () => Decoration.none,
@@ -120,7 +121,7 @@ class InlineWidget extends WidgetType {
   override ignoreEvent() { return !this.handleMouseEvents }
 }
 
-interface MarkerOptions { replacedWith?: HTMLElement; atomic?: boolean; handleMouseEvents?: boolean }
+interface MarkerOptions { replacedWith?: HTMLElement; atomic?: boolean; handleMouseEvents?: boolean; protectSearch?: boolean }
 
 export class TextMarker {
   constructor(

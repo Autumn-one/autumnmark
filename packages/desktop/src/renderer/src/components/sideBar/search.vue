@@ -24,7 +24,9 @@
           class="search-input"
           :placeholder="t('sideBar.search.searchInFolders')"
           @keydown="handleSearchKeydown"
-          @keyup="handleSearchKeyup"
+          @input="handleSearchInput"
+          @compositionstart="startComposition"
+          @compositionend="finishComposition"
         >
         <div class="controls">
           <icon-tooltip :content="t('search.caseSensitive')">
@@ -116,9 +118,10 @@
       class="search-result"
     >
       <search-result-item
-        v-for="(item, index) of searchResult"
-        :key="index"
+        v-for="item of searchResult"
+        :key="item.filePath"
         :search-result="item"
+        @select="openMatch(item.filePath, $event)"
       />
     </div>
     <div
@@ -154,7 +157,7 @@ import { Back as BackIcon, VideoPause } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import EmptyStateButton from '@/components/emptyStateButton.vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
-import type { SearchResult } from './types'
+import type { SearchMatch, SearchResult } from './types'
 
 const emit = defineEmits<{ back: [restoreFocus?: boolean] }>()
 
@@ -181,6 +184,8 @@ const { showSideBar } = storeToRefs(layoutStore)
 const { currentFile } = storeToRefs(editorStore)
 const { roots, availableRoots } = storeToRefs(projectStore)
 let searchSequence = 0
+let searchInputTimer: ReturnType<typeof setTimeout> | undefined
+const composing = ref(false)
 const {
   searchExclusions,
   searchMaxFileSize,
@@ -190,6 +195,32 @@ const {
 } = storeToRefs(preferencesStore)
 
 const searchMatches = computed(() => currentFile.value?.searchMatches)
+
+let pendingMatch: { pathname: string; range: SearchMatch['range'] } | undefined
+
+function revealMatch() {
+  const file = currentFile.value
+  const match = pendingMatch
+  if (!file || !match || !window.fileUtils.isSamePathSync(file.pathname, match.pathname)) return
+  pendingMatch = undefined
+  bus.emit('reveal-folder-match', { id: file.id, range: match.range })
+}
+
+function openMatch(pathname: string, range: SearchMatch['range']) {
+  pendingMatch = { pathname, range }
+  const tab = editorStore.tabs.find(file => window.fileUtils.isSamePathSync(file.pathname, pathname))
+  if (tab) {
+    editorStore.CANCEL_PENDING_SIDEBAR_OPEN()
+    if (currentFile.value?.id === tab.id) revealMatch()
+    else editorStore.UPDATE_CURRENT_FILE(tab)
+  } else {
+    const requestId = editorStore.BEGIN_SIDEBAR_OPEN(pathname, false)
+    if (requestId !== null) window.electron.ipcRenderer.send('mt::open-file', pathname, { requestId, preview: false })
+  }
+}
+
+// Cold opens complete through the session store after the menu request returns.
+watch(currentFile, revealMatch, { flush: 'post' })
 
 const searchResultInfo = computed(() => {
   const fileCount = searchResult.value.length
@@ -217,11 +248,35 @@ const handleSearchKeydown = (event: KeyboardEvent): void => {
   emit('back', false)
 }
 
-const handleSearchKeyup = (event: KeyboardEvent): void => {
-  if (event.key !== 'Escape') search()
+const scheduleSearch = (): void => {
+  clearTimeout(searchInputTimer)
+  searchSequence++
+  searcherCancelCallback?.()
+  searcherRunning.value = true
+  searchInputTimer = setTimeout(search, 180)
+}
+
+const handleSearchInput = (event: Event): void => {
+  if (composing.value || (event as InputEvent).isComposing) return
+  scheduleSearch()
+}
+
+const finishComposition = (): void => {
+  composing.value = false
+  scheduleSearch()
+}
+
+const startComposition = (): void => {
+  composing.value = true
+  clearTimeout(searchInputTimer)
+  searchSequence++
+  searcherCancelCallback?.()
+  searcherRunning.value = false
 }
 
 const search = (): void => {
+  clearTimeout(searchInputTimer)
+  searchInputTimer = undefined
   const sequence = ++searchSequence
   searcherCancelCallback?.()
   const directories = availableRoots.value.map(root => root.pathname)
@@ -250,12 +305,12 @@ const search = (): void => {
       const result = res as SearchResult
       if (!newSearchResult.some(item => window.fileUtils.isSamePathSync(item.filePath, result.filePath))) newSearchResult.push(result)
     },
-    didSearchPaths: (numPathsFound: unknown) => {
-      if (sequence === searchSequence && !canceled && typeof numPathsFound === 'number' && numPathsFound > 100) {
-        canceled = true
-        cancellable.cancel()
-        searchErrorString.value = t('search.searchLimited', { count: 100 })
+    didComplete: status => {
+      if (sequence !== searchSequence || canceled) return
+      for (let index = newSearchResult.length - 1; index >= 0; index--) {
+        if (status.invalidatedPaths?.includes(newSearchResult[index].filePath)) newSearchResult.splice(index, 1)
       }
+      if (status.limited) searchErrorString.value = t('search.resultsIncomplete')
     },
 
     isCaseSensitive: isCaseSensitive.value,
@@ -351,7 +406,11 @@ const stopShowSearchCancelAreaTimer = (): void => {
 }
 
 const cancelSearcher = (): void => {
+  clearTimeout(searchInputTimer)
+  searchInputTimer = undefined
   searcherCancelCallback?.()
+  searcherRunning.value = false
+  stopShowSearchCancelAreaTimer()
 }
 
 watch(() => roots.value.map(root => `${root.key}:${root.status}`).join('|'), () => search())
@@ -369,6 +428,7 @@ onMounted(() => {
   bus.on('findInFolder', handleFindInFolder)
 })
 onUnmounted(() => {
+  clearTimeout(searchInputTimer)
   searchSequence++
   bus.off('findInFolder', handleFindInFolder)
   cancelSearcher()

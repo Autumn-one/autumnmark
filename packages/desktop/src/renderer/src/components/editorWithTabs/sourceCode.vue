@@ -11,7 +11,7 @@
     @keydown.capture="handleSourceKeydown"
     @beforeinput.capture="emit('largeFileBeforeInput', $event)"
     @pointerdown.capture="emit('largeFilePointerDown', $event)"
-    @wheel.capture.passive="emit('largeFileScrollInteraction')"
+    @wheel.capture.passive="handleSourceWheel"
     @compositionstart.capture="recordComposition(true)"
     @compositionend.capture="recordComposition(false, $event.data)"
     @compositionend="sourceQuickInsert?.compositionEnd($event.data)"
@@ -51,7 +51,7 @@ import codeMirror, { setCursorAtFirstLine, setTextDirection } from '../../codeMi
 import { embeddedImageDestination, findPastedImageSources, getClipboardImageFile, imageDocumentMarkdown, standaloneImageSource, imageToMarkdown } from '@muyajs/core'
 import type { IEmbeddedImageEdit } from '@muyajs/core'
 import { installEmbeddedImages } from '../../codeMirror/embeddedImages'
-import { embedImage, readClipboardImage } from '@/util/embedImage'
+import { embedTransferredImage, readClipboardImage } from '@/util/embedImage'
 import { readPasteText } from '@/services/documentWarning'
 import { embedDocumentImages } from '@/services/pastedImages'
 import { videoFromTransfer } from '@muyajs/core'
@@ -93,7 +93,7 @@ const emit = defineEmits<{
   largeFilePointerDown: [event: PointerEvent]
   largeFileSelectAll: []
   largeFileComposition: [composing: boolean, text?: string]
-  largeFileScrollInteraction: []
+  largeFileWheel: [event: WheelEvent, pane: HTMLElement, previous: number]
   largeFileUndo: [redo: boolean]
 }>()
 const props = defineProps<{
@@ -201,9 +201,9 @@ function runFormatToolbarAction(action: ToolbarAction): void {
   if (cm) sourceToolbar.apply(cm, sourceToolbarOptions.value, formattingBounds(), action)
 }
 
-function transferredImage(data: DataTransfer | null): File | string | null | undefined {
+function transferredImage(data: DataTransfer | null, bitmap: File | null): File | string | null | undefined {
   if (!data) return
-  return standaloneImageSource(data.getData('text/html'), data.getData('text/uri-list') || data.getData('text/plain')) ?? getClipboardImageFile(data)
+  return standaloneImageSource(data.getData('text/html'), data.getData('text/uri-list') || data.getData('text/plain')) ?? bitmap
 }
 
 async function insertMarkup(load: () => Promise<string>, position?: CodeMirror.Position, errorKey = 'embeddedImage.invalid') {
@@ -228,13 +228,18 @@ async function insertMarkup(load: () => Promise<string>, position?: CodeMirror.P
   }
 }
 
-function insertEmbeddedImage(image: File | string, position?: CodeMirror.Position) {
+function insertEmbeddedImage(image: File | string, position?: CodeMirror.Position, fallbackBitmap?: File) {
   const path = currentTab.value?.pathname
   return insertMarkup(async() => {
-    const src = await embedImage(image, path)
+    const src = await embedTransferredImage(image, path, fallbackBitmap)
     const alt = typeof image === 'string' ? '' : image.name.replace(/[\\[\]]/g, '\\$&')
     return imageToMarkdown({ src, alt })
   }, position)
+}
+
+function insertSidebarImage(src: unknown) {
+  if (sourceCode.value && typeof src === 'string' && currentTab.value && !currentTab.value.readOnly)
+    void insertMarkup(async() => imageToMarkdown({ src, alt: '' }))
 }
 
 function insertVideo(input: File | string | Promise<string>, position?: CodeMirror.Position) {
@@ -324,44 +329,47 @@ function pasteEmbeddedImage(event: ClipboardEvent) {
     void insertVideo(video)
     return
   }
-  if (preferencesStore.imageInsertAction !== 'embed') return
+  if (!preferencesStore.shouldEmbedImages) return
   const transfer = event.clipboardData
+  const bitmap = getClipboardImageFile(transfer)
   const markdown = transfer && imageDocumentMarkdown(transfer.getData('text/plain'), transfer.getData('text/html'),
-    getClipboardImageFile(transfer), preferencesStore.bulletListMarker)
+    bitmap, preferencesStore.bulletListMarker)
   if (markdown) {
     event.preventDefault()
     event.stopPropagation()
     void pasteImageDocument(markdown)
     return
   }
-  const image = transferredImage(event.clipboardData)
+  const image = transferredImage(transfer, bitmap)
   if (!image) return
   event.preventDefault()
   event.stopPropagation()
-  void insertEmbeddedImage(image)
+  void insertEmbeddedImage(image, undefined, bitmap ?? undefined)
 }
 
 function dropEmbeddedImage(event: DragEvent) {
   if (!editor.value) return
   const video = videoFromTransfer(event.dataTransfer)
-  const image = preferencesStore.imageInsertAction === 'embed' ? transferredImage(event.dataTransfer) : null
+  const bitmap = preferencesStore.shouldEmbedImages ? getClipboardImageFile(event.dataTransfer) : null
+  const image = preferencesStore.shouldEmbedImages ? transferredImage(event.dataTransfer, bitmap) : null
   if (!video && !image) return
   event.preventDefault()
   event.stopPropagation()
   const position = editor.value.coordsChar({ left: event.clientX, top: event.clientY }, 'window')
   if (video) void insertVideo(video, position)
-  else if (image) void insertEmbeddedImage(image, position)
+  else if (image) void insertEmbeddedImage(image, position, bitmap ?? undefined)
 }
 
-function readMarkdown(id: string): string | undefined {
-  if (tabId.value === id && !currentTab.value?.readOnly &&
-      (!usesMarkdownViewport(currentTab.value) || currentTab.value?.bufferedViewportPartial === false))
+const viewportRevision = () => loadedLargeFile?.viewportRevision
+
+function readMarkdown(id: string, revision?: number): string | undefined {
+  if (tabId.value === id && !sourceReadOnly() && revision === viewportRevision())
     return editor.value?.getValue()
 }
 
-const editMarkdown: EditMarkdown = (id, prepare) => {
+const editMarkdown: EditMarkdown = (id, prepare, options) => {
   const cm = editor.value
-  const markdown = readMarkdown(id)
+  const markdown = readMarkdown(id, options?.viewportRevision)
   if (!cm || markdown === undefined) throw new Error(t('batchMedia.changed'))
   const edits = prepare(markdown)
   cm.operation(() => {
@@ -374,7 +382,7 @@ const editMarkdown: EditMarkdown = (id, prepare) => {
 
 function drawingInsertion(id: string) {
   const cm = editor.value
-  const markdown = readMarkdown(id)
+  const markdown = readMarkdown(id, viewportRevision())
   if (cm && markdown !== undefined) return drawingInsertionAt(markdown, cm.indexFromPos(cm.getCursor()))
 }
 
@@ -414,6 +422,9 @@ function getScrollView(id: string): SourceScrollView | undefined {
     container,
     editor: cm,
     virtual: virtualSource.value,
+    reportPosition() {
+      if (loadedLargeFile) handleCodeMirrorScroll()
+    },
     subscribeToCaretClicks(notify) {
       const listener = { id, notify }
       caretClickListener = listener
@@ -496,7 +507,7 @@ function stopEndFollow(): void {
 
 defineExpose({
   sourceSearch,
-  drawingInsertion, editMarkdown, getScrollView, getSourceScroller, getBufferedPointerOffset, readMarkdown, selectBufferedRange,
+  drawingInsertion, editMarkdown, getScrollView, getSourceScroller, getBufferedPointerOffset, readMarkdown, viewportRevision, selectBufferedRange,
   getBufferedSourceAnchor, stopEndFollow, focusBufferedWindow, formatToolbarState, runFormatToolbarAction
 })
 
@@ -522,7 +533,7 @@ const showContextMenu = (event: MouseEvent): void => {
         const text = await readPasteText()
         if (text === null) return
         if (editor.value !== cm || tabId.value !== tab.id || viewDestroyed.value) return
-        if (preferencesStore.imageInsertAction === 'embed' && /!\[|<img\b/i.test(text)) {
+        if (preferencesStore.shouldEmbedImages && /!\[|<img\b/i.test(text)) {
           await pasteImageDocument(text)
           return
         }
@@ -532,7 +543,7 @@ const showContextMenu = (event: MouseEvent): void => {
           await insertVideo(video)
           return
         }
-        if (preferencesStore.imageInsertAction === 'embed') {
+        if (preferencesStore.shouldEmbedImages) {
           const image = await readClipboardImage().catch(() => undefined)
           if (editor.value !== cm || tabId.value !== tab.id || viewDestroyed.value) return
           if (image) {
@@ -949,6 +960,7 @@ const saveContent = (cm: CodeMirror.Editor) => {
 
 let headingMarkdown: string | undefined
 let outline: ReturnType<typeof getMarkdownOutline> | undefined
+let scrollOutlineTimer: ReturnType<typeof setTimeout> | undefined
 let outlineDocument: string | null = null
 let outlinePartial: boolean | undefined
 let pendingOutline: { markdown: string; partial: boolean } | undefined
@@ -956,6 +968,7 @@ const outlineParser = new MarkdownParserWorker()
 const sourceHeadingSlug = (anchor: string) => `source-${anchor}`
 
 function refreshOutline(cm: CodeMirror.Editor, immediate = false) {
+  clearTimeout(scrollOutlineTimer)
   const markdown = cm.getValue()
   const id = tabId.value
   const partial = !!currentTab.value?.bufferedViewportPartial
@@ -1078,6 +1091,11 @@ const handleScroll = (): void => {
   documentViewChanged()
 }
 
+function handleSourceWheel(event: WheelEvent) {
+  const pane = getSourceScroller()
+  if (pane && loadedLargeFile) emit('largeFileWheel', event, pane, previousLargeFileTop)
+}
+
 const handleCodeMirrorScroll = (): void => {
   if (virtualSource.value) handleScroll()
   const cm = editor.value
@@ -1087,16 +1105,20 @@ const handleCodeMirrorScroll = (): void => {
   const info = cm.getScrollInfo()
   if (appliedLargeFileTop !== undefined && Math.abs(info.top - appliedLargeFileTop) < 1) return
   appliedLargeFileTop = undefined
+  if (info.top === previousLargeFileTop) return
+  const distance = Math.abs(info.top - previousLargeFileTop)
   const direction = Math.sign(info.top - previousLargeFileTop)
   previousLargeFileTop = info.top
   const top = scroller.getBoundingClientRect().top + scroller.clientTop
+  // A fast preview can traverse the usual margin in one tick before the source sees its next scroll.
+  const margin = Math.max(info.clientHeight * 1.5, Math.min(info.clientHeight * 3.5, distance * 1.15))
   emit('largeFileScroll', {
     revision: view.revision,
-    direction,
+    direction, distance,
     ...sourceAnchorAtTop(cm, top),
     atEnd: info.top + info.clientHeight >= info.height - 1,
-    nearStart: direction < 0 && info.top < info.clientHeight * 1.5,
-    nearEnd: direction > 0 && info.top + info.clientHeight * 2.5 > info.height
+    nearStart: direction < 0 && info.top < margin,
+    nearEnd: direction > 0 && info.top + info.clientHeight + margin > info.height
   })
 }
 
@@ -1117,6 +1139,13 @@ function restoreLargeFileScroll(cm: CodeMirror.Editor, view: LargeFileSourceWind
     cm.positionWindow(view.offset, view.inset)
     appliedLargeFileTop = cm.getScrollInfo().top
     previousLargeFileTop = appliedLargeFileTop
+    const pane = cm.getScrollerElement()
+    view.finishScroll?.(pane)
+    if (Math.abs(pane.scrollTop - appliedLargeFileTop) > 1) {
+      // The carried wheel motion can cross CodeMirror's rendered margin before its next scroll event.
+      cm.refresh()
+      cm.lineAtHeight(pane.scrollTop, 'local')
+    }
     return
   }
   // A document swap resets CodeMirror's line heights and padding until its next measurement.
@@ -1158,7 +1187,13 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
     applyingDiskText = false
   }
   updateSelectionWordCount(cm)
-  refreshOutline(cm)
+  if (view.scrolling && currentTab.value?.bufferedViewportPartial) {
+    clearTimeout(scrollOutlineTimer)
+    pendingOutline = undefined
+    scrollOutlineTimer = setTimeout(() => {
+      if (loadedLargeFile === view && view.documentId === currentTab.value?.id && editor.value === cm) refreshOutline(cm)
+    }, 120)
+  } else refreshOutline(cm)
 }
 
 watch(() => props.largeFileWindow, applyLargeFileWindow, { flush: 'post' })
@@ -1247,6 +1282,7 @@ onMounted(() => {
   bus.on('undo', handleUndo)
   bus.on('redo', handleRedo)
   bus.on('format', handleVideoFormat)
+  bus.on('insert-image', insertSidebarImage)
   bus.on('image-action', handleImageAction)
   bus.on('scroll-to-header', handleScrollToHeader)
   bus.on('begin-outline-move', beginOutlineMove)
@@ -1293,7 +1329,7 @@ onMounted(() => {
       setSourceViewport(true)
       cm.scrollTo(null, top)
     }
-    refreshOutline(cm)
+    if (!applyingDiskText || !loadedLargeFile) refreshOutline(cm)
     if (!applyingDiskText) {
       saveContent(cm)
       sourceQuickInsert?.update(changes)
@@ -1341,6 +1377,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  clearTimeout(scrollOutlineTimer)
   stopEndFollow()
   sourceSearch.value?.destroy()
   sourceQuickInsert?.destroy()
@@ -1372,6 +1409,7 @@ onBeforeUnmount(() => {
   bus.off('undo', handleUndo)
   bus.off('redo', handleRedo)
   bus.off('format', handleVideoFormat)
+  bus.off('insert-image', insertSidebarImage)
   bus.off('image-action', handleImageAction)
   editorStore.SET_SELECTION_WORD_COUNT(null)
   lastSelectionKey = ''
@@ -1425,6 +1463,13 @@ onBeforeUnmount(() => {
 .source-code .CodeMirror-gutters {
   border-right: none;
   background-color: transparent;
+}
+.source-code .media-search-match {
+  outline: 2px solid var(--highlightColor);
+  outline-offset: 2px;
+}
+.source-code .media-search-active {
+  outline: 3px solid var(--themeColor);
 }
 .source-code .cm-searchMatch {
   background-color: var(--selectionColor);

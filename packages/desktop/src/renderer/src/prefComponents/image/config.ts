@@ -1,7 +1,8 @@
 import { t } from '../../i18n'
+import type { ImageInsertAction } from '@/store/preferences'
 import type { PrefSelectOption } from '../common/types'
 
-export const getImageActions = (): PrefSelectOption<string>[] => [
+export const getImageActions = (): PrefSelectOption<ImageInsertAction>[] => [
   {
     label: t('preferences.image.actions.upload'),
     value: 'upload'
@@ -17,5 +18,9 @@ export const getImageActions = (): PrefSelectOption<string>[] => [
   {
     label: t('preferences.image.actions.embed'),
     value: 'embed'
+  },
+  {
+    label: t('preferences.image.actions.compact'),
+    value: 'compact'
   }
 ]

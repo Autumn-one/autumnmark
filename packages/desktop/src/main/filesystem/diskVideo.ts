@@ -5,7 +5,7 @@ import { link, mkdir, open, readdir, readFile, rename, rm, stat } from 'node:fs/
 import { join } from 'node:path'
 import iconv from 'iconv-lite'
 import log from 'electron-log'
-import { diskVideoDirectory, diskVideoFilename, diskVideoHeader, diskVideoReferences } from '@shared/diskVideo'
+import { diskVideoDirectory, diskVideoFilename, diskVideoHeader, diskVideoReferences, diskVideoThreshold } from '@shared/diskVideo'
 import { videoMime } from '@shared/embeddedImage'
 
 const chunkSize = 768 * 1024
@@ -83,6 +83,18 @@ async function stageVideo(mime: string) {
   }
 }
 
+export async function cacheVideo(input: AsyncIterable<Buffer>, mime: string, expected: number) {
+  const video = await stageVideo(mime)
+  try {
+    for await (const bytes of input) await video.append(bytes)
+    const { size, marker } = await video.finish()
+    if (size !== expected) throw new Error('Embedded video size mismatch')
+    return 'data:' + mime + ';am-size=' + size + ';base64,' + marker
+  } finally {
+    await video.dispose()
+  }
+}
+
 export async function importDiskVideo(pathname: string) {
   const mime = videoMime(pathname)
   if (!mime) throw new Error('Unsupported video file')
@@ -106,7 +118,46 @@ const views = ['latin1', 'utf16le', 'utf16be', 'utf32le', 'utf32be'].map(encodin
 }))
 const headerLookahead = 512
 
-export async function readVideoMarkdown(pathname: string) {
+export class VideoDocumentTextLimit extends Error {}
+
+function containsVideoHeader(bytes: Buffer) {
+  for (const view of views) {
+    let at = bytes.indexOf(view.prefix)
+    while (at >= 0) {
+      if (diskVideoHeader.test(iconv.decode(bytes.subarray(at, at + headerLookahead), view.encoding))) return true
+      at = bytes.indexOf(view.prefix, at + view.prefix.length)
+    }
+  }
+  return false
+}
+
+export async function hasSizedVideo(pathname: string, size: number) {
+  if (size < diskVideoThreshold) return false
+  const file = await open(pathname, 'r')
+  try {
+    const sample = Buffer.alloc(4096)
+    await file.read(sample, 0, sample.length, 0)
+    if (containsVideoHeader(sample)) return true
+    // Every streamed video spans at least 4/3 of the sampling interval, even in a single-byte encoding.
+    let candidate = false
+    for (let at = diskVideoThreshold / 2; at < size && !candidate; at += diskVideoThreshold) {
+      const { bytesRead } = await file.read(sample, 0, sample.length, at)
+      candidate = views.some(view => /[a-z\d+/]{256}/i.test(iconv.decode(sample.subarray(0, bytesRead), view.encoding)))
+    }
+    if (!candidate) return false
+    let tail = Buffer.alloc(0)
+    for await (const bytes of file.createReadStream({ start: 0, autoClose: false, highWaterMark: chunkSize })) {
+      const block = Buffer.concat([tail, bytes])
+      if (containsVideoHeader(block)) return true
+      tail = Buffer.from(block.subarray(-headerLookahead))
+    }
+    return false
+  } finally {
+    await file.close()
+  }
+}
+
+export async function readVideoMarkdown(pathname: string, maxTextBytes = Infinity) {
   const hash = createHash('sha256')
   const parts: Buffer[] = []
   let tail = Buffer.alloc(0)
@@ -118,6 +169,12 @@ export async function readVideoMarkdown(pathname: string) {
   } | undefined
   let sizeBytes = 0
   let wideEncoding: string | undefined
+  let textBytes = 0
+  const retain = (part: Buffer) => {
+    textBytes += part.length
+    if (textBytes > maxTextBytes) throw new VideoDocumentTextLimit('Document text exceeds the supported size')
+    if (part.length) parts.push(part)
+  }
   try {
     for await (const bytes of createReadStream(pathname, { highWaterMark: chunkSize })) {
       hash.update(bytes)
@@ -139,7 +196,7 @@ export async function readVideoMarkdown(pathname: string) {
           if (!active.remaining) {
             const { marker, size } = await video.finish()
             if (size !== active.size) throw new Error('Embedded video size mismatch')
-            parts.push(iconv.encode(marker, view.encoding))
+            retain(iconv.encode(marker, view.encoding))
             await video.dispose()
             active = undefined
           }
@@ -159,7 +216,7 @@ export async function readVideoMarkdown(pathname: string) {
         }
         if (chunk.length - start < headerLookahead) {
           const end = Math.max(pos, chunk.length - headerLookahead)
-          parts.push(chunk.subarray(pos, end))
+          retain(chunk.subarray(pos, end))
           pos = end
           break
         }
@@ -167,20 +224,20 @@ export async function readVideoMarkdown(pathname: string) {
         const size = Number(header?.[2])
         if (!header || !Number.isSafeInteger(size) || size <= 0) {
           const end = start + view.prefix.length
-          parts.push(chunk.subarray(pos, end))
+          retain(chunk.subarray(pos, end))
           pos = end
           continue
         }
         const end = start + header[0].length * view.width
         if (view.width > 1) wideEncoding = view.encoding
-        parts.push(chunk.subarray(pos, end))
+        retain(chunk.subarray(pos, end))
         pos = end
         active = { video: await stageVideo(header[1]), size, remaining: Math.ceil(size / 3) * 4, view }
       }
       tail = Buffer.from(chunk.subarray(pos))
     }
     if (active) throw new Error('Incomplete embedded video')
-    parts.push(tail)
+    retain(tail)
     return { buffer: Buffer.concat(parts), wideEncoding, sizeBytes, rawSha256: hash.digest('hex') }
   } finally {
     await active?.video.dispose()
@@ -211,4 +268,31 @@ export async function* expandDiskVideos(content: string, encoding: string, isBom
   yield encoder.write(content.slice(pos))
   const end = encoder.end()
   if (end) yield end
+}
+
+/** Preserve untouched page bytes and carry enough encoded text across cuts to recognize a full private marker. */
+export async function* expandBufferedVideos(input: AsyncIterable<Buffer>, encoding: string, expanded: () => void) {
+  const view = views.find(view => view.encoding === encoding) ?? views[0]
+  const lookahead = 256 * view.width
+  let tail = Buffer.alloc(0)
+  async function* emit(bytes: Buffer, final: boolean) {
+    const limit = final ? bytes.length : Math.max(0, bytes.length - lookahead - bytes.length % view.width)
+    let pos = 0
+    if (bytes.includes(view.prefix)) {
+      const scan = iconv.decode(bytes, view.encoding, { stripBOM: false })
+      for (const match of scan.matchAll(diskVideoReferences())) {
+        const at = match.index * view.width
+        if (at >= limit) break
+        if (at > pos) yield bytes.subarray(pos, at)
+        yield* expandDiskVideos(match[0], encoding, false)
+        expanded()
+        pos = at + match[0].length * view.width
+      }
+    }
+    const end = Math.max(limit, pos)
+    if (end > pos) yield bytes.subarray(pos, end)
+    tail = Buffer.from(bytes.subarray(end))
+  }
+  for await (const bytes of input) yield* emit(Buffer.concat([tail, bytes]), false)
+  yield* emit(tail, true)
 }

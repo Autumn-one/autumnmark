@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import iconv from 'iconv-lite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BUFFERED_PAGE_END, LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_UNBUFFERED_OPEN_MAX_BYTES } from '@shared/largeFile'
+import { BUFFERED_PAGE_END, LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS } from '@shared/largeFile'
 import { MarkdownContextIndex } from '@shared/markdownContextIndex'
 import { parseMarkdownWithSourceOffsets } from '@muyajs/core/state/markdownToState'
-import { ReferenceDefinitionIndex } from '@muyajs/core/inline/referenceDefinitions'
+import { hasReferenceDefinition, ReferenceDefinitionIndex } from '@muyajs/core/inline/referenceDefinitions'
 import {
   BufferedMarkdownSyntax, bufferedDraftSnapshot, findInLargeFile, probeLargeMarkdown, readBufferedExportSnapshot, readLargeFilePage, readLargeFilePages,
   readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, bufferedOffset, archiveBufferedRangeEdit, matchesLargeFileBaseline
@@ -15,12 +15,15 @@ import {
 import { readMarkdownSource } from 'main_renderer/filesystem/markdown'
 import {
   applyRenderedRangeEdits, applyRenderedWindowEdits, excludeSyntheticFenceLines, excludeSyntheticTableHeader,
-  getViewportReferenceLabels, limitFencedViewportRows, limitTableViewportRows, pageTextEdit, preservePageLineEndings,
-  getOrderedListStart, selectMarkdownViewport, sourceOffsetsWithoutPrefix, withOrderedListStart
+  getViewportReferenceLabels, limitFencedViewportRows, limitListViewportItems, limitTableViewportRows, pageTextEdit, preservePageLineEndings,
+  extendMeasuredRange, getOrderedListStart, includeReadingPage, selectMarkdownViewport, sourceOffsetsWithoutPrefix, viewportFolds, viewportTextOffsets,
+  withOrderedListStart, type ViewportRowOffsets
 } from '@/components/editorWithTabs/largeFileText'
 import { MemoryMarkdownBuffer } from '@/components/editorWithTabs/memoryMarkdownBuffer'
+import { renderedTextChanges } from '@/components/editorWithTabs/renderedTextChanges'
 import { rebaseSavedPageHistory } from '@/components/editorWithTabs/bufferedSaveHistory'
 import { applyMarkdownEdits } from '@shared/markdownEdits'
+import * as reversibleText from '@shared/reversibleText'
 import { compactPdfComments } from '@shared/pdfCommentCompaction'
 
 vi.mock('node:fs/promises', async(importOriginal) => {
@@ -106,9 +109,9 @@ describe('large-file pages', () => {
     await rm(directory, { recursive: true, force: true })
   })
 
-  it('rejects a document over the unbuffered-read budget before decoding it', async() => {
+  it('rejects unsupported binary data when no text encoding is available', async() => {
     await writeFile(pathname, Buffer.from([0xff]))
-    await truncate(pathname, LARGE_FILE_UNBUFFERED_OPEN_MAX_BYTES + 1)
+    await truncate(pathname, 65 * 1024 ** 2)
     await expect(readMarkdownSource(pathname, false)).rejects.toThrow(/too large to load/)
   })
 
@@ -642,6 +645,44 @@ describe('large-file pages', () => {
     expect((await syntax.context(last, last, [])).endsInsideFence).toBe(false)
   })
 
+  it('keeps a bounded capped fence whole without disabling row clipping for uncapped or oversized fences', () => {
+    const slice = (annotation: string, count: number, compactMode: boolean) => {
+      const markdown = '~~~js ' + annotation + '\n' + 'const a = 1\n'.repeat(count) + '~~~\n\nAfter\n'
+      const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+      return limitFencedViewportRows(
+        { first: 0, end: state.length, startOffset: 0, endOffset: markdown.length },
+        state, offsets, markdown, 0, '', 56, { compactMode, compactCodeMaxLines: 6 }
+      )
+    }
+    expect(slice('', 150, true)).toMatchObject({ first: 0, end: 2 })
+    expect(slice('max-lines=4', 150, false).code).toBeUndefined()
+    expect(slice('max-lines=none', 150, true).code?.clippedEnd).toBe(true)
+    expect(slice('', 150, false).code?.clippedEnd).toBe(true)
+    expect(slice('', 3000, true).code?.clippedEnd).toBe(true)
+  })
+
+  it('aligns both edges to complete fold groups and keeps their source offsets intact', () => {
+    const makeGroup = (title: string, open = '') =>
+      '<!-- fold' + open + ' -->\n\n' + title + '\n\n' + 'Hidden.\n\n'.repeat(15) + '<!-- /fold -->\n\n'
+    const markdown = makeGroup('Not a title') + makeGroup('**Open**', ' open') + makeGroup('**Closed**').repeat(90)
+    const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+    const folds = viewportFolds(state, offsets, markdown, {})
+    expect(folds?.has(0)).toBe(false)
+    expect(folds?.get(19)?.defaultOpen).toBe(true)
+    const target = markdown.indexOf('**Closed**') + 80
+    const range = selectMarkdownViewport(state, offsets, markdown.length, target, 720, 25, 70, { folds })
+    expect(folds?.get(range.end - 1)?.end).toBe(range.end - 1)
+    expect(range.end - range.first).toBeGreaterThan(100)
+    const grown = extendMeasuredRange(range, offsets, markdown.length, 1, 2, folds)
+    expect(grown?.end).toBe(range.end + 36)
+    expect(grown?.endOffset).toBe(offsets[range.end + 36])
+    const backward = selectMarkdownViewport(state, offsets, markdown.length, markdown.length - 40, 720, 25, 70, {
+      folds, scrollEdge: { direction: -1, offset: markdown.length - 1000, distance: 800 }
+    })
+    expect(folds?.get(backward.first)?.start).toBe(backward.first)
+    expect(backward.startOffset).toBe(offsets[backward.first])
+  })
+
   it('limits a long fenced block to rows surrounding the requested source position', () => {
     const lines = Array.from({ length: 6000 }, (_, index) => 'const row' + index + ' = true')
     const original = '# Before\n\n~~~js\n' + lines.join('\n') + '\n~~~\n\n# After\n'
@@ -680,6 +721,45 @@ describe('large-file pages', () => {
     expect(viewport.children).toHaveLength(43)
   })
 
+  it.each(['table', 'list'])('reuses %s row offsets through reversals without sharing offsets with a new parse', kind => {
+    const rows: ViewportRowOffsets = new Map()
+    for (const label of ['a', 'a much longer row']) {
+      const header = kind === 'table' ? '| Name |\n| --- |\n' : ''
+      const lines = Array.from({ length: 120 }, (_, i) => kind === 'table' ? `| ${label} ${i} |\n` : `- ${label} ${i}\n`)
+      const text = header + lines.join('')
+      const { state, offsets } = parseMarkdownWithSourceOffsets(text, {})
+      const range = { first: 0, end: 1, startOffset: 0, endOffset: text.length }
+      const clip = (target: number) => kind === 'table'
+        ? limitTableViewportRows(range, state, offsets, text, target, '', 12, rows)
+        : limitListViewportItems(range, state, offsets, text, target, 12, undefined, rows)
+      expect(clip(0).startOffset).toBe(0)
+      const indexed = rows.get(state[0])
+      expect(indexed).toHaveLength(121)
+      for (const i of [65, 95, 32]) {
+        const slice = clip(text.indexOf(lines[i]))
+        expect(rows.get(state[0])).toBe(indexed)
+        expect(text.slice(slice.startOffset, slice.endOffset)).toBe(lines.slice(i - 4, i + 8).join(''))
+        expect(slice.list?.itemOffsets).not.toBe(indexed)
+      }
+      expect(clip(text.length).endOffset).toBe(text.length)
+    }
+    expect(rows.size).toBe(2)
+  })
+
+  it('does not remount discarded table rows after scrolling past the final row', () => {
+    const rows = Array.from({ length: 90 }, (_, i) => `| ${i} | value |\n`)
+    const markdown = '| ID | Text |\n| --- | --- |\n' + rows.join('') + '\nAfter the table.\n'
+    const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+    const range = { first: 0, end: state.length, startOffset: 0, endOffset: markdown.length }
+    const slice = (target: number, direction: number) =>
+      limitTableViewportRows(range, state, offsets, markdown, target, '', 42, undefined, undefined, direction).table
+    const finalRow = slice(markdown.indexOf('| 89 |'), 1)
+    const after = markdown.indexOf('After')
+    expect(slice(after, 1)?.firstRow).toBe(finalRow?.firstRow)
+    expect(slice(after, 1)?.endRow).toBe(rows.length)
+    expect(slice(after, -1)?.firstRow).toBe(rows.length - 42)
+  })
+
   it('allows body edits that change column padding without writing the synthetic header', () => {
     expect(excludeSyntheticTableHeader(
       '| Header | Key |\n| :--- | ---: |\n| a | b |\n',
@@ -702,6 +782,12 @@ describe('large-file pages', () => {
 
   it('keeps a surrogate pair intact in a localized edit', () => {
     expect(pageTextEdit('a😀b', 'a😁b')).toEqual({ start: 1, end: 3, text: '😁' })
+    const prefix = '中'.repeat(8192)
+    const suffix = '文'.repeat(8192)
+    expect(pageTextEdit(prefix + '😀' + suffix, prefix + suffix))
+      .toEqual({ start: prefix.length, end: prefix.length + 2, text: '' })
+    expect(pageTextEdit(prefix + suffix, prefix + '😀' + suffix))
+      .toEqual({ start: prefix.length, end: prefix.length, text: '😀' })
   })
 
   it('uses the same window contract and retains the offscreen text for a memory document', async() => {
@@ -725,6 +811,80 @@ describe('large-file pages', () => {
   it('preserves source markers and line endings which Muya normalized', () => {
     expect(applyRenderedWindowEdits(['- one\r\n- two\r\n'], '* one\n* two\n', '* changed\n* two\n', false))
       .toEqual(['- changed\r\n- two\r\n'])
+  })
+
+  it('maps a widening cell edit across disk pages without saving serializer padding', () => {
+    const rows = Array.from({ length: 90 }, (_, i) => `| ${i} | 字😀 |`)
+    const raw = ['| ID | 值 |\r\n| --- | --- |\r\n' + rows.slice(0, 50).join('\r\n') + '\r\n', rows.slice(50).join('\n') + '\n']
+    const render = (width: number, changed = '') => [
+      `| ID  | ${'值'.padEnd(width)} |`, `| --- | ${'-'.repeat(width)} |`,
+      ...rows.map((_, i) => `| ${String(i).padEnd(3)} | ${('字😀' + (i === 65 ? changed : '')).padEnd(width)} |`)
+    ].join('\n') + '\n'
+    const before = render(5)
+    const after = render(10, '新😀内容')
+    expect(applyMarkdownEdits(raw.join('').replaceAll('\r\n', '\n'), renderedTextChanges(raw.join('').replaceAll('\r\n', '\n'), before))).toBe(before)
+    expect(applyMarkdownEdits(before, renderedTextChanges(before, after))).toBe(after)
+    expect(applyRenderedWindowEdits(raw, before, after, true, { row: 66, column: 1, text: '字😀新😀内容' }))
+      .toEqual([raw[0], raw[1].replace('| 65 | 字😀 |', '| 65 | 字😀新😀内容 |')])
+  })
+
+  it('keeps repeated rows separate when Muya widens the table separator', () => {
+    const header = '| identifier | description |\n'
+    const sourceHeader = header + '| :--- | ---: |\n'
+    const renderedHeader = header + '|:---------- | -----------:|\n'
+    const sourceRow = '| 1 | 字😀 |\n'
+    const renderedRow = '| 1          | 字😀        |\n'
+    const source = sourceHeader + sourceRow.repeat(64)
+    const before = renderedHeader + renderedRow.repeat(64)
+    const diff = vi.spyOn(reversibleText, 'textChanges')
+    try {
+      const projection = renderedTextChanges(source, before)
+      expect(applyMarkdownEdits(source, projection)).toBe(before)
+      expect(diff).toHaveBeenCalledWith(sourceRow, renderedRow)
+      expect(diff.mock.calls.flat().some(chunk => chunk.includes(renderedRow.repeat(2)))).toBe(false)
+    } finally {
+      diff.mockRestore()
+    }
+
+    const after = renderedHeader + renderedRow.repeat(31) + renderedRow.replace('😀', '  ') + renderedRow.repeat(32)
+    const expected = sourceHeader + sourceRow.repeat(31) + sourceRow.replace('😀', '') + sourceRow.repeat(32)
+    expect(applyRenderedWindowEdits([source], before, after, false, { row: 32, column: 1, text: '字' })).toEqual([expected])
+    expect(applyRenderedWindowEdits([expected], after, before, false, { row: 32, column: 1, text: '字😀' })).toEqual([source])
+    expect(applyRenderedWindowEdits([source], before, renderedHeader + renderedRow.repeat(63), false))
+      .toEqual([sourceHeader + sourceRow.repeat(63)])
+  })
+
+  it('distinguishes reference definitions in nested prose from identical text in literals', () => {
+    const parsed = (markdown: string) => parseMarkdownWithSourceOffsets(markdown, {}).state
+    expect(hasReferenceDefinition(parsed('```python\nfor case in cases[:5]:\n[x]: /code\n```\n\n<div>\n[x]: /html\n</div>'))).toBe(false)
+    expect(hasReferenceDefinition(parsed('> [q]: /quoted\n'))).toBe(true)
+    expect(hasReferenceDefinition(parsed('- [l]: /listed\n'))).toBe(true)
+  })
+
+  it('keeps caret coordinates inside the editable body of continuation slices', () => {
+    for (const [source, prefix, suffix, table, listDepth] of [
+      ['line😀\n', '```js\n', '```\n', false, 0],
+      ['| 65 | foo |\n', '| ID | Val |\n| --- | --- |\n', '', true, 0],
+      ['    - item\n', '- parent\n\n  - prefix\n', '', false, 2]
+    ] as const) {
+      const map = viewportTextOffsets(source, prefix + source + suffix, table, listDepth, { opening: !!suffix, closing: !!suffix })
+      expect(map.sourceOffset(0)).toBeUndefined()
+      expect(map.renderedOffset(0)).toBe(prefix.length)
+      for (let offset = 0; offset < source.length; offset++) expect(map.sourceOffset(map.renderedOffset(offset))).toBe(offset)
+      if (suffix) expect(map.sourceOffset(prefix.length + source.length)).toBeUndefined()
+    }
+  })
+
+  it('retains matching repeated rows and isolates a moved row in a long table projection', () => {
+    const rows = Array.from({ length: 80 }, (_, i) => `> | ${i} | ${i % 2 ? 'a' : 'b'} |\n`)
+    const repeated = '> | same | 字😀 |\n'.repeat(20)
+    const before = rows.join('') + repeated
+    const after = rows.at(-1) + rows.slice(0, -1).join('') + repeated
+    const edits = renderedTextChanges(before, after)
+    expect(applyMarkdownEdits(before, edits)).toBe(after)
+    expect(edits.some(edit => edit.start > 0 && edit.start < before.indexOf(rows[78]))).toBe(false)
+    const padded = before.replaceAll(' |', '      |')
+    expect(applyMarkdownEdits(before, renderedTextChanges(before, padded))).toBe(padded)
   })
 
   it('maps an edit that crosses the boundary of two disk pages', () => {
@@ -767,6 +927,62 @@ describe('large-file pages', () => {
     expect(await readFile(pathname, 'utf8')).toBe(initial)
   })
 
+  it('extends a moving disk window only across contiguous pages of the same version within the bound', () => {
+    const memory = new MemoryMarkdownBuffer('a'.repeat(10 * LARGE_FILE_PAGE_BYTES), 'test')
+    const pages = memory.pages(0, 10)
+    const next = pages.slice(2, 5)
+    expect(includeReadingPage(next, pages.slice(0, 4), 0, 1)).toEqual(pages.slice(0, 5))
+    expect(includeReadingPage(next, pages.slice(3, 7), 6, -1)).toEqual(pages.slice(2, 7))
+    expect(includeReadingPage(next, pages.slice(0, 4), 3, 1)).toBe(next)
+    expect(includeReadingPage(next, [pages[0]], 0, 1)).toBe(next)
+    expect(includeReadingPage(next, [{ ...pages[1], version: 'changed' }], 1, 1)).toBe(next)
+    const distant = pages.slice(5, 8)
+    expect(includeReadingPage(distant, pages.slice(0, 7), 0, 1)).toBe(distant)
+    expect(includeReadingPage(next, pages.slice(0, 5), 0, 1)).toBe(next)
+  })
+
+  it('extends only the leading edge until the measured opposite boundary advances', () => {
+    const state = Array.from({ length: 200 }, () => ({ name: 'paragraph' as const, text: 'row' }))
+    const offsets = state.map((_, i) => i * 5)
+    const select = (direction: number, retain: number) =>
+      selectMarkdownViewport(state, offsets, 1000, offsets[80], 700, 25, 70, {
+        scrollEdge: { direction, offset: offsets[direction > 0 ? 104 : 61], retain, remaining: 500, distance: 45 }
+      })
+    expect(select(1, 41).first).toBe(41)
+    expect(select(1, 55).first).toBe(55)
+    expect(select(1, 55).end).toBeGreaterThan(104)
+    expect(select(-1, 121).end).toBe(121)
+    expect(select(-1, 98).end).toBe(98)
+    expect(select(-1, 98).first).toBeLessThan(61)
+  })
+
+  it.each(['![Photo](local.png)', '<img src="local.png">'])('budgets for unmeasured images while appending %s', text => {
+    const state = Array.from({ length: 60 }, () => ({ name: 'paragraph' as const, text }))
+    const offsets = state.map((_, i) => i * 32)
+    const select = (mode: 'source' | 'rendered') =>
+      selectMarkdownViewport(state, offsets, 1920, offsets[10], 700, 25, 70, {
+        mode, scrollEdge: { direction: 1, offset: offsets[20], distance: 350 }
+      })
+    expect(select('rendered').end).toBe(22)
+    expect(select('source').end).toBeGreaterThan(22)
+  })
+
+  it('keeps moderately tall complete tables together within the row, cell and byte budgets', () => {
+    const clip = (rows: number, columns: number, value = 'x', endsDocument = true, maxRows = 60) => {
+      const row = (cell: string) => '|' + (cell + '|').repeat(columns) + '\n'
+      const text = row('Name') + row('---') + row(value).repeat(rows)
+      const { state, offsets } = parseMarkdownWithSourceOffsets(text, {})
+      return limitTableViewportRows({ first: 0, end: 1, startOffset: 0, endOffset: text.length },
+        state, offsets, text, 0, '', maxRows, undefined, { endsDocument }).table
+    }
+    expect(clip(128, 4)).toBeUndefined()
+    expect(clip(129, 4)).toBeDefined()
+    expect(clip(120, 5)).toBeDefined()
+    expect(clip(90, 2, '表'.repeat(130))).toBeDefined()
+    expect(clip(100, 2, 'x', false)).toBeDefined()
+    expect(clip(60, 12)).toBeUndefined()
+  })
+
   it('limits rendering to complete blocks around the target', () => {
     const state = Array.from({ length: 120 }, () => ({ name: 'paragraph' as const, text: 'example '.repeat(10) }))
     const offsets = state.map((_, index) => index * 82)
@@ -776,6 +992,19 @@ describe('large-file pages', () => {
     expect(range.end - range.first).toBeLessThan(25)
     expect(range.startOffset).toBe(offsets[range.first])
     expect(range.endOffset).toBe(offsets[range.end])
+  })
+
+  it('discounts long link destinations only while scrolling rendered paragraphs', () => {
+    const link = '[short](https://example.test/' + 'path/'.repeat(29) + ')'
+    const blocks = Array.from({ length: 120 }, () => ({ name: 'paragraph' as const, text: link }))
+    const offsets = blocks.map((_, i) => i * (link.length + 2))
+    const length = blocks.length * (link.length + 2)
+    const scrollEdge = { offset: offsets[60], direction: 1, distance: 840 }
+    const select = (mode: 'source' | 'rendered', scrolling: boolean) =>
+      selectMarkdownViewport(blocks, offsets, length, offsets[50], 720, 24, 80, { mode, scrollEdge: scrolling ? scrollEdge : undefined })
+    expect(select('rendered', false)).toEqual(select('source', false))
+    expect(select('rendered', true).end).toBeGreaterThan(select('source', true).end)
+    expect(select('rendered', true).end).toBeLessThan(95)
   })
 
   it('maps partial-window edits without rewriting offscreen bytes', () => {

@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     :model-value="true"
-    :title="t('batchMedia.title')"
+    :title="title"
     width="min(480px, 90vw)"
     append-to-body
     align-center
@@ -17,7 +17,7 @@
       {{ status }}
     </p>
     <div
-      v-if="phase !== 'done'"
+      v-if="phase !== 'done' && !target.format && !target.storage"
       class="media-types"
     >
       <el-checkbox
@@ -60,7 +60,7 @@
         :disabled="phase !== 'ready' || !selectedCount"
         @click="convert"
       >
-        {{ t('batchMedia.convert', { count: selectedCount }) }}
+        {{ t(target.storage ? 'mediaConversion.confirm' : 'batchMedia.convert', { count: selectedCount }) }}
       </el-button>
     </template>
   </el-dialog>
@@ -70,7 +70,15 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BatchMediaTarget } from '@/contextMenu/batchMedia'
-import { convertMediaDocument, scanMediaDocument, type MediaDocument, type MediaEditor } from '@/services/batchMedia'
+import {
+  convertImageStorage,
+  convertMediaDocument,
+  scanImageStorage,
+  scanMediaDocument,
+  type ImageStorageDocument,
+  type MediaDocument,
+  type MediaEditor
+} from '@/services/batchMedia'
 import { useEditorStore } from '@/store/editor'
 import { usePreferencesStore } from '@/store/preferences'
 
@@ -81,17 +89,29 @@ const phase = ref<'scanning' | 'ready' | 'converting' | 'done'>('scanning')
 const selection = reactive({ image: true, video: true })
 const counts = reactive({ image: 0, video: 0 })
 const selectedCount = computed(() => (selection.image ? counts.image : 0) + (selection.video ? counts.video : 0))
-const documents: MediaDocument[] = []
+const documents: (MediaDocument | ImageStorageDocument)[] = []
+const selectedDocuments = () => documents.filter(doc => 'storage' in doc || doc.media.some(item => selection[item.kind]))
 const issues = ref<string[]>([])
 const processed = ref(0)
 const converted = ref(0)
 const total = ref(0)
 let closed = false
+const title = computed(() => {
+  const { format, storage } = props.target
+  if (storage) return t(`mediaConversion.${storage}`)
+  if (format) return t('mediaConversion.imageTarget', { format: format.toUpperCase() })
+  return t('batchMedia.title')
+})
 const status = computed(() => {
-  if (phase.value === 'done') return t('batchMedia.done', { count: converted.value })
-  if (phase.value === 'ready') return t('batchMedia.pending', {
-    count: documents.filter(doc => doc.media.some(item => selection[item.kind])).length
-  })
+  const { storage, format } = props.target
+  if (phase.value === 'done') return t(storage || format ? 'mediaConversion.imagesDone' : 'batchMedia.done', { count: converted.value })
+  if (phase.value === 'ready') {
+    if (storage) {
+      if (!documents.length) return t('mediaConversion.empty')
+      return t('mediaConversion.pending', { files: documents.length, encoding: storage === 'compact' ? 'UTF-16LE' : 'UTF-8' })
+    }
+    return t('batchMedia.pending', { count: selectedDocuments().length })
+  }
   return t(phase.value === 'scanning' ? 'batchMedia.scanning' : 'batchMedia.converting', {
     current: processed.value, total: total.value
   })
@@ -122,15 +142,22 @@ onMounted(async() => {
   for (const paths of files) {
     if (closed) return
     try {
-      const doc = await scanMediaDocument(paths)
-      if (doc.media.length) documents.push(doc)
-      for (const item of doc.media) counts[item.kind]++
+      if (props.target.storage) {
+        const doc = await scanImageStorage(paths, props.target.storage)
+        if (doc.count) documents.push(doc)
+        counts.image += doc.count
+      } else {
+        const doc = await scanMediaDocument(paths, props.target.format)
+        if (doc.media.length) documents.push(doc)
+        for (const item of doc.media) counts[item.kind]++
+      }
     } catch (error) {
       report(paths[0], error)
     }
     processed.value++
   }
   phase.value = 'ready'
+  if (props.target.format && !closed) await convert()
 })
 onBeforeUnmount(() => { closed = true })
 
@@ -138,12 +165,14 @@ async function convert() {
   if (phase.value !== 'ready' || !selectedCount.value) return
   phase.value = 'converting'
   processed.value = 0
-  const pending = documents.filter(doc => doc.media.some(item => selection[item.kind]))
+  const pending = selectedDocuments()
   total.value = pending.length
   for (const doc of pending) {
     if (closed) return
     try {
-      const count = await convertMediaDocument(doc, selection, props.edit, detail => report(doc.pathname, detail))
+      let count: number
+      if ('storage' in doc) count = await convertImageStorage(doc)
+      else count = await convertMediaDocument(doc, selection, props.edit, detail => report(doc.pathname, detail))
       converted.value += count
     } catch (error) {
       report(doc.pathname, error)

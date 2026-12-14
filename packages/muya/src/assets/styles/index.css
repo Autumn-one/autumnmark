@@ -235,6 +235,15 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
+.mu-media-search-match {
+    outline: 2px solid var(--highlight-color);
+    outline-offset: 2px;
+}
+
+.mu-media-search-active {
+    outline: 3px solid var(--theme-color);
+}
+
 .mu-highlight {
     display: inline-block;
     height: 1.3em;

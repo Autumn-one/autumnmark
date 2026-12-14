@@ -167,7 +167,8 @@ import { isMac, animatedScrollTo } from '@/util'
 import { moveImageToFolder, uploadImage } from '@/util/fileSystem'
 import { guessClipboardFilePath, copyImageToClipboard, readImagePng, clipboardImagePath } from '@/util/clipboard'
 import { dataURLToFile } from '@/util/dataURLToFile'
-import { embedImage } from '@/util/embedImage'
+import { embedImage, embedTransferredImage } from '@/util/embedImage'
+import { diskImageFile, diskImageUrl, materializeCompactImages, resolveDiskImagePreview } from '@/util/diskImage'
 import { reportImageError } from '@/util/embeddedImageActions'
 import { embedDocumentImages, embedLinkedImage } from '@/services/pastedImages'
 import { pickVideo, savedVideoDocument, videoMarkdown } from '@/util/video'
@@ -195,6 +196,7 @@ import {
 import { applyMarkdownEdits, type EditMarkdown } from '@shared/markdownEdits'
 import { LARGE_FILE_CLIPBOARD_LIMIT_MIB } from '@shared/largeFile'
 import type { IFileState } from '@shared/types/files'
+import type { RipgrepTextMatch } from '@shared/ripgrep'
 import { usesMarkdownViewport } from '@shared/types/files'
 import { popupContextMenu, type ContextMenuItem } from '../../contextMenu/popupMenu'
 import { getDocumentLocationMenuItems } from '../../contextMenu/fileLocation'
@@ -299,6 +301,7 @@ const {
   compactCodeMaxLines,
   wrapCodeBlocks,
   imageInsertAction,
+  shouldEmbedImages,
   imagePreferRelativeDirectory,
   imageRelativeDirectoryBase,
   imageRelativeDirectoryName,
@@ -377,9 +380,10 @@ const syncViewportEditingLock = (muya: Muya, file: IFileState | null) => {
 }
 const useDocumentSearch = computed(() => usesMarkdownViewport(currentFile.value) &&
   currentFile.value?.bufferedViewportPartial !== false)
+let bufferedTocTimer: ReturnType<typeof setTimeout> | undefined
 const largeViewport = new LargeFileViewport({
   editor: () => editor.value,
-  show(file, markdown, state, outside, overlap) {
+  show(file, markdown, state, outside, overlap, scrolling) {
     const muya = editor.value
     if (!muya) return
     loadingContent = true
@@ -396,10 +400,17 @@ const largeViewport = new LargeFileViewport({
       renderedDocumentId = file.id
       lastWysiwygDocumentId = file.id
       renderedMarkdown = markdown
-      const toc = muya.getTOC()
-      if (!largeViewport.viewportComplete) editorStore.UPDATE_BUFFERED_LOCAL_TOC(toc)
-      else if (sameDocument) editorStore.SYNC_TOC(toc)
-      else editorStore.UPDATE_TOC(toc)
+      clearTimeout(bufferedTocTimer)
+      const headings = () => state.some(block => block.name === 'atx-heading' || block.name === 'setext-heading') ? muya.getTOC() : []
+      if (scrolling && !largeViewport.viewportComplete) {
+        // The sidebar uses the document-wide index while the local headings change with each slice.
+        bufferedTocTimer = setTimeout(() => {
+          if (currentFile.value?.id === file.id && renderedDocumentId === file.id && !sourceCode.value &&
+              editor.value === muya && !largeViewport.viewportComplete) editorStore.UPDATE_BUFFERED_LOCAL_TOC(headings())
+        }, 120)
+      } else if (!largeViewport.viewportComplete) editorStore.UPDATE_BUFFERED_LOCAL_TOC(headings())
+      else if (sameDocument) editorStore.SYNC_TOC(headings())
+      else editorStore.UPDATE_TOC(headings())
       documentViewChanged()
       emit('largeFileMounted', file.id)
       if (freshDraft && document.activeElement === document.body) focusFreshEditor()
@@ -424,7 +435,11 @@ const largeViewport = new LargeFileViewport({
     if (!progress || file.id === currentFile.value?.id) replacementProgress.value = progress
   },
   searching: (file, status) => {
-    if (!status || file.id === currentFile.value?.id) documentSearch.value = status
+    if (!status || file.id === currentFile.value?.id) {
+      documentSearch.value = status
+      const muya = editor.value
+      if (status?.error && muya) updateSearchSelection(() => muya.search('', { selectHighlight: false }))
+    }
   },
   outline: status => editorStore.SET_BUFFERED_OUTLINE(status),
   activeHeading: slug => editorStore.SET_ACTIVE_HEADING(slug),
@@ -529,17 +544,19 @@ const showReadingContextMenu = ({ event, href, image }: { event: MouseEvent; hre
   popupContextMenu([...items, ...locationItems], { x: event.clientX, y: event.clientY })
 }
 
-function readMarkdown(id: string): string | undefined {
+const viewportRevision = () => largeViewport.viewportRevision
+
+function readMarkdown(id: string, revision?: number): string | undefined {
   const muya = editor.value
-  if (!muya || renderedDocumentId !== id || muya.isReadOnly || sourceCode.value ||
-    (largeViewport.active && !largeViewport.viewportComplete)) return
+  if (!muya || renderedDocumentId !== id || !muya.isEditable || sourceCode.value ||
+    revision !== viewportRevision()) return
   muya.flush()
   return muya.getMarkdown()
 }
 
 const editMarkdown: EditMarkdown = (id, prepare, options) => {
   const muya = editor.value
-  const markdown = readMarkdown(id)
+  const markdown = readMarkdown(id, options?.viewportRevision)
   if (!muya || markdown === undefined) throw new Error(t('batchMedia.changed'))
   const edits = prepare(markdown)
   if (!edits.length) return
@@ -552,7 +569,7 @@ const editMarkdown: EditMarkdown = (id, prepare, options) => {
 
 function drawingInsertion(id: string) {
   const muya = editor.value
-  const markdown = readMarkdown(id)
+  const markdown = readMarkdown(id, viewportRevision())
   if (!muya || markdown === undefined) return
   const selection = muya.getSelection()
   if (selection?.kind !== SelectionType.TEXT || !selection.context.isSelectionInSameBlock ||
@@ -610,16 +627,18 @@ watch(() => props.formatToolbarExpanded, expanded => {
 })
 
 defineExpose({
-  canActivateImmediately, prepareTabActivation, drawingInsertion, editMarkdown, readMarkdown, updateEmbeddedDrawing,
+  canActivateImmediately, prepareTabActivation, drawingInsertion, editMarkdown, readMarkdown, viewportRevision, updateEmbeddedDrawing,
   formatToolbarState, runFormatToolbarAction,
   canFormatViewportSelection: () => largeViewport.canFormatLocalSelection(),
+  refreshDrawingNote: largeViewport.refreshDrawingNote.bind(largeViewport),
   readChatMarkdown: largeViewport.readChatMarkdown.bind(largeViewport),
   chatViewport: largeViewport.chatViewport.bind(largeViewport),
   editChatMarkdown: largeViewport.editChatMarkdown.bind(largeViewport),
   requestOutline: (needed: boolean) => { outlineRequested.value = needed },
   isBufferedTabReady: (file: IFileState) => largeViewport.isTabReady(file),
   prewarmBufferedTab: (file: IFileState) => largeViewport.prewarmTab(file),
-  seekLargeFile: (progress: number, continuingOpen = false) => largeViewport.seek(progress, continuingOpen),
+  seekLargeFile: (progress: number, continuingOpen = false, dragging = false) =>
+    largeViewport.seek(progress, continuingOpen, dragging),
   finishLargeFileSeek: () => largeViewport.finishSeek(),
   scrollLargeFileSource: (position: LargeFileSourceScroll) => largeViewport.onSourceScroll(position),
   rememberLargeFileSelection: (revision: number, anchor: number, focus: number) =>
@@ -641,6 +660,7 @@ defineExpose({
   },
   largeFileComposition: (composing: boolean, text?: string) => largeViewport.composition(composing, text),
   takeLargeFileScrollControl: (wheel = false) => largeViewport.takeScrollControl(wheel),
+  largeFileWheel: (event: WheelEvent, pane: HTMLElement, previous: number) => largeViewport.onWheel(event, pane, previous),
   undoLargeFile: (redo: boolean) => largeViewport.undo(redo)
 })
 
@@ -1367,7 +1387,7 @@ const imageAction = async (
 ): Promise<string> => {
   if (!currentFile.value) return ''
   const { filename, pathname: currentPathname } = currentFile.value
-  if (imageInsertAction.value === 'embed') {
+  if (shouldEmbedImages.value) {
     const src = await embedImage(image, currentPathname)
     if (id && sourceCode.value) bus.emit('image-action', { id, result: src, alt })
     return src
@@ -1379,7 +1399,7 @@ const imageAction = async (
   // normalize it back into a `File` up front and let the branches below handle
   // it as binary.
   if (typeof image === 'string' && image.startsWith('data:')) {
-    const file = dataURLToFile(image)
+    const file = await diskImageFile(image) ?? dataURLToFile(image)
     if (file) image = file
   }
 
@@ -1716,17 +1736,19 @@ const insertImage = (src: unknown) => {
 // muya's search/replace/find return the live Search instance (circular:
 // Search -> muya -> ... -> ScrollPage) and each match carries a live `block`
 // reference. The store deep-clones (JSON.stringify) its payload, so extract
-// only the plain { index, matches, value } the search UI needs.
+// only the serializable status the search UI needs.
 const toSearchMatches = (result: unknown) => {
   const r = (result ?? {}) as {
     index?: number
     value?: string
+    error?: 'mediaLimit'
     matches?: Array<{ start: number; end: number; match: string }>
   }
   return {
     index: r.index ?? -1,
     matches: (r.matches ?? []).map((m) => ({ start: m.start, end: m.end, match: m.match })),
-    value: r.value ?? ''
+    value: r.value ?? '',
+    error: r.error
   }
 }
 
@@ -1741,6 +1763,11 @@ const updateSearchSelection = (operation: () => unknown): void => {
   } finally {
     updatingSearchSelection = false
   }
+}
+
+const revealFolderMatch = (payload: unknown) => {
+  const { id, range } = payload as { id: string; range: RipgrepTextMatch['range'] }
+  if (id === currentFile.value?.id) void largeViewport.revealFolderMatch(range)
 }
 
 const handleSearch = (payload: unknown) => {
@@ -2098,7 +2125,16 @@ const handleExport = async (options: unknown) => {
     tocIncludeTopHeading: opts.tocIncludeTopHeading
   }
   // The hidden WYSIWYG engine keeps its pre-source-mode document until the handoff.
-  const text = snapshot ?? (sourceCode.value ? file?.markdown ?? '' : muya.getMarkdown())
+  let text = snapshot ?? (sourceCode.value ? file?.markdown ?? '' : muya.getMarkdown())
+  if (type !== 'styledHtml' && text.includes(';am-compact=')) {
+    try {
+      text = await materializeCompactImages(text)
+      if (file?.id !== currentFile.value?.id) return
+    } catch (error) {
+      void notice.notify({ title: t('editor.export.error'), message: String(error), type: 'error' })
+      return
+    }
+  }
   const videos = file && documentVideos(file.id)
   const markdown = videos ? (type === 'styledHtml' ? videos.expand(text) : videos.externalText(text)) : text
   const header = (opts.header ?? null) as HeaderFooterPart | null
@@ -2742,8 +2778,8 @@ const embedPastedImages = async(sources: string[]) => {
   return currentFile.value?.id === tab.id && !sourceCode.value ? result : new Map<string, string>()
 }
 
-watch(imageInsertAction, action => {
-  editor.value?.setOptions({ embedPastedImages: action === 'embed' ? embedPastedImages : undefined })
+watch(shouldEmbedImages, enabled => {
+  editor.value?.setOptions({ embedPastedImages: enabled ? embedPastedImages : undefined })
 })
 
 onMounted(() => {
@@ -2845,8 +2881,10 @@ onMounted(() => {
     fetchLinkHtml: (url) => window.electron.fetchLinkHtml(url),
     // Clipboard and drag-drop handlers read these callbacks from engine options, separately from ImageEditTool.
     imageAction: muyaImageAction,
-    resolveImagePreview: resolveDrawingPreview,
+    resolveImageAttachment: diskImageUrl,
+    resolveImagePreview: (src, pathname) => resolveDiskImagePreview(src) ?? resolveDrawingPreview(src, pathname),
     deferOffscreenPreviews: true,
+    onPreviewScrollAdjustment: (previous, current) => largeViewport.onPreviewScrollAdjustment(previous, current),
     deferOffscreenBlockLayout: true,
     embeddedDrawing: {
       preview: renderEmbeddedDrawingPreview,
@@ -2886,9 +2924,9 @@ onMounted(() => {
       }
     },
     editEmbeddedImage: (image, event) => emit('editEmbeddedImage', image, event),
-    embedImage: (image) => imageInsertAction.value === 'embed'
-      ? embedImage(image, currentFile.value?.pathname) : undefined,
-    embedPastedImages: imageInsertAction.value === 'embed' ? embedPastedImages : undefined,
+    embedImage: (image, fallbackBitmap) => shouldEmbedImages.value
+      ? embedTransferredImage(image, currentFile.value?.pathname, fallbackBitmap) : undefined,
+    embedPastedImages: shouldEmbedImages.value ? embedPastedImages : undefined,
     getPathForFile: (file: File) => window.electron.webUtils.getPathForFile(file)
   }
 
@@ -2918,7 +2956,12 @@ onMounted(() => {
   muya.on('video-import-error', () => {
     void notice.notify({ title: t('video.invalid'), type: 'error' })
   })
-  muya.on('image-drop-error', () => {
+  muya.on('image-drop-error', error => {
+    if (import.meta.env.DEV && error instanceof Error) {
+      // Image errors can include private URLs. Keep only the exception type and call sites.
+      const frames = error.stack?.split('\n').filter(line => /^\s+at /.test(line)).slice(0, 8)
+      console.warn('Image insertion failed', error.name, frames?.join('\n'))
+    }
     void notice.notify({ title: t('editor.imageDrop.failed'), type: 'error' })
   })
   muya.on('reading-context-menu', showReadingContextMenu)
@@ -2981,6 +3024,7 @@ onMounted(() => {
   bus.on('paragraph', handleEditParagraph)
   bus.on('format', handleInlineFormat)
   bus.on('searchValue', handleSearch)
+  bus.on('reveal-folder-match', revealFolderMatch)
   bus.on('search-visibility', handleSearchVisibility)
   bus.on('search-focus-editor', focusSearchEditor)
   bus.on('replaceValue', handReplace)
@@ -3010,7 +3054,7 @@ onMounted(() => {
   bus.on('replace-misspelling', replaceMisspelling)
 
   // Engine json-change emits operations; the desktop pipeline consumes a derived document snapshot.
-  editor.value.on('json-change', () => {
+  editor.value.on('json-change', ({ op }: { op: unknown }) => {
     const tab = currentFile.value
     // Capture the tab ID before a later tab switch can redirect this update.
     if (loadingContent || !tab || tab.readOnly || !editor.value) return
@@ -3018,7 +3062,8 @@ onMounted(() => {
     if (!id) return
     const rendered = editor.value.getMarkdown()
     if (usesMarkdownViewport(tab)) {
-      largeViewport.edit(rendered)
+      clearTimeout(bufferedTocTimer)
+      largeViewport.edit(rendered, op)
       if (id === renderedDocumentId) {
         renderedMarkdown = rendered
         if (largeViewport.viewportComplete) editorStore.SYNC_TOC(editor.value.getTOC())
@@ -3056,10 +3101,11 @@ onMounted(() => {
   scrollHandler = () => {
     largeViewport.onScroll()
     documentViewChanged()
-    if (!sourceCode.value) updateActiveHeading(container.getBoundingClientRect().top + 80)
-    if (currentFile.value) {
-      editorStore.updateScrollPosition(currentFile.value.id, container.scrollTop)
-    }
+    if (!sourceCode.value && (!largeViewport.active || largeViewport.viewportComplete || editorStore.bufferedOutline))
+      updateActiveHeading(container.getBoundingClientRect().top + 80)
+    const tab = currentFile.value
+    const top = container.scrollTop
+    if (tab && tab.scrollTop !== top) editorStore.updateScrollPosition(tab.id, top)
   }
   container.addEventListener('scroll', scrollHandler, { passive: true })
   document.addEventListener('pointermove', handleBufferedPointerMove, true)
@@ -3188,6 +3234,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('pointermove', handleBufferedPointerMove, true)
   document.removeEventListener('pointerup', handleBufferedPointerUp, true)
   document.removeEventListener('pointercancel', handleBufferedPointerUp, true)
+  clearTimeout(bufferedTocTimer)
   largeViewport.dispose()
   prewarmScheduler?.dispose()
   prewarmScheduler = null
@@ -3208,6 +3255,7 @@ onBeforeUnmount(() => {
   bus.off('format', handleInlineFormat)
   bus.off('begin-outline-move', beginOutlineMove)
   bus.off('searchValue', handleSearch)
+  bus.off('reveal-folder-match', revealFolderMatch)
   bus.off('search-visibility', handleSearchVisibility)
   bus.off('search-focus-editor', focusSearchEditor)
   bus.off('replaceValue', handReplace)
