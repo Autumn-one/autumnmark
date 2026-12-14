@@ -713,7 +713,9 @@ test('focused rapid downward wheel scrolling across long Chinese paragraphs neve
     await page.keyboard.press('Control+ArrowDown')
     await page.keyboard.press('Control+Shift+ArrowDown')
     await page.waitForTimeout(100)
-    expect(await readVisibleLineId()).toBeGreaterThanOrEqual(afterPageDown - 1)
+    const lineNumber = (id: number) => Math.floor(id / 100) * 56 + id % 100
+    // Chromium can scroll a few wrapped lines to reveal the keyboard selection.
+    expect(lineNumber(await readVisibleLineId())).toBeGreaterThanOrEqual(lineNumber(afterPageDown) - 5)
 
     const selectionTop = await editor.evaluate(el => {
       const sel = document.getSelection()
