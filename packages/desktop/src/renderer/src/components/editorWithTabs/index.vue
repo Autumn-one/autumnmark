@@ -70,7 +70,7 @@
           @large-file-select-all="renderedEditor?.largeFileSelectAll()"
           @large-file-pointer-down="renderedEditor?.largeFilePointerDown($event)"
           @large-file-composition="forwardBufferedComposition"
-          @large-file-scroll-interaction="renderedEditor?.takeLargeFileScrollControl(true)"
+          @large-file-wheel="handlePaneWheel"
           @large-file-undo="renderedEditor?.undoLargeFile($event)"
         />
         <split-preview
@@ -87,7 +87,8 @@
           :large-file-revision="activeSourceWindow?.revision"
           :large-file-at-end="activeSourceWindow?.end"
           :large-file-scrolling="activeSourceWindow?.scrolling"
-          @wheel.capture.passive="renderedEditor?.takeLargeFileScrollControl(true)"
+          :finish-scroll="activeSourceWindow?.finishScroll"
+          @large-file-wheel="handlePaneWheel"
           @pointerdown.capture="renderedEditor?.takeLargeFileScrollControl()"
           @keydown.capture="renderedEditor?.takeLargeFileScrollControl()"
         />
@@ -154,7 +155,7 @@
           class="large-file-scrollbar"
           aria-hidden="true"
           @scroll.passive="scrollLargeFile"
-          @scrollend="renderedEditor?.finishLargeFileSeek()"
+          @scrollend="finishNativeSeek"
         >
           <div />
         </div>
@@ -171,6 +172,7 @@
           @pointerdown="startScrollbarDrag"
           @pointermove="moveScrollbarThumb"
           @pointerup="releaseScrollbarThumb"
+          @pointercancel="cancelScrollbarDrag"
           @lostpointercapture="finishScrollbarDrag"
           @keydown="scrollbarKeydown"
           @wheel.prevent="scrollbarWheel"
@@ -381,6 +383,10 @@ function showLargeFileMounted(id: string): void {
   })
 }
 
+function handlePaneWheel(event: WheelEvent, pane: HTMLElement, previous: number): void {
+  renderedEditor.value?.largeFileWheel(event, pane, previous)
+}
+
 function editLargeFileSource(revision: number, markdown: string): void {
   renderedEditor.value?.editLargeFileSource(revision, markdown)
 }
@@ -423,7 +429,11 @@ function scrollLargeFile(event: Event): void {
   seekFromScrollbar(bar.scrollTop / max)
 }
 
-function seekFromScrollbar(progress: number): void {
+function finishNativeSeek(): void {
+  if (!scrollbarDrag) renderedEditor.value?.finishLargeFileSeek()
+}
+
+function seekFromScrollbar(progress: number, dragging = false): void {
   scrollProgress.value = Math.min(Math.max(progress, 0), 1)
   const bar = largeFileScrollbar.value
   if (bar) positionLargeFileScrollbar(bar)
@@ -431,7 +441,7 @@ function seekFromScrollbar(progress: number): void {
     pendingOpenSeek = scrollProgress.value
     return
   }
-  renderedEditor.value?.seekLargeFile(scrollProgress.value)
+  renderedEditor.value?.seekLargeFile(scrollProgress.value, false, dragging)
 }
 
 function startScrollbarDrag(event: PointerEvent): void {
@@ -451,12 +461,19 @@ function moveScrollbarThumb(event: PointerEvent): void {
   const travel = bounds.height - (control.firstElementChild?.getBoundingClientRect().height ?? 0)
   if (travel <= 0) return
   const progress = Math.min(Math.max((event.clientY - bounds.top - scrollbarDrag.offset) / travel, 0), 1)
-  if (progress !== scrollProgress.value) seekFromScrollbar(progress)
+  if (progress !== scrollProgress.value) seekFromScrollbar(progress, true)
 }
 
 function releaseScrollbarThumb(event: PointerEvent): void {
   moveScrollbarThumb(event)
   finishScrollbarDrag(event)
+}
+
+function cancelScrollbarDrag(event: PointerEvent): void {
+  if (scrollbarDrag?.pointer !== event.pointerId) return
+  scrollbarDrag = undefined
+  pendingOpenSeek = undefined
+  renderedEditor.value?.takeLargeFileScrollControl()
 }
 
 function finishScrollbarDrag(event: PointerEvent): void {

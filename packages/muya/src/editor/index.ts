@@ -806,7 +806,7 @@ export class Editor {
             this._inputSelection = undefined;
             this._isComposing = false;
             const previous = reusePreviewBlocks ? this.jsonState.rawState : undefined;
-            this.jsonState.setContent(content);
+            this.jsonState.setContent(content, reusePreviewBlocks ? overlap : undefined);
             this.scrollPage!.updateState(this.jsonState.rawState as TState[], previous, overlap);
             this.history.clear();
             this.searchModule.reset();
