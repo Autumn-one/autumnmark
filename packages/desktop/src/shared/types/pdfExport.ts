@@ -12,7 +12,7 @@ export interface ExportStyledHtmlOptions {
   title?: string
   printOptimization?: boolean
   extraCss?: string
-  tocOptions?: { tocTitle?: string; tocIncludeTopHeading?: boolean }
+  tocOptions?: { tocTitle?: string; tocIncludeTopHeading?: boolean; dark?: boolean }
   header?: HeaderFooterPart | null
   footer?: HeaderFooterPart | null
   headerFooterStyled?: boolean

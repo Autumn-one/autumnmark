@@ -8,9 +8,9 @@ MarkText shows you formatted text in realtime, where you can simply write and ed
 
 ## Table of contents
 
-Put `[TOC]` in its own paragraph, with a blank line above and below it. The editor and split preview show a clickable outline that updates as you edit headings. Click the directory title in the editor to edit or delete the marker. The Markdown file keeps the original marker.
+Put `[TOC]` in its own paragraph, with a blank line above and below it. The editor and split preview show a table of contents that updates as you edit headings. Click an entry to jump to its heading, or click the arrow beside it to collapse or expand its subsections. Click the title in the editor to edit or delete the marker.
 
-HTML and PDF exports include the directory at the same position. In the **Table of Contents** tab of the export dialog, you can change its title or exclude level-1 headings. Use inline code or a fenced code block to show `[TOC]` literally.
+The Markdown file keeps the marker. Chapter numbers and folding are for display only. HTML and PDF exports show all sections expanded at the marker's position. In the **Table of Contents** tab of the export dialog, you can change the title or exclude level-1 headings. Use inline code or a fenced code block to show `[TOC]` literally.
 
 ## Selections
 

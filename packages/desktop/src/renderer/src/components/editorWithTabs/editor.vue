@@ -2132,7 +2132,13 @@ const handleExport = async (options: unknown) => {
   const muya = editor.value
   if (!muya) return
 
-  const editorTheme = type === 'pdf' && (!opts.theme || opts.theme === 'default')
+  const defaultTheme = !opts.theme || opts.theme === 'default'
+  const tocOptions = {
+    tocTitle: opts.tocTitle,
+    tocIncludeTopHeading: opts.tocIncludeTopHeading,
+    dark: defaultTheme && isDarkThemeId(theme.value)
+  }
+  const editorTheme = type === 'pdf' && defaultTheme
     ? capturePdfEditorTheme(!editorFontFamily.value || editorFontFamily.value === 'Open Sans')
     : undefined
   editorStore.flushActiveEditor()
@@ -2153,7 +2159,7 @@ const handleExport = async (options: unknown) => {
         documentId: file.id, draft,
         options: {
           printOptimization: true, extraCss, editorTheme, dir: props.textDirection,
-          tocOptions: { tocTitle: opts.tocTitle, tocIncludeTopHeading: opts.tocIncludeTopHeading },
+          tocOptions,
           header: (opts.header ?? null) as HeaderFooterPart | null,
           footer: (opts.footer ?? null) as HeaderFooterPart | null,
           headerFooterStyled: headerFooterStyled as boolean | undefined
@@ -2185,10 +2191,6 @@ const handleExport = async (options: unknown) => {
   if (file?.id !== currentFile.value?.id) return
   const extraCss = await getCssForOptions(opts, !!editorTheme)
   if (file?.id !== currentFile.value?.id) return
-  const tocOptions = {
-    tocTitle: opts.tocTitle,
-    tocIncludeTopHeading: opts.tocIncludeTopHeading
-  }
   // The hidden WYSIWYG engine keeps its pre-source-mode document until the handoff.
   let text = snapshot ?? (sourceCode.value ? file?.markdown ?? '' : muya.getMarkdown())
   if (type !== 'styledHtml' && text.includes(';am-compact=')) {

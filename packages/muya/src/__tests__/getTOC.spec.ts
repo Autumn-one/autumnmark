@@ -59,10 +59,12 @@ describe('in-document table of contents', () => {
         const lists = muya.domNode.querySelectorAll('.mu-toc-list');
         expect(lists).toHaveLength(2);
         for (const list of lists) {
-            const links = list.querySelectorAll('button');
+            const links = list.querySelectorAll('[role="link"]');
             expect([...links].map(link => link.textContent)).toEqual(['Guide', 'Install', 'Next']);
-            expect(links[1].style.paddingInlineStart).not.toBe(links[0].style.paddingInlineStart);
-            expect(links[1].style.paddingInlineStart).toBe(links[2].style.paddingInlineStart);
+            expect(links[0].closest('.toc-children')).toBeNull();
+            const children = list.querySelector('.toc-children');
+            expect(children?.contains(links[1])).toBe(true);
+            expect(children?.contains(links[2])).toBe(true);
         }
         expect(muya.getMarkdown().match(/\[toc\]/gi)).toEqual(['[TOC]', '[toc]']);
         expect(muya.getMarkdown().match(/Install/g)).toHaveLength(1);

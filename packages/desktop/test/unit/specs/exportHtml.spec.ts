@@ -203,7 +203,7 @@ describe('exportStyledHTML — [TOC] expansion and slug matching', () => {
       tocOptions
     })
 
-    expect(out).not.toContain('toc-container')
+    expect(new DOMParser().parseFromString(out, 'text/html').querySelector('.toc-container')).toBeNull()
   })
 })
 

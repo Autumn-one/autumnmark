@@ -54,6 +54,7 @@ import './assets/styles/index.css';
 import './assets/styles/inlineSyntax.css';
 import './assets/styles/githubAlerts.css';
 import './assets/styles/contentTabs.css';
+import './assets/styles/tableOfContents.css';
 import './assets/styles/compactBlocks.css';
 import './assets/styles/inputBox.css';
 import './assets/styles/foldBlocks.css';

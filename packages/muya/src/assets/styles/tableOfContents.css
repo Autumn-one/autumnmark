@@ -1,0 +1,386 @@
+/* The editor keeps its editable marker in the header. Exported lists use the same rows with native links. */
+:is(.mu-container, .markdown-body) .toc-container {
+    --toc-paper: #fdfbf5;
+    --toc-ink: #1a4236;
+    --toc-text: #505e56;
+    --toc-accent: #205c47;
+    --toc-number: #99652d;
+    --toc-rule: #dedfd2;
+    --toc-twig: #bdcdbf;
+    --toc-highlight: #dfebdf;
+    --toc-forest: linear-gradient(#709380, #234f44 85%, #53756a);
+    --toc-sky:
+        radial-gradient(circle at 75% 30%, #e5b26b 0 0.88em, transparent 0.94em),
+        radial-gradient(ellipse 33% 120% at 76% 24%, #f2cf9266, transparent);
+    --toc-ribbon: url('../icons/toc-sprout.svg?inline') center 43% / 1.25em auto no-repeat,
+        linear-gradient(100deg, #163e33, #31614c 65%, #214a3e);
+    --toc-heading: georgia, 'Noto Serif SC', 'Songti SC', simsun, serif;
+    --toc-inset: clamp(1em, 4cqi, 1.8em);
+    position: relative;
+
+    box-sizing: border-box;
+    padding: 0;
+
+    color: var(--toc-ink);
+    font-size: var(--mu-font-size, 1rem);
+    line-height: 1.5;
+
+    background: var(--toc-paper);
+    border: 1px solid var(--toc-rule);
+    border-radius: 12px;
+    box-shadow: 0 8px 22px #142d2310, 0 2px 5px #142d2307;
+    container-type: inline-size;
+    margin-block: 1.25em;
+    print-color-adjust: exact;
+}
+
+body.dark .toc-container,
+.markdown-body .toc-container.toc-night {
+    --toc-paper: #2a2337;
+    --toc-ink: #fae0ef;
+    --toc-text: #e1d5e8;
+    --toc-accent: #ffc2db;
+    --toc-number: #efabc8;
+    --toc-rule: #50435c;
+    --toc-twig: #78617f;
+    --toc-highlight: #543a55;
+    --toc-forest: linear-gradient(165deg, #bd96c7 12%, #654e7b 48%, #332741 70%, #1a1728 93%);
+    --toc-sky:
+        radial-gradient(circle at 75% 30%, #ffe9df 0 0.86em, #ffd7e27a 0.9em, transparent 0.98em),
+        radial-gradient(circle at 62% 23%, #fee4ff 0 1px, transparent 1.5px),
+        radial-gradient(circle at 68% 13%, #ffe0f9 0 0.7px, transparent 1.3px),
+        radial-gradient(circle at 84% 18%, #ffd4ea 0 1px, transparent 1.5px),
+        radial-gradient(circle at 91% 10%, #ffecfa 0 0.7px, transparent 1.2px),
+        radial-gradient(ellipse 38% 120% at 78% 45%, #b27996, #654d77 48%, transparent);
+    --toc-ribbon: url('../icons/toc-stars.svg?inline') center 43% / 1.25em auto no-repeat,
+        linear-gradient(100deg, #975675, #c37e9d 65%, #a15d80);
+}
+
+.toc-container > .toc-title,
+.toc-container > .mu-paragraph-content {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: clamp(82px, 17cqi, 108px);
+    margin: 0;
+    padding: 0.6em var(--toc-inset) 0.6em calc(var(--toc-inset) + 3.5em);
+}
+
+:is(.mu-container, .markdown-body) .toc-container > .toc-title {
+    position: relative;
+
+    color: var(--toc-ink);
+    font-weight: 700;
+    font-family: var(--toc-heading);
+    white-space: normal;
+
+    background: var(--toc-sky);
+    border-radius: 11px 11px 0 0;
+
+    user-select: none;
+    pointer-events: none;
+    break-after: avoid;
+    break-inside: avoid;
+}
+
+.toc-container > .toc-title::before {
+    position: absolute;
+    top: -3px;
+
+    width: 2.35em;
+    height: 70%;
+
+    background: var(--toc-ribbon);
+    border-radius: 3px 3px 0 0;
+
+    content: '';
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%);
+    inset-inline-start: var(--toc-inset);
+}
+
+.toc-container > .toc-title::after {
+    position: absolute;
+
+    background: var(--toc-forest);
+
+    content: '';
+    inset: 0 0 0 32%;
+    mask: url('../icons/toc-mountains.svg?inline') center / 100% 100% no-repeat;
+}
+
+.toc-container > .toc-title > span {
+    z-index: 1;
+
+    max-width: 66%;
+
+    font-size: 1.45em;
+    text-shadow: 0 0 0.4em var(--toc-paper);
+    overflow-wrap: anywhere;
+}
+
+.toc-bilingual > .toc-title > span {
+    font-size: 1.62em;
+    letter-spacing: 0.16em;
+}
+
+.toc-bilingual > .toc-title > span::after {
+    color: var(--toc-number);
+    font: 500 0.43em Georgia, serif;
+    letter-spacing: 0.21em;
+
+    content: 'CONTENTS';
+    margin-inline-start: 0.9em;
+}
+
+.mu-paragraph.toc-container > .mu-paragraph-content {
+    position: absolute;
+    top: 0;
+    z-index: 1;
+
+    width: 100%;
+
+    opacity: 0;
+}
+
+.mu-paragraph.toc-container.mu-active > .mu-paragraph-content {
+    opacity: 1;
+}
+
+.mu-paragraph.toc-container.mu-active > .toc-title > span {
+    visibility: hidden;
+}
+
+.toc-container .toc-list,
+.toc-container .toc-children,
+.toc-container .toc-item {
+    display: block;
+    margin: 0;
+    padding: 0;
+
+    list-style: none;
+}
+
+.toc-container .toc-children[hidden] {
+    display: none;
+}
+
+.toc-container > .toc-list {
+    margin: 0;
+    padding: 0 var(--toc-inset) 0.85em;
+
+    counter-reset: toc-section;
+}
+
+.mu-toc-list {
+    user-select: none;
+}
+
+.toc-container .toc-list > .toc-item {
+    margin: 0;
+    padding: 0.52em 0 0.65em;
+
+    counter-increment: toc-section;
+}
+
+.toc-container .toc-list > :where(.toc-item) + .toc-item {
+    border-top: 1px solid var(--toc-rule);
+}
+
+.toc-container .toc-row {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    break-inside: avoid;
+}
+
+.toc-container .toc-list .toc-row > :is(button, a) {
+    box-sizing: border-box;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+
+    color: inherit;
+    font: inherit;
+    white-space: normal;
+    text-align: start;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+
+    background: none;
+    border: 0;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.toc-container .toc-list .toc-row > :is([role='link'], a) {
+    flex: 1;
+    padding: 0.44em 1em;
+
+    color: var(--toc-text);
+    font-size: 0.9em;
+    line-height: 1.5;
+}
+
+.toc-container .toc-list > .toc-item > .toc-row > :is([role='link'], a) {
+    position: relative;
+
+    padding: 0.38em 0;
+
+    color: var(--toc-ink);
+    font: 700 1.06em/1.6 var(--toc-heading);
+    letter-spacing: 0.04em;
+    padding-inline-start: 2.65em;
+}
+
+.toc-container .toc-list > .toc-item > .toc-row > :is([role='link'], a)::before {
+    position: absolute;
+
+    color: var(--toc-number);
+    font: italic 400 1.17em/1.35 Georgia, serif;
+    letter-spacing: normal;
+
+    content: counter(toc-section, decimal-leading-zero);
+    inset-inline-start: 0;
+}
+
+.toc-container .toc-list .toc-children {
+    margin: 0;
+    padding: 0;
+    padding-inline-start: clamp(1em, 4cqi, 1.5em);
+}
+
+.toc-container .toc-list > .toc-item > .toc-children {
+    padding-inline-start: 2.8em;
+}
+
+.toc-container .toc-children > .toc-item {
+    position: relative;
+
+    margin: 0;
+}
+
+.toc-container .toc-children > .toc-item::before {
+    position: absolute;
+
+    width: 1px;
+
+    background: var(--toc-twig);
+
+    content: '';
+    inset-block: 0;
+    inset-inline-start: -1em;
+}
+
+.toc-container .toc-children > .toc-item:first-child::before {
+    top: 1.05em;
+}
+
+.toc-container .toc-children > .toc-item:last-child::before {
+    bottom: auto;
+
+    height: 1.05em;
+}
+
+.toc-container .toc-children > .toc-item:only-child::before {
+    display: none;
+}
+
+.toc-container .toc-children .toc-row::before {
+    position: absolute;
+    top: 1.05em;
+
+    width: 5px;
+    height: 5px;
+
+    background: var(--toc-twig);
+    border-radius: 50%;
+    transform: translateY(-50%);
+
+    content: '';
+    inset-inline-start: calc(-1em - 2px);
+}
+
+.toc-container .toc-list .toc-row > button.toc-toggle {
+    display: grid;
+    flex: none;
+    width: 2em;
+    height: 2em;
+    place-items: center;
+}
+
+.toc-container .toc-toggle::before {
+    width: 0.38em;
+    height: 0.38em;
+
+    border-right: 1.5px solid;
+    border-bottom: 1.5px solid;
+    transform: rotate(45deg) translate(-1px, -1px);
+
+    content: '';
+}
+
+.toc-container .toc-toggle[aria-expanded='false']::before {
+    transform: rotate(-45deg);
+}
+
+.toc-container .toc-children .toc-row:has([aria-current])::before {
+    background: var(--toc-accent);
+    box-shadow: 0 0 0 3px var(--toc-paper), 0 0 0 4px var(--toc-twig);
+}
+
+.toc-container .toc-list .toc-row > :is(a, button):is(:hover, :focus-visible, [aria-current]) {
+    color: var(--toc-accent);
+    text-decoration: none;
+
+    background: linear-gradient(90deg, var(--toc-highlight), transparent);
+}
+
+.toc-container .toc-children .toc-row > [aria-current] {
+    font-weight: 600;
+}
+
+.toc-container .toc-children .toc-row > [aria-current]::after {
+    float: inline-end;
+
+    content: '↗';
+}
+
+@container (max-width: 330px) {
+    .toc-container > .toc-title,
+    .toc-container > .mu-paragraph-content {
+        padding-inline-start: 3.8em;
+    }
+
+    .toc-container > .toc-title::before {
+        width: 1.9em;
+    }
+
+    .toc-container > .toc-title > span {
+        max-width: 100%;
+    }
+}
+
+@container (max-width: 450px) {
+    .toc-bilingual > .toc-title > span::after {
+        display: none;
+    }
+
+    .toc-container > .toc-title > span {
+        font-size: 1.25em;
+    }
+
+    .toc-container .toc-list > .toc-item > .toc-children {
+        padding-inline-start: 1.8em;
+    }
+}
+
+@media print {
+    .markdown-body .toc-container {
+        box-shadow: none;
+    }
+
+    .toc-container .toc-row:has(+ .toc-children) {
+        break-after: avoid;
+    }
+}

@@ -129,6 +129,7 @@ export interface TocEntry {
 export interface HtmlTocOptions {
   tocIncludeTopHeading?: boolean
   tocTitle?: string
+  dark?: boolean
   [key: string]: unknown
 }
 
@@ -170,11 +171,11 @@ export const getHtmlToc = (toc: readonly TocEntry[], options: HtmlTocOptions = {
       parts.push('</ul></li>')
     }
     if (!options.tocIncludeTopHeading && lvl <= 1) continue
-    parts.push(`<li><span><a class="toc-h${lvl}" href="#${escapeHTML(slug)}">${getTocLabel(entry)}</a><span class="dots"></span></span>`)
+    parts.push(`<li class="toc-item"><span class="toc-row"><a class="toc-h${lvl}" href="#${escapeHTML(slug)}">${getTocLabel(entry)}</a></span>`)
     // A skipped H1 between sections must not make the next heading a child of this one.
     if (toc[index + 1]?.lvl > lvl) {
       parents.push(lvl)
-      parts.push('<ul>')
+      parts.push('<ul class="toc-children">')
     } else {
       parts.push('</li>')
     }
@@ -182,8 +183,11 @@ export const getHtmlToc = (toc: readonly TocEntry[], options: HtmlTocOptions = {
   if (!parts.length) return ''
   parts.push('</ul></li>'.repeat(parents.length))
 
-  const title = options.tocTitle ? options.tocTitle : 'Table of Contents'
-  const html = `<div class="toc-container"><p class="toc-title">${title}</p><ul class="toc-list">${parts.join('')}</ul></div>`
+  const title = options.tocTitle || 'Table of Contents'
+  const classes = ['toc-container']
+  if (options.dark) classes.push('toc-night')
+  if (/^目[录錄]$/.test(title)) classes.push('toc-bilingual')
+  const html = `<div class="${classes.join(' ')}"><p class="toc-title"><span>${escapeHTML(title)}</span></p><ul class="toc-list">${parts.join('')}</ul></div>`
   return sanitize(html, EXPORT_DOMPURIFY_CONFIG)
 }
 

@@ -1,3 +1,8 @@
+## AutumnMark 0.30.13
+
+- Use a numbered table of contents with a light or dark palette in the visual editor and split preview. Collapse sections independently and see which heading you last selected.
+- Export the full table of contents to HTML or PDF with chapter numbers, styling, and clickable links, even when sections are collapsed in the editor.
+
 ## AutumnMark 0.30.12
 
 - Update the desktop app to [Electron 45.7.0](https://releases.electronjs.org/release/v45.7.0), which includes fixes from Chromium, V8, Skia and other components.

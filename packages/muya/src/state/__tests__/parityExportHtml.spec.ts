@@ -33,16 +33,12 @@ describe('parity PG7: export inlines base stylesheets (offline-safe)', () => {
 });
 
 describe('export ships the table-of-contents stylesheet', () => {
-    // The desktop wrapper injects the `[TOC]` list with `toc-container` /
-    // `toc-hN` / `dots` markup but no styles of its own — the styling rides
-    // along in the engine's inlined export stylesheet. Without it the exported
-    // TOC renders as plain link-blue bullets with no dotted leader (issue 229).
-    it('inlines the .toc-container rules (body-colour links + dotted leader)', async () => {
+    it('ships both bookmark palettes and the chapter numbering with the document', async () => {
         const out = await generateExport(SAMPLE);
 
         expect(out).toContain('.toc-container');
-        expect(out).toMatch(/\.toc-container ul li span a\s*\{[^}]*color:\s*inherit/);
-        expect(out).toMatch(/span\.dots\s*\{[^}]*border-bottom:\s*2px dotted/);
+        expect(out).toContain('.toc-night');
+        expect(out).toContain('counter(toc-section');
     });
 });
 
