@@ -332,6 +332,7 @@
       "hideOthers": "Скрыть остальные",
       "showAll": "Показать все",
       "quit": "Выйти из AutumnMark"
+      "toggleRightSidebar": "Показать/скрыть правую боковую панель",
     },
     "view": {
       "view": "Вид",
@@ -472,6 +473,15 @@
     "regexMatchEmpty": "Регулярное выражение соответствует пустой строке \"{pattern}\"",
     "searchResultInfo": "{matchCount} совпадений в {fileCount} файлах",
     "searchLimited": "Поиск ограничен первыми {count} результатами",
+    "resizeRight": "Изменить ширину правой боковой панели",
+    "leftTitle": "Левая боковая панель",
+    "rightTitle": "Правая боковая панель",
+    "contextMenu": {
+      "moveToRight": "Переместить в правую боковую панель",
+      "moveToLeft": "Переместить в левую боковую панель",
+      "hide": "Скрыть боковую панель",
+      "resetLayout": "Сбросить расположение боковых панелей"
+    },
     "resultsIncomplete": "Результаты поиска неполные. Некоторые файлы изменились, недоступны для чтения или превышают ограничения поиска."
   },
   "sideBar": {
@@ -1295,6 +1305,14 @@
       "sourceCodeMode": "Режим исходного кода",
       "typewriterMode": "Режим печатной машинки",
       "focusMode": "Режим фокусировки",
+      "toggleRightSidebar": "Показать/скрыть правую боковую панель",
+      "resetSidebarLayout": "Сбросить расположение боковых панелей",
+      "moveFilesToLeftSidebar": "Переместить Файлы в левую боковую панель",
+      "moveFilesToRightSidebar": "Переместить Файлы в правую боковую панель",
+      "moveOutlineToLeftSidebar": "Переместить Структуру в левую боковую панель",
+      "moveOutlineToRightSidebar": "Переместить Структуру в правую боковую панель",
+      "moveChatToLeftSidebar": "Переместить ИИ-чат в левую боковую панель",
+      "moveChatToRightSidebar": "Переместить ИИ-чат в правую боковую панель",
       "toggleSourceCodeMode": "Режим исходного кода",
       "toggleTypewriterMode": "Режим печатной машинки",
       "toggleFocusMode": "Режим фокусировки",

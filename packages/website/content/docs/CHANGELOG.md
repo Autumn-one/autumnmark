@@ -1,3 +1,8 @@
+## AutumnMark 0.30.16
+
+- Move Files, Outline, or AI Chat to either sidebar from the tab's context menu or the command palette. Find in Files follows the Files panel, and moving AI Chat preserves its draft.
+- Open and resize both sidebars independently. AutumnMark remembers each window's layout, temporarily shows one sidebar in narrow windows, and restores both when space permits. Use **Reset Sidebar Layout** to return all panels to the left.
+
 ## AutumnMark 0.30.15
 
 - Keep your reading position when rapidly scrolling long documents in the visual editor, including wrapped Chinese paragraphs in narrow windows.

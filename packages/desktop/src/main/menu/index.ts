@@ -224,7 +224,9 @@ class AppMenu {
       updateMenuItem(oldMenu, newMenu, 'sourceCodeModeMenuItem')
       updateMenuItem(oldMenu, newMenu, 'typewriterModeMenuItem')
       updateMenuItem(oldMenu, newMenu, 'focusModeMenuItem')
-      updateMenuItem(oldMenu, newMenu, 'sideBarMenuItem')
+      updateMenuItem(oldMenu, newMenu, 'sideBarMenuItem', true)
+      updateMenuItem(oldMenu, newMenu, 'rightSideBarMenuItem', true)
+      updateMenuItem(oldMenu, newMenu, 'tocMenuItem')
       updateMenuItem(oldMenu, newMenu, 'tabBarMenuItem')
 
       value.menu = newMenu
@@ -248,7 +250,9 @@ class AppMenu {
         updateMenuItem(oldMenu, rebuilt, 'sourceCodeModeMenuItem')
         updateMenuItem(oldMenu, rebuilt, 'typewriterModeMenuItem')
         updateMenuItem(oldMenu, rebuilt, 'focusModeMenuItem')
-        updateMenuItem(oldMenu, rebuilt, 'sideBarMenuItem')
+        updateMenuItem(oldMenu, rebuilt, 'sideBarMenuItem', true)
+        updateMenuItem(oldMenu, rebuilt, 'rightSideBarMenuItem', true)
+        updateMenuItem(oldMenu, rebuilt, 'tocMenuItem')
         updateMenuItem(oldMenu, rebuilt, 'tabBarMenuItem')
         newMenu = rebuilt
       } else if (type === MenuType.SETTINGS) {
@@ -509,11 +513,12 @@ class AppMenu {
   }
 }
 
-const updateMenuItem = (oldMenus: Menu, newMenus: Menu, id: string): void => {
+const updateMenuItem = (oldMenus: Menu, newMenus: Menu, id: string, preserveEnabled = false): void => {
   const oldItem = oldMenus.getMenuItemById(id)
   const newItem = newMenus.getMenuItemById(id)
   if (oldItem && newItem) {
     newItem.checked = oldItem.checked
+    if (preserveEnabled) newItem.enabled = oldItem.enabled
   }
 }
 

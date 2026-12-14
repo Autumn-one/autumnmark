@@ -433,6 +433,7 @@
       "hideOthers": "隐藏其他",
       "showAll": "显示全部",
       "quit": "退出 AutumnMark"
+      "toggleRightSidebar": "切换右侧边栏",
     },
     "view": {
       "view": "视图",
@@ -573,6 +574,15 @@
     "regexMatchEmpty": "正则表达式 \"{pattern}\" 匹配到了空字符串",
     "searchResultInfo": "在 {fileCount} 个文件中找到 {matchCount} 个匹配项",
     "searchLimited": "仅搜索前 {count} 个结果",
+    "resizeRight": "调整右侧边栏宽度",
+    "leftTitle": "左侧边栏",
+    "rightTitle": "右侧边栏",
+    "contextMenu": {
+      "moveToRight": "移至右侧边栏",
+      "moveToLeft": "移回左侧边栏",
+      "hide": "隐藏此侧边栏",
+      "resetLayout": "重置侧边栏布局"
+    },
     "resultsIncomplete": "搜索结果不完整：部分文件已变更、无法读取或超出搜索限制。"
   },
   "sideBar": {
@@ -1396,6 +1406,14 @@
       "sourceCodeMode": "源码模式",
       "typewriterMode": "打字机模式",
       "focusMode": "专注模式",
+      "toggleRightSidebar": "切换右侧边栏",
+      "resetSidebarLayout": "重置侧边栏布局",
+      "moveFilesToLeftSidebar": "将文件移至左侧边栏",
+      "moveFilesToRightSidebar": "将文件移至右侧边栏",
+      "moveOutlineToLeftSidebar": "将大纲移至左侧边栏",
+      "moveOutlineToRightSidebar": "将大纲移至右侧边栏",
+      "moveChatToLeftSidebar": "将 AI 对话移至左侧边栏",
+      "moveChatToRightSidebar": "将 AI 对话移至右侧边栏",
       "toggleSourceCodeMode": "切换源码模式",
       "toggleTypewriterMode": "切换打字机模式",
       "toggleFocusMode": "切换专注模式",

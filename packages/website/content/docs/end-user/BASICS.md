@@ -12,7 +12,9 @@ MarkText is a realtime preview editor for markdown with various markdown extensi
 
 Toggle the sidebar with <kbd>CmdOrCtrl</kbd>+<kbd>J</kbd>. The **Files** tab contains the file tree, find-in-files search, and a collapsible _Opened Files_ section controlled by the `openedFilesInSidebar` preference.
 
-The **Outline** tab lists the current document's headings. Select a heading to jump to it. **View → Show Outline** and <kbd>CmdOrCtrl</kbd>+<kbd>K</kbd> open the sidebar to the outline and switch back to **Files** when the outline is already visible. Drag the sidebar divider to resize either tab.
+The **Outline** tab lists the current document's headings. Select a heading to jump to it. **View → Show Outline** and <kbd>CmdOrCtrl</kbd>+<kbd>K</kbd> open the sidebar to the outline and switch back to **Files** when the outline is already visible. Drag the divider to resize the sidebar.
+
+To use both sidebars, right-click the **Files**, **Outline**, or **AI Chat** tab and choose **Move to Right Sidebar**. Use **Move to Left Sidebar** to move a tab back. Find in Files opens on the side that contains **Files**. Use **View > Toggle Right Sidebar** to show or hide the right side independently. Each window remembers its panel locations and widths. In narrow windows, one sidebar temporarily hides to leave room for the editor. Choose **Reset Sidebar Layout** in a sidebar's context menu or the command palette to return all panels to the left.
 
 Right-click a document tab or the blank area around its contents to find its location. **Show in Folder** selects the file in your system file manager. **Open Containing Folder in Side Bar** shows its folder and selects the file in the **Files** tab.
 

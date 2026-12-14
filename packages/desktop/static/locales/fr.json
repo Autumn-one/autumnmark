@@ -332,6 +332,7 @@
       "hideOthers": "Masquer les autres",
       "showAll": "Tout afficher",
       "quit": "Quitter AutumnMark"
+      "toggleRightSidebar": "Afficher/masquer la barre latérale droite",
     },
     "view": {
       "view": "Affichage",
@@ -472,6 +473,15 @@
     "regexMatchEmpty": "L'expression régulière correspond à une chaîne vide \"{pattern}\"",
     "searchResultInfo": "{matchCount} correspondances dans {fileCount} fichiers",
     "searchLimited": "Recherche limitée aux {count} premiers résultats",
+    "resizeRight": "Redimensionner la barre latérale droite",
+    "leftTitle": "Barre latérale gauche",
+    "rightTitle": "Barre latérale droite",
+    "contextMenu": {
+      "moveToRight": "Déplacer vers la barre latérale droite",
+      "moveToLeft": "Déplacer vers la barre latérale gauche",
+      "hide": "Masquer la barre latérale",
+      "resetLayout": "Réinitialiser la disposition des barres latérales"
+    },
     "resultsIncomplete": "Les résultats sont incomplets. Certains fichiers ont changé, sont illisibles ou dépassent les limites de recherche."
   },
   "sideBar": {
@@ -1295,6 +1305,14 @@
       "sourceCodeMode": "Mode code source",
       "typewriterMode": "Mode machine à écrire",
       "focusMode": "Mode focus",
+      "toggleRightSidebar": "Afficher/masquer la barre latérale droite",
+      "resetSidebarLayout": "Réinitialiser la disposition des barres latérales",
+      "moveFilesToLeftSidebar": "Déplacer Fichiers vers la barre latérale gauche",
+      "moveFilesToRightSidebar": "Déplacer Fichiers vers la barre latérale droite",
+      "moveOutlineToLeftSidebar": "Déplacer Plan vers la barre latérale gauche",
+      "moveOutlineToRightSidebar": "Déplacer Plan vers la barre latérale droite",
+      "moveChatToLeftSidebar": "Déplacer Chat IA vers la barre latérale gauche",
+      "moveChatToRightSidebar": "Déplacer Chat IA vers la barre latérale droite",
       "toggleSourceCodeMode": "Basculer le mode code source",
       "toggleTypewriterMode": "Basculer le mode machine à écrire",
       "toggleFocusMode": "Basculer le mode focus",

@@ -332,6 +332,7 @@
       "hideOthers": "다른 앱 숨기기",
       "showAll": "모두 보기",
       "quit": "AutumnMark 종료"
+      "toggleRightSidebar": "오른쪽 사이드바 전환",
     },
     "view": {
       "view": "보기",
@@ -472,6 +473,15 @@
     "regexMatchEmpty": "정규식이 빈 문자열 \"{pattern}\"과 일치",
     "searchResultInfo": "{fileCount}개의 파일에서 {matchCount}개 일치",
     "searchLimited": "처음 {count}개의 결과까지만 검색",
+    "resizeRight": "오른쪽 사이드바 크기 조정",
+    "leftTitle": "왼쪽 사이드바",
+    "rightTitle": "오른쪽 사이드바",
+    "contextMenu": {
+      "moveToRight": "오른쪽 사이드바로 이동",
+      "moveToLeft": "왼쪽 사이드바로 이동",
+      "hide": "사이드바 숨기기",
+      "resetLayout": "사이드바 레이아웃 초기화"
+    },
     "resultsIncomplete": "검색 결과가 불완전합니다. 일부 파일이 변경되었거나, 읽을 수 없거나, 검색 제한을 초과했습니다."
   },
   "sideBar": {
@@ -1295,6 +1305,14 @@
       "sourceCodeMode": "소스 코드 모드",
       "typewriterMode": "타자기 모드",
       "focusMode": "집중 모드",
+      "toggleRightSidebar": "오른쪽 사이드바 전환",
+      "resetSidebarLayout": "사이드바 레이아웃 초기화",
+      "moveFilesToLeftSidebar": "파일을 왼쪽 사이드바로 이동",
+      "moveFilesToRightSidebar": "파일을 오른쪽 사이드바로 이동",
+      "moveOutlineToLeftSidebar": "개요를 왼쪽 사이드바로 이동",
+      "moveOutlineToRightSidebar": "개요를 오른쪽 사이드바로 이동",
+      "moveChatToLeftSidebar": "AI 채팅을 왼쪽 사이드바로 이동",
+      "moveChatToRightSidebar": "AI 채팅을 오른쪽 사이드바로 이동",
       "toggleSourceCodeMode": "소스 코드 모드 토글",
       "toggleTypewriterMode": "타자기 모드 토글",
       "toggleFocusMode": "집중 모드 토글",

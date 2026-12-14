@@ -332,6 +332,7 @@
       "hideOthers": "Ocultar Outros",
       "showAll": "Mostrar Todos",
       "quit": "Sair do AutumnMark"
+      "toggleRightSidebar": "Alternar barra lateral direita",
     },
     "view": {
       "view": "Visualizar",
@@ -472,6 +473,15 @@
     "regexMatchEmpty": "Expressão regular corresponde à string vazia \"{pattern}\"",
     "searchResultInfo": "{matchCount} correspondências em {fileCount} arquivos",
     "searchLimited": "Pesquisa limitada aos primeiros {count} resultados",
+    "resizeRight": "Redimensionar barra lateral direita",
+    "leftTitle": "Barra lateral esquerda",
+    "rightTitle": "Barra lateral direita",
+    "contextMenu": {
+      "moveToRight": "Mover para a barra lateral direita",
+      "moveToLeft": "Mover para a barra lateral esquerda",
+      "hide": "Ocultar barra lateral",
+      "resetLayout": "Redefinir layout das barras laterais"
+    },
     "resultsIncomplete": "Os resultados estão incompletos. Alguns arquivos foram alterados, não puderam ser lidos ou excederam os limites da pesquisa."
   },
   "sideBar": {
@@ -1295,6 +1305,14 @@
       "sourceCodeMode": "Modo Código Fonte",
       "typewriterMode": "Modo Máquina de Escrever",
       "focusMode": "Modo Foco",
+      "toggleRightSidebar": "Alternar barra lateral direita",
+      "resetSidebarLayout": "Redefinir layout das barras laterais",
+      "moveFilesToLeftSidebar": "Mover Arquivos para a barra lateral esquerda",
+      "moveFilesToRightSidebar": "Mover Arquivos para a barra lateral direita",
+      "moveOutlineToLeftSidebar": "Mover Estrutura para a barra lateral esquerda",
+      "moveOutlineToRightSidebar": "Mover Estrutura para a barra lateral direita",
+      "moveChatToLeftSidebar": "Mover Chat de IA para a barra lateral esquerda",
+      "moveChatToRightSidebar": "Mover Chat de IA para a barra lateral direita",
       "toggleSourceCodeMode": "Alternar Modo Código Fonte",
       "toggleTypewriterMode": "Alternar Modo Máquina de Escrever",
       "toggleFocusMode": "Alternar Modo Foco",

@@ -48,6 +48,10 @@ export const toggleSidebar = (win: Win): void => {
   toggleLayout(win, 'showSideBar')
 }
 
+export const toggleRightSidebar = (win: Win): void => {
+  toggleLayout(win, 'showRightSideBar')
+}
+
 export const toggleTabBar = (win: Win): void => {
   toggleLayout(win, 'showTabBar')
 }
@@ -76,9 +80,20 @@ export const loadViewCommands = (commandManager: CommandManager): void => {
   commandManager.add(COMMANDS.VIEW_FORCE_RELOAD_IMAGES, reloadImageCache)
   commandManager.add(COMMANDS.VIEW_SOURCE_CODE_MODE, toggleSourceCodeMode)
   commandManager.add(COMMANDS.VIEW_TOGGLE_SIDEBAR, toggleSidebar)
+  commandManager.add(COMMANDS.VIEW_TOGGLE_RIGHT_SIDEBAR, toggleRightSidebar)
   commandManager.add(COMMANDS.VIEW_TOGGLE_TABBAR, toggleTabBar)
   commandManager.add(COMMANDS.VIEW_TOGGLE_TOC, showTableOfContents)
-  for (const id of [COMMANDS.VIEW_OUTLINE_COLLAPSE_ALL, COMMANDS.VIEW_OUTLINE_EXPAND_ALL]) {
+  for (const id of [
+    COMMANDS.VIEW_OUTLINE_COLLAPSE_ALL,
+    COMMANDS.VIEW_OUTLINE_EXPAND_ALL,
+    COMMANDS.VIEW_RESET_SIDEBAR_LAYOUT,
+    COMMANDS.VIEW_MOVE_FILES_TO_LEFT_SIDEBAR,
+    COMMANDS.VIEW_MOVE_FILES_TO_RIGHT_SIDEBAR,
+    COMMANDS.VIEW_MOVE_OUTLINE_TO_LEFT_SIDEBAR,
+    COMMANDS.VIEW_MOVE_OUTLINE_TO_RIGHT_SIDEBAR,
+    COMMANDS.VIEW_MOVE_CHAT_TO_LEFT_SIDEBAR,
+    COMMANDS.VIEW_MOVE_CHAT_TO_RIGHT_SIDEBAR
+  ]) {
     commandManager.add(id, (win: Win) => win?.webContents.send('mt::execute-command-by-id', id))
   }
   commandManager.add(COMMANDS.VIEW_TYPEWRITER_MODE, toggleTypewriterMode)
@@ -112,6 +127,15 @@ export const viewLayoutChanged = (
         break
       case 'showSideBar':
         changeMenuByName('sideBarMenuItem', value)
+        break
+      case 'showRightSideBar':
+        changeMenuByName('rightSideBarMenuItem', value)
+        break
+      case 'sideBarEnabled':
+        disableMenuByName('sideBarMenuItem', !!value)
+        break
+      case 'rightSideBarEnabled':
+        disableMenuByName('rightSideBarMenuItem', !!value)
         break
       case 'showTabBar':
         changeMenuByName('tabBarMenuItem', value)

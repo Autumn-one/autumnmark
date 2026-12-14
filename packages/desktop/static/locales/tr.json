@@ -332,6 +332,7 @@
       "hideOthers": "Diğerlerini Gizle",
       "showAll": "Tümünü Göster",
       "quit": "AutumnMark'ten Çık"
+      "toggleRightSidebar": "Sağ Kenar Çubuğunu Aç/Kapat",
     },
     "view": {
       "view": "Görünüm",
@@ -472,6 +473,15 @@
     "regexMatchEmpty": "Düzenli ifade boş dizeyle eşleşiyor \"{pattern}\"",
     "searchResultInfo": "{fileCount} dosyada {matchCount} eşleşme",
     "searchLimited": "Arama ilk {count} sonuçla sınırlandırıldı",
+    "resizeRight": "Sağ kenar çubuğunu yeniden boyutlandır",
+    "leftTitle": "Sol Kenar Çubuğu",
+    "rightTitle": "Sağ Kenar Çubuğu",
+    "contextMenu": {
+      "moveToRight": "Sağ Kenar Çubuğuna Taşı",
+      "moveToLeft": "Sol Kenar Çubuğuna Taşı",
+      "hide": "Kenar Çubuğunu Gizle",
+      "resetLayout": "Kenar Çubuğu Düzenini Sıfırla"
+    },
     "resultsIncomplete": "Arama sonuçları eksik. Bazı dosyalar değişti, okunamadı veya arama sınırlarını aştı."
   },
   "sideBar": {
@@ -1295,6 +1305,14 @@
       "sourceCodeMode": "Kaynak Kod Modu",
       "typewriterMode": "Daktilo Modu",
       "focusMode": "Odak Modu",
+      "toggleRightSidebar": "Sağ Kenar Çubuğunu Aç/Kapat",
+      "resetSidebarLayout": "Kenar Çubuğu Düzenini Sıfırla",
+      "moveFilesToLeftSidebar": "Dosyaları Sol Kenar Çubuğuna Taşı",
+      "moveFilesToRightSidebar": "Dosyaları Sağ Kenar Çubuğuna Taşı",
+      "moveOutlineToLeftSidebar": "Anahattı Sol Kenar Çubuğuna Taşı",
+      "moveOutlineToRightSidebar": "Anahattı Sağ Kenar Çubuğuna Taşı",
+      "moveChatToLeftSidebar": "Yapay Zeka Sohbetini Sol Kenar Çubuğuna Taşı",
+      "moveChatToRightSidebar": "Yapay Zeka Sohbetini Sağ Kenar Çubuğuna Taşı",
       "toggleSourceCodeMode": "Kaynak Kod Modunu Aç/Kapat",
       "toggleTypewriterMode": "Daktilo Modunu Aç/Kapat",
       "toggleFocusMode": "Odak Modunu Aç/Kapat",

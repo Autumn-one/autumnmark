@@ -332,6 +332,7 @@
       "hideOthers": "他を隠す",
       "showAll": "すべて表示",
       "quit": "AutumnMark を終了"
+      "toggleRightSidebar": "右サイドバーを切り替え",
     },
     "view": {
       "view": "表示",
@@ -472,6 +473,15 @@
     "regexMatchEmpty": "正規表現が空文字列 \"{pattern}\" に一致",
     "searchResultInfo": "{fileCount} 個のファイルで {matchCount} 件一致",
     "searchLimited": "最初の {count} 件まで表示しています",
+    "resizeRight": "右サイドバーのサイズを変更",
+    "leftTitle": "左サイドバー",
+    "rightTitle": "右サイドバー",
+    "contextMenu": {
+      "moveToRight": "右サイドバーへ移動",
+      "moveToLeft": "左サイドバーへ移動",
+      "hide": "サイドバーを非表示",
+      "resetLayout": "サイドバーのレイアウトをリセット"
+    },
     "resultsIncomplete": "検索結果は不完全です。一部のファイルが変更されたか、読み取れないか、検索の上限を超えています。"
   },
   "sideBar": {
@@ -1295,6 +1305,14 @@
       "sourceCodeMode": "ソースコードモード",
       "typewriterMode": "タイプライターモード",
       "focusMode": "フォーカスモード",
+      "toggleRightSidebar": "右サイドバーを切り替え",
+      "resetSidebarLayout": "サイドバーのレイアウトをリセット",
+      "moveFilesToLeftSidebar": "ファイルを左サイドバーへ移動",
+      "moveFilesToRightSidebar": "ファイルを右サイドバーへ移動",
+      "moveOutlineToLeftSidebar": "アウトラインを左サイドバーへ移動",
+      "moveOutlineToRightSidebar": "アウトラインを右サイドバーへ移動",
+      "moveChatToLeftSidebar": "AI チャットを左サイドバーへ移動",
+      "moveChatToRightSidebar": "AI チャットを右サイドバーへ移動",
       "toggleSourceCodeMode": "ソースコードモードの切り替え",
       "toggleTypewriterMode": "タイプライターモードの切り替え",
       "toggleFocusMode": "フォーカスモードの切り替え",

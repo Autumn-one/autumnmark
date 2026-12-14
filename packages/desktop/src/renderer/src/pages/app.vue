@@ -17,75 +17,75 @@
         :chat-document-loading="!!editorView?.bufferedOpening"
         @theme-preview="setThemePreview"
         @open-history="preferredHistoryType = 'document'"
-      />
-
-      <div class="editor-middle">
-        <recent v-if="!hasCurrentFile && init" />
-        <editor-with-tabs
-          v-if="hasCurrentFile && init"
-          ref="editorView"
-          :markdown="markdown"
-          :cursor="cursor"
-          :muya-index-cursor="muyaIndexCursor"
-          :source-code="sourceCode && !currentFile?.readOnly"
-          :split-source-position="editorLayout === 'split' ? splitSourcePosition : undefined"
-          :show-tab-bar="showTabBar"
-          :text-direction="textDirection"
-          :platform="platform"
-          :can-insert-drawing="id => !!noteForDrawing(id)"
-          :insert-drawing="insertDrawing"
-        >
-          <template
-            v-if="activeThemePreview"
-            #document-actions
+      >
+        <div class="editor-middle">
+          <recent v-if="!hasCurrentFile && init" />
+          <editor-with-tabs
+            v-if="hasCurrentFile && init"
+            ref="editorView"
+            :markdown="markdown"
+            :cursor="cursor"
+            :muya-index-cursor="muyaIndexCursor"
+            :source-code="sourceCode && !currentFile?.readOnly"
+            :split-source-position="editorLayout === 'split' ? splitSourcePosition : undefined"
+            :show-tab-bar="showTabBar"
+            :text-direction="textDirection"
+            :platform="platform"
+            :can-insert-drawing="id => !!noteForDrawing(id)"
+            :insert-drawing="insertDrawing"
           >
-            <button
-              type="button"
-              class="theme-preview-status"
-              @click="openAiChat"
+            <template
+              v-if="activeThemePreview"
+              #document-actions
             >
-              {{ t('themeAi.previewStatus') }}
-            </button>
-          </template>
-        </editor-with-tabs>
-        <el-dialog
-          v-if="drawingDialog"
-          :model-value="true"
-          :title="drawingDialog.title"
-          :close-on-press-escape="false"
-          :before-close="closeDrawingDialog"
-          align-center
-          append-to-body
-          width="min(92vw, 1200px)"
-        >
-          <div class="drawing-dialog-canvas">
-            <drawing-canvas
-              :session="drawingDialog"
-              :show-source="drawingDialog.embedded"
-              :open-in-tab="promoteDrawingDialog"
-              :inserted="() => drawingDialog = null"
-            />
-          </div>
-        </el-dialog>
-        <command-palette />
-        <about-dialog />
-        <export-setting-dialog />
-        <application-history
-          v-if="preferredHistoryType"
-          :preferred-type="preferredHistoryType"
-          :target="currentFile ?? undefined"
-          @conversation="openHistoryConversation"
-          @close="preferredHistoryType = null"
-        />
-        <rename />
-        <import-modal v-model="showImport" />
-        <batch-media-dialog
-          v-if="batchMediaTarget"
-          :target="batchMediaTarget"
-          :edit="editMarkdown"
-          @close="batchMediaTarget = null"
-        />
-      </div>
+              <button
+                type="button"
+                class="theme-preview-status"
+                @click="openAiChat"
+              >
+                {{ t('themeAi.previewStatus') }}
+              </button>
+            </template>
+          </editor-with-tabs>
+          <el-dialog
+            v-if="drawingDialog"
+            :model-value="true"
+            :title="drawingDialog.title"
+            :close-on-press-escape="false"
+            :before-close="closeDrawingDialog"
+            align-center
+            append-to-body
+            width="min(92vw, 1200px)"
+          >
+            <div class="drawing-dialog-canvas">
+              <drawing-canvas
+                :session="drawingDialog"
+                :show-source="drawingDialog.embedded"
+                :open-in-tab="promoteDrawingDialog"
+                :inserted="() => drawingDialog = null"
+              />
+            </div>
+          </el-dialog>
+          <command-palette />
+          <about-dialog />
+          <export-setting-dialog />
+          <application-history
+            v-if="preferredHistoryType"
+            :preferred-type="preferredHistoryType"
+            :target="currentFile ?? undefined"
+            @conversation="openHistoryConversation"
+            @close="preferredHistoryType = null"
+          />
+          <rename />
+          <import-modal v-model="showImport" />
+          <batch-media-dialog
+            v-if="batchMediaTarget"
+            :target="batchMediaTarget"
+            :edit="editMarkdown"
+            @close="batchMediaTarget = null"
+          />
+        </div>
+      </side-bar>
     </div>
   </div>
 </template>
@@ -832,7 +832,7 @@ function setThemePreview(draft: LocalTheme | null, documentId?: string): void {
 }
 
 function openAiChat(): void {
-  layoutStore.SET_LAYOUT({ rightColumn: 'documentChat', showSideBar: true })
+  layoutStore.revealPanel('documentChat')
 }
 
 async function openHistoryConversation(chatId: string, turnId: string): Promise<void> {

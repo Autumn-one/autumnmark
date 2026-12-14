@@ -180,7 +180,7 @@ const isWholeWord = ref(false)
 const isRegexp = ref(false)
 const searchEl = ref<HTMLInputElement | null>(null)
 
-const { showSideBar } = storeToRefs(layoutStore)
+const searchVisible = computed(() => layoutStore.isViewVisible('search'))
 const { currentFile } = storeToRefs(editorStore)
 const { roots, availableRoots } = storeToRefs(projectStore)
 let searchSequence = 0
@@ -415,10 +415,10 @@ const cancelSearcher = (): void => {
 
 watch(() => roots.value.map(root => `${root.key}:${root.status}`).join('|'), () => search())
 
-watch(showSideBar, (value, oldValue) => {
+watch(searchVisible, (value, oldValue) => {
   if (value && !oldValue) {
     handleFindInFolder(false)
-  } else {
+  } else if (!value && oldValue) {
     bus.emit('search-blur')
   }
 })

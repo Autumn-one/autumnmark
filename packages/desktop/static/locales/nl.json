@@ -332,6 +332,7 @@
       "hideOthers": "Verberg overige",
       "showAll": "Toon alles",
       "quit": "AutumnMark afsluiten"
+      "toggleRightSidebar": "Rechterzijbalk in-/uitschakelen",
     },
     "view": {
       "view": "Weergave",
@@ -472,6 +473,15 @@
     "regexMatchEmpty": "Reguliere expressie matcht lege tekenreeks \"{pattern}\"",
     "searchResultInfo": "{matchCount} resultaten in {fileCount} bestanden",
     "searchLimited": "Zoeken beperkt tot eerste {count} resultaten",
+    "resizeRight": "Breedte van rechterzijbalk aanpassen",
+    "leftTitle": "Linkerzijbalk",
+    "rightTitle": "Rechterzijbalk",
+    "contextMenu": {
+      "moveToRight": "Verplaatsen naar rechterzijbalk",
+      "moveToLeft": "Verplaatsen naar linkerzijbalk",
+      "hide": "Zijbalk verbergen",
+      "resetLayout": "Zijbalkindeling herstellen"
+    },
     "resultsIncomplete": "De zoekresultaten zijn onvolledig. Sommige bestanden zijn gewijzigd, konden niet worden gelezen of overschrijden de zoeklimieten."
   },
   "sideBar": {
@@ -1295,6 +1305,14 @@
       "sourceCodeMode": "Broncodeweergave",
       "typewriterMode": "Typemachinestand",
       "focusMode": "Focusstand",
+      "toggleRightSidebar": "Rechterzijbalk in-/uitschakelen",
+      "resetSidebarLayout": "Zijbalkindeling herstellen",
+      "moveFilesToLeftSidebar": "Bestanden naar linkerzijbalk verplaatsen",
+      "moveFilesToRightSidebar": "Bestanden naar rechterzijbalk verplaatsen",
+      "moveOutlineToLeftSidebar": "Overzicht naar linkerzijbalk verplaatsen",
+      "moveOutlineToRightSidebar": "Overzicht naar rechterzijbalk verplaatsen",
+      "moveChatToLeftSidebar": "AI-chat naar linkerzijbalk verplaatsen",
+      "moveChatToRightSidebar": "AI-chat naar rechterzijbalk verplaatsen",
       "toggleSourceCodeMode": "Broncodeweergave in-/uitschakelen",
       "toggleTypewriterMode": "Typemachinestand in-/uitschakelen",
       "toggleFocusMode": "Focusstand in-/uitschakelen",

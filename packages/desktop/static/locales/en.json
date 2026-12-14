@@ -433,6 +433,7 @@
       "hideOthers": "Hide Others",
       "showAll": "Show All",
       "quit": "Quit AutumnMark"
+      "toggleRightSidebar": "Toggle Right Sidebar",
     },
     "view": {
       "view": "View",
@@ -573,6 +574,15 @@
     "regexMatchEmpty": "Regular expression matches empty string \"{pattern}\"",
     "searchResultInfo": "{matchCount} matches in {fileCount} files",
     "searchLimited": "Searched limited to first {count} results",
+    "resizeRight": "Resize right sidebar",
+    "leftTitle": "Left Sidebar",
+    "rightTitle": "Right Sidebar",
+    "contextMenu": {
+      "moveToRight": "Move to Right Sidebar",
+      "moveToLeft": "Move to Left Sidebar",
+      "hide": "Hide Sidebar",
+      "resetLayout": "Reset Sidebar Layout"
+    },
     "resultsIncomplete": "Search results are incomplete. Some files changed, could not be read, or exceeded the search limits."
   },
   "sideBar": {
@@ -1396,6 +1406,14 @@
       "sourceCodeMode": "Source Code Mode",
       "typewriterMode": "Typewriter Mode",
       "focusMode": "Focus Mode",
+      "toggleRightSidebar": "Toggle Right Sidebar",
+      "resetSidebarLayout": "Reset Sidebar Layout",
+      "moveFilesToLeftSidebar": "Move Files to Left Sidebar",
+      "moveFilesToRightSidebar": "Move Files to Right Sidebar",
+      "moveOutlineToLeftSidebar": "Move Outline to Left Sidebar",
+      "moveOutlineToRightSidebar": "Move Outline to Right Sidebar",
+      "moveChatToLeftSidebar": "Move AI Chat to Left Sidebar",
+      "moveChatToRightSidebar": "Move AI Chat to Right Sidebar",
       "toggleSourceCodeMode": "Toggle Source Code Mode",
       "toggleTypewriterMode": "Toggle Typewriter Mode",
       "toggleFocusMode": "Toggle Focus Mode",

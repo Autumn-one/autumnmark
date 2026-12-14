@@ -71,6 +71,17 @@ export default function(keybindings: Keybindings, splitEditor = false): MenuItem
       }
     },
     {
+      label: t('menu.view.toggleRightSidebar'),
+      id: 'rightSideBarMenuItem',
+      accelerator: keybindings.getAccelerator('view.toggle-right-sidebar') ?? undefined,
+      type: 'checkbox',
+      enabled: false,
+      checked: false,
+      click(_item, focusedWindow) {
+        actions.toggleRightSidebar(focusedWindow as BrowserWindow | undefined)
+      }
+    },
+    {
       label: t('menu.view.toggleTabbar'),
       id: 'tabBarMenuItem',
       accelerator: keybindings.getAccelerator('view.toggle-tabbar') ?? undefined,

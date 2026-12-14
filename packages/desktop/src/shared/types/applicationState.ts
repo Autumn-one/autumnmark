@@ -55,16 +55,29 @@ export interface WindowGeometryState {
 }
 
 export type TabBarMode = 'auto' | 'visible' | 'hidden'
+export type SidebarPanelId = 'files' | 'outline' | 'documentChat'
+export type SidebarView = SidebarPanelId | 'search'
+export type SidebarSide = 'left' | 'right'
+
+export interface RightSidebarLayoutState {
+  visible: boolean
+  activeView: SidebarView
+  // Remembered CSS-pixel width, including while the sidebar is hidden.
+  preferredWidthPx: number
+  // Canonical subset of panels docked on the right; remaining panels belong to the left sidebar.
+  panels: SidebarPanelId[]
+}
 
 /** Preferred window layout, before viewport clamps or temporary mode overrides. */
 export interface WindowLayoutState {
   sidebar: {
     visible: boolean
-    activeView: 'files' | 'outline' | 'search' | 'documentChat'
+    activeView: SidebarView
     // Remembered CSS-pixel width, including while the sidebar is hidden.
     preferredWidthPx: number
     openedFiles: { expanded: boolean; preferredHeightPx: number }
   }
+  rightSidebar: RightSidebarLayoutState
   tabBar: {
     // True only when explicitly locked visible; automatic visibility is derived at runtime.
     visible: boolean

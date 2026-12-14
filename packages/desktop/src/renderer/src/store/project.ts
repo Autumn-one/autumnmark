@@ -175,7 +175,7 @@ export const useProjectStore = defineStore('project', () => {
 
   function SHOW_FILES(scheduleBufferUpdate = true): void {
     const layoutStore = useLayoutStore()
-    layoutStore.SET_LAYOUT({ rightColumn: 'files', showSideBar: true })
+    layoutStore.revealPanel('files')
     layoutStore.DISPATCH_LAYOUT_MENU_ITEMS()
     if (scheduleBufferUpdate) scheduleWindowCheckpoint()
   }

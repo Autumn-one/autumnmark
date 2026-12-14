@@ -332,6 +332,7 @@
       "hideOthers": "Nascondi altri",
       "showAll": "Mostra tutti",
       "quit": "Esci"
+      "toggleRightSidebar": "Mostra/nascondi barra laterale destra",
     },
     "view": {
       "view": "Visualizza",
@@ -472,6 +473,15 @@
     "regexMatchEmpty": "\"{pattern}\": espressione regolare corrispondente a una stringa vuota",
     "searchResultInfo": "{matchCount} corrispondenze in {fileCount} file",
     "searchLimited": "Ricerca limitata ai primi {count} risultati",
+    "resizeRight": "Ridimensiona barra laterale destra",
+    "leftTitle": "Barra laterale sinistra",
+    "rightTitle": "Barra laterale destra",
+    "contextMenu": {
+      "moveToRight": "Sposta nella barra laterale destra",
+      "moveToLeft": "Sposta nella barra laterale sinistra",
+      "hide": "Nascondi barra laterale",
+      "resetLayout": "Ripristina layout barre laterali"
+    },
     "resultsIncomplete": "I risultati sono incompleti. Alcuni file sono cambiati, non sono leggibili o superano i limiti di ricerca."
   },
   "sideBar": {
@@ -1295,6 +1305,14 @@
       "sourceCodeMode": "Modalità codice sorgente",
       "typewriterMode": "Modalità macchina da scrivere",
       "focusMode": "Modalità focalizzata",
+      "toggleRightSidebar": "Mostra/nascondi barra laterale destra",
+      "resetSidebarLayout": "Ripristina layout barre laterali",
+      "moveFilesToLeftSidebar": "Sposta File nella barra laterale sinistra",
+      "moveFilesToRightSidebar": "Sposta File nella barra laterale destra",
+      "moveOutlineToLeftSidebar": "Sposta Struttura nella barra laterale sinistra",
+      "moveOutlineToRightSidebar": "Sposta Struttura nella barra laterale destra",
+      "moveChatToLeftSidebar": "Sposta Chat IA nella barra laterale sinistra",
+      "moveChatToRightSidebar": "Sposta Chat IA nella barra laterale destra",
       "toggleSourceCodeMode": "Attiva/disattiva modalità codice sorgente",
       "toggleTypewriterMode": "Attiva/disattiva modalità macchina da scrivere",
       "toggleFocusMode": "Attiva/disattiva modalità focalizzata",

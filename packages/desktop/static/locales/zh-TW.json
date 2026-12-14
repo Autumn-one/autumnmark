@@ -368,6 +368,7 @@
       "hideOthers": "隱藏其他",
       "showAll": "顯示全部",
       "quit": "退出 AutumnMark"
+      "toggleRightSidebar": "切換右側邊欄",
     },
     "view": {
       "view": "檢視",
@@ -508,6 +509,15 @@
     "regexMatchEmpty": "正規表示式 \"{pattern}\" 符合空字串",
     "searchResultInfo": "在 {fileCount} 個檔案中找到 {matchCount} 個符合項目",
     "searchLimited": "搜尋僅限前 {count} 個結果",
+    "resizeRight": "調整右側邊欄寬度",
+    "leftTitle": "左側邊欄",
+    "rightTitle": "右側邊欄",
+    "contextMenu": {
+      "moveToRight": "移至右側邊欄",
+      "moveToLeft": "移回左側邊欄",
+      "hide": "隱藏此側邊欄",
+      "resetLayout": "重設側邊欄版面"
+    },
     "resultsIncomplete": "搜尋結果不完整：部分檔案已變更、無法讀取或超出搜尋限制。"
   },
   "sideBar": {
@@ -1331,6 +1341,14 @@
       "sourceCodeMode": "原始碼模式",
       "typewriterMode": "打字機模式",
       "focusMode": "專注模式",
+      "toggleRightSidebar": "切換右側邊欄",
+      "resetSidebarLayout": "重設側邊欄版面",
+      "moveFilesToLeftSidebar": "將檔案移至左側邊欄",
+      "moveFilesToRightSidebar": "將檔案移至右側邊欄",
+      "moveOutlineToLeftSidebar": "將大綱移至左側邊欄",
+      "moveOutlineToRightSidebar": "將大綱移至右側邊欄",
+      "moveChatToLeftSidebar": "將 AI 對話移至左側邊欄",
+      "moveChatToRightSidebar": "將 AI 對話移至右側邊欄",
       "toggleSourceCodeMode": "切換原始碼模式",
       "toggleTypewriterMode": "切換打字機模式",
       "toggleFocusMode": "切換專注模式",
