@@ -398,6 +398,7 @@ export class LargeFileViewport {
   private _documentRange: BufferedTextRange | undefined
   private _documentRangeAnchor: BufferedTextPosition | undefined
   private _scrollSelection?: ScrollSelection
+  private _scrolledCaretEvicted = false
   private _compositionRange: BufferedTextRange | 'blocked' | undefined
   private _pointerSelection: PointerSelection | undefined
   private readonly _parser = new MarkdownParserWorker()
@@ -451,6 +452,11 @@ export class LargeFileViewport {
   get hasDocumentRange(): boolean { return this._documentRange !== undefined }
   get hasScrollSelection(): boolean { return !!this._scrollSelection }
   get hasBufferedSelection(): boolean { return this.hasDocumentRange || this.hasScrollSelection }
+
+  /** The DOM caret may belong to a slice that is being replaced or may have been synthesized after it left the view. */
+  get hasPassiveScrolledCaret(): boolean {
+    return !this._source && (this._scrolledCaretEvicted || (this._loading && this._scrollLoadEpoch === this._epoch))
+  }
   // A repeated header has no source lines in this window to hold the layout comment.
   hasRepeatedTableHeader(target: EventTarget | null): boolean {
     return this._syntheticTable && target instanceof Node && !!this._positions[0]?.element.contains(target)
@@ -787,6 +793,8 @@ export class LargeFileViewport {
     this._atEnd = false
     this._composition = false
     this._compositionRange = undefined
+    this._scrolledCaretEvicted = false
+    this._hideCaret(false)
     this._pointerEditing = false
     this._placeholder = undefined
     this._scrollbarDriven = false
@@ -1030,6 +1038,8 @@ export class LargeFileViewport {
     this._sourceSelection = undefined
     this._pendingViewportReferences = undefined
     this._source = source
+    this._scrolledCaretEvicted = false
+    this._syncOffscreenCaret()
     this.takeScrollControl()
     const target = restored?.anchor ?? (source ? anchor ?? selection?.focus : selection?.focus ?? anchor)
     const atEnd = restored?.followingEnd ?? this._atEnd
@@ -1048,7 +1058,7 @@ export class LargeFileViewport {
   }
 
   canFormatLocalSelection(): boolean {
-    return !this._loading && !this.hasBufferedSelection && !this._compositionRange
+    return !this._loading && !this.hasBufferedSelection && !this._compositionRange && !this._scrolledCaretEvicted
   }
 
   seek(progress: number, continuingOpen = false, dragging = false): void {
@@ -1892,6 +1902,7 @@ export class LargeFileViewport {
   }
 
   private _searchSelection(): BufferedTextRange | undefined {
+    if (!this._source && this._scrolledCaretEvicted) return
     const cursor = this._source ? undefined : this.port.editor()?.getCursorOffset()
     const selection = this._source ? this._sourceSelection : this._renderedSelection(cursor)
     if (!selection) return
@@ -2509,11 +2520,12 @@ export class LargeFileViewport {
       // Parsing a saved viewport would discard live empty paragraphs even when its Markdown is identical.
       const keepView = preserveSavedView && !this._source && previousRange && previousPages[0]?.disk.index === first &&
         previousPages.map(page => page.normalized).join('').slice(0, previousRange.endOffset) === markdown.slice(0, previousRange.endOffset)
+      const hadEvictedCaret = this._scrolledCaretEvicted
       const scrolling = trackScroll || wheelHandoff || (seek && !seek.focus)
       const captured = scrolling && sameVersion && !focus && !selection && !historyCaret
         ? this._captureScrollSelection(file, editor) : undefined
       const oldText = !archive && !keepView && !selection && !focus && (placement === 'anchor' || installVersion) &&
-        !this._source && editorFocused && !captured && !this.hasBufferedSelection ? this._viewportTextMap() : undefined
+        !this._source && editorFocused && !hadEvictedCaret && !captured && !this.hasBufferedSelection ? this._viewportTextMap() : undefined
       const cursor = oldText ? editor.getCursorOffset() : null
       if (archive) archive.commit()
       if (!keepView) this._pendingViewportReferences = undefined
@@ -2595,6 +2607,8 @@ export class LargeFileViewport {
           Math.max(8, Math.ceil(rows * (fast ? 1.8 : scrollEdge ? 1.25 : 0.65))), context?.openingList, rowOffsets, fast ? edge.direction : 0
         )
       if (this._source) {
+        this._scrolledCaretEvicted = false
+        this._syncOffscreenCaret()
         this._positionsReusable = false
         this._mountedRoot = undefined
         const previousRevision = this._sourceRevision
@@ -2903,6 +2917,18 @@ export class LargeFileViewport {
         if (mapped && inViewport(mapped.anchor, backward) && inViewport(mapped.focus, !backward && !collapsed)) liveSelection = mapped
       }
       const restoredSelection = selection ?? historySelection ?? liveSelection
+      const restoredRealCaret = !!(restoredSelection || focus || retainedCursor)
+      if (restoredRealCaret) {
+        this._scrolledCaretEvicted = false
+        this._scrollLoadEpoch = undefined
+        this._syncOffscreenCaret()
+      } else if (!this.hasBufferedSelection) {
+        // Focused contenteditable roots synthesize a caret at block 0 once the old caret node leaves the DOM.
+        const caretEvicted = !this.viewportComplete && (!!scrolling || hadEvictedCaret || (sameVersion && !!cursor)) &&
+          (editorFocused || hadEvictedCaret)
+        this._scrolledCaretEvicted = caretEvicted
+        this._syncOffscreenCaret()
+      }
       if (restoredSelection) {
         const sourceText = markdown.slice(range.startOffset, range.endOffset)
         const trimmed = sourceText.replace(/[ \t\n]+$/, '')
@@ -3461,6 +3487,7 @@ export class LargeFileViewport {
       this._wheelHandoff = undefined
       // Chromium can commit IME input even after a non-cancelable beforeinput.
       if (this.hasBufferedSelection) this._compositionRange = this.canCutSelection ? this._documentRange : 'blocked'
+      else if (this._scrolledCaretEvicted) this._compositionRange = 'blocked'
       return
     }
     this._scheduleViewportReferences()
@@ -3484,6 +3511,8 @@ export class LargeFileViewport {
   pointerDown(event?: PointerEvent): void {
     if (this._file?.bufferedViewportStatus) return
     if (event && (event.button !== 0 || isNestedEditorControl(event.target))) return
+    this._scrolledCaretEvicted = false
+    this._syncOffscreenCaret()
     this.takeScrollControl()
     this.dismissRange()
     this._pointerEditing = true
@@ -3561,12 +3590,10 @@ export class LargeFileViewport {
   }
 
   private _releaseRange(): void {
-    if (this._scrollSelection) {
-      this._scrollSelection = undefined
-      this._hideCaret(false)
-    }
+    this._scrollSelection = undefined
     this._documentRange = undefined
     this._documentRangeAnchor = undefined
+    this._syncOffscreenCaret()
   }
 
   dismissRange(collapseSelection = false): void {
@@ -3627,7 +3654,7 @@ export class LargeFileViewport {
   }
 
   private _captureScrollSelection(file: IFileState, editor: Muya): ScrollSelection | undefined {
-    if (this.hasBufferedSelection || this._pointerSelection || this._composition || this.viewportComplete ||
+    if (this.hasBufferedSelection || this._scrolledCaretEvicted || this._pointerSelection || this._composition || this.viewportComplete ||
         (!this._source && !this.hasLocalSelection()) || !this.ownsSelectionTarget(document.activeElement)) return
     const identity = { file, version: file.largeFileVersion, patches: this._patches }
     if (this._source) {
@@ -3660,6 +3687,11 @@ export class LargeFileViewport {
 
   private _hideCaret(hidden: boolean): void {
     this.port.editor()?.domNode.closest('.document-body')?.toggleAttribute('data-offscreen-selection', hidden)
+  }
+
+  private _syncOffscreenCaret(): void {
+    const hidden = this._scrolledCaretEvicted || (!!this._scrollSelection && !this._visibleRange())
+    this._hideCaret(hidden)
   }
 
   private _containsRange(range: BufferedTextRange): boolean {
@@ -3700,8 +3732,9 @@ export class LargeFileViewport {
   }
 
   private _paintRange(range = this._documentRange, includeEndInsertion = true): void {
+    if (range) this._scrolledCaretEvicted = false
     const selection = this._visibleRange(range)
-    if (this._scrollSelection) this._hideCaret(!selection)
+    this._syncOffscreenCaret()
     if (!selection || !range) return
     if (this._source) {
       this.port.selectSource(selection.start, selection.end)
@@ -3729,7 +3762,7 @@ export class LargeFileViewport {
 
   private _selectionOrigin(): BufferedTextPosition | undefined {
     if (this._source) return this._sourceSelection?.anchor ?? this._sourceAnchor
-    const caret = this.port.editor()?.getCursorOffset()?.anchor
+    const caret = this._scrolledCaretEvicted ? undefined : this.port.editor()?.getCursorOffset()?.anchor
     return caret ? this._renderedPosition(caret) : this._captureAnchor()
   }
 
@@ -3836,7 +3869,7 @@ export class LargeFileViewport {
       return
     }
     if (event.type === 'paste') {
-      if (this._scrollSelection && !this.canCutSelection) {
+      if ((this._scrollSelection && !this.canCutSelection) || this._scrolledCaretEvicted) {
         event.preventDefault()
         event.stopImmediatePropagation()
         return
@@ -3886,6 +3919,12 @@ export class LargeFileViewport {
       return
     }
     if (isNestedEditorControl(event.target)) return
+    const { inputType } = event
+    if (this._scrolledCaretEvicted && (inputType.startsWith('insert') || inputType.startsWith('delete'))) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      return
+    }
     this._beginEditing()
     if (this._scrollSelection && !this.canCutSelection) {
       event.preventDefault()
@@ -3894,7 +3933,6 @@ export class LargeFileViewport {
     }
     const range = this._documentRange
     if (!range || this._compositionRange) return
-    const { inputType } = event
     if (!inputType.startsWith('insert') && !inputType.startsWith('delete')) return
     event.preventDefault()
     event.stopImmediatePropagation()
@@ -4190,11 +4228,121 @@ export class LargeFileViewport {
     }).catch(error => this.port.error(error))
   }
 
+  private _findVisibleCaretPoint(container: HTMLElement): { node: Node; offset: number } | undefined {
+    const view = container.getBoundingClientRect()
+    if (view.width <= 0 || view.height <= 0) return
+    const visible = this._visibleAnchor(container, view.top)
+    const blockRect = visible?.element.getBoundingClientRect()
+    const x = blockRect
+      ? Math.max(view.left + 8, Math.min(view.right - 8, blockRect.left + 12))
+      : view.left + Math.min(view.width * 0.35, 220)
+    const probes = [
+      blockRect ? Math.max(view.top + 12, Math.min(view.bottom - 12, Math.max(blockRect.top + 12, view.top + 36))) : view.top + 36,
+      view.top + Math.min(72, view.height / 3),
+      view.top + Math.min(140, view.height / 2)
+    ]
+    for (const y of probes) {
+      if (y < view.top || y > view.bottom) continue
+      const caret = document.caretPositionFromPoint?.(x, y)
+      let node = caret?.offsetNode ?? null
+      let offset = caret?.offset ?? 0
+      if (!node) {
+        const range = document.caretRangeFromPoint?.(x, y)
+        if (range) {
+          node = range.startContainer
+          offset = range.startOffset
+        }
+      }
+      if (!node || !container.contains(node) || isNestedEditorControl(node)) continue
+      const probeRange = document.createRange()
+      const maxOffset = node.nodeType === Node.TEXT_NODE ? (node.textContent?.length ?? 0) : node.childNodes.length
+      const clamped = Math.max(0, Math.min(offset, maxOffset))
+      probeRange.setStart(node, clamped)
+      probeRange.collapse(true)
+      const rect = probeRange.getClientRects()[0] ?? probeRange.getBoundingClientRect()
+      if ((rect.height > 0 || rect.top > 0) && rect.top >= view.top - 4 && rect.top <= view.bottom) {
+        return { node, offset: clamped }
+      }
+    }
+    if (visible && blockRect && blockRect.top >= view.top - 4) {
+      const walker = document.createTreeWalker(visible.element, NodeFilter.SHOW_TEXT)
+      const firstText = walker.nextNode()
+      if (firstText && !isNestedEditorControl(firstText)) return { node: firstText, offset: 0 }
+    }
+  }
+
+  private _restoreVisibleCaret(point: { node: Node; offset: number }): void {
+    const selection = document.getSelection()
+    selection?.collapse(point.node, point.offset)
+    this._scrolledCaretEvicted = false
+    this._syncOffscreenCaret()
+  }
+
+  private _scrollForEvictedCaret(event: KeyboardEvent): void {
+    const container = this.port.editor()?.domNode
+    if (!container) return
+    const pageStep = Math.max(48, Math.round(container.clientHeight * 0.9))
+    const deltas: Record<string, number> = {
+      PageDown: pageStep,
+      PageUp: -pageStep,
+      ArrowDown: 48,
+      ArrowUp: -48
+    }
+    const delta = deltas[event.key]
+    if (!delta) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    const direction = Math.sign(delta)
+    if (atScrollLimit(container, direction)) {
+      this.onScroll(direction, delta)
+    } else {
+      container.scrollTop += delta
+    }
+  }
+
   keydown(event: KeyboardEvent): void {
     if (!this._file || this._file.bufferedViewportStatus || event.isComposing || isNestedEditorControl(event.target)) return
     this._pointerEditing = false
     this.takeScrollControl()
     const command = (event.ctrlKey || event.metaKey) && !event.altKey
+    if (this._scrolledCaretEvicted) {
+      const key = event.key
+      const lower = key.toLowerCase()
+      const explicitDocumentCommand = command && (
+        (lower === 'a' && !event.shiftKey) ||
+        key === 'Home' || key === 'End' ||
+        lower === 'z' || lower === 'y'
+      )
+      if (!explicitDocumentCommand) {
+        const isVerticalScrollKey = !command && !event.altKey && !event.shiftKey &&
+          (key === 'PageDown' || key === 'PageUp' || key === 'ArrowDown' || key === 'ArrowUp')
+        if (isVerticalScrollKey) {
+          this._scrollForEvictedCaret(event)
+          return
+        }
+        const isCaretNavigationKey = key.startsWith('Arrow') || key === 'Home' || key === 'End' ||
+          key === 'PageUp' || key === 'PageDown'
+        if (isCaretNavigationKey) {
+          const container = this.port.editor()?.domNode
+          const point = container ? this._findVisibleCaretPoint(container) : undefined
+          if (point) {
+            this._restoreVisibleCaret(point)
+          } else {
+            event.preventDefault()
+            event.stopImmediatePropagation()
+            return
+          }
+        } else {
+          const isEditKey = key === 'Backspace' || key === 'Delete' || key === 'Enter' ||
+            (!command && (key === 'Tab' || key.length === 1))
+          if (isEditKey) {
+            event.preventDefault()
+            event.stopImmediatePropagation()
+            return
+          }
+        }
+      }
+    }
     if (this._scrollSelection && !this.canCutSelection &&
         (event.key === 'Backspace' || event.key === 'Delete' || event.key === 'Enter' || (!command && event.key.length === 1))) {
       event.preventDefault()

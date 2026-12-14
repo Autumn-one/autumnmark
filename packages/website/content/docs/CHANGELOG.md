@@ -1,3 +1,8 @@
+## AutumnMark 0.30.15
+
+- Keep your reading position when rapidly scrolling long documents in the visual editor, including wrapped Chinese paragraphs in narrow windows.
+- If scrolling moves the insertion point out of view, keep typing and edit commands from changing an unintended paragraph. Click visible text to resume editing, or use Page Up and Page Down to keep reading.
+
 ## AutumnMark 0.30.14
 
 - Code blocks now highlight `C`, `JS`, and mixed-case names such as `JavaScript` the same way as their lowercase forms. You can edit the language directly without choosing a suggestion. Saving keeps the spelling and any title or line annotations you entered.

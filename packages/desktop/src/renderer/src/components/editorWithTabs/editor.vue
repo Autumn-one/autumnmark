@@ -605,10 +605,13 @@ const editMarkdown: EditMarkdown = (id, prepare, options) => {
   muya.editor.compactBlocks.restoreExpandedPaths(expanded)
 }
 
+const hasPassiveLocalCaret = (): boolean =>
+  !sourceCode.value && largeViewport.hasPassiveScrolledCaret
+
 function drawingInsertion(id: string) {
   const muya = editor.value
   const markdown = readMarkdown(id, viewportRevision())
-  if (!muya || markdown === undefined) return
+  if (!muya || markdown === undefined || hasPassiveLocalCaret()) return
   const selection = muya.getSelection()
   if (selection?.kind !== SelectionType.TEXT || !selection.context.isSelectionInSameBlock ||
     !['paragraph.content', 'atxheading.content', 'setextheading.content', 'table.cell.content'].includes(selection.context.focusBlock.blockName)) return
@@ -655,7 +658,7 @@ const formatToolbarState = computed(() => {
 
 function runFormatToolbarAction(action: ToolbarAction): void {
   const muya = formatToolbarTarget()
-  if (!muya) return
+  if (!muya || hasPassiveLocalCaret()) return
   muya.flush()
   applyToolbarAction(muya, action)
 }
@@ -1717,7 +1720,7 @@ const openSpellcheckerLanguageCommand = () => {
 }
 
 const replaceMisspelling = (payload: unknown) => {
-  if (props.suspended) return
+  if (props.suspended || hasPassiveLocalCaret()) return
   const { word, replacement } = payload as { word: string; replacement: string }
   if (editor.value) {
     editor.value.replaceCurrentWordInlineUnsafe(word, replacement)
@@ -1781,7 +1784,7 @@ const handleCopyPaste = (type: unknown) => {
     void largeViewport.pastePlainText(readPasteText)
     return
   }
-  if (sourceCode.value) return
+  if (sourceCode.value || hasPassiveLocalCaret()) return
   const method = COPY_PASTE_METHOD_MAP[type as string]
   if (!editor.value || !method) return
   if (method !== 'pasteAsPlainText' && largeViewport.hasDocumentRange && !largeViewport.hasScrollSelection) {
@@ -1792,7 +1795,7 @@ const handleCopyPaste = (type: unknown) => {
 }
 
 const insertImage = (src: unknown) => {
-  if (!props.suspended && !sourceCode.value) {
+  if (!props.suspended && !sourceCode.value && !hasPassiveLocalCaret()) {
     editor.value && editor.value.insertImage({ src: src as string })
   }
 }
@@ -1918,7 +1921,7 @@ const jumpToSearchMatch = (index: number) => {
 }
 
 const handleUploadedImage = (url: unknown, deletionUrl?: unknown) => {
-  if (props.suspended) return
+  if (props.suspended || hasPassiveLocalCaret()) return
   insertImage(url)
   editorStore.SHOW_IMAGE_DELETION_URL(deletionUrl as string)
 }
@@ -2008,7 +2011,7 @@ let revealingAnchor = false
 
 const scrollToCursor = (duration = 300) => {
   nextTick(() => {
-    if (revealingAnchor) return
+    if (revealingAnchor || largeViewport.hasPassiveScrolledCaret) return
     const container = getScrollContainer()
     if (!container) return
     const y = getCursorY()
@@ -2322,7 +2325,7 @@ const pushSelectionMenuState = (changes: ISelectionChangePayload) => {
 }
 
 const handleEditParagraph = (type: unknown) => {
-  if (props.suspended || sourceCode.value) {
+  if (props.suspended || sourceCode.value || hasPassiveLocalCaret()) {
     return
   }
   if (type === 'table') {
@@ -2344,7 +2347,7 @@ const handleEditParagraph = (type: unknown) => {
 }
 
 const handleParagraph = (type: unknown) => {
-  if (props.suspended || sourceCode.value) {
+  if (props.suspended || sourceCode.value || hasPassiveLocalCaret()) {
     return
   }
   if (editor.value) {
@@ -2365,7 +2368,7 @@ const handleParagraph = (type: unknown) => {
 }
 
 const handleInlineFormat = (type: unknown) => {
-  if (props.suspended || sourceCode.value) {
+  if (props.suspended || sourceCode.value || hasPassiveLocalCaret()) {
     return
   }
   const muya = editor.value
@@ -2402,6 +2405,10 @@ function beginOutlineMove(begin: unknown) {
 }
 
 function updateHeadingLink({ selection }: ISelectionChangePayload) {
+  if (hasPassiveLocalCaret()) {
+    emit('headingLink', null)
+    return
+  }
   const muya = editor.value
   if (!muya || sourceCode.value) return
   const id = currentFile.value?.id
@@ -2752,7 +2759,7 @@ const handleFileChange = (payload: unknown) => {
 }
 
 const handleInsertParagraph = (location: unknown) => {
-  if (props.suspended) return
+  if (props.suspended || hasPassiveLocalCaret()) return
   editor.value && editor.value.insertParagraph(location as Parameters<Muya['insertParagraph']>[0])
 }
 
@@ -2809,7 +2816,7 @@ const handleModalOpening = () => {
 
 // Chromium no longer fires programmatic paste; insert the saved screenshot via imageAction.
 const handleScreenShot = (filePath?: unknown) => {
-  if (props.suspended) return
+  if (props.suspended || hasPassiveLocalCaret()) return
   if (editor.value && typeof filePath === 'string' && filePath) {
     editor.value.pasteImage(filePath)
   }
@@ -3247,6 +3254,8 @@ onMounted(() => {
 
   editor.value.on('selection-change', (changes: ISelectionChangePayload) => {
     const { selection } = changes
+    const passiveScrolledCaret = largeViewport.hasPassiveScrolledCaret
+    if (selection && passiveScrolledCaret) return
     const coords = selection?.context.cursorCoords
     if (coords && !changes.preventScroll && !currentFile.value?.readOnly && !largeViewport.hasScrollSelection) {
       // A table command can change the document while the scrollbar owns
@@ -3296,7 +3305,7 @@ onMounted(() => {
     // Persist the caret so a click/arrow-key move (which never fires
     // `json-change`) survives an in-session tab switch — `tab.cursor` is what
     // `handleFileChange` replays on re-activation. Cheap: serialized caret only.
-    if (currentFile.value?.id && editor.value) {
+    if (currentFile.value?.id && editor.value && !passiveScrolledCaret) {
       editorStore.PERSIST_CURSOR(currentFile.value.id, editor.value.getSelectionState())
     }
     pushSelectionMenuState(changes)
