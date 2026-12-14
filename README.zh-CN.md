@@ -113,31 +113,6 @@ pnpm run build:win:x64  # 构建 Windows x64 安装包
 
 秋笺基于 MarkText 构建，感谢上游作者与社区贡献者。项目采用 MIT 许可证。[MarkText](https://github.com/marktext/marktext) · [上游贡献者](https://github.com/marktext/marktext/graphs/contributors) · [上游 README 译本](docs/i18n/) · [MIT 许可证](LICENSE)
 
-<details>
-<summary>MarkText 上游赞助信息</summary>
-
-**Special Sponsor**
-
-<table>
-<tr>
-<td width="182"><a href="https://serpapi.com/?utm_source=marktext"><img src="docs/assets/sponsors/serpapi.png" width="150"></a></td>
-<td align="left"><a href="https://serpapi.com/?utm_source=marktext">Scrape Google and other search engines from our fast, easy, and complete API.</a></td>
-</tr>
-</table>
-
-<!-- current-sponsors:start -->
-
-**Current Public Sponsors (1)**
-
-[![Current public sponsors](docs/assets/sponsors/current.svg)](https://github.com/sponsors/marktext)
-
-Only active, public GitHub sponsors are listed here. Thank you to our private sponsors as well.
-
-<!-- current-sponsors:end -->
-
-</details>
-
-
 ## 社区友链
 
 - [LINUX DO](https://linux.do/) — 新的理想型社区

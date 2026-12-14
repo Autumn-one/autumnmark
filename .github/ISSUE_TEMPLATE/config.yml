@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Ask a Question
-    url: https://github.com/marktext/marktext/discussions
-    about: Use GitHub Discussions for questions, help, and general conversation about MarkText.
-  - name: Documentation
-    url: https://github.com/marktext/marktext/tree/develop/docs
-    about: Check the docs before asking — your answer may already be there.
+  - name: 官网与功能预览 / Website
+    url: https://autumn-one.github.io/autumnmark/
+    about: 查看 AutumnMark 官网、特性介绍与在线预览 / Visit the AutumnMark website and interactive preview.
+  - name: 使用文档 / Documentation
+    url: https://github.com/Autumn-one/autumnmark/tree/develop/packages/website/content/docs/end-user
+    about: 提问前可先查阅使用文档 / Check the user documentation before opening an issue.
+  - name: 下载最新版本 / Releases
+    url: https://github.com/Autumn-one/autumnmark/releases
+    about: 查看最新版本与更新日志 / Check the latest releases and changelogs.
