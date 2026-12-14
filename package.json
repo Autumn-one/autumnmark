@@ -1,6 +1,6 @@
 {
   "name": "autumnmark-monorepo",
-  "version": "0.30.11",
+  "version": "0.30.12",
   "description": "AutumnMark monorepo root",
   "private": true,
   "homepage": "https://github.com/Autumn-one/autumnmark",
@@ -51,7 +51,7 @@
   "devDependencies": {
     "@babel/eslint-parser": "^8.0.7",
     "@eslint/js": "^10.0.1",
-    "electron": "~45.0.0",
+    "electron": "~45.7.0",
     "eslint": "^10.13.0",
     "eslint-plugin-html": "^8.2.1",
     "eslint-plugin-i18n-json": "^4.0.1",

@@ -1,3 +1,7 @@
+## AutumnMark 0.30.12
+
+- Update the desktop app to [Electron 45.7.0](https://releases.electronjs.org/release/v45.7.0), which includes fixes from Chromium, V8, Skia and other components.
+
 ## AutumnMark 0.30.11
 
 - Put `[TOC]` in its own paragraph to insert a clickable table of contents in the editor and split preview. It updates as headings change and links to headings beyond the visible part of large documents. HTML and PDF exports keep the directory where you inserted it.

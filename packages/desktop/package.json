@@ -1,6 +1,6 @@
 {
   "name": "marktext",
-  "version": "0.30.11",
+  "version": "0.30.12",
   "description": "AutumnMark — a Markdown editor based on MarkText",
   "main": "./out/main/index.js",
   "author": {
@@ -106,7 +106,7 @@
     "dom-autoscroller": "^2.3.4",
     "dompurify": "^3.4.17",
     "dragula": "^3.7.3",
-    "electron": "~45.0.0",
+    "electron": "~45.7.0",
     "electron-builder": "^26.18.1",
     "electron-store": "^11.0.2",
     "electron-vite": "^6.0.0",
