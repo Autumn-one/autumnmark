@@ -1,3 +1,7 @@
+## AutumnMark 0.30.14
+
+- Code blocks now highlight `C`, `JS`, and mixed-case names such as `JavaScript` the same way as their lowercase forms. You can edit the language directly without choosing a suggestion. Saving keeps the spelling and any title or line annotations you entered.
+
 ## AutumnMark 0.30.13
 
 - Use a numbered table of contents with a light or dark palette in the visual editor and split preview. Collapse sections independently and see which heading you last selected.
