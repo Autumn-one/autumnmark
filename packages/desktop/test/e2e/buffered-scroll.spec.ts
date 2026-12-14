@@ -647,7 +647,7 @@ async function runFocusedFastScrollCheck(
     const cx = Math.round(box.x + box.width / 2)
     const cy = Math.round(box.y + box.height / 2)
     await page.mouse.move(cx, cy)
-    for (let i = 0; i < 65; i++) {
+    for (let i = 0; i < 95; i++) {
       await Promise.all([
         cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: cx, y: cy, deltaX: 0, deltaY: 240 }),
         cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: cx, y: cy, deltaX: 0, deltaY: 240 })

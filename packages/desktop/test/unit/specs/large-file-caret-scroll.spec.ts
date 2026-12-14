@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Muya } from '@muyajs/core'
+import type { Muya, TState } from '@muyajs/core'
 import type { LargeFilePage } from '@shared/largeFile'
 import type { IFileState } from '@shared/types/files'
 import { LargeFileViewport } from '@/components/editorWithTabs/largeFileViewport'
@@ -65,6 +65,7 @@ function createHarness(pages: LargeFilePage[]) {
   })
 
   let renderedMarkdown = ''
+  let renderedState: TState[] = []
   let currentCursor: { anchor: { line: number; ch: number }; focus: { line: number; ch: number } } | null = null
   const setCursorByOffset = vi.fn(() => true)
 
@@ -77,6 +78,10 @@ function createHarness(pages: LargeFilePage[]) {
     setCursorByOffset,
     hasFocus: () => document.activeElement === container,
     editor: {
+      jsonState: {
+        get rawState() { return renderedState },
+        captureMarkdown: () => renderedMarkdown
+      },
       inlineEngine: { setViewportReferenceDefinitions: vi.fn(), referenceContextRevision: 0 },
       selection: { getTextSelection: () => null },
       clipboard: { captureText: () => null }
@@ -104,6 +109,7 @@ function createHarness(pages: LargeFilePage[]) {
     editor: () => editor,
     show(_file, markdown, state) {
       renderedMarkdown = markdown
+      renderedState = state
       root.replaceChildren(...state.map((block, index) => {
         const el = document.createElement('p')
         el.textContent = 'text' in block && typeof block.text === 'string' ? block.text : ''
@@ -112,6 +118,7 @@ function createHarness(pages: LargeFilePage[]) {
           bottom: (index + 1) * 120 - container.scrollTop,
           left: 0, right: 800, width: 800, height: 120, x: 0, y: index * 120 - container.scrollTop, toJSON: () => ({})
         })
+        el.getClientRects = () => [el.getBoundingClientRect()] as unknown as DOMRectList
         return el
       }))
     },

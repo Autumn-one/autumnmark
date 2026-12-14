@@ -371,8 +371,11 @@ export function limitParagraphViewport(
     let start = Math.max(0, Math.min(latest, target - origin - Math.floor(budget / 4)))
     // Snapping the final slice to a word boundary must keep the paragraph end mounted.
     const reachesEnd = start === latest
+    // A soft break keeps the wrapping of the first visible source line stable.
+    const previousBreak = start > 0 ? node.text.lastIndexOf('\n', start - 1) : -1
     const previousSpace = node.text.lastIndexOf(' ', start)
-    if (previousSpace >= 0 && start - previousSpace < 48) start = previousSpace + 1
+    if (previousBreak >= 0 && start - previousBreak < 256) start = previousBreak + 1
+    else if (previousSpace >= 0 && start - previousSpace < 48) start = previousSpace + 1
     if (node.text.charCodeAt(start) >= 0xdc00 && node.text.charCodeAt(start) <= 0xdfff) start--
     let end = reachesEnd ? node.text.length : Math.min(node.text.length, start + budget)
     const nextSpace = node.text.indexOf(' ', end)

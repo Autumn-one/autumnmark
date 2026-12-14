@@ -326,6 +326,7 @@ export class LargeFileViewport {
   private _endLayout: ResizeObserver | undefined
   private _epoch = 0
   private _scrollLoadEpoch: number | undefined
+  private _caretScrollEpoch: number | undefined
   private _wheelHandoff: WheelHandoff | undefined
   private _pendingWheel: PendingWheel | undefined
   private _tableBuffer: { container: HTMLElement; page: HTMLElement; timer: ReturnType<typeof setTimeout> } | undefined
@@ -453,9 +454,8 @@ export class LargeFileViewport {
   get hasScrollSelection(): boolean { return !!this._scrollSelection }
   get hasBufferedSelection(): boolean { return this.hasDocumentRange || this.hasScrollSelection }
 
-  /** The DOM caret may belong to a slice that is being replaced or may have been synthesized after it left the view. */
   get hasPassiveScrolledCaret(): boolean {
-    return !this._source && (this._scrolledCaretEvicted || (this._loading && this._scrollLoadEpoch === this._epoch))
+    return !this._source && (this._scrolledCaretEvicted || this._caretScrollEpoch === this._epoch)
   }
   // A repeated header has no source lines in this window to hold the layout comment.
   hasRepeatedTableHeader(target: EventTarget | null): boolean {
@@ -2416,6 +2416,7 @@ export class LargeFileViewport {
     const epoch = ++this._epoch
     this._loading = true
     this._scrollLoadEpoch = trackScroll ? epoch : undefined
+    this._caretScrollEpoch = trackScroll || scrollEdge || wheelHandoff || (fromScrollbar && !focus) ? epoch : undefined
     this._wheelHandoff = wheelHandoff
     const container = editor.domNode
     const outgoingCenter = this._center
@@ -2920,7 +2921,7 @@ export class LargeFileViewport {
       const restoredRealCaret = !!(restoredSelection || focus || retainedCursor)
       if (restoredRealCaret) {
         this._scrolledCaretEvicted = false
-        this._scrollLoadEpoch = undefined
+        this._caretScrollEpoch = undefined
         this._syncOffscreenCaret()
       } else if (!this.hasBufferedSelection) {
         // Focused contenteditable roots synthesize a caret at block 0 once the old caret node leaves the DOM.
@@ -2986,6 +2987,7 @@ export class LargeFileViewport {
       if (epoch === this._epoch) {
         this._loading = false
         this._scrollLoadEpoch = undefined
+        this._caretScrollEpoch = undefined
         this._wheelHandoff = undefined
         if (mounted && scrollEdge && outgoingCenter !== this._center && this._file === file && this._pages.length)
           this._prewarmAdjacent(file, this._pages[0].disk, this._pages[this._pages.length - 1].disk, scrollEdge.direction)
@@ -3075,13 +3077,16 @@ export class LargeFileViewport {
     if (this._source) return { anchor: this._sourceAnchor, shift: 0 }
     const top = container.getBoundingClientRect().top
     const range = this._renderedRange
-    const paragraph = range?.paragraph
-    if (range && paragraph && this._positionsReusable) {
-      const block = this._positions[paragraph.index - range.first]
-      const point = block && paragraphReadingPoint(block.element, paragraph.text, top)
-      if (point) {
-        const anchor = this._sourcePosition(paragraph.startOffset + point.offset, point.inset)
-        if (anchor) return { anchor: { ...anchor, character: true as const }, shift: 0 }
+    if (this._positionsReusable) {
+      const visible = this._visibleAnchor(container, top)
+      const block = visible && this._mountedRoot?.[visible.index]
+      // The next slice may clip a paragraph that is still fully mounted in this slice.
+      if (visible && block?.name === 'paragraph') {
+        const point = paragraphReadingPoint(visible.element, block.text, top)
+        if (point) {
+          const anchor = this._sourcePosition(this._sourceOffset(visible) + point.offset, point.inset)
+          if (anchor) return { anchor: { ...anchor, character: true as const }, shift: 0 }
+        }
       }
     }
     const table = range?.table
