@@ -113,31 +113,6 @@ See the [Contributing Guide](.github/CONTRIBUTING.md) for development convention
 
 AutumnMark is built on top of MarkText — thank you to the upstream authors and community contributors. Licensed under the MIT License. [MarkText](https://github.com/marktext/marktext) · [Upstream Contributors](https://github.com/marktext/marktext/graphs/contributors) · [Upstream README Translations](docs/i18n/) · [MIT License](LICENSE)
 
-<details>
-<summary>MarkText Upstream Sponsors</summary>
-
-**Special Sponsor**
-
-<table>
-<tr>
-<td width="182"><a href="https://serpapi.com/?utm_source=marktext"><img src="docs/assets/sponsors/serpapi.png" width="150"></a></td>
-<td align="left"><a href="https://serpapi.com/?utm_source=marktext">Scrape Google and other search engines from our fast, easy, and complete API.</a></td>
-</tr>
-</table>
-
-<!-- current-sponsors:start -->
-
-**Current Public Sponsors (1)**
-
-[![Current public sponsors](docs/assets/sponsors/current.svg)](https://github.com/sponsors/marktext)
-
-Only active, public GitHub sponsors are listed here. Thank you to our private sponsors as well.
-
-<!-- current-sponsors:end -->
-
-</details>
-
-
 ## Community & Links
 
 - [LINUX DO](https://linux.do/) — Where possible begins.
