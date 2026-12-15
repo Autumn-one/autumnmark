@@ -1592,6 +1592,9 @@
     "unexpectedRendererProcess": "Onverwachte fout in rendererproces"
   },
   "updates": {
+    "advertisement": "Advertentie",
+    "collapseAd": "Inklappen",
+    "expandAd": "Uitklappen",
     "automatic": "Automatische updates",
     "automaticOn": "Zoek en download updates op de achtergrond. Voor de installatie wordt om bevestiging gevraagd.",
     "automaticOff": "Je kunt hier of via het menu Help handmatig op updates controleren.",

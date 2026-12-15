@@ -1592,6 +1592,9 @@
     "unexpectedRendererProcess": "Beklenmeyen işleyici işlem hatası"
   },
   "updates": {
+    "advertisement": "Reklam",
+    "collapseAd": "Daralt",
+    "expandAd": "Genişlet",
     "automatic": "Otomatik güncellemeler",
     "automaticOn": "Güncellemeleri arka planda denetler ve indirir. Kurulumdan önce onay istenir.",
     "automaticOff": "Güncellemeleri burada veya Yardım menüsünden elle denetleyebilirsiniz.",

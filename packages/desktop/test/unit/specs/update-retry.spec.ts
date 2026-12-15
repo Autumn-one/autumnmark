@@ -27,6 +27,7 @@ const { updater, portable, isUpdatable, quit, handle } = vi.hoisted(() => ({
   }
 }))
 vi.mock('electron-updater', () => ({ autoUpdater: updater }))
+vi.mock('../../../src/main/updateAdvertisement', () => ({ startUpdateAdvertisements: vi.fn() }))
 vi.mock('electron', async() => {
   const { EventEmitter } = await import('node:events')
   return { app: Object.assign(new EventEmitter(), { quit }), ipcMain: Object.assign(new EventEmitter(), { handle }), BrowserWindow: {} }
@@ -179,6 +180,62 @@ describe('desktop updates', () => {
     expect(updater.quitAndInstall).not.toHaveBeenCalled()
   })
 
+  it('skips intermediate releases published while the restart prompt stays open', async() => {
+    updater.checkForUpdates.mockResolvedValue(available('1.0.1'))
+    startAutomatic()
+    await vi.advanceTimersByTimeAsync(0)
+    updater.checkForUpdates.mockResolvedValue(available('1.0.5'))
+    ipcMain.emit('mt::update-install', { sender }, '1.0.1')
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'checking' })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(updater.quitAndInstall).not.toHaveBeenCalled()
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version: '1.0.5' })
+
+    ipcMain.emit('mt::update-install', { sender }, '1.0.1')
+    expect(updater.checkForUpdates).toHaveBeenCalledTimes(2)
+    ipcMain.emit('mt::update-install', { sender }, '1.0.5')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(updater.downloadUpdate).toHaveBeenCalledTimes(2)
+    expect(updater.quitAndInstall).toHaveBeenCalledOnce()
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'installing', version: '1.0.5' })
+  })
+
+  it('refreshes a cached installer on manual checks even with automatic updates enabled', async() => {
+    updater.checkForUpdates.mockResolvedValue(available('1.0.1'))
+    startAutomatic()
+    await vi.advanceTimersByTimeAsync(0)
+    updater.checkForUpdates.mockResolvedValue(available('1.0.2'))
+    updates.checkUpdates(win)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version: '1.0.2' })
+    expect(updater.quitAndInstall).not.toHaveBeenCalled()
+  })
+
+  it('does not restart in the background if the user hides the final check', async() => {
+    updater.checkForUpdates.mockResolvedValue(available('1.0.1'))
+    startAutomatic()
+    await vi.advanceTimersByTimeAsync(0)
+    ipcMain.emit('mt::update-install', { sender }, '1.0.1')
+    ipcMain.emit('mt::update-background', { sender })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version: '1.0.1' })
+    expect(updater.quitAndInstall).not.toHaveBeenCalled()
+  })
+
+  it('does not install an unverified or withdrawn release', async() => {
+    updater.checkForUpdates.mockResolvedValueOnce(available('1.0.1')).mockRejectedValueOnce(new Error('offline'))
+    startAutomatic()
+    await vi.advanceTimersByTimeAsync(0)
+    ipcMain.emit('mt::update-install', { sender }, '1.0.1')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'error', stage: 'check' })
+    updates.checkUpdates(win)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'current' })
+    ipcMain.emit('mt::update-install', { sender }, '1.0.1')
+    expect(updater.quitAndInstall).not.toHaveBeenCalled()
+  })
+
   it('allows retry after a failed download and installs only the confirmed, ready version', async() => {
     updater.checkForUpdates.mockResolvedValue(available('1.4'))
     updater.downloadUpdate.mockRejectedValueOnce(new Error('connection reset'))
@@ -193,10 +250,12 @@ describe('desktop updates', () => {
     expect(updater.quitAndInstall).not.toHaveBeenCalled()
     ipcMain.emit('mt::update-install', { sender }, '1.4')
     ipcMain.emit('mt::update-install', { sender }, '1.4')
+    await vi.advanceTimersByTimeAsync(0)
     expect(updater.quitAndInstall).toHaveBeenCalledOnce()
     updaterEvents.emit('error', new Error('installer failed'))
     expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'error', stage: 'install', version: '1.4' })
     ipcMain.emit('mt::update-install', { sender }, '1.4')
+    await vi.advanceTimersByTimeAsync(0)
     expect(updater.quitAndInstall).toHaveBeenCalledTimes(2)
     expect(updater.downloadUpdate).toHaveBeenCalledTimes(2)
   })
@@ -274,16 +333,30 @@ describe('desktop updates', () => {
       expect(quit).toHaveBeenCalledOnce()
     })
 
-    it('ignores a late background check and keeps the valid ZIP on an installation error', async() => {
+    it('uses a pending background check to replace a stale ZIP before staging', async() => {
+      const replacement = { ...download, directory: 'new', archivePath: 'new/portable.zip' }
+      portable.download.mockResolvedValueOnce(replacement)
       portable.check.mockImplementationOnce(() => new Promise(resolve => {
         setTimeout(() => resolve({ version: '1.5.0' }), 50)
       }))
       await vi.advanceTimersByTimeAsync(interval)
-      const signal = portable.check.mock.calls[1][1]
+      install()
+      await vi.advanceTimersByTimeAsync(50)
+      expect(portable.check).toHaveBeenCalledTimes(2)
+      expect(portable.prepare).not.toHaveBeenCalled()
+      expect(portable.discard).toHaveBeenCalledWith(download.directory)
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version: '1.5.0' })
+      portable.check.mockResolvedValue({ version: '1.5.0' })
+      ipcMain.emit('mt::update-install', { sender }, '1.5.0')
+      await vi.advanceTimersByTimeAsync(0)
+      expect(portable.prepare).toHaveBeenCalledWith(replacement, expect.any(AbortSignal))
+      expect(quit).toHaveBeenCalledOnce()
+    })
+
+    it('keeps the valid ZIP on an installation error', async() => {
       portable.prepare.mockRejectedValueOnce(new Error('No disk space'))
       install()
-      expect(signal.aborted).toBe(true)
-      await vi.advanceTimersByTimeAsync(50)
+      await vi.advanceTimersByTimeAsync(0)
       expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'error', stage: 'install', version })
       expect(portable.discard).not.toHaveBeenCalled()
       install()
@@ -297,6 +370,7 @@ describe('desktop updates', () => {
       const retry = { cancel: vi.fn(), apply: vi.fn() }
       portable.prepare.mockImplementationOnce(delayedPreparation).mockResolvedValueOnce(retry)
       install()
+      await vi.advanceTimersByTimeAsync(0)
       ipcMain.emit('app-quit-canceled')
       expect(portable.prepare.mock.calls[0][1].aborted).toBe(true)
       expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version })
@@ -316,6 +390,7 @@ describe('desktop updates', () => {
         setTimeout(() => reject(new portable.invalidArchive()), 50)
       }))
       install()
+      await vi.advanceTimersByTimeAsync(0)
       ipcMain.emit('app-quit-canceled')
       await vi.advanceTimersByTimeAsync(50)
       expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version })
@@ -336,6 +411,7 @@ describe('desktop updates', () => {
     it('waits for interrupted staging to finish before continuing a manual quit', async() => {
       portable.prepare.mockImplementationOnce(delayedPreparation)
       install()
+      await vi.advanceTimersByTimeAsync(0)
       const preventDefault = vi.fn()
       app.emit('will-quit', { preventDefault } as unknown as Electron.Event)
       expect(preventDefault).toHaveBeenCalledOnce()
@@ -468,6 +544,7 @@ describe('desktop updates', () => {
     updates.checkUpdates(win)
     expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version: '1.2.0', ignored: true }, true)
     ipcMain.emit('mt::update-install', { sender }, '1.2.0')
+    await vi.advanceTimersByTimeAsync(0)
     expect(updater.downloadUpdate).toHaveBeenCalledOnce()
     expect(updater.quitAndInstall).toHaveBeenCalledOnce()
   })

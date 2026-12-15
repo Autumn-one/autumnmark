@@ -631,7 +631,7 @@ export class LargeFileViewport {
         const container = this.port.editor()?.domNode
         const range = this._renderedRange
         const layout = container?.closest('.document-body')?.parentElement ?? container
-        const visual = !this._source && container && range ? {
+        const visual = !this._source && this._positionsReusable && container && range ? {
           range, width: layout?.clientWidth ?? 0, height: container.clientHeight, top: container.scrollTop
         } : undefined
         const first = this._pages[0]?.disk.index

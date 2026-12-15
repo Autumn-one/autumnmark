@@ -1592,6 +1592,9 @@
     "unexpectedRendererProcess": "Errore imprevisto del processo di rendering"
   },
   "updates": {
+    "advertisement": "Pubblicità",
+    "collapseAd": "Comprimi",
+    "expandAd": "Espandi",
     "automatic": "Aggiornamenti automatici",
     "automaticOn": "Cerca e scarica gli aggiornamenti in background. Prima dell’installazione verrà chiesta una conferma.",
     "automaticOff": "Puoi cercare aggiornamenti qui o dal menu Aiuto.",

@@ -4,7 +4,58 @@ import type { AddressInfo } from 'node:net'
 import { expect, test } from '@playwright/test'
 import type * as ElectronUpdater from 'electron-updater'
 import type { ElectronApplication } from 'playwright'
-import { expectNoRendererErrors, launchElectron } from './helpers'
+import { expectNoRendererErrors, launchElectron, sendIpcToRenderer } from './helpers'
+
+test('shows only the cached advertisement for each update dialog opening', async() => {
+  const cached = {
+    markdown: '## Cached offer\n- **First**\n- ![local](logo.png) ![missing](https://example.org/missing.png)\n[官网地址](https://example.org/)',
+    images: { 'logo.png': 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==' },
+    expiresAt: Date.now() + 3_600_000
+  }
+  const { app, page } = await launchElectron([], {
+    preferences: { language: 'zh-CN' },
+    userDataFiles: { 'update-advertisement.json': JSON.stringify(cached) },
+    suppressErrorDialog: true
+  })
+  try {
+    const requests: string[] = []
+    await page.route(/^https?:/, route => {
+      requests.push(route.request().url())
+      return route.abort()
+    })
+    const ready = { phase: 'ready', version: '99.0.0' } as const
+    const dialog = page.getByRole('dialog', { name: '软件更新' })
+    const ad = dialog.getByRole('article', { name: '广告' })
+    await sendIpcToRenderer(app, 'mt::update-state', ready, true)
+    await expect(ad.getByRole('heading')).toHaveText('Cached offer')
+    await expect(ad.locator('strong')).toHaveText('First')
+    await expect(ad.locator('img')).toHaveAttribute('src', cached.images['logo.png'])
+    await expect(ad.getByRole('link', { name: '官网地址' })).toHaveAttribute('href', 'https://example.org/')
+    await ad.getByRole('button', { name: '收起' }).click()
+    await expect(ad.locator('strong')).toBeHidden()
+    await ad.getByRole('button', { name: '展开' }).click()
+    await sendIpcToRenderer(app, 'mt::update-advertisement', { ...cached, markdown: '## Next offer' })
+    await sendIpcToRenderer(app, 'mt::update-state', ready)
+    await expect(ad.getByRole('heading')).toHaveText('Cached offer')
+    await dialog.getByRole('button', { name: '稍后' }).click()
+    await expect(dialog).toBeHidden()
+    await sendIpcToRenderer(app, 'mt::update-state', { phase: 'downloading', version: '99.0.0', progress: null }, true)
+    await expect(ad.getByRole('heading')).toHaveText('Next offer')
+    await sendIpcToRenderer(app, 'mt::update-state', { phase: 'error', stage: 'download' })
+    await expect(dialog.getByRole('button', { name: '重试' })).toBeVisible()
+    await expect(ad).toHaveCount(0)
+    await dialog.getByRole('button', { name: '关闭', exact: true }).last().click()
+    await expect(dialog).toBeHidden()
+    await sendIpcToRenderer(app, 'mt::update-advertisement', { ...cached, expiresAt: Date.now() - 1 })
+    await sendIpcToRenderer(app, 'mt::update-state', ready, true)
+    await expect(dialog.getByRole('button', { name: '重启并安装' })).toBeVisible()
+    await expect(ad).toHaveCount(0)
+    expect(requests).toEqual([])
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
 
 test('keeps a manual download running in the background and can ignore the ready version', async() => {
   test.skip(process.platform !== 'win32', 'Exercises the NSIS download provider')

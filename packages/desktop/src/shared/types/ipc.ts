@@ -73,6 +73,12 @@ export interface RemoteContentSnapshot {
   announcementRevision?: string
 }
 
+export interface UpdateAdvertisement {
+  markdown: string
+  images: Record<string, string>
+  expiresAt: number
+}
+
 export interface UpdateProgress {
   transferred: number
   total: number
@@ -380,6 +386,7 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::toggle-read-only': []
   'language-changed': [language: string]
   'mt::update-state': [state: UpdateState, showDialog?: boolean]
+  'mt::update-advertisement': [advertisement: UpdateAdvertisement | null]
   'mt::about-dialog': []
   'mt::cm-copy-alternate-newlines': []
   'mt::cm-copy-as-html': []

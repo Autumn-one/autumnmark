@@ -35,6 +35,7 @@ export async function checkPortableUpdate(
 ): Promise<PortableRelease | null> {
   const timeout = AbortSignal.timeout(30_000)
   const response = await net.fetch(`${GITHUB_REPO_URL}/releases/latest/download/SHA256SUMS.txt`, {
+    cache: 'no-store',
     credentials: 'omit',
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout
   })

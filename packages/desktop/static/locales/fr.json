@@ -1592,6 +1592,9 @@
     "unexpectedRendererProcess": "Erreur inattendue du processus de rendu"
   },
   "updates": {
+    "advertisement": "Publicité",
+    "collapseAd": "Réduire",
+    "expandAd": "Développer",
     "automatic": "Mises à jour automatiques",
     "automaticOn": "Recherche et télécharge les mises à jour en arrière-plan. Une confirmation sera demandée avant l’installation.",
     "automaticOff": "Vous pouvez rechercher les mises à jour ici ou depuis le menu Aide.",

@@ -1628,6 +1628,9 @@
     "unexpectedRendererProcess": "意外的渲染程序錯誤"
   },
   "updates": {
+    "advertisement": "廣告",
+    "collapseAd": "收合",
+    "expandAd": "展開",
     "automatic": "自動更新",
     "automaticOn": "在背景檢查並下載新版本，安裝前會請你確認。",
     "automaticOff": "需要更新時，可在這裡或透過「說明」選單手動檢查更新。",

@@ -1,7 +1,8 @@
 import { app, ipcMain, BrowserWindow, type WebContents } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import log from 'electron-log'
-import type { UpdateActivity, UpdateState } from '@shared/types/ipc'
+import type { UpdateActivity, UpdateAdvertisement, UpdateState } from '@shared/types/ipc'
+import { startUpdateAdvertisements } from './updateAdvertisement'
 import type { UserPreferencesPatch } from '@shared/types/preferences'
 import type Preference from './preferences'
 import { isPortableUpdatable, isUpdatable } from './utils/isUpdatable'
@@ -25,9 +26,11 @@ interface UpdateCheck {
   automatic: boolean
   announce: boolean
   controller: AbortController
+  installVersion?: string
 }
 
 const listeners = new Set<WebContents>()
+let advertisement: UpdateAdvertisement | null = null
 let state: UpdateState = { phase: 'idle' }
 let stateWasAutomatic = false
 let automaticUpdates = true
@@ -89,6 +92,7 @@ ipcMain.on('mt::update-listen', ({ sender }) => {
   }
   const show = pendingDialog === 'any' || pendingDialog === sender
   if (show) pendingDialog = undefined
+  if (advertisement && advertisement.expiresAt > Date.now()) sender.send('mt::update-advertisement', advertisement)
   sender.send('mt::update-state', state, show)
 })
 
@@ -154,13 +158,9 @@ ipcMain.on('app-quit-canceled', () => {
   publish(readyState(state.version))
 })
 
-ipcMain.on('mt::update-install', (_event, version: string) => {
-  if (state.phase !== 'ready' && !(state.phase === 'error' && state.stage === 'install')) return
-  if (!version || state.version !== version) return
+const installReadyUpdate = (version: string): void => {
   publish({ phase: 'installing', version }, false)
   if (isPortableUpdatable()) {
-    queuedManualCheck = undefined
-    activeCheck?.controller.abort()
     void installPortableUpdate(version)
     return
   }
@@ -169,10 +169,13 @@ ipcMain.on('mt::update-install', (_event, version: string) => {
   } catch (error) {
     reportInstallError(error)
   }
-})
+}
 
 ipcMain.on('mt::update-background', () => {
-  if (activeCheck) activeCheck.announce = false
+  if (activeCheck) {
+    activeCheck.announce = false
+    activeCheck.installVersion = undefined
+  }
   pendingDialog = undefined
 })
 
@@ -181,7 +184,14 @@ const showCachedUpdate = (version: string): void => {
   publish(installFailed ? state : readyState(version), false)
 }
 
-const runCheck = async(automatic: boolean, getWindow: GetWindow, openDialog = true): Promise<void> => {
+interface CheckOptions {
+  automatic?: boolean
+  openDialog?: boolean
+  installVersion?: string
+}
+
+const runCheck = async(getWindow: GetWindow, options: CheckOptions = {}): Promise<void> => {
+  const { automatic = false, openDialog = !automatic, installVersion } = options
   if (automatic && (!automaticUpdates || activeCheck || state.phase === 'installing')) return
 
   if (!automatic) {
@@ -189,30 +199,26 @@ const runCheck = async(automatic: boolean, getWindow: GetWindow, openDialog = tr
       if (openDialog) showDialog(getWindow())
       return
     }
-    if (readyVersion) {
+    if (readyVersion && !installVersion && !activeCheck?.installVersion && !activeCheck?.controller.signal.aborted) {
       showCachedUpdate(readyVersion)
     } else {
       publish(state.phase === 'downloading' ? state : { phase: 'checking' }, false)
     }
     if (openDialog) showDialog(getWindow())
 
-    // Without automatic checks, the cached installer may be the only version the user has seen.
-    if (readyVersion && automaticUpdates && !isIgnoredVersion(readyVersion)) {
-      activeCheck?.controller.abort()
-      return
-    }
     if (activeCheck) {
       activeCheck.announce = false
       if (activeCheck.controller.signal.aborted) {
         queuedManualCheck = getWindow
       } else {
         activeCheck.automatic = false
+        if (installVersion) activeCheck.installVersion = installVersion
       }
       return
     }
   }
 
-  const check: UpdateCheck = { automatic, announce: automatic, controller: new AbortController() }
+  const check: UpdateCheck = { automatic, announce: automatic, controller: new AbortController(), installVersion }
   activeCheck = check
   const { signal } = check.controller
   let version: string | undefined
@@ -224,18 +230,21 @@ const runCheck = async(automatic: boolean, getWindow: GetWindow, openDialog = tr
     const result = portable ? undefined : await autoUpdater.checkForUpdates()
     // electron-updater can cancel a download, but its metadata check has no cancellation API.
     if (signal.aborted || state.phase === 'installing') return
-    if (!portable && !result) {
-      if (!readyVersion) publish({ phase: 'error', stage: 'check' }, check.automatic)
-      return
-    }
+    if (!portable && !result) throw new Error('Update check returned no result')
     version = release?.version ?? (result?.isUpdateAvailable ? result.updateInfo.version : undefined)
     if (!version) {
-      if (!readyVersion) publish({ phase: 'current' }, check.automatic)
+      readyVersion = undefined
+      publish({ phase: 'current' }, check.automatic)
       return
     }
     if (check.automatic && isIgnoredVersion(version)) return
     if (readyVersion === version) {
-      if (check.announce && state.phase === 'idle') {
+      // Consent covers only the version shown before the final check.
+      if (check.installVersion === version) {
+        installReadyUpdate(version)
+      } else if (state.phase === 'checking' || (state.phase === 'error' && state.stage === 'check')) {
+        publish(readyState(version), check.automatic)
+      } else if (check.announce && state.phase === 'idle') {
         publish(readyState(version), true)
         showDialog(getWindow())
       }
@@ -263,21 +272,27 @@ const runCheck = async(automatic: boolean, getWindow: GetWindow, openDialog = tr
     if (signal.aborted) return
     log.warn('Software update failed:', error)
     if (version) publish({ phase: 'error', stage: 'download', version }, check.automatic)
-    else if (!readyVersion) publish({ phase: 'error', stage: 'check' }, check.automatic)
+    else if (!readyVersion || state.phase === 'checking') publish({ phase: 'error', stage: 'check' }, check.automatic)
   } finally {
     activeCheck = undefined
     const manual = queuedManualCheck
     queuedManualCheck = undefined
-    if (manual) void runCheck(false, manual, false)
+    if (manual) void runCheck(manual, { openDialog: false })
   }
 }
 
 export const checkUpdates = (win: BrowserWindow | null): void => {
-  void runCheck(false, () => win)
+  void runCheck(() => win)
 }
 
 ipcMain.on('mt::check-for-update', ({ sender }) => {
-  void runCheck(false, () => BrowserWindow.fromWebContents(sender))
+  void runCheck(() => BrowserWindow.fromWebContents(sender))
+})
+
+ipcMain.on('mt::update-install', (_event, version: string) => {
+  if (state.phase !== 'ready' && !(state.phase === 'error' && state.stage === 'install')) return
+  if (!version || state.version !== version || readyVersion !== version) return
+  void runCheck(() => null, { openDialog: false, installVersion: version })
 })
 
 const getUpdateActivity = (): UpdateActivity => {
@@ -289,10 +304,14 @@ const getUpdateActivity = (): UpdateActivity => {
 export const startAutomaticUpdateChecks = (getWindow: GetWindow, preferences: UpdatePreferences): void => {
   if (initialized) return
   initialized = true
+  startUpdateAdvertisements(next => {
+    advertisement = next
+    for (const listener of listeners) listener.send('mt::update-advertisement', next)
+  })
   automaticUpdates = preferences.getItem<boolean>('automaticUpdates')
   ignoredVersion = preferences.getItem<string>('ignoredUpdateVersion')
 
-  const check = (): void => { void runCheck(true, getWindow) }
+  const check = (): void => { void runCheck(getWindow, { automatic: true }) }
   const startTimer = (): void => {
     if (!isUpdatable()) return
     timer = setInterval(check, CHECK_INTERVAL_MS)

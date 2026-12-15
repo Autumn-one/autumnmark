@@ -1592,6 +1592,9 @@
     "unexpectedRendererProcess": "Erro inesperado do processo de renderização"
   },
   "updates": {
+    "advertisement": "Anúncio",
+    "collapseAd": "Recolher",
+    "expandAd": "Expandir",
     "automatic": "Atualizações automáticas",
     "automaticOn": "Verifica e transfere atualizações em segundo plano. A instalação requer confirmação.",
     "automaticOff": "Pode verificar atualizações manualmente aqui ou no menu Ajuda.",

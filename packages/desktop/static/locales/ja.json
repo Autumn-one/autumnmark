@@ -1592,6 +1592,9 @@
     "unexpectedRendererProcess": "予期しないレンダラープロセスエラー"
   },
   "updates": {
+    "advertisement": "広告",
+    "collapseAd": "折りたたむ",
+    "expandAd": "展開",
     "automatic": "自動更新",
     "automaticOn": "バックグラウンドで更新を確認してダウンロードします。インストール前に確認が表示されます。",
     "automaticOff": "ここから、または「ヘルプ」メニューから手動で更新を確認できます。",

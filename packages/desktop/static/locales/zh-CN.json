@@ -1637,6 +1637,9 @@
     "unexpectedRendererProcess": "意外的渲染进程错误"
   },
   "updates": {
+    "advertisement": "广告",
+    "collapseAd": "收起",
+    "expandAd": "展开",
     "automatic": "自动更新",
     "automaticOn": "在后台检查并下载新版本，安装前会提示你确认。",
     "automaticOff": "需要更新时，可在这里或通过「帮助 → 检查更新」手动更新。",

@@ -1592,6 +1592,9 @@
     "unexpectedRendererProcess": "Unerwarteter Renderer-Prozess-Fehler"
   },
   "updates": {
+    "advertisement": "Anzeige",
+    "collapseAd": "Einklappen",
+    "expandAd": "Ausklappen",
     "automatic": "Automatische Updates",
     "automaticOn": "Updates im Hintergrund suchen und herunterladen. Vor der Installation wirst du gefragt.",
     "automaticOff": "Du kannst hier oder im Hilfemenü manuell nach Updates suchen.",

@@ -3,7 +3,7 @@
     :model-value="updates.visible"
     :title="t('updates.title')"
     class="update-dialog"
-    width="min(420px, calc(100vw - 32px))"
+    :width="showAdvertisement ? 'min(504px, calc(100vw - 32px))' : 'min(420px, calc(100vw - 32px))'"
     align-center
     append-to-body
     @update:model-value="updates.hide"
@@ -62,6 +62,10 @@
     >
       {{ t('updates.saveFailed') }}
     </p>
+    <update-advertisement
+      v-if="showAdvertisement && advertisement"
+      :ad="advertisement"
+    />
     <template #footer>
       <div class="update-footer">
         <el-button
@@ -106,22 +110,32 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { Download } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { useAutoUpdatesStore } from '@/store/autoUpdates'
 import { usePreferencesStore } from '@/store/preferences'
+import { renderAdvertisement, type AdvertisementView } from '@/util/updateAdvertisement'
+import UpdateAdvertisement from './updateAdvertisement.vue'
 import UpdateDialogHeader from './updateDialogHeader.vue'
 
 const updates = useAutoUpdatesStore()
+const { ipcRenderer: ipc, isUpdatable: supported } = window.electron
+let cached: AdvertisementView | null = null
+const advertisement = shallowRef<AdvertisementView | null>(null)
+const stopAdvertisements = ipc.on('mt::update-advertisement', (_event, next) => {
+  cached = next ? renderAdvertisement(next) : null
+})
+onBeforeUnmount(stopAdvertisements)
 const stopListening = updates.listen()
 onBeforeUnmount(stopListening)
 const { t, locale } = useI18n()
 const { state, progress, percent, status } = storeToRefs(updates)
 const preferences = usePreferencesStore()
-const { ipcRenderer: ipc, isUpdatable: supported } = window.electron
+const showAdvertisement = computed(() => !!advertisement.value && state.value.phase !== 'error' &&
+  state.value.phase !== 'installing' && state.value.phase !== 'idle')
 const busy = computed(() => ['checking', 'downloading'].includes(state.value.phase))
 const size = computed(() => new Intl.NumberFormat(locale.value, {
   style: 'unit', unit: 'megabyte', maximumFractionDigits: 1
@@ -159,7 +173,11 @@ async function ignoreVersion(): Promise<void> {
   }
 }
 
-watch(() => updates.visible, () => { ignoreError.value = false })
+watch(() => updates.visible, visible => {
+  ignoreError.value = false
+  // A background refresh must not move the controls under the user's pointer.
+  if (visible) advertisement.value = cached && cached.expiresAt > Date.now() ? cached : null
+})
 const waiting = ref(false)
 watch([() => updates.visible, () => state.value.phase, () => progress.value?.transferred], (_, __, cleanUp) => {
   waiting.value = false
@@ -231,6 +249,19 @@ watch([() => updates.visible, () => state.value.phase, () => progress.value?.tra
 
 .update-actions .el-button + .el-button {
   margin-inline-start: 0;
+}
+
+.update-footer .el-button.is-link {
+  color: var(--editorColor60);
+  box-shadow: none;
+}
+
+.update-footer .el-button.is-link.el-button--primary {
+  color: color-mix(in srgb, var(--themeColor) 60%, var(--editorColor80));
+}
+
+.update-footer .el-button.is-link:hover {
+  text-decoration: underline;
 }
 
 @media (prefers-reduced-motion: reduce) {

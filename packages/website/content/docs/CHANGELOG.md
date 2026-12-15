@@ -1,3 +1,9 @@
+## AutumnMark 0.30.17
+
+- Keep newly added paragraphs visible when returning to a Markdown or plain-text tab, including after saving. ([#53](https://github.com/Autumn-one/autumnmark/issues/53))
+- Recheck the latest available version when you select Restart and Install. If a newer installer has been published, AutumnMark downloads it and asks before restarting.
+- Show an optional, collapsible advertisement in the update dialog when cached campaign content is available.
+
 ## AutumnMark 0.30.16
 
 - Move Files, Outline, or AI Chat to either sidebar from the tab's context menu or the command palette. Find in Files follows the Files panel, and moving AI Chat preserves its draft.

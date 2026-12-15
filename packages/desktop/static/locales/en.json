@@ -1637,6 +1637,9 @@
     "unexpectedRendererProcess": "Unexpected renderer process error"
   },
   "updates": {
+    "advertisement": "Ad",
+    "collapseAd": "Collapse",
+    "expandAd": "Expand",
     "automatic": "Automatic updates",
     "automaticOn": "Check for and download updates in the background. You’ll be asked before installation.",
     "automaticOff": "Check for updates here or from the Help menu.",
