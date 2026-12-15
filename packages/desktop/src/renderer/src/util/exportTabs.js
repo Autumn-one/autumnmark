@@ -1,3 +1,4 @@
+/* global document, window */
 // This file runs in the exported document, without the editor or its dependencies.
 (() => {
   const reveal = new Map()
