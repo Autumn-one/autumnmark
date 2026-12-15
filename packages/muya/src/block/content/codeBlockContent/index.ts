@@ -277,8 +277,14 @@ class CodeBlockContent extends Content {
             code.style.backgroundImage = '';
         if ((!wrapper && !owner.annotations.ranges.length) || typeof Range.prototype.getBoundingClientRect !== 'function')
             return;
-        if (code.isConnected && !this._codeResizeObserver && typeof ResizeObserver !== 'undefined') {
-            this._codeResizeObserver = new ResizeObserver(() => this._scheduleCodeLayout());
+        if (!this._codeResizeObserver && typeof ResizeObserver !== 'undefined') {
+            // Blocks are built off DOM, so the first resize notification supplies their mounted geometry.
+            this._codeResizeObserver = new ResizeObserver(() => {
+                if (!code.isConnected && !this.outMostBlock)
+                    this.disconnectLayoutObserver();
+                else
+                    this._scheduleCodeLayout();
+            });
             this._codeResizeObserver.observe(code);
         }
         this._scheduleCodeLayout();

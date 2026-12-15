@@ -770,8 +770,11 @@ does not modify the document or its undo history.
 
 Saving preserves the comments and heading markers. Other Markdown readers
 display ordinary headings and all content, including the visible `|` prefix.
-HTML/PDF exports and printing expand all panels in source order. HTML exports
-remove the tab prefix from recognized tab headings and need no scripts.
+In exported HTML, click a tab or use Left/Right, Home, and End to switch
+panels. Following a table of contents link opens the matching panel.
+The page works offline and follows the editor's maximum line width, shrinking
+to fit smaller screens. With JavaScript disabled, all panels remain readable.
+Printing and PDF export show every panel in source order with its heading.
 
 ### Fold blocks
 
@@ -870,7 +873,7 @@ printing and exporting to PDF include the full contents.
 
 ### GitHub Alerts
 
-Since 0.22.0, MarkText supports GitHub-style alert blocks when **GitHub Alerts** is enabled in Preferences → Markdown (`githubAlerts`, off by default).
+MarkText enables GitHub-style alert blocks by default. You can turn them off under **GitHub Alerts** in Preferences → Markdown (`githubAlerts`).
 
 ```markdown
 > [!NOTE]

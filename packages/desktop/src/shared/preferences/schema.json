@@ -449,7 +449,7 @@
   "githubAlerts": {
     "description": "Markdown-Enable GitHub Alerts.",
     "type": "boolean",
-    "default": false
+    "default": true
   },
   "multilineBlockquote": {
     "description": "Markdown-Enable the non-standard >>> … >>> multiline blockquote syntax.",

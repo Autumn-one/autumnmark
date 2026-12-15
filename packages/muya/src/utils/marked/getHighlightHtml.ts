@@ -53,7 +53,7 @@ function highlight(code: string, _language: string, info: string) {
     return Prism.highlight(code, grammar, resolved);
 }
 
-export function getHighlightHtml(src: string, options: ILexOption = {}) {
+export function getHighlightHtml(src: string, options: ILexOption & { preserveTabGroups?: boolean } = {}) {
     options = Object.assign({}, DEFAULT_OPTIONS, options);
     const { footnote, frontMatter, texMathDollars, texMathGfm, texMathSingleBackslash, texMathDoubleBackslash, superSubScript, highlightSyntax, inlineDiff, multilineBlockquote, fancyLists }
         = options;
@@ -125,7 +125,7 @@ export function getHighlightHtml(src: string, options: ILexOption = {}) {
 
     useBlockHint(marked, multilineBlockquoteExtension(multilineBlockquote === true), '>>>');
     marked.use(githubAlertsExtension(options.githubAlerts === true));
-    marked.use(contentTabsExtension());
+    marked.use(contentTabsExtension(options.preserveTabGroups));
 
     if (footnote)
         useBlockHint(marked, footnoteExtension(), '[^');

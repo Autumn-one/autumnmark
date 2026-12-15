@@ -250,7 +250,7 @@ export const usePreferencesStore = defineStore('preferences', {
     highlightSyntax: false,
     inlineDiff: false,
     multilineBlockquote: false,
-    githubAlerts: false,
+    githubAlerts: true,
     isHtmlEnabled: true,
     softNewlineAsSpace: false,
     embedDrawings: true,

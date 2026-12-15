@@ -78,7 +78,7 @@ class TableBodyCell extends Parent {
     constructor(muya: Muya, { meta }: ITableCellState) {
         super(muya);
         this.tagName = 'td';
-        this.meta = meta;
+        this.meta = { ...meta };
         this.datasets = {
             align: meta.align,
         };

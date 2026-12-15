@@ -17,6 +17,8 @@ import { getHtmlToc } from './pdf'
 import { expandDrawingPreviews } from '@/services/drawingPreviews'
 import type { ExportStyledHtmlOptions, HeaderFooterPart } from '@shared/types/pdfExport'
 import { applyPdfEditorClasses, getPdfEditorThemeCss } from './pdfEditorTheme'
+import htmlScreenCss from '@/assets/styles/htmlExport.css?inline'
+import tabScript from './exportTabs.js?raw'
 
 export type { HeaderFooterPart } from '@shared/types/pdfExport'
 
@@ -168,6 +170,12 @@ export const exportStyledHTML = async(
   const { title = '', tocOptions = { tocIncludeTopHeading: true }, header, footer, headerFooterStyled, dir, editorTheme } = options
   let { extraCss = '' } = options
 
+  const standalone = options.printOptimization === false
+  if (standalone) {
+    const width = options.editorLineWidth ?? ''
+    const lineWidth = /^[1-9]\d*(?:px|ch|%)$/.test(width) ? width : '100%'
+    extraCss = `:root{--export-line-width:${lineWidth}}${htmlScreenCss}\n${extraCss}`
+  }
   if (editorTheme) extraCss = getPdfEditorThemeCss(editorTheme, muya.options) + '\n' + extraCss
   const appendHeaderFooter = !!header || !!footer
   if (appendHeaderFooter) {
@@ -178,6 +186,7 @@ export const exportStyledHTML = async(
   // we can inject the TOC / header-footer, then re-emit the document shell.
   const expanded = await expandDrawingPreviews(markdown, options.documentPath)
   const { html: fullDoc, headings } = await new MarkdownToHtml(expanded, muya, !!editorTheme).generateWithHeadings({
+    preserveTabGroups: standalone,
     title,
     extraCSS: extraCss,
     dir
@@ -224,5 +233,6 @@ export const exportStyledHTML = async(
   }
 
   const bodyClass = editorTheme ? ` class="pdf-editor-theme${editorTheme.dark ? ' dark' : ''}"` : ''
-  return `${fullDoc.slice(0, bodyStart)}\n<body${bodyClass}>\n  ${bodyHtml}\n</body>\n</html>`
+  const script = standalone && article.includes('class="mu-export-tabs"') ? `\n<script>${tabScript}</script>` : ''
+  return `${fullDoc.slice(0, bodyStart)}\n<body${bodyClass}>\n  ${bodyHtml}${script}\n</body>\n</html>`
 }

@@ -45,6 +45,7 @@ export interface IHtmlExport {
 }
 
 export interface IHtmlExportOptions {
+    preserveTabGroups?: boolean;
     title?: string;
     extraCSS?: string;
     inlineStyles?: boolean;
@@ -215,10 +216,11 @@ export class MarkdownToHtml {
         return (await this.renderHtmlWithHeadings()).html;
     }
 
-    private _renderMarkdown(frontMatter: boolean, deferFootnotes: boolean): string {
+    private _renderMarkdown(frontMatter: boolean, deferFootnotes: boolean, preserveTabGroups: boolean): string {
         const options: Partial<IMuyaOptions> = this._muya?.options ?? {};
         const footnote = options.footnote ?? false;
         let html = getHighlightHtml(this.markdown, {
+            preserveTabGroups,
             frontMatter,
             cjkEmphasis: options.cjkEmphasis ?? true,
             superSubScript: options.superSubScript ?? true,
@@ -242,11 +244,20 @@ export class MarkdownToHtml {
     }
 
     async renderHtmlWithHeadings(assignHeadings = true, frontMatter = true, deferFootnotes = false): Promise<IHtmlExport> {
+        return this._renderArticle({ assignHeadings, frontMatter, deferFootnotes });
+    }
+
+    private async _renderArticle({
+        assignHeadings = true,
+        frontMatter = true,
+        deferFootnotes = false,
+        preserveTabGroups = false,
+    }): Promise<IHtmlExport> {
         // A detached element in the live document still fetches image URLs, including temporary attachment references.
         const inertDocument = document.createElement('template').content.ownerDocument;
         const exportContainer = inertDocument.createElement('div');
         exportContainer.classList.add('mu-render-container');
-        exportContainer.innerHTML = this._renderMarkdown(frontMatter, deferFootnotes);
+        exportContainer.innerHTML = this._renderMarkdown(frontMatter, deferFootnotes, preserveTabGroups);
         const needsLayout = exportContainer.querySelector(`${diagramSelector}, code.language-mermaid, div.mermaid, code.language-excalidraw`);
 
         let result: string;
@@ -302,7 +313,7 @@ export class MarkdownToHtml {
 
     /** Return the document and heading metadata from the same render pass. */
     async generateWithHeadings(options: IHtmlExportOptions = {}): Promise<IHtmlExport> {
-        const { html, headings } = await this.renderHtmlWithHeadings();
+        const { html, headings } = await this._renderArticle({ preserveTabGroups: options.preserveTabGroups });
         const { embedExportFonts } = await import('../utils/embedExportFonts');
 
         const { title = '', extraCSS = '', inlineStyles = true, dir } = options;

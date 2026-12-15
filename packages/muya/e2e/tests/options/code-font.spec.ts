@@ -75,6 +75,30 @@ test.describe('code-block font options', () => {
         await expect.poll(() => thirdLineTop(page)).toBeGreaterThan(before + 5);
     });
 
+    for (const info of ['', 'text max-lines=2']) {
+        test(`positions the plain-text gutter on first render (${info || 'no language'})`, async ({ page }) => {
+            const markdown = ['```' + info, 'first', 'second', 'third', 'fourth', '```'].join('\n');
+            await page.evaluate(md => window.muya!.setContent(md), markdown);
+
+            const gutter = page.locator('.mu-line-numbers-rows');
+            await expect(gutter.locator('span')).toHaveCount(4);
+            await expect.poll(() => thirdLineTop(page)).toBeGreaterThan(0);
+
+            const code = page.locator('.mu-code-block > .mu-code');
+            await expect.poll(() => gutter.evaluate((rows) => {
+                const code = rows.parentElement!.querySelector('.mu-code')!;
+                return Math.abs(rows.getBoundingClientRect().top - code.getBoundingClientRect().top);
+            })).toBeLessThan(1);
+            if (info) {
+                await expect(code).toHaveClass(/mu-compact-limited/);
+                await expect(gutter).toHaveCSS('overflow', 'hidden');
+                await expect.poll(() => gutter.evaluate(rows => rows.clientHeight)).toBeGreaterThan(0);
+                await code.evaluate(node => node.scrollTop = node.scrollHeight);
+                await expect.poll(() => gutter.evaluate(rows => rows.scrollTop)).toBeGreaterThan(0);
+            }
+        });
+    }
+
     test('wrapCodeBlocks wraps long lines', async ({ page }) => {
         const longLine = `\`\`\`js\nconst x = "${'a'.repeat(160)}"\n\`\`\`\n`;
         await page.evaluate(md => window.muya!.setContent(md), longLine);

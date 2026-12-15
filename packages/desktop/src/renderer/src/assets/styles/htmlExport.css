@@ -1,0 +1,65 @@
+@media screen {
+  body {
+    margin: 0;
+  }
+
+  .markdown-body {
+    --gutter: clamp(15px, 4vw, 45px);
+    min-width: 0;
+    max-width: calc(var(--export-line-width) + 2 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-wrap: anywhere;
+    container-type: inline-size;
+  }
+
+  .markdown-body .mu-export-tabs {
+    margin-block: 1em;
+    min-width: 0;
+  }
+
+  .markdown-body .mu-export-tablist {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 0.75em;
+    overflow: auto hidden;
+    border-bottom: 1px solid var(--borderColor-default, #d1d9e0);
+  }
+
+  .markdown-body .mu-export-tablist > button {
+    flex: none;
+    padding: 7px 12px;
+    font: inherit;
+    color: var(--fgColor-muted, #59636e);
+    white-space: nowrap;
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 4px 4px 0 0;
+    cursor: pointer;
+  }
+
+  .markdown-body .mu-export-tablist > button:hover {
+    background: var(--bgColor-muted, #f6f8fa);
+  }
+
+  .markdown-body .mu-export-tablist > button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+
+  .markdown-body .mu-export-tablist > button[aria-selected="true"] {
+    color: var(--fgColor-accent, #0969da);
+    border-bottom-color: currentColor;
+  }
+
+  .mu-export-panel[role="tabpanel"]:not(.is-active),
+  .mu-export-panel[role="tabpanel"] > :is(h1, h2, h3, h4, h5, h6):first-child {
+    display: none;
+  }
+}
+
+@media print {
+  .mu-export-tablist {
+    display: none;
+  }
+}

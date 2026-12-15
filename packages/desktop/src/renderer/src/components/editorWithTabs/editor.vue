@@ -2217,6 +2217,7 @@ const handleExport = async (options: unknown) => {
           documentPath: currentFile.value?.pathname,
           title: htmlTitle || '',
           printOptimization: false,
+          editorLineWidth: editorLineWidth.value,
           extraCss,
           tocOptions,
           dir: props.textDirection

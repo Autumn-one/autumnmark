@@ -11,6 +11,7 @@ export interface ExportStyledHtmlOptions {
   documentPath?: string | null
   title?: string
   printOptimization?: boolean
+  editorLineWidth?: string
   extraCss?: string
   tocOptions?: { tocTitle?: string; tocIncludeTopHeading?: boolean; dark?: boolean }
   header?: HeaderFooterPart | null

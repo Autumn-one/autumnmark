@@ -1,3 +1,10 @@
+## AutumnMark 0.30.18
+
+- Export interactive content tabs in styled HTML. Switch panels with the mouse or keyboard, and follow table of contents links into nested tabs. The exported page follows the editor's maximum line width and adapts to smaller screens.
+- Enable GitHub-style alerts by default for new preferences. You can change this under Preferences → Markdown.
+- Align line numbers when plain-text code blocks first appear, including blocks with a maximum height.
+- Preserve column alignment for merged table cells after saving and reopening the document.
+
 ## AutumnMark 0.30.17
 
 - Keep newly added paragraphs visible when returning to a Markdown or plain-text tab, including after saving. ([#53](https://github.com/Autumn-one/autumnmark/issues/53))
