@@ -66,8 +66,16 @@ for (const editorLayout of ['wysiwyg', 'split']) {
       await foldButton(page).click()
       await toolbar(page).getByRole('button', { name: 'Footnote' }).click()
       await page.keyboard.type('Second')
-      await expect.poll(() => getMarkdownContent(page, app)).toContain('Weekly[^2] plan\n\n[^2]: Second')
-      await expect.poll(() => getMarkdownContent(page, app)).toContain('[^1]: First')
+      const readMarkdown = () => editorLayout === 'split'
+        ? getMarkdownContent(page, app)
+        : page.locator('.editor-component .mu-content').first().evaluate(element =>
+          (element as ContentElement).__MUYA_BLOCK__.muya.getMarkdown())
+      if (editorLayout === 'wysiwyg') {
+        await expect(page.locator('.editor-component .mu-footnote')).toHaveCount(2)
+        await expect(page.locator('.editor-component .mu-footnote').first()).toContainText('Second')
+      }
+      await expect.poll(readMarkdown).toContain('Weekly[^2] plan\n\n[^2]: Second')
+      await expect.poll(readMarkdown).toContain('[^1]: First')
       await expectNoRendererErrors(app)
     } finally {
       await app.close()
