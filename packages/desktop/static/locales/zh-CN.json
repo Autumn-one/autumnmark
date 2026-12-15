@@ -1238,6 +1238,7 @@
       "windowAndNavigation": "窗口与导航",
       "loadError": "无法加载快捷键。",
       "reload": "重新加载",
+      "reassign": "解除占用并应用到「{name}」",
       "viewConflict": "查看“{name}”",
       "editShortcut": "修改“{name}”的快捷键",
       "unbound": "未绑定",

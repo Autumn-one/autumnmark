@@ -15,7 +15,7 @@ import type { RipgrepCompletion, RipgrepTextResult } from '../ripgrep'
 
 import type { IKeyboardLayoutInfo, IKeyboardMapping } from 'native-keymap'
 import type { TabOptions, SidebarOpenOptions, PageOptions, ExportType, SerializedStat, LineEnding, FileChangeDetail, FileChangePayload, PandocExportPayload } from './files'
-import type { MenuTemplate, MenuPopupPosition, ContextMenuPopupOptions, ApplicationMenuCategory } from './menu'
+import type { MenuTemplate, CategoryPopupPosition, MenuPopupPosition, ContextMenuPopupOptions, ApplicationMenuCategory } from './menu'
 import type { PandocCommandInfo } from './pandoc'
 import type { BufferedPdfRequest } from './pdfExport'
 
@@ -150,8 +150,8 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::theme::cancel': { args: [id: string]; ret: void }
   'mt::menu::application-categories': { args: []; ret: ApplicationMenuCategory[] }
   'mt::menu::popup-application-category': {
-    args: [index: number, position: MenuPopupPosition]
-    ret: void
+    args: [index: number, position: CategoryPopupPosition]
+    ret: number | null
   }
   'mt::get-recently-used-documents': { args: []; ret: RecentDocument[] }
   'mt::read-heading-link-document': { args: [pathname: string, guessEncoding: boolean]; ret: string | null }

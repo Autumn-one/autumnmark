@@ -8,7 +8,7 @@
 
 import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
 import type { IpcRendererEvent } from 'electron'
-import type { ContextMenuPopupOptions, MenuTemplate } from '@shared/types/menu'
+import type { CategoryPopupPosition, ContextMenuPopupOptions, MenuTemplate } from '@shared/types/menu'
 import pathe from 'pathe'
 import { createPlatformPath } from 'common/filesystem/platformPath'
 
@@ -122,7 +122,7 @@ const windowControlAPI = {
   popupApplicationMenu: (position?: { x: number; y: number }) =>
     send('mt::menu::popup-application', position),
   getApplicationMenuCategories: () => invoke('mt::menu::application-categories'),
-  popupApplicationMenuCategory: (index: number, position: { x: number; y: number }) =>
+  popupApplicationMenuCategory: (index: number, position: CategoryPopupPosition) =>
     invoke('mt::menu::popup-application-category', index, position)
 }
 

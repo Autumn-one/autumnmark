@@ -1137,6 +1137,7 @@
       "windowAndNavigation": "Ventanas y navegación",
       "loadError": "No se pudieron cargar los atajos de teclado.",
       "reload": "Volver a cargar",
+      "reassign": "Reasignar a {name}",
       "viewConflict": "Ver {name}",
       "editShortcut": "Editar el atajo de {name}",
       "unbound": "Sin asignar",

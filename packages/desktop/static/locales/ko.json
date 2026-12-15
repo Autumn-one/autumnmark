@@ -1137,6 +1137,7 @@
       "windowAndNavigation": "창 및 탐색",
       "loadError": "키보드 단축키를 불러오지 못했습니다.",
       "reload": "다시 불러오기",
+      "reassign": "{name}에 다시 할당",
       "viewConflict": "{name} 보기",
       "editShortcut": "{name} 단축키 수정",
       "unbound": "할당되지 않음",

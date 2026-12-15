@@ -1,3 +1,10 @@
+## AutumnMark 0.30.19
+
+- Enable footnotes by default for new preferences. Insert a reference and its definition from the top formatting toolbar in visual and split views.
+- Remember whether the formatting toolbar was expanded or collapsed across tabs, editing modes and restarts.
+- Move the pointer across the title bar to switch between open menus on Windows and Linux.
+- See which command uses a shortcut and reassign it in one click from Preferences.
+
 ## AutumnMark 0.30.18
 
 - Export interactive content tabs in styled HTML. Switch panels with the mouse or keyboard, and follow table of contents links into nested tabs. The exported page follows the editor's maximum line width and adapts to smaller screens.

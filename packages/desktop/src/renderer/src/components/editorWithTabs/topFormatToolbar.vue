@@ -72,6 +72,18 @@
                 aria-hidden="true"
               >{{ mark.symbol }}</span>
             </button>
+            <button
+              v-if="footnoteEnabled"
+              type="button"
+              class="mark-footnote"
+              :aria-label="t('preferences.markdown.extensions.footnote')"
+              :title="t('preferences.markdown.extensions.footnote')"
+              :disabled="!state?.footnote"
+              @mousedown.prevent
+              @click="emit('action', { kind: 'footnote' })"
+            >
+              <span aria-hidden="true">A<sup>1</sup></span>
+            </button>
           </div>
         </div>
         <div class="top-format-styles">
@@ -178,6 +190,7 @@ import ToolbarFontControls from './toolbarFontControls.vue'
 const props = defineProps<{
   expanded: boolean
   htmlEnabled: boolean
+  footnoteEnabled: boolean
   savingVisibility: boolean
   state: ToolbarState | null
 }>()

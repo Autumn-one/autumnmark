@@ -1137,6 +1137,7 @@
       "windowAndNavigation": "Vensters en navigatie",
       "loadError": "Sneltoetsen konden niet worden geladen.",
       "reload": "Opnieuw laden",
+      "reassign": "Opnieuw toewijzen aan {name}",
       "viewConflict": "{name} bekijken",
       "editShortcut": "Sneltoets voor {name} bewerken",
       "unbound": "Niet toegewezen",

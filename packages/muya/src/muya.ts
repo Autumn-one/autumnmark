@@ -704,6 +704,34 @@ export class Muya {
         };
     }
 
+    insertFootnote(identifier: string): void {
+        const selection = this.editor.selection.getTextSelection();
+        if (!this.canMutate || !this.options.footnote || this.editor.isComposing
+            || !selection?.isSelectionInSameBlock || !/^[\w-]+$/.test(identifier))
+            return;
+
+        const { anchor, focus } = selection;
+        const block = anchor.block;
+        const root = block.outMostBlock;
+        if (!(block instanceof Format) || !root?.parent || block.closestBlock('footnote'))
+            return;
+        const body = this._headingBodyRange(block);
+        const offset = Math.min(Math.max(anchor.offset, focus.offset, body?.start ?? 0), body?.end ?? block.text.length);
+        const state: TState = {
+            name: 'footnote',
+            meta: { identifier },
+            children: [{ name: 'paragraph', text: '' }],
+        };
+        const parent = root.parent;
+        this.transact(() => {
+            block.text = `${block.text.slice(0, offset)}[^${identifier}]${block.text.slice(offset)}`;
+            block.update();
+            const note = ScrollPage.loadBlock('footnote').create(this, state);
+            parent.insertAfter(note, root, ChangeSource.User);
+            note.firstContentInDescendant()?.setCursor(0, 0, true);
+        });
+    }
+
     getInlineStyleSelection(): TInlineStyleSelection | null {
         const range = this._inlineStyleRange();
         return range ? range.block.inlineStylesInRange(range.start, range.end) : null;

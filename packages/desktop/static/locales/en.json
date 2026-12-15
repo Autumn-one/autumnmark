@@ -1238,6 +1238,7 @@
       "windowAndNavigation": "Window and navigation",
       "loadError": "Could not load keyboard shortcuts.",
       "reload": "Reload",
+      "reassign": "Reassign to {name}",
       "viewConflict": "View {name}",
       "editShortcut": "Edit shortcut for {name}",
       "unbound": "Not assigned",

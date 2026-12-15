@@ -694,6 +694,7 @@ class App {
         .map(({ win }) => win.browserWindow)
         .filter((win): win is BrowserWindow => win != null)
       const saved = await keybindings.setUserKeybindings(userKeybindings, editorWindows)
+      if (!saved) return false
 
       menu.updateKeybindings()
       const keybindingMap = Object.fromEntries(keybindings.keys)

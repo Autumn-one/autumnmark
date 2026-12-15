@@ -1137,6 +1137,7 @@
       "windowAndNavigation": "Fenêtres et navigation",
       "loadError": "Impossible de charger les raccourcis clavier.",
       "reload": "Recharger",
+      "reassign": "Réattribuer à {name}",
       "viewConflict": "Voir {name}",
       "editShortcut": "Modifier le raccourci de {name}",
       "unbound": "Non attribué",

@@ -714,6 +714,36 @@ test('unified search finds shortcuts before their page opens and reveals their f
   }
 })
 
+test('shortcut conflict can be reassigned to the requested command in one click', async() => {
+  const { app, page } = await launchWithMarkdown('# Reassign shortcut\n', {
+    preferences: { language: 'en' }, suppressErrorDialog: true
+  })
+  try {
+    const settings = await openSettings(app, page)
+    await settings.locator('.pref-sidebar input').fill('file.save')
+    await settings.locator('.pref-autocomplete li').first().click()
+    const save = settings.locator('[id="setting-keybinding-file.save"]').locator('xpath=ancestor::li')
+    const open = settings.locator('[id="setting-keybinding-file.open-file"]').locator('xpath=ancestor::li')
+    await save.getByRole('button', { name: 'Edit shortcut for Save', exact: true }).click()
+    await settings.locator('.shortcut-recorder').press(process.platform === 'darwin' ? 'Meta+O' : 'Control+O')
+    const notice = settings.locator('.mt-notification')
+    await expect(notice.locator('.mt-notification__text')).toContainText('Open')
+    await expect(open.getByRole('switch')).toBeChecked()
+    await notice.getByRole('button', { name: 'Reassign to Save', exact: true }).click()
+    await expect(open.getByRole('switch')).not.toBeChecked()
+    await expect(save.locator('kbd')).toHaveText(process.platform === 'darwin' ? '⌘O' : 'Ctrl+O')
+    const bindings = await settings.evaluate(async() => {
+      const result = await window.electron.ipcRenderer.invoke('mt::keybinding-get-pref-keybindings')
+      return Object.fromEntries(result.userKeybindings)
+    })
+    expect(bindings['file.open-file']).toBe('')
+    expect(bindings['file.save']).toMatch(/\+o$/i)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
 test('shortcut conflict notices name and reveal the command occupying the binding', async() => {
   const { app, page } = await launchWithMarkdown('# Conflicting shortcuts\n', {
     preferences: { language: 'en' }, suppressErrorDialog: true

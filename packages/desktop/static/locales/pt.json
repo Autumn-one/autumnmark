@@ -1137,6 +1137,7 @@
       "windowAndNavigation": "Janelas e navegação",
       "loadError": "Não foi possível carregar os atalhos de teclado.",
       "reload": "Recarregar",
+      "reassign": "Reatribuir a {name}",
       "viewConflict": "Ver {name}",
       "editShortcut": "Editar atalho de {name}",
       "unbound": "Não atribuído",

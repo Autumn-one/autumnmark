@@ -1,6 +1,6 @@
 import { applyReadingMenu } from './readingMode'
 import path from 'path'
-import { app, Menu, ipcMain, BrowserWindow } from 'electron'
+import { app, Menu, ipcMain, BrowserWindow, screen } from 'electron'
 import log from 'electron-log'
 import { isOsx, isWindows } from '../config'
 import { updateSidebarMenu } from '../menu/actions/edit'
@@ -15,7 +15,7 @@ import type Keybindings from '../keyboard/shortcutHandler'
 import type { UserPreferencesPatch } from '@shared/types/preferences'
 import { RecentDocumentsStore, type RecentDocument } from './recentDocuments'
 import type { ResourceMove } from 'common/filesystem/resourceMove'
-import type { ApplicationMenuCategory, MenuPopupPosition } from '@shared/types/menu'
+import type { ApplicationMenuCategory, CategoryPopupPosition } from '@shared/types/menu'
 
 const RECENTLY_USED_DOCUMENTS_FILE_NAME = 'recently-used-documents.json'
 
@@ -396,24 +396,55 @@ class AppMenu {
     })
     ipcMain.handle(
       'mt::menu::popup-application-category',
-      async(event, index: number, position: MenuPopupPosition): Promise<void> => {
+      async(event, index: number, position: CategoryPopupPosition): Promise<number | null> => {
         const window = BrowserWindow.fromWebContents(event.sender)
-        if (!window || !Number.isInteger(index)) return
-        const item = this.windowMenus.get(window.id)?.menu?.items[index]
-        if (!item?.visible || !item.enabled || !item.submenu) return
-        if (!Number.isFinite(position?.x) || !Number.isFinite(position?.y)) return
+        if (!window || !Number.isInteger(index)) return null
+        const menu = this.windowMenus.get(window.id)?.menu
+        const item = menu?.items[index]
+        if (!menu || !item?.visible || !item.enabled || !item.submenu) return null
+        if (!Number.isFinite(position?.x) || !Number.isFinite(position?.y)) return null
 
-        // Renderer bounds are CSS pixels; native menus use device-independent pixels.
         const zoom = event.sender.getZoomFactor()
         const submenu = item.submenu
-        await new Promise<void>((resolve) => {
-          submenu.popup({
-            window,
-            x: Math.round(position.x * zoom),
-            y: Math.round(position.y * zoom),
-            callback: resolve
+        const buttons = Array.isArray(position.buttons) ? position.buttons.filter(button => {
+          const target = menu.items[button?.index]
+          return target?.visible && target.enabled && target.submenu && button.index !== index &&
+            [button.left, button.top, button.right, button.bottom].every(Number.isFinite)
+        }) : []
+        let next: number | null = null
+        let timer: ReturnType<typeof setInterval> | undefined
+        // Native menus capture pointer events, so DOM hover alone cannot follow the cursor.
+        if (buttons.length) {
+          let initial = position.keyboard ? screen.getCursorScreenPoint() : null
+          timer = setInterval(() => {
+            if (next !== null || window.isDestroyed() || !window.isFocused()) return
+            const cursor = screen.getCursorScreenPoint()
+            if (initial && cursor.x === initial.x && cursor.y === initial.y) return
+            initial = null
+            if (process.platform === 'linux' && cursor.x === 0 && cursor.y === 0) return
+            const origin = window.getContentBounds()
+            const x = (cursor.x - origin.x) / zoom
+            const y = (cursor.y - origin.y) / zoom
+            const hovered = buttons.find(button =>
+              x >= button.left && x < button.right && y >= button.top && y < button.bottom)
+            if (!hovered) return
+            next = hovered.index
+            submenu.closePopup(window)
+          }, 32)
+        }
+        try {
+          await new Promise<void>((resolve) => {
+            submenu.popup({
+              window,
+              x: Math.round(position.x * zoom),
+              y: Math.round(position.y * zoom),
+              callback: resolve
+            })
           })
-        })
+          return next !== null && !window.isDestroyed() && window.isFocused() ? next : null
+        } finally {
+          clearInterval(timer)
+        }
       }
     )
     ipcMain.on('mt::update-document-mode', (event, readOnly: boolean, hasDocument = true) => {

@@ -71,6 +71,41 @@ test.describe('Persistent title bar menus', () => {
     await expectNoRendererErrors(app)
   })
 
+  test('switches an open native menu when the pointer crosses a category', async() => {
+    const items = page.getByRole('menubar').getByRole('menuitem')
+    const target = await items.nth(1).boundingBox()
+    if (!target) throw new Error('Missing Edit category')
+    await items.first().hover()
+    await app.evaluate(({ BrowserWindow, screen, Menu }, rect) => {
+      const win = BrowserWindow.getAllWindows()[0]
+      const origin = win.getContentBounds()
+      const zoom = win.webContents.getZoomFactor()
+      const original = screen.getCursorScreenPoint
+      const file = Menu.getApplicationMenu()?.items[0].submenu
+      const edit = Menu.getApplicationMenu()?.items[1].submenu
+      if (!file || !edit) throw new Error('Missing native categories')
+      // Playwright moves Chromium's pointer without moving the desktop pointer grabbed by the popup.
+      file.once('menu-will-show', () => {
+        screen.getCursorScreenPoint = () => ({
+          x: Math.round(origin.x + (rect.x + rect.width / 2) * zoom),
+          y: Math.round(origin.y + (rect.y + rect.height / 2) * zoom)
+        })
+        setTimeout(() => {
+          screen.getCursorScreenPoint = original
+          file.closePopup(win)
+        }, 3000)
+      })
+      edit.once('menu-will-show', () => {
+        setTimeout(() => edit.closePopup(win), 500)
+      })
+    }, target)
+    await items.first().click()
+    await expect(items.nth(1)).toHaveAttribute('aria-expanded', 'true')
+    await expect(items.first()).toHaveAttribute('aria-expanded', 'false')
+    await expect(items.nth(1)).toHaveAttribute('aria-expanded', 'false')
+    await expectNoRendererErrors(app)
+  })
+
   test('supports keyboard navigation across categories', async() => {
     const items = page.getByRole('menubar').getByRole('menuitem')
     await items.first().focus()

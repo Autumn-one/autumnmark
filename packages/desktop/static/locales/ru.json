@@ -1137,6 +1137,7 @@
       "windowAndNavigation": "Окна и навигация",
       "loadError": "Не удалось загрузить сочетания клавиш.",
       "reload": "Загрузить заново",
+      "reassign": "Переназначить на «{name}»",
       "viewConflict": "Показать {name}",
       "editShortcut": "Изменить сочетание клавиш для {name}",
       "unbound": "Не назначено",

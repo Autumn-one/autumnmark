@@ -11,7 +11,7 @@ import type {
   ClipboardImageInput,
   ClipboardImageWriteOptions
 } from '@shared/types/ipc'
-import type { MenuTemplate, MenuPopupPosition, ContextMenuPopupOptions, ApplicationMenuCategory } from '@shared/types/menu'
+import type { MenuTemplate, CategoryPopupPosition, MenuPopupPosition, ContextMenuPopupOptions, ApplicationMenuCategory } from '@shared/types/menu'
 import type { SerializedStat } from '@shared/types/files'
 
 declare global {
@@ -87,7 +87,7 @@ declare global {
     popupMenu(template: MenuTemplate, options?: ContextMenuPopupOptions): void
     popupApplicationMenu(position?: MenuPopupPosition): void
     getApplicationMenuCategories(): Promise<ApplicationMenuCategory[]>
-    popupApplicationMenuCategory(index: number, position: MenuPopupPosition): Promise<void>
+    popupApplicationMenuCategory(index: number, position: CategoryPopupPosition): Promise<number | null>
   }
 
   interface ElectronAPI {

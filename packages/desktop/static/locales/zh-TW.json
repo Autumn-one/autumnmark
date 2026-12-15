@@ -1173,6 +1173,7 @@
       "windowAndNavigation": "視窗與導覽",
       "loadError": "無法載入快捷鍵。",
       "reload": "重新載入",
+      "reassign": "解除佔用並套用到「{name}」",
       "viewConflict": "檢視「{name}」",
       "editShortcut": "修改「{name}」的快捷鍵",
       "unbound": "未綁定",

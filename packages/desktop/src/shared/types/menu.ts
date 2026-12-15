@@ -33,6 +33,11 @@ export interface ContextMenuPopupOptions extends MenuPopupPosition {
   }
 }
 
+export interface CategoryPopupPosition extends MenuPopupPosition {
+  buttons: Array<{ index: number; left: number; right: number; top: number; bottom: number }>
+  keyboard: boolean
+}
+
 export interface ApplicationMenuCategory {
   index: number
   label: string

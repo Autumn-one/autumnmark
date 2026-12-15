@@ -1137,6 +1137,7 @@
       "windowAndNavigation": "Pencere ve gezinme",
       "loadError": "Klavye kısayolları yüklenemedi.",
       "reload": "Yeniden yükle",
+      "reassign": "{name} için yeniden ata",
       "viewConflict": "{name} komutunu göster",
       "editShortcut": "{name} için kısayolu düzenle",
       "unbound": "Atanmamış",

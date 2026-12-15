@@ -660,7 +660,7 @@ function runFormatToolbarAction(action: ToolbarAction): void {
   const muya = formatToolbarTarget()
   if (!muya || hasPassiveLocalCaret()) return
   muya.flush()
-  applyToolbarAction(muya, action)
+  applyToolbarAction(muya, action, () => largeViewport.active && !largeViewport.viewportComplete ? null : muya.getMarkdown())
 }
 
 watch(() => props.formatToolbarExpanded, expanded => {

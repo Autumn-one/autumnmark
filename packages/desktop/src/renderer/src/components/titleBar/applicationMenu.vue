@@ -177,14 +177,28 @@ onBeforeUnmount(() => {
 
 const openMenu = async (category: ApplicationMenuCategory, event: Event): Promise<void> => {
   if (!category.enabled || openIndex.value !== null) return
-  const button = event.currentTarget as HTMLButtonElement
-  const { left, bottom } = button.getBoundingClientRect()
-  openIndex.value = category.index
+  let next: number | null = category.index
+  let keyboard = event instanceof KeyboardEvent || (event instanceof MouseEvent && event.detail === 0)
   try {
-    await window.electron.windowControl.popupApplicationMenuCategory(category.index, {
-      x: left,
-      y: bottom
-    })
+    while (next !== null && menubar.value) {
+      const bar = menubar.value.getBoundingClientRect()
+      const buttons = Array.from(menubar.value.querySelectorAll('button')).flatMap((button, i) => {
+        const entry = categories.value[i]
+        if (!entry?.enabled) return []
+        const { left, right, top, bottom } = button.getBoundingClientRect()
+        return [{ index: entry.index, left: Math.max(bar.left, left), right: Math.min(bar.right, right), top, bottom }]
+      })
+      const current = buttons.find(button => button.index === next)
+      if (!current || current.right <= current.left) break
+      openIndex.value = current.index
+      next = await window.electron.windowControl.popupApplicationMenuCategory(current.index, {
+        x: current.left,
+        y: current.bottom,
+        buttons,
+        keyboard
+      })
+      keyboard = false
+    }
   } catch (error) {
     console.error('Failed to open application menu', error)
   } finally {

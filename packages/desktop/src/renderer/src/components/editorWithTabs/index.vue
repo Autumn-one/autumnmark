@@ -14,6 +14,7 @@
       ref="formatToolbar"
       v-model:expanded="formatToolbarExpanded"
       :html-enabled="preferences.isHtmlEnabled"
+      :footnote-enabled="preferences.footnote"
       :saving-visibility="formatToolbarSaving"
       :state="formatToolbarState"
       @action="runFormatToolbarAction"
@@ -584,7 +585,10 @@ const loadingTab = computed(() => {
 const currentDrawing = computed(() => !!store.currentFile && isDrawingPath(store.currentFile.pathname || store.currentFile.filename))
 const showSplitPreview = computed(() => !!props.splitSourcePosition && props.sourceCode && !currentDrawing.value)
 const formatToolbar = ref<InstanceType<typeof TopFormatToolbar> | null>(null)
-const formatToolbarExpanded = ref(false)
+const formatToolbarExpanded = computed({
+  get: () => preferences.topFormatToolbarExpanded,
+  set: (value: boolean) => preferences.SET_SINGLE_PREFERENCE({ type: 'topFormatToolbarExpanded', value })
+})
 const formatToolbarSaving = ref(false)
 const formatToolbarUndoVisible = ref(false)
 const formatToolbarFeedback = ref<HTMLElement | null>(null)
@@ -596,9 +600,6 @@ const showFormatToolbar = computed(() => preferences.showTopFormatToolbar && !pr
 const formatToolbarActive = computed(() => showFormatToolbar.value && formatToolbarExpanded.value &&
   !loadingTab.value && !bufferedOpening.value && !seekingFile.value &&
   !store.currentFile?.modeChanging && !!store.currentFile && !viewportEditingLocked(store.currentFile))
-watch(showFormatToolbar, visible => {
-  if (!visible) formatToolbarExpanded.value = false
-}, { flush: 'sync' })
 watch(() => preferences.showTopFormatToolbar, enabled => {
   if (enabled) hideFormatToolbarUndo()
 }, { flush: 'sync' })
@@ -702,9 +703,7 @@ async function setFormatToolbarVisibility(enabled: boolean, moveFocus: boolean):
     preferences.SET_USER_PREFERENCE({ showTopFormatToolbar: result.preferences.showTopFormatToolbar })
     if (!formatToolbarFeedback.value) return
 
-    if (enabled) {
-      formatToolbarExpanded.value = showFormatToolbar.value
-    } else {
+    if (!enabled) {
       formatToolbarUndoVisible.value = true
       scheduleFormatToolbarUndo()
     }

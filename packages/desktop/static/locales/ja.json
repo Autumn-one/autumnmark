@@ -1137,6 +1137,7 @@
       "windowAndNavigation": "ウィンドウとナビゲーション",
       "loadError": "キーボードショートカットを読み込めませんでした。",
       "reload": "再読み込み",
+      "reassign": "割り当てを解除して「{name}」に設定",
       "viewConflict": "「{name}」を表示",
       "editShortcut": "{name} のショートカットを編集",
       "unbound": "未割り当て",

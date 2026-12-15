@@ -111,10 +111,12 @@ class Keybindings {
     userKeybindings: Map<string, string> | Iterable<readonly [string, string]>,
     windows: BrowserWindow[] = []
   ): Promise<boolean> {
-    this.userKeybindings = new Map(userKeybindings)
-    const saved = await this._saveUserKeybindings()
+    const next = new Map(userKeybindings)
+    const saved = await this._saveUserKeybindings(next)
+    if (!saved) return false
+    this.userKeybindings = next
     this._reloadKeybindings(windows)
-    return saved
+    return true
   }
 
   /**
@@ -157,8 +159,8 @@ class Keybindings {
     })
   }
 
-  async _saveUserKeybindings(): Promise<boolean> {
-    const { configPath, userKeybindings } = this
+  async _saveUserKeybindings(userKeybindings: Map<string, string>): Promise<boolean> {
+    const { configPath } = this
     try {
       const userKeybindingJson = JSON.stringify(Object.fromEntries(userKeybindings), null, 2)
       await fsPromises.writeFile(configPath, userKeybindingJson, 'utf8')

@@ -54,6 +54,53 @@ async function openToolbarSetting(app: ElectronApplication, editor: Page) {
   return settings.locator('#setting-showTopFormatToolbar')
 }
 
+for (const editorLayout of ['wysiwyg', 'split']) {
+  test('inserts a footnote after selected text in ' + editorLayout, async() => {
+    const { app, page } = await launchDraft('Weekly plan\n\nExisting[^1]\n\n[^1]: First\n', { editorLayout })
+    try {
+      if (editorLayout === 'split') {
+        await selectSourceText(page, 'Weekly')
+      } else {
+        await selectWysiwygText(page.locator('.editor-component .mu-paragraph-content', { hasText: 'Weekly plan' }), 'Weekly')
+      }
+      await foldButton(page).click()
+      await toolbar(page).getByRole('button', { name: 'Footnote' }).click()
+      await page.keyboard.type('Second')
+      await expect.poll(() => getMarkdownContent(page, app)).toContain('Weekly[^2] plan\n\n[^2]: Second')
+      await expect.poll(() => getMarkdownContent(page, app)).toContain('[^1]: First')
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
+  })
+}
+
+test('remembers both toolbar positions after restarting with the same profile', async() => {
+  const first = await launchWithMarkdown('Toolbar\n', { preferences: { language: 'en' } })
+  const userDataDir = await first.app.evaluate(({ app }) => app.getPath('userData'))
+  try {
+    await foldButton(first.page).click()
+    await expect(toolbar(first.page)).toBeVisible()
+  } finally {
+    await first.app.close()
+  }
+  const second = await launchWithDoc(first.filePath, { userDataDir })
+  try {
+    await expect(toolbar(second.page)).toBeVisible()
+    await collapseButton(second.page).click()
+    await expect(foldButton(second.page)).toBeVisible()
+  } finally {
+    await second.app.close()
+  }
+  const third = await launchWithDoc(first.filePath, { userDataDir })
+  try {
+    await expect(foldButton(third.page)).toBeVisible()
+    await expect(toolbar(third.page)).toBeHidden()
+  } finally {
+    await third.app.close()
+  }
+})
+
 test('the toolbar starts collapsed and its settings switch hides both the controls and arrow', async() => {
   const { app, page } = await launchDraft('Weekly plan\n')
   try {
@@ -78,7 +125,7 @@ test('the toolbar starts collapsed and its settings switch hides both the contro
     await expect(fold).toHaveCount(0)
     await expect(toolbar(page)).toHaveCount(0)
     await preference.locator('.el-switch__core').click()
-    await expect(fold).toHaveAttribute('aria-expanded', 'false')
+    await expect(toolbar(page)).toBeVisible()
     await expectNoRendererErrors(app)
   } finally {
     await app.close()
@@ -113,8 +160,7 @@ test('the right-side close button saves the setting and Undo restores the expand
     const preference = await openToolbarSetting(app, page)
     await expect(preference.getByRole('switch')).not.toBeChecked()
     await preference.locator('.el-switch__core').click()
-    await expect(foldButton(page)).toBeVisible()
-    await expect(toolbar(page)).toBeHidden()
+    await expect(toolbar(page)).toBeVisible()
     await expect(undo).toHaveCount(0)
     await expectNoRendererErrors(app)
   } finally {

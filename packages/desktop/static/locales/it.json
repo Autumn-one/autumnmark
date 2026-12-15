@@ -1137,6 +1137,7 @@
       "windowAndNavigation": "Finestre e navigazione",
       "loadError": "Impossibile caricare le scorciatoie da tastiera.",
       "reload": "Ricarica",
+      "reassign": "Riassegna a {name}",
       "viewConflict": "Visualizza {name}",
       "editShortcut": "Modifica scorciatoia per {name}",
       "unbound": "Non assegnata",

@@ -125,13 +125,21 @@ watch(conflict, (value) => {
     type: 'warning',
     title: t('preferences.keybindings.shortcutInUse'),
     message: t('preferences.keybindings.shortcutInUseMessage', {
-      accelerator: value.accelerator,
+      accelerator: acceleratorToLabel(value.accelerator, isMac),
       commands: value.commands.map(command => command.description).join(', ')
     }),
-    actions: value.commands.map(command => ({
-      label: t('preferences.keybindings.viewConflict', { name: command.description }),
-      onClick: () => { void openSetting(router, 'keybindings', keybindingKey(command.id)) }
-    }))
+    actions: [
+      {
+        label: t('preferences.keybindings.reassign', {
+          name: keybindingList.value.find(entry => entry.id === value.id)?.description ?? value.id
+        }),
+        onClick: () => { void keybindings.reassign(value) }
+      },
+      ...value.commands.map(command => ({
+        label: t('preferences.keybindings.viewConflict', { name: command.description }),
+        onClick: () => { void openSetting(router, 'keybindings', keybindingKey(command.id)) }
+      }))
+    ]
   })
 })
 const selectedShortcutId = ref<string | null>(null)

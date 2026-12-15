@@ -8,6 +8,12 @@ import notice from '@/services/notification'
 import KeybindingConfigurator, { type UiKeybinding } from '@/prefComponents/keybindings/KeybindingConfigurator'
 import { usePreferencesStore } from './preferences'
 
+interface ShortcutConflict {
+  id: string
+  accelerator: string
+  commands: UiKeybinding[]
+}
+
 export const useKeybindingsStore = defineStore('preference-keybindings', () => {
   const preferences = usePreferencesStore()
   const configurator = shallowRef<KeybindingConfigurator | null>(null)
@@ -16,7 +22,7 @@ export const useKeybindingsStore = defineStore('preference-keybindings', () => {
   const loading = ref(false)
   const loadError = ref(false)
   const saving = ref(false)
-  const conflict = shallowRef<{ accelerator: string; commands: UiKeybinding[] } | null>(null)
+  const conflict = shallowRef<ShortcutConflict | null>(null)
   let pending: Promise<void> | undefined
 
   const describeEntry = (entry: UiKeybinding): UiKeybinding => {
@@ -91,11 +97,23 @@ export const useKeybindingsStore = defineStore('preference-keybindings', () => {
     conflict.value = null
     const occupied = config.getConflicts(id, accelerator)
     if (occupied.length > 0) {
-      conflict.value = { accelerator, commands: occupied.map(command => ({ ...command })) }
+      conflict.value = { id, accelerator, commands: occupied.map(describeEntry) }
       return
     }
     await persist(async(current) => {
       const changed = current.change(id, accelerator)
+      if (!changed) return false
+      return current.save()
+    })
+  }
+  const reassign = async(request: ShortcutConflict): Promise<void> => {
+    if (request !== conflict.value || saving.value) return
+    await persist(async(current) => {
+      for (const command of request.commands) {
+        const cleared = current.unbind(command.id)
+        if (!cleared) return false
+      }
+      const changed = current.change(request.id, request.accelerator)
       if (!changed) return false
       return current.save()
     })
@@ -107,5 +125,5 @@ export const useKeybindingsStore = defineStore('preference-keybindings', () => {
   const unbind = async(id: string): Promise<void> => { await change(id, '') }
   const resetAll = async(): Promise<void> => { await persist(current => current.resetAll()) }
 
-  return { commands, hasCustomBindings, loading, loadError, saving, conflict, ensureLoaded, change, reset, unbind, resetAll }
+  return { commands, hasCustomBindings, loading, loadError, saving, conflict, ensureLoaded, change, reassign, reset, unbind, resetAll }
 })
