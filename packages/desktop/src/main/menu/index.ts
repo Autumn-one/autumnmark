@@ -415,7 +415,8 @@ class AppMenu {
         let timer: ReturnType<typeof setInterval> | undefined
         // Native menus capture pointer events, so DOM hover alone cannot follow the cursor.
         if (buttons.length) {
-          let initial = position.keyboard ? screen.getCursorScreenPoint() : null
+          // A stationary desktop pointer may be over another button when the menu first opens.
+          let initial = position.switching ? null : screen.getCursorScreenPoint()
           timer = setInterval(() => {
             if (next !== null || window.isDestroyed() || !window.isFocused()) return
             const cursor = screen.getCursorScreenPoint()

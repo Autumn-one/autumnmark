@@ -19,7 +19,7 @@
       :aria-expanded="openIndex === category.index"
       @mousedown.prevent
       @focus="focusedIndex = index"
-      @click="openMenu(category, $event)"
+      @click="openMenu(category)"
       @keydown="handleKeydown($event, index)"
     >
       {{ displayLabel(category.label) }}
@@ -175,10 +175,9 @@ onBeforeUnmount(() => {
   window.removeEventListener('blur', cancelAlt)
 })
 
-const openMenu = async (category: ApplicationMenuCategory, event: Event): Promise<void> => {
+const openMenu = async (category: ApplicationMenuCategory): Promise<void> => {
   if (!category.enabled || openIndex.value !== null) return
   let next: number | null = category.index
-  let keyboard = event instanceof KeyboardEvent || (event instanceof MouseEvent && event.detail === 0)
   try {
     while (next !== null && menubar.value) {
       const bar = menubar.value.getBoundingClientRect()
@@ -190,14 +189,14 @@ const openMenu = async (category: ApplicationMenuCategory, event: Event): Promis
       })
       const current = buttons.find(button => button.index === next)
       if (!current || current.right <= current.left) break
+      const switching = openIndex.value !== null
       openIndex.value = current.index
       next = await window.electron.windowControl.popupApplicationMenuCategory(current.index, {
         x: current.left,
         y: current.bottom,
         buttons,
-        keyboard
+        switching
       })
-      keyboard = false
     }
   } catch (error) {
     console.error('Failed to open application menu', error)
@@ -235,7 +234,7 @@ const handleKeydown = (event: KeyboardEvent, index: number): void => {
     case 'ArrowDown':
     case 'ArrowUp':
       event.preventDefault()
-      void openMenu(categories.value[index], event)
+      void openMenu(categories.value[index])
       return
     default:
       return
