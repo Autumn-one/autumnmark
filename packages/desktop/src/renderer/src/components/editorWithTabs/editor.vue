@@ -21,58 +21,6 @@
       ref="mediaViewer"
       @open="editor?.hideAllFloatTools()"
     />
-    <el-dialog
-      v-model="dialogTableVisible"
-      :show-close="isShowClose"
-      :modal="true"
-      class="ag-insert-table-dialog"
-      width="454px"
-      center
-      dir="ltr"
-    >
-      <template #title>
-        <div class="dialog-title">
-          {{ t('editor.insertTable.title') }}
-        </div>
-      </template>
-      <el-form
-        :model="tableChecker"
-        :inline="true"
-      >
-        <el-form-item :label="t('editor.insertTable.rows')">
-          <el-input-number
-            ref="rowInput"
-            v-model="tableChecker.rows"
-            size="mini"
-            controls-position="right"
-            :min="1"
-            :max="30"
-          />
-        </el-form-item>
-        <el-form-item :label="t('editor.insertTable.columns')">
-          <el-input-number
-            v-model="tableChecker.columns"
-            size="mini"
-            controls-position="right"
-            :min="1"
-            :max="20"
-          />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="dialogTableVisible = false">
-            {{ t('common.cancel') }}
-          </el-button>
-          <el-button
-            type="primary"
-            @click="handleDialogTableConfirm"
-          >
-            {{ t('common.ok') }}
-          </el-button>
-        </div>
-      </template>
-    </el-dialog>
     <Teleport
       to="#buffered-document-body"
       :disabled="!sourceCode"
@@ -102,7 +50,6 @@ import {
   computed,
   ref,
   shallowRef,
-  reactive,
   watch,
   onMounted,
   onBeforeUnmount,
@@ -224,12 +171,12 @@ import type { SourceSearch } from './sourceSearch'
 // Import the engine entrypoint for its editor styles.
 import '@muyajs/core'
 import '@/assets/themes/codemirror/one-dark.css'
-import { type InputNumberInstance } from 'element-plus'
 
 const { t } = useI18n()
 const STANDAR_Y = 320
 
 const emit = defineEmits<{
+  insertTable: []
   editEmbeddedImage: [image: IEmbeddedImageEdit, event?: MouseEvent]
   headingLink: [request: HeadingLinkRequest | null]
   largeFileSourceWindow: [view: LargeFileSourceWindow]
@@ -550,13 +497,6 @@ const handleBufferedPointerUp = (event: PointerEvent) => largeViewport.pointerUp
 watch(() => commandCenterStore.activeKeybindings, () => {
   editor.value?.refreshShortcutHints()
 })
-const isShowClose = ref(false)
-const dialogTableVisible = ref(false)
-const tableChecker = reactive({
-  rows: 4,
-  columns: 3
-})
-
 const editorRef = ref<HTMLDivElement | null>(null)
 const mediaViewer = ref<InstanceType<typeof MediaViewer> | null>(null)
 
@@ -830,7 +770,6 @@ const showDocumentBackgroundMenu = (event: MouseEvent): void => {
     editor: editorMenuOptions()
   })
 }
-const rowInput = ref<InputNumberInstance | null>(null)
 
 let printer: Printer | null = null
 let spellchecker: SpellChecker | null = null
@@ -2330,12 +2269,7 @@ const handleEditParagraph = (type: unknown) => {
     return
   }
   if (type === 'table') {
-    tableChecker.rows = 4
-    tableChecker.columns = 3
-    dialogTableVisible.value = true
-    nextTick(() => {
-      rowInput.value?.focus()
-    })
+    emit('insertTable')
   } else if (editor.value) {
     editor.value.updateParagraph(type as string)
     // Re-sync the menu so a no-op action (e.g. "Paragraph" inside a list/quote)
@@ -2439,11 +2373,6 @@ function updateHeadingLink({ selection }: ISelectionChangePayload) {
       })
     }
   })
-}
-
-const handleDialogTableConfirm = () => {
-  dialogTableVisible.value = false
-  editor.value && editor.value.createTable(tableChecker)
 }
 
 interface FileLoadedPayload {
@@ -3403,26 +3332,6 @@ onBeforeUnmount(() => {
   isolation: isolate;
   flex: 1;
   color: var(--editorColor);
-}
-
-.ag-insert-table-dialog {
-  & .el-form--inline {
-    display: flex;
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    align-items: center;
-  }
-  & .el-form--inline .el-form-item {
-    margin-right: 0;
-  }
-  & .el-input-number {
-    width: 100px;
-    min-width: 0;
-  }
-  & .el-button {
-    font-size: 13px;
-    width: 70px;
-  }
 }
 
 .editor-wrapper.source {

@@ -73,16 +73,26 @@
               >{{ mark.symbol }}</span>
             </button>
             <button
-              v-if="footnoteEnabled"
+              type="button"
+              class="mark-table"
+              :title="t('editor.insertTable.title')"
+              :disabled="!state?.table"
+              @mousedown.prevent
+              @click="emit('insertTable')"
+            >
+              <Grid aria-hidden="true" />
+              {{ t('menu.paragraph.table') }}
+            </button>
+            <button
               type="button"
               class="mark-footnote"
-              :aria-label="t('preferences.markdown.extensions.footnote')"
-              :title="t('preferences.markdown.extensions.footnote')"
+              :title="label(footnoteEnabled ? 'insertFootnote' : 'enableAndInsertFootnote')"
               :disabled="!state?.footnote"
               @mousedown.prevent
               @click="emit('action', { kind: 'footnote' })"
             >
-              <span aria-hidden="true">A<sup>1</sup></span>
+              <span aria-hidden="true">[1]</span>
+              {{ t('preferences.markdown.extensions.footnote') }}
             </button>
           </div>
         </div>
@@ -181,7 +191,7 @@
 
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import { ArrowDown, ArrowUp, Link } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowUp, Grid, Link } from '@element-plus/icons-vue'
 import { COLOR_SECTIONS, type InlineStyleProperty } from '@muyajs/core'
 import { t } from '@/i18n'
 import { toolbarBlockTypes, type ToolbarAction, type ToolbarState } from './formatToolbarCommands'
@@ -197,6 +207,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:expanded': [expanded: boolean]
   action: [action: ToolbarAction]
+  insertTable: []
   disable: [moveFocus: boolean]
 }>()
 
@@ -492,6 +503,15 @@ onBeforeUnmount(() => {
 }
 .top-format-controls .top-format-color svg {
   width: 10px;
+}
+.top-format-controls .mark-table,
+.top-format-controls .mark-footnote {
+  gap: 4px;
+  white-space: nowrap;
+}
+.mark-footnote span {
+  color: var(--themeColor);
+  font-weight: 600;
 }
 .top-format-controls .mark-strong {
   font-weight: 700;

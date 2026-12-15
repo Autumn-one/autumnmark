@@ -1,3 +1,8 @@
+## AutumnMark 0.30.20
+
+- Add a **Table** button beside **Footnote** on the top formatting toolbar in visual and split views. Choose the row and column counts in the same dialog as the Paragraph menu.
+- Keep **Footnote** visible on older profiles that have footnotes turned off. Clicking it enables footnotes and inserts a reference and definition without replacing the selected text.
+
 ## AutumnMark 0.30.19
 
 - Enable footnotes by default for new preferences. Insert a reference and its definition from the top formatting toolbar in visual and split views.

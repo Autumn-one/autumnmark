@@ -634,7 +634,7 @@ The options below expose the supported Pandoc-style [footnote](https://pandoc.or
 
 ### Footnotes
 
-Footnotes are enabled by default in Preferences → Markdown. Click **Footnote** on the top formatting toolbar to insert a reference at the caret or after selected text and start typing its definition below the block. A reference uses `[^label]`, with its definition elsewhere in the document:
+Footnotes are enabled by default in Preferences → Markdown. If an older profile has footnotes switched off, the toolbar button remains visible and enables them when clicked. Click **Footnote** on the top formatting toolbar to insert a reference at the caret or after selected text and start typing its definition below the block. A reference uses `[^label]`, with its definition elsewhere in the document:
 
 ```markdown
 A sentence with a note.[^note]

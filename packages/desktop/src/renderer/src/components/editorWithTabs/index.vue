@@ -18,7 +18,13 @@
       :saving-visibility="formatToolbarSaving"
       :state="formatToolbarState"
       @action="runFormatToolbarAction"
+      @insert-table="tableDialog?.open()"
       @disable="setFormatToolbarVisibility(false, $event)"
+    />
+    <insert-table-dialog
+      :key="String(store.currentFile?.id) + '-' + sourceCode"
+      ref="tableDialog"
+      @insert="insertTable"
     />
     <div class="container">
       <div
@@ -45,6 +51,7 @@
           :platform="platform"
           @heading-link="headingLink = $event"
           @edit-embedded-image="handleImage"
+          @insert-table="tableDialog?.open()"
           @large-file-source-window="showLargeFileSource"
           @large-file-source-syntax="updateLargeFileSyntax"
           @large-file-source-text="largeFileMarkdown = $event"
@@ -313,6 +320,7 @@ import type { HeadingLinkRequest } from '@/util/headingLinks'
 import Editor from './editor.vue'
 import SourceCode from './sourceCode.vue'
 import TopFormatToolbar from './topFormatToolbar.vue'
+import InsertTableDialog from './insertTableDialog.vue'
 import type { ToolbarAction } from './formatToolbarCommands'
 import TabNotifications from './notifications.vue'
 import { useSplitResize } from './useSplitResize'
@@ -584,6 +592,7 @@ const loadingTab = computed(() => {
 })
 const currentDrawing = computed(() => !!store.currentFile && isDrawingPath(store.currentFile.pathname || store.currentFile.filename))
 const showSplitPreview = computed(() => !!props.splitSourcePosition && props.sourceCode && !currentDrawing.value)
+const tableDialog = ref<InstanceType<typeof InsertTableDialog> | null>(null)
 const formatToolbar = ref<InstanceType<typeof TopFormatToolbar> | null>(null)
 const formatToolbarExpanded = computed({
   get: () => preferences.topFormatToolbarExpanded,
@@ -674,7 +683,22 @@ const formatToolbarState = computed(() => {
   return renderedEditor.value?.canFormatViewportSelection() ? state ?? null : null
 })
 
-function runFormatToolbarAction(action: ToolbarAction): void {
+function insertTable(dimensions: { rows: number; columns: number }): void {
+  if (!renderedEditor.value?.canFormatViewportSelection()) return
+  if (props.sourceCode && !formatToolbarActive.value) return
+  activeEditor.value?.runFormatToolbarAction({ kind: 'table', ...dimensions })
+}
+
+async function runFormatToolbarAction(action: ToolbarAction): Promise<void> {
+  if (action.kind === 'footnote' && !preferences.footnote) {
+    if (!formatToolbarState.value?.footnote) return
+    const documentId = store.currentFile?.id
+    const editor = activeEditor.value
+    preferences.SET_SINGLE_PREFERENCE({ type: 'footnote', value: true })
+    // Both editors refresh their Markdown parsers in preference watchers.
+    await nextTick()
+    if (store.currentFile?.id !== documentId || activeEditor.value !== editor || !preferences.footnote) return
+  }
   if (formatToolbarActive.value && renderedEditor.value?.canFormatViewportSelection())
     activeEditor.value?.runFormatToolbarAction(action)
 }
