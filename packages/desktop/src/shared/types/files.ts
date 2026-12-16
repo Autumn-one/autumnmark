@@ -77,6 +77,7 @@ export interface IFileState {
   largeFileSizeBytes?: number
   bufferedSaveProjection?: BufferedSaveProjection
   bufferedHistoryRebasing?: boolean
+  bufferedViewportStatus?: 'loading' | 'failed'
   largeFilePage?: number
   scrollPosition?: DocumentScrollPosition
   isSaved: boolean
@@ -101,6 +102,10 @@ export interface IFileState {
 
 export function usesMarkdownViewport(file: IFileState | null | undefined): boolean {
   return !!file && (file.largeFileEdits !== undefined || !!file.bufferedMemory)
+}
+
+export function viewportEditingLocked(file: IFileState): boolean {
+  return !!(file.largeFileSaving || file.bufferedHistoryRebasing || file.bufferedViewportStatus)
 }
 
 export interface FileNotification {

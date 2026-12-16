@@ -1,5 +1,9 @@
 {
   "largeFile": {
+    "saving": "Saving document…",
+    "refreshing": "Updating the editor…",
+    "refreshFailed": "Could not load the new version. Editing is paused.",
+    "retry": "Retry",
     "closingAfterSave": "This window will close when saving finishes.",
     "formattedCopyLimit": "Formatted copy is unavailable for selections beyond the current view. Use Copy or select a smaller range.",
     "statisticsUnavailable": "Full document statistics unavailable",

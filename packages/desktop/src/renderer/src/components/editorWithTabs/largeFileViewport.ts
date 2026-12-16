@@ -1,3 +1,4 @@
+import { nextTick } from 'vue'
 import { getMarkdownOutline, parseMarkdownWithSourceOffsets, type ClipboardText, type IViewportOverlap, type Muya } from '@muyajs/core'
 import { getMarkdownToStateOptions } from '@muyajs/core/state/markdownToState'
 import { getReferenceDefinitionParagraphs, ReferenceDefinitionIndex } from '@muyajs/core/inline/referenceDefinitions'
@@ -22,7 +23,7 @@ import type { DocumentChatExcerpt, DocumentChatProjectionOptions, DocumentChatSe
 import { clipChatViewport, jsonMarkdownBytes, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
 import { chatImageProjectedOffset, projectChatImages } from '@shared/documentChatImages'
 import type { IFileState } from '@shared/types/files'
-import { isDocumentScrollStart, usesMarkdownViewport } from '@shared/types/files'
+import { isDocumentScrollStart, usesMarkdownViewport, viewportEditingLocked } from '@shared/types/files'
 import {
   applyRenderedRangeEdits, applyRenderedWindowEdits, excludeSyntheticFenceLines, excludeSyntheticListParent, excludeSyntheticTableHeader,
   findRow, getOrderedListStart, getViewportReferenceLabels, hasFencedBoundary, includeReadingPage, limitFencedViewportRows, limitListViewportItems, limitParagraphViewport,
@@ -116,6 +117,7 @@ type WindowLoadOptions = {
   archive?: { snapshot?: string; patches: Map<number, MarkdownEdit>; draft: string; commit(): void }
   trackScroll?: boolean
   preserveSavedView?: boolean
+  installVersion?: boolean
   scrollEdge?: { position: BufferedTextPosition; direction: number; fromCappedCode?: boolean; boundaryFallback?: boolean }
   wheelHandoff?: WheelHandoff
   isCurrent?: () => boolean
@@ -178,6 +180,8 @@ export interface ViewportSyntax {
 
 export interface LargeFileSourceWindow {
   documentId: string
+  version?: string
+  installed?: () => void
   revision: number
   viewportRevision?: number
   startsDocument: boolean
@@ -313,7 +317,6 @@ export class LargeFileViewport {
   private _cache = new Map<number, LargeFilePage>()
   private _history = new Map<string, ViewportHistory>()
   private _historyRebases = new Map<string, { version: string; promise: Promise<void> }>()
-  private _savedViewportLoads = new Map<string, Promise<boolean>>()
   private _tabPositions = new Map<string, SavedViewport>()
   private _positions: Position[] = []
   private _positionsReusable = false
@@ -448,7 +451,7 @@ export class LargeFileViewport {
   get hasScrollSelection(): boolean { return !!this._scrollSelection }
   get hasBufferedSelection(): boolean { return this.hasDocumentRange || this.hasScrollSelection }
   get canCutSelection(): boolean {
-    return this.hasDocumentRange && !!this._file && !this._file.readOnly && !this._file.largeFileSaving && !this._file.bufferedHistoryRebasing
+    return this.hasDocumentRange && !!this._file && !this._file.readOnly && !viewportEditingLocked(this._file)
   }
   get complete(): boolean {
     return this._pages.length > 0 && this._pages.length === this._pages[0].disk.count
@@ -657,22 +660,32 @@ export class LargeFileViewport {
       const page = this._tabStart(file, retained) ?? (sameFile ? this._center : saved?.page ?? file.largeFilePage ?? 0)
       const placement = this._atEnd || retained?.atEnd || saved?.atEnd ? 'bottom'
         : sameFile || retained || (saved && !isDocumentScrollStart(saved)) ? 'anchor' : 'top'
-      const load = this.goTo(page, placement, false, 0, retained?.anchor ?? saved, false, { preserveSavedView: savedVersion && !this._loading })
+      // Saving can change the disk version without supplying a reusable view (e.g. a media conversion).
+      const version = file.largeFileVersion
+      const installVersion = !!file.bufferedViewportStatus || savedVersion ||
+        (sameFile && !!version && this._pages[0]?.disk.version !== version)
+      if (installVersion) file.bufferedViewportStatus = 'loading'
+      const load = this.goTo(page, placement, false, 0, retained?.anchor ?? saved, false, {
+        preserveSavedView: savedVersion && !this._loading, installVersion,
+        selection: installVersion && this._source && sameFile ? this._sourceSelection : undefined
+      })
       this._opening = load
-      if (savedVersion) {
-        // Until the viewport uses the new disk version, it cannot translate keystrokes into page edits.
-        file.bufferedHistoryRebasing = true
-        this._savedViewportLoads.set(file.id, load)
-        void load.finally(() => {
-          if (this._savedViewportLoads.get(file.id) !== load) return
-          this._savedViewportLoads.delete(file.id)
-          if (!this._historyRebases.has(file.id)) file.bufferedHistoryRebasing = false
+      if (installVersion) {
+        void load.then(mounted => {
+          if (this._opening !== load || this._file !== file || file.largeFileVersion !== version) return
+          const current = file.bufferedMemory || this._pages[0]?.disk.version === version
+          file.bufferedViewportStatus = mounted && current ? undefined : 'failed'
         })
       }
       if (search) this.findDocument(search, false)
     } catch (error) {
+      if (file.bufferedViewportStatus) file.bufferedViewportStatus = 'failed'
       this.port.error(error)
     }
+  }
+
+  retryViewport(): void {
+    if (this._file?.bufferedViewportStatus === 'failed') this.open(this._file, true)
   }
 
   restoreHistoryAfterSave(file: IFileState): void {
@@ -730,7 +743,7 @@ export class LargeFileViewport {
       }).finally(() => {
         if (this._historyRebases.get(file.id)?.version === version) {
           this._historyRebases.delete(file.id)
-          if (!this._savedViewportLoads.has(file.id)) file.bufferedHistoryRebasing = false
+          file.bufferedHistoryRebasing = false
           if (file.bufferedSaveProjection === projection) file.bufferedSaveProjection = undefined
         }
       })
@@ -981,6 +994,10 @@ export class LargeFileViewport {
 
   setSourceMode(source: boolean, layoutChanged = false): void {
     if (!this._file || source === this._source && !layoutChanged) return
+    if (this._file.bufferedViewportStatus) {
+      this.open(this._file, true)
+      return
+    }
     if (this._scrollSelection) this.dismissRange(true)
     const previousEdit = this._history.get(this._file.id)?.undo.at(-1)
     if (previousEdit) previousEdit.typing = undefined
@@ -1028,6 +1045,7 @@ export class LargeFileViewport {
   }
 
   seek(progress: number, continuingOpen = false, dragging = false): void {
+    if (this._file?.bufferedViewportStatus) return
     const count = this._pages[0]?.disk.count
     if (!count) return
     this._cancelScrollRetry()
@@ -1214,7 +1232,7 @@ export class LargeFileViewport {
       this._sourceAnchor = anchor
       const last = this._pages.at(-1)?.disk
       this.port.showSource({
-        documentId: file.id, revision: this._sourceRevision, viewportRevision: this.viewportRevision, markdown,
+        documentId: file.id, version: file.largeFileVersion, revision: this._sourceRevision, viewportRevision: this.viewportRevision, markdown,
         startsDocument: this._pages[0].disk.index === 0 && !bounds?.startOffset,
         endsDocument: !!last && last.index === last.count - 1 && (!bounds || bounds.endOffset === this._sourceLength()),
         offset: offset - (bounds?.startOffset ?? 0), inset: 0, end: target.atEnd, focus: false, syntax: this._sourceSyntax
@@ -1824,7 +1842,7 @@ export class LargeFileViewport {
     const file = this._file
     const editor = this.port.editor()
     if (!outline || outline.updating || outline.failed || outline.scannedPages !== outline.pageCount ||
-      !file || file.readOnly || file.largeFileSaving || !editor || this._loading) return
+      !file || file.readOnly || viewportEditingLocked(file) || !editor || this._loading) return
     editor.flush()
     if (outline !== this._outline) return
     const range = this._renderedRange
@@ -2346,11 +2364,11 @@ export class LargeFileViewport {
 
   async goTo(
     index: number, placement: Placement = 'top', focus = false, fraction = 0, previous?: Anchor, fromScrollbar = false,
-    { selection, preventSelectionScroll, historyCaret, archive, trackScroll, preserveSavedView, scrollEdge, wheelHandoff, isCurrent }: WindowLoadOptions = {}
+    { selection, preventSelectionScroll, historyCaret, archive, trackScroll, preserveSavedView, installVersion, scrollEdge, wheelHandoff, isCurrent }: WindowLoadOptions = {}
   ): Promise<boolean> {
     const file = this._file
     const editor = this.port.editor()
-    if (!file || !editor || file.diskMissing) return false
+    if (!file || !editor || file.diskMissing || (file.bufferedViewportStatus && !installVersion)) return false
     this._cancelContext()
     this._stopFollowingEnd()
     const epoch = ++this._epoch
@@ -2405,6 +2423,7 @@ export class LargeFileViewport {
       })
       if (!window || !wanted()) return false
       diskPages = window.diskPages
+      if (!memory && version && diskPages.some(page => page.version !== version)) return false
       const { pages, markdown, parsed } = window
       const first = diskPages[0].index
       const last = diskPages[diskPages.length - 1].index
@@ -2462,7 +2481,7 @@ export class LargeFileViewport {
       const scrolling = trackScroll || wheelHandoff || (seek && !seek.focus)
       const captured = scrolling && sameVersion && !focus && !selection && !historyCaret
         ? this._captureScrollSelection(file, editor) : undefined
-      const oldText = !archive && !keepView && !selection && !focus && (placement === 'anchor' || preserveSavedView) &&
+      const oldText = !archive && !keepView && !selection && !focus && (placement === 'anchor' || installVersion) &&
         !this._source && editorFocused && !captured && !this.hasBufferedSelection ? this._viewportTextMap() : undefined
       const cursor = oldText ? editor.getCursorOffset() : null
       if (archive) archive.commit()
@@ -2608,15 +2627,17 @@ export class LargeFileViewport {
           const end = localOffset(selection.focus)
           if (start !== undefined && end !== undefined) {
             visibleSelection = { start, end }
-            focusSource = true
+            focusSource = !installVersion || !!this.port.sourceScroller()?.contains(document.activeElement)
             // The source view does not report caret changes while installing the window.
             this.rememberSourceSelection(epoch, start, end)
           }
         }
         container.toggleAttribute('data-virtual-document', !this.viewportComplete)
         this.port.publish(file, this.complete ? markdown : undefined, !this.viewportComplete, diskPages[0].sizeBytes)
+        let installed = false
         this.port.showSource({
-          documentId: file.id, revision: epoch, viewportRevision: this.viewportRevision, startsDocument, endsDocument,
+          documentId: file.id, version, revision: epoch, viewportRevision: this.viewportRevision, startsDocument, endsDocument,
+          installed: installVersion ? () => { installed = true } : undefined,
           markdown: sourceText, offset: offset - startOffset,
           inset: destination.inset, end: placement === 'bottom', focus: focusSource, syntax: this._sourceSyntax, selection: visibleSelection,
           scrolling: trackScroll,
@@ -2627,6 +2648,11 @@ export class LargeFileViewport {
               carryWheel(pane, sourceWheel.pixels, startedAt)
           })
         })
+        if (installVersion) {
+          // CodeMirror applies this prop in a post-flush watcher, after the parent publishes it.
+          await nextTick()
+          if (!installed || !wanted()) return false
+        }
         const syntax = this._sourceSyntax
         if (pendingLabels && range && syntax) {
           this._pendingViewportReferences = { file, parsed, first, last, labels: pendingLabels, apply: definitions => {
@@ -3135,6 +3161,7 @@ export class LargeFileViewport {
   }
 
   onWheel(event: WheelEvent, pane?: HTMLElement, previousTop?: number): void {
+    if (this._file?.bufferedViewportStatus) return
     const container = pane ?? this.port.editor()?.domNode
     const vertical = !!container && event.target instanceof Node && container.contains(event.target) &&
       !event.ctrlKey && !event.shiftKey && !event.metaKey && !!event.deltaY && Math.abs(event.deltaY) >= Math.abs(event.deltaX)
@@ -3196,6 +3223,7 @@ export class LargeFileViewport {
   }
 
   onScroll(wheelDirection?: number, pixels = 0): void {
+    if (this._file?.bufferedViewportStatus) return
     const container = this.port.editor()?.domNode
     if (!container || !this._file || this._source || this._scrollbarDriven || this._composition || this._file.largeFileSaving) return
     const pending = this._pendingWheel
@@ -3338,6 +3366,7 @@ export class LargeFileViewport {
   }
 
   onSourceScroll(position: LargeFileSourceScroll): void {
+    if (this._file?.bufferedViewportStatus) return
     if (!this._source || !this._file || position.revision !== this._sourceRevision ||
         this._loading && this._scrollLoadEpoch !== this._epoch ||
         this._scrollbarDriven || this._composition || this._file.largeFileSaving) return
@@ -3377,6 +3406,7 @@ export class LargeFileViewport {
   }
 
   composition(active: boolean, text?: string): void {
+    if (active && this._file?.bufferedViewportStatus) return
     this._composition = active
     if (active) {
       this._beginEditing()
@@ -3404,6 +3434,7 @@ export class LargeFileViewport {
   }
 
   pointerDown(event?: PointerEvent): void {
+    if (this._file?.bufferedViewportStatus) return
     if (event && (event.button !== 0 || isNestedEditorControl(event.target))) return
     this.takeScrollControl()
     this.dismissRange()
@@ -3801,6 +3832,11 @@ export class LargeFileViewport {
   }
 
   beforeInput(event: InputEvent): void {
+    if (this._file?.bufferedViewportStatus) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      return
+    }
     if (isNestedEditorControl(event.target)) return
     this._beginEditing()
     if (this._scrollSelection && !this.canCutSelection) {
@@ -3973,7 +4009,7 @@ export class LargeFileViewport {
     onApplied?: (result: Extract<BufferedEditResult, { status: 'ready' | 'snapshot' }>) => void
   ): Promise<boolean> {
     const file = this._file
-    if (!file || file.readOnly || file.largeFileSaving || file.bufferedHistoryRebasing || !this._pages.length) return false
+    if (!file || file.readOnly || viewportEditingLocked(file) || !this._pages.length) return false
     if (this._documentEdit?.committing) return false
     this.port.editor()?.flush()
     this.cancelDocumentEdit()
@@ -4107,7 +4143,7 @@ export class LargeFileViewport {
   }
 
   keydown(event: KeyboardEvent): void {
-    if (!this._file || event.isComposing || isNestedEditorControl(event.target)) return
+    if (!this._file || this._file.bufferedViewportStatus || event.isComposing || isNestedEditorControl(event.target)) return
     this._pointerEditing = false
     this.takeScrollControl()
     const command = (event.ctrlKey || event.metaKey) && !event.altKey
@@ -4270,7 +4306,7 @@ export class LargeFileViewport {
   private _edit(before: string, rendered: string, cell?: RenderedCellEdit): void {
     const file = this._file
     if (rendered === '\n' && this.complete && this._sourceLength() === 0) return
-    if (!file || file.readOnly || file.largeFileSaving || file.bufferedHistoryRebasing || this._compositionRange ||
+    if (!file || file.readOnly || viewportEditingLocked(file) || this._compositionRange ||
       (this._scrollSelection && !this.canCutSelection) ||
       rendered === before || !this._pages.length ||
       (!file.bufferedMemory && this._pages[0].disk.version !== file.largeFileVersion)) return
@@ -4446,7 +4482,7 @@ export class LargeFileViewport {
   }
 
   private _historyReady(file: IFileState): boolean {
-    return !file.readOnly && !file.largeFileSaving && !this._loading && !file.bufferedHistoryRebasing &&
+    return !file.readOnly && !viewportEditingLocked(file) && !this._loading &&
       (file.bufferedMemory || this._pages[0]?.disk.version === file.largeFileVersion)
   }
 

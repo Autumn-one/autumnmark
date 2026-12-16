@@ -1,5 +1,9 @@
 {
   "largeFile": {
+    "saving": "Salvataggio del documento…",
+    "refreshing": "Aggiornamento dell’editor…",
+    "refreshFailed": "Impossibile caricare la nuova versione. Le modifiche sono sospese.",
+    "retry": "Riprova",
     "closingAfterSave": "La finestra si chiuderà al termine del salvataggio.",
     "formattedCopyLimit": "La copia formattata non è disponibile per selezioni oltre la vista corrente. Usa Copia o seleziona un brano più breve.",
     "statisticsUnavailable": "Statistiche dell’intero documento non disponibili",

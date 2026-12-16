@@ -1,5 +1,9 @@
 {
   "largeFile": {
+    "saving": "Dokument wird gespeichert…",
+    "refreshing": "Editor wird aktualisiert…",
+    "refreshFailed": "Die neue Version konnte nicht geladen werden. Die Bearbeitung ist angehalten.",
+    "retry": "Erneut versuchen",
     "closingAfterSave": "Das Fenster wird nach dem Speichern automatisch geschlossen.",
     "formattedCopyLimit": "Formatierte Kopien sind für Auswahlen außerhalb der aktuellen Ansicht nicht verfügbar. Verwenden Sie „Kopieren“ oder wählen Sie einen kleineren Bereich.",
     "statisticsUnavailable": "Statistik für das gesamte Dokument nicht verfügbar",

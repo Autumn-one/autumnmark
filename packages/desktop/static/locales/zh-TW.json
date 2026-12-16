@@ -1,5 +1,9 @@
 {
   "largeFile": {
+    "saving": "正在儲存文件…",
+    "refreshing": "正在更新編輯區…",
+    "refreshFailed": "無法載入最新內容，已暫停編輯。",
+    "retry": "重試",
     "closingAfterSave": "正在儲存文件，儲存成功後將自動關閉視窗。",
     "formattedCopyLimit": "跨頁選取範圍暫不支援帶格式複製。請使用一般複製或縮小選取範圍。",
     "statisticsUnavailable": "全文未統計",

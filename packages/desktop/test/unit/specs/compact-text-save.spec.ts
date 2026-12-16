@@ -7,13 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { diskImageReferences } from '@shared/diskImage'
 import { LARGE_FILE_PAGE_BYTES, type LargeFileDraft } from '@shared/largeFile'
 import { MarkdownContextIndex } from '@shared/markdownContextIndex'
+import { pageTextEdit } from '@shared/markdownEdits'
 import { encodeCompactImage } from 'main_renderer/filesystem/compactImage/codec'
 import { prepareCompactTextSave } from 'main_renderer/filesystem/compactTextSave'
 import {
   BufferedMarkdownSyntax, bufferedFileIdentity, probeLargeMarkdown, readLargeFilePage, streamBufferedMarkdown,
   writeCompactText, type LargeFileSource, type PagedMedia
 } from 'main_renderer/filesystem/largeFile'
-import { loadProjectedMarkdownFile } from 'main_renderer/filesystem/markdown'
+import { loadProjectedMarkdownFile, writeEmbeddedImages } from 'main_renderer/filesystem/markdown'
 
 let root: string
 let pathname: string
@@ -57,6 +58,76 @@ async function visibleText(source: LargeFileSource) {
 }
 
 describe('text edits in paged compact documents', () => {
+  const table = '| Name | Count |\n| :--- | ---: |\n| North | 42 |\n| South | 9 |'
+  const tabs = '<!-- tabs -->\n\n### | North\n\nFirst panel\n\n### | South\n\nSecond panel\n\n<!-- /tabs -->'
+  const link = 'North [guide](https://example.org) and \x60inline\x60 code.'
+  it.each([
+    ['cell', table, 'North', '北站'],
+    ['tab title', tabs, 'North', '一号站'],
+    ['escaped tab title', tabs.replace('| North', '\\| North'), 'North', '西门'],
+    ['task', '- [x] North\n- [ ] South', 'North', '北站'],
+    ['list', '1. North\n2. South', 'North', '北站'],
+    ['quote', '> North\n> South', 'North', '北站'],
+    ['inline Markdown', link, 'North', '北站'],
+    ['Enter before formatted paragraph', 'Note\n\n' + link, 'Note\n\n', 'Note\n\nNew paragraph\n\n'],
+    ['split a paragraph', 'North South', ' ', '\n\n'],
+    ['CRLF', 'North South', ' ', '\r\n\r\n'],
+    ['two paragraphs', 'North\n\nSouth', 'North\n\nSouth', 'North 1\n\nSouth 2']
+  ])('matches the full writer for %s', async(_, body, find, replacement) => {
+    const source = await openNote(body + '\n\n' + image)
+    const original = await visibleText(source)
+    const updated = original.replace(find, replacement)
+    const edit = pageTextEdit(original, updated)
+    if (!edit) throw new Error('Missing edit')
+    const serialized = draft(source, [[0, edit]])
+    const plan = await prepareCompactTextSave(source, serialized)
+    if (!plan) throw new Error('Expected a direct text save')
+    const reference = join(root, 'full.md')
+    await writeEmbeddedImages(reference, () => streamBufferedMarkdown(source, serialized), { mode: 'compact' })
+    const saved = await writeCompactText(plan)
+    expect((await readFile(pathname)).equals(await readFile(reference))).toBe(true)
+    expect(await visibleText({ ...source, ...saved })).toBe(updated)
+  })
+
+  it.each([image, table, '~~~ts\nconst x = 1\n~~~', 'Middle'])('keeps unchanged spans between edits on one page, case %#', async middle => {
+    const source = await openNote('First\n\n' + middle + '\n\nLast\n\n' + image)
+    const original = await visibleText(source)
+    const updated = original.replace('First', 'First 😀').replace('Last', 'End')
+    const edit = pageTextEdit(original, updated)
+    if (!edit) throw new Error('Missing edit')
+    const plan = await prepareCompactTextSave(source, draft(source, [[0, edit]]))
+    if (!plan) throw new Error('Expected a direct text save')
+    expect(plan.projection.pageShifts).toEqual([[0, 4]])
+    const saved = await writeCompactText(plan)
+    expect(await visibleText({ ...source, ...saved })).toBe(updated)
+    expect(await readFile(pathname, 'utf16le')).toBe('\uFEFFFirst 😀\n\n' + middle + '\n\nEnd\n\n' + image)
+  })
+
+  it.each([
+    [tabs, 'North', 'N--orth'], [tabs, 'North', 'N>orth'], [tabs, '<!-- tabs -->', '<!-- tabs'],
+    [table, 'North', 'N|orth'], [table, 'North', 'N\x60orth'], [table, '---:', '--:'],
+    [table, 'Name', 'Label'], [link, 'guide', 'other'], [link, 'inline', 'other'], [link, 'org', 'net'],
+    ['North\\*', 'North', 'NorthX'], ['North', 'North', 'North---'], ['North', 'North', 'North\n\n    code'],
+    ['North', 'North', 'North\n---'], ['North', 'North', 'North\n\n<!--'], ['    North', 'North', 'Northern'],
+    ['[ref]: /North', 'North', 'other'], ['- [x] North', '[x]', '[ ]'], ['> North', '> ', ''],
+    ['North', 'North', 'North\n\n\x60\x60\x60'], ['North', 'North', 'North\n\n[id]: am3:aaa']
+  ])('requires reclassification for structural change %#', async(body, find, replacement) => {
+    const source = await openNote(body + '\n\n' + image)
+    const original = await visibleText(source)
+    const edit = pageTextEdit(original, original.replace(find, replacement))
+    if (!edit) throw new Error('Missing edit')
+    expect(await prepareCompactTextSave(source, draft(source, [[0, edit]]))).toBeUndefined()
+  })
+
+  it('rejects edits inside a CRLF and edits sharing an unbounded paragraph across pages', async() => {
+    const source = await openNote('Alpha\r\n\r\n' + 'a'.repeat(columns * 5) + '\n\n' + image)
+    const insert = (start: number, text: string) => ({ start, end: start, text })
+    expect(await prepareCompactTextSave(source, draft(source, [[0, insert(6, 'x')]]))).toBeUndefined()
+    expect(await prepareCompactTextSave(source, draft(source, [[2, insert(2, '\n\n')]]))).toBeUndefined()
+    const adjacent = draft(source, [[1, insert(columns - 2, 'am3')], [2, insert(0, ':')]])
+    expect(await prepareCompactTextSave(source, adjacent)).toBeUndefined()
+  })
+
   it('keeps physical and editor offsets distinct through growth, shrinkage and a second save', async() => {
     const line = 'Ordinary paragraph.\r\n\r\n'
     let text = 'Title\r\n\r\n' + image + '\r\n\r\n' + line.repeat(2000) + 'Middle 😀\r\n\r\n' + image + '\r\n\r\nTail'

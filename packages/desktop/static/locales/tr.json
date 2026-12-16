@@ -1,5 +1,9 @@
 {
   "largeFile": {
+    "saving": "Belge kaydediliyor…",
+    "refreshing": "Düzenleyici güncelleniyor…",
+    "refreshFailed": "Yeni sürüm yüklenemedi. Düzenleme duraklatıldı.",
+    "retry": "Yeniden dene",
     "closingAfterSave": "Kaydetme tamamlandığında bu pencere kapanacak.",
     "formattedCopyLimit": "Geçerli görünümü aşan seçimlerde biçimli kopyalama kullanılamaz. Kopyala komutunu kullanın veya daha küçük bir aralık seçin.",
     "statisticsUnavailable": "Belgenin tamamı için istatistikler kullanılamıyor",

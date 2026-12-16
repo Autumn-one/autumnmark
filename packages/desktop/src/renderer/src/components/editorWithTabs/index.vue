@@ -27,6 +27,7 @@
         :class="{ 'split-view': showSplitPreview, 'source-right': splitSourcePosition === 'right', 'split-resizing': splitResizing, 'large-file-document': !!largeFile && largeFile.bufferedViewportPartial !== false }"
         :style="{ '--split-source-ratio': splitSourceRatio }"
         :data-document-id="store.currentFile?.id"
+        :aria-busy="!!(largeFile?.largeFileSaving || largeFile?.bufferedViewportStatus === 'loading')"
         @contextmenu.self="showBackgroundMenu"
       >
         <editor
@@ -187,7 +188,33 @@
         </div>
       </div>
       <div
-        v-if="loadingTab || bufferedOpening"
+        v-if="!loadingTab && largeFile && (largeFile.bufferedViewportStatus || largeFile.largeFileSaving)"
+        class="document-loading document-seeking document-refresh"
+        role="status"
+        @mousedown.prevent
+        @wheel.prevent
+      >
+        <div class="document-seeking-message">
+          <template v-if="largeFile.bufferedViewportStatus === 'failed'">
+            <span>{{ t('largeFile.refreshFailed') }}</span>
+            <el-button
+              size="small"
+              @click="renderedEditor?.retryViewport()"
+            >
+              {{ t('largeFile.retry') }}
+            </el-button>
+          </template>
+          <template v-else>
+            <span
+              class="document-seeking-spinner"
+              aria-hidden="true"
+            />
+            <span>{{ t(largeFile.bufferedViewportStatus ? 'largeFile.refreshing' : 'largeFile.saving') }}</span>
+          </template>
+        </div>
+      </div>
+      <div
+        v-else-if="loadingTab || bufferedOpening"
         class="document-loading document-opening"
         role="status"
       >
@@ -292,7 +319,7 @@ import { LARGE_TAB_MARKDOWN_CHARS, onTabHover } from '@/services/tabPrewarm'
 import { usePreferencesStore } from '@/store/preferences'
 import type { LargeFileSourceWindow } from './largeFileViewport'
 import type { IFileState } from '@shared/types/files'
-import { usesMarkdownViewport } from '@shared/types/files'
+import { usesMarkdownViewport, viewportEditingLocked } from '@shared/types/files'
 import type { UserPreferences } from '@shared/types/preferences'
 const DrawingCanvas = defineAsyncComponent(() => import('@/components/drawingCanvas.vue'))
 const SplitPreview = defineAsyncComponent(() => import('./splitPreview.vue'))
@@ -457,6 +484,7 @@ function finishNativeSeek(): void {
 }
 
 function seekFromScrollbar(progress: number, dragging = false): void {
+  if (largeFile.value?.bufferedViewportStatus) return
   scrollProgress.value = Math.min(Math.max(progress, 0), 1)
   const bar = largeFileScrollbar.value
   // While captured, the visible thumb owns the position. Mirroring every
@@ -470,6 +498,7 @@ function seekFromScrollbar(progress: number, dragging = false): void {
 }
 
 function startScrollbarDrag(event: PointerEvent): void {
+  if (largeFile.value?.bufferedViewportStatus) return
   const control = event.currentTarget as HTMLElement
   const thumb = control.firstElementChild
   if (event.button !== 0 || !event.isPrimary || !thumb) return
@@ -558,7 +587,7 @@ const showFormatToolbar = computed(() => preferences.showTopFormatToolbar && !pr
   (!props.sourceCode || showSplitPreview.value))
 const formatToolbarActive = computed(() => showFormatToolbar.value && formatToolbarExpanded.value &&
   !loadingTab.value && !bufferedOpening.value && !seekingFile.value &&
-  !store.currentFile?.modeChanging && !store.currentFile?.largeFileSaving && !store.currentFile?.bufferedHistoryRebasing)
+  !store.currentFile?.modeChanging && !!store.currentFile && !viewportEditingLocked(store.currentFile))
 watch(showFormatToolbar, visible => {
   if (!visible) formatToolbarExpanded.value = false
 }, { flush: 'sync' })
@@ -1051,6 +1080,10 @@ watch([() => props.sourceCode, () => store.currentFile?.id, () => store.currentF
   border-radius: 8px;
   background: var(--floatBgColor);
   box-shadow: var(--floatShadow);
+}
+.document-loading.document-refresh {
+  pointer-events: auto;
+  z-index: 4;
 }
 .document-seeking-cancel {
   pointer-events: auto;
