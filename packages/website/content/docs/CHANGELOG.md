@@ -1,3 +1,8 @@
+## AutumnMark 0.30.21
+
+- Keep reading and saving large Markdown and text files when a sync tool changes their timestamps without changing the content.
+- Keep the current page visible and show a single warning when scrolling encounters a changed file on disk. If a save is in progress, wait for it to finish before showing the warning.
+
 ## AutumnMark 0.30.20
 
 - Add a **Table** button beside **Footnote** on the top formatting toolbar in visual and split views. Choose the row and column counts in the same dialog as the Paragraph menu.

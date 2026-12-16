@@ -140,7 +140,7 @@ import {
   pruneSourceHistory
 } from '../../services/documentMode'
 import { applyMarkdownEdits, type EditMarkdown } from '@shared/markdownEdits'
-import { LARGE_FILE_CLIPBOARD_LIMIT_MIB } from '@shared/largeFile'
+import { isLargeFileChange, LARGE_FILE_CLIPBOARD_LIMIT_MIB } from '@shared/largeFile'
 import type { IFileState } from '@shared/types/files'
 import type { RipgrepTextMatch } from '@shared/ripgrep'
 import { usesMarkdownViewport, viewportEditingLocked } from '@shared/types/files'
@@ -424,7 +424,13 @@ const largeViewport = new LargeFileViewport({
     id: file.id, markdown, wordCount: documentVideos(file.id).wordCount(markdown)
   }),
   remember: (file, page) => editorStore.UPDATE_LARGE_FILE_PAGE(file.id, page),
-  error: cause => { void notice.notify({ title: cause instanceof Error ? cause.message : String(cause), type: 'error' }) },
+  error: cause => {
+    if (isLargeFileChange(cause)) {
+      void notice.notify({ title: t('largeFile.reopen'), type: 'warning' })
+    } else {
+      void notice.notify({ title: cause instanceof Error ? cause.message : String(cause), type: 'error' })
+    }
+  },
   showClipboardLimit() {
     showDocumentWarning(t('menu.edit.copy'), t('largeFile.clipboardLimit', { limit: `${LARGE_FILE_CLIPBOARD_LIMIT_MIB} MiB` }))
   },

@@ -13,7 +13,7 @@ import type { BufferedReplaceRequest, BufferedReplaceResponse } from '@/services
 import type { DocumentSearchOptions } from '@shared/documentSearch'
 import {
   BUFFERED_PAGE_END, LARGE_FILE_CLIPBOARD_MAX_UNITS, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_SCAN_PAGES, LARGE_FILE_SEARCH_CHARS,
-  bufferedDraftLengthLimit, type BufferedEditRequest, type BufferedEditResult, type BufferedMarkdownContext, type BufferedReferenceLookup, type BufferedSaveProjection,
+  bufferedDraftLengthLimit, isLargeFileChange, type BufferedEditRequest, type BufferedEditResult, type BufferedMarkdownContext, type BufferedReferenceLookup, type BufferedSaveProjection,
   type BufferedTextPosition, type BufferedTextRange,
   type LargeFileDraft, type LargeFilePage
 } from '@shared/largeFile'
@@ -331,6 +331,8 @@ export class LargeFileViewport {
   private _pendingWheel: PendingWheel | undefined
   private _tableBuffer: { container: HTMLElement; page: HTMLElement; timer: ReturnType<typeof setTimeout> } | undefined
   private _loading = false
+  private _diskRetryAt = 0
+  private _pendingDiskError: unknown
   private _center = 0
   private _atEnd = false
   private _restoredScroll: number | undefined
@@ -607,6 +609,8 @@ export class LargeFileViewport {
     const search = sameFile ? this._searchRequest?.options : undefined
     const pageEnds = reload ? undefined : file?.bufferedSaveProjection?.memoryPageEnds
     if (sameFile && file.bufferedMemory && !reload && !pageEnds) return
+    this._diskRetryAt = 0
+    this._pendingDiskError = undefined
     this._releaseTableBuffer()
     let savedVersion = false
     if (sameFile) {
@@ -751,7 +755,7 @@ export class LargeFileViewport {
           this._history.set(file.id, { ...result, version })
       }, error => {
         if (this._history.get(file.id) === history) this._history.delete(file.id)
-        if (this._file === file && file.largeFileVersion === version) this.port.error(error)
+        if (this._file === file && file.largeFileVersion === version) this._reportReadFailure(error)
       }).finally(() => {
         if (this._historyRebases.get(file.id)?.version === version) {
           this._historyRebases.delete(file.id)
@@ -1262,10 +1266,28 @@ export class LargeFileViewport {
     this.port.remember(file, target.page)
   }
 
+  private _reportReadFailure(error: unknown): void {
+    if (isLargeFileChange(error)) {
+      // Momentum scrolling can request the same unavailable disk version on every frame.
+      const reported = this._diskRetryAt > 0
+      this._diskRetryAt = performance.now() + 1000
+      this._cancelWarmScroll()
+      this._cancelScrollRetry()
+      if (reported || this._file?.diskConflict) return
+      // Our own rename can reach disk before the saved version reaches the renderer.
+      if (this._file?.largeFileSaving) {
+        this._pendingDiskError = error
+        return
+      }
+    }
+    this.port.error(error)
+  }
+
   private async _runSeek(): Promise<void> {
     const file = this._file
     const target = this._seekTarget
     if (!file || !target) return
+    const version = file.largeFileVersion
     const container = this.port.editor()?.domNode
     if (!container) {
       this._cancelSeek()
@@ -1283,8 +1305,8 @@ export class LargeFileViewport {
         return
       }
     }
-    if (file.diskMissing) {
-      this._cancelSeek()
+    if (file.diskMissing || performance.now() < this._diskRetryAt) {
+      this.takeScrollControl()
       return
     }
     this._markSeekMissing(file)
@@ -1294,9 +1316,10 @@ export class LargeFileViewport {
     try {
       applied = await this.goTo(target.page, target.atEnd ? 'bottom' : 'top', target.focus ?? false, target.fraction, undefined, true)
     } catch (error) {
-      if (this._file === file && this._seekTarget === target) {
+      if (this._file === file && file.largeFileVersion === version &&
+          (this._seekTarget === target || isLargeFileChange(error))) {
         this.takeScrollControl()
-        this.port.error(error)
+        this._reportReadFailure(error)
       }
     } finally {
       this._seekRead = undefined
@@ -1528,9 +1551,15 @@ export class LargeFileViewport {
   }
 
   onSavingChange(saving: boolean): void {
-    if (saving) this._releaseTableBuffer()
-    if (saving) this._pauseOutline()
-    else this._scheduleOutline()
+    if (saving) {
+      this._releaseTableBuffer()
+      this._pauseOutline()
+    } else {
+      const error = this._pendingDiskError
+      this._pendingDiskError = undefined
+      if (error && !this._file?.diskConflict) this.port.error(error)
+      this._scheduleOutline()
+    }
   }
 
   private _matchingSaveProjection(file: IFileState): BufferedSaveProjection | undefined {
@@ -2980,7 +3009,7 @@ export class LargeFileViewport {
         this._releaseTableBuffer()
         this._cache.clear()
         if (fromScrollbar) throw error
-        this.port.error(error)
+        this._reportReadFailure(error)
       }
       return false
     } finally {
@@ -3301,7 +3330,7 @@ export class LargeFileViewport {
   }
 
   onScroll(wheelDirection?: number, pixels = 0): void {
-    if (this._file?.bufferedViewportStatus) return
+    if (this._file?.bufferedViewportStatus || performance.now() < this._diskRetryAt) return
     const container = this.port.editor()?.domNode
     if (!container || !this._file || this._source || this._scrollbarDriven || this._composition || this._file.largeFileSaving) return
     const pending = this._pendingWheel
@@ -3445,7 +3474,7 @@ export class LargeFileViewport {
   }
 
   onSourceScroll(position: LargeFileSourceScroll): void {
-    if (this._file?.bufferedViewportStatus) return
+    if (this._file?.bufferedViewportStatus || performance.now() < this._diskRetryAt) return
     if (!this._source || !this._file || position.revision !== this._sourceRevision ||
         this._loading && this._scrollLoadEpoch !== this._epoch ||
         this._scrollbarDriven || this._composition || this._file.largeFileSaving) return

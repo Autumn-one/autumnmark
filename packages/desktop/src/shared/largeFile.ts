@@ -14,6 +14,12 @@ export const LARGE_FILE_PDF_LIMIT_GIB = 1
 export const LARGE_FILE_PDF_MAX_BYTES = LARGE_FILE_PDF_LIMIT_GIB * 1024 ** 3
 export const LARGE_FILE_REPLACE_BLOCK_MAX_UNITS = 4 * 1024 ** 2
 export const BUFFERED_PAGE_END = Number.MAX_SAFE_INTEGER
+export const LARGE_FILE_CHANGED = 'The file changed on disk. Reopen it before continuing.'
+
+// Electron prefixes rejected invokes with the channel name and drops custom error fields.
+export function isLargeFileChange(error: unknown): boolean {
+  return error instanceof Error && error.message.endsWith(LARGE_FILE_CHANGED)
+}
 
 export function isBufferedSnapshotId(value: unknown): value is string {
   return typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value)

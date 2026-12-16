@@ -1,5 +1,6 @@
 import fsPromises from 'fs/promises'
 import { lstatSync, statSync } from 'fs'
+import type { BigIntStats } from 'node:fs'
 import path from 'path'
 import log from 'electron-log'
 import iconv from 'iconv-lite'
@@ -14,7 +15,7 @@ import {
   shouldDeferCompact, streamHash, writeImageStream, type ImageBaseline, type PreviousImages
 } from './imageStream'
 import { scanImageSpans, stringSource, type MediaSpan, type TextSource } from './imageSpans'
-import { type PagedMedia, type probeLargeMarkdown, streamBufferedMarkdown } from './largeFile'
+import { type PagedMedia, type probeLargeMarkdown, scannedFileBaseline, streamBufferedMarkdown } from './largeFile'
 import type { ImageStorage } from './imageTransform'
 import { t } from '../i18n'
 import { DocumentFileError, normalizeAndResolvePath, writeFile, writeFileChunks } from '../filesystem'
@@ -408,7 +409,12 @@ export async function loadProjectedMarkdownFile(
   paged?: { force: boolean; accept: (media: PagedMedia) => void }
 ): Promise<MarkdownDocumentRaw | undefined> {
   const size = file.baseline.sizeBytes
-  const found = await hasCompactImages(pathname, file.encoding, size >= diskImageThreshold, size >= inlineVideoThreshold)
+  // Reuse the media scan for conflict checks without a second pass over large documents.
+  const rememberScan = file.baseline.savedContent ? undefined : (info: BigIntStats, sha256: string) => {
+    file.baseline = scannedFileBaseline(file.baseline, info, sha256)
+  }
+  const found = await hasCompactImages(pathname, file.encoding, size >= diskImageThreshold,
+    size >= inlineVideoThreshold, rememberScan)
   if (!found) {
     rememberProjectedImages(file.baseline.fileVersion, [])
     return

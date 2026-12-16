@@ -1,5 +1,7 @@
 /// <reference types="electron-vite/node" />
 import type { Worker } from 'node:worker_threads'
+import { createHash } from 'node:crypto'
+import type { BigIntStats } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { diskImageThreshold } from '@shared/diskImage'
 import type { ImageJob, ImageResult } from './imageTransform'
@@ -90,7 +92,10 @@ export async function expandCompactImages(markdown: string): Promise<string> {
 
 // Count whole blocks as an upper bound on Base64 bytes. A small cover alone
 // should not force a gigabyte of ordinary Markdown through the image parser.
-export async function hasCompactImages(pathname: string, encoding: string, checkBase64 = false, checkVideo = false) {
+export async function hasCompactImages(
+  pathname: string, encoding: string, checkBase64 = false, checkVideo = false,
+  onFullScan?: (info: BigIntStats, sha256: string) => void
+) {
   const prefixes = ['am3:']
   if (checkVideo) prefixes.push('data:video/')
   function encode(prefix: string) {
@@ -105,12 +110,22 @@ export async function hasCompactImages(pathname: string, encoding: string, check
   const block = Buffer.allocUnsafe(512 * 1024 + overlap)
   const file = await open(pathname, 'r')
   try {
+    const digest = onFullScan ? createHash('sha256') : undefined
+    const before = digest ? await file.stat({ bigint: true }) : undefined
     let carry = 0
     let possibleBytes = 0
     let continued = false
     while (true) {
       const { bytesRead } = await file.read(block, carry, block.length - carry, null)
-      if (!bytesRead) return false
+      if (!bytesRead) {
+        if (before && digest && onFullScan) {
+          const after = await file.stat({ bigint: true })
+          if (before.ctimeNs === after.ctimeNs && before.mtimeNs === after.mtimeNs && before.size === after.size)
+            onFullScan(after, digest.digest('hex'))
+        }
+        return false
+      }
+      digest?.update(block.subarray(carry, carry + bytesRead))
       const bytes = block.subarray(0, carry + bytesRead)
       if (tokens.some(token => bytes.includes(token))) return true
       if (checkBase64) {

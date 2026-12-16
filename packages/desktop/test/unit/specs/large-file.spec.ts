@@ -14,7 +14,7 @@ import {
   readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, bufferedOffset, archiveBufferedRangeEdit, matchesLargeFileBaseline,
   archiveMayContainMedia
 } from 'main_renderer/filesystem/largeFile'
-import { readMarkdownSource } from 'main_renderer/filesystem/markdown'
+import { loadProjectedMarkdownFile, readMarkdownSource } from 'main_renderer/filesystem/markdown'
 import {
   applyRenderedRangeEdits, applyRenderedWindowEdits, excludeSyntheticFenceLines, excludeSyntheticTableHeader,
   getViewportReferenceLabels, limitFencedViewportRows, limitListViewportItems, limitTableViewportRows, pageTextEdit, preservePageLineEndings,
@@ -335,6 +335,38 @@ describe('large-file pages', () => {
     expect(await readFile(pathname, 'utf8')).toBe('# External revision\n')
   })
 
+  it.each([4, 44000, 220000])('keeps pending edits after a timestamp change before the first save (%i lines)', async lines => {
+    const original = '\uFEFF# Original\r\n' + 'Text\r\n'.repeat(lines)
+    await writeFile(pathname, original)
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Missing document buffer')
+    await loadProjectedMarkdownFile(pathname, info, 'lf', true, 0, false)
+    const source = { pathname, ...info }
+    const page = await readLargeFilePage(source, 0)
+    const edit = pageTextEdit(page.text, page.text.replace('Original', 'Edited'))
+    const draft = JSON.stringify({ version: page.version, pages: [[0, edit]] })
+    const before = await stat(pathname)
+    await utimes(pathname, before.atime, new Date(before.mtimeMs + 4000))
+    const pages = await readLargeFileWindow(source, page.count - 1)
+    expect(pages.at(-1)?.version).toBe(page.version)
+    await writeLargeFile(source, pathname, draft)
+    expect(await readFile(pathname, 'utf8')).toBe(original.replace('Original', 'Edited'))
+  })
+
+  it('rejects a same-size external edit outside the encoding sample before the first save', async() => {
+    const original = 'a'.repeat(3 * LARGE_FILE_PAGE_BYTES) + 'original'
+    await writeFile(pathname, original)
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Missing document buffer')
+    const source = { pathname, ...info }
+    const external = original.replace('original', 'external')
+    await writeFile(pathname, external)
+    await utimes(pathname, new Date(), new Date(info.baseline.mtimeMs + 4000))
+    await expect(readLargeFileWindow(source, 0)).rejects.toThrow('changed on disk')
+    await expect(writeLargeFile(source, pathname, '')).rejects.toThrow('changed on disk')
+    expect(await readFile(pathname, 'utf8')).toBe(external)
+  })
+
   it('checks saved bytes when a file changes timestamps without changing size', async() => {
     const markdown = 'Saved paragraph\n'
     await writeFile(pathname, markdown)
@@ -350,7 +382,7 @@ describe('large-file pages', () => {
     await expect(matchesLargeFileBaseline(destination, baseline)).resolves.toBe(false)
   })
 
-  it.skipIf(process.platform !== 'win32')('reads and saves after Windows changes only the metadata of a saved file', async() => {
+  it('reads and saves after metadata-only changes after saving', async() => {
     const original = '# Original heading\n\n' + 'Paragraph text.\n\n'.repeat(LARGE_FILE_PAGE_BYTES / 8)
     await writeFile(pathname, original)
     const info = await probeLargeMarkdown(pathname)

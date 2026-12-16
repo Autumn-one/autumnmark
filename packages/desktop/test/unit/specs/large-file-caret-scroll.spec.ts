@@ -105,6 +105,8 @@ function createHarness(pages: LargeFilePage[]) {
     value: { ipcRenderer: { invoke: ipcInvoke } }
   })
 
+  const error = vi.fn()
+  const seeking = vi.fn()
   const viewport = new LargeFileViewport({
     editor: () => editor,
     show(_file, markdown, state) {
@@ -136,7 +138,7 @@ function createHarness(pages: LargeFilePage[]) {
     sourceAnchorForVisibleOffset: () => undefined,
     updateSource: vi.fn(),
     progress: vi.fn(),
-    seeking: vi.fn(),
+    seeking,
     replacing: vi.fn(),
     searching: vi.fn(),
     outline: vi.fn(),
@@ -148,7 +150,7 @@ function createHarness(pages: LargeFilePage[]) {
     touchMemory: vi.fn(),
     updateMemory: vi.fn(),
     remember: vi.fn(),
-    error: vi.fn(),
+    error,
     showClipboardLimit: vi.fn(),
     showPasteLimit: vi.fn(),
     replaceBlockLimit: () => 'limit',
@@ -160,6 +162,9 @@ function createHarness(pages: LargeFilePage[]) {
     container,
     editor,
     viewport,
+    ipcInvoke,
+    error,
+    seeking,
     setCursor: (cursor: typeof currentCursor) => { currentCursor = cursor },
     setCursorByOffset,
     cleanup: () => {
@@ -173,6 +178,68 @@ describe('LargeFileViewport passive caret isolation during scrolling', () => {
   const cleanups: Array<() => void> = []
   afterEach(() => {
     while (cleanups.length) cleanups.pop()?.()
+  })
+
+  it.each([true, false])('waits for a pending save before reporting a disk conflict (version changed: %s)', async changed => {
+    const pages = makePages(6)
+    const harness = createHarness(pages)
+    cleanups.push(harness.cleanup)
+    const { viewport, ipcInvoke, error } = harness
+    const file = createFile()
+    viewport.open(file)
+    await viewport['_opening']
+    file.largeFileSaving = true
+    viewport.onSavingChange(true)
+    ipcInvoke.mockRejectedValueOnce(new Error('The file changed on disk. Reopen it before continuing.'))
+    await expect(viewport.goTo(4)).resolves.toBe(false)
+    expect(error).not.toHaveBeenCalled()
+    if (changed) {
+      file.largeFileVersion = 'v2'
+      for (const page of pages) page.version = 'v2'
+      viewport.open(file)
+    }
+    file.largeFileSaving = false
+    viewport.onSavingChange(false)
+    await viewport['_opening']
+    expect(error).toHaveBeenCalledTimes(changed ? 0 : 1)
+  })
+
+  it('stops repeated seeks on a disk conflict and can load the next version', async() => {
+    const pages = makePages(6)
+    const harness = createHarness(pages)
+    cleanups.push(harness.cleanup)
+    const { viewport, ipcInvoke, error, seeking } = harness
+    const file = createFile()
+    viewport.open(file)
+    await viewport['_opening']
+    const original = harness.editor.getMarkdown()
+    const read = ipcInvoke.getMockImplementation()
+    if (!read) throw new Error('Missing IPC handler')
+    ipcInvoke.mockClear()
+    ipcInvoke.mockImplementation(async(...args) => {
+      if (args[0] === 'mt::large-file::window') {
+        throw new Error("Error invoking remote method 'mt::large-file::window': Error: The file changed on disk. Reopen it before continuing.")
+      }
+      return read(...args)
+    })
+    for (let i = 0; i < 5; i++) {
+      viewport.seek(0.9, true)
+      viewport.finishSeek()
+      await vi.waitFor(() => expect(viewport['_seekRead']).toBeUndefined())
+    }
+    expect(ipcInvoke.mock.calls.filter(([name]) => name === 'mt::large-file::window')).toHaveLength(1)
+    expect(error).toHaveBeenCalledOnce()
+    expect(seeking).toHaveBeenLastCalledWith(file, false)
+    expect(viewport.canFormatLocalSelection()).toBe(true)
+    expect(harness.editor.getMarkdown()).toBe(original)
+
+    ipcInvoke.mockImplementation(read)
+    file.largeFileVersion = 'v2'
+    for (const page of pages) page.version = 'v2'
+    viewport.open(file, true)
+    await viewport['_opening']
+    await expect(viewport.goTo(4)).resolves.toBe(true)
+    expect(harness.editor.getMarkdown()).toContain('P4-')
   })
 
   it('isolates Blink synthetic block-0 caret once scrolling evicts the real caret, and restores on pointer click', async() => {

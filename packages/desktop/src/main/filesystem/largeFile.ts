@@ -5,7 +5,7 @@ import path from 'node:path'
 import iconv from 'iconv-lite'
 import type { DiskBaseline, LineEnding } from '@shared/types/files'
 import {
-  LARGE_FILE_CLIPBOARD_MAX_UNITS,
+  LARGE_FILE_CHANGED, LARGE_FILE_CLIPBOARD_MAX_UNITS,
   LARGE_FILE_PAGE_BYTES, LARGE_FILE_SCAN_PAGES,
   LARGE_FILE_RECOVERY_CHARS,
   LARGE_FILE_SEARCH_CHARS,
@@ -141,6 +141,16 @@ export function savedFileBaseline(info: BigIntStats, sha256: string): LargeFileB
   return baseline
 }
 
+export function scannedFileBaseline(
+  baseline: LargeFileBaseline, info: BigIntStats, sha256: string
+): LargeFileBaseline {
+  if (version(info).fileVersion !== baseline.fileVersion) return baseline
+  const saved = savedFileBaseline(info, sha256)
+  if (saved.fileVersion === baseline.fileVersion) return saved
+  // Recovery drafts keep their original version while reads check the Windows disk stamp.
+  return { ...saved, fileVersion: baseline.fileVersion, diskVersion: saved.fileVersion }
+}
+
 export async function bufferedFileIdentity(pathname: string, hasSavedContent = false): Promise<{ moveKey: string; diskVersion: string }> {
   const info = await stat(pathname, { bigint: true })
   return { moveKey: fileIdentity(info), diskVersion: version(info, hasSavedContent).fileVersion }
@@ -165,8 +175,19 @@ export async function probeLargeMarkdown(pathname: string, force = false, autoGu
   if (info.size > Number.MAX_SAFE_INTEGER) throw new Error('The file is too large to address.')
   const file = await open(pathname, 'r')
   try {
-    const baseline = version(await file.stat({ bigint: true }))
-    const sample = await read(file, 0, Math.min(baseline.sizeBytes, 16 * 1024))
+    const opened = await file.stat({ bigint: true })
+    let baseline = version(opened)
+    const size = baseline.sizeBytes
+    if (opened.size > Number.MAX_SAFE_INTEGER) throw new Error('The file is too large to address.')
+    // Keep the probe bounded even when restoring a session with multi-gigabyte files.
+    const bytes = await read(file, 0, size <= ioChunkBytes ? size : 16 * 1024)
+    const sample = bytes.subarray(0, 16 * 1024)
+    if (bytes.length === size) {
+      const after = await file.stat({ bigint: true })
+      if (version(opened, true).fileVersion !== version(after, true).fileVersion)
+        throw new Error(LARGE_FILE_CHANGED)
+      baseline = scannedFileBaseline(baseline, after, createHash('sha256').update(bytes).digest('hex'))
+    }
     const heuristic = (autoGuessEncoding || force) && sample.includes(0) ? detectUtf16WithoutBom(sample) : undefined
     const unicode: UnicodeEncoding = sample.subarray(0, 2).equals(boms.utf16le) ? 'utf16le' :
       sample.subarray(0, 2).equals(boms.utf16be) ? 'utf16be' : heuristic ?? 'utf8'
@@ -434,7 +455,7 @@ export async function matchesLargeFileBaseline(pathname: string, baseline: Large
 async function verify(file: FileHandle, source: LargeFileSource): Promise<void> {
   const matches = await matchesOpenFile(file, source.baseline)
   if (!matches)
-    throw new Error('The file changed on disk. Reopen it before continuing.')
+    throw new Error(LARGE_FILE_CHANGED)
 }
 
 async function openSource(source: LargeFileSource): Promise<FileHandle> {

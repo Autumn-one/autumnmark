@@ -586,9 +586,12 @@ export class SessionHost {
             )
             const baseline =
               disk.document.content.kind === 'disk' ? disk.document.content.baseline : null
+            const recorded = record.baseline
+            const diskVersion = recorded?.exists && recorded.fileVersion !== undefined &&
+              (recorded.savedContent || recorded.diskVersion) ? baseline?.diskVersion : undefined
             diskConflict = record.baseline?.exists
               ? !baseline?.exists || (record.baseline.diskVersion ?? record.baseline.fileVersion ?? record.baseline.rawSha256) !==
-                (baseline.diskVersion ?? baseline.fileVersion ?? baseline.rawSha256)
+                (diskVersion ?? baseline.fileVersion ?? baseline.rawSha256)
               : !!baseline?.exists
             if (diskConflict && baseline?.exists && record.baseline?.exists &&
               record.baseline.fileVersion !== undefined && record.baseline.savedContent) {
