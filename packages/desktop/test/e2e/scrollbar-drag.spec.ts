@@ -175,3 +175,63 @@ test('slow dragging moves within tall paragraphs and all the way through the fin
     await app.close()
   }
 })
+
+for (const copies of [1, 6]) {
+  test(`pasted paragraphs at the end stay reachable by wheel and drag (${copies * 5} paragraphs)`, async() => {
+    const paragraphs = Array.from({ length: 100 }, (_, i) =>
+      '段落' + String(i).padStart(3, '0') + '。' + '这是一段用来测试滚动的中文内容。'.repeat(5).slice(0, 74))
+    const markdown = paragraphs.join('\n\n') + '\n'
+    const { app, page, filePath } = await launchWithMarkdown(markdown, { preferences })
+    try {
+      const editor = page.locator('.editor-component[data-virtual-document]')
+      const blocks = editor.locator('p.mu-paragraph')
+      const control = page.getByRole('scrollbar')
+      await expect(blocks.first()).toHaveText(paragraphs[0])
+      await blocks.first().click()
+      await page.keyboard.press('ControlOrMeta+End')
+      await expect(blocks.last()).toHaveText(paragraphs[99])
+      await blocks.evaluateAll(nodes => {
+        const text = (index: number) => {
+          const block = nodes[nodes.length + index]
+          const node = document.createTreeWalker(block, NodeFilter.SHOW_TEXT).nextNode()
+          if (!node) throw new Error('Missing paragraph text')
+          return node
+        }
+        const last = text(-2)
+        document.getSelection()?.setBaseAndExtent(text(-6), 0, last, last.textContent?.length ?? 0)
+      })
+      await page.keyboard.press('ControlOrMeta+c')
+      await page.keyboard.press('ControlOrMeta+End')
+      for (let i = 0; i < copies; i++) {
+        await page.keyboard.press('Enter')
+        await page.keyboard.press('ControlOrMeta+v')
+      }
+      const tail = blocks.last()
+      await expect(tail).toHaveText(paragraphs[98])
+      await expect(tail).toBeInViewport()
+
+      await editor.hover()
+      await page.mouse.wheel(0, -250)
+      await expect(tail).not.toBeInViewport()
+      await page.mouse.wheel(0, 60)
+      await expect(control).toHaveAttribute('aria-valuenow', /^[89]\d$/)
+
+      await control.hover()
+      for (let step = 0; step < 12; step++) await page.mouse.wheel(0, 120)
+      await expect(control).toHaveAttribute('aria-valuenow', '100')
+      await expect(tail).toBeInViewport()
+
+      const drag = await grabThumb(page)
+      await drag(0.9, 6)
+      await expect(tail).not.toBeInViewport()
+      await drag(1, 6)
+      await page.mouse.up()
+      await expect(tail).toBeInViewport()
+      await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+      const pasted = '\n' + paragraphs.slice(-6, -1).join('\n\n') + '\n'
+      await expect.poll(() => readFile(filePath, 'utf8')).toBe(markdown + pasted.repeat(copies))
+    } finally {
+      await app.close()
+    }
+  })
+}

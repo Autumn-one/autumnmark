@@ -319,6 +319,7 @@ export class LargeFileViewport {
   private _historyRebases = new Map<string, { version: string; promise: Promise<void> }>()
   private _tabPositions = new Map<string, SavedViewport>()
   private _positions: Position[] = []
+  private _editedOffsets: number[] | undefined
   private _positionsReusable = false
   private _mountedRoot: Readonly<Parsed['state']> | undefined
   private _tableOffsetPages: Page[] | undefined
@@ -796,6 +797,7 @@ export class LargeFileViewport {
     this._renderedBeforeSource = undefined
     this._pages = []
     this._positions = []
+    this._editedOffsets = undefined
     this._positionsReusable = false
     this._mountedRoot = undefined
     this._tableOffsetPages = undefined
@@ -1254,6 +1256,7 @@ export class LargeFileViewport {
       this._cancelSeek()
       return
     }
+    this._refreshEditedPositions(container)
     const anchor = target.focus ? undefined : this._seekAnchor(target)
     if (anchor) {
       const fits = this._source || (this._positions.length > 0 && this._fitsBelowAnchor(container, anchor))
@@ -2009,6 +2012,28 @@ export class LargeFileViewport {
     })
   }
 
+  private _refreshEditedPositions(container: HTMLElement): void {
+    const offsets = this._editedOffsets
+    const range = this._renderedRange
+    if (!offsets || !range || this._source) return
+    // Defer the source projection and DOM lookup until scrolling, outside the typing path.
+    const source = this._sourceSlice()
+    const map = viewportTextOffsets(source, this._renderedMarkdown(), this._syntheticTable, this._syntheticList, this._syntheticFence)
+    const starts = offsets.map(offset => range.startOffset + (map.sourceOffset(offset) ?? 0))
+    const positions = this._locate(container, this._sourceLocations(this._pages, starts))
+    for (const position of positions) {
+      const table = renderedTable(position.element)
+      if (!table) continue
+      const start = starts[position.index] - range.startOffset
+      const end = (starts[position.index + 1] ?? range.endOffset) - range.startOffset
+      const rows = tableRowOffsets(source, start, end, table.rows.length, position.index === 0 && this._syntheticTable)
+      position.tableOffsets = rows?.map(offset => range.startOffset + offset)
+    }
+    this._positions = positions
+    this._tableOffsetPages = positions.some(position => position.tableOffsets) ? this._pages : undefined
+    this._editedOffsets = undefined
+  }
+
   private _livePosition(container: HTMLElement, position: Position): Position | undefined {
     // Block conversion can replace an element before the viewport refreshes its positions.
     return position.element.isConnected ? position : this._locate(container, [position])[0]
@@ -2157,6 +2182,7 @@ export class LargeFileViewport {
     const container = this.port.editor()?.domNode
     if (!container) return
     const top = trackY ?? container.getBoundingClientRect().top
+    this._refreshEditedPositions(container)
     const visible = this._visibleAnchor(container, top)
     if (!visible) return
     const figure = visible.element.getBoundingClientRect()
@@ -2785,6 +2811,7 @@ export class LargeFileViewport {
         this._mountedRoot = editor.editor.jsonState.rawState
         this._baseline = editor.editor.jsonState.captureMarkdown()
         this._placeholder = undefined
+        this._editedOffsets = undefined
         this._positions = this._locate(container, positions)
         this._positionsReusable = true
         this._tableOffsetPages = this._positions.some(position => position.tableOffsets) ? pages : undefined
@@ -3291,6 +3318,7 @@ export class LargeFileViewport {
     if (!first || !last || this.viewportComplete) return
     if (this._selectionBlocksScrolling(container)) return
     const view = container.getBoundingClientRect()
+    this._refreshEditedPositions(container)
     const firstBlock = this._edgePosition(container, false)?.element.getBoundingClientRect()
     const lastBlock = this._edgePosition(container, true)?.element.getBoundingClientRect()
     const sourceLength = this._sourceLength()
@@ -4252,7 +4280,7 @@ export class LargeFileViewport {
     return this._baseline
   }
 
-  edit(rendered: string, op?: unknown): void {
+  edit(rendered: string, offsets: number[], op?: unknown): void {
     if (this._source) return
     const baseline = this._renderedMarkdown()
     const edit = this._pointerEditing ? pageTextEdit(baseline, rendered) : undefined
@@ -4264,7 +4292,7 @@ export class LargeFileViewport {
     const state = this.port.editor()?.editor.jsonState.rawState
     const cell = state && changedTableCell(state, op)
     if (cell && this._syntheticTable && Array.isArray(op) && op[0] === 0) cell.headerOmitted = true
-    this._edit(baseline, rendered, cell)
+    this._edit(baseline, rendered, cell, offsets)
   }
 
   editSource(revision: number, markdown: string): void {
@@ -4318,7 +4346,7 @@ export class LargeFileViewport {
     }
   }
 
-  private _edit(before: string, rendered: string, cell?: RenderedCellEdit): void {
+  private _edit(before: string, rendered: string, cell?: RenderedCellEdit, offsets?: number[]): void {
     const file = this._file
     if (rendered === '\n' && this.complete && this._sourceLength() === 0) return
     if (!file || file.readOnly || viewportEditingLocked(file) || this._compositionRange ||
@@ -4367,6 +4395,7 @@ export class LargeFileViewport {
       if (this._source) this.port.updateSource(rendered)
       else this._baseline = rendered
       if (changes.length) {
+        this._editedOffsets = this.viewportComplete ? undefined : offsets
         this._positionsReusable = false
         this._mountedRoot = undefined
         this._scheduleEditedEdge(0)

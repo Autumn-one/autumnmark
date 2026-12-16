@@ -3092,10 +3092,10 @@ onMounted(() => {
     if (loadingContent || !tab || tab.readOnly || !editor.value) return
     const { id, pathname } = tab
     if (!id) return
-    const rendered = editor.value.getMarkdown()
     if (usesMarkdownViewport(tab)) {
+      const { markdown: rendered, offsets } = editor.value.editor.jsonState.getMarkdownWithBlockOffsets()
       clearTimeout(bufferedTocTimer)
-      largeViewport.edit(rendered, op)
+      largeViewport.edit(rendered, offsets, op)
       if (id === renderedDocumentId) {
         renderedMarkdown = rendered
         if (largeViewport.viewportComplete) editorStore.SYNC_TOC(editor.value.getTOC())
@@ -3103,6 +3103,7 @@ onMounted(() => {
       }
       return
     }
+    const rendered = editor.value.getMarkdown()
     // Muya adds a line ending to its placeholder paragraph even in an empty draft.
     const markdown = !pathname && rendered === '\n' ? '' : rendered
     renderedDocumentId = id

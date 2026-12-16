@@ -34,6 +34,22 @@ function parse(md: string) {
     }).generate(md);
 }
 
+it('tracks top-level block starts after separators, nested content and leading empty paragraphs', () => {
+    const states = parse('😀 first\n\n> quote\n>\n> next\n\n- item\n- second\n\n# Last\n');
+    states.unshift({ name: 'paragraph', text: '' }, { name: 'paragraph', text: '' });
+    const offsets: number[] = [];
+    const serializer = new ExportMarkdown();
+    const markdown = serializer.generate(states, offsets);
+    expect(markdown).toBe(serializer.generate(states));
+    expect(offsets).toEqual([0, 2, ...['😀 first', '> quote', '- item', '# Last'].map(text => markdown.indexOf(text))]);
+});
+
+it('records just the live paragraphs when the entire document is empty', () => {
+    const offsets: number[] = [];
+    const markdown = new ExportMarkdown().generate([{ name: 'paragraph', text: '' }, { name: 'paragraph', text: '' }], offsets);
+    expect(offsets).toEqual([0, markdown.length - 1]);
+});
+
 const bootedHosts: HTMLElement[] = [];
 
 beforeEach(() => {
