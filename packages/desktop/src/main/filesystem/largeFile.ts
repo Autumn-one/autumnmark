@@ -184,7 +184,7 @@ export async function probeLargeMarkdown(pathname: string, force = false, autoGu
     const sample = bytes.subarray(0, 16 * 1024)
     if (bytes.length === size) {
       const after = await file.stat({ bigint: true })
-      if (version(opened, true).fileVersion !== version(after, true).fileVersion)
+      if (version(after).fileVersion !== baseline.fileVersion)
         throw new Error(LARGE_FILE_CHANGED)
       baseline = scannedFileBaseline(baseline, after, createHash('sha256').update(bytes).digest('hex'))
     }
