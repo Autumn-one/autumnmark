@@ -1,20 +1,22 @@
 import type { VNode } from 'snabbdom';
+import type TableBodyCell from '../../block/gfm/table/cell';
 import type { Muya } from '../../index';
 import type { Token } from '../../inline/model/types';
 import type { TSelection, TSelectionState } from '../../selection/types';
 import type { ColorFormatType, IColorStyle } from '../../utils/colorSpan';
 import type { IBaseOptions, IKeyboardShortcutOptions } from '../types';
 
-import type { FormatToolIcon, IColorSection, IColorSwatch } from './config';
+import type { FormatToolIcon, ICellAlignToolIcon, IColorSection, IColorSwatch } from './config';
 import Format from '../../block/base/format';
 import { copySelectionState, createTextSelectionState, equalSelections } from '../../selection/state';
 import { SelectionType } from '../../selection/types';
 import { isKeyboardEvent } from '../../utils';
 import { parseColorStyle } from '../../utils/colorSpan';
 import { h, patch } from '../../utils/snabbdom';
+import { normalizeTableAlign } from '../../utils/tableCellAligns';
 import BaseFloat from '../baseFloat';
 import { getShortcutHint } from '../shortcuts';
-import icons, { COLOR_SECTIONS } from './config';
+import icons, { CELL_ALIGN_ICONS, COLOR_SECTIONS } from './config';
 import './index.css';
 
 /** Default float options for inline format toolbar */
@@ -276,10 +278,84 @@ export class InlineFormatToolbar extends BaseFloat {
                 ? this._createColorItem(icon, i18n)
                 : this._createIconItem(icon, formats, i18n),
         );
+        const tableCell = this._activeTableCell();
+        if (tableCell) {
+            const currentAlign = normalizeTableAlign(tableCell.align);
+            children.push(
+                ...CELL_ALIGN_ICONS.map((alignIcon, index) =>
+                    this._createCellAlignItem(alignIcon, currentAlign === alignIcon.type, index === 0, i18n),
+                ),
+            );
+        }
         const vnode = h('ul', children);
 
         patch(oldVNode || formatContainer, vnode);
         this._oldVNode = vnode;
+    }
+
+    private _activeTableCell(): TableBodyCell | null {
+        if (!this._block?.outMostBlock || this._block.blockName !== 'table.cell.content')
+            return null;
+        return this._block.closestBlock('table.cell') as TableBodyCell | null;
+    }
+
+    private _createCellAlignItem(
+        item: ICellAlignToolIcon,
+        isActive: boolean,
+        isFirst: boolean,
+        i18n: typeof this.muya.i18n,
+    ) {
+        const iconElement = h(
+            'i.icon',
+            h(
+                'i.icon-inner',
+                {
+                    style: {
+                        'background': `url(${item.icon}) no-repeat`,
+                        'background-size': '100%',
+                    },
+                },
+                '',
+            ),
+        );
+        const iconWrapper = h('div.icon-wrapper', iconElement);
+        const selector = `li.item.cell-align.${item.type}${isFirst ? '.divider-before' : ''}${isActive ? '.active' : ''}`;
+
+        return h(
+            selector,
+            {
+                attrs: {
+                    title: i18n.t(item.tooltip),
+                },
+                on: {
+                    mousedown: (event: Event) => this._keepSelection(event),
+                    click: (event: Event) => this._selectCellAlign(event, item),
+                },
+            },
+            [iconWrapper],
+        );
+    }
+
+    private _selectCellAlign(event: Event, item: ICellAlignToolIcon) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const cell = this._activeTableCell();
+        if (!cell) {
+            this.hide();
+            return;
+        }
+        cell.table.alignCells(
+            {
+                startRow: cell.rowOffset,
+                endRow: cell.rowOffset,
+                startColumn: cell.columnOffset,
+                endColumn: cell.columnOffset,
+            },
+            item.type,
+        );
+        this._restoreSelection();
+        this._render();
     }
 
     /**
@@ -309,7 +385,7 @@ export class InlineFormatToolbar extends BaseFloat {
             f => f.type === icon.type || (f.type === 'html_tag' && f.tag === icon.type),
         );
 
-        const itemSelector = `li.item.${icon.type}${isActive ? '.active' : ''}`;
+        const itemSelector = `li.item.${icon.type}${icon.type === 'clear' ? '.divider-before' : ''}${isActive ? '.active' : ''}`;
 
         return h(
             itemSelector,

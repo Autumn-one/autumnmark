@@ -90,4 +90,51 @@ describe('table layout annotations', () => {
         const state = new MarkdownToState().generate(`${marker}\n\ntext\n\n${table}`);
         expect(state.map(node => node.name)).toEqual(['html-block', 'paragraph', 'table']);
     });
+
+    it('round-trips per-cell alignment overrides including header cells, ranges, and explicit none', () => {
+        const alignMarker = '<!-- table-layout: cell-aligns="r1c1:center,r2c2-r3c3:left,r3c1:none" -->';
+        const grid = [
+            '| A | B | C |',
+            '| ---: | :---: | ---: |',
+            '| 1 | 2 | 3 |',
+            '| 4 | 5 | 6 |',
+        ].join('\n');
+        const markdown = `${alignMarker}\n\n${grid}`;
+        const parser = new MarkdownToState();
+        const state = parser.generate(markdown);
+        const saved = new ExportMarkdown().generate(state);
+        expect(saved).toContain(alignMarker);
+        expect(saved).toMatch(/\|\s*-+:\s*\|\s*:-+:\s*\|\s*-+:\s*\|/);
+        expect(parser.generate(saved)).toEqual(state);
+    });
+
+    it.each([renderToStaticHTML, getClipBoardHtml])('exports per-cell alignment overrides in HTML', (render) => {
+        const alignMarker = '<!-- table-layout: cell-aligns="r1c1:center,r2c2:none" -->';
+        const markdown = `${alignMarker}\n\n${table}`;
+        const host = document.createElement('div');
+        host.innerHTML = render(markdown);
+        const grid = host.querySelector('table')!;
+        expect(grid.rows[0].cells[0].getAttribute('align')).toBe('center');
+        expect(grid.rows[0].cells[0].style.textAlign).toBe('center');
+        expect(grid.rows[0].cells[1].getAttribute('align')).toBe('right');
+        expect(grid.rows[1].cells[1].getAttribute('align')).toBeNull();
+        expect(grid.rows[1].cells[1].style.textAlign).toBe('');
+    });
+
+    it('combines cell-aligns with col-widths, row-min-heights, and merge', () => {
+        const combined = '<!-- table-layout: col-widths="2:144" row-min-heights="2:64" cell-aligns="r1c1:right" merge="A2:B2" -->';
+        const markdown = `${combined}\n\n${table}`;
+        const parser = new MarkdownToState();
+        const state = parser.generate(markdown);
+        const saved = new ExportMarkdown().generate(state);
+        expect(saved).toContain(combined);
+        expect(parser.generate(saved)).toEqual(state);
+    });
+
+    it.each(['r0c1:left', 'r1c0:left', 'r9c1:left', 'r1c9:left', 'r2c1-r1c1:left', 'r1c1-r1c1:left', 'r1c1:left,r1c1:right', 'r1c1:justify', 'bad'])('preserves invalid cell-aligns %s as a comment', (invalid) => {
+        const comment = `<!-- table-layout: cell-aligns="${invalid}" -->`;
+        const state = new MarkdownToState().generate(`${comment}\n\n${table}`);
+        expect(state.map(node => node.name)).toEqual(['html-block', 'table']);
+        expect(new ExportMarkdown().generate(state)).toContain(comment);
+    });
 });

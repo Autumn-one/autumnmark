@@ -7,7 +7,7 @@
 .mu-format-picker {
     position: relative;
 
-    width: 265px;
+    width: auto;
     height: 28px;
 }
 
@@ -26,9 +26,10 @@
     position: relative;
 
     display: flex;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: space-around;
-    width: 35px;
+    width: 23px;
     height: 28px;
 
     list-style: none;
@@ -39,11 +40,11 @@
     background: var(--float-hover-color);
 }
 
-.mu-format-picker li.item:last-of-type {
+.mu-format-picker li.item.divider-before {
     margin-left: 6px;
 }
 
-.mu-format-picker li.item:last-of-type::before {
+.mu-format-picker li.item.divider-before::before {
     position: absolute;
     top: 6px;
     left: -3px;
@@ -54,6 +55,10 @@
     background: var(--editor-color-10);
 
     content: '';
+}
+
+.mu-format-picker li.item.cell-align {
+    width: 23px;
 }
 
 .mu-format-picker li.item .icon-wrapper {

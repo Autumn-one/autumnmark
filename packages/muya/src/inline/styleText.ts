@@ -16,6 +16,13 @@ function inlineChildren(token: Token): Token[] {
     return 'children' in token ? token.children ?? [] : [];
 }
 
+function inlineCodeContentRange(token: Extract<Token, { type: 'inline_code' }>): ITokenRange {
+    return token.contentRange ?? {
+        start: token.range.start + token.marker.length,
+        end: token.range.end - token.marker.length,
+    };
+}
+
 function intersects(a: ITokenRange, b: ITokenRange): boolean {
     return a.start < b.end && a.end > b.start;
 }
@@ -43,6 +50,8 @@ export function readInlineStyles(tokens: Token[], selection: ITokenRange): TInli
                 continue;
             }
             if (token.type === 'header' || token.type === 'tail_header')
+                continue;
+            if (token.type === 'inline_code' && !intersects(inlineCodeContentRange(token), selection))
                 continue;
             for (const property of INLINE_STYLE_PROPERTIES) {
                 const value = style[property] ?? null;
@@ -132,6 +141,9 @@ export function rewriteInlineStyle(
                     visit(children, body, style);
                     append(body.end, end, {});
                 }
+            }
+            else if (token.type === 'inline_code' && intersects(inlineCodeContentRange(token), selection)) {
+                append(start, end, changedStyle(style));
             }
             else if (contains(selection, token.range) && (token.type === 'emoji' || token.type === 'html_escape')) {
                 append(start, end, changedStyle(style));

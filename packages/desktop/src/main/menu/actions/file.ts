@@ -33,8 +33,10 @@ import {
   resolvePdfTitle,
   type BufferedPdfSource
 } from '../../filesystem/pdfExport'
+import { renderExportPPTX } from '../../filesystem/pptxExport'
 import { LARGE_FILE_PDF_LIMIT_GIB, LARGE_FILE_PDF_MAX_BYTES } from '@shared/largeFile'
 import type { BufferedPdfRequest } from '@shared/types/pdfExport'
+import type { PptxExportOptions } from '@shared/types/pptxExport'
 
 import { documentWrites } from '../../filesystem/documentWrites'
 import { getPath } from '../../utils'
@@ -82,6 +84,13 @@ const getExportExtensionFilter = (type: string): Electron.FileFilter[] | undefin
         extensions: ['html']
       }
     ]
+  } else if (type === 'pptx') {
+    return [
+      {
+        name: 'PowerPoint Presentation',
+        extensions: ['pptx']
+      }
+    ]
   }
 
   return undefined
@@ -112,6 +121,7 @@ interface ExportPayload {
   pdfTitle?: string
   pageOptions?: PageOptions
   bufferedPdf?: BufferedPdfRequest
+  pptxOptions?: PptxExportOptions
 }
 
 /** A title or heading can carry a slash, a basename what the OS refuses; empty is `Untitled`. */
@@ -119,7 +129,7 @@ const sanitizeFilename = (name?: string): string =>
   (name || '').replace(/[/\\:*?"<>|]/g, '-').trim() || 'Untitled'
 
 const handleResponseForExport = async(e: IpcMainEvent, payload: ExportPayload): Promise<void> => {
-  const { type, content, title, pdfTitle, pageOptions, bufferedPdf } = payload
+  const { type, content, title, pdfTitle, pageOptions, bufferedPdf, pptxOptions } = payload
   const win = BrowserWindow.fromWebContents(e.sender)
   if (!win) {
     return
@@ -165,6 +175,15 @@ const handleResponseForExport = async(e: IpcMainEvent, payload: ExportPayload): 
           ...bufferedPdf, options: { ...bufferedPdf.options, documentPath: buffer.pathname }
         }, options, resolvedPdfTitle) : content ? await renderExportPDF(content, options, resolvedPdfTitle) : await win.webContents.printToPDF(options)
         removePrintServiceFromWindow(win)
+        await writeFile(filePath, data, extension, 'binary')
+      } else if (type === 'pptx') {
+        const markdownContent = content ?? ''
+        const resolvedTitle = pptxOptions?.title?.trim() || title || nakedFilename
+        const data = await renderExportPPTX(
+          markdownContent,
+          { ...pptxOptions, title: resolvedTitle },
+          pathname
+        )
         await writeFile(filePath, data, extension, 'binary')
       } else {
         if (!content) {
@@ -666,6 +685,12 @@ export const exportPDF = (win: Win): void => {
   }
 }
 
+export const exportPPTX = (win: Win): void => {
+  if (win && win.webContents) {
+    exportFile(win, 'pptx')
+  }
+}
+
 export const autoSave = (menuItem: MenuItem, _browserWindow: BrowserWindow | undefined): void => {
   const { checked } = menuItem
   ipcMain.emit('set-user-preference', { autoSave: checked })
@@ -710,6 +735,7 @@ export const loadFileCommands = (
   commandManager.add(COMMANDS.FILE_SAVE, save)
   commandManager.add(COMMANDS.FILE_SAVE_AS, saveAs)
   commandManager.add(COMMANDS.FILE_EXPORT_FILE_PDF, exportPDF)
+  commandManager.add(COMMANDS.FILE_EXPORT_FILE_PPTX, exportPPTX)
 }
 
 const documentOwners = new Set<number>()

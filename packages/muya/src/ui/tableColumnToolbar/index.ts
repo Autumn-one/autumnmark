@@ -80,11 +80,13 @@ export class TableColumnToolbar extends BaseFloat {
             const eles = [...document.elementsFromPoint(x, y)];
 
             // Never show (or keep) the column tools while the inline format
-            // picker is up — check before the hover guard below, which would
-            // otherwise keep them alive behind the picker.
+            // picker or table selection tools are up — check before the hover
+            // guard below, which would otherwise keep them alive behind them.
             const { ui } = this.muya;
+            if (this.muya.editor.selection.table.hasSelection)
+                return this.hide();
             for (const { name, status } of ui.shownFloat) {
-                if (name === 'mu-format-picker' && status)
+                if ((name === 'mu-format-picker' || name === 'mu-table-selection-tools') && status)
                     return this.hide();
             }
 
@@ -134,6 +136,9 @@ export class TableColumnToolbar extends BaseFloat {
     render() {
         const { _icons: icons, _oldVNode: oldVNode, _toolsContainer: toolsContainer, _block: block } = this;
         const { i18n } = this.muya;
+        const colState = block?.outMostBlock
+            ? block.table.columnAlignmentState(block.columnOffset)
+            : null;
         const children = icons.map((i) => {
             const iconWrapperSelector = 'div.icon-wrapper';
             const icon = h(
@@ -152,8 +157,10 @@ export class TableColumnToolbar extends BaseFloat {
             const iconWrapper = h(iconWrapperSelector, icon);
 
             let itemSelector = `li.item.${i.type}`;
-            if (block?.align === i.type)
+            if (colState?.align === i.type)
                 itemSelector += '.active';
+            else if (colState?.align === 'mixed' && colState.defaultAlign === i.type)
+                itemSelector += '.mixed';
 
             if (i.type === 'remove')
                 itemSelector += '.delete';

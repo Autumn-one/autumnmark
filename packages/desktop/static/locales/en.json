@@ -348,7 +348,8 @@
       "closeWindow": "Close Window",
       "quit": "Quit",
       "preferences": "Preferences",
-      "addFolder": "Add Folder…"
+      "addFolder": "Add Folder…",
+      "exportPptx": "Export as PPTX"
     },
     "edit": {
       "edit": "Edit",
@@ -508,6 +509,11 @@
   "contextMenu": {
     "mergeCells": "Merge Cells",
     "splitCells": "Split Cells",
+    "cellAlignment": "Cell Alignment",
+    "alignLeft": "Align Left",
+    "alignCenter": "Align Center",
+    "alignRight": "Align Right",
+    "followColumnAlignment": "Follow Column Alignment",
     "copyFilePath": "Copy File Path",
     "copyFolderPath": "Copy Containing Folder Path",
     "cut": "Cut",
@@ -758,6 +764,31 @@
         "default": "GitHub (Default)",
         "editor": "Current editor theme",
         "liber": "Liber"
+      }
+    },
+    "pptx": {
+      "slideTab": "Slide",
+      "presentationTitle": "Presentation title",
+      "aspectRatio": "Slide aspect ratio:",
+      "headingLevel": "Split slides by heading:",
+      "showSlideNumbers": "Show slide numbers",
+      "includeFrontMatterCover": "Use Front Matter as cover slide",
+      "themeDescription": "Choose a visual theme for the generated PowerPoint slides.",
+      "aspectRatios": {
+        "widescreen16x9": "Widescreen (16:9)",
+        "widescreen16x10": "Widescreen (16:10)",
+        "standard4x3": "Standard (4:3)"
+      },
+      "headingLevels": {
+        "h1": "H1 (each top-level heading is a slide)",
+        "h2": "H1 + H2 (H1 section, H2 slide)",
+        "h3": "H1–H3 (H1/H2 section, H3 slide)"
+      },
+      "themes": {
+        "light": "Clean Light",
+        "dark": "Modern Dark",
+        "academic": "Academic",
+        "ocean": "Ocean Blue"
       }
     }
   },
@@ -1333,7 +1364,8 @@
       "exportFilePdf": "Export as PDF",
       "zoom": "Zoom",
       "checkUpdate": "Check for Updates",
-      "addFolder": "Add Folder…"
+      "addFolder": "Add Folder…",
+      "exportFilePptx": "Export as PPTX"
     },
     "edit": {
       "undo": "Undo",
@@ -1577,8 +1609,8 @@
     "pasteFailed": "Kept original links for {failed} of {total} images",
     "preview": "Image preview",
     "source": "Embedded source",
-      "loadingSource": "Loading image source…",
-      "partialSource": "Only the beginning of the {format} source is shown. Copy puts the full source on the clipboard.",
+    "loadingSource": "Loading image source…",
+    "partialSource": "Only the beginning of the {format} source is shown. Copy puts the full source on the clipboard.",
     "replace": "Replace image",
     "copyAs": "Copy as",
     "jpeg": "JPEG image",
@@ -1643,6 +1675,10 @@
     "advertisement": "Ad",
     "collapseAd": "Collapse",
     "expandAd": "Expand",
+    "featuredTab": "Featured",
+    "releaseNotesTab": "What’s New",
+    "releaseNotesTitle": "What’s new in {version}",
+    "fullChangelog": "Full changelog",
     "automatic": "Automatic updates",
     "automaticOn": "Check for and download updates in the background. You’ll be asked before installation.",
     "automaticOff": "Check for updates here or from the Help menu.",

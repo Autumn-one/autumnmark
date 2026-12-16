@@ -28,6 +28,7 @@ import { indentationWidth, indentToTabStop, indentWithTabs, removeIndent } from 
 import { continuesList, formatListMarker, minSpacesAfterMarker, parseListMarker } from '../utils/listMarker';
 import logger from '../utils/logger';
 import stringWidth from '../utils/stringWidth';
+import { getTableColumnAligns } from '../utils/tableCellAligns';
 import { tableLayoutComment } from '../utils/tableLayout';
 import { BlockBoundaryResolver } from './blockBoundary';
 import { isAnyListState, isAtxHeadingState, isSetextHeadingState } from './types';
@@ -596,9 +597,10 @@ export default class ExportMarkdown {
             );
         }
 
-        const columnWidth = state.children[0].children.map(th => ({
+        const colAligns = getTableColumnAligns(state);
+        const columnWidth = state.children[0].children.map((_th, index) => ({
             width: 5,
-            align: th.meta.align,
+            align: colAligns[index] ?? 'none',
         }));
 
         let i;

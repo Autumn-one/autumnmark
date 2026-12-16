@@ -40,7 +40,7 @@ Reuse `release/vX.Y.Z` for every RC of that target version (`rc.1`, `rc.2`, …)
 
 Set the same `version` in the root `package.json` and `packages/desktop/package.json`. The desktop package determines the installer and application version. Muya and the website keep their independent package versions.
 
-Update `packages/website/content/docs/CHANGELOG.md` with the release highlights. If dependencies changed, update and commit the lockfile. The tag workflow checks the frozen lockfile, runs lint, typecheck and unit tests, and builds the installers on GitHub-hosted runners.
+Update `packages/website/content/docs/CHANGELOG.md` (English) and `packages/website/content/docs/CHANGELOG.zh-CN.md` (Chinese) with the release highlights so the in-app update dialog and GitHub Release page display bilingual release notes. If dependencies changed, update and commit the lockfile. The tag workflow checks the frozen lockfile, runs lint, typecheck and unit tests, and builds the installers on GitHub-hosted runners.
 
 | Stage             | Version string                  |
 | ----------------- | ------------------------------- |

@@ -295,11 +295,22 @@ jobs:
             found && /^## / { exit }
             found { print }
           ' packages/website/content/docs/CHANGELOG.md)
+          highlights_zh=""
+          if [[ -f packages/website/content/docs/CHANGELOG.zh-CN.md ]]; then
+            highlights_zh=$(awk -v heading="## AutumnMark ${GITHUB_REF_NAME#v}" '
+              $0 == heading { found = 1; next }
+              found && /^## / { exit }
+              found { print }
+            ' packages/website/content/docs/CHANGELOG.zh-CN.md)
+          fi
           {
             if [[ "$IS_PRERELEASE" == "true" ]]; then
               echo "## ❗ This is a pre-release"
               echo "- May contain bugs and unfinished features."
               echo ""
+            fi
+            if [[ -n "$highlights_zh" ]]; then
+              printf '## 更新内容\n%s\n\n' "$highlights_zh"
             fi
             if [[ -n "$highlights" ]]; then
               printf '## What’s new\n%s\n\n' "$highlights"

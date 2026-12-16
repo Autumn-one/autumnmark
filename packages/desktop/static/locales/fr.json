@@ -247,7 +247,8 @@
       "closeWindow": "Fermer la fenêtre",
       "quit": "Quitter",
       "preferences": "Préférences",
-      "addFolder": "Add Folder…"
+      "addFolder": "Add Folder…",
+      "exportPptx": "Exporter en PPTX"
     },
     "edit": {
       "edit": "Édition",
@@ -407,6 +408,11 @@
   "contextMenu": {
     "mergeCells": "Fusionner les cellules",
     "splitCells": "Fractionner les cellules",
+    "cellAlignment": "Alignement de cellule",
+    "alignLeft": "Aligner à gauche",
+    "alignCenter": "Centrer",
+    "alignRight": "Aligner à droite",
+    "followColumnAlignment": "Suivre l'alignement de la colonne",
     "copyFilePath": "Copier le chemin du fichier",
     "copyFolderPath": "Copier le chemin du dossier parent",
     "cut": "Couper",
@@ -657,6 +663,31 @@
         "default": "GitHub (par défaut)",
         "editor": "Thème actuel de l’éditeur",
         "liber": "Liber"
+      }
+    },
+    "pptx": {
+      "slideTab": "Diapositive",
+      "presentationTitle": "Titre de la présentation",
+      "aspectRatio": "Format des diapositives :",
+      "headingLevel": "Découper par niveau de titre :",
+      "showSlideNumbers": "Afficher les numéros de diapositive",
+      "includeFrontMatterCover": "Utiliser Front Matter comme couverture",
+      "themeDescription": "Choisissez un thème visuel pour les diapositives PowerPoint.",
+      "aspectRatios": {
+        "widescreen16x9": "Écran large (16:9)",
+        "widescreen16x10": "Écran large (16:10)",
+        "standard4x3": "Standard (4:3)"
+      },
+      "headingLevels": {
+        "h1": "H1 (chaque titre principal est une diapositive)",
+        "h2": "H1 + H2 (H1 section, H2 diapositive)",
+        "h3": "H1–H3 (H1/H2 section, H3 diapositive)"
+      },
+      "themes": {
+        "light": "Clair épuré",
+        "dark": "Sombre moderne",
+        "academic": "Académique",
+        "ocean": "Bleu océan"
       }
     }
   },
@@ -1232,7 +1263,8 @@
       "exportFilePdf": "Exporter en PDF",
       "zoom": "Zoom",
       "checkUpdate": "Vérifier les mises à jour",
-      "addFolder": "Add Folder…"
+      "addFolder": "Add Folder…",
+      "exportFilePptx": "Exporter en PPTX"
     },
     "edit": {
       "undo": "Annuler",
@@ -1532,8 +1564,8 @@
     "pasteFailed": "Liens d’origine conservés pour {failed} images sur {total}",
     "preview": "Aperçu",
     "source": "Source intégrée",
-      "loadingSource": "Chargement de la source de l’image…",
-      "partialSource": "Seul le début de la source {format} est affiché. Cliquez sur Copier pour copier la source complète.",
+    "loadingSource": "Chargement de la source de l’image…",
+    "partialSource": "Seul le début de la source {format} est affiché. Cliquez sur Copier pour copier la source complète.",
     "replace": "Remplacer l’image",
     "copyAs": "Copier en tant que",
     "jpeg": "Image JPEG",
@@ -1598,6 +1630,10 @@
     "advertisement": "Publicité",
     "collapseAd": "Réduire",
     "expandAd": "Développer",
+    "featuredTab": "À la une",
+    "releaseNotesTab": "Nouveautés",
+    "releaseNotesTitle": "Nouveautés de {version}",
+    "fullChangelog": "Journal complet",
     "automatic": "Mises à jour automatiques",
     "automaticOn": "Recherche et télécharge les mises à jour en arrière-plan. Une confirmation sera demandée avant l’installation.",
     "automaticOff": "Vous pouvez rechercher les mises à jour ici ou depuis le menu Aide.",

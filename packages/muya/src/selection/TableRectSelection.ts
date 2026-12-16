@@ -1,9 +1,9 @@
 import type Table from '../block/gfm/table';
 import type TableBodyCell from '../block/gfm/table/cell';
 import type { Muya } from '../muya';
-import type { ITableState } from '../state/types';
+import type { ITableState, TTableAlign } from '../state/types';
 import type { Nullable } from '../types';
-import type { ITableRectSelection } from './types';
+import type { ITableRectSelection, ITableSelectionRange } from './types';
 import { CLASS_NAMES } from '../config';
 import { isMouseEvent } from '../utils';
 import { getBlock } from '../utils/dom';
@@ -20,6 +20,20 @@ interface ICellPosition {
     cell: TableBodyCell;
     row: number;
     column: number;
+}
+
+export interface ITableCellContext {
+    table: Table;
+    range: ITableSelectionRange;
+    cellCount: number;
+    align: TTableAlign | 'mixed';
+    hasOverrides: boolean;
+    columnOffset: number;
+    columnAlign: TTableAlign | 'mixed';
+    mergeAction?: { type: 'mergeCells' | 'splitCells'; run: () => void };
+    alignCells: (value: TTableAlign) => void;
+    resetAlign: () => void;
+    alignColumn: (value: TTableAlign) => void;
 }
 
 class TableRectSelection {
@@ -40,6 +54,41 @@ class TableRectSelection {
 
     get hasSelection(): boolean {
         return this._isSelecting && this._table != null && this._anchor != null && this._focus != null;
+    }
+
+    get isDragging(): boolean {
+        return this._dragEventIds.length > 0;
+    }
+
+    get selectedRange(): Nullable<{ table: Table; range: ITableSelectionRange }> {
+        if (!this.hasSelection)
+            return null;
+        return {
+            table: this._table!,
+            range: this._range(),
+        };
+    }
+
+    getSelectionRect(): Nullable<DOMRect> {
+        if (!this.hasSelection)
+            return null;
+        const cells = this._table!.cellsInRange(this._range());
+        let top = Infinity;
+        let left = Infinity;
+        let right = -Infinity;
+        let bottom = -Infinity;
+        for (const cell of cells) {
+            const rect = cell.domNode?.getBoundingClientRect();
+            if (!rect || (rect.width === 0 && rect.height === 0))
+                continue;
+            top = Math.min(top, rect.top);
+            left = Math.min(left, rect.left);
+            right = Math.max(right, rect.right);
+            bottom = Math.max(bottom, rect.bottom);
+        }
+        if (!Number.isFinite(top))
+            return null;
+        return new DOMRect(left, top, right - left, bottom - top);
     }
 
     setSelection(selection: ITableRectSelection, { preserveFocus = false } = {}): void {
@@ -89,7 +138,7 @@ class TableRectSelection {
         return selectionRange(this._anchor!, this._focus!, this._table!.merges);
     }
 
-    cellAction(target: EventTarget | null) {
+    cellContext(target: EventTarget | null): ITableCellContext | undefined {
         if (!this._muya.canMutate || !(target instanceof Element))
             return;
         const td = target.closest('td.mu-table-cell');
@@ -102,10 +151,34 @@ class TableRectSelection {
         const range = selected && containsCell(selected, row, column)
             ? selected
             : selectionRange({ row, column }, { row, column }, table.merges);
+
+        const cells = table.cellsInRange(range);
+        const { align, hasOverrides } = table.cellsAlignmentState(range);
+        const { align: columnAlign } = table.columnAlignmentState(column);
+
+        let mergeAction: ITableCellContext['mergeAction'];
         if (table.merges?.some(item => intersects(item, range)))
-            return { type: 'splitCells', run: () => table.splitCells(range) } as const;
-        if (table.canMerge(range))
-            return { type: 'mergeCells', run: () => table.mergeCells(range) } as const;
+            mergeAction = { type: 'splitCells', run: () => table.splitCells(range) };
+        else if (table.canMerge(range))
+            mergeAction = { type: 'mergeCells', run: () => table.mergeCells(range) };
+
+        return {
+            table,
+            range,
+            cellCount: cells.length,
+            align,
+            hasOverrides,
+            columnOffset: column,
+            columnAlign,
+            mergeAction,
+            alignCells: (value: TTableAlign) => table.alignCells(range, value, { toggle: false }),
+            resetAlign: () => table.resetCellsAlign(range),
+            alignColumn: (value: TTableAlign) => table.alignColumn(column, value, { toggle: false }),
+        };
+    }
+
+    cellAction(target: EventTarget | null) {
+        return this.cellContext(target)?.mergeAction;
     }
 
     isSingleCellSelected(): boolean {
@@ -177,6 +250,21 @@ class TableRectSelection {
         eventCenter.attachDOMEvent(domNode, 'mousedown', this._onMouseDown);
     }
 
+    private _activeCellAnchor(table: Table): Nullable<ICellPosition> {
+        if (this.hasSelection && this._table === table && this._anchor)
+            return this._anchor;
+        const activeBlock = this._muya.editor.activeContentBlock
+            ?? this._muya.editor.selection.getTextSelection()?.anchor.block;
+        const cellBlock = activeBlock?.closestBlock('table.cell') as TableBodyCell | null;
+        if (!cellBlock || cellBlock.table !== table)
+            return null;
+        return {
+            cell: cellBlock,
+            row: cellBlock.rowOffset,
+            column: cellBlock.columnOffset,
+        };
+    }
+
     private _onMouseDown = (event: Event): void => {
         if (!isMouseEvent(event))
             return;
@@ -186,10 +274,26 @@ class TableRectSelection {
             return;
         }
 
+        const position = this._cellPositionFromEvent(event);
+        if (event.button === 0 && event.shiftKey && position) {
+            const anchor = this._activeCellAnchor(position.cell.table);
+            if (anchor && anchor.cell !== position.cell) {
+                event.preventDefault();
+                this._detachDragEvents();
+                this._table = position.cell.table;
+                this._anchor = anchor;
+                this._focus = position;
+                this._isSelecting = true;
+                this._freezeNativeSelection();
+                this._renderHighlight();
+                this._muya.editor.selection.flush();
+                return;
+            }
+        }
+
         // A fresh interaction exits the frozen rectangle so caret editing can resume.
         this.clear();
 
-        const position = this._cellPositionFromEvent(event);
         if (position == null)
             return;
 

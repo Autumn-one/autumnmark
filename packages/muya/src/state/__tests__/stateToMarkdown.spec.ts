@@ -130,7 +130,7 @@ describe('serializeTable — column alignment', () => {
     it('renders the delimiter row from per-column align', () => {
         const state = table([
             row([cell('a', 'left'), cell('b', 'center'), cell('c', 'right')]),
-            row([cell('1'), cell('2'), cell('3')]),
+            row([cell('1', 'left'), cell('2', 'center'), cell('3', 'right')]),
         ]);
 
         const md = new ExportMarkdown().generate([state]);
@@ -141,17 +141,18 @@ describe('serializeTable — column alignment', () => {
         expect(delimiterRow).toContain('---:');
     });
 
-    it('the header row drives the delimiter, not body rows', () => {
+    it('the header row drives the delimiter while differing body cells serialize as cell-aligns', () => {
         const state = table([
             row([cell('a', 'center'), cell('b', 'none')]),
             row([cell('1', 'right'), cell('2', 'left')]),
         ]);
 
         const md = new ExportMarkdown().generate([state]);
-        const delimiterRow = md.split('\n')[1];
+        const lines = md.split('\n');
 
-        expect(delimiterRow).toContain(':---:');
-        expect(delimiterRow).toBe('|:---:| --- |');
+        expect(lines[0]).toBe('<!-- table-layout: cell-aligns="r2c1:right,r2c2:left" -->');
+        expect(lines[3]).toContain(':---:');
+        expect(lines[3]).toBe('|:---:| --- |');
     });
 
     it('round-trips a left/center/right table to a byte-stable delimiter row', () => {

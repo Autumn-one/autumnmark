@@ -1,6 +1,7 @@
 <template>
   <article
     class="update-ad"
+    :class="{ 'update-ad--embedded': embedded }"
     :aria-label="t('updates.advertisement')"
     @click="openLink"
     @auxclick="openLink"
@@ -14,14 +15,14 @@
     <!-- eslint-disable vue/no-v-html -- renderAdvertisement removes raw HTML and only embeds cached raster images. -->
     <div
       v-if="ad.body"
-      v-show="expanded"
+      v-show="!collapsible || expanded"
       class="ad-body"
       tabindex="0"
       v-html="ad.body"
     />
     <!-- eslint-enable vue/no-v-html -->
     <div
-      v-if="ad.link || ad.body"
+      v-if="ad.link || (collapsible && ad.body)"
       class="ad-actions"
     >
       <a
@@ -33,7 +34,7 @@
         <el-icon><TopRight /></el-icon>
       </a>
       <button
-        v-if="ad.body"
+        v-if="collapsible && ad.body"
         type="button"
         :aria-expanded="expanded"
         @click="expanded = !expanded"
@@ -51,7 +52,14 @@ import { useI18n } from 'vue-i18n'
 import { ArrowDown, ArrowUp, TopRight } from '@element-plus/icons-vue'
 import { webLink, type AdvertisementView } from '@/util/updateAdvertisement'
 
-defineProps<{ ad: AdvertisementView }>()
+withDefaults(defineProps<{
+  ad: AdvertisementView
+  embedded?: boolean
+  collapsible?: boolean
+}>(), {
+  embedded: false,
+  collapsible: true
+})
 const { t } = useI18n()
 const expanded = ref(true)
 
@@ -78,6 +86,18 @@ function openLink(event: MouseEvent): void {
   color: var(--editorColor80);
   overflow-wrap: anywhere;
   text-autospace: normal;
+}
+
+.update-ad--embedded {
+  margin-top: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.update-ad--embedded .ad-actions {
+  margin-top: auto;
+  padding-top: 10px;
 }
 
 .ad-heading, .ad-actions, .ad-actions a, .ad-actions button {

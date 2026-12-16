@@ -247,7 +247,8 @@
       "closeWindow": "창 닫기",
       "quit": "종료",
       "preferences": "환경설정",
-      "addFolder": "Add Folder…"
+      "addFolder": "Add Folder…",
+      "exportPptx": "PPTX로 내보내기"
     },
     "edit": {
       "edit": "편집",
@@ -407,6 +408,11 @@
   "contextMenu": {
     "mergeCells": "셀 병합",
     "splitCells": "셀 병합 해제",
+    "cellAlignment": "셀 정렬",
+    "alignLeft": "왼쪽 정렬",
+    "alignCenter": "가운데 정렬",
+    "alignRight": "오른쪽 정렬",
+    "followColumnAlignment": "열 정렬 따르기",
     "copyFilePath": "파일 경로 복사",
     "copyFolderPath": "상위 폴더 경로 복사",
     "cut": "잘라내기",
@@ -657,6 +663,31 @@
         "default": "GitHub (기본값)",
         "editor": "현재 편집기 테마",
         "liber": "Liber"
+      }
+    },
+    "pptx": {
+      "slideTab": "슬라이드",
+      "presentationTitle": "프레젠테이션 제목",
+      "aspectRatio": "슬라이드 화면 비율:",
+      "headingLevel": "제목 기준 슬라이드 분할:",
+      "showSlideNumbers": "슬라이드 번호 표시",
+      "includeFrontMatterCover": "Front Matter를 표지 슬라이드로 사용",
+      "themeDescription": "생성할 PowerPoint 슬라이드의 테마를 선택합니다.",
+      "aspectRatios": {
+        "widescreen16x9": "와이드스크린 (16:9)",
+        "widescreen16x10": "와이드스크린 (16:10)",
+        "standard4x3": "표준 (4:3)"
+      },
+      "headingLevels": {
+        "h1": "H1 (각 최상위 제목마다 슬라이드)",
+        "h2": "H1 + H2 (H1 섹션, H2 슬라이드)",
+        "h3": "H1–H3 (H1/H2 섹션, H3 슬라이드)"
+      },
+      "themes": {
+        "light": "클린 라이트",
+        "dark": "모던 다크",
+        "academic": "아카데믹",
+        "ocean": "오션 블루"
       }
     }
   },
@@ -1232,7 +1263,8 @@
       "exportFilePdf": "PDF로 내보내기",
       "zoom": "확대/축소",
       "checkUpdate": "업데이트 확인",
-      "addFolder": "Add Folder…"
+      "addFolder": "Add Folder…",
+      "exportFilePptx": "PPTX로 내보내기"
     },
     "edit": {
       "undo": "실행 취소",
@@ -1532,8 +1564,8 @@
     "pasteFailed": "이미지 {total}개 중 {failed}개는 원본 링크를 유지했습니다",
     "preview": "이미지 미리보기",
     "source": "내장 소스",
-      "loadingSource": "이미지 소스를 불러오는 중…",
-      "partialSource": "{format} 소스의 앞부분만 표시됩니다. 복사를 누르면 전체 소스가 복사됩니다.",
+    "loadingSource": "이미지 소스를 불러오는 중…",
+    "partialSource": "{format} 소스의 앞부분만 표시됩니다. 복사를 누르면 전체 소스가 복사됩니다.",
     "replace": "이미지 교체",
     "copyAs": "다른 형식으로 복사",
     "jpeg": "JPEG 이미지",
@@ -1598,6 +1630,10 @@
     "advertisement": "광고",
     "collapseAd": "접기",
     "expandAd": "펼치기",
+    "featuredTab": "추천",
+    "releaseNotesTab": "업데이트 내용",
+    "releaseNotesTitle": "{version} 업데이트 내용",
+    "fullChangelog": "전체 변경 로그",
     "automatic": "자동 업데이트",
     "automaticOn": "백그라운드에서 업데이트를 확인하고 다운로드합니다. 설치 전에 확인을 요청합니다.",
     "automaticOff": "여기 또는 도움말 메뉴에서 수동으로 업데이트를 확인할 수 있습니다.",

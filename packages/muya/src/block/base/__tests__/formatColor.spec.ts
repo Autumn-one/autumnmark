@@ -199,4 +199,66 @@ describe('format.setInlineStyle()', () => {
         content.setInlineStyle('font-family', 'serif', tag.length, tag.length + 2);
         expect(content.text).toBe(`${tag}<span style="font-family:serif">no</span>tes</span>`);
     });
+
+    it('wraps inline code when selecting its content and updates or clears its styles cleanly', () => {
+        const content = selectInFirstBlock(bootMuya('Use `myCode` here'), 0, 1);
+        const start = content.text.indexOf('myCode');
+        const setCursor = vi.spyOn(content, 'setCursor');
+
+        content.setInlineStyle('font-family', 'serif', start, start + 'myCode'.length);
+        expect(content.text).toBe('Use <span style="font-family:serif">`myCode`</span> here');
+        const [styledStart, styledEnd] = setCursor.mock.calls.at(-1)! as [number, number];
+        expect(content.text.slice(styledStart, styledEnd)).toBe('myCode');
+        expect(content.inlineStylesInRange(styledStart, styledEnd)['font-family']).toBe('serif');
+
+        content.setInlineStyle('font-size', '20px', styledStart, styledEnd);
+        expect(content.text).toBe('Use <span style="font-size:20px;font-family:serif">`myCode`</span> here');
+
+        const [sizedStart, sizedEnd] = setCursor.mock.calls.at(-1)! as [number, number];
+        content.setInlineStyle('font-family', null, sizedStart, sizedEnd);
+        expect(content.text).toBe('Use <span style="font-size:20px">`myCode`</span> here');
+
+        const [clearedStart, clearedEnd] = setCursor.mock.calls.at(-1)! as [number, number];
+        content.setInlineStyle('font-size', null, clearedStart, clearedEnd);
+        expect(content.text).toBe('Use `myCode` here');
+    });
+
+    it('keeps a single span across surrounding prose and inline code and splits cleanly when clearing only the code', () => {
+        const source = 'Before `code` after';
+        const content = selectInFirstBlock(bootMuya(source), 0, 1);
+        content.setInlineStyle('font-family', 'serif', 0, source.length);
+        expect(content.text).toBe('<span style="font-family:serif">Before `code` after</span>');
+
+        const codeStart = content.text.indexOf('code');
+        content.setInlineStyle('font-family', null, codeStart, codeStart + 4);
+        expect(content.text).toBe(
+            '<span style="font-family:serif">Before </span>`code`<span style="font-family:serif"> after</span>',
+        );
+    });
+
+    it('wraps an inline code span on a partial inner selection and ignores selections touching only its opening backtick', () => {
+        const source = 'abc`hello world`def';
+        const content = selectInFirstBlock(bootMuya(source), 0, 1);
+        content.setInlineStyle('font-family', 'serif', 0, 4);
+        expect(content.text).toBe('<span style="font-family:serif">abc</span>`hello world`def');
+        expect(content.inlineStylesInRange(0, content.text.indexOf('`') + 1)['font-family']).toBe('serif');
+
+        const wordStart = content.text.indexOf('hello');
+        content.setInlineStyle('font-family', 'monospace', wordStart, wordStart + 5);
+        expect(content.text).toBe(
+            '<span style="font-family:serif">abc</span><span style="font-family:monospace">`hello world`</span>def',
+        );
+    });
+
+    it('styles inline code nested inside emphasis without breaking emphasis markers', () => {
+        const source = '**`code`**';
+        const content = selectInFirstBlock(bootMuya(source), 0, 1);
+        const start = source.indexOf('code');
+        content.setInlineStyle('font-family', 'serif', start, start + 4);
+        expect(content.text).toBe('**<span style="font-family:serif">`code`</span>**');
+
+        const styledStart = content.text.indexOf('code');
+        content.setInlineStyle('font-family', null, styledStart, styledStart + 4);
+        expect(content.text).toBe('**`code`**');
+    });
 });

@@ -247,7 +247,8 @@
       "closeWindow": "Pencereyi Kapat",
       "quit": "Çıkış",
       "preferences": "Tercihler",
-      "addFolder": "Add Folder…"
+      "addFolder": "Add Folder…",
+      "exportPptx": "PPTX Olarak Dışa Aktar"
     },
     "edit": {
       "edit": "Düzen",
@@ -407,6 +408,11 @@
   "contextMenu": {
     "mergeCells": "Hücreleri birleştir",
     "splitCells": "Hücreleri böl",
+    "cellAlignment": "Hücre Hizalama",
+    "alignLeft": "Sola Hizala",
+    "alignCenter": "Ortala",
+    "alignRight": "Sağa Hizala",
+    "followColumnAlignment": "Sütun Hizalamasını İzle",
     "copyFilePath": "Dosya yolunu kopyala",
     "copyFolderPath": "Üst klasörün yolunu kopyala",
     "cut": "Kes",
@@ -657,6 +663,31 @@
         "default": "GitHub (Varsayılan)",
         "editor": "Geçerli düzenleyici teması",
         "liber": "Liber"
+      }
+    },
+    "pptx": {
+      "slideTab": "Slayt",
+      "presentationTitle": "Sunum başlığı",
+      "aspectRatio": "Slayt en-boy oranı:",
+      "headingLevel": "Başlığa göre slayt bölme:",
+      "showSlideNumbers": "Slayt numaralarını göster",
+      "includeFrontMatterCover": "Front Matter bilgisini kapak slaytı olarak kullan",
+      "themeDescription": "Oluşturulan PowerPoint slaytları için bir tema seçin.",
+      "aspectRatios": {
+        "widescreen16x9": "Geniş ekran (16:9)",
+        "widescreen16x10": "Geniş ekran (16:10)",
+        "standard4x3": "Standart (4:3)"
+      },
+      "headingLevels": {
+        "h1": "H1 (her ana başlık bir slayt)",
+        "h2": "H1 + H2 (H1 bölüm, H2 slayt)",
+        "h3": "H1–H3 (H1/H2 bölüm, H3 slayt)"
+      },
+      "themes": {
+        "light": "Sade Açık",
+        "dark": "Modern Koyu",
+        "academic": "Akademik",
+        "ocean": "Okyanus Mavisi"
       }
     }
   },
@@ -1232,7 +1263,8 @@
       "exportFilePdf": "PDF Olarak Dışa Aktar",
       "zoom": "Yakınlaştırma",
       "checkUpdate": "Güncellemeleri Denetle",
-      "addFolder": "Add Folder…"
+      "addFolder": "Add Folder…",
+      "exportFilePptx": "PPTX Olarak Dışa Aktar"
     },
     "edit": {
       "undo": "Geri Al",
@@ -1532,8 +1564,8 @@
     "pasteFailed": "{total} görselden {failed} tanesi için özgün bağlantılar korundu",
     "preview": "Görüntü önizlemesi",
     "source": "Gömülü kaynak",
-      "loadingSource": "Görsel kaynağı yükleniyor…",
-      "partialSource": "{format} kaynağının yalnızca başı gösteriliyor. Tamamını kopyalamak için Kopyala’yı seçin.",
+    "loadingSource": "Görsel kaynağı yükleniyor…",
+    "partialSource": "{format} kaynağının yalnızca başı gösteriliyor. Tamamını kopyalamak için Kopyala’yı seçin.",
     "replace": "Görüntüyü değiştir",
     "copyAs": "Farklı kopyala",
     "jpeg": "JPEG görüntüsü",
@@ -1598,6 +1630,10 @@
     "advertisement": "Reklam",
     "collapseAd": "Daralt",
     "expandAd": "Genişlet",
+    "featuredTab": "Öne Çıkanlar",
+    "releaseNotesTab": "Yenilikler",
+    "releaseNotesTitle": "{version} Yenilikleri",
+    "fullChangelog": "Tüm değişiklikler",
     "automatic": "Otomatik güncellemeler",
     "automaticOn": "Güncellemeleri arka planda denetler ve indirir. Kurulumdan önce onay istenir.",
     "automaticOff": "Güncellemeleri burada veya Yardım menüsünden elle denetleyebilirsiniz.",

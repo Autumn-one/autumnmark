@@ -19,6 +19,7 @@ import { parseFenceLine } from '../utils/fenceLine';
 import { toListDelimiter } from '../utils/listMarker';
 import logger from '../utils/logger';
 import { lexBlock } from '../utils/marked/lexBlock';
+import { normalizeTableAlign, normalizeTableColAligns } from '../utils/tableCellAligns';
 import { projectMarkdownMedia } from './mediaProjection';
 
 const debug = logger('import markdown: ');
@@ -533,6 +534,7 @@ export class MarkdownToState {
     private _buildTableState(token: Extract<TBlockToken, { type: 'table' }>): ITableState {
         const { header, align, rows } = token;
         const { merges } = token as ILayoutTable;
+        const colAligns = align.map(value => normalizeTableAlign(value));
         const tableState: ITableState = {
             name: 'table',
             children: [],
@@ -551,11 +553,15 @@ export class MarkdownToState {
                 ...(minHeight && { minHeight }),
                 children: row.map((cell: ISizedTableCell, i) => ({
                     name: 'table.cell',
-                    meta: { align: align[i] || 'none', ...(cell.width && { width: cell.width }) },
+                    meta: { align: cell.cellAlign ?? colAligns[i], ...(cell.width && { width: cell.width }) },
                     text: cell.text,
                 })),
             });
         }
+
+        const normalizedColAligns = normalizeTableColAligns({ ...tableState, colAligns });
+        if (normalizedColAligns)
+            tableState.colAligns = normalizedColAligns;
 
         return tableState;
     }

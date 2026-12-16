@@ -247,7 +247,8 @@
       "closeWindow": "Chiudi finestra",
       "quit": "Esci",
       "preferences": "Preferenze",
-      "addFolder": "Aggiungi cartella…"
+      "addFolder": "Aggiungi cartella…",
+      "exportPptx": "Esporta come PPTX"
     },
     "edit": {
       "edit": "Modifica",
@@ -407,6 +408,11 @@
   "contextMenu": {
     "mergeCells": "Unisci celle",
     "splitCells": "Dividi celle",
+    "cellAlignment": "Allineamento cella",
+    "alignLeft": "Allinea a sinistra",
+    "alignCenter": "Centra",
+    "alignRight": "Allinea a destra",
+    "followColumnAlignment": "Segui allineamento colonna",
     "copyFilePath": "Copia il percorso del file",
     "copyFolderPath": "Copia il percorso della cartella che lo contiene",
     "cut": "Taglia",
@@ -657,6 +663,31 @@
         "default": "GitHub (predefinito)",
         "editor": "Tema attuale dell’editor",
         "liber": "Liber"
+      }
+    },
+    "pptx": {
+      "slideTab": "Diapositiva",
+      "presentationTitle": "Titolo della presentazione",
+      "aspectRatio": "Proporzioni diapositiva:",
+      "headingLevel": "Dividi diapositive per intestazione:",
+      "showSlideNumbers": "Mostra numeri di diapositiva",
+      "includeFrontMatterCover": "Usa Front Matter come copertina",
+      "themeDescription": "Scegli un tema visivo per le diapositive PowerPoint.",
+      "aspectRatios": {
+        "widescreen16x9": "Widescreen (16:9)",
+        "widescreen16x10": "Widescreen (16:10)",
+        "standard4x3": "Standard (4:3)"
+      },
+      "headingLevels": {
+        "h1": "H1 (ogni intestazione principale è una diapositiva)",
+        "h2": "H1 + H2 (H1 sezione, H2 diapositiva)",
+        "h3": "H1–H3 (H1/H2 sezione, H3 diapositiva)"
+      },
+      "themes": {
+        "light": "Chiaro pulito",
+        "dark": "Scuro moderno",
+        "academic": "Accademico",
+        "ocean": "Blu oceano"
       }
     }
   },
@@ -1232,7 +1263,8 @@
       "exportFilePdf": "Esporta come PDF",
       "zoom": "Zoom",
       "checkUpdate": "Controllo degli aggiornamenti",
-      "addFolder": "Aggiungi cartella…"
+      "addFolder": "Aggiungi cartella…",
+      "exportFilePptx": "Esporta come PPTX"
     },
     "edit": {
       "undo": "Annulla",
@@ -1532,8 +1564,8 @@
     "pasteFailed": "Link originali mantenuti per {failed} immagini su {total}",
     "preview": "Anteprima immagine",
     "source": "Sorgente incorporato",
-      "loadingSource": "Caricamento del sorgente dell’immagine…",
-      "partialSource": "È visibile solo l’inizio del sorgente {format}. Seleziona Copia per copiare tutto il sorgente.",
+    "loadingSource": "Caricamento del sorgente dell’immagine…",
+    "partialSource": "È visibile solo l’inizio del sorgente {format}. Seleziona Copia per copiare tutto il sorgente.",
     "replace": "Sostituisci immagine",
     "copyAs": "Copia come",
     "jpeg": "Immagine JPEG",
@@ -1598,6 +1630,10 @@
     "advertisement": "Pubblicità",
     "collapseAd": "Comprimi",
     "expandAd": "Espandi",
+    "featuredTab": "In evidenza",
+    "releaseNotesTab": "Novità",
+    "releaseNotesTitle": "Novità in {version}",
+    "fullChangelog": "Registro completo",
     "automatic": "Aggiornamenti automatici",
     "automaticOn": "Cerca e scarica gli aggiornamenti in background. Prima dell’installazione verrà chiesta una conferma.",
     "automaticOff": "Puoi cercare aggiornamenti qui o dal menu Aiuto.",

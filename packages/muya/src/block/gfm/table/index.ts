@@ -1,6 +1,6 @@
 import type { Muya } from '../../../muya';
 import type { ITableSelectionRange, TSelectionState } from '../../../selection/types';
-import type { ITableRowState, ITableState, TTableColumnWidth } from '../../../state/types';
+import type { ITableRowState, ITableState, TTableAlign, TTableColumnWidth } from '../../../state/types';
 import type { Nullable } from '../../../types';
 import type Content from '../../base/content';
 import type TableCellContent from '../../content/tableCell';
@@ -8,14 +8,13 @@ import type { TBlockPath } from '../../types';
 import type TableBodyCell from './cell';
 import type TableRow from './row';
 import type TableInner from './table';
-import diff from 'fast-diff';
 import { fromEvent } from 'rxjs';
 import { SelectionType } from '../../../selection/types';
 import { asDoc } from '../../../state';
 import { ChangeSource } from '../../../types';
-import { diffToTextOp } from '../../../utils';
 import logger from '../../../utils/logger';
-import { containsCell, intersects, moveMerges, resizeMerges, validMerge } from '../../../utils/tableMerges';
+import { getTableColumnAligns, normalizeTableAlign, normalizeTableColAligns } from '../../../utils/tableCellAligns';
+import { containsCell, intersects, moveMerges, resizeMerges, selectionRange, validMerge } from '../../../utils/tableMerges';
 import { LinkedList } from '../../base/linkedList/linkedList';
 import Parent from '../../base/parent';
 import { ScrollPage } from '../../scrollPage';
@@ -29,6 +28,8 @@ class Table extends Parent {
 
     merges?: ITableSelectionRange[];
 
+    colAligns?: TTableAlign[];
+
     static override blockName = 'table';
 
     static create(muya: Muya, state: ITableState) {
@@ -37,6 +38,7 @@ class Table extends Parent {
         table.append(ScrollPage.loadBlock('table.inner').create(muya, state));
 
         table.merges = state.merges;
+        table.colAligns = state.colAligns ? [...state.colAligns] : undefined;
         return table;
     }
 
@@ -173,9 +175,11 @@ class Table extends Parent {
     // History must restore the grid and spans together. Replaying a row or cell separately
     // would apply its span to the wrong position until that cell was restored.
     private _resizeMerges(before: ITableState, axis: 'row' | 'column', index: number, delta: 1 | -1) {
-        const next = resizeMerges(before.merges!, axis, index, delta);
-        this.merges = next.length ? next : undefined;
-        (this.firstChild as TableInner).renderMerges(next);
+        if (before.merges) {
+            const next = resizeMerges(before.merges, axis, index, delta);
+            this.merges = next.length ? next : undefined;
+            (this.firstChild as TableInner).renderMerges(next);
+        }
         this.transactions.replaceOperation(this.path, asDoc(before), asDoc(this.getState()));
     }
 
@@ -225,10 +229,19 @@ class Table extends Parent {
             const [item] = items.splice(from, 1);
             items.splice(to, 0, item);
         }
-        if (axis === 'row')
+        if (axis === 'row') {
             moveItem(state.children);
-        else
+        }
+        else {
             state.children.forEach(row => moveItem(row.children));
+            if (state.colAligns)
+                moveItem(state.colAligns);
+        }
+        const normalizedColAligns = normalizeTableColAligns(state);
+        if (normalizedColAligns)
+            state.colAligns = normalizedColAligns;
+        else
+            delete state.colAligns;
         const selection = selectionAfterTableMove(this.muya.getSelectionState(), this.path, axis, from, to);
         this._replaceTable(state, selection);
     }
@@ -249,6 +262,7 @@ class Table extends Parent {
         const before = this.getState();
         const source = before.merges ? ChangeSource.Api : ChangeSource.User;
         const firstRowState = before.children[0];
+        const colAligns = getTableColumnAligns(before);
         const currentRow
             = offset > 0
                 ? (this.firstChild as TableInner).find(offset - 1)
@@ -257,9 +271,10 @@ class Table extends Parent {
             name: 'table.row',
             // eslint-disable-next-line unicorn/no-new-array
             children: [...new Array(columnCount)].map((_, i) => {
+                const { width } = firstRowState.children[i].meta;
                 return {
                     name: 'table.cell',
-                    meta: { ...firstRowState.children[i].meta },
+                    meta: { align: colAligns[i] ?? 'none', ...(width && { width }) },
                     text: '',
                 };
             }),
@@ -283,7 +298,8 @@ class Table extends Parent {
 
     insertColumn(offset: number, align = 'none') {
         const tableInner = this.firstChild as TableInner;
-        const before = this.merges ? this.getState() : undefined;
+        const atomic = Boolean(this.merges || this.colAligns);
+        const before = atomic ? this.getState() : undefined;
         if (before)
             this.transactions.captureSelection();
         let firstCellInNewColumn: Nullable<TableBodyCell> = null;
@@ -302,8 +318,16 @@ class Table extends Parent {
                 firstCellInNewColumn = cell;
         });
 
+        if (this.colAligns) {
+            const nextColAligns = [...this.colAligns];
+            nextColAligns.splice(offset, 0, normalizeTableAlign(align));
+            this.colAligns = nextColAligns;
+        }
+
         if (before) {
             this._resizeMerges(before, 'column', offset, 1);
+            if (!before.merges)
+                tableInner.updateMinWidth();
             return this.visibleCellAt(0, offset)!.firstChild as TableCellContent;
         }
         tableInner.updateMinWidth();
@@ -322,7 +346,8 @@ class Table extends Parent {
         const outsideContent
             = this.nextContentInContext() ?? this.previousContentInContext();
 
-        const before = this.merges ? this.getState() : undefined;
+        const atomic = Boolean(this.merges || this.colAligns);
+        const before = atomic ? this.getState() : undefined;
         if (before)
             this.transactions.captureSelection();
         row.remove(before ? ChangeSource.Api : ChangeSource.User);
@@ -331,6 +356,9 @@ class Table extends Parent {
             this.remove();
             return outsideContent ?? null;
         }
+
+        if (this.colAligns)
+            this.colAligns = normalizeTableColAligns(this.getState());
 
         if (before) {
             this._resizeMerges(before, 'row', offset, -1);
@@ -361,7 +389,8 @@ class Table extends Parent {
             = (targetCellInFirstRow?.next as TableBodyCell | null)
                 ?? (targetCellInFirstRow?.prev as TableBodyCell | null);
 
-        const before = this.merges ? this.getState() : undefined;
+        const atomic = Boolean(this.merges || this.colAligns);
+        const before = atomic ? this.getState() : undefined;
         if (before)
             this.transactions.captureSelection();
         table.forEach((row) => {
@@ -370,34 +399,171 @@ class Table extends Parent {
                 cell.remove(before ? ChangeSource.Api : ChangeSource.User);
         });
 
+        if (this.colAligns) {
+            const nextColAligns = [...this.colAligns];
+            nextColAligns.splice(offset, 1);
+            this.colAligns = nextColAligns;
+            this.colAligns = normalizeTableColAligns(this.getState());
+        }
+
         if (before) {
             this._resizeMerges(before, 'column', offset, -1);
+            if (!before.merges)
+                table.updateMinWidth();
             return this.visibleCellAt(0, Math.min(offset, this.columnCount - 1))!.firstChild as TableCellContent;
         }
         table.updateMinWidth();
         return (neighbourCell?.firstChild as TableCellContent | undefined) ?? null;
     }
 
-    alignColumn(offset: number, value: string) {
+    columnAlign(column: number): TTableAlign {
+        if (this.colAligns && column >= 0 && column < this.colAligns.length)
+            return normalizeTableAlign(this.colAligns[column]);
+        return normalizeTableAlign(this.cellAt(0, column)?.align);
+    }
+
+    columnAlignmentState(column: number): { align: TTableAlign | 'mixed'; defaultAlign: TTableAlign; hasOverrides: boolean } {
+        const defaultAlign = this.columnAlign(column);
+        let unified: TTableAlign | null = null;
+        let mixed = false;
+        let hasOverrides = false;
+
+        for (let r = 0; r < this.rowCount; r++) {
+            const visible = this.visibleCellAt(r, column);
+            if (!visible || visible.rowOffset !== r || visible.columnOffset !== column)
+                continue;
+            const align = normalizeTableAlign(visible.align);
+            if (align !== defaultAlign)
+                hasOverrides = true;
+            if (unified === null)
+                unified = align;
+            else if (unified !== align)
+                mixed = true;
+        }
+
+        return {
+            align: mixed ? 'mixed' : (unified ?? defaultAlign),
+            defaultAlign,
+            hasOverrides,
+        };
+    }
+
+    cellsInRange(range: ITableSelectionRange): TableBodyCell[] {
+        const normalized = selectionRange(
+            { row: Math.max(0, Math.min(this.rowCount - 1, range.startRow)), column: Math.max(0, Math.min(this.columnCount - 1, range.startColumn)) },
+            { row: Math.max(0, Math.min(this.rowCount - 1, range.endRow)), column: Math.max(0, Math.min(this.columnCount - 1, range.endColumn)) },
+            this.merges,
+        );
+        const cells: TableBodyCell[] = [];
+        const seen = new Set<TableBodyCell>();
+        for (let r = normalized.startRow; r <= normalized.endRow; r++) {
+            for (let c = normalized.startColumn; c <= normalized.endColumn; c++) {
+                const cell = this.visibleCellAt(r, c);
+                if (cell && !seen.has(cell)) {
+                    seen.add(cell);
+                    cells.push(cell);
+                }
+            }
+        }
+        return cells;
+    }
+
+    cellsAlignmentState(range: ITableSelectionRange): { align: TTableAlign | 'mixed'; hasOverrides: boolean } {
+        const cells = this.cellsInRange(range);
+        if (!cells.length)
+            return { align: 'none', hasOverrides: false };
+        let unified: TTableAlign | null = null;
+        let mixed = false;
+        let hasOverrides = false;
+        for (const cell of cells) {
+            const align = normalizeTableAlign(cell.align);
+            if (align !== this.columnAlign(cell.columnOffset))
+                hasOverrides = true;
+            if (unified === null)
+                unified = align;
+            else if (unified !== align)
+                mixed = true;
+        }
+        return {
+            align: mixed ? 'mixed' : (unified ?? 'none'),
+            hasOverrides,
+        };
+    }
+
+    alignCells(range: ITableSelectionRange, value: TTableAlign, { toggle = true } = {}) {
+        if (!this.muya.canMutate || !this.muya.isBlockInDocument(this))
+            return;
+        const cells = this.cellsInRange(range);
+        if (!cells.length)
+            return;
+        const requested = normalizeTableAlign(value);
+        const { align: currentAlign } = this.cellsAlignmentState(range);
+        const target: TTableAlign = toggle && requested !== 'none' && currentAlign === requested ? 'none' : requested;
+
+        const before = this.getState();
+        const colAligns = getTableColumnAligns(before);
+        let changed = false;
+        for (const cell of cells) {
+            if (normalizeTableAlign(cell.align) !== target) {
+                cell.align = target;
+                changed = true;
+            }
+        }
+        if (!changed)
+            return;
+
+        this.colAligns = normalizeTableColAligns({ ...this.getState(), colAligns });
+        this.transactions.replaceOperation(this.path, asDoc(before), asDoc(this.getState()));
+    }
+
+    resetCellsAlign(range: ITableSelectionRange) {
+        if (!this.muya.canMutate || !this.muya.isBlockInDocument(this))
+            return;
+        const cells = this.cellsInRange(range);
+        if (!cells.length)
+            return;
+        const before = this.getState();
+        const colAligns = getTableColumnAligns(before);
+        let changed = false;
+        for (const cell of cells) {
+            const colDefault = colAligns[cell.columnOffset] ?? 'none';
+            if (normalizeTableAlign(cell.align) !== colDefault) {
+                cell.align = colDefault;
+                changed = true;
+            }
+        }
+        if (!changed)
+            return;
+
+        this.colAligns = normalizeTableColAligns({ ...this.getState(), colAligns });
+        this.transactions.replaceOperation(this.path, asDoc(before), asDoc(this.getState()));
+    }
+
+    alignColumn(offset: number, value: string, { toggle = true } = {}) {
+        if (!this.muya.canMutate || !this.muya.isBlockInDocument(this))
+            return;
         const { columnCount } = this;
         if (offset < 0 || offset >= columnCount) {
             debug.warn(`Column at ${offset} is not existed.`);
             return;
         }
 
+        const before = this.getState();
+        const colAligns = getTableColumnAligns(before);
+        const requested = normalizeTableAlign(value);
+        const { align: currentAlign } = this.columnAlignmentState(offset);
+        const nextAlign: TTableAlign = toggle && currentAlign === requested ? 'none' : requested;
+
         const table = this.firstChild as TableInner;
         table.forEach((row) => {
-            const cell = (row as TableRow).find(offset) as TableBodyCell;
-            if (cell) {
-                const { align: oldValue } = cell;
-                cell.align = oldValue === value ? 'none' : value;
-                const diffs = diff(oldValue, cell.align);
-                const { path } = cell;
-                path.push('meta', 'align');
-
-                this.transactions.editOperation(path, diffToTextOp(diffs));
-            }
+            const cell = (row as TableRow).find(offset) as TableBodyCell | null;
+            if (cell)
+                cell.align = nextAlign;
         });
+
+        colAligns[offset] = nextAlign;
+        this.colAligns = normalizeTableColAligns({ ...this.getState(), colAligns });
+        this.transactions.replaceOperation(this.path, asDoc(before), asDoc(this.getState()));
     }
 
     // Zero-based row/column lookup; return null outside the table.
@@ -449,13 +615,23 @@ class Table extends Parent {
             startColumn: range.startColumn - minColumn,
             endColumn: range.endColumn - minColumn,
         }));
-        return { name: 'table', children, ...(merges?.length && { merges }) };
+        const subTable: ITableState = { name: 'table', children, ...(merges?.length && { merges }) };
+        const slicedColAligns = getTableColumnAligns(this.getState()).slice(minColumn, maxColumn + 1);
+        const normalizedColAligns = normalizeTableColAligns({ ...subTable, colAligns: slicedColAligns });
+        if (normalizedColAligns)
+            subTable.colAligns = normalizedColAligns;
+        return subTable;
     }
 
     override getState(): ITableState {
         const state = (this.firstChild as TableInner).getState();
         if (this.merges)
             state.merges = this.merges.map(range => ({ ...range }));
+        const colAligns = this.colAligns
+            ? normalizeTableColAligns({ ...state, colAligns: this.colAligns })
+            : normalizeTableColAligns(state);
+        if (colAligns)
+            state.colAligns = colAligns;
         return state;
     }
 }

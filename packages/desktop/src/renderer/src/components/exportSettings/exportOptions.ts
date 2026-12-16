@@ -77,6 +77,55 @@ export const getExportThemeList = (type?: string): PrefSelectOption<string>[] =>
   }
 ]
 
+export const getPptxAspectRatioList = (): PrefSelectOption<string>[] => [
+  {
+    label: t('exportSettings.pptx.aspectRatios.widescreen16x9'),
+    value: '16x9'
+  },
+  {
+    label: t('exportSettings.pptx.aspectRatios.widescreen16x10'),
+    value: '16x10'
+  },
+  {
+    label: t('exportSettings.pptx.aspectRatios.standard4x3'),
+    value: '4x3'
+  }
+]
+
+export const getPptxHeadingLevelList = (): PrefSelectOption<number>[] => [
+  {
+    label: t('exportSettings.pptx.headingLevels.h1'),
+    value: 1
+  },
+  {
+    label: t('exportSettings.pptx.headingLevels.h2'),
+    value: 2
+  },
+  {
+    label: t('exportSettings.pptx.headingLevels.h3'),
+    value: 3
+  }
+]
+
+export const getPptxThemeList = (): PrefSelectOption<string>[] => [
+  {
+    label: t('exportSettings.pptx.themes.light'),
+    value: 'light'
+  },
+  {
+    label: t('exportSettings.pptx.themes.dark'),
+    value: 'dark'
+  },
+  {
+    label: t('exportSettings.pptx.themes.academic'),
+    value: 'academic'
+  },
+  {
+    label: t('exportSettings.pptx.themes.ocean'),
+    value: 'ocean'
+  }
+]
+
 // Retained for backward compatibility
 export const pageSizeList = getPageSizeList()
 export const headerFooterTypes = getHeaderFooterTypes()

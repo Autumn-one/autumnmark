@@ -81,6 +81,8 @@ import {
   TableColumnToolbar,
   TableDragBar,
   TableRowColumMenu,
+  TableSelectionToolbar,
+  type TTableAlign,
   type TSelectionState,
   type ISelectionChangePayload,
   SelectionType,
@@ -98,6 +100,13 @@ import { useViewportToc } from './viewportToc'
 import { createMuyaShortcutResolvers } from '@/util/muyaShortcuts'
 import { useCommandCenterStore } from '@/store/commandCenter'
 import { exportStyledHTML, type HeaderFooterPart } from '@/util/exportHtml'
+import { preparePptxExport } from '@/util/exportPptx'
+import type {
+  PptxAspectRatio,
+  PptxExportOptions,
+  PptxHeadingSplitLevel,
+  PptxThemeId
+} from '@shared/types/pptxExport'
 import { applyCursor, isIndexCursor } from '@/util/cursor'
 import EditorSearch from '../search/index.vue'
 import MediaViewer from '../mediaViewer/index.vue'
@@ -739,26 +748,63 @@ const showDocumentBackgroundMenu = (event: MouseEvent): void => {
     })
     return
   }
-  const cellAction = !tab.readOnly && !sourceCode.value && !largeViewport.hasRepeatedTableHeader(event.target)
-    ? muya?.editor.selection.table.cellAction(event.target) : undefined
-  if (cellAction && muya) {
+  const cellContext = !tab.readOnly && !sourceCode.value && !largeViewport.hasRepeatedTableHeader(event.target)
+    ? muya?.editor.selection.table.cellContext(event.target) : undefined
+  if (cellContext && muya) {
     event.preventDefault()
     const revision = muya.editor.jsonState.revision
     const options = editorMenuOptions()
     if (muya.editor.selection.table.hasSelection) options.selectionText = muya.getSelectedText()
-    popupContextMenu([
+    const canApplyCellEdit = () =>
+      currentFile.value?.id === tab.id && editor.value === muya && !currentFile.value.readOnly &&
+      !sourceCode.value && muya.editor.jsonState.revision === revision
+    const alignItems: Array<{ id: string; label: string; value: TTableAlign }> = [
+      { id: 'alignCellLeft', label: t('contextMenu.alignLeft'), value: 'left' },
+      { id: 'alignCellCenter', label: t('contextMenu.alignCenter'), value: 'center' },
+      { id: 'alignCellRight', label: t('contextMenu.alignRight'), value: 'right' }
+    ]
+    const menuItems = [
       { type: 'separator' },
+      cellContext.mergeAction
+        ? {
+            id: cellContext.mergeAction.type,
+            label: t(`contextMenu.${cellContext.mergeAction.type}`),
+            click: () => {
+              if (!canApplyCellEdit()) return
+              cellContext.mergeAction?.run()
+            }
+          }
+        : null,
       {
-        id: cellAction.type,
-        label: t(`contextMenu.${cellAction.type}`),
-        click: () => {
-          if (currentFile.value?.id !== tab.id || editor.value !== muya || currentFile.value.readOnly ||
-            sourceCode.value || muya.editor.jsonState.revision !== revision) return
-          cellAction.run()
-        }
+        id: 'cellAlignment',
+        label: t('contextMenu.cellAlignment'),
+        submenu: [
+          ...alignItems.map(item => ({
+            id: item.id,
+            label: item.label,
+            type: 'checkbox',
+            checked: cellContext.align === item.value,
+            click: () => {
+              if (!canApplyCellEdit()) return
+              cellContext.alignCells(item.value)
+            }
+          })),
+          { type: 'separator' },
+          {
+            id: 'followColumnAlignment',
+            label: t('contextMenu.followColumnAlignment'),
+            enabled: cellContext.hasOverrides,
+            click: () => {
+              if (!canApplyCellEdit()) return
+              cellContext.resetAlign()
+            }
+          }
+        ]
       },
+      { type: 'separator' },
       { id: 'newDrawing', label: t('drawing.insert'), click: () => bus.emit('drawing::insert', { id: tab.id, atCaret: true }) }
-    ], { x: event.clientX, y: event.clientY, editor: options })
+    ]
+    popupContextMenu(menuItems, { x: event.clientX, y: event.clientY, editor: options })
     return
   }
   const background = isDocumentBackground(event)
@@ -2065,6 +2111,12 @@ interface ExportOptions extends PdfCssOptions {
   pageSizeWidth?: number
   pageSizeHeight?: number
   isLandscape?: boolean
+  pptxAspectRatio?: PptxAspectRatio
+  pptxHeadingLevel?: PptxHeadingSplitLevel
+  pptxTheme?: PptxThemeId
+  pptxShowSlideNumbers?: boolean
+  pptxIncludeFrontMatterCover?: boolean
+  pptxTitle?: string
   [key: string]: unknown
 }
 
@@ -2073,7 +2125,7 @@ const handleExport = async (options: unknown) => {
   const opts = options as ExportOptions
   const { type, headerFooterStyled, htmlTitle, pdfTitle } = opts
 
-  if (!/^pdf|print|styledHtml$/.test(type)) {
+  if (!/^(?:pdf|print|styledHtml|pptx)$/.test(type)) {
     throw new Error(`Invalid type to export: "${type}".`)
   }
 
@@ -2211,6 +2263,42 @@ const handleExport = async (options: unknown) => {
           message: t('editor.export.errorExporting', { type: htmlTitle || 'PDF' })
         })
         handlePrintServiceClearup()
+      }
+      break
+    }
+    case 'pptx': {
+      try {
+        const pptxTheme = opts.pptxTheme ?? 'light'
+        const prepared = await preparePptxExport(
+          muya,
+          markdown,
+          currentFile.value?.pathname,
+          pptxTheme
+        )
+        const pptxOptions: PptxExportOptions = {
+          aspectRatio: opts.pptxAspectRatio ?? '16x9',
+          headingLevel: opts.pptxHeadingLevel ?? 2,
+          theme: pptxTheme,
+          showSlideNumbers: opts.pptxShowSlideNumbers ?? true,
+          includeFrontMatterCover: opts.pptxIncludeFrontMatterCover ?? true,
+          title: opts.pptxTitle || undefined,
+          fontFamily: typeof opts.fontFamily === 'string' ? opts.fontFamily : null,
+          renderedDiagrams: prepared.renderedDiagrams
+        }
+        editorStore.EXPORT({
+          type,
+          content: prepared.markdown,
+          pptxOptions
+        })
+      } catch (err) {
+        log.error('Failed to export document as PPTX:', err)
+        notice.notify({
+          title: t('editor.export.failed', { type: 'PPTX' }),
+          type: 'error',
+          message:
+            (err as { message?: string } | null | undefined)?.message ??
+            t('editor.export.errorExporting', { type: 'PPTX' })
+        })
       }
       break
     }
@@ -2828,6 +2916,7 @@ onMounted(() => {
   Muya.use(TableColumnToolbar)
   Muya.use(TableDragBar)
   Muya.use(TableRowColumMenu)
+  Muya.use(TableSelectionToolbar)
 
   deferredWysiwyg = sourceCode.value && (props.markdown?.length ?? 0) >= LARGE_TAB_MARKDOWN_CHARS
   const options: Partial<IMuyaOptions> = {

@@ -10,10 +10,41 @@
       <h3>{{ t('exportSettings.title') }}</h3>
       <el-tabs v-model="activeName">
         <el-tab-pane
-          :label="t('exportSettings.page.label')"
+          :label="isPptx ? t('exportSettings.pptx.slideTab') : t('exportSettings.page.label')"
           name="page"
         >
-          <div v-if="!isPrintable">
+          <div v-if="isPptx">
+            <text-box
+              :description="t('exportSettings.pptx.presentationTitle')"
+              :input="pptxTitle"
+              :emit-time="0"
+              :on-change="(value: unknown) => onSelectChange('pptxTitle', value)"
+            />
+            <cur-select
+              :description="t('exportSettings.pptx.aspectRatio')"
+              :value="pptxAspectRatio"
+              :options="pptxAspectRatioList"
+              :on-change="(value: unknown) => onSelectChange('pptxAspectRatio', value)"
+            />
+            <cur-select
+              :description="t('exportSettings.pptx.headingLevel')"
+              :value="pptxHeadingLevel"
+              :options="pptxHeadingLevelList"
+              :on-change="(value: unknown) => onSelectChange('pptxHeadingLevel', value)"
+            />
+            <bool
+              :description="t('exportSettings.pptx.showSlideNumbers')"
+              :bool="pptxShowSlideNumbers"
+              :on-change="(value: unknown) => onSelectChange('pptxShowSlideNumbers', value)"
+            />
+            <bool
+              :description="t('exportSettings.pptx.includeFrontMatterCover')"
+              :bool="pptxIncludeFrontMatterCover"
+              :on-change="(value: unknown) => onSelectChange('pptxIncludeFrontMatterCover', value)"
+            />
+          </div>
+
+          <div v-if="!isPrintable && !isPptx">
             <text-box
               :description="t('exportSettings.page.pageTitle')"
               :input="htmlTitle"
@@ -22,7 +53,7 @@
             />
           </div>
 
-          <div v-if="isPrintable">
+          <div v-if="isPrintable && !isPptx">
             <div v-if="exportType === 'pdf'">
               <text-box
                 :description="t('exportSettings.page.pdfTitle')"
@@ -124,52 +155,69 @@
               :value="fontFamily"
               :on-change="(value: unknown) => onSelectChange('fontFamily', value)"
             />
-            <range
-              :description="t('exportSettings.style.fontSize')"
-              :value="fontSize"
-              :min="8"
-              :max="32"
-              unit="px"
-              :step="1"
-              :on-change="(value: unknown) => onSelectChange('fontSize', value)"
-            />
-            <range
-              :description="t('exportSettings.style.lineHeight')"
-              :value="lineHeight"
-              :min="1.0"
-              :max="2.0"
-              :step="0.1"
-              :on-change="(value: unknown) => onSelectChange('lineHeight', value)"
-            />
+            <template v-if="!isPptx">
+              <range
+                :description="t('exportSettings.style.fontSize')"
+                :value="fontSize"
+                :min="8"
+                :max="32"
+                unit="px"
+                :step="1"
+                :on-change="(value: unknown) => onSelectChange('fontSize', value)"
+              />
+              <range
+                :description="t('exportSettings.style.lineHeight')"
+                :value="lineHeight"
+                :min="1.0"
+                :max="2.0"
+                :step="0.1"
+                :on-change="(value: unknown) => onSelectChange('lineHeight', value)"
+              />
+            </template>
           </div>
-          <bool
-            :description="t('exportSettings.autoNumberingHeadings')"
-            :bool="autoNumberingHeadings"
-            :on-change="(value: unknown) => onSelectChange('autoNumberingHeadings', value)"
-          />
-          <bool
-            :description="t('exportSettings.showFrontMatter')"
-            :bool="showFrontMatter"
-            :on-change="(value: unknown) => onSelectChange('showFrontMatter', value)"
-          />
+          <template v-if="!isPptx">
+            <bool
+              :description="t('exportSettings.autoNumberingHeadings')"
+              :bool="autoNumberingHeadings"
+              :on-change="(value: unknown) => onSelectChange('autoNumberingHeadings', value)"
+            />
+            <bool
+              :description="t('exportSettings.showFrontMatter')"
+              :bool="showFrontMatter"
+              :on-change="(value: unknown) => onSelectChange('showFrontMatter', value)"
+            />
+          </template>
         </el-tab-pane>
         <el-tab-pane
           :label="t('exportSettings.theme.label')"
           name="theme"
         >
-          <div class="text">
-            {{ t('exportSettings.theme.description') }}
+          <div v-if="isPptx">
+            <div class="text">
+              {{ t('exportSettings.pptx.themeDescription') }}
+            </div>
+            <cur-select
+              :description="t('exportSettings.theme.theme')"
+              :value="pptxTheme"
+              :options="pptxThemeList"
+              :on-change="(value: unknown) => onSelectChange('pptxTheme', value)"
+            />
           </div>
-          <cur-select
-            :description="t('exportSettings.theme.theme')"
-            :more="`${END_USER_DOCS_URL}/EXPORT_THEMES.md`"
-            :value="theme"
-            :options="themeList"
-            :on-change="(value: unknown) => onSelectChange('theme', value)"
-          />
+          <div v-else>
+            <div class="text">
+              {{ t('exportSettings.theme.description') }}
+            </div>
+            <cur-select
+              :description="t('exportSettings.theme.theme')"
+              :more="`${END_USER_DOCS_URL}/EXPORT_THEMES.md`"
+              :value="theme"
+              :options="themeList"
+              :on-change="(value: unknown) => onSelectChange('theme', value)"
+            />
+          </div>
         </el-tab-pane>
         <el-tab-pane
-          v-if="isPrintable"
+          v-if="isPrintable && !isPptx"
           :label="t('exportSettings.headerFooter.label')"
           name="header"
         >
@@ -257,6 +305,7 @@
         </el-tab-pane>
 
         <el-tab-pane
+          v-if="!isPptx"
           :label="t('exportSettings.toc.label')"
           name="toc"
         >
@@ -298,7 +347,14 @@ import CurSelect from '@/prefComponents/common/select/index.vue'
 import FontTextBox from '@/prefComponents/common/fontTextBox/index.vue'
 import Range from '@/prefComponents/common/range/index.vue'
 import TextBox from '@/prefComponents/common/textBox/index.vue'
-import { getPageSizeList, getHeaderFooterTypes, getExportThemeList } from './exportOptions'
+import {
+  getPageSizeList,
+  getHeaderFooterTypes,
+  getExportThemeList,
+  getPptxAspectRatioList,
+  getPptxHeadingLevelList,
+  getPptxThemeList
+} from './exportOptions'
 import type { PrefSelectOption } from '@/prefComponents/common/types'
 import { useI18n } from 'vue-i18n'
 import { END_USER_DOCS_URL } from '@shared/brand'
@@ -306,6 +362,7 @@ import { END_USER_DOCS_URL } from '@shared/brand'
 const { t } = useI18n()
 
 const exportType = ref('')
+const isPptx = computed(() => exportType.value === 'pptx')
 const themesLoaded = ref(false)
 const isPrintable = ref(true)
 const showExportSettingsDialog = ref(false)
@@ -313,6 +370,15 @@ const activeName = ref('page')
 const htmlTitle = ref('')
 // Intentionally excluded from persistableSettings so one export's PDF title does not carry over to the next document.
 const pdfTitle = ref('')
+const pptxTitle = ref('')
+const pptxAspectRatio = ref('16x9')
+const pptxHeadingLevel = ref(2)
+const pptxTheme = ref('light')
+const pptxShowSlideNumbers = ref(true)
+const pptxIncludeFrontMatterCover = ref(true)
+const pptxAspectRatioList = ref(getPptxAspectRatioList())
+const pptxHeadingLevelList = ref(getPptxHeadingLevelList())
+const pptxThemeList = ref(getPptxThemeList())
 const pageSize = ref('A4')
 const pageSizeWidth = ref(210)
 const pageSizeHeight = ref(297)
@@ -377,7 +443,12 @@ const persistableSettings: Record<string, Ref<unknown>> = {
   headerFooterStyled,
   headerFooterFontSize,
   tocTitle,
-  tocIncludeTopHeading
+  tocIncludeTopHeading,
+  pptxAspectRatio,
+  pptxHeadingLevel,
+  pptxTheme,
+  pptxShowSlideNumbers,
+  pptxIncludeFrontMatterCover
 }
 
 const restoreExportSettings = () => {
@@ -409,14 +480,20 @@ onBeforeUnmount(() => {
 const updateTranslations = () => {
   pageSizeList.value = getPageSizeList()
   headerFooterTypes.value = getHeaderFooterTypes()
+  pptxAspectRatioList.value = getPptxAspectRatioList()
+  pptxHeadingLevelList.value = getPptxHeadingLevelList()
+  pptxThemeList.value = getPptxThemeList()
 }
 
 const showDialog = (type: unknown) => {
   const exportTypeValue = String(type ?? '')
   exportType.value = exportTypeValue
   pdfTitle.value = ''
-  isPrintable.value = exportTypeValue !== 'styledHtml'
-  if (!isPrintable.value && activeName.value === 'header') {
+  pptxTitle.value = ''
+  isPrintable.value = exportTypeValue !== 'styledHtml' && exportTypeValue !== 'pptx'
+  if (exportTypeValue === 'pptx' && (activeName.value === 'header' || activeName.value === 'toc')) {
+    activeName.value = 'page'
+  } else if (!isPrintable.value && activeName.value === 'header') {
     activeName.value = 'page'
   }
 
@@ -447,11 +524,19 @@ const handleClicked = () => {
     tocIncludeTopHeading: tocIncludeTopHeading.value
   }
 
-  if (!isPrintable.value) {
+  if (!isPrintable.value && !isPptx.value) {
     options.htmlTitle = htmlTitle.value
   }
   if (exportType.value === 'pdf') {
     options.pdfTitle = pdfTitle.value
+  }
+  if (exportType.value === 'pptx') {
+    options.pptxTitle = pptxTitle.value
+    options.pptxAspectRatio = pptxAspectRatio.value
+    options.pptxHeadingLevel = pptxHeadingLevel.value
+    options.pptxTheme = pptxTheme.value
+    options.pptxShowSlideNumbers = pptxShowSlideNumbers.value
+    options.pptxIncludeFrontMatterCover = pptxIncludeFrontMatterCover.value
   }
 
   if (fontSettingsOverwrite.value) {
@@ -520,7 +605,13 @@ const onSelectChange = (key: string, value: unknown) => {
     headerFooterStyled,
     headerFooterFontSize,
     tocIncludeTopHeading,
-    tocTitle
+    tocTitle,
+    pptxTitle,
+    pptxAspectRatio,
+    pptxHeadingLevel,
+    pptxTheme,
+    pptxShowSlideNumbers,
+    pptxIncludeFrontMatterCover
   }
   if (key in state) {
     state[key]!.value = value

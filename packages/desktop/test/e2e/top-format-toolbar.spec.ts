@@ -636,3 +636,46 @@ test('applies headings to the selected range in split view and undoes the source
     await app.close()
   }
 })
+
+test('applies toolbar font, size, and color styles to inline code in WYSIWYG mode', async() => {
+  const original = 'Before `inlineCode` after\n'
+  const { app, page } = await launchDraft(original)
+  try {
+    const content = page.locator('.editor-component .mu-paragraph-content', { hasText: 'inlineCode' })
+    const code = content.locator('code.mu-inline-rule')
+    const defaultCodeFont = await code.evaluate(element => getComputedStyle(element).fontFamily)
+    const defaultCodeColor = await code.evaluate(element => getComputedStyle(element).color)
+
+    await selectWysiwygText(content, 'inlineCode')
+    await foldButton(page).click()
+    const controls = toolbar(page)
+
+    await controls.getByRole('combobox', { name: 'Font family' }).click()
+    await fontList(page).getByRole('option', { name: 'Serif', exact: true }).click()
+    await expect(code).toHaveCSS('font-family', 'serif')
+    await expect(code).toHaveCSS('color', defaultCodeColor)
+
+    const size = controls.getByRole('textbox', { name: 'Font size' })
+    await size.fill('26')
+    await size.press('Enter')
+    await expect(code).toHaveCSS('font-size', '26px')
+
+    await controls.getByRole('button', { name: 'Colors' }).click()
+    await page.getByRole('button', { name: 'Red (#e64340)' }).click()
+    await expect(code).toHaveCSS('color', 'rgb(230, 67, 64)')
+
+    await enterSourceMode(page, app)
+    await expect.poll(() => getMarkdownContent(page, app)).toContain(
+      'Before <span style="color:#e64340;font-size:26px;font-family:serif">`inlineCode`</span> after'
+    )
+
+    await clickMenuById(app, 'sourceCodeMenuItem')
+    await selectWysiwygText(content, 'inlineCode')
+    await controls.getByRole('combobox', { name: 'Font family' }).click()
+    await fontList(page).getByRole('option', { name: 'Default', exact: true }).click()
+    await expect(code).toHaveCSS('font-family', defaultCodeFont)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})

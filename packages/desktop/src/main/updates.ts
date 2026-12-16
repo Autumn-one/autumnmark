@@ -1,8 +1,9 @@
 import { app, ipcMain, BrowserWindow, type WebContents } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import log from 'electron-log'
-import type { UpdateActivity, UpdateAdvertisement, UpdateState } from '@shared/types/ipc'
+import type { UpdateActivity, UpdateAdvertisement, UpdateReleaseNotes, UpdateState } from '@shared/types/ipc'
 import { startUpdateAdvertisements } from './updateAdvertisement'
+import { fetchUpdateReleaseNotes } from './updateReleaseNotes'
 import type { UserPreferencesPatch } from '@shared/types/preferences'
 import type Preference from './preferences'
 import { isPortableUpdatable, isUpdatable } from './utils/isUpdatable'
@@ -31,6 +32,9 @@ interface UpdateCheck {
 
 const listeners = new Set<WebContents>()
 let advertisement: UpdateAdvertisement | null = null
+let releaseNotes: UpdateReleaseNotes | null = null
+let releaseNotesVersion: string | undefined
+let releaseNotesController: AbortController | undefined
 let state: UpdateState = { phase: 'idle' }
 let stateWasAutomatic = false
 let automaticUpdates = true
@@ -55,6 +59,31 @@ const publish = (next: UpdateState, automatic = stateWasAutomatic): void => {
   state = next
   stateWasAutomatic = automatic
   for (const listener of listeners) listener.send('mt::update-state', state)
+}
+
+const publishReleaseNotes = (next: UpdateReleaseNotes | null): void => {
+  releaseNotes = next
+  for (const listener of listeners) listener.send('mt::update-release-notes', next)
+}
+
+const loadReleaseNotes = (version: string, updaterReleaseNotes?: unknown): void => {
+  const normalized = version.trim().replace(/^v/i, '')
+  if (!normalized) return
+  if (releaseNotesVersion === normalized && (releaseNotes?.version === normalized || releaseNotesController)) return
+
+  releaseNotesController?.abort()
+  if (releaseNotes && releaseNotes.version !== normalized) publishReleaseNotes(null)
+
+  const controller = new AbortController()
+  releaseNotesVersion = normalized
+  releaseNotesController = controller
+  void fetchUpdateReleaseNotes(normalized, { updaterReleaseNotes, signal: controller.signal }).then(notes => {
+    if (controller.signal.aborted || releaseNotesVersion !== normalized) return
+    releaseNotesController = undefined
+    if (notes) publishReleaseNotes(notes)
+  }).catch(() => {
+    if (releaseNotesController === controller) releaseNotesController = undefined
+  })
 }
 
 const isIgnoredVersion = (version: string): boolean => {
@@ -93,6 +122,9 @@ ipcMain.on('mt::update-listen', ({ sender }) => {
   const show = pendingDialog === 'any' || pendingDialog === sender
   if (show) pendingDialog = undefined
   if (advertisement && advertisement.expiresAt > Date.now()) sender.send('mt::update-advertisement', advertisement)
+  if (releaseNotes && 'version' in state && state.version && state.version.replace(/^v/i, '') === releaseNotes.version) {
+    sender.send('mt::update-release-notes', releaseNotes)
+  }
   sender.send('mt::update-state', state, show)
 })
 
@@ -238,20 +270,25 @@ const runCheck = async(getWindow: GetWindow, options: CheckOptions = {}): Promis
       return
     }
     if (check.automatic && isIgnoredVersion(version)) return
+    const updaterReleaseNotes = result?.updateInfo?.releaseNotes
     if (readyVersion === version) {
       // Consent covers only the version shown before the final check.
       if (check.installVersion === version) {
         installReadyUpdate(version)
-      } else if (state.phase === 'checking' || (state.phase === 'error' && state.stage === 'check')) {
-        publish(readyState(version), check.automatic)
-      } else if (check.announce && state.phase === 'idle') {
-        publish(readyState(version), true)
-        showDialog(getWindow())
+      } else {
+        loadReleaseNotes(version, updaterReleaseNotes)
+        if (state.phase === 'checking' || (state.phase === 'error' && state.stage === 'check')) {
+          publish(readyState(version), check.automatic)
+        } else if (check.announce && state.phase === 'idle') {
+          publish(readyState(version), true)
+          showDialog(getWindow())
+        }
       }
       return
     }
 
     readyVersion = undefined
+    loadReleaseNotes(version, updaterReleaseNotes)
     publish({ phase: 'downloading', version, progress: null }, check.automatic)
     if (release) {
       const download = await downloadPortableUpdate(release, progress => {
@@ -348,6 +385,8 @@ export const startAutomaticUpdateChecks = (getWindow: GetWindow, preferences: Up
     timer = undefined
     queuedManualCheck = undefined
     activeCheck?.controller.abort()
+    releaseNotesController?.abort()
+    releaseNotesController = undefined
   })
   if (isPortableUpdatable()) {
     let waitingForCleanup = false

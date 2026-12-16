@@ -247,7 +247,8 @@
       "closeWindow": "Закрыть окно",
       "quit": "Выход",
       "preferences": "Настройки",
-      "addFolder": "Add Folder…"
+      "addFolder": "Add Folder…",
+      "exportPptx": "Экспорт в PPTX"
     },
     "edit": {
       "edit": "Правка",
@@ -407,6 +408,11 @@
   "contextMenu": {
     "mergeCells": "Объединить ячейки",
     "splitCells": "Разделить ячейки",
+    "cellAlignment": "Выравнивание ячейки",
+    "alignLeft": "По левому краю",
+    "alignCenter": "По центру",
+    "alignRight": "По правому краю",
+    "followColumnAlignment": "По выравниванию столбца",
     "copyFilePath": "Копировать путь к файлу",
     "copyFolderPath": "Копировать путь к содержащей папке",
     "cut": "Вырезать",
@@ -657,6 +663,31 @@
         "default": "GitHub (по умолчанию)",
         "editor": "Текущая тема редактора",
         "liber": "Liber"
+      }
+    },
+    "pptx": {
+      "slideTab": "Слайд",
+      "presentationTitle": "Название презентации",
+      "aspectRatio": "Соотношение сторон:",
+      "headingLevel": "Разбивать слайды по заголовкам:",
+      "showSlideNumbers": "Показывать номера слайдов",
+      "includeFrontMatterCover": "Использовать Front Matter как титульный слайд",
+      "themeDescription": "Выберите тему оформления для слайдов PowerPoint.",
+      "aspectRatios": {
+        "widescreen16x9": "Широкоэкранный (16:9)",
+        "widescreen16x10": "Широкоэкранный (16:10)",
+        "standard4x3": "Стандартный (4:3)"
+      },
+      "headingLevels": {
+        "h1": "H1 (каждый заголовок H1 — отдельный слайд)",
+        "h2": "H1 + H2 (H1 раздел, H2 слайд)",
+        "h3": "H1–H3 (H1/H2 раздел, H3 слайд)"
+      },
+      "themes": {
+        "light": "Светлая",
+        "dark": "Современная тёмная",
+        "academic": "Академическая",
+        "ocean": "Океанский синий"
       }
     }
   },
@@ -1232,7 +1263,8 @@
       "exportFilePdf": "Экспорт в PDF",
       "zoom": "Масштаб",
       "checkUpdate": "Проверить обновления",
-      "addFolder": "Add Folder…"
+      "addFolder": "Add Folder…",
+      "exportFilePptx": "Экспорт в PPTX"
     },
     "edit": {
       "undo": "Отменить",
@@ -1532,8 +1564,8 @@
     "pasteFailed": "Сохранены исходные ссылки для {failed} из {total} изображений",
     "preview": "Просмотр изображения",
     "source": "Встроенный код",
-      "loadingSource": "Загрузка кода изображения…",
-      "partialSource": "Показано только начало кода {format}. Нажмите «Копировать», чтобы скопировать его целиком.",
+    "loadingSource": "Загрузка кода изображения…",
+    "partialSource": "Показано только начало кода {format}. Нажмите «Копировать», чтобы скопировать его целиком.",
     "replace": "Заменить изображение",
     "copyAs": "Копировать как",
     "jpeg": "Изображение JPEG",
@@ -1598,6 +1630,10 @@
     "advertisement": "Реклама",
     "collapseAd": "Свернуть",
     "expandAd": "Развернуть",
+    "featuredTab": "Рекомендуем",
+    "releaseNotesTab": "Что нового",
+    "releaseNotesTitle": "Что нового в {version}",
+    "fullChangelog": "Полный список изменений",
     "automatic": "Автоматические обновления",
     "automaticOn": "Проверять и загружать обновления в фоновом режиме. Перед установкой потребуется подтверждение.",
     "automaticOff": "Проверить обновления вручную можно здесь или в меню «Справка».",

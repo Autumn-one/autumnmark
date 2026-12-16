@@ -48,6 +48,22 @@
     );
 }
 
+.markdown-body span[style*='font-family'] code:not(pre > code) {
+    font-family: inherit;
+}
+
+.markdown-body span[style*='font-size'] code:not(pre > code) {
+    font-size: inherit;
+}
+
+.markdown-body span:is([style^='color'], [style*=';color'], [style*='; color']) code:not(pre > code) {
+    color: inherit;
+}
+
+.markdown-body span[style*='background-color'] code:not(pre > code) {
+    background-color: inherit;
+}
+
 .markdown-body .mu-export-code {
     margin: 0 0 16px;
 

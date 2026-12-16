@@ -1,6 +1,7 @@
 import type { MarkedExtension, Tokens } from 'marked';
-import type { ITableState, TTableColumnWidth } from '../../../state/types';
+import type { ITableState, TTableAlign, TTableColumnWidth } from '../../../state/types';
 import { Renderer } from 'marked';
+import { parseCellAligns } from '../../tableCellAligns';
 import { parseMerges, visitMergedCells } from '../../tableMerges';
 
 export interface ILayoutTable extends Tokens.Table {
@@ -10,17 +11,19 @@ export interface ILayoutTable extends Tokens.Table {
 export interface ISizedTableCell extends Tokens.TableCell {
     width?: TTableColumnWidth;
     minHeight?: number;
+    cellAlign?: TTableAlign;
     covered?: boolean;
     rowSpan?: number;
     colSpan?: number;
 }
 
 const MARKER = /^ {0,3}<!-- table-layout: ([^\r\n]*?) -->[ \t]*\r?\n(?:[ \t]*\r?\n)*/;
-const FIELD = /^(col-widths|row-min-heights|merge)="([^"]+)"$/;
+const FIELD = /^(col-widths|row-min-heights|merge|cell-aligns)="([^"]+)"$/;
 const ENTRY = /^([1-9]\d*):([1-9]\d*|100%)$/;
 
 function parseLayout(fields: string) {
     let merge: string | undefined;
+    let cellAligns: string | undefined;
     const widths = new Map<number, TTableColumnWidth>();
     const heights = new Map<number, number>();
     for (const field of fields.split(/[ \t]+/)) {
@@ -31,6 +34,12 @@ function parseLayout(fields: string) {
             if (merge)
                 return;
             merge = match[2];
+            continue;
+        }
+        if (match[1] === 'cell-aligns') {
+            if (cellAligns)
+                return;
+            cellAligns = match[2];
             continue;
         }
         const column = match[1] === 'col-widths';
@@ -57,7 +66,7 @@ function parseLayout(fields: string) {
             }
         }
     }
-    return { widths, heights, merge };
+    return { widths, heights, merge, cellAligns };
 }
 
 function renderMergedTable(renderer: Renderer, token: Tokens.Table) {
@@ -72,6 +81,24 @@ function renderMergedTable(renderer: Renderer, token: Tokens.Table) {
     if (token.header.some((cell: ISizedTableCell) => (cell.rowSpan ?? 1) > 1))
         return `<table>\n<tbody>${header}${body}</tbody></table>\n`;
     return `<table>\n<thead>${header}</thead>\n<tbody>${body}</tbody></table>\n`;
+}
+
+function tableCellAttributes(cell: ISizedTableCell): string {
+    const styles: string[] = [];
+    if (typeof cell.width === 'number' && (cell.colSpan ?? 1) === 1) {
+        const width = `${cell.width}px`;
+        styles.push('box-sizing:border-box', `width:${width}`, `max-width:${width}`, 'overflow-wrap:anywhere');
+    }
+    if (cell.minHeight && (cell.rowSpan ?? 1) === 1)
+        styles.push(`height:${cell.minHeight}px`);
+    if (cell.cellAlign && cell.cellAlign !== 'none')
+        styles.push(`text-align:${cell.cellAlign}`);
+    let attrs = styles.length ? ` style="${styles.join(';')}"` : '';
+    if (cell.rowSpan && cell.rowSpan > 1)
+        attrs += ` rowspan="${cell.rowSpan}"`;
+    if (cell.colSpan && cell.colSpan > 1)
+        attrs += ` colspan="${cell.colSpan}"`;
+    return attrs;
 }
 
 export default function tableLayoutExtension(): MarkedExtension {
@@ -106,6 +133,18 @@ export default function tableLayoutExtension(): MarkedExtension {
                         }
                     });
                 }
+                if (layout.cellAligns) {
+                    const rows: ISizedTableCell[][] = [table.header, ...table.rows];
+                    const cellAligns = parseCellAligns(layout.cellAligns, rows.length, table.header.length);
+                    if (!cellAligns)
+                        return;
+                    const columns = table.header.length;
+                    for (const [index, align] of cellAligns) {
+                        const row = Math.floor(index / columns);
+                        const column = index % columns;
+                        rows[row][column].cellAlign = align;
+                    }
+                }
                 table.raw = marker[0] + table.raw;
                 [table.header, ...table.rows].forEach((row, r) => {
                     row.forEach((cell: ISizedTableCell, c) => {
@@ -137,22 +176,14 @@ export default function tableLayoutExtension(): MarkedExtension {
             tablecell(cell: ISizedTableCell) {
                 if (cell.covered)
                     return '';
-                if (typeof cell.width !== 'number' && !cell.minHeight && !cell.rowSpan)
+                if (typeof cell.width !== 'number' && !cell.minHeight && !cell.rowSpan && cell.cellAlign === undefined)
                     return false;
-                const styles: string[] = [];
-                if (typeof cell.width === 'number' && (cell.colSpan ?? 1) === 1) {
-                    const width = `${cell.width}px`;
-                    styles.push('box-sizing:border-box', `width:${width}`, `max-width:${width}`, 'overflow-wrap:anywhere');
-                }
-                if (cell.minHeight && (cell.rowSpan ?? 1) === 1)
-                    styles.push(`height:${cell.minHeight}px`);
-                const html = Renderer.prototype.tablecell.call(this, cell);
-                let attrs = styles.length ? ` style="${styles.join(';')}"` : '';
-                if (cell.rowSpan && cell.rowSpan > 1)
-                    attrs += ` rowspan="${cell.rowSpan}"`;
-                if (cell.colSpan && cell.colSpan > 1)
-                    attrs += ` colspan="${cell.colSpan}"`;
-                return html.replace(/^<(td|th)/, `<$1${attrs}`);
+                const renderCell = cell.cellAlign !== undefined
+                    ? { ...cell, align: cell.cellAlign === 'none' ? null : cell.cellAlign }
+                    : cell;
+                const html = Renderer.prototype.tablecell.call(this, renderCell);
+                const attrs = tableCellAttributes(cell);
+                return attrs ? html.replace(/^<(td|th)/, `<$1${attrs}`) : html;
             },
         },
     };

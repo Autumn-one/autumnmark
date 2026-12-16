@@ -18,6 +18,7 @@ import type { TabOptions, SidebarOpenOptions, PageOptions, ExportType, Serialize
 import type { MenuTemplate, CategoryPopupPosition, MenuPopupPosition, ContextMenuPopupOptions, ApplicationMenuCategory } from './menu'
 import type { PandocCommandInfo } from './pandoc'
 import type { BufferedPdfRequest } from './pdfExport'
+import type { PptxExportOptions } from './pptxExport'
 
 export interface SaveDialogRequest {
   title?: string
@@ -77,6 +78,14 @@ export interface UpdateAdvertisement {
   markdown: string
   images: Record<string, string>
   expiresAt: number
+}
+
+export type UpdateReleaseNotesLocale = 'zh-CN' | 'en'
+
+export interface UpdateReleaseNotes {
+  version: string
+  locales: Partial<Record<UpdateReleaseNotesLocale, string>>
+  releaseUrl: string
 }
 
 export interface UpdateProgress {
@@ -324,6 +333,7 @@ export interface IpcSendChannels {
       pageOptions: PageOptions
       pdfTitle?: string
       bufferedPdf?: BufferedPdfRequest
+      pptxOptions?: PptxExportOptions
     }
   ]
   'mt::response-file-move-to': [payload: { id: string; pathname: string }]
@@ -387,6 +397,7 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'language-changed': [language: string]
   'mt::update-state': [state: UpdateState, showDialog?: boolean]
   'mt::update-advertisement': [advertisement: UpdateAdvertisement | null]
+  'mt::update-release-notes': [notes: UpdateReleaseNotes | null]
   'mt::about-dialog': []
   'mt::cm-copy-alternate-newlines': []
   'mt::cm-copy-as-html': []

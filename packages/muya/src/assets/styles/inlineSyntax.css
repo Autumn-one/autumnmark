@@ -102,6 +102,22 @@ code.mu-inline-rule {
     border-radius: 3px;
 }
 
+span.mu-raw-html[style*='font-family'] code.mu-inline-rule {
+    font-family: inherit;
+}
+
+span.mu-raw-html[style*='font-size'] code.mu-inline-rule {
+    font-size: inherit;
+}
+
+span.mu-raw-html:is([style^='color'], [style*=';color'], [style*='; color']) code.mu-inline-rule {
+    color: inherit;
+}
+
+span.mu-raw-html[style*='background-color'] code.mu-inline-rule {
+    background-color: inherit;
+}
+
 /* GitLab inline diff, matching GitLab's own `.idiff` rendering: a coloured
    wash instead of underline / strikethrough. `mu-inline-diff-*` keeps GFM
    `~~del~~` (also a plain `del.mu-inline-rule`) unaffected. */

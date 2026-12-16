@@ -88,6 +88,12 @@
     color: var(--theme-color);
 }
 
+.mu-table-column-tools li.item.mixed .icon-wrapper i.icon {
+    color: var(--theme-color);
+
+    opacity: 0.5;
+}
+
 .mu-table-column-tools li.item.delete .icon-wrapper i.icon {
     color: var(--delete-color);
 }

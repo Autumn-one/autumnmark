@@ -247,7 +247,8 @@
       "closeWindow": "ウィンドウを閉じる",
       "quit": "終了",
       "preferences": "環境設定",
-      "addFolder": "Add Folder…"
+      "addFolder": "Add Folder…",
+      "exportPptx": "PPTX としてエクスポート"
     },
     "edit": {
       "edit": "編集",
@@ -407,6 +408,11 @@
   "contextMenu": {
     "mergeCells": "セルを結合",
     "splitCells": "セルの結合を解除",
+    "cellAlignment": "セルの配置",
+    "alignLeft": "左揃え",
+    "alignCenter": "中央揃え",
+    "alignRight": "右揃え",
+    "followColumnAlignment": "列の配置に従う",
     "copyFilePath": "ファイルのパスをコピー",
     "copyFolderPath": "親フォルダーのパスをコピー",
     "cut": "切り取り",
@@ -657,6 +663,31 @@
         "default": "GitHub (デフォルト)",
         "editor": "現在のエディターテーマ",
         "liber": "Liber"
+      }
+    },
+    "pptx": {
+      "slideTab": "スライド",
+      "presentationTitle": "プレゼンテーションのタイトル",
+      "aspectRatio": "スライドのアスペクト比:",
+      "headingLevel": "見出しによるスライド分割:",
+      "showSlideNumbers": "スライド番号を表示",
+      "includeFrontMatterCover": "Front Matter を表紙スライドに使用",
+      "themeDescription": "生成する PowerPoint スライドの配色テーマを選択します。",
+      "aspectRatios": {
+        "widescreen16x9": "ワイドスクリーン (16:9)",
+        "widescreen16x10": "ワイドスクリーン (16:10)",
+        "standard4x3": "標準 (4:3)"
+      },
+      "headingLevels": {
+        "h1": "H1（見出し1ごとに1スライド）",
+        "h2": "H1 + H2（H1 セクション、H2 スライド）",
+        "h3": "H1–H3（H1/H2 セクション、H3 スライド）"
+      },
+      "themes": {
+        "light": "クリーンライト",
+        "dark": "モダンダーク",
+        "academic": "アカデミック",
+        "ocean": "オーシャンブルー"
       }
     }
   },
@@ -1232,7 +1263,8 @@
       "exportFilePdf": "PDF としてエクスポート",
       "zoom": "ズーム",
       "checkUpdate": "更新の確認",
-      "addFolder": "Add Folder…"
+      "addFolder": "Add Folder…",
+      "exportFilePptx": "PPTX としてエクスポート"
     },
     "edit": {
       "undo": "元に戻す",
@@ -1532,8 +1564,8 @@
     "pasteFailed": "{total} 枚中 {failed} 枚は元のリンクを保持しました",
     "preview": "画像プレビュー",
     "source": "埋め込みソース",
-      "loadingSource": "画像のソースを読み込み中…",
-      "partialSource": "{format} ソースの先頭のみを表示しています。「コピー」でソース全体をコピーできます。",
+    "loadingSource": "画像のソースを読み込み中…",
+    "partialSource": "{format} ソースの先頭のみを表示しています。「コピー」でソース全体をコピーできます。",
     "replace": "画像を置換",
     "copyAs": "形式を指定してコピー",
     "jpeg": "JPEG 画像",
@@ -1598,6 +1630,10 @@
     "advertisement": "広告",
     "collapseAd": "折りたたむ",
     "expandAd": "展開",
+    "featuredTab": "おすすめ",
+    "releaseNotesTab": "更新内容",
+    "releaseNotesTitle": "{version} の更新内容",
+    "fullChangelog": "すべての変更履歴",
     "automatic": "自動更新",
     "automaticOn": "バックグラウンドで更新を確認してダウンロードします。インストール前に確認が表示されます。",
     "automaticOff": "ここから、または「ヘルプ」メニューから手動で更新を確認できます。",

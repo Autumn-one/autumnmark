@@ -1,4 +1,8 @@
+import type { TTableAlign } from '../../state/types';
 import type { ColorFormatType } from '../../utils/colorSpan';
+import alignCenterIcon from '../../assets/icons/align_center/2.png';
+import alignLeftIcon from '../../assets/icons/align_left/2.png';
+import alignRightIcon from '../../assets/icons/align_right/2.png';
 import codeIcon from '../../assets/icons/code/2.png';
 import clearIcon from '../../assets/icons/format_clear/2.png';
 import emphasisIcon from '../../assets/icons/format_emphasis/2.png';
@@ -134,6 +138,30 @@ export const COLOR_SECTIONS: IColorSection[] = [
         type: 'bg_color',
         title: 'Background color',
         swatches: BACKGROUND_COLOR_SWATCHES,
+    },
+];
+
+export interface ICellAlignToolIcon {
+    type: Exclude<TTableAlign, 'none'>;
+    tooltip: string;
+    icon: string;
+}
+
+export const CELL_ALIGN_ICONS: ICellAlignToolIcon[] = [
+    {
+        type: 'left',
+        tooltip: 'Cell Align Left',
+        icon: alignLeftIcon,
+    },
+    {
+        type: 'center',
+        tooltip: 'Cell Align Center',
+        icon: alignCenterIcon,
+    },
+    {
+        type: 'right',
+        tooltip: 'Cell Align Right',
+        icon: alignRightIcon,
     },
 ];
 

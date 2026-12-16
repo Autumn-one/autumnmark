@@ -135,6 +135,22 @@ body.pdf-editor-theme {
   background-color: var(--mu-code-line-highlight, var(--pdf-border));
 }
 
+.pdf-editor-theme .markdown-body span[style*='font-family'] code.mu-inline-rule {
+  font-family: inherit;
+}
+
+.pdf-editor-theme .markdown-body span[style*='font-size'] code.mu-inline-rule {
+  font-size: inherit;
+}
+
+.pdf-editor-theme .markdown-body span:is([style^='color'], [style*=';color'], [style*='; color']) code.mu-inline-rule {
+  color: inherit;
+}
+
+.pdf-editor-theme .markdown-body span[style*='background-color'] code.mu-inline-rule {
+  background-color: inherit;
+}
+
 .pdf-editor-theme .markdown-body li input[type='checkbox'] {
   background: var(--pdf-background);
   border-color: var(--pdf-accent);

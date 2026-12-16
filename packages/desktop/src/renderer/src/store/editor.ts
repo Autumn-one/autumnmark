@@ -30,6 +30,7 @@ import type { BufferedOutlineStatus } from '@shared/bufferedOutline'
 import { outlineItemForDisplay, VIRTUAL_OUTLINE_MIN_ITEMS } from '@/util/virtualOutline'
 import type { SaveDocumentResult } from '@shared/types/ipc'
 import type { BufferedPdfRequest } from '@shared/types/pdfExport'
+import type { PptxExportOptions } from '@shared/types/pptxExport'
 import { isDrawingPath } from '@shared/drawing'
 import { drawingDialog, drawingEditorTabs, preserveDrawingFocus } from '@/services/drawingEditors'
 import { LARGE_TAB_MARKDOWN_CHARS } from '@/services/tabPrewarm'
@@ -89,6 +90,7 @@ interface ExportPayload {
   pageOptions?: PageOptions
   pdfTitle?: string
   bufferedPdf?: BufferedPdfRequest
+  pptxOptions?: PptxExportOptions
 }
 
 interface AutoSavePayload {
@@ -1434,7 +1436,7 @@ export const useEditorStore = defineStore('editor', {
       )
     },
 
-    EXPORT({ type, content, pageOptions, pdfTitle, bufferedPdf }: ExportPayload): void {
+    EXPORT({ type, content, pageOptions, pdfTitle, bufferedPdf, pptxOptions }: ExportPayload): void {
       if (this.currentFile === null) return
 
       const { filename, pathname } = this.currentFile
@@ -1446,7 +1448,8 @@ export const useEditorStore = defineStore('editor', {
         pathname,
         pageOptions: pageOptions ?? {},
         ...(pdfTitle !== undefined ? { pdfTitle } : {}),
-        bufferedPdf
+        bufferedPdf,
+        ...(pptxOptions !== undefined ? { pptxOptions } : {})
       })
     },
 

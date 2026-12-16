@@ -564,4 +564,30 @@ describe('desktop updates', () => {
     await vi.advanceTimersByTimeAsync(interval)
     expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version: '1.11.0' }, true)
   })
+
+  it('publishes bilingual release notes and replays them to newly listening windows', async() => {
+    updater.checkForUpdates.mockResolvedValue({
+      isUpdateAvailable: true,
+      updateInfo: {
+        version: '1.12.0',
+        releaseNotes: '## 更新内容\n- 中文亮点\n\n## What’s new\n- English highlight'
+      }
+    })
+    startAutomatic()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(send).toHaveBeenCalledWith('mt::update-release-notes', {
+      version: '1.12.0',
+      locales: { 'zh-CN': '- 中文亮点', en: '- English highlight' },
+      releaseUrl: 'https://github.com/Autumn-one/autumnmark/releases/tag/v1.12.0'
+    })
+
+    const second = Object.assign(new EventEmitter(), { send: vi.fn() })
+    ipcMain.emit('mt::update-listen', { sender: second })
+    expect(second.send).toHaveBeenCalledWith('mt::update-release-notes', {
+      version: '1.12.0',
+      locales: { 'zh-CN': '- 中文亮点', en: '- English highlight' },
+      releaseUrl: 'https://github.com/Autumn-one/autumnmark/releases/tag/v1.12.0'
+    })
+  })
 })

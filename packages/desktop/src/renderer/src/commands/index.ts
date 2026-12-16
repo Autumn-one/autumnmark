@@ -179,6 +179,14 @@ const commands: CommandDescriptor[] = [
           await delay(50)
           bus.emit('showExportDialog', 'pdf')
         }
+      },
+      {
+        id: 'file.export-file-pptx',
+        description: 'Export as PPTX',
+        execute: async() => {
+          await delay(50)
+          bus.emit('showExportDialog', 'pptx')
+        }
       }
     ]
   },

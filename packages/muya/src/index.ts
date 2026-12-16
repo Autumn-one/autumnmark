@@ -17,6 +17,7 @@ export { de, en, es, fr, it, ja, ko, nl, pt, ru, tr, zhCN, zhTW } from './locale
 export { Muya } from './muya';
 export type { IMatch, IReplaceOption, ISearchOption } from './search/types';
 export type { IIndexCursor } from './selection/offsetCursor';
+export type { ITableCellContext } from './selection/TableRectSelection';
 export { SelectionDirection, SelectionType } from './selection/types';
 export type {
     IImageSelection,
@@ -38,7 +39,7 @@ export type { IExportHeading, IHtmlExport, IHtmlExportOptions } from './state/ma
 export { parseMarkdownWithSourceOffsets } from './state/markdownToState';
 export { renderToStaticHTML } from './state/renderToStaticHTML';
 export type { IRenderToStaticHTMLOptions } from './state/renderToStaticHTML';
-export type { TState } from './state/types';
+export type { TState, TTableAlign } from './state/types';
 export { ChangeSource } from './types';
 export type { IDocumentContext, IDrawingInsertion, IMuyaOptions, TDrawingInsertTrace } from './types';
 
@@ -63,6 +64,7 @@ export { default as TableChessboard } from './ui/tableChessboard';
 export { TableColumnToolbar } from './ui/tableColumnToolbar';
 export { TableDragBar } from './ui/tableDragBar';
 export { TableRowColumMenu } from './ui/tableRowColumMenu';
+export { TableSelectionToolbar } from './ui/tableSelectionToolbar';
 export type { IKeyboardShortcutOptions, IShortcutHintOptions } from './ui/types';
 export type { InlineStyleProperty, TInlineStyleSelection } from './utils/colorSpan';
 export { validInlineStyleValue } from './utils/colorSpan';

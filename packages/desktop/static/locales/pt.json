@@ -247,7 +247,8 @@
       "closeWindow": "Fechar Janela",
       "quit": "Sair",
       "preferences": "Preferências",
-      "addFolder": "Add Folder…"
+      "addFolder": "Add Folder…",
+      "exportPptx": "Exportar como PPTX"
     },
     "edit": {
       "edit": "Editar",
@@ -407,6 +408,11 @@
   "contextMenu": {
     "mergeCells": "Mesclar células",
     "splitCells": "Dividir células",
+    "cellAlignment": "Alinhamento da célula",
+    "alignLeft": "Alinhar à esquerda",
+    "alignCenter": "Centralizar",
+    "alignRight": "Alinhar à direita",
+    "followColumnAlignment": "Seguir alinhamento da coluna",
     "copyFilePath": "Copiar caminho do arquivo",
     "copyFolderPath": "Copiar caminho da pasta que contém o arquivo",
     "cut": "Cortar",
@@ -657,6 +663,31 @@
         "default": "GitHub (Padrão)",
         "editor": "Tema atual do editor",
         "liber": "Liber"
+      }
+    },
+    "pptx": {
+      "slideTab": "Slide",
+      "presentationTitle": "Título da apresentação",
+      "aspectRatio": "Proporção do slide:",
+      "headingLevel": "Dividir slides por título:",
+      "showSlideNumbers": "Mostrar números dos slides",
+      "includeFrontMatterCover": "Usar Front Matter como capa",
+      "themeDescription": "Escolha um tema visual para os slides do PowerPoint.",
+      "aspectRatios": {
+        "widescreen16x9": "Widescreen (16:9)",
+        "widescreen16x10": "Widescreen (16:10)",
+        "standard4x3": "Padrão (4:3)"
+      },
+      "headingLevels": {
+        "h1": "H1 (cada título principal é um slide)",
+        "h2": "H1 + H2 (H1 seção, H2 slide)",
+        "h3": "H1–H3 (H1/H2 seção, H3 slide)"
+      },
+      "themes": {
+        "light": "Claro limpo",
+        "dark": "Escuro moderno",
+        "academic": "Acadêmico",
+        "ocean": "Azul oceano"
       }
     }
   },
@@ -1232,7 +1263,8 @@
       "exportFilePdf": "Exportar como PDF",
       "zoom": "Zoom",
       "checkUpdate": "Verificar Atualizações",
-      "addFolder": "Add Folder…"
+      "addFolder": "Add Folder…",
+      "exportFilePptx": "Exportar como PPTX"
     },
     "edit": {
       "undo": "Desfazer",
@@ -1532,8 +1564,8 @@
     "pasteFailed": "Links originais mantidos para {failed} de {total} imagens",
     "preview": "Pré-visualizar imagem",
     "source": "Código incorporado",
-      "loadingSource": "Carregando o código da imagem…",
-      "partialSource": "Apenas o início do código {format} é exibido. Selecione Copiar para copiar todo o código.",
+    "loadingSource": "Carregando o código da imagem…",
+    "partialSource": "Apenas o início do código {format} é exibido. Selecione Copiar para copiar todo o código.",
     "replace": "Substituir imagem",
     "copyAs": "Copiar como",
     "jpeg": "Imagem JPEG",
@@ -1598,6 +1630,10 @@
     "advertisement": "Anúncio",
     "collapseAd": "Recolher",
     "expandAd": "Expandir",
+    "featuredTab": "Destaque",
+    "releaseNotesTab": "Novidades",
+    "releaseNotesTitle": "Novidades em {version}",
+    "fullChangelog": "Histórico completo",
     "automatic": "Atualizações automáticas",
     "automaticOn": "Verifica e transfere atualizações em segundo plano. A instalação requer confirmação.",
     "automaticOff": "Pode verificar atualizações manualmente aqui ou no menu Ajuda.",

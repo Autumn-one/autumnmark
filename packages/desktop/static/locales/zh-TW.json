@@ -283,7 +283,8 @@
       "closeWindow": "關閉視窗",
       "quit": "退出",
       "preferences": "偏好設定",
-      "addFolder": "加入資料夾…"
+      "addFolder": "加入資料夾…",
+      "exportPptx": "匯出為 PPTX"
     },
     "edit": {
       "edit": "編輯",
@@ -443,6 +444,11 @@
   "contextMenu": {
     "mergeCells": "合併儲存格",
     "splitCells": "分割儲存格",
+    "cellAlignment": "儲存格對齊",
+    "alignLeft": "靠左對齊",
+    "alignCenter": "置中對齊",
+    "alignRight": "靠右對齊",
+    "followColumnAlignment": "跟隨欄對齊",
     "copyFilePath": "複製檔案路徑",
     "copyFolderPath": "複製所在資料夾路徑",
     "cut": "剪下",
@@ -693,6 +699,31 @@
         "default": "GitHub（預設）",
         "editor": "目前的編輯器主題",
         "liber": "Liber"
+      }
+    },
+    "pptx": {
+      "slideTab": "投影片",
+      "presentationTitle": "簡報標題",
+      "aspectRatio": "投影片比例：",
+      "headingLevel": "依標題分頁層級：",
+      "showSlideNumbers": "顯示頁碼",
+      "includeFrontMatterCover": "使用 Front Matter 建立封面頁",
+      "themeDescription": "為匯出的 PowerPoint 投影片選擇配色主題。",
+      "aspectRatios": {
+        "widescreen16x9": "寬螢幕 (16:9)",
+        "widescreen16x10": "寬螢幕 (16:10)",
+        "standard4x3": "標準 (4:3)"
+      },
+      "headingLevels": {
+        "h1": "僅一級標題 (H1 每節一頁)",
+        "h2": "一、二級標題 (H1 章節頁，H2 內容頁)",
+        "h3": "一至三級標題 (H1/H2 章節頁，H3 內容頁)"
+      },
+      "themes": {
+        "light": "簡約淺色",
+        "dark": "現代深色",
+        "academic": "學術紙質",
+        "ocean": "深海藍"
       }
     }
   },
@@ -1268,7 +1299,8 @@
       "exportFilePdf": "匯出為 PDF",
       "zoom": "縮放",
       "checkUpdate": "檢查更新",
-      "addFolder": "加入資料夾…"
+      "addFolder": "加入資料夾…",
+      "exportFilePptx": "匯出為 PPTX"
     },
     "edit": {
       "undo": "復原",
@@ -1568,8 +1600,8 @@
     "pasteFailed": "{total} 張圖片中有 {failed} 張無法內嵌，已保留原連結",
     "preview": "圖片預覽",
     "source": "內嵌原始碼",
-      "loadingSource": "正在載入圖片原始碼…",
-      "partialSource": "這裡只顯示 {format} 原始碼的開頭。按一下「複製」即可複製完整原始碼。",
+    "loadingSource": "正在載入圖片原始碼…",
+    "partialSource": "這裡只顯示 {format} 原始碼的開頭。按一下「複製」即可複製完整原始碼。",
     "replace": "取代圖片",
     "copyAs": "複製為",
     "jpeg": "JPG 圖片",
@@ -1634,6 +1666,10 @@
     "advertisement": "廣告",
     "collapseAd": "收合",
     "expandAd": "展開",
+    "featuredTab": "精選推薦",
+    "releaseNotesTab": "更新內容",
+    "releaseNotesTitle": "{version} 更新內容",
+    "fullChangelog": "完整日誌",
     "automatic": "自動更新",
     "automaticOn": "在背景檢查並下載新版本，安裝前會請你確認。",
     "automaticOff": "需要更新時，可在這裡或透過「說明」選單手動檢查更新。",

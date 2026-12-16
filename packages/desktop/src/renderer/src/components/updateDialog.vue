@@ -3,7 +3,7 @@
     :model-value="updates.visible"
     :title="t('updates.title')"
     class="update-dialog"
-    :width="showAdvertisement ? 'min(504px, calc(100vw - 32px))' : 'min(420px, calc(100vw - 32px))'"
+    :width="wideDialog ? 'min(504px, calc(100vw - 32px))' : 'min(420px, calc(100vw - 32px))'"
     align-center
     append-to-body
     @update:model-value="updates.hide"
@@ -62,9 +62,73 @@
     >
       {{ t('updates.saveFailed') }}
     </p>
+    <div
+      v-if="showTabs && advertisement && releaseNotesView"
+      class="update-showcase"
+    >
+      <div
+        class="update-tabs"
+        role="tablist"
+        :aria-label="t('updates.title')"
+        @keydown.left.prevent="selectTab('ad')"
+        @keydown.right.prevent="selectTab('notes')"
+      >
+        <button
+          :id="adTabId"
+          type="button"
+          role="tab"
+          class="update-tab"
+          :class="{ 'is-active': activeTab === 'ad', 'is-ad': activeTab === 'ad' }"
+          :aria-selected="activeTab === 'ad'"
+          :aria-controls="panelId"
+          :tabindex="activeTab === 'ad' ? 0 : -1"
+          @click="selectTab('ad')"
+        >
+          <el-icon><Star /></el-icon>
+          <span>{{ t('updates.featuredTab') }}</span>
+        </button>
+        <button
+          :id="notesTabId"
+          type="button"
+          role="tab"
+          class="update-tab"
+          :class="{ 'is-active': activeTab === 'notes' }"
+          :aria-selected="activeTab === 'notes'"
+          :aria-controls="panelId"
+          :tabindex="activeTab === 'notes' ? 0 : -1"
+          @click="selectTab('notes')"
+        >
+          <el-icon><Document /></el-icon>
+          <span>{{ t('updates.releaseNotesTab') }}</span>
+          <span class="update-tab-version">v{{ releaseNotesView.version }}</span>
+        </button>
+      </div>
+      <div
+        :id="panelId"
+        class="update-tab-panel"
+        role="tabpanel"
+        :aria-labelledby="activeTab === 'ad' ? adTabId : notesTabId"
+      >
+        <update-advertisement
+          v-if="activeTab === 'ad'"
+          :ad="advertisement"
+          embedded
+          :collapsible="false"
+        />
+        <update-release-notes
+          v-else
+          :notes="releaseNotesView"
+          embedded
+        />
+      </div>
+    </div>
     <update-advertisement
-      v-if="showAdvertisement && advertisement"
+      v-else-if="showAdvertisement && advertisement"
       :ad="advertisement"
+    />
+    <update-release-notes
+      v-else-if="showReleaseNotes && releaseNotesView"
+      :notes="releaseNotesView"
     />
     <template #footer>
       <div class="update-footer">
@@ -110,32 +174,64 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { Download } from '@element-plus/icons-vue'
+import { Document, Download, Star } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import type { UpdateReleaseNotes as UpdateReleaseNotesPayload } from '@shared/types/ipc'
 import { useAutoUpdatesStore } from '@/store/autoUpdates'
 import { usePreferencesStore } from '@/store/preferences'
 import { renderAdvertisement, type AdvertisementView } from '@/util/updateAdvertisement'
+import { renderReleaseNotes } from '@/util/updateReleaseNotes'
 import UpdateAdvertisement from './updateAdvertisement.vue'
 import UpdateDialogHeader from './updateDialogHeader.vue'
+import UpdateReleaseNotes from './updateReleaseNotes.vue'
+
+type ShowcaseTab = 'ad' | 'notes'
 
 const updates = useAutoUpdatesStore()
 const { ipcRenderer: ipc, isUpdatable: supported } = window.electron
 let cached: AdvertisementView | null = null
+let cachedNotes: UpdateReleaseNotesPayload | null = null
 const advertisement = shallowRef<AdvertisementView | null>(null)
+const releaseNotes = shallowRef<UpdateReleaseNotesPayload | null>(null)
+const activeTab = ref<ShowcaseTab>('ad')
+const adTabId = useId()
+const notesTabId = useId()
+const panelId = useId()
 const stopAdvertisements = ipc.on('mt::update-advertisement', (_event, next) => {
   cached = next ? renderAdvertisement(next) : null
 })
 onBeforeUnmount(stopAdvertisements)
+const stopReleaseNotes = ipc.on('mt::update-release-notes', (_event, next) => {
+  cachedNotes = next
+  if (updates.visible && next && (!releaseNotes.value || releaseNotes.value.version !== next.version)) {
+    releaseNotes.value = next
+  }
+})
+onBeforeUnmount(stopReleaseNotes)
 const stopListening = updates.listen()
 onBeforeUnmount(stopListening)
 const { t, locale } = useI18n()
 const { state, progress, percent, status } = storeToRefs(updates)
 const preferences = usePreferencesStore()
+const activeVersion = computed(() => 'version' in state.value ? state.value.version?.replace(/^v/i, '') : undefined)
 const showAdvertisement = computed(() => !!advertisement.value && state.value.phase !== 'error' &&
   state.value.phase !== 'installing' && state.value.phase !== 'idle')
+const releaseNotesView = computed(() => {
+  const notes = releaseNotes.value
+  if (!notes || !activeVersion.value || notes.version !== activeVersion.value) return null
+  if (state.value.phase === 'installing' || state.value.phase === 'idle') return null
+  return renderReleaseNotes(notes, locale.value)
+})
+const showReleaseNotes = computed(() => !!releaseNotesView.value)
+const showTabs = computed(() => showAdvertisement.value && showReleaseNotes.value)
+const wideDialog = computed(() => showAdvertisement.value || showReleaseNotes.value)
+
+function selectTab(tab: ShowcaseTab): void {
+  activeTab.value = tab
+}
 const busy = computed(() => ['checking', 'downloading'].includes(state.value.phase))
 const size = computed(() => new Intl.NumberFormat(locale.value, {
   style: 'unit', unit: 'megabyte', maximumFractionDigits: 1
@@ -176,7 +272,11 @@ async function ignoreVersion(): Promise<void> {
 watch(() => updates.visible, visible => {
   ignoreError.value = false
   // A background refresh must not move the controls under the user's pointer.
-  if (visible) advertisement.value = cached && cached.expiresAt > Date.now() ? cached : null
+  if (visible) {
+    advertisement.value = cached && cached.expiresAt > Date.now() ? cached : null
+    releaseNotes.value = cachedNotes
+    activeTab.value = 'ad'
+  }
 })
 const waiting = ref(false)
 watch([() => updates.visible, () => state.value.phase, () => progress.value?.transferred], (_, __, cleanUp) => {
@@ -235,6 +335,76 @@ watch([() => updates.visible, () => state.value.phase, () => progress.value?.tra
   color: var(--deleteColor);
 }
 
+.update-showcase {
+  margin-top: 18px;
+}
+
+.update-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 10px;
+  border-radius: 11px;
+  background: var(--editorColor04);
+  border: 1px solid var(--editorColor10);
+}
+
+.update-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--editorColor60);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.update-tab:hover {
+  color: var(--editorColor80);
+}
+
+.update-tab.is-active {
+  background: var(--floatBgColor);
+  color: var(--editorColor);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.update-tab.is-active.is-ad {
+  color: color-mix(in srgb, #607edd 55%, var(--editorColor));
+}
+
+.update-tab-version {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--themeColor10);
+  color: var(--themeColor);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.update-tab-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 224px;
+}
+
+@media (max-height: 580px) {
+  .update-tab-panel {
+    min-height: 0;
+  }
+}
+
 .update-footer, .update-actions {
   display: flex;
   align-items: center;
@@ -267,5 +437,6 @@ watch([() => updates.visible, () => state.value.phase, () => progress.value?.tra
 @media (prefers-reduced-motion: reduce) {
   .update-meter > span { transition: none; }
   .update-meter.indeterminate > span { animation: none; }
+  .update-tab { transition: none; }
 }
 </style>

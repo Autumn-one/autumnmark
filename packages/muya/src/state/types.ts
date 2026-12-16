@@ -125,6 +125,8 @@ export interface ITableRowState {
 
 export type TTableColumnWidth = number | '100%';
 
+export type TTableAlign = 'none' | 'left' | 'center' | 'right';
+
 export interface ITableCellMeta {
     width?: TTableColumnWidth;
     align: string; // 'none' | 'left' | 'center' | 'right';
@@ -138,6 +140,7 @@ export interface ITableCellState {
 
 export interface ITableState {
     merges?: ITableSelectionRange[];
+    colAligns?: TTableAlign[];
     name: 'table';
     children: ITableRowState[];
 }
