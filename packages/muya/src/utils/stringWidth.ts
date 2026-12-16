@@ -1,10 +1,9 @@
 // Inclusive East Asian Width ranges; JavaScript property escapes do not expose this Unicode property.
-const WIDE_RANGES: readonly [number, number][] = [
+const OTHER_WIDE_RANGES: readonly [number, number][] = [
     [0x1100, 0x115F], // Hangul Jamo
     [0x2E80, 0x303E], // CJK Radicals .. Kangxi Radicals .. CJK symbols
     [0x3041, 0x33FF], // Hiragana, Katakana, CJK symbols and punctuation
     [0x3400, 0x4DBF], // CJK Unified Ideographs Extension A
-    [0x4E00, 0x9FFF], // CJK Unified Ideographs
     [0xA000, 0xA4CF], // Yi Syllables / Radicals
     [0xAC00, 0xD7A3], // Hangul Syllables
     [0xF900, 0xFAFF], // CJK Compatibility Ideographs
@@ -29,10 +28,6 @@ function isZeroWidth(codePoint: number): boolean {
     );
 }
 
-function isWide(codePoint: number): boolean {
-    return WIDE_RANGES.some(([start, end]) => codePoint >= start && codePoint <= end);
-}
-
 // Monospace columns: combining/zero-width characters count 0, wide/fullwidth count 2, others 1.
 // This is an approximation for table alignment, not browser text measurement.
 export default function stringWidth(str: string): number {
@@ -41,10 +36,13 @@ export default function stringWidth(str: string): number {
     for (const char of str) {
         const codePoint = char.codePointAt(0)!;
 
-        if (isZeroWidth(codePoint) || COMBINING_MARK.test(char))
-            continue;
-
-        width += isWide(codePoint) ? 2 : 1;
+        // ASCII and CJK Unified Ideographs contain no combining marks.
+        if (codePoint <= 0x7F)
+            width++;
+        else if (codePoint >= 0x4E00 && codePoint <= 0x9FFF)
+            width += 2;
+        else if (!isZeroWidth(codePoint) && !COMBINING_MARK.test(char))
+            width += OTHER_WIDE_RANGES.some(([start, end]) => codePoint >= start && codePoint <= end) ? 2 : 1;
     }
 
     return width;

@@ -11,6 +11,7 @@ type ColumnWidth = TTableColumnWidth | undefined;
 export class ColumnResize {
     private _table: TableInner;
     private _cells: HTMLTableCellElement[][];
+    private _columns: HTMLElement[];
     private _widths: number[];
     private _minima: number[];
     private _original: ColumnWidth[];
@@ -24,7 +25,9 @@ export class ColumnResize {
         this._table = table;
         const grid = table.domNode as HTMLTableElement;
         const rows = Array.from(grid.rows);
-        const headers = Array.from(rows[0].cells);
+        const cols = Array.from(grid.querySelectorAll<HTMLTableColElement>(':scope > colgroup > col'));
+        const headers = cols.length ? cols : Array.from(rows[0].cells);
+        this._columns = headers;
         this._cells = headers.map((_, i) => rows.map(row => row.cells[i]));
         this._original = table.children.head!.children.map(cell => cell.meta.width);
         this._displayed = [...this._original];
@@ -96,8 +99,8 @@ export class ColumnResize {
             return width === this._widths[i] && this._original[i] !== '100%' ? this._original[i] : width;
         });
         if (sparse.some((width, i) => width !== preview[i])) {
-            const edges = this._cells.map(([cell]) => cell.getBoundingClientRect().right);
-            const matchesPreview = () => this._cells.every(([cell], i) => Math.abs(cell.getBoundingClientRect().right - edges[i]) < 1);
+            const edges = this._columns.map(cell => cell.getBoundingClientRect().right);
+            const matchesPreview = () => this._columns.every((cell, i) => Math.abs(cell.getBoundingClientRect().right - edges[i]) < 1);
             this._display(sparse);
             if (!matchesPreview()) {
                 if (this._previewFill >= 0) {

@@ -12,7 +12,7 @@ import { launchWithMarkdown, sendIpcToRenderer, waitForEditor, waitForMenuReady 
 // swallowed into its body, and saving re-indented them by four spaces per
 // nesting level.
 //
-// The footnote extension is off by default, and flipping it re-parses the
+// Changing the footnote preference re-parses the
 // markdown the current state serialises to — by which point the three
 // definitions are already blank-line separated paragraphs, which parse
 // correctly either way. So the preference has to be on *before* the file is

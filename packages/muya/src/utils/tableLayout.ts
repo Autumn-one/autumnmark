@@ -1,4 +1,5 @@
 import type { ITableState, TTableColumnWidth } from '../state/types';
+import { mergeAddress } from './tableMerges';
 
 export function tableLayoutComment(table: ITableState): string {
     const fields: string[] = [];
@@ -9,5 +10,7 @@ export function tableLayoutComment(table: ITableState): string {
     }
     add('col-widths', table.children[0].children.map(cell => cell.meta.width));
     add('row-min-heights', table.children.map(row => row.minHeight));
+    if (table.merges?.length)
+        fields.push(`merge="${table.merges.map(mergeAddress).join(',')}"`);
     return fields.length ? `<!-- table-layout: ${fields.join(' ')} -->` : '';
 }

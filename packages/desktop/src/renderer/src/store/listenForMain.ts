@@ -30,10 +30,7 @@ export const useListenForMainStore = defineStore('listenForMain', () => {
       return
     const layoutStore = useLayoutStore()
     if (type === 'findInFolder') {
-      layoutStore.SET_LAYOUT({
-        rightColumn: 'search',
-        showSideBar: true
-      })
+      layoutStore.revealPanel('search')
     }
     bus.emit(type, type)
   }

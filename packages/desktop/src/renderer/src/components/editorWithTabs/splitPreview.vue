@@ -31,8 +31,11 @@ import { getMarkdownToStateOptions, type IMarkdownToStateOptions } from '@muyajs
 import { isDarkThemeId, resolveMermaidTheme } from 'common/theme'
 import { DEFAULT_CODE_FONT_FAMILY, DEFAULT_EDITOR_FONT_FAMILY } from '@/config'
 import { t } from '@/i18n'
+import { getMuyaLocale } from '@/util/muyaLocale'
+import { useViewportToc } from './viewportToc'
 import { codeBlockSettings } from '@/util/codeBlockTheme'
 import { resolveDrawingPreview, renderEmbeddedDrawingPreview } from '@/services/drawingPreviews'
+import { diskImageUrl, resolveDiskImagePreview } from '@/util/diskImage'
 import { MarkdownParserWorker } from '@/services/markdownParserWorker'
 import { LARGE_TAB_MARKDOWN_CHARS, TabPrewarmScheduler } from '@/services/tabPrewarm'
 import { useEditorStore, type PrepareTabActivation } from '@/store/editor'
@@ -43,7 +46,7 @@ import { usesMarkdownViewport } from '@shared/types/files'
 import bus from '@/bus'
 import type { ViewportSyntax } from './largeFileViewport'
 import { sourceOffsetsWithoutPrefix, withOrderedListStart } from './largeFileText'
-import { synchronizeSplitScroll, type SourceScrollView, type SplitPreviewPosition } from './splitScroll'
+import { synchronizeSplitScroll, type SourceScrollView, type SplitPreviewAnchor, type SplitPreviewPosition } from './splitScroll'
 
 const props = defineProps<{
   documentId: string
@@ -56,6 +59,7 @@ const props = defineProps<{
   largeFileSyntax?: ViewportSyntax
   largeFileRevision?: number
   largeFileAtEnd?: boolean
+  largeFileScrolling?: boolean
 }>()
 
 const preferences = usePreferencesStore()
@@ -66,6 +70,7 @@ const container = ref<HTMLElement | null>(null)
 const viewport = ref<HTMLElement | null>(null)
 const previewPositioned = ref(false)
 let preview: Muya | undefined
+const getViewportOutline = useViewportToc(() => preview)
 let scrollSync: ReturnType<typeof synchronizeSplitScroll> | undefined
 let syncDocumentId: string | undefined
 let renderedDocumentId: string | undefined
@@ -177,7 +182,9 @@ function saveScrollMap(id: string, markdown: string, options: IMarkdownToStateOp
   return lines
 }
 
-function setScrollMap(id: string, markdown: string, options: IMarkdownToStateOptions, offsets: Array<number | null>) {
+function setScrollMap(
+  id: string, markdown: string, options: IMarkdownToStateOptions, offsets: Array<number | null>, anchor?: SplitPreviewAnchor
+) {
   const lines = saveScrollMap(id, markdown, options, offsets)
   const switching = renderedDocumentId !== id
   renderedDocumentId = id
@@ -186,8 +193,15 @@ function setScrollMap(id: string, markdown: string, options: IMarkdownToStateOpt
   const page = preview?.editor.scrollPage?.domNode
   if (page && syncDocumentId === id) {
     scrollSync?.setBlocks(page, offsets, lines)
-    if (props.largeFileRevision !== undefined && positionedSourceRevision !== props.largeFileRevision)
-      scrollSync?.positionFromSource(props.largeFileAtEnd)
+    if (props.largeFileRevision !== undefined && positionedSourceRevision !== props.largeFileRevision) {
+      const revision = props.largeFileRevision
+      if (props.largeFileScrolling) {
+        // Source positions are installed by a post-flush watcher in the same Vue update.
+        queueMicrotask(() => {
+          if (revision === props.largeFileRevision && renderedDocumentId === id) scrollSync?.positionFromSource(false, true, anchor)
+        })
+      } else scrollSync?.positionFromSource(props.largeFileAtEnd)
+    }
     positionedSourceRevision = props.largeFileRevision
   }
   if (switching) prewarmScheduler?.scheduleAfterPaint()
@@ -240,6 +254,8 @@ onMounted(() => {
     initial.state[initialOrder.index] = withOrderedListStart(initial.state[initialOrder.index], initialOrder.start, initialOrder.quoteDepth)
   preview = new Muya(container.value, {
     ...renderingOptions.value,
+    locale: getMuyaLocale(preferences.language),
+    getViewportOutline,
     codeBlockSettings,
     json: initial?.state,
     readOnly: true,
@@ -247,7 +263,8 @@ onMounted(() => {
     deferOffscreenPreviews: true,
     deferOffscreenBlockLayout: true,
     scrollViewport: viewport.value ?? undefined,
-    resolveImagePreview: resolveDrawingPreview,
+    resolveImageAttachment: diskImageUrl,
+    resolveImagePreview: (src, pathname) => resolveDiskImagePreview(src) ?? resolveDrawingPreview(src, pathname),
     embeddedDrawing: {
       preview: renderEmbeddedDrawingPreview,
       open: (source, index) => bus.emit('drawing::open-embedded', { source, index }),
@@ -314,14 +331,16 @@ async function renderMarkdown(markdown: string, force = false) {
     const state = result.state.slice()
     const order = syntax.orderedList
     if (order && state[order.index]) state[order.index] = withOrderedListStart(state[order.index], order.start, order.quoteDepth)
+    const anchor = !switching && props.largeFileScrolling && renderedSourceRevision !== props.largeFileRevision
+      ? scrollSync?.capturePreviewAnchor() : undefined
     view.bindActiveDocument(id, markdown, context)
     if (renderedDocumentId === id && renderedSyntax === syntax && renderedSourceRevision === props.largeFileRevision)
       view.updatePreviewContent(state)
     else
-      view.updateViewportContent(state, undefined, syntax)
+      view.updateViewportContent(state, switching ? undefined : syntax.overlap, syntax)
     renderedSyntax = syntax
     renderedSourceRevision = props.largeFileRevision
-    setScrollMap(id, markdown, options, sourceOffsetsWithoutPrefix(result.offsets, syntax.prefix))
+    setScrollMap(id, markdown, options, sourceOffsetsWithoutPrefix(result.offsets, syntax.prefix), anchor)
     return
   }
   view.editor.inlineEngine.setViewportReferenceDefinitions([], [])
@@ -400,6 +419,7 @@ watch(documentContext, (context, previous) => {
   if (context.id === renderedDocumentId) preview.updateDocumentContext(context)
   if (context.id !== renderedDocumentId || renderedMarkdown !== props.markdown) void renderMarkdown(props.markdown)
 })
+watch(() => preferences.language, language => preview?.locale(getMuyaLocale(language)))
 watch(renderingOptions, options => {
   if (!preview) return
   preview.setOptions(options)

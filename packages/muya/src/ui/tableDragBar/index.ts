@@ -91,6 +91,8 @@ export class TableDragBar extends BaseFloat {
             event.stopPropagation();
             const table = cell.table;
             const rows = getAllTableCells(table);
+            const grid = table.firstChild!.domNode as HTMLTableElement;
+            const columns = table.merges ? Array.from(grid.querySelectorAll<HTMLTableColElement>(':scope > colgroup > col')) : rows[0];
             const bar = this._bar;
             const column = bar === 'bottom';
             const from = getIndex(bar, cell);
@@ -108,7 +110,7 @@ export class TableDragBar extends BaseFloat {
                 guide,
                 start: column ? event.clientX : event.clientY,
                 cells: column ? rows.map(row => row[from]) : rows[from],
-                bounds: (column ? rows[0] : rows.map(row => row[0])).map(td => td.getBoundingClientRect()),
+                bounds: (column ? columns : Array.from(grid.rows)).map(element => element.getBoundingClientRect()),
             };
             handle.setPointerCapture(event.pointerId);
         });

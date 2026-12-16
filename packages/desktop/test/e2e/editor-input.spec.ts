@@ -140,7 +140,7 @@ test('split source opens the slash menu and inserts the chosen block into the pr
   }
 })
 
-test('split source selects the table slash command after Chinese IME confirmation', async() => {
+test('split source keeps Tab in the slash menu and selects the table command after Chinese IME confirmation', async() => {
   const { app, page } = await launchWithMarkdown('# Original\n\n', {
     preferences: { language: 'zh-CN', editorLayout: 'split' },
     suppressErrorDialog: true
@@ -159,14 +159,21 @@ test('split source selects the table slash command after Chinese IME confirmatio
     await page.keyboard.type('/')
     await expect(menu).toHaveCSS('opacity', '1')
 
+    const activeCommand = menu.locator('.item.active')
+    await expect(activeCommand).toHaveText('普通段落')
+    await page.keyboard.press('Tab')
+    await expect(activeCommand).toHaveText('水平分割线')
+
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('Input.imeSetComposition', { text: '表格', selectionStart: 2, selectionEnd: 2 })
-    await expect(source.locator('.CodeMirror-composing')).toHaveText('表格')
+    await expect.poll(() => source.evaluate(el => {
+      const { CodeMirror: cm } = el as HTMLElement & { CodeMirror: CodeMirror.Editor }
+      return { composing: cm.view.composing, line: cm.getLine(cm.lastLine()) }
+    })).toEqual({ composing: true, line: '/表格' })
     await expect(menu).toHaveCSS('opacity', '0')
     await cdp.send('Input.insertText', { text: '表格' })
     await cdp.detach()
 
-    const activeCommand = menu.locator('.item.active')
     await expect(menu).toHaveCSS('opacity', '1')
     await expect(activeCommand).toHaveAttribute('data-label', 'table')
     await expect(activeCommand).toHaveText('表格')
@@ -304,27 +311,46 @@ test('a completed keystroke repaints the active bold text once', async() => {
 })
 
 for (const editorLayout of ['wysiwyg', 'split'] as const) {
-  test(`Tab inserts a literal tab at the source caret in ${editorLayout === 'split' ? 'split' : 'source'} mode`, async() => {
-    const initial = 'Start\n\n```text\nalphaomega\n```\n'
-    const expected = initial.replace('alphaomega', 'alpha\tomega')
+  test(`Tab follows the input preference in ${editorLayout === 'split' ? 'split' : 'source'} mode (#44)`, async() => {
+    const initial = 'Start\n\n```text\nalphaomega\nsecond\n```\n'
+    const tabSize = editorLayout === 'split' ? 'tab' : 4
+    const nextSize = tabSize === 'tab' ? 4 : 'tab'
+    const firstEdit = initial.replace('alphaomega', tabSize === 'tab' ? 'alpha\tomega' : 'alpha    omega')
+    const expected = firstEdit.replace('second', nextSize === 'tab' ? '\tsecond' : '    second')
     const { app, page, filePath } = await launchWithMarkdown(initial, {
-      preferences: { autoSave: false, editorLayout }
+      preferences: { autoSave: false, editorLayout, tabSize }
     })
     try {
       if (editorLayout === 'wysiwyg') await enterSourceMode(page, app)
       const source = page.locator('.source-code .CodeMirror')
       await expect(source.locator('.cm-content')).toHaveAttribute('contenteditable', 'true')
-      await source.evaluate(el => {
+      const setCursor = (line: number, ch: number) => source.evaluate((el, pos) => {
         const { CodeMirror: cm } = el as HTMLElement & { CodeMirror?: CodeMirror.Editor }
         if (!cm) throw new Error('Source editor was not initialized')
         cm.focus()
-        cm.setCursor(3, 5)
-      })
-      await page.keyboard.press('Tab')
-      await expect.poll(() => source.evaluate(el => {
+        cm.setCursor(pos)
+      }, { line, ch })
+      const value = () => source.evaluate(el => {
         const { CodeMirror: cm } = el as HTMLElement & { CodeMirror?: CodeMirror.Editor }
         return cm?.getValue()
-      })).toBe(expected)
+      })
+      await setCursor(3, 5)
+      await page.keyboard.press('Tab')
+      await expect.poll(value).toBe(firstEdit)
+
+      await page.evaluate(size => {
+        window.electron.ipcRenderer.send('mt::set-user-preference', { tabSize: size })
+      }, nextSize)
+      await expect.poll(() => source.evaluate(el =>
+        (el as HTMLElement & { CodeMirror: CodeMirror.Editor }).CodeMirror.getOption('indentUnit')
+      )).toBe(nextSize)
+      await setCursor(4, 0)
+      await page.keyboard.press('Tab')
+      await expect.poll(value).toBe(expected)
+      await page.keyboard.press('Shift+Tab')
+      await expect.poll(value).toBe(firstEdit)
+      await page.keyboard.press('Tab')
+      await expect.poll(value).toBe(expected)
       await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
       await expect.poll(() => readFile(filePath, 'utf8')).toBe(expected)
     } finally {

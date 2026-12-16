@@ -97,6 +97,85 @@ function dispatchCopy(muya: Muya, type: 'copy' | 'cut') {
     return store;
 }
 
+describe('merged table cells', () => {
+    it('merges a reverse drag, copies the span and restores hidden text on split and undo', () => {
+        const muya = bootMuya(TABLE_MD);
+        const controller = muya.editor.selection.table;
+        const table = firstTable(muya);
+        dragSelect(table, 2, 2, 1, 1);
+        expect(controller.cellAction(cellDom(table, 0, 0))).toBeUndefined();
+        const action = controller.cellAction(cellDom(table, 1, 2));
+        expect(action?.type).toBe('mergeCells');
+        action!.run();
+        expect(muya.getMarkdown()).toContain('merge="B2:C3"');
+        const merged = firstTable(muya);
+        expect(merged.domNode!.querySelectorAll('td[hidden]')).toHaveLength(3);
+        expect(merged.domNode!.querySelector('td[colspan="2"][rowspan="2"]')?.textContent).toContain('b2');
+        expect(controller.getStateForCopy()?.merges).toEqual([{ startRow: 0, endRow: 1, startColumn: 0, endColumn: 1 }]);
+        controller.clear();
+        const split = controller.cellAction(cellDom(merged, 1, 1));
+        expect(split?.type).toBe('splitCells');
+        split!.run();
+        expect(muya.getMarkdown()).not.toContain('table-layout');
+        expect(firstTable(muya).cellAt(2, 2)?.getState().text).toBe('c3');
+        muya.undo();
+        expect(muya.getMarkdown()).toContain('merge="B2:C3"');
+        muya.redo();
+        expect(firstTable(muya).domNode!.querySelectorAll('[hidden]')).toHaveLength(0);
+    });
+
+    it('expands selection across intersecting spans and splits only the selected ones', () => {
+        const muya = bootMuya(`<!-- table-layout: merge="A1:B1,A2:A3,B2:C2" -->\n\n${TABLE_MD}`);
+        const table = firstTable(muya);
+        dragSelect(table, 2, 1, 1, 0);
+        expect(selectedCount(table)).toBe(6);
+        const controller = muya.editor.selection.table;
+        const action = controller.cellAction(cellDom(table, 1, 0));
+        expect(action?.type).toBe('splitCells');
+        action!.run();
+        expect(muya.getMarkdown()).toContain('merge="A1:B1"');
+    });
+
+    it('keeps a span intact on move and removes it when reduced to one cell', () => {
+        const muya = bootMuya(`<!-- table-layout: merge="B2:C2" -->\n\n${TABLE_MD}`);
+        firstTable(muya).move('column', 1, 0);
+        expect(muya.getMarkdown()).toContain('merge="B2:C2"');
+        firstTable(muya).move('column', 0, 2);
+        firstTable(muya).move('row', 1, 2);
+        expect(muya.getMarkdown()).toContain('merge="A3:B3"');
+        firstTable(muya).removeColumn(0);
+        muya.flush();
+        expect(muya.getMarkdown()).not.toContain('table-layout');
+        expect(firstTable(muya).cellAt(2, 0)?.getState().text).toBe('c2');
+        expect(firstTable(muya).domNode!.querySelector('[hidden]')).toBeNull();
+        muya.undo();
+        expect(firstTable(muya).domNode!.querySelector('td[colspan="2"]')?.textContent).toContain('b2');
+    });
+
+    it('adjusts the spans in one transaction when inserting and deleting rows and columns', () => {
+        const muya = bootMuya(`<!-- table-layout: merge="B2:C3" -->\n\n${TABLE_MD}`);
+        const table = firstTable(muya);
+        muya.transact(() => {
+            table.insertRow(2);
+            table.insertColumn(1);
+        });
+        expect(muya.getMarkdown()).toContain('merge="C2:D4"');
+        expect(table.domNode!.querySelectorAll('[hidden]')).toHaveLength(5);
+        muya.transact(() => {
+            table.removeRow(1);
+            table.removeColumn(3);
+        });
+        expect(muya.getMarkdown()).toContain('merge="C2:C3"');
+        muya.undo();
+        expect(muya.getMarkdown()).toContain('merge="C2:D4"');
+        expect(firstTable(muya).domNode!.querySelectorAll('[hidden]')).toHaveLength(5);
+        muya.undo();
+        expect(muya.getMarkdown()).toContain('merge="B2:C3"');
+        muya.redo();
+        expect(firstTable(muya).cellAt(3, 3)?.getState().text).toBe('c3');
+    });
+});
+
 describe('cross-cell table selection — highlight', () => {
     it('highlights the dragged rectangle of cells', () => {
         const muya = bootMuya(TABLE_MD);

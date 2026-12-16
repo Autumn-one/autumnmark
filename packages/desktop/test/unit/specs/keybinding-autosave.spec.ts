@@ -71,6 +71,24 @@ describe('shared shortcut persistence and search data', () => {
     await store.change('file.save', 'Ctrl+Alt+S')
     expect(save).toHaveBeenCalledOnce()
   })
+  it('saves both sides of a reassignment together and ignores stale notices', async() => {
+    const { store, save } = await boot()
+    await store.change('file.save', 'Ctrl+O')
+    const request = store.conflict!
+    await store.reassign(request)
+    expect(save).toHaveBeenCalledWith(new Map([['file.open-file', ''], ['file.save', 'Ctrl+O']]))
+    expect(store.conflict).toBeNull()
+    await store.reassign(request)
+    expect(save).toHaveBeenCalledOnce()
+  })
+  it('retains both bindings when reassignment fails', async() => {
+    const { store, save } = await boot()
+    save.mockResolvedValueOnce(false)
+    await store.change('file.save', 'Ctrl+O')
+    await store.reassign(store.conflict!)
+    expect(store.commands.find(command => command.id === 'file.save')?.accelerator).toBe('Ctrl+Alt+S')
+    expect(store.commands.find(command => command.id === 'file.open-file')?.accelerator).toBe('Ctrl+O')
+  })
   it('prevents overlapping saves and publishes search data only after acknowledgement', async() => {
     const { store, save } = await boot()
     let finish: (success: boolean) => void = () => {}

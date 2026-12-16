@@ -52,9 +52,7 @@ class TableCellContent extends Format {
     }
 
     private _findNextRow() {
-        const { _row: row } = this;
-
-        return row.next || null;
+        return this._tableInner.children.find(this._cell.rowOffset + this._cell.rowSpan);
     }
 
     private _findPreviousRow() {
@@ -81,9 +79,7 @@ class TableCellContent extends Format {
         event.preventDefault();
 
         const offset = this._tableInner.offset(this._row);
-        const cursorBlock = this.table.insertRow(
-            offset + 1, /* Because insert after the current row */
-        );
+        const cursorBlock = this.table.insertRow(offset + this._cell.rowSpan);
         cursorBlock.setCursor(0, 0);
     }
 
@@ -91,14 +87,11 @@ class TableCellContent extends Format {
         event.preventDefault();
 
         const nextRow = this._findNextRow();
-        const { _row: row } = this;
-        let cursorBlock = null;
-        if (nextRow) {
-            cursorBlock = nextRow.firstContentInDescendant();
-        }
-        else {
-            const lastCellContent = row.lastContentInDescendant();
-            const nextContent = lastCellContent?.nextContentInContext();
+        let cursorBlock = nextRow?.firstContentInDescendant();
+        if (cursorBlock?.isInert)
+            cursorBlock = cursorBlock.nextContentInContext(true) ?? null;
+        if (!cursorBlock) {
+            const nextContent = this.table.lastContentInDescendant()?.nextContentInContext(true);
 
             if (nextContent) {
                 cursorBlock = nextContent;
@@ -118,7 +111,7 @@ class TableCellContent extends Format {
             }
         }
 
-        cursorBlock.setCursor(0, 0, true);
+        cursorBlock?.setCursor(0, 0, true);
     }
 
     override enterHandler(event: Event) {
@@ -151,9 +144,7 @@ class TableCellContent extends Format {
         if (event.key === EVENT_KEYS.ArrowUp) {
             event.preventDefault();
             if (previousRow) {
-                const cursorBlock = (
-                    previousRow.find(offset) as Cell
-                ).firstContentInDescendant();
+                const cursorBlock = table.visibleCellAt(cell.rowOffset - 1, offset)?.firstContentInDescendant();
 
                 if (cursorBlock) {
                     const cursorOffset = cursorBlock.text.length;
@@ -169,9 +160,7 @@ class TableCellContent extends Format {
             event.preventDefault();
 
             if (nextRow) {
-                const cursorBlock = (
-                    nextRow.find(offset) as Cell
-                ).firstContentInDescendant();
+                const cursorBlock = table.visibleCellAt(cell.rowOffset + cell.rowSpan, offset)?.firstContentInDescendant();
 
                 cursorBlock?.setCursor(0, 0, true);
             }
@@ -204,7 +193,7 @@ class TableCellContent extends Format {
 
     override backspaceHandler(event: Event) {
         const { start, end } = this.getCursor()!;
-        const previousContentBlock = this.previousContentInContext();
+        const previousContentBlock = this.previousContentInContext(true);
 
         if (start.offset !== 0 || start.offset !== end.offset)
             return super.backspaceHandler(event);
@@ -241,8 +230,8 @@ class TableCellContent extends Format {
         // Shift+Tab navigates backward; the first header cell stays put without a previous block.
         const isShiftTab = 'shiftKey' in event && event.shiftKey === true;
         const cursorBlock = isShiftTab
-            ? this.previousContentInContext()
-            : this.nextContentInContext();
+            ? this.previousContentInContext(true)
+            : this.nextContentInContext(true);
 
         if (cursorBlock)
             cursorBlock.setCursor(0, 0, true);

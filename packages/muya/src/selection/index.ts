@@ -18,6 +18,7 @@ import type {
 import { isHiddenByFold } from '../block/folding';
 import { CLASS_NAMES } from '../config';
 import { getImageInfo } from '../utils/image';
+import { selectionRange } from '../utils/tableMerges';
 import { buildAffiliation, buildSelectionAffiliation, endpointBlockInfo } from './affiliation';
 import { getCursorCoords, getCursorYOffset, getSelectionStart } from './cursorCoords';
 import { getOffsetOfParagraph } from './dom';
@@ -715,12 +716,7 @@ class Selection {
                 table,
                 anchorCell,
                 focusCell,
-                range: {
-                    startRow: Math.min(anchorRow, focusRow),
-                    endRow: Math.max(anchorRow, focusRow),
-                    startColumn: Math.min(anchorColumn, focusColumn),
-                    endColumn: Math.max(anchorColumn, focusColumn),
-                },
+                range: selectionRange(anchor, focus, table.merges),
                 affiliation: buildSelectionAffiliation(anchorCell.firstContentInDescendant(), focusCell.firstContentInDescendant()),
                 cursorCoords: null,
                 selectionCoords,

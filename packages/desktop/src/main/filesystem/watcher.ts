@@ -2,9 +2,11 @@ import path from 'path'
 import fsPromises from 'fs/promises'
 import log from 'electron-log'
 import chokidar, { type FSWatcher } from 'chokidar'
+import { invalidateRipgrepFile } from '../ipc/ripgrepMediaCache'
 import { exists } from 'common/filesystem'
 import { hasMarkdownExtension, checkPathExcludePattern } from 'common/filesystem/paths'
 import { isDrawingPath } from '@shared/drawing'
+import { mimeFromImagePath } from '@shared/embeddedImage'
 import { getUniqueId } from '../utils'
 import type { loadMarkdownFile } from '../filesystem/markdown'
 import { isLinux, isOsx } from '../config'
@@ -70,7 +72,7 @@ const add = async(win: BrowserWindow, pathname: string, emit: WatchEmit): Promis
   const sequence = nextRead(win, pathname, 'dir')
   const stats = await fsPromises.stat(pathname)
   const isMarkdown = hasMarkdownExtension(pathname)
-  if (!isMarkdown && !isDrawingPath(pathname)) return
+  if (!isMarkdown && !isDrawingPath(pathname) && !mimeFromImagePath(pathname)) return
   if (!isLatestRead(win, pathname, 'dir', sequence)) return
   emit('mt::update-object-tree', {
     type: 'add',
@@ -203,7 +205,7 @@ class Watcher {
         if (fileInfo.isDirectory()) {
           return false
         }
-        return !hasMarkdownExtension(pathname) && !isDrawingPath(pathname)
+        return !hasMarkdownExtension(pathname) && !isDrawingPath(pathname) && !mimeFromImagePath(pathname)
       },
       ignoreInitial: type === 'file',
       persistent: true,
@@ -269,6 +271,7 @@ class Watcher {
       else await change(pathname, emit)
     }
     watcher
+      .on('all', (_event: string, pathname: string) => invalidateRipgrepFile(pathname))
       .on('add', (pathname: string) => read(handleFileEvent(pathname, 'add')))
       .on('change', (pathname: string) => read(handleFileEvent(pathname, 'change')))
       .on('unlink', (pathname: string) => unlink(win, pathname, type, emit))

@@ -201,6 +201,12 @@ export async function resolveClipboardImagePath(
     return '';
 }
 
+// Explorer may only supply an extension for formats without a registered MIME type.
+export function isImageFile(file: File): boolean {
+    return file.type.startsWith('image/')
+        || ((!file.type || file.type === 'application/octet-stream') && IMAGE_EXT_REG.test(file.name));
+}
+
 // Prefer image files, falling back to items.getAsFile() for bitmap-only clipboards.
 export function getClipboardImageFile(
     clipboardData: DataTransfer | null,
@@ -212,16 +218,16 @@ export function getClipboardImageFile(
 
     if (files && files.length > 0) {
         for (const file of Array.from(files)) {
-            if (file.type.startsWith('image/'))
+            if (isImageFile(file))
                 return file;
         }
     }
 
     if (items) {
         for (const item of Array.from(items)) {
-            if (item.kind === 'file' && item.type.startsWith('image/')) {
+            if (item.kind === 'file') {
                 const file = item.getAsFile();
-                if (file)
+                if (file && isImageFile(file))
                     return file;
             }
         }

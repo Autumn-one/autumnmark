@@ -122,7 +122,8 @@ export const registerWindowHandlers = (): void => {
           true,
           undefined,
           undefined,
-          editor.copyParagraphNewlines
+          editor.copyParagraphNewlines,
+          editor.bufferedSelection
         )
         : undefined
       const menu = buildMenu(template, win.id, prefix)

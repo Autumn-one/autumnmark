@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type * as CodeMirror from '@/codeMirror'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { launchElectron, launchWithMarkdown, sendIpcToRenderer, waitForEditor, waitForMenuReady } from './helpers'
@@ -400,3 +400,82 @@ test('large table tabs show loading when needed and restore scroll on same-frame
     rmSync(directory, { recursive: true, force: true })
   }
 })
+
+for (const { extension, saved } of [
+  { extension: '.md', saved: false },
+  { extension: '.md', saved: true },
+  { extension: '.txt', saved: false },
+  { extension: '.txt', saved: true }
+]) {
+  test(`edited paragraphs remain visible after returning to a ${saved ? 'saved' : 'dirty'} ${extension} tab (#53)`, async() => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'autumnmark-issue-53-'))
+    const firstPath = path.join(directory, 'first' + extension)
+    const secondPath = path.join(directory, 'second' + extension)
+    writeFileSync(firstPath, '# First\n\nOriginal paragraph.\n')
+    writeFileSync(secondPath, '# Second\n\nOther document.\n')
+    const { app, page } = await launchElectron([firstPath, secondPath], {
+      preferences: { language: 'en', autoSave: false, openFilesInNewWindow: false },
+      windowLayout: { showTabBar: true }
+    })
+    try {
+      await waitForMenuReady(app)
+      const tabs = page.locator('.tabs-container > li')
+      await expect(tabs).toHaveCount(2)
+      const firstTab = tabs.filter({ hasText: 'first' + extension })
+      const secondTab = tabs.filter({ hasText: 'second' + extension })
+      const firstId = await firstTab.getAttribute('data-id')
+      const secondId = await secondTab.getAttribute('data-id')
+      if (!firstId || !secondId) throw new Error('Expected tab IDs')
+      await firstTab.click()
+      const documentBody = page.locator('.document-body')
+      await expect(documentBody).toHaveAttribute('data-document-id', firstId)
+      const editor = page.locator('.editor-component')
+      const original = editor.locator('.mu-paragraph-content').filter({ hasText: 'Original paragraph.' })
+      await expect(original).toBeVisible()
+      await page.evaluate(() => {
+        (globalThis as { __AUTUMNMARK_TAB_PERF__?: boolean }).__AUTUMNMARK_TAB_PERF__ = true
+      })
+      await original.click()
+      await page.keyboard.press('End')
+      await page.keyboard.press('Enter')
+      await page.keyboard.insertText('Added first paragraph.')
+      await page.keyboard.press('Enter')
+      await page.keyboard.insertText('Added second paragraph.')
+      await expect(editor.getByText('Added first paragraph.', { exact: true })).toBeVisible()
+      await expect(editor.getByText('Added second paragraph.', { exact: true })).toBeVisible()
+      if (saved) {
+        await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+        await expect.poll(() => readFileSync(firstPath, 'utf8')).toContain('Added second paragraph.')
+        await expect(firstTab).not.toHaveClass(/unsaved/)
+      } else {
+        await expect(firstTab).toHaveClass(/unsaved/)
+      }
+
+      await secondTab.click()
+      await expect(documentBody).toHaveAttribute('data-document-id', secondId)
+      await expect(editor.getByText('Other document.', { exact: true })).toBeVisible()
+      if (!saved) {
+        await page.evaluate(id => performance.clearMarks(`mt:tab-prewarm:${id}`), firstId)
+        await firstTab.hover()
+        await page.waitForFunction(id => performance.getEntriesByName(`mt:tab-prewarm:${id}`, 'mark').length > 0, firstId)
+      }
+      await firstTab.click()
+      await expect(documentBody).toHaveAttribute('data-document-id', firstId)
+      await expect(original).toBeVisible()
+      await expect(editor.getByText('Added first paragraph.', { exact: true })).toBeVisible()
+      await expect(editor.getByText('Added second paragraph.', { exact: true })).toBeVisible()
+      const visibleParagraphs = await editor.locator('.mu-paragraph-content').allTextContents()
+      const originalIndex = visibleParagraphs.findIndex(text => text.trim() === 'Original paragraph.')
+      const firstIndex = visibleParagraphs.findIndex(text => text.trim() === 'Added first paragraph.')
+      const secondIndex = visibleParagraphs.findIndex(text => text.trim() === 'Added second paragraph.')
+      expect(originalIndex).toBeGreaterThanOrEqual(0)
+      expect(firstIndex).toBeGreaterThan(originalIndex)
+      expect(secondIndex).toBeGreaterThan(firstIndex)
+      if (saved) await expect(firstTab).not.toHaveClass(/unsaved/)
+      else await expect(firstTab).toHaveClass(/unsaved/)
+    } finally {
+      await app.close()
+      rmSync(directory, { recursive: true, force: true })
+    }
+  })
+}

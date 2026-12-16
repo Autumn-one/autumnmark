@@ -47,6 +47,46 @@ const everyLineNumbered = async(page: Page): Promise<boolean> => {
   )
 }
 
+test('legacy theme classes follow the virtual gutter and active line without rescanning the editor', async() => {
+  const markdown = Array.from({ length: 4800 }, (_, i) => 'Line ' + i + ' with text.\n\n').join('')
+  const { app, page } = await launchWithMarkdown(markdown, { preferences: { sourceCodeLineNumbers: true } })
+  try {
+    await enterSourceMode(page, app)
+    const editor = page.locator('.source-code .cm-editor')
+    await expect(editor.locator('.cm-lineNumbers.CodeMirror-linenumbers').first()).toBeVisible()
+    const stats = await editor.evaluate(async root => {
+      let scans = 0
+      const query = root.querySelectorAll
+      root.querySelectorAll = function(selector: string) {
+        if (selector.includes('CodeMirror-')) scans++
+        return query.call(root, selector)
+      } as typeof query
+      try {
+        const scroller = root.querySelector('.cm-scroller')
+        if (!scroller) throw new Error('Source scroller missing')
+        scroller.scrollTop += 3200
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+        const numbers = [...query.call(root, '.cm-lineNumbers .cm-gutterElement')]
+        const line = numbers.at(-1)
+        if (!line) throw new Error('Expected visible line numbers after scrolling')
+        const numbered = numbers.every(item => item.classList.contains('CodeMirror-linenumber'))
+        line.classList.add('cm-activeLineGutter')
+        await Promise.resolve()
+        const active = line.classList.contains('CodeMirror-activeline-gutter')
+        line.classList.remove('cm-activeLineGutter')
+        await Promise.resolve()
+        return { scans, numbered, active, removed: !line.classList.contains('CodeMirror-activeline-gutter'), top: scroller.scrollTop }
+      } finally {
+        root.querySelectorAll = query
+      }
+    })
+    expect(stats.top).toBeGreaterThan(0)
+    expect(stats).toMatchObject({ scans: 0, numbered: true, active: true, removed: true })
+  } finally {
+    await app.close()
+  }
+})
+
 test.describe('Source code mode line numbers preference', () => {
   let app: ElectronApplication
   let page: Page

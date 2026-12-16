@@ -197,7 +197,8 @@ onMounted(async() => {
 .toolbar-font-size:focus-within {
   outline: 1px solid var(--themeColor);
 }
-.toolbar-font-size:has(:disabled) {
+.toolbar-font-size:has(input:disabled),
+.toolbar-font-family :deep(.el-select__wrapper.is-disabled) {
   opacity: 0.48;
 }
 .toolbar-size-presets {
@@ -230,7 +231,10 @@ onMounted(async() => {
 .toolbar-font-family {
   width: 12em;
   --el-fill-color-blank: var(--editorBgColor);
+  --el-fill-color-light: var(--editorBgColor);
   --el-border-color: var(--floatBorderColor);
+  --el-disabled-border-color: var(--floatBorderColor);
+  --el-disabled-text-color: var(--editorColor80);
   --el-text-color-regular: var(--editorColor);
   --el-text-color-placeholder: var(--editorColor80);
 }

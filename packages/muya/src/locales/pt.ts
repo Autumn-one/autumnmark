@@ -1,6 +1,7 @@
 export const pt = {
     name: 'pt',
     resource: {
+        'Table of Contents': 'Índice',
         'Expand all': 'Expandir tudo',
         'Plain text': 'Texto simples',
         'Resize code block': 'Ajustar altura do bloco de código',

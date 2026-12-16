@@ -4,6 +4,7 @@ import { parseFragment } from 'parse5';
 import { isInlineDrawingSource } from '../utils/diagram/drawingData';
 import { findEmbeddedImages } from '../utils/embeddedImage';
 import { decodeMarkdownString } from '../utils/markdownEscape';
+import { mediaPayloads } from '../utils/mediaPayloads';
 
 export interface IPastedImageSource {
     src: string;
@@ -71,12 +72,16 @@ export function compactImagePayloads(markdown: string) {
     // Keep multi-megabyte media payloads out of the tokenizer while retaining offsets in the editor's text.
     const cuts: { end: number; removed: number }[] = [];
     let removed = 0;
-    const text = markdown.replace(/(data:(?:(?:image|video)\/[\w.+;=-]+|application\/x-excalidraw);base64,)[a-z\d+/=]{128,}/gi, (match: string, header: string, offset: number) => {
-        const end = offset - removed + header.length + 1;
-        removed += match.length - header.length - 1;
-        cuts.push({ end, removed });
-        return `${header}A`;
-    });
+    const parts: string[] = [];
+    let cursor = 0;
+    for (const { start, end } of mediaPayloads(markdown, 128)) {
+        parts.push(markdown.slice(cursor, start), 'A');
+        cursor = end;
+        removed += end - start - 1;
+        cuts.push({ end: end - removed, removed });
+    }
+    parts.push(markdown.slice(cursor));
+    const text = parts.join('');
     function original(offset: number) {
         let low = 0;
         let high = cuts.length;
@@ -114,6 +119,8 @@ function readDefinition(events: IterableIterator<ReturnType<typeof postprocess>[
     let key = '';
     let src = '';
     let title = '';
+    let start = 0;
+    let end = 0;
     for (const [event, token] of events) {
         if (token.type === 'definition' && event === 'exit')
             break;
@@ -122,12 +129,15 @@ function readDefinition(events: IterableIterator<ReturnType<typeof postprocess>[
         const value = () => text.slice(token.start.offset, token.end.offset);
         if (token.type === 'definitionLabelString')
             key = referenceKey(value());
-        if (token.type === 'definitionDestinationString')
+        if (token.type === 'definitionDestinationString') {
             src = decodeMarkdownString(value());
+            start = token.start.offset;
+            end = token.end.offset;
+        }
         if (token.type === 'definitionTitle')
             title = value();
     }
-    return { key, src, title };
+    return { key, src, title, start, end };
 }
 
 type TMediaToken = ReturnType<typeof postprocess>[number][1];
@@ -149,15 +159,16 @@ function finishImageUse(owners: IImageUse[], end: number, images: IPastedImageSo
     }
 }
 
-function documentSources(markdown: string, includeVideos: boolean) {
+function documentSources(markdown: string, includeVideos: boolean, storedDestinations?: 'all' | 'referenced') {
     const images: IPastedImageSource[] = [];
     const videos: IPastedImageSource[] = [];
-    if (!/!\[|<img\b|data:image\//i.test(markdown) && !(includeVideos && /<video\b/i.test(markdown)))
+    if (!/!\[|<img\b|data:image\/|am3:/i.test(markdown) && !(includeVideos && /<video\b/i.test(markdown)))
         return { images, videos };
     const { text, original } = compactImagePayloads(markdown);
     let inlineVideo = false;
     const owners: IImageUse[] = [];
-    const definitions = new Map<string, { src: string; title: string }>();
+    const definitions = new Map<string, ReturnType<typeof readDefinition>>();
+    const storedDefinitions = new Set<number>();
     const references: { key: string; image: IPastedImageSource }[] = [];
     const events = postprocess(parse().document().write(preprocess()(text, undefined, true))).values();
     function collect(token: TMediaToken) {
@@ -168,8 +179,14 @@ function documentSources(markdown: string, includeVideos: boolean) {
             const definition = readDefinition(events, text);
             if (!definitions.has(definition.key))
                 definitions.set(definition.key, definition);
+            // Unused definitions can outlive their references and must survive storage changes.
+            if (storedDestinations === 'all' && /^(?:data:image\/|am3:)/i.test(definition.src)) {
+                const { start, end, src } = definition;
+                storedDefinitions.add(start);
+                images.push({ start, end, src });
+            }
         }
-        else if (type === 'data' && !owner) {
+        else if (type === 'data' && !owner && !storedDestinations) {
             for (const image of findEmbeddedImages(raw()))
                 images.push({ src: image.src, start: start.offset + image.start, end: start.offset + image.end });
         }
@@ -200,13 +217,20 @@ function documentSources(markdown: string, includeVideos: boolean) {
     }
     for (const { key, image } of references) {
         const def = definitions.get(key);
-        if (def)
+        if (!def)
+            continue;
+        if (!storedDestinations || (storedDestinations === 'referenced' && isLinkedSource(def.src))) {
             images.push({ ...image, src: def.src, referenceTitle: def.title });
+        }
+        else if (!storedDefinitions.has(def.start)) {
+            storedDefinitions.add(def.start);
+            images.push({ src: def.src, start: def.start, end: def.end });
+        }
     }
     const restoreOffsets = (sources: IPastedImageSource[]) => sources.sort((a, b) => a.start - b.start).map((image) => {
         const start = original(image.start);
         const end = original(image.end);
-        const src = isInlineDrawingSource(image.src) && image.referenceTitle === undefined
+        const src = (isInlineDrawingSource(image.src) || (storedDestinations && /^(?:data|am3):/i.test(image.src))) && image.referenceTitle === undefined
             ? decodeMarkdownString(markdown.slice(start, end))
             : image.src;
         const { markup } = image;
@@ -219,6 +243,12 @@ function documentSources(markdown: string, includeVideos: boolean) {
 
 export function findDocumentImages(markdown: string): IPastedImageSource[] {
     return documentSources(markdown, false).images;
+}
+
+/** Use 'referenced' for external copies so unused definitions stay private and shared file links stay intact. */
+export function findStoredDocumentMedia(markdown: string, definitions: 'all' | 'referenced' = 'all') {
+    const { images, videos } = documentSources(markdown, true, definitions);
+    return [...images.map(image => ({ ...image, kind: 'image' as const })), ...videos.map(video => ({ ...video, kind: 'video' as const }))].sort((a, b) => a.start - b.start);
 }
 
 export function findLinkedDocumentMedia(markdown: string) {

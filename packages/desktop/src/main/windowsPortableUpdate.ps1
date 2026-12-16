@@ -5,6 +5,9 @@ if ((Split-Path -Leaf $PSScriptRoot) -cnotmatch '^\.autumnmark-update-[A-Za-z0-9
   throw 'Invalid portable update directory'
 }
 $root = Split-Path -Parent $PSScriptRoot
+# Electron may have been launched from a subdirectory that will be replaced.
+[Environment]::CurrentDirectory = $root
+Set-Location -LiteralPath $root
 $config = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'update.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $staged = Join-Path $PSScriptRoot 'staged'
 $backup = Join-Path $PSScriptRoot 'backup'
@@ -20,10 +23,63 @@ function Get-AppSnapshot {
 function Move-Entry($source, $destination, $name) {
   $from = Join-Path $source $name
   $to = Join-Path $destination $name
-  if ([IO.Directory]::Exists($from)) {
-    [IO.Directory]::Move($from, $to)
-  } else {
-    [IO.File]::Move($from, $to)
+  foreach ($attempt in 1..5) {
+    try {
+      if ([IO.Directory]::Exists($from)) {
+        [IO.Directory]::Move($from, $to)
+      } else {
+        [IO.File]::Move($from, $to)
+      }
+      return
+    } catch [IO.IOException], [UnauthorizedAccessException] {
+      if ($attempt -eq 5) { throw }
+      Start-Sleep -Milliseconds 150
+    }
+  }
+}
+
+function Remove-UpdateDirectory([IO.DirectoryInfo]$directory) {
+  # Never traverse a junction or change the attributes of its target.
+  if (!($directory.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    foreach ($entry in $directory.GetFileSystemInfos()) {
+      if ($entry -is [IO.DirectoryInfo]) {
+        Remove-UpdateDirectory $entry
+      } else {
+        if (!($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) -and $entry.IsReadOnly) {
+          $entry.IsReadOnly = $false
+        }
+        $entry.Delete()
+      }
+    }
+  }
+  $directory.Delete()
+}
+
+function Expand-VerifiedArchive {
+  Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+  # Exit 42 asks the app to fetch a new ZIP. Destination errors keep the cached download.
+  try {
+    $stream = [IO.File]::Open($config.archive, 'Open', 'Read', 'Read')
+  } catch [IO.FileNotFoundException], [IO.DirectoryNotFoundException] {
+    exit 42
+  }
+  try {
+    $hash = [Security.Cryptography.SHA256]::Create()
+    try {
+      $checksum = [BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-', '')
+    } finally {
+      $hash.Dispose()
+    }
+    if ($checksum -ine $config.checksum) { exit 42 }
+    $stream.Position = 0
+    $archive = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Read)
+    try {
+      [IO.Compression.ZipFileExtensions]::ExtractToDirectory($archive, $staged)
+    } finally {
+      $archive.Dispose()
+    }
+  } finally {
+    $stream.Dispose()
   }
 }
 
@@ -38,15 +94,19 @@ function Start-AutumnMark {
 
 if (!$Apply) {
   Set-Content -LiteralPath $snapshot -Value (Get-AppSnapshot)
-  Add-Type -AssemblyName System.IO.Compression.FileSystem
-  [IO.Compression.ZipFile]::ExtractToDirectory($config.archive, $staged)
-  if (!(Test-Path -LiteralPath (Join-Path $staged 'autumnmark.exe') -PathType Leaf) -or
+  Expand-VerifiedArchive
+  $archiveExecutable = Join-Path $staged 'autumnmark-editor.exe'
+  if (!(Test-Path -LiteralPath $archiveExecutable -PathType Leaf)) {
+    $archiveExecutable = Join-Path $staged 'autumnmark.exe'
+  }
+  if (!(Test-Path -LiteralPath $archiveExecutable -PathType Leaf) -or
       !(Test-Path -LiteralPath (Join-Path $staged 'resources\app.asar') -PathType Leaf) -or
       (Test-Path -LiteralPath (Join-Path $staged 'resources\nsis-installed'))) {
     throw 'The archive is not a portable AutumnMark package'
   }
-  if ($config.executable -ine 'autumnmark.exe') {
-    [IO.File]::Move((Join-Path $staged 'autumnmark.exe'), (Join-Path $staged $config.executable))
+  $stagedExecutable = Join-Path $staged $config.executable
+  if ($archiveExecutable -ine $stagedExecutable) {
+    [IO.File]::Move($archiveExecutable, $stagedExecutable)
   }
   foreach ($entry in Get-ChildItem -LiteralPath $staged -Force) {
     $destination = Join-Path $root $entry.Name
@@ -69,9 +129,16 @@ try {
 
   $lockPath = Join-Path $root '.autumnmark-update.lock'
   $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'Write', 'None')
-  $otherCopy = Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($exe)) -ErrorAction SilentlyContinue |
-    Where-Object { $_.Path -ieq $exe } | Select-Object -First 1
-  if ($otherCopy) { throw 'AutumnMark is still running from this directory' }
+  # Electron's helper processes can outlive the main process and share its executable.
+  $processName = [Management.Automation.WildcardPattern]::Escape([IO.Path]::GetFileNameWithoutExtension($exe))
+  $timer = [Diagnostics.Stopwatch]::StartNew()
+  while ($true) {
+    $otherCopy = Get-Process -Name $processName -ErrorAction SilentlyContinue |
+      Where-Object { $_.Path -ieq $exe } | Select-Object -First 1
+    if (!$otherCopy) { break }
+    if ($timer.ElapsedMilliseconds -ge 8000) { throw 'AutumnMark is still running from this directory' }
+    Start-Sleep -Milliseconds 100
+  }
   if (Test-Path -LiteralPath (Join-Path $root 'resources\nsis-installed')) {
     throw 'This directory now contains an installed copy of AutumnMark'
   }
@@ -121,7 +188,13 @@ try {
     Remove-Item -LiteralPath $lockPath -Force -ErrorAction SilentlyContinue
   }
   if (!$keepBackup) {
-    # Directory.Delete removes junctions in the old package without visiting their targets.
-    try { [IO.Directory]::Delete($PSScriptRoot, $true) } catch { Write-Warning $_.Exception.Message }
+    foreach ($attempt in 1..2) {
+      try {
+        Remove-UpdateDirectory ([IO.DirectoryInfo]::new($PSScriptRoot))
+        break
+      } catch {
+        if ($attempt -eq 2) { Write-Warning $_.Exception.Message }
+      }
+    }
   }
 }

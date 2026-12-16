@@ -19,7 +19,7 @@
       :aria-expanded="openIndex === category.index"
       @mousedown.prevent
       @focus="focusedIndex = index"
-      @click="openMenu(category, $event)"
+      @click="openMenu(category)"
       @keydown="handleKeydown($event, index)"
     >
       {{ displayLabel(category.label) }}
@@ -175,16 +175,29 @@ onBeforeUnmount(() => {
   window.removeEventListener('blur', cancelAlt)
 })
 
-const openMenu = async (category: ApplicationMenuCategory, event: Event): Promise<void> => {
+const openMenu = async (category: ApplicationMenuCategory): Promise<void> => {
   if (!category.enabled || openIndex.value !== null) return
-  const button = event.currentTarget as HTMLButtonElement
-  const { left, bottom } = button.getBoundingClientRect()
-  openIndex.value = category.index
+  let next: number | null = category.index
   try {
-    await window.electron.windowControl.popupApplicationMenuCategory(category.index, {
-      x: left,
-      y: bottom
-    })
+    while (next !== null && menubar.value) {
+      const bar = menubar.value.getBoundingClientRect()
+      const buttons = Array.from(menubar.value.querySelectorAll('button')).flatMap((button, i) => {
+        const entry = categories.value[i]
+        if (!entry?.enabled) return []
+        const { left, right, top, bottom } = button.getBoundingClientRect()
+        return [{ index: entry.index, left: Math.max(bar.left, left), right: Math.min(bar.right, right), top, bottom }]
+      })
+      const current = buttons.find(button => button.index === next)
+      if (!current || current.right <= current.left) break
+      const switching = openIndex.value !== null
+      openIndex.value = current.index
+      next = await window.electron.windowControl.popupApplicationMenuCategory(current.index, {
+        x: current.left,
+        y: current.bottom,
+        buttons,
+        switching
+      })
+    }
   } catch (error) {
     console.error('Failed to open application menu', error)
   } finally {
@@ -221,7 +234,7 @@ const handleKeydown = (event: KeyboardEvent, index: number): void => {
     case 'ArrowDown':
     case 'ArrowUp':
       event.preventDefault()
-      void openMenu(categories.value[index], event)
+      void openMenu(categories.value[index])
       return
     default:
       return

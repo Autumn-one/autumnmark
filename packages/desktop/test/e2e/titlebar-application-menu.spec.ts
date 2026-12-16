@@ -50,13 +50,6 @@ test.describe('Persistent title bar menus', () => {
 
   test('shows pressed feedback before opening the native submenu on release', async() => {
     const file = page.getByRole('menuitem', { name: '文件', exact: true })
-    await app.evaluate(({ Menu }) => {
-      const submenu = Menu.getApplicationMenu()?.items[0].submenu
-      if (!submenu) throw new Error('Missing File menu')
-      submenu.once('menu-will-show', () => {
-        setTimeout(() => submenu.closePopup(), 500)
-      })
-    })
     await file.hover()
     const hoverBackground = await file.evaluate(element => getComputedStyle(element).backgroundColor)
     await page.mouse.down()
@@ -66,8 +59,51 @@ test.describe('Persistent title bar menus', () => {
     } finally {
       await page.mouse.up()
     }
-    await expect(file).toHaveAttribute('aria-expanded', 'true')
+    try {
+      await expect(file).toHaveAttribute('aria-expanded', 'true')
+    } finally {
+      await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.items[0].submenu?.closePopup())
+    }
     await expect(file).toHaveAttribute('aria-expanded', 'false')
+    await expectNoRendererErrors(app)
+  })
+
+  test('switches an open native menu when the pointer crosses a category', async() => {
+    const items = page.getByRole('menubar').getByRole('menuitem')
+    const target = await items.nth(1).boundingBox()
+    if (!target) throw new Error('Missing Edit category')
+    await items.first().hover()
+    await app.evaluate(({ BrowserWindow, screen, Menu }, rect) => {
+      const win = BrowserWindow.getAllWindows()[0]
+      const origin = win.getContentBounds()
+      const zoom = win.webContents.getZoomFactor()
+      const original = screen.getCursorScreenPoint
+      const file = Menu.getApplicationMenu()?.items[0].submenu
+      const edit = Menu.getApplicationMenu()?.items[1].submenu
+      if (!file || !edit) throw new Error('Missing native categories')
+      // Playwright moves Chromium's pointer without moving the desktop pointer grabbed by the popup.
+      screen.getCursorScreenPoint = () => ({ x: origin.x, y: origin.y })
+      file.once('menu-will-show', () => {
+        screen.getCursorScreenPoint = () => ({
+          x: Math.round(origin.x + (rect.x + rect.width / 2) * zoom),
+          y: Math.round(origin.y + (rect.y + rect.height / 2) * zoom)
+        })
+      })
+      const fallback = setTimeout(() => {
+        screen.getCursorScreenPoint = original
+        file.closePopup(win)
+        edit.closePopup(win)
+      }, 5000)
+      edit.once('menu-will-close', () => {
+        clearTimeout(fallback)
+        screen.getCursorScreenPoint = original
+      })
+    }, target)
+    await items.first().click()
+    await expect(items.nth(1)).toHaveAttribute('aria-expanded', 'true')
+    await expect(items.first()).toHaveAttribute('aria-expanded', 'false')
+    await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.items[1].submenu?.closePopup())
+    await expect(items.nth(1)).toHaveAttribute('aria-expanded', 'false')
     await expectNoRendererErrors(app)
   })
 

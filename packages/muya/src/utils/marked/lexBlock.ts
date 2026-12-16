@@ -13,6 +13,7 @@ import tableLayoutExtension from './extensions/tableLayout';
 import fm from './frontMatter';
 import { DEFAULT_OPTIONS } from './options';
 import { restoreCodeTabs } from './restoreCodeTabs';
+import { createSourceLexer, useBlockHint } from './sourceLexer';
 import walkTokens from './walkTokens';
 
 const markedCache = new Map<string, Marked>();
@@ -39,12 +40,10 @@ function getMarkedInstance(options: ILexOption): Marked {
     const m = new Marked(referenceDefinitionTabs(), tableLayoutExtension(), drawingLayoutExtension());
 
     if (options.texMathDollars) {
-        m.use(
-            mathExtension({
-                throwOnError: false,
-                useKatexRender: false,
-            }),
-        );
+        useBlockHint(m, mathExtension({
+            throwOnError: false,
+            useKatexRender: false,
+        }), '$');
     }
 
     if (options.texMathGfm) {
@@ -75,10 +74,10 @@ function getMarkedInstance(options: ILexOption): Marked {
     }
 
     if (options.footnote) {
-        m.use(footnoteExtension());
+        useBlockHint(m, footnoteExtension(), '[^');
     }
 
-    m.use(multilineBlockquoteExtension(options.multilineBlockquote === true));
+    useBlockHint(m, multilineBlockquoteExtension(options.multilineBlockquote === true), '>>>');
 
     if (options.fancyLists)
         m.use(fancyListsExtension());
@@ -110,13 +109,14 @@ export function lexSourceBlocks(
         }
     }
 
-    const lexer = new m.Lexer(m.defaults);
+    const lexer = createSourceLexer(m.defaults);
     if (fancyLists)
         endListItemsAtFancyMarkers(lexer);
     const parsed = lexer.blockTokens(src);
     if (src.includes('\t'))
         restoreCodeTabs(parsed, src);
-    tokens.push(...parsed);
+    for (const token of parsed)
+        tokens.push(token);
     return { tokens, lexer, marked: m };
 }
 

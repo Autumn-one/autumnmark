@@ -108,6 +108,27 @@ describe('table.alignColumn', () => {
         expect(md).toContain(':---:');
     });
 
+    it('persists alignment of a merged cell after loading content into an existing editor', () => {
+        const muya = bootMuya(PLAIN_TABLE);
+        const source = `<!-- table-layout: merge="A2:B2" -->\n\n${PLAIN_TABLE}`;
+        muya.setContent(source);
+        const table = findTable(muya);
+
+        table.alignColumn(1, 'right');
+        muya.flush();
+        expect(table.visibleCellAt(1, 1)!.align).toBe('none');
+
+        table.alignColumn(0, 'center');
+        muya.flush();
+        const saved = muya.getMarkdown();
+        expect(saved).toMatch(/\|\s*:-+:\s*\|\s*-+:\s*\|/);
+
+        muya.setContent(saved);
+        const reloaded = findTable(muya);
+        expect(reloaded.visibleCellAt(1, 1)!.domNode!.dataset.align).toBe('center');
+        expect(reloaded.cellAt(0, 1)!.align).toBe('right');
+    });
+
     it('toggles the column back to none when alignColumn is called twice with the same value', async () => {
         const muya = bootMuya(PLAIN_TABLE);
         const table = findTable(muya);

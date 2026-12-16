@@ -4,8 +4,9 @@ import { isFile } from 'common/filesystem'
 
 export const isPortableUpdatable = (): boolean => {
   const resources = process.resourcesPath
+  // Electron exposes the ASAR root as a directory, even when the archive is a file on disk.
   return process.platform === 'win32' && process.arch === 'x64' && app.isPackaged &&
-    !!resources && isFile(path.join(resources, 'app.asar')) &&
+    !!resources && isFile(path.join(resources, 'app.asar', 'package.json')) &&
     !isFile(path.join(resources, 'nsis-installed'))
 }
 

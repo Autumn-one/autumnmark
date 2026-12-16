@@ -22,6 +22,11 @@ describe('stringWidth', () => {
         expect(stringWidth('a中')).toBe(3);
     });
 
+    it('combines ASCII and the full ideograph range with zero-width marks and emoji', () => {
+        expect(stringWidth('A\u4E00\u9FFF\u0301\u200B😀')).toBe(7);
+        expect(stringWidth('\u4DFF\u4E00\u9FFF\uA000')).toBe(7);
+    });
+
     it('counts fullwidth forms as two columns', () => {
         expect(stringWidth('Ａ')).toBe(2);
     });

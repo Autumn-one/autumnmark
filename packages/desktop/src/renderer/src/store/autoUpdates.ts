@@ -6,7 +6,11 @@ import type { UpdateState } from '@shared/types/ipc'
 export const useAutoUpdatesStore = defineStore('autoUpdates', () => {
   const state = ref<UpdateState>({ phase: 'idle' })
   const visible = ref(false)
-  const showProgressButton = computed(() => state.value.phase === 'checking' || 'version' in state.value)
+  const showProgressButton = computed(() => {
+    const current = state.value
+    if (current.phase === 'ready' && current.ignored) return false
+    return current.phase === 'checking' || 'version' in current && Boolean(current.version)
+  })
   const progress = computed(() => state.value.phase === 'downloading' ? state.value.progress : null)
   const percent = computed(() => {
     const download = progress.value
@@ -32,7 +36,8 @@ export const useAutoUpdatesStore = defineStore('autoUpdates', () => {
     const ipc = window.electron.ipcRenderer
     const off = ipc.on('mt::update-state', (_event, next, show) => {
       state.value = next
-      if (show) visible.value = true
+      if (next.phase === 'idle') visible.value = false
+      else if (show) visible.value = true
     })
     ipc.send('mt::update-listen')
     return off

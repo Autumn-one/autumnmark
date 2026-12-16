@@ -63,13 +63,31 @@ describe('window-owned layout', () => {
     await nextTick()
     expect(store.showToc).toBe(true)
     expect(window.electron.ipcRenderer.send).toHaveBeenLastCalledWith(
-      'mt::view-layout-changed', expect.any(Number), { showSideBar: true, showToc: true, showTabBar: false }
+      'mt::view-layout-changed',
+      expect.any(Number),
+      {
+        showSideBar: true,
+        showRightSideBar: false,
+        sideBarEnabled: true,
+        rightSideBarEnabled: false,
+        showToc: true,
+        showTabBar: false
+      }
     )
     store.TOGGLE_LAYOUT_ENTRY('showSideBar')
     await nextTick()
     expect(store.rightColumn).toBe('outline')
     expect(window.electron.ipcRenderer.send).toHaveBeenLastCalledWith(
-      'mt::view-layout-changed', expect.any(Number), { showSideBar: false, showToc: false, showTabBar: false }
+      'mt::view-layout-changed',
+      expect.any(Number),
+      {
+        showSideBar: false,
+        showRightSideBar: false,
+        sideBarEnabled: true,
+        rightSideBarEnabled: false,
+        showToc: false,
+        showTabBar: false
+      }
     )
     store.TOGGLE_LAYOUT_ENTRY('showToc')
     store.TOGGLE_LAYOUT_ENTRY('showToc')
@@ -131,7 +149,16 @@ describe('window-owned layout', () => {
     expect(layout.CAPTURE_WINDOW_LAYOUT().tabBar).toEqual({ visible: false })
     expect(changed).not.toHaveBeenCalled()
     expect(window.electron.ipcRenderer.send).toHaveBeenLastCalledWith(
-      'mt::view-layout-changed', expect.any(Number), { showSideBar: false, showToc: false, showTabBar: true }
+      'mt::view-layout-changed',
+      expect.any(Number),
+      {
+        showSideBar: false,
+        showRightSideBar: false,
+        sideBarEnabled: true,
+        rightSideBarEnabled: false,
+        showToc: false,
+        showTabBar: true
+      }
     )
 
     layout.SET_AUTO_TAB_BAR_VISIBLE(false)

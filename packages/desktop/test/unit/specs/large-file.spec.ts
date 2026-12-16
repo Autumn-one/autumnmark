@@ -1,31 +1,119 @@
 import { chmod, link, mkdtemp, open, readFile, readdir, rm, stat, statfs, truncate, unlink, utimes, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import type * as FileSystemPromises from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import iconv from 'iconv-lite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BUFFERED_PAGE_END, LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS, LARGE_FILE_UNBUFFERED_OPEN_MAX_BYTES } from '@shared/largeFile'
+import { BUFFERED_PAGE_END, LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS } from '@shared/largeFile'
 import { MarkdownContextIndex } from '@shared/markdownContextIndex'
 import { parseMarkdownWithSourceOffsets } from '@muyajs/core/state/markdownToState'
-import { ReferenceDefinitionIndex } from '@muyajs/core/inline/referenceDefinitions'
+import { hasReferenceDefinitions, ReferenceDefinitionIndex } from '@muyajs/core/inline/referenceDefinitions'
 import {
   BufferedMarkdownSyntax, bufferedDraftSnapshot, findInLargeFile, probeLargeMarkdown, readBufferedExportSnapshot, readLargeFilePage, readLargeFilePages,
-  readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, bufferedOffset, archiveBufferedRangeEdit, matchesLargeFileBaseline
+  readLargeFileWindow, writeLargeFile, prepareLargeFileEdit, bufferedOffset, archiveBufferedRangeEdit, matchesLargeFileBaseline,
+  archiveMayContainMedia
 } from 'main_renderer/filesystem/largeFile'
-import { readMarkdownSource } from 'main_renderer/filesystem/markdown'
+import { loadProjectedMarkdownFile, readMarkdownSource } from 'main_renderer/filesystem/markdown'
 import {
   applyRenderedRangeEdits, applyRenderedWindowEdits, excludeSyntheticFenceLines, excludeSyntheticTableHeader,
-  getViewportReferenceLabels, limitFencedViewportRows, limitTableViewportRows, pageTextEdit, preservePageLineEndings,
-  getOrderedListStart, selectMarkdownViewport, sourceOffsetsWithoutPrefix, withOrderedListStart
+  getViewportReferenceLabels, limitFencedViewportRows, limitListViewportItems, limitTableViewportRows, pageTextEdit, preservePageLineEndings,
+  getOrderedListStart, selectMarkdownViewport, sourceOffsetsWithoutPrefix, viewportTextOffsets, withOrderedListStart
 } from '@/components/editorWithTabs/largeFileText'
 import { MemoryMarkdownBuffer } from '@/components/editorWithTabs/memoryMarkdownBuffer'
-import { rebaseSavedPageHistory } from '@/components/editorWithTabs/bufferedSaveHistory'
+import { LargeFileViewport } from '@/components/editorWithTabs/largeFileViewport'
+import type { IFileState } from '@shared/types/files'
+import { renderedTextChanges } from '@/components/editorWithTabs/renderedTextChanges'
+import { rebaseImagePageHistory, rebaseSavedPageHistory } from '@/components/editorWithTabs/bufferedSaveHistory'
 import { applyMarkdownEdits } from '@shared/markdownEdits'
+import * as reversibleText from '@shared/reversibleText'
 import { compactPdfComments } from '@shared/pdfCommentCompaction'
 
 vi.mock('node:fs/promises', async(importOriginal) => {
   const fs = await importOriginal<typeof FileSystemPromises>()
   return { ...fs, statfs: vi.fn(fs.statfs) }
+})
+
+describe('short table scroll range', () => {
+  function tableViewport(height = 1600) {
+    const container = document.createElement('div')
+    const page = container.appendChild(document.createElement('div'))
+    const element = page.appendChild(document.createElement('figure'))
+    const editor = { domNode: container, flush: vi.fn() }
+    type ViewportPort = ConstructorParameters<typeof LargeFileViewport>[0]
+    const port: Pick<ViewportPort, 'editor' | 'stopSourceEndFollow'> = {
+      editor: vi.fn().mockReturnValue(editor), stopSourceEndFollow: vi.fn()
+    }
+    const viewport = new LargeFileViewport(port as ViewportPort)
+    viewport['_file'] = { id: 'table' } as IFileState
+    viewport['_positions'] = [{ element, page: 0, offset: 0, index: 0 }]
+    Object.defineProperty(container, 'clientHeight', { value: 800 })
+    Object.defineProperty(container, 'scrollHeight', {
+      get: () => height + (container.hasAttribute('data-table-scroll-buffer') ? 3200 : 0)
+    })
+    Object.defineProperty(page, 'offsetHeight', { value: height })
+    page.getBoundingClientRect = () => new DOMRect(0, 0, 900, height)
+    viewport['_bufferTableScroll'](container)
+    return { container, viewport }
+  }
+
+  it.each([640, 800, 801])('does not pin a %i px table without real scroll travel', height => {
+    const { container } = tableViewport(height)
+    expect(container.hasAttribute('data-table-scroll-buffer')).toBe(false)
+  })
+
+  it('can remeasure the same step after the destination moves to a different disk window', () => {
+    const { container, viewport } = tableViewport()
+    const handoff = { direction: 1, pixels: 120 }
+    viewport['_wheelHandoff'] = handoff
+    viewport['_positionsReusable'] = true
+    viewport['_renderedRange'] = {
+      first: 0, end: 1, startOffset: 0, endOffset: 600,
+      table: { index: 0, firstRow: 0, endRow: 20, prefix: '', clippedStart: true, startOffset: 0, endOffset: 600 }
+    }
+    viewport['_captureAnchor'] = y => ({ page: 3, offset: y ?? 0, inset: 0 })
+    viewport['_sourceOffset'] = anchor => anchor.offset
+    const expected = { anchor: { page: 3, offset: 120, inset: 0 }, shift: 120 }
+    expect(viewport['_scrollAnchor'](container, handoff)).toEqual(expected)
+    expect(viewport['_scrollAnchor'](container, handoff)).toEqual(expected)
+    expect(handoff.pixels).toBe(120)
+    viewport.takeScrollControl()
+  })
+
+  it.each([1, -1])('keeps new overflow during an outstanding window read in direction %i', async direction => {
+    const { container, viewport } = tableViewport()
+    const edge = direction > 0 ? 2400 : 1600
+    const handoff = { direction, pixels: direction * 100 }
+    container.scrollTop = edge - direction * 40
+    viewport['_lastScrollTop'] = container.scrollTop
+    viewport['_applyWheelHandoff'](container, handoff, 0)
+    expect(viewport['_atSliceLimit'](container, direction)).toBe(true)
+    expect(viewport['_lastScrollTop']).toBe(edge - direction * 40)
+
+    // The next load already owns the 60 px outside the rendered rows.
+    handoff.pixels = direction * 60
+    viewport['_lastScrollTop'] = container.scrollTop
+    let resume: (() => void) | undefined
+    viewport['_loadWindow'] = () => new Promise(resolve => { resume = () => resolve([]) })
+    const loading = viewport.goTo(2, 'anchor', false, 0, undefined, false, { trackScroll: true, wheelHandoff: handoff })
+    container.scrollTop += direction * 130
+    viewport.onScroll()
+    expect(handoff.pixels).toBe(direction * 190)
+    expect(container.scrollTop).toBe(edge)
+    viewport.onScroll()
+    expect(handoff.pixels).toBe(direction * 190)
+    container.scrollTop += direction * 700
+    viewport.onScroll()
+    expect(handoff.pixels).toBe(direction * container.clientHeight)
+    expect(container.scrollTop).toBe(edge)
+    container.scrollTop -= direction * 20
+    viewport.onScroll()
+    expect(viewport['_atSliceLimit'](container, direction)).toBe(false)
+    viewport.composition(true)
+    resume?.()
+    await expect(loading).resolves.toBe(false)
+    expect(container.hasAttribute('data-table-scroll-buffer')).toBe(false)
+  })
 })
 
 describe('large-file pages', () => {
@@ -35,6 +123,35 @@ describe('large-file pages', () => {
   beforeEach(async() => {
     directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-large-file-'))
     pathname = path.join(directory, 'document.md')
+  })
+
+  it('hashes the exact bytes after alternating unchanged blocks around edits and a short final block', async() => {
+    const text = Array.from({ length: 135 }, (_, i) => String.fromCharCode(65 + i % 26).repeat(LARGE_FILE_PAGE_BYTES - 1) + '\n').join('') + '尾声'
+    await writeFile(pathname, text)
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Missing disk buffer')
+    const source = { pathname, ...info }
+    const start = 103 * LARGE_FILE_PAGE_BYTES
+    const pages = [[103, { start: 0, end: 2, text: '改变' }], [0, { start: 0, end: 1, text: '标题' }]]
+    const draft = JSON.stringify({ version: info.baseline.fileVersion, pages })
+    expect(await archiveMayContainMedia(source, draft)).toBe(false)
+    expect(await archiveMayContainMedia(source, draft.replace('标题', ';'))).toBe(false)
+    expect(await archiveMayContainMedia(source, draft.replace('标题', ';BaSe64,'))).toBe(true)
+    const expected = '标题' + text.slice(1, start) + '改变' + text.slice(start + 2)
+    const { baseline } = await writeLargeFile(source, pathname, draft)
+    expect(baseline.savedContent?.sha256).toBe(createHash('sha256').update(expected).digest('hex'))
+    expect(await readFile(pathname, 'utf8')).toBe(expected)
+  })
+
+  it.each(['utf8', 'utf16be', 'utf16le'])('detects an archived %s attachment assembled over a read boundary', async encoding => {
+    const width = encoding === 'utf8' ? 1 : 2
+    await writeFile(pathname, iconv.encode('x'.repeat(2 * 1024 ** 2 / width - 4) + ';base64,AA==', encoding))
+    const info = await probeLargeMarkdown(pathname, true)
+    if (!info) throw new Error('Missing disk buffer')
+    const draft = JSON.stringify({ version: info.baseline.fileVersion, pages: [] })
+    expect(info.encoding).toBe(encoding)
+    const source = { ...info, pathname }
+    expect(await archiveMayContainMedia(source, draft)).toBe(true)
   })
 
   it('prepares local edits around the middle page seam of a 1 GiB file', async() => {
@@ -106,9 +223,9 @@ describe('large-file pages', () => {
     await rm(directory, { recursive: true, force: true })
   })
 
-  it('rejects a document over the unbuffered-read budget before decoding it', async() => {
+  it('rejects unsupported binary data when no text encoding is available', async() => {
     await writeFile(pathname, Buffer.from([0xff]))
-    await truncate(pathname, LARGE_FILE_UNBUFFERED_OPEN_MAX_BYTES + 1)
+    await truncate(pathname, 65 * 1024 ** 2)
     await expect(readMarkdownSource(pathname, false)).rejects.toThrow(/too large to load/)
   })
 
@@ -144,6 +261,22 @@ describe('large-file pages', () => {
     expect(pages.slice(0, -1)).toEqual(pages.slice(1).map((next, index) => ({ ...pages[index], endByte: next.startByte })))
     expect(pages.map(page => page.text).join('')).toBe(markdown.slice(0, pages.reduce((length, page) => length + page.text.length, 0)))
     await expect(readLargeFilePages(source, 0, 9)).rejects.toThrow('Invalid page range')
+  })
+
+  it('checks the HTML snapshot limit against both disk bytes and unsaved edits', async() => {
+    const limit = 16 * 1024 ** 2
+    await writeFile(pathname, 'x'.repeat(limit))
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Expected a paged document')
+    const source = { pathname, ...info }
+    await expect(readBufferedExportSnapshot(source, '')).resolves.toHaveLength(limit)
+    const page = await readLargeFilePage(source, 0)
+    const draft = JSON.stringify({ version: page.version, pages: [[0, { start: 0, end: 0, text: 'x' }]] })
+    await expect(readBufferedExportSnapshot(source, draft)).resolves.toBeNull()
+    await truncate(pathname, limit + 1)
+    const larger = await probeLargeMarkdown(pathname)
+    if (!larger) throw new Error('Missing oversized document')
+    await expect(readBufferedExportSnapshot({ pathname, ...larger }, '')).resolves.toBeNull()
   })
 
   it('preserves UTF-8 boundaries and finds text across pages', async() => {
@@ -201,6 +334,38 @@ describe('large-file pages', () => {
     expect(await readFile(pathname, 'utf8')).toBe('# External revision\n')
   })
 
+  it.each([4, 44000, 220000])('keeps pending edits after a timestamp change before the first save (%i lines)', async lines => {
+    const original = '\uFEFF# Original\r\n' + 'Text\r\n'.repeat(lines)
+    await writeFile(pathname, original)
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Missing document buffer')
+    await loadProjectedMarkdownFile(pathname, info, 'lf', true, 0, false)
+    const source = { pathname, ...info }
+    const page = await readLargeFilePage(source, 0)
+    const edit = pageTextEdit(page.text, page.text.replace('Original', 'Edited'))
+    const draft = JSON.stringify({ version: page.version, pages: [[0, edit]] })
+    const before = await stat(pathname)
+    await utimes(pathname, before.atime, new Date(before.mtimeMs + 4000))
+    const pages = await readLargeFileWindow(source, page.count - 1)
+    expect(pages.at(-1)?.version).toBe(page.version)
+    await writeLargeFile(source, pathname, draft)
+    expect(await readFile(pathname, 'utf8')).toBe(original.replace('Original', 'Edited'))
+  })
+
+  it('rejects a same-size external edit outside the encoding sample before the first save', async() => {
+    const original = 'a'.repeat(3 * LARGE_FILE_PAGE_BYTES) + 'original'
+    await writeFile(pathname, original)
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Missing document buffer')
+    const source = { pathname, ...info }
+    const external = original.replace('original', 'external')
+    await writeFile(pathname, external)
+    await utimes(pathname, new Date(), new Date(info.baseline.mtimeMs + 4000))
+    await expect(readLargeFileWindow(source, 0)).rejects.toThrow('changed on disk')
+    await expect(writeLargeFile(source, pathname, '')).rejects.toThrow('changed on disk')
+    expect(await readFile(pathname, 'utf8')).toBe(external)
+  })
+
   it('checks saved bytes when a file changes timestamps without changing size', async() => {
     const markdown = 'Saved paragraph\n'
     await writeFile(pathname, markdown)
@@ -216,7 +381,7 @@ describe('large-file pages', () => {
     await expect(matchesLargeFileBaseline(destination, baseline)).resolves.toBe(false)
   })
 
-  it.skipIf(process.platform !== 'win32')('reads and saves after Windows changes only the metadata of a saved file', async() => {
+  it('reads and saves after metadata-only changes before and after saving', async() => {
     const original = '# Original heading\n\n' + 'Paragraph text.\n\n'.repeat(LARGE_FILE_PAGE_BYTES / 8)
     await writeFile(pathname, original)
     const info = await probeLargeMarkdown(pathname)
@@ -516,6 +681,30 @@ describe('large-file pages', () => {
     expect(pieces.join('')).toBe(lineEnding === 'lf' ? text.replace(/\r\n/g, '\n') : text)
   })
 
+  it('retains undo and redo for a partial CRLF page when an image save switches to memory', () => {
+    const first = 'Earlier page\n'
+    const image = '![shot](data:image/png;base64,AAAA)'
+    const prefix = 'Before\n'
+    const saved = first + prefix + image + '\nAfter'
+    const memory = new MemoryMarkdownBuffer(saved, 'memory', [first.length, saved.length])
+    const offset = 'Before\r\n'.length
+    const inserted = { start: offset, end: offset, text: image }
+    const later = { ...inserted, text: image + '!' }
+    const history = rebaseImagePageHistory({
+      undo: [{ page: 1, changes: [{ index: 1, after: inserted }] }],
+      redo: [{ page: 1, changes: [{ index: 1, before: inserted, after: later }] }],
+      pages: new Map([[1, {
+        index: 1, startByte: first.length + offset, offset, normalizedOffset: prefix.length, text: '\r\n',
+        lineEndingShifts: { lf: -1, crlf: 0 }
+      }]])
+    }, new Map([[1, inserted]]), index => memory.pages(index, 1)[0])
+    const before = history.undo[0].changes[0].before
+    const after = history.redo[0].changes[0].after
+    if (!before || !after) throw new Error('Missing image history')
+    expect(memory.snapshot(new Map([[1, before]]))).toBe(first + prefix + '\nAfter')
+    expect(memory.snapshot(new Map([[1, after]]))).toBe(first + prefix + image + '!\nAfter')
+  })
+
   it('rebases a cross-page edit when a compact history extent ends inside CRLF', async() => {
     const first = 'x'.repeat(LARGE_FILE_PAGE_BYTES - 3) + 'a\r\n'
     const second = 'b\r\n' + 'y'.repeat(LARGE_FILE_PAGE_BYTES - 5) + '\r\n'
@@ -680,6 +869,70 @@ describe('large-file pages', () => {
     expect(viewport.children).toHaveLength(43)
   })
 
+  it('keeps a merged table together when the viewport would split a span', () => {
+    const markdown = '<!-- table-layout: merge="A2:A150" -->\n\n| Group | Item |\n| --- | --- |\n' +
+      Array.from({ length: 180 }, (_, i) => '| Group | item' + i + ' |\n').join('')
+    const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+    expect(state[0]).toMatchObject({ name: 'table', merges: [{ startRow: 1, endRow: 149 }] })
+    const range = { first: 0, end: state.length, startOffset: 0, endOffset: markdown.length }
+    expect(limitTableViewportRows(range, state, offsets, markdown, markdown.indexOf('item80'), '', 42)).toEqual(range)
+  })
+
+  it('reuses row offsets when the direction and row budget change in a parsed window', () => {
+    const lines = Array.from({ length: 180 }, (_, i) => 'item' + i)
+    for (const markdown of [
+      '| ID |\n| --- |\n' + lines.map(line => '| ' + line + ' |\n').join(''),
+      '- outer\n' + lines.map(line => '  - ' + line + '\n').join('')
+    ]) {
+      const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+      const range = { first: 0, end: state.length, startOffset: 0, endOffset: markdown.length }
+      const cache = new Map<number, number[] | null>()
+      const slice = (line: number, direction: number, budget: number, cached?: typeof cache) => {
+        const at = markdown.indexOf('item' + line + (markdown.startsWith('|') ? ' ' : '\n'))
+        return state[0].name === 'table'
+          ? limitTableViewportRows(range, state, offsets, markdown, at, '', budget, true, direction, { cached })
+          : limitListViewportItems(range, state, offsets, markdown, at, budget, undefined, direction, { cached })
+      }
+      expect(slice(100, 1, 32, cache)).toEqual(slice(100, 1, 32))
+      const starts = cache.get(0)
+      expect(starts).toHaveLength(lines.length + 1)
+      const earlier = slice(62, -1, 40, cache)
+      expect(earlier).toEqual(slice(62, -1, 40))
+      expect(markdown.slice(earlier.startOffset, earlier.endOffset)).toContain('item62')
+      expect(cache.get(0)).toBe(starts)
+    }
+  })
+
+  it('keeps null and duplicate block offsets together when looking up a viewport', () => {
+    const offsets = [null, 10, 20, null, 30, 30, null, 40, 50, 60, null, 70]
+    const state = offsets.map(() => ({ name: 'paragraph' as const, text: 'short' }))
+    const range = selectMarkdownViewport(state, offsets, 80, 30, 20, 24, 40)
+    expect(range).toEqual({ first: 4, end: 7, startOffset: 30, endOffset: 40 })
+  })
+
+  it('keeps a full body slice when a fast scroll lands on the last row of a wide table', () => {
+    const markdown = '|' + ' Header |'.repeat(12) + '\n|' + ' --- |'.repeat(12) + '\n' +
+      Array.from({ length: 120 }, (_, i) => '| Row ' + i + ' |' + ' value |'.repeat(11) + '\n').join('')
+    const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+    const range = { first: 0, end: 1, startOffset: 0, endOffset: markdown.length }
+    const slice = limitTableViewportRows(range, state, offsets, markdown, markdown.indexOf('Row 119'), '', 72, true, 1, { fast: true })
+    expect(slice.table).toMatchObject({ firstRow: 88, endRow: 120 })
+  })
+
+  it('does not remount discarded table rows after scrolling past the final row', () => {
+    const rows = Array.from({ length: 90 }, (_, i) => `| ${i} | value |\n`)
+    const markdown = '| ID | Text |\n| --- | --- |\n' + rows.join('') + '\nAfter the table.\n'
+    const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+    const range = { first: 0, end: state.length, startOffset: 0, endOffset: markdown.length }
+    const slice = (target: number, direction: number) =>
+      limitTableViewportRows(range, state, offsets, markdown, target, '', 42, true, direction).table
+    const finalRow = slice(markdown.indexOf('| 89 |'), 1)
+    const after = markdown.indexOf('After')
+    expect(slice(after, 1)?.firstRow).toBe(finalRow?.firstRow)
+    expect(slice(after, 1)?.endRow).toBe(rows.length)
+    expect(slice(after, -1)?.firstRow).toBe(rows.length - 42)
+  })
+
   it('allows body edits that change column padding without writing the synthetic header', () => {
     expect(excludeSyntheticTableHeader(
       '| Header | Key |\n| :--- | ---: |\n| a | b |\n',
@@ -702,6 +955,12 @@ describe('large-file pages', () => {
 
   it('keeps a surrogate pair intact in a localized edit', () => {
     expect(pageTextEdit('a😀b', 'a😁b')).toEqual({ start: 1, end: 3, text: '😁' })
+    const prefix = '中'.repeat(8192)
+    const suffix = '文'.repeat(8192)
+    expect(pageTextEdit(prefix + '😀' + suffix, prefix + suffix))
+      .toEqual({ start: prefix.length, end: prefix.length + 2, text: '' })
+    expect(pageTextEdit(prefix + suffix, prefix + '😀' + suffix))
+      .toEqual({ start: prefix.length, end: prefix.length, text: '😀' })
   })
 
   it('uses the same window contract and retains the offscreen text for a memory document', async() => {
@@ -725,6 +984,80 @@ describe('large-file pages', () => {
   it('preserves source markers and line endings which Muya normalized', () => {
     expect(applyRenderedWindowEdits(['- one\r\n- two\r\n'], '* one\n* two\n', '* changed\n* two\n', false))
       .toEqual(['- changed\r\n- two\r\n'])
+  })
+
+  it('maps a widening cell edit across disk pages without saving serializer padding', () => {
+    const rows = Array.from({ length: 90 }, (_, i) => `| ${i} | 字😀 |`)
+    const raw = ['| ID | 值 |\r\n| --- | --- |\r\n' + rows.slice(0, 50).join('\r\n') + '\r\n', rows.slice(50).join('\n') + '\n']
+    const render = (width: number, changed = '') => [
+      `| ID  | ${'值'.padEnd(width)} |`, `| --- | ${'-'.repeat(width)} |`,
+      ...rows.map((_, i) => `| ${String(i).padEnd(3)} | ${('字😀' + (i === 65 ? changed : '')).padEnd(width)} |`)
+    ].join('\n') + '\n'
+    const before = render(5)
+    const after = render(10, '新😀内容')
+    expect(applyMarkdownEdits(raw.join('').replaceAll('\r\n', '\n'), renderedTextChanges(raw.join('').replaceAll('\r\n', '\n'), before))).toBe(before)
+    expect(applyMarkdownEdits(before, renderedTextChanges(before, after))).toBe(after)
+    expect(applyRenderedWindowEdits(raw, before, after, true, { row: 66, column: 1, text: '字😀新😀内容' }))
+      .toEqual([raw[0], raw[1].replace('| 65 | 字😀 |', '| 65 | 字😀新😀内容 |')])
+  })
+
+  it('keeps repeated rows separate when Muya widens the table separator', () => {
+    const header = '| identifier | description |\n'
+    const sourceHeader = header + '| :--- | ---: |\n'
+    const renderedHeader = header + '|:---------- | -----------:|\n'
+    const sourceRow = '| 1 | 字😀 |\n'
+    const renderedRow = '| 1          | 字😀        |\n'
+    const source = sourceHeader + sourceRow.repeat(64)
+    const before = renderedHeader + renderedRow.repeat(64)
+    const diff = vi.spyOn(reversibleText, 'textChanges')
+    try {
+      const projection = renderedTextChanges(source, before)
+      expect(applyMarkdownEdits(source, projection)).toBe(before)
+      expect(diff).toHaveBeenCalledWith(sourceRow, renderedRow)
+      expect(diff.mock.calls.flat().some(chunk => chunk.includes(renderedRow.repeat(2)))).toBe(false)
+    } finally {
+      diff.mockRestore()
+    }
+
+    const after = renderedHeader + renderedRow.repeat(31) + renderedRow.replace('😀', '  ') + renderedRow.repeat(32)
+    const expected = sourceHeader + sourceRow.repeat(31) + sourceRow.replace('😀', '') + sourceRow.repeat(32)
+    expect(applyRenderedWindowEdits([source], before, after, false, { row: 32, column: 1, text: '字' })).toEqual([expected])
+    expect(applyRenderedWindowEdits([expected], after, before, false, { row: 32, column: 1, text: '字😀' })).toEqual([source])
+    expect(applyRenderedWindowEdits([source], before, renderedHeader + renderedRow.repeat(63), false))
+      .toEqual([sourceHeader + sourceRow.repeat(63)])
+  })
+
+  it('distinguishes reference definitions in nested prose from identical text in literals', () => {
+    const parsed = (markdown: string) => parseMarkdownWithSourceOffsets(markdown, {}).state
+    expect(hasReferenceDefinitions(parsed('```python\nfor case in cases[:5]:\n[x]: /code\n```\n\n<div>\n[x]: /html\n</div>'))).toBe(false)
+    expect(hasReferenceDefinitions(parsed('> [q]: /quoted\n'))).toBe(true)
+    expect(hasReferenceDefinitions(parsed('- [l]: /listed\n'))).toBe(true)
+  })
+
+  it('keeps caret coordinates inside the editable body of continuation slices', () => {
+    for (const [source, prefix, suffix, table, listDepth] of [
+      ['line😀\n', '```js\n', '```\n', false, 0],
+      ['| 65 | foo |\n', '| ID | Val |\n| --- | --- |\n', '', true, 0],
+      ['    - item\n', '- parent\n\n  - prefix\n', '', false, 2]
+    ] as const) {
+      const map = viewportTextOffsets(source, prefix + source + suffix, table, listDepth, { opening: !!suffix, closing: !!suffix })
+      expect(map.sourceOffset(0)).toBeUndefined()
+      expect(map.renderedOffset(0)).toBe(prefix.length)
+      for (let offset = 0; offset < source.length; offset++) expect(map.sourceOffset(map.renderedOffset(offset))).toBe(offset)
+      if (suffix) expect(map.sourceOffset(prefix.length + source.length)).toBeUndefined()
+    }
+  })
+
+  it('retains matching repeated rows and isolates a moved row in a long table projection', () => {
+    const rows = Array.from({ length: 80 }, (_, i) => `> | ${i} | ${i % 2 ? 'a' : 'b'} |\n`)
+    const repeated = '> | same | 字😀 |\n'.repeat(20)
+    const before = rows.join('') + repeated
+    const after = rows.at(-1) + rows.slice(0, -1).join('') + repeated
+    const edits = renderedTextChanges(before, after)
+    expect(applyMarkdownEdits(before, edits)).toBe(after)
+    expect(edits.some(edit => edit.start > 0 && edit.start < before.indexOf(rows[78]))).toBe(false)
+    const padded = before.replaceAll(' |', '      |')
+    expect(applyMarkdownEdits(before, renderedTextChanges(before, padded))).toBe(padded)
   })
 
   it('maps an edit that crosses the boundary of two disk pages', () => {
@@ -776,6 +1109,17 @@ describe('large-file pages', () => {
     expect(range.end - range.first).toBeLessThan(25)
     expect(range.startOffset).toBe(offsets[range.first])
     expect(range.endOffset).toBe(offsets[range.end])
+  })
+
+  it('reserves space for large media without charging half a screen for each inline icon', () => {
+    const icon = '![icon](data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==)'
+    const range = (image: string) => {
+      const markdown = ('Text ' + image + '\n\n').repeat(100)
+      const { state, offsets } = parseMarkdownWithSourceOffsets(markdown, {})
+      return selectMarkdownViewport(state, offsets, markdown.length, 0, 720, 24, 80)
+    }
+    expect(range(icon).end).toBeGreaterThanOrEqual(20)
+    expect(range('![picture](data:image/png;base64,' + 'A'.repeat(4096) + ')').end).toBeLessThan(6)
   })
 
   it('maps partial-window edits without rewriting offscreen bytes', () => {

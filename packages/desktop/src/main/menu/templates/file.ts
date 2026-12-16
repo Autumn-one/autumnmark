@@ -114,6 +114,13 @@ export default function(
 
   submenu.push(
     {
+      id: 'recoverDraftsMenuItem',
+      label: t('menu.file.recoverDrafts'),
+      click(_menuItem, browserWindow) {
+        actions.recoverDrafts(browserWindow as BrowserWindow | undefined)
+      }
+    },
+    {
       type: 'separator'
     },
     {

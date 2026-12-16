@@ -7,6 +7,7 @@ import type { AppliedThemeHistory, ThemeVersionChange } from '../themeVersion'
 import type { ThemeCatalogSnapshot } from '../themeCatalog'
 import type { ThemeCollaborationCapture, ThemeCollaborationConnection, ThemeCollaborationFiles, ThemeCollaborationState } from '../themeCollaboration'
 import type { UserPreferences } from './preferences'
+import type { RipgrepCompletion, RipgrepTextResult } from '../ripgrep'
 /**
  * Cross-process IPC contract: invoke returns a Promise, send is fire-and-forget,
  * sync returns directly, and main events push payloads to renderer listeners.
@@ -14,7 +15,7 @@ import type { UserPreferences } from './preferences'
 
 import type { IKeyboardLayoutInfo, IKeyboardMapping } from 'native-keymap'
 import type { TabOptions, SidebarOpenOptions, PageOptions, ExportType, SerializedStat, LineEnding, FileChangeDetail, FileChangePayload, PandocExportPayload } from './files'
-import type { MenuTemplate, MenuPopupPosition, ContextMenuPopupOptions, ApplicationMenuCategory } from './menu'
+import type { MenuTemplate, CategoryPopupPosition, MenuPopupPosition, ContextMenuPopupOptions, ApplicationMenuCategory } from './menu'
 import type { PandocCommandInfo } from './pandoc'
 import type { BufferedPdfRequest } from './pdfExport'
 
@@ -33,6 +34,29 @@ export interface ClipboardImageWriteOptions {
 
 export type ClipboardImageInput = string | { mime: string; data: Uint8Array } | null
 
+export type MediaUploadRequest =
+  | { op: 'begin'; mime: string }
+  | { op: 'append'; id: string; bytes: Uint8Array }
+  | { op: 'finish' | 'cancel'; id: string }
+
+export type DiskImageReadRequest =
+  | { op: 'begin'; src: string }
+  | { op: 'next' | 'cancel'; id: string }
+
+export interface CompactImageSource {
+  text: string
+  truncated: boolean
+}
+
+export interface LinkedMedia {
+  kind: 'image' | 'video'
+  src: string
+  start: number
+  end: number
+  unquotedAttribute?: boolean
+  referenceTitle?: string
+}
+
 export type PlantumlFetchResult =
   { ok: true; mime: string; data: Uint8Array } | { ok: false; error: string }
 
@@ -49,6 +73,12 @@ export interface RemoteContentSnapshot {
   announcementRevision?: string
 }
 
+export interface UpdateAdvertisement {
+  markdown: string
+  images: Record<string, string>
+  expiresAt: number
+}
+
 export interface UpdateProgress {
   transferred: number
   total: number
@@ -58,8 +88,11 @@ export interface UpdateProgress {
 export type UpdateState =
   | { phase: 'idle' | 'checking' | 'current' }
   | { phase: 'downloading'; version: string; progress: UpdateProgress | null }
-  | { phase: 'ready' | 'installing'; version: string }
+  | { phase: 'ready'; version: string; ignored?: true }
+  | { phase: 'installing'; version: string }
   | { phase: 'error'; stage: 'check' | 'download' | 'install'; version?: string }
+
+export type UpdateActivity = 'checking' | 'downloading' | 'ready' | null
 
 export interface RecentDocument {
   pathname: string
@@ -75,6 +108,8 @@ import type { StateIpcInvokeChannels, StateIpcMainEvents } from './applicationSt
 import type { SkillWindowRequest, SkillWindowResponse } from '../autumnmarkSkill'
 
 export interface IpcInvokeChannels extends StateIpcInvokeChannels {
+  'mt::update-activity': { args: []; ret: UpdateActivity }
+  'mt::update-ignore': { args: [version: string]; ret: 'ignored' | 'stale' | 'failed' }
   'mt::autumnmark-skill::status': { args: []; ret: 'ready' | 'conflict' | 'failed' }
   'mt::theme::open': { args: [id: string, editing: boolean]; ret: void }
   'mt::theme::catalog': { args: [refresh: boolean]; ret: ThemeCatalogSnapshot }
@@ -115,13 +150,26 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::theme::cancel': { args: [id: string]; ret: void }
   'mt::menu::application-categories': { args: []; ret: ApplicationMenuCategory[] }
   'mt::menu::popup-application-category': {
-    args: [index: number, position: MenuPopupPosition]
-    ret: void
+    args: [index: number, position: CategoryPopupPosition]
+    ret: number | null
   }
   'mt::get-recently-used-documents': { args: []; ret: RecentDocument[] }
   'mt::read-heading-link-document': { args: [pathname: string, guessEncoding: boolean]; ret: string | null }
   'mt::media::read-document': { args: [pathname: string, guessEncoding: boolean, maxFileBytes?: number, options?: DocumentChatProjectionOptions]; ret: DocumentChatSnapshot & { hash: string } }
   'mt::media::list-documents': { args: [target: string, directory: boolean, excludes: string[], openPaths: string[]]; ret: { files: string[][]; issues: string[] } }
+  'mt::media::inspect-images': { args: [pathname: string]; ret: { compact: number; base64: number; hash: string; links: LinkedMedia[] } }
+  'mt::media::convert-images': { args: [pathname: string, format: 'compact' | 'base64', hash: string, edits?: MarkdownEdit[]]; ret: 'saved' | 'changed' | 'unchanged' }
+  'mt::media::import-image': { args: [pathname: string]; ret: string }
+  'mt::media::stage-image': { args: [request: MediaUploadRequest]; ret: string }
+  'mt::media::stage-video': { args: [request: MediaUploadRequest]; ret: string }
+  'mt::media::read-image': { args: [request: DiskImageReadRequest]; ret: { id: string; bytes: Uint8Array } | null }
+  'mt::media::resolve-image': { args: [src: string]; ret: string }
+  'mt::media::save-image': { args: [src: string, target: string, mode: 'file' | 'asset']; ret: string }
+  'mt::media::copy-image-base64': { args: [src: string]; ret: boolean }
+  'mt::media::compact-image-source': { args: [documentId: string, src: string, occurrence: number, requestId: string]; ret: CompactImageSource | null }
+  'mt::media::cancel-image-source': { args: [documentId: string, requestId: string]; ret: void }
+  'mt::media::copy-compact-image': { args: [src: string]; ret: void }
+  'mt::media::write-image-copy': { args: [source: string, format: 'png' | 'jpeg' | 'webp', bytes: Uint8Array]; ret: string }
   'mt::media::update-document': { args: [pathname: string, guessEncoding: boolean, hash: string, edits: MarkdownEdit[], maxFileBytes?: number]; ret: 'saved' | 'changed' }
   'mt::project-remove-root': { args: [key: string]; ret: boolean }
   'mt::project-retry-root': { args: [key: string]; ret: boolean }
@@ -256,7 +304,7 @@ export interface IpcSendChannels {
   'mt::open-file-by-window-id': [windowId: number, filePath: string, options?: unknown]
   'mt::open-directory-by-window-id': [windowId: number, dirPath: string]
   'mt::open-keybindings-config': []
-  'mt::open-setting-window': [category?: 'ai' | 'theme']
+  'mt::open-setting-window': [category?: 'ai' | 'theme' | 'updates' | 'imageUploader']
   'mt::prepare-setting-window': []
   'mt::settings-ready': []
   'mt::theme::ready': []
@@ -274,6 +322,7 @@ export interface IpcSendChannels {
       filename: string
       pathname: string
       pageOptions: PageOptions
+      pdfTitle?: string
       bufferedPdf?: BufferedPdfRequest
     }
   ]
@@ -337,6 +386,7 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::toggle-read-only': []
   'language-changed': [language: string]
   'mt::update-state': [state: UpdateState, showDialog?: boolean]
+  'mt::update-advertisement': [advertisement: UpdateAdvertisement | null]
   'mt::about-dialog': []
   'mt::cm-copy-alternate-newlines': []
   'mt::cm-copy-as-html': []
@@ -364,9 +414,9 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::pandoc-not-exists': [opts: Record<string, unknown>]
   'mt::print-service-clearup': []
   'mt::rg::cancelled': [payload: unknown]
-  'mt::rg::done': [payload: unknown]
+  'mt::rg::done': [payload: { searchId: string } & Partial<RipgrepCompletion>]
   'mt::rg::error': [payload: unknown]
-  'mt::rg::match': [payload: unknown]
+  'mt::rg::match': [payload: { searchId: string; payload: RipgrepTextResult | string }]
   'mt::rg::progress': [payload: unknown]
   'mt::screenshot-captured': [filePath: string]
   'mt::set-line-ending': [lineEnding: LineEnding]
@@ -392,7 +442,7 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::window-maximize': []
   'mt::window-unmaximize': []
   'mt::window-zoom': [zoomLevel: number]
-  'settings::change-tab': [tab: string]
+  'settings::change-tab': [tab: string, setting?: string]
 }
 
 /**

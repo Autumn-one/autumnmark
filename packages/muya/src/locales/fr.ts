@@ -1,6 +1,7 @@
 export const fr = {
     name: 'fr',
     resource: {
+        'Table of Contents': 'Table des matières',
         'Expand all': 'Tout déplier',
         'Plain text': 'Texte brut',
         'Resize code block': 'Ajuster la hauteur du bloc de code',

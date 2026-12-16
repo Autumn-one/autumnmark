@@ -15,7 +15,7 @@ const menuTemplate = (enabled: boolean) =>
   ).submenu as MenuItemConstructorOptions[]
 
 describe('GitHub Alerts application menus', () => {
-  it('hides the submenu by default and exposes five types without shortcuts when enabled', () => {
+  it('hides the submenu when disabled and exposes five types without shortcuts when enabled', () => {
     expect(menuTemplate(false).find((item) => item.id === 'githubAlertsMenuItem')).toBeUndefined()
     const group = menuTemplate(true).find((item) => item.id === 'githubAlertsMenuItem')!
     const children = group.submenu as MenuItemConstructorOptions[]

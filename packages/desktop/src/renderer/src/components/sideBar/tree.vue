@@ -317,8 +317,7 @@ const {
     () =>
       openedFilesInSidebar.value &&
       showOpenedFiles.value &&
-      layoutStore.showSideBar &&
-      layoutStore.rightColumn === 'files'
+      layoutStore.isPanelVisible('files')
   ),
   {
     preferredHeight: computed({
@@ -454,7 +453,7 @@ const revealPath = async (
     projectStore.SET_FOLDER_COLLAPSED(root.tree, false)
   }
   // Hidden views have no visible row to scroll into view.
-  if (!layoutStore.showSideBar || layoutStore.rightColumn !== 'files') return
+  if (!layoutStore.isPanelVisible('files')) return
   if (node !== root.tree && !projectStore.REVEAL_PATH(pathname)) return
   if (select) projectStore.CHANGE_ACTIVE_ITEM(node)
 
@@ -594,9 +593,12 @@ watch(
 // Showing a hidden sidebar can resume auto-reveal. Switching its tabs keeps
 // the remembered file viewport instead.
 watch(
-  () => layoutStore.showSideBar,
+  () =>
+    layoutStore.panelSide('files') === 'right'
+      ? layoutStore.effectiveRightVisible
+      : layoutStore.effectiveLeftVisible,
   (visible) => {
-    if (visible && layoutStore.rightColumn === 'files') revealPath(editorStore.currentFile?.pathname)
+    if (visible && layoutStore.isPanelVisible('files')) revealPath(editorStore.currentFile?.pathname)
   },
   { flush: 'post' }
 )

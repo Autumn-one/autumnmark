@@ -767,7 +767,11 @@ li.mu-task-list-item > span.mu-checkbox-checked::before {
     text-align: left;
 }
 
-.mu-table-cell[style*='--mu-cell-width'] {
+.mu-table-cell[hidden] {
+    display: none !important;
+}
+
+.mu-table-cell[style*='--mu-cell-width']:not([colspan]) {
     box-sizing: border-box;
     width: var(--mu-cell-width);
     min-width: min(var(--mu-cell-width), var(--mu-cell-auto-min-width));
@@ -775,11 +779,11 @@ li.mu-task-list-item > span.mu-checkbox-checked::before {
 }
 
 /* Explicit document widths take precedence over a theme's default table width. */
-.mu-table-inner:has([style*='--mu-cell-width']) {
+.mu-table-inner.mu-table-sized {
     width: auto;
 }
 
-.mu-table-inner:has(.mu-table-cell-fill) {
+.mu-table-inner.mu-table-fill {
     width: 100%;
 }
 
@@ -802,11 +806,11 @@ li.mu-task-list-item > span.mu-checkbox-checked::before {
 }
 
 /* Let the filled column take the surplus after pixel widths and intrinsic cell minima. */
-.mu-table-inner:has(.mu-table-cell-fill) .mu-table-cell:not(.mu-table-cell-fill, [style*='--mu-cell-width']) {
+.mu-table-inner.mu-table-fill .mu-table-cell:not(.mu-table-cell-fill, [style*='--mu-cell-width']) {
     width: 1px;
 }
 
-.mu-table-inner tr:first-child td {
+.mu-table-inner tr:first-of-type td {
     font-weight: bold;
 }
 

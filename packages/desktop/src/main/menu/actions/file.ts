@@ -23,9 +23,16 @@ import { COMMANDS } from '../../commands'
 import type { CommandManager } from '../../commands'
 import { EXTENSION_HASN, PANDOC_EXTENSIONS, URL_REG } from '../../config'
 import { normalizeAndResolvePath, resolveLocalLinkTarget, writeFile, writeFileChunks } from '../../filesystem'
-import { expandDiskVideos } from '../../filesystem/diskVideo'
+import { portableHtmlImages } from '../../filesystem/imageStream'
+import { diskImageReferences } from '@shared/diskImage'
 import { diskVideoReferences } from '@shared/diskVideo'
-import { BufferedPdfLimitError, renderBufferedPDF, renderExportPDF, type BufferedPdfSource } from '../../filesystem/pdfExport'
+import {
+  BufferedPdfLimitError,
+  renderBufferedPDF,
+  renderExportPDF,
+  resolvePdfTitle,
+  type BufferedPdfSource
+} from '../../filesystem/pdfExport'
 import { LARGE_FILE_PDF_LIMIT_GIB, LARGE_FILE_PDF_MAX_BYTES } from '@shared/largeFile'
 import type { BufferedPdfRequest } from '@shared/types/pdfExport'
 
@@ -87,9 +94,9 @@ const getPdfPageOptions = (options?: PageOptions): Record<string, unknown> => {
 
   const { pageSize, pageSizeWidth, pageSizeHeight, isLandscape } = options
   if (pageSize === 'custom' && pageSizeWidth && pageSizeHeight) {
+    const millimetersPerInch = 25.4
     return {
-      // Note: mm to microns
-      pageSize: { height: pageSizeHeight * 1000, width: pageSizeWidth * 1000 },
+      pageSize: { width: pageSizeWidth / millimetersPerInch, height: pageSizeHeight / millimetersPerInch },
       landscape: !!isLandscape
     }
   } else {
@@ -102,6 +109,7 @@ interface ExportPayload {
   content?: string
   pathname?: string
   title?: string
+  pdfTitle?: string
   pageOptions?: PageOptions
   bufferedPdf?: BufferedPdfRequest
 }
@@ -111,7 +119,7 @@ const sanitizeFilename = (name?: string): string =>
   (name || '').replace(/[/\\:*?"<>|]/g, '-').trim() || 'Untitled'
 
 const handleResponseForExport = async(e: IpcMainEvent, payload: ExportPayload): Promise<void> => {
-  const { type, content, title, pageOptions, bufferedPdf } = payload
+  const { type, content, title, pdfTitle, pageOptions, bufferedPdf } = payload
   const win = BrowserWindow.fromWebContents(e.sender)
   if (!win) {
     return
@@ -152,18 +160,19 @@ const handleResponseForExport = async(e: IpcMainEvent, payload: ExportPayload): 
           generateDocumentOutline: true
         }
         Object.assign(options, getPdfPageOptions(pageOptions))
+        const resolvedPdfTitle = resolvePdfTitle(filePath, pdfTitle, nakedFilename)
         const data = buffer && bufferedPdf ? await renderBufferedPDF(buffer.text, {
           ...bufferedPdf, options: { ...bufferedPdf.options, documentPath: buffer.pathname }
-        }, options) : content ? await renderExportPDF(content, options) : await win.webContents.printToPDF(options)
+        }, options, resolvedPdfTitle) : content ? await renderExportPDF(content, options, resolvedPdfTitle) : await win.webContents.printToPDF(options)
         removePrintServiceFromWindow(win)
         await writeFile(filePath, data, extension, 'binary')
       } else {
         if (!content) {
           throw new Error('No HTML content found.')
         }
-        if (diskVideoReferences().test(content)) {
+        if (diskVideoReferences().test(content) || diskImageReferences().test(content)) {
           const target = filePath.endsWith(extension) ? filePath : filePath + extension
-          await writeFileChunks(target, expandDiskVideos(content, 'utf8', false))
+          await writeFileChunks(target, portableHtmlImages(content))
         } else {
           await writeFile(filePath, content, extension, 'utf8')
         }
@@ -621,6 +630,10 @@ export const newBlankTab = (win: Win): void => {
 
 export const newEditorWindow = (): void => {
   ipcMain.emit('app-create-editor-window')
+}
+
+export const recoverDrafts = (win: Win): void => {
+  ipcMain.emit('app-recover-drafts', win)
 }
 
 export const closeTab = (win: Win): void => {

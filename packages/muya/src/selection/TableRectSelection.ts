@@ -7,6 +7,7 @@ import type { ITableRectSelection } from './types';
 import { CLASS_NAMES } from '../config';
 import { isMouseEvent } from '../utils';
 import { getBlock } from '../utils/dom';
+import { containsCell, intersects, selectionRange } from '../utils/tableMerges';
 import { SelectionType } from './types';
 
 const SELECTED_CLASS = CLASS_NAMES.MU_TABLE_CELL_SELECTED;
@@ -84,6 +85,29 @@ class TableRectSelection {
         });
     }
 
+    private _range() {
+        return selectionRange(this._anchor!, this._focus!, this._table!.merges);
+    }
+
+    cellAction(target: EventTarget | null) {
+        if (!this._muya.canMutate || !(target instanceof Element))
+            return;
+        const td = target.closest('td.mu-table-cell');
+        const block = td ? getBlock(td) : null;
+        if (block?.blockName !== 'table.cell' || block.muya !== this._muya)
+            return;
+        const cell = block as TableBodyCell;
+        const { table, rowOffset: row, columnOffset: column } = cell;
+        const selected = this.hasSelection && table === this._table ? this._range() : null;
+        const range = selected && containsCell(selected, row, column)
+            ? selected
+            : selectionRange({ row, column }, { row, column }, table.merges);
+        if (table.merges?.some(item => intersects(item, range)))
+            return { type: 'splitCells', run: () => table.splitCells(range) } as const;
+        if (table.canMerge(range))
+            return { type: 'mergeCells', run: () => table.mergeCells(range) } as const;
+    }
+
     isSingleCellSelected(): boolean {
         return this.hasSelection && this._anchor!.cell === this._focus!.cell;
     }
@@ -92,10 +116,7 @@ class TableRectSelection {
         if (!this.hasSelection)
             return false;
 
-        const minRow = Math.min(this._anchor!.row, this._focus!.row);
-        const maxRow = Math.max(this._anchor!.row, this._focus!.row);
-        const minColumn = Math.min(this._anchor!.column, this._focus!.column);
-        const maxColumn = Math.max(this._anchor!.column, this._focus!.column);
+        const { startRow: minRow, endRow: maxRow, startColumn: minColumn, endColumn: maxColumn } = this._range();
 
         return (
             minRow === 0
@@ -157,8 +178,13 @@ class TableRectSelection {
     }
 
     private _onMouseDown = (event: Event): void => {
-        if (!isMouseEvent(event) || event.button === 2)
+        if (!isMouseEvent(event))
             return;
+        if (event.button === 2) {
+            if (this.hasSelection && event.target instanceof Element && event.target.closest(`.${SELECTED_CLASS}`))
+                event.preventDefault();
+            return;
+        }
 
         // A fresh interaction exits the frozen rectangle so caret editing can resume.
         this.clear();
@@ -263,23 +289,21 @@ class TableRectSelection {
         if (this._table == null || this._anchor == null || this._focus == null)
             return;
 
-        const minRow = Math.min(this._anchor.row, this._focus.row);
-        const maxRow = Math.max(this._anchor.row, this._focus.row);
-        const minColumn = Math.min(this._anchor.column, this._focus.column);
-        const maxColumn = Math.max(this._anchor.column, this._focus.column);
+        const { startRow: minRow, endRow: maxRow, startColumn: minColumn, endColumn: maxColumn } = this._range();
 
         for (let r = minRow; r <= maxRow; r++) {
             for (let c = minColumn; c <= maxColumn; c++) {
-                const classList = this._table.cellAt(r, c)?.domNode?.classList;
-                if (classList == null)
+                const cell = this._table.cellAt(r, c);
+                if (!cell?.domNode)
                     continue;
+                const { classList } = cell.domNode;
 
                 classList.add(SELECTED_CLASS);
                 if (r === minRow)
                     classList.add(BORDER_TOP_CLASS);
-                if (c === maxColumn)
+                if (c + cell.colSpan - 1 === maxColumn)
                     classList.add(BORDER_RIGHT_CLASS);
-                if (r === maxRow)
+                if (r + cell.rowSpan - 1 === maxRow)
                     classList.add(BORDER_BOTTOM_CLASS);
                 if (c === minColumn)
                     classList.add(BORDER_LEFT_CLASS);
@@ -308,12 +332,8 @@ class TableRectSelection {
         if (!this.hasSelection)
             return null;
 
-        return this._table!.getSubTableState(
-            this._anchor!.row,
-            this._anchor!.column,
-            this._focus!.row,
-            this._focus!.column,
-        );
+        const { startRow, startColumn, endRow, endColumn } = this._range();
+        return this._table!.getSubTableState(startRow, startColumn, endRow, endColumn);
     }
 
     // Clear text while keeping the rectangle selected. Return whether any cell changed
@@ -322,16 +342,13 @@ class TableRectSelection {
         if (!this.hasSelection)
             return false;
 
-        const minRow = Math.min(this._anchor!.row, this._focus!.row);
-        const maxRow = Math.max(this._anchor!.row, this._focus!.row);
-        const minColumn = Math.min(this._anchor!.column, this._focus!.column);
-        const maxColumn = Math.max(this._anchor!.column, this._focus!.column);
+        const { startRow: minRow, endRow: maxRow, startColumn: minColumn, endColumn: maxColumn } = this._range();
 
         let hadContent = false;
         for (let r = minRow; r <= maxRow; r++) {
             for (let c = minColumn; c <= maxColumn; c++) {
                 const content = this._table!.cellAt(r, c)?.firstChild;
-                if (content && content.isContent() && content.text !== '') {
+                if (content && content.isContent() && !content.isInert && content.text !== '') {
                     hadContent = true;
                     content.text = '';
                     // The text setter does not refresh non-anchor cells' DOM.

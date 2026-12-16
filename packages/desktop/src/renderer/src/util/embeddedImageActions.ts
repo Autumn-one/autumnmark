@@ -12,11 +12,11 @@ import {
   videoSource,
   videoPlaybackUrl,
   videoTransferSource,
-  savedVideoDocument,
   isVideoData,
   validateVideo
 } from './video'
 import { embeddedImageExtension, embeddedImageFilename } from '@shared/embeddedImage'
+import { imageConversionMenuItem } from '@/contextMenu/batchMedia'
 import { popupContextMenu } from '@/contextMenu/popupMenu'
 import { t } from '@/i18n'
 import notice from '@/services/notification'
@@ -26,9 +26,11 @@ import { useProjectStore } from '@/store/project'
 import { copyImageToClipboard, rasterizeImage } from './clipboard'
 import { dataURLToFile } from './dataURLToFile'
 import { embedImage, isEmbeddedImageUrl, readClipboardImage } from './embedImage'
-import { moveImageToFolder } from './fileSystem'
+import { mediaFolderName, saveRelativeMedia } from './mediaAssets'
 import { diskVideoPath, documentVideos } from './videoAttachments'
 import { diskVideoInfo } from '@shared/diskVideo'
+import { diskImageInfo } from '@shared/diskImage'
+import { copyImageSource, diskImageFile, diskImageUrl } from './diskImage'
 
 export type EmbeddedTab = 'preview' | 'source' | 'size'
 
@@ -47,7 +49,7 @@ export async function validatedSource(input: string | File, kind?: 'video', expe
     const src = await videoSource(
       input,
       isVideoData(expected) || usePreferencesStore().embedVideos,
-      savedVideoDocument(useEditorStore().currentFile)
+      useEditorStore().currentFile
     )
     if (src) await validateVideo(src)
     return src.replace(/&(?!(?:amp|quot|lt|gt);)/g, '&amp;').replace(/"/g, '&quot;')
@@ -55,7 +57,7 @@ export async function validatedSource(input: string | File, kind?: 'video', expe
   const src = await embedImage(input, useEditorStore().currentFile?.pathname)
   if (!isEmbeddedImageUrl(src)) throw new Error(t('embeddedImage.invalid'))
   const image = new Image()
-  image.src = src
+  image.src = diskImageUrl(src) ?? src
   await image.decode()
   return src
 }
@@ -67,10 +69,12 @@ function originalImage(src: string) {
 }
 
 async function imageBytes(src: string, mime: 'image/jpeg' | 'image/png') {
+  const cached = await diskImageFile(src)
   if (src.slice(5, src.indexOf(';')).toLowerCase() === mime) {
-    return new Uint8Array(await originalImage(src).arrayBuffer())
+    const file = cached ?? originalImage(src)
+    return new Uint8Array(await file.arrayBuffer())
   }
-  return rasterizeImage(src, mime)
+  return rasterizeImage(cached ?? src, mime)
 }
 
 export function reportImageError(error: unknown, kind?: 'video') {
@@ -102,7 +106,7 @@ function fallbackName(src: string, kind?: 'video') {
 }
 
 export async function copySource(src: string) {
-  const written = await window.electron.clipboard.writeText(src)
+  const written = await copyImageSource(src)
   if (!written) throw new Error(t('embeddedImage.copyFailed'))
 }
 
@@ -110,8 +114,9 @@ export async function saveImage(image: Pick<IEmbeddedImageEdit, 'src' | 'name' |
   const video = image.kind === 'video'
   const src = video ? image.src : await embedImage(image.src)
   const cached = video ? diskVideoPath(src) : undefined
-  const file = cached ? undefined : video ? await videoFile(videoPlaybackUrl(src)) : originalImage(src)
-  const mime = file?.type ?? diskVideoInfo(src)?.mime
+  const attachment = diskImageInfo(src)
+  const file = cached || attachment ? undefined : video ? await videoFile(videoPlaybackUrl(src)) : originalImage(src)
+  const mime = file?.type ?? diskVideoInfo(src)?.mime ?? attachment?.mime
   if (!mime) throw new Error(t(video ? 'video.invalid' : 'embeddedImage.invalid'))
   const ext = embeddedImageExtension(mime)
   const formats = video ? [ext] : [...new Set([ext, 'png', 'jpg'])]
@@ -132,6 +137,10 @@ export async function saveImage(image: Pick<IEmbeddedImageEdit, 'src' | 'name' |
     .slice(1)
     .toLowerCase()
     .replace(/^jpeg$/, 'jpg')
+  if (attachment && suffix === ext) {
+    await window.electron.ipcRenderer.invoke('mt::media::save-image', src, path, 'file')
+    return
+  }
   if (cached && suffix === ext) {
     if (!window.fileUtils.isSamePathSync(cached, path)) await window.fileUtils.copy(cached, path)
     return
@@ -144,7 +153,7 @@ export async function saveImage(image: Pick<IEmbeddedImageEdit, 'src' | 'name' |
   await window.fileUtils.writeFile(path, bytes)
 }
 
-async function convertImage(image: IEmbeddedImageEdit, current: () => boolean) {
+async function saveLocalVideo(image: IEmbeddedImageEdit, current: () => boolean) {
   const store = useEditorStore()
   if (!store.currentFile?.pathname || store.currentFile.isPendingCreation) {
     await store.FILE_SAVE({ waitForResult: true })
@@ -157,29 +166,9 @@ async function convertImage(image: IEmbeddedImageEdit, current: () => boolean) {
     prefs.imageRelativeDirectoryBase === 'file'
       ? directory
       : useProjectStore().ROOT_BASE(tab.pathname) || directory
-  const folder = (prefs.imageRelativeDirectoryName || 'assets').replace(
-    /\$\{filename\}/g,
-    tab.filename.replace(/\.[^.]+$/, '')
-  )
-  const cached = image.kind === 'video' ? diskVideoPath(image.src) : undefined
-  const outputDir = window.path.resolve(root, folder)
-  let relative: string
-  if (cached) {
-    await window.fileUtils.ensureDir(outputDir)
-    const asset = await window.fileUtils.copyWithContentHash(cached, outputDir)
-    relative = window.path.relative(directory, asset)
-  } else {
-    const file = image.kind === 'video' ? await videoFile(image.src) : originalImage(image.src)
-    const asset = new File([file], embeddedImageFilename(image.kind || 'image', file.type), { type: file.type })
-    relative = await moveImageToFolder(tab.pathname, asset, outputDir, true, tab.pathname)
-  }
-  if (!current()) return
-  const reference = relative
-    .replace(/\\/g, '/')
-    .split('/')
-    .map((segment) => encodeURIComponent(segment).replace(/\(/g, '%28').replace(/\)/g, '%29'))
-    .join('/')
-  image.apply(reference)
+  const folder = mediaFolderName(prefs.imageRelativeDirectoryName, tab.filename)
+  const reference = await saveRelativeMedia(image.src, 'video', tab.pathname, window.path.resolve(root, folder))
+  if (current()) image.apply(reference)
 }
 
 export async function showImageMenu(
@@ -259,16 +248,18 @@ export async function showImageMenu(
         ]),
       { label: label('saveAs'), click: action(() => saveImage(image)) },
       ...(image.size && !image.readOnly ? [{ label: t('embeddedImage.setSize'), click: action(() => open('size')) }] : []),
-      {
-        label: video && !isVideoData(image.src) ? t('video.toEmbedded') : label('convert'),
+      video ? {
+        label: t(isVideoData(image.src) ? 'video.convert' : 'video.toEmbedded'),
         enabled: !image.readOnly,
         click: action(async() => {
-          if (video && !isVideoData(image.src)) {
-            const data = await embedVideo(videoPlaybackUrl(image.src))
-            if (current()) image.apply(data)
-          } else await convertImage(image, current)
+          if (isVideoData(image.src)) {
+            await saveLocalVideo(image, current)
+            return
+          }
+          const data = await embedVideo(videoPlaybackUrl(image.src), store.currentFile?.largeFileEdits)
+          if (current()) image.apply(data)
         })
-      },
+      } : imageConversionMenuItem(image.readOnly ? null : store.currentFile, image.src, current, source => image.apply(source)),
       { type: 'separator' },
       ...(video ? [{ label: t('video.preview'), click: action(() => open('preview')) }] : []),
       {

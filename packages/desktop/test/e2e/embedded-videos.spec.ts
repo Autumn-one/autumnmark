@@ -79,11 +79,17 @@ test('compact videos scale and play inline while images and code retain their to
   const code = ['```', ...Array.from({ length: 100 }, (_, i) => 'line ' + i), '```'].join('\n')
   const video = markup.replace('<video ', '<video width="180" height="1800" ')
   const videoBlock = `<video controls width="180" height="1800">\n<source src="${source}">\n</video>`
-  const { app, page } = await launchWithMarkdown([paragraphs, image, code, video, videoBlock, paragraphs].join('\n\n'), {
+  const note = [paragraphs, image, code, video, videoBlock, paragraphs].join('\n\n')
+  const { app, page } = await launchWithMarkdown(note, {
     preferences: { language: 'en', compactMode: true, compactImageMaxHeight: 320, compactVideoMaxHeight: 180 }
   })
   try {
     const toggles = page.locator('.editor-component .mu-compact-toggle')
+    // The virtual editor only mounts blocks around the requested source position.
+    const seek = (block: string) => page.locator('.large-file-scrollbar').evaluate((bar, progress) => {
+      bar.scrollTop = (bar.scrollHeight - bar.clientHeight) * progress
+    }, (note.indexOf(block) + block.length / 2) / note.length)
+    await seek(image)
     await expect(toggles).toHaveCount(2)
     for (const toggle of await toggles.all()) {
       await toggle.click()
@@ -96,6 +102,7 @@ test('compact videos scale and play inline while images and code retain their to
       await expect(toggle).toHaveAttribute('aria-expanded', 'false')
       await expect.poll(() => toggle.evaluate((el, top) => Math.abs(el.getBoundingClientRect().top - top), before)).toBeLessThan(2)
     }
+    await seek(video)
     const players = page.locator('.mu-embedded-video video:visible')
     await expect(players).toHaveCount(2)
     for (const player of await players.all()) {
@@ -363,6 +370,49 @@ test('dropping and pasting video files embeds the original bytes in both editors
     await expect.poll(() => readFileSync(filePath, 'utf8').split('data:video/webm;base64,' + imported).length).toBe(5)
   } finally {
     await app.close()
+  }
+  const reopened = await launchElectron([filePath], { preferences: { embedVideos: false } })
+  try {
+    const players = reopened.page.locator('.mu-embedded-video video')
+    await expect(players).toHaveCount(4)
+    for (const player of await players.all()) await expect(player).toHaveJSProperty('videoWidth', 32)
+  } finally {
+    await reopened.app.close()
+  }
+})
+
+test('a pasted video larger than the page draft budget survives recovery and saves its original bytes', async() => {
+  const { app, page, filePath } = await launchWithMarkdown('Start', {
+    preferences: { autoSave: false, embedVideos: true }
+  })
+  const profile = await app.evaluate(({ app }) => app.getPath('userData'))
+  const size = 3 * 1024 * 1024 + 1
+  try {
+    const paragraph = page.locator('.mu-paragraph-content').first()
+    await paragraph.click()
+    await page.keyboard.press('End')
+    await paragraph.evaluate((node, payload) => {
+      const data = new Uint8Array(payload.size)
+      data.set(Uint8Array.from(atob(payload.source), c => c.charCodeAt(0)))
+      const transfer = new DataTransfer()
+      transfer.items.add(new File([data], 'large.webm', { type: 'video/webm' }))
+      node.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }))
+    }, { size, source: bytes.toString('base64') })
+    await expect(page.locator('.mu-embedded-video video')).toHaveJSProperty('videoWidth', 32)
+    await expect.poll(() => readFileSync(join(profile, 'state', 'application-state.json'), 'utf8')).toContain('"recovery"')
+    expect(readFileSync(filePath, 'utf8')).toBe('Start')
+  } finally {
+    await app.close()
+  }
+  const recovered = await launchElectron([], { userDataDir: profile })
+  try {
+    await expect(recovered.page.locator('.mu-embedded-video video')).toHaveJSProperty('videoWidth', 32)
+    await clickMenuById(recovered.app, 'fileSaveMenuItem')
+    await expect.poll(() => statSync(filePath).size).toBeGreaterThan(size)
+    const expected = Buffer.concat([bytes, Buffer.alloc(size - bytes.length)]).toString('base64')
+    expect(readFileSync(filePath, 'utf8').includes(';base64,' + expected + '"')).toBe(true)
+  } finally {
+    await recovered.app.close()
   }
 })
 

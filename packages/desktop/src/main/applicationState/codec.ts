@@ -1,6 +1,6 @@
 import { RecoveryStatus, SessionLifecycle } from '@shared/types/applicationState'
 import path from 'node:path'
-import { createDefaultLayout, normalizeTabBarState } from '@shared/applicationState/defaults'
+import { normalizeWindowLayout } from '@shared/applicationState/defaults'
 import type {
   ApplicationState,
   DocumentSnapshot,
@@ -63,32 +63,7 @@ const workspace = (value: unknown): WorkspaceDescriptor | null => {
   return roots.length > 0 && value.id === expected ? { id: value.id, roots } : null
 }
 
-const layout = (value: unknown): WindowLayoutState => {
-  const result = createDefaultLayout()
-  if (!object(value)) return result
-  if (object(value.sidebar)) {
-    const sidebar = value.sidebar
-    if (typeof sidebar.visible === 'boolean') result.sidebar.visible = sidebar.visible
-    const activeView = sidebar.activeView === 'themeAi' ? 'documentChat' : sidebar.activeView
-    if (activeView === 'files' || activeView === 'outline' || activeView === 'search' || activeView === 'documentChat')
-      result.sidebar.activeView = activeView
-    if (finite(sidebar.preferredWidthPx))
-      result.sidebar.preferredWidthPx = Math.max(220, sidebar.preferredWidthPx)
-    if (object(sidebar.openedFiles)) {
-      if (typeof sidebar.openedFiles.expanded === 'boolean')
-        result.sidebar.openedFiles.expanded = sidebar.openedFiles.expanded
-      if (nonnegative(sidebar.openedFiles.preferredHeightPx))
-        result.sidebar.openedFiles.preferredHeightPx = sidebar.openedFiles.preferredHeightPx
-    }
-  }
-  result.tabBar = normalizeTabBarState(value.tabBar)
-  if (object(value.modes)) {
-    for (const key of ['sourceCode', 'focus', 'typewriter'] as const) {
-      if (typeof value.modes[key] === 'boolean') result.modes[key] = value.modes[key]
-    }
-  }
-  return result
-}
+const layout = (value: unknown): WindowLayoutState => normalizeWindowLayout(value)
 
 const baseline = (value: unknown): DiskBaseline | null => {
   if (!object(value)) return null

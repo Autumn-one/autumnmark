@@ -133,6 +133,8 @@ export function createSourceFormatToolbar() {
     read: (cm: CodeMirror.Editor, options: Partial<IMuyaOptions>, bounds: SourceBounds | undefined) =>
       withSelection(cm, options, bounds, readToolbarState) ?? null,
     apply: (cm: CodeMirror.Editor, options: Partial<IMuyaOptions>, bounds: SourceBounds | undefined, action: ToolbarAction) =>
-      edit(cm, options, bounds, muya => applyToolbarAction(muya, action), 'format-toolbar')
+      edit(cm, options, bounds, muya => applyToolbarAction(muya, action, () =>
+        bounds && (!bounds.startsDocument || !(bounds.endsDocument ?? bounds.end)) ? null : cm.getValue()
+      ), 'format-toolbar')
   }
 }

@@ -3,12 +3,64 @@ import { SessionLifecycle } from '../types/applicationState'
 import type {
   ApplicationState,
   DocumentSnapshot,
+  SidebarPanelId,
+  SidebarView,
   TabBarMode,
   WindowLayoutState
 } from '../types/applicationState'
 
+export const SIDEBAR_PANELS: readonly SidebarPanelId[] = ['files', 'outline', 'documentChat']
+export const MIN_SIDEBAR_WIDTH = 220
+export const DEFAULT_LEFT_SIDEBAR_WIDTH = 280
+export const DEFAULT_RIGHT_SIDEBAR_WIDTH = 320
+
+const isObjectRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value)
+
+export const normalizeSidebarView = (value: unknown): SidebarView | null => {
+  const mapped = value === 'themeAi' ? 'documentChat' : value
+  if (mapped === 'files' || mapped === 'outline' || mapped === 'search' || mapped === 'documentChat')
+    return mapped
+  return null
+}
+
+export const isSidebarPanelId = (value: unknown): value is SidebarPanelId =>
+  value === 'files' || value === 'outline' || value === 'documentChat'
+
+export const normalizeRightSidebarPanels = (value: unknown): SidebarPanelId[] => {
+  if (!Array.isArray(value)) return []
+  const seen = new Set<SidebarPanelId>()
+  for (const item of value) {
+    const mapped = item === 'themeAi' ? 'documentChat' : item
+    if (isSidebarPanelId(mapped)) seen.add(mapped)
+  }
+  return SIDEBAR_PANELS.filter((panel) => seen.has(panel))
+}
+
+export const getLeftSidebarPanels = (rightPanels: readonly SidebarPanelId[]): SidebarPanelId[] =>
+  SIDEBAR_PANELS.filter((panel) => !rightPanels.includes(panel))
+
+export const isViewAllowedForPanels = (
+  view: SidebarView,
+  panels: readonly SidebarPanelId[]
+): boolean => (view === 'search' ? panels.includes('files') : panels.includes(view))
+
+export const resolvePaneActiveView = (
+  view: unknown,
+  panels: readonly SidebarPanelId[],
+  fallback: SidebarPanelId
+): SidebarView => {
+  const normalized = normalizeSidebarView(view)
+  if (panels.length === 0) return normalized ?? fallback
+  if (normalized && isViewAllowedForPanels(normalized, panels)) return normalized
+  return panels[0]
+}
+
 export const resolveTabBarMode = (value: unknown): TabBarMode => {
-  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+  if (isObjectRecord(value)) {
     const tabBar = value as { visible?: unknown; mode?: unknown; hiddenByUser?: unknown }
     if (tabBar.mode === 'auto' || tabBar.mode === 'visible' || tabBar.mode === 'hidden')
       return tabBar.mode
@@ -39,12 +91,63 @@ export const createDefaultLayout = (
   sidebar: {
     visible: false,
     activeView: 'files',
-    preferredWidthPx: 280,
+    preferredWidthPx: DEFAULT_LEFT_SIDEBAR_WIDTH,
     openedFiles: { expanded: true, preferredHeightPx: 112 }
+  },
+  rightSidebar: {
+    visible: false,
+    activeView: 'documentChat',
+    preferredWidthPx: DEFAULT_RIGHT_SIDEBAR_WIDTH,
+    panels: []
   },
   tabBar: { visible: false },
   modes: { sourceCode: preferences.sourceCodeModeEnabled, focus: false, typewriter: false }
 })
+
+export const normalizeWindowLayout = (value: unknown): WindowLayoutState => {
+  const result = createDefaultLayout()
+  if (!isObjectRecord(value)) return result
+
+  const rightInput = isObjectRecord(value.rightSidebar) ? value.rightSidebar : null
+  const rightPanels = normalizeRightSidebarPanels(rightInput?.panels)
+  const leftPanels = getLeftSidebarPanels(rightPanels)
+
+  result.rightSidebar.panels = rightPanels
+  result.rightSidebar.visible = rightPanels.length > 0 && rightInput?.visible === true
+  result.rightSidebar.activeView = resolvePaneActiveView(
+    rightInput?.activeView,
+    rightPanels,
+    'documentChat'
+  )
+  if (isFiniteNumber(rightInput?.preferredWidthPx)) {
+    result.rightSidebar.preferredWidthPx = Math.max(MIN_SIDEBAR_WIDTH, rightInput.preferredWidthPx)
+  }
+
+  if (isObjectRecord(value.sidebar)) {
+    const sidebar = value.sidebar
+    result.sidebar.visible = leftPanels.length > 0 && sidebar.visible === true
+    result.sidebar.activeView = resolvePaneActiveView(sidebar.activeView, leftPanels, 'files')
+    if (isFiniteNumber(sidebar.preferredWidthPx)) {
+      result.sidebar.preferredWidthPx = Math.max(MIN_SIDEBAR_WIDTH, sidebar.preferredWidthPx)
+    }
+    if (isObjectRecord(sidebar.openedFiles)) {
+      if (typeof sidebar.openedFiles.expanded === 'boolean')
+        result.sidebar.openedFiles.expanded = sidebar.openedFiles.expanded
+      if (isFiniteNumber(sidebar.openedFiles.preferredHeightPx) && sidebar.openedFiles.preferredHeightPx >= 0)
+        result.sidebar.openedFiles.preferredHeightPx = sidebar.openedFiles.preferredHeightPx
+    }
+  } else {
+    result.sidebar.activeView = resolvePaneActiveView(undefined, leftPanels, 'files')
+  }
+
+  result.tabBar = normalizeTabBarState(value.tabBar)
+  if (isObjectRecord(value.modes)) {
+    for (const key of ['sourceCode', 'focus', 'typewriter'] as const) {
+      if (typeof value.modes[key] === 'boolean') result.modes[key] = value.modes[key]
+    }
+  }
+  return result
+}
 
 export const createEmptyApplicationState = (
   sessionId: string,

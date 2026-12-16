@@ -17,6 +17,8 @@ import { getHtmlToc } from './pdf'
 import { expandDrawingPreviews } from '@/services/drawingPreviews'
 import type { ExportStyledHtmlOptions, HeaderFooterPart } from '@shared/types/pdfExport'
 import { applyPdfEditorClasses, getPdfEditorThemeCss } from './pdfEditorTheme'
+import htmlScreenCss from '@/assets/styles/htmlExport.css?inline'
+import tabScript from './exportTabs.js?raw'
 
 export type { HeaderFooterPart } from '@shared/types/pdfExport'
 
@@ -107,10 +109,6 @@ const createTableBody = (article: string): string =>
   </div>
 </td></tr></tbody>`
 
-// Match a standalone `[TOC]` line (mirrors legacy marked TOC block token).
-const TOC_REG = /^ {0,3}\[TOC\] *$/im
-const TOC_PARAGRAPH_REG = /<p\b(?:[^>"']|"[^"]*"|'[^']*')*>\s*\[TOC\]\s*<\/p>/i
-
 // Match the `href="…"` of an <a> tag in the (already sanitized, double-quoted)
 // engine output, so relative local links can be rewritten to absolute `file://`
 // URLs. A string rewrite avoids re-serializing the whole article DOM (which
@@ -137,12 +135,25 @@ export async function renderStyledArticleFragment(
   return rewriteAnchorHrefs(html.slice('<article class="markdown-body">'.length, -'</article>'.length))
 }
 
-export const injectHtmlToc = (article: string, toc: string): string => {
-  if (!toc) return article
-  if (TOC_PARAGRAPH_REG.test(article)) {
-    return article.replace(TOC_PARAGRAPH_REG, () => toc)
+export function replaceTocPlaceholder(root: ParentNode, createToc: () => string): void {
+  let template: HTMLTemplateElement | undefined
+  for (const paragraph of root.querySelectorAll('p')) {
+    if (paragraph.childNodes.length !== 1 || paragraph.firstChild?.nodeType !== Node.TEXT_NODE) continue
+    if (!/^\s*\[toc\]\s*$/i.test(paragraph.textContent ?? '') || paragraph.closest('code, pre, svg')) continue
+    if (!template) {
+      template = document.createElement('template')
+      template.innerHTML = createToc()
+    }
+    paragraph.replaceWith(template.content.cloneNode(true))
   }
-  return article.replace(TOC_REG, () => toc)
+}
+
+export const injectHtmlToc = (article: string, toc: string | (() => string)): string => {
+  if (!toc || !/\[toc\]/i.test(article)) return article
+  const template = document.createElement('template')
+  template.innerHTML = article
+  replaceTocPlaceholder(template.content, typeof toc === 'string' ? () => toc : toc)
+  return template.innerHTML
 }
 
 /**
@@ -156,9 +167,15 @@ export const exportStyledHTML = async(
   markdown: string,
   options: ExportStyledHtmlOptions = {}
 ): Promise<string> => {
-  const { title = '', tocOptions, header, footer, headerFooterStyled, dir, editorTheme } = options
+  const { title = '', tocOptions = { tocIncludeTopHeading: true }, header, footer, headerFooterStyled, dir, editorTheme } = options
   let { extraCss = '' } = options
 
+  const standalone = options.printOptimization === false
+  if (standalone) {
+    const width = options.editorLineWidth ?? ''
+    const lineWidth = /^[1-9]\d*(?:px|ch|%)$/.test(width) ? width : '100%'
+    extraCss = `:root{--export-line-width:${lineWidth}}${htmlScreenCss}\n${extraCss}`
+  }
   if (editorTheme) extraCss = getPdfEditorThemeCss(editorTheme, muya.options) + '\n' + extraCss
   const appendHeaderFooter = !!header || !!footer
   if (appendHeaderFooter) {
@@ -169,12 +186,12 @@ export const exportStyledHTML = async(
   // we can inject the TOC / header-footer, then re-emit the document shell.
   const expanded = await expandDrawingPreviews(markdown, options.documentPath)
   const { html: fullDoc, headings } = await new MarkdownToHtml(expanded, muya, !!editorTheme).generateWithHeadings({
+    preserveTabGroups: standalone,
     title,
     extraCSS: extraCss,
     dir
   })
 
-  const toc = tocOptions ? getHtmlToc(headings, tocOptions) : ''
   const headEnd = fullDoc.lastIndexOf('</head>')
   const bodyStart = headEnd + '</head>'.length
   const articleOpening = /^\s*<body>\s*<article class="markdown-body">/.exec(fullDoc.slice(bodyStart))
@@ -189,13 +206,16 @@ export const exportStyledHTML = async(
   // document is moved out of the source folder (#1688).
   article = rewriteAnchorHrefs(article)
 
+  const buildToc = () => getHtmlToc(headings, tocOptions)
   if (editorTheme && article) {
     const template = document.createElement('template')
     template.innerHTML = article
     applyPdfEditorClasses(template.content)
+    replaceTocPlaceholder(template.content, buildToc)
     article = template.innerHTML
+  } else {
+    article = injectHtmlToc(article, buildToc)
   }
-  article = injectHtmlToc(article, toc)
 
   let bodyHtml = editorTheme
     ? `<div class="editor-wrapper${editorTheme.useThemeFont ? ' use-theme-font' : ''}"><div class="mu-editor"><article class="markdown-body mu-container">${article}</article></div></div>`
@@ -213,5 +233,6 @@ export const exportStyledHTML = async(
   }
 
   const bodyClass = editorTheme ? ` class="pdf-editor-theme${editorTheme.dark ? ' dark' : ''}"` : ''
-  return `${fullDoc.slice(0, bodyStart)}\n<body${bodyClass}>\n  ${bodyHtml}\n</body>\n</html>`
+  const script = standalone && article.includes('class="mu-export-tabs"') ? `\n<script>${tabScript}</script>` : ''
+  return `${fullDoc.slice(0, bodyStart)}\n<body${bodyClass}>\n  ${bodyHtml}${script}\n</body>\n</html>`
 }

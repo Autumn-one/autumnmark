@@ -38,8 +38,16 @@ describe('installed update support', () => {
     expect(isUpdatable()).toBe(false)
   })
 
-  it('uses portable updates for a packaged Windows archive with or without installer metadata', () => {
+  it('requires the app manifest inside the archive before offering portable updates', () => {
+    app.isPackaged = true
     files.add(path.join(process.resourcesPath, 'app.asar'))
+    files.add(path.join(process.resourcesPath, 'app-update.yml'))
+    expect(isPortableUpdatable()).toBe(false)
+    expect(isUpdatable()).toBe(false)
+  })
+
+  it('uses portable updates for a packaged Windows archive with or without installer metadata', () => {
+    files.add(path.join(process.resourcesPath, 'app.asar', 'package.json'))
     expect(isUpdatable()).toBe(false)
     app.isPackaged = true
     expect(isUpdatable()).toBe(true)

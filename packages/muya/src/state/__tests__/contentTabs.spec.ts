@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import { MarkdownToHtml } from '../markdownToHtml';
 import { MarkdownToState } from '../markdownToState';
 import { renderToStaticHTML } from '../renderToStaticHTML';
 import ExportMarkdown from '../stateToMarkdown';
@@ -43,6 +44,35 @@ describe('content tabs persistence and export', () => {
         expect(container.querySelector('blockquote h4')?.textContent).toBe('| Quoted');
         expect(container.querySelector('li h4')?.textContent).toBe('| Listed');
         expect(container.querySelector('code')?.textContent).toContain('<!-- /tabs -->');
+    });
+
+    it('keeps each group independent without changing headings or consuming surrounding blocks', async () => {
+        const markdown = [
+            '<!-- tabs -->',
+            'Preamble',
+            '## | A',
+            '### Normal',
+            '> ## | Quoted',
+            '<!-- tabs -->',
+            '### | A',
+            'Nested',
+            '<!-- /tabs -->',
+            '## | B',
+            'Body',
+            '<!-- /tabs -->',
+            'Outside',
+            source,
+        ].join('\n\n');
+        const { html, headings } = await new MarkdownToHtml(markdown).generateWithHeadings({ preserveTabGroups: true });
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const groups = doc.querySelectorAll('article > .mu-export-tabs');
+        expect(groups).toHaveLength(2);
+        expect(groups[0].previousElementSibling?.textContent).toBe('Preamble');
+        expect(groups[0].nextElementSibling?.textContent).toBe('Outside');
+        expect(groups[0].querySelectorAll(':scope > .mu-export-panel')).toHaveLength(2);
+        expect(groups[0].querySelector(':scope .mu-export-tabs h3')?.id).toBe('a-1');
+        expect(groups[0].querySelector('blockquote h2')?.textContent).toBe('| Quoted');
+        expect(headings.map(h => h.content)).toEqual(['A', 'Normal', '| Quoted', 'A', 'B', 'Alpha', 'Beta', 'Ordinary']);
     });
 
     it('resolves reference links in labels without discarding their definitions', () => {

@@ -16,7 +16,7 @@ import { InlineBlankEditor } from './blankEditor';
 import { projectEmbeddedImages } from './embeddedImages';
 import { tokenizer } from './lexer';
 import { profileForBlock } from './parser/profiles';
-import { getReferenceDefinition, ReferenceDefinitionIndex } from './referenceDefinitions';
+import { getReferenceDefinition, ReferenceDefinitionIndex, sameReferenceDefinitions } from './referenceDefinitions';
 import Renderer from './renderer';
 import { ImageMounts } from './resources/imageMounts';
 import { ImageResources } from './resources/images';
@@ -83,12 +83,7 @@ class InlineEngine {
     setViewportReferenceDefinitions(before: readonly TState[], after: readonly TState[]): void {
         const prefix = new ReferenceDefinitionIndex().collect(before);
         const suffix = new ReferenceDefinitionIndex().collect(after);
-        const same = (current: Labels | undefined, next: Labels) =>
-            (current?.size ?? 0) === next.size && [...next].every(([label, info]) => {
-                const previous = current?.get(label);
-                return previous?.href === info.href && previous?.title === info.title;
-            });
-        if (same(this._viewportReferences?.before, prefix) && same(this._viewportReferences?.after, suffix))
+        if (sameReferenceDefinitions(this._viewportReferences?.before, prefix) && sameReferenceDefinitions(this._viewportReferences?.after, suffix))
             return;
         this._viewportReferences = prefix.size || suffix.size ? { before: prefix, after: suffix } : undefined;
         this._mountedLabels = undefined;
@@ -374,8 +369,10 @@ class InlineEngine {
     }
 
     refreshDocumentImageSources(): void {
+        // Embedded pictures have no directory dependency. Repatching them replaces the decoded image on Save As.
+        const selector = `.${CLASS_NAMES.MU_INLINE_IMAGE}, .${CLASS_NAMES.MU_IMAGE_MARKED_TEXT}, .mu-embedded-video`;
         this.muya.editor.scrollPage?.breadthFirstTraverse((node) => {
-            if (node.isContent() && /[[!]|<(?:img|video)\b/i.test(node.text))
+            if (node.isContent() && node.domNode?.querySelector(selector))
                 node.update();
             if (node.blockName === 'html-block' && node.isParent()) {
                 const preview = node.attachments.head as { update?: (html: string) => void } | null;
@@ -390,7 +387,7 @@ class InlineEngine {
         if (block.isParent())
             debug.error('Patch can only handle content block');
 
-        const projection = projectEmbeddedImages(block);
+        const projection = projectEmbeddedImages(block, highlights);
         if (domNode)
             this.renderer.mounts.replaceBlockMounts(domNode);
         const view = projection ? { text: projection.text, blockName: block.blockName, domNode, previewScope: block.previewScope } : block;

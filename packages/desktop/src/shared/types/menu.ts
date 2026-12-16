@@ -27,9 +27,15 @@ export interface MenuPopupPosition {
 export interface ContextMenuPopupOptions extends MenuPopupPosition {
   editor?: {
     selectionText: string
+    bufferedSelection?: { cut: boolean; formatted: boolean }
     spellcheckerEnabled: boolean
     copyParagraphNewlines?: 'double' | 'single'
   }
+}
+
+export interface CategoryPopupPosition extends MenuPopupPosition {
+  buttons: Array<{ index: number; left: number; right: number; top: number; bottom: number }>
+  switching: boolean
 }
 
 export interface ApplicationMenuCategory {

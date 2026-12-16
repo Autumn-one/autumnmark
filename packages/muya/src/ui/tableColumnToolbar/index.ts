@@ -218,7 +218,7 @@ export class TableColumnToolbar extends BaseFloat {
                 // fall through
             case 'insert right': {
                 const offset
-                    = item.type === 'insert left' ? columnCount : columnCount + 1;
+                    = item.type === 'insert left' ? columnCount : columnCount + block.colSpan;
                 const cursorBlock = table.insertColumn(offset);
                 if (cursorBlock)
                     cursorBlock.setCursor(0, 0);

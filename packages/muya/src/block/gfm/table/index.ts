@@ -1,5 +1,5 @@
 import type { Muya } from '../../../muya';
-import type { TSelectionState } from '../../../selection/types';
+import type { ITableSelectionRange, TSelectionState } from '../../../selection/types';
 import type { ITableRowState, ITableState, TTableColumnWidth } from '../../../state/types';
 import type { Nullable } from '../../../types';
 import type Content from '../../base/content';
@@ -10,8 +10,12 @@ import type TableRow from './row';
 import type TableInner from './table';
 import diff from 'fast-diff';
 import { fromEvent } from 'rxjs';
+import { SelectionType } from '../../../selection/types';
+import { asDoc } from '../../../state';
+import { ChangeSource } from '../../../types';
 import { diffToTextOp } from '../../../utils';
 import logger from '../../../utils/logger';
+import { containsCell, intersects, moveMerges, resizeMerges, validMerge } from '../../../utils/tableMerges';
 import { LinkedList } from '../../base/linkedList/linkedList';
 import Parent from '../../base/parent';
 import { ScrollPage } from '../../scrollPage';
@@ -23,6 +27,8 @@ const debug = logger('table:');
 class Table extends Parent {
     override children: LinkedList<TableInner> = new LinkedList();
 
+    merges?: ITableSelectionRange[];
+
     static override blockName = 'table';
 
     static create(muya: Muya, state: ITableState) {
@@ -30,6 +36,7 @@ class Table extends Parent {
 
         table.append(ScrollPage.loadBlock('table.inner').create(muya, state));
 
+        table.merges = state.merges;
         return table;
     }
 
@@ -99,7 +106,7 @@ class Table extends Parent {
         const mousedownHandler = (event: Event) => {
             if (event.target === domNode) {
                 event.preventDefault();
-                const cursorBlock = this.lastContentInDescendant()!;
+                const cursorBlock = this.visibleCellAt(this.rowCount - 1, this.columnCount - 1)!.firstContentInDescendant()!;
                 const offset = cursorBlock.text.length;
                 cursorBlock.setCursor(offset, offset, true);
             }
@@ -128,6 +135,48 @@ class Table extends Parent {
                 ((cell as TableBodyCell).firstChild as TableCellContent).text = '';
             });
         });
+    }
+
+    visibleCellAt(row: number, column: number) {
+        const range = this.merges?.find(item => containsCell(item, row, column));
+        return range ? this.cellAt(range.startRow, range.startColumn) : this.cellAt(row, column);
+    }
+
+    canMerge(range: ITableSelectionRange) {
+        return validMerge(range, this.rowCount, this.columnCount) && !this.merges?.some(item => intersects(item, range));
+    }
+
+    mergeCells(range: ITableSelectionRange) {
+        if (!this.muya.canMutate || !this.muya.isBlockInDocument(this) || !this.canMerge(range))
+            return;
+        this._setMerges([...(this.merges ?? []), { ...range }], range);
+    }
+
+    splitCells(range: ITableSelectionRange) {
+        if (!this.muya.canMutate || !this.muya.isBlockInDocument(this) || !this.merges)
+            return;
+        const remaining = this.merges.filter(item => !intersects(item, range));
+        if (remaining.length !== this.merges.length)
+            this._setMerges(remaining, range);
+    }
+
+    private _setMerges(merges: ITableSelectionRange[], range: ITableSelectionRange) {
+        const state = this.getState();
+        if (merges.length)
+            state.merges = merges;
+        else
+            delete state.merges;
+        const position = { row: range.startRow, column: range.startColumn };
+        this._replaceTable(state, { kind: SelectionType.TABLE, tablePath: this.path, anchor: position, focus: position });
+    }
+
+    // History must restore the grid and spans together. Replaying a row or cell separately
+    // would apply its span to the wrong position until that cell was restored.
+    private _resizeMerges(before: ITableState, axis: 'row' | 'column', index: number, delta: 1 | -1) {
+        const next = resizeMerges(before.merges!, axis, index, delta);
+        this.merges = next.length ? next : undefined;
+        (this.firstChild as TableInner).renderMerges(next);
+        this.transactions.replaceOperation(this.path, asDoc(before), asDoc(this.getState()));
     }
 
     setColumnWidths(widths: ReadonlyMap<number, TTableColumnWidth | undefined>) {
@@ -166,6 +215,12 @@ class Table extends Parent {
             return;
         }
         const state = this.getState();
+        if (state.merges) {
+            const moved = moveMerges(state.merges, axis, from, to);
+            if (!moved)
+                return;
+            state.merges = moved;
+        }
         function moveItem<T>(items: T[]) {
             const [item] = items.splice(from, 1);
             items.splice(to, 0, item);
@@ -191,7 +246,9 @@ class Table extends Parent {
 
     insertRow(offset: number) {
         const { columnCount } = this;
-        const firstRowState = this.getState().children[0];
+        const before = this.getState();
+        const source = before.merges ? ChangeSource.Api : ChangeSource.User;
+        const firstRowState = before.children[0];
         const currentRow
             = offset > 0
                 ? (this.firstChild as TableInner).find(offset - 1)
@@ -210,16 +267,25 @@ class Table extends Parent {
 
         const rowBlock = ScrollPage.loadBlock('table.row').create(this.muya, state);
 
+        if (before.merges)
+            this.transactions.captureSelection();
         if (offset > 0)
-            (this.firstChild as TableInner).insertAfter(rowBlock, currentRow as TableRow);
+            (this.firstChild as TableInner).insertAfter(rowBlock, currentRow as TableRow, source);
         else
-            (this.firstChild as TableInner).insertBefore(rowBlock, currentRow as TableRow);
+            (this.firstChild as TableInner).insertBefore(rowBlock, currentRow as TableRow, source);
 
+        if (before.merges) {
+            this._resizeMerges(before, 'row', offset, 1);
+            return this.visibleCellAt(offset, 0)!.firstChild as TableCellContent;
+        }
         return rowBlock.firstContentInDescendant();
     }
 
     insertColumn(offset: number, align = 'none') {
         const tableInner = this.firstChild as TableInner;
+        const before = this.merges ? this.getState() : undefined;
+        if (before)
+            this.transactions.captureSelection();
         let firstCellInNewColumn: Nullable<TableBodyCell> = null;
 
         tableInner.forEach((row) => {
@@ -231,11 +297,15 @@ class Table extends Parent {
             const cell = ScrollPage.loadBlock('table.cell').create(this.muya, state);
             const ref = (row as TableRow).find(offset);
 
-            (row as TableRow).insertBefore(cell, ref as TableBodyCell);
+            (row as TableRow).insertBefore(cell, ref as TableBodyCell, before ? ChangeSource.Api : ChangeSource.User);
             if (!firstCellInNewColumn)
                 firstCellInNewColumn = cell;
         });
 
+        if (before) {
+            this._resizeMerges(before, 'column', offset, 1);
+            return this.visibleCellAt(0, offset)!.firstChild as TableCellContent;
+        }
         tableInner.updateMinWidth();
         return firstCellInNewColumn!.firstChild as TableCellContent;
     }
@@ -252,13 +322,20 @@ class Table extends Parent {
         const outsideContent
             = this.nextContentInContext() ?? this.previousContentInContext();
 
-        row.remove();
+        const before = this.merges ? this.getState() : undefined;
+        if (before)
+            this.transactions.captureSelection();
+        row.remove(before ? ChangeSource.Api : ChangeSource.User);
 
         if (survivor == null) {
             this.remove();
             return outsideContent ?? null;
         }
 
+        if (before) {
+            this._resizeMerges(before, 'row', offset, -1);
+            return this.visibleCellAt(Math.min(offset, this.rowCount - 1), 0)!.firstChild as TableCellContent;
+        }
         return (survivor.firstChild as TableBodyCell).firstChild as TableCellContent;
     }
 
@@ -284,12 +361,19 @@ class Table extends Parent {
             = (targetCellInFirstRow?.next as TableBodyCell | null)
                 ?? (targetCellInFirstRow?.prev as TableBodyCell | null);
 
+        const before = this.merges ? this.getState() : undefined;
+        if (before)
+            this.transactions.captureSelection();
         table.forEach((row) => {
             const cell = (row as TableRow).find(offset);
             if (cell)
-                cell.remove();
+                cell.remove(before ? ChangeSource.Api : ChangeSource.User);
         });
 
+        if (before) {
+            this._resizeMerges(before, 'column', offset, -1);
+            return this.visibleCellAt(0, Math.min(offset, this.columnCount - 1))!.firstChild as TableCellContent;
+        }
         table.updateMinWidth();
         return (neighbourCell?.firstChild as TableCellContent | undefined) ?? null;
     }
@@ -358,11 +442,21 @@ class Table extends Parent {
             children.push({ name: 'table.row', ...(minHeight && { minHeight }), children: cells });
         }
 
-        return { name: 'table', children };
+        const merges = this.merges?.filter(range => range.startRow >= minRow && range.endRow <= maxRow
+            && range.startColumn >= minColumn && range.endColumn <= maxColumn).map(range => ({
+            startRow: range.startRow - minRow,
+            endRow: range.endRow - minRow,
+            startColumn: range.startColumn - minColumn,
+            endColumn: range.endColumn - minColumn,
+        }));
+        return { name: 'table', children, ...(merges?.length && { merges }) };
     }
 
     override getState(): ITableState {
-        return (this.firstChild as TableInner).getState();
+        const state = (this.firstChild as TableInner).getState();
+        if (this.merges)
+            state.merges = this.merges.map(range => ({ ...range }));
+        return state;
     }
 }
 

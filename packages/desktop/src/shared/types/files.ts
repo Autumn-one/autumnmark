@@ -42,6 +42,7 @@ export interface FileWordCount {
 }
 
 export interface FileSearchMatches {
+  error?: 'mediaLimit'
   index: number
   matches: unknown[]
   value: string

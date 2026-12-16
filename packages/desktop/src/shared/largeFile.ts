@@ -11,9 +11,14 @@ export const LARGE_FILE_CLIPBOARD_LIMIT_MIB = 32
 export const LARGE_FILE_CLIPBOARD_MAX_UNITS = LARGE_FILE_CLIPBOARD_LIMIT_MIB * 1024 ** 2 / 2
 export const LARGE_FILE_PDF_LIMIT_GIB = 1
 export const LARGE_FILE_PDF_MAX_BYTES = LARGE_FILE_PDF_LIMIT_GIB * 1024 ** 3
-export const LARGE_FILE_UNBUFFERED_OPEN_MAX_BYTES = 64 * 1024 ** 2
 export const LARGE_FILE_REPLACE_BLOCK_MAX_UNITS = 4 * 1024 ** 2
 export const BUFFERED_PAGE_END = Number.MAX_SAFE_INTEGER
+export const LARGE_FILE_CHANGED = 'The file changed on disk. Reopen it before continuing.'
+
+// Electron prefixes rejected invokes with the channel name and drops custom error fields.
+export function isLargeFileChange(error: unknown): boolean {
+  return error instanceof Error && error.message.endsWith(LARGE_FILE_CHANGED)
+}
 
 export function isBufferedSnapshotId(value: unknown): value is string {
   return typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value)
@@ -106,6 +111,8 @@ export interface BufferedSaveProjection {
   previousVersion: string
   savedDraft: string
   pageShifts: Array<[page: number, deltaBytes: number]>
+  /** Exclusive UTF-16 offsets in the live Markdown when an image save replaces disk paging with memory. */
+  memoryPageEnds?: number[]
   /** First page whose saved text may differ from the corresponding edited page. Applies when line endings are preserved. */
   firstReflowedPage?: number
   lineEnding?: 'lf' | 'crlf'

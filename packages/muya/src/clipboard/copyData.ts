@@ -359,50 +359,60 @@ export function getClipboardData(clipboard: Clipboard): IClipboardPayload {
     if (tableData != null)
         return tableData;
 
+    const snapshot = captureClipboardText(clipboard);
+    if (snapshot === undefined)
+        return { html: '', text: '' };
+    return serializeClipboardText(clipboard, snapshot, true);
+}
+
+export type ClipboardText = string | TState[];
+
+// The selected blocks may be unmounted before the user chooses a copy format.
+export function captureClipboardText(clipboard: Clipboard): ClipboardText | undefined {
     const selection = clipboard.selection.getTextSelection();
     if (selection == null)
-        return { html: '', text: '' };
+        return;
 
     const { isSelectionInSameBlock, anchor, focus } = selection;
     const anchorBlock = anchor.block;
     const focusBlock = focus.block;
 
     if (anchorBlock == null || focusBlock == null)
-        return { html: '', text: '' };
+        return;
 
-    const options = buildHtmlOptions(clipboard.muya.options);
     const container = anchorBlock.outMostBlock;
     if (container && container === focusBlock.outMostBlock && githubAlertBlockType(container)) {
         const first = firstAlertBodyContent(container);
         const last = container.lastContentInDescendant();
         const forward = anchorBlock === first && anchor.offset === 0 && focusBlock === last && focus.offset === last.text.length;
         const backward = focusBlock === first && focus.offset === 0 && anchorBlock === last && anchor.offset === last.text.length;
-        if (forward || backward) {
-            const compact = shouldUseCompactNewlines(clipboard);
-            const text = clipboardMarkdown(clipboard, [container.getState()], compact);
-            return { text, html: compact ? '' : getClipBoardHtml(text, options) };
-        }
+        if (forward || backward)
+            return [container.getState()];
     }
 
     if (isSelectionInSameBlock) {
         const begin = Math.min(anchor.offset, focus.offset);
         const end = Math.max(anchor.offset, focus.offset);
 
-        const selected = anchorBlock.text.substring(begin, end);
-        const text = expandAttachments(clipboard, selected);
-
-        return { html: getClipBoardHtml(text, options), text };
+        return anchorBlock.text.substring(begin, end);
     }
 
-    const order = resolveSelectionOrder(selection);
+    return collectCopyState(resolveSelectionOrder(selection));
+}
 
-    const copyState = collectCopyState(order);
-
-    const compact = shouldUseCompactNewlines(clipboard);
-    const text = clipboardMarkdown(clipboard, copyState, compact);
-    const html = compact ? '' : getClipBoardHtml(text, options);
+function serializeClipboardText(clipboard: Clipboard, snapshot: ClipboardText, includeHtml: boolean): IClipboardPayload {
+    const compact = typeof snapshot !== 'string' && shouldUseCompactNewlines(clipboard);
+    const text = typeof snapshot === 'string'
+        ? expandAttachments(clipboard, snapshot)
+        : clipboardMarkdown(clipboard, snapshot, compact);
+    const html = includeHtml && !compact ? getClipBoardHtml(text, buildHtmlOptions(clipboard.muya.options)) : '';
 
     return { html, text };
+}
+
+export function formatClipboardText(clipboard: Clipboard, snapshot: ClipboardText): IClipboardPayload {
+    const { text, html } = serializeClipboardText(clipboard, snapshot, clipboard.copyType === CopyType.COPY_AS_RICH);
+    return formatClipboardPayload(clipboard, clipboard.copyType, text, html);
 }
 
 // What each copy type puts on the clipboard, from the copied Markdown and its rendered HTML.
@@ -441,7 +451,7 @@ export function writeClipboardData(
         const data = clipboard.copyType === CopyType.NORMAL ? imageClipboardData(clipboard) : null;
         if (raw.length > 0) {
             event.clipboardData.setData('text/html', data?.html ?? '');
-            event.clipboardData.setData('text/plain', raw);
+            event.clipboardData.setData('text/plain', data?.text ?? expandAttachments(clipboard, raw));
         }
         if (data && clipboard.muya.options.clipboardWriteImage) {
             // Chromium commits DataTransfer only after all copy listeners have returned.

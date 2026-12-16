@@ -24,6 +24,13 @@
 
           <div v-if="isPrintable">
             <div v-if="exportType === 'pdf'">
+              <text-box
+                :description="t('exportSettings.page.pdfTitle')"
+                :notes="t('exportSettings.page.pdfTitleHint')"
+                :input="pdfTitle"
+                :emit-time="0"
+                :on-change="(value: unknown) => onSelectChange('pdfTitle', value)"
+              />
               <cur-select
                 class="page-size-select"
                 :description="t('exportSettings.page.pageSize')"
@@ -304,6 +311,8 @@ const isPrintable = ref(true)
 const showExportSettingsDialog = ref(false)
 const activeName = ref('page')
 const htmlTitle = ref('')
+// Intentionally excluded from persistableSettings so one export's PDF title does not carry over to the next document.
+const pdfTitle = ref('')
 const pageSize = ref('A4')
 const pageSizeWidth = ref(210)
 const pageSizeHeight = ref(297)
@@ -405,6 +414,7 @@ const updateTranslations = () => {
 const showDialog = (type: unknown) => {
   const exportTypeValue = String(type ?? '')
   exportType.value = exportTypeValue
+  pdfTitle.value = ''
   isPrintable.value = exportTypeValue !== 'styledHtml'
   if (!isPrintable.value && activeName.value === 'header') {
     activeName.value = 'page'
@@ -433,12 +443,15 @@ const handleClicked = () => {
     autoNumberingHeadings: autoNumberingHeadings.value,
     showFrontMatter: showFrontMatter.value,
     theme: theme.value === 'default' ? null : theme.value,
-    tocTitle: tocTitle.value,
+    tocTitle: tocTitle.value || t('exportSettings.toc.label'),
     tocIncludeTopHeading: tocIncludeTopHeading.value
   }
 
   if (!isPrintable.value) {
     options.htmlTitle = htmlTitle.value
+  }
+  if (exportType.value === 'pdf') {
+    options.pdfTitle = pdfTitle.value
   }
 
   if (fontSettingsOverwrite.value) {
@@ -485,6 +498,7 @@ const handleClicked = () => {
 const onSelectChange = (key: string, value: unknown) => {
   const state: Record<string, Ref<unknown>> = {
     htmlTitle,
+    pdfTitle,
     pageSize,
     isLandscape,
     fontSettingsOverwrite,

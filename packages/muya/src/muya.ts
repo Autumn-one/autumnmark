@@ -1,7 +1,7 @@
 import type Content from './block/base/content';
 import type Parent from './block/base/parent';
 import type { IHeadingFoldState } from './block/folding';
-import type { IRenderedScrollAnchor } from './block/scrollPage';
+import type { IRenderedScrollAnchor, IViewportOverlap } from './block/scrollPage';
 import type { IActivateDocumentOptions, IActivateDocumentResult, IIdleDocumentPrewarm, IPrewarmDocumentOptions } from './editor/documentSession';
 import type { IUpdateEmbeddedDrawingParams } from './editor/embeddedDrawingUpdate';
 import type { Listener, TEventListener } from './event/types';
@@ -54,6 +54,7 @@ import './assets/styles/index.css';
 import './assets/styles/inlineSyntax.css';
 import './assets/styles/githubAlerts.css';
 import './assets/styles/contentTabs.css';
+import './assets/styles/tableOfContents.css';
 import './assets/styles/compactBlocks.css';
 import './assets/styles/inputBox.css';
 import './assets/styles/foldBlocks.css';
@@ -487,14 +488,15 @@ export class Muya {
     /** The matching source anchors let a host retain the live blocks shared by two viewports. */
     updateViewportContent(
         state: TState[],
-        overlap?: { previous: number; next: number },
+        overlap?: IViewportOverlap,
         outside?: { before: readonly TState[]; after: readonly TState[] },
     ): void {
         const { inlineEngine } = this.editor;
-        const revision = inlineEngine.referenceContextRevision;
+        const update = overlap && !this.editor.transactions.isActive
+            ? { ...overlap, previousLabels: inlineEngine.collectReferenceDefinitions() }
+            : undefined;
         inlineEngine.setViewportReferenceDefinitions(outside?.before ?? [], outside?.after ?? []);
-        const canRetain = !!overlap && inlineEngine.referenceContextRevision === revision;
-        this.runDocumentUpdate(() => this.editor.setContent(state, false, canRetain, canRetain ? overlap : undefined));
+        this.runDocumentUpdate(() => this.editor.setContent(state, false, !!update, update));
     }
 
     /** Update the presentation of external definitions without replacing the mounted document. */
@@ -506,6 +508,7 @@ export class Muya {
             return;
 
         inlineEngine.collectReferenceDefinitions();
+        this.editor.refreshTableOfContents();
         const selection = this.getSelectionState();
         scrollPage?.breadthFirstTraverse((block) => {
             if (block instanceof Format && block.domNode?.isConnected && block.text.includes('['))
@@ -699,6 +702,34 @@ export class Muya {
             formats,
             styles: this.options.disableHtml ? null : readInlineStyles(tokens, { start, end }),
         };
+    }
+
+    insertFootnote(identifier: string): void {
+        const selection = this.editor.selection.getTextSelection();
+        if (!this.canMutate || !this.options.footnote || this.editor.isComposing
+            || !selection?.isSelectionInSameBlock || !/^[\w-]+$/.test(identifier))
+            return;
+
+        const { anchor, focus } = selection;
+        const block = anchor.block;
+        const root = block.outMostBlock;
+        if (!(block instanceof Format) || !root?.parent || block.closestBlock('footnote'))
+            return;
+        const body = this._headingBodyRange(block);
+        const offset = Math.min(Math.max(anchor.offset, focus.offset, body?.start ?? 0), body?.end ?? block.text.length);
+        const state: TState = {
+            name: 'footnote',
+            meta: { identifier },
+            children: [{ name: 'paragraph', text: '' }],
+        };
+        const parent = root.parent;
+        this.transact(() => {
+            block.text = `${block.text.slice(0, offset)}[^${identifier}]${block.text.slice(offset)}`;
+            block.update();
+            const note = ScrollPage.loadBlock('footnote').create(this, state);
+            parent.insertAfter(note, root, ChangeSource.User);
+            note.firstContentInDescendant()?.setCursor(0, 0, true);
+        });
     }
 
     getInlineStyleSelection(): TInlineStyleSelection | null {

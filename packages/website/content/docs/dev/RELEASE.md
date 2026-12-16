@@ -14,17 +14,27 @@ The flow below covers both release candidates and stable releases — same steps
 
 - Push access to `Autumn-one/autumnmark`
 - `gh` CLI authenticated (`gh auth status`)
-- A clean checkout of the latest `develop`
+- A release checkout that includes the current workspace features and all subsequent fixes from the latest stable release and `develop`
 
-## 1. Cut a release branch (first RC only)
+## Check the release scope
+
+For a general release, review the active workspace before changing branches. Include staged, unstaged and untracked project changes. Check other active worktrees for newer feature work. Compare the intended features with the latest published version and remote `develop`. Keep temporary files, secrets and local discussion records out of the release.
+
+If the workspace started on an old tag, reconcile the newer work in a separate release worktree. When the latest stable version is ahead of `develop`, preserve those shipped fixes too. For each feature, verify that its UI, supporting code, translations, tests and documentation are present in the candidate. Repeat the comparison before tagging and run the corresponding hosted checks on the exact release commit. Use the hotfix procedure only for an explicitly scoped hotfix.
+
+## 1. Choose the version and cut a release branch
+
+Unless the user explicitly requests a different version or bump level, **increment only the patch number** of the highest published stable GitHub release. For example, after `v0.30.1`, publish `v0.30.2` even if the release includes new features. Ignore drafts, prereleases and local development versions when choosing the base. A patch release still includes all completed work in scope.
+
+When `develop` includes the latest stable version, start from the updated branch and integrate the workspace changes identified above. Otherwise start from the latest stable release and integrate any newer development changes as well.
 
 ```bash
 git checkout develop
 git pull --ff-only
-git checkout -b release/vX.Y.0     # e.g. release/v0.19.0
+git checkout -b release/vX.Y.Z     # e.g. release/v0.30.2
 ```
 
-Reuse the same branch for every RC of that minor version (`rc.1`, `rc.2`, …) **and** the eventual stable tag. For follow-ups, just `git checkout release/vX.Y.0` and skip to step 2.
+Reuse `release/vX.Y.Z` for every RC of that target version (`rc.1`, `rc.2`, …) and its eventual stable tag.
 
 ## 2. Bump the application version
 
@@ -34,44 +44,44 @@ Update `packages/website/content/docs/CHANGELOG.md` with the release highlights.
 
 | Stage             | Version string                  |
 | ----------------- | ------------------------------- |
-| Release candidate | `0.19.0-rc.1`, `0.19.0-rc.2`, … |
-| Stable            | `0.19.0`                        |
+| Release candidate | `0.30.2-rc.1`, `0.30.2-rc.2`, … |
+| Stable            | `0.30.2`                        |
 
 ## 3. Commit and push the branch
 
 ```bash
 git add package.json packages/desktop/package.json packages/website/content/docs/CHANGELOG.md
 git commit -m "chore(release): vX.Y.Z[-rc.N]"
-git push -u origin release/vX.Y.0
+git push -u origin release/vX.Y.Z
 ```
 
 For desktop UI changes, check the hosted E2E result from the PR covering the change. If an interaction still needs testing, dispatch `E2E Test` on the pushed release branch and wait for it to pass before tagging. For example, this runs the clipboard tests on a virtual display:
 
 ```bash
-gh workflow run e2e.yml --ref release/vX.Y.0 -f grep=clipboard
+gh workflow run e2e.yml --ref release/vX.Y.Z -f grep=clipboard
 ```
 
 Omit `-f grep=clipboard` to run the full desktop suite. Add `-f platform=windows` for Windows-specific behavior such as the NSIS updater. Both runners use their own windows and clipboard.
 
 ## 4. Tag and push
 
-A tag push automatically publishes a public release after all builds succeed; it does not stop at a draft. Confirm the release commit and required CI checks before pushing.
+A tag push automatically publishes a public release after all builds succeed. Before pushing, recheck the highest published stable version, the release commit and the required CI checks. If the stable version advanced, update the default patch target and repeat the hosted checks on the revised commit.
 
 ```bash
-git tag -a vX.Y.Z-rc.N -m "vX.Y.Z-rc.N"
-git push origin vX.Y.Z-rc.N
+git tag -a vX.Y.Z -m "vX.Y.Z"
+git push origin vX.Y.Z
 ```
 
-A `-` in the tag (e.g. `v0.19.0-rc.1`) tells the workflow to mark the GitHub Release as **pre-release** automatically. Plain `vX.Y.Z` tags publish as stable releases.
+For a release candidate, append `-rc.N` to the tag in both commands (e.g. `v0.30.2-rc.1`). The workflow marks these releases as **pre-release**. Plain `vX.Y.Z` tags publish as stable releases.
 
 ## 5. Open a tracking PR (RC only)
 
-Open a **draft** PR from `release/vX.Y.0` → `develop` for visibility. Do **not** merge it until the matching stable tag is pushed — merging an RC commit would freeze `develop` at the RC version.
+Open a **draft** PR from `release/vX.Y.Z` → `develop` for visibility. Do **not** merge it until the matching stable tag is pushed — merging an RC commit would freeze `develop` at the RC version.
 
 ```bash
-gh pr create --draft --base develop --head release/vX.Y.0 \
-  --title "chore(release): vX.Y.0 release branch (DO NOT MERGE until stable)" \
-  --body "Tracking branch for vX.Y.0. Merge after the stable tag is published."
+gh pr create --draft --base develop --head release/vX.Y.Z \
+  --title "chore(release): vX.Y.Z release branch (DO NOT MERGE until stable)" \
+  --body "Tracking branch for vX.Y.Z. Merge after the stable tag is published."
 ```
 
 ## 6. Monitor the workflow
@@ -86,7 +96,7 @@ If a runner fails transiently, use `gh run rerun <run-id> --failed` to retry the
 ## 7. Verify the published release
 
 ```bash
-gh release view vX.Y.Z-rc.N
+gh release view vX.Y.Z     # append -rc.N for a release candidate
 ```
 
 Confirm:
@@ -104,7 +114,7 @@ Confirm:
 ## 8. Post-stable cleanup (after stable `vX.Y.0` ships)
 
 1. Mark the tracking PR from step 5 ready for review and merge into `develop`
-2. Open a follow-up PR bumping `develop`'s root and desktop `package.json` files to the next dev version (e.g. `0.20.0-dev`)
+2. Open a follow-up PR bumping `develop`'s root and desktop `package.json` files to the next patch development version (e.g. `0.30.1-dev` after `0.30.0`), unless the user explicitly specifies another target.
 
 ---
 

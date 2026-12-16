@@ -1,4 +1,14 @@
 {
+  "automaticUpdates": {
+    "description": "General--Check for and download software updates in the background.",
+    "type": "boolean",
+    "default": true
+  },
+  "ignoredUpdateVersion": {
+    "description": "The latest release skipped during automatic software updates.",
+    "type": "string",
+    "default": ""
+  },
   "autoSave": {
     "description": "General--Automatically save the content being edited.",
     "type": "boolean",
@@ -141,6 +151,11 @@
     "description": "Editor--Enable the collapsible formatting toolbar above the document.",
     "type": "boolean",
     "default": true
+  },
+  "topFormatToolbarExpanded": {
+    "description": "Editor--Last expanded state of the formatting toolbar.",
+    "type": "boolean",
+    "default": false
   },
   "splitSourcePosition": {
     "description": "Editor--Side of the Markdown source pane in split view.",
@@ -399,7 +414,7 @@
   "footnote": {
     "description": "Markdown-Enable pandoc's markdown extension footnote.",
     "type": "boolean",
-    "default": false
+    "default": true
   },
   "texMathDollars": {
     "description": "Markdown-Enable pandoc's markdown extension tex_math_dollars.",
@@ -439,7 +454,7 @@
   "githubAlerts": {
     "description": "Markdown-Enable GitHub Alerts.",
     "type": "boolean",
-    "default": false
+    "default": true
   },
   "multilineBlockquote": {
     "description": "Markdown-Enable the non-standard >>> … >>> multiline blockquote syntax.",
@@ -588,8 +603,8 @@
     "default": false
   },
   "imageInsertAction": {
-    "description": "Image--The default behavior after insert image from local folder",
-    "enum": ["upload", "folder", "path", "embed"],
+    "description": "Image--Default action when pasting or dropping an image",
+    "enum": ["upload", "folder", "path", "embed", "compact"],
     "default": "embed"
   },
   "imagePreferRelativeDirectory": {

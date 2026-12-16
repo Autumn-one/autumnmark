@@ -71,10 +71,11 @@ class HTMLPreview extends Parent {
             const imgs = doc.documentElement.querySelectorAll('img');
 
             for (const img of imgs) {
-                const src = img.getAttribute('src')!;
+                const src = img.getAttribute('src') ?? '';
                 const context = this.muya.editor.documentContext;
-                const imageSrc = getImageSrc(src, context ? context.dirname ?? '' : undefined);
-                img.setAttribute('src', imageSrc.src);
+                const source = this.muya.options.resolveImageAttachment?.(src)
+                    ?? getImageSrc(src, context ? context.dirname ?? '' : undefined).src;
+                img.setAttribute('src', source);
             }
 
             this.domNode!.innerHTML

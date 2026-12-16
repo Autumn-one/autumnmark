@@ -1,4 +1,5 @@
 import type { IClipboardImageCopy } from './clipboard/image';
+import type { ITocItem } from './state/getTOC';
 import type { TState } from './state/types';
 
 export enum ChangeSource {
@@ -54,6 +55,8 @@ export interface IMuyaOptions {
     superSubScript: boolean;
     footnote: boolean;
     resolveExternalFootnote?: (identifier: string) => Promise<{ preview: string; reveal: () => void } | null>;
+    /** Hosts mounting a slice of a document can supply headings outside that slice. */
+    getViewportOutline?: (id: string) => { items: ITocItem[]; reveal: (slug: string) => void } | undefined;
     texMathDollars: boolean;
     texMathGfm: boolean;
     texMathSingleBackslash: boolean;
@@ -127,6 +130,8 @@ export interface IMuyaOptions {
     imageAction?: (state: IImageActionState) => Promise<string>;
     /** Resolve preview bytes without changing the image destination in Markdown. */
     resolveImagePreview?: (src: string, documentPathname?: string) => { key: string; load: (signal?: AbortSignal) => Promise<string> } | undefined;
+    /** Synchronous URL for a host-owned image attachment in DOM and clipboard output. */
+    resolveImageAttachment?: (src: string) => string | undefined;
     deferOffscreenPreviews?: boolean;
     deferOffscreenBlockLayout?: boolean;
     /** Host viewport when scrolling belongs to an ancestor of the editor root. */
@@ -142,7 +147,8 @@ export interface IMuyaOptions {
         };
     };
     editEmbeddedImage?: (image: import('./utils/embeddedImage').IEmbeddedImageEdit, event?: MouseEvent) => void;
-    embedImage?: (image: File | string) => Promise<string> | undefined;
+    /** A single web image can also have a bitmap in the same clipboard event. */
+    embedImage?: (image: File | string, fallbackBitmap?: File) => Promise<string> | undefined;
     /** Omitted sources keep their original destinations in the pasted document. */
     embedPastedImages?: (sources: string[]) => Promise<ReadonlyMap<string, string>>;
     importVideo?: (input: File | string) => Promise<string>;

@@ -1,4 +1,4 @@
-import type { UserPreferences } from '@shared/types/preferences'
+import { imageInsertStorage, type UserPreferences } from '@shared/types/preferences'
 import type { LocalTheme } from '@shared/localTheme'
 import { defineStore } from 'pinia'
 import { pineInkTheme, violetDiaryTheme } from 'common/theme'
@@ -12,12 +12,13 @@ export type OrderListDelimiter = '.' | ')'
 export type PreferHeadingStyle = 'atx' | 'setext'
 export type FrontmatterType = '-' | ';' | '{' | '+'
 export type SequenceTheme = 'hand' | 'simple'
-export type ImageInsertAction = 'folder' | 'path' | 'upload' | 'embed'
+export type ImageInsertAction = UserPreferences['imageInsertAction']
 export type ImageRelativeDirectoryBase = 'file' | 'root'
 export type FileSortBy = 'created' | 'modified' | 'title'
 export type FileSortOrder = 'asc' | 'desc'
 
 export interface PreferencesState {
+  automaticUpdates: boolean
   autoSave: boolean
   autoSaveDelay: number
   titleBarStyle: TitleBarStyle | string
@@ -42,6 +43,7 @@ export interface PreferencesState {
 
   editorLayout: UserPreferences['editorLayout']
   showTopFormatToolbar: boolean
+  topFormatToolbarExpanded: boolean
   splitSourcePosition: UserPreferences['splitSourcePosition']
   splitPreviewHighlight: boolean
   splitPreviewHighlightStyle: UserPreferences['splitPreviewHighlightStyle']
@@ -73,7 +75,7 @@ export interface PreferencesState {
   trimTrailingNewline: number
   textDirection: TextDirection | string
   hideQuickInsertHint: boolean
-  imageInsertAction: ImageInsertAction | string
+  imageInsertAction: ImageInsertAction
   embedVideos: boolean
   imagePreferRelativeDirectory: boolean
   imageRelativeDirectoryBase: ImageRelativeDirectoryBase | string
@@ -165,6 +167,7 @@ interface ModeTogglePayload {
 
 export const usePreferencesStore = defineStore('preferences', {
   state: (): PreferencesState => ({
+    automaticUpdates: true,
     autoSave: false,
     autoSaveDelay: 5000,
     titleBarStyle: 'custom',
@@ -189,6 +192,7 @@ export const usePreferencesStore = defineStore('preferences', {
 
     editorLayout: 'wysiwyg',
     showTopFormatToolbar: true,
+    topFormatToolbarExpanded: false,
     splitSourcePosition: 'left',
     splitPreviewHighlight: true,
     splitPreviewHighlightStyle: 'edge',
@@ -239,7 +243,7 @@ export const usePreferencesStore = defineStore('preferences', {
     frontmatterType: '-',
     cjkEmphasis: true,
     superSubScript: false,
-    footnote: false,
+    footnote: true,
     texMathDollars: true,
     texMathGfm: false,
     texMathSingleBackslash: false,
@@ -248,7 +252,7 @@ export const usePreferencesStore = defineStore('preferences', {
     highlightSyntax: false,
     inlineDiff: false,
     multilineBlockquote: false,
-    githubAlerts: false,
+    githubAlerts: true,
     isHtmlEnabled: true,
     softNewlineAsSpace: false,
     embedDrawings: true,
@@ -298,6 +302,7 @@ export const usePreferencesStore = defineStore('preferences', {
 
   getters: {
     getAll: (state): PreferencesState => state,
+    shouldEmbedImages: (state): boolean => !!imageInsertStorage[state.imageInsertAction],
     isSourceMode: (state): boolean => state.sourceCode || state.editorLayout === 'split'
   },
 
@@ -327,6 +332,7 @@ export const usePreferencesStore = defineStore('preferences', {
 
     LISTEN_FOR_USER_PREFERENCE(): void {
       window.electron.ipcRenderer.on('mt::preferences::changed', (_e, preferences) => {
+        this.automaticUpdates = preferences.automaticUpdates
         this.themeSystemPrompt = preferences.themeSystemPrompt
         this.codeBlockTheme = preferences.codeBlockTheme
       })

@@ -1,6 +1,9 @@
 import { findEmbeddedImages } from '@muyajs/core'
 import { mimeFromImagePath } from '@shared/embeddedImage'
+import { diskImageThreshold } from '@shared/diskImage'
+import type { IFileState } from '@shared/types/files'
 import { clipboardImagePath } from './clipboard'
+import { base64Chunks, blobChunks, mediaThreshold, stageMedia } from './mediaTransfer'
 
 export const isEmbeddedImageUrl = (text: string): boolean => {
   const image = findEmbeddedImages(text)[0]
@@ -20,23 +23,53 @@ export function toDataUrl(blob: Blob, kind: 'image' | 'video' = 'image'): Promis
   })
 }
 
-export async function embedImage(image: File | string, documentPath?: string | null): Promise<string> {
-  if (typeof image !== 'string') return toDataUrl(image)
-  if (isEmbeddedImageUrl(image)) return image
-  if (/^https?:\/\//i.test(image)) {
-    const result = await window.electron.clipboard.readImageSource(image)
-    if (!result.ok) throw new Error(result.error)
-    const mime = result.mime.split(';')[0].trim().toLowerCase()
-    const type = mime.startsWith('image/') ? mime : mimeFromImagePath(new URL(image).pathname)
-    return toDataUrl(new Blob([new Uint8Array(result.data)], { type }))
+function imageMime(file: File) {
+  return file.type.startsWith('image/') ? file.type.split(';')[0] : mimeFromImagePath(file.name)
+}
+
+export async function embedImage(image: File | string, documentPath?: string | null, threshold = diskImageThreshold): Promise<string> {
+  if (typeof image !== 'string') {
+    const mime = imageMime(image)
+    if (image.size < threshold) return toDataUrl(image.type === mime ? image : image.slice(0, image.size, mime))
+    const pathname = window.electron.webUtils.getPathForFile(image)
+    if (pathname && mimeFromImagePath(pathname)) return window.electron.ipcRenderer.invoke('mt::media::import-image', pathname)
+    return stageMedia('mt::media::stage-image', mime, blobChunks(image))
   }
+  if (isEmbeddedImageUrl(image)) {
+    const header = /^data:(image\/[\w.+-]+);base64,/i.exec(image)
+    if (header && image.length - header[0].length >= Math.ceil(threshold / 3) * 4)
+      return stageMedia('mt::media::stage-image', header[1].toLowerCase(), base64Chunks(image, header[0].length))
+    return image
+  }
+  if (/^https?:\/\//i.test(image)) return window.electron.ipcRenderer.invoke('mt::media::import-image', image)
   const path = /^file:\/\//i.test(image) ? clipboardImagePath(image) : image
   const absolute = documentPath ? window.path.resolve(window.path.dirname(documentPath), path) : path
   const type = mimeFromImagePath(absolute)
   if (!type || !window.path.isAbsolute(absolute)) throw new Error('Invalid image path')
+  const { size } = await window.fileUtils.stat(absolute)
+  if (size >= threshold) return window.electron.ipcRenderer.invoke('mt::media::import-image', absolute)
   const bytes = await window.fileUtils.readFile(absolute)
   if (typeof bytes === 'string') throw new Error('Expected image bytes')
   return toDataUrl(new Blob([new Uint8Array(bytes)], { type }))
+}
+
+// Prefer the original URL for formats such as animated GIFs. The clipboard may
+// have changed by the time a download fails, so only use the captured bitmap.
+export async function embedTransferredImage(
+  image: File | string, tab?: Pick<IFileState, 'pathname' | 'largeFileEdits'> | null, fallbackBitmap?: File
+): Promise<string> {
+  const threshold = mediaThreshold(tab?.largeFileEdits, diskImageThreshold)
+  const documentPath = tab?.pathname
+  try {
+    return await embedImage(image, documentPath, threshold)
+  } catch (error) {
+    if (typeof image === 'string' && fallbackBitmap?.size) return embedImage(fallbackBitmap, documentPath, threshold)
+    if (typeof image === 'string' || !image.size || image.size >= threshold ||
+        !(error instanceof DOMException) || error.name !== 'NotReadableError') throw error
+    const bytes = new Uint8Array(await image.arrayBuffer())
+    if (bytes.length !== image.size) throw error
+    return 'data:' + imageMime(image) + ';base64,' + bytes.toBase64()
+  }
 }
 
 export async function readClipboardImage(kind?: 'video'): Promise<File | string | undefined> {

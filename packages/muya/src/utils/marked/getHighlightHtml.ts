@@ -2,7 +2,9 @@ import type { ILexOption } from './types';
 import { Marked } from 'marked';
 import { markedHighlight } from 'marked-highlight';
 import Prism from 'prismjs';
-import { codeFenceLanguage } from '../codeFenceAnnotations';
+import { projectMarkdownMedia } from '../../state/mediaProjection';
+import { codeHighlightLanguage } from '../codeFenceAnnotations';
+import { transformAliasToOrigin } from '../prism/loadLanguage';
 import compactNestedLists from './compactNestedLists';
 import codeFenceAnnotationsExtension from './extensions/codeFenceAnnotations';
 import contentTabsExtension from './extensions/contentTabs';
@@ -22,6 +24,7 @@ import superSubScriptExtension from './extensions/superSubscript';
 import tableLayoutExtension from './extensions/tableLayout';
 import fm, { frontMatterRender } from './frontMatter';
 import { DEFAULT_OPTIONS } from './options';
+import { useBlockHint } from './sourceLexer';
 import walkTokens from './walkTokens';
 
 const DIAGRAM_TYPE = [
@@ -34,22 +37,23 @@ const DIAGRAM_TYPE = [
 ];
 
 function highlight(code: string, _language: string, info: string) {
-    const lang = codeFenceLanguage(info);
+    const lang = codeHighlightLanguage(info);
     if (!lang)
         return code;
 
     if (DIAGRAM_TYPE.includes(lang))
         return code;
 
-    const grammar = Prism.languages[lang];
+    const [resolved] = transformAliasToOrigin([lang]);
+    const grammar = Prism.languages[resolved];
     if (!grammar) {
         console.warn(`Unable to find grammar for "${lang}".`);
         return code;
     }
-    return Prism.highlight(code, grammar, lang);
+    return Prism.highlight(code, grammar, resolved);
 }
 
-export function getHighlightHtml(src: string, options: ILexOption = {}) {
+export function getHighlightHtml(src: string, options: ILexOption & { preserveTabGroups?: boolean } = {}) {
     options = Object.assign({}, DEFAULT_OPTIONS, options);
     const { footnote, frontMatter, texMathDollars, texMathGfm, texMathSingleBackslash, texMathDoubleBackslash, superSubScript, highlightSyntax, inlineDiff, multilineBlockquote, fancyLists }
         = options;
@@ -62,19 +66,25 @@ export function getHighlightHtml(src: string, options: ILexOption = {}) {
 
     marked.use({
         walkTokens: walkTokens({ texMathDollars, texMathGfm }),
+        renderer: {
+            paragraph(token) {
+                // The desktop exporter sees only rendered paragraphs, after Markdown escapes are gone.
+                if (!token.text.includes('\\') || !/^\s*\\?\[toc\\?\]\s*$/i.test(token.text))
+                    return false;
+                return `<p><span>${this.parser.parseInline(token.tokens)}</span></p>\n`;
+            },
+        },
     });
 
-    marked.use(inlineDelimitersExtension(options.cjkEmphasis));
+    marked.use(inlineDelimitersExtension(options.cjkEmphasis, fancyLists));
 
     marked.use(emojiExtension({ isRenderEmoji: true }));
 
     if (texMathDollars) {
-        marked.use(
-            mathExtension({
-                throwOnError: false,
-                useKatexRender: true,
-            }),
-        );
+        useBlockHint(marked, mathExtension({
+            throwOnError: false,
+            useKatexRender: true,
+        }), '$');
     }
 
     if (texMathGfm) {
@@ -113,12 +123,12 @@ export function getHighlightHtml(src: string, options: ILexOption = {}) {
     if (inlineDiff)
         marked.use(inlineDiffExtension());
 
-    marked.use(multilineBlockquoteExtension(multilineBlockquote === true));
+    useBlockHint(marked, multilineBlockquoteExtension(multilineBlockquote === true), '>>>');
     marked.use(githubAlertsExtension(options.githubAlerts === true));
-    marked.use(contentTabsExtension());
+    marked.use(contentTabsExtension(options.preserveTabGroups));
 
     if (footnote)
-        marked.use(footnoteExtension());
+        useBlockHint(marked, footnoteExtension(), '[^');
 
     if (fancyLists)
         marked.use(fancyListsHtmlExtension());
@@ -136,7 +146,9 @@ export function getHighlightHtml(src: string, options: ILexOption = {}) {
         }
     }
 
-    html += marked.parse(src);
+    const projection = projectMarkdownMedia(src);
+    const body = marked.parse(projection?.markdown ?? src, { async: false });
+    html += projection ? projection.restoreText(body) : body;
 
     return html;
 }

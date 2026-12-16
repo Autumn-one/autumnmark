@@ -1,3 +1,5 @@
+import type { SearchProjectionResult } from '../searchProjection'
+
 import type { ProjectRootsSnapshot } from './project'
 
 import type { PreferenceUpdateResult, UserPreferences, UserPreferencesPatch } from './preferences'
@@ -53,16 +55,29 @@ export interface WindowGeometryState {
 }
 
 export type TabBarMode = 'auto' | 'visible' | 'hidden'
+export type SidebarPanelId = 'files' | 'outline' | 'documentChat'
+export type SidebarView = SidebarPanelId | 'search'
+export type SidebarSide = 'left' | 'right'
+
+export interface RightSidebarLayoutState {
+  visible: boolean
+  activeView: SidebarView
+  // Remembered CSS-pixel width, including while the sidebar is hidden.
+  preferredWidthPx: number
+  // Canonical subset of panels docked on the right; remaining panels belong to the left sidebar.
+  panels: SidebarPanelId[]
+}
 
 /** Preferred window layout, before viewport clamps or temporary mode overrides. */
 export interface WindowLayoutState {
   sidebar: {
     visible: boolean
-    activeView: 'files' | 'outline' | 'search' | 'documentChat'
+    activeView: SidebarView
     // Remembered CSS-pixel width, including while the sidebar is hidden.
     preferredWidthPx: number
     openedFiles: { expanded: boolean; preferredHeightPx: number }
   }
+  rightSidebar: RightSidebarLayoutState
   tabBar: {
     // True only when explicitly locked visible; automatic visibility is derived at runtime.
     visible: boolean
@@ -321,6 +336,7 @@ export type ManagedSaveResult =
     document: DocumentSnapshot
     savedMarkdown: string
     savedFormat: SaveFormatState
+    projectedRevision?: number
     metadataRevision: number
     bufferProjection?: BufferedSaveProjection
   }
@@ -335,6 +351,8 @@ export type RegisterUntitledResult =
 /** Request/response operations; the native sender determines window ownership. */
 export interface StateIpcInvokeChannels {
   'mt::large-file::pages': { args: [documentId: string, first: number, count: number, snapshot?: string]; ret: LargeFilePage[] }
+  'mt::large-file::search-projection': { args: [documentId: string, edits: string, request: string]; ret: SearchProjectionResult | null }
+  'mt::large-file::cancel-search-projection': { args: [documentId: string, request: string]; ret: void }
   'mt::large-file::window': { args: [documentId: string, page: number, snapshot?: string]; ret: LargeFilePage[] }
   'mt::large-file::context': {
     args: [documentId: string, edits: string, first: number, last: number, labels: string[], request: number,

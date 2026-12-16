@@ -1,6 +1,80 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { clickMenuById, launchWithMarkdown, toggleReadingMode } from './helpers'
+import { clickMenuById, launchWithMarkdown, sendIpcToRenderer, toggleReadingMode } from './helpers'
+
+test('merges a dragged rectangle from the context menu, saves, and splits without losing text', async() => {
+  const source = '| Name | Notes | Total |\n| --- | --- | --- |\n| A | B | C |\n| D | E | F |\n'
+  const { app, page, filePath } = await launchWithMarkdown(source, { preferences: { language: 'en' } })
+  try {
+    await app.evaluate(({ Menu }) => {
+      Menu.prototype.popup = function(options) {
+        const action = this.items.find(item => item.label === 'Merge Cells' || item.label === 'Split Cells')
+        if (action?.enabled) action.click()
+        options?.callback?.()
+      }
+    })
+    const grid = page.locator('.mu-table-inner')
+    const cells = grid.locator('td')
+    await expect(cells).toHaveCount(9)
+    const first = cells.nth(3)
+    const last = cells.nth(7)
+    await first.hover()
+    await page.mouse.down()
+    await last.hover()
+    await page.mouse.up()
+    await expect(grid.locator('.mu-table-cell-selected')).toHaveCount(4)
+    await last.click({ button: 'right' })
+    await expect(first).toHaveAttribute('colspan', '2')
+    await expect(first).toHaveAttribute('rowspan', '2')
+    await expect(last).toBeHidden()
+    await expect(grid.locator('td:visible')).toHaveCount(6)
+    await clickMenuById(app, 'fileSaveMenuItem')
+    await expect.poll(() => readFileSync(filePath, 'utf8')).toContain('merge="A2:B3"')
+    expect(readFileSync(filePath, 'utf8')).toMatch(/\|\s*D\s*\|\s*E\s*\|/)
+    await toggleReadingMode(page)
+    await expect(last).toBeHidden()
+    await expect(first).toHaveAttribute('rowspan', '2')
+    await toggleReadingMode(page)
+    await first.click()
+    await first.click({ button: 'right' })
+    await expect(last).toBeVisible()
+    await expect(last).toHaveText('E')
+    await clickMenuById(app, 'fileSaveMenuItem')
+    await expect.poll(() => readFileSync(filePath, 'utf8')).not.toContain('table-layout')
+  } finally {
+    await app.close()
+  }
+})
+
+test('resizes columns under a merged header and navigates around covered cells', async() => {
+  const source = '<!-- table-layout: col-widths="1:120,2:140,3:160" merge="A1:B1,A2:A3" -->\n\n' +
+    '| Name | Notes | Total |\n| --- | --- | --- |\n| A | B | C |\n| D | E | F |\n'
+  const { app, page, filePath } = await launchWithMarkdown(source)
+  try {
+    const cells = page.locator('.mu-table-inner td')
+    await expect(cells.nth(0)).toHaveAttribute('colspan', '2')
+    await cells.nth(0).click()
+    await page.keyboard.press('Tab')
+    const activeCell = () => page.evaluate(() => document.getSelection()?.anchorNode?.parentElement?.closest('td')?.textContent)
+    await expect.poll(activeCell).toBe('Total')
+    await cells.nth(7).click()
+    await page.keyboard.press('ArrowUp')
+    await expect.poll(activeCell).toBe('B')
+    await page.keyboard.press('ArrowUp')
+    await expect.poll(activeCell).toBe('Name')
+    const header = await cells.first().boundingBox()
+    if (!header) throw new Error('Missing merged header')
+    const y = header.y + header.height / 2
+    await page.mouse.move(header.x + header.width - 1, y)
+    await page.mouse.down()
+    await page.mouse.move(header.x + header.width + 19, y, { steps: 4 })
+    await page.mouse.up()
+    await clickMenuById(app, 'fileSaveMenuItem')
+    await expect.poll(() => readFileSync(filePath, 'utf8')).toContain('col-widths="1:120,2:160,3:140" merge="A1:B1,A2:A3"')
+  } finally {
+    await app.close()
+  }
+})
 
 test('resizes the full table height, then moves a divider without moving the bottom edge', async() => {
   const source = '<!-- table-layout: row-min-heights="1:64,2:96" -->\n\n| Name | Notes |\n| --- | --- |\n| A | B |\n'
@@ -55,6 +129,13 @@ test('shrinking the outside edge scales both columns and saves their widths', as
     expect(Math.abs(during.x - first.x - first.width * scale)).toBeLessThanOrEqual(1)
     expect(Math.abs(during.x + during.width - (x + 1 - 32))).toBeLessThanOrEqual(1)
     await page.mouse.up()
+    const table = page.locator('.mu-table-inner')
+    await expect(table).not.toHaveClass(/mu-table-fill/)
+    await sendIpcToRenderer(app, 'mt::editor-edit-action', 'undo')
+    await expect(table).toHaveClass(/mu-table-fill/)
+    await expect.poll(async() => Math.round((await header.first().boundingBox())?.width ?? 0)).toBe(Math.round(first.width))
+    await sendIpcToRenderer(app, 'mt::editor-edit-action', 'redo')
+    await expect(table).not.toHaveClass(/mu-table-fill/)
     await clickMenuById(app, 'fileSaveMenuItem')
     await expect.poll(() => readFileSync(filePath, 'utf8')).toContain(`2:${Math.round(during.width)}"`)
     await toggleReadingMode(page)

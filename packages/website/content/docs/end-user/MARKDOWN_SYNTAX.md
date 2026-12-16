@@ -634,7 +634,7 @@ The options below expose the supported Pandoc-style [footnote](https://pandoc.or
 
 ### Footnotes
 
-Enable **Footnote** in Preferences → Markdown (`footnote`, off by default). A reference uses `[^label]`, with its definition elsewhere in the document:
+Footnotes are enabled by default in Preferences → Markdown. If an older profile has footnotes switched off, the toolbar button remains visible and enables them when clicked. Click **Footnote** on the top formatting toolbar to insert a reference at the caret or after selected text and start typing its definition below the block. A reference uses `[^label]`, with its definition elsewhere in the document:
 
 ```markdown
 A sentence with a note.[^note]
@@ -770,8 +770,11 @@ does not modify the document or its undo history.
 
 Saving preserves the comments and heading markers. Other Markdown readers
 display ordinary headings and all content, including the visible `|` prefix.
-HTML/PDF exports and printing expand all panels in source order. HTML exports
-remove the tab prefix from recognized tab headings and need no scripts.
+In exported HTML, click a tab or use Left/Right, Home, and End to switch
+panels. Following a table of contents link opens the matching panel.
+The page works offline and follows the editor's maximum line width, shrinking
+to fit smaller screens. With JavaScript disabled, all panels remain readable.
+Printing and PDF export show every panel in source order with its heading.
 
 ### Fold blocks
 
@@ -870,7 +873,7 @@ printing and exporting to PDF include the full contents.
 
 ### GitHub Alerts
 
-Since 0.22.0, MarkText supports GitHub-style alert blocks when **GitHub Alerts** is enabled in Preferences → Markdown (`githubAlerts`, off by default).
+MarkText enables GitHub-style alert blocks by default. You can turn them off under **GitHub Alerts** in Preferences → Markdown (`githubAlerts`).
 
 ```markdown
 > [!NOTE]

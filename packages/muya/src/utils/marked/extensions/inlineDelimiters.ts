@@ -2,6 +2,8 @@ import type { MarkedExtension, Token, Tokens } from 'marked';
 import type { IDelimiterRun, IDelimiterSpan } from '../../delimiters';
 import { Lexer, Tokenizer } from 'marked';
 import { codePointBefore, codePointCharAt, delimiterFlanking, isCjkLabelCloser, pairDelimiters } from '../../delimiters';
+import { createSourceLexer } from '../sourceLexer';
+import { endListItemsAtFancyMarkers } from './fancyLists';
 
 interface IBoundaryChars {
     before: string;
@@ -143,7 +145,7 @@ function applyDelimiters<ParserOutput, RendererOutput>(tokens: Token[], lexer: L
         tokens.push(token);
 }
 
-export default function inlineDelimitersExtension(cjkEmphasis = true): MarkedExtension {
+export default function inlineDelimitersExtension(cjkEmphasis = true, fancyLists = false): MarkedExtension {
     const boundaries = new WeakMap<Lexer<unknown, unknown>, IBoundaryChars>();
     const processed = new WeakSet<Token[]>();
     const withLabelEdges = <T, ParserOutput, RendererOutput>(lexer: Lexer<ParserOutput, RendererOutput>, tokenize: () => T): T => {
@@ -212,7 +214,10 @@ export default function inlineDelimitersExtension(cjkEmphasis = true): MarkedExt
             provideLexer() {
                 const block = this.block;
                 return (source, options) => {
-                    const lexer = new Lexer(options);
+                    // Marked uses a single provider, so list and delimiter hooks must share the lexer.
+                    const lexer = createSourceLexer(options);
+                    if (fancyLists)
+                        endListItemsAtFancyMarkers(lexer);
                     const inlineTokens = lexer.inlineTokens.bind(lexer);
                     lexer.inlineTokens = (source, tokens = []) => {
                         const edges = boundaries.get(lexer) ?? { before: '\n', after: '\n' };

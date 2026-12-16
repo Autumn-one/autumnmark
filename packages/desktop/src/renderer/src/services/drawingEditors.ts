@@ -23,7 +23,8 @@ export interface DrawingEditor {
   insertionTrace?: TDrawingInsertTrace
   commit: (content: string, filename?: string, scene?: DrawingScene) => Promise<boolean>
   save?: () => Promise<boolean>
-  beforeClose?: (transactionId?: string) => Promise<boolean>
+  beforeClose?: () => Promise<boolean>
+  checkpointOnWindowClose?: () => Promise<void>
 }
 
 export const drawingEditorTabs = shallowReactive(new Map<string, DrawingEditor>())

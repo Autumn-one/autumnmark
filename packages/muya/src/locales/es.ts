@@ -1,6 +1,7 @@
 export const es = {
     name: 'es',
     resource: {
+        'Table of Contents': 'Tabla de Contenidos',
         'Expand all': 'Expandir todo',
         'Plain text': 'Texto sin formato',
         'Resize code block': 'Ajustar la altura del bloque de código',

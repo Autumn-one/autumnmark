@@ -1,6 +1,7 @@
 export const zhCN = {
     name: 'zh-CN',
     resource: {
+        'Table of Contents': '目录',
         'Expand all': '展开全部',
         'Plain text': '纯文本',
         'Resize code block': '调整代码块高度',

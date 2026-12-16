@@ -84,7 +84,7 @@ describe('listenForMain store EDITOR_EDIT_ACTION', () => {
 
   it('does not mutate the layout for a non-findInFolder action', () => {
     const layoutStore = useLayoutStore()
-    layoutStore.$patch({ rightColumn: 'files', showSideBar: false })
+    layoutStore.SET_LAYOUT({ rightColumn: 'files', showSideBar: false })
 
     useListenForMainStore().EDITOR_EDIT_ACTION('insertParagraph')
 

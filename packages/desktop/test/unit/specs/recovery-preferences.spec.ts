@@ -16,6 +16,18 @@ afterEach(() =>
 )
 
 describe('tolerant preference persistence', () => {
+  it('persists compact image insertion independently of the editor layout and video settings', () => {
+    const directory = profile()
+    const file = new PreferenceFile(directory)
+    const original = file.get()
+    expect(original.imageInsertAction).toBe('embed')
+    expect(file.update({ imageInsertAction: 'compact' }).status).toBe('persisted')
+    const reloaded = new PreferenceFile(directory)
+    expect(reloaded.get()).toEqual({ ...original, imageInsertAction: 'compact' })
+    expect(reloaded.update({ imageInsertAction: 'embed' }).status).toBe('persisted')
+    expect(new PreferenceFile(directory).get()).toEqual(original)
+  })
+
   it.each(['compactImageMaxHeight', 'compactVideoMaxHeight', 'compactCodeMaxLines'] as const)(
     'persists zero for %s independently of the other compact limits',
     key => {

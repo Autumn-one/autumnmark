@@ -35,12 +35,15 @@ function edgeAt(event: MouseEvent, table: Table): IEdge | undefined {
     const rect = td.getBoundingClientRect();
     if (rect.right - event.clientX <= 4)
         return { axis: 'column', cell };
-    if (event.clientX - rect.left <= 4 && cell.prev)
-        return { axis: 'column', cell: cell.prev as TableBodyCell };
+    if (event.clientX - rect.left <= 4 && cell.prev) {
+        const previous = table.visibleCellAt(cell.rowOffset, cell.columnOffset - 1);
+        if (previous)
+            return { axis: 'column', cell: previous };
+    }
     if (rect.bottom - event.clientY <= 4)
         return { axis: 'row', cell };
     if (event.clientY - rect.top <= 4 && cell.row.prev) {
-        const above = cell.table.cellAt(cell.rowOffset - 1, cell.columnOffset);
+        const above = cell.table.visibleCellAt(cell.rowOffset - 1, cell.columnOffset);
         if (above)
             return { axis: 'row', cell: above };
     }
@@ -126,7 +129,7 @@ export function attachTableResize(table: Table) {
             edge,
             pointer: event.pointerId,
             start: column ? event.clientX : event.clientY,
-            sizing: column ? new ColumnResize(inner, cell.columnOffset) : new RowResize(inner, cell.rowOffset),
+            sizing: column ? new ColumnResize(inner, cell.columnOffset + cell.colSpan - 1) : new RowResize(inner, cell.rowOffset + cell.rowSpan - 1),
         };
         showGuide(edge);
         cell.domNode!.setPointerCapture(event.pointerId);
@@ -146,9 +149,11 @@ export function attachTableResize(table: Table) {
         event.preventDefault();
         event.stopPropagation();
         const { cell, axis } = edge;
-        if (axis === 'column' && cell.meta.width)
-            table.setColumnWidths(new Map([[cell.columnOffset, undefined]]));
-        else if (axis === 'row' && cell.row.minHeight)
-            table.setRowHeights(new Map([[cell.rowOffset, undefined]]));
+        const column = cell.columnOffset + cell.colSpan - 1;
+        const row = cell.rowOffset + cell.rowSpan - 1;
+        if (axis === 'column' && table.cellAt(0, column)?.meta.width)
+            table.setColumnWidths(new Map([[column, undefined]]));
+        else if (axis === 'row' && table.cellAt(row, 0)?.row.minHeight)
+            table.setRowHeights(new Map([[row, undefined]]));
     });
 }

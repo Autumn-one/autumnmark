@@ -72,6 +72,28 @@
                 aria-hidden="true"
               >{{ mark.symbol }}</span>
             </button>
+            <button
+              type="button"
+              class="mark-table"
+              :title="t('editor.insertTable.title')"
+              :disabled="!state?.table"
+              @mousedown.prevent
+              @click="emit('insertTable')"
+            >
+              <Grid aria-hidden="true" />
+              {{ t('menu.paragraph.table') }}
+            </button>
+            <button
+              type="button"
+              class="mark-footnote"
+              :title="label(footnoteEnabled ? 'insertFootnote' : 'enableAndInsertFootnote')"
+              :disabled="!state?.footnote"
+              @mousedown.prevent
+              @click="emit('action', { kind: 'footnote' })"
+            >
+              <span aria-hidden="true">[1]</span>
+              {{ t('preferences.markdown.extensions.footnote') }}
+            </button>
           </div>
         </div>
         <div class="top-format-styles">
@@ -169,7 +191,7 @@
 
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import { ArrowDown, ArrowUp, Link } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowUp, Grid, Link } from '@element-plus/icons-vue'
 import { COLOR_SECTIONS, type InlineStyleProperty } from '@muyajs/core'
 import { t } from '@/i18n'
 import { toolbarBlockTypes, type ToolbarAction, type ToolbarState } from './formatToolbarCommands'
@@ -178,12 +200,14 @@ import ToolbarFontControls from './toolbarFontControls.vue'
 const props = defineProps<{
   expanded: boolean
   htmlEnabled: boolean
+  footnoteEnabled: boolean
   savingVisibility: boolean
   state: ToolbarState | null
 }>()
 const emit = defineEmits<{
   'update:expanded': [expanded: boolean]
   action: [action: ToolbarAction]
+  insertTable: []
   disable: [moveFocus: boolean]
 }>()
 
@@ -469,7 +493,8 @@ onBeforeUnmount(() => {
 .top-format-swatch[aria-pressed="true"] {
   border-color: var(--themeColor);
 }
-.top-format-controls :disabled {
+.top-format-controls button:disabled,
+.top-format-type:disabled {
   opacity: 0.48;
 }
 .top-format-controls svg {
@@ -478,6 +503,15 @@ onBeforeUnmount(() => {
 }
 .top-format-controls .top-format-color svg {
   width: 10px;
+}
+.top-format-controls .mark-table,
+.top-format-controls .mark-footnote {
+  gap: 4px;
+  white-space: nowrap;
+}
+.mark-footnote span {
+  color: var(--themeColor);
+  font-weight: 600;
 }
 .top-format-controls .mark-strong {
   font-weight: 700;

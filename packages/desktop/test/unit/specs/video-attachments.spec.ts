@@ -8,6 +8,17 @@ const second = 'data:video/webm;charset=utf-8;base64,' + payload.replaceAll('A',
 const video = (src: string) => '<video src="' + src + '"></video>'
 
 describe('embedded video attachments', () => {
+  it('keeps file-backed page edits self-contained until the tab switches to whole-document checkpoints', () => {
+    const videos = new VideoAttachments()
+    videos.pageBacked = true
+    expect(videos.compactSource(first)).toBe(first)
+    expect(videos.compact(video(first))).toBe(video(first))
+    videos.pageBacked = false
+    const compact = videos.compact(video(first))
+    expect(compact.length).toBeLessThan(100)
+    expect(videos.expand(compact)).toBe(video(first))
+  })
+
   it('reuses the unchanged text of a large ordinary checkpoint', () => {
     const videos = new VideoAttachments()
     const before = 'x'.repeat(1000000) + '😀' + 'z'.repeat(1500000)

@@ -1,6 +1,6 @@
 # Image support
 
-By default, MarkText embeds inserted images in the Markdown file. You can change this in **Preferences → Images & Export**. Existing saved preferences continue to apply.
+By default, AutumnMark embeds pasted and dropped images as Base64 in the Markdown file. You can change this in **Preferences → Images & export → Image**.
 
 ### Upload to cloud using selected uploader
 
@@ -28,17 +28,51 @@ Examples for relative paths:
 
 Existing path strings are kept unchanged. Binary images, including pasted clipboard images, are written to the configured image folder; a saved document can use its configured relative image folder.
 
-### Embed in Markdown (Base64)
+### Embed in Markdown
 
-In this mode, inserting a local image or a screenshot stores its bytes as a data URL. Inserting a web image downloads and embeds it so the document can display it offline.
+Both embedding options keep the original image bytes in the Markdown file, so you can move the `.md` file on its own. AutumnMark downloads web images so you can view them offline.
+
+- **Embed in Markdown (Base64)** writes standard image data URLs. Choose this when sharing with other editors that support data URLs.
+- **Compact embed (AutumnMark)** stores images as lossless `am3:` strings when you save. AutumnMark writes the file in UTF-16LE. Other editors may show encoded text in place of the picture.
+
+The setting applies to new images in both editing modes. Previously saved images keep their format. To change the images already in a file, use the [conversion dialog](#convert-images-and-videos).
 
 Pasting Markdown such as `![map](images/map.png)` or `<img src="images/map.png" width="240">` also embeds the images in both editing modes. Relative paths use the folder of the Markdown file you are editing. You can continue typing while web images download. Longer pastes show an image count in the bottom corner. If an image cannot be read, its original link stays in the document.
 
-Click an embedded image to open **Image preview**. Scroll to zoom, drag the image to pan at any zoom level, or select **Fit to window**. Drop or paste an image into the preview to replace it. The **Embedded source** tab lets you copy or edit the data URL. Select **Apply changes** to update the image. Each replacement can be undone, including after the preview closes.
+Click an embedded image to open **Image preview**. Scroll to zoom, drag the image to pan at any zoom level, or select **Fit to window**. Drop or paste an image into the preview to replace it.
 
-Right-click the image in either editor to copy it as PNG, JPEG, or a data URL. **Save image as…** exports a copy. **Convert to local image** writes the original bytes into the configured relative assets folder and updates the document reference. Undo restores the embedded reference and keeps the saved file.
+**Embedded source** shows how the picture will be saved. For compact images, the **AM3** view shows the read-only `am3:` string even before the first save. Long strings have a shortened preview. **Copy** copies the full source. Switch to **Base64** to copy or edit the data URL. Switching views leaves the storage format unchanged. Select **Apply changes** to update the image. Each replacement can be undone, including after the preview closes.
+
+Right-click the image in either editor to copy it as PNG, JPEG, or a data URL. **Save image as…** exports a copy.
 
 Drag an image from the document into a file manager or an application that accepts dropped files. In the preview, **Drag original out** works at any zoom level. The exported file retains the original format.
+
+### Convert images and videos
+
+To change one picture, right-click a linked or embedded image and choose **Convert image**. You can also right-click an embedded image in its preview or in source mode. Choose **Image storage** or **Image format**, then confirm. Only the selected occurrence changes, even when several pictures use the same source. Undo restores the previous reference and keeps any file you created or uploaded.
+
+Right-click a Markdown file, folder or project root in the sidebar and choose **Batch convert images and videos**. A folder scan includes its subfolders.
+
+For one document, right-click an empty area in the editor or the document's tab and choose **Convert images and videos**. You can also open the same dialog from the image status button in the lower-right corner, even when all images are embedded.
+
+Under **Image storage**, choose where to keep the images. The dialog counts the changes needed for that destination. Review the counts before confirming.
+
+- **Embed as Base64** brings local and web images into the document and converts compact images to standard data URLs. The resulting Markdown uses UTF-8.
+- **Compact embedding** brings local and web images into the document and converts Base64 images to AutumnMark’s lossless format. The resulting Markdown uses UTF-16LE with a byte order mark. Other editors may show encoded text in place of the picture.
+- **Local relative paths** saves copies of embedded, local and web images beside each Markdown file. The dialog shows the destination folder. It defaults to `assets/` and supports a relative subfolder name such as `${filename}.assets`. Move this folder with the document to keep the links working.
+- **Hosted images** uploads local and embedded images through PicGo or your upload script and replaces the references with the returned web URLs. Existing web links stay unchanged. If the uploader is unavailable, follow the link in the dialog to configure it.
+
+With either embedding option, you can select **Embed videos as Base64** when the scan finds video links. To embed only videos, clear **Images**. Changing image storage preserves the original image bytes.
+
+To change the image format, open **Image format** and choose **PNG**, **JPEG** or **WebP**. AutumnMark converts linked and embedded still images and embeds the results. It keeps the originals for animations, vector images and other inputs it cannot safely convert to a still image.
+
+For document and folder conversions, save pending edits before changing how embedded images are stored. These conversions update saved Markdown files in place. A document containing any compact pictures uses UTF-16LE even when other pictures use Base64. If an image cannot be read or uploaded, its original reference stays in the document. Review any reported issues before trying again.
+
+AutumnMark reuses unchanged compact images when you save. Editing text or rearranging pictures does not require compressing those pictures again. When you open a document with several compact images, AutumnMark loads previews as you scroll. The first view of a large picture may take a moment.
+
+Large pictures are stored in checked chunks inside the same Markdown file. You can move the saved file without copying any other files. Leave disk space for the local image cache and a temporary copy of the file during saves and conversions. Copying a full Base64 URL still depends on the system clipboard.
+
+To make a separate copy of an image file, right-click it in the sidebar and choose **Convert images to**. This creates a PNG, JPEG or WebP next to the original. The sidebar image menu also lets you copy a Base64 data URL or insert the image into the active document.
 
 ## Video files
 

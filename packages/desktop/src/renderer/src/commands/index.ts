@@ -564,6 +564,54 @@ const commands: CommandDescriptor[] = [
     }
   },
   {
+    id: 'view.toggle-right-sidebar',
+    execute: async() => {
+      bus.emit('view:toggle-layout-entry', 'showRightSideBar')
+    }
+  },
+  {
+    id: 'view.reset-sidebar-layout',
+    execute: async() => {
+      bus.emit('view:reset-sidebar-layout')
+    }
+  },
+  {
+    id: 'view.move-files-to-left-sidebar',
+    execute: async() => {
+      bus.emit('view:move-sidebar-panel', { panel: 'files', side: 'left' })
+    }
+  },
+  {
+    id: 'view.move-files-to-right-sidebar',
+    execute: async() => {
+      bus.emit('view:move-sidebar-panel', { panel: 'files', side: 'right' })
+    }
+  },
+  {
+    id: 'view.move-outline-to-left-sidebar',
+    execute: async() => {
+      bus.emit('view:move-sidebar-panel', { panel: 'outline', side: 'left' })
+    }
+  },
+  {
+    id: 'view.move-outline-to-right-sidebar',
+    execute: async() => {
+      bus.emit('view:move-sidebar-panel', { panel: 'outline', side: 'right' })
+    }
+  },
+  {
+    id: 'view.move-chat-to-left-sidebar',
+    execute: async() => {
+      bus.emit('view:move-sidebar-panel', { panel: 'documentChat', side: 'left' })
+    }
+  },
+  {
+    id: 'view.move-chat-to-right-sidebar',
+    execute: async() => {
+      bus.emit('view:move-sidebar-panel', { panel: 'documentChat', side: 'right' })
+    }
+  },
+  {
     id: 'view.outline-collapse-all',
     execute: () => bus.emit('outline:set-all-expanded', false)
   },

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { themeCatalogBase } from '../../src/shared/themeCatalog'
-import { expectNoRendererErrors, getMarkdownContent, launchElectron, launchWithMarkdown, sendIpcToRenderer } from './helpers'
+import { clickMenuById, expectNoRendererErrors, getMarkdownContent, launchElectron, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
 const openSettings = async(app: ElectronApplication, editor: Page): Promise<Page> => {
   const opened = app.waitForEvent('window')
@@ -714,6 +714,36 @@ test('unified search finds shortcuts before their page opens and reveals their f
   }
 })
 
+test('shortcut conflict can be reassigned to the requested command in one click', async() => {
+  const { app, page } = await launchWithMarkdown('# Reassign shortcut\n', {
+    preferences: { language: 'en' }, suppressErrorDialog: true
+  })
+  try {
+    const settings = await openSettings(app, page)
+    await settings.locator('.pref-sidebar input').fill('file.save')
+    await settings.locator('.pref-autocomplete li').first().click()
+    const save = settings.locator('[id="setting-keybinding-file.save"]').locator('xpath=ancestor::li')
+    const open = settings.locator('[id="setting-keybinding-file.open-file"]').locator('xpath=ancestor::li')
+    await save.getByRole('button', { name: 'Edit shortcut for Save', exact: true }).click()
+    await settings.locator('.shortcut-recorder').press(process.platform === 'darwin' ? 'Meta+O' : 'Control+O')
+    const notice = settings.locator('.mt-notification')
+    await expect(notice.locator('.mt-notification__text')).toContainText('Open')
+    await expect(open.getByRole('switch')).toBeChecked()
+    await notice.getByRole('button', { name: 'Reassign to Save', exact: true }).click()
+    await expect(open.getByRole('switch')).not.toBeChecked()
+    await expect(save.locator('kbd')).toHaveText(process.platform === 'darwin' ? '⌘O' : 'Ctrl+O')
+    const bindings = await settings.evaluate(async() => {
+      const result = await window.electron.ipcRenderer.invoke('mt::keybinding-get-pref-keybindings')
+      return Object.fromEntries(result.userKeybindings)
+    })
+    expect(bindings['file.open-file']).toBe('')
+    expect(bindings['file.save']).toMatch(/\+o$/i)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
 test('shortcut conflict notices name and reveal the command occupying the binding', async() => {
   const { app, page } = await launchWithMarkdown('# Conflicting shortcuts\n', {
     preferences: { language: 'en' }, suppressErrorDialog: true
@@ -1154,13 +1184,20 @@ test('image insertion behavior switches its related settings and preserves searc
       await settings.locator('#setting-imageInsertAction .el-select__wrapper').click()
       await settings.getByRole('option', { name: label, exact: true }).click()
     }
+    await chooseAction('Compact embed (AutumnMark)')
+    await expect.poll(async() => (await preferences(app)).imageInsertAction).toBe('compact')
+    await expect(settings.locator('#setting-imageInsertAction')).toContainText('AutumnMark’s lossless format')
+    await expect(folder).toHaveCount(0)
+    await expect(uploader).toHaveCount(0)
     await chooseAction('Embed in Markdown (Base64)')
     await expect.poll(async() => (await preferences(app)).imageInsertAction).toBe('embed')
+    await expect(settings.locator('#setting-imageInsertAction')).toContainText('Choose Base64')
     await expect(folder).toHaveCount(0)
     await expect(uploader).toHaveCount(0)
     await chooseAction('Upload to cloud')
     await expect(uploader).toBeVisible()
     await expect(folder).toHaveCount(0)
+    await expect(settings.locator('#setting-imageInsertAction')).not.toContainText('Choose Base64')
     await expect.poll(async() => (await preferences(app)).imageInsertAction).toBe('upload')
     await settings.locator('.pref-sidebar input').fill('imageRelativeDirectoryBase')
     await settings.locator('.pref-autocomplete li').first().click()
@@ -1181,6 +1218,52 @@ test('image insertion behavior switches its related settings and preserves searc
     await chooseAction('Copy to folder')
     await expect(uploader).toHaveCount(0)
     await expect(folder).toBeVisible()
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('choosing compact embedding applies to the next paste in an open Base64 document', async() => {
+  const png = readFileSync('static/logo-96px.png').toString('base64')
+  const existing = '![old](data:image/png;base64,' + png + ')'
+  const { app, page, filePath } = await launchWithMarkdown(existing + '\n\nHere', {
+    preferences: { language: 'zh-CN', imageInsertAction: 'path', autoSave: false }, suppressErrorDialog: true
+  })
+  try {
+    const settings = await openSettings(app, page)
+    await settings.locator('.pref-sidebar input').fill('紧凑内嵌')
+    await settings.locator('.pref-autocomplete li').first().click()
+    await settings.locator('#setting-imageInsertAction .el-select__wrapper').click()
+    await settings.getByRole('option', { name: '紧凑内嵌（AutumnMark）', exact: true }).click()
+    await expect.poll(async() => (await preferences(app)).imageInsertAction).toBe('compact')
+    await closeSettings(app, settings)
+
+    const target = page.locator('.mu-paragraph-content').last()
+    await target.click()
+    await page.keyboard.press('End')
+    await target.evaluate((node, data) => {
+      const transfer = new DataTransfer()
+      transfer.items.add(new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))], 'pasted.png', { type: 'image/png' }))
+      node.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, cancelable: true, bubbles: true }))
+    }, png)
+    await expect(page.locator('.mu-embedded-image')).toHaveCount(2)
+    const pictures = page.locator('.mu-embedded-image')
+    await pictures.last().click()
+    await page.locator('#embedded-tab-source').click()
+    const source = page.getByRole('textbox', { name: 'AM3' })
+    await expect(source).toHaveValue(/^am3:/)
+    const compact = await source.inputValue()
+    await page.getByRole('button', { name: 'Base64', exact: true }).click()
+    await expect(page.getByRole('textbox', { name: 'Base64' })).toHaveValue('data:image/png;base64,' + png)
+    await page.keyboard.press('Escape')
+    await clickMenuById(app, 'fileSaveMenuItem')
+    await expect.poll(() => readFileSync(filePath, 'utf16le')).toContain('](' + compact + ')')
+    expect(readFileSync(filePath, 'utf16le')).toContain(existing)
+    await pictures.first().click()
+    await page.locator('#embedded-tab-source').click()
+    await expect(page.getByRole('textbox', { name: 'Base64' })).toHaveValue('data:image/png;base64,' + png)
+    await page.keyboard.press('Escape')
     await expectNoRendererErrors(app)
   } finally {
     await app.close()

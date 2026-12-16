@@ -1,6 +1,6 @@
 import { LARGE_FILE_PAGE_BYTES, type BufferedEditBasis, type BufferedSaveProjection, type LargeFileDraft, type LargeFilePage } from '@shared/largeFile'
 import { applyMarkdownEdits, type MarkdownEdit } from '@shared/markdownEdits'
-import { pageTextEdit } from './largeFileText'
+import { normalizePageText, pageTextEdit } from './largeFileText'
 
 export type PatchChange = { index: number; before?: MarkdownEdit; after?: MarkdownEdit }
 export type PageHistoryEntry = { page: number; changes: PatchChange[] }
@@ -17,6 +17,36 @@ export function applyHistoryBasis(page: PageHistoryBasis, edit?: MarkdownEdit): 
 
 type PageProjection = Map<number, MarkdownEdit>
 type PageHistory = { undo: PageHistoryEntry[]; redo: PageHistoryEntry[]; pages: Map<number, PageHistoryBasis> }
+
+/** The page indices survive the first image save, but each undo variant now starts from the edited LF text. */
+export function rebaseImagePageHistory(
+  history: PageHistory, edits: ReadonlyMap<number, MarkdownEdit>, read: (index: number) => LargeFilePage
+): PageHistory {
+  const pages = new Map<number, LargeFilePage>()
+  const saved = new Map<number, string>()
+  for (const [index, basis] of history.pages) {
+    const page = read(index)
+    const current = normalizePageText(applyHistoryBasis(basis, edits.get(index)))
+    const offset = 'normalizedOffset' in basis ? basis.normalizedOffset : 0
+    if (!page?.text.startsWith(current, offset)) throw new Error('The saved Markdown page does not cover the edit')
+    pages.set(index, page)
+    saved.set(index, current)
+  }
+  const project = (index: number, edit?: MarkdownEdit) => {
+    const basis = history.pages.get(index)
+    const current = saved.get(index)
+    if (!basis || current === undefined) throw new Error('The source page for Markdown undo is no longer available')
+    const target = normalizePageText(applyHistoryBasis(basis, edit))
+    const diff = pageTextEdit(current, target)
+    if (!diff || !('normalizedOffset' in basis)) return diff
+    return { start: basis.normalizedOffset + diff.start, end: basis.normalizedOffset + diff.end, text: diff.text }
+  }
+  const rebase = (entry: PageHistoryEntry) => ({
+    page: entry.page,
+    changes: entry.changes.map(({ index, before, after }) => ({ index, before: project(index, before), after: project(index, after) }))
+  })
+  return { undo: history.undo.map(rebase), redo: history.redo.map(rebase), pages }
+}
 
 const utf8 = new TextEncoder()
 const utf8Decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })

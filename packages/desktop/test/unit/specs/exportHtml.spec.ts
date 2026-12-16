@@ -40,6 +40,36 @@ import { exportStyledHTML } from '@/util/exportHtml'
 // calls `new MarkdownToHtml(md).generate(...)` with no muya.
 const NO_MUYA = null as unknown as Parameters<typeof exportStyledHTML>[0]
 
+describe('standalone HTML layout', () => {
+  const markdown = '[TOC]\n\n<!-- tabs -->\n\nIntro\n\n## | **One**\n\nFirst\n\n## \\| Two\n\nSecond\n\n<!-- /tabs -->'
+
+  it('retains sanitized headings and all content before the tab script runs', async() => {
+    const html = await exportStyledHTML(NO_MUYA, markdown + '\n\n<script>bad()</script>', { printOptimization: false })
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    expect(doc.querySelector('.mu-export-tabs')?.previousElementSibling?.textContent).toBe('Intro')
+    expect(doc.querySelector('h2#one strong')?.textContent).toBe('One')
+    expect(doc.querySelector('.toc-list a[href="#two"]')?.textContent).toBe('Two')
+    expect([...doc.querySelectorAll('.mu-export-panel > p')].map(p => p.textContent)).toEqual(['First', 'Second'])
+    expect(doc.scripts).toHaveLength(1)
+    expect(doc.scripts[0].textContent).not.toContain('bad()')
+  })
+
+  it('keeps print output expanded and omits scripts for documents without groups', async() => {
+    const print = await exportStyledHTML(NO_MUYA, markdown, { printOptimization: true, editorLineWidth: '640px' })
+    expect(print).toContain('<p>First</p>')
+    expect(print).toContain('<p>Second</p>')
+    expect(print).not.toMatch(/<script|mu-export-tabs|--export-line-width/)
+    const plain = await exportStyledHTML(NO_MUYA, '## | Outside', { printOptimization: false })
+    expect(plain).not.toContain('<script')
+  })
+
+  it.each(['720px', '65ch', '80%', '', '0px', '42em', '1px;color:red'])('resolves line width %j', async width => {
+    const html = await exportStyledHTML(NO_MUYA, 'Text', { printOptimization: false, editorLineWidth: width })
+    const expected = ['720px', '65ch', '80%'].includes(width) ? width : '100%'
+    expect(html).toContain('--export-line-width:' + expected + '}')
+  })
+})
+
 describe('exportStyledHTML — wrapper parity', () => {
   it('emits a self-contained document: inline <style> blocks, no CDN <link>', async() => {
     const out = await exportStyledHTML(NO_MUYA, '# Hi\n\ntext', {})
@@ -203,7 +233,7 @@ describe('exportStyledHTML — [TOC] expansion and slug matching', () => {
       tocOptions
     })
 
-    expect(out).not.toContain('toc-container')
+    expect(new DOMParser().parseFromString(out, 'text/html').querySelector('.toc-container')).toBeNull()
   })
 })
 

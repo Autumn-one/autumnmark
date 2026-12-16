@@ -4,6 +4,15 @@ import { findEmbeddedImages, findEmbeddedMedia, replaceEmbeddedImage } from '../
 const src = 'data:image/png;base64,iVBORw0KGgo=';
 
 describe('embedded image source ranges', () => {
+    it('treats a disk-backed image as a single replaceable image without showing its digest', () => {
+        const marker = `data:image/webp;am-size=10485760;base64,~ami-${'a'.repeat(64)}~`;
+        const text = `![leaf](${marker} "caption")`;
+        const [image] = findEmbeddedImages(text);
+        expect(image).toMatchObject({ src: marker, start: 0, end: text.length, preview: true });
+        expect(image.label).not.toContain('~ami-');
+        expect(replaceEmbeddedImage(text, image, src)).toBe(`![leaf](${src} "caption")`);
+    });
+
     it.each([
         `![map](${src})`,
         `![a [nested] b](<${src}> "a title")`,

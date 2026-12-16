@@ -30,6 +30,8 @@ export type UserPreferencesPatch = Partial<UserPreferences>
 
 /** Validated complete preferences, including defaults for omitted persisted keys. */
 export interface UserPreferences extends RecoveryPreferences {
+  automaticUpdates: boolean
+  ignoredUpdateVersion: string
   autoSave: boolean
   autoSaveDelay: number
   titleBarStyle: 'custom' | 'native'
@@ -46,6 +48,7 @@ export interface UserPreferences extends RecoveryPreferences {
   language: string
   editorLayout: 'wysiwyg' | 'split'
   showTopFormatToolbar: boolean
+  topFormatToolbarExpanded: boolean
   splitSourcePosition: 'left' | 'right'
   splitPreviewHighlight: boolean
   splitPreviewHighlightStyle: 'edge' | 'lift'
@@ -174,7 +177,7 @@ export interface UserPreferences extends RecoveryPreferences {
   spellcheckerEnabled: boolean
   spellcheckerNoUnderline: boolean
   spellcheckerLanguage: string
-  imageInsertAction: 'upload' | 'folder' | 'path' | 'embed'
+  imageInsertAction: 'upload' | 'folder' | 'path' | 'embed' | 'compact'
   embedVideos: boolean
   imagePreferRelativeDirectory: boolean
   imageRelativeDirectoryBase: 'file' | 'folder'
@@ -190,6 +193,11 @@ export interface UserPreferences extends RecoveryPreferences {
   searchNoIgnore: boolean
   searchFollowSymlinks: boolean
   watcherUsePolling: boolean
+}
+
+export const imageInsertStorage: Partial<Record<UserPreferences['imageInsertAction'], 'base64' | 'compact'>> = {
+  embed: 'base64',
+  compact: 'compact'
 }
 
 export const RECOVERY_DEFAULTS: RecoveryPreferences = {

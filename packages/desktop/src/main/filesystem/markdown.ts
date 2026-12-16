@@ -7,10 +7,18 @@ import { LINE_ENDING_REG, LF_LINE_ENDING_REG, CRLF_LINE_ENDING_REG } from '../co
 import { isDirectory2, isFile2 } from 'common/filesystem'
 import { hasMarkdownExtension, isMarkdownFile } from 'common/filesystem/paths'
 import { isDrawingPath } from '@shared/drawing'
-import { LARGE_FILE_UNBUFFERED_OPEN_MAX_BYTES } from '@shared/largeFile'
+import { expandCompactImages, hasCompactImages } from './imageStorage'
+import { diskImageInfo, diskImageReferences, diskImageThreshold, imageStorageOverride } from '@shared/diskImage'
+import {
+  diskImageSource, forEditor, matchSavedImages, projectStreamedImages, rememberProjectedImages, savedImageFormat,
+  shouldDeferCompact, streamHash, writeImageStream, type ImageBaseline, type PreviousImages
+} from './imageStream'
+import { scanImageSpans, stringSource, type MediaSpan, type TextSource } from './imageSpans'
+import { type probeLargeMarkdown, scannedFileBaseline, streamBufferedMarkdown } from './largeFile'
+import type { ImageStorage } from './imageTransform'
 import { t } from '../i18n'
 import { DocumentFileError, normalizeAndResolvePath, writeFile, writeFileChunks } from '../filesystem'
-import { diskVideoReferences, diskVideoThreshold } from '@shared/diskVideo'
+import { diskVideoReferences, diskVideoThreshold, inlineVideoThreshold } from '@shared/diskVideo'
 import { expandDiskVideos, readVideoMarkdown } from './diskVideo'
 import { guessEncoding } from './encoding'
 import { writePreservingHardlinks } from './hardlinkWrite'
@@ -23,6 +31,11 @@ interface MarkdownDocumentOptions {
   adjustLineEndingOnSave: boolean
   lineEnding: LineEnding
   encoding: Encoding
+  preferredImageStorage?: ImageStorage
+  previousPath?: string
+  previousSha256?: string
+  onImageSaved?: (baseline: ImageBaseline) => void
+  verifyTarget?: () => Promise<void>
 }
 
 interface MarkdownDocumentRaw {
@@ -52,6 +65,16 @@ const getLineEnding = (lineEnding: LineEnding): string => {
 
 const convertLineEndings = (text: string, lineEnding: LineEnding): string => {
   return text.replace(LINE_ENDING_REG, getLineEnding(lineEnding))
+}
+
+export async function* normalizeStream(pages: AsyncIterable<string>, ending: LineEnding) {
+  let carry = ''
+  for await (const page of pages) {
+    const text = carry + page
+    carry = text.endsWith('\r') ? '\r' : ''
+    yield convertLineEndings(carry ? text.slice(0, -1) : text, ending)
+  }
+  if (carry) yield getLineEnding(ending)
 }
 
 // These examples only explain a failed full-document check. Limiting them
@@ -137,18 +160,27 @@ export const loadCliMarkdownFile = async(
 }
 
 /** Writes the confirmed pathname verbatim; extension defaults belong in the save dialog. */
-export const writeMarkdownFile = (
+export const writeMarkdownFile = async(
   pathname: string,
   content: string,
   options: MarkdownDocumentOptions
-): Promise<void> => {
+): Promise<Encoding> => {
   const { adjustLineEndingOnSave, lineEnding } = options
-  const { encoding, isBom } = options.encoding
 
   if (adjustLineEndingOnSave) {
     content = convertLineEndings(content, lineEnding)
   }
-
+  if ((hasMarkdownExtension(pathname) && /data:image\//i.test(content)) || diskImageReferences().test(content)) {
+    const plan = await planImageSave(options.previousPath || pathname, options.preferredImageStorage, options.previousSha256)
+    if (plan.mode === 'compact' || plan.preserve || diskImageReferences().test(content)) {
+      const written = await writeEmbeddedImages(pathname, stringSource(content), plan, {
+        verify: options.verifyTarget, videos: diskVideoReferences().test(content),
+        onSaved: options.onImageSaved, editorText: content
+      })
+      if (written) return written
+    }
+  }
+  const { encoding, isBom } = options.encoding
   const buffer = iconv.encode(content, encoding, { addBOM: isBom })
   // iconv substitutes unrepresentable characters silently (#5614). Only strip
   // a BOM we requested so a leading U+FEFF in the document remains significant.
@@ -164,14 +196,52 @@ export const writeMarkdownFile = (
     return Promise.reject(error)
   }
 
-  return writePreservingHardlinks(pathname, target => diskVideoReferences().test(content)
-    ? writeFileChunks(target, expandDiskVideos(content, encoding, !!isBom))
-    : writeFile(target, buffer))
+  await writePreservingHardlinks(pathname, async target => {
+    if (diskVideoReferences().test(content)) {
+      await writeFileChunks(target, expandDiskVideos(content, encoding, !!isBom), options.verifyTarget)
+    } else if (options.verifyTarget) {
+      await writeFileChunks(target, (async function* () { yield buffer })(), options.verifyTarget)
+    } else {
+      await writeFile(target, buffer)
+    }
+  })
+  return options.encoding
 }
 
-export const readMarkdownSource = async(pathname: string, autoGuessEncoding: boolean, requireLossless = false) => {
+type ProbedMarkdown = NonNullable<Awaited<ReturnType<typeof probeLargeMarkdown>>>
+
+// Offsets count decoded characters. Only reuse them for the same bytes and decoder.
+const projectedImages = new Map<string, MediaSpan[]>()
+
+function rememberImageSpans(sha256: string, encoding: string, spans: MediaSpan[]) {
+  if (!spans.length || spans.length > 4096) return
+  projectedImages.set(sha256 + '/' + encoding, spans.map(span => ({ ...span })))
+  const oldest = projectedImages.keys().next().value
+  if (projectedImages.size > 16 && oldest) projectedImages.delete(oldest)
+}
+
+async function readProjectedStorage(pathname: string, file: ProbedMarkdown, source: TextSource, spans: MediaSpan[], deferCompact: boolean) {
+  const rawSha256 = await streamHash(pathname)
+  const markdown = await projectStreamedImages(source, forEditor(spans, file.baseline.sizeBytes), deferCompact)
+  rememberProjectedImages(file.baseline.fileVersion, spans, deferCompact)
+  rememberImageSpans(rawSha256, file.encoding, spans)
+  return {
+    markdown,
+    encoding: { encoding: file.encoding, isBom: file.bom },
+    rawBaseline: { exists: true as const, sizeBytes: file.baseline.sizeBytes, mtimeMs: file.baseline.mtimeMs, rawSha256 }
+  }
+}
+
+export const readMarkdownStorage = async(pathname: string, autoGuessEncoding: boolean, requireLossless = false, deferImages = false) => {
   const diskStat = await fsPromises.stat(path.resolve(pathname))
-  if (diskStat.size > LARGE_FILE_UNBUFFERED_OPEN_MAX_BYTES) throw new DocumentFileError(t('largeFile.unbufferedOpenLimit'))
+  if (diskStat.size >= diskImageThreshold && hasMarkdownExtension(pathname)) {
+    const file = await diskImageSource(pathname, autoGuessEncoding)
+    if (file) {
+      const spans = await scanImageSpans(file.source)
+      return readProjectedStorage(pathname, file, file.source, spans, deferImages && shouldDeferCompact(spans))
+    }
+    throw new DocumentFileError(t('largeFile.unbufferedOpenLimit'))
+  }
   const streamed = diskStat.size >= diskVideoThreshold ? await readVideoMarkdown(pathname) : null
   const buffer = streamed?.buffer ?? await fsPromises.readFile(pathname)
 
@@ -194,14 +264,189 @@ export const readMarkdownSource = async(pathname: string, autoGuessEncoding: boo
   }
 }
 
+export async function readMarkdownSource(pathname: string, autoGuessEncoding: boolean, requireLossless = false, deferImages = false) {
+  const source = await readMarkdownStorage(pathname, autoGuessEncoding, requireLossless, deferImages)
+  // Larger Markdown files were already rewritten while streaming. Any remaining
+  // am3 text is literal, and reparsing the whole document can exhaust the heap.
+  const size = source.rawBaseline.sizeBytes
+  if (size < diskImageThreshold && hasMarkdownExtension(pathname) && source.markdown.includes('am3:')) {
+    const text = stringSource(source.markdown)
+    const staged = forEditor(await scanImageSpans(text), size)
+    const deferred = deferImages && shouldDeferCompact(staged)
+    if (deferred || staged.some(span => span.framed)) source.markdown = await projectStreamedImages(text, staged, deferred)
+    else if (staged.length) source.markdown = await expandCompactImages(source.markdown)
+  }
+  return source
+}
+
+interface ImageSavePlan {
+  mode: ImageStorage
+  previous?: PreviousImages
+  preserve?: boolean
+}
+
+export async function planImageSave(pathname: string, preferred?: ImageStorage, sha256?: string): Promise<ImageSavePlan> {
+  const previous = await diskImageSource(pathname)
+  if (!previous) return { mode: preferred ?? 'compact' }
+  const cached = sha256 ? projectedImages.get(sha256 + '/' + previous.encoding) : undefined
+  const spans = cached ? cached.map(span => ({ ...span })) : await scanImageSpans(previous.source)
+  const images = spans.filter(span => span.kind === 'base64' || span.kind === 'compact')
+  const portable = images.length > 0 && images.every(span => span.kind === 'base64')
+  const mode = preferred ?? (portable ? 'base64' : 'compact')
+  if (!images.length) return { mode }
+  const utf16 = previous.encoding === 'utf16le' ? { pathname, bom: previous.bom } : undefined
+  return {
+    mode,
+    previous: { source: previous.source, spans: images, utf16 },
+    preserve: images.some(span => span.kind !== mode)
+  }
+}
+
+export async function imageSourceFormat(
+  pathname: string | undefined, preferred: ImageStorage | undefined, src: string, occurrence: number,
+  signal = new AbortController().signal
+) {
+  signal.throwIfAborted()
+  const explicit = imageStorageOverride(src)
+  if (explicit) return explicit
+  if (!pathname) return preferred ?? 'compact'
+  if (!hasMarkdownExtension(pathname) && !diskImageReferences().test(src)) return 'base64'
+  const file = await diskImageSource(pathname)
+  signal.throwIfAborted()
+  if (!file) return preferred ?? 'compact'
+  return savedImageFormat(file.source, file.baseline.fileVersion, preferred, src, occurrence, signal)
+}
+
+// After a text-only edit, every staged reference expands to a known number of
+// characters. Conversions or ambiguous syntax require a fresh parse on the next save.
+function savedImageSpans(text: string, images: MediaSpan[], targets: MediaSpan[]) {
+  if (images.length !== targets.length || images.length > 4096 || /am3:/i.test(text)) return []
+  if (text.match(/data:image\//gi)?.length !== images.length) return []
+  const result: MediaSpan[] = []
+  let delta = 0
+  for (const [index, span] of targets.entries()) {
+    if (images[index].keepBase64 || span.kind !== 'cache' || span.unquoted) return []
+    const start = span.start + delta
+    const info = diskImageInfo(span.header)
+    if (!info) return []
+    if (span.keepBase64 && !info.compact) {
+      const header = 'data:' + span.mime + ';base64,'
+      const end = start + header.length + 4 * Math.ceil(info.size / 3)
+      result.push({ start, end, kind: 'base64', header, mime: span.mime, imageKey: span.imageKey })
+    } else if (!span.keepBase64 && span.reuse) {
+      const end = start + (span.reuse.end - span.reuse.start) / 2
+      result.push({ start, end, kind: 'compact', header: 'am3:', mime: '', compactDigest: span.reuse.digest })
+    } else return []
+    delta = result[index].end - span.end
+  }
+  return result
+}
+
+interface ImageWriteOptions {
+  verify?: () => Promise<void>
+  videos?: boolean
+  editorPages?: string[]
+  onSaved?: (baseline: ImageBaseline) => void
+  editorText?: string
+}
+
+export async function writeEmbeddedImages(
+  destination: string, source: TextSource, plan: ImageSavePlan, options: ImageWriteOptions = {}
+) {
+  const { verify, videos, editorPages, onSaved, editorText } = options
+  const spans = await scanImageSpans(source, true)
+  const images = spans.filter(span => span.kind === 'cache' || span.kind === 'base64')
+  if (!images.length) return
+  if (!plan.preserve && plan.mode === 'base64' && images.every(span => span.kind === 'base64')) return
+  const saved = await matchSavedImages(plan.previous, source, images.filter(image => !image.keepBase64), !!plan.preserve)
+  const targets: MediaSpan[] = []
+  let mode: ImageStorage = 'base64'
+  for (const image of images) {
+    const format = imageStorageOverride(image.header) ?? saved.get(image) ?? plan.mode
+    if (!image.keepBase64 && format === 'compact') {
+      targets.push(image)
+      mode = 'compact'
+    } else if (image.kind === 'cache') {
+      targets.push({ ...image, keepBase64: true })
+    }
+  }
+  if (!targets.length) return
+  // Only the final pass needs a memory buffer. Keep the editor's URLs before the
+  // writer substitutes AM3 records or expands staged attachments.
+  async function* capturePages() {
+    for await (const page of source()) {
+      editorPages?.push(page)
+      yield page
+    }
+  }
+  function committed(baseline: ImageBaseline) {
+    onSaved?.(baseline)
+    if (editorText && !videos) {
+      const output = savedImageSpans(editorText, images, targets)
+      rememberImageSpans(baseline.rawSha256, mode === 'compact' ? 'utf16le' : 'utf8', output)
+    }
+  }
+  return writeImageStream(destination, editorPages ? capturePages : source, targets, mode, verify, videos,
+    onSaved ? committed : undefined)
+}
+
+/** Keep the page-backed editor unless an actual attachment needs a different in-memory representation. */
+export async function loadProjectedMarkdownFile(
+  pathname: string,
+  file: ProbedMarkdown,
+  preferredEol: LineEnding,
+  autoGuessEncoding: boolean,
+  trimTrailingNewline: number,
+  autoNormalizeLineEndings: boolean,
+  deferImages = false
+): Promise<MarkdownDocumentRaw | undefined> {
+  const size = file.baseline.sizeBytes
+  // Reuse the media scan for conflict checks without a second pass over large documents.
+  const found = await hasCompactImages(pathname, file.encoding, size >= diskImageThreshold, size >= inlineVideoThreshold,
+    file.baseline.savedContent ? undefined : (info, sha256) => {
+      file.baseline = scannedFileBaseline(file.baseline, info, sha256)
+    })
+  if (!found) {
+    rememberProjectedImages(file.baseline.fileVersion, [])
+    return
+  }
+  const source = () => streamBufferedMarkdown({ ...file, pathname }, '')
+  const spans = await scanImageSpans(source)
+  const staged = forEditor(spans, size)
+  if (!staged.length) {
+    rememberProjectedImages(file.baseline.fileVersion, [])
+    return
+  }
+  let storage
+  const deferred = deferImages && shouldDeferCompact(staged)
+  if (deferred || size >= diskImageThreshold || staged.some(span => span.framed)) {
+    storage = await readProjectedStorage(pathname, file, source, spans, deferred)
+  } else {
+    storage = await readMarkdownStorage(pathname, autoGuessEncoding)
+    storage.markdown = await expandCompactImages(storage.markdown)
+  }
+  return asMarkdownDocument(pathname, storage, preferredEol, trimTrailingNewline, autoNormalizeLineEndings)
+}
+
 export const loadMarkdownFile = async(
   pathname: string,
   preferredEol: LineEnding,
   autoGuessEncoding: boolean = true,
   trimTrailingNewline: number = 2,
-  autoNormalizeLineEndings: boolean = false
+  autoNormalizeLineEndings: boolean = false,
+  deferImages = false
 ): Promise<MarkdownDocumentRaw> => {
-  const source = await readMarkdownSource(pathname, autoGuessEncoding)
+  const source = await readMarkdownSource(pathname, autoGuessEncoding, false, deferImages)
+  return asMarkdownDocument(pathname, source, preferredEol, trimTrailingNewline, autoNormalizeLineEndings)
+}
+
+export function asMarkdownDocument(
+  pathname: string,
+  source: Pick<MarkdownDocumentRaw, 'encoding' | 'markdown' | 'rawBaseline'>,
+  preferredEol: LineEnding,
+  trimTrailingNewline: number,
+  autoNormalizeLineEndings: boolean
+): MarkdownDocumentRaw {
   const { encoding, rawBaseline } = source
   let { markdown } = source
   const isLf = LF_LINE_ENDING_REG.test(markdown)

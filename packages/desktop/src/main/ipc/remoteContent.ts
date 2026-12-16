@@ -3,7 +3,7 @@ import type { RemoteContent, RemoteContentKind, RemoteContentSnapshot } from '@s
 
 const REPOSITORY = 'Autumn-one/notify'
 const BRANCH = 'main'
-const RAW_BASE = `https://raw.githubusercontent.com/${REPOSITORY}/${BRANCH}`
+export const RAW_BASE = `https://raw.githubusercontent.com/${REPOSITORY}/${BRANCH}`
 const FILES: Record<RemoteContentKind, string> = {
   announcement: 'README.md',
   about: 'info.md'
@@ -22,23 +22,22 @@ const MIRROR_PREFIXES = [
 const MAX_MARKDOWN_BYTES = 512 * 1024
 const SOURCE_TIMEOUT_MS = 5000
 
-type FetchSource = (url: string, init: RequestInit) => Promise<Response>
+export type FetchSource = (url: string, init: RequestInit) => Promise<Response>
 
-const readBody = async(response: Response, limit: number): Promise<string | null> => {
+export const readBody = async(response: Response, limit: number): Promise<Buffer | null> => {
   const reader = response.body?.getReader()
   if (!reader) return null
 
-  const decoder = new TextDecoder('utf-8', { fatal: true })
   let bytes = 0
-  let text = ''
+  const chunks: Uint8Array[] = []
   try {
     while (true) {
       const { done, value } = await reader.read()
-      if (done) return text + decoder.decode()
+      if (done) return Buffer.concat(chunks, bytes)
 
       bytes += value.byteLength
       if (bytes > limit) return null
-      text += decoder.decode(value, { stream: true })
+      chunks.push(value)
     }
   } finally {
     await reader.cancel().catch(() => {})
@@ -66,8 +65,9 @@ const downloadMarkdown = async(
       return null
     }
 
-    let markdown = await readBody(response, verified ? MAX_MARKDOWN_BYTES * 2 : MAX_MARKDOWN_BYTES)
-    if (markdown === null) return null
+    const body = await readBody(response, verified ? MAX_MARKDOWN_BYTES * 2 : MAX_MARKDOWN_BYTES)
+    if (!body) return null
+    let markdown = new TextDecoder('utf-8', { fatal: true }).decode(body)
 
     if (verified) {
       const file = JSON.parse(markdown)

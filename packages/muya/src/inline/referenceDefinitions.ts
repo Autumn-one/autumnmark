@@ -57,6 +57,25 @@ export function getReferenceDefinitionParagraphs(block: TState): IParagraphState
     return Array.from(paragraphsIn([block])).filter(paragraph => parseReferenceDefinition(paragraph.text));
 }
 
+export function hasReferenceDefinitions(state: readonly TState[]): boolean {
+    for (const paragraph of paragraphsIn(state)) {
+        if (parseReferenceDefinition(paragraph.text))
+            return true;
+    }
+    return false;
+}
+
+export function sameReferenceDefinitions(current: Labels | undefined, next: Labels): boolean {
+    if ((current?.size ?? 0) !== next.size)
+        return false;
+    for (const [label, info] of next) {
+        const previous = current?.get(label);
+        if (!previous || previous.href !== info.href || previous.title !== info.title)
+            return false;
+    }
+    return true;
+}
+
 export class ReferenceDefinitionIndex {
     private _labelsState: readonly TState[] | null = null;
     private _labels: Labels = new Map();

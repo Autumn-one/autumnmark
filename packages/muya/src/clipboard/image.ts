@@ -32,14 +32,17 @@ export function imageClipboardData(clipboard: Clipboard): IClipboardImageCopy | 
     if (!selected || !selected.imageInfo.token.raw)
         return null;
     const { token } = selected.imageInfo;
-    const src = getImageSrc(token.attrs.src ?? '').src;
+    const original = token.attrs.src ?? '';
+    const attachment = clipboard.muya.options.resolveImageAttachment?.(original);
+    const src = attachment ?? getImageSrc(original).src;
     if (!src)
         return null;
     const data: IClipboardImage = {
         version: 1,
-        markdown: token.raw,
+        markdown: attachment ? withImageSource(token.raw, attachment) : token.raw,
         src,
-        documentId: clipboard.muya.options.documentId?.() ?? '',
+        // Cache URLs also need re-import when pasted back into their original document.
+        documentId: attachment ? '' : clipboard.muya.options.documentId?.() ?? '',
     };
     const marker = getUniqueId();
     const attrs = { ...token.attrs, src };
@@ -47,7 +50,7 @@ export function imageClipboardData(clipboard: Clipboard): IClipboardImageCopy | 
         .filter(([key, value]) => /^(?:src|alt|title|width|height|data-align)$/.test(key) && value != null)
         .map(([key, value]) => `${key}="${escapeHTML(String(value))}"`)
         .join(' ')} data-marktext-image="${escapeHTML(JSON.stringify(data))}" data-marktext-copy="${marker}">`;
-    return { src, text: token.raw, html, marker };
+    return { src, text: data.markdown, html, marker };
 }
 
 export function readClipboardImage(html: string, text: string): IClipboardImage | null {

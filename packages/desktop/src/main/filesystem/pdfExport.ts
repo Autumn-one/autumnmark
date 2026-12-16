@@ -30,9 +30,19 @@ function configureExportWindow(contents: WebContents): void {
   contents.on('will-navigate', event => event.preventDefault())
 }
 
-async function waitForPdfLayout(contents: WebContents): Promise<void> {
+/** Resolve the PDF `/Title` metadata: explicit custom title, else exported filename without a trailing `.pdf`, else fallback. */
+export function resolvePdfTitle(filePath: string, customTitle?: string, fallbackTitle?: string): string {
+  const custom = customTitle?.trim()
+  if (custom) return custom
+  const basename = path.basename(filePath).replace(/\.pdf$/i, '')
+  if (basename.trim()) return basename
+  return fallbackTitle?.trim() || 'Untitled'
+}
+
+async function waitForPdfLayout(contents: WebContents, title?: string): Promise<void> {
+  const titleAssignment = title === undefined ? '' : `document.title = ${JSON.stringify(title)}\n`
   await contents.executeJavaScript(`(async () => {
-    for (const fold of document.querySelectorAll('details.mu-export-fold')) fold.open = true
+    ${titleAssignment}for (const fold of document.querySelectorAll('details.mu-export-fold')) fold.open = true
     await Promise.all([
       document.fonts.load('16px "Noto Music"', '𝅗𝅥𝅘𝅥𝅯'),
       document.fonts.load('16px "Noto Sans Math"', '⏜⏝'),
@@ -43,7 +53,7 @@ async function waitForPdfLayout(contents: WebContents): Promise<void> {
 }
 
 /** Paginate a captured HTML document in its own renderer so the editor stays interactive. */
-export async function renderExportPDF(html: string, options: PrintToPDFOptions): Promise<Buffer> {
+export async function renderExportPDF(html: string, options: PrintToPDFOptions, title?: string): Promise<Buffer> {
   const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-pdf-'))
   const target = path.join(directory, 'document.html')
   let window: BrowserWindow | undefined
@@ -63,7 +73,7 @@ export async function renderExportPDF(html: string, options: PrintToPDFOptions):
     const contents = window.webContents
     configureExportWindow(contents)
     await window.loadFile(target)
-    await waitForPdfLayout(contents)
+    await waitForPdfLayout(contents, title)
     return await contents.printToPDF(options)
   } finally {
     if (window && !window.isDestroyed()) window.destroy()
@@ -72,7 +82,7 @@ export async function renderExportPDF(html: string, options: PrintToPDFOptions):
 }
 
 export async function renderBufferedPDF(
-  source: () => AsyncIterable<string>, request: BufferedPdfRequest, options: PrintToPDFOptions
+  source: () => AsyncIterable<string>, request: BufferedPdfRequest, options: PrintToPDFOptions, title?: string
 ): Promise<Buffer> {
   const definitions = await pdfStreamDefinitions(boundedPdfText(source()), !!request.engineOptions.footnote)
   const streaming = definitions !== null
@@ -112,7 +122,7 @@ export async function renderBufferedPDF(
     if (batch) await append(batch)
     if (streaming) await contents.executeJavaScript(namespace + 'appendStream("", true)')
     else await contents.executeJavaScript(namespace + 'render(' + JSON.stringify(request) + ')')
-    await waitForPdfLayout(contents)
+    await waitForPdfLayout(contents, title)
     return await contents.printToPDF(options)
   } finally {
     if (!window.isDestroyed()) window.destroy()

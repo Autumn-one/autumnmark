@@ -1,7 +1,6 @@
 import { escapeHTML, unescapeHTML } from '@muyajs/core'
 import academicTheme from '@/assets/themes/export/academic.theme.css?inline'
 import liberTheme from '@/assets/themes/export/liber.theme.css?inline'
-import { deepClone } from '../util'
 import { sanitize, EXPORT_DOMPURIFY_CONFIG, TOC_DOMPURIFY_CONFIG } from '../util/dompurify'
 
 export interface PdfCssOptions {
@@ -130,6 +129,7 @@ export interface TocEntry {
 export interface HtmlTocOptions {
   tocIncludeTopHeading?: boolean
   tocTitle?: string
+  dark?: boolean
   [key: string]: unknown
 }
 
@@ -161,46 +161,33 @@ const getTocLabel = ({ content, contentHtml }: TocEntry): string => {
   return sanitize(template.innerHTML, EXPORT_TOC_LABEL_CONFIG)
 }
 
-const generateHtmlToc = (
-  tocList: TocEntry[],
-  currentLevel: number,
-  options: HtmlTocOptions
-): string => {
-  if (!tocList || tocList.length === 0) {
-    return ''
+export const getHtmlToc = (toc: readonly TocEntry[], options: HtmlTocOptions = {}): string => {
+  const parents: number[] = []
+  const parts: string[] = []
+  for (const [index, entry] of toc.entries()) {
+    const { lvl, slug } = entry
+    while (parents.length && lvl <= parents[parents.length - 1]) {
+      parents.pop()
+      parts.push('</ul></li>')
+    }
+    if (!options.tocIncludeTopHeading && lvl <= 1) continue
+    parts.push(`<li class="toc-item"><span class="toc-row"><a class="toc-h${lvl}" href="#${escapeHTML(slug)}">${getTocLabel(entry)}</a></span>`)
+    // A skipped H1 between sections must not make the next heading a child of this one.
+    if (toc[index + 1]?.lvl > lvl) {
+      parents.push(lvl)
+      parts.push('<ul class="toc-children">')
+    } else {
+      parts.push('</li>')
+    }
   }
+  if (!parts.length) return ''
+  parts.push('</ul></li>'.repeat(parents.length))
 
-  const topLevel = tocList[0].lvl
-  if (!options.tocIncludeTopHeading && topLevel <= 1) {
-    tocList.shift()
-    return generateHtmlToc(tocList, currentLevel, options)
-  } else if (topLevel <= currentLevel) {
-    return ''
-  }
-
-  const shifted = tocList.shift() as TocEntry
-  const { lvl, slug } = shifted
-
-  const label = getTocLabel(shifted)
-  let html = `<li><span><a class="toc-h${lvl}" href="#${escapeHTML(slug)}">${label}</a><span class="dots"></span></span>`
-
-  if (tocList.length !== 0 && tocList[0].lvl > lvl) {
-    html += '<ul>' + generateHtmlToc(tocList, lvl, options) + '</ul>'
-  }
-
-  html += '</li>' + generateHtmlToc(tocList, currentLevel, options)
-  return html
-}
-
-export const getHtmlToc = (toc: TocEntry[], options: HtmlTocOptions = {}): string => {
-  const list = deepClone(toc)
-  const tocList = generateHtmlToc(list, 0, options)
-  if (!tocList) {
-    return ''
-  }
-
-  const title = options.tocTitle ? options.tocTitle : 'Table of Contents'
-  const html = `<div class="toc-container"><p class="toc-title">${title}</p><ul class="toc-list">${tocList}</ul></div>`
+  const title = options.tocTitle || 'Table of Contents'
+  const classes = ['toc-container']
+  if (options.dark) classes.push('toc-night')
+  if (/^目[录錄]$/.test(title)) classes.push('toc-bilingual')
+  const html = `<div class="${classes.join(' ')}"><p class="toc-title"><span>${escapeHTML(title)}</span></p><ul class="toc-list">${parts.join('')}</ul></div>`
   return sanitize(html, EXPORT_DOMPURIFY_CONFIG)
 }
 

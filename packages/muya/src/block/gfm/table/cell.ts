@@ -56,6 +56,14 @@ class TableBodyCell extends Parent {
         return this.row!.offset(this);
     }
 
+    get rowSpan() {
+        return (this.domNode as HTMLTableCellElement).rowSpan || 1;
+    }
+
+    get colSpan() {
+        return (this.domNode as HTMLTableCellElement).colSpan || 1;
+    }
+
     get align() {
         return this.meta.align;
     }
@@ -70,7 +78,7 @@ class TableBodyCell extends Parent {
     constructor(muya: Muya, { meta }: ITableCellState) {
         super(muya);
         this.tagName = 'td';
-        this.meta = meta;
+        this.meta = { ...meta };
         this.datasets = {
             align: meta.align,
         };

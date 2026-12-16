@@ -1112,6 +1112,34 @@ test('commits or discards active canvas text cleanly on native close and open-in
   }
 })
 
+test('quitting with unapplied drawing source keeps a recoverable draft', async() => {
+  const markdown = `${blankInlineDrawing}\n`
+  const { app, page, filePath } = await launchWithMarkdown(markdown, {
+    preferences: { language: 'en', embedDrawings: true, autoSave: false }
+  })
+  try {
+    await page.locator('.mu-editor .mu-inline-drawing img').click()
+    const popup = page.getByRole('dialog', { name: 'Embedded drawing' })
+    await popup.getByRole('tab', { name: 'Source' }).click()
+    const source = '{"type":"excalidraw","elements":['
+    await popup.getByRole('textbox', { name: 'Excalidraw JSON' }).fill(source)
+    const profile = await app.evaluate(({ app }) => app.getPath('userData'))
+    const closed = app.waitForEvent('close', { timeout: 5000 })
+    await app.evaluate(({ app }) => { app.quit() })
+    await closed
+
+    const metadata = JSON.parse(await readFile(join(profile, 'state', 'application-state.json'), 'utf8'))
+    const sessionWindow = metadata.session.windows[0]
+    const draft = sessionWindow.documents.find((document: { title: string }) => document.title.endsWith(' - Source.md'))
+    expect(draft?.content.kind).toBe('recovery')
+    const record = await readFile(join(profile, 'recovery', sessionWindow.id, `${draft.id}.json`), 'utf8')
+    expect(JSON.parse(record).markdown).toBe(source)
+    expect(await readFile(filePath, 'utf8')).toBe(markdown)
+  } finally {
+    await app.close()
+  }
+})
+
 test('preserves canvas text focus during an external disk reload of the underlying note', async() => {
   const initialMarkdown = `Before reload\n\n${blankInlineDrawing}\n\nAfter\n`
   const { app, page, filePath } = await launchWithMarkdown(initialMarkdown, {

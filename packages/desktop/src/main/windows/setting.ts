@@ -10,7 +10,7 @@ import { TITLE_BAR_HEIGHT, preferencesWinOptions, isLinux, isOsx } from '../conf
 import log from 'electron-log'
 
 class SettingWindow extends BaseWindow {
-  private pendingCategory?: string
+  private pendingLocation?: [category: string, setting?: string]
 
   constructor(accessor: Accessor) {
     super(accessor)
@@ -68,9 +68,9 @@ class SettingWindow extends BaseWindow {
     })
     win.webContents.ipc.on('mt::settings-ready', () => {
       this.lifecycle = WindowLifecycle.READY
-      if (this.pendingCategory) {
-        win.webContents.send('settings::change-tab', this.pendingCategory)
-        this.pendingCategory = undefined
+      if (this.pendingLocation) {
+        win.webContents.send('settings::change-tab', ...this.pendingLocation)
+        this.pendingLocation = undefined
       }
       this.emit('window-ready')
     })
@@ -128,11 +128,12 @@ class SettingWindow extends BaseWindow {
     win.show()
   }
 
-  selectCategory(category: string): void {
+  selectCategory(category: string, setting?: string): void {
+    const location: [category: string, setting?: string] = setting ? [category, setting] : [category]
     if (this.lifecycle === WindowLifecycle.READY) {
-      this.browserWindow?.webContents.send('settings::change-tab', category)
+      this.browserWindow?.webContents.send('settings::change-tab', ...location)
     } else {
-      this.pendingCategory = category
+      this.pendingLocation = location
     }
   }
 

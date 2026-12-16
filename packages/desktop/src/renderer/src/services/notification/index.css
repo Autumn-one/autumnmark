@@ -91,10 +91,20 @@
   color: var(--notificationErrorColor);
 }
 
+.mt-notification__body:has(.mt-notification__action) {
+  flex-wrap: wrap;
+}
+
+.mt-notification__body:has(.mt-notification__action) .mt-notification__text {
+  flex-basis: 100%;
+}
+
 .mt-notification__action {
   display: block;
-  margin-top: 8px;
-  color: var(--themeColor);
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: inherit;
   text-decoration: underline;
   font: inherit;
   text-align: left;

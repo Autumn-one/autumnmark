@@ -1,9 +1,10 @@
 import type { MarkdownEdit } from '@shared/markdownEdits'
 import { applyMarkdownEdits, pageTextEdit, rawMarkdownOffset } from '@shared/markdownEdits'
-import { mapCanonicalOffset, textChanges } from '@shared/reversibleText'
+import { mapCanonicalOffset } from '@shared/reversibleText'
 import { findEmbeddedDrawings, findEmbeddedImages, type TState } from '@muyajs/core'
 import { parseInline } from '@muyajs/core/inline/parser/lexer'
 import { splitQuotePrefix } from '@shared/markdownContextIndex'
+import { projectedOffset, renderedCellChanges, renderedTextChanges, type RenderedCellEdit } from './renderedTextChanges'
 
 export { pageTextEdit } from '@shared/markdownEdits'
 
@@ -55,6 +56,33 @@ export function sourceOffsetsWithoutPrefix(offsets: Array<number | null>, prefix
   return prefix ? offsets.map(offset => offset === null ? null : Math.max(0, offset - prefix.length)) : offsets
 }
 
+const syntheticCloser = /(?:^|\n)((?: {0,3}>[ \t]?)* {0,3}(?:`{3,}|~{3,})[ \t]*(?:\n(?: {0,3}>[ \t]?)*[ \t]*)*)$/
+
+/** Synthetic rows have screen coordinates, but no position in the source document. */
+function renderedBodyBounds(text: string, table: boolean, listDepth: number, fence: { opening: boolean; closing: boolean }) {
+  let start = 0
+  let rows = (table ? 2 : listDepth) + Number(fence.opening)
+  while (rows > 0 && start < text.length) {
+    const newline = text.indexOf('\n', start)
+    if (newline < 0) return { start: text.length, end: text.length }
+    if (table || !listDepth || text.slice(start, newline).trim()) rows--
+    start = newline + 1
+  }
+  const suffix = fence.closing ? syntheticCloser.exec(text)?.[1] : undefined
+  return { start, end: Math.max(start, text.length - (suffix?.length ?? 0)) }
+}
+
+export function viewportTextOffsets(source: string, rendered: string, table: boolean, listDepth: number, fence: { opening: boolean; closing: boolean }) {
+  const { start, end } = renderedBodyBounds(rendered, table, listDepth, fence)
+  let projection: MarkdownEdit[] | undefined
+  const edits = () => (projection ??= renderedTextChanges(source, rendered.slice(start, end)))
+  return {
+    renderedOffset: (offset: number, right = false) => start + projectedOffset(edits(), offset, right),
+    sourceOffset: (offset: number) => offset < start || offset > end || (offset === end && end < rendered.length)
+      ? undefined : mapCanonicalOffset(edits(), offset - start, false)
+  }
+}
+
 export function excludeSyntheticFenceLines(
   before: string, after: string, opening: boolean, closing: boolean
 ): [string, string] {
@@ -65,7 +93,7 @@ export function excludeSyntheticFenceLines(
     after = after.slice(line.length)
   }
   if (closing) {
-    const match = /(?:^|\n)((?: {0,3}>[ \t]?)* {0,3}(?:`{3,}|~{3,})[ \t]*(?:\n(?: {0,3}>[ \t]?)*[ \t]*)*)$/.exec(before)
+    const match = syntheticCloser.exec(before)
     const line = match?.[1]
     const start = line ? after.length - line.length : -1
     if (!line || !after.endsWith(line) || (start > 0 && after[start - 1] !== '\n'))
@@ -126,6 +154,7 @@ export interface MarkdownViewportRange {
   paragraph?: { index: number; startOffset: number; endOffset: number; text: string }
   list?: {
     index: number; firstItem: number; endItem: number; startOffset: number; endOffset: number
+    itemOffsets: number[]
     nested?: { children: number[]; prefix: string }
   }
 }
@@ -205,9 +234,36 @@ function nestedListForViewport(node: ListState, raw: string, continuation?: stri
   return { list, children, openings, indent }
 }
 
+// Offsets belong to one immutable parsed window. null records a list whose markers cannot be mapped safely.
+export type ViewportRowOffsets = Map<number, number[] | null>
+
+interface RowLayout {
+  cached?: ViewportRowOffsets
+  fast?: boolean
+  extraBefore?: number
+}
+
+function blockAtOffset(offsets: readonly (number | null)[], offset: number): number {
+  let first = 0
+  let end = offsets.length
+  let found = 0
+  while (first < end) {
+    const middle = Math.floor((first + end) / 2)
+    let probe = middle
+    while (probe >= first && offsets[probe] === null) probe--
+    const position = offsets[probe]
+    if (probe < first || position === null || position <= offset) {
+      if (probe >= first) found = probe
+      first = middle + 1
+    } else end = probe
+  }
+  return found
+}
+
 export function limitListViewportItems(
   range: MarkdownViewportRange, state: readonly TState[], offsets: readonly (number | null)[],
-  markdown: string, target: number, maxItems: number, continuation?: string
+  markdown: string, target: number, maxItems: number, continuation?: string, direction = 0,
+  { cached, fast }: RowLayout = {}
 ): MarkdownViewportRange {
   if (range.code || range.table || range.paragraph) return range
   for (let index = range.first; index < range.end; index++) {
@@ -220,15 +276,22 @@ export function limitListViewportItems(
     const nested = nestedListForViewport(node, raw, outer)
     const active = nested.list
     if (active.children.length <= maxItems) continue
-    const marker = orderedListMeta(active) ? '\\d{1,9}[.)]' : '[*+-]'
-    const markers = new RegExp('^' + nested.indent + marker + '(?:[ \\t]|$)', 'gm')
-    const itemOffsets = [...raw.matchAll(markers)].map(match => start + match.index)
-    // Count against the real parsed children so nested or unusual marker syntax never changes the source mapping.
-    if (itemOffsets.length !== active.children.length || (!nested.children.length || outer) && itemOffsets[0] !== start) continue
-    itemOffsets.push(end)
-    const after = itemOffsets.findIndex(offset => offset > target)
-    const wanted = after < 0 ? active.children.length - 1 : Math.max(0, after - 1)
-    const firstItem = Math.min(Math.max(0, wanted - Math.floor(maxItems / 4)), active.children.length - maxItems)
+    let itemOffsets = cached?.get(index)
+    if (itemOffsets === undefined) {
+      const marker = orderedListMeta(active) ? '\\d{1,9}[.)]' : '[*+-]'
+      const markers = new RegExp('^' + nested.indent + marker + '(?:[ \\t]|$)', 'gm')
+      itemOffsets = []
+      for (const match of raw.matchAll(markers)) itemOffsets.push(start + match.index)
+      // A nested or unusual marker must never shift the source mapping of subsequent items.
+      if (itemOffsets.length !== active.children.length || (!nested.children.length || outer) && itemOffsets[0] !== start)
+        itemOffsets = null
+      else itemOffsets.push(end)
+      cached?.set(index, itemOffsets)
+    }
+    if (!itemOffsets) continue
+    const wanted = Math.min(active.children.length - 1, blockAtOffset(itemOffsets, target))
+    const preceding = Math.floor(maxItems * (direction < 0 ? 0.55 : fast ? 0.2 : 1 / 3))
+    const firstItem = Math.min(Math.max(0, wanted - preceding), active.children.length - maxItems)
     const endItem = firstItem + maxItems
     const startOffset = firstItem || outer ? itemOffsets[firstItem] : start
     const endOffset = itemOffsets[endItem]
@@ -239,7 +302,7 @@ export function limitListViewportItems(
       startOffset: firstItem ? startOffset : range.startOffset,
       endOffset: endItem < active.children.length ? endOffset : range.endOffset,
       list: {
-        index, firstItem, endItem, startOffset, endOffset,
+        index, firstItem, endItem, startOffset, endOffset, itemOffsets: itemOffsets.slice(firstItem, endItem + 1),
         nested: nested.children.length ? { children: nested.children, prefix } : undefined
       }
     }
@@ -247,10 +310,12 @@ export function limitListViewportItems(
   return range
 }
 
+export type ParagraphSpans = Map<number, Array<{ start: number; end: number }>>
+
 export function limitParagraphViewport(
   range: MarkdownViewportRange, state: readonly TState[], offsets: readonly (number | null)[],
   markdown: string, target: number, maxRows: number, columns: number,
-  inlineContext: () => Parameters<typeof parseInline>[1]
+  inlineContext: () => Parameters<typeof parseInline>[1], spans: ParagraphSpans, measuredChars: number
 ): MarkdownViewportRange {
   if (range.code || range.table) return range
   for (let index = range.first; index < range.end; index++) {
@@ -258,12 +323,17 @@ export function limitParagraphViewport(
     const origin = offsets[index]
     if (node.name !== 'paragraph' || origin == null || !node.text ||
       target < origin || target > (offsets[index + 1] ?? markdown.length)) continue
-    const budget = maxRows * (/[\u2e80-\uffff]/.test(node.text) ? Math.max(16, Math.floor(columns * 0.6)) : columns)
+    const estimate = maxRows * (/[\u2e80-\uffff]/.test(node.text) ? Math.max(16, Math.floor(columns * 0.6)) : columns)
+    const budget = Math.max(estimate, Math.min(estimate * 5, measuredChars))
     if (node.text.length <= budget || !markdown.startsWith(node.text, origin)) continue
     if (/data:image\//i.test(node.text) &&
         findEmbeddedImages(node.text).some(image => image.preview && image.end - image.start > budget)) continue
     const styled = /[\\`*_[\]<>~$^@#!|:{}]|www\./i.test(node.text)
-    const tokens = styled ? parseInline(node.text, inlineContext()) : []
+    let formats = spans.get(index)
+    if (!formats) {
+      formats = styled ? parseInline(node.text, inlineContext()).filter(token => token.type !== 'text').map(token => token.range) : []
+      spans.set(index, formats)
+    }
     const latest = node.text.length - budget
     let start = Math.max(0, Math.min(latest, target - origin - Math.floor(budget / 4)))
     // Snapping the final slice to a word boundary must keep the paragraph end mounted.
@@ -275,9 +345,8 @@ export function limitParagraphViewport(
     const nextSpace = node.text.indexOf(' ', end)
     if (nextSpace >= 0 && nextSpace - end < 48) end = nextSpace
     // A visible fragment must carry both delimiters of any inline format it intersects.
-    for (const token of tokens) {
-      if (token.type === 'text') continue
-      const span = token.range
+    for (const span of formats) {
+      if (span.start >= end) break
       if (start > span.start && start < span.end) start = span.start
       if (end > span.start && end < span.end) end = span.end
     }
@@ -320,7 +389,7 @@ export function visibleFenceText(block: TState, text: string): TState {
 /** Fenced rows retain their raw offsets even when the editor needs temporary delimiters to render them. */
 export function limitFencedViewportRows(
   range: MarkdownViewportRange, state: readonly TState[], offsets: readonly (number | null)[],
-  markdown: string, target: number, prefix: string, maxRows: number
+  markdown: string, target: number, prefix: string, maxRows: number, compact = false, fastDirection = 0
 ): MarkdownViewportRange {
   const candidates = state.slice(range.first, range.end)
     .map((block, index) => ({ block, index: index + range.first }))
@@ -350,12 +419,16 @@ export function limitFencedViewportRows(
       return next < 0 || next >= bodyEnd ? bodyEnd : next + 1
     }
     let testEnd = bodyStart
-    for (let row = 0; row < maxRows && testEnd < bodyEnd; row++) testEnd = step(testEnd)
+    // A complete compact fence already has its own scroller. Keep modest blocks together.
+    const wholeRows = compact && !synthetic && closer && blockEnd - blockStart <= 32 * 1024
+      ? Math.max(maxRows, Math.min(512, maxRows * 4)) : maxRows
+    for (let row = 0; row < wholeRows && testEnd < bodyEnd; row++) testEnd = step(testEnd)
     if (testEnd >= bodyEnd) continue
 
     const at = Math.max(bodyStart, Math.min(target, bodyEnd - 1))
     let start = Math.max(bodyStart, markdown.lastIndexOf('\n', at - 1) + 1)
-    const preceding = target >= bodyEnd ? maxRows - 1 : Math.floor(maxRows / 4)
+    const preceding = target >= bodyEnd ? maxRows - 1
+      : Math.floor(maxRows * (fastDirection < 0 ? 0.5 : fastDirection > 0 ? 0.125 : 0.25))
     for (let row = 0; row < preceding && start > bodyStart; row++)
       start = Math.max(bodyStart, markdown.lastIndexOf('\n', start - 2) + 1)
     let end = start
@@ -408,13 +481,19 @@ export function tableRowOffsets(
 /** The table header remains available to the renderer without becoming part of an edited body slice. */
 export function limitTableViewportRows(
   range: MarkdownViewportRange, state: readonly TState[], offsets: readonly (number | null)[],
-  markdown: string, target: number, syntheticHeader: string, maxRows: number
+  markdown: string, target: number, syntheticHeader: string, rowBudget: number, limitCells = false, direction = 0,
+  { cached, fast, extraBefore = 0 }: RowLayout = {}
 ): MarkdownViewportRange {
   if (range.code) return range
   for (let index = range.first; index < range.end; index++) {
     const table = state[index]
     const blockStart = offsets[index]
-    if (table.name !== 'table' || table.children.length <= maxRows + 1 || blockStart == null) continue
+    if (table.name !== 'table' || table.merges?.length || blockStart == null) continue
+    // Wide tables cost layout per cell; narrow tables need their full row buffer for fast wheel reversals.
+    const columns = Math.max(1, table.children[0].children.length)
+    const maxRows = fast && columns <= 3 ? Math.ceil(rowBudget * 1.4)
+      : limitCells ? Math.min(rowBudget, Math.max(32, Math.ceil(rowBudget * 5 / columns))) : rowBudget
+    if (table.children.length <= maxRows + 1) continue
     const blockEnd = offsets[index + 1] ?? markdown.length
     const synthetic = index === 0 ? syntheticHeader : ''
     const syntheticLines = synthetic.split('\n').length - 1
@@ -426,14 +505,24 @@ export function limitTableViewportRows(
     }
     const prefix = synthetic + markdown.slice(blockStart, bodyStart)
     if (prefix.split('\n').length !== 3) continue
-    const offsetsByRow = [bodyStart]
-    for (let i = 1; i < table.children.length; i++)
-      offsetsByRow.push(nextLineOffset(markdown, offsetsByRow[i - 1], blockEnd))
+    let offsetsByRow = cached?.get(index)
+    if (!offsetsByRow) {
+      offsetsByRow = [bodyStart]
+      for (let i = 1; i < table.children.length; i++)
+        offsetsByRow.push(nextLineOffset(markdown, offsetsByRow[i - 1], blockEnd))
+      cached?.set(index, offsetsByRow)
+    }
     const bodyEnd = offsetsByRow.at(-1) ?? bodyStart
-    const nextRow = offsetsByRow.findIndex(offset => offset > target)
-    const wanted = nextRow < 0 ? offsetsByRow.length - 2 : Math.max(0, nextRow - 1)
-    const preceding = target >= bodyEnd ? maxRows - 1 : Math.floor(maxRows / 4)
-    const firstRow = Math.max(0, wanted - preceding)
+    const wanted = Math.min(offsetsByRow.length - 2, blockAtOffset(offsetsByRow, target))
+    // A cell-limited table can barely fit the anchor and one more screen. The repeated header already provides overlap above it.
+    const limited = fast && maxRows < rowBudget
+    const reserve = direction < 0 ? (limited ? 0.5 : 0.55) : limited ? 0 : fast ? 0.2 : 1 / 3
+    // Once the anchor passes the table, scrolling forward must not bring discarded rows back into view.
+    const preceding = target >= bodyEnd && direction <= 0 ? maxRows - 1
+      : Math.min(maxRows - 1, Math.floor(maxRows * reserve) + extraBefore)
+    const start = Math.max(0, wanted - preceding)
+    // No following block can fill a short final fragment in this slice.
+    const firstRow = index + 1 === range.end ? Math.min(start, table.children.length - 1 - maxRows) : start
     const endRow = Math.min(firstRow + maxRows, table.children.length - 1)
     const startOffset = offsetsByRow[firstRow]
     const endOffset = offsetsByRow[endRow]
@@ -451,24 +540,18 @@ export function limitTableViewportRows(
   return range
 }
 
-/** Select complete root blocks, keeping half a screen ahead of and behind the requested view. */
+/** Keep the reading anchor and extend past the old edge even when a tall block fills the screen. */
 export function selectMarkdownViewport(
   state: readonly TState[], offsets: readonly (number | null)[], length: number,
   target: number, viewportHeight: number, lineHeight: number, columns: number,
-  { mode = 'rendered', scrollEdge }: { mode?: 'rendered' | 'source'; scrollEdge?: { offset: number; direction: number } } = {}
+  { mode = 'rendered', scrollEdge, scrollbar }: {
+    mode?: 'rendered' | 'source'
+    scrollEdge?: { offset: number; direction: number; distance?: number }
+    scrollbar?: 'window' | 'document-end'
+  } = {}
 ): MarkdownViewportRange {
-  const blockAt = (offset: number): number => {
-    let index = 0
-    for (let i = 0; i < offsets.length; i++) {
-      const position = offsets[i]
-      if (position === null) continue
-      if (position > offset) break
-      index = i
-    }
-    return index
-  }
-  const center = blockAt(target)
-  const edge = scrollEdge ? blockAt(scrollEdge.offset) : center
+  const center = blockAtOffset(offsets, target)
+  const edge = scrollEdge ? blockAtOffset(offsets, scrollEdge.offset) : center
   const height = (block: TState): number => {
     if (block.name === 'table') return (block.children.length + 1) * lineHeight * 1.5
     if ('children' in block && block.children) {
@@ -493,8 +576,9 @@ export function selectMarkdownViewport(
         for (const media of [...images, ...drawings].sort((a, b) => a.start - b.start)) {
           parts.push(text.slice(cursor, media.start))
           if (mode === 'rendered' && media.preview) {
-            // An unmounted image has no measured height, and its encoded bytes never wrap as text.
-            imageHeight += viewportHeight / 2
+            // Inline icons share a line with the text. Reserving half a screen for each can leave a slice shorter than the viewport.
+            if (media.start === 0 && media.end === text.length || media.end - media.start > 2048)
+              imageHeight += viewportHeight / 2
           } else parts.push(media.label)
           cursor = media.end
         }
@@ -508,18 +592,30 @@ export function selectMarkdownViewport(
     }
     return lines * lineHeight + imageHeight
   }
-  // The reading anchor can stay in a tall block even as the other end of the viewport runs out of content.
+  // Refill past the trigger margin so small wheel steps do not immediately refill again.
+  // Heading margins already provide extra travel. Larger batches there cost more in inline rendering and layout.
+  const kind = state[edge]?.name
+  const advance = kind === 'atx-heading' || kind === 'setext-heading' ? 1.5 : 2.5
+  const stride = scrollEdge?.distance === undefined ? 1.75 : Math.min(3, Math.max(1.75, advance * scrollEdge.distance / viewportHeight))
+  const backward = scrollEdge && scrollEdge.direction < 0
+  const budgetBefore = viewportHeight * (backward ? stride : scrollEdge ? 1.5 : 0.5)
+  // The final screen uses a different thumb scale. Include it before the
+  // target crosses into that region so the scale cannot change mid-screen.
+  let budgetAfter = viewportHeight * (backward ? 3 : scrollbar === 'document-end' ? 2.75 : stride)
   let first = scrollEdge && scrollEdge.direction < 0 ? Math.min(center, edge) : center
   let before = 0
-  while (first > 0 && before < viewportHeight * 0.5) {
+  while (first > 0 && before < budgetBefore) {
     first--
     before += height(state[first])
   }
   let end = scrollEdge && scrollEdge.direction > 0 ? Math.max(center, edge) : center
   let after = 0
-  const budgetAfter = viewportHeight * 1.75
   while (end < state.length && after < budgetAfter) {
     after += height(state[end])
+    // A drag can land near the bottom of a tall paragraph. Its preceding
+    // lines do not contribute to the screen below the thumb's destination.
+    if (scrollbar && end === center && state[end].name === 'paragraph')
+      budgetAfter = Math.max(budgetAfter, after + viewportHeight * 1.35)
     end++
   }
   if (end === state.length) {
@@ -540,7 +636,7 @@ export function selectMarkdownViewport(
 
 export function applyRenderedRangeEdits(
   pages: string[], before: string, after: string, preferCrlf: boolean,
-  range: { startOffset: number; endOffset: number }
+  range: { startOffset: number; endOffset: number }, cell?: RenderedCellEdit
 ): { pages: string[]; endOffset: number } {
   const slices: { page: number; start: number; end: number; text: string }[] = []
   let offset = 0
@@ -557,7 +653,7 @@ export function applyRenderedRangeEdits(
     offset += length
   }
   if (!slices.length) return { pages, endOffset: range.endOffset }
-  const edited = applyRenderedWindowEdits(slices.map(slice => slice.text), before, after, preferCrlf)
+  const edited = applyRenderedWindowEdits(slices.map(slice => slice.text), before, after, preferCrlf, cell)
   const updated = [...pages]
   let endOffset = range.startOffset
   slices.forEach(({ page, start, end }, index) => {
@@ -568,13 +664,14 @@ export function applyRenderedRangeEdits(
 }
 
 /** Translate edits from Muya's serialization to the source without rewriting its untouched spelling. */
-export function applyRenderedWindowEdits(pages: string[], before: string, after: string, preferCrlf: boolean): string[] {
+export function applyRenderedWindowEdits(pages: string[], before: string, after: string, preferCrlf: boolean, cell?: RenderedCellEdit): string[] {
   const normalized = pages.map(normalizePageText)
-  const projection = textChanges(normalized.join(''), before)
+  const projection = renderedTextChanges(normalized.join(''), before)
   const boundaries = [0]
   for (const page of normalized) boundaries.push((boundaries.at(-1) ?? 0) + page.length)
   const changes: MarkdownEdit[][] = pages.map(() => [])
-  for (const edit of textChanges(before, after)) {
+  const edits = cell ? renderedCellChanges(before, after, cell) : undefined
+  for (const edit of edits ?? renderedTextChanges(before, after)) {
     const start = mapCanonicalOffset(projection, edit.start, false)
     const end = edit.end === edit.start ? start : Math.max(start, mapCanonicalOffset(projection, edit.end, true))
     let owner = boundaries.findIndex(boundary => boundary > start) - 1

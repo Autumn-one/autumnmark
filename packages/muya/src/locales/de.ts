@@ -1,6 +1,7 @@
 export const de = {
     name: 'de',
     resource: {
+        'Table of Contents': 'Inhaltsverzeichnis',
         'Expand all': 'Alles ausklappen',
         'Plain text': 'Klartext',
         'Resize code block': 'Höhe des Codeblocks ändern',

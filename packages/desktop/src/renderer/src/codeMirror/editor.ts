@@ -40,13 +40,21 @@ export interface EditorOptions {
   extraKeys?: readonly KeyBinding[]
   direction?: string
   theme?: string
-  indentUnit?: number
+  indentUnit?: number | 'tab'
   tabSize?: number
   placeholder?: string
   lineWiseCopyCut?: boolean
 }
 
-const changeOrigin = Annotation.define<string>()
+function indentText(size: number | 'tab' = 2): string {
+  if (size === 'tab') return '\t'
+  // The preferences file accepts arbitrary numbers, including values outside the UI's 1–4 range.
+  const width = Number.isFinite(size) && size >= 1 ? Math.min(16, Math.floor(size)) : 4
+  return ' '.repeat(width)
+}
+
+export const changeOrigin = Annotation.define<string>()
+export const SEARCH_REPLACE_ORIGIN = 'search-replace'
 const setWidgets = StateEffect.define<DecorationSet>()
 const widgets = StateField.define({
   create: () => Decoration.none,
@@ -81,22 +89,41 @@ const classAliases = new Map([
   ['cm-placeholder', 'CodeMirror-placeholder']
 ])
 
-// Existing themes target these names. Apply them to CM6's generated view elements.
+const aliasTargets = [...classAliases].flat().concat('cm-gutterElement', 'CodeMirror-linenumber')
+  .map(name => '.' + name).join(',')
+
+function syncAliases(element: Element) {
+  const classes = element.classList
+  for (const [selector, alias] of classAliases) {
+    classes.toggle(alias, classes.contains(selector))
+  }
+  classes.toggle('CodeMirror-linenumber', classes.contains('cm-gutterElement') && !!element.closest('.cm-lineNumbers'))
+}
+
+// Existing themes target the old names. CM6 recycles lines and gutters as its viewport moves.
 const viewAliases = ViewPlugin.define(view => {
-  const sync = () => {
-    for (const [selector, alias] of classAliases) {
-      for (const element of view.dom.querySelectorAll('.' + selector + ', .' + alias)) {
-        const matches = element.classList.contains(selector)
-        if (matches !== element.classList.contains(alias)) element.classList.toggle(alias, matches)
+  const syncChildren = (root: Element) => {
+    for (const child of root.querySelectorAll(aliasTargets)) syncAliases(child)
+  }
+  const observer = new MutationObserver(records => {
+    for (const record of records) {
+      const target = record.target
+      if (record.type === 'attributes' && target instanceof Element) {
+        if (target.matches(aliasTargets)) syncAliases(target)
+        if (target.classList.contains('cm-lineNumbers') || record.oldValue?.includes('cm-lineNumbers')) syncChildren(target)
+        continue
+      }
+      for (const node of record.addedNodes) {
+        if (!(node instanceof Element)) continue
+        if (node.matches(aliasTargets)) syncAliases(node)
+        if (node.childElementCount) syncChildren(node)
       }
     }
-    for (const element of view.dom.querySelectorAll('.cm-lineNumbers .cm-gutterElement:not(.CodeMirror-linenumber)')) {
-      element.classList.add('CodeMirror-linenumber')
-    }
-  }
-  const observer = new MutationObserver(sync)
-  observer.observe(view.dom, { childList: true, subtree: true, attributeFilter: ['class'] })
-  sync()
+    // Class mutations made by this observer already reflect the current CM6 state.
+    observer.takeRecords()
+  })
+  syncChildren(view.dom)
+  observer.observe(view.dom, { childList: true, subtree: true, attributeOldValue: true, attributeFilter: ['class'] })
   return { destroy: () => observer.disconnect() }
 })
 
@@ -120,7 +147,7 @@ class InlineWidget extends WidgetType {
   override ignoreEvent() { return !this.handleMouseEvents }
 }
 
-interface MarkerOptions { replacedWith?: HTMLElement; atomic?: boolean; handleMouseEvents?: boolean }
+interface MarkerOptions { replacedWith?: HTMLElement; atomic?: boolean; handleMouseEvents?: boolean; protectSearch?: boolean }
 
 export class TextMarker {
   constructor(
@@ -215,7 +242,6 @@ export class Editor {
 
   private settingsExtension(): Extension {
     const options = this.options
-    const indent = Math.max(1, options.indentUnit ?? 2)
     return [
       editorLanguage(options.mode ?? 'markdown'),
       EditorState.readOnly.of(!!options.readOnly), EditorView.editable.of(!options.readOnly),
@@ -223,7 +249,7 @@ export class Editor {
       EditorView.contentAttributes.of({ dir: options.direction === 'rtl' ? 'rtl' : 'ltr',
         class: 'CodeMirror-code CodeMirror-lines CodeMirror-sizer',
         tabindex: options.readOnly === 'nocursor' ? '-1' : '0' }),
-      EditorState.tabSize.of(options.tabSize ?? 4), indentUnit.of(' '.repeat(indent)),
+      EditorState.tabSize.of(options.tabSize ?? 4), indentUnit.of(indentText(options.indentUnit)),
       keymap.of([...(options.extraKeys ?? []), ...historyKeymap, ...defaultKeymap]),
       options.readOnly ? [] : keymap.of([{ key: 'Tab', run: insertTab, shift: indentLess }]),
       options.lineNumbers ? lineNumbers() : [],
@@ -504,6 +530,14 @@ export class Editor {
   scrollTo(left: number | null, top: number | null): void {
     if (left !== null) this.view.scrollDOM.scrollLeft = left
     if (top !== null) this.view.scrollDOM.scrollTop = top
+  }
+  positionWindow(offset: number, inset: number): void {
+    const view = this.view
+    const anchor = Math.min(Math.max(0, offset), view.state.doc.length)
+    // setState starts with estimated heights. Resolve the new visible lines before the old scroll offset can paint.
+    view.dispatch({ effects: EditorView.scrollIntoView(anchor, { y: 'start', yMargin: inset }) })
+    view.lineBlockAtHeight(view.scrollDOM.scrollTop)
+    view.scrollDOM.scrollTop = view.lineBlockAt(anchor).top + view.documentPadding.top - inset
   }
   scrollIntoView(position: Position, margin = 0) {
     this.view.dispatch({ effects: EditorView.scrollIntoView(this.indexFromPos(position), { yMargin: margin }) })

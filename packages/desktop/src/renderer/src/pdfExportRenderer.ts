@@ -1,5 +1,5 @@
 import type { BufferedPdfRequest } from '@shared/types/pdfExport'
-import { exportStyledHTML, renderStyledArticleFragment } from '@/util/exportHtml'
+import { exportStyledHTML, renderStyledArticleFragment, replaceTocPlaceholder } from '@/util/exportHtml'
 import { getHtmlToc } from '@/util/pdf'
 import { renderEmbeddedDrawingPreview } from '@/services/drawingPreviews'
 import { compactPdfComments } from '@shared/pdfCommentCompaction'
@@ -10,10 +10,14 @@ import { completedMarkdownBlocks } from '@shared/markdownBlockCut'
 import getFrontMatterInfo from '@muyajs/core/utils/marked/frontMatter'
 import { diskVideoReferences } from '@shared/diskVideo'
 import { diskVideoUrl } from '@/util/videoAttachments'
+import { externalImageText, materializeCompactImages } from '@/util/diskImage'
 import { applyPdfEditorClasses } from '@/util/pdfEditorTheme'
 
 const chunks: string[] = []
-const expandDiskVideoLinks = (text: string): string => text.replace(diskVideoReferences(), source => diskVideoUrl(source) ?? source)
+const expandDiskLinks = async(text: string) => {
+  const images = text.includes(';am-compact=') ? await materializeCompactImages(text) : text
+  return externalImageText(images.replace(diskVideoReferences(), source => diskVideoUrl(source) ?? source))
+}
 const engineFor = (engineOptions: BufferedPdfRequest['engineOptions']) => ({
   options: {
     ...engineOptions,
@@ -28,7 +32,7 @@ async function startStream(request: BufferedPdfRequest, definitions: string[]): 
   const { options, engineOptions } = request
   window.DIRNAME = options.documentPath ? window.path.dirname(options.documentPath) : ''
   const shell = new DOMParser().parseFromString(await exportStyledHTML(engineFor(engineOptions), '', options), 'text/html')
-  for (const item of shell.head.querySelectorAll('style, link, title')) document.head.append(document.adoptNode(item))
+  for (const item of shell.head.querySelectorAll('style, link')) document.head.append(document.adoptNode(item))
   document.body.className = shell.body.className
   document.body.replaceChildren(...[...shell.body.childNodes].map(node => document.adoptNode(node)))
   const direction = shell.documentElement.getAttribute('dir')
@@ -44,7 +48,10 @@ async function appendStream(text: string, final = false): Promise<void> {
   const combined = current.carriage + text
   const holdsCR = !final && combined.endsWith('\r')
   current.carriage = holdsCR ? '\r' : ''
-  current.markdown += (holdsCR ? combined.slice(0, -1) : combined).replace(/\r\n?/g, '\n')
+  const chunk = (holdsCR ? combined.slice(0, -1) : combined).replace(/\r\n?/g, '\n')
+  current.markdown += chunk
+  // A long data URL may span many batches before another block can start.
+  if (!final && !chunk.includes('\n')) return
   current.markdown = compactPdfComments(current.markdown)
   const { request } = current
   let length = current.markdown.length
@@ -63,7 +70,7 @@ async function appendStream(text: string, final = false): Promise<void> {
       fragment = fragment.slice(0, start) + current.definitions + '\n\n' + fragment.slice(start)
     }
     const rendered = await renderStyledArticleFragment(
-      engineFor(request.engineOptions), expandDiskVideoLinks(fragment), request.options, !current.started
+      engineFor(request.engineOptions), await expandDiskLinks(fragment), request.options, !current.started
     )
     const template = document.createElement('template')
     template.innerHTML = rendered
@@ -75,15 +82,8 @@ async function appendStream(text: string, final = false): Promise<void> {
   if (final) {
     if (request.engineOptions.footnote) assembleExportFootnotes(current.article)
     const headings = assignExportHeadingIds(current.article)
-    const toc = request.options.tocOptions ? getHtmlToc(headings, request.options.tocOptions) : ''
-    if (toc) {
-      const placeholder = [...current.article.querySelectorAll('p')].find(element => element.textContent?.trim() === '[TOC]')
-      if (placeholder) {
-        const fragment = document.createElement('template')
-        fragment.innerHTML = toc
-        placeholder.replaceWith(fragment.content)
-      }
-    }
+    const { tocOptions = { tocIncludeTopHeading: true } } = request.options
+    replaceTocPlaceholder(current.article, () => getHtmlToc(headings, tocOptions))
     stream = undefined
   }
 }
@@ -96,7 +96,7 @@ Object.assign(globalThis, {
     async render({ options, engineOptions }: BufferedPdfRequest): Promise<void> {
       const pathname = options.documentPath
       window.DIRNAME = pathname ? window.path.dirname(pathname) : ''
-      const markdown = expandDiskVideoLinks(compactPdfComments(chunks.join('').replace(/\r\n?/g, '\n')))
+      const markdown = await expandDiskLinks(compactPdfComments(chunks.join('').replace(/\r\n?/g, '\n')))
       chunks.length = 0
       const html = await exportStyledHTML(engineFor(engineOptions), markdown, options)
 

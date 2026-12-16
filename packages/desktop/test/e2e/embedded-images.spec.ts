@@ -7,10 +7,81 @@ import { join, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { ElectronApplication, Locator } from 'playwright'
 import type { MenuTemplate } from '../../src/shared/types/menu'
-import { clickMenuById, enterSourceMode, exitSourceMode, getMarkdownContent, launchWithDoc, launchWithMarkdown } from './helpers'
+import { decodeCompactImage, encodeCompactImage } from '../../src/main/filesystem/compactImage/codec'
+import { clickMenuById, enterSourceMode, exitSourceMode, expectNoRendererErrors, getMarkdownContent, launchWithDoc, launchWithMarkdown } from './helpers'
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAAdSURBVDhPY5Cb8P8/JZgBXYBUPGrAqAGjBgwWAwAsZKwfgyie3AAAAABJRU5ErkJggg=='
 const src = 'data:image/png;base64,' + png
+
+async function savedCompactMarkdown(filePath: string, imageCount: number) {
+  await expect.poll(() => readFileSync(filePath).subarray(0, 2).toString('hex'), { timeout: 15_000 }).toBe('fffe')
+  const disk = new TextDecoder('utf-16le', { fatal: true }).decode(readFileSync(filePath))
+  expect(disk.includes('data:image/')).toBe(false)
+  let count = 0
+  const markdown = disk.replace(/am3:[\u00a1-\ud7ff\ue000-\ufffd]+/g, url => {
+    const { bytes, mime } = decodeCompactImage(url)
+    count++
+    return 'data:' + mime + ';base64,' + bytes.toString('base64')
+  })
+  expect(count).toBe(imageCount)
+  return markdown
+}
+
+test('closing a pending source view cancels only that request and the cover reopens', async() => {
+  const note = `![top](${src})\n\n` + 'A [link](note.md) and `code`.\n\n'.repeat(300000)
+  const { app, page } = await launchWithMarkdown(note, {
+    preferences: { language: 'en', imageInsertAction: 'compact', autoSave: false }, suppressErrorDialog: true
+  })
+  try {
+    await app.evaluate(({ ipcMain }) => {
+      const handlers = Reflect.get(ipcMain, '_invokeHandlers') as Map<string, (...args: unknown[]) => Promise<unknown>>
+      const channel = 'mt::media::cancel-image-source'
+      const cancel = handlers.get(channel)
+      if (!cancel) throw new Error('Missing source cancellation')
+      handlers.set(channel, (...args) => {
+        Reflect.set(globalThis, 'cancelledSourceId', args[2])
+        return cancel(...args)
+      })
+    })
+    const cover = page.locator('.mu-embedded-image').first()
+    await cover.click()
+    await page.locator('#embedded-tab-source').evaluate(async(button: HTMLButtonElement) => {
+      button.click()
+      // Vue has sent the request, but Electron cannot have delivered the reply in this microtask.
+      await Promise.resolve()
+      document.querySelector<HTMLButtonElement>('.embedded-image-workspace .header-actions > button:last-child')?.click()
+    })
+    await expect(page.locator('.embedded-image-workspace')).toHaveCount(0)
+    await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'cancelledSourceId'))).toBeTruthy()
+    for (let i = 0; i < 3; i++) {
+      await cover.click()
+      await page.locator('#embedded-tab-source').click()
+      await expect(page.locator('#embedded-data')).toHaveValue(src)
+      await expect(page.locator('.embedded-image-workspace [role="alert"]')).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await expect(page.locator('.embedded-image-workspace')).toHaveCount(0)
+    }
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('a damaged AM3 record does not prevent viewing the next image source', async() => {
+  const broken = encodeCompactImage(Buffer.from(png, 'base64'), 'image/png').slice(0, -2)
+  const { app, page } = await launchWithMarkdown(`![broken](${broken})\n\n![valid](${src})`, {
+    preferences: { language: 'en', imageInsertAction: 'compact' }, suppressErrorDialog: true
+  })
+  try {
+    await page.locator('.mu-embedded-image img[alt="valid"]').click()
+    await page.locator('#embedded-tab-source').click()
+    await expect(page.locator('#embedded-data')).toHaveValue(src)
+    await expect(page.locator('.embedded-image-workspace [role="alert"]')).toHaveCount(0)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
 
 test('dragging a fitted preview image pans it inside the dialog', async() => {
   const { app, page } = await launchWithMarkdown(`![square](${src})`)
@@ -167,7 +238,7 @@ test('embedded images survive save and mode changes and delete in one keystroke'
 })
 
 test('paste, drop and replace embedded images without changing the original bytes', async() => {
-  const { app, page, filePath } = await launchWithMarkdown('Paragraph', { preferences: { imageInsertAction: 'embed' } })
+  const { app, page, filePath } = await launchWithMarkdown('Paragraph', { preferences: { imageInsertAction: 'compact' } })
   try {
     const paragraph = page.locator('.mu-paragraph-content').first()
     await paragraph.click()
@@ -186,6 +257,10 @@ test('paste, drop and replace embedded images without changing the original byte
     const atom = page.locator('.mu-embedded-image')
     await transferImage('.mu-paragraph-content', 'paste')
     await expect(atom).toHaveCount(1)
+    await atom.click()
+    await page.locator('#embedded-tab-source').click()
+    await expect(page.getByRole('textbox', { name: 'AM3' })).toHaveValue(/^am3:/)
+    await page.keyboard.press('Escape')
     await transferImage('.mu-paragraph-content', 'drop')
     await expect(atom).toHaveCount(2)
     await enterSourceMode(page, app)
@@ -213,7 +288,9 @@ test('paste, drop and replace embedded images without changing the original byte
     await page.keyboard.press('Escape')
     await expect(page.locator('.CodeMirror-code')).not.toContainText(replacement.slice(30, 90))
     await clickMenuById(app, 'fileSaveMenuItem')
-    await expect.poll(() => readFileSync(filePath, 'utf8').includes(replacement)).toBe(true)
+    const saved = await savedCompactMarkdown(filePath, 3)
+    expect(saved.includes(replacement)).toBe(true)
+    expect(saved.split(src)).toHaveLength(3)
     await exitSourceMode(page, app)
     await expect(atom).toHaveCount(3)
     await expect(atom.first().locator('img')).toHaveJSProperty('naturalWidth', 640)
@@ -228,12 +305,25 @@ async function selectImageAction(app: ElectronApplication, target: Locator, labe
     ipcMain.removeAllListeners('mt::menu::popup')
     ipcMain.on('mt::menu::popup', (event, template: MenuTemplate) => {
       const items = template.flatMap(item => [item, ...(item.submenu ?? [])])
+      if (label === 'Convert image') {
+        const conversions = items.filter(item => ['Convert to local image', 'Embed this image', label].includes(item.label ?? ''))
+        Reflect.set(globalThis, 'imageConversions', conversions.map(item => item.label))
+      }
       const match = items.find(item => item.label === label && item.enabled)
       if (match) event.sender.send('mt::menu::click', { id: match.id })
       event.sender.send('mt::menu::closed', {})
     })
   }, label)
   await target.click({ button: 'right' })
+}
+
+async function openImageConversion(app: ElectronApplication, target: Locator) {
+  await selectImageAction(app, target, 'Convert image')
+  const dialog = target.page().getByRole('dialog', { name: 'Convert image', exact: true })
+  await expect(dialog).toBeVisible()
+  expect(await app.evaluate(() => Reflect.get(globalThis, 'imageConversions'))).toEqual(['Convert image'])
+  await expect(dialog.getByRole('checkbox')).toHaveCount(0)
+  return dialog
 }
 
 test('resizes an embedded picture from either edge without opening its preview', async() => {
@@ -371,7 +461,10 @@ test('embeds only the right-clicked occurrence and preserves its size and captio
   const { app, page, filePath } = await launchWithMarkdown(markdown, { preferences: { language: 'en' } })
   try {
     const target = page.locator('.mu-inline-image img').last()
-    await selectImageAction(app, target, 'Embed this image')
+    const dialog = await openImageConversion(app, target)
+    await dialog.getByRole('radio', { name: 'Embed as Base64' }).check()
+    await dialog.getByRole('button', { name: 'Convert image' }).click()
+    await expect(dialog).toBeHidden()
     await expect(page.locator('.mu-embedded-image img')).toHaveCount(2)
     await expect(page.locator('.mu-embedded-image img').last()).toHaveAttribute('width', '93')
     await clickMenuById(app, 'fileSaveMenuItem')
@@ -380,6 +473,94 @@ test('embeds only the right-clicked occurrence and preserves its size and captio
     expect(saved()).toContain(`![first](${local})`)
     await clickMenuById(app, 'undoMenuItem')
     await expect(page.locator('.mu-inline-image')).toHaveCount(2)
+  } finally {
+    await app.close()
+  }
+})
+
+test('single image conversion keeps identical pictures independent across storage changes', async() => {
+  const original = `![first](${src})\n\n![second](${src} "Leaf")`
+  const { app, page, filePath } = await launchWithMarkdown(original, {
+    preferences: { language: 'en', autoSave: false, imageInsertAction: 'embed' }
+  })
+  try {
+    const target = page.locator('.mu-embedded-picture img').last()
+    const dialog = await openImageConversion(app, target)
+    await expect(dialog.getByRole('radio', { name: 'Hosted images' })).toBeDisabled()
+    await dialog.getByRole('radio', { name: 'Compact embedding' }).check()
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toBeHidden()
+    expect(readFileSync(filePath, 'utf8').trim()).toBe(original)
+    await openImageConversion(app, target)
+    await dialog.getByRole('radio', { name: 'Compact embedding' }).check()
+    await dialog.getByRole('button', { name: 'Convert image' }).click()
+    await expect(dialog).toBeHidden()
+    await clickMenuById(app, 'fileSaveMenuItem')
+    await expect.poll(() => readFileSync(filePath).subarray(0, 2).toString('hex')).toBe('fffe')
+    const saved = readFileSync(filePath, 'utf16le').trim()
+    expect(saved).not.toContain('~ami-')
+    expect(saved).toContain(`![first](${src})\n\n![second](am3:`)
+    const record = saved.slice(saved.indexOf('am3:'), saved.lastIndexOf(' "Leaf")'))
+    expect(decodeCompactImage(record).bytes.toString('base64')).toBe(png)
+    await openImageConversion(app, target)
+    await dialog.getByRole('radio', { name: 'Embed as Base64' }).check()
+    await dialog.getByRole('button', { name: 'Convert image' }).click()
+    await expect(dialog).toBeHidden()
+    await clickMenuById(app, 'fileSaveMenuItem')
+    await expect.poll(() => readFileSync(filePath, 'utf8').trim()).toBe(original)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('single image conversion uploads only after confirmation and leaves the other copy alone', async() => {
+  const { app, page } = await launchWithMarkdown(`![first](${src}) ![second](${src})`, {
+    preferences: { language: 'en', autoSave: false, currentUploader: 'picgo' }
+  })
+  try {
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler('mt::cmd::exists')
+      ipcMain.handle('mt::cmd::exists', (_, name) => name === 'picgo')
+      ipcMain.removeHandler('mt::uploader::upload')
+      let count = 0
+      ipcMain.handle('mt::uploader::upload', () => {
+        Reflect.set(globalThis, 'singleUploads', ++count)
+        return 'https://images.invalid/test(1).png'
+      })
+    })
+    const target = page.locator('.mu-embedded-picture img').first()
+    const dialog = await openImageConversion(app, target)
+    await dialog.getByRole('radio', { name: 'Hosted images' }).check()
+    expect(await app.evaluate(() => Reflect.get(globalThis, 'singleUploads'))).toBeUndefined()
+    await dialog.getByRole('button', { name: 'Upload image' }).click()
+    await expect(dialog).toBeHidden()
+    expect(await app.evaluate(() => Reflect.get(globalThis, 'singleUploads'))).toBe(1)
+    expect(await getMarkdownContent(page, app)).toContain(`![first](https://images.invalid/test%281%29.png) ![second](${src})`)
+  } finally {
+    await app.close()
+  }
+})
+
+test('single image conversion in source mode changes only the chosen picture format and supports undo', async() => {
+  const original = `![first](${src})\n\n![second](${src})`
+  const { app, page } = await launchWithMarkdown(original, {
+    preferences: { language: 'en', autoSave: false, imageInsertAction: 'embed' }
+  })
+  try {
+    await enterSourceMode(page, app)
+    const dialog = await openImageConversion(app, page.locator('.CodeMirror .embedded-image-chip').last())
+    await dialog.getByRole('tab', { name: 'Image format' }).click()
+    for (const name of ['PNG', 'JPEG', 'WebP']) {
+      await expect(dialog.getByRole('radio', { name: 'Convert images to ' + name })).toBeVisible()
+    }
+    await dialog.getByRole('radio', { name: 'Convert images to WebP' }).check()
+    await dialog.getByRole('button', { name: 'Convert image' }).click()
+    await expect(dialog).toBeHidden()
+    await expect.poll(() => getMarkdownContent(page, app)).toContain(`![first](${src})\n\n![second](data:image/webp;base64,`)
+    await clickMenuById(app, 'undoMenuItem')
+    await expect.poll(async() => (await getMarkdownContent(page, app)).trim()).toBe(original)
+    await expectNoRendererErrors(app)
   } finally {
     await app.close()
   }
@@ -500,7 +681,8 @@ for (const mode of ['wysiwyg', 'source']) {
       }
       await expect(status).toHaveAttribute('aria-label', 'All images embedded')
       await status.click()
-      await expect(page.locator('.image-details:visible')).toHaveText('Document imagesEmbedded: 3 · Not embedded: 0')
+      await expect(page.locator('.image-details:visible .image-counts')).toHaveText('Embedded: 3 · Not embedded: 0')
+      await expect(page.locator('.image-details:visible').getByRole('button', { name: 'Convert images and videos' })).toBeEnabled()
       await status.click()
       await clickMenuById(app, 'fileSaveMenuItem')
       await expect.poll(() => readFileSync(filePath, 'utf8')).toContain(`![first](${src} "note")`)
@@ -546,8 +728,55 @@ async function pasteDocument(target: Locator, content: string, format = 'text/pl
 }
 
 for (const mode of ['wysiwyg', 'source']) {
+  test(`uses the captured clipboard bitmap when a web image or the first image read fails in ${mode}`, async() => {
+    const { app, page, filePath } = await launchWithMarkdown('Here ', {
+      preferences: { language: 'en', autoSave: false, imageInsertAction: 'compact' }
+    })
+    const server = createServer((_req, res) => res.writeHead(403).end())
+    try {
+      await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+      const url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/denied.png'
+      if (mode === 'source') await enterSourceMode(page, app)
+      const target = page.locator(mode === 'source' ? '.CodeMirror' : '.mu-paragraph-content').first()
+      const images = page.locator(mode === 'source' ? '.embedded-image-chip' : '.mu-embedded-image')
+      await target.click()
+      await page.keyboard.press('End')
+      for (const remote of [true, false]) {
+        await target.evaluate((node, { png, url, remote }) => {
+          const data = new DataTransfer()
+          const file = new File([Uint8Array.from(atob(png), c => c.charCodeAt(0))], 'clipboard.png', { type: 'image/png' })
+          data.items.add(file)
+          const read = FileReader.prototype.readAsDataURL
+          if (remote) data.setData('text/html', '<img src="' + url + '">')
+          else {
+            FileReader.prototype.readAsDataURL = function(blob) {
+              if (blob instanceof File && blob.name === file.name) throw new DOMException('Clipboard busy', 'NotReadableError')
+              read.call(this, blob)
+            }
+          }
+          try {
+            const input = node.querySelector('.cm-content') ?? node
+            input.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data }))
+          } finally {
+            FileReader.prototype.readAsDataURL = read
+          }
+        }, { png, url, remote })
+        await expect(images).toHaveCount(remote ? 1 : 2)
+      }
+      await expect(page.locator('.mt-notification.mt-error')).toHaveCount(0)
+      await clickMenuById(app, 'fileSaveMenuItem')
+      const saved = await savedCompactMarkdown(filePath, 2)
+      expect(saved.split(src)).toHaveLength(3)
+      expect(saved).not.toContain(url)
+    } finally {
+      server.close()
+      server.closeAllConnections()
+      await app.close()
+    }
+  })
+
   test(`embeds both images from an HTML clipboard document in ${mode}`, async() => {
-    const { app, page, filePath } = await launchWithMarkdown('Here ', { preferences: { imageInsertAction: 'embed' } })
+    const { app, page, filePath } = await launchWithMarkdown('Here ', { preferences: { imageInsertAction: 'compact' } })
     try {
       writeFileSync(join(dirname(filePath), 'square.png'), Buffer.from(png, 'base64'))
       if (mode === 'source') await enterSourceMode(page, app)
@@ -557,8 +786,9 @@ for (const mode of ['wysiwyg', 'source']) {
       await pasteDocument(target, '<p>First <img src="square.png" alt="first"></p><p>Second <img src="square.png" alt="second"></p>', 'text/html')
       await expect(page.locator(mode === 'source' ? '.embedded-image-chip' : '.mu-embedded-image')).toHaveCount(2)
       await clickMenuById(app, 'fileSaveMenuItem')
-      await expect.poll(() => readFileSync(filePath, 'utf8').split(src).length).toBe(3)
-      expect(readFileSync(filePath, 'utf8')).toContain('Second')
+      const saved = await savedCompactMarkdown(filePath, 2)
+      expect(saved.split(src)).toHaveLength(3)
+      expect(saved).toContain('Second')
     } finally { await app.close() }
   })
 
@@ -649,7 +879,10 @@ test('downloads a remote image with default preferences and converts it to a rel
     await expect(atom.locator('img')).toHaveAttribute('src', src)
     await atom.click()
     const preview = page.locator('.embedded-image-preview')
-    await selectImageAction(app, preview, 'Convert to local image')
+    const dialog = await openImageConversion(app, preview)
+    await dialog.getByRole('radio', { name: 'Local relative paths' }).check()
+    await dialog.getByRole('button', { name: 'Convert image' }).click()
+    await expect(dialog).toBeHidden()
     await expect(preview).toBeHidden()
     await expect(atom).toHaveCount(0)
     await clickMenuById(app, 'fileSaveMenuItem')
@@ -756,7 +989,7 @@ test('existing embedded images stay compact in references, literal code and HTML
 for (const mode of ['wysiwyg', 'source']) {
   test(`embeds a pasted image document in ${mode} while a web image is downloading`, async() => {
     const { app, page, filePath } = await launchWithMarkdown('Keep ![existing](local%20pic.png)\n\nPaste here ', {
-      preferences: { imageInsertAction: 'embed', language: 'en' }
+      preferences: { imageInsertAction: 'compact', language: 'en' }
     })
     let release!: () => void
     const pending = new Promise<void>(resolve => { release = resolve })
@@ -788,8 +1021,8 @@ for (const mode of ['wysiwyg', 'source']) {
       await expect(progress).toContainText('Kept original links for 1 of 4 images')
       if (mode === 'source') await expect(page.locator('.CodeMirror .embedded-image-chip')).toHaveCount(3)
       await clickMenuById(app, 'fileSaveMenuItem')
-      await expect.poll(() => readFileSync(filePath, 'utf8')).toContain(`![one](${src} "Caption")`)
-      const saved = readFileSync(filePath, 'utf8')
+      const saved = await savedCompactMarkdown(filePath, 3)
+      expect(saved).toContain(`![one](${src} "Caption")`)
       expect(saved).toContain(`<img width="12" alt='two' src="${src}">`)
       expect(saved).toContain(`![again](${src})`)
       expect(saved).toContain(`![failed](${base}/missing)`)

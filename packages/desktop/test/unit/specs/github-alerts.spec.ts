@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
+import { preferenceDefaults } from 'main_renderer/preferences/preferenceFile'
 import { getPandocReader, type PandocReaderExtensions } from 'main_renderer/utils/pandoc'
 
 import defaultPreferences from '../../../static/preference.json'
 import schema from '@shared/preferences/schema.json'
 
 describe('GitHub Alerts application integration', () => {
-  it('keeps the migration allowlist and schema defaults consistent', () => {
-    expect(defaultPreferences.githubAlerts).toBe(false)
-    expect(schema.githubAlerts.default).toBe(false)
+  it('enables GitHub Alerts in the desktop preference defaults', () => {
+    expect(defaultPreferences.githubAlerts).toBe(true)
+    expect(schema.githubAlerts.default).toBe(true)
+    expect(preferenceDefaults().githubAlerts).toBe(true)
   })
   it.each([false, true])(
     'sets native reader flags for githubAlerts=%s, including the markdown fallback',

@@ -1,10 +1,9 @@
 import type { MarkedExtension, Tokens } from 'marked';
 import type { ListDelimiter, ListStyle } from '../../listMarker';
 import type { ListToken } from '../types';
-import { Lexer } from 'marked';
 import { toListDelimiter } from '../../listMarker';
 import compactNestedLists from '../compactNestedLists';
-import fancyListsExtension, { endListItemsAtFancyMarkers } from './fancyLists';
+import fancyListsExtension from './fancyLists';
 
 type TCounterStyle = Exclude<ListStyle, 'default'>;
 
@@ -42,15 +41,5 @@ export default function fancyListsHtmlExtension(): MarkedExtension {
     return {
         ...fancyListsExtension(),
         ...compactNestedLists(orderedListAttributes),
-        hooks: {
-            provideLexer() {
-                return (src, options) => {
-                    const lexer = new Lexer(options);
-                    endListItemsAtFancyMarkers(lexer);
-
-                    return lexer.lex(src);
-                };
-            },
-        },
     };
 }

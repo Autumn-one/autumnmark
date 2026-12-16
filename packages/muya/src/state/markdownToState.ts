@@ -1,5 +1,5 @@
 import type { ISizedDiagramCodeToken, ISizedDrawingParagraphToken } from '../utils/marked/extensions/drawingLayout';
-import type { ISizedTableCell } from '../utils/marked/extensions/tableLayout';
+import type { ILayoutTable, ISizedTableCell } from '../utils/marked/extensions/tableLayout';
 import type { ListItemToken, TBlockToken, TLexedToken } from '../utils/marked/types';
 import type {
     IAtxHeadingState,
@@ -532,9 +532,11 @@ export class MarkdownToState {
 
     private _buildTableState(token: Extract<TBlockToken, { type: 'table' }>): ITableState {
         const { header, align, rows } = token;
+        const { merges } = token as ILayoutTable;
         const tableState: ITableState = {
             name: 'table',
             children: [],
+            ...(merges && { merges }),
         };
 
         // Store the cell text as marked emits it (with the table `\|`

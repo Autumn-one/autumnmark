@@ -1,6 +1,7 @@
 export const en = {
     name: 'en',
     resource: {
+        'Table of Contents': 'Table of Contents',
         'Expand all': 'Expand all',
         'Plain text': 'Plain text',
         'Resize code block': 'Resize code block',

@@ -16,8 +16,19 @@ export interface PreferenceDefinition {
 export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
   aiModels: { category: 'ai', label: 'preferences.categories.ai', aliases: ['OpenAI', 'Base URL', 'API Key'] },
   themeSystemPrompt: { category: 'ai', label: 'ai.systemPrompt' },
-  "imageInsertAction": { "category": "images", "label": "preferences.image.defaultBehavior" },
+  imageInsertAction: {
+    category: 'images',
+    label: 'preferences.image.defaultBehavior',
+    notes: 'preferences.image.embedNote',
+    aliases: ['am3']
+  },
   "embedVideos": { "category": "video", "label": "video.embed", "notes": "video.note" },
+  automaticUpdates: {
+    category: 'general',
+    label: 'updates.automatic',
+    notes: 'updates.automaticOn',
+    aliases: ['software update', 'disable updates', '软件更新', '关闭更新', '关闭自动更新', '軟體更新', '關閉更新']
+  },
   "defaultOpenMode": {
     "category": "general",
     "label": "readingMode.defaultMode",

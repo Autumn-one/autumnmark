@@ -2,6 +2,7 @@ import isEqual from 'lodash/isEqual'
 import { markRaw, toRaw } from 'vue'
 import { adjustTrailingNewlines } from '@/util/markdown'
 import { documentVideos, releaseDocumentVideos } from '@/util/videoAttachments'
+import { materializeCompactImages } from '@/util/diskImage'
 import { prepareReading, applyReadOnly } from '../services/documentMode'
 import bus from '../bus'
 import { getUniqueId, deepClone } from '../util'
@@ -86,6 +87,7 @@ interface ExportPayload {
   type: string
   content?: string
   pageOptions?: PageOptions
+  pdfTitle?: string
   bufferedPdf?: BufferedPdfRequest
 }
 
@@ -601,7 +603,7 @@ export const useEditorStore = defineStore('editor', {
 
     UPDATE_LARGE_FILE_PAGE(id: string, page: number): void {
       const file = this.tabs.find(tab => tab.id === id)
-      if (file && usesMarkdownViewport(file)) {
+      if (file && usesMarkdownViewport(file) && file.largeFilePage !== page) {
         file.largeFilePage = page
         scheduleWindowCheckpoint()
       }
@@ -629,12 +631,13 @@ export const useEditorStore = defineStore('editor', {
     UPDATE_BUFFERED_DOCUMENT_VIEW(id: string, markdown: string | undefined, partial: boolean, sizeBytes: number): void {
       const file = this.tabs.find(tab => tab.id === id)
       if (!file || !usesMarkdownViewport(file)) return
+      const unchanged = file.bufferedDocumentComplete && file.markdown === markdown
       file.bufferedDocumentComplete = markdown !== undefined
       file.bufferedViewportPartial = partial
       if (file.bufferedMemory) return
       file.largeFileSizeBytes = sizeBytes
       file.markdown = markdown ?? ''
-      if (markdown !== undefined) file.wordCount = documentVideos(id).wordCount(markdown)
+      if (!unchanged && markdown !== undefined) file.wordCount = documentVideos(id).wordCount(markdown)
     },
 
     FILE_SAVE({ waitForResult = false } = {}): Promise<SaveDocumentResult> | void {
@@ -1431,7 +1434,7 @@ export const useEditorStore = defineStore('editor', {
       )
     },
 
-    EXPORT({ type, content, pageOptions, bufferedPdf }: ExportPayload): void {
+    EXPORT({ type, content, pageOptions, pdfTitle, bufferedPdf }: ExportPayload): void {
       if (this.currentFile === null) return
 
       const { filename, pathname } = this.currentFile
@@ -1442,6 +1445,7 @@ export const useEditorStore = defineStore('editor', {
         filename,
         pathname,
         pageOptions: pageOptions ?? {},
+        ...(pdfTitle !== undefined ? { pdfTitle } : {}),
         bufferedPdf
       })
     },
@@ -1466,6 +1470,15 @@ export const useEditorStore = defineStore('editor', {
         } catch (error) {
           if (this.currentFile === file)
             void notice.notify({ title: t('editor.export.error'), message: String(error), type: 'error' })
+          return
+        }
+      }
+      if (markdown.includes(';am-compact=')) {
+        try {
+          markdown = await materializeCompactImages(markdown)
+          if (this.currentFile !== file || file.largeFileEdits !== largeFileEdits) return
+        } catch (error) {
+          void notice.notify({ title: t('editor.export.error'), message: String(error), type: 'error' })
           return
         }
       }
