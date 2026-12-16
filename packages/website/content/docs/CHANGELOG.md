@@ -1,3 +1,10 @@
+## AutumnMark 0.30.22
+
+- Export Markdown documents as PowerPoint presentations (**File → Export → Export as PPTX** or the command palette). Configure the presentation title, slide aspect ratio (16:9, 16:10, or 4:3), heading split level (H1, H1 + H2, or H1–H3), slide numbers, optional Front Matter cover slide, and four built-in themes (Clean Light, Modern Dark, Academic, and Ocean Blue).
+- Align individual or multi-selected table cells left, center, right, or reset them to **Follow Column Alignment** from the table selection toolbar, inline format toolbar, or context menu. Per-cell alignments are preserved when saving Markdown and exporting.
+- Apply font family, font size, and text color from the top formatting toolbar to inline code in visual mode, with matching styles in the editor and exports.
+- Show release highlights directly in the update dialog under the **What’s New** tab with a link to the full changelog, switching cleanly with **Featured** content when available, and publish bilingual (Chinese and English) release notes on GitHub Releases.
+
 ## AutumnMark 0.30.21
 
 - Keep reading and saving large Markdown and text files when a sync tool changes their timestamps without changing the content.
