@@ -29,6 +29,7 @@ import {
 } from '@shared/bufferedEdit'
 import { writeFileChunks } from './index'
 import { writePreservingHardlinks } from './hardlinkWrite'
+import type { BytePatch, CompactTextSave } from './compactTextSave'
 import { MarkdownContextIndex } from '@shared/markdownContextIndex'
 import { guessEncoding } from './encoding'
 import { expandBufferedVideos } from './diskVideo'
@@ -47,6 +48,8 @@ export type LargeFileSource = {
 /** Ranges use editor byte offsets. diskEnd resumes the physical file just after the embedded payload. */
 export interface PagedMedia {
   size: number
+  /** Every original destination can be copied verbatim, including its quoting. */
+  compactOnly?: boolean
   ranges: Array<{ start: number; end: number; diskEnd: number; marker: Buffer }>
 }
 
@@ -512,7 +515,7 @@ function readBufferedDraft(serialized: string): LargeFileDraft {
   return draft
 }
 
-function parseDraft(source: LargeFileSource, serialized: string): LargeFileDraft['pages'] {
+export function parseDraft(source: LargeFileSource, serialized: string): LargeFileDraft['pages'] {
   if (!serialized) return []
   const draft = readBufferedDraft(serialized)
   if (draft.version !== source.baseline.fileVersion || !Array.isArray(draft.pages))
@@ -543,13 +546,21 @@ const searchSnapshots = new Map<BufferedMarkdownSyntax, { edits: string; value: 
 let searchSnapshotBytes = 0
 
 export class BufferedMarkdownSyntax {
-  private readonly _index = new MarkdownContextIndex()
   private _draft = new Map<number, MarkdownEdit>()
   private _edits = ''
   private readonly _lifetime = new AbortController()
   private _scan: Promise<void> = Promise.resolve()
 
-  constructor(private readonly _source: LargeFileSource) {}
+  constructor(private readonly _source: LargeFileSource, private readonly _index = new MarkdownContextIndex()) {}
+
+  /** The old scanner must relinquish the index before a request can read the new file. */
+  afterSave(source: LargeFileSource, firstChangedPage: number): BufferedMarkdownSyntax {
+    this.dispose()
+    let first = firstChangedPage
+    for (const page of this._draft.keys()) first = Math.min(first, page)
+    this._index.invalidateFrom(first)
+    return new BufferedMarkdownSyntax(source, this._index)
+  }
 
   matches(source: LargeFileSource): boolean {
     return this._source.pathname === source.pathname && this._source.baseline.fileVersion === source.baseline.fileVersion &&
@@ -756,11 +767,23 @@ export async function readArchivedBuffer(source: LargeFileSource, archive: strin
   return { ...source, media: undefined, pathname, baseline: { ...baseline, fileVersion: source.baseline.fileVersion, diskVersion: baseline.fileVersion } }
 }
 
-// At most one prior block is still being written when the consumer requests another.
 async function* patchedBlocks(
   file: FileHandle, source: LargeFileSource, edits: LargeFileDraft['pages'],
   record?: (index: number, startByte: number, original: Buffer, encoded: Buffer) => void
 ) {
+  async function* pages() {
+    for (const [index, edit] of edits) {
+      const { startByte, endByte, bytes } = await readPageBytes(file, source, index)
+      const encoded = encodePage(applyPageEdit(source, bytes, edit), source)
+      record?.(index, startByte, bytes, encoded)
+      yield { startByte, endByte, encoded }
+    }
+  }
+  yield* spliceBlocks(file, source, pages())
+}
+
+// At most one prior block is still being written when the consumer requests another.
+async function* spliceBlocks(file: FileHandle, source: LargeFileSource, patches: AsyncIterable<BytePatch> | BytePatch[]) {
   const blockSize = Math.min(2 * ioChunkBytes, sourceSize(source))
   const buffers: Buffer[] = []
   let next = 0
@@ -775,11 +798,8 @@ async function* patchedBlocks(
       position += size
     }
   }
-  for (const [index, edit] of edits) {
-    const { startByte, endByte, bytes } = await readPageBytes(file, source, index)
-    const encoded = encodePage(applyPageEdit(source, bytes, edit), source)
+  for await (const { startByte, endByte, encoded } of patches) {
     yield* unchanged(startByte)
-    record?.(index, startByte, bytes, encoded)
     if (encoded.length) yield encoded
     position = endByte
   }
@@ -1063,6 +1083,45 @@ export async function writeLargeFile(
     }
   }
 
+  const minimumBytes = lineEnding ? 0 :
+    Math.max(0, sourceSize(source) - edits.length * (LARGE_FILE_PAGE_BYTES + 2 * lookahead))
+  const input = source.media || checkVideos
+    ? expandBufferedVideos(chunks(), source.encoding ?? 'utf8', () => { expandedVideos = true })
+    : chunks()
+  const baseline = await commitLargeFile(source, destination, input, minimumBytes, verifyTarget)
+  const savedCount = pageCount({ ...source, media: undefined, baseline })
+  if (!lineEnding && savedCount !== count)
+    firstReflowedPage = Math.min(firstReflowedPage ?? Infinity, Math.min(count, savedCount) - 1)
+  const projection = canProject && !expandedVideos
+    ? { previousVersion: source.baseline.fileVersion, savedDraft: serialized, pageShifts, firstReflowedPage, lineEnding }
+    : undefined
+  return { baseline, projection, expandedVideos }
+}
+
+export async function writeCompactText({ source, media, patches, projection }: CompactTextSave) {
+  const physical = { ...source, media: undefined }
+  async function* chunks() {
+    const file = await openSource(physical)
+    try {
+      yield* spliceBlocks(file, physical, patches)
+      await verify(file, physical)
+    } finally {
+      await file.close()
+    }
+  }
+  const size = source.baseline.sizeBytes + (media.size - sourceSize(source))
+  const baseline = await commitLargeFile(physical, source.pathname, chunks(), size)
+  if (baseline.sizeBytes !== size) throw new Error('The file changed on disk during save.')
+  const count = pageCount(source)
+  const savedCount = pageCount({ ...source, media, baseline })
+  if (savedCount !== count)
+    projection.firstReflowedPage = Math.min(projection.firstReflowedPage, Math.min(count, savedCount) - 1)
+  return { baseline, projection, media }
+}
+
+async function commitLargeFile(
+  source: LargeFileSource, destination: string, input: AsyncIterable<Buffer>, minimumBytes: number, verifyTarget?: () => Promise<void>
+) {
   const canonical = await realpath(destination).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== 'ENOENT') throw error
     return path.resolve(destination)
@@ -1072,13 +1131,8 @@ export async function writeLargeFile(
   writing.add(key)
   try {
     const digest = createHash('sha256')
-    const minimumBytes = lineEnding ? 0 :
-      Math.max(0, sourceSize(source) - edits.length * (LARGE_FILE_PAGE_BYTES + 2 * lookahead))
     await writePreservingHardlinks(destination, async target => {
       const reserveBytes = target === destination ? 0 : (await stat(destination)).size
-      const input = source.media || checkVideos
-        ? expandBufferedVideos(chunks(), source.encoding ?? 'utf8', () => { expandedVideos = true })
-        : chunks()
       await writeFileChunks(target, input, async() => {
         await verifyTarget?.()
         const matches = await matchesLargeFileBaseline(source.pathname, source.baseline)
@@ -1087,14 +1141,7 @@ export async function writeLargeFile(
       }, undefined, { minimumBytes, reserveBytes, digest })
     })
     const info = await stat(destination, { bigint: true })
-    const baseline = savedFileBaseline(info, digest.digest('hex'))
-    const savedCount = pageCount({ ...source, media: undefined, baseline })
-    if (!lineEnding && savedCount !== count)
-      firstReflowedPage = Math.min(firstReflowedPage ?? Infinity, Math.min(count, savedCount) - 1)
-    const projection = canProject && !expandedVideos
-      ? { previousVersion: source.baseline.fileVersion, savedDraft: serialized, pageShifts, firstReflowedPage, lineEnding }
-      : undefined
-    return { baseline, projection, expandedVideos }
+    return savedFileBaseline(info, digest.digest('hex'))
   } finally {
     writing.delete(key)
   }

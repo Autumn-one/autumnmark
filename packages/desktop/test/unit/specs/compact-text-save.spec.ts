@@ -1,0 +1,190 @@
+// @vitest-environment node
+import { createHash } from 'node:crypto'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { diskImageReferences } from '@shared/diskImage'
+import { LARGE_FILE_PAGE_BYTES, type LargeFileDraft } from '@shared/largeFile'
+import { MarkdownContextIndex } from '@shared/markdownContextIndex'
+import { encodeCompactImage } from 'main_renderer/filesystem/compactImage/codec'
+import { prepareCompactTextSave } from 'main_renderer/filesystem/compactTextSave'
+import {
+  BufferedMarkdownSyntax, bufferedFileIdentity, probeLargeMarkdown, readLargeFilePage, streamBufferedMarkdown,
+  writeCompactText, type LargeFileSource, type PagedMedia
+} from 'main_renderer/filesystem/largeFile'
+import { loadProjectedMarkdownFile } from 'main_renderer/filesystem/markdown'
+
+let root: string
+let pathname: string
+vi.mock('electron', () => ({ app: { getPath: () => root } }))
+vi.mock('ced', () => ({ default: () => 'UTF-8' }))
+
+const compact = encodeCompactImage(Buffer.from('sample'), 'image/png')
+const image = '![picture](' + compact + ')'
+const columns = LARGE_FILE_PAGE_BYTES / 2
+
+beforeEach(async() => {
+  root = await mkdtemp(join(tmpdir(), 'compact-text-'))
+  pathname = join(root, 'note.md')
+})
+
+afterEach(async() => {
+  vi.restoreAllMocks()
+  await rm(root, { recursive: true, force: true })
+})
+
+async function openNote(text: string, bom = true, encoding: 'utf16le' | 'utf8' = 'utf16le'): Promise<LargeFileSource & { media: PagedMedia }> {
+  await writeFile(pathname, (bom ? '\uFEFF' : '') + text, encoding)
+  const file = await probeLargeMarkdown(pathname, true)
+  if (!file) throw new Error('Missing note')
+  let media: PagedMedia | undefined
+  await loadProjectedMarkdownFile(pathname, file, 'lf', true, 0, false, true, {
+    force: true, accept: index => { media = index }
+  })
+  if (!media) throw new Error('Expected a paged media document')
+  return { pathname, ...file, media }
+}
+
+function draft(source: LargeFileSource, pages: LargeFileDraft['pages']) {
+  return JSON.stringify({ version: source.baseline.fileVersion, pages })
+}
+
+async function visibleText(source: LargeFileSource) {
+  let text = ''
+  for await (const page of streamBufferedMarkdown(source, '')) text += page
+  return text
+}
+
+describe('text edits in paged compact documents', () => {
+  it('keeps physical and editor offsets distinct through growth, shrinkage and a second save', async() => {
+    const line = 'Ordinary paragraph.\r\n\r\n'
+    let text = 'Title\r\n\r\n' + image + '\r\n\r\n' + line.repeat(2000) + 'Middle 😀\r\n\r\n' + image + '\r\n\r\nTail'
+    let source = await openNote(text)
+    for (const replacement of ['改动😀', 'X']) {
+      const first = await readLargeFilePage(source, 0)
+      const second = await readLargeFilePage(source, 1)
+      const offset = second.text.indexOf('Middle')
+      expect(offset).toBeGreaterThan(0)
+      const edits = draft(source, [
+        [1, { start: offset, end: offset + 6, text: 'Middle' + replacement }],
+        [0, { start: 0, end: first.text.indexOf('\r'), text: replacement }]
+      ])
+      const plan = await prepareCompactTextSave(source, edits)
+      if (!plan) throw new Error('Expected a direct text save')
+      const previous = source.media.ranges.map(range => range.diskEnd)
+      const saved = await writeCompactText(plan)
+      expect(source.media.ranges.map(range => range.diskEnd)).toEqual(previous)
+      text = replacement + text.slice(text.indexOf('\r')).replace('Middle', 'Middle' + replacement)
+      const expected = Buffer.from('\uFEFF' + text, 'utf16le')
+      expect((await readFile(pathname)).equals(expected)).toBe(true)
+      expect(saved.baseline.savedContent?.sha256).toBe(createHash('sha256').update(expected).digest('hex'))
+      expect((await bufferedFileIdentity(pathname, true)).diskVersion).toBe(saved.baseline.fileVersion)
+      expect(saved.projection.savedDraft).toBe(edits)
+      expect(saved.projection.pageShifts).toEqual([
+        [0, 2 * (replacement.length - first.text.indexOf('\r'))], [1, 2 * replacement.length]
+      ])
+      source = { ...source, baseline: saved.baseline, media: saved.media }
+      expect((await visibleText(source)).replace(diskImageReferences(), compact)).toBe(text)
+    }
+  })
+
+  it('preserves a marker crossing the page cut, including when the page count changes', async() => {
+    const prefix = 'Header\n\n' + 'x'.repeat(columns - 58) + '\n\n'
+    const text = prefix + image + ' after the picture'.repeat(160) + '\n\nTail'
+    const source = await openNote(text)
+    const marker = source.media.ranges[0]
+    expect(marker.start).toBeLessThan(LARGE_FILE_PAGE_BYTES)
+    expect(marker.end).toBeGreaterThan(LARGE_FILE_PAGE_BYTES)
+    expect((await readLargeFilePage(source, 0)).text).not.toContain('~ami-')
+    expect((await readLargeFilePage(source, 1)).text).toContain('~ami-')
+    const grow = 'y'.repeat(columns)
+    const edits = draft(source, [[0, { start: 1, end: 1, text: grow }]])
+    const plan = await prepareCompactTextSave(source, edits)
+    if (!plan) throw new Error('Expected a direct text save')
+    const saved = await writeCompactText(plan)
+    const next = { ...source, baseline: saved.baseline, media: saved.media }
+    expect(saved.projection.firstReflowedPage).toBe(0)
+    expect(saved.media.ranges[0].diskEnd).toBe(marker.diskEnd + LARGE_FILE_PAGE_BYTES)
+    expect((await visibleText(next)).replace(diskImageReferences(), compact)).toBe('H' + grow + text.slice(1))
+  })
+
+  it('retains only the unaffected syntax prefix and cancels the old scanner', async() => {
+    const text = image + '\n\n' + ('Plain text for an ordinary paragraph.\n\n').repeat(40000)
+    const source = await openNote(text)
+    const syntax = new BufferedMarkdownSyntax(source)
+    await syntax.context(36, 36, [])
+    const page = await readLargeFilePage(source, 36)
+    const start = page.text.indexOf('ordinary')
+    const plan = await prepareCompactTextSave(source, draft(source, [[36, { start, end: start, text: 'new ' }]]))
+    if (!plan) throw new Error('Expected a direct text save')
+    const saved = await writeCompactText(plan)
+    const updated = { ...source, baseline: saved.baseline, media: saved.media }
+    const next = syntax.afterSave(updated, saved.projection.firstReflowedPage)
+    await expect(syntax.context(36, 36, [])).rejects.toThrow()
+    const add = vi.spyOn(MarkdownContextIndex.prototype, 'addPage')
+    const context = await next.context(36, 36, [])
+    expect(add.mock.calls.length).toBeLessThan(16)
+    expect(context).toEqual(await new BufferedMarkdownSyntax(updated).context(36, 36, []))
+  })
+
+  it('invalidates an earlier unsaved syntax change when the next edit is much later', async() => {
+    const source = await openNote(image + '\n\n' + 'Ordinary text.\n\n'.repeat(46000))
+    const syntax = new BufferedMarkdownSyntax(source)
+    const old = draft(source, [[0, { start: 0, end: 0, text: '\x60\x60\x60ts\n' }]])
+    expect((await syntax.context(17, 17, [], old)).openingFence).toBe('\x60\x60\x60ts')
+    const page = await readLargeFilePage(source, 20)
+    const start = page.text.indexOf('text')
+    const plan = await prepareCompactTextSave(source, draft(source, [[20, { start, end: start, text: 'new ' }]]))
+    if (!plan) throw new Error('Expected a direct text save')
+    const saved = await writeCompactText(plan)
+    const next = syntax.afterSave({ ...source, baseline: saved.baseline, media: saved.media }, saved.projection.firstReflowedPage)
+    expect((await next.context(17, 17, [])).openingFence).toBeNull()
+  })
+
+  it('rejects a stale plan without overwriting an external change', async() => {
+    const source = await openNote('Title\n\n' + image)
+    const plan = await prepareCompactTextSave(source, draft(source, [[0, { start: 2, end: 3, text: 'new' }]]))
+    if (!plan) throw new Error('Expected a direct text save')
+    await writeFile(pathname, 'External')
+    await expect(writeCompactText(plan)).rejects.toThrow(/changed on disk/)
+    expect(await readFile(pathname, 'utf8')).toBe('External')
+  })
+
+  it.each([
+    ['mixed', image + '\n\n![small](data:image/png;base64,YQ==)', true, 'utf16le'],
+    ['unquoted', '<div><img src=' + compact + '></div>', true, 'utf16le'],
+    ['unresolved cache reference', image + '\n\n~amv-', true, 'utf16le'],
+    ['without BOM', image, false, 'utf16le'],
+    ['UTF-8', image, true, 'utf8']
+  ] as const)('uses the full writer for %s media', async(_, body, bom, encoding) => {
+    const source = await openNote('Title\n\n' + body, bom, encoding)
+    expect(await prepareCompactTextSave(source, draft(source, [[0, { start: 1, end: 1, text: 'x' }]]))).toBeUndefined()
+  })
+
+  it.each([
+    ['Code', '\x60\x60\x60'], ['HTML', '<!--'], ['Link', '['], ['am3', ':'], ['data:ima', 'ge/'],
+    ['data:vid', 'eo/'], ['Private', '~ami-'], ['Video', '~amv-'], ['Break', '\n'], ['Indent', '\n    ']
+  ])('declines changes to media syntax or boundaries after %s', async(prefix, change) => {
+    const source = await openNote(prefix + '\n\n' + image)
+    const edit = { start: prefix.length, end: prefix.length, text: change }
+    expect(await prepareCompactTextSave(source, draft(source, [[0, edit]]))).toBeUndefined()
+  })
+
+  it('declines edits in a marker, an adjacent image paragraph or a split surrogate', async() => {
+    const source = await openNote('Title 😀\n\nCaption\n' + image)
+    const visible = await visibleText(source)
+    for (const start of [visible.indexOf('😀') + 1, visible.indexOf('Caption'), visible.indexOf('~ami-') + 6]) {
+      const edits = draft(source, [[0, { start, end: start, text: 'x' }]])
+      expect(await prepareCompactTextSave(source, edits)).toBeUndefined()
+    }
+  })
+
+  it('detects a token completed by an edit on the other side of a page cut', async() => {
+    const text = 'a'.repeat(columns - 3) + 'am3' + 'b'.repeat(2000) + '\n\n' + image
+    const source = await openNote(text)
+    expect((await readLargeFilePage(source, 0)).text.endsWith('am3')).toBe(true)
+    const edits = draft(source, [[1, { start: 0, end: 0, text: ':' }]])
+    expect(await prepareCompactTextSave(source, edits)).toBeUndefined()
+  })
+})
