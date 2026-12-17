@@ -193,12 +193,12 @@ ipcMain.on('app-quit-canceled', () => {
   publish(readyState(state.version))
 })
 
-const installReadyUpdate = async(version: string, dmg?: PortableRelease): Promise<void> => {
+const installReadyUpdate = async(version: string, release: PortableRelease | null | undefined): Promise<void> => {
   publish({ phase: 'installing', version }, false)
-  if (dmg) {
+  if (isMacDmgUpdatable()) {
     try {
-      if (!portableDownload) throw new PortableArchiveInvalidError('Missing disk image')
-      await openMacUpdate(portableDownload, dmg)
+      if (!portableDownload || !release) throw new PortableArchiveInvalidError('Missing disk image')
+      await openMacUpdate(portableDownload, release)
       publish(readyState(version), false)
     } catch (error) {
       if (error instanceof PortableArchiveInvalidError) {
@@ -297,7 +297,7 @@ const runCheck = async(getWindow: GetWindow, options: CheckOptions = {}): Promis
     if (readyVersion === version) {
       // Consent covers only the version shown before the final check.
       if (check.installVersion === version) {
-        await installReadyUpdate(version, dmg ? release : undefined)
+        await installReadyUpdate(version, release)
       } else {
         loadReleaseNotes(version, updaterReleaseNotes)
         if (state.phase === 'checking' || (state.phase === 'error' && state.stage === 'check')) {

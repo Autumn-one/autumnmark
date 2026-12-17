@@ -43,6 +43,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  update-code:
+    name: Check updater code and types
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24.14.1'
+      - run: pnpm check
+
   mac-updates:
     name: Verify macOS update and document handling
     if: github.event_name == 'push'
@@ -54,8 +67,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           node-version: '24.14.1'
-          build-ced: 'true'
-      - run: pnpm check
+          desktop-only: 'true'
       - name: Run updater and filesystem regressions
         run: |
           pnpm -C packages/desktop exec vitest run \
