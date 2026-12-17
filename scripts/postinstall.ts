@@ -151,9 +151,56 @@ if (!fs.existsSync(electronInstall)) {
 console.log('Applying patches...')
 run(`"${patchPackageBin}"`, { cwd: desktopRoot })
 
-// ── 4. Rebuild native modules for Electron ABI ──────────────────────────────
-console.log('Rebuilding native modules for Electron...')
-run(`"${electronRebuildBin}" -f`, { cwd: desktopRoot })
+// ── 4. Rebuild native modules for Electron ABI (with optional CI cache) ──────
+const cachedNativeModules = [
+  { pkg: 'ced', binary: 'ced.node' },
+  { pkg: 'keytar', binary: 'keytar.node' },
+  { pkg: 'native-keymap', binary: 'keymapping.node' }
+]
+const nativeCacheDir = process.env.NATIVE_MODULE_CACHE_DIR
+  ? path.resolve(repoRoot, process.env.NATIVE_MODULE_CACHE_DIR)
+  : ''
+
+function nativeBinaryPath(pkg, binary) {
+  const pkgJson = require.resolve(`${pkg}/package.json`, { paths: [desktopRoot] })
+  return path.join(path.dirname(pkgJson), 'build', 'Release', binary)
+}
+
+function hasCachedNativeModules() {
+  if (!nativeCacheDir || process.env.SKIP_ELECTRON_REBUILD !== '1') return false
+  for (const { binary } of cachedNativeModules) {
+    if (!fs.existsSync(path.join(nativeCacheDir, binary))) return false
+  }
+  return true
+}
+
+function restoreCachedNativeModules() {
+  for (const { pkg, binary } of cachedNativeModules) {
+    const dest = nativeBinaryPath(pkg, binary)
+    fs.mkdirSync(path.dirname(dest), { recursive: true })
+    fs.copyFileSync(path.join(nativeCacheDir, binary), dest)
+  }
+}
+
+function saveCachedNativeModules() {
+  if (!nativeCacheDir) return
+  fs.mkdirSync(nativeCacheDir, { recursive: true })
+  for (const { pkg, binary } of cachedNativeModules) {
+    const src = nativeBinaryPath(pkg, binary)
+    if (fs.existsSync(src)) {
+      fs.copyFileSync(src, path.join(nativeCacheDir, binary))
+    }
+  }
+}
+
+if (hasCachedNativeModules()) {
+  restoreCachedNativeModules()
+  console.log(`Restored compiled native modules from ${nativeCacheDir}; skipping electron-rebuild.`)
+} else {
+  console.log('Rebuilding native modules for Electron...')
+  run(`"${electronRebuildBin}" -f`, { cwd: desktopRoot })
+  saveCachedNativeModules()
+}
 
 // ── 5. Generate minified locale files ───────────────────────────────────────
 console.log('Minifying locales...')

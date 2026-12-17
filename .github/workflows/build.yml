@@ -1,6 +1,7 @@
 name: PR Build
 
 on:
+  workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened]
     # Skip installer builds for Muya-only PRs; dedicated workflows check the engine.
@@ -13,6 +14,8 @@ concurrency:
 
 jobs:
   run-on-pr-head:
+    # Release and hotfix branches build all three platforms on tag push via release.yml.
+    if: ${{ github.event_name == 'workflow_dispatch' || (!startsWith(github.head_ref, 'release/') && !startsWith(github.head_ref, 'hotfix/')) }}
     permissions:
       pull-requests: read
       actions: read
@@ -43,33 +46,55 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y icnsutils graphicsmagick xz-utils libx11-dev libxkbfile-dev gnome-keyring libsecret-1-dev libfontconfig-dev rpm
 
       - uses: ./.github/actions/setup
+        with:
+          desktop-only: 'true'
+
+      - name: Cache Electron binary
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ~/.cache/electron
+            ~/Library/Caches/electron
+            ~/AppData/Local/electron/Cache
+          key: electron-${{ matrix.name }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            electron-${{ matrix.name }}-
+
+      - name: Cache compiled native modules
+        id: native-cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: .cache/native-modules
+          key: native-modules-v1-${{ matrix.os }}-${{ matrix.name }}-${{ hashFiles('pnpm-lock.yaml', 'packages/desktop/patches/**') }}
 
       # Must be set before postinstall runs electron-rebuild
       - name: Set C++20 for MacOS
-        if: matrix.platform == 'macos'
+        if: matrix.platform == 'macos' && steps.native-cache.outputs.cache-hit != 'true'
         run: |
           echo "CXXFLAGS=-std=gnu++20 -stdlib=libc++" >> $GITHUB_ENV
 
-      # Run the full postinstall: Electron binary download, patch-package,
-      # electron-rebuild, and minify-locales.
+      # Run postinstall: restore/download Electron, patch-package, restore or
+      # rebuild native modules, minify locales, and emit Muya typings.
       - name: Run postinstall
         run: pnpm tsx scripts/postinstall.ts
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           npm_config_user_agent: 'pnpm'
           USE_ELECTRON_CLANG: ${{ matrix.platform == 'linux' && '0' || '' }}
+          NATIVE_MODULE_CACHE_DIR: .cache/native-modules
+          SKIP_ELECTRON_REBUILD: ${{ steps.native-cache.outputs.cache-hit == 'true' && '1' || '' }}
 
       - name: build-linux
         if: matrix.platform == 'linux'
-        run: pnpm run build:linux:${{ matrix.arch }}
+        run: pnpm -C packages/desktop run package:linux:${{ matrix.arch }}
 
       - name: build-mac
         if: matrix.platform == 'macos'
-        run: pnpm run build:mac:${{ matrix.arch }}
+        run: pnpm -C packages/desktop run package:mac:${{ matrix.arch }}
 
       - name: build-win
         if: matrix.platform == 'windows'
-        run: pnpm run build:win:${{ matrix.arch }}
+        run: pnpm -C packages/desktop run package:win:${{ matrix.arch }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
@@ -91,7 +116,7 @@ jobs:
   comment-on-pr:
     name: Comment artifact links on PR
     needs: run-on-pr-head
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write

@@ -9,9 +9,18 @@ on:
         options: [linux, windows]
         default: linux
       grep:
-        description: Playwright test title pattern (empty runs the full desktop suite)
+        description: Playwright test title pattern (empty runs the selected specs or full suite)
         type: string
         required: false
+      specs:
+        description: Space-separated spec filenames under packages/desktop/test/e2e (optional)
+        type: string
+        required: false
+      shards:
+        description: Parallel shards when running the full suite (1 or 4)
+        type: choice
+        options: ['4', '1']
+        default: '4'
   pull_request:
     types: [opened, synchronize, reopened]
     # This is the desktop electron Playwright suite. packages/muya has its
@@ -24,8 +33,74 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  plan:
+    name: Plan desktop E2E scope
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.select.outputs.mode }}
+      specs: ${{ steps.select.outputs.specs }}
+      shards: ${{ steps.select.outputs.shards }}
+      shard-total: ${{ steps.select.outputs.shard-total }}
+      reason: ${{ steps.select.outputs.reason }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Select desktop E2E specs and sharding
+        id: select
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          INPUT_GREP: ${{ inputs.grep }}
+          INPUT_SPECS: ${{ inputs.specs }}
+          INPUT_SHARDS: ${{ inputs.shards }}
+        run: |
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            if [[ -n "$INPUT_GREP" || -n "$INPUT_SPECS" ]]; then
+              echo "mode=targeted" >> "$GITHUB_OUTPUT"
+              echo "specs=$INPUT_SPECS" >> "$GITHUB_OUTPUT"
+              echo "shards=[1]" >> "$GITHUB_OUTPUT"
+              echo "shard-total=1" >> "$GITHUB_OUTPUT"
+              echo "reason=Manual targeted dispatch" >> "$GITHUB_OUTPUT"
+            elif [[ "$INPUT_SHARDS" == "1" ]]; then
+              echo "mode=full" >> "$GITHUB_OUTPUT"
+              echo "specs=" >> "$GITHUB_OUTPUT"
+              echo "shards=[1]" >> "$GITHUB_OUTPUT"
+              echo "shard-total=1" >> "$GITHUB_OUTPUT"
+              echo "reason=Manual single-shard full run" >> "$GITHUB_OUTPUT"
+            else
+              echo "mode=full" >> "$GITHUB_OUTPUT"
+              echo "specs=" >> "$GITHUB_OUTPUT"
+              echo "shards=[1,2,3,4]" >> "$GITHUB_OUTPUT"
+              echo "shard-total=4" >> "$GITHUB_OUTPUT"
+              echo "reason=Manual 4-shard full run" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
+
+          plan_json=$(node scripts/select-e2e-specs.mjs --base "$BASE_SHA" --head "$HEAD_SHA")
+          echo "E2E plan: $plan_json"
+          node - "$plan_json" >> "$GITHUB_OUTPUT" <<'NODE'
+          const plan = JSON.parse(process.argv[2])
+          console.log(`mode=${plan.mode}`)
+          console.log(`specs=${plan.specs.join(' ')}`)
+          console.log(`shards=${JSON.stringify(plan.shards)}`)
+          console.log(`shard-total=${Math.max(1, plan.shards.length)}`)
+          console.log(`reason=${plan.reason}`)
+          NODE
+
   e2e:
+    name: E2E (${{ needs.plan.outputs.mode }} ${{ matrix.shard }}/${{ needs.plan.outputs.shard-total }})
+    needs: plan
+    if: ${{ needs.plan.outputs.mode != 'skip' }}
     runs-on: ${{ inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -46,14 +121,34 @@ jobs:
         with:
           desktop-only: 'true'
 
-      # Run the full postinstall: Electron binary download, patch-package,
-      # electron-rebuild, and minify-locales.
+      - name: Cache Electron binary
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ~/.cache/electron
+            ~/Library/Caches/electron
+            ~/AppData/Local/electron/Cache
+          key: electron-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            electron-${{ runner.os }}-
+
+      - name: Cache compiled native modules
+        id: native-cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: .cache/native-modules
+          key: native-modules-v1-${{ runner.os }}-e2e-${{ hashFiles('pnpm-lock.yaml', 'packages/desktop/patches/**') }}
+
+      # Run postinstall: restore/download Electron, patch-package, restore or
+      # rebuild native modules, minify locales, and emit Muya typings.
       - name: Run postinstall
         run: pnpm tsx scripts/postinstall.ts
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           npm_config_user_agent: 'pnpm'
-          USE_ELECTRON_CLANG: '0'
+          USE_ELECTRON_CLANG: ${{ runner.os == 'Linux' && '0' || '' }}
+          NATIVE_MODULE_CACHE_DIR: .cache/native-modules
+          SKIP_ELECTRON_REBUILD: ${{ steps.native-cache.outputs.cache-hit == 'true' && '1' || '' }}
 
       - name: Build app
         run: pnpm build
@@ -61,11 +156,34 @@ jobs:
       - name: Run E2E Tests
         shell: bash
         env:
+          TEST_MODE: ${{ needs.plan.outputs.mode }}
+          TEST_SPECS: ${{ needs.plan.outputs.specs }}
           TEST_GREP: ${{ inputs.grep }}
+          SHARD_INDEX: ${{ matrix.shard }}
+          SHARD_TOTAL: ${{ needs.plan.outputs.shard-total }}
         run: |
-          tests=(pnpm test:e2e --grep="${TEST_GREP:-.*}")
-          if [[ "$RUNNER_OS" == Linux ]]; then
-            xvfb-run --auto-servernum "${tests[@]}"
+          cmd=(pnpm -C packages/desktop exec playwright test)
+          if [[ -n "$TEST_SPECS" ]]; then
+            for spec in $TEST_SPECS; do
+              if [[ "$spec" == test/e2e/* ]]; then
+                cmd+=("$spec")
+              else
+                cmd+=("test/e2e/$spec")
+              fi
+            done
           else
-            "${tests[@]}"
+            cmd+=(test/e2e)
+          fi
+
+          if [[ -n "$TEST_GREP" ]]; then
+            cmd+=("--grep=$TEST_GREP")
+          elif [[ "$TEST_MODE" == "full" && "$SHARD_TOTAL" -gt 1 ]]; then
+            cmd+=("--shard=${SHARD_INDEX}/${SHARD_TOTAL}")
+          fi
+
+          echo "Running: ${cmd[*]}"
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run --auto-servernum "${cmd[@]}"
+          else
+            "${cmd[@]}"
           fi
