@@ -180,7 +180,7 @@ describe('table per-cell and multi-cell alignment', () => {
         endCell.domNode!.dispatchEvent(shiftDown);
 
         expect(muya.editor.selection.table.hasSelection).toBe(true);
-        const ctx = muya.editor.selection.table.cellContext(endCell.domNode)!;
+        const ctx = muya.editor.selection.table.cellContext(endCell.domNode!)!;
         expect(ctx.cellCount).toBe(4);
         expect(ctx.align).toBe('mixed');
         expect(ctx.hasOverrides).toBe(false);
@@ -189,7 +189,7 @@ describe('table per-cell and multi-cell alignment', () => {
         muya.flush();
         expect(muya.getMarkdown()).toContain('cell-aligns="r2c1-r3c2:right"');
 
-        const updatedCtx = muya.editor.selection.table.cellContext(endCell.domNode)!;
+        const updatedCtx = muya.editor.selection.table.cellContext(endCell.domNode!)!;
         expect(updatedCtx.align).toBe('right');
         expect(updatedCtx.hasOverrides).toBe(true);
 

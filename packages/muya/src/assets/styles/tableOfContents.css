@@ -12,7 +12,8 @@
     --toc-sky:
         radial-gradient(circle at 75% 30%, #e5b26b 0 0.88em, transparent 0.94em),
         radial-gradient(ellipse 33% 120% at 76% 24%, #f2cf9266, transparent);
-    --toc-ribbon: url('../icons/toc-sprout.svg?inline') center 43% / 1.25em auto no-repeat,
+    --toc-ribbon:
+        url('../icons/toc-sprout.svg?inline') center 43% / 1.25em auto no-repeat,
         linear-gradient(100deg, #163e33, #31614c 65%, #214a3e);
     --toc-heading: georgia, 'Noto Serif SC', 'Songti SC', simsun, serif;
     --toc-inset: clamp(1em, 4cqi, 1.8em);
@@ -28,7 +29,9 @@
     background: var(--toc-paper);
     border: 1px solid var(--toc-rule);
     border-radius: 12px;
-    box-shadow: 0 8px 22px #142d2310, 0 2px 5px #142d2307;
+    box-shadow:
+        0 8px 22px #142d2310,
+        0 2px 5px #142d2307;
     container-type: inline-size;
     margin-block: 1.25em;
     print-color-adjust: exact;
@@ -52,7 +55,8 @@ body.dark .toc-container,
         radial-gradient(circle at 84% 18%, #ffd4ea 0 1px, transparent 1.5px),
         radial-gradient(circle at 91% 10%, #ffecfa 0 0.7px, transparent 1.2px),
         radial-gradient(ellipse 38% 120% at 78% 45%, #b27996, #654d77 48%, transparent);
-    --toc-ribbon: url('../icons/toc-stars.svg?inline') center 43% / 1.25em auto no-repeat,
+    --toc-ribbon:
+        url('../icons/toc-stars.svg?inline') center 43% / 1.25em auto no-repeat,
         linear-gradient(100deg, #975675, #c37e9d 65%, #a15d80);
 }
 
@@ -125,7 +129,9 @@ body.dark .toc-container,
 
 .toc-bilingual > .toc-title > span::after {
     color: var(--toc-number);
-    font: 500 0.43em Georgia, serif;
+    font:
+        500 0.43em Georgia,
+        serif;
     letter-spacing: 0.21em;
 
     content: 'CONTENTS';
@@ -237,7 +243,9 @@ body.dark .toc-container,
     position: absolute;
 
     color: var(--toc-number);
-    font: italic 400 1.17em/1.35 Georgia, serif;
+    font:
+        italic 400 1.17em/1.35 Georgia,
+        serif;
     letter-spacing: normal;
 
     content: counter(toc-section, decimal-leading-zero);
@@ -326,7 +334,9 @@ body.dark .toc-container,
 
 .toc-container .toc-children .toc-row:has([aria-current])::before {
     background: var(--toc-accent);
-    box-shadow: 0 0 0 3px var(--toc-paper), 0 0 0 4px var(--toc-twig);
+    box-shadow:
+        0 0 0 3px var(--toc-paper),
+        0 0 0 4px var(--toc-twig);
 }
 
 .toc-container .toc-list .toc-row > :is(a, button):is(:hover, :focus-visible, [aria-current]) {

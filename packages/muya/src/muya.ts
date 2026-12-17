@@ -707,8 +707,9 @@ export class Muya {
     insertFootnote(identifier: string): void {
         const selection = this.editor.selection.getTextSelection();
         if (!this.canMutate || !this.options.footnote || this.editor.isComposing
-            || !selection?.isSelectionInSameBlock || !/^[\w-]+$/.test(identifier))
+            || !selection?.isSelectionInSameBlock || !/^[\w-]+$/.test(identifier)) {
             return;
+        }
 
         const { anchor, focus } = selection;
         const block = anchor.block;
