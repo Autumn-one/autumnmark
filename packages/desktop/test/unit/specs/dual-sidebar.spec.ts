@@ -46,6 +46,7 @@ let lastContextMenuItems: ContextMenuItem[] = []
 const chatHistoryTurnSpy = vi.fn()
 let chatMountCount = 0
 
+vi.mock('electron-log/renderer', () => ({ default: { info: vi.fn() } }))
 vi.mock('@/services/notification', () => ({ default: { notify: vi.fn() } }))
 vi.mock('@/store/checkpoint', () => ({ scheduleWindowCheckpoint: vi.fn() }))
 vi.mock('@/contextMenu/popupMenu', () => ({

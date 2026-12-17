@@ -13,6 +13,7 @@ vi.hoisted(() => {
     unobserve() {}
   }
 })
+vi.mock('electron-log/renderer', () => ({ default: { info: vi.fn() } }))
 vi.mock('@/services/notification', () => ({ default: { notify: vi.fn() } }))
 vi.mock('@/components/sideBar/toc.vue', () => ({ default: { template: '<div>Headings</div>' } }))
 vi.mock('@/components/iconTooltip/index.vue', () => ({
