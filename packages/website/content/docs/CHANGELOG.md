@@ -1,3 +1,8 @@
+## AutumnMark 0.30.23
+
+- Keep scrolling smoothly past collapsed compact code blocks in large documents. Medium-sized compact code blocks (up to 2,048 lines) stay intact so following sections appear immediately, and wheel scrolling over oversized or multi-page collapsed blocks crosses directly to the neighboring content in both directions instead of getting trapped in intermediate code slices.
+- Prevent an unexpected horizontal scrollbar from appearing when merged table cells reach the last column, including after inserting, removing, or splitting columns.
+
 ## AutumnMark 0.30.22
 
 - Export Markdown documents as PowerPoint presentations (**File → Export → Export as PPTX** or the command palette). Configure the presentation title, slide aspect ratio (16:9, 16:10, or 4:3), heading split level (H1, H1 + H2, or H1–H3), slide numbers, optional Front Matter cover slide, and four built-in themes (Clean Light, Modern Dark, Academic, and Ocean Blue).
