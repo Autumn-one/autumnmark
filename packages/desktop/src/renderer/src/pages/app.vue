@@ -92,6 +92,7 @@
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, watch, nextTick, onMounted, onUnmounted, ref, shallowReactive, shallowRef } from 'vue'
+import log from 'electron-log/renderer'
 import { useMainStore } from '@/store'
 import { storeToRefs } from 'pinia'
 import { addStyles, addThemeStyle, addCustomStyle } from '@/util/theme'
@@ -1002,6 +1003,7 @@ onMounted(async () => {
   notificationStore.listenForNotification()
 
   stopWindowSession = await startWindowSession()
+  log.info(`[editor ${window.marktext?.env?.windowId}] session ready tabs=${editorStore.tabs.length} sidebar=${layoutStore.effectiveLeftVisible} tabBar=${showTabBar.value}`)
   stopSkillDocuments = serveSkillDocuments(editorStore, readMarkdown, editMarkdown, () => renderedThemeState)
 
   window.addEventListener('dragover', handleWindowDragOver)

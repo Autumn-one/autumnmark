@@ -31,16 +31,7 @@ const appEnvironment = setupEnvironment(args as Record<string, unknown>)
 const initializeLogger = (env: AppEnvironment): void => {
   log.initialize() // allows listening for logs from the renderer process
   log.transports.console.level = import.meta.env.DEV ? 'info' : 'error'
-  log.transports.file.resolvePathFn = (variables) => {
-    // electron-log's PathVariables type doesn't model the browserWindow field
-    // that's available at runtime for renderer-process logs. Cast through
-    // unknown to access it without weakening the rest of the variables type.
-    const vars = variables as unknown as { browserWindow?: { id?: number } }
-    if (vars.browserWindow && vars.browserWindow.id) {
-      return path.join(env.paths.logPath, `renderer-${vars.browserWindow.id}.log`)
-    }
-    return path.join(env.paths.logPath, 'main.log')
-  }
+  log.transports.file.resolvePathFn = () => path.join(env.paths.logPath, 'main.log')
   log.transports.file.level = getLogLevel()
   log.transports.file.sync = true
   log.errorHandler.startCatching({
@@ -49,6 +40,7 @@ const initializeLogger = (env: AppEnvironment): void => {
     }
   })
   initExceptionLogger()
+  log.info(`[startup] ${APP_NAME} ${MARKTEXT_VERSION_STRING} ${process.platform} ${process.arch} OS ${process.getSystemVersion()} Electron ${process.versions.electron}`)
 }
 
 initializeLogger(appEnvironment)

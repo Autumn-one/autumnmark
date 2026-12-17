@@ -379,7 +379,6 @@ class AppMenu {
       const currentLanguage = this._preferences.getItem<string>('language')
       if (currentLanguage) {
         setLanguage(currentLanguage)
-        log.info(`Main process language initialized to: ${currentLanguage}`)
       }
     } catch (error) {
       log.error('Failed to initialize main process language:', error)

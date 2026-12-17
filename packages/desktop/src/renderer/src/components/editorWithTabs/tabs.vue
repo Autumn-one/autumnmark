@@ -73,6 +73,7 @@
 
 <script setup lang="ts">
 import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import log from 'electron-log/renderer'
 import { useEditorStore, type PrepareTabActivation } from '@/store/editor'
 import { storeToRefs } from 'pinia'
 import { useTabReorder } from '../useTabReorder'
@@ -125,6 +126,7 @@ const handleTabPointerEnter = (event: PointerEvent, file: IFileState): void => {
   }
 }
 
+let loggedSwitch = false
 const selectFile = (event: MouseEvent, file: IFileState): void => {
   const isSelected = file.id === selectedTabId.value
   if (event.detail === 1) {
@@ -139,7 +141,12 @@ const selectFile = (event: MouseEvent, file: IFileState): void => {
 
   if (!isSelected) {
     pendingClickScrollTabId = file.id
-    if (props.canActivateImmediately(file)) {
+    const immediate = props.canActivateImmediately(file)
+    if (!loggedSwitch) {
+      loggedSwitch = true
+      log.info(`[editor ${window.marktext?.env?.windowId}] tab switch requested immediate=${immediate}`)
+    }
+    if (immediate) {
       editorStore.UPDATE_CURRENT_FILE(file)
     } else {
       editorStore.SELECT_TAB_AFTER_PAINT(file.id, props.prepareTabActivation)
@@ -266,6 +273,7 @@ onBeforeUnmount(() => {
 
 .editor-tabs {
   --file-tab-height: 26px;
+  -webkit-app-region: no-drag;
   position: relative;
   display: flex;
   align-items: center;

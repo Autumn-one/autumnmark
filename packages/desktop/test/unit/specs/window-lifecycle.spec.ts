@@ -20,7 +20,7 @@ vi.mock('electron', async() => {
   }
   return { BrowserWindow, ipcMain: { emit: vi.fn() } }
 })
-vi.mock('electron-log', () => ({ default: { error: vi.fn() } }))
+vi.mock('electron-log', () => ({ default: { error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
 vi.mock('common/localShortcut', () => ({ electronLocalshortcut: { register: vi.fn() } }))
 vi.mock('main_renderer/config', () => ({
   TITLE_BAR_HEIGHT: 24,
@@ -39,6 +39,7 @@ vi.mock('main_renderer/contextMenu/editor', () => ({ showEditorContextMenu: vi.f
 vi.mock('main_renderer/spellchecker', () => ({ switchLanguage: vi.fn() }))
 
 import { ipcMain } from 'electron'
+import log from 'electron-log'
 import EditorWindow from 'main_renderer/windows/editor'
 import SettingWindow from 'main_renderer/windows/setting'
 
@@ -100,6 +101,19 @@ describe('editor window file bookkeeping', () => {
     editor.destroy()
 
     expect(editor.getCandidateScores(['/project/note.md'])).toEqual([{ id: null, score: 0 }])
+  })
+
+  it('records editor stalls and preload errors with the window id', () => {
+    const editor = new EditorWindow(makeAccessor() as unknown as Accessor)
+    const native = editor.createWindow()
+    const error = new Error('preload failed')
+    native.emit('unresponsive')
+    native.emit('responsive')
+    native.webContents.emit('preload-error', {}, 'preload.js', error)
+    expect(log.warn).toHaveBeenCalledWith('[editor 7] unresponsive')
+    expect(log.info).toHaveBeenCalledWith('[editor 7] responsive again')
+    expect(log.error).toHaveBeenCalledWith('[editor 7] preload failed', error)
+    editor.destroy()
   })
 
   it('uses the created native window for menu initialization', async() => {

@@ -304,7 +304,7 @@ export interface IpcSendChannels {
   'mt::editor-selection-changed': [windowId: number, state: unknown]
   'mt::format-link-click': [payload: { data: unknown; dirname: string; readOnly?: boolean }]
   'mt::get-current-language': []
-  'mt::handle-renderer-error': [error: unknown]
+  'mt::handle-renderer-error': [error: Pick<Error, 'name' | 'message' | 'stack'>, logOnly?: boolean]
   'mt::keybinding-debug-dump-keyboard-info': []
   'mt::make-screenshot': []
   'mt::menu::popup': [template: MenuTemplate, options?: ContextMenuPopupOptions]
