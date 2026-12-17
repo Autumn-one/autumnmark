@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto'
-import { mkdtemp, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
+import { link, mkdtemp, readFile, rm, stat, unlink, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,9 +9,12 @@ import { diskVideoThreshold } from '@shared/diskVideo'
 import { encodeCompactImage } from 'main_renderer/filesystem/compactImage/codec'
 import { inspectImageStorage, prepareImageConversion } from 'main_renderer/filesystem/imageConversion'
 import { readDiskImage, storeDiskImage } from 'main_renderer/filesystem/diskImage'
-import { forEditor, matchesImageWrite, portableHtmlImages, streamHash, type ImageBaseline } from 'main_renderer/filesystem/imageStream'
+import { diskImageSource, forEditor, matchesImageWrite, portableHtmlImages, streamHash, type ImageBaseline } from 'main_renderer/filesystem/imageStream'
 import { scanImageSpans, rewriteSpans } from 'main_renderer/filesystem/imageSpans'
-import { probeLargeMarkdown, readLargeFilePages, streamBufferedMarkdown, type PagedMedia } from 'main_renderer/filesystem/largeFile'
+import {
+  probeLargeMarkdown, readLargeFilePages, readLargeFileWindow, streamBufferedMarkdown, writeLargeFile,
+  type LargeFileSource, type PagedMedia
+} from 'main_renderer/filesystem/largeFile'
 import { imageSourceFormat, loadProjectedMarkdownFile, readMarkdownSource, writeEmbeddedImages, writeMarkdownFile } from 'main_renderer/filesystem/markdown'
 
 let root: string
@@ -24,8 +27,20 @@ beforeEach(async() => {
   file = join(root, 'images.md')
 })
 afterEach(async() => {
+  vi.unstubAllGlobals()
   await rm(root, { recursive: true, force: true })
 })
+
+async function changeMetadata() {
+  const before = await stat(file, { bigint: true })
+  const alias = join(root, 'alias.md')
+  await expect.poll(async() => {
+    await link(file, alias)
+    await unlink(alias)
+    return (await stat(file, { bigint: true })).ctimeNs
+  }).not.toBe(before.ctimeNs)
+  expect((await stat(file, { bigint: true })).mtimeNs).toBe(before.mtimeNs)
+}
 
 async function convert(format: 'base64' | 'compact') {
   const { hash } = await inspectImageStorage(file)
@@ -41,6 +56,63 @@ async function openProjection() {
 }
 
 describe('image streams', () => {
+  it('finishes a macOS media scan when only ctime changes while reading', async() => {
+    vi.stubGlobal('process', Object.create(process, { platform: { value: 'darwin' } }))
+    const original = '\uFEFF# Test\r\n' + '正文\r\n'.repeat(160000)
+    await writeFile(file, original, 'utf16le')
+    const input = await diskImageSource(file)
+    if (!input) throw new Error('Missing source')
+    let length = 0
+    for await (const part of input.source()) {
+      if (!length) await changeMetadata()
+      length += part.length
+    }
+    expect(length).toBe(original.length - 1)
+    expect(input.baseline.savedContent?.sha256).toBe(await streamHash(file))
+  })
+
+  it('rejects a rewrite of an already scanned page without adopting the mixed digest', async() => {
+    const original = '# Test\n' + 'line\n'.repeat(230000)
+    await writeFile(file, original)
+    const input = await diskImageSource(file)
+    if (!input) throw new Error('Missing source')
+    const scan = scanImageSpans(async function* () {
+      let first = true
+      for await (const part of input.source()) {
+        if (first) {
+          first = false
+          await writeFile(file, original.replace('Test', 'Edit'))
+          await utimes(file, new Date(), new Date(input.baseline.mtimeMs + 4000))
+        }
+        yield part
+      }
+    })
+    await expect(scan).rejects.toThrow('changed on disk')
+    expect(input.baseline.savedContent).toBeUndefined()
+  })
+
+  it('keeps the paged baseline after an early media hit and rejects same-size external edits', async() => {
+    vi.stubGlobal('process', Object.create(process, { platform: { value: 'darwin' } }))
+    const original = '\uFEFF# Test\n\nLiteral am3: example\n' + 'text\n'.repeat(230000)
+    await writeFile(file, original)
+    const info = await probeLargeMarkdown(file)
+    if (!info) throw new Error('Missing source')
+    const version = info.baseline.fileVersion
+    await loadProjectedMarkdownFile(file, info, 'lf', true, 0, false)
+    const source = { pathname: file, ...info }
+    await changeMetadata()
+    const [page] = await readLargeFileWindow(source, 0)
+    expect(page.version).toBe(version)
+    const copy = join(root, 'copy.md')
+    await writeLargeFile(source, copy, '')
+    expect(await readFile(copy, 'utf8')).toBe(original)
+    const external = original.slice(0, -5) + 'edit\n'
+    await writeFile(file, external)
+    await expect(readLargeFileWindow(source, 0)).rejects.toThrow('changed on disk')
+    await expect(writeLargeFile(source, file, '')).rejects.toThrow('changed on disk')
+    expect(await readFile(file, 'utf8')).toBe(external)
+  })
+
   it('reuses compact ranges after two offset changes and distinguishes an external write from its own', async() => {
     const images = [Buffer.from('first'), Buffer.from('second')].map(bytes => encodeCompactImage(bytes, 'image/png'))
     const body = '![one](' + images[0] + ')\r\n\r\n![two](' + images[1] + ')'
@@ -95,8 +167,17 @@ describe('image streams', () => {
     const offset = last.text.length - 4
     const edits = JSON.stringify({ version: last.version, pages: [[last.index, { start: offset, end: last.text.length, text: 'Changed' }]] })
     const input = () => streamBufferedMarkdown(source, edits)
-    await writeEmbeddedImages(file, input, async() => { throw new Error('Unexpected full format scan') })
+    let saved: LargeFileSource['baseline'] | undefined
+    await writeEmbeddedImages(file, input, async() => { throw new Error('Unexpected full format scan') }, {
+      onSaved: (_raw, paged) => { saved = paged }
+    })
     expect(await readFile(file, 'utf16le')).toBe('\uFEFF' + original.replace('Tail', 'Changed'))
+    if (!saved) throw new Error('Missing paged baseline')
+    expect(saved.savedContent?.sha256).toBe(await streamHash(file))
+    await changeMetadata()
+    const [first] = await readLargeFileWindow({ pathname: file, baseline: saved, encoding: 'utf16le', bom: true }, 0)
+    expect(first.text).toBe(original.slice(0, first.text.length))
+    expect(first.version).toBe(saved.fileVersion)
   })
 
   it('honors a per-image override on repeated saves and strips editor hints from the file', async() => {

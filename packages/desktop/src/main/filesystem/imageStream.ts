@@ -22,11 +22,16 @@ export async function streamHash(pathname: string) {
   return hash.digest('hex')
 }
 
+export function imageTextSource(pathname: string, file: Omit<LargeFileSource, 'pathname'>): TextSource {
+  return () => streamBufferedMarkdown({ ...file, pathname }, '', baseline => {
+    file.baseline = baseline
+  })
+}
+
 export async function diskImageSource(pathname: string, guess = true) {
   const info = await probeLargeMarkdown(pathname, false, guess)
   if (!info) return
-  const source = () => streamBufferedMarkdown({ ...info, pathname }, '')
-  return { ...info, source }
+  return Object.assign(info, { source: imageTextSource(pathname, info) })
 }
 
 class InvalidEmbeddedBase64 extends Error {}
@@ -553,6 +558,7 @@ export function imageChunks(source: TextSource, spans: MediaSpan[], mode: ImageS
 }
 
 export type ImageBaseline = Extract<DiskBaseline, { rawSha256: string }>
+export type ImageSaved = (baseline: ImageBaseline, paged?: LargeFileSource['baseline']) => void
 
 function imageVersion(info: BigIntStats) {
   // A coarse timestamp can hide two edits of equal size within a single clock tick.
@@ -583,7 +589,7 @@ export async function matchesImageWrite(pathname: string, sha256: string) {
 
 export async function writeImageStream(
   path: string, source: TextSource, spans: MediaSpan[], mode: ImageStorage, verifyTarget?: (temporary: string) => Promise<void>, videos = false,
-  onSaved?: (baseline: ImageBaseline) => void
+  onSaved?: ImageSaved
 ) {
   const digest = createHash('sha256')
   let staged: BigIntStats | undefined
@@ -592,14 +598,16 @@ export async function writeImageStream(
   if (onSaved && staged) {
     const info = await stat(path, { bigint: true })
     const rawSha256 = digest.digest('hex')
+    let paged: LargeFileSource['baseline'] | undefined
     // Rename changes ctime. Only remember the new stamp if the staged inode arrived intact.
     if (info.ino && staged.dev === info.dev && staged.ino === info.ino &&
       staged.size === info.size && staged.mtimeNs === info.mtimeNs) {
-      recentWrites.set(rawSha256, savedFileBaseline(info, rawSha256))
+      paged = savedFileBaseline(info, rawSha256)
+      recentWrites.set(rawSha256, paged)
       const oldest = recentWrites.keys().next().value
       if (recentWrites.size > 128 && oldest) recentWrites.delete(oldest)
     }
-    onSaved({ exists: true, rawSha256, sizeBytes: Number(staged.size), mtimeMs: Number(info.mtimeNs) / 1e6 })
+    onSaved({ exists: true, rawSha256, sizeBytes: Number(staged.size), mtimeMs: Number(info.mtimeNs) / 1e6 }, paged)
   }
   return { encoding: mode === 'compact' ? 'utf16le' : 'utf8', isBom: mode === 'compact' }
 }

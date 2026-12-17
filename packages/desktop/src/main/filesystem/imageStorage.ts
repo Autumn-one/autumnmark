@@ -2,7 +2,7 @@
 import type { Worker } from 'node:worker_threads'
 import { createHash } from 'node:crypto'
 import type { BigIntStats } from 'node:fs'
-import { open } from 'node:fs/promises'
+import { open, type FileHandle } from 'node:fs/promises'
 import { diskImageThreshold } from '@shared/diskImage'
 import type { ImageJob, ImageResult } from './imageTransform'
 import { rememberCompactImage, rememberOriginal } from './compactImage/reuse'
@@ -94,7 +94,7 @@ export async function expandCompactImages(markdown: string): Promise<string> {
 // should not force a gigabyte of ordinary Markdown through the image parser.
 export async function hasCompactImages(
   pathname: string, encoding: string, checkBase64 = false, checkVideo = false,
-  onFullScan?: (info: BigIntStats, sha256: string) => void
+  onFullScan?: (file: FileHandle, before: BigIntStats, sha256: string) => Promise<void>
 ) {
   const prefixes = ['am3:']
   if (checkVideo) prefixes.push('data:video/')
@@ -118,11 +118,7 @@ export async function hasCompactImages(
     while (true) {
       const { bytesRead } = await file.read(block, carry, block.length - carry, null)
       if (!bytesRead) {
-        if (before && digest && onFullScan) {
-          const after = await file.stat({ bigint: true })
-          if (before.ctimeNs === after.ctimeNs && before.mtimeNs === after.mtimeNs && before.size === after.size)
-            onFullScan(after, digest.digest('hex'))
-        }
+        if (before && digest && onFullScan) await onFullScan(file, before, digest.digest('hex'))
         return false
       }
       digest?.update(block.subarray(carry, carry + bytesRead))

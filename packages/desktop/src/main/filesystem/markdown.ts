@@ -11,11 +11,11 @@ import { isDrawingPath } from '@shared/drawing'
 import { expandCompactImages, hasCompactImages } from './imageStorage'
 import { diskImageInfo, diskImageReferences, diskImageThreshold, imageStorageOverride } from '@shared/diskImage'
 import {
-  diskImageSource, forEditor, indexPagedMedia, matchSavedImages, maxProjectedUnits, projectStreamedImages, rememberProjectedImages, savedImageFormat,
-  shouldDeferCompact, streamHash, writeImageStream, type ImageBaseline, type PreviousImages
+  diskImageSource, forEditor, imageTextSource, indexPagedMedia, matchSavedImages, maxProjectedUnits, projectStreamedImages, rememberProjectedImages, savedImageFormat,
+  shouldDeferCompact, streamHash, writeImageStream, type ImageBaseline, type ImageSaved, type PreviousImages
 } from './imageStream'
 import { scanImageSpans, stringSource, type MediaSpan, type TextSource } from './imageSpans'
-import { type PagedMedia, type probeLargeMarkdown, scannedFileBaseline, streamBufferedMarkdown } from './largeFile'
+import { type PagedMedia, type probeLargeMarkdown, scannedFileBaseline } from './largeFile'
 import type { ImageStorage } from './imageTransform'
 import { t } from '../i18n'
 import { DocumentFileError, normalizeAndResolvePath, writeFile, writeFileChunks } from '../filesystem'
@@ -222,7 +222,7 @@ function rememberImageSpans(sha256: string, encoding: string, spans: MediaSpan[]
 }
 
 async function readProjectedStorage(pathname: string, file: ProbedMarkdown, source: TextSource, spans: MediaSpan[], deferCompact: boolean) {
-  const rawSha256 = await streamHash(pathname)
+  const rawSha256 = file.baseline.savedContent?.sha256 ?? await streamHash(pathname)
   const markdown = await projectStreamedImages(source, forEditor(spans, file.baseline.sizeBytes), deferCompact)
   rememberProjectedImages(file.baseline.fileVersion, spans, deferCompact)
   rememberImageSpans(rawSha256, file.encoding, spans)
@@ -347,7 +347,7 @@ interface ImageWriteOptions {
   verify?: (temporary: string) => Promise<void>
   videos?: boolean
   editorPages?: string[]
-  onSaved?: (baseline: ImageBaseline) => void
+  onSaved?: ImageSaved
   editorText?: string
 }
 
@@ -386,8 +386,8 @@ export async function writeEmbeddedImages(
       yield page
     }
   }
-  function committed(baseline: ImageBaseline) {
-    onSaved?.(baseline)
+  const committed: ImageSaved = (baseline, paged) => {
+    onSaved?.(baseline, paged)
     if (editorText && !videos) {
       const output = savedImageSpans(editorText, images, targets)
       rememberImageSpans(baseline.rawSha256, mode === 'compact' ? 'utf16le' : 'utf8', output)
@@ -410,8 +410,8 @@ export async function loadProjectedMarkdownFile(
 ): Promise<MarkdownDocumentRaw | undefined> {
   const size = file.baseline.sizeBytes
   // Reuse the media scan for conflict checks without a second pass over large documents.
-  const rememberScan = file.baseline.savedContent ? undefined : (info: BigIntStats, sha256: string) => {
-    file.baseline = scannedFileBaseline(file.baseline, info, sha256)
+  const rememberScan = file.baseline.savedContent ? undefined : async(handle: fsPromises.FileHandle, before: BigIntStats, sha256: string) => {
+    file.baseline = await scannedFileBaseline(file.baseline, handle, before, sha256)
   }
   const found = await hasCompactImages(pathname, file.encoding, size >= diskImageThreshold,
     size >= inlineVideoThreshold, rememberScan)
@@ -419,8 +419,7 @@ export async function loadProjectedMarkdownFile(
     rememberProjectedImages(file.baseline.fileVersion, [])
     return
   }
-  const input = { ...file, pathname }
-  const source = () => streamBufferedMarkdown(input, '')
+  const source = imageTextSource(pathname, file)
   let units = 0
   let privateMarker = false
   let tail = ''
@@ -444,7 +443,7 @@ export async function loadProjectedMarkdownFile(
   const projected = staged.reduce((length, span) =>
     span.kind === 'inlineVideo' ? length : length - (span.end - span.start) + 256, units)
   if (paged && (paged.force || projected > maxProjectedUnits)) {
-    const media = await indexPagedMedia(input, source, staged)
+    const media = await indexPagedMedia({ ...file, pathname }, source, staged)
     // Small inline images can stay in the text and never appear in the range index.
     media.compactOnly = !privateMarker && media.ranges.length === spans.length &&
       spans.every(span => span.kind === 'compact' && !span.unquoted)

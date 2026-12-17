@@ -141,11 +141,15 @@ export function savedFileBaseline(info: BigIntStats, sha256: string): LargeFileB
   return baseline
 }
 
-export function scannedFileBaseline(
-  baseline: LargeFileBaseline, info: BigIntStats, sha256: string
-): LargeFileBaseline {
-  if (version(info).fileVersion !== baseline.fileVersion) return baseline
-  const saved = savedFileBaseline(info, sha256)
+export async function scannedFileBaseline(
+  baseline: LargeFileBaseline, file: FileHandle, before: BigIntStats, sha256: string
+): Promise<LargeFileBaseline> {
+  if (version(before).fileVersion !== baseline.fileVersion) throw new Error(LARGE_FILE_CHANGED)
+  // Metadata can change during a scan. Anchor the digest to the starting stamp
+  // so a different ending stamp requires an independent check of the bytes.
+  const saved = savedFileBaseline(before, sha256)
+  const matches = await matchesOpenFile(file, saved)
+  if (!matches) throw new Error(LARGE_FILE_CHANGED)
   if (saved.fileVersion === baseline.fileVersion) return saved
   // Recovery drafts keep their original version while reads check the Windows disk stamp.
   return { ...saved, fileVersion: baseline.fileVersion, diskVersion: saved.fileVersion }
@@ -183,10 +187,7 @@ export async function probeLargeMarkdown(pathname: string, force = false, autoGu
     const bytes = await read(file, 0, size <= ioChunkBytes ? size : 16 * 1024)
     const sample = bytes.subarray(0, 16 * 1024)
     if (bytes.length === size) {
-      const after = await file.stat({ bigint: true })
-      if (version(after).fileVersion !== baseline.fileVersion)
-        throw new Error(LARGE_FILE_CHANGED)
-      baseline = scannedFileBaseline(baseline, after, createHash('sha256').update(bytes).digest('hex'))
+      baseline = await scannedFileBaseline(baseline, file, opened, createHash('sha256').update(bytes).digest('hex'))
     }
     const heuristic = (autoGuessEncoding || force) && sample.includes(0) ? detectUtf16WithoutBom(sample) : undefined
     const unicode: UnicodeEncoding = sample.subarray(0, 2).equals(boms.utf16le) ? 'utf16le' :
@@ -758,17 +759,31 @@ export async function readBufferedExportSnapshot(source: LargeFileSource, serial
   }
 }
 
-export async function* streamBufferedMarkdown(source: LargeFileSource, serialized: string): AsyncGenerator<string> {
+export async function* streamBufferedMarkdown(
+  source: LargeFileSource, serialized: string, onScan?: (baseline: LargeFileBaseline) => void
+): AsyncGenerator<string> {
   const edits = new Map(parseDraft(source, serialized))
   const file = await openSource(source)
   try {
+    // Only an unprojected stream contains every original byte, including the BOM.
+    const digest = onScan && !source.baseline.savedContent && !source.media && !serialized ? createHash('sha256') : undefined
+    const before = digest ? await file.stat({ bigint: true }) : undefined
+    if (digest && source.bom) digest.update(sourceBOM(source))
     const count = pageCount(source)
     const batchSize = ioChunkBytes / LARGE_FILE_PAGE_BYTES
     for (let first = 0; first < count; first += batchSize) {
       const batch = await readPageBatch(file, source, first, Math.min(count, first + batchSize) - 1)
-      for (const [i, { bytes }] of batch.entries()) yield applyPageEdit(source, bytes, edits.get(first + i))
+      for (const [i, { bytes }] of batch.entries()) {
+        digest?.update(bytes)
+        yield applyPageEdit(source, bytes, edits.get(first + i))
+      }
     }
-    await verify(file, source)
+    if (before && digest && onScan) {
+      const baseline = await scannedFileBaseline(source.baseline, file, before, digest.digest('hex'))
+      onScan(baseline)
+    } else {
+      await verify(file, source)
+    }
   } finally {
     await file.close()
   }

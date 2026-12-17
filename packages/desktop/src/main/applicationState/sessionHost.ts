@@ -31,7 +31,7 @@ import { ImageSourceChanged, inspectImageStorage, prepareImageConversion, type I
 import type { ImageStorage } from '../filesystem/imageTransform'
 import { VideoDocumentTextLimit } from '../filesystem/diskVideo'
 import type { BufferedEditRequest, BufferedReferenceLookup, BufferedSaveProjection, BufferedTextRange } from '@shared/largeFile'
-import { isBufferedSnapshotId } from '@shared/largeFile'
+import { isBufferedSnapshotId, isLargeFileChange } from '@shared/largeFile'
 import type { DocumentChatProjectionOptions } from '@shared/documentChat'
 import { collectChatSnapshot, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
 import type { MarkdownEdit } from '@shared/markdownEdits'
@@ -278,16 +278,24 @@ export class SessionHost {
   ): Promise<{ document: DocumentSnapshot; content: RegisteredDocumentContent }> {
     const preferences = this._accessor.preferences.getAll()
     const drawing = isDrawingPath(pathname)
-    const large = drawing ? null : await probeLargeMarkdown(pathname, forceLarge, preferences.autoGuessEncoding)
+    let large: Awaited<ReturnType<typeof probeLargeMarkdown>> = null
     let mediaDocument: Awaited<ReturnType<typeof loadMarkdownFile>> | undefined
-    if (large) {
+    for (let attempt = 0; !drawing && attempt < 2; attempt++) {
+      large = await probeLargeMarkdown(pathname, forceLarge, preferences.autoGuessEncoding)
+      if (!large) break
       try {
         const opened = await this._openMedia(pathname, large, forceLarge)
         mediaDocument = opened.document
         this._setPagedMedia(id, large.baseline.fileVersion, opened.media)
       } catch (error) {
+        // A change between the probe and the scan leaves no usable version for the first page.
+        if (isLargeFileChange(error)) {
+          if (attempt === 0) continue
+          throw error
+        }
         log.warn('Opening Markdown in pages because its media projection is unavailable', error)
       }
+      break
     }
     if (large && !mediaDocument) {
       return {
@@ -1573,9 +1581,13 @@ export class SessionHost {
                 const plan = () => planImageSave(previousPath || destination, preferredImageStorage)
                 const editorPages: string[] | undefined = input.baseline.sizeBytes > maxProjectedUnits ? undefined : []
                 let prepared: { media?: PagedMedia } | undefined
+                let pagedBaseline: typeof input.baseline | undefined
                 const encoded = await writeEmbeddedImages(destination, sourceText, plan, {
                   editorPages, videos: true,
-                  onSaved: baseline => { bufferBaseline = baseline },
+                  onSaved: (baseline, paged) => {
+                    bufferBaseline = baseline
+                    pagedBaseline = paged
+                  },
                   verify: async temporary => {
                     // A cache failure must leave the original and its page offsets usable.
                     // Windows may retry the rename, but only the conflict check needs repeating.
@@ -1590,7 +1602,7 @@ export class SessionHost {
                 })
                 if (encoded) {
                   if (!editorPages?.length) {
-                    const baseline = await largeFileBaseline(destination)
+                    const baseline = pagedBaseline ?? await largeFileBaseline(destination)
                     this._setPagedMedia(documentId, baseline.fileVersion, prepared?.media)
                     bufferBaseline = baseline
                     savedFormat = { ...savedFormat, encoding: encoded }
