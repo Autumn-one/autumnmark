@@ -1,3 +1,8 @@
+## AutumnMark 0.30.24
+
+- Export styled HTML using the active editor theme by default, including custom CSS and any separately configured code block theme, with **Current editor theme** shown in the export dialog.
+- Match exported HTML and PDF styling with the editor across tables (full-width layout, cell padding, default left alignment with preserved column/cell alignment, and theme-specific borders such as Pine Ink's horizontal-only rules), ordered/tight/task lists, annotated and wrapped code blocks, Front Matter, inline code, headings, blockquotes, GitHub alerts, horizontal rules, interactive content tabs, fold blocks, footnotes, dark-theme diagrams, and display math.
+
 ## AutumnMark 0.30.23
 
 - Keep scrolling smoothly past collapsed compact code blocks in large documents. Medium-sized compact code blocks (up to 2,048 lines) stay intact so following sections appear immediately, and wheel scrolling over oversized or multi-page collapsed blocks crosses directly to the neighboring content in both directions instead of getting trapped in intermediate code slices.
