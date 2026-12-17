@@ -859,7 +859,8 @@ li.mu-task-list-item > span.mu-checkbox-checked::before {
     margin-bottom: 0;
 }
 
-.mu-table-inner tr > :last-child::before {
+.mu-table-inner tr > :last-child::before,
+.mu-table-inner tr > .mu-table-cell-last-column::before {
     width: 100%;
 }
 

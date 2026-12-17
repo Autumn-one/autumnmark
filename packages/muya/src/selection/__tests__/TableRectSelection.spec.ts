@@ -174,6 +174,23 @@ describe('merged table cells', () => {
         muya.redo();
         expect(firstTable(muya).cellAt(3, 3)?.getState().text).toBe('c3');
     });
+
+    it('marks only merged anchors reaching the last column across column edits', () => {
+        const muya = bootMuya(`<!-- table-layout: merge="A1:C1" -->\n\n${TABLE_MD}`);
+        const table = firstTable(muya);
+        expect(table.cellAt(0, 0)!.domNode!.classList.contains('mu-table-cell-last-column')).toBe(true);
+
+        table.insertColumn(3);
+        expect(table.cellAt(0, 0)!.domNode!.classList.contains('mu-table-cell-last-column')).toBe(false);
+
+        table.removeColumn(3);
+        expect(table.cellAt(0, 0)!.domNode!.classList.contains('mu-table-cell-last-column')).toBe(true);
+
+        const action = muya.editor.selection.table.cellAction(cellDom(table, 0, 0));
+        expect(action?.type).toBe('splitCells');
+        action!.run();
+        expect(firstTable(muya).domNode!.querySelector('.mu-table-cell-last-column')).toBeNull();
+    });
 });
 
 describe('cross-cell table selection — highlight', () => {

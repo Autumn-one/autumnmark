@@ -448,3 +448,39 @@ test('moves dimensions with rows and columns, preserves the header and undoes ea
     await moveHandle(page, 'row', 0, 2);
     expect(await getMarkdown(page)).toBe(before);
 });
+
+test('merging cells to the last column does not trigger a horizontal scrollbar', async ({ page }) => {
+    const figure = page.locator('figure.mu-table');
+    const horizontalOverflow = () => figure.evaluate(el => el.scrollWidth - el.clientWidth);
+    const beforeWidthDelta = (row: number, col: number) => page.locator('.mu-table-inner tr').nth(row).locator('td').nth(col).evaluate((cell) => {
+        const beforeWidth = Number.parseFloat(getComputedStyle(cell, '::before').width);
+        return Math.round(beforeWidth - cell.getBoundingClientRect().width) || 0;
+    });
+
+    await page.evaluate(md => window.muya!.setContent(md), `<!-- table-layout: merge="A1:C1" -->\n\n${table}`);
+    expect(await horizontalOverflow()).toBe(0);
+    expect(await beforeWidthDelta(0, 0)).toBe(0);
+
+    await page.evaluate(md => window.muya!.setContent(md), `<!-- table-layout: merge="B2:C3" -->\n\n${table}`);
+    expect(await horizontalOverflow()).toBe(0);
+    expect(await beforeWidthDelta(1, 1)).toBe(0);
+    expect(await beforeWidthDelta(2, 0)).toBe(1);
+
+    await page.evaluate(md => window.muya!.setContent(md), `<!-- table-layout: merge="A1:B1" -->\n\n${table}`);
+    expect(await horizontalOverflow()).toBe(0);
+    expect(await beforeWidthDelta(0, 0)).toBe(1);
+
+    await page.evaluate(() => {
+        const block = window.muya!.editor.scrollPage!.queryBlock([0]) as { removeColumn: (offset: number) => void };
+        block.removeColumn(2);
+    });
+    expect(await horizontalOverflow()).toBe(0);
+    expect(await beforeWidthDelta(0, 0)).toBe(0);
+
+    await page.evaluate(() => {
+        const block = window.muya!.editor.scrollPage!.queryBlock([0]) as { insertColumn: (offset: number) => void };
+        block.insertColumn(2);
+    });
+    expect(await horizontalOverflow()).toBe(0);
+    expect(await beforeWidthDelta(0, 0)).toBe(1);
+});

@@ -44,15 +44,17 @@ class TableInner extends Parent {
     renderMerges(merges: NonNullable<ITableState['merges']>) {
         const grid = this.domNode as HTMLTableElement;
         grid.querySelector(':scope > colgroup')?.remove();
-        for (const cell of grid.querySelectorAll<HTMLTableCellElement>('.mu-table-cell:is([hidden], [colspan], [rowspan])')) {
+        for (const cell of grid.querySelectorAll<HTMLTableCellElement>('.mu-table-cell:is([hidden], [colspan], [rowspan], .mu-table-cell-last-column)')) {
             cell.removeAttribute('rowspan');
             cell.removeAttribute('colspan');
             cell.removeAttribute('inert');
+            cell.classList.remove('mu-table-cell-last-column');
             cell.hidden = false;
         }
+        const columnCount = grid.rows[0]?.cells.length ?? 0;
         if (merges.length) {
             const columns = document.createElement('colgroup');
-            for (let c = 0; c < grid.rows[0].cells.length; c++)
+            for (let c = 0; c < columnCount; c++)
                 columns.append(document.createElement('col'));
             grid.prepend(columns);
         }
@@ -67,6 +69,8 @@ class TableInner extends Parent {
                 cell.rowSpan = anchor.endRow - r + 1;
             if (anchor.endColumn > c)
                 cell.colSpan = anchor.endColumn - c + 1;
+            if (anchor.endColumn === columnCount - 1)
+                cell.classList.add('mu-table-cell-last-column');
         });
         this.updateMinWidth();
     }
