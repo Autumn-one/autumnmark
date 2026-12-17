@@ -79,7 +79,7 @@ jobs:
             platform: windows
             arch: x64
           - name: macos-arm64
-            os: macos-15
+            os: macos-15-intel
             platform: macos
             arch: arm64
 
@@ -141,6 +141,20 @@ jobs:
           clang++-18 --version
           printf '#include <source_location>\nint main() { return std::source_location::current().line() == 0; }\n' | clang++-18 -std=c++20 -x c++ - -fsyntax-only
 
+      - name: Install optional binaries for both host and target architectures
+        if: matrix.name == 'macos-arm64'
+        run: |
+          python -m pip install PyYAML==6.0.3
+          python <<'PY'
+          from pathlib import Path
+          import yaml
+          path = Path('pnpm-workspace.yaml')
+          config = yaml.safe_load(path.read_text())
+          config['supportedArchitectures'] = {'os': ['current'], 'cpu': ['x64', 'arm64']}
+          path.write_text(yaml.safe_dump(config, sort_keys=False))
+          PY
+          pnpm install --frozen-lockfile --ignore-scripts
+
       # Electron's V8 headers require C++20 for native modules on macOS.
       - name: Set C++20 for MacOS
         if: matrix.platform == 'macos' && steps.native-cache.outputs.cache-hit != 'true'
@@ -155,6 +169,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           npm_config_user_agent: 'pnpm'
           USE_ELECTRON_CLANG: ${{ matrix.platform == 'linux' && '0' || '' }}
+          ELECTRON_REBUILD_ARCH: ${{ matrix.name == 'macos-arm64' && 'arm64' || '' }}
           NATIVE_MODULE_CACHE_DIR: .cache/native-modules
           SKIP_ELECTRON_REBUILD: ${{ steps.native-cache.outputs.cache-hit == 'true' && '1' || '' }}
 
@@ -169,6 +184,7 @@ jobs:
         shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          npm_config_arch: arm64
         run: |
           pnpm -C packages/desktop exec electron-vite build
           build_log=$(mktemp "$RUNNER_TEMP/autumnmark-dmg.XXXXXX")

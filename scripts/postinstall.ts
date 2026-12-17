@@ -197,8 +197,9 @@ if (hasCachedNativeModules()) {
   restoreCachedNativeModules()
   console.log(`Restored compiled native modules from ${nativeCacheDir}; skipping electron-rebuild.`)
 } else {
-  console.log('Rebuilding native modules for Electron...')
-  run(`"${electronRebuildBin}" -f`, { cwd: desktopRoot })
+  const rebuildArch = process.env.ELECTRON_REBUILD_ARCH ? ` --arch=${process.env.ELECTRON_REBUILD_ARCH}` : ''
+  console.log(`Rebuilding native modules for Electron${rebuildArch}...`)
+  run(`"${electronRebuildBin}" -f${rebuildArch}`, { cwd: desktopRoot })
   saveCachedNativeModules()
 }
 
