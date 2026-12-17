@@ -1627,6 +1627,8 @@
     "unexpectedRendererProcess": "예상치 못한 렌더러 프로세스 오류"
   },
   "updates": {
+    "openDmg": "DMG 열기",
+    "dmgReady": "{version} 버전을 다운로드했습니다. 디스크 이미지를 열고 AutumnMark를 종료한 후 새 앱을 응용 프로그램 폴더로 드래그하고 대치를 선택하세요.",
     "advertisement": "광고",
     "collapseAd": "접기",
     "expandAd": "펼치기",

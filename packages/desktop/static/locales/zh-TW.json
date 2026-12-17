@@ -1663,6 +1663,8 @@
     "unexpectedRendererProcess": "意外的渲染程序錯誤"
   },
   "updates": {
+    "openDmg": "開啟安裝檔",
+    "dmgReady": "已下載 {version} 版。開啟磁碟映像檔後，結束 AutumnMark，再將新版拖入「應用程式」資料夾並選擇「取代」。",
     "advertisement": "廣告",
     "collapseAd": "收合",
     "expandAd": "展開",

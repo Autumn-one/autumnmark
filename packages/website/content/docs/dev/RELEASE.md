@@ -22,6 +22,8 @@ For a general release, review the active workspace before changing branches. Inc
 
 If the workspace started on an old tag, reconcile the newer work in a separate release worktree. When the latest stable version is ahead of `develop`, preserve those shipped fixes too. For each feature, verify that its UI, supporting code, translations, tests and documentation are present in the candidate. Repeat the comparison before tagging and run the corresponding hosted checks on the exact release commit. Use the hotfix procedure only for an explicitly scoped hotfix.
 
+Apple Silicon builds use the exact `autumnmark-mac-arm64-X.Y.Z.dmg` entry from `SHA256SUMS.txt`. Keep the DMG filename and manifest format in sync with `portableUpdates.ts`. The app opens the verified disk image for the user to replace the app in Applications. Ad-hoc signatures cannot establish a shared signing identity for Squirrel.Mac.
+
 ## 1. Choose the version and cut a release branch
 
 Unless the user explicitly requests a different version or bump level, **increment only the patch number** of the highest published stable GitHub release. For example, after `v0.30.1`, publish `v0.30.2` even if the release includes new features. Ignore drafts, prereleases and local development versions when choosing the base. A patch release still includes all completed work in scope.

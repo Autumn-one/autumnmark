@@ -1627,6 +1627,8 @@
     "unexpectedRendererProcess": "Unerwarteter Renderer-Prozess-Fehler"
   },
   "updates": {
+    "openDmg": "DMG öffnen",
+    "dmgReady": "Version {version} ist bereit. Öffne das Image, beende AutumnMark und ziehe die neue App in „Programme“. Wähle „Ersetzen“.",
     "advertisement": "Anzeige",
     "collapseAd": "Einklappen",
     "expandAd": "Ausklappen",

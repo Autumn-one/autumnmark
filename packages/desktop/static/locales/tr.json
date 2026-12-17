@@ -1627,6 +1627,8 @@
     "unexpectedRendererProcess": "Beklenmeyen işleyici işlem hatası"
   },
   "updates": {
+    "openDmg": "DMG’yi aç",
+    "dmgReady": "{version} sürümü hazır. Disk görüntüsünü açın, AutumnMark’tan çıkın, yeni sürümü Uygulamalar’a sürükleyin ve Değiştir’i seçin.",
     "advertisement": "Reklam",
     "collapseAd": "Daralt",
     "expandAd": "Genişlet",

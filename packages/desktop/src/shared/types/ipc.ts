@@ -97,9 +97,9 @@ export interface UpdateProgress {
 export type UpdateState =
   | { phase: 'idle' | 'checking' | 'current' }
   | { phase: 'downloading'; version: string; progress: UpdateProgress | null }
-  | { phase: 'ready'; version: string; ignored?: true }
-  | { phase: 'installing'; version: string }
-  | { phase: 'error'; stage: 'check' | 'download' | 'install'; version?: string }
+  | { phase: 'ready'; version: string; ignored?: true; installer?: 'dmg' }
+  | { phase: 'installing'; version: string; installer?: 'dmg' }
+  | { phase: 'error'; stage: 'check' | 'download' | 'install'; version?: string; installer?: 'dmg' }
 
 export type UpdateActivity = 'checking' | 'downloading' | 'ready' | null
 

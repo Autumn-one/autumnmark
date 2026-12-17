@@ -1672,6 +1672,8 @@
     "unexpectedRendererProcess": "Unexpected renderer process error"
   },
   "updates": {
+    "openDmg": "Open DMG",
+    "dmgReady": "Version {version} is ready. Open the disk image, quit AutumnMark, then drag AutumnMark into Applications and choose Replace.",
     "advertisement": "Ad",
     "collapseAd": "Collapse",
     "expandAd": "Expand",

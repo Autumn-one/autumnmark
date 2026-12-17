@@ -50,6 +50,10 @@ test('shows only the cached advertisement for each update dialog opening', async
     await sendIpcToRenderer(app, 'mt::update-state', ready, true)
     await expect(dialog.getByRole('button', { name: '重启并安装' })).toBeVisible()
     await expect(ad).toHaveCount(0)
+    await sendIpcToRenderer(app, 'mt::update-state', { ...ready, installer: 'dmg' }, true)
+    await expect(dialog.getByRole('button', { name: '打开安装包' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: '重启并安装' })).toHaveCount(0)
+    await expect(dialog.getByRole('status')).toContainText('退出 AutumnMark')
     expect(requests).toEqual([])
     await expectNoRendererErrors(app)
   } finally {

@@ -65,6 +65,17 @@ describe('installed update support', () => {
     expect(isUpdatable()).toBe(false)
   })
 
+  it('offers disk image updates only for packaged Apple Silicon builds on macOS', () => {
+    Object.defineProperty(process, 'platform', { configurable: true, value: 'darwin' })
+    app.isPackaged = true
+    expect(isUpdatable()).toBe(false)
+    Object.defineProperty(process, 'arch', { configurable: true, value: 'arm64' })
+    expect(isUpdatable()).toBe(true)
+    expect(isPortableUpdatable()).toBe(false)
+    app.isPackaged = false
+    expect(isUpdatable()).toBe(false)
+  })
+
   it('supports AppImages with update metadata', () => {
     Object.defineProperty(process, 'platform', { configurable: true, value: 'linux' })
     vi.stubEnv('APPIMAGE', '/app/marktext.AppImage')

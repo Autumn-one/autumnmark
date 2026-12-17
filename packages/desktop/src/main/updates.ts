@@ -6,15 +6,17 @@ import { startUpdateAdvertisements } from './updateAdvertisement'
 import { fetchUpdateReleaseNotes } from './updateReleaseNotes'
 import type { UserPreferencesPatch } from '@shared/types/preferences'
 import type Preference from './preferences'
-import { isPortableUpdatable, isUpdatable } from './utils/isUpdatable'
+import { isMacDmgUpdatable, isPortableUpdatable, isUpdatable } from './utils/isUpdatable'
 import { onInternalChannel } from './utils/internalIpc'
 import {
   checkPortableUpdate,
   discardPortableFiles,
   downloadPortableUpdate,
+  openMacUpdate,
   PortableArchiveInvalidError,
   preparePortableInstall,
-  type PortableDownload
+  type PortableDownload,
+  type PortableRelease
 } from './portableUpdates'
 
 const CHECK_INTERVAL_MS = 20 * 60 * 1000
@@ -56,7 +58,8 @@ autoUpdater.autoDownload = false
 autoUpdater.autoInstallOnAppQuit = false
 
 const publish = (next: UpdateState, automatic = stateWasAutomatic): void => {
-  state = next
+  state = isMacDmgUpdatable() && (next.phase === 'ready' || next.phase === 'installing' || next.phase === 'error')
+    ? { ...next, installer: 'dmg' } : next
   stateWasAutomatic = automatic
   for (const listener of listeners) listener.send('mt::update-state', state)
 }
@@ -190,8 +193,24 @@ ipcMain.on('app-quit-canceled', () => {
   publish(readyState(state.version))
 })
 
-const installReadyUpdate = (version: string): void => {
+const installReadyUpdate = async(version: string, dmg?: PortableRelease): Promise<void> => {
   publish({ phase: 'installing', version }, false)
+  if (dmg) {
+    try {
+      if (!portableDownload) throw new PortableArchiveInvalidError('Missing disk image')
+      await openMacUpdate(portableDownload, dmg)
+      publish(readyState(version), false)
+    } catch (error) {
+      if (error instanceof PortableArchiveInvalidError) {
+        if (portableDownload) discardPortableFiles(portableDownload.directory)
+        portableDownload = undefined
+        readyVersion = undefined
+        throw error
+      }
+      reportInstallError(error)
+    }
+    return
+  }
   if (isPortableUpdatable()) {
     void installPortableUpdate(version)
     return
@@ -255,9 +274,13 @@ const runCheck = async(getWindow: GetWindow, options: CheckOptions = {}): Promis
   const { signal } = check.controller
   let version: string | undefined
   try {
-    const portable = isPortableUpdatable()
+    // These builds have no Developer ID shared across releases. Squirrel.Mac
+    // rejects the next ad-hoc signature even when the download is intact.
+    const dmg = isMacDmgUpdatable()
+    if (process.platform === 'darwin' && !dmg) throw new Error('Unsupported macOS build')
+    const portable = dmg || isPortableUpdatable()
     const release = portable
-      ? await checkPortableUpdate(candidate => autoUpdater.currentVersion.compare(candidate) < 0, signal)
+      ? await checkPortableUpdate(candidate => autoUpdater.currentVersion.compare(candidate) < 0, signal, dmg ? 'dmg' : 'zip')
       : undefined
     const result = portable ? undefined : await autoUpdater.checkForUpdates()
     // electron-updater can cancel a download, but its metadata check has no cancellation API.
@@ -274,7 +297,7 @@ const runCheck = async(getWindow: GetWindow, options: CheckOptions = {}): Promis
     if (readyVersion === version) {
       // Consent covers only the version shown before the final check.
       if (check.installVersion === version) {
-        installReadyUpdate(version)
+        await installReadyUpdate(version, dmg ? release : undefined)
       } else {
         loadReleaseNotes(version, updaterReleaseNotes)
         if (state.phase === 'checking' || (state.phase === 'error' && state.stage === 'check')) {
@@ -388,7 +411,11 @@ export const startAutomaticUpdateChecks = (getWindow: GetWindow, preferences: Up
     releaseNotesController?.abort()
     releaseNotesController = undefined
   })
-  if (isPortableUpdatable()) {
+  if (isMacDmgUpdatable()) {
+    app.once('quit', () => {
+      if (portableDownload) discardPortableFiles(portableDownload.directory)
+    })
+  } else if (isPortableUpdatable()) {
     let waitingForCleanup = false
     const waitForPreparations = (event: Electron.Event): void => {
       if (!preparations.size) return

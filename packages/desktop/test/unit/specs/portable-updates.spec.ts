@@ -8,7 +8,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  checkPortableUpdate, downloadPortableUpdate, PortableArchiveInvalidError, preparePortableInstall
+  checkPortableUpdate, downloadPortableUpdate, openMacUpdate, PortableArchiveInvalidError, preparePortableInstall
 } from '../../../src/main/portableUpdates'
 
 const net = vi.hoisted(() => ({ fetch: vi.fn() }))
@@ -16,7 +16,8 @@ const app = vi.hoisted(() => ({
   getPath: vi.fn<(name: string) => string>(),
   relaunch: vi.fn<(options: { execPath: string; args: string[] }) => void>()
 }))
-vi.mock('electron', () => ({ net, app }))
+const shell = vi.hoisted(() => ({ openPath: vi.fn() }))
+vi.mock('electron', () => ({ net, app, shell }))
 vi.mock('../../../src/main/i18n', () => ({ t: (key: string) => key }))
 
 const exec = promisify(execFile)
@@ -27,6 +28,7 @@ let temp: string
 
 beforeEach(async() => {
   net.fetch.mockReset()
+  shell.openPath.mockReset()
   temp = await mkdtemp(path.join(os.tmpdir(), 'autumnmark-portable-test-'))
   app.getPath.mockReturnValue(temp)
   app.relaunch.mockReset()
@@ -35,6 +37,32 @@ beforeEach(async() => {
 afterEach(async() => {
   vi.unstubAllGlobals()
   await rm(temp, { recursive: true, force: true })
+})
+
+describe('Apple Silicon updates', () => {
+  it('checks the exact DMG again before opening it and rejects changed bytes', async() => {
+    const archive = 'autumnmark-mac-arm64-0.30.25.dmg'
+    const sums = [expectedArchive, archive + '.blockmap', archive.replace('arm64', 'x64'),
+      archive.replace('.dmg', '.zip'), archive].map(name => checksum + '  ' + name).join('\n')
+    net.fetch.mockResolvedValueOnce(new Response(sums)).mockResolvedValueOnce(new Response(content))
+    const release = await checkPortableUpdate(() => true, undefined, 'dmg')
+    expect(release).toEqual({ version: '0.30.25', archive, checksum })
+    if (!release) throw new Error('Missing release')
+    const download = await downloadPortableUpdate(release, vi.fn())
+    expect(shell.openPath).not.toHaveBeenCalled()
+    shell.openPath.mockResolvedValueOnce('Unable to mount').mockResolvedValueOnce('')
+    await expect(openMacUpdate(download, release)).rejects.toThrow('Unable to mount')
+    await openMacUpdate(download, release)
+    expect(shell.openPath).toHaveBeenCalledWith(download.archivePath)
+    await writeFile(download.archivePath, Buffer.alloc(content.length))
+    await expect(openMacUpdate(download, release)).rejects.toBeInstanceOf(PortableArchiveInvalidError)
+    expect(shell.openPath).toHaveBeenCalledTimes(2)
+  })
+
+  it('rejects releases without a stable Apple Silicon disk image', async() => {
+    net.fetch.mockResolvedValueOnce(new Response(checksum + '  autumnmark-mac-arm64-0.30.25-rc.1.dmg'))
+    await expect(checkPortableUpdate(() => true, undefined, 'dmg')).rejects.toThrow('Missing release checksum')
+  })
 })
 
 describe('Windows portable releases', () => {

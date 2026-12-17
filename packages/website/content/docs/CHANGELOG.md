@@ -1,3 +1,8 @@
+## AutumnMark 0.30.25
+
+- Fixed a false “file changed on disk” warning that could leave Markdown documents stuck on opening or interrupt saves on macOS. Media scans now verify the file contents when metadata changes. An external edit still blocks overwriting the file.
+- On Apple Silicon Macs, AutumnMark now downloads the DMG and checks its SHA-256 checksum again before opening it. Quit AutumnMark, drag the new app into Applications and choose Replace. **If you are upgrading from 0.30.24 or earlier, download the [0.30.25 DMG](https://github.com/Autumn-one/autumnmark/releases/download/v0.30.25/autumnmark-mac-arm64-0.30.25.dmg) directly.** The previous updater can reject the new app’s signature.
+
 ## AutumnMark 0.30.24
 
 - Export styled HTML using the active editor theme by default, including custom CSS and any separately configured code block theme, with **Current editor theme** shown in the export dialog.

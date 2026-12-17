@@ -1627,6 +1627,8 @@
     "unexpectedRendererProcess": "Erro inesperado do processo de renderização"
   },
   "updates": {
+    "openDmg": "Abrir DMG",
+    "dmgReady": "A versão {version} está pronta. Abra a imagem de disco, encerre o AutumnMark, arraste a nova versão para Aplicativos e escolha Substituir.",
     "advertisement": "Anúncio",
     "collapseAd": "Recolher",
     "expandAd": "Expandir",

@@ -1627,6 +1627,8 @@
     "unexpectedRendererProcess": "Onverwachte fout in rendererproces"
   },
   "updates": {
+    "openDmg": "Open DMG",
+    "dmgReady": "Versie {version} is klaar. Open de schijfkopie, sluit AutumnMark, sleep de nieuwe versie naar Apps en kies Vervang.",
     "advertisement": "Advertentie",
     "collapseAd": "Inklappen",
     "expandAd": "Uitklappen",

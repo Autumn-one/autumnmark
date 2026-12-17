@@ -1627,6 +1627,8 @@
     "unexpectedRendererProcess": "Erreur inattendue du processus de rendu"
   },
   "updates": {
+    "openDmg": "Ouvrir le DMG",
+    "dmgReady": "La version {version} est prête. Ouvrez l’image disque, quittez AutumnMark, puis faites glisser la nouvelle version dans Applications et choisissez Remplacer.",
     "advertisement": "Publicité",
     "collapseAd": "Réduire",
     "expandAd": "Développer",

@@ -9,6 +9,8 @@ const { updater, portable, isUpdatable, quit, handle } = vi.hoisted(() => ({
   quit: vi.fn(),
   handle: vi.fn(),
   portable: {
+    dmg: vi.fn(),
+    open: vi.fn(),
     invalidArchive: class PortableArchiveInvalidError extends Error {},
     isUpdatable: vi.fn(),
     check: vi.fn(),
@@ -35,12 +37,14 @@ vi.mock('electron', async() => {
 vi.mock('electron-log', () => ({ default: { warn: vi.fn() } }))
 vi.mock('../../../src/main/utils/isUpdatable', () => ({
   isUpdatable,
+  isMacDmgUpdatable: portable.dmg,
   isPortableUpdatable: portable.isUpdatable
 }))
 vi.mock('../../../src/main/portableUpdates', () => ({
   PortableArchiveInvalidError: portable.invalidArchive,
   checkPortableUpdate: portable.check,
   downloadPortableUpdate: portable.download,
+  openMacUpdate: portable.open,
   preparePortableInstall: portable.prepare,
   discardPortableFiles: portable.discard
 }))
@@ -75,6 +79,7 @@ describe('desktop updates', () => {
     vi.useFakeTimers()
     vi.resetModules()
     vi.resetAllMocks()
+    vi.stubGlobal('process', Object.create(process, { platform: { value: 'win32' } }))
     ipcMain.removeAllListeners()
     sender.removeAllListeners()
     updaterEvents.removeAllListeners()
@@ -98,6 +103,7 @@ describe('desktop updates', () => {
     app.removeAllListeners('will-quit')
     app.removeAllListeners('quit')
     vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 
   it('prefetches stable releases without installing on normal exit', () => {
@@ -258,6 +264,34 @@ describe('desktop updates', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(updater.quitAndInstall).toHaveBeenCalledTimes(2)
     expect(updater.downloadUpdate).toHaveBeenCalledTimes(2)
+  })
+
+  it('opens the confirmed Mac DMG without quitting or handing the update to Squirrel', async() => {
+    vi.stubGlobal('process', Object.create(process, { platform: { value: 'darwin' } }))
+    portable.dmg.mockReturnValue(true)
+    const release = { version: '0.30.25', archive: 'autumnmark-mac-arm64-0.30.25.dmg' }
+    const download = { directory: 'download', archivePath: 'download/' + release.archive }
+    portable.check.mockResolvedValue(release)
+    portable.download.mockResolvedValue(download)
+    startAutomatic()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(portable.check).toHaveBeenCalledWith(expect.any(Function), expect.anything(), 'dmg')
+    expect(portable.open).not.toHaveBeenCalled()
+    const ready = { phase: 'ready', version: release.version, installer: 'dmg' }
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', ready, true)
+    ipcMain.emit('mt::update-install', { sender }, release.version)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(portable.open).toHaveBeenCalledWith(download, release)
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', ready)
+    portable.open.mockRejectedValueOnce(new portable.invalidArchive())
+    ipcMain.emit('mt::update-install', { sender }, release.version)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(portable.discard).toHaveBeenCalledWith(download.directory)
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', expect.objectContaining({ phase: 'error', stage: 'download' }))
+    expect(updater.checkForUpdates).not.toHaveBeenCalled()
+    expect(updater.downloadUpdate).not.toHaveBeenCalled()
+    expect(updater.quitAndInstall).not.toHaveBeenCalled()
+    expect(quit).not.toHaveBeenCalled()
   })
 
   it('uses the portable archive and only applies it after a confirmed quit', async() => {
