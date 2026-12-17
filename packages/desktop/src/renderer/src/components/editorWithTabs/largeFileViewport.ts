@@ -25,7 +25,7 @@ import { chatImageProjectedOffset, projectChatImages } from '@shared/documentCha
 import type { IFileState } from '@shared/types/files'
 import { isDocumentScrollStart, usesMarkdownViewport, viewportEditingLocked } from '@shared/types/files'
 import {
-  applyRenderedRangeEdits, applyRenderedWindowEdits, excludeSyntheticFenceLines, excludeSyntheticListParent, excludeSyntheticTableHeader,
+  applyRenderedRangeEdits, applyRenderedWindowEdits, codeLineLimit, excludeSyntheticFenceLines, excludeSyntheticListParent, excludeSyntheticTableHeader,
   findRow, getOrderedListStart, getViewportReferenceLabels, hasFencedBoundary, includeReadingPage, limitFencedViewportRows, limitListViewportItems, limitParagraphViewport,
   limitTableViewportRows, listVisibleItems, normalizePageText, pageTextEdit, visibleFenceText, withOrderedListStart,
   extendMeasuredRange, selectMarkdownViewport, sourceOffsetsWithoutPrefix, tableRowOffsets, viewportFolds, viewportTextOffsets,
@@ -2580,7 +2580,7 @@ export class LargeFileViewport {
       }
       for (const page of diskPages) this._cache.set(page.index, page)
       const centerLength = this._pages.find(page => page.disk.index === center.index)?.normalized.length ?? 0
-      const destination = anchor && anchor.page >= first && anchor.page <= last
+      let destination = anchor && anchor.page >= first && anchor.page <= last
         ? anchor : { page: center.index, offset: Math.floor(centerLength * fraction), inset: center.index > 0 && !seek ? 20 : 0 }
       container.setAttribute('data-large-file', '')
       this.port.remember(file, center.index)
@@ -2766,10 +2766,32 @@ export class LargeFileViewport {
       const selected = selectMarkdownViewport(prepared.state, prepared.offsets, markdown.length, target, viewportHeight,
         fontSize * 1.6, columns, { scrollEdge: edge, options: editor.options, folds, scrollbar })
       let range = visual?.range ?? limitRows(selected, prepared, target, rows, columns, measuredChars)
+      // When a multi-page collapsed fence crosses into the window holding its boundary, land on that edge directly.
+      if (!visual && scrollEdge?.fromCappedCode && range.code && edge &&
+          range.code.blockStart <= target && target <= range.code.blockEnd &&
+          codeLineLimit(prepared.state[range.code.index], editor.options) > 0) {
+        const canLand = scrollEdge.direction > 0
+          ? range.code.clippedEnd && (range.code.blockEnd < markdown.length || last === diskPages[0].count - 1)
+          : range.code.clippedStart && (range.code.blockStart > 0 || (first === 0 && !fencePrefix))
+        if (canLand) {
+          const landed = scrollEdge.direction > 0 ? range.code.blockEnd : Math.max(0, range.code.blockStart - 1)
+          const landedSelected = selectMarkdownViewport(prepared.state, prepared.offsets, markdown.length, landed, viewportHeight,
+            fontSize * 1.6, columns, { scrollEdge: { ...edge, offset: landed }, options: editor.options, folds, scrollbar })
+          range = limitRows(landedSelected, prepared, landed, rows, columns, measuredChars)
+          const revealOffset = scrollEdge.direction > 0 ? landed : range.code?.blockStart ?? landed
+          const landedDestination = this._sourcePosition(revealOffset, destination.inset)
+          if (landedDestination) {
+            destination = landedDestination
+            if (!fromScrollbar && !this._scrollbarDriven && placement !== 'bottom') this._progress(destination)
+          }
+        }
+      }
       const oldFence = previousRange?.code
       const oldCode = oldFence && previousRange && this._positions[oldFence.index - previousRange.first]?.element.querySelector<HTMLElement>('.mu-code')
       if (this._flowFence && !oldCode?.classList.contains('mu-compact-expanded')) this._flowFence = undefined
-      const stalled = () => edge && (edge.direction > 0 ? range.endOffset <= edge.offset : range.startOffset >= edge.offset)
+      const stalled = () => edge && (edge.direction > 0
+        ? range.endOffset < markdown.length && range.endOffset <= edge.offset
+        : range.startOffset > 0 && range.startOffset >= edge.offset)
       if (!visual && edge && previousRange?.code && stalled()) {
         const sameWindow = trackScroll && previousPages === pages && this._positionsReusable
         if (sameWindow && !this._atSliceLimit(container, edge.direction)) return true
@@ -3424,16 +3446,33 @@ export class LargeFileViewport {
             return
           }
         }
-        const position = this._sourcePosition(forward ? range.endOffset : range.startOffset, 0)
+        // A collapsed compact fence should not trap outer scrolling inside intermediate code slices.
+        const cappedCode = !!range.code && (forward ? range.code.clippedEnd : range.code.clippedStart) &&
+          atScrollLimit(container, direction) &&
+          !!this._codeViewport(range)?.matches('.mu-compact-limited:not(.mu-compact-expanded)')
+        if (cappedCode && !wheelDirection && !pixels) {
+          this._progress(anchor)
+          return
+        }
+        const edgeOffset = cappedCode && range.code
+          ? (forward ? range.code.blockEnd : range.code.blockStart)
+          : (forward ? range.endOffset : range.startOffset)
+        const edgeInset = cappedCode
+          ? (forward
+            ? Math.min(height * 0.45, Math.max(0, lastBlock.bottom - view.top))
+            : Math.max(height * 0.5, height - firstBlock.height))
+          : 0
+        const position = this._sourcePosition(edgeOffset, edgeInset)
         if (position) {
           const adjacent = forward ? last.index : first.index
-          const crossesPage = (forward ? !hasFollowingBlocks : !hasPrecedingBlocks) ||
-            position.page === adjacent && Math.abs(adjacent - anchor.page) <= 1 && !!this._matchingTab(this._file, adjacent, this._warmScroll)?.ready
+          const reachesWindowEdge = forward ? edgeOffset >= sourceLength : edgeOffset <= 0
+          const hasAdjacentPage = forward ? hasFollowingPage : first.index > 0
+          const crossesPage = reachesWindowEdge ||
+            position.page === adjacent && hasAdjacentPage && (cappedCode ||
+              Math.abs(adjacent - anchor.page) <= 1 && !!this._matchingTab(this._file, adjacent, this._warmScroll)?.ready)
           const page = crossesPage ? adjacent : this._center
           // A short rendered fragment can hit the limit before the anchor passes the overlap in the next slice.
           const shortParagraph = range.paragraph && container.scrollHeight < height * 1.5
-          const cappedCode = !!range.code && container.scrollHeight < height * 1.5 && atScrollLimit(container, direction) &&
-            this._codeViewport(range)?.matches('.mu-compact-limited:not(.mu-compact-expanded)')
           // An embedded image can extend a prepared window well beyond its nominal page radius.
           const distant = crossesPage && Math.abs(page - anchor.page) > 1
           const covered = distant && this._matchingTab(this._file, page, this._warmScroll)?.ready?.diskPages

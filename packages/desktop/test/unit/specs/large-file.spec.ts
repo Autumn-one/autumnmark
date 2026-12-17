@@ -842,10 +842,17 @@ describe('large-file pages', () => {
       )
     }
     expect(slice('', 150, true)).toMatchObject({ first: 0, end: 2 })
+    expect(slice('', 400, true)).toMatchObject({ first: 0, end: 2 })
+    expect(slice('', 400, true).code).toBeUndefined()
+    expect(slice('', 1500, true)).toMatchObject({ first: 0, end: 2 })
+    expect(slice('', 1500, true).code).toBeUndefined()
     expect(slice('max-lines=4', 150, false).code).toBeUndefined()
     expect(slice('max-lines=none', 150, true).code?.clippedEnd).toBe(true)
     expect(slice('', 150, false).code?.clippedEnd).toBe(true)
-    expect(slice('', 3000, true).code?.clippedEnd).toBe(true)
+    const oversized = slice('', 3000, true)
+    expect(oversized.code?.clippedEnd).toBe(true)
+    expect(oversized.code?.blockStart).toBe(0)
+    expect(oversized.code?.blockEnd).toBeGreaterThan(oversized.endOffset)
   })
 
   it('aligns both edges to complete fold groups and keeps their source offsets intact', () => {

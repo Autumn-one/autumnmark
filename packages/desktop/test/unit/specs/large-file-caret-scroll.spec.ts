@@ -45,7 +45,14 @@ function makePages(count = 4): LargeFilePage[] {
   }))
 }
 
-function createHarness(pages: LargeFilePage[]) {
+function createHarness(
+  pages: LargeFilePage[],
+  options: {
+    compactMode?: boolean
+    compactCodeMaxLines?: number
+    contextForWindow?: (first: number, last: number) => { openingFence: string | null; endsInsideFence: boolean }
+  } = {}
+) {
   const body = document.createElement('div')
   body.className = 'document-body'
   const container = document.createElement('div')
@@ -57,9 +64,10 @@ function createHarness(pages: LargeFilePage[]) {
   body.appendChild(container)
   document.body.appendChild(body)
 
+  let scrollHeight = 4000
   Object.defineProperty(container, 'clientHeight', { configurable: true, value: 600 })
   Object.defineProperty(container, 'clientWidth', { configurable: true, value: 900 })
-  Object.defineProperty(container, 'scrollHeight', { configurable: true, value: 4000 })
+  Object.defineProperty(container, 'scrollHeight', { configurable: true, get: () => scrollHeight })
   container.getBoundingClientRect = () => ({
     top: 0, bottom: 600, left: 0, right: 900, width: 900, height: 600, x: 0, y: 0, toJSON: () => ({})
   })
@@ -68,10 +76,18 @@ function createHarness(pages: LargeFilePage[]) {
   let renderedState: TState[] = []
   let currentCursor: { anchor: { line: number; ch: number }; focus: { line: number; ch: number } } | null = null
   const setCursorByOffset = vi.fn(() => true)
+  const expandCompact = vi.fn((code: HTMLElement) => {
+    code.classList.add('mu-compact-expanded')
+  })
+  const refreshCompact = vi.fn((elements?: Iterable<HTMLElement>) => {
+    if (!options.compactMode) return
+    const list = elements ? Array.from(elements) : Array.from(root.querySelectorAll<HTMLElement>('.mu-code'))
+    for (const code of list) code.classList.add('mu-compact-limited')
+  })
 
   const editor = {
     domNode: container,
-    options: { fontSize: 16 },
+    options: { fontSize: 16, compactMode: options.compactMode ?? false, compactCodeMaxLines: options.compactCodeMaxLines ?? 12 },
     flush: vi.fn(),
     getMarkdown: () => renderedMarkdown,
     getCursorOffset: () => currentCursor,
@@ -82,21 +98,32 @@ function createHarness(pages: LargeFilePage[]) {
         get rawState() { return renderedState },
         captureMarkdown: () => renderedMarkdown
       },
+      compactBlocks: {
+        refresh: refreshCompact,
+        expand: expandCompact
+      },
       inlineEngine: { setViewportReferenceDefinitions: vi.fn(), referenceContextRevision: 0 },
       selection: { getTextSelection: () => null },
       clipboard: { captureText: () => null }
     }
   } as unknown as Muya
 
-  const ipcInvoke = vi.fn(async(channel: string, _id: string, arg?: number) => {
+  const ipcInvoke = vi.fn(async(channel: string, _id: string, arg?: unknown, first?: number, last?: number) => {
     if (channel === 'mt::large-file::window') {
-      const center = Math.max(0, Math.min(pages.length - 1, arg ?? 0))
-      const first = Math.max(0, center - 1)
-      const last = Math.min(pages.length - 1, center + 1)
-      return pages.slice(first, last + 1)
+      const center = Math.max(0, Math.min(pages.length - 1, typeof arg === 'number' ? arg : 0))
+      const start = Math.max(0, center - 1)
+      const end = Math.min(pages.length - 1, center + 1)
+      return pages.slice(start, end + 1)
     }
     if (channel === 'mt::large-file::context') {
-      return { openingFence: null, openingTable: null, endsInsideFence: false, definitionsBefore: [], definitionsAfter: [] }
+      const ctx = options.contextForWindow?.(first ?? 0, last ?? 0)
+      return {
+        openingFence: ctx?.openingFence ?? null,
+        openingTable: null,
+        endsInsideFence: ctx?.endsInsideFence ?? false,
+        definitionsBefore: [],
+        definitionsAfter: []
+      }
     }
     return []
   })
@@ -112,17 +139,45 @@ function createHarness(pages: LargeFilePage[]) {
     show(_file, markdown, state) {
       renderedMarkdown = markdown
       renderedState = state
-      root.replaceChildren(...state.map((block, index) => {
+      let cursorY = 0
+      root.replaceChildren(...state.map(block => {
+        const blockHeight = block.name === 'code-block' ? 240 : 120
+        const startY = cursorY
+        cursorY += blockHeight
+        if (block.name === 'code-block') {
+          const pre = document.createElement('pre')
+          pre.className = 'mu-code-block'
+          const code = document.createElement('code')
+          code.className = 'mu-code'
+          const content = document.createElement('span')
+          content.className = 'mu-codeblock-content'
+          content.textContent = block.text
+          Object.defineProperty(code, 'clientHeight', { configurable: true, value: 220 })
+          Object.defineProperty(code, 'scrollHeight', { configurable: true, value: Math.max(220, block.text.split('\n').length * 20) })
+          code.appendChild(content)
+          pre.appendChild(code)
+          const rect = () => ({
+            top: startY - container.scrollTop,
+            bottom: startY + blockHeight - container.scrollTop,
+            left: 0, right: 800, width: 800, height: blockHeight, x: 0, y: startY - container.scrollTop, toJSON: () => ({})
+          })
+          pre.getBoundingClientRect = rect
+          pre.getClientRects = () => [rect()] as unknown as DOMRectList
+          content.getBoundingClientRect = rect
+          return pre
+        }
         const el = document.createElement('p')
         el.textContent = 'text' in block && typeof block.text === 'string' ? block.text : ''
-        el.getBoundingClientRect = () => ({
-          top: index * 120 - container.scrollTop,
-          bottom: (index + 1) * 120 - container.scrollTop,
-          left: 0, right: 800, width: 800, height: 120, x: 0, y: index * 120 - container.scrollTop, toJSON: () => ({})
+        const rect = () => ({
+          top: startY - container.scrollTop,
+          bottom: startY + blockHeight - container.scrollTop,
+          left: 0, right: 800, width: 800, height: blockHeight, x: 0, y: startY - container.scrollTop, toJSON: () => ({})
         })
-        el.getClientRects = () => [el.getBoundingClientRect()] as unknown as DOMRectList
+        el.getBoundingClientRect = rect
+        el.getClientRects = () => [rect()] as unknown as DOMRectList
         return el
       }))
+      if (options.compactMode) scrollHeight = Math.max(600, cursorY)
     },
     sourceMode: () => false,
     splitMode: () => false,
@@ -165,6 +220,7 @@ function createHarness(pages: LargeFilePage[]) {
     ipcInvoke,
     error,
     seeking,
+    expandCompact,
     setCursor: (cursor: typeof currentCursor) => { currentCursor = cursor },
     setCursorByOffset,
     cleanup: () => {
@@ -361,5 +417,129 @@ describe('LargeFileViewport passive caret isolation during scrolling', () => {
 
     harness.viewport.open(undefined)
     expect(harness.viewport.hasPassiveScrolledCaret).toBe(false)
+  })
+
+  it('keeps a 400-line compact code block whole so following sections render immediately', async() => {
+    const code = Array.from({ length: 400 }, (_, i) => `DEMO_CONFIG_ITEM_${i + 1} = value_${i + 1}`).join('\n')
+    const markdown = '# Title\n\nIntro paragraph.\n\n```text\n' + code + '\n```\n\n## After code section\n\nFollowing prose.\n'
+    const pages: LargeFilePage[] = [{
+      index: 0, count: 1, sizeBytes: markdown.length, startByte: 0, endByte: markdown.length, text: markdown, version: 'v1'
+    }]
+    const harness = createHarness(pages, {
+      compactMode: true,
+      compactCodeMaxLines: 12,
+      contextForWindow: (first, last) => ({
+        openingFence: first > 0 ? '```text' : null,
+        endsInsideFence: last < pages.length - 1
+      })
+    })
+    cleanups.push(harness.cleanup)
+    const file = createFile()
+
+    harness.viewport.open(file)
+    await harness.viewport['_opening']
+
+    expect(harness.viewport.viewportComplete).toBe(true)
+    expect(harness.editor.getMarkdown()).toContain('After code section')
+    expect(harness.editor.getMarkdown()).toContain('DEMO_CONFIG_ITEM_400 = value_400')
+  })
+
+  it.each([2, 10])('outer wheel crosses an oversized collapsed compact fence directly in both directions (preceding paragraphs: %i)', async beforeCount => {
+    const before = '# Before\n\n' + Array.from({ length: beforeCount }, (_, i) => `Preceding paragraph ${i}.`).join('\n\n') + '\n\n'
+    const code = Array.from({ length: 3000 }, (_, i) => `line_${i + 1} = ${i + 1}`).join('\n')
+    const after = '\n\n## After code section\n\nTrailing paragraph.\n'
+    const markdown = before + '```text\n' + code + '\n```' + after
+    const pages: LargeFilePage[] = [{
+      index: 0, count: 1, sizeBytes: markdown.length, startByte: 0, endByte: markdown.length, text: markdown, version: 'v1'
+    }]
+    const harness = createHarness(pages, {
+      compactMode: true,
+      compactCodeMaxLines: 12,
+      contextForWindow: (first, last) => ({
+        openingFence: first > 0 ? '```text' : null,
+        endsInsideFence: last < pages.length - 1
+      })
+    })
+    cleanups.push(harness.cleanup)
+    const file = createFile()
+
+    harness.viewport.open(file)
+    await harness.viewport['_opening']
+
+    expect(harness.editor.getMarkdown()).toContain('Before')
+    expect(harness.editor.getMarkdown()).not.toContain('After code section')
+
+    // Scroll outer container to its bottom limit and wheel down once past the collapsed fence.
+    harness.container.scrollTop = Math.max(0, harness.container.scrollHeight - harness.container.clientHeight)
+    harness.viewport.onScroll(1, 0)
+    await vi.waitFor(() => expect(harness.editor.getMarkdown()).toContain('After code section'))
+    expect(harness.expandCompact).not.toHaveBeenCalled()
+
+    // Wheel up once from the top limit to return directly to the preceding content.
+    harness.container.scrollTop = 0
+    harness.viewport.onScroll(-1, 0)
+    await vi.waitFor(() => expect(harness.editor.getMarkdown()).toContain(`Preceding paragraph ${beforeCount - 1}.`))
+    expect(harness.expandCompact).not.toHaveBeenCalled()
+  })
+
+  it('crosses a multi-page collapsed compact fence and lands directly on its boundary', async() => {
+    const header = '# Multi-page before\n\n'
+    const line = 'DEMO_LONG_CONFIG_ENTRY_000000000 = value_for_multipage_test\n'
+    const body = line.repeat(3600)
+    const tail = '```\n\n## Multi-page after\n\nDone.\n'
+    const full = header + '```text\n' + body + tail
+    const pageSize = 64 * 1024
+    const chunks: string[] = []
+    for (let offset = 0; offset < full.length; offset += pageSize) {
+      let end = Math.min(full.length, offset + pageSize)
+      if (end < full.length) {
+        const newline = full.indexOf('\n', end)
+        if (newline >= 0) end = newline + 1
+      }
+      chunks.push(full.slice(offset, end))
+      offset = end - pageSize
+    }
+    let byteCursor = 0
+    const pages: LargeFilePage[] = chunks.map((text, index) => {
+      const page: LargeFilePage = {
+        index, count: chunks.length, sizeBytes: full.length, startByte: byteCursor, endByte: byteCursor + text.length, text, version: 'v1'
+      }
+      byteCursor += text.length
+      return page
+    })
+    const harness = createHarness(pages, {
+      compactMode: true,
+      compactCodeMaxLines: 12,
+      contextForWindow: (first, last) => ({
+        openingFence: first > 0 ? '```text' : null,
+        endsInsideFence: last < pages.length - 1
+      })
+    })
+    cleanups.push(harness.cleanup)
+    const file = createFile()
+
+    harness.viewport.open(file)
+    await harness.viewport['_opening']
+    expect(harness.editor.getMarkdown()).toContain('Multi-page before')
+
+    let forwardSteps = 0
+    while (!harness.editor.getMarkdown().includes('Multi-page after') && forwardSteps < pages.length + 2) {
+      harness.container.scrollTop = Math.max(0, harness.container.scrollHeight - harness.container.clientHeight)
+      harness.viewport.onScroll(1, 0)
+      await vi.waitFor(() => expect(harness.viewport['_loading']).toBe(false))
+      forwardSteps++
+    }
+    expect(harness.editor.getMarkdown()).toContain('Multi-page after')
+    expect(forwardSteps).toBeLessThanOrEqual(pages.length)
+
+    let backwardSteps = 0
+    while (!harness.editor.getMarkdown().includes('Multi-page before') && backwardSteps < pages.length + 2) {
+      harness.container.scrollTop = 0
+      harness.viewport.onScroll(-1, 0)
+      await vi.waitFor(() => expect(harness.viewport['_loading']).toBe(false))
+      backwardSteps++
+    }
+    expect(harness.editor.getMarkdown()).toContain('Multi-page before')
+    expect(backwardSteps).toBeLessThanOrEqual(pages.length)
   })
 })

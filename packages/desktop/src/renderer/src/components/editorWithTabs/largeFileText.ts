@@ -162,6 +162,8 @@ export interface MarkdownViewportRange {
     index: number
     startOffset: number
     endOffset: number
+    blockStart: number
+    blockEnd: number
     text: string
     opening: string
     clippedStart: boolean
@@ -422,7 +424,9 @@ export function visibleFenceText(block: TState, text: string): TState {
   return block
 }
 
-function codeLineLimit(block: TState, options: Partial<IMuyaOptions>): number {
+export function codeLineLimit(block: TState, options: Partial<IMuyaOptions>): number {
+  if (block.name === 'block-quote' && block.children.length === 1)
+    return codeLineLimit(block.children[0], options)
   if (block.name !== 'code-block') return 0
   const limit = parseCodeFenceAnnotations(block.meta.lang).maxLines
   if (limit === 'none') return 0
@@ -470,7 +474,7 @@ export function limitFencedViewportRows(
         blockEnd - blockStart <= LARGE_FILE_PAGE_BYTES && codeLineLimit(block, rendered)) {
       const lines = block.text.split('\n').length
       const bytes = new TextEncoder().encode(block.text).length
-      if (lines <= 256 && fullRows + lines <= 3072 && fullBytes + bytes <= LARGE_FILE_PAGE_BYTES * 2) {
+      if (lines <= 2048 && fullRows + lines <= 3072 && fullBytes + bytes <= LARGE_FILE_PAGE_BYTES * 2) {
         fullRows += lines
         fullBytes += bytes
         continue
@@ -517,7 +521,7 @@ export function limitFencedViewportRows(
       first, end: last,
       startOffset: clippedStart ? start : first === range.first ? range.startOffset : offsets[first] ?? range.startOffset,
       endOffset: clippedEnd ? end : last === range.end ? range.endOffset : offsets[last] ?? range.endOffset,
-      code: { index, startOffset: start, endOffset: end, text, opening: opener + '\n', clippedStart, clippedEnd }
+      code: { index, startOffset: start, endOffset: end, blockStart, blockEnd, text, opening: opener + '\n', clippedStart, clippedEnd }
     }
   }
   return range

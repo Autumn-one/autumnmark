@@ -514,8 +514,28 @@ test('adjacent oversized capped fences keep advancing past their midpoint in bot
   }
 })
 
+test('a 400-line compact code block renders following sections immediately without trapping the outer wheel', async() => {
+  const code = Array.from({ length: 400 }, (_, i) => `DEMO_CONFIG_ITEM_${String(i + 1).padStart(3, '0')} = value_${i + 1}`).join('\n')
+  const markdown = '# Scroll test\n\n## Table section\n\n| Key | Value |\n| --- | --- |\n| A | 1 |\n| B | 2 |\n\n## Code section\n\n```text\n' +
+    code + '\n```\n\n## Section after code\n\n' + 'Paragraph after the compact code block.\n\n'.repeat(8)
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { ...preferences, compactMode: true, compactCodeMaxLines: 12 }
+  })
+  try {
+    const editor = page.locator('.editor-component')
+    const after = editor.getByRole('heading', { name: 'Section after code' })
+    await expect(editor.locator('.mu-code.mu-compact-limited')).toBeVisible()
+    await expect(after).toBeAttached()
+    await editor.hover({ position: { x: 24, y: 120 } })
+    for (let i = 0; i < 4; i++) await page.mouse.wheel(0, 240)
+    await expect(after).toBeInViewport()
+  } finally {
+    await app.close()
+  }
+})
+
 test('an isolated height-limited fence lets the outer wheel reach both neighboring headings', async() => {
-  const code = Array.from({ length: 300 }, (_, i) => 'line ' + i).join('\n')
+  const code = Array.from({ length: 3000 }, (_, i) => 'line ' + i).join('\n')
   const markdown = '# Before\n\n~~~text max-lines=4\n' + code + '\n~~~\n\n# After\n'
   const { app, page } = await launchWithMarkdown(markdown, { preferences: { ...preferences, compactMode: false } })
   try {
