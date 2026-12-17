@@ -2138,7 +2138,7 @@ const handleExport = async (options: unknown) => {
     tocIncludeTopHeading: opts.tocIncludeTopHeading,
     dark: defaultTheme && isDarkThemeId(theme.value)
   }
-  const editorTheme = type === 'pdf' && defaultTheme
+  const editorTheme = (type === 'pdf' || type === 'styledHtml') && defaultTheme
     ? capturePdfEditorTheme(!editorFontFamily.value || editorFontFamily.value === 'Open Sans')
     : undefined
   editorStore.flushActiveEditor()
@@ -2216,6 +2216,7 @@ const handleExport = async (options: unknown) => {
           printOptimization: false,
           editorLineWidth: editorLineWidth.value,
           extraCss,
+          editorTheme,
           tocOptions,
           dir: props.textDirection
         })

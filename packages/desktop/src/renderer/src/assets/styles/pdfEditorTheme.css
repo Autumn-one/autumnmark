@@ -1,4 +1,78 @@
+/* Mirror the desktop and Muya base `:root` tokens before `theme.css` so themes
+   that only override a subset of camelCase tokens resolve all kebab-case rules. */
 :root {
+  --mu-default-code-font-family: 'DejaVu Sans Mono', 'Source Code Pro', 'Droid Sans Mono', 'Consolas', monospace;
+  --themeColor: rgba(33, 181, 111, 1);
+  --highlightColor: rgba(33, 181, 111, 0.4);
+  --selectionColor: rgba(45, 170, 219, 0.3);
+  --editorColor: #4d4d4d;
+  --editorColor80: #333333;
+  --editorColor60: #666666;
+  --editorColor50: #808080;
+  --editorColor40: #999999;
+  --editorColor30: #b3b3b3;
+  --editorColor10: #e6e6e6;
+  --editorColor04: #f7f7f7;
+  --editorBgColor: #ffffff;
+  --deleteColor: #ff6969;
+  --iconColor: #6b737b;
+  --codeBgColor: #d8d8d869;
+  --codeBlockBgColor: rgba(0, 0, 0, 0.03);
+  --codeBlockColor: var(--editorColor);
+  --footnoteBgColor: rgba(0, 0, 0, 0.03);
+  --tableBorderColor: #e5e5e5;
+  --floatBgColor: #ffffff;
+  --floatHoverColor: rgba(0, 0, 0, 0.04);
+  --floatBorderColor: rgba(0, 0, 0, 0.1);
+  --headingColor: var(--editorColor80);
+  --h1Color: var(--headingColor);
+  --h2Color: var(--headingColor);
+  --h3Color: var(--headingColor);
+  --h4Color: var(--headingColor);
+  --h5Color: var(--headingColor);
+  --h6Color: var(--headingColor);
+  --blockquoteTextColor: var(--editorColor50);
+  --blockquoteBorderColor: var(--themeColor);
+  --hrColor: var(--editorColor10);
+  --linkColor: var(--themeColor);
+  --strongColor: inherit;
+  --emColor: inherit;
+  --listMarkerColor: inherit;
+
+  --theme-color: var(--themeColor);
+  --highlight-color: var(--highlightColor);
+  --selection-color: var(--selectionColor);
+  --editor-color: var(--editorColor);
+  --editor-color-80: var(--editorColor80);
+  --editor-color-50: var(--editorColor50);
+  --editor-color-30: var(--editorColor30);
+  --editor-color-10: var(--editorColor10);
+  --editor-color-04: var(--editorColor04);
+  --editor-bg-color: var(--editorBgColor);
+  --delete-color: var(--deleteColor);
+  --icon-color: var(--iconColor);
+  --code-block-bg-color: var(--codeBlockBgColor);
+  --code-block-color: var(--codeBlockColor);
+  --table-border-color: var(--tableBorderColor);
+  --float-bg-color: var(--floatBgColor);
+  --float-hover-color: var(--floatHoverColor);
+  --float-border-color: var(--floatBorderColor);
+  --link-color: var(--linkColor);
+  --h1-color: var(--h1Color);
+  --h2-color: var(--h2Color);
+  --h3-color: var(--h3Color);
+  --h4-color: var(--h4Color);
+  --h5-color: var(--h5Color);
+  --h6-color: var(--h6Color);
+  --blockquote-text-color: var(--blockquoteTextColor);
+  --blockquote-border-color: var(--blockquoteBorderColor);
+  --strong-color: var(--strongColor);
+  --em-color: var(--emColor);
+  --list-marker-color: var(--listMarkerColor);
+  --hr-color: var(--hrColor);
+  --code-new-inline-diff-background-color: #c7f0d2;
+  --code-old-inline-diff-background-color: #fac5cd;
+
   --pdf-background: var(--editorBgColor, var(--editor-bg-color, white));
   --pdf-text: var(--editor-color, var(--editorColor, #4d4d4d));
   --pdf-muted: var(--editor-color-50, var(--editorColor50, #808080));
@@ -12,16 +86,19 @@
 
 body.pdf-editor-theme {
   --footerHeaderBorderColor: var(--pdf-border);
+  min-height: 100vh;
   margin: 0;
   color: var(--pdf-text);
   background: var(--pdf-background);
   print-color-adjust: exact;
 }
 
-.pdf-editor-theme .markdown-body {
+/* Keep `(0,1,0)` specificity so standalone `htmlExport.css` screen layout wins after this rule. */
+:where(.pdf-editor-theme) .markdown-body {
   min-width: 0;
   max-width: none;
   padding: 0;
+  color: var(--editor-color, var(--pdf-text));
   font-family: var(--mu-font-family);
   font-size: var(--mu-font-size, 16px);
   line-height: var(--mu-line-height, 1.6);
@@ -30,22 +107,29 @@ body.pdf-editor-theme {
 }
 
 :where(.pdf-editor-theme .markdown-body) {
-  :where(p, ul, ol, dl, table, figure) {
+  :where(p, ul, ol, dl, table, figure:not(.mu-table)) {
     margin: 0.5em 0;
   }
 
   :where(h1, h2, h3, h4, h5, h6) {
     position: relative;
     margin: 1rem 0;
+    padding: 0;
+    color: var(--editor-color-80, var(--pdf-text));
+    font-weight: bold;
     line-height: 1.4;
   }
 
-  h1 { color: var(--h1-color, var(--h1Color, var(--pdf-text))); font-size: 1.875em; }
-  h2 { color: var(--h2-color, var(--h2Color, var(--pdf-text))); font-size: 1.5em; }
-  h3 { color: var(--h3-color, var(--h3Color, var(--pdf-text))); font-size: 1.375em; }
-  h4 { color: var(--h4-color, var(--h4Color, var(--pdf-text))); font-size: 1.25em; }
-  h5 { color: var(--h5-color, var(--h5Color, var(--pdf-text))); font-size: 1.125em; }
-  h6 { color: var(--h6-color, var(--h6Color, var(--pdf-text))); font-size: 1em; }
+  :where(.mu-atx-heading) > :where(.mu-content) {
+    display: block;
+  }
+
+  h1 { color: var(--h1-color, var(--h1Color, var(--editor-color-80, var(--pdf-text)))); font-size: 1.875em; }
+  h2 { color: var(--h2-color, var(--h2Color, var(--editor-color-80, var(--pdf-text)))); font-size: 1.5em; }
+  h3 { color: var(--h3-color, var(--h3Color, var(--editor-color-80, var(--pdf-text)))); font-size: 1.375em; }
+  h4 { color: var(--h4-color, var(--h4Color, var(--editor-color-80, var(--pdf-text)))); font-size: 1.25em; }
+  h5 { color: var(--h5-color, var(--h5Color, var(--editor-color-80, var(--pdf-text)))); font-size: 1.125em; }
+  h6 { color: var(--h6-color, var(--h6Color, var(--editor-color-80, var(--pdf-text)))); font-size: 1em; }
 
   a { color: var(--link-color, var(--linkColor, var(--pdf-accent))); }
   strong { color: var(--strong-color, var(--strongColor, inherit)); }
@@ -58,6 +142,10 @@ body.pdf-editor-theme {
     color: var(--blockquote-text-color, var(--blockquoteTextColor, var(--pdf-muted)));
   }
 
+  blockquote blockquote {
+    padding-right: 0;
+  }
+
   blockquote::before {
     position: absolute;
     inset-block: 0;
@@ -67,72 +155,398 @@ body.pdf-editor-theme {
     content: '';
   }
 
+  .mu-github-alert {
+    margin: 0.5em 0;
+  }
+
+  .mu-alert-title {
+    margin: 0 0 8px;
+  }
+
   hr {
     position: relative;
-    height: 1px;
+    height: 2px;
+    margin: 1em 0;
     border: 0;
+    background: none;
   }
 
   hr::before {
     position: absolute;
-    inset: 0;
-    border-top: 1px dashed var(--hr-color, var(--hrColor, var(--pdf-border)));
+    top: 50%;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: 2px;
+    background: none;
+    border-top: 2px dashed var(--hr-color, var(--hrColor, var(--pdf-border)));
+    transform: translateY(-50%);
     content: '';
   }
 
-  ul, ol { padding-inline-start: 2em; }
-  li > :is(ul, ol) { margin-block: 0; }
-  li::marker { color: var(--list-marker-color, var(--listMarkerColor, var(--pdf-muted))); }
+  ul, ol {
+    padding-inline-start: 30px;
+  }
+
+  ul.mu-bullet-list {
+    list-style: disc outside none;
+  }
+
+  ul.mu-bullet-list ul.mu-bullet-list,
+  ol.mu-order-list ul.mu-bullet-list {
+    list-style-type: circle;
+  }
+
+  ul.mu-bullet-list ul.mu-bullet-list ul.mu-bullet-list,
+  ul.mu-bullet-list ol.mu-order-list ul.mu-bullet-list,
+  ol.mu-order-list ul.mu-bullet-list ul.mu-bullet-list,
+  ol.mu-order-list ol.mu-order-list ul.mu-bullet-list {
+    list-style-type: square;
+  }
+
+  li > :is(ul, ol) {
+    margin-block: 0;
+  }
+
+  .mu-tight-list > li > .mu-paragraph {
+    margin: 0;
+    padding: 0;
+  }
+
+  li::marker {
+    color: var(--list-marker-color, var(--listMarkerColor, inherit));
+  }
+
+  ul.mu-task-list,
+  ol.mu-task-list {
+    padding-inline-start: 30px;
+  }
+
+  li.mu-task-list-item {
+    position: relative;
+    list-style-type: none;
+  }
+
+  li.mu-task-list-item > input[type='checkbox'] {
+    position: absolute;
+    top: calc(var(--mu-line-height, 1.6) * 0.5 * var(--mu-font-size, 16px) - 7px);
+    inset-inline-start: -23px;
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    transform-origin: center;
+    appearance: none;
+    print-color-adjust: exact;
+  }
+
+  li.mu-task-list-item > input.mu-checkbox-checked ~ * {
+    color: var(--editor-color-50, var(--pdf-muted));
+  }
+
+  li.mu-task-list-item > input[type='checkbox']::before {
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    display: inline-block;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    background-color: var(--editor-bg-color, var(--pdf-background));
+    border: 2px solid var(--editor-color-50, var(--pdf-muted));
+    border-radius: 50%;
+    content: '';
+  }
+
+  li.mu-task-list-item > input.mu-checkbox-checked::before {
+    background: var(--theme-color, var(--pdf-accent));
+    border-color: var(--theme-color, var(--pdf-accent));
+    box-shadow: 0 3px 12px 0 var(--selection-color);
+  }
+
+  li.mu-task-list-item > input[type='checkbox']::after {
+    position: absolute;
+    top: 1px;
+    left: 4px;
+    display: inline-block;
+    box-sizing: content-box;
+    width: 8px;
+    height: 4px;
+    border: 2px solid var(--editor-bg-color, var(--pdf-background));
+    border-top: none;
+    border-right: none;
+    transform: rotate(-45deg) scale(0);
+    transform-origin: bottom;
+    content: '';
+  }
+
+  li.mu-task-list-item > input.mu-checkbox-checked::after {
+    transform: rotate(-45deg) scale(1);
+  }
 
   code.mu-inline-rule {
+    margin: 0;
     padding: 0.2em 0.4em;
+    color: var(--editor-color, var(--pdf-text));
     font-size: 0.8em;
-    background: var(--code-bg-color, var(--codeBgColor, var(--pdf-border)));
-    border-radius: 4px;
+    white-space: pre-wrap;
+    background: var(--code-block-bg-color, var(--codeBlockBgColor, var(--pdf-border)));
+    border-radius: 3px;
   }
 
-  pre.mu-code-panel, .mu-export-code, .mu-export-fold {
-    color: var(--code-block-color, var(--codeBlockColor, var(--pdf-text)));
-    background: var(--code-block-bg-color, var(--codeBlockBgColor, rgb(0 0 0 / 3%)));
-    border: 1px solid var(--pdf-border);
-    border-radius: 4px;
-  }
-
-  pre.mu-code-panel {
+  pre.mu-code-panel,
+  pre.mu-frontmatter {
+    position: relative;
     margin: 0.5em 0;
     padding: 1em;
+    color: var(--code-block-color, var(--codeBlockColor, var(--pdf-text)));
     font-size: var(--mu-code-font-size, 90%);
     line-height: 1.6;
+    background: var(--code-block-bg-color, var(--codeBlockBgColor, rgb(0 0 0 / 3%)));
+    border: 1px solid var(--editor-color-10, var(--pdf-border));
+    border-radius: 8px;
   }
 
-  pre.mu-code-panel > code {
+  pre.mu-frontmatter {
+    overflow: auto;
+  }
+
+  pre.mu-code-block {
+    --mu-code-line-highlight: rgb(33 181 111 / 9%);
+  }
+
+  .mu-code-block.mu-code-block-annotated {
+    border: 0;
+    border-radius: 8px;
+  }
+
+  pre.mu-code-block > .mu-code-block-title {
+    display: block;
+    margin: -1em -1em 0.65em;
+    padding: 0.45em 1em;
+    color: var(--editor-color-80, var(--pdf-text));
+    font-weight: 600;
+    font-family: var(--mu-font-family);
+    line-height: 1.4;
+    white-space: pre-wrap;
+    text-align: center;
+    overflow-wrap: anywhere;
+    background-color: var(--float-hover-color);
+    border-bottom: 1px solid var(--editor-color-10, var(--pdf-border));
+    border-radius: 8px 8px 0 0;
+  }
+
+  pre.mu-code-panel > code.mu-code {
+    display: block;
+    overflow: auto;
     color: inherit;
     font: inherit;
+    white-space: pre;
     text-shadow: none;
   }
 
-  .mu-export-code-line { min-height: 1lh; }
-  .mu-export-code pre.mu-code-panel { border: 0; }
+  .mu-export-code-line {
+    min-height: 1lh;
+  }
 
-  .mu-table, .mu-table-inner { margin-inline: auto; }
-  .mu-table-inner { border-collapse: collapse; }
+  .mu-table {
+    position: relative;
+    margin: 0.5em 0 0;
+    padding: 0.5em 0;
+    overflow-x: auto;
+  }
+
+  .mu-table-inner {
+    --mu-cell-padding-x: 13px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    word-break: initial;
+    border-collapse: collapse;
+  }
+
+  .mu-table-inner.mu-table-sized {
+    width: auto;
+  }
+
+  .mu-table-inner.mu-table-fill {
+    width: 100%;
+  }
+
   .mu-table-inner :is(th, td) {
-    padding: 0.35em 0.6em;
+    position: relative;
+    margin: 0;
+    padding: 6px var(--mu-cell-padding-x);
+    text-align: left;
+  }
+
+  .mu-table-inner th {
+    font-weight: bold;
+  }
+
+  .mu-table-inner :is(th, td)[align='center'] {
+    text-align: center;
+  }
+
+  .mu-table-inner :is(th, td)[align='right'] {
+    text-align: right;
+  }
+
+  .mu-table-inner :is(th, td)[align='left'] {
+    text-align: left;
+  }
+
+  .mu-table-inner :is(th, td)::before {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    width: calc(100% + 1px);
+    height: calc(100% + 1px);
     border: 1px solid var(--table-border-color, var(--tableBorderColor, var(--pdf-border)));
+    content: '';
+    pointer-events: none;
+  }
+
+  .mu-table-inner tr > :last-child::before {
+    width: 100%;
+  }
+
+  .katex-display {
+    margin: 0;
+    padding: 1em 0;
+    overflow: auto hidden;
+  }
+
+  .katex-display > .katex > .katex-html:has(> .katex-tag) {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .katex-display > .katex > .katex-html > .katex-tag {
+    position: static;
+    float: right;
+    margin-left: 1em;
+  }
+
+  :is(.mermaid, .vega-lite, .flowchart, .sequence) > svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  :is(.mermaid, .vega-lite, .flowchart, .sequence) svg rect[fill='#ffffff'],
+  :is(.mermaid, .vega-lite, .flowchart, .sequence) svg path[fill='#ffffff'] {
+    fill: var(--editor-bg-color);
+  }
+
+  :is(.mermaid, .vega-lite, .flowchart, .sequence) svg text[fill='#000000'],
+  :is(.mermaid, .vega-lite, .flowchart, .sequence) svg path[fill='#000000'],
+  :is(.mermaid, .vega-lite, .flowchart, .sequence) svg use[fill='black'],
+  :is(.mermaid, .vega-lite, .flowchart, .sequence) svg use[fill='#000000'] {
+    fill: var(--editor-color);
+  }
+
+  :is(.mermaid, .vega-lite, .flowchart, .sequence) svg rect[stroke='#000000'],
+  :is(.mermaid, .vega-lite, .flowchart, .sequence) svg path[stroke='#000000'] {
+    stroke: var(--editor-color);
+  }
+
+  .sequence svg text {
+    fill: var(--editor-color);
+  }
+
+  .sequence svg rect[fill='#fff'],
+  .sequence svg path[fill='#fff'] {
+    fill: var(--editor-bg-color);
   }
 
   img, svg, video { max-width: 100%; }
   img, video { height: auto; }
 }
 
-.pdf-editor-theme .markdown-body .mu-export-fold,
-.pdf-editor-theme .markdown-body .mu-export-code,
-.pdf-editor-theme .markdown-body .mu-export-code figcaption {
-  background-color: var(--code-block-bg-color, var(--codeBlockBgColor, var(--pdf-border)));
+@supports (color: color-mix(in srgb, white, black)) {
+  :where(.pdf-editor-theme .markdown-body) pre.mu-code-block {
+    --mu-code-line-highlight: color-mix(in srgb, var(--theme-color) 10%, transparent);
+  }
+}
+
+.pdf-editor-theme .mu-code-wrap .mu-code-panel > code.mu-code {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
 }
 
 .pdf-editor-theme .markdown-body .mu-export-code-highlight {
   background-color: var(--mu-code-line-highlight, var(--pdf-border));
+}
+
+.pdf-editor-theme .markdown-body details.mu-export-fold {
+  margin: 1em 0;
+  padding: 8px 14px;
+  color: var(--editor-color, var(--pdf-text));
+  background-color: var(--editor-color-04, rgb(0 0 0 / 3%));
+  border: 0;
+  border-radius: 8px;
+}
+
+@supports (color: color-mix(in srgb, white, black)) {
+  .pdf-editor-theme .markdown-body details.mu-export-fold {
+    background-color: color-mix(in srgb, var(--theme-color) 6%, transparent);
+  }
+}
+
+.pdf-editor-theme .markdown-body details.mu-export-fold > summary {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 0;
+  color: var(--editor-color-80, var(--pdf-text));
+  font-weight: 600;
+  font-size: 0.9em;
+  list-style: none;
+  cursor: pointer;
+}
+
+.pdf-editor-theme .markdown-body details.mu-export-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pdf-editor-theme .markdown-body details.mu-export-fold > summary::before {
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  color: var(--editor-color-50, var(--pdf-muted));
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+  content: '';
+}
+
+.pdf-editor-theme .markdown-body details.mu-export-fold[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.pdf-editor-theme .markdown-body sup.footnote-ref {
+  padding: 0 0.35em;
+  font-size: 0.75em;
+  background: var(--code-block-bg-color, var(--pdf-border));
+  border-radius: 3px;
+}
+
+.pdf-editor-theme .markdown-body sup.footnote-ref > a,
+.pdf-editor-theme .markdown-body .footnotes .footnote-backref {
+  color: var(--editor-color, var(--pdf-text));
+  text-decoration: none;
+}
+
+.pdf-editor-theme .markdown-body .footnotes {
+  margin-top: 2em;
+  padding: 0.75em 1em;
+  font-size: 0.85em;
+  background: var(--editor-color-04, rgb(0 0 0 / 3%));
+  border-top: 1px solid var(--editor-color-10, var(--pdf-border));
+  border-radius: 4px;
+  opacity: 0.85;
 }
 
 .pdf-editor-theme .markdown-body span[style*='font-family'] code.mu-inline-rule {
@@ -151,30 +565,21 @@ body.pdf-editor-theme {
   background-color: inherit;
 }
 
-.pdf-editor-theme .markdown-body li input[type='checkbox'] {
-  background: var(--pdf-background);
-  border-color: var(--pdf-accent);
-  border-radius: 50%;
-}
-
-.pdf-editor-theme .markdown-body li input[type='checkbox']:checked {
-  background: var(--pdf-accent);
-}
-
-.pdf-editor-theme .markdown-body li input[type='checkbox']:checked::after {
-  border-color: var(--pdf-background);
-}
-
 @media print {
   .pdf-editor-theme .markdown-body :is(h1, h2, h3, h4, h5, h6).mu-atx-heading > .mu-content {
     white-space: normal;
     overflow: visible;
   }
 
+  .pdf-editor-theme .markdown-body pre.mu-code-panel > code.mu-code,
   .pdf-editor-theme .markdown-body pre > code {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     word-break: normal;
+  }
+
+  .pdf-editor-theme .markdown-body .mu-table {
+    overflow-x: visible;
   }
 
   .pdf-editor-theme .markdown-body tr { break-inside: avoid; }

@@ -31,6 +31,8 @@ vi.hoisted(() => {
 })
 
 import { exportStyledHTML } from '@/util/exportHtml'
+import { capturePdfEditorTheme } from '@/util/pdfEditorTheme'
+import { THEME_STYLE_ID } from '@/editorStyleConfig'
 
 // `exportStyledHTML(muya, markdown, options)` renders through the real
 // `@muyajs/core` `MarkdownToHtml` engine (which runs in jsdom). The first arg is
@@ -368,5 +370,144 @@ describe('exportStyledHTML — relative link paths (#1688)', () => {
 
     expect(out).toContain('href="#heading"')
     expect(out).not.toContain('file://')
+  })
+})
+
+describe('exportStyledHTML — editor theme parity', () => {
+  const EDITOR_THEME = { css: ':root { --themeColor: #396953; }', dark: false, useThemeFont: true }
+  const MUYA_FULL = {
+    options: {
+      footnote: true,
+      githubAlerts: true,
+      inlineDiff: true,
+      fancyLists: true,
+      wrapCodeBlocks: true
+    }
+  }
+
+  it('captures active theme, independent code block theme, and custom CSS together', () => {
+    const addStyle = (id: string, text: string) => {
+      const style = document.createElement('style')
+      style.id = id
+      style.textContent = text
+      document.head.append(style)
+      return style
+    }
+    const themeEl = addStyle(THEME_STYLE_ID, ':root { --editorColor: #222; }')
+    const codeEl = addStyle('code-block-theme-style', 'pre.mu-code-block { background: #111; }')
+    const customEl = addStyle('custom-styles', '.mu-paragraph { letter-spacing: 0.02em; }')
+    try {
+      const captured = capturePdfEditorTheme(true)
+      expect(captured?.css).toContain('--editorColor: #222')
+      expect(captured?.css).toContain('pre.mu-code-block { background: #111; }')
+      expect(captured?.css).toContain('.mu-paragraph { letter-spacing: 0.02em; }')
+      expect(captured?.useThemeFont).toBe(true)
+    } finally {
+      themeEl.remove()
+      codeEl.remove()
+      customEl.remove()
+    }
+  })
+
+  it('wraps tables with sizing classes and cell hooks matching the editor', async() => {
+    const markdown = [
+      '| Default | Aligned |\n| --- | ---: |\n| A | B |',
+      '<!-- table-layout: col-widths="1:120,2:160" -->\n| Sized | Two |\n| --- | --- |\n| 1 | 2 |',
+      '<!-- table-layout: col-widths="1:120,2:100%" -->\n| Fixed | Fill |\n| --- | --- |\n| 1 | 2 |'
+    ].join('\n\n')
+    const out = await exportStyledHTML(MUYA_FULL, markdown, {
+      printOptimization: false,
+      editorTheme: EDITOR_THEME
+    })
+    const doc = new DOMParser().parseFromString(out, 'text/html')
+    const figures = [...doc.querySelectorAll('figure.mu-table')]
+    expect(figures).toHaveLength(3)
+
+    const [normal, sized, fill] = figures.map(fig => fig.querySelector('table'))
+    expect(normal?.classList.contains('mu-table-inner')).toBe(true)
+    expect(normal?.classList.contains('mu-table-sized')).toBe(false)
+    expect(normal?.classList.contains('mu-table-fill')).toBe(false)
+    expect(normal?.querySelectorAll('.mu-table-cell')).toHaveLength(4)
+    expect(sized?.classList.contains('mu-table-sized')).toBe(true)
+    expect(fill?.classList.contains('mu-table-fill')).toBe(true)
+  })
+
+  it('aligns tight lists, loose task lists, and ordered/fancy list attributes with editor selectors', async() => {
+    const markdown = [
+      '1. First\n2. Second',
+      'a) Alpha\nb) Beta',
+      '- [x] Tight done\n- [ ] Tight todo',
+      'Between',
+      '- [x] Loose done\n\n- [ ] Loose todo',
+      'Before nested',
+      '- Parent\n  - Child'
+    ].join('\n\n')
+    const out = await exportStyledHTML(MUYA_FULL, markdown, {
+      printOptimization: false,
+      editorTheme: EDITOR_THEME
+    })
+    const doc = new DOMParser().parseFromString(out, 'text/html')
+
+    const ordered = doc.querySelectorAll('ol.mu-order-list')
+    expect(ordered[0]?.getAttribute('data-delimiter')).toBe('.')
+    expect(ordered[0]?.hasAttribute('data-style')).toBe(false)
+    expect(ordered[0]?.querySelector('li > p.mu-paragraph')?.textContent).toBe('First')
+
+    expect(ordered[1]?.getAttribute('data-style')).toBe('lower-alpha')
+    expect(ordered[1]?.getAttribute('data-delimiter')).toBe(')')
+
+    const taskLists = doc.querySelectorAll('ul.mu-task-list')
+    expect(taskLists).toHaveLength(2)
+    for (const list of taskLists) {
+      expect(list.classList.contains('mu-bullet-list')).toBe(false)
+      const items = [...list.querySelectorAll(':scope > li')]
+      expect(items).toHaveLength(2)
+      expect(items[0].classList.contains('mu-task-list-item')).toBe(true)
+      expect(items[0].classList.contains('mu-list-item')).toBe(false)
+      expect(items[0].firstElementChild?.matches('input.mu-task-list-checkbox.mu-checkbox-checked')).toBe(true)
+      expect(items[0].querySelector(':scope > p.mu-paragraph')?.textContent).toContain('done')
+      expect(items[1].firstElementChild?.matches('input.mu-task-list-checkbox:not(.mu-checkbox-checked)')).toBe(true)
+      expect(items[1].querySelector(':scope > p.mu-paragraph')?.textContent).toContain('todo')
+    }
+
+    const parentItem = doc.querySelector('ul.mu-bullet-list > li.mu-list-item')
+    expect(parentItem?.querySelector(':scope > p.mu-paragraph')?.textContent).toBe('Parent')
+    expect(parentItem?.querySelector(':scope > ul.mu-bullet-list > li > p.mu-paragraph')?.textContent).toBe('Child')
+  })
+
+  it('unwraps annotated code blocks, styles front matter, and preserves fold summaries and footnotes', async() => {
+    const markdown = [
+      '---\ntitle: Demo\n---',
+      '```ts title="app.ts" {1}\nconst x = 1\n```',
+      '<!-- fold -->\n\n### Fold heading\n\nInside fold\n\n<!-- /fold -->',
+      'Text with **bold**, *em*, {+add+}, [-del-], and ref[^1].\n\n[^1]: Footnote body.'
+    ].join('\n\n')
+    const out = await exportStyledHTML(MUYA_FULL, markdown, {
+      printOptimization: false,
+      editorTheme: EDITOR_THEME
+    })
+    const doc = new DOMParser().parseFromString(out, 'text/html')
+
+    expect(doc.querySelector('.mu-editor')?.classList.contains('mu-code-wrap')).toBe(true)
+    expect(doc.querySelector('pre.front-matter')?.classList.contains('mu-frontmatter')).toBe(true)
+
+    expect(doc.querySelector('figure.mu-export-code')).toBeNull()
+    const annotated = doc.querySelector('pre.mu-code-block.mu-code-panel.mu-code-block-annotated')
+    expect(annotated?.querySelector(':scope > span.mu-code-block-title')?.textContent).toBe('app.ts')
+    expect(annotated?.querySelector(':scope > code.mu-code .mu-export-code-highlight')).not.toBeNull()
+
+    const foldHeading = doc.querySelector('details.mu-export-fold > summary > h3')
+    expect(foldHeading).not.toBeNull()
+    expect(foldHeading?.classList.contains('mu-atx-heading')).toBe(false)
+    expect(foldHeading?.querySelector('.mu-content')).toBeNull()
+
+    expect(doc.querySelector('strong.mu-inline-rule')?.textContent).toBe('bold')
+    expect(doc.querySelector('em.mu-inline-rule')?.textContent).toBe('em')
+    expect(doc.querySelector('ins.mu-inline-rule.mu-inline-diff-addition')?.textContent).toBe('add')
+    expect(doc.querySelector('del.mu-inline-rule.mu-inline-diff-deletion')?.textContent).toBe('del')
+
+    expect(doc.querySelector('sup.footnote-ref > a')?.classList.contains('mu-link')).toBe(false)
+    expect(doc.querySelector('a.footnote-backref')?.classList.contains('mu-link')).toBe(false)
+    expect(doc.querySelector('section.footnotes > ol')?.hasAttribute('data-delimiter')).toBe(false)
   })
 })

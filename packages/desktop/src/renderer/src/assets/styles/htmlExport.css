@@ -7,7 +7,7 @@
     --gutter: clamp(15px, 4vw, 45px);
     min-width: 0;
     max-width: calc(var(--export-line-width) + 2 * var(--gutter));
-    padding-inline: var(--gutter);
+    padding: var(--gutter);
     overflow-wrap: anywhere;
     container-type: inline-size;
   }
@@ -17,19 +17,24 @@
     min-width: 0;
   }
 
+  .pdf-editor-theme .markdown-body .mu-export-tabs {
+    padding-bottom: 0.5em;
+    border-bottom: 1px solid var(--editor-color-10, #e6e6e6);
+  }
+
   .markdown-body .mu-export-tablist {
     display: flex;
     gap: 4px;
     margin-bottom: 0.75em;
     overflow: auto hidden;
-    border-bottom: 1px solid var(--borderColor-default, #d1d9e0);
+    border-bottom: 1px solid var(--editor-color-10, var(--borderColor-default, #d1d9e0));
   }
 
   .markdown-body .mu-export-tablist > button {
     flex: none;
     padding: 7px 12px;
     font: inherit;
-    color: var(--fgColor-muted, #59636e);
+    color: var(--editor-color-50, var(--fgColor-muted, #59636e));
     white-space: nowrap;
     background: transparent;
     border: 0;
@@ -39,16 +44,17 @@
   }
 
   .markdown-body .mu-export-tablist > button:hover {
-    background: var(--bgColor-muted, #f6f8fa);
+    color: var(--editor-color, inherit);
+    background: var(--float-hover-color, var(--bgColor-muted, #f6f8fa));
   }
 
   .markdown-body .mu-export-tablist > button:focus-visible {
-    outline: 2px solid currentColor;
+    outline: 2px solid var(--theme-color, currentColor);
     outline-offset: -2px;
   }
 
   .markdown-body .mu-export-tablist > button[aria-selected="true"] {
-    color: var(--fgColor-accent, #0969da);
+    color: var(--theme-color, var(--fgColor-accent, #0969da));
     border-bottom-color: currentColor;
   }
 

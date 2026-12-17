@@ -176,7 +176,7 @@ export const exportStyledHTML = async(
     const lineWidth = /^[1-9]\d*(?:px|ch|%)$/.test(width) ? width : '100%'
     extraCss = `:root{--export-line-width:${lineWidth}}${htmlScreenCss}\n${extraCss}`
   }
-  if (editorTheme) extraCss = getPdfEditorThemeCss(editorTheme, muya.options) + '\n' + extraCss
+  if (editorTheme) extraCss = getPdfEditorThemeCss(editorTheme, muya?.options ?? {}) + '\n' + extraCss
   const appendHeaderFooter = !!header || !!footer
   if (appendHeaderFooter) {
     extraCss = extraCss ? HEADER_FOOTER_CSS + extraCss : HEADER_FOOTER_CSS
@@ -217,8 +217,9 @@ export const exportStyledHTML = async(
     article = injectHtmlToc(article, buildToc)
   }
 
+  const editorClass = `mu-editor${muya?.options?.wrapCodeBlocks ? ' mu-code-wrap' : ''}`
   let bodyHtml = editorTheme
-    ? `<div class="editor-wrapper${editorTheme.useThemeFont ? ' use-theme-font' : ''}"><div class="mu-editor"><article class="markdown-body mu-container">${article}</article></div></div>`
+    ? `<div class="editor-wrapper${editorTheme.useThemeFont ? ' use-theme-font' : ''}"><div class="${editorClass}"><article class="markdown-body mu-container">${article}</article></div></div>`
     : `<article class="markdown-body">${article}</article>`
   if (appendHeaderFooter) {
     let output = HF_TABLE_START

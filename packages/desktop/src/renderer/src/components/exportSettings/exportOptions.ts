@@ -68,7 +68,7 @@ export const getExportThemeList = (type?: string): PrefSelectOption<string>[] =>
     value: 'academic'
   },
   {
-    label: t(type === 'pdf' ? 'exportSettings.options.themes.editor' : 'exportSettings.options.themes.default'),
+    label: t(type === 'pdf' || type === 'styledHtml' ? 'exportSettings.options.themes.editor' : 'exportSettings.options.themes.default'),
     value: 'default'
   },
   {
