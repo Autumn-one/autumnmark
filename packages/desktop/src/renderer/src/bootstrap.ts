@@ -3,12 +3,9 @@ import muyaLogger from '@muyajs/core/utils/logger'
 import RendererPaths from './node/paths'
 import type { UserPreferences } from '@shared/types/preferences'
 
-let exceptionLogger: (s: unknown) => void = (s) => console.error(s)
-
 const configureLogger = (): void => {
   const isDev = window.electron?.process?.env?.NODE_ENV === 'development'
   log.transports.console.level = isDev ? 'info' : false
-  exceptionLogger = log.error
   muyaLogger.setSink((level, ...args) => {
     if (level === 'warn' || level === 'error') {
       log[level]('[muya]', ...args)
@@ -63,27 +60,19 @@ const parseUrlArgs = (): UrlArgs => {
   }
 }
 
-const handleRendererError = (event: ErrorEvent | PromiseRejectionEvent | Event): void => {
-  const errorEvent = event as ErrorEvent
-  if (errorEvent.error) {
-    const { message, name, stack } = errorEvent.error
-    const copy = {
-      message,
-      name,
-      stack
-    }
-
-    exceptionLogger(errorEvent.error)
-
-    window.electron.ipcRenderer.send('mt::handle-renderer-error', copy)
-  } else {
-    console.error(event)
-  }
+export const reportRendererError = (cause: unknown, source: string, logOnly = true): void => {
+  // Rejections can include arbitrary, non-cloneable objects. Never forward component state.
+  const error = cause instanceof Error ? cause : new Error(typeof cause === 'string' ? cause : 'Unknown renderer error')
+  const { name, message, stack } = error
+  if (import.meta.env.DEV) console.error(error)
+  window.electron.ipcRenderer.send('mt::handle-renderer-error', {
+    name, message: `[${source} window=${window.marktext?.env?.windowId}] ${message}`, stack
+  }, logOnly)
 }
 
 const bootstrapRenderer = (): void => {
-  window.addEventListener('error', handleRendererError)
-  window.addEventListener('unhandledrejection', handleRendererError)
+  window.addEventListener('error', event => reportRendererError(event.error ?? event.message, 'error', !event.error))
+  window.addEventListener('unhandledrejection', event => reportRendererError(event.reason, 'unhandledrejection'))
 
   const { debug, initialState, userDataPath, windowId, type, micaTitleBar, titleBarStyle } = parseUrlArgs()
   // RendererPaths throws when userDataPath is missing; preserve that runtime check.

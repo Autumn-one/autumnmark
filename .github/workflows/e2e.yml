@@ -2,8 +2,12 @@ name: E2E Test
 
 on:
   push:
-    branches: ['release/v*']
+    branches: ['release/v*', 'fix/macos-tabs-*']
     paths:
+      - 'packages/desktop/src/renderer/src/components/titleBar/**'
+      - 'packages/desktop/src/renderer/src/components/editorWithTabs/tabs.vue'
+      - 'packages/desktop/src/renderer/src/components/sideBar/pane.vue'
+      - 'packages/desktop/test/e2e/macos-titlebar.spec.ts'
       - 'packages/desktop/src/main/updates.ts'
       - 'packages/desktop/src/main/portableUpdates.ts'
       - 'packages/desktop/src/main/utils/isUpdatable.ts'
@@ -16,7 +20,7 @@ on:
       platform:
         description: Hosted OS for the desktop test
         type: choice
-        options: [linux, windows]
+        options: [linux, windows, macos]
         default: linux
       grep:
         description: Playwright test title pattern (empty runs the selected specs or full suite)
@@ -45,7 +49,7 @@ concurrency:
 jobs:
   update-code:
     name: Check updater code and types
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -58,7 +62,7 @@ jobs:
 
   mac-updates:
     name: Verify macOS update and document handling
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
     runs-on: macos-15-intel
     permissions:
       contents: read
@@ -101,10 +105,14 @@ jobs:
         run: |
           if [[ "$EVENT_NAME" == "push" ]]; then
             echo "mode=targeted" >> "$GITHUB_OUTPUT"
-            echo "specs=update-progress.spec.ts large-file-tabs.spec.ts" >> "$GITHUB_OUTPUT"
+            if [[ "$GITHUB_REF_NAME" == fix/macos-tabs-* ]]; then
+              echo "specs=macos-titlebar.spec.ts" >> "$GITHUB_OUTPUT"
+            else
+              echo "specs=update-progress.spec.ts large-file-tabs.spec.ts macos-titlebar.spec.ts" >> "$GITHUB_OUTPUT"
+            fi
             echo "shards=[1]" >> "$GITHUB_OUTPUT"
             echo "shard-total=1" >> "$GITHUB_OUTPUT"
-            echo "reason=Release updater and document opening checks" >> "$GITHUB_OUTPUT"
+            echo "reason=Desktop navigation and update checks" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
@@ -145,7 +153,9 @@ jobs:
     name: E2E (${{ needs.plan.outputs.mode }} ${{ matrix.shard }}/${{ needs.plan.outputs.shard-total }})
     needs: plan
     if: ${{ needs.plan.outputs.mode != 'skip' }}
-    runs-on: ${{ inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
+    runs-on: >-
+      ${{ (inputs.platform == 'macos' || (github.event_name == 'push' && startsWith(github.ref_name, 'fix/macos-tabs-')))
+          && 'macos-15' || inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
     strategy:
       fail-fast: false
       matrix:
@@ -193,6 +203,7 @@ jobs:
       - name: Run postinstall
         run: pnpm tsx scripts/postinstall.ts
         env:
+          CXXFLAGS: ${{ runner.os == 'macOS' && '-std=gnu++20 -stdlib=libc++' || '' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           npm_config_user_agent: 'pnpm'
           USE_ELECTRON_CLANG: ${{ runner.os == 'Linux' && '0' || '' }}

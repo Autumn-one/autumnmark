@@ -301,6 +301,17 @@ onBeforeUnmount(() => {
 .title-bar.isOsx .title {
   margin-inline: 90px;
 }
+/* macOS has no menu grid. A second full-height row would intercept clicks in the workspace. */
+.title-bar.isOsx .title-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  -webkit-app-region: no-drag;
+}
+.title-bar.isOsx .right-toolbar {
+  position: static;
+  width: auto;
+}
 .filename {
   overflow: hidden;
   text-overflow: ellipsis;

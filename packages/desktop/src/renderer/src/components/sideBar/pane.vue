@@ -104,6 +104,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import log from 'electron-log/renderer'
 import { useI18n } from 'vue-i18n'
 import { ChatLineRound, Clock, FolderOpened, List, Plus, Setting } from '@element-plus/icons-vue'
 import type { SidebarPanelId, SidebarSide } from '@shared/types/applicationState'
@@ -168,8 +169,14 @@ const prepareSettings = (): void => {
   window.electron.ipcRenderer.send('mt::prepare-setting-window')
 }
 
+let loggedSwitch = false
 const selectTab = (view: SidebarPanelId): void => {
+  const previous = activeView.value
   layoutStore.selectPaneView(props.side, view)
+  if (previous !== view && !loggedSwitch) {
+    loggedSwitch = true
+    log.info(`[editor ${window.marktext?.env?.windowId}] sidebar switch side=${props.side} applied=${activeView.value === view}`)
+  }
 }
 
 const navigateTabs = (event: KeyboardEvent): void => {

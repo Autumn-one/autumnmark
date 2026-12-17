@@ -104,6 +104,12 @@ class EditorWindow extends BaseWindow {
     }
 
     this.id = win.id
+    log.info(`[editor ${win.id}] created titleBar=${winOptions.titleBarStyle} frame=${winOptions.frame}`)
+    win.on('unresponsive', () => log.warn(`[editor ${win.id}] unresponsive`))
+    win.on('responsive', () => log.info(`[editor ${win.id}] responsive again`))
+    win.webContents.on('preload-error', (_event, _path, error) => {
+      log.error(`[editor ${win.id}] preload failed`, error)
+    })
     host.registerEditor(this)
     const prepared = this._preparedSession
       ? Promise.resolve(this._preparedSession)

@@ -434,6 +434,7 @@ const largeViewport = new LargeFileViewport({
   }),
   remember: (file, page) => editorStore.UPDATE_LARGE_FILE_PAGE(file.id, page),
   error: cause => {
+    log.warn('[document viewport]', cause)
     if (isLargeFileChange(cause)) {
       void notice.notify({ title: t('largeFile.reopen'), type: 'warning' })
     } else {

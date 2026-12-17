@@ -38,12 +38,11 @@ const exceptionToString = (error: Error, type: ErrorType): string => {
   )
 }
 
-const handleError = async(title: string, error: Error, type: ErrorType): Promise<void> => {
+const handleError = async(title: string, error: Error, type: ErrorType, logOnly = false): Promise<void> => {
   const { stack } = error
 
-  if (type === 'main') {
-    logger(exceptionToString(error, type))
-  }
+  logger(exceptionToString(error, type))
+  if (logOnly) return
 
   if (EXIT_ON_ERROR) {
     console.log(t('error.terminatedDueToError'))
@@ -97,8 +96,8 @@ const setupExceptionHandler = (): void => {
     handleError(ERROR_MSG_MAIN(), error, 'main')
   })
 
-  ipcMain.on('mt::handle-renderer-error', (_e, error: Error) => {
-    handleError(ERROR_MSG_RENDERER(), error, 'renderer')
+  ipcMain.on('mt::handle-renderer-error', (_e, error: Error, logOnly?: boolean) => {
+    handleError(ERROR_MSG_RENDERER(), error, 'renderer', logOnly)
   })
 
   crashReporter.start({
