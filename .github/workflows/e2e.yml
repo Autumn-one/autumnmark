@@ -232,11 +232,14 @@ jobs:
       - name: Build app
         run: pnpm build
 
+      - name: Verify viewport activation on release branches
+        if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+        run: pnpm -C packages/desktop exec vitest run test/unit/specs/large-file-caret-scroll.spec.ts
+
       - name: Verify tab recovery and code typography on release branches
         if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
         run: |
-          pnpm -C packages/desktop exec vitest run test/unit/specs/large-file-caret-scroll.spec.ts
-          xvfb-run --auto-servernum pnpm -C packages/desktop exec playwright test \
+          xvfb-run --auto-servernum pnpm -C packages/desktop exec playwright test --reporter=list,github \
             test/e2e/session-recovery-single.spec.ts test/e2e/issue-3652-auto-reload.spec.ts \
             test/e2e/code-block-theme.spec.ts -g 'conflicting recovered|missing recovered|Issue #3652|32px code blocks'
 
@@ -249,7 +252,7 @@ jobs:
           SHARD_INDEX: ${{ matrix.shard }}
           SHARD_TOTAL: ${{ needs.plan.outputs.shard-total }}
         run: |
-          cmd=(pnpm -C packages/desktop exec playwright test)
+          cmd=(pnpm -C packages/desktop exec playwright test --reporter=list,github)
           if [[ -n "$TEST_SPECS" ]]; then
             for spec in $TEST_SPECS; do
               if [[ "$spec" == test/e2e/* ]]; then
