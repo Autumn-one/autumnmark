@@ -214,6 +214,7 @@ export interface LargeFileSourceScroll extends LargeFileSourceAnchor {
 const seekLoadingDelay = 80
 const endPadding = 24
 const ipc = () => window.electron.ipcRenderer
+const missingSource = (file: IFileState) => file.diskMissing && !file.bufferedMemory
 const visiblePage = (disk: LargeFilePage, text: string): Page => ({ disk, text, normalized: normalizePageText(text) })
 const SCROLL_REFERENCE_DELAY_MS = 250
 const PREWARM_RETRY_MS = 150
@@ -650,10 +651,11 @@ export class LargeFileViewport {
     }
     if (!file || !usesMarkdownViewport(file)) return
     this._file = file
-    this._memory = file.bufferedMemory ? new MemoryMarkdownBuffer(file.markdown, 'memory:' + file.id, pageEnds) : undefined
-    this._source = this.port.sourceMode()
-    this.restoreHistoryAfterSave(file)
+    this._opening = undefined
     try {
+      this._memory = file.bufferedMemory ? new MemoryMarkdownBuffer(file.markdown, 'memory:' + file.id, pageEnds) : undefined
+      this._source = this.port.sourceMode()
+      this.restoreHistoryAfterSave(file)
       if (file.largeFileEdits) {
         const draft = JSON.parse(file.largeFileEdits) as LargeFileDraft
         this._snapshot = draft.snapshot
@@ -685,23 +687,78 @@ export class LargeFileViewport {
         preserveSavedView: savedVersion && !this._loading, installVersion,
         selection: installVersion && this._source && sameFile ? this._sourceSelection : undefined
       })
-      this._opening = load
-      if (installVersion) {
-        void load.then(mounted => {
-          if (this._opening !== load || this._file !== file || file.largeFileVersion !== version) return
-          const current = file.bufferedMemory || this._pages[0]?.disk.version === version
-          file.bufferedViewportStatus = mounted && current ? undefined : 'failed'
-        })
-      }
+      this._trackOpening(file, load)
       if (search) this.findDocument(search, false)
     } catch (error) {
-      if (file.bufferedViewportStatus) file.bufferedViewportStatus = 'failed'
+      this._opening = undefined
+      this._failOpening(file)
       this.port.error(error)
     }
   }
 
-  retryViewport(): void {
-    if (this._file?.bufferedViewportStatus === 'failed') this.open(this._file, true)
+  private _failOpening(file: IFileState): void {
+    file.bufferedViewportStatus = 'failed'
+    this._recentTabs.delete(file.id)
+    if (this._warmTab?.fileId === file.id) this._cancelWarmTab()
+    this._resetOutline()
+  }
+
+  private _trackOpening(file: IFileState, load: Promise<boolean>): void {
+    const version = file.largeFileVersion
+    const epoch = this._epoch
+    this._opening = load
+    const current = () => this._opening === load && this._file === file && file.largeFileVersion === version &&
+      this._epoch === epoch
+    void load.then(mounted => {
+      if (!current()) return
+      if (mounted && (file.bufferedMemory || !version || this._pages[0]?.disk.version === version))
+        file.bufferedViewportStatus = undefined
+      else this._failOpening(file)
+    }, error => {
+      if (!current()) return
+      this._failOpening(file)
+      this.port.error(error)
+    })
+  }
+
+  async retryViewport(): Promise<void> {
+    const file = this._file
+    if (file?.bufferedViewportStatus !== 'failed' || file.largeFileSaving) return
+    if (!file.bufferedMemory && (!this._snapshot || file.diskMissing || file.diskConflict)) {
+      const opening = this._opening
+      const version = file.largeFileVersion
+      const epoch = this._epoch
+      const current = () => this._file === file && this._opening === opening && file.largeFileVersion === version &&
+        this._epoch === epoch
+      file.bufferedViewportStatus = 'loading'
+      try {
+        const result = await ipc().invoke('mt::large-file::refresh', file.id, version)
+        if (!current()) return
+        // Changed versions arrive through buffer-reloaded or require the user's confirmation.
+        if (typeof result !== 'string') {
+          if (result?.missing) file.diskMissing = true
+          file.bufferedViewportStatus = 'failed'
+          return
+        }
+        if (version && result !== version) {
+          file.bufferedViewportStatus = 'failed'
+          return
+        }
+        file.diskMissing = false
+        file.diskConflict = false
+        file.notifications = file.notifications.filter(item => item.exclusiveType !== 'file_changed')
+        if (!version) {
+          file.largeFileVersion = result
+          return
+        }
+      } catch (error) {
+        if (!current()) return
+        file.bufferedViewportStatus = 'failed'
+        this.port.error(error)
+        return
+      }
+    }
+    this.open(file, true)
   }
 
   restoreHistoryAfterSave(file: IFileState): void {
@@ -886,7 +943,7 @@ export class LargeFileViewport {
   }
 
   private _matchingTab(file: IFileState, index: number, warm: WarmTab | undefined): WarmTab | undefined {
-    if (!file.diskMissing && !file.largeFileSaving && warm?.fileId === file.id &&
+    if (!missingSource(file) && !file.largeFileSaving && warm?.fileId === file.id &&
       warm.key === (file.largeFileVersion ?? file.markdown) && warm.draft === file.largeFileEdits &&
       warm.index === index && warm.settings === this._warmSettings()) {
       if (warm.memory) {
@@ -958,7 +1015,7 @@ export class LargeFileViewport {
 
   prewarmTab(file: IFileState): Promise<void> | undefined {
     const editor = this.port.editor()
-    if (!editor || !usesMarkdownViewport(file) || file.diskMissing || file.largeFileSaving || file.id === this._file?.id) return
+    if (!editor || !usesMarkdownViewport(file) || missingSource(file) || file.largeFileSaving || file.id === this._file?.id) return
     const index = this._warmIndex(file)
     const existing = this._matchingTab(file, index, this._warmTab)
     if (existing) return existing.promise
@@ -1047,8 +1104,9 @@ export class LargeFileViewport {
     this.takeScrollControl()
     const target = restored?.anchor ?? (source ? anchor ?? selection?.focus : selection?.focus ?? anchor)
     const atEnd = restored?.followingEnd ?? this._atEnd
-    void this.goTo(atEnd ? this._center : target?.page ?? this._center,
+    const load = this.goTo(atEnd ? this._center : target?.page ?? this._center,
       atEnd ? 'bottom' : 'anchor', transferFocus, 0, target, false, { selection, preventSelectionScroll: !!restored })
+    this._trackOpening(this._file, load)
     this._renderedBeforeSource = enteringSource && anchor
       ? { anchor, epoch: this._epoch, followingEnd, patches: this._patches, selection: renderedSelection } : undefined
   }
@@ -1305,7 +1363,7 @@ export class LargeFileViewport {
         return
       }
     }
-    if (file.diskMissing || performance.now() < this._diskRetryAt) {
+    if (missingSource(file) || performance.now() < this._diskRetryAt) {
       this.takeScrollControl()
       return
     }
@@ -1752,7 +1810,7 @@ export class LargeFileViewport {
     const first = this._pages[0]?.disk
     const editor = this.port.editor()
     if ((!this._outlineVisible && !this._outlineAnchor) || !file || !first || !editor || this.viewportComplete ||
-        this._loading || file.largeFileSaving || (!this._memory && first.version !== file.largeFileVersion) ||
+        this._loading || file.bufferedViewportStatus === 'failed' || file.largeFileSaving || (!this._memory && first.version !== file.largeFileVersion) ||
         this._outlineScan || this._outline?.failed || this._outlineTimer !== undefined) return
     const status = this._outline ?? { fileId: file.id, items: [], scannedPages: 0, pageCount: first.count }
     const publishFrom = Math.min(status.scannedPages, first.count)
@@ -2439,7 +2497,7 @@ export class LargeFileViewport {
   ): Promise<boolean> {
     const file = this._file
     const editor = this.port.editor()
-    if (!file || !editor || file.diskMissing || (file.bufferedViewportStatus && !installVersion)) return false
+    if (!file || !editor || missingSource(file) || (file.bufferedViewportStatus && !installVersion)) return false
     this._cancelContext()
     this._stopFollowingEnd()
     const epoch = ++this._epoch

@@ -2002,6 +2002,12 @@ export class SessionHost {
     }
   }
 
+  private _recordBufferStatus(windowId: string, documentId: string, state: 'missing' | 'conflict' | 'current'): void {
+    const statuses = this._statuses.get(windowId)?.filter(status => status.documentId !== documentId) ?? []
+    if (state !== 'current') statuses.push({ documentId, diskMissing: state === 'missing', diskConflict: state === 'conflict' })
+    this._statuses.set(windowId, statuses)
+  }
+
   async observeFile(
     windowId: string,
     payload: FileWatchChange,
@@ -2028,6 +2034,7 @@ export class SessionHost {
       const current = snapshot.documents.find(file => file.id === document.id)
       if (!current) return
       if (buffer && current.content.kind !== 'disk') {
+        this._recordBufferStatus(windowId, current.id, 'conflict')
         this._native(windowId).webContents.send('mt::state::buffer-conflict', current.id, buffer.baseline.fileVersion)
         return
       }
@@ -2048,6 +2055,7 @@ export class SessionHost {
         this.report(new Error('Could not update the document after a disk change'), windowId)
         return
       }
+      this._recordBufferStatus(windowId, current.id, 'current')
       this._setPagedMedia(current.id, buffer.baseline.fileVersion, opened?.media)
       const updated = this._owner().getDocument(current.id)
       if (updated.content.kind === 'disk')
@@ -2055,13 +2063,7 @@ export class SessionHost {
       return
     }
     if (payload.type === 'unlink') {
-      const statuses = (this._statuses.get(windowId) ?? []).filter(
-        (status) => status.documentId !== document.id
-      )
-      this._statuses.set(windowId, [
-        ...statuses,
-        { documentId: document.id, diskMissing: true, diskConflict: false }
-      ])
+      this._recordBufferStatus(windowId, document.id, 'missing')
       const result = await this._owner().observeDisk(windowId, document.id, null)
       if (result.status !== 'persisted')
         this.report(new Error('Deleted file recovery was not persisted'), windowId)
@@ -2387,11 +2389,27 @@ export class SessionHost {
       const source = await largeFileFor(event.sender, id, bufferedDraftSnapshot(edits))
       return copyLargeFileRange(source, edits, range, maxUnits)
     })
-    ipcMain.handle('mt::large-file::refresh', async(event, id: string) => {
+    ipcMain.handle('mt::large-file::refresh', async(event, id: string, rendererVersion?: string) => {
       const windowId = editorFor(event.sender).sessionStateId
       const { pathname, baseline } = physicalFileFor(event.sender, id)
-      const matches = await matchesLargeFileBaseline(pathname, baseline)
-      if (matches) return baseline.fileVersion
+      let matches: boolean
+      try {
+        matches = await matchesLargeFileBaseline(pathname, baseline)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+        this._recordBufferStatus(windowId, id, 'missing')
+        return { missing: true }
+      }
+      if (matches) {
+        // The renderer may have received a clean reload after local edits had already started.
+        if (rendererVersion && rendererVersion !== baseline.fileVersion) {
+          this._recordBufferStatus(windowId, id, 'conflict')
+          event.sender.send('mt::state::buffer-conflict', id, baseline.fileVersion)
+          return null
+        }
+        this._recordBufferStatus(windowId, id, 'current')
+        return baseline.fileVersion
+      }
       // A drawing autosave can beat the file watcher's stability delay. Reuse its clean-reload and conflict rules.
       const current = () => this._watchedDocument(windowId, pathname)?.id === id
       await this.observeWatchedFile(windowId, { type: 'change', change: { pathname } }, current)
@@ -2412,7 +2430,10 @@ export class SessionHost {
         view: null
       }
       const result = await this._owner().observeDisk(windowId, id, next, '', true)
-      if (result.status === 'persisted') this._setPagedMedia(id, buffer.baseline.fileVersion, opened.media)
+      if (result.status === 'persisted') {
+        this._recordBufferStatus(windowId, id, 'current')
+        this._setPagedMedia(id, buffer.baseline.fileVersion, opened.media)
+      }
       return result.status === 'persisted' ? this._owner().getDocument(id) : null
     })
     ipcMain.handle('mt::large-file::find', async(event, id: string, edits: string, query: string, page: number, offset: number, caseSensitive = true) => {

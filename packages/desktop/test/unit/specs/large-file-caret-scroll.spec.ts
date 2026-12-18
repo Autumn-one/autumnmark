@@ -108,7 +108,7 @@ function createHarness(
     }
   } as unknown as Muya
 
-  const ipcInvoke = vi.fn(async(channel: string, _id: string, arg?: unknown, first?: number, last?: number) => {
+  const ipcInvoke = vi.fn(async(channel: string, _id: string, arg?: unknown, first?: number, last?: number): Promise<unknown> => {
     if (channel === 'mt::large-file::window') {
       const center = Math.max(0, Math.min(pages.length - 1, typeof arg === 'number' ? arg : 0))
       const start = Math.max(0, center - 1)
@@ -229,6 +229,98 @@ function createHarness(
     }
   }
 }
+
+describe('LargeFileViewport tab activation', () => {
+  const cleanups: Array<() => void> = []
+  const setup = () => {
+    const harness = createHarness(makePages(1))
+    cleanups.push(harness.cleanup)
+    return { ...harness, file: createFile() }
+  }
+  afterEach(() => {
+    while (cleanups.length) cleanups.pop()?.()
+  })
+
+  it('ends opening even when a conflict suppresses the duplicate read warning', async() => {
+    const { viewport, file, ipcInvoke, error } = setup()
+    file.diskConflict = true
+    const draft = JSON.stringify({ version: 'v1', pages: [[0, { start: 0, end: 2, text: 'draft' }]] })
+    file.largeFileEdits = draft
+    ipcInvoke.mockRejectedValueOnce(new Error('The file changed on disk. Reopen it before continuing.'))
+    viewport.open(file)
+    await viewport['_opening']
+    expect(error).not.toHaveBeenCalled()
+    expect(file.bufferedViewportStatus).toBe('failed')
+    ipcInvoke.mockResolvedValueOnce(null)
+    await viewport.retryViewport()
+    expect(file.bufferedViewportStatus).toBe('failed')
+    expect(file.largeFileEdits).toBe(draft)
+  })
+
+  it('reports malformed recovery data without waiting for a mount', () => {
+    const { viewport, file, error } = setup()
+    file.largeFileEdits = '{'
+    viewport.open(file)
+    expect(file.bufferedViewportStatus).toBe('failed')
+    expect(error).toHaveBeenCalledOnce()
+  })
+
+  it('keeps a missing file retryable and remounts the restored original version', async() => {
+    const { viewport, file, ipcInvoke, editor, error } = setup()
+    file.diskMissing = true
+    viewport.open(file)
+    await viewport['_opening']
+    expect(file.bufferedViewportStatus).toBe('failed')
+    ipcInvoke.mockResolvedValueOnce({ missing: true })
+    await viewport.retryViewport()
+    expect(file.bufferedViewportStatus).toBe('failed')
+    expect(file.diskMissing).toBe(true)
+    ipcInvoke.mockResolvedValueOnce('v1')
+    await viewport.retryViewport()
+    await viewport['_opening']
+    expect(ipcInvoke).toHaveBeenCalledWith('mt::large-file::refresh', file.id, 'v1')
+    expect(file.diskMissing).toBe(false)
+    expect(file.bufferedViewportStatus).toBeUndefined()
+    expect(editor.getMarkdown()).toContain('P0-')
+    expect(error).not.toHaveBeenCalled()
+  })
+
+  it('prewarms, opens and seeks a memory document even after its original was removed', async() => {
+    const { viewport, file, editor, ipcInvoke } = setup()
+    file.diskMissing = true
+    file.bufferedMemory = true
+    file.largeFileEdits = undefined
+    file.largeFileVersion = undefined
+    file.markdown = 'Unsaved text in memory'
+    await viewport.prewarmTab(file)
+    expect(viewport.isTabReady(file)).toBe(true)
+    viewport.open(file)
+    await viewport['_opening']
+    expect(file.bufferedViewportStatus).toBeUndefined()
+    expect(editor.getMarkdown()).toContain(file.markdown)
+    viewport.seek(0.9, true)
+    viewport.finishSeek()
+    await vi.waitFor(() => expect(viewport['_seekRead']).toBeUndefined())
+    expect(viewport.canFormatLocalSelection()).toBe(true)
+    expect(file.diskMissing).toBe(true)
+    expect(ipcInvoke).not.toHaveBeenCalled()
+  })
+
+  it('ignores a late failure after switching away and reopening the same tab', async() => {
+    const { viewport, file, ipcInvoke, editor } = setup()
+    let rejectRead: (error: Error) => void = () => {}
+    ipcInvoke.mockReturnValueOnce(new Promise((_resolve, reject) => { rejectRead = reject }))
+    viewport.open(file)
+    const first = viewport['_opening']
+    viewport.open({ ...createFile(), id: 'doc-2' })
+    viewport.open(file)
+    await viewport['_opening']
+    rejectRead(new Error('stale'))
+    await first
+    expect(file.bufferedViewportStatus).toBeUndefined()
+    expect(editor.getMarkdown()).toContain('P0-')
+  })
+})
 
 describe('LargeFileViewport passive caret isolation during scrolling', () => {
   const cleanups: Array<() => void> = []
