@@ -31,7 +31,11 @@
         id="buffered-document-body"
         ref="documentBody"
         class="document-body"
-        :class="{ 'split-view': showSplitPreview, 'source-right': splitSourcePosition === 'right', 'split-resizing': splitResizing, 'large-file-document': !!largeFile && largeFile.bufferedViewportPartial !== false }"
+        :class="{
+          'split-view': showSplitPreview, 'source-right': splitSourcePosition === 'right', 'split-resizing': splitResizing,
+          'large-file-document': !!largeFile && largeFile.bufferedViewportPartial !== false,
+          'awaiting-mount': !!bufferedOpening
+        }"
         :style="{ '--split-source-ratio': splitSourceRatio }"
         :data-document-id="store.currentFile?.id"
         :aria-busy="!!(largeFile?.largeFilePreparing || largeFile?.largeFileSaving || largeFile?.bufferedViewportStatus === 'loading')"
@@ -197,20 +201,24 @@
       </div>
       <div
         v-if="!loadingTab && largeFile && (largeFile.bufferedViewportStatus || largeFile.largeFileSaving || largeFile.largeFilePreparing)"
-        class="document-loading document-seeking"
-        :class="largeFile.largeFilePreparing && !largeFile.bufferedViewportStatus ? 'document-preparing' : 'document-refresh'"
+        class="document-loading"
+        :class="[
+          { 'document-seeking': !bufferedOpening },
+          largeFile.largeFilePreparing && !largeFile.bufferedViewportStatus ? 'document-preparing' : 'document-refresh'
+        ]"
         role="status"
         @mousedown.prevent
         @wheel.prevent
       >
         <div class="document-seeking-message">
           <template v-if="largeFile.bufferedViewportStatus === 'failed'">
-            <span>{{ t('largeFile.refreshFailed') }}</span>
+            <span>{{ viewportFailure }}</span>
             <el-button
               size="small"
+              :disabled="largeFile.largeFileSaving"
               @click="renderedEditor?.retryViewport()"
             >
-              {{ t('largeFile.retry') }}
+              {{ t(largeFile.diskConflict && !largeFile.diskMissing && !largeFile.bufferedMemory ? 'largeFile.checkDisk' : 'largeFile.retry') }}
             </el-button>
           </template>
           <template v-else>
@@ -374,6 +382,14 @@ const largeFileScrollbar = ref<HTMLElement | null>(null)
 const seekingFile = shallowRef<IFileState>()
 const mountedBufferedId = ref<string>()
 const bufferedOpening = computed(() => largeFile.value?.id !== mountedBufferedId.value ? largeFile.value : undefined)
+const viewportFailure = computed(() => {
+  const file = largeFile.value
+  if (file && !file.bufferedMemory) {
+    if (file.diskMissing) return t('largeFile.openMissing', { name: file.filename })
+    if (file.diskConflict) return t('largeFile.openConflict', { name: file.filename })
+  }
+  return bufferedOpening.value ? t('largeFile.openFailed', { name: file?.filename }) : t('largeFile.refreshFailed')
+})
 const scrollProgress = ref(0)
 let scrollbarDrag: { pointer: number; offset: number; track?: { top: number; travel: number } } | undefined
 let appliedScrollbarTop: number | undefined
@@ -984,6 +1000,9 @@ watch([() => props.sourceCode, () => store.currentFile?.id, () => store.currentF
   container-type: inline-size;
   height: 100%;
   overflow: hidden;
+}
+.document-body.awaiting-mount {
+  opacity: 0;
 }
 .document-body[data-offscreen-selection] :deep(.mu-editor),
 .document-body[data-offscreen-selection] :deep(.cm-content) {

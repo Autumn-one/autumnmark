@@ -9,17 +9,17 @@
     @dragend.capture="finishDrag"
   >
     <p
-      v-if="props.visible !== false && partial && (scanning || buffered?.failed)"
+      v-if="props.visible !== false && (viewportFailed || scanning || (partial && buffered?.failed))"
       class="outline-progress"
       role="status"
     >
-      {{ buffered?.failed ? t('sideBar.toc.unavailable') : t('commandPalette.loadingHeadings') }}
+      {{ viewportFailed || buffered?.failed ? t('sideBar.toc.unavailable') : t('commandPalette.loadingHeadings') }}
       <template v-if="scanning && buffered">
         {{ Math.floor(100 * buffered.scannedPages / buffered.pageCount) }}%
       </template>
     </p>
     <virtual-outline
-      v-if="props.visible !== false && useVirtual && outlineCount"
+      v-if="props.visible !== false && !viewportFailed && useVirtual && outlineCount"
       :key="currentFile?.id"
       :model="virtualModel"
       :count="outlineCount"
@@ -51,7 +51,7 @@
       </template>
     </virtual-outline>
     <el-tree
-      v-else-if="props.visible !== false && keyedToc.length"
+      v-else-if="props.visible !== false && !viewportFailed && keyedToc.length"
       :key="currentFile?.id"
       ref="tocTreeRef"
       :data="keyedToc"
@@ -84,7 +84,7 @@
       </template>
     </el-tree>
     <p
-      v-else-if="props.visible !== false && !scanning && !buffered?.failed"
+      v-else-if="props.visible !== false && !viewportFailed && !scanning && !buffered?.failed"
       class="outline-empty"
       role="status"
     >
@@ -194,7 +194,8 @@ const outlineCount = computed(() => {
   return items.value?.length ?? 0
 })
 const hasHeadings = computed(() => outlineCount.value > 0)
-const scanning = computed(() => partial.value && !buffered.value?.failed &&
+const viewportFailed = computed(() => currentFile.value?.bufferedViewportStatus === 'failed')
+const scanning = computed(() => !viewportFailed.value && partial.value && !buffered.value?.failed &&
   (!buffered.value || buffered.value.scannedPages < buffered.value.pageCount))
 const useVirtual = computed(() => partial.value || outlineCount.value >= VIRTUAL_OUTLINE_MIN_ITEMS)
 type OutlineModel = { rows: OutlineRows; items?: readonly OutlineItem[]; projection?: number }

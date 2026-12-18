@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os'
 import type { ElectronApplication } from 'playwright'
 import {
   launchElectron,
+  showOutline,
   expectNoRendererErrors,
   sendIpcToRenderer,
   enterSourceMode
@@ -64,6 +65,126 @@ test('new recovery host retains an untitled draft after force exit and reuses it
     rmSync(directory, { recursive: true, force: true })
   }
 })
+
+test('a conflicting recovered tab hides the old document and keeps edits until a verified reload', async() => {
+  const directory = mkdtempSync(join(tmpdir(), 'mt-recovered-conflict-'))
+  const profile = join(directory, 'profile')
+  const target = join(directory, 'showcase.md')
+  const other = join(directory, 'other.md')
+  const state = () => JSON.parse(readFileSync(join(profile, 'state', 'application-state.json'), 'utf8')).session.windows[0]
+  let running: ElectronApplication | undefined
+  try {
+    writeFileSync(target, 'Original text')
+    writeFileSync(other, '# Other document')
+    const first = await launchElectron([target, other], {
+      userDataDir: profile,
+      preferences: { language: 'en', autoSave: false, openFilesInNewWindow: false },
+      suppressErrorDialog: true
+    })
+    running = first.app
+    await first.page.locator('.tabs-container > li').filter({ hasText: 'showcase.md' }).click()
+    const editor = first.page.getByRole('textbox', { name: 'Document', exact: true })
+    await expect(editor).toContainText('Original text')
+    await editor.fill('Unsaved changes')
+    const draft = () => state().documents.find((file: { title: string }) => file.title === 'showcase.md')
+    await expect.poll(() => draft()?.content.kind).toBe('recovery')
+    await first.page.locator('.tabs-container > li').filter({ hasText: 'other.md' }).click()
+    await expect(editor).toContainText('Other document')
+    await expect.poll(() => state().activeDocumentId).not.toBe(draft().id)
+    await stop(first.app)
+    running = undefined
+
+    writeFileSync(target, '# External version')
+    const { app, page } = await launchElectron([], { userDataDir: profile, suppressErrorDialog: true })
+    running = app
+    await showOutline(app, page)
+    const body = page.locator('.document-body')
+    await expect(body).toContainText('Other document')
+    const tab = (name: string) => page.locator('.tabs-container > li').filter({ hasText: name })
+    await tab('showcase.md').click()
+    const check = page.getByRole('button', { name: 'Check disk version' })
+    await expect(check).toBeVisible()
+    await expect(body).toHaveJSProperty('inert', true)
+    await expect(body).toHaveCSS('opacity', '0')
+    await expect(page.locator('.document-opening')).toHaveCount(0)
+    await expect(page.locator('.side-bar-toc')).toContainText('Could not load the outline')
+    await expect(page.locator('.side-bar-toc [data-toc-key]')).toHaveCount(0)
+    await check.click()
+    const banner = page.locator('.editor-notifications')
+    await expect(banner).toContainText('discard unsaved edits')
+    await banner.locator('button').last().click()
+    await expect(banner).toHaveCount(0)
+    await tab('other.md').click()
+    await expect(body).toHaveJSProperty('inert', false)
+    await tab('showcase.md').click()
+    await check.click()
+    await expect(banner).toContainText('discard unsaved edits')
+    await sendIpcToRenderer(app, 'mt::state::buffer-conflict', draft().id, 'outdated-version')
+    await banner.locator('button').first().click()
+    await expect(page.getByText('The file changed again.', { exact: false })).toBeVisible()
+    expect(draft().content.kind).toBe('recovery')
+    await check.click()
+    await banner.locator('button').first().click()
+    await expect(body).toHaveJSProperty('inert', false)
+    await expect(body).toHaveCSS('opacity', '1')
+    await expect(body).toContainText('External version')
+    await expect(page.locator('.side-bar-toc')).toContainText('External version')
+    await expectNoRendererErrors(app)
+  } finally {
+    if (running) await stop(running)
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+for (const restored of ['original', 'replacement']) {
+  test(`a missing recovered file keeps the draft when restored with the ${restored}`, async() => {
+    const directory = mkdtempSync(join(tmpdir(), 'mt-recovered-missing-'))
+    const profile = join(directory, 'profile')
+    const target = join(directory, 'missing.md')
+    const moved = join(directory, 'moved.md')
+    let running: ElectronApplication | undefined
+    try {
+      writeFileSync(target, 'Original file')
+      const first = await launchElectron([target], {
+        userDataDir: profile,
+        preferences: { language: 'en', autoSave: false },
+        suppressErrorDialog: true
+      })
+      running = first.app
+      const editor = first.page.getByRole('textbox', { name: 'Document', exact: true })
+      await expect(editor).toContainText('Original file')
+      await editor.fill('Local edit')
+      const state = () => JSON.parse(readFileSync(join(profile, 'state', 'application-state.json'), 'utf8'))
+      await expect.poll(() => state().session.windows[0].documents[0].content.kind).toBe('recovery')
+      await stop(first.app)
+      running = undefined
+      renameSync(target, moved)
+      const { app, page } = await launchElectron([], { userDataDir: profile, suppressErrorDialog: true })
+      running = app
+      const retry = page.getByRole('button', { name: 'Retry', exact: true })
+      await expect(page.locator('.document-refresh')).toContainText('Could not find')
+      await retry.click()
+      await expect(retry).toBeEnabled()
+      if (restored === 'replacement') {
+        writeFileSync(target, 'A different file')
+        await retry.click()
+        await expect(page.locator('.editor-notifications')).toContainText('discard unsaved edits')
+        await expect(page.getByRole('button', { name: 'Check disk version' })).toBeVisible()
+        expect(state().session.windows[0].documents[0].content.kind).toBe('recovery')
+        await expectNoRendererErrors(app)
+        return
+      }
+      renameSync(moved, target)
+      await retry.click()
+      await expect(page.getByRole('textbox', { name: 'Document', exact: true })).toContainText('Local edit')
+      expect(readFileSync(target, 'utf8')).toBe('Original file')
+      await expectNoRendererErrors(app)
+    } finally {
+      if (running) await stop(running)
+      rmSync(directory, { recursive: true, force: true })
+    }
+  })
+}
 
 test('a completed save cleans recovery contents and restores an ordinary saved file after close', async() => {
   const directory = mkdtempSync(join(tmpdir(), 'mt-session-saved-close-'))
