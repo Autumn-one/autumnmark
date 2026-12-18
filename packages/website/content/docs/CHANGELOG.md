@@ -1,3 +1,9 @@
+## AutumnMark 0.30.27
+
+- Fixed tabs getting stuck on “Opening” when a draft’s original file changed or went missing. You can retry after restoring the original or check the disk version. Reloading from disk asks for confirmation before discarding unsaved edits.
+- Fixed the editor and outline showing stale content when a tab failed to open. Documents held entirely in memory remain editable even when the file is removed from disk.
+- Raised the maximum code block font size from 28 to 32 px in Editor preferences. Inline code now uses 90% of the surrounding text size in the editor and in exports that use the editor theme.
+
 ## AutumnMark 0.30.26
 
 - Fixed macOS document tabs and left/right sidebar tabs (Files, Outline, and AI) not responding to clicks because the macOS title bar actions row extended over the tab strips. ([#60](https://github.com/Autumn-one/autumnmark/issues/60))

@@ -4,6 +4,22 @@ import { launchWithDoc, launchWithMarkdown } from './helpers'
 const markdown = 'Inline `code`\n\n```js\nconst a = 1\n```\n\n```js\nconst b = 2\n```\n'
 const diagrams = '\n```mermaid\nflowchart LR\nA --> B\n```\n\n```flowchart\na=>start: Start\nb=>end: End\na->b\n```\n'
 
+test('32px code blocks leave inline code at 90% of the surrounding text size', async() => {
+  const { app, page } = await launchWithMarkdown(markdown)
+  try {
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { codeFontSize: 32 }))
+    await expect(page.locator('.mu-code-block.mu-code-panel').first()).toHaveCSS('font-size', '32px')
+    const ratio = await page.locator('code.mu-inline-rule').evaluate(element => {
+      const parent = element.parentElement
+      if (!parent) throw new Error('Inline code has no parent')
+      return parseFloat(getComputedStyle(element).fontSize) / parseFloat(getComputedStyle(parent).fontSize)
+    })
+    expect(ratio).toBeCloseTo(0.9, 2)
+  } finally {
+    await app.close()
+  }
+})
+
 test('a code block can change the shared palette and restore it after restart', async() => {
   const launched = await launchWithMarkdown(markdown + diagrams, {
     preferences: { language: 'en', followSystemTheme: false, theme: 'pine-ink' }

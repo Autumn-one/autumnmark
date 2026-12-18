@@ -6,6 +6,12 @@ on:
     paths:
       - 'packages/desktop/src/renderer/src/components/titleBar/**'
       - 'packages/desktop/src/renderer/src/components/editorWithTabs/tabs.vue'
+      - 'packages/desktop/src/renderer/src/components/editorWithTabs/largeFileViewport.ts'
+      - 'packages/desktop/src/renderer/src/services/windowSession.ts'
+      - 'packages/desktop/src/renderer/src/prefComponents/editor/index.vue'
+      - 'packages/muya/src/assets/styles/inlineSyntax.css'
+      - 'packages/desktop/test/e2e/session-recovery-single.spec.ts'
+      - 'packages/desktop/test/e2e/code-block-theme.spec.ts'
       - 'packages/desktop/src/renderer/src/components/sideBar/pane.vue'
       - 'packages/desktop/src/renderer/src/bootstrap.ts'
       - 'packages/desktop/src/renderer/src/util/rendererError.ts'
@@ -225,6 +231,14 @@ jobs:
 
       - name: Build app
         run: pnpm build
+
+      - name: Verify tab recovery and code typography on release branches
+        if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+        run: |
+          pnpm -C packages/desktop exec vitest run test/unit/specs/large-file-caret-scroll.spec.ts
+          xvfb-run --auto-servernum pnpm -C packages/desktop exec playwright test \
+            test/e2e/session-recovery-single.spec.ts test/e2e/issue-3652-auto-reload.spec.ts \
+            test/e2e/code-block-theme.spec.ts -g 'conflicting recovered|missing recovered|Issue #3652|32px code blocks'
 
       - name: Run E2E Tests
         shell: bash
