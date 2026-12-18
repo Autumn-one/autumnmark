@@ -115,8 +115,10 @@ export type SaveDocumentResult =
 
 import type { StateIpcInvokeChannels, StateIpcMainEvents } from './applicationState'
 import type { SkillWindowRequest, SkillWindowResponse } from '../autumnmarkSkill'
+import type { StartupReleaseNoticePayload } from '../releaseNotice'
 
 export interface IpcInvokeChannels extends StateIpcInvokeChannels {
+  'mt::release-notice::consume-startup': { args: []; ret: StartupReleaseNoticePayload | null }
   'mt::update-activity': { args: []; ret: UpdateActivity }
   'mt::update-ignore': { args: [version: string]; ret: 'ignored' | 'stale' | 'failed' }
   'mt::autumnmark-skill::status': { args: []; ret: 'ready' | 'conflict' | 'failed' }
@@ -399,6 +401,7 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::update-advertisement': [advertisement: UpdateAdvertisement | null]
   'mt::update-release-notes': [notes: UpdateReleaseNotes | null]
   'mt::about-dialog': []
+  'mt::open-release-notice': [payload: StartupReleaseNoticePayload]
   'mt::cm-copy-alternate-newlines': []
   'mt::cm-copy-as-html': []
   'mt::cm-copy-as-rich': []

@@ -319,6 +319,7 @@
     "help": {
       "help": "Help",
       "markdownReference": "Markdown-referentie",
+      "whatsNew": "Wat is er nieuw",
       "changelog": "Wijzigingslog",
       "askQuestion": "Vraag stellen",
       "reportBug": "Bug melden",
