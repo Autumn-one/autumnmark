@@ -1,3 +1,10 @@
+## AutumnMark 0.30.26
+
+- Fixed macOS document tabs and left/right sidebar tabs (Files, Outline, and AI) not responding to clicks because the macOS title bar actions row extended over the tab strips. ([#60](https://github.com/Autumn-one/autumnmark/issues/60))
+- Unified main and renderer logs in `main.log`, capturing startup environment info, uncaught renderer/Vue/tab-preparation errors, abnormal child and renderer process exits, and sanitized updater stage logs. ([#60](https://github.com/Autumn-one/autumnmark/issues/60))
+- Hardened Apple Silicon macOS DMG updates: protect handed-off disk images from deletion on quit or immediate restart, keep downloaded images across online verification retries, clean up expired update leftovers on later startups, and show clear feedback after requesting to open the DMG. ([#60](https://github.com/Autumn-one/autumnmark/issues/60))
+- Keep dropdown selectors inside the export settings dialog grid without overflowing. ([#61](https://github.com/Autumn-one/autumnmark/issues/61))
+
 ## AutumnMark 0.30.25
 
 - Fixed a false “file changed on disk” warning that could leave Markdown documents stuck on opening or interrupt saves on macOS. Media scans now verify the file contents when metadata changes. An external edit still blocks overwriting the file.

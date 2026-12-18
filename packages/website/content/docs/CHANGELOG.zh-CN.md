@@ -1,3 +1,10 @@
+## AutumnMark 0.30.26
+
+- 修复 macOS 下标题栏右侧操作区向下溢出遮挡标签栏与侧边栏表头，导致顶部文档标签页与左/右侧边栏「文件 / 大纲 / AI」选项卡无法点击切换的问题。([#60](https://github.com/Autumn-one/autumnmark/issues/60))
+- 将主进程与渲染进程日志统一写入 `main.log`，补齐启动环境信息、渲染进程/Vue/标签页准备失败异常、子进程与渲染进程异常退出码以及脱敏后的更新关键阶段日志，便于问题排查。([#60](https://github.com/Autumn-one/autumnmark/issues/60))
+- 加固 Apple 芯片 Mac 的 DMG 更新流程：保护已请求打开的安装包不被退出或立即重启误删、联网复核失败时保留本地安装包并提示重试验证、后续启动自动清理过期残留，并在请求打开安装包后展示明确替换步骤反馈。([#60](https://github.com/Autumn-one/autumnmark/issues/60))
+- 修复导出设置弹窗中下拉选择框超出网格边界的问题。([#61](https://github.com/Autumn-one/autumnmark/issues/61))
+
 ## AutumnMark 0.30.25
 
 - 修复 macOS 上部分 Markdown 文档卡在“正在打开”或保存中断的问题。扫描媒体时遇到文件元数据变化，应用会核对实际内容，避免误报“磁盘上的文件已更改”。外部编辑仍会触发覆盖保护。
