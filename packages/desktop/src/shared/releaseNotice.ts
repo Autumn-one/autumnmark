@@ -172,9 +172,42 @@ export const collectPendingReleaseNotices = (
   // Fresh profiles record the installed version silently instead of showing an upgrade notice.
   if (!input.hasExistingProfile) return []
 
+  // Existing profiles without a recorded version upgraded from a release before this
+  // mechanism existed, so every notice up through the current version is still unseen.
   return notices
-    .filter((entry) => isValidSemver(entry.version) && compareSemver(entry.version, current) === 0)
+    .filter((entry) => isValidSemver(entry.version) && compareSemver(entry.version, current) <= 0)
     .sort((a, b) => compareSemver(b.version, a.version))
+}
+
+const buildMultiVersionHeader = (
+  newest: ReleaseNoticeEntry,
+  oldest: ReleaseNoticeEntry,
+  ordered: readonly ReleaseNoticeEntry[],
+  locale: ReleaseNoticeLocale
+): { title: string; intro: string } => {
+  const versionList = ordered.map((entry) => `- **v${entry.version}**`).join('\n')
+  if (locale === 'zh-CN') {
+    return {
+      title: `更新说明 v${oldest.version} – v${newest.version}`,
+      intro: [
+        `# AutumnMark 更新汇总（v${oldest.version} – v${newest.version}）`,
+        '',
+        `本次跨版本升级包含 **${ordered.length}** 个重要版本的更新说明（按版本由新到旧排列）：`,
+        '',
+        versionList
+      ].join('\n')
+    }
+  }
+  return {
+    title: `What's New in v${oldest.version} – v${newest.version}`,
+    intro: [
+      `# AutumnMark Release Summary (v${oldest.version} – v${newest.version})`,
+      '',
+      `This multi-version upgrade includes **${ordered.length}** notable releases (newest first):`,
+      '',
+      versionList
+    ].join('\n')
+  }
 }
 
 export const buildReleaseNoticeDocument = (
@@ -184,12 +217,22 @@ export const buildReleaseNoticeDocument = (
   if (entries.length === 0) return null
   const locale = resolveReleaseNoticeLocale(language)
   const ordered = [...entries].sort((a, b) => compareSemver(b.version, a.version))
-  const latest = ordered[0]
-  if (!latest) return null
+  const newest = ordered[0]
+  const oldest = ordered[ordered.length - 1]
+  if (!newest || !oldest) return null
+  if (ordered.length === 1) {
+    return {
+      version: newest.version,
+      title: newest.content[locale].title,
+      markdown: newest.content[locale].markdown
+    }
+  }
+  const { title, intro } = buildMultiVersionHeader(newest, oldest, ordered, locale)
+  const sections = ordered.map((entry) => entry.content[locale].markdown)
   return {
-    version: latest.version,
-    title: latest.content[locale].title,
-    markdown: ordered.map((entry) => entry.content[locale].markdown).join('\n\n---\n\n')
+    version: newest.version,
+    title,
+    markdown: [intro, ...sections].join('\n\n---\n\n')
   }
 }
 

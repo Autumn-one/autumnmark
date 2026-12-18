@@ -8,12 +8,14 @@ test.describe('Post-update release notice tab and source-mode shortcut', () => {
   test('opens a read-only release notice tab once on upgrade, closes without save prompt, and reopens from Help menu', async() => {
     const userDataDir = mkdtempSync(join(tmpdir(), 'mt-release-notice-'))
     try {
+      // Simulate an existing pre-0.30.28 profile (no lastSeenReleaseNoticeVersion recorded)
+      // upgrading directly to 0.30.29, skipping 0.30.28.
       const upgraded = await launchElectron([], {
         userDataDir,
         enableReleaseNotice: true,
         preferences: { language: 'zh-CN' },
         userDataFiles: {
-          'dataCenter.json': JSON.stringify({ lastSeenReleaseNoticeVersion: '0.30.27' })
+          'dataCenter.json': JSON.stringify({ currentUploader: 'picgo' })
         }
       })
 
@@ -30,7 +32,7 @@ test.describe('Post-update release notice tab and source-mode shortcut', () => {
         await expect(noticeTab).toHaveCount(0)
 
         const stored = JSON.parse(readFileSync(join(userDataDir, 'dataCenter.json'), 'utf8'))
-        expect(stored.lastSeenReleaseNoticeVersion).toBe('0.30.28')
+        expect(stored.lastSeenReleaseNoticeVersion).toBe('0.30.29')
       } finally {
         await upgraded.app.close()
       }

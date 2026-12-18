@@ -100,7 +100,27 @@ describe('releaseNotice selection and formatting', () => {
     expect(second).toBeNull()
   })
 
-  it('combines multi-version notices newest-first when skipping versions', async() => {
+  it('still shows skipped notices when a pre-feature profile upgrades past the notified release', async() => {
+    const store = createMemoryStore({ hadExistingStore: true })
+    const payload = await consumeStartupReleaseNotice({
+      dataCenter: store,
+      currentVersion: '0.30.29',
+      language: 'zh-CN',
+      hasExplicitTargets: false,
+      safeMode: false,
+      notices: sampleNotices,
+      disabled: false
+    })
+    expect(payload).toEqual({
+      version: '0.30.28',
+      title: '更新说明 v0.30.28',
+      markdown: '# v0.30.28 中文',
+      selected: true
+    })
+    expect(store.values.lastSeenReleaseNoticeVersion).toBe('0.30.29')
+  })
+
+  it('combines multi-version notices newest-first with a range summary when skipping versions', async() => {
     const store = createMemoryStore({ hadExistingStore: true, initialVersion: '0.30.27' })
     const payload = await consumeStartupReleaseNotice({
       dataCenter: store,
@@ -111,13 +131,31 @@ describe('releaseNotice selection and formatting', () => {
       notices: sampleNotices,
       disabled: false
     })
-    expect(payload).toEqual({
-      version: '0.30.30',
-      title: "What's New in v0.30.30",
-      markdown: '# v0.30.30 EN\n\n---\n\n# v0.30.28 EN',
-      selected: true
-    })
+    expect(payload?.version).toBe('0.30.30')
+    expect(payload?.title).toBe("What's New in v0.30.28 – v0.30.30")
+    expect(payload?.selected).toBe(true)
+    expect(payload?.markdown).toContain('# AutumnMark Release Summary (v0.30.28 – v0.30.30)')
+    expect(payload?.markdown).toContain('- **v0.30.30**\n- **v0.30.28**')
+    expect(payload?.markdown.indexOf('# v0.30.30 EN')).toBeLessThan(
+      payload?.markdown.indexOf('# v0.30.28 EN') ?? -1
+    )
     expect(store.values.lastSeenReleaseNoticeVersion).toBe('0.30.31')
+
+    const zhStore = createMemoryStore({ hadExistingStore: true })
+    const zhPayload = await consumeStartupReleaseNotice({
+      dataCenter: zhStore,
+      currentVersion: '0.30.31',
+      language: 'zh-CN',
+      hasExplicitTargets: false,
+      safeMode: false,
+      notices: sampleNotices,
+      disabled: false
+    })
+    expect(zhPayload?.title).toBe('更新说明 v0.30.28 – v0.30.30')
+    expect(zhPayload?.markdown).toContain('# AutumnMark 更新汇总（v0.30.28 – v0.30.30）')
+    expect(zhPayload?.markdown.indexOf('# v0.30.30 中文')).toBeLessThan(
+      zhPayload?.markdown.indexOf('# v0.30.28 中文') ?? -1
+    )
   })
 
   it('opens in background when launched with explicit file targets', async() => {
