@@ -992,7 +992,8 @@ export const useEditorStore = defineStore('editor', {
           const { id, markdown, cursor, history, pathname, scrollTop, blocks, muyaIndexCursor, readOnly } =
             fileState
           window.DIRNAME = pathname ? window.path.dirname(pathname) : ''
-          if (isDrawingPath(pathname || fileState.filename)) {
+          if (isDrawingPath(pathname || fileState.filename) || usesMarkdownViewport(fileState)) {
+            applyReadOnly(fileState.readOnly)
             this.UPDATE_TOC([])
           } else {
             bus.emit('file-changed', {
