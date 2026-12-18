@@ -54,3 +54,58 @@ describe('caret coordinates at a soft wrap (#3510)', () => {
         expect(getCursorCoords()).toBeNull();
     });
 });
+
+describe('caret coordinates inside inactive preview blocks', () => {
+    it('falls back to the enclosing figure rect while an html-block container is inactive', () => {
+        const figure = document.createElement('figure');
+        figure.className = 'mu-html-block';
+        const container = document.createElement('pre');
+        container.className = 'mu-html-container';
+        container.textContent = '<span style="color: #006400">\ntext\n</span>';
+        figure.appendChild(container);
+        document.body.appendChild(figure);
+
+        const figureRect = new DOMRect(40, 220, 600, 32);
+        vi.spyOn(figure, 'getBoundingClientRect').mockReturnValue(figureRect);
+        mockRects([new DOMRect(40, 2200, 0, 20)]);
+
+        const range = document.createRange();
+        range.setStart(container.firstChild!, 10);
+        range.setEnd(container.firstChild!, 10);
+        document.getSelection()!.addRange(range);
+
+        expect(getCursorCoords()).toBe(figureRect);
+
+        figure.classList.add('mu-active');
+        expect(getCursorCoords()?.y).toBe(2200);
+    });
+
+    it('falls back to the enclosing figure rect for inactive math and diagram blocks', () => {
+        for (const [blockClass, containerClass] of [
+            ['mu-math-block', 'mu-math-container'],
+            ['mu-diagram-block', 'mu-diagram-container'],
+        ] as const) {
+            document.body.replaceChildren();
+            document.getSelection()?.removeAllRanges();
+
+            const figure = document.createElement('figure');
+            figure.className = blockClass;
+            const container = document.createElement('pre');
+            container.className = containerClass;
+            container.textContent = 'x + y';
+            figure.appendChild(container);
+            document.body.appendChild(figure);
+
+            const figureRect = new DOMRect(40, 300, 500, 48);
+            vi.spyOn(figure, 'getBoundingClientRect').mockReturnValue(figureRect);
+            mockRects([new DOMRect(40, 1800, 0, 20)]);
+
+            const range = document.createRange();
+            range.setStart(container.firstChild!, 2);
+            range.setEnd(container.firstChild!, 2);
+            document.getSelection()!.addRange(range);
+
+            expect(getCursorCoords()).toBe(figureRect);
+        }
+    });
+});

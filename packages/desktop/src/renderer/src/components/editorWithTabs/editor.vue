@@ -358,6 +358,15 @@ const largeViewport = new LargeFileViewport({
       syncViewportEditingLock(muya, file)
       muya.setViewportSuspended(false)
       muya.updateViewportContent(state, overlap, outside)
+      if (sameDocument && !sourceCode.value && editorSearch.value?.isOpen) {
+        if (useDocumentSearch.value && largeViewport.active) {
+          if (bufferedSearchQuery && !bufferedSearchOptions?.isRegexp && !documentSearch.value?.error) {
+            updateSearchSelection(() => muya.search(bufferedSearchQuery, { ...bufferedSearchOptions, selectHighlight: false }))
+          }
+        } else if (localSearchQuery) {
+          updateSearchSelection(() => muya.search(localSearchQuery, { ...localSearchOptions, selectHighlight: false }))
+        }
+      }
       updateInlineToc(markdown)
       muya.domNode.style.visibility = 'visible'
       muya.domNode.style.pointerEvents = 'auto'
@@ -1814,6 +1823,8 @@ const toSearchMatches = (result: unknown) => {
 let updatingSearchSelection = false
 let bufferedSearchOptions: ISearchOption | undefined
 let bufferedSearchQuery = ''
+let localSearchOptions: ISearchOption | undefined
+let localSearchQuery = ''
 
 const updateSearchSelection = (operation: () => unknown): void => {
   updatingSearchSelection = true
@@ -1836,12 +1847,18 @@ const handleSearch = (payload: unknown) => {
   if (useDocumentSearch.value && largeViewport.active) {
     bufferedSearchOptions = opt
     bufferedSearchQuery = value
+    localSearchOptions = undefined
+    localSearchQuery = ''
     if (!sourceCode.value) updateSearchSelection(() => muya.search(opt?.isRegexp ? '' : value, { ...opt, selectHighlight: false }))
     largeViewport.findDocument({
       query: value, caseSensitive: !!opt?.isCaseSensitive, wholeWord: !!opt?.isWholeWord, regexp: !!opt?.isRegexp
     }, opt?.selectHighlight === true)
     return
   }
+  bufferedSearchOptions = undefined
+  bufferedSearchQuery = ''
+  localSearchOptions = opt
+  localSearchQuery = value
   largeViewport.cancelFind()
   updateSearchSelection(() => muya.search(value, opt))
   if (opt?.selectHighlight) scrollToSearchResult()
@@ -1851,7 +1868,10 @@ const handleSearchVisibility = (visible: unknown) => {
   if (props.suspended || !editor.value) return
   const muya = editor.value
   if (visible === false) {
+    bufferedSearchOptions = undefined
     bufferedSearchQuery = ''
+    localSearchOptions = undefined
+    localSearchQuery = ''
     largeViewport.cancelFind()
     largeViewport.cancelDocumentEdit()
   }
@@ -3313,13 +3333,17 @@ onMounted(() => {
 
       // Used to fix #628: auto scroll cursor to visible if the cursor is too low.
       // Find reveals its active match after restoring focus to the search input.
-      if (followCaret && container.clientHeight - y < 100) {
-        const editableHeight = container.clientHeight - 100
-        animatedScrollTo(container, container.scrollTop + (y - editableHeight), 0)
-      } else if (followCaret && y < 100) {
-        // Symmetric to #628: scroll up when the cursor rises above the top edge
-        // (e.g. Arrow-Up), otherwise the caret leaves the viewport (#3329).
-        animatedScrollTo(container, container.scrollTop + (y - 100), 0)
+      if (followCaret && container.clientHeight > 0) {
+        const { top } = container.getBoundingClientRect()
+        const bottom = top + container.clientHeight
+        const margin = Math.min(100, container.clientHeight / 3)
+        if (bottom - y < margin) {
+          animatedScrollTo(container, container.scrollTop + (y - (bottom - margin)), 0)
+        } else if (y - top < margin) {
+          // Symmetric to #628: scroll up when the cursor rises above the top edge
+          // (e.g. Arrow-Up), otherwise the caret leaves the viewport (#3329).
+          animatedScrollTo(container, container.scrollTop + (y - (top + margin)), 0)
+        }
       }
     }
 

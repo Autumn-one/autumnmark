@@ -3006,9 +3006,10 @@ export class LargeFileViewport {
             this._reveal(container, 'anchor', anchor)
         } }
       }
-      const retainedCursor = previousPages[0]?.disk.index === first && previousRange?.startOffset === range.startOffset &&
-        previousRange.endOffset === range.endOffset ? cursor : null
-      const historySelection = historyCaret && editorFocused && !retainedCursor
+      const retainedCursor = !historyCaret && previousPages[0]?.disk.index === first &&
+        previousRange?.startOffset === range.startOffset && previousRange.endOffset === range.endOffset ? cursor : null
+      const canFocusHistory = editorFocused || !document.activeElement || document.activeElement === document.body
+      const historySelection = historyCaret && canFocusHistory
         ? { anchor: historyCaret, focus: historyCaret } : undefined
       let liveSelection: SourceSelection | undefined
       if (!historySelection && !retainedCursor && cursor?.anchor && cursor.focus && oldText) {
@@ -4805,7 +4806,7 @@ export class LargeFileViewport {
     const target = { page: change.index, offset: origin + normalizePageText((redo ? after : before).slice(0, offset)).length, inset: 35 }
     const viewportAnchor = this._historyViewportAnchor(target, patches)
     const anchor = viewportAnchor ?? target
-    const historyCaret = viewportAnchor && !this._source ? target : undefined
+    const historyCaret = !this._source ? target : undefined
     void this.goTo(anchor.page, 'anchor', false, 0, anchor, false, { historyCaret })
   }
 

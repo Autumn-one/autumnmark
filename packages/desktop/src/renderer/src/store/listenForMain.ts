@@ -5,11 +5,31 @@ import { useLayoutStore } from './layout'
 import { usePreferencesStore } from './preferences'
 import { drawingDialog } from '@/services/drawingEditors'
 
+const NON_TEXT_INPUT_TYPES = new Set([
+  'button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit'
+])
+
+function isEditableTextControl(element: Element | null): boolean {
+  // CodeMirror 5 keeps focus in an internal textarea; source-code mode handles its own history.
+  if (!element || element.closest('.CodeMirror')) return false
+  if (element instanceof HTMLTextAreaElement) {
+    return !element.disabled && !element.readOnly
+  }
+  if (element instanceof HTMLInputElement) {
+    return !element.disabled && !element.readOnly && !NON_TEXT_INPUT_TYPES.has(element.type.toLowerCase())
+  }
+  return false
+}
+
 export const useListenForMainStore = defineStore('listenForMain', () => {
   let stopEditListener: (() => void) | undefined
   function EDITOR_EDIT_ACTION(type: string): void {
     const file = useEditorStore().currentFile
     if (type === 'undo' || type === 'redo') {
+      if (isEditableTextControl(document.activeElement)) {
+        document.execCommand(type)
+        return
+      }
       const imageDialog = document.querySelector('.embedded-image-workspace')
       if (imageDialog) {
         imageDialog.dispatchEvent(new CustomEvent('image-history', { detail: type }))

@@ -1,5 +1,32 @@
 import { isElement } from '../utils';
 
+function isPreviewSourceVisible(classList: DOMTokenList): boolean {
+    if (classList.contains('mu-html-block')) {
+        return classList.contains('mu-active')
+            || classList.contains('mu-disable-html-render')
+            || classList.contains('mu-content-tabs-expanded')
+            || classList.contains('mu-fold-block-source');
+    }
+    if (classList.contains('mu-math-block'))
+        return classList.contains('mu-active');
+    if (classList.contains('mu-diagram-block') && !classList.contains('mu-diagram-card'))
+        return classList.contains('mu-active') && !classList.contains('mu-embedded-drawing-block');
+    return true;
+}
+
+// Inactive preview blocks hide their source container in a zero-height box until
+// the next frame activates them; fall back to the visible figure box instead of
+// returning inflated or clipped source-text coordinates.
+function hiddenPreviewFigure(node: Node | null): HTMLElement | null {
+    const element = node && isElement(node) ? node : node?.parentElement ?? null;
+    const container = element?.closest('.mu-html-container, .mu-math-container, .mu-diagram-container');
+    const figure = container?.parentElement;
+    if (!figure || figure.tagName !== 'FIGURE')
+        return null;
+
+    return isPreviewSourceVisible(figure.classList) ? null : figure;
+}
+
 export function getCursorCoords(preferEnd = false): DOMRect | null {
     const sel = document.getSelection();
     let range;
@@ -7,6 +34,10 @@ export function getCursorCoords(preferEnd = false): DOMRect | null {
 
     if (sel?.rangeCount) {
         range = sel.getRangeAt(0).cloneRange();
+        const figure = hiddenPreviewFigure(range.startContainer);
+        if (figure)
+            return figure.getBoundingClientRect();
+
         if (range.getClientRects) {
             let rects: DOMRectList | null = range.getClientRects();
             if (rects.length === 0) {

@@ -75,7 +75,7 @@ function createHarness(
   let renderedMarkdown = ''
   let renderedState: TState[] = []
   let currentCursor: { anchor: { line: number; ch: number }; focus: { line: number; ch: number } } | null = null
-  const setCursorByOffset = vi.fn(() => true)
+  const setCursorByOffset = vi.fn((_selection?: { anchor: { line: number; ch: number } | 'end'; focus: { line: number; ch: number } | 'end' }, _options?: unknown) => true)
   const expandCompact = vi.fn((code: HTMLElement) => {
     code.classList.add('mu-compact-expanded')
   })
@@ -201,7 +201,7 @@ function createHarness(
     customAnchor: vi.fn(),
     searchRevealed: vi.fn(),
     publish: vi.fn(),
-    update: vi.fn(),
+    update: vi.fn((target: IFileState, edits: string) => { target.largeFileEdits = edits }),
     touchMemory: vi.fn(),
     updateMemory: vi.fn(),
     remember: vi.fn(),
@@ -633,5 +633,51 @@ describe('LargeFileViewport passive caret isolation during scrolling', () => {
     }
     expect(harness.editor.getMarkdown()).toContain('Multi-page before')
     expect(backwardSteps).toBeLessThanOrEqual(pages.length)
+  })
+
+  it('restores caret and focus on offscreen undo and same-length undo', async() => {
+    const pages = makePages(4)
+    pages[0] = {
+      ...pages[0],
+      text: pages[0].text.replace('P0-0 content', 'P0-0 <span style="font-size:12pt">增補</span> content')
+    }
+    const harness = createHarness(pages)
+    cleanups.push(harness.cleanup)
+    const file = createFile()
+
+    harness.container.focus()
+    harness.viewport.open(file)
+    await vi.waitFor(() => expect(harness.container.querySelectorAll('p').length).toBeGreaterThan(0))
+
+    // Simulate a same-length edit (12pt -> 14pt) on page 0.
+    const edited = harness.editor.getMarkdown().replace('font-size:12pt', 'font-size:14pt')
+    harness.viewport.edit(edited, [])
+    expect(harness.viewport['_history'].get(file.id)?.undo.length).toBe(1)
+
+    // Move to page 3 so the edited paragraph on page 0 is offscreen, and drop focus to body.
+    await harness.viewport.goTo(3, 'top')
+    harness.container.blur()
+    harness.setCursorByOffset.mockClear()
+
+    harness.viewport.undo(false)
+    await vi.waitFor(() => expect(harness.viewport['_loading']).toBe(false))
+    expect(harness.setCursorByOffset).toHaveBeenCalled()
+    expect(harness.editor.getMarkdown()).toContain('font-size:12pt')
+    expect(document.activeElement).toBe(harness.container)
+
+    // Redo then undo while on the same page with the same document length and a different cursor.
+    harness.viewport.undo(true)
+    await vi.waitFor(() => expect(harness.viewport['_loading']).toBe(false))
+    expect(harness.editor.getMarkdown()).toContain('font-size:14pt')
+    harness.setCursor({ anchor: { line: 10, ch: 5 }, focus: { line: 10, ch: 5 } })
+    harness.setCursorByOffset.mockClear()
+
+    harness.viewport.undo(false)
+    await vi.waitFor(() => expect(harness.viewport['_loading']).toBe(false))
+    expect(harness.setCursorByOffset).toHaveBeenCalled()
+    const restoredSelection = harness.setCursorByOffset.mock.calls.at(-1)?.[0]
+    expect(restoredSelection?.anchor).not.toBe('end')
+    expect(typeof restoredSelection?.anchor === 'object' ? restoredSelection.anchor.line : -1).toBe(0)
+    expect(harness.editor.getMarkdown()).toContain('font-size:12pt')
   })
 })
