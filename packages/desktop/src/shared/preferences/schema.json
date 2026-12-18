@@ -186,9 +186,9 @@
     "default": "100%"
   },
   "codeFontSize": {
-    "description": "Editor--Font size in code Block, the range is 12 ~ 18",
+    "description": "Editor--Font size in code Block, the range is 12 ~ 32",
     "type": "number",
-    "maximum": 28,
+    "maximum": 32,
     "minimum": 12,
     "default": 14
   },

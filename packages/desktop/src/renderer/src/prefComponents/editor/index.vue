@@ -94,7 +94,7 @@
           :description="preferenceLabel('codeFontSize')"
           :value="codeFontSize"
           :min="12"
-          :max="28"
+          :max="32"
           unit="px"
           :step="1"
           :on-change="(value) => onSelectChange('codeFontSize', value)"
