@@ -1,6 +1,6 @@
 import './globalSetting'
 import path from 'path'
-import { app, dialog, crashReporter } from 'electron'
+import { app, dialog } from 'electron'
 import log from 'electron-log'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
 
@@ -34,29 +34,11 @@ const initializeLogger = (env: AppEnvironment): void => {
   log.transports.file.resolvePathFn = () => path.join(env.paths.logPath, 'main.log')
   log.transports.file.level = getLogLevel()
   log.transports.file.sync = true
-  log.errorHandler.startCatching({
-    onError(error: unknown) {
-      log.error('Uncaught Exception:', (error as Error)?.stack)
-    }
-  })
   initExceptionLogger()
   log.info(`[startup] ${APP_NAME} ${MARKTEXT_VERSION_STRING} ${process.platform} ${process.arch} OS ${process.getSystemVersion()} Electron ${process.versions.electron}`)
 }
 
 initializeLogger(appEnvironment)
-
-crashReporter.start({
-  companyName: '',
-  productName: APP_NAME,
-  uploadToServer: false, // collect locally
-  compress: true
-})
-process.on('uncaughtException', (err: Error) => {
-  log.error('Main uncaughtException:', err.stack)
-})
-process.on('unhandledRejection', (reason) => {
-  log.error('Main unhandledRejection:', reason)
-})
 
 if (args['--disable-gpu']) {
   app.disableHardwareAcceleration()

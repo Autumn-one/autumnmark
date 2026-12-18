@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { app, ipcMain, type BrowserWindow } from 'electron'
+import log from 'electron-log'
 import type { UserPreferences, UserPreferencesPatch } from '@shared/types/preferences'
 import type * as DesktopUpdates from '../../../src/main/updates'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,6 +11,7 @@ const { updater, portable, isUpdatable, quit, handle } = vi.hoisted(() => ({
   handle: vi.fn(),
   portable: {
     dmg: vi.fn(),
+    cleanupMac: vi.fn(),
     open: vi.fn(),
     invalidArchive: class PortableArchiveInvalidError extends Error {},
     isUpdatable: vi.fn(),
@@ -34,7 +36,7 @@ vi.mock('electron', async() => {
   const { EventEmitter } = await import('node:events')
   return { app: Object.assign(new EventEmitter(), { quit }), ipcMain: Object.assign(new EventEmitter(), { handle }), BrowserWindow: {} }
 })
-vi.mock('electron-log', () => ({ default: { warn: vi.fn() } }))
+vi.mock('electron-log', () => ({ default: { info: vi.fn(), warn: vi.fn() } }))
 vi.mock('../../../src/main/utils/isUpdatable', () => ({
   isUpdatable,
   isMacDmgUpdatable: portable.dmg,
@@ -43,6 +45,7 @@ vi.mock('../../../src/main/utils/isUpdatable', () => ({
 vi.mock('../../../src/main/portableUpdates', () => ({
   PortableArchiveInvalidError: portable.invalidArchive,
   checkPortableUpdate: portable.check,
+  cleanupExpiredMacUpdates: portable.cleanupMac,
   downloadPortableUpdate: portable.download,
   openMacUpdate: portable.open,
   preparePortableInstall: portable.prepare,
@@ -278,11 +281,17 @@ describe('desktop updates', () => {
     expect(portable.check).toHaveBeenCalledWith(expect.any(Function), expect.anything(), 'dmg')
     expect(portable.open).not.toHaveBeenCalled()
     const ready = { phase: 'ready', version: release.version, installer: 'dmg' }
+    expect(portable.cleanupMac).toHaveBeenCalledOnce()
     expect(send).toHaveBeenLastCalledWith('mt::update-state', ready, true)
     ipcMain.emit('mt::update-install', { sender }, release.version)
     await vi.advanceTimersByTimeAsync(0)
     expect(portable.open).toHaveBeenCalledWith(download, release)
-    expect(send).toHaveBeenLastCalledWith('mt::update-state', ready)
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { ...ready, opened: true })
+    // Reopening re-verifies the latest release and opens again.
+    ipcMain.emit('mt::update-install', { sender }, release.version)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(portable.open).toHaveBeenCalledTimes(2)
+    expect(send).toHaveBeenLastCalledWith('mt::update-state', { ...ready, opened: true })
     portable.open.mockRejectedValueOnce(new portable.invalidArchive())
     ipcMain.emit('mt::update-install', { sender }, release.version)
     await vi.advanceTimersByTimeAsync(0)
@@ -292,6 +301,140 @@ describe('desktop updates', () => {
     expect(updater.downloadUpdate).not.toHaveBeenCalled()
     expect(updater.quitAndInstall).not.toHaveBeenCalled()
     expect(quit).not.toHaveBeenCalled()
+  })
+
+  describe('macOS DMG lifecycle and verification invariants', () => {
+    const release25 = { version: '0.30.25', archive: 'autumnmark-mac-arm64-0.30.25.dmg', checksum: 'a'.repeat(64) }
+    const release26 = { version: '0.30.26', archive: 'autumnmark-mac-arm64-0.30.26.dmg', checksum: 'b'.repeat(64) }
+    const download25 = { directory: 'mac-dir-25', archivePath: 'mac-dir-25/' + release25.archive, checksum: release25.checksum }
+    const download26 = { directory: 'mac-dir-26', archivePath: 'mac-dir-26/' + release26.archive, checksum: release26.checksum }
+
+    beforeEach(async() => {
+      vi.stubGlobal('process', Object.create(process, { platform: { value: 'darwin' } }))
+      portable.dmg.mockReturnValue(true)
+      portable.check.mockResolvedValue(release25)
+      portable.download.mockResolvedValue(download25)
+      portable.open.mockResolvedValue(undefined)
+      startAutomatic()
+      await vi.advanceTimersByTimeAsync(0)
+    })
+
+    it('discards an un-handed-off DMG on quit, but protects one once opening starts or succeeds', async() => {
+      // Un-handed-off DMG is removed on quit.
+      app.emit('quit', {} as Electron.Event, 0)
+      expect(portable.discard).toHaveBeenCalledExactlyOnceWith(download25.directory)
+    })
+
+    it('protects a DMG from quit while openMacUpdate is still pending and from replacement downloads', async() => {
+      let finishOpen!: () => void
+      portable.open.mockImplementationOnce(() => new Promise<void>(resolve => { finishOpen = resolve }))
+
+      ipcMain.emit('mt::update-install', { sender }, release25.version)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(portable.open).toHaveBeenCalledOnce()
+
+      // Quitting before openPath resolves must NOT delete the DMG.
+      app.emit('quit', {} as Electron.Event, 0)
+      expect(portable.discard).not.toHaveBeenCalled()
+
+      finishOpen()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', {
+        phase: 'ready', version: release25.version, installer: 'dmg', opened: true
+      })
+
+      // Downloading a newer version later must NOT delete the previously handed-off DMG.
+      portable.check.mockResolvedValueOnce(release26)
+      portable.download.mockResolvedValueOnce(download26)
+      updates.checkUpdates(win)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(portable.discard).not.toHaveBeenCalled()
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', {
+        phase: 'ready', version: release26.version, installer: 'dmg'
+      })
+    })
+
+    it('keeps the cached DMG on network verification failure, refuses offline open, and reuses it after recovery', async() => {
+      portable.check.mockRejectedValueOnce(new Error('offline'))
+      ipcMain.emit('mt::update-install', { sender }, release25.version)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(portable.open).not.toHaveBeenCalled()
+      expect(portable.discard).not.toHaveBeenCalled()
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', {
+        phase: 'error', stage: 'check', installer: 'dmg', cached: true
+      })
+
+      // Still offline on retry -> remains in cached verification error, never opens.
+      portable.check.mockRejectedValueOnce(new Error('still offline'))
+      updates.checkUpdates(win)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', {
+        phase: 'error', stage: 'check', installer: 'dmg', cached: true
+      })
+      expect(portable.open).not.toHaveBeenCalled()
+
+      // Network recovers with the same release -> ready without re-downloading, then opens on confirm.
+      portable.check.mockResolvedValue(release25)
+      updates.checkUpdates(win)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(portable.download).toHaveBeenCalledOnce()
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', {
+        phase: 'ready', version: release25.version, installer: 'dmg'
+      })
+
+      ipcMain.emit('mt::update-install', { sender }, release25.version)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(portable.download).toHaveBeenCalledOnce()
+      expect(portable.open).toHaveBeenCalledExactlyOnceWith(download25, release25)
+    })
+
+    it('never opens a withdrawn release, bad manifest, or canceled background check, and requires re-confirmation for a newer version', async() => {
+      // Hiding the dialog cancels the install intent.
+      portable.check.mockImplementationOnce(() => new Promise(resolve => setTimeout(() => resolve(release25), 50)))
+      ipcMain.emit('mt::update-install', { sender }, release25.version)
+      ipcMain.emit('mt::update-background', { sender })
+      await vi.advanceTimersByTimeAsync(50)
+      expect(portable.open).not.toHaveBeenCalled()
+
+      // Clicking install while a background check is in flight reuses it and requires re-confirmation on a newer release.
+      let resolveBackgroundCheck!: (value: typeof release26) => void
+      portable.check.mockImplementationOnce(() => new Promise(resolve => {
+        resolveBackgroundCheck = resolve
+      }))
+      portable.download.mockResolvedValueOnce(download26)
+      await vi.advanceTimersByTimeAsync(interval)
+      ipcMain.emit('mt::update-install', { sender }, release25.version)
+      resolveBackgroundCheck(release26)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(portable.open).not.toHaveBeenCalled()
+      expect(portable.discard).toHaveBeenCalledWith(download25.directory)
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', {
+        phase: 'ready', version: release26.version, installer: 'dmg'
+      })
+
+      // Withdrawn release clears readiness and never opens.
+      portable.check.mockResolvedValueOnce(null)
+      ipcMain.emit('mt::update-install', { sender }, release26.version)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(portable.open).not.toHaveBeenCalled()
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'current' })
+    })
+
+    it('logs updater open/check failures without leaking local file paths or raw error causes', async() => {
+      const openError = Object.assign(new Error('Failed to open /Users/alice/private/autumnmark.dmg'), {
+        code: 'EACCES',
+        cause: new Error('/Users/alice/private/cause')
+      })
+      portable.open.mockRejectedValueOnce(openError)
+      ipcMain.emit('mt::update-install', { sender }, release25.version)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', {
+        phase: 'error', stage: 'install', version: release25.version, installer: 'dmg'
+      })
+      const warnings = vi.mocked(log.warn).mock.calls.flat().map(String).join('\n')
+      expect(warnings).toContain('[updates] install failed error=Error (EACCES)')
+      expect(warnings).not.toContain('/Users/alice')
+    })
   })
 
   it('uses the portable archive and only applies it after a confirmed quit', async() => {

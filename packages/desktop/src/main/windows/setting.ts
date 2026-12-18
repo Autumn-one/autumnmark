@@ -54,14 +54,19 @@ class SettingWindow extends BaseWindow {
     const win = (this.browserWindow = new BrowserWindow(winOptions))
     if (!isOsx) win.removeMenu()
 
-    win.webContents.on('did-fail-load', (_event, code, desc, url) => {
-      log.error(`did-fail-load ${code} ${desc} @ ${url}`)
+    this.id = win.id
+    win.on('unresponsive', () => log.warn(`[settings ${win.id}] unresponsive`))
+    win.on('responsive', () => log.info(`[settings ${win.id}] responsive again`))
+    win.webContents.on('preload-error', (_event, _path, error) => {
+      log.error(`[settings ${win.id}] preload failed`, error)
+    })
+    win.webContents.on('did-fail-load', (_event, code, desc) => {
+      log.error(`[settings ${win.id}] did-fail-load ${code} ${desc}`)
     })
     win.webContents.on('render-process-gone', (_event, details) => {
-      log.error(`render-process-gone: ${details.reason} (${details.exitCode})`)
+      if (details.reason === 'clean-exit') return
+      log.error(`[settings ${win.id}] render-process-gone: ${details.reason} (exitCode=${details.exitCode})`)
     })
-
-    this.id = win.id
 
     win.webContents.on('did-navigate', () => {
       this.lifecycle = WindowLifecycle.LOADING

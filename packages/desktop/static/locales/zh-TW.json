@@ -1665,6 +1665,9 @@
   "updates": {
     "openDmg": "開啟安裝檔",
     "dmgReady": "已下載 {version} 版。開啟磁碟映像檔後，結束 AutumnMark，再將新版拖入「應用程式」資料夾並選擇「取代」。",
+    "reopenDmg": "重新開啟安裝檔",
+    "dmgOpened": "已請求開啟安裝檔。待 Finder 顯示安裝視窗後，結束 AutumnMark，再將安裝視窗中的新版拖入應用程式並取代。",
+    "dmgVerifyFailed": "無法連線驗證最新版本，已保留已下載的安裝檔。請恢復網路後重試驗證。",
     "advertisement": "廣告",
     "collapseAd": "收合",
     "expandAd": "展開",

@@ -24,10 +24,15 @@ export const useAutoUpdatesStore = defineStore('autoUpdates', () => {
       case 'downloading': return percent.value === 100
         ? t('updates.preparing', { version: s.version })
         : t('updates.downloading', { version: s.version })
-      case 'ready': return t(s.installer === 'dmg' ? 'updates.dmgReady' : 'updates.ready', { version: s.version })
+      case 'ready': return t(
+        s.installer === 'dmg' ? (s.opened ? 'updates.dmgOpened' : 'updates.dmgReady') : 'updates.ready',
+        { version: s.version }
+      )
       case 'installing': return s.installer === 'dmg' ? t('updates.preparing', { version: s.version }) : t('updates.downloaded')
       case 'current': return t('updates.upToDate')
-      case 'error': return t({ check: 'updates.checkFailed', download: 'updates.downloadFailed', install: 'updates.installFailed' }[s.stage])
+      case 'error': return s.stage === 'check' && s.installer === 'dmg' && s.cached
+        ? t('updates.dmgVerifyFailed')
+        : t({ check: 'updates.checkFailed', download: 'updates.downloadFailed', install: 'updates.installFailed' }[s.stage])
       default: return ''
     }
   })

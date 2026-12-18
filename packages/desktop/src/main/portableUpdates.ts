@@ -1,7 +1,7 @@
 import { execFile, type ExecFileException } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createReadStream, createWriteStream, rmSync } from 'node:fs'
-import { mkdtemp, realpath, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, mkdtemp, readdir, realpath, rmdir, unlink, utimes, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { Transform } from 'node:stream'
@@ -28,6 +28,85 @@ export interface PortableDownload {
 export class PortableArchiveInvalidError extends Error {}
 
 const execFileAsync = promisify(execFile)
+const MAC_DMG_TEMP_ROOT = 'autumnmark-mac-updates'
+const MAC_DMG_DIR_PREFIX = 'dmg-'
+const MAC_DMG_DIR_PATTERN = /^dmg-[A-Za-z0-9_-]+$/
+const MAC_DMG_ARCHIVE_PATTERN = /^autumnmark-mac-arm64-(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}\.dmg$/
+// Keep handed-off disk images across a quick restart while clearing abandoned copies later.
+const MAC_DMG_EXPIRY_MS = 24 * 60 * 60 * 1000
+
+const ensureMacDmgRoot = async(): Promise<string> => {
+  const root = path.join(app.getPath('temp'), MAC_DMG_TEMP_ROOT)
+  try {
+    const stat = await lstat(root)
+    if (stat.isSymbolicLink() || !stat.isDirectory()) {
+      throw new Error('Unexpected macOS update temp directory')
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    await mkdir(root, { recursive: true, mode: 0o700 })
+  }
+  return root
+}
+
+export async function cleanupExpiredMacUpdates(
+  now = Date.now(),
+  maxAgeMs = MAC_DMG_EXPIRY_MS
+): Promise<void> {
+  const root = path.join(app.getPath('temp'), MAC_DMG_TEMP_ROOT)
+  let rootStat
+  try {
+    rootStat = await lstat(root)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
+    log.warn('[updates] failed to inspect macOS update temp root')
+    return
+  }
+  if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) return
+
+  let entries: string[]
+  try {
+    entries = await readdir(root)
+  } catch {
+    log.warn('[updates] failed to list macOS update temp root')
+    return
+  }
+
+  for (const entry of entries) {
+    if (!MAC_DMG_DIR_PATTERN.test(entry)) continue
+    const entryPath = path.join(root, entry)
+    try {
+      const entryStat = await lstat(entryPath)
+      if (entryStat.isSymbolicLink() || !entryStat.isDirectory()) continue
+
+      const children = await readdir(entryPath)
+      const filesToRemove: string[] = []
+      let newestMtimeMs = entryStat.mtimeMs
+      let safeToRemove = true
+
+      for (const child of children) {
+        if (!MAC_DMG_ARCHIVE_PATTERN.test(child)) {
+          safeToRemove = false
+          break
+        }
+        const childPath = path.join(entryPath, child)
+        const childStat = await lstat(childPath)
+        if (childStat.isSymbolicLink() || !childStat.isFile()) {
+          safeToRemove = false
+          break
+        }
+        if (childStat.mtimeMs > newestMtimeMs) newestMtimeMs = childStat.mtimeMs
+        filesToRemove.push(childPath)
+      }
+
+      if (!safeToRemove || now - newestMtimeMs < maxAgeMs) continue
+      for (const filePath of filesToRemove) await unlink(filePath)
+      await rmdir(entryPath)
+    } catch {
+      log.warn('[updates] skipped cleanup for macOS update temp entry')
+    }
+  }
+}
 
 export async function checkPortableUpdate(
   isNewer: (version: string) => boolean,
@@ -57,7 +136,10 @@ export async function downloadPortableUpdate(
   report: (progress: UpdateProgress) => void,
   cancellation?: AbortSignal
 ): Promise<PortableDownload> {
-  const directory = await mkdtemp(path.join(app.getPath('temp'), 'autumnmark-download-'))
+  const isMacDmg = release.archive.endsWith('.dmg')
+  const directory = isMacDmg
+    ? await mkdtemp(path.join(await ensureMacDmgRoot(), MAC_DMG_DIR_PREFIX))
+    : await mkdtemp(path.join(app.getPath('temp'), 'autumnmark-download-'))
   const archivePath = path.join(directory, release.archive)
   try {
     const url = `${GITHUB_REPO_URL}/releases/download/v${release.version}/${release.archive}`
@@ -95,7 +177,10 @@ export async function downloadPortableUpdate(
   }
 }
 
-export async function openMacUpdate(download: PortableDownload, release: PortableRelease): Promise<void> {
+export async function openMacUpdate(
+  download: PortableDownload,
+  release: PortableRelease
+): Promise<void> {
   // A cached DMG can sit on disk for hours between the background download and confirmation.
   try {
     if (path.basename(download.archivePath) !== release.archive || !release.archive.endsWith('.dmg'))
@@ -105,6 +190,13 @@ export async function openMacUpdate(download: PortableDownload, release: Portabl
     if (digest.digest('hex') !== release.checksum) throw new Error('Disk image checksum mismatch')
   } catch (error) {
     throw new PortableArchiveInvalidError('Disk image missing or changed', { cause: error })
+  }
+  // Refresh the download directory mtime before handing off so startup expiry counts from the latest open.
+  try {
+    const touched = new Date()
+    await utimes(download.directory, touched, touched)
+  } catch {
+    log.warn('[updates] failed to refresh macOS DMG handoff timestamp')
   }
   const failure = await shell.openPath(download.archivePath)
   if (failure) throw new Error(failure)

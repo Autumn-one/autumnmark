@@ -1629,6 +1629,9 @@
   "updates": {
     "openDmg": "Apri DMG",
     "dmgReady": "La versione {version} è pronta. Apri l’immagine disco, esci da AutumnMark, trascina la nuova versione in Applicazioni e scegli Sostituisci.",
+    "reopenDmg": "Riapri DMG",
+    "dmgOpened": "È stata richiesta l’apertura dell’immagine disco. Quando il Finder mostra la finestra di installazione, esci da AutumnMark, poi trascina la nuova app in Applicazioni e scegli Sostituisci.",
+    "dmgVerifyFailed": "Impossibile verificare l’ultima versione online. L’immagine scaricata viene conservata; riconnettiti e riprova la verifica.",
     "advertisement": "Pubblicità",
     "collapseAd": "Comprimi",
     "expandAd": "Espandi",

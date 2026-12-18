@@ -61,6 +61,7 @@ const makeAccessor = () => ({
     prepareNewWindow: vi.fn(async() => ({ snapshot: { id: 'prepared' } })),
     bindEditor: vi.fn(),
     isRendererInitialized: () => false,
+    rendererGone: vi.fn(),
     report: vi.fn()
   }
 })
@@ -103,16 +104,18 @@ describe('editor window file bookkeeping', () => {
     expect(editor.getCandidateScores(['/project/note.md'])).toEqual([{ id: null, score: 0 }])
   })
 
-  it('records editor stalls and preload errors with the window id', () => {
+  it('records editor stalls, preload errors, and abnormal renderer exits with exitCode', () => {
     const editor = new EditorWindow(makeAccessor() as unknown as Accessor)
     const native = editor.createWindow()
     const error = new Error('preload failed')
     native.emit('unresponsive')
     native.emit('responsive')
     native.webContents.emit('preload-error', {}, 'preload.js', error)
+    native.webContents.emit('render-process-gone', {}, { reason: 'abnormal-exit', exitCode: 11 })
     expect(log.warn).toHaveBeenCalledWith('[editor 7] unresponsive')
     expect(log.info).toHaveBeenCalledWith('[editor 7] responsive again')
     expect(log.error).toHaveBeenCalledWith('[editor 7] preload failed', error)
+    expect(log.error).toHaveBeenCalledWith('The renderer process has crashed unexpected or is killed (abnormal-exit, exitCode=11).')
     editor.destroy()
   })
 
@@ -161,6 +164,26 @@ describe('settings window lifetime', () => {
     expect(native.webContents.send).not.toHaveBeenCalled()
     native.webContents.ipc.emit('mt::settings-ready')
     expect(native.webContents.send).toHaveBeenCalledExactlyOnceWith('settings::change-tab', 'editor')
+    settings.destroy()
+  })
+
+  it('records settings window stalls, preload errors, and abnormal renderer exits', () => {
+    const settings = new SettingWindow(makeAccessor() as unknown as Accessor)
+    const native = settings.createWindow()
+    const error = new Error('settings preload failed')
+
+    native.emit('unresponsive')
+    native.emit('responsive')
+    native.webContents.emit('preload-error', {}, '/secret/preload.js', error)
+    native.webContents.emit('did-fail-load', {}, -105, 'ERR_NAME_NOT_RESOLVED', 'file:///secret/settings.html?udp=/secret')
+    native.webContents.emit('render-process-gone', {}, { reason: 'clean-exit', exitCode: 0 })
+    native.webContents.emit('render-process-gone', {}, { reason: 'crashed', exitCode: 9 })
+
+    expect(log.warn).toHaveBeenCalledWith('[settings 7] unresponsive')
+    expect(log.info).toHaveBeenCalledWith('[settings 7] responsive again')
+    expect(log.error).toHaveBeenCalledWith('[settings 7] preload failed', error)
+    expect(log.error).toHaveBeenCalledWith('[settings 7] did-fail-load -105 ERR_NAME_NOT_RESOLVED')
+    expect(log.error).toHaveBeenCalledWith('[settings 7] render-process-gone: crashed (exitCode=9)')
     settings.destroy()
   })
 

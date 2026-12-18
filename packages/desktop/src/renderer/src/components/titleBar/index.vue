@@ -298,6 +298,9 @@ onBeforeUnmount(() => {
   padding-inline-end: 8px;
   border-inline-end: 1px solid var(--editorColor30);
 }
+.title-bar.isOsx {
+  overflow: hidden;
+}
 .title-bar.isOsx .title {
   margin-inline: 90px;
 }

@@ -2,13 +2,13 @@
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { getEventListeners } from 'node:events'
-import { chmod, copyFile, mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { chmod, copyFile, mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, utimes, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  checkPortableUpdate, downloadPortableUpdate, openMacUpdate, PortableArchiveInvalidError, preparePortableInstall
+  checkPortableUpdate, cleanupExpiredMacUpdates, downloadPortableUpdate, openMacUpdate, PortableArchiveInvalidError, preparePortableInstall
 } from '../../../src/main/portableUpdates'
 
 const net = vi.hoisted(() => ({ fetch: vi.fn() }))
@@ -49,6 +49,8 @@ describe('Apple Silicon updates', () => {
     expect(release).toEqual({ version: '0.30.25', archive, checksum })
     if (!release) throw new Error('Missing release')
     const download = await downloadPortableUpdate(release, vi.fn())
+    expect(path.basename(path.dirname(download.directory))).toBe('autumnmark-mac-updates')
+    expect(path.basename(download.directory)).toMatch(/^dmg-/)
     expect(shell.openPath).not.toHaveBeenCalled()
     shell.openPath.mockResolvedValueOnce('Unable to mount').mockResolvedValueOnce('')
     await expect(openMacUpdate(download, release)).rejects.toThrow('Unable to mount')
@@ -62,6 +64,95 @@ describe('Apple Silicon updates', () => {
   it('rejects releases without a stable Apple Silicon disk image', async() => {
     net.fetch.mockResolvedValueOnce(new Response(checksum + '  autumnmark-mac-arm64-0.30.25-rc.1.dmg'))
     await expect(checkPortableUpdate(() => true, undefined, 'dmg')).rejects.toThrow('Missing release checksum')
+  })
+
+  it('cleans only expired app-owned DMG leftovers on startup without touching recent or unrelated files', async() => {
+    const macRoot = path.join(temp, 'autumnmark-mac-updates')
+    const unrelatedTemp = path.join(temp, 'autumnmark-download-unrelated')
+    const expiredDmgDir = path.join(macRoot, 'dmg-expired')
+    const expiredEmptyDir = path.join(macRoot, 'dmg-interrupted')
+    const recentDmgDir = path.join(macRoot, 'dmg-recent')
+    const unexpectedFileDir = path.join(macRoot, 'dmg-unexpected')
+    const outsideTarget = path.join(temp, 'outside-target')
+
+    await Promise.all([
+      mkdir(unrelatedTemp, { recursive: true }),
+      mkdir(expiredDmgDir, { recursive: true }),
+      mkdir(expiredEmptyDir, { recursive: true }),
+      mkdir(recentDmgDir, { recursive: true }),
+      mkdir(unexpectedFileDir, { recursive: true }),
+      mkdir(outsideTarget, { recursive: true })
+    ])
+
+    const expiredFile = path.join(expiredDmgDir, 'autumnmark-mac-arm64-0.30.25.dmg')
+    const recentFile = path.join(recentDmgDir, 'autumnmark-mac-arm64-0.30.26.dmg')
+    const unexpectedFile = path.join(unexpectedFileDir, 'notes.txt')
+    const outsideFile = path.join(outsideTarget, 'autumnmark-mac-arm64-0.30.25.dmg')
+
+    await Promise.all([
+      writeFile(expiredFile, 'old dmg'),
+      writeFile(recentFile, 'recent dmg'),
+      writeFile(unexpectedFile, 'keep me'),
+      writeFile(outsideFile, 'do not follow symlink')
+    ])
+
+    const now = Date.now()
+    const expiredAt = new Date(now - 48 * 60 * 60 * 1000)
+    const recentAt = new Date(now - 5 * 60 * 1000)
+    await Promise.all([
+      utimes(expiredFile, expiredAt, expiredAt),
+      utimes(expiredDmgDir, expiredAt, expiredAt),
+      utimes(expiredEmptyDir, expiredAt, expiredAt),
+      utimes(recentFile, recentAt, recentAt),
+      utimes(recentDmgDir, recentAt, recentAt),
+      utimes(unexpectedFile, expiredAt, expiredAt),
+      utimes(unexpectedFileDir, expiredAt, expiredAt)
+    ])
+
+    const linkDir = path.join(macRoot, 'dmg-linked')
+    await symlink(outsideTarget, linkDir, process.platform === 'win32' ? 'junction' : 'dir')
+
+    await cleanupExpiredMacUpdates(now)
+
+    const remaining = (await readdir(macRoot)).sort()
+    expect(remaining).toEqual(['dmg-linked', 'dmg-recent', 'dmg-unexpected'])
+    expect(await readFile(recentFile, 'utf8')).toBe('recent dmg')
+    expect(await readFile(unexpectedFile, 'utf8')).toBe('keep me')
+    expect(await readFile(outsideFile, 'utf8')).toBe('do not follow symlink')
+    expect(await readdir(temp)).toContain('autumnmark-download-unrelated')
+  })
+
+  it('refreshes the download directory mtime on openMacUpdate so an aged DMG survives immediate restart cleanup', async() => {
+    const archive = 'autumnmark-mac-arm64-0.30.25.dmg'
+    const release = { version: '0.30.25', archive, checksum }
+    net.fetch.mockResolvedValueOnce(new Response(content))
+    const download = await downloadPortableUpdate(release, vi.fn())
+
+    const agedAt = new Date(Date.now() - 48 * 60 * 60 * 1000)
+    await Promise.all([
+      utimes(download.archivePath, agedAt, agedAt),
+      utimes(download.directory, agedAt, agedAt)
+    ])
+
+    let resolveOpen!: (value: string) => void
+    shell.openPath.mockImplementationOnce(() => new Promise<string>(resolve => {
+      resolveOpen = resolve
+    }))
+
+    const opening = openMacUpdate(download, release)
+    await vi.waitFor(() => expect(shell.openPath).toHaveBeenCalledExactlyOnceWith(download.archivePath))
+
+    const handoffNow = Date.now()
+    await cleanupExpiredMacUpdates(handoffNow)
+    expect(await readFile(download.archivePath)).toEqual(content)
+
+    resolveOpen('')
+    await opening
+
+    // After 24h from the latest handoff, startup cleanup removes the abandoned DMG directory.
+    await cleanupExpiredMacUpdates(handoffNow + 25 * 60 * 60 * 1000)
+    const macRoot = path.dirname(download.directory)
+    expect(await readdir(macRoot)).toEqual([])
   })
 })
 

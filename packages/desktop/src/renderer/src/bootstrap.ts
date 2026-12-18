@@ -1,7 +1,10 @@
 import log from 'electron-log/renderer'
 import muyaLogger from '@muyajs/core/utils/logger'
 import RendererPaths from './node/paths'
+import { reportRendererError } from './util/rendererError'
 import type { UserPreferences } from '@shared/types/preferences'
+
+export { extractRendererError, reportRendererError } from './util/rendererError'
 
 const configureLogger = (): void => {
   const isDev = window.electron?.process?.env?.NODE_ENV === 'development'
@@ -58,16 +61,6 @@ const parseUrlArgs = (): UrlArgs => {
       theme
     }
   }
-}
-
-export const reportRendererError = (cause: unknown, source: string, logOnly = true): void => {
-  // Rejections can include arbitrary, non-cloneable objects. Never forward component state.
-  const error = cause instanceof Error ? cause : new Error(typeof cause === 'string' ? cause : 'Unknown renderer error')
-  const { name, message, stack } = error
-  if (import.meta.env.DEV) console.error(error)
-  window.electron.ipcRenderer.send('mt::handle-renderer-error', {
-    name, message: `[${source} window=${window.marktext?.env?.windowId}] ${message}`, stack
-  }, logOnly)
 }
 
 const bootstrapRenderer = (): void => {

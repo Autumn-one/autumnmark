@@ -10,6 +10,7 @@ import { isMacDmgUpdatable, isPortableUpdatable, isUpdatable } from './utils/isU
 import { onInternalChannel } from './utils/internalIpc'
 import {
   checkPortableUpdate,
+  cleanupExpiredMacUpdates,
   discardPortableFiles,
   downloadPortableUpdate,
   openMacUpdate,
@@ -47,7 +48,10 @@ let queuedManualCheck: GetWindow | undefined
 let pendingDialog: WebContents | 'any' | undefined
 let timer: ReturnType<typeof setInterval> | undefined
 let readyVersion: string | undefined
+let openedMacVersion: string | undefined
 let portableDownload: PortableDownload | undefined
+// Protect macOS DMGs from quit/replacement deletion once OS handoff has started.
+const macDownloadHandoff = new Map<string, 'opening' | 'opened'>()
 // A canceled helper can still be closing its files when the user retries.
 const preparations = new Map<AbortController, ReturnType<typeof preparePortableInstall>>()
 let pendingPortableInstall: Awaited<ReturnType<typeof preparePortableInstall>> | undefined
@@ -96,9 +100,18 @@ const isIgnoredVersion = (version: string): boolean => {
   return candidate && skipped ? versionOrder.compare(candidate, skipped) <= 0 : version === ignoredVersion
 }
 
-const readyState = (version: string): UpdateState => isIgnoredVersion(version)
-  ? { phase: 'ready', version, ignored: true }
-  : { phase: 'ready', version }
+const readyState = (version: string): UpdateState => {
+  const next: Extract<UpdateState, { phase: 'ready' }> = { phase: 'ready', version }
+  if (isIgnoredVersion(version)) next.ignored = true
+  if (isMacDmgUpdatable() && openedMacVersion === version) next.opened = true
+  return next
+}
+
+const discardUnprotectedDownload = (download: PortableDownload | undefined): void => {
+  if (!download) return
+  if (isMacDmgUpdatable() && macDownloadHandoff.has(download.directory)) return
+  discardPortableFiles(download.directory)
+}
 
 const clearUpdatePresentation = (): void => {
   pendingDialog = undefined
@@ -137,9 +150,15 @@ autoUpdater.on('download-progress', ({ transferred, total, bytesPerSecond }) => 
   }
 })
 
+const describeUpdateError = (error: unknown): string => {
+  if (!(error instanceof Error)) return 'UnknownError'
+  const code = (error as NodeJS.ErrnoException).code
+  return typeof code === 'string' && code ? `${error.name} (${code})` : error.name
+}
+
 const reportInstallError = (error: unknown): void => {
   if (state.phase === 'installing') {
-    log.warn('Update installation failed:', error)
+    log.warn(`[updates] install failed error=${describeUpdateError(error)}`)
     publish({ phase: 'error', stage: 'install', version: state.version })
   }
 }
@@ -196,26 +215,44 @@ ipcMain.on('app-quit-canceled', () => {
 const installReadyUpdate = async(version: string, release: PortableRelease | null | undefined): Promise<void> => {
   publish({ phase: 'installing', version }, false)
   if (isMacDmgUpdatable()) {
+    log.info(`[updates] mac dmg open requested version=${version}`)
+    const target = portableDownload
+    if (target && macDownloadHandoff.get(target.directory) !== 'opened') {
+      macDownloadHandoff.set(target.directory, 'opening')
+    }
     try {
-      if (!portableDownload || !release) throw new PortableArchiveInvalidError('Missing disk image')
-      await openMacUpdate(portableDownload, release)
+      if (!target || !release) throw new PortableArchiveInvalidError('Missing disk image')
+      await openMacUpdate(target, release)
+      macDownloadHandoff.set(target.directory, 'opened')
+      openedMacVersion = version
+      log.info(`[updates] mac dmg handoff succeeded version=${version}`)
       publish(readyState(version), false)
     } catch (error) {
       if (error instanceof PortableArchiveInvalidError) {
-        if (portableDownload) discardPortableFiles(portableDownload.directory)
+        if (target) {
+          macDownloadHandoff.delete(target.directory)
+          discardPortableFiles(target.directory)
+        }
         portableDownload = undefined
         readyVersion = undefined
+        openedMacVersion = undefined
+        log.warn(`[updates] mac dmg invalid archive version=${version}`)
         throw error
+      }
+      if (target && macDownloadHandoff.get(target.directory) === 'opening') {
+        macDownloadHandoff.delete(target.directory)
       }
       reportInstallError(error)
     }
     return
   }
   if (isPortableUpdatable()) {
+    log.info(`[updates] portable install started version=${version}`)
     void installPortableUpdate(version)
     return
   }
   try {
+    log.info(`[updates] quitAndInstall requested version=${version}`)
     autoUpdater.quitAndInstall()
   } catch (error) {
     reportInstallError(error)
@@ -250,7 +287,8 @@ const runCheck = async(getWindow: GetWindow, options: CheckOptions = {}): Promis
       if (openDialog) showDialog(getWindow())
       return
     }
-    if (readyVersion && !installVersion && !activeCheck?.installVersion && !activeCheck?.controller.signal.aborted) {
+    const cachedCheckError = state.phase === 'error' && state.stage === 'check' && state.cached
+    if (readyVersion && !installVersion && !cachedCheckError && !activeCheck?.installVersion && !activeCheck?.controller.signal.aborted) {
       showCachedUpdate(readyVersion)
     } else {
       publish(state.phase === 'downloading' ? state : { phase: 'checking' }, false)
@@ -279,6 +317,8 @@ const runCheck = async(getWindow: GetWindow, options: CheckOptions = {}): Promis
     const dmg = isMacDmgUpdatable()
     if (process.platform === 'darwin' && !dmg) throw new Error('Unsupported macOS build')
     const portable = dmg || isPortableUpdatable()
+    const mode = dmg ? 'mac-dmg' : portable ? 'win-portable' : 'auto-updater'
+    log.info(`[updates] check started mode=${mode} automatic=${check.automatic} install=${Boolean(check.installVersion)}`)
     const release = portable
       ? await checkPortableUpdate(candidate => autoUpdater.currentVersion.compare(candidate) < 0, signal, dmg ? 'dmg' : 'zip')
       : undefined
@@ -289,12 +329,18 @@ const runCheck = async(getWindow: GetWindow, options: CheckOptions = {}): Promis
     version = release?.version ?? (result?.isUpdateAvailable ? result.updateInfo.version : undefined)
     if (!version) {
       readyVersion = undefined
+      openedMacVersion = undefined
+      log.info(`[updates] check result mode=${mode} status=current`)
       publish({ phase: 'current' }, check.automatic)
       return
     }
-    if (check.automatic && isIgnoredVersion(version)) return
+    if (check.automatic && isIgnoredVersion(version)) {
+      log.info(`[updates] check result mode=${mode} status=ignored version=${version}`)
+      return
+    }
     const updaterReleaseNotes = result?.updateInfo?.releaseNotes
     if (readyVersion === version) {
+      log.info(`[updates] check result mode=${mode} status=cached version=${version} install=${check.installVersion === version}`)
       // Consent covers only the version shown before the final check.
       if (check.installVersion === version) {
         await installReadyUpdate(version, release)
@@ -311,13 +357,15 @@ const runCheck = async(getWindow: GetWindow, options: CheckOptions = {}): Promis
     }
 
     readyVersion = undefined
+    openedMacVersion = undefined
     loadReleaseNotes(version, updaterReleaseNotes)
+    log.info(`[updates] download started mode=${mode} version=${version}`)
     publish({ phase: 'downloading', version, progress: null }, check.automatic)
     if (release) {
       const download = await downloadPortableUpdate(release, progress => {
         if (state.phase === 'downloading') publish({ ...state, progress })
       }, signal)
-      if (portableDownload) discardPortableFiles(portableDownload.directory)
+      discardUnprotectedDownload(portableDownload)
       portableDownload = download
     } else {
       const cancellation = result?.cancellationToken
@@ -325,14 +373,23 @@ const runCheck = async(getWindow: GetWindow, options: CheckOptions = {}): Promis
       await autoUpdater.downloadUpdate(cancellation)
     }
     readyVersion = version
+    log.info(`[updates] download verified mode=${mode} version=${version}`)
     if (signal.aborted) return
     publish(readyState(version), check.automatic)
     if (check.announce) showDialog(getWindow())
   } catch (error) {
     if (signal.aborted) return
-    log.warn('Software update failed:', error)
-    if (version) publish({ phase: 'error', stage: 'download', version }, check.automatic)
-    else if (!readyVersion || state.phase === 'checking') publish({ phase: 'error', stage: 'check' }, check.automatic)
+    log.warn(`[updates] update failed stage=${version ? 'download' : 'check'} error=${describeUpdateError(error)}`)
+    if (version) {
+      publish({ phase: 'error', stage: 'download', version }, check.automatic)
+    } else if (!readyVersion || state.phase === 'checking') {
+      const keepCachedDmg = isMacDmgUpdatable() && Boolean(readyVersion) &&
+        (check.installVersion === readyVersion || state.phase === 'checking')
+      publish(
+        keepCachedDmg ? { phase: 'error', stage: 'check', cached: true } : { phase: 'error', stage: 'check' },
+        check.automatic
+      )
+    }
   } finally {
     activeCheck = undefined
     const manual = queuedManualCheck
@@ -412,8 +469,9 @@ export const startAutomaticUpdateChecks = (getWindow: GetWindow, preferences: Up
     releaseNotesController = undefined
   })
   if (isMacDmgUpdatable()) {
+    void cleanupExpiredMacUpdates()
     app.once('quit', () => {
-      if (portableDownload) discardPortableFiles(portableDownload.directory)
+      discardUnprotectedDownload(portableDownload)
     })
   } else if (isPortableUpdatable()) {
     let waitingForCleanup = false
