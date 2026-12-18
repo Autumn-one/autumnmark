@@ -62,10 +62,10 @@ it('reads live overrides and clears removed or unbound entries without a default
   expect(resolve.paragraph('diagram mermaid')).toBe('')
 })
 
-it('hides Windows heading hints while Linux inline code uses Ctrl+Y', () => {
+it('shows Ctrl+1 heading hints on Windows and Ctrl+Y inline code on Linux', () => {
   expect(
     createMuyaShortcutResolvers((id) => windows.get(id), false).paragraph('atx-heading 1')
-  ).toBe('')
+  ).toBe('Ctrl+1')
   expect(createMuyaShortcutResolvers((id) => linux.get(id), false).format('inline_code')).toBe(
     'Ctrl+Y'
   )
