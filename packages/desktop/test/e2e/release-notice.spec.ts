@@ -61,47 +61,19 @@ test.describe('Post-update release notice tab and source-mode shortcut', () => {
         )
         expect(menuAccel).toBe(process.platform === 'darwin' ? 'Command+/' : 'Ctrl+/')
 
-        await relaunched.app.evaluate(({ BrowserWindow }) => {
-          const win = BrowserWindow.getAllWindows()[0]
-          const log: Array<Record<string, unknown>> = []
-          ;(globalThis as Record<string, unknown>).__releaseNoticeKeys = log
-          win?.webContents.on('before-input-event', (_event, input) => {
-            log.push({
-              type: input.type,
-              key: input.key,
-              code: input.code,
-              control: input.control,
-              meta: input.meta,
-              shift: input.shift,
-              alt: input.alt
-            })
-          })
-        })
+        const pressSourceShortcut = async() => {
+          const browserWindow = await relaunched.app.browserWindow(relaunched.page)
+          const modifiers = [process.platform === 'darwin' ? 'meta' : 'control'] as const
+          await browserWindow.evaluate((win, chord) => {
+            win.webContents.sendInputEvent({ type: 'keyDown', ...chord })
+            win.webContents.sendInputEvent({ type: 'keyUp', ...chord })
+          }, { keyCode: '/', modifiers: [...modifiers] })
+        }
 
         await relaunched.page.locator('.editor-component').click()
-        const shortcut = process.platform === 'darwin' ? 'Meta+/' : 'Control+/'
-        await relaunched.page.keyboard.press(shortcut)
-        try {
-          await relaunched.page.waitForSelector('.source-code .CodeMirror', { state: 'attached', timeout: 10000 })
-        } catch (error) {
-          const keys = await relaunched.app.evaluate(() => (globalThis as Record<string, unknown>).__releaseNoticeKeys)
-          const editorState = await relaunched.page.evaluate(() => {
-            const root = document.querySelector('#app') as Element & {
-              __vue_app__?: { config: { globalProperties: { $pinia: { _s: Map<string, Record<string, unknown>> } } } }
-            }
-            const editor = root?.__vue_app__?.config.globalProperties.$pinia._s.get('editor')
-            const prefs = root?.__vue_app__?.config.globalProperties.$pinia._s.get('preferences')
-            const current = editor?.currentFile as Record<string, unknown> | null | undefined
-            return {
-              currentId: current?.id,
-              readOnly: current?.readOnly,
-              sourceCode: prefs?.sourceCode,
-              editorLayout: prefs?.editorLayout
-            }
-          })
-          throw new Error(`Ctrl+/ did not enter source mode: ${JSON.stringify({ keys, editorState })}`, { cause: error })
-        }
-        await relaunched.page.keyboard.press(shortcut)
+        await pressSourceShortcut()
+        await relaunched.page.waitForSelector('.source-code .CodeMirror', { state: 'attached', timeout: 10000 })
+        await pressSourceShortcut()
         await relaunched.page.waitForFunction(() => !document.querySelector('.source-code'), null, {
           timeout: 10000
         })
