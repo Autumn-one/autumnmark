@@ -97,9 +97,11 @@ test('a conflicting recovered tab hides the old document and keeps edits until a
     writeFileSync(target, '# External version')
     const { app, page } = await launchElectron([], { userDataDir: profile, suppressErrorDialog: true })
     running = app
-    await showOutline(app, page)
     const body = page.locator('.document-body')
     await expect(body).toContainText('Other document')
+    await expect(body).toHaveJSProperty('inert', false)
+    await showOutline(app, page)
+    await expect(page.locator('.side-bar-toc')).toContainText('Other document')
     const tab = (name: string) => page.locator('.tabs-container > li').filter({ hasText: name })
     await tab('showcase.md').click()
     const check = page.getByRole('button', { name: 'Check disk version' })
