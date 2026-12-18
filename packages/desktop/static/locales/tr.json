@@ -1629,6 +1629,9 @@
   "updates": {
     "openDmg": "DMG’yi aç",
     "dmgReady": "{version} sürümü hazır. Disk görüntüsünü açın, AutumnMark’tan çıkın, yeni sürümü Uygulamalar’a sürükleyin ve Değiştir’i seçin.",
+    "reopenDmg": "DMG’yi yeniden aç",
+    "dmgOpened": "Disk görüntüsünü açma isteği gönderildi. Finder kurulum penceresini gösterdikten sonra AutumnMark’tan çıkın, ardından yeni uygulamayı Uygulamalar’a sürükleyip Değiştir’i seçin.",
+    "dmgVerifyFailed": "En son sürüm çevrimiçi doğrulanamadı. İndirilen disk görüntüsü korundu; bağlantıyı geri yükleyip doğrulamayı yeniden deneyin.",
     "advertisement": "Reklam",
     "collapseAd": "Daralt",
     "expandAd": "Genişlet",

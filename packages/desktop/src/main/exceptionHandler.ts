@@ -26,13 +26,57 @@ const getOSInformation = (): string => {
   return `${os.type()} ${os.arch()} ${os.release()} (${os.platform()})`
 }
 
+const MAX_NAME_LENGTH = 120
+const MAX_MESSAGE_LENGTH = 1000
+const MAX_STACK_LENGTH = 4000
+
+const truncate = (value: string, limit: number): string =>
+  value.length > limit ? `${value.slice(0, limit)}...` : value
+
+const readWhitelistedString = (
+  value: object,
+  key: 'name' | 'message' | 'stack',
+  limit: number
+): string | undefined => {
+  try {
+    const field = Reflect.get(value, key)
+    if (typeof field !== 'string') return undefined
+    const trimmed = field.trim()
+    return trimmed ? truncate(trimmed, limit) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const normalizeError = (cause: unknown): Error => {
+  if (typeof cause === 'string') {
+    const trimmed = cause.trim()
+    const error = new Error(trimmed ? truncate(trimmed, MAX_MESSAGE_LENGTH) : 'Unknown error')
+    error.stack = undefined
+    return error
+  }
+  if (cause && typeof cause === 'object') {
+    const error = new Error(readWhitelistedString(cause, 'message', MAX_MESSAGE_LENGTH) ?? 'Unknown error')
+    error.name = readWhitelistedString(cause, 'name', MAX_NAME_LENGTH) ?? 'Error'
+    error.stack = readWhitelistedString(cause, 'stack', MAX_STACK_LENGTH)
+    return error
+  }
+  const error = new Error('Unknown error')
+  error.stack = undefined
+  return error
+}
+
 const exceptionToString = (error: Error, type: ErrorType): string => {
-  const { message, stack } = error
+  const { name, message, stack } = error
+  const version = typeof MARKTEXT_VERSION_STRING !== 'undefined' && MARKTEXT_VERSION_STRING
+    ? MARKTEXT_VERSION_STRING
+    : app.getVersion()
   return (
-    `Version: ${MARKTEXT_VERSION_STRING || app.getVersion()}\n` +
+    `Version: ${version}\n` +
     `OS: ${getOSInformation()}\n` +
     `Type: ${type}\n` +
     `Date: ${new Date().toUTCString()}\n` +
+    `Name: ${name}\n` +
     `Message: ${message}\n` +
     `Stack: ${stack}\n`
   )
@@ -92,12 +136,21 @@ const setupExceptionHandler = (): void => {
   process.stdout.on('error', ignoreBrokenOutputPipe)
   process.stderr.on('error', ignoreBrokenOutputPipe)
 
-  process.on('uncaughtException', (error: Error) => {
-    handleError(ERROR_MSG_MAIN(), error, 'main')
+  process.on('uncaughtException', (error: unknown) => {
+    void handleError(ERROR_MSG_MAIN(), normalizeError(error), 'main')
   })
 
-  ipcMain.on('mt::handle-renderer-error', (_e, error: Error, logOnly?: boolean) => {
-    handleError(ERROR_MSG_RENDERER(), error, 'renderer', logOnly)
+  process.on('unhandledRejection', (reason: unknown) => {
+    void handleError(ERROR_MSG_MAIN(), normalizeError(reason), 'main', true)
+  })
+
+  app.on('child-process-gone', (_event, details) => {
+    if (details.reason === 'clean-exit') return
+    logger(`[child-process] gone type=${details.type} reason=${details.reason} exitCode=${details.exitCode}`)
+  })
+
+  ipcMain.on('mt::handle-renderer-error', (_e, error: unknown, logOnly?: boolean) => {
+    void handleError(ERROR_MSG_RENDERER(), normalizeError(error), 'renderer', logOnly)
   })
 
   crashReporter.start({

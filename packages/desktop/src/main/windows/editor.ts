@@ -164,13 +164,13 @@ class EditorWindow extends BaseWindow {
       )
     })
 
-    win.webContents.once('render-process-gone', async(_event, { reason }) => {
+    win.webContents.once('render-process-gone', async(_event, { reason, exitCode }) => {
       if (reason === 'clean-exit') {
         return
       }
       host.rendererGone(this)
 
-      const msg = `The renderer process has crashed unexpected or is killed (${reason}).`
+      const msg = `The renderer process has crashed unexpected or is killed (${reason}, exitCode=${exitCode}).`
       log.error(msg)
 
       if (reason === 'abnormal-exit') {

@@ -7,6 +7,14 @@ on:
       - 'packages/desktop/src/renderer/src/components/titleBar/**'
       - 'packages/desktop/src/renderer/src/components/editorWithTabs/tabs.vue'
       - 'packages/desktop/src/renderer/src/components/sideBar/pane.vue'
+      - 'packages/desktop/src/renderer/src/bootstrap.ts'
+      - 'packages/desktop/src/renderer/src/util/rendererError.ts'
+      - 'packages/desktop/src/renderer/src/store/editor.ts'
+      - 'packages/desktop/src/renderer/src/store/autoUpdates.ts'
+      - 'packages/desktop/src/main/index.ts'
+      - 'packages/desktop/src/main/exceptionHandler.ts'
+      - 'packages/desktop/src/main/windows/editor.ts'
+      - 'packages/desktop/src/main/windows/setting.ts'
       - 'packages/desktop/test/e2e/macos-titlebar.spec.ts'
       - 'packages/desktop/src/main/updates.ts'
       - 'packages/desktop/src/main/portableUpdates.ts'
@@ -14,6 +22,9 @@ on:
       - 'packages/desktop/src/renderer/src/components/updateDialog.vue'
       - 'packages/desktop/test/e2e/update-progress.spec.ts'
       - 'packages/desktop/test/unit/specs/*update*.spec.ts'
+      - 'packages/desktop/test/unit/specs/exception-handler-output.spec.ts'
+      - 'packages/desktop/test/unit/specs/window-lifecycle.spec.ts'
+      - 'packages/desktop/test/unit/specs/renderer-error-logging.spec.ts'
       - '.github/workflows/e2e.yml'
   workflow_dispatch:
     inputs:
@@ -49,7 +60,7 @@ concurrency:
 jobs:
   update-code:
     name: Check updater code and types
-    if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+    if: github.event_name == 'push' && (startsWith(github.ref_name, 'release/') || startsWith(github.ref_name, 'fix/macos-tabs-'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -62,7 +73,7 @@ jobs:
 
   mac-updates:
     name: Verify macOS update and document handling
-    if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+    if: github.event_name == 'push' && (startsWith(github.ref_name, 'release/') || startsWith(github.ref_name, 'fix/macos-tabs-'))
     runs-on: macos-15-intel
     permissions:
       contents: read
@@ -76,7 +87,9 @@ jobs:
         run: |
           pnpm -C packages/desktop exec vitest run \
             test/unit/specs/update-support.spec.ts test/unit/specs/update-retry.spec.ts \
-            test/unit/specs/portable-updates.spec.ts test/unit/specs/streamed-image-document.spec.ts
+            test/unit/specs/portable-updates.spec.ts test/unit/specs/streamed-image-document.spec.ts \
+            test/unit/specs/window-lifecycle.spec.ts test/unit/specs/exception-handler-output.spec.ts \
+            test/unit/specs/renderer-error-logging.spec.ts test/unit/specs/locale-validation.spec.ts
 
   plan:
     name: Plan desktop E2E scope
@@ -106,7 +119,7 @@ jobs:
           if [[ "$EVENT_NAME" == "push" ]]; then
             echo "mode=targeted" >> "$GITHUB_OUTPUT"
             if [[ "$GITHUB_REF_NAME" == fix/macos-tabs-* ]]; then
-              echo "specs=macos-titlebar.spec.ts" >> "$GITHUB_OUTPUT"
+              echo "specs=macos-titlebar.spec.ts update-progress.spec.ts" >> "$GITHUB_OUTPUT"
             else
               echo "specs=update-progress.spec.ts large-file-tabs.spec.ts macos-titlebar.spec.ts" >> "$GITHUB_OUTPUT"
             fi

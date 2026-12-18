@@ -1674,6 +1674,9 @@
   "updates": {
     "openDmg": "打开安装包",
     "dmgReady": "{version} 版已下载。打开安装包后，退出 AutumnMark，再将新版拖入“应用程序”文件夹并选择“替换”。",
+    "reopenDmg": "重新打开安装包",
+    "dmgOpened": "已请求打开安装包。等 Finder 显示安装窗口后，退出 AutumnMark，再将安装窗口中的新版拖入应用程序并替换。",
+    "dmgVerifyFailed": "无法联网验证最新版本，已保留已下载的安装包。请恢复网络后重试验证。",
     "advertisement": "广告",
     "collapseAd": "收起",
     "expandAd": "展开",

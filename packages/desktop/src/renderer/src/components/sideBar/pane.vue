@@ -173,9 +173,13 @@ let loggedSwitch = false
 const selectTab = (view: SidebarPanelId): void => {
   const previous = activeView.value
   layoutStore.selectPaneView(props.side, view)
-  if (previous !== view && !loggedSwitch) {
+  if (previous === view) return
+  const applied = activeView.value === view
+  if (!applied) {
+    log.warn(`[editor ${window.marktext?.env?.windowId}] sidebar switch side=${props.side} applied=false requested=${view} active=${activeView.value}`)
+  } else if (!loggedSwitch) {
     loggedSwitch = true
-    log.info(`[editor ${window.marktext?.env?.windowId}] sidebar switch side=${props.side} applied=${activeView.value === view}`)
+    log.info(`[editor ${window.marktext?.env?.windowId}] sidebar switch side=${props.side} applied=true`)
   }
 }
 

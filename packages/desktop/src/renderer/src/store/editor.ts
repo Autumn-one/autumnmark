@@ -1,6 +1,7 @@
 import isEqual from 'lodash/isEqual'
 import { markRaw, toRaw } from 'vue'
 import { adjustTrailingNewlines } from '@/util/markdown'
+import { reportRendererError } from '@/util/rendererError'
 import { documentVideos, releaseDocumentVideos } from '@/util/videoAttachments'
 import { materializeCompactImages } from '@/util/diskImage'
 import { prepareReading, applyReadOnly } from '../services/documentMode'
@@ -788,7 +789,9 @@ export const useEditorStore = defineStore('editor', {
           const preparation = file && prepare?.(file, isPending)
           if (preparation) {
             void preparation.then(activate, (error) => {
-              console.warn('Could not prepare tab content before activation', error)
+              if (isPending() && this.tabs.some((tab) => tab.id === id)) {
+                reportRendererError(error, 'tab-prepare', true)
+              }
               activate()
             })
           } else {

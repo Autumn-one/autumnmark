@@ -158,7 +158,9 @@
             :disabled="ignoring"
             @click="updates.install"
           >
-            {{ t('installer' in state && state.installer === 'dmg' ? 'updates.openDmg' : 'updates.install') }}
+            {{ t('installer' in state && state.installer === 'dmg'
+              ? (state.phase === 'ready' && state.opened ? 'updates.reopenDmg' : 'updates.openDmg')
+              : 'updates.install') }}
           </el-button>
           <el-button
             v-else-if="state.phase === 'error'"

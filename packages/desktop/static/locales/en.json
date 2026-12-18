@@ -1674,6 +1674,9 @@
   "updates": {
     "openDmg": "Open DMG",
     "dmgReady": "Version {version} is ready. Open the disk image, quit AutumnMark, then drag AutumnMark into Applications and choose Replace.",
+    "reopenDmg": "Reopen DMG",
+    "dmgOpened": "Requested to open the disk image. After Finder shows the installer window, quit AutumnMark, then drag the new app into Applications and choose Replace.",
+    "dmgVerifyFailed": "Could not verify the latest release online. The downloaded disk image is kept; reconnect and retry verification.",
     "advertisement": "Ad",
     "collapseAd": "Collapse",
     "expandAd": "Expand",
