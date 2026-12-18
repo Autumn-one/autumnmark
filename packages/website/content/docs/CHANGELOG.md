@@ -1,3 +1,9 @@
+## AutumnMark 0.30.28
+
+- Aligned default shortcuts with Typora: toggle Source Code Mode with `Ctrl+/` on Windows/Linux (`Command+/` on macOS), and set Headings 1–6 or Paragraph with `Ctrl+1`–`Ctrl+6` and `Ctrl+0` on Windows/Linux (leaving `Ctrl+1`–`Ctrl+0` tab switching unbound by default). Heading and paragraph shortcuts now also work directly in Source Code Mode. Existing custom bindings in **Preferences → Keybindings** are preserved, and you can rebind Source Code Mode to `Ctrl+E` anytime.
+- Added a one-time post-update read-only **What’s New** tab for releases with notable changes, so important shortcut updates and highlights are easy to review without blocking your workspace or prompting to save on close. Reopen it anytime from **Help → What’s New**.
+- Improved list editing in visual mode: converting a multiline soft-break selection to a list splits each selected line into its own list item while preserving surrounding paragraphs; typing an unindented list marker on a soft-wrapped line inside a list item splits into a sibling item or list instead of nesting a sublist; and pressing `Enter` or `Shift+Tab` in list continuation paragraphs cleanly breaks or lifts out of the list.
+
 ## AutumnMark 0.30.27
 
 - Fixed tabs getting stuck on “Opening” when a draft’s original file changed or went missing. You can retry after restoring the original or check the disk version. Reloading from disk asks for confirmation before discarding unsaved edits.

@@ -245,6 +245,20 @@ jobs:
             test/e2e/session-recovery-single.spec.ts test/e2e/issue-3652-auto-reload.spec.ts \
             test/e2e/code-block-theme.spec.ts -g 'conflicting recovered|missing recovered|Issue #3652|32px code blocks'
 
+      - name: Verify release notice, shortcuts, and Muya list edits on release branches
+        if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+        run: |
+          pnpm -C packages/desktop exec vitest run \
+            test/unit/specs/release-notice.spec.ts \
+            test/unit/specs/format-menu-state.spec.ts \
+            test/unit/specs/muya-shortcuts.spec.ts \
+            test/unit/specs/source-heading-shortcuts.spec.ts \
+            test/unit/specs/locale-validation.spec.ts \
+            test/unit/specs/data-center-startup.spec.ts
+          pnpm -C packages/muya test
+          xvfb-run --auto-servernum pnpm -C packages/desktop exec playwright test --reporter=list,github \
+            test/e2e/release-notice.spec.ts
+
       - name: Run E2E Tests
         shell: bash
         env:
