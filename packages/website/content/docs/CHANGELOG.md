@@ -1,3 +1,10 @@
+## AutumnMark 0.30.29
+
+- Improved post-update **What’s New** notices for multi-version upgrades: users upgrading from `0.30.27` or earlier directly past `0.30.28` still receive the `0.30.28` shortcut notice, and skipping across multiple notified releases now displays a combined multi-version summary tab (newest first).
+- Routed Undo/Redo natively to focused text inputs and textareas (such as search inputs and dialogs) instead of undoing edits in the underlying document.
+- Improved editor search, caret scrolling, and undo/redo focus in visual and buffered viewports: keep active search highlights visible across viewport updates, compute caret auto-scroll margins relative to the editor container bounds, and restore the history caret reliably after undo/redo.
+- Improved Muya pasting and preview block cursor coordinates: keep standalone inline HTML tags (such as `<span>`) inline when pasted into paragraphs or headings, cleanly separate trailing text after pasted block HTML, and fall back to the visible preview figure bounds for inactive HTML, math, and diagram blocks.
+
 ## AutumnMark 0.30.28
 
 - Aligned default shortcuts with Typora: toggle Source Code Mode with `Ctrl+/` on Windows/Linux (`Command+/` on macOS), and set Headings 1–6 or Paragraph with `Ctrl+1`–`Ctrl+6` and `Ctrl+0` on Windows/Linux (leaving `Ctrl+1`–`Ctrl+0` tab switching unbound by default). Heading and paragraph shortcuts now also work directly in Source Code Mode. Existing custom bindings in **Preferences → Keybindings** are preserved, and you can rebind Source Code Mode to `Ctrl+E` anytime.

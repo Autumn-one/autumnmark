@@ -254,6 +254,8 @@ jobs:
         run: |
           pnpm -C packages/desktop exec vitest run \
             test/unit/specs/release-notice.spec.ts \
+            test/unit/specs/listen-for-main-undo.spec.ts \
+            test/unit/specs/large-file-caret-scroll.spec.ts \
             test/unit/specs/format-menu-state.spec.ts \
             test/unit/specs/muya-shortcuts.spec.ts \
             test/unit/specs/source-heading-shortcuts.spec.ts \
