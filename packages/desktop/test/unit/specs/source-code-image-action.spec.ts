@@ -11,6 +11,7 @@ import {
   getMarkdownHeadingLines,
   scrollSourceEditorToLine
 } from '@/util/sourceModeToc'
+import { codeLanguageForPath, usesSourceView } from '@shared/sourceView'
 
 // `handleImageAction` lives as a <script setup> closure in sourceCode.vue
 // (registered on the `image-action` bus during onMounted). The desktop unit
@@ -70,7 +71,8 @@ const loadComponent = (deps: Record<string, unknown>) => {
       useEditorStore, usePreferencesStore, storeToRefs, codeMirror,
       setCursorAtFirstLine, setTextDirection, getWordCount, adjustCursor, bus,
       oneDarkThemes, railscastsThemes, findMarkdownHeadingLine, getMarkdownHeadingLines, scrollSourceEditorToLine,
-      registerSourceView, captureSourceHistory, restoreSourceHistory, MarkdownParserWorker, createSourceFormatToolbar } = __deps
+      registerSourceView, captureSourceHistory, restoreSourceHistory, MarkdownParserWorker, createSourceFormatToolbar,
+      codeLanguageForPath, usesSourceView } = __deps
     ${js}
     return module.exports`
   ) as (deps: Record<string, unknown>, exports: object, module: object) => SetupModule
@@ -89,6 +91,8 @@ const makeDeps = (over: Record<string, unknown> = {}) => ({
   restoreSourceHistory: () => {},
   MarkdownParserWorker,
   createSourceFormatToolbar: () => ({}),
+  codeLanguageForPath,
+  usesSourceView,
   computed,
   ref,
   shallowRef,
@@ -97,7 +101,7 @@ const makeDeps = (over: Record<string, unknown> = {}) => ({
   onBeforeUnmount: () => {},
   nextTick: () => Promise.resolve(),
   useEditorStore: () => ({ LISTEN_FOR_CONTENT_CHANGE: () => {} }),
-  usePreferencesStore: () => ({}),
+  usePreferencesStore: () => ({ isSourceMode: true }),
   storeToRefs: () => ({ theme: ref(''), sourceCode: ref(true), currentFile: ref(null) }),
   codeMirror: () => ({}),
   setCursorAtFirstLine: vi.fn(),
