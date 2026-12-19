@@ -12,6 +12,7 @@ interface SkillResult {
   target: string
   confirmed?: string
   revision: string
+  session: string
   markdown: string
   css: string
   directory: string
@@ -46,6 +47,62 @@ async function invoke(
   if (!stdout) throw new Error(stderr || 'The Skill helper returned no result')
   return JSON.parse(stdout)
 }
+
+test('reads a dragged table rectangle without a native text range', async() => {
+  const { app, page } = await launchWithMarkdown('| a | b | c |\n| --- | --- | --- |\n| d | e | f |\n', {
+    preferences: { language: 'en', autoSave: false }
+  })
+  try {
+    const home = await app.evaluate(() => process.env.MARKTEXT_TEST_SKILL_HOME ?? '')
+    const cells = page.locator('.editor-component table td')
+    const start = await cells.first().boundingBox()
+    const end = await cells.nth(4).boundingBox()
+    if (!start || !end) throw new Error('Missing table cells')
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 8 })
+    await page.mouse.up()
+    await expect(page.locator('.mu-table-cell-selected')).toHaveCount(4)
+    const result = await invoke(home, 'read-selection', { target: '--editor' })
+    expect(result).toMatchObject({ selection: { markdown: expect.stringMatching(/a.*b[\s\S]*d.*e/) } })
+  } finally {
+    await app.close()
+  }
+})
+
+test('reads selection context in a locked Skill session and clears it on tab changes', async() => {
+  const { app, page } = await launchWithMarkdown('Before\n\nSelected\n\nAfter\n', {
+    preferences: { language: 'en', autoSave: false }
+  })
+  try {
+    const home = await app.evaluate(() => process.env.MARKTEXT_TEST_SKILL_HOME ?? '')
+    await expect(page.evaluate(() => window.electron.ipcRenderer.invoke('mt::autumnmark-skill::status'))).resolves.toBe('ready')
+    expect(await invoke(home, 'read-document', { target: '--editor' })).toMatchObject({ selection: null })
+    const paragraph = page.locator('.editor-component .mu-paragraph-content', { hasText: 'Selected' })
+    await paragraph.click()
+    await paragraph.evaluate(element => {
+      const block = (element as HTMLElement & { __MUYA_BLOCK__: { setCursor(a: number, b: number, update: boolean): void } }).__MUYA_BLOCK__
+      block.setCursor(0, 8, true)
+    })
+    const result = await invoke(home, 'read-selection', { probe: ['--editor', '--context-lines', '2'] })
+    const selection = { markdown: 'Selected', startLine: 3, endLine: 3, startOffset: 8, endOffset: 16 }
+    expect(result).toMatchObject({ status: 'ok', selection, contextBefore: 'Before\n', contextAfter: '\nAfter',
+      revision: expect.any(String), session: expect.any(String) })
+    const probe = ['--session', result.session]
+    expect(await invoke(home, 'read-document', { probe })).toMatchObject({ target: result.target, selection })
+    await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, '# Other\n')
+    await expect(page.locator('.mu-container h1')).toContainText('Other')
+    expect(await invoke(home, 'read-selection', { probe })).toMatchObject({ target: result.target, selection: null })
+    const edit = await invoke(home, 'edit-document', { input: {
+      target: result.target, confirmed: result.confirmed, session: result.session, revision: result.revision,
+      edits: [{ oldText: 'Selected', newText: 'Updated' }]
+    } })
+    expect(edit.status).toBe('ok')
+    expect(await invoke(home, 'read-document', { probe })).toMatchObject({ markdown: 'Before\n\nUpdated\n\nAfter\n' })
+  } finally {
+    await app.close()
+  }
+})
 
 test('explicit editor edits take priority over the open theme example', async() => {
   const { app, page } = await launchWithMarkdown('# Main document\n', {

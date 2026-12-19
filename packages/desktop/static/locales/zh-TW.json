@@ -1432,6 +1432,10 @@
     }
   },
   "documentChat": {
+    "selectionLabel": "已引用選取範圍",
+    "selectionLines": "第 {lines} 行",
+    "selectionChars": "{count} 字",
+    "selectionRemove": "從訊息移除選取範圍",
     "undoChanges": "撤回修改",
     "changesReverted": "修改已撤回",
     "turnActions": "本輪對話操作",

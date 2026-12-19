@@ -1388,6 +1388,10 @@
     }
   },
   "documentChat": {
+    "selectionLabel": "선택 영역",
+    "selectionLines": "{lines}행",
+    "selectionChars": "{count}자",
+    "selectionRemove": "메시지에서 선택 영역 제거",
     "undoChanges": "변경 사항 되돌리기",
     "changesReverted": "변경 사항을 되돌렸습니다",
     "turnActions": "이 대화 차례의 작업",

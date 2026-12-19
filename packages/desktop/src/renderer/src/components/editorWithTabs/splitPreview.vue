@@ -43,6 +43,7 @@ import { useEditorStore, type PrepareTabActivation } from '@/store/editor'
 import { usePreferencesStore } from '@/store/preferences'
 import { documentVideos } from '@/util/videoAttachments'
 import type { IFileState } from '@shared/types/files'
+import { locateSelectionInMarkdown } from '@shared/editorSelection'
 import { usesMarkdownViewport } from '@shared/types/files'
 import bus from '@/bus'
 import type { ViewportSyntax } from './largeFileViewport'
@@ -256,7 +257,31 @@ watch([sourceView, viewport], ([source, element], _, onCleanup) => {
   })
 }, { flush: 'post' })
 
+function previewSelectionChanged() {
+  const selection = document.getSelection()
+  if (!selection?.anchorNode || !preview?.domNode.contains(selection.anchorNode) ||
+    !preview.domNode.contains(selection.focusNode) || renderedDocumentId !== props.documentId ||
+    renderedMarkdown !== props.markdown || editorStore.currentFile?.id !== props.documentId) return
+  const markdown = selection.toString()
+  if (!markdown.trim()) {
+    editorStore.SET_ACTIVE_SELECTION(null)
+    return
+  }
+  const page = preview.editor.scrollPage?.domNode
+  let block: Node | null = selection.getRangeAt(0).startContainer
+  while (block && block.parentNode !== page) block = block.parentNode
+  const index = page && block ? Array.prototype.indexOf.call(page.children, block) : -1
+  const hint = previewTabs.get(props.documentId)?.offsets[index] ?? undefined
+  const range = locateSelectionInMarkdown(props.markdown, markdown, hint)
+  const partial = props.largeFileStartsDocument === false || props.largeFileEndsDocument === false
+  editorStore.SET_ACTIVE_SELECTION({
+    documentId: props.documentId, mode: 'reading', markdown,
+    range: partial ? undefined : range, viewportOffset: partial ? range?.start : undefined
+  })
+}
+
 onMounted(() => {
+  document.addEventListener('selectionchange', previewSelectionChanged)
   if (!container.value) return
   const { markdown } = props
   const prefix = props.largeFileSyntax?.prefix ?? ''
@@ -478,6 +503,7 @@ watch(() => editorStore.tabs.map(tab => tab.id), ids => {
 })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('selectionchange', previewSelectionChanged)
   renderGeneration++
   cancelPreparation?.()
   prewarmScheduler?.dispose()

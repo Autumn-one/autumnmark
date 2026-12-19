@@ -346,6 +346,16 @@ function collectCopyState(order: ICopyOrder): TState[] {
     return copyState;
 }
 
+export function selectedMarkdown(clipboard: Clipboard): string {
+    const table = getTableSelectionClipboardData(clipboard);
+    if (table)
+        return table.text;
+    const snapshot = captureClipboardText(clipboard);
+    if (snapshot === undefined)
+        return '';
+    return typeof snapshot === 'string' ? expandAttachments(clipboard, snapshot) : clipboardMarkdown(clipboard, snapshot);
+}
+
 export function getClipboardData(clipboard: Clipboard): IClipboardPayload {
     const { copyType, copyInfo } = clipboard;
     if (copyType === CopyType.COPY_CODE_CONTENT) {

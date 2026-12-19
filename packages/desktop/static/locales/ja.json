@@ -1388,6 +1388,10 @@
     }
   },
   "documentChat": {
+    "selectionLabel": "選択範囲",
+    "selectionLines": "{lines} 行目",
+    "selectionChars": "{count} 文字",
+    "selectionRemove": "メッセージから選択範囲を削除",
     "undoChanges": "変更を取り消す",
     "changesReverted": "変更を取り消しました",
     "turnActions": "このやり取りの操作",

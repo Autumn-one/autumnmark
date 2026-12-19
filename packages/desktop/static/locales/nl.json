@@ -1388,6 +1388,10 @@
     }
   },
   "documentChat": {
+    "selectionLabel": "Selectie",
+    "selectionLines": "Regels {lines}",
+    "selectionChars": "{count} tekens",
+    "selectionRemove": "Selectie uit bericht verwijderen",
     "undoChanges": "Wijzigingen terugdraaien",
     "changesReverted": "Wijzigingen teruggedraaid",
     "turnActions": "Acties voor dit gespreksonderdeel",

@@ -42,6 +42,7 @@
 </template>
 
 <script setup lang="ts">
+import { locateSelectionInMarkdown } from '@shared/editorSelection'
 import { capturedRenderedScrollAnchor, registerRenderedViewState, documentViewChanged } from '@/services/documentViewState'
 import { LARGE_TAB_MARKDOWN_CHARS, TabPrewarmScheduler } from '@/services/tabPrewarm'
 import { getActivationTimer, markTabSwitchEditor, markTabSwitchScroll, markTabSwitchToc } from '@/services/tabSwitchPerf'
@@ -303,11 +304,49 @@ const documentContextFor = (id: string, pathname?: string | null): IDocumentCont
   pathname: pathname || undefined,
   dirname: pathname ? window.path.dirname(pathname) : ''
 })
+let selectionFrame = 0
+let selectingText = false
+function captureEditorSelection(muya: Muya, documentId: string) {
+  cancelAnimationFrame(selectionFrame)
+  selectionFrame = requestAnimationFrame(() => {
+    if (props.suspended || currentFile.value?.id !== documentId || renderedDocumentId !== documentId ||
+        editor.value !== muya || largeViewport.hasBufferedSelection) return
+    const markdown = muya.getSelectedMarkdown()
+    if (!markdown.trim()) {
+      editorStore.SET_ACTIVE_SELECTION(null)
+      return
+    }
+    const text = renderedMarkdown
+    let range = locateSelectionInMarkdown(text, markdown)
+    if (!range && text.includes(markdown)) {
+      const cursor = muya.getCursorOffset()
+      if (cursor?.anchor && cursor.focus) {
+        const { anchor, focus } = cursor
+        const first = anchor.line < focus.line || (anchor.line === focus.line && anchor.ch <= focus.ch) ? anchor : focus
+        const hint = text.split('\n', first.line).reduce((pos, line) => pos + line.length + 1, first.ch)
+        range = locateSelectionInMarkdown(text, markdown, hint)
+      }
+    }
+    const partial = viewportRevision() !== undefined
+    editorStore.SET_ACTIVE_SELECTION({
+      documentId, mode: 'wysiwyg', markdown, range: partial ? undefined : range,
+      viewportOffset: partial ? range?.start : undefined
+    })
+  })
+}
+
 const readingSelectionChanged = () => {
   if (props.suspended || !currentFile.value?.readOnly || !editor.value) return
   const selection = document.getSelection()
   if (selection?.anchorNode && editor.value.domNode.contains(selection.anchorNode)) {
-    setSelectionWordCountFromText(selection.toString())
+    const markdown = selection.toString()
+    setSelectionWordCountFromText(markdown)
+    if (!largeViewport.hasBufferedSelection) {
+      editorStore.SET_ACTIVE_SELECTION(markdown ? {
+        documentId: currentFile.value.id, mode: 'reading', markdown,
+        range: locateSelectionInMarkdown(currentFile.value.markdown, markdown)
+      } : null)
+    }
   }
 }
 
@@ -397,6 +436,10 @@ const largeViewport = new LargeFileViewport({
   sourceScroller: () => bufferedSourceScroller?.(),
   sourceSelection: revision => getSourceSelection?.(revision),
   clearSelectionCount: () => editorStore.SET_SELECTION_WORD_COUNT(null),
+  bufferedSelectionChanged: (documentId, markdown, truncated) => {
+    if (currentFile.value?.id !== documentId || props.suspended) return
+    editorStore.SET_ACTIVE_SELECTION(markdown ? { documentId, markdown, mode: 'buffered', truncated } : null)
+  },
   sourcePointer: (x, y) => bufferedSourcePointer?.(x, y),
   sourceAnchorForVisibleOffset: offset => getBufferedSourceAnchor?.(offset),
   updateSource: markdown => {
@@ -506,10 +549,22 @@ function handleDocumentEscape(event: KeyboardEvent): void {
 }
 
 function handleBufferedPointerDown(event: PointerEvent): void {
-  if (event.target instanceof Node && editor.value?.domNode.contains(event.target)) largeViewport.pointerDown(event)
+  if (event.target instanceof Node && editor.value?.domNode.contains(event.target)) {
+    selectingText = true
+    largeViewport.pointerDown(event)
+  }
 }
 const handleBufferedPointerMove = (event: PointerEvent) => largeViewport.pointerMove(event)
-const handleBufferedPointerUp = (event: PointerEvent) => largeViewport.pointerUp(event)
+function handleBufferedPointerUp(event: PointerEvent) {
+  largeViewport.pointerUp(event)
+  if (!selectingText) return
+  selectingText = false
+  const muya = editor.value
+  if (muya?.hasFocus() && currentFile.value?.id && !sourceCode.value && !currentFile.value.readOnly &&
+      !largeViewport.hasBufferedSelection && (largeViewport.hasLocalSelection() || muya.editor.selection.table.hasSelection)) {
+    captureEditorSelection(muya, currentFile.value.id)
+  }
+}
 watch(() => commandCenterStore.activeKeybindings, () => {
   editor.value?.refreshShortcutHints()
 })
@@ -3345,6 +3400,15 @@ onMounted(() => {
       const hasRange = selection?.kind === SelectionType.TABLE ||
         (selection?.kind === SelectionType.TEXT && !selection.context.isCollapsed)
       setSelectionWordCountFromText(hasRange ? editor.value.getSelectedText() : '')
+      if (!props.suspended && !loadingContent && !currentFile.value?.readOnly && !largeViewport.hasBufferedSelection &&
+          currentFile.value?.id && renderedDocumentId === currentFile.value.id && selection && muya.hasFocus()) {
+        if (hasRange) {
+          if (!selectingText) captureEditorSelection(muya, currentFile.value.id)
+        } else {
+          cancelAnimationFrame(selectionFrame)
+          editorStore.SET_ACTIVE_SELECTION(null)
+        }
+      }
     }
     // Persist the caret so a click/arrow-key move (which never fires
     // `json-change`) survives an in-session tab switch — `tab.cursor` is what
@@ -3369,6 +3433,7 @@ onBeforeUnmount(() => {
   prewarmScheduler = null
   releaseViewState?.()
   registerDocumentView(null)
+  cancelAnimationFrame(selectionFrame)
   document.removeEventListener('selectionchange', readingSelectionChanged)
   document.removeEventListener('copy', handleDocumentCopy, true)
   document.removeEventListener('cut', handleDocumentCopy, true)

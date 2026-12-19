@@ -48,6 +48,12 @@
           class="prompt"
           :aria-label="t('studio.user')"
         >
+          <div
+            v-if="turn.selection"
+            class="selection-chip"
+          >
+            <span>{{ selectionLabel(turn.selection.charCount, turn.selection) }} · {{ turn.selection.preview }}</span>
+          </div>
           <p>{{ turn.prompt }}</p>
           <small
             v-if="turn.documentScope === 'viewport'"
@@ -181,6 +187,20 @@
       class="chat-composer"
       @submit.prevent="send"
     >
+      <div
+        v-if="activeSelection"
+        class="selection-chip"
+      >
+        <span>{{ selectionLabel(selectionText.length, activeSelection.range) }} · {{ selectionPreview }}</span>
+        <button
+          type="button"
+          :aria-label="t('documentChat.selectionRemove')"
+          :title="t('documentChat.selectionRemove')"
+          @click="dismissedSelectionRevision = activeSelection.revision"
+        >
+          ×
+        </button>
+      </div>
       <textarea
         ref="composer"
         v-model="draft"
@@ -253,11 +273,11 @@ import type { AiModelProfile } from '@shared/aiModel'
 import {
   chatDocumentTarget, maxDocumentChatPromptLength, type DocumentChat,
   type DocumentChatDocument, type DocumentChatEditor, type DocumentChatEffects, type DocumentChatMarkdownEffect, type DocumentChatProposal,
-  type DocumentChatExcerpt, type DocumentChatProjectionOptions, type DocumentChatSection, type DocumentChatSnapshot,
+  type DocumentChatSelection, type DocumentChatExcerpt, type DocumentChatProjectionOptions, type DocumentChatSection, type DocumentChatSnapshot,
   type DocumentChatSummary, type DocumentChatTarget, type DocumentChatThemeEffect, type DocumentChatTurn
 } from '@shared/documentChat'
 import { documentChatMarkdownBudget, jsonMarkdownBytes, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
-import { newChatImageNamespace, projectChatImages, projectChatSnapshot } from '@shared/documentChatImages'
+import { projectChatSelection, newChatImageNamespace, projectChatImages, projectChatSnapshot } from '@shared/documentChatImages'
 import { applyMarkdownEdits, type EditMarkdown } from '@shared/markdownEdits'
 import { reverseTextChange, textChanges } from '@shared/reversibleText'
 import { isDrawingPath } from '@shared/drawing'
@@ -328,6 +348,22 @@ const editableTab = computed(() => isEditableTab(editor.currentFile) ? editor.cu
 const boundTarget = computed(() => chatDocumentTarget(chat.value))
 const documentTarget = computed(() => boundTarget.value ?? editableTab.value)
 const documentTab = computed(() => documentTarget.value ? findTab(documentTarget.value) : undefined)
+const dismissedSelectionRevision = ref<number | null>(null)
+const activeSelection = computed(() => {
+  const selected = editor.activeSelection
+  const tab = editableTab.value
+  if (!selected || !tab || selected.documentId !== tab.id || !selected.markdown.trim() ||
+    selected.revision === dismissedSelectionRevision.value || (boundTarget.value && !sameTarget(tab, boundTarget.value))) return
+  return selected
+})
+const selectionText = computed(() => budgetSelection.value?.markdown ?? activeSelection.value?.markdown ?? '')
+const selectionPreview = computed(() => selectionText.value.replace(/\s+/g, ' ').trim().slice(0, 120))
+function selectionLabel(count: number, range?: Pick<DocumentChatSelection, 'startLine' | 'endLine'>) {
+  const lines = range?.startLine === range?.endLine ? range?.startLine : `${range?.startLine}–${range?.endLine}`
+  return [t('documentChat.selectionLabel'), lines && t('documentChat.selectionLines', { lines }),
+    t('documentChat.selectionChars', { count })].filter(Boolean).join(' · ')
+}
+const budgetSelection = computed(() => activeSelection.value && projectChatSelection(activeSelection.value, '00000000'))
 const previewDocumentId = computed(() => {
   const tab = editor.currentFile
   const bound = boundTarget.value
@@ -347,7 +383,7 @@ const draft = computed({
 const profile = computed(() => profiles.value.find(model => model.id === profileId.value))
 const themeContext = computed(() => themePreview.value?.getContext())
 const budgetFor = (prompt: string) => profile.value ? documentChatMarkdownBudget(profile.value, prompt, themeContext.value,
-  !!previewDocumentId.value, preferences.themeSystemPrompt) : 0
+  !!previewDocumentId.value, preferences.themeSystemPrompt, budgetSelection.value) : 0
 const documentBudget = computed(() => budgetFor(draft.value.trim()))
 const maximumBudget = computed(() => budgetFor(''))
 const contextBytes = shallowRef<number | null>()
@@ -504,6 +540,8 @@ async function send(): Promise<void> {
   const budget = documentBudget.value
   const theme = themeContext.value
   const imageNamespace = newChatImageNamespace()
+  const selected = activeSelection.value
+  let selection: DocumentChatSelection | undefined
   let document: DocumentChatDocument | undefined
   let excerpt: DocumentChatExcerpt | undefined
   if (target && (scope === 'full' || scope === 'viewport')) {
@@ -511,14 +549,17 @@ async function send(): Promise<void> {
     preparing.value = true
     try {
       if (scope === 'full') {
-        const snapshot = await readChatDocument(target, budget, { namespace: imageNamespace })
+        const snapshot = await readChatDocument(target, budget, { namespace: imageNamespace, includeOffsets: !!selected })
         if (snapshot === null && selectedId.value === initialId && documentTarget.value === target) contextBytes.value = null
         if (!snapshot) throw new Error('Document changed')
+        if (selected) selection = projectChatSelection(selected, imageNamespace, snapshot)
         document = { id, filename, pathname, markdown: snapshot.markdown }
       } else {
-        excerpt = props.chatEditor.viewport(id, budget, imageNamespace)
+        excerpt = props.chatEditor.viewport(id, budget, imageNamespace, selected?.viewportOffset ?? selected?.range?.start)
         if (!excerpt) throw new Error('Document changed')
-        const { markdown } = projectChatImages(excerpt.markdown, imageNamespace)
+        const snapshot = projectChatSnapshot(excerpt.markdown, { namespace: imageNamespace, includeOffsets: !!selected })
+        const { markdown } = snapshot
+        if (selected) selection = projectChatSelection(selected, imageNamespace, snapshot, excerpt.viewportStart)
         document = { id, filename, pathname, markdown, scope: 'viewport' }
       }
     } catch {
@@ -530,6 +571,7 @@ async function send(): Promise<void> {
   }
   if (selectedId.value !== initialId) return
 
+  if (selected && !selection) selection = projectChatSelection(selected, imageNamespace)
   const firstMessage = !selectedId.value
   const id = selectedId.value || await newChat()
   if (!id) return
@@ -543,15 +585,22 @@ async function send(): Promise<void> {
   prompts.delete(id)
   const preview = themePreview.value
   const stopImageRead = ipc.on('mt::document-chat::read-images', async(_event, token, chatId, namespace, references) => {
-    if (chatId !== id || namespace !== imageNamespace || !document || !target) return
+    if (chatId !== id || namespace !== imageNamespace || !target) return
     const options = { namespace, readImages: references }
-    const snapshot = excerpt ? projectChatSnapshot(excerpt.markdown, options) : await readChatDocument(target, budget, options).catch(() => undefined)
-    const images = snapshot?.markdown === document.markdown ? await prepareDocumentChatImages(snapshot.images ?? []) : []
+    const snapshot = excerpt ? projectChatSnapshot(excerpt.markdown, options)
+      : document ? await readChatDocument(target, budget, options).catch(() => undefined) : undefined
+    const sources = snapshot && snapshot.markdown === document?.markdown ? snapshot.images ?? [] : []
+    const missing = references.filter(ref => !sources.some(image => image.reference === ref))
+    if (selected && missing.length) {
+      const extra = projectChatSnapshot(selected.markdown, { namespace, readImages: missing })
+      sources.push(...extra.images ?? [])
+    }
+    const images = await prepareDocumentChatImages(sources)
     if (sending.has(id)) ipc.send('mt::document-chat::images', token, images)
   })
   try {
     const turn = await ipc.invoke('mt::document-chat::send', {
-      chatId: id, profileId: model, prompt, document, previewDocumentId: documentId, imageNamespace, theme
+      chatId: id, profileId: model, prompt, document, selection, previewDocumentId: documentId, imageNamespace, theme
     })
     await applyReply(id, turn, preview, model, imageNamespace, document?.markdown, excerpt)
     if (turn.capture && selectedId.value === id && documentId && documentId === editor.currentFile?.id) {
@@ -864,6 +913,20 @@ button:disabled, :deep(.preview-actions button:disabled) { opacity: .5; }
   color: var(--editorColor);
   background: var(--editorBgColor);
 }
+.selection-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 6px;
+  border-inline-start: 2px solid var(--themeColor);
+  border-radius: 4px;
+  background: var(--themeColor10);
+  color: var(--editorColor80);
+  font-size: 12px;
+}
+.selection-chip span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.selection-chip button { flex: none; padding: 0 4px; font-size: 16px; color: inherit; }
 .chat-composer:focus-within { border-color: var(--themeColor); }
 .document-scope { display: block; margin: 0; color: var(--editorColor80); font-size: 11px; }
 .chat-composer textarea {

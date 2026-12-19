@@ -23,6 +23,8 @@ vi.mock('electron', () => ({
   }
 }))
 
+import { contentSha256 } from 'common/filesystem'
+import { generateDocumentChatReply } from 'main_renderer/ipc/documentChatModel'
 import { registerDocumentChat } from 'main_renderer/ipc/documentChat'
 import { WindowType } from 'main_renderer/windows/base'
 
@@ -31,20 +33,28 @@ describe('document chat first-document lock', () => {
   let server: Server | undefined
   let baseUrl = ''
   const receivedPrompts: string[] = []
+  const contexts: Record<string, unknown>[] = []
 
   beforeEach(async() => {
     handlers.clear()
     receivedPrompts.length = 0
+    contexts.length = 0
     root = mkdtempSync(path.join(tmpdir(), 'autumnmark-doc-chat-lock-'))
     server = createServer(async(req, res) => {
       let body = ''
       for await (const part of req) body += part
       const { messages } = JSON.parse(body) as { messages: { role: string; content: string }[] }
-      const raw = messages.at(-1)?.content ?? ''
+      const last = messages.at(-1)?.content ?? ''
+      const raw: string = Array.isArray(last) ? last[0].text : last
       const context = raw.startsWith('{') ? JSON.parse(raw) as { request: string; markdown?: string } : { request: raw }
       receivedPrompts.push(context.request)
+      contexts.push(context)
       let content = 'General answer'
-      if (context.request === 'review') {
+      if (context.request === 'rewrite') {
+        content = JSON.stringify({ reply: 'Done', edits: [{ find: 'same', replace: 'new' }] })
+      } else if (context.request === 'picture' && contexts.length === 1) {
+        content = JSON.stringify({ readImages: ['autumnmark-image:abcdef12-1-12345678'] })
+      } else if (context.request === 'review') {
         content = context.markdown === undefined
           ? JSON.stringify({ read: ['markdown'] })
           : 'Reviewed your document.'
@@ -104,6 +114,50 @@ describe('document chat first-document lock', () => {
     if (!handler) throw new Error(`Missing handler ${channel}`)
     return await handler(fakeEvent, ...args) as T
   }
+
+  const document = { id: 'd', pathname: '/note.md', filename: 'note.md', markdown: 'same\nsame' }
+  const selection = { markdown: 'same', start: 5, end: 9, startLine: 2, endLine: 2 }
+
+  it('anchors a first-round rewrite to the selected occurrence and persists its target and summary', async() => {
+    const chatId = await invoke<string>('mt::document-chat::new')
+    const request = { chatId, profileId: 'p', prompt: 'rewrite', document, selection }
+    await invoke('mt::document-chat::send', request)
+    expect(contexts).toEqual([expect.objectContaining({ selection: { markdown: 'same', startLine: 2, endLine: 2 } })])
+    expect(contexts[0]).not.toHaveProperty('markdown')
+    const stored = await invoke<DocumentChat>('mt::document-chat::read', chatId)
+    expect(stored.target?.id).toBe('d')
+    expect(stored.turns[0]).toMatchObject({
+      selection: { preview: 'same', charCount: 4 },
+      proposal: { baseHash: contentSha256(document.markdown), changes: [{ start: 5, end: 9, text: 'new' }] }
+    })
+    for (const invalid of [{ end: 10 }, { start: 3 }, { startLine: 0 }, { markdown: ' ' }]) {
+      await expect(invoke('mt::document-chat::send', { ...request, selection: { ...selection, ...invalid } })).rejects.toThrow('invalidRequest')
+    }
+  })
+
+  it('allows immediate answers and optional context reads', async() => {
+    const chatId = await invoke<string>('mt::document-chat::new')
+    const request = { chatId, profileId: 'p', prompt: 'explain', document, selection }
+    await invoke('mt::document-chat::send', request)
+    expect((await invoke<DocumentChat>('mt::document-chat::read', chatId)).target?.id).toBe('d')
+    await invoke('mt::document-chat::send', { ...request, prompt: 'review' })
+    expect(contexts.map(context => context.markdown)).toEqual([undefined, undefined, document.markdown])
+  })
+
+  it('loads a selected image without first requesting the entire document', async() => {
+    const reference = 'autumnmark-image:abcdef12-1-12345678'
+    const load = vi.fn(async() => [{ reference, url: 'data:image/jpeg;base64,QUJD' }])
+    const answer = await generateDocumentChatReply({
+      baseUrl, key: '', model: 'test', requestType: 'chat-completions', reasoningEffort: '', inputTypes: ['image'],
+      contextSize: null, outputSize: null
+    }, [], {
+      chatId: 'c', profileId: 'p', prompt: 'picture', imageNamespace: 'abcdef12',
+      document: { ...document, markdown: reference }, selection: { markdown: reference }
+    }, new AbortController().signal, undefined, load)
+    expect(answer.reply).toBe('General answer')
+    expect(load).toHaveBeenCalledWith([reference], expect.anything())
+    expect(contexts.map(context => context.markdown)).toEqual([undefined, undefined])
+  })
 
   it('infers legacy bound targets from the earliest turn proposal or effect', () => {
     const target = { id: 'tab-1', pathname: '/tmp/1.md', filename: '1.md' }

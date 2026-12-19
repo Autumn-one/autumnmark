@@ -1388,6 +1388,10 @@
     }
   },
   "documentChat": {
+    "selectionLabel": "Выделение",
+    "selectionLines": "Строки {lines}",
+    "selectionChars": "Символов: {count}",
+    "selectionRemove": "Убрать выделение из сообщения",
     "undoChanges": "Отменить изменения",
     "changesReverted": "Изменения отменены",
     "turnActions": "Действия с этим обменом",

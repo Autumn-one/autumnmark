@@ -1388,6 +1388,10 @@
     }
   },
   "documentChat": {
+    "selectionLabel": "Selezione",
+    "selectionLines": "Righe {lines}",
+    "selectionChars": "{count} caratteri",
+    "selectionRemove": "Rimuovi selezione dal messaggio",
     "undoChanges": "Annulla modifiche",
     "changesReverted": "Modifiche annullate",
     "turnActions": "Azioni per questo scambio",

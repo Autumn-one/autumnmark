@@ -92,6 +92,10 @@
     "viewConversation": "View conversation"
   },
   "documentChat": {
+    "selectionLabel": "Selection",
+    "selectionLines": "Lines {lines}",
+    "selectionChars": "{count} characters",
+    "selectionRemove": "Remove selection from message",
     "undoChanges": "Undo changes",
     "changesReverted": "Changes reverted",
     "turnActions": "Turn actions",

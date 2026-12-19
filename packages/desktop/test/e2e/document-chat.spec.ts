@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
+import type * as CodeMirror from '@/codeMirror'
 import type { Page } from 'playwright'
 import { clickMenuById, enterSourceMode, exitSourceMode, getMarkdownContent, launchElectron, launchWithMarkdown, sendIpcToRenderer, waitForEditor, waitForMenuReady } from './helpers'
 
@@ -58,6 +59,82 @@ test('sidebar guides users without a model to external editing or model setup', 
     await expect(configure).toHaveCount(0)
   } finally {
     await app.close()
+  }
+})
+
+test('sidebar keeps a dismissed selection hidden and rewrites only the selected occurrence', async() => {
+  const original = 'same\n\nsame\n'
+  const contexts: Record<string, unknown>[] = []
+  const server = createServer(async(req, res) => {
+    let body = ''
+    for await (const part of req) body += part
+    contexts.push(JSON.parse(JSON.parse(body).messages.at(-1).content))
+    const content = JSON.stringify({ reply: 'Edited selection.', edits: [{ find: 'same', replace: 'new' }] })
+    res.setHeader('content-type', 'application/json')
+    res.end(JSON.stringify({ choices: [{ message: { content } }] }))
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const model = { id: 'notes', model: 'test', baseUrl: 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/v1',
+    encryptedKey: '', requestType: 'chat-completions', reasoningEffort: '', contextSize: 16_384, outputSize: 1024, inputTypes: [] }
+  let running: Awaited<ReturnType<typeof launchWithMarkdown>> | undefined
+  try {
+    running = await launchWithMarkdown(original, {
+      preferences: { language: 'en', autoSave: false },
+      windowLayout: { showSideBar: true, showTabBar: true },
+      userDataFiles: { 'theme-model.json': JSON.stringify([model]) }
+    })
+    const { app, page } = running
+    await page.getByRole('tab', { name: 'AI', exact: true }).click()
+    const panel = page.getByRole('tabpanel', { name: 'AI', exact: true })
+    const composer = panel.getByRole('textbox', { name: 'Message the assistant' })
+    const chip = panel.locator('.chat-composer .selection-chip')
+    const paragraph = page.locator('.editor-component .mu-paragraph-content', { hasText: 'same' }).last()
+    await paragraph.click()
+    await paragraph.evaluate(element => {
+      const block = (element as HTMLElement & { __MUYA_BLOCK__: { setCursor(a: number, b: number, update: boolean): void } }).__MUYA_BLOCK__
+      block.setCursor(0, 4, true)
+    })
+    await expect(chip).toContainText('Lines 3')
+    await composer.focus()
+    await expect(chip).toContainText('same')
+    await chip.getByRole('button').click()
+    await composer.focus()
+    await expect(chip).toHaveCount(0)
+    await sendIpcToRenderer(app, 'mt::user-preference', { editorLayout: 'split' })
+    const preview = page.locator('.split-preview .mu-paragraph-content', { hasText: 'same' }).first()
+    await preview.click()
+    await preview.evaluate(element => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      const selection = document.getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+    })
+    await expect(chip).toContainText('Lines 1')
+    await page.locator('.source-code .CodeMirror').evaluate(element => {
+      const cm = (element as Element & { CodeMirror?: CodeMirror.Editor }).CodeMirror
+      if (!cm) throw new Error('Source editor not initialized')
+      cm.focus()
+      cm.setCursor({ line: 0, ch: 0 })
+      cm.setSelection({ line: 2, ch: 0 }, { line: 2, ch: 4 })
+    })
+    await composer.fill('Rewrite this.')
+    await expect(chip).toContainText('same')
+    await panel.getByRole('button', { name: 'Send', exact: true }).click()
+    const undo = panel.getByRole('button', { name: 'Undo changes' })
+    await expect(undo).toBeEnabled()
+    expect(contexts).toHaveLength(1)
+    expect(contexts[0].selection).toEqual({ markdown: 'same', startLine: 3, endLine: 3 })
+    expect(contexts[0]).not.toHaveProperty('markdown')
+    expect(await getMarkdownContent(page, app)).toBe('same\n\nnew\n')
+    await undo.click()
+    await expect(panel.getByText('Changes reverted', { exact: true })).toBeVisible()
+    expect(await getMarkdownContent(page, app)).toBe(original)
+  } finally {
+    server.closeAllConnections()
+    server.close()
+    await running?.app.close()
   }
 })
 

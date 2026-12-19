@@ -31,7 +31,8 @@ import { outlineItemForDisplay, VIRTUAL_OUTLINE_MIN_ITEMS } from '@/util/virtual
 import type { SaveDocumentResult } from '@shared/types/ipc'
 import type { BufferedPdfRequest } from '@shared/types/pdfExport'
 import type { PptxExportOptions } from '@shared/types/pptxExport'
-import { usesSourceView } from '@shared/sourceView'
+import type { EditorSelectionSnapshot } from '@shared/editorSelection'
+import { isCodePath, usesSourceView } from '@shared/sourceView'
 import { isDrawingPath } from '@shared/drawing'
 import { drawingDialog, drawingEditorTabs, preserveDrawingFocus } from '@/services/drawingEditors'
 import { LARGE_TAB_MARKDOWN_CHARS } from '@/services/tabPrewarm'
@@ -158,6 +159,8 @@ export interface EditorState {
   bufferedOutline: BufferedOutlineStatus | undefined
   // Heading the cursor is inside, for the TOC highlight; null above the first.
   activeHeadingSlug: string | null
+  activeSelection: EditorSelectionSnapshot | null
+  selectionRevision: number
   selectionWordCount: FileWordCount | null
 }
 
@@ -186,6 +189,8 @@ export const useEditorStore = defineStore('editor', {
     toc: [],
     bufferedOutline: undefined,
     activeHeadingSlug: null,
+    activeSelection: null,
+    selectionRevision: 0,
     selectionWordCount: null
   }),
 
@@ -213,6 +218,28 @@ export const useEditorStore = defineStore('editor', {
   },
 
   actions: {
+    SET_ACTIVE_SELECTION(selection: Omit<EditorSelectionSnapshot, 'revision'> | null): void {
+      const tab = this.currentFile
+      if (selection && selection.documentId !== tab?.id) return
+      if (!tab || !selection?.markdown.trim() || isCodePath(tab.pathname) || isDrawingPath(tab.pathname || tab.filename)) {
+        this.activeSelection = null
+        return
+      }
+      const previous = this.activeSelection
+      if (previous?.documentId === selection.documentId && previous.markdown === selection.markdown &&
+        previous.range?.start === selection.range?.start && previous.range?.end === selection.range?.end &&
+        previous.viewportOffset === selection.viewportOffset && previous.truncated === selection.truncated) return
+      this.selectionRevision++
+      this.activeSelection = { ...selection, revision: this.selectionRevision }
+    },
+
+    invalidateSelection(id: string, markdown: string): void {
+      const selected = this.activeSelection
+      if (!selected || selected.documentId !== id) return
+      const { range } = selected
+      if (!range || markdown.slice(range.start, range.end) !== selected.markdown) this.activeSelection = null
+    },
+
     async SET_READ_ONLY(tabId: string, value: boolean): Promise<void> {
       const tab = this.tabs.find((item) => item.id === tabId)
       if (!tab || tab.modeChanging || tab.readOnly === value) return
@@ -427,6 +454,7 @@ export const useEditorStore = defineStore('editor', {
       }
 
       if (currentFile && pathname === currentFile.pathname) {
+        this.activeSelection = null
         this.currentFile = tab
         const { id, cursor, history, scrollTop, muyaIndexCursor } = tab // Should not use blocks history as this is loaded from disk
         if (isDrawingPath(pathname || currentFile.filename)) this.UPDATE_TOC([])
@@ -615,6 +643,7 @@ export const useEditorStore = defineStore('editor', {
     UPDATE_LARGE_FILE_EDITS(id: string, edits: string): void {
       const file = this.tabs.find(tab => tab.id === id)
       if (file?.largeFileEdits === undefined || file.readOnly || file.largeFileSaving) return
+      if (file.largeFileEdits !== edits && this.activeSelection?.documentId === id) this.activeSelection = null
       file.largeFileEdits = edits
       file.isSaved = !edits
       if (edits) file.isPreview = false
@@ -625,6 +654,7 @@ export const useEditorStore = defineStore('editor', {
     MARK_MEMORY_BUFFER_DIRTY(id: string): void {
       const file = this.tabs.find(tab => tab.id === id)
       if (!file?.bufferedMemory || file.readOnly) return
+      if (this.activeSelection?.documentId === id) this.activeSelection = null
       file.bufferedContentRevision = (file.bufferedContentRevision ?? 0) + 1
       file.isSaved = false
       file.isPreview = false
@@ -639,6 +669,7 @@ export const useEditorStore = defineStore('editor', {
       file.bufferedViewportPartial = partial
       if (file.bufferedMemory) return
       file.largeFileSizeBytes = sizeBytes
+      if (markdown !== undefined && file.markdown !== markdown) this.invalidateSelection(file.id, markdown)
       file.markdown = markdown ?? ''
       if (!unchanged && markdown !== undefined) file.wordCount = documentVideos(id).wordCount(markdown)
     },
@@ -839,6 +870,7 @@ export const useEditorStore = defineStore('editor', {
         markTabSwitchFlush()
         window.DIRNAME = pathname ? window.path.dirname(pathname) : ''
         this.currentFile = currentFile
+        this.activeSelection = null
         this.selectionWordCount = null
         didUpdateCurrentFile = true
         // Slugs belong to the old document; the next selection-change re-seeds.
@@ -984,6 +1016,7 @@ export const useEditorStore = defineStore('editor', {
         const fileState: IFileState | null =
           this.tabs[index] ?? this.tabs[index - 1] ?? this.tabs[0] ?? null
         this.currentFile = fileState
+        this.activeSelection = null
         this.selectionWordCount = null
         if (fileState && typeof fileState.markdown === 'string') {
           const { id, markdown, cursor, history, pathname, scrollTop, blocks, muyaIndexCursor, readOnly } =
@@ -1344,6 +1377,7 @@ export const useEditorStore = defineStore('editor', {
       const { pathname, markdown: oldMarkdown, trimTrailingNewline } = tab
 
       markdown = adjustTrailingNewlines(markdown, trimTrailingNewline)
+      if (tab.markdown !== markdown) this.invalidateSelection(tab.id, markdown)
       tab.markdown = markdown
 
       if (wordCount) tab.wordCount = wordCount

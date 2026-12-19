@@ -32,6 +32,7 @@
   },
   "scripts": {
     "minify-locales": "tsx ../../scripts/minify-locales.ts",
+    "build:skill": "tsx ../../scripts/build-skill-bridge.ts",
     "rebuild-native": "electron-rebuild -f",
     "start": "electron-vite preview",
     "dev": "electron-vite dev",

@@ -111,6 +111,12 @@ describe('AutumnMark Skill document session lock', () => {
             id, name, path: filePath, editable, active: id === activeTabId
           }))
           response = { ok: true, value: docs }
+        } else if (request.action === 'read-selection') {
+          const tab = tabs.find(item => item.id === request.id)
+          response = tab ? { ok: true, value: {
+            selection: tab.id === activeTabId ? { markdown: 'First', startLine: 1, endLine: 1 } : null,
+            revision: sha256(tab.markdown), contextBefore: '', contextAfter: request.contextLines === 0 ? '' : 'context'
+          } } : { ok: false, error: 'document-unavailable' }
         } else if (request.action === 'read-document') {
           const tab = tabs.find(item => item.id === request.id)
           response = tab
@@ -120,6 +126,7 @@ describe('AutumnMark Skill document session lock', () => {
           const tab = tabs.find(item => item.id === request.id)
           if (!tab) response = { ok: false, error: 'document-unavailable' }
           else if (sha256(tab.markdown) !== request.revision) response = { ok: false, error: 'document-changed' }
+          else if (request.markdown === undefined) response = { ok: false, error: 'invalid-request' }
           else {
             tab.markdown = request.markdown
             response = { ok: true, value: { changed: true } }
@@ -161,6 +168,23 @@ describe('AutumnMark Skill document session lock', () => {
     for (const listener of appListeners.get('will-quit') ?? []) listener()
     delete process.env.MARKTEXT_TEST_SKILL_HOME
     rmSync(home, { recursive: true, force: true })
+  })
+
+  it('uses a selection session across tab changes, full reads and edits', async() => {
+    const first = await runBridge(home, ['read-selection', '--editor', '--context-lines', '0'])
+    expect(first).toMatchObject({ name: '1.md', selection: { markdown: 'First', startLine: 1, endLine: 1 },
+      revision: sha256(tabs[0].markdown), contextAfter: '', session: expect.any(String) })
+    const session = String(first.session)
+    activeTabId = 'tab-2'
+    expect(await runBridge(home, ['read-selection', '--session', session])).toMatchObject({ name: '1.md', selection: null, session })
+    expect(await runBridge(home, ['read-document', '--session', session])).toMatchObject({ name: '1.md', session })
+    const result = await runBridge(home, ['edit-document'], {
+      target: first.target, confirmed: first.confirmed, revision: first.revision, session, markdown: 'Updated'
+    })
+    expect(result.status).toBe('ok')
+    expect(tabs[0].markdown).toBe('Updated')
+    expect(tabs[1].markdown).toBe('# Second\n')
+    expect(await runBridge(home, ['read-selection', '--context-lines', '51'])).toMatchObject({ error: 'invalid-request' })
   })
 
   it('keeps subsequent reads and edits locked to the first document even after switching tabs', async() => {

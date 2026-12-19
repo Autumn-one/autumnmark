@@ -19,6 +19,7 @@ import {
 } from '@shared/largeFile'
 import { applyMarkdownEdits, changedPageEdits, rawMarkdownOffset, type MarkdownEdit } from '@shared/markdownEdits'
 import { mapCanonicalOffset, textChanges } from '@shared/reversibleText'
+import { selectionLimit } from '@shared/editorSelection'
 import type { DocumentChatExcerpt, DocumentChatProjectionOptions, DocumentChatSection, DocumentChatSnapshot } from '@shared/documentChat'
 import { clipChatViewport, jsonMarkdownBytes, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
 import { chatImageProjectedOffset, projectChatImages } from '@shared/documentChatImages'
@@ -427,6 +428,7 @@ export class LargeFileViewport {
     selectSource(start: number, end: number): void
     sourceSelection(revision: number): LocalSourceSelection | undefined
     clearSelectionCount(): void
+    bufferedSelectionChanged?(id: string, markdown: string, truncated?: boolean): void
     stopSourceEndFollow(): void
     sourceScroller(): HTMLElement | undefined
     sourcePointer(x: number, y: number): number | undefined
@@ -504,7 +506,7 @@ export class LargeFileViewport {
     if (file === this._file && patches === this._patches && version === this._chatVersion()) return snapshot
   }
 
-  chatViewport(id: string, maxBytes: number, imageNamespace: string): DocumentChatExcerpt | undefined {
+  chatViewport(id: string, maxBytes: number, imageNamespace: string, anchorOffset?: number): DocumentChatExcerpt | undefined {
     const file = this._file
     if (file?.id !== id || !this._pages.length || this._loading || this._seekTarget) return
     this.port.editor()?.flush()
@@ -514,7 +516,7 @@ export class LargeFileViewport {
     const anchor = this._captureAnchor()
     const markdown = this._sourceSlice()
     const { markdown: compact, projection } = projectChatImages(markdown, imageNamespace)
-    const origin = anchor ? this._sourceOffset(anchor) - viewportStart : 0
+    const origin = anchorOffset ?? (anchor ? this._sourceOffset(anchor) - viewportStart : 0)
     const offsets = clipChatViewport(compact, chatImageProjectedOffset(projection.images, origin), maxBytes)
     if (!offsets) return
     const from = mapCanonicalOffset(projection.images, offsets.start, true)
@@ -525,7 +527,7 @@ export class LargeFileViewport {
     if (start && end) {
       const patches = this._patches
       return {
-        markdown: markdown.slice(from, to), section: {
+        viewportStart: from, markdown: markdown.slice(from, to), section: {
           range: { start: { page: start.page, offset: start.offset }, end: { page: end.page, offset: end.offset } }, version
         },
         isCurrent: () => this._file === file && this._patches === patches && this._chatVersion() === version
@@ -3720,6 +3722,35 @@ export class LargeFileViewport {
     return cursor ? this._renderedPosition(cursor) : undefined
   }
 
+  private async _publishRange(range: BufferedTextRange): Promise<void> {
+    const file = this._file
+    const first = this._pages[0]?.disk
+    if (!file || !first || !this.port.bufferedSelectionChanged) return
+    const patches = this._patches
+    const current = () => this._file === file && this._documentRange === range && this._patches === patches
+    let markdown = ''
+    try {
+      for (let index = range.start.page; index <= range.end.page && index < first.count;) {
+        const pages = await this._readScanPages(file.id, index, first, this._memory, this._snapshot)
+        if (!current()) return
+        for (const page of pages) {
+          const edit = patches.get(page.index)
+          const source = normalizePageText(edit ? applyMarkdownEdits(page.text, [edit]) : page.text)
+          const start = page.index === range.start.page ? range.start.offset : 0
+          const end = page.index === range.end.page ? range.end.offset : source.length
+          markdown += source.slice(start, Math.min(end, start + selectionLimit + 1 - markdown.length))
+          if (markdown.length > selectionLimit || page.index === range.end.page) {
+            this.port.bufferedSelectionChanged(file.id, markdown.slice(0, selectionLimit), markdown.length > selectionLimit)
+            return
+          }
+        }
+        index += pages.length
+      }
+    } catch {
+      if (current()) this.port.bufferedSelectionChanged(file.id, '')
+    }
+  }
+
   private _releaseRange(): void {
     this._scrollSelection = undefined
     this._documentRange = undefined
@@ -3732,6 +3763,7 @@ export class LargeFileViewport {
     const sourceCaret = collapseSelection && this._source ? this._visibleRange()?.end : undefined
     if (this._scrollSelection) this.port.clearSelectionCount()
     this._releaseRange()
+    if (this._file) this.port.bufferedSelectionChanged?.(this._file.id, '')
     if (!collapseSelection) return
     this._compositionRange = undefined
     this.pointerUp()
@@ -3864,6 +3896,7 @@ export class LargeFileViewport {
 
   private _paintRange(range = this._documentRange, includeEndInsertion = true): void {
     if (range) this._scrolledCaretEvicted = false
+    if (range && range === this._documentRange && !this._pointerSelection && !this._scrollSelection) void this._publishRange(range)
     const selection = this._visibleRange(range)
     this._syncOffscreenCaret()
     if (!selection || !range) return

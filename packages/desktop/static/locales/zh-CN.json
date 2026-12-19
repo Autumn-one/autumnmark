@@ -92,6 +92,10 @@
     "viewConversation": "查看原对话"
   },
   "documentChat": {
+    "selectionLabel": "已引用选区",
+    "selectionLines": "第 {lines} 行",
+    "selectionChars": "{count} 字",
+    "selectionRemove": "从消息中移除选区",
     "undoChanges": "撤回修改",
     "changesReverted": "修改已撤回",
     "turnActions": "本轮对话操作",

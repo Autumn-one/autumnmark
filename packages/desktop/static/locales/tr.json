@@ -1388,6 +1388,10 @@
     }
   },
   "documentChat": {
+    "selectionLabel": "Seçim",
+    "selectionLines": "Satırlar {lines}",
+    "selectionChars": "{count} karakter",
+    "selectionRemove": "Seçimi iletiden kaldır",
     "undoChanges": "Değişiklikleri geri al",
     "changesReverted": "Değişiklikler geri alındı",
     "turnActions": "Bu konuşma adımının işlemleri",

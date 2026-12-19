@@ -792,7 +792,7 @@ const chatEditor: DocumentChatEditor = {
     if (snapshot.markdown.length > maxBytes || jsonMarkdownBytes(snapshot.markdown) > maxBytes) return null
     return snapshot
   },
-  viewport: (id, maxBytes, imageNamespace) => renderedEditor.value?.chatViewport(id, maxBytes, imageNamespace),
+  viewport: (...args) => renderedEditor.value?.chatViewport(...args),
   async edit(id, before, after, section, isCurrent) {
     const view = renderedEditor.value
     if (!view) throw new Error('Document unavailable')
