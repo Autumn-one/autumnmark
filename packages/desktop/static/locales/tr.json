@@ -1,4 +1,17 @@
 {
+  "integration": {
+    "open": "AutumnMark ile aç",
+    "folders": "Klasörler ve klasör arka planı",
+    "text": "Metin ve Markdown dosyaları",
+    "code": "Kod dosyaları",
+    "add": "Mevcut klasörleri koruyarak klasörü kenar çubuğuna ekler.",
+    "tabs": "Mevcut pencerede bir sekme açar.",
+    "hint": "Komutun Dosya Gezgini’nde nerede görüneceğini seçin. Windows 11’de “Daha fazla seçenek göster” altında bulabilirsiniz.",
+    "packaged": "Yalnızca paketlenmiş sürümde kullanılabilir.",
+    "stale": "Bazı öğeler eksik ya da yol veya dil değişti. Geçerli yolu ve dili kullanmak için yeniden uygulayın.",
+    "repair": "Yeniden uygula",
+    "error": "Bağlam menüsü okunamadı veya güncellenemedi."
+  },
   "largeFile": {
     "saving": "Belge kaydediliyor…",
     "refreshing": "Düzenleyici güncelleniyor…",
@@ -715,6 +728,7 @@
       "placeholder": "Tercihlerde ara..."
     },
     "categories": {
+      "integration": "Sistem tümleştirmesi",
       "ai": "Yapay zekâ modelleri",
       "video": "Video",
       "general": "Genel",
@@ -1406,6 +1420,10 @@
     }
   },
   "documentChat": {
+    "selectionLabel": "Seçim",
+    "selectionLines": "Satırlar {lines}",
+    "selectionChars": "{count} karakter",
+    "selectionRemove": "Seçimi iletiden kaldır",
     "undoChanges": "Değişiklikleri geri al",
     "changesReverted": "Değişiklikler geri alındı",
     "turnActions": "Bu konuşma adımının işlemleri",

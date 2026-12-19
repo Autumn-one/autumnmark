@@ -8,6 +8,7 @@ import log from 'electron-log'
 import debounce from 'lodash/debounce'
 import type Preference from '../preferences'
 import type AppMenu from '../menu'
+import { explorerDestination, explorerFolderAction, explorerStartup } from '../app/explorer'
 import type EditorWindow from '../windows/editor'
 import type WindowManager from '../app/windowManager'
 import type { FileOpenOptions } from '../windows/editor'
@@ -360,8 +361,8 @@ export class SessionHost {
     return { document, content: { documentId: id, markdown: raw.markdown } }
   }
 
-  start(paths: StartupPath[], create: (prepared: PreparedSessionWindow) => void, forceNewWindow = false): Promise<void> {
-    const result = this._startQueue.then(() => this._startNow(paths, create, forceNewWindow))
+  start(paths: StartupPath[], create: (prepared: PreparedSessionWindow) => void, forceNewWindow = false, fromExplorer = false): Promise<void> {
+    const result = this._startQueue.then(() => this._startNow(paths, create, forceNewWindow, fromExplorer))
     this._startQueue = result.catch(() => {})
     return result
   }
@@ -402,12 +403,14 @@ export class SessionHost {
   private async _startNow(
     paths: StartupPath[],
     create: (prepared: PreparedSessionWindow) => void,
-    forceNewWindow: boolean
+    forceNewWindow: boolean,
+    fromExplorer: boolean
   ): Promise<void> {
     // macOS can activate during launch or after the last window closed with the app still running.
     if (this._service && this._editors.size > 0) return
     const previous = this._service?.getState() ?? await this._loaded
-    const preferences = this._accessor.preferences.getAll()
+    const saved = this._accessor.preferences.getAll()
+    const preferences = fromExplorer ? { ...saved, startUpAction: explorerStartup(saved.startUpAction) } : saved
     this._startupWarning = undefined
     let configuredWorkspace: WindowSnapshot['workspace'] = null
     try {
@@ -908,6 +911,48 @@ export class SessionHost {
     return result
   }
 
+  async openFromExplorer(target: StartupPath, activeId: number | null, create: () => EditorWindow): Promise<void> {
+    const editors = [...this._editors.values()].filter(editor => editor.browserWindow)
+    const active = editors.find(editor => editor.sessionStateId === this._startupActiveId) ??
+      editors.find(editor => editor.id === activeId)
+    const location = createFileLocation(target.path)
+    const editor = explorerDestination(editors, active, location.canonicalPath, target.isDir, candidate => {
+      const snapshot = this._owner().getWindow(candidate.sessionStateId)
+      return !!snapshot && !!findFileTab(snapshot, location)
+    }) ?? create()
+    const id = editor.sessionStateId
+    await editor.sessionReady
+    if (!this.isRendererInitialized(id)) {
+      await new Promise<void>((resolve, reject) => {
+        const cleanup = () => {
+          editor.off('window-closed', closed)
+          editor.off('renderer-initialized', ready)
+        }
+        const closed = () => {
+          cleanup()
+          reject(new Error('Editor closed during initialization'))
+        }
+        const ready = () => {
+          cleanup()
+          resolve()
+        }
+        if (!editor.browserWindow) {
+          closed()
+          return
+        }
+        editor.once('window-closed', closed)
+        editor.once('renderer-initialized', ready)
+      })
+    }
+    if (this._startupWindowIds.size) this._startupActiveId = id
+    editor.bringToFront()
+    if (target.isDir) {
+      await this.changeFolder(editor, target.path, 'explorer')
+    } else {
+      await this.openFile(editor, target.path, target.readOnly ? { readOnly: true } : {}, true)
+    }
+  }
+
   openFile(
     editor: EditorWindow,
     pathname: string,
@@ -1055,13 +1100,26 @@ export class SessionHost {
     return document
   }
 
-  async changeFolder(editor: EditorWindow, pathname: string, replace: boolean): Promise<void> {
+  async changeFolder(editor: EditorWindow, pathname: string, mode: 'add' | 'replace' | 'explorer'): Promise<void> {
     await editor.sessionReady
     const id = editor.sessionStateId
     if (!id) return
     await this._enqueueWindowOperation(id, async() => {
       await this._requestCheckpoint(id)
-      editor.projectRoots.add(pathname, replace)
+      if (mode === 'explorer') {
+        const action = explorerFolderAction(editor.projectRoots.roots, createFileLocation(pathname).canonicalPath)
+        if (action.kind === 'reveal') {
+          editor.projectRoots.add(action.pathname)
+          return
+        }
+        if (action.kind === 'overlap') {
+          this._native(id).webContents.send('mt::show-notification', {
+            title: t('menu.file.addFolder'), message: t('sideBar.tree.overlappingFolder'), type: 'info'
+          })
+          return
+        }
+      }
+      editor.projectRoots.add(pathname, mode === 'replace')
       await this._synchronizeRoots(editor)
     })
   }
@@ -2469,6 +2527,7 @@ export class SessionHost {
           this._startupWindowIds.clear()
           this._startupActiveId = null
         }
+        editor.emit('renderer-initialized')
       }
     })
     ipcMain.handle('mt::state::get-window-initialization', (event) => {

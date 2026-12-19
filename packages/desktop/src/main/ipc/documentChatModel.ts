@@ -1,7 +1,8 @@
+import { locateSelectionInMarkdown } from '@shared/editorSelection'
 import { contentSha256 } from 'common/filesystem'
 import type { DocumentChatImage, DocumentChatRequest, DocumentChatTurn } from '@shared/documentChat'
 import { editThemeCss } from '@shared/themeCss'
-import { chatInputBudget, documentChatInstructions, estimateChatTokens } from '@shared/documentChatContext'
+import { chatInputBudget, documentChatInstructions, estimateChatTokens, selectionPayload } from '@shared/documentChatContext'
 import { chatImageReferences, maxDocumentChatImages } from '@shared/documentChatImages'
 import { assistantSourceNames, availableContext, fitContextSources, parseContextReads, type AssistantSource, type AssistantSources } from './assistantContext'
 import { completionBody } from './completionBody'
@@ -14,11 +15,14 @@ type Reply = Pick<DocumentChatTurn, 'reply' | 'proposal' | 'themeProposal' | 'er
   sawDocument?: boolean
 }
 
-function documentProposal(edits: unknown, document: DocumentChatRequest['document']): Pick<Reply, 'proposal' | 'error'> {
+function documentProposal(edits: unknown, document: DocumentChatRequest['document'], selection: DocumentChatRequest['selection'], includedDocument: boolean): Pick<Reply, 'proposal' | 'error'> {
   if (Array.isArray(edits) && edits.length === 0) return {}
   if (!document || !Array.isArray(edits) || edits.length > 100) return { error: 'invalidEdits' }
   const { markdown, id, pathname, filename } = document
   const target = { id, pathname, filename }
+  const anchor = selection?.start !== undefined
+    ? (markdown.slice(selection.start, selection.end) === selection.markdown ? selection.start : undefined)
+    : selection && locateSelectionInMarkdown(markdown, selection.markdown)?.start
   const references = [...chatImageReferences(markdown)]
   const knownReferences = new Set(references.map(reference => reference[0]))
   const changes: NonNullable<Reply['proposal']>['changes'] = []
@@ -26,8 +30,15 @@ function documentProposal(edits: unknown, document: DocumentChatRequest['documen
     if (typeof edit?.find !== 'string' || typeof edit.replace !== 'string' || (!edit.find && markdown)) {
       return { error: 'invalidEdits' }
     }
-    const start = markdown.indexOf(edit.find)
-    if (start === -1 || markdown.indexOf(edit.find, start + 1) !== -1) return { error: 'invalidEdits' }
+    const local = selection && anchor !== undefined ? selection.markdown.indexOf(edit.find) : -1
+    let start: number
+    if (selection && anchor !== undefined && local >= 0) {
+      if (selection.markdown.indexOf(edit.find, local + 1) !== -1) return { error: 'invalidEdits' }
+      start = anchor + local
+    } else {
+      start = markdown.indexOf(edit.find)
+      if (!includedDocument || start === -1 || markdown.indexOf(edit.find, start + 1) !== -1) return { error: 'invalidEdits' }
+    }
     const end = start + edit.find.length
     const splitsReference = references.some(({ index, 0: reference }) => {
       const limit = index + reference.length
@@ -92,7 +103,7 @@ function proposedReply(text: string, value: ReplyFields | undefined, request: Do
       ? [{ find: document.markdown, replace: value.replaceMarkdown }]
       : null
   }
-  const markdown = edits === undefined ? {} : documentProposal(edits, document)
+  const markdown = edits === undefined ? {} : documentProposal(edits, request.document, request.selection, includedDocument)
   const theme = Object.hasOwn(value, 'themeEdits') ? themeProposal(value.themeEdits, request.theme) : {}
   const reply = typeof value.reply === 'string' ? value.reply.trim() || undefined : undefined
   const error = markdown.error ?? theme.error
@@ -106,23 +117,27 @@ export async function generateDocumentChatReply(
   signal: AbortSignal, themeSystemPrompt?: string,
   loadImages?: (references: string[], signal: AbortSignal) => Promise<DocumentChatImage[]>
 ): Promise<Reply> {
-  const { document, theme, prompt } = request
+  const { document, theme, prompt, selection } = request
   const sources: AssistantSources = { markdown: document?.markdown, themeCss: theme?.css, baseCss: theme?.baseCss }
   const availableSources = availableContext(sources)
   const imagePrefix = 'autumnmark-image:' + request.imageNamespace + '-'
+  const selectedReferences = new Set([...chatImageReferences(selection?.markdown ?? '')].map(match => match[0]))
   const references = new Set([...chatImageReferences(document?.markdown ?? '')]
     .map(match => match[0]).filter(reference => reference.startsWith(imagePrefix)))
+  for (const ref of selectedReferences) {
+    if (ref.startsWith(imagePrefix)) references.add(ref)
+  }
   const imageInputAvailable = !!loadImages && !!settings.inputTypes?.includes('image') && references.size > 0
   let imageRead: { references: string[]; images: DocumentChatImage[] } | undefined
-  const instructions: ChatMessage = { role: 'system', content: documentChatInstructions(!!document, !!theme, !!request.previewDocumentId, themeSystemPrompt) }
+  const instructions: ChatMessage = { role: 'system', content: documentChatInstructions(!!document, !!theme, !!request.previewDocumentId, themeSystemPrompt, !!selection) }
   const historyBudget = chatInputBudget(settings, instructions.content)
   const timeout = AbortSignal.any([signal, AbortSignal.timeout(120_000)])
 
   async function complete(requested: readonly AssistantSource[]): Promise<{ text: string; includedDocument: boolean } | { error: Reply['error'] }> {
     const data = {
-      request: prompt, availableContext: availableSources, base: theme?.base,
+      request: prompt, selection: selectionPayload(selection), availableContext: availableSources, base: theme?.base,
       previewAvailable: request.previewDocumentId ? true : undefined, documentScope: document?.scope,
-      imageInputAvailable: document ? imageInputAvailable : undefined
+      imageInputAvailable: document || selection ? imageInputAvailable : undefined
     }
     const supplied = fitContextSources(sources, requested, context => estimateChatTokens(JSON.stringify({ ...data, ...context })) <= historyBudget)
     if (document && requested.includes('markdown') && supplied.markdown === undefined) return { error: 'contextTooSmall' }
@@ -131,7 +146,7 @@ export async function generateDocumentChatReply(
     const imageBudget = historyBudget - estimateChatTokens(JSON.stringify({ ...metadata, unavailableImages: imageRead?.references }))
     const images = imageRead?.images.slice(0, Math.max(0, Math.floor(imageBudget / estimatedImageTokens))) ?? []
     const unavailableImages = imageRead?.references.filter(reference => !images.some(image => image.reference === reference))
-    const text = availableSources.length || request.previewDocumentId || requested.length || imageRead
+    const text = selection || availableSources.length || request.previewDocumentId || requested.length || imageRead
       ? JSON.stringify({ ...metadata, unavailableImages: unavailableImages?.length ? unavailableImages : undefined }) : prompt
     let remaining = historyBudget - estimateChatTokens(text) - images.length * estimatedImageTokens
     if (remaining < 0) return { error: 'contextTooSmall' }
@@ -176,7 +191,7 @@ export async function generateDocumentChatReply(
         !input.every(item => typeof item === 'string' && /^autumnmark-image:[a-f0-9]{8}-\d{1,8}-[a-f0-9]{8}$/.test(item))) {
         return { error: 'requestFailed' }
       }
-      if (document && !completion.includedDocument) {
+      if (document && !completion.includedDocument && !input.every(ref => selectedReferences.has(ref))) {
         requested.add('markdown')
         continue
       }
@@ -189,6 +204,11 @@ export async function generateDocumentChatReply(
     let reads = parseContextReads(fields?.read)
     if (!reads && fields?.read !== undefined) return { error: 'requestFailed' }
     const proposesDocumentEdit = fields?.replaceMarkdown !== undefined || (Array.isArray(fields?.edits) && fields.edits.length > 0)
+    if (!reads && document && selection && proposesDocumentEdit && fields?.readDocument !== true &&
+        fields?.replaceMarkdown === undefined && !completion.includedDocument) {
+      const answer = proposedReply(completion.text, fields, request, false)
+      if (answer.error !== 'invalidEdits') return answer
+    }
     if (!reads && document && (fields?.readDocument === true ||
       (!requested.has('markdown') && proposesDocumentEdit))) reads = ['markdown']
     if (!reads) return proposedReply(completion.text, fields, request, completion.includedDocument)

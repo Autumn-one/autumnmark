@@ -1,4 +1,5 @@
-import type { DocumentChatImage, DocumentChatProjectionOptions } from './documentChat'
+import type { DocumentChatSelection, DocumentChatSnapshot, DocumentChatImage, DocumentChatProjectionOptions } from './documentChat'
+import { locateSelectionInMarkdown, type EditorSelectionSnapshot } from './editorSelection'
 import type { MarkdownEdit } from './markdownEdits'
 
 const imageHeader = /data:image\/[\w.+-]+(?:;[\w-]+=[\w.%+-]+)*;base64,(?=[a-z\d+/])/gi
@@ -117,7 +118,7 @@ export function projectChatImages(source: string, namespace: string, requested?:
 export function projectChatSnapshot(source: string, options?: DocumentChatProjectionOptions) {
   if (!options) return { markdown: source }
   const { markdown, projection } = projectChatImages(source, options.namespace, options.readImages)
-  return { markdown, images: options.readImages ? projection.sources : undefined }
+  return { markdown, imageOffsets: options.includeOffsets && projection.images.length ? projection.images : undefined, images: options.readImages ? projection.sources : undefined }
 }
 
 export function chatImageProjectedOffset(images: readonly MarkdownEdit[], offset: number): number {
@@ -128,4 +129,44 @@ export function chatImageProjectedOffset(images: readonly MarkdownEdit[], offset
     delta += image.text.length - (image.end - image.start)
   }
   return offset + delta
+}
+
+export function projectChatSelection(selected: EditorSelectionSnapshot, namespace: string,
+  snapshot?: DocumentChatSnapshot, viewportStart?: number): DocumentChatSelection {
+  const { range, viewportOffset, truncated } = selected
+  const lines = { startLine: range?.startLine, endLine: range?.endLine, truncated }
+  const local = viewportOffset ?? range?.start
+  const origin = viewportStart === undefined ? range?.start : local === undefined ? undefined : local - viewportStart
+  if (snapshot && origin !== undefined && origin >= 0) {
+    const offsets = snapshot.imageOffsets ?? []
+    const limit = origin + selected.markdown.length
+    const start = chatImageProjectedOffset(offsets, origin)
+    const last = offsets.find(image => image.start < limit && image.end > limit)
+    const end = chatImageProjectedOffset(offsets, last?.end ?? limit)
+    const markdown = snapshot.markdown.slice(start, end)
+    if (markdown === selected.markdown) return { markdown, start, end, ...lines }
+    const images = offsets.filter(image => image.start < limit && image.end > origin)
+    if (images.length) {
+      const pieces = []
+      let cursor = 0
+      for (const image of images) {
+        pieces.push(selected.markdown.slice(cursor, Math.max(0, image.start - origin)), image.text)
+        cursor = image.end - origin
+      }
+      pieces.push(selected.markdown.slice(cursor))
+      if (markdown === pieces.join('')) return { markdown, start, end, ...lines }
+    }
+  }
+  const { markdown: projected, projection } = projectChatImages(selected.markdown, namespace)
+  let markdown = projected
+  if (snapshot && projection.images.length) {
+    // A partial viewport may omit earlier images, so local ordinals cannot identify the original.
+    const images = snapshot.imageOffsets ?? []
+    markdown = projected.replace(/autumnmark-image:[a-f0-9]{8}-\d+-[a-f0-9]{8}/g, ref => {
+      const matches = images.filter(image => image.text.endsWith(ref.slice(-9)))
+      return matches.length === 1 ? matches[0].text : ref
+    })
+  }
+  const match = snapshot && locateSelectionInMarkdown(snapshot.markdown, markdown)
+  return { markdown, start: match?.start, end: match?.end, ...lines }
 }

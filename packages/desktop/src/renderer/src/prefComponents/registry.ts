@@ -1,12 +1,12 @@
 import { t } from '@/i18n'
 import english from '../../../../static/locales/en.json'
-import { isMac } from '@/util'
+import { isMac, isWindows } from '@/util'
 
 export interface PreferenceDefinition {
   category: string
   label: string
   notes?: string
-  platform?: 'mac' | 'other'
+  platform?: 'mac' | 'other' | 'win'
   aliases?: string[]
   fallback?: string
   section?: 'imageFolder' | 'imageUploader'
@@ -14,6 +14,18 @@ export interface PreferenceDefinition {
 
 // IDs are persisted keys where available; auxiliary controls use stable UI IDs.
 export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
+  'integration-folders': {
+    category: 'integration', label: 'integration.folders', notes: 'integration.add', platform: 'win',
+    aliases: ['Explorer', 'context menu', '右键菜单', '右鍵選單']
+  },
+  'integration-text': {
+    category: 'integration', label: 'integration.text', notes: 'integration.tabs', platform: 'win',
+    aliases: ['Explorer', 'context menu', '右键菜单', '右鍵選單', 'txt']
+  },
+  'integration-code': {
+    category: 'integration', label: 'integration.code', notes: 'integration.tabs', platform: 'win',
+    aliases: ['Explorer', 'context menu', '右键菜单', '右鍵選單']
+  },
   aiModels: { category: 'ai', label: 'preferences.categories.ai', aliases: ['OpenAI', 'Base URL', 'API Key'] },
   themeSystemPrompt: { category: 'ai', label: 'ai.systemPrompt' },
   imageInsertAction: {
@@ -497,5 +509,8 @@ export const englishText = (path: string): string => {
   }
   return typeof value === 'string' ? value : path
 }
-export const isPreferenceAvailable = (definition: PreferenceDefinition): boolean =>
-  !definition.platform || (definition.platform === 'mac' ? isMac : !isMac)
+export const isPreferenceAvailable = ({ platform }: PreferenceDefinition): boolean => {
+  if (platform === 'win') return isWindows
+  if (platform === 'mac') return isMac
+  return platform !== 'other' || !isMac
+}

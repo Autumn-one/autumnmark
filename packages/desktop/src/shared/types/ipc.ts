@@ -113,12 +113,15 @@ export type SaveDocumentResult =
   | { status: 'disk-changed'; change?: FileChangePayload }
   | { status: 'canceled' | 'failed' }
 
+import type { IntegrationGroup, IntegrationStatus } from './systemIntegration'
 import type { StateIpcInvokeChannels, StateIpcMainEvents } from './applicationState'
 import type { SkillWindowRequest, SkillWindowResponse } from '../autumnmarkSkill'
 import type { StartupReleaseNoticePayload } from '../releaseNotice'
 
 export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::release-notice::consume-startup': { args: []; ret: StartupReleaseNoticePayload | null }
+  'mt::integration::status': { args: []; ret: IntegrationStatus }
+  'mt::integration::set': { args: [group: IntegrationGroup, enabled: boolean]; ret: IntegrationStatus }
   'mt::update-activity': { args: []; ret: UpdateActivity }
   'mt::update-ignore': { args: [version: string]; ret: 'ignored' | 'stale' | 'failed' }
   'mt::autumnmark-skill::status': { args: []; ret: 'ready' | 'conflict' | 'failed' }
@@ -315,7 +318,7 @@ export interface IpcSendChannels {
   'mt::open-file-by-window-id': [windowId: number, filePath: string, options?: unknown]
   'mt::open-directory-by-window-id': [windowId: number, dirPath: string]
   'mt::open-keybindings-config': []
-  'mt::open-setting-window': [category?: 'ai' | 'theme' | 'updates' | 'imageUploader']
+  'mt::open-setting-window': [category?: 'ai' | 'theme' | 'updates' | 'imageUploader' | 'integration']
   'mt::prepare-setting-window': []
   'mt::settings-ready': []
   'mt::theme::ready': []

@@ -1,3 +1,9 @@
+## AutumnMark 0.30.31
+
+- The AI sidebar can use the active text or table-cell selection as context. You can remove that context before sending or apply a rewrite to just the selected passage, even when the same text appears elsewhere.
+- The AI sidebar keeps its scope hint steady while you type. The bundled AutumnMark Skill (revision 8) can read the active selection, surrounding lines, and embedded media references, with a session locked to the original document for follow-up edits.
+- On Windows, enable **Open with AutumnMark** under **Preferences → System Integration** for folders, text and Markdown files, or code files. Files open in tabs, and folders are added to the sidebar alongside existing roots.
+
 ## AutumnMark 0.30.30
 
 - Added single-view language-aware code file editing: supported code files (such as Python, JavaScript/TypeScript, JSON, YAML, HTML, CSS, Shell, and more) now open directly in CodeMirror with automatic syntax highlighting and sidebar tree integration.

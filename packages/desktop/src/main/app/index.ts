@@ -25,6 +25,8 @@ import { setLanguage } from '../i18n'
 import { matchSupportedLanguage } from 'common/i18n'
 import { getNativeThemeSource, resolveThemeBackground } from './nativeTheme'
 import { consumeStartupReleaseNotice, sendLatestReleaseNotice } from '../releaseNotice'
+import { registerSystemIntegration } from '../ipc/systemIntegration'
+import { ExplorerQueue, explorerTargets, isExplorerRequest } from './explorer'
 import type Accessor from './accessor'
 import type WindowManager from './windowManager'
 import type { PreparedSessionWindow } from '@shared/types/applicationState'
@@ -46,6 +48,12 @@ class App {
   private _openFilesTimer: ReturnType<typeof setTimeout> | null
   private _windowManager: WindowManager
   private _themeListenerRegistered: boolean
+  private readonly _explorer = new ExplorerQueue(
+    target => this._accessor.sessionHost.openFromExplorer(
+      target, this._windowManager.getActiveEditorId(), () => this._createEditorWindow()
+    ),
+    error => this._accessor.sessionHost.report(error)
+  )
   private _initialArgumentsConsumed = false
   private _releaseNoticeConsumed = false
   private _hasExplicitStartupTargets = false
@@ -77,6 +85,11 @@ class App {
       const sent = additionalData as { argv?: unknown } | null | undefined
       const secondArgv = Array.isArray(sent?.argv) ? (sent.argv as string[]) : argv
       const args = parseArgs(userArguments(secondArgv, !!process.defaultApp, app.getAppPath())) as CliArgs
+      if (isExplorerRequest(args)) {
+        const targets = explorerTargets(args, workingDirectory, normalizeMarkdownPath)
+        this._explorer.enqueue(targets)
+        return
+      }
       const readOnly = args['--read-only'] === true
 
       const buf: PathInfo[] = []
@@ -186,7 +199,9 @@ class App {
 
     this._initializeLanguage()
 
-    if (!this._initialArgumentsConsumed && args._.length) {
+    const fromExplorer = !this._initialArgumentsConsumed && isExplorerRequest(args)
+    const initial = fromExplorer ? explorerTargets(args, process.cwd(), normalizeMarkdownPath) : []
+    if (!fromExplorer && !this._initialArgumentsConsumed && args._.length) {
       const readOnly = args['--read-only'] === true
       for (const pathname of args._) {
         if (pathname.startsWith('--')) {
@@ -254,7 +269,7 @@ class App {
     }
 
     const createWindow = (): void => {
-      this._startEditorWindows(_openFilesCache.splice(0), args['--new-window'] === true)
+      this._startEditorWindows(_openFilesCache.splice(0), args['--new-window'] === true, initial)
     }
 
     if (isLinux) {
@@ -304,12 +319,13 @@ class App {
     }
   }
 
-  private _startEditorWindows(paths: PathInfo[], forceNewWindow = false): void {
-    if (!this._releaseNoticeConsumed && paths.length > 0) {
+  private _startEditorWindows(paths: PathInfo[], forceNewWindow = false, initial: PathInfo[] = []): void {
+    if (!this._releaseNoticeConsumed && (paths.length > 0 || initial.length > 0)) {
       this._hasExplicitStartupTargets = true
     }
     const host = this._accessor.sessionHost
-    void host.start(paths, prepared => this._createEditorWindow(null, [], [], {}, {}, prepared), forceNewWindow)
+    void host.start(paths, prepared => this._createEditorWindow(null, [], [], {}, {}, prepared), forceNewWindow, initial.length > 0)
+      .then(() => this._explorer.start(initial))
       .catch(error => host.report(error))
   }
 
@@ -520,6 +536,7 @@ class App {
   private _listenForIpcMain(): void {
     registerKeyboardListeners()
     registerSpellcheckerListeners()
+    registerSystemIntegration(this._windowManager)
 
     ipcMain.on('mt::get-current-language', (event) => {
       const { language } = this._accessor.preferences.getAll()
@@ -692,7 +709,8 @@ class App {
       if (owner?.isFocused()) this._prepareSettingsWindow(owner)
     })
     ipcMain.on('mt::open-setting-window', (_event, category?: string) => {
-      if (category === 'updates') this._openSettingsWindow('general', 'automaticUpdates')
+      if (category === 'integration' && isWindows) this._openSettingsWindow('integration')
+      else if (category === 'updates') this._openSettingsWindow('general', 'automaticUpdates')
       else if (category === 'imageUploader') this._openSettingsWindow('images', 'imageUploader')
       else this._openSettingsWindow(category === 'ai' || category === 'theme' ? category : undefined)
     })

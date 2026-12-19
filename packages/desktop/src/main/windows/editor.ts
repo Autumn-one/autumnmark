@@ -295,7 +295,7 @@ class EditorWindow extends BaseWindow {
   addFolder(pathname: string, replace = false): void {
     if (!pathname || this.lifecycle === WindowLifecycle.QUITTED) return
     const host = this._accessor.sessionHost
-    void host.changeFolder(this, pathname, replace)
+    void host.changeFolder(this, pathname, replace ? 'replace' : 'add')
       .catch(error => host.report(error, this.sessionStateId))
   }
 

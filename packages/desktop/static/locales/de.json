@@ -1,4 +1,17 @@
 {
+  "integration": {
+    "open": "Mit AutumnMark öffnen",
+    "folders": "Ordner und Ordnerhintergrund",
+    "text": "Text- und Markdown-Dateien",
+    "code": "Quellcodedateien",
+    "add": "Fügt den Ordner zur Seitenleiste hinzu und behält vorhandene Ordner bei.",
+    "tabs": "Öffnet einen Tab in einem vorhandenen Fenster.",
+    "hint": "Wählen Sie, wo der Befehl im Explorer erscheint. Unter Windows 11 finden Sie ihn unter „Weitere Optionen anzeigen“.",
+    "packaged": "Nur in der gepackten Anwendung verfügbar.",
+    "stale": "Einträge fehlen oder Pfad bzw. Sprache weichen ab. Erneut anwenden, um den aktuellen Pfad und die Sprache zu verwenden.",
+    "repair": "Erneut anwenden",
+    "error": "Das Kontextmenü konnte nicht gelesen oder aktualisiert werden."
+  },
   "largeFile": {
     "saving": "Dokument wird gespeichert…",
     "refreshing": "Editor wird aktualisiert…",
@@ -715,6 +728,7 @@
       "placeholder": "In Einstellungen suchen..."
     },
     "categories": {
+      "integration": "Systemintegration",
       "ai": "KI-Modelle",
       "video": "Video",
       "general": "Allgemein",
@@ -1406,6 +1420,10 @@
     }
   },
   "documentChat": {
+    "selectionLabel": "Auswahl",
+    "selectionLines": "Zeilen {lines}",
+    "selectionChars": "{count} Zeichen",
+    "selectionRemove": "Auswahl aus Nachricht entfernen",
     "undoChanges": "Änderungen rückgängig machen",
     "changesReverted": "Änderungen rückgängig gemacht",
     "turnActions": "Aktionen für diesen Beitrag",

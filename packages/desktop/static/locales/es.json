@@ -1,4 +1,17 @@
 {
+  "integration": {
+    "open": "Abrir con AutumnMark",
+    "folders": "Carpetas y fondo de carpeta",
+    "text": "Archivos de texto y Markdown",
+    "code": "Archivos de código",
+    "add": "Añade la carpeta a la barra lateral sin reemplazar las existentes.",
+    "tabs": "Abre una pestaña en una ventana existente.",
+    "hint": "Elige dónde aparece este comando en el Explorador de archivos. En Windows 11, busca «Mostrar más opciones».",
+    "packaged": "Solo disponible en la aplicación empaquetada.",
+    "stale": "Faltan entradas o la ruta o el idioma han cambiado. Vuelve a aplicar para usar la ruta y el idioma actuales.",
+    "repair": "Volver a aplicar",
+    "error": "No se pudo leer o actualizar el menú contextual."
+  },
   "largeFile": {
     "saving": "Guardando el documento…",
     "refreshing": "Actualizando el editor…",
@@ -715,6 +728,7 @@
       "placeholder": "Buscar preferencias..."
     },
     "categories": {
+      "integration": "Integración del sistema",
       "ai": "Modelos de IA",
       "video": "Vídeo",
       "general": "General",
@@ -1406,6 +1420,10 @@
     }
   },
   "documentChat": {
+    "selectionLabel": "Selección",
+    "selectionLines": "Líneas {lines}",
+    "selectionChars": "{count} caracteres",
+    "selectionRemove": "Quitar selección del mensaje",
     "undoChanges": "Deshacer cambios",
     "changesReverted": "Cambios revertidos",
     "turnActions": "Acciones de este turno",

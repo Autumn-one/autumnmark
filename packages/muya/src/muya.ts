@@ -20,6 +20,7 @@ import { getHeadingFoldState, revealBlock, setHeadingFoldState } from './block/f
 import { canConvertGithubAlert, convertGithubAlert } from './block/githubAlerts';
 import { canMakeHeadingFromSelection, makeHeadingFromSelection } from './block/headingSelection';
 import { ScrollPage } from './block/scrollPage';
+import { selectedMarkdown } from './clipboard/copyData';
 import emptyStates from './config/emptyStates';
 import {
     CLASS_NAMES,
@@ -926,6 +927,10 @@ export class Muya {
      */
     getSelectedText(): string {
         return this.editor.selection.getSelectedText();
+    }
+
+    getSelectedMarkdown(): string {
+        return selectedMarkdown(this.editor.clipboard);
     }
 
     hasFocus() {

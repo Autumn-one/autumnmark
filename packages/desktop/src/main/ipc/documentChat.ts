@@ -7,6 +7,7 @@ import {
   type DocumentChat, type DocumentChatEffects, type DocumentChatHistoryEntry, type DocumentChatImage, type DocumentChatRequest,
   type DocumentChatTarget, type DocumentChatTurn
 } from '@shared/documentChat'
+import { maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
 import { themeBases } from '@shared/localTheme'
 import { themeCssIssue } from '@shared/themeCss'
 import type Accessor from '../app/accessor'
@@ -176,6 +177,20 @@ export function registerDocumentChat(app: Accessor, savedSettings: (id: string) 
       typeof document.pathname !== 'string' || typeof document.id !== 'string' || typeof document.filename !== 'string')) {
       throw new Error('invalidRequest')
     }
+    const { selection } = request
+    if (selection !== undefined) {
+      if (!selection || typeof selection.markdown !== 'string' || !selection.markdown.trim() ||
+          selection.markdown.length > maxDocumentChatMarkdownBytes ||
+          (selection.truncated !== undefined && typeof selection.truncated !== 'boolean')) throw new Error('invalidRequest')
+      const { start, end, startLine, endLine } = selection
+      if ((start !== undefined || end !== undefined) &&
+        (start === undefined || end === undefined || !Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
+          start < 0 || start >= end || !document || end > document.markdown.length ||
+          document.markdown.slice(start, end) !== selection.markdown)) throw new Error('invalidRequest')
+      if ((startLine !== undefined || endLine !== undefined) &&
+        (startLine === undefined || endLine === undefined || !Number.isSafeInteger(startLine) ||
+          !Number.isSafeInteger(endLine) || startLine < 1 || startLine > endLine)) throw new Error('invalidRequest')
+    }
     if (theme !== undefined && (!theme || typeof theme.sourceId !== 'string' || theme.sourceId.length > 120 ||
       !themeBases.includes(theme.base) || typeof theme.css !== 'string' || !!themeCssIssue(theme.css) ||
       typeof theme.baseCss !== 'string' || theme.baseCss.length > 100_000)) {
@@ -184,6 +199,10 @@ export function registerDocumentChat(app: Accessor, savedSettings: (id: string) 
     if (inFlight.has(chatId)) throw new Error('chatBusy')
     const prompt = request.prompt.trim()
     const turn: DocumentChatTurn = { id: randomUUID(), prompt, profileId }
+    if (selection) {
+      const { markdown, startLine, endLine, truncated } = selection
+      turn.selection = { preview: markdown.replace(/\s+/g, ' ').trim().slice(0, 120), charCount: markdown.length, startLine, endLine, truncated }
+    }
     const controller = new AbortController()
     inFlight.set(chatId, { senderId: event.sender.id, controller })
     try {
@@ -223,7 +242,7 @@ export function registerDocumentChat(app: Accessor, savedSettings: (id: string) 
         let target = base.target
         if (documentTarget) {
           if (bound && sameDocumentTarget(bound, documentTarget)) target = documentTarget
-          else if (!bound && (sawDocument || answer.proposal)) target = documentTarget
+          else if (!bound && (sawDocument || answer.proposal || (selection && answer.reply))) target = documentTarget
         }
         return { ...base, target, turns: base.turns.map(item => item.id === turn.id ? completed : item) }
       })

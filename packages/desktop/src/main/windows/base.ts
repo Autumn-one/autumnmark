@@ -26,6 +26,7 @@ export type WindowLifecycleValue = (typeof WindowLifecycle)[keyof typeof WindowL
 
 export interface BaseWindowEvents {
   'window-ready': []
+  'renderer-initialized': []
   'window-focus': []
   'window-blur': []
   'window-close': []

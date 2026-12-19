@@ -1,7 +1,17 @@
 import type { LocalTheme } from './localTheme'
-import type { SkillMediaKind, SkillTextEdit } from './skillMedia'
+import type { SkillMediaItem, SkillMediaKind, SkillTextEdit } from './skillMedia'
 
 export const maxSkillMarkdownLength = 1_000_000
+
+export interface SkillSelection {
+  markdown: string
+  startLine?: number
+  endLine?: number
+  startOffset?: number
+  endOffset?: number
+  truncated?: boolean
+  media?: SkillMediaItem[]
+}
 
 export interface SkillDocument {
   id: string
@@ -58,6 +68,7 @@ export interface SkillExtractedMediaSource {
 export type SkillWindowRequest =
   | { action: 'documents' }
   | { action: 'read-document'; id: string }
+  | { action: 'read-selection'; id: string; contextLines?: number }
   | { action: 'edit-document'; id: string; revision: string; markdown?: string; edits?: SkillTextEdit[] }
   | { action: 'extract-document-media'; id: string; ref: string }
   | { action: 'theme-info' }

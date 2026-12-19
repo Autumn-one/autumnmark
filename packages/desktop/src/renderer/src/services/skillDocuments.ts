@@ -1,5 +1,6 @@
 import { nextTick } from 'vue'
 import { maxSkillMarkdownLength, type SkillDocument, type SkillExtractedMediaSource } from '@shared/autumnmarkSkill'
+import { buildSkillSelection, skillSelectionResponse } from '@shared/skillSelection'
 import { isDrawingPath } from '@shared/drawing'
 import type { EditMarkdown } from '@shared/markdownEdits'
 import { textChanges } from '@shared/reversibleText'
@@ -37,7 +38,7 @@ export function serveSkillDocuments(
       if ('base' in request.query) return builtinThemeCss(request.query.base)
       return measureTheme(document, request.query.probe)
     }
-    if (request.action !== 'read-document' && request.action !== 'edit-document' && request.action !== 'extract-document-media') {
+    if (request.action !== 'read-selection' && request.action !== 'read-document' && request.action !== 'edit-document' && request.action !== 'extract-document-media') {
       throw new Error('invalid-request')
     }
     const tab = documents().find(document => document.id === request.id)
@@ -55,10 +56,15 @@ export function serveSkillDocuments(
       const extracted: SkillExtractedMediaSource = { ref: span.ref, kind: span.kind, mime: span.mime, source }
       return extracted
     }
-    if (projection.markdown.length > maxSkillMarkdownLength) throw new Error('document-too-large')
+    if (request.action !== 'read-selection' && projection.markdown.length > maxSkillMarkdownLength) throw new Error('document-too-large')
     const revision = await skillRevision(before)
-    if (request.action === 'read-document') {
+    if (request.action === 'read-document' || request.action === 'read-selection') {
+      const selection = buildSkillSelection(tab.id, before, projection, editor.activeSelection)
+      if (request.action === 'read-selection') {
+        return skillSelectionResponse(projection.markdown, revision, selection, request.contextLines)
+      }
       return {
+        selection,
         markdown: projection.markdown,
         revision,
         ...(projection.media.length ? { media: projection.media } : {})

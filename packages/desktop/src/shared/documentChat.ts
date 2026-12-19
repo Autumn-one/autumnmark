@@ -30,6 +30,7 @@ export interface DocumentChatSection {
 export interface DocumentChatExcerpt {
   markdown: string
   section: DocumentChatSection
+  viewportStart?: number
   isCurrent(): boolean
 }
 
@@ -40,17 +41,19 @@ export interface DocumentChatImage {
 
 export interface DocumentChatProjectionOptions {
   namespace: string
+  includeOffsets?: boolean
   readImages?: readonly string[]
 }
 
 export interface DocumentChatSnapshot {
   markdown: string
   images?: DocumentChatImage[]
+  imageOffsets?: MarkdownEdit[]
 }
 
 export interface DocumentChatEditor {
   read(id: string, maxBytes: number, options?: DocumentChatProjectionOptions): Promise<DocumentChatSnapshot | null | undefined>
-  viewport(id: string, maxBytes: number, imageNamespace: string): DocumentChatExcerpt | undefined
+  viewport(id: string, maxBytes: number, imageNamespace: string, anchorOffset?: number): DocumentChatExcerpt | undefined
   edit(id: string, before: string, after: string, section?: DocumentChatSection, isCurrent?: () => boolean): Promise<DocumentChatSection | undefined>
 }
 
@@ -106,7 +109,25 @@ export interface DocumentChatEffects {
   theme?: DocumentChatThemeEffect | null
 }
 
+export interface DocumentChatSelection {
+  markdown: string
+  start?: number
+  end?: number
+  startLine?: number
+  endLine?: number
+  truncated?: boolean
+}
+
+export interface DocumentChatTurnSelection {
+  preview: string
+  charCount: number
+  startLine?: number
+  endLine?: number
+  truncated?: boolean
+}
+
 export interface DocumentChatTurn {
+  selection?: DocumentChatTurnSelection
   id: string
   prompt: string
   markdownAppliedAt?: number
@@ -143,6 +164,7 @@ export interface DocumentChatRequest {
   chatId: string
   profileId: string
   prompt: string
+  selection?: DocumentChatSelection
   document?: DocumentChatDocument
   previewDocumentId?: string
   imageNamespace?: string

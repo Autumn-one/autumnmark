@@ -1039,13 +1039,31 @@ const selectionKey = (cm: CodeMirror.Editor): string =>
     .join(',')
 
 const updateSelectionWordCount = (cm: CodeMirror.Editor) => {
-  if (props.bufferedSelection?.()?.local) return
+  const buffered = props.bufferedSelection?.()
+  if (buffered?.local) return
   const key = selectionKey(cm)
-  if (key === lastSelectionKey && editorStore.selectionWordCount != null) return
+  if (key === lastSelectionKey && editorStore.selectionWordCount != null && editorStore.activeSelection?.mode === 'source') return
   lastSelectionKey = key
 
   const selectedText = cm.getSelection()
   const hasSelection = selectedText.trim().length > 0
+  if (!buffered && cm.hasFocus() && !applyingDiskText && !codeFile.value && tabId.value && currentTab.value?.id === tabId.value) {
+    if (!hasSelection) editorStore.SET_ACTIVE_SELECTION(null)
+    else {
+      const from = cm.getCursor('from')
+      const to = cm.getCursor('to')
+      const single = cm.listSelections().length === 1
+      const start = cm.indexFromPos(from)
+      const partial = viewportRevision() !== undefined
+      editorStore.SET_ACTIVE_SELECTION({
+        documentId: tabId.value, mode: 'source', markdown: selectedText,
+        viewportOffset: single && partial ? start : undefined,
+        range: single && !partial ? {
+          start, end: cm.indexFromPos(to), startLine: from.line + 1, endLine: to.line + (to.ch ? 1 : 0)
+        } : undefined
+      })
+    }
+  }
   if (!hasSelection && editorStore.selectionWordCount == null) return
 
   editorStore.SET_SELECTION_WORD_COUNT(hasSelection && tabId.value ? documentVideos(tabId.value).wordCount(selectedText) : null)
@@ -1355,7 +1373,10 @@ const listenChange = (cm: CodeMirror.Editor) => {
     if (!view || applyingDiskText || currentTab.value?.id !== view.documentId || !cm.hasFocus()) return
     emit('largeFileSelection', view.revision, cm.indexFromPos(cm.getCursor('anchor')), cm.indexFromPos(cm.getCursor('head')))
   }
-  cm.on('focus', rememberSelection)
+  cm.on('focus', () => {
+    rememberSelection()
+    updateSelectionWordCount(cm)
+  })
   cm.on('blur', () => sourceQuickInsert?.blur())
   cm.on('cursorActivity', (instance: CodeMirror.Editor) => {
     sourceQuickInsert?.cursorActivity()

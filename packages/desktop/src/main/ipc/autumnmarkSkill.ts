@@ -201,7 +201,7 @@ export function registerAutumnMarkSkill(accessor: Accessor, appliedTheme: SkillA
       const theme = studio ? themeInfo(await fromWindow<SkillTheme>(studio, { action: 'theme-info' })) : activeTheme
       return { documents, theme, activeTheme, activeEditorId: activeEditor()?.id ?? null, editorFocusedAt, focusedAt }
     }
-    if (action === 'read-document' || action === 'edit-document' || action === 'extract-document-media') {
+    if (action === 'read-document' || action === 'read-selection' || action === 'edit-document' || action === 'extract-document-media') {
       const { session } = request
       if (session !== undefined && (typeof session !== 'string' || !sessionPattern.test(session))) {
         throw new Error('invalid-request')
@@ -218,8 +218,13 @@ export function registerAutumnMarkSkill(accessor: Accessor, appliedTheme: SkillA
       const target = documents.find(document => document.windowId === targetWindowId && document.id === targetId)
       const entry = windows(WindowType.EDITOR).find(window => window.id === targetWindowId)
       if (!entry || !target?.editable) throw new Error('document-unavailable')
-      if (action === 'read-document') {
-        const content = await fromWindow<Record<string, unknown>>(entry, { action, id: target.id })
+      if (action === 'read-document' || action === 'read-selection') {
+        const { contextLines } = request
+        if (action === 'read-selection' && contextLines !== undefined && (typeof contextLines !== 'number' ||
+          !Number.isSafeInteger(contextLines) || contextLines < 0 || contextLines > 50)) throw new Error('invalid-request')
+        const content = await fromWindow<Record<string, unknown>>(entry, action === 'read-selection'
+          ? { action, id: target.id, contextLines: typeof contextLines === 'number' ? contextLines : 3 }
+          : { action, id: target.id })
         const activeSession = session ?? rememberDocumentSession(entry.id, target.id)
         return { ...content, document: target, session: activeSession }
       }

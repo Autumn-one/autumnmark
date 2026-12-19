@@ -1,4 +1,17 @@
 {
+  "integration": {
+    "open": "AutumnMark で開く",
+    "folders": "フォルダーとその背景",
+    "text": "テキストと Markdown ファイル",
+    "code": "コードファイル",
+    "add": "既存のフォルダーを残したままサイドバーに追加します。",
+    "tabs": "既存のウィンドウのタブで開きます。",
+    "hint": "エクスプローラーの右クリックメニューでこのコマンドを表示する場所を選択します。Windows 11 では「その他のオプションを確認」にあります。",
+    "packaged": "パッケージ版でのみ設定できます。",
+    "stale": "一部の項目がないか、パスまたは言語が異なります。再適用すると現在のパスと言語が使われます。",
+    "repair": "再適用",
+    "error": "メニューの読み取りまたは更新に失敗しました。"
+  },
   "largeFile": {
     "saving": "文書を保存中…",
     "refreshing": "エディターを更新中…",
@@ -715,6 +728,7 @@
       "placeholder": "設定の検索..."
     },
     "categories": {
+      "integration": "システム統合",
       "ai": "AI モデル",
       "video": "動画",
       "general": "一般",
@@ -1406,6 +1420,10 @@
     }
   },
   "documentChat": {
+    "selectionLabel": "選択範囲",
+    "selectionLines": "{lines} 行目",
+    "selectionChars": "{count} 文字",
+    "selectionRemove": "メッセージから選択範囲を削除",
     "undoChanges": "変更を取り消す",
     "changesReverted": "変更を取り消しました",
     "turnActions": "このやり取りの操作",

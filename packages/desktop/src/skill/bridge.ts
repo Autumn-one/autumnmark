@@ -321,12 +321,20 @@ async function run([action, ...args]: string[]): Promise<Record<string, unknown>
     })
   }
 
-  const { session: readSession, rest: sessionRest } = action === 'read-document' || action === 'extract-document-media'
+  const readingDocument = action === 'read-document' || action === 'read-selection'
+  const { session: readSession, rest: sessionRest } = readingDocument || action === 'extract-document-media'
     ? extractSessionArg(args)
     : { session: undefined, rest: args }
+  const { value: lines, rest: selectionArgs } = action === 'read-selection'
+    ? extractOption(sessionRest, '--context-lines')
+    : { value: undefined, rest: sessionRest }
+  if (action === 'read-selection' && (selectionArgs.length > 1 || (lines !== undefined && (!/^\d+$/.test(lines) || Number(lines) > 50)))) {
+    throw new Error('invalid-request')
+  }
+  const contextLines = lines === undefined ? undefined : Number(lines)
   const { value: outPath, rest: documentArgs } = action === 'extract-document-media'
     ? extractOption(sessionRest, '--out')
-    : { value: undefined, rest: sessionRest }
+    : { value: undefined, rest: selectionArgs }
 
   const scopedMeasurement = action === 'measure-theme' && args[0] === '--target'
   const measureTarget = scopedMeasurement ? args[1] : undefined
@@ -407,7 +415,7 @@ async function run([action, ...args]: string[]): Promise<Record<string, unknown>
     }, outPath)
   }
 
-  if (action === 'read-document' && readSession) {
+  if (readingDocument && readSession) {
     const entry = instances.find(({ instance }) => instance.instance === readSession.instanceId)
     if (!entry) throw new Error('document-target-changed')
     let id: string | undefined
@@ -419,7 +427,7 @@ async function run([action, ...args]: string[]): Promise<Record<string, unknown>
       windowId = match.document.windowId
     }
     const result = await request(entry.instance, {
-      action, id, windowId, confirmed: true, session: readSession.sessionId
+      action, id, windowId, confirmed: true, session: readSession.sessionId, contextLines
     })
     const doc = result.document as RawDocument | undefined
     if (!doc) throw new Error('skill-app-update-required')
@@ -433,9 +441,9 @@ async function run([action, ...args]: string[]): Promise<Record<string, unknown>
     }
   }
 
-  if (action === 'read-document' || action === 'edit-document') {
+  if (readingDocument || action === 'edit-document') {
     const editSession = action === 'edit-document' && input?.session !== undefined ? parseSession(input.session) : undefined
-    const requested = action === 'read-document'
+    const requested = readingDocument
       ? selected
       : (typeof input?.confirmed === 'string' && input.confirmed === input.target ? input.confirmed : undefined)
     if (!requested) {
@@ -445,7 +453,7 @@ async function run([action, ...args]: string[]): Promise<Record<string, unknown>
         return { status: 'theme-sample-open', theme: { ...theme, target } }
       }
     }
-    const useEditor = action === 'read-document' && requested === '--editor'
+    const useEditor = readingDocument && requested === '--editor'
     const selection = useEditor ? selectCurrentDocument(instances) : selectDocument(listDocuments(instances), requested)
     if ('status' in selection) return selection
     const { instance, document: { id, windowId }, target } = selection
@@ -458,12 +466,13 @@ async function run([action, ...args]: string[]): Promise<Record<string, unknown>
       windowId,
       confirmed: !!confirmed,
       session: editSession?.sessionId,
+      contextLines,
       revision: input?.revision,
       markdown: input?.markdown,
       edits: input?.edits
     })
     const { document: _doc, session: rawSession, ...payload } = result
-    const session = action === 'read-document' && typeof rawSession === 'string'
+    const session = readingDocument && typeof rawSession === 'string'
       ? instance.instance + '/' + rawSession
       : undefined
     return { ...payload, ...publicDocument(selection), ...(confirmed ? { confirmed } : {}), ...(session ? { session } : {}) }

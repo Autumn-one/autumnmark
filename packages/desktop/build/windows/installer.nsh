@@ -252,6 +252,34 @@
   System::Call 'shell32::SHChangeNotify(i, i, i, i) v (0x08000000, 0, 0, 0)'
 !macroend
 
+!macro autumnmarkRemoveMenu PARENT ARGS
+  ReadRegStr $R2 HKCU "Software\Classes\${PARENT}\shell\AutumnMark\command" ""
+  ${if} $R2 == '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" ${ARGS}'
+    DeleteRegKey HKCU "Software\Classes\${PARENT}\shell\AutumnMark"
+  ${endIf}
+!macroend
+
+!macro autumnmarkRemoveExplorerMenus
+  Push $R0
+  Push $R1
+  Push $R2
+  !insertmacro autumnmarkRemoveMenu "Directory" '--add-folder "%1"'
+  !insertmacro autumnmarkRemoveMenu "Directory\Background" '--add-folder "%V\."'
+  StrCpy $R0 0
+  ${do}
+    EnumRegKey $R1 HKCU "Software\Classes\SystemFileAssociations" $R0
+    ${if} $R1 == ""
+      ${exitDo}
+    ${endIf}
+    !insertmacro autumnmarkRemoveMenu "SystemFileAssociations\$R1" '--reuse-window "%1"'
+    IntOp $R0 $R0 + 1
+  ${loop}
+  Pop $R2
+  Pop $R1
+  Pop $R0
+  System::Call 'shell32::SHChangeNotify(i, i, i, i) v (0x08000000, 0, 0, 0)'
+!macroend
+
 !macro customUnInstall
   ; Keep the association and profile intact when an update invokes this uninstaller.
   ${ifNot} ${isUpdated}
@@ -263,6 +291,7 @@
     !insertmacro autumnmarkUnassociateExtension ".mdtext"
     !insertmacro autumnmarkUnassociateExtension ".mdx"
     DeleteRegKey SHELL_CONTEXT "Software\Classes\${AUTUMNMARK_PROGID}"
+    !insertmacro autumnmarkRemoveExplorerMenus
 
     MessageBox MB_YESNO "Do you want to delete user settings?" /SD IDNO IDNO SkipRemoval
       SetShellVarContext current

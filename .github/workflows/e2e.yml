@@ -135,7 +135,7 @@ jobs:
             if [[ "$GITHUB_REF_NAME" == fix/macos-tabs-* ]]; then
               echo "specs=macos-titlebar.spec.ts update-progress.spec.ts" >> "$GITHUB_OUTPUT"
             else
-              echo "specs=update-progress.spec.ts large-file-tabs.spec.ts macos-titlebar.spec.ts export-dialog.spec.ts code-mode.spec.ts python-source.spec.ts toolbar-customization.spec.ts top-format-toolbar.spec.ts embedded-images.spec.ts open-containing-folder-6073.spec.ts" >> "$GITHUB_OUTPUT"
+              echo "specs=update-progress.spec.ts large-file-tabs.spec.ts macos-titlebar.spec.ts export-dialog.spec.ts code-mode.spec.ts python-source.spec.ts toolbar-customization.spec.ts top-format-toolbar.spec.ts embedded-images.spec.ts open-containing-folder-6073.spec.ts autumnmark-skill.spec.ts document-chat.spec.ts release-notice.spec.ts" >> "$GITHUB_OUTPUT"
             fi
             echo "shards=[1]" >> "$GITHUB_OUTPUT"
             echo "shard-total=1" >> "$GITHUB_OUTPUT"

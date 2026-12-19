@@ -1,4 +1,17 @@
 {
+  "integration": {
+    "open": "Open with AutumnMark",
+    "folders": "Folders and folder backgrounds",
+    "text": "Text and Markdown files",
+    "code": "Code files",
+    "add": "Add the folder to the sidebar without replacing existing folders.",
+    "tabs": "Open a tab in an existing window.",
+    "hint": "Choose where this command appears in File Explorer. On Windows 11, look under “Show more options”.",
+    "packaged": "These menus are available only in packaged builds.",
+    "stale": "Some entries are missing or use a different application path or language. Reapply to use this copy of AutumnMark.",
+    "repair": "Reapply",
+    "error": "Could not read or update the context menu."
+  },
   "largeFile": {
     "saving": "Saving document…",
     "refreshing": "Updating the editor…",
@@ -92,6 +105,10 @@
     "viewConversation": "View conversation"
   },
   "documentChat": {
+    "selectionLabel": "Selection",
+    "selectionLines": "Lines {lines}",
+    "selectionChars": "{count} characters",
+    "selectionRemove": "Remove selection from message",
     "undoChanges": "Undo changes",
     "changesReverted": "Changes reverted",
     "turnActions": "Turn actions",
@@ -816,6 +833,7 @@
       "placeholder": "Search preferences..."
     },
     "categories": {
+      "integration": "System integration",
       "ai": "AI models",
       "video": "Video",
       "general": "General",

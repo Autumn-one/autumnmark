@@ -1,4 +1,17 @@
 {
+  "integration": {
+    "open": "使用 AutumnMark 打开",
+    "folders": "文件夹及文件夹空白处",
+    "text": "文本和 Markdown 文件",
+    "code": "代码文件",
+    "add": "将文件夹添加到侧边栏，保留已有文件夹。",
+    "tabs": "在已有窗口中打开标签页。",
+    "hint": "选择此命令在资源管理器右键菜单中的显示位置。Windows 11 下可在“显示更多选项”中找到它。",
+    "packaged": "仅打包版支持设置右键菜单。",
+    "stale": "部分菜单项缺失，或应用路径、语言已变化。重新应用将使用当前版本的路径和语言。",
+    "repair": "重新应用",
+    "error": "无法读取或更新右键菜单。"
+  },
   "largeFile": {
     "saving": "正在保存文档…",
     "refreshing": "正在更新编辑区…",
@@ -92,6 +105,10 @@
     "viewConversation": "查看原对话"
   },
   "documentChat": {
+    "selectionLabel": "已引用选区",
+    "selectionLines": "第 {lines} 行",
+    "selectionChars": "{count} 字",
+    "selectionRemove": "从消息中移除选区",
     "undoChanges": "撤回修改",
     "changesReverted": "修改已撤回",
     "turnActions": "本轮对话操作",
@@ -816,6 +833,7 @@
       "placeholder": "搜索偏好设置…"
     },
     "categories": {
+      "integration": "系统集成",
       "ai": "AI 模型",
       "video": "视频",
       "general": "通用",
