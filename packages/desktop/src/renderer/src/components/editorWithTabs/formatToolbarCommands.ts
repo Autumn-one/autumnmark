@@ -19,6 +19,7 @@ type BlockType = typeof toolbarBlockTypes[number][0]
 type InlineFormat = 'strong' | 'em' | 'del' | 'link'
 
 export type ToolbarAction =
+  | { kind: 'image' }
   | { kind: 'footnote' }
   | { kind: 'table'; rows: number; columns: number }
   | { kind: 'block'; type: BlockType }
@@ -30,6 +31,7 @@ export interface ToolbarState {
   blockTypes: readonly BlockType[]
   formats: readonly string[]
   inline: boolean
+  image: boolean
   link: boolean
   footnote: boolean
   table: boolean
@@ -85,6 +87,7 @@ function readToolbarContext(muya: Muya) {
     inline: canFormatInline,
     table: isSelectionInSameBlock && !!anchorBlock.getAnchor(),
     footnote: inline && isSelectionInSameBlock && !anchorBlock.closestBlock('footnote'),
+    image: inline && isSelectionInSameBlock,
     link: canFormatInline && isSelectionInSameBlock,
     styles: isCollapsed ? inlineBlock?.styles ?? null : inline ? muya.getInlineStyleSelection() : null
   }
@@ -113,6 +116,11 @@ export function applyToolbarAction(muya: Muya, action: ToolbarAction, documentTe
   const target = readToolbarContext(muya)
   if (!target) return
   const { selection, inlineBlock, state } = target
+
+  if (action.kind === 'image') {
+    if (state.image) muya.format('image')
+    return
+  }
 
   if (action.kind === 'footnote') {
     if (state.footnote) muya.insertFootnote(footnoteId(documentText()))

@@ -120,6 +120,10 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "category": "editor",
     "label": "preferences.editor.layout.title"
   },
+  "topFormatToolbarItems": {
+    "category": "editor",
+    "label": "preferences.editor.layout.formatToolbar.customize"
+  },
   "showTopFormatToolbar": {
     "category": "editor",
     "label": "preferences.editor.layout.topFormatToolbar",

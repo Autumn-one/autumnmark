@@ -26,8 +26,8 @@
             :markdown="markdown"
             :cursor="cursor"
             :muya-index-cursor="muyaIndexCursor"
-            :source-code="sourceCode && !currentFile?.readOnly"
-            :split-source-position="editorLayout === 'split' ? splitSourcePosition : undefined"
+            :source-code="sourceCode"
+            :split-source-position="editorLayout === 'split' && !isPythonPath(currentFile?.pathname) ? splitSourcePosition : undefined"
             :show-tab-bar="showTabBar"
             :text-direction="textDirection"
             :platform="platform"
@@ -127,6 +127,7 @@ import { appliedThemeRevisionInput } from '@shared/autumnmarkSkill'
 import { videoMime } from '@shared/embeddedImage'
 import type { LocalTheme } from '@shared/localTheme'
 import { encodeInlineDrawing, findEmbeddedDrawings, imageToMarkdown, inlineDrawingToMarkdown, isImageFile, type IDrawingInsertion, type IUpdateEmbeddedDrawingParams, type TDrawingInsertTrace } from '@muyajs/core'
+import { isPythonPath, usesSourceView } from '@shared/sourceView'
 import { drawingDestination, isDrawingPath } from '@/util/drawingPaths'
 import notice from '@/services/notification'
 import { blankDrawing } from '@shared/drawing'
@@ -168,8 +169,9 @@ const preferredHistoryType = ref<'document' | 'theme' | null>(null)
 
 const { windowActive, platform, init } = storeToRefs(mainStore)
 const { showTabBar } = storeToRefs(layoutStore)
-const { isSourceMode: sourceCode, editorLayout, splitSourcePosition, theme, customCss, textDirection, zoom } = storeToRefs(preferencesStore)
+const { editorLayout, splitSourcePosition, theme, customCss, textDirection, zoom } = storeToRefs(preferencesStore)
 const { currentFile } = storeToRefs(editorStore)
+const sourceCode = computed(() => usesSourceView(currentFile.value, preferencesStore.isSourceMode))
 const lastNote = ref('')
 const currentDrawing = computed(() => !!currentFile.value && isDrawingPath(currentFile.value.pathname || currentFile.value.filename))
 function noteForDrawing(id: string) {

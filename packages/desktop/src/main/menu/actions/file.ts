@@ -16,7 +16,8 @@ import { isDirectory, isDirectory2, isFile } from 'common/filesystem'
 import {
   MARKDOWN_EXTENSIONS,
   isDangerousExecutableFile,
-  isMarkdownFile
+  isMarkdownFile,
+  isPythonFile
 } from 'common/filesystem/paths'
 import { checkUpdates, userSetting } from './marktext'
 import { COMMANDS } from '../../commands'
@@ -392,7 +393,7 @@ ipcMain.on('mt::window::drop', async(e, fileList: string[]) => {
   for (const file of fileList) {
     if (isDirectory2(file)) {
       ipcMain.emit('app-add-directory-by-id', win.id, file)
-    } else if (isMarkdownFile(file)) {
+    } else if (isMarkdownFile(file) || isPythonFile(file)) {
       openFileOrFolder(win, file)
     } else if (!pandocFile && PANDOC_EXTENSIONS.some(ext => file.endsWith(ext))) {
       pandocFile = file
@@ -579,9 +580,10 @@ export const openFile = async(win: BrowserWindow | null): Promise<void> => {
     properties: ['openFile', 'multiSelections'],
     filters: [
       {
-        name: 'Markdown document',
-        extensions: [...MARKDOWN_EXTENSIONS, 'excalidraw']
-      }
+        name: 'Markdown, Excalidraw, Python',
+        extensions: [...MARKDOWN_EXTENSIONS, 'excalidraw', 'py']
+      },
+      { name: 'Python', extensions: ['py'] }
     ]
   })
 

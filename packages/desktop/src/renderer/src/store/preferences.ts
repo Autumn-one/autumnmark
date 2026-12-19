@@ -1,5 +1,6 @@
 import { imageInsertStorage, type UserPreferences } from '@shared/types/preferences'
 import type { LocalTheme } from '@shared/localTheme'
+import { defaultToolbarItems } from '@shared/preferences/toolbar'
 import { defineStore } from 'pinia'
 import { pineInkTheme, violetDiaryTheme } from 'common/theme'
 import { getCurrentLanguage, setLanguage } from '../i18n'
@@ -43,6 +44,7 @@ export interface PreferencesState {
 
   editorLayout: UserPreferences['editorLayout']
   showTopFormatToolbar: boolean
+  topFormatToolbarItems: string[]
   topFormatToolbarExpanded: boolean
   splitSourcePosition: UserPreferences['splitSourcePosition']
   splitPreviewHighlight: boolean
@@ -192,6 +194,7 @@ export const usePreferencesStore = defineStore('preferences', {
 
     editorLayout: 'wysiwyg',
     showTopFormatToolbar: true,
+    topFormatToolbarItems: [...defaultToolbarItems],
     topFormatToolbarExpanded: false,
     splitSourcePosition: 'left',
     splitPreviewHighlight: true,

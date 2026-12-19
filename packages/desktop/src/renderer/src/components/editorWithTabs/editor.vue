@@ -164,6 +164,7 @@ import {
   resolveDrawingPreview
 } from '@/services/drawingPreviews'
 import type { DrawingPreviewChangedPayload } from '@/services/drawingEditors'
+import { isPythonPath, usesSourceView } from '@shared/sourceView'
 import { isDrawingPath, resolveDrawingPath } from '@/util/drawingPaths'
 import { drawingInsertionAt } from '@/util/drawingInsertion'
 import { isDocumentBackground, isNestedEditorControl } from '../../contextMenu/documentBackground'
@@ -277,7 +278,7 @@ const {
 } = storeToRefs(preferencesStore)
 
 const { currentFile, tabs } = storeToRefs(editorStore)
-const sourceCode = computed(() => sourceCodePreference.value && !currentFile.value?.readOnly)
+const sourceCode = computed(() => usesSourceView(currentFile.value, sourceCodePreference.value))
 const typewriter = computed(() => typewriterPreference.value && !currentFile.value?.readOnly)
 const focus = computed(() => focusPreference.value && !currentFile.value?.readOnly)
 let loadingContent = false
@@ -635,6 +636,7 @@ watch(() => props.formatToolbarExpanded, expanded => {
 defineExpose({
   canActivateImmediately, prepareTabActivation, drawingInsertion, editMarkdown, readMarkdown, viewportRevision, updateEmbeddedDrawing,
   formatToolbarState, runFormatToolbarAction,
+  resolveImage: (path: string) => imageAction(path, null),
   canFormatViewportSelection: () => largeViewport.canFormatLocalSelection(),
   refreshDrawingNote: largeViewport.refreshDrawingNote.bind(largeViewport),
   readChatMarkdown: largeViewport.readChatMarkdown.bind(largeViewport),
@@ -752,7 +754,21 @@ const showDocumentBackgroundMenu = (event: MouseEvent): void => {
     const { id, pathname } = tab
     const current = () => currentFile.value?.id === id && currentFile.value.pathname === pathname &&
       !currentFile.value.readOnly && !sourceCode.value && linked.current()
-    popupContextMenu([{ type: 'separator' }, imageConversionMenuItem(tab, linked.src, current, linked.embed)], {
+    const picture = event.target instanceof HTMLImageElement ? event.target : null
+    const size = picture?.getBoundingClientRect()
+    const scaleMenu = size && size.width && size.height ? [{
+      label: t('preferences.editor.layout.formatToolbar.scale'),
+      submenu: [50, 75, 125, 150, 200].map(percent => ({
+        label: percent + '%',
+        click: () => {
+          if (!current() || !picture?.isConnected) return
+          const width = Math.max(1, Math.round(size.width * percent / 100))
+          const height = picture.hasAttribute('height') ? Math.max(1, Math.round(size.height * percent / 100)) : undefined
+          linked.resize(width, height)
+        }
+      }))
+    }] : []
+    popupContextMenu([{ type: 'separator' }, ...scaleMenu, imageConversionMenuItem(tab, linked.src, current, linked.embed)], {
       x: event.clientX, y: event.clientY,
       editor: editorMenuOptions()
     })
@@ -2588,7 +2604,7 @@ const handleFileChange = (payload: unknown) => {
     reason === 'source-handoff' ||
     (isIndexCursor(muyaIndexCursor) && !newCursor && payloadHistory == null)
   // In source-code mode the WYSIWYG editor stays hidden; skip rebuilding it until exiting source mode.
-  if (sourceCode.value && !isSourceModeHandoff) {
+  if (isPythonPath(currentFile.value?.pathname) || (sourceCode.value && !isSourceModeHandoff)) {
     renderedDocumentId = null
     return
   }
@@ -2940,7 +2956,8 @@ onMounted(() => {
   Muya.use(TableRowColumMenu)
   Muya.use(TableSelectionToolbar)
 
-  deferredWysiwyg = sourceCode.value && (props.markdown?.length ?? 0) >= LARGE_TAB_MARKDOWN_CHARS
+  deferredWysiwyg = isPythonPath(currentFile.value?.pathname) ||
+    (sourceCode.value && (props.markdown?.length ?? 0) >= LARGE_TAB_MARKDOWN_CHARS)
   const options: Partial<IMuyaOptions> = {
     focusMode: focus.value,
     markdown: deferredWysiwyg || usesMarkdownViewport(currentFile.value) ? '' : props.markdown,

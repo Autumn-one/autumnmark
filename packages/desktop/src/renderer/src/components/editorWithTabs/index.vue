@@ -67,6 +67,7 @@
         <source-code
           v-if="sourceCode && !currentDrawing"
           ref="sourceEditor"
+          :resolve-image="path => renderedEditor?.resolveImage(path)"
           :media-menu-items="mediaMenuItems"
           :markdown="markdown"
           :muya-index-cursor="muyaIndexCursor"
@@ -312,6 +313,7 @@ import { t } from '@/i18n'
 import DocumentStatistics from '../titleBar/documentStatistics.vue'
 import DocumentImageStatus from './documentImageStatus.vue'
 import { imageDestinationEdits, isInlineImage } from '@/util/documentImages'
+import { isPythonPath } from '@shared/sourceView'
 import { isDrawingPath, isDrawingReference } from '@/util/drawingPaths'
 import type { EditMarkdown } from '@shared/markdownEdits'
 import type { DocumentChatEditor } from '@shared/documentChat'
@@ -620,6 +622,7 @@ const formatToolbarFeedback = ref<HTMLElement | null>(null)
 const formatToolbarUndoButton = ref<HTMLButtonElement | null>(null)
 let formatToolbarUndoTimer: ReturnType<typeof setTimeout> | undefined
 const showFormatToolbar = computed(() => preferences.showTopFormatToolbar && !preferences.focus &&
+  !isPythonPath(store.currentFile?.pathname) &&
   !!store.currentFile && !store.currentFile.readOnly && !currentDrawing.value &&
   (!props.sourceCode || showSplitPreview.value))
 const formatToolbarActive = computed(() => showFormatToolbar.value && formatToolbarExpanded.value &&

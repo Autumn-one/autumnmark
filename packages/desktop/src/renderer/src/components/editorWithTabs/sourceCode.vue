@@ -74,6 +74,7 @@ import { isSourceCaretClick, type SourceScrollView } from './splitScroll'
 import { createSourceFormatToolbar } from './sourceFormatToolbar'
 import { createSourceQuickInsert } from './sourceQuickInsert'
 import { SourceSearch } from './sourceSearch'
+import { isPythonPath, usesSourceView } from '@shared/sourceView'
 import type { ToolbarAction, ToolbarState } from './formatToolbarCommands'
 import { getMuyaLocale } from '@/util/muyaLocale'
 
@@ -98,6 +99,7 @@ const emit = defineEmits<{
   largeFileUndo: [redo: boolean]
 }>()
 const props = defineProps<{
+  resolveImage: (path: string) => Promise<string> | undefined
   mediaMenuItems: ContextMenuItem[]
   markdown?: string
   muyaIndexCursor?: unknown
@@ -138,7 +140,6 @@ let caretClickListener: { id: string; notify: () => void } | undefined
 
 const {
   theme,
-  isSourceMode: sourceCode,
   sourceCodeLineNumbers,
   texMathDollars,
   texMathGfm,
@@ -146,6 +147,9 @@ const {
   texMathDoubleBackslash
 } = storeToRefs(preferencesStore)
 const { currentFile: currentTab } = storeToRefs(editorStore)
+const python = computed(() => isPythonPath(currentTab.value?.pathname))
+const sourceView = computed(() => usesSourceView(currentTab.value, preferencesStore.isSourceMode))
+const sourceCode = computed(() => sourceView.value && !python.value)
 const sourceIndentUnit = computed(() => preferencesStore.tabSize ?? 4)
 
 const sourceToolbarOptions = computed(() => ({
@@ -183,7 +187,7 @@ function handleSourceKeydown(event: KeyboardEvent): void {
 function formatToolbarTarget() {
   const cm = editor.value
   const tab = currentTab.value
-  if (!cm || !tab || tab.id !== tabId.value || tab.modeChanging || viewDestroyed.value ||
+  if (!sourceCode.value || !cm || !tab || tab.id !== tabId.value || tab.modeChanging || viewDestroyed.value ||
       sourceComposing.value || sourceReadOnly() || formattingBounds()?.syntax?.prefix) return
   return cm
 }
@@ -204,7 +208,12 @@ watch(
 
 function runFormatToolbarAction(action: ToolbarAction): void {
   const cm = formatToolbarTarget()
-  if (cm) sourceToolbar.apply(cm, sourceToolbarOptions.value, formattingBounds(), action)
+  if (!cm) return
+  if (action.kind === 'image') {
+    if (formatToolbarState.value?.image) void pickImage()
+    return
+  }
+  sourceToolbar.apply(cm, sourceToolbarOptions.value, formattingBounds(), action)
 }
 
 function transferredImage(data: DataTransfer | null, bitmap: File | null): File | string | null | undefined {
@@ -223,7 +232,7 @@ async function insertMarkup(load: () => Promise<string>, position?: CodeMirror.P
     if (!markup) return
     const start = from.find()
     const end = to.find()
-    if (start && end && editor.value === cm && !viewDestroyed.value && tabId.value === tab.id && !currentTab.value?.readOnly) {
+    if (start && end && editor.value === cm && !viewDestroyed.value && tabId.value === tab.id && currentTab.value?.id === tab.id && !sourceReadOnly()) {
       cm.replaceRange(markup, start, end, 'embedded-media')
     }
   } catch {
@@ -256,8 +265,21 @@ function insertVideo(input: File | string | Promise<string>, position?: CodeMirr
   }, position, 'video.invalid')
 }
 
-function handleVideoFormat(type: unknown) {
-  if (type === 'video' && sourceCode.value && !currentTab.value?.readOnly) void insertVideo(pickVideo())
+function pickImage() {
+  const tab = currentTab.value
+  if (!tab || !formatToolbarTarget()) return
+  return insertMarkup(async() => {
+    const path = await editorStore.ASK_FOR_IMAGE_PATH()
+    if (!path || tab.id !== currentTab.value?.id || !formatToolbarTarget()) return ''
+    const src = await props.resolveImage(path)
+    return src ? imageToMarkdown({ src, alt: '' }) : ''
+  })
+}
+
+function handleMediaFormat(type: unknown) {
+  if (!sourceCode.value) return
+  if (type === 'image') void pickImage()
+  if (type === 'video' && !currentTab.value?.readOnly) void insertVideo(pickVideo())
 }
 
 function handleParagraphAction(type: unknown) {
@@ -366,7 +388,7 @@ function pasteEmbeddedImage(event: ClipboardEvent) {
 }
 
 function dropEmbeddedImage(event: DragEvent) {
-  if (!editor.value) return
+  if (python.value || !editor.value) return
   const video = videoFromTransfer(event.dataTransfer)
   const bitmap = preferencesStore.shouldEmbedImages ? getClipboardImageFile(event.dataTransfer) : null
   const image = preferencesStore.shouldEmbedImages ? transferredImage(event.dataTransfer, bitmap) : null
@@ -565,6 +587,10 @@ const showContextMenu = (event: MouseEvent): void => {
         const text = await readPasteText()
         if (text === null) return
         if (editor.value !== cm || tabId.value !== tab.id || viewDestroyed.value) return
+        if (python.value) {
+          if (text && !sourceReadOnly()) cm.replaceSelection(text, 'end', 'paste')
+          return
+        }
         if (preferencesStore.shouldEmbedImages && /!\[|<img\b/i.test(text)) {
           await pasteImageDocument(text)
           return
@@ -591,7 +617,7 @@ const showContextMenu = (event: MouseEvent): void => {
     },
     { type: 'separator' },
     ...(background ? [...getDocumentLocationMenuItems(tab), { type: 'separator' }, ...props.mediaMenuItems] : []),
-    tab.readOnly ? null : { id: 'newDrawing', label: t('drawing.insert'), click: () => bus.emit('drawing::insert', { id: tab.id, atCaret: false }) }
+    tab.readOnly || python.value ? null : { id: 'newDrawing', label: t('drawing.insert'), click: () => bus.emit('drawing::insert', { id: tab.id, atCaret: false }) }
   ], { x: event.clientX, y: event.clientY })
 }
 
@@ -619,7 +645,7 @@ watch(sourceIndentUnit, value => {
 
 // A fresh instance reads these at mount; the watch is for a preference changed
 // while the source view is already open (#5446).
-const markdownMathMode = () => ({
+const sourceMode = () => python.value ? 'python' as const : ({
   name: 'markdown-math' as const,
   texMathDollars: texMathDollars.value,
   texMathGfm: texMathGfm.value,
@@ -628,7 +654,7 @@ const markdownMathMode = () => ({
 })
 
 watch([texMathDollars, texMathGfm, texMathSingleBackslash, texMathDoubleBackslash], () => {
-  const mode = markdownMathMode()
+  const mode = sourceMode()
   editor.value?.setOption('mode', mode)
   for (const id of cmDocsByTab.keys()) {
     if (id !== tabId.value) cmDocsByTab.delete(id)
@@ -728,7 +754,7 @@ interface FileChangePayloadLike {
 
 const handleFileChange = (payload: unknown) => {
   const { id, markdown: newMarkdown, muyaIndexCursor, reason } = payload as FileChangePayloadLike
-  if (reason === 'source-handoff') return
+  if (reason === 'source-handoff' || !sourceView.value) return
   if (usesMarkdownViewport(editorStore.tabs.find(tab => tab.id === id))) return
   if (!editor.value) return
   sourceQuickInsert?.close()
@@ -783,7 +809,7 @@ const handleFileChange = (payload: unknown) => {
       return
     }
 
-    const nextDoc = markRaw(new codeMirror.Doc(incomingText, markdownMathMode()))
+    const nextDoc = markRaw(new codeMirror.Doc(incomingText, sourceMode()))
     cmDocsByTab.set(id, nextDoc)
     swapSourceDoc(editor.value, nextDoc, incomingText)
     restoreSourceHistory(id, editor.value)
@@ -833,7 +859,7 @@ const handleFileChange = (payload: unknown) => {
 }
 
 const handleSelectAll = () => {
-  if (!sourceCode.value) {
+  if (!sourceView.value) {
     return
   }
 
@@ -856,7 +882,7 @@ function handleSourceClipboard(event: ClipboardEvent): void {
   if (isNestedEditorControl(event.target)) return
   if (event.type === 'paste') {
     emit('largeFileClipboard', event)
-    if (!event.defaultPrevented) pasteEmbeddedImage(event)
+    if (!python.value && !event.defaultPrevented) pasteEmbeddedImage(event)
   } else copyVideoSelection(event)
 }
 
@@ -867,7 +893,7 @@ function selectBufferedRange(start: number, end: number): void {
 }
 
 const handleUndo = () => {
-  if (!sourceCode.value) {
+  if (!sourceView.value) {
     return
   }
 
@@ -879,7 +905,7 @@ const handleUndo = () => {
 }
 
 const handleRedo = () => {
-  if (!sourceCode.value) {
+  if (!sourceView.value) {
     return
   }
 
@@ -1017,6 +1043,7 @@ function refreshOutline(cm: CodeMirror.Editor, immediate = false) {
     if (partial) editorStore.UPDATE_BUFFERED_LOCAL_TOC([])
     else editorStore.UPDATE_TOC([])
   }
+  if (python.value) return
   const first = outline?.headings[0]
   if (markdown === headingMarkdown && outlinePartial === partial &&
       editorStore.listToc[0]?.slug === (first && sourceHeadingSlug(first.anchor))) return
@@ -1234,7 +1261,7 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
     }
     cm.operation(() => {
       setSourceViewport(true)
-      if (!sameText) cm.swapDoc(markRaw(new codeMirror.Doc(view.markdown, markdownMathMode())))
+      if (!sameText) cm.swapDoc(markRaw(new codeMirror.Doc(view.markdown, sourceMode())))
       cm.setOption('readOnly', sourceReadOnly())
       if (view.focus) {
         const position = cm.posFromIndex(view.offset)
@@ -1314,7 +1341,7 @@ onMounted(() => {
   const markdown = large ? props.largeFileWindow?.markdown ?? '' : props.markdown
   const container = sourceCodeContainer.value
   if (!container) return
-  const mode = markdownMathMode()
+  const mode = sourceMode()
   const doc = markRaw(new codeMirror.Doc(markdown ?? '', mode))
   virtualSource.value = large || doc.lineCount() >= VIRTUAL_SOURCE_LINES || largeSplitSource(markdown ?? '')
   container.classList.toggle('source-virtual', virtualSource.value)
@@ -1344,7 +1371,7 @@ onMounted(() => {
   bus.on('selectAll', handleSelectAll)
   bus.on('undo', handleUndo)
   bus.on('redo', handleRedo)
-  bus.on('format', handleVideoFormat)
+  bus.on('format', handleMediaFormat)
   bus.on('paragraph', handleParagraphAction)
   bus.on('insert-image', insertSidebarImage)
   bus.on('image-action', handleImageAction)
@@ -1476,7 +1503,7 @@ onBeforeUnmount(() => {
   bus.off('selectAll', handleSelectAll)
   bus.off('undo', handleUndo)
   bus.off('redo', handleRedo)
-  bus.off('format', handleVideoFormat)
+  bus.off('format', handleMediaFormat)
   bus.off('paragraph', handleParagraphAction)
   bus.off('insert-image', insertSidebarImage)
   bus.off('image-action', handleImageAction)
@@ -1485,7 +1512,7 @@ onBeforeUnmount(() => {
   bus.off('scroll-to-header', handleScrollToHeader)
   bus.off('begin-outline-move', beginOutlineMove)
 
-  if (editor.value && !loadedLargeFile &&
+  if (editor.value && tabId.value === currentTab.value?.id && !loadedLargeFile &&
       !usesMarkdownViewport(editorStore.tabs.find(tab => tab.id === tabId.value))) {
     const { cursor, markdown: newMarkdown } = getMarkdownAndCursor(editor.value)
     bus.emit('file-changed', {
