@@ -1,4 +1,17 @@
 {
+  "integration": {
+    "open": "Openen met AutumnMark",
+    "folders": "Mappen en mapachtergrond",
+    "text": "Tekst- en Markdown-bestanden",
+    "code": "Codebestanden",
+    "add": "Voegt de map toe aan de zijbalk en behoudt bestaande mappen.",
+    "tabs": "Opent een tabblad in een bestaand venster.",
+    "hint": "Kies waar deze opdracht in Verkenner verschijnt. Kijk in Windows 11 onder ‘Meer opties weergeven’.",
+    "packaged": "Alleen beschikbaar in de verpakte toepassing.",
+    "stale": "Er ontbreken items of het pad of de taal is gewijzigd. Pas opnieuw toe om het huidige pad en de huidige taal te gebruiken.",
+    "repair": "Opnieuw toepassen",
+    "error": "Kan het contextmenu niet lezen of bijwerken."
+  },
   "largeFile": {
     "saving": "Document opslaan…",
     "refreshing": "Editor bijwerken…",
@@ -706,6 +719,7 @@
       "placeholder": "Voorkeuren zoeken..."
     },
     "categories": {
+      "integration": "Systeemintegratie",
       "ai": "AI-modellen",
       "video": "Video",
       "general": "Algemeen",

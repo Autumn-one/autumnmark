@@ -1,4 +1,17 @@
 {
+  "integration": {
+    "open": "使用 AutumnMark 開啟",
+    "folders": "資料夾及資料夾空白處",
+    "text": "文字與 Markdown 檔案",
+    "code": "程式碼檔案",
+    "add": "將資料夾加入側邊欄，保留現有資料夾。",
+    "tabs": "在現有視窗中開啟分頁。",
+    "hint": "選擇此命令在檔案總管右鍵選單中的顯示位置。Windows 11 可在「顯示其他選項」中找到它。",
+    "packaged": "僅封裝版本支援設定右鍵選單。",
+    "stale": "部分選單項目遺失，或應用程式路徑、語言已變更。重新套用將使用目前的路徑與語言。",
+    "repair": "重新套用",
+    "error": "無法讀取或更新右鍵選單。"
+  },
   "largeFile": {
     "saving": "正在儲存文件…",
     "refreshing": "正在更新編輯區…",
@@ -742,6 +755,7 @@
       "placeholder": "搜尋偏好設定…"
     },
     "categories": {
+      "integration": "系統整合",
       "ai": "AI 模型",
       "video": "影片",
       "general": "一般",

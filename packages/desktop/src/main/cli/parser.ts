@@ -44,6 +44,8 @@ const parseArgs = (argv: string[] | null = null, permissive: boolean = true) => 
     '--debug': Boolean,
     '--safe': Boolean,
 
+    '--add-folder': Boolean,
+    '--reuse-window': Boolean,
     '--new-window': Boolean,
     '-n': '--new-window',
 

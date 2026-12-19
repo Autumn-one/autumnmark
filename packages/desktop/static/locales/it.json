@@ -1,4 +1,17 @@
 {
+  "integration": {
+    "open": "Apri con AutumnMark",
+    "folders": "Cartelle e sfondo delle cartelle",
+    "text": "File di testo e Markdown",
+    "code": "File di codice",
+    "add": "Aggiunge la cartella alla barra laterale mantenendo quelle esistenti.",
+    "tabs": "Apre una scheda in una finestra esistente.",
+    "hint": "Scegli dove mostrare il comando in Esplora file. In Windows 11 cerca “Mostra altre opzioni”.",
+    "packaged": "Disponibile solo nella versione distribuita.",
+    "stale": "Mancano alcune voci oppure il percorso o la lingua sono cambiati. Riapplica per usare il percorso e la lingua attuali.",
+    "repair": "Riapplica",
+    "error": "Impossibile leggere o aggiornare il menu contestuale."
+  },
   "largeFile": {
     "saving": "Salvataggio del documento…",
     "refreshing": "Aggiornamento dell’editor…",
@@ -706,6 +719,7 @@
       "placeholder": "Cerca preferenze…"
     },
     "categories": {
+      "integration": "Integrazione di sistema",
       "ai": "Modelli IA",
       "video": "Video",
       "general": "Generali",

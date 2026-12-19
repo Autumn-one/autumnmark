@@ -23,6 +23,8 @@ const cli = (): ParsedArgs => {
 
         --debug                   Enable debug mode
         --safe                    Disable plugins and other user configuration
+        --add-folder              Add folders to the editor sidebar
+        --reuse-window            Open existing files in editor tabs
     -n, --new-window              Open a new window on second-instance
         --read-only               Open the specified files in read-only mode
         --user-data-dir           Change the user data directory

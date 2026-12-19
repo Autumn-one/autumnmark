@@ -1,4 +1,17 @@
 {
+  "integration": {
+    "open": "Abrir com AutumnMark",
+    "folders": "Pastas e fundo de pastas",
+    "text": "Arquivos de texto e Markdown",
+    "code": "Arquivos de código",
+    "add": "Adiciona a pasta à barra lateral sem substituir as existentes.",
+    "tabs": "Abre uma aba em uma janela existente.",
+    "hint": "Escolha onde exibir este comando no Explorador de Arquivos. No Windows 11, procure “Mostrar mais opções”.",
+    "packaged": "Disponível apenas no aplicativo empacotado.",
+    "stale": "Faltam itens ou o caminho ou idioma mudou. Reaplique para usar o caminho e o idioma atuais.",
+    "repair": "Reaplicar",
+    "error": "Não foi possível ler ou atualizar o menu de contexto."
+  },
   "largeFile": {
     "saving": "Salvando documento…",
     "refreshing": "Atualizando o editor…",
@@ -706,6 +719,7 @@
       "placeholder": "Pesquisar preferências..."
     },
     "categories": {
+      "integration": "Integração com o sistema",
       "ai": "Modelos de IA",
       "video": "Vídeo",
       "general": "Geral",
