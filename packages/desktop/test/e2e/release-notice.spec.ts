@@ -9,7 +9,7 @@ test.describe('Post-update release notice tab and source-mode shortcut', () => {
     const userDataDir = mkdtempSync(join(tmpdir(), 'mt-release-notice-'))
     try {
       // Simulate an existing pre-0.30.28 profile (no lastSeenReleaseNoticeVersion recorded)
-      // upgrading directly to 0.30.29, skipping 0.30.28.
+      // upgrading directly to the current version, skipping 0.30.28.
       const upgraded = await launchElectron([], {
         userDataDir,
         enableReleaseNotice: true,
@@ -31,8 +31,9 @@ test.describe('Post-update release notice tab and source-mode shortcut', () => {
         await noticeTab.locator('.close-icon').click()
         await expect(noticeTab).toHaveCount(0)
 
+        const currentVersion = await upgraded.app.evaluate(({ app }) => app.getVersion())
         const stored = JSON.parse(readFileSync(join(userDataDir, 'dataCenter.json'), 'utf8'))
-        expect(stored.lastSeenReleaseNoticeVersion).toBe('0.30.29')
+        expect(stored.lastSeenReleaseNoticeVersion).toBe(currentVersion)
       } finally {
         await upgraded.app.close()
       }
