@@ -265,6 +265,7 @@
       "paste": "貼り付け",
       "copyAsRich": "リッチテキストとしてコピー",
       "copyAsHtml": "HTML としてコピー",
+      "copyForAi": "クリーンな Markdown をコピー（AI 用）",
       "pasteAsPlainText": "プレーンテキストとして貼り付け",
       "selectAll": "すべて選択",
       "duplicate": "複製",
@@ -427,6 +428,7 @@
     "paste": "貼り付け",
     "copyAsRich": "リッチテキストとしてコピー",
     "copyAsHtml": "HTML としてコピー",
+    "copyForAi": "クリーンな Markdown をコピー（AI 用）",
     "pasteAsPlainText": "プレーンテキストとして貼り付け",
     "lookUp": "\"{selection}\"を調べる",
     "insertParagraphBefore": "前に段落を挿入",
@@ -827,6 +829,14 @@
         "topFormatToolbar": "上部の書式ツールバー",
         "topFormatToolbarNote": "初期状態では折りたたまれています。エディター上部の矢印をクリックすると展開できます。この設定をオフにするとツールバーと矢印が非表示になります。",
         "formatToolbar": {
+          "customize": "ツールバーをカスタマイズ",
+          "up": "上へ移動",
+          "down": "下へ移動",
+          "reset": "デフォルトに戻す",
+          "font": "フォントサイズとフォント",
+          "image": "画像を挿入",
+          "scale": "画像を拡大・縮小",
+          "done": "閉じる",
           "insertFootnote": "脚注を挿入",
           "enableAndInsertFootnote": "脚注を有効にして挿入",
           "fontSizePresets": "定型の文字サイズ",
@@ -1281,6 +1291,7 @@
       "paste": "貼り付け",
       "copyAsRich": "リッチテキストとしてコピー",
       "copyAsHtml": "HTML としてコピー",
+      "copyForAi": "クリーンな Markdown をコピー（AI 用）",
       "pasteAsPlaintext": "プレーンテキストとして貼り付け",
       "selectAll": "すべて選択",
       "duplicate": "複製",
@@ -1559,6 +1570,11 @@
     "pending": "未埋め込みの画像は {count} 枚です",
     "convertAll": "文書内のすべての画像を埋め込む（{count} 枚）",
     "summary": "埋め込み済み {embedded} 枚 · 未埋め込み {pending} 枚"
+  },
+  "copyForAi": {
+    "copiedTitle": "クリーンな Markdown をコピーしました",
+    "copiedWithMedia": "{count} 件の埋め込みメディアを短いプレースホルダーに置換しました。AutumnMark に貼り戻すと自動で復元されます。",
+    "copiedPlain": "AI 用の Markdown をコピーしました。"
   },
   "embeddedImage": {
     "setSize": "画像サイズを設定…",

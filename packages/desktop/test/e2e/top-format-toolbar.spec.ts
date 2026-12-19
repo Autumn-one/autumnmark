@@ -679,3 +679,46 @@ test('applies toolbar font, size, and color styles to inline code in WYSIWYG mod
     await app.close()
   }
 })
+
+test('shows the top toolbar in source code mode and applies formatting, tables, and footnotes', async() => {
+  const initial = 'Weekly plan\n\nTail\n'
+  const { app, page } = await launchDraft(initial)
+  try {
+    await enterSourceMode(page, app)
+    await expect(page.getByRole('region', { name: 'Markdown preview' })).toHaveCount(0)
+    await expect(foldButton(page)).toBeVisible()
+
+    await selectSourceText(page, 'Weekly plan')
+    await foldButton(page).click()
+    const controls = toolbar(page)
+    await expect(controls).toBeVisible()
+    await controls.getByRole('button', { name: 'Bold' }).click()
+    await expect.poll(() => getMarkdownContent(page, app)).toBe('**Weekly plan**\n\nTail\n')
+
+    const blockType = controls.getByRole('combobox', { name: 'Block type' })
+    await blockType.selectOption('heading 2')
+    await expect.poll(() => getMarkdownContent(page, app)).toBe('## **Weekly plan**\n\nTail\n')
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z')
+    await expect.poll(() => getMarkdownContent(page, app)).toBe('**Weekly plan**\n\nTail\n')
+
+    await selectSourceText(page, 'Tail')
+    await controls.getByRole('button', { name: 'Footnote', exact: true }).click()
+    await page.keyboard.type('Note')
+    await expect.poll(() => getMarkdownContent(page, app)).toContain('Tail[^1]\n\n[^1]: Note')
+
+    await selectSourceText(page, 'Weekly plan')
+    await controls.getByRole('button', { name: 'Table', exact: true }).click()
+    const dialog = page.locator('.ag-insert-table-dialog')
+    await expect(dialog).toBeVisible()
+    const inputs = dialog.locator('.el-input-number input')
+    await inputs.first().fill('2')
+    await inputs.last().fill('2')
+    await inputs.last().blur()
+    await dialog.locator('.el-button--primary').click()
+    await expect(dialog).toBeHidden()
+    await expect.poll(() => getMarkdownContent(page, app)).toContain('|     |     |\n| --- | --- |\n|     |     |')
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})

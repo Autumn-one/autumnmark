@@ -57,6 +57,16 @@ export const getCopyAsHtml = (): MenuItemConstructorOptions => ({
   }
 })
 
+export const getCopyForAi = (): MenuItemConstructorOptions => ({
+  label: t('contextMenu.copyForAi'),
+  id: 'copyForAiMenuItem',
+  click(_menuItem, targetWindow) {
+    if (targetWindow) {
+      ;(targetWindow as BrowserWindow).webContents.send('mt::cm-copy-for-ai')
+    }
+  }
+})
+
 export const getPasteAsPlainText = (): MenuItemConstructorOptions => ({
   label: t('contextMenu.pasteAsPlainText'),
   id: 'pasteAsPlainTextMenuItem',

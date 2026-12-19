@@ -366,6 +366,7 @@
       "paste": "粘贴",
       "copyAsRich": "复制为富文本",
       "copyAsHtml": "复制为 HTML",
+      "copyForAi": "复制纯净 Markdown（用于 AI）",
       "pasteAsPlainText": "粘贴为纯文本",
       "selectAll": "全选",
       "duplicate": "创建副本",
@@ -528,6 +529,7 @@
     "paste": "粘贴",
     "copyAsRich": "复制为富文本",
     "copyAsHtml": "复制为 HTML",
+    "copyForAi": "复制纯净 Markdown（用于 AI）",
     "pasteAsPlainText": "粘贴为纯文本",
     "lookUp": "查询“{selection}”",
     "insertParagraphBefore": "在前面插入段落",
@@ -1390,6 +1392,7 @@
       "paste": "粘贴",
       "copyAsRich": "复制为富文本",
       "copyAsHtml": "复制为 HTML",
+      "copyForAi": "复制纯净 Markdown（用于 AI）",
       "pasteAsPlaintext": "粘贴为纯文本",
       "selectAll": "全选",
       "duplicate": "创建副本",
@@ -1612,6 +1615,11 @@
     "pending": "还有 {count} 张图片待内嵌",
     "convertAll": "内嵌当前文档的所有图片（{count} 张）",
     "summary": "已内嵌 {embedded} 张 · 未内嵌 {pending} 张"
+  },
+  "copyForAi": {
+    "copiedTitle": "已复制纯净 Markdown",
+    "copiedWithMedia": "已将 {count} 处内嵌媒体替换为短占位符；改完后贴回 AutumnMark 可自动还原原图。",
+    "copiedPlain": "已复制 Markdown（可直接发给 AI）。"
   },
   "embeddedImage": {
     "setSize": "设置尺寸…",

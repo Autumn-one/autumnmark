@@ -126,6 +126,7 @@ import { embedImage, embedTransferredImage } from '@/util/embedImage'
 import { diskImageFile, diskImageUrl, materializeCompactImages, resolveDiskImagePreview } from '@/util/diskImage'
 import { imageConversionMenuItem } from '@/contextMenu/batchMedia'
 import { embedDocumentImages } from '@/services/pastedImages'
+import { prepareCleanMarkdownForAi, restoreCleanMarkdownFromAi } from '@/services/cleanMarkdownClipboard'
 import { pickVideo, videoMarkdown } from '@/util/video'
 import { documentVideos } from '@/util/videoAttachments'
 import type { IEmbeddedImageEdit, IUpdateEmbeddedDrawingParams } from '@muyajs/core'
@@ -495,6 +496,19 @@ function handleBufferedInput(event: InputEvent): void {
 }
 function handleBufferedClipboard(event: ClipboardEvent): void {
   if (event.target instanceof Node && editor.value?.domNode.contains(event.target)) largeViewport.clipboard(event)
+  if (
+    event.defaultPrevented || event.type !== 'paste' || props.suspended || sourceCode.value ||
+    !editor.value?.isEditable || !(event.target instanceof Node) ||
+    !editor.value.domNode.contains(event.target) || isNestedEditorControl(event.target)
+  ) return
+  const plain = event.clipboardData?.getData('text/plain') ?? ''
+  const activeRaw = currentFile.value ? (readMarkdown(currentFile.value.id) ?? currentFile.value.markdown) : undefined
+  const restored = restoreCleanMarkdownFromAi(plain, activeRaw)
+  if (restored.restoredCount > 0) {
+    event.preventDefault()
+    event.stopPropagation()
+    void editor.value.editor.clipboard.pasteHandler(event, restored.text, '')
+  }
 }
 
 function handleBufferedComposition(event: CompositionEvent): void {
@@ -540,6 +554,7 @@ const showReadingContextMenu = ({ event, href, image }: { event: MouseEvent; hre
     { label: alternateCopyLabel, enabled: formatted, click: () => handleCopyPaste('copyAlternateNewlines') },
     { label: t('menu.edit.copyAsRich'), enabled: formatted, click: () => handleCopyPaste('copyAsRich') },
     { label: t('menu.edit.copyAsHtml'), enabled: formatted, click: () => handleCopyPaste('copyAsHtml') },
+    { label: t('menu.edit.copyForAi'), click: () => void handleCopyForAi() },
     { label: t('menu.edit.selectAll'), click: () => largeViewport.selectAll() },
     ...(href ? [{ label: t('readingMode.copyLink'), click: () => window.electron.clipboard.writeText(href) }] : []),
     ...(image ? [{ label: t('readingMode.viewImage'), click: () => mediaViewer.value?.openImage(image) }] : [])
@@ -1809,6 +1824,30 @@ const handleCopyPaste = (type: unknown) => {
     return
   }
   void editor.value[method]()
+}
+
+const handleCopyForAi = async(): Promise<void> => {
+  if (props.suspended || sourceCode.value) return
+  const tab = currentFile.value
+  if (!tab) return
+  let raw = ''
+  if (editor.value && (!largeViewport.hasDocumentRange || largeViewport.hasScrollSelection)) {
+    const selected = editor.value.editor.clipboard.getClipboardData().text
+    if (selected) raw = selected
+  }
+  if (!raw) {
+    raw = readMarkdown(tab.id) ?? tab.markdown
+  }
+  const cleaned = prepareCleanMarkdownForAi(raw)
+  const copied = await window.electron.clipboard.writeText(cleaned.markdown).catch(() => false)
+  if (!copied) return
+  void notice.notify({
+    title: t('copyForAi.copiedTitle'),
+    message: cleaned.mediaCount
+      ? t('copyForAi.copiedWithMedia', { count: cleaned.mediaCount })
+      : t('copyForAi.copiedPlain'),
+    type: 'primary'
+  })
 }
 
 const insertImage = (src: unknown) => {
@@ -3182,6 +3221,7 @@ onMounted(() => {
   bus.on('copyAlternateNewlines', handleCopyPaste)
   bus.on('copyAsRich', handleCopyPaste)
   bus.on('copyAsHtml', handleCopyPaste)
+  bus.on('copyForAi', handleCopyForAi)
   bus.on('pasteAsPlainText', handleCopyPaste)
   bus.on('duplicate', handleParagraph)
   bus.on('createParagraph', handleParagraph)
@@ -3427,6 +3467,7 @@ onBeforeUnmount(() => {
   bus.off('copyAlternateNewlines', handleCopyPaste)
   bus.off('copyAsRich', handleCopyPaste)
   bus.off('copyAsHtml', handleCopyPaste)
+  bus.off('copyForAi', handleCopyForAi)
   bus.off('pasteAsPlainText', handleCopyPaste)
   bus.off('duplicate', handleParagraph)
   bus.off('createParagraph', handleParagraph)

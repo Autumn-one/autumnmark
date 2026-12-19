@@ -265,6 +265,7 @@
       "paste": "Einfügen",
       "copyAsRich": "Als Rich Text kopieren",
       "copyAsHtml": "Als HTML kopieren",
+      "copyForAi": "Bereinigtes Markdown kopieren (für KI)",
       "pasteAsPlainText": "Als reinen Text einfügen",
       "selectAll": "Alles auswählen",
       "duplicate": "Duplizieren",
@@ -427,6 +428,7 @@
     "paste": "Einfügen",
     "copyAsRich": "Als Rich Text kopieren",
     "copyAsHtml": "Als HTML kopieren",
+    "copyForAi": "Bereinigtes Markdown kopieren (für KI)",
     "pasteAsPlainText": "Als reinen Text einfügen",
     "lookUp": "\"{selection}\" nachschlagen",
     "insertParagraphBefore": "Absatz davor einfügen",
@@ -827,6 +829,14 @@
         "topFormatToolbar": "Obere Formatierungsleiste",
         "topFormatToolbarNote": "Die Leiste ist zunächst eingeklappt. Klicke auf den Pfeil über dem Editor, um sie zu öffnen. Beim Deaktivieren werden Leiste und Pfeil ausgeblendet.",
         "formatToolbar": {
+          "customize": "Symbolleiste anpassen",
+          "up": "Nach oben",
+          "down": "Nach unten",
+          "reset": "Standard wiederherstellen",
+          "font": "Schriftgröße und -art",
+          "image": "Bild einfügen",
+          "scale": "Bild skalieren",
+          "done": "Schließen",
           "insertFootnote": "Fußnote einfügen",
           "enableAndInsertFootnote": "Fußnoten aktivieren und Fußnote einfügen",
           "fontSizePresets": "Voreingestellte Schriftgrößen",
@@ -1281,6 +1291,7 @@
       "paste": "Einfügen",
       "copyAsRich": "Als Rich Text kopieren",
       "copyAsHtml": "Als HTML kopieren",
+      "copyForAi": "Bereinigtes Markdown kopieren (für KI)",
       "pasteAsPlaintext": "Als reinen Text einfügen",
       "selectAll": "Alles auswählen",
       "duplicate": "Duplizieren",
@@ -1559,6 +1570,11 @@
     "pending": "Noch {count} Bilder einzubetten",
     "convertAll": "Alle Dokumentbilder einbetten ({count})",
     "summary": "Eingebettet: {embedded} · Nicht eingebettet: {pending}"
+  },
+  "copyForAi": {
+    "copiedTitle": "Bereinigtes Markdown kopiert",
+    "copiedWithMedia": "{count} eingebettete Medien wurden durch kurze Platzhalter ersetzt. Beim Einfügen in AutumnMark werden sie automatisch wiederhergestellt.",
+    "copiedPlain": "Markdown für KI kopiert."
   },
   "embeddedImage": {
     "setSize": "Bildgröße einstellen…",

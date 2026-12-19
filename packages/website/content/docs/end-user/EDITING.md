@@ -70,7 +70,7 @@ You can transform a line into another type by clicking on the highlighted icon i
 
 #### Table tools
 
-In the visual editor or split view, select **Table** beside **Footnote** on the top formatting toolbar. Choose the number of rows and columns, then confirm. The table replaces an empty paragraph or appears below a paragraph that contains text.
+Select **Table** beside **Footnote** on the top formatting toolbar. Choose the number of rows and columns, then confirm. The table replaces an empty paragraph or appears below a paragraph that contains text.
 
 It's sometimes hard to write and manage tables in markdown. In MarkText you can press <kbd>CmdOrCtrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> to get a table dialog and create a table with variable row and column count. Both row and column count can be changed via the table tools (first icon above the table) later if necessary. You can apply inline formatting in a table cell and align the text via table tools at the top of the table.
 

@@ -55,6 +55,7 @@ import { installEmbeddedImages } from '../../codeMirror/embeddedImages'
 import { embedTransferredImage, readClipboardImage } from '@/util/embedImage'
 import { readPasteText } from '@/services/documentWarning'
 import { embedDocumentImages } from '@/services/pastedImages'
+import { prepareCleanMarkdownForAi, restoreCleanMarkdownFromAi } from '@/services/cleanMarkdownClipboard'
 import { videoFromTransfer } from '@muyajs/core'
 import { pickVideo, videoMarkdown } from '@/util/video'
 import { documentVideos } from '@/util/videoAttachments'
@@ -188,8 +189,11 @@ function handleSourceKeydown(event: KeyboardEvent): void {
 function formatToolbarTarget() {
   const cm = editor.value
   const tab = currentTab.value
+  const bounds = formattingBounds()
+  // Pure source windows skip syntax-context parsing, so mid-document slices cannot detect an unclosed opening block.
   if (!sourceCode.value || !cm || !tab || tab.id !== tabId.value || tab.modeChanging || viewDestroyed.value ||
-      sourceComposing.value || sourceReadOnly() || formattingBounds()?.syntax?.prefix) return
+      sourceComposing.value || sourceReadOnly() ||
+      bounds && (bounds.syntax?.prefix || (!bounds.startsDocument && !bounds.syntax))) return
   return cm
 }
 
@@ -577,6 +581,7 @@ const showContextMenu = (event: MouseEvent): void => {
   popupContextMenu([
     { id: 'cutMenuItem', label: t('contextMenu.cut'), enabled: buffered?.cut ?? (hasSelection && !tab.readOnly), click: () => copySelection('cut') },
     { id: 'copyMenuItem', label: t('contextMenu.copy'), enabled: hasSelection, click: () => copySelection('copy') },
+    ...(codeFile.value ? [] : [{ id: 'copyForAiMenuItem', label: t('contextMenu.copyForAi'), click: () => void handleCopyForAi() }]),
     {
       id: 'pasteMenuItem',
       label: t('contextMenu.paste'),
@@ -591,6 +596,12 @@ const showContextMenu = (event: MouseEvent): void => {
         if (editor.value !== cm || tabId.value !== tab.id || viewDestroyed.value) return
         if (codeFile.value) {
           if (text && !sourceReadOnly()) cm.replaceSelection(text, 'end', 'paste')
+          return
+        }
+        const restored = restoreCleanMarkdownFromAi(text, cm.getValue())
+        if (restored.restoredCount > 0 && !sourceReadOnly()) {
+          cm.replaceSelection(restored.text, 'end', 'paste')
+          cm.focus()
           return
         }
         if (preferencesStore.shouldEmbedImages && /!\[|<img\b/i.test(text)) {
@@ -898,8 +909,34 @@ function handleSourceClipboard(event: ClipboardEvent): void {
   if (isNestedEditorControl(event.target)) return
   if (event.type === 'paste') {
     emit('largeFileClipboard', event)
+    if (!codeFile.value && !event.defaultPrevented && !sourceReadOnly() && editor.value) {
+      const plain = event.clipboardData?.getData('text/plain') ?? ''
+      const restored = restoreCleanMarkdownFromAi(plain, editor.value.getValue())
+      if (restored.restoredCount > 0) {
+        event.preventDefault()
+        event.stopPropagation()
+        editor.value.replaceSelection(restored.text, 'end', 'paste')
+        return
+      }
+    }
     if (!codeFile.value && !event.defaultPrevented) pasteEmbeddedImage(event)
   } else if (!codeFile.value) copyVideoSelection(event)
+}
+
+const handleCopyForAi = async(): Promise<void> => {
+  if (!sourceView.value || codeFile.value || !editor.value) return
+  const cm = editor.value
+  const raw = cm.getSelection() || cm.getValue()
+  const cleaned = prepareCleanMarkdownForAi(raw)
+  const copied = await window.electron.clipboard.writeText(cleaned.markdown).catch(() => false)
+  if (!copied) return
+  void notice.notify({
+    title: t('copyForAi.copiedTitle'),
+    message: cleaned.mediaCount
+      ? t('copyForAi.copiedWithMedia', { count: cleaned.mediaCount })
+      : t('copyForAi.copiedPlain'),
+    type: 'primary'
+  })
 }
 
 function selectBufferedRange(start: number, end: number): void {
@@ -1386,6 +1423,7 @@ onMounted(() => {
   bus.on('file-changed', handleFileChange)
   bus.on('background-file-reloaded', evictSourceDoc)
   bus.on('selectAll', handleSelectAll)
+  bus.on('copyForAi', handleCopyForAi)
   bus.on('undo', handleUndo)
   bus.on('redo', handleRedo)
   bus.on('format', handleMediaFormat)
@@ -1518,6 +1556,7 @@ onBeforeUnmount(() => {
   cmDocsByTab.clear()
   sourceScrollByTab.clear()
   bus.off('selectAll', handleSelectAll)
+  bus.off('copyForAi', handleCopyForAi)
   bus.off('undo', handleUndo)
   bus.off('redo', handleRedo)
   bus.off('format', handleMediaFormat)

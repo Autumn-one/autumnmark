@@ -265,6 +265,7 @@
       "paste": "Incolla",
       "copyAsRich": "Copia come RTF",
       "copyAsHtml": "Copia come HTML",
+      "copyForAi": "Copia Markdown pulito (per IA)",
       "pasteAsPlainText": "Incolla in formato Testo",
       "selectAll": "Seleziona tutto",
       "duplicate": "Duplica",
@@ -427,6 +428,7 @@
     "paste": "Incolla",
     "copyAsRich": "Copia come RTF",
     "copyAsHtml": "Copia come HTML",
+    "copyForAi": "Copia Markdown pulito (per IA)",
     "pasteAsPlainText": "Incolla in formato Testo",
     "lookUp": "Cerca \"{selection}\"",
     "insertParagraphBefore": "Inserisci paragrafo prima",
@@ -827,6 +829,14 @@
         "topFormatToolbar": "Barra di formattazione superiore",
         "topFormatToolbarNote": "La barra è inizialmente compressa. Fai clic sulla freccia sopra l’editor per espanderla. Disattiva l’opzione per nascondere la barra e la freccia.",
         "formatToolbar": {
+          "customize": "Personalizza barra degli strumenti",
+          "up": "Sposta su",
+          "down": "Sposta giù",
+          "reset": "Ripristina predefiniti",
+          "font": "Dimensione e carattere",
+          "image": "Inserisci immagine",
+          "scale": "Ridimensiona immagine",
+          "done": "Chiudi",
           "insertFootnote": "Inserisci nota a piè di pagina",
           "enableAndInsertFootnote": "Abilita e inserisci una nota a piè di pagina",
           "fontSizePresets": "Dimensioni predefinite del carattere",
@@ -1281,6 +1291,7 @@
       "paste": "Incolla",
       "copyAsRich": "Copia come RTF",
       "copyAsHtml": "Copia come HTML",
+      "copyForAi": "Copia Markdown pulito (per IA)",
       "pasteAsPlaintext": "Incolla come Testo semplice",
       "selectAll": "Seleziona tutto",
       "duplicate": "Duplica",
@@ -1559,6 +1570,11 @@
     "pending": "Immagini da incorporare: {count}",
     "convertAll": "Incorpora tutte le immagini del documento ({count})",
     "summary": "Incorporate: {embedded} · Non incorporate: {pending}"
+  },
+  "copyForAi": {
+    "copiedTitle": "Markdown pulito copiato",
+    "copiedWithMedia": "Sostituiti {count} contenuti multimediali incorporati con segnaposto brevi. Incolla di nuovo in AutumnMark per ripristinarli automaticamente.",
+    "copiedPlain": "Markdown copiato per IA."
   },
   "embeddedImage": {
     "setSize": "Imposta dimensioni…",

@@ -5,6 +5,7 @@ const COMMANDS = Object.freeze({
   EDIT_COPY_ALTERNATE_NEWLINES: 'edit.copy-alternate-newlines',
   EDIT_COPY_AS_HTML: 'edit.copy-as-html',
   EDIT_COPY_AS_RICH: 'edit.copy-as-rich',
+  EDIT_COPY_FOR_AI: 'edit.copy-for-ai',
   EDIT_CREATE_PARAGRAPH: 'edit.create-paragraph',
   EDIT_CUT: 'edit.cut',
   EDIT_DELETE_PARAGRAPH: 'edit.delete-paragraph',

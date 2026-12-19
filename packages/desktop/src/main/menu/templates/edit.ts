@@ -97,6 +97,14 @@ export default function(keybindings: Keybindings, preferences?: Preference): Men
         }
       },
       {
+        id: 'copyForAiMenuItem',
+        label: t('menu.edit.copyForAi'),
+        accelerator: keybindings.getAccelerator(COMMANDS.EDIT_COPY_FOR_AI) ?? undefined,
+        click(_menuItem, browserWindow) {
+          actions.editorCopyForAi(browserWindow as BrowserWindow | undefined)
+        }
+      },
+      {
         id: 'pasteAsPlainTextMenuItem',
         label: t('menu.edit.pasteAsPlainText'),
         accelerator: keybindings.getAccelerator(COMMANDS.EDIT_PASTE_AS_PLAINTEXT) ?? undefined,

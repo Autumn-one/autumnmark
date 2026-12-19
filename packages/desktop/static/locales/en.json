@@ -366,6 +366,7 @@
       "paste": "Paste",
       "copyAsRich": "Copy As Rich Text",
       "copyAsHtml": "Copy As HTML",
+      "copyForAi": "Copy Clean Markdown (for AI)",
       "pasteAsPlainText": "Paste as Plain Text",
       "selectAll": "Select All",
       "duplicate": "Duplicate",
@@ -528,6 +529,7 @@
     "paste": "Paste",
     "copyAsRich": "Copy As Rich Text",
     "copyAsHtml": "Copy As HTML",
+    "copyForAi": "Copy Clean Markdown (for AI)",
     "pasteAsPlainText": "Paste as Plain Text",
     "lookUp": "Look Up \"{selection}\"",
     "insertParagraphBefore": "Insert Paragraph Before",
@@ -1390,6 +1392,7 @@
       "paste": "Paste",
       "copyAsRich": "Copy As Rich Text",
       "copyAsHtml": "Copy as HTML",
+      "copyForAi": "Copy Clean Markdown (for AI)",
       "pasteAsPlaintext": "Paste as Plain Text",
       "selectAll": "Select All",
       "duplicate": "Duplicate",
@@ -1612,6 +1615,11 @@
     "pending": "{count} images to embed",
     "convertAll": "Embed all document images ({count})",
     "summary": "Embedded: {embedded} · Not embedded: {pending}"
+  },
+  "copyForAi": {
+    "copiedTitle": "Copied Clean Markdown",
+    "copiedWithMedia": "Replaced {count} embedded media items with short placeholders. Paste back into AutumnMark to restore them automatically.",
+    "copiedPlain": "Copied Markdown for AI."
   },
   "embeddedImage": {
     "setSize": "Set image size…",

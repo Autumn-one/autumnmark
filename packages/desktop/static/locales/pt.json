@@ -265,6 +265,7 @@
       "paste": "Colar",
       "copyAsRich": "Copiar como Rich Text",
       "copyAsHtml": "Copiar como HTML",
+      "copyForAi": "Copiar Markdown limpo (para IA)",
       "pasteAsPlainText": "Colar como Texto Simples",
       "selectAll": "Selecionar Tudo",
       "duplicate": "Duplicar",
@@ -427,6 +428,7 @@
     "paste": "Colar",
     "copyAsRich": "Copiar como Rich Text",
     "copyAsHtml": "Copiar como HTML",
+    "copyForAi": "Copiar Markdown limpo (para IA)",
     "pasteAsPlainText": "Colar como Texto Simples",
     "lookUp": "Consultar \"{selection}\"",
     "insertParagraphBefore": "Inserir Parágrafo Antes",
@@ -827,6 +829,14 @@
         "topFormatToolbar": "Barra de formatação superior",
         "topFormatToolbarNote": "Começa recolhida. Clique na seta acima do editor para expandi-la. Desative a opção para ocultar a barra e a seta.",
         "formatToolbar": {
+          "customize": "Personalizar barra de ferramentas",
+          "up": "Mover para cima",
+          "down": "Mover para baixo",
+          "reset": "Restaurar padrões",
+          "font": "Tamanho e fonte",
+          "image": "Inserir imagem",
+          "scale": "Redimensionar imagem",
+          "done": "Fechar",
           "insertFootnote": "Inserir nota de rodapé",
           "enableAndInsertFootnote": "Ativar e inserir nota de rodapé",
           "fontSizePresets": "Tamanhos de fonte predefinidos",
@@ -1281,6 +1291,7 @@
       "paste": "Colar",
       "copyAsRich": "Copiar como Rich Text",
       "copyAsHtml": "Copiar como HTML",
+      "copyForAi": "Copiar Markdown limpo (para IA)",
       "pasteAsPlaintext": "Colar como Texto Simples",
       "selectAll": "Selecionar Tudo",
       "duplicate": "Duplicar",
@@ -1559,6 +1570,11 @@
     "pending": "Imagens por incorporar: {count}",
     "convertAll": "Incorporar todas as imagens do documento ({count})",
     "summary": "Incorporadas: {embedded} · Por incorporar: {pending}"
+  },
+  "copyForAi": {
+    "copiedTitle": "Markdown limpo copiado",
+    "copiedWithMedia": "{count} mídias incorporadas substituídas por marcadores curtos. Cole de volta no AutumnMark para restaurá-las automaticamente.",
+    "copiedPlain": "Markdown copiado para IA."
   },
   "embeddedImage": {
     "setSize": "Definir tamanho…",

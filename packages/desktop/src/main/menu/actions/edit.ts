@@ -85,6 +85,10 @@ export const editorCopyAsHtml = (win: Win): void => {
   edit(win, 'copyAsHtml')
 }
 
+export const editorCopyForAi = (win: Win): void => {
+  edit(win, 'copyForAi')
+}
+
 export const editorPasteAsPlainText = (win: Win): void => {
   edit(win, 'pasteAsPlainText')
 }
@@ -169,6 +173,7 @@ export const loadEditCommands = (commandManager: CommandManager): void => {
   commandManager.add(COMMANDS.EDIT_COPY_ALTERNATE_NEWLINES, editorCopyAlternateNewlines)
   commandManager.add(COMMANDS.EDIT_COPY_AS_HTML, editorCopyAsHtml)
   commandManager.add(COMMANDS.EDIT_COPY_AS_RICH, editorCopyAsRich)
+  commandManager.add(COMMANDS.EDIT_COPY_FOR_AI, editorCopyForAi)
   commandManager.add(COMMANDS.EDIT_CREATE_PARAGRAPH, editorCreateParagraph)
   commandManager.add(COMMANDS.EDIT_CUT, nativeCut)
   commandManager.add(COMMANDS.EDIT_DELETE_PARAGRAPH, editorDeleteParagraph)

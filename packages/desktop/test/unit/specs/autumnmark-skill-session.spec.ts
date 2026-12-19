@@ -120,6 +120,7 @@ describe('AutumnMark Skill document session lock', () => {
           const tab = tabs.find(item => item.id === request.id)
           if (!tab) response = { ok: false, error: 'document-unavailable' }
           else if (sha256(tab.markdown) !== request.revision) response = { ok: false, error: 'document-changed' }
+          else if (request.markdown === undefined) response = { ok: false, error: 'invalid-request' }
           else {
             tab.markdown = request.markdown
             response = { ok: true, value: { changed: true } }

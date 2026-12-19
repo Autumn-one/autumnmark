@@ -265,6 +265,7 @@
       "paste": "Yapıştır",
       "copyAsRich": "Zengin Metin Olarak Kopyala",
       "copyAsHtml": "HTML Olarak Kopyala",
+      "copyForAi": "Temiz Markdown Kopyala (YZ için)",
       "pasteAsPlainText": "Düz Metin Olarak Yapıştır",
       "selectAll": "Tümünü Seç",
       "duplicate": "Çoğalt",
@@ -427,6 +428,7 @@
     "paste": "Yapıştır",
     "copyAsRich": "Zengin Metin Olarak Kopyala",
     "copyAsHtml": "HTML Olarak Kopyala",
+    "copyForAi": "Temiz Markdown Kopyala (YZ için)",
     "pasteAsPlainText": "Düz Metin Olarak Yapıştır",
     "lookUp": "\"{selection}\" Ara",
     "insertParagraphBefore": "Önüne Paragraf Ekle",
@@ -827,6 +829,14 @@
         "topFormatToolbar": "Üst biçimlendirme araç çubuğu",
         "topFormatToolbarNote": "Araç çubuğu başlangıçta daraltılmıştır. Genişletmek için düzenleyicinin üzerindeki oku tıklayın. Ayarı kapattığınızda araç çubuğu ve ok gizlenir.",
         "formatToolbar": {
+          "customize": "Araç çubuğunu özelleştir",
+          "up": "Yukarı taşı",
+          "down": "Aşağı taşı",
+          "reset": "Varsayılanları geri yükle",
+          "font": "Yazı tipi boyutu ve ailesi",
+          "image": "Görsel ekle",
+          "scale": "Görseli ölçeklendir",
+          "done": "Kapat",
           "insertFootnote": "Dipnot ekle",
           "enableAndInsertFootnote": "Dipnotları etkinleştir ve dipnot ekle",
           "fontSizePresets": "Hazır yazı tipi boyutları",
@@ -1281,6 +1291,7 @@
       "paste": "Yapıştır",
       "copyAsRich": "Zengin Metin Olarak Kopyala",
       "copyAsHtml": "HTML Olarak Kopyala",
+      "copyForAi": "Temiz Markdown Kopyala (YZ için)",
       "pasteAsPlaintext": "Düz Metin Olarak Yapıştır",
       "selectAll": "Tümünü Seç",
       "duplicate": "Çoğalt",
@@ -1559,6 +1570,11 @@
     "pending": "Gömülecek görsel sayısı: {count}",
     "convertAll": "Tüm belge görsellerini göm ({count})",
     "summary": "Gömülü: {embedded} · Gömülmemiş: {pending}"
+  },
+  "copyForAi": {
+    "copiedTitle": "Temiz Markdown kopyalandı",
+    "copiedWithMedia": "{count} gömülü medya kısa yer tutucularla değiştirildi. Otomatik geri yüklemek için AutumnMark içine geri yapıştırın.",
+    "copiedPlain": "YZ için Markdown kopyalandı."
   },
   "embeddedImage": {
     "setSize": "Görsel boyutunu ayarla…",

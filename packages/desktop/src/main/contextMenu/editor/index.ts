@@ -6,6 +6,7 @@ import {
   getCopyAlternateNewlines,
   getCopyAsRich,
   getCopyAsHtml,
+  getCopyForAi,
   getPasteAsPlainText,
   getLookUp,
   SEPARATOR,
@@ -46,6 +47,7 @@ const getContextItems = (
   getCopyAlternateNewlines(copyParagraphNewlines),
   getCopyAsRich(),
   getCopyAsHtml(),
+  getCopyForAi(),
   getPasteAsPlainText()
 ]
 

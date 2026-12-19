@@ -1,15 +1,21 @@
-import { randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { rmSync } from 'node:fs'
-import { lstat, mkdir } from 'node:fs/promises'
+import { copyFile, lstat, mkdir, stat } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
-import { homedir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { app, ipcMain, type WebContents } from 'electron'
 import log from 'electron-log'
 import writeAtomic from 'write-file-atomic'
-import { isSkillThemeProbe, maxSkillMarkdownLength, type SkillDocument, type SkillTheme, type SkillWindowRequest, type SkillWindowResponse } from '@shared/autumnmarkSkill'
+import { isSkillThemeProbe, maxSkillMarkdownLength, type SkillDocument, type SkillExtractedMediaSource, type SkillTheme, type SkillWindowRequest, type SkillWindowResponse } from '@shared/autumnmarkSkill'
+import { diskImageInfo } from '@shared/diskImage'
+import { diskVideoDirectory, diskVideoInfo } from '@shared/diskVideo'
+import { embeddedImageExtension } from '@shared/embeddedImage'
+import type { SkillTextEdit } from '@shared/skillMedia'
 import { maxThemeCss } from '@shared/themeCss'
 import type Accessor from '../app/accessor'
+import { decodeCompactImage } from '../filesystem/compactImage/codec'
+import { imagePreviewPath } from '../filesystem/diskImage'
 import { WindowLifecycle, WindowType, type WindowTypeValue } from '../windows/base'
 import { requireModelWindow } from './aiModels'
 import type { SkillActiveTheme } from './themeStudio'
@@ -18,6 +24,86 @@ import { prepareAutumnMarkSkill } from './skillInstall'
 const revisionPattern = /^[a-f0-9]{64}$/
 const sessionPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
 const maxDocumentSessions = 200
+const maxSkillEdits = 200
+
+function isValidSkillEdits(value: unknown): value is SkillTextEdit[] {
+  if (!Array.isArray(value) || !value.length || value.length > maxSkillEdits) return false
+  let totalChars = 0
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return false
+    const record = item as Record<string, unknown>
+    if ('oldText' in record) {
+      if (typeof record.oldText !== 'string' || !record.oldText.length || typeof record.newText !== 'string') return false
+      if (record.replaceAll !== undefined && typeof record.replaceAll !== 'boolean') return false
+      totalChars += record.oldText.length + record.newText.length
+    } else {
+      const { startLine, endLine, text } = record
+      if (typeof startLine !== 'number' || !Number.isSafeInteger(startLine) || startLine < 1) return false
+      if (typeof endLine !== 'number' || !Number.isSafeInteger(endLine) || endLine < startLine) return false
+      if (typeof text !== 'string') return false
+      totalChars += text.length
+    }
+    if (totalChars > maxSkillMarkdownLength) return false
+  }
+  return true
+}
+
+function mediaExtension(mime: string): string {
+  try {
+    return embeddedImageExtension(mime)
+  } catch {
+    return 'bin'
+  }
+}
+
+async function materializeExtractedMedia(extracted: SkillExtractedMediaSource): Promise<{
+  ref: string
+  kind: SkillExtractedMediaSource['kind']
+  mime: string
+  bytes: number
+  path: string
+}> {
+  const outputDir = join(tmpdir(), 'autumnmark-skill-media')
+  await mkdir(outputDir, { recursive: true, mode: 0o700 })
+  const { ref, kind, source } = extracted
+  let mime = extracted.mime
+  const diskImage = diskImageInfo(source)
+  if (diskImage) {
+    const previewPath = await imagePreviewPath(source)
+    const info = await stat(previewPath)
+    mime = diskImage.mime
+    const digest = createHash('sha256').update(previewPath).digest('hex').slice(0, 16)
+    const targetPath = join(outputDir, `${digest}.${mediaExtension(mime)}`)
+    await copyFile(previewPath, targetPath)
+    return { ref, kind, mime, bytes: info.size, path: targetPath }
+  }
+  const diskVideo = diskVideoInfo(source)
+  if (diskVideo) {
+    const videoPath = join(app.getPath('userData'), diskVideoDirectory, diskVideo.filename)
+    const info = await stat(videoPath)
+    mime = diskVideo.mime
+    const digest = createHash('sha256').update(videoPath).digest('hex').slice(0, 16)
+    const targetPath = join(outputDir, `${digest}.${mediaExtension(mime)}`)
+    await copyFile(videoPath, targetPath)
+    return { ref, kind, mime, bytes: info.size, path: targetPath }
+  }
+  let bytes: Buffer
+  if (source.startsWith('am3:')) {
+    const decoded = decodeCompactImage(source)
+    bytes = decoded.bytes
+    mime = decoded.mime
+  } else {
+    const comma = source.indexOf(',')
+    if (comma < 0 || !source.slice(0, comma).toLowerCase().includes(';base64')) {
+      throw new Error('media-decode-failed')
+    }
+    bytes = Buffer.from(source.slice(comma + 1), 'base64')
+  }
+  const digest = createHash('sha256').update(bytes).digest('hex').slice(0, 16)
+  const targetPath = join(outputDir, `${digest}.${mediaExtension(mime)}`)
+  await writeAtomic(targetPath, bytes, { mode: 0o600 })
+  return { ref, kind, mime, bytes: bytes.byteLength, path: targetPath }
+}
 
 function themeInfo({ id, name, base, scope }: SkillTheme): SkillTheme {
   return { id, name, base, scope }
@@ -115,7 +201,7 @@ export function registerAutumnMarkSkill(accessor: Accessor, appliedTheme: SkillA
       const theme = studio ? themeInfo(await fromWindow<SkillTheme>(studio, { action: 'theme-info' })) : activeTheme
       return { documents, theme, activeTheme, activeEditorId: activeEditor()?.id ?? null, editorFocusedAt, focusedAt }
     }
-    if (action === 'read-document' || action === 'edit-document') {
+    if (action === 'read-document' || action === 'edit-document' || action === 'extract-document-media') {
       const { session } = request
       if (session !== undefined && (typeof session !== 'string' || !sessionPattern.test(session))) {
         throw new Error('invalid-request')
@@ -137,9 +223,23 @@ export function registerAutumnMarkSkill(accessor: Accessor, appliedTheme: SkillA
         const activeSession = session ?? rememberDocumentSession(entry.id, target.id)
         return { ...content, document: target, session: activeSession }
       }
-      if (typeof markdown !== 'string' || markdown.length > maxSkillMarkdownLength ||
-        typeof revision !== 'string' || !revisionPattern.test(revision)) throw new Error('invalid-request')
-      return fromWindow(entry, { action, id: target.id, revision, markdown })
+      if (action === 'extract-document-media') {
+        const { ref } = request
+        if (typeof ref !== 'string' || !ref.length || ref.length > 128) throw new Error('invalid-request')
+        const extracted = await fromWindow<SkillExtractedMediaSource>(entry, { action, id: target.id, ref })
+        const materialized = await materializeExtractedMedia(extracted)
+        const activeSession = session ?? rememberDocumentSession(entry.id, target.id)
+        return { ...materialized, document: target, session: activeSession }
+      }
+      if (typeof revision !== 'string' || !revisionPattern.test(revision)) throw new Error('invalid-request')
+      const { edits } = request
+      if (markdown !== undefined && edits !== undefined) throw new Error('invalid-request')
+      if (markdown !== undefined) {
+        if (typeof markdown !== 'string' || markdown.length > maxSkillMarkdownLength) throw new Error('invalid-request')
+        return fromWindow(entry, { action, id: target.id, revision, markdown })
+      }
+      if (!isValidSkillEdits(edits)) throw new Error('invalid-request')
+      return fromWindow(entry, { action, id: target.id, revision, edits })
     }
     if (action === 'theme-workspace') {
       const studio = themeEditor()

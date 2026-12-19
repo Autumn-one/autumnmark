@@ -265,6 +265,7 @@
       "paste": "Plakken",
       "copyAsRich": "Kopiëren als opgemaakte tekst",
       "copyAsHtml": "Kopiëren als HTML",
+      "copyForAi": "Schone Markdown kopiëren (voor AI)",
       "pasteAsPlainText": "Plakken als platte tekst",
       "selectAll": "Alles selecteren",
       "duplicate": "Dupliceren",
@@ -427,6 +428,7 @@
     "paste": "Plakken",
     "copyAsRich": "Kopiëren als opgemaakte tekst",
     "copyAsHtml": "Kopiëren als HTML",
+    "copyForAi": "Schone Markdown kopiëren (voor AI)",
     "pasteAsPlainText": "Plakken als platte tekst",
     "lookUp": "\"{selection}\" opzoeken",
     "insertParagraphBefore": "Alinea invoegen vóór",
@@ -827,6 +829,14 @@
         "topFormatToolbar": "Bovenste opmaakbalk",
         "topFormatToolbarNote": "De balk is standaard ingeklapt. Klik op de pijl boven de editor om hem uit te klappen. Schakel deze optie uit om de balk en de pijl te verbergen.",
         "formatToolbar": {
+          "customize": "Werkbalk aanpassen",
+          "up": "Omhoog verplaatsen",
+          "down": "Omlaag verplaatsen",
+          "reset": "Standaardinstellingen herstellen",
+          "font": "Lettergrootte en -type",
+          "image": "Afbeelding invoegen",
+          "scale": "Afbeelding schalen",
+          "done": "Sluiten",
           "insertFootnote": "Voetnoot invoegen",
           "enableAndInsertFootnote": "Voetnoten inschakelen en een voetnoot invoegen",
           "fontSizePresets": "Vooraf ingestelde lettergroottes",
@@ -1281,6 +1291,7 @@
       "paste": "Plakken",
       "copyAsRich": "Kopiëren als opgemaakte tekst",
       "copyAsHtml": "Kopiëren als HTML",
+      "copyForAi": "Schone Markdown kopiëren (voor AI)",
       "pasteAsPlaintext": "Plakken als platte tekst",
       "selectAll": "Alles selecteren",
       "duplicate": "Dupliceren",
@@ -1559,6 +1570,11 @@
     "pending": "Nog {count} afbeeldingen in te sluiten",
     "convertAll": "Alle documentafbeeldingen insluiten ({count})",
     "summary": "Ingesloten: {embedded} · Niet ingesloten: {pending}"
+  },
+  "copyForAi": {
+    "copiedTitle": "Schone Markdown gekopieerd",
+    "copiedWithMedia": "{count} ingesloten media vervangen door korte tijdelijke aanduidingen. Plak terug in AutumnMark om ze automatisch te herstellen.",
+    "copiedPlain": "Markdown gekopieerd voor AI."
   },
   "embeddedImage": {
     "setSize": "Afbeeldingsgrootte instellen…",

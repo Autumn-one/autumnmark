@@ -26,6 +26,7 @@ export default [
       // merge two flat configs.
       'packages/muya/**',
       'packages/desktop/src/renderer/src/assets/symbolIcon/index.js',
+      'packages/desktop/static/skills/autumnmark/bridge.cjs',
       '**/*.min.json',
       // Playwright writes these next to its config (packages/desktop/), not at
       // the repo root, so they need the `**/` prefix to be ignored at all.

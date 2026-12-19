@@ -310,6 +310,7 @@ import { isDocumentBackground } from '@/contextMenu/documentBackground'
 import { getDocumentLocationMenuItems } from '@/contextMenu/fileLocation'
 import { popupContextMenu } from '@/contextMenu/popupMenu'
 import notice from '@/services/notification'
+import bus from '@/bus'
 import { t } from '@/i18n'
 import DocumentStatistics from '../titleBar/documentStatistics.vue'
 import DocumentImageStatus from './documentImageStatus.vue'
@@ -625,8 +626,7 @@ const formatToolbarUndoButton = ref<HTMLButtonElement | null>(null)
 let formatToolbarUndoTimer: ReturnType<typeof setTimeout> | undefined
 const showFormatToolbar = computed(() => preferences.showTopFormatToolbar && !preferences.focus &&
   !codeFile.value &&
-  !!store.currentFile && !store.currentFile.readOnly && !currentDrawing.value &&
-  (!props.sourceCode || showSplitPreview.value))
+  !!store.currentFile && !store.currentFile.readOnly && !currentDrawing.value)
 const formatToolbarActive = computed(() => showFormatToolbar.value && formatToolbarExpanded.value &&
   !loadingTab.value && !bufferedOpening.value && !seekingFile.value &&
   !store.currentFile?.modeChanging && !!store.currentFile && !viewportEditingLocked(store.currentFile))
@@ -846,14 +846,20 @@ const mediaMenuItems = computed(() => {
   const tab = store.currentFile
   if (!tab || codeFile.value || currentDrawing.value) return []
   const conversion = documentMediaMenuItem(tab, busy.has(tab.id))
+  const copyForAi = {
+    id: 'copyForAi',
+    label: t('menu.edit.copyForAi'),
+    enabled: true,
+    click: () => { if (tab.id === store.currentFile?.id) bus.emit('copyForAi', 'copyForAi') }
+  }
   const count = imageCounts.value.pending
-  if (!count) return [conversion]
+  if (!count) return [copyForAi, conversion]
   return [{
     id: 'embedDocumentImages',
     label: t('documentImages.convertAll', { count }),
     enabled: conversion.enabled,
     click: () => { if (tab.id === store.currentFile?.id) void convertCurrentImages() }
-  }, conversion]
+  }, copyForAi, conversion]
 })
 
 function showBackgroundMenu(event: MouseEvent) {

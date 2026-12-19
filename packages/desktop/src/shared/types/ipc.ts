@@ -405,6 +405,7 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::cm-copy-alternate-newlines': []
   'mt::cm-copy-as-html': []
   'mt::cm-copy-as-rich': []
+  'mt::cm-copy-for-ai': []
   'mt::cm-insert-paragraph': [direction: 'before' | 'after']
   'mt::cm-paste-as-plain-text': []
   'mt::current-language': [language: string]

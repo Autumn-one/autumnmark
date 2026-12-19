@@ -1,276 +1,57 @@
-const { readdir, lstat, readFile } = require('node:fs/promises')
-const { homedir } = require('node:os')
-const { join } = require('node:path')
-
-const root = join(process.env.MARKTEXT_TEST_SKILL_HOME ?? homedir(), '.autumnmark', 'skill', 'instances')
-const registryName = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.json$/i
-const sessionFormat = /^([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i
-
-function parseSession (value) {
-  if (typeof value !== 'string') throw Error('invalid-request')
-  const match = sessionFormat.exec(value)
-  if (!match) throw Error('document-target-changed')
-  return { instanceId: match[1], sessionId: match[2], token: value }
-}
-
-function extractSessionArg (args) {
-  const index = args.indexOf('--session')
-  if (index === -1) return { session: undefined, rest: args }
-  const value = args[index + 1]
-  if (!value || value.startsWith('--')) throw Error('invalid-request')
-  return { session: parseSession(value), rest: [...args.slice(0, index), ...args.slice(index + 2)] }
-}
-
-async function request (instance, input) {
-  const response = await fetch(`http://127.0.0.1:${instance.port}/skill`, {
-    method: 'POST',
-    redirect: 'error',
-    headers: { Authorization: `Bearer ${instance.token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-    signal: AbortSignal.timeout(7000)
-  })
-  const result = await response.json()
-  if (!response.ok || result.status !== 'ok') throw Error(result.error || 'operation-failed')
-  return result
-}
-
-async function catalog () {
-  let names
-  try { names = await readdir(root) } catch (error) {
-    if (error.code === 'ENOENT') return []
-    throw error
-  }
-  const live = await Promise.all(names.filter(name => registryName.test(name)).map(async name => {
-    const path = join(root, name)
-    let instance
-    try {
-      const stat = await lstat(path)
-      if (!stat.isFile() || stat.size > 1024) return
-      instance = JSON.parse(await readFile(path, 'utf8'))
-    } catch (error) {
-      if (error.code === 'ENOENT' || error instanceof SyntaxError) return
-      throw error
-    }
-    if (!instance || instance.instance + '.json' !== name ||
-      !Number.isInteger(instance.port) || instance.port < 1 || instance.port > 65535 ||
-      !/^[a-f0-9]{64}$/.test(instance.token)) return
-    try {
-      const targets = await request(instance, { action: 'targets' })
-      return { instance, targets }
-    } catch (error) {
-      if (error.cause?.code !== 'ECONNREFUSED' && error.cause?.code !== 'ECONNRESET') throw error
-    }
-  }))
-  return live.filter(Boolean).sort((left, right) => right.targets.focusedAt - left.targets.focusedAt)
-}
-
-function listDocuments (instances) {
-  return instances.flatMap(({ instance, targets }) => targets.documents.map(document => ({
-    instance,
-    document,
-    target: instance.instance + '/' + document.windowId + '/' + document.id
-  })))
-}
-
-function listTheme (instances) {
-  const entry = instances.find(({ targets }) => targets.theme?.scope === 'draft') ?? instances[0]
-  if (!entry?.targets.theme) throw Error('theme-unavailable')
-  return themeSelection(entry.instance, entry.targets.theme)
-}
-
-function themeSelection (instance, theme) {
-  return { instance, theme, target: instance.instance + '/' + theme.scope + '/' + theme.id }
-}
-
-function appliedTheme ({ targets }) {
-  return targets.activeTheme ?? (targets.theme?.scope === 'active' ? targets.theme : undefined)
-}
-
-function listThemes (instances) {
-  return instances.flatMap(entry => {
-    const current = entry.targets.theme
-    const themes = current?.scope === 'draft' ? [current, appliedTheme(entry)] : [appliedTheme(entry)]
-    return themes.filter(Boolean).map(theme => themeSelection(entry.instance, theme))
-  })
-}
-
-function selectTheme (instances, requested) {
-  if (!requested) return listTheme(instances)
-  const selection = listThemes(instances).find(theme => theme.target === requested)
-  if (!selection) throw Error('theme-target-changed')
-  return selection
-}
-
-function editorInstance (instances) {
-  return instances.filter(({ targets }) => targets.activeEditorId === undefined ? targets.documents.length : targets.activeEditorId !== null)
-    .sort((left, right) => (right.targets.editorFocusedAt ?? right.targets.focusedAt) -
-      (left.targets.editorFocusedAt ?? left.targets.focusedAt))[0]
-}
-
-function selectEditorTheme (instances) {
-  const entry = editorInstance(instances)
-  if (!entry) throw Error('editor-theme-unavailable')
-  const theme = appliedTheme(entry)
-  if (!theme) throw Error('skill-app-update-required')
-  return themeSelection(entry.instance, theme)
-}
-
-function publicDocument ({ document: { name, path, editable, active, windowId }, target }) {
-  return { target, name, path, editable, active, windowId }
-}
-
-function selectDocument (documents, confirmed) {
-  if (!documents.length) return { status: 'no-documents' }
-  if (!confirmed && documents.length > 1) {
-    return { status: 'confirmation-required', documents: documents.map(publicDocument) }
-  }
-  const selection = confirmed ? documents.find(item => item.target === confirmed) : documents[0]
-  if (!selection) throw Error('document-target-changed')
-  if (!selection.document.editable) throw Error('document-unavailable')
-  return selection
-}
-
-function selectCurrentDocument (instances) {
-  const entry = editorInstance(instances)
-  if (!entry) return { status: 'no-current-document' }
-  const { activeEditorId } = entry.targets
-  if (activeEditorId === undefined) return selectDocument(listDocuments(instances))
-  const current = listDocuments([entry]).find(({ document }) => document.windowId === activeEditorId && document.active)
-  if (!current) return { status: 'no-current-document' }
-  if (!current.document.editable) throw Error('document-unavailable')
-  return current
-}
-
-async function readInput (path) {
-  let json = ''
-  if (path) {
-    const stat = await lstat(path)
-    if (!stat.isFile() || stat.size > 6_004_096) throw Error('invalid-request-file')
-    json = await readFile(path, 'utf8')
-  } else {
-    process.stdin.setEncoding('utf8')
-    for await (const chunk of process.stdin) {
-      json += chunk
-      if (json.length > 6_004_096) throw Error('request-too-large')
-    }
-  }
-  const input = JSON.parse(json.replace(/^\uFEFF/, ''))
-  if (!input || typeof input !== 'object' || Array.isArray(input)) throw Error('invalid-request')
-  return input
-}
-
-async function run ([action, ...args]) {
-  const { session: readSession, rest: documentArgs } = action === 'read-document'
-    ? extractSessionArg(args)
-    : { session: undefined, rest: args }
-  const scopedMeasurement = action === 'measure-theme' && args[0] === '--target'
-  const measureTarget = scopedMeasurement ? args[1] : undefined
-  if (scopedMeasurement && !measureTarget) throw Error('invalid-theme-measurement')
-  const [selected, argument, occurrence] = scopedMeasurement ? args.slice(2) : documentArgs
-  if (selected === '--input-file' && !argument) throw Error('invalid-request-file')
-  const input = action === 'edit-document' || action === 'edit-theme'
-    ? await readInput(selected === '--input-file' ? argument : undefined)
-    : undefined
-  const instances = await catalog()
-  if (!instances.length) throw Error('no-running-autumnmark')
-  if (action === 'targets') {
-    const { theme, target } = listTheme(instances)
-    return {
-      status: 'ok',
-      documents: listDocuments(instances).map(publicDocument),
-      theme: { ...theme, target },
-      themes: listThemes(instances).map(({ theme, target }) => ({ ...theme, target }))
-    }
-  }
-  if (action === 'read-document' && readSession) {
-    const entry = instances.find(({ instance }) => instance.instance === readSession.instanceId)
-    if (!entry) throw Error('document-target-changed')
-    let id
-    let windowId
-    if (selected && selected !== '--editor') {
-      const match = listDocuments([entry]).find(item => item.target === selected)
-      if (!match) throw Error('document-target-changed')
-      id = match.document.id
-      windowId = match.document.windowId
-    }
-    const result = await request(entry.instance, {
-      action, id, windowId, confirmed: true, session: readSession.sessionId
-    })
-    const { document: doc, markdown, revision } = result
-    if (!doc) throw Error('skill-app-update-required')
-    const target = entry.instance.instance + '/' + doc.windowId + '/' + doc.id
-    return {
-      status: 'ok',
-      markdown,
-      revision,
-      ...publicDocument({ document: doc, target }),
-      confirmed: target,
-      session: readSession.token
-    }
-  }
-  if (action === 'read-document' || action === 'edit-document') {
-    const editSession = action === 'edit-document' && input.session !== undefined ? parseSession(input.session) : undefined
-    const requested = action === 'read-document' ? selected : input.confirmed === input.target ? input.confirmed : undefined
-    if (!requested) {
-      const { theme, target } = listTheme(instances)
-      if (theme.scope === 'draft') {
-        if (action === 'edit-document') throw Error('document-target-changed')
-        return { status: 'theme-sample-open', theme: { ...theme, target } }
-      }
-    }
-    const useEditor = action === 'read-document' && requested === '--editor'
-    const selection = useEditor ? selectCurrentDocument(instances) : selectDocument(listDocuments(instances), requested)
-    if (selection.status) return selection
-    const { instance, document: { id, windowId }, target } = selection
-    if (input && input.target !== target) throw Error('document-target-changed')
-    if (editSession && editSession.instanceId !== instance.instance) throw Error('document-target-changed')
-    const confirmed = useEditor ? target : requested
-    const result = await request(instance, {
-      action,
-      id,
-      windowId,
-      confirmed: !!confirmed,
-      session: editSession?.sessionId,
-      revision: input?.revision,
-      markdown: input?.markdown
-    })
-    const { document: _doc, session: rawSession, ...payload } = result
-    const session = action === 'read-document' && typeof rawSession === 'string'
-      ? instance.instance + '/' + rawSession
-      : undefined
-    return { ...payload, ...publicDocument(selection), ...(confirmed ? { confirmed } : {}), ...(session ? { session } : {}) }
-  }
-  if (action === 'theme-workspace' || action === 'read-theme' || action === 'edit-theme' || action === 'measure-theme') {
-    let requested = selected
-    if (action === 'measure-theme') requested = measureTarget
-    if (action === 'edit-theme') requested = input.confirmed === input.target ? input.confirmed : undefined
-    const editorRequested = action === 'read-theme' && requested === '--editor'
-    const draftRequested = action === 'read-theme' && requested === '--draft'
-    const { instance, theme, target } = editorRequested
-      ? selectEditorTheme(instances)
-      : selectTheme(instances, draftRequested ? undefined : requested)
-    if ((action === 'theme-workspace' || draftRequested) && theme.scope !== 'draft') throw Error('theme-editor-unavailable')
-    if (input && input.target !== target) throw Error('theme-target-changed')
-    const probe = action === 'measure-theme'
-      ? { selector: selected, property: argument, occurrence: occurrence === undefined ? 1 : Number(occurrence) }
-      : undefined
-    const result = await request(instance, {
-      action, id: theme.id, scope: theme.scope, explicit: !!requested, revision: input?.revision, css: input?.css, probe
-    })
-    const resolved = { ...theme, ...result }
-    return {
-      ...resolved,
-      target: themeSelection(instance, resolved).target,
-      ...(action === 'read-theme' && requested ? { confirmed: target } : {})
-    }
-  }
-  throw Error('invalid-command')
-}
-
-run(process.argv.slice(2)).then(result => {
-  process.stdout.write(JSON.stringify(result) + '\n')
-}).catch(error => {
-  const message = /^[a-z][a-z-]{1,63}$/.test(error.message) ? error.message : 'autumnmark-unavailable'
-  process.stdout.write(JSON.stringify({ status: 'error', error: message }) + '\n')
-  process.exitCode = 1
-})
+// Generated from packages/desktop/src/skill/bridge.ts via scripts/build-skill-bridge.ts
+"use strict";var import_promises2=require("node:fs/promises"),import_node_os2=require("node:os"),import_node_path2=require("node:path");var import_node_crypto3=require("node:crypto"),import_promises=require("node:fs/promises"),import_node_os=require("node:os"),import_node_path=require("node:path");var extensions={"image/png":"png","image/apng":"apng","image/jpeg":"jpg","image/jpg":"jpg","image/gif":"gif","image/webp":"webp","image/svg+xml":"svg","image/avif":"avif","image/bmp":"bmp","image/x-icon":"ico","image/vnd.microsoft.icon":"ico","image/tiff":"tiff","image/heic":"heic","image/heif":"heif"},videoFormats={"video/mp4":"mp4","video/webm":"webm","video/ogg":"ogv","video/quicktime":"mov","video/x-m4v":"m4v","video/x-matroska":"mkv","video/x-msvideo":"avi","video/mpeg":"mpeg","video/3gpp":"3gp"};var mimeByExtension=new Map(Object.entries(extensions).map(([mime,ext])=>[ext,mime]));mimeByExtension.set("jpg","image/jpeg");mimeByExtension.set("jpeg","image/jpeg");mimeByExtension.set("tif","image/tiff");function embeddedImageExtension(mime){let extension=extensions[mime.toLowerCase()]??videoFormats[mime.toLowerCase()];if(!extension)throw new Error("Unsupported image format");return extension}var defaultPrefix="autumnmark-media:",headerPattern=/data:(image|video)\/([\w.+-]{1,64})((?:;[\w-]+=[\w.%+-]+)*);base64,|am3:/gi,amSizePattern=/(?:^|;)am-size=([1-9]\d{0,15}|0)(?:$|;)/i,amCompactPattern=/(?:^|;)am-compact=1(?:$|;)/i;function isBase64Start(code){return code>=65&&code<=90||code>=97&&code<=122||code>=48&&code<=57||code===43||code===47}function isBase64Char(code){return isBase64Start(code)||code===61}function isCompactStart(code){return code>=161&&code<=172||code>=174&&code<=511}function isCompactChar(code){return code>=161&&code<=55295||code>=57344&&code<=65533}function isHexChar(code){return code>=48&&code<=57||code>=65&&code<=70||code>=97&&code<=102}function matchStagedToken(source,offset,marker){if(!source.startsWith(marker,offset)||offset+70>source.length||source.charCodeAt(offset+69)!==126)return!1;for(let i=offset+5;i<offset+69;i++)if(!isHexChar(source.charCodeAt(i)))return!1;return!0}function matchPrivateVideoToken(source,offset){if(offset+18>source.length||source.charCodeAt(offset)!==57856||source.charCodeAt(offset+17)!==57857)return!1;for(let i=offset+1;i<offset+17;i++){let code=source.charCodeAt(i);if(code<58112||code>58367)return!1}return!0}function fnv1aRange(source,start,end2,seed=2166136261){let hash=seed;for(let i=start;i<end2;i++)hash=Math.imul(hash^source.charCodeAt(i),16777619);return hash>>>0}function countNewlines(source,start,end2){let count2=0,pos=source.indexOf(`
+`,start);for(;pos!==-1&&pos<end2;)count2++,pos=source.indexOf(`
+`,pos+1);return count2}function choosePrefix(source,rawSpans){let proseHas=candidate=>{let cursor=0;for(let span of rawSpans){if(source.slice(cursor,span.start).includes(candidate))return!0;cursor=span.end}return source.slice(cursor).includes(candidate)};if(!proseHas(defaultPrefix))return defaultPrefix;let seed=2166136261;for(let span of rawSpans)seed=Math.imul(seed^span.start^span.end,16777619)>>>0;for(let attempt=0;attempt<64;attempt++){let candidate=`autumnmark-media-${(seed+attempt>>>0).toString(16).padStart(8,"0")}:`;if(!proseHas(candidate))return candidate}throw new Error("media-prefix-collision")}function escapeRegExp(value){return value.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}function projectSkillMedia(source,options){let matcher=new RegExp(headerPattern.source,"gi"),rawSpans=[],cursor=0,line=1;for(;cursor<source.length;){matcher.lastIndex=cursor;let match=matcher.exec(source);if(!match)break;let start=match.index,header=match[0],payloadStart=start+header.length;line+=countNewlines(source,cursor,start);let end2=payloadStart,kind,mime,encoding,bytes;if(header.toLowerCase()==="am3:"){if(header!=="am3:"||payloadStart>=source.length||!isCompactStart(source.charCodeAt(payloadStart))){cursor=payloadStart;continue}for(;end2<source.length&&isCompactChar(source.charCodeAt(end2));)end2++;if(end2-payloadStart<2){cursor=payloadStart;continue}kind="image",encoding="compact";let prefixSample=source.slice(payloadStart,Math.min(end2,payloadStart+24));try{mime=options?.compactMime?.(prefixSample)??"image/unknown"}catch{mime="image/unknown"}}else{kind=match[1].toLowerCase()==="video"?"video":"image",mime=`${kind}/${match[2].toLowerCase()}`;let params=match[3]??"";if(kind==="image"&&matchStagedToken(source,payloadStart,"~ami-")){end2=payloadStart+70;let isCompact=amCompactPattern.test(params);encoding=isCompact?"compact":"staged";let sizeMatch=amSizePattern.exec(params);!isCompact&&sizeMatch&&(bytes=Number(sizeMatch[1]))}else if(kind==="video"&&matchStagedToken(source,payloadStart,"~amv-")){end2=payloadStart+70,encoding="staged";let sizeMatch=amSizePattern.exec(params);sizeMatch&&(bytes=Number(sizeMatch[1]))}else if(kind==="video"&&matchPrivateVideoToken(source,payloadStart))end2=payloadStart+18,encoding="attachment";else if(payloadStart<source.length&&isBase64Start(source.charCodeAt(payloadStart))){for(;end2<source.length&&isBase64Char(source.charCodeAt(end2));)end2++;encoding="base64";let payloadLen=end2-payloadStart,padding=0;payloadLen>=1&&source.charCodeAt(end2-1)===61&&padding++,payloadLen>=2&&source.charCodeAt(end2-2)===61&&padding++,bytes=Math.max(0,Math.floor(payloadLen*3/4)-padding)}else{cursor=payloadStart;continue}}let hash=fnv1aRange(source,start,end2).toString(16).padStart(8,"0");rawSpans.push({start,end:end2,headerLength:header.length,kind,mime,encoding,bytes,line,hash}),cursor=end2}if(!rawSpans.length)return{markdown:source,media:[],spans:[],prefix:defaultPrefix};let prefix=choosePrefix(source,rawSpans),parts=[],spans=[],media=[],lastEnd=0;for(let[index,raw]of rawSpans.entries()){let tag=raw.kind==="video"?"vid":"img",ref=`${prefix}${tag}-${index+1}-${raw.hash}`,item={ref,kind:raw.kind,mime:raw.mime,encoding:raw.encoding,...raw.bytes!==void 0?{bytes:raw.bytes}:{},line:raw.line};media.push(item),spans.push({...item,start:raw.start,end:raw.end,headerLength:raw.headerLength}),parts.push(source.slice(lastEnd,raw.start),ref),lastEnd=raw.end}return parts.push(source.slice(lastEnd)),{markdown:parts.join(""),media,spans,prefix}}function restoreSkillMedia(edited,source,projection){if(!projection.spans.length)return edited;let byRef=new Map(projection.spans.map(span=>[span.ref,span])),pattern=new RegExp(escapeRegExp(projection.prefix)+"[\\w-]*","g");return edited.replace(pattern,reference=>{let span=byRef.get(reference);if(!span)throw new Error("unknown-media-reference");return source.slice(span.start,span.end)})}function sliceMarkdownLines(markdown,startLine,endLine,maxLength){let lines=markdown.split(/\r?\n/),totalLines=lines.length,from=startLine===void 0?1:Math.max(1,Math.min(startLine,totalLines)),to=endLine===void 0?totalLines:Math.max(from,Math.min(endLine,totalLines));if(from===1&&to===totalLines&&(maxLength===void 0||markdown.length<=maxLength))return{markdown,totalLines,startLine:1,endLine:totalLines,truncated:!1};let lineEnding=markdown.includes(`\r
+`)?`\r
+`:`
+`,selected=lines.slice(from-1,to);if(maxLength===void 0)return{markdown:selected.join(lineEnding),totalLines,startLine:from,endLine:to,truncated:from>1||to<totalLines};let kept=[],length=0,truncated=from>1||to<totalLines;for(let item of selected){let addition=(kept.length?lineEnding.length:0)+item.length;if(kept.length>0&&length+addition>maxLength){truncated=!0;break}if(!kept.length&&item.length>maxLength){kept.push(item.slice(0,maxLength)),truncated=!0;break}kept.push(item),length+=addition}return{markdown:kept.join(lineEnding),totalLines,startLine:from,endLine:from+kept.length-1,truncated}}function applySkillTextEdits(markdown,edits){if(!edits.length)return markdown;let lineEnding=markdown.includes(`\r
+`)?`\r
+`:`
+`,current=markdown;for(let edit of edits)if("oldText"in edit){if(typeof edit.oldText!="string"||!edit.oldText.length||typeof edit.newText!="string")throw new Error("invalid-edit");let first=current.indexOf(edit.oldText);if(first===-1)throw new Error("edit-target-not-found");if(edit.replaceAll)current=current.split(edit.oldText).join(edit.newText);else{if(current.indexOf(edit.oldText,first+edit.oldText.length)!==-1)throw new Error("edit-target-ambiguous");current=current.slice(0,first)+edit.newText+current.slice(first+edit.oldText.length)}}else{let{startLine,endLine,text}=edit;if(!Number.isSafeInteger(startLine)||!Number.isSafeInteger(endLine)||typeof text!="string")throw new Error("invalid-edit");let lines=current.split(/\r?\n/);if(startLine<1||endLine<startLine||endLine>lines.length)throw new Error("edit-line-out-of-range");let replacementLines=text.length?text.split(/\r?\n/):[];lines.splice(startLine-1,endLine-startLine+1,...replacementLines),current=lines.join(lineEnding)}return current}var import_node_crypto2=require("node:crypto");var ranges=`
+a1-ac ae-2ff 305 30d-30e 310 312 33d-33f 346 34a-34c 350-352 357 35b 363-373 375-377 37a-37d
+37f 384-386 388-38a 38c 38e-3a1 3a3-52f 531-556 559-58a 58d-58f 592-595 597-599 59c-5a1 5a8-5a9
+5ab-5ac 5af 5be 5c0 5c3-5c4 5c6 5d0-5ea 5ef-5f4 606-617 61b 61d-64a 657-65b 65d-65e 660-66f
+671-6dc 6de-6e2 6e4-6e9 6eb-6ec 6ee-70d 710 712-730 732-733 735-736 73a 73d 73f-741 743 745 747
+749-74a 74d-7b1 7c0-7f1 7f3-7fa 7fe-82d 830-83e 840-858 85e 860-86a 870-88e 897-898 89c-8ce
+8d4-8e1 8e4-8e5 8e7-8e8 8ea-8ec 8f3-8f5 8f7-8f8 8fb-93b 93d-94c 94e-951 953-957 960-983 985-98c
+98f-990 993-9a8 9aa-9b0 9b2 9b6-9b9 9bd 9bf-9c4 9c7-9c8 9cb-9cc 9ce 9e0-9e3 9e6-9fe a01-a03
+a05-a0a a0f-a10 a13-a28 a2a-a30 a32 a35 a38-a39 a3e-a42 a47-a48 a4b-a4c a51 a5c a66-a76 a81-a83
+a85-a8d a8f-a91 a93-aa8 aaa-ab0 ab2-ab3 ab5-ab9 abd-ac5 ac7-ac9 acb-acc ad0 ae0-ae3 ae6-af1
+af9-aff b01-b03 b05-b0c b0f-b10 b13-b28 b2a-b30 b32-b33 b35-b39 b3d b3f-b44 b47-b48 b4b-b4c b55
+b5f-b63 b66-b77 b82-b83 b85-b8a b8e-b90 b92-b95 b99-b9a b9c b9e-b9f ba3-ba4 ba8-baa bae-bb9
+bbf-bc2 bc6-bc8 bca-bcc bd0 be6-bfa c00-c0c c0e-c10 c12-c28 c2a-c39 c3d-c44 c46-c48 c4a-c4c
+c58-c5a c5d c60-c63 c66-c6f c77-c8c c8e-c90 c92-ca8 caa-cb3 cb5-cb9 cbd-cc1 cc3-cc4 cc6-cc8
+cca-ccc cdd-cde ce0-ce3 ce6-cef cf1-cf3 d00-d0c d0e-d10 d12-d3a d3d d3f-d44 d46-d48 d4a-d4c
+d4e-d4f d54-d56 d58-d63 d66-d7f d81-d83 d85-d96 d9a-db1 db3-dbb dbd dc0-dc6 dd0-dd4 dd6 dd8-dde
+de6-def df2-df4 e01-e37 e3f-e47 e4c-e5b e81-e82 e84 e86-e8a e8c-ea3 ea5 ea7-eb7 ebb-ebd ec0-ec4
+ec6 ecc-ece ed0-ed9 edc-edf f00-f17 f1a-f34 f36 f38 f3a-f42 f44-f47 f49-f4c f4e-f51 f53-f56
+f58-f5b f5d-f68 f6a-f6c f77 f79 f7e-f7f f82-f83 f85-f92 f94-f97 f99-f9c f9e-fa1 fa3-fa6 fa8-fab
+fad-fb8 fba-fbc fbe-fc5 fc7-fcc fce-fda 1000-102d 102f-1036 1038 103b-108c 108e-10c5 10c7 10cd
+10d0-115e 1176-11a7 11c3-1248 124a-124d 1250-1256 1258 125a-125d 1260-1288 128a-128d 1290-12b0
+12b2-12b5 12b8-12be 12c0 12c2-12c5 12c8-12d6 12d8-1310 1312-1315 1318-135a 135d-137c 1380-1399
+13a0-13f5 13f8-13fd 1400-167f 1681-169c 16a0-16f8 1700-1713 171f-1733 1735-1736 1740-1753
+1760-176c 176e-1770 1772-1773 1780-17b3 17b6-17d1 17d3-17dd 17e0-17e9 17f0-17f9 1800-180a
+1810-1819 1820-1878 1880-18a8 18aa 18b0-18f5 1900-191e 1920-192b 1930-1938 193a 1940 1944-196d
+1970-1974 1980-19ab 19b0-19c9 19d0-19da 19de-1a17 1a19-1a1b 1a1e-1a5e 1a61-1a7c 1a80-1a89
+1a90-1a99 1aa0-1aad 1ab0-1ab4 1abb-1abc 1abe 1ac1-1ac2 1ac5-1ac9 1acb-1ace 1b00-1b33 1b36-1b43
+1b45-1b4c 1b4e-1b6b 1b6d-1ba9 1bac-1be5 1be7-1bf1 1bfc-1c36 1c3b-1c49 1c4d-1c8a 1c90-1cba
+1cbd-1cc7 1cd0-1cd3 1cda-1cdb 1ce0-1ce1 1ce9-1cec 1cee-1cfa 1d00-1dc1 1dc3-1dc9 1dcb-1dcc
+1dd1-1df5 1dfb 1dfe 1e00-1f15 1f18-1f1d 1f20-1f45 1f48-1f4d 1f50-1f57 1f59 1f5b 1f5d 1f5f-1f70
+1f72 1f74 1f76 1f78 1f7a 1f7c 1f80-1fb4 1fb6-1fba 1fbc-1fbd 1fbf-1fc4 1fc6-1fc8 1fca 1fcc-1fd2
+1fd6-1fda 1fdd-1fe2 1fe4-1fea 1fec-1fed 1ff2-1ff4 1ff6-1ff8 1ffa 1ffc 1ffe 2010-2027 2030-205e
+2070-2071 2074-208e 2090-209c 20a0-20c0 20d0-20d1 20d4-20d7 20db-20e4 20e7 20e9 20f0 2100-2125
+2127-2129 212c-218b 2190-2328 232b-2429 2440-244a 2460-2adb 2add-2b73 2b76-2b95 2b97-2cf3
+2cf9-2d25 2d27 2d2d 2d30-2d67 2d6f-2d70 2d80-2d96 2da0-2da6 2da8-2dae 2db0-2db6 2db8-2dbe
+2dc0-2dc6 2dc8-2dce 2dd0-2dd6 2dd8-2dde 2de0-2e5d 2e80-2e99 2e9b-2ef3 2f00-2fd5 2ff0-2fff
+3001-3029 3030-303f 3041-3096 309b-30ff 3105-312f 3131-3163 3165-318e 3190-31e5 31ef-321e
+3220-a48c a490-a4c6 a4d0-a62b a640-a6f7 a700-a7cd a7d0-a7d1 a7d3 a7d5-a7dc a7f2-a805 a807-a82b
+a830-a839 a840-a877 a880-a8c3 a8c5 a8ce-a8d9 a8e0-a92a a92e-a952 a95f-a97c a980-a9b2 a9b4-a9bf
+a9c1-a9cd a9cf-a9d9 a9de-a9fe aa00-aa36 aa40-aa4d aa50-aa59 aa5c-aab3 aab5-aac2 aadb-aaf5
+ab01-ab06 ab09-ab0e ab11-ab16 ab20-ab26 ab28-ab2e ab30-ab6b ab70-abec abf0-abf9 ac00-d7a3
+d7b0-d7c6 d7cb-d7fb e000-f8ff fa0e-fa0f fa11 fa13-fa14 fa1f fa21 fa23-fa24 fa27-fa29 fb00-fb06
+fb13-fb17 fb20-fb29 fb4f-fbc2 fbd3-fd8f fd92-fdc7 fdcf fdf0-fdff fe10-fe19 fe20-fe26 fe2e-fe52
+fe54-fe66 fe68-fe6b fe70-fe74 fe76-fefc ff01-ff9f ffa1-ffbe ffc2-ffc7 ffca-ffcf ffd2-ffd7
+ffda-ffdc ffe0-ffe6 ffe8-ffee
+`;var symbols=new Uint16Array(60850),indices=new Uint16Array(65536).fill(65535),count=0;for(let range of ranges.trim().split(/\s+/)){let[first,last=first]=range.split("-").map(value=>parseInt(value,16));for(let code=first;code<=last;code++)indices[code]=count,symbols[count]=code,count++}if(count!==60850)throw new Error("Incomplete compact image alphabet");function digits(bits){return Math.ceil(bits*9/143)}function encodedLength(byteLength){return 1+digits(byteLength*8)}function appendDigit(work,used,inputBase,outputBase,digit){let carry=digit;for(let i=0;i<used;i++){let value=work[i]*inputBase+carry;work[i]=value%outputBase,carry=Math.floor(value/outputBase)}work[used]=carry}function recordTag(header,tagCount){let index=indices[header.charCodeAt(0)];if(index===void 0||index>=tagCount*2)throw new Error("Invalid compact image tag");return index>>>1}function decodeRecord(text,tagCount,maxLength){return readRecord(text,tagCount,maxLength,maxLength)}function readRecord(text,tagCount,maxLength,prefixBytes){let header=indices[text.charCodeAt(0)];if(text.length<2||header>=tagCount*2)throw new Error("Invalid compact image tag");let chars=text.length-1,byteLength=Math.floor(chars*143/72);if((byteLength&1)!==(header&1)&&byteLength--,byteLength<1||byteLength>maxLength||digits(byteLength*8)!==chars)throw new Error("Invalid compact image length");let bytes=Buffer.allocUnsafe(Math.min(prefixBytes,byteLength)),work=new Uint16Array(9),read=1,written=0,bits=0,buffered=0;for(let remaining=byteLength*8;remaining>0&&written<bytes.length;remaining-=143){let length=Math.min(remaining,143),size=digits(length);for(let i=0;i<size;i++){let digit=indices[text.charCodeAt(read)];if(digit===65535)throw new Error("Invalid compact image character");appendDigit(work,i,60850,65536,digit),read++}let width=length-16*(size-1);if(work[size-1]>=1<<width)throw new Error("Invalid compact image digit group");for(let i=size-1;i>=0;i--){for(bits=bits<<width|work[i],buffered+=width;buffered>=8&&written<bytes.length;)buffered-=8,bytes[written]=bits>>>buffered,written++;width=16}}return{bytes,tag:header>>>1,byteLength}}var import_node_crypto=require("node:crypto"),import_node_zlib2=require("node:zlib");function recordReader(bytes){let pos=0;function take(length){if(length>bytes.length-pos)throw new Error("Truncated compact image record");let result=bytes.subarray(pos,pos+length);return pos+=length,result}function readLength(){let value=0;for(let scale=1;scale<=Number.MAX_SAFE_INTEGER&&pos<bytes.length;scale*=128){let byte=bytes[pos];if(pos++,value+=(byte&127)*scale,byte<128){if(!byte||!Number.isSafeInteger(value))throw new Error("Invalid compact image size");return value}}throw new Error("Invalid compact image size")}return{take,readLength,rest:()=>bytes.subarray(pos)}}var import_node_zlib=require("node:zlib");var signature=Buffer.from("89504e470d0a1a0a","hex"),rgba=Buffer.from("0806000000","hex"),srgb=Buffer.from("000000017352474200aece1ce9","hex"),end=Buffer.from("0000000049454e44ae426082","hex"),maxChunks=65536,COLOR=1,SRGB=2,METADATA=4,SPLIT=8;function writeChunk(output,offset,type,data){output.writeUInt32BE(data.length,offset),output.write(type,offset+4,4,"ascii"),data.copy(output,offset+8);let crcOffset=offset+8+data.length;return output.writeUInt32BE((0,import_node_zlib.crc32)(output.subarray(offset+4,crcOffset)),crcOffset),crcOffset+4}function restorePng(record){let stream=recordReader(record),flags=stream.take(1)[0];if(flags>15)throw new Error("Unsupported compact PNG layout");let header=Buffer.alloc(13),width=stream.readLength(),height=stream.readLength();if(width>2147483647||height>2147483647)throw new Error("Invalid compact PNG dimensions");header.writeUInt32BE(width,0),header.writeUInt32BE(height,4),(flags&COLOR?stream.take(5):rgba).copy(header,8);let profile=flags&SRGB?srgb:Buffer.alloc(0),metadata=flags&METADATA?stream.take(stream.readLength()):Buffer.alloc(0),step=flags&SPLIT?stream.readLength():record.length,data=stream.rest(),chunks=Math.ceil(data.length/step),size=signature.length+header.length+12+profile.length+metadata.length+chunks*12+data.length+end.length;if(!chunks||chunks>maxChunks)throw new Error("Invalid compact PNG size");let output=Buffer.allocUnsafe(size);signature.copy(output);let offset=writeChunk(output,signature.length,"IHDR",header);profile.copy(output,offset),offset+=profile.length,metadata.copy(output,offset),offset+=metadata.length;for(let pos=0;pos<data.length;pos+=step)offset=writeChunk(output,offset,"IDAT",data.subarray(pos,pos+step));return end.copy(output,offset),output}function rangeCode(input,profile,mode,size){let decoding=mode==="decode";if(!decoding&&size<4)return;if(decoding&&(input.length<4||size>input.length*4096))throw new Error("Invalid compact image range stream");let length=decoding?size:input.length,pageSize=256*1024,output=Buffer.allocUnsafe(decoding?Math.min(size,pageSize):size),pages=[],written=0,local=profile==="b",counts=new Uint32Array(1<<(local?17:19)),contexts=local?[16,128,1024,8192,65536]:[64,1024,16384,262144],prior=local?96:32,cap=local?32:1024,code=decoding?input.readUInt32BE(0):0,cursor=decoding?4:0,history=0,low=0,high=4294967295;for(let pos=0;pos<length;pos++){let octet=decoding?0:input[pos];for(let shift=0;shift<8;shift++){let probability=2048;for(let flag of contexts){let pair=counts[flag|history&flag-1],ones=pair>>>16,total=(pair&65535)+ones;probability=Math.floor((ones*4096+probability*prior)/(total+prior))}let cut=low+Math.floor((high-low)*Math.max(1,probability)/4096),bit=decoding?+(code<=cut):octet>>>shift&1;bit?(high=cut,decoding&&(octet|=1<<shift)):low=cut+1;let update=bit?65536:1;for(let flag of contexts){let key=flag|history&flag-1,pair=counts[key];(pair>>>16)+(pair&65535)>=cap&&(pair=pair>>>1&2147450879),counts[key]=pair+update}for(history=history<<1|bit;low>>>24===high>>>24;){if(decoding){if(cursor>=input.length)throw new Error("Truncated compact image range stream");code=(code<<8|input[cursor])>>>0}else{if(cursor+4>=size)return;output[cursor]=high>>>24}cursor++,high=(high<<8|255)>>>0,low=low<<8>>>0}}decoding&&(written===output.length&&(pages.push(output),output=Buffer.allocUnsafe(Math.min(size-pos,pageSize)),written=0),output[written]=octet,written++)}if(decoding){if(cursor!==input.length||code!==low)throw new Error("Invalid compact image range stream");return pages.length?Buffer.concat([...pages,output]):output}return output.writeUInt32BE(low,cursor),output.subarray(0,cursor+4)}var frameBytes=768*1024,mimeTypes=["image/png","image/png","image/jpeg","image/webp","image/avif","image/gif","image/svg+xml","image/apng","image/bmp","image/x-icon","image/vnd.microsoft.icon","image/tiff","image/heic","image/heif","image/jpg"],modes=["raw","deflate","b","c"],checksumBytes=16,maxFrameChars=encodedLength(frameBytes+checksumBytes);function recordMime(prefix){let tag=recordTag(prefix,mimeTypes.length*modes.length);return mimeTypes[Math.floor(tag/modes.length)]}function checksum(bytes){return(0,import_node_crypto.createHash)("sha256").update(bytes).digest().subarray(0,checksumBytes)}function expand(mode,data,maxLength){if(mode==="raw")return data;let reader=recordReader(data),size=reader.readLength(),packed=reader.rest();if(data.length>=size||size>maxLength||size>packed.length*4096)throw new Error("Invalid compact image compression size");if(mode!=="deflate")return rangeCode(packed,mode,"decode",size);let{buffer,engine}=(0,import_node_zlib2.inflateRawSync)(packed,{maxOutputLength:size,info:!0});if(engine.bytesWritten!==packed.length||buffer.length!==size)throw new Error("Invalid compact image DEFLATE stream");return buffer}function parseRecord(text,framed,prefixOnly=!1){let maxLength=framed?frameBytes:268435455,limit=maxLength+checksumBytes,{bytes:record,tag,byteLength}=readRecord(text,mimeTypes.length*modes.length,limit,prefixOnly?checksumBytes+8:limit);if(record.length<=checksumBytes)throw new Error("Empty compact image");let type=Math.floor(tag/modes.length),mode=modes[tag%modes.length];if(framed&&(!type||mode!=="raw"&&mode!=="deflate"))throw new Error("Unsupported compact image frame");return{type,mode,record,byteLength,maxLength}}function decodeImageRecord(text,framed){let{type,mode,record,maxLength}=parseRecord(text,framed),data=expand(mode,record.subarray(checksumBytes),maxLength),bytes=type===0?restorePng(data):data,expected=record.subarray(0,checksumBytes);if(!checksum(bytes).equals(expected))throw new Error("Compact image checksum mismatch");return{bytes,mime:mimeTypes[type]}}var scheme="am3:",streamScheme=scheme+"\u01FF",headerBytes=3,headerChars=encodedLength(headerBytes),footerBytes=32,footerChars=encodedLength(footerBytes);function compactImageMime(payloadPrefix){return recordMime(payloadPrefix.startsWith("\u01FF")?payloadPrefix.slice(1+headerChars):payloadPrefix)}var frameHash=()=>(0,import_node_crypto2.createHash)("sha256").update(streamScheme,"utf16le");var ImageDecoder=class{constructor(parse,size){this.parse=parse;this.size=size}parse;size;state="prefix";pending="";needed=streamScheme.length;hash=frameHash();mime;lastWasShort=!1;*push(text){let position=0;for(;position<text.length;){if(this.state==="done")throw new Error("Unexpected data after compact image");if(this.state==="legacy"){this.pending+=text.slice(position);return}let count2=Math.min(this.needed-this.pending.length,text.length-position);if(this.pending+=text.slice(position,position+count2),position+=count2,this.pending.length<this.needed)return;let field=this.pending;switch(this.pending="",this.state){case"prefix":if(!field.startsWith(scheme))throw new Error("Expected a compact image URL");field===streamScheme?(this.state="header",this.needed=headerChars):(this.state="legacy",this.pending=field.slice(scheme.length));break;case"header":{let{bytes}=decodeRecord(field,1,headerBytes);if(bytes.length!==headerBytes)throw new Error("Invalid compact image frame header");let size=bytes.readUIntBE(0,headerBytes);if(size){if(this.lastWasShort||size>maxFrameChars)throw new Error("Invalid compact image frame size");this.hash.update(field,"utf16le"),this.state="record",this.needed=size}else{if(!this.mime)throw new Error("Empty compact image");this.state="footer",this.needed=footerChars}break}case"record":{let result=this.parse(field,!0);if(this.mime&&result.mime!==this.mime)throw new Error("Inconsistent compact image frame type");this.mime=result.mime,this.lastWasShort=this.size(result)<frameBytes,this.hash.update(field,"utf16le"),this.state="header",this.needed=headerChars,yield result;break}case"footer":{let{bytes}=decodeRecord(field,1,footerBytes);if(!bytes.equals(this.hash.digest()))throw new Error("Compact image stream checksum mismatch");this.state="done";break}}}}*finish(){if(this.state==="legacy")yield this.parse(this.pending,!1);else if(this.state!=="done")throw new Error("Truncated compact image")}};function decodeCompactImage(url){let decoder=new ImageDecoder(decodeImageRecord,part=>part.bytes.length),parts=[...decoder.push(url),...decoder.finish()];return parts.length===1?parts[0]:{bytes:Buffer.concat(parts.map(part=>part.bytes)),mime:parts[0].mime}}var maxOfflineFileBytes=256*1024*1024,markdownExtensions=new Set([".md",".markdown",".mdown",".mkdn",".mkd",".mdwn",".mdtxt",".mdtext",".mdx"]),ignoredDirectories=new Set([".git","node_modules","dist","out",".next",".nuxt",".turbo",".cache","target","__pycache__"]);function normalizeComparePath(filePath){let resolved=(0,import_node_path.resolve)(filePath);return process.platform==="win32"||process.platform==="darwin"?resolved.toLowerCase():resolved}function decodeBuffer(bytes){if(bytes.length>=3&&bytes[0]===239&&bytes[1]===187&&bytes[2]===191)return{text:bytes.subarray(3).toString("utf8"),encoding:"utf8",bom:!0};if(bytes.length>=2&&bytes[0]===255&&bytes[1]===254)return{text:bytes.subarray(2).toString("utf16le"),encoding:"utf16le",bom:!0};if(bytes.length>=2&&bytes[0]===254&&bytes[1]===255){let swapped=Buffer.from(bytes.subarray(2));return swapped.swap16(),{text:swapped.toString("utf16le"),encoding:"utf16be",bom:!0}}return{text:bytes.toString("utf8"),encoding:"utf8",bom:!1}}function encodeBuffer(text,encoding,bom){if(encoding==="utf16le"){let body2=Buffer.from(text,"utf16le");return bom?Buffer.concat([Buffer.from([255,254]),body2]):body2}if(encoding==="utf16be"){let body2=Buffer.from(text,"utf16le");return body2.swap16(),bom?Buffer.concat([Buffer.from([254,255]),body2]):body2}let body=Buffer.from(text,"utf8");return bom?Buffer.concat([Buffer.from([239,187,191]),body]):body}async function readTextFile(inputPath){let resolved=(0,import_node_path.resolve)(inputPath),info;try{info=await(0,import_promises.stat)(resolved)}catch(error){let code=error?.code;throw code==="ENOENT"||code==="ENOTDIR"?new Error("file-not-found",{cause:error}):error}if(!info.isFile())throw new Error("invalid-file");if(info.size>maxOfflineFileBytes)throw new Error("file-too-large");let canonicalPath=await(0,import_promises.realpath)(resolved).catch(()=>resolved),bytes=await(0,import_promises.readFile)(canonicalPath),revision=(0,import_node_crypto3.createHash)("sha256").update(bytes).digest("hex");return{...decodeBuffer(bytes),revision,mode:info.mode,canonicalPath}}async function writeFileAtomic(targetPath,data,mode){let dir=(0,import_node_path.dirname)(targetPath);await(0,import_promises.mkdir)(dir,{recursive:!0});let tempPath=(0,import_node_path.join)(dir,`.autumnmark-tmp-${(0,import_node_crypto3.randomUUID)()}`);try{await(0,import_promises.writeFile)(tempPath,data,mode!==void 0?{mode}:void 0),await(0,import_promises.rename)(tempPath,targetPath)}catch(error){throw await(0,import_promises.rm)(tempPath,{force:!0}).catch(()=>{}),error}}function extensionForMime(mime){try{return embeddedImageExtension(mime)}catch{return"bin"}}async function readOfflineFile(filePath,options={}){if(!filePath)throw new Error("invalid-request");let file=await readTextFile(filePath),projection=projectSkillMedia(file.text,{compactMime:compactImageMime}),sliced=sliceMarkdownLines(projection.markdown,options.startLine,options.endLine,1e6),openInAutumnMark=options.findOpenDocument?await options.findOpenDocument(file.canonicalPath):void 0;return{status:"ok",path:file.canonicalPath,revision:file.revision,markdown:sliced.markdown,totalLines:sliced.totalLines,startLine:sliced.startLine,endLine:sliced.endLine,truncated:sliced.truncated,media:projection.media,...openInAutumnMark?{openInAutumnMark}:{}}}async function editOfflineFile(input,findOpenDocument2){if(!input||typeof input.path!="string"||!input.path.trim()||typeof input.revision!="string"||!/^[a-f0-9]{64}$/.test(input.revision))throw new Error("invalid-request");let hasMarkdown=typeof input.markdown=="string",hasEdits=Array.isArray(input.edits);if(hasMarkdown===hasEdits)throw new Error("invalid-request");let file=await readTextFile(input.path);if(!input.force&&findOpenDocument2){let open=await findOpenDocument2(file.canonicalPath);if(open)return{status:"error",error:"document-open-in-autumnmark",target:open.target,editable:open.editable}}if(file.revision!==input.revision)throw new Error("file-changed");let projection=projectSkillMedia(file.text,{compactMime:compactImageMime}),editedProjected=hasMarkdown?input.markdown:applySkillTextEdits(projection.markdown,input.edits),restored=restoreSkillMedia(editedProjected,file.text,projection);if(restored===file.text)return{status:"ok",path:file.canonicalPath,revision:file.revision,changed:!1};let encoded=encodeBuffer(restored,file.encoding,file.bom);await writeFileAtomic(file.canonicalPath,encoded,file.mode);let nextRevision=(0,import_node_crypto3.createHash)("sha256").update(encoded).digest("hex");return{status:"ok",path:file.canonicalPath,revision:nextRevision,changed:!0}}async function extractOfflineFileMedia(filePath,ref,outputPath){if(!filePath||!ref)throw new Error("invalid-request");let file=await readTextFile(filePath),span=projectSkillMedia(file.text,{compactMime:compactImageMime}).spans.find(item=>item.ref===ref);if(!span)throw new Error("media-not-found");let rawToken=file.text.slice(span.start,span.end),bytes,mime=span.mime;if(span.encoding==="compact")try{let decoded=decodeCompactImage(rawToken);bytes=decoded.bytes,mime=decoded.mime}catch{throw new Error("media-decode-failed")}else{let comma=rawToken.indexOf(",");if(comma<0)throw new Error("media-decode-failed");bytes=Buffer.from(rawToken.slice(comma+1),"base64")}let destination;if(outputPath)destination=(0,import_node_path.isAbsolute)(outputPath)?outputPath:(0,import_node_path.resolve)(outputPath);else{let dir=(0,import_node_path.join)((0,import_node_os.tmpdir)(),"autumnmark-skill-media");await(0,import_promises.mkdir)(dir,{recursive:!0,mode:448});let digest=(0,import_node_crypto3.createHash)("sha256").update(bytes).digest("hex").slice(0,16);destination=(0,import_node_path.join)(dir,`${digest}.${extensionForMime(mime)}`)}return await writeFileAtomic(destination,bytes,384),{status:"ok",ref:span.ref,kind:span.kind,mime,bytes:bytes.byteLength,path:destination}}async function collectMarkdownFiles(targetPath,out){let info=await(0,import_promises.lstat)(targetPath);if(info.isSymbolicLink())return;if(info.isFile()){out.push(targetPath);return}if(!info.isDirectory())return;let entries=await(0,import_promises.readdir)(targetPath,{withFileTypes:!0});entries.sort((a,b)=>a.name.localeCompare(b.name));for(let entry of entries){if(entry.isSymbolicLink())continue;let full=(0,import_node_path.join)(targetPath,entry.name);if(entry.isDirectory()){if(ignoredDirectories.has(entry.name))continue;await collectMarkdownFiles(full,out)}else entry.isFile()&&markdownExtensions.has((0,import_node_path.extname)(entry.name).toLowerCase())&&out.push(full)}}async function searchOfflineFiles(targetPath,query,options={}){if(!targetPath||!query)throw new Error("invalid-request");let resolved=(0,import_node_path.resolve)(targetPath);try{await(0,import_promises.lstat)(resolved)}catch(error){let code=error?.code;throw code==="ENOENT"||code==="ENOTDIR"?new Error("file-not-found",{cause:error}):error}let matcher;if(options.regex)try{matcher=new RegExp(query,options.ignoreCase?"i":"")}catch{throw new Error("invalid-pattern")}let needle=options.ignoreCase?query.toLowerCase():query,maxMatches=Math.max(1,Math.min(options.maxMatches??200,1e3)),files=[];await collectMarkdownFiles(resolved,files);let matches=[],truncated=!1,filesSearched=0;for(let filePath of files){if(matches.length>=maxMatches){truncated=!0;break}let file;try{file=await readTextFile(filePath)}catch{continue}filesSearched++;let lines=projectSkillMedia(file.text).markdown.split(/\r?\n/);for(let i=0;i<lines.length;i++){let lineText=lines[i];if((matcher?matcher.test(lineText):options.ignoreCase?lineText.toLowerCase().includes(needle):lineText.includes(needle))&&(matches.push({path:file.canonicalPath,line:i+1,text:lineText.length>400?lineText.slice(0,400)+"\u2026":lineText}),matches.length>=maxMatches)){truncated=!0;break}}}return{status:"ok",matches,truncated,filesSearched}}var root=(0,import_node_path2.join)(process.env.MARKTEXT_TEST_SKILL_HOME??(0,import_node_os2.homedir)(),".autumnmark","skill","instances"),registryName=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.json$/i,sessionFormat=/^([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i;function parseSession(value){if(typeof value!="string")throw new Error("invalid-request");let match=sessionFormat.exec(value);if(!match)throw new Error("document-target-changed");return{instanceId:match[1],sessionId:match[2],token:value}}function extractOption(args,flag){let index=args.indexOf(flag);if(index===-1)return{value:void 0,rest:args};let value=args[index+1];if(!value||value.startsWith("--"))throw new Error("invalid-request");return{value,rest:[...args.slice(0,index),...args.slice(index+2)]}}function extractSessionArg(args){let{value,rest}=extractOption(args,"--session");return{session:value===void 0?void 0:parseSession(value),rest}}function parsePositiveInt(value){if(value===void 0)return;if(!/^\d+$/.test(value))throw new Error("invalid-request");let parsed=Number(value);if(!Number.isSafeInteger(parsed)||parsed<1)throw new Error("invalid-request");return parsed}async function request(instance,input){let response=await fetch(`http://127.0.0.1:${instance.port}/skill`,{method:"POST",redirect:"error",headers:{Authorization:`Bearer ${instance.token}`,"Content-Type":"application/json"},body:JSON.stringify(input),signal:AbortSignal.timeout(7e3)}),result=await response.json();if(!response.ok||result.status!=="ok")throw new Error(typeof result.error=="string"&&result.error?result.error:"operation-failed");return result}async function catalog(){let names;try{names=await(0,import_promises2.readdir)(root)}catch(error){if(error?.code==="ENOENT")return[];throw error}return(await Promise.all(names.filter(name=>registryName.test(name)).map(async name=>{let filePath=(0,import_node_path2.join)(root,name),instance;try{let info=await(0,import_promises2.lstat)(filePath);if(!info.isFile()||info.size>1024)return;instance=JSON.parse(await(0,import_promises2.readFile)(filePath,"utf8"))}catch(error){if(error?.code==="ENOENT"||error instanceof SyntaxError)return;throw error}if(!instance||typeof instance.instance!="string"||instance.instance+".json"!==name||typeof instance.port!="number"||!Number.isInteger(instance.port)||instance.port<1||instance.port>65535||typeof instance.token!="string"||!/^[a-f0-9]{64}$/.test(instance.token))return;let validInstance={instance:instance.instance,port:instance.port,token:instance.token};try{let targets=await request(validInstance,{action:"targets"});return{instance:validInstance,targets}}catch(error){let causeCode=error?.cause?.code;if(causeCode!=="ECONNREFUSED"&&causeCode!=="ECONNRESET")throw error;return}}))).filter(entry=>entry!==void 0).sort((left,right)=>right.targets.focusedAt-left.targets.focusedAt)}function listDocuments(instances){return instances.flatMap(({instance,targets})=>targets.documents.map(document=>({instance,document,target:instance.instance+"/"+document.windowId+"/"+document.id})))}function themeSelection(instance,theme){return{instance,theme,target:instance.instance+"/"+theme.scope+"/"+theme.id}}function listTheme(instances){let entry=instances.find(({targets})=>targets.theme?.scope==="draft")??instances[0];if(!entry?.targets.theme)throw new Error("theme-unavailable");return themeSelection(entry.instance,entry.targets.theme)}function appliedTheme({targets}){return targets.activeTheme??(targets.theme?.scope==="active"?targets.theme:void 0)}function listThemes(instances){return instances.flatMap(entry=>{let current=entry.targets.theme;return(current?.scope==="draft"?[current,appliedTheme(entry)]:[appliedTheme(entry)]).filter(item=>!!item).map(theme=>themeSelection(entry.instance,theme))})}function selectTheme(instances,requested){if(!requested)return listTheme(instances);let selection=listThemes(instances).find(theme=>theme.target===requested);if(!selection)throw new Error("theme-target-changed");return selection}function editorInstance(instances){return instances.filter(({targets})=>targets.activeEditorId===void 0?targets.documents.length>0:targets.activeEditorId!==null).sort((left,right)=>(right.targets.editorFocusedAt??right.targets.focusedAt)-(left.targets.editorFocusedAt??left.targets.focusedAt))[0]}function selectEditorTheme(instances){let entry=editorInstance(instances);if(!entry)throw new Error("editor-theme-unavailable");let theme=appliedTheme(entry);if(!theme)throw new Error("skill-app-update-required");return themeSelection(entry.instance,theme)}function publicDocument({document:{name,path,editable,active,windowId},target}){return{target,name,path,editable,active,windowId}}function selectDocument(documents,confirmed){if(!documents.length)return{status:"no-documents"};if(!confirmed&&documents.length>1)return{status:"confirmation-required",documents:documents.map(publicDocument)};let selection=confirmed?documents.find(item=>item.target===confirmed):documents[0];if(!selection)throw new Error("document-target-changed");if(!selection.document.editable)throw new Error("document-unavailable");return selection}function selectCurrentDocument(instances){let entry=editorInstance(instances);if(!entry)return{status:"no-current-document"};let{activeEditorId}=entry.targets;if(activeEditorId===void 0)return selectDocument(listDocuments(instances));let current=listDocuments([entry]).find(({document})=>document.windowId===activeEditorId&&document.active);if(!current)return{status:"no-current-document"};if(!current.document.editable)throw new Error("document-unavailable");return current}async function readInput(filePath){let json="";if(filePath){let info=await(0,import_promises2.lstat)(filePath);if(!info.isFile()||info.size>6004096)throw new Error("invalid-request-file");json=await(0,import_promises2.readFile)(filePath,"utf8")}else{process.stdin.setEncoding("utf8");for await(let chunk of process.stdin)if(json+=chunk,json.length>6004096)throw new Error("request-too-large")}let input=JSON.parse(json.replace(/^\uFEFF/,""));if(!input||typeof input!="object"||Array.isArray(input))throw new Error("invalid-request");return input}var findOpenDocument=async canonicalPath=>{let instances;try{instances=await catalog()}catch{return}let expected=normalizeComparePath(canonicalPath);for(let entry of listDocuments(instances)){if(!entry.document.path)continue;let candidatePath=await(0,import_promises2.realpath)(entry.document.path).catch(()=>entry.document.path);if(normalizeComparePath(candidatePath)===expected)return{target:entry.target,editable:entry.document.editable}}};async function maybeCopyExtractedMedia(result,outPath){if(!outPath||typeof result.path!="string")return result;let destination=(0,import_node_path2.resolve)(outPath);return await(0,import_promises2.mkdir)((0,import_node_path2.dirname)(destination),{recursive:!0}),await(0,import_promises2.copyFile)(result.path,destination),{...result,path:destination}}async function run([action,...args]){if(action==="read-file"){let startOpt=extractOption(args,"--start-line"),endOpt=extractOption(startOpt.rest,"--end-line");if(endOpt.rest.length!==1)throw new Error("invalid-request");return readOfflineFile(endOpt.rest[0],{startLine:parsePositiveInt(startOpt.value),endLine:parsePositiveInt(endOpt.value),findOpenDocument})}if(action==="edit-file"){let inputOpt=extractOption(args,"--input-file");if(inputOpt.rest.length)throw new Error("invalid-request");let input2=await readInput(inputOpt.value);return editOfflineFile(input2,findOpenDocument)}if(action==="extract-file-media"){let outOpt=extractOption(args,"--out");if(outOpt.rest.length!==2)throw new Error("invalid-request");return extractOfflineFileMedia(outOpt.rest[0],outOpt.rest[1],outOpt.value)}if(action==="search-files"){let maxOpt=extractOption(args,"--max-matches"),regex=!1,ignoreCase=!1,positional=[];for(let token of maxOpt.rest)if(token==="--regex")regex=!0;else if(token==="--ignore-case"||token==="-i")ignoreCase=!0;else{if(token.startsWith("--"))throw new Error("invalid-request");positional.push(token)}if(positional.length!==2)throw new Error("invalid-request");return searchOfflineFiles(positional[0],positional[1],{regex,ignoreCase,maxMatches:parsePositiveInt(maxOpt.value)})}let{session:readSession,rest:sessionRest}=action==="read-document"||action==="extract-document-media"?extractSessionArg(args):{session:void 0,rest:args},{value:outPath,rest:documentArgs}=action==="extract-document-media"?extractOption(sessionRest,"--out"):{value:void 0,rest:sessionRest},scopedMeasurement=action==="measure-theme"&&args[0]==="--target",measureTarget=scopedMeasurement?args[1]:void 0;if(scopedMeasurement&&!measureTarget)throw new Error("invalid-theme-measurement");let[selected,argument,occurrence]=scopedMeasurement?args.slice(2):documentArgs;if(selected==="--input-file"&&!argument)throw new Error("invalid-request-file");let input=action==="edit-document"||action==="edit-theme"?await readInput(selected==="--input-file"?argument:void 0):void 0,instances=await catalog();if(!instances.length)throw new Error("no-running-autumnmark");if(action==="targets"){let{theme,target}=listTheme(instances);return{status:"ok",documents:listDocuments(instances).map(publicDocument),theme:{...theme,target},themes:listThemes(instances).map(({theme:item,target:itemTarget})=>({...item,target:itemTarget}))}}if(action==="extract-document-media"){let targetArg,ref;if(documentArgs.length===1){if(documentArgs[0]==="--editor")throw new Error("invalid-request");ref=documentArgs[0]}else if(documentArgs.length===2)targetArg=documentArgs[0],ref=documentArgs[1];else throw new Error("invalid-request");if(readSession){let entry=instances.find(({instance:instance2})=>instance2.instance===readSession.instanceId);if(!entry)throw new Error("document-target-changed");let id2,windowId2;if(targetArg&&targetArg!=="--editor"){let match=listDocuments([entry]).find(item=>item.target===targetArg);if(!match)throw new Error("document-target-changed");id2=match.document.id,windowId2=match.document.windowId}let result2=await request(entry.instance,{action,id:id2,windowId:windowId2,confirmed:!0,session:readSession.sessionId,ref}),doc=result2.document;if(!doc)throw new Error("skill-app-update-required");let target2=entry.instance.instance+"/"+doc.windowId+"/"+doc.id,{document:_doc2,session:_rawSession,...payload2}=result2;return maybeCopyExtractedMedia({...publicDocument({instance:entry.instance,document:doc,target:target2}),documentPath:doc.path,...payload2,confirmed:target2,session:readSession.token},outPath)}let useEditor=targetArg==="--editor",selection=useEditor?selectCurrentDocument(instances):selectDocument(listDocuments(instances),targetArg);if("status"in selection)return selection;let{instance,document:{id,windowId},target}=selection,confirmed=useEditor?target:targetArg,result=await request(instance,{action,id,windowId,confirmed:!!confirmed,ref}),{document:_doc,session:rawSession,...payload}=result,session=typeof rawSession=="string"?instance.instance+"/"+rawSession:void 0;return maybeCopyExtractedMedia({...publicDocument(selection),documentPath:selection.document.path,...payload,...confirmed?{confirmed}:{},...session?{session}:{}},outPath)}if(action==="read-document"&&readSession){let entry=instances.find(({instance})=>instance.instance===readSession.instanceId);if(!entry)throw new Error("document-target-changed");let id,windowId;if(selected&&selected!=="--editor"){let match=listDocuments([entry]).find(item=>item.target===selected);if(!match)throw new Error("document-target-changed");id=match.document.id,windowId=match.document.windowId}let result=await request(entry.instance,{action,id,windowId,confirmed:!0,session:readSession.sessionId}),doc=result.document;if(!doc)throw new Error("skill-app-update-required");let target=entry.instance.instance+"/"+doc.windowId+"/"+doc.id,{document:_doc,session:_rawSession,...payload}=result;return{...payload,...publicDocument({instance:entry.instance,document:doc,target}),confirmed:target,session:readSession.token}}if(action==="read-document"||action==="edit-document"){let editSession=action==="edit-document"&&input?.session!==void 0?parseSession(input.session):void 0,requested=action==="read-document"?selected:typeof input?.confirmed=="string"&&input.confirmed===input.target?input.confirmed:void 0;if(!requested){let{theme,target:target2}=listTheme(instances);if(theme.scope==="draft"){if(action==="edit-document")throw new Error("document-target-changed");return{status:"theme-sample-open",theme:{...theme,target:target2}}}}let useEditor=action==="read-document"&&requested==="--editor",selection=useEditor?selectCurrentDocument(instances):selectDocument(listDocuments(instances),requested);if("status"in selection)return selection;let{instance,document:{id,windowId},target}=selection;if(input&&input.target!==target)throw new Error("document-target-changed");if(editSession&&editSession.instanceId!==instance.instance)throw new Error("document-target-changed");let confirmed=useEditor?target:requested,result=await request(instance,{action,id,windowId,confirmed:!!confirmed,session:editSession?.sessionId,revision:input?.revision,markdown:input?.markdown,edits:input?.edits}),{document:_doc,session:rawSession,...payload}=result,session=action==="read-document"&&typeof rawSession=="string"?instance.instance+"/"+rawSession:void 0;return{...payload,...publicDocument(selection),...confirmed?{confirmed}:{},...session?{session}:{}}}if(action==="theme-workspace"||action==="read-theme"||action==="edit-theme"||action==="measure-theme"){let requested=selected;action==="measure-theme"&&(requested=measureTarget),action==="edit-theme"&&(requested=typeof input?.confirmed=="string"&&input.confirmed===input.target?input.confirmed:void 0);let editorRequested=action==="read-theme"&&requested==="--editor",draftRequested=action==="read-theme"&&requested==="--draft",{instance,theme,target}=editorRequested?selectEditorTheme(instances):selectTheme(instances,draftRequested?void 0:requested);if((action==="theme-workspace"||draftRequested)&&theme.scope!=="draft")throw new Error("theme-editor-unavailable");if(input&&input.target!==target)throw new Error("theme-target-changed");let probe=action==="measure-theme"?{selector:selected,property:argument,occurrence:occurrence===void 0?1:Number(occurrence)}:void 0,result=await request(instance,{action,id:theme.id,scope:theme.scope,explicit:!!requested,revision:input?.revision,css:input?.css,probe}),resolved={...theme,...result};return{...resolved,target:themeSelection(instance,resolved).target,...action==="read-theme"&&requested?{confirmed:target}:{}}}throw new Error("invalid-command")}run(process.argv.slice(2)).then(result=>{result.status==="error"&&(process.exitCode=1),process.stdout.write(JSON.stringify(result)+`
+`)}).catch(error=>{let rawMessage=error instanceof Error?error.message:"",message=/^[a-z][a-z-]{1,63}$/.test(rawMessage)?rawMessage:"autumnmark-unavailable";process.stdout.write(JSON.stringify({status:"error",error:message})+`
+`),process.exitCode=1});

@@ -265,6 +265,7 @@
       "paste": "Pegar",
       "copyAsRich": "Copiar Como Texto Enriquecido",
       "copyAsHtml": "Copiar Como HTML",
+      "copyForAi": "Copiar Markdown limpio (para IA)",
       "pasteAsPlainText": "Pegar como Texto Plano",
       "selectAll": "Seleccionar",
       "duplicate": "Duplicar",
@@ -427,6 +428,7 @@
     "paste": "Pegar",
     "copyAsRich": "Copiar Como Texto Enriquecido",
     "copyAsHtml": "Copiar Como HTML",
+    "copyForAi": "Copiar Markdown limpio (para IA)",
     "pasteAsPlainText": "Pegar como Texto Plano",
     "lookUp": "Buscar \"{selection}\"",
     "insertParagraphBefore": "Insertar Párrafo Antes",
@@ -827,6 +829,14 @@
         "topFormatToolbar": "Barra de formato superior",
         "topFormatToolbarNote": "Empieza plegada. Haz clic en la flecha sobre el editor para desplegarla. Al desactivarla se ocultan la barra y la flecha.",
         "formatToolbar": {
+          "customize": "Personalizar barra de herramientas",
+          "up": "Subir",
+          "down": "Bajar",
+          "reset": "Restaurar valores predeterminados",
+          "font": "Tamaño y tipo de fuente",
+          "image": "Insertar imagen",
+          "scale": "Escalar imagen",
+          "done": "Cerrar",
           "insertFootnote": "Insertar nota al pie",
           "enableAndInsertFootnote": "Activar e insertar una nota al pie",
           "fontSizePresets": "Tamaños de letra predefinidos",
@@ -1281,6 +1291,7 @@
       "paste": "Pegar",
       "copyAsRich": "Copiar como Texto Enriquecido",
       "copyAsHtml": "Copiar como HTML",
+      "copyForAi": "Copiar Markdown limpio (para IA)",
       "pasteAsPlaintext": "Pegar como Texto Plano",
       "selectAll": "Seleccionar",
       "duplicate": "Duplicar",
@@ -1559,6 +1570,11 @@
     "pending": "Imágenes por incrustar: {count}",
     "convertAll": "Incrustar todas las imágenes del documento ({count})",
     "summary": "Incrustadas: {embedded} · Sin incrustar: {pending}"
+  },
+  "copyForAi": {
+    "copiedTitle": "Markdown limpio copiado",
+    "copiedWithMedia": "Se reemplazaron {count} medios incrustados por marcadores cortos. Pégalo de nuevo en AutumnMark para restaurarlos automáticamente.",
+    "copiedPlain": "Markdown copiado para IA."
   },
   "embeddedImage": {
     "setSize": "Ajustar tamaño…",
