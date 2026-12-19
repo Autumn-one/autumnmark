@@ -1474,7 +1474,7 @@
     "insertIntoNote": "Insérer dans le document",
     "wholeDocument": "Document entier",
     "addCard": "Ajouter la carte",
-    "discardChanges": "Ignorer les modifications non enregistrées de ce dessin ?",
+    "discardChanges": "Ignorer les modifications non enregistrées de ce dessin\u00a0?",
     "discard": "Ignorer les modifications",
     "changedOnDisk": "Le dessin a été modifié sur le disque. Rouvrez-le pour afficher la dernière version.",
     "invalidFile": "Sélectionnez un fichier .excalidraw.",
