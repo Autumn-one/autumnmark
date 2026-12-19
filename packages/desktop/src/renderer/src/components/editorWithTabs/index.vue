@@ -310,7 +310,6 @@ import { isDocumentBackground } from '@/contextMenu/documentBackground'
 import { getDocumentLocationMenuItems } from '@/contextMenu/fileLocation'
 import { popupContextMenu } from '@/contextMenu/popupMenu'
 import notice from '@/services/notification'
-import bus from '@/bus'
 import { t } from '@/i18n'
 import DocumentStatistics from '../titleBar/documentStatistics.vue'
 import DocumentImageStatus from './documentImageStatus.vue'
@@ -846,20 +845,14 @@ const mediaMenuItems = computed(() => {
   const tab = store.currentFile
   if (!tab || codeFile.value || currentDrawing.value) return []
   const conversion = documentMediaMenuItem(tab, busy.has(tab.id))
-  const copyForAi = {
-    id: 'copyForAi',
-    label: t('menu.edit.copyForAi'),
-    enabled: true,
-    click: () => { if (tab.id === store.currentFile?.id) bus.emit('copyForAi', 'copyForAi') }
-  }
   const count = imageCounts.value.pending
-  if (!count) return [copyForAi, conversion]
+  if (!count) return [conversion]
   return [{
     id: 'embedDocumentImages',
     label: t('documentImages.convertAll', { count }),
     enabled: conversion.enabled,
     click: () => { if (tab.id === store.currentFile?.id) void convertCurrentImages() }
-  }, copyForAi, conversion]
+  }, conversion]
 })
 
 function showBackgroundMenu(event: MouseEvent) {

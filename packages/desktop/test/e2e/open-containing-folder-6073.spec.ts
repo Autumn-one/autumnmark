@@ -169,7 +169,7 @@ test('appends file locations to the editor menu on blank lines, line ends and ma
   const editorItems = [
     'insertParagraphBeforeMenuItem', 'insertParagraphAfterMenuItem', 'separator',
     'cutMenuItem', 'copyMenuItem', 'pasteMenuItem', 'separator',
-    'copyAlternateNewlinesMenuItem', 'copyAsRichMenuItem', 'copyAsHtmlMenuItem', 'pasteAsPlainTextMenuItem'
+    'copyAlternateNewlinesMenuItem', 'copyAsRichMenuItem', 'copyAsHtmlMenuItem', 'copyForAiMenuItem', 'pasteAsPlainTextMenuItem'
   ]
   const menuSuffix = [...editorItems, ...backgroundItems, 'Insert Excalidraw Drawing']
   await selectItem('Show in folder')
@@ -212,7 +212,7 @@ test('appends file locations to the editor menu on blank lines, line ends and ma
 
   await showOutline(app, page)
   await enterSourceMode(page, app)
-  const sourceItems = ['Cut', 'Copy', 'Paste', ...backgroundItems, 'Insert Excalidraw Drawing']
+  const sourceItems = ['Cut', 'Copy', 'Copy Clean Markdown (for AI)', 'Paste', ...backgroundItems, 'Insert Excalidraw Drawing']
   const sourceLine = page.locator('.CodeMirror-code .CodeMirror-line').first()
   const sourceEnd = await sourceLine.evaluate(line => ({ x: line.clientWidth - 12, y: Math.floor(line.clientHeight / 2) }))
   await sourceLine.click({ button: 'right', position: sourceEnd })

@@ -6,7 +6,9 @@ on:
     paths:
       - 'packages/desktop/src/renderer/src/components/titleBar/**'
       - 'packages/desktop/src/renderer/src/components/editorWithTabs/tabs.vue'
+      - 'packages/desktop/src/renderer/src/components/editorWithTabs/index.vue'
       - 'packages/desktop/src/renderer/src/components/editorWithTabs/largeFileViewport.ts'
+      - 'packages/desktop/test/e2e/open-containing-folder-6073.spec.ts'
       - 'packages/desktop/src/renderer/src/services/windowSession.ts'
       - 'packages/desktop/src/renderer/src/prefComponents/editor/index.vue'
       - 'packages/muya/src/assets/styles/inlineSyntax.css'
