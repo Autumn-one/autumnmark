@@ -290,6 +290,7 @@ import MediaViewer from '@/components/mediaViewer/index.vue'
 import ChatPicker from '@/prefComponents/theme/chatPicker.vue'
 import DocumentChatOnboarding from './documentChatOnboarding.vue'
 import ThemePreview from './themePreview.vue'
+import { useDocumentChatScope } from './useDocumentChatScope'
 import { useEditorThemeTarget } from './useEditorThemeTarget'
 
 const props = defineProps<{
@@ -386,21 +387,22 @@ const budgetFor = (prompt: string) => profile.value ? documentChatMarkdownBudget
   !!previewDocumentId.value, preferences.themeSystemPrompt, budgetSelection.value) : 0
 const documentBudget = computed(() => budgetFor(draft.value.trim()))
 const maximumBudget = computed(() => budgetFor(''))
-const contextBytes = shallowRef<number | null>()
-const contextUnavailable = ref(false)
-const documentScope = computed(() => {
-  if (!documentTarget.value || !profile.value || !props.visible) return
-  if (!documentBudget.value || contextUnavailable.value) return 'unavailable'
-  if (contextBytes.value === undefined) return 'loading'
-  if (contextBytes.value !== null && contextBytes.value <= documentBudget.value) return 'full'
-  return documentTab.value?.id === editor.currentFile?.id && usesMarkdownViewport(documentTab.value) ? 'viewport' : 'open'
+const { documentScope, waitingForScope, refreshScope } = useDocumentChatScope({
+  target: computed(() => props.visible && profile.value ? documentTarget.value : undefined),
+  tab: documentTab,
+  budget: documentBudget,
+  maximumBudget,
+  currentId: () => editor.currentFile?.id,
+  loading: () => props.chatDocumentLoading,
+  editable: () => isEditableTab(documentTab.value),
+  read: (target, limit) => readChatDocument(target, limit, { namespace: newChatImageNamespace() })
 })
 const scopeLabels = {
   loading: 'documentChat.scopeLoading', full: 'documentChat.scopeFull', viewport: 'documentChat.scopeViewport',
   open: 'documentChat.scopeOpen', unavailable: 'documentChat.scopeUnavailable'
 } as const
 const scopeLabel = computed(() => documentScope.value ? scopeLabels[documentScope.value] : undefined)
-const canSend = computed(() => ready.value && !creating.value && !preparing.value && documentScope.value !== 'loading' && !sending.has(selectedId.value) &&
+const canSend = computed(() => ready.value && !creating.value && !preparing.value && !waitingForScope.value && !sending.has(selectedId.value) &&
   !applying.value && (!selectedId.value || (chat.value?.id === selectedId.value && !chat.value.inFlight)) && !!profileId.value && !!draft.value.trim())
 const pending = computed(() => sending.has(selectedId.value) || !!chat.value?.inFlight)
 const currentConversation = computed(() => chats.value.find(item => item.id === selectedId.value))
@@ -422,27 +424,6 @@ async function readChatDocument(target: DocumentChatTarget, maxBytes: number,
     throw reason
   }
 }
-
-watch([documentTarget, maximumBudget, () => props.visible, () => props.chatDocumentLoading, () => editor.currentFile?.id,
-  () => documentTab.value?.pathname, () => documentTab.value?.markdown, () => documentTab.value?.largeFileEdits,
-  () => documentTab.value?.largeFileVersion, () => documentTab.value?.bufferedContentRevision, () => isEditableTab(documentTab.value)],
-([target, budget, visible, loading], _previous, onCleanup) => {
-  contextBytes.value = undefined
-  contextUnavailable.value = false
-  if (!target || !budget || !visible || loading && documentTab.value?.id === editor.currentFile?.id) return
-  let current = true
-  const timer = setTimeout(() => {
-    void readChatDocument(target, budget, { namespace: newChatImageNamespace() }).then(snapshot => {
-      if (!current) return
-      if (snapshot === undefined) contextUnavailable.value = true
-      else contextBytes.value = snapshot === null ? null : jsonMarkdownBytes(snapshot.markdown)
-    }).catch(() => { if (current) contextUnavailable.value = true })
-  }, 100)
-  onCleanup(() => {
-    current = false
-    clearTimeout(timer)
-  })
-}, { immediate: true })
 
 watch(selectedId, () => {
   themePreview.value?.clearPreview()
@@ -550,7 +531,7 @@ async function send(): Promise<void> {
     try {
       if (scope === 'full') {
         const snapshot = await readChatDocument(target, budget, { namespace: imageNamespace, includeOffsets: !!selected })
-        if (snapshot === null && selectedId.value === initialId && documentTarget.value === target) contextBytes.value = null
+        if (snapshot === null && selectedId.value === initialId && documentTarget.value === target) refreshScope()
         if (!snapshot) throw new Error('Document changed')
         if (selected) selection = projectChatSelection(selected, imageNamespace, snapshot)
         document = { id, filename, pathname, markdown: snapshot.markdown }

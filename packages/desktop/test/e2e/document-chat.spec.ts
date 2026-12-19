@@ -62,6 +62,43 @@ test('sidebar guides users without a model to external editing or model setup', 
   }
 })
 
+test('sidebar keeps the scope hint steady while typing in the editor', async() => {
+  const model = { id: 'notes', model: 'test', baseUrl: 'http://127.0.0.1:12345/v1', encryptedKey: '',
+    requestType: 'chat-completions', reasoningEffort: '', contextSize: 16_384, outputSize: 1024, inputTypes: [] }
+  const { app, page } = await launchWithMarkdown('Draft note\n', {
+    preferences: { language: 'en', autoSave: false },
+    windowLayout: { showSideBar: true, showTabBar: true },
+    userDataFiles: { 'theme-model.json': JSON.stringify([model]) }
+  })
+  try {
+    await page.getByRole('tab', { name: 'AI', exact: true }).click()
+    const panel = page.getByRole('tabpanel', { name: 'AI', exact: true })
+    const hint = panel.locator('.chat-composer .document-scope')
+    await expect(hint).toHaveText('The AI can read the full document.')
+    await panel.getByRole('textbox', { name: 'Message the assistant' }).fill('Review')
+    const changes = await hint.evaluateHandle(element => {
+      const labels: string[] = []
+      const observer = new MutationObserver(() => labels.push(element.textContent ?? ''))
+      observer.observe(element, { childList: true, characterData: true, subtree: true })
+      return { labels, observer }
+    })
+    const paragraph = page.locator('.editor-component .mu-paragraph-content').first()
+    await paragraph.click()
+    await page.keyboard.press('End')
+    await page.keyboard.type(' revised', { delay: 150 })
+    await expect(paragraph).toContainText('revised')
+    await expect(panel.getByRole('button', { name: 'Send', exact: true })).toBeEnabled()
+    const labels = await changes.evaluate(({ labels, observer }) => {
+      observer.disconnect()
+      return labels
+    })
+    expect(labels).toEqual([])
+    await expect(hint).toHaveText('The AI can read the full document.')
+  } finally {
+    await app.close()
+  }
+})
+
 test('sidebar keeps a dismissed selection hidden and rewrites only the selected occurrence', async() => {
   const original = 'same\n\nsame\n'
   const contexts: Record<string, unknown>[] = []
