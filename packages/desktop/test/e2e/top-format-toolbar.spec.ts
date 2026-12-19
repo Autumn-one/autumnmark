@@ -669,7 +669,7 @@ test('applies toolbar font, size, and color styles to inline code in WYSIWYG mod
       'Before <span style="color:#e64340;font-size:26px;font-family:serif">`inlineCode`</span> after'
     )
 
-    await clickMenuById(app, 'sourceCodeMenuItem')
+    await clickMenuById(app, 'sourceCodeModeMenuItem')
     await selectWysiwygText(content, 'inlineCode')
     await controls.getByRole('combobox', { name: 'Font family' }).click()
     await fontList(page).getByRole('option', { name: 'Default', exact: true }).click()

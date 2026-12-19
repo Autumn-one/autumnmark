@@ -22,6 +22,7 @@
           :bool="showTopFormatToolbar"
           :on-change="(value) => onSelectChange('showTopFormatToolbar', value)"
         />
+        <toolbar-customizer />
         <cur-select
           v-show="editorLayout === 'split'"
           id="setting-splitSourcePosition"
@@ -361,6 +362,7 @@ import { codeBlockThemeOptions, saveCodeBlockTheme } from '@/util/codeBlockTheme
 
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
+import ToolbarCustomizer from '@/components/editorWithTabs/toolbarCustomizer.vue'
 import { usePreferencesStore } from '@/store/preferences'
 import type { PreferencesState } from '@/store/preferences'
 import Compound from '../common/compound/index.vue'

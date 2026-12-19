@@ -16,7 +16,7 @@ export interface MathMode {
   texMathDoubleBackslash?: boolean
 }
 
-export type EditorMode = 'css' | 'markdown' | 'markdown-math' | MathMode
+export type EditorMode = 'python' | 'css' | 'markdown' | 'markdown-math' | MathMode
 
 const inlineMath = Tag.define()
 const displayMath = Tag.define()
@@ -148,6 +148,7 @@ function markdownMath(mode: MathMode): MarkdownConfig {
 }
 
 export function editorLanguage(mode: EditorMode) {
+  if (mode === 'python') return python()
   if (mode === 'css') return css()
   return markdown({
     base: markdownLanguage,

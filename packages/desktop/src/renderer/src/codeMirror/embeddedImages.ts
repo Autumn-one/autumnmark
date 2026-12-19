@@ -55,6 +55,7 @@ export function installEmbeddedImages(
   }
 
   const refresh = (first: number, last: number) => cm.operation(() => {
+    if (cm.getDoc().mode === 'python') return
     const drawingWidgets = getDrawingWidgets(cm.getDoc())
     refreshDrawings()
     for (let line = first; line <= last; line++) {
@@ -122,6 +123,7 @@ export function installEmbeddedImages(
     }
   }
   const expand = (_cm: CodeMirror.Editor, change: CodeMirror.EditorChangeCancellable) => {
+    if (cm.getDoc().mode === 'python') return
     if (!change.update || change.origin === 'setValue' || change.origin === 'undo' || change.origin === 'redo') return
     const drawingWidgets = getDrawingWidgets(cm.getDoc())
     let { from, to } = change

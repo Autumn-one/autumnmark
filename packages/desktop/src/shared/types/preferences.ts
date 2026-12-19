@@ -48,6 +48,7 @@ export interface UserPreferences extends RecoveryPreferences {
   language: string
   editorLayout: 'wysiwyg' | 'split'
   showTopFormatToolbar: boolean
+  topFormatToolbarItems: string[]
   topFormatToolbarExpanded: boolean
   splitSourcePosition: 'left' | 'right'
   splitPreviewHighlight: boolean

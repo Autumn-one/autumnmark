@@ -26,6 +26,14 @@ afterEach(() => {
 })
 
 describe('CLI missing file (#2143)', () => {
+  it('accepts existing Python files for direct opens without allowing implicit creation', () => {
+    const pathname = path.join(tempDirectory(), 'script.PY')
+    expect(normalizeCliMarkdownPath(pathname)).toBeNull()
+    writeFileSync(pathname, '# test')
+    expect(normalizeCliMarkdownPath(pathname)).toEqual({ path: pathname, isDir: false })
+    expect(normalizeMarkdownPath(pathname)).toEqual({ path: pathname, isDir: false })
+  })
+
   it('accepts a missing markdown path only for CLI opening without creating it', () => {
     const pathname = path.join(tempDirectory(), 'new note.md')
     expect(normalizeCliMarkdownPath(pathname)).toEqual({

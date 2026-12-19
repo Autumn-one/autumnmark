@@ -6,7 +6,7 @@ import log from 'electron-log'
 import iconv from 'iconv-lite'
 import { LINE_ENDING_REG, LF_LINE_ENDING_REG, CRLF_LINE_ENDING_REG } from '../config'
 import { isDirectory2, isFile2 } from 'common/filesystem'
-import { hasMarkdownExtension, isMarkdownFile } from 'common/filesystem/paths'
+import { hasMarkdownExtension, isMarkdownFile, isPythonFile } from 'common/filesystem/paths'
 import { isDrawingPath } from '@shared/drawing'
 import { expandCompactImages, hasCompactImages } from './imageStorage'
 import { diskImageInfo, diskImageReferences, diskImageThreshold, imageStorageOverride } from '@shared/diskImage'
@@ -95,16 +95,12 @@ const getUnrepresentableCharacterSample = (content: string, encoding: string): s
   return sample
 }
 
-/**
- * Special function to normalize directory and markdown file paths.
- * Returns the normalized path and a directory hint, or null if it's not a
- * directory or markdown file.
- */
+// Explicit opens include source files that must stay out of Markdown scans.
 export const normalizeMarkdownPath = (
   pathname: string
 ): { isDir: boolean; path: string } | null => {
   const isDir = isDirectory2(pathname)
-  if (isDir || isMarkdownFile(pathname) || (isDrawingPath(pathname) && isFile2(pathname))) {
+  if (isDir || isMarkdownFile(pathname) || isPythonFile(pathname) || (isDrawingPath(pathname) && isFile2(pathname))) {
     const resolved = normalizeAndResolvePath(pathname)
     if (resolved) {
       return { isDir, path: resolved }

@@ -152,6 +152,12 @@
     "type": "boolean",
     "default": true
   },
+  "topFormatToolbarItems": {
+    "description": "Editor--Visible formatting commands in display order.",
+    "type": "array",
+    "items": { "type": "string" },
+    "default": ["blockType", "strong", "em", "del", "link", "table", "footnote", "color", "font"]
+  },
   "topFormatToolbarExpanded": {
     "description": "Editor--Last expanded state of the formatting toolbar.",
     "type": "boolean",

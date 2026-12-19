@@ -15,6 +15,7 @@ import { LARGE_FILE_PREPARE_SAVE_BYTES } from '@shared/largeFile'
 import type { SaveDocumentResult } from '@shared/types/ipc'
 import { setSessionActions, useEditorStore } from '@/store/editor'
 import { drawingDialog, drawingEditorTabs } from './drawingEditors'
+import { usesSourceView } from '@shared/sourceView'
 import { isDrawingPath } from '@/util/drawingPaths'
 import { useLayoutStore } from '@/store/layout'
 import { usePreferencesStore } from '@/store/preferences'
@@ -237,7 +238,7 @@ class WindowSession {
       watch(
         () => [
           this._editor.currentFile?.id,
-          this._preferences.isSourceMode && !this._editor.currentFile?.readOnly
+          usesSourceView(this._editor.currentFile, this._preferences.isSourceMode)
         ] as const,
         ([id, source], [previousId, previousSource]) => {
           if (this._initializing || id !== previousId || source === previousSource) return
@@ -480,7 +481,7 @@ class WindowSession {
     )
       return
     if (pending.capture) {
-      const selection = this._preferences.isSourceMode && !file.readOnly
+      const selection = usesSourceView(file, this._preferences.isSourceMode)
         ? file.viewState?.sourceSelection
         : file.viewState?.muyaSelection
       if (!selection) {

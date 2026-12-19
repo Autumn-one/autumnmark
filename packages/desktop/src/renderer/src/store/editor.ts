@@ -31,6 +31,7 @@ import { outlineItemForDisplay, VIRTUAL_OUTLINE_MIN_ITEMS } from '@/util/virtual
 import type { SaveDocumentResult } from '@shared/types/ipc'
 import type { BufferedPdfRequest } from '@shared/types/pdfExport'
 import type { PptxExportOptions } from '@shared/types/pptxExport'
+import { usesSourceView } from '@shared/sourceView'
 import { isDrawingPath } from '@shared/drawing'
 import { drawingDialog, drawingEditorTabs, preserveDrawingFocus } from '@/services/drawingEditors'
 import { LARGE_TAB_MARKDOWN_CHARS } from '@/services/tabPrewarm'
@@ -818,7 +819,7 @@ export const useEditorStore = defineStore('editor', {
           currentFile
         const nextIsDrawing = isDrawingPath(pathname || currentFile.filename)
         const prevIsDrawing = !!oldCurrentFile && isDrawingPath(oldCurrentFile.pathname || oldCurrentFile.filename)
-        const sourceCodeActive = usePreferencesStore().isSourceMode && !readOnly
+        const sourceCodeActive = usesSourceView(currentFile, usePreferencesStore().isSourceMode)
         startTabSwitchTrace({
           toId: id,
           fromId: oldCurrentFile?.id ?? null,

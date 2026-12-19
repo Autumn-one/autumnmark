@@ -26,8 +26,12 @@
       :aria-label="t('preferences.editor.layout.topFormatToolbar')"
     >
       <div class="top-format-commands">
-        <div class="top-format-main">
+        <template
+          v-for="item in commands"
+          :key="item.id"
+        >
           <select
+            v-if="item.id === 'blockType'"
             class="top-format-type"
             :aria-label="label('paragraphType')"
             :title="label('paragraphType')"
@@ -50,55 +54,74 @@
               {{ t('menu.paragraph.' + name) }}
             </option>
           </select>
-          <div class="top-format-buttons">
-            <button
-              v-for="mark in marks"
-              :key="mark.type"
-              type="button"
-              :class="'mark-' + mark.type"
-              :aria-label="t(mark.label)"
-              :title="t(mark.label)"
-              :aria-pressed="mark.type === 'link' ? undefined : !!state?.formats.includes(mark.type)"
-              :disabled="mark.type === 'link' ? !state?.link : !state?.inline"
-              @mousedown.prevent
-              @click="emit('action', { kind: 'format', type: mark.type })"
-            >
-              <Link
-                v-if="mark.type === 'link'"
-                aria-hidden="true"
-              />
-              <span
-                v-else
-                aria-hidden="true"
-              >{{ mark.symbol }}</span>
-            </button>
-            <button
-              type="button"
-              class="mark-table"
-              :title="t('editor.insertTable.title')"
-              :disabled="!state?.table"
-              @mousedown.prevent
-              @click="emit('insertTable')"
-            >
-              <Grid aria-hidden="true" />
-              {{ t('menu.paragraph.table') }}
-            </button>
-            <button
-              type="button"
-              class="mark-footnote"
-              :title="label(footnoteEnabled ? 'insertFootnote' : 'enableAndInsertFootnote')"
-              :disabled="!state?.footnote"
-              @mousedown.prevent
-              @click="emit('action', { kind: 'footnote' })"
-            >
-              <span aria-hidden="true">[1]</span>
-              {{ t('preferences.markdown.extensions.footnote') }}
-            </button>
-          </div>
-        </div>
-        <div class="top-format-styles">
           <button
-            ref="paletteButton"
+            v-else-if="item.mark"
+            type="button"
+            :class="'mark-' + item.mark.type"
+            :aria-label="t(item.mark.label)"
+            :title="t(item.mark.label)"
+            :aria-pressed="item.mark.type === 'link' ? undefined : !!state?.formats.includes(item.mark.type)"
+            :disabled="item.mark.type === 'link' ? !state?.link : !state?.inline"
+            @mousedown.prevent
+            @click="emit('action', { kind: 'format', type: item.mark.type })"
+          >
+            <Link
+              v-if="item.mark.type === 'link'"
+              aria-hidden="true"
+            />
+            <span
+              v-else
+              aria-hidden="true"
+            >{{ item.mark.symbol }}</span>
+          </button>
+          <button
+            v-else-if="item.id === 'table'"
+            type="button"
+            class="mark-table"
+            :title="t('editor.insertTable.title')"
+            :disabled="!state?.table"
+            @mousedown.prevent
+            @click="emit('insertTable')"
+          >
+            <Grid aria-hidden="true" />
+            {{ t('menu.paragraph.table') }}
+          </button>
+          <button
+            v-else-if="item.id === 'footnote'"
+            type="button"
+            class="mark-footnote"
+            :title="label(footnoteEnabled ? 'insertFootnote' : 'enableAndInsertFootnote')"
+            :disabled="!state?.footnote"
+            @mousedown.prevent
+            @click="emit('action', { kind: 'footnote' })"
+          >
+            <span aria-hidden="true">[1]</span>
+            {{ t('preferences.markdown.extensions.footnote') }}
+          </button>
+          <button
+            v-else-if="item.id === 'image'"
+            type="button"
+            class="mark-image"
+            :title="label('image')"
+            :aria-label="label('image')"
+            :disabled="!state?.image"
+            @mousedown.prevent
+            @click="emit('action', { kind: 'image' })"
+          >
+            <Picture aria-hidden="true" />
+          </button>
+          <button
+            v-else-if="item.block"
+            type="button"
+            :disabled="!state?.blockTypes.includes(item.block[0])"
+            :aria-pressed="state?.block === item.block[0]"
+            @mousedown.prevent
+            @click="emit('action', { kind: 'block', type: item.block[0] })"
+          >
+            {{ t('menu.paragraph.' + item.block[1]) }}
+          </button>
+          <button
+            v-else-if="item.id === 'color'"
             class="top-format-color"
             type="button"
             :aria-label="label('colors')"
@@ -116,15 +139,16 @@
             <ArrowDown aria-hidden="true" />
           </button>
           <toolbar-font-controls
-            v-if="expanded"
+            v-else-if="item.id === 'font' && expanded"
             :styles="state?.styles"
             :html-enabled="htmlEnabled"
             @close-family="restoreFontSelection"
             @change="(property, value) => emit('action', { kind: 'style', property, value })"
           />
-        </div>
+        </template>
       </div>
       <div class="top-format-actions">
+        <toolbar-customizer compact />
         <button
           ref="collapseButton"
           type="button"
@@ -190,11 +214,14 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import { ArrowDown, ArrowUp, Grid, Link } from '@element-plus/icons-vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { ArrowDown, ArrowUp, Grid, Link, Picture } from '@element-plus/icons-vue'
 import { COLOR_SECTIONS, type InlineStyleProperty } from '@muyajs/core'
 import { t } from '@/i18n'
 import { toolbarBlockTypes, type ToolbarAction, type ToolbarState } from './formatToolbarCommands'
+import { normalizeToolbarItems } from '@shared/preferences/toolbar'
+import { usePreferencesStore } from '@/store/preferences'
+import ToolbarCustomizer from './toolbarCustomizer.vue'
 import ToolbarFontControls from './toolbarFontControls.vue'
 
 const props = defineProps<{
@@ -217,7 +244,6 @@ const root = ref<HTMLElement | null>(null)
 const foldButton = ref<HTMLButtonElement | null>(null)
 const collapseButton = ref<HTMLButtonElement | null>(null)
 const closeButton = ref<HTMLButtonElement | null>(null)
-const paletteButton = ref<HTMLButtonElement | null>(null)
 const paletteOpen = ref(false)
 const selectionHighlight = 'format-toolbar-selection'
 let editorSelection: { editor: HTMLElement; range?: Range; backward: boolean } | undefined
@@ -228,6 +254,13 @@ const marks = [
   { type: 'del', symbol: 'S', label: 'menu.format.strikethrough' },
   { type: 'link', label: 'menu.format.hyperlink' }
 ] as const
+const preferences = usePreferencesStore()
+const commands = computed(() => normalizeToolbarItems(preferences.topFormatToolbarItems).map(id => ({
+  id,
+  mark: marks.find(mark => mark.type === id),
+  block: toolbarBlockTypes.find(([type]) => type === id)
+})))
+watch(commands, () => { paletteOpen.value = false })
 const readValue = (event: Event) => (event.target as HTMLSelectElement).value
 const colorProperty = (type: 'color' | 'bg_color') => type === 'color' ? 'color' : 'background-color'
 
@@ -268,7 +301,7 @@ function closePaletteWithKeyboard(event: KeyboardEvent) {
   if (!paletteOpen.value) return
   event.stopPropagation()
   paletteOpen.value = false
-  paletteButton.value?.focus()
+  root.value?.querySelector<HTMLButtonElement>('.top-format-color')?.focus()
 }
 
 function rememberEditorSelection(event: FocusEvent) {
@@ -380,7 +413,7 @@ onBeforeUnmount(() => {
 }
 .top-format-controls {
   --action-size: 26px;
-  --action-group-width: calc(2 * var(--action-size) + 9px);
+  --action-group-width: calc(3 * var(--action-size) + 12px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(var(--action-group-width), 1fr);
   align-items: center;
@@ -389,27 +422,14 @@ onBeforeUnmount(() => {
   background: var(--editorBgColor);
   font-size: 13px;
 }
-.top-format-commands,
-.top-format-main,
-.top-format-styles,
-.top-format-buttons {
+.top-format-commands {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 4px;
-}
-.top-format-commands {
+  gap: 3px;
   grid-column: 2;
   min-width: 0;
-}
-.top-format-main,
-.top-format-styles {
-  min-width: 0;
-  max-width: 100%;
-}
-.top-format-buttons {
-  gap: 1px;
 }
 .top-format-controls button,
 .top-format-controls select,
@@ -581,13 +601,7 @@ onBeforeUnmount(() => {
     row-gap: 4px;
   }
   .top-format-commands {
-    display: contents;
-  }
-  .top-format-main {
     grid-area: 1 / 1;
-  }
-  .top-format-styles {
-    grid-area: 2 / 1 / 3 / -1;
   }
   .top-format-actions {
     grid-area: 1 / 2;
