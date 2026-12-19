@@ -1,3 +1,11 @@
+## AutumnMark 0.30.30
+
+- Added single-view language-aware code file editing: supported code files (such as Python, JavaScript/TypeScript, JSON, YAML, HTML, CSS, Shell, and more) now open directly in CodeMirror with automatic syntax highlighting and sidebar tree integration.
+- Added top formatting toolbar customization and pure Source Code Mode support: show, hide, reorder, or reset toolbar items from the new **Customize toolbar** popover, and use the top formatting toolbar directly in Source Code Mode for inline formatting, headings, footnotes, and tables.
+- Improved image resizing with an updated inline resize bar and quick image scaling controls on the top formatting toolbar.
+- Added **Copy Clean Markdown (for AI)** in the Edit menu, context menu, and command palette: embedded images and videos are replaced with compact placeholders when copying for AI tools, and pasting the edited Markdown back into AutumnMark automatically restores the original embedded media.
+- Upgraded the bundled **AutumnMark Skill** bridge (revision 7) with targeted text/line edits, live and offline embedded media extraction, and offline Markdown file reading, editing, and search.
+
 ## AutumnMark 0.30.29
 
 - Improved post-update **What’s New** notices for multi-version upgrades: users upgrading from `0.30.27` or earlier directly past `0.30.28` still receive the `0.30.28` shortcut notice, and skipping across multiple notified releases now displays a combined multi-version summary tab (newest first).
