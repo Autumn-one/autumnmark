@@ -17,11 +17,12 @@ import {
   MARKDOWN_EXTENSIONS,
   isDangerousExecutableFile,
   isMarkdownFile,
-  isPythonFile
+  isCodeFile
 } from 'common/filesystem/paths'
 import { checkUpdates, userSetting } from './marktext'
 import { COMMANDS } from '../../commands'
 import type { CommandManager } from '../../commands'
+import { CODE_EXTENSIONS } from '@shared/sourceView'
 import { EXTENSION_HASN, PANDOC_EXTENSIONS, URL_REG } from '../../config'
 import { normalizeAndResolvePath, resolveLocalLinkTarget, writeFile, writeFileChunks } from '../../filesystem'
 import { portableHtmlImages } from '../../filesystem/imageStream'
@@ -393,7 +394,7 @@ ipcMain.on('mt::window::drop', async(e, fileList: string[]) => {
   for (const file of fileList) {
     if (isDirectory2(file)) {
       ipcMain.emit('app-add-directory-by-id', win.id, file)
-    } else if (isMarkdownFile(file) || isPythonFile(file)) {
+    } else if (isMarkdownFile(file) || isCodeFile(file)) {
       openFileOrFolder(win, file)
     } else if (!pandocFile && PANDOC_EXTENSIONS.some(ext => file.endsWith(ext))) {
       pandocFile = file
@@ -580,10 +581,10 @@ export const openFile = async(win: BrowserWindow | null): Promise<void> => {
     properties: ['openFile', 'multiSelections'],
     filters: [
       {
-        name: 'Markdown, Excalidraw, Python',
-        extensions: [...MARKDOWN_EXTENSIONS, 'excalidraw', 'py']
+        name: 'Markdown, Excalidraw, Code',
+        extensions: [...MARKDOWN_EXTENSIONS, 'excalidraw', ...CODE_EXTENSIONS]
       },
-      { name: 'Python', extensions: ['py'] }
+      { name: 'Code files', extensions: CODE_EXTENSIONS }
     ]
   })
 

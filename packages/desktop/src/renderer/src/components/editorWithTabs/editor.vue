@@ -164,7 +164,7 @@ import {
   resolveDrawingPreview
 } from '@/services/drawingPreviews'
 import type { DrawingPreviewChangedPayload } from '@/services/drawingEditors'
-import { isPythonPath, usesSourceView } from '@shared/sourceView'
+import { isCodePath, usesSourceView } from '@shared/sourceView'
 import { isDrawingPath, resolveDrawingPath } from '@/util/drawingPaths'
 import { drawingInsertionAt } from '@/util/drawingInsertion'
 import { isDocumentBackground, isNestedEditorControl } from '../../contextMenu/documentBackground'
@@ -385,7 +385,7 @@ const largeViewport = new LargeFileViewport({
     }
   },
   sourceMode: () => sourceCode.value,
-  splitMode: () => preferencesStore.editorLayout === 'split',
+  splitMode: () => preferencesStore.editorLayout === 'split' && !isCodePath(currentFile.value?.pathname),
   rememberScrollPosition: () => preferencesStore.rememberDocumentScrollPosition,
   showSource: view => {
     updateInlineToc(view.markdown)
@@ -2502,7 +2502,8 @@ const setMarkdownToEditor = (payload: unknown) => {
     captureBlockViews()
     const targetId = id ?? currentFile.value?.id ?? null
     const nextMarkdown = newMarkdown ?? ''
-    deferredWysiwyg = sourceCode.value && nextMarkdown.length >= LARGE_TAB_MARKDOWN_CHARS
+    deferredWysiwyg = isCodePath(currentFile.value?.pathname) ||
+      (sourceCode.value && nextMarkdown.length >= LARGE_TAB_MARKDOWN_CHARS)
     if (deferredWysiwyg) {
       renderedDocumentId = null
       lastWysiwygDocumentId = targetId
@@ -2583,7 +2584,7 @@ const handleFileChange = (payload: unknown) => {
     reason === 'source-handoff' ||
     (isIndexCursor(muyaIndexCursor) && !newCursor && payloadHistory == null)
   // In source-code mode the WYSIWYG editor stays hidden; skip rebuilding it until exiting source mode.
-  if (isPythonPath(currentFile.value?.pathname) || (sourceCode.value && !isSourceModeHandoff)) {
+  if (isCodePath(currentFile.value?.pathname) || (sourceCode.value && !isSourceModeHandoff)) {
     renderedDocumentId = null
     return
   }
@@ -2935,7 +2936,7 @@ onMounted(() => {
   Muya.use(TableRowColumMenu)
   Muya.use(TableSelectionToolbar)
 
-  deferredWysiwyg = isPythonPath(currentFile.value?.pathname) ||
+  deferredWysiwyg = isCodePath(currentFile.value?.pathname) ||
     (sourceCode.value && (props.markdown?.length ?? 0) >= LARGE_TAB_MARKDOWN_CHARS)
   const options: Partial<IMuyaOptions> = {
     focusMode: focus.value,

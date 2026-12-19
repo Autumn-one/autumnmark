@@ -27,7 +27,7 @@
             :cursor="cursor"
             :muya-index-cursor="muyaIndexCursor"
             :source-code="sourceCode"
-            :split-source-position="editorLayout === 'split' && !isPythonPath(currentFile?.pathname) ? splitSourcePosition : undefined"
+            :split-source-position="editorLayout === 'split' && !isCodePath(currentFile?.pathname) ? splitSourcePosition : undefined"
             :show-tab-bar="showTabBar"
             :text-direction="textDirection"
             :platform="platform"
@@ -126,7 +126,7 @@ import { appliedThemeRevisionInput } from '@shared/autumnmarkSkill'
 import { videoMime } from '@shared/embeddedImage'
 import type { LocalTheme } from '@shared/localTheme'
 import { encodeInlineDrawing, findEmbeddedDrawings, imageToMarkdown, inlineDrawingToMarkdown, isImageFile, type IDrawingInsertion, type IUpdateEmbeddedDrawingParams, type TDrawingInsertTrace } from '@muyajs/core'
-import { isPythonPath, usesSourceView } from '@shared/sourceView'
+import { isCodePath, usesSourceView } from '@shared/sourceView'
 import { drawingDestination, isDrawingPath } from '@/util/drawingPaths'
 import notice from '@/services/notification'
 import { blankDrawing } from '@shared/drawing'
@@ -175,7 +175,7 @@ const lastNote = ref('')
 const currentDrawing = computed(() => !!currentFile.value && isDrawingPath(currentFile.value.pathname || currentFile.value.filename))
 function noteForDrawing(id: string) {
   const noteId = drawingEditorTabs.get(id)?.noteId ?? lastNote.value
-  return editorStore.tabs.find(tab => tab.id === noteId && !tab.readOnly && !tab.modeChanging && !tab.diskConflict)
+  return editorStore.tabs.find(tab => tab.id === noteId && !isCodePath(tab.pathname) && !tab.readOnly && !tab.modeChanging && !tab.diskConflict)
 }
 watch(() => currentFile.value?.id, id => {
   if (id && !currentDrawing.value) lastNote.value = id
@@ -187,7 +187,7 @@ let choosingDrawing = false
 let creatingDrawing = false
 
 function editDrawingNote(note: IFileState, prepare: Parameters<EditMarkdown>[1], viewportRevision?: number) {
-  if (!editorStore.tabs.some(tab => tab.id === note.id) || note.readOnly || note.modeChanging || note.diskConflict)
+  if (!editorStore.tabs.some(tab => tab.id === note.id) || isCodePath(note.pathname) || note.readOnly || note.modeChanging || note.diskConflict)
     throw new Error(t('drawing.documentUnavailable'))
   if (currentFile.value?.id === note.id) {
     preserveDrawingFocus(() => {
@@ -699,7 +699,7 @@ async function newDrawing(documentId?: unknown, { insert = false, target, atCare
   creatingDrawing = true
   try {
     const asTab = preferencesStore.newDrawingView === 'tab'
-    const editableNote = note && !note.readOnly && !note.modeChanging && !note.diskConflict && !currentDrawing.value
+    const editableNote = note && !isCodePath(note.pathname) && !note.readOnly && !note.modeChanging && !note.diskConflict && !currentDrawing.value
     if (editableNote && (insert || note.pathname || note.markdown.trim())) {
       const insertion = target ?? (atCaret ? editorView.value?.drawingInsertion(note.id) : undefined)
       const drawing = newNoteDrawing(note, preferencesStore.embedDrawings, insertion, trace)

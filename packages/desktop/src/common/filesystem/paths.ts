@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import { isFile, isFile2, isSymbolicLink } from './index'
-import { isPythonPath } from '@shared/sourceView'
+import { isCodePath } from '@shared/sourceView'
 import { minimatch } from 'minimatch'
 
 export const MARKDOWN_EXTENSIONS: readonly string[] = Object.freeze([
@@ -122,7 +122,7 @@ function matchesFile(filepath: string, matches: (path: string) => boolean): bool
 
 export const isMarkdownFile = (filepath: string): boolean => matchesFile(filepath, hasMarkdownExtension)
 
-export const isPythonFile = (filepath: string): boolean => isPythonPath(filepath) && matchesFile(filepath, isPythonPath)
+export const isCodeFile = (filepath: string): boolean => isCodePath(filepath) && matchesFile(filepath, isCodePath)
 
 export const isSamePathSync = (
   pathA: string,

@@ -26,6 +26,7 @@ import { imageFileVersion, matchesImageWrite, maxProjectedUnits } from '../files
 import type { FileWatchChange } from '../filesystem/watcher'
 import { t } from '../i18n'
 import { documentWrites } from '../filesystem/documentWrites'
+import { isCodePath } from '@shared/sourceView'
 import { drawingFilename, isDrawingPath } from '@shared/drawing'
 import { ImageSourceChanged, inspectImageStorage, prepareImageConversion, type ImageConversion } from '../filesystem/imageConversion'
 import type { ImageStorage } from '../filesystem/imageTransform'
@@ -1574,8 +1575,9 @@ export class SessionHost {
                   throw new Error('The file changed on disk. The edited copy was not written.')
               } : undefined
               // A page edit can omit the unchanged data URL prefix when replacing an embedded image.
-              const archivedMedia = snapshot ? await archiveMayContainMedia(input, capture.markdown) : false
-              if (input.media || archivedMedia || /data:image\/|~ami-/i.test(capture.markdown)) {
+              const codeFile = isCodePath(previousPath || destination)
+              const archivedMedia = !codeFile && snapshot ? await archiveMayContainMedia(input, capture.markdown) : false
+              if (!codeFile && (input.media || archivedMedia || /data:image\/|~ami-/i.test(capture.markdown))) {
                 const pages = () => streamBufferedMarkdown(input, capture.markdown)
                 const sourceText = requestedLineEnding ? () => normalizeStream(pages(), requestedLineEnding) : pages
                 const plan = () => planImageSave(previousPath || destination, preferredImageStorage)
@@ -1627,7 +1629,7 @@ export class SessionHost {
                 }
               }
               const saved = await writeLargeFile(input, destination, capture.markdown, requestedLineEnding, verifyTarget,
-                archivedMedia || capture.markdown.includes('~amv-'))
+                !codeFile && (archivedMedia || capture.markdown.includes('~amv-')))
               bufferProjection = saved.projection
               bufferBaseline = saved.baseline
               if (saved.expandedVideos) {

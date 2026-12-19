@@ -277,6 +277,7 @@
           @toggle-reading="store.SET_READ_ONLY(store.currentFile.id, $event)"
         />
         <document-image-status
+          v-if="!codeFile"
           :document-id="store.currentFile.id"
           :embedded="imageCounts.embedded"
           :pending="imageCounts.pending"
@@ -313,7 +314,7 @@ import { t } from '@/i18n'
 import DocumentStatistics from '../titleBar/documentStatistics.vue'
 import DocumentImageStatus from './documentImageStatus.vue'
 import { imageDestinationEdits, isInlineImage } from '@/util/documentImages'
-import { isPythonPath } from '@shared/sourceView'
+import { isCodePath } from '@shared/sourceView'
 import { isDrawingPath, isDrawingReference } from '@/util/drawingPaths'
 import type { EditMarkdown } from '@shared/markdownEdits'
 import type { DocumentChatEditor } from '@shared/documentChat'
@@ -609,6 +610,7 @@ const loadingTab = computed(() => {
     !isDrawingPath(file.pathname || file.filename) ? file : undefined
 })
 const currentDrawing = computed(() => !!store.currentFile && isDrawingPath(store.currentFile.pathname || store.currentFile.filename))
+const codeFile = computed(() => isCodePath(store.currentFile?.pathname))
 const showSplitPreview = computed(() => !!props.splitSourcePosition && props.sourceCode && !currentDrawing.value)
 const tableDialog = ref<InstanceType<typeof InsertTableDialog> | null>(null)
 const formatToolbar = ref<InstanceType<typeof TopFormatToolbar> | null>(null)
@@ -622,7 +624,7 @@ const formatToolbarFeedback = ref<HTMLElement | null>(null)
 const formatToolbarUndoButton = ref<HTMLButtonElement | null>(null)
 let formatToolbarUndoTimer: ReturnType<typeof setTimeout> | undefined
 const showFormatToolbar = computed(() => preferences.showTopFormatToolbar && !preferences.focus &&
-  !isPythonPath(store.currentFile?.pathname) &&
+  !codeFile.value &&
   !!store.currentFile && !store.currentFile.readOnly && !currentDrawing.value &&
   (!props.sourceCode || showSplitPreview.value))
 const formatToolbarActive = computed(() => showFormatToolbar.value && formatToolbarExpanded.value &&
@@ -805,8 +807,8 @@ const computeImageCounts = (markdown: string): { embedded: number; pending: numb
   const pending = images.filter(image => !isInlineImage(image.src)).length
   return { embedded: images.length - pending, pending }
 }
-watch([() => store.currentFile?.id, () => props.markdown], ([id, markdown], previous, onCleanup) => {
-  if (!id || currentDrawing.value || (largeFile.value && !largeFile.value.bufferedDocumentComplete)) {
+watch([() => store.currentFile?.id, () => props.markdown, codeFile], ([id, markdown], previous, onCleanup) => {
+  if (!id || codeFile.value || currentDrawing.value || (largeFile.value && !largeFile.value.bufferedDocumentComplete)) {
     imageCounts.value = { embedded: 0, pending: 0 }
     return
   }
@@ -842,7 +844,7 @@ const busy = shallowReactive(new Set<string>())
 const ready = shallowReactive(new Map<string, { pathname?: string | null; converted: Map<string, string> }>())
 const mediaMenuItems = computed(() => {
   const tab = store.currentFile
-  if (!tab || currentDrawing.value) return []
+  if (!tab || codeFile.value || currentDrawing.value) return []
   const conversion = documentMediaMenuItem(tab, busy.has(tab.id))
   const count = imageCounts.value.pending
   if (!count) return [conversion]
