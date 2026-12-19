@@ -13,6 +13,7 @@ import { popupContextMenu } from '../popupMenu'
 import { getFileLocationMenuItems } from '../fileLocation'
 import { documentMediaMenuItem } from '../batchMedia'
 import type { IFileState } from '@shared/types/files'
+import { isCodePath } from '@shared/sourceView'
 import { isDrawingPath } from '@/util/drawingPaths'
 
 type MenuItemShape = {
@@ -61,6 +62,6 @@ export const showContextMenu = (event: ContextMenuClickEvent, tab: IFileState): 
     { ...getCopyPath(), enabled }
   ].map((item) => wrapClick(item as MenuItemShape, tab.id))
 
-  const media = isDrawingPath(tab.pathname || tab.filename) ? [] : [documentMediaMenuItem(tab)]
+  const media = isCodePath(tab.pathname) || isDrawingPath(tab.pathname || tab.filename) ? [] : [documentMediaMenuItem(tab)]
   popupContextMenu([...items, ...media, ...getFileLocationMenuItems(tab)], { x: event.clientX, y: event.clientY })
 }

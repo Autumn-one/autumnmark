@@ -74,7 +74,7 @@ import { isSourceCaretClick, type SourceScrollView } from './splitScroll'
 import { createSourceFormatToolbar } from './sourceFormatToolbar'
 import { createSourceQuickInsert } from './sourceQuickInsert'
 import { SourceSearch } from './sourceSearch'
-import { isPythonPath, usesSourceView } from '@shared/sourceView'
+import { codeLanguageForPath, isCodeMode, usesSourceView } from '@shared/sourceView'
 import type { ToolbarAction, ToolbarState } from './formatToolbarCommands'
 import { getMuyaLocale } from '@/util/muyaLocale'
 
@@ -147,9 +147,10 @@ const {
   texMathDoubleBackslash
 } = storeToRefs(preferencesStore)
 const { currentFile: currentTab } = storeToRefs(editorStore)
-const python = computed(() => isPythonPath(currentTab.value?.pathname))
+const codeLanguage = computed(() => codeLanguageForPath(currentTab.value?.pathname))
+const codeFile = computed(() => codeLanguage.value !== null)
 const sourceView = computed(() => usesSourceView(currentTab.value, preferencesStore.isSourceMode))
-const sourceCode = computed(() => sourceView.value && !python.value)
+const sourceCode = computed(() => sourceView.value && !codeFile.value)
 const sourceIndentUnit = computed(() => preferencesStore.tabSize ?? 4)
 
 const sourceToolbarOptions = computed(() => ({
@@ -232,7 +233,7 @@ async function insertMarkup(load: () => Promise<string>, position?: CodeMirror.P
     if (!markup) return
     const start = from.find()
     const end = to.find()
-    if (start && end && editor.value === cm && !viewDestroyed.value && tabId.value === tab.id && currentTab.value?.id === tab.id && !sourceReadOnly()) {
+    if (sourceCode.value && start && end && editor.value === cm && !viewDestroyed.value && tabId.value === tab.id && currentTab.value?.id === tab.id && !sourceReadOnly()) {
       cm.replaceRange(markup, start, end, 'embedded-media')
     }
   } catch {
@@ -318,7 +319,7 @@ function copyVideoSelection(event: ClipboardEvent) {
 }
 
 function expandVideoDrag(event: DragEvent) {
-  if (!event.dataTransfer || !tabId.value) return
+  if (codeFile.value || !event.dataTransfer || !tabId.value) return
   const text = event.dataTransfer.getData('text/plain')
   const expanded = documentVideos(tabId.value).externalText(text)
   if (text !== expanded) event.dataTransfer.setData('text/plain', expanded)
@@ -388,7 +389,7 @@ function pasteEmbeddedImage(event: ClipboardEvent) {
 }
 
 function dropEmbeddedImage(event: DragEvent) {
-  if (python.value || !editor.value) return
+  if (codeFile.value || !editor.value) return
   const video = videoFromTransfer(event.dataTransfer)
   const bitmap = preferencesStore.shouldEmbedImages ? getClipboardImageFile(event.dataTransfer) : null
   const image = preferencesStore.shouldEmbedImages ? transferredImage(event.dataTransfer, bitmap) : null
@@ -515,6 +516,7 @@ function swapSourceDoc(cm: CodeMirror.Editor, doc: CodeMirror.Doc, markdown: str
   cm.operation(() => {
     setSourceViewport(virtual)
     cm.swapDoc(doc)
+    syncSourceLanguage(cm)
   })
 }
 
@@ -587,7 +589,7 @@ const showContextMenu = (event: MouseEvent): void => {
         const text = await readPasteText()
         if (text === null) return
         if (editor.value !== cm || tabId.value !== tab.id || viewDestroyed.value) return
-        if (python.value) {
+        if (codeFile.value) {
           if (text && !sourceReadOnly()) cm.replaceSelection(text, 'end', 'paste')
           return
         }
@@ -617,7 +619,7 @@ const showContextMenu = (event: MouseEvent): void => {
     },
     { type: 'separator' },
     ...(background ? [...getDocumentLocationMenuItems(tab), { type: 'separator' }, ...props.mediaMenuItems] : []),
-    tab.readOnly || python.value ? null : { id: 'newDrawing', label: t('drawing.insert'), click: () => bus.emit('drawing::insert', { id: tab.id, atCaret: false }) }
+    tab.readOnly || codeFile.value ? null : { id: 'newDrawing', label: t('drawing.insert'), click: () => bus.emit('drawing::insert', { id: tab.id, atCaret: false }) }
   ], { x: event.clientX, y: event.clientY })
 }
 
@@ -645,12 +647,26 @@ watch(sourceIndentUnit, value => {
 
 // A fresh instance reads these at mount; the watch is for a preference changed
 // while the source view is already open (#5446).
-const sourceMode = () => python.value ? 'python' as const : ({
+const sourceMode = () => codeLanguage.value ?? ({
   name: 'markdown-math' as const,
   texMathDollars: texMathDollars.value,
   texMathGfm: texMathGfm.value,
   texMathSingleBackslash: texMathSingleBackslash.value,
   texMathDoubleBackslash: texMathDoubleBackslash.value
+})
+
+function syncSourceLanguage(cm: CodeMirror.Editor) {
+  const mode = cm.getDoc().mode
+  if ((isCodeMode(mode) ? mode : null) !== codeLanguage.value) cm.setOption('mode', sourceMode())
+}
+
+watch(codeLanguage, () => {
+  const cm = editor.value
+  if (!cm || !sourceView.value || currentTab.value?.id !== tabId.value) return
+  syncSourceLanguage(cm)
+  sourceQuickInsert?.close()
+  outlineDocument = null
+  refreshOutline(cm)
 })
 
 watch([texMathDollars, texMathGfm, texMathSingleBackslash, texMathDoubleBackslash], () => {
@@ -882,8 +898,8 @@ function handleSourceClipboard(event: ClipboardEvent): void {
   if (isNestedEditorControl(event.target)) return
   if (event.type === 'paste') {
     emit('largeFileClipboard', event)
-    if (!python.value && !event.defaultPrevented) pasteEmbeddedImage(event)
-  } else copyVideoSelection(event)
+    if (!codeFile.value && !event.defaultPrevented) pasteEmbeddedImage(event)
+  } else if (!codeFile.value) copyVideoSelection(event)
 }
 
 function selectBufferedRange(start: number, end: number): void {
@@ -923,6 +939,7 @@ interface ImageActionPayload {
 }
 
 const handleImageAction = (payload: unknown) => {
+  if (!sourceCode.value) return
   const cm = editor.value
   if (!cm) return
 
@@ -1031,7 +1048,6 @@ const sourceHeadingSlug = (anchor: string) => `source-${anchor}`
 
 function refreshOutline(cm: CodeMirror.Editor, immediate = false) {
   clearTimeout(scrollOutlineTimer)
-  const markdown = cm.getValue()
   const id = tabId.value
   const partial = !!currentTab.value?.bufferedViewportPartial
   if (id !== outlineDocument) {
@@ -1043,7 +1059,8 @@ function refreshOutline(cm: CodeMirror.Editor, immediate = false) {
     if (partial) editorStore.UPDATE_BUFFERED_LOCAL_TOC([])
     else editorStore.UPDATE_TOC([])
   }
-  if (python.value) return
+  if (codeFile.value) return
+  const markdown = cm.getValue()
   const first = outline?.headings[0]
   if (markdown === headingMarkdown && outlinePartial === partial &&
       editorStore.listToc[0]?.slug === (first && sourceHeadingSlug(first.anchor))) return
@@ -1109,7 +1126,7 @@ function updateHeadingLink(cm: CodeMirror.Editor) {
   const id = tabId.value
   const pos = cm.getCursor()
   const text = cm.getLine(pos.line)
-  const link = !currentTab.value?.readOnly && cm.hasFocus() && !cm.somethingSelected()
+  const link = sourceCode.value && !currentTab.value?.readOnly && cm.hasFocus() && !cm.somethingSelected()
     ? headingLinkAt(text, pos.ch) : undefined
   if (!link || !cm.isMarkdownProse(pos)) {
     emit('headingLink', null)

@@ -6,7 +6,8 @@ import log from 'electron-log'
 import iconv from 'iconv-lite'
 import { LINE_ENDING_REG, LF_LINE_ENDING_REG, CRLF_LINE_ENDING_REG } from '../config'
 import { isDirectory2, isFile2 } from 'common/filesystem'
-import { hasMarkdownExtension, isMarkdownFile, isPythonFile } from 'common/filesystem/paths'
+import { isCodePath } from '@shared/sourceView'
+import { hasMarkdownExtension, isMarkdownFile, isCodeFile } from 'common/filesystem/paths'
 import { isDrawingPath } from '@shared/drawing'
 import { expandCompactImages, hasCompactImages } from './imageStorage'
 import { diskImageInfo, diskImageReferences, diskImageThreshold, imageStorageOverride } from '@shared/diskImage'
@@ -100,7 +101,7 @@ export const normalizeMarkdownPath = (
   pathname: string
 ): { isDir: boolean; path: string } | null => {
   const isDir = isDirectory2(pathname)
-  if (isDir || isMarkdownFile(pathname) || isPythonFile(pathname) || (isDrawingPath(pathname) && isFile2(pathname))) {
+  if (isDir || isMarkdownFile(pathname) || isCodeFile(pathname) || (isDrawingPath(pathname) && isFile2(pathname))) {
     const resolved = normalizeAndResolvePath(pathname)
     if (resolved) {
       return { isDir, path: resolved }
@@ -167,7 +168,8 @@ export const writeMarkdownFile = async(
   if (adjustLineEndingOnSave) {
     content = convertLineEndings(content, lineEnding)
   }
-  if ((hasMarkdownExtension(pathname) && /data:image\//i.test(content)) || diskImageReferences().test(content)) {
+  const codeFile = isCodePath(options.previousPath || pathname)
+  if (!codeFile && ((hasMarkdownExtension(pathname) && /data:image\//i.test(content)) || diskImageReferences().test(content))) {
     const plan = await planImageSave(options.previousPath || pathname, options.preferredImageStorage, options.previousSha256)
     if (plan.mode === 'compact' || plan.preserve || diskImageReferences().test(content)) {
       const written = await writeEmbeddedImages(pathname, stringSource(content), plan, {
@@ -194,7 +196,7 @@ export const writeMarkdownFile = async(
   }
 
   await writePreservingHardlinks(pathname, async target => {
-    if (diskVideoReferences().test(content)) {
+    if (!codeFile && diskVideoReferences().test(content)) {
       await writeFileChunks(target, expandDiskVideos(content, encoding, !!isBom), options.verifyTarget)
     } else if (options.verifyTarget) {
       await writeFileChunks(target, (async function* () { yield buffer })(), options.verifyTarget)
@@ -239,7 +241,7 @@ export const readMarkdownStorage = async(pathname: string, autoGuessEncoding: bo
     }
     throw new DocumentFileError(t('largeFile.unbufferedOpenLimit'))
   }
-  const streamed = diskStat.size >= diskVideoThreshold ? await readVideoMarkdown(pathname) : null
+  const streamed = diskStat.size >= diskVideoThreshold && !isCodePath(pathname) ? await readVideoMarkdown(pathname) : null
   const buffer = streamed?.buffer ?? await fsPromises.readFile(pathname)
 
   const wideEncoding = streamed?.wideEncoding
@@ -405,6 +407,7 @@ export async function loadProjectedMarkdownFile(
   paged?: { force: boolean; accept: (media: PagedMedia) => void }
 ): Promise<MarkdownDocumentRaw | undefined> {
   const size = file.baseline.sizeBytes
+  if (isCodePath(pathname)) return
   // Reuse the media scan for conflict checks without a second pass over large documents.
   const rememberScan = file.baseline.savedContent ? undefined : async(handle: fsPromises.FileHandle, before: BigIntStats, sha256: string) => {
     file.baseline = await scannedFileBaseline(file.baseline, handle, before, sha256)

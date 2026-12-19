@@ -1,5 +1,6 @@
 import { t } from '@/i18n'
 import { useEditorStore } from '@/store/editor'
+import { isCodePath } from '@shared/sourceView'
 import { isDrawingPath } from '@/util/drawingPaths'
 import { convertStillImage, imageFormats } from '@/util/imageConversion'
 import { embedImage } from '@/util/embedImage'
@@ -32,7 +33,7 @@ export function imageFileMenu(pathname: string): ContextMenuItem[] {
       })
     })) },
     { label: t('mediaConversion.insert'),
-      enabled: !!tab && !tab.readOnly && !tab.modeChanging && !isDrawingPath(tab.pathname || tab.filename),
+      enabled: !!tab && !tab.readOnly && !tab.modeChanging && !isCodePath(tab.pathname) && !isDrawingPath(tab.pathname || tab.filename),
       click: action(async() => {
         if (!tab || store.currentFile?.id !== tab.id || tab.readOnly || tab.modeChanging) return
         const src = await embedImage(pathname, tab.pathname)

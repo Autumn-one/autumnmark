@@ -1,3 +1,4 @@
+import { isCodeMode } from '@shared/sourceView'
 import { cmpPos, SEARCH_REPLACE_ORIGIN } from './editor'
 import type * as CodeMirror from './editor'
 import { bindEmbeddedImageEvents, embeddedPictureSize, findEmbeddedImages, findEmbeddedMedia, replaceEmbeddedImage, type IEmbeddedImageEdit } from '@muyajs/core'
@@ -55,7 +56,7 @@ export function installEmbeddedImages(
   }
 
   const refresh = (first: number, last: number) => cm.operation(() => {
-    if (cm.getDoc().mode === 'python') return
+    if (isCodeMode(cm.getDoc().mode)) return
     const drawingWidgets = getDrawingWidgets(cm.getDoc())
     refreshDrawings()
     for (let line = first; line <= last; line++) {
@@ -123,7 +124,7 @@ export function installEmbeddedImages(
     }
   }
   const expand = (_cm: CodeMirror.Editor, change: CodeMirror.EditorChangeCancellable) => {
-    if (cm.getDoc().mode === 'python') return
+    if (isCodeMode(cm.getDoc().mode)) return
     if (!change.update || change.origin === 'setValue' || change.origin === 'undo' || change.origin === 'redo') return
     const drawingWidgets = getDrawingWidgets(cm.getDoc())
     let { from, to } = change
@@ -144,6 +145,20 @@ export function installEmbeddedImages(
     if (packed !== text) change.update(from, to, packed.split('\n'))
     else if (from !== change.from || to !== change.to) change.update(from, to)
   }
+  const modeChanged = () => {
+    const doc = cm.getDoc()
+    if (!isCodeMode(doc.mode)) {
+      refresh(cm.firstLine(), cm.lastLine())
+      return
+    }
+    const drawings = getDrawingWidgets(doc)
+    cm.operation(() => {
+      for (const marker of doc.markers) {
+        if (widgets.has(marker) || drawings.has(marker)) marker.clear()
+      }
+      drawings.clear()
+    })
+  }
   const swapped = () => {
     const doc = cm.getDoc()
     if (initializedDocs.has(doc)) return
@@ -155,9 +170,11 @@ export function installEmbeddedImages(
   cm.on('changes', changed)
   cm.on('beforeChange', expand)
   cm.on('swapDoc', swapped)
+  cm.on('modeChange', modeChanged)
   return () => {
     cm.off('changes', changed)
     cm.off('beforeChange', expand)
     cm.off('swapDoc', swapped)
+    cm.off('modeChange', modeChanged)
   }
 }
