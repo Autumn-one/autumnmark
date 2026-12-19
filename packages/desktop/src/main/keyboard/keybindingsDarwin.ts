@@ -31,6 +31,7 @@ const keybindings: Map<string, string> = new Map([
   ['edit.copy-alternate-newlines', 'Command+Shift+C'],
   ['edit.copy-as-rich', ''],
   ['edit.copy-as-html', ''],
+  ['edit.copy-for-ai', ''],
   ['edit.paste-as-plaintext', 'Command+Shift+V'],
   ['edit.select-all', 'Command+A'],
   ['edit.duplicate', 'Shift+Command+E'],
