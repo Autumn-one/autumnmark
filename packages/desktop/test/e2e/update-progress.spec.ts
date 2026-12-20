@@ -1,10 +1,37 @@
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { createHash } from 'node:crypto'
 import { createServer, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { expect, test } from '@playwright/test'
 import type * as ElectronUpdater from 'electron-updater'
 import type { ElectronApplication } from 'playwright'
-import { expectNoRendererErrors, launchElectron, sendIpcToRenderer } from './helpers'
+import { expectNoRendererErrors, getElectronPath, launchElectron, sendIpcToRenderer } from './helpers'
+
+test('checks and discards a physical app.asar under Electron', () => {
+  const electron = getElectronPath()
+  const resources = process.platform === 'darwin' ? '../Resources' : 'resources'
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'autumnmark-archive-')))
+  const archive = join(directory, 'app.asar')
+  const updateFiles = pathToFileURL(resolve(__dirname, '../../src/main/updateFiles.ts')).href
+  try {
+    copyFileSync(join(dirname(electron), resources, 'default_app.asar'), archive)
+    const script = `
+      import { checkAppArchive, discardPortableFiles } from ${JSON.stringify(updateFiles)}
+      await checkAppArchive(process.argv[1])
+      discardPortableFiles(process.argv[2])
+    `
+    execFileSync(electron, ['--input-type=module', '-e', script, archive, directory], {
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, windowsHide: true, timeout: 15_000
+    })
+    expect(existsSync(directory)).toBe(false)
+  } finally {
+    rmSync(directory, { recursive: true, force: true, maxRetries: 3 })
+  }
+})
 
 test('shows only the cached advertisement for each update dialog opening', async() => {
   const cached = {

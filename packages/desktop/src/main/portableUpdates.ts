@@ -1,6 +1,6 @@
 import { execFile, type ExecFileException } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { createReadStream, createWriteStream, rmSync } from 'node:fs'
+import { createReadStream, createWriteStream } from 'node:fs'
 import { lstat, mkdir, mkdtemp, readdir, realpath, rmdir, unlink, utimes, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pipeline } from 'node:stream/promises'
@@ -11,6 +11,7 @@ import log from 'electron-log'
 import { GITHUB_REPO_URL } from '@shared/brand'
 import type { UpdateProgress } from '@shared/types/ipc'
 import { t } from './i18n'
+import { discardPortableFiles } from './updateFiles'
 import updateScript from './windowsPortableUpdate.ps1?raw'
 
 export interface PortableRelease {
@@ -206,13 +207,7 @@ export async function openMacUpdate(download: PortableDownload, release: Portabl
   if (failure) throw new Error(failure)
 }
 
-export function discardPortableFiles(directory: string): void {
-  try {
-    rmSync(directory, { recursive: true, force: true })
-  } catch (error) {
-    log.warn('Portable update cleanup failed:', error)
-  }
-}
+export { discardPortableFiles }
 
 export async function preparePortableInstall(download: PortableDownload, signal?: AbortSignal) {
   signal?.throwIfAborted()

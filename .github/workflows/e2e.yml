@@ -39,6 +39,7 @@ on:
       - 'packages/desktop/build/mac/**'
       - 'packages/desktop/electron-builder.yml'
       - 'packages/desktop/src/main/macUpdate.ts'
+      - 'packages/desktop/src/main/updateFiles.ts'
       - 'packages/desktop/src/main/cli/parser.ts'
       - 'packages/desktop/src/main/menu/templates/marktext.ts'
       - 'packages/desktop/src/main/updates.ts'

@@ -49,6 +49,8 @@ static int report(NSString *message, NSString *directory) {
   NSLog(@"AutumnMark update failed: %@", directory);
   if (message.length) {
     [NSApplication sharedApplication];
+    [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+    [NSApp activateIgnoringOtherApps:YES];
     NSAlert *alert = [NSAlert new];
     alert.messageText = message;
     alert.informativeText = directory;
@@ -128,7 +130,11 @@ int main(int argc, const char *argv[]) {
   @autoreleasepool {
     if (argc != 9) return 6;
     NSMutableArray *args = [NSMutableArray arrayWithCapacity:argc];
-    for (int i = 0; i < argc; ++i) [args addObject:[NSString stringWithUTF8String:argv[i]]];
+    for (int i = 0; i < argc; ++i) {
+      NSString *arg = [NSString stringWithUTF8String:argv[i]];
+      if (!arg) return 6;
+      [args addObject:arg];
+    }
     return install(args);
   }
 }

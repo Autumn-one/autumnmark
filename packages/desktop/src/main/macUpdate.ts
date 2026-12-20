@@ -13,6 +13,7 @@ import { t } from './i18n'
 import {
   discardPortableFiles, verifyMacUpdate, type PortableDownload, type PortableRelease
 } from './portableUpdates'
+import { checkAppArchive } from './updateFiles'
 import { isMacDmgUpdatable } from './utils/isUpdatable'
 
 const exec = promisify(execFile)
@@ -52,7 +53,7 @@ const writableBundle = async(): Promise<string> => {
   await access(path.dirname(target), constants.W_OK | constants.X_OK)
   await access(target, constants.W_OK | constants.X_OK)
   await access(path.join(target, 'Contents', 'Info.plist'))
-  await access(path.join(process.resourcesPath, 'app.asar'))
+  await checkAppArchive(path.join(target, 'Contents', 'Resources', 'app.asar'))
   await access(path.join(process.resourcesPath, helperName), constants.X_OK)
   return target
 }
@@ -70,7 +71,8 @@ async function checkBundle(bundle: string, version: string, signal: AbortSignal)
   const contents = path.join(bundle, 'Contents')
   const executable = path.join(contents, 'MacOS', APP_NAME)
   const plist = path.join(contents, 'Info.plist')
-  for (const file of [executable, plist, path.join(contents, 'Resources', 'app.asar')]) {
+  await checkAppArchive(path.join(contents, 'Resources', 'app.asar'))
+  for (const file of [executable, plist]) {
     const resolved = await realpath(file)
     if (resolved !== file) throw new Error('Unexpected bundle link')
   }
@@ -96,18 +98,32 @@ const diskImage = async(args: string[], signal?: AbortSignal): Promise<void> => 
   await operation
 }
 
+async function isMounted(mount: string): Promise<boolean> {
+  try {
+    const [point, parent] = await Promise.all([lstat(mount), lstat(path.dirname(mount))])
+    return point.dev !== parent.dev
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
+    throw error
+  }
+}
+
 async function detach(mount: string): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt++) {
+    if (!await isMounted(mount)) break
     try {
       await diskImage(attempt === 2 ? ['detach', '-force', mount] : ['detach', mount])
-      break
     } catch (error) {
-      if (attempt === 2) throw error
+      if (attempt === 2 && await isMounted(mount)) throw error
       await delay(300)
     }
   }
-  // The mount point may already have disappeared. Never recurse into a mounted volume.
-  await rmdir(mount).catch(() => {})
+  if (await isMounted(mount)) throw new Error('Disk image still mounted')
+  try {
+    await rmdir(mount)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+  }
 }
 
 async function stageBundle(archive: string, staged: string, signal: AbortSignal): Promise<void> {
@@ -118,10 +134,12 @@ async function stageBundle(archive: string, staged: string, signal: AbortSignal)
     const stat = await lstat(source)
     if (!stat.isDirectory()) throw new Error('Missing application in disk image')
     await exec('/usr/bin/ditto', [source, staged], { timeout: 120_000, signal })
-  } finally {
-    // An interrupted attach can leave a live mount even when the command failed.
-    await detach(mount)
+  } catch (error) {
+    // An interrupted attach can leave a live mount. Keep the original failure for the caller.
+    await detach(mount).catch(() => log.warn('[updates] disk image cleanup failed'))
+    throw error
   }
+  await detach(mount)
 }
 
 async function bundleIdentity(bundle: string): Promise<string> {

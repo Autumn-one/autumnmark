@@ -123,6 +123,18 @@ describe.runIf(process.platform === 'darwin')('native macOS installer', () => {
     expect((await readdir(root)).some(name => name.startsWith('.autumnmark-update-'))).toBe(false)
   }, 90_000)
 
+  it('preserves an attach failure and removes the unused mount point', async() => {
+    const archive = 'autumnmark-mac-arm64-1.2.3.dmg'
+    const archivePath = path.join(root, archive)
+    const payload = 'not a disk image'
+    await writeFile(archivePath, payload)
+    const checksum = createHash('sha256').update(payload).digest('hex')
+    const preparation = prepareMacInstall({ directory: root, archivePath, checksum },
+      { archive, checksum, version: '1.2.3' }, new AbortController().signal)
+    await expect(preparation).rejects.toMatchObject({ cmd: expect.stringContaining('hdiutil attach') })
+    expect((await readdir(root)).filter(name => name.includes('autumnmark-'))).toEqual([])
+  }, 75_000)
+
   it.each(['success', 'failure', 'concurrent'])('protects the installed copy on %s', async(mode) => {
     const nonce = randomBytes(16).toString('hex')
     const directory = path.join(root, '.autumnmark-update-' + nonce)
