@@ -129,10 +129,11 @@ describe.runIf(process.platform === 'darwin')('native macOS installer', () => {
     const payload = 'not a disk image'
     await writeFile(archivePath, payload)
     const checksum = createHash('sha256').update(payload).digest('hex')
+    const before = await readdir(root)
     const preparation = prepareMacInstall({ directory: root, archivePath, checksum },
       { archive, checksum, version: '1.2.3' }, new AbortController().signal)
     await expect(preparation).rejects.toMatchObject({ cmd: expect.stringContaining('hdiutil attach') })
-    expect((await readdir(root)).filter(name => name.includes('autumnmark-'))).toEqual([])
+    expect((await readdir(root)).sort()).toEqual(before.sort())
   }, 75_000)
 
   it.each(['success', 'failure', 'concurrent'])('protects the installed copy on %s', async(mode) => {
