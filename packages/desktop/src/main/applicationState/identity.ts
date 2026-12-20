@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { contentSha256 } from 'common/filesystem'
 import { realpathSync } from 'node:fs'
+import { stat } from 'node:fs/promises'
 import path from 'node:path'
-import type { FileLocation, WorkspaceDescriptor } from '@shared/types/applicationState'
+import type { FileLocation, WindowSnapshot, WorkspaceDescriptor } from '@shared/types/applicationState'
 
 export const createStateId = (): string => randomUUID()
 
@@ -26,6 +27,31 @@ export const createFileLocation = (pathname: string): FileLocation => {
   const absolute = path.resolve(pathname)
   const canonicalPath = resolveCanonicalPath(absolute)
   return { path: absolute, canonicalPath, key: contentSha256(canonicalPath) }
+}
+
+type WindowTabs = Pick<WindowSnapshot, 'documents'>
+
+export const findFileTab = (snapshot: WindowTabs, location: FileLocation) =>
+  snapshot.documents.find(document =>
+    document.resource.kind === 'file' && document.resource.location.key === location.key
+  )
+
+export async function isDocumentOpen(windows: readonly WindowTabs[], pathname: string): Promise<boolean> {
+  const location = createFileLocation(pathname)
+  if (windows.some(win => !!findFileTab(win, location))) return true
+  // A pending tab can own a path before it exists. Only hard-link aliases need an inode.
+  const info = await stat(pathname, { bigint: true }).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'ENOENT') throw error
+  })
+  if (!info || !info.ino || info.nlink < 2n) return false
+  for (const win of windows) {
+    for (const { resource } of win.documents) {
+      if (resource.kind !== 'file') continue
+      const other = await stat(resource.location.path, { bigint: true }).catch(() => null)
+      if (other && info.dev === other.dev && info.ino === other.ino) return true
+    }
+  }
+  return false
 }
 
 export const createWorkspaceDescriptor = (pathnames: string[]): WorkspaceDescriptor | null => {

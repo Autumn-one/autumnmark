@@ -1,3 +1,8 @@
+## AutumnMark 0.30.33
+
+- Fixed the first save of a standalone Excalidraw drawing in a dialog. You can now choose a new file name even when the file does not exist yet.
+- Opening a saved drawing in a tab now saves your latest edits first. If another app changed or deleted the file, the dialog stays open with your edits intact.
+
 ## AutumnMark 0.30.32
 
 - Keep trailing text separate after pasting standalone blocks (such as code blocks, math blocks, diagrams, Front Matter, HTML blocks, or horizontal rules) into a paragraph or heading, instead of merging it into the pasted block.

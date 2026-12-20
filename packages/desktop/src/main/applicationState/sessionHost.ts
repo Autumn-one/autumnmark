@@ -67,7 +67,7 @@ import type { DiskBaseline, SaveFormatState } from '@shared/types/files'
 import { ApplicationStateStore, RecoveryStore } from './storage'
 import { CheckpointService } from './checkpointService'
 import { CloseCoordinator, WindowCloseCanceled } from './closeCoordinator'
-import { createStateId, createFileLocation, createWorkspaceDescriptor } from './identity'
+import { createStateId, createFileLocation, createWorkspaceDescriptor, findFileTab, isDocumentOpen } from './identity'
 import { applyWindowGeometry, captureWindowGeometry } from './windowGeometry'
 import type { SidebarMoveRequest, SidebarMoveResult } from '@shared/types/project'
 import { confirmAndMoveSidebarItem } from '../filesystem/sidebarMove'
@@ -89,11 +89,6 @@ interface PendingCheckpoint {
 const displays = () =>
   screen.getAllDisplays().map((display) => ({ id: String(display.id), workArea: display.workArea }))
 const primary = () => String(screen.getPrimaryDisplay().id)
-
-const findFileTab = (snapshot: WindowSnapshot, location: FileLocation): DocumentSnapshot | undefined =>
-  snapshot.documents.find(document =>
-    document.resource.kind === 'file' && document.resource.location.key === location.key
-  )
 
 const isBlankMarkdownTab = (document: DocumentSnapshot): boolean =>
   document.resource.kind === 'untitled' &&
@@ -1793,19 +1788,7 @@ export class SessionHost {
   }
 
   async isDocumentOpen(pathname: string): Promise<boolean> {
-    const location = createFileLocation(pathname)
-    const windows = this._owner().getState().session.windows
-    if (windows.some(win => !!findFileTab(win, location))) return true
-    const info = await stat(pathname, { bigint: true })
-    if (!info.ino || info.nlink < 2n) return false
-    for (const win of windows) {
-      for (const { resource } of win.documents) {
-        if (resource.kind !== 'file') continue
-        const other = await stat(resource.location.path, { bigint: true }).catch(() => null)
-        if (other && info.dev === other.dev && info.ino === other.ino) return true
-      }
-    }
-    return false
+    return isDocumentOpen(this._owner().getState().session.windows, pathname)
   }
 
   moveSidebarItem(windowId: string, request: SidebarMoveRequest): Promise<SidebarMoveResult> {

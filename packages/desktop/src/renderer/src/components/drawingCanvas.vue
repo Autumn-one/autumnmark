@@ -707,13 +707,15 @@ async function moveToTab() {
   const discardSource = await confirmSourceDiscard()
   if (!discardSource) return
   commitActiveTextEditor()
-  if (session.noteId && !session.draft && !readOnly.value) {
+  if (!session.draft && !readOnly.value) {
     const result = await saveSession('flush')
     if (result !== 'saved' && !session.embedded) return
   }
   const scene = currentScene()
   if (!scene) return
   const content = serializeDrawing(scene)
+  // Standalone tabs reopen from disk. Keep edits made during the write in the dialog.
+  if (!session.noteId && session.pathname && !readOnly.value && content !== baseline) return
   if (session.draft) {
     session.dirtyDraft ||= content !== baseline
     session.filename = filename.value

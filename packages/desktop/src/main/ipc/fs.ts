@@ -73,17 +73,29 @@ export const registerFsHandlers = (operations?: FileOperations): void => {
     if (typeof pathname !== 'string' || !path.isAbsolute(pathname) || !isDrawingPath(pathname) ||
         typeof content !== 'string' || (expected !== undefined && typeof expected !== 'string'))
       throw new Error(t('drawing.invalidFile'))
-    const target = await fs.realpath(pathname).catch(error => {
-      if (expected !== undefined || error.code !== 'ENOENT') throw error
-      return pathname
+    const target = await fs.realpath(pathname).catch(async(error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error
+      if (expected !== undefined) throw new Error(t('drawing.changedOnDisk'))
+      const parent = await fs.realpath(path.dirname(pathname))
+      return path.join(parent, path.basename(pathname))
     })
     const key = process.platform === 'win32' ? target.toLowerCase() : target
     if (updating.has(key)) throw new Error(t('drawing.changedOnDisk'))
     updating.add(key)
     try {
       const opened = await operations?.isDocumentOpen(target)
-      if (opened || (expected !== undefined && await fs.readFile(target, 'utf8') !== expected))
-        throw new Error(t('drawing.changedOnDisk'))
+      if (opened) throw new Error(t('drawing.changedOnDisk'))
+      if (pathname !== target) {
+        const originalOpen = await operations?.isDocumentOpen(pathname)
+        if (originalOpen) throw new Error(t('drawing.changedOnDisk'))
+      }
+      if (expected !== undefined) {
+        const current = await fs.readFile(target, 'utf8').catch((error: NodeJS.ErrnoException) => {
+          if (error.code === 'ENOENT') throw new Error(t('drawing.changedOnDisk'))
+          throw error
+        })
+        if (current !== expected) throw new Error(t('drawing.changedOnDisk'))
+      }
       await writeMarkdownFile(target, content, { encoding: { encoding: 'utf8', isBom: false }, adjustLineEndingOnSave: false, lineEnding: 'lf' })
     } finally {
       updating.delete(key)

@@ -20,6 +20,12 @@ on:
       - 'packages/desktop/src/shared/releaseNotice.ts'
       - 'packages/desktop/src/main/releaseNotice.ts'
       - 'packages/desktop/src/main/keyboard/**'
+      - 'packages/desktop/src/main/applicationState/identity.ts'
+      - 'packages/desktop/src/main/applicationState/sessionHost.ts'
+      - 'packages/desktop/src/main/ipc/fs.ts'
+      - 'packages/desktop/src/renderer/src/components/drawingCanvas.vue'
+      - 'packages/desktop/test/unit/specs/startup-state-contracts.spec.ts'
+      - 'packages/desktop/test/e2e/excalidraw.spec.ts'
       - 'packages/desktop/src/renderer/src/components/sideBar/pane.vue'
       - 'packages/desktop/src/renderer/src/bootstrap.ts'
       - 'packages/desktop/src/renderer/src/util/rendererError.ts'
@@ -239,6 +245,13 @@ jobs:
 
       - name: Build app
         run: pnpm build
+
+      - name: Verify standalone drawing saves on release branches
+        if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+        run: |
+          pnpm -C packages/desktop exec vitest run test/unit/specs/startup-state-contracts.spec.ts
+          xvfb-run --auto-servernum pnpm -C packages/desktop exec playwright test --reporter=list,github \
+            test/e2e/excalidraw.spec.ts -g 'standalone drawing'
 
       - name: Verify viewport activation on release branches
         if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')

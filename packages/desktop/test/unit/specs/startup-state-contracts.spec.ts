@@ -1,13 +1,14 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest'
-import { mkdtempSync, mkdirSync, rmSync, symlinkSync } from 'node:fs'
+import { linkSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseWindowSnapshot } from '../../../src/main/applicationState/codec'
 import {
   createFileLocation,
   createStateId,
-  createWorkspaceDescriptor
+  createWorkspaceDescriptor,
+  isDocumentOpen
 } from '../../../src/main/applicationState/identity'
 import {
   createDefaultLayout,
@@ -27,6 +28,43 @@ afterEach(() => {
 })
 
 describe('startup state identities', () => {
+  const fileWindow = (pathname: string, pendingCreation: boolean): Pick<WindowSnapshot, 'documents'> => ({
+    documents: [{
+      id: createStateId(),
+      title: 'drawing.excalidraw',
+      resource: { kind: 'file', location: createFileLocation(pathname), pendingCreation },
+      content: { kind: 'empty' },
+      readOnly: false,
+      saveFormat: {
+        encoding: { encoding: 'utf8', isBom: false },
+        lineEnding: 'lf',
+        adjustLineEndingOnSave: false,
+        trimTrailingNewline: 2
+      },
+      view: null
+    }]
+  })
+
+  it('allows missing drawing targets unless a tab already owns the path', async() => {
+    const target = join(temporaryDirectory(), 'New Drawing.excalidraw')
+    await expect(isDocumentOpen([], target)).resolves.toBe(false)
+    await expect(isDocumentOpen([fileWindow(target, true)], target)).resolves.toBe(true)
+  })
+
+  it('recognizes an open drawing by its hard link', async() => {
+    const root = temporaryDirectory()
+    const target = join(root, 'drawing.excalidraw')
+    const alias = join(root, 'alias.excalidraw')
+    writeFileSync(target, '')
+    linkSync(target, alias)
+    await expect(isDocumentOpen([fileWindow(alias, false)], target)).resolves.toBe(true)
+  })
+
+  it('propagates invalid target errors during open document checks', async() => {
+    const target = join(temporaryDirectory(), 'invalid\0name.excalidraw')
+    await expect(isDocumentOpen([], target)).rejects.toMatchObject({ code: 'ERR_INVALID_ARG_VALUE' })
+  })
+
   it('does not turn an empty configured path into the current working directory', () => {
     expect(() => createFileLocation('')).toThrow(/empty/i)
   })

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import type * as CodeMirror from '@/codeMirror'
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { blankDrawing } from '../../src/shared/drawing'
 import type { MenuTemplate } from '../../src/shared/types/menu'
@@ -1290,6 +1290,74 @@ async function drawShape(page: Page, popup: Locator, tool: string, offsetX = 0, 
   await page.mouse.move(x + 70, y + 40, { steps: 5 })
   await page.mouse.up()
 }
+
+async function saveStandaloneDrawing({ app, page }: Awaited<ReturnType<typeof launchElectron>>) {
+  const target = test.info().outputPath('notes tutorials', '新绘图.excalidraw')
+  await mkdir(dirname(target), { recursive: true })
+  await app.evaluate(({ dialog }, filePath) => {
+    dialog.showSaveDialog = async() => ({ canceled: false, filePath })
+  }, target)
+  await clickMenuById(app, 'newDrawingMenuItem')
+  const popup = page.getByRole('dialog', { name: 'Untitled Drawing.excalidraw' })
+  await drawShape(page, popup, 'toolbar-rectangle', -100)
+  await popup.getByRole('button', { name: 'Save', exact: true }).click()
+  const saved = page.getByRole('dialog', { name: basename(target) })
+  await expect(saved).toBeVisible()
+  await expect(saved.getByRole('alert')).toHaveCount(0)
+  const original = await readFile(target, 'utf8')
+  expect(JSON.parse(original).elements).toMatchObject([{ type: 'rectangle' }])
+  return { saved, target, original }
+}
+
+test('saves a standalone drawing and flushes further edits before opening its tab', async() => {
+  const editor = await launchElectron([], {
+    windowLayout: { showTabBar: true },
+    preferences: { language: 'en', autoSave: false, newDrawingView: 'dialog', tabBarMode: 'visible' }
+  })
+  const { app, page } = editor
+  try {
+    const { saved, target } = await saveStandaloneDrawing(editor)
+    await drawShape(page, saved, 'toolbar-ellipse', 40)
+    await saved.getByRole('button', { name: 'Open in Tab' }).click()
+    await expect(saved).toBeHidden()
+    await expect(page.locator('.editor-tabs li.active')).toHaveText(basename(target))
+    await expect(page.locator('.drawing-workspace canvas.interactive')).toBeVisible()
+    const latest = await readFile(target, 'utf8')
+    expect(JSON.parse(latest).elements).toMatchObject([{ type: 'rectangle' }, { type: 'ellipse' }])
+    await expect(page.evaluate(path => window.electron.ipcRenderer.invoke('mt::drawing::write', path, ''), target))
+      .rejects.toThrow(/changed on disk/)
+    expect(await readFile(target, 'utf8')).toBe(latest)
+  } finally {
+    await app.close()
+  }
+})
+
+test('keeps standalone drawing edits in the dialog after external changes or deletion', async() => {
+  const editor = await launchElectron([], {
+    preferences: { language: 'en', autoSave: false, newDrawingView: 'dialog' }
+  })
+  const { app, page } = editor
+  try {
+    const { saved, target, original } = await saveStandaloneDrawing(editor)
+    await drawShape(page, saved, 'toolbar-ellipse', 40)
+    await writeFile(target, blankDrawing)
+    await saved.getByRole('button', { name: 'Open in Tab' }).click()
+    await expect(saved.getByRole('alert')).toContainText('changed on disk')
+    expect(await readFile(target, 'utf8')).toBe(blankDrawing)
+    await unlink(target)
+    const save = saved.getByRole('button', { name: 'Save', exact: true })
+    await save.click()
+    await expect(save).toBeEnabled()
+    await expect(saved.getByRole('alert')).toContainText('changed on disk')
+    await expect(readFile(target)).rejects.toMatchObject({ code: 'ENOENT' })
+    await writeFile(target, original)
+    await save.click()
+    await expect(saved.getByRole('alert')).toHaveCount(0)
+    await expect.poll(async() => JSON.parse(await readFile(target, 'utf8')).elements.length).toBe(2)
+  } finally {
+    await app.close()
+  }
+})
 
 for (const autoSave of [false, true]) {
   test(`keeps a long document scrolled when a drawing autosaves two new elements (autoSave ${autoSave})`, async() => {
