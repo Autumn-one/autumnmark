@@ -3,7 +3,7 @@ import type Parent from '../block/base/parent';
 import type TreeNode from '../block/base/treeNode';
 import type Paragraph from '../block/commonMark/paragraph';
 import type { Muya } from '../muya';
-import type { IParagraphMeta, IParagraphState, TDrawingWidth, TState } from '../state/types';
+import type { IParagraphMeta, IParagraphState, TDrawingWidth, TLeafState, TState } from '../state/types';
 import type { Nullable } from '../types';
 import type { IClipboardImage } from './image';
 import type Clipboard from './index';
@@ -44,12 +44,11 @@ function isSingleCellSelected(clipboard: Clipboard): boolean {
     return state.children.length === 1 && state.children[0].children.length === 1;
 }
 
-function lastLeafState(state: TState): Nullable<{ text: string }> {
-    const node = state as { children?: TState[]; text?: string };
-    if (Array.isArray(node.children) && node.children.length > 0)
-        return lastLeafState(node.children[node.children.length - 1]);
-
-    return typeof node.text === 'string' ? (node as { text: string }) : null;
+function lastLeafState(state: TState): Nullable<TLeafState> {
+    if ('text' in state)
+        return state;
+    const last = state.children.at(-1);
+    return last ? lastLeafState(last) : null;
 }
 
 // Return the caret offset before the anchor's trailing text is appended.
@@ -57,6 +56,17 @@ function sewTail(states: TState[], tail: string): number {
     const leaf = lastLeafState(states[states.length - 1]);
     if (leaf == null)
         return 0;
+
+    if (tail && (
+        leaf.name === 'code-block'
+        || leaf.name === 'math-block'
+        || leaf.name === 'diagram'
+        || leaf.name === 'frontmatter'
+        || leaf.name === 'thematic-break'
+    )) {
+        states.push({ name: 'paragraph', text: tail });
+        return 0;
+    }
 
     const offset = leaf.text.length;
     if (tail.length > 0)
