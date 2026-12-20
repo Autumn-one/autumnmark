@@ -44,6 +44,27 @@ const TAG_CASES: ITagCase[] = [
 ];
 
 test.describe('inline html tags', () => {
+    for (const edge of ['left', 'right'] as const) {
+        test(`clicking the ${edge} edge of styled text keeps the caret on its line`, async ({ page }) => {
+            await page.evaluate(() => {
+                const muya = window.muya!;
+                muya.setContent('前面文字 <span style="font-size:12px">增補</span> 后面文字<br>下一行');
+                muya.on('selection-change', ({ selection }) => {
+                    const coords = selection?.context.cursorCoords;
+                    if (coords)
+                        muya.domNode.dataset.caretY = String(coords.y);
+                });
+            });
+            const span = page.locator('span.mu-raw-html');
+            const box = (await span.boundingBox())!;
+            const y = box.y + box.height / 2;
+            await page.mouse.click(edge === 'left' ? box.x : box.x + box.width, y);
+            await expect.poll(() => page.evaluate((y) => {
+                return Math.abs(Number(window.muya!.domNode.dataset.caretY) - y);
+            }, y)).toBeLessThan(box.height);
+        });
+    }
+
     for (const tagCase of TAG_CASES) {
         test(`${tagCase.label} renders and round-trips`, async ({ page }) => {
             await page.evaluate((md) => {

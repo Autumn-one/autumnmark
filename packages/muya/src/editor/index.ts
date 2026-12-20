@@ -443,7 +443,13 @@ export class Editor {
                 this._handlePreviewClick(previewTarget, event);
                 return;
             }
-            const selectionResult = this.selection.getTextSelection();
+            let selectionResult = this.selection.getTextSelection();
+            // Blink can remove whole paragraphs before the first non-cancelable IME input.
+            if (event.type === 'compositionstart' && selectionResult?.isSelectionInSameBlock === false) {
+                this.clipboard.cutHandler();
+                selectionResult = this.selection.getTextSelection();
+                this._inputSelection = this.selection.getSelectionState();
+            }
             const anchorBlock = selectionResult?.anchor.block;
             const isSelectionInSameBlock = selectionResult?.isSelectionInSameBlock;
             // Fix issue that language input can not get focus when it's empty(Firefox only)

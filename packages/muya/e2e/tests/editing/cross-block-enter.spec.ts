@@ -33,6 +33,26 @@ async function selectAcrossParagraphs(
 }
 
 test.describe('cross-block selection + Enter (#2443)', () => {
+    test('committing an IME replacement leaves valid siblings for Enter', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'IME simulation uses the Chrome DevTools Protocol');
+        const errors: Error[] = [];
+        page.on('pageerror', error => errors.push(error));
+        await loadMarkdown(page, '第一段\n\n第二段\n\n第三段\n');
+        await page.locator(editor.paragraph).first().click();
+        await selectAcrossParagraphs(page, 2, 1);
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Input.imeSetComposition', { text: 'ni', selectionStart: 2, selectionEnd: 2 });
+        await cdp.send('Input.insertText', { text: '你' });
+        expect(await getMarkdown(page)).toBe('第一你二段\n\n第三段\n');
+        await page.keyboard.press('Enter');
+        expect(await getMarkdown(page)).toBe('第一你\n\n二段\n\n第三段\n');
+        expect(await page.evaluate(() => {
+            const root = window.muya!.editor.scrollPage!;
+            return root.children.map(block => block.domNode?.parentNode === root.domNode);
+        })).toEqual([true, true, true]);
+        expect(errors).toEqual([]);
+    });
+
     test('replaces the selection with a paragraph break, not native DOM corruption', async ({ page }) => {
         await loadMarkdown(page, 'Hello world\n\nFoo bar\n');
         await page.locator(editor.paragraph).first().click();

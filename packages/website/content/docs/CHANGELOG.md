@@ -1,3 +1,9 @@
+## AutumnMark 0.30.32
+
+- Keep trailing text separate after pasting standalone blocks (such as code blocks, math blocks, diagrams, Front Matter, HTML blocks, or horizontal rules) into a paragraph or heading, instead of merging it into the pasted block.
+- Keep hidden inline syntax markers (such as inline HTML tags and links) from wrapping onto a new line, and anchor collapsed carets inside hidden markers to their marker bounds so clicking near styled inline HTML keeps the caret on the current line.
+- Cut cross-block selections cleanly when IME composition starts so committing CJK input across multiple paragraphs preserves block structure and subsequent `Enter` splits work reliably.
+
 ## AutumnMark 0.30.31
 
 - The AI sidebar can use the active text or table-cell selection as context. You can remove that context before sending or apply a rewrite to just the selected passage, even when the same text appears elsewhere.
