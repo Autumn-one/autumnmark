@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import path from 'node:path'
-import { MARKDOWN_EXTENSIONS } from 'common/filesystem/paths'
+import { MARKDOWN_EXTENSIONS } from '@shared/markdownExtensions'
 import { CODE_EXTENSIONS } from '@shared/sourceView'
 import { integrationGroups, type IntegrationGroup, type IntegrationStatus } from '@shared/types/systemIntegration'
 
@@ -16,9 +16,9 @@ interface MenuEntry {
 }
 
 interface MenuValues {
-  title: string
-  icon: string
-  command: string
+  title: string | null
+  icon: string | null
+  command: string | null
 }
 
 interface MenuRequest {
@@ -126,6 +126,13 @@ const runRegistry: RegistryRunner = request => new Promise((resolve, reject) => 
   child.stdin?.end(JSON.stringify(request), 'utf8')
 })
 
+function ownedLegacyMenu(entries: MenuEntry[], values: Record<string, MenuValues>) {
+  const file = entries.find(entry => entry.group === 'files')!
+  const command = file.command.toLowerCase()
+  const key = legacyKeys.find(key => values[key]?.command?.toLowerCase() === command)
+  return { file, legacy: key ? values[key] : undefined }
+}
+
 export async function explorerMenus(
   executable: string,
   title: string,
@@ -146,10 +153,8 @@ export async function explorerMenus(
     })
     states[id] = complete ? 'on' : 'stale'
   }
-  const file = entries.find(entry => entry.group === 'files')!
-  if (legacyKeys.some(key => values[key]?.command?.toLowerCase() === file.command.toLowerCase())) {
-    states.files = 'stale'
-  }
+  const { legacy } = ownedLegacyMenu(entries, values)
+  if (legacy) states.files = 'stale'
   if (group && states[group] !== (enabled ? 'on' : 'off')) {
     throw new Error('Explorer menu verification failed')
   }
@@ -158,14 +163,12 @@ export async function explorerMenus(
 
 export async function migrateExplorerFiles(executable: string, title: string, run = runRegistry): Promise<void> {
   const entries = menuEntries(executable)
-  const file = entries.find(entry => entry.group === 'files')!
   const values = await run({ entries, legacyKeys, title, icon: '"' + executable + '",0' })
+  const { file, legacy } = ownedLegacyMenu(entries, values)
+  if (!legacy) return
   const existing = values[file.key]
   if (existing && existing.command?.toLowerCase() !== file.command.toLowerCase()) return
-  const legacy = legacyKeys.find(key => values[key]?.command?.toLowerCase() === file.command.toLowerCase())
-  if (legacy) {
-    await explorerMenus(executable, existing?.title || values[legacy].title || title, 'files', true, run)
-  }
+  await explorerMenus(executable, existing?.title || legacy.title || title, 'files', true, run)
 }
 
 export const developmentStatus: IntegrationStatus = { states: null }

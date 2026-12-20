@@ -67,7 +67,7 @@ describe('Explorer menu registry adapter', () => {
     expect(installer).toMatch(/!macro customUnInstall\s+[^]*?\$\{ifNot\} \$\{isUpdated\}[^]*?!insertmacro autumnmarkRemoveExplorerMenus/)
   })
 
-  it.skipIf(process.platform !== 'win32')('round-trips Unicode data through PowerShell with an in-memory key tree', async() => {
+  it.skipIf(process.platform !== 'win32')('round-trips Unicode data through PowerShell with an in-memory key tree', { timeout: 45000 }, async() => {
     const mock = `
 class FakeKey {
   [hashtable]$values = @{}
@@ -92,8 +92,9 @@ class FakeKey {
     expect(script).not.toMatch(/Registry|SHChangeNotify/)
     const prepared = script.replace('if ($request.group)', `
 $legacy = $request.legacyKeys[0]
-$null = $root.CreateSubKey($legacy)
-$command = $root.CreateSubKey("$legacy\\command")
+$previous = $root.CreateSubKey($legacy)
+$command = $previous.CreateSubKey('command')
+$root.keys["$legacy\\command"] = $command
 $command.SetValue('', $request.entries[2].command)
 if (!$request.enabled) {
   foreach ($entry in $request.entries) {
@@ -105,8 +106,10 @@ if ($request.group)`)
       const result = await explorerMenus(exe, title, 'files', enabled, async request => {
         const output = execFileSync(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe'),
           ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(mock + prepared, 'utf16le').toString('base64')],
-          { input: JSON.stringify(request), encoding: 'utf8', windowsHide: true })
-        return JSON.parse(output)
+          { input: JSON.stringify(request), timeout: 20000, encoding: 'utf8', windowsHide: true })
+        const values = JSON.parse(output)
+        expect(Object.keys(values)).toEqual(enabled ? [entries[2].key] : [])
+        return values
       })
       expect(result.states).toEqual({ folders: 'off', files: enabled ? 'on' : 'off' })
     }

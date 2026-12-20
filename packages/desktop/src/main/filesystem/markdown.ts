@@ -413,7 +413,7 @@ export async function loadProjectedMarkdownFile(
   paged?: { force: boolean; accept: (media: PagedMedia) => void }
 ): Promise<MarkdownDocumentRaw | undefined> {
   const size = file.baseline.sizeBytes
-  if (isCodePath(pathname)) return
+  if (file.sourceOnly) return
   // Reuse the media scan for conflict checks without a second pass over large documents.
   const rememberScan = file.baseline.savedContent ? undefined : async(handle: fsPromises.FileHandle, before: BigIntStats, sha256: string) => {
     file.baseline = await scannedFileBaseline(file.baseline, handle, before, sha256)

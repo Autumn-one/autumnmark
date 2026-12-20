@@ -1647,7 +1647,7 @@ export class SessionHost {
                     // A cache failure must leave the original and its page offsets usable.
                     // Windows may retry the rename, but only the conflict check needs repeating.
                     if (!editorPages?.length && !prepared) {
-                      const next = await probeLargeMarkdown(temporary, true)
+                      const next = await probeLargeMarkdown(temporary, true, true, destination)
                       if (!next) throw new Error('Cannot read the saved image document')
                       prepared = await this._openMedia(temporary, next, true)
                     }

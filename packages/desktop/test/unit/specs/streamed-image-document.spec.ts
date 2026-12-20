@@ -113,6 +113,17 @@ describe('image streams', () => {
     expect(await readFile(file, 'utf8')).toBe(external)
   })
 
+  it('projects staged Markdown images but leaves a directly opened .tmp file literal', async() => {
+    const temporary = join(root, 'staged.tmp')
+    const image = encodeCompactImage(Buffer.from('cover'), 'image/png')
+    await writeFile(temporary, '\uFEFF![cover](' + image + ')', 'utf16le')
+    const staged = await probeLargeMarkdown(temporary, true, true, file)
+    const direct = await probeLargeMarkdown(temporary)
+    if (!staged || !direct) throw new Error('Missing document')
+    await expect(loadProjectedMarkdownFile(temporary, staged, 'lf', true, 0, false, true)).resolves.toBeDefined()
+    await expect(loadProjectedMarkdownFile(temporary, direct, 'lf', true, 0, false, true)).resolves.toBeUndefined()
+  })
+
   it('reuses compact ranges after two offset changes and distinguishes an external write from its own', async() => {
     const images = [Buffer.from('first'), Buffer.from('second')].map(bytes => encodeCompactImage(bytes, 'image/png'))
     const body = '![one](' + images[0] + ')\r\n\r\n![two](' + images[1] + ')'

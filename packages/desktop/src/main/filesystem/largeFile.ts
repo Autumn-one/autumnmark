@@ -172,7 +172,8 @@ async function read(file: FileHandle, position: number, length: number, buffer: 
   return buffer
 }
 
-export async function probeLargeMarkdown(pathname: string, force = false, autoGuessEncoding = true) {
+// A staged save has a random .tmp name. Its content still belongs to the destination editor.
+export async function probeLargeMarkdown(pathname: string, force = false, autoGuessEncoding = true, documentPath = pathname) {
   const info = await stat(pathname, { bigint: true }).catch((error: NodeJS.ErrnoException) => {
     if (error.code === 'ENOENT' && !force) return null
     throw error
@@ -194,7 +195,8 @@ export async function probeLargeMarkdown(pathname: string, force = false, autoGu
     const heuristic = (autoGuessEncoding || force) && sample.includes(0) ? detectUtf16WithoutBom(sample) : undefined
     const unicode: UnicodeEncoding = sample.subarray(0, 2).equals(boms.utf16le) ? 'utf16le' :
       sample.subarray(0, 2).equals(boms.utf16be) ? 'utf16be' : heuristic ?? 'utf8'
-    const plain = codeLanguageForPath(pathname) === 'plaintext'
+    const language = codeLanguageForPath(documentPath)
+    const plain = language === 'plaintext'
     if (plain && unicode === 'utf8' && sample.includes(0)) {
       throw new DocumentFileError(t('integration.binary'))
     }
@@ -226,7 +228,7 @@ export async function probeLargeMarkdown(pathname: string, force = false, autoGu
     const newline = text.indexOf('\n')
     const lineEnding: LineEnding | undefined = newline < 0 ? undefined : text[newline - 1] === '\r' ? 'crlf' : 'lf'
     const bom = !isLegacyEncoding(encoding) && sample.subarray(0, boms[encoding].length).equals(boms[encoding])
-    return { baseline, bom, encoding, lineEnding }
+    return { baseline, bom, encoding, lineEnding, sourceOnly: language !== null }
   } finally {
     await file.close()
   }
