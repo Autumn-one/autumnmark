@@ -1,11 +1,13 @@
+import log from 'electron-log'
 import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { integrationGroups, type IntegrationGroup } from '@shared/types/systemIntegration'
 import type WindowManager from '../app/windowManager'
 import { t } from '../i18n'
 import { WindowType } from '../windows/base'
-import { developmentStatus, explorerMenus } from '../windows/explorerMenus'
+import type DataCenter from '../dataCenter'
+import { developmentStatus, explorerMenus, migrateExplorerFiles } from '../windows/explorerMenus'
 
-export function registerSystemIntegration(windows: WindowManager): void {
+export function registerSystemIntegration(windows: WindowManager, store?: Pick<DataCenter, 'getItem' | 'setItem' | 'isWritable'>): void {
   if (process.platform !== 'win32') return
   const requireSettings = (event: IpcMainInvokeEvent) => {
     const native = BrowserWindow.fromWebContents(event.sender)
@@ -16,6 +18,16 @@ export function registerSystemIntegration(windows: WindowManager): void {
   }
 
   let pending = Promise.resolve()
+  if (app.isPackaged && store?.isWritable()) {
+    pending = pending.then(async() => {
+      const migrated = await store.getItem('explorerFilesMigrated')
+      if (migrated === true) return
+      await migrateExplorerFiles(process.execPath, t('integration.open'))
+      await store.setItem('explorerFilesMigrated', true)
+    }).catch(error => {
+      log.warn('Could not migrate Explorer file menus', error)
+    })
+  }
   const query = (group?: IntegrationGroup, enabled?: boolean) => {
     const result = pending.then(() => explorerMenus(process.execPath, t('integration.open'), group, enabled))
     pending = result.then(() => {}, () => {})

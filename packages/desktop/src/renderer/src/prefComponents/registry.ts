@@ -18,13 +18,9 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     category: 'integration', label: 'integration.folders', notes: 'integration.add', platform: 'win',
     aliases: ['Explorer', 'context menu', '右键菜单', '右鍵選單']
   },
-  'integration-text': {
-    category: 'integration', label: 'integration.text', notes: 'integration.tabs', platform: 'win',
-    aliases: ['Explorer', 'context menu', '右键菜单', '右鍵選單', 'txt']
-  },
-  'integration-code': {
-    category: 'integration', label: 'integration.code', notes: 'integration.tabs', platform: 'win',
-    aliases: ['Explorer', 'context menu', '右键菜单', '右鍵選單']
+  'integration-files': {
+    category: 'integration', label: 'integration.files', notes: 'integration.tabs', platform: 'win',
+    aliases: ['Explorer', 'context menu', '右键菜单', '右鍵選單', 'txt', 'log', 'code', 'Markdown']
   },
   aiModels: { category: 'ai', label: 'preferences.categories.ai', aliases: ['OpenAI', 'Base URL', 'API Key'] },
   themeSystemPrompt: { category: 'ai', label: 'ai.systemPrompt' },

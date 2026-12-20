@@ -2,8 +2,8 @@
   "integration": {
     "open": "Abrir con AutumnMark",
     "folders": "Carpetas y fondo de carpeta",
-    "text": "Archivos de texto y Markdown",
-    "code": "Archivos de código",
+    "files": "Todos los archivos",
+    "binary": "El archivo parece binario o usa una codificación de texto no compatible.",
     "add": "Añade la carpeta a la barra lateral sin reemplazar las existentes.",
     "tabs": "Abre una pestaña en una ventana existente.",
     "hint": "Elige dónde aparece este comando en el Explorador de archivos. En Windows 11, busca «Mostrar más opciones».",

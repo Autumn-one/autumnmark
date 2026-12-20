@@ -4,7 +4,10 @@ import { MARKDOWN_EXTENSIONS } from 'common/filesystem/paths'
 import { CODE_EXTENSIONS } from '@shared/sourceView'
 import { integrationGroups, type IntegrationGroup, type IntegrationStatus } from '@shared/types/systemIntegration'
 
-const extensions = { text: MARKDOWN_EXTENSIONS, code: CODE_EXTENSIONS }
+// Only the pre-0.30.36 menu keys owned by this executable may be removed.
+const legacyKeys = [...MARKDOWN_EXTENSIONS, ...CODE_EXTENSIONS].map(extension =>
+  `Software\\Classes\\SystemFileAssociations\\.${extension}\\shell\\AutumnMark`
+)
 
 interface MenuEntry {
   group: IntegrationGroup
@@ -20,6 +23,7 @@ interface MenuValues {
 
 interface MenuRequest {
   entries: MenuEntry[]
+  legacyKeys: string[]
   title: string
   icon: string
   group?: IntegrationGroup
@@ -38,11 +42,7 @@ export function menuEntries(executable: string): MenuEntry[] {
   add('folders', 'Directory', '--add-folder "%1"')
   // A quoted drive root would end in a backslash that escapes the closing quote.
   add('folders', 'Directory\\Background', '--add-folder "%V\\."')
-  for (const group of ['text', 'code'] as const) {
-    for (const extension of extensions[group]) {
-      add(group, `SystemFileAssociations\\.${extension}`, '--reuse-window "%1"')
-    }
-  }
+  add('files', '*', '--reuse-window "%1"')
   return entries
 }
 
@@ -71,16 +71,25 @@ if ($request.group) {
       $root.DeleteSubKeyTree($entry.key, $false)
     }
   }
+  if ($request.group -eq 'files') {
+    $fileEntry = $request.entries | Where-Object { $_.group -eq 'files' }
+    foreach ($key in $request.legacyKeys) {
+      $old = $root.OpenSubKey("$key\command")
+      if (!$old) { continue }
+      try { $owned = $old.GetValue('') -eq $fileEntry.command } finally { $old.Dispose() }
+      if ($owned) { $root.DeleteSubKeyTree($key, $false) }
+    }
+  }
   [AutumnMark.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
 }
 $values = @{}
-foreach ($entry in $request.entries) {
-  $menu = $root.OpenSubKey($entry.key)
+foreach ($key in (@($request.entries.key) + $request.legacyKeys)) {
+  $menu = $root.OpenSubKey($key)
   if (!$menu) { continue }
   try {
     $command = $menu.OpenSubKey('command')
     try {
-      $values[$entry.key] = @{
+      $values[$key] = @{
         title = $menu.GetValue('')
         icon = $menu.GetValue('Icon')
         command = if ($command) { $command.GetValue('') }
@@ -126,8 +135,8 @@ export async function explorerMenus(
 ): Promise<IntegrationStatus> {
   const entries = menuEntries(executable)
   const icon = `"${executable}",0`
-  const values = await run({ entries, title, icon, group, enabled })
-  const states: NonNullable<IntegrationStatus['states']> = { folders: 'off', text: 'off', code: 'off' }
+  const values = await run({ entries, legacyKeys, title, icon, group, enabled })
+  const states: NonNullable<IntegrationStatus['states']> = { folders: 'off', files: 'off' }
   for (const id of integrationGroups) {
     const menus = entries.filter(entry => entry.group === id)
     if (!menus.some(entry => values[entry.key])) continue
@@ -137,10 +146,26 @@ export async function explorerMenus(
     })
     states[id] = complete ? 'on' : 'stale'
   }
+  const file = entries.find(entry => entry.group === 'files')!
+  if (legacyKeys.some(key => values[key]?.command?.toLowerCase() === file.command.toLowerCase())) {
+    states.files = 'stale'
+  }
   if (group && states[group] !== (enabled ? 'on' : 'off')) {
     throw new Error('Explorer menu verification failed')
   }
-  return { states, extensions }
+  return { states }
 }
 
-export const developmentStatus: IntegrationStatus = { states: null, extensions }
+export async function migrateExplorerFiles(executable: string, title: string, run = runRegistry): Promise<void> {
+  const entries = menuEntries(executable)
+  const file = entries.find(entry => entry.group === 'files')!
+  const values = await run({ entries, legacyKeys, title, icon: '"' + executable + '",0' })
+  const existing = values[file.key]
+  if (existing && existing.command?.toLowerCase() !== file.command.toLowerCase()) return
+  const legacy = legacyKeys.find(key => values[key]?.command?.toLowerCase() === file.command.toLowerCase())
+  if (legacy) {
+    await explorerMenus(executable, existing?.title || values[legacy].title || title, 'files', true, run)
+  }
+}
+
+export const developmentStatus: IntegrationStatus = { states: null }

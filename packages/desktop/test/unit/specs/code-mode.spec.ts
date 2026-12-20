@@ -40,9 +40,21 @@ describe('code files', () => {
     expect(tokens.length).toBeGreaterThan(0)
   })
 
-  it('keeps the open dialog and source view on the same allowlist', () => {
+  it('uses plain source text for files without a language or extension', () => {
+    for (const pathname of ['js', 'a.js/README', 'a.html', 'a.HTM', 'a.constructor', '.env', 'test.log']) {
+      expect(codeLanguageForPath(pathname)).toBe('plaintext')
+      expect(usesSourceView({ pathname }, false)).toBe(true)
+    }
+    expect(isCodeMode('plaintext')).toBe(true)
+    const tree = editorLanguage('plaintext').language.parser.parse('# heading')
+    const tokens: string[] = []
+    highlightTree(tree, editorHighlight, (_from, _to, classes) => tokens.push(classes))
+    expect(tokens).toEqual([])
+  })
+
+  it('keeps the open dialog filters and Markdown and drawing views unchanged', () => {
     expect([...CODE_EXTENSIONS].sort()).toEqual(samples.flatMap(([, extensions]) => extensions).sort())
-    for (const path of [undefined, null, '', 'js', 'a.js/README', 'a.ts.md', 'a.html', 'a.HTM', 'a.constructor']) {
+    for (const path of [undefined, null, '', 'a.ts.md', 'a.txt', 'note.MDX', 'art.excalidraw']) {
       expect(isCodePath(path)).toBe(false)
     }
     expect(isCodeMode({ name: 'markdown-math' })).toBe(false)

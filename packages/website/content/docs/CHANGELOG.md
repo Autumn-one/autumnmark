@@ -1,3 +1,8 @@
+## AutumnMark 0.30.36
+
+- On Windows, choose **Preferences → System Integration → All files** to show **Open with AutumnMark** for every file. If you previously enabled either file menu, the first launch after updating migrates it automatically. Folder menus and default apps stay unchanged.
+- Open logs, extensionless files and other unrecognized text files in plain text mode from the context menu. Markdown, supported code files and Excalidraw drawings keep their usual editors. AutumnMark warns you if the file appears to be binary or its text encoding is unsupported.
+
 ## AutumnMark 0.30.35
 
 - Fixed hard-to-read options in the theme editor’s dropdowns when using a dark theme. The list now keeps the window’s text and background colors even when you preview a different base theme. [#66](https://github.com/Autumn-one/autumnmark/issues/66)

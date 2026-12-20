@@ -2,8 +2,8 @@
   "integration": {
     "open": "AutumnMark ile aç",
     "folders": "Klasörler ve klasör arka planı",
-    "text": "Metin ve Markdown dosyaları",
-    "code": "Kod dosyaları",
+    "files": "Tüm dosyalar",
+    "binary": "Dosya ikili biçimde olabilir veya desteklenmeyen bir metin kodlaması kullanıyor.",
     "add": "Mevcut klasörleri koruyarak klasörü kenar çubuğuna ekler.",
     "tabs": "Mevcut pencerede bir sekme açar.",
     "hint": "Komutun Dosya Gezgini’nde nerede görüneceğini seçin. Windows 11’de “Daha fazla seçenek göster” altında bulabilirsiniz.",

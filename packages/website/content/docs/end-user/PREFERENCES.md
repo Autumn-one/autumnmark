@@ -151,3 +151,9 @@ Although marked internal in the schema, `customCss` is editable in Preferences â
 | Key               | Type    | Default | Description                                                                                                 |
 | ----------------- | ------- | ------- | ----------------------------------------------------------------------------------------------------------- |
 | watcherUsePolling | Boolean | `false` | Use polling for file changes. This can help on network shares but may increase CPU use on large workspaces. |
+
+## System Integration on Windows
+
+Enable **All files** to add **Open with AutumnMark** to the context menu for any file, including logs and files without an extension. Windows 11 may put the command under **Show more options**. The command opens text in a tab and keeps your default file associations. Unrecognized text formats use plain text mode. Files that appear to be binary or use an unsupported encoding show a warning.
+
+Use the separate folder setting to add a folder to the sidebar from its context menu or by right-clicking empty space inside it. Upgrading an installation with either of the earlier file menu settings enabled turns on **All files** on first launch.

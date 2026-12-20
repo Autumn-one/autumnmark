@@ -5,6 +5,10 @@ on:
     branches: ['release/v*', 'fix/macos-tabs-*', 'fix/macos-auto-update*']
     paths:
       - 'packages/desktop/package.json'
+      - 'packages/desktop/src/main/windows/explorerMenus.ts'
+      - 'packages/desktop/src/main/ipc/systemIntegration.ts'
+      - 'packages/desktop/test/e2e/explorer-files.spec.ts'
+      - 'packages/desktop/test/unit/specs/explorer-*.spec.ts'
       - 'packages/desktop/src/renderer/src/components/titleBar/**'
       - 'packages/desktop/src/renderer/src/components/editorWithTabs/tabs.vue'
       - 'packages/desktop/src/renderer/src/components/editorWithTabs/index.vue'
@@ -98,7 +102,26 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           node-version: '24.14.1'
+          build-ced: 'true'
       - run: pnpm check
+      - name: Verify desktop unit tests on release branches
+        if: startsWith(github.ref_name, 'release/')
+        run: pnpm test:unit
+
+  windows-explorer:
+    name: Verify Windows Explorer integration
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - run: git config --global core.longpaths true
+      - uses: ./.github/actions/setup
+        with:
+          desktop-only: 'true'
+      - name: Check PowerShell registration, migration and settings
+        run: pnpm -C packages/desktop exec vitest run test/unit/specs/explorer-menus.spec.ts test/unit/specs/explorer-settings.spec.ts test/unit/specs/explorer-panel.spec.ts test/unit/specs/explorer-open.spec.ts
 
   mac-updates:
     name: Verify macOS update and document handling
@@ -152,7 +175,7 @@ jobs:
             elif [[ "$GITHUB_REF_NAME" == fix/macos-tabs-* ]]; then
               echo "specs=macos-titlebar.spec.ts update-progress.spec.ts" >> "$GITHUB_OUTPUT"
             else
-              echo "specs=update-progress.spec.ts large-file-tabs.spec.ts macos-titlebar.spec.ts export-dialog.spec.ts code-mode.spec.ts python-source.spec.ts toolbar-customization.spec.ts top-format-toolbar.spec.ts embedded-images.spec.ts open-containing-folder-6073.spec.ts autumnmark-skill.spec.ts document-chat.spec.ts release-notice.spec.ts" >> "$GITHUB_OUTPUT"
+              echo "specs=update-progress.spec.ts large-file-tabs.spec.ts macos-titlebar.spec.ts export-dialog.spec.ts code-mode.spec.ts python-source.spec.ts explorer-files.spec.ts toolbar-customization.spec.ts top-format-toolbar.spec.ts embedded-images.spec.ts open-containing-folder-6073.spec.ts autumnmark-skill.spec.ts document-chat.spec.ts release-notice.spec.ts" >> "$GITHUB_OUTPUT"
             fi
             echo "shards=[1]" >> "$GITHUB_OUTPUT"
             echo "shard-total=1" >> "$GITHUB_OUTPUT"

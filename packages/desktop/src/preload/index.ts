@@ -10,6 +10,7 @@ import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
 import type { IpcRendererEvent } from 'electron'
 import type { CategoryPopupPosition, ContextMenuPopupOptions, MenuTemplate } from '@shared/types/menu'
 import pathe from 'pathe'
+import { hasMarkdownExtension } from '@shared/markdownExtensions'
 import { createPlatformPath } from 'common/filesystem/platformPath'
 
 import type {
@@ -127,25 +128,6 @@ const windowControlAPI = {
 }
 
 // Keep pure path predicates synchronous for tab matching without filesystem IPC.
-const MARKDOWN_EXTENSIONS = [
-  'markdown',
-  'mdown',
-  'mkdn',
-  'md',
-  'mkd',
-  'mdwn',
-  'mdtxt',
-  'mdtext',
-  'mdx',
-  'text',
-  'txt'
-] as const
-
-const hasMarkdownExtension = (filename: string): boolean => {
-  if (!filename || typeof filename !== 'string') return false
-  return MARKDOWN_EXTENSIONS.some((ext) => filename.toLowerCase().endsWith(`.${ext}`))
-}
-
 const isChildOfDirectory = (dir: string, child: string): boolean => {
   if (!dir || !child) return false
   const relative = pathe.relative(dir, child)

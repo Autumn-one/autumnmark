@@ -96,7 +96,13 @@ const getUnrepresentableCharacterSample = (content: string, encoding: string): s
   return sample
 }
 
-// Explicit opens include source files that must stay out of Markdown scans.
+export function normalizeExplorerPath(pathname: string) {
+  const isDir = isDirectory2(pathname)
+  if (!isDir && !isFile2(pathname)) return null
+  const resolved = normalizeAndResolvePath(pathname)
+  return resolved ? { isDir, path: resolved } : null
+}
+
 export const normalizeMarkdownPath = (
   pathname: string
 ): { isDir: boolean; path: string } | null => {

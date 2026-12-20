@@ -2,8 +2,8 @@
   "integration": {
     "open": "Open with AutumnMark",
     "folders": "Folders and folder backgrounds",
-    "text": "Text and Markdown files",
-    "code": "Code files",
+    "files": "All files",
+    "binary": "This file appears to be binary or uses an unsupported text encoding.",
     "add": "Add the folder to the sidebar without replacing existing folders.",
     "tabs": "Open a tab in an existing window.",
     "hint": "Choose where this command appears in File Explorer. On Windows 11, look under “Show more options”.",

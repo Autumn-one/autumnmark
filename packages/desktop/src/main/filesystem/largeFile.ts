@@ -27,7 +27,9 @@ import { findBufferedText } from '@shared/bufferedSearch'
 import {
   prepareBufferedEdit, readBufferedTextRange, selectionOffset, sourceEditsByPage, streamBufferedTextRange, validateRange
 } from '@shared/bufferedEdit'
-import { writeFileChunks } from './index'
+import { DocumentFileError, writeFileChunks } from './index'
+import { codeLanguageForPath } from '@shared/sourceView'
+import { t } from '../i18n'
 import { writePreservingHardlinks } from './hardlinkWrite'
 import type { BytePatch, CompactTextSave } from './compactTextSave'
 import { MarkdownContextIndex } from '@shared/markdownContextIndex'
@@ -192,6 +194,10 @@ export async function probeLargeMarkdown(pathname: string, force = false, autoGu
     const heuristic = (autoGuessEncoding || force) && sample.includes(0) ? detectUtf16WithoutBom(sample) : undefined
     const unicode: UnicodeEncoding = sample.subarray(0, 2).equals(boms.utf16le) ? 'utf16le' :
       sample.subarray(0, 2).equals(boms.utf16be) ? 'utf16be' : heuristic ?? 'utf8'
+    const plain = codeLanguageForPath(pathname) === 'plaintext'
+    if (plain && unicode === 'utf8' && sample.includes(0)) {
+      throw new DocumentFileError(t('integration.binary'))
+    }
     let encoding: BufferedEncoding = unicode
     let text: string
     try {
@@ -202,11 +208,15 @@ export async function probeLargeMarkdown(pathname: string, force = false, autoGu
         ? guessEncoding(sample, true).encoding : undefined
       const legacy = probeLegacySample(sample, legacyCandidates(guess), sample.length < baseline.sizeBytes)
       if (!legacy) {
+        if (plain) throw new DocumentFileError(t('integration.binary'))
         if (!force) return null
         throw new Error('The document encoding changed on disk.')
       }
       encoding = legacy.encoding
       text = legacy.text
+    }
+    if (plain && Array.from(text).some(char => char.charCodeAt(0) < 8 || char.charCodeAt(0) === 127)) {
+      throw new DocumentFileError(t('integration.binary'))
     }
     if (encoding === 'utf8' && (autoGuessEncoding || force) && !sample.some(byte => byte >= 0x80) &&
       sample.length < baseline.sizeBytes) {

@@ -263,6 +263,7 @@
   Push $R0
   Push $R1
   Push $R2
+  !insertmacro autumnmarkRemoveMenu "*" '--reuse-window "%1"'
   !insertmacro autumnmarkRemoveMenu "Directory" '--add-folder "%1"'
   !insertmacro autumnmarkRemoveMenu "Directory\Background" '--add-folder "%V\."'
   StrCpy $R0 0

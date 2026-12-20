@@ -2,8 +2,8 @@
   "integration": {
     "open": "Ouvrir avec AutumnMark",
     "folders": "Dossiers et arrière-plan des dossiers",
-    "text": "Fichiers texte et Markdown",
-    "code": "Fichiers de code",
+    "files": "Tous les fichiers",
+    "binary": "Ce fichier semble binaire ou utilise un encodage de texte non pris en charge.",
     "add": "Ajoute le dossier à la barre latérale en conservant les dossiers existants.",
     "tabs": "Ouvre un onglet dans une fenêtre existante.",
     "hint": "Choisissez où afficher cette commande dans l’Explorateur de fichiers. Sous Windows 11, ouvrez « Afficher plus d’options ».",

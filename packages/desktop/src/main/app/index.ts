@@ -9,7 +9,7 @@ import { isChildOfDirectory } from 'common/filesystem/paths'
 import { isLinux, isOsx, isWindows } from '../config'
 import parseArgs, { userArguments } from '../cli/parser'
 import { normalizeAndResolvePath } from '../filesystem'
-import { normalizeCliMarkdownPath, normalizeMarkdownPath } from '../filesystem/markdown'
+import { normalizeCliMarkdownPath, normalizeExplorerPath, normalizeMarkdownPath } from '../filesystem/markdown'
 import { confirmAndTrashItem } from '../filesystem/trash'
 import { registerKeyboardListeners } from '../keyboard'
 import { startAutomaticUpdateChecks } from '../menu/actions/marktext'
@@ -86,7 +86,7 @@ class App {
       const secondArgv = Array.isArray(sent?.argv) ? (sent.argv as string[]) : argv
       const args = parseArgs(userArguments(secondArgv, !!process.defaultApp, app.getAppPath())) as CliArgs
       if (isExplorerRequest(args)) {
-        const targets = explorerTargets(args, workingDirectory, normalizeMarkdownPath)
+        const targets = explorerTargets(args, workingDirectory, normalizeExplorerPath)
         this._explorer.enqueue(targets)
         return
       }
@@ -200,7 +200,7 @@ class App {
     this._initializeLanguage()
 
     const fromExplorer = !this._initialArgumentsConsumed && isExplorerRequest(args)
-    const initial = fromExplorer ? explorerTargets(args, process.cwd(), normalizeMarkdownPath) : []
+    const initial = fromExplorer ? explorerTargets(args, process.cwd(), normalizeExplorerPath) : []
     if (!fromExplorer && !this._initialArgumentsConsumed && args._.length) {
       const readOnly = args['--read-only'] === true
       for (const pathname of args._) {
@@ -536,7 +536,7 @@ class App {
   private _listenForIpcMain(): void {
     registerKeyboardListeners()
     registerSpellcheckerListeners()
-    registerSystemIntegration(this._windowManager)
+    registerSystemIntegration(this._windowManager, this._accessor.dataCenter)
 
     ipcMain.on('mt::get-current-language', (event) => {
       const { language } = this._accessor.preferences.getAll()

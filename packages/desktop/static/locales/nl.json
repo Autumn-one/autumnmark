@@ -2,8 +2,8 @@
   "integration": {
     "open": "Openen met AutumnMark",
     "folders": "Mappen en mapachtergrond",
-    "text": "Tekst- en Markdown-bestanden",
-    "code": "Codebestanden",
+    "files": "Alle bestanden",
+    "binary": "Dit bestand lijkt binair of gebruikt een niet-ondersteunde tekstcodering.",
     "add": "Voegt de map toe aan de zijbalk en behoudt bestaande mappen.",
     "tabs": "Opent een tabblad in een bestaand venster.",
     "hint": "Kies waar deze opdracht in Verkenner verschijnt. Kijk in Windows 11 onder ‘Meer opties weergeven’.",

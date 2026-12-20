@@ -1,4 +1,7 @@
 {
+  "explorerFilesMigrated": {
+    "type": "boolean"
+  },
   "lastReadAnnouncement": {
     "type": "string"
   },

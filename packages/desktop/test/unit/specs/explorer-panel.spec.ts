@@ -12,10 +12,7 @@ vi.mock('@/prefComponents/common/bool/index.vue', () => ({
   }
 }))
 
-const status = (text: string) => ({
-  states: { folders: 'off', code: 'off', text },
-  extensions: { text: ['txt'], code: ['py'] }
-})
+const status = (files: string) => ({ states: { folders: 'off', files } })
 
 it('keeps switches locked during a locale refresh and ignores a late write response', async() => {
   let finish!: (value: unknown) => void
@@ -32,22 +29,22 @@ it('keeps switches locked during a locale refresh and ignores a late write respo
   const container = document.createElement('div')
   try {
     app.mount(container)
-    const text = container.querySelector<HTMLButtonElement>('#setting-integration-text button')
-    if (!text) throw new Error('Missing text menu control')
-    await vi.waitFor(() => expect(text.disabled).toBe(false))
-    text.click()
+    const files = container.querySelector<HTMLButtonElement>('#setting-integration-files button')
+    if (!files) throw new Error('Missing files menu control')
+    await vi.waitFor(() => expect(files.disabled).toBe(false))
+    files.click()
     await nextTick()
-    expect(text.disabled).toBe(true)
+    expect(files.disabled).toBe(true)
     locale.value = 'zh-CN'
     await vi.waitFor(() => expect(container.querySelector('.repair')).toBeTruthy())
-    expect(text.disabled).toBe(true)
+    expect(files.disabled).toBe(true)
     finish(status('on'))
-    await vi.waitFor(() => expect(text.disabled).toBe(false))
+    await vi.waitFor(() => expect(files.disabled).toBe(false))
     expect(container.querySelector('.repair')).toBeTruthy()
-    text.click()
+    files.click()
     await vi.waitFor(() => expect(container.querySelector('[role="alert"]')).toBeTruthy())
     expect(invoke).toHaveBeenLastCalledWith('mt::integration::status')
-    expect(text.textContent).toBe('true')
+    expect(files.textContent).toBe('true')
     expect(container.querySelector('.repair')).toBeNull()
   } finally {
     app.unmount()

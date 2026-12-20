@@ -60,6 +60,12 @@ const flowchart = StreamLanguage.define({
 })
 
 const codeSupport = {
+  plaintext: new LanguageSupport(StreamLanguage.define({
+    token(stream) {
+      stream.skipToEnd()
+      return null
+    }
+  })),
   python: python(),
   javascript: javascript(),
   jsx: javascript({ jsx: true }),

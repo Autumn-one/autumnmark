@@ -1,22 +1,11 @@
 import fs from 'fs'
 import path from 'path'
 import { isFile, isFile2, isSymbolicLink } from './index'
-import { isCodePath } from '@shared/sourceView'
+import { hasCodeExtension } from '@shared/sourceView'
+import { MARKDOWN_EXTENSIONS, hasMarkdownExtension } from '@shared/markdownExtensions'
 import { minimatch } from 'minimatch'
 
-export const MARKDOWN_EXTENSIONS: readonly string[] = Object.freeze([
-  'markdown',
-  'mdown',
-  'mkdn',
-  'md',
-  'mkd',
-  'mdwn',
-  'mdtxt',
-  'mdtext',
-  'mdx',
-  'text',
-  'txt'
-])
+export { MARKDOWN_EXTENSIONS, hasMarkdownExtension }
 
 export const MARKDOWN_INCLUSIONS: readonly string[] = Object.freeze(
   MARKDOWN_EXTENSIONS.map((x) => '*.' + x)
@@ -100,11 +89,6 @@ export const isDangerousExecutableFile = (filepath: string): boolean => {
   return !!ext && DANGEROUS_EXECUTABLE_EXTENSIONS.includes(ext)
 }
 
-export const hasMarkdownExtension = (filename: string): boolean => {
-  if (!filename || typeof filename !== 'string') return false
-  return MARKDOWN_EXTENSIONS.some((ext) => filename.toLowerCase().endsWith(`.${ext}`))
-}
-
 export const isImageFile = (filepath: string): boolean => {
   const ext = path.extname(filepath).slice(1).toLowerCase()
   return !!ext && IMAGE_EXTENSIONS.includes(ext) && isFile(filepath)
@@ -122,7 +106,7 @@ function matchesFile(filepath: string, matches: (path: string) => boolean): bool
 
 export const isMarkdownFile = (filepath: string): boolean => matchesFile(filepath, hasMarkdownExtension)
 
-export const isCodeFile = (filepath: string): boolean => isCodePath(filepath) && matchesFile(filepath, isCodePath)
+export const isCodeFile = (filepath: string): boolean => hasCodeExtension(filepath) && matchesFile(filepath, hasCodeExtension)
 
 export const isSamePathSync = (
   pathA: string,

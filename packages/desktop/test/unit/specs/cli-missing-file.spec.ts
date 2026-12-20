@@ -1,17 +1,21 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import path from 'path'
+import { probeLargeMarkdown } from 'main_renderer/filesystem/largeFile'
+import { DocumentFileError } from 'main_renderer/filesystem'
 import { PANDOC_EXTENSIONS } from 'main_renderer/config'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   loadCliMarkdownFile,
   loadMarkdownFile,
   normalizeCliMarkdownPath,
+  normalizeExplorerPath,
   normalizeMarkdownPath,
   writeMarkdownFile
 } from 'main_renderer/filesystem/markdown'
 
 // CI skips native builds; these cases exercise UTF-8 file IO, not encoding detection.
+vi.mock('main_renderer/i18n', () => ({ t: (key: string) => key }))
 vi.mock('ced', () => ({ default: () => 'UTF-8' }))
 vi.mock('electron-log', () => ({ default: { error: vi.fn() } }))
 
@@ -24,6 +28,25 @@ const tempDirectory = () => {
 
 afterEach(() => {
   for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true })
+})
+
+describe('Explorer files', () => {
+  it.each(['app.log', 'README', '.env', 'page.html'])('accepts existing %s without changing drop targets', async name => {
+    const pathname = path.join(tempDirectory(), name)
+    expect(normalizeExplorerPath(pathname)).toBeNull()
+    writeFileSync(pathname, '# text\n')
+    expect(normalizeExplorerPath(pathname)).toEqual({ path: pathname, isDir: false })
+    expect(normalizeMarkdownPath(pathname)).toBeNull()
+    await expect(probeLargeMarkdown(pathname)).resolves.toMatchObject({ encoding: 'utf8' })
+  })
+
+  it('keeps UTF-16 text readable and rejects binary samples before paging', async() => {
+    const pathname = path.join(tempDirectory(), 'data.log')
+    writeFileSync(pathname, '\uFEFF日志\n', 'utf16le')
+    await expect(probeLargeMarkdown(pathname)).resolves.toMatchObject({ encoding: 'utf16le' })
+    writeFileSync(pathname, Buffer.from([0x50, 0x4b, 3, 4, 0, 0]))
+    await expect(probeLargeMarkdown(pathname)).rejects.toThrow(DocumentFileError)
+  })
 })
 
 describe('CLI missing file (#2143)', () => {

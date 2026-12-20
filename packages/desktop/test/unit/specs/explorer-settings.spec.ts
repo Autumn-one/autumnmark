@@ -40,8 +40,8 @@ describe('Explorer settings', () => {
     const available = platform === 'win32'
     expect(preferenceCategories.some(category => category.id === 'integration')).toBe(available)
     const definitions = Object.values(preferenceDefinitions).filter(item => item.category === 'integration')
-    expect(definitions).toHaveLength(3)
-    expect(definitions.filter(isPreferenceAvailable)).toHaveLength(available ? 3 : 0)
+    expect(definitions).toHaveLength(2)
+    expect(definitions.filter(isPreferenceAvailable)).toHaveLength(available ? 2 : 0)
     mocks.handle.mockClear()
     registerSystemIntegration({} as WindowManager)
     expect(mocks.handle).toHaveBeenCalledTimes(available ? 2 : 0)
@@ -53,7 +53,7 @@ describe('Explorer settings', () => {
     expect(sources).toHaveLength(13)
     for (const [, data] of sources) {
       const locale = data as { integration: Record<string, string>; preferences: { categories: Record<string, string> } }
-      const keys = ['open', 'folders', 'text', 'code', 'add', 'tabs', 'hint', 'packaged', 'stale', 'repair', 'error']
+      const keys = ['open', 'folders', 'files', 'binary', 'add', 'tabs', 'hint', 'packaged', 'stale', 'repair', 'error']
       const values = [locale.preferences.categories.integration, ...keys.map(key => locale.integration[key])]
       for (const value of values) {
         expect(value?.trim()).toBeTruthy()
@@ -71,16 +71,18 @@ describe('Explorer settings', () => {
     const query = handlers['mt::integration::status']
     const set = handlers['mt::integration::set']
     const event = { sender: mocks.native.webContents, senderFrame: mocks.native.webContents.mainFrame }
-    expect(() => set(event, 'code', true)).toThrow()
+    expect(() => set(event, 'files', true)).toThrow()
     type = 'settings'
     expect(() => query({ ...event, senderFrame: {} })).toThrow()
     expect(query(event)).toEqual({ states: null })
-    expect(() => set(event, 'code', true)).toThrow()
+    expect(() => set(event, 'files', true)).toThrow()
     mocks.app.isPackaged = true
     expect(() => set(event, 'arbitrary', true)).toThrow()
-    expect(() => set(event, 'code', 'yes')).toThrow()
+    expect(() => set(event, 'code', true)).toThrow()
+    expect(() => set(event, 'text', true)).toThrow()
+    expect(() => set(event, 'files', 'yes')).toThrow()
     expect(mocks.run).not.toHaveBeenCalled()
-    await set(event, 'text', true)
-    expect(mocks.run).toHaveBeenCalledWith(process.execPath, 'integration.open', 'text', true)
+    await set(event, 'files', true)
+    expect(mocks.run).toHaveBeenCalledWith(process.execPath, 'integration.open', 'files', true)
   })
 })

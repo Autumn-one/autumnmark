@@ -33,7 +33,6 @@
       <Bool
         :description="t(`integration.${id}`)"
         :notes="t(id === 'folders' ? 'integration.add' : 'integration.tabs')"
-        :detailed-description="id === 'folders' ? '' : status?.extensions[id].map(ext => '.' + ext).join(', ')"
         :bool="!!status?.states && status.states[id] !== 'off'"
         :disable="busy || !status?.states"
         :on-change="value => update(id, value)"
