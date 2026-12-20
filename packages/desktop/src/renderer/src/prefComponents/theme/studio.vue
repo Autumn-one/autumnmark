@@ -1419,6 +1419,12 @@ onBeforeUnmount(() => {
   font: inherit;
 }
 .theme-studio :deep(button) { cursor: pointer; }
+.theme-studio :deep(select) { color-scheme: light; }
+body.dark .theme-studio :deep(select) { color-scheme: dark; }
+.theme-studio :deep(option) {
+  color: var(--editorColor);
+  background-color: var(--editorBgColor);
+}
 button:disabled, select:disabled { opacity: .5; cursor: default; }
 .theme-studio :deep(:focus-visible) { outline: 2px solid var(--themeColor); outline-offset: 1px; }
 

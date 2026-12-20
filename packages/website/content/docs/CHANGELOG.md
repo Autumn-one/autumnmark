@@ -1,3 +1,7 @@
+## AutumnMark 0.30.35
+
+- Fixed hard-to-read options in the theme editor’s dropdowns when using a dark theme. The list now keeps the window’s text and background colors even when you preview a different base theme. [#66](https://github.com/Autumn-one/autumnmark/issues/66)
+
 ## AutumnMark 0.30.34
 
 - **On Apple Silicon, install 0.30.34 manually when upgrading from an earlier version.** Open the [disk image](https://github.com/Autumn-one/autumnmark/releases/download/v0.30.34/autumnmark-mac-arm64-0.30.34.dmg), quit AutumnMark, drag the new app into Applications and choose Replace.

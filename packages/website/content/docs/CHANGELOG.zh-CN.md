@@ -1,3 +1,7 @@
+## AutumnMark 0.30.35
+
+- 修复深色模式下从“基于当前主题创建”打开主题编辑器后，下拉列表白底浅字、选项难以辨认的问题。预览其他基础主题时，列表文字和背景也会沿用当前窗口的配色。[#66](https://github.com/Autumn-one/autumnmark/issues/66)
+
 ## AutumnMark 0.30.34
 
 - **Apple 芯片 Mac 用户首次升级到 0.30.34 时，仍需手动安装。** 打开 [DMG 安装包](https://github.com/Autumn-one/autumnmark/releases/download/v0.30.34/autumnmark-mac-arm64-0.30.34.dmg)，退出 AutumnMark，将新版拖入“应用程序”并选择“替换”。

@@ -12,6 +12,8 @@ on:
       - 'packages/desktop/test/e2e/open-containing-folder-6073.spec.ts'
       - 'packages/desktop/src/renderer/src/services/windowSession.ts'
       - 'packages/desktop/src/renderer/src/prefComponents/editor/index.vue'
+      - 'packages/desktop/src/renderer/src/prefComponents/theme/studio.vue'
+      - 'packages/desktop/test/e2e/theme-studio.spec.ts'
       - 'packages/muya/src/assets/styles/inlineSyntax.css'
       - 'packages/desktop/src/renderer/src/assets/themes/light.theme.css'
       - 'packages/desktop/src/renderer/src/assets/styles/pdfEditorTheme.css'
@@ -261,6 +263,12 @@ jobs:
           pnpm -C packages/desktop exec vitest run test/unit/specs/startup-state-contracts.spec.ts
           xvfb-run --auto-servernum pnpm -C packages/desktop exec playwright test --reporter=list,github \
             test/e2e/excalidraw.spec.ts -g 'standalone drawing'
+
+      - name: Verify theme studio dropdowns on release branches
+        if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+        run: |
+          xvfb-run --auto-servernum pnpm -C packages/desktop exec playwright test --reporter=list,github \
+            test/e2e/theme-studio.spec.ts -g 'theme studio dropdowns'
 
       - name: Verify viewport activation on release branches
         if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')

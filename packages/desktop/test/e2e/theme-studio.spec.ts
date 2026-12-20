@@ -82,6 +82,39 @@ test('the Theme menu opens the current theme with a visible editor and rendered 
   } finally { await app.close() }
 })
 
+for (const [theme, scheme, alternate] of [['violet-diary', 'dark', 'light'], ['light', 'light', 'violet-diary']] as const) {
+  test(`theme studio dropdowns use the ${scheme} window palette when previewing another theme`, async() => {
+    const { app } = await launchWithMarkdown('Document', {
+      preferences: { language: 'en', theme, followSystemTheme: false }
+    })
+    try {
+      const opened = app.waitForEvent('window')
+      await clickMenuById(app, 'createThemeFromCurrent')
+      const studio = await opened
+      const editor = studio.locator('.theme-studio')
+      const base = editor.locator('.base-control select')
+      await expect(base).toHaveValue(theme)
+      const palette = await editor.evaluate(element => {
+        const { color, backgroundColor } = getComputedStyle(element)
+        return { color, backgroundColor }
+      })
+      const checkOptions = async(select: Locator) => {
+        await expect(select).toHaveCSS('color-scheme', scheme)
+        const option = select.locator('option:not(:checked)').first()
+        await expect(option).toHaveCSS('color', palette.color)
+        await expect(option).toHaveCSS('background-color', palette.backgroundColor)
+      }
+      await checkOptions(base)
+      await base.selectOption(alternate)
+      await expect(base).toHaveValue(alternate)
+      await checkOptions(base)
+      await studio.getByRole('button', { name: 'Theme library', exact: true }).click()
+      await studio.getByRole('button', { name: 'New theme', exact: true }).click()
+      await checkOptions(studio.getByRole('dialog', { name: 'Theme library' }).getByLabel('Base theme'))
+    } finally { await app.close() }
+  })
+}
+
 test('the CSS inspector docks beside the studio and selects live preview HTML', async() => {
   const { app, page } = await launchWithMarkdown('## Editor document', {
     preferences: { language: 'en', theme: 'light', followSystemTheme: false }
