@@ -60,14 +60,17 @@ static int report(NSString *message, NSString *directory) {
 static int install(NSArray<NSString *> *args) {
   NSString *target = args[1], *version = args[3], *nonce = args[4];
   NSString *original = args[5], *incoming = args[6], *profile = args[7], *message = args[8];
-  NSString *directory = args[0].stringByDeletingLastPathComponent;
+  NSString *directory = NSFileManager.defaultManager.currentDirectoryPath;
   NSString *staged = [directory stringByAppendingPathComponent:@"AutumnMark.app"];
   NSString *receipt = [directory stringByAppendingPathComponent:@"confirmed"];
   NSString *expected = [NSString stringWithFormat:@"%@:%@", version, nonce];
   pid_t parent = args[2].intValue;
-  if (parent <= 1 || ![target hasSuffix:@".app"] || !target.isAbsolutePath ||
-      ![directory.stringByDeletingLastPathComponent isEqualToString:target.stringByDeletingLastPathComponent] ||
-      ![directory.lastPathComponent isEqualToString:[@".autumnmark-update-" stringByAppendingString:nonce]]) return 2;
+  if (parent <= 1 || ![target hasSuffix:@".app"] || !target.isAbsolutePath) return 2;
+  NSString *sibling = [target.stringByDeletingLastPathComponent
+      stringByAppendingPathComponent:[@".autumnmark-update-" stringByAppendingString:nonce]];
+  if (![directory.stringByResolvingSymlinksInPath isEqualToString:sibling.stringByResolvingSymlinksInPath] ||
+      ![directory.lastPathComponent isEqualToString:sibling.lastPathComponent]) return 4;
+  if (chdir("/") != 0) return 5;
 
   NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:30];
   while (YES) {
@@ -113,14 +116,19 @@ static int install(NSArray<NSString *> *args) {
   }
   if (matches(target, incoming) && matches(staged, original)) {
     int restored = renamex_np(target.fileSystemRepresentation, staged.fileSystemRepresentation, RENAME_SWAP);
-    if (restored == 0) launch(target, argsForLaunch, &completed);
+    if (restored == 0) {
+      NSLog(@"AutumnMark rollback completed");
+      launch(target, argsForLaunch, &completed);
+    }
   }
   return report(message, directory);
 }
 
 int main(int argc, const char *argv[]) {
   @autoreleasepool {
-    if (argc != 9) return 2;
-    return install(NSProcessInfo.processInfo.arguments);
+    if (argc != 9) return 6;
+    NSMutableArray *args = [NSMutableArray arrayWithCapacity:argc];
+    for (int i = 0; i < argc; ++i) [args addObject:[NSString stringWithUTF8String:argv[i]]];
+    return install(args);
   }
 }

@@ -141,14 +141,16 @@ describe.runIf(process.platform === 'darwin')('native macOS installer', () => {
       await confirmMacUpdate(nonce)
       expect(await readFile(path.join(directory, 'confirmed'), 'utf8')).toBe('1.2.3:' + nonce)
     }
-    const operation = run(installer, [target, '99999999', '1.2.3', nonce, mode === 'concurrent' ? '0:0' : old,
-      next, mode === 'failure' ? '/fail' : '', ''])
+    const operation = exec(installer, [target, '99999999', '1.2.3', nonce, mode === 'concurrent' ? '0:0' : old,
+      next, mode === 'failure' ? '/fail' : '', ''], { cwd: directory, timeout: 65_000 })
+    const result = await operation.then(({ stderr }) => ({ code: 0, stderr }),
+      (error: { code: number; stderr: string }) => error)
+    expect(result.code, result.stderr).toBe(mode === 'success' ? 0 : 1)
     if (mode === 'success') {
-      await operation
       expect(await identity(target)).toBe(next)
       await expect(lstat(directory)).rejects.toMatchObject({ code: 'ENOENT' })
     } else {
-      await expect(operation).rejects.toMatchObject({ code: 1 })
+      if (mode === 'failure') expect(result.stderr).toContain('rollback completed')
       expect(await identity(target)).toBe(old)
       expect(await identity(staged)).toBe(next)
     }
