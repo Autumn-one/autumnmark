@@ -335,10 +335,7 @@ jobs:
             echo "从 0.24.8 或更早版本升级时，请在下方下载安装包。Windows 用户请先卸载旧版 AutumnMark，并在提示时保留设置。新版使用独立的设置目录，可以与 MarkText 共存。"
             echo ""
             echo "## ⚠️ Note for macOS users"
-            echo "Builds are unsigned (no Apple Developer ID). After dragging AutumnMark into Applications, clear the quarantine flag once:"
-            echo '```'
-            echo 'xattr -d com.apple.quarantine /Applications/AutumnMark.app'
-            echo '```'
+            echo "The Apple Silicon build is ad hoc signed and is not notarized by Apple. For a manual installation, verify the DMG checksum before opening it. Quit AutumnMark before replacing the app in Applications."
             echo ""
             echo "## Verifying downloads"
             echo "All artifacts are listed with their SHA-256 in \`SHA256SUMS.txt\`. Verify with:"

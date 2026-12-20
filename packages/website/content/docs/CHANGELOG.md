@@ -1,3 +1,9 @@
+## AutumnMark 0.30.34
+
+- **On Apple Silicon, install 0.30.34 manually when upgrading from an earlier version.** Open the [disk image](https://github.com/Autumn-one/autumnmark/releases/download/v0.30.34/autumnmark-mac-arm64-0.30.34.dmg), quit AutumnMark, drag the new app into Applications and choose Replace.
+- For updates from 0.30.34 onward, choose **Restart and install**. AutumnMark rechecks the latest release and the download, then quits, replaces the app and reopens it. If the new version fails to launch, the updater attempts to restore the previous version.
+- If the app cannot be replaced automatically, you can open the downloaded disk image to install the update manually. Update errors now include a link to GitHub Releases. Canceling an installation or failing to mount a disk image now cleans up temporary files.
+
 ## AutumnMark 0.30.33
 
 - Fixed the first save of a standalone Excalidraw drawing in a dialog. You can now choose a new file name even when the file does not exist yet.

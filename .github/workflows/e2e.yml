@@ -4,6 +4,7 @@ on:
   push:
     branches: ['release/v*', 'fix/macos-tabs-*', 'fix/macos-auto-update*']
     paths:
+      - 'packages/desktop/package.json'
       - 'packages/desktop/src/renderer/src/components/titleBar/**'
       - 'packages/desktop/src/renderer/src/components/editorWithTabs/tabs.vue'
       - 'packages/desktop/src/renderer/src/components/editorWithTabs/index.vue'
