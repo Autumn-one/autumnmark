@@ -2,7 +2,7 @@ name: E2E Test
 
 on:
   push:
-    branches: ['release/v*', 'fix/macos-tabs-*']
+    branches: ['release/v*', 'fix/macos-tabs-*', 'fix/macos-auto-update*']
     paths:
       - 'packages/desktop/src/renderer/src/components/titleBar/**'
       - 'packages/desktop/src/renderer/src/components/editorWithTabs/tabs.vue'
@@ -36,6 +36,11 @@ on:
       - 'packages/desktop/src/main/windows/editor.ts'
       - 'packages/desktop/src/main/windows/setting.ts'
       - 'packages/desktop/test/e2e/macos-titlebar.spec.ts'
+      - 'packages/desktop/build/mac/**'
+      - 'packages/desktop/electron-builder.yml'
+      - 'packages/desktop/src/main/macUpdate.ts'
+      - 'packages/desktop/src/main/cli/parser.ts'
+      - 'packages/desktop/src/main/menu/templates/marktext.ts'
       - 'packages/desktop/src/main/updates.ts'
       - 'packages/desktop/src/main/portableUpdates.ts'
       - 'packages/desktop/src/main/utils/isUpdatable.ts'
@@ -80,7 +85,7 @@ concurrency:
 jobs:
   update-code:
     name: Check updater code and types
-    if: github.event_name == 'push' && (startsWith(github.ref_name, 'release/') || startsWith(github.ref_name, 'fix/macos-tabs-'))
+    if: github.event_name == 'push' && (startsWith(github.ref_name, 'release/') || startsWith(github.ref_name, 'fix/macos-tabs-') || startsWith(github.ref_name, 'fix/macos-auto-update'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -93,7 +98,7 @@ jobs:
 
   mac-updates:
     name: Verify macOS update and document handling
-    if: github.event_name == 'push' && (startsWith(github.ref_name, 'release/') || startsWith(github.ref_name, 'fix/macos-tabs-'))
+    if: github.event_name == 'push' && (startsWith(github.ref_name, 'release/') || startsWith(github.ref_name, 'fix/macos-tabs-') || startsWith(github.ref_name, 'fix/macos-auto-update'))
     runs-on: macos-15-intel
     permissions:
       contents: read
@@ -106,7 +111,7 @@ jobs:
       - name: Run updater and filesystem regressions
         run: |
           pnpm -C packages/desktop exec vitest run \
-            test/unit/specs/update-support.spec.ts test/unit/specs/update-retry.spec.ts \
+            test/unit/specs/mac-update.spec.ts test/unit/specs/update-support.spec.ts test/unit/specs/update-retry.spec.ts \
             test/unit/specs/portable-updates.spec.ts test/unit/specs/streamed-image-document.spec.ts \
             test/unit/specs/window-lifecycle.spec.ts test/unit/specs/exception-handler-output.spec.ts \
             test/unit/specs/renderer-error-logging.spec.ts test/unit/specs/locale-validation.spec.ts
@@ -138,7 +143,9 @@ jobs:
         run: |
           if [[ "$EVENT_NAME" == "push" ]]; then
             echo "mode=targeted" >> "$GITHUB_OUTPUT"
-            if [[ "$GITHUB_REF_NAME" == fix/macos-tabs-* ]]; then
+            if [[ "$GITHUB_REF_NAME" == fix/macos-auto-update* ]]; then
+              echo "specs=update-progress.spec.ts" >> "$GITHUB_OUTPUT"
+            elif [[ "$GITHUB_REF_NAME" == fix/macos-tabs-* ]]; then
               echo "specs=macos-titlebar.spec.ts update-progress.spec.ts" >> "$GITHUB_OUTPUT"
             else
               echo "specs=update-progress.spec.ts large-file-tabs.spec.ts macos-titlebar.spec.ts export-dialog.spec.ts code-mode.spec.ts python-source.spec.ts toolbar-customization.spec.ts top-format-toolbar.spec.ts embedded-images.spec.ts open-containing-folder-6073.spec.ts autumnmark-skill.spec.ts document-chat.spec.ts release-notice.spec.ts" >> "$GITHUB_OUTPUT"
@@ -187,7 +194,7 @@ jobs:
     needs: plan
     if: ${{ needs.plan.outputs.mode != 'skip' }}
     runs-on: >-
-      ${{ (inputs.platform == 'macos' || (github.event_name == 'push' && startsWith(github.ref_name, 'fix/macos-tabs-')))
+      ${{ (inputs.platform == 'macos' || (github.event_name == 'push' && (startsWith(github.ref_name, 'fix/macos-tabs-') || startsWith(github.ref_name, 'fix/macos-auto-update'))))
           && 'macos-15' || inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
     strategy:
       fail-fast: false

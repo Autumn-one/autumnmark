@@ -5,6 +5,7 @@ import log from 'electron-log'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
 
 import cli from './cli'
+import { confirmMacUpdate } from './macUpdate'
 import setupExceptionHandler, { initExceptionLogger } from './exceptionHandler'
 import setupEnvironment from './app/env'
 import type { AppEnvironment } from './app/env'
@@ -110,6 +111,12 @@ registerThemeCatalog(accessor)
 
 const appController = new App(accessor, args as unknown as { _: string[] })
 appController.init()
+if (process.platform === 'darwin' && app.isPackaged && args['--update-confirm']) {
+  const nonce = args['--update-confirm']
+  void app.whenReady().then(() => confirmMacUpdate(nonce)).catch(() => {
+    log.warn('[updates] unable to confirm macOS startup')
+  })
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {

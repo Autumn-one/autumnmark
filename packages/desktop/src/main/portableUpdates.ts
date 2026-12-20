@@ -177,7 +177,7 @@ export async function downloadPortableUpdate(
   }
 }
 
-export async function openMacUpdate(
+export async function verifyMacUpdate(
   download: PortableDownload,
   release: PortableRelease
 ): Promise<void> {
@@ -191,6 +191,10 @@ export async function openMacUpdate(
   } catch (error) {
     throw new PortableArchiveInvalidError('Disk image missing or changed', { cause: error })
   }
+}
+
+export async function openMacUpdate(download: PortableDownload, release: PortableRelease): Promise<void> {
+  await verifyMacUpdate(download, release)
   // Refresh the download directory mtime before handing off so startup expiry counts from the latest open.
   try {
     const touched = new Date()

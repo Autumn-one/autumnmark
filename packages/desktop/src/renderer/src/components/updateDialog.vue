@@ -20,6 +20,14 @@
       <span role="status">{{ status }}</span>
       <strong v-if="percent !== null">{{ percent }}%</strong>
     </div>
+    <el-button
+      v-if="state.phase === 'error' && windowIsMac"
+      link
+      type="primary"
+      @click="openReleases"
+    >
+      GitHub Releases ↗
+    </el-button>
     <div
       v-if="busy || state.phase === 'ready' || state.phase === 'installing'"
       class="update-meter"
@@ -182,6 +190,7 @@ import { useI18n } from 'vue-i18n'
 import { Document, Download, Star } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import type { UpdateReleaseNotes as UpdateReleaseNotesPayload } from '@shared/types/ipc'
+import { GITHUB_REPO_URL } from '@shared/brand'
 import { useAutoUpdatesStore } from '@/store/autoUpdates'
 import { usePreferencesStore } from '@/store/preferences'
 import { renderAdvertisement, type AdvertisementView } from '@/util/updateAdvertisement'
@@ -193,6 +202,12 @@ import UpdateReleaseNotes from './updateReleaseNotes.vue'
 type ShowcaseTab = 'ad' | 'notes'
 
 const updates = useAutoUpdatesStore()
+const windowIsMac = window.electron.process.platform === 'darwin'
+
+function openReleases(): void {
+  void window.electron.shell.openExternal(`${GITHUB_REPO_URL}/releases/latest`)
+}
+
 const { ipcRenderer: ipc, isUpdatable: supported } = window.electron
 let cached: AdvertisementView | null = null
 let cachedNotes: UpdateReleaseNotesPayload | null = null

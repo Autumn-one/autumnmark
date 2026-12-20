@@ -1,6 +1,7 @@
 # NSIS derives the Windows uninstall key from appId. Keep it in sync with APP_ID in src/shared/brand.ts.
 appId: io.github.autumn-one.autumnmark
 productName: AutumnMark
+beforePack: ./build/mac/buildUpdater.cjs
 # The packaged name determines the updater cache and Linux package name.
 extraMetadata:
   name: autumnmark
@@ -109,6 +110,9 @@ nsis:
   perMachine: false
   include: windows/installer.nsh
 mac:
+  extraResources:
+    - from: out/AutumnMarkUpdater
+      to: AutumnMarkUpdater
   fileAssociations:
     - ext: [md, markdown, mmd, mdown, mdtxt, mdtext]
       name: Markdown

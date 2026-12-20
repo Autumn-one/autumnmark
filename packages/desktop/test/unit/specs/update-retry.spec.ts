@@ -11,6 +11,8 @@ const { updater, portable, isUpdatable, quit, handle } = vi.hoisted(() => ({
   handle: vi.fn(),
   portable: {
     dmg: vi.fn(),
+    canInstall: vi.fn(),
+    prepareMac: vi.fn(),
     cleanupMac: vi.fn(),
     open: vi.fn(),
     invalidArchive: class PortableArchiveInvalidError extends Error {},
@@ -41,6 +43,10 @@ vi.mock('../../../src/main/utils/isUpdatable', () => ({
   isUpdatable,
   isMacDmgUpdatable: portable.dmg,
   isPortableUpdatable: portable.isUpdatable
+}))
+vi.mock('../../../src/main/macUpdate', () => ({
+  canInstallMacUpdate: portable.canInstall,
+  prepareMacInstall: portable.prepareMac
 }))
 vi.mock('../../../src/main/portableUpdates', () => ({
   PortableArchiveInvalidError: portable.invalidArchive,
@@ -301,6 +307,66 @@ describe('desktop updates', () => {
     expect(updater.downloadUpdate).not.toHaveBeenCalled()
     expect(updater.quitAndInstall).not.toHaveBeenCalled()
     expect(quit).not.toHaveBeenCalled()
+  })
+
+  describe('macOS in-place installation', () => {
+    const version = '0.30.34'
+    const release = { version, archive: 'autumnmark-mac-arm64-' + version + '.dmg' }
+    const download = { directory: 'download', archivePath: 'download/' + release.archive }
+    const install = async(): Promise<void> => {
+      ipcMain.emit('mt::update-install', { sender }, version)
+      await vi.advanceTimersByTimeAsync(0)
+    }
+
+    beforeEach(async() => {
+      portable.dmg.mockReturnValue(true)
+      portable.canInstall.mockResolvedValue(true)
+      portable.check.mockResolvedValue(release)
+      portable.download.mockResolvedValue(download)
+      startAutomatic()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version }, true)
+    })
+
+    it('prepares only after rechecking, cancels on veto and applies only on confirmed quit', async() => {
+      const apply = vi.fn()
+      const cancel = vi.fn()
+      portable.prepareMac.mockResolvedValue({ apply, cancel })
+      portable.check.mockRejectedValueOnce(new Error('offline'))
+      await install()
+      expect(portable.prepareMac).not.toHaveBeenCalled()
+      updates.checkUpdates(win)
+      await vi.advanceTimersByTimeAsync(0)
+      await install()
+      expect(portable.prepareMac).toHaveBeenCalledWith(download, release, expect.any(AbortSignal))
+      expect(quit).toHaveBeenCalledOnce()
+      ipcMain.emit('app-quit-canceled')
+      expect(cancel).toHaveBeenCalledOnce()
+      expect(apply).not.toHaveBeenCalled()
+      await install()
+      app.emit('quit', {} as Electron.Event, 0)
+      expect(apply).toHaveBeenCalledOnce()
+      expect(portable.discard).toHaveBeenCalledWith(download.directory)
+    })
+
+    it('requires a second click to open the verified image after staging fails', async() => {
+      portable.prepareMac.mockRejectedValueOnce(new Error('permission denied'))
+      await install()
+      expect(quit).not.toHaveBeenCalled()
+      expect(portable.open).not.toHaveBeenCalled()
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', { phase: 'ready', version, installer: 'dmg' })
+      await install()
+      expect(portable.open).toHaveBeenCalledWith(download, release)
+      expect(portable.download).toHaveBeenCalledOnce()
+    })
+
+    it('discards a changed disk image without offering to open it', async() => {
+      portable.prepareMac.mockRejectedValueOnce(new portable.invalidArchive())
+      await install()
+      expect(portable.discard).toHaveBeenCalledWith(download.directory)
+      expect(portable.open).not.toHaveBeenCalled()
+      expect(send).toHaveBeenLastCalledWith('mt::update-state', expect.objectContaining({ stage: 'download' }))
+    })
   })
 
   describe('macOS DMG lifecycle and verification invariants', () => {

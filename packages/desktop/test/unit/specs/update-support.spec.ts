@@ -5,6 +5,10 @@ const files = vi.hoisted(() => new Set<string>())
 const app = vi.hoisted(() => ({ isPackaged: false }))
 vi.mock('electron', () => ({ app }))
 vi.mock('common/filesystem', () => ({ isFile: (pathname: string) => files.has(pathname) }))
+vi.mock('../../../src/main/menu/actions/help', () => ({}))
+vi.mock('../../../src/main/menu/actions/marktext', () => ({}))
+vi.mock('../../../src/main/i18n', () => ({ t: (key: string) => key }))
+import marktextMenu from '../../../src/main/menu/templates/marktext'
 import { isPortableUpdatable, isUpdatable } from '../../../src/main/utils/isUpdatable'
 
 describe('installed update support', () => {
@@ -74,6 +78,15 @@ describe('installed update support', () => {
     expect(isPortableUpdatable()).toBe(false)
     app.isPackaged = false
     expect(isUpdatable()).toBe(false)
+  })
+
+  it('disables the Mac menu item on unsupported builds', () => {
+    Object.defineProperty(process, 'platform', { configurable: true, value: 'darwin' })
+    app.isPackaged = true
+    const menu = () => marktextMenu({ getAccelerator: vi.fn() } as unknown as Parameters<typeof marktextMenu>[0])
+    expect(menu().submenu).toContainEqual(expect.objectContaining({ label: 'menu.marktext.checkUpdates', enabled: false }))
+    Object.defineProperty(process, 'arch', { configurable: true, value: 'arm64' })
+    expect(menu().submenu).toContainEqual(expect.objectContaining({ label: 'menu.marktext.checkUpdates', enabled: true }))
   })
 
   it('supports AppImages with update metadata', () => {

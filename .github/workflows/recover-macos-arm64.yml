@@ -184,6 +184,9 @@ jobs:
             console.log('Verified ARM64: ' + path)
           }
           verify(join(contents, 'MacOS/AutumnMark'))
+          const updater = join(contents, 'Resources/AutumnMarkUpdater')
+          verify(updater)
+          execFileSync('codesign', ['--verify', updater], { stdio: 'inherit' })
           const modules = join(contents, 'Resources/app.asar.unpacked/node_modules')
           for (const path of [
             'ced/build/Release/ced.node',

@@ -7,6 +7,7 @@ import { fetchUpdateReleaseNotes } from './updateReleaseNotes'
 import type { UserPreferencesPatch } from '@shared/types/preferences'
 import type Preference from './preferences'
 import { isMacDmgUpdatable, isPortableUpdatable, isUpdatable } from './utils/isUpdatable'
+import { canInstallMacUpdate, prepareMacInstall } from './macUpdate'
 import { onInternalChannel } from './utils/internalIpc'
 import {
   checkPortableUpdate,
@@ -48,6 +49,7 @@ let queuedManualCheck: GetWindow | undefined
 let pendingDialog: WebContents | 'any' | undefined
 let timer: ReturnType<typeof setInterval> | undefined
 let readyVersion: string | undefined
+let automaticMacInstall = false
 let openedMacVersion: string | undefined
 let portableDownload: PortableDownload | undefined
 // Protect macOS DMGs from quit/replacement deletion once OS handoff has started.
@@ -62,7 +64,8 @@ autoUpdater.autoDownload = false
 autoUpdater.autoInstallOnAppQuit = false
 
 const publish = (next: UpdateState, automatic = stateWasAutomatic): void => {
-  state = isMacDmgUpdatable() && (next.phase === 'ready' || next.phase === 'installing' || next.phase === 'error')
+  state = isMacDmgUpdatable() && ((next.phase === 'error' && next.stage === 'check') ||
+    (!automaticMacInstall && (next.phase === 'ready' || next.phase === 'installing' || next.phase === 'error')))
     ? { ...next, installer: 'dmg' } : next
   stateWasAutomatic = automatic
   for (const listener of listeners) listener.send('mt::update-state', state)
@@ -169,11 +172,13 @@ const abortPreparations = (): void => {
   for (const controller of preparations.keys()) controller.abort()
 }
 
-const installPortableUpdate = async(version: string): Promise<void> => {
+const installPortableUpdate = async(version: string, macRelease?: PortableRelease): Promise<void> => {
   const controller = new AbortController()
   try {
     if (!portableDownload) throw new Error('No portable update has been downloaded')
-    const preparation = preparePortableInstall(portableDownload, controller.signal)
+    const preparation = macRelease
+      ? prepareMacInstall(portableDownload, macRelease, controller.signal)
+      : preparePortableInstall(portableDownload, controller.signal)
     preparations.set(controller, preparation)
     const install = await preparation
     if (controller.signal.aborted) {
@@ -188,6 +193,10 @@ const installPortableUpdate = async(version: string): Promise<void> => {
       portableDownload = undefined
       readyVersion = undefined
       publish({ phase: 'error', stage: 'download', version }, false)
+    } else if (macRelease) {
+      log.warn(`[updates] switching to manual macOS installation error=${describeUpdateError(error)}`)
+      automaticMacInstall = false
+      publish(readyState(version), false)
     } else {
       reportInstallError(error)
     }
@@ -215,6 +224,10 @@ ipcMain.on('app-quit-canceled', () => {
 const installReadyUpdate = async(version: string, release: PortableRelease | null | undefined): Promise<void> => {
   publish({ phase: 'installing', version }, false)
   if (isMacDmgUpdatable()) {
+    if (automaticMacInstall && release) {
+      void installPortableUpdate(version, release)
+      return
+    }
     log.info(`[updates] mac dmg open requested version=${version}`)
     const target = portableDownload
     if (target && macDownloadHandoff.get(target.directory) !== 'opened') {
@@ -367,6 +380,7 @@ const runCheck = async(getWindow: GetWindow, options: CheckOptions = {}): Promis
       }, signal)
       discardUnprotectedDownload(portableDownload)
       portableDownload = download
+      automaticMacInstall = dmg && await canInstallMacUpdate()
     } else {
       const cancellation = result?.cancellationToken
       signal.addEventListener('abort', () => cancellation?.cancel(), { once: true })
@@ -468,12 +482,8 @@ export const startAutomaticUpdateChecks = (getWindow: GetWindow, preferences: Up
     releaseNotesController?.abort()
     releaseNotesController = undefined
   })
-  if (isMacDmgUpdatable()) {
-    void cleanupExpiredMacUpdates()
-    app.once('quit', () => {
-      discardUnprotectedDownload(portableDownload)
-    })
-  } else if (isPortableUpdatable()) {
+  if (isMacDmgUpdatable()) void cleanupExpiredMacUpdates()
+  if (isMacDmgUpdatable() || isPortableUpdatable()) {
     let waitingForCleanup = false
     const waitForPreparations = (event: Electron.Event): void => {
       if (!preparations.size) return
@@ -487,7 +497,7 @@ export const startAutomaticUpdateChecks = (getWindow: GetWindow, preferences: Up
     app.once('quit', () => {
       app.off('will-quit', waitForPreparations)
       pendingPortableInstall?.apply()
-      if (portableDownload) discardPortableFiles(portableDownload.directory)
+      discardUnprotectedDownload(portableDownload)
     })
   }
   if (automaticUpdates) startTimer()
