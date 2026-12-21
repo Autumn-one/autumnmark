@@ -1,3 +1,11 @@
+## AutumnMark 0.32.5
+
+- **Customize the formatting toolbar**. Choose Minimal, Technical Writing or All Commands, undo a preset, or arrange individual commands by category. Narrow panes keep the toolbar on one row with extra commands under More.
+- **Format selected text**. Inline code joins the default toolbar. You can add inline math, highlighting, underline, horizontal rules and Clear Formatting. Clearing nested styles no longer leaves empty formatting markers.
+- **Insert tables and reuse colors**. Preview a table on the grid or specify its dimensions. Reuse recent text and background colors separately. Disabled controls explain when a command is unavailable.
+- **Startup and editing**. Recent documents are checked in the background. PowerPoint export loads on demand. Editing large documents reuses unchanged pages and skips unnecessary scans during ordinary typing.
+- **Folder browsing**. The sidebar groups file changes and merges sorted entries in batches. Closing a folder view releases its rename and new-item listeners.
+
 ## AutumnMark 0.32.4
 
 - **Drag tabs between panes**. A marker shows where the tab will land as you drag it across a tab bar or into another pane.
