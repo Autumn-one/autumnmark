@@ -2,6 +2,7 @@
   <div
     ref="root"
     class="top-format-toolbar"
+    :class="{ 'is-docked': docked }"
     @keydown.esc="closePaletteWithKeyboard"
   >
     <button
@@ -226,6 +227,7 @@ import ToolbarFontControls from './toolbarFontControls.vue'
 
 const props = defineProps<{
   expanded: boolean
+  docked?: boolean
   htmlEnabled: boolean
   footnoteEnabled: boolean
   savingVisibility: boolean
@@ -409,6 +411,30 @@ onBeforeUnmount(() => {
   transform: scale(1.12, 0.66);
 }
 .top-format-fold:is(:hover, :focus-visible) {
+  color: var(--themeColor);
+}
+.top-format-toolbar.is-docked {
+  z-index: 8;
+  border-bottom: 1px solid var(--editorColor10);
+}
+.top-format-toolbar.is-docked::before {
+  display: none;
+}
+.top-format-toolbar.is-docked .top-format-fold {
+  position: static;
+  width: 100%;
+  height: 14px;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--editorBgColor) 93%, var(--editorColor) 7%);
+  transform: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.top-format-toolbar.is-docked .top-format-fold svg {
+  width: 11px;
+  height: 11px;
+}
+.top-format-toolbar.is-docked .top-format-fold:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--editorBgColor) 89%, var(--editorColor) 11%);
   color: var(--themeColor);
 }
 .top-format-controls {
@@ -613,6 +639,12 @@ onBeforeUnmount(() => {
     width: 44px;
     height: 44px;
     padding-block-start: 2.5px;
+  }
+  .top-format-toolbar.is-docked .top-format-fold {
+    align-items: center;
+    width: 100%;
+    height: 24px;
+    padding-block-start: 0;
   }
   .top-format-controls {
     --action-size: 44px;

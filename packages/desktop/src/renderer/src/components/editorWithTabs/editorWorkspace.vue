@@ -8,6 +8,7 @@
       :key="activePaneRef?.paneFile?.id"
       ref="sharedFormatToolbar"
       v-model:expanded="formatToolbarExpanded"
+      docked
       :html-enabled="preferences.isHtmlEnabled"
       :footnote-enabled="preferences.footnote"
       :saving-visibility="formatToolbarSaving"
@@ -591,10 +592,6 @@ defineExpose({
   min-height: 0;
   box-sizing: border-box;
   overflow: hidden;
-}
-
-.editor-pane-slot.multi-pane.inactive {
-  opacity: 0.98;
 }
 
 .pane-split-divider {

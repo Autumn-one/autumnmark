@@ -1,3 +1,9 @@
+## AutumnMark 0.31.0
+
+- Edit multiple Markdown documents side by side or stacked in one window. Use the split menu in the tab bar or **View → Split Editor** to open a pane to the right or below. With one tab in the current pane, splitting opens a new untitled document.
+- Drag tabs between panes, resize panes by dragging their dividers, or use the split menu to close a pane or merge all panes. AutumnMark restores the pane layout and tab order when you reopen the workspace.
+- Use visual editing and source mode in different panes. Moving a document between panes preserves its scroll position, search and undo history, including for large Markdown files. The shared formatting toolbar follows the active pane.
+
 ## AutumnMark 0.30.36
 
 - On Windows, choose **Preferences → System Integration → All files** to show **Open with AutumnMark** for every file. If you previously enabled either file menu, the first launch after updating migrates it automatically. Folder menus and default apps stay unchanged.

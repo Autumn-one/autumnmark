@@ -446,7 +446,8 @@ test.describe('Multi-pane simultaneous WYSIWYG editing', () => {
       await waitForPaneCount(page, 1)
 
       // Single-tab split right creates a new untitled document in a right pane.
-      await page.locator('.editor-tabs .split-right-btn').click({ force: true })
+      await page.locator('.editor-tabs .pane-menu-btn').click({ force: true })
+      await page.locator('.pane-actions-menu .split-right-btn').click()
       await waitForPaneCount(page, 2)
       await waitForTabCount(page, 2)
 

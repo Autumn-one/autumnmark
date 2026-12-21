@@ -117,6 +117,32 @@
   width: 8px;
 }
 
+.editor-workspace-root.is-multi-pane .document-body .editor-component::-webkit-scrollbar,
+.editor-workspace-root.is-multi-pane .document-body .source-code::-webkit-scrollbar {
+  background: transparent;
+}
+
+.editor-workspace-root.is-multi-pane .document-body .editor-component::-webkit-scrollbar:vertical,
+.editor-workspace-root.is-multi-pane .document-body .source-code::-webkit-scrollbar:vertical {
+  width: 6px;
+}
+
+.editor-workspace-root.is-multi-pane .document-body .editor-component::-webkit-scrollbar-thumb,
+.editor-workspace-root.is-multi-pane .document-body .source-code::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 3px;
+}
+
+.editor-workspace-root.is-multi-pane .document-body .editor-component:hover::-webkit-scrollbar-thumb,
+.editor-workspace-root.is-multi-pane .document-body .source-code:hover::-webkit-scrollbar-thumb {
+  background: var(--editorColor20);
+}
+
+.editor-workspace-root.is-multi-pane .document-body .editor-component::-webkit-scrollbar-thumb:hover,
+.editor-workspace-root.is-multi-pane .document-body .source-code::-webkit-scrollbar-thumb:hover {
+  background: var(--editorColor40);
+}
+
 ::-webkit-scrollbar-thumb {
   background: var(--editorColor30);
 }

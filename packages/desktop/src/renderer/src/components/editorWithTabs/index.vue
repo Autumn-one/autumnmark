@@ -1046,6 +1046,23 @@ watch([() => paneSourceCode.value, () => paneFile.value?.id, () => paneFile.valu
   box-shadow: 0 2px 9px var(--editorColor10);
   color: var(--editorColor);
   font-variant-numeric: tabular-nums;
+  transition:
+    opacity 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.editor-with-tabs.is-multi-pane:not(.is-active-pane) .document-status {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  opacity: 0.56;
+}
+.editor-with-tabs.is-multi-pane:not(.is-active-pane) .document-status:is(:hover, :focus-within) {
+  border-color: var(--floatBorderColor);
+  background: var(--floatBgColor);
+  box-shadow: 0 2px 9px var(--editorColor10);
+  opacity: 1;
 }
 .editor-with-tabs {
   position: relative;
