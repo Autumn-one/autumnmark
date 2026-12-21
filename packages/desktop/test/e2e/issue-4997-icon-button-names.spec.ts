@@ -257,6 +257,7 @@ test.describe('#4997 form controls in the Preferences window', () => {
       const controls = prefs
         .locator('.pref-setting')
         .locator('input:not([type="hidden"]), textarea, button, [role="slider"]')
+      await controls.first().waitFor({ state: 'attached' })
       let checked = 0
       for (let i = 0; i < (await controls.count()); i++) {
         const control = controls.nth(i)

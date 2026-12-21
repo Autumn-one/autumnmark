@@ -50,7 +50,7 @@ async function openToolbarSetting(app: ElectronApplication, editor: Page) {
   await editor.evaluate(() => window.electron.ipcRenderer.send('mt::open-setting-window'))
   const settings = await opened
   await settings.locator('.pref-sidebar input').fill('showTopFormatToolbar')
-  await settings.getByRole('option', { name: 'Editing Top formatting toolbar' }).click()
+  await settings.getByRole('option', { name: 'Editing › Layout & Toolbars Top formatting toolbar' }).click()
   return settings.locator('#setting-showTopFormatToolbar')
 }
 

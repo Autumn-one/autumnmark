@@ -151,6 +151,21 @@ function endpointPair(
     return anchor && focus ? { anchor, focus } : null;
 }
 
+function contentIndexInBlock(block: Parent, active: Nullable<Content>): number {
+    const last = block.lastContentInDescendant();
+    let index = 0;
+    let leaf: Nullable<Content> = block.firstContentInDescendant();
+    while (leaf) {
+        if (leaf === active)
+            return index;
+        if (leaf === last)
+            break;
+        leaf = leaf.nextContentInContext();
+        index++;
+    }
+    return 0;
+}
+
 export class Muya {
     static plugins: IPlugin[] = [];
 
@@ -1904,15 +1919,7 @@ export class Muya {
 
         const active = this.editor.activeContentBlock ?? this.editor.selection.anchorBlock;
         const cursor = active?.getCursor();
-        const last = block.lastContentInDescendant();
-        let index = 0;
-        let leaf = block.firstContentInDescendant();
-        while (leaf && leaf !== active && leaf !== last) {
-            leaf = leaf.nextContentInContext() ?? null;
-            index++;
-        }
-        if (leaf !== active)
-            index = 0;
+        const index = contentIndexInBlock(block, active);
         let ref: Parent = block;
         let firstNew: Parent | null = null;
         for (const childState of inner) {
