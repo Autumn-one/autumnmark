@@ -1,3 +1,8 @@
+## AutumnMark 0.32.1
+
+- Switch one editor pane to source mode while keeping the others in their current modes. Each pane remembers its mode when you restore the session.
+- The selection translation stays open when you scroll the document or resize the window. Scrolling through a long translation no longer scrolls the document underneath.
+
 ## AutumnMark 0.32.0
 
 - **Translate selected text**. Configure an AI model, select Markdown text and choose **Translate selection** from the context menu or press `Alt+Shift+T` (`Control+Shift+T` on macOS). The selected text goes to the chosen model. Read the translation as it arrives. While editing, you can replace the selection or insert the translation below it and undo either change.

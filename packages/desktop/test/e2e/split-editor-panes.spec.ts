@@ -563,12 +563,14 @@ test.describe('Multi-pane simultaneous WYSIWYG editing', () => {
       await expect.poll(() => paneText(page, rightPane.id)).toContain('DIRECT_WYSIWYG')
       expect(await paneText(page, rootPaneId)).not.toContain('DIRECT_WYSIWYG')
 
-      // Switch to Source Code mode and verify view.focus-next-pane moves real CodeMirror focus.
       await sendIpcToRenderer(app, 'mt::toggle-view-mode-entry', 'sourceCode')
       const leftSource = page.locator(`.editor-pane-slot[data-pane-id="${rootPaneId}"] .CodeMirror`)
       const rightSource = page.locator(`.editor-pane-slot[data-pane-id="${rightPane.id}"] .CodeMirror`)
-      await expect(leftSource).toBeVisible({ timeout: 10000 })
       await expect(rightSource).toBeVisible({ timeout: 10000 })
+      await expect(leftSource).toBeHidden()
+      await page.locator(`.editor-pane-slot[data-pane-id="${rootPaneId}"] .source-toggle`).click()
+      await expect(leftSource).toBeVisible({ timeout: 10000 })
+      await expect(rightSource).toBeVisible()
 
       await leftSource.click()
       await expect.poll(() =>
