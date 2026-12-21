@@ -4,7 +4,7 @@
     :class="{ 'is-multi-pane': isMultiPane, 'is-resizing-panes': !!activeDividerDrag }"
   >
     <top-format-toolbar
-      v-if="isMultiPane && sharedShowFormatToolbar"
+      v-if="isMultiPane && sharedShowFormatToolbar && formatToolbarExpanded"
       :key="activePaneRef?.paneFile?.id"
       ref="sharedFormatToolbar"
       v-model:expanded="formatToolbarExpanded"

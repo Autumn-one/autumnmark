@@ -50,6 +50,42 @@
             </el-icon>
             <span>{{ updates.percent === null ? t('updates.title') : `${updates.percent}%` }}</span>
           </button>
+          <button
+            v-if="showFormatToolbarTrigger"
+            type="button"
+            class="plain-button format-toolbar-trigger title-no-drag"
+            :aria-label="t('preferences.editor.layout.formatToolbar.expand')"
+            :title="t('preferences.editor.layout.formatToolbar.expand')"
+            aria-expanded="false"
+            @mousedown.prevent
+            @click="expandFormatToolbar"
+          >
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect
+                x="2.5"
+                y="3.2"
+                width="15"
+                height="13.6"
+                rx="2"
+              />
+              <path d="M2.5 7.6h15" />
+              <path
+                d="M5.3 5.4h1.4M8.5 5.4h1.4M11.7 5.4h1.4"
+                stroke-width="1.4"
+              />
+              <path d="M7.6 11.2L10 13.6L12.4 11.2" />
+            </svg>
+          </button>
           <announcement-bell />
         </div>
         <div
@@ -141,6 +177,8 @@ import ApplicationMenu from './applicationMenu.vue'
 import AnnouncementBell from './announcementBell.vue'
 import AppLogo from '@/assets/images/logo.png'
 import { APP_NAME } from '@shared/brand'
+import { isCodePath } from '@shared/sourceView'
+import { isDrawingPath } from '@/util/drawingPaths'
 
 const props = defineProps<{
   filename?: string
@@ -184,6 +222,24 @@ const { showTabBar } = storeToRefs(layoutStore)
 const showCustomTitleBar = computed(() => titleBarStyle.value === 'custom' && !isOsx)
 const showNativeMenuBar = computed(() => titleBarStyle.value === 'native' && !isOsx)
 const showInAppMenuBar = computed(() => showCustomTitleBar.value || showNativeMenuBar.value)
+
+const activePaneFile = computed(() =>
+  editorStore.getPaneActiveFile(editorStore.activePaneId) ?? editorStore.currentFile
+)
+const showFormatToolbarTrigger = computed(() => {
+  if (!editorStore.isMultiPane) return false
+  if (!preferencesStore.showTopFormatToolbar || preferencesStore.topFormatToolbarExpanded || preferencesStore.focus) {
+    return false
+  }
+  const file = activePaneFile.value
+  if (!file || file.readOnly) return false
+  if (isCodePath(file.pathname) || isDrawingPath(file.pathname || file.filename)) return false
+  return true
+})
+
+const expandFormatToolbar = () => {
+  preferencesStore.SET_SINGLE_PREFERENCE({ type: 'topFormatToolbarExpanded', value: true })
+}
 
 const maximizeLabel = computed(() =>
   isMaximized.value ? t('titleBar.restore') : t('titleBar.maximize')
@@ -380,6 +436,25 @@ onBeforeUnmount(() => {
   background: var(--themeColor10);
   white-space: nowrap;
   font-size: 12px;
+}
+
+.format-toolbar-trigger {
+  -webkit-app-region: no-drag;
+  display: grid;
+  flex: none;
+  width: 28px;
+  height: 24px;
+  margin-inline-end: 2px;
+  border-radius: 5px;
+  color: var(--editorColor60);
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.format-toolbar-trigger:is(:hover, :focus-visible) {
+  background-color: var(--editorColor10);
+  color: var(--themeColor);
 }
 
 .right-toolbar .update-trigger > span {

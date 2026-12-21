@@ -6,7 +6,7 @@
     @keydown.esc="closePaletteWithKeyboard"
   >
     <button
-      v-if="!expanded"
+      v-if="!expanded && !docked"
       ref="foldButton"
       class="top-format-fold"
       type="button"
@@ -422,35 +422,6 @@ onBeforeUnmount(() => {
 .top-format-toolbar.is-docked::before {
   display: none;
 }
-.top-format-toolbar.is-docked .top-format-fold {
-  top: 0;
-  box-sizing: border-box;
-  width: 38px;
-  height: 14px;
-  border: 1px solid color-mix(in srgb, var(--editorColor) 14%, transparent);
-  border-top: 0;
-  border-radius: 0 0 8px 8px;
-  background: color-mix(in srgb, var(--editorBgColor) 82%, transparent);
-  backdrop-filter: blur(4px);
-  opacity: 0.45;
-  transition:
-    opacity 0.15s ease,
-    height 0.15s ease,
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
-}
-.top-format-toolbar.is-docked .top-format-fold svg {
-  width: 11px;
-  height: 11px;
-}
-.top-format-toolbar.is-docked .top-format-fold:is(:hover, :focus-visible) {
-  height: 17px;
-  border-color: color-mix(in srgb, var(--editorColor) 22%, transparent);
-  background: var(--floatBgColor);
-  color: var(--themeColor);
-  opacity: 1;
-}
 .top-format-controls {
   --action-size: 26px;
   --action-group-width: calc(3 * var(--action-size) + 12px);
@@ -653,15 +624,6 @@ onBeforeUnmount(() => {
     width: 44px;
     height: 44px;
     padding-block-start: 2.5px;
-  }
-  .top-format-toolbar.is-docked .top-format-fold {
-    align-items: center;
-    width: 44px;
-    height: 22px;
-    padding-block-start: 0;
-  }
-  .top-format-toolbar.is-docked .top-format-fold:is(:hover, :focus-visible) {
-    height: 24px;
   }
   .top-format-controls {
     --action-size: 44px;
