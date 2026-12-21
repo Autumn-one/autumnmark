@@ -26,37 +26,52 @@
       class="layout"
     >
       <nav :aria-label="t('versions.versions')">
-        <button
+        <template
           v-for="(entry, index) in entries"
           :key="index"
-          type="button"
-          :aria-pressed="entry === selected"
-          @click="choose(entry)"
         >
-          <strong>{{ t('versions.' + entry.kind) }}</strong>
-          <time :datetime="new Date(entry.time).toISOString()">{{ new Date(entry.time).toLocaleString(locale) }}</time>
-        </button>
+          <h3 v-if="index === 0 || day(entry) !== day(entries[index - 1])">
+            {{ day(entry) }}
+          </h3>
+          <button
+            type="button"
+            :aria-pressed="entry === selected"
+            @click="choose(entry)"
+          >
+            <strong>{{ t('versions.' + entry.kind) }}</strong>
+            <time :datetime="new Date(entry.time).toISOString()">{{ new Date(entry.time).toLocaleTimeString(locale) }}</time>
+            <small v-if="entry === selected && matches">{{ t('versions.matches') }}</small>
+          </button>
+        </template>
       </nav>
       <section v-if="text !== undefined">
         <header>
           <button
+            v-for="mode in modes"
+            :key="mode"
             type="button"
-            :aria-pressed="!compare"
-            @click="compare = false"
+            :aria-pressed="view === mode"
+            :disabled="(mode === 'previous' && !previous) || (mode === 'compare' && currentText === undefined)"
+            @click="preference = mode"
           >
-            {{ t('studio.preview') }}
-          </button>
-          <button
-            type="button"
-            :aria-pressed="compare"
-            :disabled="unsupported"
-            @click="startComparison"
-          >
-            {{ t('versions.compare') }}
+            {{ t('versions.' + mode) }}
           </button>
         </header>
-        <small v-if="compare">{{ t(diff === undefined ? 'versions.fallback' : 'versions.legend') }}</small>
-        <pre>{{ diff ?? text }}</pre>
+        <version-diff
+          v-if="base !== undefined"
+          :key="view"
+          :base="base"
+          :text="text"
+          :previous="view === 'previous'"
+        />
+        <p
+          v-else-if="view === 'previous'"
+          class="notice"
+          role="status"
+        >
+          {{ t(previousFailed ? 'versions.storage' : 'themeHistory.loading') }}
+        </p>
+        <pre v-if="view === 'original' || (view === 'previous' && previousFailed)">{{ text }}</pre>
         <footer v-if="confirming">
           <span>{{ t('versions.confirm') }} {{ preferences.autoSave ? t('versions.autoNote') : '' }}</span>
           <button
@@ -116,7 +131,8 @@ import { versionIssue, type DocumentVersion, type VersionIssue } from '@shared/d
 import type { EditMarkdown } from '@shared/markdownEdits'
 import { getSessionActions, useEditorStore } from '@/store/editor'
 import { usePreferencesStore } from '@/store/preferences'
-import { lineComparison, restoreVersion } from './versionActions'
+import VersionDiff from './versionDiff.vue'
+import { versionView, restoreVersion, type VersionView } from './versionActions'
 
 const props = defineProps<{ read: (id: string) => string | undefined; edit: EditMarkdown }>()
 const emit = defineEmits<{ close: [] }>()
@@ -136,33 +152,35 @@ const text = ref<string>()
 const error = ref('')
 const savedIssue = ref<VersionIssue>()
 const loading = ref(false)
-const compare = ref(false)
-const comparisonText = ref<string>()
-function startComparison() {
-  editor.flushActiveEditor()
-  const resource = target.value
-  if (!resource || unsupported.value) return
-  comparisonText.value = props.read(resource.id) ?? file.value?.markdown
-  compare.value = true
-}
+const day = (entry: DocumentVersion) => new Date(entry.time).toLocaleDateString(locale.value, { dateStyle: 'medium' })
+const modes = ['previous', 'compare', 'original'] as const
+const preference = ref<VersionView>('previous')
+const currentText = ref<string>()
+const previousText = ref<string>()
+const previousFailed = ref(false)
+const previous = computed(() => selected.value ? entries.value[entries.value.indexOf(selected.value) + 1] : undefined)
+const view = computed(() => versionView(preference.value, !!previous.value, currentText.value !== undefined))
+const base = computed(() => {
+  if (view.value === 'previous') return previousText.value
+  if (view.value === 'compare') return currentText.value
+  return undefined
+})
+const matches = computed(() => text.value !== undefined && currentText.value === text.value)
 const copied = ref(false)
 const busy = ref(false)
 const confirming = ref(false)
-const unsupported = computed(() => (file.value?.largeFileEdits !== undefined && file.value.bufferedViewportPartial !== false) || isDrawingPath(file.value?.pathname ?? ''))
+const partial = computed(() => file.value?.largeFileEdits !== undefined && file.value.bufferedViewportPartial !== false)
+const drawing = computed(() => isDrawingPath(file.value?.pathname ?? ''))
 const currentIssue = computed(() => {
   if (!target.value || !file.value) return 'untitled'
-  if (unsupported.value) return 'unsupported'
+  if (drawing.value) return 'drawing'
+  if (partial.value) return 'unsupported'
   return versionIssue(file.value.markdown.replace(/\r\n?/g, '\n'))
 })
 const issue = computed(() => currentIssue.value ?? savedIssue.value)
-const diff = computed(() => {
-  if (compare.value && text.value !== undefined && file.value && !unsupported.value)
-    return lineComparison(comparisonText.value ?? file.value.markdown, text.value)
-  return undefined
-})
 const canRestore = computed(() => {
   const tab = file.value
-  return preferences.documentHistoryEnabled && !currentIssue.value && tab && !tab.readOnly &&
+  return currentText.value !== undefined && !matches.value && preferences.documentHistoryEnabled && !currentIssue.value && tab && !tab.readOnly &&
     !tab.modeChanging && !tab.diskConflict && !tab.diskMissing && text.value !== undefined
 })
 
@@ -173,7 +191,31 @@ watch([file, target, () => file.value?.markdown, () => file.value?.bufferedConte
   revision++
   confirming.value = false
 }, { flush: 'sync' })
-watch([target, () => file.value?.markdown], () => { comparisonText.value = undefined }, { flush: 'sync' })
+watch([target, partial, drawing, () => file.value?.markdown, () => file.value?.bufferedContentRevision,
+  () => file.value?.largeFileVersion, () => file.value?.modeChanging, () => preferences.isSourceMode], refreshCurrent,
+{ flush: 'post' })
+
+function refreshCurrent() {
+  const resource = target.value
+  currentText.value = resource && !partial.value && !drawing.value
+    ? props.read(resource.id)?.replace(/\r\n?/g, '\n')
+    : undefined
+}
+
+watch([view, previous, text], async([mode, entry, snapshot], _, onCleanup) => {
+  const resource = target.value
+  if (mode !== 'previous' || !resource || !entry || snapshot === undefined || previousText.value !== undefined) return
+  let stale = false
+  onCleanup(() => { stale = true })
+  previousFailed.value = false
+  try {
+    const content = await ipc.invoke('mt::versions::read', resource, entry.hash)
+    if (!stale) previousText.value = content
+  } catch {
+    if (!stale) previousFailed.value = true
+  }
+})
+
 onBeforeUnmount(() => {
   request++
   revision++
@@ -207,6 +249,8 @@ async function choose(entry: DocumentVersion) {
   const resource = target.value
   if (!resource) return
   const id = ++request
+  previousText.value = undefined
+  previousFailed.value = false
   selected.value = entry
   text.value = undefined
   copied.value = false
@@ -214,6 +258,9 @@ async function choose(entry: DocumentVersion) {
   confirming.value = false
   try {
     const snapshot = await ipc.invoke('mt::versions::read', resource, entry.hash)
+    if (id !== request) return
+    editor.flushActiveEditor()
+    refreshCurrent()
     if (id === request) text.value = snapshot
   } catch {
     if (id === request) error.value = t('versions.storage')
@@ -271,18 +318,22 @@ watch(target, () => {
 
 <style scoped>
 .versions, section { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-.layout { display: grid; grid-template-columns: minmax(175px, 29%) minmax(0, 1fr); min-height: 0; height: min(445px, calc(100dvh - 150px)); }
+.layout { display: grid; grid-template-columns: minmax(140px, 24%) minmax(0, 1fr); min-height: 0; height: min(660px, calc(100dvh - 150px)); grid-template-rows: minmax(0, 1fr); }
 nav { overflow: auto; padding: 8px; background: var(--studio-toolbar); border-inline-end: 1px solid var(--studio-divider); }
 button { padding: 6px 10px; border: 1px solid var(--studio-outline); border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+section { overflow: auto; }
+nav h3 { margin: 10px 8px 4px; color: var(--studio-muted); font-size: 12px; }
+nav small { color: var(--themeColor); }
+button:focus-visible { outline: 2px solid var(--themeColor); }
 nav button { display: grid; gap: 3px; width: 100%; padding: 8px; text-align: start; border-color: transparent; }
 button:enabled:hover { background: var(--studio-hover); }
 button[aria-pressed=true] { background: var(--studio-tint); border-color: var(--themeColor); }
 button:disabled { opacity: .5; cursor: default; }
 button.primary:enabled { background: var(--buttonPrimaryBgColor); color: var(--buttonPrimaryFontColor); }
 time, small, .notice { font-size: 12px; color: var(--studio-muted); }
-.notice, small { margin: 0; padding: 8px 14px; }
+.notice { margin: 0; padding: 8px 14px; }
 header, footer { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 10px 14px; }
 footer { justify-content: flex-end; border-top: 1px solid var(--studio-divider); }
 footer span { flex: 1 1 220px; }
-pre { flex: 1; min-height: 0; margin: 0; padding: 8px 14px; overflow: auto; white-space: pre; user-select: text; font: 13px/1.6 monospace; color: inherit; }
+pre { flex: 1; min-height: 90px; margin: 0; padding: 8px 14px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; font: 13px/1.6 monospace; color: inherit; }
 </style>

@@ -2,6 +2,7 @@
   <dialog
     ref="dialog"
     class="theme-history-dialog"
+    :class="{ 'document-versions-dialog': category === 'versions' }"
     :aria-labelledby="headingId"
     @close="emit('close')"
     @cancel="cancelConfirmation"
@@ -384,6 +385,7 @@ onMounted(() => dialog.value?.showModal())
   box-shadow: 0 12px 40px rgb(0 0 0 / 20%);
   font: 13px/1.55 system-ui, sans-serif;
 }
+.document-versions-dialog { width: min(1080px, calc(100vw - 28px)); }
 .theme-history-dialog button { padding: 5px 8px; border: 1px solid var(--studio-outline); border-radius: 6px; background: var(--editorBgColor); color: var(--editorColor); font: inherit; cursor: pointer; }
 .theme-history-dialog button:disabled { opacity: .5; cursor: default; }
 .theme-history-dialog button:focus-visible { outline: 2px solid var(--themeColor); outline-offset: 1px; }

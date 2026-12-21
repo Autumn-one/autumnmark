@@ -6,7 +6,7 @@ import iconv from 'iconv-lite'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BaselineCapture, DocumentVersions, encodedBaseline } from 'main_renderer/applicationState/documentVersions'
 import { versionByteLimit, versionIssue } from '@shared/documentVersions'
-import { lineComparison, restoreVersion } from '@/components/history/versionActions'
+import { lineComparison, restoreVersion, versionView } from '@/components/history/versionActions'
 
 let root: string
 let file: string
@@ -162,7 +162,37 @@ test('restore protects unsaved text and aborts on tab switches, failed protectio
 })
 
 test('comparison preserves context and falls back on byte and line budgets', () => {
-  expect(lineComparison('a\r\nb', 'a\nc')).toBe('  a\n- b\n+ c')
+  expect(lineComparison('a\r\nb', 'a\nc')).toMatchObject({
+    added: 1, removed: 1,
+    groups: [{ folded: false, rows: [
+      { old: 1, next: 1, kind: 'same' },
+      { old: 2, kind: 'remove', text: 'b' },
+      { next: 2, kind: 'add', text: 'c' }
+    ] }]
+  })
+  expect(lineComparison('汉'.repeat(180000), 'a')).toBeUndefined()
+  expect(lineComparison('a\n'.repeat(1000), 'b\n'.repeat(1000))).toBeUndefined()
+  expect(lineComparison('a\n'.repeat(2001), 'a\r\n'.repeat(2001))?.groups).toEqual([])
+  expect(lineComparison('', 'a')).toMatchObject({ added: 1, removed: 0 })
   expect(lineComparison('a', 'b'.repeat(524289))).toBeUndefined()
   expect(lineComparison('a\n'.repeat(2000), 'b')).toBeUndefined()
+})
+
+test('folds unchanged lines around edits and highlights whole Unicode code points', () => {
+  const gap = Array.from({ length: 10 }, (_, i) => String(i)).join('\n')
+  const diff = lineComparison([gap, '甲😀乙', gap, 'end'].join('\n'), [gap, '甲😁乙', gap, 'new'].join('\n'))
+  expect(diff?.groups.map(group => [group.folded, group.rows.length])).toEqual([
+    [true, 7], [false, 8], [true, 4], [false, 5]
+  ])
+  expect(diff?.groups[1].rows[3].parts).toEqual(['甲', '😀', '乙'])
+  expect(diff?.groups[1].rows[4].parts).toEqual(['甲', '😁', '乙'])
+})
+
+test('chooses only available comparison bases and respects explicit choices', () => {
+  expect(versionView('previous', true, true)).toBe('previous')
+  expect(versionView('previous', false, true)).toBe('compare')
+  expect(versionView('previous', false, false)).toBe('original')
+  expect(versionView('compare', true, false)).toBe('previous')
+  expect(versionView('compare', true, true)).toBe('compare')
+  expect(versionView('original', true, true)).toBe('original')
 })
