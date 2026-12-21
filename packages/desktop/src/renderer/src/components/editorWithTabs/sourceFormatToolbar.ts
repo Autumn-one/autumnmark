@@ -20,6 +20,11 @@ function offsetAt(text: string, position: CodeMirror.Position): number {
   return lines.slice(0, position.line).reduce((offset, line) => offset + line.length + 1, position.ch)
 }
 
+export function scheduleToolbarRead(read: () => void) {
+  const frame = requestAnimationFrame(read)
+  return () => cancelAnimationFrame(frame)
+}
+
 export function createSourceFormatToolbar() {
   let cachedSource: {
     markdown: string

@@ -21,15 +21,37 @@
         <strong>{{ label('customize') }}</strong>
         <button
           type="button"
-          @click="save(defaultToolbarItems)"
+          @click="applyPreset(defaultToolbarItems)"
         >
           {{ label('reset') }}
         </button>
       </header>
+      <nav>
+        <button
+          v-for="(preset, name) in presets"
+          :key="name"
+          type="button"
+          @click="applyPreset(preset)"
+        >
+          {{ label(name) }}
+        </button>
+        <button
+          v-if="snapshot"
+          type="button"
+          @click="undoPreset"
+        >
+          {{ label('undoPreset') }}
+        </button>
+      </nav>
       <section>
         <div
-          v-for="(item, index) in choices"
+          v-for="(item, index) in items"
           :key="item"
+          draggable="true"
+          @dragstart="dragged = item"
+          @dragend="dragged = null"
+          @dragover.prevent
+          @drop.prevent="drop(index)"
         >
           <label>
             <input
@@ -39,19 +61,35 @@
             >
             {{ title(item) }}
           </label>
-          <template v-if="index < items.length">
-            <button
-              v-for="direction in [-1, 1]"
-              :key="direction"
-              type="button"
-              :aria-label="label(direction < 0 ? 'up' : 'down') + ' ' + title(item)"
-              :disabled="!items[index + direction]"
-              @click="move(index, direction)"
-            >
-              {{ direction < 0 ? '↑' : '↓' }}
-            </button>
-          </template>
+          <button
+            v-for="direction in [-1, 1]"
+            :key="direction"
+            type="button"
+            :aria-label="label(direction < 0 ? 'up' : 'down') + ' ' + title(item)"
+            :disabled="!items[index + direction]"
+            @click="move(index, direction)"
+          >
+            {{ direction < 0 ? '↑' : '↓' }}
+          </button>
         </div>
+        <fieldset
+          v-for="(group, name) in available"
+          v-show="group.length"
+          :key="name"
+        >
+          <legend>{{ label(name) }}</legend>
+          <label
+            v-for="item in group"
+            :key="item"
+          >
+            <input
+              type="checkbox"
+              :checked="false"
+              @change="toggle(item)"
+            >
+            {{ title(item) }}
+          </label>
+        </fieldset>
       </section>
       <footer>
         <button
@@ -77,9 +115,44 @@ defineProps<{ compact?: boolean }>()
 const preferences = usePreferencesStore()
 const dialog = ref<HTMLDialogElement>()
 const items = computed(() => normalizeToolbarItems(preferences.topFormatToolbarItems))
-const choices = computed(() => [...items.value, ...toolbarItems.filter(id => !items.value.includes(id))])
+const presets = {
+  minimal: ['strong', 'em', 'link'],
+  technical: ['blockType', 'strong', 'inline_code', 'pre', 'inline_math', 'link', 'table', 'footnote'],
+  allCommands: toolbarItems
+}
+const dragged = ref<string | null>(null)
+const snapshot = ref<string[] | null>(null)
+const available = computed(() => {
+  const groups: Record<string, string[]> = { inlineGroup: [], blocks: [], insert: [], styles: [] }
+  for (const id of toolbarItems) {
+    if (items.value.includes(id)) continue
+    if (id === 'blockType' || toolbarBlockTypes.some(([type]) => type === id)) groups.blocks.push(id)
+    else if (['font', 'color'].includes(id)) groups.styles.push(id)
+    else if (['image', 'link', 'symbols', 'table', 'footnote', 'hr'].includes(id)) groups.insert.push(id)
+    else groups.inlineGroup.push(id)
+  }
+  return groups
+})
+
+function applyPreset(order: string[]) {
+  snapshot.value = [...items.value]
+  save(order)
+}
+
+function undoPreset() {
+  if (snapshot.value) save(snapshot.value)
+  snapshot.value = null
+}
+
+function drop(index: number) {
+  const from = items.value.indexOf(dragged.value ?? '')
+  if (from >= 0 && from !== index) move(from, index - from)
+  dragged.value = null
+}
 const label = (key: string) => t('preferences.editor.layout.formatToolbar.' + key)
 const names: Record<string, string> = {
+  inline_code: 'menu.format.inlineCode', inline_math: 'menu.format.inlineMath', clear: 'menu.format.clearFormat',
+  u: 'menu.format.underline', mark: 'menu.format.highlight', hr: 'menu.paragraph.horizontalRule',
   strong: 'menu.format.bold', em: 'menu.format.italic', del: 'menu.format.strikethrough',
   link: 'menu.format.hyperlink', table: 'menu.paragraph.table', footnote: 'preferences.markdown.extensions.footnote'
 }
@@ -122,7 +195,7 @@ function move(index: number, direction: number) {
 }
 .customize-toolbar svg { width: 15px; height: 15px; }
 .toolbar-settings {
-  width: min(340px, 85vw);
+  width: min(430px, 85vw);
   max-height: 80vh;
   padding: 16px;
   margin: auto;
@@ -139,6 +212,11 @@ function move(index: number, direction: number) {
   align-items: center;
   gap: 6px;
 }
+.toolbar-settings nav { display: flex; flex-wrap: wrap; color: var(--themeColor); }
+.toolbar-settings fieldset { border: 0; margin: 10px 0; padding: 0; }
+.toolbar-settings legend { opacity: .72; font-weight: 600; }
+.toolbar-settings [draggable] { cursor: grab; }
+.toolbar-settings [draggable]:hover { background: var(--floatHoverColor); }
 .toolbar-settings header { justify-content: space-between; }
 .toolbar-settings footer { justify-content: end; }
 .toolbar-settings section {

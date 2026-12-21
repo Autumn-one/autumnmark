@@ -88,7 +88,7 @@ import type { EditMarkdown } from '@shared/markdownEdits'
 import { popupContextMenu, type ContextMenuItem } from '@/contextMenu/popupMenu'
 import { oneDarkThemes, railscastsThemes, themeBaseId } from 'common/theme'
 import { isSourceCaretClick, type SourceScrollView } from './splitScroll'
-import { createSourceFormatToolbar } from './sourceFormatToolbar'
+import { createSourceFormatToolbar, scheduleToolbarRead } from './sourceFormatToolbar'
 import { createSourceQuickInsert } from './sourceQuickInsert'
 import { SourceSearch } from './sourceSearch'
 import { codeLanguageForPath, isCodeMode, usesSourceView } from '@shared/sourceView'
@@ -240,8 +240,15 @@ function formattingBounds() {
 const formatToolbarState = shallowRef<ToolbarState | null>(null)
 watch(
   [() => props.formatToolbarExpanded, formatToolbarVersion, sourceToolbarOptions, formatToolbarTarget],
-  ([expanded, , options, cm]) => {
-    formatToolbarState.value = expanded && cm ? sourceToolbar.read(cm, options, formattingBounds()) : null
+  ([expanded, , options, cm], _, onCleanup) => {
+    if (!expanded || !cm) {
+      formatToolbarState.value = null
+      return
+    }
+    const cancel = scheduleToolbarRead(() => {
+      if (formatToolbarTarget() === cm) formatToolbarState.value = sourceToolbar.read(cm, options, formattingBounds())
+    })
+    onCleanup(cancel)
   },
   { flush: 'post' }
 )
@@ -272,13 +279,15 @@ function runFormatToolbarAction(action: ToolbarAction): void {
   const cm = formatToolbarTarget()
   if (!cm) return
   if (action.kind === 'symbol') {
-    if (!formatToolbarState.value?.symbols) return
+    const state = sourceToolbar.read(cm, sourceToolbarOptions.value, formattingBounds())
+    if (!state?.symbols) return
     cm.replaceSelection(action.value, 'end', 'format-toolbar')
     cm.focus()
     return
   }
   if (action.kind === 'image') {
-    if (formatToolbarState.value?.image) void pickImage()
+    const state = sourceToolbar.read(cm, sourceToolbarOptions.value, formattingBounds())
+    if (state?.image) void pickImage()
     return
   }
   sourceToolbar.apply(cm, sourceToolbarOptions.value, formattingBounds(), action)

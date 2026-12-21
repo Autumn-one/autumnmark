@@ -613,8 +613,11 @@ function handleBufferedClipboard(event: ClipboardEvent): void {
   }
 }
 
+const composing = ref(false)
 function handleBufferedComposition(event: CompositionEvent): void {
-  if (!isNestedEditorControl(event.target)) largeViewport.composition(event.type === 'compositionstart', event.data)
+  if (isNestedEditorControl(event.target)) return
+  composing.value = event.type === 'compositionstart'
+  largeViewport.composition(composing.value, event.data)
 }
 
 function ownsBufferedCommand(target: EventTarget | null): boolean {
@@ -802,7 +805,7 @@ const prepareTabActivation: PrepareTabActivation = (file, isPending) =>
 
 function formatToolbarTarget() {
   const muya = editor.value
-  if (!muya || props.suspended || sourceCode.value || muya.isReadOnly || muya.editor.isComposing ||
+  if (!muya || props.suspended || sourceCode.value || muya.isReadOnly || composing.value || muya.editor.isComposing ||
       currentFile.value?.id !== renderedDocumentId) return
   return muya
 }

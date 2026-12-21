@@ -720,6 +720,17 @@ export class Muya {
         };
     }
 
+    getSelectedInlineFormats() {
+        const selection = this.editor.selection.getTextSelection();
+        if (!selection?.isSelectionInSameBlock || selection.isCollapsed)
+            return [];
+        const { anchor, focus } = selection;
+        if (!(anchor.block instanceof Format))
+            return [];
+        const [start, end] = anchor.offset < focus.offset ? [anchor, focus] : [focus, anchor];
+        return anchor.block.getFormatsInRange({ start, end }).neighbors;
+    }
+
     insertFootnote(identifier: string): void {
         const selection = this.editor.selection.getTextSelection();
         if (!this.canMutate || !this.options.footnote || this.editor.isComposing

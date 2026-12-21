@@ -16,10 +16,11 @@ export const toolbarBlockTypes = [
 ] as const
 
 type BlockType = typeof toolbarBlockTypes[number][0]
-type InlineFormat = 'strong' | 'em' | 'del' | 'link'
+type InlineFormat = 'strong' | 'em' | 'del' | 'link' | 'inline_code' | 'inline_math' | 'mark' | 'u' | 'clear'
 
 export type ToolbarAction =
   | { kind: 'symbol'; value: string }
+  | { kind: 'hr' }
   | { kind: 'image' }
   | { kind: 'footnote' }
   | { kind: 'table'; rows: number; columns: number }
@@ -31,6 +32,9 @@ export interface ToolbarState {
   block: BlockType | null
   blockTypes: readonly BlockType[]
   formats: readonly string[]
+  explicit: boolean
+  single: boolean
+  hr: boolean
   inline: boolean
   symbols: boolean
   image: boolean
@@ -85,7 +89,11 @@ function readToolbarContext(muya: Muya) {
   const state: ToolbarState = {
     block,
     blockTypes: availableTypes,
-    formats: (isCollapsed ? inlineBlock?.formats ?? [] : formats).map(token => token.type),
+    formats: (isCollapsed ? inlineBlock?.formats ?? [] : formats).map(token =>
+      token.type === 'html_tag' ? token.tag.toLowerCase() : token.type),
+    explicit: !isCollapsed,
+    single: isSelectionInSameBlock,
+    hr: inline && !inTable && isSelectionInSameBlock,
     inline: canFormatInline,
     table: isSelectionInSameBlock && !!anchorBlock.getAnchor(),
     footnote: inline && isSelectionInSameBlock && !anchorBlock.closestBlock('footnote'),
@@ -111,14 +119,36 @@ function footnoteId(markdown: string | null): string {
 }
 
 export function applyToolbarAction(muya: Muya, action: ToolbarAction, documentText: () => string | null): void {
-  if (action.kind === 'table') {
-    muya.createTable(action)
-    return
-  }
-
   const target = readToolbarContext(muya)
   if (!target) return
   const { selection, inlineBlock, state } = target
+
+  if (action.kind === 'table') {
+    if (state.table) muya.createTable(action)
+    return
+  }
+
+  if (action.kind === 'hr') {
+    if (state.hr) muya.updateParagraph('hr')
+    return
+  }
+
+  if (action.kind === 'format' && action.type === 'clear') {
+    if (!state.explicit || !state.inline || !state.single) return
+    const block = selection.context.anchorBlock
+    const a = selection.anchor.offset
+    const b = selection.focus.offset
+    const result = clearRange(block.text, Math.min(a, b), Math.max(a, b), muya.getSelectedInlineFormats())
+    if (result.text !== block.text) {
+      muya.transact(() => {
+        block.text = result.text
+        block.setCursor(a < b ? result.start : result.end, a < b ? result.end : result.start, true)
+      })
+    }
+    return
+  }
+
+  if (action.kind === 'format' && (action.type === 'u' || action.type === 'mark') && muya.options.disableHtml) return
 
   if (action.kind === 'symbol') {
     if (!state.symbols) return
@@ -174,4 +204,49 @@ export function applyToolbarAction(muya: Muya, action: ToolbarAction, documentTe
       muya.format(action.type)
     }
   })
+}
+
+function clearRange(text: string, start: number, end: number, formats: ReturnType<Muya['getSelectedInlineFormats']>) {
+  // Reopen partially selected wrappers around the untouched suffix, outermost first.
+  let before = text.slice(0, start)
+  let after = text.slice(end)
+  let selected = text.slice(start, end)
+  let close = ''
+  let open = ''
+  const remove: Array<[number, number]> = []
+  for (const token of formats) {
+    const { start: left, end: right } = token.range
+    if (right <= start || left >= end) continue
+    let from: number
+    let to: number
+    if (token.type === 'link') {
+      from = left + 1
+      to = from + token.anchor.length
+    } else if (token.type === 'html_tag' && token.closeTag) {
+      from = left + token.openTag.length
+      to = right - token.closeTag.length
+    } else if (['strong', 'em', 'del', 'mark', 'inline_math', 'inline_code'].includes(token.type) && 'marker' in token) {
+      from = left + token.marker.length
+      to = right - token.marker.length
+    } else continue
+    if (start >= to || end <= from) continue
+    if (start <= from) {
+      if (left < start) before = text.slice(0, left)
+      remove.push([Math.max(left, start), from])
+    } else {
+      close = text.slice(to, right) + close
+    }
+    if (end >= to) {
+      if (right > end) after = text.slice(right)
+      remove.push([to, Math.min(end, right)])
+    } else {
+      open += text.slice(left, from)
+    }
+  }
+  for (const [a, b] of remove.sort(([a], [b]) => b - a)) {
+    selected = selected.slice(0, a - start) + selected.slice(b - start)
+  }
+  const prefix = close ? before.trimEnd() + close + before.slice(before.trimEnd().length) : before
+  const suffix = open ? after.slice(0, after.length - after.trimStart().length) + open + after.trimStart() : after
+  return { text: prefix + selected + suffix, start: prefix.length, end: prefix.length + selected.length }
 }

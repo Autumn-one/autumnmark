@@ -2,7 +2,8 @@ import schema from './schema.json'
 
 export const defaultToolbarItems = schema.topFormatToolbarItems.default
 export const toolbarItems = [
-  ...defaultToolbarItems, 'image', 'blockquote', 'pre', 'ul-bullet', 'ol-order', 'ul-task'
+  ...defaultToolbarItems, 'image', 'blockquote', 'pre', 'ul-bullet', 'ol-order', 'ul-task',
+  'clear', 'inline_math', 'mark', 'u', 'hr'
 ]
 
 export function normalizeToolbarItems(items: unknown): string[] {

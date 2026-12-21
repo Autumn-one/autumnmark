@@ -5,7 +5,7 @@
   >
     <top-format-toolbar
       v-if="isMultiPane && sharedShowFormatToolbar && formatToolbarExpanded"
-      :key="activePaneRef?.paneFile?.id"
+      :key="activePaneId + String(activePaneRef?.paneFile?.id)"
       ref="sharedFormatToolbar"
       v-model:expanded="formatToolbarExpanded"
       docked
@@ -13,6 +13,8 @@
       :footnote-enabled="preferences.footnote"
       :saving-visibility="formatToolbarSaving"
       :state="sharedFormatToolbarState"
+      :source="activePaneRef?.paneSourceCode"
+      :read-only="activePaneRef?.paneFile?.readOnly"
       @action="runSharedFormatToolbarAction"
       @insert-table="activePaneRef?.openInsertTableDialog()"
       @disable="setFormatToolbarVisibility(false, $event)"
