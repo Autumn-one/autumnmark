@@ -49,6 +49,21 @@ describe('paged Find and Replace', () => {
     return viewport
   }
 
+  it('retains untouched CRLF pages across a source edit', () => {
+    const viewport = sourceViewport()
+    const pages = ['first\r\n', 'second\r\n'].map((text, index) => ({
+      disk: { index, count: 2, text }, text, normalized: text.replace('\r\n', '\n')
+    }))
+    viewport['_pages'] = pages as typeof viewport['_pages']
+    viewport['_savePatches'] = vi.fn(() => true)
+    viewport['_recordEdit'] = vi.fn()
+    viewport['_scheduleEditedEdge'] = vi.fn()
+    Object.assign(viewport['port'], { publish: vi.fn(), updateSource: vi.fn() })
+    viewport['_edit']('first\nsecond\n', 'first\nchanged\n')
+    expect(viewport['_pages'][0]).toBe(pages[0])
+    expect(viewport['_pages'][1].text).toBe('changed\r\n')
+  })
+
   it('requires a current source selection or a complete matching buffered snapshot', async() => {
     const viewport = sourceViewport()
     expect(viewport.selectionForFind('other')).toBe('')

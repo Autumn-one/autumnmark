@@ -1,3 +1,4 @@
+import type { Stats } from 'fs'
 import path from 'path'
 import fsPromises from 'fs/promises'
 import log from 'electron-log'
@@ -12,7 +13,7 @@ import type { loadMarkdownFile } from '../filesystem/markdown'
 import { isLinux, isOsx } from '../config'
 import type { BrowserWindow } from 'electron'
 import type Preference from '../preferences'
-import type { ProjectRootWatch } from '@shared/types/project'
+import type { ProjectRootWatch, ProjectTreeEvent } from '@shared/types/project'
 import type { probeLargeMarkdown } from './largeFile'
 export interface FileWatchChange {
   type: 'add' | 'change' | 'unlink'
@@ -68,12 +69,9 @@ const isLatestRead = (
   sequence: number
 ): boolean => readSequences.get(win)?.get(`${type}:${pathname}`) === sequence
 
-const add = async(win: BrowserWindow, pathname: string, emit: WatchEmit): Promise<void> => {
-  const sequence = nextRead(win, pathname, 'dir')
-  const stats = await fsPromises.stat(pathname)
+const add = (pathname: string, stats: Stats, emit: WatchEmit): void => {
   const isMarkdown = hasMarkdownExtension(pathname)
   if (!isMarkdown && !isDrawingPath(pathname) && !mimeFromImagePath(pathname)) return
-  if (!isLatestRead(win, pathname, 'dir', sequence)) return
   emit('mt::update-object-tree', {
     type: 'add',
     change: {
@@ -91,14 +89,6 @@ const add = async(win: BrowserWindow, pathname: string, emit: WatchEmit): Promis
 const unlink = (win: BrowserWindow, pathname: string, type: WatchType, emit: WatchEmit): void => {
   nextRead(win, pathname, type)
   emit(EVENT_NAME[type], { type: 'unlink', change: { pathname } })
-}
-
-const change = async(pathname: string, emit: WatchEmit): Promise<void> => {
-  const stats = await fsPromises.stat(pathname).catch(() => null)
-  if (stats) emit('mt::update-object-tree', {
-    type: 'change',
-    change: { pathname, mtimeMs: stats.mtimeMs }
-  })
 }
 
 const addDir = (win: BrowserWindow, pathname: string, type: WatchType, emit: WatchEmit): void => {
@@ -234,8 +224,17 @@ class Watcher {
 
     let disposed = false
     let failed = false
-    const initialReads: Promise<void>[] = []
-    let initialScan = true
+    let pending: Promise<void> | undefined
+    let batch: ProjectTreeEvent[] = []
+    let timer: NodeJS.Timeout | undefined
+    const flush = () => {
+      clearTimeout(timer)
+      timer = undefined
+      const events = batch
+      batch = []
+      if (!events.length || disposed || win.isDestroyed?.()) return
+      win.webContents.send('mt::update-object-tree', events.length === 1 ? events[0] : events)
+    }
     const emit: WatchEmit = (channel, payload) => {
       if (disposed || win.isDestroyed?.()) return
       if (channel === 'mt::update-file') {
@@ -248,47 +247,68 @@ class Watcher {
         if (movingDeletion) return
         this._onFileChange?.(win, event)
       }
-      win.webContents.send(channel, channel === 'mt::update-object-tree' && context
-        ? { ...(payload as object), rootKey: context.rootKey, watchToken: context.watchToken }
-        : payload)
+      if (channel !== 'mt::update-object-tree' || !context) {
+        win.webContents.send(channel, payload)
+        return
+      }
+      const event = payload as Pick<ProjectTreeEvent, 'type' | 'change'>
+      batch.push({ ...event, rootKey: context.rootKey, watchToken: context.watchToken })
+      if (batch.length >= 200 || event.type === 'unlink' || event.type === 'unlinkDir') flush()
+      else if (!timer) timer = setTimeout(flush, 20)
     }
-    const read = (task: Promise<void>): void => {
-      const guarded = task.catch(error => {
+
+    // A missing stat must not let a later unlink or the ready signal overtake the add.
+    const ordered = (task: () => void | Promise<void>) => {
+      if (disposed) return
+      const result = pending ? pending.then(() => {
+        if (!disposed) return task()
+      }) : task()
+      if (!result) return
+      const tail = result.catch(error => {
         if (!disposed) log.warn('Directory event could not be read:', error)
       })
-      if (initialScan) initialReads.push(guarded)
+      pending = tail
+      void tail.then(() => {
+        if (pending === tail) pending = undefined
+      })
     }
     let enospcReached = false
     let renameTimer: NodeJS.Timeout | null = null
 
-    const handleFileEvent = async(pathname: string, event: 'add' | 'change'): Promise<void> => {
+    const handleFileEvent = (pathname: string, event: 'add' | 'change', stats?: Stats): void => {
       if (disposed) return
       if (type === 'file') {
         const sequence = nextRead(win, pathname, type)
         this._onFileChange?.(win, { type: event, change: { pathname } },
           () => !disposed && !win.isDestroyed?.() && isLatestRead(win, pathname, type, sequence))
-      } else if (event === 'add') await add(win, pathname, emit)
-      else await change(pathname, emit)
+        return
+      }
+      const publish = (info: Stats) => {
+        if (event === 'add') add(pathname, info, emit)
+        else emit('mt::update-object-tree', { type: 'change', change: { pathname, mtimeMs: info.mtimeMs } })
+      }
+      ordered(() => {
+        if (stats) publish(stats)
+        else return fsPromises.stat(pathname).then(publish)
+      })
     }
     watcher
       .on('all', (_event: string, pathname: string) => invalidateRipgrepFile(pathname))
-      .on('add', (pathname: string) => read(handleFileEvent(pathname, 'add')))
-      .on('change', (pathname: string) => read(handleFileEvent(pathname, 'change')))
-      .on('unlink', (pathname: string) => unlink(win, pathname, type, emit))
-      .on('addDir', (pathname: string) => addDir(win, pathname, type, emit))
-      .on('unlinkDir', (pathname: string) => {
+      .on('add', (pathname: string, stats?: Stats) => handleFileEvent(pathname, 'add', stats))
+      .on('change', (pathname: string, stats?: Stats) => handleFileEvent(pathname, 'change', stats))
+      .on('unlink', (pathname: string) => ordered(() => unlink(win, pathname, type, emit)))
+      .on('addDir', (pathname: string) => ordered(() => addDir(win, pathname, type, emit)))
+      .on('unlinkDir', (pathname: string) => ordered(() => {
         unlinkDir(win, pathname, type, emit)
-        if (!disposed && pathname === watchPath) {
+        if (pathname === watchPath) {
           failed = true
           context?.onStatus('unavailable')
         }
-      })
-      .on('ready', () => {
-        initialScan = false
-        Promise.all(initialReads).then(() => {
-          if (!disposed && !failed) context?.onStatus('ready')
-        })
-      })
+      }))
+      .on('ready', () => ordered(() => {
+        flush()
+        if (!failed) context?.onStatus('ready')
+      }))
       .on('raw', (event: string, subpath: string, details: unknown) => {
         if (globalThis.MARKTEXT_DEBUG_VERBOSE >= 3) {
           console.log('watcher: ', event, subpath, details)
@@ -337,6 +357,8 @@ class Watcher {
 
     const closeFn = (): void => {
       disposed = true
+      clearTimeout(timer)
+      batch = []
       if (this.watchers[id]) {
         delete this.watchers[id]
       }

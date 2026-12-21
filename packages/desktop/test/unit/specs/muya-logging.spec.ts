@@ -40,6 +40,7 @@ describe('Muya production logging', () => {
     const editorLog = muyaLogger('editor:')
 
     bootstrapRenderer()
+    expect(muyaLogger.enabled('log')).toBe(false)
     editorLog.warn('Unknown operation')
     editorLog.error('Rebuilding from state')
     editorLog.log('Document contents')

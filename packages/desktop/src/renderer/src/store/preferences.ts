@@ -362,12 +362,6 @@ export const usePreferencesStore = defineStore('preferences', {
       })
     },
 
-    ASK_FOR_USER_PREFERENCE(): void {
-      this.LISTEN_FOR_USER_PREFERENCE()
-      window.electron.ipcRenderer.send('mt::ask-for-user-preference')
-      window.electron.ipcRenderer.send('mt::ask-for-user-data')
-    },
-
     SET_SINGLE_PREFERENCE({ type, value }: SingleSetPreferencePayload): void {
       ;(this as unknown as Record<string, unknown>)[type as string] = value
 

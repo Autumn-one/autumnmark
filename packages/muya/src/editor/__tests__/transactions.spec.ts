@@ -50,6 +50,36 @@ function expectConsistent(muya: Muya, loose: boolean) {
 }
 
 describe('completed edit transactions', () => {
+    it('recognizes a newly bolded fold title even without an existing view', () => {
+        const muya = boot('<!-- fold -->\n\nTitle\n\nBody\n\n<!-- /fold -->\n');
+        expect(muya.editor.foldBlocks.hasGroups).toBe(false);
+        const edit = json1.editOp([1, 'text'], 'text-unicode', ['**', 5, '**']);
+        muya.editor.updateContents(edit, null, ChangeSource.Api);
+        expect(muya.editor.foldBlocks.hasGroups).toBe(true);
+    });
+
+    it('skips plain paragraph scans and discovers new view markers after editing', () => {
+        const muya = boot('a\n\n# Heading\n');
+        const fold = vi.spyOn(muya.editor.foldBlocks, 'refresh');
+        const tabs = vi.spyOn(muya.editor.contentTabs, 'refresh');
+        const toc = vi.spyOn(muya.editor, 'refreshTableOfContents');
+        const replace = (from: string, to: string) =>
+            muya.editor.updateContents(json1.editOp([0, 'text'], 'text-unicode', [{ d: from }, to]), null, ChangeSource.Api);
+        replace('a', 'plain');
+        for (const spy of [fold, tabs, toc])
+            expect(spy).not.toHaveBeenCalled();
+        replace('plain', '[toc]');
+        expect(muya.domNode.querySelector('.toc-container')).toBeTruthy();
+        replace('[toc]', 'plain');
+        expect(muya.domNode.querySelector('.toc-container')).toBeNull();
+        muya.setContent('<!-- fold -->\n\n### Title\n\nBody\n\n<!-- /fold -->\n\n<!-- tabs -->\n\n#### | A\n\nBody\n\n<!-- /tabs -->\n');
+        expect(muya.editor.foldBlocks.hasGroups).toBe(true);
+        expect(muya.editor.contentTabs.hasGroups).toBe(true);
+        muya.setContent('plain\n');
+        expect(muya.editor.foldBlocks.hasGroups).toBe(false);
+        expect(muya.editor.contentTabs.hasGroups).toBe(false);
+    });
+
     it.each([false, true])('renders inserted reference links against their document (scoped: %s)', (scoped) => {
         const muya = boot('seed\n');
         const operation = json1.type.compose(
