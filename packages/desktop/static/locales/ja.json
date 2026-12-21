@@ -1554,6 +1554,7 @@
     "documentTooLarge": "The open document exceeds the AI sidebar’s document size limit.",
     "scopeLoading": "モデルのコンテキストに収まるテキストを確認しています…",
     "scopeFull": "AI はドキュメント全体を読み取れます。",
+    "viewportLabel": "表示範囲付近のみ",
     "scopeViewport": "AI が読み取り、編集できるのは、現在表示している範囲の周辺のテキストのみです。",
     "scopeViewportSent": "送信時に表示していた範囲の周辺のテキストのみを共有しました。",
     "scopeOpen": "ドキュメントを開くと、表示範囲の周辺のテキストを共有できます。",

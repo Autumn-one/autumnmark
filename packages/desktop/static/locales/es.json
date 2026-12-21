@@ -1554,6 +1554,7 @@
     "documentTooLarge": "The open document exceeds the AI sidebar’s document size limit.",
     "scopeLoading": "Comprobando qué texto cabe en el contexto del modelo…",
     "scopeFull": "La IA puede leer todo el documento.",
+    "viewportLabel": "Zona visible",
     "scopeViewport": "La IA solo puede leer y editar el texto cercano a la zona visible.",
     "scopeViewportSent": "Solo se compartió el texto cercano a la zona visible en el momento del envío.",
     "scopeOpen": "Abre el documento para compartir el texto cercano a la zona visible.",

@@ -242,6 +242,7 @@
     "documentTooLarge": "The open document exceeds the AI sidebar’s document size limit.",
     "scopeLoading": "Checking what fits in the model’s context…",
     "scopeFull": "The AI can read the full document.",
+    "viewportLabel": "Near viewport only",
     "scopeViewport": "The AI can read and edit only the text near the current viewport.",
     "scopeViewportSent": "Only the text near the viewport at send time was shared.",
     "scopeOpen": "Open the document to share text near its viewport.",

@@ -1554,6 +1554,7 @@
     "documentTooLarge": "The open document exceeds the AI sidebar’s document size limit.",
     "scopeLoading": "Es wird geprüft, welcher Text in den Kontext des Modells passt …",
     "scopeFull": "Die KI kann das gesamte Dokument lesen.",
+    "viewportLabel": "Nur Sichtbereich",
     "scopeViewport": "Die KI kann nur Text in der Nähe des aktuell sichtbaren Bereichs lesen und bearbeiten.",
     "scopeViewportSent": "Es wurde nur Text in der Nähe des beim Senden sichtbaren Bereichs übermittelt.",
     "scopeOpen": "Öffne das Dokument, um Text in der Nähe des sichtbaren Bereichs zu übermitteln.",

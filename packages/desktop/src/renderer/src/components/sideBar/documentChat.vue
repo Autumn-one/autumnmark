@@ -54,7 +54,9 @@
           >
             <span>{{ selectionLabel(turn.selection.charCount, turn.selection) }} · {{ turn.selection.preview }}</span>
           </div>
-          <p>{{ turn.prompt }}</p>
+          <p class="chat-text">
+            {{ turn.prompt }}
+          </p>
           <small
             v-if="turn.documentScope === 'viewport'"
             class="document-scope"
@@ -66,8 +68,17 @@
           class="assistant-message"
           :aria-label="t('studio.assistant')"
         >
-          <p v-if="turn.reply || turn.proposal || turn.themeProposal">
-            {{ turn.reply || t('studio.updated') }}
+          <div class="assistant-label">
+            <MagicStick aria-hidden="true" />
+            {{ t('studio.assistant') }}
+          </div>
+          <chat-reply
+            v-if="turn.reply"
+            class="chat-text"
+            :text="turn.reply"
+          />
+          <p v-else-if="turn.proposal || turn.themeProposal">
+            {{ t('studio.updated') }}
           </p>
           <p
             v-if="turn.error"
@@ -219,7 +230,7 @@
         @keydown.enter="composerEnter"
       />
       <p
-        v-if="scopeLabel"
+        v-if="scopeLabel && documentScope !== 'viewport'"
         class="document-scope"
         role="status"
       >
@@ -239,6 +250,27 @@
             {{ model.displayName || model.model }}
           </option>
         </select>
+        <el-tooltip
+          v-if="documentScope === 'viewport'"
+          ref="scopeTooltip"
+          placement="top"
+          effect="light"
+          popper-class="chat-scope-tooltip"
+          :content="t('documentChat.scopeViewport')"
+          :trigger="['hover', 'focus']"
+          :offset="6"
+          :show-after="150"
+          :hide-after="80"
+        >
+          <button
+            type="button"
+            class="viewport-scope"
+            :aria-label="t('documentChat.scopeViewport')"
+          >
+            <Aim aria-hidden="true" />
+            <span>{{ t('documentChat.viewportLabel') }}</span>
+          </button>
+        </el-tooltip>
         <button
           v-if="sending.has(selectedId)"
           type="button"
@@ -247,7 +279,10 @@
           :title="t('studio.stop')"
           @click="stop"
         >
-          <span class="stop-icon" aria-hidden="true" />
+          <span
+            class="stop-icon"
+            aria-hidden="true"
+          />
         </button>
         <button
           v-else
@@ -274,7 +309,8 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
-import { MoreFilled, Plus, RefreshLeft, Top } from '@element-plus/icons-vue'
+import { Aim, MagicStick, MoreFilled, Plus, RefreshLeft, Top } from '@element-plus/icons-vue'
+import type { TooltipInstance } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import type { AiModelProfile } from '@shared/aiModel'
 import {
@@ -294,6 +330,8 @@ import { useEditorStore } from '@/store/editor'
 import { usePreferencesStore } from '@/store/preferences'
 import { prepareDocumentChatImages } from '@/util/documentChatImage'
 import MediaViewer from '@/components/mediaViewer/index.vue'
+import { DEFAULT_EDITOR_FONT_FAMILY } from '@/editorStyleConfig'
+import ChatReply from './chatReply.vue'
 import ChatPicker from '@/prefComponents/theme/chatPicker.vue'
 import DocumentChatOnboarding from './documentChatOnboarding.vue'
 import ThemePreview from './themePreview.vue'
@@ -312,6 +350,15 @@ const { t } = useI18n()
 const ipc = window.electron.ipcRenderer
 const editor = useEditorStore()
 const preferences = usePreferencesStore()
+const scopeTooltip = ref<TooltipInstance>()
+const dismissScopeTooltip = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') scopeTooltip.value?.hide()
+}
+const chatFont = computed(() => {
+  const family = preferences.editorFontFamily
+  if (!family || family === 'Open Sans') return 'var(--proseFont, ' + DEFAULT_EDITOR_FONT_FAMILY + ')'
+  return family + ', ' + DEFAULT_EDITOR_FONT_FAMILY
+})
 const { theme, source, target } = useEditorThemeTarget()
 const themePreview = ref<InstanceType<typeof ThemePreview>>()
 const chats = shallowRef<DocumentChatSummary[]>([])
@@ -837,10 +884,12 @@ async function loadModels(): Promise<void> {
   }
 }
 onMounted(() => {
+  document.addEventListener('keydown', dismissScopeTooltip, true)
   void refresh()
   void loadModels()
 })
 onUnmounted(() => {
+  document.removeEventListener('keydown', dismissScopeTooltip, true)
   refreshVersion++
   stopHistory()
   stopModels()
@@ -855,9 +904,10 @@ onUnmounted(() => {
 .after-history { max-height: 65%; border-top: 1px solid var(--editorColor10); }
 .chat-timeline p, .chat-error { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .chat-timeline > p { padding: 8px; color: var(--editorColor70); }
-.turn { display: grid; gap: 8px; padding: 8px 2px; border-bottom: 1px solid var(--editorColor10); }
-.prompt, .assistant-message { min-width: 0; max-width: 90%; box-sizing: border-box; padding: 8px; border-radius: 8px; }
-.prompt { justify-self: right; background: var(--themeColor10); }
+.turn { display: grid; gap: 14px; padding: 12px 8px; border-bottom: 1px solid var(--editorColor10); }
+.prompt, .assistant-message { min-width: 0; box-sizing: border-box; }
+.prompt { justify-self: right; max-width: 90%; padding: 8px 13px; border-radius: 14px 14px 3px 14px; background: var(--themeColor10); }
+.chat-text { font-family: v-bind(chatFont); font-size: 16px; line-height: 1.75; color: var(--editorColor); }
 .chat-toolbar button {
   display: grid;
   place-items: center;
@@ -870,7 +920,9 @@ onUnmounted(() => {
   background: transparent;
 }
 .chat-toolbar button:enabled:hover { color: var(--editorColor); background: var(--editorColor10); border-color: transparent; }
-.assistant-message { justify-self: left; display: grid; gap: 8px; background: var(--editorColor04); }
+.assistant-message { justify-self: left; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.assistant-label { display: flex; align-items: center; gap: 6px; color: var(--themeColor); font-weight: 600; }
+.assistant-label svg, .viewport-scope svg { width: 16px; height: 16px; flex: none; }
 .screenshot { justify-self: start; max-width: 100%; }
 .screenshot img { display: block; width: auto; height: auto; max-width: 100%; max-height: 88px; }
 details { padding: 6px; border: 1px solid var(--editorColor20); border-radius: 6px; }
@@ -935,6 +987,20 @@ button:disabled, :deep(.preview-actions button:disabled) { opacity: .5; }
   resize: none;
 }
 .chat-composer textarea::placeholder { color: var(--editorColor60); }
+.composer-actions .viewport-scope {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 24px;
+  padding: 3px;
+  border-color: transparent;
+  background: transparent;
+  color: color-mix(in srgb, var(--editorColor) 55%, #dc9220);
+  font-size: 12px;
+}
+.viewport-scope span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.composer-actions .viewport-scope:hover { background: var(--editorColor04); border-color: transparent; }
+.composer-actions:has(.viewport-scope) select { min-width: 54px; max-width: 48%; }
 .composer-actions select {
   field-sizing: content;
   min-inline-size: 0;
@@ -969,4 +1035,21 @@ button:disabled, :deep(.preview-actions button:disabled) { opacity: .5; }
 .chat-error { color: var(--deleteColor); }
 .reselect-hint { margin: 0; color: var(--editorColor70); font-size: 12px; }
 .panel-error { padding: 0 8px 8px; }
+</style>
+
+<style>
+.el-popper.is-light.chat-scope-tooltip {
+  box-sizing: border-box;
+  max-width: min(240px, 90vw);
+  padding: 7px 10px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+  color: var(--editorColor);
+  line-height: 1.6;
+}
+.el-popper.is-light.chat-scope-tooltip,
+.el-popper.is-light.chat-scope-tooltip .el-popper__arrow::before {
+  background: var(--floatBgColor);
+  border-color: var(--floatBorderColor);
+}
 </style>

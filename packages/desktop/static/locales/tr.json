@@ -1554,6 +1554,7 @@
     "documentTooLarge": "The open document exceeds the AI sidebar’s document size limit.",
     "scopeLoading": "Modelin bağlamına hangi metnin sığdığı belirleniyor…",
     "scopeFull": "Yapay zekâ belgenin tamamını okuyabilir.",
+    "viewportLabel": "Görünüm çevresi",
     "scopeViewport": "Yapay zekâ yalnızca görünür alanın yakınındaki metni okuyabilir ve düzenleyebilir.",
     "scopeViewportSent": "Yalnızca gönderim sırasında görünür olan alanın yakınındaki metin paylaşıldı.",
     "scopeOpen": "Görünür alanın yakınındaki metni paylaşmak için belgeyi açın.",
