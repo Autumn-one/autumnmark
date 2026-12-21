@@ -8,100 +8,145 @@
       :style="position"
     >
       <header @pointerdown="drag">
-        <select
-          v-model="sourceChoice"
-          :aria-label="t('translation.auto')"
-        >
-          <option value="auto">
-            {{ t('translation.smartShort') }} · {{ translationLanguages[detected] }}
-          </option>
-          <option
-            v-for="(name, key) in translationLanguages"
-            :key="key"
-            :value="key"
+        <svg
+          class="grip"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        ><path d="M8 5h.1M16 5h.1M8 12h.1M16 12h.1M8 19h.1M16 19h.1" /></svg>
+        <div class="select-pill">
+          <select
+            v-model="sourceChoice"
+            :aria-label="t('translation.auto')"
           >
-            {{ name }}
-          </option>
-        </select>
-        <span>→</span>
-        <select
-          v-model="choice"
-          :aria-label="t('translation.target')"
-        >
-          <option value="auto">
-            {{ t('translation.smartShort') }} · {{ translationLanguages[automatic] }}
-          </option>
-          <option
-            v-for="(name, key) in translationLanguages"
-            :key="key"
-            :value="key"
+            <option value="auto">
+              {{ t('translation.smartShort') }} · {{ translationLanguages[detected] }}
+            </option>
+            <option
+              v-for="(name, key) in translationLanguages"
+              :key="key"
+              :value="key"
+            >
+              {{ name }}
+            </option>
+          </select>
+        </div>
+        <svg
+          class="direction"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        ><path d="M3 12h18m-7-7 7 7-7 7" /></svg>
+        <div class="select-pill">
+          <select
+            v-model="choice"
+            :aria-label="t('translation.target')"
           >
-            {{ name }}
-          </option>
-        </select>
+            <option value="auto">
+              {{ t('translation.smartShort') }} · {{ translationLanguages[automatic] }}
+            </option>
+            <option
+              v-for="(name, key) in translationLanguages"
+              :key="key"
+              :value="key"
+            >
+              {{ name }}
+            </option>
+          </select>
+        </div>
         <button
           :title="t('translation.pin')"
           :aria-label="t('translation.pin')"
           :aria-pressed="pinned"
           @click="pinned = !pinned"
         >
-          <el-icon><Location /></el-icon>
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          ><path d="M14 3l7 7-2 2-2-1-5 5v4l-8-8h4l5-5-1-2zM8 16l-6 6" /></svg>
         </button>
         <button
           :title="t('translation.close')"
+          :aria-label="t('translation.close')"
           @click="close"
         >
-          ×
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          ><path d="M5 5l14 14M5 19 19 5" /></svg>
         </button>
       </header>
       <div class="tools">
-        <select
-          v-model="service"
-          :aria-label="t('translation.service')"
-        >
-          <option value="ai">
-            {{ t('translation.model') }}
-          </option>
-          <option value="memory">
-            MyMemory
-          </option>
-          <option value="system">
-            {{ t('translation.system') }}
-          </option>
-        </select>
-        <select
-          v-if="service === 'ai' && models.length"
-          v-model="profile"
-          :aria-label="t('translation.model')"
-        >
-          <option
-            v-for="model in models"
-            :key="model.id"
-            :value="model.id"
+        <div class="select-pill service">
+          <svg
+            class="spark"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          ><path d="M10 3q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM19 2v6m-3-3h6" /></svg>
+          <select
+            v-model="service"
+            :aria-label="t('translation.service')"
           >
-            {{ model.displayName || model.model }}
-          </option>
-        </select>
-        <span v-if="busy && plan.count > 1">{{ progress }}/{{ plan.count }}</span>
-        <button
-          v-if="busy"
-          @click="stop"
+            <option value="ai">
+              {{ t('translation.model') }}
+            </option>
+            <option value="memory">
+              MyMemory
+            </option>
+            <option value="system">
+              {{ t('translation.system') }}
+            </option>
+          </select>
+        </div>
+        <div
+          v-if="service === 'ai' && models.length"
+          class="select-pill model"
         >
-          {{ t('translation.stop') }}
-        </button>
-        <button
-          v-else-if="done || error"
-          :title="t('translation.retry')"
-          @click="prepare"
-        >
-          ↻
-        </button>
+          <select
+            v-model="profile"
+            :aria-label="t('translation.model')"
+          >
+            <option
+              v-for="model in models"
+              :key="model.id"
+              :value="model.id"
+            >
+              {{ model.displayName || model.model }}
+            </option>
+          </select>
+        </div>
+        <div class="status">
+          <span v-if="busy && plan.count > 1">{{ progress }}/{{ plan.count }}</span>
+          <button
+            v-if="busy"
+            class="stop"
+            @click="stop"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            ><path d="M5 5h14v14H5z" /></svg> {{ t('translation.stop') }}
+          </button>
+          <button
+            v-else-if="done || error"
+            :title="t('translation.retry')"
+            :aria-label="t('translation.retry')"
+            @click="prepare"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            ><path d="M21 11a9 9 0 1 0-2 7M21 4v7h-7" /></svg>
+          </button>
+        </div>
       </div>
       <div
         v-if="error"
         role="alert"
       >
-        {{ t('translation.' + error, { limit: selectionLimit(service) }) }}
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        ><path d="M12 3 2 21h20L12 3ZM12 10v4m0 3v.2" /></svg>
+        <span>{{ t('translation.' + error, { limit: selectionLimit(service) }) }}</span>
         <button
           v-if="service === 'ai'"
           @click="settings"
@@ -139,28 +184,61 @@
       </div>
       <div
         v-if="definition || lookup"
-        class="definition"
-        dir="auto"
+        class="definition-panel"
       >
-        {{ definition || t('translation.loading') }}
+        <div
+          class="definition"
+          dir="auto"
+        >
+          {{ definition || t('translation.loading') }}
+        </div>
       </div>
       <footer v-if="done">
         <button
           v-if="canLookup"
+          class="lookup"
           :disabled="busy"
           @click="run(true)"
         >
-          {{ t('translation.lookup') }}
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          ><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" /></svg>
+          <span>{{ t('translation.lookup') }}</span>
         </button>
-        <button @click="copy">
-          {{ copied ? t('translation.copied') : t('menu.edit.copy') }}
+        <button
+          :class="{ copied }"
+          @click="copy"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          ><path
+            v-if="copied"
+            d="M3 12l6 6L21 6"
+          /><path
+            v-else
+            d="M9 9h12v12H9zM15 6V3H3v12h3"
+          /></svg>
+          <span>{{ copied ? t('translation.copied') : t('menu.edit.copy') }}</span>
         </button>
         <template v-if="target.write && error !== 'stale'">
           <button @click="apply(true)">
-            {{ t('translation.insert') }}
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            ><path d="M4 21h16M12 3v13m-5-5 5 5 5-5" /></svg>
+            <span>{{ t('translation.insert') }}</span>
           </button>
-          <button @click="apply(false)">
-            {{ t('translation.replace') }}
+          <button
+            class="primary"
+            @click="apply(false)"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            ><path d="M3 7h18l-4-4m4 14H3l4 4" /></svg>
+            <span>{{ t('translation.replace') }}</span>
           </button>
         </template>
       </footer>
@@ -170,7 +248,6 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Location } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import type { AiModelProfile } from '@shared/aiModel'
 import {
@@ -468,46 +545,228 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .translation-card {
+  --line: color-mix(in srgb, var(--editorColor) 10%, transparent);
+  --surface: color-mix(in srgb, var(--editorColor) 6%, transparent);
+  --danger: var(--deleteColor, #e05252);
   position: fixed;
   z-index: 5000;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   box-sizing: border-box;
-  width: min(470px, 100vw - 16px);
+  width: min(460px, 100vw - 16px);
   max-height: calc(100vh - 16px);
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 14px;
+  padding: 14px 16px;
   color: var(--editorColor);
-  background: var(--editorBgColor);
-  border: 1px solid var(--editorColor20);
-  border-radius: 12px;
-  box-shadow: 0 8px 32px #0002;
+  background: color-mix(in srgb, var(--editorBgColor) 90%, transparent);
+  backdrop-filter: blur(18px);
+  border: 1px solid color-mix(in srgb, var(--editorColor) 15%, transparent);
+  border-radius: 16px;
+  box-shadow: 0 16px 40px -8px #0003, 0 4px 12px -2px #00000014;
   font-size: 13px;
   line-height: 1.6;
   -webkit-app-region: no-drag;
 }
-header, .tools, footer { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-header { cursor: move; user-select: none; padding: 4px 0 8px; border-bottom: 1px solid var(--editorColor20); }
-header select, .tools select { flex: 1; text-overflow: ellipsis; }
-header button[aria-pressed="true"], .confirm button { color: white; background: var(--themeColor); }
-.confirm p { overflow-wrap: anywhere; margin: 0 0 8px; }
-.definition { white-space: pre-wrap; user-select: text; overflow-wrap: anywhere; }
-footer { justify-content: flex-end; }
-footer button:first-child { margin-right: auto; }
-button, select {
+
+svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+header, .tools, .status, footer, [role="alert"] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+header {
+  cursor: move;
+  user-select: none;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.grip { opacity: .4; stroke-width: 4; }
+.direction { opacity: .6; }
+
+.select-pill {
+  position: relative;
   min-width: 0;
+  border-radius: 8px;
+}
+
+header .select-pill { flex: 1; }
+
+.select-pill::after {
+  content: '';
+  position: absolute;
+  right: 9px;
+  top: calc(50% - 4px);
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  opacity: .7;
+  pointer-events: none;
+}
+
+button, select {
+  box-sizing: border-box;
   max-width: 100%;
-  padding: 4px 8px;
   color: inherit;
-  background: var(--editorBgColor);
-  border: 1px solid var(--editorColor20);
-  border-radius: 6px;
+  background: transparent;
+  border: none;
   font: inherit;
   cursor: pointer;
 }
-header button { font-size: 18px; line-height: 1; border-color: transparent; }
-button:hover, select:hover { border-color: var(--themeColor); }
-.result { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; max-height: 240px; overflow: auto; overscroll-behavior: contain; font-size: 15px; }
-.result[aria-busy="true"]::after { content: '▍'; color: var(--themeColor); }
+
+select {
+  display: block;
+  appearance: none;
+  width: 100%;
+  padding: 4px 20px 4px 8px;
+  text-overflow: ellipsis;
+  border-radius: inherit;
+  font-weight: 500;
+}
+
+header select { font-size: 12.5px; }
+select:hover { background: color-mix(in srgb, var(--editorColor) 7%, transparent); }
+option { background: var(--editorBgColor); color: var(--editorColor); }
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+header button, :where(.status) button:not(.stop) {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+}
+
+button:disabled { opacity: .5; cursor: default; }
+button:enabled:hover { background: var(--line); }
+
+header button[aria-pressed="true"], button.copied {
+  color: var(--themeColor);
+  background: color-mix(in srgb, var(--themeColor) 16%, transparent);
+}
+
+.tools { font-size: 12px; }
+.tools .select-pill { border-radius: 999px; }
+
+.service {
+  color: var(--themeColor);
+  background: color-mix(in srgb, var(--themeColor) 10%, transparent);
+}
+
+.spark { position: absolute; top: calc(50% - 7px); left: 8px; }
+.service select { padding-left: 26px; }
+
+.model {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.status { margin-left: auto; font-variant-numeric: tabular-nums; }
+.stop, [role="alert"] { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.stop, [role="alert"] svg { color: var(--danger); }
+.stop svg { fill: currentColor; }
+
+.confirm, [role="alert"] {
+  padding: 10px 12px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+[role="alert"] button { margin-left: auto; flex: none; }
+.confirm { background: var(--surface); border: 1px solid var(--line); }
+.confirm p { margin: 0 0 8px; }
+.confirm button { display: flex; margin-left: auto; }
+
+.confirm button, .primary {
+  background: var(--themeColor);
+  color: #fff;
+  font-weight: 500;
+}
+
+.confirm button:enabled:hover, .primary:enabled:hover {
+  background: color-mix(in srgb, var(--themeColor) 88%, var(--editorColor));
+}
+
+.definition-panel {
+  border-left: 2.5px solid var(--themeColor);
+  background: color-mix(in srgb, var(--editorColor) 5%, transparent);
+  border-radius: 0 10px 10px 0;
+  padding: 9px 12px;
+}
+
+.definition, .result {
+  white-space: pre-wrap;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+
+.result {
+  max-height: 240px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  font-size: 14.5px;
+  line-height: 1.72;
+}
+
+.result[aria-busy="true"]::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-inline-start: 3px;
+  vertical-align: text-bottom;
+  border-radius: 2px;
+  background: var(--themeColor);
+}
+
+footer {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.lookup { margin-right: auto; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .translation-card { animation: appear 150ms ease-out; }
+  .result[aria-busy="true"]::after { animation: blink .65s ease-in-out infinite alternate; }
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+@keyframes blink {
+  to { opacity: .15; }
+}
 </style>
