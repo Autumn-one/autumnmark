@@ -26,16 +26,8 @@
           </div>
         </el-col>
         <el-col :span="24">
-          <div
-            class="text"
-            style="min-height: auto"
-          >
-            {{ copyright }}
-          </div>
-        </el-col>
-        <el-col :span="24">
           <div class="text">
-            {{ copyrightContributors }}
+            {{ copyright }}
           </div>
         </el-col>
       </el-row>
@@ -60,8 +52,7 @@ import RemoteContent from '@/components/remoteContent/index.vue'
 const { t } = useI18n()
 
 const name = `${APP_NAME} · 秋笺`
-const copyright = t('about.copyright', { year: new Date().getFullYear() })
-const copyrightContributors = t('about.copyrightContributors')
+const copyright = t('about.copyright', { year: new Date().getFullYear(), holder: '木瓜太香' })
 const showAboutDialog = ref(false)
 
 const store = useMainStore()

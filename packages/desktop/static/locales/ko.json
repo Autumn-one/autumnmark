@@ -1320,8 +1320,7 @@
     }
   },
   "about": {
-    "copyright": "Copyright © Luo Ran 2017-{year}",
-    "copyrightContributors": "저작권 기여자"
+    "copyright": "Copyright © {year} {holder}"
   },
   "remoteContent": {
     "announcement": "공지 사항",

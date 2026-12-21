@@ -1320,8 +1320,7 @@
     }
   },
   "about": {
-    "copyright": "Copyright © Luo Ran 2017-{year}",
-    "copyrightContributors": "Copyright Contribuidores"
+    "copyright": "Copyright © {year} {holder}"
   },
   "remoteContent": {
     "announcement": "Avisos",

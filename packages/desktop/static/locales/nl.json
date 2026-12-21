@@ -1320,8 +1320,7 @@
     }
   },
   "about": {
-    "copyright": "Copyright © Luo Ran 2017-{year}",
-    "copyrightContributors": "Gemaakt met <3 door GitHub-bijdragers"
+    "copyright": "Copyright © {year} {holder}"
   },
   "remoteContent": {
     "announcement": "Aankondigingen",

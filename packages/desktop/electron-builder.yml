@@ -38,6 +38,8 @@ files:
       - 'preload/**/*'
       - 'renderer/**/*'
 extraResources:
+  - from: ../../LICENSE
+    to: LICENSE-AutumnMark.txt
   - from: build/icons
     to: icons
     filter:
