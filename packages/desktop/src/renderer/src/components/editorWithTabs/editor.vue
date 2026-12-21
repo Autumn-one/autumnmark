@@ -35,6 +35,11 @@
         :replacement-progress="replacementProgress"
         :full-document="useDocumentSearch"
         :document-search="documentSearch"
+        @search-value="handleSearch"
+        @search-visibility="handleSearchVisibility"
+        @search-focus-editor="focusSearchEditor"
+        @replace-value="handReplace"
+        @find-action="handleFindAction"
         @jump-to-match="jumpToSearchMatch"
         @cancel-jump="largeViewport.cancelFindJump()"
         @cancel-replacement="largeViewport.cancelDocumentEdit()"
@@ -123,8 +128,6 @@ import notice from '@/services/notification'
 import { readPasteText, showDocumentWarning, showPasteLimit } from '@/services/documentWarning'
 import { beforeImageDrop } from '@/services/imageDrop'
 import Printer from '@/services/printService'
-import { SpellcheckerLanguageCommand } from '@/commands'
-import { SpellChecker } from '@/spellchecker'
 import { isMac, animatedScrollTo } from '@/util'
 import { moveImageToFolder, uploadImage } from '@/util/fileSystem'
 import { guessClipboardFilePath, copyImageToClipboard, readImagePng, clipboardImagePath } from '@/util/clipboard'
@@ -280,7 +283,6 @@ const {
   hideScrollbar,
   spellcheckerEnabled,
   spellcheckerNoUnderline,
-  spellcheckerLanguage,
   language,
 
   typewriter: typewriterPreference,
@@ -401,7 +403,11 @@ const syncViewportEditingLock = (muya: Muya, file: IFileState | null) => {
 const useDocumentSearch = computed(() => usesMarkdownViewport(currentFile.value) &&
   currentFile.value?.bufferedViewportPartial !== false)
 let bufferedTocTimer: ReturnType<typeof setTimeout> | undefined
+const isActiveDocument = (id: string) => isActivePane.value && editorStore.currentFile?.id === id
+
 const largeViewport = new LargeFileViewport({
+  isTabOpen: id => tabs.value.some(tab => tab.id === id),
+  isVisibleInOtherPane: id => editorStore.paneLeaves.some(leaf => leaf.id !== paneId.value && leaf.activeTabId === id),
   editor: () => editor.value,
   show(file, markdown, state, outside, overlap, scrolling) {
     const muya = editor.value
@@ -463,9 +469,11 @@ const largeViewport = new LargeFileViewport({
   stopSourceEndFollow: () => stopBufferedSourceEndFollow?.(),
   sourceScroller: () => bufferedSourceScroller?.(),
   sourceSelection: revision => getSourceSelection?.(revision),
-  clearSelectionCount: () => editorStore.SET_SELECTION_WORD_COUNT(null),
+  clearSelectionCount: id => {
+    if (isActiveDocument(id)) editorStore.SET_SELECTION_WORD_COUNT(null)
+  },
   bufferedSelectionChanged: (documentId, markdown, truncated) => {
-    if (currentFile.value?.id !== documentId || props.suspended) return
+    if (!isActiveDocument(documentId) || props.suspended) return
     editorStore.SET_ACTIVE_SELECTION(markdown ? { documentId, markdown, mode: 'buffered', truncated } : null)
   },
   sourcePointer: (x, y) => bufferedSourcePointer?.(x, y),
@@ -486,9 +494,11 @@ const largeViewport = new LargeFileViewport({
       if (status?.error && muya) updateSearchSelection(() => muya.search('', { selectHighlight: false }))
     }
   },
-  outline: status => editorStore.SET_BUFFERED_OUTLINE(status),
-  activeHeading: slug => editorStore.SET_ACTIVE_HEADING(slug),
-  customAnchor: anchor => editorStore.REVEAL_CUSTOM_ANCHOR(anchor),
+  outline: (status, id) => editorStore.SET_BUFFERED_OUTLINE(status, id),
+  activeHeading: (slug, id) => editorStore.SET_ACTIVE_HEADING(slug, id),
+  customAnchor: (anchor, id) => {
+    if (isActiveDocument(id)) editorStore.REVEAL_CUSTOM_ANCHOR(anchor)
+  },
   searchRevealed: match => {
     const muya = editor.value
     if (!muya || sourceCode.value || !documentSearch.value) return
@@ -938,8 +948,6 @@ const showDocumentBackgroundMenu = (event: MouseEvent): void => {
 }
 
 let printer: Printer | null = null
-let spellchecker: SpellChecker | null = null
-let switchLanguageCommand: SpellcheckerLanguageCommand | null = null
 // The engine has no `scroll` event; we listen on the scroll container directly.
 let scrollHandler: ((e: Event) => void) | null = null
 
@@ -1121,24 +1129,18 @@ watch(focus, (value) => {
 // WYSIWYG engine, so grey them out. On return to WYSIWYG, re-apply the menu
 // state for the CURRENT cursor context (a code block/table still disables some
 // items) rather than blanket-enabling everything (#3531).
-watch(sourceCode, (isSource) => {
+watch([isActivePane, sourceCode], ([active, isSource]) => {
+  if (!active) return
   const windowId = window.marktext?.env?.windowId ?? -1
-  if (isSource) {
-    window.electron.ipcRenderer.send('mt::set-editor-format-menus-enabled', windowId, false)
-    return
+  window.electron.ipcRenderer.send('mt::set-editor-format-menus-enabled', windowId, !isSource)
+  if (!isSource && selectionChange.value) {
+    pushSelectionMenuState(selectionChange.value as ISelectionChangePayload)
   }
-  nextTick(() => {
-    if (selectionChange.value) {
-      pushSelectionMenuState(selectionChange.value as ISelectionChangePayload)
-    } else {
-      window.electron.ipcRenderer.send('mt::set-editor-format-menus-enabled', windowId, true)
-    }
-  })
-})
+}, { flush: 'post', immediate: true })
 
 // nextTick: the rebuilt headings have to be in the DOM before we pair them up.
 watch(
-  [() => editorStore.listToc, () => currentFile.value?.bufferedViewportPartial],
+  [isActivePane, () => editorStore.listToc, () => currentFile.value?.bufferedViewportPartial],
   () => {
     nextTick(rebuildHeadingCache)
   }
@@ -1417,12 +1419,6 @@ watch(spellcheckerEnabled, (value, oldValue) => {
   if (value === oldValue) return
 
   editor.value?.setOptions({ spellcheckEnabled: value })
-
-  if (value) {
-    spellchecker?.activateSpellchecker(spellcheckerLanguage.value)
-  } else {
-    spellchecker?.deactivateSpellchecker()
-  }
 })
 
 watch(spellcheckerNoUnderline, (value, oldValue) => {
@@ -1430,12 +1426,6 @@ watch(spellcheckerNoUnderline, (value, oldValue) => {
     // Hide only the spelling squiggle; the native checker (and its right-click
     // suggestions) stays controlled by `spellcheckerEnabled`.
     editor.value.setOptions({ spellcheckHideMarks: value })
-  }
-})
-
-watch(spellcheckerLanguage, (value, oldValue) => {
-  if (value !== oldValue && spellchecker) {
-    spellchecker.lang = value
   }
 })
 
@@ -1684,41 +1674,6 @@ const imagePathPicker = () => {
   return editorStore.ASK_FOR_IMAGE_PATH()
 }
 
-const switchSpellcheckLanguage = (languageCode: unknown) => {
-  // This method is also called from bus, so validate state before continuing.
-  if (!spellchecker?.isEnabled) {
-    throw new Error(t('editor.spellcheck.disabledError'))
-  }
-
-  const lang = languageCode as string
-
-  spellchecker
-    .switchLanguage(lang)
-    .then((switched: boolean) => {
-      if (!switched) {
-        notice.notify({
-          title: t('editor.spellcheck.title'),
-          type: 'warning',
-          message: t('editor.spellcheck.languageMissing', { languageCode: lang })
-        })
-      }
-    })
-    .catch((error: unknown) => {
-      log.error(t('editor.spellcheck.errorSwitchingLanguage', { languageCode: lang }))
-      log.error(error)
-
-      const errMsg = (error as { message?: string } | null | undefined)?.message ?? String(error)
-      notice.notify({
-        title: t('editor.spellcheck.title'),
-        type: 'error',
-        message: t('editor.spellcheck.switchError', {
-          languageCode: lang,
-          error: errMsg
-        })
-      })
-    })
-}
-
 const handleInvalidateImageCache = () => {
   if (editor.value) {
     editor.value.invalidateImageCache()
@@ -1816,12 +1771,6 @@ const refreshDrawingPreviews = (payload?: unknown) => {
 const handleWindowDrawingFocus = () => {
   if (props.suspended) return
   refreshDrawingPreviews()
-}
-
-const openSpellcheckerLanguageCommand = () => {
-  if (!isMac) {
-    bus.emit('show-command-palette', switchLanguageCommand)
-  }
 }
 
 const replaceMisspelling = (payload: unknown) => {
@@ -2004,13 +1953,13 @@ const handleSearchVisibility = (visible: unknown) => {
     largeViewport.cancelDocumentEdit()
   }
   updateSearchSelection(() => muya.setSearchVisible(visible === true))
-  if (visible === false && !sourceCode.value && document.activeElement?.closest('.search-bar')) {
+  if (visible === false && isActivePane.value && !sourceCode.value && document.activeElement?.closest('.search-bar')) {
     editor.value.domNode.focus({ preventScroll: true })
   }
 }
 
 const focusSearchEditor = () => {
-  if (props.suspended) return
+  if (!isActivePane.value || props.suspended) return
   const muya = editor.value
   if (!muya) return
   const selection = muya.getSelectionState()
@@ -2111,7 +2060,7 @@ let headingElementCache: CachedHeading[] = []
 
 const rebuildHeadingCache = (): void => {
   const container = getScrollContainer()
-  if (!container || currentFile.value?.bufferedViewportPartial || editorStore.listToc.length === 0) {
+  if (!isActivePane.value || !container || currentFile.value?.bufferedViewportPartial || editorStore.listToc.length === 0) {
     headingElementCache = []
     return
   }
@@ -2138,6 +2087,7 @@ const updateActiveHeading = (viewportY: number): void => {
     largeViewport.updateOutlineHighlight(viewportY)
     return
   }
+  if (!isActivePane.value) return
   // Locale and view restoration replace the whole block tree without a content-change event.
   if (editor.value && headingElementCache.length > 0 && !headingElementCache[0].el.isConnected) {
     editorStore.REFRESH_TOC(editor.value.getTOC(), currentFile.value?.id)
@@ -2492,7 +2442,7 @@ let emptySelectionMenu: { documentId: string; hasFrontMatter: boolean } | undefi
 // action (e.g. "Paragraph" inside a list/quote) fires no selection-change, so the
 // clicked checkbox menu item's auto-toggled OS checkmark would otherwise linger.
 const pushSelectionMenuState = (changes: ISelectionChangePayload) => {
-  if (!isActivePane.value) return
+  if (!isActivePane.value || sourceCode.value) return
   const { selection } = changes
   const documentId = currentFile.value?.id
   const hasFrontMatter = editor.value?.editor.scrollPage?.firstChild?.blockName === 'frontmatter'
@@ -2679,7 +2629,7 @@ const setMarkdownToEditor = (payload: unknown) => {
   }
 }
 
-const restoreBufferedFileHistory = (payload: unknown) => largeViewport.restoreHistoryAfterSave(payload as IFileState)
+const restoreBufferedFileHistory = (payload: unknown) => largeViewport.restoreBackgroundHistory(payload as IFileState)
 
 interface FileChangePayload {
   paneId?: string
@@ -2885,7 +2835,7 @@ const handleFileChange = (payload: unknown) => {
         markTabSwitchEditor({ hotHit: false })
         // Tab switch swaps content without firing `json-change`, so re-seed the
         // TOC (otherwise returning to an open tab keeps the other tab's TOC).
-        editorStore.UPDATE_TOC(editor.value.getTOC())
+        editorStore.UPDATE_TOC(editor.value.getTOC(), id)
         markTabSwitchToc()
         if (newCursor) {
           applyCursor(editor.value, newCursor)
@@ -2973,11 +2923,7 @@ const handlePaneDocumentActivated = (payload: unknown) => {
 const handleActivePaneChanged = (payload: unknown) => {
   const { paneId: activeId } = (payload ?? {}) as { paneId?: string }
   if (!activeId) return
-  if (activeId !== paneId.value) {
-    editor.value?.hideAllFloatTools()
-  } else if (selectionChange.value && !sourceCode.value) {
-    pushSelectionMenuState(selectionChange.value as ISelectionChangePayload)
-  }
+  if (activeId !== paneId.value) editor.value?.hideAllFloatTools()
 }
 
 const tryConsumePendingFocus = (targetDocId = renderedDocumentId): void => {
@@ -3079,7 +3025,9 @@ const handleLanguageChanged = (newLocale?: unknown) => {
   if (editor.value) {
     const locale = typeof newLocale === 'string' ? newLocale : language.value
     editor.value.locale(getMuyaLocale(locale))
-    if (!largeViewport.active || largeViewport.viewportComplete) editorStore.REFRESH_TOC(editor.value.getTOC())
+    if (currentFile.value && !sourceCode.value && (!largeViewport.active || largeViewport.viewportComplete)) {
+      editorStore.REFRESH_TOC(editor.value.getTOC(), currentFile.value.id)
+    }
   }
 }
 const resizeObserverForEditor = new ResizeObserver(handleResetPaddingBottom)
@@ -3363,19 +3311,12 @@ onMounted(() => {
 
   bus.on('language-changed', handleLanguageChanged)
 
-  spellchecker = new SpellChecker(spellcheckerEnabled.value, spellcheckerLanguage.value)
-
-  switchLanguageCommand = new SpellcheckerLanguageCommand(spellchecker)
-  if (paneId.value === DEFAULT_ROOT_PANE_ID) {
-    setTimeout(() => bus.emit('cmd::register-command', switchLanguageCommand), 100)
-  }
-
   if (typewriter.value) {
     scrollToCursor()
   }
 
   bus.on('file-loaded', setMarkdownToEditor)
-  bus.on('buffered-file-saved', restoreBufferedFileHistory)
+  onActivePaneBus('buffered-file-saved', restoreBufferedFileHistory)
   bus.on('invalidate-image-cache', handleInvalidateImageCache)
   bus.on('drawing::preview-changed', refreshDrawingPreviews)
   window.addEventListener('focus', handleWindowDrawingFocus)
@@ -3386,12 +3327,7 @@ onMounted(() => {
   onActivePaneBus('print-service-clearup', handlePrintServiceClearup)
   onActivePaneBus('paragraph', handleEditParagraph)
   onActivePaneBus('format', handleInlineFormat)
-  onActivePaneBus('searchValue', handleSearch)
   bus.on('reveal-folder-match', revealFolderMatch)
-  onActivePaneBus('search-visibility', handleSearchVisibility)
-  onActivePaneBus('search-focus-editor', focusSearchEditor)
-  onActivePaneBus('replaceValue', handReplace)
-  onActivePaneBus('find-action', handleFindAction)
   onActivePaneBus('insert-image', insertImage)
   onActivePaneBus('image-uploaded', handleUploadedImage)
   bus.on('file-changed', handleFileChange)
@@ -3415,8 +3351,6 @@ onMounted(() => {
   onActivePaneBus('scroll-to-anchor-element', scrollToAnchorElement)
   onActivePaneBus('screenshot-captured', handleScreenShot)
   onActivePaneBus('show-command-palette', handleModalOpening)
-  bus.on('switch-spellchecker-language', switchSpellcheckLanguage)
-  onActivePaneBus('open-command-spellchecker-switch-language', openSpellcheckerLanguageCommand)
   onActivePaneBus('replace-misspelling', replaceMisspelling)
 
   // Engine json-change emits operations; the desktop pipeline consumes a derived document snapshot.
@@ -3469,7 +3403,7 @@ onMounted(() => {
   scrollHandler = () => {
     largeViewport.onScroll()
     documentViewChanged(currentFile.value?.id)
-    if (!sourceCode.value && (!largeViewport.active || largeViewport.viewportComplete || editorStore.bufferedOutline))
+    if (!sourceCode.value)
       updateActiveHeading(container.getBoundingClientRect().top + 80)
     const tab = currentFile.value
     const top = container.scrollTop
@@ -3639,7 +3573,6 @@ onBeforeUnmount(() => {
   stopActiveBusListeners?.()
   stopActiveBusListeners = null
   bus.off('file-loaded', setMarkdownToEditor)
-  bus.off('buffered-file-saved', restoreBufferedFileHistory)
   bus.off('invalidate-image-cache', handleInvalidateImageCache)
   bus.off('drawing::preview-changed', refreshDrawingPreviews)
   window.removeEventListener('focus', handleWindowDrawingFocus)
@@ -3649,7 +3582,6 @@ onBeforeUnmount(() => {
   bus.off('flush-active-editor', flushActiveEditor)
   bus.off('active-pane-changed', handleActivePaneChanged)
   bus.off('pane-document-activated', handlePaneDocumentActivated)
-  bus.off('switch-spellchecker-language', switchSpellcheckLanguage)
   bus.off('language-changed', handleLanguageChanged)
 
   if (isActivePane.value) editorStore.SET_SELECTION_WORD_COUNT(null)

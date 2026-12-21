@@ -51,6 +51,7 @@ import { sourceOffsetsWithoutPrefix, withOrderedListStart } from './largeFileTex
 import { synchronizeSplitScroll, type SourceScrollView, type SplitPreviewAnchor, type SplitPreviewPosition } from './splitScroll'
 
 const props = defineProps<{
+  paneId: string
   documentId: string
   pathname?: string | null
   markdown: string
@@ -322,9 +323,9 @@ onMounted(() => {
   else void renderMarkdown(markdown)
   prewarmScheduler = new TabPrewarmScheduler({
     getMuya: () => preview ?? null,
-    getTabs: () => editorStore.tabs.filter(tab => !usesMarkdownViewport(tab)),
-    getActiveTabId: () => editorStore.currentFile?.id ?? null,
-    isTabPending: () => !!editorStore.pendingTabSelection,
+    getTabs: () => editorStore.getPaneTabs(props.paneId).filter(tab => !usesMarkdownViewport(tab)),
+    getActiveTabId: () => props.documentId,
+    isTabPending: () => !!editorStore.pendingTabSelections[props.paneId],
     isSuspended: () => renderedDocumentId !== props.documentId,
     isSourceMode: () => false,
     isPoolEnabled: () => true,

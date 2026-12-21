@@ -46,8 +46,11 @@ export const addThemeStyle = (id: string, library?: LocalTheme[]): LocalTheme | 
     document.body.classList.add('dark')
   }
 
-  const source = document.querySelector<HTMLElement & { CodeMirror?: Editor }>('.source-code .CodeMirror')
-  source?.CodeMirror?.setOption('theme', isCmOneDark ? 'one-dark' : isCmRailscasts ? 'railscasts' : 'default')
+  const sources = document.querySelectorAll<HTMLElement & { CodeMirror?: Editor }>('.source-code .CodeMirror')
+  const sourceTheme = isCmOneDark ? 'one-dark' : isCmRailscasts ? 'railscasts' : 'default'
+  for (const source of sources) {
+    source.CodeMirror?.setOption('theme', sourceTheme)
+  }
   return custom
 }
 

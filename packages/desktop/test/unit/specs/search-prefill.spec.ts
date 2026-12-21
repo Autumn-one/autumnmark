@@ -19,6 +19,7 @@ interface Bindings {
   listenFind: () => void
   listenReplace: () => void
   hideSearch: () => void
+  handleActivePaneChange: (payload: { paneId: string }) => void
   handleSearchKey: (event: KeyboardEvent) => void
   replaceValue: { value: string }
   searchFn: (selectHighlight?: boolean) => void
@@ -45,7 +46,7 @@ const loadComponent = (deps: Record<string, unknown>) => {
     ${js}
     return module.exports`
   ) as (deps: Record<string, unknown>, exports: object, module: object) => {
-    default: { setup: (props: unknown, ctx: { expose: () => void }) => Bindings }
+    default: { setup: (props: unknown, ctx: { expose: () => void; emit: ReturnType<typeof vi.fn> }) => Bindings }
   }
   const m = { exports: {} as Record<string, unknown> }
   return factory(deps, m.exports, m).default
@@ -84,11 +85,12 @@ const makeBindings = () => {
     debounce: (fn: (...a: unknown[]) => unknown) => Object.assign(fn, { cancel: vi.fn(), flush: vi.fn() })
   }
   const comp = loadComponent(deps)
-  const ret = comp.setup({}, { expose: () => {} })
+  const emit = vi.fn()
+  const ret = comp.setup({}, { expose: () => {}, emit })
   const setSelection = (value: string) => {
     currentFile.value = { searchMatches: { matches: [], index: -1, value: '', selectedText: value } }
   }
-  return { ret, setSelection, currentFile, bus: deps.bus }
+  return { ret, setSelection, currentFile, emit, bus: deps.bus }
 }
 
 describe('find-bar prefill from selection', () => {
@@ -128,6 +130,17 @@ describe('find-bar prefill from selection', () => {
 
 
 describe('find-bar session', () => {
+  it('closes only its own search on pane switch without rerunning a pending query', () => {
+    const { ret, emit, bus } = makeBindings()
+    ret.listenFind()
+    ret.searchValue.value = 'needle'
+    emit.mockClear()
+    ret.handleActivePaneChange({ paneId: 'pane-2' })
+    expect(ret.showSearch.value).toBe(false)
+    expect(emit.mock.calls).toEqual([['searchVisibility', false]])
+    expect(bus.emit).not.toHaveBeenCalled()
+  })
+
   it('seeds explicit Find from the selected match like VS Code', () => {
     const { ret, currentFile } = makeBindings()
     ret.searchValue.value = 'cat([0-9]+)'
@@ -142,17 +155,17 @@ describe('find-bar session', () => {
   })
 
   it('prefills an open bar without scheduling a cursor-moving search', async() => {
-    const { ret, setSelection, bus } = makeBindings()
+    const { ret, setSelection, emit } = makeBindings()
     ret.listenFind()
     await nextTick()
     setSelection('banana')
-    bus.emit.mockClear()
+    emit.mockClear()
     ret.listenFind()
-    expect(bus.emit).toHaveBeenCalledWith('searchValue', {
+    expect(emit).toHaveBeenCalledWith('searchValue', {
       value: 'banana',
       opt: expect.objectContaining({ selectHighlight: false })
     })
-    expect(bus.emit).not.toHaveBeenCalledWith('searchValue', {
+    expect(emit).not.toHaveBeenCalledWith('searchValue', {
       value: 'banana',
       opt: expect.objectContaining({ selectHighlight: true })
     })
@@ -169,42 +182,42 @@ describe('find-bar session', () => {
   })
 
   it('hides without clearing either input and opens without moving the editor cursor', async() => {
-    const { ret, bus } = makeBindings()
+    const { ret, emit } = makeBindings()
     ret.searchValue.value = 'apple'
     ret.replaceValue.value = 'pear'
     ret.listenFind()
     await nextTick()
-    bus.emit.mockClear()
+    emit.mockClear()
     ret.hideSearch()
     expect(ret.showSearch.value).toBe(false)
     expect(ret.searchValue.value).toBe('apple')
     expect(ret.replaceValue.value).toBe('pear')
-    expect(bus.emit).toHaveBeenCalledWith('search-visibility', false)
-    expect(bus.emit).not.toHaveBeenCalledWith('searchValue', expect.objectContaining({ value: '' }))
+    expect(emit).toHaveBeenCalledWith('searchVisibility', false)
+    expect(emit).not.toHaveBeenCalledWith('searchValue', expect.objectContaining({ value: '' }))
     ret.listenFind()
-    expect(bus.emit).toHaveBeenCalledWith('searchValue', {
+    expect(emit).toHaveBeenCalledWith('searchValue', {
       value: 'apple',
       opt: expect.objectContaining({ selectHighlight: false })
     })
   })
 
   it('does not navigate or seed a query on Enter while the input is empty', () => {
-    const { ret, bus, setSelection } = makeBindings()
+    const { ret, emit, setSelection } = makeBindings()
     setSelection('原来的选区')
     ret.handleSearchKey(new KeyboardEvent('keydown', { key: 'Enter' }))
     expect(ret.searchValue.value).toBe('')
-    expect(bus.emit).not.toHaveBeenCalledWith('find-action', expect.anything())
+    expect(emit).not.toHaveBeenCalledWith('findAction', expect.anything())
   })
 
   it('uses Shift+Enter for the previous result and ignores IME confirmation', () => {
-    const { ret, bus } = makeBindings()
+    const { ret, emit } = makeBindings()
     ret.searchValue.value = 'apple'
     ret.handleSearchKey(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true }))
-    expect(bus.emit).toHaveBeenLastCalledWith('find-action', 'previous')
+    expect(emit).toHaveBeenLastCalledWith('findAction', 'previous')
     ret.handleSearchKey(new KeyboardEvent('keydown', { key: 'Enter' }))
-    expect(bus.emit).toHaveBeenLastCalledWith('find-action', 'next')
-    bus.emit.mockClear()
+    expect(emit).toHaveBeenLastCalledWith('findAction', 'next')
+    emit.mockClear()
     ret.handleSearchKey(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true }))
-    expect(bus.emit).not.toHaveBeenCalled()
+    expect(emit).not.toHaveBeenCalled()
   })
 })

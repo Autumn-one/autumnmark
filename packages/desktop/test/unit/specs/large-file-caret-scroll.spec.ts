@@ -135,6 +135,8 @@ function createHarness(
   const error = vi.fn()
   const seeking = vi.fn()
   const viewport = new LargeFileViewport({
+    isTabOpen: () => true,
+    isVisibleInOtherPane: () => false,
     editor: () => editor,
     show(_file, markdown, state) {
       renderedMarkdown = markdown
@@ -239,6 +241,62 @@ describe('LargeFileViewport tab activation', () => {
   }
   afterEach(() => {
     while (cleanups.length) cleanups.pop()?.()
+  })
+
+  it('hands off a mounted document before its previous pane switches away', async() => {
+    const { viewport: source, file } = setup()
+    const { viewport: target } = setup()
+    file.id = 'handoff'
+    source.open(file)
+    await source['_opening']
+    const anchor = { page: 0, offset: 42, inset: 12 }
+    source['_captureAnchor'] = () => anchor
+    const clear = vi.mocked(source['port'].outline)
+    clear.mockClear()
+    const restore = vi.spyOn(target, 'restoreHistoryAfterSave')
+    target.restoreBackgroundHistory(file)
+    expect(restore).not.toHaveBeenCalled()
+    const goTo = vi.spyOn(target, 'goTo')
+    target.open(file)
+    await target['_opening']
+    expect(source.active).toBe(false)
+    expect(goTo.mock.calls[0]?.[4]).toEqual(anchor)
+    expect(clear).not.toHaveBeenCalledWith(undefined, file.id)
+    source.open(undefined)
+    expect(target.active).toBe(true)
+    target.open(undefined)
+    expect(target['port'].outline).toHaveBeenCalledWith(undefined, file.id)
+    target.restoreBackgroundHistory(file)
+    expect(restore).toHaveBeenCalledTimes(2)
+  })
+
+  it('preserves the sidebar when the source pane releases a moved tab first', async() => {
+    const { viewport, file } = setup()
+    file.id = 'source-first'
+    viewport.open(file)
+    await viewport['_opening']
+    viewport['port'].isVisibleInOtherPane = id => id === file.id
+    const outline = vi.mocked(viewport['port'].outline)
+    outline.mockClear()
+    viewport.open(undefined)
+    expect(outline).not.toHaveBeenCalled()
+  })
+
+  it.each(['switch', 'dispose'])('does not restore closed tab caches on %s', async action => {
+    const { viewport, file } = setup()
+    file.id = 'closed-' + action
+    viewport.open(file)
+    await viewport['_opening']
+    viewport['port'].isTabOpen = () => false
+    viewport['_captureAnchor'] = () => ({ page: 0, offset: 5, inset: 0 })
+    const reader = { close: vi.fn() }
+    viewport['_outlineReader'] = reader as unknown as typeof viewport['_outlineReader']
+    viewport['_outline'] = { fileId: file.id, items: [], scannedPages: 1, pageCount: 1 }
+    if (action === 'switch') viewport.open(undefined)
+    else viewport.dispose()
+    expect(viewport['_tabPositions'].has(file.id)).toBe(false)
+    expect(viewport['_tabOutlines'].has(file.id)).toBe(false)
+    expect(reader.close).toHaveBeenCalledOnce()
   })
 
   it('ends opening even when a conflict suppresses the duplicate read warning', async() => {

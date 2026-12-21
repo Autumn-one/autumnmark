@@ -109,6 +109,7 @@ import ApplicationHistory from '@/components/history/index.vue'
 import Rename from '@/components/rename/index.vue'
 import ImportModal from '@/components/import/index.vue'
 import bus from '@/bus'
+import { registerWindowSpellchecker } from '@/spellchecker/windowSpellchecker'
 import { DEFAULT_STYLE } from '@/config'
 import { useLayoutStore } from '@/store/layout'
 import { useListenForMainStore } from '@/store/listenForMain'
@@ -915,7 +916,9 @@ let stopEditListener: (() => void) | undefined
 let stopViewListener: (() => void) | undefined
 let stopSkillDocuments: (() => void) | undefined
 let stopAppliedThemeHistory: (() => void) | undefined
+let stopSpellchecker: (() => void) | undefined
 onUnmounted(() => {
+  stopSpellchecker?.()
   bus.off('drawing::new', newDrawing)
   bus.off('drawing::insert', insertNewDrawing)
   bus.off('drawing::insert-at', insertSlashDrawing)
@@ -971,6 +974,7 @@ onMounted(async () => {
   editorStore.LISTEN_FOR_SAVE_AS()
   editorStore.LISTEN_FOR_MOVE_TO()
   editorStore.LISTEN_FOR_SAVE()
+  stopSpellchecker = registerWindowSpellchecker()
   editorStore.REGISTER_EDITOR_COMMANDS()
   editorStore.LISTEN_FOR_RENAME()
   editorStore.LISTEN_FOR_SET_LINE_ENDING()

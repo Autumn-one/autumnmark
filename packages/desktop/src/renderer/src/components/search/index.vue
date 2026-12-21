@@ -292,7 +292,16 @@ const props = defineProps<{
   documentSearch?: DocumentSearchStatus
   sourceSearch?: SourceSearch
 }>()
-const emit = defineEmits<{ cancelReplacement: []; jumpToMatch: [index: number]; cancelJump: [] }>()
+const emit = defineEmits<{
+  cancelReplacement: []
+  jumpToMatch: [index: number]
+  cancelJump: []
+  searchValue: [request: { value: string; opt: ISearchOption }]
+  searchVisibility: [visible: boolean]
+  findAction: [action: 'previous' | 'next']
+  replaceValue: [request: { value: string; query: string; opt: IReplaceOption }]
+  searchFocusEditor: []
+}>()
 
 const { t, locale } = useI18n()
 
@@ -345,12 +354,12 @@ const singleLineSelection = () => {
 }
 
 const editorActions = {
-  setVisible: (visible: boolean) => bus.emit('search-visibility', visible),
-  search: (value: string, opt: ISearchOption) => bus.emit('searchValue', { value, opt }),
-  find: (action: 'previous' | 'next') => bus.emit('find-action', action),
+  setVisible: (visible: boolean) => emit('searchVisibility', visible),
+  search: (value: string, opt: ISearchOption) => emit('searchValue', { value, opt }),
+  find: (action: 'previous' | 'next') => emit('findAction', action),
   selectMatch: (index: number) => emit('jumpToMatch', index),
-  replace: (value: string, opt: IReplaceOption) => bus.emit('replaceValue', { value, query: searchValue.value, opt }),
-  focus: () => bus.emit('search-focus-editor')
+  replace: (value: string, opt: IReplaceOption) => emit('replaceValue', { value, query: searchValue.value, opt }),
+  focus: () => emit('searchFocusEditor')
 }
 const actions = computed(() => props.sourceSearch ?? editorActions)
 
@@ -522,6 +531,7 @@ const listenFind = () => {
   prefillFromSelection()
   openSearch(showSearch.value ? type.value : 'search')
   nextTick(() => {
+    if (!showSearch.value || !isActivePane.value) return
     search.value?.focus()
     // Select the existing term so re-opening Find types over it instead of
     // appending to the previous query (#3458).
@@ -537,6 +547,7 @@ const listenReplace = () => {
   prefillFromSelection()
   openSearch('replace')
   nextTick(() => {
+    if (!showSearch.value || !isActivePane.value) return
     const input = focusReplacement ? replacement.value : search.value
     input?.focus()
     input?.select()
@@ -549,7 +560,9 @@ const navigate = (action: 'previous' | 'next') => {
     openSearch('search')
   }
   if (!searchValue.value) {
-    nextTick(() => search.value?.focus())
+    nextTick(() => {
+      if (showSearch.value && isActivePane.value) search.value?.focus()
+    })
     return
   }
   find(action)
@@ -570,11 +583,10 @@ const blurSearch = () => hideSearch()
 const hideSearch = () => {
   if (!showSearch.value) return
   closeJump()
-  debouncedSearchFn.flush()
   debouncedSearchFn.cancel()
-  searchFn(false)
   showSearch.value = false
-  actions.value.setVisible(false)
+  if (props.sourceSearch && !isActivePane.value) props.sourceSearch.clear()
+  else actions.value.setVisible(false)
 }
 
 const toggleSearchType = () => {

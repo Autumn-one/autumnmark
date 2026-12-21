@@ -439,6 +439,8 @@ export class LargeFileViewport {
   private _recentTabs = new Map<string, WarmTab>()
 
   constructor(private readonly port: {
+    isTabOpen(id: string): boolean
+    isVisibleInOtherPane(id: string): boolean
     editor(): Muya | null | undefined
     show(
       file: IFileState, markdown: string, state: Parsed['state'],
@@ -453,7 +455,7 @@ export class LargeFileViewport {
     updateSourceSyntax(documentId: string, revision: number, syntax: ViewportSyntax): void
     selectSource(start: number, end: number): void
     sourceSelection(revision: number): LocalSourceSelection | undefined
-    clearSelectionCount(): void
+    clearSelectionCount(id: string): void
     bufferedSelectionChanged?(id: string, markdown: string, truncated?: boolean): void
     stopSourceEndFollow(): void
     sourceScroller(): HTMLElement | undefined
@@ -464,9 +466,9 @@ export class LargeFileViewport {
     seeking(file: IFileState, loading: boolean): void
     replacing(file: IFileState, progress?: BufferedReplacementProgress): void
     searching(file: IFileState, status?: DocumentSearchStatus): void
-    outline(status?: BufferedOutlineStatus): void
-    activeHeading(slug: string | null): void
-    customAnchor(anchor: string): void
+    outline(status: BufferedOutlineStatus | undefined, id: string): void
+    activeHeading(slug: string | null, id: string): void
+    customAnchor(anchor: string, id: string): void
     searchRevealed(match?: string): void
     publish(file: IFileState, markdown: string | undefined, partial: boolean, sizeBytes: number): void
     update(file: IFileState, edits: string): void
@@ -659,30 +661,17 @@ export class LargeFileViewport {
       this._memoryNeedsSnapshot = false
       if (file.bufferedMemory && !pageEnds) this._history.delete(file.id)
     } else {
-      if (old) {
-        const anchor = this._captureAnchor()
-        const container = this.port.editor()?.domNode
-        const range = this._renderedRange
-        const layout = container?.closest('.document-body')?.parentElement ?? container
-        const visual = !this._source && this._positionsReusable && container && range ? {
-          range, width: layout?.clientWidth ?? 0, height: container.clientHeight, top: container.scrollTop
-        } : undefined
-        const first = this._pages[0]?.disk.index
-        const last = this._pages.at(-1)?.disk.index
-        const source = this._source && first !== undefined && last !== undefined ? {
-          center: this._center, first, last, split: this.port.splitMode(), version: old.largeFileVersion, draft: old.largeFileEdits,
-          memory: old.bufferedMemory ? old.markdown : undefined, range, syntax: this._sourceSyntax
-        } : undefined
-        if (anchor) this._tabPositions.set(old.id, { anchor, version: old.largeFileVersion, atEnd: this._atEnd, visual, source })
-      }
-      this._clear(true)
+      this._clear()
     }
     if (!file || !usesMarkdownViewport(file)) return
+    // Vue can update the destination before the source receives its next tab or unmounts.
+    for (const viewport of activeViewports) {
+      if (viewport === this) continue
+      if (viewport._file?.id === file.id) viewport._clear(true)
+      viewport.evictWarmTab(file.id)
+    }
     this._file = file
     activeViewports.add(this)
-    for (const viewport of activeViewports) {
-      if (viewport !== this) viewport.evictWarmTab(file.id)
-    }
     this._opening = undefined
     try {
       this._memory = file.bufferedMemory ? new MemoryMarkdownBuffer(file.markdown, 'memory:' + file.id, pageEnds) : undefined
@@ -793,6 +782,13 @@ export class LargeFileViewport {
     this.open(file, true)
   }
 
+  restoreBackgroundHistory(file: IFileState): void {
+    for (const viewport of activeViewports) {
+      if (viewport._file?.id === file.id) return
+    }
+    this.restoreHistoryAfterSave(file)
+  }
+
   restoreHistoryAfterSave(file: IFileState): void {
     const history = this._history.get(file.id)
     const version = file.largeFileVersion
@@ -855,15 +851,18 @@ export class LargeFileViewport {
     this._historyRebases.set(file.id, { version, promise })
   }
 
-  private _clear(retainOutline = false): void {
+  private _clear(handoff = false): void {
     this._releaseTableBuffer()
     const file = this._file
     if (!file) return
-    this.flushMemory()
-    if (this._memory && (this._patches.size || this._memory.retainedPages)) this._rebaseMemoryHistory(file)
+    if (this.port.isTabOpen(file.id)) {
+      this.flushMemory()
+      this._saveOutgoingPosition(file)
+      if (this._memory && (this._patches.size || this._memory.retainedPages)) this._rebaseMemoryHistory(file)
+      this._saveTabOutline(file)
+    }
     this.cancelFind()
-    if (retainOutline) this._saveTabOutline(file)
-    this._resetOutline()
+    this._resetOutline(handoff || this.port.isVisibleInOtherPane(file.id))
     this.cancelDocumentEdit()
     this.dismissRange()
     this.pointerUp()
@@ -965,11 +964,8 @@ export class LargeFileViewport {
   }
 
   dispose(): void {
-    if (this._file) {
-      this._saveOutgoingPosition(this._file)
-    }
     activeViewports.delete(this)
-    this._clear(true)
+    this._clear()
     this._parser.dispose()
     this._cancelWarmTab()
     this._prewarmer.dispose()
@@ -1453,6 +1449,9 @@ export class LargeFileViewport {
     for (const id of this._history.keys()) {
       if (!ids.includes(id)) this._history.delete(id)
     }
+    for (const id of this._historyRebases.keys()) {
+      if (!ids.includes(id)) this._historyRebases.delete(id)
+    }
     for (const id of this._archivedHistory.keys()) {
       if (!ids.includes(id)) {
         this._archivedHistory.delete(id)
@@ -1699,7 +1698,7 @@ export class LargeFileViewport {
     }
     if (reflow !== undefined || outline.failed) {
       this._outline = { ...outline, updating: reflow !== undefined || outline.updating, failed: undefined }
-      this.port.outline(this._outline)
+      this.port.outline(this._outline, this._outline.fileId)
     }
   }
 
@@ -1746,7 +1745,7 @@ export class LargeFileViewport {
     this._patches = saved.patches
     this._outlineDirtyPage = saved.dirtyPage
     this._outlineDirtyThrough = saved.dirtyThrough
-    this.port.outline(saved.status)
+    this.port.outline(saved.status, saved.status.fileId)
   }
 
   invalidateTabOutlines(fileId?: string): void {
@@ -1758,7 +1757,7 @@ export class LargeFileViewport {
     }
   }
 
-  private _resetOutline(): void {
+  private _resetOutline(handoff = false): void {
     this._pauseOutline()
     this._outlineReader?.close()
     this._outlineReader = undefined
@@ -1767,8 +1766,10 @@ export class LargeFileViewport {
     this._outlineAnchor = undefined
     this._outline = undefined
     this._outlinePatches = undefined
-    this.port.outline()
-    this.port.activeHeading(null)
+    if (!handoff && this._file) {
+      this.port.outline(undefined, this._file.id)
+      this.port.activeHeading(null, this._file.id)
+    }
   }
 
   refreshOutline(): void {
@@ -1793,7 +1794,7 @@ export class LargeFileViewport {
     this._pauseOutline()
     if (!outline.updating || outline.liveTitles || liveTitles.size) {
       this._outline = { ...outline, updating: true, failed: undefined, liveTitles: liveTitles.size ? liveTitles : undefined }
-      this.port.outline(this._outline)
+      this.port.outline(this._outline, this._outline.fileId)
     }
     this._scheduleOutline()
   }
@@ -1882,7 +1883,7 @@ export class LargeFileViewport {
     this._outlineScan = controller
     if (!this._outline) {
       this._outline = status
-      this.port.outline(status)
+      this.port.outline(status, status.fileId)
     }
     const { cjkEmphasis, superSubScript, highlightSyntax, inlineDiff } = editor.options
     const options = { ...getMarkdownToStateOptions(editor.options), cjkEmphasis, superSubScript, highlightSyntax, inlineDiff }
@@ -1914,7 +1915,7 @@ export class LargeFileViewport {
         const nextPercent = Math.floor(100 * scannedPages / first.count)
         if (updating || rewound || batch.length || nextPercent !== percent) {
           percent = nextPercent
-          this.port.outline(this._outline)
+          this.port.outline(this._outline, this._outline.fileId)
           this.updateOutlineHighlight()
         }
         if (scannedPages === first.count) this._revealPendingAnchor()
@@ -1922,7 +1923,7 @@ export class LargeFileViewport {
       if (signal.aborted || !this._outline) return
       console.error('Could not load the document outline', error)
       this._outline = { ...this._outline, updating: undefined, failed: true }
-      this.port.outline(this._outline)
+      this.port.outline(this._outline, this._outline.fileId)
       this._revealPendingAnchor()
     }).finally(() => {
       if (this._outlineScan === controller) this._outlineScan = undefined
@@ -1936,7 +1937,7 @@ export class LargeFileViewport {
     const position = this._source ? this._sourceAnchor : container && this._visibleAnchor(container, viewportY)
     if (!position || position.page >= Math.min(outline.scannedPages, this._outlineDirtyPage ?? Infinity)) return
     const index = this._headingIndex(outline.items, position)
-    this.port.activeHeading(outline.items[index]?.slug ?? null)
+    this.port.activeHeading(outline.items[index]?.slug ?? null, outline.fileId)
   }
 
   private _headingIndex(items: BufferedOutlineHeading[], position: BufferedTextPosition): number {
@@ -1976,7 +1977,7 @@ export class LargeFileViewport {
     const heading = this._outline?.items.find(item => item.anchor === anchor)
     if (heading && heading.position.page < (this._outlineDirtyPage ?? Infinity))
       void this.revealOutlineHeading(heading.slug)
-    else this.port.customAnchor(anchor)
+    else if (this._file) this.port.customAnchor(anchor, this._file.id)
   }
 
   async revealOutlineHeading(slug: string): Promise<void> {
@@ -1996,7 +1997,7 @@ export class LargeFileViewport {
     const loaded = await this.goTo(target.page, 'anchor', false, 0, target, false, {
       isCurrent: () => this._patches === patches && this._outline?.fileId === outline.fileId
     })
-    if (loaded) this.port.activeHeading(slug)
+    if (loaded) this.port.activeHeading(slug, outline.fileId)
   }
 
   beginOutlineMove(send: BeginOutlineMove): void {
@@ -3817,7 +3818,7 @@ export class LargeFileViewport {
   dismissRange(collapseSelection = false): void {
     if (!this.hasBufferedSelection) return
     const sourceCaret = collapseSelection && this._source ? this._visibleRange()?.end : undefined
-    if (this._scrollSelection) this.port.clearSelectionCount()
+    if (this._scrollSelection && this._file) this.port.clearSelectionCount(this._file.id)
     this._releaseRange()
     if (this._file) this.port.bufferedSelectionChanged?.(this._file.id, '')
     if (!collapseSelection) return

@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   launchElectron,
-  sendIpcToRenderer
+  sendIpcToRenderer,
+  showOutline
 } from './helpers'
 
 const MOD = process.platform === 'darwin' ? 'Meta' : 'Control'
@@ -103,6 +104,115 @@ async function dragPointer(
 }
 
 test.describe('Multi-pane simultaneous WYSIWYG editing', () => {
+  test('keeps paged search, outline, scroll and saved undo with the document across a reverse move', async() => {
+    test.setTimeout(60000)
+    const tempDir = mkdtempSync(join(tmpdir(), 'autumnmark-split-pages-'))
+    const large = join(tempDir, 'pages.md')
+    const small = join(tempDir, 'notes.md')
+    writeFileSync(large, '# Needle start\n\n' + 'Filler for distant pages.\n\n'.repeat(40000) + '# Needle end\n\nTail text\n')
+    writeFileSync(small, '# Notes\n\nOther pane\n')
+    const { app, page } = await launchElectron([small, large], {
+      preferences: { autoSave: false, language: 'en' },
+      windowLayout: { showTabBar: true, showSideBar: true }
+    })
+    try {
+      await waitForTabCount(page, 2)
+      const initial = await getPaneSnapshot(page)
+      const tab = initial.tabs.find(item => item.filename === 'pages.md')
+      if (!tab) throw new Error('Missing paged document')
+      const root = initial.activePaneId
+      await callEditorStore(page, 'SPLIT_PANE_WITH_TAB', { tabId: tab.id, targetPaneId: root, side: 'right' })
+      await waitForPaneCount(page, 2)
+      const right = page.locator('.editor-pane-slot').filter({ has: page.locator('[data-document-id="' + tab.id + '"]') })
+      const left = page.locator('.editor-pane-slot[data-pane-id="' + root + '"]')
+      const heading = right.locator('.editor-component[data-large-file] h1')
+      await expect(heading).toContainText('Needle start')
+      await expect(right.locator('.large-file-scrollbar')).toHaveCount(1)
+      await expect(page.locator('#code-block-theme-menu')).toHaveCount(1)
+      await showOutline(app, page)
+      const labels = page.locator('#sidebar-panel-outline .el-tree-node__label')
+      await expect(labels).toHaveText(['Needle start', 'Needle end'])
+      await sendIpcToRenderer(app, 'mt::editor-edit-action', 'find')
+      const query = right.locator('.search-bar input').first()
+      await query.fill('Needle')
+      await expect(right.locator('.search-result')).toHaveText('1 / 2')
+      await query.press('Enter')
+      await expect(heading).toContainText('Needle end')
+      await expect.poll(() => left.evaluate(async pane => {
+        const sizes = new Set<string>()
+        for (let i = 0; i < 6; i++) {
+          await new Promise(resolve => requestAnimationFrame(resolve))
+          const { width, height } = pane.getBoundingClientRect()
+          sizes.add(width + 'x' + height)
+        }
+        return sizes.size
+      })).toBe(1)
+      await left.locator('.mu-editor p').first().click()
+      await expect(right.locator('.search-bar')).toBeHidden()
+      await expect(right.locator('.mu-highlight')).toHaveCount(0)
+      await expect(labels).toHaveText(['Notes'])
+      await expect(left).toHaveClass(/\bactive\b/)
+      await right.locator('.mu-editor p').filter({ hasText: 'Tail text' }).click()
+      await expect(labels).toHaveText(['Needle start', 'Needle end'])
+      await page.keyboard.press('End')
+      await page.keyboard.insertText(' saved-edit')
+      await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+      await expect.poll(() => readFileSync(large, 'utf8').endsWith('Tail text saved-edit\n')).toBe(true)
+      await expect.poll(async() => (await getPaneSnapshot(page)).tabs.find(item => item.id === tab.id)?.isSaved).toBe(true)
+      await callEditorStore(page, 'MOVE_TAB_TO_PANE', { tabId: tab.id, targetPaneId: root })
+      await waitForPaneCount(page, 1)
+      await expect(left.locator('.mu-editor h1')).toContainText('Needle end')
+      await expect(labels).toHaveText(['Needle start', 'Needle end'])
+      await expect(left.locator('.mu-editor')).toContainText('Tail text saved-edit')
+      await sendIpcToRenderer(app, 'mt::editor-edit-action', 'undo')
+      await expect(left.locator('.mu-editor')).not.toContainText('saved-edit')
+      await expect(left.locator('.mu-editor')).toContainText('Tail text')
+      await callEditorStore(page, 'SPLIT_PANE_WITH_TAB', { tabId: tab.id, targetPaneId: root, side: 'right' })
+      await waitForPaneCount(page, 2)
+      await expect(heading).toContainText('Needle end')
+      await callEditorStore(page, 'MERGE_ALL_PANES')
+      await waitForPaneCount(page, 1)
+      await expect(labels).toHaveText(['Needle start', 'Needle end'])
+      await expect(heading).toContainText('Needle end')
+    } finally {
+      await app.close()
+      rmSync(tempDir, { recursive: true, force: true })
+    }
+  })
+
+  test('tracks format menu availability by pane and applies a theme to both source editors', async() => {
+    const tempDir = mkdtempSync(join(tmpdir(), 'autumnmark-split-modes-'))
+    const note = join(tempDir, 'note.md')
+    const code = join(tempDir, 'config.json')
+    writeFileSync(note, 'Plain text\n')
+    writeFileSync(code, '{}\n')
+    const { app, page } = await launchElectron([note, code], {
+      preferences: { language: 'en', followSystemTheme: false },
+      windowLayout: { showTabBar: true }
+    })
+    try {
+      await waitForTabCount(page, 2)
+      const initial = await getPaneSnapshot(page)
+      const tab = initial.tabs.find(item => item.filename === 'config.json')
+      if (!tab) throw new Error('Missing code document')
+      await callEditorStore(page, 'SPLIT_PANE_WITH_TAB', { tabId: tab.id, side: 'right' })
+      await waitForPaneCount(page, 2)
+      const enabled = () => app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('strongMenuItem')?.enabled)
+      await expect.poll(enabled).toBe(false)
+      await page.locator('.editor-pane-slot.inactive .mu-editor p').first().click()
+      await expect.poll(enabled).toBe(true)
+      await page.locator('.editor-pane-slot.inactive .CodeMirror').click()
+      await expect.poll(enabled).toBe(false)
+      await sendIpcToRenderer(app, 'mt::user-preference', { editorLayout: 'split' })
+      await expect(page.locator('.source-code .CodeMirror')).toHaveCount(2)
+      await sendIpcToRenderer(app, 'mt::user-preference', { theme: 'one-dark' })
+      await expect(page.locator('.source-code .CodeMirror.cm-s-one-dark')).toHaveCount(2)
+    } finally {
+      await app.close()
+      rmSync(tempDir, { recursive: true, force: true })
+    }
+  })
+
   test('edits two ordinary markdown files simultaneously across split panes, preserves undo across move, and saves to disk', async() => {
     const tempDir = mkdtempSync(join(tmpdir(), 'autumnmark-split-edit-'))
     const dirA = join(tempDir, 'alpha')

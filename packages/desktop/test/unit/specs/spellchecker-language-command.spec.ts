@@ -1,11 +1,15 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest'
 
+vi.mock('electron-log/renderer', () => ({ default: { error: vi.fn() } }))
+
 // The notification service renders through Element Plus; stub it so we can
 // observe `notify` without touching the DOM.
 vi.mock('@/services/notification', () => ({
   default: { notify: vi.fn(), name: 'notify' }
 }))
 
+import { nextTick, reactive } from 'vue'
+import { registerWindowSpellchecker } from '@/spellchecker/windowSpellchecker'
 import SpellcheckerLanguageCommand from '@/commands/spellcheckerLanguage'
 import { SpellChecker } from '@/spellchecker'
 import bus from '@/bus'
@@ -15,6 +19,32 @@ import notice from '@/services/notification'
 // (`lang` and `isEnabled` only).
 const makeChecker = (lang: string, isEnabled: boolean): SpellChecker =>
   ({ lang, isEnabled }) as unknown as SpellChecker
+
+const preferences = reactive({ spellcheckerEnabled: true, spellcheckerLanguage: 'en-US' })
+vi.mock('@/store/preferences', () => ({ usePreferencesStore: () => preferences }))
+
+it('registers one window command without a root pane and tracks language changes', async() => {
+  const register = vi.fn()
+  bus.on('cmd::register-command', register)
+  const switchLanguage = vi.spyOn(SpellChecker.prototype, 'switchLanguage').mockResolvedValue(true)
+  const stop = registerWindowSpellchecker()
+  try {
+    expect(register).toHaveBeenCalledOnce()
+    const command = register.mock.calls[0]?.[0] as SpellcheckerLanguageCommand
+    preferences.spellcheckerLanguage = 'de-DE'
+    await nextTick()
+    expect(command.spellchecker.lang).toBe('de-DE')
+    bus.emit('switch-spellchecker-language', 'fr-FR')
+    expect(switchLanguage).toHaveBeenCalledExactlyOnceWith('fr-FR')
+    stop()
+    bus.emit('switch-spellchecker-language', 'en-US')
+    expect(switchLanguage).toHaveBeenCalledOnce()
+  } finally {
+    stop()
+    switchLanguage.mockRestore()
+    bus.off('cmd::register-command', register)
+  }
+})
 
 describe('SpellcheckerLanguageCommand', () => {
   let emitSpy: Mock

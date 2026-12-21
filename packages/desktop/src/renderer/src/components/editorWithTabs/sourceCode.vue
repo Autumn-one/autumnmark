@@ -1127,7 +1127,7 @@ function refreshOutline(cm: CodeMirror.Editor, immediate = false) {
     headingMarkdown = undefined
     outlinePartial = undefined
     pendingOutline = undefined
-    if (partial) editorStore.UPDATE_BUFFERED_LOCAL_TOC([])
+    if (partial) editorStore.UPDATE_BUFFERED_LOCAL_TOC([], id ?? undefined)
     else editorStore.UPDATE_TOC([], tabId.value ?? undefined)
   }
   if (codeFile.value) return
@@ -1146,7 +1146,7 @@ function refreshOutline(cm: CodeMirror.Editor, immediate = false) {
       lvl, content, contentHtml, githubSlug, anchor, slug: sourceHeadingSlug(anchor)
     }))
     if (partial) {
-      editorStore.UPDATE_BUFFERED_LOCAL_TOC(headings)
+      editorStore.UPDATE_BUFFERED_LOCAL_TOC(headings, id ?? undefined)
       return
     }
     editorStore.SYNC_TOC(headings, false, tabId.value ?? undefined)

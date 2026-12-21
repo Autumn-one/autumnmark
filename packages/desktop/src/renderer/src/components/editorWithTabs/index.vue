@@ -102,6 +102,7 @@
         <split-preview
           v-if="showSplitPreview && paneFile"
           ref="splitPreviewView"
+          :pane-id="paneId"
           :document-id="paneFile.id"
           :pathname="paneFile.pathname"
           :markdown="largeFile ? (activeSourceWindow ? largeFileMarkdown : '') : paneMarkdown"
@@ -301,7 +302,7 @@
       </div>
     </div>
     <code-block-theme-menu
-      v-if="paneFile && !currentDrawing && (!paneSourceCode || showSplitPreview)"
+      v-if="isActivePane && paneFile && !currentDrawing && (!paneSourceCode || showSplitPreview)"
       :key="paneFile.id"
     />
     <heading-link-picker v-if="headingLink" :request="headingLink" @close="headingLink = null" />

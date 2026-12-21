@@ -175,17 +175,18 @@ let viewportResizeObserver: ResizeObserver | null = null
 const paneRefs = shallowReactive(new Map<string, PaneInstance>())
 const slotCleanups = new Map<string, () => void>()
 
-const updateViewportSize = (): void => {
+const updateViewportSize = (rect?: DOMRectReadOnly): void => {
   const el = viewportEl.value
   if (!el) return
-  viewportWidth.value = el.clientWidth
-  viewportHeight.value = el.clientHeight
+  // Rounded client sizes can toggle scrollbars on alternate frames at fractional zoom.
+  viewportWidth.value = rect?.width ?? el.clientWidth
+  viewportHeight.value = rect?.height ?? el.clientHeight
 }
 
 onMounted(() => {
   updateViewportSize()
   if (viewportEl.value && typeof ResizeObserver !== 'undefined') {
-    viewportResizeObserver = new ResizeObserver(updateViewportSize)
+    viewportResizeObserver = new ResizeObserver(([entry]) => updateViewportSize(entry?.contentRect))
     viewportResizeObserver.observe(viewportEl.value)
   }
 })
@@ -226,8 +227,8 @@ const rectByPaneId = computed(() => {
 const stageStyle = computed(() =>
   isMultiPane.value
     ? {
-        width: `${pixelLayout.value.stageWidth}px`,
-        height: `${pixelLayout.value.stageHeight}px`
+        width: pixelLayout.value.stageWidth > viewportWidth.value ? `${pixelLayout.value.stageWidth}px` : '100%',
+        height: pixelLayout.value.stageHeight > viewportHeight.value ? `${pixelLayout.value.stageHeight}px` : '100%'
       }
     : undefined
 )
@@ -577,6 +578,7 @@ defineExpose({
 
 .pane-stage {
   position: relative;
+  overflow: hidden;
   width: 100%;
   height: 100%;
 }

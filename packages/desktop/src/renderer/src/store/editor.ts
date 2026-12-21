@@ -815,7 +815,8 @@ export const useEditorStore = defineStore('editor', {
     },
 
     REVEAL_CUSTOM_ANCHOR(anchorSlug: string): void {
-      const anchorElement = document.getElementById(anchorSlug)
+      const pane = document.querySelector('.editor-pane-slot.active')
+      const anchorElement = pane?.querySelector(`#${CSS.escape(anchorSlug)}`)
       if (anchorElement) {
         bus.emit('scroll-to-anchor-element', anchorElement)
       }
@@ -2118,7 +2119,7 @@ export const useEditorStore = defineStore('editor', {
           })
         }
       }
-      if (!outline || outline.fileId === this.currentFile?.id) {
+      if (targetId === this.currentFile?.id) {
         this.bufferedOutline = rawOutline
       }
     },

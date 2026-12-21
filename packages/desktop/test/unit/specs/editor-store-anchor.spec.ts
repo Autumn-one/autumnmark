@@ -58,13 +58,11 @@ describe('useEditorStore FORMAT_LINK_CLICK (anchor links)', () => {
 
     const emitSpy = vi.spyOn(bus, 'emit')
     const sendSpy = vi.spyOn(window.electron.ipcRenderer, 'send')
-    const getByIdSpy = vi.spyOn(document, 'getElementById').mockReturnValue(null)
 
     store.FORMAT_LINK_CLICK({ data: { href: '#nope' }, dirname: '' })
 
     expect(emitSpy).not.toHaveBeenCalled()
     expect(sendSpy).not.toHaveBeenCalled()
-    getByIdSpy.mockRestore()
   })
 
   // marktext #3609: `[text](#id)` where `#id` is a custom `<a id="id">` (not a
@@ -73,17 +71,39 @@ describe('useEditorStore FORMAT_LINK_CLICK (anchor links)', () => {
     const store = useEditorStore()
     store.listToc = [{ githubSlug: 'installation', slug: 'uid-1', lvl: 2 }]
 
-    const fakeEl = document.createElement('a')
-    const getByIdSpy = vi.spyOn(document, 'getElementById').mockReturnValue(fakeEl)
+    const workspace = document.body.appendChild(document.createElement('div'))
+    workspace.innerHTML = '<div class="editor-pane-slot"><a id="a:b">inactive</a></div>' +
+      '<div class="editor-pane-slot active"><a id="a:b"></a></div>'
     const emitSpy = vi.spyOn(bus, 'emit')
-    const sendSpy = vi.spyOn(window.electron.ipcRenderer, 'send')
+    try {
+      store.FORMAT_LINK_CLICK({ data: { href: '#a:b' }, dirname: '' })
+      const activeAnchor = workspace.querySelector('.active a')
+      expect(emitSpy).toHaveBeenCalledWith('scroll-to-anchor-element', activeAnchor)
+      activeAnchor?.remove()
+      emitSpy.mockClear()
+      store.REVEAL_CUSTOM_ANCHOR('a:b')
+      expect(emitSpy).not.toHaveBeenCalled()
+    } finally {
+      workspace.remove()
+    }
+  })
 
-    store.FORMAT_LINK_CLICK({ data: { href: '#jump' }, dirname: '' })
-
-    expect(getByIdSpy).toHaveBeenCalledWith('jump')
-    expect(emitSpy).toHaveBeenCalledWith('scroll-to-anchor-element', fakeEl)
-    expect(sendSpy).not.toHaveBeenCalled()
-    getByIdSpy.mockRestore()
+  it('clears the departing document outline without resetting the focused pane', () => {
+    const store = useEditorStore()
+    store.currentFile = { id: 'current' } as typeof store.currentFile
+    const outline = { fileId: 'current', items: [], scannedPages: 2, pageCount: 2 }
+    store.SET_BUFFERED_OUTLINE(outline)
+    store.SET_ACTIVE_HEADING('here', 'current')
+    store.SET_BUFFERED_OUTLINE({ ...outline, fileId: 'old' })
+    store.SET_BUFFERED_OUTLINE(undefined, 'old')
+    store.SET_ACTIVE_HEADING(null, 'old')
+    expect(store.bufferedOutline).toBe(outline)
+    expect(store.activeHeadingSlug).toBe('here')
+    store.restoreTocForDocument('old')
+    expect(store.bufferedOutline).toBeUndefined()
+    store.restoreTocForDocument('current')
+    expect(store.bufferedOutline).toBe(outline)
+    expect(store.activeHeadingSlug).toBe('here')
   })
 
   it('matches a percent-encoded anchor against the decoded github-slug (#5292)', () => {
