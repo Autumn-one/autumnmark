@@ -1,3 +1,7 @@
+## AutumnMark 0.31.1
+
+- In multi-pane editing, the collapsed formatting toolbar now leaves a small floating button above the panes. Hover over the button or focus it with the keyboard to highlight it.
+
 ## AutumnMark 0.31.0
 
 - Edit multiple Markdown documents side by side or stacked in one window. Use the split menu in the tab bar or **View → Split Editor** to open a pane to the right or below. With one tab in the current pane, splitting opens a new untitled document.
