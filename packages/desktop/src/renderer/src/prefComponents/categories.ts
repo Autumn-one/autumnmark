@@ -1,6 +1,5 @@
-import { isWindows } from '@/util'
 import {
-  Setting, Brush, MagicStick, Edit, FolderOpened, Document, Picture, VideoCamera, Operation, Cpu, Monitor, ChatLineSquare
+  Setting, Brush, MagicStick, Edit, FolderOpened, Document, Picture, Operation, Cpu, ChatLineSquare
 } from '@element-plus/icons-vue'
 
 export const preferenceCategories = [
@@ -11,22 +10,19 @@ export const preferenceCategories = [
   { id: 'files', icon: FolderOpened },
   { id: 'markdown', icon: Document },
   { id: 'images', icon: Picture },
-  { id: 'video', icon: VideoCamera },
   { id: 'keybindings', icon: Operation },
   { id: 'ai', icon: Cpu },
-  { id: 'translation', icon: ChatLineSquare },
-  ...(isWindows ? [{ id: 'integration', icon: Monitor } as const] : [])
+  { id: 'translation', icon: ChatLineSquare }
 ] as const
 export type PreferenceCategoryId = (typeof preferenceCategories)[number]['id']
 
 export const generalGroups: Partial<Record<PreferenceCategoryId, readonly string[]>> = {
-  general: ['language', 'updates', 'versions', 'opening', 'windowOpening', 'navigation'],
+  general: ['language', 'updates', 'recovery', 'opening', 'navigation', 'outline'],
   appearance: ['windowAppearance'],
-  files: ['save', 'recovery'],
-  images: ['pandoc']
+  files: ['save', 'versions', 'pandoc']
 }
 export const editorGroups: Partial<Record<PreferenceCategoryId, readonly string[]>> = {
   appearance: ['typography'],
-  editor: ['layout', 'writing', 'code'],
+  editor: ['layout', 'code', 'display', 'writing', 'hints'],
   files: ['files']
 }

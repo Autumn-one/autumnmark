@@ -20,7 +20,13 @@
       </template>
     </compound>
     <update-settings v-if="show('updates')" />
-    <version-settings v-if="show('versions')" />
+    <recovery-settings
+      v-if="show('recovery')"
+      :value="preferenceStore"
+      :update="updateRecoveryPreferences"
+      :choose-directory="chooseRecoveryDirectory"
+      @persisted="acceptRecoveryPreferences"
+    />
     <compound v-if="show('opening')">
       <template #head>
         <h6 class="title">
@@ -38,6 +44,26 @@
             { label: t('readingMode.title'), value: 'read' }
           ]"
           :on-change="(value) => onSelectChange('defaultOpenMode', value)"
+        />
+        <bool
+          id="setting-openFilesInNewWindow"
+          :description="preferenceLabel('openFilesInNewWindow')"
+          :notes="preferenceNotes('openFilesInNewWindow')"
+          :bool="openFilesInNewWindow"
+          :on-change="(value) => onSelectChange('openFilesInNewWindow', value)"
+        />
+        <bool
+          id="setting-openFolderInNewWindow"
+          :description="preferenceLabel('openFolderInNewWindow')"
+          :notes="preferenceNotes('openFolderInNewWindow')"
+          :bool="openFolderInNewWindow"
+          :on-change="(value) => onSelectChange('openFolderInNewWindow', value)"
+        />
+        <bool
+          id="setting-openFilesInPreviewMode"
+          :description="preferenceLabel('openFilesInPreviewMode')"
+          :bool="openFilesInPreviewMode"
+          :on-change="(value) => onSelectChange('openFilesInPreviewMode', value)"
         />
       </template>
     </compound>
@@ -66,8 +92,9 @@
         />
       </template>
     </compound>
+    <version-settings v-if="show('versions')" />
 
-    <compound v-if="show('windowAppearance') || show('windowOpening')">
+    <compound v-if="show('windowAppearance')">
       <template #head>
         <h6 class="title">
           {{ t('preferences.general.window.title') }}
@@ -75,7 +102,7 @@
       </template>
       <template #children>
         <cur-select
-          v-if="!isMac && show('windowAppearance')"
+          v-if="!isMac"
           id="setting-titleBarStyle"
           :description="preferenceLabel('titleBarStyle')"
           :notes="preferenceNotes('titleBarStyle')"
@@ -84,30 +111,12 @@
           :on-change="(value) => onSelectChange('titleBarStyle', value)"
         />
         <bool
-          v-if="show('windowAppearance')"
           id="setting-hideScrollbar"
           :description="preferenceLabel('hideScrollbar')"
           :bool="hideScrollbar"
           :on-change="(value) => onSelectChange('hideScrollbar', value)"
         />
-        <bool
-          v-if="show('windowOpening')"
-          id="setting-openFilesInNewWindow"
-          :description="preferenceLabel('openFilesInNewWindow')"
-          :notes="preferenceNotes('openFilesInNewWindow')"
-          :bool="openFilesInNewWindow"
-          :on-change="(value) => onSelectChange('openFilesInNewWindow', value)"
-        />
-        <bool
-          v-if="show('windowOpening')"
-          id="setting-openFolderInNewWindow"
-          :description="preferenceLabel('openFolderInNewWindow')"
-          :notes="preferenceNotes('openFolderInNewWindow')"
-          :bool="openFolderInNewWindow"
-          :on-change="(value) => onSelectChange('openFolderInNewWindow', value)"
-        />
         <cur-select
-          v-if="show('windowAppearance')"
           id="setting-zoom"
           :description="preferenceLabel('zoom')"
           :value="zoom"
@@ -125,12 +134,6 @@
       </template>
       <template #children>
         <bool
-          id="setting-wordWrapInToc"
-          :description="preferenceLabel('wordWrapInToc')"
-          :bool="wordWrapInToc"
-          :on-change="(value) => onSelectChange('wordWrapInToc', value)"
-        />
-        <bool
           id="setting-openedFilesInSidebar"
           :description="preferenceLabel('openedFilesInSidebar')"
           :bool="openedFilesInSidebar"
@@ -141,12 +144,6 @@
           :description="preferenceLabel('autoRevealInSidebar')"
           :bool="autoRevealInSidebar"
           :on-change="(value) => onSelectChange('autoRevealInSidebar', value)"
-        />
-        <bool
-          id="setting-openFilesInPreviewMode"
-          :description="preferenceLabel('openFilesInPreviewMode')"
-          :bool="openFilesInPreviewMode"
-          :on-change="(value) => onSelectChange('openFilesInPreviewMode', value)"
         />
 
         <exclude-patterns
@@ -173,13 +170,22 @@
       </template>
     </compound>
 
-    <recovery-settings
-      v-if="show('recovery')"
-      :value="preferenceStore"
-      :update="updateRecoveryPreferences"
-      :choose-directory="chooseRecoveryDirectory"
-      @persisted="acceptRecoveryPreferences"
-    />
+    <compound v-if="show('outline')">
+      <template #head>
+        <h6 class="title">
+          {{ t('preferences.general.outline') }}
+        </h6>
+      </template>
+      <template #children>
+        <bool
+          id="setting-wordWrapInToc"
+          :description="preferenceLabel('wordWrapInToc')"
+          :bool="wordWrapInToc"
+          :on-change="(value) => onSelectChange('wordWrapInToc', value)"
+        />
+      </template>
+    </compound>
+
     <!-- Keep status readable independently of the disabled conversion switch. -->
     <compound v-if="show('pandoc')">
       <template #head>

@@ -34,26 +34,28 @@
     <p v-if="service !== 'ai'">
       {{ t(service === 'memory' ? 'translation.privacy' : 'translation.download') }}
     </p>
-    <label id="setting-translationModel">
-      {{ t('translation.model') }}
-      <select v-model="model">
-        <option value="">{{ t('translation.first') }}</option>
-        <option
-          v-for="item in models"
-          :key="item.id"
-          :value="item.id"
-        >{{ item.displayName || item.model }}</option>
-      </select>
-    </label>
-    <router-link to="/preference/ai">{{ t('translation.settings') }} · Ollama / OpenAI</router-link>
-    <label id="setting-translationPrompt">
-      {{ t('translation.prompt') }}
-      <textarea
-        v-model="prompt"
-        :maxlength="promptLimit"
-        rows="3"
-      />
-    </label>
+    <template v-if="service === 'ai'">
+      <label id="setting-translationModel">
+        {{ t('translation.model') }}
+        <select v-model="model">
+          <option value="">{{ t('translation.first') }}</option>
+          <option
+            v-for="item in models"
+            :key="item.id"
+            :value="item.id"
+          >{{ item.displayName || item.model }}</option>
+        </select>
+      </label>
+      <router-link to="/preference/ai">{{ t('translation.settings') }} · Ollama / OpenAI</router-link>
+      <label id="setting-translationPrompt">
+        {{ t('translation.prompt') }}
+        <textarea
+          v-model="prompt"
+          :maxlength="promptLimit"
+          rows="3"
+        />
+      </label>
+    </template>
     <router-link to="/preference/keybindings">{{ t('preferences.categories.keybindings') }} · {{ t('translation.title') }} {{ shortcut }}</router-link>
   </section>
 </template>

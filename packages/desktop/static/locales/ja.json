@@ -799,7 +799,7 @@
       "editor": "編集",
       "files": "ファイルと保存",
       "markdown": "Markdown",
-      "images": "画像とエクスポート",
+      "images": "画像と動画",
       "keybindings": "キーボードショートカット"
     },
     "general": {
@@ -810,7 +810,7 @@
         "delayDescription": "自動保存の遅延"
       },
       "window": {
-        "title": "ウィンドウ",
+        "title": "ウィンドウの外観",
         "titleBarStyle": {
           "title": "タイトルバースタイル",
           "custom": "カスタム",
@@ -844,14 +844,14 @@
         "failure": "設定を保存できませんでした。以前の設定を引き続き使用します。"
       },
       "pandoc": {
-        "title": "Pandoc 変換",
+        "title": "形式変換",
         "description": "Pandoc 形式変換を有効化",
         "detailedDescription": "メニューに形式変換コマンドを表示します。Pandoc のインストールが必要です。",
         "found": "検出: {path}",
         "notFound": "見つかりません"
       },
       "sidebar": {
-        "title": "サイドバーと目次",
+        "title": "サイドバーとファイルツリー",
         "wrapTextInToc": "目次でテキストを折り返し",
         "tocPosition": "目次の位置",
         "tocLeft": "左側",
@@ -897,7 +897,8 @@
         "italian": "Italiano",
         "label": "表示言語"
       },
-      "openingMode": "開くモード"
+      "openingMode": "ファイルとウィンドウの開き方",
+      "outline": "アウトライン"
     },
     "editor": {
       "title": "エディタ",
@@ -966,7 +967,9 @@
         "resizePanes": "分割ペインの幅を調整",
         "sourceLeft": "左にソース、右にプレビュー",
         "sourceRight": "左にプレビュー、右にソース",
-        "preview": "Markdown プレビュー"
+        "preview": "Markdown プレビュー",
+        "group": "レイアウトとツールバー",
+        "splitHint": "この設定を変更するには分割表示に切り替えてください。"
       },
       "textEditor": {
         "title": "テキストエディタ",
@@ -984,7 +987,7 @@
         "fontSize": "コードブロックのフォントサイズ",
         "theme": "コードブロックのテーマ",
         "followAppTheme": "アプリのテーマに合わせる",
-        "showLineNumbers": "行番号を表示",
+        "showLineNumbers": "コードブロックに行番号を表示",
         "removeEmptyLines": "空行を削除"
       },
       "writingBehavior": {
@@ -1007,7 +1010,7 @@
         }
       },
       "fileRepresentation": {
-        "title": "ファイルの表示形式",
+        "title": "文字コードと改行",
         "tabWidth": "Tab キーの入力",
         "tabInputNotes": "Choose spaces or a real tab character. Existing tabs use four-column tab stops. In lists and tables, Tab adjusts nesting or moves between cells.",
         "lineSeparator": "ファイルの既定の改行コード",
@@ -1027,7 +1030,7 @@
         }
       },
       "misc": {
-        "title": "その他",
+        "title": "ヒントとポップアップ",
         "textDirection": {
           "title": "テキスト方向",
           "ltr": "左から右",
@@ -1044,7 +1047,8 @@
         "compactCodeMaxLines": "コードブロックの最大表示行数",
         "wrapCodeBlocks": "コードブロックを折り返し",
         "sourceCodeLineNumbers": "ソースコードモードで行番号を表示"
-      }
+      },
+      "display": "コンテンツの表示"
     },
     "image": {
       "title": "画像",
@@ -1178,7 +1182,8 @@
         "orderListDelimiter": "番号付きリスト区切り文字",
         "preferLooseListItem": "ルーズリスト項目を優先",
         "title": "リスト"
-      }
+      },
+      "math": "数式"
     },
     "theme": {
       "title": "テーマ",
@@ -1963,7 +1968,7 @@
     "drawing": "描画ファイルの履歴は記録されません。",
     "unsupported": "一部のみ読み込まれています。保存済みの版の比較やコピーを開くことはできます。現在の内容との比較や復元には全文の読み込みが必要です。",
     "untitled": "ドキュメントを保存すると、バージョンの保持が始まります。",
-    "disabled": "記録がオフです。一般設定で有効にすると、復元前に現在のテキストを保護できます。",
+    "disabled": "記録がオフです。「ファイルと保存」で有効にすると、復元前に現在のテキストを保護できます。",
     "empty": "このドキュメントには保存済みのバージョンがありません。",
     "auto": "自動保存",
     "manual": "手動保存",

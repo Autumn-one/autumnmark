@@ -131,7 +131,6 @@
       </template>
     </el-dialog>
   </section>
-  <system-prompt />
 </template>
 
 <script setup lang="ts">
@@ -139,7 +138,6 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AiModelProfile } from '@shared/aiModel'
 import ModelSettings from './modelSettings.vue'
-import SystemPrompt from './systemPrompt.vue'
 import { modelError } from '../theme/studioErrors'
 
 const { t } = useI18n()

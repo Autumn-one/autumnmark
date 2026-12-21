@@ -4,10 +4,16 @@
       {{ t('preferences.editor.title') }}
     </h4>
     <compound v-if="show('layout')">
+      <template #head>
+        <h6 class="title">
+          {{ t('preferences.editor.layout.group') }}
+        </h6>
+      </template>
       <template #children>
         <cur-select
           id="setting-editorLayout"
           :description="preferenceLabel('editorLayout')"
+          :notes="editorLayout !== 'split' && requiresSplit ? t('preferences.editor.layout.splitHint') : ''"
           :value="editorLayout"
           :options="[
             { label: t('preferences.editor.layout.wysiwyg'), value: 'wysiwyg' },
@@ -83,6 +89,12 @@
             <span>{{ splitPreviewHighlightEdgeColor || t('preferences.editor.layout.highlightEdgeColorTheme') }}</span>
           </div>
         </setting-row>
+        <bool
+          id="setting-sourceCodeLineNumbers"
+          :description="preferenceLabel('sourceCodeLineNumbers')"
+          :bool="sourceCodeLineNumbers"
+          :on-change="(value) => onSelectChange('sourceCodeLineNumbers', value)"
+        />
       </template>
     </compound>
     <compound v-if="show('typography')">
@@ -147,6 +159,9 @@
           :error-message="t('preferences.editor.textEditor.maxWidthInvalid')"
           :on-change="(value) => onSelectChange('editorLineWidth', value)"
         />
+        <router-link to="/preference/editor?setting=codeBlockTheme">
+          {{ t('preferences.categories.editor') }} › {{ t('preferences.editor.codeBlock.title') }}
+        </router-link>
       </template>
     </compound>
 
@@ -182,6 +197,18 @@
           :bool="wrapCodeBlocks"
           :on-change="(value) => onSelectChange('wrapCodeBlocks', value)"
         />
+        <router-link to="/preference/appearance?setting=codeFontFamily">
+          {{ t('preferences.categories.appearance') }} › {{ t('preferences.editor.textEditor.codeFontFamily') }}
+        </router-link>
+      </template>
+    </compound>
+    <compound v-if="show('display')">
+      <template #head>
+        <h6 class="title">
+          {{ t('preferences.editor.display') }}
+        </h6>
+      </template>
+      <template #children>
         <bool
           id="setting-compactMode"
           :description="preferenceLabel('compactMode')"
@@ -328,9 +355,9 @@
       </template>
     </compound>
 
-    <slot name="before-misc" />
+    <slot name="before-hints" />
 
-    <compound v-if="show('writing')">
+    <compound v-if="show('hints')">
       <template #head>
         <h6 class="title">
           {{ t('preferences.editor.misc.title') }}
@@ -349,12 +376,6 @@
           :bool="hideLinkPopup"
           :on-change="(value) => onSelectChange('hideLinkPopup', value)"
         />
-        <bool
-          id="setting-sourceCodeLineNumbers"
-          :description="preferenceLabel('sourceCodeLineNumbers')"
-          :bool="sourceCodeLineNumbers"
-          :on-change="(value) => onSelectChange('sourceCodeLineNumbers', value)"
-        />
       </template>
     </compound>
   </div>
@@ -366,7 +387,7 @@ import elementLocale from 'element-plus/es/locale/lang/en'
 import 'element-plus/es/components/color-picker/style/css'
 import { computed, onMounted } from 'vue'
 import COMMANDS from 'common/commands/constants'
-import { preferenceLabel, preferenceNotes } from '@/prefComponents/registry'
+import { preferenceDefinitions, preferenceLabel, preferenceNotes } from '@/prefComponents/registry'
 import { useKeybindingsStore } from '@/store/keybindings'
 import { isMac } from '@/util'
 import { acceleratorToLabel } from '@/util/accelerator'
@@ -377,6 +398,7 @@ import { useI18n } from 'vue-i18n'
 import ToolbarCustomizer from '@/components/editorWithTabs/toolbarCustomizer.vue'
 import { usePreferencesStore } from '@/store/preferences'
 import type { PreferencesState } from '@/store/preferences'
+import { useRoute } from 'vue-router'
 import Compound from '../common/compound/index.vue'
 import FontTextBox from '../common/fontTextBox/index.vue'
 import Range from '../common/range/index.vue'
@@ -397,6 +419,11 @@ const props = withDefaults(defineProps<{ groups?: readonly string[]; embedded?: 
   groups: () => ['all'],
   embedded: false
 })
+const route = useRoute()
+const requiresSplit = computed(() => {
+  const key = route.query.setting
+  return typeof key === 'string' && preferenceDefinitions[key]?.fallback === 'editorLayout'
+})
 const show = (group: string): boolean => props.groups.includes('all') || props.groups.includes(group)
 
 const { t } = useI18n()
@@ -407,7 +434,7 @@ const selectAllShortcut = computed(() => {
   return acceleratorToLabel(binding?.accelerator ?? '', isMac)
 })
 onMounted(() => {
-  if (show('writing')) void keybindings.ensureLoaded()
+  if (show('hints')) void keybindings.ensureLoaded()
 })
 
 const highlightColorLocale = computed(() => ({

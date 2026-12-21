@@ -799,7 +799,7 @@
       "editor": "Bearbeiten",
       "files": "Dateien und Speichern",
       "markdown": "Markdown",
-      "images": "Bilder und Export",
+      "images": "Bilder und Videos",
       "keybindings": "Tastenkürzel"
     },
     "general": {
@@ -810,7 +810,7 @@
         "delayDescription": "Verzögerung beim automatischen Speichern"
       },
       "window": {
-        "title": "Fenster",
+        "title": "Fensterdarstellung",
         "titleBarStyle": {
           "title": "Titelleistenstil",
           "custom": "Benutzerdefiniert",
@@ -844,14 +844,14 @@
         "failure": "Die Einstellungen konnten nicht gespeichert werden. Die bisherigen Einstellungen bleiben gültig."
       },
       "pandoc": {
-        "title": "Pandoc-Konvertierung",
+        "title": "Formatkonvertierung",
         "description": "Pandoc-Konvertierung aktivieren",
         "detailedDescription": "Zeigt Konvertierungsbefehle im Menü an. Pandoc muss installiert sein.",
         "found": "Gefunden: {path}",
         "notFound": "Nicht gefunden"
       },
       "sidebar": {
-        "title": "Seitenleiste und Inhaltsverzeichnis",
+        "title": "Seitenleiste und Dateibaum",
         "wrapTextInToc": "Text im Inhaltsverzeichnis umbrechen",
         "tocPosition": "Position des Inhaltsverzeichnisses",
         "tocLeft": "Links",
@@ -897,7 +897,8 @@
         "italian": "Italiano",
         "label": "Oberflächensprache"
       },
-      "openingMode": "Öffnungsmodus"
+      "openingMode": "Dateien und Fenster öffnen",
+      "outline": "Gliederung"
     },
     "editor": {
       "title": "Editor",
@@ -966,7 +967,9 @@
         "resizePanes": "Breite der geteilten Bereiche anpassen",
         "sourceLeft": "Quelltext links, Vorschau rechts",
         "sourceRight": "Vorschau links, Quelltext rechts",
-        "preview": "Markdown-Vorschau"
+        "preview": "Markdown-Vorschau",
+        "group": "Layout und Symbolleisten",
+        "splitHint": "Wählen Sie die geteilte Ansicht, um diese Einstellung zu ändern."
       },
       "textEditor": {
         "title": "Texteditor",
@@ -984,7 +987,7 @@
         "fontSize": "Schriftgröße für Codeblöcke",
         "theme": "Design für Codeblöcke",
         "followAppTheme": "App-Design folgen",
-        "showLineNumbers": "Zeilennummern anzeigen",
+        "showLineNumbers": "Zeilennummern in Codeblöcken anzeigen",
         "removeEmptyLines": "Leere Zeilen entfernen"
       },
       "writingBehavior": {
@@ -1007,7 +1010,7 @@
         }
       },
       "fileRepresentation": {
-        "title": "Dateidarstellung",
+        "title": "Kodierung und Zeilenenden",
         "tabWidth": "Eingabe mit der Tabulatortaste",
         "tabInputNotes": "Choose spaces or a real tab character. Existing tabs use four-column tab stops. In lists and tables, Tab adjusts nesting or moves between cells.",
         "lineSeparator": "Standard-Zeilenende für Dateien",
@@ -1027,7 +1030,7 @@
         }
       },
       "misc": {
-        "title": "Verschiedenes",
+        "title": "Hinweise und Pop-ups",
         "textDirection": {
           "title": "Textrichtung",
           "ltr": "Links nach rechts",
@@ -1044,7 +1047,8 @@
         "compactCodeMaxLines": "Maximal sichtbare Codezeilen",
         "wrapCodeBlocks": "Code-Blöcke umbrechen",
         "sourceCodeLineNumbers": "Zeilennummern im Quellcode-Modus anzeigen"
-      }
+      },
+      "display": "Inhaltsanzeige"
     },
     "image": {
       "title": "Bild",
@@ -1178,7 +1182,8 @@
         "orderListDelimiter": "Nummerierte Liste Trennzeichen",
         "preferLooseListItem": "Lockere Listenelemente bevorzugen",
         "title": "Listen"
-      }
+      },
+      "math": "Mathematik"
     },
     "theme": {
       "title": "Design",
@@ -1963,7 +1968,7 @@
     "drawing": "Für Zeichnungen werden keine Versionen gespeichert.",
     "unsupported": "Dokument teilweise geladen. Sie können Versionen vergleichen oder eine Kopie öffnen. Vergleich mit dem aktuellen Text und Wiederherstellung erfordern das vollständige Dokument.",
     "untitled": "Speichern Sie das Dokument, um Versionen zu behalten.",
-    "disabled": "Die Aufzeichnung ist deaktiviert. Aktivieren Sie sie in den Allgemeinen Einstellungen, um den aktuellen Text vor der Wiederherstellung zu schützen.",
+    "disabled": "Die Aufzeichnung ist deaktiviert. Aktivieren Sie sie in „Dateien und Speichern“, um den aktuellen Text vor der Wiederherstellung zu schützen.",
     "empty": "Für dieses Dokument sind noch keine Versionen gespeichert.",
     "auto": "Automatisch gespeichert",
     "manual": "Manuell gespeichert",

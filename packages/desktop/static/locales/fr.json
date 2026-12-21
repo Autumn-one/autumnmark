@@ -799,7 +799,7 @@
       "editor": "Édition",
       "files": "Fichiers et enregistrement",
       "markdown": "Markdown",
-      "images": "Images et exportation",
+      "images": "Images et vidéos",
       "keybindings": "Raccourcis clavier"
     },
     "general": {
@@ -810,7 +810,7 @@
         "delayDescription": "Délai d'enregistrement automatique"
       },
       "window": {
-        "title": "Fenêtre",
+        "title": "Apparence des fenêtres",
         "titleBarStyle": {
           "title": "Style de barre de titre",
           "custom": "Personnalisé",
@@ -844,14 +844,14 @@
         "failure": "Les paramètres n’ont pas pu être enregistrés. Les paramètres précédents restent en vigueur."
       },
       "pandoc": {
-        "title": "Conversion Pandoc",
+        "title": "Conversion de formats",
         "description": "Activer la conversion Pandoc",
         "detailedDescription": "Affiche les commandes de conversion dans le menu. Nécessite l’installation de Pandoc.",
         "found": "Trouvé : {path}",
         "notFound": "Introuvable"
       },
       "sidebar": {
-        "title": "Barre latérale et table des matières",
+        "title": "Barre latérale et arborescence",
         "wrapTextInToc": "Retour à la ligne dans la table des matières",
         "tocPosition": "Position de la table des matières",
         "tocLeft": "À gauche",
@@ -897,7 +897,8 @@
         "italian": "Italiano",
         "label": "Langue de l’interface"
       },
-      "openingMode": "Mode d’ouverture"
+      "openingMode": "Ouverture des fichiers et fenêtres",
+      "outline": "Plan"
     },
     "editor": {
       "title": "Éditeur",
@@ -966,7 +967,9 @@
         "resizePanes": "Redimensionner les volets",
         "sourceLeft": "Source à gauche, aperçu à droite",
         "sourceRight": "Aperçu à gauche, source à droite",
-        "preview": "Aperçu Markdown"
+        "preview": "Aperçu Markdown",
+        "group": "Disposition et barres d’outils",
+        "splitHint": "Choisissez la vue scindée pour modifier ce réglage."
       },
       "textEditor": {
         "title": "Éditeur de texte",
@@ -984,7 +987,7 @@
         "fontSize": "Taille de police des blocs de code",
         "theme": "Thème des blocs de code",
         "followAppTheme": "Suivre le thème de l'application",
-        "showLineNumbers": "Afficher les numéros de ligne",
+        "showLineNumbers": "Afficher les numéros de ligne dans les blocs de code",
         "removeEmptyLines": "Supprimer les lignes vides"
       },
       "writingBehavior": {
@@ -1007,7 +1010,7 @@
         }
       },
       "fileRepresentation": {
-        "title": "Représentation de fichier",
+        "title": "Encodage et fins de ligne",
         "tabWidth": "Saisie avec la touche Tab",
         "tabInputNotes": "Choose spaces or a real tab character. Existing tabs use four-column tab stops. In lists and tables, Tab adjusts nesting or moves between cells.",
         "lineSeparator": "Fin de ligne par défaut des fichiers",
@@ -1027,7 +1030,7 @@
         }
       },
       "misc": {
-        "title": "Divers",
+        "title": "Conseils et fenêtres contextuelles",
         "textDirection": {
           "title": "Direction du texte",
           "ltr": "Gauche à droite",
@@ -1044,7 +1047,8 @@
         "compactCodeMaxLines": "Nombre maximal de lignes de code visibles",
         "wrapCodeBlocks": "Retour à la ligne des blocs de code",
         "sourceCodeLineNumbers": "Afficher les numéros de ligne en mode code source"
-      }
+      },
+      "display": "Affichage du contenu"
     },
     "image": {
       "title": "Image",
@@ -1178,7 +1182,8 @@
         "orderListDelimiter": "Délimiteur de liste ordonnée",
         "preferLooseListItem": "Préférer les éléments de liste lâches",
         "title": "Listes"
-      }
+      },
+      "math": "Formules mathématiques"
     },
     "theme": {
       "title": "Thème",
@@ -1963,7 +1968,7 @@
     "drawing": "Les dessins ne sont pas versionnés.",
     "unsupported": "Document partiellement chargé. Vous pouvez comparer les versions ou ouvrir une copie. Chargez tout le document pour comparer au texte actuel ou restaurer une version.",
     "untitled": "Enregistrez le document pour commencer à conserver des versions.",
-    "disabled": "L’enregistrement est désactivé. Activez-le dans les paramètres Général pour protéger le texte actuel avant la restauration.",
+    "disabled": "L’enregistrement est désactivé. Activez-le dans « Fichiers et enregistrement » pour protéger le texte actuel avant la restauration.",
     "empty": "Aucune version enregistrée pour ce document.",
     "auto": "Enregistrement automatique",
     "manual": "Enregistrement manuel",

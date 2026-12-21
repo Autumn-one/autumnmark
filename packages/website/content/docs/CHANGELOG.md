@@ -2,6 +2,8 @@
 
 - **Translate selected text**. Click the icon or label on the new pill-shaped translation button to open a translucent panel that follows your editor theme. A drag handle and a highlighted pin show how to move the panel and keep it open.
 - **Read and use translations**. Language and model menus are more compact. Word definitions appear in a separate block, Copy shows a check mark when it succeeds, and Replace selection stands out from Insert below. The panel respects your system’s reduced motion setting.
+- **Search for emoji while writing**. Type `/emoji` or `/表情` to open the picker. Search in English or Chinese and choose an emoji to replace the command at the caret. Press Escape to keep the typed command.
+- **Find related preferences together**. Image and video options now share a page. Version history is under Files and Save, and Windows Explorer integration is under General. Translation shows the model and prompt settings only when you choose AI.
 
 ## AutumnMark 0.32.2
 

@@ -799,7 +799,7 @@
       "editor": "Edição",
       "files": "Arquivos e salvamento",
       "markdown": "Markdown",
-      "images": "Imagens e exportação",
+      "images": "Imagens e vídeos",
       "keybindings": "Atalhos de teclado"
     },
     "general": {
@@ -810,7 +810,7 @@
         "delayDescription": "Atraso do salvamento automático"
       },
       "window": {
-        "title": "Janela",
+        "title": "Aparência das janelas",
         "titleBarStyle": {
           "title": "Estilo da Barra de Título",
           "custom": "Personalizado",
@@ -844,14 +844,14 @@
         "failure": "Não foi possível salvar as configurações. As configurações anteriores continuam em uso."
       },
       "pandoc": {
-        "title": "Conversão com Pandoc",
+        "title": "Conversão de formatos",
         "description": "Ativar conversão com Pandoc",
         "detailedDescription": "Mostra comandos de conversão no menu. É necessário instalar o Pandoc.",
         "found": "Encontrado: {path}",
         "notFound": "Não encontrado"
       },
       "sidebar": {
-        "title": "Barra lateral e índice",
+        "title": "Barra lateral e árvore de arquivos",
         "wrapTextInToc": "Quebrar texto no índice",
         "tocPosition": "Posição do índice",
         "tocLeft": "Esquerda",
@@ -897,7 +897,8 @@
         "italian": "Italiano",
         "label": "Idioma da interface"
       },
-      "openingMode": "Modo de abertura"
+      "openingMode": "Abertura de arquivos e janelas",
+      "outline": "Estrutura"
     },
     "editor": {
       "title": "Editor",
@@ -966,7 +967,9 @@
         "resizePanes": "Redimensionar painéis divididos",
         "sourceLeft": "Código à esquerda, pré-visualização à direita",
         "sourceRight": "Pré-visualização à esquerda, código à direita",
-        "preview": "Pré-visualização de Markdown"
+        "preview": "Pré-visualização de Markdown",
+        "group": "Layout e barras de ferramentas",
+        "splitHint": "Escolha a visualização dividida para alterar esta configuração."
       },
       "textEditor": {
         "title": "Editor de Texto",
@@ -984,7 +987,7 @@
         "fontSize": "Tamanho da fonte dos blocos de código",
         "theme": "Tema dos blocos de código",
         "followAppTheme": "Seguir o tema do aplicativo",
-        "showLineNumbers": "Mostrar números de linha",
+        "showLineNumbers": "Mostrar números de linha nos blocos de código",
         "removeEmptyLines": "Remover linhas vazias"
       },
       "writingBehavior": {
@@ -1007,7 +1010,7 @@
         }
       },
       "fileRepresentation": {
-        "title": "Representação de Arquivo",
+        "title": "Codificação e finais de linha",
         "tabWidth": "Entrada da tecla Tab",
         "tabInputNotes": "Choose spaces or a real tab character. Existing tabs use four-column tab stops. In lists and tables, Tab adjusts nesting or moves between cells.",
         "lineSeparator": "Fim de linha padrão dos arquivos",
@@ -1027,7 +1030,7 @@
         }
       },
       "misc": {
-        "title": "Diversos",
+        "title": "Dicas e pop-ups",
         "textDirection": {
           "title": "Direção do Texto",
           "ltr": "Esquerda para Direita",
@@ -1044,7 +1047,8 @@
         "compactCodeMaxLines": "Máximo de linhas de código visíveis",
         "wrapCodeBlocks": "Quebrar blocos de código",
         "sourceCodeLineNumbers": "Mostrar números de linha no modo código fonte"
-      }
+      },
+      "display": "Exibição de conteúdo"
     },
     "image": {
       "title": "Imagem",
@@ -1178,7 +1182,8 @@
         "orderListDelimiter": "Delimitador de lista ordenada",
         "preferLooseListItem": "Preferir itens de lista soltos",
         "title": "Listas"
-      }
+      },
+      "math": "Fórmulas matemáticas"
     },
     "theme": {
       "title": "Tema",
@@ -1963,7 +1968,7 @@
     "drawing": "Desenhos não têm histórico de versões.",
     "unsupported": "Documento parcialmente carregado. Pode comparar versões ou abrir uma cópia. Carregue todo o documento para comparar com o texto atual ou restaurar.",
     "untitled": "Salve o documento para começar a manter versões.",
-    "disabled": "A gravação está desativada. Ative-a nas configurações Gerais para proteger o texto atual antes da restauração.",
+    "disabled": "A gravação está desativada. Ative-a em “Arquivos e salvamento” para proteger o texto atual antes da restauração.",
     "empty": "Ainda não há versões salvas deste documento.",
     "auto": "Salvamento automático",
     "manual": "Salvamento manual",

@@ -24,13 +24,13 @@ test('the saved system prompt applies to text and tool requests in an open studi
     await clickMenuById(app, 'createThemeFromCurrent')
     const studio = await opened
     const settingsOpened = app.waitForEvent('window')
-    await page.evaluate(() => window.electron.ipcRenderer.send('mt::open-setting-window', 'ai'))
+    await page.evaluate(() => window.electron.ipcRenderer.send('mt::open-setting-window', 'theme'))
     const settings = await settingsOpened
     const field = settings.getByLabel('Theme assistant system prompt')
     await expect(field).toHaveValue(defaultThemeSystemPrompt)
     const custom = 'Use short answers.\nDiscuss typographic hierarchy.'
     await field.fill(custom)
-    const save = settings.getByRole('button', { name: 'Save', exact: true })
+    const save = settings.locator('#setting-themeSystemPrompt').getByRole('button', { name: 'Save', exact: true })
     await save.click()
     await expect(save).toBeDisabled()
     await settings.reload()

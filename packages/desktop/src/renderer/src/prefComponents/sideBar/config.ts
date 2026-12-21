@@ -26,11 +26,11 @@ export interface SearchEntry {
   accelerator?: string
 }
 
-const categoryName = (category: string): string =>
-  t(category === 'theme' ? 'preferences.theme.title' : `preferences.categories.${category}`)
+const categoryKey = (category: string): string =>
+  category === 'theme' ? 'preferences.theme.title' : `preferences.categories.${category}`
 
 export const getCategory = (): PrefCategory[] => preferenceCategories.map(category => ({
-  name: categoryName(category.id),
+  name: t(categoryKey(category.id)),
   label: category.id,
   icon: category.icon,
   path: `/preference/${category.id}`
@@ -44,18 +44,21 @@ export const getTranslatedSearchContent = (): SearchEntry[] =>
     .map(([key, definition]) => {
       const category = definition.category
       const entry = preferencesSchema[key]
-      const categoryEn = category.charAt(0).toUpperCase() + category.slice(1)
+      const path = [categoryKey(category)]
+      if (definition.group) path.push(definition.group)
+      const categoryEn = path.map(englishText).join(' › ')
+      const options = definition.optionLabels?.flatMap(label => [t(label), englishText(label)]) ?? []
       const preferenceEn = englishText(definition.label)
       return {
         key,
-        category: categoryName(category),
+        category: path.map(key => t(key)).join(' › '),
         categoryEn,
         preference: preferenceLabel(key),
         preferenceEn,
         routeCategory: category,
         description: entry?.description ?? `${categoryEn}--${preferenceEn}`,
         enum: entry?.enum,
-        keywords: [key, ...(definition.aliases ?? []), preferenceNotes(key), entry?.description ?? '', definition.notes ? englishText(definition.notes) : ''],
+        keywords: [key, ...options, ...(definition.aliases ?? []), preferenceNotes(key), entry?.description ?? '', definition.notes ? englishText(definition.notes) : ''],
         kind: 'setting' as const
       }
     })
