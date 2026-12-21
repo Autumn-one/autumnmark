@@ -7,6 +7,7 @@
   <SelectionTranslationPopover
     v-if="translation"
     :key="translationKey"
+    :root="sourceCodeContainer"
     :target="translation"
     @close="translation = null"
   />
