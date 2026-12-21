@@ -205,10 +205,12 @@ function escape(event: KeyboardEvent) {
   close()
 }
 
-const observer = new ResizeObserver(() => {
+function updatePosition() {
   const element = card.value
   if (element) position.value = translationPosition(props.target.rect, element.offsetWidth, element.offsetHeight, innerWidth, innerHeight)
-})
+}
+
+const observer = new ResizeObserver(updatePosition)
 watch(() => props.target.valid(), valid => {
   if (!valid) close()
 })
@@ -216,8 +218,7 @@ onMounted(() => {
   if (card.value) observer.observe(card.value)
   window.addEventListener('keydown', escape, true)
   window.addEventListener('pointerdown', outside, true)
-  window.addEventListener('scroll', outside, true)
-  window.addEventListener('resize', close)
+  window.addEventListener('resize', updatePosition)
   void load()
 })
 onBeforeUnmount(() => {
@@ -226,8 +227,7 @@ onBeforeUnmount(() => {
   observer.disconnect()
   window.removeEventListener('keydown', escape, true)
   window.removeEventListener('pointerdown', outside, true)
-  window.removeEventListener('scroll', outside, true)
-  window.removeEventListener('resize', close)
+  window.removeEventListener('resize', updatePosition)
 })
 </script>
 
@@ -241,6 +241,7 @@ onBeforeUnmount(() => {
   width: min(370px, 100vw - 16px);
   max-height: calc(100vh - 16px);
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 14px;
   color: var(--editorColor);
   background: var(--editorBgColor);
@@ -266,6 +267,6 @@ button, select {
 }
 header button { font-size: 18px; line-height: 1; border-color: transparent; }
 button:hover, select:hover { border-color: var(--themeColor); }
-.result { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; max-height: 240px; overflow: auto; font-size: 15px; }
+.result { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; max-height: 240px; overflow: auto; overscroll-behavior: contain; font-size: 15px; }
 .result[aria-busy="true"]::after { content: '▍'; color: var(--themeColor); }
 </style>
