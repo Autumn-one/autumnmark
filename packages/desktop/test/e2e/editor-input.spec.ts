@@ -492,12 +492,14 @@ test.describe('Title-bar word counter (item 24)', () => {
       .toBe(expectedCount(markdown).word)
   })
 
-  test('shows both word and paragraph totals in the floating statistics', async() => {
+  test('shows word totals in the bar and paragraph totals in the details panel', async() => {
     await setSourceMarkdown(page, app, 'alpha beta\n\ngamma 字数\n')
     const markdown = await getMarkdownContent(page, app)
     const expected = expectedCount(markdown)
     await expect.poll(() => counterValue(page)).toBe(expected.word)
-    await expect(page.locator('.document-statistics-trigger')).toContainText('Paragraphs ' + expected.paragraph)
+    await page.locator('.document-statistics-trigger').click()
+    await expect(page.locator('.document-statistics__value').nth(2)).toHaveText(String(expected.paragraph))
+    await page.keyboard.press('Escape')
   })
 })
 

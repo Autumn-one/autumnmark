@@ -739,8 +739,8 @@ for (const mode of ['wysiwyg', 'source']) {
     try {
       writeFileSync(join(dirname(filePath), 'leaf.png'), Buffer.from(png, 'base64'))
       if (mode === 'source') await enterSourceMode(page, app)
-      const status = page.locator('.image-status-button')
-      await expect(status).toHaveAttribute('aria-label', '2 images to embed')
+      const status = page.locator('.document-statistics-trigger')
+      await expect(status).toHaveAttribute('aria-label', /2 images to embed/)
       await status.click()
       await expect(page.locator('.image-details:visible')).toContainText('Embedded: 1 · Not embedded: 2')
       await expect(page.locator('.image-details:visible')).not.toContainText('leaf.png')
@@ -758,7 +758,7 @@ for (const mode of ['wysiwyg', 'source']) {
         })
         await page.locator('.mu-editor').dispatchEvent('contextmenu', { bubbles: true, cancelable: true })
       }
-      await expect(status).toHaveAttribute('aria-label', 'All images embedded')
+      await expect(status).toHaveAttribute('aria-label', /All images embedded/)
       await status.click()
       await expect(page.locator('.image-details:visible .image-counts')).toHaveText('Embedded: 3 · Not embedded: 0')
       await expect(page.locator('.image-details:visible').getByRole('button', { name: 'Convert images and videos' })).toBeEnabled()
@@ -767,7 +767,7 @@ for (const mode of ['wysiwyg', 'source']) {
       await expect.poll(() => readFileSync(filePath, 'utf8')).toContain(`![first](${src} "note")`)
       expect(readFileSync(filePath, 'utf8')).toContain('`![code](leaf.png)`')
       await clickMenuById(app, 'undoMenuItem')
-      await expect(status).toHaveAttribute('aria-label', '2 images to embed')
+      await expect(status).toHaveAttribute('aria-label', /2 images to embed/)
     } finally {
       await app.close()
     }

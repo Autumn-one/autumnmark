@@ -861,6 +861,11 @@
       "layout": {
         "title": "Bearbeitungslayout",
         "topFormatToolbar": "Obere Formatierungsleiste",
+        "bottomControls": "Bedienelemente am unteren Rand",
+        "bottomControlsNote": "Position der Schaltflächen für Seitenleiste, Quelltext und Dokumentinformationen.",
+        "bottomBar": "Statusleiste",
+        "bottomCorner": "Schaltflächen in den Ecken",
+        "bottomHidden": "Aus",
         "topFormatToolbarNote": "Die Leiste ist zunächst eingeklappt. Klicke auf den Pfeil über dem Editor, um sie zu öffnen. Beim Deaktivieren werden Leiste und Pfeil ausgeblendet.",
         "formatToolbar": {
           "customize": "Symbolleiste anpassen",

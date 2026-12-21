@@ -861,6 +861,11 @@
       "layout": {
         "title": "Layout di modifica",
         "topFormatToolbar": "Barra di formattazione superiore",
+        "bottomControls": "Controlli in basso",
+        "bottomControlsNote": "Scegli dove mostrare i comandi della barra laterale, del codice sorgente e del documento.",
+        "bottomBar": "Barra di stato",
+        "bottomCorner": "Pulsanti negli angoli",
+        "bottomHidden": "Disattivati",
         "topFormatToolbarNote": "La barra è inizialmente compressa. Fai clic sulla freccia sopra l’editor per espanderla. Disattiva l’opzione per nascondere la barra e la freccia.",
         "formatToolbar": {
           "customize": "Personalizza barra degli strumenti",

@@ -861,6 +861,11 @@
       "layout": {
         "title": "Disposition de l’éditeur",
         "topFormatToolbar": "Barre de mise en forme supérieure",
+        "bottomControls": "Commandes en bas de l’éditeur",
+        "bottomControlsNote": "Choisissez où afficher les commandes du volet latéral, du code source et du document.",
+        "bottomBar": "Barre d’état",
+        "bottomCorner": "Boutons dans les coins",
+        "bottomHidden": "Désactivées",
         "topFormatToolbarNote": "Elle est repliée par défaut. Cliquez sur la flèche au-dessus de l’éditeur pour la déployer. Désactivez cette option pour masquer la barre et la flèche.",
         "formatToolbar": {
           "customize": "Personnaliser la barre d’outils",

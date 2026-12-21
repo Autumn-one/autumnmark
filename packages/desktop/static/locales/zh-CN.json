@@ -1011,6 +1011,11 @@
       "layout": {
         "title": "编辑布局",
         "topFormatToolbar": "顶部格式工具栏",
+        "bottomControls": "编辑器底部控件",
+        "bottomControlsNote": "选择侧边栏、源码模式和文档信息按钮的显示位置。",
+        "bottomBar": "底部状态栏",
+        "bottomCorner": "角落微按钮",
+        "bottomHidden": "关闭",
         "topFormatToolbarNote": "默认收起，点击编辑器顶部的小箭头展开。关闭后会隐藏工具栏和箭头。",
         "formatToolbar": {
           "customize": "自定义工具栏",

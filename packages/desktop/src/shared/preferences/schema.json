@@ -158,6 +158,11 @@
     "enum": ["wysiwyg", "split"],
     "default": "wysiwyg"
   },
+  "editorBottomBarStyle": {
+    "description": "Editor--Presentation of controls at the bottom of each editor pane.",
+    "enum": ["bar", "corner", "hidden"],
+    "default": "bar"
+  },
   "showTopFormatToolbar": {
     "description": "Editor--Enable the collapsible formatting toolbar above the document.",
     "type": "boolean",

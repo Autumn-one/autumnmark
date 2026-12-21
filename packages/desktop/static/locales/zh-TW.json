@@ -897,6 +897,11 @@
       "layout": {
         "title": "編輯版面",
         "topFormatToolbar": "頂部格式工具列",
+        "bottomControls": "編輯器底部控制項",
+        "bottomControlsNote": "選擇側邊欄、原始碼模式和文件資訊按鈕的顯示位置。",
+        "bottomBar": "底部狀態列",
+        "bottomCorner": "角落小按鈕",
+        "bottomHidden": "關閉",
         "topFormatToolbarNote": "預設收合，點按編輯器頂部的小箭頭即可展開。關閉後會隱藏工具列和箭頭。",
         "formatToolbar": {
           "customize": "自訂工具列",

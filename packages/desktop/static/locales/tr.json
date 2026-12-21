@@ -861,6 +861,11 @@
       "layout": {
         "title": "Düzenleme yerleşimi",
         "topFormatToolbar": "Üst biçimlendirme araç çubuğu",
+        "bottomControls": "Düzenleyici alt denetimleri",
+        "bottomControlsNote": "Kenar çubuğu, kaynak kodu ve belge bilgisi düğmelerinin konumunu seçin.",
+        "bottomBar": "Durum çubuğu",
+        "bottomCorner": "Köşe düğmeleri",
+        "bottomHidden": "Kapalı",
         "topFormatToolbarNote": "Araç çubuğu başlangıçta daraltılmıştır. Genişletmek için düzenleyicinin üzerindeki oku tıklayın. Ayarı kapattığınızda araç çubuğu ve ok gizlenir.",
         "formatToolbar": {
           "customize": "Araç çubuğunu özelleştir",

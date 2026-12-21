@@ -40,7 +40,7 @@ test('paged export, statistics and clipboard commands use the full document stat
       Reflect.set(globalThis, 'pagedClipboardWrites', 0)
       clipboard.writeText = async() => { Reflect.set(globalThis, 'pagedClipboardWrites', 1) }
     })
-    await expect(page.locator('.document-statistics-trigger')).toHaveText('Full document statistics unavailable')
+    await expect(page.locator('.document-statistics-trigger')).toHaveAttribute('aria-label', /Full document statistics unavailable/)
     const heading = editor.locator('h1').first()
     await heading.click()
     await page.keyboard.press('End')

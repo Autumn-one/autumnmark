@@ -160,7 +160,7 @@ test('the reading notice can be dismissed beside the document status at differen
     await closeButton.click({ trial: true })
     await win.evaluate(window => window.setContentSize(550, 700))
     await expect.poll(() => page.evaluate(() => window.innerWidth)).toBeLessThanOrEqual(560)
-    await page.locator('.image-status-button').click({ trial: true })
+    await page.locator('.document-statistics-trigger').click({ trial: true })
     await closeButton.click()
     await expect(notice).toBeHidden()
     await expect(page.locator('.mu-read-only')).toBeVisible()

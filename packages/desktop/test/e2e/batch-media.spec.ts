@@ -51,8 +51,8 @@ test('document backgrounds and image status convert only the current document', 
     expect(converted).toContain('src="clip.mp4"')
     await close()
 
-    const status = page.locator('.image-status-button')
-    await expect(status).toHaveAttribute('aria-label', '图片已全部内嵌')
+    const status = page.locator('.document-statistics-trigger')
+    await expect(status).toHaveAttribute('aria-label', /图片已全部内嵌/)
     await status.click()
     await page.locator('.image-details:visible').getByRole('button', { name: '转换图片和视频' }).click()
     await expect(dialog.getByRole('checkbox', { name: '将视频转为 Base64 内嵌（1）' })).toBeChecked()

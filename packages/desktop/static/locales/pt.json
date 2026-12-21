@@ -861,6 +861,11 @@
       "layout": {
         "title": "Layout de edição",
         "topFormatToolbar": "Barra de formatação superior",
+        "bottomControls": "Controles inferiores do editor",
+        "bottomControlsNote": "Escolha onde mostrar os controles da barra lateral, do código-fonte e do documento.",
+        "bottomBar": "Barra de status",
+        "bottomCorner": "Botões nos cantos",
+        "bottomHidden": "Desativados",
         "topFormatToolbarNote": "Começa recolhida. Clique na seta acima do editor para expandi-la. Desative a opção para ocultar a barra e a seta.",
         "formatToolbar": {
           "customize": "Personalizar barra de ferramentas",

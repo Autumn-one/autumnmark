@@ -24,6 +24,18 @@
         />
         <toolbar-customizer />
         <cur-select
+          id="setting-editorBottomBarStyle"
+          :description="preferenceLabel('editorBottomBarStyle')"
+          :notes="preferenceNotes('editorBottomBarStyle')"
+          :value="editorBottomBarStyle"
+          :options="[
+            { label: t('preferences.editor.layout.bottomBar'), value: 'bar' },
+            { label: t('preferences.editor.layout.bottomCorner'), value: 'corner' },
+            { label: t('preferences.editor.layout.bottomHidden'), value: 'hidden' }
+          ]"
+          :on-change="(value) => onSelectChange('editorBottomBarStyle', value)"
+        />
+        <cur-select
           v-show="editorLayout === 'split'"
           id="setting-splitSourcePosition"
           :description="preferenceLabel('splitSourcePosition')"
@@ -414,6 +426,7 @@ const defaultEncodingOptions = getDefaultEncodingOptions()
 
 const {
   editorLayout,
+  editorBottomBarStyle,
   showTopFormatToolbar,
   splitSourcePosition,
   splitPreviewHighlight,

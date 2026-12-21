@@ -2,8 +2,13 @@ import { type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
 import * as actions from '../actions/view'
 import { t } from '../../i18n'
 import type Keybindings from '../../keyboard/shortcutHandler'
+import type { EditorBottomBarStyle } from '@shared/types/preferences'
 
-export default function(keybindings: Keybindings, splitEditor = false): MenuItemConstructorOptions {
+export default function(
+  keybindings: Keybindings,
+  splitEditor = false,
+  style: EditorBottomBarStyle = 'bar'
+): MenuItemConstructorOptions {
   const submenu: MenuItemConstructorOptions[] = [
     {
       label: t('menu.view.commandPalette'),
@@ -90,6 +95,20 @@ export default function(keybindings: Keybindings, splitEditor = false): MenuItem
       click(_item, focusedWindow) {
         actions.toggleTabBar(focusedWindow as BrowserWindow | undefined)
       }
+    },
+    {
+      id: 'editorBottomBarStyleMenuItem',
+      label: t('preferences.editor.layout.bottomControls'),
+      submenu: (['bar', 'corner', 'hidden'] as const).map(value => {
+        const suffix = value[0].toUpperCase() + value.slice(1)
+        return {
+          id: 'bottomBarStyle' + suffix,
+          label: t('preferences.editor.layout.bottom' + suffix),
+          type: 'radio' as const,
+          checked: style === value,
+          click: () => actions.setEditorBottomBarStyle(value)
+        }
+      })
     },
     {
       label: t('menu.view.splitEditor'),

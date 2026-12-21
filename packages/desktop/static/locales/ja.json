@@ -861,6 +861,11 @@
       "layout": {
         "title": "編集レイアウト",
         "topFormatToolbar": "上部の書式ツールバー",
+        "bottomControls": "エディター下部の操作ボタン",
+        "bottomControlsNote": "サイドバー、ソースコードモード、文書情報のボタンの表示位置を選びます。",
+        "bottomBar": "ステータスバー",
+        "bottomCorner": "隅に小さなボタン",
+        "bottomHidden": "非表示",
         "topFormatToolbarNote": "初期状態では折りたたまれています。エディター上部の矢印をクリックすると展開できます。この設定をオフにするとツールバーと矢印が非表示になります。",
         "formatToolbar": {
           "customize": "ツールバーをカスタマイズ",

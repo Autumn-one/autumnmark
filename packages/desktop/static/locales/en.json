@@ -1011,6 +1011,11 @@
       "layout": {
         "title": "Editing layout",
         "topFormatToolbar": "Top formatting toolbar",
+        "bottomControls": "Editor bottom controls",
+        "bottomControlsNote": "Choose where to show sidebar, source mode and document controls.",
+        "bottomBar": "Status bar",
+        "bottomCorner": "Corner buttons",
+        "bottomHidden": "Off",
         "topFormatToolbarNote": "Starts collapsed. Click the arrow above the editor to expand it. Turning this off hides the toolbar and the arrow.",
         "formatToolbar": {
           "customize": "Customize toolbar",

@@ -1,31 +1,44 @@
 <template>
   <el-popover
     v-model:visible="visible"
-    trigger="hover"
+    trigger="click"
+    role="dialog"
     placement="top-end"
-    :width="280"
+    :width="284"
     :show-arrow="false"
     popper-class="document-statistics-popover"
     @show="refreshFileInfo"
   >
     <template #reference>
-      <el-button
+      <button
+        type="button"
         class="document-statistics-trigger"
-        text
-        :aria-label="t('titleBar.documentStatistics.open')"
-        @click.stop="visible = true"
+        :class="{ corner, attention: working || marked }"
+        :aria-label="label"
+        :title="visible ? undefined : label"
+        :aria-expanded="visible"
+        aria-haspopup="dialog"
+        @mousedown.prevent
       >
-        <span v-if="statisticsUnavailable">{{ t('largeFile.statisticsUnavailable') }}</span>
-        <template v-else>
-          <span class="word-count">{{ t('documentImages.words', { count: countPair('word') }) }}</span>
-          <span>{{ t('documentImages.paragraphs', { count: countPair('paragraph') }) }}</span>
+        <template v-if="!corner || !working">
+          <el-icon v-if="corner || statisticsUnavailable" :size="17"><DataAnalysis /></el-icon>
+          <span v-else class="word-count">{{ t('documentImages.words', { count: countPair('word') }) }}</span>
         </template>
-      </el-button>
+        <el-progress
+          v-if="working"
+          type="circle"
+          :width="14"
+          :stroke-width="2"
+          :percentage="Math.floor(progress.completed / progress.total * 100)"
+          :show-text="false"
+        />
+        <span v-else-if="marked" class="status-dot" :class="{ failed }" />
+      </button>
     </template>
 
     <div
       class="document-statistics"
-      role="dialog"
+      @keydown.esc="visible = false"
       :aria-label="t('titleBar.documentStatistics.title')"
     >
       <section class="document-statistics__section">
@@ -56,13 +69,13 @@
         <div class="document-statistics__file-row document-statistics__reading-mode">
           <label
             class="document-statistics__file-label"
-            for="document-reading-mode"
+            :for="readingId"
           >
             <el-icon class="document-statistics__icon"><Lock /></el-icon>
             {{ t('readingMode.title') }}
           </label>
           <el-switch
-            id="document-reading-mode"
+            :id="readingId"
             class="document-statistics__mode-switch"
             :model-value="readOnly"
             :loading="modeChanging"
@@ -73,6 +86,24 @@
       </section>
 
       <el-divider class="document-statistics__divider" />
+
+      <template v-if="images">
+        <section class="image-details">
+          <strong>{{ t('documentImages.title') }}</strong>
+          <span class="image-counts">{{ t('documentImages.summary', images) }}</span>
+          <span v-if="working || failed">{{ hint }}</span>
+          <el-button
+            v-for="item in menuItems"
+            :key="item.id"
+            size="small"
+            :disabled="!item.enabled"
+            @click="startConversion(item)"
+          >
+            {{ item.label }}
+          </el-button>
+        </section>
+        <el-divider class="document-statistics__divider" />
+      </template>
 
       <section class="document-statistics__section">
         <el-text
@@ -102,17 +133,23 @@
       </section>
     </div>
   </el-popover>
+  <span v-if="images && progress.total" class="image-paste-progress" role="status">{{ hint }}</span>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Calendar, Clock, Lock } from '@element-plus/icons-vue'
+import { Calendar, Clock, DataAnalysis, Lock } from '@element-plus/icons-vue'
+import type { ContextMenuItem } from '@/contextMenu/popupMenu'
 import type { FileWordCount } from '@shared/types/files'
 import { formatCountPair, formatTimestamp } from './documentStatisticsFormat'
 import type { StatMetric } from './documentStatisticsPersistence'
 
 const props = defineProps<{
+  corner: boolean
+  images?: { embedded: number; pending: number }
+  progress: { total: number; completed: number; failed: number }
+  menuItems: ContextMenuItem[]
   pathname?: string
   wordCount?: FileWordCount | null
   selectionWordCount?: FileWordCount | null
@@ -153,6 +190,31 @@ const METRIC_CONFIG: Record<StatMetric, MetricConfig> = {
 }
 
 const visible = ref(false)
+const readingId = useId()
+const working = computed(() => !!props.images && props.progress.completed < props.progress.total)
+const failed = computed(() => !!props.images && !working.value && props.progress.failed > 0)
+const marked = computed(() => !!(props.images?.pending || failed.value || props.readOnly))
+const hint = computed(() => {
+  if (!props.images) return ''
+  if (failed.value) return t('embeddedImage.pasteFailed', props.progress)
+  if (working.value) return t('embeddedImage.pasteProgress', props.progress)
+  const { embedded, pending } = props.images
+  if (!embedded && !pending) return t('documentImages.noImages')
+  return pending ? t('documentImages.pending', { count: pending }) : t('documentImages.allEmbedded')
+})
+const label = computed(() => [
+  t('titleBar.documentStatistics.open'),
+  props.statisticsUnavailable ? t('largeFile.statisticsUnavailable') : t('documentImages.words', { count: countPair('word') }),
+  props.readOnly ? t('readingMode.title') : '',
+  hint.value
+].filter(Boolean).join(' · '))
+
+function startConversion(item: ContextMenuItem) {
+  visible.value = false
+  item.click?.()
+}
+
+
 const fileInfo = ref<{ createdAt: number | null; modifiedAt: number | null } | null>(null)
 let fileInfoRequest = 0
 
@@ -219,44 +281,32 @@ watch(
 
 <style scoped>
 .document-statistics-trigger {
-  -webkit-app-region: no-drag;
-  height: 24px;
-  margin: 0;
-  padding: 0 8px;
-  border-radius: 6px;
-  color: var(--editorColor80);
+  position: relative;
+  gap: 4px;
   font-size: 12px;
-  line-height: 24px;
-  transition: background-color 0.2s ease-in-out;
+  font-variant-numeric: tabular-nums;
 }
-
-.document-statistics-trigger.el-button.is-text,
-.document-statistics-trigger.el-button.is-text:hover,
-.document-statistics-trigger.el-button.is-text:focus,
-.document-statistics-trigger.el-button.is-text:focus-visible,
-.document-statistics-trigger.el-button.is-text:active {
-  border: 0 solid transparent;
-  background-color: transparent;
-  box-shadow: none;
+.status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--themeColor);
 }
-
-.document-statistics-trigger.el-button.is-text:hover,
-.document-statistics-trigger.el-button.is-text:focus-visible,
-.document-statistics-trigger.el-button.is-text:active {
-  background: var(--sideBarBgColor);
-  color: var(--sideBarTitleColor);
+.corner .status-dot {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
 }
-
-.document-statistics-trigger.el-button.is-text:focus-visible {
-  outline: 1px solid var(--themeColor);
-  outline-offset: 1px;
+.status-dot.failed { background: var(--el-color-danger); }
+.image-details { display: grid; gap: 9px; color: var(--editorColor); }
+.image-details .el-button {
+  margin: 0;
+  height: auto;
+  white-space: normal;
+  line-height: 1.4;
 }
-
-.document-statistics-trigger :deep(> span) {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-}
+.image-counts { font-size: 13px; color: var(--editorColor80); font-variant-numeric: tabular-nums; }
+.image-paste-progress { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .document-statistics {
   color: var(--editorColor);
 }
@@ -284,7 +334,7 @@ watch(
 
 .document-statistics__metric {
   width: 100%;
-  height: 38px;
+  height: 26px;
   padding: 0 8px;
   box-sizing: border-box;
   display: flex;
@@ -378,9 +428,10 @@ watch(
 </style>
 
 <style>
-.document-image-popover.el-popover.el-popper,
 .document-statistics-popover.el-popover.el-popper {
-  padding: 18px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  padding: 14px;
   border: 1px solid var(--floatBorderColor);
   border-radius: 14px;
   background: var(--floatBgColor);

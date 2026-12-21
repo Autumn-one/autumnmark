@@ -273,33 +273,18 @@
           {{ t('menu.edit.undo') }}
         </button>
       </div>
-      <div
-        v-if="paneFile && !currentDrawing && !loadingTab"
-        class="document-status"
+      <editor-bottom-controls
+        :file="currentDrawing || loadingTab ? null : paneFile"
+        :source="paneSourceCode"
+        :code-file="codeFile"
+        :selection="isActivePane ? store.selectionWordCount : null"
+        :images="imageCounts"
+        :progress="progress"
+        :menu-items="mediaMenuItems"
+        @toggle-reading="store.SET_READ_ONLY($event.id, $event.readOnly)"
       >
-        <slot
-          v-if="isActivePane"
-          name="document-actions"
-        />
-        <document-statistics
-          :pathname="paneFile.pathname"
-          :word-count="paneFile.wordCount"
-          :selection-word-count="isActivePane ? store.selectionWordCount : null"
-          :statistics-unavailable="paneFile.largeFileEdits !== undefined && !paneFile.bufferedDocumentComplete"
-          :is-saved="paneFile.isSaved"
-          :read-only="paneFile.readOnly"
-          :mode-changing="paneFile.modeChanging"
-          @toggle-reading="store.SET_READ_ONLY(paneFile.id, $event)"
-        />
-        <document-image-status
-          v-if="!codeFile"
-          :document-id="paneFile.id"
-          :embedded="imageCounts.embedded"
-          :pending="imageCounts.pending"
-          :progress="progress"
-          :menu-items="mediaMenuItems"
-        />
-      </div>
+        <slot v-if="isActivePane" name="document-actions" />
+      </editor-bottom-controls>
     </div>
     <code-block-theme-menu
       v-if="isActivePane && paneFile && !currentDrawing && (!paneSourceCode || showSplitPreview)"
@@ -328,8 +313,7 @@ import { getDocumentLocationMenuItems } from '@/contextMenu/fileLocation'
 import { popupContextMenu } from '@/contextMenu/popupMenu'
 import notice from '@/services/notification'
 import { t } from '@/i18n'
-import DocumentStatistics from '../titleBar/documentStatistics.vue'
-import DocumentImageStatus from './documentImageStatus.vue'
+import EditorBottomControls from './editorBottomControls.vue'
 import { imageDestinationEdits, isInlineImage } from '@/util/documentImages'
 import { isCodePath } from '@shared/sourceView'
 import { isDrawingPath, isDrawingReference } from '@/util/drawingPaths'
@@ -1030,39 +1014,6 @@ watch([() => paneSourceCode.value, () => paneFile.value?.id, () => paneFile.valu
     min-width: 44px;
     min-height: 44px;
   }
-}
-.document-status {
-  position: absolute;
-  inset-inline-end: 16px;
-  bottom: calc(100% + 14px);
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 4px;
-  border: 1px solid var(--floatBorderColor);
-  border-radius: 10px;
-  background: var(--floatBgColor);
-  box-shadow: 0 2px 9px var(--editorColor10);
-  color: var(--editorColor);
-  font-variant-numeric: tabular-nums;
-  transition:
-    opacity 0.15s ease,
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-.editor-with-tabs.is-multi-pane:not(.is-active-pane) .document-status {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  opacity: 0.56;
-}
-.editor-with-tabs.is-multi-pane:not(.is-active-pane) .document-status:is(:hover, :focus-within) {
-  border-color: var(--floatBorderColor);
-  background: var(--floatBgColor);
-  box-shadow: 0 2px 9px var(--editorColor10);
-  opacity: 1;
 }
 .editor-with-tabs {
   position: relative;

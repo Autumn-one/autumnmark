@@ -294,7 +294,7 @@ export const openProjectFolder = async(
 }
 
 export const toggleReadingMode = async(page: Page): Promise<void> => {
-  await page.locator('.document-statistics-trigger').hover()
+  await page.locator('.document-statistics-trigger').click()
   const panel = page.locator('.document-statistics-popover')
   const toggle = panel.getByRole('switch')
   await expect(panel).toBeVisible()

@@ -2,6 +2,11 @@ import { ipcMain, type BrowserWindow, type Menu } from 'electron'
 import { COMMANDS } from '../../commands'
 import type { CommandManager } from '../../commands'
 import { requireMenuItem } from '../lookup'
+import type { EditorBottomBarStyle } from '@shared/types/preferences'
+
+export const setEditorBottomBarStyle = (editorBottomBarStyle: EditorBottomBarStyle): void => {
+  ipcMain.emit('set-user-preference', { editorBottomBarStyle })
+}
 
 type Win = BrowserWindow | null | undefined
 

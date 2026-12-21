@@ -861,6 +861,11 @@
       "layout": {
         "title": "Diseño de edición",
         "topFormatToolbar": "Barra de formato superior",
+        "bottomControls": "Controles inferiores del editor",
+        "bottomControlsNote": "Elige dónde mostrar los controles de la barra lateral, el código fuente y el documento.",
+        "bottomBar": "Barra de estado",
+        "bottomCorner": "Botones en las esquinas",
+        "bottomHidden": "Desactivados",
         "topFormatToolbarNote": "Empieza plegada. Haz clic en la flecha sobre el editor para desplegarla. Al desactivarla se ocultan la barra y la flecha.",
         "formatToolbar": {
           "customize": "Personalizar barra de herramientas",

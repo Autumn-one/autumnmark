@@ -537,7 +537,8 @@ class AppMenu {
     })
 
     onInternalChannel('broadcast-preferences-changed', async(prefs: UserPreferencesPatch) => {
-      if (prefs.theme !== undefined || prefs.followSystemTheme !== undefined || prefs.localThemes !== undefined) {
+      if (prefs.theme !== undefined || prefs.followSystemTheme !== undefined || prefs.localThemes !== undefined ||
+        prefs.editorBottomBarStyle !== undefined) {
         this.updateAppMenu()
       }
       if (prefs.autoSave !== undefined) {

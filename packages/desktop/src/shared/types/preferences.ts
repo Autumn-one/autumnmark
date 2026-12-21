@@ -26,6 +26,8 @@ export interface RecoveryPreferences {
 }
 
 /** Only keys supplied by the caller are updated; omitted keys retain their current values. */
+export type EditorBottomBarStyle = 'bar' | 'corner' | 'hidden'
+
 export type UserPreferencesPatch = Partial<UserPreferences>
 
 /** Validated complete preferences, including defaults for omitted persisted keys. */
@@ -49,6 +51,7 @@ export interface UserPreferences extends RecoveryPreferences {
   defaultOpenMode: 'edit' | 'read'
   language: string
   editorLayout: 'wysiwyg' | 'split'
+  editorBottomBarStyle: EditorBottomBarStyle
   showTopFormatToolbar: boolean
   topFormatToolbarItems: string[]
   topFormatToolbarExpanded: boolean

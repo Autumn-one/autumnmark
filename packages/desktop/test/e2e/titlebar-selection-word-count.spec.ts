@@ -71,7 +71,7 @@ test.describe('Title bar selection word count', () => {
     await dragAcrossParagraphs(page, 0, 0)
     await expect(counter).toHaveText('Words 3 / 5')
 
-    await counter.hover()
+    await counter.click()
     const panel = page.locator('.document-statistics-popover').last()
     await expect(panel).toBeVisible()
     await expect(panel.locator('.document-statistics__value').nth(0)).toHaveText('3 / 5')
@@ -89,7 +89,7 @@ test.describe('Title bar selection word count', () => {
     await dragAcrossParagraphs(page, 0, 1)
     await expect(counter).toHaveText('Words 5 / 5')
 
-    await counter.hover()
+    await counter.click()
     const panel = page.locator('.document-statistics-popover').last()
     await expect(panel.locator('.document-statistics__value').nth(2)).toHaveText('2 / 2')
     await expect(panel.locator('.document-statistics__value').nth(3)).toHaveText('31 / 32')

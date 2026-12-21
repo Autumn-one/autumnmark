@@ -861,6 +861,11 @@
       "layout": {
         "title": "Bewerkingsindeling",
         "topFormatToolbar": "Bovenste opmaakbalk",
+        "bottomControls": "Knoppen onder in de editor",
+        "bottomControlsNote": "Kies waar de knoppen voor de zijbalk, broncode en documentinformatie verschijnen.",
+        "bottomBar": "Statusbalk",
+        "bottomCorner": "Knoppen in de hoeken",
+        "bottomHidden": "Uit",
         "topFormatToolbarNote": "De balk is standaard ingeklapt. Klik op de pijl boven de editor om hem uit te klappen. Schakel deze optie uit om de balk en de pijl te verbergen.",
         "formatToolbar": {
           "customize": "Werkbalk aanpassen",

@@ -35,7 +35,7 @@ export default function(
     format(keybindings),
     window(keybindings),
     theme(preferences),
-    view(keybindings, preferences.getItem('editorLayout') === 'split'),
+    view(keybindings, preferences.getItem('editorLayout') === 'split', preferences.getItem('editorBottomBarStyle')),
     help()
   ]
 }

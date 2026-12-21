@@ -45,6 +45,7 @@ export interface PreferencesState {
   showPandocConvert: boolean
 
   editorLayout: UserPreferences['editorLayout']
+  editorBottomBarStyle: UserPreferences['editorBottomBarStyle']
   showTopFormatToolbar: boolean
   topFormatToolbarItems: string[]
   topFormatToolbarExpanded: boolean
@@ -197,6 +198,7 @@ export const usePreferencesStore = defineStore('preferences', {
     showPandocConvert: false,
 
     editorLayout: 'wysiwyg',
+    editorBottomBarStyle: 'bar',
     showTopFormatToolbar: true,
     topFormatToolbarItems: [...defaultToolbarItems],
     topFormatToolbarExpanded: false,

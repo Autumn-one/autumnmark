@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { type Menu, type MenuItemConstructorOptions } from 'electron'
+import { ipcMain, type Menu, type MenuItemConstructorOptions } from 'electron'
 
 // `@/store/editor` transitively imports `@/config`, which reads
 // `window.path.sep` at module load (normally injected by the preload bridge).
@@ -15,7 +15,7 @@ vi.hoisted(() => {
 // disk). None of that is exercised here — we only build the menu structure and
 // read accelerators — so stub the heavy surfaces to keep the slice hermetic.
 vi.mock('electron', () => ({
-  ipcMain: { on: () => {}, emit: () => {}, handle: () => {} },
+  ipcMain: { on: () => {}, emit: vi.fn(), handle: () => {} },
   BrowserWindow: { fromWebContents: () => undefined, getAllWindows: () => [] }
 }))
 vi.mock('electron-log', () => ({ default: { error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
@@ -30,6 +30,24 @@ import { isEqualAccelerator } from 'common/keybinding'
 import paragraphTemplate from 'main_renderer/menu/templates/paragraph'
 import editTemplate from 'main_renderer/menu/templates/edit'
 import viewTemplate from 'main_renderer/menu/templates/view'
+
+it('checks the saved bottom style and dispatches each View choice', () => {
+  const keys = { getAccelerator: () => undefined } as unknown as Parameters<typeof viewTemplate>[0]
+  const items = viewTemplate(keys, false, 'corner').submenu as MenuItemConstructorOptions[]
+  const styles = items.find(item => item.id === 'editorBottomBarStyleMenuItem')?.submenu as MenuItemConstructorOptions[]
+  expect(styles.map(item => [item.id, item.type, item.checked])).toEqual([
+    ['bottomBarStyleBar', 'radio', false],
+    ['bottomBarStyleCorner', 'radio', true],
+    ['bottomBarStyleHidden', 'radio', false]
+  ])
+  styles.forEach((item, index) => {
+    const click = item.click as () => void
+    click()
+    expect(ipcMain.emit).toHaveBeenLastCalledWith('set-user-preference', {
+      editorBottomBarStyle: ['bar', 'corner', 'hidden'][index]
+    })
+  })
+})
 
 // Mimic the Electron application menu surface `updateFormatMenu` touches:
 // `getMenuItemById('formatMenuItem')` returning an object whose

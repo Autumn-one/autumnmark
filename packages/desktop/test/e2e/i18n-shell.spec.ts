@@ -29,7 +29,7 @@ for (const language of getSupportedLanguages()) {
         Menu.getApplicationMenu()?.getMenuItemById('readOnlyModeMenuItem')?.label
       )).toBe(locale.readingMode.title)
       await expect(page.locator('.tabs-container .reading-lock')).toHaveAttribute('aria-label', locale.readingMode.title)
-      await page.locator('.document-statistics-trigger').hover()
+      await page.locator('.document-statistics-trigger').click()
       const panel = page.locator('.document-statistics-popover')
       await expect(panel).toBeVisible()
       await expect(panel.locator('.document-statistics__reading-mode')).toContainText(locale.readingMode.title)

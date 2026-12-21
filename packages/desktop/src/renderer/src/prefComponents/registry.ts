@@ -135,6 +135,12 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "category": "editor",
     "label": "preferences.editor.layout.formatToolbar.customize"
   },
+  "editorBottomBarStyle": {
+    "category": "editor",
+    "label": "preferences.editor.layout.bottomControls",
+    "notes": "preferences.editor.layout.bottomControlsNote",
+    "aliases": ["底栏", "状态栏", "角落按钮", "Bottom bar", "Status bar", "Corner buttons"]
+  },
   "showTopFormatToolbar": {
     "category": "editor",
     "label": "preferences.editor.layout.topFormatToolbar",
