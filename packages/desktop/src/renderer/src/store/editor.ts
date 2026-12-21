@@ -20,6 +20,8 @@ import {
   reconcileEditorPaneLayout,
   removeTabFromLayout,
   resizeSplitBoundary,
+  setAllPanesSourceCode,
+  setPaneSourceCode,
   splitPaneWithNewTab,
   splitPaneWithTab,
   type EditorPaneLayoutState,
@@ -424,6 +426,45 @@ export const useEditorStore = defineStore('editor', {
       return findPaneForTab(this.paneLayout.root, tabId)?.id ?? null
     },
 
+    isPaneSourceMode(paneId: string): boolean {
+      const preferences = usePreferencesStore()
+      if (preferences.editorLayout === 'split') return true
+      return Boolean(findPaneLeaf(this.paneLayout.root, paneId)?.sourceCode)
+    },
+
+    syncActivePaneSourceMode(dispatchMenu = true): void {
+      const preferences = usePreferencesStore()
+      const activeSource = Boolean(this.activePane?.sourceCode)
+      if (preferences.sourceCode !== activeSource) {
+        preferences.sourceCode = activeSource
+        if (dispatchMenu) {
+          preferences.DISPATCH_EDITOR_VIEW_STATE({ sourceCode: preferences.isSourceMode })
+        }
+      }
+    },
+
+    TOGGLE_PANE_SOURCE_CODE(paneId?: string): void {
+      const preferences = usePreferencesStore()
+      if (preferences.editorLayout === 'split') return
+      const targetPaneId = paneId ?? this.paneLayout.activePaneId
+      const leaf = findPaneLeaf(this.paneLayout.root, targetPaneId)
+      if (!leaf) return
+      const file = this.getPaneActiveFile(targetPaneId)
+      if (!file?.readOnly && !file?.modeChanging) {
+        this.paneLayout = setPaneSourceCode(this.paneLayout, targetPaneId, !leaf.sourceCode)
+        scheduleWindowCheckpoint()
+      }
+      preferences.sourceCode = Boolean(this.activePane?.sourceCode)
+      preferences.DISPATCH_EDITOR_VIEW_STATE({ sourceCode: preferences.isSourceMode })
+    },
+
+    CLEAR_ALL_PANE_SOURCE_CODE(): void {
+      const next = setAllPanesSourceCode(this.paneLayout, false)
+      if (next === this.paneLayout) return
+      this.paneLayout = next
+      scheduleWindowCheckpoint()
+    },
+
     isTabVisibleInAnyPane(tabId: string): boolean {
       return (
         this.currentFile?.id === tabId ||
@@ -450,7 +491,7 @@ export const useEditorStore = defineStore('editor', {
       }
     },
 
-    syncCurrentFileFromActivePane(): void {
+    syncCurrentFileFromActivePane(dispatchSourceMenu = true): void {
       const activeLeaf = this.activePane
       const nextFile = activeLeaf?.activeTabId
         ? this.tabs.find((tab) => tab.id === activeLeaf.activeTabId) ?? null
@@ -459,6 +500,7 @@ export const useEditorStore = defineStore('editor', {
       this.pendingTabSelection = pendingId ? { id: pendingId } : null
       this.currentFile = nextFile
       window.DIRNAME = nextFile?.pathname ? window.path.dirname(nextFile.pathname) : ''
+      this.syncActivePaneSourceMode(dispatchSourceMenu)
     },
 
     restoreTocForDocument(documentId: string | null | undefined): void {
@@ -1091,6 +1133,7 @@ export const useEditorStore = defineStore('editor', {
         queueMicrotask(() => this.UPDATE_LINE_ENDING_MENU())
       }
 
+      this.syncActivePaneSourceMode()
       // Focusing an already-visible pane must never broadcast `file-changed` or steal DOM caret.
       bus.emit('active-pane-changed', { paneId, documentId: nextFile?.id ?? null })
       scheduleWindowCheckpoint()
@@ -1121,12 +1164,16 @@ export const useEditorStore = defineStore('editor', {
         files.map((file) => file.id),
         preferredActiveId
       )
-      this.paneLayout = reconciled
+      const preferences = usePreferencesStore()
+      const hasExplicitSource = collectPaneLeaves(reconciled.root).some((leaf) => leaf.sourceCode)
+      this.paneLayout = preferences.sourceCode && !hasExplicitSource
+        ? setAllPanesSourceCode(reconciled, true)
+        : reconciled
       this.syncTabsOrderFromLayout()
       if (this.paneCount > 1) {
         this.pinVisiblePreviewTabs()
       }
-      this.syncCurrentFileFromActivePane()
+      this.syncCurrentFileFromActivePane(false)
       for (const leaf of collectPaneLeaves(this.paneLayout.root)) {
         if (!leaf.activeTabId) continue
         const file = this.tabs.find((tab) => tab.id === leaf.activeTabId)
@@ -1297,7 +1344,7 @@ export const useEditorStore = defineStore('editor', {
         const { id, markdown, pathname } = currentFile
         const nextIsDrawing = isDrawingPath(pathname || currentFile.filename)
         const prevIsDrawing = !!oldPaneFile && isDrawingPath(oldPaneFile.pathname || oldPaneFile.filename)
-        const sourceCodeActive = usesSourceView(currentFile, usePreferencesStore().isSourceMode)
+        const sourceCodeActive = usesSourceView(currentFile, this.isPaneSourceMode(targetLeaf.id))
         startTabSwitchTrace({
           toId: id,
           fromId: oldPaneFile?.id ?? null,

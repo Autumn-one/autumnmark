@@ -8,6 +8,7 @@ export interface EditorPaneLeaf {
   id: string
   tabIds: string[]
   activeTabId: string | null
+  sourceCode?: boolean
 }
 
 export interface EditorPaneSplit {
@@ -68,7 +69,8 @@ const isNonEmptyString = (value: unknown): value is string =>
 export const createSinglePaneLayout = (
   tabIds: readonly string[] = [],
   activeTabId: string | null = tabIds[0] ?? null,
-  paneId = DEFAULT_ROOT_PANE_ID
+  paneId = DEFAULT_ROOT_PANE_ID,
+  sourceCode?: boolean
 ): EditorPaneLayoutState => {
   const uniqueTabs = [...new Set(tabIds.filter(isNonEmptyString))]
   const resolvedActive = activeTabId && uniqueTabs.includes(activeTabId)
@@ -79,7 +81,8 @@ export const createSinglePaneLayout = (
       type: 'leaf',
       id: paneId,
       tabIds: uniqueTabs,
-      activeTabId: resolvedActive
+      activeTabId: resolvedActive,
+      ...(sourceCode ? { sourceCode: true } : {})
     },
     activePaneId: paneId
   }
@@ -91,7 +94,8 @@ export const clonePaneNode = (node: EditorPaneNode): EditorPaneNode =>
       type: 'leaf',
       id: node.id,
       tabIds: [...node.tabIds],
-      activeTabId: node.activeTabId
+      activeTabId: node.activeTabId,
+      ...(node.sourceCode ? { sourceCode: true } : {})
     }
     : {
       type: 'split',
@@ -193,7 +197,8 @@ const collapseEmptyAndFlatten = (node: EditorPaneNode, keepEmptyLeaf: boolean): 
       type: 'leaf',
       id: node.id,
       tabIds: [...node.tabIds],
-      activeTabId
+      activeTabId,
+      ...(node.sourceCode ? { sourceCode: true } : {})
     }
   }
 
@@ -274,7 +279,13 @@ export const normalizeEditorPaneLayout = (value: unknown): EditorPaneLayoutState
       const activeTabId = isNonEmptyString(raw.activeTabId) && tabIds.includes(raw.activeTabId)
         ? raw.activeTabId
         : tabIds[0] ?? null
-      return { type: 'leaf', id, tabIds, activeTabId }
+      return {
+        type: 'leaf',
+        id,
+        tabIds,
+        activeTabId,
+        ...(raw.sourceCode === true ? { sourceCode: true } : {})
+      }
     }
 
     if (raw.type === 'split' && (raw.direction === 'horizontal' || raw.direction === 'vertical')) {
@@ -317,8 +328,8 @@ export const reconcileEditorPaneLayout = (
 ): EditorPaneLayoutState => {
   const orderedValid = [...new Set(validTabIds.filter(isNonEmptyString))]
   if (orderedValid.length === 0) {
-    const paneId = persisted ? collectPaneLeaves(persisted.root)[0]?.id ?? DEFAULT_ROOT_PANE_ID : DEFAULT_ROOT_PANE_ID
-    return createSinglePaneLayout([], null, paneId)
+    const firstLeaf = persisted ? collectPaneLeaves(persisted.root)[0] : undefined
+    return createSinglePaneLayout([], null, firstLeaf?.id ?? DEFAULT_ROOT_PANE_ID, firstLeaf?.sourceCode)
   }
 
   if (!persisted) {
@@ -340,7 +351,13 @@ export const reconcileEditorPaneLayout = (
       const activeTabId = node.activeTabId && tabIds.includes(node.activeTabId)
         ? node.activeTabId
         : tabIds[0] ?? null
-      return { type: 'leaf', id: node.id, tabIds, activeTabId }
+      return {
+        type: 'leaf',
+        id: node.id,
+        tabIds,
+        activeTabId,
+        ...(node.sourceCode ? { sourceCode: true } : {})
+      }
     }
     return {
       type: 'split',
@@ -497,7 +514,8 @@ export const splitPaneWithTab = (
     type: 'leaf',
     id: newPaneId,
     tabIds: [tabId],
-    activeTabId: tabId
+    activeTabId: tabId,
+    ...(sourceLeaf.sourceCode ? { sourceCode: true } : {})
   }
   const { direction, before } = sideToDirection(side)
   const inserted = insertRelativeToLeaf(draft.root, targetPaneId, direction, before, newLeaf, newSplitId)
@@ -632,7 +650,36 @@ export const mergeAllPanes = (layout: EditorPaneLayoutState): EditorPaneLayoutSt
       if (!allTabs.includes(tabId)) allTabs.push(tabId)
     }
   }
-  return createSinglePaneLayout(allTabs, activeLeaf.activeTabId, activeLeaf.id)
+  return createSinglePaneLayout(allTabs, activeLeaf.activeTabId, activeLeaf.id, activeLeaf.sourceCode)
+}
+
+export const setPaneSourceCode = (
+  layout: EditorPaneLayoutState,
+  paneId: string,
+  sourceCode: boolean
+): EditorPaneLayoutState => {
+  const draft = clonePaneLayout(layout)
+  const leaf = findPaneLeaf(draft.root, paneId)
+  if (!leaf) return layout
+  if (Boolean(leaf.sourceCode) === sourceCode) return layout
+  if (sourceCode) leaf.sourceCode = true
+  else delete leaf.sourceCode
+  return draft
+}
+
+export const setAllPanesSourceCode = (
+  layout: EditorPaneLayoutState,
+  sourceCode: boolean
+): EditorPaneLayoutState => {
+  const draft = clonePaneLayout(layout)
+  let changed = false
+  for (const leaf of collectPaneLeaves(draft.root)) {
+    if (Boolean(leaf.sourceCode) === sourceCode) continue
+    changed = true
+    if (sourceCode) leaf.sourceCode = true
+    else delete leaf.sourceCode
+  }
+  return changed ? draft : layout
 }
 
 export const resizeSplitBoundary = (

@@ -24,7 +24,7 @@
         :aria-pressed="source"
         :title="t('menu.view.sourceCodeMode')"
         :aria-label="t('menu.view.sourceCodeMode')"
-        @click="bus.emit('view:toggle-view-entry', 'sourceCode')"
+        @click="emit('toggle-source')"
       >
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <path d="m5 6-4 4 4 4m10-8 4 4-4 4M12 3 8 17" />
@@ -57,7 +57,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import bus from '@/bus'
 import { useLayoutStore } from '@/store/layout'
 import { usePreferencesStore } from '@/store/preferences'
 import type { FileWordCount, IFileState } from '@shared/types/files'
@@ -75,6 +74,7 @@ defineProps<{
 }>()
 const emit = defineEmits<{
   'toggle-reading': [change: { id: string; readOnly: boolean }]
+  'toggle-source': []
 }>()
 const { t } = useI18n()
 const preferences = usePreferencesStore()

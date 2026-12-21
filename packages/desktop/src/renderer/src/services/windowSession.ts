@@ -305,24 +305,33 @@ class WindowSession {
     )
     this._stops.push(
       watch(
-        () => this._preferences.isSourceMode,
-        (source, previousSource) => {
-          if (this._initializing || source === previousSource) return
-          // Capture each visible pane's outgoing mode before Vue unmounts its editor binding.
-          for (const leaf of this._editor.paneLeaves) {
-            if (!leaf.activeTabId) continue
-            this._prepareViewRestore(leaf.activeTabId, this._captureDocumentView(leaf.activeTabId))
+        () =>
+          this._editor.paneLeaves.map((leaf) => ({
+            id: leaf.id,
+            activeTabId: leaf.activeTabId,
+            source: this._editor.isPaneSourceMode(leaf.id)
+          })),
+        (next, previous) => {
+          if (this._initializing || !previous) return
+          const previousByPane = new Map(previous.map((entry) => [entry.id, entry.source]))
+          // Capture each pane whose source mode flipped before Vue unmounts its editor binding.
+          for (const entry of next) {
+            if (!entry.activeTabId) continue
+            const prior = previousByPane.get(entry.id)
+            if (prior === undefined || prior === entry.source) continue
+            this._prepareViewRestore(entry.activeTabId, this._captureDocumentView(entry.activeTabId))
           }
         },
         { flush: 'sync' }
       )
     )
     this._stops.push(watch(() => this._preferences.editorLayout, (layout) => {
+      this._editor.CLEAR_ALL_PANE_SOURCE_CODE()
       this._preferences.DISPATCH_EDITOR_VIEW_STATE({
         sourceCode: this._preferences.isSourceMode,
         splitEditor: layout === 'split'
       })
-    }))
+    }, { flush: 'sync' }))
     await this._flush()
     if (this._pendingReleaseNotice) {
       const pendingNotice = this._pendingReleaseNotice
@@ -602,7 +611,11 @@ class WindowSession {
       )
         continue
       if (pending.capture) {
-        const selection = usesSourceView(file, this._preferences.isSourceMode)
+        const ownerPaneId = this._editor.getPaneIdForTab(file.id)
+        const sourceMode = ownerPaneId
+          ? this._editor.isPaneSourceMode(ownerPaneId)
+          : this._preferences.isSourceMode
+        const selection = usesSourceView(file, sourceMode)
           ? file.viewState?.sourceSelection
           : file.viewState?.muyaSelection
         if (!selection) {

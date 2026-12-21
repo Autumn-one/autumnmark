@@ -172,7 +172,12 @@ const currentTab = computed<IFileState | null>(() =>
 )
 const codeLanguage = computed(() => codeLanguageForPath(currentTab.value?.pathname))
 const codeFile = computed(() => codeLanguage.value !== null)
-const sourceView = computed(() => usesSourceView(currentTab.value, preferencesStore.isSourceMode))
+const paneSourceMode = computed(() =>
+  typeof editorStore.isPaneSourceMode === 'function'
+    ? editorStore.isPaneSourceMode(paneId.value)
+    : preferencesStore.isSourceMode
+)
+const sourceView = computed(() => usesSourceView(currentTab.value, paneSourceMode.value))
 const sourceCode = computed(() => sourceView.value && !codeFile.value)
 const sourceIndentUnit = computed(() => preferencesStore.tabSize ?? 4)
 

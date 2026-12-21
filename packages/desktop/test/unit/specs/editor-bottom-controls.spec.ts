@@ -5,7 +5,6 @@ import type { IFileState } from '@shared/types/files'
 import schema from '@shared/preferences/schema.json'
 import Controls from '@/components/editorWithTabs/editorBottomControls.vue'
 
-const emit = vi.fn()
 const toggle = vi.fn()
 const preferences = reactive({ editorBottomBarStyle: 'bar', editorLayout: 'wysiwyg' })
 const layout = reactive({
@@ -17,7 +16,6 @@ const layout = reactive({
 })
 vi.mock('@/store/layout', () => ({ useLayoutStore: () => layout }))
 vi.mock('@/store/preferences', () => ({ usePreferencesStore: () => preferences }))
-vi.mock('@/bus', () => ({ default: { emit: (...args: unknown[]) => emit(...args) } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key, locale: { value: 'en' } }) }))
 
 function mountControls() {
@@ -27,13 +25,15 @@ function mountControls() {
   const progress = reactive({ total: 0, completed: 0, failed: 0 })
   const convert = vi.fn()
   const reading = vi.fn()
+  const toggleSource = vi.fn()
   const app = createApp(() => h(Controls, {
     ...state,
     file: file as IFileState,
     images: { embedded: 1, pending: 1 },
     progress,
     menuItems: [{ id: 'embed', enabled: true, label: 'Embed', click: convert }],
-    onToggleReading: reading
+    onToggleReading: reading,
+    onToggleSource: toggleSource
   }, () => 'Preview'))
   const host = document.createElement('div')
   document.body.append(host)
@@ -43,7 +43,7 @@ function mountControls() {
     app.unmount()
     host.remove()
   }
-  return { host, file, state, convert, reading, progress }
+  return { host, file, state, convert, reading, toggleSource, progress }
 }
 
 let clean = () => {}
@@ -91,7 +91,7 @@ describe('editor bottom controls', () => {
   })
 
   it('targets the available sidebar and respects source mode restrictions', async() => {
-    const { file, state } = mountControls()
+    const { file, state, toggleSource } = mountControls()
     const sidebar = button('.sidebar-toggle')
     expect(sidebar.getAttribute('aria-pressed')).toBe('true')
     sidebar.click()
@@ -103,7 +103,7 @@ describe('editor bottom controls', () => {
     layout.rightSideBarEnabled = false
     const source = button('.source-toggle')
     source.click()
-    expect(emit).toHaveBeenCalledWith('view:toggle-view-entry', 'sourceCode')
+    expect(toggleSource).toHaveBeenCalledOnce()
     state.source = true
     file.readOnly = true
     await nextTick()

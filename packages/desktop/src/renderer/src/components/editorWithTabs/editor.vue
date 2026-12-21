@@ -296,8 +296,7 @@ const {
   language,
 
   typewriter: typewriterPreference,
-  focus: focusPreference,
-  isSourceMode: sourceCodePreference
+  focus: focusPreference
 } = storeToRefs(preferencesStore)
 
 const { tabs } = storeToRefs(editorStore)
@@ -310,6 +309,11 @@ const currentFile = computed<IFileState | null>(() =>
 )
 const documentDirname = (): string =>
   currentFile.value?.pathname ? window.path.dirname(currentFile.value.pathname) : ''
+const sourceCodePreference = computed(() =>
+  typeof editorStore.isPaneSourceMode === 'function'
+    ? editorStore.isPaneSourceMode(paneId.value)
+    : preferencesStore.isSourceMode
+)
 const sourceCode = computed(() => usesSourceView(currentFile.value, sourceCodePreference.value))
 const typewriter = computed(() => typewriterPreference.value && !currentFile.value?.readOnly)
 const focus = computed(() => focusPreference.value && !currentFile.value?.readOnly)

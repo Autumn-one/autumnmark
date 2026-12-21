@@ -282,6 +282,7 @@
         :progress="progress"
         :menu-items="mediaMenuItems"
         @toggle-reading="store.SET_READ_ONLY($event.id, $event.readOnly)"
+        @toggle-source="store.TOGGLE_PANE_SOURCE_CODE(paneId)"
       >
         <slot v-if="isActivePane" name="document-actions" />
       </editor-bottom-controls>
@@ -378,7 +379,7 @@ const paneCursor = computed(() => paneFile.value?.cursor ?? props.cursor ?? null
 const paneMuyaIndexCursor = computed(() => paneFile.value?.muyaIndexCursor ?? props.muyaIndexCursor)
 const paneSourceCode = computed(() =>
   paneFile.value
-    ? usesSourceView(paneFile.value, preferences.isSourceMode)
+    ? usesSourceView(paneFile.value, store.isPaneSourceMode(paneId.value))
     : !!props.sourceCode
 )
 const effectiveSplitSourcePosition = computed(() =>

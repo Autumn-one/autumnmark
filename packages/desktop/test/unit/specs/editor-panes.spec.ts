@@ -18,6 +18,8 @@ import {
   reconcileEditorPaneLayout,
   removeTabFromLayout,
   resizeSplitBoundary,
+  setAllPanesSourceCode,
+  setPaneSourceCode,
   splitPaneWithNewTab,
   splitPaneWithTab,
   type EditorPaneLayoutState
@@ -257,5 +259,33 @@ describe('editorPanes layout tree', () => {
       expect(leaf.width).toBeGreaterThanOrEqual(MIN_PANE_WIDTH_PX - 0.01)
       expect(leaf.height).toBeGreaterThanOrEqual(MIN_PANE_HEIGHT_PX - 0.01)
     }
+  })
+
+  it('tracks sourceCode mode per pane across splits, merges, normalization, and reconciliation', () => {
+    const initial = createSinglePaneLayout(['a', 'b'], 'a', 'pane-1')
+    const twoPanes = splitPaneWithTab(initial, 'pane-1', 'b', 'pane-1', 'right', 'pane-2', 'split-1')!
+
+    const pane2Source = setPaneSourceCode(twoPanes, 'pane-2', true)
+    expect(collectPaneLeaves(pane2Source.root)).toEqual([
+      { type: 'leaf', id: 'pane-1', tabIds: ['a'], activeTabId: 'a' },
+      { type: 'leaf', id: 'pane-2', tabIds: ['b'], activeTabId: 'b', sourceCode: true }
+    ])
+
+    const normalized = normalizeEditorPaneLayout(pane2Source)!
+    const reconciled = reconcileEditorPaneLayout(normalized, ['a', 'b'], 'a')
+    expect(collectPaneLeaves(reconciled.root)).toEqual([
+      { type: 'leaf', id: 'pane-1', tabIds: ['a'], activeTabId: 'a' },
+      { type: 'leaf', id: 'pane-2', tabIds: ['b'], activeTabId: 'b', sourceCode: true }
+    ])
+
+    // Merging preserves the active pane's sourceCode state.
+    const mergedFromPane2 = mergeAllPanes(reconciled)
+    expect(mergedFromPane2.root.type === 'leaf' && mergedFromPane2.root.sourceCode).toBe(true)
+
+    const mergedFromPane1 = mergeAllPanes({ ...reconciled, activePaneId: 'pane-1' })
+    expect(mergedFromPane1.root.type === 'leaf' && mergedFromPane1.root.sourceCode).toBeUndefined()
+
+    const cleared = setAllPanesSourceCode(reconciled, false)
+    expect(collectPaneLeaves(cleared.root).every((leaf) => !leaf.sourceCode)).toBe(true)
   })
 })
