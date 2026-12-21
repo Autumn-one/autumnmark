@@ -1356,8 +1356,7 @@
     }
   },
   "about": {
-    "copyright": "Copyright © Luo Ran 2017-{year}",
-    "copyrightContributors": "版權貢獻者"
+    "copyright": "Copyright © {year} {holder}"
   },
   "remoteContent": {
     "announcement": "公告",

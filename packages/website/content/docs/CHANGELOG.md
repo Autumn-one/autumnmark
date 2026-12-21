@@ -4,6 +4,7 @@
 - **Switch tabs without sideways jumps**. Visible tabs stay in place when you switch quickly in a crowded tab bar. Clicking a long filename in a narrow pane no longer shifts it back and forth.
 - **Keep your selection while translating**. Clicking the translation panel keeps the source text selected. You can still drag to select part of the translation or double-click a word.
 - **Translation preferences**. The service, target language and model menus now use the same dropdown controls as the other settings.
+- **About AutumnMark**. The About dialog shows updated attribution. The app now includes the upstream MarkText MIT license.
 
 ## AutumnMark 0.32.3
 

@@ -1320,8 +1320,7 @@
     }
   },
   "about": {
-    "copyright": "Telif Hakkı © Luo Ran 2017-{year}",
-    "copyrightContributors": "Github Katkıda Bulunanlar tarafından <3 ile yapıldı"
+    "copyright": "Telif Hakkı © {year} {holder}"
   },
   "remoteContent": {
     "announcement": "Duyurular",
