@@ -1,3 +1,8 @@
+## AutumnMark 0.32.3
+
+- **Translate selected text**. Click the icon or label on the new pill-shaped translation button to open a translucent panel that follows your editor theme. A drag handle and a highlighted pin show how to move the panel and keep it open.
+- **Read and use translations**. Language and model menus are more compact. Word definitions appear in a separate block, Copy shows a check mark when it succeeds, and Replace selection stands out from Insert below. The panel respects your system’s reduced motion setting.
+
 ## AutumnMark 0.32.2
 
 - **Translate in either direction.** Select Chinese to translate into English, or English to translate into Chinese. Other languages default to the interface language. Override the source or target in the popover, or choose a default target under **Preferences → Translation**.
