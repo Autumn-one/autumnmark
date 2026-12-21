@@ -7,6 +7,7 @@
   <SelectionTranslationPopover
     v-if="translation"
     :key="translationKey"
+    :root="editor?.domNode ?? null"
     :target="translation"
     @close="translation = null"
   />

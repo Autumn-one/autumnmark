@@ -1,3 +1,10 @@
+## AutumnMark 0.32.4
+
+- **Drag tabs between panes**. A marker shows where the tab will land as you drag it across a tab bar or into another pane.
+- **Switch tabs without sideways jumps**. Visible tabs stay in place when you switch quickly in a crowded tab bar. Clicking a long filename in a narrow pane no longer shifts it back and forth.
+- **Keep your selection while translating**. Clicking the translation panel keeps the source text selected. You can still drag to select part of the translation or double-click a word.
+- **Translation preferences**. The service, target language and model menus now use the same dropdown controls as the other settings.
+
 ## AutumnMark 0.32.3
 
 - **Translate selected text**. Click the icon or label on the new pill-shaped translation button to open a translucent panel that follows your editor theme. A drag handle and a highlighted pin show how to move the panel and keep it open.

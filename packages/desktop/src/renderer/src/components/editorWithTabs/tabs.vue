@@ -3,6 +3,7 @@
     class="editor-tabs"
     :class="{
       'is-multi-pane': isMultiPane,
+      'is-drop-target': dropIndicatorLeft !== null,
       'is-active-pane': isActivePane,
       'is-inactive-pane': isMultiPane && !isActivePane
     }"
@@ -65,13 +66,13 @@
           </button>
         </li>
       </ul>
-      <div
-        v-if="dropIndicatorLeft !== null"
-        class="tab-drop-indicator"
-        :style="{ left: `${dropIndicatorLeft}px` }"
-        aria-hidden="true"
-      />
     </div>
+    <div
+      v-if="dropIndicatorLeft !== null"
+      class="tab-drop-indicator"
+      :style="{ left: `${dropIndicatorLeft}px` }"
+      aria-hidden="true"
+    />
     <icon-tooltip :content="t('menu.file.newTab')">
       <button
         type="button"
@@ -306,7 +307,7 @@ const paneMenuStyle = computed(() => ({
 }))
 
 const dropIndicatorLeft = computed(() => {
-  if (!tabDragState.active || tabDragState.target?.kind !== 'tabbar') return null
+  if (!tabDragState.active || !tabDragState.target) return null
   return tabDragState.target.paneId === paneId.value ? tabDragState.target.indicatorLeft : null
 })
 
@@ -330,10 +331,10 @@ const cancelDeferredScroll = (): void => {
 
 const scheduleDeferredScroll = (): void => {
   cancelDeferredScroll()
+  if (activeTabScrollDelta() === 0) return
   scrollDelayTimer = setTimeout(() => {
     scrollDelayTimer = null
-    pendingClickScrollTabId = null
-    nextTick(scrollActiveTabIntoView)
+    scrollActiveTabIntoView()
   }, CLICK_SCROLL_DELAY_MS)
 }
 
@@ -344,6 +345,7 @@ const handleTabPointerEnter = (event: PointerEvent, file: IFileState): void => {
 }
 
 const handleTabPointerDown = (event: PointerEvent, file: IFileState): void => {
+  cancelDeferredScroll()
   beginTabPointerDrag(event, paneId.value, file.id, file.filename)
 }
 
@@ -353,7 +355,6 @@ const selectFile = (event: MouseEvent, file: IFileState): void => {
   if (event.detail === 1) {
     lastPrimaryClickTabId = file.id
     if (isSelected) {
-      pendingClickScrollTabId = file.id
       scheduleDeferredScroll()
     }
   } else if (lastPrimaryClickTabId !== file.id) {
@@ -492,22 +493,24 @@ watch(paneMenuOpen, (open, _prev, onCleanup) => {
   })
 })
 
-// Keep the active tab visible when the selection changes by something other
-// than a direct click on a visible tab (keyboard cycle, switch-by-index, open
-// from the sidebar): the strip has `overflow: hidden` and only scrolls on the
-// wheel, so an off-screen tab would otherwise stay hidden (#3958).
-const scrollActiveTabIntoView = () => {
+const activeTabScrollDelta = (): number => {
   const container = tabContainer.value
-  if (!container) return
-  const activeTab = container.querySelector<HTMLElement>('li.active')
-  if (!activeTab) return
+  const activeTab = container?.querySelector<HTMLElement>('li.active')
+  if (!container || !activeTab || !container.clientWidth) return 0
 
-  const containerRect = container.getBoundingClientRect()
-  const tabRect = activeTab.getBoundingClientRect()
-  if (tabRect.left < containerRect.left) {
-    container.scrollLeft -= containerRect.left - tabRect.left
-  } else if (tabRect.right > containerRect.right) {
-    container.scrollLeft += tabRect.right - containerRect.right
+  // Layout offsets exclude reorder transforms. A wide tab can cover the
+  // entire viewport, in which case aligning either edge would cause a jump.
+  const left = activeTab.offsetLeft - container.scrollLeft
+  const right = left + activeTab.offsetWidth - container.clientWidth
+  if (Math.min(left, right) > 1) return Math.min(left, right)
+  if (Math.max(left, right) < -1) return Math.max(left, right)
+  return 0
+}
+
+const scrollActiveTabIntoView = () => {
+  const delta = activeTabScrollDelta()
+  if (tabContainer.value && delta !== 0) {
+    tabContainer.value.scrollLeft += delta
   }
 }
 
@@ -545,13 +548,15 @@ watch(
       return
     }
     lastPrimaryClickTabId = null
-    nextTick(scrollActiveTabIntoView)
-  }
+    scrollActiveTabIntoView()
+  },
+  { flush: 'post' }
 )
 
 watch(
   () => paneTabs.value.map((tab) => tab.id).join('\0'),
   () => {
+    cancelDeferredScroll()
     lastPrimaryClickTabId = null
   }
 )
@@ -632,7 +637,8 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 .tabs-container {
-  min-width: min-content;
+  width: max-content;
+  min-width: 100%;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -641,12 +647,9 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 4px;
-  overflow-y: hidden;
   z-index: 2;
-  &::-webkit-scrollbar:horizontal {
-    display: none;
-  }
-  & > li:not(.tab-drop-indicator) {
+  & > li {
+    flex-shrink: 0;
     transition: background-color 0.15s ease-in-out;
     position: relative;
     isolation: isolate;
@@ -740,7 +743,6 @@ onBeforeUnmount(() => {
 
 .editor-tabs.is-multi-pane.is-active-pane .tabs-container > li.active {
   color: var(--editorColor);
-  font-weight: 500;
   &::before {
     background: var(--themeColor10);
     border: 1px solid var(--themeColor20);
@@ -749,7 +751,6 @@ onBeforeUnmount(() => {
 
 .editor-tabs.is-inactive-pane .tabs-container > li.active {
   color: var(--editorColor80);
-  font-weight: 500;
   &::before {
     background: var(--editorBgColor);
     border: 1px solid var(--editorColor10);
@@ -760,16 +761,33 @@ onBeforeUnmount(() => {
   }
 }
 
+.editor-tabs.is-drop-target {
+  background: color-mix(in srgb, var(--themeColor) 8%, var(--editorBgColor));
+}
+
 .tab-drop-indicator {
   position: absolute;
-  top: 5px;
+  top: 7px;
   bottom: 5px;
-  width: 2px;
-  border-radius: 1px;
+  width: 3px;
+  border-radius: 999px;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--themeColor) 55%, transparent);
   background: var(--themeColor);
   pointer-events: none;
   z-index: 4;
-  transform: translateX(-1px);
+  transform: translateX(-1.5px);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: -2px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--themeColor);
+    box-shadow: 0 0 0 2px var(--editorBgColor);
+  }
 }
 
 .editor-tabs > .new-file {

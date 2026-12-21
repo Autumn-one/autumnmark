@@ -476,6 +476,68 @@ test.describe('Tab management', () => {
   })
 })
 
+test('Overflowing split tabs stay stationary across visible switches and repeated wide-tab clicks', async() => {
+  const { app, page } = await launchWithMarkdown('# base\n', {
+    windowLayout: { showTabBar: true },
+    preferences: { language: 'en' }
+  })
+  try {
+    for (let i = 1; i <= 8; i++) {
+      await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, `body ${i}\n`)
+      await expect(page.locator(tabSelector)).toHaveCount(i + 1)
+    }
+    await page.locator('.pane-menu-btn').click({ force: true })
+    await page.locator('.pane-actions-menu .split-right-btn').click()
+    const strip = page.locator('.scrollable-tabs').first()
+    const tabs = strip.locator('li')
+    await expect(tabs).toHaveCount(8)
+    await strip.evaluate((el) => {
+      el.style.flex = '0 0 350px'
+      el.scrollLeft = 0
+    })
+    const geometry = () => strip.evaluate((el) => ({
+      scroll: el.scrollLeft,
+      tabs: Array.from(el.querySelectorAll('li'), (tab) => {
+        const { x, width } = tab.getBoundingClientRect()
+        return [x, width, getComputedStyle(tab).fontWeight]
+      })
+    }))
+    const clickTab = async(index: number) => {
+      const tab = tabs.nth(index)
+      const box = await tab.boundingBox()
+      if (!box) throw new Error(`Missing tab ${index}`)
+      await page.mouse.click(box.x + 12, box.y + box.height / 2)
+      await expect(tab).toHaveClass(/active/)
+    }
+    await clickTab(0)
+    const initial = await geometry()
+    expect(await strip.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+    for (const index of [1, 0, 1, 0]) {
+      await clickTab(index)
+      expect(await geometry()).toEqual(initial)
+    }
+    await sendIpcToRenderer(app, 'mt::switch-tab-by-index', 1)
+    await expect(tabs.nth(1)).toHaveClass(/active/)
+    expect(await geometry()).toEqual(initial)
+
+    // Simulate a narrow pane with a filename wider than the available strip.
+    await strip.evaluate((el) => {
+      el.style.flexBasis = '160px'
+      const first = el.querySelector('li')
+      if (!first) throw new Error('Missing first tab')
+      first.style.width = '260px'
+      el.scrollLeft = 0
+    })
+    for (let i = 0; i < 2; i++) {
+      await clickTab(0)
+      await page.waitForTimeout(600)
+      expect(await strip.evaluate((el) => el.scrollLeft)).toBe(0)
+    }
+  } finally {
+    await app.close()
+  }
+})
+
 test.describe('Tab hover priority and double-click close', () => {
   test('Hovering an unsaved tab or sidebar opened file prioritizes the close button and preserves dot on mouse-focus cancel', async() => {
     const launch = await launchWithMarkdown('# Unsaved hover\n', {
@@ -772,12 +834,16 @@ test.describe('Tab hover priority and double-click close', () => {
         })
       ).toBe(true)
 
-      const findClippedRightTab = () =>
+      const clipTabAtRightEdge = () =>
         oPage.evaluate(() => {
-          const container = document.querySelector('.scrollable-tabs')
+          const container = document.querySelector<HTMLElement>('.scrollable-tabs')
           const items = Array.from(document.querySelectorAll<HTMLElement>('.tabs-container > li'))
           if (!container) return null
           const cRect = container.getBoundingClientRect()
+          // A fixed scroll offset can put the viewport edge in a gap at some font sizes.
+          const target = items.find((item) => item.offsetLeft >= container.clientWidth)
+          if (!target) return null
+          container.scrollLeft = target.offsetLeft + target.offsetWidth / 2 - container.clientWidth
           for (let i = 0; i < items.length - 1; i++) {
             const rect = items[i].getBoundingClientRect()
             const visibleWidth = Math.min(rect.right, cRect.right) - Math.max(rect.left, cRect.left)
@@ -793,15 +859,7 @@ test.describe('Tab hover priority and double-click close', () => {
           return null
         })
 
-      // Ensure a clipped tab exists at the right viewport boundary (adjust scrollLeft slightly if an exact boundary aligns).
-      let clipped = await findClippedRightTab()
-      if (!clipped) {
-        await oPage.evaluate(() => {
-          const container = document.querySelector('.scrollable-tabs') as HTMLElement | null
-          if (container) container.scrollLeft = 24
-        })
-        clipped = await findClippedRightTab()
-      }
+      const clipped = await clipTabAtRightEdge()
       if (!clipped) throw new Error('Could not find a partially clipped tab on the right edge')
 
       // E15 positive: double-clicking the clipped tab closes that exact tab and keeps its neighbor open.
@@ -811,11 +869,8 @@ test.describe('Tab hover priority and double-click close', () => {
 
       // E15 single-click deferred scroll: click a partially clipped tab and verify it scrolls into view after 500ms.
       await sendIpcToRenderer(oApp, 'mt::switch-tab-by-index', 0)
-      await oPage.evaluate(() => {
-        const container = document.querySelector('.scrollable-tabs') as HTMLElement | null
-        if (container) container.scrollLeft = 24
-      })
-      const clippedForSingle = await findClippedRightTab()
+      await expect(oPage.locator(tabSelector).first()).toHaveClass(/active/)
+      const clippedForSingle = await clipTabAtRightEdge()
       if (!clippedForSingle) throw new Error('Could not find clipped tab for single-click scroll check')
       await oPage.mouse.click(clippedForSingle.clickX, clippedForSingle.clickY)
       expect(await activeTabId(oPage)).toBe(clippedForSingle.id)

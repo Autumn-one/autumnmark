@@ -6,6 +6,8 @@
       role="dialog"
       :aria-label="t('translation.title')"
       :style="position"
+      @mousedown.left="preserveSelection"
+      @click="restoreSelection"
     >
       <header @pointerdown="drag">
         <svg
@@ -259,7 +261,7 @@ import { usePreferencesStore } from '@/store/preferences'
 import { systemAvailability, systemTranslation } from './systemTranslation'
 import { translationPosition, type TranslationTarget } from './translationTarget'
 
-const props = defineProps<{ target: TranslationTarget }>()
+const props = defineProps<{ target: TranslationTarget; root: HTMLElement | null }>()
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 const prefs = usePreferencesStore()
@@ -464,7 +466,41 @@ async function apply(below: boolean) {
   }
 }
 
+let restore: (() => void) | undefined
+
+function preserveSelection(event: MouseEvent) {
+  const element = event.target as Element
+  if (element.closest('select')) return
+  if (!element.closest('.result, .definition')) {
+    event.preventDefault()
+    return
+  }
+
+  const selection = document.getSelection()
+  const root = props.root
+  if (!root || !selection || selection.isCollapsed || !props.target.valid()) return
+  const { anchorNode, anchorOffset, focusNode, focusOffset } = selection
+  if (!anchorNode || !focusNode || !root.contains(anchorNode) || !root.contains(focusNode)) return
+  if (event.detail > 1) {
+    // Chromium otherwise keeps the range restored by the first click instead of selecting the word.
+    selection.removeAllRanges()
+    return
+  }
+  const focused = document.activeElement
+  restore = () => {
+    if (!selection.isCollapsed || !props.target.valid() || !root.contains(anchorNode) || !root.contains(focusNode)) return
+    if (focused instanceof HTMLElement && root.contains(focused)) focused.focus({ preventScroll: true })
+    selection.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset)
+  }
+}
+
+function restoreSelection(event: MouseEvent) {
+  if (event.detail === 1) restore?.()
+  restore = undefined
+}
+
 function outside(event: Event) {
+  restore = undefined
   if (pinned.value) return
   if (event.target instanceof Node && card.value?.contains(event.target)) return
   close()
