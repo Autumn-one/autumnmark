@@ -1,277 +1,281 @@
 <template>
-  <div
-    v-show="showSearch"
-    class="search-bar"
-  >
-    <button
-      type="button"
-      class="plain-button search-icon-button left-arrow"
-      :aria-label="t('menu.edit.replace')"
-      :aria-expanded="type === 'replace'"
-      @click="toggleSearchType"
+  <Transition name="search-bar-slide">
+    <div
+      v-show="showSearch"
+      class="search-bar"
+      :class="{ 'is-attention': attention }"
+      @animationend.self="attention = false"
     >
-      <ArrowDown
-        :class="{ 'arrow-right': type === 'search' }"
-        aria-hidden="true"
-      />
-    </button>
-    <div class="right-controls">
-      <section class="search">
-        <div
-          class="input-wrapper input-focus-border"
-          :class="{ error: !!displayError }"
-        >
-          <textarea
-            ref="search"
-            v-model="searchValue"
-            class="find-query"
-            rows="1"
-            spellcheck="false"
-            :aria-label="t('search.searchPlaceholder')"
-            :placeholder="t('search.searchPlaceholder')"
-            @keydown="handleSearchKey"
-          />
-          <div class="controls">
-            <icon-tooltip :content="t('search.caseSensitive')">
-              <button
-                type="button"
-                class="plain-button is-case-sensitive"
-                :aria-label="t('search.caseSensitive')"
-                :aria-pressed="isCaseSensitive"
-                @click="toggleCtrl('isCaseSensitive')"
-              >
-                <span aria-hidden="true">Aa</span>
-              </button>
-            </icon-tooltip>
-            <icon-tooltip :content="t('search.wholeWord')">
-              <button
-                type="button"
-                class="plain-button is-whole-word"
-                :aria-label="t('search.wholeWord')"
-                :aria-pressed="isWholeWord"
-                @click="toggleCtrl('isWholeWord')"
-              >
-                <span aria-hidden="true">ab</span>
-              </button>
-            </icon-tooltip>
-            <icon-tooltip :content="regexLabel">
-              <button
-                type="button"
-                class="plain-button is-regex"
-                :aria-label="regexLabel"
-                :aria-pressed="isRegexp"
-                @click="toggleCtrl('isRegexp')"
-              >
-                <FindRegexIcon aria-hidden="true" />
-              </button>
-            </icon-tooltip>
-          </div>
-        </div>
-        <div class="search-navigation">
-          <div
-            ref="jumpControls"
-            class="search-result"
-            @focusout="handleJumpFocusOut"
-          >
-            <button
-              ref="jumpButton"
-              type="button"
-              class="plain-button match-counter"
-              :aria-label="t('search.jumpCurrent', { current: currentMatch + ' / ' + matchTotal })"
-              aria-haspopup="dialog"
-              :aria-expanded="jumpOpen"
-              :aria-controls="jumpOpen ? `${jumpId}-panel` : undefined"
-              :disabled="!canJump"
-              @click="toggleJump"
-            >
-              <span>
-                <span class="match-current">{{ currentMatch }}</span>
-                <span class="match-total">{{ ' / ' + matchTotal }}</span>
-              </span>
-              <ArrowDown aria-hidden="true" />
-            </button>
-            <form
-              v-if="jumpOpen"
-              :id="`${jumpId}-panel`"
-              class="jump-panel"
-              role="dialog"
-              :aria-labelledby="`${jumpId}-label`"
-              @submit.prevent="submitJump"
-            >
-              <label
-                :id="`${jumpId}-label`"
-                :for="`${jumpId}-input`"
-              >{{ t('search.jumpToMatch') }}</label>
-              <div class="jump-fields">
-                <input
-                  :id="`${jumpId}-input`"
-                  ref="jumpInput"
-                  v-model="jumpValue"
-                  type="text"
-                  inputmode="numeric"
-                  autocomplete="off"
-                  maxlength="24"
-                  :aria-describedby="`${jumpId}-help`"
-                  :aria-invalid="jumpInvalid || undefined"
-                  @input="jumpInvalid = false"
-                  @keydown="handleJumpKey"
-                >
-                <button
-                  type="submit"
-                  class="plain-button jump-submit"
-                >
-                  {{ t('search.jump') }}
-                </button>
-              </div>
-              <p
-                :id="`${jumpId}-help`"
-                class="jump-help"
-                :class="{ 'error-msg': jumpInvalid }"
-                :role="jumpInvalid ? 'alert' : undefined"
-              >
-                {{ jumpHelp }}
-              </p>
-            </form>
-          </div>
-          <div class="match-arrows">
-            <icon-tooltip :content="t('menu.edit.findPrevious')">
-              <button
-                type="button"
-                class="plain-button search-icon-button"
-                :aria-label="t('menu.edit.findPrevious')"
-                :disabled="!canNavigate"
-                @click="find('previous')"
-              >
-                <ArrowUp aria-hidden="true" />
-              </button>
-            </icon-tooltip>
-            <icon-tooltip :content="t('menu.edit.findNext')">
-              <button
-                type="button"
-                class="plain-button search-icon-button"
-                :aria-label="t('menu.edit.findNext')"
-                :disabled="!canNavigate"
-                @click="find('next')"
-              >
-                <ArrowDown aria-hidden="true" />
-              </button>
-            </icon-tooltip>
-          </div>
-          <icon-tooltip :content="`${t('dialog.close')} (Escape)`">
-            <button
-              type="button"
-              class="plain-button search-icon-button close-search"
-              :aria-label="`${t('dialog.close')} (Escape)`"
-              aria-keyshortcuts="Escape"
-              @click="hideSearch"
-            >
-              <Close aria-hidden="true" />
-            </button>
-          </icon-tooltip>
-        </div>
-      </section>
-      <div
-        v-if="searchStatus"
-        class="search-status"
+      <button
+        type="button"
+        class="plain-button search-icon-button left-arrow"
+        :aria-label="t('menu.edit.replace')"
+        :aria-expanded="type === 'replace'"
+        @click="toggleSearchType"
       >
-        <span
-          v-if="!searchStatusError && (isScanning || jumpInProgress)"
-          class="search-activity"
+        <ArrowDown
+          :class="{ 'arrow-right': type === 'search' }"
           aria-hidden="true"
         />
-        <span
-          :class="{ 'error-msg': searchStatusError }"
-          :role="searchStatusError ? 'alert' : undefined"
+      </button>
+      <div class="right-controls">
+        <section class="search">
+          <div
+            class="input-wrapper input-focus-border"
+            :class="{ error: !!displayError }"
+          >
+            <textarea
+              ref="search"
+              v-model="searchValue"
+              class="find-query"
+              rows="1"
+              spellcheck="false"
+              :aria-label="t('search.searchPlaceholder')"
+              :placeholder="t('search.searchPlaceholder')"
+              @keydown="handleSearchKey"
+            />
+            <div class="controls">
+              <icon-tooltip :content="t('search.caseSensitive')">
+                <button
+                  type="button"
+                  class="plain-button is-case-sensitive"
+                  :aria-label="t('search.caseSensitive')"
+                  :aria-pressed="isCaseSensitive"
+                  @click="toggleCtrl('isCaseSensitive')"
+                >
+                  <span aria-hidden="true">Aa</span>
+                </button>
+              </icon-tooltip>
+              <icon-tooltip :content="t('search.wholeWord')">
+                <button
+                  type="button"
+                  class="plain-button is-whole-word"
+                  :aria-label="t('search.wholeWord')"
+                  :aria-pressed="isWholeWord"
+                  @click="toggleCtrl('isWholeWord')"
+                >
+                  <span aria-hidden="true">ab</span>
+                </button>
+              </icon-tooltip>
+              <icon-tooltip :content="regexLabel">
+                <button
+                  type="button"
+                  class="plain-button is-regex"
+                  :aria-label="regexLabel"
+                  :aria-pressed="isRegexp"
+                  @click="toggleCtrl('isRegexp')"
+                >
+                  <FindRegexIcon aria-hidden="true" />
+                </button>
+              </icon-tooltip>
+            </div>
+          </div>
+          <div class="search-navigation">
+            <div
+              ref="jumpControls"
+              class="search-result"
+              @focusout="handleJumpFocusOut"
+            >
+              <button
+                ref="jumpButton"
+                type="button"
+                class="plain-button match-counter"
+                :aria-label="t('search.jumpCurrent', { current: currentMatch + ' / ' + matchTotal })"
+                aria-haspopup="dialog"
+                :aria-expanded="jumpOpen"
+                :aria-controls="jumpOpen ? `${jumpId}-panel` : undefined"
+                :disabled="!canJump"
+                @click="toggleJump"
+              >
+                <span>
+                  <span class="match-current">{{ currentMatch }}</span>
+                  <span class="match-total">{{ ' / ' + matchTotal }}</span>
+                </span>
+                <ArrowDown aria-hidden="true" />
+              </button>
+              <form
+                v-if="jumpOpen"
+                :id="`${jumpId}-panel`"
+                class="jump-panel"
+                role="dialog"
+                :aria-labelledby="`${jumpId}-label`"
+                @submit.prevent="submitJump"
+              >
+                <label
+                  :id="`${jumpId}-label`"
+                  :for="`${jumpId}-input`"
+                >{{ t('search.jumpToMatch') }}</label>
+                <div class="jump-fields">
+                  <input
+                    :id="`${jumpId}-input`"
+                    ref="jumpInput"
+                    v-model="jumpValue"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    maxlength="24"
+                    :aria-describedby="`${jumpId}-help`"
+                    :aria-invalid="jumpInvalid || undefined"
+                    @input="jumpInvalid = false"
+                    @keydown="handleJumpKey"
+                  >
+                  <button
+                    type="submit"
+                    class="plain-button jump-submit"
+                  >
+                    {{ t('search.jump') }}
+                  </button>
+                </div>
+                <p
+                  :id="`${jumpId}-help`"
+                  class="jump-help"
+                  :class="{ 'error-msg': jumpInvalid }"
+                  :role="jumpInvalid ? 'alert' : undefined"
+                >
+                  {{ jumpHelp }}
+                </p>
+              </form>
+            </div>
+            <div class="match-arrows">
+              <icon-tooltip :content="t('menu.edit.findPrevious')">
+                <button
+                  type="button"
+                  class="plain-button search-icon-button"
+                  :aria-label="t('menu.edit.findPrevious')"
+                  :disabled="!canNavigate"
+                  @click="find('previous')"
+                >
+                  <ArrowUp aria-hidden="true" />
+                </button>
+              </icon-tooltip>
+              <icon-tooltip :content="t('menu.edit.findNext')">
+                <button
+                  type="button"
+                  class="plain-button search-icon-button"
+                  :aria-label="t('menu.edit.findNext')"
+                  :disabled="!canNavigate"
+                  @click="find('next')"
+                >
+                  <ArrowDown aria-hidden="true" />
+                </button>
+              </icon-tooltip>
+            </div>
+            <icon-tooltip :content="`${t('dialog.close')} (Escape)`">
+              <button
+                type="button"
+                class="plain-button search-icon-button close-search"
+                :aria-label="`${t('dialog.close')} (Escape)`"
+                aria-keyshortcuts="Escape"
+                @click="hideSearch"
+              >
+                <Close aria-hidden="true" />
+              </button>
+            </icon-tooltip>
+          </div>
+        </section>
+        <div
+          v-if="searchStatus"
+          class="search-status"
         >
-          {{ searchStatus }}
-        </span>
-        <button
-          v-if="jumpInProgress"
-          type="button"
-          class="plain-button jump-cancel"
-          @click="cancelJump"
-        >
-          {{ t('search.jumpCancel') }}
-        </button>
-      </div>
-      <span
-        class="search-announcement"
-        role="status"
-      >{{ searchAnnouncement }}</span>
-      <section
-        v-if="type === 'replace'"
-        class="replace"
-      >
-        <div class="input-wrapper replace-input input-focus-border">
-          <textarea
-            ref="replacement"
-            v-model="replaceValue"
-            class="find-replacement"
-            rows="1"
-            spellcheck="false"
-            :aria-label="t('search.replacementPlaceholder')"
-            :placeholder="t('search.replacementPlaceholder')"
-            @keydown="handleReplaceKey"
+          <span
+            v-if="!searchStatusError && (isScanning || jumpInProgress)"
+            class="search-activity"
+            aria-hidden="true"
           />
-        </div>
-        <div class="button-group">
-          <icon-tooltip
-            :content="t('search.replaceAll')"
-            :disabled="!!replacementProgress"
+          <span
+            :class="{ 'error-msg': searchStatusError }"
+            :role="searchStatusError ? 'alert' : undefined"
           >
-            <button
-              type="button"
-              class="button right"
-              :aria-label="t('search.replaceAll')"
-              :disabled="!!replacementProgress || !canReplaceAll"
-              @click="replace(false)"
-            >
-              <el-icon :size="14">
-                <RefreshRight />
-              </el-icon>
-            </button>
-          </icon-tooltip>
-          <icon-tooltip
-            :content="t('search.replaceSingle')"
-            :disabled="!!replacementProgress"
+            {{ searchStatus }}
+          </span>
+          <button
+            v-if="jumpInProgress"
+            type="button"
+            class="plain-button jump-cancel"
+            @click="cancelJump"
           >
-            <button
-              type="button"
-              class="button"
-              :aria-label="t('search.replaceSingle')"
-              :disabled="!!replacementProgress || !canReplaceSingle"
-              @click="replace(true)"
-            >
-              <el-icon :size="14">
-                <Switch />
-              </el-icon>
-            </button>
-          </icon-tooltip>
+            {{ t('search.jumpCancel') }}
+          </button>
         </div>
-      </section>
-      <div
-        v-if="replacementProgress"
-        class="replacement-progress"
-      >
-        <span role="status">
-          {{ replacementProgress.phase === 'scan' ? t('largeFile.replacementScan', { percent: replacementProgress.percent }) : t('largeFile.replacementApply') }}
-        </span>
-        <progress
-          :value="replacementProgress.phase === 'scan' ? replacementProgress.percent : undefined"
-          :aria-label="t('search.replaceAll')"
-          max="100"
-        />
-        <button
-          type="button"
-          class="plain-button replacement-cancel"
-          :disabled="replacementProgress.phase === 'commit'"
-          @click="emit('cancelReplacement')"
+        <span
+          class="search-announcement"
+          role="status"
+        >{{ searchAnnouncement }}</span>
+        <section
+          v-if="type === 'replace'"
+          class="replace"
         >
-          {{ t('common.cancel') }}
-        </button>
+          <div class="input-wrapper replace-input input-focus-border">
+            <textarea
+              ref="replacement"
+              v-model="replaceValue"
+              class="find-replacement"
+              rows="1"
+              spellcheck="false"
+              :aria-label="t('search.replacementPlaceholder')"
+              :placeholder="t('search.replacementPlaceholder')"
+              @keydown="handleReplaceKey"
+            />
+          </div>
+          <div class="button-group">
+            <icon-tooltip
+              :content="t('search.replaceAll')"
+              :disabled="!!replacementProgress"
+            >
+              <button
+                type="button"
+                class="button right"
+                :aria-label="t('search.replaceAll')"
+                :disabled="!!replacementProgress || !canReplaceAll"
+                @click="replace(false)"
+              >
+                <el-icon :size="14">
+                  <RefreshRight />
+                </el-icon>
+              </button>
+            </icon-tooltip>
+            <icon-tooltip
+              :content="t('search.replaceSingle')"
+              :disabled="!!replacementProgress"
+            >
+              <button
+                type="button"
+                class="button"
+                :aria-label="t('search.replaceSingle')"
+                :disabled="!!replacementProgress || !canReplaceSingle"
+                @click="replace(true)"
+              >
+                <el-icon :size="14">
+                  <Switch />
+                </el-icon>
+              </button>
+            </icon-tooltip>
+          </div>
+        </section>
+        <div
+          v-if="replacementProgress"
+          class="replacement-progress"
+        >
+          <span role="status">
+            {{ replacementProgress.phase === 'scan' ? t('largeFile.replacementScan', { percent: replacementProgress.percent }) : t('largeFile.replacementApply') }}
+          </span>
+          <progress
+            :value="replacementProgress.phase === 'scan' ? replacementProgress.percent : undefined"
+            :aria-label="t('search.replaceAll')"
+            max="100"
+          />
+          <button
+            type="button"
+            class="plain-button replacement-cancel"
+            :disabled="replacementProgress.phase === 'commit'"
+            @click="emit('cancelReplacement')"
+          >
+            {{ t('common.cancel') }}
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  </Transition>
 </template>
 
 <script setup lang="ts">
@@ -315,6 +319,33 @@ const { t, locale } = useI18n()
 const editorStore = useEditorStore()
 
 const showSearch = ref(false)
+const attention = ref(false)
+let attentionFrame: number | undefined
+
+const clearAttention = () => {
+  if (attentionFrame !== undefined) {
+    cancelAnimationFrame(attentionFrame)
+    attentionFrame = undefined
+  }
+  attention.value = false
+}
+
+const pulseAttention = () => {
+  if (!attention.value || typeof requestAnimationFrame === 'undefined') {
+    clearAttention()
+    attention.value = true
+    return
+  }
+  clearAttention()
+  // Paint one frame without the class so repeated shortcuts restart the animation.
+  attentionFrame = requestAnimationFrame(() => {
+    attentionFrame = requestAnimationFrame(() => {
+      attentionFrame = undefined
+      attention.value = true
+    })
+  })
+}
+
 defineExpose({ isOpen: showSearch })
 const isCaseSensitive = ref(false)
 const isWholeWord = ref(false)
@@ -497,6 +528,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  clearAttention()
   bus.off('find', handleScopedFind)
   bus.off('replace', handleScopedReplace)
   bus.off('findNext', handleScopedFindNext)
@@ -527,6 +559,7 @@ const toggleCtrl = (ctrl: 'isCaseSensitive' | 'isWholeWord' | 'isRegexp') => {
 }
 
 const openSearch = (mode: 'search' | 'replace') => {
+  if (showSearch.value) pulseAttention()
   type.value = mode
   showSearch.value = true
   actions.value.setVisible(true)
@@ -594,6 +627,7 @@ const hideSearch = () => {
   if (!showSearch.value) return
   closeJump()
   debouncedSearchFn.cancel()
+  clearAttention()
   showSearch.value = false
   if (props.sourceSearch && !isActivePane.value) props.sourceSearch.clear()
   else actions.value.setVisible(false)
@@ -768,14 +802,15 @@ const replace = (isSingle = true) => {
 
 <style scoped>
 .search-bar {
-  --search-rule: color-mix(in srgb, var(--sideBarTitleColor) 12%, var(--floatBgColor));
+  --search-rule: color-mix(in srgb, var(--sideBarTitleColor) 18%, var(--floatBgColor));
 
   position: absolute;
   box-sizing: border-box;
   width: min(510px, calc(100% - 24px));
   padding: 0;
-  top: 0;
-  right: 12px;
+  top: 8px;
+  inset-inline: 0;
+  margin-inline: auto;
   border: 1px solid var(--search-rule);
   border-radius: 8px;
   z-index: 999;
@@ -784,6 +819,48 @@ const replace = (isSingle = true) => {
   display: flex;
   flex-direction: row;
 }
+.search-bar:focus-within {
+  border-color: color-mix(in srgb, var(--themeColor) 45%, var(--search-rule));
+}
+
+.search-bar-slide-enter-active {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.search-bar-slide-leave-active {
+  pointer-events: none;
+  transition: transform 130ms ease-in, opacity 130ms ease-in;
+}
+
+.search-bar-slide-enter-from,
+.search-bar-slide-leave-to {
+  opacity: 0;
+  transform: translateY(calc(-100% - 12px));
+}
+
+.search-bar.is-attention {
+  outline: 2px solid transparent;
+  animation: search-attention 280ms ease-out;
+}
+
+@keyframes search-attention {
+  25% {
+    outline-color: color-mix(in srgb, var(--themeColor) 65%, transparent);
+    translate: 0 var(--attention-offset, 3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-bar-slide-enter-active,
+  .search-bar-slide-leave-active {
+    transition: none;
+  }
+
+  .search-bar {
+    --attention-offset: 0px;
+  }
+}
+
 .search-bar button:disabled {
   opacity: 0.4;
   cursor: default;

@@ -15,6 +15,7 @@ const vuePath = resolve(here, '../../../src/renderer/src/components/search/index
 
 interface Bindings {
   searchValue: { value: string }
+  attention: { value: boolean }
   showSearch: { value: boolean }
   listenFind: () => void
   listenReplace: () => void
@@ -95,6 +96,34 @@ const makeBindings = (props: Record<string, unknown> = {}) => {
   }
   return { ret, setSelection, currentFile, emit, bus: deps.bus }
 }
+
+describe('find-bar attention', () => {
+  it.each(['listenFind', 'listenReplace'] as const)('only pulses on repeated %s and resets on close', (command) => {
+    const { ret } = makeBindings()
+    ret[command]()
+    expect(ret.attention.value).toBe(false)
+    ret[command]()
+    expect(ret.attention.value).toBe(true)
+    ret.hideSearch()
+    expect(ret.attention.value).toBe(false)
+  })
+
+  it('cancels a pending restart when closed', () => {
+    vi.useFakeTimers()
+    try {
+      const { ret } = makeBindings()
+      ret.listenFind()
+      ret.listenReplace()
+      ret.listenFind()
+      vi.advanceTimersByTime(16)
+      ret.hideSearch()
+      vi.advanceTimersByTime(64)
+      expect(ret.attention.value).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
 
 describe('find-bar prefill from selection', () => {
   it.each(['', '此前的查询'])('keeps query %j when no text is selected', (query) => {

@@ -2169,8 +2169,12 @@ const scrollToSearchResult = () => {
   editor.value?.completeEstimatedLayout()
   const bounds = container.getBoundingClientRect()
   const match = highlight.getBoundingClientRect()
-  const bar = editorRef.value?.closest('.document-body')?.querySelector('.search-bar')?.getBoundingClientRect()
-  const top = Math.max(bounds.top + 20, (bar?.bottom ?? bounds.top) + 16)
+  const bar = editorRef.value?.closest('.document-body')?.querySelector<HTMLElement>('.search-bar')
+  // Reserve the settled height even while the bar is sliding into view.
+  const barBottom = bar?.offsetParent
+    ? bar.offsetParent.getBoundingClientRect().top + bar.offsetTop + bar.offsetHeight
+    : bounds.top
+  const top = Math.max(bounds.top + 20, barBottom + 16)
   const bottom = bounds.bottom - 20
   if (match.top < top || match.bottom > bottom) {
     const targetY = Math.min(STANDAR_Y, (top + bottom) / 2)
