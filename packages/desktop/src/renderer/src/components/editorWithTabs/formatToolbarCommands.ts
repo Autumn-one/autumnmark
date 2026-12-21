@@ -207,14 +207,16 @@ export function applyToolbarAction(muya: Muya, action: ToolbarAction, documentTe
 }
 
 function clearRange(text: string, start: number, end: number, formats: ReturnType<Muya['getSelectedInlineFormats']>) {
-  // Reopen partially selected wrappers around the untouched suffix, outermost first.
-  let before = text.slice(0, start)
-  let after = text.slice(end)
+  let beforeEnd = start
+  let afterStart = end
+  let leading = ''
+  let trailing = ''
   let selected = text.slice(start, end)
   let close = ''
   let open = ''
   const remove: Array<[number, number]> = []
-  for (const token of formats) {
+  // Muya visits parents first. Strip inner markers before testing whether their parents still contain text.
+  for (const token of [...formats].reverse()) {
     const { start: left, end: right } = token.range
     if (right <= start || left >= end) continue
     let from: number
@@ -230,22 +232,28 @@ function clearRange(text: string, start: number, end: number, formats: ReturnTyp
       to = right - token.marker.length
     } else continue
     if (start >= to || end <= from) continue
-    if (start <= from) {
-      if (left < start) before = text.slice(0, left)
-      remove.push([Math.max(left, start), from])
+    const remainingLeft = text.slice(from, beforeEnd)
+    if (remainingLeft.trim()) {
+      close += text.slice(to, right)
     } else {
-      close = text.slice(to, right) + close
+      leading = remainingLeft + leading
+      beforeEnd = Math.min(beforeEnd, left)
+      if (start < from) remove.push([Math.max(left, start), from])
     }
-    if (end >= to) {
-      if (right > end) after = text.slice(right)
-      remove.push([to, Math.min(end, right)])
+    const remainingRight = text.slice(afterStart, to)
+    if (remainingRight.trim()) {
+      open = text.slice(left, from) + open
     } else {
-      open += text.slice(left, from)
+      trailing += remainingRight
+      afterStart = Math.max(afterStart, right)
+      if (end > to) remove.push([to, Math.min(end, right)])
     }
   }
   for (const [a, b] of remove.sort(([a], [b]) => b - a)) {
     selected = selected.slice(0, a - start) + selected.slice(b - start)
   }
+  const before = text.slice(0, beforeEnd) + leading
+  const after = trailing + text.slice(afterStart)
   const prefix = close ? before.trimEnd() + close + before.slice(before.trimEnd().length) : before
   const suffix = open ? after.slice(0, after.length - after.trimStart().length) + open + after.trimStart() : after
   return { text: prefix + selected + suffix, start: prefix.length, end: prefix.length + selected.length }
