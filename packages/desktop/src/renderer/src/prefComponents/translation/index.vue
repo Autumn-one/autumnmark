@@ -12,40 +12,31 @@
       :bool="prefs.translationButton"
       :on-change="value => prefs.SET_SINGLE_PREFERENCE({ type: 'translationButton', value })"
     />
-    <label id="setting-translationLanguage">
-      {{ t('translation.target') }}
-      <select v-model="language">
-        <option value="auto">{{ t('translation.smart') }}</option>
-        <option
-          v-for="(name, key) in translationLanguages"
-          :key="key"
-          :value="key"
-        >{{ name }}</option>
-      </select>
-    </label>
-    <label id="setting-translationService">
-      {{ t('translation.service') }}
-      <select v-model="service">
-        <option value="ai">{{ t('translation.model') }}</option>
-        <option value="memory">MyMemory</option>
-        <option value="system">{{ t('translation.system') }}</option>
-      </select>
-    </label>
+    <CurSelect
+      id="setting-translationLanguage"
+      :description="t('translation.target')"
+      :value="language"
+      :options="languageOptions"
+      :on-change="value => language = String(value)"
+    />
+    <CurSelect
+      id="setting-translationService"
+      :description="t('translation.service')"
+      :value="service"
+      :options="serviceOptions"
+      :on-change="value => service = String(value)"
+    />
     <p v-if="service !== 'ai'">
       {{ t(service === 'memory' ? 'translation.privacy' : 'translation.download') }}
     </p>
     <template v-if="service === 'ai'">
-      <label id="setting-translationModel">
-        {{ t('translation.model') }}
-        <select v-model="model">
-          <option value="">{{ t('translation.first') }}</option>
-          <option
-            v-for="item in models"
-            :key="item.id"
-            :value="item.id"
-          >{{ item.displayName || item.model }}</option>
-        </select>
-      </label>
+      <CurSelect
+        id="setting-translationModel"
+        :description="t('translation.model')"
+        :value="model || false"
+        :options="modelOptions"
+        :on-change="value => model = value === false ? '' : String(value)"
+      />
       <router-link to="/preference/ai">{{ t('translation.settings') }} · Ollama / OpenAI</router-link>
       <label id="setting-translationPrompt">
         {{ t('translation.prompt') }}
@@ -69,6 +60,7 @@ import { usePreferencesStore } from '@/store/preferences'
 import { useKeybindingsStore } from '@/store/keybindings'
 import { isMac } from '@/util'
 import { acceleratorToLabel } from '@/util/accelerator'
+import CurSelect from '../common/select/index.vue'
 import Bool from '../common/bool/index.vue'
 
 const { t } = useI18n()
@@ -76,6 +68,20 @@ const prefs = usePreferencesStore()
 const keys = useKeybindingsStore()
 const models = shallowRef<AiModelProfile[]>([])
 const shortcut = computed(() => acceleratorToLabel(keys.commands.find(item => item.id === 'edit.translate-selection')?.accelerator ?? '', isMac))
+
+const languageOptions = computed(() => [
+  { value: 'auto', label: t('translation.smart') },
+  ...Object.entries(translationLanguages).map(([value, label]) => ({ value, label }))
+])
+const serviceOptions = computed(() => [
+  { value: 'ai', label: t('translation.model') },
+  { value: 'memory', label: 'MyMemory' },
+  { value: 'system', label: t('translation.system') }
+])
+const modelOptions = computed(() => [
+  { value: false, label: t('translation.first') },
+  ...models.value.map(item => ({ value: item.id, label: item.displayName || item.model }))
+])
 
 function setting(type: 'translationLanguage' | 'translationService' | 'translationModel' | 'translationPrompt') {
   return computed({
@@ -96,7 +102,7 @@ onMounted(async() => {
 
 <style scoped>
 label { display: flex; justify-content: space-between; align-items: center; margin: 18px 0; gap: 16px; }
-select, textarea {
+textarea {
   font: inherit;
   color: inherit;
   background: var(--editorBgColor);
