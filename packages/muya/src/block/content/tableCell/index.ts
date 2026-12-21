@@ -202,9 +202,8 @@ class TableCellContent extends Format {
         event.stopPropagation();
 
         if (
-            !previousContentBlock
-            || (previousContentBlock.blockName !== 'table.cell.content'
-                && this.table.isEmpty())
+            (!previousContentBlock || previousContentBlock.blockName !== 'table.cell.content')
+            && this.table.isEmpty()
         ) {
             const state = {
                 name: 'paragraph',
@@ -217,7 +216,7 @@ class TableCellContent extends Format {
             this.table.replaceWith(newParagraphBlock);
             newParagraphBlock.firstChild.setCursor(0, 0);
         }
-        else {
+        else if (previousContentBlock) {
             const offset = previousContentBlock.text.length;
             previousContentBlock.setCursor(offset, offset, true);
         }

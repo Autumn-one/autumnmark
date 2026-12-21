@@ -565,7 +565,7 @@ function applyLiteralPaste(
         if (!isSingleCellSelected(clipboard))
             return;
 
-        anchorBlock.text = markdown.trim().replace(/\n/g, '<br/>');
+        anchorBlock.text = markdown.replace(/^(?:\r?\n)+|(?:\r?\n)+$/g, '').replace(/\r?\n/g, '<br/>');
         const offset = anchorBlock.text.length;
         anchorBlock.setCursor(offset, offset, true);
         clipboard.selection.table.clear();
@@ -592,7 +592,7 @@ function applyLiteralPaste(
 
     // Table cells preserve line breaks as <br/> within a single Markdown row.
     if (anchorBlock.blockName === 'table.cell.content')
-        markdown = markdown.trim().replace(/\n/g, '<br/>');
+        markdown = markdown.replace(/^(?:\r?\n)+|(?:\r?\n)+$/g, '').replace(/\r?\n/g, '<br/>');
 
     anchorBlock.text
         = content.substring(0, start.offset)
@@ -689,17 +689,14 @@ function applyNormalizedPaste(
         content,
     };
 
-    if (/html|text/.test(copyType)) {
+    const isLiteralAnchor = anchorBlock.blockName === 'language-input'
+        || anchorBlock.blockName === 'table.cell.content'
+        || anchorBlock.blockName === 'codeblock.content';
+    if (isLiteralAnchor || /html|text/.test(copyType)) {
         const markdown
             = copyType === 'html' && anchorBlock.blockName !== 'codeblock.content'
                 ? new HtmlToMarkdown({ bulletListMarker }).generate(html)
                 : text;
-
-        // Even a single pasted line can introduce block syntax such as a heading or list.
-        const isLiteralAnchor
-            = anchorBlock.blockName === 'language-input'
-                || anchorBlock.blockName === 'table.cell.content'
-                || anchorBlock.blockName === 'codeblock.content';
 
         const isPlainInlineSpaces = /^ +$/.test(text);
 

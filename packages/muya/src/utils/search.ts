@@ -139,7 +139,7 @@ export function createProjectedStringMatcher(value: string, options: ISearchOpti
     }
 
     if (isWholeWord)
-        regStr = `\\b${regStr}\\b`;
+        regStr = `\\b(?:${regStr})\\b`;
 
     const regexp = createSearchRegExp(regStr, flag, !!isRegexp);
 
