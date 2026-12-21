@@ -86,6 +86,39 @@ export const resolveReleaseNoticeLocale = (language?: string | null): ReleaseNot
 // read-only notice tab after an upgrade. Versions absent from this list stay silent.
 export const RELEASE_NOTICES: readonly ReleaseNoticeEntry[] = [
   {
+    version: '0.32.0',
+    content: {
+      'zh-CN': {
+        title: '更新说明 v0.32.0',
+        markdown: [
+          '# AutumnMark v0.32.0 更新说明',
+          '',
+          '- **翻译选中内容**。配置 AI 模型后，选中 Markdown 文本，右键选择“翻译选中内容”，或按 `Alt+Shift+T`（macOS 用 `Control+Shift+T`）。选中的文字会发送给所选模型。可边读边看译文，编辑时还能替换选中内容或把译文插入下方，支持撤销。',
+          '- **查看修改记录**。在侧边栏打开“历史记录”，选择已保存的版本，默认就能看到版本之间增删了哪些内容。',
+          '- **调整底部控件**。在“偏好设置 → 编辑器”中，可将侧边栏、源码模式和文档信息按钮放到底部状态栏、显示为角落微按钮，或隐藏。文档统计和图片信息也集中到了一处。',
+          '- **查找与替换**。查找栏移到中间，再次按查找快捷键会突出显示查找栏。Windows 和 Linux 上，替换的默认快捷键从 `Ctrl+R` 改为 `Ctrl+H`，有序列表从 `Ctrl+G` 改为 `Ctrl+Shift+7`，无序列表从 `Ctrl+H` 改为 `Ctrl+Shift+8`。',
+          '- **编辑细节**。切换到代码、只读或绘图标签页时，格式工具栏保持原位。修复了主键盘加号无法放大、空标题按退格键无法清除标记，以及在行内 HTML 中拖选时选区越界的问题。',
+          '',
+          '通过 **帮助 → 查看更新说明** 可再次打开本页。'
+        ].join('\n')
+      },
+      en: {
+        title: 'Release notes v0.32.0',
+        markdown: [
+          '# AutumnMark v0.32.0',
+          '',
+          '- **Translate selected text**. Configure an AI model, select Markdown text and choose **Translate selection** from the context menu or press `Alt+Shift+T` (`Control+Shift+T` on macOS). The selected text goes to the chosen model. Read the translation as it arrives. While editing, you can replace the selection or insert the translation below it and undo either change.',
+          '- **Compare saved versions**. Select a version in **History** in the sidebar to see additions and deletions by default.',
+          '- **Customize the editor**. Under **Preferences → Editor**, put the sidebar, source mode and document information buttons in a status bar, show small corner buttons or hide them. Document statistics and image details now appear together.',
+          '- **Find and replace**. The Find bar is centered and highlights when you repeat the Find shortcut. On Windows and Linux, Replace moves from `Ctrl+R` to `Ctrl+H`, ordered lists from `Ctrl+G` to `Ctrl+Shift+7`, and bullet lists from `Ctrl+H` to `Ctrl+Shift+8`.',
+          '- **Editing fixes**. The formatting toolbar stays in place on code, read-only and drawing tabs. Zooming in with the main keyboard plus key, clearing empty headings with Backspace and dragging selections inside inline HTML now work more reliably.',
+          '',
+          'Open **Help → What’s New** to read this page again.'
+        ].join('\n')
+      }
+    }
+  },
+  {
     version: '0.30.28',
     content: {
       'zh-CN': {

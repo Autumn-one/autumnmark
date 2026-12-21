@@ -21,11 +21,12 @@ test.describe('Post-update release notice tab and source-mode shortcut', () => {
 
       try {
         await waitForEditor(upgraded.page)
-        const noticeTab = upgraded.page.locator('.tabs-container li', { hasText: 'v0.30.28' })
+        const noticeTab = upgraded.page.locator('.tabs-container li', { hasText: 'v0.32.0' })
         await expect(noticeTab).toBeVisible({ timeout: 10000 })
         await expect(noticeTab).toHaveClass(/(^|\s)active(\s|$)/)
         await expect(noticeTab).not.toHaveClass(/(^|\s)unsaved(\s|$)/)
         await expect(upgraded.page.locator('.editor-component')).toContainText('Ctrl+/')
+        await expect(upgraded.page.locator('.editor-component')).toContainText('翻译选中内容')
 
         // Closing the release notice tab must not prompt to save or leave unsaved state.
         await noticeTab.locator('.close-icon').click()
@@ -46,7 +47,7 @@ test.describe('Post-update release notice tab and source-mode shortcut', () => {
 
       try {
         await waitForEditor(relaunched.page)
-        const noticeTab = relaunched.page.locator('.tabs-container li', { hasText: 'v0.30.28' })
+        const noticeTab = relaunched.page.locator('.tabs-container li', { hasText: 'v0.32.0' })
         await expect(noticeTab).toHaveCount(0)
 
         // Users can still reopen the release notice from Help -> What's New.
@@ -96,7 +97,7 @@ test.describe('Post-update release notice tab and source-mode shortcut', () => {
 
     try {
       await waitForEditor(page)
-      const noticeTab = page.locator('.tabs-container li', { hasText: 'v0.30.28' })
+      const noticeTab = page.locator('.tabs-container li', { hasText: 'v0.32.0' })
       await expect(noticeTab).toHaveCount(0)
     } finally {
       await app.close()

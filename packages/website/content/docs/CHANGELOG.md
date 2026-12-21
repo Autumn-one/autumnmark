@@ -1,3 +1,11 @@
+## AutumnMark 0.32.0
+
+- **Translate selected text**. Configure an AI model, select Markdown text and choose **Translate selection** from the context menu or press `Alt+Shift+T` (`Control+Shift+T` on macOS). The selected text goes to the chosen model. Read the translation as it arrives. While editing, you can replace the selection or insert the translation below it and undo either change.
+- **Compare saved versions**. Select a version in **History** in the sidebar to see additions and deletions by default.
+- **Customize the editor**. Under **Preferences → Editor**, put the sidebar, source mode and document information buttons in a status bar, show small corner buttons or hide them. Document statistics and image details now appear together.
+- **Find and replace**. The Find bar is centered and highlights when you repeat the Find shortcut. On Windows and Linux, Replace moves from `Ctrl+R` to `Ctrl+H`, ordered lists from `Ctrl+G` to `Ctrl+Shift+7`, and bullet lists from `Ctrl+H` to `Ctrl+Shift+8`.
+- **Editing fixes**. The formatting toolbar stays in place on code, read-only and drawing tabs. Zooming in with the main keyboard plus key, clearing empty headings with Backspace and dragging selections inside inline HTML now work more reliably.
+
 ## AutumnMark 0.31.4
 
 - Find and Replace now support multiline queries and replacements. The fields expand up to four lines with scrolling, keep spaces and line breaks when pasting, and let you insert a line break with `Ctrl+Enter` or `Alt+Enter` while keeping existing navigation and replacement shortcuts. [#68](https://github.com/Autumn-one/autumnmark/issues/68)
