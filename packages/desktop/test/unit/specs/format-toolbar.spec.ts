@@ -58,6 +58,12 @@ it('coalesces cursor moves and edits while applying commands to the current sele
 })
 
 it.each([
+  ['**<u>hello</u>**', 5, 10, 'hello'],
+  ['[<u>hello</u>](url)', 4, 9, 'hello'],
+  ['**a <u>hello</u> b**', 7, 12, '**a** hello **b**'],
+  ['***hello***', 3, 8, 'hello'],
+  ['**<u>hello</u> b**', 5, 10, 'hello **b**'],
+  ['**a <u>hello</u>**', 7, 12, '**a** hello'],
   ['**hello**', 5, 3, '**h**el**lo**'],
   ['[**ab** and `cd`](url)', 0, 21, 'ab and cd'],
   ['**hello** world', 2, 7, 'hello world'],
