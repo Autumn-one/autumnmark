@@ -5,6 +5,7 @@
 - **Keep your selection while translating**. Clicking the translation panel keeps the source text selected. You can still drag to select part of the translation or double-click a word.
 - **Translation preferences**. The service, target language and model menus now use the same dropdown controls as the other settings.
 - **About AutumnMark**. The About dialog shows updated attribution. The app now includes the upstream MarkText MIT license.
+- **AI sidebar**. Replies now display Markdown headings, lists, quotes and code blocks. A hint beside the model tells you when only the visible part of a large document is in scope.
 
 ## AutumnMark 0.32.3
 

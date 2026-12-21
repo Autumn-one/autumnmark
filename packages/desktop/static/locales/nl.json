@@ -1554,6 +1554,7 @@
     "documentTooLarge": "The open document exceeds the AI sidebar’s document size limit.",
     "scopeLoading": "Controleren welke tekst in de context van het model past…",
     "scopeFull": "De AI kan het hele document lezen.",
+    "viewportLabel": "In beeld",
     "scopeViewport": "De AI kan alleen tekst rond het huidige zichtbare gebied lezen en bewerken.",
     "scopeViewportSent": "Alleen de tekst rond het gebied dat bij verzending zichtbaar was, is gedeeld.",
     "scopeOpen": "Open het document om tekst rond het zichtbare gebied te delen.",

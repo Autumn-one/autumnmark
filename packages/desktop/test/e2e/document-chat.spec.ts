@@ -188,7 +188,7 @@ test('sidebar asks to reselect after a selection request fails and retries witho
       res.writeHead(500).end()
       return
     }
-    const content = JSON.stringify({ reply: 'Explained the selection.' })
+    const content = JSON.stringify({ reply: '**Explained the selection.**\n\n> Quote\n\n- Item\n\n![example](https://example.invalid/image.png) <img src=x>' })
     res.setHeader('content-type', 'application/json')
     res.end(JSON.stringify({ choices: [{ message: { content } }] }))
   })
@@ -199,7 +199,7 @@ test('sidebar asks to reselect after a selection request fails and retries witho
   let running: Awaited<ReturnType<typeof launchWithMarkdown>> | undefined
   try {
     running = await launchWithMarkdown(original, {
-      preferences: { language: 'en', autoSave: false },
+      preferences: { language: 'en', autoSave: false, editorFontFamily: 'Georgia' },
       windowLayout: { showSideBar: true, showTabBar: true },
       userDataFiles: { 'theme-model.json': JSON.stringify([model]) }
     })
@@ -228,7 +228,14 @@ test('sidebar asks to reselect after a selection request fails and retries witho
     await expect(panel.locator('.chat-composer .selection-chip')).toContainText('same')
     await composer.fill('Try again')
     await panel.getByRole('button', { name: 'Send', exact: true }).click()
-    await expect(panel.getByText('Explained the selection.')).toBeVisible()
+    const reply = panel.locator('.chat-reply')
+    await expect(reply.locator('strong')).toHaveText('Explained the selection.')
+    await expect(reply.locator('blockquote')).toHaveText('Quote')
+    await expect(reply.locator('li')).toHaveText('Item')
+    await expect(reply.locator('img')).toHaveCount(0)
+    await expect(reply).toHaveCSS('font-size', '16px')
+    await expect(reply).toHaveCSS('font-family', /Georgia/)
+    await expect(panel.locator('.prompt .chat-text').last()).toHaveCSS('font-family', /Georgia/)
     expect(contexts).toHaveLength(2)
     expect(contexts[1].request).toBe('Try again')
     expect(contexts[1].selection).toEqual({ markdown: 'same', startLine: 3, endLine: 3 })
@@ -464,7 +471,30 @@ test('sidebar shares only the original viewport and edits it after scrolling els
     await enterSourceMode(page, app)
     await page.getByRole('tab', { name: 'AI', exact: true }).click()
     const panel = page.getByRole('tabpanel', { name: 'AI', exact: true })
-    await expect(panel.getByText('The AI can read and edit only the text near the current viewport.')).toBeVisible()
+    const scope = panel.locator('.composer-actions .viewport-scope')
+    const tooltip = page.locator('.chat-scope-tooltip')
+    await expect(scope).toHaveText('Near viewport only')
+    await expect(panel.locator('.chat-composer .document-scope')).toHaveCount(0)
+    await scope.hover()
+    await expect(tooltip).toBeVisible()
+    await expect(tooltip).toHaveText('The AI can read and edit only the text near the current viewport.')
+    await expect(tooltip).toHaveAttribute('data-popper-placement', 'top')
+    const labelBox = await scope.boundingBox()
+    await expect.poll(async() => {
+      const box = await tooltip.boundingBox()
+      return box && labelBox ? Math.round(labelBox.y - box.y - box.height) : null
+    }).toBe(6)
+    await page.keyboard.press('Escape')
+    await expect(tooltip).toBeHidden()
+    await panel.locator('.chat-toolbar').hover()
+    await scope.hover()
+    await expect(tooltip).toBeVisible()
+    await panel.locator('.chat-toolbar').hover()
+    await expect(tooltip).toBeHidden()
+    await scope.focus()
+    await expect(tooltip).toBeVisible()
+    await scope.press('Escape')
+    await expect(tooltip).toBeHidden()
     await panel.getByRole('textbox', { name: 'Message the assistant' }).fill('Improve the visible heading.')
     await panel.getByRole('button', { name: 'Send', exact: true }).click()
     await expect.poll(() => contexts.length).toBe(2)

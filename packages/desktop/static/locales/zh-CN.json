@@ -242,6 +242,7 @@
     "documentTooLarge": "当前打开的文档超出了 AI 侧边栏的文档大小上限。",
     "scopeLoading": "正在检查模型能读取多少正文…",
     "scopeFull": "AI 可以读取全文。",
+    "viewportLabel": "仅限视口附近",
     "scopeViewport": "本文档超出上下文预算，AI 只能读取和修改当前视口附近的内容。",
     "scopeViewportSent": "本轮只发送了发送时视口附近的内容。",
     "scopeOpen": "打开文档即可发送其视口附近的内容。",
