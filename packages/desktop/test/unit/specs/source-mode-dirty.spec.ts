@@ -43,7 +43,6 @@ describe('useEditorStore LISTEN_FOR_CONTENT_CHANGE — source-mode dirty trackin
       history: { stack: [{ id: 7 }], lastEditIndex: 0, lastInitIndex: -1 }
     }
     store.tabs = [tab] as unknown as typeof store.tabs
-    store.tabIdToIndex = { 'tab-1': 0 }
     return tab
   }
 

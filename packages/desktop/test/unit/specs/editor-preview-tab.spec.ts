@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { watch } from 'vue'
+import { createSinglePaneLayout, splitPaneWithTab } from '@shared/editorPanes'
 
 vi.hoisted(() => {
   Object.assign(window, {
@@ -55,7 +57,6 @@ describe('sidebar preview tabs', () => {
     file.isPreview = true
     store.tabs = [file]
     store.currentFile = file
-    store.updateTabIdToIndex()
     store.SETTLE_SIDEBAR_OPEN(requestId, file.pathname)
     const tab = currentFile(store)
     expect(tab.isPreview).toBe(true)
@@ -76,7 +77,6 @@ describe('sidebar preview tabs', () => {
     file.isPreview = true
     store.tabs = [file]
     store.currentFile = file
-    store.updateTabIdToIndex()
     store.SETTLE_SIDEBAR_OPEN(requestId, file.pathname)
     const tab = currentFile(store)
 
@@ -97,4 +97,47 @@ describe('sidebar preview tabs', () => {
       requestId
     )
   })
+})
+
+describe('pane document identity during tab mutations', () => {
+  it.each(['close', 'close in another pane', 'swap layout', 'insert pane', 'move active', 'move across active'])(
+    'never exposes another document during %s',
+    scenario => {
+      setActivePinia(createPinia())
+      const store = useEditorStore()
+      const a = createDocumentState(documentFor('a'))
+      const b = createDocumentState(documentFor('b'))
+      const c = createDocumentState(documentFor('c'))
+      const split = scenario === 'close in another pane' || scenario === 'insert pane'
+      const files = scenario === 'close in another pane' ? [a, c, b] : [a, b]
+      const layout = createSinglePaneLayout(files.map(file => file.id), b.id)
+      const left = layout.activePaneId
+      const initial = split ? splitPaneWithTab(layout, left, b.id, left, 'right') : layout
+      if (!initial) throw new Error('Expected a split layout')
+      store.RESTORE_PANE_LAYOUT(files, initial, b.id)
+      const paneId = store.activePaneId
+      expect(store.getPaneActiveFile(paneId)?.id).toBe(b.id)
+      const changes = vi.fn()
+      const stop = watch(() => store.getPaneActiveFile(paneId)?.id, changes, { flush: 'sync' })
+
+      if (scenario.startsWith('close')) {
+        store.FORCE_CLOSE_TAB(a)
+      } else if (scenario === 'insert pane') {
+        store.UPDATE_CURRENT_FILE(c, { paneId: left, splitSide: 'right' })
+      } else if (scenario === 'swap layout') {
+        store.paneLayout = createSinglePaneLayout([b.id, a.id], b.id, paneId)
+        store.syncTabsOrderFromLayout()
+      } else {
+        store.EXCHANGE_TABS_BY_ID(scenario === 'move active'
+          ? { fromId: b.id, toId: a.id }
+          : { fromId: a.id, toId: null })
+      }
+
+      stop()
+      expect(changes).not.toHaveBeenCalled()
+      const expected = scenario === 'close' ? [b] : scenario === 'close in another pane' ? [c, b]
+        : scenario === 'insert pane' ? [a, c, b] : [b, a]
+      expect(store.tabs.map(tab => tab.id)).toEqual(expected.map(tab => tab.id))
+    }
+  )
 })

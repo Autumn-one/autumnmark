@@ -42,7 +42,6 @@ describe('useEditorStore LISTEN_FOR_FILE_CHANGE — a file changed on disk', () 
       history: { stack: [], index: -1 }
     }
     store.tabs = [tab] as unknown as typeof store.tabs
-    store.tabIdToIndex = { 'tab-1': 0 }
     return tab
   }
 

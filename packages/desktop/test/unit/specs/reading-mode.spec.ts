@@ -50,7 +50,6 @@ describe('per-tab reading state', () => {
     })
     store.tabs = [tab]
     store.currentFile = tab
-    store.updateTabIdToIndex()
     store.HANDLE_AUTO_SAVE(tab)
     await store.SET_READ_ONLY(tab.id, true)
     await vi.advanceTimersByTimeAsync(2000)

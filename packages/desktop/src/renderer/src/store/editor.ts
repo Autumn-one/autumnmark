@@ -214,7 +214,6 @@ export interface EditorState {
   focusEpoch: number
   pendingFocusRequest: PendingEditorFocusRequest | null
   tabs: IFileState[]
-  tabIdToIndex: Record<string, number>
   listToc: TocItem[]
   toc: TocTreeNode[]
   bufferedOutline: BufferedOutlineStatus | undefined
@@ -249,7 +248,6 @@ export const useEditorStore = defineStore('editor', {
     focusEpoch: 0,
     pendingFocusRequest: null,
     tabs: [],
-    tabIdToIndex: {},
     listToc: [], // Used for equal check and for searching for the correct github-slug to jump to
     toc: [],
     bufferedOutline: undefined,
@@ -260,6 +258,10 @@ export const useEditorStore = defineStore('editor', {
   }),
 
   getters: {
+    tabById(state): Map<string, IFileState> {
+      return new Map(state.tabs.map(tab => [tab.id, tab]))
+    },
+
     activePaneId(state): string {
       return state.paneLayout.activePaneId
     },
@@ -402,8 +404,7 @@ export const useEditorStore = defineStore('editor', {
       if (!leaf) return []
       const result: IFileState[] = []
       for (const id of leaf.tabIds) {
-        const index = this.tabIdToIndex[id]
-        const file = index !== undefined ? this.tabs[index] : this.tabs.find((item) => item.id === id)
+        const file = this.tabById.get(id)
         if (file) result.push(file)
       }
       return result
@@ -412,8 +413,7 @@ export const useEditorStore = defineStore('editor', {
     getPaneActiveFile(paneId: string): IFileState | null {
       const leaf = findPaneLeaf(this.paneLayout.root, paneId)
       if (!leaf?.activeTabId) return null
-      const index = this.tabIdToIndex[leaf.activeTabId]
-      return (index !== undefined ? this.tabs[index] : this.tabs.find((item) => item.id === leaf.activeTabId)) ?? null
+      return this.tabById.get(leaf.activeTabId) ?? null
     },
 
     getPaneSelectedTabId(paneId: string): string | undefined {
@@ -506,17 +506,10 @@ export const useEditorStore = defineStore('editor', {
       })
     },
 
-    updateTabIdToIndex(): void {
-      this.tabIdToIndex = this.tabs.reduce<Record<string, number>>((map, tab, index) => {
-        map[tab.id] = index
-        return map
-      }, {})
-    },
-
     syncTabsOrderFromLayout(): void {
       const orderedIds = collectPaneLeaves(this.paneLayout.root).flatMap((leaf) => leaf.tabIds)
       if (orderedIds.length === 0) return
-      const byId = new Map(this.tabs.map((tab) => [tab.id, tab]))
+      const byId = this.tabById
       const nextTabs: IFileState[] = []
       const seen = new Set<string>()
       for (const id of orderedIds) {
@@ -529,8 +522,8 @@ export const useEditorStore = defineStore('editor', {
       for (const tab of this.tabs) {
         if (!seen.has(tab.id)) nextTabs.push(tab)
       }
-      this.tabs.splice(0, this.tabs.length, ...nextTabs)
-      this.updateTabIdToIndex()
+      if (nextTabs.length === this.tabs.length && nextTabs.every((tab, i) => tab === this.tabs[i])) return
+      this.tabs = nextTabs
     },
 
     clearPendingTabSelection(paneId?: string): void {
@@ -603,15 +596,12 @@ export const useEditorStore = defineStore('editor', {
     },
 
     updateScrollPosition(id: string, scrollTop: number): void {
-      if (!(id in this.tabIdToIndex)) {
-        console.warn('updateScrollPosition: Cannot find tab index for id:', id)
+      const tab = this.tabById.get(id)
+      if (!tab) {
+        console.warn('updateScrollPosition: Cannot find tab for id:', id)
         return
       }
-
-      const tab = this.tabs[this.tabIdToIndex[id]]
-      if (tab) {
-        tab.scrollTop = scrollTop
-      }
+      tab.scrollTop = scrollTop
       scheduleWindowCheckpoint()
     },
 
@@ -1119,7 +1109,6 @@ export const useEditorStore = defineStore('editor', {
         state.pendingTabSelection = null
         state.pendingTabSelections = {}
         state.pendingFocusRequest = null
-        state.tabIdToIndex = {}
         state.listToc = []
         state.toc = []
         state.activeHeadingSlug = null
@@ -1127,7 +1116,6 @@ export const useEditorStore = defineStore('editor', {
         state.activeSelection = null
         state.selectionWordCount = null
       })
-      this.updateTabIdToIndex()
       const reconciled = reconcileEditorPaneLayout(
         persistedLayout,
         files.map((file) => file.id),
@@ -1155,7 +1143,6 @@ export const useEditorStore = defineStore('editor', {
     ADD_BACKGROUND_TAB(file: IFileState, paneId?: string): void {
       if (!this.tabs.some((tab) => tab.id === file.id)) {
         this.tabs.push(file)
-        this.updateTabIdToIndex()
       }
       const targetPaneId = paneId ?? this.paneLayout.activePaneId
       this.paneLayout = addTabToPane(this.paneLayout, targetPaneId, file.id, false)
@@ -1272,7 +1259,6 @@ export const useEditorStore = defineStore('editor', {
 
       if (isNewTab) {
         this.tabs.push(currentFile)
-        this.updateTabIdToIndex()
       }
 
       // New file opened directly into a freshly created split pane.
@@ -1649,11 +1635,7 @@ export const useEditorStore = defineStore('editor', {
         this.pendingTabSelection = null
       }
 
-      const index = tabs.findIndex((t) => t.id === file.id)
-      if (index > -1) {
-        tabs.splice(index, 1)
-        this.updateTabIdToIndex()
-      }
+      this.tabs = tabs.filter(tab => tab.id !== file.id)
 
       if (file.id && autoSaveTimers.has(file.id)) {
         const timer = autoSaveTimers.get(file.id)
@@ -1663,7 +1645,6 @@ export const useEditorStore = defineStore('editor', {
 
       this.paneLayout = removeTabFromLayout(this.paneLayout, file.id)
       this.syncTabsOrderFromLayout()
-      this.updateTabIdToIndex() // Update before sending it out to prevent stale mappings.
 
       const survivingOwner = ownerPaneBefore ? findPaneLeaf(this.paneLayout.root, ownerPaneBefore.id) : null
       if (ownerPaneBefore && !survivingOwner) {
@@ -1756,29 +1737,17 @@ export const useEditorStore = defineStore('editor', {
         return
       }
 
-      const { tabs } = this
-      const moveItem = <T>(arr: T[], from: number, to: number): boolean => {
-        if (from === to) return true
-        const len = arr.length
-        const item = arr.splice(from, 1)
-        if (item.length === 0) return false
-
-        arr.splice(to, 0, item[0]!)
-        return arr.length === len
+      const fromIndex = this.tabs.findIndex(tab => tab.id === fromId)
+      const toIndex = toId ? this.tabs.findIndex(tab => tab.id === toId) : this.tabs.length
+      if (fromIndex < 0 || toIndex < 0) return
+      const destination = fromIndex < toIndex ? toIndex - 1 : toIndex
+      if (fromIndex !== destination) {
+        // Synchronous pane watchers must never see the active document missing during a move.
+        const nextTabs = [...this.tabs]
+        const moved = nextTabs.splice(fromIndex, 1)
+        nextTabs.splice(destination, 0, ...moved)
+        this.tabs = nextTabs
       }
-
-      const fromIndex = tabs.findIndex((t) => t.id === fromId)
-      if (fromIndex === -1) return
-
-      if (!toId) {
-        moveItem(tabs, fromIndex, tabs.length - 1)
-      } else {
-        const toIndex = tabs.findIndex((t) => t.id === toId)
-        if (toIndex === -1) return
-        const realToIndex = fromIndex < toIndex ? toIndex - 1 : toIndex
-        moveItem(tabs, fromIndex, realToIndex)
-      }
-      this.updateTabIdToIndex()
 
       // Sidebar vertical reorder only syncs intra-pane tab order; never move tabs across panes or change focus.
       const fromOwner = findPaneForTab(this.paneLayout.root, fromId)
@@ -2160,15 +2129,9 @@ export const useEditorStore = defineStore('editor', {
       const { autoSave } = preferencesStore
       if (!id) {
         throw new Error('Listen for document change but id was not set!')
-      } else if (this.tabs.length === 0) {
-        return
-      } else if (!(id in this.tabIdToIndex)) {
-        // This only happens when the sourceCode tries to write a stale id via prepareTabSwitch() but the tab
-        // has already been closed. In this case we can safely ignore the update.
-        return
       }
 
-      const tab = this.tabs[this.tabIdToIndex[id]]
+      const tab = this.tabById.get(id)
       if (!tab || tab.readOnly) return
 
       const { pathname, markdown: oldMarkdown, trimTrailingNewline } = tab
@@ -2253,9 +2216,7 @@ export const useEditorStore = defineStore('editor', {
     // and the save/dirty bookkeeping LISTEN_FOR_CONTENT_CHANGE performs.
     PERSIST_CURSOR(id: string, cursor: unknown): void {
       if (!id || !cursor) return
-      const index = this.tabIdToIndex[id]
-      if (index == null) return
-      const tab = this.tabs[index]
+      const tab = this.tabById.get(id)
       if (tab) tab.cursor = cursor
     },
 

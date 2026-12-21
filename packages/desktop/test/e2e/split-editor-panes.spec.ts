@@ -104,6 +104,55 @@ async function dragPointer(
 }
 
 test.describe('Multi-pane simultaneous WYSIWYG editing', () => {
+  for (const scenario of ['close in left pane', 'insert middle pane', 'close in same pane']) {
+    test(`keeps an untitled draft editable after ${scenario}`, async() => {
+      const tempDir = mkdtempSync(join(tmpdir(), 'autumnmark-pane-draft-'))
+      const files = (scenario === 'close in left pane' ? ['a.md', 'b.md'] : ['a.md'])
+        .map(name => join(tempDir, name))
+      for (const file of files) writeFileSync(file, 'Saved document\n')
+
+      let app: ElectronApplication | undefined
+      try {
+        const launched = await launchElectron(files, {
+          windowLayout: { showTabBar: true },
+          preferences: { autoSave: false, language: 'en' }
+        })
+        app = launched.app
+        const { page } = launched
+        await waitForTabCount(page, files.length)
+        const initial = await getPaneSnapshot(page)
+        const split = { targetPaneId: initial.panes[0].id, side: 'right' }
+        if (scenario === 'close in same pane') {
+          await callEditorStore(page, 'NEW_UNTITLED_TAB', { markdown: '', selected: true })
+        } else {
+          await callEditorStore(page, 'SPLIT_PANE_NEW_TAB', split)
+        }
+        await waitForTabCount(page, files.length + 1)
+        const draft = (await getPaneSnapshot(page)).panes.at(-1)
+        if (!draft?.activeTabId) throw new Error('Expected an active draft')
+        expect(initial.tabs.map(tab => tab.id)).not.toContain(draft.activeTabId)
+        const pane = page.locator(`.editor-pane-slot[data-pane-id="${draft.id}"]`)
+        await focusAndTypeInPane(page, draft.id, 'draft')
+        await expect(pane.locator('.mu-editor')).toContainText('draft')
+
+        if (scenario === 'insert middle pane') {
+          await callEditorStore(page, 'SPLIT_PANE_NEW_TAB', split)
+          await waitForPaneCount(page, 3)
+        } else {
+          await callEditorStore(page, 'CLOSE_TABS', [initial.tabs[0].id])
+          await waitForTabCount(page, files.length)
+        }
+        await expect(pane.locator('.document-opening')).toHaveCount(0)
+        await expect(pane.locator('.document-body')).toHaveAttribute('data-document-id', draft.activeTabId)
+        await focusAndTypeInPane(page, draft.id, ' continued')
+        await expect(pane.locator('.mu-editor')).toContainText('draft continued')
+      } finally {
+        if (app) await app.close()
+        rmSync(tempDir, { recursive: true, force: true })
+      }
+    })
+  }
+
   test('keeps paged search, outline, scroll and saved undo with the document across a reverse move', async() => {
     test.setTimeout(60000)
     const tempDir = mkdtempSync(join(tmpdir(), 'autumnmark-split-pages-'))
