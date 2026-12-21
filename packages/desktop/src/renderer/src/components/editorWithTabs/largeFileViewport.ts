@@ -4922,8 +4922,11 @@ export class LargeFileViewport {
     const target = { page: change.index, offset: origin + normalizePageText((redo ? after : before).slice(0, offset)).length, inset: 35 }
     const viewportAnchor = this._historyViewportAnchor(target, patches)
     const anchor = viewportAnchor ?? target
-    const historyCaret = !this._source ? target : undefined
-    void this.goTo(anchor.page, 'anchor', false, 0, anchor, false, { historyCaret })
+    const restoreSourceCaret = this._source && this.port.sourceScroller()?.contains(document.activeElement)
+    const options = restoreSourceCaret
+      ? { selection: { anchor: target, focus: target } }
+      : { historyCaret: this._source ? undefined : target }
+    void this.goTo(anchor.page, 'anchor', false, 0, anchor, false, options)
   }
 
   private _historyReady(file: IFileState): boolean {

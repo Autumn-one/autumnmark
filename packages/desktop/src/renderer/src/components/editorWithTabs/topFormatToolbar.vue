@@ -203,7 +203,9 @@
         v-for="(characters, category) in symbolGroups"
         :key="category"
       >
-        <div class="top-format-palette-label">{{ label(category) }}</div>
+        <div class="top-format-palette-label">
+          {{ label(category) }}
+        </div>
         <div class="top-format-swatches">
           <button
             v-for="character in characters"
@@ -212,7 +214,9 @@
             type="button"
             @mousedown.prevent
             @click="chooseSymbol(character)"
-          >{{ character }}</button>
+          >
+            {{ character }}
+          </button>
         </div>
       </div>
     </div>
@@ -578,7 +582,7 @@ onBeforeUnmount(() => {
 }
 .top-format-controls :is(button, select):not(:disabled):hover,
 .top-format-controls button[aria-pressed="true"],
-.top-format-controls button[aria-expanded="true"],
+.top-format-controls :is(.top-format-color, .mark-symbols)[aria-expanded="true"],
 .top-format-swatch:hover {
   background-color: var(--floatHoverColor);
 }
