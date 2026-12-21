@@ -911,6 +911,11 @@
         "bottomHidden": "Uit",
         "topFormatToolbarNote": "De balk is standaard ingeklapt. Klik op de pijl boven de editor om hem uit te klappen. Schakel deze optie uit om de balk en de pijl te verbergen.",
         "formatToolbar": {
+          "symbols": "Emoji en symbolen",
+          "emoji": "Emoji",
+          "marks": "Tekens",
+          "arrows": "Pijlen",
+          "math": "Wiskunde",
           "customize": "Werkbalk aanpassen",
           "up": "Omhoog verplaatsen",
           "down": "Omlaag verplaatsen",

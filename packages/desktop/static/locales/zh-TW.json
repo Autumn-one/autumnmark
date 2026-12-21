@@ -947,6 +947,11 @@
         "bottomHidden": "關閉",
         "topFormatToolbarNote": "預設收合，點按編輯器頂部的小箭頭即可展開。關閉後會隱藏工具列和箭頭。",
         "formatToolbar": {
+          "symbols": "表情與符號",
+          "emoji": "表情",
+          "marks": "標記",
+          "arrows": "箭頭",
+          "math": "數學",
           "customize": "自訂工具列",
           "up": "上移",
           "down": "下移",

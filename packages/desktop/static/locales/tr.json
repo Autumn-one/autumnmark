@@ -911,6 +911,11 @@
         "bottomHidden": "Kapalı",
         "topFormatToolbarNote": "Araç çubuğu başlangıçta daraltılmıştır. Genişletmek için düzenleyicinin üzerindeki oku tıklayın. Ayarı kapattığınızda araç çubuğu ve ok gizlenir.",
         "formatToolbar": {
+          "symbols": "Emoji ve simgeler",
+          "emoji": "Emoji",
+          "marks": "İşaretler",
+          "arrows": "Oklar",
+          "math": "Matematik",
           "customize": "Araç çubuğunu özelleştir",
           "up": "Yukarı taşı",
           "down": "Aşağı taşı",

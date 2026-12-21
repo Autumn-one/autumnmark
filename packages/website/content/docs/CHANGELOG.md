@@ -4,6 +4,7 @@
 - **Translate without an AI model.** Choose on-device translation where supported, or confirm each request to MyMemory. For AI translation, select a model, customize the translation style and confirm the destination before first use.
 - **Keep the translation beside your work.** Enable the optional selection button, drag or pin the popover and continue editing. Look up an English word’s pronunciation, part of speech and definitions separately from the translation. If the original text changes, the old translation cannot overwrite it.
 - **Translate longer selections in parts.** Review the number of parts, follow progress, stop or retry. More specific messages help with connection issues, access errors and usage limits.
+- **Insert emoji and symbols.** Open the smiley button in the top formatting toolbar to insert an emoji, mark, arrow or mathematical symbol at the cursor or replace selected text.
 
 ## AutumnMark 0.32.1
 

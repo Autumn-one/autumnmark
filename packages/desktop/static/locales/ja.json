@@ -911,6 +911,11 @@
         "bottomHidden": "非表示",
         "topFormatToolbarNote": "初期状態では折りたたまれています。エディター上部の矢印をクリックすると展開できます。この設定をオフにするとツールバーと矢印が非表示になります。",
         "formatToolbar": {
+          "symbols": "絵文字と記号",
+          "emoji": "絵文字",
+          "marks": "記号",
+          "arrows": "矢印",
+          "math": "数学",
           "customize": "ツールバーをカスタマイズ",
           "up": "上へ移動",
           "down": "下へ移動",
