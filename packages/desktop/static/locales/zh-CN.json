@@ -195,6 +195,7 @@
     "scopeOpen": "打开文档即可发送其视口附近的内容。",
     "scopeUnavailable": "本轮无法发送文档正文。",
     "scopeChanged": "文档或视口已变化，请等待加载完成后重新发送。",
+    "reselectToRetry": "重试前，请确认输入框上方的选区仍是想询问的内容。",
     "invalidEdits": "改动建议无法匹配到文档内容，请让模型重试。",
     "invalidThemeEdits": "无法将样式建议应用到当前 CSS，请让模型重试。",
     "sendFailed": "无法发送消息，请检查对话后重试。"

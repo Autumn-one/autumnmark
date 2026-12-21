@@ -1501,6 +1501,7 @@
     "scopeOpen": "Abra o documento para compartilhar o texto próximo à área visível.",
     "scopeUnavailable": "O texto do documento não está disponível para esta mensagem.",
     "scopeChanged": "O documento ou a área visível mudou. Aguarde até que a visualização se estabilize e envie a mensagem novamente.",
+    "reselectToRetry": "Antes de tentar de novo, confira se a seleção acima do campo de mensagem ainda é o texto sobre o qual você quer perguntar.",
     "invalidEdits": "Não foi possível localizar no documento os trechos das alterações propostas. Peça ao modelo para tentar novamente.",
     "invalidThemeEdits": "Não foi possível aplicar ao CSS atual as alterações propostas para o tema. Peça ao modelo para tentar novamente.",
     "sendFailed": "Não foi possível enviar a mensagem. Verifique a conversa e tente novamente."

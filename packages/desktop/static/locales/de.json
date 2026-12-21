@@ -1501,6 +1501,7 @@
     "scopeOpen": "Öffne das Dokument, um Text in der Nähe des sichtbaren Bereichs zu übermitteln.",
     "scopeUnavailable": "Für diese Nachricht steht kein Dokumenttext zur Verfügung.",
     "scopeChanged": "Das Dokument oder der sichtbare Bereich hat sich geändert. Warte, bis die Ansicht stabil ist, und sende die Nachricht erneut.",
+    "reselectToRetry": "Prüfe vor dem erneuten Senden, ob die Auswahl über dem Eingabefeld weiterhin den Text enthält, zu dem du fragen möchtest.",
     "invalidEdits": "Die vorgeschlagenen Änderungen konnten dem Dokument nicht zugeordnet werden. Bitte versuche es erneut.",
     "invalidThemeEdits": "Die vorgeschlagenen Theme-Änderungen konnten nicht auf das aktuelle CSS angewendet werden. Bitte versuche es erneut.",
     "sendFailed": "Die Nachricht konnte nicht gesendet werden. Prüfe die Unterhaltung und versuche es erneut."

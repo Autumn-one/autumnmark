@@ -1501,6 +1501,7 @@
     "scopeOpen": "Open het document om tekst rond het zichtbare gebied te delen.",
     "scopeUnavailable": "De documenttekst is niet beschikbaar voor dit bericht.",
     "scopeChanged": "Het document of het zichtbare gebied is gewijzigd. Wacht tot de weergave stabiel is en verzend het bericht opnieuw.",
+    "reselectToRetry": "Controleer voordat je het opnieuw probeert of de selectie boven het berichtveld nog steeds de tekst is waarover je een vraag wilt stellen.",
     "invalidEdits": "De voorgestelde wijzigingen konden niet in het document worden gevonden. Vraag het model het opnieuw te proberen.",
     "invalidThemeEdits": "De voorgestelde themawijzigingen konden niet op de huidige CSS worden toegepast. Vraag het model het opnieuw te proberen.",
     "sendFailed": "Het bericht kon niet worden verzonden. Controleer het gesprek en probeer het opnieuw."

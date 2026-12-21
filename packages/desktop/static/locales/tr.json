@@ -1501,6 +1501,7 @@
     "scopeOpen": "Görünür alanın yakınındaki metni paylaşmak için belgeyi açın.",
     "scopeUnavailable": "Bu mesaj için belge metni kullanılamıyor.",
     "scopeChanged": "Belge veya görünür alan değişti. Görünüm sabitlenince mesajı yeniden gönderin.",
+    "reselectToRetry": "Yeniden denemeden önce, mesaj alanının üzerindeki seçimin hâlâ soru sormak istediğiniz metin olduğunu kontrol edin.",
     "invalidEdits": "Önerilen değişikliklerin belgede karşılığı bulunamadı. Modelden tekrar denemesini isteyin.",
     "invalidThemeEdits": "Önerilen tema değişiklikleri mevcut CSS’ye uygulanamadı. Modelden tekrar denemesini isteyin.",
     "sendFailed": "Mesaj gönderilemedi. Sohbeti kontrol edip tekrar deneyin."

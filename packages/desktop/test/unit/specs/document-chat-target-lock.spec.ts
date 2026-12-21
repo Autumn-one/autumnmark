@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { chatDocumentTarget, type DocumentChat, type DocumentChatRequest } from '@shared/documentChat'
+import { chatDocumentTarget, type DocumentChat, type DocumentChatRequest, type DocumentChatTurn } from '@shared/documentChat'
 
 type IpcHandler = (event: unknown, ...args: unknown[]) => unknown
 
@@ -24,7 +24,7 @@ vi.mock('electron', () => ({
 }))
 
 import { contentSha256 } from 'common/filesystem'
-import { generateDocumentChatReply } from 'main_renderer/ipc/documentChatModel'
+import { generateDocumentChatReply, type DocumentChatFailureDiagnosis } from 'main_renderer/ipc/documentChatModel'
 import { registerDocumentChat } from 'main_renderer/ipc/documentChat'
 import { WindowType } from 'main_renderer/windows/base'
 
@@ -212,5 +212,114 @@ describe('document chat first-document lock', () => {
     }
     const cleared = await invoke<DocumentChat>('mt::document-chat::read', chatId)
     expect(cleared.target).toBeUndefined()
+  })
+
+  it('sends only the selection first and reads the viewport on demand for a small selection in a large document', async() => {
+    const contexts: Record<string, unknown>[] = []
+    const scoped = createServer(async(req, res) => {
+      let body = ''
+      for await (const part of req) body += part
+      const { messages } = JSON.parse(body) as { messages: { role: string; content: string }[] }
+      const raw = messages.at(-1)?.content ?? ''
+      const context = raw.startsWith('{') ? JSON.parse(raw) as Record<string, unknown> : { request: raw }
+      contexts.push(context)
+      const response = context.markdown === undefined ? { read: ['markdown'] } : { reply: 'Explained.' }
+      res.setHeader('content-type', 'application/json')
+      res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(response) } }] }))
+    })
+    scoped.listen(0, '127.0.0.1')
+    await once(scoped, 'listening')
+    const scopedBase = `http://127.0.0.1:${(scoped.address() as AddressInfo).port}/v1`
+    try {
+      const large = '段落一\n\n'.repeat(2_000)
+      const document = { id: 'large', pathname: '/large.txt', filename: 'large.txt', markdown: large, scope: 'viewport' as const }
+      const selection = { markdown: '近朱者赤', start: 1200, end: 1204 }
+      const answer = await generateDocumentChatReply({
+        baseUrl: scopedBase, key: '', model: 'test', requestType: 'chat-completions', reasoningEffort: '', inputTypes: [],
+        contextSize: null, outputSize: null
+      }, [], { chatId: 'c', profileId: 'p', prompt: '选中的内容是什么意思？', document, selection, imageNamespace: 'abcdef12' },
+      new AbortController().signal)
+      expect(answer.reply).toBe('Explained.')
+      expect(contexts).toHaveLength(2)
+      expect(contexts[0]).not.toHaveProperty('markdown')
+      expect(contexts[0].selection).toEqual({ markdown: '近朱者赤', startLine: undefined, endLine: undefined, truncated: undefined })
+      expect(contexts[0].documentScope).toBe('viewport')
+      expect(contexts[1].markdown).toBe(large)
+    } finally {
+      scoped.closeAllConnections()
+      scoped.close()
+    }
+  })
+
+  it('drops failed turns without a reply from the replayed history', async() => {
+    const requests: { role: string; content: string }[][] = []
+    const replay = createServer(async(req, res) => {
+      let body = ''
+      for await (const part of req) body += part
+      const { messages } = JSON.parse(body) as { messages: { role: string; content: string }[] }
+      requests.push(messages)
+      res.setHeader('content-type', 'application/json')
+      res.end(JSON.stringify({ choices: [{ message: { content: 'General answer' } }] }))
+    })
+    replay.listen(0, '127.0.0.1')
+    await once(replay, 'listening')
+    try {
+      const history: DocumentChatTurn[] = [
+        { id: 't1', prompt: '正常提问', reply: '正常回复' },
+        { id: 't2', prompt: '已回答的失败', error: 'requestFailed', reply: '部分回复' },
+        { id: 't3', prompt: '选中的内容是什么意思？', error: 'requestFailed', selection: { preview: '近朱者赤', charCount: 4 } }
+      ]
+      await generateDocumentChatReply({
+        baseUrl: `http://127.0.0.1:${(replay.address() as AddressInfo).port}/v1`, key: '', model: 'test',
+        requestType: 'chat-completions', reasoningEffort: '', inputTypes: [], contextSize: null, outputSize: null
+      }, history, { chatId: 'c', profileId: 'p', prompt: '重试一下' }, new AbortController().signal)
+      expect(requests).toHaveLength(1)
+      expect(requests[0].slice(1).map(message => message.content)).toEqual([
+        '正常提问', '正常回复', '已回答的失败', '部分回复', '重试一下'
+      ])
+      expect(requests[0].map(message => message.content)).not.toContain('选中的内容是什么意思？')
+    } finally {
+      replay.closeAllConnections()
+      replay.close()
+    }
+  })
+
+  it('classifies request failures without recording document or endpoint details', async() => {
+    const diagnoses: DocumentChatFailureDiagnosis[] = []
+    const diagnose = (diagnosis: DocumentChatFailureDiagnosis) => { diagnoses.push(diagnosis) }
+    const settings = { key: '', model: 'test', requestType: 'chat-completions' as const, reasoningEffort: '',
+      inputTypes: [], contextSize: null, outputSize: null }
+    const request = { chatId: 'c', profileId: 'p', prompt: 'q', selection: { markdown: '近朱者赤', start: 0, end: 4 },
+      document: { id: 'd', pathname: '/private/secret.txt', filename: 'secret.txt', markdown: 'x'.repeat(200_000) } }
+    const scenarios = [
+      { status: 500, reply: undefined, reason: 'http', detail: 500 },
+      { status: 200, reply: undefined, reason: 'parseOrEmpty', detail: undefined },
+      { status: 200, reply: JSON.stringify({ read: ['themeCss'] }), reason: 'invalidReads', detail: undefined }
+    ] as const
+    for (const scenario of scenarios) {
+      diagnoses.length = 0
+      const server = createServer(async(req, res) => {
+        res.statusCode = scenario.status
+        res.setHeader('content-type', 'application/json')
+        res.end(scenario.reply === undefined ? '{}' : JSON.stringify({ choices: [{ message: { content: scenario.reply } }] }))
+      })
+      server.listen(0, '127.0.0.1')
+      await once(server, 'listening')
+      try {
+        const answer = await generateDocumentChatReply({ ...settings, baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1` },
+          [], request, new AbortController().signal, undefined, undefined, diagnose)
+        expect(answer).toEqual({ error: 'requestFailed' })
+        expect(diagnoses).toHaveLength(1)
+        expect(diagnoses[0]).toMatchObject({ reason: scenario.reason, documentScope: 'full', promptLength: 1, selectionLength: 4, historyCount: 0 })
+        expect(diagnoses[0]).toHaveProperty('phase')
+        expect(diagnoses[0]).toHaveProperty('elapsedMs')
+        if (scenario.detail !== undefined) expect(diagnoses[0]).toHaveProperty('httpStatus', scenario.detail)
+        const serialized = JSON.stringify(diagnoses[0])
+        for (const secret of ['secret.txt', 'private', '127.0.0.1', '近朱者赤', 'xxxx', 'HTTP ']) expect(serialized).not.toContain(secret)
+      } finally {
+        server.closeAllConnections()
+        server.close()
+      }
+    }
   })
 })

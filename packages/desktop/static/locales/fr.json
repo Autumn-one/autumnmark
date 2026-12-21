@@ -1501,6 +1501,7 @@
     "scopeOpen": "Ouvrez le document pour partager le texte à proximité de la zone visible.",
     "scopeUnavailable": "Le texte du document est indisponible pour ce message.",
     "scopeChanged": "Le document ou la zone visible a changé. Attendez que l’affichage se stabilise, puis renvoyez le message.",
+    "reselectToRetry": "Avant de réessayer, vérifiez que la sélection au-dessus du champ de message correspond toujours au texte sur lequel vous voulez poser une question.",
     "invalidEdits": "Les modifications proposées n’ont pas pu être associées au document. Demandez au modèle de réessayer.",
     "invalidThemeEdits": "Les modifications proposées pour le thème n’ont pas pu être appliquées au CSS actuel. Demandez au modèle de réessayer.",
     "sendFailed": "Impossible d’envoyer le message. Vérifiez la conversation et réessayez."

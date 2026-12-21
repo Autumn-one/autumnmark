@@ -195,6 +195,7 @@
     "scopeOpen": "Open the document to share text near its viewport.",
     "scopeUnavailable": "Document text is unavailable for this message.",
     "scopeChanged": "The document or viewport changed. Wait for it to settle and send again.",
+    "reselectToRetry": "Check that the selection is still the text you want to ask about before retrying.",
     "invalidEdits": "The proposed changes could not be matched to the document. Ask the model to try again.",
     "invalidThemeEdits": "The proposed theme changes could not be applied to the current CSS. Ask the model to try again.",
     "sendFailed": "Could not send the message. Check the conversation and try again."

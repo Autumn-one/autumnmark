@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { ipcMain, type IpcMainEvent, type WebContents } from 'electron'
+import log from 'electron-log'
 import { isSamePathSync } from 'common/filesystem/paths'
 import {
   chatDocumentTarget, maxDocumentChatPromptLength,
@@ -222,7 +223,8 @@ export function registerDocumentChat(app: Accessor, savedSettings: (id: string) 
         const themeSystemPrompt = theme ? app.preferences.getItem<string>('themeSystemPrompt') : undefined
         reply = await generateDocumentChatReply(settings, chat.turns.slice(0, -1), { ...request, prompt },
           controller.signal, themeSystemPrompt, imageNamespace
-            ? (references, signal) => readDocumentChatImages(event.sender, chatId, imageNamespace, references, signal) : undefined)
+            ? (references, signal) => readDocumentChatImages(event.sender, chatId, imageNamespace, references, signal) : undefined,
+          diagnosis => log.warn('Document chat request failed', diagnosis))
         controller.signal.throwIfAborted()
       } catch (error) {
         if (controller.signal.aborted) reply = { error: 'cancelled' }

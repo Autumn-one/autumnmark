@@ -112,10 +112,23 @@ function proposedReply(text: string, value: ReplyFields | undefined, request: Do
   return { ...markdown, ...theme, reply, error, capturePreview, sawDocument }
 }
 
+export type DocumentChatFailurePhase = 'initial' | 'readDocument' | 'readImages'
+export interface DocumentChatFailureDiagnosis {
+  reason: 'http' | 'timeout' | 'network' | 'parseOrEmpty' | 'invalidReads'
+  phase: DocumentChatFailurePhase
+  httpStatus?: number
+  documentScope?: 'full' | 'viewport'
+  promptLength: number
+  selectionLength: number
+  historyCount: number
+  elapsedMs: number
+}
+
 export async function generateDocumentChatReply(
   settings: ChatSettings, history: DocumentChatTurn[], request: DocumentChatRequest,
   signal: AbortSignal, themeSystemPrompt?: string,
-  loadImages?: (references: string[], signal: AbortSignal) => Promise<DocumentChatImage[]>
+  loadImages?: (references: string[], signal: AbortSignal) => Promise<DocumentChatImage[]>,
+  diagnose?: (diagnosis: DocumentChatFailureDiagnosis) => void
 ): Promise<Reply> {
   const { document, theme, prompt, selection } = request
   const sources: AssistantSources = { markdown: document?.markdown, themeCss: theme?.css, baseCss: theme?.baseCss }
@@ -132,6 +145,25 @@ export async function generateDocumentChatReply(
   const instructions: ChatMessage = { role: 'system', content: documentChatInstructions(!!document, !!theme, !!request.previewDocumentId, themeSystemPrompt, !!selection) }
   const historyBudget = chatInputBudget(settings, instructions.content)
   const timeout = AbortSignal.any([signal, AbortSignal.timeout(120_000)])
+  const startedAt = Date.now()
+  let phase: DocumentChatFailurePhase = 'initial'
+  const report = (reason: DocumentChatFailureDiagnosis['reason'], httpStatus?: number) => diagnose?.({
+    reason, phase, ...(httpStatus === undefined ? {} : { httpStatus }),
+    documentScope: document?.scope ?? 'full', promptLength: prompt.length, selectionLength: selection?.markdown.length ?? 0,
+    historyCount: history.length, elapsedMs: Date.now() - startedAt
+  })
+  // The provider's message may echo a URL or a document excerpt, so only its status code is kept.
+  const httpStatusOf = (error: unknown): number | undefined => {
+    const match = error instanceof Error && /^HTTP (\d{3})$/.exec(error.message)
+    return match ? Number(match[1]) : undefined
+  }
+  const failureOf = (error: unknown): { error: Reply['error'] } => {
+    const httpStatus = httpStatusOf(error)
+    if (httpStatus !== undefined) report('http', httpStatus)
+    else if (timeout.aborted || (error instanceof Error && error.name === 'TimeoutError')) report('timeout')
+    else report('network')
+    return { error: 'requestFailed' }
+  }
 
   async function complete(requested: readonly AssistantSource[]): Promise<{ text: string; includedDocument: boolean } | { error: Reply['error'] }> {
     const data = {
@@ -161,6 +193,8 @@ export async function generateDocumentChatReply(
     ] : text }
     const messages: ChatMessage[] = []
     for (const turn of history.slice(-30).reverse()) {
+      // A failed turn carries no answer, so replaying its prompt would ask the model an orphaned question.
+      if (turn.error && !turn.reply) continue
       // Earlier replies may quote Markdown outside the excerpt selected for this turn.
       const reply = document?.scope === 'viewport' ? undefined : turn.reply
       const size = estimateChatTokens(turn.prompt) + (reply ? estimateChatTokens(reply) : 0)
@@ -169,14 +203,20 @@ export async function generateDocumentChatReply(
       if (reply) messages.push({ role: 'assistant', content: reply })
       messages.push({ role: 'user', content: turn.prompt })
     }
-    const response = await requestCompletion(settings, [instructions, ...messages.reverse(), user], false, timeout)
-    const trace = { wireBytes: 0, replyBytes: 0, assistantText: '' }
-    for await (const payload of completionBody(response, false, trace)) {
-      const text = completionText(settings.requestType, JSON.parse(payload))
-      if (typeof text === 'string' && text.trim()) {
-        return { text: text.trim(), includedDocument: supplied.markdown !== undefined }
+    try {
+      const response = await requestCompletion(settings, [instructions, ...messages.reverse(), user], false, timeout)
+      const trace = { wireBytes: 0, replyBytes: 0, assistantText: '' }
+      for await (const payload of completionBody(response, false, trace)) {
+        const text = completionText(settings.requestType, JSON.parse(payload))
+        if (typeof text === 'string' && text.trim()) {
+          return { text: text.trim(), includedDocument: supplied.markdown !== undefined }
+        }
       }
+    } catch (error) {
+      if (signal.aborted) throw error
+      return failureOf(error)
     }
+    report('parseOrEmpty')
     return { error: 'requestFailed' }
   }
 
@@ -189,6 +229,7 @@ export async function generateDocumentChatReply(
       const input = fields.readImages
       if (imageRead || !Array.isArray(input) || !input.length || input.length > maxDocumentChatImages ||
         !input.every(item => typeof item === 'string' && /^autumnmark-image:[a-f0-9]{8}-\d{1,8}-[a-f0-9]{8}$/.test(item))) {
+        report('invalidReads')
         return { error: 'requestFailed' }
       }
       if (document && !completion.includedDocument && !input.every(ref => selectedReferences.has(ref))) {
@@ -197,12 +238,16 @@ export async function generateDocumentChatReply(
       }
       const reads = [...new Set<string>(input)]
       const known = reads.filter(reference => references.has(reference))
+      phase = 'readImages'
       const images = imageInputAvailable && known.length ? await loadImages(known, timeout) : []
       imageRead = { references: reads, images }
       continue
     }
     let reads = parseContextReads(fields?.read)
-    if (!reads && fields?.read !== undefined) return { error: 'requestFailed' }
+    if (!reads && fields?.read !== undefined) {
+      report('invalidReads')
+      return { error: 'requestFailed' }
+    }
     const proposesDocumentEdit = fields?.replaceMarkdown !== undefined || (Array.isArray(fields?.edits) && fields.edits.length > 0)
     if (!reads && document && selection && proposesDocumentEdit && fields?.readDocument !== true &&
         fields?.replaceMarkdown === undefined && !completion.includedDocument) {
@@ -213,7 +258,13 @@ export async function generateDocumentChatReply(
       (!requested.has('markdown') && proposesDocumentEdit))) reads = ['markdown']
     if (!reads) return proposedReply(completion.text, fields, request, completion.includedDocument)
     const missing = reads.filter(source => !requested.has(source))
-    if (!missing.length) return { error: 'requestFailed' }
-    for (const source of missing) requested.add(source)
+    if (!missing.length) {
+      report('invalidReads')
+      return { error: 'requestFailed' }
+    }
+    for (const source of missing) {
+      requested.add(source)
+      if (source === 'markdown') phase = 'readDocument'
+    }
   }
 }

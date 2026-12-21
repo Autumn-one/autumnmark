@@ -76,6 +76,13 @@
           >
             {{ t(turnError[turn.error]) }}
           </p>
+          <p
+            v-if="turn.error && turn.error !== 'cancelled' && turn.selection"
+            class="reselect-hint"
+            role="status"
+          >
+            {{ t('documentChat.reselectToRetry') }}
+          </p>
           <p v-if="!turn.reply && !turn.error && !turn.proposal && !turn.themeProposal && !turn.capture && !turn.screenshot">
             {{ t(chat?.inFlight && index === chat.turns.length - 1 ? 'documentChat.waiting' : 'studio.interrupted') }}
           </p>
@@ -960,5 +967,6 @@ button:disabled, :deep(.preview-actions button:disabled) { opacity: .5; }
 .composer-action svg { inline-size: 16px; block-size: 16px; }
 .stop-icon { inline-size: 10px; block-size: 10px; border-radius: 2px; background: currentColor; }
 .chat-error { color: var(--deleteColor); }
+.reselect-hint { margin: 0; color: var(--editorColor70); font-size: 12px; }
 .panel-error { padding: 0 8px 8px; }
 </style>

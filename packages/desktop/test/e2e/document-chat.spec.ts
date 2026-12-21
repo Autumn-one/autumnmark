@@ -175,6 +175,71 @@ test('sidebar keeps a dismissed selection hidden and rewrites only the selected 
   }
 })
 
+test('sidebar asks to reselect after a selection request fails and retries without the orphaned prompt', async() => {
+  const original = 'same\n\nsame\n'
+  const contexts: Record<string, unknown>[] = []
+  const server = createServer(async(req, res) => {
+    let body = ''
+    for await (const part of req) body += part
+    const { messages } = JSON.parse(body) as { messages: { role: string; content: string }[] }
+    const context = JSON.parse(messages.at(-1)?.content ?? '')
+    contexts.push(context)
+    if (contexts.length === 1) {
+      res.writeHead(500).end()
+      return
+    }
+    const content = JSON.stringify({ reply: 'Explained the selection.' })
+    res.setHeader('content-type', 'application/json')
+    res.end(JSON.stringify({ choices: [{ message: { content } }] }))
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const model = { id: 'notes', model: 'test', baseUrl: 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/v1',
+    encryptedKey: '', requestType: 'chat-completions', reasoningEffort: '', contextSize: 16_384, outputSize: 1024, inputTypes: [] }
+  let running: Awaited<ReturnType<typeof launchWithMarkdown>> | undefined
+  try {
+    running = await launchWithMarkdown(original, {
+      preferences: { language: 'en', autoSave: false },
+      windowLayout: { showSideBar: true, showTabBar: true },
+      userDataFiles: { 'theme-model.json': JSON.stringify([model]) }
+    })
+    const { app, page } = running
+    void app
+    await page.getByRole('tab', { name: 'AI', exact: true }).click()
+    const panel = page.getByRole('tabpanel', { name: 'AI', exact: true })
+    const composer = panel.getByRole('textbox', { name: 'Message the assistant' })
+    const paragraph = page.locator('.editor-component .mu-paragraph-content', { hasText: 'same' }).last()
+    await paragraph.click()
+    await paragraph.evaluate(element => {
+      const block = (element as HTMLElement & { __MUYA_BLOCK__: { setCursor(a: number, b: number, update: boolean): void } }).__MUYA_BLOCK__
+      block.setCursor(0, 4, true)
+    })
+    await expect(panel.locator('.chat-composer .selection-chip')).toContainText('same')
+    await composer.fill('What does this mean?')
+    await panel.getByRole('button', { name: 'Send', exact: true }).click()
+    await expect(panel.getByText('The model connection failed or timed out. Check the endpoint and try again.')).toBeVisible()
+    await expect(panel.getByText('Check that the selection is still the text you want to ask about before retrying.')).toBeVisible()
+
+    await paragraph.click()
+    await paragraph.evaluate(element => {
+      const block = (element as HTMLElement & { __MUYA_BLOCK__: { setCursor(a: number, b: number, update: boolean): void } }).__MUYA_BLOCK__
+      block.setCursor(0, 4, true)
+    })
+    await expect(panel.locator('.chat-composer .selection-chip')).toContainText('same')
+    await composer.fill('Try again')
+    await panel.getByRole('button', { name: 'Send', exact: true }).click()
+    await expect(panel.getByText('Explained the selection.')).toBeVisible()
+    expect(contexts).toHaveLength(2)
+    expect(contexts[1].request).toBe('Try again')
+    expect(contexts[1].selection).toEqual({ markdown: 'same', startLine: 3, endLine: 3 })
+    expect(JSON.stringify(contexts[1])).not.toContain('What does this mean?')
+  } finally {
+    server.closeAllConnections()
+    server.close()
+    await running?.app.close()
+  }
+})
+
 test('sidebar sends the full long note to the model and applies its replacement', async() => {
   const original = '# Original note\n\n' + ('PRIVATE_NOTE_TEXT '.repeat(40).trimEnd() + '\n\n').repeat(120) + '# End of the note\n'
   const demo = '# Markdown demo\n\n- **Bold** and *italic*\n- `Inline code`\n\n> A quotation\n'
