@@ -799,7 +799,7 @@
       "editor": "편집",
       "files": "파일 및 저장",
       "markdown": "Markdown",
-      "images": "이미지 및 내보내기",
+      "images": "이미지 및 동영상",
       "keybindings": "키보드 단축키"
     },
     "general": {
@@ -810,7 +810,7 @@
         "delayDescription": "자동 저장 지연"
       },
       "window": {
-        "title": "창",
+        "title": "창 모양",
         "titleBarStyle": {
           "title": "제목 표시줄 스타일",
           "custom": "사용자 정의",
@@ -844,14 +844,14 @@
         "failure": "설정을 저장하지 못했습니다. 이전 설정이 유지됩니다."
       },
       "pandoc": {
-        "title": "Pandoc 변환",
+        "title": "형식 변환",
         "description": "Pandoc 형식 변환 활성화",
         "detailedDescription": "메뉴에 형식 변환 명령을 표시합니다. Pandoc을 설치해야 합니다.",
         "found": "찾음: {path}",
         "notFound": "찾을 수 없음"
       },
       "sidebar": {
-        "title": "사이드바 및 목차",
+        "title": "사이드바 및 파일 트리",
         "wrapTextInToc": "목차에서 텍스트 줄바꿈",
         "tocPosition": "목차 위치",
         "tocLeft": "왼쪽",
@@ -897,7 +897,8 @@
         "italian": "Italiano",
         "label": "인터페이스 언어"
       },
-      "openingMode": "열기 모드"
+      "openingMode": "파일 및 창 열기",
+      "outline": "개요"
     },
     "editor": {
       "title": "편집기",
@@ -966,7 +967,9 @@
         "resizePanes": "분할 창 너비 조정",
         "sourceLeft": "왼쪽에 소스, 오른쪽에 미리보기",
         "sourceRight": "왼쪽에 미리보기, 오른쪽에 소스",
-        "preview": "Markdown 미리보기"
+        "preview": "Markdown 미리보기",
+        "group": "레이아웃 및 도구 모음",
+        "splitHint": "이 설정을 변경하려면 분할 보기를 선택하세요."
       },
       "textEditor": {
         "title": "텍스트 편집기",
@@ -984,7 +987,7 @@
         "fontSize": "코드 블록 글꼴 크기",
         "theme": "코드 블록 테마",
         "followAppTheme": "앱 테마 따르기",
-        "showLineNumbers": "줄 번호 보기",
+        "showLineNumbers": "코드 블록에 줄 번호 표시",
         "removeEmptyLines": "빈 줄 제거"
       },
       "writingBehavior": {
@@ -1007,7 +1010,7 @@
         }
       },
       "fileRepresentation": {
-        "title": "파일 표현",
+        "title": "인코딩 및 줄 끝",
         "tabWidth": "Tab 키 입력",
         "tabInputNotes": "Choose spaces or a real tab character. Existing tabs use four-column tab stops. In lists and tables, Tab adjusts nesting or moves between cells.",
         "lineSeparator": "파일 기본 줄바꿈 형식",
@@ -1027,7 +1030,7 @@
         }
       },
       "misc": {
-        "title": "기타",
+        "title": "도움말 및 팝업",
         "textDirection": {
           "title": "텍스트 방향",
           "ltr": "왼쪽에서 오른쪽",
@@ -1044,7 +1047,8 @@
         "compactCodeMaxLines": "표시할 최대 코드 줄 수",
         "wrapCodeBlocks": "코드 블록 줄바꿈",
         "sourceCodeLineNumbers": "소스 코드 모드에서 줄 번호 표시"
-      }
+      },
+      "display": "콘텐츠 표시"
     },
     "image": {
       "title": "이미지",
@@ -1178,7 +1182,8 @@
         "orderListDelimiter": "순서 목록 구분자",
         "preferLooseListItem": "느슨한 목록 항목 선호",
         "title": "목록"
-      }
+      },
+      "math": "수식"
     },
     "theme": {
       "title": "테마",
@@ -1963,7 +1968,7 @@
     "drawing": "그림 파일은 버전을 기록하지 않습니다.",
     "unsupported": "문서가 일부만 로드되었습니다. 저장된 버전을 비교하거나 사본을 열 수 있습니다. 현재 내용과 비교하거나 복원하려면 문서 전체를 로드하세요.",
     "untitled": "문서를 저장하면 버전 유지가 시작됩니다.",
-    "disabled": "기록이 꺼져 있습니다. 일반 설정에서 활성화하면 복원 전에 현재 텍스트를 보호할 수 있습니다.",
+    "disabled": "기록이 꺼져 있습니다. ‘파일 및 저장’ 설정에서 활성화하면 복원 전에 현재 텍스트를 보호할 수 있습니다.",
     "empty": "이 문서에 저장된 버전이 아직 없습니다.",
     "auto": "자동 저장",
     "manual": "수동 저장",

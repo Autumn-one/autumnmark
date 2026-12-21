@@ -799,7 +799,7 @@
       "editor": "Düzenleme",
       "files": "Dosyalar ve kaydetme",
       "markdown": "Markdown",
-      "images": "Görseller ve dışa aktarma",
+      "images": "Resimler ve videolar",
       "keybindings": "Klavye kısayolları"
     },
     "general": {
@@ -810,7 +810,7 @@
         "delayDescription": "Otomatik kaydetme gecikmesi"
       },
       "window": {
-        "title": "Pencere",
+        "title": "Pencere görünümü",
         "titleBarStyle": {
           "title": "Başlık Çubuğu Stili",
           "custom": "Özel",
@@ -844,14 +844,14 @@
         "failure": "Ayarlar kaydedilemedi. Önceki ayarlar kullanılmaya devam ediyor."
       },
       "pandoc": {
-        "title": "Pandoc Dönüştürme",
+        "title": "Biçim dönüştürme",
         "description": "Pandoc dönüşümünü etkinleştir",
         "detailedDescription": "Menüde biçim dönüştürme komutlarını gösterir. Pandoc kurulmuş olmalıdır.",
         "found": "Bulundu: {path}",
         "notFound": "Bulunamadı"
       },
       "sidebar": {
-        "title": "Kenar çubuğu ve içindekiler",
+        "title": "Kenar çubuğu ve dosya ağacı",
         "wrapTextInToc": "İçindekilerde metni kaydır",
         "tocPosition": "İçindekilerin konumu",
         "tocLeft": "Sol",
@@ -897,7 +897,8 @@
         "italian": "Italiano",
         "label": "Arayüz dili"
       },
-      "openingMode": "Açılış modu"
+      "openingMode": "Dosya ve pencere açma",
+      "outline": "Ana hat"
     },
     "editor": {
       "title": "Düzenleyici",
@@ -966,7 +967,9 @@
         "resizePanes": "Bölmelerin genişliğini ayarla",
         "sourceLeft": "Kaynak solda, önizleme sağda",
         "sourceRight": "Önizleme solda, kaynak sağda",
-        "preview": "Markdown önizlemesi"
+        "preview": "Markdown önizlemesi",
+        "group": "Düzen ve araç çubukları",
+        "splitHint": "Bu ayarı değiştirmek için bölünmüş görünümü seçin."
       },
       "textEditor": {
         "title": "Metin Düzenleyici",
@@ -984,7 +987,7 @@
         "fontSize": "Kod bloğu yazı tipi boyutu",
         "theme": "Kod bloğu teması",
         "followAppTheme": "Uygulama temasını izle",
-        "showLineNumbers": "Satır numaralarını göster",
+        "showLineNumbers": "Kod bloklarında satır numaralarını göster",
         "removeEmptyLines": "Boş satırları kaldır"
       },
       "writingBehavior": {
@@ -1007,7 +1010,7 @@
         }
       },
       "fileRepresentation": {
-        "title": "Dosya Gösterimi",
+        "title": "Kodlama ve satır sonları",
         "tabWidth": "Tab tuşu girdisi",
         "tabInputNotes": "Choose spaces or a real tab character. Existing tabs use four-column tab stops. In lists and tables, Tab adjusts nesting or moves between cells.",
         "lineSeparator": "Varsayılan dosya satır sonu",
@@ -1027,7 +1030,7 @@
         }
       },
       "misc": {
-        "title": "Çeşitli",
+        "title": "İpuçları ve açılır pencereler",
         "textDirection": {
           "title": "Metin Yönü",
           "ltr": "Soldan Sağa",
@@ -1044,7 +1047,8 @@
         "compactCodeMaxLines": "Görünür kod satırı sınırı",
         "wrapCodeBlocks": "Kod bloklarını kaydır",
         "sourceCodeLineNumbers": "Kaynak kod modunda satır numaralarını göster"
-      }
+      },
+      "display": "İçerik görünümü"
     },
     "image": {
       "title": "Görsel",
@@ -1178,7 +1182,8 @@
         "orderListDelimiter": "Sıralı liste ayracı",
         "preferLooseListItem": "Gevşek liste öğelerini tercih et",
         "title": "Listeler"
-      }
+      },
+      "math": "Matematik"
     },
     "theme": {
       "title": "Tema",
@@ -1963,7 +1968,7 @@
     "drawing": "Çizimler için sürüm kaydedilmez.",
     "unsupported": "Belge kısmen yüklendi. Sürümleri karşılaştırabilir veya bir kopya açabilirsiniz. Geçerli metinle karşılaştırmak veya geri yüklemek için tüm belgeyi yükleyin.",
     "untitled": "Sürümleri saklamaya başlamak için belgeyi kaydedin.",
-    "disabled": "Kayıt kapalı. Geri yüklemeden önce geçerli metni korumak için Genel ayarlarında etkinleştirin.",
+    "disabled": "Kayıt kapalı. Geri yüklemeden önce geçerli metni korumak için “Dosyalar ve kaydetme” ayarlarında etkinleştirin.",
     "empty": "Bu belge için henüz kayıtlı sürüm yok.",
     "auto": "Otomatik kaydetme",
     "manual": "El ile kaydetme",

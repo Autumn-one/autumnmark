@@ -69,6 +69,7 @@ test('automatic saves are promoted by manual confirmation and disabling history 
     const opened = app.waitForEvent('window')
     await page.evaluate(() => window.electron.ipcRenderer.send('mt::open-setting-window'))
     const settings = await opened
+    await settings.getByRole('button', { name: 'Files & saving', exact: true }).click()
     const toggle = settings.locator('#setting-documentHistoryEnabled .el-switch')
     await expect(toggle).toHaveClass(/is-checked/)
     await toggle.click()

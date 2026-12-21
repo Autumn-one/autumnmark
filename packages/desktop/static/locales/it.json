@@ -799,7 +799,7 @@
       "editor": "Modifica",
       "files": "File e salvataggio",
       "markdown": "Markdown",
-      "images": "Immagini ed esportazione",
+      "images": "Immagini e video",
       "keybindings": "Scorciatoie da tastiera"
     },
     "general": {
@@ -810,7 +810,7 @@
         "delayDescription": "Ritardo del salvataggio automatico"
       },
       "window": {
-        "title": "Finestra",
+        "title": "Aspetto delle finestre",
         "titleBarStyle": {
           "title": "Stile della barra del titolo",
           "custom": "Personalizzato",
@@ -844,14 +844,14 @@
         "failure": "Impossibile salvare le impostazioni. Restano in uso quelle precedenti."
       },
       "pandoc": {
-        "title": "Conversione Pandoc",
+        "title": "Conversione dei formati",
         "description": "Abilita la conversione Pandoc",
         "detailedDescription": "Mostra i comandi di conversione nel menu. Richiede l’installazione di Pandoc.",
         "found": "Trovato in: {path}",
         "notFound": "Non trovato"
       },
       "sidebar": {
-        "title": "Barra laterale e Sommario",
+        "title": "Barra laterale e albero dei file",
         "wrapTextInToc": "Vai a capo nel sommario",
         "tocPosition": "Posizione del sommario",
         "tocLeft": "Sinistra",
@@ -897,7 +897,8 @@
         "italian": "Italiano",
         "label": "Lingua dell’interfaccia"
       },
-      "openingMode": "Modalità di apertura"
+      "openingMode": "Apertura di file e finestre",
+      "outline": "Struttura"
     },
     "editor": {
       "title": "Editor",
@@ -966,7 +967,9 @@
         "resizePanes": "Ridimensiona i riquadri",
         "sourceLeft": "Sorgente a sinistra, anteprima a destra",
         "sourceRight": "Anteprima a sinistra, sorgente a destra",
-        "preview": "Anteprima Markdown"
+        "preview": "Anteprima Markdown",
+        "group": "Layout e barre degli strumenti",
+        "splitHint": "Scegli la vista divisa per modificare questa impostazione."
       },
       "textEditor": {
         "title": "Editor di testo",
@@ -984,7 +987,7 @@
         "fontSize": "Dimensione caratteri dei blocchi di codice",
         "theme": "Tema dei blocchi di codice",
         "followAppTheme": "Segui il tema dell'applicazione",
-        "showLineNumbers": "Mostra il numero di linea",
+        "showLineNumbers": "Mostra i numeri di riga nei blocchi di codice",
         "removeEmptyLines": "Rimozione delle linee vuote"
       },
       "writingBehavior": {
@@ -1007,7 +1010,7 @@
         }
       },
       "fileRepresentation": {
-        "title": "Rappresentazione dei file",
+        "title": "Codifica e fine riga",
         "tabWidth": "Uso del tasto Tab (tabulazione)",
         "tabInputNotes": "Per inserire una tabulazione scegliere se usare il carattere \"Spazio\" o il tasto di tabulazione (Tab). Infatti le tabulazioni possono essere simulate utilizzando 1-4 spazi. Inoltre il tasto Tab usato negli elenchi, ne determina il livello di nidificazione, mentre all’interno delle tabelle consente lo spostamento del cursore da una cella all’altra.",
         "lineSeparator": "Fine riga dei file",
@@ -1027,7 +1030,7 @@
         }
       },
       "misc": {
-        "title": "Varie",
+        "title": "Suggerimenti e finestre a comparsa",
         "textDirection": {
           "title": "Direzione del testo",
           "ltr": "Sinistra → Destra",
@@ -1044,7 +1047,8 @@
         "compactCodeMaxLines": "Numero massimo di righe di codice visibili",
         "wrapCodeBlocks": "Nei blocchi di codice è possibile andare a capo (word wrap)",
         "sourceCodeLineNumbers": "Mostra i numeri di linea in modalità codice-sorgente"
-      }
+      },
+      "display": "Visualizzazione dei contenuti"
     },
     "image": {
       "title": "Immagini",
@@ -1178,7 +1182,8 @@
         "orderListDelimiter": "Delimitatore di elenchi ordinati",
         "preferLooseListItem": "Preferenza per elenchi a elementi sciolti",
         "title": "Elenchi"
-      }
+      },
+      "math": "Formule matematiche"
     },
     "theme": {
       "title": "Tema",
@@ -1963,7 +1968,7 @@
     "drawing": "I disegni non hanno una cronologia delle versioni.",
     "unsupported": "Documento caricato in parte. Puoi confrontare le versioni o aprire una copia. Carica tutto il documento per confrontare con il testo attuale o ripristinare.",
     "untitled": "Salva il documento per iniziare a conservarne le versioni.",
-    "disabled": "La registrazione è disattivata. Attivala nelle impostazioni Generali per proteggere il testo corrente prima del ripristino.",
+    "disabled": "La registrazione è disattivata. Attivala in “File e salvataggio” per proteggere il testo corrente prima del ripristino.",
     "empty": "Non ci sono ancora versioni salvate per questo documento.",
     "auto": "Salvataggio automatico",
     "manual": "Salvataggio manuale",

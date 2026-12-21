@@ -164,7 +164,7 @@
     "drawing": "Drawings have no version history.",
     "unsupported": "Only part of the document is loaded. You can compare saved versions or open a copy. Comparing with the current text and restoring require the full document.",
     "untitled": "Save the document to start keeping versions.",
-    "disabled": "Recording is off. Enable it in General settings to protect the current text before restoring.",
+    "disabled": "Recording is off. Enable it in “Files & saving” to protect the current text before restoring.",
     "empty": "No saved versions for this document yet.",
     "auto": "Autosave",
     "manual": "Manual save",
@@ -949,7 +949,7 @@
       "editor": "Editing",
       "files": "Files & saving",
       "markdown": "Markdown",
-      "images": "Images & export",
+      "images": "Images & Video",
       "keybindings": "Keyboard shortcuts"
     },
     "general": {
@@ -960,7 +960,7 @@
         "delayDescription": "Auto save delay"
       },
       "window": {
-        "title": "Window",
+        "title": "Window Appearance",
         "titleBarStyle": {
           "title": "Title Bar Style",
           "custom": "Custom",
@@ -994,14 +994,14 @@
         "failure": "The settings could not be saved. Your previous settings are still in use."
       },
       "pandoc": {
-        "title": "Pandoc Conversion",
+        "title": "Format Conversion",
         "description": "Enable Pandoc conversion",
         "detailedDescription": "Show format conversion commands in the menu. Requires Pandoc to be installed.",
         "found": "Found: {path}",
         "notFound": "Not found"
       },
       "sidebar": {
-        "title": "Sidebar and table of contents",
+        "title": "Sidebar & File Tree",
         "wrapTextInToc": "Wrap text in table of contents",
         "tocPosition": "Default table of contents position",
         "tocLeft": "Left",
@@ -1047,7 +1047,8 @@
         "italian": "Italiano",
         "label": "Interface language"
       },
-      "openingMode": "Opening mode"
+      "openingMode": "Opening Files & Windows",
+      "outline": "Outline"
     },
     "editor": {
       "title": "Editor",
@@ -1116,7 +1117,9 @@
         "resizePanes": "Resize split panes",
         "sourceLeft": "Source left, preview right",
         "sourceRight": "Preview left, source right",
-        "preview": "Markdown preview"
+        "preview": "Markdown preview",
+        "group": "Layout & Toolbars",
+        "splitHint": "Choose split view to change this setting."
       },
       "textEditor": {
         "title": "Text Editor",
@@ -1134,7 +1137,7 @@
         "fontSize": "Code block font size",
         "theme": "Code block theme",
         "followAppTheme": "Follow app theme",
-        "showLineNumbers": "Show line numbers",
+        "showLineNumbers": "Show line numbers in code blocks",
         "removeEmptyLines": "Remove empty lines"
       },
       "writingBehavior": {
@@ -1157,7 +1160,7 @@
         }
       },
       "fileRepresentation": {
-        "title": "File Representation",
+        "title": "Encoding & Line Endings",
         "tabWidth": "Tab key input",
         "tabInputNotes": "Choose spaces or a real tab character. Existing tabs use four-column tab stops. In lists and tables, Tab adjusts nesting or moves between cells.",
         "lineSeparator": "Default file line ending",
@@ -1177,7 +1180,7 @@
         }
       },
       "misc": {
-        "title": "Miscellaneous",
+        "title": "Hints & Popups",
         "textDirection": {
           "title": "Text Direction",
           "ltr": "Left to Right",
@@ -1194,7 +1197,8 @@
         "compactCodeMaxLines": "Maximum visible code lines",
         "wrapCodeBlocks": "Wrap code blocks",
         "sourceCodeLineNumbers": "Show line numbers in source code mode"
-      }
+      },
+      "display": "Content Display"
     },
     "image": {
       "title": "Image",
@@ -1328,7 +1332,8 @@
         "orderListDelimiter": "Ordered list delimiter",
         "preferLooseListItem": "Prefer loose list items",
         "title": "Lists"
-      }
+      },
+      "math": "Math"
     },
     "theme": {
       "title": "Theme",

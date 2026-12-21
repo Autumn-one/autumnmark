@@ -799,7 +799,7 @@
       "editor": "Bewerken",
       "files": "Bestanden en opslaan",
       "markdown": "Markdown",
-      "images": "Afbeeldingen en export",
+      "images": "Afbeeldingen en video",
       "keybindings": "Sneltoetsen"
     },
     "general": {
@@ -810,7 +810,7 @@
         "delayDescription": "Vertraging automatisch opslaan"
       },
       "window": {
-        "title": "Venster",
+        "title": "Vensterweergave",
         "titleBarStyle": {
           "title": "Titelbalkstijl",
           "custom": "Aangepast",
@@ -844,14 +844,14 @@
         "failure": "De instellingen konden niet worden opgeslagen. De vorige instellingen blijven in gebruik."
       },
       "pandoc": {
-        "title": "Pandoc-conversie",
+        "title": "Formaatconversie",
         "description": "Pandoc-conversie inschakelen",
         "detailedDescription": "Toont conversieopdrachten in het menu. Pandoc moet geïnstalleerd zijn.",
         "found": "Gevonden: {path}",
         "notFound": "Niet gevonden"
       },
       "sidebar": {
-        "title": "Zijbalk en inhoudsopgave",
+        "title": "Zijbalk en bestandsstructuur",
         "wrapTextInToc": "Tekstterugloop in inhoudsopgave",
         "tocPosition": "Positie van de inhoudsopgave",
         "tocLeft": "Links",
@@ -897,7 +897,8 @@
         "italian": "Italiano",
         "label": "Interfacetaal"
       },
-      "openingMode": "Openingsmodus"
+      "openingMode": "Bestanden en vensters openen",
+      "outline": "Overzicht"
     },
     "editor": {
       "title": "Editor",
@@ -966,7 +967,9 @@
         "resizePanes": "Breedte van de panelen aanpassen",
         "sourceLeft": "Bron links, voorbeeld rechts",
         "sourceRight": "Voorbeeld links, bron rechts",
-        "preview": "Markdown-voorbeeld"
+        "preview": "Markdown-voorbeeld",
+        "group": "Indeling en werkbalken",
+        "splitHint": "Kies de gesplitste weergave om deze instelling te wijzigen."
       },
       "textEditor": {
         "title": "Teksteditor",
@@ -984,7 +987,7 @@
         "fontSize": "Lettergrootte van codeblokken",
         "theme": "Thema voor codeblokken",
         "followAppTheme": "App-thema volgen",
-        "showLineNumbers": "Regelnummers tonen",
+        "showLineNumbers": "Regelnummers in codeblokken tonen",
         "removeEmptyLines": "Lege regels verwijderen"
       },
       "writingBehavior": {
@@ -1007,7 +1010,7 @@
         }
       },
       "fileRepresentation": {
-        "title": "Bestandsweergave",
+        "title": "Codering en regeleinden",
         "tabWidth": "Invoer met de Tab-toets",
         "tabInputNotes": "Choose spaces or a real tab character. Existing tabs use four-column tab stops. In lists and tables, Tab adjusts nesting or moves between cells.",
         "lineSeparator": "Standaard regeleinde voor bestanden",
@@ -1027,7 +1030,7 @@
         }
       },
       "misc": {
-        "title": "Diversen",
+        "title": "Tips en pop-ups",
         "textDirection": {
           "title": "Tekstrichting",
           "ltr": "Links naar rechts",
@@ -1044,7 +1047,8 @@
         "compactCodeMaxLines": "Maximaal aantal zichtbare coderegels",
         "wrapCodeBlocks": "Codeblokken terugloopbaar",
         "sourceCodeLineNumbers": "Regelnummers tonen in broncodeweergave"
-      }
+      },
+      "display": "Inhoudsweergave"
     },
     "image": {
       "title": "Afbeelding",
@@ -1178,7 +1182,8 @@
         "orderListDelimiter": "Scheidingsteken genummerde lijst",
         "preferLooseListItem": "Losse lijstitems prefereren",
         "title": "Lijsten"
-      }
+      },
+      "math": "Wiskundige formules"
     },
     "theme": {
       "title": "Thema",
@@ -1963,7 +1968,7 @@
     "drawing": "Tekeningen hebben geen versiegeschiedenis.",
     "unsupported": "Document deels geladen. U kunt versies vergelijken of een kopie openen. Laad het hele document voor herstel of vergelijking met de huidige tekst.",
     "untitled": "Sla het document op om versies te bewaren.",
-    "disabled": "Opnemen is uitgeschakeld. Schakel dit in bij Algemene instellingen om de huidige tekst vóór herstel te beschermen.",
+    "disabled": "Opnemen is uitgeschakeld. Schakel dit in bij ‘Bestanden en opslaan’ om de huidige tekst vóór herstel te beschermen.",
     "empty": "Er zijn nog geen opgeslagen versies voor dit document.",
     "auto": "Automatisch opslaan",
     "manual": "Handmatig opslaan",

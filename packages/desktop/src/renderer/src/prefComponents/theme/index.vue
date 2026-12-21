@@ -228,6 +228,7 @@
       {{ error }}
     </p>
 
+    <system-prompt />
     <details
       id="setting-customCss"
       class="custom-css"
@@ -301,6 +302,7 @@
 </template>
 
 <script setup lang="ts">
+import SystemPrompt from '../ai/systemPrompt.vue'
 import { computed, ref, watch } from 'vue'
 import { Collection, Connection, EditPen, Refresh, Search } from '@element-plus/icons-vue'
 import { localThemeList, themeSelectionPatch, type LocalTheme } from '@shared/localTheme'

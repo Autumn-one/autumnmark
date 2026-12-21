@@ -709,7 +709,7 @@ class App {
       if (owner?.isFocused()) this._prepareSettingsWindow(owner)
     })
     ipcMain.on('mt::open-setting-window', (_event, category?: string) => {
-      if (category === 'integration' && isWindows) this._openSettingsWindow('integration')
+      if (category === 'integration' && isWindows) this._openSettingsWindow('general', 'integration-folders')
       else if (category === 'updates') this._openSettingsWindow('general', 'automaticUpdates')
       else if (category === 'imageUploader') this._openSettingsWindow('images', 'imageUploader')
       else this._openSettingsWindow(category === 'ai' || category === 'theme' ? category : undefined)

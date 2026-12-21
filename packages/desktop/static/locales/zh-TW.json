@@ -835,7 +835,7 @@
       "editor": "編輯",
       "files": "檔案與儲存",
       "markdown": "Markdown",
-      "images": "圖片與匯出",
+      "images": "圖片與影片",
       "keybindings": "快捷鍵"
     },
     "general": {
@@ -846,7 +846,7 @@
         "delayDescription": "自動儲存延遲"
       },
       "window": {
-        "title": "視窗",
+        "title": "視窗外觀",
         "titleBarStyle": {
           "title": "標題欄樣式",
           "custom": "自訂",
@@ -880,14 +880,14 @@
         "failure": "無法儲存設定，仍使用先前的設定。"
       },
       "pandoc": {
-        "title": "Pandoc 轉換",
+        "title": "格式轉換",
         "description": "啟用 Pandoc 格式轉換",
         "detailedDescription": "在選單中顯示格式轉換命令，需要先安裝 Pandoc。",
         "found": "已找到：{path}",
         "notFound": "未找到"
       },
       "sidebar": {
-        "title": "側邊欄與目錄",
+        "title": "側邊欄與檔案樹",
         "wrapTextInToc": "在目錄中換行文字",
         "tocPosition": "預設目錄位置",
         "tocLeft": "左側",
@@ -933,7 +933,8 @@
         "italian": "Italiano",
         "label": "介面語言"
       },
-      "openingMode": "開啟模式"
+      "openingMode": "開啟方式",
+      "outline": "大綱"
     },
     "editor": {
       "title": "編輯器",
@@ -1002,7 +1003,9 @@
         "resizePanes": "調整雙欄寬度",
         "sourceLeft": "左側編輯，右側預覽",
         "sourceRight": "左側預覽，右側編輯",
-        "preview": "Markdown 預覽"
+        "preview": "Markdown 預覽",
+        "group": "版面配置與工具列",
+        "splitHint": "請先將編輯版面切換為雙欄，再調整此設定。"
       },
       "textEditor": {
         "title": "文字編輯器",
@@ -1020,7 +1023,7 @@
         "fontSize": "程式碼區塊字型大小",
         "theme": "程式碼區塊主題",
         "followAppTheme": "跟隨應用程式主題",
-        "showLineNumbers": "顯示行號",
+        "showLineNumbers": "在程式碼區塊顯示行號",
         "removeEmptyLines": "移除空行"
       },
       "writingBehavior": {
@@ -1043,7 +1046,7 @@
         }
       },
       "fileRepresentation": {
-        "title": "檔案表示",
+        "title": "編碼與換行",
         "tabWidth": "Tab 鍵輸入",
         "tabInputNotes": "選擇插入空格或真正的定位字元。已有定位字元按四欄定位點顯示。清單和表格中的 Tab 用於調整層級或切換儲存格。",
         "lineSeparator": "預設檔案換行符號",
@@ -1063,7 +1066,7 @@
         }
       },
       "misc": {
-        "title": "其他",
+        "title": "提示與彈出視窗",
         "textDirection": {
           "title": "文字方向",
           "ltr": "從左到右",
@@ -1080,7 +1083,8 @@
         "compactCodeMaxLines": "程式碼區塊最多顯示行數",
         "wrapCodeBlocks": "換行程式碼區塊",
         "sourceCodeLineNumbers": "在原始碼模式中顯示行號"
-      }
+      },
+      "display": "內容顯示"
     },
     "image": {
       "title": "圖片",
@@ -1214,7 +1218,8 @@
         "orderListDelimiter": "有序清單分隔符",
         "preferLooseListItem": "偏好鬆散清單項目",
         "title": "清單"
-      }
+      },
+      "math": "數學公式"
     },
     "theme": {
       "title": "主題",
@@ -1963,7 +1968,7 @@
     "drawing": "繪圖檔案不記錄版本。",
     "unsupported": "文件尚未完整載入。可比較歷史版本或開啟副本，完整載入後才能與目前內容比較或直接還原。",
     "untitled": "儲存文件後即可開始記錄版本。",
-    "disabled": "版本記錄已關閉。請先在一般設定中開啟，以便還原前保護目前內容。",
+    "disabled": "版本記錄已關閉。請先在「檔案與儲存」設定中開啟，以便還原前保護目前內容。",
     "empty": "目前文件尚無歷史版本。",
     "auto": "自動儲存",
     "manual": "手動儲存",

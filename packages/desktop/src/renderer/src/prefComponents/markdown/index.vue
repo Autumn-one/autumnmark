@@ -38,6 +38,13 @@
           :options="getListIndentationOptions()"
           :on-change="(value) => onSelectChange('listIndentation', value)"
         />
+        <bool
+          id="setting-fancyLists"
+          :description="preferenceLabel('fancyLists')"
+          :bool="fancyLists"
+          :on-change="(value) => onSelectChange('fancyLists', value)"
+          more="https://pandoc.org/MANUAL.html#extension-fancy_lists"
+        />
       </template>
     </compound>
 
@@ -70,41 +77,6 @@
           more="https://pandoc.org/MANUAL.html#footnotes"
         />
         <bool
-          id="setting-texMathDollars"
-          :description="preferenceLabel('texMathDollars')"
-          :bool="texMathDollars"
-          :on-change="(value) => onSelectChange('texMathDollars', value)"
-          more="https://pandoc.org/MANUAL.html#extension-tex_math_dollars"
-        />
-        <bool
-          id="setting-texMathGfm"
-          :description="preferenceLabel('texMathGfm')"
-          :bool="texMathGfm"
-          :on-change="(value) => onSelectChange('texMathGfm', value)"
-          more="https://pandoc.org/MANUAL.html#extension-tex_math_gfm"
-        />
-        <bool
-          id="setting-texMathSingleBackslash"
-          :description="preferenceLabel('texMathSingleBackslash')"
-          :bool="texMathSingleBackslash"
-          :on-change="(value) => onSelectChange('texMathSingleBackslash', value)"
-          more="https://pandoc.org/MANUAL.html#extension-tex_math_single_backslash"
-        />
-        <bool
-          id="setting-texMathDoubleBackslash"
-          :description="preferenceLabel('texMathDoubleBackslash')"
-          :bool="texMathDoubleBackslash"
-          :on-change="(value) => onSelectChange('texMathDoubleBackslash', value)"
-          more="https://pandoc.org/MANUAL.html#extension-tex_math_double_backslash"
-        />
-        <bool
-          id="setting-fancyLists"
-          :description="preferenceLabel('fancyLists')"
-          :bool="fancyLists"
-          :on-change="(value) => onSelectChange('fancyLists', value)"
-          more="https://pandoc.org/MANUAL.html#extension-fancy_lists"
-        />
-        <bool
           id="setting-highlightSyntax"
           :description="preferenceLabel('highlightSyntax')"
           :bool="highlightSyntax"
@@ -131,6 +103,44 @@
           :bool="multilineBlockquote"
           :on-change="(value) => onSelectChange('multilineBlockquote', value)"
           more="https://docs.gitlab.com/user/markdown/#multiline-blockquote"
+        />
+      </template>
+    </compound>
+
+    <compound>
+      <template #head>
+        <h6 class="title">
+          {{ t('preferences.markdown.math') }}
+        </h6>
+      </template>
+      <template #children>
+        <bool
+          id="setting-texMathDollars"
+          :description="preferenceLabel('texMathDollars')"
+          :bool="texMathDollars"
+          :on-change="(value) => onSelectChange('texMathDollars', value)"
+          more="https://pandoc.org/MANUAL.html#extension-tex_math_dollars"
+        />
+        <bool
+          id="setting-texMathGfm"
+          :description="preferenceLabel('texMathGfm')"
+          :bool="texMathGfm"
+          :on-change="(value) => onSelectChange('texMathGfm', value)"
+          more="https://pandoc.org/MANUAL.html#extension-tex_math_gfm"
+        />
+        <bool
+          id="setting-texMathSingleBackslash"
+          :description="preferenceLabel('texMathSingleBackslash')"
+          :bool="texMathSingleBackslash"
+          :on-change="(value) => onSelectChange('texMathSingleBackslash', value)"
+          more="https://pandoc.org/MANUAL.html#extension-tex_math_single_backslash"
+        />
+        <bool
+          id="setting-texMathDoubleBackslash"
+          :description="preferenceLabel('texMathDoubleBackslash')"
+          :bool="texMathDoubleBackslash"
+          :on-change="(value) => onSelectChange('texMathDoubleBackslash', value)"
+          more="https://pandoc.org/MANUAL.html#extension-tex_math_double_backslash"
         />
       </template>
     </compound>
@@ -222,24 +232,6 @@
         />
       </template>
     </compound>
-
-    <compound>
-      <template #head>
-        <h6 class="title">
-          {{ t('preferences.markdown.misc.title') }}
-        </h6>
-      </template>
-      <template #children>
-        <cur-select
-          id="setting-preferHeadingStyle"
-          :description="preferenceLabel('preferHeadingStyle')"
-          :value="preferHeadingStyle"
-          :options="getPreferHeadingStyleOptions()"
-          :on-change="(value) => onSelectChange('preferHeadingStyle', value)"
-          :disable="true"
-        />
-      </template>
-    </compound>
   </div>
 </template>
 
@@ -256,7 +248,6 @@ import TextBox from '../common/textBox/index.vue'
 import {
   bulletListMarkerOptions,
   orderListDelimiterOptions,
-  getPreferHeadingStyleOptions,
   getListIndentationOptions,
   getFrontmatterTypeOptions,
   getMermaidThemeOptions,
@@ -272,7 +263,6 @@ const {
   preferLooseListItem,
   bulletListMarker,
   orderListDelimiter,
-  preferHeadingStyle,
   listIndentation,
   frontmatterType,
   cjkEmphasis,

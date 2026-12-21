@@ -257,7 +257,7 @@ test('linked by default, video embedding can be enabled independently and persis
     const opened = app.waitForEvent('window')
     await page.evaluate(() => window.electron.ipcRenderer.send('mt::open-setting-window'))
     const settings = await opened
-    await settings.getByText('Video', { exact: true }).first().click()
+    await settings.getByText('Images & Video', { exact: true }).first().click()
     const toggle = settings.locator('#setting-embedVideos').getByRole('switch')
     await expect(toggle).not.toBeChecked()
     await settings.bringToFront()

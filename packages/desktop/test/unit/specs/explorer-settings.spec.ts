@@ -38,9 +38,11 @@ describe('Explorer settings', () => {
     const { preferenceCategories } = await import('@/prefComponents/categories')
     const { preferenceDefinitions, isPreferenceAvailable } = await import('@/prefComponents/registry')
     const available = platform === 'win32'
-    expect(preferenceCategories.some(category => category.id === 'integration')).toBe(available)
-    const definitions = Object.values(preferenceDefinitions).filter(item => item.category === 'integration')
-    expect(definitions).toHaveLength(2)
+    expect(preferenceCategories.map(category => category.id)).toEqual([
+      'general', 'appearance', 'theme', 'editor', 'files', 'markdown', 'images', 'keybindings', 'ai', 'translation'
+    ])
+    const definitions = ['integration-folders', 'integration-files'].map(key => preferenceDefinitions[key])
+    expect(definitions.every(item => item.category === 'general' && item.platform === 'win')).toBe(true)
     expect(definitions.filter(isPreferenceAvailable)).toHaveLength(available ? 2 : 0)
     mocks.handle.mockClear()
     registerSystemIntegration({} as WindowManager)
