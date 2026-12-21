@@ -296,13 +296,11 @@ export const openProjectFolder = async(
 export const toggleReadingMode = async(page: Page): Promise<void> => {
   await page.locator('.document-statistics-trigger').click()
   const panel = page.locator('.document-statistics-popover')
-  const toggle = panel.getByRole('switch')
+  const toggle = panel.getByRole('switch', { includeHidden: true })
   await expect(panel).toBeVisible()
   const checked = await toggle.getAttribute('aria-checked')
   await panel.locator('.document-statistics__mode-switch').click()
   await expect(toggle).toHaveAttribute('aria-checked', checked === 'true' ? 'false' : 'true')
-  await page.keyboard.press('Escape')
-  await page.mouse.move(2, 200)
   await expect(panel).toBeHidden()
 }
 

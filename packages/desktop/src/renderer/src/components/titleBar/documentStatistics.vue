@@ -166,6 +166,7 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 
 const handleReadingChange = (value: boolean | string | number): void => {
+  visible.value = false
   emit('toggle-reading', Boolean(value))
 }
 
