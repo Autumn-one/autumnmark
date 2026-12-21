@@ -55,6 +55,62 @@ async function openToolbarSetting(app: ElectronApplication, editor: Page) {
 }
 
 for (const editorLayout of ['wysiwyg', 'split']) {
+  test('cancels slash emoji in an empty paragraph in ' + editorLayout, async() => {
+    const { app, page } = await launchDraft('', { editorLayout, language: 'zh-CN' })
+    try {
+      const editor = page.locator(editorLayout === 'split' ? '.source-code .cm-content' : '.editor-component .mu-paragraph-content')
+      await editor.first().click()
+      await page.keyboard.type('/')
+      await page.keyboard.insertText('表情')
+      const search = page.locator('.emoji-picker input')
+      await expect(search).toBeFocused()
+      await search.fill('点赞')
+      await expect(page.locator('.emoji-picker button').first()).toHaveText('👍')
+      await search.press('Escape')
+      await expect(search).toBeHidden()
+      await page.keyboard.type('!')
+      await expect.poll(() => getMarkdownContent(page, app)).toContain('/表情!')
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
+  })
+
+  test('searches slash emoji at the caret in ' + editorLayout, async() => {
+    const { app, page } = await launchDraft('Before after\n', { editorLayout, showTopFormatToolbar: false })
+    try {
+      if (editorLayout === 'split') {
+        await selectSourceText(page, 'after', { start: 0, end: 0 })
+      } else {
+        await selectWysiwygText(page.locator('.editor-component .mu-paragraph-content').first(), 'after', 0)
+      }
+      const picker = page.locator('.emoji-picker')
+      const search = picker.locator('input')
+      await page.keyboard.type('/')
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send('Input.imeSetComposition', { text: '表情', selectionStart: 2, selectionEnd: 2 })
+      await expect(picker).toBeHidden()
+      await cdp.send('Input.insertText', { text: '表情' })
+      await cdp.detach()
+      await expect(search).toBeFocused()
+      await search.fill('xyzxyzxyz')
+      await expect(picker.getByRole('status')).toHaveText('No matching results')
+      await search.fill('火箭')
+      await expect(picker.getByRole('option').first()).toHaveText('🚀')
+      await search.press('Enter')
+      await expect(picker).toBeHidden()
+      await page.keyboard.type(' /emoji')
+      await expect(search).toBeFocused()
+      await search.fill('rocket')
+      await picker.getByRole('option').first().click()
+      await page.keyboard.type('!')
+      await expect.poll(() => getMarkdownContent(page, app)).toContain('Before 🚀 🚀!after')
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
+  })
+
   test('inserts emoji and symbols in ' + editorLayout, async() => {
     const { app, page } = await launchDraft('A target B\n', { editorLayout, topFormatToolbarExpanded: true, isHtmlEnabled: false })
     try {
