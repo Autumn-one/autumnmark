@@ -72,3 +72,21 @@ test('changes the toolbar from editor preferences in another window', async() =>
     await app.close()
   }
 })
+
+test('drags commands and restores the order before a preset', async() => {
+  const { app, page } = await launchWithMarkdown('Note', { preferences })
+  try {
+    await page.locator('.customize-toolbar').click()
+    const dialog = page.locator('.toolbar-settings')
+    const rows = dialog.locator('[draggable=true]')
+    await rows.nth(1).dragTo(rows.first())
+    await expect(rows.first()).toContainText('Bold')
+    await dialog.getByText('Minimal', { exact: true }).click()
+    await expect(rows).toHaveCount(3)
+    await dialog.getByText('Undo preset').click()
+    await expect(rows).toHaveCount(11)
+    await expect(rows.first()).toContainText('Bold')
+  } finally {
+    await app.close()
+  }
+})

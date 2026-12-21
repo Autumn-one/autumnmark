@@ -50,7 +50,9 @@ async function openToolbarSetting(app: ElectronApplication, editor: Page) {
   await editor.evaluate(() => window.electron.ipcRenderer.send('mt::open-setting-window'))
   const settings = await opened
   await settings.locator('.pref-sidebar input').fill('showTopFormatToolbar')
-  await settings.getByRole('option', { name: 'Editing Top formatting toolbar' }).click()
+  const option = settings.getByRole('option', { name: /Top formatting toolbar/ })
+  await expect(option).toBeVisible()
+  await option.click()
   return settings.locator('#setting-showTopFormatToolbar')
 }
 
@@ -130,6 +132,8 @@ for (const editorLayout of ['wysiwyg', 'split']) {
       await expect(panel).toBeHidden()
       await expect.poll(readMarkdown).toContain('A 🚀 B')
       await button.click()
+      await expect(panel.locator('> div').first()).toContainText('Recently used')
+      await expect(panel.locator('> div').first()).toContainText('🚀')
       await panel.getByText('→', { exact: true }).click()
       await expect.poll(readMarkdown).toContain('A 🚀→ B')
       await page.keyboard.press('ControlOrMeta+z')
@@ -154,6 +158,7 @@ for (const editorLayout of ['wysiwyg', 'split']) {
       const dialog = page.locator('.ag-insert-table-dialog')
       await expect(toolbar(page).getByRole('button', { name: 'Footnote', exact: true })).toBeVisible()
       await button.click()
+      await page.locator('.table-palette').getByText('Custom rows and columns…').click()
       await expect(dialog).toBeVisible()
       const inputs = dialog.locator('.el-input-number input')
       await expect(inputs.first()).toHaveValue('4')
@@ -189,7 +194,7 @@ for (const editorLayout of ['wysiwyg', 'split']) {
       await expect(button).toContainText('脚注')
       await expect(button).toHaveAttribute('title', '启用并插入脚注')
       await button.click()
-      await expect(button).toHaveAttribute('title', '插入脚注')
+      await expect(button).toHaveAttribute('title', /^插入脚注( · 当前位置不可用)?$/)
       await page.keyboard.type('Note')
       const readMarkdown = () => editorLayout === 'split'
         ? getMarkdownContent(page, app)
@@ -914,6 +919,7 @@ test('shows the top toolbar in source code mode and applies formatting, tables, 
 
     await selectSourceText(page, 'Weekly plan')
     await controls.getByRole('button', { name: 'Table', exact: true }).click()
+    await page.locator('.table-palette').getByText('Custom rows and columns…').click()
     const dialog = page.locator('.ag-insert-table-dialog')
     await expect(dialog).toBeVisible()
     const inputs = dialog.locator('.el-input-number input')
@@ -924,6 +930,146 @@ test('shows the top toolbar in source code mode and applies formatting, tables, 
     await expect(dialog).toBeHidden()
     await expect.poll(() => getMarkdownContent(page, app)).toContain('|     |     |\n| --- | --- |\n|     |     |')
     await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+for (const mode of ['wysiwyg', 'source', 'split']) {
+  const options = {
+    editorLayout: mode === 'split' ? 'split' : 'wysiwyg',
+    sourceCodeModeEnabled: mode === 'source',
+    topFormatToolbarExpanded: true,
+    topFormatToolbarItems: ['inline_code', 'clear', 'table', 'hr']
+  } as const
+  test('guards toolbar edits during composition and tab changes in ' + mode, async() => {
+    const { app, page } = await launchDraft('hello world\n', { ...options, topFormatToolbarItems: [...options.topFormatToolbarItems] })
+    try {
+      const target = mode === 'wysiwyg' ? page.locator('.editor-component .mu-paragraph-content').first()
+        : page.locator('.source-code .cm-content')
+      if (mode === 'wysiwyg') {
+        await target.click()
+        await target.evaluate(el => (el as ContentElement).__MUYA_BLOCK__.setCursor(5, 0, true))
+      } else {
+        await selectSourceText(page, 'hello', { start: 5, end: 0 })
+      }
+      const code = toolbar(page).locator('.mark-inline_code')
+      await expect(code).toBeEnabled()
+      await target.dispatchEvent('compositionstart', { data: '' })
+      await expect(code).toBeDisabled()
+      await expect(toolbar(page).locator('.mark-table')).toBeDisabled()
+      await target.dispatchEvent('compositionend', { data: '' })
+      await expect(code).toBeEnabled()
+      await code.click()
+      const read = () => mode === 'wysiwyg'
+        ? target.evaluate(el => (el as ContentElement).__MUYA_BLOCK__.muya.getMarkdown())
+        : getMarkdownContent(page, app)
+      await expect.poll(read).toContain('`hello` world')
+      await toolbar(page).locator('.mark-table').click()
+      await page.getByRole('button', { name: '3 × 4' }).hover()
+      expect(await read()).toContain('`hello` world')
+      await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, 'next tab\n')
+      await expect(page.locator('.table-palette')).toHaveCount(0)
+      await expect.poll(read).toMatch(/^next tab\s*$/)
+    } finally {
+      await app.close()
+    }
+  })
+
+  test('disables toolbar on read-only documents in ' + mode, async() => {
+    const path = test.info().outputPath('locked.md')
+    await writeFile(path, 'Hello')
+    const { app, page } = await launchElectron(['--read-only', path], {
+      preferences: { ...options, topFormatToolbarItems: [...options.topFormatToolbarItems], language: 'en' }
+    })
+    try {
+      const code = toolbar(page).locator('.mark-inline_code')
+      await expect(code).toBeDisabled()
+      await expect(code).toHaveAttribute('title', /Read-only document/)
+      await expect(toolbar(page).locator('.mark-table')).toBeDisabled()
+    } finally {
+      await app.close()
+    }
+  })
+}
+
+for (const language of ['en', 'zh-CN']) {
+  test('keeps all commands on a single row with overflow in ' + language, async() => {
+    const { app, page } = await launchDraft('chosen text\n', {
+      language, topFormatToolbarExpanded: true, editorLayout: language === 'en' ? 'wysiwyg' : 'split'
+    })
+    try {
+      await page.locator('.customize-toolbar').click()
+      const dialog = page.locator('.toolbar-settings')
+      await dialog.getByText(language === 'en' ? 'All commands' : '全部命令', { exact: true }).click()
+      await page.keyboard.press('Escape')
+      const controls = page.locator('.top-format-controls')
+      const height = await controls.evaluate(el => el.clientHeight)
+      await app.evaluate(({ BrowserWindow }) => {
+        const win = BrowserWindow.getAllWindows().find(w => w.isVisible())
+        win?.setSize(800, 700)
+        win?.webContents.setZoomFactor(1.35)
+      })
+      const more = controls.locator('.toolbar-more')
+      await expect(more).toBeVisible()
+      await expect(controls.locator('.command-item')).toHaveCount(22)
+      expect(await controls.evaluate(el => el.clientHeight)).toBe(height)
+      if (language === 'en') await selectWysiwygText(page.locator('.editor-component .mu-paragraph-content').first(), 'chosen')
+      else await selectSourceText(page, 'chosen')
+      await more.click()
+      const panel = controls.locator('.overflow-panel')
+      await expect(panel.locator('.toolbar-font-size')).toBeVisible()
+      await panel.locator('.toolbar-font-family .el-select__suffix').click()
+      await expect(page.locator('.toolbar-font-family-menu:visible')).toHaveCount(1)
+      await page.keyboard.press('Escape')
+      await expect(more).toHaveAttribute('aria-expanded', 'true')
+      await page.keyboard.press('Escape')
+      await expect(more).toHaveAttribute('aria-expanded', 'false')
+      await expect(more).toBeFocused()
+      await controls.locator('.mark-strong').click()
+      await expect.poll(() => getMarkdownContent(page, app)).toContain('**chosen** text')
+    } finally {
+      await app.close()
+    }
+  })
+}
+
+test('inserts the previewed grid only on confirmation', async() => {
+  const { app, page } = await launchDraft('hello\n', { topFormatToolbarExpanded: true })
+  try {
+    await selectWysiwygText(page.locator('.editor-component .mu-paragraph-content').first(), 'hello')
+    await toolbar(page).locator('.mark-table').click()
+    const cell = page.getByRole('button', { name: '3 × 4' })
+    await cell.hover()
+    await expect(page.locator('.table-grid .highlighted')).toHaveCount(12)
+    await expect(page.locator('.editor-component table')).toHaveCount(0)
+    await cell.focus()
+    await page.keyboard.press('ArrowLeft')
+    await expect(page.locator('.table-grid .highlighted')).toHaveCount(9)
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.editor-component table tr')).toHaveCount(3)
+    await expect(page.locator('.editor-component table td')).toHaveCount(12)
+  } finally {
+    await app.close()
+  }
+})
+
+test('reuses text and background colors independently', async() => {
+  const { app, page } = await launchDraft('hello world\n', { topFormatToolbarExpanded: true })
+  try {
+    const content = page.locator('.editor-component .mu-paragraph-content').first()
+    await selectWysiwygText(content, 'hello')
+    for (const hex of ['#e64340', '#fff3c4']) {
+      await toolbar(page).locator('.top-format-color').click()
+      await page.locator('.top-format-swatch[title*="' + hex + '"]').click()
+    }
+    await selectWysiwygText(content, 'world')
+    await toolbar(page).getByRole('button', { name: 'Reuse text color' }).click()
+    await toolbar(page).getByRole('button', { name: 'Reuse background color' }).click()
+    const styled = content.locator('span[style*="background-color"]', { hasText: 'world' }).last()
+    await expect(styled).toHaveCSS('color', 'rgb(230, 67, 64)')
+    await expect(styled).toHaveCSS('background-color', 'rgb(255, 243, 196)')
   } finally {
     await app.close()
   }

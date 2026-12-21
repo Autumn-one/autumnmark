@@ -22,6 +22,8 @@
       :footnote-enabled="preferences.footnote"
       :saving-visibility="formatToolbarSaving"
       :state="formatToolbarState"
+      :source="paneSourceCode"
+      :read-only="paneFile?.readOnly"
       @action="runFormatToolbarAction"
       @insert-table="openInsertTableDialog"
       @disable="setFormatToolbarVisibility(false, $event)"
@@ -762,7 +764,7 @@ const formatToolbarState = computed(() => {
 })
 
 function insertTable(dimensions: { rows: number; columns: number }): void {
-  if (!canFormatDocument.value || !renderedEditor.value?.canFormatViewportSelection()) return
+  if (!isActivePane.value || !canFormatDocument.value || !renderedEditor.value?.canFormatViewportSelection()) return
   if (paneSourceCode.value && !formatToolbarActive.value) return
   activeEditor.value?.runFormatToolbarAction({ kind: 'table', ...dimensions })
 }
@@ -861,6 +863,7 @@ function openInsertTableDialog(): void {
 }
 defineExpose({
   paneId,
+  paneSourceCode,
   paneFile,
   showFormatToolbar,
   formatToolbarState,
