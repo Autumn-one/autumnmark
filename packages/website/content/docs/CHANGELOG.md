@@ -1,3 +1,9 @@
+## AutumnMark 0.31.3
+
+- Keep local versions of saved Markdown documents. Open **History** in the sidebar to compare, copy or restore a version. Restoring first protects your current content, including unsaved edits.
+- Manage document versions under **Preferences → General**: enable or disable recording, set a storage limit, open the history folder or clear all versions. Documents up to 4 MiB can keep up to 30 versions from the last 30 days.
+- Keep documents mounted and editable in split workspaces when closing or reordering tabs and inserting another pane, including unsaved untitled drafts.
+
 ## AutumnMark 0.31.2
 
 - In a split workspace, use the button next to the announcements bell in the title bar to reopen the formatting toolbar.
