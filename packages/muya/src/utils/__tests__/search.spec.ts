@@ -285,3 +285,8 @@ describe('matchString — grapheme clusters are one unit', () => {
         expect(matches.map(m => m.index)).toEqual([1]);
     });
 });
+
+it('applies both word boundaries to each regex alternative', () => {
+    const matches = matchString('category hotdog cat dog', 'cat|dog', { isWholeWord: true, isRegexp: true });
+    expect(matches.map(m => m.match)).toEqual(['cat', 'dog']);
+});

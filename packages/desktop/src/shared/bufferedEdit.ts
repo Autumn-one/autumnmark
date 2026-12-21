@@ -50,7 +50,7 @@ export async function prepareBufferedEdit(
     const prefix = text.slice(0, offset)
     const prefixBytes = byteLength(prefix)
     const basis = {
-      index, offset, normalizedOffset: prefix.replace(/\r\n/g, '\n').length,
+      index, offset, normalizedOffset: prefix.replace(/\r\n?/g, '\n').length,
       startByte: startByte + prefixBytes, text: text.slice(offset, end),
       lineEndingShifts: {
         lf: byteLength(prefix.replace(/\r\n?|\n/g, '\n')) - prefixBytes,
@@ -94,7 +94,7 @@ export async function prepareBufferedEdit(
       const scanner = new DocumentSearchScanner({ query, caseSensitive, wholeWord, regexp: false },
         { index: 0, start: 0, context: 0 })
       for (let index = 0; index < count; index++) {
-        const text = (await load(index)).text.replace(/\r\n/g, '\n')
+        const text = (await load(index)).text.replace(/\r\n?/g, '\n')
         const pending: MarkdownEdit[] = []
         scanner.scan(text, index === count - 1, undefined, (start, end) => {
           pending.push({ start, end, text: replacement })
@@ -175,7 +175,7 @@ export async function* sourceEditsByPage<Page extends { text: string }>(
     let start = 0
     for (let index = 0; index < count; index++) {
       const page = await read(index)
-      const end = start + page.text.replace(/\r\n/g, '\n').length
+      const end = start + page.text.replace(/\r\n?/g, '\n').length
       const changes: MarkdownEdit[] = []
       while (pending && (pending.start < end || pending.start === end && index === count - 1)) {
         const left = rawMarkdownOffset(page.text, Math.max(0, pending.start - start))

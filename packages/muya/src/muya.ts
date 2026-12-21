@@ -39,7 +39,7 @@ import {
     locateSentinelOffsets,
     resolveSentinelCursorFromState,
 } from './selection/offsetCursor';
-import { contentPath, createTextSelectionState } from './selection/state';
+import { comparePaths, contentPath, createTextSelectionState } from './selection/state';
 import { SelectionType } from './selection/types';
 import { atxHeadingBody, atxHeadingBodyRange } from './state/headings';
 import { isAnyListState, isAtxHeadingState, isCodeBlockState, isSetextHeadingState, markdownListMarker } from './state/types';
@@ -823,10 +823,9 @@ export class Muya {
         if (!anchorLeaf || !focusLeaf)
             return null;
 
-        const sp = this.editor.scrollPage!;
-        const anchorOut = anchorLeaf.outMostBlock;
-        const focusOut = focusLeaf.outMostBlock;
-        const forward = anchorOut && focusOut ? sp.offset(anchorOut) <= sp.offset(focusOut) : true;
+        const forward = anchorLeaf === focusLeaf
+            ? (selection.anchor?.offset ?? 0) <= (selection.focus?.offset ?? 0)
+            : comparePaths(contentPath(anchorLeaf), contentPath(focusLeaf)) <= 0;
 
         return {
             first: forward ? anchorLeaf : focusLeaf,
@@ -1903,7 +1902,17 @@ export class Muya {
         if (!inner.length)
             return;
 
-        const cursorText = (this.editor.activeContentBlock ?? this.editor.selection.anchorBlock)?.text;
+        const active = this.editor.activeContentBlock ?? this.editor.selection.anchorBlock;
+        const cursor = active?.getCursor();
+        const last = block.lastContentInDescendant();
+        let index = 0;
+        let leaf = block.firstContentInDescendant();
+        while (leaf && leaf !== active && leaf !== last) {
+            leaf = leaf.nextContentInContext() ?? null;
+            index++;
+        }
+        if (leaf !== active)
+            index = 0;
         let ref: Parent = block;
         let firstNew: Parent | null = null;
         for (const childState of inner) {
@@ -1915,11 +1924,15 @@ export class Muya {
 
         block.remove();
 
-        // Keep the caret in the lifted block that still holds the cursor's text
-        // (its content was cloned), falling back to the first lifted block.
-        const restored = (cursorText != null ? this._findContentByText(cursorText) : null)
-            ?? firstNew?.firstContentInDescendant();
-        restored?.setCursor(0, 0, true);
+        let restored = firstNew?.firstContentInDescendant();
+        const end = ref.lastContentInDescendant();
+        for (let i = 0; i < index && restored && restored !== end; i++)
+            restored = restored.nextContentInContext() ?? null;
+
+        if (restored) {
+            const length = restored.text.length;
+            restored.setCursor(Math.min(cursor?.start.offset ?? 0, length), Math.min(cursor?.end.offset ?? 0, length), true);
+        }
     }
 
     private _blockLeadingText(block: Parent): string {
