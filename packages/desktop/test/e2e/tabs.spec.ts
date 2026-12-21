@@ -807,7 +807,7 @@ test.describe('Tab hover priority and double-click close', () => {
     }
   })
 
-  test('Overflow tab double-click closes the clicked clipped tab, defers single-click scroll, and ignores cross-tab mismatches', async() => {
+  test('Overflow tab double-click closes the clicked clipped tab, keeps edge clicks stationary, and ignores cross-tab mismatches', async() => {
     const launch = await launchWithMarkdown('# overflow dblclick\n', {
       windowLayout: { showTabBar: true },
       preferences: { language: 'en', autoSave: false }
@@ -867,35 +867,39 @@ test.describe('Tab hover priority and double-click close', () => {
       await expect.poll(async() => readTabIds(oPage)).not.toContain(clipped.id)
       expect(await readTabIds(oPage)).toContain(clipped.neighborId)
 
-      // E15 single-click deferred scroll: click a partially clipped tab and verify it scrolls into view after 500ms.
-      await sendIpcToRenderer(oApp, 'mt::switch-tab-by-index', 0)
-      await expect(oPage.locator(tabSelector).first()).toHaveClass(/active/)
-      const clippedForSingle = await clipTabAtRightEdge()
-      if (!clippedForSingle) throw new Error('Could not find clipped tab for single-click scroll check')
-      await oPage.mouse.click(clippedForSingle.clickX, clippedForSingle.clickY)
-      expect(await activeTabId(oPage)).toBe(clippedForSingle.id)
-      // Within the 500ms window, the tab must still be clipped (strip has not jumped under the pointer).
-      await oPage.waitForTimeout(150)
-      const stillClipped = await oPage.evaluate((id) => {
-        const container = document.querySelector('.scrollable-tabs')
-        const tab = document.querySelector(`.tabs-container > li[data-id="${id}"]`)
-        if (!container || !tab) return false
-        return tab.getBoundingClientRect().right > container.getBoundingClientRect().right + 1
-      }, clippedForSingle.id)
-      expect(stillClipped).toBe(true)
-      // After 500ms, the clicked tab scrolls fully into view.
-      await expect.poll(
-        () =>
-          oPage.evaluate((id) => {
-            const container = document.querySelector('.scrollable-tabs')
-            const tab = document.querySelector(`.tabs-container > li[data-id="${id}"]`)
-            if (!container || !tab) return false
-            const c = container.getBoundingClientRect()
-            const t = tab.getBoundingClientRect()
-            return t.left >= c.left - 1 && t.right <= c.right + 1
-          }, clippedForSingle.id),
-        { timeout: 2000 }
-      ).toBe(true)
+      const strip = oPage.locator('.scrollable-tabs')
+      const edges = await strip.evaluate((el) => {
+        const tabs = el.querySelectorAll('li')
+        const left = tabs[1]
+        const right = tabs[4]
+        const start = left.offsetLeft + 10
+        const end = right.offsetLeft + right.offsetWidth - 10
+        el.style.flex = `0 0 ${end - start}px`
+        el.scrollLeft = start
+        const viewport = el.getBoundingClientRect()
+        const l = left.getBoundingClientRect()
+        const r = right.getBoundingClientRect()
+        if (l.left >= viewport.left || r.right <= viewport.right) throw new Error('Expected both edges clipped')
+        return {
+          left: { id: left.dataset.id, x: viewport.left + 8 },
+          right: { id: right.dataset.id, x: r.left + 8 },
+          y: l.top + l.height / 2
+        }
+      })
+      const geometry = () => strip.evaluate((el) => ({
+        scroll: el.scrollLeft,
+        positions: Array.from(el.querySelectorAll('li'), tab => tab.getBoundingClientRect().x)
+      }))
+      const initial = await geometry()
+      for (const edge of [edges.right, edges.left, edges.right, edges.right]) {
+        await oPage.mouse.click(edge.x, edges.y)
+        await expect.poll(() => activeTabId(oPage)).toBe(edge.id)
+        expect(await geometry()).toEqual(initial)
+        // The old reveal timer moved the strip only after the 500 ms double-click window.
+        await oPage.waitForTimeout(600)
+        expect(await geometry()).toEqual(initial)
+      }
+      await strip.evaluate((el) => el.style.removeProperty('flex'))
 
       // E15 negative: click tab A then shift tab B under the exact same pointer before click #2 (genuine detail=2 + dblclick on B).
       // B must become active and neither A nor B may be closed.
