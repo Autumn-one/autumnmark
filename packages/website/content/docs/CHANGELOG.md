@@ -3,6 +3,7 @@
 - Keep local versions of saved Markdown documents. Open **History** in the sidebar to compare, copy or restore a version. Restoring first protects your current content, including unsaved edits.
 - Manage document versions under **Preferences → General**: enable or disable recording, set a storage limit, open the history folder or clear all versions. Documents up to 4 MiB can keep up to 30 versions from the last 30 days.
 - Keep documents mounted and editable in split workspaces when closing or reordering tabs and inserting another pane, including unsaved untitled drafts.
+- In the AI sidebar, a request that fails without a reply is left out of later questions, so retrying does not resend an unanswered prompt. After a failed selection request, check that the selection above the message box still contains the text you want to ask about.
 
 ## AutumnMark 0.31.2
 
