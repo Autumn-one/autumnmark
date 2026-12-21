@@ -1,3 +1,7 @@
+## AutumnMark 0.31.2
+
+- In a split workspace, use the button next to the announcements bell in the title bar to reopen the formatting toolbar.
+
 ## AutumnMark 0.31.1
 
 - In multi-pane editing, the collapsed formatting toolbar now leaves a small floating button above the panes. Hover over the button or focus it with the keyboard to highlight it.

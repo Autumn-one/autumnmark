@@ -202,6 +202,34 @@ test('the toolbar starts collapsed and its settings switch hides both the contro
   }
 })
 
+test('reopens the split workspace toolbar from beside the announcements bell', async() => {
+  const { app, page } = await launchWithMarkdown('Toolbar in a split workspace\n', {
+    preferences: { language: 'en', showTopFormatToolbar: true, topFormatToolbarExpanded: false },
+    windowLayout: { showTabBar: true }
+  })
+  try {
+    await page.locator('.editor-tabs .pane-menu-btn').click({ force: true })
+    await page.locator('.pane-actions-menu .split-right-btn').click()
+    await expect(page.locator('.editor-pane-slot')).toHaveCount(2)
+    await expect(toolbar(page)).toBeHidden()
+    await expect(foldButton(page)).toHaveCount(0)
+
+    const expand = page.locator('.title-bar').getByRole('button', { name: 'Expand formatting toolbar' })
+    await expect(expand).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.locator('.title-bar .format-toolbar-trigger + .announcement-trigger')).toBeVisible()
+    await expand.click()
+    await expect(toolbar(page)).toBeVisible()
+    await expect(expand).toHaveCount(0)
+
+    await collapseButton(page).click()
+    await expect(toolbar(page)).toBeHidden()
+    await expand.press('Enter')
+    await expect(toolbar(page)).toBeVisible()
+  } finally {
+    await app.close()
+  }
+})
+
 test('the right-side close button saves the setting and Undo restores the expanded toolbar', async() => {
   const { app, page } = await launchDraft('Weekly plan\n')
   try {
