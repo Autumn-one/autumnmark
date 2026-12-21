@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { clickMenuById, launchElectron, launchWithMarkdown } from './helpers'
+import { clickMenuById, expectDisabledFormatToolbar, launchElectron, launchWithMarkdown } from './helpers'
 
 test('keeps code literal across split Markdown and cached code tabs', async() => {
   const typescript = test.info().outputPath('demo.TS')
@@ -9,7 +9,7 @@ test('keeps code literal across split Markdown and cached code tabs', async() =>
   writeFileSync(typescript, text)
   writeFileSync(yaml, 'enabled: true\n')
   const { app, page } = await launchWithMarkdown('# Hello', {
-    preferences: { language: 'en', editorLayout: 'split', autoSave: false },
+    preferences: { language: 'en', editorLayout: 'split', autoSave: false, topFormatToolbarExpanded: true },
     windowLayout: { showTabBar: true }
   })
   try {
@@ -20,7 +20,8 @@ test('keeps code literal across split Markdown and cached code tabs', async() =>
     await expect(source.locator('.cm-keyword').first()).toHaveText('const')
     await expect(preview).toHaveCount(0)
     await expect(source).toHaveCount(1)
-    await expect(page.locator('.top-format-toolbar, .embedded-image-chip')).toHaveCount(0)
+    await expectDisabledFormatToolbar(page)
+    await expect(page.locator('.embedded-image-chip')).toHaveCount(0)
     await source.locator('.cm-content').click()
     await page.keyboard.press('ControlOrMeta+Home')
     await page.keyboard.insertText('// added\n')

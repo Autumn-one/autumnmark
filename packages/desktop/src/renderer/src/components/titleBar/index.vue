@@ -177,8 +177,6 @@ import ApplicationMenu from './applicationMenu.vue'
 import AnnouncementBell from './announcementBell.vue'
 import AppLogo from '@/assets/images/logo.png'
 import { APP_NAME } from '@shared/brand'
-import { isCodePath } from '@shared/sourceView'
-import { isDrawingPath } from '@/util/drawingPaths'
 
 const props = defineProps<{
   filename?: string
@@ -226,16 +224,10 @@ const showInAppMenuBar = computed(() => showCustomTitleBar.value || showNativeMe
 const activePaneFile = computed(() =>
   editorStore.getPaneActiveFile(editorStore.activePaneId) ?? editorStore.currentFile
 )
-const showFormatToolbarTrigger = computed(() => {
-  if (!editorStore.isMultiPane) return false
-  if (!preferencesStore.showTopFormatToolbar || preferencesStore.topFormatToolbarExpanded || preferencesStore.focus) {
-    return false
-  }
-  const file = activePaneFile.value
-  if (!file || file.readOnly) return false
-  if (isCodePath(file.pathname) || isDrawingPath(file.pathname || file.filename)) return false
-  return true
-})
+const showFormatToolbarTrigger = computed(() =>
+  editorStore.isMultiPane && preferencesStore.showTopFormatToolbar &&
+  !preferencesStore.topFormatToolbarExpanded && !preferencesStore.focus && !!activePaneFile.value
+)
 
 const expandFormatToolbar = () => {
   preferencesStore.SET_SINGLE_PREFERENCE({ type: 'topFormatToolbarExpanded', value: true })

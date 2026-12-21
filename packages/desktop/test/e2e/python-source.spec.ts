@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { clickMenuById, getMarkdownContent, launchElectron, launchWithMarkdown } from './helpers'
+import { clickMenuById, expectDisabledFormatToolbar, getMarkdownContent, launchElectron, launchWithMarkdown } from './helpers'
 
 const script = '# comment\n\ndef run():\n    return 42\n'
 
@@ -28,14 +28,14 @@ test('opens Python in source view and preserves indentation across tab switches 
   }
 })
 
-test('starts a read-only Python file in source view without a Markdown toolbar', async() => {
+test('starts a read-only Python file in source view with disabled formatting', async() => {
   const path = test.info().outputPath('demo.py')
   writeFileSync(path, script)
-  const { app, page } = await launchElectron(['--read-only', path])
+  const { app, page } = await launchElectron(['--read-only', path], { preferences: { topFormatToolbarExpanded: true } })
   try {
     const source = page.locator('.source-code .cm-content')
     await expect(source).toBeVisible()
-    await expect(page.locator('.top-format-toolbar')).toHaveCount(0)
+    await expectDisabledFormatToolbar(page)
     await source.click()
     await page.keyboard.type('changed')
     expect(await getMarkdownContent(page, app)).not.toContain('changed')

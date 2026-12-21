@@ -463,3 +463,14 @@ export const showOutline = async(app: ElectronApplication, page: Page): Promise<
   if (!(await outline.isVisible())) await clickMenuById(app, 'tocMenuItem')
   await expect(outline).toBeVisible()
 }
+
+export async function expectDisabledFormatToolbar(page: Page) {
+  const controls = page.locator('.top-format-controls')
+  await expect(controls).toBeVisible()
+  const commands = controls.locator('.top-format-commands')
+  await expect(commands.locator('.top-format-type')).toBeDisabled()
+  await expect(commands.locator(':is(button, input, select):enabled')).toHaveCount(0)
+  const actions = controls.locator('.top-format-actions > button')
+  await expect(actions).toHaveCount(3)
+  for (const button of await actions.all()) await expect(button).toBeEnabled()
+}

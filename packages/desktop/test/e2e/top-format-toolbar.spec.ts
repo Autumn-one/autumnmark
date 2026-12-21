@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test'
 import type { Muya } from '@muyajs/core'
 import type * as CodeMirror from '@/codeMirror'
 import type { ElectronApplication, Locator, Page } from 'playwright'
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
-  clickMenuById, enterSourceMode, expectNoRendererErrors, getMarkdownContent, launchElectron,
+  clickMenuById, enterSourceMode, expectDisabledFormatToolbar, expectNoRendererErrors, getMarkdownContent, launchElectron,
   launchWithDoc, launchWithMarkdown, sendIpcToRenderer, type LaunchOptions
 } from './helpers'
 
@@ -197,6 +197,97 @@ test('the toolbar starts collapsed and its settings switch hides both the contro
     await preference.locator('.el-switch__core').click()
     await expect(toolbar(page)).toBeVisible()
     await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+const expandedToolbar = { language: 'en', showTopFormatToolbar: true, topFormatToolbarExpanded: true }
+
+async function openPythonTab(page: Page) {
+  const path = test.info().outputPath('demo.py')
+  await writeFile(path, 'print(42)\n')
+  await page.evaluate(file => window.electron.ipcRenderer.send('mt::window::drop', [file]), path)
+  await expect(page.locator('.source-code .cm-content')).toBeVisible()
+}
+
+async function toolbarLayout(page: Page) {
+  return {
+    height: await toolbar(page).evaluate(el => el.getBoundingClientRect().height),
+    top: await page.locator('.document-body').first().evaluate(el => el.getBoundingClientRect().top)
+  }
+}
+
+test('keeps the editor in place when switching between Markdown and Python', async() => {
+  const { app, page } = await launchWithMarkdown('Hello', {
+    preferences: expandedToolbar, windowLayout: { showTabBar: true }
+  })
+  try {
+    const bold = toolbar(page).getByRole('button', { name: 'Bold' })
+    await page.locator('.mu-paragraph-content').first().click()
+    await expect(bold).toBeEnabled()
+    const layout = await toolbarLayout(page)
+    await openPythonTab(page)
+    await expectDisabledFormatToolbar(page)
+    expect(await toolbarLayout(page)).toEqual(layout)
+    await collapseButton(page).click()
+    await foldButton(page).click()
+    await expectDisabledFormatToolbar(page)
+    await page.locator('.tabs-container > li', { hasText: 'note.md' }).click()
+    await expect(page.locator('.source-code')).toHaveCount(0)
+    expect(await toolbarLayout(page)).toEqual(layout)
+    await page.locator('.mu-paragraph-content').first().click()
+    await expect(bold).toBeEnabled()
+  } finally {
+    await app.close()
+  }
+})
+
+test('keeps the toolbar visible with disabled commands on a drawing tab', async() => {
+  const { app, page } = await launchWithMarkdown('Hello', {
+    preferences: { ...expandedToolbar, newDrawingView: 'tab' }
+  })
+  try {
+    await clickMenuById(app, 'newDrawingMenuItem')
+    await expect(page.locator('.drawing-workspace:visible')).toBeVisible()
+    await expectDisabledFormatToolbar(page)
+  } finally {
+    await app.close()
+  }
+})
+
+test('keeps formatting disabled on read-only Markdown', async() => {
+  const path = test.info().outputPath('readonly.md')
+  await writeFile(path, 'Hello')
+  const { app, page } = await launchElectron(['--read-only', path], { preferences: expandedToolbar })
+  try {
+    await expect(page.locator('.editor-component')).toContainText('Hello')
+    await expectDisabledFormatToolbar(page)
+  } finally {
+    await app.close()
+  }
+})
+
+test('keeps the shared toolbar in place across Markdown and Python panes', async() => {
+  const { app, page } = await launchWithMarkdown('Hello', {
+    preferences: expandedToolbar, windowLayout: { showTabBar: true }
+  })
+  try {
+    await page.locator('.editor-tabs .pane-menu-btn').click({ force: true })
+    await page.locator('.pane-actions-menu .split-right-btn').click()
+    await expect(page.locator('.editor-pane-slot')).toHaveCount(2)
+    await openPythonTab(page)
+    await expectDisabledFormatToolbar(page)
+    const layout = await toolbarLayout(page)
+    await collapseButton(page).click()
+    await page.locator('.title-bar .format-toolbar-trigger').click()
+    await expectDisabledFormatToolbar(page)
+    await page.locator('.mu-paragraph-content:visible').first().click()
+    await expect(toolbar(page).getByRole('button', { name: 'Bold' })).toBeEnabled()
+    expect(await toolbarLayout(page)).toEqual(layout)
+    await page.locator('.source-code .cm-content').click()
+    await expectDisabledFormatToolbar(page)
+    expect(await toolbarLayout(page)).toEqual(layout)
   } finally {
     await app.close()
   }

@@ -23,7 +23,7 @@
       :saving-visibility="formatToolbarSaving"
       :state="formatToolbarState"
       @action="runFormatToolbarAction"
-      @insert-table="tableDialog?.open()"
+      @insert-table="openInsertTableDialog"
       @disable="setFormatToolbarVisibility(false, $event)"
     />
     <insert-table-dialog
@@ -658,12 +658,11 @@ const formatToolbarUndoVisible = ref(false)
 const formatToolbarFeedback = ref<HTMLElement | null>(null)
 const formatToolbarUndoButton = ref<HTMLButtonElement | null>(null)
 let formatToolbarUndoTimer: ReturnType<typeof setTimeout> | undefined
-const showFormatToolbar = computed(() => preferences.showTopFormatToolbar && !preferences.focus &&
-  !codeFile.value &&
-  !!paneFile.value && !paneFile.value.readOnly && !currentDrawing.value)
-const formatToolbarActive = computed(() => showFormatToolbar.value && formatToolbarExpanded.value &&
-  !loadingTab.value && !bufferedOpening.value && !seekingFile.value &&
-  !paneFile.value?.modeChanging && !!paneFile.value && !viewportEditingLocked(paneFile.value))
+const showFormatToolbar = computed(() => preferences.showTopFormatToolbar && !preferences.focus && !!paneFile.value)
+const canFormatDocument = computed(() => !!paneFile.value && !paneFile.value.readOnly &&
+  !codeFile.value && !currentDrawing.value && !loadingTab.value && !bufferedOpening.value &&
+  !seekingFile.value && !paneFile.value.modeChanging && !viewportEditingLocked(paneFile.value))
+const formatToolbarActive = computed(() => showFormatToolbar.value && formatToolbarExpanded.value && canFormatDocument.value)
 watch(() => preferences.showTopFormatToolbar, enabled => {
   if (enabled) hideFormatToolbarUndo()
 }, { flush: 'sync' })
@@ -742,7 +741,7 @@ const formatToolbarState = computed(() => {
 })
 
 function insertTable(dimensions: { rows: number; columns: number }): void {
-  if (!renderedEditor.value?.canFormatViewportSelection()) return
+  if (!canFormatDocument.value || !renderedEditor.value?.canFormatViewportSelection()) return
   if (paneSourceCode.value && !formatToolbarActive.value) return
   activeEditor.value?.runFormatToolbarAction({ kind: 'table', ...dimensions })
 }
@@ -836,7 +835,9 @@ const chatEditor: DocumentChatEditor = {
     return view.editChatMarkdown(id, before, after, section, isCurrent)
   }
 }
-const openInsertTableDialog = () => tableDialog.value?.open()
+function openInsertTableDialog(): void {
+  if (formatToolbarState.value?.table) tableDialog.value?.open()
+}
 defineExpose({
   paneId,
   paneFile,
