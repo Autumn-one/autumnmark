@@ -434,7 +434,7 @@ const selectAllShortcut = computed(() => {
   return acceleratorToLabel(binding?.accelerator ?? '', isMac)
 })
 onMounted(() => {
-  if (show('hints')) void keybindings.ensureLoaded()
+  if (show('writing')) void keybindings.ensureLoaded()
 })
 
 const highlightColorLocale = computed(() => ({
