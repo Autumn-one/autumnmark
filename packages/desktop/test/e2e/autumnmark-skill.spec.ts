@@ -328,7 +328,7 @@ test('external edits to the applied theme persist and can be restored without a 
     running = started
     await clickMenuById(started.app, 'openActiveThemeHistory')
     const empty = started.page.getByRole('dialog', { name: 'Version history' })
-    await expect(empty).toContainText('There are no changes in this history yet.')
+    await expect(empty).toContainText('No versions have been saved for this theme yet.')
     await empty.getByRole('button', { name: 'Close', exact: true }).click()
 
     const home = await started.app.evaluate(() => process.env.MARKTEXT_TEST_SKILL_HOME ?? '')

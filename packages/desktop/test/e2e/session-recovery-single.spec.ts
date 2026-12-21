@@ -485,7 +485,6 @@ test('layout, native geometry and source reading selection survive a full restar
                   string,
                   {
                     SET_LAYOUT(value: unknown): void
-                    SET_OUTLINE_WIDTH(value: number): void
                     SET_OPENED_FILES(value: unknown): void
                   }
                 >
@@ -496,7 +495,6 @@ test('layout, native geometry and source reading selection survive a full restar
       }
       const layout = root.__vue_app__.config.globalProperties.$pinia._s.get('layout')!
       layout.SET_LAYOUT({ showSideBar: true, rightColumn: 'search', showTabBar: true })
-      layout.SET_OUTLINE_WIDTH(310)
       layout.SET_OPENED_FILES({ expanded: false, preferredHeightPx: 250 })
       const cm = (
         document.querySelector('.source-code .CodeMirror') as Element & {
@@ -819,14 +817,19 @@ test('external reload stays clean and deleting the disk file retains recoverable
     await expect.poll(() => readWindow().documents[0].content.kind).toBe('disk')
     rmSync(source)
     await expect.poll(() => readWindow().documents[0].content.kind).toBe('recovery')
-    const snapshot = readWindow()
-    const record = JSON.parse(
-      readFileSync(
-        join(directory, 'recovery', snapshot.id, `${snapshot.documents[0].id}.json`),
-        'utf8'
-      )
-    )
-    expect(record.markdown.trim()).toBe('External on disk')
+    await expect.poll(() => {
+      const current = readWindow()
+      try {
+        return JSON.parse(
+          readFileSync(
+            join(directory, 'recovery', current.id, `${current.documents[0].id}.json`),
+            'utf8'
+          )
+        ).markdown
+      } catch {
+        return undefined
+      }
+    }).toBe('External on disk')
     await expect(editor).toContainText('External on disk')
     await expectNoRendererErrors(app)
   } finally {
