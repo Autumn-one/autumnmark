@@ -21,6 +21,12 @@ function drag(node: HTMLElement, anchor: number, focus: number) {
 }
 
 describe('hidden HTML drag boundaries', () => {
+    it('skips a preceding sibling when dragging the second span', () => {
+        const node = document.createElement('span');
+        node.innerHTML = wrap('A') + wrap('B');
+        expect(drag(node, 14, 28)).toEqual({ anchor: 20, focus: 21 });
+    });
+
     it('uses live offsets after typing before the span', () => {
         const node = paragraph();
         node.firstChild!.textContent = 'edited';

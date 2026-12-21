@@ -267,7 +267,7 @@ export function clampHtmlDrag(paragraph: HTMLElement, anchor: number, focus: num
         const contentStart = tokenStart + getTextContent(open).length;
         const contentEnd = contentStart + getTextContent(element, [CLASS_NAMES.MU_MATH_RENDER, CLASS_NAMES.MU_RUBY_RENDER]).length;
         if (end > contentEnd + getTextContent(close).length)
-            break;
+            continue;
 
         const from = Math.max(start, contentStart);
         const to = Math.min(end, contentEnd);
