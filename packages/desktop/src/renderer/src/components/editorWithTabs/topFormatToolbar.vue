@@ -2,7 +2,7 @@
   <div
     ref="root"
     class="top-format-toolbar"
-    :class="{ 'is-docked': docked }"
+    :class="{ 'is-docked': docked, 'is-expanded': expanded }"
     @keydown.esc="closePaletteWithKeyboard"
   >
     <button
@@ -415,27 +415,41 @@ onBeforeUnmount(() => {
 }
 .top-format-toolbar.is-docked {
   z-index: 8;
+}
+.top-format-toolbar.is-docked.is-expanded {
   border-bottom: 1px solid var(--editorColor10);
 }
 .top-format-toolbar.is-docked::before {
   display: none;
 }
 .top-format-toolbar.is-docked .top-format-fold {
-  position: static;
-  width: 100%;
+  top: 0;
+  box-sizing: border-box;
+  width: 38px;
   height: 14px;
-  border-radius: 0;
-  background: color-mix(in srgb, var(--editorBgColor) 93%, var(--editorColor) 7%);
-  transform: none;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  border: 1px solid color-mix(in srgb, var(--editorColor) 14%, transparent);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  background: color-mix(in srgb, var(--editorBgColor) 82%, transparent);
+  backdrop-filter: blur(4px);
+  opacity: 0.45;
+  transition:
+    opacity 0.15s ease,
+    height 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 .top-format-toolbar.is-docked .top-format-fold svg {
   width: 11px;
   height: 11px;
 }
 .top-format-toolbar.is-docked .top-format-fold:is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--editorBgColor) 89%, var(--editorColor) 11%);
+  height: 17px;
+  border-color: color-mix(in srgb, var(--editorColor) 22%, transparent);
+  background: var(--floatBgColor);
   color: var(--themeColor);
+  opacity: 1;
 }
 .top-format-controls {
   --action-size: 26px;
@@ -642,9 +656,12 @@ onBeforeUnmount(() => {
   }
   .top-format-toolbar.is-docked .top-format-fold {
     align-items: center;
-    width: 100%;
-    height: 24px;
+    width: 44px;
+    height: 22px;
     padding-block-start: 0;
+  }
+  .top-format-toolbar.is-docked .top-format-fold:is(:hover, :focus-visible) {
+    height: 24px;
   }
   .top-format-controls {
     --action-size: 44px;
