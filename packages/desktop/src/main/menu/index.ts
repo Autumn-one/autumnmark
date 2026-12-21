@@ -550,7 +550,7 @@ class AppMenu {
       if (prefs.showPandocConvert !== undefined) {
         this.updateAppMenu()
       }
-      if (prefs.copyParagraphNewlines !== undefined) {
+      if (prefs.copyParagraphNewlines !== undefined || prefs.translationEnabled !== undefined) {
         this.updateAppMenu()
       }
       if (prefs.language) {

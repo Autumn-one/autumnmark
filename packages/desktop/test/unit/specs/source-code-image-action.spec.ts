@@ -72,7 +72,7 @@ const loadComponent = (deps: Record<string, unknown>) => {
       setCursorAtFirstLine, setTextDirection, getWordCount, adjustCursor, bus,
       oneDarkThemes, railscastsThemes, findMarkdownHeadingLine, getMarkdownHeadingLines, scrollSourceEditorToLine,
       registerSourceView, captureSourceHistory, restoreSourceHistory, MarkdownParserWorker, createSourceFormatToolbar,
-      codeLanguageForPath, usesSourceView, SelectionTranslationPopover } = __deps
+      codeLanguageForPath, usesSourceView, SelectionTranslationPopover, TranslationButton } = __deps
     ${js}
     return module.exports`
   ) as (deps: Record<string, unknown>, exports: object, module: object) => SetupModule
@@ -84,6 +84,7 @@ const loadComponent = (deps: Record<string, unknown>) => {
 const makeDeps = (over: Record<string, unknown> = {}) => ({
   _defineComponent: (o: unknown) => o,
   SelectionTranslationPopover: {},
+  TranslationButton: {},
   findMarkdownHeadingLine,
   getMarkdownHeadingLines,
   scrollSourceEditorToLine,
