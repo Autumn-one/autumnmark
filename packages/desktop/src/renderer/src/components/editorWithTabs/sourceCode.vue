@@ -55,6 +55,7 @@ import { LARGE_TAB_MARKDOWN_CHARS } from '@/services/tabPrewarm'
 import { scrollSourceEditorToLine } from '@/util/sourceModeToc'
 import { applySourceHeadingAction, isSourceHeadingAction } from '@/util/sourceHeading'
 import { sectionEdit, type BeginOutlineMove } from '@/util/outlineMove'
+import { emojiTrigger, type EmojiRequest } from './emojiSearch'
 import type { HeadingLinkRequest } from '@/util/headingLinks'
 import { findDocumentImages, findEmbeddedDrawings, getMarkdownOutline, headingLinkAt } from '@muyajs/core'
 import { getMarkdownToStateOptions } from '@muyajs/core/state/markdownToState'
@@ -243,6 +244,28 @@ watch(
   },
   { flush: 'post' }
 )
+
+function emojiRequest(): EmojiRequest | undefined {
+  const cm = formatToolbarTarget()
+  if (!cm?.hasFocus() || cm.somethingSelected() || cm.listSelections().length !== 1) return
+  const doc = cm.getDoc()
+  const end = cm.getCursor()
+  const text = cm.getLine(end.line)
+  const trigger = emojiTrigger(text, end.ch)
+  if (!trigger) return
+  sourceQuickInsert?.close()
+  return {
+    rect: cm.cursorCoords(end, 'window'),
+    finish(value) {
+      if (formatToolbarTarget() !== cm || cm.getDoc() !== doc || cm.getLine(end.line) !== text) return
+      if (value) {
+        cm.setSelection({ line: end.line, ch: end.ch - trigger.length }, end)
+        cm.replaceSelection(value, 'end', 'quick-insert')
+      }
+      cm.focus()
+    }
+  }
+}
 
 function runFormatToolbarAction(action: ToolbarAction): void {
   const cm = formatToolbarTarget()
@@ -600,7 +623,7 @@ function stopEndFollow(): void {
 defineExpose({
   sourceSearch,
   drawingInsertion, editMarkdown, getScrollView, getSourceScroller, getSourceSelection, getBufferedPointerOffset, readMarkdown, viewportRevision, selectBufferedRange,
-  getBufferedSourceAnchor, stopEndFollow, focusBufferedWindow, formatToolbarState, runFormatToolbarAction
+  getBufferedSourceAnchor, stopEndFollow, focusBufferedWindow, formatToolbarState, runFormatToolbarAction, emojiRequest
 })
 
 function translateSelection() {

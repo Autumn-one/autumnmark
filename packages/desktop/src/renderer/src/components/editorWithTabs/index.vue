@@ -44,6 +44,8 @@
         :style="{ '--split-source-ratio': splitSourceRatio }"
         :data-document-id="paneFile?.id"
         :aria-busy="!!(largeFile?.largeFilePreparing || largeFile?.largeFileSaving || largeFile?.bufferedViewportStatus === 'loading')"
+        @input.capture="checkEmojiTrigger"
+        @compositionend.capture="checkEmojiTrigger"
         @contextmenu.self="showBackgroundMenu"
       >
         <editor
@@ -291,6 +293,11 @@
       v-if="isActivePane && paneFile && !currentDrawing && (!paneSourceCode || showSplitPreview)"
       :key="paneFile.id"
     />
+    <emoji-picker
+      v-if="emojiTarget"
+      :request="emojiTarget"
+      @close="emojiTarget = null"
+    />
     <heading-link-picker v-if="headingLink" :request="headingLink" @close="headingLink = null" />
     <embedded-image-dialog
       v-if="embeddedImage"
@@ -328,6 +335,8 @@ import { sharedImageEmbedBusy, sharedImageEmbedReady } from '@/services/editorDo
 import { documentVideos } from '@/util/videoAttachments'
 import EmbeddedImageDialog from './embeddedImageDialog.vue'
 import { dragOriginal, showImageMenu, type EmbeddedTab, reportImageError } from '@/util/embeddedImageActions'
+import EmojiPicker from './emojiPicker.vue'
+import type { EmojiRequest } from './emojiSearch'
 import HeadingLinkPicker from './headingLinkPicker.vue'
 import CodeBlockThemeMenu from './codeBlockThemeMenu.vue'
 import type { HeadingLinkRequest } from '@/util/headingLinks'
@@ -735,6 +744,17 @@ onBeforeUnmount(() => {
   pauseFormatToolbarUndo()
 })
 const activeEditor = computed(() => paneSourceCode.value ? sourceEditor.value : renderedEditor.value)
+const emojiTarget = shallowRef<EmojiRequest | null>(null)
+watch([() => paneFile.value?.id, activeEditor, isActivePane], () => { emojiTarget.value = null })
+
+function checkEmojiTrigger(event: Event) {
+  if (event instanceof InputEvent && event.isComposing) return
+  const data = (event as InputEvent | CompositionEvent).data
+  if (!data || !/[情i]$/i.test(data)) return
+  setTimeout(() => {
+    if (!emojiTarget.value && isActivePane.value) emojiTarget.value = activeEditor.value?.emojiRequest() ?? null
+  })
+}
 const formatToolbarState = computed(() => {
   if (!formatToolbarActive.value) return null
   const state = activeEditor.value?.formatToolbarState

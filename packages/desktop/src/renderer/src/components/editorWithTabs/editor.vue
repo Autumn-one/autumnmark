@@ -165,6 +165,7 @@ import {
 } from '@/util/tocNavigation'
 import { findActiveHeadingSlug, type HeadingPosition } from '@/util/findActiveHeading'
 import type { BeginOutlineMove } from '@/util/outlineMove'
+import { emojiTrigger, type EmojiRequest } from './emojiSearch'
 import type { HeadingLinkRequest } from '@/util/headingLinks'
 import { applyToolbarAction, readToolbarState, type ToolbarAction } from './formatToolbarCommands'
 import { addCommonStyle, setEditorWidth } from '@/util/theme'
@@ -811,6 +812,36 @@ const formatToolbarState = computed(() => {
   return muya ? readToolbarState(muya) : null
 })
 
+function emojiRequest(): EmojiRequest | undefined {
+  const muya = formatToolbarTarget()
+  if (!muya?.canMutate || !muya.domNode.contains(document.activeElement)) return
+  const selection = muya.getSelection()
+  if (selection?.kind !== SelectionType.TEXT || !selection.context.isCollapsed) return
+  const block = selection.context.anchorBlock
+  if (block.blockName !== 'paragraph.content') return
+  const end = selection.anchor.offset
+  const text = block.text
+  const trigger = emojiTrigger(text, end)
+  if (!trigger || !selection.context.cursorCoords) return
+  const start = end - trigger.length
+  muya.hideAllFloatTools()
+  return {
+    rect: selection.context.cursorCoords,
+    finish(value) {
+      if (formatToolbarTarget() !== muya || !muya.canMutate || !block.domNode?.isConnected || block.text !== text) return
+      muya.domNode.focus({ preventScroll: true })
+      if (!value) {
+        block.setCursor(end, end, true)
+        return
+      }
+      muya.transact(() => {
+        block.replaceTextRange(start, end, value)
+        block.setCursor(start + value.length, start + value.length, true)
+      })
+    }
+  }
+}
+
 function runFormatToolbarAction(action: ToolbarAction): void {
   const muya = formatToolbarTarget()
   if (!muya || hasPassiveLocalCaret()) return
@@ -824,7 +855,7 @@ watch(() => props.formatToolbarExpanded, expanded => {
 
 defineExpose({
   canActivateImmediately, prepareTabActivation, drawingInsertion, editMarkdown, readMarkdown, viewportRevision, updateEmbeddedDrawing,
-  formatToolbarState, runFormatToolbarAction,
+  formatToolbarState, runFormatToolbarAction, emojiRequest,
   resolveImage: (path: string) => imageAction(path, null),
   canFormatViewportSelection: () => largeViewport.canFormatLocalSelection(),
   refreshDrawingNote: largeViewport.refreshDrawingNote.bind(largeViewport),
