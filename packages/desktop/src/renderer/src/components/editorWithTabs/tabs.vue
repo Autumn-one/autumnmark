@@ -311,32 +311,12 @@ const dropIndicatorLeft = computed(() => {
   return tabDragState.target.paneId === paneId.value ? tabDragState.target.indicatorLeft : null
 })
 
-// Delay scrolling a pointer-clicked overflow tab until the OS double-click window passes (Windows default 500ms).
-const CLICK_SCROLL_DELAY_MS = 500
-
 const tabContainer = ref<HTMLElement | null>(null)
 const tabDropContainer = ref<HTMLElement | null>(null)
 let unregisterTabBar: (() => void) | null = null
 
 let lastPrimaryClickTabId: string | null = null
-let pendingClickScrollTabId: string | null = null
-let scrollDelayTimer: ReturnType<typeof setTimeout> | null = null
-
-const cancelDeferredScroll = (): void => {
-  if (scrollDelayTimer !== null) {
-    clearTimeout(scrollDelayTimer)
-    scrollDelayTimer = null
-  }
-}
-
-const scheduleDeferredScroll = (): void => {
-  cancelDeferredScroll()
-  if (activeTabScrollDelta() === 0) return
-  scrollDelayTimer = setTimeout(() => {
-    scrollDelayTimer = null
-    scrollActiveTabIntoView()
-  }, CLICK_SCROLL_DELAY_MS)
-}
+let pendingClickedTabId: string | null = null
 
 const handleTabPointerEnter = (event: PointerEvent, file: IFileState): void => {
   if (event.pointerType !== 'touch' && file.id && file.id !== selectedTabId.value) {
@@ -345,7 +325,6 @@ const handleTabPointerEnter = (event: PointerEvent, file: IFileState): void => {
 }
 
 const handleTabPointerDown = (event: PointerEvent, file: IFileState): void => {
-  cancelDeferredScroll()
   beginTabPointerDrag(event, paneId.value, file.id, file.filename)
 }
 
@@ -354,9 +333,6 @@ const selectFile = (event: MouseEvent, file: IFileState): void => {
   const isSelected = file.id === selectedTabId.value
   if (event.detail === 1) {
     lastPrimaryClickTabId = file.id
-    if (isSelected) {
-      scheduleDeferredScroll()
-    }
   } else if (lastPrimaryClickTabId !== file.id) {
     lastPrimaryClickTabId = null
   }
@@ -368,7 +344,7 @@ const selectFile = (event: MouseEvent, file: IFileState): void => {
     return
   }
 
-  pendingClickScrollTabId = file.id
+  pendingClickedTabId = file.id
   const immediate = props.canActivateImmediately(file)
   if (!loggedSwitch) {
     loggedSwitch = true
@@ -515,8 +491,7 @@ const scrollActiveTabIntoView = () => {
 }
 
 const handleTabScroll = (event: WheelEvent) => {
-  cancelDeferredScroll()
-  pendingClickScrollTabId = null
+  pendingClickedTabId = null
   lastPrimaryClickTabId = null
 
   // Use mouse wheel value first but prioritize X value more (e.g. touchpad input).
@@ -540,13 +515,10 @@ const handleContextMenu = (event: MouseEvent, tab: IFileState) => {
 watch(
   selectedTabId,
   (activeId) => {
-    const deferScroll = !!activeId && activeId === pendingClickScrollTabId
-    pendingClickScrollTabId = null
-    cancelDeferredScroll()
-    if (deferScroll) {
-      scheduleDeferredScroll()
-      return
-    }
+    // Revealing a clipped tab would push the opposite edge out from under the next click.
+    const clicked = activeId === pendingClickedTabId
+    pendingClickedTabId = null
+    if (clicked) return
     lastPrimaryClickTabId = null
     scrollActiveTabIntoView()
   },
@@ -556,7 +528,6 @@ watch(
 watch(
   () => paneTabs.value.map((tab) => tab.id).join('\0'),
   () => {
-    cancelDeferredScroll()
     lastPrimaryClickTabId = null
   }
 )
@@ -580,7 +551,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   unregisterTabBar?.()
   unregisterTabBar = null
-  cancelDeferredScroll()
   cancelTabHover()
   tabContainer.value?.removeEventListener('wheel', handleTabScroll)
 })

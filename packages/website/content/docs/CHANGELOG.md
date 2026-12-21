@@ -1,5 +1,6 @@
 ## AutumnMark 0.32.5
 
+- **Switch between edge tabs**. Clicking a partially visible tab keeps the tab bar in place, even when you alternate between opposite edges. Keyboard navigation still brings offscreen tabs into view.
 - **Customize the formatting toolbar**. Choose Minimal, Technical Writing or All Commands, undo a preset, or arrange individual commands by category. Narrow panes keep the toolbar on one row with extra commands under More.
 - **Format selected text**. Inline code joins the default toolbar. You can add inline math, highlighting, underline, horizontal rules and Clear Formatting. Clearing nested styles no longer leaves empty formatting markers.
 - **Insert tables and reuse colors**. Preview a table on the grid or specify its dimensions. Reuse recent text and background colors separately. Disabled controls explain when a command is unavailable.
