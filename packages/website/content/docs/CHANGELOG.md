@@ -1,3 +1,10 @@
+## AutumnMark 0.32.2
+
+- **Translate in either direction.** Select Chinese to translate into English, or English to translate into Chinese. Other languages default to the interface language. Override the source or target in the popover, or choose a default target under **Preferences → Translation**.
+- **Translate without an AI model.** Choose on-device translation where supported, or confirm each request to MyMemory. For AI translation, select a model, customize the translation style and confirm the destination before first use.
+- **Keep the translation beside your work.** Enable the optional selection button, drag or pin the popover and continue editing. Look up an English word’s pronunciation, part of speech and definitions separately from the translation. If the original text changes, the old translation cannot overwrite it.
+- **Translate longer selections in parts.** Review the number of parts, follow progress, stop or retry. More specific messages help with connection issues, access errors and usage limits.
+
 ## AutumnMark 0.32.1
 
 - Switch one editor pane to source mode while keeping the others in their current modes. Each pane remembers its mode when you restore the session.
