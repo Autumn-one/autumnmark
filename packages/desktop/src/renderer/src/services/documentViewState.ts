@@ -5,6 +5,7 @@ import { STATE_LIMITS } from '@shared/types/applicationState'
 import { getHash } from '@/util/fileSystem'
 import { documentVideos } from '@/util/videoAttachments'
 import { adjustTrailingNewlines } from '@/util/markdown'
+import { DEFAULT_ROOT_PANE_ID } from '@shared/editorPanes'
 
 interface SourceView {
   editor: Pick<CodeMirror.Editor, 'getValue' | 'getCursor' | 'setSelection' | 'lineCount' | 'getLine'>
@@ -160,37 +161,51 @@ interface Binding<T> {
   documentId: () => string | null
   view: T
 }
-let source: Binding<SourceView> | null = null
-let rendered: (Binding<RenderedView> & { markdown: () => string }) | null = null
-let changed: (() => void) | null = null
+const sourceBindings = new Map<string, Binding<SourceView>>()
+const renderedBindings = new Map<string, Binding<RenderedView> & { markdown: () => string }>()
+let changed: ((documentId?: string) => void) | null = null
 const adapter = new DocumentViewAdapter()
 
-export const registerSourceViewState = (binding: Binding<SourceView>): (() => void) => {
-  source = binding
+export const registerSourceViewState = (
+  binding: Binding<SourceView>,
+  paneId = DEFAULT_ROOT_PANE_ID
+): (() => void) => {
+  sourceBindings.set(paneId, binding)
   return () => {
-    if (source === binding) source = null
+    if (sourceBindings.get(paneId) === binding) sourceBindings.delete(paneId)
   }
 }
 export const registerRenderedViewState = (
-  binding: Binding<RenderedView> & { markdown: () => string }
+  binding: Binding<RenderedView> & { markdown: () => string },
+  paneId = DEFAULT_ROOT_PANE_ID
 ): (() => void) => {
-  rendered = binding
+  renderedBindings.set(paneId, binding)
   return () => {
-    if (rendered === binding) rendered = null
+    if (renderedBindings.get(paneId) === binding) renderedBindings.delete(paneId)
   }
 }
-export const onDocumentViewChange = (listener: (() => void) | null): void => {
+export const onDocumentViewChange = (listener: ((documentId?: string) => void) | null): void => {
   changed = listener
 }
-export const documentViewChanged = (): void => {
-  changed?.()
+export const documentViewChanged = (documentId?: string): void => {
+  changed?.(documentId)
 }
 export const capturedRenderedScrollAnchor = (file: Pick<IFileState, 'id' | 'markdown' | 'viewState'>) =>
   adapter.capturedScrollAnchor(file)
+const findSourceBinding = (id: string): Binding<SourceView> | undefined => {
+  for (const binding of sourceBindings.values()) {
+    if (binding.documentId() === id) return binding
+  }
+}
+const findRenderedBinding = (id: string): (Binding<RenderedView> & { markdown: () => string }) | undefined => {
+  for (const binding of renderedBindings.values()) {
+    if (binding.documentId() === id) return binding
+  }
+}
 const portsFor = (id: string): ViewPorts => ({
   documentId: id,
-  source: source?.documentId() === id ? source.view : undefined,
-  rendered: rendered?.documentId() === id ? rendered.view : undefined
+  source: findSourceBinding(id)?.view,
+  rendered: findRenderedBinding(id)?.view
 })
 export const captureDocumentView = async(
   file: Pick<IFileState, 'id' | 'markdown' | 'trimTrailingNewline' | 'tocCollapsedKeys' | 'viewState'>
@@ -219,10 +234,11 @@ export const captureDocumentView = async(
   return captured
 }
 export const isDocumentViewReady = (id: string, markdown: string, trimTrailingNewline = 2): boolean => {
-  const ports = portsFor(id)
-  const current = ports.source
-    ? ports.source.editor.getValue()
-    : rendered?.documentId() === id ? rendered.markdown() : null
+  const sourceBinding = findSourceBinding(id)
+  const renderedBinding = findRenderedBinding(id)
+  const current = sourceBinding
+    ? sourceBinding.view.editor.getValue()
+    : renderedBinding ? renderedBinding.markdown() : null
   return current !== null &&
     adjustTrailingNewlines(current, trimTrailingNewline) === adjustTrailingNewlines(markdown, trimTrailingNewline)
 }

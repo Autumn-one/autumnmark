@@ -14,7 +14,8 @@ import type { IFileState } from '@shared/types/files'
 import { LARGE_FILE_PREPARE_SAVE_BYTES } from '@shared/largeFile'
 import type { SaveDocumentResult } from '@shared/types/ipc'
 import type { StartupReleaseNoticePayload } from '@shared/releaseNotice'
-import { setSessionActions, useEditorStore } from '@/store/editor'
+import { setSessionActions, useEditorStore, type SessionCreatePlacement } from '@/store/editor'
+import type { PaneSplitSide } from '@shared/editorPanes'
 import { drawingDialog, drawingEditorTabs } from './drawingEditors'
 import { usesSourceView } from '@shared/sourceView'
 import { isDrawingPath } from '@/util/drawingPaths'
@@ -68,11 +69,19 @@ class WindowSession {
   // Late save/checkpoint replies must not undo newer native resource updates.
   private readonly _serverRevision = new Map<string, number>()
   private readonly _stops: Array<WatchStopHandle | (() => void)> = []
-  private _pendingRestore: { id: string; capture: Promise<void> | null } | null = null
+  private readonly _pendingRestores = new Map<string, { id: string; capture: Promise<void> | null }>()
   // Tabs hydrated from a persisted session snapshot still need one initial view restore;
   // subsequent in-session tab switches restore scroll/caret directly via the editor.
   private readonly _needsInitialViewRestore = new Set<string>()
   private readonly _pendingOpens: ManagedDocumentPayload[] = []
+  private _placementSequence = 0
+  private readonly _pendingCreatePlacements = new Map<string, SessionCreatePlacement>()
+  private readonly _pendingOpenSplits = new Map<string, {
+    pathname: string
+    targetPaneId: string
+    side: PaneSplitSide
+    timer: ReturnType<typeof setTimeout>
+  }>()
   private _pendingReleaseNotice: StartupReleaseNoticePayload | null = null
   private readonly _schedule = debounce(() => {
     void this._flush().catch((error) => this._failure(error))
@@ -83,7 +92,7 @@ class WindowSession {
     const interacted = (): void => {
       this._interactionEpoch++
       // An unready editor must not apply its old view after the user starts interacting.
-      this._pendingRestore = null
+      this._pendingRestores.clear()
     }
     for (const name of ['pointerdown', 'keydown', 'beforeinput', 'wheel']) {
       document.addEventListener(name, interacted, { capture: true, passive: true })
@@ -191,19 +200,32 @@ class WindowSession {
     setSessionActions({
       checkpoint: transactionId => this._flush(transactionId),
       scheduleCheckpoint: () => { this._schedule() },
-      captureView: () => {
-        void this._captureActiveView().catch((error) => this._failure(error))
+      captureView: (documentId?: string) => {
+        void this._captureDocumentView(documentId ?? this._editor.currentFile?.id).catch((error) => this._failure(error))
       },
       save: (id, saveAs = false, preserveDiskChanges = false) => this._save(id, saveAs, preserveDiskChanges),
-      create: async(markdown, selected, title = '') => {
+      create: async(markdown, selected, title = '', placement) => {
         if (!this._context) return
-        const result = await ipc.invoke('mt::state::register-untitled', {
-          contextToken: this._context.contextToken,
-          title,
-          markdown,
-          selected
-        })
-        if (result.status !== 'registered') throw new Error('New document was not registered')
+        const placementToken = placement ? `split-create-${++this._placementSequence}` : undefined
+        if (placement && placementToken) {
+          this._pendingCreatePlacements.set(placementToken, placement)
+        }
+        try {
+          const result = await ipc.invoke('mt::state::register-untitled', {
+            contextToken: this._context.contextToken,
+            title,
+            markdown,
+            selected,
+            ...(placementToken ? { placementToken } : {})
+          })
+          if (result.status !== 'registered') {
+            if (placementToken) this._pendingCreatePlacements.delete(placementToken)
+            throw new Error('New document was not registered')
+          }
+        } catch (error) {
+          if (placementToken) this._pendingCreatePlacements.delete(placementToken)
+          throw error
+        }
       },
       close: (ids) => this._close(ids),
       saveAll: async(closeTabs) => {
@@ -211,11 +233,41 @@ class WindowSession {
         else
           for (const file of this._editor.tabs.filter((file) => !file.readOnly && !file.isSaved))
             await this._save(file.id)
+      },
+      openFileInSplit: (pathname, targetPaneId, side) => {
+        const existing = this._editor.tabs.find(
+          (tab) => tab.pathname && window.fileUtils.isSamePathSync(tab.pathname, pathname)
+        )
+        if (existing) {
+          const ownerPaneId = this._editor.getPaneIdForTab(existing.id)
+          if (ownerPaneId && ownerPaneId === targetPaneId) {
+            if (this._editor.getPaneTabs(ownerPaneId).length > 1) {
+              this._editor.SPLIT_PANE_WITH_TAB({ tabId: existing.id, targetPaneId, side })
+            } else {
+              this._editor.FOCUS_PANE(ownerPaneId)
+            }
+          } else {
+            this._editor.SPLIT_PANE_WITH_TAB({ tabId: existing.id, targetPaneId, side })
+          }
+          return
+        }
+        this._editor.pinVisiblePreviewTabs()
+        for (const [key, entry] of this._pendingOpenSplits) {
+          if (window.fileUtils.isSamePathSync(entry.pathname, pathname)) {
+            clearTimeout(entry.timer)
+            this._pendingOpenSplits.delete(key)
+          }
+        }
+        const timer = setTimeout(() => {
+          this._pendingOpenSplits.delete(pathname)
+        }, 15_000)
+        this._pendingOpenSplits.set(pathname, { pathname, targetPaneId, side, timer })
+        ipc.send('mt::open-file', pathname, { preview: false })
       }
     })
-    onDocumentViewChange(() => {
+    onDocumentViewChange((documentId) => {
       if (!this._initializing) {
-        void this._restoreActiveView().catch((error) => this._failure(error))
+        void this._restorePendingViews(documentId).catch((error) => this._failure(error))
         this._schedule()
       }
     })
@@ -236,10 +288,15 @@ class WindowSession {
     )
     this._stops.push(
       watch(
-        () => this._editor.currentFile?.id,
+        () => this._editor.paneLeaves.map((leaf) => `${leaf.id}:${leaf.activeTabId ?? ''}`).join('|'),
         () => {
           if (!this._initializing) this._project.restoringSession = false
-          this._prepareViewRestore(this._editor.currentFile?.id)
+          for (const leaf of this._editor.paneLeaves) {
+            if (leaf.activeTabId && this._needsInitialViewRestore.has(leaf.activeTabId)) {
+              this._prepareViewRestore(leaf.activeTabId)
+            }
+          }
+          this._syncAutoTabBar()
         },
         // Disk reload briefly assigns a temporary id before restoring the original in the same update.
         { flush: 'post' }
@@ -247,14 +304,14 @@ class WindowSession {
     )
     this._stops.push(
       watch(
-        () => [
-          this._editor.currentFile?.id,
-          usesSourceView(this._editor.currentFile, this._preferences.isSourceMode)
-        ] as const,
-        ([id, source], [previousId, previousSource]) => {
-          if (this._initializing || id !== previousId || source === previousSource) return
-          // Capture the outgoing mode before Vue unmounts its editor binding.
-          this._prepareViewRestore(id, this._captureActiveView())
+        () => this._preferences.isSourceMode,
+        (source, previousSource) => {
+          if (this._initializing || source === previousSource) return
+          // Capture each visible pane's outgoing mode before Vue unmounts its editor binding.
+          for (const leaf of this._editor.paneLeaves) {
+            if (!leaf.activeTabId) continue
+            this._prepareViewRestore(leaf.activeTabId, this._captureDocumentView(leaf.activeTabId))
+          }
         },
         { flush: 'sync' }
       )
@@ -292,7 +349,7 @@ class WindowSession {
   private _syncAutoTabBar(): void {
     const active = this._editor.currentFile
     const isDrawing = !!active && isDrawingPath(active.pathname || active.filename)
-    this._layout.SET_AUTO_TAB_BAR_VISIBLE(this._editor.tabs.length > 1 || isDrawing)
+    this._layout.SET_AUTO_TAB_BAR_VISIBLE(this._editor.tabs.length > 1 || this._editor.paneCount > 1 || isDrawing)
   }
 
   private _file(payload: ManagedDocumentPayload): IFileState {
@@ -396,16 +453,7 @@ class WindowSession {
       initialized.snapshot.projectView
     )
     const activeId = initialized.snapshot.activeDocumentId
-    this._editor.$patch((state) => {
-      state.tabs = files
-      state.currentFile = null
-      state.tabIdToIndex = {}
-      state.listToc = []
-      state.toc = []
-    })
-    this._editor.updateTabIdToIndex()
-    const active = files.find((file) => file.id === activeId) ?? files[0]
-    if (active) this._editor.UPDATE_CURRENT_FILE(active)
+    this._editor.RESTORE_PANE_LAYOUT(files, initialized.snapshot.layout.editorPanes, activeId)
     this._syncAutoTabBar()
     this._main.SET_INITIALIZED()
     window.electron.ipcRenderer.send('mt::window-initialized')
@@ -418,9 +466,14 @@ class WindowSession {
       typewriter: this._preferences.typewriter
     })
     this._initializing = false
-    this._pendingRestore = active ? { id: active.id, capture: null } : null
+    this._pendingRestores.clear()
+    for (const leaf of this._editor.paneLeaves) {
+      if (leaf.activeTabId) {
+        this._pendingRestores.set(leaf.activeTabId, { id: leaf.activeTabId, capture: null })
+      }
+    }
     await nextTick()
-    await this._restoreActiveView()
+    await this._restorePendingViews()
     if (initialized.startupWarning)
       notice.notify({
         title: initialized.startupWarning,
@@ -443,14 +496,35 @@ class WindowSession {
     const selection = nameInput ? [nameInput.selectionStart, nameInput.selectionEnd] as const : null
     const file = this._file(payload)
     const options = payload.options ?? {}
+    let placement: SessionCreatePlacement | undefined
+    if (!file.pathname && options.placementToken) {
+      placement = this._pendingCreatePlacements.get(options.placementToken)
+      this._pendingCreatePlacements.delete(options.placementToken)
+    } else if (file.pathname && this._pendingOpenSplits.size > 0) {
+      for (const [key, entry] of this._pendingOpenSplits) {
+        if (window.fileUtils.isSamePathSync(entry.pathname, file.pathname)) {
+          clearTimeout(entry.timer)
+          this._pendingOpenSplits.delete(key)
+          placement = { targetPaneId: entry.targetPaneId, splitSide: entry.side }
+          break
+        }
+      }
+    }
     const intent = this._editor.PEEK_OPEN_INTENT(file.pathname)
     file.isPreview =
-      (intent?.preview ?? options.preview ?? false) && this._preferences.openFilesInPreviewMode
+      !placement?.splitSide &&
+      (intent?.preview ?? options.preview ?? false) &&
+      this._preferences.openFilesInPreviewMode
     if (typeof options.requestId === 'number')
       this._editor.SETTLE_SIDEBAR_OPEN(options.requestId, file.pathname)
     const select = payload.selected && !renaming
     // Closing the active preview first would render a neighboring tab before switching to this one.
-    if (select) this._editor.UPDATE_CURRENT_FILE(file)
+    if (select) {
+      this._editor.UPDATE_CURRENT_FILE(
+        file,
+        placement ? { paneId: placement.targetPaneId, splitSide: placement.splitSide } : undefined
+      )
+    }
     for (const id of payload.replacedDocumentIds ?? []) {
       const replaced = this._editor.tabs.find((file) => file.id === id)
       if (replaced) this._editor.FORCE_CLOSE_TAB(replaced)
@@ -458,8 +532,7 @@ class WindowSession {
     }
     if (!select) {
       if (payload.selected) this._deferredSelection = file.id
-      this._editor.tabs.push(file)
-      this._editor.updateTabIdToIndex()
+      this._editor.ADD_BACKGROUND_TAB(file, placement?.targetPaneId)
     }
     this._syncAutoTabBar()
     const focus = this._editor.TAKE_OPEN_INTENT(file.pathname)
@@ -476,21 +549,25 @@ class WindowSession {
   }
 
   private _prepareViewRestore(id: string | undefined, capture: Promise<void> | null = null): void {
-    const shouldRestore = !!id && (capture !== null || this._needsInitialViewRestore.has(id))
-    this._pendingRestore = shouldRestore ? { id, capture } : null
+    if (!id) return
+    const shouldRestore = capture !== null || this._needsInitialViewRestore.has(id)
     if (shouldRestore) {
+      this._pendingRestores.set(id, { id, capture })
       void nextTick()
-        .then(() => this._restoreActiveView())
+        .then(() => this._restorePendingViews(id))
         .catch((error) => this._failure(error))
+    } else {
+      this._pendingRestores.delete(id)
     }
     this._schedule()
   }
 
-  private async _captureActiveView(): Promise<void> {
-    const file = this._editor.currentFile
+  private async _captureDocumentView(documentId: string | undefined): Promise<void> {
+    if (!documentId) return
+    const file = this._editor.tabs.find((tab) => tab.id === documentId)
     if (
       !file ||
-      this._pendingRestore?.id === file.id ||
+      this._pendingRestores.has(file.id) ||
       !isDocumentViewReady(file.id, file.markdown, file.trimTrailingNewline)
     )
       return
@@ -500,44 +577,56 @@ class WindowSession {
       file.viewState = view
   }
 
-  private async _restoreActiveView(): Promise<void> {
-    const pending = this._pendingRestore
-    await pending?.capture
-    const file = this._editor.currentFile
-    if (
-      !file ||
-      !pending ||
-      this._pendingRestore !== pending ||
-      pending.id !== file.id ||
-      !isDocumentViewReady(file.id, file.markdown, file.trimTrailingNewline)
-    )
-      return
-    if (pending.capture) {
-      const selection = usesSourceView(file, this._preferences.isSourceMode)
-        ? file.viewState?.sourceSelection
-        : file.viewState?.muyaSelection
-      if (!selection) {
-        // A mode without a previous view keeps the editor's initial caret handoff.
-        this._pendingRestore = null
-        return
-      }
+  private async _captureVisibleViews(): Promise<void> {
+    const visibleIds = new Set<string>()
+    for (const leaf of this._editor.paneLeaves) {
+      if (leaf.activeTabId) visibleIds.add(leaf.activeTabId)
     }
-    const id = file.id
-    const markdown = file.markdown
-    const epoch = this._interactionEpoch
-    const isCurrent = (): boolean =>
-      this._editor.currentFile?.id === id &&
-      this._editor.currentFile.markdown === markdown &&
-      this._interactionEpoch === epoch
-    this._pendingRestore = null
-    this._needsInitialViewRestore.delete(id)
-    const keys = await restoreDocumentView(id, markdown, file.viewState ?? null, {
-      isCurrent,
-      preserveCaret: pending.capture !== null,
-      preserveScroll: pending.capture === null && !!file.scrollPosition
-    })
-    // Mode handoffs retain live fold edits; only document restoration reapplies saved keys.
-    if (isCurrent() && !pending.capture) file.tocCollapsedKeys = keys
+    if (this._editor.currentFile?.id) visibleIds.add(this._editor.currentFile.id)
+    await Promise.all([...visibleIds].map((id) => this._captureDocumentView(id)))
+  }
+
+  private async _restorePendingViews(targetId?: string): Promise<void> {
+    const ids = targetId ? [targetId] : [...this._pendingRestores.keys()]
+    for (const id of ids) {
+      const pending = this._pendingRestores.get(id)
+      if (!pending) continue
+      await pending.capture
+      const file = this._editor.tabs.find((tab) => tab.id === id)
+      if (
+        !file ||
+        this._pendingRestores.get(id) !== pending ||
+        !this._editor.isTabVisibleInAnyPane(id) ||
+        !isDocumentViewReady(file.id, file.markdown, file.trimTrailingNewline)
+      )
+        continue
+      if (pending.capture) {
+        const selection = usesSourceView(file, this._preferences.isSourceMode)
+          ? file.viewState?.sourceSelection
+          : file.viewState?.muyaSelection
+        if (!selection) {
+          // A mode without a previous view keeps the editor's initial caret handoff.
+          this._pendingRestores.delete(id)
+          continue
+        }
+      }
+      const markdown = file.markdown
+      const epoch = this._interactionEpoch
+      const isInactivePane = file.id !== this._editor.currentFile?.id
+      const isCurrent = (): boolean =>
+        this._editor.isTabVisibleInAnyPane(id) &&
+        file.markdown === markdown &&
+        this._interactionEpoch === epoch
+      this._pendingRestores.delete(id)
+      this._needsInitialViewRestore.delete(id)
+      const keys = await restoreDocumentView(id, markdown, file.viewState ?? null, {
+        isCurrent,
+        preserveCaret: pending.capture !== null || isInactivePane,
+        preserveScroll: pending.capture === null && !!file.scrollPosition
+      })
+      // Mode handoffs retain live fold edits; only document restoration reapplies saved keys.
+      if (isCurrent() && !pending.capture) file.tocCollapsedKeys = keys
+    }
   }
 
   // The native save queue cannot see requests still flushing their editor state.
@@ -577,7 +666,7 @@ class WindowSession {
   private async _checkpoint(transactionId: string | null, cancelClose: boolean): Promise<PersistResult> {
     if (this._initializing || !this._context) return { status: 'failed', reason: 'stale-context' }
     this._editor.flushActiveEditor()
-    await this._captureActiveView()
+    await this._captureVisibleViews()
     const contents: WindowCheckpointRequest['dirtyContents'] = []
     const captured = new Map<string, { markdown: string; format: string; revision: number }>()
     const managedTabs = this._editor.tabs.filter(file => this._isManagedTab(file))
@@ -632,7 +721,10 @@ class WindowSession {
       documents,
       activeDocumentId: managedTabs.find(file => file.id === this._lastManagedDocumentId)?.id ?? managedTabs[0]?.id ?? null,
       dirtyContents: contents,
-      previewDocumentId: this._editor.tabs.find((file) => file.isPreview)?.id ?? null
+      previewDocumentId:
+        this._editor.paneCount > 1
+          ? this._editor.getPaneTabs(this._editor.activePaneId).find((file) => file.isPreview)?.id ?? null
+          : this._editor.tabs.find((file) => file.isPreview)?.id ?? null
     }
     const result = await window.electron.ipcRenderer.invoke('mt::state::checkpoint', request)
     if (result.status !== 'persisted') {
@@ -936,6 +1028,9 @@ class WindowSession {
 
   dispose(): void {
     this._schedule.cancel()
+    this._pendingCreatePlacements.clear()
+    for (const entry of this._pendingOpenSplits.values()) clearTimeout(entry.timer)
+    this._pendingOpenSplits.clear()
     for (const stop of this._stops) stop()
     setSessionActions(null)
     onDocumentViewChange(null)

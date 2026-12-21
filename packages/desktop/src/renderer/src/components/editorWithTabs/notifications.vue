@@ -38,13 +38,19 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useEditorStore } from '@/store/editor'
-import { storeToRefs } from 'pinia'
+import type { IFileState } from '@shared/types/files'
 import { Close } from '@element-plus/icons-vue'
 import { t } from '../../i18n'
 
+const props = defineProps<{
+  file?: IFileState | null
+}>()
+
 const editorStore = useEditorStore()
 
-const { currentFile } = storeToRefs(editorStore)
+const currentFile = computed(() =>
+  props.file !== undefined ? props.file : editorStore.currentFile
+)
 
 const currentNotification = computed(() => {
   const notifications = currentFile.value?.notifications

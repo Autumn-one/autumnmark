@@ -367,7 +367,15 @@
       "toggleTableOfContents": "Inhaltsverzeichnis anzeigen",
       "reloadImages": "Bilder neu laden",
       "showDeveloperTools": "Entwicklertools anzeigen",
-      "reloadWindow": "Fenster neu laden"
+      "reloadWindow": "Fenster neu laden",
+      "splitEditor": "Editor teilen",
+      "splitEditorRight": "Nach rechts teilen",
+      "splitEditorDown": "Nach unten teilen",
+      "moveTabToOtherPane": "Tab in anderen Bereich verschieben",
+      "focusNextPane": "Nächsten Bereich fokussieren",
+      "focusPreviousPane": "Vorherigen Bereich fokussieren",
+      "mergeAllPanes": "Alle Bereiche zusammenführen",
+      "closePane": "Aktiven Bereich schließen"
     },
     "format": {
       "format": "Format",
@@ -459,7 +467,9 @@
       "rename": "Umbenennen",
       "moveToTrash": "In Papierkorb verschieben",
       "copyPath": "Pfad kopieren",
-      "showInFolder": "Im Ordner anzeigen"
+      "showInFolder": "Im Ordner anzeigen",
+      "openInRightSplit": "Im rechten Bereich öffnen",
+      "openInDownSplit": "Im unteren Bereich öffnen"
     },
     "tabs": {
       "close": "Schließen",
@@ -470,7 +480,16 @@
       "copyPath": "Pfad kopieren",
       "showInFolder": "Im Ordner anzeigen",
       "showInSideBar": "In Seitenleiste anzeigen",
-      "openContainingFolder": "Übergeordneten Ordner in der Seitenleiste öffnen"
+      "openContainingFolder": "Übergeordneten Ordner in der Seitenleiste öffnen",
+      "moveToOtherPane": "In anderen Bereich verschieben",
+      "moveToPane": "In Bereich {index} verschieben",
+      "moveToPaneNamed": "In Bereich {index} verschieben ({name})",
+      "splitRightMove": "In neuen rechten Bereich verschieben",
+      "splitDownMove": "In neuen unteren Bereich verschieben",
+      "splitRightNew": "Neues unbenanntes Dokument im rechten Bereich",
+      "splitDownNew": "Neues unbenanntes Dokument im unteren Bereich",
+      "mergeAllPanes": "Alle Bereiche zusammenführen",
+      "closePane": "Bereich schließen"
     },
     "copyAsSingleNewline": "Kopieren (einzelner Zeilenumbruch)",
     "copyAsStandardMarkdown": "Kopieren (Standard-Markdown)"
@@ -1393,7 +1412,14 @@
       "reloadImages": "Bilder neu laden",
       "textDirection": "Textrichtung",
       "actualSize": "Tatsächliche Größe",
-      "devToggleDeveloperTools": "Entwicklertools umschalten"
+      "devToggleDeveloperTools": "Entwicklertools umschalten",
+      "splitEditorRight": "Ansicht: Editor nach rechts teilen",
+      "splitEditorDown": "Ansicht: Editor nach unten teilen",
+      "moveTabToOtherPane": "Ansicht: Tab in anderen Bereich verschieben",
+      "focusNextPane": "Ansicht: Nächsten Bereich fokussieren",
+      "focusPreviousPane": "Ansicht: Vorherigen Bereich fokussieren",
+      "mergeAllPanes": "Ansicht: Alle Editorbereiche zusammenführen",
+      "closePane": "Ansicht: Aktiven Editorbereich schließen"
     },
     "tabs": {
       "cycleForward": "Vorwärts wechseln",

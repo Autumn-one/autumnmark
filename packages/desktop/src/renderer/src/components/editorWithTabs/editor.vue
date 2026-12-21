@@ -22,13 +22,15 @@
       @open="editor?.hideAllFloatTools()"
     />
     <Teleport
-      to="#buffered-document-body"
+      :to="bodyTeleportTarget || '#buffered-document-body'"
       :disabled="!sourceCode"
       defer
     >
       <editor-search
         v-if="!suspended && (!sourceCode || useDocumentSearch || sourceSearch)"
         ref="editorSearch"
+        :pane-id="paneId"
+        :file="currentFile"
         :source-search="sourceCode && !useDocumentSearch ? sourceSearch : undefined"
         :replacement-progress="replacementProgress"
         :full-document="useDocumentSearch"
@@ -43,6 +45,12 @@
 
 <script setup lang="ts">
 import { locateSelectionInMarkdown } from '@shared/editorSelection'
+import { DEFAULT_ROOT_PANE_ID } from '@shared/editorPanes'
+import {
+  sharedBlockViewsByTab,
+  sharedEngineHistoryByTab,
+  sharedSyntheticHistoryByTab
+} from '@/services/editorDocumentCache'
 import { capturedRenderedScrollAnchor, registerRenderedViewState, documentViewChanged } from '@/services/documentViewState'
 import { LARGE_TAB_MARKDOWN_CHARS, TabPrewarmScheduler } from '@/services/tabPrewarm'
 import { getActivationTimer, markTabSwitchEditor, markTabSwitchScroll, markTabSwitchToc } from '@/services/tabSwitchPerf'
@@ -91,8 +99,6 @@ import {
   type IMuyaOptions,
   type IReplaceOption,
   type ISearchOption,
-  type ISerializedHistory,
-  type IHeadingFoldState,
   type IDocumentContext,
   type IRenderedScrollAnchor
 } from '@muyajs/core'
@@ -200,6 +206,9 @@ const emit = defineEmits<{
   largeFileMounted: [documentId: string]
 }>()
 const props = defineProps<{
+  paneId?: string
+  file?: IFileState | null
+  bodyTeleportTarget?: string | HTMLElement
   mediaMenuItems: ContextMenuItem[]
   sourceSearch?: SourceSearch
   markdown?: string
@@ -279,7 +288,14 @@ const {
   isSourceMode: sourceCodePreference
 } = storeToRefs(preferencesStore)
 
-const { currentFile, tabs } = storeToRefs(editorStore)
+const { tabs } = storeToRefs(editorStore)
+const paneId = computed(() => props.paneId ?? DEFAULT_ROOT_PANE_ID)
+const isActivePane = computed(() => editorStore.activePaneId === paneId.value)
+const currentFile = computed<IFileState | null>(() =>
+  props.file !== undefined ? props.file : editorStore.getPaneActiveFile(paneId.value)
+)
+const documentDirname = (): string =>
+  currentFile.value?.pathname ? window.path.dirname(currentFile.value.pathname) : ''
 const sourceCode = computed(() => usesSourceView(currentFile.value, sourceCodePreference.value))
 const typewriter = computed(() => typewriterPreference.value && !currentFile.value?.readOnly)
 const focus = computed(() => focusPreference.value && !currentFile.value?.readOnly)
@@ -308,9 +324,10 @@ const documentContextFor = (id: string, pathname?: string | null): IDocumentCont
 let selectionFrame = 0
 let selectingText = false
 function captureEditorSelection(muya: Muya, documentId: string) {
+  if (!isActivePane.value) return
   cancelAnimationFrame(selectionFrame)
   selectionFrame = requestAnimationFrame(() => {
-    if (props.suspended || currentFile.value?.id !== documentId || renderedDocumentId !== documentId ||
+    if (!isActivePane.value || props.suspended || currentFile.value?.id !== documentId || renderedDocumentId !== documentId ||
         editor.value !== muya || largeViewport.hasBufferedSelection) return
     const markdown = muya.getSelectedMarkdown()
     if (!markdown.trim()) {
@@ -337,7 +354,7 @@ function captureEditorSelection(muya: Muya, documentId: string) {
 }
 
 const readingSelectionChanged = () => {
-  if (props.suspended || !currentFile.value?.readOnly || !editor.value) return
+  if (!isActivePane.value || props.suspended || !currentFile.value?.readOnly || !editor.value) return
   const selection = document.getSelection()
   if (selection?.anchorNode && editor.value.domNode.contains(selection.anchorNode)) {
     const markdown = selection.toString()
@@ -420,14 +437,15 @@ const largeViewport = new LargeFileViewport({
         // The sidebar uses the document-wide index while the local headings change with each slice.
         bufferedTocTimer = setTimeout(() => {
           if (currentFile.value?.id === file.id && renderedDocumentId === file.id && !sourceCode.value &&
-              editor.value === muya && !largeViewport.viewportComplete) editorStore.UPDATE_BUFFERED_LOCAL_TOC(headings())
+              editor.value === muya && !largeViewport.viewportComplete) editorStore.UPDATE_BUFFERED_LOCAL_TOC(headings(), file.id)
         }, 120)
-      } else if (!largeViewport.viewportComplete) editorStore.UPDATE_BUFFERED_LOCAL_TOC(headings())
-      else if (sameDocument) editorStore.SYNC_TOC(headings())
-      else editorStore.UPDATE_TOC(headings())
-      documentViewChanged()
+      } else if (!largeViewport.viewportComplete) editorStore.UPDATE_BUFFERED_LOCAL_TOC(headings(), file.id)
+      else if (sameDocument) editorStore.SYNC_TOC(headings(), false, file.id)
+      else editorStore.UPDATE_TOC(headings(), file.id)
+      documentViewChanged(file.id)
       emit('largeFileMounted', file.id)
-      if (freshDraft && document.activeElement === document.body) focusFreshEditor()
+      tryConsumePendingFocus(file.id)
+      if (freshDraft && isActivePane.value && document.activeElement === document.body) focusFreshEditor()
     } finally {
       scrollingViewport = false
       loadingContent = false
@@ -564,7 +582,7 @@ function ownsBufferedCommand(target: EventTarget | null): boolean {
 }
 
 function handleDocumentCopy(event: ClipboardEvent): void {
-  if (!props.suspended && largeViewport.hasBufferedSelection && usesMarkdownViewport(currentFile.value))
+  if (ownsBufferedCommand(event.target))
     largeViewport.clipboard(event)
 }
 
@@ -926,9 +944,9 @@ let switchLanguageCommand: SpellcheckerLanguageCommand | null = null
 let scrollHandler: ((e: Event) => void) | null = null
 
 // Keep engine undo history per tab; the store uses a separate save-tracking history shape.
-const engineHistoryByTab = new Map<string, ISerializedHistory>()
+const engineHistoryByTab = sharedEngineHistoryByTab
 
-const blockViewsByTab = new Map<string, { markdown: string; folds: IHeadingFoldState[]; expanded: string[] }>()
+const blockViewsByTab = sharedBlockViewsByTab
 
 const captureBlockViews = (): void => {
   if (!editor.value || !renderedDocumentId || !tabs.value.some(tab => tab.id === renderedDocumentId)) return
@@ -949,7 +967,7 @@ const captureBlockViews = (): void => {
 let preSourceModeSelection: TSelectionState | null = null
 
 // Track save state by content with monotonic IDs; undo depth is reused for different documents.
-const syntheticHistoryByTab = new Map<string, SyntheticHistory>()
+const syntheticHistoryByTab = sharedSyntheticHistoryByTab
 const getSyntheticHistory = (id: string, baselineContent: string): SyntheticHistory => {
   let tracker = syntheticHistoryByTab.get(id)
   if (!tracker) {
@@ -1071,7 +1089,7 @@ const adaptSelectionChange = ({ selection }: ISelectionChangePayload) => {
 
 // Native drag notifications are coalesced by the engine to one per frame.
 const setSelectionWordCountFromText = (selectedText: string) => {
-  if (largeViewport.hasScrollSelection) return
+  if (!isActivePane.value || largeViewport.hasScrollSelection) return
   const hasSelection = selectedText.trim().length > 0
   if (!hasSelection && editorStore.selectionWordCount == null) return
 
@@ -1513,7 +1531,7 @@ watch(
 const jumpClick = (linkInfo: { href?: string | null } | null) => {
   if (!linkInfo) return
   const { href } = linkInfo
-  editorStore.FORMAT_LINK_CLICK({ data: { href: href ?? null }, dirname: window.DIRNAME })
+  editorStore.FORMAT_LINK_CLICK({ data: { href: href ?? null }, dirname: documentDirname() })
 }
 
 interface ImagePathSuggestion {
@@ -1939,7 +1957,7 @@ let localSearchQuery = ''
 const updateSearchSelection = (operation: () => unknown): void => {
   updatingSearchSelection = true
   try {
-    editorStore.SEARCH(toSearchMatches(operation()))
+    editorStore.SEARCH(toSearchMatches(operation()), currentFile.value?.id)
   } finally {
     updatingSearchSelection = false
   }
@@ -2122,11 +2140,11 @@ const updateActiveHeading = (viewportY: number): void => {
   }
   // Locale and view restoration replace the whole block tree without a content-change event.
   if (editor.value && headingElementCache.length > 0 && !headingElementCache[0].el.isConnected) {
-    editorStore.REFRESH_TOC(editor.value.getTOC())
+    editorStore.REFRESH_TOC(editor.value.getTOC(), currentFile.value?.id)
     rebuildHeadingCache()
   }
   if (headingElementCache.length === 0) return
-  editorStore.SET_ACTIVE_HEADING(findActiveHeadingSlug(headingElementCache, viewportY))
+  editorStore.SET_ACTIVE_HEADING(findActiveHeadingSlug(headingElementCache, viewportY), currentFile.value?.id)
 }
 
 let revealingAnchor = false
@@ -2188,7 +2206,7 @@ const scrollToSearchResult = () => {
   editor.value?.completeEstimatedLayout()
   const bounds = container.getBoundingClientRect()
   const match = highlight.getBoundingClientRect()
-  const bar = document.querySelector('.search-bar')?.getBoundingClientRect()
+  const bar = editorRef.value?.closest('.document-body')?.querySelector('.search-bar')?.getBoundingClientRect()
   const top = Math.max(bounds.top + 20, (bar?.bottom ?? bounds.top) + 16)
   const bottom = bounds.bottom - 20
   if (match.top < top || match.bottom > bottom) {
@@ -2474,6 +2492,7 @@ let emptySelectionMenu: { documentId: string; hasFrontMatter: boolean } | undefi
 // action (e.g. "Paragraph" inside a list/quote) fires no selection-change, so the
 // clicked checkbox menu item's auto-toggled OS checkmark would otherwise linger.
 const pushSelectionMenuState = (changes: ISelectionChangePayload) => {
+  if (!isActivePane.value) return
   const { selection } = changes
   const documentId = currentFile.value?.id
   const hasFrontMatter = editor.value?.editor.scrollPage?.firstChild?.blockName === 'frontmatter'
@@ -2602,17 +2621,19 @@ function updateHeadingLink({ selection }: ISelectionChangePayload) {
 }
 
 interface FileLoadedPayload {
+  paneId?: string
   id?: string
   markdown?: string
   cursor?: unknown
 }
 
 const setMarkdownToEditor = (payload: unknown) => {
+  const { paneId: targetPaneId, id, markdown: newMarkdown, cursor: newCursor } = (payload ?? {}) as FileLoadedPayload
+  if (targetPaneId ? targetPaneId !== paneId.value : !isActivePane.value) return
   if (props.suspended) return
   if (usesMarkdownViewport(currentFile.value)) {
     return
   }
-  const { id, markdown: newMarkdown, cursor: newCursor } = (payload ?? {}) as FileLoadedPayload
   if (editor.value) {
     captureBlockViews()
     const targetId = id ?? currentFile.value?.id ?? null
@@ -2627,6 +2648,7 @@ const setMarkdownToEditor = (payload: unknown) => {
     }
     if (targetId) {
       editor.value.bindActiveDocument(targetId, nextMarkdown, documentContextFor(targetId, currentFile.value?.pathname))
+      bus.emit('pane-document-activated', { paneId: paneId.value, documentId: targetId })
     }
     // `setContent` resets the document and clears the undo history; only set a
     // cursor afterwards (a freshly-opened file has no history to restore).
@@ -2649,10 +2671,10 @@ const setMarkdownToEditor = (payload: unknown) => {
     // `setContent` rebuilds the block tree synchronously but fires no
     // `json-change`, so seed the TOC explicitly (otherwise it stays empty until
     // the first edit, and a file switch keeps the previous file's TOC).
-    editorStore.UPDATE_TOC(editor.value.getTOC())
+    editorStore.UPDATE_TOC(editor.value.getTOC(), targetId ?? undefined)
     // A freshly created/opened tab should be ready to type into.
-    if (editorStore.TAKE_OPEN_INTENT(currentFile.value?.pathname) !== false) focusFreshEditor()
-    documentViewChanged()
+    if (isActivePane.value && editorStore.TAKE_OPEN_INTENT(currentFile.value?.pathname) !== false) focusFreshEditor()
+    documentViewChanged(targetId ?? undefined)
     prewarmScheduler?.scheduleAfterPaint()
   }
 }
@@ -2660,6 +2682,7 @@ const setMarkdownToEditor = (payload: unknown) => {
 const restoreBufferedFileHistory = (payload: unknown) => largeViewport.restoreHistoryAfterSave(payload as IFileState)
 
 interface FileChangePayload {
+  paneId?: string
   reason?: string
   id?: string
   markdown?: string
@@ -2676,8 +2699,8 @@ interface FileChangePayload {
 }
 
 const handleFileChange = (payload: unknown) => {
-  revealingAnchor = false
   const {
+    paneId: targetPaneId,
     id,
     markdown: newMarkdown,
     pathname: payloadPathname,
@@ -2690,6 +2713,8 @@ const handleFileChange = (payload: unknown) => {
     preserveFocus,
     reason
   } = (payload ?? {}) as FileChangePayload
+  if (targetPaneId ? targetPaneId !== paneId.value : !isActivePane.value) return
+  revealingAnchor = false
   if (currentFile.value?.id === id && usesMarkdownViewport(currentFile.value)) {
     if (currentFile.value?.bufferedMemory && isReload) largeViewport.open(currentFile.value, true)
     return
@@ -2740,7 +2765,7 @@ const handleFileChange = (payload: unknown) => {
         loadingContent = false
       }
       preSourceModeSelection = null
-      editorStore.UPDATE_TOC(editor.value.getTOC())
+      editorStore.UPDATE_TOC(editor.value.getTOC(), id)
       // Map the CodeMirror `{ line, ch }` cursor onto a block-key cursor so the
       // WYSIWYG caret lands where the source-mode cursor was (PG2).
       if (isIndexCursor(muyaIndexCursor)) editor.value.setCursorByOffset(muyaIndexCursor)
@@ -2759,7 +2784,7 @@ const handleFileChange = (payload: unknown) => {
       } finally {
         loadingContent = false
       }
-      editorStore.UPDATE_TOC(editor.value.getTOC())
+      editorStore.UPDATE_TOC(editor.value.getTOC(), id)
       if (newCursor) {
         applyCursor(editor.value, newCursor, preserveFocus ? { preserveFocus: true } : undefined)
       }
@@ -2788,7 +2813,7 @@ const handleFileChange = (payload: unknown) => {
           })
           pooledActivated = true
           markTabSwitchEditor({ hotHit: result.hotHit, blocks: result.blocks, historyLength: result.historyLength })
-          editorStore.UPDATE_TOC(result.toc)
+          editorStore.UPDATE_TOC(result.toc, id)
           markTabSwitchToc()
           restoredScrollAnchor = result.restoredScrollAnchor
           if (!restoredScrollAnchor && targetFile && typeof scrollTop === 'number' && scrollTop > 0) {
@@ -2896,7 +2921,10 @@ const handleFileChange = (payload: unknown) => {
     renderedDocumentId = id ?? currentFile.value?.id ?? null
     lastWysiwygDocumentId = renderedDocumentId
     renderedMarkdown = newMarkdown
-    documentViewChanged()
+    if (renderedDocumentId) {
+      bus.emit('pane-document-activated', { paneId: paneId.value, documentId: renderedDocumentId })
+    }
+    documentViewChanged(renderedDocumentId ?? undefined)
     if (currentFile.value && currentFile.value.id === renderedDocumentId) {
       flushDirtyDrawingPreviews(currentFile.value)
     }
@@ -2913,6 +2941,7 @@ const handleFileChange = (payload: unknown) => {
     scrollToCursor(0)
   }
   markTabSwitchScroll()
+  tryConsumePendingFocus(renderedDocumentId)
 }
 
 const handleInsertParagraph = (location: unknown) => {
@@ -2925,17 +2954,68 @@ const blurEditor = () => {
   editor.value?.blur(false, true)
 }
 
-const flushActiveEditor = () => {
+const flushActiveEditor = (target?: unknown) => {
   if (props.suspended) return
+  const filter = (target ?? undefined) as { paneId?: string; documentId?: string } | undefined
+  if (filter?.paneId && filter.paneId !== paneId.value) return
+  if (filter?.documentId && filter.documentId !== currentFile.value?.id && filter.documentId !== renderedDocumentId) return
   editor.value?.flush()
   largeViewport.flushMemory()
   largeViewport.captureScrollPosition()
 }
 
+const handlePaneDocumentActivated = (payload: unknown) => {
+  const { paneId: sourcePaneId, documentId } = (payload ?? {}) as { paneId?: string; documentId?: string }
+  if (!documentId || sourcePaneId === paneId.value) return
+  editor.value?.evictDocument(documentId)
+}
+
+const handleActivePaneChanged = (payload: unknown) => {
+  const { paneId: activeId } = (payload ?? {}) as { paneId?: string }
+  if (!activeId) return
+  if (activeId !== paneId.value) {
+    editor.value?.hideAllFloatTools()
+  } else if (selectionChange.value && !sourceCode.value) {
+    pushSelectionMenuState(selectionChange.value as ISelectionChangePayload)
+  }
+}
+
+const tryConsumePendingFocus = (targetDocId = renderedDocumentId): void => {
+  if (props.suspended || sourceCode.value || !isActivePane.value) return
+  const pending = editorStore.pendingFocusRequest
+  if (!pending || pending.paneId !== paneId.value || pending.documentId !== targetDocId) return
+  const ed = editor.value
+  if (!ed) return
+  const apply = (): void => {
+    if (props.suspended || sourceCode.value || !isActivePane.value) return
+    const live = editorStore.pendingFocusRequest
+    if (!live || live.epoch !== pending.epoch || live.paneId !== paneId.value || live.documentId !== renderedDocumentId) return
+    const currentEd = editor.value
+    if (!currentEd) return
+    currentEd.domNode.focus()
+    currentEd.focus()
+    editorStore.CONSUME_PENDING_EDITOR_FOCUS(live.paneId, live.documentId, live.epoch)
+  }
+  if (ed.domNode.style.visibility === 'hidden') {
+    requestAnimationFrame(apply)
+  } else {
+    apply()
+  }
+}
+
+watch(() => editorStore.pendingFocusRequest, () => {
+  tryConsumePendingFocus()
+}, { flush: 'post' })
+
 // The engine's `focus()` only sets the selection range; the contenteditable
 // also needs DOM focus or no caret blinks.
-const focusEditor = () => {
-  if (props.suspended) return
+const focusEditor = (payload?: unknown) => {
+  if (props.suspended || sourceCode.value) return
+  const request = payload as { paneId?: string; documentId?: string; epoch?: number } | undefined
+  if (request && typeof request === 'object' && typeof request.paneId === 'string') {
+    tryConsumePendingFocus()
+    return
+  }
   const ed = editor.value
   if (!ed) return
   ed.domNode.focus()
@@ -2951,7 +3031,9 @@ const focusEditor = () => {
 // range — the contenteditable also needs focus or no caret blinks) and place
 // the caret at the document start.
 const focusFreshEditor = () => {
+  if (!isActivePane.value) return
   requestAnimationFrame(() => {
+    if (!isActivePane.value) return
     const ed = editor.value
     if (!ed) return
     ed.domNode.focus()
@@ -3012,6 +3094,8 @@ const embedPastedImages = async(sources: string[]) => {
 watch(shouldEmbedImages, enabled => {
   editor.value?.setOptions({ embedPastedImages: enabled ? embedPastedImages : undefined })
 })
+
+let stopActiveBusListeners: (() => void) | null = null
 
 onMounted(() => {
   printer = new Printer()
@@ -3189,7 +3273,9 @@ onMounted(() => {
     )
   }
   muya.setViewportSuspended(isRenderedViewportHidden.value)
-  muya.init({ focus: editorStore.TAKE_OPEN_INTENT(currentFile.value?.pathname) !== false })
+  muya.init({
+    focus: isActivePane.value && editorStore.TAKE_OPEN_INTENT(currentFile.value?.pathname) !== false
+  })
   editor.value = muya
   muya.on('video-import-error', () => {
     void notice.notify({ title: t('video.invalid'), type: 'error' })
@@ -3207,10 +3293,16 @@ onMounted(() => {
   document.addEventListener('copy', handleDocumentCopy, true)
   document.addEventListener('cut', handleDocumentCopy, true)
   document.addEventListener('keydown', handleDocumentEscape, true)
-  registerDocumentView((value) => muya.setReadOnly(value))
+  registerDocumentView(
+    {
+      documentId: () => currentFile.value?.id ?? null,
+      setReadOnly: (value) => muya.setReadOnly(value)
+    },
+    paneId.value
+  )
   // The first document's content is set via constructor options, so no
   // `file-loaded` / `setMarkdownToEditor` runs for it — seed its TOC here.
-  if (!deferredWysiwyg) editorStore.UPDATE_TOC(muya.getTOC())
+  if (!deferredWysiwyg) editorStore.UPDATE_TOC(muya.getTOC(), initialFile?.id)
 
   // Seed the mount-loaded document before its first edit so pristine content maps to ID 0.
   if (currentFile.value?.id && !deferredWysiwyg) {
@@ -3222,12 +3314,26 @@ onMounted(() => {
   lastWysiwygDocumentId = currentFile.value?.id ?? null
   renderedDocumentId = deferredWysiwyg ? null : lastWysiwygDocumentId
   renderedMarkdown = currentFile.value?.markdown ?? ''
-  releaseViewState = registerRenderedViewState({ documentId: () => renderedDocumentId, markdown: () => renderedMarkdown, view: { engine: muya, container, refreshToc: () => editorStore.UPDATE_TOC(muya.getTOC()) } })
+  if (renderedDocumentId) {
+    bus.emit('pane-document-activated', { paneId: paneId.value, documentId: renderedDocumentId })
+  }
+  releaseViewState = registerRenderedViewState(
+    {
+      documentId: () => renderedDocumentId,
+      markdown: () => renderedMarkdown,
+      view: {
+        engine: muya,
+        container,
+        refreshToc: () => editorStore.UPDATE_TOC(muya.getTOC(), currentFile.value?.id)
+      }
+    },
+    paneId.value
+  )
   prewarmScheduler = new TabPrewarmScheduler({
     getMuya: () => editor.value,
-    getTabs: () => tabs.value.filter(file => !usesMarkdownViewport(file)),
+    getTabs: () => editorStore.getPaneTabs(paneId.value).filter(file => !usesMarkdownViewport(file)),
     getActiveTabId: () => currentFile.value?.id ?? null,
-    isTabPending: () => !!editorStore.pendingTabSelection,
+    isTabPending: () => !!editorStore.pendingTabSelections[paneId.value],
     isSuspended: () => !!props.suspended,
     isSourceMode: () => sourceCode.value,
     isPoolEnabled: isDocPoolEnabled,
@@ -3237,16 +3343,32 @@ onMounted(() => {
     }
   })
   prewarmScheduler.scheduleAfterPaint({ startup: true })
-  muya.on('selection-change', documentViewChanged)
+  muya.on('selection-change', () => documentViewChanged(currentFile.value?.id))
   muya.on('selection-change', updateHeadingLink)
-  bus.on('begin-outline-move', beginOutlineMove)
+
+  const activeBusBindings: Array<[string, (...args: unknown[]) => void]> = []
+  const onActivePaneBus = (event: string, handler: (...args: unknown[]) => void): void => {
+    const wrapped = (...args: unknown[]): void => {
+      if (isActivePane.value) handler(...args)
+    }
+    activeBusBindings.push([event, wrapped])
+    bus.on(event, wrapped)
+  }
+  stopActiveBusListeners = () => {
+    for (const [event, wrapped] of activeBusBindings) bus.off(event, wrapped)
+    activeBusBindings.length = 0
+  }
+
+  onActivePaneBus('begin-outline-move', beginOutlineMove)
 
   bus.on('language-changed', handleLanguageChanged)
 
   spellchecker = new SpellChecker(spellcheckerEnabled.value, spellcheckerLanguage.value)
 
   switchLanguageCommand = new SpellcheckerLanguageCommand(spellchecker)
-  setTimeout(() => bus.emit('cmd::register-command', switchLanguageCommand), 100)
+  if (paneId.value === DEFAULT_ROOT_PANE_ID) {
+    setTimeout(() => bus.emit('cmd::register-command', switchLanguageCommand), 100)
+  }
 
   if (typewriter.value) {
     scrollToCursor()
@@ -3257,43 +3379,45 @@ onMounted(() => {
   bus.on('invalidate-image-cache', handleInvalidateImageCache)
   bus.on('drawing::preview-changed', refreshDrawingPreviews)
   window.addEventListener('focus', handleWindowDrawingFocus)
-  bus.on('undo', handleUndo)
-  bus.on('redo', handleRedo)
-  bus.on('selectAll', handleSelectAll)
-  bus.on('export', handleExport)
-  bus.on('print-service-clearup', handlePrintServiceClearup)
-  bus.on('paragraph', handleEditParagraph)
-  bus.on('format', handleInlineFormat)
-  bus.on('searchValue', handleSearch)
+  onActivePaneBus('undo', handleUndo)
+  onActivePaneBus('redo', handleRedo)
+  onActivePaneBus('selectAll', handleSelectAll)
+  onActivePaneBus('export', handleExport)
+  onActivePaneBus('print-service-clearup', handlePrintServiceClearup)
+  onActivePaneBus('paragraph', handleEditParagraph)
+  onActivePaneBus('format', handleInlineFormat)
+  onActivePaneBus('searchValue', handleSearch)
   bus.on('reveal-folder-match', revealFolderMatch)
-  bus.on('search-visibility', handleSearchVisibility)
-  bus.on('search-focus-editor', focusSearchEditor)
-  bus.on('replaceValue', handReplace)
-  bus.on('find-action', handleFindAction)
-  bus.on('insert-image', insertImage)
-  bus.on('image-uploaded', handleUploadedImage)
+  onActivePaneBus('search-visibility', handleSearchVisibility)
+  onActivePaneBus('search-focus-editor', focusSearchEditor)
+  onActivePaneBus('replaceValue', handReplace)
+  onActivePaneBus('find-action', handleFindAction)
+  onActivePaneBus('insert-image', insertImage)
+  onActivePaneBus('image-uploaded', handleUploadedImage)
   bus.on('file-changed', handleFileChange)
   bus.on('background-file-reloaded', handleBackgroundFileReloaded)
   bus.on('flush-active-editor', flushActiveEditor)
-  bus.on('editor-blur', blurEditor)
-  bus.on('editor-focus', focusEditor)
-  bus.on('copyAlternateNewlines', handleCopyPaste)
-  bus.on('copyAsRich', handleCopyPaste)
-  bus.on('copyAsHtml', handleCopyPaste)
-  bus.on('copyForAi', handleCopyForAi)
-  bus.on('pasteAsPlainText', handleCopyPaste)
-  bus.on('duplicate', handleParagraph)
-  bus.on('createParagraph', handleParagraph)
-  bus.on('deleteParagraph', handleParagraph)
-  bus.on('insertParagraph', handleInsertParagraph)
-  bus.on('scroll-to-header', scrollToHeader)
-  bus.on('scroll-to-buffered-anchor', scrollToBufferedAnchor)
-  bus.on('scroll-to-anchor-element', scrollToAnchorElement)
-  bus.on('screenshot-captured', handleScreenShot)
-  bus.on('show-command-palette', handleModalOpening)
+  bus.on('active-pane-changed', handleActivePaneChanged)
+  bus.on('pane-document-activated', handlePaneDocumentActivated)
+  onActivePaneBus('editor-blur', blurEditor)
+  onActivePaneBus('editor-focus', focusEditor)
+  onActivePaneBus('copyAlternateNewlines', handleCopyPaste)
+  onActivePaneBus('copyAsRich', handleCopyPaste)
+  onActivePaneBus('copyAsHtml', handleCopyPaste)
+  onActivePaneBus('copyForAi', handleCopyForAi)
+  onActivePaneBus('pasteAsPlainText', handleCopyPaste)
+  onActivePaneBus('duplicate', handleParagraph)
+  onActivePaneBus('createParagraph', handleParagraph)
+  onActivePaneBus('deleteParagraph', handleParagraph)
+  onActivePaneBus('insertParagraph', handleInsertParagraph)
+  onActivePaneBus('scroll-to-header', scrollToHeader)
+  onActivePaneBus('scroll-to-buffered-anchor', scrollToBufferedAnchor)
+  onActivePaneBus('scroll-to-anchor-element', scrollToAnchorElement)
+  onActivePaneBus('screenshot-captured', handleScreenShot)
+  onActivePaneBus('show-command-palette', handleModalOpening)
   bus.on('switch-spellchecker-language', switchSpellcheckLanguage)
-  bus.on('open-command-spellchecker-switch-language', openSpellcheckerLanguageCommand)
-  bus.on('replace-misspelling', replaceMisspelling)
+  onActivePaneBus('open-command-spellchecker-switch-language', openSpellcheckerLanguageCommand)
+  onActivePaneBus('replace-misspelling', replaceMisspelling)
 
   // Engine json-change emits operations; the desktop pipeline consumes a derived document snapshot.
   editor.value.on('json-change', ({ op }: { op: unknown }) => {
@@ -3309,8 +3433,8 @@ onMounted(() => {
       if (id === renderedDocumentId) {
         updateInlineToc(rendered)
         renderedMarkdown = rendered
-        if (largeViewport.viewportComplete) editorStore.SYNC_TOC(editor.value.getTOC())
-        else editorStore.UPDATE_BUFFERED_LOCAL_TOC(editor.value.getTOC())
+        if (largeViewport.viewportComplete) editorStore.SYNC_TOC(editor.value.getTOC(), false, id)
+        else editorStore.UPDATE_BUFFERED_LOCAL_TOC(editor.value.getTOC(), id)
       }
       return
     }
@@ -3344,7 +3468,7 @@ onMounted(() => {
   // so the desktop can persist each tab's scroll position.
   scrollHandler = () => {
     largeViewport.onScroll()
-    documentViewChanged()
+    documentViewChanged(currentFile.value?.id)
     if (!sourceCode.value && (!largeViewport.active || largeViewport.viewportComplete || editorStore.bufferedOutline))
       updateActiveHeading(container.getBoundingClientRect().top + 80)
     const tab = currentFile.value
@@ -3369,7 +3493,7 @@ onMounted(() => {
         onCopied?.(ok)
         return
       }
-      editorStore.REFRESH_TOC(editor.value?.getTOC() ?? [])
+      editorStore.REFRESH_TOC(editor.value?.getTOC() ?? [], currentFile.value?.id)
       const ok = await editorStore.copyGithubSlug(key)
       onCopied?.(ok)
     }
@@ -3382,7 +3506,7 @@ onMounted(() => {
       if (formatType === 'link' && (ctrlOrMeta || currentFile.value?.readOnly)) {
         editorStore.FORMAT_LINK_CLICK({
           data: data as { href: string; [key: string]: unknown },
-          dirname: window.DIRNAME
+          dirname: documentDirname()
         })
       } else if (formatType === 'image' && ctrlOrMeta) {
         mediaViewer.value?.openImage(data as string)
@@ -3397,7 +3521,7 @@ onMounted(() => {
   // A preference toggle can change the result set under an open find bar; its
   // count/index come from a snapshot the search handlers own.
   editor.value.on('search-refreshed', (result: unknown) => {
-    editorStore.SEARCH(toSearchMatches(result))
+    editorStore.SEARCH(toSearchMatches(result), currentFile.value?.id)
   })
 
   editor.value.on('preview-diagram', (payload: IPreviewDiagramPayload) => {
@@ -3493,6 +3617,11 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (editor.value && renderedDocumentId && !usesMarkdownViewport(currentFile.value) &&
+      tabs.value.some((tab) => tab.id === renderedDocumentId)) {
+    captureBlockViews()
+    engineHistoryByTab.set(renderedDocumentId, editor.value.getHistory())
+  }
   document.removeEventListener('pointermove', handleBufferedPointerMove, true)
   document.removeEventListener('pointerup', handleBufferedPointerUp, true)
   document.removeEventListener('pointercancel', handleBufferedPointerUp, true)
@@ -3501,58 +3630,29 @@ onBeforeUnmount(() => {
   prewarmScheduler?.dispose()
   prewarmScheduler = null
   releaseViewState?.()
-  registerDocumentView(null)
+  registerDocumentView(null, paneId.value)
   cancelAnimationFrame(selectionFrame)
   document.removeEventListener('selectionchange', readingSelectionChanged)
   document.removeEventListener('copy', handleDocumentCopy, true)
   document.removeEventListener('cut', handleDocumentCopy, true)
   document.removeEventListener('keydown', handleDocumentEscape, true)
+  stopActiveBusListeners?.()
+  stopActiveBusListeners = null
   bus.off('file-loaded', setMarkdownToEditor)
   bus.off('buffered-file-saved', restoreBufferedFileHistory)
   bus.off('invalidate-image-cache', handleInvalidateImageCache)
   bus.off('drawing::preview-changed', refreshDrawingPreviews)
   window.removeEventListener('focus', handleWindowDrawingFocus)
-  bus.off('undo', handleUndo)
-  bus.off('redo', handleRedo)
-  bus.off('selectAll', handleSelectAll)
-  bus.off('export', handleExport)
-  bus.off('print-service-clearup', handlePrintServiceClearup)
-  bus.off('paragraph', handleEditParagraph)
-  bus.off('format', handleInlineFormat)
-  bus.off('begin-outline-move', beginOutlineMove)
-  bus.off('searchValue', handleSearch)
   bus.off('reveal-folder-match', revealFolderMatch)
-  bus.off('search-visibility', handleSearchVisibility)
-  bus.off('search-focus-editor', focusSearchEditor)
-  bus.off('replaceValue', handReplace)
-  bus.off('find-action', handleFindAction)
-  bus.off('insert-image', insertImage)
-  bus.off('image-uploaded', handleUploadedImage)
   bus.off('file-changed', handleFileChange)
   bus.off('background-file-reloaded', handleBackgroundFileReloaded)
   bus.off('flush-active-editor', flushActiveEditor)
-  bus.off('editor-blur', blurEditor)
-  bus.off('editor-focus', focusEditor)
-  bus.off('copyAlternateNewlines', handleCopyPaste)
-  bus.off('copyAsRich', handleCopyPaste)
-  bus.off('copyAsHtml', handleCopyPaste)
-  bus.off('copyForAi', handleCopyForAi)
-  bus.off('pasteAsPlainText', handleCopyPaste)
-  bus.off('duplicate', handleParagraph)
-  bus.off('createParagraph', handleParagraph)
-  bus.off('deleteParagraph', handleParagraph)
-  bus.off('insertParagraph', handleInsertParagraph)
-  bus.off('scroll-to-header', scrollToHeader)
-  bus.off('scroll-to-buffered-anchor', scrollToBufferedAnchor)
-  bus.off('scroll-to-anchor-element', scrollToAnchorElement)
-  bus.off('screenshot-captured', handleScreenShot)
-  bus.off('show-command-palette', handleModalOpening)
+  bus.off('active-pane-changed', handleActivePaneChanged)
+  bus.off('pane-document-activated', handlePaneDocumentActivated)
   bus.off('switch-spellchecker-language', switchSpellcheckLanguage)
-  bus.off('open-command-spellchecker-switch-language', openSpellcheckerLanguageCommand)
-  bus.off('replace-misspelling', replaceMisspelling)
   bus.off('language-changed', handleLanguageChanged)
 
-  editorStore.SET_SELECTION_WORD_COUNT(null)
+  if (isActivePane.value) editorStore.SET_SELECTION_WORD_COUNT(null)
 
   // Remove the manual scroll listener; engine `on(...)` listeners are torn down
   // by `destroy()` → `eventCenter.unsubscribeAll()`.

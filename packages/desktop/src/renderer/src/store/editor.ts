@@ -4,6 +4,29 @@ import { adjustTrailingNewlines } from '@/util/markdown'
 import { reportRendererError } from '@/util/rendererError'
 import { documentVideos, releaseDocumentVideos } from '@/util/videoAttachments'
 import { materializeCompactImages } from '@/util/diskImage'
+import {
+  DEFAULT_ROOT_PANE_ID,
+  addTabToPane,
+  clonePaneLayout,
+  collectPaneLeaves,
+  createSinglePaneLayout,
+  equalizeSplit,
+  findAdjacentPane,
+  findPaneForTab,
+  findPaneLeaf,
+  mergeAllPanes,
+  moveTabToPane,
+  reconcileEditorPaneLayout,
+  removeTabFromLayout,
+  resizeSplitBoundary,
+  splitPaneWithNewTab,
+  splitPaneWithTab,
+  type EditorPaneLayoutState,
+  type EditorPaneLeaf,
+  type PaneFocusDirection,
+  type PaneSplitSide
+} from '@shared/editorPanes'
+import { forgetDocumentEditorCaches } from '@/services/editorDocumentCache'
 import { prepareReading, applyReadOnly } from '../services/documentMode'
 import bus from '../bus'
 import { getUniqueId, deepClone } from '../util'
@@ -46,14 +69,20 @@ import {
   startTabSwitchTrace
 } from '@/services/tabSwitchPerf'
 
+export interface SessionCreatePlacement {
+  targetPaneId?: string
+  splitSide?: PaneSplitSide
+}
+
 export interface SessionActions {
   checkpoint(transactionId?: string): Promise<PersistResult>
   scheduleCheckpoint(): void
-  captureView(): void
+  captureView(documentId?: string): void
   save(id: string, saveAs?: boolean, preserveDiskChanges?: boolean): Promise<SaveDocumentResult>
-  create(markdown: string, selected: boolean, title?: string): Promise<void>
+  create(markdown: string, selected: boolean, title?: string, placement?: SessionCreatePlacement): Promise<void>
   close(ids: string[]): Promise<void>
   saveAll(closeTabs: boolean): Promise<void>
+  openFileInSplit?(pathname: string, targetPaneId: string, side: PaneSplitSide): void
 }
 let actions: SessionActions | null = null
 export const getSessionActions = (): SessionActions | null => actions
@@ -143,17 +172,46 @@ interface SelectionFormat {
 
 export type PrepareTabActivation = (file: IFileState, isPending: () => boolean) => Promise<void> | undefined
 
-let splitTabActivation: {
+export interface SplitTabActivation {
   canActivateImmediately: (file: IFileState) => boolean
   prepareTabActivation: PrepareTabActivation
-} | null = null
-export const setSplitTabActivation = (value: typeof splitTabActivation): void => {
-  splitTabActivation = value
+}
+
+const splitTabActivations = new Map<string, SplitTabActivation>()
+export const setSplitTabActivation = (
+  value: SplitTabActivation | null,
+  paneId = DEFAULT_ROOT_PANE_ID
+): void => {
+  if (!value) splitTabActivations.delete(paneId)
+  else splitTabActivations.set(paneId, value)
+}
+const getSplitTabActivation = (paneId: string): SplitTabActivation | undefined =>
+  splitTabActivations.get(paneId) ?? splitTabActivations.values().next().value
+
+interface SavedDocumentToc {
+  listToc: TocItem[]
+  toc: TocTreeNode[]
+  activeHeadingSlug: string | null
+  bufferedOutline: BufferedOutlineStatus | undefined
+}
+
+const tocByDocument = new Map<string, SavedDocumentToc>()
+const pendingTabTokens = new Map<string, number>()
+let nextPendingTabToken = 1
+
+export interface PendingEditorFocusRequest {
+  paneId: string
+  documentId: string
+  epoch: number
 }
 
 export interface EditorState {
   currentFile: IFileState | null
   pendingTabSelection: { id: string } | null
+  pendingTabSelections: Record<string, string>
+  paneLayout: EditorPaneLayoutState
+  focusEpoch: number
+  pendingFocusRequest: PendingEditorFocusRequest | null
   tabs: IFileState[]
   tabIdToIndex: Record<string, number>
   listToc: TocItem[]
@@ -185,6 +243,10 @@ export const useEditorStore = defineStore('editor', {
   state: (): EditorState => ({
     currentFile: null,
     pendingTabSelection: null,
+    pendingTabSelections: {},
+    paneLayout: createSinglePaneLayout(),
+    focusEpoch: 0,
+    pendingFocusRequest: null,
     tabs: [],
     tabIdToIndex: {},
     listToc: [], // Used for equal check and for searching for the correct github-slug to jump to
@@ -197,6 +259,29 @@ export const useEditorStore = defineStore('editor', {
   }),
 
   getters: {
+    activePaneId(state): string {
+      return state.paneLayout.activePaneId
+    },
+
+    paneLeaves(state): EditorPaneLeaf[] {
+      return collectPaneLeaves(state.paneLayout.root)
+    },
+
+    paneCount(state): number {
+      return collectPaneLeaves(state.paneLayout.root).length
+    },
+
+    isMultiPane(state): boolean {
+      return collectPaneLeaves(state.paneLayout.root).length > 1
+    },
+
+    activePane(state): EditorPaneLeaf {
+      return (
+        findPaneLeaf(state.paneLayout.root, state.paneLayout.activePaneId) ??
+        collectPaneLeaves(state.paneLayout.root)[0]!
+      )
+    },
+
     selectedTabId(state): string | undefined {
       return state.pendingTabSelection?.id ?? state.currentFile?.id
     },
@@ -250,11 +335,12 @@ export const useEditorStore = defineStore('editor', {
       if (timer) clearTimeout(timer)
       autoSaveTimers.delete(tabId)
       try {
-        if (value && this.currentFile?.id === tabId) await prepareReading()
+        const visibleInAnyPane = this.isTabVisibleInAnyPane(tabId)
+        if (value && visibleInAnyPane) await prepareReading(tabId)
         await window.electron.ipcRenderer.invoke('mt::set-document-read-only', tabId, value)
         if (!this.tabs.includes(tab)) return
         tab.readOnly = value
-        if (this.currentFile?.id === tabId) applyReadOnly(value)
+        if (visibleInAnyPane) applyReadOnly(value, tabId)
         if (
           !value &&
           !tab.isSaved &&
@@ -280,7 +366,7 @@ export const useEditorStore = defineStore('editor', {
         }
         scheduleWindowCheckpoint()
       } catch (error) {
-        if (this.currentFile?.id === tabId) applyReadOnly(tab.readOnly)
+        if (this.isTabVisibleInAnyPane(tabId)) applyReadOnly(tab.readOnly, tabId)
         await window.electron.ipcRenderer
           .invoke('mt::set-document-read-only', tabId, tab.readOnly)
           .catch(console.error)
@@ -310,11 +396,194 @@ export const useEditorStore = defineStore('editor', {
       this.selectionWordCount = wordCount
     },
 
+    getPaneTabs(paneId: string): IFileState[] {
+      const leaf = findPaneLeaf(this.paneLayout.root, paneId)
+      if (!leaf) return []
+      const result: IFileState[] = []
+      for (const id of leaf.tabIds) {
+        const index = this.tabIdToIndex[id]
+        const file = index !== undefined ? this.tabs[index] : this.tabs.find((item) => item.id === id)
+        if (file) result.push(file)
+      }
+      return result
+    },
+
+    getPaneActiveFile(paneId: string): IFileState | null {
+      const leaf = findPaneLeaf(this.paneLayout.root, paneId)
+      if (!leaf?.activeTabId) return null
+      const index = this.tabIdToIndex[leaf.activeTabId]
+      return (index !== undefined ? this.tabs[index] : this.tabs.find((item) => item.id === leaf.activeTabId)) ?? null
+    },
+
+    getPaneSelectedTabId(paneId: string): string | undefined {
+      return this.pendingTabSelections[paneId] ?? findPaneLeaf(this.paneLayout.root, paneId)?.activeTabId ?? undefined
+    },
+
+    getPaneIdForTab(tabId: string): string | null {
+      return findPaneForTab(this.paneLayout.root, tabId)?.id ?? null
+    },
+
+    isTabVisibleInAnyPane(tabId: string): boolean {
+      return (
+        this.currentFile?.id === tabId ||
+        collectPaneLeaves(this.paneLayout.root).some((leaf) => leaf.activeTabId === tabId)
+      )
+    },
+
+    capturePaneLayout(): EditorPaneLayoutState | undefined {
+      if (this.paneCount <= 1) return undefined
+      return clonePaneLayout(this.paneLayout)
+    },
+
+    pinVisiblePreviewTabs(extraTabId?: string): void {
+      const visibleIds = new Set<string>(
+        collectPaneLeaves(this.paneLayout.root)
+          .map((leaf) => leaf.activeTabId)
+          .filter((id): id is string => !!id)
+      )
+      if (extraTabId) visibleIds.add(extraTabId)
+      for (const tab of this.tabs) {
+        if (tab.isPreview && visibleIds.has(tab.id)) {
+          tab.isPreview = false
+        }
+      }
+    },
+
+    syncCurrentFileFromActivePane(): void {
+      const activeLeaf = this.activePane
+      const nextFile = activeLeaf?.activeTabId
+        ? this.tabs.find((tab) => tab.id === activeLeaf.activeTabId) ?? null
+        : null
+      const pendingId = activeLeaf ? this.pendingTabSelections[activeLeaf.id] : undefined
+      this.pendingTabSelection = pendingId ? { id: pendingId } : null
+      this.currentFile = nextFile
+      window.DIRNAME = nextFile?.pathname ? window.path.dirname(nextFile.pathname) : ''
+    },
+
+    restoreTocForDocument(documentId: string | null | undefined): void {
+      if (!documentId) {
+        this.listToc = []
+        this.toc = []
+        this.activeHeadingSlug = null
+        this.bufferedOutline = undefined
+        return
+      }
+      const saved = tocByDocument.get(documentId)
+      if (saved) {
+        this.listToc = saved.listToc
+        this.toc = saved.toc
+        this.activeHeadingSlug = saved.activeHeadingSlug
+        this.bufferedOutline = saved.bufferedOutline
+      } else {
+        this.listToc = []
+        this.toc = []
+        this.activeHeadingSlug = null
+        this.bufferedOutline = undefined
+      }
+    },
+
+    emitFileChangedForPane(paneId: string, file: IFileState, extra: Record<string, unknown> = {}): void {
+      const { id, markdown, cursor, history, pathname, scrollTop, blocks, muyaIndexCursor, readOnly } = file
+      if (isDrawingPath(pathname || file.filename) || usesMarkdownViewport(file)) {
+        applyReadOnly(file.readOnly, id)
+        if (this.currentFile?.id === id) this.UPDATE_TOC([], id)
+        return
+      }
+      bus.emit('file-changed', {
+        paneId,
+        id,
+        markdown,
+        pathname,
+        readOnly,
+        cursor,
+        muyaIndexCursor,
+        renderCursor: true,
+        history,
+        scrollTop,
+        blocks,
+        ...extra
+      })
+    },
+
     updateTabIdToIndex(): void {
       this.tabIdToIndex = this.tabs.reduce<Record<string, number>>((map, tab, index) => {
         map[tab.id] = index
         return map
       }, {})
+    },
+
+    syncTabsOrderFromLayout(): void {
+      const orderedIds = collectPaneLeaves(this.paneLayout.root).flatMap((leaf) => leaf.tabIds)
+      if (orderedIds.length === 0) return
+      const byId = new Map(this.tabs.map((tab) => [tab.id, tab]))
+      const nextTabs: IFileState[] = []
+      const seen = new Set<string>()
+      for (const id of orderedIds) {
+        const tab = byId.get(id)
+        if (tab && !seen.has(id)) {
+          seen.add(id)
+          nextTabs.push(tab)
+        }
+      }
+      for (const tab of this.tabs) {
+        if (!seen.has(tab.id)) nextTabs.push(tab)
+      }
+      this.tabs.splice(0, this.tabs.length, ...nextTabs)
+      this.updateTabIdToIndex()
+    },
+
+    clearPendingTabSelection(paneId?: string): void {
+      if (paneId) {
+        pendingTabTokens.delete(paneId)
+        const clearedId = this.pendingTabSelections[paneId]
+        delete this.pendingTabSelections[paneId]
+        if (this.paneLayout.activePaneId === paneId || (clearedId && this.pendingTabSelection?.id === clearedId)) {
+          this.pendingTabSelection = null
+        }
+        return
+      }
+      pendingTabTokens.clear()
+      this.pendingTabSelections = {}
+      this.pendingTabSelection = null
+    },
+
+    REQUEST_PANE_EDITOR_FOCUS(paneId: string, documentId?: string | null): void {
+      const leaf = findPaneLeaf(this.paneLayout.root, paneId)
+      const resolvedId = documentId ?? leaf?.activeTabId ?? null
+      this.focusEpoch++
+      const activeEl = typeof document !== 'undefined' ? document.activeElement : null
+      if (activeEl instanceof HTMLElement) {
+        const activeSlot = activeEl.closest<HTMLElement>('.editor-pane-slot')
+        if (activeSlot && activeSlot.dataset.paneId !== paneId) {
+          activeEl.blur()
+        }
+      }
+      if (!resolvedId) {
+        this.pendingFocusRequest = null
+        return
+      }
+      const request: PendingEditorFocusRequest = {
+        paneId,
+        documentId: resolvedId,
+        epoch: this.focusEpoch
+      }
+      this.pendingFocusRequest = request
+      bus.emit('editor-focus', request)
+    },
+
+    CANCEL_PENDING_EDITOR_FOCUS(): void {
+      this.focusEpoch++
+      this.pendingFocusRequest = null
+    },
+
+    CONSUME_PENDING_EDITOR_FOCUS(paneId: string, documentId: string, epoch: number): void {
+      if (
+        this.pendingFocusRequest?.paneId === paneId &&
+        this.pendingFocusRequest.documentId === documentId &&
+        this.pendingFocusRequest.epoch === epoch
+      ) {
+        this.pendingFocusRequest = null
+      }
     },
 
     async copyGithubSlug(key: string): Promise<boolean> {
@@ -455,27 +724,36 @@ export const useEditorStore = defineStore('editor', {
         })
       }
 
-      if (currentFile && pathname === currentFile.pathname) {
-        this.activeSelection = null
-        this.currentFile = tab
+      const ownerPane = findPaneForTab(this.paneLayout.root, tab.id)
+      const isVisibleInPane = !!ownerPane && ownerPane.activeTabId === tab.id
+      if (isVisibleInPane && ownerPane) {
+        if (currentFile && tab.id === currentFile.id) {
+          this.activeSelection = null
+          this.currentFile = tab
+        }
         const { id, cursor, history, scrollTop, muyaIndexCursor } = tab // Should not use blocks history as this is loaded from disk
-        if (isDrawingPath(pathname || currentFile.filename)) this.UPDATE_TOC([])
-        else preserveDrawingFocus(() => bus.emit('file-changed', {
-          id,
-          markdown: tab.markdown,
-          pathname: tab.pathname,
-          readOnly: tab.readOnly,
-          muyaIndexCursor,
-          cursor,
-          renderCursor: true,
-          history,
-          scrollTop,
-          // External disk reload: the engine handler records the new content as a
-          // single invertible undo boundary (replaceContent) instead of clearing
-          // history (setContent), so the first undo restores the pre-reload doc.
-          isReload: true,
-          preserveFocus: !!drawingDialog.value
-        }))
+        if (isDrawingPath(pathname || tab.filename)) {
+          if (this.currentFile?.id === id) this.UPDATE_TOC([], id)
+        } else {
+          const isInactivePane = ownerPane.id !== this.paneLayout.activePaneId
+          preserveDrawingFocus(() => bus.emit('file-changed', {
+            paneId: ownerPane.id,
+            id,
+            markdown: tab.markdown,
+            pathname: tab.pathname,
+            readOnly: tab.readOnly,
+            muyaIndexCursor,
+            cursor,
+            renderCursor: !isInactivePane,
+            history,
+            scrollTop,
+            // External disk reload: the engine handler records the new content as a
+            // single invertible undo boundary (replaceContent) instead of clearing
+            // history (setContent), so the first undo restores the pre-reload doc.
+            isReload: true,
+            preserveFocus: !!drawingDialog.value || isInactivePane
+          }))
+        }
       } else {
         // Non-active tab changed on disk: invalidate cached document state without rebuilding on the active frame.
         bus.emit('background-file-reloaded', tab.id)
@@ -579,11 +857,14 @@ export const useEditorStore = defineStore('editor', {
       }
     },
 
-    SEARCH(value: IFileState['searchMatches']): void {
-      if (!this.currentFile) return
-      this.currentFile.searchMatches = {
+    SEARCH(value: IFileState['searchMatches'], documentId?: string): void {
+      const target = documentId
+        ? this.tabs.find((tab) => tab.id === documentId) ?? null
+        : this.currentFile
+      if (!target) return
+      target.searchMatches = {
         ...deepClone(value),
-        selectedText: this.currentFile.searchMatches.selectedText ?? ''
+        selectedText: target.searchMatches.selectedText ?? ''
       }
     },
 
@@ -615,13 +896,12 @@ export const useEditorStore = defineStore('editor', {
       }
     },
 
-    // Flush any edit still queued in the engine's rAF batch into the active
-    // tab's `currentFile` before its markdown is read to persist — otherwise an
-    // edit made in the same frame as the read is silently dropped from the
-    // written file (#3803), the way tab switching already guards (#2938). Safe
-    // no-op when nothing is pending.
-    flushActiveEditor(): void {
-      bus.emit('flush-active-editor')
+    // Flush any edit still queued in the engine's rAF batch into its owning
+    // tab before its markdown is read to persist — otherwise an edit made in
+    // the same frame as the read is silently dropped (#3803, #2938). When no
+    // target is passed, every mounted pane flushes its active document.
+    flushActiveEditor(target?: { paneId?: string; documentId?: string }): void {
+      bus.emit('flush-active-editor', target)
     },
 
     UPDATE_DRAWING(id: string, content: string): void {
@@ -794,23 +1074,149 @@ export const useEditorStore = defineStore('editor', {
       scheduleWindowCheckpoint()
     },
 
-    SELECT_TAB_AFTER_PAINT(id: string, prepare?: PrepareTabActivation): void {
-      if (id === this.currentFile?.id) {
-        this.pendingTabSelection = null
+    FOCUS_PANE(paneId: string): void {
+      const leaf = findPaneLeaf(this.paneLayout.root, paneId)
+      if (!leaf) return
+      const alreadyActive = this.paneLayout.activePaneId === paneId
+      const nextFile = leaf.activeTabId
+        ? this.tabs.find((tab) => tab.id === leaf.activeTabId) ?? null
+        : null
+      if (alreadyActive && this.currentFile?.id === nextFile?.id) return
+
+      this.paneLayout = {
+        ...this.paneLayout,
+        activePaneId: paneId
+      }
+      const pendingId = this.pendingTabSelections[paneId]
+      this.pendingTabSelection = pendingId ? { id: pendingId } : null
+
+      if (this.currentFile?.id !== nextFile?.id) {
+        this.currentFile = nextFile
+        window.DIRNAME = nextFile?.pathname ? window.path.dirname(nextFile.pathname) : ''
+        this.activeSelection = null
+        this.selectionWordCount = null
+        this.restoreTocForDocument(nextFile?.id)
+        queueMicrotask(() => this.UPDATE_LINE_ENDING_MENU())
+      }
+
+      // Focusing an already-visible pane must never broadcast `file-changed` or steal DOM caret.
+      bus.emit('active-pane-changed', { paneId, documentId: nextFile?.id ?? null })
+      scheduleWindowCheckpoint()
+    },
+
+    RESTORE_PANE_LAYOUT(
+      files: IFileState[],
+      persistedLayout: EditorPaneLayoutState | undefined,
+      preferredActiveId: string | null
+    ): void {
+      tocByDocument.clear()
+      pendingTabTokens.clear()
+      this.$patch((state) => {
+        state.tabs = files
+        state.currentFile = null
+        state.pendingTabSelection = null
+        state.pendingTabSelections = {}
+        state.pendingFocusRequest = null
+        state.tabIdToIndex = {}
+        state.listToc = []
+        state.toc = []
+        state.activeHeadingSlug = null
+        state.bufferedOutline = undefined
+        state.activeSelection = null
+        state.selectionWordCount = null
+      })
+      this.updateTabIdToIndex()
+      const reconciled = reconcileEditorPaneLayout(
+        persistedLayout,
+        files.map((file) => file.id),
+        preferredActiveId
+      )
+      this.paneLayout = reconciled
+      this.syncTabsOrderFromLayout()
+      if (this.paneCount > 1) {
+        this.pinVisiblePreviewTabs()
+      }
+      this.syncCurrentFileFromActivePane()
+      for (const leaf of collectPaneLeaves(this.paneLayout.root)) {
+        if (!leaf.activeTabId) continue
+        const file = this.tabs.find((tab) => tab.id === leaf.activeTabId)
+        if (!file) continue
+        const isInactive = leaf.id !== this.paneLayout.activePaneId
+        this.emitFileChangedForPane(leaf.id, file, {
+          renderCursor: !isInactive,
+          preserveFocus: isInactive
+        })
+      }
+      queueMicrotask(() => this.UPDATE_LINE_ENDING_MENU())
+    },
+
+    ADD_BACKGROUND_TAB(file: IFileState, paneId?: string): void {
+      if (!this.tabs.some((tab) => tab.id === file.id)) {
+        this.tabs.push(file)
+        this.updateTabIdToIndex()
+      }
+      const targetPaneId = paneId ?? this.paneLayout.activePaneId
+      this.paneLayout = addTabToPane(this.paneLayout, targetPaneId, file.id, false)
+      scheduleWindowCheckpoint()
+    },
+
+    SELECT_TAB_AFTER_PAINT(id: string, prepare?: PrepareTabActivation, paneId?: string): void {
+      const ownerPane = (paneId ? findPaneLeaf(this.paneLayout.root, paneId) : null) ??
+        findPaneForTab(this.paneLayout.root, id) ??
+        this.activePane
+      const targetPaneId = ownerPane.id
+      if (id === ownerPane.activeTabId) {
+        this.clearPendingTabSelection(targetPaneId)
+        if (targetPaneId !== this.paneLayout.activePaneId) {
+          this.FOCUS_PANE(targetPaneId)
+        }
         return
       }
 
+      const token = nextPendingTabToken++
+      pendingTabTokens.set(targetPaneId, token)
+      this.pendingTabSelections[targetPaneId] = id
+      if (targetPaneId !== this.paneLayout.activePaneId) {
+        this.paneLayout = { ...this.paneLayout, activePaneId: targetPaneId }
+      }
       this.pendingTabSelection = { id }
-      const selection = this.pendingTabSelection
-      const isPending = () => this.pendingTabSelection === selection
+      const isPending = () =>
+        pendingTabTokens.get(targetPaneId) === token &&
+        this.pendingTabSelections[targetPaneId] === id &&
+        !!findPaneLeaf(this.paneLayout.root, targetPaneId)
       const activate = () => {
         if (!isPending()) return
+        pendingTabTokens.delete(targetPaneId)
+        delete this.pendingTabSelections[targetPaneId]
         const file = this.tabs.find((tab) => tab.id === id)
-        if (file) {
-          this.UPDATE_CURRENT_FILE(file)
-        } else {
-          this.pendingTabSelection = null
+        if (!file) {
+          if (this.paneLayout.activePaneId === targetPaneId) this.pendingTabSelection = null
+          return
         }
+        if (this.paneLayout.activePaneId !== targetPaneId) {
+          // Focus moved to another pane while this tab prepared; finish switching only the target pane silently.
+          const targetLeaf = findPaneLeaf(this.paneLayout.root, targetPaneId)
+          if (!targetLeaf || !targetLeaf.tabIds.includes(file.id) || targetLeaf.activeTabId === file.id) return
+          const outgoingFile = targetLeaf.activeTabId
+            ? this.tabs.find((tab) => tab.id === targetLeaf.activeTabId) ?? null
+            : null
+          if (outgoingFile) {
+            this.flushActiveEditor({ paneId: targetPaneId, documentId: outgoingFile.id })
+            getSessionActions()?.captureView(outgoingFile.id)
+          }
+          const nextLayout = clonePaneLayout(this.paneLayout)
+          const draftLeaf = findPaneLeaf(nextLayout.root, targetPaneId)
+          if (!draftLeaf) return
+          draftLeaf.activeTabId = file.id
+          this.paneLayout = nextLayout
+          this.emitFileChangedForPane(targetPaneId, file, {
+            renderCursor: false,
+            preserveFocus: true
+          })
+          scheduleWindowCheckpoint()
+          return
+        }
+        this.UPDATE_CURRENT_FILE(file, { paneId: targetPaneId })
       }
       // The first frame's callbacks run before paint. Keep the editor on the
       // outgoing tab through that frame so it can still flush to its owner.
@@ -834,85 +1240,313 @@ export const useEditorStore = defineStore('editor', {
       })
     },
 
-    SELECT_TAB_BY_SHORTCUT(file: IFileState): void {
+    SELECT_TAB_BY_SHORTCUT(file: IFileState, paneId?: string): void {
+      const targetPaneId = paneId ?? findPaneForTab(this.paneLayout.root, file.id)?.id ?? this.paneLayout.activePaneId
+      const splitTabActivation = getSplitTabActivation(targetPaneId)
       const prepare = usesMarkdownViewport(file) ||
         usePreferencesStore().editorLayout === 'split' && file.markdown.length >= LARGE_TAB_MARKDOWN_CHARS
       if (splitTabActivation && prepare && !file.readOnly &&
         !isDrawingPath(file.pathname || file.filename) && !splitTabActivation.canActivateImmediately(file)) {
-        this.SELECT_TAB_AFTER_PAINT(file.id, splitTabActivation.prepareTabActivation)
+        this.SELECT_TAB_AFTER_PAINT(file.id, splitTabActivation.prepareTabActivation, targetPaneId)
       } else {
-        this.UPDATE_CURRENT_FILE(file)
+        this.UPDATE_CURRENT_FILE(file, { paneId: targetPaneId })
       }
     },
 
-    UPDATE_CURRENT_FILE(currentFile: IFileState): void {
-      this.pendingTabSelection = null
-      const oldCurrentFile = this.currentFile
-      let didUpdateCurrentFile = false
-      if (oldCurrentFile == null || oldCurrentFile.id !== currentFile.id) {
-        const { id, markdown, cursor, history, pathname, scrollTop, blocks, muyaIndexCursor, readOnly } =
-          currentFile
+    UPDATE_CURRENT_FILE(currentFile: IFileState, options?: { paneId?: string; splitSide?: PaneSplitSide }): void {
+      const existingOwner = findPaneForTab(this.paneLayout.root, currentFile.id)
+      const isNewTab = !this.tabs.some((file) => file.id === currentFile.id)
+
+      // Focusing a tab that is already the active visible tab of some pane must NOT reload its editor.
+      if (!isNewTab && existingOwner && existingOwner.activeTabId === currentFile.id && !options?.splitSide) {
+        this.clearPendingTabSelection(existingOwner.id)
+        if (existingOwner.id !== this.paneLayout.activePaneId || this.currentFile?.id !== currentFile.id) {
+          this.FOCUS_PANE(existingOwner.id)
+        } else {
+          this.UPDATE_LINE_ENDING_MENU()
+        }
+        return
+      }
+
+      if (isNewTab) {
+        this.tabs.push(currentFile)
+        this.updateTabIdToIndex()
+      }
+
+      // New file opened directly into a freshly created split pane.
+      if (options?.splitSide) {
+        const targetPaneId = options.paneId ?? this.paneLayout.activePaneId
+        this.flushActiveEditor()
+        this.pinVisiblePreviewTabs(currentFile.id)
+        const nextLayout = splitPaneWithNewTab(this.paneLayout, targetPaneId, options.splitSide, currentFile.id)
+        if (nextLayout) {
+          this.paneLayout = nextLayout
+          this.syncTabsOrderFromLayout()
+          this.pendingTabSelection = null
+          this.syncCurrentFileFromActivePane()
+          this.activeSelection = null
+          this.selectionWordCount = null
+          this.restoreTocForDocument(currentFile.id)
+          this.emitFileChangedForPane(nextLayout.activePaneId, currentFile)
+          bus.emit('active-pane-changed', { paneId: nextLayout.activePaneId, documentId: currentFile.id })
+          this.REQUEST_PANE_EDITOR_FOCUS(nextLayout.activePaneId, currentFile.id)
+          queueMicrotask(() => this.UPDATE_LINE_ENDING_MENU())
+          scheduleWindowCheckpoint()
+          return
+        }
+      }
+
+      const targetPaneId = existingOwner?.id ?? options?.paneId ?? this.paneLayout.activePaneId
+      const targetLeaf = findPaneLeaf(this.paneLayout.root, targetPaneId) ?? this.activePane
+      const oldPaneFile = targetLeaf.activeTabId
+        ? this.tabs.find((tab) => tab.id === targetLeaf.activeTabId) ?? null
+        : null
+
+      this.clearPendingTabSelection(targetLeaf.id)
+
+      const didChangePaneFile = oldPaneFile == null || oldPaneFile.id !== currentFile.id
+      if (didChangePaneFile) {
+        const { id, markdown, pathname } = currentFile
         const nextIsDrawing = isDrawingPath(pathname || currentFile.filename)
-        const prevIsDrawing = !!oldCurrentFile && isDrawingPath(oldCurrentFile.pathname || oldCurrentFile.filename)
+        const prevIsDrawing = !!oldPaneFile && isDrawingPath(oldPaneFile.pathname || oldPaneFile.filename)
         const sourceCodeActive = usesSourceView(currentFile, usePreferencesStore().isSourceMode)
         startTabSwitchTrace({
           toId: id,
-          fromId: oldCurrentFile?.id ?? null,
+          fromId: oldPaneFile?.id ?? null,
           chars: typeof markdown === 'string' ? markdown.length : 0,
           mode: nextIsDrawing ? 'drawing' : sourceCodeActive ? 'source' : 'wysiwyg',
           crossedDrawing: nextIsDrawing !== prevIsDrawing
         })
-        // Must run while `currentFile` still points at the outgoing tab, so its
-        // flushed edit is attributed to that tab and not lost on switch (#2938).
-        if (oldCurrentFile) {
-          this.flushActiveEditor()
+        // Flush the outgoing tab of this pane while it is still bound to its editor.
+        if (oldPaneFile) {
+          this.flushActiveEditor({ paneId: targetLeaf.id, documentId: oldPaneFile.id })
           const timer = getActivationTimer()
           const start = timer ? performance.now() : 0
-          getSessionActions()?.captureView()
+          getSessionActions()?.captureView(oldPaneFile.id)
           timer?.('viewCapture', start)
         }
         markTabSwitchFlush()
-        window.DIRNAME = pathname ? window.path.dirname(pathname) : ''
-        this.currentFile = currentFile
+      }
+
+      this.paneLayout = addTabToPane(this.paneLayout, targetLeaf.id, currentFile.id, true)
+      if (this.paneCount > 1) {
+        this.pinVisiblePreviewTabs()
+      }
+
+      const previousGlobalId = this.currentFile?.id ?? null
+      this.syncCurrentFileFromActivePane()
+      if (previousGlobalId !== currentFile.id) {
         this.activeSelection = null
         this.selectionWordCount = null
-        didUpdateCurrentFile = true
-        // Slugs belong to the old document; the next selection-change re-seeds.
-        this.activeHeadingSlug = null
+        this.restoreTocForDocument(currentFile.id)
+        bus.emit('active-pane-changed', { paneId: this.paneLayout.activePaneId, documentId: currentFile.id })
+      }
 
-        if (!this.tabs.some((file) => file.id === currentFile.id)) {
-          this.tabs.push(currentFile)
-          this.updateTabIdToIndex()
-        }
-
-        if (nextIsDrawing || usesMarkdownViewport(currentFile)) {
-          applyReadOnly(currentFile.readOnly)
-          this.UPDATE_TOC([])
-        } else {
-          // Pass `readOnly` with `file-changed` so the editor applies it to the incoming
-          // document rather than repainting the outgoing tree right before replacement.
-          bus.emit('file-changed', {
-            id,
-            markdown,
-            pathname,
-            readOnly,
-            cursor,
-            muyaIndexCursor,
-            renderCursor: true,
-            history,
-            scrollTop,
-            blocks
-          })
-        }
+      if (didChangePaneFile) {
+        this.emitFileChangedForPane(this.paneLayout.activePaneId, currentFile)
         finishTabSwitchSync()
       }
 
-      if (didUpdateCurrentFile) {
+      if (didChangePaneFile || previousGlobalId !== currentFile.id) {
         queueMicrotask(() => this.UPDATE_LINE_ENDING_MENU())
         scheduleWindowCheckpoint()
       } else {
         this.UPDATE_LINE_ENDING_MENU()
       }
+    },
+
+    SPLIT_PANE_WITH_TAB({
+      tabId,
+      targetPaneId,
+      side
+    }: {
+      tabId: string
+      targetPaneId?: string
+      side: PaneSplitSide
+    }): void {
+      const sourcePane = findPaneForTab(this.paneLayout.root, tabId)
+      if (!sourcePane) return
+      const resolvedTarget = targetPaneId ?? sourcePane.id
+      const previousSourceActiveId = sourcePane.activeTabId
+      this.flushActiveEditor()
+      if (previousSourceActiveId) getSessionActions()?.captureView(previousSourceActiveId)
+      if (tabId !== previousSourceActiveId) getSessionActions()?.captureView(tabId)
+      this.pinVisiblePreviewTabs(tabId)
+
+      const nextLayout = splitPaneWithTab(this.paneLayout, sourcePane.id, tabId, resolvedTarget, side)
+      if (!nextLayout) return
+
+      this.clearPendingTabSelection(sourcePane.id)
+      this.paneLayout = nextLayout
+      this.syncTabsOrderFromLayout()
+      this.pinVisiblePreviewTabs()
+      this.syncCurrentFileFromActivePane()
+      this.activeSelection = null
+      this.selectionWordCount = null
+      this.restoreTocForDocument(this.currentFile?.id)
+
+      // Refresh surviving source pane if moving its active tab exposed a neighbor tab.
+      const survivingSource = findPaneLeaf(this.paneLayout.root, sourcePane.id)
+      if (survivingSource?.activeTabId && survivingSource.activeTabId !== previousSourceActiveId) {
+        const nextSourceFile = this.tabs.find((tab) => tab.id === survivingSource.activeTabId)
+        if (nextSourceFile) {
+          this.emitFileChangedForPane(survivingSource.id, nextSourceFile, {
+            renderCursor: false,
+            preserveFocus: true
+          })
+        }
+      }
+
+      bus.emit('active-pane-changed', {
+        paneId: this.paneLayout.activePaneId,
+        documentId: this.currentFile?.id ?? null
+      })
+      this.REQUEST_PANE_EDITOR_FOCUS(this.paneLayout.activePaneId, this.currentFile?.id)
+      queueMicrotask(() => this.UPDATE_LINE_ENDING_MENU())
+      scheduleWindowCheckpoint()
+    },
+
+    SPLIT_PANE_NEW_TAB({ targetPaneId, side }: { targetPaneId?: string; side: PaneSplitSide }): void {
+      const session = getSessionActions()
+      if (!session) return
+      const resolvedTarget = targetPaneId ?? this.paneLayout.activePaneId
+      this.pinVisiblePreviewTabs()
+      void session.create('', true, '', { targetPaneId: resolvedTarget, splitSide: side }).catch(console.error)
+    },
+
+    MOVE_TAB_TO_PANE({
+      tabId,
+      targetPaneId,
+      insertIndex
+    }: {
+      tabId: string
+      targetPaneId: string
+      insertIndex?: number
+    }): void {
+      const sourcePane = findPaneForTab(this.paneLayout.root, tabId)
+      const targetPane = findPaneLeaf(this.paneLayout.root, targetPaneId)
+      if (!sourcePane || !targetPane) return
+
+      if (sourcePane.id === targetPane.id) {
+        this.paneLayout = moveTabToPane(this.paneLayout, tabId, targetPaneId, insertIndex)
+        this.syncTabsOrderFromLayout()
+        scheduleWindowCheckpoint()
+        return
+      }
+
+      const previousSourceActiveId = sourcePane.activeTabId
+      const previousTargetActiveId = targetPane.activeTabId
+      this.flushActiveEditor()
+      if (previousSourceActiveId) getSessionActions()?.captureView(previousSourceActiveId)
+      if (previousTargetActiveId) getSessionActions()?.captureView(previousTargetActiveId)
+      this.pinVisiblePreviewTabs(tabId)
+
+      this.paneLayout = moveTabToPane(this.paneLayout, tabId, targetPaneId, insertIndex)
+      this.clearPendingTabSelection(sourcePane.id)
+      this.clearPendingTabSelection(targetPaneId)
+      this.syncTabsOrderFromLayout()
+      this.pinVisiblePreviewTabs()
+      this.syncCurrentFileFromActivePane()
+      this.activeSelection = null
+      this.selectionWordCount = null
+      this.restoreTocForDocument(this.currentFile?.id)
+
+      const movedFile = this.tabs.find((tab) => tab.id === tabId)
+      if (movedFile) {
+        this.emitFileChangedForPane(targetPaneId, movedFile)
+      }
+      const survivingSource = findPaneLeaf(this.paneLayout.root, sourcePane.id)
+      if (survivingSource?.activeTabId && survivingSource.activeTabId !== previousSourceActiveId) {
+        const nextSourceFile = this.tabs.find((tab) => tab.id === survivingSource.activeTabId)
+        if (nextSourceFile) {
+          this.emitFileChangedForPane(survivingSource.id, nextSourceFile, {
+            renderCursor: false,
+            preserveFocus: true
+          })
+        }
+      }
+
+      bus.emit('active-pane-changed', {
+        paneId: this.paneLayout.activePaneId,
+        documentId: this.currentFile?.id ?? null
+      })
+      this.REQUEST_PANE_EDITOR_FOCUS(this.paneLayout.activePaneId, this.currentFile?.id)
+      queueMicrotask(() => this.UPDATE_LINE_ENDING_MENU())
+      scheduleWindowCheckpoint()
+    },
+
+    MOVE_TAB_TO_OTHER_PANE(tabId?: string): void {
+      const targetTabId = tabId ?? this.currentFile?.id
+      if (!targetTabId) return
+      const owner = findPaneForTab(this.paneLayout.root, targetTabId)
+      if (!owner) return
+      const leaves = collectPaneLeaves(this.paneLayout.root)
+      if (leaves.length <= 1) {
+        if (owner.tabIds.length > 1) {
+          this.SPLIT_PANE_WITH_TAB({ tabId: targetTabId, targetPaneId: owner.id, side: 'right' })
+        }
+        return
+      }
+      const otherId = findAdjacentPane(this.paneLayout.root, owner.id, 'next')
+      if (!otherId || otherId === owner.id) return
+      this.MOVE_TAB_TO_PANE({ tabId: targetTabId, targetPaneId: otherId })
+    },
+
+    CLOSE_PANE(paneId?: string): void {
+      const targetId = paneId ?? this.paneLayout.activePaneId
+      const leaf = findPaneLeaf(this.paneLayout.root, targetId)
+      const session = getSessionActions()
+      if (!leaf || !session || leaf.tabIds.length === 0) return
+      void session.close([...leaf.tabIds]).catch(console.error)
+    },
+
+    MERGE_ALL_PANES(): void {
+      if (this.paneCount <= 1) return
+      this.flushActiveEditor()
+      for (const leaf of this.paneLeaves) {
+        if (leaf.activeTabId) getSessionActions()?.captureView(leaf.activeTabId)
+      }
+      this.paneLayout = mergeAllPanes(this.paneLayout)
+      this.syncTabsOrderFromLayout()
+      this.clearPendingTabSelection()
+      this.syncCurrentFileFromActivePane()
+      bus.emit('active-pane-changed', {
+        paneId: this.paneLayout.activePaneId,
+        documentId: this.currentFile?.id ?? null
+      })
+      scheduleWindowCheckpoint()
+    },
+
+    RESIZE_SPLIT(
+      splitId: string,
+      dividerIndex: number,
+      nextLeadingRatio: number,
+      minLeadingRatio?: number,
+      minTrailingRatio?: number,
+      baseSizes?: number[]
+    ): void {
+      this.paneLayout = resizeSplitBoundary(
+        this.paneLayout,
+        splitId,
+        dividerIndex,
+        nextLeadingRatio,
+        minLeadingRatio,
+        minTrailingRatio,
+        baseSizes
+      )
+      scheduleWindowCheckpoint()
+    },
+
+    EQUALIZE_SPLIT(splitId: string): void {
+      this.paneLayout = equalizeSplit(this.paneLayout, splitId)
+      scheduleWindowCheckpoint()
+    },
+
+    FOCUS_ADJACENT_PANE(direction: PaneFocusDirection): void {
+      const nextPaneId = findAdjacentPane(this.paneLayout.root, this.paneLayout.activePaneId, direction)
+      if (!nextPaneId) return
+      this.FOCUS_PANE(nextPaneId)
+      this.REQUEST_PANE_EDITOR_FOCUS(nextPaneId, this.currentFile?.id)
     },
 
     REGISTER_EDITOR_COMMANDS(): void {
@@ -996,12 +1630,23 @@ export const useEditorStore = defineStore('editor', {
 
     FORCE_CLOSE_TAB(file: IFileState): void {
       forgetTabSwitchVisit(file.id)
+      forgetDocumentEditorCaches(file.id)
+      tocByDocument.delete(file.id)
       releaseDocumentVideos(file.id)
       window.electron.ipcRenderer.send('mt::forget-document', file.id)
+
       const { tabs, currentFile } = this
-      if (file.id === this.pendingTabSelection?.id || file.id === currentFile?.id) {
+      const ownerPaneBefore = findPaneForTab(this.paneLayout.root, file.id)
+      const previousPaneActiveId = ownerPaneBefore?.activeTabId ?? null
+      const wasActiveGlobal = !!currentFile && file.id === currentFile.id
+
+      if (ownerPaneBefore && this.pendingTabSelections[ownerPaneBefore.id] === file.id) {
+        this.clearPendingTabSelection(ownerPaneBefore.id)
+      }
+      if (file.id === this.pendingTabSelection?.id || wasActiveGlobal) {
         this.pendingTabSelection = null
       }
+
       const index = tabs.findIndex((t) => t.id === file.id)
       if (index > -1) {
         tabs.splice(index, 1)
@@ -1014,43 +1659,46 @@ export const useEditorStore = defineStore('editor', {
         autoSaveTimers.delete(file.id)
       }
 
+      this.paneLayout = removeTabFromLayout(this.paneLayout, file.id)
+      this.syncTabsOrderFromLayout()
       this.updateTabIdToIndex() // Update before sending it out to prevent stale mappings.
 
-      if (currentFile && file.id === currentFile.id) {
-        const fileState: IFileState | null =
-          this.tabs[index] ?? this.tabs[index - 1] ?? this.tabs[0] ?? null
-        this.currentFile = fileState
+      const survivingOwner = ownerPaneBefore ? findPaneLeaf(this.paneLayout.root, ownerPaneBefore.id) : null
+      if (ownerPaneBefore && !survivingOwner) {
+        this.clearPendingTabSelection(ownerPaneBefore.id)
+      }
+      if (survivingOwner && previousPaneActiveId === file.id && survivingOwner.activeTabId) {
+        const nextPaneFile = this.tabs.find((tab) => tab.id === survivingOwner.activeTabId)
+        if (nextPaneFile) {
+          const isInactivePane = survivingOwner.id !== this.paneLayout.activePaneId
+          this.emitFileChangedForPane(survivingOwner.id, nextPaneFile, {
+            renderCursor: !isInactivePane,
+            preserveFocus: isInactivePane
+          })
+        }
+      }
+
+      const previousCurrentId = this.currentFile?.id ?? null
+      this.syncCurrentFileFromActivePane()
+      if (wasActiveGlobal || previousCurrentId !== (this.currentFile?.id ?? null)) {
         this.activeSelection = null
         this.selectionWordCount = null
-        if (fileState && typeof fileState.markdown === 'string') {
-          const { id, markdown, cursor, history, pathname, scrollTop, blocks, muyaIndexCursor, readOnly } =
-            fileState
-          window.DIRNAME = pathname ? window.path.dirname(pathname) : ''
-          if (isDrawingPath(pathname || fileState.filename) || usesMarkdownViewport(fileState)) {
-            applyReadOnly(fileState.readOnly)
-            this.UPDATE_TOC([])
-          } else {
-            bus.emit('file-changed', {
-              id,
-              markdown,
-              pathname,
-              readOnly,
-              cursor,
-              muyaIndexCursor,
-              renderCursor: true,
-              history,
-              scrollTop,
-              blocks
-            })
-          }
-        } else {
-          window.DIRNAME = ''
+        this.restoreTocForDocument(this.currentFile?.id)
+        bus.emit('active-pane-changed', {
+          paneId: this.paneLayout.activePaneId,
+          documentId: this.currentFile?.id ?? null
+        })
+        if (ownerPaneBefore && !survivingOwner && this.currentFile) {
+          this.REQUEST_PANE_EDITOR_FOCUS(this.paneLayout.activePaneId, this.currentFile.id)
         }
       }
 
       if (this.tabs.length === 0) {
         this.listToc = []
         this.toc = []
+        this.activeHeadingSlug = null
+        this.bufferedOutline = undefined
+        tocByDocument.clear()
       }
 
       const { pathname } = file
@@ -1060,16 +1708,25 @@ export const useEditorStore = defineStore('editor', {
       scheduleWindowCheckpoint()
     },
 
-
-
-    CLOSE_OTHER_TABS(file: IFileState): void {
+    CLOSE_OTHER_TABS(file: IFileState, paneId?: string): void {
       const session = getSessionActions()
-      if (session) void session.close(this.tabs.filter(tab => tab.id !== file.id).map(tab => tab.id)).catch(console.error)
+      if (!session) return
+      const scopeTabs = paneId ? this.getPaneTabs(paneId) : this.tabs
+      void session.close(scopeTabs.filter(tab => tab.id !== file.id).map(tab => tab.id)).catch(console.error)
     },
 
-    CLOSE_SAVED_TABS(): void {
+    CLOSE_SAVED_TABS(paneId?: string): void {
       const session = getSessionActions()
-      if (session) void session.close(this.tabs.filter(tab => tab.isSaved).map(tab => tab.id)).catch(console.error)
+      if (!session) return
+      const scopeTabs = paneId ? this.getPaneTabs(paneId) : this.tabs
+      void session.close(scopeTabs.filter(tab => tab.isSaved).map(tab => tab.id)).catch(console.error)
+    },
+
+    CLOSE_ALL_TABS_IN_PANE(paneId: string): void {
+      const session = getSessionActions()
+      if (!session) return
+      const scopeTabs = this.getPaneTabs(paneId)
+      void session.close(scopeTabs.map(tab => tab.id)).catch(console.error)
     },
 
     CLOSE_ALL_TABS(): void {
@@ -1082,8 +1739,21 @@ export const useEditorStore = defineStore('editor', {
       if (session) void session.close(tabIdList).catch(console.error)
     },
 
-    EXCHANGE_TABS_BY_ID(tabIDs: { fromId: string; toId: string | null }): void {
-      const { fromId, toId } = tabIDs
+    EXCHANGE_TABS_BY_ID(tabIDs: { fromId: string; toId: string | null; targetPaneId?: string }): void {
+      const { fromId, toId, targetPaneId } = tabIDs
+      if (targetPaneId) {
+        const targetLeaf = findPaneLeaf(this.paneLayout.root, targetPaneId)
+        if (targetLeaf) {
+          const insertIndex = toId ? targetLeaf.tabIds.indexOf(toId) : targetLeaf.tabIds.length
+          this.MOVE_TAB_TO_PANE({
+            tabId: fromId,
+            targetPaneId: targetLeaf.id,
+            insertIndex: insertIndex >= 0 ? insertIndex : targetLeaf.tabIds.length
+          })
+        }
+        return
+      }
+
       const { tabs } = this
       const moveItem = <T>(arr: T[], from: number, to: number): boolean => {
         if (from === to) return true
@@ -1107,6 +1777,19 @@ export const useEditorStore = defineStore('editor', {
         moveItem(tabs, fromIndex, realToIndex)
       }
       this.updateTabIdToIndex()
+
+      // Sidebar vertical reorder only syncs intra-pane tab order; never move tabs across panes or change focus.
+      const fromOwner = findPaneForTab(this.paneLayout.root, fromId)
+      const toOwner = toId ? findPaneForTab(this.paneLayout.root, toId) : null
+      if (fromOwner && ((toOwner && toOwner.id === fromOwner.id) || (!toId && this.paneCount === 1))) {
+        const insertIndex = toId ? fromOwner.tabIds.indexOf(toId) : fromOwner.tabIds.length
+        this.paneLayout = moveTabToPane(
+          this.paneLayout,
+          fromId,
+          fromOwner.id,
+          insertIndex >= 0 ? insertIndex : fromOwner.tabIds.length
+        )
+      }
       scheduleWindowCheckpoint()
     },
 
@@ -1116,13 +1799,15 @@ export const useEditorStore = defineStore('editor', {
     },
 
     // Direction is a boolean where false is left and true right.
-    CYCLE_TABS(direction: boolean): void {
-      const { tabs, selectedTabId } = this
-      if (tabs.length <= 1) {
+    CYCLE_TABS(direction: boolean, paneId?: string): void {
+      const targetPaneId = paneId ?? this.paneLayout.activePaneId
+      const scopeTabs = this.paneCount > 1 ? this.getPaneTabs(targetPaneId) : this.tabs
+      const currentTabId = this.paneCount > 1 ? this.getPaneSelectedTabId(targetPaneId) : this.selectedTabId
+      if (scopeTabs.length <= 1) {
         return
       }
 
-      const currentIndex = tabs.findIndex((t) => t.id === selectedTabId)
+      const currentIndex = scopeTabs.findIndex((t) => t.id === currentTabId)
       if (currentIndex === -1) {
         console.error('CYCLE_TABS: Cannot find current tab index.')
         return
@@ -1130,18 +1815,18 @@ export const useEditorStore = defineStore('editor', {
 
       let nextTabIndex: number
       if (!direction) {
-        nextTabIndex = currentIndex === 0 ? tabs.length - 1 : currentIndex - 1
+        nextTabIndex = currentIndex === 0 ? scopeTabs.length - 1 : currentIndex - 1
       } else {
-        nextTabIndex = (currentIndex + 1) % tabs.length
+        nextTabIndex = (currentIndex + 1) % scopeTabs.length
       }
 
-      const nextTab = tabs[nextTabIndex]
+      const nextTab = scopeTabs[nextTabIndex]
       if (!nextTab || !nextTab.id) {
         console.error(`CYCLE_TABS: Cannot find next tab (index="${nextTabIndex}").`)
         return
       }
 
-      this.SELECT_TAB_BY_SHORTCUT(nextTab)
+      this.SELECT_TAB_BY_SHORTCUT(nextTab, targetPaneId)
     },
 
     SET_OPEN_INTENT(pathname: string, focus: boolean, preview = false): void {
@@ -1256,30 +1941,46 @@ export const useEditorStore = defineStore('editor', {
       this.PROMOTE_SIDEBAR_OPEN(pathname)
     },
 
-    SWITCH_TAB_BY_INDEX(nextTabIndex: number): void {
-      const { tabs, currentFile } = this
-      if (nextTabIndex < 0 || nextTabIndex >= tabs.length) {
+    SWITCH_TAB_BY_INDEX(nextTabIndex: number, paneId?: string): void {
+      const targetPaneId = paneId ?? this.paneLayout.activePaneId
+      const scopeTabs = this.paneCount > 1 ? this.getPaneTabs(targetPaneId) : this.tabs
+      const activeId = this.paneCount > 1 ? this.getPaneActiveFile(targetPaneId)?.id : this.currentFile?.id
+      if (nextTabIndex < 0 || nextTabIndex >= scopeTabs.length) {
         console.warn('Invalid tab index:', nextTabIndex)
         return
       }
 
-      const currentIndex = tabs.findIndex((t) => t.id === currentFile?.id)
+      const currentIndex = scopeTabs.findIndex((t) => t.id === activeId)
       if (currentIndex === -1) {
         console.error('Cannot find current tab index.')
         return
       }
 
-      const nextTab = tabs[nextTabIndex]
+      const nextTab = scopeTabs[nextTabIndex]
       if (!nextTab || !nextTab.id) {
         console.error(`Cannot find tab by index="${nextTabIndex}".`)
         return
       }
-      this.SELECT_TAB_BY_SHORTCUT(nextTab)
+      this.SELECT_TAB_BY_SHORTCUT(nextTab, targetPaneId)
     },
 
-    NEW_UNTITLED_TAB({ markdown = '', selected = true }: { markdown?: string; selected?: boolean }): void {
+    NEW_UNTITLED_TAB({
+      markdown = '',
+      selected = true,
+      paneId,
+      splitSide
+    }: {
+      markdown?: string
+      selected?: boolean
+      paneId?: string
+      splitSide?: PaneSplitSide
+    }): void {
       const session = getSessionActions()
-      if (session) void session.create(markdown, selected).catch(console.error)
+      if (session) {
+        void session
+          .create(markdown, selected, '', paneId || splitSide ? { targetPaneId: paneId, splitSide } : undefined)
+          .catch(console.error)
+      }
     },
 
     OPEN_RELEASE_NOTICE_TAB(payload: StartupReleaseNoticePayload): void {
@@ -1306,8 +2007,7 @@ export const useEditorStore = defineStore('editor', {
       if (payload.selected !== false) {
         this.UPDATE_CURRENT_FILE(file)
       } else {
-        this.tabs.push(file)
-        this.updateTabIdToIndex()
+        this.ADD_BACKGROUND_TAB(file)
       }
     },
 
@@ -1325,60 +2025,121 @@ export const useEditorStore = defineStore('editor', {
     },
 
     // Opening or switching documents can produce identical headings with a different view state.
-    UPDATE_TOC(toc: TocItem[]): void {
-      this.SYNC_TOC(toc ?? [], true)
-      this.activeHeadingSlug = null
+    UPDATE_TOC(toc: TocItem[], documentId?: string): void {
+      const targetId = documentId ?? this.currentFile?.id
+      this.SYNC_TOC(toc ?? [], true, targetId)
+      this.SET_ACTIVE_HEADING(null, targetId)
     },
 
-    SYNC_TOC(toc: TocItem[], replace = false): void {
-      const previous = toRaw(this.listToc)
+    SYNC_TOC(toc: TocItem[], replace = false, documentId?: string): void {
+      const targetId = documentId ?? this.currentFile?.id
+      const isCurrent = !targetId || targetId === this.currentFile?.id
+      const saved = targetId ? tocByDocument.get(targetId) : undefined
+      const previous = isCurrent ? toRaw(this.listToc) : (saved?.listToc ?? [])
       const needsTree = toc.length > 0 && toc.length < VIRTUAL_OUTLINE_MIN_ITEMS
-      const hasTree = this.toc.length > 0
+      const hasTree = isCurrent ? this.toc.length > 0 : (saved?.toc.length ?? 0) > 0
       const same = !replace && isEqual(toc, previous)
       if (same && needsTree === hasTree) return
 
-      if (!same) this.listToc = toc
-      const active = this.activeHeadingSlug
-      if (!replace && active && !toc.some(item => item.slug === active)) {
-        const anchor = previous.find(item => item.slug === active)?.anchor
-        this.SET_ACTIVE_HEADING((anchor && toc.find(item => item.anchor === anchor)?.slug) || null)
+      const nextListToc = same ? previous : toc
+      let nextActiveSlug = isCurrent ? this.activeHeadingSlug : (saved?.activeHeadingSlug ?? null)
+      if (!replace && nextActiveSlug && !toc.some(item => item.slug === nextActiveSlug)) {
+        const anchor = previous.find(item => item.slug === nextActiveSlug)?.anchor
+        nextActiveSlug = (anchor && toc.find(item => item.anchor === anchor)?.slug) || null
       }
 
+      let nextTree = isCurrent ? this.toc : (saved?.toc ?? [])
       if (needsTree) {
         // Muya can reassign slugs when undo remounts the viewport. The sidebar identifies headings by anchor.
         const headings = toc.map(outlineItemForDisplay)
         if (replace || !hasTree || !isEqual(headings, previous.map(outlineItemForDisplay))) {
-          this.toc = listToTree<TocItem>(headings)
+          nextTree = listToTree<TocItem>(headings)
         }
       } else if (hasTree) {
-        this.toc = []
+        nextTree = []
+      }
+
+      if (targetId) {
+        tocByDocument.set(targetId, {
+          listToc: nextListToc,
+          toc: nextTree,
+          activeHeadingSlug: nextActiveSlug,
+          bufferedOutline: saved?.bufferedOutline ?? (isCurrent ? this.bufferedOutline : undefined)
+        })
+      }
+      if (isCurrent) {
+        if (!same) this.listToc = nextListToc
+        this.SET_ACTIVE_HEADING(nextActiveSlug, targetId)
+        this.toc = nextTree
       }
     },
 
     // Render preferences can recreate every block outside `json-change`.
     // Heading order identifies the highlighted entry across the re-render.
-    REFRESH_TOC(toc: TocItem[]): void {
-      const activeIndex = this.activeHeadingSlug
-        ? this.listToc.findIndex((item) => item.slug === this.activeHeadingSlug)
+    REFRESH_TOC(toc: TocItem[], documentId?: string): void {
+      const targetId = documentId ?? this.currentFile?.id
+      const isCurrent = !targetId || targetId === this.currentFile?.id
+      const saved = targetId ? tocByDocument.get(targetId) : undefined
+      const activeSlug = isCurrent ? this.activeHeadingSlug : (saved?.activeHeadingSlug ?? null)
+      const previousList = isCurrent ? this.listToc : (saved?.listToc ?? [])
+      const activeIndex = activeSlug
+        ? previousList.findIndex((item) => item.slug === activeSlug)
         : -1
-      this.SYNC_TOC(toc ?? [])
-      this.SET_ACTIVE_HEADING(activeIndex >= 0 ? (this.listToc[activeIndex]?.slug ?? null) : null)
+      this.SYNC_TOC(toc ?? [], false, targetId)
+      const nextList = isCurrent ? this.listToc : (tocByDocument.get(targetId ?? '')?.listToc ?? [])
+      this.SET_ACTIVE_HEADING(activeIndex >= 0 ? (nextList[activeIndex]?.slug ?? null) : null, targetId)
     },
 
-    SET_ACTIVE_HEADING(slug: string | null): void {
-      if (this.activeHeadingSlug !== slug) {
-        this.activeHeadingSlug = slug
+    SET_ACTIVE_HEADING(slug: string | null, documentId?: string): void {
+      const targetId = documentId ?? this.currentFile?.id
+      if (targetId) {
+        const saved = tocByDocument.get(targetId)
+        if (saved) saved.activeHeadingSlug = slug
+      }
+      if (!targetId || targetId === this.currentFile?.id) {
+        if (this.activeHeadingSlug !== slug) {
+          this.activeHeadingSlug = slug
+        }
       }
     },
 
-    SET_BUFFERED_OUTLINE(outline?: BufferedOutlineStatus): void {
-      if (!outline || outline.fileId === this.currentFile?.id)
-        this.bufferedOutline = outline ? markRaw(outline) : undefined
+    SET_BUFFERED_OUTLINE(outline?: BufferedOutlineStatus, documentId?: string): void {
+      const targetId = outline?.fileId ?? documentId ?? this.currentFile?.id
+      const rawOutline = outline ? markRaw(outline) : undefined
+      if (targetId) {
+        const saved = tocByDocument.get(targetId)
+        if (saved) saved.bufferedOutline = rawOutline
+        else if (rawOutline) {
+          tocByDocument.set(targetId, {
+            listToc: [],
+            toc: [],
+            activeHeadingSlug: null,
+            bufferedOutline: rawOutline
+          })
+        }
+      }
+      if (!outline || outline.fileId === this.currentFile?.id) {
+        this.bufferedOutline = rawOutline
+      }
     },
 
-    UPDATE_BUFFERED_LOCAL_TOC(toc: TocItem[]): void {
-      if (this.toc.length) this.toc = []
-      if (!isEqual(toc, toRaw(this.listToc))) this.listToc = toc
+    UPDATE_BUFFERED_LOCAL_TOC(toc: TocItem[], documentId?: string): void {
+      const targetId = documentId ?? this.currentFile?.id
+      const isCurrent = !targetId || targetId === this.currentFile?.id
+      if (targetId) {
+        const saved = tocByDocument.get(targetId)
+        const nextList = isEqual(toc, saved?.listToc ?? []) ? (saved?.listToc ?? []) : toc
+        tocByDocument.set(targetId, {
+          listToc: nextList,
+          toc: [],
+          activeHeadingSlug: saved?.activeHeadingSlug ?? null,
+          bufferedOutline: saved?.bufferedOutline
+        })
+      }
+      if (isCurrent) {
+        if (this.toc.length) this.toc = []
+        if (!isEqual(toc, toRaw(this.listToc))) this.listToc = toc
+      }
     },
 
     // Content change from realtime preview editor and source code editor
@@ -1420,7 +2181,7 @@ export const useEditorStore = defineStore('editor', {
       if (history) tab.history = history
       if (blocks) tab.blocks = blocks
 
-      if (id === this.currentFile?.id && toc) this.SYNC_TOC(toc)
+      if (toc) this.SYNC_TOC(toc, false, id)
 
       if (markdown !== oldMarkdown) {
         tab.isPreview = false

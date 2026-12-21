@@ -1059,10 +1059,11 @@ export class SessionHost {
     windowId: string,
     title: string,
     markdown = '',
-    selected = true
+    selected = true,
+    placementToken?: string
   ): Promise<DocumentSnapshot> {
     return this._enqueueWindowOperation(windowId, () =>
-      this._registerDocument(windowId, title, markdown, selected)
+      this._registerDocument(windowId, title, markdown, selected, placementToken)
     )
   }
 
@@ -1070,7 +1071,8 @@ export class SessionHost {
     windowId: string,
     title: string,
     markdown: string,
-    selected: boolean
+    selected: boolean,
+    placementToken?: string
   ): Promise<DocumentSnapshot> {
     const snapshot = this._owner().getWindow(windowId)
     if (!snapshot) throw new Error('Unknown window')
@@ -1090,7 +1092,8 @@ export class SessionHost {
       document,
       markdown,
       contentRevision: document.content.kind === 'recovery' ? document.content.contentRevision : 0,
-      selected
+      selected,
+      ...(placementToken ? { options: { placementToken } } : {})
     } satisfies ManagedDocumentPayload)
     return document
   }
@@ -2545,7 +2548,7 @@ export class SessionHost {
       'mt::state::register-untitled',
       async(
         event,
-        request: { contextToken: string; title: string; markdown?: string; selected?: boolean }
+        request: { contextToken: string; title: string; markdown?: string; selected?: boolean; placementToken?: string }
       ) => {
         const editor = editorFor(event.sender)
         const id = editor.sessionStateId!
@@ -2553,14 +2556,16 @@ export class SessionHost {
           return { status: 'failed', reason: 'stale-context' }
         if (
           typeof request.title !== 'string' ||
-          (request.markdown !== undefined && typeof request.markdown !== 'string')
+          (request.markdown !== undefined && typeof request.markdown !== 'string') ||
+          (request.placementToken !== undefined && typeof request.placementToken !== 'string')
         )
           return { status: 'failed', reason: 'invalid-data' }
         const document = await this.newDocument(
           id,
           request.title,
           request.markdown ?? '',
-          request.selected ?? true
+          request.selected ?? true,
+          request.placementToken
         )
         return { status: 'registered', document }
       }

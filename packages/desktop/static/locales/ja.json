@@ -367,7 +367,15 @@
       "toggleTableOfContents": "目次を表示",
       "reloadImages": "画像の再読み込み",
       "showDeveloperTools": "開発者ツールの表示",
-      "reloadWindow": "ウィンドウの再読み込み"
+      "reloadWindow": "ウィンドウの再読み込み",
+      "splitEditor": "エディタを分割",
+      "splitEditorRight": "右に分割",
+      "splitEditorDown": "下に分割",
+      "moveTabToOtherPane": "タブを別のペインへ移動",
+      "focusNextPane": "次のペインにフォーカス",
+      "focusPreviousPane": "前のペインにフォーカス",
+      "mergeAllPanes": "すべてのペインを統合",
+      "closePane": "アクティブなペインを閉じる"
     },
     "format": {
       "format": "フォーマット",
@@ -459,7 +467,9 @@
       "rename": "名前の変更",
       "moveToTrash": "ごみ箱に移動",
       "copyPath": "パスのコピー",
-      "showInFolder": "フォルダーの表示"
+      "showInFolder": "フォルダーの表示",
+      "openInRightSplit": "右ペインで開く",
+      "openInDownSplit": "下ペインで開く"
     },
     "tabs": {
       "close": "閉じる",
@@ -470,7 +480,16 @@
       "copyPath": "パスのコピー",
       "showInFolder": "フォルダーの表示",
       "showInSideBar": "サイドバーに表示",
-      "openContainingFolder": "ファイルのあるフォルダーをサイドバーで開く"
+      "openContainingFolder": "ファイルのあるフォルダーをサイドバーで開く",
+      "moveToOtherPane": "別のペインへ移動",
+      "moveToPane": "ペイン {index} へ移動",
+      "moveToPaneNamed": "ペイン {index}（{name}）へ移動",
+      "splitRightMove": "右の新しいペインへ移動",
+      "splitDownMove": "下の新しいペインへ移動",
+      "splitRightNew": "右ペインに無題ドキュメントを作成",
+      "splitDownNew": "下ペインに無題ドキュメントを作成",
+      "mergeAllPanes": "すべてのペインを統合",
+      "closePane": "ペインを閉じる"
     },
     "copyAsSingleNewline": "コピー（単一改行）",
     "copyAsStandardMarkdown": "コピー（標準 Markdown）"
@@ -1393,7 +1412,14 @@
       "reloadImages": "画像を再読み込み",
       "textDirection": "テキスト方向",
       "actualSize": "実際のサイズ",
-      "devToggleDeveloperTools": "開発者ツールの切り替え"
+      "devToggleDeveloperTools": "開発者ツールの切り替え",
+      "splitEditorRight": "表示: エディタを右に分割",
+      "splitEditorDown": "表示: エディタを下に分割",
+      "moveTabToOtherPane": "表示: タブを別のペインへ移動",
+      "focusNextPane": "表示: 次のペインにフォーカス",
+      "focusPreviousPane": "表示: 前のペインにフォーカス",
+      "mergeAllPanes": "表示: すべてのペインを統合",
+      "closePane": "表示: アクティブなペインを閉じる"
     },
     "tabs": {
       "cycleForward": "前方に循環",

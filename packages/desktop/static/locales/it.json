@@ -367,7 +367,15 @@
       "toggleTableOfContents": "Mostra/nascondi Sommario",
       "reloadImages": "Ricarica immagini",
       "showDeveloperTools": "Mostra strumenti di sviluppo",
-      "reloadWindow": "Ricarica finestra"
+      "reloadWindow": "Ricarica finestra",
+      "splitEditor": "Dividi l'editor",
+      "splitEditorRight": "Dividi a destra",
+      "splitEditorDown": "Dividi in basso",
+      "moveTabToOtherPane": "Sposta scheda nell'altro riquadro",
+      "focusNextPane": "Seleziona riquadro successivo",
+      "focusPreviousPane": "Seleziona riquadro precedente",
+      "mergeAllPanes": "Unisci tutti i riquadri",
+      "closePane": "Chiudi riquadro attivo"
     },
     "format": {
       "format": "Formato",
@@ -459,7 +467,9 @@
       "rename": "Rinomina",
       "moveToTrash": "Sposta nel cestino",
       "copyPath": "Copia percorso",
-      "showInFolder": "Mostra nella cartella"
+      "showInFolder": "Mostra nella cartella",
+      "openInRightSplit": "Apri nel riquadro destro",
+      "openInDownSplit": "Apri nel riquadro inferiore"
     },
     "tabs": {
       "close": "Chiudi",
@@ -470,7 +480,16 @@
       "copyPath": "Copia percorso",
       "showInFolder": "Mostra nella cartella",
       "showInSideBar": "Mostra nella barra laterale",
-      "openContainingFolder": "Apri la cartella contenente nella barra laterale"
+      "openContainingFolder": "Apri la cartella contenente nella barra laterale",
+      "moveToOtherPane": "Sposta nell'altro riquadro",
+      "moveToPane": "Sposta nel riquadro {index}",
+      "moveToPaneNamed": "Sposta nel riquadro {index} ({name})",
+      "splitRightMove": "Sposta in un nuovo riquadro a destra",
+      "splitDownMove": "Sposta in un nuovo riquadro in basso",
+      "splitRightNew": "Nuovo documento senza titolo nel riquadro destro",
+      "splitDownNew": "Nuovo documento senza titolo nel riquadro inferiore",
+      "mergeAllPanes": "Unisci tutti i riquadri",
+      "closePane": "Chiudi riquadro"
     },
     "copyAsSingleNewline": "Copia (a capo singolo)",
     "copyAsStandardMarkdown": "Copia (Markdown standard)"
@@ -1393,7 +1412,14 @@
       "reloadImages": "Ricarica immagini",
       "textDirection": "Direzione testo",
       "actualSize": "Dimensioni correnti",
-      "devToggleDeveloperTools": "Attiva/disattiva strumenti di sviluppo"
+      "devToggleDeveloperTools": "Attiva/disattiva strumenti di sviluppo",
+      "splitEditorRight": "Visualizza: Dividi l'editor a destra",
+      "splitEditorDown": "Visualizza: Dividi l'editor in basso",
+      "moveTabToOtherPane": "Visualizza: Sposta scheda nell'altro riquadro",
+      "focusNextPane": "Visualizza: Seleziona riquadro successivo",
+      "focusPreviousPane": "Visualizza: Seleziona riquadro precedente",
+      "mergeAllPanes": "Visualizza: Unisci tutti i riquadri",
+      "closePane": "Visualizza: Chiudi riquadro attivo"
     },
     "tabs": {
       "cycleForward": "Passa alla scheda successiva",

@@ -3,7 +3,8 @@ import { isDeepStrictEqual } from 'node:util'
 
 async function editorBounds(contents: WebContents, documentId: string): Promise<Rectangle | null> {
   const bounds = await contents.executeJavaScript(`(() => {
-    const body = document.querySelector('.editor-with-tabs .document-body')
+    const body = document.querySelector('.editor-pane-slot.active .document-body') ??
+      document.querySelector('.editor-with-tabs .document-body')
     if (!body || body.dataset.documentId !== ${JSON.stringify(documentId)}) return null
     const rect = body.getBoundingClientRect()
     const clip = body.parentElement.getBoundingClientRect()

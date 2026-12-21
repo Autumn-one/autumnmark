@@ -2,6 +2,7 @@ import { computed, ref, watch, onScopeDispose } from 'vue'
 import { defineStore } from 'pinia'
 import bus from '../bus'
 import { usePreferencesStore } from './preferences'
+import { useEditorStore } from './editor'
 import type {
   SidebarPanelId,
   SidebarSide,
@@ -571,6 +572,7 @@ export const useLayoutStore = defineStore('layout', () => {
   }
 
   function CAPTURE_WINDOW_LAYOUT(): WindowLayoutState {
+    const editorPanes = useEditorStore().capturePaneLayout?.()
     return {
       sidebar: {
         visible: leftPanels.value.length > 0 && leftVisible.value,
@@ -592,7 +594,8 @@ export const useLayoutStore = defineStore('layout', () => {
         sourceCode: preferencesStore.sourceCode,
         focus: preferencesStore.focus,
         typewriter: preferencesStore.typewriter
-      }
+      },
+      ...(editorPanes ? { editorPanes } : {})
     }
   }
 

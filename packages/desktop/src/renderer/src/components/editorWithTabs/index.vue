@@ -1,16 +1,21 @@
 <template>
   <div
     class="editor-with-tabs"
-    :style="{ '--editor-min-width': `${MIN_EDITOR_WIDTH}px` }"
+    :class="{ 'is-multi-pane': isMultiPane, 'is-active-pane': isActivePane }"
+    :data-pane-id="paneId"
+    :style="{ '--editor-min-width': `${paneMinEditorWidth}px` }"
   >
     <tabs
-      v-show="showTabBar"
+      v-show="effectiveShowTabBar"
+      :pane-id="paneId"
+      :is-multi-pane="isMultiPane"
+      :is-active-pane="isActivePane"
       :can-activate-immediately="canActivateImmediately"
       :prepare-tab-activation="prepareTabActivation"
     />
     <top-format-toolbar
-      v-if="showFormatToolbar"
-      :key="store.currentFile?.id"
+      v-if="showFormatToolbar && !hostedTopFormatToolbar"
+      :key="paneFile?.id"
       ref="formatToolbar"
       v-model:expanded="formatToolbarExpanded"
       :html-enabled="preferences.isHtmlEnabled"
@@ -22,35 +27,38 @@
       @disable="setFormatToolbarVisibility(false, $event)"
     />
     <insert-table-dialog
-      :key="String(store.currentFile?.id) + '-' + sourceCode"
+      :key="String(paneFile?.id) + '-' + paneSourceCode"
       ref="tableDialog"
       @insert="insertTable"
     />
     <div class="container">
       <div
-        id="buffered-document-body"
+        :id="bodyId"
         ref="documentBody"
         class="document-body"
         :class="{
-          'split-view': showSplitPreview, 'source-right': splitSourcePosition === 'right', 'split-resizing': splitResizing,
+          'split-view': showSplitPreview, 'source-right': effectiveSplitSourcePosition === 'right', 'split-resizing': splitResizing,
           'large-file-document': !!largeFile && largeFile.bufferedViewportPartial !== false,
           'awaiting-mount': !!bufferedOpening
         }"
         :style="{ '--split-source-ratio': splitSourceRatio }"
-        :data-document-id="store.currentFile?.id"
+        :data-document-id="paneFile?.id"
         :aria-busy="!!(largeFile?.largeFilePreparing || largeFile?.largeFileSaving || largeFile?.bufferedViewportStatus === 'loading')"
         @contextmenu.self="showBackgroundMenu"
       >
         <editor
           v-show="!currentDrawing"
           ref="renderedEditor"
-          :inert="currentDrawing || sourceCode || undefined"
+          :pane-id="paneId"
+          :file="paneFile"
+          :body-teleport-target="`#${bodyId}`"
+          :inert="currentDrawing || paneSourceCode || undefined"
           :suspended="currentDrawing"
           :source-search="sourceEditor?.sourceSearch"
           :format-toolbar-expanded="formatToolbarActive"
           :media-menu-items="mediaMenuItems"
-          :markdown="markdown"
-          :cursor="cursor"
+          :markdown="paneMarkdown"
+          :cursor="paneCursor"
           :text-direction="textDirection"
           :platform="platform"
           @heading-link="headingLink = $event"
@@ -65,12 +73,14 @@
           @large-file-mounted="showLargeFileMounted"
         />
         <source-code
-          v-if="sourceCode && !currentDrawing"
+          v-if="paneSourceCode && !currentDrawing"
           ref="sourceEditor"
+          :pane-id="paneId"
+          :file="paneFile"
           :resolve-image="path => renderedEditor?.resolveImage(path)"
           :media-menu-items="mediaMenuItems"
-          :markdown="markdown"
-          :muya-index-cursor="muyaIndexCursor"
+          :markdown="paneMarkdown"
+          :muya-index-cursor="paneMuyaIndexCursor"
           :text-direction="textDirection"
           :large-file-window="activeSourceWindow"
           :buffered-selection="renderedEditor?.bufferedSelection"
@@ -90,11 +100,11 @@
           @large-file-undo="renderedEditor?.undoLargeFile($event)"
         />
         <split-preview
-          v-if="showSplitPreview && store.currentFile"
+          v-if="showSplitPreview && paneFile"
           ref="splitPreviewView"
-          :document-id="store.currentFile.id"
-          :pathname="store.currentFile.pathname"
-          :markdown="largeFile ? (activeSourceWindow ? largeFileMarkdown : '') : markdown"
+          :document-id="paneFile.id"
+          :pathname="paneFile.pathname"
+          :markdown="largeFile ? (activeSourceWindow ? largeFileMarkdown : '') : paneMarkdown"
           :text-direction="textDirection"
           :get-source-view="sourceEditor?.getScrollView"
           :large-file-starts-document="activeSourceWindow?.startsDocument"
@@ -126,10 +136,10 @@
           @lostpointercapture="endSplitResize"
           @keydown.left.right.home.end.prevent="resizeSplitWithKeyboard"
         />
-        <template v-for="file in drawingTabs" :key="file.id">
+        <template v-for="file in paneDrawingTabs" :key="file.id">
           <drawing-canvas
             v-if="openedDrawings.has(file.id)"
-            v-show="currentDrawing && store.currentFile?.id === file.id"
+            v-show="currentDrawing && paneFile?.id === file.id"
             :id="'drawing-workspace-' + file.id"
             :file="drawingEditorTabs.has(file.id) ? undefined : file"
             :session="drawingEditorTabs.get(file.id)"
@@ -180,7 +190,7 @@
           class="large-file-scroll-control"
           role="scrollbar"
           tabindex="0"
-          aria-controls="buffered-document-body"
+          :aria-controls="bodyId"
           aria-orientation="vertical"
           aria-valuemin="0"
           aria-valuemax="100"
@@ -240,8 +250,9 @@
       </div>
     </div>
     <div class="editor-footer">
-      <tab-notifications />
+      <tab-notifications :file="paneFile" />
       <div
+        v-if="!hostedTopFormatToolbar"
         ref="formatToolbarFeedback"
         class="format-toolbar-feedback"
         :class="{ 'format-toolbar-feedback-visible': formatToolbarUndoVisible }"
@@ -262,23 +273,26 @@
         </button>
       </div>
       <div
-        v-if="store.currentFile && !currentDrawing && !loadingTab"
+        v-if="paneFile && !currentDrawing && !loadingTab"
         class="document-status"
       >
-        <slot name="document-actions" />
+        <slot
+          v-if="isActivePane"
+          name="document-actions"
+        />
         <document-statistics
-          :pathname="store.currentFile.pathname"
-          :word-count="store.currentFile.wordCount"
-          :selection-word-count="store.selectionWordCount"
-          :statistics-unavailable="store.currentFile.largeFileEdits !== undefined && !store.currentFile.bufferedDocumentComplete"
-          :is-saved="store.currentFile.isSaved"
-          :read-only="store.currentFile.readOnly"
-          :mode-changing="store.currentFile.modeChanging"
-          @toggle-reading="store.SET_READ_ONLY(store.currentFile.id, $event)"
+          :pathname="paneFile.pathname"
+          :word-count="paneFile.wordCount"
+          :selection-word-count="isActivePane ? store.selectionWordCount : null"
+          :statistics-unavailable="paneFile.largeFileEdits !== undefined && !paneFile.bufferedDocumentComplete"
+          :is-saved="paneFile.isSaved"
+          :read-only="paneFile.readOnly"
+          :mode-changing="paneFile.modeChanging"
+          @toggle-reading="store.SET_READ_ONLY(paneFile.id, $event)"
         />
         <document-image-status
           v-if="!codeFile"
-          :document-id="store.currentFile.id"
+          :document-id="paneFile.id"
           :embedded="imageCounts.embedded"
           :pending="imageCounts.pending"
           :progress="progress"
@@ -287,8 +301,8 @@
       </div>
     </div>
     <code-block-theme-menu
-      v-if="store.currentFile && !currentDrawing && (!sourceCode || showSplitPreview)"
-      :key="store.currentFile.id"
+      v-if="paneFile && !currentDrawing && (!paneSourceCode || showSplitPreview)"
+      :key="paneFile.id"
     />
     <heading-link-picker v-if="headingLink" :request="headingLink" @close="headingLink = null" />
     <embedded-image-dialog
@@ -302,6 +316,8 @@
 
 <script setup lang="ts">
 import { MIN_EDITOR_WIDTH } from '@/util/editorLayout'
+import { DEFAULT_ROOT_PANE_ID, MIN_PANE_WIDTH_PX } from '@shared/editorPanes'
+import { usesSourceView } from '@shared/sourceView'
 import Tabs from './tabs.vue'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, shallowReactive, watch } from 'vue'
 import { embedDocumentImages, imagePasteJobs } from '@/services/pastedImages'
@@ -322,6 +338,7 @@ import { jsonMarkdownBytes } from '@shared/documentChatContext'
 import { projectChatSnapshot } from '@shared/documentChatImages'
 import { findDocumentImages, type IEmbeddedImageEdit, type IUpdateEmbeddedDrawingParams } from '@muyajs/core'
 import { setSplitTabActivation, useEditorStore, type PrepareTabActivation } from '@/store/editor'
+import { sharedImageEmbedBusy, sharedImageEmbedReady } from '@/services/editorDocumentCache'
 import { documentVideos } from '@/util/videoAttachments'
 import EmbeddedImageDialog from './embeddedImageDialog.vue'
 import { dragOriginal, showImageMenu, type EmbeddedTab, reportImageError } from '@/util/embeddedImageActions'
@@ -346,11 +363,14 @@ const DrawingCanvas = defineAsyncComponent(() => import('@/components/drawingCan
 const SplitPreview = defineAsyncComponent(() => import('./splitPreview.vue'))
 
 const props = defineProps<{
-  markdown: string
+  paneId?: string
+  isMultiPane?: boolean
+  hostedTopFormatToolbar?: boolean
+  markdown?: string
   // Tab cursor payloads cross the store boundary as unknown.
-  cursor: unknown
+  cursor?: unknown
   muyaIndexCursor?: unknown
-  sourceCode: boolean
+  sourceCode?: boolean
   splitSourcePosition?: UserPreferences['splitSourcePosition']
   showTabBar: boolean
   textDirection: string
@@ -359,10 +379,42 @@ const props = defineProps<{
   insertDrawing: (id: string, path: string, content?: string) => Promise<boolean>
 }>()
 
+const store = useEditorStore()
+const preferences = usePreferencesStore()
+const paneId = computed(() => props.paneId ?? DEFAULT_ROOT_PANE_ID)
+const isMultiPane = computed(() => props.isMultiPane ?? store.isMultiPane)
+const isActivePane = computed(() => store.activePaneId === paneId.value)
+const paneFile = computed<IFileState | null>(() => store.getPaneActiveFile(paneId.value))
+const paneMarkdown = computed(() => {
+  if (paneFile.value) return paneFile.value.markdown
+  return props.markdown ?? ''
+})
+const paneCursor = computed(() => paneFile.value?.cursor ?? props.cursor ?? null)
+const paneMuyaIndexCursor = computed(() => paneFile.value?.muyaIndexCursor ?? props.muyaIndexCursor)
+const paneSourceCode = computed(() =>
+  paneFile.value
+    ? usesSourceView(paneFile.value, preferences.isSourceMode)
+    : !!props.sourceCode
+)
+const effectiveSplitSourcePosition = computed(() =>
+  preferences.editorLayout === 'split' && !isCodePath(paneFile.value?.pathname)
+    ? (props.splitSourcePosition ?? preferences.splitSourcePosition)
+    : undefined
+)
+const effectiveShowTabBar = computed(() => props.showTabBar || isMultiPane.value)
+const bodyId = computed(() =>
+  !isMultiPane.value && paneId.value === DEFAULT_ROOT_PANE_ID
+    ? 'buffered-document-body'
+    : `buffered-document-body-${paneId.value}`
+)
+const paneMinEditorWidth = computed(() =>
+  isMultiPane.value ? MIN_PANE_WIDTH_PX : MIN_EDITOR_WIDTH
+)
+
 const embeddedImage = shallowRef<IEmbeddedImageEdit | null>(null)
 const initialTab = shallowRef<EmbeddedTab>('preview')
 function handleImage(image: IEmbeddedImageEdit, event?: MouseEvent) {
-  if (store.currentFile) image = documentVideos(store.currentFile.id).edit(image)
+  if (paneFile.value) image = documentVideos(paneFile.value.id).edit(image)
   const open = (tab: EmbeddedTab) => {
     initialTab.value = tab
     embeddedImage.value = image
@@ -373,9 +425,7 @@ function handleImage(image: IEmbeddedImageEdit, event?: MouseEvent) {
 }
 const headingLink = shallowRef<HeadingLinkRequest | null>(null)
 watch(headingLink, request => renderedEditor.value?.requestOutline(!!request && !request.file))
-const store = useEditorStore()
-const preferences = usePreferencesStore()
-const largeFile = computed(() => usesMarkdownViewport(store.currentFile) ? store.currentFile ?? undefined : undefined)
+const largeFile = computed(() => usesMarkdownViewport(paneFile.value) ? paneFile.value ?? undefined : undefined)
 const largeFileWindow = shallowRef<LargeFileSourceWindow>()
 const largeFileSyntax = shallowRef<LargeFileSourceWindow['syntax']>()
 const activeSourceWindow = computed(() =>
@@ -410,7 +460,7 @@ watch(() => largeFile.value?.id, id => {
   if (seekingFile.value?.id !== id) seekingFile.value = undefined
   if (mountedBufferedId.value !== id) mountedBufferedId.value = undefined
 }, { flush: 'sync' })
-watch(() => props.sourceCode, () => {
+watch(() => paneSourceCode.value, () => {
   if (largeFile.value) mountedBufferedId.value = undefined
 })
 watch([largeFile, () => largeFile.value?.bufferedViewportStatus], ([file, status], [previous, priorStatus]) => {
@@ -444,10 +494,10 @@ function showLargeFileSource(view: LargeFileSourceWindow): void {
   largeFileSyntax.value = view.syntax
   largeFileWindow.value = view
   void nextTick(() => {
-    if (view !== activeSourceWindow.value || !props.sourceCode) return
+    if (view !== activeSourceWindow.value || !paneSourceCode.value) return
     showLargeFileMounted(view.documentId)
     // The source viewport can take DOM focus once document opening releases inert.
-    if (view.focus && !documentBody.value?.inert) sourceEditor.value?.focusBufferedWindow(view)
+    if (view.focus && isActivePane.value && !documentBody.value?.inert) sourceEditor.value?.focusBufferedWindow(view)
   })
 }
 
@@ -603,15 +653,15 @@ function scrollbarWheel(event: WheelEvent): void {
 }
 const documentBody = ref<HTMLElement | null>(null)
 const loadingTab = computed(() => {
-  const id = store.pendingTabSelection?.id
+  const id = store.pendingTabSelections[paneId.value]
   if (!id) return undefined
   const file = store.tabs.find(tab => tab.id === id)
   return file && (usesMarkdownViewport(file) || file.markdown.length >= LARGE_TAB_MARKDOWN_CHARS) &&
     !isDrawingPath(file.pathname || file.filename) ? file : undefined
 })
-const currentDrawing = computed(() => !!store.currentFile && isDrawingPath(store.currentFile.pathname || store.currentFile.filename))
-const codeFile = computed(() => isCodePath(store.currentFile?.pathname))
-const showSplitPreview = computed(() => !!props.splitSourcePosition && props.sourceCode && !currentDrawing.value)
+const currentDrawing = computed(() => !!paneFile.value && isDrawingPath(paneFile.value.pathname || paneFile.value.filename))
+const codeFile = computed(() => isCodePath(paneFile.value?.pathname))
+const showSplitPreview = computed(() => !!effectiveSplitSourcePosition.value && paneSourceCode.value && !currentDrawing.value)
 const tableDialog = ref<InstanceType<typeof InsertTableDialog> | null>(null)
 const formatToolbar = ref<InstanceType<typeof TopFormatToolbar> | null>(null)
 const formatToolbarExpanded = computed({
@@ -625,10 +675,10 @@ const formatToolbarUndoButton = ref<HTMLButtonElement | null>(null)
 let formatToolbarUndoTimer: ReturnType<typeof setTimeout> | undefined
 const showFormatToolbar = computed(() => preferences.showTopFormatToolbar && !preferences.focus &&
   !codeFile.value &&
-  !!store.currentFile && !store.currentFile.readOnly && !currentDrawing.value)
+  !!paneFile.value && !paneFile.value.readOnly && !currentDrawing.value)
 const formatToolbarActive = computed(() => showFormatToolbar.value && formatToolbarExpanded.value &&
   !loadingTab.value && !bufferedOpening.value && !seekingFile.value &&
-  !store.currentFile?.modeChanging && !!store.currentFile && !viewportEditingLocked(store.currentFile))
+  !paneFile.value?.modeChanging && !!paneFile.value && !viewportEditingLocked(paneFile.value))
 watch(() => preferences.showTopFormatToolbar, enabled => {
   if (enabled) hideFormatToolbarUndo()
 }, { flush: 'sync' })
@@ -656,33 +706,36 @@ const {
   sourceRatio: splitSourceRatio, leftRatio: leftPaneRatio, minPaneRatio, resizing: splitResizing,
   startResize: startSplitResize, moveResize: moveSplitResize, endResize: endSplitResize,
   resizeWithKeyboard: resizeSplitWithKeyboard
-} = useSplitResize(documentBody, showSplitPreview, () => props.splitSourcePosition === 'right')
-const drawingTabs = computed(() => store.tabs.filter(file => isDrawingPath(file.pathname || file.filename)))
+} = useSplitResize(documentBody, showSplitPreview, () => effectiveSplitSourcePosition.value === 'right')
+const paneDrawingTabs = computed(() =>
+  store.getPaneTabs(paneId.value).filter(file => isDrawingPath(file.pathname || file.filename))
+)
 const openedDrawings = shallowReactive(new Set<string>())
-watch(() => store.currentFile?.id, id => {
+watch(() => paneFile.value?.id, id => {
   if (id && currentDrawing.value) openedDrawings.add(id)
 }, { immediate: true })
-watch(drawingTabs, files => {
+watch(paneDrawingTabs, files => {
   for (const id of openedDrawings) if (!files.some(file => file.id === id)) openedDrawings.delete(id)
 })
 const sourceEditor = ref<InstanceType<typeof SourceCode> | null>(null)
 const renderedEditor = ref<InstanceType<typeof Editor> | null>(null)
 const splitPreviewView = ref<InstanceType<typeof SplitPreview> | null>(null)
 const canActivateImmediately = (file: IFileState): boolean =>
-  usesMarkdownViewport(file) ? renderedEditor.value?.isBufferedTabReady(file) ?? false : (props.sourceCode
+  usesMarkdownViewport(file) ? renderedEditor.value?.isBufferedTabReady(file) ?? false : (paneSourceCode.value
     ? splitPreviewView.value?.canActivateImmediately?.(file) ?? false
     : renderedEditor.value?.canActivateImmediately(file) ?? false)
 const prepareTabActivation: PrepareTabActivation = (file, isPending) => {
   if (usesMarkdownViewport(file)) return renderedEditor.value?.prewarmBufferedTab(file)
-  return props.sourceCode ? splitPreviewView.value?.prepareTabActivation(file, isPending) :
+  return paneSourceCode.value ? splitPreviewView.value?.prepareTabActivation(file, isPending) :
     renderedEditor.value?.prepareTabActivation(file, isPending)
 }
 const stopHoverPrewarm = onTabHover(id => {
+  if (store.getPaneIdForTab(id) !== paneId.value) return
   const file = store.tabs.find(tab => tab.id === id)
-  if (file && !store.pendingTabSelection) void renderedEditor.value?.prewarmBufferedTab(file)
+  if (file && !store.pendingTabSelections[paneId.value]) void renderedEditor.value?.prewarmBufferedTab(file)
 })
 onMounted(() => {
-  setSplitTabActivation({ canActivateImmediately, prepareTabActivation })
+  setSplitTabActivation({ canActivateImmediately, prepareTabActivation }, paneId.value)
   renderedEditor.value?.setBufferedSourceAccess(
     () => sourceEditor.value?.getSourceScroller() ?? undefined,
     (x, y) => sourceEditor.value?.getBufferedPointerOffset(x, y),
@@ -693,10 +746,10 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   stopHoverPrewarm()
-  setSplitTabActivation(null)
+  setSplitTabActivation(null, paneId.value)
   pauseFormatToolbarUndo()
 })
-const activeEditor = computed(() => props.sourceCode ? sourceEditor.value : renderedEditor.value)
+const activeEditor = computed(() => paneSourceCode.value ? sourceEditor.value : renderedEditor.value)
 const formatToolbarState = computed(() => {
   if (!formatToolbarActive.value) return null
   const state = activeEditor.value?.formatToolbarState
@@ -705,19 +758,19 @@ const formatToolbarState = computed(() => {
 
 function insertTable(dimensions: { rows: number; columns: number }): void {
   if (!renderedEditor.value?.canFormatViewportSelection()) return
-  if (props.sourceCode && !formatToolbarActive.value) return
+  if (paneSourceCode.value && !formatToolbarActive.value) return
   activeEditor.value?.runFormatToolbarAction({ kind: 'table', ...dimensions })
 }
 
 async function runFormatToolbarAction(action: ToolbarAction): Promise<void> {
   if (action.kind === 'footnote' && !preferences.footnote) {
     if (!formatToolbarState.value?.footnote) return
-    const documentId = store.currentFile?.id
+    const documentId = paneFile.value?.id
     const editor = activeEditor.value
     preferences.SET_SINGLE_PREFERENCE({ type: 'footnote', value: true })
     // Both editors refresh their Markdown parsers in preference watchers.
     await nextTick()
-    if (store.currentFile?.id !== documentId || activeEditor.value !== editor || !preferences.footnote) return
+    if (paneFile.value?.id !== documentId || activeEditor.value !== editor || !preferences.footnote) return
   }
   if (formatToolbarActive.value && renderedEditor.value?.canFormatViewportSelection())
     activeEditor.value?.runFormatToolbarAction(action)
@@ -773,12 +826,12 @@ const editMarkdown: EditMarkdown = (id, prepare, options) => {
   view.editMarkdown(id, prepare, options)
 }
 const updateEmbeddedDrawing = (id: string, params: IUpdateEmbeddedDrawingParams): boolean =>
-  props.sourceCode ? false : renderedEditor.value?.updateEmbeddedDrawing(id, params) ?? false
+  paneSourceCode.value ? false : renderedEditor.value?.updateEmbeddedDrawing(id, params) ?? false
 const chatEditor: DocumentChatEditor = {
   async read(id, maxBytes, options) {
     const file = store.tabs.find(tab => tab.id === id)
     if (!file) return
-    const active = id === store.currentFile?.id
+    const active = id === paneFile.value?.id
     if (active && usesMarkdownViewport(file)) {
       if (bufferedOpening.value) return
       return renderedEditor.value?.readChatMarkdown(id, maxBytes, options)
@@ -798,7 +851,23 @@ const chatEditor: DocumentChatEditor = {
     return view.editChatMarkdown(id, before, after, section, isCurrent)
   }
 }
-defineExpose({ drawingInsertion, editMarkdown, readMarkdown, viewportRevision, refreshDrawingNote, updateEmbeddedDrawing, chatEditor, bufferedOpening })
+const openInsertTableDialog = () => tableDialog.value?.open()
+defineExpose({
+  paneId,
+  paneFile,
+  showFormatToolbar,
+  formatToolbarState,
+  runFormatToolbarAction,
+  openInsertTableDialog,
+  drawingInsertion,
+  editMarkdown,
+  readMarkdown,
+  viewportRevision,
+  refreshDrawingNote,
+  updateEmbeddedDrawing,
+  chatEditor,
+  bufferedOpening
+})
 const imageCounts = shallowRef({ embedded: 0, pending: 0 })
 const imageCountsCache = new Map<string, { markdown: string; counts: { embedded: number; pending: number } }>()
 const computeImageCounts = (markdown: string): { embedded: number; pending: number } => {
@@ -806,7 +875,7 @@ const computeImageCounts = (markdown: string): { embedded: number; pending: numb
   const pending = images.filter(image => !isInlineImage(image.src)).length
   return { embedded: images.length - pending, pending }
 }
-watch([() => store.currentFile?.id, () => props.markdown, codeFile], ([id, markdown], previous, onCleanup) => {
+watch([() => paneFile.value?.id, () => paneMarkdown.value, codeFile], ([id, markdown], previous, onCleanup) => {
   if (!id || codeFile.value || currentDrawing.value || (largeFile.value && !largeFile.value.bufferedDocumentComplete)) {
     imageCounts.value = { embedded: 0, pending: 0 }
     return
@@ -821,7 +890,7 @@ watch([() => store.currentFile?.id, () => props.markdown, codeFile], ([id, markd
   const refresh = () => {
     const counts = computeImageCounts(text)
     imageCountsCache.set(id, { markdown: text, counts })
-    if (store.currentFile?.id === id && (props.markdown ?? '') === text) {
+    if (paneFile.value?.id === id && (paneMarkdown.value ?? '') === text) {
       imageCounts.value = counts
     }
   }
@@ -839,10 +908,10 @@ watch([() => store.currentFile?.id, () => props.markdown, codeFile], ([id, markd
   }
 }, { immediate: true })
 
-const busy = shallowReactive(new Set<string>())
-const ready = shallowReactive(new Map<string, { pathname?: string | null; converted: Map<string, string> }>())
+const busy = sharedImageEmbedBusy
+const ready = sharedImageEmbedReady
 const mediaMenuItems = computed(() => {
-  const tab = store.currentFile
+  const tab = paneFile.value
   if (!tab || codeFile.value || currentDrawing.value) return []
   const conversion = documentMediaMenuItem(tab, busy.has(tab.id))
   const count = imageCounts.value.pending
@@ -851,12 +920,12 @@ const mediaMenuItems = computed(() => {
     id: 'embedDocumentImages',
     label: t('documentImages.convertAll', { count }),
     enabled: conversion.enabled,
-    click: () => { if (tab.id === store.currentFile?.id) void convertCurrentImages() }
+    click: () => { if (tab.id === paneFile.value?.id) void convertCurrentImages() }
   }, conversion]
 })
 
 function showBackgroundMenu(event: MouseEvent) {
-  const tab = store.currentFile
+  const tab = paneFile.value
   if (!tab || currentDrawing.value || !isDocumentBackground(event)) return
   event.preventDefault()
   popupContextMenu([...getDocumentLocationMenuItems(tab), { type: 'separator' }, ...mediaMenuItems.value], {
@@ -865,9 +934,9 @@ function showBackgroundMenu(event: MouseEvent) {
 }
 
 async function convertCurrentImages() {
-  const tab = store.currentFile
+  const tab = paneFile.value
   if (!tab || tab.readOnly || tab.modeChanging || busy.has(tab.id)) return
-  store.flushActiveEditor()
+  store.flushActiveEditor({ paneId: paneId.value, documentId: tab.id })
   const sources = findDocumentImages(tab.markdown).map(image => image.src).filter(src => !isInlineImage(src) && !isDrawingReference(src))
   if (!sources.length) return
   const { id, pathname } = tab
@@ -881,8 +950,8 @@ async function convertCurrentImages() {
 }
 
 // A tab can change editors during a download. Commit through its live editor so undo and concurrent typing survive.
-watch([() => store.currentFile, () => props.sourceCode ? sourceEditor.value : renderedEditor.value,
-  () => store.currentFile && ready.get(store.currentFile.id)], ([tab, view, result]) => {
+watch([() => paneFile.value, () => paneSourceCode.value ? sourceEditor.value : renderedEditor.value,
+  () => paneFile.value && ready.get(paneFile.value.id)], ([tab, view, result]) => {
   if (!tab || !view || !result) return
   ready.delete(tab.id)
   if (!tab.readOnly && !tab.modeChanging && tab.pathname === result.pathname) {
@@ -897,14 +966,14 @@ watch(() => store.tabs.map(tab => tab.id), ids => {
 const progress = computed(() => {
   const totals = { completed: 0, total: 0, failed: 0 }
   for (const job of imagePasteJobs) {
-    if (!job.visible || job.tabId !== store.currentFile?.id) continue
+    if (!job.visible || job.tabId !== paneFile.value?.id) continue
     totals.completed += job.completed
     totals.total += job.total
     totals.failed += job.failed
   }
   return totals
 })
-watch([() => props.sourceCode, () => store.currentFile?.id, () => store.currentFile?.readOnly], () => {
+watch([() => paneSourceCode.value, () => paneFile.value?.id, () => paneFile.value?.readOnly], () => {
   embeddedImage.value = null
   headingLink.value = null
 })

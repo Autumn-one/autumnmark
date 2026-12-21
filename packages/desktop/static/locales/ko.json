@@ -367,7 +367,15 @@
       "toggleTableOfContents": "목차 표시",
       "reloadImages": "이미지 새로고침",
       "showDeveloperTools": "개발자 도구 보기",
-      "reloadWindow": "창 새로고침"
+      "reloadWindow": "창 새로고침",
+      "splitEditor": "편집기 분할",
+      "splitEditorRight": "오른쪽으로 분할",
+      "splitEditorDown": "아래로 분할",
+      "moveTabToOtherPane": "탭을 다른 창으로 이동",
+      "focusNextPane": "다음 창으로 포커스",
+      "focusPreviousPane": "이전 창으로 포커스",
+      "mergeAllPanes": "모든 창 병합",
+      "closePane": "활성 창 닫기"
     },
     "format": {
       "format": "서식",
@@ -459,7 +467,9 @@
       "rename": "이름 바꾸기",
       "moveToTrash": "휴지통으로 이동",
       "copyPath": "경로 복사",
-      "showInFolder": "폴더에서 보기"
+      "showInFolder": "폴더에서 보기",
+      "openInRightSplit": "오른쪽 분할 창에서 열기",
+      "openInDownSplit": "아래쪽 분할 창에서 열기"
     },
     "tabs": {
       "close": "닫기",
@@ -470,7 +480,16 @@
       "copyPath": "경로 복사",
       "showInFolder": "폴더에서 보기",
       "showInSideBar": "사이드바에서 보기",
-      "openContainingFolder": "사이드바에서 파일이 있는 폴더 열기"
+      "openContainingFolder": "사이드바에서 파일이 있는 폴더 열기",
+      "moveToOtherPane": "다른 창으로 이동",
+      "moveToPane": "창 {index}(으)로 이동",
+      "moveToPaneNamed": "창 {index}({name})(으)로 이동",
+      "splitRightMove": "오른쪽 새 창으로 이동",
+      "splitDownMove": "아래쪽 새 창으로 이동",
+      "splitRightNew": "오른쪽 창에 새 빈 문서 만들기",
+      "splitDownNew": "아래쪽 창에 새 빈 문서 만들기",
+      "mergeAllPanes": "모든 창 병합",
+      "closePane": "창 닫기"
     },
     "copyAsSingleNewline": "복사(단일 줄바꿈)",
     "copyAsStandardMarkdown": "복사(표준 Markdown)"
@@ -1393,7 +1412,14 @@
       "reloadImages": "이미지 새로고침",
       "textDirection": "텍스트 방향",
       "actualSize": "실제 크기",
-      "devToggleDeveloperTools": "개발자 도구 전환"
+      "devToggleDeveloperTools": "개발자 도구 전환",
+      "splitEditorRight": "보기: 편집기를 오른쪽으로 분할",
+      "splitEditorDown": "보기: 편집기를 아래로 분할",
+      "moveTabToOtherPane": "보기: 탭을 다른 창으로 이동",
+      "focusNextPane": "보기: 다음 창으로 포커스",
+      "focusPreviousPane": "보기: 이전 창으로 포커스",
+      "mergeAllPanes": "보기: 모든 편집기 창 병합",
+      "closePane": "보기: 활성 편집기 창 닫기"
     },
     "tabs": {
       "cycleForward": "앞으로 순환",

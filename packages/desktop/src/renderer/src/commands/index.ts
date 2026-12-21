@@ -1,4 +1,5 @@
 import bus from '../bus'
+import { useEditorStore } from '@/store/editor'
 import { delay, isMac } from '@/util'
 import { isUpdatable } from './utils'
 import getCommandDescriptionById from './descriptions'
@@ -626,6 +627,62 @@ const commands: CommandDescriptor[] = [
   {
     id: 'view.outline-expand-all',
     execute: () => bus.emit('outline:set-all-expanded', true)
+  },
+  {
+    id: 'view.split-editor-right',
+    execute: () => {
+      const store = useEditorStore()
+      const paneId = store.activePaneId
+      const paneTabs = store.getPaneTabs(paneId)
+      if (paneTabs.length > 1 && store.currentFile) {
+        store.SPLIT_PANE_WITH_TAB({ tabId: store.currentFile.id, targetPaneId: paneId, side: 'right' })
+      } else if (paneTabs.length >= 1) {
+        store.SPLIT_PANE_NEW_TAB({ targetPaneId: paneId, side: 'right' })
+      }
+    }
+  },
+  {
+    id: 'view.split-editor-down',
+    execute: () => {
+      const store = useEditorStore()
+      const paneId = store.activePaneId
+      const paneTabs = store.getPaneTabs(paneId)
+      if (paneTabs.length > 1 && store.currentFile) {
+        store.SPLIT_PANE_WITH_TAB({ tabId: store.currentFile.id, targetPaneId: paneId, side: 'bottom' })
+      } else if (paneTabs.length >= 1) {
+        store.SPLIT_PANE_NEW_TAB({ targetPaneId: paneId, side: 'bottom' })
+      }
+    }
+  },
+  {
+    id: 'view.move-tab-to-other-pane',
+    execute: () => {
+      useEditorStore().MOVE_TAB_TO_OTHER_PANE()
+    }
+  },
+  {
+    id: 'view.focus-next-pane',
+    execute: () => {
+      useEditorStore().FOCUS_ADJACENT_PANE('next')
+    }
+  },
+  {
+    id: 'view.focus-previous-pane',
+    execute: () => {
+      useEditorStore().FOCUS_ADJACENT_PANE('prev')
+    }
+  },
+  {
+    id: 'view.merge-all-panes',
+    execute: () => {
+      useEditorStore().MERGE_ALL_PANES()
+    }
+  },
+  {
+    id: 'view.close-pane',
+    execute: () => {
+      useEditorStore().CLOSE_PANE()
+    }
   },
   {
     id: 'view.toggle-tabbar',

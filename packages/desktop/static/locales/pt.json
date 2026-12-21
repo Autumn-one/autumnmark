@@ -367,7 +367,15 @@
       "toggleTableOfContents": "Mostrar sumário",
       "reloadImages": "Recarregar Imagens",
       "showDeveloperTools": "Mostrar Ferramentas de Desenvolvedor",
-      "reloadWindow": "Recarregar Janela"
+      "reloadWindow": "Recarregar Janela",
+      "splitEditor": "Dividir editor",
+      "splitEditorRight": "Dividir à direita",
+      "splitEditorDown": "Dividir abaixo",
+      "moveTabToOtherPane": "Mover aba para outro painel",
+      "focusNextPane": "Focar próximo painel",
+      "focusPreviousPane": "Focar painel anterior",
+      "mergeAllPanes": "Mesclar todos os painéis",
+      "closePane": "Fechar painel ativo"
     },
     "format": {
       "format": "Formato",
@@ -459,7 +467,9 @@
       "rename": "Renomear",
       "moveToTrash": "Mover para Lixeira",
       "copyPath": "Copiar Caminho",
-      "showInFolder": "Mostrar na Pasta"
+      "showInFolder": "Mostrar na Pasta",
+      "openInRightSplit": "Abrir no painel direito",
+      "openInDownSplit": "Abrir no painel inferior"
     },
     "tabs": {
       "close": "Fechar",
@@ -470,7 +480,16 @@
       "copyPath": "Copiar caminho",
       "showInFolder": "Mostrar na pasta",
       "showInSideBar": "Mostrar na barra lateral",
-      "openContainingFolder": "Abrir pasta do arquivo na barra lateral"
+      "openContainingFolder": "Abrir pasta do arquivo na barra lateral",
+      "moveToOtherPane": "Mover para outro painel",
+      "moveToPane": "Mover para o painel {index}",
+      "moveToPaneNamed": "Mover para o painel {index} ({name})",
+      "splitRightMove": "Mover para novo painel à direita",
+      "splitDownMove": "Mover para novo painel abaixo",
+      "splitRightNew": "Novo documento sem título no painel direito",
+      "splitDownNew": "Novo documento sem título no painel inferior",
+      "mergeAllPanes": "Mesclar todos os painéis",
+      "closePane": "Fechar painel"
     },
     "copyAsSingleNewline": "Copiar (quebra de linha simples)",
     "copyAsStandardMarkdown": "Copiar (Markdown padrão)"
@@ -1393,7 +1412,14 @@
       "reloadImages": "Recarregar Imagens",
       "textDirection": "Direção do Texto",
       "actualSize": "Tamanho real",
-      "devToggleDeveloperTools": "Alternar ferramentas de desenvolvedor"
+      "devToggleDeveloperTools": "Alternar ferramentas de desenvolvedor",
+      "splitEditorRight": "Visualizar: Dividir editor à direita",
+      "splitEditorDown": "Visualizar: Dividir editor abaixo",
+      "moveTabToOtherPane": "Visualizar: Mover aba para outro painel",
+      "focusNextPane": "Visualizar: Focar próximo painel",
+      "focusPreviousPane": "Visualizar: Focar painel anterior",
+      "mergeAllPanes": "Visualizar: Mesclar todos os painéis",
+      "closePane": "Visualizar: Fechar painel ativo"
     },
     "tabs": {
       "cycleForward": "Ciclar para Frente",

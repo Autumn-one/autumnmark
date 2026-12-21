@@ -92,6 +92,62 @@ export default function(keybindings: Keybindings, splitEditor = false): MenuItem
       }
     },
     {
+      label: t('menu.view.splitEditor'),
+      submenu: [
+        {
+          label: t('menu.view.splitEditorRight'),
+          accelerator: keybindings.getAccelerator('view.split-editor-right') ?? undefined,
+          click(_item, focusedWindow) {
+            ;(focusedWindow as BrowserWindow | undefined)?.webContents.send('mt::execute-command-by-id', 'view.split-editor-right')
+          }
+        },
+        {
+          label: t('menu.view.splitEditorDown'),
+          accelerator: keybindings.getAccelerator('view.split-editor-down') ?? undefined,
+          click(_item, focusedWindow) {
+            ;(focusedWindow as BrowserWindow | undefined)?.webContents.send('mt::execute-command-by-id', 'view.split-editor-down')
+          }
+        },
+        { type: 'separator' },
+        {
+          label: t('menu.view.moveTabToOtherPane'),
+          accelerator: keybindings.getAccelerator('view.move-tab-to-other-pane') ?? undefined,
+          click(_item, focusedWindow) {
+            ;(focusedWindow as BrowserWindow | undefined)?.webContents.send('mt::execute-command-by-id', 'view.move-tab-to-other-pane')
+          }
+        },
+        {
+          label: t('menu.view.focusNextPane'),
+          accelerator: keybindings.getAccelerator('view.focus-next-pane') ?? undefined,
+          click(_item, focusedWindow) {
+            ;(focusedWindow as BrowserWindow | undefined)?.webContents.send('mt::execute-command-by-id', 'view.focus-next-pane')
+          }
+        },
+        {
+          label: t('menu.view.focusPreviousPane'),
+          accelerator: keybindings.getAccelerator('view.focus-previous-pane') ?? undefined,
+          click(_item, focusedWindow) {
+            ;(focusedWindow as BrowserWindow | undefined)?.webContents.send('mt::execute-command-by-id', 'view.focus-previous-pane')
+          }
+        },
+        { type: 'separator' },
+        {
+          label: t('menu.view.mergeAllPanes'),
+          accelerator: keybindings.getAccelerator('view.merge-all-panes') ?? undefined,
+          click(_item, focusedWindow) {
+            ;(focusedWindow as BrowserWindow | undefined)?.webContents.send('mt::execute-command-by-id', 'view.merge-all-panes')
+          }
+        },
+        {
+          label: t('menu.view.closePane'),
+          accelerator: keybindings.getAccelerator('view.close-pane') ?? undefined,
+          click(_item, focusedWindow) {
+            ;(focusedWindow as BrowserWindow | undefined)?.webContents.send('mt::execute-command-by-id', 'view.close-pane')
+          }
+        }
+      ]
+    },
+    {
       label: t('menu.view.toggleTableOfContents'),
       id: 'tocMenuItem',
       type: 'checkbox',

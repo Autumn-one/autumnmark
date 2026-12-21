@@ -20,14 +20,10 @@
       >
         <div class="editor-middle">
           <recent v-if="!hasCurrentFile && init" />
-          <editor-with-tabs
+          <editor-workspace
             v-if="hasCurrentFile && init"
             ref="editorView"
-            :markdown="markdown"
-            :cursor="cursor"
-            :muya-index-cursor="muyaIndexCursor"
-            :source-code="sourceCode"
-            :split-source-position="editorLayout === 'split' && !isCodePath(currentFile?.pathname) ? splitSourcePosition : undefined"
+            :split-source-position="editorLayout === 'split' ? splitSourcePosition : undefined"
             :show-tab-bar="showTabBar"
             :text-direction="textDirection"
             :platform="platform"
@@ -46,7 +42,7 @@
                 {{ t('themeAi.previewStatus') }}
               </button>
             </template>
-          </editor-with-tabs>
+          </editor-workspace>
           <el-dialog
             v-if="drawingDialog"
             :model-value="true"
@@ -98,7 +94,7 @@ import { storeToRefs } from 'pinia'
 import { addStyles, addThemeStyle, addCustomStyle } from '@/util/theme'
 import { applyCodeBlockTheme } from '@/util/codeBlockTheme'
 import Recent from '@/components/recent/index.vue'
-import EditorWithTabs from '@/components/editorWithTabs/index.vue'
+import EditorWorkspace from '@/components/editorWithTabs/editorWorkspace.vue'
 import BatchMediaDialog from '@/components/batchMediaDialog.vue'
 import { batchMediaTarget } from '@/contextMenu/batchMedia'
 import { applyMarkdownEdits, type EditMarkdown } from '@shared/markdownEdits'
@@ -140,7 +136,7 @@ import type { DrawingScene } from '@/services/drawingScene'
 const DrawingCanvas = defineAsyncComponent(() => import('@/components/drawingCanvas.vue'))
 
 const mainStore = useMainStore()
-const editorView = ref<InstanceType<typeof EditorWithTabs>>()
+const editorView = ref<InstanceType<typeof EditorWorkspace>>()
 const readMarkdown = (id: string): string | undefined => editorView.value?.readMarkdown(id)
 const chatEditor: DocumentChatEditor = {
   read: async(...args) => editorView.value?.chatEditor.read(...args),
@@ -181,7 +177,7 @@ function noteForDrawing(id: string) {
 watch(() => currentFile.value?.id, id => {
   if (id && !currentDrawing.value) lastNote.value = id
 }, { immediate: true, flush: 'sync' })
-watch(() => editorStore.tabs.length > 1 || currentDrawing.value, autoVisible => {
+watch(() => editorStore.tabs.length > 1 || editorStore.paneCount > 1 || currentDrawing.value, autoVisible => {
   layoutStore.SET_AUTO_TAB_BAR_VISIBLE(autoVisible)
 }, { immediate: true })
 let choosingDrawing = false
@@ -317,7 +313,7 @@ function renderedEmbeddedIndex(
 
 function embeddedDrawingCommit(note: IFileState, source: string, drawing: DrawingEditor, trace?: TDrawingInsertTrace) {
   // The drawing index counts previews in the mounted editor, including when earlier pages are offscreen.
-  const viewportRevision = editorView.value?.viewportRevision()
+  const viewportRevision = editorView.value?.viewportRevision(note.id)
   const read = () => {
     const markdown = editorView.value?.readMarkdown(note.id, viewportRevision)
     if (viewportRevision !== undefined && (markdown === undefined || currentFile.value?.id !== note.id))
@@ -585,7 +581,7 @@ async function showDrawing(requestedPath?: unknown) {
 }
 
 function newNoteDrawing(note: IFileState, embed: boolean, insertion?: IDrawingInsertion, trace?: TDrawingInsertTrace): DrawingEditor {
-  const target = insertion && { ...insertion, viewportRevision: editorView.value?.viewportRevision() }
+  const target = insertion && { ...insertion, viewportRevision: editorView.value?.viewportRevision(note.id) }
   let saveAttached: ((content: string, filename?: string, scene?: DrawingScene) => Promise<boolean>) | undefined
   let linkedFile: { path: string; source: string; save: (content: string, filename?: string, scene?: DrawingScene) => Promise<boolean> } | undefined
   const drawing: DrawingEditor = shallowReactive({
@@ -808,17 +804,6 @@ watch(
 
 const filename = computed(() => currentFile.value?.filename)
 const isSaved = computed(() => currentFile.value?.isSaved)
-// `markdown` is read by `<editor-with-tabs>` whose prop is `required: true`.
-// In template space we render that subtree only when `hasCurrentFile` is set,
-// but vue-tsc can't see through the v-if guard — coalesce to '' so the prop
-// type is `string`. The `<editor-with-tabs>` mount is still gated.
-const markdown = computed<string>(() => currentFile.value?.markdown ?? '')
-const cursor = computed(() => currentFile.value?.cursor)
-// `muyaIndexCursor` is loosely typed as `unknown` on the editor store; the
-// downstream prop expects `Object | undefined`. Cast at the boundary.
-const muyaIndexCursor = computed<Record<string, unknown> | undefined>(
-  () => currentFile.value?.muyaIndexCursor as Record<string, unknown> | undefined
-)
 
 const hasCurrentFile = computed<boolean>(() => {
   return currentFile.value?.markdown !== undefined

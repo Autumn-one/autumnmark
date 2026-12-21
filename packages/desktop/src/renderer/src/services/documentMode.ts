@@ -1,21 +1,64 @@
-let documentView: ((readOnly: boolean) => void) | null = null
-let sourceView: (() => Promise<void>) | null = null
+import { DEFAULT_ROOT_PANE_ID } from '@shared/editorPanes'
 
-export const registerDocumentView = (view: typeof documentView): void => {
-  documentView = view
+export interface DocumentModeViewBinding {
+  documentId?: () => string | null
+  setReadOnly: (readOnly: boolean) => void
 }
 
-export const registerSourceView = (view: (() => Promise<void>) | null): void => {
-  sourceView = view
+export interface SourceModeViewBinding {
+  documentId?: () => string | null
+  flush: () => Promise<void>
 }
 
-export const prepareReading = async(): Promise<void> => {
-  if (sourceView) await sourceView()
-  documentView?.(true)
+const documentViews = new Map<string, DocumentModeViewBinding>()
+const sourceViews = new Map<string, SourceModeViewBinding>()
+
+export const registerDocumentView = (
+  view: ((readOnly: boolean) => void) | DocumentModeViewBinding | null,
+  paneId = DEFAULT_ROOT_PANE_ID
+): void => {
+  if (!view) {
+    documentViews.delete(paneId)
+    return
+  }
+  documentViews.set(
+    paneId,
+    typeof view === 'function' ? { setReadOnly: view } : view
+  )
 }
 
-export const applyReadOnly = (value: boolean): void => {
-  documentView?.(value)
+export const registerSourceView = (
+  view: (() => Promise<void>) | SourceModeViewBinding | null,
+  paneId = DEFAULT_ROOT_PANE_ID
+): void => {
+  if (!view) {
+    sourceViews.delete(paneId)
+    return
+  }
+  sourceViews.set(
+    paneId,
+    typeof view === 'function' ? { flush: view } : view
+  )
+}
+
+const matchesDocument = (
+  binding: { documentId?: () => string | null },
+  documentId?: string
+): boolean => !documentId || !binding.documentId || binding.documentId() === documentId
+
+export const prepareReading = async(documentId?: string): Promise<void> => {
+  for (const view of sourceViews.values()) {
+    if (matchesDocument(view, documentId)) await view.flush()
+  }
+  for (const view of documentViews.values()) {
+    if (matchesDocument(view, documentId)) view.setReadOnly(true)
+  }
+}
+
+export const applyReadOnly = (value: boolean, documentId?: string): void => {
+  for (const view of documentViews.values()) {
+    if (matchesDocument(view, documentId)) view.setReadOnly(value)
+  }
 }
 
 interface SourceHistoryView {

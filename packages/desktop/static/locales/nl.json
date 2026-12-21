@@ -367,7 +367,15 @@
       "toggleTableOfContents": "Inhoudsopgave tonen",
       "reloadImages": "Afbeeldingen herladen",
       "showDeveloperTools": "Ontwikkelaarshulpmiddelen tonen",
-      "reloadWindow": "Venster herladen"
+      "reloadWindow": "Venster herladen",
+      "splitEditor": "Editor splitsen",
+      "splitEditorRight": "Rechts splitsen",
+      "splitEditorDown": "Omlaag splitsen",
+      "moveTabToOtherPane": "Tabblad naar ander deelvenster verplaatsen",
+      "focusNextPane": "Volgend deelvenster focussen",
+      "focusPreviousPane": "Vorig deelvenster focussen",
+      "mergeAllPanes": "Alle deelvensters samenvoegen",
+      "closePane": "Actief deelvenster sluiten"
     },
     "format": {
       "format": "Opmaak",
@@ -459,7 +467,9 @@
       "rename": "Hernoemen",
       "moveToTrash": "Naar prullenbak",
       "copyPath": "Pad kopiëren",
-      "showInFolder": "Tonen in map"
+      "showInFolder": "Tonen in map",
+      "openInRightSplit": "Openen in rechter deelvenster",
+      "openInDownSplit": "Openen in onderste deelvenster"
     },
     "tabs": {
       "close": "Sluiten",
@@ -470,7 +480,16 @@
       "copyPath": "Pad kopiëren",
       "showInFolder": "Tonen in map",
       "showInSideBar": "Tonen in zijbalk",
-      "openContainingFolder": "Bovenliggende map openen in zijbalk"
+      "openContainingFolder": "Bovenliggende map openen in zijbalk",
+      "moveToOtherPane": "Verplaatsen naar ander deelvenster",
+      "moveToPane": "Verplaatsen naar deelvenster {index}",
+      "moveToPaneNamed": "Verplaatsen naar deelvenster {index} ({name})",
+      "splitRightMove": "Verplaatsen naar nieuw rechter deelvenster",
+      "splitDownMove": "Verplaatsen naar nieuw onderste deelvenster",
+      "splitRightNew": "Nieuw naamloos document in rechter deelvenster",
+      "splitDownNew": "Nieuw naamloos document in onderste deelvenster",
+      "mergeAllPanes": "Alle deelvensters samenvoegen",
+      "closePane": "Deelvenster sluiten"
     },
     "copyAsSingleNewline": "Kopiëren (enkele regelovergang)",
     "copyAsStandardMarkdown": "Kopiëren (standaard Markdown)"
@@ -1393,7 +1412,14 @@
       "reloadImages": "Afbeeldingen herladen",
       "textDirection": "Tekstrichting",
       "actualSize": "Werkelijke grootte",
-      "devToggleDeveloperTools": "Ontwikkelaarshulpmiddelen in-/uitschakelen"
+      "devToggleDeveloperTools": "Ontwikkelaarshulpmiddelen in-/uitschakelen",
+      "splitEditorRight": "Beeld: Editor rechts splitsen",
+      "splitEditorDown": "Beeld: Editor omlaag splitsen",
+      "moveTabToOtherPane": "Beeld: Tabblad naar ander deelvenster verplaatsen",
+      "focusNextPane": "Beeld: Volgend deelvenster focussen",
+      "focusPreviousPane": "Beeld: Vorig deelvenster focussen",
+      "mergeAllPanes": "Beeld: Alle deelvensters samenvoegen",
+      "closePane": "Beeld: Actief deelvenster sluiten"
     },
     "tabs": {
       "cycleForward": "Volgende tabblad",

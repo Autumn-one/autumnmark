@@ -403,7 +403,15 @@
       "toggleTableOfContents": "顯示大綱",
       "reloadImages": "重新載入圖片",
       "showDeveloperTools": "顯示開發者工具",
-      "reloadWindow": "重新載入視窗"
+      "reloadWindow": "重新載入視窗",
+      "splitEditor": "分割編輯",
+      "splitEditorRight": "向右分割",
+      "splitEditorDown": "向下分割",
+      "moveTabToOtherPane": "將分頁移至另一欄",
+      "focusNextPane": "聚焦下一欄",
+      "focusPreviousPane": "聚焦上一欄",
+      "mergeAllPanes": "合併所有分割欄",
+      "closePane": "關閉目前分割欄"
     },
     "format": {
       "format": "格式",
@@ -495,7 +503,9 @@
       "rename": "重新命名",
       "moveToTrash": "移到垃圾桶",
       "copyPath": "複製路徑",
-      "showInFolder": "在資料夾中顯示"
+      "showInFolder": "在資料夾中顯示",
+      "openInRightSplit": "在右側分割欄開啟",
+      "openInDownSplit": "在下方分割欄開啟"
     },
     "tabs": {
       "close": "關閉",
@@ -506,7 +516,16 @@
       "copyPath": "複製路徑",
       "showInFolder": "在資料夾中顯示",
       "showInSideBar": "在側邊欄中顯示",
-      "openContainingFolder": "在側邊欄中開啟所在資料夾"
+      "openContainingFolder": "在側邊欄中開啟所在資料夾",
+      "moveToOtherPane": "移至另一欄",
+      "moveToPane": "移至第 {index} 欄",
+      "moveToPaneNamed": "移至第 {index} 欄（{name}）",
+      "splitRightMove": "移至右側新欄",
+      "splitDownMove": "移至下方新欄",
+      "splitRightNew": "在右側新增空白文件",
+      "splitDownNew": "在下方新增空白文件",
+      "mergeAllPanes": "合併所有分割欄",
+      "closePane": "關閉目前分割欄"
     },
     "copyAsSingleNewline": "複製（單換行）",
     "copyAsStandardMarkdown": "複製（標準 Markdown）"
@@ -1429,7 +1448,14 @@
       "reloadImages": "重新載入圖片",
       "textDirection": "文字方向",
       "actualSize": "實際大小",
-      "devToggleDeveloperTools": "切換開發者工具"
+      "devToggleDeveloperTools": "切換開發者工具",
+      "splitEditorRight": "檢視：向右分割編輯區",
+      "splitEditorDown": "檢視：向下分割編輯區",
+      "moveTabToOtherPane": "檢視：將分頁移至另一欄",
+      "focusNextPane": "檢視：聚焦下一欄",
+      "focusPreviousPane": "檢視：聚焦上一欄",
+      "mergeAllPanes": "檢視：合併所有分割欄",
+      "closePane": "檢視：關閉目前分割欄"
     },
     "tabs": {
       "cycleForward": "向前循環",

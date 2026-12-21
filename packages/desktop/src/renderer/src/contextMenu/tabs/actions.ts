@@ -6,18 +6,23 @@ export const closeThis = (tabId: string): void => {
   if (tab) store.CLOSE_TAB(tab)
 }
 
-export const closeOthers = (tabId: string): void => {
+export const closeOthers = (tabId: string, paneId?: string): void => {
   const store = useEditorStore()
   const tab = store.tabs.find(file => file.id === tabId)
-  if (tab) store.CLOSE_OTHER_TABS(tab)
+  if (tab) store.CLOSE_OTHER_TABS(tab, paneId)
 }
 
-export const closeSaved = (): void => {
-  useEditorStore().CLOSE_SAVED_TABS()
+export const closeSaved = (paneId?: string): void => {
+  useEditorStore().CLOSE_SAVED_TABS(paneId)
 }
 
-export const closeAll = (): void => {
-  useEditorStore().CLOSE_ALL_TABS()
+export const closeAll = (paneId?: string): void => {
+  const store = useEditorStore()
+  if (paneId && store.isMultiPane) {
+    store.CLOSE_ALL_TABS_IN_PANE(paneId)
+  } else {
+    store.CLOSE_ALL_TABS()
+  }
 }
 
 export const rename = (tabId: string): void => {

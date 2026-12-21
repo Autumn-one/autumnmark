@@ -472,7 +472,15 @@
       "toggleTableOfContents": "Show Outline",
       "reloadImages": "Reload Images",
       "showDeveloperTools": "Show Developer Tools",
-      "reloadWindow": "Reload Window"
+      "reloadWindow": "Reload Window",
+      "splitEditor": "Split Editor",
+      "splitEditorRight": "Split Right",
+      "splitEditorDown": "Split Down",
+      "moveTabToOtherPane": "Move Tab to Other Pane",
+      "focusNextPane": "Focus Next Pane",
+      "focusPreviousPane": "Focus Previous Pane",
+      "mergeAllPanes": "Merge All Panes",
+      "closePane": "Close Active Pane"
     },
     "format": {
       "format": "Format",
@@ -564,7 +572,9 @@
       "rename": "Rename",
       "moveToTrash": "Move To Trash",
       "copyPath": "Copy Path",
-      "showInFolder": "Show In Folder"
+      "showInFolder": "Show In Folder",
+      "openInRightSplit": "Open in Right Pane",
+      "openInDownSplit": "Open in Bottom Pane"
     },
     "tabs": {
       "close": "Close",
@@ -575,7 +585,16 @@
       "copyPath": "Copy path",
       "showInFolder": "Show in folder",
       "showInSideBar": "Show in Side Bar",
-      "openContainingFolder": "Open Containing Folder in Side Bar"
+      "openContainingFolder": "Open Containing Folder in Side Bar",
+      "moveToOtherPane": "Move to Other Pane",
+      "moveToPane": "Move to Pane {index}",
+      "moveToPaneNamed": "Move to Pane {index} ({name})",
+      "splitRightMove": "Move to New Right Pane",
+      "splitDownMove": "Move to New Bottom Pane",
+      "splitRightNew": "New Untitled Document in Right Pane",
+      "splitDownNew": "New Untitled Document in Bottom Pane",
+      "mergeAllPanes": "Merge All Panes",
+      "closePane": "Close Pane"
     },
     "copyAsSingleNewline": "Copy (Single Newline)",
     "copyAsStandardMarkdown": "Copy (Standard Markdown)"
@@ -1498,7 +1517,14 @@
       "reloadImages": "Reload Images",
       "textDirection": "Text Direction",
       "actualSize": "Actual Size",
-      "devToggleDeveloperTools": "Toggle Developer Tools"
+      "devToggleDeveloperTools": "Toggle Developer Tools",
+      "splitEditorRight": "View: Split Editor Right",
+      "splitEditorDown": "View: Split Editor Down",
+      "moveTabToOtherPane": "View: Move Tab to Other Pane",
+      "focusNextPane": "View: Focus Next Pane",
+      "focusPreviousPane": "View: Focus Previous Pane",
+      "mergeAllPanes": "View: Merge All Editor Panes",
+      "closePane": "View: Close Active Editor Pane"
     },
     "tabs": {
       "cycleForward": "Cycle Forward",

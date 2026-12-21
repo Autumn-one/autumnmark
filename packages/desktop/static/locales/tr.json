@@ -367,7 +367,15 @@
       "toggleTableOfContents": "İçindekileri göster",
       "reloadImages": "Görselleri Yeniden Yükle",
       "showDeveloperTools": "Geliştirici Araçlarını Göster",
-      "reloadWindow": "Pencereyi Yeniden Yükle"
+      "reloadWindow": "Pencereyi Yeniden Yükle",
+      "splitEditor": "Düzenleyiciyi Böl",
+      "splitEditorRight": "Sağa Böl",
+      "splitEditorDown": "Aşağı Böl",
+      "moveTabToOtherPane": "Sekmeyi Diğer Bölmeye Taşı",
+      "focusNextPane": "Sonraki Bölmeye Odaklan",
+      "focusPreviousPane": "Önceki Bölmeye Odaklan",
+      "mergeAllPanes": "Tüm Bölmeleri Birleştir",
+      "closePane": "Etkin Bölmeyi Kapat"
     },
     "format": {
       "format": "Biçim",
@@ -459,7 +467,9 @@
       "rename": "Yeniden Adlandır",
       "moveToTrash": "Çöp Kutusuna Taşı",
       "copyPath": "Yolu Kopyala",
-      "showInFolder": "Klasörde Göster"
+      "showInFolder": "Klasörde Göster",
+      "openInRightSplit": "Sağ Bölmede Aç",
+      "openInDownSplit": "Alt Bölmede Aç"
     },
     "tabs": {
       "close": "Kapat",
@@ -470,7 +480,16 @@
       "copyPath": "Yolu kopyala",
       "showInFolder": "Klasörde göster",
       "showInSideBar": "Kenar çubuğunda göster",
-      "openContainingFolder": "Dosyanın bulunduğu klasörü kenar çubuğunda aç"
+      "openContainingFolder": "Dosyanın bulunduğu klasörü kenar çubuğunda aç",
+      "moveToOtherPane": "Diğer Bölmeye Taşı",
+      "moveToPane": "{index}. Bölmeye Taşı",
+      "moveToPaneNamed": "{index}. Bölmeye Taşı ({name})",
+      "splitRightMove": "Sağda Yeni Bölmeye Taşı",
+      "splitDownMove": "Altta Yeni Bölmeye Taşı",
+      "splitRightNew": "Sağ Bölmede Yeni Başlıksız Belge",
+      "splitDownNew": "Alt Bölmede Yeni Başlıksız Belge",
+      "mergeAllPanes": "Tüm Bölmeleri Birleştir",
+      "closePane": "Bölmeyi Kapat"
     },
     "copyAsSingleNewline": "Kopyala (Tek Satır Sonu)",
     "copyAsStandardMarkdown": "Kopyala (Standart Markdown)"
@@ -1393,7 +1412,14 @@
       "reloadImages": "Görselleri Yeniden Yükle",
       "textDirection": "Metin Yönü",
       "actualSize": "Gerçek Boyut",
-      "devToggleDeveloperTools": "Geliştirici Araçlarını Aç/Kapat"
+      "devToggleDeveloperTools": "Geliştirici Araçlarını Aç/Kapat",
+      "splitEditorRight": "Görünüm: Düzenleyiciyi Sağa Böl",
+      "splitEditorDown": "Görünüm: Düzenleyiciyi Aşağı Böl",
+      "moveTabToOtherPane": "Görünüm: Sekmeyi Diğer Bölmeye Taşı",
+      "focusNextPane": "Görünüm: Sonraki Bölmeye Odaklan",
+      "focusPreviousPane": "Görünüm: Önceki Bölmeye Odaklan",
+      "mergeAllPanes": "Görünüm: Tüm Bölmeleri Birleştir",
+      "closePane": "Görünüm: Etkin Bölmeyi Kapat"
     },
     "tabs": {
       "cycleForward": "İleri Geç",

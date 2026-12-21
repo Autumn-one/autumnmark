@@ -7,7 +7,7 @@ export const SEPARATOR = {
 }
 
 // Use function form to avoid calling the translation function during module load
-type TabMenuItem = { _tabId: string; [key: string]: unknown }
+type TabMenuItem = { _tabId: string; _paneId?: string; [key: string]: unknown }
 
 export const getCloseThis = () => ({
   label: t('contextMenu.tabs.close'),
@@ -21,15 +21,15 @@ export const getCloseOthers = () => ({
   label: t('contextMenu.tabs.closeOthers'),
   id: 'closeOtherTabs',
   click(menuItem: TabMenuItem, _browserWindow?: unknown) {
-    contextMenu.closeOthers(menuItem._tabId)
+    contextMenu.closeOthers(menuItem._tabId, menuItem._paneId)
   }
 })
 
 export const getCloseSaved = () => ({
   label: t('contextMenu.tabs.closeSavedTabs'),
   id: 'closeSavedTabs',
-  click(_menuItem: TabMenuItem, _browserWindow?: unknown) {
-    contextMenu.closeSaved()
+  click(menuItem: TabMenuItem, _browserWindow?: unknown) {
+    contextMenu.closeSaved(menuItem._paneId)
   },
   enabled: true
 })
@@ -37,8 +37,8 @@ export const getCloseSaved = () => ({
 export const getCloseAll = () => ({
   label: t('contextMenu.tabs.closeAllTabs'),
   id: 'closeAllTabs',
-  click(_menuItem: TabMenuItem, _browserWindow?: unknown) {
-    contextMenu.closeAll()
+  click(menuItem: TabMenuItem, _browserWindow?: unknown) {
+    contextMenu.closeAll(menuItem._paneId)
   }
 })
 

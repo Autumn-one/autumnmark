@@ -1,4 +1,5 @@
 import { blankDrawing, isDrawingPath } from '../drawing'
+import { normalizeEditorPaneLayout } from '../editorPanes'
 import { SessionLifecycle } from '../types/applicationState'
 import type {
   ApplicationState,
@@ -145,6 +146,10 @@ export const normalizeWindowLayout = (value: unknown): WindowLayoutState => {
     for (const key of ['sourceCode', 'focus', 'typewriter'] as const) {
       if (typeof value.modes[key] === 'boolean') result.modes[key] = value.modes[key]
     }
+  }
+  const editorPanes = normalizeEditorPaneLayout(value.editorPanes)
+  if (editorPanes) {
+    result.editorPanes = editorPanes
   }
   return result
 }

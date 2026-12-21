@@ -367,7 +367,15 @@
       "toggleTableOfContents": "Afficher la table des matières",
       "reloadImages": "Recharger les images",
       "showDeveloperTools": "Afficher les outils de développement",
-      "reloadWindow": "Recharger la fenêtre"
+      "reloadWindow": "Recharger la fenêtre",
+      "splitEditor": "Scinder l'éditeur",
+      "splitEditorRight": "Scinder à droite",
+      "splitEditorDown": "Scinder en bas",
+      "moveTabToOtherPane": "Déplacer l'onglet vers l'autre volet",
+      "focusNextPane": "Activer le volet suivant",
+      "focusPreviousPane": "Activer le volet précédent",
+      "mergeAllPanes": "Fusionner tous les volets",
+      "closePane": "Fermer le volet actif"
     },
     "format": {
       "format": "Format",
@@ -459,7 +467,9 @@
       "rename": "Renommer",
       "moveToTrash": "Déplacer vers la corbeille",
       "copyPath": "Copier le chemin",
-      "showInFolder": "Afficher dans le dossier"
+      "showInFolder": "Afficher dans le dossier",
+      "openInRightSplit": "Ouvrir dans le volet droit",
+      "openInDownSplit": "Ouvrir dans le volet inférieur"
     },
     "tabs": {
       "close": "Fermer",
@@ -470,7 +480,16 @@
       "copyPath": "Copier le chemin",
       "showInFolder": "Afficher dans le dossier",
       "showInSideBar": "Afficher dans la barre latérale",
-      "openContainingFolder": "Ouvrir le dossier parent dans la barre latérale"
+      "openContainingFolder": "Ouvrir le dossier parent dans la barre latérale",
+      "moveToOtherPane": "Déplacer vers l'autre volet",
+      "moveToPane": "Déplacer vers le volet {index}",
+      "moveToPaneNamed": "Déplacer vers le volet {index} ({name})",
+      "splitRightMove": "Déplacer vers un nouveau volet à droite",
+      "splitDownMove": "Déplacer vers un nouveau volet en bas",
+      "splitRightNew": "Nouveau document sans titre dans le volet droit",
+      "splitDownNew": "Nouveau document sans titre dans le volet inférieur",
+      "mergeAllPanes": "Fusionner tous les volets",
+      "closePane": "Fermer le volet"
     },
     "copyAsSingleNewline": "Copier (saut de ligne simple)",
     "copyAsStandardMarkdown": "Copier (Markdown standard)"
@@ -1393,7 +1412,14 @@
       "reloadImages": "Recharger les images",
       "textDirection": "Direction du texte",
       "actualSize": "Taille réelle",
-      "devToggleDeveloperTools": "Basculer les outils de développement"
+      "devToggleDeveloperTools": "Basculer les outils de développement",
+      "splitEditorRight": "Affichage : Scinder l'éditeur à droite",
+      "splitEditorDown": "Affichage : Scinder l'éditeur en bas",
+      "moveTabToOtherPane": "Affichage : Déplacer l'onglet vers l'autre volet",
+      "focusNextPane": "Affichage : Activer le volet suivant",
+      "focusPreviousPane": "Affichage : Activer le volet précédent",
+      "mergeAllPanes": "Affichage : Fusionner tous les volets",
+      "closePane": "Affichage : Fermer le volet actif"
     },
     "tabs": {
       "cycleForward": "Cycle vers l'avant",
@@ -1492,7 +1518,7 @@
     "insertIntoNote": "Insérer dans le document",
     "wholeDocument": "Document entier",
     "addCard": "Ajouter la carte",
-    "discardChanges": "Ignorer les modifications non enregistrées de ce dessin\u00a0?",
+    "discardChanges": "Ignorer les modifications non enregistrées de ce dessin ?",
     "discard": "Ignorer les modifications",
     "changedOnDisk": "Le dessin a été modifié sur le disque. Rouvrez-le pour afficher la dernière version.",
     "invalidFile": "Sélectionnez un fichier .excalidraw.",

@@ -14,7 +14,7 @@
     :data-id="file.id"
     @click="selectFile(file)"
     @click.middle.stop.prevent="removeFileInTab(file)"
-    @contextmenu.stop.prevent="showContextMenu($event, file)"
+    @contextmenu.stop.prevent="showContextMenu($event, file, editorStore.getPaneIdForTab(file.id) ?? undefined)"
   >
     <button
       type="button"

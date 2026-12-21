@@ -23,6 +23,7 @@ import { selectionLimit } from '@shared/editorSelection'
 import type { DocumentChatExcerpt, DocumentChatProjectionOptions, DocumentChatSection, DocumentChatSnapshot } from '@shared/documentChat'
 import { clipChatViewport, jsonMarkdownBytes, maxDocumentChatMarkdownBytes } from '@shared/documentChatContext'
 import { chatImageProjectedOffset, projectChatImages } from '@shared/documentChatImages'
+import { onDocumentCacheCleanup } from '@/services/editorDocumentCache'
 import type { IFileState } from '@shared/types/files'
 import { isDocumentScrollStart, usesMarkdownViewport, viewportEditingLocked } from '@shared/types/files'
 import {
@@ -305,6 +306,31 @@ function rowBounds(rows: HTMLCollection, figure: DOMRect, index: number) {
   return { top, height: bottom - top }
 }
 
+// Document-keyed viewport history and scroll anchors survive moving tabs across panes.
+const sharedArchivedHistory = new Map<string, ArchivedHistory>()
+const sharedSavedArchive = new Map<string, { version: string; draft: LargeFileDraft }>()
+const sharedViewportHistory = new Map<string, ViewportHistory>()
+const sharedHistoryRebases = new Map<string, { version: string; promise: Promise<void> }>()
+const sharedTabPositions = new Map<string, SavedViewport>()
+const sharedTabOutlines = new Map<string, SavedOutline>()
+const activeViewports = new Set<LargeFileViewport>()
+
+onDocumentCacheCleanup((id) => {
+  sharedViewportHistory.delete(id)
+  sharedArchivedHistory.delete(id)
+  sharedSavedArchive.delete(id)
+  sharedHistoryRebases.delete(id)
+  sharedTabPositions.delete(id)
+  const outline = sharedTabOutlines.get(id)
+  if (outline) {
+    outline.reader.close()
+    sharedTabOutlines.delete(id)
+  }
+  for (const viewport of activeViewports) {
+    viewport.evictWarmTab(id)
+  }
+})
+
 /** A scroll window rendered by the same Muya instance that owns ordinary documents. */
 export class LargeFileViewport {
   private _file: IFileState | undefined
@@ -314,12 +340,12 @@ export class LargeFileViewport {
   private _patches = new Map<number, MarkdownEdit>()
   private _snapshot: string | undefined
   private _pendingHistoryActions: boolean[] = []
-  private _archivedHistory = new Map<string, ArchivedHistory>()
-  private _savedArchive = new Map<string, { version: string; draft: LargeFileDraft }>()
+  private _archivedHistory = sharedArchivedHistory
+  private _savedArchive = sharedSavedArchive
   private _cache = new Map<number, LargeFilePage>()
-  private _history = new Map<string, ViewportHistory>()
-  private _historyRebases = new Map<string, { version: string; promise: Promise<void> }>()
-  private _tabPositions = new Map<string, SavedViewport>()
+  private _history = sharedViewportHistory
+  private _historyRebases = sharedHistoryRebases
+  private _tabPositions = sharedTabPositions
   private _positions: Position[] = []
   private _editedOffsets: number[] | undefined
   private _positionsReusable = false
@@ -396,7 +422,7 @@ export class LargeFileViewport {
   private _outlineDirtyThrough: number | undefined
   private _outlineAnchor: string | undefined
   private _outlineTimer: ReturnType<typeof setTimeout> | undefined
-  private readonly _tabOutlines = new Map<string, SavedOutline>()
+  private readonly _tabOutlines = sharedTabOutlines
   private _documentEdit: {
     file: IFileState; controller: AbortController; memory: boolean; replacement: boolean; committing: boolean
   } | undefined
@@ -653,6 +679,10 @@ export class LargeFileViewport {
     }
     if (!file || !usesMarkdownViewport(file)) return
     this._file = file
+    activeViewports.add(this)
+    for (const viewport of activeViewports) {
+      if (viewport !== this) viewport.evictWarmTab(file.id)
+    }
     this._opening = undefined
     try {
       this._memory = file.bufferedMemory ? new MemoryMarkdownBuffer(file.markdown, 'memory:' + file.id, pageEnds) : undefined
@@ -912,9 +942,34 @@ export class LargeFileViewport {
     this._historyRebases.set(file.id, { version, promise })
   }
 
+  evictWarmTab(id: string): void {
+    this._recentTabs.delete(id)
+    if (this._warmTab?.fileId === id) this._cancelWarmTab()
+  }
+
+  private _saveOutgoingPosition(old: IFileState): void {
+    const anchor = this._captureAnchor()
+    const container = this.port.editor()?.domNode
+    const range = this._renderedRange
+    const layout = container?.closest('.document-body')?.parentElement ?? container
+    const visual = !this._source && this._positionsReusable && container && range ? {
+      range, width: layout?.clientWidth ?? 0, height: container.clientHeight, top: container.scrollTop
+    } : undefined
+    const first = this._pages[0]?.disk.index
+    const last = this._pages.at(-1)?.disk.index
+    const source = this._source && first !== undefined && last !== undefined ? {
+      center: this._center, first, last, split: this.port.splitMode(), version: old.largeFileVersion, draft: old.largeFileEdits,
+      memory: old.bufferedMemory ? old.markdown : undefined, range, syntax: this._sourceSyntax
+    } : undefined
+    if (anchor) this._tabPositions.set(old.id, { anchor, version: old.largeFileVersion, atEnd: this._atEnd, visual, source })
+  }
+
   dispose(): void {
-    this._clear()
-    this.invalidateTabOutlines()
+    if (this._file) {
+      this._saveOutgoingPosition(this._file)
+    }
+    activeViewports.delete(this)
+    this._clear(true)
     this._parser.dispose()
     this._cancelWarmTab()
     this._prewarmer.dispose()

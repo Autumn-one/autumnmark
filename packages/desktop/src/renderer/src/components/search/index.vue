@@ -274,6 +274,7 @@ import bus from '../../bus'
 import FindRegexIcon from '@/assets/icons/searchIcons/iconRegex.svg'
 import { useEditorStore } from '@/store/editor'
 import { storeToRefs } from 'pinia'
+import type { IFileState } from '@shared/types/files'
 import { useI18n } from 'vue-i18n'
 import debounce from 'lodash/debounce'
 import escapeRegExp from 'lodash/escapeRegExp'
@@ -284,6 +285,8 @@ import type { DocumentSearchStatus } from '@/services/documentSearch'
 import type { SourceSearch } from '@/components/editorWithTabs/sourceSearch'
 import type { IReplaceOption, ISearchOption } from '@muyajs/core'
 const props = defineProps<{
+  paneId?: string
+  file?: IFileState | null
   replacementProgress?: BufferedReplacementProgress
   fullDocument: boolean
   documentSearch?: DocumentSearchStatus
@@ -317,7 +320,18 @@ const jumpInput = ref<HTMLInputElement | null>(null)
 const searchAnnouncement = ref('')
 let prefilling = false
 
-const { currentFile } = storeToRefs(editorStore)
+const { currentFile: storeCurrentFile } = storeToRefs(editorStore)
+const paneId = computed(() => props.paneId ?? 'pane-1')
+const isActivePane = computed(() =>
+  typeof editorStore.activePaneId !== 'string' || editorStore.activePaneId === paneId.value
+)
+const currentFile = computed<IFileState | null>(() => {
+  if (props.file !== undefined) return props.file
+  const paneFile = typeof editorStore.getPaneActiveFile === 'function'
+    ? editorStore.getPaneActiveFile(paneId.value)
+    : undefined
+  return paneFile ?? storeCurrentFile.value
+})
 watch(
   () => currentFile.value?.readOnly,
   (value) => {
@@ -422,29 +436,60 @@ watch(jumpState, (jump, previous) => {
   else searchAnnouncement.value = ''
 })
 
+const handleActivePaneChange = (payload: unknown) => {
+  const { paneId: activeId } = (payload ?? {}) as { paneId?: string }
+  if (activeId && activeId !== paneId.value && showSearch.value) {
+    hideSearch()
+  }
+}
+
+const handleScopedFind = () => {
+  if (isActivePane.value) listenFind()
+}
+const handleScopedReplace = () => {
+  if (isActivePane.value) listenReplace()
+}
+const handleScopedFindNext = () => {
+  if (isActivePane.value) listenFindNext()
+}
+const handleScopedFindPrev = () => {
+  if (isActivePane.value) listenFindPrev()
+}
+const handleScopedBlur = () => {
+  if (isActivePane.value) blurSearch()
+}
+const handleScopedFileRefresh = (payload?: unknown) => {
+  const targetPaneId = (payload as { paneId?: string } | undefined)?.paneId
+  if (targetPaneId && targetPaneId !== paneId.value) return
+  if (!targetPaneId && !isActivePane.value) return
+  refreshSearch()
+}
+
 onMounted(() => {
-  bus.on('find', listenFind)
-  bus.on('replace', listenReplace)
-  bus.on('findNext', listenFindNext)
-  bus.on('findPrev', listenFindPrev)
-  bus.on('file-loaded', refreshSearch)
-  bus.on('file-changed', refreshSearch)
+  bus.on('find', handleScopedFind)
+  bus.on('replace', handleScopedReplace)
+  bus.on('findNext', handleScopedFindNext)
+  bus.on('findPrev', handleScopedFindPrev)
+  bus.on('file-loaded', handleScopedFileRefresh)
+  bus.on('file-changed', handleScopedFileRefresh)
+  bus.on('active-pane-changed', handleActivePaneChange)
   document.addEventListener('keyup', docKeyup)
   document.addEventListener('pointerdown', dismissJumpOnOutsidePointer)
-  bus.on('search-blur', blurSearch)
+  bus.on('search-blur', handleScopedBlur)
 })
 
 onBeforeUnmount(() => {
-  bus.off('find', listenFind)
-  bus.off('replace', listenReplace)
-  bus.off('findNext', listenFindNext)
-  bus.off('findPrev', listenFindPrev)
-  bus.off('file-loaded', refreshSearch)
-  bus.off('file-changed', refreshSearch)
+  bus.off('find', handleScopedFind)
+  bus.off('replace', handleScopedReplace)
+  bus.off('findNext', handleScopedFindNext)
+  bus.off('findPrev', handleScopedFindPrev)
+  bus.off('file-loaded', handleScopedFileRefresh)
+  bus.off('file-changed', handleScopedFileRefresh)
+  bus.off('active-pane-changed', handleActivePaneChange)
   debouncedSearchFn.cancel()
   document.removeEventListener('keyup', docKeyup)
   document.removeEventListener('pointerdown', dismissJumpOnOutsidePointer)
-  bus.off('search-blur', blurSearch)
+  bus.off('search-blur', handleScopedBlur)
 })
 
 const toggleCtrl = (ctrl: 'isCaseSensitive' | 'isWholeWord' | 'isRegexp') => {

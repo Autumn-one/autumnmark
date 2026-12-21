@@ -7,6 +7,7 @@ import type { DocumentScrollPosition, DocumentViewState, DiskBaseline, FileChang
 import type { BufferedEditRequest, BufferedEditResult, BufferedFootnote, BufferedMarkdownContext, BufferedReferenceLookup, BufferedSaveProjection, BufferedTextRange, LargeFileMatch, LargeFilePage } from '../largeFile'
 import type { DocumentChatProjectionOptions, DocumentChatSnapshot } from '../documentChat'
 import type { MarkdownEdit } from '../markdownEdits'
+import type { EditorPaneLayoutState } from '../editorPanes'
 /** UUID of a native editor window; independent of Electron process IDs. */
 export type WindowStateId = string
 /** UUID shared by windows belonging to one application launch. */
@@ -86,6 +87,8 @@ export interface WindowLayoutState {
   }
   // Store intent before focus/read-only modes temporarily suppress UI elements.
   modes: { sourceCode: boolean; focus: boolean; typewriter: boolean }
+  // Multi-pane split layout tree; omitted or single-leaf falls back to flat document order.
+  editorPanes?: EditorPaneLayoutState
 }
 
 /** Folder folding owned by one workspace root. */
@@ -325,7 +328,7 @@ export interface ManagedDocumentPayload {
   markdown: string
   contentRevision: number
   selected: boolean
-  options?: { preview?: boolean; requestId?: number; anchor?: string }
+  options?: { preview?: boolean; requestId?: number; anchor?: string; placementToken?: string }
   replacedDocumentIds?: DocumentId[]
 }
 
@@ -386,7 +389,7 @@ export interface StateIpcInvokeChannels {
     ret: WindowInitialization
   }
   'mt::state::register-untitled': {
-    args: [request: { contextToken: string; title: string; markdown?: string; selected?: boolean }]
+    args: [request: { contextToken: string; title: string; markdown?: string; selected?: boolean; placementToken?: string }]
     ret: RegisterUntitledResult
   }
   'mt::state::checkpoint': {

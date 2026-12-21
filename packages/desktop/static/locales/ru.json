@@ -367,7 +367,15 @@
       "toggleTableOfContents": "Показать оглавление",
       "reloadImages": "Обновить изображения",
       "showDeveloperTools": "Инструменты разработчика",
-      "reloadWindow": "Перезагрузить окно"
+      "reloadWindow": "Перезагрузить окно",
+      "splitEditor": "Разделить редактор",
+      "splitEditorRight": "Разделить вправо",
+      "splitEditorDown": "Разделить вниз",
+      "moveTabToOtherPane": "Переместить вкладку в другую панель",
+      "focusNextPane": "Перейти к следующей панели",
+      "focusPreviousPane": "Перейти к предыдущей панели",
+      "mergeAllPanes": "Объединить все панели",
+      "closePane": "Закрыть активную панель"
     },
     "format": {
       "format": "Формат",
@@ -459,7 +467,9 @@
       "rename": "Переименовать",
       "moveToTrash": "Переместить в корзину",
       "copyPath": "Копировать путь",
-      "showInFolder": "Показать в папке"
+      "showInFolder": "Показать в папке",
+      "openInRightSplit": "Открыть в правой панели",
+      "openInDownSplit": "Открыть в нижней панели"
     },
     "tabs": {
       "close": "Закрыть",
@@ -470,7 +480,16 @@
       "copyPath": "Копировать путь",
       "showInFolder": "Показать в папке",
       "showInSideBar": "Показать на боковой панели",
-      "openContainingFolder": "Открыть папку файла на боковой панели"
+      "openContainingFolder": "Открыть папку файла на боковой панели",
+      "moveToOtherPane": "Переместить в другую панель",
+      "moveToPane": "Переместить в панель {index}",
+      "moveToPaneNamed": "Переместить в панель {index} ({name})",
+      "splitRightMove": "Переместить в новую правую панель",
+      "splitDownMove": "Переместить в новую нижнюю панель",
+      "splitRightNew": "Новый документ в правой панели",
+      "splitDownNew": "Новый документ в нижней панели",
+      "mergeAllPanes": "Объединить все панели",
+      "closePane": "Закрыть панель"
     },
     "copyAsSingleNewline": "Копировать (одинарный перенос)",
     "copyAsStandardMarkdown": "Копировать (стандартный Markdown)"
@@ -1393,7 +1412,14 @@
       "reloadImages": "Обновить изображения",
       "textDirection": "Направление текста",
       "actualSize": "Реальный размер",
-      "devToggleDeveloperTools": "Переключить инструменты разработчика"
+      "devToggleDeveloperTools": "Переключить инструменты разработчика",
+      "splitEditorRight": "Вид: Разделить редактор вправо",
+      "splitEditorDown": "Вид: Разделить редактор вниз",
+      "moveTabToOtherPane": "Вид: Переместить вкладку в другую панель",
+      "focusNextPane": "Вид: Перейти к следующей панели",
+      "focusPreviousPane": "Вид: Перейти к предыдущей панели",
+      "mergeAllPanes": "Вид: Объединить все панели редактора",
+      "closePane": "Вид: Закрыть активную панель редактора"
     },
     "tabs": {
       "cycleForward": "Следующая вкладка",

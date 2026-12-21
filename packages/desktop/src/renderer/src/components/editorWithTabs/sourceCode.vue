@@ -46,7 +46,7 @@ import { findDocumentImages, findEmbeddedDrawings, getMarkdownOutline, headingLi
 import { getMarkdownToStateOptions } from '@muyajs/core/state/markdownToState'
 import { storeToRefs } from 'pinia'
 import type * as CodeMirror from '@/codeMirror'
-import { usesMarkdownViewport, viewportEditingLocked } from '@shared/types/files'
+import { usesMarkdownViewport, viewportEditingLocked, type IFileState } from '@shared/types/files'
 import type { LargeFileSourceAnchor, LargeFileSourceScroll, LargeFileSourceWindow } from './largeFileViewport'
 import codeMirror, { setCursorAtFirstLine, setTextDirection } from '../../codeMirror'
 import { embeddedImageDestination, findPastedImageSources, getClipboardImageFile, imageDocumentMarkdown, standaloneImageSource, imageToMarkdown } from '@muyajs/core'
@@ -102,6 +102,8 @@ const emit = defineEmits<{
 const props = defineProps<{
   resolveImage: (path: string) => Promise<string> | undefined
   mediaMenuItems: ContextMenuItem[]
+  paneId?: string
+  file?: IFileState | null
   markdown?: string
   muyaIndexCursor?: unknown
   textDirection: string
@@ -130,6 +132,8 @@ const sourceScrollByTab = new Map<string, number>()
 let resizeObserver: ResizeObserver | undefined
 let releaseViewState: (() => void) | undefined
 let releaseEmbeddedImages: (() => void) | undefined
+let stopActiveBusListeners: (() => void) | null = null
+let stopCursorActivity: (() => void) | null = null
 let applyingDiskText = false
 let loadedLargeFile: LargeFileSourceWindow | undefined
 let followBufferedEnd = false
@@ -147,7 +151,15 @@ const {
   texMathSingleBackslash,
   texMathDoubleBackslash
 } = storeToRefs(preferencesStore)
-const { currentFile: currentTab } = storeToRefs(editorStore)
+const paneId = computed(() => props.paneId ?? 'pane-1')
+const isActivePane = computed(() => !editorStore.activePaneId || editorStore.activePaneId === paneId.value)
+const currentTab = computed<IFileState | null>(() =>
+  props.file !== undefined
+    ? props.file
+    : (typeof editorStore.getPaneActiveFile === 'function'
+        ? editorStore.getPaneActiveFile(paneId.value)
+        : editorStore.currentFile)
+)
 const codeLanguage = computed(() => codeLanguageForPath(currentTab.value?.pathname))
 const codeFile = computed(() => codeLanguage.value !== null)
 const sourceView = computed(() => usesSourceView(currentTab.value, preferencesStore.isSourceMode))
@@ -780,7 +792,8 @@ interface FileChangePayloadLike {
 }
 
 const handleFileChange = (payload: unknown) => {
-  const { id, markdown: newMarkdown, muyaIndexCursor, reason } = payload as FileChangePayloadLike
+  const { paneId: targetPaneId, id, markdown: newMarkdown, muyaIndexCursor, reason } = payload as FileChangePayloadLike & { paneId?: string }
+  if (targetPaneId ? targetPaneId !== paneId.value : !isActivePane.value) return
   if (reason === 'source-handoff' || !sourceView.value) return
   if (usesMarkdownViewport(editorStore.tabs.find(tab => tab.id === id))) return
   if (!editor.value) return
@@ -833,6 +846,7 @@ const handleFileChange = (payload: unknown) => {
       markTabSwitchToc()
       restoreTabScroll(id)
       markTabSwitchScroll()
+      tryConsumePendingFocus()
       return
     }
 
@@ -852,6 +866,7 @@ const handleFileChange = (payload: unknown) => {
     markTabSwitchToc()
     restoreTabScroll(id)
     markTabSwitchScroll()
+    tryConsumePendingFocus()
     return
   }
 
@@ -1064,6 +1079,7 @@ const updateSelectionWordCount = (cm: CodeMirror.Editor) => {
       })
     }
   }
+  if (!isActivePane.value) return
   if (!hasSelection && editorStore.selectionWordCount == null) return
 
   editorStore.SET_SELECTION_WORD_COUNT(hasSelection && tabId.value ? documentVideos(tabId.value).wordCount(selectedText) : null)
@@ -1112,7 +1128,7 @@ function refreshOutline(cm: CodeMirror.Editor, immediate = false) {
     outlinePartial = undefined
     pendingOutline = undefined
     if (partial) editorStore.UPDATE_BUFFERED_LOCAL_TOC([])
-    else editorStore.UPDATE_TOC([])
+    else editorStore.UPDATE_TOC([], tabId.value ?? undefined)
   }
   if (codeFile.value) return
   const markdown = cm.getValue()
@@ -1133,7 +1149,7 @@ function refreshOutline(cm: CodeMirror.Editor, immediate = false) {
       editorStore.UPDATE_BUFFERED_LOCAL_TOC(headings)
       return
     }
-    editorStore.SYNC_TOC(headings)
+    editorStore.SYNC_TOC(headings, false, tabId.value ?? undefined)
     if (cm.hasFocus()) setActiveHeadingAtLine(cm.getCursor().line)
     else updateActiveHeadingFromScroll()
   }
@@ -1212,7 +1228,7 @@ const setActiveHeadingAtLine = (line: number): void => {
     if (outline.headings[middle].offset <= lineEnd) first = middle + 1
     else end = middle
   }
-  editorStore.SET_ACTIVE_HEADING(first ? sourceHeadingSlug(outline.headings[first - 1].anchor) : null)
+  editorStore.SET_ACTIVE_HEADING(first ? sourceHeadingSlug(outline.headings[first - 1].anchor) : null, tabId.value ?? undefined)
 }
 
 const updateActiveHeadingFromScroll = (): void => {
@@ -1345,6 +1361,7 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
     view.installed?.()
   } finally {
     applyingDiskText = false
+    tryConsumePendingFocus()
   }
   updateSelectionWordCount(cm)
   if (view.scrolling && currentTab.value?.bufferedViewportPartial) {
@@ -1355,6 +1372,32 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
     }, 120)
   } else refreshOutline(cm)
 }
+
+const tryConsumePendingFocus = (): void => {
+  if (!sourceView.value || viewDestroyed.value || !isActivePane.value) return
+  const pending = editorStore.pendingFocusRequest
+  if (!pending || pending.paneId !== paneId.value) return
+  const cm = editor.value
+  const targetTab = currentTab.value
+  if (!cm || !targetTab || targetTab.id !== pending.documentId || tabId.value !== pending.documentId) return
+  if (usesMarkdownViewport(targetTab) && loadedLargeFile?.documentId !== pending.documentId) return
+  cm.focus()
+  editorStore.CONSUME_PENDING_EDITOR_FOCUS(pending.paneId, pending.documentId, pending.epoch)
+}
+
+const focusSourceEditor = (payload?: unknown): void => {
+  if (!sourceView.value || viewDestroyed.value || !isActivePane.value) return
+  const request = payload as { paneId?: string; documentId?: string; epoch?: number } | undefined
+  if (request && typeof request === 'object' && typeof request.paneId === 'string') {
+    tryConsumePendingFocus()
+    return
+  }
+  editor.value?.focus()
+}
+
+watch(() => editorStore.pendingFocusRequest, () => {
+  tryConsumePendingFocus()
+}, { flush: 'post' })
 
 watch(() => props.largeFileWindow, applyLargeFileWindow, { flush: 'post' })
 watch(() => [
@@ -1440,19 +1483,41 @@ onMounted(() => {
     codeMirrorConfig.theme = 'one-dark'
   }
 
+  const flushSourceEditor = (target?: unknown) => {
+    const filter = (target ?? undefined) as { paneId?: string; documentId?: string } | undefined
+    if (filter?.paneId && filter.paneId !== paneId.value) return
+    if (filter?.documentId && filter.documentId !== tabId.value) return
+    if (editor.value) saveContent(editor.value)
+  }
+  const activeBusBindings: Array<[string, (...args: unknown[]) => void]> = []
+  const onActivePaneBus = (event: string, handler: (...args: unknown[]) => void): void => {
+    const wrapped = (...args: unknown[]): void => {
+      if (isActivePane.value) handler(...args)
+    }
+    activeBusBindings.push([event, wrapped])
+    bus.on(event, wrapped)
+  }
+  stopActiveBusListeners = () => {
+    for (const [event, wrapped] of activeBusBindings) bus.off(event, wrapped)
+    activeBusBindings.length = 0
+    bus.off('flush-active-editor', flushSourceEditor)
+  }
+
   bus.on('file-loaded', handleFileChange)
   bus.on('file-changed', handleFileChange)
   bus.on('background-file-reloaded', evictSourceDoc)
-  bus.on('selectAll', handleSelectAll)
-  bus.on('copyForAi', handleCopyForAi)
-  bus.on('undo', handleUndo)
-  bus.on('redo', handleRedo)
-  bus.on('format', handleMediaFormat)
-  bus.on('paragraph', handleParagraphAction)
-  bus.on('insert-image', insertSidebarImage)
+  bus.on('flush-active-editor', flushSourceEditor)
+  onActivePaneBus('editor-focus', focusSourceEditor)
+  onActivePaneBus('selectAll', handleSelectAll)
+  onActivePaneBus('copyForAi', handleCopyForAi)
+  onActivePaneBus('undo', handleUndo)
+  onActivePaneBus('redo', handleRedo)
+  onActivePaneBus('format', handleMediaFormat)
+  onActivePaneBus('paragraph', handleParagraphAction)
+  onActivePaneBus('insert-image', insertSidebarImage)
   bus.on('image-action', handleImageAction)
-  bus.on('scroll-to-header', handleScrollToHeader)
-  bus.on('begin-outline-move', beginOutlineMove)
+  onActivePaneBus('scroll-to-header', handleScrollToHeader)
+  onActivePaneBus('begin-outline-move', beginOutlineMove)
 
   // CodeMirror's line tree relies on object identity and must not be proxied by Vue.
   const codeMirrorInstance = markRaw(codeMirror(container, codeMirrorConfig))
@@ -1530,17 +1595,29 @@ onMounted(() => {
   const content = wrapper.querySelector('.CodeMirror-sizer')
   if (content) resizeObserver.observe(content)
 
-  releaseViewState = registerSourceViewState({
-    documentId: () => tabId.value,
-    view: { editor: codeMirrorInstance, get container() { return getSourceScroller() ?? container } }
-  })
+  releaseViewState = registerSourceViewState(
+    {
+      documentId: () => tabId.value,
+      view: { editor: codeMirrorInstance, get container() { return getSourceScroller() ?? container } }
+    },
+    paneId.value
+  )
   codeMirrorInstance.on('scroll', handleCodeMirrorScroll)
-  codeMirrorInstance.on('cursorActivity', documentViewChanged)
+  const notifyViewChanged = () => documentViewChanged(tabId.value ?? undefined)
+  stopCursorActivity = () => codeMirrorInstance.off('cursorActivity', notifyViewChanged)
+  codeMirrorInstance.on('cursorActivity', notifyViewChanged)
   listenChange(codeMirrorInstance)
-  registerSourceView(async () => {
-    if (editor.value) saveContent(editor.value)
-  })
+  registerSourceView(
+    {
+      documentId: () => tabId.value,
+      flush: async () => {
+        if (editor.value) saveContent(editor.value)
+      }
+    },
+    paneId.value
+  )
   if (large) applyLargeFileWindow(props.largeFileWindow)
+  tryConsumePendingFocus()
 })
 
 onBeforeUnmount(() => {
@@ -1557,10 +1634,11 @@ onBeforeUnmount(() => {
   outlineParser.dispose()
   releaseEmbeddedImages?.()
   releaseViewState?.()
-  editor.value?.off('cursorActivity', documentViewChanged)
+  stopCursorActivity?.()
+  stopCursorActivity = null
   editor.value?.off('scroll', handleCodeMirrorScroll)
   resizeObserver?.disconnect()
-  registerSourceView(null)
+  registerSourceView(null, paneId.value)
   if (editor.value) {
     saveContent(editor.value)
     if (!loadedLargeFile) captureSourceHistory(
@@ -1571,28 +1649,22 @@ onBeforeUnmount(() => {
   }
   viewDestroyed.value = true
 
+  stopActiveBusListeners?.()
+  stopActiveBusListeners = null
   bus.off('file-loaded', handleFileChange)
   bus.off('file-changed', handleFileChange)
   bus.off('background-file-reloaded', evictSourceDoc)
   cmDocsByTab.clear()
   sourceScrollByTab.clear()
-  bus.off('selectAll', handleSelectAll)
-  bus.off('copyForAi', handleCopyForAi)
-  bus.off('undo', handleUndo)
-  bus.off('redo', handleRedo)
-  bus.off('format', handleMediaFormat)
-  bus.off('paragraph', handleParagraphAction)
-  bus.off('insert-image', insertSidebarImage)
   bus.off('image-action', handleImageAction)
-  editorStore.SET_SELECTION_WORD_COUNT(null)
+  if (isActivePane.value) editorStore.SET_SELECTION_WORD_COUNT(null)
   lastSelectionKey = ''
-  bus.off('scroll-to-header', handleScrollToHeader)
-  bus.off('begin-outline-move', beginOutlineMove)
 
   if (editor.value && tabId.value === currentTab.value?.id && !loadedLargeFile &&
       !usesMarkdownViewport(editorStore.tabs.find(tab => tab.id === tabId.value))) {
     const { cursor, markdown: newMarkdown } = getMarkdownAndCursor(editor.value)
     bus.emit('file-changed', {
+      paneId: paneId.value,
       reason: 'source-handoff',
       id: tabId.value,
       markdown: newMarkdown,

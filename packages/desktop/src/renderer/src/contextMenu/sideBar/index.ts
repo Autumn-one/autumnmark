@@ -28,7 +28,32 @@ export const showContextMenu = async(
     const { imageFileMenu } = await import('../documentMedia')
     conversions.push(...imageFileMenu(target.pathname))
   }
+  const splitOpenItems: ContextMenuItem[] = !target.isDirectory
+    ? [
+      {
+        label: t('contextMenu.sideBar.openInRightSplit'),
+        click: () => {
+          void import('@/store/editor').then(({ getSessionActions, useEditorStore }) => {
+            const store = useEditorStore()
+            getSessionActions()?.openFileInSplit?.(target.pathname, store.activePaneId, 'right')
+          })
+        }
+      },
+      {
+        label: t('contextMenu.sideBar.openInDownSplit'),
+        click: () => {
+          void import('@/store/editor').then(({ getSessionActions, useEditorStore }) => {
+            const store = useEditorStore()
+            getSessionActions()?.openFileInSplit?.(target.pathname, store.activePaneId, 'bottom')
+          })
+        }
+      },
+      SEPARATOR
+    ]
+    : []
+
   const contextItems: ContextMenuItem[] = [
+    ...splitOpenItems,
     getNewFile(),
     getNewDirectory(),
     SEPARATOR,
@@ -44,7 +69,8 @@ export const showContextMenu = async(
     getShowInFolder()
   ]
 
-  contextItems[5].enabled = hasPathCache
+  const pasteIndex = contextItems.findIndex((item) => item?.id === 'pasteMenuItem')
+  if (pasteIndex >= 0) contextItems[pasteIndex]!.enabled = hasPathCache
 
   const items: ContextMenuItem[] = contextItems.map((item) => {
     if (!item || item.type === 'separator') return item
