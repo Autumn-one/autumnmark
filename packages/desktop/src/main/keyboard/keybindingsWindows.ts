@@ -41,7 +41,7 @@ const keybindings: Map<string, string> = new Map([
   ['edit.find', 'Ctrl+F'],
   ['edit.find-next', 'F3'],
   ['edit.find-previous', 'Shift+F3'],
-  ['edit.replace', 'Ctrl+R'],
+  ['edit.replace', 'Ctrl+H'],
   ['edit.find-in-folder', 'Ctrl+Shift+F'],
   ['edit.screenshot', ''], // macOS only
 
@@ -58,8 +58,8 @@ const keybindings: Map<string, string> = new Map([
   ['paragraph.quote-block', 'Ctrl+Shift+Q'],
   ['paragraph.math-formula', 'Ctrl+Alt+N'],
   ['paragraph.html-block', 'Ctrl+Alt+H'],
-  ['paragraph.order-list', 'Ctrl+G'],
-  ['paragraph.bullet-list', 'Ctrl+H'],
+  ['paragraph.order-list', 'Ctrl+Shift+7'],
+  ['paragraph.bullet-list', 'Ctrl+Shift+8'],
   ['paragraph.task-list', 'Ctrl+Alt+X'],
   ['paragraph.loose-list-item', 'Ctrl+Alt+L'],
   ['paragraph.paragraph', 'Ctrl+0'],

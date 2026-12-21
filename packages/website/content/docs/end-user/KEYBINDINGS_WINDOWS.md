@@ -44,7 +44,7 @@ Redo uses <kbd>Ctrl</kbd>+<kbd>Y</kbd>. The previous default, <kbd>Ctrl</kbd>+<k
 | `edit.find`               | <kbd>Ctrl</kbd>+<kbd>F</kbd>                  | Find information in the document                |
 | `edit.find-next`          | <kbd>F3</kbd>                                 | Continue the search and find the next match     |
 | `edit.find-previous`      | <kbd>Shift</kbd>+<kbd>F3</kbd>                | Continue the search and find the previous match |
-| `edit.replace`            | <kbd>Ctrl</kbd>+<kbd>R</kbd>                  | Replace the information with a replacement      |
+| `edit.replace`            | <kbd>Ctrl</kbd>+<kbd>H</kbd>                  | Replace the information with a replacement      |
 | `edit.find-in-folder`     | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | Find files contain the keyword in opend folder  |
 
 #### Paragraph menu
@@ -64,8 +64,8 @@ Redo uses <kbd>Ctrl</kbd>+<kbd>Y</kbd>. The previous default, <kbd>Ctrl</kbd>+<k
 | `paragraph.quote-block`     | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Q</kbd> | Insert a quote block                     |
 | `paragraph.math-formula`    | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd>   | Insert a math block                      |
 | `paragraph.html-block`      | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd>   | Insert a HTML block                      |
-| `paragraph.order-list`      | <kbd>Ctrl</kbd>+<kbd>G</kbd>                  | Insert a ordered list                    |
-| `paragraph.bullet-list`     | <kbd>Ctrl</kbd>+<kbd>H</kbd>                  | Insert a unordered list                  |
+| `paragraph.order-list`      | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>7</kbd> | Insert a ordered list                    |
+| `paragraph.bullet-list`     | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>8</kbd> | Insert a unordered list                  |
 | `paragraph.task-list`       | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>X</kbd>   | Insert a task list                       |
 | `paragraph.loose-list-item` | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>L</kbd>   | Convert a list item to a loose list item |
 | `paragraph.paragraph`       | <kbd>Ctrl</kbd>+<kbd>0</kbd>                  | Convert a heading to a paragraph         |
