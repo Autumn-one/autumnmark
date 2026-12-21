@@ -6,12 +6,12 @@
     @click="openLink"
     @auxclick="openLink"
   >
-    <div class="ad-heading">
-      <h3 v-if="ad.title">
-        {{ ad.title }}
-      </h3>
-      <span>{{ t('updates.advertisement') }}</span>
-    </div>
+    <h3
+      v-if="ad.title"
+      class="ad-heading"
+    >
+      {{ ad.title }}
+    </h3>
     <!-- eslint-disable vue/no-v-html -- renderAdvertisement removes raw HTML and only embeds cached raster images. -->
     <div
       v-if="ad.body"
@@ -100,18 +100,13 @@ function openLink(event: MouseEvent): void {
   padding-top: 10px;
 }
 
-.ad-heading, .ad-actions, .ad-actions a, .ad-actions button {
+.ad-actions, .ad-actions a, .ad-actions button {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
 .ad-heading {
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.ad-heading h3 {
   display: -webkit-box;
   overflow: hidden;
   margin: 0;
@@ -120,17 +115,6 @@ function openLink(event: MouseEvent): void {
   font-weight: 600;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-}
-
-.ad-heading span {
-  flex: none;
-  margin: 2px 0 0 auto;
-  padding: 0 5px;
-  border-radius: 5px;
-  border: 1px solid var(--editorColor30);
-  color: var(--editorColor60);
-  font-size: 11px;
-  line-height: 17px;
 }
 
 .ad-body {
