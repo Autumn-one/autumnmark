@@ -334,6 +334,7 @@ See `packages/website/content/docs/dev/IPC.md` for conventions and examples.
 ## Contribution
 
 - Keep `develop` as the default branch. Branch names must never start with `codex`; use descriptive prefixes such as `build/`, `release/`, `feature/`, or `fix/`.
+- After completing and verifying a requested implementation (lint, typecheck, and applicable checks passing), automatically stage only the task's files, commit them, and push the current branch to the remote (`origin`) without waiting for the user to ask—unless the user explicitly asks not to commit/push yet or verification fails. Keep unrelated pre-existing local modifications unstaged.
 - Submit PRs to the **`develop`** branch (not `main`).
 - Do not commit screenshots or recordings created as PR evidence to the repository. Keep these artifacts outside the checkout and upload them directly to the PR when needed; do not add them under `docs/assets/` or other tracked directories.
 - Reference the related issue in the PR description.
