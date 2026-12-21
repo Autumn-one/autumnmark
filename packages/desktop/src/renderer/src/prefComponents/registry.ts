@@ -31,6 +31,9 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     aliases: ['am3']
   },
   "embedVideos": { "category": "video", "label": "video.embed", "notes": "video.note" },
+  documentHistoryEnabled: { category: 'general', label: 'versions.enabled', notes: 'versions.note' },
+  documentHistoryMaxSizeMb: { category: 'general', label: 'versions.limit' },
+  'document-history-storage': { category: 'general', label: 'versions.open', aliases: ['Clear versions', '清空历史版本'] },
   automaticUpdates: {
     category: 'general',
     label: 'updates.automatic',

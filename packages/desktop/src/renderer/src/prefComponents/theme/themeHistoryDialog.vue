@@ -11,7 +11,7 @@
       <h2 :id="headingId">
         {{ t('themeHistory.title') }}
       </h2>
-      <span>{{ selectedDocument?.target.filename ?? name }}</span>
+      <span>{{ category === 'versions' ? filename : selectedDocument?.target.filename ?? name }}</span>
       <button
         type="button"
         autofocus
@@ -21,26 +21,47 @@
         <Close aria-hidden="true" />
       </button>
     </header>
+    <div
+      v-if="documentHistory"
+      class="history-tabs"
+      role="tablist"
+      :aria-label="t('themeHistory.title')"
+    >
+      <button
+        v-for="tab in categories"
+        :key="tab"
+        type="button"
+        role="tab"
+        :aria-selected="category === tab"
+        @click="selectCategory(tab)"
+      >
+        {{ t('versions.' + tab) }}
+      </button>
+    </div>
+    <slot
+      v-if="category === 'versions'"
+      name="versions"
+    />
     <p
-      v-if="failed || error"
+      v-else-if="category === 'theme' && (failed || error)"
       class="history-message"
       role="alert"
     >
       {{ error || t('themeHistory.storageError') }}
     </p>
     <p
-      v-if="documentHistory?.failed"
+      v-if="category === 'document' && documentHistory?.failed"
       class="history-message"
       role="alert"
     >
       {{ t('studio.historyError') }}
     </p>
     <p
-      v-if="!selectedEntry && !failed && !error && !documentHistory?.failed"
+      v-if="!selectedEntry && (category === 'document' ? !documentHistory?.failed : category === 'theme' && !failed && !error)"
       class="history-message"
       role="status"
     >
-      {{ empty && !documentHistory?.loading ? t(documentHistory ? 'history.empty' : 'themeHistory.empty') : t('themeHistory.loading') }}
+      {{ (category === 'document' ? !documentHistory?.loading : empty) ? t(category === 'document' ? 'history.empty' : 'themeHistory.empty') : t('themeHistory.loading') }}
     </p>
     <div
       v-if="selectedEntry"
@@ -219,6 +240,7 @@ type HistoryEntry =
 
 const props = defineProps<{
   name: string
+  filename?: string
   entries: HistoryVersion[]
   current: ThemeSnapshot
   failed: boolean
@@ -236,7 +258,15 @@ const headingId = useId()
 const dialog = ref<HTMLDialogElement>()
 const restoreButton = ref<HTMLButtonElement>()
 const chosen = ref(props.initialVersion === undefined ? undefined : `theme:${props.initialVersion}`)
-const preferredType = ref(props.preferredType ?? 'theme')
+const categories = ['versions', 'document', 'theme'] as const
+type Category = typeof categories[number]
+const category = ref<Category>(props.preferredType === 'document' ? 'versions' : 'theme')
+function selectCategory(tab: Category) {
+  category.value = tab
+  chosen.value = undefined
+  confirming.value = false
+  preview.value = false
+}
 const preview = ref(false)
 const confirming = ref(false)
 const icons = { initial: Clock, manual: EditPen, ai: MagicStick, save: Check, apply: Check,
@@ -246,17 +276,17 @@ const timeFormat = computed(() => new Intl.DateTimeFormat(locale.value, { hour: 
 const date = (value: number): string => dateFormat.value.format(value)
 const time = (value: number): string => timeFormat.value.format(value)
 const timeline = computed(() => {
-  const entries = props.entries.map<HistoryEntry>(version => ({
+  if (category.value === 'versions') return []
+  if (category.value === 'theme') return props.entries.map<HistoryEntry>(version => ({
     type: 'theme', key: `theme:${version.id}`, time: version.time, title: summary(version), version
   }))
-  if (!props.documentHistory) return entries
-  for (const change of props.documentHistory.entries) {
+  const entries: HistoryEntry[] = []
+  for (const change of props.documentHistory?.entries ?? []) {
     entries.push({ type: 'document', key: `document:${change.turnId}`, time: change.appliedAt, title: change.prompt, change })
   }
   return entries.sort((a, b) => (b.time ?? 0) - (a.time ?? 0))
 })
-const selectedEntry = computed(() => timeline.value.find(entry => entry.key === chosen.value) ??
-  timeline.value.find(entry => entry.type === preferredType.value) ?? timeline.value[0])
+const selectedEntry = computed(() => timeline.value.find(entry => entry.key === chosen.value) ?? timeline.value[0])
 const selected = computed(() => selectedEntry.value?.type === 'theme' ? selectedEntry.value.version : undefined)
 const selectedDocument = computed(() => selectedEntry.value?.type === 'document' ? selectedEntry.value.change : undefined)
 const previous = computed(() => {
@@ -307,10 +337,7 @@ function choose(key: string): void {
   chosen.value = key
 }
 watch(() => props.preferredType, type => {
-  preferredType.value = type ?? 'theme'
-  chosen.value = undefined
-  confirming.value = false
-  preview.value = false
+  selectCategory(type === 'document' ? 'versions' : 'theme')
 })
 function confirmRestore(): void {
   confirming.value = true
@@ -330,9 +357,7 @@ function restore(): void {
   if (!entry || entry.id === currentId.value) return
   emit('restore', entry)
   confirming.value = false
-  preferredType.value = 'theme'
-  chosen.value = undefined
-  preview.value = false
+  selectCategory('theme')
 }
 
 onMounted(() => dialog.value?.showModal())
@@ -370,6 +395,8 @@ onMounted(() => dialog.value?.showModal())
 .history-header span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .history-header button { margin-inline-start: auto; }
 .history-header button, .detail-switch button { display: inline-flex; align-items: center; }
+.history-tabs { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--studio-divider); }
+.history-tabs button[aria-selected=true] { background: var(--studio-tint); color: var(--themeColor); border-color: var(--themeColor); }
 .history-message { margin: 0; padding: 12px 15px; }
 .history-layout { display: grid; grid-template-columns: minmax(220px, 34%) minmax(0, 1fr); min-height: 0; height: min(445px, calc(100dvh - 82px)); }
 .history-layout nav { min-height: 0; overflow-y: auto; padding: 8px; border-inline-end: 1px solid var(--studio-divider); background: var(--studio-toolbar); }

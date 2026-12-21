@@ -9,6 +9,17 @@
     "type": "string",
     "default": ""
   },
+  "documentHistoryEnabled": {
+    "description": "General--Keep local versions of saved documents.",
+    "type": "boolean",
+    "default": true
+  },
+  "documentHistoryMaxSizeMb": {
+    "description": "General--Maximum compressed document history size in MiB.",
+    "type": "number",
+    "enum": [100, 200, 500, 1024],
+    "default": 200
+  },
   "autoSave": {
     "description": "General--Automatically save the content being edited.",
     "type": "boolean",

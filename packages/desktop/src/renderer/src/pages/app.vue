@@ -68,6 +68,8 @@
           <application-history
             v-if="preferredHistoryType"
             :preferred-type="preferredHistoryType"
+            :read="readMarkdown"
+            :edit="editMarkdown"
             :target="currentFile ?? undefined"
             @conversation="openHistoryConversation"
             @close="preferredHistoryType = null"

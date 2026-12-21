@@ -1,3 +1,4 @@
+import type { SaveSource } from '@shared/documentVersions'
 import { requestWindowCheckpoint } from '@/store/checkpoint'
 import { nextTick, watch, type WatchStopHandle } from 'vue'
 import debounce from 'lodash/debounce'
@@ -203,7 +204,7 @@ class WindowSession {
       captureView: (documentId?: string) => {
         void this._captureDocumentView(documentId ?? this._editor.currentFile?.id).catch((error) => this._failure(error))
       },
-      save: (id, saveAs = false, preserveDiskChanges = false) => this._save(id, saveAs, preserveDiskChanges),
+      save: (id, saveAs = false, preserveDiskChanges = false, source) => this._save(id, saveAs, preserveDiskChanges, source),
       create: async(markdown, selected, title = '', placement) => {
         if (!this._context) return
         const placementToken = placement ? `split-create-${++this._placementSequence}` : undefined
@@ -898,7 +899,7 @@ class WindowSession {
     this._schedule()
   }
 
-  private async _save(id: string, saveAs = false, preserveDiskChanges = false): Promise<SaveDocumentResult> {
+  private async _save(id: string, saveAs = false, preserveDiskChanges = false, source: SaveSource = 'manual'): Promise<SaveDocumentResult> {
     const drawing = drawingEditorTabs.get(id)
     if (drawing) {
       const saved = await drawing.save?.()
@@ -916,7 +917,7 @@ class WindowSession {
       if (prepare) file.largeFilePreparing = true
       else file.largeFileSaving = true
     }
-    const operation = prepare ? this._prepareAndSave(file, preserveDiskChanges) : this._saveManaged(id, saveAs, preserveDiskChanges)
+    const operation = prepare ? this._prepareAndSave(file, preserveDiskChanges, source) : this._saveManaged(id, saveAs, preserveDiskChanges, source)
     this._saves.set(operation, id)
     try {
       return await operation
@@ -929,7 +930,7 @@ class WindowSession {
     }
   }
 
-  private async _prepareAndSave(file: IFileState, preserveDiskChanges: boolean): Promise<SaveDocumentResult> {
+  private async _prepareAndSave(file: IFileState, preserveDiskChanges: boolean, source: SaveSource): Promise<SaveDocumentResult> {
     const { id, pathname, largeFileVersion } = file
     // Preparation only copies unchanged ranges. Capture the live draft again under the
     // usual save lock, so typing or undo during that copy cannot be lost on refresh.
@@ -947,10 +948,10 @@ class WindowSession {
       !this._editor.tabs.includes(file)) return { status: 'canceled' }
     file.largeFileSaving = true
     file.largeFilePreparing = false
-    return this._saveManaged(id, false, preserveDiskChanges)
+    return this._saveManaged(id, false, preserveDiskChanges, source)
   }
 
-  private async _saveManaged(id: string, saveAs: boolean, preserveDiskChanges: boolean): Promise<SaveDocumentResult> {
+  private async _saveManaged(id: string, saveAs: boolean, preserveDiskChanges: boolean, source: SaveSource): Promise<SaveDocumentResult> {
     const checkpoint = await this._flush()
     if (
       !this._context ||
@@ -962,7 +963,8 @@ class WindowSession {
       this._context.contextToken,
       id,
       saveAs,
-      preserveDiskChanges
+      preserveDiskChanges,
+      source
     )
     if (result.status !== 'saved') return result
     this._saved(result)

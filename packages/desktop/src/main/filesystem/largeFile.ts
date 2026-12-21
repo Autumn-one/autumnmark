@@ -1085,9 +1085,22 @@ export async function copyLargeFileRange(
   }
 }
 
+export async function captureOriginalBytes(source: LargeFileSource, limit: number): Promise<Buffer | undefined> {
+  if (source.baseline.sizeBytes > limit) return
+  const file = await openSource(source)
+  try {
+    const data = await read(file, 0, source.baseline.sizeBytes)
+    await verify(file, source)
+    return data
+  } finally {
+    await file.close()
+  }
+}
+
 export async function writeLargeFile(
   source: LargeFileSource, destination: string, serialized: string, lineEnding?: LineEnding, verifyTarget?: () => Promise<void>,
-  checkVideos = serialized.includes('~amv-') || !!bufferedDraftSnapshot(serialized)
+  checkVideos = serialized.includes('~amv-') || !!bufferedDraftSnapshot(serialized),
+  observeOutput?: (chunk: Buffer) => void
 ): Promise<{ baseline: LargeFileBaseline; projection?: BufferedSaveProjection; expandedVideos: boolean }> {
   const edits = parseDraft(source, serialized).sort(([a], [b]) => a - b)
   const pageShifts: BufferedSaveProjection['pageShifts'] = []
@@ -1148,7 +1161,13 @@ export async function writeLargeFile(
   const input = source.media || checkVideos
     ? expandBufferedVideos(chunks(), source.encoding ?? 'utf8', () => { expandedVideos = true })
     : chunks()
-  const baseline = await commitLargeFile(source, destination, input, minimumBytes, verifyTarget)
+  async function* observed() {
+    for await (const chunk of input) {
+      observeOutput?.(chunk)
+      yield chunk
+    }
+  }
+  const baseline = await commitLargeFile(source, destination, observeOutput ? observed() : input, minimumBytes, verifyTarget)
   const savedCount = pageCount({ ...source, media: undefined, baseline })
   if (!lineEnding && savedCount !== count)
     firstReflowedPage = Math.min(firstReflowedPage ?? Infinity, Math.min(count, savedCount) - 1)

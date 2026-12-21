@@ -33,6 +33,8 @@ export interface UserPreferences extends RecoveryPreferences {
   automaticUpdates: boolean
   ignoredUpdateVersion: string
   autoSave: boolean
+  documentHistoryEnabled: boolean
+  documentHistoryMaxSizeMb: number
   autoSaveDelay: number
   titleBarStyle: 'custom' | 'native'
   openFilesInNewWindow: boolean

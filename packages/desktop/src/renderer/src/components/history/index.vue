@@ -1,6 +1,7 @@
 <template>
   <theme-history-dialog
     :name="name"
+    :filename="target?.filename"
     :entries="history?.entries ?? []"
     :current="history?.current ?? emptySnapshot"
     :failed="failed"
@@ -13,7 +14,15 @@
     @close="emit('close')"
     @restore="restore"
     @conversation="(chatId, turnId) => emit('conversation', chatId, turnId)"
-  />
+  >
+    <template #versions>
+      <document-versions
+        :read="read"
+        :edit="edit"
+        @close="emit('close')"
+      />
+    </template>
+  </theme-history-dialog>
 </template>
 
 <script setup lang="ts">
@@ -21,10 +30,17 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DocumentChatHistoryEntry, DocumentChatTarget } from '@shared/documentChat'
 import type { AppliedThemeHistory, ThemeSnapshot, ThemeVersion } from '@shared/themeVersion'
+import type { EditMarkdown } from '@shared/markdownEdits'
+import DocumentVersions from './documentVersions.vue'
 import ThemeHistoryDialog from '@/prefComponents/theme/themeHistoryDialog.vue'
 import { themeLabel } from '@/prefComponents/theme/config'
 
-const props = defineProps<{ preferredType: 'document' | 'theme'; target?: DocumentChatTarget }>()
+const props = defineProps<{
+  preferredType: 'document' | 'theme'
+  target?: DocumentChatTarget
+  read: (id: string) => string | undefined
+  edit: EditMarkdown
+}>()
 const emit = defineEmits<{ close: []; conversation: [chatId: string, turnId: string] }>()
 const { t } = useI18n()
 const ipc = window.electron.ipcRenderer

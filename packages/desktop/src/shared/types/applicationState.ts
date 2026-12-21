@@ -1,3 +1,4 @@
+import type { SaveSource, VersionList, VersionTarget } from '../documentVersions'
 import type { SearchProjectionResult } from '../searchProjection'
 
 import type { ProjectRootsSnapshot } from './project'
@@ -353,6 +354,10 @@ export type RegisterUntitledResult =
 
 /** Request/response operations; the native sender determines window ownership. */
 export interface StateIpcInvokeChannels {
+  'mt::versions::list': { args: [target: VersionTarget]; ret: VersionList }
+  'mt::versions::read': { args: [target: VersionTarget, hash: string]; ret: string }
+  'mt::versions::protect': { args: [target: VersionTarget, text: string]; ret: void }
+  'mt::versions::manage': { args: [operation: 'usage' | 'open' | 'clear']; ret: number }
   'mt::large-file::pages': { args: [documentId: string, first: number, count: number, snapshot?: string]; ret: LargeFilePage[] }
   'mt::large-file::search-projection': { args: [documentId: string, edits: string, request: string]; ret: SearchProjectionResult | null }
   'mt::large-file::cancel-search-projection': { args: [documentId: string, request: string]; ret: void }
@@ -402,7 +407,7 @@ export interface StateIpcInvokeChannels {
     ret: PreferenceUpdateResult
   }
   'mt::preferences::choose-directory': { args: []; ret: string | null }
-  'mt::state::save-document': { args: [contextToken: string, documentId: string, saveAs: boolean, preserveDiskChanges?: boolean]; ret: ManagedSaveResult }
+  'mt::state::save-document': { args: [contextToken: string, documentId: string, saveAs: boolean, preserveDiskChanges?: boolean, source?: SaveSource]; ret: ManagedSaveResult }
   'mt::state::close-documents': { args: [contextToken: string, documentIds: string[]]; ret: { status: 'closed' | 'canceled' | 'failed' } }
 }
 

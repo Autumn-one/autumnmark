@@ -21,6 +21,8 @@ export type FileSortOrder = 'asc' | 'desc'
 export interface PreferencesState {
   automaticUpdates: boolean
   autoSave: boolean
+  documentHistoryEnabled: boolean
+  documentHistoryMaxSizeMb: number
   autoSaveDelay: number
   titleBarStyle: TitleBarStyle | string
   openFilesInNewWindow: boolean
@@ -171,6 +173,8 @@ export const usePreferencesStore = defineStore('preferences', {
   state: (): PreferencesState => ({
     automaticUpdates: true,
     autoSave: false,
+    documentHistoryEnabled: true,
+    documentHistoryMaxSizeMb: 200,
     autoSaveDelay: 5000,
     titleBarStyle: 'custom',
     openFilesInNewWindow: false,
