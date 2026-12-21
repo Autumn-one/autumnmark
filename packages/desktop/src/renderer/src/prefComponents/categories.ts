@@ -1,6 +1,6 @@
 import { isWindows } from '@/util'
 import {
-  Setting, Brush, MagicStick, Edit, FolderOpened, Document, Picture, VideoCamera, Operation, Cpu, Monitor
+  Setting, Brush, MagicStick, Edit, FolderOpened, Document, Picture, VideoCamera, Operation, Cpu, Monitor, ChatLineSquare
 } from '@element-plus/icons-vue'
 
 export const preferenceCategories = [
@@ -14,6 +14,7 @@ export const preferenceCategories = [
   { id: 'video', icon: VideoCamera },
   { id: 'keybindings', icon: Operation },
   { id: 'ai', icon: Cpu },
+  { id: 'translation', icon: ChatLineSquare },
   ...(isWindows ? [{ id: 'integration', icon: Monitor } as const] : [])
 ] as const
 export type PreferenceCategoryId = (typeof preferenceCategories)[number]['id']

@@ -7,13 +7,30 @@
       :aria-label="t('translation.title')"
       :style="position"
     >
-      <header>
-        <span>{{ t('translation.auto') }} →</span>
+      <header @pointerdown="drag">
         <select
-          v-model="language"
-          :aria-label="t('translation.title')"
-          @change="start"
+          v-model="sourceChoice"
+          :aria-label="t('translation.auto')"
         >
+          <option value="auto">
+            {{ t('translation.smartShort') }} · {{ translationLanguages[detected] }}
+          </option>
+          <option
+            v-for="(name, key) in translationLanguages"
+            :key="key"
+            :value="key"
+          >
+            {{ name }}
+          </option>
+        </select>
+        <span>→</span>
+        <select
+          v-model="choice"
+          :aria-label="t('translation.target')"
+        >
+          <option value="auto">
+            {{ t('translation.smartShort') }} · {{ translationLanguages[automatic] }}
+          </option>
           <option
             v-for="(name, key) in translationLanguages"
             :key="key"
@@ -23,10 +40,12 @@
           </option>
         </select>
         <button
-          :title="t('translation.retry')"
-          @click="load"
+          :title="t('translation.pin')"
+          :aria-label="t('translation.pin')"
+          :aria-pressed="pinned"
+          @click="pinned = !pinned"
         >
-          ↻
+          <el-icon><Location /></el-icon>
         </button>
         <button
           :title="t('translation.close')"
@@ -35,45 +54,108 @@
           ×
         </button>
       </header>
-      <select
-        v-if="models.length"
-        v-model="profile"
-        :aria-label="t('translation.model')"
-        @change="start"
-      >
-        <option
-          v-for="model in models"
-          :key="model.id"
-          :value="model.id"
+      <div class="tools">
+        <select
+          v-model="service"
+          :aria-label="t('translation.service')"
         >
-          {{ model.displayName || model.model }}
-        </option>
-      </select>
+          <option value="ai">
+            {{ t('translation.model') }}
+          </option>
+          <option value="memory">
+            MyMemory
+          </option>
+          <option value="system">
+            {{ t('translation.system') }}
+          </option>
+        </select>
+        <select
+          v-if="service === 'ai' && models.length"
+          v-model="profile"
+          :aria-label="t('translation.model')"
+        >
+          <option
+            v-for="model in models"
+            :key="model.id"
+            :value="model.id"
+          >
+            {{ model.displayName || model.model }}
+          </option>
+        </select>
+        <span v-if="busy && plan.count > 1">{{ progress }}/{{ plan.count }}</span>
+        <button
+          v-if="busy"
+          @click="stop"
+        >
+          {{ t('translation.stop') }}
+        </button>
+        <button
+          v-else-if="done || error"
+          :title="t('translation.retry')"
+          @click="prepare"
+        >
+          ↻
+        </button>
+      </div>
       <div
         v-if="error"
         role="alert"
       >
-        {{ t('translation.' + error) }}
+        {{ t('translation.' + error, { limit: selectionLimit(service) }) }}
         <button
-          v-if="error === 'configure'"
+          v-if="service === 'ai'"
           @click="settings"
         >
           {{ t('translation.settings') }}
         </button>
       </div>
       <div
-        v-else
+        v-if="pending"
+        class="confirm"
+      >
+        <p v-if="service === 'memory'">
+          {{ t('translation.privacy') }}
+        </p>
+        <p v-if="needsConsent">
+          {{ t('translation.consent', { endpoint: selected?.baseUrl }) }}
+        </p>
+        <p v-if="needsDownload">
+          {{ t('translation.download') }}
+        </p>
+        <p v-if="plan.count > 1">
+          {{ t('translation.segments', { count: plan.count }) }}
+        </p>
+        <button @click="run(false)">
+          {{ t('translation.start') }}
+        </button>
+      </div>
+      <div
+        v-if="busy || result"
         class="result"
         dir="auto"
-        :aria-busy="!done"
+        :aria-busy="busy && !lookup"
       >
         {{ result || t('translation.loading') }}
       </div>
+      <div
+        v-if="definition || lookup"
+        class="definition"
+        dir="auto"
+      >
+        {{ definition || t('translation.loading') }}
+      </div>
       <footer v-if="done">
+        <button
+          v-if="canLookup"
+          :disabled="busy"
+          @click="run(true)"
+        >
+          {{ t('translation.lookup') }}
+        </button>
         <button @click="copy">
           {{ copied ? t('translation.copied') : t('menu.edit.copy') }}
         </button>
-        <template v-if="target.write">
+        <template v-if="target.write && error !== 'stale'">
           <button @click="apply(true)">
             {{ t('translation.insert') }}
           </button>
@@ -87,89 +169,198 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Location } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import type { AiModelProfile } from '@shared/aiModel'
-import { translationLanguages, translationLimit, type TranslationLanguage } from '@shared/selectionTranslation'
+import {
+  translationLanguages, selectionLimit, detectSource, resolveTarget, translationPlan, wordPattern,
+  type TranslationChoice, type TranslationService
+} from '@shared/selectionTranslation'
 import { getCurrentLanguage } from '@/i18n'
+import { usePreferencesStore } from '@/store/preferences'
+import { systemAvailability, systemTranslation } from './systemTranslation'
 import { translationPosition, type TranslationTarget } from './translationTarget'
 
 const props = defineProps<{ target: TranslationTarget }>()
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
+const prefs = usePreferencesStore()
 const ipc = window.electron.ipcRenderer
 const card = ref<HTMLElement>()
 const position = ref({ left: '8px', top: '8px' })
+const pinned = ref(false)
 const models = ref<AiModelProfile[]>([])
-const profile = ref(localStorage.getItem('translation.model') || '')
-const initial = localStorage.getItem('translation.language') || getCurrentLanguage()
-const language = ref<TranslationLanguage>(Object.hasOwn(translationLanguages, initial) ? initial as TranslationLanguage : 'zh-CN')
+const profile = ref('')
+const selected = computed(() => models.value.find(model => model.id === profile.value))
+const service = ref<TranslationService>(prefs.translationService)
+const choice = ref<TranslationChoice>(prefs.translationLanguage)
+const sourceChoice = ref<TranslationChoice>('auto')
+const text = props.target.text
+const detected = detectSource(text.slice(0, 24000))
+const source = computed(() => sourceChoice.value === 'auto' ? detected : sourceChoice.value)
+const automatic = computed(() => resolveTarget(source.value, 'auto', getCurrentLanguage()))
+const language = computed(() => choice.value === 'auto' ? automatic.value : choice.value)
+const plan = computed(() => translationPlan(text, service.value))
+const canLookup = computed(() => service.value === 'ai' && source.value === 'en' && wordPattern.test(text.trim()))
 const result = ref('')
+const definition = ref('')
 const done = ref(false)
 const copied = ref(false)
 const error = ref('')
+const pending = ref(false)
+const needsConsent = ref(false)
+const needsDownload = ref(false)
+const canRead = () => pinned.value ? props.target.active() : props.target.valid()
+const busy = ref(false)
+const lookup = ref(false)
+const progress = ref(1)
 let request = ''
 let generation = 0
+let controller: AbortController | undefined
+let copyTimer: number | undefined
+let ready = false
 
-function cancel() {
+function stop() {
   generation++
   if (request) void ipc.invoke('mt::translation::cancel', request)
   request = ''
+  controller?.abort()
+  controller = undefined
+  busy.value = lookup.value = false
+  if (!done.value) error.value = 'stopped'
 }
 
 function close() {
-  cancel()
+  stop()
   emit('close')
 }
 
-function start() {
-  cancel()
-  result.value = ''
-  done.value = copied.value = false
-  error.value = ''
-  if (!props.target.valid()) return close()
-  if (props.target.text.length > translationLimit) {
-    error.value = 'tooLong'
+function consentKey() {
+  const model = selected.value
+  return JSON.stringify([model?.id, model?.baseUrl, model?.model])
+}
+
+async function prepare() {
+  if (!ready) return
+  stop()
+  pending.value = done.value = copied.value = false
+  result.value = definition.value = error.value = ''
+  const token = generation
+  if (!canRead()) return close()
+  if (plan.value.tooLong) {
+    error.value = plan.value.count > 40 ? 'tooMany' : 'tooLong'
     return
   }
-  if (!profile.value) {
+  if (service.value === 'ai' && !selected.value) {
     error.value = 'configure'
     return
   }
-  localStorage.setItem('translation.language', language.value)
-  localStorage.setItem('translation.model', profile.value)
-  const id = crypto.randomUUID()
-  request = id
-  void ipc.invoke('mt::translation::start', { id, text: props.target.text, language: language.value, profile: profile.value })
-    .catch(() => {
-      if (request === id) error.value = 'failed'
-    })
+  if (service.value !== 'ai' && source.value === language.value) {
+    error.value = 'unsupported'
+    return
+  }
+  needsDownload.value = false
+  if (service.value === 'system') {
+    const availability = await systemAvailability(source.value, language.value)
+    if (token !== generation) return
+    if (availability === 'unavailable') {
+      error.value = 'unsupported'
+      return
+    }
+    needsDownload.value = availability !== 'available'
+  }
+  needsConsent.value = service.value === 'ai' && localStorage.getItem('translation.consent') !== consentKey()
+  if (needsConsent.value || needsDownload.value || service.value === 'memory' || plan.value.count > 1) pending.value = true
+  else void run(false)
 }
 
-async function load() {
-  cancel()
-  done.value = false
-  error.value = result.value = ''
-  const token = generation
+async function run(dictionary: boolean) {
+  if (busy.value) return
+  if (!canRead()) {
+    pending.value = false
+    error.value = 'stale'
+    return
+  }
+  const token = ++generation
+  busy.value = true
+  lookup.value = dictionary
+  pending.value = false
+  error.value = definition.value = ''
+  progress.value = 1
+  if (service.value === 'system') {
+    controller = new AbortController()
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(90000)])
+    try {
+      await systemTranslation(source.value, language.value, plan.value, signal, (value, current) => {
+        if (token !== generation) return
+        result.value += value
+        progress.value = Math.max(current, 1)
+      })
+      if (token === generation) done.value = !!result.value.trim()
+    } catch (err) {
+      if (token === generation) error.value = signal.aborted ? 'timeout'
+        : err instanceof Error && err.message === 'invalidReply' ? 'invalidReply' : 'failed'
+    } finally {
+      if (token === generation) busy.value = false
+    }
+    return
+  }
+  if (service.value === 'ai') localStorage.setItem('translation.consent', consentKey())
+  const id = crypto.randomUUID()
+  request = id
   try {
-    const list = await ipc.invoke('mt::ai::list')
-    if (generation !== token) return
-    models.value = list
-    if (!list.some(model => model.id === profile.value)) profile.value = list[0]?.id || ''
-    start()
+    await ipc.invoke('mt::translation::start', {
+      id, text: dictionary ? text.trim() : text, language: language.value, source: source.value, service: service.value, profile: profile.value,
+      model: selected.value?.model, endpoint: selected.value?.baseUrl, lookup: dictionary, confirmed: true
+    })
   } catch {
-    if (generation === token) error.value = 'failed'
+    if (request === id) {
+      busy.value = lookup.value = false
+      error.value = 'failed'
+    }
   }
 }
 
 const unsubscribe = ipc.on('mt::translation::event', (_event, data) => {
   if (request !== data.id) return
-  if (data.type === 'delta') result.value += data.text
-  else {
+  if (data.type === 'progress') progress.value = data.current
+  else if (data.type === 'delta') {
+    if (lookup.value) definition.value += data.text
+    else result.value += data.text
+  } else {
     request = ''
+    busy.value = lookup.value = false
     if (data.type === 'error') error.value = data.code
     else done.value = !!result.value.trim()
   }
+})
+
+function updateModels(list: AiModelProfile[]) {
+  models.value = list
+  const legacy = localStorage.getItem('translation.model')
+  const preferred = profile.value || prefs.translationModel || legacy
+  profile.value = list.find(item => item.id === preferred)?.id ?? list[0]?.id ?? ''
+  if (legacy && list.length) {
+    if (!prefs.translationModel && profile.value === legacy) prefs.SET_SINGLE_PREFERENCE({ type: 'translationModel', value: legacy })
+    localStorage.removeItem('translation.model')
+  }
+}
+
+const unsubscribeModels = ipc.on('mt::ai::changed', (_event, list) => {
+  ready = false
+  updateModels(list)
+  ready = true
+  if (service.value === 'ai') {
+    stop()
+    pending.value = done.value = false
+    result.value = definition.value = ''
+    error.value = selected.value ? 'stopped' : 'configure'
+  }
+})
+watch([service, choice, source, profile], prepare, { flush: 'sync' })
+watch(() => prefs.translationEnabled, enabled => {
+  if (!enabled) close()
 })
 
 function settings() {
@@ -179,6 +370,8 @@ function settings() {
 
 async function copy() {
   copied.value = await window.electron.clipboard.writeText(result.value).catch(() => false)
+  window.clearTimeout(copyTimer)
+  copyTimer = window.setTimeout(() => { copied.value = false }, 1500)
 }
 
 async function apply(below: boolean) {
@@ -189,11 +382,13 @@ async function apply(below: boolean) {
     await props.target.write(result.value, below)
     close()
   } catch {
+    done.value = true
     error.value = 'stale'
   }
 }
 
 function outside(event: Event) {
+  if (pinned.value) return
   if (event.target instanceof Node && card.value?.contains(event.target)) return
   close()
 }
@@ -205,13 +400,44 @@ function escape(event: KeyboardEvent) {
   close()
 }
 
+let below: boolean | undefined
+let moved: { left: number; top: number } | undefined
+let dragging: { x: number; y: number } | undefined
+
+function drag(event: PointerEvent) {
+  if (event.button || (event.target as Element).closest('button, select') || !card.value) return
+  event.preventDefault()
+  dragging = { x: event.clientX - card.value.offsetLeft, y: event.clientY - card.value.offsetTop }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', release)
+  window.addEventListener('pointercancel', release)
+}
+
+function move(event: PointerEvent) {
+  if (!dragging) return
+  moved = { left: event.clientX - dragging.x, top: event.clientY - dragging.y }
+  pinned.value = true
+  updatePosition()
+}
+
+function release() {
+  dragging = undefined
+  window.removeEventListener('pointermove', move)
+  window.removeEventListener('pointerup', release)
+  window.removeEventListener('pointercancel', release)
+}
+
 function updatePosition() {
   const element = card.value
-  if (element) position.value = translationPosition(props.target.rect, element.offsetWidth, element.offsetHeight, innerWidth, innerHeight)
+  if (!element) return
+  const rect = props.target.rect
+  below ??= rect.bottom + 16 + Math.max(180, element.offsetHeight) <= innerHeight
+  const anchor = moved ? { ...moved, bottom: moved.top - 8 } : rect
+  position.value = translationPosition(anchor, element.offsetWidth, element.offsetHeight, innerWidth, innerHeight, !!moved || below)
 }
 
 const observer = new ResizeObserver(updatePosition)
-watch(() => props.target.valid(), valid => {
+watch(canRead, valid => {
   if (!valid) close()
 })
 onMounted(() => {
@@ -219,10 +445,19 @@ onMounted(() => {
   window.addEventListener('keydown', escape, true)
   window.addEventListener('pointerdown', outside, true)
   window.addEventListener('resize', updatePosition)
-  void load()
+  void ipc.invoke('mt::ai::list').catch(() => []).then(list => {
+    if (!card.value || ready) return
+    updateModels(list)
+    ready = true
+    void prepare()
+  })
 })
 onBeforeUnmount(() => {
-  cancel()
+  ready = false
+  stop()
+  release()
+  window.clearTimeout(copyTimer)
+  unsubscribeModels()
   unsubscribe()
   observer.disconnect()
   window.removeEventListener('keydown', escape, true)
@@ -238,7 +473,7 @@ onBeforeUnmount(() => {
   display: grid;
   gap: 10px;
   box-sizing: border-box;
-  width: min(370px, 100vw - 16px);
+  width: min(470px, 100vw - 16px);
   max-height: calc(100vh - 16px);
   overflow: auto;
   overscroll-behavior: contain;
@@ -252,8 +487,14 @@ onBeforeUnmount(() => {
   line-height: 1.6;
   -webkit-app-region: no-drag;
 }
-header, footer { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-header select, footer button:first-child { margin-right: auto; }
+header, .tools, footer { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+header { cursor: move; user-select: none; padding: 4px 0 8px; border-bottom: 1px solid var(--editorColor20); }
+header select, .tools select { flex: 1; text-overflow: ellipsis; }
+header button[aria-pressed="true"], .confirm button { color: white; background: var(--themeColor); }
+.confirm p { overflow-wrap: anywhere; margin: 0 0 8px; }
+.definition { white-space: pre-wrap; user-select: text; overflow-wrap: anywhere; }
+footer { justify-content: flex-end; }
+footer button:first-child { margin-right: auto; }
 button, select {
   min-width: 0;
   max-width: 100%;

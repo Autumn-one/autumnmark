@@ -1,4 +1,9 @@
 <template>
+  <TranslationButton
+    v-if="preferencesStore.translationEnabled && preferencesStore.translationButton && isActivePane && !translation && !sourceCode"
+    :root="editor?.domNode ?? null"
+    @translate="translateSelection()"
+  />
   <SelectionTranslationPopover
     v-if="translation"
     :key="translationKey"
@@ -56,6 +61,7 @@
 </template>
 
 <script setup lang="ts">
+import TranslationButton from './translationButton.vue'
 import SelectionTranslationPopover from './selectionTranslationPopover.vue'
 import type { TranslationTarget } from './translationTarget'
 import { locateSelectionInMarkdown } from '@shared/editorSelection'
@@ -655,19 +661,20 @@ function captureTranslation(): TranslationTarget | undefined {
   const revision = muya.editor.jsonState.revision
   const viewport = viewportRevision()
   const readOnly = file.readOnly
-  const valid = () => isActivePane.value && !props.suspended && !sourceCode.value && editor.value === muya &&
+  const active = () => isActivePane.value && !props.suspended && !sourceCode.value && editor.value === muya &&
     currentFile.value?.id === file.id && !file.modeChanging && file.readOnly === readOnly &&
-    renderedDocumentId === file.id && revision === muya.editor.jsonState.revision && viewportRevision() === viewport
+    renderedDocumentId === file.id
+  const valid = () => active() && revision === muya.editor.jsonState.revision && viewportRevision() === viewport
   const native = document.getSelection()
   const range = native?.rangeCount ? native.getRangeAt(0) : undefined
   const rect = range && muya.domNode.contains(range.commonAncestorContainer) ? range.getBoundingClientRect() : undefined
   if (largeViewport.hasBufferedSelection) {
     const snapshot = editorStore.activeSelection
     if (snapshot?.mode !== 'buffered' || snapshot.documentId !== file.id || snapshot.truncated) return
-    return { text: snapshot.markdown, rect: rect ?? muya.domNode.getBoundingClientRect(), valid }
+    return { text: snapshot.markdown, rect: rect ?? muya.domNode.getBoundingClientRect(), active, valid }
   }
   if (readOnly) {
-    if (rect && native) return { text: native.toString(), rect, valid }
+    if (rect && native) return { text: native.toString(), rect, active, valid }
     return
   }
   const state = muya.getSelectionState()
@@ -675,7 +682,7 @@ function captureTranslation(): TranslationTarget | undefined {
   const anchor = rect ?? selection?.context.selectionCoords
   if (!selection || !anchor) return
   const text = muya.getSelectedText()
-  const target = { text, rect: anchor, valid }
+  const target = { text, rect: anchor, active, valid }
   if (state?.kind !== SelectionType.TEXT || selection.kind !== SelectionType.TEXT || !muya.isEditable ||
     !largeViewport.canFormatLocalSelection()) return target
   const end = selection.context.direction === SelectionDirection.BACKWARD ? state.anchor : state.focus
@@ -698,6 +705,7 @@ function captureTranslation(): TranslationTarget | undefined {
 }
 
 function translateSelection(origin?: unknown) {
+  if (!preferencesStore.translationEnabled) return
   const target = origin === 'palette' ? paletteTarget : captureTranslation()
   paletteTarget = undefined
   if (!target?.text.trim() || !target.valid()) return
@@ -719,7 +727,7 @@ const showReadingContextMenu = ({ event, href, image }: { event: MouseEvent; hre
     { label: alternateCopyLabel, enabled: formatted, click: () => handleCopyPaste('copyAlternateNewlines') },
     { label: t('menu.edit.copyAsRich'), enabled: formatted, click: () => handleCopyPaste('copyAsRich') },
     { label: t('menu.edit.copyAsHtml'), enabled: formatted, click: () => handleCopyPaste('copyAsHtml') },
-    { label: t('translation.title'), enabled: hasSelection, click: () => translateSelection() },
+    ...(preferencesStore.translationEnabled ? [{ label: t('translation.title'), enabled: hasSelection, click: () => translateSelection() }] : []),
     { label: t('menu.edit.copyForAi'), click: () => void handleCopyForAi() },
     { label: t('menu.edit.selectAll'), click: () => largeViewport.selectAll() },
     ...(href ? [{ label: t('readingMode.copyLink'), click: () => window.electron.clipboard.writeText(href) }] : []),
@@ -912,6 +920,7 @@ function activateDrawingPreview(event: MouseEvent) {
 }
 
 const editorMenuOptions = () => ({
+  translationEnabled: preferencesStore.translationEnabled,
   selectionText: largeViewport.hasBufferedSelection ? '' : document.getSelection()?.toString() ?? '',
   bufferedSelection: largeViewport.hasBufferedSelection
     ? { cut: largeViewport.canCutSelection, formatted: largeViewport.hasScrollSelection } : undefined,

@@ -64,11 +64,12 @@ export const buildEditorContextMenu = (
   misspelledWord?: string,
   dictionarySuggestions?: string[],
   copyParagraphNewlines: 'double' | 'single' = 'double',
-  bufferedSelection?: { cut: boolean; formatted: boolean }
+  bufferedSelection?: { cut: boolean; formatted: boolean },
+  translationEnabled = true
 ): Menu => {
   const menu = new Menu()
   const hasText = selectionText.trim().length > 0
-  if (hasText && !bufferedSelection) {
+  if (translationEnabled && hasText && !bufferedSelection) {
     menu.append(new MenuItem({
       label: t('translation.title'),
       click: (_item, win) => (win as BrowserWindow | undefined)?.webContents.send('mt::editor-edit-action', 'translateSelection')
@@ -106,7 +107,8 @@ export const showEditorContextMenu = (
   win: BrowserWindow,
   params: ContextMenuParams,
   spellcheckerEnabled: boolean,
-  copyParagraphNewlines: 'double' | 'single' = 'double'
+  copyParagraphNewlines: 'double' | 'single' = 'double',
+  translationEnabled = true
 ): void => {
   if (!isInsideEditor(params) || params.hasImageContents) return
   const menu = buildEditorContextMenu(
@@ -115,7 +117,9 @@ export const showEditorContextMenu = (
     params.editFlags.canCut && params.editFlags.canCopy,
     params.misspelledWord,
     params.dictionarySuggestions,
-    copyParagraphNewlines
+    copyParagraphNewlines,
+    undefined,
+    translationEnabled
   )
   menu.append(new MenuItem(SEPARATOR))
   menu.append(new MenuItem({ label: t('drawing.insert'), click: () => win.webContents.send('mt::execute-command-by-id', 'drawing.insert') }))

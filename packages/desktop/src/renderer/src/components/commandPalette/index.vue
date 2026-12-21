@@ -56,7 +56,7 @@
                     class="title"
                     :title="item.title"
                   >{{ item.description
-                  }}{{ !canRun(item.id) ? ` · ${t('readingMode.unavailable')}` : '' }}<span
+                  }}{{ editorStore.currentFile?.readOnly && !isReadingCommandAllowed(item.id) ? ` · ${t('readingMode.unavailable')}` : '' }}<span
                     v-if="item.detail"
                     class="detail"
                   >{{ item.detail }}</span></span>
@@ -98,6 +98,7 @@
 
 <script setup lang="ts">
 import { isReadingCommandAllowed } from 'common/commands/readingMode'
+import { usePreferencesStore } from '@/store/preferences'
 import { useProjectStore } from '@/store/project'
 import { useEditorStore } from '@/store/editor'
 import { ref, onMounted, onBeforeUnmount, nextTick, onBeforeUpdate, computed, watch } from 'vue'
@@ -155,7 +156,9 @@ const searcherBusy = ref(false)
 
 const commandCenterStore = useCommandCenterStore()
 const editorStore = useEditorStore()
-const canRun = (id: string) => !editorStore.currentFile?.readOnly || isReadingCommandAllowed(id)
+const preferences = usePreferencesStore()
+const canRun = (id: string) => (id !== 'edit.translate-selection' || preferences.translationEnabled) &&
+  (!editorStore.currentFile?.readOnly || isReadingCommandAllowed(id))
 
 const noResultsText = computed(() =>
   query.value.trim()

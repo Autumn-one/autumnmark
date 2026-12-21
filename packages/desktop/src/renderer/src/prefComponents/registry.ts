@@ -22,6 +22,12 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     category: 'integration', label: 'integration.files', notes: 'integration.tabs', platform: 'win',
     aliases: ['Explorer', 'context menu', '右键菜单', '右鍵選單', 'txt', 'log', 'code', 'Markdown']
   },
+  translationEnabled: { category: 'translation', label: 'translation.enabled' },
+  translationButton: { category: 'translation', label: 'translation.button' },
+  translationService: { category: 'translation', label: 'translation.service' },
+  translationLanguage: { category: 'translation', label: 'translation.target' },
+  translationModel: { category: 'translation', label: 'translation.model' },
+  translationPrompt: { category: 'translation', label: 'translation.prompt' },
   aiModels: { category: 'ai', label: 'preferences.categories.ai', aliases: ['OpenAI', 'Base URL', 'API Key'] },
   themeSystemPrompt: { category: 'ai', label: 'ai.systemPrompt' },
   imageInsertAction: {

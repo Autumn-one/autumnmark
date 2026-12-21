@@ -1,4 +1,9 @@
 <template>
+  <TranslationButton
+    v-if="preferencesStore.translationEnabled && preferencesStore.translationButton && isActivePane && !translation && sourceCode"
+    :root="sourceCodeContainer"
+    @translate="translateSelection()"
+  />
   <SelectionTranslationPopover
     v-if="translation"
     :key="translationKey"
@@ -31,6 +36,7 @@
 </template>
 
 <script setup lang="ts">
+import TranslationButton from './translationButton.vue'
 import SelectionTranslationPopover from './selectionTranslationPopover.vue'
 import type { TranslationTarget } from './translationTarget'
 import {
@@ -592,6 +598,7 @@ defineExpose({
 })
 
 function translateSelection() {
+  if (!preferencesStore.translationEnabled) return
   const cm = editor.value
   const tab = currentTab.value
   if (!cm || !tab || !sourceCode.value || tabId.value !== tab.id || viewDestroyed.value) return
@@ -605,10 +612,11 @@ function translateSelection() {
   const rect = cm.view.coordsAtPos(to) ?? cm.getWrapperElement().getBoundingClientRect()
   const viewport = viewportRevision()
   const readOnly = sourceReadOnly()
-  const valid = () => isActivePane.value && sourceCode.value && currentTab.value?.id === tab.id &&
+  const active = () => isActivePane.value && sourceCode.value && currentTab.value?.id === tab.id &&
     tabId.value === tab.id && !tab.modeChanging && editor.value === cm && !viewDestroyed.value &&
-    readOnly === sourceReadOnly() && cm.view.state.doc === doc && viewportRevision() === viewport
-  const target: TranslationTarget = { text, rect, valid }
+    readOnly === sourceReadOnly()
+  const valid = () => active() && cm.view.state.doc === doc && viewportRevision() === viewport
+  const target: TranslationTarget = { text, rect, active, valid }
   if (!readOnly && !buffered && selection.ranges.length === 1) {
     target.write = (value, below) => {
       if (sourceComposing.value || doc.sliceString(from, to) !== text) throw new Error('stale')
@@ -639,7 +647,7 @@ const showContextMenu = (event: MouseEvent): void => {
   popupContextMenu([
     { id: 'cutMenuItem', label: t('contextMenu.cut'), enabled: buffered?.cut ?? (hasSelection && !tab.readOnly), click: () => copySelection('cut') },
     { id: 'copyMenuItem', label: t('contextMenu.copy'), enabled: hasSelection, click: () => copySelection('copy') },
-    sourceCode.value && hasSelection ? { label: t('translation.title'), click: translateSelection } : null,
+    preferencesStore.translationEnabled && sourceCode.value && hasSelection ? { label: t('translation.title'), click: translateSelection } : null,
     ...(codeFile.value ? [] : [{ id: 'copyForAiMenuItem', label: t('contextMenu.copyForAi'), click: () => void handleCopyForAi() }]),
     {
       id: 'pasteMenuItem',

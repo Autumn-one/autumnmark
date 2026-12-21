@@ -136,7 +136,8 @@ class EditorWindow extends BaseWindow {
         win,
         params,
         preferences.getItem('spellcheckerEnabled'),
-        preferences.getItem('copyParagraphNewlines')
+        preferences.getItem('copyParagraphNewlines'),
+        preferences.getItem('translationEnabled')
       )
     })
 

@@ -1,3 +1,4 @@
+import type { TranslationChoice, TranslationService } from '../selectionTranslation'
 import type { LocalTheme } from '../localTheme'
 
 /** Stable preference values shared by startup planning and the settings UI. */
@@ -122,6 +123,12 @@ export interface UserPreferences extends RecoveryPreferences {
   hideLinkPopup: boolean
   autoCheck: boolean
   selectAllBehavior: 'progressive' | 'document'
+  translationEnabled: boolean
+  translationButton: boolean
+  translationService: TranslationService
+  translationLanguage: TranslationChoice
+  translationModel: string
+  translationPrompt: string
   copyParagraphNewlines: 'double' | 'single'
   autoNormalizeLineEndings: boolean
   preferLooseListItem: boolean

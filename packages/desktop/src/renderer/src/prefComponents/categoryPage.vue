@@ -5,6 +5,7 @@
   >
     <h4 v-if="category !== 'theme'">{{ t(`preferences.categories.${category}`) }}</h4>
     <integration-settings v-if="category === 'integration'" />
+    <translation-settings v-if="category === 'translation'" />
     <ai-models v-if="category === 'ai'" />
     <theme-settings v-if="category === 'theme'" />
     <general-settings
@@ -51,6 +52,7 @@ import { usePreferencesStore } from '@/store/preferences'
 
 const EditorSettings = defineAsyncComponent(() => import('./editor/index.vue'))
 const IntegrationSettings = defineAsyncComponent(() => import('./integration/index.vue'))
+const TranslationSettings = defineAsyncComponent(() => import('./translation/index.vue'))
 const AiModels = defineAsyncComponent(() => import('./ai/index.vue'))
 const ThemeSettings = defineAsyncComponent(() => import('./theme/index.vue'))
 const SpellcheckerSettings = defineAsyncComponent(() => import('./spellchecker/index.vue'))

@@ -88,6 +88,12 @@ export interface PreferencesState {
   hideLinkPopup: boolean
   autoCheck: boolean
   selectAllBehavior: UserPreferences['selectAllBehavior']
+  translationEnabled: UserPreferences['translationEnabled']
+  translationButton: UserPreferences['translationButton']
+  translationService: UserPreferences['translationService']
+  translationLanguage: UserPreferences['translationLanguage']
+  translationModel: UserPreferences['translationModel']
+  translationPrompt: UserPreferences['translationPrompt']
   copyParagraphNewlines: UserPreferences['copyParagraphNewlines']
 
   preferLooseListItem: boolean
@@ -241,6 +247,12 @@ export const usePreferencesStore = defineStore('preferences', {
     hideLinkPopup: false,
     autoCheck: false,
     selectAllBehavior: 'document',
+    translationEnabled: true,
+    translationButton: false,
+    translationService: 'ai',
+    translationLanguage: 'auto',
+    translationModel: '',
+    translationPrompt: '',
     copyParagraphNewlines: 'double',
 
     preferLooseListItem: true,

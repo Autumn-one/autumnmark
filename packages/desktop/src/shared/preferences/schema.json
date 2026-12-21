@@ -371,6 +371,55 @@
     "enum": ["progressive", "document"],
     "default": "document"
   },
+  "translationEnabled": {
+    "description": "Selection translation — Enabled",
+    "type": "boolean",
+    "default": true
+  },
+  "translationButton": {
+    "description": "Selection translation — Button",
+    "type": "boolean",
+    "default": false
+  },
+  "translationService": {
+    "description": "Selection translation — Service",
+    "enum": [
+      "ai",
+      "memory",
+      "system"
+    ],
+    "default": "ai"
+  },
+  "translationLanguage": {
+    "description": "Selection translation — Language",
+    "enum": [
+      "auto",
+      "zh-CN",
+      "zh-TW",
+      "en",
+      "ja",
+      "ko",
+      "fr",
+      "de",
+      "es",
+      "it",
+      "pt",
+      "ru",
+      "nl",
+      "tr"
+    ],
+    "default": "auto"
+  },
+  "translationModel": {
+    "description": "Selection translation — Model",
+    "type": "string",
+    "default": ""
+  },
+  "translationPrompt": {
+    "description": "Selection translation — Prompt",
+    "type": "string",
+    "default": ""
+  },
   "copyParagraphNewlines": {
     "description": "Editor--Paragraph newline separation when copying text.",
     "enum": ["double", "single"],

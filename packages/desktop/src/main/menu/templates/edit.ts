@@ -98,6 +98,7 @@ export default function(keybindings: Keybindings, preferences?: Preference): Men
       },
       {
         id: 'translateSelectionMenuItem',
+        enabled: preferences?.getItem('translationEnabled') !== false,
         label: t('translation.title'),
         accelerator: keybindings.getAccelerator(COMMANDS.EDIT_TRANSLATE_SELECTION) ?? undefined,
         click(_menuItem, browserWindow) {
