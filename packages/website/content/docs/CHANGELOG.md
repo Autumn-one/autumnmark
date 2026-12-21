@@ -1,3 +1,9 @@
+## AutumnMark 0.31.4
+
+- Find and Replace now support multiline queries and replacements. The fields expand up to four lines with scrolling, keep spaces and line breaks when pasting, and let you insert a line break with `Ctrl+Enter` or `Alt+Enter` while keeping existing navigation and replacement shortcuts. [#68](https://github.com/Autumn-one/autumnmark/issues/68)
+- Opening Find or Replace now prefills multiline selections up to 4,096 UTF-16 code units, including across paged large files.
+- Fixed multiline literal Replace All and CRLF line-ending preservation in large files, and added an inline notice when a regular expression contains a real line break in large files (where regex matching runs one line at a time).
+
 ## AutumnMark 0.31.3
 
 - Keep local versions of saved Markdown documents. Open **History** in the sidebar to compare, copy or restore a version. Restoring first protects your current content, including unsaved edits.
