@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page } from 'playwright'
 import { launchWithMarkdown, sendIpcToRenderer, setSourceMarkdown } from './helpers'
 
-const inputSelector = '.search-bar .search input'
+const inputSelector = '.search-bar .find-query'
 const markdown = 'first apple apple\n\nmiddle apple apple\n\nlast apple apple\n'
 
 async function placeSelection(page: Page, paragraph: number, start: number, end = start): Promise<void> {
@@ -70,7 +70,7 @@ test.describe('Find session (#5960)', () => {
     await expect(page.locator('.search-bar .search-result')).toContainText('3 / 6')
     await expect(input).toHaveValue('apple')
     await expect.poll(() => input.evaluate(element => {
-      if (!(element instanceof HTMLInputElement)) throw new Error('Expected find input')
+      if (!(element instanceof HTMLTextAreaElement)) throw new Error('Expected find input')
       return { start: element.selectionStart, end: element.selectionEnd }
     }))
       .toEqual({ start: 0, end: 5 })
@@ -125,7 +125,7 @@ test.describe('Find session (#5960)', () => {
     await placeSelection(page, 1, 0)
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'replace')
     await page.locator(inputSelector).fill('apple')
-    await page.locator('.search-bar .replace input').fill('pear')
+    await page.locator('.search-bar .find-replacement').fill('pear')
     await expect(page.locator('.search-bar .search-result')).toContainText('3 / 6')
     await page.keyboard.press('Escape')
     await expect(page.locator('.search-bar')).toBeHidden()
@@ -141,7 +141,7 @@ test.describe('Find session (#5960)', () => {
     await expect(page.locator(inputSelector)).toHaveValue('apple')
     await expect(page.locator('.search-bar .search-result')).toContainText('4 / 6')
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'replace')
-    await expect(page.locator('.search-bar .replace input')).toHaveValue('pear')
+    await expect(page.locator('.search-bar .find-replacement')).toHaveValue('pear')
   })
 
   test('keeps the regex for navigation and seeds explicit Find from the editor selection', async() => {
@@ -256,7 +256,7 @@ test.describe('Find session (#5960)', () => {
     await placeSelection(page, 1, 0)
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'replace')
     await page.locator(inputSelector).fill('apple')
-    await page.locator('.search-bar .replace input').fill('pear')
+    await page.locator('.search-bar .find-replacement').fill('pear')
     await page.locator('.search-bar .is-case-sensitive').click()
     await expect(page.locator('.search-bar .search-result')).toContainText('3 / 6')
 
@@ -275,7 +275,7 @@ test.describe('Find session (#5960)', () => {
     await expect(page.locator('.search-bar .search-result')).toContainText('4 / 6')
     await expect(page.locator('.search-bar .is-case-sensitive')).toHaveAttribute('aria-pressed', 'true')
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'replace')
-    await expect(page.locator('.search-bar .replace input')).toHaveValue('pear')
+    await expect(page.locator('.search-bar .find-replacement')).toHaveValue('pear')
   })
 
   for (const [label, text, offset] of [
@@ -346,7 +346,7 @@ test.describe('Find session (#5960)', () => {
     const input = page.locator(inputSelector)
     await input.fill('apple')
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'replace')
-    const replacement = page.locator('.search-bar .replace input')
+    const replacement = page.locator('.search-bar .find-replacement')
     await expect(replacement).toBeFocused()
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'replace')
     await expect(replacement).toBeFocused()
@@ -371,7 +371,7 @@ test.describe('Find session (#5960)', () => {
     await input.fill('apple')
     await expect(page.locator('.search-bar .search-result')).toContainText('2 / 2')
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'replace')
-    const replacement = page.locator('.search-bar .replace input')
+    const replacement = page.locator('.search-bar .find-replacement')
     await replacement.fill('pear')
     await replacement.press('Enter')
     await expect(page.locator('.mu-paragraph')).toHaveText('apple pear')
@@ -391,7 +391,7 @@ test.describe('Find session (#5960)', () => {
     await placeSelection(page, 1, 0)
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'replace')
     await expect(page.locator(inputSelector)).toBeFocused()
-    const replacement = page.locator('.search-bar .replace input')
+    const replacement = page.locator('.search-bar .find-replacement')
     await replacement.fill('pear')
     await replacement.press('Enter')
     await expect(page.locator('.mu-paragraph').nth(1)).toHaveText('middle apple apple')
@@ -407,7 +407,7 @@ test.describe('Find session (#5960)', () => {
     await page.locator(inputSelector).fill('apple')
     await expect(page.locator('.search-bar .search-result')).toContainText('1 / 2')
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'replace')
-    await page.locator('.search-bar .replace input').fill('xxxxxxxx apple')
+    await page.locator('.search-bar .find-replacement').fill('xxxxxxxx apple')
     const button = page.locator('.search-bar .replace .button-group button').last()
     await button.focus()
     await button.click()
@@ -444,7 +444,7 @@ test.describe('Find session (#5960)', () => {
     await openFind(app, page)
     await page.locator(inputSelector).fill('apple')
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'replace')
-    const replacement = page.locator('.search-bar .replace input')
+    const replacement = page.locator('.search-bar .find-replacement')
     await replacement.fill('pear')
     await replacement.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Alt+Enter')
     await expect(page.locator('.mu-paragraph').first()).toHaveText('first pear pear')

@@ -34,6 +34,7 @@
         :source-search="sourceCode && !useDocumentSearch ? sourceSearch : undefined"
         :replacement-progress="replacementProgress"
         :full-document="useDocumentSearch"
+        :viewport-selection="getViewportSelection"
         :document-search="documentSearch"
         @search-value="handleSearch"
         @search-visibility="handleSearchVisibility"
@@ -391,7 +392,7 @@ function updateInlineToc(markdown: string) {
 }
 const editorSearch = ref<InstanceType<typeof EditorSearch> | null>(null)
 const replacementProgress = shallowRef<BufferedReplacementProgress>()
-const documentSearch = shallowRef<DocumentSearchStatus>()
+const documentSearch = shallowRef<DocumentSearchStatus & { documentId: string }>()
 const syncViewportEditingLock = (muya: Muya, file: IFileState | null) => {
   const locked = !!file && usesMarkdownViewport(file) && viewportEditingLocked(file)
   if (locked === muya.isEditingLocked) return
@@ -400,8 +401,14 @@ const syncViewportEditingLock = (muya: Muya, file: IFileState | null) => {
   muya.setEditingLocked(locked)
   if (selection) muya.setSelection(selection, { preventScroll: true })
 }
-const useDocumentSearch = computed(() => usesMarkdownViewport(currentFile.value) &&
-  currentFile.value?.bufferedViewportPartial !== false)
+// Revealing a match can expand the viewport to the entire file. Switching matchers
+// mid-search would reset the ordinal and lose matches spanning Markdown blocks.
+const useDocumentSearch = computed(() => {
+  const file = currentFile.value
+  if (!file || !usesMarkdownViewport(file)) return false
+  return file.bufferedViewportPartial !== false ||
+    (!sourceCode.value && documentSearch.value?.documentId === file.id && documentSearch.value.index >= 0)
+})
 let bufferedTocTimer: ReturnType<typeof setTimeout> | undefined
 const isActiveDocument = (id: string) => isActivePane.value && editorStore.currentFile?.id === id
 
@@ -425,7 +432,8 @@ const largeViewport = new LargeFileViewport({
       if (sameDocument && !sourceCode.value && editorSearch.value?.isOpen) {
         if (useDocumentSearch.value && largeViewport.active) {
           if (bufferedSearchQuery && !bufferedSearchOptions?.isRegexp && !documentSearch.value?.error) {
-            updateSearchSelection(() => muya.search(bufferedSearchQuery, { ...bufferedSearchOptions, selectHighlight: false }))
+            const highlightIndex = largeViewport.viewportComplete ? documentSearch.value?.index : undefined
+            updateSearchSelection(() => muya.search(bufferedSearchQuery, { ...bufferedSearchOptions, highlightIndex, selectHighlight: false }))
           }
         } else if (localSearchQuery) {
           updateSearchSelection(() => muya.search(localSearchQuery, { ...localSearchOptions, selectHighlight: false }))
@@ -489,7 +497,7 @@ const largeViewport = new LargeFileViewport({
   },
   searching: (file, status) => {
     if (!status || file.id === currentFile.value?.id) {
-      documentSearch.value = status
+      documentSearch.value = status ? { ...status, documentId: file.id } : undefined
       const muya = editor.value
       if (status?.error && muya) updateSearchSelection(() => muya.search('', { selectHighlight: false }))
     }
@@ -1917,6 +1925,11 @@ const revealFolderMatch = (payload: unknown) => {
   if (id === currentFile.value?.id) void largeViewport.revealFolderMatch(range)
 }
 
+const getViewportSelection = () => {
+  if (!currentFile.value || props.suspended || !isActivePane.value) return ''
+  return largeViewport.selectionForFind(currentFile.value.id)
+}
+
 const handleSearch = (payload: unknown) => {
   if (props.suspended || !editor.value) return
   const muya = editor.value
@@ -1975,7 +1988,7 @@ const handReplace = (payload: unknown) => {
     void largeViewport.replaceSearchMatch(value)
     return
   }
-  if (opt?.isSingle === false && largeViewport.active && !largeViewport.viewportComplete && query) {
+  if (opt?.isSingle === false && largeViewport.active && useDocumentSearch.value && query) {
     void largeViewport.replaceAll(query, value, !!opt.isCaseSensitive, !!opt.isWholeWord, !!opt.isRegexp).then(changed => {
       if (changed && editor.value === muya && !sourceCode.value && muya.editor.searchModule.value === query)
         updateSearchSelection(() => muya.search(query, opt))

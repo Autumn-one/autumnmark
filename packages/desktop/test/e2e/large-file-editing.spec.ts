@@ -497,8 +497,8 @@ test('Replace All reaches offscreen pages and undo restores all matches in one s
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'replace')
     const search = page.locator('.search-bar')
     await expect(search).toBeVisible()
-    await search.locator('input[type="text"]').first().fill('needle')
-    await search.locator('input[type="text"]').last().fill('replaced')
+    await search.locator('.find-query').fill('needle')
+    await search.locator('.find-replacement').fill('replaced')
     await search.getByRole('button', { name: 'Replace All', exact: true }).click()
     await expect(editor.locator('h1')).toContainText('replaced start')
     await page.keyboard.press('Escape')
@@ -518,6 +518,66 @@ test('Replace All reaches offscreen pages and undo restores all matches in one s
   }
 })
 
+test('Find pastes and replaces ten Chinese lines in a paged CRLF text file (#68)', async() => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-find-lines-'))
+  const pathname = path.join(directory, 'lines.txt')
+  const lines = Array.from({ length: 10 }, (_, i) => '第' + i + '行【示例】' + '保留空格和换行。'.repeat(4))
+  const fragment = lines.join('\r\n')
+  const initial = fragment + '\r\n\r\n' + '分页正文。'.repeat(50).concat('\r\n\r\n').repeat(1500) + fragment + '\r\n'
+  await writeFile(pathname, initial)
+  const { app, page } = await launchElectron([pathname], { preferences: { language: 'en', autoSave: false } })
+  try {
+    const editor = page.locator('.editor-component[data-large-file]')
+    await expect(editor).toContainText(lines[0])
+    const bar = page.locator('.search-bar')
+    const query = bar.locator('.find-query')
+    await editor.focus()
+    await editor.locator('.mu-container').first().evaluate(element => {
+      const root = element as HTMLElement & { __MUYA_BLOCK__: { muya: Muya } }
+      root.__MUYA_BLOCK__.muya.setCursorByOffset({ anchor: { line: 0, ch: 0 }, focus: { line: 1, ch: 3 } })
+    })
+    const window = await app.browserWindow(page)
+    await window.evaluate(win => {
+      const modifiers: Array<'meta' | 'control'> = [process.platform === 'darwin' ? 'meta' : 'control']
+      win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'F', modifiers })
+      win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'F', modifiers })
+    })
+    await expect(query).toBeFocused()
+    await expect(query).toHaveValue(lines[0] + '\n' + lines[1].slice(0, 3))
+    await query.press('Control+Enter')
+    await expect(query).toHaveValue('\n')
+    await query.selectText()
+    const previous = await app.evaluate(({ clipboard }) => clipboard.readText())
+    try {
+      await app.evaluate(({ clipboard }, text) => clipboard.writeText(text), fragment)
+      await query.press('ControlOrMeta+v')
+      await expect(query).toHaveValue(lines.join('\n'))
+    } finally {
+      await app.evaluate(({ clipboard }, text) => clipboard.writeText(text), previous)
+    }
+    await expect(query).toHaveCSS('height', '86px')
+    await expect(bar.locator('.search-result')).toHaveText('1 / 2')
+    await bar.locator('.is-regex').click()
+    await expect(bar.getByRole('alert')).toContainText('one line at a time')
+    await bar.locator('.is-regex').click()
+    await expect(bar.locator('.search-result')).toHaveText('1 / 2')
+    await bar.locator('.left-arrow').click()
+    const replacement = bar.locator('.find-replacement')
+    await replacement.fill('首行')
+    await replacement.press('End')
+    await replacement.press('Alt+Enter')
+    await page.keyboard.insertText('尾行')
+    await expect(replacement).toHaveValue('首行\n尾行')
+    await bar.getByRole('button', { name: 'Replace All', exact: true }).click()
+    await expect(editor).toContainText('首行')
+    await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+    await expect.poll(async() => (await readFile(pathname, 'utf8')) === initial.replaceAll(fragment, '首行\r\n尾行')).toBe(true)
+  } finally {
+    await app.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('Find counts the entire large file and navigates both ways across rendered slices', async() => {
   const directory = await mkdtemp(path.join(tmpdir(), 'autumnmark-find-next-'))
   const pathname = path.join(directory, 'find.md')
@@ -529,7 +589,7 @@ test('Find counts the entire large file and navigates both ways across rendered 
     const heading = page.locator('.editor-component h1')
     await expect(heading).toContainText('Needle first')
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'find')
-    const query = page.locator('.search-bar input').first()
+    const query = page.locator('.search-bar .find-query').first()
     await query.fill('Needle')
     const count = page.locator('.search-result')
     await expect(count).toHaveText('1 / 4')
@@ -582,11 +642,18 @@ test('Find in source mode includes unsaved edits and locates offscreen matches',
     await expect(source.locator('.CodeMirror-line').filter({ hasText: 'Original start' })).toBeVisible()
     await source.evaluate(element => {
       const cm = (element as HTMLElement & { CodeMirror: CodeMirror.Editor }).CodeMirror
+      cm.setSelection({ line: 0, ch: 2 }, { line: 2, ch: 6 })
+    })
+    await sendIpcToRenderer(app, 'mt::editor-edit-action', 'find')
+    const query = page.locator('.search-bar .find-query')
+    await expect(query).toHaveValue('Original start\n\nFiller')
+    await query.press('Escape')
+    await source.evaluate(element => {
+      const cm = (element as HTMLElement & { CodeMirror: CodeMirror.Editor }).CodeMirror
       cm.replaceRange('SearchMarker ', { line: 0, ch: 2 })
       cm.setCursor(0, 0)
     })
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'find')
-    const query = page.locator('.search-bar input').first()
     await query.fill('SearchMarker')
     const count = page.locator('.search-result')
     await expect(count).toHaveText('1 / 2')
@@ -627,11 +694,11 @@ test('Replace All retires the cross-viewport selection before Delete', async() =
     await expect(heading).toContainText('End marker')
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'replace')
     const search = page.locator('.search-bar')
-    await search.locator('input').first().fill('AlphaNeedle')
-    await search.locator('input').last().fill('PrefixThatMustRemain')
+    await search.locator('.find-query').fill('AlphaNeedle')
+    await search.locator('.find-replacement').fill('PrefixThatMustRemain')
     await search.getByRole('button', { name: 'Replace All', exact: true }).click()
     await expect(heading).toContainText('PrefixThatMustRemain')
-    await search.locator('input').first().press('Escape')
+    await search.locator('.find-query').press('Escape')
     await expect(search).toBeHidden()
     await page.keyboard.press('Delete')
     await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
@@ -658,8 +725,8 @@ test('regular-expression Replace All searches offscreen editable blocks and keep
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'replace')
     const search = page.locator('.search-bar')
     await search.getByRole('button', { name: 'Use query as RegEx' }).click()
-    await search.locator('input[type="text"]').first().fill('needle(\\d+)')
-    await search.locator('input[type="text"]').last().fill('match-$1')
+    await search.locator('.find-query').fill('needle(\\d+)')
+    await search.locator('.find-replacement').fill('match-$1')
     await search.getByRole('button', { name: 'Replace All', exact: true }).click()
     await expect(editor.locator('h1')).toContainText('match-12 start')
     await page.keyboard.press('Escape')
@@ -687,8 +754,8 @@ test('cancelling a buffered Replace All leaves the document untouched and lets t
     await window.evaluate(win => win.webContents.send('mt::editor-edit-action', 'replace'))
     const search = page.locator('.search-bar')
     await search.getByRole('button', { name: 'Use query as RegEx' }).click()
-    await search.locator('input[type="text"]').first().fill('needle(\\d+)')
-    await search.locator('input[type="text"]').last().fill('match-$1')
+    await search.locator('.find-query').fill('needle(\\d+)')
+    await search.locator('.find-replacement').fill('match-$1')
     await expect(search.locator('.search-result')).toHaveText(/\/\s*2$/)
     await app.evaluate(({ ipcMain }, scanPages) => {
       const handlers = (ipcMain as unknown as {
@@ -773,8 +840,8 @@ test('Replace All journals a large change set and can undo it after saving', asy
     })
     await window.evaluate(win => win.webContents.send('mt::editor-edit-action', 'replace'))
     const search = page.locator('.search-bar')
-    await search.locator('input[type="text"]').first().fill('needle')
-    await search.locator('input[type="text"]').last().fill(replacement)
+    await search.locator('.find-query').fill('needle')
+    await search.locator('.find-replacement').fill(replacement)
     await search.getByRole('button', { name: 'Replace All', exact: true }).click()
     await expect.poll(() => app.evaluate(() => {
       const { waiting, journalOpened } = (globalThis as unknown as {

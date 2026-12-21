@@ -34,6 +34,7 @@
     "clipboardLimit": "所选文本超过 {limit} 的复制上限。请缩小选区后重试。",
     "locating": "正在定位文档…",
     "searchScanning": "正在搜索全文…",
+    "searchMultilineRegex": "大文件中的正则表达式只能逐行匹配。要查找多行文本，请关闭正则表达式。",
     "searchRegexScope": "使用正则表达式（逐行匹配）",
     "searchLongLine": "文档中有一行过长，无法完成正则搜索。请改用文本查询。",
     "searchFailed": "无法完成全文搜索。",

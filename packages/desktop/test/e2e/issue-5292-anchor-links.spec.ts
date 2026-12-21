@@ -115,7 +115,7 @@ test.describe('Anchor links (#5292)', () => {
     await page.waitForSelector('span.mu-link', { state: 'attached' })
     expect(await modifierClickLink(page, '[jump](#destination)')).toBe(true)
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'find')
-    const input = page.locator('.search-bar .search input')
+    const input = page.locator('.search-bar .find-query')
     await expect(input).toBeFocused()
     await input.fill('needle')
     await expect(page.locator('.search-bar .search-result')).toContainText('1 / 1')

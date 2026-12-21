@@ -64,9 +64,9 @@ describe('buffered Markdown replacement worker', () => {
     receive = worker.onmessage
     vi.unstubAllGlobals()
   })
-  function replace(source: string, query: string, replacement: string, regexp = false, chunkSize = 13, sourceMode = false) {
+  function replace(source: string, query: string, replacement: string, regexp = false, chunkSize = 13, sourceMode = false, crlf = false) {
     responses.length = 0
-    receive({ data: { type: 'begin', query, replacement, regexp, sourceMode, caseSensitive: true, wholeWord: false, crlf: false, options: getMarkdownToStateOptions({}) } })
+    receive({ data: { type: 'begin', query, replacement, regexp, sourceMode, caseSensitive: true, wholeWord: false, crlf, options: getMarkdownToStateOptions({}) } })
     for (let start = 0; start < source.length; start += chunkSize)
       receive({ data: { type: 'page', text: source.slice(start, start + chunkSize) } })
     receive({ data: { type: 'prepare' } })
@@ -75,6 +75,22 @@ describe('buffered Markdown replacement worker', () => {
     const edits: MarkdownEdit[] = responses.flatMap(response => 'edits' in response ? response.edits : [])
     return applyMarkdownEdits(source, edits)
   }
+
+  it('uses the same ranges for multiline Find and Replace All across blocks and pages', () => {
+    const lines = Array.from({ length: 10 }, (_, i) => '# 第' + i + '行' + '示例文字。'.repeat(6))
+    const query = lines.join('\n')
+    const source = '前文\n' + query + '\n\n' + query + '\n后文'
+    const scanner = new DocumentSearchScanner({ query, caseSensitive: false, wholeWord: false, regexp: false }, initial)
+    const ranges: number[][] = []
+    for (let i = 0; i < source.length; i += 31) {
+      scanner.scan(source.slice(i, i + 31), i + 31 >= source.length, undefined, (start, end) => ranges.push([start, end]))
+    }
+    expect(ranges).toEqual([[3, 3 + query.length], [5 + query.length, 5 + 2 * query.length]])
+    expect(replace(source, query, '第一行\n第二行', false, 31, false, true))
+      .toBe(source.replaceAll(query, '第一行\r\n第二行'))
+    expect(replace(source, '前文\n' + lines[0], '序')).toBe('序' + source.slice(3 + lines[0].length))
+    expect(replace(source, lines[9] + '\n\n' + lines[0], '中间')).toBe(source.replace(lines[9] + '\n\n' + lines[0], '中间'))
+  })
 
   it('preserves Markdown structure and media while replacing text in different block types', () => {
     const source = `# needle\n\n- needle ![needle](${image})\n\n> needle\n\n\`\`\`js\nneedle\n\`\`\`\n`

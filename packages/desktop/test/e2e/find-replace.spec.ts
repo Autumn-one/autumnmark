@@ -60,8 +60,8 @@ test.describe('Find bar', () => {
 // ---------------------------------------------------------------------------
 
 const SEARCH_BAR = '.search-bar'
-const FIND_INPUT = '.search-bar .search input'
-const REPLACE_INPUT = '.search-bar .replace .input-wrapper input'
+const FIND_INPUT = '.search-bar .find-query'
+const REPLACE_INPUT = '.search-bar .find-replacement'
 const RESULT_COUNTER = '.search-bar .search-result'
 // Replace-all = RefreshRight button (`replace(false)`), the `.right` button in
 // the replace row. Replace-single = Switch button (`replace(true)`), the one

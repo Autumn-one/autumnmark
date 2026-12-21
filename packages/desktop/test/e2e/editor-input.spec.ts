@@ -603,26 +603,16 @@ test.describe('Edit > Select All (item 169)', () => {
 
     // The menu targets the search field even when the document still has a selection.
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'find')
-    const findInput = page.locator('.search-bar .search input')
+    const findInput = page.locator('.search-bar .find-query')
     await expect(findInput).toBeVisible({ timeout: 5000 })
     await findInput.fill('beta')
     await findInput.focus()
-    await expect
-      .poll(() => page.evaluate(() => document.activeElement?.nodeName ?? ''))
-      .toBe('INPUT')
-
+    await expect(findInput).toBeFocused()
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'selectAll')
-    await page.waitForTimeout(200)
-
-    // The input's own field selection is what got selected (its full value),
-    // and the editor document selection was not touched (focus is in the input,
-    // so window.getSelection reflects the input, not the contenteditable).
-    const inputSelection = await page.evaluate(() => {
-      const el = document.activeElement as HTMLInputElement | null
-      if (!el || el.nodeName !== 'INPUT') return null
-      return el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0)
-    })
-    expect(inputSelection).toBe('beta')
+    await expect.poll(() => findInput.evaluate((el: HTMLTextAreaElement) =>
+      el.value.slice(el.selectionStart, el.selectionEnd)
+    )).toBe('beta')
+    await expect(findInput).toBeFocused()
 
     await page.keyboard.press('Escape')
     await expect(page.locator('.search-bar')).toBeHidden({ timeout: 5000 })

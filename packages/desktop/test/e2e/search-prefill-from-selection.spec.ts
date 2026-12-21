@@ -69,7 +69,7 @@ test.describe('Find bar prefill from selection', () => {
     const searchBar = page.locator('.search-bar')
     await expect(searchBar).toBeVisible({ timeout: 5000 })
 
-    const input = page.locator('.search-bar input').first()
+    const input = page.locator('.search-bar .find-query').first()
     await expect(input).toHaveValue('fox')
 
     const result = page.locator('.search-bar .search-result')

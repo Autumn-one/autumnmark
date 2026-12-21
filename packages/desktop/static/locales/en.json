@@ -34,6 +34,7 @@
     "clipboardLimit": "The selected text exceeds the {limit} clipboard limit. Select a smaller range and try again.",
     "locating": "Locating in document…",
     "searchScanning": "Searching the entire document…",
+    "searchMultilineRegex": "Large files support regular expressions one line at a time. Turn off regular expressions to find multiline text.",
     "searchRegexScope": "Use query as RegEx (matches within each line)",
     "searchLongLine": "A line is too long for regular expression search. Use a text query.",
     "searchFailed": "Could not finish searching the document.",

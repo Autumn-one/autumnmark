@@ -427,6 +427,7 @@ export class LargeFileViewport {
     file: IFileState; controller: AbortController; memory: boolean; replacement: boolean; committing: boolean
   } | undefined
   private _documentRange: BufferedTextRange | undefined
+  private readonly _rangeText = new WeakMap<BufferedTextRange, string>()
   private _documentRangeAnchor: BufferedTextPosition | undefined
   private _scrollSelection?: ScrollSelection
   private _scrolledCaretEvicted = false
@@ -3755,6 +3756,26 @@ export class LargeFileViewport {
     if (delta) drag.frame = requestAnimationFrame(() => this._dragRange(drag))
   }
 
+  selectionForFind(documentId: string): string {
+    if (this._file?.id !== documentId || this._loading || this.port.sourceMode() !== this._source) return ''
+    if (this._scrollSelection) {
+      const { file, version, patches, content } = this._scrollSelection
+      if (file !== this._file || version !== file.largeFileVersion || patches !== this._patches) return ''
+      if ('source' in content) return content.source
+      return this.port.editor()?.editor.clipboard.formatText(content.rendered).text ?? ''
+    }
+    const range = this._documentRange
+    if (range) {
+      if (this._pages.length && this._containsRange(range)) {
+        const visible = this._visibleRange(range)
+        if (visible) return this._sourceSlice().slice(visible.start, visible.end)
+      }
+      return this._rangeText.get(range) ?? ''
+    }
+    if (this._source) return this.port.sourceSelection(this._sourceRevision)?.text ?? ''
+    return this.hasLocalSelection() ? this.port.editor()?.getSelectedMarkdown() ?? '' : ''
+  }
+
   hasLocalSelection(): boolean {
     if (!this._source) {
       const sel = document.getSelection()
@@ -3797,6 +3818,7 @@ export class LargeFileViewport {
           const end = page.index === range.end.page ? range.end.offset : source.length
           markdown += source.slice(start, Math.min(end, start + selectionLimit + 1 - markdown.length))
           if (markdown.length > selectionLimit || page.index === range.end.page) {
+            if (markdown.length <= selectionLimit) this._rangeText.set(range, markdown)
             this.port.bufferedSelectionChanged(file.id, markdown.slice(0, selectionLimit), markdown.length > selectionLimit)
             return
           }
@@ -4163,16 +4185,21 @@ export class LargeFileViewport {
     else if (inputType.startsWith('delete')) void this._replaceRange(range, '')
   }
 
+  private _replacementText(text: string): string {
+    return normalizePageText(text).replaceAll('\n', this._file?.lineEnding === 'crlf' ? '\r\n' : '\n')
+  }
+
   private async _replaceRange(range: BufferedTextRange, text: string): Promise<boolean> {
-    const replacement = normalizePageText(text).replaceAll('\n', this._file?.lineEnding === 'crlf' ? '\r\n' : '\n')
+    const replacement = this._replacementText(text)
     const replaced = await this._editDocument({ kind: 'range', range, replacement })
     if (replaced && range === this._documentRange) this.dismissRange()
     return replaced
   }
 
   replaceAll(query: string, replacement: string, caseSensitive: boolean, wholeWord: boolean, regexp: boolean): Promise<boolean> {
-    if (this._source && !regexp && query.length <= LARGE_FILE_SEARCH_CHARS)
-      return this._editDocument({ kind: 'replace', query, replacement, caseSensitive, wholeWord }, true)
+    if (this._source && !regexp && query.length <= LARGE_FILE_SEARCH_CHARS) {
+      return this._editDocument({ kind: 'replace', query, replacement: this._replacementText(replacement), caseSensitive, wholeWord }, true)
+    }
     return this._editDocument(signal => this._prepareReplacement(query, replacement, caseSensitive, wholeWord, regexp, signal), true)
   }
 

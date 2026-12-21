@@ -7,7 +7,7 @@ import { launchWithMarkdown, sendIpcToRenderer, focusEditor } from './helpers'
 // existing term and the next keystroke appended ("accretion"). Re-opening
 // should highlight the current term so it can be typed over.
 
-const FIND_INPUT = '.search-bar .search input'
+const FIND_INPUT = '.search-bar .find-query'
 
 test.describe('Find bar reopen selects the existing term (#3458)', () => {
   let app: ElectronApplication
@@ -37,7 +37,7 @@ test.describe('Find bar reopen selects the existing term (#3458)', () => {
     await expect
       .poll(() =>
         page.evaluate((sel) => {
-          const el = document.querySelector(sel) as HTMLInputElement | null
+          const el = document.querySelector(sel) as HTMLTextAreaElement | null
           if (!el) return null
           return { start: el.selectionStart, end: el.selectionEnd, len: el.value.length }
         }, FIND_INPUT)

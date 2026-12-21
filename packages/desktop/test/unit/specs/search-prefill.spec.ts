@@ -21,6 +21,9 @@ interface Bindings {
   hideSearch: () => void
   handleActivePaneChange: (payload: { paneId: string }) => void
   handleSearchKey: (event: KeyboardEvent) => void
+  handleReplaceKey: (event: KeyboardEvent) => void
+  isRegexp: { value: boolean }
+  searchErrorMsg: { value: string }
   replaceValue: { value: string }
   searchFn: (selectHighlight?: boolean) => void
 }
@@ -52,7 +55,7 @@ const loadComponent = (deps: Record<string, unknown>) => {
   return factory(deps, m.exports, m).default
 }
 
-const makeBindings = () => {
+const makeBindings = (props: Record<string, unknown> = {}) => {
   // currentFile.searchMatches is the channel SELECTION_CHANGE writes the
   // selected text into; storeToRefs hands the component a ref to it.
   const currentFile = ref<{ searchMatches: { matches: unknown[]; index: number; value: string; selectedText?: string } } | null>({
@@ -86,7 +89,7 @@ const makeBindings = () => {
   }
   const comp = loadComponent(deps)
   const emit = vi.fn()
-  const ret = comp.setup({}, { expose: () => {}, emit })
+  const ret = comp.setup(props, { expose: () => {}, emit })
   const setSelection = (value: string) => {
     currentFile.value = { searchMatches: { matches: [], index: -1, value: '', selectedText: value } }
   }
@@ -100,6 +103,57 @@ describe('find-bar prefill from selection', () => {
     setSelection('')
     ret.listenFind()
     expect(ret.searchValue.value).toBe(query)
+  })
+
+  it('preserves spaces, blank lines and a final newline when opening Replace', () => {
+    const { ret, setSelection } = makeBindings()
+    setSelection('  甲\r\n\r\n乙  \r')
+    ret.listenReplace()
+    expect(ret.searchValue.value).toBe('  甲\n\n乙  \n')
+  })
+
+  it('caps automatic prefill at 4096 UTF-16 units without limiting manual searches', () => {
+    const { ret, setSelection, emit } = makeBindings()
+    const query = '🍁'.repeat(2047) + '\n叶'
+    setSelection(query)
+    ret.listenFind()
+    expect(ret.searchValue.value).toBe(query)
+    setSelection(query + '新')
+    ret.listenFind()
+    expect(ret.searchValue.value).toBe(query)
+    ret.searchValue.value = query + '新'
+    expect(emit).toHaveBeenCalledWith('searchValue', expect.objectContaining({ value: query + '新' }))
+  })
+
+  it('only prefills from the current viewport and clears matches for multiline regexes', () => {
+    const { ret, setSelection, emit } = makeBindings({
+      fullDocument: true, viewportSelection: () => 'a.b\nc'
+    })
+    setSelection('stale')
+    ret.isRegexp.value = true
+    ret.listenFind()
+    expect(ret.searchValue.value).toBe('a\\.b\nc')
+    expect(ret.searchErrorMsg.value).toBe('largeFile.searchMultilineRegex')
+    expect(emit).toHaveBeenLastCalledWith('searchValue', { value: '', opt: { selectHighlight: false } })
+    emit.mockClear()
+    ret.handleSearchKey(new KeyboardEvent('keydown', { key: 'Enter' }))
+    ret.handleReplaceKey(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true }))
+    expect(emit).not.toHaveBeenCalled()
+    ret.searchValue.value = 'a\\nb'
+    expect(ret.searchErrorMsg.value).toBe('')
+    ret.handleReplaceKey(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true }))
+    expect(emit).toHaveBeenLastCalledWith('replaceValue', expect.objectContaining({
+      query: 'a\\nb', opt: expect.objectContaining({ isSingle: false })
+    }))
+  })
+
+  it('keeps multiline regexes available outside paged documents', () => {
+    const { ret, setSelection, emit } = makeBindings()
+    setSelection('a.b\nc')
+    ret.isRegexp.value = true
+    ret.listenFind()
+    expect(ret.searchErrorMsg.value).toBe('')
+    expect(emit).toHaveBeenLastCalledWith('searchValue', expect.objectContaining({ value: 'a\\.b\nc' }))
   })
 
   it('prefills the input with the selected text when the bar opens', async() => {

@@ -33,6 +33,7 @@
     "unbufferedOpenLimit": "Il documento è troppo grande per essere caricato senza paginazione. Controlla la codifica del file.",
     "clipboardLimit": "Il testo selezionato supera il limite di copia di {limit}. Seleziona una porzione di testo più piccola e riprova.",
     "searchScanning": "Ricerca in tutto il documento…",
+    "searchMultilineRegex": "Nei file di grandi dimensioni le espressioni regolari si applicano riga per riga. Disattivale per cercare testo su più righe.",
     "searchRegexScope": "Usa espressioni regolari (corrispondenze all’interno di ogni riga)",
     "searchLongLine": "Una riga è troppo lunga per la ricerca con espressioni regolari. Usa una ricerca testuale.",
     "searchFailed": "Non è stato possibile completare la ricerca nel documento.",

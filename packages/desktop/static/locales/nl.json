@@ -33,6 +33,7 @@
     "unbufferedOpenLimit": "Het document is te groot om zonder paginering te laden. Controleer de bestandscodering.",
     "clipboardLimit": "De geselecteerde tekst overschrijdt de kopieerlimiet van {limit}. Selecteer een kleiner bereik en probeer het opnieuw.",
     "searchScanning": "Het hele document wordt doorzocht…",
+    "searchMultilineRegex": "In grote bestanden werken reguliere expressies per regel. Schakel ze uit om tekst over meerdere regels te zoeken.",
     "searchRegexScope": "Gebruik als reguliere expressie (komt overeen binnen één regel)",
     "searchLongLine": "Een regel is te lang voor zoeken met reguliere expressies. Zoek op tekst.",
     "searchFailed": "Het doorzoeken van het document kon niet worden voltooid.",

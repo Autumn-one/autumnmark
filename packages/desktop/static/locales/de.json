@@ -33,6 +33,7 @@
     "unbufferedOpenLimit": "Das Dokument ist für das Laden ohne Seitenaufteilung zu groß. Prüfen Sie die Dateikodierung.",
     "clipboardLimit": "Der ausgewählte Text überschreitet das Kopierlimit von {limit}. Wählen Sie einen kleineren Bereich aus und versuchen Sie es erneut.",
     "searchScanning": "Das gesamte Dokument wird durchsucht…",
+    "searchMultilineRegex": "In großen Dateien gelten reguläre Ausdrücke nur je Zeile. Deaktivieren Sie sie für die mehrzeilige Textsuche.",
     "searchRegexScope": "Reguläre Ausdrücke verwenden (Treffer innerhalb einer Zeile)",
     "searchLongLine": "Eine Zeile ist für die Suche mit regulären Ausdrücken zu lang. Verwende eine Textsuche.",
     "searchFailed": "Die Suche im Dokument konnte nicht abgeschlossen werden.",

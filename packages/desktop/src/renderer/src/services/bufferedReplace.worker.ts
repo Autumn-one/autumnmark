@@ -134,9 +134,8 @@ worker.onmessage = ({ data }: MessageEvent<BufferedReplaceRequest>) => {
       media.length = output.length = 0
       pending = ''
       consumed = 0
-      // Source Find works on physical lines, including list markers and fence metadata.
-      // Parsing into rendered blocks would change anchors and drop matches in that syntax.
-      if (data.sourceMode) {
+      // Parsing by block changes source anchors and splits literal matches across adjacent blocks.
+      if (data.sourceMode || (!data.regexp && data.query.includes('\n'))) {
         scan = { query: data, scanner: new DocumentSearchScanner(data, { index: 0, start: 0, context: 0 }) }
       } else {
         scan = { query: data, match: createProjectedStringMatcher(data.query, {

@@ -35,6 +35,54 @@ vi.mock('node:fs/promises', async(importOriginal) => {
   return { ...fs, statfs: vi.fn(fs.statfs) }
 })
 
+describe('paged Find and Replace', () => {
+  function sourceViewport() {
+    const port = {
+      sourceMode: () => true,
+      sourceSelection: (revision: number) => revision === 7 ? { anchor: 0, focus: 3, text: '甲\n乙' } : undefined,
+      bufferedSelectionChanged: vi.fn()
+    }
+    const viewport = new LargeFileViewport(port as unknown as ConstructorParameters<typeof LargeFileViewport>[0])
+    viewport['_file'] = { id: 'current', lineEnding: 'crlf' } as IFileState
+    viewport['_source'] = true
+    viewport['_sourceRevision'] = 7
+    return viewport
+  }
+
+  it('requires a current source selection or a complete matching buffered snapshot', async() => {
+    const viewport = sourceViewport()
+    expect(viewport.selectionForFind('other')).toBe('')
+    expect(viewport.selectionForFind('current')).toBe('甲\n乙')
+    viewport['_sourceRevision']++
+    expect(viewport.selectionForFind('current')).toBe('')
+    const range = { start: { page: 0, offset: 1 }, end: { page: 1, offset: 1 } }
+    viewport['_documentRange'] = range
+    viewport['_pages'] = [{ disk: { index: 0, count: 2 }, normalized: 'a甲\n' }] as typeof viewport['_pages']
+    const read = vi.fn().mockResolvedValue([{ index: 0, text: 'a甲\r\n' }, { index: 1, text: '乙b' }])
+    viewport['_readScanPages'] = read
+    expect(viewport.selectionForFind('current')).toBe('')
+    expect(read).not.toHaveBeenCalled()
+    await viewport['_publishRange'](range)
+    expect(viewport.selectionForFind('current')).toBe('甲\n乙')
+    const longer = { ...range, end: { page: 1, offset: 70000 } }
+    viewport['_documentRange'] = longer
+    read.mockResolvedValue([{ index: 0, text: 'a甲\r\n' }, { index: 1, text: '乙'.repeat(70000) }])
+    await viewport['_publishRange'](longer)
+    expect(viewport.selectionForFind('current')).toBe('')
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it('restores CRLF for multiline replacements on the short source path', async() => {
+    const viewport = sourceViewport()
+    const edit = vi.fn().mockResolvedValue(true)
+    viewport['_editDocument'] = edit
+    await viewport.replaceAll('甲\n乙', '首\n尾', false, false, false)
+    expect(edit).toHaveBeenCalledWith(expect.objectContaining({
+      kind: 'replace', query: '甲\n乙', replacement: '首\r\n尾'
+    }), true)
+  })
+})
+
 describe('short table scroll range', () => {
   function tableViewport(height = 1600) {
     const container = document.createElement('div')

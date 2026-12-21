@@ -33,6 +33,7 @@
     "unbufferedOpenLimit": "O documento é grande demais para ser carregado sem paginação. Verifique a codificação do arquivo.",
     "clipboardLimit": "O texto selecionado excede o limite de cópia de {limit}. Selecione um trecho menor e tente novamente.",
     "searchScanning": "Pesquisando em todo o documento…",
+    "searchMultilineRegex": "Em arquivos grandes, as expressões regulares são aplicadas linha por linha. Desative-as para buscar texto em várias linhas.",
     "searchRegexScope": "Usar consulta como RegEx (correspondência dentro de cada linha)",
     "searchLongLine": "Uma linha é longa demais para pesquisa com expressão regular. Use uma pesquisa de texto.",
     "searchFailed": "Não foi possível concluir a pesquisa no documento.",

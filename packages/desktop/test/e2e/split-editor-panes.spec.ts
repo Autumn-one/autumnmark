@@ -182,7 +182,7 @@ test.describe('Multi-pane simultaneous WYSIWYG editing', () => {
       const labels = page.locator('#sidebar-panel-outline .el-tree-node__label')
       await expect(labels).toHaveText(['Needle start', 'Needle end'])
       await sendIpcToRenderer(app, 'mt::editor-edit-action', 'find')
-      const query = right.locator('.search-bar input').first()
+      const query = right.locator('.search-bar .find-query').first()
       await query.fill('Needle')
       await expect(right.locator('.search-result')).toHaveText('1 / 2')
       await query.press('Enter')

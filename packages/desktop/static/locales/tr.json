@@ -33,6 +33,7 @@
     "unbufferedOpenLimit": "Belge sayfalara bölünmeden yüklenemeyecek kadar büyük. Dosya kodlamasını kontrol edin.",
     "clipboardLimit": "Seçilen metin {limit} kopyalama sınırını aşıyor. Daha kısa bir metin seçip tekrar deneyin.",
     "searchScanning": "Belgenin tamamı aranıyor…",
+    "searchMultilineRegex": "Büyük dosyalarda düzenli ifadeler satır satır uygulanır. Birden çok satırda metin aramak için düzenli ifadeleri kapatın.",
     "searchRegexScope": "Sorguyu RegEx olarak kullan (her satır kendi içinde eşleştirilir)",
     "searchLongLine": "Bir satır düzenli ifadeyle arama yapmak için çok uzun. Metin araması kullanın.",
     "searchFailed": "Belgede arama tamamlanamadı.",
