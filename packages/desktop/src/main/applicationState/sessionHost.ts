@@ -156,7 +156,11 @@ export class SessionHost {
     this._versions = new DocumentVersions(path.join(app.getPath('userData'), 'document-history'),
       () => this._accessor.preferences.getItem<number>('documentHistoryMaxSizeMb') * 1024 * 1024)
     const maintain = () => this._versions.maintain().catch(error => log.warn('Document history unavailable', error))
-    void maintain()
+    const maintenance = setTimeout(() => {
+      if (!this._quitting) void maintain()
+    }, 3000)
+    maintenance.unref()
+    app.once('will-quit', () => clearTimeout(maintenance))
     onInternalChannel('broadcast-preferences-changed', (patch: Partial<UserPreferences>) => {
       if (patch.documentHistoryMaxSizeMb !== undefined) void maintain()
     })

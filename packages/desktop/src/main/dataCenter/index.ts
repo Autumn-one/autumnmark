@@ -1,7 +1,6 @@
 import fs from 'fs'
 import path from 'path'
 import { BrowserWindow, dialog, ipcMain } from 'electron'
-import keytar from 'keytar'
 import schema from './schema.json'
 import Store, { type Schema } from 'electron-store'
 import log from 'electron-log'
@@ -71,10 +70,10 @@ class DataCenter extends TypedEmitter<DataCenterEvents> {
   async getAll(): Promise<Record<string, unknown>> {
     const data = structuredClone(this._store?.store ?? this._defaults)
     try {
+      if (!this._encryptKeys.length) return data
+      const { default: keytar } = await import('keytar')
       const encryptData = await Promise.all(
-        this._encryptKeys.map((key) => {
-          return keytar.getPassword(this._serviceName, key)
-        })
+        this._encryptKeys.map(key => keytar.getPassword(this._serviceName, key))
       )
       const encryptObj = this._encryptKeys.reduce<Record<string, string | null>>((acc, k, i) => {
         return {
@@ -118,12 +117,13 @@ class DataCenter extends TypedEmitter<DataCenterEvents> {
     ipcMain.emit('broadcast-web-image-removed', { type, item })
   }
 
-  getItem(key: string): Promise<unknown> {
+  async getItem(key: string): Promise<unknown> {
     if (this._encryptKeys.includes(key)) {
+      const { default: keytar } = await import('keytar')
       return keytar.getPassword(this._serviceName, key)
     } else {
       const value = this._store ? this._store.get(key) : structuredClone(this._defaults[key])
-      return Promise.resolve(value)
+      return value
     }
   }
 
@@ -137,6 +137,7 @@ class DataCenter extends TypedEmitter<DataCenterEvents> {
     }
     if (this._encryptKeys.includes(key)) {
       try {
+        const { default: keytar } = await import('keytar')
         await keytar.setPassword(this._serviceName, key, value as string)
       } catch (err) {
         log.error('Keytar error:', err)

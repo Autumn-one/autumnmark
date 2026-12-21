@@ -35,7 +35,6 @@ import {
   resolvePdfTitle,
   type BufferedPdfSource
 } from '../../filesystem/pdfExport'
-import { renderExportPPTX } from '../../filesystem/pptxExport'
 import { LARGE_FILE_PDF_LIMIT_GIB, LARGE_FILE_PDF_MAX_BYTES } from '@shared/largeFile'
 import type { BufferedPdfRequest } from '@shared/types/pdfExport'
 import type { PptxExportOptions } from '@shared/types/pptxExport'
@@ -181,6 +180,7 @@ const handleResponseForExport = async(e: IpcMainEvent, payload: ExportPayload): 
       } else if (type === 'pptx') {
         const markdownContent = content ?? ''
         const resolvedTitle = pptxOptions?.title?.trim() || title || nakedFilename
+        const { renderExportPPTX } = await import('../../filesystem/pptxExport')
         const data = await renderExportPPTX(
           markdownContent,
           { ...pptxOptions, title: resolvedTitle },

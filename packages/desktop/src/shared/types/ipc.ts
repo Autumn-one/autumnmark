@@ -456,7 +456,7 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::toggle-view-layout-entry': [entry: string]
   'mt::toggle-view-mode-entry': [entry: string]
   'mt::update-file': [payload: { type: 'add' | 'change' | 'unlink'; change: FileChangeDetail }]
-  'mt::update-object-tree': [payload: ProjectTreeEvent]
+  'mt::update-object-tree': [payload: ProjectTreeEvent | ProjectTreeEvent[]]
   'mt::user-preference': [partial: unknown]
   'mt::window-active-status': [state: { status: boolean }]
   'mt::window-enter-full-screen': []

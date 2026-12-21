@@ -82,6 +82,8 @@ class AppMenu {
 
   private readonly _preferences: Preference
   private readonly _keybindings: Keybindings
+  private _recentPaths: string[] = []
+  private _recentRead?: Promise<RecentDocument[]>
   private readonly _recentDocuments: RecentDocumentsStore
   public readonly RECENTS_PATH: string
   public readonly isOsxOrWindows: boolean
@@ -98,6 +100,7 @@ class AppMenu {
     this.activeWindowId = -1
     this.windowMenus = new Map()
 
+    this._refreshRecents()
     this._initializeLanguage()
 
     this._listenForIpcMain()
@@ -107,8 +110,8 @@ class AppMenu {
     // Windows Shell can change the NTFS timestamp used to verify an open buffer's disk version.
     if (this.isOsxOrWindows && !(isWindows && buffered)) app.addRecentDocument(filePath)
 
-    const documents = this._recentDocuments.add(filePath)
-    this.updateAppMenu(documents.map((document) => document.pathname))
+    this._recentDocuments.record(filePath)
+    this._refreshRecents()
   }
 
   relocateRecentlyUsedDocuments(move: ResourceMove): void {
@@ -121,12 +124,24 @@ class AppMenu {
     this.updateAppMenu(documents.map((document) => document.pathname))
   }
 
-  getRecentDocuments(): RecentDocument[] {
-    return this._recentDocuments.read()
+  private _refreshRecents(): void {
+    if (this._recentRead) return
+    this._recentRead = this._recentDocuments.readAsync()
+    void this._recentRead.then(documents => {
+      this._recentRead = undefined
+      this.updateAppMenu(documents.map(document => document.pathname))
+    }).catch(error => {
+      this._recentRead = undefined
+      log.warn('Unable to refresh recent documents', error)
+    })
+  }
+
+  getRecentDocuments(): Promise<RecentDocument[]> {
+    return this._recentRead ?? this._recentDocuments.readAsync()
   }
 
   getRecentlyUsedDocuments(): string[] {
-    return this.getRecentDocuments().map((document) => document.pathname)
+    return this._recentPaths
   }
 
   clearRecentlyUsedDocuments(): void {
@@ -226,6 +241,8 @@ class AppMenu {
     if (!recentUsedDocuments) {
       recentUsedDocuments = this.getRecentlyUsedDocuments()
     }
+
+    this._recentPaths = recentUsedDocuments
 
     // Electron does not support mutating menu objects after setMenu; rebuild them instead.
 

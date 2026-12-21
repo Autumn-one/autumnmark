@@ -9,6 +9,7 @@ export { extractRendererError, reportRendererError } from './util/rendererError'
 const configureLogger = (): void => {
   const isDev = window.electron?.process?.env?.NODE_ENV === 'development'
   log.transports.console.level = isDev ? 'info' : false
+  muyaLogger.level(isDev ? 'log' : 'warn')
   muyaLogger.setSink((level, ...args) => {
     if (level === 'warn' || level === 'error') {
       log[level]('[muya]', ...args)

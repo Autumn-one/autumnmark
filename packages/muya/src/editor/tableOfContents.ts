@@ -146,20 +146,26 @@ function clearView(paragraph: HTMLElement): void {
     }
 }
 
+const pagesWithoutToc = new WeakSet<object>();
+export const hasNoTocMarker = (page: object) => pagesWithoutToc.has(page);
+export const isTocMarker = (text: string) => /^\s*\[toc\]\s*$/i.test(text);
+
 export function refreshTableOfContents(muya: Muya, items?: ITocItem[]): void {
     const { scrollPage: page, documentContext, inlineEngine } = muya.editor;
     if (!page)
         return;
+    let hasMarker = false;
     let reveal = (slug: string) => revealHeading(muya, slug);
     for (const block of page.children.iterator()) {
         if (block.blockName !== 'paragraph' || !block.isParent() || !block.domNode)
             continue;
         const paragraph = block.domNode;
         const leaf = block.firstChild;
-        if (!leaf?.isContent() || !/^\s*\[toc\]\s*$/i.test(leaf.text)) {
+        if (!leaf?.isContent() || !isTocMarker(leaf.text)) {
             clearView(paragraph);
             continue;
         }
+        hasMarker = true;
         const labels = inlineEngine.collectReferenceDefinitions();
         if (labels.has('toc')) {
             clearView(paragraph);
@@ -175,4 +181,8 @@ export function refreshTableOfContents(muya: Muya, items?: ITocItem[]): void {
         else
             clearView(paragraph);
     }
+    if (hasMarker)
+        pagesWithoutToc.delete(page);
+    else
+        pagesWithoutToc.add(page);
 }

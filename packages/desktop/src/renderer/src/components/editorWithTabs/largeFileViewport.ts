@@ -4787,7 +4787,9 @@ export class LargeFileViewport {
       const typingBase = this._placeholder ?? before
       this._placeholder = undefined
       this._recordEdit(changes, typingBase, rendered)
-      this._pages = this._pages.map((page, index) => visiblePage(page.disk, updated[index]))
+      this._pages = this._pages.map((page, index) =>
+        updated[index] === page.text ? page : visiblePage(page.disk, updated[index])
+      )
       if (range && rangeEdit) range.endOffset = rangeEdit.endOffset
       this.port.publish(
         file, this.complete ? this._pages.map(page => page.normalized).join('') : undefined,
