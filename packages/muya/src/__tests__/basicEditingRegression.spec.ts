@@ -89,7 +89,7 @@ it.each([[1, 3, 'a\nd'], [0, 0, '\n  abcd']] as const)('splits code at %i..%i', 
 });
 
 it.each(['[x](url)', '![x](url)'])('keeps selected text after clearing %s', (token) => {
-    const leaf = boot(token + ' after');
+    const leaf = boot(`${token} after`);
     select(leaf, 0, leaf.text.length);
     const caret = vi.spyOn(leaf, 'setCursor');
     muya.format('clear');
@@ -105,7 +105,7 @@ it.each(['<div class="test">', '|A|B|\\'])('preserves typed syntax on Enter afte
     muya.flush();
     const state = muya.getState()[0];
     if (text.startsWith('<')) {
-        expect(state).toMatchObject({ name: 'html-block', text: text + '\n\n</div>' });
+        expect(state).toMatchObject({ name: 'html-block', text: `${text}\n\n</div>` });
         expect(muya.editor.selection.anchor?.offset).toBe(text.length + 1);
     }
     else {
