@@ -68,6 +68,12 @@ export const buildEditorContextMenu = (
 ): Menu => {
   const menu = new Menu()
   const hasText = selectionText.trim().length > 0
+  if (hasText && !bufferedSelection) {
+    menu.append(new MenuItem({
+      label: t('translation.title'),
+      click: (_item, win) => (win as BrowserWindow | undefined)?.webContents.send('mt::editor-edit-action', 'translateSelection')
+    }))
+  }
   if (isOsx && hasText) {
     menu.append(new MenuItem(getLookUp(selectionText)))
     menu.append(new MenuItem(SEPARATOR))

@@ -1,4 +1,20 @@
 {
+  "translation": {
+    "title": "翻译选中内容",
+    "auto": "自动检测",
+    "loading": "翻译中…",
+    "retry": "重试",
+    "close": "关闭",
+    "insert": "插入下方",
+    "replace": "替换选中",
+    "configure": "请先配置 AI 模型。",
+    "settings": "打开 AI 设置",
+    "failed": "翻译失败，请重试。",
+    "tooLong": "请选择不超过 6000 个字符。",
+    "model": "AI 模型",
+    "copied": "已复制",
+    "stale": "选区已变化，请重新选择。"
+  },
   "integration": {
     "open": "使用 AutumnMark 打开",
     "folders": "文件夹及文件夹空白处",

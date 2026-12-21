@@ -206,6 +206,12 @@ const commands: CommandDescriptor[] = [
     }
   },
   {
+    id: 'edit.translate-selection',
+    execute: async() => {
+      bus.emit('translateSelection', 'palette')
+    }
+  },
+  {
     id: 'edit.duplicate',
     execute: async() => {
       focusEditorAndExecute(() => bus.emit('duplicate', 'duplicate'))

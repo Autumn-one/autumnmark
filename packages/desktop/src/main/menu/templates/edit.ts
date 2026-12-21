@@ -97,6 +97,14 @@ export default function(keybindings: Keybindings, preferences?: Preference): Men
         }
       },
       {
+        id: 'translateSelectionMenuItem',
+        label: t('translation.title'),
+        accelerator: keybindings.getAccelerator(COMMANDS.EDIT_TRANSLATE_SELECTION) ?? undefined,
+        click(_menuItem, browserWindow) {
+          actions.editorTranslateSelection(browserWindow as BrowserWindow | undefined)
+        }
+      },
+      {
         id: 'copyForAiMenuItem',
         label: t('menu.edit.copyForAi'),
         accelerator: keybindings.getAccelerator(COMMANDS.EDIT_COPY_FOR_AI) ?? undefined,

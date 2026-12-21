@@ -1,4 +1,20 @@
 {
+  "translation": {
+    "title": "Traduzir seleção",
+    "auto": "Detectar idioma",
+    "loading": "Traduzindo…",
+    "retry": "Tentar novamente",
+    "close": "Fechar",
+    "insert": "Inserir abaixo",
+    "replace": "Substituir seleção",
+    "configure": "Configure um modelo de IA para traduzir.",
+    "settings": "Abrir configurações de IA",
+    "failed": "Falha na tradução. Tente novamente.",
+    "tooLong": "Selecione até 6000 caracteres.",
+    "model": "Modelo de IA",
+    "copied": "Copiado",
+    "stale": "A seleção mudou. Selecione o texto novamente."
+  },
   "integration": {
     "open": "Abrir com AutumnMark",
     "folders": "Pastas e fundo de pastas",

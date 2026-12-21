@@ -1,3 +1,4 @@
+import type { TranslationRequest, TranslationEvent } from '../selectionTranslation'
 import type { ProjectRootsSnapshot, ProjectTreeEvent, SidebarMoveRequest, SidebarMoveResult } from './project'
 import type { MarkdownEdit } from '../markdownEdits'
 import type { AiConnectionDraft, AiModelDraft, AiModelProfile } from '../aiModel'
@@ -140,6 +141,8 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::theme::collaboration-start': { args: [draftId: string, files: ThemeCollaborationFiles, baseCss: string]; ret: ThemeCollaborationConnection }
   'mt::theme::collaboration-write': { args: [id: string, revision: number, files: ThemeCollaborationFiles, baseCss: string]; ret: { saved: boolean; state: ThemeCollaborationState } }
   'mt::theme::collaboration-stop': { args: [id: string]; ret: void }
+  'mt::translation::start': { args: [request: TranslationRequest]; ret: void }
+  'mt::translation::cancel': { args: [id: string]; ret: void }
   'mt::ai::list': { args: []; ret: AiModelProfile[] }
   'mt::ai::save': { args: [draft: AiModelDraft]; ret: AiModelProfile[] }
   'mt::ai::copy': { args: [id: string]; ret: AiModelProfile[] }
@@ -387,6 +390,7 @@ export interface IpcSyncChannels {
 
 export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::autumnmark-skill::request': [id: string, request: SkillWindowRequest]
+  'mt::translation::event': [event: TranslationEvent]
   'mt::ai::changed': [profiles: AiModelProfile[]]
   'mt::document-chat::changed': []
   'mt::document-chat::read-images': [token: string, chatId: string, namespace: string, references: string[]]

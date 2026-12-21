@@ -1,4 +1,20 @@
 {
+  "translation": {
+    "title": "選択範囲を翻訳",
+    "auto": "自動検出",
+    "loading": "翻訳中…",
+    "retry": "再試行",
+    "close": "閉じる",
+    "insert": "下に挿入",
+    "replace": "選択範囲を置換",
+    "configure": "翻訳するには AI モデルを設定してください。",
+    "settings": "AI 設定を開く",
+    "failed": "翻訳に失敗しました。もう一度お試しください。",
+    "tooLong": "6000 文字以内で選択してください。",
+    "model": "AI モデル",
+    "copied": "コピーしました",
+    "stale": "選択範囲が変わりました。もう一度選択してください。"
+  },
   "integration": {
     "open": "AutumnMark で開く",
     "folders": "フォルダーとその背景",

@@ -1,4 +1,20 @@
 {
+  "translation": {
+    "title": "Auswahl übersetzen",
+    "auto": "Automatisch",
+    "loading": "Übersetzung läuft…",
+    "retry": "Erneut versuchen",
+    "close": "Schließen",
+    "insert": "Darunter einfügen",
+    "replace": "Auswahl ersetzen",
+    "configure": "Richten Sie zuerst ein KI-Modell ein.",
+    "settings": "KI-Einstellungen öffnen",
+    "failed": "Übersetzung fehlgeschlagen. Bitte erneut versuchen.",
+    "tooLong": "Wählen Sie höchstens 6000 Zeichen aus.",
+    "model": "KI-Modell",
+    "copied": "Kopiert",
+    "stale": "Die Auswahl hat sich geändert. Wählen Sie den Text erneut aus."
+  },
   "integration": {
     "open": "Mit AutumnMark öffnen",
     "folders": "Ordner und Ordnerhintergrund",

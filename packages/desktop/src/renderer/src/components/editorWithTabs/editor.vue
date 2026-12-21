@@ -1,4 +1,10 @@
 <template>
+  <SelectionTranslationPopover
+    v-if="translation"
+    :key="translationKey"
+    :target="translation"
+    @close="translation = null"
+  />
   <div
     class="editor-wrapper"
     :class="{ typewriter, focus, source: sourceCode, 'use-theme-font': !editorFontFamily || editorFontFamily === 'Open Sans' }"
@@ -50,6 +56,8 @@
 </template>
 
 <script setup lang="ts">
+import SelectionTranslationPopover from './selectionTranslationPopover.vue'
+import type { TranslationTarget } from './translationTarget'
 import { locateSelectionInMarkdown } from '@shared/editorSelection'
 import { DEFAULT_ROOT_PANE_ID } from '@shared/editorPanes'
 import {
@@ -100,6 +108,7 @@ import {
   type TTableAlign,
   type TSelectionState,
   type ISelectionChangePayload,
+  SelectionDirection,
   SelectionType,
   type IPreviewDiagramPayload,
   type IMuyaOptions,
@@ -293,6 +302,8 @@ const {
 
 const { tabs } = storeToRefs(editorStore)
 const paneId = computed(() => props.paneId ?? DEFAULT_ROOT_PANE_ID)
+const translation = shallowRef<TranslationTarget | null>(null)
+const translationKey = ref(0)
 const isActivePane = computed(() => editorStore.activePaneId === paneId.value)
 const currentFile = computed<IFileState | null>(() =>
   props.file !== undefined ? props.file : editorStore.getPaneActiveFile(paneId.value)
@@ -631,6 +642,65 @@ watch(() => commandCenterStore.activeKeybindings, () => {
 const editorRef = ref<HTMLDivElement | null>(null)
 const mediaViewer = ref<InstanceType<typeof MediaViewer> | null>(null)
 
+let paletteTarget: TranslationTarget | undefined
+
+function captureTranslation(): TranslationTarget | undefined {
+  const muya = editor.value
+  const file = currentFile.value
+  if (!file || !muya || sourceCode.value || props.suspended || file.modeChanging || renderedDocumentId !== file.id) return
+  const revision = muya.editor.jsonState.revision
+  const viewport = viewportRevision()
+  const readOnly = file.readOnly
+  const valid = () => isActivePane.value && !props.suspended && !sourceCode.value && editor.value === muya &&
+    currentFile.value?.id === file.id && !file.modeChanging && file.readOnly === readOnly &&
+    renderedDocumentId === file.id && revision === muya.editor.jsonState.revision && viewportRevision() === viewport
+  const native = document.getSelection()
+  const range = native?.rangeCount ? native.getRangeAt(0) : undefined
+  const rect = range && muya.domNode.contains(range.commonAncestorContainer) ? range.getBoundingClientRect() : undefined
+  if (largeViewport.hasBufferedSelection) {
+    const snapshot = editorStore.activeSelection
+    if (snapshot?.mode !== 'buffered' || snapshot.documentId !== file.id || snapshot.truncated) return
+    return { text: snapshot.markdown, rect: rect ?? muya.domNode.getBoundingClientRect(), valid }
+  }
+  if (readOnly) {
+    if (rect && native) return { text: native.toString(), rect, valid }
+    return
+  }
+  const state = muya.getSelectionState()
+  const selection = muya.getSelection()
+  const anchor = rect ?? selection?.context.selectionCoords
+  if (!selection || !anchor) return
+  const text = muya.getSelectedText()
+  const target = { text, rect: anchor, valid }
+  if (state?.kind !== SelectionType.TEXT || selection.kind !== SelectionType.TEXT || !muya.isEditable ||
+    !largeViewport.canFormatLocalSelection()) return target
+  const end = selection.context.direction === SelectionDirection.BACKWARD ? state.anchor : state.focus
+  return {
+    ...target,
+    async write(value, below) {
+      if (!muya.isEditable || muya.editor.isComposing) throw new Error('stale')
+      const restored = muya.setSelection(state, { preventScroll: true })
+      if (!restored || muya.getSelectedText() !== text) throw new Error('stale')
+      if (below) {
+        const placed = muya.setSelection({ ...state, anchor: end, focus: end }, { preventScroll: true })
+        if (!placed) throw new Error('stale')
+        muya.insertParagraph('after', value, true)
+      } else {
+        const event = new ClipboardEvent('paste', { clipboardData: new DataTransfer() })
+        await muya.editor.clipboard.pasteHandler(event, value, '')
+      }
+    }
+  }
+}
+
+function translateSelection(origin?: unknown) {
+  const target = origin === 'palette' ? paletteTarget : captureTranslation()
+  paletteTarget = undefined
+  if (!target?.text.trim() || !target.valid()) return
+  translationKey.value++
+  translation.value = target
+}
+
 const showReadingContextMenu = ({ event, href, image }: { event: MouseEvent; href?: string; image?: string }): void => {
   const muya = editor.value
   const tab = currentFile.value
@@ -645,6 +715,7 @@ const showReadingContextMenu = ({ event, href, image }: { event: MouseEvent; hre
     { label: alternateCopyLabel, enabled: formatted, click: () => handleCopyPaste('copyAlternateNewlines') },
     { label: t('menu.edit.copyAsRich'), enabled: formatted, click: () => handleCopyPaste('copyAsRich') },
     { label: t('menu.edit.copyAsHtml'), enabled: formatted, click: () => handleCopyPaste('copyAsHtml') },
+    { label: t('translation.title'), enabled: hasSelection, click: () => translateSelection() },
     { label: t('menu.edit.copyForAi'), click: () => void handleCopyForAi() },
     { label: t('menu.edit.selectAll'), click: () => largeViewport.selectAll() },
     ...(href ? [{ label: t('readingMode.copyLink'), click: () => window.electron.clipboard.writeText(href) }] : []),
@@ -3011,6 +3082,7 @@ const focusFreshEditor = () => {
 // the engine's selection handling fight, freezing the renderer. Blurring up
 // front removes the editor as the restore target and avoids the loop.
 const handleModalOpening = () => {
+  paletteTarget = captureTranslation()
   if (editor.value && editor.value.hasFocus()) {
     editor.value.blur(true, true)
   }
@@ -3357,6 +3429,7 @@ onMounted(() => {
   onActivePaneBus('copyAlternateNewlines', handleCopyPaste)
   onActivePaneBus('copyAsRich', handleCopyPaste)
   onActivePaneBus('copyAsHtml', handleCopyPaste)
+  onActivePaneBus('translateSelection', translateSelection)
   onActivePaneBus('copyForAi', handleCopyForAi)
   onActivePaneBus('pasteAsPlainText', handleCopyPaste)
   onActivePaneBus('duplicate', handleParagraph)

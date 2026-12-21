@@ -1,4 +1,20 @@
 {
+  "translation": {
+    "title": "Translate selection",
+    "auto": "Detect language",
+    "loading": "Translating…",
+    "retry": "Retry",
+    "close": "Close",
+    "insert": "Insert below",
+    "replace": "Replace selection",
+    "configure": "Set up an AI model to translate.",
+    "settings": "Open AI settings",
+    "failed": "Translation failed. Please retry.",
+    "tooLong": "Select up to 6,000 characters.",
+    "model": "AI model",
+    "copied": "Copied",
+    "stale": "The selection changed. Select the text again."
+  },
   "integration": {
     "open": "Open with AutumnMark",
     "folders": "Folders and folder backgrounds",

@@ -1,4 +1,10 @@
 <template>
+  <SelectionTranslationPopover
+    v-if="translation"
+    :key="translationKey"
+    :target="translation"
+    @close="translation = null"
+  />
   <div
     ref="sourceCodeContainer"
     class="source-code"
@@ -25,6 +31,8 @@
 </template>
 
 <script setup lang="ts">
+import SelectionTranslationPopover from './selectionTranslationPopover.vue'
+import type { TranslationTarget } from './translationTarget'
 import {
   registerSourceView,
   captureSourceHistory,
@@ -152,6 +160,8 @@ const {
   texMathDoubleBackslash
 } = storeToRefs(preferencesStore)
 const paneId = computed(() => props.paneId ?? 'pane-1')
+const translation = shallowRef<TranslationTarget | null>(null)
+const translationKey = ref(0)
 const isActivePane = computed(() => !editorStore.activePaneId || editorStore.activePaneId === paneId.value)
 const currentTab = computed<IFileState | null>(() =>
   props.file !== undefined
@@ -576,12 +586,43 @@ defineExpose({
   getBufferedSourceAnchor, stopEndFollow, focusBufferedWindow, formatToolbarState, runFormatToolbarAction
 })
 
+function translateSelection() {
+  const cm = editor.value
+  const tab = currentTab.value
+  if (!cm || !tab || !sourceCode.value || tabId.value !== tab.id || viewDestroyed.value) return
+  const buffered = props.bufferedSelection?.()
+  const snapshot = editorStore.activeSelection
+  if (buffered && (snapshot?.mode !== 'buffered' || snapshot.truncated || snapshot.documentId !== tab.id)) return
+  const text = buffered ? snapshot?.markdown : cm.getSelection()
+  if (!text?.trim()) return
+  const { doc, selection } = cm.view.state
+  const { from, to } = selection.main
+  const rect = cm.view.coordsAtPos(to) ?? cm.getWrapperElement().getBoundingClientRect()
+  const viewport = viewportRevision()
+  const readOnly = sourceReadOnly()
+  const valid = () => isActivePane.value && sourceCode.value && currentTab.value?.id === tab.id &&
+    tabId.value === tab.id && !tab.modeChanging && editor.value === cm && !viewDestroyed.value &&
+    readOnly === sourceReadOnly() && cm.view.state.doc === doc && viewportRevision() === viewport
+  const target: TranslationTarget = { text, rect, valid }
+  if (!readOnly && !buffered && selection.ranges.length === 1) {
+    target.write = (value, below) => {
+      if (sourceComposing.value || doc.sliceString(from, to) !== text) throw new Error('stale')
+      const end = doc.lineAt(to > from && doc.lineAt(to).from === to ? to - 1 : to).to
+      const changes = below ? { from: end, insert: '\n' + value } : { from, to, insert: value }
+      cm.view.dispatch({ changes, userEvent: 'input.paste', scrollIntoView: true })
+      cm.focus()
+    }
+  }
+  translationKey.value++
+  translation.value = target
+}
+
 const showContextMenu = (event: MouseEvent): void => {
   const cm = editor.value
   const tab = currentTab.value
   const buffered = props.bufferedSelection?.()
   const background = isDocumentBackground(event)
-  if (!cm || !tab || isNestedEditorControl(event.target) || (!buffered && !background)) return
+  if (!cm || !tab || isNestedEditorControl(event.target) || (!buffered && !background && !(sourceCode.value && cm.somethingSelected()))) return
   event.preventDefault()
   event.stopPropagation()
   const hasSelection = !!buffered || cm.somethingSelected()
@@ -593,6 +634,7 @@ const showContextMenu = (event: MouseEvent): void => {
   popupContextMenu([
     { id: 'cutMenuItem', label: t('contextMenu.cut'), enabled: buffered?.cut ?? (hasSelection && !tab.readOnly), click: () => copySelection('cut') },
     { id: 'copyMenuItem', label: t('contextMenu.copy'), enabled: hasSelection, click: () => copySelection('copy') },
+    sourceCode.value && hasSelection ? { label: t('translation.title'), click: translateSelection } : null,
     ...(codeFile.value ? [] : [{ id: 'copyForAiMenuItem', label: t('contextMenu.copyForAi'), click: () => void handleCopyForAi() }]),
     {
       id: 'pasteMenuItem',
@@ -1509,6 +1551,7 @@ onMounted(() => {
   bus.on('flush-active-editor', flushSourceEditor)
   onActivePaneBus('editor-focus', focusSourceEditor)
   onActivePaneBus('selectAll', handleSelectAll)
+  onActivePaneBus('translateSelection', translateSelection)
   onActivePaneBus('copyForAi', handleCopyForAi)
   onActivePaneBus('undo', handleUndo)
   onActivePaneBus('redo', handleRedo)

@@ -1,4 +1,20 @@
 {
+  "translation": {
+    "title": "Selectie vertalen",
+    "auto": "Taal herkennen",
+    "loading": "Vertalen…",
+    "retry": "Opnieuw proberen",
+    "close": "Sluiten",
+    "insert": "Eronder invoegen",
+    "replace": "Selectie vervangen",
+    "configure": "Stel een AI-model in om te vertalen.",
+    "settings": "AI-instellingen openen",
+    "failed": "Vertaling mislukt. Probeer het opnieuw.",
+    "tooLong": "Selecteer maximaal 6000 tekens.",
+    "model": "AI-model",
+    "copied": "Gekopieerd",
+    "stale": "De selectie is gewijzigd. Selecteer de tekst opnieuw."
+  },
   "integration": {
     "open": "Openen met AutumnMark",
     "folders": "Mappen en mapachtergrond",

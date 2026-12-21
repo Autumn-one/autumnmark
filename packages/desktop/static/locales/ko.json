@@ -1,4 +1,20 @@
 {
+  "translation": {
+    "title": "선택 영역 번역",
+    "auto": "자동 감지",
+    "loading": "번역 중…",
+    "retry": "다시 시도",
+    "close": "닫기",
+    "insert": "아래에 삽입",
+    "replace": "선택 영역 바꾸기",
+    "configure": "번역하려면 AI 모델을 설정하세요.",
+    "settings": "AI 설정 열기",
+    "failed": "번역에 실패했습니다. 다시 시도하세요.",
+    "tooLong": "6000자 이하로 선택하세요.",
+    "model": "AI 모델",
+    "copied": "복사됨",
+    "stale": "선택 영역이 변경되었습니다. 텍스트를 다시 선택하세요."
+  },
   "integration": {
     "open": "AutumnMark로 열기",
     "folders": "폴더 및 폴더 배경",

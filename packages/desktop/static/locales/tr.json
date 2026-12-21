@@ -1,4 +1,20 @@
 {
+  "translation": {
+    "title": "Seçimi çevir",
+    "auto": "Dili algıla",
+    "loading": "Çevriliyor…",
+    "retry": "Tekrar dene",
+    "close": "Kapat",
+    "insert": "Altına ekle",
+    "replace": "Seçimi değiştir",
+    "configure": "Çeviri için bir yapay zekâ modeli ayarlayın.",
+    "settings": "Yapay zekâ ayarlarını aç",
+    "failed": "Çeviri başarısız oldu. Tekrar deneyin.",
+    "tooLong": "En fazla 6000 karakter seçin.",
+    "model": "Yapay zekâ modeli",
+    "copied": "Kopyalandı",
+    "stale": "Seçim değişti. Metni yeniden seçin."
+  },
   "integration": {
     "open": "AutumnMark ile aç",
     "folders": "Klasörler ve klasör arka planı",

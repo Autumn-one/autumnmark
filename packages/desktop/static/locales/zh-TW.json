@@ -1,4 +1,20 @@
 {
+  "translation": {
+    "title": "翻譯選取內容",
+    "auto": "自動偵測",
+    "loading": "翻譯中…",
+    "retry": "重試",
+    "close": "關閉",
+    "insert": "插入下方",
+    "replace": "取代選取內容",
+    "configure": "請先設定 AI 模型。",
+    "settings": "開啟 AI 設定",
+    "failed": "翻譯失敗，請重試。",
+    "tooLong": "請選取不超過 6000 個字元。",
+    "model": "AI 模型",
+    "copied": "已複製",
+    "stale": "選取範圍已變更，請重新選取。"
+  },
   "integration": {
     "open": "使用 AutumnMark 開啟",
     "folders": "資料夾及資料夾空白處",

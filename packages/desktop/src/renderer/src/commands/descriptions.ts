@@ -51,6 +51,7 @@ const COMMAND_KEY_MAP: Record<string, string> = {
   'edit.copy-alternate-newlines': 'commands.edit.copyAlternateNewlines',
   'edit.copy-as-rich': 'commands.edit.copyAsRich',
   'edit.copy-as-html': 'commands.edit.copyAsHtml',
+  'edit.translate-selection': 'translation.title',
   'edit.copy-for-ai': 'commands.edit.copyForAi',
   'edit.paste-as-plaintext': 'commands.edit.pasteAsPlaintext',
 
