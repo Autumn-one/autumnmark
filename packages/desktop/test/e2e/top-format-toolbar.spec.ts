@@ -55,6 +55,37 @@ async function openToolbarSetting(app: ElectronApplication, editor: Page) {
 }
 
 for (const editorLayout of ['wysiwyg', 'split']) {
+  test('inserts emoji and symbols in ' + editorLayout, async() => {
+    const { app, page } = await launchDraft('A target B\n', { editorLayout, topFormatToolbarExpanded: true, isHtmlEnabled: false })
+    try {
+      if (editorLayout === 'split') {
+        await selectSourceText(page, 'target')
+      } else {
+        await selectWysiwygText(page.locator('.editor-component .mu-paragraph-content').first(), 'target')
+      }
+      const button = toolbar(page).getByRole('button', { name: 'Emoji and symbols' })
+      const panel = page.locator('.symbol-palette')
+      const readMarkdown = () => editorLayout === 'split'
+        ? getMarkdownContent(page, app)
+        : page.locator('.editor-component .mu-content').first().evaluate(element =>
+          (element as ContentElement).__MUYA_BLOCK__.muya.getMarkdown())
+      await button.click()
+      await panel.getByText('🚀', { exact: true }).click()
+      await expect(panel).toBeHidden()
+      await expect.poll(readMarkdown).toContain('A 🚀 B')
+      await button.click()
+      await panel.getByText('→', { exact: true }).click()
+      await expect.poll(readMarkdown).toContain('A 🚀→ B')
+      await page.keyboard.press('ControlOrMeta+z')
+      await expect.poll(readMarkdown).toContain('A 🚀 B')
+      await page.keyboard.type('!')
+      await expect.poll(readMarkdown).toContain('A 🚀! B')
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
+  })
+
   test('inserts a custom table from the top toolbar in ' + editorLayout, async() => {
     const { app, page } = await launchDraft('Weekly plan\n\nTail\n', { editorLayout, topFormatToolbarExpanded: true })
     try {

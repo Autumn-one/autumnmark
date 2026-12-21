@@ -911,6 +911,11 @@
         "bottomHidden": "Desativados",
         "topFormatToolbarNote": "Começa recolhida. Clique na seta acima do editor para expandi-la. Desative a opção para ocultar a barra e a seta.",
         "formatToolbar": {
+          "symbols": "Emojis e símbolos",
+          "emoji": "Emojis",
+          "marks": "Marcas",
+          "arrows": "Setas",
+          "math": "Matemática",
           "customize": "Personalizar barra de ferramentas",
           "up": "Mover para cima",
           "down": "Mover para baixo",

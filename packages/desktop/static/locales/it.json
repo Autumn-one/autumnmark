@@ -911,6 +911,11 @@
         "bottomHidden": "Disattivati",
         "topFormatToolbarNote": "La barra è inizialmente compressa. Fai clic sulla freccia sopra l’editor per espanderla. Disattiva l’opzione per nascondere la barra e la freccia.",
         "formatToolbar": {
+          "symbols": "Emoji e simboli",
+          "emoji": "Emoji",
+          "marks": "Segni",
+          "arrows": "Frecce",
+          "math": "Matematica",
           "customize": "Personalizza barra degli strumenti",
           "up": "Sposta su",
           "down": "Sposta giù",

@@ -911,6 +911,11 @@
         "bottomHidden": "Desactivados",
         "topFormatToolbarNote": "Empieza plegada. Haz clic en la flecha sobre el editor para desplegarla. Al desactivarla se ocultan la barra y la flecha.",
         "formatToolbar": {
+          "symbols": "Emojis y símbolos",
+          "emoji": "Emojis",
+          "marks": "Marcas",
+          "arrows": "Flechas",
+          "math": "Matemáticas",
           "customize": "Personalizar barra de herramientas",
           "up": "Subir",
           "down": "Bajar",

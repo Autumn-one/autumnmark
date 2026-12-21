@@ -911,6 +911,11 @@
         "bottomHidden": "끄기",
         "topFormatToolbarNote": "기본적으로 접혀 있습니다. 편집기 위의 화살표를 클릭하면 펼쳐집니다. 이 설정을 끄면 도구 모음과 화살표가 숨겨집니다.",
         "formatToolbar": {
+          "symbols": "이모지 및 기호",
+          "emoji": "이모지",
+          "marks": "표시",
+          "arrows": "화살표",
+          "math": "수학",
           "customize": "도구 모음 사용자 지정",
           "up": "위로 이동",
           "down": "아래로 이동",

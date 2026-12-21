@@ -76,6 +76,20 @@
             >{{ item.mark.symbol }}</span>
           </button>
           <button
+            v-else-if="item.id === 'symbols'"
+            type="button"
+            class="mark-symbols"
+            :aria-label="label('symbols')"
+            :title="label('symbols')"
+            :aria-expanded="palette === 'symbols'"
+            :aria-controls="palette === 'symbols' ? paletteId : undefined"
+            :disabled="!state?.symbols"
+            @mousedown.prevent
+            @click="togglePalette('symbols', $event)"
+          >
+            <span aria-hidden="true">☺</span>
+          </button>
+          <button
             v-else-if="item.id === 'table'"
             type="button"
             class="mark-table"
@@ -127,11 +141,11 @@
             type="button"
             :aria-label="label('colors')"
             :title="htmlEnabled ? label('colors') : label('htmlDisabled')"
-            :aria-expanded="paletteOpen"
-            :aria-controls="paletteOpen ? paletteId : undefined"
+            :aria-expanded="palette === 'color'"
+            :aria-controls="palette === 'color' ? paletteId : undefined"
             :disabled="!htmlEnabled || !state?.styles"
             @mousedown.prevent
-            @click="paletteOpen = !paletteOpen"
+            @click="togglePalette('color', $event)"
           >
             <span
               aria-hidden="true"
@@ -179,7 +193,35 @@
       </div>
     </div>
     <div
-      v-if="expanded && paletteOpen && state?.styles"
+      v-if="expanded && palette === 'symbols' && state?.symbols"
+      :id="paletteId"
+      class="top-format-palette symbol-palette"
+      role="group"
+      :aria-label="label('symbols')"
+    >
+      <div
+        v-for="(characters, category) in symbolGroups"
+        :key="category"
+      >
+        <div class="top-format-palette-label">
+          {{ label(category) }}
+        </div>
+        <div class="top-format-swatches">
+          <button
+            v-for="character in characters"
+            :key="character"
+            class="top-format-swatch"
+            type="button"
+            @mousedown.prevent
+            @click="chooseSymbol(character)"
+          >
+            {{ character }}
+          </button>
+        </div>
+      </div>
+    </div>
+    <div
+      v-if="expanded && palette === 'color' && state?.styles"
       :id="paletteId"
       class="top-format-palette"
     >
@@ -246,7 +288,27 @@ const root = ref<HTMLElement | null>(null)
 const foldButton = ref<HTMLButtonElement | null>(null)
 const collapseButton = ref<HTMLButtonElement | null>(null)
 const closeButton = ref<HTMLButtonElement | null>(null)
-const paletteOpen = ref(false)
+const palette = ref<'color' | 'symbols' | null>(null)
+const symbolGroups = {
+  emoji: [...'😀😂😊😍🤔😅😭😎👍👏🙏🎉🔥💡🚀📌'],
+  marks: [...'✓✔✗✘☐☑☒★☆●○◆◇※©®'],
+  arrows: [...'←↑→↓↔↕↖↗↘↙⇒⇔⇐↩↪➜'],
+  math: [...'±×÷≈≠≤≥∞√∑∏π∆∈∩∪']
+}
+
+async function togglePalette(name: 'color' | 'symbols', event: MouseEvent) {
+  palette.value = palette.value === name ? null : name
+  if (event.detail === 0 && palette.value === 'symbols') {
+    await nextTick()
+    root.value?.querySelector<HTMLButtonElement>('.symbol-palette button')?.focus()
+  }
+}
+
+function chooseSymbol(value: string) {
+  palette.value = null
+  emit('action', { kind: 'symbol', value })
+}
+
 const selectionHighlight = 'format-toolbar-selection'
 let editorSelection: { editor: HTMLElement; range?: Range; backward: boolean } | undefined
 const label = (key: string) => t('preferences.editor.layout.formatToolbar.' + key)
@@ -262,7 +324,7 @@ const commands = computed(() => normalizeToolbarItems(preferences.topFormatToolb
   mark: marks.find(mark => mark.type === id),
   block: toolbarBlockTypes.find(([type]) => type === id)
 })))
-watch(commands, () => { paletteOpen.value = false })
+watch(commands, () => { palette.value = null })
 const readValue = (event: Event) => (event.target as HTMLSelectElement).value
 const colorProperty = (type: 'color' | 'bg_color') => type === 'color' ? 'color' : 'background-color'
 
@@ -286,7 +348,7 @@ function setBlock(event: Event) {
 }
 
 function chooseColor(property: InlineStyleProperty, value: string | null) {
-  paletteOpen.value = false
+  palette.value = null
   emit('action', { kind: 'style', property, value })
 }
 
@@ -300,10 +362,11 @@ function swatchLabel(name: string, value: string | null) {
 }
 
 function closePaletteWithKeyboard(event: KeyboardEvent) {
-  if (!paletteOpen.value) return
+  if (!palette.value) return
   event.stopPropagation()
-  paletteOpen.value = false
-  root.value?.querySelector<HTMLButtonElement>('.top-format-color')?.focus()
+  const trigger = palette.value === 'color' ? '.top-format-color' : '.mark-symbols'
+  palette.value = null
+  root.value?.querySelector<HTMLButtonElement>(trigger)?.focus()
 }
 
 function rememberEditorSelection(event: FocusEvent) {
@@ -345,14 +408,17 @@ function closeOutside(event: Event) {
   const target = event.target
   if (!(target instanceof Element) || root.value?.contains(target)) return
   if (!target.closest('.toolbar-font-family-menu')) clearEditorSelection()
-  paletteOpen.value = false
+  palette.value = null
 }
 
 watch(() => props.expanded && props.htmlEnabled && !!props.state?.styles, canSetStyle => {
   if (!canSetStyle) {
     clearEditorSelection()
-    paletteOpen.value = false
+    if (palette.value === 'color') palette.value = null
   }
+})
+watch(() => props.expanded && props.state?.symbols, enabled => {
+  if (!enabled && palette.value === 'symbols') palette.value = null
 })
 onMounted(() => {
   root.value?.parentElement?.addEventListener('focusout', rememberEditorSelection)
@@ -516,7 +582,7 @@ onBeforeUnmount(() => {
 }
 .top-format-controls :is(button, select):not(:disabled):hover,
 .top-format-controls button[aria-pressed="true"],
-.top-format-controls .top-format-color[aria-expanded="true"],
+.top-format-controls :is(.top-format-color, .mark-symbols)[aria-expanded="true"],
 .top-format-swatch:hover {
   background-color: var(--floatHoverColor);
 }
@@ -572,6 +638,17 @@ onBeforeUnmount(() => {
   background: var(--floatBgColor);
   box-shadow: 0 3px 12px var(--editorColor20);
   transform: translateX(-50%);
+}
+.top-format-controls .mark-symbols {
+  font-size: 20px;
+}
+.symbol-palette {
+  max-height: min(360px, 60vh);
+  overflow-y: auto;
+}
+.symbol-palette .top-format-swatch {
+  font-size: 17px;
+  cursor: pointer;
 }
 .top-format-palette-label {
   margin: 0 0 3px 3px;

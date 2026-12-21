@@ -1061,6 +1061,11 @@
         "bottomHidden": "关闭",
         "topFormatToolbarNote": "默认收起，点击编辑器顶部的小箭头展开。关闭后会隐藏工具栏和箭头。",
         "formatToolbar": {
+          "symbols": "表情与符号",
+          "emoji": "表情",
+          "marks": "标记",
+          "arrows": "箭头",
+          "math": "数学",
           "customize": "自定义工具栏",
           "up": "上移",
           "down": "下移",

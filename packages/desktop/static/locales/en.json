@@ -1061,6 +1061,11 @@
         "bottomHidden": "Off",
         "topFormatToolbarNote": "Starts collapsed. Click the arrow above the editor to expand it. Turning this off hides the toolbar and the arrow.",
         "formatToolbar": {
+          "symbols": "Emoji and symbols",
+          "emoji": "Emoji",
+          "marks": "Marks",
+          "arrows": "Arrows",
+          "math": "Math",
           "customize": "Customize toolbar",
           "up": "Move up",
           "down": "Move down",

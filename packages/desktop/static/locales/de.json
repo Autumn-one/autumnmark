@@ -911,6 +911,11 @@
         "bottomHidden": "Aus",
         "topFormatToolbarNote": "Die Leiste ist zunächst eingeklappt. Klicke auf den Pfeil über dem Editor, um sie zu öffnen. Beim Deaktivieren werden Leiste und Pfeil ausgeblendet.",
         "formatToolbar": {
+          "symbols": "Emojis und Symbole",
+          "emoji": "Emojis",
+          "marks": "Zeichen",
+          "arrows": "Pfeile",
+          "math": "Mathematik",
           "customize": "Symbolleiste anpassen",
           "up": "Nach oben",
           "down": "Nach unten",

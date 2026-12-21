@@ -247,6 +247,12 @@ watch(
 function runFormatToolbarAction(action: ToolbarAction): void {
   const cm = formatToolbarTarget()
   if (!cm) return
+  if (action.kind === 'symbol') {
+    if (!formatToolbarState.value?.symbols) return
+    cm.replaceSelection(action.value, 'end', 'format-toolbar')
+    cm.focus()
+    return
+  }
   if (action.kind === 'image') {
     if (formatToolbarState.value?.image) void pickImage()
     return
