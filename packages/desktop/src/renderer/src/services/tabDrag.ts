@@ -8,12 +8,13 @@ export type TabDragTarget =
     kind: 'tabbar'
     paneId: string
     insertIndex: number
-    indicatorLeft: number
+    indicatorLeft: number | null
   }
   | {
     kind: 'pane'
     paneId: string
     zone: PaneDropZone
+    indicatorLeft: number | null
   }
 
 export interface TabDragState {
@@ -88,6 +89,56 @@ export const clearTabDragDblClickSuppression = (): void => {
   suppressDblClick = false
 }
 
+const getTabInsertion = (
+  listEl: HTMLElement,
+  scroller: DOMRect,
+  barLeft: number,
+  clientX?: number,
+  sourceTabId?: string
+) => {
+  const items = listEl.querySelectorAll<HTMLElement>(':scope > li[data-id]')
+  const left = scroller.left - barLeft
+
+  let insertIndex = items.length
+  if (clientX !== undefined) {
+    for (const [index, item] of items.entries()) {
+      const rect = item.getBoundingClientRect()
+      if (clientX < rect.left + rect.width / 2) {
+        insertIndex = index
+        break
+      }
+    }
+  }
+
+  const before = items[insertIndex - 1]
+  const after = items[insertIndex]
+  if (sourceTabId && (before?.dataset.id === sourceTabId || after?.dataset.id === sourceTabId)) {
+    return { insertIndex, indicatorLeft: null }
+  }
+
+  let anchor: number
+  if (before && after) {
+    anchor = (before.getBoundingClientRect().right + after.getBoundingClientRect().left) / 2
+  } else if (before) {
+    anchor = before.getBoundingClientRect().right + 2
+  } else if (after) {
+    anchor = after.getBoundingClientRect().left - 2
+  } else {
+    return { insertIndex, indicatorLeft: left + 4 }
+  }
+  const inset = Math.min(2, scroller.width / 2)
+  const indicatorLeft = Math.max(left + inset, Math.min(anchor - barLeft, left + scroller.width - inset))
+  return { insertIndex, indicatorLeft }
+}
+
+const getAppendIndicator = (paneId: string): number | null => {
+  const entry = tabBars.get(paneId)
+  if (!entry) return null
+  const scroller = entry.scrollEl.getBoundingClientRect()
+  const barLeft = entry.scrollEl.closest('.editor-tabs')?.getBoundingClientRect().left ?? scroller.left
+  return getTabInsertion(entry.listEl, scroller, barLeft).indicatorLeft
+}
+
 const resolveDropTarget = (
   clientX: number,
   clientY: number,
@@ -107,30 +158,10 @@ const resolveDropTarget = (
       clientY >= barRect.top - TABBAR_HIT_PADDING_PX &&
       clientY <= barRect.bottom + TABBAR_HIT_PADDING_PX
     ) {
-      const items = Array.from(listEl.querySelectorAll<HTMLElement>(':scope > li[data-id]'))
-      let insertIndex = items.length
-      let indicatorLeft = 0
-      const scrollerLeft = scrollerRect.left
-
-      for (let i = 0; i < items.length; i++) {
-        const rect = items[i]!.getBoundingClientRect()
-        const midX = rect.left + rect.width / 2
-        if (clientX < midX) {
-          insertIndex = i
-          indicatorLeft = rect.left - scrollerLeft
-          break
-        }
-        indicatorLeft = rect.right - scrollerLeft
-      }
-      if (items.length === 0) {
-        indicatorLeft = 0
-      }
-
       return {
         kind: 'tabbar',
         paneId,
-        insertIndex,
-        indicatorLeft
+        ...getTabInsertion(listEl, scrollerRect, barRect.left, clientX, paneId === sourcePaneId ? tabId : undefined)
       }
     }
   }
@@ -185,7 +216,8 @@ const resolveDropTarget = (
     return {
       kind: 'pane',
       paneId,
-      zone
+      zone,
+      indicatorLeft: zone === 'center' ? getAppendIndicator(paneId) : null
     }
   }
 
@@ -198,12 +230,21 @@ const runAutoScroll = (): void => {
     const entry = tabBars.get(tabDragState.target.paneId)
     if (entry) {
       const rect = entry.scrollEl.getBoundingClientRect()
+      const previousLeft = entry.scrollEl.scrollLeft
       if (tabDragState.clientX < rect.left + AUTOSCROLL_MARGIN_PX) {
         entry.scrollEl.scrollLeft = Math.max(0, entry.scrollEl.scrollLeft - AUTOSCROLL_STEP_PX)
       } else if (tabDragState.clientX > rect.right - AUTOSCROLL_MARGIN_PX) {
         entry.scrollEl.scrollLeft = Math.min(
           entry.scrollEl.scrollWidth - entry.scrollEl.clientWidth,
           entry.scrollEl.scrollLeft + AUTOSCROLL_STEP_PX
+        )
+      }
+      if (entry.scrollEl.scrollLeft !== previousLeft) {
+        tabDragState.target = resolveDropTarget(
+          tabDragState.clientX,
+          tabDragState.clientY,
+          activeDrag.sourcePaneId,
+          activeDrag.tabId
         )
       }
     }

@@ -3,6 +3,7 @@
     class="editor-tabs"
     :class="{
       'is-multi-pane': isMultiPane,
+      'is-drop-target': dropIndicatorLeft !== null,
       'is-active-pane': isActivePane,
       'is-inactive-pane': isMultiPane && !isActivePane
     }"
@@ -65,13 +66,13 @@
           </button>
         </li>
       </ul>
-      <div
-        v-if="dropIndicatorLeft !== null"
-        class="tab-drop-indicator"
-        :style="{ left: `${dropIndicatorLeft}px` }"
-        aria-hidden="true"
-      />
     </div>
+    <div
+      v-if="dropIndicatorLeft !== null"
+      class="tab-drop-indicator"
+      :style="{ left: `${dropIndicatorLeft}px` }"
+      aria-hidden="true"
+    />
     <icon-tooltip :content="t('menu.file.newTab')">
       <button
         type="button"
@@ -306,7 +307,7 @@ const paneMenuStyle = computed(() => ({
 }))
 
 const dropIndicatorLeft = computed(() => {
-  if (!tabDragState.active || tabDragState.target?.kind !== 'tabbar') return null
+  if (!tabDragState.active || !tabDragState.target) return null
   return tabDragState.target.paneId === paneId.value ? tabDragState.target.indicatorLeft : null
 })
 
@@ -646,7 +647,7 @@ onBeforeUnmount(() => {
   &::-webkit-scrollbar:horizontal {
     display: none;
   }
-  & > li:not(.tab-drop-indicator) {
+  & > li {
     transition: background-color 0.15s ease-in-out;
     position: relative;
     isolation: isolate;
@@ -760,16 +761,33 @@ onBeforeUnmount(() => {
   }
 }
 
+.editor-tabs.is-drop-target {
+  background: color-mix(in srgb, var(--themeColor) 8%, var(--editorBgColor));
+}
+
 .tab-drop-indicator {
   position: absolute;
-  top: 5px;
+  top: 7px;
   bottom: 5px;
-  width: 2px;
-  border-radius: 1px;
+  width: 3px;
+  border-radius: 999px;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--themeColor) 55%, transparent);
   background: var(--themeColor);
   pointer-events: none;
   z-index: 4;
-  transform: translateX(-1px);
+  transform: translateX(-1.5px);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: -2px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--themeColor);
+    box-shadow: 0 0 0 2px var(--editorBgColor);
+  }
 }
 
 .editor-tabs > .new-file {
