@@ -17,7 +17,7 @@ import { UnsupportedStateVersion } from '../applicationState/codec'
 import { WindowType } from '../windows/base'
 import { requireModelWindow } from './aiModels'
 import { captureDocumentChatPreview } from './documentChatCapture'
-import { generateDocumentChatReply } from './documentChatModel'
+import { generateDocumentChatReply, describeDocumentChatFailure } from './documentChatModel'
 import type { ChatSettings } from './openAi'
 
 interface Archive {
@@ -218,17 +218,26 @@ export function registerDocumentChat(app: Accessor, savedSettings: (id: string) 
       })
       notify()
       let reply: Awaited<ReturnType<typeof generateDocumentChatReply>>
+      const startedAt = Date.now()
+      let diagnosed = false
       try {
         const settings = await savedSettings(profileId)
         const themeSystemPrompt = theme ? app.preferences.getItem<string>('themeSystemPrompt') : undefined
         reply = await generateDocumentChatReply(settings, chat.turns.slice(0, -1), { ...request, prompt },
           controller.signal, themeSystemPrompt, imageNamespace
             ? (references, signal) => readDocumentChatImages(event.sender, chatId, imageNamespace, references, signal) : undefined,
-          diagnosis => log.warn('Document chat request failed', diagnosis))
+          diagnosis => { diagnosed = true; log.warn('Document chat request failed', diagnosis) })
         controller.signal.throwIfAborted()
       } catch (error) {
         if (controller.signal.aborted) reply = { error: 'cancelled' }
-        else reply = { error: error instanceof Error && error.message === 'configureFirst' ? 'configureFirst' : 'requestFailed' }
+        else {
+          if (error instanceof Error && error.message === 'configureFirst') reply = { error: 'configureFirst' }
+          else {
+            reply = { error: 'requestFailed' }
+            if (!diagnosed) log.warn('Document chat request failed',
+              describeDocumentChatFailure({ ...request, prompt }, chat.turns.length - 1, Date.now() - startedAt, 'unknown'))
+          }
+        }
       }
       const { capturePreview, sawDocument, ...answer } = reply
       const completed: DocumentChatTurn = {

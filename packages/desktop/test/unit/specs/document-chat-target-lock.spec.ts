@@ -11,6 +11,7 @@ import { chatDocumentTarget, type DocumentChat, type DocumentChatRequest, type D
 type IpcHandler = (event: unknown, ...args: unknown[]) => unknown
 
 const handlers = new Map<string, IpcHandler>()
+const logWarn = vi.fn()
 
 vi.mock('electron', () => ({
   BrowserWindow: {
@@ -22,6 +23,8 @@ vi.mock('electron', () => ({
     }
   }
 }))
+
+vi.mock('electron-log', () => ({ default: { warn: (...args: unknown[]) => logWarn(...args), error: vi.fn(), info: vi.fn() } }))
 
 import { contentSha256 } from 'common/filesystem'
 import { generateDocumentChatReply, type DocumentChatFailureDiagnosis } from 'main_renderer/ipc/documentChatModel'
@@ -87,15 +90,18 @@ describe('document chat first-document lock', () => {
         getWindowsByType: () => [{ id: 1, win: fakeWin }]
       }
     }
-    registerDocumentChat(fakeApp as never, async() => ({
-      baseUrl,
-      key: '',
-      model: 'test-model',
-      requestType: 'chat-completions',
-      reasoningEffort: '',
-      contextSize: null,
-      outputSize: null
-    }))
+    registerDocumentChat(fakeApp as never, async(id: string) => {
+      if (id === 'broken') throw new Error('keyring unavailable SECRET_KEY_PATH')
+      return {
+        baseUrl,
+        key: '',
+        model: 'test-model',
+        requestType: 'chat-completions',
+        reasoningEffort: '',
+        contextSize: null,
+        outputSize: null
+      }
+    })
   })
 
   afterEach(() => {
@@ -320,6 +326,98 @@ describe('document chat first-document lock', () => {
         server.closeAllConnections()
         server.close()
       }
+    }
+  })
+
+  it('classifies malformed JSON as a parse failure and a hanging server as a timeout', async() => {
+    const diagnoses: DocumentChatFailureDiagnosis[] = []
+    const diagnose = (diagnosis: DocumentChatFailureDiagnosis) => { diagnoses.push(diagnosis) }
+    const settings = { baseUrl: '', key: '', model: 'test', requestType: 'chat-completions' as const, reasoningEffort: '',
+      inputTypes: [], contextSize: null, outputSize: null }
+    const request = { chatId: 'c', profileId: 'p', prompt: 'q' }
+
+    const malformed = createServer(async(_req, res) => {
+      res.setHeader('content-type', 'application/json')
+      res.end('{"choices": [ Broken SECRET_PAYLOAD')
+    })
+    malformed.listen(0, '127.0.0.1')
+    await once(malformed, 'listening')
+    try {
+      const answer = await generateDocumentChatReply({ ...settings, baseUrl: `http://127.0.0.1:${(malformed.address() as AddressInfo).port}/v1` },
+        [], request, new AbortController().signal, undefined, undefined, diagnose)
+      expect(answer).toEqual({ error: 'requestFailed' })
+      expect(diagnoses).toHaveLength(1)
+      expect(diagnoses[0]).toMatchObject({ reason: 'parseOrEmpty', phase: 'initial' })
+      expect(diagnoses[0]).not.toHaveProperty('documentScope')
+      expect(JSON.stringify(diagnoses[0])).not.toContain('SECRET_PAYLOAD')
+    } finally {
+      malformed.closeAllConnections()
+      malformed.close()
+    }
+
+    diagnoses.length = 0
+    const hanging = createServer(() => {})
+    hanging.listen(0, '127.0.0.1')
+    await once(hanging, 'listening')
+    const realTimeout = AbortSignal.timeout
+    AbortSignal.timeout = milliseconds => realTimeout(Math.min(milliseconds, 50))
+    try {
+      const controller = new AbortController()
+      const answer = await generateDocumentChatReply({ ...settings, baseUrl: `http://127.0.0.1:${(hanging.address() as AddressInfo).port}/v1` },
+        [], request, controller.signal, undefined, undefined, diagnose)
+      expect(answer).toEqual({ error: 'requestFailed' })
+      expect(controller.signal.aborted).toBe(false)
+      expect(diagnoses).toHaveLength(1)
+      expect(diagnoses[0]).toMatchObject({ reason: 'timeout' })
+    } finally {
+      AbortSignal.timeout = realTimeout
+      hanging.closeAllConnections()
+      hanging.close()
+    }
+  })
+
+  it('logs an undiagnosed exception from settings loading without leaking its message or naming a document scope', async() => {
+    logWarn.mockClear()
+    const chatId = await invoke<string>('mt::document-chat::new')
+    const turn = await invoke<{ error?: string }>('mt::document-chat::send', { chatId, profileId: 'broken', prompt: 'hello' })
+    expect(turn.error).toBe('requestFailed')
+    expect(logWarn).toHaveBeenCalledTimes(1)
+    const [message, diagnosis] = logWarn.mock.calls[0] as [string, Record<string, unknown>]
+    expect(message).toBe('Document chat request failed')
+    expect(diagnosis).toMatchObject({ reason: 'unknown' })
+    expect(diagnosis).not.toHaveProperty('documentScope')
+    expect(JSON.stringify(diagnosis)).not.toContain('SECRET_KEY_PATH')
+  })
+
+  it('reports an image loader failure in the readImages phase without its message', async() => {
+    const diagnoses: DocumentChatFailureDiagnosis[] = []
+    const reference = 'autumnmark-image:abcdef12-1-12345678'
+    const server = createServer(async(req, res) => {
+      let body = ''
+      for await (const part of req) body += part
+      const { messages } = JSON.parse(body) as { messages: { content: string }[] }
+      const context = JSON.parse(messages.at(-1)?.content ?? '{}') as { readImages?: string[] }
+      const content = context.readImages ? 'done' : JSON.stringify({ readImages: [reference] })
+      res.setHeader('content-type', 'application/json')
+      res.end(JSON.stringify({ choices: [{ message: { content } }] }))
+    })
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    try {
+      const answer = await generateDocumentChatReply({
+        baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`, key: '', model: 'test', requestType: 'chat-completions',
+        reasoningEffort: '', inputTypes: ['image'], contextSize: null, outputSize: null
+      }, [], { chatId: 'c', profileId: 'p', prompt: 'picture', imageNamespace: 'abcdef12',
+        document: { id: 'd', pathname: '/l.md', filename: 'l.md', markdown: '![x](' + reference + ')' },
+        selection: { markdown: '![x](' + reference + ')' } }, new AbortController().signal, undefined,
+      async() => { throw new Error('renderer gone SECRET_IMAGE') }, diagnosis => { diagnoses.push(diagnosis) })
+      expect(answer).toEqual({ error: 'requestFailed' })
+      expect(diagnoses).toHaveLength(1)
+      expect(diagnoses[0]).toMatchObject({ reason: 'network', phase: 'readImages' })
+      expect(JSON.stringify(diagnoses[0])).not.toContain('SECRET_IMAGE')
+    } finally {
+      server.closeAllConnections()
+      server.close()
     }
   })
 })

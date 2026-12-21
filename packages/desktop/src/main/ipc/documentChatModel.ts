@@ -114,7 +114,7 @@ function proposedReply(text: string, value: ReplyFields | undefined, request: Do
 
 export type DocumentChatFailurePhase = 'initial' | 'readDocument' | 'readImages'
 export interface DocumentChatFailureDiagnosis {
-  reason: 'http' | 'timeout' | 'network' | 'parseOrEmpty' | 'invalidReads'
+  reason: 'http' | 'timeout' | 'network' | 'parseOrEmpty' | 'invalidReads' | 'unknown'
   phase: DocumentChatFailurePhase
   httpStatus?: number
   documentScope?: 'full' | 'viewport'
@@ -122,6 +122,18 @@ export interface DocumentChatFailureDiagnosis {
   selectionLength: number
   historyCount: number
   elapsedMs: number
+}
+
+export function describeDocumentChatFailure(
+  request: Pick<DocumentChatRequest, 'prompt' | 'selection' | 'document'>, historyCount: number, elapsedMs: number,
+  reason: DocumentChatFailureDiagnosis['reason'], phase: DocumentChatFailurePhase = 'initial', httpStatus?: number
+): DocumentChatFailureDiagnosis {
+  const { document, prompt, selection } = request
+  return {
+    reason, phase, ...(httpStatus === undefined ? {} : { httpStatus }),
+    ...(document ? { documentScope: document.scope ?? 'full' } : {}),
+    promptLength: prompt.length, selectionLength: selection?.markdown.length ?? 0, historyCount, elapsedMs
+  }
 }
 
 export async function generateDocumentChatReply(
@@ -147,11 +159,8 @@ export async function generateDocumentChatReply(
   const timeout = AbortSignal.any([signal, AbortSignal.timeout(120_000)])
   const startedAt = Date.now()
   let phase: DocumentChatFailurePhase = 'initial'
-  const report = (reason: DocumentChatFailureDiagnosis['reason'], httpStatus?: number) => diagnose?.({
-    reason, phase, ...(httpStatus === undefined ? {} : { httpStatus }),
-    documentScope: document?.scope ?? 'full', promptLength: prompt.length, selectionLength: selection?.markdown.length ?? 0,
-    historyCount: history.length, elapsedMs: Date.now() - startedAt
-  })
+  const report = (reason: DocumentChatFailureDiagnosis['reason'], httpStatus?: number) =>
+    diagnose?.(describeDocumentChatFailure(request, history.length, Date.now() - startedAt, reason, phase, httpStatus))
   // The provider's message may echo a URL or a document excerpt, so only its status code is kept.
   const httpStatusOf = (error: unknown): number | undefined => {
     const match = error instanceof Error && /^HTTP (\d{3})$/.exec(error.message)
@@ -207,7 +216,10 @@ export async function generateDocumentChatReply(
       const response = await requestCompletion(settings, [instructions, ...messages.reverse(), user], false, timeout)
       const trace = { wireBytes: 0, replyBytes: 0, assistantText: '' }
       for await (const payload of completionBody(response, false, trace)) {
-        const text = completionText(settings.requestType, JSON.parse(payload))
+        let parsed: unknown
+        try { parsed = JSON.parse(payload) }
+        catch { report('parseOrEmpty'); return { error: 'requestFailed' } }
+        const text = completionText(settings.requestType, parsed as Parameters<typeof completionText>[1])
         if (typeof text === 'string' && text.trim()) {
           return { text: text.trim(), includedDocument: supplied.markdown !== undefined }
         }
@@ -234,12 +246,18 @@ export async function generateDocumentChatReply(
       }
       if (document && !completion.includedDocument && !input.every(ref => selectedReferences.has(ref))) {
         requested.add('markdown')
+        phase = 'readDocument'
         continue
       }
       const reads = [...new Set<string>(input)]
       const known = reads.filter(reference => references.has(reference))
       phase = 'readImages'
-      const images = imageInputAvailable && known.length ? await loadImages(known, timeout) : []
+      let images: DocumentChatImage[]
+      try { images = imageInputAvailable && known.length ? await loadImages(known, timeout) : [] }
+      catch (error) {
+        if (signal.aborted) throw error
+        return failureOf(error)
+      }
       imageRead = { references: reads, images }
       continue
     }
