@@ -370,6 +370,7 @@
       "zoomOut": "Diminuir Zoom",
       "resetZoom": "Redefinir Zoom",
       "fullScreen": "Tela Cheia",
+      "exitFullScreen": "Sair da tela cheia",
       "bringAllToFront": "Trazer Todas para Frente",
       "alwaysOnTop": "Sempre no Topo"
     },
@@ -641,6 +642,8 @@
   },
   "titleBar": {
     "applicationMenu": "Menu do aplicativo",
+    "fullScreenHint": "Modo de tela cheia ativado. Pressione {keys} para sair.",
+    "fullScreenKeys": "{shortcut} ou Esc",
     "minimize": "Minimizar",
     "maximize": "Maximizar",
     "restore": "Restaurar",

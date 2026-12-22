@@ -370,6 +370,7 @@
       "zoomOut": "Уменьшить",
       "resetZoom": "Сбросить масштаб",
       "fullScreen": "Полноэкранный режим",
+      "exitFullScreen": "Выйти из полноэкранного режима",
       "bringAllToFront": "Все окна на передний план",
       "alwaysOnTop": "Поверх всех окон"
     },
@@ -641,6 +642,8 @@
   },
   "titleBar": {
     "applicationMenu": "Меню приложения",
+    "fullScreenHint": "Включён полноэкранный режим. Нажмите {keys} для выхода.",
+    "fullScreenKeys": "{shortcut} или Esc",
     "minimize": "Свернуть",
     "maximize": "Развернуть",
     "restore": "Свернуть в окно",

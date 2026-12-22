@@ -370,6 +370,7 @@
       "zoomOut": "Verkleinern",
       "resetZoom": "Zoom zurücksetzen",
       "fullScreen": "Vollbild",
+      "exitFullScreen": "Vollbild beenden",
       "bringAllToFront": "Alle nach vorne bringen",
       "alwaysOnTop": "Immer im Vordergrund"
     },
@@ -641,6 +642,8 @@
   },
   "titleBar": {
     "applicationMenu": "Anwendungsmenü",
+    "fullScreenHint": "Vollbildmodus aktiv. Zum Beenden {keys} drücken.",
+    "fullScreenKeys": "{shortcut} oder Esc",
     "minimize": "Minimieren",
     "maximize": "Maximieren",
     "restore": "Wiederherstellen",

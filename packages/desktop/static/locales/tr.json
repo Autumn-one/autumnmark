@@ -370,6 +370,7 @@
       "zoomOut": "Uzaklaştır",
       "resetZoom": "Yakınlaştırmayı Sıfırla",
       "fullScreen": "Tam Ekran",
+      "exitFullScreen": "Tam ekrandan çık",
       "bringAllToFront": "Tümünü Öne Getir",
       "alwaysOnTop": "Her Zaman Üstte"
     },
@@ -641,6 +642,8 @@
   },
   "titleBar": {
     "applicationMenu": "Uygulama Menüsü",
+    "fullScreenHint": "Tam ekran modu etkin. Çıkmak için {keys} tuşuna basın.",
+    "fullScreenKeys": "{shortcut} veya Esc",
     "minimize": "Simge Durumuna Küçült",
     "maximize": "Ekranı Kapla",
     "restore": "Önceki Boyut",

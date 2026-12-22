@@ -370,6 +370,7 @@
       "zoomOut": "縮小",
       "resetZoom": "ズームをリセット",
       "fullScreen": "フルスクリーン",
+      "exitFullScreen": "フルスクリーンを解除",
       "bringAllToFront": "すべてを前面に移動",
       "alwaysOnTop": "常に手前に表示"
     },
@@ -641,6 +642,8 @@
   },
   "titleBar": {
     "applicationMenu": "アプリケーションメニュー",
+    "fullScreenHint": "フルスクリーンになりました。{keys} で解除できます。",
+    "fullScreenKeys": "{shortcut} または Esc",
     "minimize": "最小化",
     "maximize": "最大化",
     "restore": "元に戻す (縮小)",

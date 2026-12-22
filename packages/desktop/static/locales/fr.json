@@ -370,6 +370,7 @@
       "zoomOut": "Réduire",
       "resetZoom": "Réinitialiser le zoom",
       "fullScreen": "Plein écran",
+      "exitFullScreen": "Quitter le plein écran",
       "bringAllToFront": "Tout amener au premier plan",
       "alwaysOnTop": "Toujours au premier plan"
     },
@@ -641,6 +642,8 @@
   },
   "titleBar": {
     "applicationMenu": "Menu de l'application",
+    "fullScreenHint": "Mode plein écran activé. Appuyez sur {keys} pour quitter ce mode.",
+    "fullScreenKeys": "{shortcut} ou Échap",
     "minimize": "Réduire",
     "maximize": "Agrandir",
     "restore": "Restaurer",

@@ -406,6 +406,7 @@
       "zoomOut": "縮小",
       "resetZoom": "重置縮放",
       "fullScreen": "全螢幕",
+      "exitFullScreen": "退出全螢幕",
       "bringAllToFront": "將全部移到前面",
       "alwaysOnTop": "總是在最上層"
     },
@@ -677,6 +678,8 @@
   },
   "titleBar": {
     "applicationMenu": "應用程式選單",
+    "fullScreenHint": "已進入全螢幕模式，按 {keys} 退出全螢幕",
+    "fullScreenKeys": "{shortcut} 或 Esc",
     "minimize": "最小化",
     "maximize": "最大化",
     "restore": "向下還原",

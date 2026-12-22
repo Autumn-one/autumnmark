@@ -370,6 +370,7 @@
       "zoomOut": "Zoom -",
       "resetZoom": "Valori predefiniti di Zoom",
       "fullScreen": "Schermo intero",
+      "exitFullScreen": "Esci da schermo intero",
       "bringAllToFront": "Porta tutto in primo piano",
       "alwaysOnTop": "Sempre in primo piano"
     },
@@ -641,6 +642,8 @@
   },
   "titleBar": {
     "applicationMenu": "Menu applicazione",
+    "fullScreenHint": "Schermo intero attivo. Premi {keys} per uscire.",
+    "fullScreenKeys": "{shortcut} o Esc",
     "minimize": "Riduci a icona",
     "maximize": "Ingrandisci",
     "restore": "Ripristina",

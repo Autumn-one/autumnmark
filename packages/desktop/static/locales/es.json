@@ -370,6 +370,7 @@
       "zoomOut": "Alejar",
       "resetZoom": "Restablecer zoom",
       "fullScreen": "Pantalla Completa",
+      "exitFullScreen": "Salir de pantalla completa",
       "bringAllToFront": "Traer al Frente",
       "alwaysOnTop": "Siempre Encima"
     },
@@ -641,6 +642,8 @@
   },
   "titleBar": {
     "applicationMenu": "Menú de la aplicación",
+    "fullScreenHint": "Pantalla completa activada. Pulsa {keys} para salir.",
+    "fullScreenKeys": "{shortcut} o Esc",
     "minimize": "Minimizar",
     "maximize": "Maximizar",
     "restore": "Restaurar",
