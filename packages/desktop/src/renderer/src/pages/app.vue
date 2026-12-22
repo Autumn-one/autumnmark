@@ -8,6 +8,11 @@
     />
 
     <div class="editor-workspace">
+      <theme-picker
+        v-if="init"
+        ref="themePicker"
+        v-model:preview="pickerPreview"
+      />
       <side-bar
         v-if="init"
         ref="sideBar"
@@ -30,16 +35,28 @@
             :can-insert-drawing="id => !!noteForDrawing(id)"
             :insert-drawing="insertDrawing"
           >
-            <template
-              v-if="activeThemePreview"
-              #document-actions
-            >
+            <template #document-actions>
               <button
+                v-if="activeThemePreview && !pickerPreview"
                 type="button"
                 class="theme-preview-status"
                 @click="openAiChat"
               >
                 {{ t('themeAi.previewStatus') }}
+              </button>
+              <button
+                v-else-if="preferencesStore.editorBottomBarStyle !== 'hidden'"
+                type="button"
+                class="theme-picker-trigger"
+                :class="{ previewing: pickerPreview }"
+                :aria-label="t('themePicker.open')"
+                :title="themePicker?.displayName"
+                :aria-expanded="themePicker?.visible"
+                @mousedown.prevent
+                @click="themePicker?.toggle()"
+              >
+                <Brush aria-hidden="true" />
+                <span>{{ themePicker?.displayName }}</span>
               </button>
             </template>
           </editor-workspace>
@@ -104,6 +121,8 @@ import type { DocumentChatEditor } from '@shared/documentChat'
 import { t } from '@/i18n'
 import TitleBar from '@/components/titleBar/index.vue'
 import SideBar from '@/components/sideBar/index.vue'
+import { Brush } from '@element-plus/icons-vue'
+import ThemePicker from '@/components/themePicker/index.vue'
 import AboutDialog from '@/components/about/index.vue'
 import CommandPalette from '@/components/commandPalette/index.vue'
 import ExportSettingDialog from '@/components/exportSettings/index.vue'
@@ -165,6 +184,8 @@ const notificationStore = useNotificationStore()
 const timer = ref<ReturnType<typeof setTimeout> | null>(null)
 const showImport = ref(false)
 const sideBar = ref<InstanceType<typeof SideBar>>()
+const themePicker = ref<InstanceType<typeof ThemePicker>>()
+const pickerPreview = ref<string>()
 const preferredHistoryType = ref<'document' | 'theme' | null>(null)
 
 const { windowActive, platform, init } = storeToRefs(mainStore)
@@ -837,9 +858,9 @@ async function openHistoryConversation(chatId: string, turnId: string): Promise<
 watch(() => preferencesStore.codeBlockTheme, applyCodeBlockTheme, { immediate: true })
 
 let renderedThemeState = ''
-watch([theme, () => preferencesStore.localThemes, activeThemePreview], ([id, library, preview]) => {
-  const renderedId = preview?.id ?? id
-  const source = addThemeStyle(renderedId, preview ? [preview] : library)
+watch([theme, () => preferencesStore.localThemes, activeThemePreview, pickerPreview], ([id, library, preview, candidate]) => {
+  const renderedId = candidate ?? preview?.id ?? id
+  const source = addThemeStyle(renderedId, preview && !candidate ? [preview] : library)
   renderedThemeState = appliedThemeRevisionInput(renderedId, source)
 })
 
@@ -1031,6 +1052,7 @@ onMounted(async () => {
   left: -10000px;
 }
 .editor-workspace {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -1045,6 +1067,29 @@ onMounted(async () => {
   min-width: 0;
   position: relative;
 }
+.theme-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: min(190px, 22vw);
+  padding: 4px 6px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  opacity: 0.75;
+  cursor: pointer;
+}
+.theme-picker-trigger span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.theme-picker-trigger svg { width: 15px; height: 15px; flex: none; }
+.theme-picker-trigger:is(:hover, :focus-visible, [aria-expanded="true"]) { opacity: 1; background: var(--themeColor10); }
+.theme-picker-trigger.previewing { color: var(--themeColor); }
+:global(.is-multi-pane .theme-picker-trigger span) { display: none; }
 .theme-preview-status {
   padding: 2px 6px;
   border: 0;

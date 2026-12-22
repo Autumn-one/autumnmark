@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page } from 'playwright'
-import { launchWithMarkdown, clickMenuById, enterSourceMode } from './helpers'
+import { launchWithMarkdown, selectEditorTheme, enterSourceMode } from './helpers'
 
 // #2372 — in source-code mode the dark themes (railscasts) rendered the
 // selection at #272935, almost identical to the #2b2b2b editor background, so a
@@ -17,7 +17,7 @@ test.describe('#2372 source-mode selection colour', () => {
     const launched = await launchWithMarkdown('# Selection\n\nalpha bravo charlie\n\ndelta echo foxtrot\n')
     app = launched.app
     page = launched.page
-    await clickMenuById(app, 'dark') // a railscasts dark theme
+    await selectEditorTheme(page, 'dark')
     await page.waitForFunction(() => document.body.classList.contains('dark'), null, { timeout: 5000 })
     await enterSourceMode(page, app)
     await page.waitForFunction(() => !!document.querySelector('.source-code .CodeMirror.cm-s-railscasts'), null, {

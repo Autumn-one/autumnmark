@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page } from 'playwright'
-import { showOutline, launchWithMarkdown, clickMenuById, waitForEditor } from './helpers'
+import { showOutline, launchWithMarkdown, clickMenuById, selectEditorTheme, waitForEditor } from './helpers'
 
 // #5094 — the TOC panel stayed Element Plus' default #606266 on every theme.
 // Element Plus renders each tree node label inside an <el-text>, which declares
@@ -73,7 +73,7 @@ test.describe('#5094 TOC follows the active theme', () => {
     const seen: string[] = []
 
     for (const theme of ['material-dark', 'light']) {
-      await clickMenuById(app, theme)
+      await selectEditorTheme(page, theme)
       await expect
         .poll(async() => (await readColors(page)).themedColor, { timeout: 5000 })
         .not.toBe(seen[seen.length - 1])

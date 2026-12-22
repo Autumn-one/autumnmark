@@ -137,6 +137,31 @@
     "copyOnApply": "Bij toepassen wordt een bewerkbare kopie gemaakt.",
     "changed": "Het huidige thema is gewijzigd. Probeer het opnieuw."
   },
+  "themePicker": {
+    "open": "Thema’s bekijken en wisselen…",
+    "title": "Themavoorbeeld",
+    "current": {
+      "light": "Nu licht",
+      "dark": "Nu donker"
+    },
+    "when": {
+      "light": "In lichte modus",
+      "dark": "In donkere modus"
+    },
+    "fixed": "Huidig thema behouden",
+    "featured": "Uitgelichte thema’s",
+    "more": "Meer thema’s",
+    "hover": "Wijs aan voor voorbeeld · Klik om toe te passen",
+    "compare": "Houd vast om te vergelijken",
+    "choose": "Kies wanneer het thema wordt gebruikt",
+    "fix": "Nu gebruiken en behouden",
+    "stop": "Systeem niet meer volgen",
+    "fixedNotice": "‘{name}’ is ingesteld. Het systeem wordt niet meer gevolgd.",
+    "slot": {
+      "light": "Licht",
+      "dark": "Donker"
+    }
+  },
   "themeHistory": {
     "empty": "Er zijn nog geen versies van dit thema opgeslagen.",
     "restoreAndApply": "Herstellen en toepassen",

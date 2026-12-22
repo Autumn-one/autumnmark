@@ -1,13 +1,13 @@
 <template>
   <span class="theme-featured">
-    <StarFilled aria-hidden="true" />
+    <ginkgo-leaf />
     {{ t('preferences.theme.featured') }}
   </span>
 </template>
 
 <script setup lang="ts">
-import { StarFilled } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
+import GinkgoLeaf from './ginkgoLeaf.vue'
 
 const { t } = useI18n()
 </script>
@@ -32,5 +32,5 @@ body.dark .theme-featured {
   background: #43331e;
   color: #ffdc92;
 }
-.theme-featured svg { width: 12px; height: 12px; }
+.theme-featured svg { width: 15px; height: 15px; }
 </style>

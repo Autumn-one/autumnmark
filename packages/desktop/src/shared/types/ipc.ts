@@ -1,3 +1,4 @@
+import type { ThemeFilter } from 'common/theme'
 import type { TranslationRequest, TranslationEvent } from '../selectionTranslation'
 import type { ProjectRootsSnapshot, ProjectTreeEvent, SidebarMoveRequest, SidebarMoveResult } from './project'
 import type { MarkdownEdit } from '../markdownEdits'
@@ -396,6 +397,7 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::document-chat::read-images': [token: string, chatId: string, namespace: string, references: string[]]
   'mt::theme::show': [id: string, editing: boolean]
   'mt::theme::show-active-history': []
+  'mt::theme::open-picker': [filter: ThemeFilter]
   'mt::theme::progress': [id: string, change: ThemeModelEvent]
   'mt::theme::inspector-changed': [open: boolean]
   'mt::theme::collaboration-state': [id: string, state: ThemeCollaborationState]

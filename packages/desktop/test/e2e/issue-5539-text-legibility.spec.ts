@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page } from 'playwright'
-import { launchWithMarkdown, clickMenuById, setSourceMarkdown } from './helpers'
+import { launchWithMarkdown, selectEditorTheme, setSourceMarkdown } from './helpers'
 
 // #5539 — code-block text rendered at `--editor-color-50`, so it was both too
 // faint to read and, being alpha-composited, blurry (the failure mode
@@ -53,7 +53,7 @@ test.describe('Issue #5539 editor text legibility', () => {
 
   for (const [theme, expected] of cases) {
     test(`${theme} renders code block text opaque at full strength`, async() => {
-      await clickMenuById(app, theme)
+      await selectEditorTheme(page, theme)
       await expect.poll(async() => (await readColors()).code, { timeout: 10000 }).toBe(expected)
 
       const colors = await readColors()

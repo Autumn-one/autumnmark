@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { clickMenuById, expectNoRendererErrors, getMarkdownContent, launchWithMarkdown, sendIpcToRenderer } from './helpers'
+import { selectEditorTheme, expectNoRendererErrors, getMarkdownContent, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
 test('a live TOC follows edits and preserves the marker in source mode', async() => {
   const markdown = ['# Guide', 'Insert here', '## Part', 'Body', '## Part'].join('\n\n')
@@ -63,7 +63,7 @@ test('bookmarks follow the theme and collapse only their own section', async() =
     const toc = page.locator('.editor-component .toc-container')
     const toggle = toc.locator('.toc-toggle').first()
     for (const [theme, color] of [['pine-ink', 'rgb(253, 251, 245)'], ['violet-diary', 'rgb(42, 35, 55)']]) {
-      await clickMenuById(app, theme)
+      await selectEditorTheme(page, theme)
       await expect(toc).toHaveCSS('background-color', color)
       await expect(toc.locator('.toc-title')).toHaveText('目录')
       await expect(toc.locator('.toc-list > .toc-item')).toHaveCount(3)

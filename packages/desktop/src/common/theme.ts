@@ -12,6 +12,13 @@ export const featuredThemes = [
 
 export const builtinThemeName = (id: string): string | undefined => featuredThemes.find(theme => theme.id === id)?.name
 
+export type ThemeFilter = 'all' | 'light' | 'dark'
+
+export const themeLabel = (name: string): string => {
+  if (name === 'light') return 'GitBook Teal'
+  return builtinThemeName(name) ?? name.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
+}
+
 export const isFeaturedTheme = (id: string | undefined): boolean => featuredThemes.some(theme => theme.id === id)
 
 export const themeOptionLabel = (id: string | undefined, name: string, featuredLabel: string): string =>

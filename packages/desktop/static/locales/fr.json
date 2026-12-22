@@ -137,6 +137,31 @@
     "copyOnApply": "L’application crée une copie modifiable du thème.",
     "changed": "Le thème actuel a changé. Réessayez avec ce thème."
   },
+  "themePicker": {
+    "open": "Aperçu et choix du thème…",
+    "title": "Aperçu des thèmes",
+    "current": {
+      "light": "Mode clair actif",
+      "dark": "Mode sombre actif"
+    },
+    "when": {
+      "light": "En mode clair",
+      "dark": "En mode sombre"
+    },
+    "fixed": "Conserver le thème actuel",
+    "featured": "Thèmes à la une",
+    "more": "Autres thèmes",
+    "hover": "Survoler pour voir · Cliquer pour appliquer",
+    "compare": "Maintenir pour comparer",
+    "choose": "Choisir quand utiliser ce thème",
+    "fix": "Utiliser maintenant et conserver",
+    "stop": "Ne plus suivre le système",
+    "fixedNotice": "« {name} » est activé. Le suivi du système est désactivé.",
+    "slot": {
+      "light": "Clair",
+      "dark": "Sombre"
+    }
+  },
   "themeHistory": {
     "empty": "Aucune version de ce thème n’a encore été enregistrée.",
     "restoreAndApply": "Restaurer et appliquer",

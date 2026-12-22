@@ -4,7 +4,7 @@ import * as fs from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  clickMenuById,
+  selectEditorTheme,
   launchWithMarkdown,
   waitForMenuReady,
   sendIpcToRenderer
@@ -316,7 +316,7 @@ test('the default PDF uses the current editor theme after switching themes', asy
       }
     ]
     for (const { theme, ...styles } of variants) {
-      await clickMenuById(app, theme)
+      await selectEditorTheme(page, theme)
       await expect(page.locator('.editor-component .mu-paragraph').first()).toHaveCSS('color', styles.paragraph)
       const name = theme === localTheme.id ? 'local-theme' : theme
       const out = join(directory, `${name}.pdf`)

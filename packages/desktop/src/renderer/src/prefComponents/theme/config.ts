@@ -1,5 +1,5 @@
 import { themeBases, type LocalTheme } from '@shared/localTheme'
-import { builtinThemeName, featuredThemes, isDarkThemeId, isFeaturedTheme } from 'common/theme'
+import { featuredThemes, isDarkThemeId, isFeaturedTheme, localThemeDisplayName, themeLabel } from 'common/theme'
 import type { ThemeCatalogSnapshot } from '@shared/themeCatalog'
 
 export interface ThemeChoiceItem {
@@ -17,7 +17,14 @@ export const themes = [...featuredThemes.map(theme => theme.id), ...themeBases.f
   .sort((a, b) => Number(isDarkThemeId(a)) - Number(isDarkThemeId(b)))
   .map(name => ({ name }))
 
-export const themeLabel = (name: string): string => {
-  if (name === 'light') return 'GitBook Teal'
-  return builtinThemeName(name) ?? name.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
+export { themeLabel }
+
+export function localThemeChoices(library: LocalTheme[], t: (key: string) => string): (ThemeChoiceItem & { id: string })[] {
+  return [
+    ...themes.map(({ name: id }) => ({ key: id, id, base: id, name: themeLabel(id), meta: t('preferences.theme.builtIn') })),
+    ...library.map(local => {
+      const meta = t(local.catalog ? 'preferences.theme.installed' : 'preferences.theme.custom')
+      return { key: local.id, id: local.id, base: local.base, name: localThemeDisplayName(local.name, meta), local, meta }
+    })
+  ]
 }

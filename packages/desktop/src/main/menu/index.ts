@@ -41,11 +41,6 @@ interface AddEditorMenuOptions {
   sourceCodeModeEnabled?: boolean
 }
 
-interface ThemeMenuChange {
-  theme?: string
-  followSystemTheme?: boolean
-}
-
 // Source mode handles heading/paragraph conversions and video insertion directly;
 // other formatting commands target the hidden Muya view.
 const SOURCE_MODE_ENABLED_MENU_ITEMS: ReadonlySet<string> = new Set([
@@ -303,36 +298,6 @@ class AppMenu {
     if (menu) applyFullScreenMenu(menu, fullScreen)
   }
 
-  updateThemeMenu = ({ theme, followSystemTheme }: ThemeMenuChange = {}): void => {
-    this.windowMenus.forEach((value) => {
-      const { menu, type } = value
-      if (type !== MenuType.EDITOR || !menu) {
-        return
-      }
-
-      const themeMenus = menu.getMenuItemById('themeMenu')
-      if (!themeMenus || !themeMenus.submenu) {
-        return
-      }
-
-      themeMenus.submenu.items.forEach((item) => {
-        if (item.type === 'radio' && typeof followSystemTheme !== 'undefined') {
-          item.enabled = !followSystemTheme
-        }
-
-        if (item.id === 'follow-system-theme' && typeof followSystemTheme !== 'undefined') {
-          item.checked = followSystemTheme
-        }
-
-        if (item.type === 'radio' && typeof theme !== 'undefined') {
-          item.checked = item.id === theme
-        } else if (item.id && item.id === theme) {
-          item.checked = true
-        }
-      })
-    })
-  }
-
   updateAutoSaveMenu = (autoSave: boolean): void => {
     this.windowMenus.forEach((value) => {
       const { menu, type } = value
@@ -549,6 +514,7 @@ class AppMenu {
 
     onInternalChannel('broadcast-preferences-changed', async(prefs: UserPreferencesPatch) => {
       if (prefs.theme !== undefined || prefs.followSystemTheme !== undefined || prefs.localThemes !== undefined ||
+        prefs.lightModeTheme !== undefined || prefs.darkModeTheme !== undefined ||
         prefs.editorBottomBarStyle !== undefined) {
         this.updateAppMenu()
       }

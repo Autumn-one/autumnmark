@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { launchWithMarkdown, clickMenuById } from './helpers'
+import { launchWithMarkdown, selectEditorTheme } from './helpers'
 
 const markdown = [
   '# Mermaid theme contrast',
@@ -34,7 +34,7 @@ test('Mermaid connectors and arrowheads follow dark themes on startup and switch
       await page.screenshot({ path: process.env.DIAGRAM_THEME_SCREENSHOT })
     }
     for (const theme of ['dracula', 'light', 'nord', 'material-dark', 'dark', 'light']) {
-      await clickMenuById(app, theme)
+      await selectEditorTheme(page, theme)
       const expected = theme === 'light' ? 'rgb(51, 51, 51)' : 'rgb(211, 211, 211)'
       await expect.poll(() => colors(connectors, 'stroke')).toEqual([expected, expected, expected])
       await expect.poll(() => page.locator(connectors).evaluateAll((elements) =>

@@ -137,6 +137,31 @@
     "copyOnApply": "Uygulandığında temanın düzenlenebilir bir kopyası oluşturulur.",
     "changed": "Geçerli tema değişti. Yeniden deneyin."
   },
+  "themePicker": {
+    "open": "Temaları önizle ve değiştir…",
+    "title": "Tema önizlemesi",
+    "current": {
+      "light": "Şu anda açık",
+      "dark": "Şu anda koyu"
+    },
+    "when": {
+      "light": "Açık modda kullan",
+      "dark": "Koyu modda kullan"
+    },
+    "fixed": "Geçerli temayı koru",
+    "featured": "Öne çıkan temalar",
+    "more": "Diğer temalar",
+    "hover": "Önizlemek için üzerine gel · Uygulamak için tıkla",
+    "compare": "Karşılaştırmak için basılı tut",
+    "choose": "Ne zaman kullanılacağını seç",
+    "fix": "Şimdi kullan ve sabitle",
+    "stop": "Sistemi takip etmeyi bırak",
+    "fixedNotice": "“{name}” sabitlendi. Sistem görünümü takibi kapatıldı.",
+    "slot": {
+      "light": "Açık",
+      "dark": "Koyu"
+    }
+  },
   "themeHistory": {
     "empty": "Bu tema için henüz kaydedilmiş bir sürüm yok.",
     "restoreAndApply": "Geri yükle ve uygula",
