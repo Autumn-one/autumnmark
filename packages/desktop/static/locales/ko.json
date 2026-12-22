@@ -1213,6 +1213,7 @@
       "local": "로컬 테마",
       "online": "온라인 테마",
       "builtIn": "기본 제공",
+      "featured": "추천",
       "custom": "사용자 지정",
       "installed": "설치됨",
       "active": "사용 중",

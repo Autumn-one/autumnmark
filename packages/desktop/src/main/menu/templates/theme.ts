@@ -3,7 +3,7 @@ import * as actions from '../actions/theme'
 import { t } from '../../i18n'
 import type Preference from '../../preferences'
 import { localThemeList } from '@shared/localTheme'
-import { isDarkThemeId, localThemeDisplayName, pineInkTheme, violetDiaryTheme } from 'common/theme'
+import { featuredThemes, isDarkThemeId, localThemeDisplayName, themeOptionLabel } from 'common/theme'
 
 // [i18nLabelKey, themeId] for each selectable theme. The menu label is
 // `menu.theme.<labelKey>`; `themeId` is both the menu item id and the value
@@ -66,6 +66,8 @@ export default function(userPreference: Preference): MenuItemConstructorOptions 
   })
 
   const menuItems = (builtins: ReadonlyArray<readonly [string, string]>, dark: boolean) => [
+    ...featuredThemes.filter(item => item.dark === dark)
+      .map(({ id, name }) => themeRadio(themeOptionLabel(id, name, t('preferences.theme.featured')), id)),
     ...builtins.map(([key, id]) => themeRadio(t(`menu.theme.${key}`), id)),
     ...localThemeList(preferences.localThemes).filter(item => isDarkThemeId(item.base) === dark)
       .map(item => themeRadio(
@@ -123,11 +125,11 @@ export default function(userPreference: Preference): MenuItemConstructorOptions 
     { type: 'separator' },
     {
       label: t('menu.theme.lightThemes'),
-      submenu: [themeRadio(pineInkTheme.name, pineInkTheme.id), ...menuItems(LIGHT_THEMES, false)]
+      submenu: menuItems(LIGHT_THEMES, false)
     },
     {
       label: t('menu.theme.darkThemes'),
-      submenu: [themeRadio(violetDiaryTheme.name, violetDiaryTheme.id), ...menuItems(DARK_THEMES, true)]
+      submenu: menuItems(DARK_THEMES, true)
     }
   )
 

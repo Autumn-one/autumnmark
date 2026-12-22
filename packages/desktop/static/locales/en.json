@@ -1364,6 +1364,7 @@
       "local": "Local themes",
       "online": "Online themes",
       "builtIn": "Built-in",
+      "featured": "Featured",
       "custom": "Custom",
       "installed": "Installed",
       "active": "In use",

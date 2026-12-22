@@ -1,0 +1,315 @@
+:root {
+  --themeThumbnailZoom: 0.46;
+  --themeThumbnailTitlePadding: 30px;
+  --themeThumbnailTitleWrap: normal;
+  --proseAccent: var(--themeColor);
+  --codeBlockBgColor: var(--folio-quote);
+  --codeBlockColor: var(--editorColor);
+  --inputBgColor: var(--folio-tint);
+  --iconColor: var(--folio-soft);
+  --headingColor: var(--folio-ink);
+  --h1-color: var(--h1Color);
+  --h2-color: var(--h2Color);
+  --h3-color: var(--h3Color);
+  --h4-color: var(--h4Color);
+  --h5-color: var(--h5Color);
+  --h6-color: var(--h6Color);
+  --themeColor90: color-mix(in srgb, var(--themeColor) 90%, transparent);
+  --themeColor80: color-mix(in srgb, var(--themeColor) 80%, transparent);
+  --themeColor70: color-mix(in srgb, var(--themeColor) 70%, transparent);
+  --themeColor60: color-mix(in srgb, var(--themeColor) 60%, transparent);
+  --themeColor50: color-mix(in srgb, var(--themeColor) 50%, transparent);
+  --themeColor40: color-mix(in srgb, var(--themeColor) 40%, transparent);
+  --themeColor30: color-mix(in srgb, var(--themeColor) 30%, transparent);
+  --themeColor20: color-mix(in srgb, var(--themeColor) 20%, transparent);
+  --themeColor10: color-mix(in srgb, var(--themeColor) 10%, transparent);
+
+  --editorColor90: color-mix(in srgb, var(--editorColor) 90%, transparent);
+  --editorColor80: color-mix(in srgb, var(--editorColor) 80%, transparent);
+  --editorColor70: color-mix(in srgb, var(--editorColor) 70%, transparent);
+  --editorColor60: color-mix(in srgb, var(--editorColor) 60%, transparent);
+  --editorColor50: color-mix(in srgb, var(--editorColor) 50%, transparent);
+  --editorColor40: color-mix(in srgb, var(--editorColor) 40%, transparent);
+  --editorColor30: color-mix(in srgb, var(--editorColor) 30%, transparent);
+  --editorColor20: color-mix(in srgb, var(--editorColor) 20%, transparent);
+  --editorColor10: color-mix(in srgb, var(--editorColor) 10%, transparent);
+  --editorColor04: color-mix(in srgb, var(--editorColor) 4%, transparent);
+  --highlightColor: var(--folio-mark);
+  --selectionColor: var(--themeColor20);
+  --sideBarBorderColor: var(--folio-rule);
+  --sideBarColor: var(--editorColor);
+  --sideBarTitleColor: var(--folio-ink);
+  --sideBarTextColor: var(--folio-soft);
+  --sideBarIconColor: var(--folio-soft);
+  --sideBarItemHoverBgColor: var(--themeColor10);
+  --itemBgColor: var(--themeColor10);
+  --buttonPrimaryBgColor: var(--themeColor);
+  --buttonPrimaryBgColorHover: color-mix(in srgb, var(--themeColor), var(--folio-ink) 22%);
+  --buttonPrimaryFontColor: var(--editorBgColor);
+  --buttonPrimaryFontColorHover: var(--editorBgColor);
+  --buttonPrimaryBgColorActive: var(--buttonPrimaryBgColorHover);
+  --buttonPrimaryFontColorActive: var(--editorBgColor);
+  --floatBgColor: var(--folio-quote);
+  --floatFontColor: var(--editorColor);
+  --floatHoverColor: var(--themeColor10);
+  --floatBorderColor: var(--folio-rule);
+  --strongColor: var(--folio-ink);
+  --linkColor: var(--themeColor);
+  --emColor: var(--folio-second);
+  --blockquoteTextColor: var(--folio-soft);
+  --blockquoteBorderColor: var(--folio-print);
+  --hrColor: var(--folio-rule);
+  --listMarkerColor: var(--themeColor);
+  --tableBorderColor: var(--folio-rule);
+  --theme-color: var(--themeColor);
+  --editor-bg-color: var(--editorBgColor);
+  --editor-color: var(--editorColor);
+  --code-block-bg-color: var(--codeBlockBgColor);
+  --code-block-color: var(--codeBlockColor);
+  --strong-color: var(--strongColor);
+  --em-color: var(--emColor);
+  --link-color: var(--linkColor);
+  --selection-color: var(--selectionColor);
+  --list-marker-color: var(--listMarkerColor);
+  --blockquote-text-color: var(--blockquoteTextColor);
+  --blockquote-border-color: var(--blockquoteBorderColor);
+  --table-border-color: var(--tableBorderColor);
+  --hr-color: var(--hrColor);
+}
+.side-bar,
+.title-bar-editor-bg {
+  --editorColor: var(--sideBarColor);
+}
+.side-bar .side-bar-file.active,
+.side-bar
+  .side-bar-toc
+  .el-tree--highlight-current
+  .el-tree-node.is-current
+  > .el-tree-node__content {
+  background: var(--itemBgColor);
+  color: var(--themeColor);
+  box-shadow: none;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope .mu-paragraph {
+    margin-block: 0.5em 0.72em;
+    font-family: var(--proseFont, var(--mu-font-family));
+    font-size: 1em;
+    color: var(--editorColor);
+    line-height: max(1.8, var(--mu-line-height, 1.8));
+    letter-spacing: var(--folio-prose-spacing);
+    --strong-color: var(--folio-ink);
+    --link-color: var(--themeColor);
+  }
+  :scope .mu-tight-list > li > .mu-paragraph {
+    margin: 0;
+  }
+  :scope :is(.mu-atx-heading, .mu-setext-heading) {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    width: auto;
+    max-width: 100%;
+    margin-block: 1.25em 0.42em;
+    padding: 0;
+    font-family: var(--proseHeadingFont, var(--proseFont, var(--mu-font-family)));
+    font-weight: 700;
+    line-height: 1.45;
+    letter-spacing: var(--folio-heading-spacing);
+    text-align: start;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    text-shadow: none;
+    background: none;
+    overflow-wrap: anywhere;
+    --strong-color: currentColor;
+    --link-color: currentColor;
+  }
+  :scope
+    :is(h1, h2, h3, h4, h5, h6):is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)
+    > span.mu-content {
+    white-space: normal;
+    text-wrap: balance;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+  :scope :is(.mu-atx-heading, .mu-setext-heading)::before,
+  :scope :is(.mu-atx-heading, .mu-setext-heading)::after,
+  :scope :is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before,
+  :scope :is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
+    box-sizing: border-box;
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    user-select: none;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    color: var(--h1Color);
+    font-size: clamp(1.8em, 7.25cqi, 2.65em);
+    margin-block: 0.6em 0.5em;
+    line-height: 1.34;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    color: var(--h2Color);
+    font-size: 1.62em;
+    margin-block: 1.12em 0.46em;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+    color: var(--h3Color);
+    font-size: 1.34em;
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading) {
+    color: var(--h4Color);
+    font-size: 1.16em;
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading) {
+    color: var(--h5Color);
+    font-size: 1.06em;
+    font-weight: 650;
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading) {
+    color: var(--h6Color);
+    font-size: 0.96em;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+  }
+  :scope .mu-atx-heading:not(.mu-active) .mu-header-tight-space {
+    margin-left: -0.22em;
+    letter-spacing: 0;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) {
+    margin-block: 1.12em 1.32em;
+    border: 0;
+    border-radius: 0;
+    background: var(--folio-quote);
+  }
+  :scope
+    .mu-block-quote:not(.mu-github-alert):not(
+      :has(pre, figure, table, .mu-inline-image, .mu-embedded-image, video)
+    ) {
+    padding: 0.9em 1.36em 0.9em 1.7em;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert)::before {
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--folio-print);
+    border-radius: 0;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph {
+    color: var(--folio-soft);
+    margin-block: 0.45em;
+    font-family: var(--proseHeadingFont, var(--proseFont, var(--mu-font-family)));
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:first-child {
+    margin-top: 0;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:last-child {
+    margin-bottom: 0;
+  }
+  :scope :is(.mu-bullet-list, .mu-order-list) > li::marker {
+    color: var(--themeColor);
+  }
+  :scope :is(a.mu-inline-rule, .mu-link) {
+    color: var(--link-color);
+    text-decoration: underline;
+    text-underline-offset: 0.24em;
+    text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
+  }
+  :scope mark {
+    background: var(--folio-mark);
+    color: var(--folio-mark-ink);
+    border-radius: 0.15em;
+    padding: 0.02em 0.16em;
+    box-decoration-break: clone;
+  }
+  :scope code.mu-inline-rule {
+    background: var(--codeBgColor);
+    color: var(--folio-inline);
+    padding: 0.1em 0.32em;
+    font-size: 0.92em;
+    border-radius: 0.26em;
+    box-decoration-break: clone;
+  }
+  :scope :is(.mu-atx-heading, .mu-setext-heading) code.mu-inline-rule {
+    padding: 0;
+    color: inherit;
+    background: transparent;
+  }
+  :scope .mu-thematic-break:not(.mu-active)::before {
+    height: 1px;
+    border: none !important;
+    background: var(--folio-rule) !important;
+  }
+  :scope .mu-content:not(.mu-hide)::selection,
+  :scope .mu-content :not(.mu-hide)::selection {
+    background: var(--themeColor30);
+    color: inherit;
+  }
+}
+.mu-container .mu-task-list-item > .mu-task-list-checkbox::before {
+  border: 1px solid var(--themeColor);
+  background: var(--folio-tint);
+}
+.mu-container .mu-task-list-item > .mu-task-list-checkbox.mu-checkbox-checked::before {
+  background: var(--themeColor);
+}
+.mu-container .mu-task-list-item > .mu-checkbox-checked ~ .mu-paragraph {
+  color: var(--folio-soft);
+}
+.mu-container .mu-table-inner {
+  color: var(--editorColor);
+  background: var(--editorBgColor);
+  font-variant-numeric: tabular-nums;
+}
+.mu-container .mu-table-inner tr:first-of-type:not(:where(thead ~ tbody > tr)) > :is(th, td) {
+  background: var(--folio-tint);
+  color: var(--folio-ink);
+}
+.mu-container .mu-code-block {
+  border: 1px solid var(--folio-rule);
+  border-radius: var(--folio-code-radius);
+}
+.mu-container .mu-code-panel {
+  --editor-color: var(--codeBlockColor);
+  --editor-color-50: var(--folio-soft);
+  --mu-code-line-highlight: var(--themeColor10);
+  --code-block-bg-color: var(--codeBlockBgColor);
+  --code-block-color: var(--codeBlockColor);
+}
+.mu-container pre.mu-code-panel > code.mu-code {
+  color: var(--codeBlockColor);
+  text-shadow: none;
+}
+.mu-container pre.mu-code-panel .token {
+  text-shadow: none;
+}
+.mu-container
+  pre.mu-code-panel
+  .token:is(.keyword, .atrule, .tag, .function, .class-name, .selector) {
+  color: var(--themeColor);
+}
+.mu-container pre.mu-code-panel .token:is(.operator, .boolean, .number, .property, .variable) {
+  color: var(--folio-second);
+  background: transparent;
+}
+.mu-container pre.mu-code-panel .token:is(.comment, .prolog, .punctuation) {
+  color: var(--folio-soft);
+}
+.mu-container pre.mu-code-panel .token:is(.string, .char, .attr-value, .builtin) {
+  color: var(--folio-literal);
+}
+.source-code .CodeMirror[class] {
+  color: var(--editorColor);
+  background: var(--editorBgColor);
+}
+.source-code .CodeMirror[class] :is(.cm-header, .cm-link, .cm-url, .cm-keyword) {
+  color: var(--themeColor);
+}
+.source-code .CodeMirror[class] :is(.cm-comment, .cm-quote, .CodeMirror-linenumber) {
+  color: var(--folio-soft);
+}
+.source-code .CodeMirror[class] :is(.cm-string, .cm-string-2, .cm-variable-2) {
+  color: var(--folio-literal);
+}

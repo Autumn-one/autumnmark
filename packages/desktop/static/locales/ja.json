@@ -1213,6 +1213,7 @@
       "local": "ローカルテーマ",
       "online": "オンラインテーマ",
       "builtIn": "組み込み",
+      "featured": "おすすめ",
       "custom": "カスタム",
       "installed": "インストール済み",
       "active": "使用中",

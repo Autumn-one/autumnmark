@@ -149,7 +149,10 @@
           :image="choice.image"
         />
         <div class="theme-card-title">
-          <h5>{{ choice.name }}</h5>
+          <div class="theme-card-name">
+            <h5>{{ choice.name }}</h5>
+            <featured-badge v-if="isFeaturedTheme(choice.id)" />
+          </div>
           <span>{{ choice.meta }} · {{ t(`preferences.theme.filter.${toneOf(choice.base)}`) }}</span>
         </div>
         <div class="theme-actions theme-card-actions">
@@ -310,10 +313,11 @@ import { themeCatalogBase, type ThemeCatalogSnapshot } from '@shared/themeCatalo
 import type { UserPreferencesPatch } from '@shared/types/preferences'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { isDarkThemeId, localThemeDisplayName, themeBaseId } from 'common/theme'
+import { isDarkThemeId, isFeaturedTheme, localThemeDisplayName, themeBaseId } from 'common/theme'
 import { usePreferencesStore } from '@/store/preferences'
 import { preferenceLabel } from '../registry'
 import ThemeChoice from './choice.vue'
+import FeaturedBadge from './featuredBadge.vue'
 import ThemePreview from './preview.vue'
 import PreviewDialog from './previewDialog.vue'
 import { themes, themeLabel, type ThemeChoiceItem } from './config'
@@ -391,7 +395,8 @@ const visibleThemes = computed(() => {
   const choices = source.value === 'local' ? localChoices.value : onlineChoices.value
   return choices
     .filter(item => (filter.value === 'all' || toneOf(item.base) === filter.value) &&
-      [item.name, item.remote?.author].some(value => value?.toLocaleLowerCase().includes(normalized)))
+      [item.name, item.remote?.author, isFeaturedTheme(item.id) ? t('preferences.theme.featured') : undefined]
+        .some(value => value?.toLocaleLowerCase().includes(normalized)))
     .sort((a, b) => Number(isDarkThemeId(a.base)) - Number(isDarkThemeId(b.base)))
 })
 const catalogStatus = computed(() => {
@@ -638,14 +643,24 @@ function setCustomCss(event: Event): void {
 .theme-sources button[aria-pressed='true'] { border-bottom-color: var(--themeColor); font-weight: 600; }
 .theme-catalog-tools { margin: 10px 0; }
 .theme-search { flex: 0 1 240px; flex-wrap: nowrap; }
-.theme-search .el-input { flex: 1; min-width: 0; }
+.theme-search .el-input {
+  flex: 1;
+  min-width: 0;
+  --el-input-bg-color: var(--inputBgColor);
+  --el-input-border-color: var(--editorColor10);
+  --el-input-hover-border-color: var(--editorColor30);
+  --el-input-icon-color: var(--editorColor60);
+  --el-input-placeholder-color: var(--editorColor60);
+}
+.theme-search :deep(input.el-input__inner) { background: transparent; border: none; color: var(--editorColor); }
 .theme-search .theme-button { flex: none; }
 .theme-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(172px, 100%), 1fr)); gap: 10px; }
 .theme-card { min-width: 0; display: flex; flex-direction: column; padding: 5px; border: 1px solid var(--editorColor10); border-radius: 7px; }
 .theme-card.is-active { border-color: var(--themeColor); }
 .theme-card-title { min-width: 0; overflow-wrap: anywhere; padding: 6px 4px; }
+.theme-card-name { display: flex; flex-wrap: wrap; gap: 3px 7px; align-items: center; }
 .theme-card-title h5 { margin: 0; font-weight: 600; font-size: 14px; }
-.theme-card-title span,
+.theme-card-title > span,
 .theme-info { color: var(--editorColor80); font-size: 12px; }
 .theme-card-actions { margin-top: auto; padding: 1px 4px 3px; }
 .theme-info { margin: 12px 0 0; }

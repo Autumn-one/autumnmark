@@ -1,5 +1,24 @@
 import { describe, it, expect } from 'vitest'
-import { getThemeBackgroundColor, railscastsThemes, oneDarkThemes } from 'common/theme'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { featuredThemes, getThemeBackgroundColor, isDarkThemeId, isFeaturedTheme, railscastsThemes, oneDarkThemes } from 'common/theme'
+import { themeBases } from '@shared/localTheme'
+import { themeWindowBackground } from '@shared/themeCss'
+
+describe('featured themes', () => {
+  it.each(featuredThemes)('matches the editor palette at startup for $name and its local copies', ({ id, dark }) => {
+    expect(themeBases.filter(base => base === id)).toHaveLength(1)
+    const local = `local:${id}:12345678-1234-4567-8234-123456789012`
+    const file = resolve(__dirname, '../../../src/renderer/src/assets/themes', `${id}.theme.css`)
+    const background = themeWindowBackground(readFileSync(file, 'utf8'))
+    for (const theme of [id, local]) {
+      expect(isDarkThemeId(theme)).toBe(dark)
+      expect(getThemeBackgroundColor(theme)).toBe(background)
+    }
+    expect(isFeaturedTheme(id)).toBe(true)
+    expect(isFeaturedTheme(local)).toBe(false)
+  })
+})
 
 // #3957: a dark theme used to flash white on launch because the main process
 // only mapped a handful of themes to a background colour and every other theme

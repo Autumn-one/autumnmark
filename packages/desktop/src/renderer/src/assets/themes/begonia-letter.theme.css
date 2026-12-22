@@ -1,0 +1,370 @@
+:root {
+  color-scheme: light;
+  --editorBgColor: #fffbf5;
+  --editorColor: #473935;
+  --themeColor: #a2353e;
+  --folio-ink: #68252f;
+  --folio-soft: #835651;
+  --folio-rule: #e8cdc1;
+  --folio-print: #c2534d;
+  --folio-second: #8c5830;
+  --folio-tint: #f9eee6;
+  --folio-quote: #fdf3eb;
+  --folio-inline: #853640;
+  --folio-literal: #486352;
+  --folio-mark: #f9d9c7;
+  --folio-mark-ink: #784029;
+  --codeBgColor: #f6e8d6;
+  --h1Color: #60222a;
+  --h2Color: #8d2c37;
+  --h3Color: #6f3134;
+  --h4Color: #8f3d37;
+  --h5Color: #64483e;
+  --h6Color: #855739;
+  --sideBarBgColor: #f6eae1;
+  --folio-prose-spacing: 0.032em;
+  --folio-heading-spacing: 0.065em;
+  --folio-code-radius: 3px;
+}
+
+.use-theme-font .mu-container {
+  --proseFont:
+    'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', SimSun, Georgia, serif;
+  --proseHeadingFont:
+    'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', SimSun, Georgia, serif;
+}
+
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --sprig: 1;
+    text-align: center;
+    letter-spacing: 0.13em;
+    text-indent: 0.13em;
+    padding: 32px min(26cqi, 188px) 38px;
+    font-weight: 800;
+    background:
+      radial-gradient(circle at 50% calc(100% - 8px), #a3343c 0 2.6px, transparent 3px),
+      radial-gradient(
+        ellipse 3px 2px at calc(50% - 11px) calc(100% - 8px),
+        #ba844f 90%,
+        transparent
+      ),
+      radial-gradient(
+        ellipse 3px 2px at calc(50% + 11px) calc(100% - 8px),
+        #ba844f 90%,
+        transparent
+      ),
+      linear-gradient(
+          to right,
+          transparent,
+          #b8834c 40%,
+          #ba844f calc(50% - 20px),
+          transparent calc(50% - 20px) calc(50% + 20px),
+          #ba844f calc(50% + 20px),
+          #b8834c 60%,
+          transparent
+        )
+        center bottom 8px / 97% 1px no-repeat,
+      radial-gradient(ellipse at 50% 42%, #fff1e4a0, transparent 65%);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before,
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::after,
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before,
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
+    content: '';
+    left: 0;
+    top: calc(50% - 64px);
+    width: 194px;
+    height: 112px;
+    transform-origin: left center;
+    transform: scale(var(--sprig));
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before,
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::after {
+    z-index: -2;
+    background: linear-gradient(125deg, #71543b, #525f42 22%, #94693d 45%, #92a280 78%);
+    clip-path: path(
+      'M0 71 Q37 66 76 52 C109 44 97 35 153 22 Q118 29 104 41 Q87 54 47 61 L0 77 Z M13 70 Q28 49 15 10 Q31 53 16 70Z M25 68 Q48 57 52 30 Q51 53 32 67Z M45 62 Q66 67 77 88Q65 71 45 64 Z M75 55 Q91 40 69 9 Q88 41 72 55Z M104 39 Q123 53 145 52 Q126 55 104 41Z M30 67 Q42 84 33 100 Q43 86 32 66Z M18 72 Q32 41 39 32 Q31 41 19 73ZM9 75 Q0.6 72.1 6.6 45.1 Q15.3 58.5 9 75ZM13 73 Q21.9 69.9 28.3 92.7 Q14.6 88.5 13 73ZM35 62 Q34.5 70.7 11.1 69.2 Q20.1 58.5 35 62ZM46 44 Q37.2 40.4 46.9 16 Q54.7 29.4 46 44ZM53 45 Q51.1 36.5 74 31.5 Q68.3 44.2 53 45ZM43 63 Q51.7 65.2 48.6 93.5 Q38.5 80.5 43 63ZM68 57 Q75.8 56.7 75.6 76.6 Q65.6 69.9 68 57ZM73 54 Q64.6 51.6 70.7 28.1 Q79.3 39.6 73 54ZM81 53 Q87.1 51.3 93.3 68.8 Q83.1 64.8 81 53ZM100 44 Q93.1 42.8 97.8 27.1 Q105 34.3 100 44ZM106 40 Q112.3 33.8 131.8 50.9 Q116.7 52.8 106 40ZM119 33 Q115.6 28.5 128 17.4 Q127.9 27.1 119 33ZM129 31 Q132.1 25.2 153 31.7 Q141.5 36.9 129 31ZM139 25 Q136.7 20.8 148.1 14.4 Q147 22.1 139 25ZM117 47 Q123.1 46 124.3 61.3 Q115.9 57.1 117 47ZM22 35 Q13.9 38 6.7 16.5 Q19.8 20.4 22 35ZM29 42 Q24.2 37.4 36.3 19.1 Q38.1 31.6 29 42ZM64 55 Q59 60.2 41.6 46.5 Q54.3 44.7 64 55ZM11 66 Q4.7 65.7 5.7 48.8 Q13.5 55.3 11 66Z'
+    );
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before,
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
+    background:
+      radial-gradient(circle at 32.3px 67px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 30.7px 70.4px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 27px 71.2px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 24.1px 68.9px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 24.1px 65.1px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 27px 62.8px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 30.7px 63.6px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(
+        circle at 28px 67px,
+        #fbc372 0 1.8px,
+        #9e3734 2.5px,
+        #c23a40 7.6px,
+        #e86661 18px,
+        transparent 19px
+      ),
+      radial-gradient(circle at 52.4px 42px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 51.1px 44.6px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 48.2px 45.3px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 46px 43.5px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 46px 40.5px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 48.3px 38.7px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 51.1px 39.4px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(
+        circle at 49px 42px,
+        #fbc372 0 1.4px,
+        #9e3734 2px,
+        #e7655b 5.9px,
+        #faa188 14px,
+        transparent 15px
+      ),
+      radial-gradient(
+        circle at 59px 77px,
+        #fbc372 0 1px,
+        #9e3734 1.4px,
+        #b03839 4.2px,
+        #d95852 10px,
+        transparent 11px
+      ),
+      radial-gradient(circle at 94.6px 52px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 92.8px 55.6px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 89px 56.4px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 85.9px 54px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 85.9px 50px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 89px 47.6px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(circle at 92.9px 48.4px, #ffe0a2 0.92px, transparent 1.28px),
+      radial-gradient(
+        circle at 90px 52px,
+        #fbc372 0 1.9px,
+        #9e3734 2.7px,
+        #de584e 8px,
+        #ed8673 19px,
+        transparent 20px
+      ),
+      radial-gradient(
+        circle at 115px 32px,
+        #fbc372 0 1.1px,
+        #9e3734 1.5px,
+        #c23a40 4.6px,
+        #e86661 11px,
+        transparent 12px
+      ),
+      radial-gradient(
+        circle at 134px 51px,
+        #fbc372 0 0.9px,
+        #9e3734 1.3px,
+        #e7655b 3.8px,
+        #faa188 9px,
+        transparent 10px
+      ),
+      radial-gradient(
+        circle at 147px 25px,
+        #fbc372 0 0.6px,
+        #9e3734 0.8px,
+        #b03839 2.5px,
+        #d95852 6px,
+        transparent 7px
+      ),
+      radial-gradient(
+        circle at 75px 19px,
+        #fbc372 0 0.6px,
+        #9e3734 0.8px,
+        #de584e 2.5px,
+        #ed8673 6px,
+        transparent 7px
+      ),
+      radial-gradient(
+        circle at 22px 27px,
+        #fbc372 0 0.7px,
+        #9e3734 1px,
+        #c23a40 2.9px,
+        #e86661 7px,
+        transparent 8px
+      ),
+      radial-gradient(
+        circle at 10px 85px,
+        #fbc372 0 0.8px,
+        #9e3734 1.1px,
+        #e7655b 3.4px,
+        #faa188 8px,
+        transparent 9px
+      ),
+      linear-gradient(128deg, #ae3037, #e2756e, #f7b499);
+    clip-path: path(
+      'M28.9 67.2C41.9 55.3 50 63.6 44.6 70.4C46.1 79.3 34.9 80.9 28.9 67.2ZM28.1 67.9C43.5 76.6 38.1 86.9 29.9 83.8C21.8 88 16.9 77.9 28.1 67.9ZM27.2 67.4C23.6 84.7 12.2 82.7 12.6 74C6.1 67.6 14.2 59.8 27.2 67.4ZM27.4 66.3C9.8 68.3 8.2 56.8 16.6 54.5C20.6 46.4 30.6 51.7 27.4 66.3ZM28.4 66.2C21.2 50.1 31.5 45 36.3 52.3C45.3 53.6 43.4 64.7 28.4 66.2ZM49.6 42.4C62.5 37.8 65.8 46.2 59.9 49.4C58.2 56.3 49.7 54.1 49.6 42.4ZM48.8 42.7C57.2 53.6 50.2 59.3 45.3 54.6C38.2 55.2 37.7 46.4 48.8 42.7ZM48.3 42C40.5 53.3 32.9 48.5 35.8 42.4C33.1 35.8 41.3 32.7 48.3 42ZM48.8 41.3C35.6 37.4 37.9 28.7 44.6 29.6C50 25 55.5 31.8 48.8 41.3ZM49.6 41.6C49.2 27.8 58.2 27.3 59.4 34C65.5 37.7 60.7 45 49.6 41.6ZM59.3 77.4C69.1 78 68.9 84.4 64.1 84.9C61.1 89 56.1 85.1 59.3 77.4ZM58.7 77.4C61.1 86.9 55 88.7 53 84.3C48.2 82.7 50.4 76.8 58.7 77.4ZM58.5 76.8C50.3 82.1 46.6 76.8 50.2 73.6C50.3 68.5 56.5 68.7 58.5 76.8ZM59 76.5C51.5 70.3 55.4 65.2 59.5 67.6C64.4 66.1 66.1 72.1 59 76.5ZM59.5 76.9C63.1 67.7 69.1 69.9 68.1 74.6C71 78.7 65.9 82.3 59.5 76.9ZM90.8 52.5C107.7 44.5 113.2 55.4 105.7 60.6C104.4 70.1 92.6 68.2 90.8 52.5ZM89.8 52.9C102.6 66.5 93.9 75.2 86.7 69.6C77.2 71.3 75.4 59.5 89.8 52.9ZM89.1 52.1C80.1 68.5 69.2 62.9 72.3 54.3C67.7 45.8 78.4 40.4 89.1 52.1ZM89.6 51.1C71.3 47.6 73.2 35.6 82.4 35.9C89 28.9 97.4 37.4 89.6 51.1ZM90.7 51.3C88.4 32.8 100.4 30.9 103 39.7C111.6 43.9 106.2 54.5 90.7 51.3ZM115.3 32.5C126.1 33.1 125.9 40.2 120.6 40.7C117.3 45.2 111.8 41 115.3 32.5ZM114.7 32.4C117.4 42.9 110.6 44.9 108.5 40C103.2 38.2 105.5 31.8 114.7 32.4ZM114.5 31.8C105.4 37.6 101.4 31.8 105.4 28.2C105.4 22.7 112.3 22.9 114.5 31.8ZM115 31.5C106.7 24.6 111 19 115.6 21.7C120.9 20 122.8 26.6 115 31.5ZM115.5 31.9C119.5 21.8 126.1 24.2 125 29.4C128.2 33.9 122.5 37.8 115.5 31.9ZM134.4 51.1C141.3 45.5 145.1 49.8 142.2 53.1C142.7 57.6 137.1 58.1 134.4 51.1ZM134 51.4C141.5 56.2 138.5 61.2 134.5 59.4C130.4 61.3 128.2 56.2 134 51.4ZM133.6 51.2C131.4 59.7 125.7 58.4 126.1 54.1C123.1 50.8 127.3 47.1 133.6 51.2ZM133.7 50.7C124.9 51.2 124.4 45.4 128.6 44.5C130.8 40.5 135.7 43.4 133.7 50.7ZM134.2 50.6C131 42.4 136.3 40.1 138.5 43.9C143 44.8 141.7 50.3 134.2 50.6ZM147.3 24.9C148 19 151.9 19.4 151.9 22.3C154.3 24.3 151.8 27.1 147.3 24.9ZM147.2 25.2C153 24.1 153.8 27.9 151.1 28.9C149.9 31.7 146.5 30.2 147.2 25.2ZM146.9 25.3C149.7 30.5 146.3 32.4 144.6 30.1C141.6 29.9 141.9 26.1 146.9 25.3ZM146.7 25C142.6 29.2 139.8 26.7 141.4 24.3C140.7 21.3 144.4 20.5 146.7 25ZM146.9 24.7C141.6 22.2 143.2 18.6 146 19.5C148.5 17.9 150.4 21.1 146.9 24.7ZM75.2 19.2C81 17.8 82 21.5 79.3 22.6C78.3 25.5 74.8 24.2 75.2 19.2ZM74.9 19.3C78 24.3 74.8 26.4 72.9 24.2C69.8 24.2 70 20.4 74.9 19.3ZM74.7 19C70.9 23.5 67.9 21.1 69.4 18.6C68.5 15.7 72.1 14.7 74.7 19ZM74.9 18.7C69.5 16.5 70.8 12.9 73.6 13.5C76.1 11.8 78.2 14.9 74.9 18.7ZM75.3 18.8C75.7 13 79.5 13.1 79.8 16C82.2 17.9 79.9 20.8 75.3 18.8ZM22.3 26.9C23.9 20.2 28.3 21.1 28.1 24.4C30.5 27 27.3 30 22.3 26.9ZM22.2 27.3C29.1 26.7 29.6 31.2 26.3 32C24.6 35.1 20.8 32.9 22.2 27.3ZM21.8 27.3C24.5 33.6 20.4 35.5 18.6 32.6C15.1 32 16 27.7 21.8 27.3ZM21.7 26.9C16.4 31.4 13.4 28.1 15.6 25.5C15.1 22 19.5 21.5 21.7 26.9ZM22 26.7C16.1 23.1 18.3 19.2 21.4 20.4C24.6 18.9 26.4 22.9 22 26.7ZM10.4 85.1C16.2 79.8 19.8 83.5 17.4 86.5C18 90.5 13.1 91.2 10.4 85.1ZM10 85.4C16.9 89.3 14.5 93.8 10.9 92.5C7.3 94.3 5.1 89.8 10 85.4ZM9.6 85.2C8 92.9 3 92 3.2 88.1C0.3 85.3 3.9 81.8 9.6 85.2ZM9.7 84.7C1.9 85.6 1.2 80.5 4.9 79.5C6.7 75.8 11.2 78.2 9.7 84.7ZM10.2 84.7C7 77.5 11.6 75.2 13.7 78.5C17.7 79.1 16.8 84 10.2 84.7ZM175.4 50.6C175.8 41.5 182 38.6 182.5 42.6C186.5 43.3 182.9 49.6 175.4 50.6ZM152.6 77.1C148.9 82.8 143.7 82.3 144.9 79.5C142.6 77.5 147.3 74.9 152.6 77.1ZM127.3 88C131.6 84.6 135.2 86.5 133.6 88.3C134.7 90.5 130.6 91.3 127.3 88ZM76.6 90.8C80.7 82.8 87.6 82.7 86.4 86.6C89.7 88.9 83.8 93.1 76.6 90.8ZM157.9 17.3C159.7 21.4 157.6 24.1 156.4 22.4C154.5 23 154.7 19.4 157.9 17.3ZM101.8 10.3C101.7 15.3 98.5 17.5 98.1 15.3C96 15.3 97.8 11.5 101.8 10.3ZM33.9 96.4C38.3 101.6 35.5 105.6 33 103.5C29.9 104.5 29.1 99.6 33.9 96.4ZM95.7 71.9C90.9 74.4 87.6 72 89.6 70.4C88.9 68 93.1 68.1 95.7 71.9ZM186.2 38.9C187.6 35 190.5 35.1 190.2 37C191.8 38.1 189.5 40.1 186.2 38.9Z'
+    );
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::after,
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
+    left: 100%;
+    transform: scaleX(-1) translateY(-2px) scale(var(--sprig)) scaleY(-1);
+  }
+  @container (max-width: 740px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      --sprig: 0.84;
+    }
+  }
+  @container (max-width: 616px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      --sprig: 0.68;
+    }
+  }
+  @container (max-width: 496px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      --sprig: 0.5;
+      padding-block: 25px 34px;
+    }
+  }
+  @container (max-width: 376px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      --sprig: 0.37;
+      padding-inline: 20cqi;
+    }
+  }
+  @container (max-width: 310px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      --sprig: 0.27;
+      padding-inline: 19cqi;
+      letter-spacing: 0.05em;
+    }
+  }
+  @container (max-width: 255px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding: 10px 0 23px;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before,
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading)::after,
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before,
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
+      display: none;
+    }
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    padding: 0 0 0.35em 1.65em;
+    letter-spacing: 0.09em;
+    background:
+      linear-gradient(90deg, #ad3c3b 0 3.1em, #d9ac82 3.1em, #e7ccb5 72%, transparent) left bottom /
+        100% 1px no-repeat,
+      linear-gradient(#ad3c3b, #ad3c3b) left bottom 3px / 3.1em 1px no-repeat;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    left: 0;
+    top: 0.15em;
+    width: 1.17em;
+    height: 1.17em;
+    border-radius: 23% 16% 20% 15%;
+    transform: rotate(-5deg);
+    background:
+      radial-gradient(circle at 50% 50%, #aa3438 0 8%, transparent 9%),
+      radial-gradient(ellipse 13% 19% at 50% 32%, #fff2dd 94%, transparent),
+      radial-gradient(ellipse 18% 14% at 69% 43%, #fff2dd 94%, transparent),
+      radial-gradient(ellipse 15% 17% at 62% 66%, #fff2dd 94%, transparent),
+      radial-gradient(ellipse 15% 17% at 38% 66%, #fff2dd 94%, transparent),
+      radial-gradient(ellipse 18% 14% at 31% 43%, #fff2dd 94%, transparent), #ad383b;
+    border: 1px solid #af3439;
+    box-shadow: inset 0 0 0 1px #fff0d2;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+    width: fit-content;
+    padding-inline: 0.05em 0.23em;
+    font-weight: 800;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    inset: 58% -0.12em 0.04em -0.14em;
+    background: linear-gradient(80deg, #eb8f7380, #ffceb1aa 70%, #ea957442);
+    clip-path: polygon(
+      2% 11%,
+      23% 3%,
+      72% 12%,
+      100% 3%,
+      97% 58%,
+      100% 72%,
+      86% 75%,
+      96% 88%,
+      63% 82%,
+      1% 100%,
+      4% 83%,
+      0 78%
+    );
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading) {
+    width: fit-content;
+    padding-inline: 0.77em;
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading)::before,
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    width: 0.45em;
+    height: 0.56em;
+    border: 2px solid #bc7750;
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading)::before {
+    inset: 0.08em auto auto 0;
+    border-right: 0;
+    border-bottom: 0;
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading)::after {
+    inset: auto 0 0.09em auto;
+    border-left: 0;
+    border-top: 0;
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 1.55em;
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading)::before,
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    border-radius: 100% 0 100% 0;
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading)::before {
+    top: 0.31em;
+    left: 0.65em;
+    width: 0.48em;
+    height: 0.85em;
+    background: #677d5e;
+    transform: rotate(18deg);
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading)::after {
+    top: 0.51em;
+    left: 0.14em;
+    width: 0.4em;
+    height: 0.63em;
+    background: #a99153;
+    transform: rotate(-63deg);
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 2.2em;
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    left: 0;
+    top: 0.71em;
+    width: 1.25em;
+    border-top: 1px solid #af7950;
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    left: 1.38em;
+    top: 0.56em;
+    width: 0.34em;
+    height: 0.34em;
+    background: #b55e42;
+    transform: rotate(45deg);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) {
+    background: linear-gradient(97deg, #faede4, #fff6ed);
+    border-left: 2px solid #b14445;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert)::before {
+    inset: 0 auto 0 4px;
+    width: 1px;
+    background: #d9a379;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph {
+    color: #804043;
+  }
+}

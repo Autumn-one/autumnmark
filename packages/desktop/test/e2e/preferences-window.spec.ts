@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { themeCatalogBase } from '../../src/shared/themeCatalog'
+import { themeBases } from '../../src/shared/localTheme'
 import { clickMenuById, expectNoRendererErrors, getMarkdownContent, launchElectron, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
 const openSettings = async(app: ElectronApplication, editor: Page): Promise<Page> => {
@@ -785,7 +786,7 @@ test('the Theme settings page keeps fixed and system choices separate and preser
     await expect(settings.locator('#setting-theme')).toHaveCount(0)
     await page.evaluate(() => window.electron.ipcRenderer.send('mt::open-setting-window', 'theme'))
     await expect(categories.getByRole('button', { name: 'Theme', exact: true })).toHaveAttribute('aria-current', 'page')
-    await expect(settings.locator('.theme-card')).toHaveCount(34)
+    await expect(settings.locator('.theme-card')).toHaveCount(themeBases.length)
     await settings.getByRole('textbox', { name: 'Search themes', exact: true }).fill('Dracula')
     await expect(settings.locator('.theme-card')).toHaveCount(1)
     await settings.getByRole('button', { name: 'Apply · Dracula', exact: true }).click()
@@ -888,6 +889,7 @@ test('theme preview compares and switches samples before applying a local theme'
     await dialog.getByRole('button', { name: 'Compare with current theme' }).click()
     const current = dialog.frameLocator('iframe[title="GitBook Teal"]')
     await expect(current.locator('h1')).toContainText('Ridge notes')
+    await nord.locator('h1').scrollIntoViewIfNeeded()
     await dialog.getByRole('button', { name: 'Markdown source', exact: true }).click()
     for (const frame of [current, nord]) {
       await expect(frame.locator('.CodeMirror-line').first()).toContainText('# Ridge notes')

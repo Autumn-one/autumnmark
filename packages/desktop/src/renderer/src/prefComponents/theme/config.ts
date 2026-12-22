@@ -1,5 +1,5 @@
 import { themeBases, type LocalTheme } from '@shared/localTheme'
-import { builtinThemeName, isDarkThemeId, pineInkTheme, violetDiaryTheme } from 'common/theme'
+import { builtinThemeName, featuredThemes, isDarkThemeId, isFeaturedTheme } from 'common/theme'
 import type { ThemeCatalogSnapshot } from '@shared/themeCatalog'
 
 export interface ThemeChoiceItem {
@@ -13,9 +13,7 @@ export interface ThemeChoiceItem {
   remote?: ThemeCatalogSnapshot['themes'][number]
 }
 
-const featuredThemes: readonly string[] = [pineInkTheme.id, violetDiaryTheme.id]
-
-export const themes = [...featuredThemes, ...themeBases.filter(id => !featuredThemes.includes(id))]
+export const themes = [...featuredThemes.map(theme => theme.id), ...themeBases.filter(id => !isFeaturedTheme(id))]
   .sort((a, b) => Number(isDarkThemeId(a)) - Number(isDarkThemeId(b)))
   .map(name => ({ name }))
 
