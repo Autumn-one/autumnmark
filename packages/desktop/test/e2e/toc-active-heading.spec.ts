@@ -177,3 +177,31 @@ test.describe('TOC active heading highlight', () => {
       .toBe('Introduction')
   })
 })
+
+for (const count of [100, 300]) {
+  test(`outline scroll survives mode switches with ${count} headings`, async() => {
+    const markdown = Array.from({ length: count }, (_, i) => `# Section ${i}\n\nBody ${i}.\n`).join('\n')
+    const { app, page } = await launchWithMarkdown(markdown)
+    try {
+      await showOutline(app, page)
+      await waitForEditor(page)
+      await clickHeadingInEditor(page, 'Section 0')
+      await expect.poll(() => getHighlightedTocLabel(page)).toBe('Section 0')
+      const tree = page.locator('.side-bar-toc .el-tree')
+      const offset = (index: number) => tree.getByText(`Section ${index}`, { exact: true }).evaluate(label =>
+        label.getBoundingClientRect().top - label.closest('.el-tree')!.getBoundingClientRect().top)
+      for (const [index, toggle] of [[35, enterSourceMode], [60, exitSourceMode]] as const) {
+        await tree.evaluate((element, row) => { element.scrollTop = row * 34 - 17 }, index)
+        await expect(tree.getByText(`Section ${index}`, { exact: true })).toBeInViewport()
+        const before = await offset(index)
+        await toggle(page, app)
+        if (toggle === exitSourceMode) await waitForEditor(page)
+        await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+        await expect(tree.getByText(`Section ${index}`, { exact: true })).toBeInViewport()
+        expect(Math.abs(await offset(index) - before)).toBeLessThanOrEqual(1)
+      }
+    } finally {
+      await app.close()
+    }
+  })
+}
