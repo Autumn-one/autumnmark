@@ -110,7 +110,7 @@ test.describe('TOC sidebar click scrolls the live editor', () => {
   let page: Page
 
   test.beforeAll(async() => {
-    const launched = await launchWithMarkdown(buildLongDoc(), { windowLayout: { showTabBar: true },
+    const launched = await launchWithMarkdown('# First tab', { windowLayout: { showTabBar: true },
       preferences: {}
     })
     app = launched.app
@@ -119,19 +119,14 @@ test.describe('TOC sidebar click scrolls the live editor', () => {
     await waitForEditor(page)
     // Keep two files open so the editor viewport starts below the visible tab
     // bar. The TOC target must align to that viewport, not to the window.
-    await sendIpcToRenderer(app, 'mt::new-untitled-tab', false, '')
+    await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, buildLongDoc())
     await page.waitForFunction(
       () => document.querySelectorAll('.tabs-container > li').length >= 2,
       null,
       { timeout: 5000 }
     )
     await expect(page.locator('.editor-tabs')).toBeVisible()
-    await page.locator('.tabs-container > li', { hasText: 'note.md' }).click()
-    await page.waitForFunction(
-      (count) => document.querySelectorAll('.mu-container > h1').length >= count,
-      HEADING_COUNT,
-      { timeout: 10000 }
-    )
+    await expect(page.locator('.mu-container > h1')).toHaveCount(HEADING_COUNT, { timeout: 10000 })
     await showSidebar(app, page)
     await page.waitForSelector('.side-bar-toc .el-tree', { state: 'visible', timeout: 10000 })
     // The TOC is seeded from `editor.getTOC()` on mount / json-change. Wait
