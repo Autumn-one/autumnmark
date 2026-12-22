@@ -119,14 +119,14 @@ test.describe('TOC sidebar click scrolls the live editor', () => {
     await waitForEditor(page)
     // Keep two files open so the editor viewport starts below the visible tab
     // bar. The TOC target must align to that viewport, not to the window.
-    await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, '')
+    await sendIpcToRenderer(app, 'mt::new-untitled-tab', false, '')
     await page.waitForFunction(
       () => document.querySelectorAll('.tabs-container > li').length >= 2,
       null,
       { timeout: 5000 }
     )
     await expect(page.locator('.editor-tabs')).toBeVisible()
-    await sendIpcToRenderer(app, 'mt::switch-tab-by-index', 0)
+    await page.locator('.tabs-container > li', { hasText: 'note.md' }).click()
     await page.waitForFunction(
       (count) => document.querySelectorAll('.mu-container > h1').length >= count,
       HEADING_COUNT,
