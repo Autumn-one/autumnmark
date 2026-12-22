@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page } from 'playwright'
-import { launchWithMarkdown, clickMenuById, setSourceMarkdown } from './helpers'
+import { launchWithMarkdown, clickMenuById, selectEditorTheme, setSourceMarkdown } from './helpers'
 
 test('Pine Ink is the default light theme and renders its paper and heading colors', async() => {
   const markdown = [
@@ -13,8 +13,8 @@ test('Pine Ink is the default light theme and renders its paper and heading colo
   try {
     const preferences = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
     expect(preferences).toMatchObject({ theme: 'pine-ink', lightModeTheme: 'pine-ink', darkModeTheme: 'violet-diary', localThemes: [] })
-    const theme = await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('pine-ink')?.label)
-    expect(theme).toBe('松风明月 · Featured')
+    const theme = await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('fixed-theme')?.label)
+    expect(theme).toContain('松风明月')
     const background = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--editorBgColor').trim())
     await expect.poll(background).toBe('#faf7ef')
     const editor = page.locator('.mu-container')
@@ -63,22 +63,20 @@ test('featured themes can be found by badge and applied with six styled heading 
     const settings = await openingSettings
     const cards = settings.locator('.theme-card')
     await expect(cards.locator('.theme-featured')).toHaveCount(6)
-    await settings.locator('.theme-search input').fill('精品')
+    await settings.locator('.theme-search input').fill('精选')
     await expect(cards.locator('h5')).toHaveText(['松风明月', '海棠花笺', '晴空航邮', '暮紫日记', '星轨夜航', '鎏金剧场'])
     const editor = page.locator('.mu-container')
-    for (const [id, name, color, dark] of [
-      ['begonia-letter', '海棠花笺', 'rgb(96, 34, 42)', false],
-      ['airmail', '晴空航邮', 'rgb(20, 59, 135)', false],
-      ['night-orbit', '星轨夜航', 'rgb(243, 249, 255)', true],
-      ['grand-theatre', '鎏金剧场', 'rgb(255, 223, 156)', true]
+    for (const [name, color, dark] of [
+      ['海棠花笺', 'rgb(96, 34, 42)', false],
+      ['晴空航邮', 'rgb(20, 59, 135)', false],
+      ['星轨夜航', 'rgb(243, 249, 255)', true],
+      ['鎏金剧场', 'rgb(255, 223, 156)', true]
     ] as const) {
-      const label = await app.evaluate(({ Menu }, key) => Menu.getApplicationMenu()?.getMenuItemById(key)?.label, id)
-      expect(label).toBe(`${name} · 精品`)
       const card = cards.filter({ has: settings.getByRole('heading', { name, exact: true }) })
       await expect(card.frameLocator('iframe').locator('h1')).toHaveCSS('color', color)
       await card.getByRole('button', { name: `应用 · ${name}`, exact: true }).click()
       await expect(settings.locator('.theme-slot strong')).toHaveText(name)
-      await expect(settings.locator('.theme-slot .theme-featured')).toHaveText('精品')
+      await expect(settings.locator('.theme-slot .theme-featured')).toHaveText('精选')
       await expect(editor.locator('h1')).toHaveCSS('color', color)
       expect(await page.locator('body').evaluate(body => body.classList.contains('dark'))).toBe(dark)
       const levels = await editor.locator('.mu-atx-heading').evaluateAll(headings => headings.map(heading => ({
@@ -108,20 +106,20 @@ test('the split source pane keeps its theme background and syntax colors', async
     await expect(source.locator('.CodeMirror-cursor').first()).toHaveCSS('border-left-color', 'rgb(48, 60, 53)')
     await expect(previewPane).toHaveCSS('background-color', 'rgb(250, 247, 239)')
 
-    await clickMenuById(app, 'light')
+    await selectEditorTheme(page, 'light')
     await expect(source).toHaveCSS('background-color', 'rgb(255, 255, 255)')
     await expect(text).toHaveCSS('color', 'rgb(77, 77, 77)')
 
-    await clickMenuById(app, 'graphite')
+    await selectEditorTheme(page, 'graphite')
     await expect(source).toHaveCSS('background-color', 'rgb(247, 247, 247)')
     await expect(text).toHaveCSS('color', 'rgb(0, 0, 0)')
 
-    await clickMenuById(app, 'violet-diary')
+    await selectEditorTheme(page, 'violet-diary')
     await expect(source).toHaveCSS('background-color', 'rgb(34, 30, 46)')
     await expect(previewPane).toHaveCSS('background-color', 'rgb(34, 30, 46)')
     await expect(text).toHaveCSS('color', 'rgb(255, 255, 255)')
 
-    await clickMenuById(app, 'night-orbit')
+    await selectEditorTheme(page, 'night-orbit')
     await expect(source).toHaveCSS('background-color', 'rgb(11, 19, 38)')
     await expect(text).toHaveCSS('color', 'rgb(196, 211, 235)')
     await expect(source.locator('.cm-header').filter({ hasText: 'Heading' })).toHaveCSS('color', 'rgb(112, 229, 239)')
@@ -136,9 +134,7 @@ test('Violet Diary is a built-in dark theme with distinct section and subsection
     preferences: { language: 'en', followSystemTheme: false }
   })
   try {
-    const menuLabel = await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('violet-diary')?.label)
-    expect(menuLabel).toBe('暮紫日记 · Featured')
-    await clickMenuById(app, 'violet-diary')
+    await selectEditorTheme(page, 'violet-diary')
     await expect(page.locator('body')).toHaveClass(/(^|\s)dark(\s|$)/)
     const editor = page.locator('.mu-container')
     const section = editor.locator('h2.mu-atx-heading')
@@ -156,7 +152,7 @@ test('Violet Diary is a built-in dark theme with distinct section and subsection
     const settings = await openingSettings
     await expect(settings.locator('.theme-card.is-active').getByRole('heading', { name: '暮紫日记', exact: true })).toBeVisible()
 
-    await clickMenuById(app, 'rose-pine-moon')
+    await selectEditorTheme(page, 'rose-pine-moon')
     await expect(section).toHaveCSS('background-image', 'none')
   } finally {
     await app.close()
@@ -176,14 +172,14 @@ test('Violet Diary retains a saved custom theme with a distinct name in the menu
     preferences: { language: 'en', theme: local.id, darkModeTheme: local.id, followSystemTheme: false, localThemes: [local] }
   })
   try {
-    const menu = await app.evaluate(({ Menu }, localId) => {
-      const menu = Menu.getApplicationMenu()
-      return {
-        builtin: menu?.getMenuItemById('violet-diary')?.label,
-        custom: menu?.getMenuItemById(localId)?.label
-      }
-    }, local.id)
-    expect(menu).toEqual({ builtin: '暮紫日记 · Featured', custom: '暮紫日记 · Custom' })
+    const label = await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('fixed-theme')?.label)
+    expect(label).toContain('暮紫日记 · Custom')
+    await clickMenuById(app, 'previewThemes')
+    const picker = page.locator('.theme-picker')
+    await expect(picker.locator('[data-theme-id="violet-diary"] .ginkgo-leaf')).toHaveCount(1)
+    await expect(picker.locator(`[data-theme-id="${local.id}"] .name`)).toHaveText('暮紫日记 · Custom')
+    await expect(picker.locator(`[data-theme-id="${local.id}"] .ginkgo-leaf`)).toHaveCount(0)
+    await page.keyboard.press('Escape')
     const preferences = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
     expect(preferences).toMatchObject({ theme: local.id, darkModeTheme: local.id, localThemes: [local] })
 
@@ -221,7 +217,7 @@ test('GitBook Teal styles prose and keeps the table and code typography', async(
     await expect.poll(() => editor.locator('.mu-checkbox-checked').evaluate(
       el => getComputedStyle(el, '::before').backgroundColor
     )).toBe('rgb(21, 172, 142)')
-    await clickMenuById(app, 'graphite')
+    await selectEditorTheme(page, 'graphite')
     await expect(editor.locator('h1')).not.toHaveCSS('text-align', 'center')
   } finally {
     await app.close()
@@ -243,12 +239,12 @@ test.describe('Theme switching', () => {
   })
 
   test('Switch to a dark theme adds body.dark', async() => {
-    await clickMenuById(app, 'dracula')
+    await selectEditorTheme(page, 'dracula')
     await expect(page.locator('body')).toHaveClass(/(^|\s)dark(\s|$)/)
   })
 
   test('Switch to a light theme removes body.dark', async() => {
-    await clickMenuById(app, 'light')
+    await selectEditorTheme(page, 'light')
     await page.waitForFunction(() => !document.body.classList.contains('dark'), null, {
       timeout: 5000
     })
@@ -256,7 +252,7 @@ test.describe('Theme switching', () => {
   })
 
   test('Switch back to dark theme re-applies body.dark', async() => {
-    await clickMenuById(app, 'nord')
+    await selectEditorTheme(page, 'nord')
     await expect(page.locator('body')).toHaveClass(/(^|\s)dark(\s|$)/)
   })
 
@@ -289,7 +285,7 @@ test.describe('Theme switching', () => {
       })
     }
 
-    await clickMenuById(app, 'dracula')
+    await selectEditorTheme(page, 'dracula')
     await expect(page.locator('body')).toHaveClass(/(^|\s)dark(\s|$)/)
     let darkColor = ''
     await expect
@@ -303,7 +299,7 @@ test.describe('Theme switching', () => {
       .not.toBe('rgb(0, 0, 0)')
     expect(darkColor).not.toBe('')
 
-    await clickMenuById(app, 'light')
+    await selectEditorTheme(page, 'light')
     await page.waitForFunction(() => !document.body.classList.contains('dark'), null, {
       timeout: 5000
     })

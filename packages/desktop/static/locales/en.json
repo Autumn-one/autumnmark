@@ -266,6 +266,31 @@
     "copyOnApply": "Applying creates an editable copy of this theme.",
     "changed": "The current theme changed. Try again with the current theme."
   },
+  "themePicker": {
+    "open": "Preview and switch themes…",
+    "title": "Theme preview",
+    "current": {
+      "light": "Currently light",
+      "dark": "Currently dark"
+    },
+    "when": {
+      "light": "In light mode",
+      "dark": "In dark mode"
+    },
+    "fixed": "Keep current theme",
+    "featured": "Featured themes",
+    "more": "More themes",
+    "hover": "Hover to preview · Click to apply",
+    "compare": "Hold to compare",
+    "choose": "Choose when to use this theme",
+    "fix": "Use now and keep",
+    "stop": "Turn off system matching",
+    "fixedNotice": "Using “{name}”. System matching is off.",
+    "slot": {
+      "light": "Light",
+      "dark": "Dark"
+    }
+  },
   "themeHistory": {
     "empty": "No versions have been saved for this theme yet.",
     "restoreAndApply": "Restore and apply",

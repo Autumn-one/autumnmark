@@ -151,6 +151,31 @@
     "copyOnApply": "套用時會自動建立自訂主題副本。",
     "changed": "目前主題已變更，請用目前主題重試。"
   },
+  "themePicker": {
+    "open": "預覽與切換佈景主題…",
+    "title": "主題預覽",
+    "current": {
+      "light": "目前為淺色",
+      "dark": "目前為深色"
+    },
+    "when": {
+      "light": "淺色時使用",
+      "dark": "深色時使用"
+    },
+    "fixed": "固定使用目前主題",
+    "featured": "精選主題",
+    "more": "更多主題",
+    "hover": "停留預覽 · 點選套用",
+    "compare": "按住比較",
+    "choose": "選擇生效方式",
+    "fix": "立即使用並固定",
+    "stop": "關閉跟隨系統外觀",
+    "fixedNotice": "已固定使用「{name}」，不再跟隨系統。",
+    "slot": {
+      "light": "淺色時",
+      "dark": "深色時"
+    }
+  },
   "themeHistory": {
     "empty": "此主題還沒有儲存的版本。",
     "restoreAndApply": "還原並套用",
@@ -1252,7 +1277,7 @@
       "local": "本機主題",
       "online": "線上主題",
       "builtIn": "內建",
-      "featured": "精品",
+      "featured": "精選",
       "custom": "自製",
       "installed": "已安裝",
       "active": "使用中",

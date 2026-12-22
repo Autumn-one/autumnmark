@@ -549,7 +549,7 @@ const commands: CommandDescriptor[] = [
   {
     id: 'window.change-theme',
     execute: async() => {
-      window.electron.ipcRenderer.send('mt::open-setting-window', 'theme')
+      bus.emit('theme::open-picker')
     }
   },
 

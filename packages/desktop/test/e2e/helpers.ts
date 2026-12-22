@@ -228,7 +228,7 @@ export const clickMenuById = async(app: ElectronApplication, id: string): Promis
     const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0]
     // Electron auto-toggles `checked` for checkbox/radio items on a real
     // click. Replicate that here so handlers that read `menuItem.checked`
-    // (e.g. theme `follow-system-theme`) behave the same under tests.
+    // behave the same under tests.
     if (item.type === 'checkbox') {
       item.checked = !item.checked
     } else if (item.type === 'radio') {
@@ -241,6 +241,16 @@ export const clickMenuById = async(app: ElectronApplication, id: string): Promis
     // current DOM selection, breaking format/selection-driven menu actions.
     item.click(undefined, win, win ? win.webContents : undefined)
   }, id)
+}
+
+export const selectEditorTheme = async(page: Page, id: string): Promise<void> => {
+  await page.locator('.theme-picker-trigger').click()
+  const picker = page.locator('.theme-picker')
+  await picker.locator(`[data-theme-id="${id}"]`).click()
+  const fix = picker.locator('.decision .fix')
+  const needsChoice = await fix.isVisible()
+  if (needsChoice) await fix.click()
+  await expect(picker).toBeHidden()
 }
 
 export const waitForEditor = async(page: Page, timeout = 15000): Promise<void> => {

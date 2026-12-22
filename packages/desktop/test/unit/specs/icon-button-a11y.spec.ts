@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'vue/compiler-sfc'
+import { builtinThemeCss } from '@/util/builtinTheme'
 
 // #4997: icon-only controls had no accessible name (a `title` at best), and
 // keyboard focus on them was invisible because of the global `:focus` reset.
@@ -202,7 +203,7 @@ describe('focus ring meets WCAG 1.4.11 non-text contrast (#4997)', () => {
       .filter((f) => f.endsWith('.theme.css'))
       .map((f): [string, Record<string, string>] => [
         f.replace('.theme.css', ''),
-        { ...baseVars, ...parseVars(readFileSync(resolve(THEME_DIR, f), 'utf8')) }
+        { ...baseVars, ...parseVars(builtinThemeCss(f.replace('.theme.css', ''))) }
       ])
   ]
 

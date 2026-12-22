@@ -137,6 +137,31 @@
     "copyOnApply": "Beim Anwenden wird eine bearbeitbare Kopie erstellt.",
     "changed": "Das aktuelle Design wurde geändert. Versuchen Sie es erneut."
   },
+  "themePicker": {
+    "open": "Designs ansehen und wechseln…",
+    "title": "Designvorschau",
+    "current": {
+      "light": "Derzeit hell",
+      "dark": "Derzeit dunkel"
+    },
+    "when": {
+      "light": "Im hellen Modus",
+      "dark": "Im dunklen Modus"
+    },
+    "fixed": "Aktuelles Design beibehalten",
+    "featured": "Empfohlene Designs",
+    "more": "Weitere Designs",
+    "hover": "Zeigen für Vorschau · Klicken zum Anwenden",
+    "compare": "Halten zum Vergleichen",
+    "choose": "Zeitpunkt wählen",
+    "fix": "Jetzt dauerhaft verwenden",
+    "stop": "Systemanpassung deaktivieren",
+    "fixedNotice": "„{name}“ ist fest eingestellt. Systemanpassung ist aus.",
+    "slot": {
+      "light": "Hell",
+      "dark": "Dunkel"
+    }
+  },
   "themeHistory": {
     "empty": "Für dieses Design wurden noch keine Versionen gespeichert.",
     "restoreAndApply": "Wiederherstellen und anwenden",

@@ -313,14 +313,14 @@ import { themeCatalogBase, type ThemeCatalogSnapshot } from '@shared/themeCatalo
 import type { UserPreferencesPatch } from '@shared/types/preferences'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { isDarkThemeId, isFeaturedTheme, localThemeDisplayName, themeBaseId } from 'common/theme'
+import { isDarkThemeId, isFeaturedTheme, themeBaseId } from 'common/theme'
 import { usePreferencesStore } from '@/store/preferences'
 import { preferenceLabel } from '../registry'
 import ThemeChoice from './choice.vue'
 import FeaturedBadge from './featuredBadge.vue'
 import ThemePreview from './preview.vue'
 import PreviewDialog from './previewDialog.vue'
-import { themes, themeLabel, type ThemeChoiceItem } from './config'
+import { localThemeChoices, themes, themeLabel, type ThemeChoiceItem } from './config'
 
 const { t } = useI18n()
 const store = usePreferencesStore()
@@ -366,13 +366,7 @@ const slots = computed(() => followSystemTheme.value ? [
   { key: 'darkModeTheme', id: darkModeTheme.value, filter: 'dark' }
 ] as const : [{ key: 'theme', id: theme.value, filter: 'all' }] as const)
 
-const localChoices = computed<ThemeChoiceItem[]>(() => [
-  ...themes.map(({ name: id }) => ({ key: id, id, base: id, name: themeLabel(id), meta: t('preferences.theme.builtIn') })),
-  ...library.value.map(local => {
-    const meta = t(local.catalog ? 'preferences.theme.installed' : 'preferences.theme.custom')
-    return { key: local.id, id: local.id, base: local.base, name: localThemeDisplayName(local.name, meta), local, meta }
-  })
-])
+const localChoices = computed<ThemeChoiceItem[]>(() => localThemeChoices(library.value, t))
 const selectionLabel = (id: string): string => localChoices.value.find(choice => choice.id === id)?.name ?? themeLabel(id)
 const onlineChoices = computed<ThemeChoiceItem[]>(() => (catalog.value?.themes ?? []).map(remote => {
   const local = installed.value.get(remote.id)
@@ -397,7 +391,8 @@ const visibleThemes = computed(() => {
     .filter(item => (filter.value === 'all' || toneOf(item.base) === filter.value) &&
       [item.name, item.remote?.author, isFeaturedTheme(item.id) ? t('preferences.theme.featured') : undefined]
         .some(value => value?.toLocaleLowerCase().includes(normalized)))
-    .sort((a, b) => Number(isDarkThemeId(a.base)) - Number(isDarkThemeId(b.base)))
+    .sort((a, b) => Number(isFeaturedTheme(b.id)) - Number(isFeaturedTheme(a.id)) ||
+      Number(isDarkThemeId(a.base)) - Number(isDarkThemeId(b.base)))
 })
 const catalogStatus = computed(() => {
   if (source.value === 'online') {

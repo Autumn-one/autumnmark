@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
-import { clickMenuById, launchWithMarkdown, sendIpcToRenderer, waitForMenuReady } from './helpers'
+import { selectEditorTheme, launchWithMarkdown, sendIpcToRenderer, waitForMenuReady } from './helpers'
 
 test('standalone HTML follows the editor width and reveals nested tabs on screen and paper', async() => {
   test.setTimeout(90000)
@@ -89,7 +89,7 @@ test('standalone HTML matches active editor theme styles across elements', async
       })
     })
     const exportFile = async(themeId: string, filename: string) => {
-      await clickMenuById(app, themeId)
+      await selectEditorTheme(page, themeId)
       const file = test.info().outputPath(filename)
       await app.evaluate(({ dialog }, filePath) => {
         dialog.showSaveDialog = async() => ({ canceled: false, filePath })

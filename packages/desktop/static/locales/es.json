@@ -137,6 +137,31 @@
     "copyOnApply": "Al aplicar se crea una copia editable del tema.",
     "changed": "El tema actual ha cambiado. Vuelve a intentarlo."
   },
+  "themePicker": {
+    "open": "Vista previa y cambio de tema…",
+    "title": "Vista previa de temas",
+    "current": {
+      "light": "Modo claro activo",
+      "dark": "Modo oscuro activo"
+    },
+    "when": {
+      "light": "En modo claro",
+      "dark": "En modo oscuro"
+    },
+    "fixed": "Mantener el tema actual",
+    "featured": "Temas destacados",
+    "more": "Más temas",
+    "hover": "Pasa el ratón para ver · Haz clic para aplicar",
+    "compare": "Mantén para comparar",
+    "choose": "Elige cuándo usar el tema",
+    "fix": "Usar ahora y mantener",
+    "stop": "Dejar de seguir al sistema",
+    "fixedNotice": "Se fijó «{name}». Ya no se sigue al sistema.",
+    "slot": {
+      "light": "Claro",
+      "dark": "Oscuro"
+    }
+  },
   "themeHistory": {
     "empty": "Aún no se han guardado versiones de este tema.",
     "restoreAndApply": "Restaurar y aplicar",

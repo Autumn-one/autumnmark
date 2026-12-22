@@ -13,6 +13,7 @@ vi.mock('electron', async() => {
     })
 
     loadURL = vi.fn().mockResolvedValue(undefined)
+    isFullScreen = vi.fn().mockReturnValue(false)
     show = vi.fn()
     removeMenu = vi.fn()
     setSheetOffset = vi.fn()
