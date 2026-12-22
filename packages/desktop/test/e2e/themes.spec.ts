@@ -14,7 +14,7 @@ test('Pine Ink is the default light theme and renders its paper and heading colo
     const preferences = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
     expect(preferences).toMatchObject({ theme: 'pine-ink', lightModeTheme: 'pine-ink', darkModeTheme: 'violet-diary', localThemes: [] })
     const theme = await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('pine-ink')?.label)
-    expect(theme).toBe('松风明月')
+    expect(theme).toBe('松风明月 · Featured')
     const background = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--editorBgColor').trim())
     await expect.poll(background).toBe('#faf7ef')
     const editor = page.locator('.mu-container')
@@ -49,6 +49,51 @@ test('Pine Ink is the default light theme and renders its paper and heading colo
   }
 })
 
+test('featured themes can be found by badge and applied with six styled heading levels', async() => {
+  const markdown = [
+    'Intro', '# 海风来信', '## 沿着旧码头散步', '### 灯塔下的书店', '#### 明信片的背面',
+    '##### 寄信的时间', '###### 页边小记'
+  ].join('\n\n')
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { language: 'zh-CN', followSystemTheme: false }
+  })
+  try {
+    const openingSettings = app.waitForEvent('window')
+    await clickMenuById(app, 'openThemeSettings')
+    const settings = await openingSettings
+    const cards = settings.locator('.theme-card')
+    await expect(cards.locator('.theme-featured')).toHaveCount(6)
+    await settings.locator('.theme-search input').fill('精品')
+    await expect(cards.locator('h5')).toHaveText(['松风明月', '海棠花笺', '晴空航邮', '暮紫日记', '星轨夜航', '鎏金剧场'])
+    const editor = page.locator('.mu-container')
+    for (const [id, name, color, dark] of [
+      ['begonia-letter', '海棠花笺', 'rgb(96, 34, 42)', false],
+      ['airmail', '晴空航邮', 'rgb(20, 59, 135)', false],
+      ['night-orbit', '星轨夜航', 'rgb(243, 249, 255)', true],
+      ['grand-theatre', '鎏金剧场', 'rgb(255, 223, 156)', true]
+    ] as const) {
+      const label = await app.evaluate(({ Menu }, key) => Menu.getApplicationMenu()?.getMenuItemById(key)?.label, id)
+      expect(label).toBe(`${name} · 精品`)
+      const card = cards.filter({ has: settings.getByRole('heading', { name, exact: true }) })
+      await expect(card.frameLocator('iframe').locator('h1')).toHaveCSS('color', color)
+      await card.getByRole('button', { name: `应用 · ${name}`, exact: true }).click()
+      await expect(settings.locator('.theme-slot strong')).toHaveText(name)
+      await expect(settings.locator('.theme-slot .theme-featured')).toHaveText('精品')
+      await expect(editor.locator('h1')).toHaveCSS('color', color)
+      expect(await page.locator('body').evaluate(body => body.classList.contains('dark'))).toBe(dark)
+      const levels = await editor.locator('.mu-atx-heading').evaluateAll(headings => headings.map(heading => ({
+        color: getComputedStyle(heading).color,
+        decorated: getComputedStyle(heading).backgroundImage !== 'none' ||
+          ['::before', '::after'].some(pseudo => getComputedStyle(heading, pseudo).content !== 'none')
+      })))
+      expect(new Set(levels.map(level => level.color)).size).toBe(6)
+      expect(levels.every(level => level.decorated)).toBe(true)
+    }
+  } finally {
+    await app.close()
+  }
+})
+
 test('the split source pane keeps its theme background and syntax colors', async() => {
   const { app, page } = await launchWithMarkdown('# Heading\n\nPlain text\n', {
     preferences: { language: 'en', editorLayout: 'split', theme: 'pine-ink', followSystemTheme: false }
@@ -59,7 +104,7 @@ test('the split source pane keeps its theme background and syntax colors', async
     const text = source.locator('.CodeMirror-line').filter({ hasText: 'Plain text' })
     await expect(source).toHaveCSS('background-color', 'rgb(250, 247, 239)')
     await expect(text).toHaveCSS('color', 'rgb(48, 60, 53)')
-    await expect(source.locator('.cm-header')).toHaveCSS('color', 'rgb(37, 93, 79)')
+    await expect(source.locator('.cm-header').filter({ hasText: 'Heading' })).toHaveCSS('color', 'rgb(37, 93, 79)')
     await expect(source.locator('.CodeMirror-cursor').first()).toHaveCSS('border-left-color', 'rgb(48, 60, 53)')
     await expect(previewPane).toHaveCSS('background-color', 'rgb(250, 247, 239)')
 
@@ -74,7 +119,12 @@ test('the split source pane keeps its theme background and syntax colors', async
     await clickMenuById(app, 'violet-diary')
     await expect(source).toHaveCSS('background-color', 'rgb(34, 30, 46)')
     await expect(previewPane).toHaveCSS('background-color', 'rgb(34, 30, 46)')
-    await expect(text).toHaveCSS('color', 'rgb(244, 241, 237)')
+    await expect(text).toHaveCSS('color', 'rgb(255, 255, 255)')
+
+    await clickMenuById(app, 'night-orbit')
+    await expect(source).toHaveCSS('background-color', 'rgb(11, 19, 38)')
+    await expect(text).toHaveCSS('color', 'rgb(196, 211, 235)')
+    await expect(source.locator('.cm-header').filter({ hasText: 'Heading' })).toHaveCSS('color', 'rgb(112, 229, 239)')
   } finally {
     await app.close()
   }
@@ -87,7 +137,7 @@ test('Violet Diary is a built-in dark theme with distinct section and subsection
   })
   try {
     const menuLabel = await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('violet-diary')?.label)
-    expect(menuLabel).toBe('暮紫日记')
+    expect(menuLabel).toBe('暮紫日记 · Featured')
     await clickMenuById(app, 'violet-diary')
     await expect(page.locator('body')).toHaveClass(/(^|\s)dark(\s|$)/)
     const editor = page.locator('.mu-container')
@@ -133,7 +183,7 @@ test('Violet Diary retains a saved custom theme with a distinct name in the menu
         custom: menu?.getMenuItemById(localId)?.label
       }
     }, local.id)
-    expect(menu).toEqual({ builtin: '暮紫日记', custom: '暮紫日记 · Custom' })
+    expect(menu).toEqual({ builtin: '暮紫日记 · Featured', custom: '暮紫日记 · Custom' })
     const preferences = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
     expect(preferences).toMatchObject({ theme: local.id, darkModeTheme: local.id, localThemes: [local] })
 
@@ -145,6 +195,7 @@ test('Violet Diary retains a saved custom theme with a distinct name in the menu
     await expect(cards.filter({ has: settings.getByRole('heading', { name: '暮紫日记 · Custom', exact: true }) }))
       .toHaveClass(/is-active/)
     await expect(settings.locator('.theme-slot strong')).toHaveText('暮紫日记 · Custom')
+    await expect(settings.locator('.theme-slot .theme-featured, .theme-card.is-active .theme-featured')).toHaveCount(0)
   } finally {
     await app.close()
   }

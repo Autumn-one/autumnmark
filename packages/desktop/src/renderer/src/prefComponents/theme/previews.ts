@@ -11,17 +11,18 @@ const thumbnailStyle = `
 html, body { overflow: hidden; }
 html body { color: var(--editorColor); background: var(--editorBgColor) !important; }
 .swatch { display: grid; place-items: center; height: 100%; font: 16px Georgia, serif; }
-.mu-editor { --mu-font-size: 16px; --mu-line-height: 1.4; zoom: 0.66; }
+.mu-editor { --mu-font-size: 16px; --mu-line-height: 1.4; zoom: var(--themeThumbnailZoom, 0.66); }
 .mu-container { max-width: none; padding: 12px 15px; }
 .mu-container > :is(h1, p, blockquote), .mu-container blockquote > p {
   margin-block: 0 6px !important;
 }
-.mu-container > h1 { padding-block: 0.2em !important; }
+.mu-container > h1 { padding-block: var(--themeThumbnailTitlePadding, 0.2em) !important; }
 .mu-container > h1 > .mu-content {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap !important;
+  max-height: 2lh;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: var(--themeThumbnailTitleWrap, nowrap) !important;
 }
 .mu-container > blockquote { padding-block: 3px !important; }
 .mu-container blockquote > p { margin-block-end: 0 !important; }

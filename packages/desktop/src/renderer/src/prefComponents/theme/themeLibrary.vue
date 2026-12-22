@@ -155,7 +155,7 @@
             :key="preset"
             :value="preset"
           >
-            {{ themeLabel(preset) }}
+            {{ themeOptionLabel(preset, themeLabel(preset), t('preferences.theme.featured')) }}
           </option>
         </select></label>
         <button
@@ -174,7 +174,7 @@
 import { computed, nextTick, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowDown, Collection, Delete, Plus } from '@element-plus/icons-vue'
-import { getThemeBackgroundColor, isDarkThemeId } from 'common/theme'
+import { getThemeBackgroundColor, isDarkThemeId, themeOptionLabel } from 'common/theme'
 import { themeBases } from '@shared/localTheme'
 import { themeLabel } from './config'
 import type { ThemeLibraryItem } from './themeDrafts'

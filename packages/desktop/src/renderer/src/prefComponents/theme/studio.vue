@@ -38,7 +38,7 @@
               :key="base"
               :value="base"
             >
-              {{ themeLabel(base) }}
+              {{ themeOptionLabel(base, themeLabel(base), t('preferences.theme.featured')) }}
             </option>
           </select>
         </div>
@@ -521,7 +521,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import { useI18n } from 'vue-i18n'
 import { Aim, ArrowDown, Check, Clock, Connection, Document, Download, Files,
   MagicStick, Moon, Plus, RefreshLeft, Setting, Sunny, Tickets, Top, Upload } from '@element-plus/icons-vue'
-import { getThemeBackgroundColor, isDarkThemeId } from 'common/theme'
+import { getThemeBackgroundColor, isDarkThemeId, themeOptionLabel } from 'common/theme'
 import { themeCssIssue } from '@shared/themeCss'
 import { parse } from 'postcss'
 import { builtinThemeCss } from '@/util/builtinTheme'

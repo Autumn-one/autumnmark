@@ -24,7 +24,10 @@
         />
         {{ description }}
       </span>
-      <strong>{{ name }}</strong>
+      <span class="theme-slot-name">
+        <strong>{{ name }}</strong>
+        <featured-badge v-if="featured" />
+      </span>
     </span>
     <span
       v-if="active"
@@ -41,7 +44,9 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowRight, Moon, Sunny } from '@element-plus/icons-vue'
+import { isFeaturedTheme } from 'common/theme'
 import type { LocalTheme } from '@shared/localTheme'
+import FeaturedBadge from './featuredBadge.vue'
 import { themeThumbnailDocument } from './previews'
 
 const props = defineProps<{
@@ -55,7 +60,10 @@ const props = defineProps<{
 defineEmits<{ choose: [] }>()
 const { t } = useI18n()
 const swatch = computed(() => themeThumbnailDocument(props.themeId, props.local))
-const label = computed(() => [props.description, props.name, props.active ? t('preferences.theme.active') : ''].filter(Boolean).join(' · '))
+const featured = computed(() => isFeaturedTheme(props.themeId))
+const label = computed(() => [
+  props.description, props.name, featured.value ? t('preferences.theme.featured') : '', props.active ? t('preferences.theme.active') : ''
+].filter(Boolean).join(' · '))
 </script>
 
 <style scoped>
@@ -86,6 +94,7 @@ const label = computed(() => [props.description, props.name, props.active ? t('p
 }
 .theme-slot-info { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .theme-slot-info strong { font-size: 13px; }
+.theme-slot-name { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 6px; }
 .theme-slot-label,
 .theme-slot-active { font-size: 11px; color: var(--editorColor80); }
 .theme-slot-label { display: flex; align-items: center; gap: 4px; }

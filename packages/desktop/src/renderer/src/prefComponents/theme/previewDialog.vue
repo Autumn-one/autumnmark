@@ -28,7 +28,7 @@
           <el-option
             v-for="option in choices"
             :key="option.key"
-            :label="option.name"
+            :label="themeOptionLabel(option.id, option.name, t('preferences.theme.featured'))"
             :value="option.key"
           />
         </el-select>
@@ -160,6 +160,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Grid } from '@element-plus/icons-vue'
+import { themeOptionLabel } from 'common/theme'
 import { useI18n } from 'vue-i18n'
 import type { CatalogThemeSource, LocalTheme } from '@shared/localTheme'
 import type { ThemeChoiceItem } from './config'

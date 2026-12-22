@@ -36,11 +36,22 @@ import {
 import lightTheme from '../assets/themes/light.theme.css?inline'
 import pineInkStyles from '../assets/themes/pine-ink.theme.css?inline'
 import violetDiaryStyles from '../assets/themes/violet-diary.theme.css?inline'
+import folioStyles from '../assets/themes/folio.css?inline'
+import begoniaLetterStyles from '../assets/themes/begonia-letter.theme.css?inline'
+import airmailStyles from '../assets/themes/airmail.theme.css?inline'
+import nightOrbitStyles from '../assets/themes/night-orbit.theme.css?inline'
+import grandTheatreStyles from '../assets/themes/grand-theatre.theme.css?inline'
+
+const folio = (base: string, styles: string): string => [base, folioStyles, styles].join('\n')
 
 const builtinStyles: Record<string, () => string> = {
   light: () => lightTheme,
   [pineInkTheme.id]: () => lightTheme + '\n' + pineInkStyles,
   [violetDiaryTheme.id]: () => rosePineMoon() + '\n' + violetDiaryStyles,
+  'begonia-letter': () => folio(lightTheme, begoniaLetterStyles),
+  'airmail': () => folio(lightTheme, airmailStyles),
+  'night-orbit': () => folio(dark(), nightOrbitStyles),
+  'grand-theatre': () => folio(dark(), grandTheatreStyles),
   'dark': dark,
   'material-dark': materialDark,
   'ulysses': ulysses,

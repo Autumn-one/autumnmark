@@ -1,13 +1,25 @@
-export const pineInkTheme = { id: 'pine-ink', name: '松风明月' } as const
-export const violetDiaryTheme = { id: 'violet-diary', name: '暮紫日记' } as const
+export const pineInkTheme = { id: 'pine-ink', name: '松风明月', dark: false, background: '#faf7ef' } as const
+export const violetDiaryTheme = { id: 'violet-diary', name: '暮紫日记', dark: true, background: '#221e2e' } as const
 
-const namedThemes = [pineInkTheme, violetDiaryTheme]
+export const featuredThemes = [
+  pineInkTheme,
+  { id: 'begonia-letter', name: '海棠花笺', dark: false, background: '#fffbf5' },
+  { id: 'airmail', name: '晴空航邮', dark: false, background: '#fafcff' },
+  violetDiaryTheme,
+  { id: 'night-orbit', name: '星轨夜航', dark: true, background: '#0b1326' },
+  { id: 'grand-theatre', name: '鎏金剧场', dark: true, background: '#1b1416' }
+] as const
 
-export const builtinThemeName = (id: string): string | undefined => namedThemes.find(theme => theme.id === id)?.name
+export const builtinThemeName = (id: string): string | undefined => featuredThemes.find(theme => theme.id === id)?.name
+
+export const isFeaturedTheme = (id: string | undefined): boolean => featuredThemes.some(theme => theme.id === id)
+
+export const themeOptionLabel = (id: string | undefined, name: string, featuredLabel: string): string =>
+  isFeaturedTheme(id) ? `${name} · ${featuredLabel}` : name
 
 export const localThemeDisplayName = (name: string, sourceLabel: string): string => {
   const trimmed = name.trim()
-  return namedThemes.some(theme => theme.name === trimmed) ? `${trimmed} · ${sourceLabel}` : name
+  return featuredThemes.some(theme => theme.name === trimmed) ? `${trimmed} · ${sourceLabel}` : name
 }
 
 export const railscastsThemes: readonly string[] = Object.freeze([
@@ -33,7 +45,7 @@ export const railscastsThemes: readonly string[] = Object.freeze([
   'kanagawa',
   'nightfox',
   'cyberdream',
-  violetDiaryTheme.id
+  ...featuredThemes.filter(theme => theme.dark).map(theme => theme.id)
 ])
 
 export const oneDarkThemes: readonly string[] = Object.freeze(['one-dark'])
@@ -76,7 +88,6 @@ const themeBackgroundColors: ReadonlyMap<string, string> = new Map([
   ['one-dark', '#282c34'],
   ['oxocarbon-dark', '#161616'],
   ['palenight', '#292d3e'],
-  [pineInkTheme.id, '#faf7ef'],
   ['rose-pine', '#191724'],
   ['rose-pine-dawn', '#faf4ed'],
   ['rose-pine-moon', '#232136'],
@@ -87,7 +98,7 @@ const themeBackgroundColors: ReadonlyMap<string, string> = new Map([
   ['tokyo-night-light', '#d5d6db'],
   ['tokyo-night-storm', '#24283b'],
   ['ulysses', '#f3f3f3'],
-  [violetDiaryTheme.id, '#221e2e']
+  ...featuredThemes.map(theme => [theme.id, theme.background] as const)
 ])
 
 const DARK_FALLBACK_BACKGROUND = '#282828'
