@@ -2230,6 +2230,7 @@ const updateActiveHeading = (viewportY: number): void => {
 }
 
 let revealingAnchor = false
+let sourceHandoffScrollTop: number | null = null
 
 const scrollToCursor = (duration = 300) => {
   nextTick(() => {
@@ -2801,6 +2802,7 @@ const handleFileChange = (payload: unknown) => {
   } = (payload ?? {}) as FileChangePayload
   if (targetPaneId ? targetPaneId !== paneId.value : !isActivePane.value) return
   revealingAnchor = false
+  sourceHandoffScrollTop = null
   if (currentFile.value?.id === id && usesMarkdownViewport(currentFile.value)) {
     if (currentFile.value?.bufferedMemory && isReload) largeViewport.open(currentFile.value, true)
     return
@@ -3025,6 +3027,17 @@ const handleFileChange = (payload: unknown) => {
     container.style.visibility = 'visible'
     container.style.pointerEvents = 'auto'
     scrollToCursor(0)
+  }
+  if (isSourceModeHandoff && isIndexCursor(muyaIndexCursor)) {
+    nextTick(() => {
+      if (sourceCode.value || currentFile.value?.id !== id || !container.contains(window.getSelection()?.focusNode ?? null)) return
+      const y = getCursorY()
+      if (y == null) return
+      // The queued scroll event belongs to caret restoration, so keep the caret's section active.
+      sourceHandoffScrollTop = container.scrollTop
+      rebuildHeadingCache()
+      updateActiveHeading(y)
+    })
   }
   markTabSwitchScroll()
   tryConsumePendingFocus(renderedDocumentId)
@@ -3541,10 +3554,11 @@ onMounted(() => {
   scrollHandler = () => {
     largeViewport.onScroll()
     documentViewChanged(currentFile.value?.id)
-    if (!sourceCode.value)
-      updateActiveHeading(container.getBoundingClientRect().top + 80)
     const tab = currentFile.value
     const top = container.scrollTop
+    const restored = top === sourceHandoffScrollTop
+    sourceHandoffScrollTop = null
+    if (!sourceCode.value && !restored) updateActiveHeading(container.getBoundingClientRect().top + 80)
     if (tab && tab.scrollTop !== top) editorStore.updateScrollPosition(tab.id, top)
   }
   container.addEventListener('scroll', scrollHandler, { passive: true })

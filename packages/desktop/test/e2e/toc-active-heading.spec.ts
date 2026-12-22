@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page } from 'playwright'
-import { showOutline, launchWithMarkdown, clickMenuById, waitForEditor } from './helpers'
+import { showOutline, launchWithMarkdown, clickMenuById, waitForEditor, enterSourceMode, exitSourceMode } from './helpers'
 
 const DOC = [
   '# Introduction',
@@ -26,6 +26,10 @@ const DOC = [
   '### Configuration',
   '',
   'Configuration details here.',
+  '',
+  '#### Options',
+  '',
+  '##### Nested option',
   '',
   '### Plugins',
   '',
@@ -116,6 +120,18 @@ test.describe('TOC active heading highlight', () => {
     await expect
       .poll(() => getHighlightedTocLabel(page), { timeout: 5000 })
       .toBe('Configuration')
+  })
+
+  test('returning from source mode keeps the restored level-five heading active', async() => {
+    const heading = page.locator('.mu-container h5')
+    await heading.scrollIntoViewIfNeeded()
+    await heading.locator('.mu-atxheading-content').click()
+    await expect.poll(() => getHighlightedTocLabel(page)).toBe('Nested option')
+    await enterSourceMode(page, app)
+    await exitSourceMode(page, app)
+    await page.waitForFunction(() => document.querySelector('.mu-container h5')?.contains(window.getSelection()?.focusNode ?? null))
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+    await expect.poll(() => getHighlightedTocLabel(page)).toBe('Nested option')
   })
 
   test('the highlighted entry is painted with the theme color', async() => {

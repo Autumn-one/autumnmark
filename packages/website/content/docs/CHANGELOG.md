@@ -2,6 +2,7 @@
 
 - **Font size presets**. Open the themed grid on the formatting toolbar to choose from 12 fixed sizes between 10 and 72 px or select Small, Default or Large. The grid highlights the current preset and supports keyboard selection. You can still type a custom size.
 - **AI document chat**. For documents that exceed the message limit, hover over Send to see whether switching to the document would help. The sidebar no longer suggests opening a document that is already active. When only nearby text is shared, the viewport indicator remains visible.
+- **Outline**. When you return from source mode, the outline keeps the heading at the restored cursor highlighted, including deeply nested headings.
 
 ## AutumnMark 0.32.6
 
