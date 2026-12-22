@@ -8,83 +8,29 @@ import {
   sendIpcToRenderer
 } from './helpers'
 
-// Build a long document with many top-level headings so the editor content
-// overflows its scroll container. Each heading title is unique so the sidebar
-// TOC (an el-tree) renders an unambiguous label we can click. Filler paragraphs
-// between headings push later headings far down the scroll, so revealing a deep
-// heading requires a real (non-zero) scroll.
-// Keep the fixture within one buffered window so DOM indices remain stable during jumps.
 const HEADING_COUNT = 20
 const buildLongDoc = (): string => {
   const parts: string[] = []
   for (let i = 1; i <= HEADING_COUNT; i++) {
     parts.push(`# Heading Number ${i}`)
     for (let p = 0; p < 6; p++) {
-      parts.push(`Body ${i}.${p}.`)
+      parts.push(`Filler paragraph ${p} under heading ${i}. Lorem ipsum dolor sit amet, consectetur adipiscing elit.`)
     }
   }
   return parts.join('\n\n') + '\n'
 }
 
-// Read the live editor scroll container's scrollTop. The scroll container is
-// muya's root element (`.mu-editor`, which also carries `.editor-component`),
-// NOT `.mu-container` (the inner scrollPage that holds the headings).
-const getScrollTop = (page: Page): Promise<number> =>
-  page.evaluate(() => {
-    const el = document.querySelector('.editor-component') as HTMLElement | null
-    return el ? el.scrollTop : -1
-  })
+// Buffered jumps replace the mounted headings, so a DOM index cannot identify the target.
+const headingOffset = (page: Page, title: string) =>
+  page.locator('.editor-component').evaluate((container, text) => {
+    const heading = Array.from(container.querySelectorAll('.mu-container > h1'))
+      .find(node => node.textContent?.replace(/^[#\s]+/, '').trim() === text)
+    return heading ? heading.getBoundingClientRect().top - container.getBoundingClientRect().top : null
+  }, title)
 
-// Returns the index (in document order, among `.mu-container > hN`) of the
-// top-level heading whose text matches `text`, or -1. The live ATX heading
-// renders its `# ` syntax marker as part of `textContent`, so we strip leading
-// `#`/whitespace before comparing against the clean TOC label text.
-const headingIndexByText = (page: Page, text: string): Promise<number> =>
-  page.evaluate((needle) => {
-    const sel = '.mu-container > h1, .mu-container > h2, .mu-container > h3, .mu-container > h4, .mu-container > h5, .mu-container > h6'
-    const headings = Array.from(document.querySelectorAll(sel))
-    const normalize = (s: string) => s.replace(/^[#\s]+/, '').trim()
-    return headings.findIndex((h) => normalize(h.textContent || '') === needle)
-  }, text)
+const expectHeadingAtTocGap = (page: Page, text: string) =>
+  expect.poll(() => headingOffset(page, text), { timeout: 8000 }).toBeCloseTo(24, -1)
 
-// Is the heading at `index` (in the top-level heading list) within the
-// scroll container's visible viewport? Compares the heading rect against the
-// container rect rather than the window, so it stays correct regardless of
-// sidebar/tab-bar chrome height.
-const isHeadingInViewport = (page: Page, index: number): Promise<boolean> =>
-  page.evaluate((idx) => {
-    const container = document.querySelector('.editor-component') as HTMLElement | null
-    if (!container) return false
-    const sel = '.mu-container > h1, .mu-container > h2, .mu-container > h3, .mu-container > h4, .mu-container > h5, .mu-container > h6'
-    const headings = Array.from(document.querySelectorAll(sel))
-    const target = headings[idx] as HTMLElement | undefined
-    if (!target) return false
-    const cRect = container.getBoundingClientRect()
-    const hRect = target.getBoundingClientRect()
-    return hRect.top >= cRect.top - 1 && hRect.top <= cRect.bottom
-  }, index)
-
-const headingOffsetFromViewportTop = (page: Page, index: number): Promise<number | null> =>
-  page.evaluate((idx) => {
-    const container = document.querySelector('.editor-component') as HTMLElement | null
-    const sel = '.mu-container > h1, .mu-container > h2, .mu-container > h3, .mu-container > h4, .mu-container > h5, .mu-container > h6'
-    const target = document.querySelectorAll(sel)[idx]
-    if (!container || !target) return null
-    return Math.round(
-      target.getBoundingClientRect().top - container.getBoundingClientRect().top
-    )
-  }, index)
-
-// `scrollToHeader` animates for ~300ms, so a heading passes through the
-// viewport before it stops. Poll until it rests at the 24px TOC gap (within
-// ±4px) instead of reading its offset once.
-const expectHeadingAtTocGap = (page: Page, index: number): Promise<void> =>
-  expect
-    .poll(() => headingOffsetFromViewportTop(page, index), { timeout: 8000 })
-    .toBeCloseTo(24, -1)
-
-// Locate a TOC tree node label by its EXACT text. Exact matching avoids the
-// substring trap where "Heading Number 1" also matches "Heading Number 18".
 const tocLabel = (page: Page, text: string) =>
   page.locator('.side-bar-toc').getByText(text, { exact: true })
 
@@ -128,20 +74,10 @@ test.describe('TOC sidebar click scrolls the live editor', () => {
     )
     await expect(page.locator('.editor-tabs')).toBeVisible()
     await sendIpcToRenderer(app, 'mt::switch-tab-by-index', 0)
-    await page.waitForFunction(
-      (count) => document.querySelectorAll('.mu-container > h1').length >= count,
-      HEADING_COUNT,
-      { timeout: 10000 }
-    )
+    await expect(page.locator('.mu-container > h1').first()).toContainText('Heading Number 1')
     await showSidebar(app, page)
     await page.waitForSelector('.side-bar-toc .el-tree', { state: 'visible', timeout: 10000 })
-    // The TOC is seeded from `editor.getTOC()` on mount / json-change. Wait
-    // until every heading has rendered a tree node before clicking.
-    await page.waitForFunction(
-      (count) => document.querySelectorAll('.side-bar-toc .el-tree-node__label').length >= count,
-      HEADING_COUNT,
-      { timeout: 10000 }
-    )
+    await expect(page.locator('.side-bar-toc .el-tree-node__label')).toHaveCount(HEADING_COUNT)
   })
 
   test.afterAll(async() => {
@@ -149,67 +85,28 @@ test.describe('TOC sidebar click scrolls the live editor', () => {
   })
 
   test('clicking a deep outline entry scrolls the editor to that heading', async() => {
-    const targetText = 'Heading Number 18'
-    const targetIndex = await headingIndexByText(page, targetText)
-    expect(targetIndex).toBeGreaterThanOrEqual(0)
-
-    await page.evaluate(() => {
-      const el = document.querySelector('.editor-component') as HTMLElement | null
-      if (el) el.scrollTop = 0
-    })
-    await expect.poll(() => getScrollTop(page)).toBe(0)
-    expect(await isHeadingInViewport(page, targetIndex)).toBe(false)
-
-    const label = tocLabel(page, targetText)
-    await label.click()
-
-    // The scroll is animated (~300ms). Poll until it settles above 0.
-    await expect.poll(() => getScrollTop(page), { timeout: 8000 }).toBeGreaterThan(0)
-    await expect
-      .poll(() => isHeadingInViewport(page, targetIndex), { timeout: 8000 })
-      .toBe(true)
-    await expectHeadingAtTocGap(page, targetIndex)
+    const target = 'Heading Number 18'
+    await expect(page.locator('.mu-container > h1').filter({ hasText: target })).not.toBeInViewport()
+    await tocLabel(page, target).click()
+    await expectHeadingAtTocGap(page, target)
   })
 
   test('clicking an earlier heading scrolls back up toward it', async() => {
-    await page.evaluate(() => {
-      const el = document.querySelector('.editor-component') as HTMLElement | null
-      if (el) el.scrollTop = el.scrollHeight
-    })
-    await expect.poll(() => getScrollTop(page)).toBeGreaterThan(0)
-    const fromTop = await getScrollTop(page)
-
-    const targetText = 'Heading Number 3'
-    const targetIndex = await headingIndexByText(page, targetText)
-    expect(targetIndex).toBeGreaterThanOrEqual(0)
-
-    const label = tocLabel(page, targetText)
-    await label.click()
-
-    await expect
-      .poll(() => getScrollTop(page), { timeout: 8000 })
-      .toBeLessThan(fromTop)
-    await expect
-      .poll(() => isHeadingInViewport(page, targetIndex), { timeout: 8000 })
-      .toBe(true)
+    await tocLabel(page, 'Heading Number 18').click()
+    await expectHeadingAtTocGap(page, 'Heading Number 18')
+    await tocLabel(page, 'Heading Number 3').click()
+    await expectHeadingAtTocGap(page, 'Heading Number 3')
   })
 
   test('clicking the same heading twice is idempotent (stays at that heading)', async() => {
-    const targetText = 'Heading Number 12'
-    const targetIndex = await headingIndexByText(page, targetText)
-    expect(targetIndex).toBeGreaterThanOrEqual(0)
-
-    const label = tocLabel(page, targetText)
+    const target = 'Heading Number 12'
+    const label = tocLabel(page, target)
     await label.click()
-    await expectHeadingAtTocGap(page, targetIndex)
-    const firstScroll = await getScrollTop(page)
-
+    await expectHeadingAtTocGap(page, target)
+    const before = await headingOffset(page, target)
     await label.click()
     await page.waitForTimeout(500)
-    await expect
-      .poll(() => isHeadingInViewport(page, targetIndex), { timeout: 8000 })
-      .toBe(true)
-    const secondScroll = await getScrollTop(page)
-    expect(Math.abs(secondScroll - firstScroll)).toBeLessThanOrEqual(5)
+    await expectHeadingAtTocGap(page, target)
+    expect(await headingOffset(page, target)).toBeCloseTo(before!, -1)
   })
 })
