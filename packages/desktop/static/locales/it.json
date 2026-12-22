@@ -945,6 +945,7 @@
           "insertFootnote": "Inserisci nota a piè di pagina",
           "enableAndInsertFootnote": "Abilita e inserisci una nota a piè di pagina",
           "fontSizePresets": "Dimensioni predefinite del carattere",
+          "fixedSize": "Dimensioni fisse (px)",
           "fontSizeHint": "Inserisci una dimensione positiva in px, pt, em, rem o %. Senza unità si usano i px. Svuota il campo per ripristinare la dimensione predefinita.",
           "expand": "Espandi la barra di formattazione",
           "collapse": "Comprimi la barra di formattazione",

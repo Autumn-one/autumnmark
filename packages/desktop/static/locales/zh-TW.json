@@ -981,6 +981,7 @@
           "insertFootnote": "插入註腳",
           "enableAndInsertFootnote": "啟用並插入註腳",
           "fontSizePresets": "常用字級",
+          "fixedSize": "固定字級（px）",
           "fontSizeHint": "輸入正數字級，可用 px、pt、em、rem 或 %。只填數字時使用 px，清空可恢復預設字級。",
           "expand": "展開格式工具列",
           "collapse": "收合格式工具列",

@@ -1096,6 +1096,7 @@
           "insertFootnote": "Insert footnote",
           "enableAndInsertFootnote": "Enable and insert footnote",
           "fontSizePresets": "Font size presets",
+          "fixedSize": "Fixed sizes (px)",
           "fontSizeHint": "Enter a positive size in px, pt, em, rem or %. A number alone uses px. Clear the field to restore the default.",
           "expand": "Expand formatting toolbar",
           "collapse": "Collapse formatting toolbar",

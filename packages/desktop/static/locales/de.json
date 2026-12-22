@@ -945,6 +945,7 @@
           "insertFootnote": "Fußnote einfügen",
           "enableAndInsertFootnote": "Fußnoten aktivieren und Fußnote einfügen",
           "fontSizePresets": "Voreingestellte Schriftgrößen",
+          "fixedSize": "Feste Größen (px)",
           "fontSizeHint": "Positive Größe in px, pt, em, rem oder % eingeben. Ohne Einheit gilt px. Das Feld leeren, um den Standard wiederherzustellen.",
           "expand": "Formatierungsleiste ausklappen",
           "collapse": "Formatierungsleiste einklappen",

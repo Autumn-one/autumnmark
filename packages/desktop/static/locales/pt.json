@@ -945,6 +945,7 @@
           "insertFootnote": "Inserir nota de rodapé",
           "enableAndInsertFootnote": "Ativar e inserir nota de rodapé",
           "fontSizePresets": "Tamanhos de fonte predefinidos",
+          "fixedSize": "Tamanhos fixos (px)",
           "fontSizeHint": "Introduza um tamanho positivo em px, pt, em, rem ou %. Sem unidade, utiliza-se px. Limpe o campo para repor o tamanho predefinido.",
           "expand": "Expandir barra de formatação",
           "collapse": "Recolher barra de formatação",
