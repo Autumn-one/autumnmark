@@ -1,5 +1,8 @@
 <template>
-  <section class="symbol-palette" :aria-label="label('symbols')">
+  <section
+    class="symbol-palette"
+    :aria-label="label('symbols')"
+  >
     <input
       ref="search"
       v-model="query"
@@ -21,9 +24,16 @@
         {{ label(key) }}
       </button>
     </nav>
-    <div ref="list" class="results" @scroll="loadMore">
+    <div
+      ref="list"
+      class="results"
+      @scroll="loadMore"
+    >
       <template v-if="!browsing">
-        <section v-for="(characters, key) in groups" :key="key">
+        <section
+          v-for="(characters, key) in groups"
+          :key="key"
+        >
           <header>{{ label(key) }}</header>
           <div class="characters">
             <button
@@ -38,7 +48,10 @@
           </div>
         </section>
       </template>
-      <div v-else class="characters">
+      <div
+        v-else
+        class="characters"
+      >
         <button
           v-for="(item, i) in matches.slice(0, limit)"
           :key="item.category + item.emoji"
@@ -53,7 +66,10 @@
         </button>
       </div>
     </div>
-    <footer v-if="browsing" role="status">
+    <footer
+      v-if="browsing"
+      role="status"
+    >
       {{ matches[active]?.title ?? t('commandPalette.noResults') }}
     </footer>
   </section>
@@ -76,8 +92,9 @@ const limit = ref(80)
 const browsing = computed(() => !!query.value.trim() || !!category.value)
 const matches = computed(() => searchEmoji(query.value, query.value.trim() ? undefined : category.value))
 const stored = localStorage.getItem('toolbar.symbols') ?? ''
+const segments = new Intl.Segmenter()
 const recent = [...new Set(stored.split('|').flatMap(value =>
-  Array.from(new Intl.Segmenter().segment(value), part => part.segment)))].slice(0, 16)
+  Array.from(segments.segment(value), part => part.segment)))].slice(0, 16)
 const groups: Record<string, string[]> = recent.length ? { recent, ...shortcuts } : shortcuts
 
 function choose(value: string) {

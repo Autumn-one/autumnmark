@@ -38,9 +38,9 @@ function buildIndex() {
     const key = normalize(item.unicode)
     const legacy = aliases.get(key)
     seen.add(key)
-    const labels = [item.label, en?.label ?? '', ...(legacy?.aliases ?? [])]
+    const labels = [item.label, en?.label ?? '', ...(legacy?.aliases ?? []), ...(synonyms[legacy?.emoji ?? item.unicode] ?? [])]
     const keywords = [...labels, ...item.tags ?? [], ...en?.tags ?? [], ...legacy?.tags ?? [],
-      legacy?.description ?? '', ...synonyms[legacy?.emoji ?? item.unicode] ?? []].map(normalize)
+      legacy?.description ?? ''].map(normalize)
     for (const variant of [item, ...item.skins ?? []]) {
       const name = variant === item ? legacy?.aliases[0] ?? en?.label
         : en?.skins?.find(skin => skin.hexcode === variant.hexcode)?.label
@@ -71,11 +71,12 @@ function buildIndex() {
           continue
         }
         symbols.set(emoji, { emoji, category, title: emoji + ' · ' + description,
-          labels: [emoji], keywords: [emoji, ...words] })
+          labels: [emoji, ...description.split(' ')], keywords: [emoji, ...words] })
       }
     }
   }
-  return [...entries, ...symbols.values()]
+  const characters = new Set(symbols.keys())
+  return [...entries.filter(item => !characters.has(item.emoji)), ...symbols.values()]
 }
 
 let index: Entry[] | undefined
@@ -87,6 +88,11 @@ export function searchEmoji(input: string, category?: Category) {
   if (!query) return entries
   const terms = query.split(/\s+/)
   const matches = entries.filter(item => terms.every(term => item.keywords.some(word => word.includes(term))))
-  const rank = (item: Entry) => item.labels.includes(query) ? 2 : Number(item.keywords.includes(query))
+  const rank = (item: Entry) => {
+    if (item.emoji === query) return 5
+    if (item.labels.includes(query)) return item.category === 'emoji' ? 3 : 4
+    if (terms.every(term => item.keywords.includes(term))) return item.category === 'emoji' ? 1 : 2
+    return 0
+  }
   return matches.sort((a, b) => rank(b) - rank(a))
 }

@@ -9,7 +9,7 @@ export type Category = keyof typeof shortcuts
 
 export const symbolSets: Record<Exclude<Category, 'emoji'>, string[][]> = {
   marks: [
-    ['✓✔√', '对勾 打勾 正确 完成 check tick'],
+    ['✓✔', '对勾 打勾 正确 完成 check tick'],
     ['✗✘✕✖', '叉号 错误 取消 cross wrong'],
     ['☐☑☒▢', '复选框 勾选 方框 checkbox ballot'],
     ['★☆✩✪✫✬✭✮✯✰✦✧✶✷✸✹✺✵', '星 星星 收藏 star'],
@@ -32,8 +32,8 @@ export const symbolSets: Record<Exclude<Category, 'emoji'>, string[][]> = {
   arrows: [
     ['←⇐⇠⇦⟵⟸↤↞↢↼↽⇇⇚⬅', '向左 左箭头 left'],
     ['→⇒➜➝➞➟➠➡➢➣➤➥➦➧➨➩➪➫➬➭➮➯➱➲➳➵➸➺➻➼➽➾⇢⇨⟶⟹↦↠↣⇀⇁⇉⇛⇝', '向右 右箭头 right'],
-    ['↑⇑⇡⇧↟⇈⬆', '向上 上箭头 up'], ['↓⇓⇣⇩↡⇊⬇', '向下 下箭头 down'],
-    ['↔⇔⟷⟺⇄⇆⇌⇋⇆', '双向 左右 等价 bidirectional horizontal'],
+    ['↑⇑⇡↟⇈⬆', '向上 上箭头 up'], ['↓⇓⇣⇩↡⇊⬇', '向下 下箭头 down'],
+    ['↔⇔⟷⟺⇄⇆⇌⇋', '双向 左右 等价 bidirectional horizontal'],
     ['↕⇕⇅⇵', '双向 上下 vertical'],
     ['↖↗↘↙⇖⇗⇘⇙⬈⬉⬊⬋', '斜向 diagonal'],
     ['↩↪↵↲↳↰↱⤴⤵', '转弯 返回 换行 return turn'],
@@ -52,6 +52,9 @@ export const symbolSets: Record<Exclude<Category, 'emoji'>, string[][]> = {
     ['∠∟∡∥∦⊥°', '几何 角度 平行 垂直 angle degree parallel'],
     ['≡∝∶∷‰‱', '恒等 比例 千分比 ratio proportional'],
     ['αβγδεζηθικλμνξοπρςστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ', '希腊字母 greek'],
+    ['αΑ', '阿尔法 alpha'], ['βΒ', '贝塔 beta'], ['γΓ', '伽马 gamma'], ['θΘ', '西塔 theta'],
+    ['λΛ', '拉姆达 lambda'], ['μΜ', '微 mu'], ['σΣς', '西格玛 sigma'], ['ωΩ', '欧姆 欧米伽 omega'],
+    ['φΦ', '斐 phi'], ['τΤ', '陶 tau'], ['εΕ', '艾普西龙 epsilon'], ['ρΡ', '柔 rho'],
     ['ℕℤℚℝℂℙ', '数集 实数 整数 复数 numbers'],
     ['½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞', '分数 fraction'],
     ['⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿ', '上标 平方 立方 superscript'],
