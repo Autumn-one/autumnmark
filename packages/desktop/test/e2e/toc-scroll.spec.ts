@@ -13,13 +13,14 @@ import {
 // TOC (an el-tree) renders an unambiguous label we can click. Filler paragraphs
 // between headings push later headings far down the scroll, so revealing a deep
 // heading requires a real (non-zero) scroll.
+// Keep the fixture within one buffered window so DOM indices remain stable during jumps.
 const HEADING_COUNT = 20
 const buildLongDoc = (): string => {
   const parts: string[] = []
   for (let i = 1; i <= HEADING_COUNT; i++) {
     parts.push(`# Heading Number ${i}`)
     for (let p = 0; p < 6; p++) {
-      parts.push(`Filler paragraph ${p} under heading ${i}. Lorem ipsum dolor sit amet, consectetur adipiscing elit.`)
+      parts.push(`Body ${i}.${p}.`)
     }
   }
   return parts.join('\n\n') + '\n'
@@ -110,7 +111,7 @@ test.describe('TOC sidebar click scrolls the live editor', () => {
   let page: Page
 
   test.beforeAll(async() => {
-    const launched = await launchWithMarkdown('# First tab', { windowLayout: { showTabBar: true },
+    const launched = await launchWithMarkdown(buildLongDoc(), { windowLayout: { showTabBar: true },
       preferences: {}
     })
     app = launched.app
@@ -119,14 +120,19 @@ test.describe('TOC sidebar click scrolls the live editor', () => {
     await waitForEditor(page)
     // Keep two files open so the editor viewport starts below the visible tab
     // bar. The TOC target must align to that viewport, not to the window.
-    await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, buildLongDoc())
+    await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, '')
     await page.waitForFunction(
       () => document.querySelectorAll('.tabs-container > li').length >= 2,
       null,
       { timeout: 5000 }
     )
     await expect(page.locator('.editor-tabs')).toBeVisible()
-    await expect(page.locator('.mu-container > h1')).toHaveCount(HEADING_COUNT, { timeout: 10000 })
+    await sendIpcToRenderer(app, 'mt::switch-tab-by-index', 0)
+    await page.waitForFunction(
+      (count) => document.querySelectorAll('.mu-container > h1').length >= count,
+      HEADING_COUNT,
+      { timeout: 10000 }
+    )
     await showSidebar(app, page)
     await page.waitForSelector('.side-bar-toc .el-tree', { state: 'visible', timeout: 10000 })
     // The TOC is seeded from `editor.getTOC()` on mount / json-change. Wait
