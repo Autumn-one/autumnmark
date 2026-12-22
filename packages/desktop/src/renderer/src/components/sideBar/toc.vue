@@ -177,7 +177,9 @@ const labelHtmlOf = (data: TocNodeData): string => {
 
 const { toc, currentFile } = storeToRefs(editorStore)
 const { wordWrapInToc } = storeToRefs(preferencesStore)
-const partial = computed(() => usesMarkdownViewport(currentFile.value) && currentFile.value?.bufferedViewportPartial !== false)
+// The source parser can finish after the viewport has already switched to the full document.
+const partial = computed(() => usesMarkdownViewport(currentFile.value) &&
+  (currentFile.value?.bufferedViewportPartial !== false || editorStore.tocIsLocal))
 const buffered = computed(() => {
   const status = editorStore.bufferedOutline
   return status?.fileId === currentFile.value?.id ? status : undefined
@@ -321,20 +323,22 @@ watch(() => currentFile.value?.id, () => {
   preserveOutlinePosition.value = false
 })
 
-// Both trees use the same heading keys. The virtual row starts 4px above its content.
-const virtualRowPadding = 4
+// The virtual offset includes the gap above each heading, unlike the content rect.
+const rowGap = 8
 function treeContents(tree: HTMLElement): HTMLElement[] {
   return Array.from(tree.querySelectorAll<HTMLElement>('.el-tree-node__content'))
 }
 
-watch([() => preferencesStore.isSourceMode, () => currentFile.value?.id], ([, id], [, previousId]) => {
+const editorMode = computed(() => preferencesStore.editorLayout === 'split' ? 'split' :
+  preferencesStore.isSourceMode ? 'source' : 'wysiwyg')
+watch([editorMode, () => currentFile.value?.id], ([, id], [, previousId]) => {
   if (!id || id !== previousId || props.visible === false) return
   const tree = tocTreeRef.value?.$el as HTMLElement | undefined
   if (tree) {
     const top = tree.getBoundingClientRect().top
-    const row = treeContents(tree).find(element => element.getBoundingClientRect().bottom + virtualRowPadding > top && element.offsetHeight)
+    const row = treeContents(tree).find(element => element.offsetHeight && element.getBoundingClientRect().bottom > top)
     const key = row?.querySelector<HTMLElement>('[data-toc-key]')?.dataset.tocKey
-    if (row && key) rememberPosition({ key, inset: top - row.getBoundingClientRect().top + virtualRowPadding })
+    if (row && key) rememberPosition({ key, inset: top - row.getBoundingClientRect().top + rowGap })
   }
   modePosition = scrollPositions.get(id)
   preserveOutlinePosition.value = true
@@ -346,7 +350,7 @@ function restoreModePosition(tree: HTMLElement): void {
   const row = treeContents(tree).find(element =>
     element.querySelector<HTMLElement>('[data-toc-key]')?.dataset.tocKey === position.key)
   if (!row?.offsetHeight) return
-  tree.scrollTop += row.getBoundingClientRect().top - tree.getBoundingClientRect().top + position.inset - virtualRowPadding
+  tree.scrollTop += row.getBoundingClientRect().top - tree.getBoundingClientRect().top + position.inset - rowGap
 }
 
 function setCollapsed(key: string, collapsed: boolean): void {
@@ -452,7 +456,7 @@ watch([() => props.visible, () => currentFile.value?.id, keyedToc, collapsedKeys
       restoringTree = false
     }
   }
-  if (typeof requestAnimationFrame === 'function') {
+  if (!modePosition && typeof requestAnimationFrame === 'function') {
     restoreTreeFrame = requestAnimationFrame(apply)
   } else {
     void nextTick(apply)

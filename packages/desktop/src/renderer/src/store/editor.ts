@@ -194,6 +194,7 @@ const getSplitTabActivation = (paneId: string): SplitTabActivation | undefined =
 interface SavedDocumentToc {
   listToc: TocItem[]
   toc: TocTreeNode[]
+  tocIsLocal: boolean
   activeHeadingSlug: string | null
   bufferedOutline: BufferedOutlineStatus | undefined
 }
@@ -218,6 +219,7 @@ export interface EditorState {
   tabs: IFileState[]
   listToc: TocItem[]
   toc: TocTreeNode[]
+  tocIsLocal: boolean
   bufferedOutline: BufferedOutlineStatus | undefined
   // Heading the cursor is inside, for the TOC highlight; null above the first.
   activeHeadingSlug: string | null
@@ -252,6 +254,7 @@ export const useEditorStore = defineStore('editor', {
     tabs: [],
     listToc: [], // Used for equal check and for searching for the correct github-slug to jump to
     toc: [],
+    tocIsLocal: false,
     bufferedOutline: undefined,
     activeHeadingSlug: null,
     activeSelection: null,
@@ -508,6 +511,7 @@ export const useEditorStore = defineStore('editor', {
         this.listToc = []
         this.toc = []
         this.activeHeadingSlug = null
+        this.tocIsLocal = false
         this.bufferedOutline = undefined
         return
       }
@@ -516,11 +520,13 @@ export const useEditorStore = defineStore('editor', {
         this.listToc = saved.listToc
         this.toc = saved.toc
         this.activeHeadingSlug = saved.activeHeadingSlug
+        this.tocIsLocal = saved.tocIsLocal
         this.bufferedOutline = saved.bufferedOutline
       } else {
         this.listToc = []
         this.toc = []
         this.activeHeadingSlug = null
+        this.tocIsLocal = false
         this.bufferedOutline = undefined
       }
     },
@@ -1155,6 +1161,7 @@ export const useEditorStore = defineStore('editor', {
         state.listToc = []
         state.toc = []
         state.activeHeadingSlug = null
+        state.tocIsLocal = false
         state.bufferedOutline = undefined
         state.activeSelection = null
         state.selectionWordCount = null
@@ -1727,6 +1734,7 @@ export const useEditorStore = defineStore('editor', {
         this.listToc = []
         this.toc = []
         this.activeHeadingSlug = null
+        this.tocIsLocal = false
         this.bufferedOutline = undefined
         tocByDocument.clear()
       }
@@ -2057,7 +2065,8 @@ export const useEditorStore = defineStore('editor', {
       const needsTree = toc.length > 0 && toc.length < VIRTUAL_OUTLINE_MIN_ITEMS
       const hasTree = isCurrent ? this.toc.length > 0 : (saved?.toc.length ?? 0) > 0
       const same = !replace && isEqual(toc, previous)
-      if (same && needsTree === hasTree) return
+      const wasLocal = isCurrent ? this.tocIsLocal : saved?.tocIsLocal
+      if (same && needsTree === hasTree && !wasLocal) return
 
       const nextListToc = same ? previous : toc
       let nextActiveSlug = isCurrent ? this.activeHeadingSlug : (saved?.activeHeadingSlug ?? null)
@@ -2081,6 +2090,7 @@ export const useEditorStore = defineStore('editor', {
         tocByDocument.set(targetId, {
           listToc: nextListToc,
           toc: nextTree,
+          tocIsLocal: false,
           activeHeadingSlug: nextActiveSlug,
           bufferedOutline: saved?.bufferedOutline ?? (isCurrent ? this.bufferedOutline : undefined)
         })
@@ -2088,6 +2098,7 @@ export const useEditorStore = defineStore('editor', {
       if (isCurrent) {
         if (!same) this.listToc = nextListToc
         this.SET_ACTIVE_HEADING(nextActiveSlug, targetId)
+        this.tocIsLocal = false
         this.toc = nextTree
       }
     },
@@ -2132,6 +2143,7 @@ export const useEditorStore = defineStore('editor', {
             listToc: [],
             toc: [],
             activeHeadingSlug: null,
+            tocIsLocal: true,
             bufferedOutline: rawOutline
           })
         }
@@ -2150,11 +2162,13 @@ export const useEditorStore = defineStore('editor', {
         tocByDocument.set(targetId, {
           listToc: nextList,
           toc: [],
+          tocIsLocal: true,
           activeHeadingSlug: saved?.activeHeadingSlug ?? null,
           bufferedOutline: saved?.bufferedOutline
         })
       }
       if (isCurrent) {
+        this.tocIsLocal = true
         if (this.toc.length) this.toc = []
         if (!isEqual(toc, toRaw(this.listToc))) this.listToc = toc
       }

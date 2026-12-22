@@ -276,6 +276,7 @@ function observeRows(): void {
 }
 
 onMounted(() => {
+  viewportHeight.value = scroller.value?.clientHeight ?? 0
   observer = new ResizeObserver(entries => {
     if (!scroller.value) return
     let changed = false
@@ -340,7 +341,7 @@ watch([current, () => props.follow], ([row, follow]) => {
   position: absolute;
   inset-inline: 0;
   margin: 0;
-  padding-block: 4px;
+  padding-block: 8px 0;
 }
 
 .virtual-outline-row .el-tree-node__content {

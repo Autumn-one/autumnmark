@@ -1222,7 +1222,7 @@ function refreshOutline(cm: CodeMirror.Editor, immediate = false) {
     outlinePartial = undefined
     pendingOutline = undefined
     if (partial) editorStore.UPDATE_BUFFERED_LOCAL_TOC([], id ?? undefined)
-    else editorStore.UPDATE_TOC([], tabId.value ?? undefined)
+    else if (codeFile.value) editorStore.UPDATE_TOC([], id ?? undefined)
   }
   if (codeFile.value) return
   const markdown = cm.getValue()

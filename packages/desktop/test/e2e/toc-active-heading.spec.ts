@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page } from 'playwright'
-import { showOutline, launchWithMarkdown, clickMenuById, waitForEditor, enterSourceMode, exitSourceMode } from './helpers'
+import { showOutline, launchWithMarkdown, clickMenuById, waitForEditor, enterSourceMode, exitSourceMode, sendIpcToRenderer } from './helpers'
 
 const DOC = [
   '# Introduction',
@@ -205,3 +205,43 @@ for (const count of [100, 300]) {
     }
   })
 }
+
+test('the last outline row stays in place on every frame when switching to and from split view', async() => {
+  const markdown = Array.from({ length: 32 }, (_, i) => `# Section ${i}\n\nBody.\n`).join('\n')
+  const { app, page } = await launchWithMarkdown(markdown)
+  try {
+    await showOutline(app, page)
+    const tree = page.locator('.side-bar-toc .el-tree')
+    await tree.evaluate(element => { element.scrollTop = element.scrollHeight })
+    const last = tree.getByText('Section 31', { exact: true })
+    await expect(last).toBeInViewport()
+    const stopTracking = await last.evaluateHandle(label => {
+      const top = label.getBoundingClientRect().top
+      let frame: number
+      let maxShift = 0
+      let missing = 0
+      const sample = () => {
+        const row = document.querySelector('.side-bar-toc [title="Section 31"]')
+        if (row) maxShift = Math.max(maxShift, Math.abs(row.getBoundingClientRect().top - top))
+        else missing++
+        frame = requestAnimationFrame(sample)
+      }
+      sample()
+      return () => {
+        cancelAnimationFrame(frame)
+        return { maxShift, missing }
+      }
+    })
+    for (const editorLayout of ['split', 'wysiwyg'] as const) {
+      await sendIpcToRenderer(app, 'mt::user-preference', { editorLayout })
+      await expect(page.locator('.source-code .CodeMirror')).toBeVisible({ visible: editorLayout === 'split' })
+      await expect(last).toBeInViewport()
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+    }
+    const result = await stopTracking.evaluate(stop => stop())
+    expect(result.missing).toBe(0)
+    expect(result.maxShift).toBeLessThanOrEqual(1)
+  } finally {
+    await app.close()
+  }
+})
