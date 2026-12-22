@@ -353,7 +353,10 @@ watch([current, () => props.follow], ([row, follow]) => {
 }
 
 .virtual-outline-toggle {
+  display: grid;
+  place-items: center;
   flex: 0 0 24px;
+  height: 24px;
   background: transparent;
   border: 0;
   padding: 0;
@@ -362,6 +365,8 @@ watch([current, () => props.follow], ([row, follow]) => {
 }
 
 .virtual-outline-toggle .el-tree-node__expand-icon {
+  width: 12px;
+  height: 12px;
   padding: 0;
 }
 </style>

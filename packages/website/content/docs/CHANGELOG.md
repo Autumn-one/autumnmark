@@ -1,3 +1,7 @@
+## AutumnMark 0.32.8
+
+- **Outline**. In WYSIWYG mode, the expand and collapse arrows now match the smaller arrows in source mode. The full button area remains clickable.
+
 ## AutumnMark 0.32.7
 
 - **Font size presets**. Open the themed grid on the formatting toolbar to choose from 12 fixed sizes between 10 and 72 px or select Small, Default or Large. The grid highlights the current preset and supports keyboard selection. You can still type a custom size.
