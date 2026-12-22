@@ -15,31 +15,57 @@
       @keydown.esc.stop="discardSize"
       @blur="discardSize"
     >
-    <span class="toolbar-size-presets">
-      <select
-        :value="currentSize ?? ''"
-        :aria-label="label('fontSizePresets')"
-        :title="htmlEnabled ? label('fontSizePresets') : label('htmlDisabled')"
-        :disabled="disabled"
-        @change="pickSize"
-      >
-        <option
-          v-if="currentSize && !sizePresets.some(option => option.value === currentSize)"
-          :value="currentSize"
-          disabled
-        >
-          {{ currentSize === 'mixed' ? label('mixed') : currentSize }}
-        </option>
-        <option
-          v-for="option in sizePresets"
+    <button
+      class="toolbar-size-presets"
+      type="button"
+      :popovertarget="panelId"
+      :aria-label="label('fontSizePresets')"
+      :title="htmlEnabled ? label('fontSizePresets') : label('htmlDisabled')"
+      :disabled="disabled"
+      @mousedown.prevent
+      @keydown.esc.stop
+    >
+      <ArrowDown aria-hidden="true" />
+    </button>
+    <div
+      :id="panelId"
+      ref="panel"
+      class="size-panel"
+      popover="auto"
+      role="group"
+      :aria-label="label('fontSizePresets')"
+      @mousedown.prevent
+      @keydown.esc.stop
+    >
+      <div class="relative-sizes">
+        <button
+          v-for="option in relativeSizes"
           :key="option.value"
-          :value="option.value"
+          :disabled="disabled"
+          type="button"
+          :aria-pressed="(currentSize ?? '') === option.value"
+          @click="pickSize(option.value)"
         >
           {{ option.label }}
-        </option>
-      </select>
-      <ArrowDown aria-hidden="true" />
-    </span>
+        </button>
+      </div>
+      <div class="size-caption">
+        {{ label('fixedSize') }}
+      </div>
+      <div class="pixel-sizes">
+        <button
+          v-for="size in pixelSizes"
+          :key="size"
+          :disabled="disabled"
+          type="button"
+          :aria-label="size + 'px'"
+          :aria-pressed="currentSize === size + 'px'"
+          @click="pickSize(size + 'px')"
+        >
+          {{ size }}
+        </button>
+      </div>
+    </div>
   </div>
   <el-select-v2
     class="toolbar-font-family"
@@ -60,7 +86,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import { ArrowDown } from '@element-plus/icons-vue'
 import { validInlineStyleValue, type TInlineStyleSelection } from '@muyajs/core'
 import { t } from '@/i18n'
@@ -78,11 +104,13 @@ const emit = defineEmits<{
 const label = (key: string) => t('preferences.editor.layout.formatToolbar.' + key)
 const disabled = computed(() => !props.htmlEnabled || !props.styles)
 const sizeLabel = computed(() => t('preferences.editor.textEditor.fontSize'))
-const sizePresets = computed(() => [
-  { value: '', label: label('default') },
+const panelId = useId()
+const panel = ref<HTMLElement>()
+const pixelSizes = [10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72]
+const relativeSizes = computed(() => [
   { value: '0.875em', label: label('small') },
-  { value: '1.125em', label: label('large') },
-  ...[10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72].map(size => ({ value: size + 'px', label: size + 'px' }))
+  { value: '', label: label('default') },
+  { value: '1.125em', label: label('large') }
 ])
 const currentSize = computed(() => props.styles?.['font-size'] ?? null)
 const sizeDraft = ref<string | null>(null)
@@ -124,8 +152,13 @@ function submitSize(event: KeyboardEvent) {
   commitSize(event)
 }
 
-function pickSize(event: Event) {
-  const value = (event.target as HTMLSelectElement).value
+watch(disabled, value => {
+  if (value) panel.value?.hidePopover()
+})
+
+function pickSize(value: string) {
+  panel.value?.hidePopover()
+  sizeDraft.value = null
   emit('change', 'font-size', value || null)
 }
 
@@ -177,6 +210,8 @@ onMounted(async() => {
 }
 .toolbar-font-size {
   display: flex;
+  anchor-scope: --size-field;
+  anchor-name: --size-field;
   width: 10em;
   height: 27px;
   border: 1px solid var(--floatBorderColor);
@@ -194,6 +229,7 @@ onMounted(async() => {
 .toolbar-font-size input::placeholder {
   color: var(--editorColor80);
 }
+.toolbar-font-size:has(:popover-open),
 .toolbar-font-size:focus-within {
   outline: 1px solid var(--themeColor);
 }
@@ -201,32 +237,93 @@ onMounted(async() => {
 .toolbar-font-family :deep(.el-select__wrapper.is-disabled) {
   opacity: 0.48;
 }
-.toolbar-size-presets {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 22px;
-}
-.toolbar-size-presets select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  padding: 0;
-  border: 0;
+.toolbar-size-presets, .size-panel button {
   appearance: none;
+  border: 0;
+  padding: 0;
   background: transparent;
-  color: transparent;
   font: inherit;
+  color: inherit;
   cursor: pointer;
 }
-.toolbar-size-presets option {
-  background: var(--editorBgColor);
-  color: var(--editorColor);
+.toolbar-size-presets {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 100%;
+  align-self: center;
 }
 .toolbar-size-presets svg {
   width: 12px;
   color: var(--editorColor80);
-  pointer-events: none;
+}
+.toolbar-font-size:has(:popover-open) svg {
+  transform: rotate(180deg);
+  color: var(--themeColor);
+}
+.size-panel {
+  position: fixed;
+  position-anchor: --size-field;
+  inset: auto;
+  top: anchor(bottom);
+  left: clamp(6px, anchor(left), 100vw - 246px);
+  position-try-fallbacks: flip-block;
+  position-visibility: anchors-visible;
+  box-sizing: border-box;
+  width: 240px;
+  max-width: calc(100vw - 12px);
+  max-height: calc(100vh - 12px);
+  margin: 6px 0;
+  padding: 13px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--editorColor);
+  background: color-mix(in srgb, var(--floatBgColor) 65%, var(--editorBgColor));
+  border: 1px solid var(--floatBorderColor);
+  border-radius: 12px;
+  box-shadow: 0 10px 26px rgb(0 0 0 / 12%), 0 2px 6px rgb(0 0 0 / 5%);
+}
+.relative-sizes, .pixel-sizes {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+}
+.relative-sizes {
+  grid-template-columns: repeat(3, 1fr);
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--floatBorderColor);
+}
+.size-caption {
+  margin: 12px 2px 9px;
+  color: var(--editorColor80);
+  font-size: 12px;
+}
+.size-panel button {
+  height: 34px;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  background: color-mix(in srgb, var(--editorColor) 4%, transparent);
+}
+.relative-sizes button {
+  background: transparent;
+  border: 1px solid var(--floatBorderColor);
+  font-size: 14px;
+}
+.relative-sizes button:first-child { font-size: 12px; }
+.relative-sizes button:last-child { font-size: 16px; }
+.size-panel button:not(:disabled):hover {
+  background: color-mix(in srgb, var(--themeColor) 14%, var(--floatBgColor));
+}
+.size-panel button[aria-pressed="true"],
+.size-panel button[aria-pressed="true"]:hover {
+  background: var(--themeColor);
+  border-color: transparent;
+  color: contrast-color(var(--themeColor));
+}
+.size-panel button:focus-visible {
+  outline: 2px solid var(--themeColor);
+  outline-offset: 1px;
 }
 .toolbar-font-family {
   width: 12em;

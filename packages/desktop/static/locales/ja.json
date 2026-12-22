@@ -945,6 +945,7 @@
           "insertFootnote": "脚注を挿入",
           "enableAndInsertFootnote": "脚注を有効にして挿入",
           "fontSizePresets": "定型の文字サイズ",
+          "fixedSize": "固定サイズ (px)",
           "fontSizeHint": "正の数を入力してください。単位は px、pt、em、rem、% が使えます。単位を省くと px になり、空欄にすると既定のサイズに戻ります。",
           "expand": "書式ツールバーを展開",
           "collapse": "書式ツールバーを折りたたむ",

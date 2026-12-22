@@ -945,6 +945,7 @@
           "insertFootnote": "Insertar nota al pie",
           "enableAndInsertFootnote": "Activar e insertar una nota al pie",
           "fontSizePresets": "Tamaños de letra predefinidos",
+          "fixedSize": "Tamaños fijos (px)",
           "fontSizeHint": "Introduce un tamaño positivo en px, pt, em, rem o %. Sin unidad se usa px. Vacía el campo para volver al tamaño predeterminado.",
           "expand": "Desplegar la barra de formato",
           "collapse": "Plegar la barra de formato",

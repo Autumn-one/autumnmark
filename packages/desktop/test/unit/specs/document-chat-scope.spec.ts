@@ -43,6 +43,14 @@ describe('document chat scope hint', () => {
     vi.useRealTimers()
   })
 
+  it('only suggests opening an oversized document when it is inactive', () => {
+    chat.file.bufferedMemory = false
+    chat.promptBytes.value = 8
+    expect(chat.documentScope.value).toBe('oversized')
+    chat.currentId.value = 'b'
+    expect(chat.documentScope.value).toBe('open')
+  })
+
   it('keeps the hint stable during buffered edits and gates sending across both size thresholds', async() => {
     const { documentScope, waitingForScope, file, read } = chat
     expect(documentScope.value).toBe('full')

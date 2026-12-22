@@ -945,6 +945,7 @@
           "insertFootnote": "Dipnot ekle",
           "enableAndInsertFootnote": "Dipnotları etkinleştir ve dipnot ekle",
           "fontSizePresets": "Hazır yazı tipi boyutları",
+          "fixedSize": "Sabit boyutlar (px)",
           "fontSizeHint": "px, pt, em, rem veya % cinsinden pozitif bir boyut girin. Birim girilmezse px kullanılır. Varsayılan boyuta dönmek için alanı boşaltın.",
           "expand": "Biçimlendirme araç çubuğunu aç",
           "collapse": "Biçimlendirme araç çubuğunu daralt",

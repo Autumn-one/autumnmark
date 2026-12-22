@@ -230,7 +230,7 @@
         @keydown.enter="composerEnter"
       />
       <p
-        v-if="scopeLabel && documentScope !== 'viewport'"
+        v-if="scopeLabel"
         class="document-scope"
         role="status"
       >
@@ -289,7 +289,8 @@
           type="submit"
           class="composer-action"
           :aria-label="t('studio.send')"
-          :title="t('studio.send')"
+          :aria-description="sendHint"
+          :title="sendHint || t('studio.send')"
           :disabled="!canSend"
         >
           <Top aria-hidden="true" />
@@ -452,10 +453,15 @@ const { documentScope, waitingForScope, refreshScope } = useDocumentChatScope({
   read: (target, limit) => readChatDocument(target, limit, { namespace: newChatImageNamespace() })
 })
 const scopeLabels = {
-  loading: 'documentChat.scopeLoading', full: 'documentChat.scopeFull', viewport: 'documentChat.scopeViewport',
-  open: 'documentChat.scopeOpen', unavailable: 'documentChat.scopeUnavailable'
+  loading: 'documentChat.scopeLoading', full: 'documentChat.scopeFull', unavailable: 'documentChat.scopeUnavailable',
+  viewport: undefined, open: undefined, oversized: undefined
 } as const
 const scopeLabel = computed(() => documentScope.value ? scopeLabels[documentScope.value] : undefined)
+const sendHint = computed(() => {
+  if (documentScope.value === 'open') return t('documentChat.scopeOpen')
+  if (documentScope.value === 'oversized') return t('documentChat.scopeUnavailable')
+  return undefined
+})
 const canSend = computed(() => ready.value && !creating.value && !preparing.value && !waitingForScope.value && !sending.has(selectedId.value) &&
   !applying.value && (!selectedId.value || (chat.value?.id === selectedId.value && !chat.value.inFlight)) && !!profileId.value && !!draft.value.trim())
 const pending = computed(() => sending.has(selectedId.value) || !!chat.value?.inFlight)

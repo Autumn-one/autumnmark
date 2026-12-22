@@ -945,6 +945,7 @@
           "insertFootnote": "Voetnoot invoegen",
           "enableAndInsertFootnote": "Voetnoten inschakelen en een voetnoot invoegen",
           "fontSizePresets": "Vooraf ingestelde lettergroottes",
+          "fixedSize": "Vaste groottes (px)",
           "fontSizeHint": "Voer een positieve grootte in px, pt, em, rem of % in. Zonder eenheid wordt px gebruikt. Maak het veld leeg om de standaardgrootte te herstellen.",
           "expand": "Opmaakbalk uitklappen",
           "collapse": "Opmaakbalk inklappen",

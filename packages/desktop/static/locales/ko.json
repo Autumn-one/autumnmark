@@ -945,6 +945,7 @@
           "insertFootnote": "각주 삽입",
           "enableAndInsertFootnote": "각주를 활성화하고 삽입",
           "fontSizePresets": "글자 크기 목록",
+          "fixedSize": "고정 크기 (px)",
           "fontSizeHint": "px, pt, em, rem 또는 % 단위로 양수를 입력하세요. 숫자만 입력하면 px가 적용됩니다. 기본 크기로 되돌리려면 입력란을 비우세요.",
           "expand": "서식 도구 모음 펼치기",
           "collapse": "서식 도구 모음 접기",
