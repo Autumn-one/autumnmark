@@ -370,6 +370,7 @@
       "zoomOut": "Uitzoomen",
       "resetZoom": "Zoom herstellen",
       "fullScreen": "Volledig scherm",
+      "exitFullScreen": "Volledig scherm verlaten",
       "bringAllToFront": "Alles naar voren",
       "alwaysOnTop": "Altijd bovenaan"
     },
@@ -641,6 +642,8 @@
   },
   "titleBar": {
     "applicationMenu": "Toepassingsmenu",
+    "fullScreenHint": "Volledig scherm actief. Druk op {keys} om terug te keren.",
+    "fullScreenKeys": "{shortcut} of Esc",
     "minimize": "Minimaliseren",
     "maximize": "Maximaliseren",
     "restore": "Vorig formaat",

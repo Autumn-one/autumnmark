@@ -370,6 +370,7 @@
       "zoomOut": "축소",
       "resetZoom": "줌 초기화",
       "fullScreen": "전체 화면",
+      "exitFullScreen": "전체 화면 종료",
       "bringAllToFront": "모든 창 앞으로 가져오기",
       "alwaysOnTop": "항상 위에"
     },
@@ -641,6 +642,8 @@
   },
   "titleBar": {
     "applicationMenu": "애플리케이션 메뉴",
+    "fullScreenHint": "전체 화면 모드입니다. {keys} 키를 눌러 종료하세요.",
+    "fullScreenKeys": "{shortcut} 또는 Esc",
     "minimize": "최소화",
     "maximize": "최대화",
     "restore": "이전 크기로 복원",

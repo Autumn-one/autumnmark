@@ -521,6 +521,7 @@
       "zoomOut": "Zoom Out",
       "resetZoom": "Reset Zoom",
       "fullScreen": "Full Screen",
+      "exitFullScreen": "Exit Full Screen",
       "bringAllToFront": "Bring All to Front",
       "alwaysOnTop": "Always on Top"
     },
@@ -792,6 +793,8 @@
   },
   "titleBar": {
     "applicationMenu": "Application Menu",
+    "fullScreenHint": "Full screen. Press {keys} to exit.",
+    "fullScreenKeys": "{shortcut} or Esc",
     "minimize": "Minimize",
     "maximize": "Maximize",
     "restore": "Restore",

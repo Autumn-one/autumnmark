@@ -250,18 +250,7 @@ class AppMenu {
       const { menu: oldMenu, type } = value
       if (type !== MenuType.EDITOR || !oldMenu) return
 
-      const { menu: newMenu } = this._buildEditorMenu(recentUsedDocuments)
-      if (!newMenu) return
-
-      updateMenuItem(oldMenu, newMenu, 'sourceCodeModeMenuItem')
-      updateMenuItem(oldMenu, newMenu, 'typewriterModeMenuItem')
-      updateMenuItem(oldMenu, newMenu, 'focusModeMenuItem')
-      updateMenuItem(oldMenu, newMenu, 'sideBarMenuItem', true)
-      updateMenuItem(oldMenu, newMenu, 'rightSideBarMenuItem', true)
-      updateMenuItem(oldMenu, newMenu, 'tocMenuItem')
-      updateMenuItem(oldMenu, newMenu, 'tabBarMenuItem')
-
-      value.menu = newMenu
+      value.menu = this._buildEditorMenu(recentUsedDocuments, oldMenu).menu
     })
 
     this._reapplyMenus()
@@ -276,17 +265,7 @@ class AppMenu {
       let newMenu: Menu | null
       if (type === MenuType.EDITOR) {
         if (!oldMenu) return
-        const { menu: rebuilt } = this._buildEditorMenu(recentUsedDocuments)
-        if (!rebuilt) return
-
-        updateMenuItem(oldMenu, rebuilt, 'sourceCodeModeMenuItem')
-        updateMenuItem(oldMenu, rebuilt, 'typewriterModeMenuItem')
-        updateMenuItem(oldMenu, rebuilt, 'focusModeMenuItem')
-        updateMenuItem(oldMenu, rebuilt, 'sideBarMenuItem', true)
-        updateMenuItem(oldMenu, rebuilt, 'rightSideBarMenuItem', true)
-        updateMenuItem(oldMenu, rebuilt, 'tocMenuItem')
-        updateMenuItem(oldMenu, rebuilt, 'tabBarMenuItem')
-        newMenu = rebuilt
+        newMenu = this._buildEditorMenu(recentUsedDocuments, oldMenu).menu
       } else if (type === MenuType.SETTINGS) {
         newMenu = this._buildSettingMenu().menu
         if (!newMenu) return
@@ -317,6 +296,11 @@ class AppMenu {
     if (!menus) return
     const menu = menus.getMenuItemById('alwaysOnTopMenuItem')
     if (menu) menu.checked = flag
+  }
+
+  updateFullScreenMenu(windowId: number, fullScreen: boolean): void {
+    const menu = this.windowMenus.get(windowId)?.menu
+    if (menu) applyFullScreenMenu(menu, fullScreen)
   }
 
   updateThemeMenu = ({ theme, followSystemTheme }: ThemeMenuChange = {}): void => {
@@ -364,13 +348,23 @@ class AppMenu {
     })
   }
 
-  _buildEditorMenu(recentUsedDocuments: string[] | null = null): EditorMenuEntry {
+  _buildEditorMenu(recentUsedDocuments: string[] | null = null, previous?: Menu): EditorMenuEntry {
     if (!recentUsedDocuments) {
       recentUsedDocuments = this.getRecentlyUsedDocuments()
     }
 
     const menuTemplate = configureMenu(this._keybindings, this._preferences, recentUsedDocuments)
     const menu = Menu.buildFromTemplate(menuTemplate)
+    if (previous) {
+      updateMenuItem(previous, menu, 'sourceCodeModeMenuItem')
+      updateMenuItem(previous, menu, 'typewriterModeMenuItem')
+      updateMenuItem(previous, menu, 'focusModeMenuItem')
+      updateMenuItem(previous, menu, 'sideBarMenuItem', true)
+      updateMenuItem(previous, menu, 'rightSideBarMenuItem', true)
+      updateMenuItem(previous, menu, 'tocMenuItem')
+      updateMenuItem(previous, menu, 'tabBarMenuItem')
+      applyFullScreenMenu(menu, !!previous.getMenuItemById('exitFullScreenMenuItem')?.visible)
+    }
     return { menu, type: MenuType.EDITOR }
   }
 
@@ -576,6 +570,14 @@ class AppMenu {
       }
     })
   }
+}
+
+// Native menu labels are fixed at construction, but visibility can change in place.
+const applyFullScreenMenu = (menu: Menu, fullScreen: boolean): void => {
+  const enter = menu.getMenuItemById('fullScreenMenuItem')
+  const exit = menu.getMenuItemById('exitFullScreenMenuItem')
+  if (enter) enter.visible = !fullScreen
+  if (exit) exit.visible = fullScreen
 }
 
 const updateMenuItem = (oldMenus: Menu, newMenus: Menu, id: string, preserveEnabled = false): void => {

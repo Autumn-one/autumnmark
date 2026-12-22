@@ -846,7 +846,7 @@ export class SessionHost {
     }
     let geometry = prepared.restoreGeometry ? prepared.snapshot.geometry : undefined
     const updateGeometry = (): void => {
-      if (native.isDestroyed() || !this._owner().getWindow(id)) return
+      if (native.isDestroyed() || native.isFullScreen() || !this._owner().getWindow(id)) return
       const captured = captureWindowGeometry(native, displays(), primary(), geometry)
       geometry = captured
       void this._owner()
@@ -869,6 +869,7 @@ export class SessionHost {
     native.on('resized', updateGeometry)
     native.on('maximize', scheduleGeometry)
     native.on('unmaximize', scheduleGeometry)
+    native.on('leave-full-screen', scheduleGeometry)
     native.on('focus', () => {
       if (this._quitting || !this._owner().getWindow(id)) return
       void this._owner()
