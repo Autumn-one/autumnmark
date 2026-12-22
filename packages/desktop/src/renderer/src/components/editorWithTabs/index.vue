@@ -77,7 +77,7 @@
           @large-file-mounted="showLargeFileMounted"
         />
         <source-code
-          v-if="paneSourceCode && !currentDrawing"
+          v-if="showSourceEditor"
           ref="sourceEditor"
           :pane-id="paneId"
           :file="paneFile"
@@ -714,6 +714,12 @@ watch(paneDrawingTabs, files => {
   for (const id of openedDrawings) if (!files.some(file => file.id === id)) openedDrawings.delete(id)
 })
 const sourceEditor = ref<InstanceType<typeof SourceCode> | null>(null)
+// Wait for the initial text, but keep the same editor and its tab history during later window loads.
+const showSourceEditor = computed(() => paneSourceCode.value && !currentDrawing.value &&
+  (!largeFile.value || !!activeSourceWindow.value || !!sourceEditor.value))
+watch(paneSourceCode, source => {
+  if (!source) largeFileWindow.value = undefined
+})
 const renderedEditor = ref<InstanceType<typeof Editor> | null>(null)
 const splitPreviewView = ref<InstanceType<typeof SplitPreview> | null>(null)
 const canActivateImmediately = (file: IFileState): boolean =>

@@ -113,6 +113,7 @@ import ImportModal from '@/components/import/index.vue'
 import bus from '@/bus'
 import { registerWindowSpellchecker } from '@/spellchecker/windowSpellchecker'
 import { DEFAULT_STYLE } from '@/config'
+import { prewarmSourceEditor } from '@/codeMirror'
 import { useLayoutStore } from '@/store/layout'
 import { useListenForMainStore } from '@/store/listenForMain'
 import { usePreferencesStore } from '@/store/preferences'
@@ -997,6 +998,11 @@ onMounted(async () => {
   notificationStore.listenForNotification()
 
   stopWindowSession = await startWindowSession()
+  requestIdleCallback(() => {
+    if (document.querySelector('.source-code')) return
+    const { codeFontFamily, codeFontSize } = preferencesStore
+    prewarmSourceEditor(codeFontFamily || DEFAULT_STYLE.codeFontFamily, codeFontSize)
+  })
   log.info(`[editor ${window.marktext?.env?.windowId}] session ready tabs=${editorStore.tabs.length} sidebar=${layoutStore.effectiveLeftVisible} tabBar=${showTabBar.value}`)
   stopSkillDocuments = serveSkillDocuments(editorStore, readMarkdown, editMarkdown, () => renderedThemeState)
 

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page } from 'playwright'
+import type { Editor } from '@/codeMirror'
 import {
   launchWithMarkdown,
   clickMenuById,
@@ -7,6 +8,31 @@ import {
   exitSourceMode,
   getMarkdownContent
 } from './helpers'
+
+test('the first source editor mounts with the current document already editable', async() => {
+  const markdown = '# First view\n\nBody.\n'
+  const { app, page } = await launchWithMarkdown(markdown, { preferences: { editorBottomBarStyle: 'bar' } })
+  try {
+    await expect(page.locator('.editor-component h1')).toContainText('First view')
+    const initial = await page.locator('.source-toggle').evaluate(button => {
+      if (!(button instanceof HTMLButtonElement)) throw new Error('Missing source toggle button')
+      return new Promise(resolve => {
+        const observer = new MutationObserver(() => {
+          const root = document.querySelector<Element & { CodeMirror?: Editor }>('.source-code .CodeMirror')
+          const cm = root?.CodeMirror
+          if (!cm) return
+          observer.disconnect()
+          resolve({ text: cm.getValue(), readOnly: cm.getOption('readOnly') })
+        })
+        observer.observe(document.body, { childList: true, subtree: true })
+        button.click()
+      })
+    })
+    expect(initial).toEqual({ text: markdown, readOnly: false })
+  } finally {
+    await app.close()
+  }
+})
 
 test('a heading IME edit retains its formatting and caret through an unchanged source round trip', async() => {
   const { app, page } = await launchWithMarkdown('# Lead **old** suffix\n\nBody.\n')
