@@ -287,34 +287,12 @@
         {{ label('customTable') }}
       </button>
     </div>
-    <div
+    <SymbolPalette
       v-if="expanded && palette === 'symbols' && state?.symbols"
       :id="paletteId"
-      class="top-format-palette symbol-palette"
-      role="group"
-      :aria-label="label('symbols')"
-    >
-      <div
-        v-for="(characters, category) in symbolGroups"
-        :key="category"
-      >
-        <div class="top-format-palette-label">
-          {{ label(category) }}
-        </div>
-        <div class="top-format-swatches">
-          <button
-            v-for="character in characters"
-            :key="character"
-            class="top-format-swatch"
-            type="button"
-            @mousedown.prevent
-            @click="chooseSymbol(character)"
-          >
-            {{ character }}
-          </button>
-        </div>
-      </div>
-    </div>
+      class="top-format-palette"
+      @choose="chooseSymbol"
+    />
     <div
       v-if="expanded && palette === 'color' && state?.styles"
       :id="paletteId"
@@ -362,6 +340,7 @@ import { t } from '@/i18n'
 import { toolbarBlockTypes, type ToolbarAction, type ToolbarState } from './formatToolbarCommands'
 import { normalizeToolbarItems } from '@shared/preferences/toolbar'
 import { usePreferencesStore } from '@/store/preferences'
+import SymbolPalette from './symbolPalette.vue'
 import ToolbarCustomizer from './toolbarCustomizer.vue'
 import ToolbarFontControls from './toolbarFontControls.vue'
 
@@ -389,16 +368,6 @@ const foldButton = ref<HTMLButtonElement | null>(null)
 const collapseButton = ref<HTMLButtonElement | null>(null)
 const closeButton = ref<HTMLButtonElement | null>(null)
 const palette = ref<'color' | 'symbols' | 'table' | null>(null)
-const symbols = {
-  emoji: [...'😀😂😊😍🤔😅😭😎👍👏🙏🎉🔥💡🚀📌'],
-  marks: [...'✓✔✗✘☐☑☒★☆●○◆◇※©®'],
-  arrows: [...'←↑→↓↔↕↖↗↘↙⇒⇔⇐↩↪➜'],
-  math: [...'±×÷≈≠≤≥∞√∑∏π∆∈∩∪']
-}
-
-const recent = ref([...new Set(Array.from(localStorage.getItem('toolbar.symbols') ?? ''))]
-  .filter(value => Object.values(symbols).flat().includes(value)).slice(0, 16))
-const symbolGroups = computed<Record<string, string[]>>(() => recent.value.length ? { recent: recent.value, ...symbols } : symbols)
 const cells = Array.from({ length: 64 }, (_, i) => ({ rows: Math.floor(i / 8) + 1, columns: i % 8 + 1 }))
 const grid = ref(cells[0])
 function navigateGrid(event: KeyboardEvent) {
@@ -422,16 +391,16 @@ function insertTable(cell?: typeof grid.value) {
 async function togglePalette(name: 'color' | 'symbols' | 'table', event: MouseEvent) {
   grid.value = cells[0]
   palette.value = palette.value === name ? null : name
-  if (event.detail === 0 && palette.value) {
+  if (event.detail === 0 && palette.value && name !== 'symbols') {
     await nextTick()
     root.value?.querySelector<HTMLButtonElement>('.top-format-palette button')?.focus()
   }
 }
 
 function chooseSymbol(value: string) {
+  restoreEditorSelection()
+  moreOpen.value = false
   palette.value = null
-  recent.value = [value, ...recent.value.filter(item => item !== value)].slice(0, 16)
-  localStorage.setItem('toolbar.symbols', recent.value.join(''))
   emit('action', { kind: 'symbol', value })
 }
 
@@ -612,7 +581,7 @@ function rememberEditorSelection(event: FocusEvent) {
       !(event.relatedTarget instanceof Node) || !root.value?.contains(event.relatedTarget)) return
   const editor = event.target.closest<HTMLElement>('.editor-component[contenteditable="true"], .source-code .CodeMirror .cm-content')
   if (!editor) return
-  // Blink still exposes the editor range on focusout. The font search input owns the native selection after that.
+  // Blink still exposes the editor range on focusout. A toolbar search input owns the native selection after that.
   const selection = document.getSelection()
   const nativeRange = selection?.rangeCount ? selection.getRangeAt(0) : undefined
   const range = nativeRange && editor.contains(nativeRange.commonAncestorContainer) ? nativeRange.cloneRange() : undefined
@@ -627,12 +596,17 @@ function clearEditorSelection() {
 }
 
 function restoreFontSelection() {
-  const saved = editorSelection
   if (moreOpen.value && document.activeElement?.closest('.toolbar-font-family')) {
     more.value?.focus({ preventScroll: true })
     return
   }
-  if (!saved || !document.activeElement?.closest('.toolbar-font-family')) return
+  if (!document.activeElement?.closest('.toolbar-font-family')) return
+  restoreEditorSelection()
+}
+
+function restoreEditorSelection() {
+  const saved = editorSelection
+  if (!saved) return
   clearEditorSelection()
   const { editor, range, backward } = saved
   if (!editor.isConnected || !editor.checkVisibility() || editor.closest('[inert]')) return
@@ -943,14 +917,6 @@ onBeforeUnmount(() => {
   background: var(--floatBgColor);
   box-shadow: 0 3px 12px var(--editorColor20);
   transform: translateX(-50%);
-}
-.symbol-palette {
-  max-height: min(360px, 60vh);
-  overflow-y: auto;
-}
-.symbol-palette .top-format-swatch {
-  font-size: 17px;
-  cursor: pointer;
 }
 .top-format-palette-label {
   margin: 0 0 3px 3px;
