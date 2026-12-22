@@ -1,3 +1,8 @@
+## AutumnMark 0.32.10
+
+- **Source mode**. The first switch to source mode is faster. AutumnMark prepares the editor and fonts while idle and opens the document directly, avoiding a blank, read-only editor during the switch.
+- **Outline**. Headings stay in place when you switch between split, source and WYSIWYG views, even when you have scrolled to the last heading in a long outline.
+
 ## AutumnMark 0.32.9
 
 - **Outline scrolling**. Switching between source and WYSIWYG modes keeps the same headings in view, even when you have scrolled the outline away from the active section.

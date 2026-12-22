@@ -66,7 +66,6 @@ interface SourceHistoryView {
   getHistory: () => unknown
   setHistory: (history: unknown) => void
   setValue: (value: string) => void
-  clearHistory: () => void
 }
 
 const sourceHistory = new Map<
@@ -87,10 +86,9 @@ export const captureSourceHistory = (
     })
 }
 
+// Both mount and a cold tab swap supply a new CodeMirror Doc with an empty undo stack.
 export const restoreSourceHistory = (id: string, view: SourceHistoryView): void => {
   const cached = sourceHistory.get(id)
-  // CodeMirror retains undo history across setValue, even when the next tab has identical text.
-  view.clearHistory()
   if (
     cached &&
     (cached.markdown === view.getValue() || cached.canonicalMarkdown === view.getValue())

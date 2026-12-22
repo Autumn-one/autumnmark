@@ -1370,10 +1370,10 @@ const handleCodeMirrorScroll = (): void => {
   })
 }
 
-function sourceReadOnly() {
+function sourceReadOnly(view = loadedLargeFile) {
   const tab = currentTab.value
   return !!tab?.readOnly || (!!tab && usesMarkdownViewport(tab) &&
-    (loadedLargeFile?.documentId !== tab.id || loadedLargeFile.version !== tab.largeFileVersion || viewportEditingLocked(tab)))
+    (view?.documentId !== tab.id || view.version !== tab.largeFileVersion || viewportEditingLocked(tab)))
 }
 
 function focusBufferedWindow(view: LargeFileSourceWindow): void {
@@ -1423,14 +1423,14 @@ function restoreLargeFileScroll(cm: CodeMirror.Editor, view: LargeFileSourceWind
   pendingLargeFileScroll = { frame, view }
 }
 
-function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
+function applyLargeFileWindow(view: LargeFileSourceWindow | undefined, initial = false): void {
   const cm = editor.value
   if (!cm || !view || view.documentId !== currentTab.value?.id || view.version !== currentTab.value.largeFileVersion) return
   if (view.documentId !== tabId.value) prepareTabSwitch()
   applyingDiskText = true
   try {
     tabId.value = view.documentId
-    const sameText = loadedLargeFile?.documentId === view.documentId && cm.getValue() === view.markdown
+    const sameText = initial || (loadedLargeFile?.documentId === view.documentId && cm.getValue() === view.markdown)
     const sameWindow = sameText && loadedLargeFile?.revision === view.revision && loadedLargeFile.version === view.version &&
       loadedLargeFile.markdown === view.markdown
     if (!sameText) sourceQuickInsert?.close()
@@ -1445,11 +1445,11 @@ function applyLargeFileWindow(view: LargeFileSourceWindow | undefined): void {
       setSourceViewport(true)
       if (!sameText) cm.swapDoc(markRaw(new codeMirror.Doc(view.markdown, sourceMode())))
       cm.setOption('readOnly', sourceReadOnly())
-      if (view.focus) {
+      if (view.selection) selectBufferedRange(view.selection.start, view.selection.end)
+      else if (view.focus) {
         const position = cm.posFromIndex(view.offset)
         cm.setSelection(position, position, { scroll: false })
       }
-      if (view.selection) selectBufferedRange(view.selection.start, view.selection.end)
     })
     restoreLargeFileScroll(cm, view, false)
     view.installed?.()
@@ -1493,7 +1493,7 @@ watch(() => editorStore.pendingFocusRequest, () => {
   tryConsumePendingFocus()
 }, { flush: 'post' })
 
-watch(() => props.largeFileWindow, applyLargeFileWindow, { flush: 'post' })
+watch(() => props.largeFileWindow, view => applyLargeFileWindow(view), { flush: 'post' })
 watch(() => [
   currentTab.value?.id, currentTab.value?.readOnly, currentTab.value?.largeFileVersion, currentTab.value?.largeFileSaving,
   currentTab.value?.bufferedHistoryRebasing, currentTab.value?.bufferedViewportStatus
@@ -1562,7 +1562,7 @@ onMounted(() => {
     mode,
     lineNumbers: sourceCodeLineNumbers.value,
     indentUnit: sourceIndentUnit.value,
-    readOnly: sourceReadOnly(),
+    readOnly: sourceReadOnly(props.largeFileWindow),
     autofocus: true,
     lineWrapping: true,
     styleActiveLine: true,
@@ -1636,19 +1636,18 @@ onMounted(() => {
     event.stopPropagation()
   })
 
-  if (isValidMuyaIndexCursor(muyaIndexCursor)) {
-    const { anchor, focus } = muyaIndexCursor
-    codeMirrorInstance.setSelection(anchor, focus, { scroll: true })
-  } else {
-    setCursorAtFirstLine(codeMirrorInstance)
-  }
-
   if (!large) {
+    if (isValidMuyaIndexCursor(muyaIndexCursor)) {
+      const { anchor, focus } = muyaIndexCursor
+      codeMirrorInstance.setSelection(anchor, focus, { scroll: true })
+    } else {
+      setCursorAtFirstLine(codeMirrorInstance)
+    }
     restoreSourceHistory(id, codeMirrorInstance)
     cmDocsByTab.set(id, codeMirrorInstance.getDoc())
+    updateSelectionWordCount(codeMirrorInstance)
+    refreshOutline(codeMirrorInstance)
   }
-  updateSelectionWordCount(codeMirrorInstance)
-  refreshOutline(codeMirrorInstance)
   codeMirrorInstance.on('changes', (cm: CodeMirror.Editor, changes: CodeMirror.EditorChange[]) => {
     formatToolbarVersion.value++
     if (!virtualSource.value && (cm.lineCount() >= VIRTUAL_SOURCE_LINES || largeSplitSource(cm.getValue()))) {
@@ -1711,7 +1710,7 @@ onMounted(() => {
     },
     paneId.value
   )
-  if (large) applyLargeFileWindow(props.largeFileWindow)
+  if (large) applyLargeFileWindow(props.largeFileWindow, true)
   tryConsumePendingFocus()
 })
 
