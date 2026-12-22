@@ -319,7 +319,8 @@ watch(heights, () => {
   observeRows()
 }, { flush: 'post' })
 watch([current, () => props.follow], ([row, follow]) => {
-  if (row && follow && !restoring) reveal(row)
+  if (!follow) clearReveal()
+  else if (row && !restoring) reveal(row)
 }, { flush: 'post' })
 </script>
 

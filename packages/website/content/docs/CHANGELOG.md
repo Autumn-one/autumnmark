@@ -1,3 +1,7 @@
+## AutumnMark 0.32.9
+
+- **Outline scrolling**. Switching between source and WYSIWYG modes keeps the same headings in view, even when you have scrolled the outline away from the active section.
+
 ## AutumnMark 0.32.8
 
 - **Outline**. In WYSIWYG mode, the expand and collapse arrows now match the smaller arrows in source mode. The full button area remains clickable.
