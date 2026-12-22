@@ -57,6 +57,7 @@ const clickHeadingInEditor = async(page: Page, text: string): Promise<void> => {
     el = page.locator('.mu-container h1, .mu-container h2, .mu-container h3')
       .filter({ hasText: text }).first()
   }
+  await el.scrollIntoViewIfNeeded()
   await el.click()
 }
 
@@ -123,15 +124,16 @@ test.describe('TOC active heading highlight', () => {
   })
 
   test('returning from source mode keeps the restored level-five heading active', async() => {
-    const heading = page.locator('.mu-container h5')
-    await heading.scrollIntoViewIfNeeded()
-    await heading.locator('.mu-atxheading-content').click()
+    await clickHeadingInEditor(page, 'Nested option')
     await expect.poll(() => getHighlightedTocLabel(page)).toBe('Nested option')
     await enterSourceMode(page, app)
     await exitSourceMode(page, app)
     await page.waitForFunction(() => document.querySelector('.mu-container h5')?.contains(window.getSelection()?.focusNode ?? null))
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
     await expect.poll(() => getHighlightedTocLabel(page)).toBe('Nested option')
+
+    await page.locator('.editor-component').evaluate(el => el.scrollTo(0, 0))
+    await expect.poll(() => getHighlightedTocLabel(page)).toBe('Introduction')
   })
 
   test('the highlighted entry is painted with the theme color', async() => {

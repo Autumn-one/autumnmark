@@ -527,6 +527,7 @@ const largeViewport = new LargeFileViewport({
   },
   outline: (status, id) => editorStore.SET_BUFFERED_OUTLINE(status, id),
   activeHeading: (slug, id) => editorStore.SET_ACTIVE_HEADING(slug, id),
+  sourceCaretRestored: id => restoreCaretHeading(id),
   customAnchor: (anchor, id) => {
     if (isActiveDocument(id)) editorStore.REVEAL_CUSTOM_ANCHOR(anchor)
   },
@@ -2232,6 +2233,18 @@ const updateActiveHeading = (viewportY: number): void => {
 let revealingAnchor = false
 let sourceHandoffScrollTop: number | null = null
 
+const restoreCaretHeading = (id: string): void => {
+  if (sourceCode.value || !isActivePane.value || currentFile.value?.id !== id) return
+  const container = getScrollContainer()
+  if (!container?.contains(window.getSelection()?.focusNode ?? null)) return
+  const y = getCursorY()
+  if (y == null) return
+  // The queued scroll event belongs to caret restoration, so keep the caret's section active.
+  sourceHandoffScrollTop = container.scrollTop
+  rebuildHeadingCache()
+  updateActiveHeading(y)
+}
+
 const scrollToCursor = (duration = 300) => {
   nextTick(() => {
     if (revealingAnchor || largeViewport.hasPassiveScrolledCaret) return
@@ -3028,16 +3041,8 @@ const handleFileChange = (payload: unknown) => {
     container.style.pointerEvents = 'auto'
     scrollToCursor(0)
   }
-  if (isSourceModeHandoff && isIndexCursor(muyaIndexCursor)) {
-    nextTick(() => {
-      if (sourceCode.value || currentFile.value?.id !== id || !container.contains(window.getSelection()?.focusNode ?? null)) return
-      const y = getCursorY()
-      if (y == null) return
-      // The queued scroll event belongs to caret restoration, so keep the caret's section active.
-      sourceHandoffScrollTop = container.scrollTop
-      rebuildHeadingCache()
-      updateActiveHeading(y)
-    })
+  if (id && isSourceModeHandoff && isIndexCursor(muyaIndexCursor)) {
+    nextTick(() => restoreCaretHeading(id))
   }
   markTabSwitchScroll()
   tryConsumePendingFocus(renderedDocumentId)

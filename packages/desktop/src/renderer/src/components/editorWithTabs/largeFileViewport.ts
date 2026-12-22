@@ -469,6 +469,7 @@ export class LargeFileViewport {
     searching(file: IFileState, status?: DocumentSearchStatus): void
     outline(status: BufferedOutlineStatus | undefined, id: string): void
     activeHeading(slug: string | null, id: string): void
+    sourceCaretRestored?(id: string): void
     customAnchor(anchor: string, id: string): void
     searchRevealed(match?: string): void
     publish(file: IFileState, markdown: string | undefined, partial: boolean, sizeBytes: number): void
@@ -725,7 +726,7 @@ export class LargeFileViewport {
     this._resetOutline()
   }
 
-  private _trackOpening(file: IFileState, load: Promise<boolean>): void {
+  private _trackOpening(file: IFileState, load: Promise<boolean>, restoringSourceCaret = false): void {
     const version = file.largeFileVersion
     const epoch = this._epoch
     this._opening = load
@@ -733,9 +734,10 @@ export class LargeFileViewport {
       this._epoch === epoch
     void load.then(mounted => {
       if (!current()) return
-      if (mounted && (file.bufferedMemory || !version || this._pages[0]?.disk.version === version))
+      if (mounted && (file.bufferedMemory || !version || this._pages[0]?.disk.version === version)) {
         file.bufferedViewportStatus = undefined
-      else this._failOpening(file)
+        if (restoringSourceCaret) this.port.sourceCaretRestored?.(file.id)
+      } else this._failOpening(file)
     }, error => {
       if (!current()) return
       this._failOpening(file)
@@ -1160,7 +1162,7 @@ export class LargeFileViewport {
     const atEnd = restored?.followingEnd ?? this._atEnd
     const load = this.goTo(atEnd ? this._center : target?.page ?? this._center,
       atEnd ? 'bottom' : 'anchor', transferFocus, 0, target, false, { selection, preventSelectionScroll: !!restored })
-    this._trackOpening(this._file, load)
+    this._trackOpening(this._file, load, !source && !!selection)
     this._renderedBeforeSource = enteringSource && anchor
       ? { anchor, epoch: this._epoch, followingEnd, patches: this._patches, selection: renderedSelection } : undefined
   }
