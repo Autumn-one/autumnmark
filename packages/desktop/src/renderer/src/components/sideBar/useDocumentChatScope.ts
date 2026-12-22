@@ -30,7 +30,8 @@ export function useDocumentChatScope({ target, tab, budget, maximumBudget, curre
     if (!budget.value || measurement.value === 'unavailable') return 'unavailable'
     if (measurement.value === undefined) return 'loading'
     if (typeof measurement.value === 'number' && measurement.value <= budget.value) return 'full'
-    return active.value && usesMarkdownViewport(tab.value) ? 'viewport' : 'open'
+    if (!active.value) return 'open'
+    return usesMarkdownViewport(tab.value) ? 'viewport' : 'oversized'
   })
   // The hint may keep the last measurement during edits, but sending must use the new one.
   const waitingForScope = computed(() => documentScope.value === 'loading' || (!!budget.value && measuring.value))
