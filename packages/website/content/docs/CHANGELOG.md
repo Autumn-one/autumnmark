@@ -1,3 +1,7 @@
+## AutumnMark 0.32.6
+
+- **Formatting toolbar**. The smiley icon for Emoji and Symbols now matches the size and vertical alignment of the link and table icons.
+
 ## AutumnMark 0.32.5
 
 - **Switch between edge tabs**. Clicking a partially visible tab keeps the tab bar in place, even when you alternate between opposite edges. Keyboard navigation still brings offscreen tabs into view.

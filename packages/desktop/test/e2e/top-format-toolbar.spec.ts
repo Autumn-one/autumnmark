@@ -122,6 +122,12 @@ for (const editorLayout of ['wysiwyg', 'split']) {
         await selectWysiwygText(page.locator('.editor-component .mu-paragraph-content').first(), 'target')
       }
       const button = toolbar(page).getByRole('button', { name: 'Emoji and symbols' })
+      const face = await button.locator('svg').boundingBox()
+      const grid = await toolbar(page).locator('.mark-table svg').boundingBox()
+      if (!face || !grid) throw new Error('Expected visible emoji and table icons')
+      expect(face.width).toBe(grid.width)
+      expect(face.height).toBe(grid.height)
+      expect(Math.abs(face.y - grid.y)).toBeLessThan(1)
       const panel = page.locator('.symbol-palette')
       const readMarkdown = () => editorLayout === 'split'
         ? getMarkdownContent(page, app)

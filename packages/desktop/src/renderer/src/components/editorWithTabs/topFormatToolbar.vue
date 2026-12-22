@@ -104,7 +104,10 @@
               @mousedown.prevent
               @click="togglePalette('symbols', $event)"
             >
-              <span aria-hidden="true">☺</span>
+              <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+                <circle cx="8" cy="8" r="7" />
+                <path stroke-linecap="round" d="M5.5 6.25v.5m5-.5v.5M5 9.5a3.5 3.5 0 0 0 6 0" />
+              </svg>
             </button>
             <button
               v-else-if="item.id === 'table'"
@@ -940,9 +943,6 @@ onBeforeUnmount(() => {
   background: var(--floatBgColor);
   box-shadow: 0 3px 12px var(--editorColor20);
   transform: translateX(-50%);
-}
-.top-format-controls .mark-symbols {
-  font-size: 20px;
 }
 .symbol-palette {
   max-height: min(360px, 60vh);
