@@ -282,10 +282,10 @@ describe('dual sidebar normalization and layout store', () => {
     expect(store.rightActiveView).toBe('documentChat')
   })
 
-  it('shares the preview column without persisting it or squeezing the editor on narrow windows', () => {
+  it('replaces the visible sidebar with the picker without persisting layout changes', () => {
     const store = useLayoutStore()
     const state = createDefaultLayout()
-    state.sidebar.visible = false
+    state.sidebar.visible = true
     state.sidebar.preferredWidthPx = 340
     state.rightSidebar = {
       visible: true,
@@ -296,22 +296,31 @@ describe('dual sidebar normalization and layout store', () => {
     const changed = vi.fn()
     store.INITIALIZE_WINDOW_LAYOUT(state, changed)
     setViewportWidth(800)
+    const before = store.CAPTURE_WINDOW_LAYOUT()
+    const width = store.effectiveLeftWidth
     store.themePickerOpen = true
     expect(store.themePickerSide).toBe('left')
+    expect(store.themePickerWidth).toBe(width)
     expect(store.effectiveLeftVisible).toBe(false)
-    expect(store.effectiveLeftWidth + store.effectiveRightWidth).toBe(480)
-    const width = store.effectiveLeftWidth
-    expect(store.CAPTURE_WINDOW_LAYOUT().sidebar).toMatchObject({ visible: false, preferredWidthPx: 340 })
-    expect(changed).not.toHaveBeenCalled()
+    expect(store.effectiveRightVisible).toBe(false)
     store.toggleSidebar('left')
-    expect(store.effectiveLeftWidth).toBe(width)
-    store.toggleSidebar('left')
-    expect(store.effectiveLeftWidth).toBe(width)
-    setViewportWidth(720)
-    expect(store.themePickerSide).toBe('right')
-    expect(store.effectiveRightVisible).toBe(true)
-    expect(store.effectiveLeftWidth).toBe(0)
+    store.toggleSidebar('right')
+    store.revealPanel('outline')
+    store.SET_LAYOUT({ rightColumn: 'search', showSideBar: false })
+    expect(store.CAPTURE_WINDOW_LAYOUT()).toEqual(before)
     store.themePickerOpen = false
+    expect(store.effectiveLeftVisible).toBe(true)
+    expect(store.effectiveRightVisible).toBe(true)
+    expect(changed).not.toHaveBeenCalled()
+
+    setViewportWidth(720)
+    store.revealPanel('documentChat')
+    store.themePickerOpen = true
+    expect(store.themePickerSide).toBe('right')
+    expect(store.themePickerWidth).toBe(400)
+    expect(store.effectiveRightVisible).toBe(false)
+    store.themePickerOpen = false
+    expect(store.effectiveRightVisible).toBe(true)
     expect(store.effectiveRightWidth).toBe(400)
   })
 

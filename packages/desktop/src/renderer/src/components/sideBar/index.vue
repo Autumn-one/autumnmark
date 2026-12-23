@@ -217,16 +217,6 @@ onUnmounted(() => {
   height: 100%;
 }
 
-#sidebar-panel-files {
-  overflow: hidden auto;
-  scrollbar-width: thin;
-}
-
-/* Leave room for one open file above the space reserved for the project tree. */
-#sidebar-panel-files .tree-view {
-  min-height: 230px;
-}
-
 .outline-panel {
   display: flex;
   flex-direction: column;

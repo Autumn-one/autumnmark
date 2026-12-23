@@ -7,7 +7,7 @@
     role="region"
     tabindex="-1"
     :aria-label="t('themePicker.title')"
-    :style="{ ...palette, width: (layout.effectiveLeftWidth || layout.effectiveRightWidth) + 'px' }"
+    :style="{ ...palette, width: layout.themePickerWidth + 'px' }"
     @mousedown.prevent="focusPicker"
     @keydown="keydown"
     @keyup="keyup"
@@ -426,8 +426,7 @@ function keydown(event: KeyboardEvent): void {
   event.stopPropagation()
   cancelHover()
   if (key === 'Escape') {
-    if (decision.value || modes.value) reset()
-    else close()
+    reset()
   } else if (key === ' ') {
     comparing.value = true
   } else if (decision.value) {

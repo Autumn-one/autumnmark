@@ -3,7 +3,7 @@
   --secondary: color-mix(in srgb, var(--ink) 76%, var(--paper));
   --wash: color-mix(in srgb, var(--accent) 10%, var(--paper));
   --surface: color-mix(in srgb, var(--panel) 65%, var(--paper));
-  grid-area: picker;
+  flex: none;
   position: relative;
   min-height: 0;
   container-type: size;
@@ -12,9 +12,13 @@
   background: var(--paper);
   color: var(--ink);
   font-size: 13px;
-  box-shadow: 1px 0 var(--line), 0 1px var(--line);
+  box-shadow: 1px 0 var(--line);
   user-select: none;
   -webkit-app-region: no-drag;
+}
+.theme-picker.on-right {
+  order: 1;
+  box-shadow: -1px 0 var(--line);
 }
 .theme-picker *, .theme-picker-notice { box-sizing: border-box; }
 aside {

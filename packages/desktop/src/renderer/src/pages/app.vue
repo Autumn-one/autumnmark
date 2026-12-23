@@ -7,10 +7,7 @@
       :is-saved="isSaved"
     />
 
-    <div
-      class="editor-workspace"
-      :class="pickerLayout"
-    >
+    <div class="editor-workspace">
       <theme-picker
         v-if="init"
         ref="themePicker"
@@ -189,15 +186,6 @@ const showImport = ref(false)
 const sideBar = ref<InstanceType<typeof SideBar>>()
 const themePicker = ref<InstanceType<typeof ThemePicker>>()
 const pickerPreview = ref<string>()
-const pickerLayout = computed(() => {
-  if (!layoutStore.themePickerOpen) return
-  const right = layoutStore.themePickerSide === 'right'
-  return {
-    'with-picker': true,
-    'picker-right': right,
-    'picker-shared': right ? layoutStore.effectiveRightVisible : layoutStore.effectiveLeftVisible
-  }
-})
 const preferredHistoryType = ref<'document' | 'theme' | null>(null)
 
 const { windowActive, platform, init } = storeToRefs(mainStore)
@@ -1071,30 +1059,6 @@ onMounted(async () => {
   /* Translucent sidebar themes need an opaque surface over the window backdrop. */
   background: var(--editorBgColor);
 }
-
-.editor-workspace.with-picker {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-rows: minmax(0, 1fr);
-  grid-template-areas: 'picker editor right';
-}
-.with-picker.picker-right {
-  grid-template-areas: 'left editor picker';
-}
-.with-picker.picker-shared {
-  grid-template-rows: 54% minmax(0, 1fr);
-  grid-template-areas:
-    'picker editor right'
-    'left editor right';
-}
-.with-picker.picker-right.picker-shared {
-  grid-template-areas:
-    'left editor picker'
-    'left editor right';
-}
-.with-picker :deep(.side-bar-left) { grid-area: left; min-height: 0; }
-.with-picker :deep(.side-bar-right) { grid-area: right; min-height: 0; }
-.with-picker .editor-middle { grid-area: editor; min-height: 0; }
 
 .editor-middle {
   display: flex;

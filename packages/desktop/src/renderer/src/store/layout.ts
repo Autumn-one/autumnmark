@@ -234,24 +234,31 @@ export const useLayoutStore = defineStore('layout', () => {
   const rightSideBarEnabled = computed<boolean>(() => rightPanels.value.length > 0)
 
   const themePickerOpen = ref(false)
-  const leftWanted = computed(() => leftSideBarEnabled.value && leftVisible.value)
-  const rightWanted = computed(() => rightSideBarEnabled.value && rightVisible.value)
-  // Reserve the column without changing the user's saved sidebar visibility or width.
   const sidebarInputs = computed(() => ({
     viewportWidth: viewportWidth.value,
-    leftWanted: leftWanted.value || (themePickerOpen.value && leftSideBarEnabled.value),
-    rightWanted: rightWanted.value || (themePickerOpen.value && !leftSideBarEnabled.value),
+    leftWanted: leftSideBarEnabled.value && leftVisible.value,
+    rightWanted: rightSideBarEnabled.value && rightVisible.value,
     leftPreferredWidth: leftSideBarWidth.value,
     rightPreferredWidth: rightSideBarWidth.value,
-    lastActiveSide: !leftWanted.value && rightWanted.value ? 'right' as const : lastActiveSide.value
+    lastActiveSide: lastActiveSide.value
   }))
   const metrics = computed<SidebarLayoutMetrics>(() =>
     computeSidebarLayoutMetrics({ ...sidebarInputs.value, dragPreview: dragPreview.value })
   )
 
-  const effectiveLeftVisible = computed<boolean>(() => leftWanted.value && metrics.value.leftVisible)
-  const effectiveRightVisible = computed<boolean>(() => rightWanted.value && metrics.value.rightVisible)
-  const themePickerSide = computed<SidebarSide>(() => metrics.value.leftVisible ? 'left' : 'right')
+  // Keep the underlying layout intact so closing the picker restores the same panels.
+  const effectiveLeftVisible = computed(() => !themePickerOpen.value && metrics.value.leftVisible)
+  const effectiveRightVisible = computed(() => !themePickerOpen.value && metrics.value.rightVisible)
+  const themePickerSide = computed<SidebarSide>(() => {
+    if (metrics.value.leftVisible) return 'left'
+    if (metrics.value.rightVisible) return 'right'
+    return leftSideBarEnabled.value ? 'left' : 'right'
+  })
+  const themePickerWidth = computed(() => {
+    const { leftWidth, rightWidth, leftMaxWidth, rightMaxWidth } = metrics.value
+    if (themePickerSide.value === 'right') return rightWidth || Math.min(rightSideBarWidth.value, rightMaxWidth)
+    return leftWidth || Math.min(leftSideBarWidth.value, leftMaxWidth)
+  })
   const effectiveLeftWidth = computed<number>(() => metrics.value.leftWidth)
   const effectiveRightWidth = computed<number>(() => metrics.value.rightWidth)
   const leftSideBarMaximumWidth = computed<number>(() => metrics.value.leftMaxWidth)
@@ -302,6 +309,7 @@ export const useLayoutStore = defineStore('layout', () => {
   const showToc = computed<boolean>(() => isPanelVisible('outline'))
 
   function selectPaneView(side: SidebarSide, view: SidebarView): void {
+    if (themePickerOpen.value) return
     const panels = getPanePanels(side)
     const allowed = view === 'search' ? panels.includes('files') : panels.includes(view)
     if (!allowed) return
@@ -311,12 +319,14 @@ export const useLayoutStore = defineStore('layout', () => {
 
   function revealPanel(view: SidebarView): SidebarSide {
     const side = viewSide(view)
+    if (themePickerOpen.value) return side
     setPaneActiveView(side, view)
     setPaneVisible(side, true)
     return side
   }
 
   function toggleSidebar(side: SidebarSide): void {
+    if (themePickerOpen.value) return
     const enabled = side === 'right' ? rightSideBarEnabled.value : leftSideBarEnabled.value
     if (!enabled) return
     const currentlyEffective = isSideEffectivelyVisible(side)
@@ -329,6 +339,7 @@ export const useLayoutStore = defineStore('layout', () => {
   }
 
   function movePanel(panel: SidebarPanelId, targetSide: SidebarSide): void {
+    if (themePickerOpen.value) return
     const sourceSide = panelSide(panel)
     if (sourceSide === targetSide) {
       revealPanel(panel)
@@ -357,6 +368,7 @@ export const useLayoutStore = defineStore('layout', () => {
   }
 
   function resetSidebarLayout(): void {
+    if (themePickerOpen.value) return
     const leftHadPanels = leftPanels.value.length > 0
     const rightWasShowingSearch = rightPanels.value.includes('files') && rightActiveView.value === 'search'
     const nextLeftView = leftHadPanels
@@ -420,6 +432,9 @@ export const useLayoutStore = defineStore('layout', () => {
   }
 
   function SET_LAYOUT(layout: LayoutPartial): void {
+    if (themePickerOpen.value) {
+      layout = { tabBarMode: layout.tabBarMode, showTabBar: layout.showTabBar }
+    }
     if (layout.rightColumn !== undefined) {
       const view = normalizeSidebarView(layout.rightColumn) ?? 'files'
       const side = viewSide(view)
@@ -538,8 +553,8 @@ export const useLayoutStore = defineStore('layout', () => {
       showTabBar: showTabBar.value,
       showSideBar: effectiveLeftVisible.value,
       showRightSideBar: effectiveRightVisible.value,
-      sideBarEnabled: leftSideBarEnabled.value,
-      rightSideBarEnabled: rightSideBarEnabled.value
+      sideBarEnabled: !themePickerOpen.value && leftSideBarEnabled.value,
+      rightSideBarEnabled: !themePickerOpen.value && rightSideBarEnabled.value
     })
   }
 
@@ -627,6 +642,7 @@ export const useLayoutStore = defineStore('layout', () => {
   watch(
     [
       showToc,
+      themePickerOpen,
       effectiveLeftVisible,
       effectiveRightVisible,
       showTabBar,
@@ -639,6 +655,7 @@ export const useLayoutStore = defineStore('layout', () => {
   return {
     themePickerOpen,
     themePickerSide,
+    themePickerWidth,
     openedFilesExpanded,
     openedFilesHeight,
     leftPanels,

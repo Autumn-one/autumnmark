@@ -88,7 +88,7 @@ test('sidebar AI handles theme and Markdown edits in one conversation and preser
     await clickMenuById(app, 'previewThemes')
     await page.locator('[data-theme-id="violet-diary"]').hover()
     await expect(page.locator('body')).toHaveClass(/\bdark\b/)
-    await page.keyboard.press('Escape')
+    await page.locator('.theme-picker aside header button').click()
     await expect(preview).toBeVisible()
     await expect(heading).not.toHaveCSS('color', color)
     const firstTab = page.locator('.editor-tabs .tabs-container > li').first()

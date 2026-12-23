@@ -218,7 +218,7 @@ test('Violet Diary retains a saved custom theme with a distinct name in the menu
     await expect(picker.locator('[data-theme-id="violet-diary"] .ginkgo-leaf')).toHaveCount(1)
     await expect(picker.locator(`[data-theme-id="${local.id}"] .name`)).toHaveText('暮紫日记 · Custom')
     await expect(picker.locator(`[data-theme-id="${local.id}"] .ginkgo-leaf`)).toHaveCount(0)
-    await page.keyboard.press('Escape')
+    await picker.locator('aside header button').click()
     const preferences = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
     expect(preferences).toMatchObject({ theme: local.id, darkModeTheme: local.id, localThemes: [local] })
 
