@@ -3,16 +3,22 @@
   --secondary: color-mix(in srgb, var(--ink) 76%, var(--paper));
   --wash: color-mix(in srgb, var(--accent) 10%, var(--paper));
   --surface: color-mix(in srgb, var(--panel) 65%, var(--paper));
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: min(var(--picker-width), 100%);
+  flex: none;
+  position: relative;
+  min-height: 0;
+  container-type: size;
+  outline: none;
   z-index: 1050;
   background: var(--paper);
   color: var(--ink);
   font-size: 13px;
-  box-shadow: 1px 0 var(--line), 6px 0 18px #00000009;
+  box-shadow: 1px 0 var(--line);
   user-select: none;
   -webkit-app-region: no-drag;
+}
+.theme-picker.on-right {
+  order: 1;
+  box-shadow: -1px 0 var(--line);
 }
 .theme-picker *, .theme-picker-notice { box-sizing: border-box; }
 aside {
@@ -186,11 +192,13 @@ footer { border-top: 1px solid var(--line); font-size: 11px; color: var(--second
   overflow-wrap: anywhere;
 }
 .decision {
-  left: min(calc(100% + 7px), calc(100vw - 288px));
+  --offset: min(calc(100% + 7px), calc(100vw - 288px));
+  left: var(--offset);
   width: min(276px, 92vw);
   max-height: calc(100% - 12px);
   overflow: auto;
 }
+.on-right .decision { left: auto; right: var(--offset); }
 .decision p { margin: 3px 6px 9px; font-size: 12px; color: var(--secondary); }
 .decision > button { width: 100%; padding: 10px; text-align: left; justify-content: flex-start; gap: 10px; }
 .decision .assign { color: var(--accent); background: var(--wash); }
@@ -215,5 +223,20 @@ footer { border-top: 1px solid var(--line); font-size: 11px; color: var(--second
 }
 .theme-picker-notice button { flex: none; color: var(--accent); }
 @media (max-width: 690px) {
-  .decision { left: 8px; max-width: calc(100vw - 16px); }
+  .decision { --offset: 8px; max-width: calc(100vw - 16px); }
+}
+@container (width < 254px) {
+  aside { padding-inline: 8px; }
+  .theme-option { gap: 4px; padding-inline: 4px; }
+  .filters button svg { display: none; }
+}
+@container (height < 430px) {
+  aside { padding-block: 5px; overflow: hidden auto; }
+  header { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+  .filters { margin-block: 3px; }
+  .themes { flex: 1 0 75px; }
+  .theme-option { min-height: 36px; padding-block: 2px; }
+  .thumbnail { width: 39px; height: 30px; }
+  h3 { height: 26px; }
+  footer { padding-top: 2px; }
 }

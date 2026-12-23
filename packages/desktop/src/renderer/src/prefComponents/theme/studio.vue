@@ -27,6 +27,7 @@
             aria-hidden="true"
           />
           <select
+            class="themed-select"
             :aria-label="t('studio.base')"
             :title="t('studio.base')"
             :value="draft.base"
@@ -519,6 +520,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import '@/assets/styles/themedSelect.css'
 import { Aim, ArrowDown, Check, Clock, Connection, Document, Download, Files,
   MagicStick, Moon, Plus, RefreshLeft, Setting, Sunny, Tickets, Top, Upload } from '@element-plus/icons-vue'
 import { getThemeBackgroundColor, isDarkThemeId, themeOptionLabel } from 'common/theme'
@@ -1421,7 +1423,7 @@ onBeforeUnmount(() => {
 .theme-studio :deep(button) { cursor: pointer; }
 .theme-studio :deep(select) { color-scheme: light; }
 body.dark .theme-studio :deep(select) { color-scheme: dark; }
-.theme-studio :deep(option) {
+.theme-studio :deep(select:not(.themed-select) option) {
   color: var(--editorColor);
   background-color: var(--editorBgColor);
 }
@@ -1462,13 +1464,13 @@ button:disabled, select:disabled { opacity: .5; cursor: default; }
   display: block;
   width: 100%;
   min-height: 30px;
-  appearance: none;
   border: 0;
   padding: 4px 22px 4px 8px;
   color: inherit;
   background: transparent;
   text-overflow: ellipsis;
 }
+.profile-picker select { appearance: none; }
 .select-control::after {
   content: '';
   position: absolute;
@@ -1481,7 +1483,7 @@ button:disabled, select:disabled { opacity: .5; cursor: default; }
   transform: rotate(45deg);
   pointer-events: none;
 }
-.base-control { flex: 0 1 auto; max-width: 48%; }
+.base-control { flex: 0 1 12em; max-width: 48%; }
 .base-control::before {
   content: '';
   position: absolute;
@@ -1489,7 +1491,13 @@ button:disabled, select:disabled { opacity: .5; cursor: default; }
   height: 18px;
   border-inline-start: 1px solid var(--studio-divider);
 }
-.base-control select { padding-inline-start: 24px; }
+.base-control select {
+  padding-inline-start: 24px;
+  color: var(--editorColor);
+}
+.base-control select::picker-icon { display: none; }
+.base-control:has(select:open)::after { transform: translateY(3px) rotate(225deg); }
+.base-control select:open { background: var(--studio-hover); }
 .base-control > svg { position: absolute; inset-inline-start: 6px; pointer-events: none; }
 .preview-switch {
   display: inline-flex;

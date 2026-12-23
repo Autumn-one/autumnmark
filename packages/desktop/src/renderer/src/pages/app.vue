@@ -51,9 +51,9 @@
                 :class="{ previewing: pickerPreview }"
                 :aria-label="t('themePicker.open')"
                 :title="themePicker?.displayName"
-                :aria-expanded="themePicker?.visible"
+                :aria-expanded="layoutStore.themePickerOpen"
                 @mousedown.prevent
-                @click="themePicker?.toggle()"
+                @click="themePicker?.open()"
               >
                 <Brush aria-hidden="true" />
                 <span>{{ themePicker?.displayName }}</span>

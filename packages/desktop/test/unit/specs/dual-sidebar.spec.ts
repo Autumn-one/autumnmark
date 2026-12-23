@@ -282,6 +282,48 @@ describe('dual sidebar normalization and layout store', () => {
     expect(store.rightActiveView).toBe('documentChat')
   })
 
+  it('replaces the visible sidebar with the picker without persisting layout changes', () => {
+    const store = useLayoutStore()
+    const state = createDefaultLayout()
+    state.sidebar.visible = true
+    state.sidebar.preferredWidthPx = 340
+    state.rightSidebar = {
+      visible: true,
+      activeView: 'documentChat',
+      preferredWidthPx: 400,
+      panels: ['documentChat']
+    }
+    const changed = vi.fn()
+    store.INITIALIZE_WINDOW_LAYOUT(state, changed)
+    setViewportWidth(800)
+    const before = store.CAPTURE_WINDOW_LAYOUT()
+    const width = store.effectiveLeftWidth
+    store.themePickerOpen = true
+    expect(store.themePickerSide).toBe('left')
+    expect(store.themePickerWidth).toBe(width)
+    expect(store.effectiveLeftVisible).toBe(false)
+    expect(store.effectiveRightVisible).toBe(false)
+    store.toggleSidebar('left')
+    store.toggleSidebar('right')
+    store.revealPanel('outline')
+    store.SET_LAYOUT({ rightColumn: 'search', showSideBar: false })
+    expect(store.CAPTURE_WINDOW_LAYOUT()).toEqual(before)
+    store.themePickerOpen = false
+    expect(store.effectiveLeftVisible).toBe(true)
+    expect(store.effectiveRightVisible).toBe(true)
+    expect(changed).not.toHaveBeenCalled()
+
+    setViewportWidth(720)
+    store.revealPanel('documentChat')
+    store.themePickerOpen = true
+    expect(store.themePickerSide).toBe('right')
+    expect(store.themePickerWidth).toBe(400)
+    expect(store.effectiveRightVisible).toBe(false)
+    store.themePickerOpen = false
+    expect(store.effectiveRightVisible).toBe(true)
+    expect(store.effectiveRightWidth).toBe(400)
+  })
+
   it('enforces dual width budget, 759/760px narrow threshold, active-side promotion, and consistent drag commit', async() => {
     const store = useLayoutStore()
     const state = createDefaultLayout()

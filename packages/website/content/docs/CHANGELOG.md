@@ -1,3 +1,9 @@
+## AutumnMark 0.32.12
+
+- **Edit while previewing themes**. Keep typing, switch documents or apply a theme without closing the picker. It takes the full height and width of the sidebar. Click × to restore the previous sidebar layout.
+- **Airmail headings**. The dashed line under a level-three heading now ends at the last word, even when the heading wraps. Level-four headings stand out on a pale blue label with a blue and red edge.
+- **Theme menus and toolbar tips**. The paragraph style and base theme menus now match the current theme. Hover over a formatting command to see its shortcut or find out why it is unavailable.
+
 ## AutumnMark 0.32.11
 
 - **Four illustrated themes**. Try Begonia Letter and Airmail for light backgrounds or Night Orbit and Grand Theatre for dark backgrounds. Look for the ginkgo leaf to find all six featured themes.

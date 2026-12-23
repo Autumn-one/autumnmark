@@ -4,7 +4,7 @@
       <button
         type="button"
         class="sidebar-toggle"
-        :disabled="!layout.leftSideBarEnabled && !layout.rightSideBarEnabled"
+        :disabled="layout.themePickerOpen || (!layout.leftSideBarEnabled && !layout.rightSideBarEnabled)"
         :aria-pressed="left ? layout.effectiveLeftVisible : layout.effectiveRightVisible"
         :title="t(left ? 'menu.view.toggleSidebar' : 'menu.view.toggleRightSidebar')"
         :aria-label="t(left ? 'menu.view.toggleSidebar' : 'menu.view.toggleRightSidebar')"
