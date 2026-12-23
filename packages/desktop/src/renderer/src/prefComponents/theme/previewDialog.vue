@@ -165,6 +165,7 @@ import { useI18n } from 'vue-i18n'
 import type { CatalogThemeSource, LocalTheme } from '@shared/localTheme'
 import type { ThemeChoiceItem } from './config'
 import PreviewFrame from './previewFrame.vue'
+import { featuredSample } from './featuredSamples'
 import { themeSample } from './sample'
 import '../common/dropdownAppearance.css'
 
@@ -182,7 +183,6 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: []; select: [key: string]; apply: [] }>()
 const { t, locale } = useI18n()
-const sample = computed(() => themeSample(locale.value))
 const source = ref(false)
 const compare = ref(false)
 const pickerOpen = ref(false)
@@ -190,6 +190,7 @@ const comparison = computed(() => compare.value && props.canCompare)
 const remoteTheme = shallowRef<LocalTheme>()
 const status = ref<'loading' | 'failed' | 'ready'>('ready')
 const candidate = computed(() => props.release ? remoteTheme.value : props.choice.local ?? props.choice.base)
+const sample = computed(() => featuredSample(candidate.value, locale.value) ?? themeSample(locale.value))
 let requestId = 0
 
 watch(() => props.canCompare, available => { if (!available) compare.value = false })

@@ -1,0 +1,50 @@
+@keyframes am-gust {
+  from { d: var(--rest); }
+  to { d: var(--gust); }
+}
+@keyframes am-fall-water {
+  to { stroke-dashoffset: -62; }
+}
+@keyframes am-thunder {
+  0%, 37%, 61%, 100% { opacity: 0; }
+  44%, 51% { opacity: 0.9; }
+  48% { opacity: 0.3; }
+}
+@keyframes am-valley-spin {
+  to { rotate: 1turn; }
+}
+@media screen {
+  [data-motion-theme^='valley-'] .theme-motion-scene .am-title-fx {
+    mask-image: none;
+  }
+  [data-motion-theme^='valley-'] .am-valley {
+    width: 100%;
+    top: 50%;
+    translate: 0 -50%;
+    fill: none;
+    stroke: white;
+  }
+  .am-valley .am-strand {
+    animation: am-gust ease-in-out infinite alternate;
+  }
+  .am-valley .am-cascade {
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-dasharray: 8 12 9 2;
+    opacity: 0.48;
+    animation: am-fall-water 0.68s linear infinite;
+  }
+  .am-valley .am-bolt {
+    stroke-width: 4;
+    filter: drop-shadow(0 0 7px #7f52ff);
+    animation: am-thunder 4.6s ease-in-out infinite;
+  }
+  [data-motion-theme='valley-reunion'] .mu-container h2:is(.mu-atx-heading, .mu-setext-heading)::after,
+  [data-motion-theme='valley-rift'] .mu-container h3.mu-atx-heading::after {
+    transform-origin: center 0;
+    animation: am-valley-spin 12s linear infinite;
+  }
+  [data-motion-theme='valley-rift'][data-motion-paused] .mu-container h3.mu-atx-heading::after {
+    animation-play-state: paused;
+  }
+}

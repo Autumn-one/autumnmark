@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { featuredThemes } from '../../src/common/theme'
 import { clickMenuById, expectNoRendererErrors, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
 const markdown = Array.from({ length: 10 }, (_, i) => `# Heading ${i}\n\nParagraph ${i} about autumn.`).join('\n\n')
@@ -32,13 +33,13 @@ test('theme picker previews the whole editor window, keeps the reading position 
     const filters = picker.locator('.filters button')
     await expect(filters).toHaveText(['全部', '浅色', '深色'])
     const featured = picker.locator('.featured .theme-option')
-    await expect(featured.locator('.ginkgo-leaf')).toHaveCount(17)
+    await expect(featured.locator('.ginkgo-leaf')).toHaveCount(featuredThemes.length)
     await expect(picker.locator('section:not(.featured) .theme-option .ginkgo-leaf')).toHaveCount(0)
     await filters.nth(1).click()
-    await expect(featured.locator('.name')).toHaveText(['松风明月', '海棠花笺', '晴空航邮', '落樱春信', '月下樱笺', '行星图志', '木叶初晴', '木叶忍卷'])
+    await expect(featured.locator('.name')).toHaveText(featuredThemes.filter(theme => !theme.dark).map(theme => theme.name))
     await expect(picker.locator('[data-theme-id="nord"]')).toHaveCount(0)
     await filters.nth(2).click()
-    await expect(featured.locator('.name')).toHaveText(['暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜', '星辰十二宫', '晓月写轮'])
+    await expect(featured.locator('.name')).toHaveText(featuredThemes.filter(theme => theme.dark).map(theme => theme.name))
     await expect(picker.locator('[data-theme-id="graphite"]')).toHaveCount(0)
     await featured.first().hover()
     await expect(page.locator('body')).toHaveClass(/\bdark\b/)
@@ -89,17 +90,17 @@ test('theme picker previews the whole editor window, keeps the reading position 
 
 test('the read-only sample compares themes without replacing or closing the original document', async() => {
   const { app, page } = await launchWithMarkdown(markdown, {
-    preferences: { language: 'zh-CN', theme: 'pine-ink', followSystemTheme: false, autoSave: false }
+    preferences: { language: 'zh-CN', theme: 'light', followSystemTheme: false, autoSave: false }
   })
   try {
     const picker = page.locator('.theme-picker')
-    const toggle = picker.getByRole('button', { name: '示例', exact: true })
+    const toggle = picker.getByRole('switch', { name: '示例', exact: true })
     const original = page.locator('.editor-component .mu-paragraph').first()
     await original.click()
     await page.keyboard.press('End')
     await page.keyboard.type(' draft')
     await page.locator('.theme-picker-trigger').click()
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await expect(toggle).not.toBeChecked()
     const anchor = page.locator('.editor-component h1').filter({ hasText: 'Heading 5' })
     await anchor.evaluate(el => el.scrollIntoView({ block: 'center' }))
     const position = () => anchor.evaluate(el => el.getBoundingClientRect().top)
@@ -107,7 +108,7 @@ test('the read-only sample compares themes without replacing or closing the orig
     await toggle.click()
     const sample = page.locator('.theme-sample')
     const preview = sample.frameLocator('iframe')
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await expect(toggle).toBeChecked()
     await expect(sample.locator('.sample-tab')).toContainText('秋岭观星志.md')
     await expect(preview.locator('.mu-read-only h1')).toContainText('秋岭观星志')
     await expect(preview.locator('.mu-container > :nth-child(-n+6)')).toHaveCount(6)
@@ -119,16 +120,23 @@ test('the read-only sample compares themes without replacing or closing the orig
     await expect(preview.locator('.mu-math-block')).toHaveCount(2)
     await expect(preview.locator('.mu-github-alert')).toHaveCount(5)
     await expect(preview.locator('.mu-content-tabs-bar').getByRole('tab')).toHaveCount(5)
+    await preview.locator('h1').evaluate(() => window.scrollTo(0, 500))
     await picker.locator('[data-theme-id="violet-diary"]').hover()
     await expect(preview.locator('body')).toHaveClass(/\bdark\b/)
+    await expect(sample.locator('.sample-tab')).toContainText('暮色留声.md')
+    await expect(preview.locator('h1')).toContainText('暮色留声')
+    await expect(preview.locator('h1')).toBeInViewport()
     await page.keyboard.down('Space')
+    await expect(preview.locator('h1')).toContainText('秋岭观星志')
     await expect(preview.locator('body')).not.toHaveClass(/\bdark\b/)
     await page.keyboard.up('Space')
+    await expect(preview.locator('h1')).toContainText('暮色留声')
     await expect(preview.locator('body')).toHaveClass(/\bdark\b/)
     await page.keyboard.press('Escape')
     await expect(preview.locator('body')).not.toHaveClass(/\bdark\b/)
     await sample.locator('.original').click()
     await expect(sample).toHaveCount(0)
+    await expect(toggle).not.toBeChecked()
     await expect.poll(async() => Math.abs(await position() - before)).toBeLessThan(4)
     await toggle.click()
     await expect(sample).toBeVisible()
@@ -146,14 +154,60 @@ test('the read-only sample compares themes without replacing or closing the orig
   }
 })
 
+test('the sample switch follows keyboard previews and applied themes, including both valley covers', async() => {
+  const { app, page } = await launchWithMarkdown('# 我的原稿', {
+    preferences: { language: 'zh-CN', theme: 'pine-ink', followSystemTheme: false, themeMotion: 'gentle', themeMotionReduce: false }
+  })
+  try {
+    await clickMenuById(app, 'previewThemes')
+    const picker = page.locator('.theme-picker')
+    const toggle = picker.getByRole('switch', { name: '示例' })
+    const sample = page.locator('.theme-sample')
+    const preview = sample.frameLocator('iframe')
+    const heading = preview.locator('h1')
+    await toggle.focus()
+    await page.keyboard.press('Space')
+    await expect(heading).toContainText('松间借宿')
+    await page.keyboard.press('ArrowDown')
+    await expect(heading).toContainText('海棠寄远')
+    for (const [id, title, ending] of [
+      ['valley-rift', '山河两断', '两枚石子挨在一起'],
+      ['valley-reunion', '和解之印', '佐助伸手接住']
+    ]) {
+      await picker.locator(`[data-theme-id="${id}"]`).click()
+      await expect(picker.locator(`[data-theme-id="${id}"] .current`)).toBeVisible()
+      await expect(toggle).toBeChecked()
+      await expect(sample.locator('.sample-tab')).toContainText(title + '.md')
+      await expect(heading).toContainText(title)
+      await expect(heading).toHaveCSS('background-image', /data:image\/webp/)
+      await expect(preview.locator('.mu-container')).toContainText(ending)
+      await expect(preview.locator('.am-valley')).toBeVisible()
+      await expect(preview.locator('.am-strand').first()).toHaveCSS('animation-name', 'am-gust')
+      for (const label of await preview.locator('.sample-level').all()) {
+        expect(await label.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThan(0)
+      }
+    }
+    await picker.locator('[data-theme-id="nord"]').click()
+    await expect(heading).toContainText('秋岭观星志')
+    await toggle.click()
+    await expect(sample).toHaveCount(0)
+    await expect(page.locator('.editor-component h1')).toContainText('我的原稿')
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
 test('sample opens from an empty editor and yields to a new document', async() => {
-  const { app, page } = await launchWithMarkdown('', { preferences: { language: 'en' } })
+  const { app, page } = await launchWithMarkdown('', { preferences: { language: 'en', theme: 'light', followSystemTheme: false } })
   try {
     await clickMenuById(app, 'previewThemes')
     const toggle = page.locator('.theme-picker .sample-toggle')
     await toggle.click()
     const sample = page.locator('.theme-sample')
     await expect(sample.frameLocator('iframe').locator('h1')).toContainText('Autumn Ridge Almanac')
+    await page.locator('.theme-picker [data-theme-id="valley-reunion"]').click()
+    await expect(sample.frameLocator('iframe').locator('h1')).toContainText('The Unison Sign')
     await toggle.click()
     await expect(sample).toHaveCount(0)
     await toggle.click()
@@ -161,7 +215,7 @@ test('sample opens from an empty editor and yields to a new document', async() =
     await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, '# Another note')
     await expect(sample).toHaveCount(0)
     await expect(page.locator('.mu-container h1')).toContainText('Another note')
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await expect(toggle).not.toBeChecked()
     await expectNoRendererErrors(app)
   } finally {
     await app.close()

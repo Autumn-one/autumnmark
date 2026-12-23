@@ -32,7 +32,7 @@ main .theme-motion-scene .am-air { position: fixed; }
 body.picker-preview #sidebar { display: none; }
 body.picker-preview main { padding: 16px 0; }
 body.picker-preview .mu-container { padding-inline: clamp(38px, 8vw, 64px) clamp(14px, 6vw, 48px); }
-body.picker-preview .mu-container > :is(h1,h2,h3,h4,h5,h6):nth-child(-n+6) {
+body.picker-preview .mu-container:has(> h6:nth-child(6)) > :is(h1,h2,h3,h4,h5,h6):nth-child(-n+6) {
   margin-block: 8px !important;
 }
 .sample-level {
@@ -100,7 +100,7 @@ function addHeadingLabels(): void {
   for (let level = 1; level <= 6; level++) {
     const anchor = `--sample-h${level}`
     const names = level === 1 ? anchor + ', --am-title' : anchor
-    chrome.sheet?.insertRule(`body.picker-preview .mu-container > h${level}:nth-child(${level}) { anchor-name: ${names}; }`)
+    chrome.sheet?.insertRule(`body.picker-preview .mu-container > h${level}:first-of-type { anchor-name: ${names}; }`)
     const label = document.createElement('span')
     label.className = 'sample-level'
     label.setAttribute('aria-hidden', 'true')
@@ -184,6 +184,7 @@ window.addEventListener('message', event => {
   if (contentChanged) {
     muya.setContent(data.markdown)
     cm.setValue(data.markdown)
+    if (picker || filename) window.scrollTo(0, 0)
     lastMarkdown = data.markdown
     demo = nextDemo
   }

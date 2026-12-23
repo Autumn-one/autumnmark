@@ -1,7 +1,7 @@
 <template>
   <section
     class="theme-sample"
-    :aria-label="filename"
+    :aria-label="sample.filename"
   >
     <header>
       <button
@@ -16,7 +16,7 @@
       </button>
       <div class="sample-tab">
         <Reading aria-hidden="true" />
-        <span>{{ filename }}</span>
+        <span>{{ sample.filename }}</span>
         <small>{{ t('themePicker.readOnly') }}</small>
         <button
           v-tooltip
@@ -31,8 +31,8 @@
     <preview-frame
       class="sample-frame"
       :theme="theme"
-      :title="filename"
-      :markdown="chinese ? zh : en"
+      :title="sample.filename"
+      :markdown="sample.markdown"
       filename=""
       sidebar=""
       :source="false"
@@ -53,14 +53,16 @@ import { useI18n } from 'vue-i18n'
 import { Close, Document, Lock, Reading } from '@element-plus/icons-vue'
 import type { LocalTheme } from '@shared/localTheme'
 import PreviewFrame from '@/prefComponents/theme/previewFrame.vue'
+import { featuredSample } from '@/prefComponents/theme/featuredSamples'
 import en from './sample.en.md?raw'
 import zh from './sample.zh.md?raw'
 
-defineProps<{ theme: string | LocalTheme; themeName?: string; original?: string }>()
+const props = defineProps<{ theme: string | LocalTheme; themeName?: string; original?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const { locale, t } = useI18n()
-const chinese = computed(() => locale.value.startsWith('zh'))
-const filename = computed(() => chinese.value ? '秋岭观星志.md' : 'Autumn Ridge Almanac.md')
+const sample = computed(() => featuredSample(props.theme, locale.value) ?? (locale.value.startsWith('zh')
+  ? { filename: '秋岭观星志.md', markdown: zh }
+  : { filename: 'Autumn Ridge Almanac.md', markdown: en }))
 </script>
 
 <style scoped>

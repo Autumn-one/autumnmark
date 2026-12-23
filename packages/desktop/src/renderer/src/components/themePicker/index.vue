@@ -20,11 +20,15 @@
           v-tooltip="t(editor.themeSampleOpen ? 'themePicker.closeSample' : 'themePicker.openSample')"
           type="button"
           class="sample-toggle"
-          :aria-pressed="editor.themeSampleOpen"
+          role="switch"
+          :aria-checked="editor.themeSampleOpen"
           @click="toggleSample"
         >
-          <Reading aria-hidden="true" />
           <span>{{ t('themePicker.sample') }}</span>
+          <span
+            class="switch-track"
+            aria-hidden="true"
+          />
         </button>
         <button
           class="close-picker"
@@ -215,7 +219,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { ArrowDown, Check, Close, Grid, Lock, Monitor, Moon, Reading, Sunny, View } from '@element-plus/icons-vue'
+import { ArrowDown, Check, Close, Grid, Lock, Monitor, Moon, Sunny, View } from '@element-plus/icons-vue'
 import { isDarkThemeId, isFeaturedTheme, type ThemeFilter } from 'common/theme'
 import { localThemeList, themeSelectionPatch } from '@shared/localTheme'
 import type { UserPreferencesPatch } from '@shared/types/preferences'

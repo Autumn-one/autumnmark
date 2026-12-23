@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { featuredThemes } from '../../src/common/theme'
 import type { ElectronApplication, Page } from 'playwright'
 import { launchWithMarkdown, clickMenuById, selectEditorTheme, setSourceMarkdown } from './helpers'
 
@@ -62,11 +63,11 @@ test('featured themes can be found by badge and applied with six styled heading 
     await clickMenuById(app, 'openThemeSettings')
     const settings = await openingSettings
     const cards = settings.locator('.theme-card')
-    await expect(cards.locator('.theme-featured')).toHaveCount(17)
+    await expect(cards.locator('.theme-featured')).toHaveCount(featuredThemes.length)
     await settings.locator('.theme-search input').fill('精选')
     await expect(cards.locator('h5')).toHaveText([
-      '松风明月', '海棠花笺', '晴空航邮', '落樱春信', '月下樱笺', '行星图志', '木叶初晴', '木叶忍卷',
-      '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜', '星辰十二宫', '晓月写轮'
+      '松风明月', '海棠花笺', '晴空航邮', '落樱春信', '月下樱笺', '行星图志', '木叶初晴', '木叶忍卷', '山河两断',
+      '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜', '星辰十二宫', '晓月写轮', '和解之印'
     ])
     const editor = page.locator('.mu-container')
     for (const [name, color, dark] of [
@@ -84,7 +85,9 @@ test('featured themes can be found by badge and applied with six styled heading 
       ['晓夜鸦影', 'rgb(255, 242, 222)', true],
       ['旋臂之夜', 'rgb(255, 247, 246)', true],
       ['星辰十二宫', 'rgb(255, 243, 214)', true],
-      ['晓月写轮', 'rgb(255, 243, 244)', true]
+      ['晓月写轮', 'rgb(255, 243, 244)', true],
+      ['山河两断', 'rgb(21, 45, 39)', false],
+      ['和解之印', 'rgb(245, 249, 255)', true]
     ] as const) {
       const card = cards.filter({ has: settings.getByRole('heading', { name, exact: true }) })
       await expect(card.frameLocator('iframe').locator('h1')).toHaveCSS('color', color)
