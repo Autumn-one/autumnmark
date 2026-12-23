@@ -1,5 +1,6 @@
 ## AutumnMark 0.32.12
 
+- **Three new featured themes**. Try Sakura Breeze (落樱春信) in light mode, or Celestial Planet (赤曜行星) and Spiral Galaxy (星河旋臂) in dark mode. All nine featured themes are available in the picker, in settings and as starting points in the theme editor.
 - **Edit while previewing themes**. Keep typing, switch documents or apply a theme without closing the picker. It takes the full height and width of the sidebar. Click × to restore the previous sidebar layout.
 - **Airmail headings**. The dashed line under a level-three heading now ends at the last word, even when the heading wraps. Level-four headings stand out on a pale blue label with a blue and red edge.
 - **Theme menus and toolbar tips**. The paragraph style and base theme menus now match the current theme. Hover over a formatting command to see its shortcut or find out why it is unavailable.

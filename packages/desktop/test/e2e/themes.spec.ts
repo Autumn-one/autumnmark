@@ -62,15 +62,21 @@ test('featured themes can be found by badge and applied with six styled heading 
     await clickMenuById(app, 'openThemeSettings')
     const settings = await openingSettings
     const cards = settings.locator('.theme-card')
-    await expect(cards.locator('.theme-featured')).toHaveCount(6)
+    await expect(cards.locator('.theme-featured')).toHaveCount(9)
     await settings.locator('.theme-search input').fill('精选')
-    await expect(cards.locator('h5')).toHaveText(['松风明月', '海棠花笺', '晴空航邮', '暮紫日记', '星轨夜航', '鎏金剧场'])
+    await expect(cards.locator('h5')).toHaveText([
+      '松风明月', '海棠花笺', '晴空航邮', '落樱春信',
+      '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂'
+    ])
     const editor = page.locator('.mu-container')
     for (const [name, color, dark] of [
       ['海棠花笺', 'rgb(96, 34, 42)', false],
       ['晴空航邮', 'rgb(20, 59, 135)', false],
+      ['落樱春信', 'rgb(94, 32, 58)', false],
       ['星轨夜航', 'rgb(243, 249, 255)', true],
-      ['鎏金剧场', 'rgb(255, 223, 156)', true]
+      ['鎏金剧场', 'rgb(255, 223, 156)', true],
+      ['赤曜行星', 'rgb(255, 244, 227)', true],
+      ['星河旋臂', 'rgb(251, 247, 255)', true]
     ] as const) {
       const card = cards.filter({ has: settings.getByRole('heading', { name, exact: true }) })
       await expect(card.frameLocator('iframe').locator('h1')).toHaveCSS('color', color)

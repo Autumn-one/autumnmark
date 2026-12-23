@@ -1,0 +1,350 @@
+:root {
+  color-scheme: dark;
+  --editorBgColor: #0b0a17;
+  --editorColor: #d1cfe9;
+  --themeColor: #c996ff;
+  --folio-ink: #f6f1ff;
+  --folio-soft: #9c98c2;
+  --folio-rule: #2c264a;
+  --folio-print: #a77dff;
+  --folio-second: #6ce5f0;
+  --folio-tint: #181430;
+  --folio-quote: #131026;
+  --folio-inline: #e4c6ff;
+  --folio-literal: #7ee8e2;
+  --folio-mark: #392459;
+  --folio-mark-ink: #f4dcff;
+  --codeBgColor: #1c1738;
+  --h1Color: #fbf7ff;
+  --h2Color: #e8ccff;
+  --h3Color: #caefff;
+  --h4Color: #d5c2ff;
+  --h5Color: #9fd9eb;
+  --h6Color: #9995bf;
+  --sideBarBgColor: #090813;
+  --folio-prose-spacing: 0.015em;
+  --folio-heading-spacing: 0.04em;
+  --folio-code-radius: 9px;
+}
+
+.use-theme-font .mu-container {
+  --proseFont:
+    'Noto Sans SC', 'Source Han Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --proseHeadingFont:
+    'Noto Sans SC', 'Source Han Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+}
+
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --gal: 1;
+    margin-block: 0.62em 0.56em;
+    padding: 40px min(41cqi, 272px) 42px clamp(20px, 5cqi, 42px);
+    font-weight: 760;
+    letter-spacing: 0.1em;
+    border-radius: 14px;
+    text-shadow: 0 0 22px #b78cff66;
+    box-shadow:
+      inset 0 0 0 1px #9e82f744,
+      inset 0 1px 0 #ebe0ff26;
+    background:
+      radial-gradient(circle at 18px 16px, #ffffffdd 0.9px, transparent 1.5px) 0 0 / 94px 66px,
+      radial-gradient(circle at 46px 38px, #7ceeffbb 0.75px, transparent 1.3px) 0 0 / 78px 54px,
+      radial-gradient(circle at 64px 14px, #f2b5ffbb 1px, transparent 1.6px) 0 0 / 118px 82px,
+      radial-gradient(circle at 10px 42px, #ffe6b8aa 0.65px, transparent 1.2px) 0 0 / 60px 52px,
+      linear-gradient(
+          90deg,
+          #ffd99a 0 18px,
+          #c996ff 18px 52px,
+          #6ce5f0 52px 76px,
+          transparent 76px
+        )
+        left clamp(20px, 5cqi, 42px) bottom 20px / 78px 2.5px no-repeat,
+      radial-gradient(ellipse 46% 145% at 77% 52%, #8b5cf64d, #d946ef24 44%, transparent 72%),
+      radial-gradient(ellipse 40% 95% at 62% 20%, #38bdf82e, transparent 64%),
+      radial-gradient(ellipse 35% 85% at 90% 80%, #f472b626, transparent 62%),
+      linear-gradient(112deg, #120f2b 0%, #1b1339 52%, #0e1832 100%);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    z-index: -3;
+    right: 0;
+    top: calc(50% - 62px);
+    width: 232px;
+    height: 124px;
+    transform-origin: center;
+    transform: rotate(-17deg) scale(var(--gal));
+    border-radius: 50%;
+    background: conic-gradient(
+      from 16deg at 50% 50%,
+      transparent 0deg 18deg,
+      #a855f755 52deg,
+      #67e8f977 88deg,
+      #c084fc44 114deg,
+      transparent 148deg 198deg,
+      #f0abfc55 232deg,
+      #818cf877 268deg,
+      #67e8f944 294deg,
+      transparent 328deg
+    );
+    mask: radial-gradient(ellipse 50% 44% at 50% 50%, black 14%, #000000cc 46%, transparent 74%);
+    filter: blur(1.2px);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    z-index: -2;
+    right: 16px;
+    top: calc(50% - 56px);
+    width: 200px;
+    height: 112px;
+    transform-origin: center;
+    transform: rotate(-17deg) scale(var(--gal));
+    background: linear-gradient(100deg, #6ce5f0cc, #e0b0ff 48%, #ffdca3 52%, #f0a8ff 64%, #7dd3fccc);
+    clip-path: path(
+      'M100 56 C100 38 124 26 148 30 C174 34 190 50 186 68 C182 84 162 94 136 96 C158 90 172 79 174 66 C176 52 162 40 142 38 C122 36 108 44 103 56 Z M100 56 C100 74 76 86 52 82 C26 78 10 62 14 44 C18 28 38 18 64 16 C42 22 28 33 26 46 C24 60 38 72 58 74 C78 76 92 68 97 56 Z M100 56 C112 44 134 42 150 50 C134 48 116 50 104 59 Z M100 56 C88 68 66 70 50 62 C66 64 84 62 96 53 Z'
+    );
+    filter: drop-shadow(0 0 8px #c084fc88);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before {
+    content: '';
+    z-index: -1;
+    right: 56px;
+    top: calc(50% - 60px);
+    width: 120px;
+    height: 120px;
+    transform-origin: center;
+    transform: scale(var(--gal));
+    background:
+      linear-gradient(90deg, transparent 10%, #fff4db88 47%, #ffffff 50%, #fff4db88 53%, transparent 90%)
+        center / 72px 1.4px no-repeat,
+      linear-gradient(transparent 14%, #e5ccff77 47%, #ffffff 50%, #e5ccff77 53%, transparent 86%)
+        center / 1.4px 56px no-repeat,
+      radial-gradient(
+        circle at 50% 50%,
+        #fffdf8 0 6px,
+        #ffe5b0dd 11px,
+        #d79eff77 24px,
+        #6ce5f022 40px,
+        transparent 56px
+      );
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
+    content: '';
+    z-index: -1;
+    right: 196px;
+    top: 18%;
+    width: 22px;
+    height: 22px;
+    transform: scale(var(--gal));
+    background: linear-gradient(135deg, #ffffff, #7ceeff);
+    clip-path: polygon(
+      50% 0,
+      58% 36%,
+      64% 42%,
+      100% 50%,
+      64% 58%,
+      58% 64%,
+      50% 100%,
+      42% 64%,
+      36% 58%,
+      0 50%,
+      36% 42%,
+      42% 36%
+    );
+  }
+  @container (max-width: 580px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      --gal: 0.82;
+    }
+  }
+  @container (max-width: 490px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      --gal: 0.7;
+      padding: 28px 38% 30px 18px;
+      letter-spacing: 0.04em;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
+      display: none;
+    }
+  }
+  @container (max-width: 360px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      --gal: 0.52;
+      padding-right: 126px;
+      letter-spacing: 0;
+    }
+  }
+  @container (max-width: 265px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding: 20px 14px 26px;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before,
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading)::after,
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before {
+      display: none;
+    }
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    padding: 0.28em 1.2em 0.4em 2.1em;
+    font-weight: 740;
+    letter-spacing: 0.065em;
+    border-radius: 7px 0 0 7px;
+    background:
+      radial-gradient(circle at 28% calc(100% - 1px), #fff4d8 0 1.6px, transparent 2.5px),
+      radial-gradient(circle at 64% calc(100% - 1px), #7eeeff 0 1.4px, transparent 2.2px),
+      linear-gradient(90deg, #ffd89b 0 2.6em, #c996ff 28%, #6ce5f0aa 68%, transparent 100%) bottom /
+        100% 1.5px no-repeat,
+      linear-gradient(96deg, #211742 0%, #17143699 62%, transparent 100%);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    left: 0.46em;
+    top: 0.47em;
+    width: 1.06em;
+    height: 1.06em;
+    background: linear-gradient(135deg, #fff5dc 0%, #d49eff 55%, #6ce5f0 100%);
+    clip-path: polygon(
+      50% 0,
+      59% 35%,
+      65% 41%,
+      100% 50%,
+      65% 59%,
+      59% 65%,
+      50% 100%,
+      41% 65%,
+      35% 59%,
+      0 50%,
+      35% 41%,
+      41% 35%
+    );
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    left: 0.36em;
+    top: 0.74em;
+    width: 1.26em;
+    height: 0.52em;
+    border-radius: 50%;
+    border: 1.2px solid #9f84f8aa;
+    transform: rotate(-24deg);
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+    padding: 0.06em 0 0.34em 1.62em;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before,
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    clip-path: polygon(
+      50% 0,
+      60% 34%,
+      66% 40%,
+      100% 50%,
+      66% 60%,
+      60% 66%,
+      50% 100%,
+      40% 66%,
+      34% 60%,
+      0 50%,
+      34% 40%,
+      40% 34%
+    );
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    left: 0.04em;
+    top: 0.3em;
+    width: 0.96em;
+    height: 0.96em;
+    background: linear-gradient(135deg, #ffffff, #7ceeff);
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::after {
+    left: 0.86em;
+    top: 0.16em;
+    width: 0.44em;
+    height: 0.44em;
+    background: linear-gradient(135deg, #ffe7b8, #d49eff);
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) > .mu-content {
+    position: relative;
+    display: inline;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) > .mu-content:not(:empty)::after {
+    content: '';
+    inset: auto -0.15em -0.3em -1.62em;
+    height: 2px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #d59bff 0%, #6ce5f0cc 68%, #6ce5f022 100%);
+    box-shadow: 0 0 8px #b78cff55;
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 1.3em;
+    font-weight: 680;
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    left: 0.14em;
+    top: 0.46em;
+    width: 0.52em;
+    height: 0.52em;
+    border: 1.4px solid #cda2ff;
+    border-radius: 1.5px;
+    background: radial-gradient(circle, #fff2d6 0 1.4px, transparent 1.8px);
+    transform: rotate(45deg);
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    left: 0.86em;
+    top: 0.33em;
+    width: 2px;
+    height: 0.78em;
+    border-radius: 99px;
+    background: linear-gradient(180deg, #6ce5f0aa, #c996ff44);
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 1.75em;
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    left: 0;
+    top: 0.28em;
+    width: 1.35em;
+    height: 0.88em;
+    background:
+      radial-gradient(circle at 14% 76%, #7ceeff 0 2px, transparent 2.5px),
+      radial-gradient(circle at 52% 24%, #f4d6ff 0 2.1px, transparent 2.6px),
+      radial-gradient(circle at 88% 58%, #ffe2ad 0 1.8px, transparent 2.3px),
+      linear-gradient(132deg, transparent 46%, #9489d999 47% 53%, transparent 54%) 14% 24% / 38% 52%
+        no-repeat,
+      linear-gradient(38deg, transparent 45%, #7ceeff77 46% 54%, transparent 55%) 52% 24% / 36% 36%
+        no-repeat;
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 1.85em;
+    letter-spacing: 0.12em;
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    left: 0.06em;
+    top: 0.54em;
+    width: 1.35em;
+    height: 0.36em;
+    background:
+      radial-gradient(circle at 16% 50%, #d4b8ff 0 2px, transparent 2.4px),
+      radial-gradient(circle at 52% 50%, #86d9ebbb 0 1.6px, transparent 2px),
+      radial-gradient(circle at 84% 50%, #8b87b877 0 1.2px, transparent 1.6px);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) {
+    border-radius: 0 10px 10px 0;
+    background:
+      radial-gradient(circle at calc(100% - 26px) 20px, #d4a6ff33 0 1.8px, transparent 2.5px),
+      radial-gradient(circle at calc(100% - 42px) 32px, #7ceeff2a 0 1.3px, transparent 2px),
+      linear-gradient(98deg, #1b1538, #121026);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert)::before {
+    width: 3px;
+    background: linear-gradient(180deg, #ffd89b, #c996ff 52%, #6ce5f0);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph {
+    color: #c9c3e8;
+  }
+}

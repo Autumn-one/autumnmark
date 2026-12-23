@@ -168,8 +168,11 @@ h3::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 [data-theme-id="violet-diary"] { --cover: #492d6a; }
 [data-theme-id="airmail"] { --cover: #3266ab; }
 [data-theme-id="begonia-letter"] { --cover: #b04a54; }
+[data-theme-id="sakura-breeze"] { --cover: #cf4e7b; }
 [data-theme-id="night-orbit"] { --cover: #253658; }
 [data-theme-id="grand-theatre"] { --cover: #6a202a; }
+[data-theme-id="celestial-planet"] { --cover: #8c4a32; }
+[data-theme-id="spiral-galaxy"] { --cover: #4a2d7a; }
 .featured .thumbnail i:first-child::before { background: #fff4da; }
 .thumbnail i:nth-child(2) {
   margin: 3px 0;
