@@ -183,6 +183,81 @@
     "rift": "Rive divise",
     "reunion": "Ritrovo"
   },
+  "covers": {
+    "label": "Copertine",
+    "document": "Copertine del documento",
+    "scope": "Scegli il documento o un titolo",
+    "empty": "Titolo senza nome",
+    "change": "Cambia copertina",
+    "singleHint": "Scegli un’illustrazione solo per questo titolo. Gli altri titoli mantengono la loro posizione nel ciclo.",
+    "orderHint": "Le copertine si ripetono nell’ordine di selezione. Scegline una sola per usarla in tutto il documento. Le assegnazioni individuali vengono mantenute.",
+    "follow": "Usa il ciclo del documento",
+    "reset": "Ripristina ordine",
+    "done": "Fine",
+    "valley-reunion": {
+      "1": "Sull’altra riva",
+      "2": "Statue al chiaro di luna",
+      "3": "Konoha al tramonto",
+      "4": "Il coprifronte",
+      "5": "Kurama e Susanoo"
+    },
+    "valley-rift": {
+      "1": "La valle divisa",
+      "2": "Il guado",
+      "3": "Guardiani di pietra",
+      "4": "I primi tetti",
+      "5": "Addio d’autunno"
+    },
+    "shonan-summer": {
+      "1": "Passaggio a livello sul mare",
+      "2": "Campo sul mare",
+      "3": "Dopo l’allenamento",
+      "4": "Ritorno a casa",
+      "5": "Ortensie"
+    },
+    "august-story": {
+      "1": "Cappello di paglia",
+      "2": "Fermata dell’autobus",
+      "3": "Segnale dei compagni",
+      "4": "Portale del lago",
+      "5": "Falò"
+    },
+    "merry-voyage": {
+      "1": "Salpare",
+      "2": "Tra le onde",
+      "3": "Cappello e carta nautica",
+      "4": "Isola del cielo",
+      "5": "Addio al tramonto"
+    },
+    "xianni-teng": {
+      "1": "Luna di sangue",
+      "2": "Ritorno a Zhao",
+      "3": "Lama avvelenata",
+      "4": "Perla che sfida il cielo",
+      "5": "Il vecchio albero"
+    },
+    "xianni-heaven": {
+      "1": "Sfidare il cielo",
+      "2": "Sopra le nuvole",
+      "3": "Lo spirito di Muwan",
+      "4": "Corpi riuniti",
+      "5": "La mano del cielo"
+    },
+    "kimimaro": {
+      "1": "Danza del salice",
+      "2": "Danza della camelia",
+      "3": "Danza del larice",
+      "4": "Danza della clematide",
+      "5": "Danza della giovane felce"
+    },
+    "xianni-moon": {
+      "1": "Incontro",
+      "2": "Spada della pioggia",
+      "3": "Duello cosmico",
+      "4": "Addio di Muwan",
+      "5": "Anima nella perla"
+    }
+  },
   "themePicker": {
     "sample": "Esempio",
     "openSample": "Apri documento di esempio",

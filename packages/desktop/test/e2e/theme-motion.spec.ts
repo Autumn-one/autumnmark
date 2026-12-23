@@ -70,6 +70,43 @@ test('featured themes animate independently of editable content and honor motion
   }
 })
 
+test('Kimimaro respects the motion level and restores static bone ornaments on reduced motion', async() => {
+  const story = [
+    '序', '# 骨上生花', '> 雨落在刀背上。', '柳之舞\n---', '### 椿之舞', '#### 唐松之舞',
+    '##### 铁线花之舞', '###### 早蕨之舞', '---', '- 松林', '| 舞名 |\n| --- |\n| 柳 |', '```ts\nconst step = 1\n```'
+  ].join('\n\n')
+  const { app, page } = await launchWithMarkdown(story, {
+    preferences: { theme: 'kimimaro', followSystemTheme: false, themeMotion: 'full', themeMotionPauseBackground: false }
+  })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const editor = page.locator('.editor-wrapper .mu-container')
+    const headings = editor.locator(':scope > :is(h2, h3, h4, h5, h6)')
+    const gestures = () => headings.evaluateAll(nodes => nodes.map(node => getComputedStyle(node, '::before').animationName))
+    const ornaments = () => headings.evaluateAll(nodes => new Set(nodes.map(node => getComputedStyle(node, '::before').backgroundImage)).size)
+    const quote = () => editor.locator('blockquote').evaluate(el => getComputedStyle(el, '::before').animationName)
+    const moving = Array(5).fill('am-bone-gesture')
+    const still = Array(5).fill('none')
+    await expect.poll(gestures).toEqual(moving)
+    await expect.poll(quote).toBe('am-bone-gesture')
+    expect(await ornaments()).toBe(5)
+    await expect(editor.locator('.mu-table-inner tr').first().locator('td, th').first()).toHaveCSS('background-image', /data:image\/svg/)
+    await expect(editor.locator('.mu-code-block')).toHaveCSS('background-image', /data:image\/svg/)
+
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { themeMotion: 'gentle' }))
+    await expect.poll(quote).toBe('none')
+    await expect.poll(gestures).toEqual(moving)
+    await page.emulateMedia({ media: 'print' })
+    await expect.poll(gestures).toEqual(still)
+    await page.emulateMedia({ media: 'screen', reducedMotion: 'reduce' })
+    await expect(page.locator('.editor-wrapper .theme-motion-scene')).toHaveCount(0)
+    await expect.poll(gestures).toEqual(still)
+    expect(await ornaments()).toBe(5)
+  } finally {
+    await app.close()
+  }
+})
+
 test('Akatsuki Night animates only the cover and restores the still illustration on reduced motion', async() => {
   const { app, page } = await launchWithMarkdown('Night watch\n===\n\nNotes\n\n# Dawn', {
     preferences: {

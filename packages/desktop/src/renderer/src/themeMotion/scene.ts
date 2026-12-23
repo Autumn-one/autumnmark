@@ -327,6 +327,15 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
   const champagne = ['#f8bd69', '#ffefcf', '#72daca']
   const crystal = ['#c8eaff', '#b098fc', '#fff1dd', '#82e1ff']
   switch (id) {
+    case 'kimimaro': {
+      void import('./kimimaro.css')
+      const lake = make(title, 'am-lake')
+      for (let i = 0; i < 3; i++) {
+        const ring = make(lake, 'am-water-ring', { left: pct(8 + i * 12), top: pct(72 + (i % 2) * 15) })
+        loop(ring, 'ripple', 3.8, 'ease-out', 'normal', i / 3)
+      }
+      break
+    }
     case 'xianni-teng': {
       haze(title, 16, 96, 43, 82, '#ef351958', 'breathe', 6)
       for (let i = 0; i < (full ? 44 : 20); i++) {
@@ -506,6 +515,10 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
   if (!full) return scene
   scene.prepend(air)
   switch (id) {
+    case 'kimimaro':
+      falls(air, 7, 'leaf', '#4c8071', '#28574a', [6, 11], 16)
+      falls(air, 6, 'petal', '#c9513e', '#972b23', [5, 10], 14)
+      break
     case 'xianni-teng':
       flecks(air, 26, ['#fb7444', '#fcbd78'], 'ember', [1, 2.5])
       break

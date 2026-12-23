@@ -183,6 +183,81 @@
     "rift": "Gescheiden oevers",
     "reunion": "Weerzien"
   },
+  "covers": {
+    "label": "Omslagen",
+    "document": "Documentomslagen",
+    "scope": "Kies het document of een kop",
+    "empty": "Naamloze kop",
+    "change": "Omslag wijzigen",
+    "singleHint": "Kies een afbeelding voor alleen deze kop. Andere koppen houden hun plek in de reeks.",
+    "orderHint": "Omslagen worden in de gekozen volgorde herhaald. Kies er één voor het hele document. Afzonderlijk ingestelde omslagen blijven behouden.",
+    "follow": "Documentvolgorde volgen",
+    "reset": "Volgorde herstellen",
+    "done": "Klaar",
+    "valley-reunion": {
+      "1": "Aan de overkant",
+      "2": "Beelden in het maanlicht",
+      "3": "Schemering in Konoha",
+      "4": "De hoofdband",
+      "5": "Kurama en Susanoo"
+    },
+    "valley-rift": {
+      "1": "Een verdeelde vallei",
+      "2": "Het ondiepe water",
+      "3": "Stenen wachters",
+      "4": "De eerste daken",
+      "5": "Afscheid in de herfst"
+    },
+    "shonan-summer": {
+      "1": "Overweg aan zee",
+      "2": "Veld aan zee",
+      "3": "Na de training",
+      "4": "De rit naar huis",
+      "5": "Hortensia’s"
+    },
+    "august-story": {
+      "1": "Strohoed",
+      "2": "Bushalte",
+      "3": "Teken van vrienden",
+      "4": "Poort in het meer",
+      "5": "Kampvuur"
+    },
+    "merry-voyage": {
+      "1": "De zeilen hijsen",
+      "2": "Door de golven",
+      "3": "Strohoed en zeekaart",
+      "4": "Hemeleiland",
+      "5": "Afscheid bij avondlicht"
+    },
+    "xianni-teng": {
+      "1": "Bloedmaan",
+      "2": "Terug naar Zhao",
+      "3": "Gifzwaard",
+      "4": "Parel die de hemel tart",
+      "5": "De oude boom"
+    },
+    "xianni-heaven": {
+      "1": "De hemel trotseren",
+      "2": "Boven de wolken",
+      "3": "De geest van Muwan",
+      "4": "Herenigde lichamen",
+      "5": "De hand van de hemel"
+    },
+    "kimimaro": {
+      "1": "Dans van de wilg",
+      "2": "Dans van de camelia",
+      "3": "Dans van de lariks",
+      "4": "Dans van de clematis",
+      "5": "Dans van de jonge varen"
+    },
+    "xianni-moon": {
+      "1": "Weerzien",
+      "2": "Regenzwaard",
+      "3": "Kosmisch duel",
+      "4": "Afscheid van Muwan",
+      "5": "Ziel in de parel"
+    }
+  },
   "themePicker": {
     "sample": "Voorbeeld",
     "openSample": "Voorbeelddocument openen",

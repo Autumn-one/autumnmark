@@ -62,6 +62,18 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
     if (scene) return
     events = new AbortController()
     const { signal } = events
+    if (base === 'kimimaro') {
+      host.addEventListener('click', event => {
+        if (!(event.target instanceof Element) || event.target.closest('a, button, input')) return
+        const block = event.target.closest('.mu-container > :is(h1, h2, h3, h4, h5, h6, blockquote, .mu-thematic-break)')
+        if (!block) return
+        for (const animation of block.getAnimations({ subtree: true })) {
+          if (animation instanceof CSSAnimation && animation.animationName.startsWith('am-bone-')) {
+            animation.currentTime = animation.effect?.getTiming().delay ?? 0
+          }
+        }
+      }, { signal })
+    }
     if (input && themeMotionPauseTyping) {
       const options = { signal, capture: true }
       input.addEventListener('beforeinput', typing, options)

@@ -3,9 +3,10 @@ import { featuredThemes } from 'common/theme'
 import { coverImages, coverRules, hasCovers, headingsIn, movedPins, planKey, readPlan, slots } from '@/themeCovers/library'
 
 describe('illustrated heading covers', () => {
-  it('keeps an original plus four distinct alternatives in each of the eight galleries', async() => {
+  it('keeps an original plus four distinct alternatives in every gallery', async() => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(8)
+    expect(sets).toHaveLength(9)
+    expect(sets).toContain('kimimaro')
     const artwork = new Set<string>()
     for (const id of sets) {
       const images = await coverImages(id)
@@ -13,7 +14,7 @@ describe('illustrated heading covers', () => {
       expect(urls).toHaveLength(4)
       for (const value of urls) artwork.add(value)
     }
-    expect(artwork.size).toBe(32)
+    expect(artwork.size).toBe(sets.length * (slots.length - 1))
   })
 
   it('isolates saved files, drafts, and themes', () => {

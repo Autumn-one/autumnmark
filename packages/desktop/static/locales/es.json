@@ -183,6 +183,81 @@
     "rift": "Riberas separadas",
     "reunion": "Reencuentro"
   },
+  "covers": {
+    "label": "Portadas",
+    "document": "Portadas del documento",
+    "scope": "Elegir documento o título",
+    "empty": "Título sin nombre",
+    "change": "Cambiar portada",
+    "singleHint": "Elige una ilustración solo para este título. Los demás mantienen su posición en el ciclo.",
+    "orderHint": "Las portadas se repiten en el orden de selección. Elige una sola para usarla en todo el documento. Se conservan las asignaciones individuales.",
+    "follow": "Usar el ciclo del documento",
+    "reset": "Restablecer orden",
+    "done": "Listo",
+    "valley-reunion": {
+      "1": "Al otro lado del río",
+      "2": "Estatuas bajo la luna",
+      "3": "Konoha al anochecer",
+      "4": "La cinta frontal",
+      "5": "Kurama y Susanoo"
+    },
+    "valley-rift": {
+      "1": "Un valle dividido",
+      "2": "Aguas poco profundas",
+      "3": "Guardianes de piedra",
+      "4": "Los primeros tejados",
+      "5": "Despedida de otoño"
+    },
+    "shonan-summer": {
+      "1": "Paso a nivel junto al mar",
+      "2": "Cancha junto al mar",
+      "3": "Tras el entrenamiento",
+      "4": "De vuelta a casa",
+      "5": "Hortensias"
+    },
+    "august-story": {
+      "1": "Sombrero de paja",
+      "2": "Parada de autobús",
+      "3": "Señal de los compañeros",
+      "4": "Portal del lago",
+      "5": "Hoguera"
+    },
+    "merry-voyage": {
+      "1": "Izar las velas",
+      "2": "Entre las olas",
+      "3": "Sombrero y carta náutica",
+      "4": "Isla del cielo",
+      "5": "Despedida al atardecer"
+    },
+    "xianni-teng": {
+      "1": "Luna de sangre",
+      "2": "Regreso a Zhao",
+      "3": "Hoja venenosa",
+      "4": "Perla que desafía al cielo",
+      "5": "El viejo árbol"
+    },
+    "xianni-heaven": {
+      "1": "Desafío al cielo",
+      "2": "Sobre las nubes",
+      "3": "El espíritu de Muwan",
+      "4": "Cuerpos reunidos",
+      "5": "La mano del cielo"
+    },
+    "kimimaro": {
+      "1": "Danza del sauce",
+      "2": "Danza de la camelia",
+      "3": "Danza del alerce",
+      "4": "Danza de la clemátide",
+      "5": "Danza del helecho joven"
+    },
+    "xianni-moon": {
+      "1": "Reencuentro",
+      "2": "Espada de lluvia",
+      "3": "Duelo cósmico",
+      "4": "Despedida de Muwan",
+      "5": "Alma en la perla"
+    }
+  },
   "themePicker": {
     "sample": "Ejemplo",
     "openSample": "Abrir documento de ejemplo",

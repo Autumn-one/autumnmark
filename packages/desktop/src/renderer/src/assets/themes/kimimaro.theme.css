@@ -1,0 +1,237 @@
+@font-face {
+  font-family: 'Kimimaro Brush';
+  src: url('./kimimaro/brush.ttf?inline') format('truetype');
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --editorBgColor: #fcfaf4;
+  --editorColor: #293f3a;
+  --sideBarBgColor: #f0f3eb;
+  --themeColor: #256758;
+  --folio-ink: #173e37;
+  --folio-soft: #526e65;
+  --folio-rule: #cbd4c7;
+  --folio-print: #ad382e;
+  --folio-second: #725878;
+  --folio-tint: #e3ebe0;
+  --folio-quote: #e9efe4;
+  --folio-inline: #704e55;
+  --folio-literal: #9a3e31;
+  --folio-mark: #f1dfbc;
+  --folio-mark-ink: #5f3b26;
+  --folio-heading-spacing: 0.07em;
+  --codeBgColor: #efe7d8;
+  --h1Color: #142d29;
+  --h2Color: #173e37;
+  --h3Color: #215348;
+  --h4Color: #674f71;
+  --h5Color: #624a37;
+  --h6Color: #42665d;
+  --story-font: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  --cover-font: 'Kimimaro Brush', KaiTi, 'Kaiti SC', STKaiti, var(--story-font);
+  --cover-art: url('./kimimaro/willow.webp?inline');
+  --cover-sky: #f6ebd9;
+  --cover-veil: #fcf1deda;
+  --cover-shadow: 0 1px 5px #fffbec60;
+  --cover-caption: '辉夜一族';
+  --caption-color: #345349;
+  --cover-size: min(6.2cqi, 7.5cqi - 13px);
+  --chapter-rule: linear-gradient(90deg, #789082, #b5bead 60%, #9eaa98);
+  --chapter-icon: url('./kimimaro/willow.svg?inline');
+  --chapter-end: url('./kimimaro/camellia.svg?inline');
+  --subheading-mark: url('./kimimaro/larch.svg?inline') center / contain no-repeat;
+  --divider-icon: url('./kimimaro/divide.svg?inline');
+  --kimimaro-lake: url('./kimimaro/lake.webp?inline');
+}
+.side-bar-pane.side-bar-left {
+  isolation: isolate;
+}
+.side-bar-pane.side-bar-left::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  pointer-events: none;
+  aspect-ratio: 2 / 3;
+  max-height: 56%;
+  background: var(--kimimaro-lake) center bottom / cover no-repeat;
+  mask-image: linear-gradient(transparent, #000 70%, #000 85%, #0003);
+  opacity: 0.8;
+}
+.side-bar-pane.side-bar-left:has(.side-bar-toc) .el-tree {
+  background-color: transparent;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: clamp(1.3em, var(--cover-size), 3.15em);
+    font-weight: 400;
+    letter-spacing: 0.012em;
+    line-height: 1.1;
+    padding: 0.18em calc(var(--am-width) * 0.61) 0.18em min(5.4%, 56px);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: min(1.3cqi, 14px);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    grid-row: 1;
+    width: fit-content;
+    margin: 0;
+    padding: 0 4em 0 2.3em;
+    font: 650 clamp(10px, 1.58cqi, 15px) / 1.4 var(--story-font);
+    letter-spacing: 0.24em;
+    background:
+      radial-gradient(circle at 0.42em center, var(--folio-print) 0.22em, transparent 0.26em),
+      radial-gradient(circle at 1.38em center, var(--folio-print) 0.22em, transparent 0.26em),
+      linear-gradient(90deg, currentColor, transparent) right center / 3.5em 1px no-repeat;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    padding-right: 0.68em;
+    rotate: -2.5deg;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::after {
+    content: '君麻吕';
+    top: 50%;
+    right: 0.08em;
+    translate: 0 -50%;
+    rotate: 4deg;
+    padding: 0.22em 0.16em;
+    color: #fff2d9;
+    background: var(--folio-print);
+    box-shadow: 0 0 0 1px var(--folio-print), inset 0 0 0 1px #ffead6;
+    border-radius: 0.18em;
+    font: 400 clamp(10px, 1.6cqw, 15px) / 1 var(--cover-font);
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+    text-shadow: none;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    --blade-width: min(26cqi, 8em);
+    padding: 0.29em calc(var(--blade-width) + 0.3em) 0.29em 2.52em;
+    font-size: 1.54em;
+    background-position: center right var(--blade-width);
+    background-size: calc(100% - var(--blade-width) - 2.6em) 1px;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    width: 2.08em;
+    height: 2em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    width: var(--blade-width);
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: 1.28em;
+    padding-left: 2.52em;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    left: 0;
+    width: 2em;
+    height: 1.73em;
+  }
+  :scope :is(h4, h5, h6):is(.mu-atx-heading, .mu-setext-heading) {
+    width: fit-content;
+    padding-left: 3.4em;
+    background: none;
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading) {
+    --bone: url('./kimimaro/vine.svg?inline');
+    --bone-height: 1.61em;
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading) {
+    --bone: url('./kimimaro/drill.svg?inline');
+    --bone-height: 1.51em;
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading) {
+    --bone: url('./kimimaro/fern.svg?inline');
+    --bone-height: 1.64em;
+  }
+  :scope :is(h4, h5, h6):is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    top: 50%;
+    left: 0;
+    translate: 0 -50%;
+    width: 2.9em;
+    height: var(--bone-height);
+    background: var(--bone) center / contain no-repeat;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+    padding: 0.84em 12% 0.84em 3.6em;
+    background:
+      linear-gradient(90deg, var(--folio-quote) 66%, color-mix(in srgb, var(--folio-quote) 32%, transparent)),
+      var(--kimimaro-lake) right 73% / 37% auto no-repeat var(--folio-quote);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video))::before {
+    content: '';
+    inset: 50% auto auto 0.78em;
+    translate: 0 -50%;
+    width: 1.95em;
+    height: 2.54em;
+    background: url('./kimimaro/rib.svg?inline') center / contain no-repeat;
+    pointer-events: none;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child {
+    margin: 0;
+    font-family: KaiTi, 'Kaiti SC', STKaiti, var(--story-font);
+    font-size: 1.1em;
+  }
+  :scope .mu-bullet-list > li.mu-list-item {
+    list-style: none;
+    position: relative;
+  }
+  :scope .mu-bullet-list > li.mu-list-item::before {
+    content: '';
+    position: absolute;
+    top: 0.5em;
+    left: -1.72em;
+    width: 1.34em;
+    height: 0.86em;
+    background: url('./kimimaro/bullet.svg?inline') center / contain no-repeat;
+    pointer-events: none;
+  }
+  :scope .mu-thematic-break:not(.mu-active)::before {
+    background: linear-gradient(90deg, var(--folio-rule) calc(50% - 5em), transparent 0 calc(50% + 5em), var(--folio-rule) 0) !important;
+  }
+  :scope .mu-thematic-break:not(.mu-active)::after {
+    top: calc(50% - 1.05em);
+    left: calc(50% - 5em);
+    width: 10em;
+    height: 2.1em;
+  }
+  @container (width < 560px) {
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+      background: none;
+      font-size: 1.34em;
+      padding-right: 0;
+    }
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+      display: none;
+    }
+  }
+  @container (width < 440px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 5%;
+      --cover-veil: #fcf1deed;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+      max-width: 63%;
+    }
+  }
+}
+.mu-container .mu-table-inner tr:first-of-type:not(:where(thead ~ tbody > tr)) > :is(th, td):first-child {
+  padding-left: 2.9em;
+  background-image: url('./kimimaro/fern.svg?inline');
+  background-position: left 0.45em center;
+  background-size: 2em auto;
+  background-repeat: no-repeat;
+}
+.mu-container .mu-code-block {
+  background-image: url('./kimimaro/rattle.svg?inline');
+  background-position: left 0.1em center;
+  background-size: 0.75em auto;
+  background-repeat: no-repeat;
+}

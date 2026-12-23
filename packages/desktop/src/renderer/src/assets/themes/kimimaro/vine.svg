@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 71">
+<defs>
+<linearGradient id="ivory" x1="0" x2="1" y1="0.12" y2="0.3">
+  <stop stop-color="#856f59"></stop><stop offset=".14" stop-color="#cbb9a0"></stop><stop offset=".36" stop-color="#f5e7ce"></stop><stop offset=".55" stop-color="#fffdf3"></stop><stop offset=".77" stop-color="#efe2c7"></stop><stop offset="1" stop-color="#ae9b86"></stop>
+</linearGradient>
+<g id="vertebra" stroke="#4d5145" stroke-width="1.55" stroke-linejoin="round">
+  <path d="M-11 5L-7 -2Q-7 -10 -14 -16Q-6 -16 1 -11Q5 -10 11 -12L9 -6Q16 -4 11 3L6 6L9 12L3 11Q-5 15 -10 17L-6 6Z" fill="url(#ivory)"></path>
+  <path d="M-10 -12L-1 -8L-4 -1L-7 -2ZM-5 6L4 1L7 4L2 7L5 9L-7 13Z" fill="#9e8e78" stroke="none"></path>
+  <path d="M-5 -3Q2 -5 7 -3Q-1 -3 -4 1M-3 10L2 8" stroke="#796e59" stroke-width="1.3" fill="none"></path>
+</g>
+<linearGradient id="marrow" x1="0" x2=".05" y1="0" y2="1">
+  <stop stop-color="#e3d5be"></stop><stop offset=".35" stop-color="#fffef4"></stop><stop offset=".62" stop-color="#f9ebd3"></stop><stop offset=".8" stop-color="#c5ad8a"></stop><stop offset="1" stop-color="#807465"></stop>
+</linearGradient>
+<linearGradient id="cord" x2=".36" y2="1">
+  <stop stop-color="#da6643"></stop><stop offset=".6" stop-color="#a52f26"></stop><stop offset="1" stop-color="#702521"></stop>
+</linearGradient>
+</defs>
+<path d="M13 44Q35 57 60 42Q108 8 123 36" fill="none" stroke="#474236" stroke-width="10"></path>
+  <path d="M11 42Q36 55 60 40Q105 7 122 34" fill="none" stroke="#deceae" stroke-width="3"></path>
+  <use href="#vertebra" transform="translate(21 45) rotate(26) scale(1.34)"></use>
+  <use href="#vertebra" transform="translate(44 47) rotate(-8) scale(1.15)"></use>
+  <use href="#vertebra" transform="translate(62 38) rotate(-29) scale(.96)"></use>
+  <use href="#vertebra" transform="translate(76 28) rotate(-37) scale(.84)"></use>
+  <use href="#vertebra" transform="translate(90 21) rotate(-16) scale(.75)"></use>
+  <use href="#vertebra" transform="translate(103 19) rotate(8) scale(.66)"></use>
+  <use href="#vertebra" transform="translate(113 23) rotate(27) scale(.54)"></use>
+  <path d="M115 30Q123 29 121 22Q129 33 125 49Q124 36 115 30Z" stroke="#4d5145" stroke-width="1.4" fill="url(#marrow)"></path>
+  <path d="M1 5Q10 20 32 20Q52 20 72 37Q82 46 100 43Q80 52 65 39C39 19 14 34 1 5Z" fill="url(#cord)"></path>
+  <path d="M0 18Q16 30 26 26L16 30L5 25Z" fill="#cd5540"></path>
+</svg>

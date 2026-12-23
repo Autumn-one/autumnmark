@@ -65,6 +65,7 @@ import xianniStyles from '../assets/themes/xianni.css?inline'
 import xianniTengStyles from '../assets/themes/xianni-teng.theme.css?inline'
 import xianniHeavenStyles from '../assets/themes/xianni-heaven.theme.css?inline'
 import xianniMoonStyles from '../assets/themes/xianni-moon.theme.css?inline'
+import kimimaroStyles from '../assets/themes/kimimaro.theme.css?inline'
 import coverStyles from '../assets/themes/covers.css?inline'
 import { coverImages, coverRules, hasCovers, readPlan } from '../themeCovers/library'
 
@@ -97,6 +98,7 @@ const builtinStyles: Record<string, () => string> = {
   'xianni-teng': () => folio(dark(), afterSchoolStyles, xianniStyles, xianniTengStyles),
   'xianni-heaven': () => folio(lightTheme, afterSchoolStyles, xianniStyles, xianniHeavenStyles),
   'xianni-moon': () => folio(dark(), afterSchoolStyles, xianniStyles, xianniMoonStyles),
+  kimimaro: () => folio(lightTheme, afterSchoolStyles, kimimaroStyles),
   'dark': dark,
   'material-dark': materialDark,
   'ulysses': ulysses,

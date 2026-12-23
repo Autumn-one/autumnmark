@@ -28,7 +28,11 @@ export const featuredThemes = [
   { id: 'merry-voyage', name: '梅利远航', dark: false, background: '#fdf7e8' },
   { id: 'xianni-teng', name: '藤家人头堡', dark: true, background: '#171416', ...xianni },
   { id: 'xianni-heaven', name: '一战天道', dark: false, background: '#fcfaf5', ...xianni },
-  { id: 'xianni-moon', name: '二战天道', dark: true, background: '#101628', ...xianni }
+  { id: 'xianni-moon', name: '二战天道', dark: true, background: '#101628', ...xianni },
+  {
+    id: 'kimimaro', name: '骨上生花', dark: false, background: '#fcfaf4',
+    keywords: '火影忍者 君麻吕 君麻呂 辉夜一族 尸骨脉 屍骨脈 Naruto Kimimaro Kaguya Shikotsumyaku'
+  }
 ] as const
 
 export const builtinThemeName = (id: string): string | undefined => featuredThemes.find(theme => theme.id === id)?.name

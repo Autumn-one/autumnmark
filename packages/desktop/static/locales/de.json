@@ -183,6 +183,81 @@
     "rift": "Getrennte Ufer",
     "reunion": "Wiedersehen"
   },
+  "covers": {
+    "label": "Titelbilder",
+    "document": "Titelbilder im Dokument",
+    "scope": "Dokument oder Überschrift wählen",
+    "empty": "Unbenannte Überschrift",
+    "change": "Titelbild ändern",
+    "singleHint": "Dieses Bild gilt nur für diese Überschrift. Die übrigen Überschriften behalten ihre Position im Wechsel.",
+    "orderHint": "Die Bilder wechseln in der Reihenfolge der Auswahl. Wähle nur ein Bild, um es durchgehend zu verwenden. Einzelne Zuweisungen bleiben erhalten.",
+    "follow": "Dokumentreihenfolge verwenden",
+    "reset": "Reihenfolge zurücksetzen",
+    "done": "Fertig",
+    "valley-reunion": {
+      "1": "Am anderen Ufer",
+      "2": "Statuen im Mondlicht",
+      "3": "Abend in Konoha",
+      "4": "Das Stirnband",
+      "5": "Kurama und Susanoo"
+    },
+    "valley-rift": {
+      "1": "Das geteilte Tal",
+      "2": "Im seichten Wasser",
+      "3": "Steinerne Wächter",
+      "4": "Die ersten Dächer",
+      "5": "Abschied im Herbst"
+    },
+    "shonan-summer": {
+      "1": "Bahnübergang am Meer",
+      "2": "Spielfeld am Strand",
+      "3": "Nach dem Training",
+      "4": "Die Heimfahrt",
+      "5": "Hortensien"
+    },
+    "august-story": {
+      "1": "Strohhut",
+      "2": "Bushaltestelle",
+      "3": "Zeichen der Gefährten",
+      "4": "Tor im See",
+      "5": "Lagerfeuer"
+    },
+    "merry-voyage": {
+      "1": "Segel setzen",
+      "2": "Durch die Wellen",
+      "3": "Strohhut und Seekarte",
+      "4": "Himmelsinsel",
+      "5": "Abschied in der Dämmerung"
+    },
+    "xianni-teng": {
+      "1": "Blutmond",
+      "2": "Rückkehr nach Zhao",
+      "3": "Giftklinge",
+      "4": "Perle des Himmelstrotzes",
+      "5": "Der alte Baum"
+    },
+    "xianni-heaven": {
+      "1": "Dem Himmel trotzen",
+      "2": "Über den Wolken",
+      "3": "Muwans Seele",
+      "4": "Vereinte Körper",
+      "5": "Hand des Himmels"
+    },
+    "kimimaro": {
+      "1": "Tanz der Weide",
+      "2": "Tanz der Kamelie",
+      "3": "Tanz der Lärche",
+      "4": "Tanz der Waldrebe",
+      "5": "Tanz des jungen Farns"
+    },
+    "xianni-moon": {
+      "1": "Wiedersehen",
+      "2": "Regenschwert",
+      "3": "Duell im All",
+      "4": "Muwans Abschied",
+      "5": "Seele in der Perle"
+    }
+  },
   "themePicker": {
     "sample": "Beispiel",
     "openSample": "Beispieldokument öffnen",

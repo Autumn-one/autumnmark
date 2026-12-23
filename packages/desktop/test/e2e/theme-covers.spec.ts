@@ -62,37 +62,47 @@ test('cover choices follow a document across themes and reopening, independently
   }
 })
 
-test('split preview and standalone themed HTML retain individual cover choices', async() => {
-  const { app, page } = await launchWithMarkdown(content, { preferences: { ...preferences, editorLayout: 'split' } })
-  try {
-    const titles = page.locator('.split-preview-pane .mu-container > h1')
-    await expect(titles).toHaveCount(6)
-    await page.locator('.covers-trigger').click()
-    const menu = page.locator('.covers-menu:popover-open')
-    await menu.locator('select').selectOption({ index: 2 })
-    await menu.locator('[data-cover="5"]').click()
-    await menu.locator('.done').click()
-    const expected = [1, 5, 3, 4, 5, 1]
-    await expect.poll(() => sequence(titles)).toEqual(expected)
-    const file = test.info().outputPath('covers.html')
-    await app.evaluate(({ dialog }, filePath) => {
-      dialog.showSaveDialog = async() => ({ canceled: false, filePath })
-    }, file)
-    await sendIpcToRenderer(app, 'mt::show-export-dialog', 'styledHtml')
-    await page.locator('.print-settings-dialog .button-primary').click()
-    await expect.poll(() => existsSync(file)).toBe(true)
-    const opening = app.waitForEvent('window')
-    await app.evaluate(({ BrowserWindow }) => new BrowserWindow({ show: false }).loadURL('about:blank'))
-    const reader = await opening
-    await reader.goto(pathToFileURL(file).href)
-    const exported = reader.locator('.mu-container > h1')
-    expect(await sequence(exported)).toEqual(expected)
-    expect(await distinctIllustrations(exported)).toBe(4)
-    await expect(reader.locator('.covers-trigger, .covers-change')).toHaveCount(0)
-  } finally {
-    await app.close()
-  }
-})
+for (const theme of [preferences.theme, 'kimimaro']) {
+  test(`split preview and standalone themed HTML retain individual cover choices for ${theme}`, async() => {
+    const { app, page } = await launchWithMarkdown(content, { preferences: { ...preferences, theme, editorLayout: 'split' } })
+    try {
+      const titles = page.locator('.split-preview-pane .mu-container > h1')
+      await expect(titles).toHaveCount(6)
+      await page.locator('.covers-trigger').click()
+      const menu = page.locator('.covers-menu:popover-open')
+      await menu.locator('select').selectOption({ index: 2 })
+      await menu.locator('[data-cover="5"]').click()
+      await menu.locator('.done').click()
+      const expected = [1, 5, 3, 4, 5, 1]
+      await expect.poll(() => sequence(titles)).toEqual(expected)
+      const file = test.info().outputPath('covers.html')
+      await app.evaluate(({ dialog }, filePath) => {
+        dialog.showSaveDialog = async() => ({ canceled: false, filePath })
+      }, file)
+      await sendIpcToRenderer(app, 'mt::show-export-dialog', 'styledHtml')
+      await page.locator('.print-settings-dialog .button-primary').click()
+      await expect.poll(() => existsSync(file)).toBe(true)
+      const opening = app.waitForEvent('window')
+      await app.evaluate(({ BrowserWindow }) => new BrowserWindow({ show: false }).loadURL('about:blank'))
+      const reader = await opening
+      await reader.goto(pathToFileURL(file).href)
+      const exported = reader.locator('.mu-container > h1')
+      expect(await sequence(exported)).toEqual(expected)
+      expect(await distinctIllustrations(exported)).toBe(4)
+      await expect(reader.locator('.covers-trigger, .covers-change')).toHaveCount(0)
+      if (theme === 'kimimaro') {
+        await reader.emulateMedia({ media: 'print' })
+        const ornament = await reader.locator('.mu-container > h2').evaluate(el => {
+          const style = getComputedStyle(el, '::before')
+          return { embedded: style.backgroundImage.includes('data:image/svg+xml'), animation: style.animationName }
+        })
+        expect(ornament).toEqual({ embedded: true, animation: 'none' })
+      }
+    } finally {
+      await app.close()
+    }
+  })
+}
 
 test('illustrated themes keep a full 3:1 picture behind a wrapping title', async() => {
   test.setTimeout(120000)
@@ -102,7 +112,7 @@ test('illustrated themes keep a full 3:1 picture behind a wrapping title', async
     const editor = page.locator('.editor-wrapper .mu-container')
     const titles = editor.locator(':scope > h1')
     for (const theme of ['valley-reunion', 'valley-rift', 'shonan-summer', 'august-story', 'merry-voyage',
-      'xianni-teng', 'xianni-heaven', 'xianni-moon']) {
+      'xianni-teng', 'xianni-heaven', 'xianni-moon', 'kimimaro']) {
       if (theme !== preferences.theme) {
         await page.evaluate(next => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: next }), theme)
         await expect(page.locator('.editor-wrapper')).toHaveAttribute('data-motion-theme', theme)

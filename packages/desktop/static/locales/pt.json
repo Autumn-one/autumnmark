@@ -183,6 +183,81 @@
     "rift": "Margens separadas",
     "reunion": "Reencontro"
   },
+  "covers": {
+    "label": "Capas",
+    "document": "Capas do documento",
+    "scope": "Escolher documento ou título",
+    "empty": "Título sem nome",
+    "change": "Alterar capa",
+    "singleHint": "Escolha uma ilustração só para este título. Os demais mantêm sua posição no ciclo.",
+    "orderHint": "As capas se repetem na ordem de seleção. Escolha apenas uma para usar em todo o documento. As escolhas individuais são mantidas.",
+    "follow": "Seguir o ciclo do documento",
+    "reset": "Restaurar ordem",
+    "done": "Concluído",
+    "valley-reunion": {
+      "1": "Do outro lado do rio",
+      "2": "Estátuas ao luar",
+      "3": "Anoitecer em Konoha",
+      "4": "A bandana",
+      "5": "Kurama e Susanoo"
+    },
+    "valley-rift": {
+      "1": "Um vale dividido",
+      "2": "Águas rasas",
+      "3": "Guardiões de pedra",
+      "4": "Os primeiros telhados",
+      "5": "Despedida de outono"
+    },
+    "shonan-summer": {
+      "1": "Travessia à beira-mar",
+      "2": "Quadra à beira-mar",
+      "3": "Depois do treino",
+      "4": "O caminho de volta",
+      "5": "Hortênsias"
+    },
+    "august-story": {
+      "1": "Chapéu de palha",
+      "2": "Ponto de ônibus",
+      "3": "Sinal dos parceiros",
+      "4": "Portal do lago",
+      "5": "Fogueira"
+    },
+    "merry-voyage": {
+      "1": "Içar as velas",
+      "2": "Entre as ondas",
+      "3": "Chapéu de palha e mapa",
+      "4": "Ilha do céu",
+      "5": "Despedida ao entardecer"
+    },
+    "xianni-teng": {
+      "1": "Lua de sangue",
+      "2": "Retorno a Zhao",
+      "3": "Lâmina envenenada",
+      "4": "Pérola que desafia o céu",
+      "5": "A velha árvore"
+    },
+    "xianni-heaven": {
+      "1": "Desafiando o céu",
+      "2": "Acima das nuvens",
+      "3": "O espírito de Muwan",
+      "4": "Corpos reunidos",
+      "5": "A mão do céu"
+    },
+    "kimimaro": {
+      "1": "Dança do salgueiro",
+      "2": "Dança da camélia",
+      "3": "Dança do larício",
+      "4": "Dança da clematite",
+      "5": "Dança da jovem samambaia"
+    },
+    "xianni-moon": {
+      "1": "Reencontro",
+      "2": "Espada da chuva",
+      "3": "Duelo cósmico",
+      "4": "Despedida de Muwan",
+      "5": "Alma na pérola"
+    }
+  },
   "themePicker": {
     "sample": "Exemplo",
     "openSample": "Abrir documento de exemplo",

@@ -1,0 +1,117 @@
+/* Each strip contains 21 poses. Hold the last (resting) pose between gestures. */
+@keyframes am-bone-gesture {
+  0% { background-position: 0 0; }
+  16%, 100% { background-position: 100% 0; }
+}
+@keyframes am-bone-ink {
+  0%, 22%, 100% { opacity: 0; }
+  0% { clip-path: inset(0 100% 0 0); }
+  7%, 14% { opacity: 0.85; }
+  12% { clip-path: inset(0); }
+  22%, 100% { clip-path: inset(0 0 0 100%); }
+}
+@keyframes am-bone-stamp {
+  0%, 9%, 100% { scale: 1; }
+  4% { scale: 1.16; }
+  6% { scale: 0.91; }
+}
+@keyframes am-bone-thrust {
+  0%, 12%, 100% { transform: translateX(0); }
+  5% { transform: translateX(-6%); }
+  8% { transform: translateX(3%); }
+}
+
+@media screen {
+  @scope ([data-motion-theme='kimimaro']) to (pre, figure, table, :is(.mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+    .am-lake {
+      inset: 0;
+    }
+    .am-water-ring {
+      position: absolute;
+      width: 13%;
+      height: 5%;
+      border: 1px solid #fffdf1;
+      box-shadow: 0 1px 1px #37635c66;
+      border-radius: 50%;
+    }
+    .mu-container > :is(h3, h4, h5, h6):not(.mu-active) > .mu-content {
+      position: relative;
+      width: fit-content;
+      max-width: 100%;
+    }
+    .mu-container > h1:first-of-type:not(.mu-active) > .mu-content:not(:empty)::after {
+      animation: am-bone-stamp 8.7s ease-in-out infinite;
+    }
+    .mu-container > h2 {
+      --bone-poses: url('./kimimaro/willow.webp?inline');
+      --bone-start: 0.35s;
+    }
+    .mu-container > h3 {
+      --bone-poses: url('./kimimaro/larch.webp?inline');
+      --bone-start: 1.25s;
+    }
+    .mu-container > h4 {
+      --bone-poses: url('./kimimaro/vine.webp?inline');
+      --bone-start: 2s;
+    }
+    .mu-container > h5 {
+      --bone-poses: url('./kimimaro/drill.webp?inline');
+      --bone-start: 2.84s;
+    }
+    .mu-container > h6 {
+      --bone-poses: url('./kimimaro/fern.webp?inline');
+      --bone-start: 3.55s;
+    }
+    :scope .mu-container > :is(h1, h3, h4, h5, h6):is(:first-of-type, :hover):not(.mu-active) > .mu-content:not(:empty)::before {
+      content: '';
+      position: absolute;
+      inset: auto 0 -0.25em;
+      height: 0.3em;
+      background: linear-gradient(100deg, var(--themeColor), var(--folio-print), #bd9652);
+      mask-image: linear-gradient(179deg, transparent 26%, black 45% 56%, transparent 70%);
+      animation: am-bone-ink 8.7s ease-in-out var(--bone-start, 0s) infinite both;
+    }
+    :scope .mu-container > h2:is(:first-of-type, :hover)::after {
+      animation: am-bone-thrust 8.7s ease-out 0.85s infinite;
+    }
+    :scope:has(> .theme-motion-scene > .am-air) {
+      .mu-container > .mu-bullet-list > li:hover::before {
+        animation: am-bone-thrust 6s ease-out;
+      }
+      .mu-container > .mu-block-quote {
+        --bone-poses: url('./kimimaro/rib.webp?inline');
+        --bone-start: 0.77s;
+      }
+      .mu-container > .mu-thematic-break {
+        --bone-poses: url('./kimimaro/divide.webp?inline');
+        --bone-start: 1.27s;
+      }
+    }
+    :scope .mu-container > :is(h2, h3, h4, h5, h6):is(.mu-atx-heading, .mu-setext-heading):is(:first-of-type, :hover)::before,
+    :scope:has(> .theme-motion-scene > .am-air) .mu-container > .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)):is(:first-of-type, :hover)::before,
+    :scope:has(> .theme-motion-scene > .am-air) .mu-container > .mu-thematic-break:not(.mu-active):is(:nth-child(1 of .mu-thematic-break), :hover)::after {
+      background-image: var(--bone-poses);
+      background-size: 2100% 100%;
+      background-position: 0 0;
+      animation: am-bone-gesture 8.7s steps(20) var(--bone-start) infinite;
+    }
+    :scope .mu-container > :is(h2, h3, h4, h5, h6, .mu-block-quote):hover:not(:first-of-type) {
+      --bone-start: 0s;
+    }
+    :scope:has(> .theme-motion-scene > .am-air) .mu-container > .mu-block-quote:not(.mu-github-alert):first-of-type:has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video))::after {
+      content: '';
+      position: absolute;
+      inset: auto 5% 16% auto;
+      width: 6%;
+      height: 0.5em;
+      border: 1px solid #527e705c;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: am-ripple 3.8s ease-out infinite;
+    }
+    :scope[data-motion-paused] .mu-container :is(h3, h4, h5, h6, li, .mu-block-quote)::before,
+    :scope[data-motion-paused] .mu-container :is(.mu-block-quote, .mu-thematic-break)::after {
+      animation-play-state: paused !important;
+    }
+  }
+}

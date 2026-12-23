@@ -278,7 +278,7 @@ test('the sample switch follows keyboard previews and applied themes, including 
 })
 
 for (const language of ['zh-CN', 'en']) {
-  test(`after-school and Xian Ni covers and illustrated stories follow the selected theme in ${language}`, async() => {
+  test(`selectable covers and illustrated stories follow the selected theme in ${language}`, async() => {
     const { app, page } = await launchWithMarkdown('# Original', {
       preferences: { language, theme: 'light', followSystemTheme: false, themeMotion: 'full', themeMotionReduce: false },
       suppressErrorDialog: true
@@ -292,7 +292,8 @@ for (const language of ['zh-CN', 'en']) {
         ['merry-voyage', '.am-beacon', '回信', 'A reply'],
         ['xianni-teng', '.am-red-arc', '故园', 'Home ground'],
         ['xianni-heaven', '.am-golden-wheel', '十八年之约', 'Eighteen years'],
-        ['xianni-moon', '.am-meteor', '生死轮回', 'The wheel turns']
+        ['xianni-moon', '.am-meteor', '生死轮回', 'The wheel turns'],
+        ['kimimaro', '.am-water-ring', '早蕨之舞', 'Dance of the Seedling Fern']
       ]) {
         await page.locator(`.theme-picker [data-theme-id="${id}"]`).click()
         await expect(preview.locator('main')).toHaveAttribute('data-motion-theme', id)

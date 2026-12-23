@@ -3,6 +3,7 @@ import type { Scene } from '@/themeExperience/registry'
 // Percent coordinates in the uncropped artwork. The original (slot 1) already has its own scene.
 type Accent = [x: number, y: number, color: string, effect: Scene['effect']]
 const accents = {
+  kimimaro: [[90, 82, '#cd4439', 'petal'], [32, 44, '#d6e8d0', 'leaf'], [34, 35, '#ab89c9', 'petal'], [83, 21, '#f09552', 'gold']],
   'valley-reunion': [[20, 20, '#aeecff', 'moon'], [20, 42, '#ffab52', 'leaf'], [85, 77, '#ff9943', 'ripple'], [86, 50, '#c696ff', 'lights']],
   'valley-rift': [[49, 82, '#91ddd7', 'ripple'], [55, 14, '#ffc064', 'gold'], [31, 24, '#ffd271', 'leaf'], [83, 17, '#ffa050', 'petal']],
   'shonan-summer': [[84, 20, '#ffe199', 'gold'], [69, 74, '#ffb575', 'leaf'], [56, 52, '#c3faff', 'wake'], [75, 52, '#ffe186', 'petal']],

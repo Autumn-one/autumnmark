@@ -183,6 +183,81 @@
     "rift": "Ayrı kıyılar",
     "reunion": "Kavuşma"
   },
+  "covers": {
+    "label": "Kapaklar",
+    "document": "Belge kapakları",
+    "scope": "Belgeyi veya başlığı seçin",
+    "empty": "Adsız başlık",
+    "change": "Kapağı değiştir",
+    "singleHint": "Yalnızca bu başlık için bir görsel seçin. Diğer başlıklar döngüdeki yerlerini korur.",
+    "orderHint": "Kapaklar seçtiğiniz sırayla tekrarlanır. Belgenin tamamında kullanmak için tek bir kapak seçin. Başlıklara özel seçimler korunur.",
+    "follow": "Belge sırasını izle",
+    "reset": "Sırayı sıfırla",
+    "done": "Bitti",
+    "valley-reunion": {
+      "1": "Nehrin öte yakası",
+      "2": "Ay ışığında heykeller",
+      "3": "Konoha’da alacakaranlık",
+      "4": "Alın bandı",
+      "5": "Kurama ve Susanoo"
+    },
+    "valley-rift": {
+      "1": "Bölünmüş vadi",
+      "2": "Sığ sular",
+      "3": "Taş muhafızlar",
+      "4": "İlk çatılar",
+      "5": "Sonbahar vedası"
+    },
+    "shonan-summer": {
+      "1": "Sahildeki geçit",
+      "2": "Sahil sahası",
+      "3": "Antrenman sonrası",
+      "4": "Eve dönüş",
+      "5": "Ortancalar"
+    },
+    "august-story": {
+      "1": "Hasır şapka",
+      "2": "Otobüs durağı",
+      "3": "Dostların işareti",
+      "4": "Göl kapısı",
+      "5": "Kamp ateşi"
+    },
+    "merry-voyage": {
+      "1": "Yelken açmak",
+      "2": "Dalgaların arasından",
+      "3": "Hasır şapka ve harita",
+      "4": "Gökyüzü adası",
+      "5": "Gün batımında veda"
+    },
+    "xianni-teng": {
+      "1": "Kanlı ay",
+      "2": "Zhao’ya dönüş",
+      "3": "Zehirli kılıç",
+      "4": "Göğe meydan okuyan inci",
+      "5": "Yaşlı ağaç"
+    },
+    "xianni-heaven": {
+      "1": "Göğe meydan okuma",
+      "2": "Bulutların üstünde",
+      "3": "Muwan’ın ruhu",
+      "4": "Birleşen bedenler",
+      "5": "Göğün eli"
+    },
+    "kimimaro": {
+      "1": "Söğüt dansı",
+      "2": "Kamelya dansı",
+      "3": "Melez ağacı dansı",
+      "4": "Akasma dansı",
+      "5": "Genç eğrelti otu dansı"
+    },
+    "xianni-moon": {
+      "1": "Kavuşma",
+      "2": "Yağmur kılıcı",
+      "3": "Kozmik düello",
+      "4": "Muwan’ın vedası",
+      "5": "İncideki ruh"
+    }
+  },
   "themePicker": {
     "sample": "Örnek",
     "openSample": "Örnek belgeyi aç",
