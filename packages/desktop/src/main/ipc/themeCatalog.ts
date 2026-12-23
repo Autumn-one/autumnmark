@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
-import { ipcMain, nativeTheme, net } from 'electron'
+import { BrowserWindow, ipcMain, nativeTheme, net, type WebContents } from 'electron'
 import { isCatalogThemeId, localThemeList, themeSelectionPatch, type LocalTheme } from '@shared/localTheme'
 import type Accessor from '../app/accessor'
 import { WindowType } from '../windows/base'
@@ -14,6 +14,15 @@ export const registerThemeCatalog = (app: Accessor): void => {
     (url, options) => net.fetch(url, options)
   )
 
+  let owner: WebContents | undefined
+  ipcMain.handle('mt::theme::claim-audio', event => {
+    requireModelWindow(app, event, WindowType.EDITOR, WindowType.SETTINGS, WindowType.STUDIO)
+    if (!BrowserWindow.fromWebContents(event.sender)?.isFocused()) return false
+    if (owner && !owner.isDestroyed() && owner !== event.sender) owner.send('mt::theme::silence')
+    owner = event.sender
+    return true
+  })
+
   ipcMain.handle('mt::theme::catalog', (event, refresh: unknown) => {
     requireModelWindow(app, event, WindowType.SETTINGS)
     return catalog.list(refresh === true)
@@ -26,6 +35,12 @@ export const registerThemeCatalog = (app: Accessor): void => {
     if (!entry) throw new Error('Theme version unavailable')
     return entry
   }
+
+  ipcMain.handle('mt::theme::sounds', async(event, id: unknown, revision: unknown) => {
+    requireModelWindow(app, event, WindowType.SETTINGS, WindowType.EDITOR)
+    const entry = await findRelease(id, revision)
+    return catalog.soundPack(entry)
+  })
 
   ipcMain.handle('mt::theme::preview', async(event, id: unknown, revision: unknown) => {
     requireModelWindow(app, event, WindowType.SETTINGS)
@@ -54,6 +69,8 @@ export const registerThemeCatalog = (app: Accessor): void => {
         id: existing?.id ?? `local:${entry.base}:${randomUUID()}`,
         name: entry.name,
         base: entry.base,
+        ...(downloaded.experience ? { experience: downloaded.experience } : {}),
+        ...(downloaded.soundPack ? { soundPack: downloaded.soundPack } : {}),
         values: downloaded.values,
         css: downloaded.css,
         catalog: { id: entry.id, revision: entry.revision }

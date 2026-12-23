@@ -18,7 +18,7 @@ type StoredVersion = Pick<ThemeVersion, 'id' | 'revision' | 'time' | 'kind' | 'r
 type VersionFile = { versions: StoredVersion[]; pending?: StoredVersion }
 
 export function appliedThemeSnapshot(theme: LocalTheme): ThemeSnapshot {
-  return { name: theme.name, base: theme.base, css: localThemeCss(theme), sample: null }
+  return { name: theme.name, base: theme.base, ...(theme.experience ? { experience: theme.experience } : {}), css: localThemeCss(theme), sample: null }
 }
 
 function normalized(theme: LocalTheme): LocalTheme {

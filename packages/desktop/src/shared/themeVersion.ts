@@ -2,6 +2,7 @@ import { parse } from 'postcss'
 import type { LocalTheme } from './localTheme'
 
 export interface ThemeSnapshot {
+  experience?: string
   name: string
   base: string
   css: string
@@ -25,14 +26,14 @@ export interface AppliedThemeHistory {
 }
 
 export interface ThemeVersionChange {
-  field: 'name' | 'base' | 'css' | 'sample'
+  field: 'experience' | 'name' | 'base' | 'css' | 'sample'
   location?: string
   before: string | null
   after: string | null
 }
 
 export function sameThemeSnapshot(a: ThemeSnapshot, b: ThemeSnapshot): boolean {
-  return a.name === b.name && a.base === b.base && a.css === b.css && a.sample === b.sample && a.previewCss === b.previewCss
+  return a.experience === b.experience && a.name === b.name && a.base === b.base && a.css === b.css && a.sample === b.sample && a.previewCss === b.previewCss
 }
 
 function declarations(css: string): Map<string, string> {
@@ -71,6 +72,9 @@ export function themeVersionChanges(before: ThemeSnapshot, after: ThemeSnapshot)
   for (const field of ['name', 'base'] as const) {
     if (before[field] !== after[field]) changes.push({ field, before: before[field], after: after[field] })
   }
+  if (before.experience !== after.experience) changes.push({
+    field: 'experience', before: before.experience ?? null, after: after.experience ?? null
+  })
   if (before.css !== after.css) {
     try {
       const left = declarations(before.css)

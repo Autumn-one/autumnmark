@@ -1,4 +1,5 @@
 import type { TranslationChoice, TranslationService } from '../selectionTranslation'
+import type { ExperienceOptions } from '../themeExperience'
 import type { LocalTheme } from '../localTheme'
 
 /** Stable preference values shared by startup planning and the settings UI. */
@@ -183,6 +184,7 @@ export interface UserPreferences extends RecoveryPreferences {
   themeSystemPrompt: string
   localThemes?: LocalTheme[]
   theme: string
+  themeExperiences: ExperienceOptions[]
   themeMotion: 'off' | 'gentle' | 'full'
   themeMotionReduce: boolean
   themeMotionPauseTyping: boolean

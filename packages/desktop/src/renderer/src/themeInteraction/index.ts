@@ -1,0 +1,155 @@
+import type { InteractionOptions } from '@shared/themeExperience'
+import { sceneFor, type Cue } from '../themeExperience/registry'
+import { painter } from './paint'
+
+const crossing = 'autumnmark.valley.crossing'
+
+export function storyStep(effect: string, state: number, side: number) {
+  if (effect === 'ripple') return { step: state, next: (state + 1) % 3, complete: state === 2 }
+  if (effect === 'lights') {
+    const complete = state === -side
+    return { step: Number(complete), next: complete ? 0 : side, complete }
+  }
+  return { step: 0, next: 0, complete: true }
+}
+
+export function attachInteraction(host: HTMLElement, id: string, options: InteractionOptions,
+  play: (cue: Cue) => void, respectReduced: boolean, pauseTyping: boolean) {
+  const scene = sceneFor(id)
+  if (!scene || options.level === 'off') return
+  const effect = scene.effect
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const controller = new AbortController()
+  const { signal } = controller
+  const capture = { capture: true, passive: true, signal }
+  const brush = painter(host, scene, options.level === 'full')
+  let state = 0
+  let composing = false
+  let active = true
+  let lastHover = -Infinity
+  let lastClick = -Infinity
+  let lastType = -Infinity
+  let down: { x: number; y: number } | undefined
+  let pending = 0
+  let title: Element | null = null
+  let headingFrame = 0
+  const animations = new Set<Animation>()
+  const available = () => active && !document.hidden && !composing && !(respectReduced && reduced.matches)
+  const heading = () => host.querySelector('.mu-container > h1:is(.mu-atx-heading,.mu-setext-heading):first-of-type')
+  const muted = () => pauseTyping && performance.now() - lastType < 1500
+  const excluded = 'button, a, input, select, textarea, video, audio, .mu-link, .mu-inline-image, .mu-embedded-image, .mu-embedded-video, [role="button"]'
+  function clear() {
+    window.clearTimeout(pending)
+    cancelAnimationFrame(headingFrame)
+    brush.reset()
+    for (const animation of animations) animation.cancel()
+    animations.clear()
+    down = undefined
+  }
+  function move(element: Element, x: number, y: number) {
+    const animation = element.animate([{ translate: '0 0' }, { translate: x + 'px ' + y + 'px' }, { translate: '0 0' }],
+      { duration: 930, easing: 'ease-out', composite: 'add' })
+    animations.add(animation)
+    animation.oncancel = animation.onfinish = () => animations.delete(animation)
+  }
+  function gesture(event: MouseEvent) {
+    const start = down
+    down = undefined
+    if (!available() || !start || !(event.target instanceof Element) || event.detail !== 1 ||
+      event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+      Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5 || performance.now() - lastClick < 150) return
+    const point = { x: event.clientX, y: event.clientY }
+    if (options.writing && event.target.matches('.mu-task-list-checkbox:checked')) {
+      brush.draw(point, 'reward')
+      play('task')
+      return
+    }
+    if (event.target.closest(excluded) || document.getSelection()?.isCollapsed === false || muted()) return
+    lastClick = performance.now()
+    const cover = options.scene ? heading()?.getBoundingClientRect() : undefined
+    const x = cover ? (point.x - cover.left) / cover.width : -1
+    const y = cover ? (point.y - cover.top) / cover.height : -1
+    const valley = effect === 'ripple' || effect === 'lights'
+    if (cover && x <= 1 && y <= 1 && (valley ? x >= 0 && y >= 0.36 : x >= 0.46 && y >= 0)) {
+      const side = x < 0.5 ? -1 : 1
+      const result = storyStep(effect, state, side)
+      state = result.next
+      const reunion = effect === 'lights' && result.complete && sessionStorage.getItem(crossing) === 'landed'
+      brush.draw(point, 'scene', cover, reunion ? 2 : result.step, side)
+      play('scene')
+      window.clearTimeout(pending)
+      if (result.complete) pending = window.setTimeout(() => {
+        if (!available() || muted()) return
+        if (effect === 'ripple') sessionStorage.setItem(crossing, 'landed')
+        if (reunion) sessionStorage.removeItem(crossing)
+        play('story')
+      }, valley ? 1060 : 360)
+      if (effect === 'ink') {
+        for (const cloud of host.querySelectorAll('.am-title-fx .am-haze')) move(cloud, 62, -8)
+      }
+    } else if (options.click) {
+      brush.draw(point, 'click')
+      play('tap')
+    }
+  }
+  function hover(event: PointerEvent) {
+    if (event.buttons || event.pointerType === 'touch' || !available() || muted() ||
+      performance.now() - lastHover < 115 || !(event.target instanceof Element) || event.target.closest(excluded)) return
+    lastHover = performance.now()
+    const { clientX: x, clientY: y } = event
+    brush.draw({ x, y }, 'hover')
+    for (const el of host.querySelectorAll('.am-fall, .am-butterfly, .am-haze')) {
+      if (animations.size >= 10) break
+      const rect = el.getBoundingClientRect()
+      const dx = rect.left + rect.width / 2 - x
+      const dy = rect.top + rect.height / 2 - y
+      if (Math.hypot(dx, dy) < 100) move(el, Math.sign(dx || 1) * 35, dy * 0.4 - 9)
+    }
+  }
+  function celebrate(cue: 'save' | 'heading' | 'milestone') {
+    if (!options.writing || !available()) return
+    const bounds = host.getBoundingClientRect()
+    const top = Math.max(bounds.top, 0)
+    const box = cue === 'heading' ? heading()?.getBoundingClientRect() : undefined
+    const point = { x: bounds.left + bounds.width * 0.72, y: top + 64 }
+    if (cue === 'heading' && box) brush.draw(point, 'scene', box)
+    else if (cue === 'save') brush.draw(point, 'save', new DOMRect(bounds.left, top, bounds.width, 36))
+    else brush.draw(point, 'reward')
+    play(cue)
+  }
+  if (options.click || options.scene || options.writing) {
+    host.addEventListener('pointerdown', event => {
+      down = event.isPrimary ? { x: event.clientX, y: event.clientY } : undefined
+    }, capture)
+    host.addEventListener('click', gesture, capture)
+  }
+  if (options.hover) host.addEventListener('pointermove', hover, capture)
+  host.addEventListener('compositionstart', () => { composing = true }, capture)
+  host.addEventListener('compositionend', () => { composing = false }, capture)
+  host.addEventListener('beforeinput', () => {
+    lastType = performance.now()
+    if (options.writing) title = heading()
+  }, capture)
+  host.addEventListener('input', () => {
+    lastType = performance.now()
+    if (!options.writing || composing) return
+    cancelAnimationFrame(headingFrame)
+    headingFrame = requestAnimationFrame(() => {
+      if (!signal.aborted && !title && heading()) celebrate('heading')
+    })
+  }, capture)
+  document.addEventListener('scroll', clear, capture)
+  document.addEventListener('visibilitychange', clear, { signal })
+  reduced.addEventListener('change', clear, { signal })
+  return {
+    celebrate,
+    setActive(value: boolean) {
+      active = value
+      if (!active) clear()
+    },
+    dispose() {
+      controller.abort()
+      clear()
+    }
+  }
+}

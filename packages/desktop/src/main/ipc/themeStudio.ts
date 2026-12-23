@@ -109,7 +109,8 @@ export const registerThemeStudio = (app: Accessor, savedSettings: (id: string) =
     const prefs = app.preferences.getAll()
     const themes = localThemeList(prefs.localThemes)
     const existing = themes.find(theme => theme.id === id)
-    const unchanged = existing && existing.name === name && (existing.css ?? '') === (css ?? '') &&
+    const unchanged = existing && existing.experience === input.experience && isDeepStrictEqual(existing.soundPack, input.soundPack) &&
+      existing.name === name && (existing.css ?? '') === (css ?? '') &&
       Object.keys(existing.values).length === Object.keys(values).length &&
       Object.entries(values).every(([key, value]) => existing.values[key as keyof typeof values] === value)
     if (unchanged) {
@@ -128,7 +129,9 @@ export const registerThemeStudio = (app: Accessor, savedSettings: (id: string) =
         name = stem + suffix
       }
     }
-    const theme = { version, id, name, base, values, css }
+    const theme = { version, id, name, base, values, css,
+      ...(input.experience ? { experience: input.experience } : {}),
+      ...(input.soundPack ? { soundPack: input.soundPack } : {}) }
     const library = themes.filter(item => item.id !== id)
     library.push(theme)
     const patch = { localThemes: library, ...(apply ? themeSelectionPatch(prefs, id, nativeTheme.shouldUseDarkColors) : {}) }
@@ -208,6 +211,7 @@ export const registerThemeStudio = (app: Accessor, savedSettings: (id: string) =
     if (!theme) return prefs
     const result = app.preferences.update({
       localThemes: library.filter(item => item?.id !== id),
+      themeExperiences: prefs.themeExperiences.filter(item => item?.id !== id),
       ...(prefs.theme === id ? { theme: theme.base } : {}),
       ...(prefs.lightModeTheme === id ? { lightModeTheme: theme.base } : {}),
       ...(prefs.darkModeTheme === id ? { darkModeTheme: theme.base } : {})

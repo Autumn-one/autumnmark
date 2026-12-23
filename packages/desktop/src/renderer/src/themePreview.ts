@@ -8,6 +8,8 @@ import autumnRidgeMap from '../../../static/theme-preview/autumn-ridge-map.svg?i
 import observatoryActors from '../../../static/theme-preview/observatory-actors.svg?inline'
 import './assets/themes/codemirror/one-dark.css'
 import { builtinThemeCss } from './util/builtinTheme'
+import { experienceId } from '@shared/themeExperience'
+import { attachInteraction } from './themeInteraction'
 import { attachThemeMotion } from './themeMotion'
 import { localThemeCss } from '@shared/themeOverrides'
 import { isDarkThemeId } from 'common/theme'
@@ -127,6 +129,7 @@ let cm: ReturnType<typeof CodeMirror.fromTextArea> | undefined
 let lastSourceMarkdown: string | null = null
 let lastMarkdown: string | null = null
 let motion: ReturnType<typeof attachThemeMotion>
+let actions: ReturnType<typeof attachInteraction>
 let motionKey = ''
 let demo = false
 let inspectClicks = false
@@ -169,6 +172,7 @@ window.addEventListener('message', event => {
   const data = event.data
   if (event.source !== parent) return
   if (data?.type === 'theme-preview-active') {
+    actions?.setActive(!data.hidden && data.active === true && !inspectClicks)
     motion?.setActive(data.hidden === true ? 'hidden' : data.active === true)
     return
   }
@@ -188,6 +192,7 @@ window.addEventListener('message', event => {
   }
   if (data?.type === 'theme-preview-inspector') {
     inspectClicks = data.open === true
+    actions?.setActive(!inspectClicks)
     if (inspectClicks) reportSelectors()
     else {
       inspectedElement = null
@@ -243,12 +248,16 @@ window.addEventListener('message', event => {
   if (!main || !source) return
   main.hidden = data.source
   source.hidden = !data.source
-  const nextMotionKey = data.motion && !data.source && !data.captureTarget ? JSON.stringify([base, data.motion]) : ''
+  const nextMotionKey = data.motion && !data.source && !data.captureTarget ? JSON.stringify([base, local?.experience, data.motion, data.interaction]) : ''
   if (motionKey !== nextMotionKey) {
+    actions?.dispose()
+    actions = nextMotionKey && data.interaction ? attachInteraction(main, experienceId(local ?? base), data.interaction,
+      cue => post({ type: 'theme-preview-cue', cue }), data.motion.themeMotionReduce, false) : undefined
     motion?.dispose()
     motion = nextMotionKey ? attachThemeMotion(main, base, data.motion) : undefined
     motionKey = nextMotionKey
   }
+  actions?.setActive(data.active !== false && !inspectClicks)
   motion?.setActive(data.active !== false)
   if (data.source) {
     if (!cm) {

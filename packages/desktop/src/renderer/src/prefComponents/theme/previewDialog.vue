@@ -53,6 +53,10 @@
           </el-button>
         </div>
       </div>
+      <preview-audio
+        v-if="candidate && !source"
+        :theme="candidate"
+      />
       <el-button
         :icon="Grid"
         :aria-pressed="comparison"
@@ -160,6 +164,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Grid } from '@element-plus/icons-vue'
+import PreviewAudio from '@/themeExperience/previewAudio.vue'
+import { useSession } from '@/themeExperience/controller'
 import { themeOptionLabel } from 'common/theme'
 import { useI18n } from 'vue-i18n'
 import type { CatalogThemeSource, LocalTheme } from '@shared/localTheme'
@@ -186,6 +192,7 @@ const { t, locale } = useI18n()
 const source = ref(false)
 const compare = ref(false)
 const pickerOpen = ref(false)
+useSession().endPreview()
 const comparison = computed(() => compare.value && props.canCompare)
 const remoteTheme = shallowRef<LocalTheme>()
 const status = ref<'loading' | 'failed' | 'ready'>('ready')

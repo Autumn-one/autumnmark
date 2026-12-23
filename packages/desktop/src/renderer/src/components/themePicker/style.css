@@ -167,6 +167,10 @@ h3::after { content: ''; flex: 1; height: 1px; background: var(--line); }
   border-color: color-mix(in srgb, var(--accent) 80%, var(--paper));
   box-shadow: 0 1px 3px #1328050b;
 }
+.theme-label { display: grid; gap: 3px; text-align: start; min-width: 0; }
+.experience-icons { display: inline-flex; gap: 5px; color: var(--secondary); opacity: 0.76; }
+.experience-icons svg { width: 12px; height: 12px; }
+
 .state { margin-left: auto; color: var(--secondary); font-size: 11px; white-space: nowrap; }
 .state.current { display: inline-flex; align-items: center; gap: 3px; color: var(--accent); font-weight: 600; }
 .thumbnail {

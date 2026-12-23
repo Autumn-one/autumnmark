@@ -108,6 +108,30 @@
 
     <main :class="{ inspecting: inspectorOpen && tab === 'css' }">
       <section class="preview panel">
+        <theme-captions />
+        <div class="experience-bar">
+          <label class="experience-select">
+            {{ t('experience.title') }}
+            <select
+              :value="draft.experience ?? ''"
+              :disabled="busy || saving || switching"
+              @change="changeExperience"
+            >
+              <option value="">{{ t('experience.auto') }}</option>
+              <option
+                v-for="item in featuredThemes"
+                :key="item.id"
+                :value="item.id"
+              >
+                {{ item.name }}
+              </option>
+            </select>
+          </label>
+          <preview-audio
+            v-if="!source"
+            :theme="draft"
+          />
+        </div>
         <div
           class="preview-frame"
           :style="{ backgroundColor: getThemeBackgroundColor(draft.base) }"
@@ -524,7 +548,13 @@ import { useI18n } from 'vue-i18n'
 import '@/assets/styles/themedSelect.css'
 import { Aim, ArrowDown, Check, Clock, Connection, Document, Download, Files,
   MagicStick, Moon, Plus, RefreshLeft, Setting, Sunny, Tickets, Top, Upload } from '@element-plus/icons-vue'
-import { getThemeBackgroundColor, isDarkThemeId, themeOptionLabel } from 'common/theme'
+import PreviewAudio from '@/themeExperience/previewAudio.vue'
+import ThemeCaptions from '@/themeExperience/captions.vue'
+import { experienceId } from '@shared/themeExperience'
+import { listenForAudioFocus, soundCue } from '@/themeAudio/mixer'
+import { isCue } from '@/themeExperience/registry'
+import { interactionSettings, useExperience } from '@/themeExperience/controller'
+import { featuredThemes, getThemeBackgroundColor, isDarkThemeId, themeOptionLabel } from 'common/theme'
 import { themeCssIssue } from '@shared/themeCss'
 import { parse } from 'postcss'
 import { builtinThemeCss } from '@/util/builtinTheme'
@@ -676,19 +706,22 @@ let unsubscribeInspector: (() => void) | undefined
 let stopSkillTheme: (() => void) | undefined
 
 const motion = usePreviewMotion(frame)
+const experience = useExperience(() => draft.value)
+onBeforeUnmount(listenForAudioFocus())
 function updatePreview(paintPort?: MessagePort, captureTarget?: PreviewTarget): void {
   const snapshot = captureRequest?.snapshot
   if (snapshot && !paintPort) return
-  const theme = { ...draft.value, name: draft.value.name.trim() || t('studio.copy'), values: {}, css: snapshot?.css ?? previewCss.value }
+  const theme = { ...draft.value, soundPack: undefined, name: draft.value.name.trim() || t('studio.copy'), values: {}, css: snapshot?.css ?? previewCss.value }
   const markdown = snapshot?.sampleMarkdown ?? sampleMarkdown.value
   frame.value?.contentWindow?.postMessage({ type: 'theme-preview', theme, source: snapshot ? false : source.value,
+    interaction: interactionSettings(experience.value),
     motion: snapshot ? undefined : motion?.value, active: document.hasFocus(),
     sidebar: t('studio.sample'), markdown, demo: markdown === themeSample(locale.value).markdown, captureTarget }, '*', paintPort ? [paintPort] : [])
 }
 watch(css, value => {
   if (!issue.value) previewCss.value = value
 }, { flush: 'sync' })
-watch([() => draft.value.base, previewCss, source, sampleMarkdown], () => updatePreview())
+watch([() => draft.value.base, () => draft.value.experience, experience, previewCss, source, sampleMarkdown], () => updatePreview())
 if (motion) watch(motion, () => updatePreview())
 function persistDraft(): void {
   localStorage.setItem(storageKey, JSON.stringify({ ...draft.value, previewCss: previewCss.value }))
@@ -741,7 +774,9 @@ async function previewEvent(event: MessageEvent): Promise<void> {
   const preview = frame.value
   if (!preview || event.source !== preview.contentWindow) return
   const data = event.data
-  if (data?.type === 'theme-preview-ready') {
+  if (data?.type === 'theme-preview-cue' && isCue(data.cue)) {
+    soundCue(experienceId(draft.value), data.cue)
+  } else if (data?.type === 'theme-preview-ready') {
     previewReady()
   } else if (data?.type === 'theme-preview-selectors' && inspectorOpen.value) {
     const choices: SelectorChoice[] = data.choices
@@ -762,6 +797,12 @@ async function previewEvent(event: MessageEvent): Promise<void> {
     }
   }
 }
+function changeExperience(event: Event) {
+  finishTyping()
+  const before = versionSnapshot()
+  draft.value.experience = (event.target as HTMLSelectElement).value || undefined
+  void versions.record('manual', before, versionSnapshot())
+}
 function changeBase(event: Event): void {
   const base = (event.target as HTMLSelectElement).value
   finishTyping()
@@ -770,7 +811,7 @@ function changeBase(event: Event): void {
   void versions.record('manual', before, versionSnapshot())
 }
 function versionSnapshot(): ThemeSnapshot {
-  return { name: draft.value.name, base: draft.value.base, css: css.value, sample: sampleOverride.value,
+  return { ...(draft.value.experience ? { experience: draft.value.experience } : {}), name: draft.value.name, base: draft.value.base, css: css.value, sample: sampleOverride.value,
     ...(issue.value ? { previewCss: previewCss.value } : {}) }
 }
 function startManualVersion(): void {
@@ -799,7 +840,7 @@ async function restoreVersion(entry: ThemeVersion): Promise<void> {
   finishTyping()
   const before = versionSnapshot()
   const { base, name, css: restoredCss, sample, previewCss: restoredPreviewCss } = entry.snapshot
-  draft.value = { ...draft.value, id: `local:${base}:${draftUuid}`, base, name, css: restoredCss }
+  draft.value = { ...draft.value, id: `local:${base}:${draftUuid}`, base, name, experience: entry.snapshot.experience, css: restoredCss }
   sampleOverride.value = sample
   if (issue.value) {
     previewCss.value = restoredPreviewCss ?? ''
@@ -1398,6 +1439,9 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.experience-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 0 16px; min-height: 45px; background: var(--editorBgColor); border-bottom: 1px solid var(--studio-divider); }
+.experience-select { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; min-width: 0; }
+.experience-select select { min-width: 0; max-width: 110px; color: inherit; background: var(--editorBgColor); border: 1px solid var(--editorColor10); border-radius: 6px; padding: 4px; }
 .theme-studio {
   --studio-divider: var(--editorColor10);
   --studio-outline: color-mix(in srgb, var(--editorBgColor), var(--editorColor) 18%);

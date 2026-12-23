@@ -11,6 +11,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, toRaw, watch } from 'vue'
 import type { LocalTheme } from '@shared/localTheme'
+import { experienceId } from '@shared/themeExperience'
+import { interactionSettings, useExperience } from '@/themeExperience/controller'
+import { isCue } from '@/themeExperience/registry'
+import { soundCue } from '@/themeAudio/mixer'
 import { usePreviewMotion } from '@/themeMotion/preferences'
 
 const props = withDefaults(defineProps<{
@@ -28,7 +32,9 @@ const emit = defineEmits<{ dismiss: [] }>()
 const presented = defineModel<boolean>('presented', { default: false })
 const frame = ref<HTMLIFrameElement>()
 const motion = usePreviewMotion(frame, () => props.active)
+const settings = useExperience(() => props.theme)
 const preview = computed(() => ({
+  interaction: interactionSettings(settings.value),
   type: 'theme-preview',
   theme: toRaw(props.theme),
   motion: motion?.value,
@@ -63,7 +69,9 @@ function syncPreview(): void {
 function onMessage(event: MessageEvent): void {
   if (event.source !== frame.value?.contentWindow) return
   const data = event.data
-  if (data?.type === 'theme-preview-ready') {
+  if (data?.type === 'theme-preview-cue' && props.active && presented.value && isCue(data.cue)) {
+    soundCue(experienceId(props.theme), data.cue)
+  } else if (data?.type === 'theme-preview-ready') {
     ready = true
     sent = undefined
     syncPreview()

@@ -47,6 +47,7 @@
       <Lock aria-hidden="true" />
       {{ t('themePicker.readOnly') }}
       <span>{{ themeName }}</span>
+      <sound-controls />
     </footer>
   </section>
 </template>
@@ -56,6 +57,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Close, Document, Lock, Reading } from '@element-plus/icons-vue'
 import type { LocalTheme } from '@shared/localTheme'
+import SoundControls from '@/themeExperience/soundControls.vue'
 import PreviewFrame from '@/prefComponents/theme/previewFrame.vue'
 import { featuredSample } from '@/prefComponents/theme/featuredSamples'
 import en from './sample.en.md?raw'

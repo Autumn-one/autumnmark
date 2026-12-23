@@ -115,7 +115,17 @@
               :style="item.colors"
               aria-hidden="true"
             ><i /><i /><i /></span>
-            <span class="name">{{ item.name }}</span>
+            <span class="theme-label">
+              <span class="name">{{ item.name }}</span>
+              <span
+                v-if="item.interactive"
+                v-tooltip="t('experience.capabilities')"
+                class="experience-icons"
+                :aria-label="t('experience.capabilities')"
+              >
+                <Pointer /><Headset /><Microphone />
+              </span>
+            </span>
             <ginkgo-leaf v-if="group.featured" />
             <span
               v-if="item.id === preferences.theme"
@@ -217,7 +227,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { ArrowDown, Check, Close, Grid, Lock, Monitor, Moon, Sunny, View } from '@element-plus/icons-vue'
+import { ArrowDown, Check, Close, Grid, Headset, Lock, Microphone, Pointer, Monitor, Moon, Sunny, View } from '@element-plus/icons-vue'
 import { isDarkThemeId, isFeaturedTheme, type ThemeFilter } from 'common/theme'
 import { localThemeList, themeSelectionPatch } from '@shared/localTheme'
 import type { UserPreferencesPatch } from '@shared/types/preferences'
@@ -268,6 +278,7 @@ const modeLabel = computed(() => preferences.followSystemTheme
   ? t('preferences.theme.followSystemTheme') + ' · ' + t('themePicker.current.' + tone(preferences.theme))
   : t('preferences.theme.fixed') + ' · ' + name(preferences.theme))
 const options = computed(() => choices.value.map(({ id, name, base, local }) => ({
+  interactive: isFeaturedTheme(local?.experience ?? base),
   id, name, base, colors: thumbnailColors(base, local)
 })))
 const groups = computed(() => {

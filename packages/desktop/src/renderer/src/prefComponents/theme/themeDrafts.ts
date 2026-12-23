@@ -40,13 +40,18 @@ export function listThemeDrafts(): ThemeDraftEntry[] {
 
 export function editableTheme(theme: LocalTheme): LocalTheme {
   const { version, id, name, base } = theme
-  return { version, id, name, base, css: localThemeCss(theme), values: {} }
+  return { version, id, name, base, ...experienceOf(theme), css: localThemeCss(theme), values: {} }
+}
+
+function experienceOf(source?: LocalTheme) {
+  return { ...(source?.experience ? { experience: source.experience } : {}),
+    ...(source?.soundPack ? { soundPack: source.soundPack } : {}) }
 }
 
 export function newThemeDraft(name: string, base: string, source?: LocalTheme, key?: string): ThemeDraftEntry {
   const uuid = crypto.randomUUID()
   return { key: key ?? themeDraftPrefix + 'new.' + uuid,
-    draft: { version: 1, id: 'local:' + base + ':' + uuid, base, name, values: {}, css: localThemeCss(source) } }
+    draft: { version: 1, id: 'local:' + base + ':' + uuid, base, name, ...experienceOf(source), values: {}, css: localThemeCss(source) } }
 }
 
 export function readDraftSample(key: string): string | null {

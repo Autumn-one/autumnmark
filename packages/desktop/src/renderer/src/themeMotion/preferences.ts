@@ -1,4 +1,5 @@
 import { computed, inject, onBeforeUnmount, onMounted, provide, watch, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import { provideExperiences } from '../themeExperience/controller'
 import type { UserPreferences } from '@shared/types/preferences'
 
 export type MotionPreferences = Pick<UserPreferences,
@@ -7,7 +8,8 @@ export type MotionPreferences = Pick<UserPreferences,
 const motionPreferences: InjectionKey<ComputedRef<MotionPreferences>> = Symbol('motionPreferences')
 export const displayedTheme: InjectionKey<ComputedRef<string>> = Symbol('displayedTheme')
 
-export function provideMotionPreferences(read: () => MotionPreferences): void {
+export function provideMotionPreferences(read: () => MotionPreferences & Pick<UserPreferences, 'themeExperiences'>): void {
+  provideExperiences(() => read().themeExperiences)
   provide(motionPreferences, computed(() => {
     const { themeMotion, themeMotionReduce, themeMotionPauseTyping, themeMotionPauseBackground, themeMotionDisableLargeFiles } = read()
     return { themeMotion, themeMotionReduce, themeMotionPauseTyping, themeMotionPauseBackground, themeMotionDisableLargeFiles }

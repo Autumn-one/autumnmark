@@ -612,6 +612,11 @@
     "type": "string",
     "default": "pine-ink"
   },
+  "themeExperiences": {
+    "description": "Per-theme interaction and audio preferences.",
+    "type": "array",
+    "default": []
+  },
   "themeMotion": {
     "description": "Theme--Animation level for illustrated themes.",
     "type": "string",

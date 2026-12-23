@@ -36,6 +36,7 @@ import { provideMotionPreferences } from '@/themeMotion/preferences'
 import { addThemeStyle } from '@/util/theme'
 import { localThemeCss } from '@shared/themeOverrides'
 import Studio from './studio.vue'
+import { clearTracks } from '@/themeAudio/tracks'
 import ThemeLibrary from './themeLibrary.vue'
 import { openChatHistory } from './chatHistory'
 import { removeThemeVersions } from './themeVersions'
@@ -103,7 +104,7 @@ const draftItems = computed<ThemeLibraryItem[]>(() => drafts.value
 const savedItems = computed<ThemeLibraryItem[]>(() => savedThemes.value.map(theme => {
   const { draft } = savedEntry(theme)
   return { key: theme.id, id: theme.id, name: draft.name, base: theme.base, saved: true,
-    changed: draft.name.trim() !== theme.name || localThemeCss(draft) !== localThemeCss(theme) }
+    changed: draft.experience !== theme.experience || draft.name.trim() !== theme.name || localThemeCss(draft) !== localThemeCss(theme) }
 }))
 
 function navigate(action: () => Promise<void>, failure: string): void {
@@ -178,6 +179,7 @@ function deleteTheme(item: ThemeLibraryItem): void {
       const next = await ipc.invoke('mt::theme::delete', item.id)
       if (!next) throw new Error('themeStorageUnavailable')
       updatePreferences(next)
+      await clearTracks(item.id)
     }
 
     if (deletingActive) {

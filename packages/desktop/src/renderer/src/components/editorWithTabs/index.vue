@@ -316,6 +316,10 @@ import { DEFAULT_ROOT_PANE_ID, MIN_PANE_WIDTH_PX } from '@shared/editorPanes'
 import { usesSourceView } from '@shared/sourceView'
 import Tabs from './tabs.vue'
 import { computed, defineAsyncComponent, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, shallowReactive, watch, watchPostEffect } from 'vue'
+import { attachInteraction } from '@/themeInteraction'
+import { displayedExperience, interactionSettings, useExperience } from '@/themeExperience/controller'
+import { experienceId } from '@shared/themeExperience'
+import { soundCue } from '@/themeAudio/mixer'
 import { attachThemeMotion } from '@/themeMotion'
 import { displayedTheme, useMotionPreferences } from '@/themeMotion/preferences'
 import { themeBaseId } from 'common/theme'
@@ -667,6 +671,13 @@ const showSplitPreview = computed(() => !!effectiveSplitSourcePosition.value && 
 const motion = useMotionPreferences()
 const mainStore = useMainStore()
 const illustratedTheme = inject(displayedTheme)
+const experience = inject(displayedExperience)
+const themeOptions = useExperience(() => experience?.value ?? preferences.theme)
+const interaction = computed<ReturnType<typeof interactionSettings>>(previous => {
+  const next = interactionSettings(themeOptions.value)
+  return previous && previous.level === next.level && previous.click === next.click && previous.scene === next.scene &&
+    previous.hover === next.hover && previous.writing === next.writing ? previous : next
+})
 // Even short files can use the paged viewport. Only its loaded slice is reflected in paneMarkdown.
 const largeDocument = computed(() =>
   (paneFile.value?.largeFileSizeBytes ?? 0) >= LARGE_FILE_PAGE_BYTES || paneMarkdown.value.length >= LARGE_TAB_MARKDOWN_CHARS
@@ -683,11 +694,26 @@ watchPostEffect(onCleanup => {
   const base = themeBaseId(illustratedTheme?.value ?? preferences.theme)
   if (!host) return
   const effect = attachThemeMotion(host, base, options, body)
-  if (!effect) return
-  const stop = watch(() => mainStore.windowActive, effect.setActive, { immediate: true })
+  const id = experienceId(experience?.value ?? base)
+  const actions = attachInteraction(host, id, interaction.value, cue => soundCue(id, cue),
+    options.themeMotionReduce, options.themeMotionPauseTyping)
+  if (!effect && !actions) return
+  const stop = watch(() => mainStore.windowActive, active => {
+    effect?.setActive(active)
+    actions?.setActive(active)
+  }, { immediate: true })
+  const stopWriting = actions && interaction.value.writing ? watch(
+    [() => paneFile.value?.isSaved, () => Math.floor((paneFile.value?.wordCount?.character ?? 0) / 1000)],
+    ([saved, count], [wasSaved, previous]) => {
+      if (!isActivePane.value) return
+      if (saved && !wasSaved) actions.celebrate('save')
+      if (!saved && count > previous) actions.celebrate('milestone')
+    }) : undefined
   onCleanup(() => {
     stop()
-    effect.dispose()
+    stopWriting?.()
+    effect?.dispose()
+    actions?.dispose()
   })
 })
 const tableDialog = ref<InstanceType<typeof InsertTableDialog> | null>(null)

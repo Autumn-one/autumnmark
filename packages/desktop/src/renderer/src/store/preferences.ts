@@ -126,6 +126,7 @@ export interface PreferencesState {
 
   localThemes: LocalTheme[]
   theme: string
+  themeExperiences: UserPreferences['themeExperiences']
   themeMotion: UserPreferences['themeMotion']
   themeMotionReduce: boolean
   themeMotionPauseTyping: boolean
@@ -290,6 +291,7 @@ export const usePreferencesStore = defineStore('preferences', {
 
     localThemes: [],
     theme: pineInkTheme.id,
+    themeExperiences: [],
     themeMotion: 'gentle',
     themeMotionReduce: true,
     themeMotionPauseTyping: true,
@@ -365,6 +367,7 @@ export const usePreferencesStore = defineStore('preferences', {
       window.electron.ipcRenderer.on('mt::preferences::changed', (_e, preferences) => {
         this.automaticUpdates = preferences.automaticUpdates
         this.themeSystemPrompt = preferences.themeSystemPrompt
+        this.themeExperiences = preferences.themeExperiences
         this.codeBlockTheme = preferences.codeBlockTheme
       })
       window.electron.ipcRenderer.on('mt::user-preference', (_e, preferences) => {
