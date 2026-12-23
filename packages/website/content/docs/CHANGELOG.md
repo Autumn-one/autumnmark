@@ -1,3 +1,9 @@
+## AutumnMark 0.32.16
+
+- **Expanded theme stories**. In the theme picker, turn on Sample to explore all 19 featured themes through longer, illustrated stories in English and Chinese. Each read-only story includes a contents list, tables, math, code, and diagrams.
+- **Offline illustrations and clearer previews**. Theme samples include illustrations and drawings that load locally. You can jump to sections from the contents list, and compact previews leave more room for the story.
+- **Sequence diagrams**. Previews and HTML exports wait for sequence diagrams to finish drawing so the diagram appears in the rendered document.
+
 ## AutumnMark 0.32.15
 
 - **Two new illustrated themes**. Choose the light Valley Rift (山河两断) or the dark Valley Reunion (和解之印). Both covers feature wind and flowing water. Valley Reunion also adds lightning.
