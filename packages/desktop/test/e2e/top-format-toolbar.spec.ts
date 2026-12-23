@@ -205,9 +205,9 @@ for (const editorLayout of ['wysiwyg', 'split']) {
       await foldButton(page).click()
       const button = page.locator('.top-format-toolbar').getByRole('button', { name: '脚注', exact: true })
       await expect(button).toContainText('脚注')
-      await expect(button).toHaveAttribute('title', '启用并插入脚注')
+      await expect(button).toHaveAccessibleDescription('启用并插入脚注')
       await button.click()
-      await expect(button).toHaveAttribute('title', /^插入脚注( · 当前位置不可用)?$/)
+      await expect(button).toHaveAccessibleDescription(/^插入脚注( · 当前位置不可用)?$/)
       await page.keyboard.type('Note')
       const readMarkdown = () => editorLayout === 'split'
         ? getMarkdownContent(page, app)
@@ -482,8 +482,9 @@ test('formats the original WYSIWYG selection when toolbar controls take focus', 
 
     const blockType = controls.getByRole('combobox', { name: 'Block type' })
     await expect(blockType.locator('option[value="pre"]')).toBeDisabled()
-    await blockType.focus()
-    await blockType.selectOption('heading 2')
+    await expect(blockType).toHaveCSS('appearance', 'base-select')
+    await blockType.click()
+    await blockType.locator('option[value="heading 2"]').click()
     await expect(page.locator('.editor-component h2')).toContainText('Weekly plan')
     await enterSourceMode(page, app)
     await expect.poll(() => getMarkdownContent(page, app)).toContain(
@@ -1013,7 +1014,10 @@ for (const mode of ['wysiwyg', 'source', 'split']) {
     try {
       const code = toolbar(page).locator('.mark-inline_code')
       await expect(code).toBeDisabled()
-      await expect(code).toHaveAttribute('title', /Read-only document/)
+      const command = toolbar(page).locator('[data-command="inline_code"]')
+      await expect(command).toHaveAccessibleDescription(/Read-only document/)
+      await command.hover()
+      await expect(page.locator('.mt-icon-tooltip:visible')).toContainText('Read-only document')
       await expect(toolbar(page).locator('.mark-table')).toBeDisabled()
     } finally {
       await app.close()
@@ -1066,7 +1070,13 @@ test('inserts the previewed grid only on confirmation', async() => {
   const { app, page } = await launchDraft('hello\n', { topFormatToolbarExpanded: true })
   try {
     await selectWysiwygText(page.locator('.editor-component .mu-paragraph-content').first(), 'hello')
-    await toolbar(page).locator('.mark-table').click()
+    const table = toolbar(page).locator('.mark-table')
+    await table.hover()
+    const tooltip = page.locator('.mt-icon-tooltip:visible')
+    await expect(tooltip).toHaveText(/^Insert Table \(.+\)$/)
+    await expect(table.locator('xpath=ancestor-or-self::*[@title]')).toHaveCount(0)
+    await table.click()
+    await expect(tooltip).toHaveCount(0)
     const cell = page.getByRole('button', { name: '3 × 4' })
     await cell.hover()
     await expect(page.locator('.table-grid .highlighted')).toHaveCount(12)

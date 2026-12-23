@@ -1,7 +1,7 @@
 import { once } from 'node:events'
 import { writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { expect, test } from '@playwright/test'
 import { clickMenuById, launchWithMarkdown } from './helpers'
@@ -26,6 +26,9 @@ test('one theme studio switches independent drafts and applies a theme without c
     userDataFiles: { 'theme-model.json': JSON.stringify([profile]) }
   })
   try {
+    await app.evaluate(({ clipboard }) => {
+      clipboard.writeText = async() => {}
+    })
     const opened = app.waitForEvent('window')
     await clickMenuById(app, 'createThemeFromCurrent')
     const studio = await opened
@@ -40,7 +43,7 @@ test('one theme studio switches independent drafts and applies a theme without c
     const saved = (title: string) => library.getByRole('region', { name: 'My themes', exact: true }).getByRole('button', { name: new RegExp('^' + title) })
     const startCollaboration = async() => {
       await external.click()
-      await collaboration.getByRole('button', { name: 'Start collaboration' }).click()
+      await collaboration.getByRole('button', { name: 'Copy folder path' }).click()
       const path = await collaboration.locator('code').innerText()
       await external.click()
       return path
@@ -81,7 +84,7 @@ test('one theme studio switches independent drafts and applies a theme without c
     await expect(log.locator('article')).toHaveCount(0)
     await expect(preview.locator('h1')).toContainText('Ridge notes')
     const mintPath = await startCollaboration()
-    expect(mintPath).not.toBe(cedarPath)
+    expect(dirname(mintPath)).not.toBe(dirname(cedarPath))
     await writeFile(join(mintPath, 'sample.md'), '# Mint example')
     await expect(preview.locator('h1')).toContainText('Mint example')
 
@@ -90,9 +93,9 @@ test('one theme studio switches independent drafts and applies a theme without c
     await expect(name).toHaveValue('Cedar draft')
     await expect(preview.locator('h1')).toContainText('Cedar example')
     await expect(log).toContainText('Write a cedar example')
-    await external.click()
-    await expect(collaboration.locator('code')).toHaveText(cedarPath)
-    await external.click()
+    const resumedCedarPath = await startCollaboration()
+    expect(dirname(resumedCedarPath)).toBe(dirname(cedarPath))
+    expect(resumedCedarPath).not.toBe(cedarPath)
 
     const save = studio.getByRole('button', { name: 'Save theme only', exact: true })
     await save.click()

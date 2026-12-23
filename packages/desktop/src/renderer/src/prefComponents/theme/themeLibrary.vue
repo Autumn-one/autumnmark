@@ -148,7 +148,10 @@
           maxlength="80"
           required
         ></label>
-        <label>{{ t('studio.base') }}<select v-model="base">
+        <label>{{ t('studio.base') }}<select
+          v-model="base"
+          class="themed-select"
+        >
           <option value="current">{{ t('themeLibrary.copyCurrent') }}</option>
           <option
             v-for="preset in themeBases"

@@ -37,28 +37,26 @@
           :inert="row === 1 && !moreOpen"
           :style="row && !moreOpen ? { visibility: 'hidden' } : undefined"
         >
-          <div
+          <toolbar-command
             v-for="item in group"
             :key="item.id"
-            class="command-item"
             :data-command="item.id"
-            :title="item.tip"
-            :tabindex="item.reason ? 0 : undefined"
-            :role="item.reason ? 'group' : undefined"
-            :aria-label="item.reason ? item.name : undefined"
-            :aria-description="item.reason ? label(item.reason) : undefined"
+            :name="item.name"
+            :reason="item.reason ? label(item.reason) : ''"
+            :tip="item.tip"
+            :hide-tip="!expanded || !!palette || (item.id === 'font' && !item.reason)"
           >
             <select
               v-if="item.id === 'blockType'"
-              class="top-format-type"
+              class="top-format-type themed-select"
               :aria-label="label('paragraphType')"
               :value="state?.block ?? ''"
-              :title="item.tip"
               :disabled="!!item.reason"
               @change="setBlock"
             >
               <option
                 value=""
+                hidden
                 disabled
               >
                 {{ label('paragraphType') }}
@@ -78,7 +76,6 @@
               :class="'mark-' + item.mark.type"
               :aria-label="t(item.mark.label)"
               :aria-pressed="['link', 'clear'].includes(item.mark.type) ? undefined : !!state?.formats.includes(item.mark.type)"
-              :title="item.tip"
               :disabled="!!item.reason"
               @mousedown.prevent
               @click="emit('action', { kind: 'format', type: item.mark.type })"
@@ -99,7 +96,6 @@
               :aria-label="label('symbols')"
               :aria-expanded="palette === 'symbols'"
               :aria-controls="palette === 'symbols' ? paletteId : undefined"
-              :title="item.tip"
               :disabled="!!item.reason"
               @mousedown.prevent
               @click="togglePalette('symbols', $event)"
@@ -112,7 +108,6 @@
               class="mark-table"
               :aria-expanded="palette === 'table'"
               :aria-controls="palette === 'table' ? paletteId : undefined"
-              :title="item.tip"
               :disabled="!!item.reason"
               @mousedown.prevent
               @click="togglePalette('table', $event)"
@@ -124,7 +119,7 @@
               v-else-if="item.id === 'footnote'"
               type="button"
               class="mark-footnote"
-              :title="item.tip"
+              :aria-description="item.tip"
               :disabled="!!item.reason"
               @mousedown.prevent
               @click="emit('action', { kind: 'footnote' })"
@@ -137,7 +132,6 @@
               type="button"
               class="mark-image"
               :aria-label="label('image')"
-              :title="item.tip"
               :disabled="!!item.reason"
               @mousedown.prevent
               @click="emit('action', { kind: 'image' })"
@@ -149,7 +143,6 @@
               type="button"
               class="mark-hr"
               :aria-label="t('menu.paragraph.horizontalRule')"
-              :title="item.tip"
               :disabled="!!item.reason"
               @mousedown.prevent
               @click="emit('action', { kind: 'hr' })"
@@ -160,7 +153,6 @@
               v-else-if="item.block"
               :aria-label="t('menu.paragraph.' + item.block[1])"
               type="button"
-              :title="item.tip"
               :disabled="!!item.reason"
               :aria-pressed="state?.block === item.block[0]"
               @mousedown.prevent
@@ -175,7 +167,6 @@
               :aria-label="label('colors')"
               :aria-expanded="palette === 'color'"
               :aria-controls="palette === 'color' ? paletteId : undefined"
-              :title="item.tip"
               :disabled="!!item.reason"
               @mousedown.prevent
               @click="togglePalette('color', $event)"
@@ -193,21 +184,28 @@
               @close-family="restoreFontSelection"
               @change="(property, value) => emit('action', { kind: 'style', property, value })"
             />
-            <template v-if="item.id === 'color'">
-              <button
+            <template
+              v-if="item.id === 'color'"
+              #extras
+            >
+              <icon-tooltip
                 v-for="entry in lastColors"
                 :key="entry.property"
-                type="button"
-                :aria-label="label(entry.label)"
-                :title="label(entry.label)"
-                :disabled="!!item.reason"
-                @mousedown.prevent
-                @click="chooseColor(entry.property, entry.value)"
+                :content="label(entry.label)"
+                :disabled="!expanded || !!palette || !!item.reason"
               >
-                <span :style="{ [entry.property]: entry.value }">A</span>
-              </button>
+                <button
+                  type="button"
+                  :aria-label="label(entry.label)"
+                  :disabled="!!item.reason"
+                  @mousedown.prevent
+                  @click="chooseColor(entry.property, entry.value)"
+                >
+                  <span :style="{ [entry.property]: entry.value }">A</span>
+                </button>
+              </icon-tooltip>
             </template>
-          </div>
+          </toolbar-command>
         </div>
         <button
           v-if="rows[1].length"
@@ -337,7 +335,10 @@ import { t } from '@/i18n'
 import { toolbarBlockTypes, type ToolbarAction, type ToolbarState } from './formatToolbarCommands'
 import { normalizeToolbarItems } from '@shared/preferences/toolbar'
 import { usePreferencesStore } from '@/store/preferences'
+import IconTooltip from '@/components/iconTooltip/index.vue'
+import '@/assets/styles/themedSelect.css'
 import SymbolPalette from './symbolPalette.vue'
+import ToolbarCommand from './toolbarCommand.vue'
 import ToolbarCustomizer from './toolbarCustomizer.vue'
 import ToolbarFontControls from './toolbarFontControls.vue'
 
@@ -739,17 +740,12 @@ onBeforeUnmount(() => {
   gap: 3px;
   min-width: 0;
 }
-.command-row, .command-item, .overflow-panel {
+.command-row, .overflow-panel {
   display: flex;
   flex: none;
   align-items: center;
   gap: 3px;
 }
-.command-item {
-  width: max-content;
-}
-.command-item[tabindex] > * { pointer-events: none; }
-.command-item:focus-visible { outline: 1px solid var(--themeColor); }
 .mark-u { text-decoration: underline; }
 .top-format-controls .toolbar-more { width: var(--more-width); flex: none; }
 .overflow-panel {
@@ -850,11 +846,10 @@ onBeforeUnmount(() => {
   content: '';
 }
 .top-format-type {
-  max-width: 148px;
+  width: 7em;
 }
-.top-format-controls option {
-  background: var(--editorBgColor);
-  color: var(--editorColor);
+.top-format-type:open {
+  background: var(--floatHoverColor);
 }
 .top-format-controls :is(button, select):not(:disabled):hover,
 .top-format-controls button[aria-pressed="true"],

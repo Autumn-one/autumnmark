@@ -97,14 +97,24 @@ for (const [theme, scheme, alternate] of [['violet-diary', 'dark', 'light'], ['l
       const base = editor.locator('.base-control select')
       await expect(base).toHaveValue(theme)
       const palette = await editor.evaluate(element => {
-        const { color, backgroundColor } = getComputedStyle(element)
-        return { color, backgroundColor }
+        const surface = document.createElement('div')
+        surface.style.backgroundColor = 'var(--floatBgColor)'
+        element.append(surface)
+        const backgroundColor = getComputedStyle(surface).backgroundColor
+        surface.remove()
+        return { color: getComputedStyle(element).color, backgroundColor }
       })
       const checkOptions = async(select: Locator) => {
         await expect(select).toHaveCSS('color-scheme', scheme)
-        const option = select.locator('option:not(:checked)').first()
-        await expect(option).toHaveCSS('color', palette.color)
-        await expect(option).toHaveCSS('background-color', palette.backgroundColor)
+        await expect(select).toHaveCSS('appearance', 'base-select')
+        await select.click()
+        await expect(select.locator('option:checked')).toBeVisible()
+        const popup = await select.evaluate(element => {
+          const { color, backgroundColor } = getComputedStyle(element, '::picker(select)')
+          return { color, backgroundColor }
+        })
+        expect(popup).toEqual(palette)
+        await studio.keyboard.press('Escape')
       }
       await checkOptions(base)
       await base.selectOption(alternate)
