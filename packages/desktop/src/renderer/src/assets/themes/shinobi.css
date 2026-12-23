@@ -33,6 +33,7 @@
     font-size: clamp(1.64em, 6.15cqi, 2.82em);
     line-height: 1.26;
     background:
+      var(--shinobi-foreground, none) right bottom / calc(400px * var(--scene-scale)) auto no-repeat,
       radial-gradient(
         circle at var(--sun-center),
         var(--sun-core),

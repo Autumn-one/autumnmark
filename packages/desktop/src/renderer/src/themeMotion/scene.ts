@@ -1,4 +1,6 @@
 import { featuredThemes } from 'common/theme'
+import nightWatch from '../assets/themes/akatsuki-night.svg?raw'
+import './akatsuki-night.css'
 
 type Layer = HTMLElement | SVGElement
 const randomizer = (seed: number) => () => {
@@ -362,6 +364,7 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
     }
     case 'akatsuki-night': {
       haze(title, 83, 46, 42, 87, '#e6423148')
+      title.insertAdjacentHTML('beforeend', nightWatch)
       break
     }
     case 'violet-diary': {
