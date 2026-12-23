@@ -65,6 +65,8 @@ import xianniStyles from '../assets/themes/xianni.css?inline'
 import xianniTengStyles from '../assets/themes/xianni-teng.theme.css?inline'
 import xianniHeavenStyles from '../assets/themes/xianni-heaven.theme.css?inline'
 import xianniMoonStyles from '../assets/themes/xianni-moon.theme.css?inline'
+import coverStyles from '../assets/themes/covers.css?inline'
+import { coverImages, coverRules, hasCovers, readPlan } from '../themeCovers/library'
 
 const folio = (base: string, ...styles: string[]): string => [base, folioStyles, ...styles].join('\n')
 
@@ -129,4 +131,17 @@ const builtinStyles: Record<string, () => string> = {
   'rose-pine-dawn': rosePineDawn
 }
 
-export const builtinThemeCss = (base: string): string => builtinStyles[base]?.() ?? lightTheme
+export const builtinThemeCss = (base: string): string => {
+  const css = builtinStyles[base]?.() ?? lightTheme
+  return hasCovers(base) ? [css, coverStyles, coverRules(readPlan(null), [])].join('\n') : css
+}
+
+export function setThemeSheet(sheet: HTMLStyleElement, base: string, overrides: string): void {
+  const style = document.createTextNode(builtinThemeCss(base) + '\n' + overrides)
+  sheet.replaceChildren(style)
+  if (hasCovers(base)) {
+    void coverImages(base).then(images => {
+      if (style.parentNode === sheet) sheet.append(images)
+    }).catch(error => console.error('Unable to load cover illustrations', error))
+  }
+}

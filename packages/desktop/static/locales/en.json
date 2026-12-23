@@ -312,6 +312,74 @@
     "rift": "River Rift",
     "reunion": "Reunion"
   },
+  "covers": {
+    "label": "Covers",
+    "document": "Document covers",
+    "scope": "Choose document or heading",
+    "empty": "Untitled heading",
+    "change": "Change cover",
+    "singleHint": "Choose an illustration just for this heading. Other headings keep their place in the cycle.",
+    "orderHint": "Covers repeat in selection order. Keep one to use it throughout. Individual overrides are preserved.",
+    "follow": "Use document cycle",
+    "reset": "Reset order",
+    "done": "Done",
+    "valley-reunion": {
+      "1": "Across the River",
+      "2": "Moonlit Statues",
+      "3": "Konoha at Dusk",
+      "4": "The Headband",
+      "5": "Kurama and Susanoo"
+    },
+    "valley-rift": {
+      "1": "A Valley Divided",
+      "2": "The Shallows",
+      "3": "Stone Guardians",
+      "4": "First Rooftops",
+      "5": "Autumn Farewell"
+    },
+    "shonan-summer": {
+      "1": "Coastal Crossing",
+      "2": "Seaside Court",
+      "3": "After Practice",
+      "4": "The Ride Home",
+      "5": "Hydrangeas"
+    },
+    "august-story": {
+      "1": "Straw Hat",
+      "2": "Bus Stop",
+      "3": "Partner Signal",
+      "4": "Lake Portal",
+      "5": "Campfire"
+    },
+    "merry-voyage": {
+      "1": "Setting Sail",
+      "2": "Through the Waves",
+      "3": "Straw Hat and Chart",
+      "4": "Sky Island",
+      "5": "Farewell at Dusk"
+    },
+    "xianni-teng": {
+      "1": "Blood Moon",
+      "2": "Return to Zhao",
+      "3": "Venom Blade",
+      "4": "Heaven Defying Bead",
+      "5": "The Old Tree"
+    },
+    "xianni-heaven": {
+      "1": "Defying Heaven",
+      "2": "Above the Clouds",
+      "3": "Muwan’s Spirit",
+      "4": "Reunited Forms",
+      "5": "Hand of Heaven"
+    },
+    "xianni-moon": {
+      "1": "Reunion",
+      "2": "Rain Sword",
+      "3": "Cosmic Duel",
+      "4": "Muwan’s Farewell",
+      "5": "Soul in the Bead"
+    }
+  },
   "themePicker": {
     "sample": "Sample",
     "openSample": "Preview a sample that changes with each featured theme",

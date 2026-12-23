@@ -1,0 +1,138 @@
+import { expect, test } from '@playwright/test'
+import { existsSync, readFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import type { Locator } from 'playwright'
+import { launchWithMarkdown, selectEditorTheme, sendIpcToRenderer, setSourceMarkdown } from './helpers'
+
+const content = ['# One', 'Text', '## Subheading', 'Two\n===', '# Three', '# Four', '# Five', '# Six'].join('\n\n')
+const preferences = { language: 'en', theme: 'valley-reunion', followSystemTheme: false }
+
+function sequence(titles: Locator) {
+  return titles.evaluateAll(nodes => nodes.map(el => Number(getComputedStyle(el).getPropertyValue('--am-slot'))))
+}
+
+function distinctIllustrations(titles: Locator) {
+  return titles.evaluateAll(nodes => new Set(nodes.map(el =>
+    getComputedStyle(el, '::before').backgroundImage.match(/url\("data:image\/webp[^"]+"/)?.[0]).filter(Boolean)).size)
+}
+
+test('cover choices follow a document across themes and reopening, independently of Markdown', async() => {
+  test.setTimeout(90000)
+  const { app, page, filePath } = await launchWithMarkdown(content, { preferences })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const titles = page.locator('.editor-wrapper .mu-container > h1')
+    const menu = page.locator('.covers-menu:popover-open')
+    const cycle = page.locator('.covers-trigger')
+    const slot = (n: number) => menu.locator(`[data-cover="${n}"]`)
+    const done = () => menu.locator('.done').click()
+    await expect(titles).toHaveCount(6)
+    await expect.poll(() => sequence(titles)).toEqual([1, 2, 3, 4, 5, 1])
+    await expect.poll(() => distinctIllustrations(titles)).toBe(5)
+    await titles.nth(1).hover()
+    await page.locator('.covers-change').click()
+    await slot(4).click()
+    await done()
+    await expect.poll(() => sequence(titles)).toEqual([1, 4, 3, 4, 5, 1])
+    await cycle.click()
+    for (const n of [1, 2, 3, 4]) await slot(n).click()
+    await expect(slot(5)).toBeDisabled()
+    await slot(3).click()
+    await done()
+    const custom = [5, 4, 5, 3, 5, 3]
+    await expect.poll(() => sequence(titles)).toEqual(custom)
+    await expect.poll(() => titles.first().evaluate(el => getComputedStyle(el, '::before').animationName)).toBe('am-cover-glow')
+    await expect(page.locator('.editor-wrapper .am-title-fx')).toBeHidden()
+    await selectEditorTheme(page, 'shonan-summer')
+    await expect.poll(() => sequence(titles)).toEqual([1, 2, 3, 4, 5, 1])
+    await selectEditorTheme(page, preferences.theme)
+    await expect.poll(() => sequence(titles)).toEqual(custom)
+    await page.reload()
+    await expect.poll(() => sequence(titles), { timeout: 15000 }).toEqual(custom)
+    expect(readFileSync(filePath, 'utf8')).toBe(content)
+    await setSourceMarkdown(page, app, '# Intro\n\n' + content)
+    await expect.poll(() => sequence(titles)).toEqual([5, 3, 4, 3, 5, 3, 5])
+    await cycle.click()
+    await menu.locator('select').selectOption({ index: 3 })
+    await menu.locator('footer button').first().click()
+    await done()
+    await expect.poll(() => sequence(titles)).toEqual([5, 3, 5, 3, 5, 3, 5])
+  } finally {
+    await app.close()
+  }
+})
+
+test('split preview and standalone themed HTML retain individual cover choices', async() => {
+  const { app, page } = await launchWithMarkdown(content, { preferences: { ...preferences, editorLayout: 'split' } })
+  try {
+    const titles = page.locator('.split-preview-pane .mu-container > h1')
+    await expect(titles).toHaveCount(6)
+    await page.locator('.covers-trigger').click()
+    const menu = page.locator('.covers-menu:popover-open')
+    await menu.locator('select').selectOption({ index: 2 })
+    await menu.locator('[data-cover="5"]').click()
+    await menu.locator('.done').click()
+    const expected = [1, 5, 3, 4, 5, 1]
+    await expect.poll(() => sequence(titles)).toEqual(expected)
+    const file = test.info().outputPath('covers.html')
+    await app.evaluate(({ dialog }, filePath) => {
+      dialog.showSaveDialog = async() => ({ canceled: false, filePath })
+    }, file)
+    await sendIpcToRenderer(app, 'mt::show-export-dialog', 'styledHtml')
+    await page.locator('.print-settings-dialog .button-primary').click()
+    await expect.poll(() => existsSync(file)).toBe(true)
+    const opening = app.waitForEvent('window')
+    await app.evaluate(({ BrowserWindow }) => new BrowserWindow({ show: false }).loadURL('about:blank'))
+    const reader = await opening
+    await reader.goto(pathToFileURL(file).href)
+    const exported = reader.locator('.mu-container > h1')
+    expect(await sequence(exported)).toEqual(expected)
+    expect(await distinctIllustrations(exported)).toBe(4)
+    await expect(reader.locator('.covers-trigger, .covers-change')).toHaveCount(0)
+  } finally {
+    await app.close()
+  }
+})
+
+test('illustrated themes keep a full 3:1 picture behind a wrapping title', async() => {
+  test.setTimeout(120000)
+  const { app, page } = await launchWithMarkdown('# 那场雨停以后我们在终结谷里又一次并肩而立\n\n' + content, { preferences })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const editor = page.locator('.editor-wrapper .mu-container')
+    const titles = editor.locator(':scope > h1')
+    for (const theme of ['valley-reunion', 'valley-rift', 'shonan-summer', 'august-story', 'merry-voyage',
+      'xianni-teng', 'xianni-heaven', 'xianni-moon']) {
+      if (theme !== preferences.theme) {
+        await page.evaluate(next => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: next }), theme)
+        await expect(page.locator('.editor-wrapper')).toHaveAttribute('data-motion-theme', theme)
+      }
+      await expect.poll(() => distinctIllustrations(titles), { message: theme }).toBe(5)
+      for (const [width, height] of [[500, 150], [760, 190], [1200, 210]]) {
+        await editor.evaluate((el, px) => {
+          el.style.boxSizing = 'content-box'
+          el.style.maxWidth = 'none'
+          el.style.width = px + 'px'
+        }, width)
+        const frame = await titles.first().evaluate(el => {
+          const style = getComputedStyle(el, '::before')
+          const text = el.querySelector('.mu-content')?.getBoundingClientRect()
+          if (!text) throw new Error('Missing title')
+          return {
+            width: parseFloat(style.width), height: parseFloat(style.height),
+            heading: el.clientHeight, text: text.height
+          }
+        })
+        expect(frame.height, theme).toBeCloseTo(height, 0)
+        expect(frame.width, theme).toBeCloseTo(frame.height * 3, 0)
+        expect(frame.heading, theme).toBeGreaterThanOrEqual(frame.text - 1)
+        expect(frame.heading, theme).toBeLessThanOrEqual(height + 1)
+      }
+    }
+    await selectEditorTheme(page, 'pine-ink')
+    await expect(page.locator('.covers-trigger')).toHaveCount(0)
+    await expect.poll(() => sequence(titles)).toEqual(Array(7).fill(0))
+  } finally {
+    await app.close()
+  }
+})

@@ -4,6 +4,9 @@
   --folio-code-radius: 4px;
   --codeBgColor: var(--folio-tint);
   --themeThumbnailTitlePadding: 0.15em;
+  --cover-art: var(--valley-backdrop);
+  --cover-sky: var(--valley-sky);
+  --cover-veil: var(--valley-veil);
 }
 .use-theme-font .mu-container {
   --proseFont: var(--valley-prose);
@@ -39,17 +42,28 @@
     transform: translateY(-50%);
   }
   :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
-    background: var(--valley-backdrop) center / 100% auto no-repeat var(--valley-sky);
+    --am-align: calc((100% - var(--am-width)) / 2);
+    --am-feather: linear-gradient(90deg, transparent, black 9% 91%, transparent);
+    --am-extension: linear-gradient(270deg, var(--cover-sky), transparent 48%),
+      var(--am-picture, var(--cover-art)) right center / 650% 100% no-repeat;
     text-shadow: var(--valley-shadow);
     border-radius: 8px;
     font-family: var(--valley-brush);
-    font-size: clamp(1.7em, 8cqi, 4em);
+    font-size: clamp(1.5em, calc(var(--am-height) * 0.166), 2.25em);
     line-height: 1.24;
     letter-spacing: 0.02em;
-    padding: 0.22em 30%;
+    padding: 0.22em calc(50% - var(--am-width) * 0.21);
     text-align: center;
     align-content: center;
-    min-height: calc(100cqi / 3);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    inset: 0 auto 0 0;
+    width: 50%;
+    z-index: -2;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--cover-sky), transparent 96%),
+      var(--am-picture, var(--cover-art)) left center / 650% 100% no-repeat;
   }
   :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
     margin-block: 1.04em 0.42em;
@@ -90,7 +104,7 @@
 
   @container (max-width:480px) {
     :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
-      font-size: clamp(1.6em, 8cqi, 2.4em);
+      padding-inline: 24%;
     }
     :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
       font-size: 1.45em;
@@ -113,8 +127,6 @@
   @container (max-width:260px) {
     :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
       padding-inline: 22%;
-      background-image:
-        linear-gradient(var(--valley-veil), var(--valley-veil)), var(--valley-backdrop);
     }
     :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
       font-size: 1.26em;

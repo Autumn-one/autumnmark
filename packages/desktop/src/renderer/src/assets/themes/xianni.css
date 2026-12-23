@@ -32,50 +32,31 @@
 }
 @scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
   :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
-    background-size: 100% auto;
-    padding: 0.5em 61% 0.5em 4.5%;
+    padding: 0.22em calc(var(--am-width) * 0.61) 0.22em min(4.5%, 54px);
     font-weight: 400;
     letter-spacing: 0.01em;
-    font-size: clamp(1.15em, var(--cover-size), 4.4em);
-    margin-block: 0.45em 0.4em;
+    font-size: clamp(1.4em, min(var(--cover-size), 4cqi + 4px), 2.6em);
   }
   :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
     display: grid;
-    grid-template-columns: 5.6cqi minmax(0, 1fr);
-    row-gap: 1.3cqi;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: min(1.3cqi, 12px);
   }
-  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::before,
   :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
-    position: static;
+    content: '仙逆　' var(--cover-caption);
     grid-row: 1;
-    justify-self: start;
     margin: 0;
-    width: auto;
-    height: 2.6cqi;
-    font: 650 1.54cqi / 2.6cqi var(--story-font);
-    letter-spacing: 0.16em;
-    white-space: nowrap;
+    padding: 0 4em 0 0.36em;
+    font: 600 clamp(10px, 1.65cqi, 16px) / 1.65 var(--cover-font);
+    letter-spacing: 0.06em;
+    color: transparent;
+    background:
+      linear-gradient(90deg, #fff2dc 2.8em, var(--caption-color) 2.8em) text,
+      linear-gradient(#b3362d, #b3362d) left / 2.8em 100% no-repeat,
+      linear-gradient(90deg, var(--caption-color), transparent) right center / 3.5em 1px no-repeat;
     text-shadow: none;
   }
-  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::before {
-    content: '仙逆';
-    font: 400 1.72cqi / 2.6cqi var(--cover-font);
-    padding-inline: 0.48cqi;
-    letter-spacing: 0;
-    color: #fff2dc;
-    background: #b3362d;
-    border-radius: 0.28cqi;
-    box-shadow: inset 0 0 0 1px #b3362d, inset 0 0 0 2px #fff2dcbd;
-    rotate: -3deg;
-  }
-  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
-    content: var(--cover-caption);
-    grid-column: 2;
-    padding-right: 8cqi;
-    background: linear-gradient(90deg, currentColor, transparent) right center / 6.8cqi 1px no-repeat;
-  }
   :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
-    grid-column: 1 / -1;
     rotate: -3deg;
   }
   :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
@@ -112,7 +93,7 @@
     :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
       padding: 0.4em 5%;
     }
-    :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading)::after {
       display: none;
     }
   }

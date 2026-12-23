@@ -56,6 +56,7 @@
           :pane-id="paneId"
           :file="paneFile"
           :body-teleport-target="`#${bodyId}`"
+          :cover-css="coverPicker?.rules"
           :inert="currentDrawing || paneSourceCode || undefined"
           :suspended="currentDrawing"
           :source-search="sourceEditor?.sourceSearch"
@@ -288,6 +289,17 @@
         @toggle-reading="store.SET_READ_ONLY($event.id, $event.readOnly)"
         @toggle-source="store.TOGGLE_PANE_SOURCE_CODE(paneId)"
       >
+        <cover-picker
+          v-if="coverTheme && paneFile && documentBody && !currentDrawing && !store.themeSampleOpen && (!paneSourceCode || showSplitPreview)"
+          ref="coverPicker"
+          :key="JSON.stringify([bodyId, paneFile.id, coverTheme.id])"
+          :body="documentBody"
+          :split="showSplitPreview"
+          :file-id="paneFile.id"
+          :pathname="paneFile.pathname"
+          :theme="coverTheme.id"
+          :base="coverTheme.base"
+        />
         <slot v-if="isActivePane" name="document-actions" />
       </editor-bottom-controls>
     </div>
@@ -322,6 +334,8 @@ import { experienceId } from '@shared/themeExperience'
 import { soundCue } from '@/themeAudio/mixer'
 import { attachThemeMotion } from '@/themeMotion'
 import { displayedTheme, useMotionPreferences } from '@/themeMotion/preferences'
+import { hasCovers } from '@/themeCovers/library'
+import CoverPicker from '@/themeCovers/coverPicker.vue'
 import { themeBaseId } from 'common/theme'
 import { useMainStore } from '@/store'
 import { LARGE_FILE_PAGE_BYTES } from '@shared/largeFile'
@@ -672,6 +686,13 @@ const motion = useMotionPreferences()
 const mainStore = useMainStore()
 const illustratedTheme = inject(displayedTheme)
 const experience = inject(displayedExperience)
+const coverPicker = ref<InstanceType<typeof CoverPicker> | null>(null)
+const coverTheme = computed(() => {
+  const current = experience?.value ?? preferences.theme
+  const id = typeof current === 'string' ? current : current.id
+  const base = illustratedTheme?.value ?? themeBaseId(id)
+  return hasCovers(base) ? { base, id } : null
+})
 const themeOptions = useExperience(() => experience?.value ?? preferences.theme)
 const interaction = computed<ReturnType<typeof interactionSettings>>(previous => {
   const next = interactionSettings(themeOptions.value)

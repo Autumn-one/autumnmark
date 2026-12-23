@@ -1,0 +1,58 @@
+:root {
+  --am-scene-anchor: --am-original;
+}
+@property --am-glint {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+@keyframes am-cover-glow {
+  0%, 100% { --am-glint: transparent; }
+  50% { --am-glint: color-mix(in srgb, var(--am-color) 45%, transparent); }
+}
+@media screen {
+  [data-motion-theme] .mu-container > h1:is(:first-of-type, :hover, .mu-active)::before {
+    animation: var(--am-glow, none) 4s ease-in-out infinite;
+  }
+}
+
+@scope (.mu-container) to (pre, figure, table, :is(.mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --am-height: min(100cqi / 3, 15.4cqi + 73px, 210px);
+    --am-width: calc(3 * var(--am-height));
+    --am-wash: transparent;
+    min-height: var(--am-height);
+    margin-block: 22px 18px;
+    background: var(--am-extension) var(--cover-sky);
+    overflow-wrap: anywhere;
+  }
+
+  /* The 3:1 frame is also the anchor for effects when the title needs extra lines. */
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    position: absolute;
+    inset: calc(50% - var(--am-height) / 2) auto auto var(--am-align);
+    width: var(--am-width);
+    height: var(--am-height);
+    border-radius: inherit;
+    mask-image: var(--am-feather);
+    background:
+      radial-gradient(circle at var(--am-light, center), var(--am-glint, transparent), transparent 11%),
+      linear-gradient(var(--am-wash), var(--am-wash)), var(--am-picture, var(--cover-art)) center / contain no-repeat;
+  }
+  :scope > h1:is(.mu-atx-heading, .mu-setext-heading):first-of-type::before {
+    anchor-name: var(--am-frame-name, --am-original);
+  }
+  @container (width < 440px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      --am-feather: none;
+      --am-wash: color-mix(in srgb, var(--cover-veil) 52%, transparent);
+    }
+  }
+  @container (width < 340px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      --am-wash: var(--cover-veil);
+      background: var(--cover-sky);
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import type { InteractionOptions } from '@shared/themeExperience'
 import { sceneFor, type Cue } from '../themeExperience/registry'
 import { painter } from './paint'
+import { coverBounds, coverScene, coverSelector, hasCovers } from '../themeCovers/library'
 
 const crossing = 'autumnmark.valley.crossing'
 
@@ -17,6 +18,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   play: (cue: Cue) => void, respectReduced: boolean, pauseTyping: boolean) {
   const scene = sceneFor(id)
   if (!scene || options.level === 'off') return
+  const preset = scene
   const effect = scene.effect
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const controller = new AbortController()
@@ -24,6 +26,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const capture = { capture: true, passive: true, signal }
   const brush = painter(host, scene, options.level === 'full')
   let state = 0
+  let previousCover: Element | null = null
   let composing = false
   let active = true
   let lastHover = -Infinity
@@ -66,21 +69,24 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     }
     if (event.target.closest(excluded) || document.getSelection()?.isCollapsed === false || muted()) return
     lastClick = performance.now()
-    const cover = options.scene ? heading()?.getBoundingClientRect() : undefined
+    const title = hasCovers(id) ? event.target.closest(coverSelector) : heading()
+    const cover = options.scene && title ? coverBounds(title) : undefined
     const x = cover ? (point.x - cover.left) / cover.width : -1
     const y = cover ? (point.y - cover.top) / cover.height : -1
-    const valley = effect === 'ripple' || effect === 'lights'
+    const artwork = title ? coverScene(id, title, preset) : preset
+    const valley = id.startsWith('valley-') || effect === 'ripple' || effect === 'lights'
     if (cover && x <= 1 && y <= 1 && (valley ? x >= 0 && y >= 0.36 : x >= 0.46 && y >= 0)) {
       const side = x < 0.5 ? -1 : 1
-      const result = storyStep(effect, state, side)
+      const result = storyStep(artwork.effect, previousCover === title ? state : 0, side)
+      previousCover = title
       state = result.next
-      const reunion = effect === 'lights' && result.complete && sessionStorage.getItem(crossing) === 'landed'
-      brush.draw(point, 'scene', cover, reunion ? 2 : result.step, side)
+      const reunion = id === 'valley-reunion' && artwork.effect === 'lights' && result.complete && sessionStorage.getItem(crossing) === 'landed'
+      brush.draw(point, 'scene', cover, reunion ? 2 : result.step, side, artwork)
       play('scene')
       window.clearTimeout(pending)
       if (result.complete) pending = window.setTimeout(() => {
         if (!available() || muted()) return
-        if (effect === 'ripple') sessionStorage.setItem(crossing, 'landed')
+        if (id === 'valley-rift' && artwork.effect === 'ripple') sessionStorage.setItem(crossing, 'landed')
         if (reunion) sessionStorage.removeItem(crossing)
         play('story')
       }, valley ? 1060 : 360)
@@ -110,7 +116,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     if (!options.writing || !available()) return
     const bounds = host.getBoundingClientRect()
     const top = Math.max(bounds.top, 0)
-    const box = cue === 'heading' ? heading()?.getBoundingClientRect() : undefined
+    const first = cue === 'heading' ? heading() : null
+    const box = first ? coverBounds(first) : undefined
     const point = { x: bounds.left + bounds.width * 0.72, y: top + 64 }
     if (cue === 'heading' && box) brush.draw(point, 'scene', box)
     else if (cue === 'save') brush.draw(point, 'save', new DOMRect(bounds.left, top, bounds.width, 36))

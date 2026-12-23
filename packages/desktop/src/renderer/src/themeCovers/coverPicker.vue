@@ -1,0 +1,356 @@
+<template>
+  <button
+    v-tooltip
+    class="covers-trigger"
+    type="button"
+    :aria-label="t('covers.document')"
+    :aria-expanded="opened && !current"
+    aria-haspopup="dialog"
+    @mousedown.prevent
+    @click="open($event)"
+  >
+    <Picture aria-hidden="true" />
+    <span>{{ t('covers.label') }}</span>
+  </button>
+  <Teleport to="body">
+    <button
+      v-if="hover"
+      ref="swap"
+      type="button"
+      class="covers-change"
+      :style="placement"
+      :aria-label="t('covers.change')"
+      aria-haspopup="dialog"
+      @mousedown.prevent
+      @mouseleave="leave"
+      @click="open($event, hover)"
+    >
+      <Picture aria-hidden="true" />
+      {{ t('covers.change') }}
+    </button>
+    <div
+      ref="menu"
+      class="covers-menu"
+      popover="auto"
+      role="dialog"
+      :aria-label="t('covers.document')"
+      @toggle="onToggle"
+      @keydown.stop
+    >
+      <header>
+        <select
+          v-model="target"
+          :aria-label="t('covers.scope')"
+        >
+          <option :value="null">
+            {{ t('covers.document') }}
+          </option>
+          <option
+            v-for="(item, index) in headings"
+            :key="item.key"
+            :value="item.key"
+          >
+            {{ index + 1 }} · {{ item.title || t('covers.empty') }}
+          </option>
+        </select>
+        <button
+          type="button"
+          :aria-label="t('dialog.close')"
+          @click="menu?.hidePopover()"
+        >
+          <Close aria-hidden="true" />
+        </button>
+      </header>
+      <p>{{ t(current ? 'covers.singleHint' : 'covers.orderHint') }}</p>
+      <div class="covers-list">
+        <button
+          v-for="slot of slots"
+          :key="slot"
+          type="button"
+          :data-cover="slot"
+          :aria-pressed="isSelected(slot)"
+          :disabled="!current && plan.order.length === 1 && isSelected(slot)"
+          @click="choose(slot)"
+        >
+          <span
+            class="thumbnail"
+            :style="{ backgroundImage: 'var(--am-art-' + slot + ')' }"
+          />
+          <span
+            v-if="isSelected(slot)"
+            class="number"
+            aria-hidden="true"
+          >
+            <Check v-if="current" />
+            <template v-else>{{ plan.order.indexOf(slot) + 1 }}</template>
+          </span>
+          {{ t('covers.' + base + '.' + slot) }}
+        </button>
+      </div>
+      <footer>
+        <button
+          type="button"
+          :disabled="!!current && !plan.pins[current.key]"
+          @click="reset"
+        >
+          <RefreshLeft aria-hidden="true" />
+          {{ t(current ? 'covers.follow' : 'covers.reset') }}
+        </button>
+        <button
+          type="button"
+          class="done"
+          @click="menu?.hidePopover()"
+        >
+          {{ t('covers.done') }}
+        </button>
+      </footer>
+    </div>
+  </Teleport>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { Check, Close, Picture, RefreshLeft } from '@element-plus/icons-vue'
+import { useI18n } from 'vue-i18n'
+import { coverRules, coverSelector, headingsIn, loadPlan, movedPins, planKey, savePlan, slots, type CoverTheme } from './library'
+
+const props = defineProps<{
+  body: HTMLElement
+  split: boolean
+  theme: string
+  base: CoverTheme
+  fileId: string
+  pathname: string
+}>()
+const { t } = useI18n()
+const key = computed(() => planKey(props.theme, props.fileId, props.pathname))
+const plan = ref(loadPlan(key.value))
+const headings = shallowRef<ReturnType<typeof headingsIn>>([])
+const target = ref<string | null>(null)
+const current = computed(() => headings.value.find(item => item.key === target.value))
+const hover = shallowRef<HTMLElement>()
+const placement = shallowRef({ top: '', right: '' })
+const swap = ref<HTMLButtonElement>()
+const menu = ref<HTMLElement>()
+const opened = ref(false)
+const sheet = document.createElement('style')
+const events = new AbortController()
+
+function persist(): void {
+  savePlan(key.value, plan.value, !!props.pathname)
+}
+
+function isSelected(slot: number): boolean {
+  const item = current.value
+  if (!item) return plan.value.order.includes(slot)
+  const { pins, order } = plan.value
+  return slot === (pins[item.key] ?? order[headings.value.indexOf(item) % order.length])
+}
+
+function choose(slot: number): void {
+  const { order, pins } = plan.value
+  if (current.value) {
+    pins[current.value.key] = slot
+  } else if (!order.includes(slot)) {
+    order.push(slot)
+  } else if (order.length > 1) {
+    order.splice(order.indexOf(slot), 1)
+  }
+  persist()
+}
+
+function reset(): void {
+  if (current.value) delete plan.value.pins[current.value.key]
+  else plan.value.order = [...slots]
+  persist()
+}
+
+function open(event: MouseEvent, element?: HTMLElement): void {
+  const source = event.currentTarget
+  if (!menu.value || !(source instanceof HTMLElement)) return
+  if (opened.value) {
+    menu.value.hidePopover()
+    return
+  }
+  scan()
+  target.value = headings.value.find(item => item.element === element)?.key ?? null
+  const box = source.getBoundingClientRect()
+  menu.value.style.right = Math.max(8, Math.min(window.innerWidth - box.right, window.innerWidth - 464)) + 'px'
+  menu.value.showPopover({ source })
+  const height = menu.value.offsetHeight
+  const top = box.bottom + height + 14 <= window.innerHeight ? box.bottom + 6 : box.top - height - 6
+  menu.value.style.top = Math.max(8, top) + 'px'
+}
+
+function onToggle(event: ToggleEvent): void {
+  opened.value = event.newState === 'open'
+  if (opened.value) menu.value?.querySelector('select')?.focus({ preventScroll: true })
+  else hover.value = undefined
+}
+
+function leave(event: MouseEvent): void {
+  if (event.relatedTarget instanceof Node && hover.value?.contains(event.relatedTarget)) return
+  hover.value = undefined
+}
+
+function point(event: PointerEvent): void {
+  if (opened.value || event.buttons || !(event.target instanceof Element) || swap.value?.contains(event.target)) return
+  const item = event.target.closest<HTMLElement>(coverSelector)
+  if (item === hover.value) return
+  if (!item || !props.body.contains(item)) {
+    hover.value = undefined
+    return
+  }
+  const box = item.getBoundingClientRect()
+  placement.value = { top: box.top + 7 + 'px', right: window.innerWidth - box.right + 7 + 'px' }
+  hover.value = item
+}
+
+function scan(): void {
+  const host = props.body.querySelector(props.split ? '.split-preview-pane' : '.editor-wrapper')
+  const next = host ? headingsIn(host) : []
+  const migrated = movedPins(headings.value, next, plan.value.pins)
+  if (migrated) {
+    plan.value.pins = migrated
+    persist()
+  }
+  headings.value = next
+  if (target.value && !current.value) menu.value?.hidePopover()
+}
+
+function touchesHeading(record: MutationRecord): boolean {
+  const parent = record.target instanceof Element ? record.target : record.target.parentElement
+  if (parent?.closest('h1')) return true
+  if (record.type === 'characterData') return false
+  return [...record.addedNodes, ...record.removedNodes].some(node =>
+    node instanceof Element && (node.matches('h1') || node.querySelector('h1')))
+}
+
+const observer = new MutationObserver(records => {
+  if (records.some(touchesHeading)) scan()
+})
+
+watch(key, persist)
+watch(() => props.split, scan, { flush: 'post' })
+const rules = computed(() => coverRules(plan.value, headings.value))
+defineExpose({ rules })
+watch(rules, css => {
+  sheet.textContent = `@scope (#${CSS.escape(props.body.id)}) { ${css} }`
+}, { immediate: true })
+
+onMounted(() => {
+  const { signal } = events
+  document.head.append(sheet)
+  scan()
+  observer.observe(props.body, { childList: true, subtree: true, characterData: true })
+  document.addEventListener('pointerover', point, { signal })
+  document.addEventListener('scroll', () => { hover.value = undefined }, { capture: true, signal })
+  window.addEventListener('storage', event => {
+    if (event.key === key.value) plan.value = loadPlan(key.value)
+  }, { signal })
+})
+
+onBeforeUnmount(() => {
+  observer.disconnect()
+  events.abort()
+  sheet.remove()
+})
+</script>
+
+<style scoped>
+button, select {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  padding: 4px 7px;
+}
+button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+}
+button:enabled:hover, select:hover { background: var(--floatHoverColor); }
+button:disabled { cursor: default; }
+svg { width: 15px; height: 15px; }
+.covers-trigger {
+  font-size: 12px;
+  color: var(--editorColor);
+  opacity: var(--control-opacity, 0.75);
+  pointer-events: auto;
+}
+.covers-trigger:hover, .covers-trigger[aria-expanded=true] { opacity: 1; }
+@container (width < 580px) {
+  .covers-trigger span { display: none; }
+}
+.covers-change {
+  position: fixed;
+  z-index: 100;
+  font-size: 12px;
+  background: #071328ba;
+  color: #f5f9ff;
+  border: 1px solid #ffffff40;
+  backdrop-filter: blur(6px);
+}
+.covers-change:enabled:hover { background: #162b49; }
+.covers-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(448px, 100vw - 16px);
+  max-height: calc(100vh - 16px);
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--floatBorderColor);
+  box-shadow: 0 12px 36px #0003;
+  background: var(--floatBgColor);
+  color: var(--editorColor);
+  font-size: 13px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+header, footer { display: flex; align-items: center; justify-content: space-between; }
+select { max-width: 85%; font-weight: 600; text-overflow: ellipsis; }
+option { background: var(--floatBgColor); color: var(--editorColor); }
+p { margin: 6px 6px 10px; line-height: 1.55; opacity: 0.8; font-size: 12px; }
+.covers-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.covers-list button {
+  position: relative;
+  flex-direction: column;
+  padding: 3px 3px 5px;
+  border-radius: 7px;
+  border: 1px solid var(--floatBorderColor);
+  font-size: 12px;
+}
+.covers-list button[aria-pressed=true] {
+  border-color: var(--themeColor);
+  background: color-mix(in srgb, var(--themeColor) 10%, transparent);
+}
+.thumbnail {
+  width: 100%;
+  aspect-ratio: 3;
+  border-radius: 4px;
+  background-size: cover;
+}
+.number {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--editorBgColor);
+  background: var(--themeColor);
+  font-weight: 700;
+}
+footer { margin-top: 10px; }
+footer button:disabled { opacity: 0.5; }
+footer .done { padding: 5px 15px; background: var(--themeColor); color: var(--editorBgColor); }
+footer .done:enabled:hover { background: color-mix(in srgb, var(--themeColor) 90%, var(--editorColor)); }
+</style>

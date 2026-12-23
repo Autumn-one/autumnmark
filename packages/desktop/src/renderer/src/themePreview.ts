@@ -7,7 +7,7 @@ import ridgeActors from '../../../static/theme-preview/ridge-actors.svg?inline'
 import autumnRidgeMap from '../../../static/theme-preview/autumn-ridge-map.svg?inline'
 import observatoryActors from '../../../static/theme-preview/observatory-actors.svg?inline'
 import './assets/themes/codemirror/one-dark.css'
-import { builtinThemeCss } from './util/builtinTheme'
+import { setThemeSheet } from './util/builtinTheme'
 import { experienceId } from '@shared/themeExperience'
 import { attachInteraction } from './themeInteraction'
 import { attachThemeMotion } from './themeMotion'
@@ -208,7 +208,7 @@ window.addEventListener('message', event => {
   const picker = data.picker === true
   if (picker && !document.querySelector('.sample-level')) addHeadingLabels()
   document.body.classList.toggle('picker-preview', picker)
-  sheet.textContent = builtinThemeCss(base) + '\n' + localThemeCss(local)
+  setThemeSheet(sheet, base, localThemeCss(local))
   const dark = isDarkThemeId(base)
   document.body.classList.toggle('dark', dark)
   const filename = typeof data.filename === 'string' ? data.filename : ''

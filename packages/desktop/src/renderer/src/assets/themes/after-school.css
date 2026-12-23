@@ -19,13 +19,14 @@
 }
 @scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
   :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
-    min-height: calc(100cqi / 3);
-    padding: 0.45em 57% 0.45em 5%;
+    --am-align: calc(100% - var(--am-width));
+    --am-feather: linear-gradient(90deg, transparent, black 22%);
+    --am-extension: var(--am-picture, var(--cover-art)) left center / 350% 100% no-repeat;
+    padding: 0.24em calc(var(--am-width) * 0.57) 0.24em min(5%, 54px);
     align-content: center;
     border-radius: 8px;
-    background: var(--cover-art) center / 100% 100% no-repeat var(--cover-sky);
     box-shadow: 0 4px 18px #1b252c0d;
-    font: 900 clamp(1.5em, var(--cover-size), 4.4em) / 1.18 var(--cover-font);
+    font: 900 clamp(1.5em, min(var(--cover-size), 4cqi + 4px), 2.55em) / 1.18 var(--cover-font);
     letter-spacing: 0.04em;
     text-wrap: balance;
     overflow-wrap: anywhere;
@@ -127,7 +128,7 @@
   }
   @container (width < 500px) {
     :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
-      font-size: clamp(1.55em, 7cqi, 2em);
+      font-size: clamp(1.35em, 5cqi, 1.6em);
     }
     :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
       font-size: 1.34em;
@@ -140,7 +141,6 @@
   }
   @container (width < 340px) {
     :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
-      background-image: linear-gradient(var(--cover-veil), var(--cover-veil)), var(--cover-art);
       padding-inline: 6%;
     }
     :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {

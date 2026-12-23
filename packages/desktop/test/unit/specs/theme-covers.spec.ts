@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest'
+import { featuredThemes } from 'common/theme'
+import { coverImages, coverRules, hasCovers, headingsIn, movedPins, planKey, readPlan, slots } from '@/themeCovers/library'
+
+describe('illustrated heading covers', () => {
+  it('keeps an original plus four distinct alternatives in each of the eight galleries', async() => {
+    const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
+    expect(sets).toHaveLength(8)
+    const artwork = new Set<string>()
+    for (const id of sets) {
+      const images = await coverImages(id)
+      const urls = images.match(/url\("[^"]+"\)/g) ?? []
+      expect(urls).toHaveLength(4)
+      for (const value of urls) artwork.add(value)
+    }
+    expect(artwork.size).toBe(32)
+  })
+
+  it('isolates saved files, drafts, and themes', () => {
+    expect(planKey('a', '1', 'file')).toBe(planKey('a', '2', 'file'))
+    expect(planKey('a', '1', 'file')).not.toBe(planKey('a', '1', 'other'))
+    expect(planKey('a', '1', 'file')).not.toBe(planKey('b', '1', 'file'))
+    expect(planKey('a', '1', '')).not.toBe(planKey('a', '2', ''))
+  })
+
+  it('ignores invalid saved choices and never interpolates heading text into CSS', () => {
+    expect(readPlan('invalid').order).toEqual(slots)
+    expect(readPlan('{"order":[]}').order).toEqual(slots)
+    expect(readPlan('{"order":[10]}').order).toEqual(slots)
+    const key = JSON.stringify(['</style>', 0])
+    const plan = readPlan(JSON.stringify({ order: [4, 3, 4], pins: { [key]: 1, invalid: 'url(untrusted)' } }))
+    expect(plan).toEqual({ order: [4, 3], pins: { [key]: 1 } })
+    const css = coverRules(plan, [{ key }])
+    expect(css).not.toContain('</style>')
+    expect(css).toContain('--am-slot:1')
+  })
+
+  it('ignores nested and media headings and follows a renamed duplicate', () => {
+    const host = document.createElement('div')
+    host.innerHTML = `<div class="mu-container">
+      <h1 class="mu-atx-heading"><span class="mu-content">Same</span></h1>
+      <h1 class="mu-atx-heading"><span class="mu-inline-image"></span></h1>
+      <blockquote><h1 class="mu-atx-heading">Nested</h1></blockquote>
+      <h1 class="mu-setext-heading">Same</h1>
+    </div>`
+    const before = headingsIn(host)
+    expect(before.map(item => item.title)).toEqual(['Same', 'Same'])
+    const pins = { [before[0].key]: 1, [before[1].key]: 4 }
+    before[0].element.textContent = 'New'
+    const after = headingsIn(host)
+    expect(movedPins(before, after, pins)).toEqual({ [after[0].key]: 1, [after[1].key]: 4 })
+  })
+})

@@ -224,7 +224,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     active.delete(canvas)
     canvas.remove()
   }
-  function draw(point: Point, kind: 'click' | 'hover' | 'reward' | 'save' | 'scene', rect?: DOMRect, step = 0, side = 1) {
+  function draw(point: Point, kind: 'click' | 'hover' | 'reward' | 'save' | 'scene', rect?: DOMRect, step = 0, side = 1, artwork = scene) {
     const oldest = active.keys().next().value
     if (active.size >= 6 && oldest) clear(oldest)
     const canvas = document.createElement('canvas')
@@ -261,7 +261,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       c.clearRect(0, 0, width, height)
       c.save()
       c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (kind === 'hover' ? 0.48 : full ? 1 : 0.81)
-      if (kind === 'scene') cover(c, scene, t, width, height, step, side, origin)
+      if (kind === 'scene') cover(c, artwork, t, width, height, step, side, origin)
       else if (kind === 'save') {
         c.translate(width * t, height / 2)
         glow(c, scene.secondary, height / 2)

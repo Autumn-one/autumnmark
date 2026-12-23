@@ -5,7 +5,7 @@ import {
   oneDarkThemes,
   railscastsThemes
 } from '../config'
-import { builtinThemeCss } from './builtinTheme'
+import { setThemeSheet } from './builtinTheme'
 import { isLinux } from './index'
 
 import { themeBaseId } from 'common/theme'
@@ -30,7 +30,7 @@ export const addThemeStyle = (id: string, library?: LocalTheme[]): LocalTheme | 
   const isCmRailscasts = railscastsThemes.includes(theme)
   const isCmOneDark = oneDarkThemes.includes(theme)
   const isDarkTheme = isCmOneDark || isCmRailscasts
-  let themeStyleEle = document.querySelector(`#${THEME_STYLE_ID}`) as HTMLStyleElement | null
+  let themeStyleEle = document.querySelector<HTMLStyleElement>(`#${THEME_STYLE_ID}`)
   if (!themeStyleEle) {
     themeStyleEle = document.createElement('style')
     themeStyleEle.id = THEME_STYLE_ID
@@ -38,7 +38,7 @@ export const addThemeStyle = (id: string, library?: LocalTheme[]): LocalTheme | 
   }
 
   themeStyleEle.media = 'not print'
-  themeStyleEle.textContent = builtinThemeCss(theme) + '\n' + localThemeCss(custom)
+  setThemeSheet(themeStyleEle, theme, localThemeCss(custom))
 
   // workaround: use dark icons
   document.body.classList.remove('dark')

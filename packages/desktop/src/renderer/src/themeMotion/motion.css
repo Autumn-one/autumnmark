@@ -517,7 +517,7 @@
   }
   .am-title-fx {
     z-index: 2;
-    position-anchor: --am-title;
+    position-anchor: var(--am-scene-anchor, --am-title);
     position-visibility: anchors-visible;
     left: anchor(left, 0);
     top: anchor(top, 0);

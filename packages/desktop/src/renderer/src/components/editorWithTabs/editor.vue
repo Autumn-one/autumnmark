@@ -230,6 +230,7 @@ const props = defineProps<{
   paneId?: string
   file?: IFileState | null
   bodyTeleportTarget?: string | HTMLElement
+  coverCss?: string
   mediaMenuItems: ContextMenuItem[]
   sourceSearch?: SourceSearch
   markdown?: string
@@ -2392,6 +2393,7 @@ const handleExport = async (options: unknown) => {
     : undefined
   editorStore.flushActiveEditor()
   const file = currentFile.value
+  if (editorTheme && props.coverCss) editorTheme.css += '\n' + props.coverCss
   const draft = file?.largeFileEdits
   if (type === 'pdf' && file && draft !== undefined) {
     const { pageSize, pageSizeWidth, pageSizeHeight, isLandscape } = opts
