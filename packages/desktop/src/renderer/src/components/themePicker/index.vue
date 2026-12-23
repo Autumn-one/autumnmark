@@ -119,11 +119,11 @@
               <span class="name">{{ item.name }}</span>
               <span
                 v-if="item.interactive"
-                v-tooltip="t('experience.capabilities')"
+                v-tooltip="item.capabilities"
                 class="experience-icons"
-                :aria-label="t('experience.capabilities')"
+                :aria-label="item.capabilities"
               >
-                <Pointer /><Headset /><Microphone />
+                <Pointer /><Headset /><Microphone v-if="item.hasVoice" />
               </span>
             </span>
             <ginkgo-leaf v-if="group.featured" />
@@ -277,10 +277,17 @@ const displayName = computed(() => preview.value && preview.value !== preference
 const modeLabel = computed(() => preferences.followSystemTheme
   ? t('preferences.theme.followSystemTheme') + ' · ' + t('themePicker.current.' + tone(preferences.theme))
   : t('preferences.theme.fixed') + ' · ' + name(preferences.theme))
-const options = computed(() => choices.value.map(({ id, name, base, local }) => ({
-  interactive: isFeaturedTheme(local?.experience ?? base),
-  id, name, base, colors: thumbnailColors(base, local)
-})))
+const recordedThemes = computed(() => new Set(preferences.themeExperiences
+  .filter(item => item?.tracks?.voice?.key).map(item => item.id)))
+const options = computed(() => choices.value.map(({ id, name, base, local }) => {
+  const hasVoice = recordedThemes.value.has(id)
+  return {
+    interactive: isFeaturedTheme(local?.experience ?? base),
+    hasVoice,
+    capabilities: hasVoice ? t('experience.capabilities') + ' · ' + t('experience.voice') : t('experience.capabilities'),
+    id, name, base, colors: thumbnailColors(base, local)
+  }
+}))
 const groups = computed(() => {
   const items = options.value.filter(item => filter.value === 'all' || tone(item.base) === filter.value)
   return [true, false].map(featured => ({

@@ -1,6 +1,10 @@
 import { channels, type Channel, type TrackSelection } from '@shared/themeExperience'
 
-const sounds = import.meta.glob<string>('./sounds/*.ogg', { query: '?url', import: 'default', eager: true })
+const sounds = import.meta.glob<string>([
+  './sounds/{pines,spring,orbit,flight,midnight,theatre,rift,reunion}.ogg',
+  './sounds/{brook,leaves,rain,waves,space,falls}.ogg',
+  './sounds/{drop,chime,paper,bell,spark,wing,leaf,skip,rustle}.ogg'
+], { query: '?url', import: 'default', eager: true })
 
 export function builtin(name: string): string {
   return sounds['./sounds/' + name + '.ogg']

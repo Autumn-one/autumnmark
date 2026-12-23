@@ -9,13 +9,14 @@ import { isLocalTheme } from '@shared/localTheme'
 import { ThemeCatalogDownload } from '../../../src/main/ipc/themeCatalogDownload'
 
 describe('theme experience', () => {
-  it('provides usable tracks and translated lines for every featured scene', () => {
+  it('bundles only non-vocal tracks for every featured scene', () => {
     expect(Object.keys(scenes)).toHaveLength(featuredThemes.length)
     for (const { id } of featuredThemes) {
       const scene = scenes[id]
-      for (const track of [scene.music, scene.ambient, scene.effects, id, 'goal']) expect(builtin(track)).toBeTruthy()
-      for (const line of Object.values(scene.lines)) expect(line.length).toBeGreaterThan(5)
+      for (const track of [scene.music, scene.ambient, scene.effects]) expect(builtin(track)).toBeTruthy()
+      expect(builtin(id)).toBeUndefined()
     }
+    expect(builtin('goal')).toBeUndefined()
     expect(sceneFor('toString')).toBeUndefined()
     expect(sceneFor('nord')).toBeUndefined()
   })
@@ -25,6 +26,15 @@ describe('theme experience', () => {
     expect(optionsFor(settings, 'pine-ink')).toMatchObject({ sound: true, ambient: 100, level: 'off' })
     expect(optionsFor(settings, 'local:pine-ink:copy')).toMatchObject({ sound: false, hover: false, writing: false })
     expect(optionsFor([{ ...defaults('test'), sound: 'true' } as never], 'test').sound).toBe(false)
+  })
+
+  it('ignores legacy speech preferences and keeps only a configured recording', () => {
+    const saved = { ...defaults('pine-ink'), language: 'ja', sound: true, trigger: 'all' as const }
+    const empty = optionsFor([saved], saved.id)
+    expect(empty).not.toHaveProperty('language')
+    expect(empty.tracks.voice).toBeUndefined()
+    const voice = { key: 'pine-ink/voice', name: 'dialogue.ogg' }
+    expect(optionsFor([{ ...saved, tracks: { voice } }], saved.id).tracks.voice).toEqual(voice)
   })
 
   it('requires three throws or two opposite banks before playing the story', () => {

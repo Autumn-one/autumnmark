@@ -8,7 +8,7 @@ test('theme interactions respect editing, reduced motion and independent audio c
   test.setTimeout(90000)
   const { app, page } = await launchWithMarkdown('# River\n\nKeep writing.', {
     preferences: { language: 'zh-CN', theme: 'valley-rift', followSystemTheme: false,
-      themeExperiences: [{ ...defaults('valley-rift'), trigger: 'story', language: 'zh' }] }
+      themeExperiences: [{ ...defaults('valley-rift'), trigger: 'story' }] }
   })
   try {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -59,7 +59,8 @@ test('theme interactions respect editing, reduced motion and independent audio c
     await page.locator('.mix-toggle').click()
     const popup = page.locator('.mix-popover')
     await expect(popup).toBeVisible()
-    await expect(popup.locator('input[type=range]')).toHaveCount(4)
+    await expect(popup.locator('input[type=range]')).toHaveCount(3)
+    await expect(popup.getByText('试听原声')).toHaveCount(0)
     await page.keyboard.press('Escape')
     const title = page.locator('.editor-wrapper .mu-container h1').first()
     const box = await title.boundingBox()
@@ -67,8 +68,9 @@ test('theme interactions respect editing, reduced motion and independent audio c
     for (let i = 0; i < 3; i++) {
       await title.click({ position: { x: box.width * 0.75, y: box.height * 0.7 }, delay: 190 })
     }
-    await expect(page.locator('.theme-caption')).toContainText('石子')
-    await expect.poll(playing).toBeGreaterThanOrEqual(3)
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('autumnmark.valley.crossing'))).toBe('landed')
+    await expect(page.locator('.theme-caption')).toHaveCount(0)
+    await expect.poll(playing).toBe(2)
     await mute.click()
     await expect.poll(playing).toBe(0)
     await expect(page.locator('.theme-caption')).toHaveCount(0)
@@ -104,15 +106,19 @@ test('local voice imports, studio audition and theme-specific settings stay sepa
     const panel = settings.locator('#setting-themeExperiences')
     await panel.locator('.levels button').last().click()
     await expect(panel.locator('.levels button').last()).toHaveAttribute('aria-pressed', 'true')
+    await expect(panel.getByText('试听原声')).toHaveCount(0)
     const choose = settings.waitForEvent('filechooser')
-    await panel.locator('.channel button').last().click()
-    await (await choose).setFiles(path.resolve(__dirname, '../../src/renderer/src/themeAudio/sounds/airmail.ogg'))
-    await expect(panel.locator('.file')).toContainText('airmail.ogg')
-    await panel.getByText('听一句').click()
-    await expect(settings.locator('.theme-caption')).toHaveText('airmail.ogg')
+    await panel.getByRole('button', { name: '导入录音 原声录音' }).click()
+    await (await choose).setFiles(path.resolve(__dirname, '../../src/renderer/src/themeAudio/sounds/chime.ogg'))
+    await expect(panel.locator('.file')).toContainText('chime.ogg')
+    await expect(panel.locator('input[type=range]')).toHaveCount(4)
+    await panel.getByText('试听原声').click()
+    await expect(settings.locator('.theme-caption')).toHaveText('chime.ogg')
     await expect(panel.locator('[role=alert]')).toHaveCount(0)
     await panel.locator('.file').click()
     await expect(panel.locator('.file')).toHaveCount(0)
+    await expect(panel.getByText('试听原声')).toHaveCount(0)
+    await expect(settings.locator('.theme-caption')).toHaveCount(0)
     await settings.close()
     await page.bringToFront()
     const prefs = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
@@ -122,7 +128,8 @@ test('local voice imports, studio audition and theme-specific settings stay sepa
     const studio = await created
     await studio.locator('.experience-select select').selectOption('valley-reunion')
     await studio.locator('.audition').click()
-    await expect(studio.locator('.theme-caption')).toContainText('对岸')
+    await expect(studio.locator('.audition')).toHaveAttribute('aria-pressed', 'true')
+    await expect(studio.locator('.theme-caption')).toHaveCount(0)
     await studio.locator('.audition').click()
     await expect(studio.locator('.theme-caption')).toHaveCount(0)
     await studio.locator('.save-theme').click()

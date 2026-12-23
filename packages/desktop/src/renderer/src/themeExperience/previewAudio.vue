@@ -20,10 +20,10 @@ import { experienceId } from '@shared/themeExperience'
 import type { LocalTheme } from '@shared/localTheme'
 import { useExperience } from './controller'
 import { sceneFor } from './registry'
-import { audioError, mix, narrate, playing, silence } from '../themeAudio/mixer'
+import { audioError, mix, playVoiceRecording, playing, silence } from '../themeAudio/mixer'
 
 const props = defineProps<{ theme: string | LocalTheme }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const settings = useExperience(() => props.theme)
 const scene = computed(() => experienceId(props.theme))
 const listening = ref(false)
@@ -44,8 +44,8 @@ async function toggle() {
   timer = window.setTimeout(stop, 20000)
   try {
     await mix({ scene: scene.value, options: { ...settings.value, sound: true }, focus: false,
-      preview: true, locale: locale.value })
-    if (listening.value && playing.value === settings.value.id) narrate()
+      preview: true })
+    if (listening.value && playing.value === settings.value.id) playVoiceRecording()
   } catch {
     stop()
     audioError.value = true

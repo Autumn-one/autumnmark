@@ -1,8 +1,7 @@
 import { computed, inject, onBeforeUnmount, onMounted, provide, ref, watch, type ComputedRef, type InjectionKey } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { experienceId, optionsFor, type ExperienceOptions, type InteractionOptions } from '@shared/themeExperience'
 import type { LocalTheme } from '@shared/localTheme'
-import { audioError, listenForAudioFocus, mix, narrate, playing, silence } from '../themeAudio/mixer'
+import { audioError, listenForAudioFocus, mix, playVoiceRecording, playing, silence } from '../themeAudio/mixer'
 import { usePreferencesStore } from '@/store/preferences'
 import { sceneFor } from './registry'
 
@@ -30,7 +29,6 @@ export function interactionSettings(options: ExperienceOptions): InteractionOpti
 export const displayedExperience: InjectionKey<ComputedRef<Theme>> = Symbol('displayedExperience')
 
 export function useAudioSession(theme: () => Theme, editor?: { active: () => boolean; focus: () => boolean; ready: () => boolean }) {
-  const { locale } = useI18n()
   const store = usePreferencesStore()
   const options = computed(() => {
     const value = theme()
@@ -64,7 +62,7 @@ export function useAudioSession(theme: () => Theme, editor?: { active: () => boo
     try {
       const mutedLoops = preview.value && voiceOnly ? { music: 0, ambient: 0 } : {}
       await mix({ scene: scene.value, options: { ...prefs, ...mutedLoops, sound: true }, focus: !!editor?.focus(),
-        locale: locale.value, preview: preview.value }, enter)
+        preview: preview.value }, enter)
       if (playing.value === prefs.id && !preview.value) entered = prefs.id
     } catch {
       audioError.value = true
@@ -75,6 +73,7 @@ export function useAudioSession(theme: () => Theme, editor?: { active: () => boo
     preview.value = false
   }
   async function audition(voice = false) {
+    if (voice && (!options.value.tracks.voice || !options.value.voice)) return
     if (preview.value && !voice) {
       endPreview()
       return
@@ -86,13 +85,13 @@ export function useAudioSession(theme: () => Theme, editor?: { active: () => boo
       timer = window.setTimeout(endPreview, voice ? 61000 : 20000)
     }
     await update()
-    if (voice && playing.value === options.value.id) narrate(false, voiceOnly && preview.value ? endPreview : undefined)
+    if (voice && playing.value === options.value.id) playVoiceRecording(voiceOnly && preview.value ? endPreview : undefined)
   }
   watch(() => options.value.id, () => {
     entered = ''
     endPreview()
   })
-  watch([options, scene, focused, locale, () => editor?.focus(), () => editor?.ready()], update)
+  watch([options, scene, focused, () => editor?.focus(), () => editor?.ready()], update)
   watch(preview, value => { if (!value) void update() })
   onMounted(() => {
     dispose = listenForAudioFocus()

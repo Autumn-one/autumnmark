@@ -7,7 +7,7 @@ export const caption = ref('')
 export const audioError = ref(false)
 export const playing = ref('')
 type Clip = { key: string; audio: HTMLAudioElement; url?: string; source?: MediaElementAudioSourceNode }
-type Session = { scene: string; options: ExperienceOptions; focus: boolean; locale: string; preview: boolean }
+type Session = { scene: string; options: ExperienceOptions; focus: boolean; preview: boolean }
 
 const clips = new Map<Channel, Clip>()
 const buses = new Map<Channel, GainNode>()
@@ -15,7 +15,6 @@ let context: AudioContext | undefined
 let current: Session | undefined
 let request = 0
 let talking = false
-let speech: SpeechSynthesisUtterance | undefined
 let voiceTimer = 0
 let afterVoice: (() => void) | undefined
 let cooldown = 0
@@ -54,11 +53,6 @@ function stopVoice() {
   afterVoice = undefined
   window.clearTimeout(voiceTimer)
   caption.value = ''
-  if (speech) {
-    speech.onend = speech.onerror = null
-    window.speechSynthesis.cancel()
-    speech = undefined
-  }
   stopClip('voice')
   talking = false
   volume()
@@ -93,10 +87,11 @@ export function silence() {
   if (context) void context.suspend()
 }
 
-function play(channel: Channel, sound: string, loop = false) {
+function play(channel: Channel, sound?: string, loop = false) {
   if (!current || !context) return
   const selected = current.options.tracks[channel]
   const key = selected?.key ?? sound
+  if (!key) return
   const previous = clips.get(channel)
   if (loop && previous?.key === key) return
   stopClip(channel)
@@ -113,16 +108,18 @@ function play(channel: Channel, sound: string, loop = false) {
     else stopClip(channel)
   }
   async function start() {
-    const bytes = selected ? await readTrack(selected.key) : undefined
-    if (clips.get(channel) !== clip) return
-    if (bytes) clip.url = URL.createObjectURL(bytes)
+    if (selected) {
+      const bytes = await readTrack(selected.key)
+      if (clips.get(channel) !== clip) return
+      clip.url = URL.createObjectURL(bytes)
+    }
     audio.loop = loop
     audio.onerror = fail
     audio.onended = () => {
       if (channel === 'voice') finishVoice()
       else stopClip(channel)
     }
-    audio.src = clip.url ?? builtin(sound)
+    audio.src = clip.url ?? builtin(clip.key)
     if (offset) audio.currentTime = offset
     clip.source = mixer.createMediaElementSource(audio)
     const bus = buses.get(channel)
@@ -133,56 +130,18 @@ function play(channel: Channel, sound: string, loop = false) {
   void start().catch(fail)
 }
 
-export function narrate(goal = false, done?: () => void) {
-  if (!current || !current.options.voice) return
-  const { options, locale } = current
-  const scene = sceneFor(current.scene)
-  if (!scene) return
+export function playVoiceRecording(done?: () => void) {
+  const recording = current?.options.tracks.voice
+  if (!current?.options.voice || !recording) return
   stopVoice()
   afterVoice = done
   audioError.value = false
-  const lang = options.language !== 'auto' ? options.language : locale.startsWith('zh') ? 'zh' : locale.startsWith('ja') ? 'ja' : 'en'
-  const line = goal ? {
-    zh: '又写了一千字。歇一歇，看看你走过的路吧。',
-    en: 'Another thousand characters. Take a breath and see how far you have come.',
-    ja: 'また千文字。少し休んで、歩いてきた道を振り返ろう。'
-  }[lang] : scene.lines[lang]
   cooldown = Date.now() + 15000
   talking = true
   volume()
   voiceTimer = window.setTimeout(finishVoice, 61000)
-  if (options.tracks.voice) {
-    if (options.captions) caption.value = options.tracks.voice.name
-    play('voice', '')
-    return
-  }
-  if (options.captions) caption.value = line
-  function unavailable() {
-    audioError.value = true
-    window.clearTimeout(voiceTimer)
-    voiceTimer = window.setTimeout(finishVoice, 4500)
-  }
-  if (lang === 'zh') {
-    play('voice', goal ? 'goal' : current.scene)
-    return
-  }
-  if (!window.speechSynthesis) {
-    unavailable()
-    return
-  }
-  const voice = window.speechSynthesis.getVoices().find(v => v.localService && v.lang.toLowerCase().startsWith(lang))
-  if (!voice) {
-    unavailable()
-    return
-  }
-  speech = new SpeechSynthesisUtterance(line)
-  speech.voice = voice
-  speech.lang = voice.lang
-  speech.volume = options.voice / 100
-  speech.rate = 0.94
-  speech.onend = finishVoice
-  speech.onerror = unavailable
-  window.speechSynthesis.speak(speech)
+  if (current.options.captions) caption.value = recording.name
+  play('voice')
 }
 
 export function soundCue(id: string, cue: Cue) {
@@ -193,7 +152,7 @@ export function soundCue(id: string, cue: Cue) {
   if (cue === 'story' || cue === 'milestone') {
     if (options.effects && (id.startsWith('valley-') || cue === 'milestone')) play('effects', 'chime')
     if (Date.now() >= cooldown && (options.trigger === 'all' || (cue === 'story' && options.trigger === 'story'))) {
-      narrate(cue === 'milestone')
+      playVoiceRecording()
     }
     return
   }
@@ -234,10 +193,9 @@ export async function mix(session: Session, enter = false): Promise<void> {
     }
     await context.resume()
     if (token !== request) return
-    window.speechSynthesis?.getVoices()
     playing.value = options.id
   }
-  if (current && (current.options.language !== options.language || current.options.voice !== options.voice ||
+  if (current && (current.options.voice !== options.voice ||
     current.options.tracks.voice?.key !== options.tracks.voice?.key)) stopVoice()
   if (!options.effects) stopClip('effects')
   if (!options.captions) caption.value = ''
@@ -253,7 +211,7 @@ export async function mix(session: Session, enter = false): Promise<void> {
     if (options[channel]) play(channel, channel === 'music' && options.score !== 'auto' ? options.score : scene[channel], true)
     else stopClip(channel)
   }
-  if (enter && ['enter', 'all'].includes(options.trigger)) narrate()
+  if (enter && ['enter', 'all'].includes(options.trigger)) playVoiceRecording()
 }
 
 export function listenForAudioFocus() {

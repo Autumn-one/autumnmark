@@ -64,7 +64,8 @@
         :key="key"
         class="channel"
       >
-        <label>
+        <span v-if="key === 'voice' && !options.tracks.voice">{{ t('experience.voice') }}</span>
+        <label v-else>
           <span>{{ t('experience.' + key) }}</span>
           <input
             type="range"
@@ -83,6 +84,7 @@
           @click="browse(key)"
         >
           <FolderOpened />
+          <span v-if="key === 'voice' && !options.tracks.voice">{{ t('experience.import') }}</span>
         </button>
         <button
           v-if="options.tracks[key]"
@@ -112,19 +114,10 @@
     </label>
     <details v-if="!compact">
       <summary>{{ t('experience.advanced') }}</summary>
-      <label class="choice">
-        {{ t('experience.language') }}
-        <select
-          :value="options.language"
-          @change="setChoice('language', $event)"
-        >
-          <option value="auto">{{ t('experience.auto') }}</option>
-          <option value="zh">中文</option>
-          <option value="ja">日本語</option>
-          <option value="en">English</option>
-        </select>
-      </label>
-      <label class="choice">
+      <label
+        v-if="options.tracks.voice"
+        class="choice"
+      >
         {{ t('experience.trigger') }}
         <select
           :value="options.trigger"
@@ -165,6 +158,7 @@
         {{ t(preview ? 'experience.stop' : 'experience.listen') }}
       </button>
       <button
+        v-if="options.tracks.voice"
         type="button"
         :disabled="!options.voice || busy"
         @click="audition(true)"
@@ -224,7 +218,7 @@ const levels = ['off', 'gentle', 'full'] as const
 const levelLabels = { off: 'motionOff', gentle: 'motionGentle', full: 'motionFull' }
 const interactions = ['click', 'scene', 'hover', 'writing'] as const
 const triggers = ['manual', 'story', 'enter', 'all']
-const toggles = ['captions', 'duck', 'pause'] as const
+const toggles = computed(() => options.value.tracks.voice ? ['captions', 'duck', 'pause'] as const : ['pause'] as const)
 const fileInput = ref<HTMLInputElement>()
 const gains = reactive<Partial<Record<Channel, number>>>({})
 const busy = ref(false)
@@ -240,7 +234,7 @@ async function change(value: Partial<ExperienceOptions>) {
     await patch(value)
   } catch { failed.value = true }
 }
-function setChoice(key: 'score' | 'language' | 'trigger', event: Event) {
+function setChoice(key: 'score' | 'trigger', event: Event) {
   void change({ [key]: (event.target as HTMLSelectElement).value })
 }
 function slider(key: Channel, event: Event) {

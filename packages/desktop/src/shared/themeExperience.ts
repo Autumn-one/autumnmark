@@ -22,7 +22,6 @@ export interface ExperienceOptions extends InteractionOptions, Record<Channel, n
   duck: boolean
   captions: boolean
   pause: boolean
-  language: 'auto' | 'zh' | 'ja' | 'en'
   trigger: 'manual' | 'story' | 'enter' | 'all'
   score: Score | 'auto'
   tracks: Partial<Record<Channel, TrackSelection>>
@@ -32,7 +31,7 @@ export function defaults(id: string): ExperienceOptions {
   return {
     id, level: 'gentle', click: true, scene: true, hover: false, writing: false,
     sound: false, music: 30, ambient: 50, effects: 20, voice: 70, duck: true, captions: true,
-    pause: true, language: 'auto', trigger: 'manual', score: 'auto', tracks: {}
+    pause: true, trigger: 'manual', score: 'auto', tracks: {}
   }
 }
 
@@ -61,13 +60,12 @@ export function optionsFor(items: ExperienceOptions[] | undefined, id: string): 
     if (typeof item[key] === 'boolean') result[key] = item[key]
   }
   if (['gentle', 'off', 'full'].includes(item.level)) result.level = item.level
-  if (['auto', 'zh', 'ja', 'en'].includes(item.language)) result.language = item.language
   if (['manual', 'story', 'enter', 'all'].includes(item.trigger)) result.trigger = item.trigger
   if (scores.includes(item.score as Score)) result.score = item.score
   for (const key of channels) {
     if (Number.isFinite(item[key])) result[key] = Math.min(100, Math.max(0, item[key]))
     const track = item.tracks?.[key]
-    if (typeof track?.key === 'string' && typeof track.name === 'string') {
+    if (typeof track?.key === 'string' && track.key && typeof track.name === 'string') {
       result.tracks[key] = { key: track.key, name: track.name }
     }
   }
