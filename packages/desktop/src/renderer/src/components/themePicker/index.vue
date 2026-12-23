@@ -86,7 +86,6 @@
       <div
         ref="list"
         class="themes"
-        @scroll="cancelHover"
       >
         <section
           v-for="group in groups"
@@ -109,8 +108,6 @@
             :data-theme-id="item.id"
             :aria-pressed="shown === item.id"
             :disabled="saving"
-            @pointerenter="schedule($event, item.id)"
-            @pointerleave="cancelHover"
             @click="choose(item.id)"
           >
             <span
@@ -136,11 +133,12 @@
         </section>
       </div>
       <footer>
-        <span>{{ t(deferred ? 'themePicker.choose' : 'themePicker.hover') }}</span>
+        <span>{{ t(deferred ? 'themePicker.choose' : 'themePicker.controls') }}</span>
         <button
           type="button"
           class="compare"
           :aria-pressed="comparing"
+          :disabled="!canCompare"
           @pointerdown="holdOriginal"
           @lostpointercapture="releaseOriginal"
           @pointercancel="releaseOriginal"
@@ -252,11 +250,15 @@ const undo = shallowRef<UserPreferencesPatch>()
 const filter = ref<ThemeFilter>('all')
 const filters = [{ id: 'all', icon: Grid }, { id: 'light', icon: Sunny }, { id: 'dark', icon: Moon }] as const
 const candidate = ref<string>()
+const initialTheme = ref(preferences.theme)
 const tone = (id: string) => isDarkThemeId(id) ? 'dark' : 'light'
 const assigned = (id: string) => id === (isDarkThemeId(id) ? preferences.darkModeTheme : preferences.lightModeTheme)
 const deferred = computed(() => preferences.followSystemTheme && !!candidate.value && tone(candidate.value) !== tone(preferences.theme))
-const shown = computed(() => comparing.value ? preferences.theme : candidate.value ?? preferences.theme)
 const choices = computed(() => localThemeChoices(localThemeList(preferences.localThemes), t))
+const original = computed(() => candidate.value ? preferences.theme : initialTheme.value)
+const selected = computed(() => candidate.value ?? preferences.theme)
+const canCompare = computed(() => selected.value !== original.value && choices.value.some(item => item.id === original.value))
+const shown = computed(() => comparing.value ? original.value : selected.value)
 const name = (id: string) => choices.value.find(item => item.id === id)?.name ?? themeLabel(id)
 const selectedName = computed(() => name(candidate.value ?? preferences.theme))
 const displayName = computed(() => preview.value && preview.value !== preferences.theme
@@ -276,27 +278,22 @@ const groups = computed(() => {
     items: items.filter(item => isFeaturedTheme(item.id) === featured)
   })).filter(group => group.items.length)
 })
-let hover: ReturnType<typeof setTimeout> | undefined
 let timeout: ReturnType<typeof setTimeout> | undefined
 let stopMenu: (() => void) | undefined
 
 let restorePosition: (() => void) | undefined
-watch([visible, candidate, comparing], () => {
+const previewChanges = [visible, candidate, comparing, () => visible.value ? preferences.theme : undefined] as const
+watch(previewChanges, () => {
   restorePosition ??= rememberReadingPosition()
-  preview.value = visible.value && candidate.value ? shown.value : undefined
+  preview.value = visible.value && (candidate.value || comparing.value) ? shown.value : undefined
 }, { flush: 'sync' })
 
-watch([visible, candidate, comparing], () => {
+watch(previewChanges, () => {
   restorePosition?.()
   restorePosition = undefined
 }, { flush: 'post' })
 
-function cancelHover(): void {
-  clearTimeout(hover)
-}
-
 function reset(): void {
-  cancelHover()
   candidate.value = undefined
   comparing.value = false
   modes.value = false
@@ -315,13 +312,17 @@ function close(): void {
 }
 
 function toggleSample(): void {
-  cancelHover()
   modes.value = false
   decision.value = false
   editor.themeSampleOpen = !editor.themeSampleOpen
 }
 
-watch([visible, () => editor.currentFile?.id], () => {
+watch(visible, open => {
+  if (open) initialTheme.value = preferences.theme
+  editor.themeSampleOpen = open
+})
+
+watch(() => editor.currentFile?.id, () => {
   editor.themeSampleOpen = false
 })
 
@@ -357,15 +358,8 @@ function toggleModes(): void {
   modes.value = next
 }
 
-function schedule(event: PointerEvent, id: string): void {
-  cancelHover()
-  if (event.pointerType !== 'mouse' || decision.value || modes.value || comparing.value || saving.value) return
-  hover = setTimeout(() => { candidate.value = id }, 140)
-}
-
 function holdOriginal(event: PointerEvent): void {
-  if (event.button !== 0) return
-  cancelHover()
+  if (event.button !== 0 || !canCompare.value) return
   const button = event.currentTarget as HTMLElement
   button.setPointerCapture(event.pointerId)
   comparing.value = true
@@ -377,7 +371,6 @@ function releaseOriginal(): void {
 
 function choose(id: string): void {
   if (saving.value) return
-  cancelHover()
   modes.value = false
   candidate.value = id
   if (id === preferences.theme) {
@@ -453,11 +446,10 @@ function keydown(event: KeyboardEvent): void {
   if (!['ArrowUp', 'ArrowDown', 'Escape', 'Enter', ' '].includes(key)) return
   event.preventDefault()
   event.stopPropagation()
-  cancelHover()
   if (key === 'Escape') {
     reset()
   } else if (key === ' ') {
-    comparing.value = true
+    comparing.value = canCompare.value
   } else if (decision.value) {
     const actions = root.value?.querySelectorAll<HTMLButtonElement>('.decision > button:enabled')
     if (actions?.length) {
@@ -479,9 +471,9 @@ function keydown(event: KeyboardEvent): void {
     const next = index < 0 ? (delta > 0 ? 0 : items.length - 1) : (index + delta + items.length) % items.length
     candidate.value = items[next]?.id
     void nextTick(() => {
-      const selected = list.value?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
-      selected?.scrollIntoView({ block: 'nearest' })
-      selected?.focus({ preventScroll: true })
+      const option = list.value?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+      option?.scrollIntoView({ block: 'nearest' })
+      option?.focus({ preventScroll: true })
     })
   }
 }
@@ -496,7 +488,6 @@ function keyup(event: KeyboardEvent): void {
 
 function outside(event: PointerEvent): void {
   if (!visible.value || !(event.target instanceof Node) || root.value?.contains(event.target)) return
-  cancelHover()
   modes.value = false
   decision.value = false
   releaseOriginal()
@@ -526,7 +517,6 @@ onUnmounted(() => {
   window.removeEventListener('pointerdown', outside, true)
   window.removeEventListener('blur', releaseOriginal)
   visible.value = false
-  cancelHover()
   dismiss()
 })
 </script>

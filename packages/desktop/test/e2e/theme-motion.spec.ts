@@ -137,14 +137,14 @@ test('large documents can opt back in and split mode only decorates the preview'
 
 test('the sample follows motion settings without running the covered editor effects', async() => {
   const { app, page } = await launchWithMarkdown('# Theme preview', {
-    preferences: { theme: 'violet-diary', followSystemTheme: false, themeMotion: 'full', themeMotionReduce: false }
+    preferences: { theme: 'violet-diary', followSystemTheme: false, themeMotion: 'full', themeMotionReduce: false, themeMotionPauseBackground: false }
   })
   try {
     const editor = page.locator('.editor-wrapper')
     await expect(editor.locator('.am-air')).toBeVisible()
     await clickMenuById(app, 'previewThemes')
     const toggle = page.locator('.theme-picker .sample-toggle')
-    await toggle.click()
+    await expect(toggle).toBeChecked()
     const sample = page.frameLocator('.theme-sample iframe')
     await expect(sample.locator('.am-air')).toBeVisible()
     await expect(editor.locator('.theme-motion-scene')).toHaveCount(0)
@@ -154,6 +154,19 @@ test('the sample follows motion settings without running the covered editor effe
     await toggle.click()
     await expect(editor.locator('.am-title-fx')).toBeVisible()
     await expect(editor.locator('.am-air')).toHaveCount(0)
+    const main = sample.locator('main')
+    await expect(main).toHaveAttribute('data-motion-paused', '')
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('blur'))
+      window.dispatchEvent(new Event('focus'))
+    })
+    await page.locator('.theme-picker [data-theme-id="pine-ink"]').click()
+    await expect(editor).toHaveAttribute('data-motion-theme', 'pine-ink')
+    await expect(main).toHaveAttribute('data-motion-paused', '')
+    await expect(main).toHaveAttribute('data-motion-theme', 'violet-diary')
+    await toggle.click()
+    await expect(main).toHaveAttribute('data-motion-theme', 'pine-ink')
+    await expect(main).not.toHaveAttribute('data-motion-paused')
   } finally {
     await app.close()
   }

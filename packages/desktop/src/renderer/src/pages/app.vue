@@ -66,7 +66,8 @@
             </template>
           </editor-workspace>
           <sample-document
-            v-if="editorStore.themeSampleOpen"
+            v-if="layoutStore.themePickerOpen"
+            :active="editorStore.themeSampleOpen"
             :original="filename"
             :theme="sampleTheme"
             :theme-name="themePicker?.displayName"

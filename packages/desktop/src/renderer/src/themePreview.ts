@@ -123,9 +123,11 @@ const muya = new Muya(document.querySelector<HTMLElement>('#editor')!, {
   }
 })
 muya.init({ focus: false })
-const cm = CodeMirror.fromTextArea(document.querySelector('textarea')!, { readOnly: 'nocursor', lineWrapping: true, mode: 'markdown' })
+let cm: ReturnType<typeof CodeMirror.fromTextArea> | undefined
+let lastSourceMarkdown: string | null = null
 let lastMarkdown: string | null = null
 let motion: ReturnType<typeof attachThemeMotion>
+let motionKey = ''
 let demo = false
 let inspectClicks = false
 const post = (data: object): void => parent.postMessage(data, '*')
@@ -167,7 +169,7 @@ window.addEventListener('message', event => {
   const data = event.data
   if (event.source !== parent) return
   if (data?.type === 'theme-preview-active') {
-    motion?.setActive(data.active === true)
+    motion?.setActive(data.hidden === true ? 'hidden' : data.active === true)
     return
   }
   if (data?.type === 'theme-preview-measure') {
@@ -232,29 +234,45 @@ window.addEventListener('message', event => {
   }
   if (contentChanged) {
     muya.setContent(data.markdown)
-    cm.setValue(data.markdown)
     if (picker || filename) window.scrollTo(0, 0)
     lastMarkdown = data.markdown
     demo = nextDemo
   }
   const main = document.querySelector('main')
-  if (!main) return
+  const source = document.querySelector<HTMLElement>('.source-code')
+  if (!main || !source) return
   main.hidden = data.source
-  motion?.dispose()
-  motion = undefined
-  if (data.motion && !data.source && !data.captureTarget) {
-    motion = attachThemeMotion(main, base, data.motion)
-    motion?.setActive(data.active !== false)
+  source.hidden = !data.source
+  const nextMotionKey = data.motion && !data.source && !data.captureTarget ? JSON.stringify([base, data.motion]) : ''
+  if (motionKey !== nextMotionKey) {
+    motion?.dispose()
+    motion = nextMotionKey ? attachThemeMotion(main, base, data.motion) : undefined
+    motionKey = nextMotionKey
   }
-  document.querySelector<HTMLElement>('.source-code')!.hidden = !data.source
-  cm.setOption('theme', base === 'one-dark' ? 'one-dark' : dark ? 'railscasts' : 'default')
-  if (data.source) cm.refresh()
+  motion?.setActive(data.active !== false)
+  if (data.source) {
+    if (!cm) {
+      const textarea = source.querySelector('textarea')
+      if (!textarea) return
+      cm = CodeMirror.fromTextArea(textarea, { readOnly: 'nocursor', lineWrapping: true, mode: 'markdown' })
+    }
+    if (lastSourceMarkdown !== data.markdown) {
+      cm.setValue(data.markdown)
+      lastSourceMarkdown = data.markdown
+    }
+    cm.setOption('theme', base === 'one-dark' ? 'one-dark' : dark ? 'railscasts' : 'default')
+    cm.refresh()
+  }
   const css = local?.css ?? ''
   const changed = css !== draftCss || (inspectedElement && !inspectedElement.isConnected)
   draftCss = css
   if (changed && inspectClicks) reportSelectors()
   const paintPort = event.ports[0]
   if (paintPort && data.captureTarget) void preparePreviewTarget(data.captureTarget, paintPort)
+  const { revision } = data
+  if (typeof revision === 'number') {
+    requestAnimationFrame(() => post({ type: 'theme-preview-rendered', revision }))
+  }
 })
 document.addEventListener('click', event => {
   if (inspectClicks && event.button === 0 && event.detail > 0) {

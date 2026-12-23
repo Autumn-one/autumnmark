@@ -13,12 +13,12 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
   let scene: HTMLElement | undefined
   let idle: number | undefined
   let composing = false
-  let active = true
+  let active: boolean | 'hidden' = true
   let events: AbortController | undefined
 
   function updatePause(): void {
     const background = themeMotionPauseBackground && (document.hidden || !active)
-    host.toggleAttribute('data-motion-paused', background || composing || idle !== undefined)
+    host.toggleAttribute('data-motion-paused', active === 'hidden' || background || composing || idle !== undefined)
   }
 
   function resume(): void {
@@ -81,7 +81,7 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
   if (themeMotionReduce) reduced.addEventListener('change', refresh)
   refresh()
   return {
-    setActive(value: boolean): void {
+    setActive(value: boolean | 'hidden'): void {
       active = value
       if (scene) updatePause()
     },
