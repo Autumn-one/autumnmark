@@ -29,7 +29,11 @@ async function selectWysiwygText(content: Locator, text: string, length = text.l
 }
 
 async function selectSourceText(page: Page, text: string, range = { start: 0, end: text.length }) {
-  await page.locator('.source-code .CodeMirror').evaluate((element, { text, range }) => {
+  const source = page.locator('.source-code .CodeMirror')
+  await expect.poll(() => source.evaluate(element =>
+    (element as Element & { CodeMirror?: CodeMirror.Editor }).CodeMirror?.getValue()
+  )).toContain(text)
+  await source.evaluate((element, { text, range }) => {
     const cm = (element as Element & { CodeMirror?: CodeMirror.Editor }).CodeMirror
     if (!cm) throw new Error('Source editor not initialized')
     const offset = cm.getValue().indexOf(text)

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page } from 'playwright'
-import { launchWithMarkdown, sendIpcToRenderer } from './helpers'
+import { focusEditor, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
 // #4997: icon-only controls must have an accessible name, be reachable and
 // operable from the keyboard, and show their label on hover. These drive the
@@ -189,6 +189,7 @@ test.describe('#4997 icon-only controls in the editor window', () => {
   test('the find bar toggles report their state and the buttons are named', async() => {
     await page.locator('.editor-tabs .tabs-container > li').first().click()
     await expect(page.locator('.editor-component')).toContainText('needle')
+    await focusEditor(page)
     await sendIpcToRenderer(app, 'mt::editor-edit-action', 'replace')
     const bar = page.locator('.search-bar')
     await expect(bar).toBeVisible()
