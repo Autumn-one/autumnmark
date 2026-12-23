@@ -1,8 +1,13 @@
+.theme-picker, .theme-picker-notice {
+  --paper: var(--editorBgColor);
+  --ink: var(--editorColor);
+  --accent: var(--themeColor);
+}
 .theme-picker {
+  --gold: #87541d;
   --line: color-mix(in srgb, var(--ink) 14%, transparent);
   --secondary: color-mix(in srgb, var(--ink) 76%, var(--paper));
   --wash: color-mix(in srgb, var(--accent) 10%, var(--paper));
-  --surface: color-mix(in srgb, var(--panel) 65%, var(--paper));
   flex: none;
   position: relative;
   min-height: 0;
@@ -16,6 +21,7 @@
   user-select: none;
   -webkit-app-region: no-drag;
 }
+body.dark .theme-picker { --gold: #f1cb82; }
 .theme-picker.on-right {
   order: 1;
   box-shadow: -1px 0 var(--line);
@@ -26,7 +32,8 @@ aside {
   flex-direction: column;
   height: 100%;
   padding: 12px 12px 8px;
-  background: var(--surface);
+  background: var(--sideBarBgColor);
+  color: var(--sideBarColor);
 }
 button {
   display: inline-flex;
@@ -226,11 +233,8 @@ footer { border-top: 1px solid var(--line); font-size: 11px; color: var(--second
 .decision .fix { margin-top: 4px; }
 .decision small { display: block; margin-top: 3px; color: var(--secondary); font-size: 12px; }
 .theme-picker-notice {
-  --paper: var(--editorBgColor);
-  --ink: var(--editorColor);
   --line: var(--sideBarBorderColor);
   --wash: var(--themeColor10);
-  --accent: var(--themeColor);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -253,7 +257,7 @@ footer { border-top: 1px solid var(--line); font-size: 11px; color: var(--second
 }
 @container (height < 430px) {
   aside { padding-block: 5px; overflow: hidden auto; }
-  header { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+  header { position: sticky; top: 0; background: var(--sideBarBgColor); z-index: 1; }
   .filters { margin-block: 3px; }
   .themes { flex: 1 0 75px; }
   .theme-option { min-height: 36px; padding-block: 2px; }

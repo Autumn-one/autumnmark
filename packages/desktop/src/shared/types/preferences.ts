@@ -183,6 +183,11 @@ export interface UserPreferences extends RecoveryPreferences {
   themeSystemPrompt: string
   localThemes?: LocalTheme[]
   theme: string
+  themeMotion: 'off' | 'gentle' | 'full'
+  themeMotionReduce: boolean
+  themeMotionPauseTyping: boolean
+  themeMotionPauseBackground: boolean
+  themeMotionDisableLargeFiles: boolean
   followSystemTheme: boolean
   lightModeTheme: string
   darkModeTheme: string

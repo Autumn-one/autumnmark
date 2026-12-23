@@ -1,3 +1,10 @@
+## AutumnMark 0.32.14
+
+- **Motion for all 17 featured themes**. In Preferences → Theme → Theme motion, Gentle animates heading decorations by default. Full adds falling petals, starlight, mountain mist and other effects along the document margins. Choose Off for static artwork. Your choice carries over when you switch themes.
+- **Automatic pauses while writing**. AutumnMark respects the system’s reduced motion setting, pauses animations while you type or use another window, and disables motion for large files. Each option can be changed independently. Split view animates only the preview pane. Printouts and PDF exports stay static.
+- **A richer theme preview**. Click the theme button in the bottom toolbar to open or close the preview sidebar. The sidebar and custom menu bar now reflect the previewed theme. The new read-only Autumn Ridge Almanac sample includes a route map, field notes, equations, code in several languages and diagrams.
+- **Preserve file creation times**. Manual saves and autosaves keep the original creation time of existing documents on supported Windows and macOS file systems.
+
 ## AutumnMark 0.32.13
 
 - **Preview themes with a sample document**. Select Sample in the theme picker to open a read-only copy of *Ridge notes*, even with no document open. Compare all six heading levels together, then scroll through a table, an image, lists, math, code and diagrams. Select Sample again or close the picker to return to your work.

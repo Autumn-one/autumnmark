@@ -1,8 +1,8 @@
 # Themes
 
-AutumnMark includes 35 built-in themes organized into Light and Dark categories. Each theme provides a color scheme for the editor interface.
+AutumnMark groups its built-in themes into Light and Dark categories. Each theme sets the editor’s color scheme. The 17 featured themes also support [optional animations](#theme-motion).
 
-The names below match the labels shown in the **Theme** menu. The default light theme, _松风明月_, uses the id `pine-ink` in `preferences.json`, and the default dark theme, _暮紫日记_, uses `violet-diary`. GitBook Teal uses `light`.
+The examples below use the labels shown in the **Theme** menu. The default light theme, _松风明月_, uses the id `pine-ink` in `preferences.json`, and the default dark theme, _暮紫日记_, uses `violet-diary`. GitBook Teal uses `light`.
 
 On upgrade, the previous system light and dark defaults switch once to 松风明月 and 暮紫日记. You can choose GitBook Teal or Cadmium Dark again in Theme settings.
 
@@ -60,6 +60,19 @@ Choose **Preview** on a theme card to see the example document in the rendered e
 Click outside the preview or press **Space** to close it. The preview and theme editor share a default sample with headings, inline formatting, tables, lists, code, equations, and footnotes.
 
 **Follow system appearance** is enabled on first launch. Use the light and dark slots to choose a theme for each system appearance. Applying a theme of the current appearance takes effect immediately. Selecting a theme of the other appearance sets it for the next system switch. Choose **Fixed theme** to keep using a single theme.
+
+### Theme motion
+
+Open **Preferences → Theme → Theme motion** to choose how the 17 featured themes animate. **Gentle** is the default and animates heading decorations. **Full** adds effects along the edges of the document, such as drifting petals or a changing star field. **Off** restores the static artwork. Your choice applies across themes and windows.
+
+Four options are enabled by default. You can turn them on or off independently.
+
+- **Respect the system’s reduced motion setting** keeps the artwork still when your operating system requests less movement.
+- **Pause while typing** resumes motion 1.5 seconds after you finish typing or composing text.
+- **Pause in background windows** suspends motion when you switch away from the window.
+- **Disable for large files** skips animation for files of at least 64 KiB or documents with at least 30,000 characters of loaded text.
+
+In split view, effects appear only in the rendered preview. The artwork stays static in theme thumbnails, printouts, and PDF exports. Theme motion does not change the Markdown file.
 
 ### Online Themes
 

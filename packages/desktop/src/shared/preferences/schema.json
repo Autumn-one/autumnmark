@@ -612,6 +612,32 @@
     "type": "string",
     "default": "pine-ink"
   },
+  "themeMotion": {
+    "description": "Theme--Animation level for illustrated themes.",
+    "type": "string",
+    "enum": ["off", "gentle", "full"],
+    "default": "gentle"
+  },
+  "themeMotionReduce": {
+    "description": "Theme--Respect the system reduced motion setting.",
+    "type": "boolean",
+    "default": true
+  },
+  "themeMotionPauseTyping": {
+    "description": "Theme--Pause theme animations while typing.",
+    "type": "boolean",
+    "default": true
+  },
+  "themeMotionPauseBackground": {
+    "description": "Theme--Pause theme animations in background windows.",
+    "type": "boolean",
+    "default": true
+  },
+  "themeMotionDisableLargeFiles": {
+    "description": "Theme--Disable theme animations for large documents.",
+    "type": "boolean",
+    "default": true
+  },
   "followSystemTheme": {
     "description": "Theme--Use separate theme in dark mode.",
     "type": "boolean",

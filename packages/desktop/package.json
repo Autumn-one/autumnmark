@@ -1,6 +1,6 @@
 {
   "name": "marktext",
-  "version": "0.32.13",
+  "version": "0.32.14",
   "description": "AutumnMark — a Markdown editor based on MarkText",
   "main": "./out/main/index.js",
   "author": {
@@ -61,7 +61,8 @@
     "electron-log": "^5.4.4",
     "electron-updater": "^6.8.12",
     "font-list": "^2.1.0",
-    "keytar": "^7.9.0"
+    "keytar": "^7.9.0",
+    "koffi": "3.5.1"
   },
   "optionalDependencies": {
     "native-keymap": "^3.3.9"

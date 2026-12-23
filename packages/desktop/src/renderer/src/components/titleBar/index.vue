@@ -3,7 +3,7 @@
     class="title-bar-editor-bg"
     :class="{
       'tabs-visible': showTabBar && !!filename && !isFullScreen,
-      'mica-title-bar': micaTitleBar && showCustomTitleBar && active && !isFullScreen,
+      'mica-title-bar': micaTitleBar && showCustomTitleBar && active && !isFullScreen && !previewingTheme,
       'full-screen': isFullScreen,
       'pointer-revealed': pointerRevealed
     }"
@@ -219,6 +219,7 @@ import { APP_NAME } from '@shared/brand'
 const props = defineProps<{
   filename?: string
   active?: boolean
+  previewingTheme: boolean
   platform?: string
   isSaved?: boolean
 }>()
@@ -452,7 +453,6 @@ onBeforeUnmount(() => {
   color: var(--editorColor50);
   position: relative;
   z-index: 2;
-  transition: color 0.4s ease-in-out;
   cursor: default;
 }
 .active {

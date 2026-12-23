@@ -24,6 +24,7 @@ import { diskVideoReferences, diskVideoThreshold, inlineVideoThreshold } from '@
 import { expandDiskVideos, readVideoMarkdown } from './diskVideo'
 import { guessEncoding } from './encoding'
 import { writePreservingHardlinks } from './hardlinkWrite'
+import { supportsCreationTime } from './creationTime'
 import { getEncodingName, type Encoding } from 'common/encoding'
 import type { LineEnding } from '@shared/types/files'
 import type { DiskBaseline } from '@shared/types/files'
@@ -204,7 +205,8 @@ export const writeMarkdownFile = async(
   await writePreservingHardlinks(pathname, async target => {
     if (!codeFile && diskVideoReferences().test(content)) {
       await writeFileChunks(target, expandDiskVideos(content, encoding, !!isBom), options.verifyTarget)
-    } else if (options.verifyTarget) {
+    } else if (options.verifyTarget || supportsCreationTime) {
+      // The staged writer can set metadata on its open handle without reopening the temporary file over SMB.
       await writeFileChunks(target, (async function* () { yield buffer })(), options.verifyTarget)
     } else {
       await writeFile(target, buffer)

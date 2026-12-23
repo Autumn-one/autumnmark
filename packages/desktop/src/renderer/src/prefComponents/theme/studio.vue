@@ -530,6 +530,7 @@ import { builtinThemeCss } from '@/util/builtinTheme'
 import { listenForSkillRequests, skillRevision } from '@/services/autumnmarkSkill'
 import type { SkillTheme, SkillThemeProbe, SkillThemeSnapshot, SkillWindowResponse } from '@shared/autumnmarkSkill'
 import CssSource from './cssSource.vue'
+import { usePreviewMotion } from '@/themeMotion/preferences'
 import ChatPicker from './chatPicker.vue'
 import { deferThemeDevUpdates } from './devUpdates'
 import ScreenshotViewer from './screenshotViewer.vue'
@@ -673,18 +674,21 @@ let unsubscribeModels: (() => void) | undefined
 let unsubscribeInspector: (() => void) | undefined
 let stopSkillTheme: (() => void) | undefined
 
+const motion = usePreviewMotion(frame)
 function updatePreview(paintPort?: MessagePort, captureTarget?: PreviewTarget): void {
   const snapshot = captureRequest?.snapshot
   if (snapshot && !paintPort) return
   const theme = { ...draft.value, name: draft.value.name.trim() || t('studio.copy'), values: {}, css: snapshot?.css ?? previewCss.value }
   const markdown = snapshot?.sampleMarkdown ?? sampleMarkdown.value
   frame.value?.contentWindow?.postMessage({ type: 'theme-preview', theme, source: snapshot ? false : source.value,
+    motion: snapshot ? undefined : motion?.value, active: document.hasFocus(),
     sidebar: t('studio.sample'), markdown, demo: markdown === themeSample(locale.value).markdown, captureTarget }, '*', paintPort ? [paintPort] : [])
 }
 watch(css, value => {
   if (!issue.value) previewCss.value = value
 }, { flush: 'sync' })
 watch([() => draft.value.base, previewCss, source, sampleMarkdown], () => updatePreview())
+if (motion) watch(motion, () => updatePreview())
 function persistDraft(): void {
   localStorage.setItem(storageKey, JSON.stringify({ ...draft.value, previewCss: previewCss.value }))
 }
@@ -1030,7 +1034,7 @@ function viewScreenshot(src: string, number: number): void {
   else viewing.value = { src, number }
 }
 function captureFinished(): void {
-  const restorePreview = !!captureRequest?.snapshot
+  const restorePreview = !!captureRequest
   captureRequest?.controller.abort()
   captureRequest?.port?.postMessage('release')
   captureRequest?.port?.close()

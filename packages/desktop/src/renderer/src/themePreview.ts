@@ -4,8 +4,11 @@ import './assets/styles/index.css'
 import CodeMirror from './codeMirror'
 import ridgeMap from '../../../static/theme-preview/ridge-map.png?inline'
 import ridgeActors from '../../../static/theme-preview/ridge-actors.svg?inline'
+import autumnRidgeMap from '../../../static/theme-preview/autumn-ridge-map.svg?inline'
+import observatoryActors from '../../../static/theme-preview/observatory-actors.svg?inline'
 import './assets/themes/codemirror/one-dark.css'
 import { builtinThemeCss } from './util/builtinTheme'
+import { attachThemeMotion } from './themeMotion'
 import { localThemeCss } from '@shared/themeOverrides'
 import { isDarkThemeId } from 'common/theme'
 import { isLocalTheme, themeBases } from '@shared/localTheme'
@@ -22,7 +25,8 @@ chrome.textContent = `
 html, body { height: auto; min-height: 100%; overflow: auto; }
 html body { position: static; width: auto; margin: 0; color: var(--editorColor); background: var(--editorBgColor) !important; }
 #sidebar { position: static; width: fit-content; margin: 12px clamp(16px, 5vw, 34px) 0 auto; padding: 2px 7px; border-radius: 4px; font-size: 11px; background: var(--sideBarBgColor); color: var(--sideBarTextColor); }
-main { padding: 4px clamp(10px, 3vw, 22px) 12px; }
+main { position: relative; isolation: isolate; padding: 4px clamp(10px, 3vw, 22px) 12px; }
+main .theme-motion-scene .am-air { position: fixed; }
 .mu-editor { min-height: 0; }
 .mu-container { padding-inline: clamp(22px, 5vw, 40px); padding-block-end: 48px; }
 body.picker-preview #sidebar { display: none; }
@@ -76,11 +80,14 @@ const muya = new Muya(document.querySelector<HTMLElement>('#editor')!, {
   resolveImagePreview: src => {
     if (src === './ridge-map.png') return { key: src, load: async() => ridgeMap }
     if (src === './ridge-actors.svg') return { key: src, load: async() => ridgeActors }
+    if (src === './autumn-ridge-map.svg') return { key: src, load: async() => autumnRidgeMap }
+    if (src === './observatory-actors.svg') return { key: src, load: async() => observatoryActors }
   }
 })
 muya.init({ focus: false })
 const cm = CodeMirror.fromTextArea(document.querySelector('textarea')!, { readOnly: 'nocursor', lineWrapping: true, mode: 'markdown' })
 let lastMarkdown: string | null = null
+let motion: ReturnType<typeof attachThemeMotion>
 let demo = false
 let inspectClicks = false
 const post = (data: object): void => parent.postMessage(data, '*')
@@ -92,7 +99,8 @@ const selectionAttributes = new MutationObserver(reportSelectors)
 function addHeadingLabels(): void {
   for (let level = 1; level <= 6; level++) {
     const anchor = `--sample-h${level}`
-    chrome.sheet?.insertRule(`body.picker-preview .mu-container > h${level}:nth-child(${level}) { anchor-name: ${anchor}; }`)
+    const names = level === 1 ? anchor + ', --am-title' : anchor
+    chrome.sheet?.insertRule(`body.picker-preview .mu-container > h${level}:nth-child(${level}) { anchor-name: ${names}; }`)
     const label = document.createElement('span')
     label.className = 'sample-level'
     label.setAttribute('aria-hidden', 'true')
@@ -120,6 +128,10 @@ window.addEventListener('autumnmark-inspected-element', event => {
 window.addEventListener('message', event => {
   const data = event.data
   if (event.source !== parent) return
+  if (data?.type === 'theme-preview-active') {
+    motion?.setActive(data.active === true)
+    return
+  }
   if (data?.type === 'theme-preview-measure') {
     const port = event.ports[0]
     if (!port || !isSkillThemeProbe(data.probe)) return
@@ -164,9 +176,10 @@ window.addEventListener('message', event => {
   const nextDemo = data.demo === true
   const contentChanged = lastMarkdown !== data.markdown || nextDemo !== demo
   const mermaidTheme = dark ? 'dark' : 'default'
-  if (nextDemo !== demo || muya.options.mermaidTheme !== mermaidTheme) {
+  const vegaTheme = dark ? 'dark' : 'latimes'
+  if (nextDemo !== demo || muya.options.mermaidTheme !== mermaidTheme || muya.options.vegaTheme !== vegaTheme) {
     muya.setOptions({ footnote: nextDemo, githubAlerts: nextDemo, highlightSyntax: nextDemo, inlineDiff: nextDemo, fancyLists: picker,
-      mermaidTheme }, !contentChanged)
+      mermaidTheme, vegaTheme }, !contentChanged)
   }
   if (contentChanged) {
     muya.setContent(data.markdown)
@@ -174,7 +187,15 @@ window.addEventListener('message', event => {
     lastMarkdown = data.markdown
     demo = nextDemo
   }
-  document.querySelector('main')!.hidden = data.source
+  const main = document.querySelector('main')
+  if (!main) return
+  main.hidden = data.source
+  motion?.dispose()
+  motion = undefined
+  if (data.motion && !data.source && !data.captureTarget) {
+    motion = attachThemeMotion(main, base, data.motion)
+    motion?.setActive(data.active !== false)
+  }
   document.querySelector<HTMLElement>('.source-code')!.hidden = !data.source
   cm.setOption('theme', base === 'one-dark' ? 'one-dark' : dark ? 'railscasts' : 'default')
   if (data.source) cm.refresh()

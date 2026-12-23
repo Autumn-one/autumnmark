@@ -60,7 +60,7 @@ defineProps<{ theme: string | LocalTheme; themeName?: string; original?: string 
 const emit = defineEmits<{ close: [] }>()
 const { locale, t } = useI18n()
 const chinese = computed(() => locale.value.startsWith('zh'))
-const filename = computed(() => chinese.value ? '雾岭手记.md' : 'Ridge notes.md')
+const filename = computed(() => chinese.value ? '秋岭观星志.md' : 'Autumn Ridge Almanac.md')
 </script>
 
 <style scoped>

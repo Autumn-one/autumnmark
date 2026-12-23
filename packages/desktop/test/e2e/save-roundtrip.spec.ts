@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type * as FileSystem from 'node:fs'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import {
@@ -12,11 +12,32 @@ import {
   launchElectron,
   launchWithMarkdown,
   placeCaretInEditor,
+  setSourceMarkdown,
   waitForMenuReady
 } from './helpers'
 
 const options = { preferences: { language: 'en', autoSave: false }, suppressErrorDialog: true }
 const paragraphSelector = '.editor-component .mu-paragraph-content'
+
+for (const autoSave of [true, false]) {
+  test(`${autoSave ? 'automatic' : 'manual'} saves preserve the creation time on disk`, async() => {
+    test.skip(process.platform !== 'win32' && process.platform !== 'darwin')
+    const { app, page, filePath } = await launchWithMarkdown('First\n', {
+      preferences: { language: 'en', autoSave, autoSaveDelay: 1000 }
+    })
+    try {
+      const original = await stat(filePath, { bigint: true })
+      await setSourceMarkdown(page, app, 'Edited\n')
+      if (!autoSave) await clickMenuById(app, 'fileSaveMenuItem')
+      await expect.poll(async() => (await readFile(filePath, 'utf8')).trim()).toBe('Edited')
+      const saved = await stat(filePath, { bigint: true })
+      expect(saved.birthtimeNs).toBe(original.birthtimeNs)
+      expect(saved.mtimeNs).toBeGreaterThan(original.mtimeNs)
+    } finally {
+      await app.close()
+    }
+  })
+}
 
 test('save roundtrip keeps three empty paragraphs on reopen', async() => {
   const first = await launchWithMarkdown('First\n\nSecond\n', options)

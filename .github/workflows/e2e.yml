@@ -11,6 +11,8 @@ on:
       - 'packages/desktop/src/main/ipc/systemIntegration.ts'
       - 'packages/desktop/test/e2e/explorer-files.spec.ts'
       - 'packages/desktop/test/unit/specs/explorer-*.spec.ts'
+      - 'packages/desktop/test/unit/specs/save-creation-time.spec.ts'
+      - 'packages/desktop/src/main/filesystem/creationTime.ts'
       - 'packages/desktop/src/renderer/src/components/titleBar/**'
       - 'packages/desktop/src/renderer/src/components/editorWithTabs/tabs.vue'
       - 'packages/desktop/src/renderer/src/components/editorWithTabs/index.vue'
@@ -125,6 +127,8 @@ jobs:
           desktop-only: 'true'
       - name: Check PowerShell registration, migration and settings
         run: pnpm -C packages/desktop exec vitest run test/unit/specs/explorer-menus.spec.ts test/unit/specs/explorer-settings.spec.ts test/unit/specs/explorer-panel.spec.ts test/unit/specs/explorer-open.spec.ts
+      - name: Check document creation times
+        run: pnpm -C packages/desktop exec vitest run test/unit/specs/save-creation-time.spec.ts
 
   mac-updates:
     name: Verify macOS update and document handling
@@ -143,6 +147,7 @@ jobs:
           pnpm -C packages/desktop exec vitest run \
             test/unit/specs/mac-update.spec.ts test/unit/specs/update-support.spec.ts test/unit/specs/update-retry.spec.ts \
             test/unit/specs/portable-updates.spec.ts test/unit/specs/streamed-image-document.spec.ts \
+            test/unit/specs/save-creation-time.spec.ts \
             test/unit/specs/window-lifecycle.spec.ts test/unit/specs/exception-handler-output.spec.ts \
             test/unit/specs/renderer-error-logging.spec.ts test/unit/specs/locale-validation.spec.ts
 

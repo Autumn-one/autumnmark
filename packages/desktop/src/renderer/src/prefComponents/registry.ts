@@ -512,6 +512,27 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "category": "editor",
     "label": "preferences.spellchecker.hideMarksForErrors"
   },
+  themeMotion: {
+    category: 'theme',
+    optionLabels: ['preferences.theme.motionOff', 'preferences.theme.motionGentle', 'preferences.theme.motionFull'],
+    label: 'preferences.theme.themeMotion'
+  },
+  themeMotionReduce: {
+    category: 'theme',
+    label: 'preferences.theme.themeMotionReduce'
+  },
+  themeMotionPauseTyping: {
+    category: 'theme',
+    label: 'preferences.theme.themeMotionPauseTyping'
+  },
+  themeMotionPauseBackground: {
+    category: 'theme',
+    label: 'preferences.theme.themeMotionPauseBackground'
+  },
+  themeMotionDisableLargeFiles: {
+    category: 'theme',
+    label: 'preferences.theme.themeMotionDisableLargeFiles'
+  },
   "followSystemTheme": {
     "category": "theme",
     "label": "preferences.theme.followSystemTheme"
