@@ -10,7 +10,11 @@
       :content="tip"
       :disabled="hideTip"
     >
-      <div class="command-trigger">
+      <div
+        class="command-trigger"
+        role="group"
+        :aria-label="tip"
+      >
         <slot />
       </div>
     </icon-tooltip>

@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { enterSourceMode, getMarkdownContent, launchWithMarkdown, sendIpcToRenderer, setSourceMarkdown } from './helpers'
@@ -58,11 +59,14 @@ test('automatic saves are promoted by manual confirmation and disabling history 
   })
   try {
     const dir = await app.evaluate(({ app }) => app.getPath('userData'))
+    const indexPath = join(dir, 'document-history', 'index.json')
     const kinds = async() => {
-      const index = JSON.parse(await readFile(join(dir, 'document-history', 'index.json'), 'utf8'))
+      const index = JSON.parse(await readFile(indexPath, 'utf8'))
       return Object.values<{ versions: { kind: string }[] }>(index).flatMap(item => item.versions.map(v => v.kind))
     }
     await setSourceMarkdown(page, app, 'Second\n')
+    // Startup maintenance can create the index after the first edit.
+    await expect.poll(() => existsSync(indexPath)).toBe(true)
     await expect.poll(kinds).toEqual(['baseline', 'auto'])
     await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
     await expect.poll(kinds).toEqual(['baseline', 'manual'])
@@ -119,7 +123,9 @@ test('cancelled and failed Save As operations leave history untouched', async() 
     await page.locator('.sidebar-footer').getByRole('button', { name: 'History', exact: true }).click()
     await expect(page.getByRole('dialog', { name: 'Version history' })).toContainText('No saved versions')
     const dir = await app.evaluate(({ app }) => app.getPath('userData'))
-    expect(JSON.parse(await readFile(join(dir, 'document-history', 'index.json'), 'utf8'))).toEqual({})
+    const indexPath = join(dir, 'document-history', 'index.json')
+    await expect.poll(() => existsSync(indexPath)).toBe(true)
+    expect(JSON.parse(await readFile(indexPath, 'utf8'))).toEqual({})
     expect(await readFile(filePath, 'utf8')).toBe('Original\n')
   } finally { await app.close() }
 })
