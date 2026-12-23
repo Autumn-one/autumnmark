@@ -1,0 +1,179 @@
+.use-theme-font .mu-container {
+  --proseFont: 'Noto Sans SC', 'Source Han Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --proseHeadingFont: var(--proseFont);
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope :is(h1, h2, h3, h4, h5, h6):is(.mu-atx-heading, .mu-setext-heading) {
+    line-height: 1.48;
+  }
+  :scope :is(h1, h2, h3, h4, h5, h6):is(.mu-atx-heading, .mu-setext-heading) > .mu-content {
+    position: static;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: clamp(1.82em, 7.9cqi, 2.65em);
+    margin-block: 0.56em 0.58em;
+    line-height: 1.36;
+    text-align: left;
+    padding: clamp(28px, 7.5cqi, 48px) 39% clamp(30px, 7.5cqi, 48px) 6%;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: 1.6em;
+    font-weight: 760;
+    padding: 0 0 0.38em 1.56em;
+    margin-block: 1.23em 0.55em;
+    letter-spacing: 0.055em;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: 1.36em;
+    font-weight: 705;
+    padding-left: 1.39em;
+    margin-block: 1.32em 0.46em;
+    padding-bottom: 0.28em;
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: 1.18em;
+    font-weight: 660;
+    padding-left: 1.14em;
+    margin-block: 1.28em 0.38em;
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: 1.065em;
+    font-weight: 610;
+    padding-left: 0.95em;
+    margin-block: 1.24em 0.32em;
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: 0.965em;
+    font-weight: 570;
+    padding-left: 0.88em;
+    margin-block: 1.16em 0.28em;
+    letter-spacing: 0.09em;
+  }
+  @container (max-width: 360px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: clamp(1.47em, 8.3cqi, 1.82em);
+      letter-spacing: 0.045em;
+    }
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 1.41em;
+    }
+    :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 1.27em;
+    }
+  }
+  @container (max-width: 230px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding: 1em 0.55em;
+      text-align: center;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before,
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading)::after,
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before,
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
+      display: none;
+    }
+  }
+  :scope .mu-paragraph {
+    font-size: 1em;
+    line-height: max(1.85, var(--mu-line-height, 1.8));
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) {
+    position: relative;
+    margin-inline: 0;
+    border-radius: 3px;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert)::before {
+    content: '';
+    position: absolute;
+    width: 2px;
+  }
+  :scope .mu-paragraph :is(strong, b) {
+    color: var(--folio-ink);
+    font-weight: 700;
+  }
+  :scope .mu-paragraph em {
+    color: var(--folio-second);
+  }
+}
+.mu-container .mu-table-inner {
+  --mu-cell-padding-x: clamp(6px, 1.8cqi, 14px);
+  font-size: 0.95em;
+}
+.mu-container .mu-table-inner tr:nth-child(odd):not(:first-child) td {
+  background: color-mix(in srgb, var(--folio-quote) 45%, transparent);
+}
+.mu-container .mu-table-inner tr:hover td {
+  background-color: var(--themeColor10);
+}
+.mu-container .mu-table-inner tr:first-child:not(:where(thead ~ tbody > tr)) :is(th, td) {
+  color: var(--folio-ink);
+  font-weight: 660;
+}
+.mu-container .mu-table-inner tr :is(th, td) {
+  padding-block: 0.51em;
+}
+.mu-container :is(.mu-code-block, pre.mu-code-panel) {
+  background: var(--codeBlockBgColor);
+  color: var(--codeBlockColor);
+}
+.mu-container .mu-code-block {
+  box-shadow: inset 0 0 0 1px var(--folio-rule);
+}
+.mu-container .mu-code-panel .token.function {
+  color: var(--folio-literal);
+}
+.mu-container .mu-code-panel .token.keyword {
+  font-weight: 600;
+}
+.mu-container .mu-paragraph del {
+  color: var(--folio-soft);
+  text-decoration-color: var(--folio-print);
+}
+.mu-container .mu-paragraph a.mu-link:hover {
+  color: var(--folio-second);
+}
+.mu-container .mu-paragraph mark {
+  background: var(--folio-mark);
+  color: var(--folio-mark-ink);
+}
+.mu-container .mu-paragraph em {
+  font-style: italic;
+}
+.mu-container .mu-math-preview {
+  color: var(--folio-ink);
+}
+.mu-container .mu-bullet-list > li::marker {
+  font-size: 1em;
+}
+.mu-container .mu-order-list > li::marker {
+  font-size: 0.97em;
+  font-weight: 650;
+}
+.mu-container .mu-task-list-item > :is(input, span).mu-task-list-checkbox::before {
+  border: 1.5px solid var(--themeColor);
+  background: var(--folio-tint);
+}
+.mu-container
+  .mu-task-list-item
+  > :is(input, span).mu-task-list-checkbox.mu-checkbox-checked::before {
+  background: var(--themeColor);
+  border-color: var(--themeColor);
+  box-shadow: none;
+}
+.mu-container
+  .mu-task-list-item
+  > :is(input, span).mu-task-list-checkbox.mu-checkbox-checked
+  ~ .mu-paragraph {
+  color: var(--folio-soft);
+  text-decoration: line-through;
+  text-decoration-color: var(--themeColor50);
+}
+.mu-container .mu-paragraph .mu-inline-image img {
+  border-radius: 5px;
+}
+.mu-container .mu-block-quote:not(.mu-github-alert) .mu-paragraph {
+  font-size: 1em;
+}
+.mu-container .mu-paragraph :is(sup, sub) {
+  color: var(--themeColor);
+}
