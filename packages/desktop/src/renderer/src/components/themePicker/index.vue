@@ -7,7 +7,7 @@
     role="region"
     tabindex="-1"
     :aria-label="t('themePicker.title')"
-    :style="{ ...palette, width: layout.themePickerWidth + 'px' }"
+    :style="{ width: layout.themePickerWidth + 'px' }"
     @mousedown.prevent="focusPicker"
     @keydown="keydown"
     @keyup="keyup"
@@ -225,7 +225,7 @@ import { useLayoutStore } from '@/store/layout'
 import { usePreferencesStore } from '@/store/preferences'
 import { localThemeChoices, themeLabel } from '@/prefComponents/theme/config'
 import GinkgoLeaf from '@/prefComponents/theme/ginkgoLeaf.vue'
-import { thumbnailColors, pickerPalette } from './palette'
+import { thumbnailColors } from './palette'
 import { rememberReadingPosition } from './readingPosition'
 
 const { t } = useI18n()
@@ -243,7 +243,6 @@ const saving = ref(false)
 const decision = ref(false)
 const decisionPanel = ref<HTMLElement>()
 const decisionTop = ref(0)
-const palette = ref<Record<string, string>>({})
 const notice = ref('')
 const undo = shallowRef<UserPreferencesPatch>()
 const filter = ref<ThemeFilter>('all')
@@ -327,10 +326,7 @@ function browse(value: ThemeFilter): void {
   dismiss()
   reset()
   filter.value = value
-  if (!visible.value) {
-    palette.value = pickerPalette()
-    visible.value = true
-  }
+  visible.value = true
   if (list.value) list.value.scrollTop = 0
   void nextTick(focusPicker)
 }

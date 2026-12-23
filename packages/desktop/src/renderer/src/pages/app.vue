@@ -3,6 +3,7 @@
     <title-bar
       :filename="filename"
       :active="windowActive"
+      :previewing-theme="pickerPreview ? pickerPreview !== theme : !!activeThemePreview"
       :platform="platform"
       :is-saved="isSaved"
     />

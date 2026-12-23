@@ -3,9 +3,9 @@ import { clickMenuById, expectNoRendererErrors, launchWithMarkdown, sendIpcToRen
 
 const markdown = Array.from({ length: 10 }, (_, i) => `# Heading ${i}\n\nParagraph ${i} about autumn.`).join('\n\n')
 
-test('theme picker previews only in the editor, keeps the reading position and groups each filter', async() => {
+test('theme picker previews the whole editor window, keeps the reading position and groups each filter', async() => {
   const { app, page } = await launchWithMarkdown(markdown, {
-    preferences: { language: 'zh-CN', followSystemTheme: false, theme: 'pine-ink' }
+    preferences: { language: 'zh-CN', followSystemTheme: false, theme: 'pine-ink', titleBarStyle: 'custom' }
   })
   try {
     const picker = page.locator('.theme-picker')
@@ -24,6 +24,11 @@ test('theme picker previews only in the editor, keeps the reading position and g
     expect(selection).toContain('Paragraph 5')
     await clickMenuById(app, 'previewThemes')
     await expect(picker).toBeVisible()
+    const sidebar = picker.locator('aside')
+    const titleBar = page.locator(process.platform === 'darwin' ? '.title-bar-editor-bg' : '.title-bar')
+    const titleBackground = () => titleBar.evaluate(el => getComputedStyle(el).backgroundColor)
+    const originalTitle = await titleBackground()
+    await expect(sidebar).toHaveCSS('background-color', 'rgb(232, 238, 229)')
     const filters = picker.locator('.filters button')
     await expect(filters).toHaveText(['全部', '浅色', '深色'])
     const featured = picker.locator('.featured .theme-option')
@@ -37,16 +42,27 @@ test('theme picker previews only in the editor, keeps the reading position and g
     await expect(picker.locator('[data-theme-id="graphite"]')).toHaveCount(0)
     await featured.first().hover()
     await expect(page.locator('body')).toHaveClass(/\bdark\b/)
+    await expect(sidebar).toHaveCSS('background-color', 'rgb(26, 23, 35)')
+    await expect(sidebar).toHaveCSS('color', 'rgb(200, 184, 210)')
+    await expect(featured.first()).toHaveCSS('color', 'rgb(239, 171, 200)')
+    await expect(titleBar).not.toHaveCSS('background-color', originalTitle)
+    const previewTitle = await titleBackground()
     await expect.poll(async() => Math.abs(await y() - before)).toBeLessThan(4)
     expect(await text()).toBe(selection)
     const saved = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
     expect(saved.theme).toBe('pine-ink')
     await page.keyboard.down('Space')
     await expect(page.locator('body')).not.toHaveClass(/\bdark\b/)
+    await expect(sidebar).toHaveCSS('background-color', 'rgb(232, 238, 229)')
+    await expect(titleBar).toHaveCSS('background-color', originalTitle)
     await page.keyboard.up('Space')
     await expect(page.locator('body')).toHaveClass(/\bdark\b/)
+    await expect(sidebar).toHaveCSS('background-color', 'rgb(26, 23, 35)')
+    await expect(titleBar).toHaveCSS('background-color', previewTitle)
     await page.keyboard.press('Escape')
     await expect(picker).toBeVisible()
+    await expect(sidebar).toHaveCSS('background-color', 'rgb(232, 238, 229)')
+    await expect(titleBar).toHaveCSS('background-color', originalTitle)
     await picker.locator('aside header .close-picker').click()
     await expect(picker).toBeHidden()
     await expect(page.locator('body')).not.toHaveClass(/\bdark\b/)
@@ -54,11 +70,16 @@ test('theme picker previews only in the editor, keeps the reading position and g
     await expect.poll(async() => Math.abs(await y() - before)).toBeLessThan(4)
     await page.locator('.theme-picker-trigger').click()
     await page.keyboard.press('ArrowDown')
+    await expect(sidebar).toHaveCSS('background-color', 'rgb(246, 234, 225)')
+    await expect(titleBar).not.toHaveCSS('background-color', originalTitle)
     await page.keyboard.press('Enter')
     await expect(page.locator('.theme-picker-trigger')).toContainText('海棠花笺')
     await expect(picker).toBeVisible()
+    await expect(sidebar).toHaveCSS('background-color', 'rgb(246, 234, 225)')
     await page.locator('.theme-picker-notice button').first().click()
     await expect(page.locator('.theme-picker-trigger')).toContainText('松风明月')
+    await expect(sidebar).toHaveCSS('background-color', 'rgb(232, 238, 229)')
+    await expect(titleBar).toHaveCSS('background-color', originalTitle)
     await picker.locator('aside header .close-picker').click()
     await expect(picker).toBeHidden()
   } finally {

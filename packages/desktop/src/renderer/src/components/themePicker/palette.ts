@@ -17,15 +17,3 @@ export function thumbnailColors(base: string, local?: LocalTheme) {
   }
   return colors
 }
-
-// Keep the controls stable while the document changes underneath the pointer.
-export function pickerPalette() {
-  const styles = getComputedStyle(document.documentElement)
-  return {
-    '--paper': styles.getPropertyValue('--editorBgColor'),
-    '--ink': styles.getPropertyValue('--editorColor'),
-    '--panel': styles.getPropertyValue('--sideBarBgColor'),
-    '--accent': styles.getPropertyValue('--themeColor'),
-    '--gold': document.body.classList.contains('dark') ? '#f1cb82' : '#87541d'
-  }
-}
