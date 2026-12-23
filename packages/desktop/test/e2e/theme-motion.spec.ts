@@ -70,6 +70,52 @@ test('featured themes animate independently of editable content and honor motion
   }
 })
 
+test('Akatsuki Night animates only the cover and restores the still illustration on reduced motion', async() => {
+  const { app, page } = await launchWithMarkdown('Night watch\n===\n\nNotes\n\n# Dawn', {
+    preferences: {
+      theme: 'akatsuki-night', followSystemTheme: false, themeMotion: 'gentle', themeMotionPauseBackground: false
+    }
+  })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const host = page.locator('.editor-wrapper')
+    const titles = host.locator('.mu-container > h1')
+    const art = host.locator('.am-title-fx .am-night-watch')
+    const still = /data:image\/svg\+xml/
+    await expect(art).toBeVisible()
+    await expect(titles.first()).not.toHaveCSS('background-image', still)
+    await expect(titles.nth(1)).toHaveCSS('background-image', still)
+    await expect(art).toHaveCSS('pointer-events', 'none')
+
+    const pose = () => art.evaluate(el => {
+      const crow = el.querySelector('.am-crow')
+      const wings = crow?.querySelector('path')
+      const hair = el.querySelector('.am-long-hair')
+      if (!crow || !wings || !hair) throw new Error('Missing crow or hair layer')
+      return {
+        flight: getComputedStyle(crow).offsetDistance,
+        wings: getComputedStyle(wings).getPropertyValue('d'),
+        hair: getComputedStyle(hair).getPropertyValue('d')
+      }
+    })
+    const initial = await pose()
+    await expect.poll(async() => {
+      const next = await pose()
+      return next.flight !== initial.flight && next.wings !== initial.wings && next.hair !== initial.hair
+    }).toBe(true)
+    await host.locator('.mu-paragraph').first().click()
+    await page.keyboard.type('A')
+    await expect.poll(() => art.evaluate(el =>
+      el.getAnimations({ subtree: true }).every(animation => animation.playState === 'paused')
+    )).toBe(true)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(art).toHaveCount(0)
+    await expect(titles.first()).toHaveCSS('background-image', still)
+  } finally {
+    await app.close()
+  }
+})
+
 test('large documents can opt back in and split mode only decorates the preview', async() => {
   const { app, page } = await launchWithMarkdown('# Sky\n\n' + 'Field notes.\n\n'.repeat(5000), {
     preferences: { theme: 'sakura-breeze', followSystemTheme: false, themeMotion: 'full', themeMotionReduce: false }

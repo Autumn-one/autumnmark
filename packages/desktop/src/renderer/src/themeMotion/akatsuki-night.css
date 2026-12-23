@@ -1,0 +1,179 @@
+@media screen {
+  /* Only the anchored cover trades its still illustration for the moving layers. */
+  [data-motion-theme='akatsuki-night']
+    .mu-container
+    > h1:is(.mu-atx-heading, .mu-setext-heading):first-of-type {
+    --shinobi-foreground: none;
+  }
+}
+
+@scope (.am-night-watch) {
+  :scope {
+    right: 0;
+    bottom: 0;
+    width: min(400px, calc(100cqi * 400 / 665));
+  }
+  .am-watch-breath {
+    transform-origin: 299px 54px;
+    animation: am-watch-breath 4.8s ease-in-out infinite alternate;
+  }
+  .am-ember {
+    animation: am-ember 6s ease-in-out infinite;
+  }
+  .am-mantle {
+    transform-origin: 306px 56px;
+    animation: am-wind 5.6s ease-in-out 0.3s infinite;
+  }
+  .am-hem {
+    animation: am-hem 2.8s ease-in-out -0.5s infinite alternate;
+  }
+  .am-lining {
+    animation: am-lining 2.8s ease-in-out -0.5s infinite alternate;
+  }
+  .am-loose-hair {
+    transform-origin: 304px 31px;
+    animation: am-wind 5.6s ease-in-out infinite;
+  }
+  .am-swept-hair {
+    animation: am-swept-hair 2.8s ease-in-out infinite alternate;
+  }
+  .am-long-hair {
+    animation: am-long-hair 2.8s ease-in-out -0.4s infinite alternate;
+  }
+  .am-fine-hair {
+    animation: am-fine-hair 1.85s ease-in-out infinite alternate;
+  }
+  .am-fringe {
+    transform-origin: 292px 26px;
+    animation: am-wind 3.6s ease-in-out infinite;
+  }
+  .am-crow {
+    transform: none;
+    offset-anchor: 0 0;
+    animation: am-crossing var(--flight) linear var(--start) infinite;
+  }
+  .am-rise {
+    --flight: 7.6s;
+    offset-path: path('M159 92 C198 76 165 51 209 39 S223 8 268 -10');
+  }
+  .am-swoop {
+    --flight: 7s;
+    offset-path: path('M152 24 C192 11 189 82 225 63 S252 16 282 -8');
+  }
+  .am-bank {
+    --flight: 5.9s;
+    offset-path: path('M416 66 C376 59 402 15 350 10 Q310 9 298 -11');
+  }
+  .am-crow path {
+    animation: am-wingbeat var(--beat) ease-in-out var(--start) infinite;
+  }
+}
+
+@keyframes am-watch-breath {
+  to {
+    transform: translateY(-1px) rotate(2deg);
+  }
+}
+@keyframes am-ember {
+  0%,
+  65%,
+  100% {
+    opacity: 0.75;
+  }
+  73% {
+    opacity: 0.15;
+  }
+  81% {
+    opacity: 1;
+    fill: #ffede3;
+  }
+}
+@keyframes am-wind {
+  0%,
+  100% {
+    transform: rotate(3deg);
+  }
+  32% {
+    transform: rotate(-8deg);
+  }
+  54% {
+    transform: rotate(-2deg);
+  }
+  68% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes am-hem {
+  to {
+    d: path(
+      'M305 47C322 53 332 73 369 57Q358 65 344 68Q361 70 377 61C368 76 350 83 335 78L350 84Q319 81 302 70Z'
+    );
+  }
+}
+@keyframes am-lining {
+  to {
+    d: path('M312 59C331 75 354 81 374 64C359 80 346 81 330 74Q338 78 345 81Q323 77 312 67Z');
+  }
+}
+@keyframes am-swept-hair {
+  to {
+    d: path(
+      'M302 27C318 37 326 19 340 25Q335 25 332 27C345 26 351 23 367 26Q355 25 344 30C332 37 324 33 304 34Z'
+    );
+  }
+}
+@keyframes am-long-hair {
+  to {
+    d: path(
+      'M304 32C321 44 334 42 354 33C339 44 335 43 326 44Q336 47 347 44C333 54 314 45 304 36Z'
+    );
+  }
+}
+@keyframes am-fine-hair {
+  to {
+    d: path(
+      'M302 30C322 45 337 16 359 31C338 18 322 47 302 31M302 33C326 55 341 26 366 34C341 28 326 56 302 34'
+    );
+  }
+}
+@keyframes am-crossing {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+    offset-rotate: -8deg;
+  }
+  17%,
+  85% {
+    opacity: 1;
+    offset-rotate: 18deg;
+  }
+  55% {
+    offset-rotate: -24deg;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+    offset-rotate: -12deg;
+  }
+}
+@keyframes am-wingbeat {
+  0%,
+  36%,
+  100% {
+    d: path(
+      'M-11-8L-8-6L-10-9L-7-7L-8-9Q-4-8-3-5L-1-1Q1-3 2-1L5-7Q7-9 11-10L9-8L12-9L10-7L13-8Q10-4 7-4L2 1L0 2L-1 5L-4 4L-2 1L-6-3Q-10-4-11-8Z'
+    );
+  }
+  17%,
+  53% {
+    d: path(
+      'M-8 8L-7 6L-9 7L-8 5L-10 6Q-9 2-6 1L-1-1Q1-3 2-1L7 0Q10 1 11 5L9 4L10 6L8 5L8 7Q6 6 5 3L2 1L0 2L-1 5L-4 4L-2 1L-5 3Q-5 6-8 8Z'
+    );
+  }
+  67%,
+  87% {
+    d: path(
+      'M-13 0L-10-1L-13-2L-10-2L-12-3Q-8-4-5-3L-1-1Q1-3 2-1L6-4Q10-5 13-4L11-3L14-3L12-2L14-2Q11 0 7-1L2 1L0 2L-1 5L-4 4L-2 1L-6-1Q-10 1-13 0Z'
+    );
+  }
+}
