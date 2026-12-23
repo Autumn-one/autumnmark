@@ -15,7 +15,8 @@ export const featuredThemes = [
   { id: 'celestial-planet', name: '赤曜行星', dark: true, background: '#10151c' },
   { id: 'spiral-galaxy', name: '星河旋臂', dark: true, background: '#0b0a17' },
   { id: 'akatsuki-night', name: '晓夜鸦影', dark: true, background: '#15151e' },
-  { id: 'spiral-night', name: '旋臂之夜', dark: true, background: '#111122' }
+  { id: 'spiral-night', name: '旋臂之夜', dark: true, background: '#111122' },
+  { id: 'zodiac-cosmos', name: '星辰十二宫', dark: true, background: '#101218' }
 ] as const
 
 export const builtinThemeName = (id: string): string | undefined => featuredThemes.find(theme => theme.id === id)?.name
