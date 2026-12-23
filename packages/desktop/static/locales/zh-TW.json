@@ -152,6 +152,10 @@
     "changed": "目前主題已變更，請用目前主題重試。"
   },
   "themePicker": {
+    "sample": "範例",
+    "openSample": "開啟範例文件",
+    "closeSample": "關閉範例文件",
+    "readOnly": "唯讀",
     "open": "預覽與切換佈景主題…",
     "title": "主題預覽",
     "current": {

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="310" height="124" viewBox="0 0 310 124">
+  <rect width="310" height="124" rx="5" fill="#f7f6ed"/>
+  <g stroke="#365a50" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="42" cy="31" r="10"/>
+    <path d="M42 41v26m-18-16h36M28 86l14-19 14 19M68 56l88-24-9-3m9 3-6 7M68 60l88 29-6-8m6 8-10 3"/>
+    <ellipse cx="224" cy="32" rx="64" ry="23" fill="#e3ece6"/>
+    <ellipse cx="224" cy="90" rx="64" ry="23" fill="#e3ece6"/>
+  </g>
+  <g font-family="sans-serif" font-size="14" fill="#253f36" text-anchor="middle">
+    <text x="42" y="106">Walker</text>
+    <text x="224" y="37">Take photo</text>
+    <text x="224" y="95">Save route</text>
+  </g>
+</svg>

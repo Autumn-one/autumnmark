@@ -1,0 +1,118 @@
+<template>
+  <section
+    class="theme-sample"
+    :aria-label="filename"
+  >
+    <header>
+      <button
+        v-if="original"
+        type="button"
+        class="original"
+        :title="original"
+        @click="emit('close')"
+      >
+        <Document aria-hidden="true" />
+        <span>{{ original }}</span>
+      </button>
+      <div class="sample-tab">
+        <Reading aria-hidden="true" />
+        <span>{{ filename }}</span>
+        <small>{{ t('themePicker.readOnly') }}</small>
+        <button
+          type="button"
+          :aria-label="t('themePicker.closeSample')"
+          :title="t('themePicker.closeSample')"
+          @click="emit('close')"
+        >
+          <Close aria-hidden="true" />
+        </button>
+      </div>
+    </header>
+    <preview-frame
+      class="sample-frame"
+      :theme="theme"
+      :title="filename"
+      :markdown="chinese ? zh : en"
+      filename=""
+      sidebar=""
+      :source="false"
+      picker
+      @dismiss="emit('close')"
+    />
+    <footer>
+      <Lock aria-hidden="true" />
+      {{ t('themePicker.readOnly') }}
+      <span>{{ themeName }}</span>
+    </footer>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { Close, Document, Lock, Reading } from '@element-plus/icons-vue'
+import type { LocalTheme } from '@shared/localTheme'
+import PreviewFrame from '@/prefComponents/theme/previewFrame.vue'
+import en from './sample.en.md?raw'
+import zh from './sample.zh.md?raw'
+
+defineProps<{ theme: string | LocalTheme; themeName?: string; original?: string }>()
+const emit = defineEmits<{ close: [] }>()
+const { locale, t } = useI18n()
+const chinese = computed(() => locale.value.startsWith('zh'))
+const filename = computed(() => chinese.value ? '雾岭手记.md' : 'Ridge notes.md')
+</script>
+
+<style scoped>
+.theme-sample {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  color: var(--editorColor);
+  background: var(--editorBgColor);
+  font-size: 12px;
+}
+header, footer, button, .sample-tab { display: flex; align-items: center; gap: 6px; }
+header {
+  gap: 0;
+  height: var(--file-tab-height, 36px);
+  background: color-mix(in srgb, var(--editorBgColor) 96%, var(--editorColor));
+  border-bottom: 1px solid var(--editorColor10);
+}
+svg { width: 15px; height: 15px; flex: none; }
+button {
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: none;
+}
+button:hover { background: var(--themeColor10); }
+.original, .sample-tab {
+  height: 100%;
+  min-width: 0;
+  padding-inline: 12px;
+  border-right: 1px solid var(--editorColor10);
+}
+.original { max-width: 38%; color: var(--editorColor80); }
+.sample-tab {
+  background: var(--editorBgColor);
+  box-shadow: inset 0 2px var(--themeColor);
+  padding-right: 6px;
+}
+span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+small {
+  background: var(--themeColor10);
+  color: var(--themeColor);
+  white-space: nowrap;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+.sample-tab button { padding: 4px; border-radius: 4px; }
+.theme-sample .sample-frame { flex: 1; height: 0; min-height: 0; width: 100%; }
+footer { padding: 6px 14px; border-top: 1px solid var(--editorColor10); }
+footer span { margin-inline-start: auto; }
+</style>

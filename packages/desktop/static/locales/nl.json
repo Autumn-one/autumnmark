@@ -138,6 +138,10 @@
     "changed": "Het huidige thema is gewijzigd. Probeer het opnieuw."
   },
   "themePicker": {
+    "sample": "Voorbeeld",
+    "openSample": "Voorbeelddocument openen",
+    "closeSample": "Voorbeelddocument sluiten",
+    "readOnly": "Alleen-lezen",
     "open": "Thema’s bekijken en wisselen…",
     "title": "Themavoorbeeld",
     "current": {

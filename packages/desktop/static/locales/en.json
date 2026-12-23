@@ -267,6 +267,10 @@
     "changed": "The current theme changed. Try again with the current theme."
   },
   "themePicker": {
+    "sample": "Sample",
+    "openSample": "Open sample document",
+    "closeSample": "Close sample document",
+    "readOnly": "Read-only",
     "open": "Preview and switch themes…",
     "title": "Theme preview",
     "current": {
