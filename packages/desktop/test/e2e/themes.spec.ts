@@ -62,21 +62,24 @@ test('featured themes can be found by badge and applied with six styled heading 
     await clickMenuById(app, 'openThemeSettings')
     const settings = await openingSettings
     const cards = settings.locator('.theme-card')
-    await expect(cards.locator('.theme-featured')).toHaveCount(9)
+    await expect(cards.locator('.theme-featured')).toHaveCount(12)
     await settings.locator('.theme-search input').fill('精选')
     await expect(cards.locator('h5')).toHaveText([
-      '松风明月', '海棠花笺', '晴空航邮', '落樱春信',
-      '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂'
+      '松风明月', '海棠花笺', '晴空航邮', '落樱春信', '月下樱笺', '行星图志',
+      '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '旋臂之夜'
     ])
     const editor = page.locator('.mu-container')
     for (const [name, color, dark] of [
       ['海棠花笺', 'rgb(96, 34, 42)', false],
       ['晴空航邮', 'rgb(20, 59, 135)', false],
       ['落樱春信', 'rgb(94, 32, 58)', false],
+      ['月下樱笺', 'rgb(255, 243, 217)', false],
+      ['行星图志', 'rgb(255, 245, 218)', false],
       ['星轨夜航', 'rgb(243, 249, 255)', true],
       ['鎏金剧场', 'rgb(255, 223, 156)', true],
       ['赤曜行星', 'rgb(255, 244, 227)', true],
-      ['星河旋臂', 'rgb(251, 247, 255)', true]
+      ['星河旋臂', 'rgb(251, 247, 255)', true],
+      ['旋臂之夜', 'rgb(255, 247, 246)', true]
     ] as const) {
       const card = cards.filter({ has: settings.getByRole('heading', { name, exact: true }) })
       await expect(card.frameLocator('iframe').locator('h1')).toHaveCSS('color', color)
@@ -92,6 +95,55 @@ test('featured themes can be found by badge and applied with six styled heading 
       })))
       expect(new Set(levels.map(level => level.color)).size).toBe(6)
       expect(levels.every(level => level.decorated)).toBe(true)
+    }
+  } finally {
+    await app.close()
+  }
+})
+
+test('illustrated themes keep their heading hierarchy in narrow and wide columns', async() => {
+  const markdown = [
+    'Intro', '山野手记\n===', '春日的山谷\n---', '### 沿溪而上', '#### 石桥旁的花影',
+    '##### 手绘路线', '###### 页边小记', '> 日出之前', '- [x] 下载地图', '| 地点 |\n| --- |\n| 石桥 |'
+  ].join('\n\n')
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { followSystemTheme: false }
+  })
+  try {
+    const editor = page.locator('.mu-container')
+    const headings = editor.locator('.mu-setext-heading, .mu-atx-heading')
+    await expect(headings).toHaveCount(6)
+    for (const id of ['moonlit-sakura', 'planetary-atlas', 'spiral-night']) {
+      await selectEditorTheme(page, id)
+      await expect(editor.locator('.mu-block-quote')).toBeVisible()
+      await expect(editor.locator('.mu-table-inner')).toBeVisible()
+      await expect(editor.locator('.mu-task-list-item .mu-paragraph')).toHaveCSS('text-decoration-line', 'line-through')
+      for (const width of [320, 640]) {
+        await editor.evaluate((el, pixels) => {
+          el.style.boxSizing = 'content-box'
+          el.style.width = pixels + 'px'
+        }, width)
+        const levels = await headings.evaluateAll(nodes => nodes.map(node => {
+          const style = getComputedStyle(node)
+          return {
+            size: parseFloat(style.fontSize),
+            weight: parseFloat(style.fontWeight),
+            image: style.backgroundImage,
+            rule: style.backgroundSize,
+            marker: getComputedStyle(node, '::before').content
+          }
+        }))
+        expect(levels[0].image).toContain('radial-gradient')
+        expect(levels[1].rule).toContain('100% 1px')
+        expect(levels[2].image).toContain('linear-gradient')
+        expect(levels[2].rule).not.toContain('100%')
+        for (const [index, level] of levels.entries()) {
+          expect(level.marker).not.toBe('none')
+          if (index === 0) continue
+          expect(level.size).toBeLessThan(levels[index - 1].size)
+          expect(level.weight).toBeLessThan(levels[index - 1].weight)
+        }
+      }
     }
   } finally {
     await app.close()

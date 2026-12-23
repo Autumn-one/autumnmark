@@ -1,0 +1,410 @@
+:root {
+  color-scheme: light;
+  --editorBgColor: #fbfaf4;
+  --editorColor: #33474c;
+  --themeColor: #006763;
+  --sideBarBgColor: #efefe6;
+  --folio-ink: #123d42;
+  --folio-soft: #526568;
+  --folio-rule: #ccd7cd;
+  --folio-print: #d46132;
+  --folio-second: #a54620;
+  --folio-tint: #e8f0e9;
+  --folio-quote: #f0f3eb;
+  --folio-inline: #915122;
+  --folio-literal: #15615a;
+  --folio-mark: #fbe1b5;
+  --folio-mark-ink: #733d16;
+  --codeBgColor: #ecece0;
+  --h1Color: #10383e;
+  --h2Color: #0b5154;
+  --h3Color: #79401e;
+  --h4Color: #224e51;
+  --h5Color: #36595b;
+  --h6Color: #516767;
+  --folio-prose-spacing: 0.025em;
+  --folio-heading-spacing: 0.035em;
+  --folio-code-radius: 5px;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    font-family: 'Noto Sans SC', 'Source Han Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    font-weight: 820;
+    letter-spacing: 0.045em;
+    border-radius: 3px;
+    --unit: min(20.5cqi, 112px);
+    --sun: min(9.5cqi, 49px);
+    padding-right: 52%;
+    padding-left: 5%;
+    color: #fff5da;
+    background:
+      radial-gradient(circle at 92% 64%, #f28647 0 0.7cqi, transparent 0.8cqi),
+      radial-gradient(
+        circle var(--sun) at 55.5% 39%,
+        #fffed4 0 24%,
+        #fff29a 36%,
+        #ffbf4c 43%,
+        #ffdf76 46%,
+        transparent 48%
+      ),
+      linear-gradient(
+          0deg,
+          transparent calc(50% - 1.15px),
+          #ffdc83 calc(50% - 0.4px) calc(50% + 0.4px),
+          transparent calc(50% + 1.15px)
+        )
+        calc(55.5% + 0.712 * var(--sun)) calc(39% + -0.034 * var(--sun)) / calc(var(--sun) * 0.31)
+        calc(var(--sun) * 0.31) no-repeat,
+      linear-gradient(
+          22.5deg,
+          transparent calc(50% - 0.63px),
+          #ffdc83 calc(50% - 0.4px) calc(50% + 0.4px),
+          transparent calc(50% + 0.63px)
+        )
+        calc(55.5% + 0.582 * var(--sun)) calc(39% + 0.22 * var(--sun)) / calc(var(--sun) * 0.16)
+        calc(var(--sun) * 0.16) no-repeat,
+      linear-gradient(
+          45deg,
+          transparent calc(50% - 1.15px),
+          #ffdc83 calc(50% - 0.4px) calc(50% + 0.4px),
+          transparent calc(50% + 1.15px)
+        )
+        calc(55.5% + 0.476 * var(--sun)) calc(39% + 0.438 * var(--sun)) / calc(var(--sun) * 0.23)
+        calc(var(--sun) * 0.23) no-repeat,
+      linear-gradient(
+          67.5deg,
+          transparent calc(50% - 0.63px),
+          #ffdc83 calc(50% - 0.4px) calc(50% + 0.4px),
+          transparent calc(50% + 0.63px)
+        )
+        calc(55.5% + 0.246 * var(--sun)) calc(39% + 0.555 * var(--sun)) / calc(var(--sun) * 0.16)
+        calc(var(--sun) * 0.16) no-repeat,
+      linear-gradient(
+          90deg,
+          transparent calc(50% - 1.15px),
+          #ffdc83 calc(50% - 0.4px) calc(50% + 0.4px),
+          transparent calc(50% + 1.15px)
+        )
+        calc(55.5% + 0.017 * var(--sun)) calc(39% + 0.661 * var(--sun)) / calc(var(--sun) * 0.31)
+        calc(var(--sun) * 0.31) no-repeat,
+      linear-gradient(
+          112.5deg,
+          transparent calc(50% - 0.63px),
+          #ffdc83 calc(50% - 0.4px) calc(50% + 0.4px),
+          transparent calc(50% + 0.63px)
+        )
+        calc(55.5% + -0.228 * var(--sun)) calc(39% + 0.555 * var(--sun)) / calc(var(--sun) * 0.16)
+        calc(var(--sun) * 0.16) no-repeat,
+      linear-gradient(
+          135deg,
+          transparent calc(50% - 1.15px),
+          #ffdc83 calc(50% - 0.4px) calc(50% + 0.4px),
+          transparent calc(50% + 1.15px)
+        )
+        calc(55.5% + -0.451 * var(--sun)) calc(39% + 0.438 * var(--sun)) / calc(var(--sun) * 0.23)
+        calc(var(--sun) * 0.23) no-repeat,
+      linear-gradient(
+          157.5deg,
+          transparent calc(50% - 0.63px),
+          #ffdc83 calc(50% - 0.4px) calc(50% + 0.4px),
+          transparent calc(50% + 0.63px)
+        )
+        calc(55.5% + -0.564 * var(--sun)) calc(39% + 0.22 * var(--sun)) / calc(var(--sun) * 0.16)
+        calc(var(--sun) * 0.16) no-repeat,
+      linear-gradient(
+          180deg,
+          transparent calc(50% - 1.15px),
+          #ffdc83 calc(50% - 0.4px) calc(50% + 0.4px),
+          transparent calc(50% + 1.15px)
+        )
+        calc(55.5% + -0.678 * var(--sun)) calc(39% + -0.034 * var(--sun)) / calc(var(--sun) * 0.31)
+        calc(var(--sun) * 0.31) no-repeat,
+      linear-gradient(
+          202.5deg,
+          transparent calc(50% - 0.63px),
+          #ffdc83 calc(50% - 0.4px) calc(50% + 0.4px),
+          transparent calc(50% + 0.63px)
+        )
+        calc(55.5% + -0.564 * var(--sun)) calc(39% + -0.255 * var(--sun)) / calc(var(--sun) * 0.16)
+        calc(var(--sun) * 0.16) no-repeat,
+      linear-gradient(
+          225deg,
+          transparent calc(50% - 1.15px),
+          #ffdc83 calc(50% - 0.4px) calc(50% + 0.4px),
+          transparent calc(50% + 1.15px)
+        )
+        calc(55.5% + -0.451 * var(--sun)) calc(39% + -0.488 * var(--sun)) / calc(var(--sun) * 0.23)
+        calc(var(--sun) * 0.23) no-repeat,
+      linear-gradient(
+          247.5deg,
+          transparent calc(50% - 0.63px),
+          #ffdc83 calc(50% - 0.4px) calc(50% + 0.4px),
+          transparent calc(50% + 0.63px)
+        )
+        calc(55.5% + -0.228 * var(--sun)) calc(39% + -0.59 * var(--sun)) / calc(var(--sun) * 0.16)
+        calc(var(--sun) * 0.16) no-repeat,
+      linear-gradient(
+          270deg,
+          transparent calc(50% - 1.15px),
+          #ffdc83 calc(50% - 0.4px) calc(50% + 0.4px),
+          transparent calc(50% + 1.15px)
+        )
+        calc(55.5% + 0.017 * var(--sun)) calc(39% + -0.729 * var(--sun)) / calc(var(--sun) * 0.31)
+        calc(var(--sun) * 0.31) no-repeat,
+      linear-gradient(
+          292.5deg,
+          transparent calc(50% - 0.63px),
+          #ffdc83 calc(50% - 0.4px) calc(50% + 0.4px),
+          transparent calc(50% + 0.63px)
+        )
+        calc(55.5% + 0.246 * var(--sun)) calc(39% + -0.59 * var(--sun)) / calc(var(--sun) * 0.16)
+        calc(var(--sun) * 0.16) no-repeat,
+      linear-gradient(
+          315deg,
+          transparent calc(50% - 1.15px),
+          #ffdc83 calc(50% - 0.4px) calc(50% + 0.4px),
+          transparent calc(50% + 1.15px)
+        )
+        calc(55.5% + 0.476 * var(--sun)) calc(39% + -0.488 * var(--sun)) / calc(var(--sun) * 0.23)
+        calc(var(--sun) * 0.23) no-repeat,
+      linear-gradient(
+          337.5deg,
+          transparent calc(50% - 0.63px),
+          #ffdc83 calc(50% - 0.4px) calc(50% + 0.4px),
+          transparent calc(50% + 0.63px)
+        )
+        calc(55.5% + 0.582 * var(--sun)) calc(39% + -0.255 * var(--sun)) / calc(var(--sun) * 0.16)
+        calc(var(--sun) * 0.16) no-repeat,
+      radial-gradient(
+        circle var(--sun) at 55.5% 39%,
+        #ff932fc7 23%,
+        #ffb43b56 57%,
+        #ffc35020 86%,
+        transparent 158%
+      ),
+      linear-gradient(90deg, #0d333b75, #0d333b30 41%, transparent 59%),
+      radial-gradient(
+        ellipse 36% 86% at 75% 45%,
+        transparent 98.6%,
+        #ffeab455 99%,
+        transparent 99.9%
+      ),
+      radial-gradient(
+        ellipse 48% 121% at 75% 45%,
+        transparent 99%,
+        #ffeab441 99.3%,
+        transparent 99.9%
+      ),
+      radial-gradient(circle at 11px 3px, #fff6ea93 0.62px, transparent 1.45px) 0 0/69px 73px,
+      radial-gradient(circle at 9px 13px, #fff6ea93 0.403px, transparent 1.1px) 0 0/60px 56px,
+      radial-gradient(circle at 35px 29px, #fff6ea93 0.372px, transparent 1.05px) 0 0/91px 48px,
+      radial-gradient(circle at 50px 28px, #fff6ea93 0.558px, transparent 1.35px) 0 0/109px 65px,
+      radial-gradient(circle at 19px 44px, #fff6eaeb 0.682px, transparent 1.55px) 0 0/143px 121px,
+      radial-gradient(circle at 13px 6px, #fff6eaeb 0.837px, transparent 1.8px) 0 0/188px 109px,
+      radial-gradient(ellipse at right bottom, #538c87, transparent 65%),
+      linear-gradient(110deg, #0d333b, #17525a);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before,
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    left: 77.5%;
+    top: 48%;
+    width: calc(1.99 * var(--unit));
+    height: calc(0.36 * var(--unit));
+    transform: translate(-50%, -50%) rotate(-25deg);
+    border-radius: 50%;
+    background: radial-gradient(
+      ellipse closest-side,
+      transparent 66%,
+      #e8793a 67% 69%,
+      #ffba63 70% 74%,
+      #ffebbf 75% 82%,
+      #ffbc69 83% 85%,
+      transparent 86% 89%,
+      #ffe4a8 90% 92%,
+      transparent 93% 97%,
+      #f9b572 98%,
+      transparent
+    );
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before {
+    z-index: -4;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::after {
+    clip-path: inset(50% 0 0);
+    z-index: -2;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before {
+    content: '';
+    top: 48%;
+    left: 77.5%;
+    width: var(--unit);
+    height: var(--unit);
+    border-radius: 50%;
+    transform: translate(-50%, -50%) rotate(-25deg);
+    z-index: -3;
+    background:
+      radial-gradient(
+        circle at 32% 18%,
+        #fff7c741 15%,
+        transparent 42%,
+        #7b25242b 49%,
+        #64202e99 64%,
+        #411e32e6 74%,
+        #391e30 85%
+      ),
+      radial-gradient(
+        ellipse 104% 64% at 56% -6%,
+        #ffdb90 37%,
+        #f99046 38% 44%,
+        #ffbc6b 45% 52%,
+        #e16434 53% 55%,
+        #f48241 56% 67%,
+        #ffac57 68% 72%,
+        #ffda8a 73% 76%,
+        #f98436 77% 81%,
+        #cc4e2b 82% 87%,
+        #f17c37 88% 94%,
+        #fc9744 95% 99%,
+        #e4552b 100% 112%,
+        #f77b37 113% 118%,
+        #c64c34 119%
+      );
+    box-shadow:
+      inset 1px 2px 1px #fff6c6a8,
+      0 0 24px #ffa45122;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
+    content: '';
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 22%;
+    background: linear-gradient(to right, #092931, #10363a 75%, #082a2f);
+    clip-path: polygon(
+      0 33%,
+      3% 52%,
+      5% 53%,
+      9% 75%,
+      13% 69%,
+      18% 84%,
+      23% 81%,
+      30% 97%,
+      41% 95%,
+      47% 83%,
+      53% 86%,
+      59% 77%,
+      64% 73%,
+      70% 88%,
+      75% 82%,
+      80% 68%,
+      84% 60%,
+      87% 41%,
+      89% 49%,
+      95% 10%,
+      97% 18%,
+      100% 0,
+      100% 100%,
+      0 100%
+    );
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 1.73em;
+    background:
+      repeating-linear-gradient(90deg, #77918c 0 1px, transparent 1px 7px) right bottom / 44px 5px
+        no-repeat,
+      linear-gradient(90deg, #cc542a 0 12%, #92aaa3 12% 100%) left bottom/100% 1px no-repeat;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    top: 0.26em;
+    left: 0.24em;
+    width: 0.98em;
+    height: 0.98em;
+    border-radius: 50%;
+    background: linear-gradient(148deg, #6ea89b 0 23%, #277270 24% 46%, #125358 47%);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    top: 0.59em;
+    left: -0.04em;
+    width: 1.54em;
+    height: 0.31em;
+    transform: rotate(-26deg);
+    border: 2px solid #df6c32;
+    border-radius: 50%;
+    clip-path: polygon(0 0, 20% 0, 20% 50%, 80% 50%, 80% 0, 100% 0, 100% 100%, 0 100%);
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+    background: linear-gradient(
+        90deg,
+        #d87542 0 68%,
+        transparent 68% 77%,
+        #d87542 77% 85%,
+        transparent 85% 94%,
+        #d87542 94%
+      )
+      left bottom/3em 2px no-repeat;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    left: 0.22em;
+    top: 0.42em;
+    width: 0.67em;
+    height: 0.67em;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 36%, #ffde71, #ff9c23 61%, #eb6c23 90%);
+    box-shadow: 0 0 5px #f69b2440;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    left: -0.02em;
+    top: 0.18em;
+    width: 1.15em;
+    height: 1.15em;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from -5deg, #d36022 0 10deg, transparent 10deg 30deg);
+    mask: radial-gradient(circle closest-side, transparent 66%, #000 75%);
+  }
+  @container (max-width: 360px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      letter-spacing: 0.02em;
+      padding-left: 4%;
+      padding-right: 52%;
+    }
+  }
+  @container (max-width: 230px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding: 0.7em 0.35em;
+      background: #14444b;
+    }
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    left: 0.06em;
+    top: 0.43em;
+    width: 0.64em;
+    height: 0.64em;
+    border: 1.5px solid #236363;
+    border-radius: 50%;
+    background: linear-gradient(118deg, #236363 50%, transparent 51%);
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    left: 0.12em;
+    top: 0.53em;
+    width: 0.46em;
+    height: 0.46em;
+    box-shadow: inset 0 0 0 1.6px #b46430;
+    border-radius: 50%;
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    left: 0.15em;
+    top: 0.61em;
+    width: 0.29em;
+    height: 0.29em;
+    background: #688784;
+    border-radius: 50%;
+  }
+}
