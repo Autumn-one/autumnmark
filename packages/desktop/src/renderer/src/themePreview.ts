@@ -1,4 +1,4 @@
-import { Muya } from '@muyajs/core'
+import { decodeInlineDrawing, Muya } from '@muyajs/core'
 import '@muyajs/core/assets/styles/index.css'
 import './assets/styles/index.css'
 import CodeMirror from './codeMirror'
@@ -31,6 +31,22 @@ main .theme-motion-scene .am-air { position: fixed; }
 .mu-container { padding-inline: clamp(22px, 5vw, 40px); padding-block-end: 48px; }
 body.picker-preview #sidebar { display: none; }
 body.picker-preview main { padding: 16px 0; }
+body:is(.picker-preview, .catalog-preview) .mu-container > pre.mu-frontmatter:first-child {
+  margin: 0;
+  padding: 3px 8px;
+  font-size: 12px;
+}
+@media (max-height: 360px) {
+  body.catalog-preview .mu-container > pre.mu-frontmatter:first-child + h1 {
+    margin-block: 8px;
+    padding-block: 16px;
+    font-size: 24px;
+  }
+  body.catalog-preview .mu-container > pre.mu-frontmatter:first-child + h1 + :is(blockquote, p) {
+    margin-block-start: 8px;
+    font-size: 14px;
+  }
+}
 body.picker-preview .mu-container { padding-inline: clamp(38px, 8vw, 64px) clamp(14px, 6vw, 48px); }
 body.picker-preview .mu-container:has(> h6:nth-child(6)) > :is(h1,h2,h3,h4,h5,h6):nth-child(-n+6) {
   margin-block: 8px !important;
@@ -73,6 +89,24 @@ const sheet = document.createElement('style')
 document.head.append(chrome, sheet)
 const sidebarLabel = document.getElementById('preview-sidebar-label')
 const filenameLabels = document.querySelectorAll<HTMLElement>('#preview-tab, #preview-sidebar-file')
+const illustrations = import.meta.glob<string>('../../../static/theme-preview/featured/*.{svg,png}', {
+  query: '?inline',
+  import: 'default'
+})
+// Both panes in a comparison show the candidate's document, even when their themes differ.
+// Use the scene name to load its offline export without starting Excalidraw in the iframe.
+function sampleIllustration(src: string): string | undefined {
+  if (src.startsWith('./featured/')) return src.slice(2)
+  const drawing = decodeInlineDrawing(src)
+  if (!drawing) return
+  try {
+    const { appState } = JSON.parse(drawing)
+    if (typeof appState?.name === 'string') return `featured/${appState.name}.png`
+  } catch {
+    return
+  }
+}
+
 const muya = new Muya(document.querySelector<HTMLElement>('#editor')!, {
   markdown: '',
   readOnly: true,
@@ -82,6 +116,10 @@ const muya = new Muya(document.querySelector<HTMLElement>('#editor')!, {
     if (src === './ridge-actors.svg') return { key: src, load: async() => ridgeActors }
     if (src === './autumn-ridge-map.svg') return { key: src, load: async() => autumnRidgeMap }
     if (src === './observatory-actors.svg') return { key: src, load: async() => observatoryActors }
+    const illustration = sampleIllustration(src)
+    if (!illustration) return
+    const path = '../../../static/theme-preview/' + illustration
+    if (Object.hasOwn(illustrations, path)) return { key: src, load: illustrations[path] }
   }
 })
 muya.init({ focus: false })
@@ -178,8 +216,19 @@ window.addEventListener('message', event => {
   const mermaidTheme = dark ? 'dark' : 'default'
   const vegaTheme = dark ? 'dark' : 'latimes'
   if (nextDemo !== demo || muya.options.mermaidTheme !== mermaidTheme || muya.options.vegaTheme !== vegaTheme) {
-    muya.setOptions({ footnote: nextDemo, githubAlerts: nextDemo, highlightSyntax: nextDemo, inlineDiff: nextDemo, fancyLists: picker,
-      mermaidTheme, vegaTheme }, !contentChanged)
+    muya.setOptions({
+      footnote: nextDemo,
+      githubAlerts: nextDemo,
+      highlightSyntax: nextDemo,
+      inlineDiff: nextDemo,
+      fancyLists: nextDemo,
+      multilineBlockquote: nextDemo,
+      texMathGfm: nextDemo,
+      texMathSingleBackslash: nextDemo,
+      texMathDoubleBackslash: nextDemo,
+      mermaidTheme,
+      vegaTheme
+    }, !contentChanged)
   }
   if (contentChanged) {
     muya.setContent(data.markdown)
@@ -214,12 +263,16 @@ document.addEventListener('click', event => {
     post({ type: 'theme-preview-point', x: event.clientX, y: event.clientY })
     return
   }
-  const link = event.target instanceof Element ? event.target.closest('a') : null
+  const link = event.target instanceof Element ? event.target.closest('a, .mu-link[href]') : null
   if (!link) return
   event.preventDefault()
-  if (document.body.classList.contains('picker-preview') && link.getAttribute('href') === '#trail') {
-    document.querySelector('.mu-table')?.scrollIntoView({ block: 'start' })
-  }
+  const href = link.getAttribute('href')
+  if (!demo || !href?.startsWith('#') || href.length === 1) return
+  const name = CSS.escape(href.slice(1))
+  // Muya strips name and id from inline HTML but preserves the original tag in data-raw.
+  const target = document.querySelector(`.mu-container :is(a[name="${name}"], [id="${name}"], a[data-raw='<a name="${name}"></a>'])`)
+  if (target) target.scrollIntoView({ block: 'start' })
+  else if (href === '#trail') document.querySelector('.mu-table')?.scrollIntoView({ block: 'start' })
 }, true)
 document.addEventListener('keydown', event => {
   if (document.body.classList.contains('picker-preview') && event.key === 'Escape' && !event.isComposing) {
