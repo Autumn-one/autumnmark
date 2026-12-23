@@ -178,6 +178,7 @@ h3::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 [data-theme-id="spiral-galaxy"] { --cover: #4a2d7a; }
 [data-theme-id="akatsuki-night"] { --cover: #902539; }
 [data-theme-id="spiral-night"] { --cover: #352063; }
+[data-theme-id="zodiac-cosmos"] { --cover: #8f5b28; }
 .featured .thumbnail i:first-child::before { background: #fff4da; }
 .thumbnail i:nth-child(2) {
   margin: 3px 0;

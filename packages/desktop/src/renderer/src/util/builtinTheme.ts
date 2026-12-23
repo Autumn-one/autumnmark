@@ -51,6 +51,7 @@ import celestialPlanetStyles from '../assets/themes/celestial-planet.theme.css?i
 import spiralGalaxyStyles from '../assets/themes/spiral-galaxy.theme.css?inline'
 import akatsukiNightStyles from '../assets/themes/akatsuki-night.theme.css?inline'
 import spiralNightStyles from '../assets/themes/spiral-night.theme.css?inline'
+import zodiacCosmosStyles from '../assets/themes/zodiac-cosmos.theme.css?inline'
 
 const folio = (base: string, ...styles: string[]): string => [base, folioStyles, ...styles].join('\n')
 
@@ -70,6 +71,7 @@ const builtinStyles: Record<string, () => string> = {
   'spiral-galaxy': () => folio(dark(), spiralGalaxyStyles),
   'akatsuki-night': () => folio(dark(), shinobiStyles, akatsukiNightStyles),
   'spiral-night': () => folio(dark(), illustratedFolioStyles, spiralNightStyles),
+  'zodiac-cosmos': () => folio(dark(), zodiacCosmosStyles),
   'dark': dark,
   'material-dark': materialDark,
   'ulysses': ulysses,
