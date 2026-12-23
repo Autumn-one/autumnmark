@@ -5,9 +5,12 @@ export const featuredThemes = [
   pineInkTheme,
   { id: 'begonia-letter', name: '海棠花笺', dark: false, background: '#fffbf5' },
   { id: 'airmail', name: '晴空航邮', dark: false, background: '#fafcff' },
+  { id: 'sakura-breeze', name: '落樱春信', dark: false, background: '#fff9fb' },
   violetDiaryTheme,
   { id: 'night-orbit', name: '星轨夜航', dark: true, background: '#0b1326' },
-  { id: 'grand-theatre', name: '鎏金剧场', dark: true, background: '#1b1416' }
+  { id: 'grand-theatre', name: '鎏金剧场', dark: true, background: '#1b1416' },
+  { id: 'celestial-planet', name: '赤曜行星', dark: true, background: '#10151c' },
+  { id: 'spiral-galaxy', name: '星河旋臂', dark: true, background: '#0b0a17' }
 ] as const
 
 export const builtinThemeName = (id: string): string | undefined => featuredThemes.find(theme => theme.id === id)?.name

@@ -39,8 +39,11 @@ import violetDiaryStyles from '../assets/themes/violet-diary.theme.css?inline'
 import folioStyles from '../assets/themes/folio.css?inline'
 import begoniaLetterStyles from '../assets/themes/begonia-letter.theme.css?inline'
 import airmailStyles from '../assets/themes/airmail.theme.css?inline'
+import sakuraBreezeStyles from '../assets/themes/sakura-breeze.theme.css?inline'
 import nightOrbitStyles from '../assets/themes/night-orbit.theme.css?inline'
 import grandTheatreStyles from '../assets/themes/grand-theatre.theme.css?inline'
+import celestialPlanetStyles from '../assets/themes/celestial-planet.theme.css?inline'
+import spiralGalaxyStyles from '../assets/themes/spiral-galaxy.theme.css?inline'
 
 const folio = (base: string, styles: string): string => [base, folioStyles, styles].join('\n')
 
@@ -50,8 +53,11 @@ const builtinStyles: Record<string, () => string> = {
   [violetDiaryTheme.id]: () => rosePineMoon() + '\n' + violetDiaryStyles,
   'begonia-letter': () => folio(lightTheme, begoniaLetterStyles),
   'airmail': () => folio(lightTheme, airmailStyles),
+  'sakura-breeze': () => folio(lightTheme, sakuraBreezeStyles),
   'night-orbit': () => folio(dark(), nightOrbitStyles),
   'grand-theatre': () => folio(dark(), grandTheatreStyles),
+  'celestial-planet': () => folio(dark(), celestialPlanetStyles),
+  'spiral-galaxy': () => folio(dark(), spiralGalaxyStyles),
   'dark': dark,
   'material-dark': materialDark,
   'ulysses': ulysses,
