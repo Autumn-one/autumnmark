@@ -8,6 +8,7 @@ import writeFileAtomic from 'write-file-atomic'
 import { open, realpath, stat, statfs, type FileHandle } from 'node:fs/promises'
 import { isDirectory, isFile, isSymbolicLink } from 'common/filesystem'
 import { t } from '../i18n'
+import { preserveCreationTime } from './creationTime'
 
 /**
  * Normalize the path into an absolute path and resolves the link target if needed.
@@ -215,22 +216,23 @@ export async function stageFileChunks(
   if (!isDirectory(dir)) await ensureDir(dir)
   const available = options?.minimumBytes === undefined ? undefined :
     await availableChunkSpace(dir, options.minimumBytes, options.reserveBytes ?? 0)
-  const previous = await stat(target).catch((error: NodeJS.ErrnoException) => {
+  const previous = await stat(target, { bigint: true }).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== 'ENOENT') throw error
   })
   const temporary = path.join(dir, '.' + randomUUID() + '.tmp')
-  const file = await open(temporary, 'wx', previous?.mode ?? mode)
+  const file = await open(temporary, 'wx', previous ? Number(previous.mode) : mode)
   const discard = () => rm(temporary, { force: true })
   try {
     const input = available === undefined ? chunks : chunksWithinSpace(chunks, available)
     if (options?.digest) await writeHashedChunks(file, input, options.digest, options.withheld)
     else await file.writeFile(input)
     if (previous) {
-      const current = await file.stat()
+      await preserveCreationTime(file, previous.birthtimeNs)
+      const current = await file.stat({ bigint: true })
       if (current.uid !== previous.uid || current.gid !== previous.gid) {
-        await file.chown(previous.uid, previous.gid)
+        await file.chown(Number(previous.uid), Number(previous.gid))
       }
-      if (current.mode !== previous.mode) await file.chmod(previous.mode)
+      if (current.mode !== previous.mode) await file.chmod(Number(previous.mode))
     }
     await file.sync()
     await file.close()
