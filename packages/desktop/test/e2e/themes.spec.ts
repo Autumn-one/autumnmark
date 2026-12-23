@@ -92,6 +92,45 @@ test('featured themes can be found by badge and applied with six styled heading 
   }
 })
 
+test('Airmail ends the dashed rule at the last line of each H3 and tints H4', async() => {
+  const markdown = [
+    '海风来信', '### 写给你的明信片', '#### 背面的小字', '### 去山顶的红色邮筒寄信，再赶最后一班渡轮回家'
+  ].join('\n\n')
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { theme: 'airmail', followSystemTheme: false }
+  })
+  try {
+    const editor = page.locator('.mu-container')
+    await expect(editor.locator('h4')).toHaveCSS('background-color', 'rgb(227, 239, 255)')
+    const headings = editor.locator('h3')
+    await expect(headings).toHaveCount(2)
+    await headings.evaluateAll(elements => {
+      for (const el of elements) el.style.maxWidth = '16em'
+    })
+    for (const [index, heading] of (await headings.all()).entries()) {
+      await expect(heading).toHaveCSS('background-image', 'none')
+      const rule = await heading.locator('> .mu-content').evaluate(content => {
+        const lines = Array.from(content.getClientRects()).filter(rect => rect.width > 0)
+        const lastLine = lines.at(-1)
+        const title = content.parentElement
+        if (!title || !lastLine) throw new Error('Expected a visible heading')
+        const style = getComputedStyle(content, '::after')
+        return {
+          lines: lines.length,
+          image: style.backgroundImage,
+          width: parseFloat(style.width),
+          expectedWidth: lastLine.right - title.getBoundingClientRect().left
+        }
+      })
+      expect(rule.lines).toBe(index + 1)
+      expect(rule.image).toContain('repeating-linear-gradient')
+      expect(rule.width).toBeCloseTo(rule.expectedWidth, 0)
+    }
+  } finally {
+    await app.close()
+  }
+})
+
 test('the split source pane keeps its theme background and syntax colors', async() => {
   const { app, page } = await launchWithMarkdown('# Heading\n\nPlain text\n', {
     preferences: { language: 'en', editorLayout: 'split', theme: 'pine-ink', followSystemTheme: false }
