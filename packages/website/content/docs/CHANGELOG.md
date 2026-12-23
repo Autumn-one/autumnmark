@@ -1,3 +1,10 @@
+## AutumnMark 0.32.11
+
+- **Four illustrated themes**. Try Begonia Letter and Airmail for light backgrounds or Night Orbit and Grand Theatre for dark backgrounds. Look for the ginkgo leaf to find all six featured themes.
+- **Preview themes in your document**. Open the theme picker from the Theme menu or command palette. Hover to preview without losing your reading position, hold Space to compare with your current theme, and press Esc to cancel.
+- **System appearance**. Choose separate themes for light and dark mode, or apply a theme immediately and keep it fixed. You can undo a switch from the confirmation message.
+- **Full screen**. The custom title bar hides automatically. Move the pointer to the top to reveal the window controls without shifting the document. Press Esc to close an open menu or dialog first, then press it again to leave full screen.
+
 ## AutumnMark 0.32.10
 
 - **Source mode**. The first switch to source mode is faster. AutumnMark prepares the editor and fonts while idle and opens the document directly, avoiding a blank, read-only editor during the switch.
