@@ -84,6 +84,7 @@ it('keeps search paths aligned with the settings groups', () => {
 })
 
 it.each([
+  ['主题动效', 'themeMotion'], ['轻柔', 'themeMotion'], ['输入时暂停', 'themeMotionPauseTyping'],
   ['阅读模式', 'defaultOpenMode'], ['MyMemory', 'translationService'],
   ['双栏', 'editorLayout'], ['恢复全部窗口', 'startUpAction'],
   ['Base64', 'imageInsertAction'], ['紧凑内嵌', 'imageInsertAction'],

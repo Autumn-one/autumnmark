@@ -1,0 +1,594 @@
+import { featuredThemes } from 'common/theme'
+
+type Layer = HTMLElement | SVGElement
+const randomizer = (seed: number) => () => {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+  return seed / 4294967296
+}
+const pct = (v: number) => v + '%'
+const px = (v: number) => v + 'px'
+const duration = (v: number) => v + 's'
+const make = (host: HTMLElement, cls: string, style: Record<string, string | number> = {}, tag = 'span') => {
+  const el = document.createElement(tag)
+  el.className = cls
+  Object.assign(el.style, style)
+  host.append(el)
+  return el
+}
+const shape = <K extends keyof SVGElementTagNameMap>(host: Layer, tag: K, attrs: Record<string, string | number>) => {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag)
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v))
+  host.append(el)
+  return el
+}
+export function createThemeScene(id: string, full: boolean): HTMLElement {
+  const scene = document.createElement('div')
+  scene.className = 'theme-motion-scene'
+  scene.setAttribute('aria-hidden', 'true')
+  const title = make(scene, 'am-title-fx')
+  const air = document.createElement('div')
+  air.className = 'am-air'
+  const index = featuredThemes.findIndex((theme) => theme.id === id)
+  const rng = randomizer(32107 + index * 97)
+  const random = (a: number, b: number) => a + (b - a) * rng()
+  const side = (width = 10) => {
+    const x = random(-width, width)
+    return x < 0 ? x + 100 : x
+  }
+  function loop(
+    el: Layer,
+    animation: string,
+    seconds: number,
+    timing = 'ease-in-out',
+    direction = 'normal',
+    phase = rng()
+  ) {
+    el.style.animation = `am-${animation} ${seconds}s ${timing} ${-seconds * phase}s infinite ${direction}`
+  }
+  function point(host: HTMLElement, x: number, y: number, size: number, tint: string, kind = 'dot') {
+    return make(host, 'am-' + kind, {
+      left: pct(x),
+      top: pct(y),
+      height: px(size),
+      width: px(size),
+      color: tint,
+      translate: '-50% -50%'
+    })
+  }
+  function haze(
+    host: HTMLElement,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    tint: string,
+    type = 'halo',
+    speed = 11
+  ) {
+    const el = make(host, 'am-haze', {
+      left: pct(x - w / 2),
+      top: pct(y - h / 2),
+      width: pct(w),
+      height: pct(h),
+      background: 'radial-gradient(ellipse closest-side,' + tint + ',transparent)'
+    })
+    loop(el, type, speed, 'ease-in-out', 'alternate')
+    return el
+  }
+  function sky(host: HTMLElement, n: number, colors: string[], twinkle = 6) {
+    for (let i = 0; i < n; i++) {
+      const x = host === air ? side(14) : random(3, 96)
+      const y = random(1, 99)
+      const glint = i % twinkle === 0
+      const el = point(
+        host,
+        x,
+        y,
+        glint ? random(5, 12) : random(0.9, 2.6),
+        colors[i % colors.length],
+        glint ? 'glint' : 'dot'
+      )
+      if (i % 3 === 0 || glint) loop(el, 'glimmer', random(2.7, 6.8))
+      else el.style.opacity = String(random(0.22, 0.75))
+    }
+  }
+  function flecks(host: HTMLElement, n: number, colors: string[], kind = 'dot', sizes: [number, number] = [1.5, 4.5]) {
+    for (let i = 0; i < n; i++) {
+      const el = point(
+        host,
+        host === air ? side(14) : random(5, 95),
+        random(2, 106),
+        random(...sizes),
+        colors[i % colors.length],
+        kind
+      )
+      loop(el, 'mote', random(5, 13), 'ease-in-out')
+    }
+  }
+  function shooting(host: HTMLElement, n: number, tint: string) {
+    for (let i = 0; i < n; i++) {
+      const el = make(host, 'am-meteor', {
+        left: pct(host === title ? random(31, 95) : i % 2 ? random(4, 19) : random(85, 110)),
+        top: pct(random(5, 86)),
+        color: tint,
+        width: px(random(45, 105))
+      })
+      loop(el, 'shoot', random(6, 10), 'linear', 'normal', (0.62 + i * 0.38) % 1)
+    }
+  }
+  function arc(x: number, y: number, size: number, color: string, tilt: number, ratio = 0.52, ornament = false) {
+    const stand = make(air, 'am-axis', {
+      left: pct(x),
+      top: pct(y),
+      width: pct(size),
+      aspectRatio: '1',
+      translate: '-50% -50%',
+      transform: 'rotate(' + tilt + 'deg) scaleY(' + ratio + ')',
+      color
+    })
+    const inner = make(stand, 'am-spinner', { width: '100%', height: '100%', position: 'relative' })
+    if (ornament) {
+      make(inner, 'am-dial-track', { position: 'absolute', inset: '2%' })
+      make(inner, 'am-spinner', {
+        position: 'absolute',
+        inset: '12%',
+        borderStyle: 'dashed',
+        animationDirection: 'reverse'
+      })
+    }
+    for (let i = 0; i < (ornament ? 9 : 3); i++) {
+      const angle = i * 2.4 + 1
+      const d = point(inner, 50 + 50 * Math.sin(angle), 50 + 50 * Math.cos(angle), i % 3 === 0 ? 7 : 3, 'currentColor')
+      Object.assign(d.style, { position: 'absolute', transform: 'scaleY(' + 1 / ratio + ')' })
+    }
+    return stand
+  }
+  function satellite(x: number, y: number, radius: string, tilt: number, speed: number, tint: string, unit: number) {
+    const frame = make(title, 'am-satellite-track', {
+      top: pct(y),
+      left: pct(x),
+      transform: 'rotate(' + tilt + 'deg) scaleY(.32)',
+      zIndex: '4'
+    })
+    const dot = make(frame, 'am-dot', {
+      position: 'absolute',
+      width: px(unit),
+      height: px(unit * 3.125),
+      translate: '-50% -50%',
+      background: tint,
+      boxShadow: '0 0 8px ' + tint,
+      color: tint
+    })
+    dot.style.setProperty('--am-reach', radius)
+    loop(dot, 'satellite', speed, 'linear')
+  }
+  function falls(
+    host: HTMLElement,
+    n: number,
+    kind: 'feather' | 'petal' | 'leaf',
+    a: string,
+    b: string,
+    range: [number, number],
+    speed: number,
+    up = false
+  ) {
+    for (let i = 0; i < n; i++) {
+      const sz = random(range[0], range[1])
+      const x = host === title ? side(29) : side()
+      const wrap = make(host, 'am-fall', {
+        left: pct(x),
+        width: px(sz),
+        height: px(sz * (kind === 'feather' ? 1.95 : 1.34)),
+        rotate: random(-65, 65) + 'deg'
+      })
+      const seconds = random(speed * 0.74, speed * 1.26)
+      wrap.style.setProperty('--strength', String(random(0.38, 0.84)))
+      wrap.style.setProperty('--petal-a', a)
+      wrap.style.setProperty('--petal-b', b)
+      wrap.style.setProperty('--travel', px(random(9, host === air ? 44 : 20)))
+      wrap.style.setProperty('--dur', duration(seconds))
+      wrap.style.setProperty('--flip', duration(random(4.8, 9.3)))
+      wrap.style.animationDelay = duration((-seconds * (i + rng())) / n)
+      if (up) wrap.style.animationDirection = 'reverse'
+      const el = make(wrap, 'am-' + kind, {}, 'i')
+      el.style.animationDelay = duration(-random(1, 6))
+    }
+  }
+  function blooms(x: number, y: number, count: number, color: string, dark: string) {
+    for (let i = 0; i < count; i++) {
+      const s = random(10, 25)
+      const el = make(air, 'am-flower', {
+        left: pct(x + random(-6, 6)),
+        top: pct(y + random(-7, 7)),
+        rotate: random(-45, 45) + 'deg',
+        width: px(s),
+        height: px(s)
+      })
+      el.style.setProperty('--petal-a', color)
+      el.style.setProperty('--petal-b', dark)
+      for (let j = 0; j < 5; j++) make(el, '', { rotate: j * 72 + 'deg' }, 'i')
+      loop(el, 'bloom', random(3, 6), 'ease-in-out', 'alternate')
+    }
+  }
+  function landscape(fills: string[]) {
+    for (let j = 0; j < 3; j++) {
+      const layer = shape(air, 'svg', { viewBox: '0 0 1000 190', preserveAspectRatio: 'none', class: 'am-sky-line' })
+      Object.assign(layer.style, { width: '115%', height: '40%', left: '-7.5%', bottom: '-2%', overflow: 'visible' })
+      let d = 'M0 204'
+      for (let i = 0; i <= 1000; i += 10) {
+        const height =
+          34 +
+          Math.sin(i / 48 + j * 5) * 14 +
+          Math.cos(i / 90) * 12 +
+          random(-6, 6) +
+          (1 - Math.pow(Math.abs(i - 500) / 500, 2)) * 82 +
+          j * 31
+        d += ' L' + i + ' ' + height.toFixed(1)
+      }
+      shape(layer, 'path', { d: d + ' L1000 204 Z', fill: fills[j] })
+      loop(layer, 'slide', 14 + j * 4, 'ease-in-out', j % 2 ? 'alternate-reverse' : 'alternate')
+    }
+  }
+  function lines(tint: string, flip = false) {
+    const host = shape(air, 'svg', { viewBox: '0 0 110 320', fill: 'none', stroke: tint, 'stroke-width': '.85' })
+    Object.assign(host.style, {
+      width: '13%',
+      height: '72%',
+      left: flip ? 'auto' : '0',
+      right: flip ? '0' : 'auto',
+      top: flip ? '22%' : '0',
+      transform: flip ? 'rotate(180deg)' : 'none'
+    })
+    const points = [
+      [6, 33],
+      [38, 51],
+      [68, 43],
+      [88, 78],
+      [62, 116],
+      [26, 131],
+      [50, 155],
+      [62, 116],
+      [97, 189],
+      [45, 227],
+      [66, 261]
+    ]
+    const path = shape(host, 'polyline', { points: points.map((p) => p.join(',')).join(' '), opacity: '.42' })
+    const trace = path.cloneNode() as SVGPolylineElement
+    host.append(trace)
+    trace.setAttribute('stroke-dasharray', '18 92')
+    loop(trace, 'dash', 6, 'linear')
+    for (const [x, y] of points) {
+      const star = shape(host, 'circle', { cx: x, cy: y, r: random(1.1, 2.5), fill: tint, stroke: 'none' })
+      star.style.transformOrigin = x + 'px ' + y + 'px'
+      loop(star, 'glimmer', random(3.8, 7))
+    }
+  }
+  function plane(reverse: boolean) {
+    const route = make(air, 'am-route', {
+      left: reverse ? 'auto' : '0',
+      right: reverse ? '0' : 'auto',
+      top: '0',
+      height: '100%',
+      width: '13%',
+      maxWidth: '112px',
+      overflow: 'hidden',
+      transform: reverse ? 'rotate(180deg)' : 'none',
+      maskImage: 'linear-gradient(transparent,#000 18%,#000 88%,transparent)'
+    })
+    const svg = shape(route, 'svg', {
+      viewBox: '0 0 110 490',
+      width: '100%',
+      height: '100%',
+      preserveAspectRatio: 'none'
+    })
+    const path = shape(svg, 'path', {
+      d: 'M 8 471 Q 120 385 66 292 C 16 215 8 340 66 292 Q 113 231 1 99',
+      fill: 'none',
+      stroke: '#557cba77',
+      'stroke-dasharray': '5 5',
+      'stroke-width': '1.2'
+    })
+    loop(path, 'dash', 7, 'linear')
+    const paper = shape(svg, 'path', { d: 'M-11 -10L16 0L-11 10L-5 0Z', fill: '#5389ce' })
+    const flap = shape(svg, 'path', { d: 'M-11 -10L16 0L-5 0Z', fill: '#b2d7f2' })
+    for (const p of [paper, flap]) {
+      p.style.offsetPath = "path('M 8 471 Q 120 385 66 292 C 16 215 8 340 66 292 Q 113 231 1 99')"
+      p.style.offsetAnchor = '0px 0px'
+      loop(p, 'path', 13, 'linear', 'normal', reverse ? 0.66 : 0.25)
+    }
+  }
+  const champagne = ['#f8bd69', '#ffefcf', '#72daca']
+  const crystal = ['#c8eaff', '#b098fc', '#fff1dd', '#82e1ff']
+  switch (id) {
+    case 'zodiac-cosmos': {
+      sky(title, 21, champagne)
+      haze(title, 85, 55, 44, 122, '#e7ad432e')
+      break
+    }
+    case 'sakura-breeze': {
+      falls(title, 7, 'petal', '#ffb5d4', '#db678c', [5, 11], 7.5)
+      break
+    }
+    case 'spiral-galaxy': {
+      sky(title, 25, crystal, 7)
+      shooting(title, 2, '#e1bdff')
+      break
+    }
+    case 'pine-ink': {
+      haze(title, 77, 29, 22, 80, '#ffdd804d')
+      for (let i = 0; i < 4; i++) haze(title, 55 + i * 13, 56 + i * 6, 62, 16, '#fffadd54', 'mist', random(5, 10))
+      break
+    }
+    case 'night-orbit': {
+      satellite(79, 50, 'calc(1.24 * clamp(54px,14.2cqi,100px))', -19, 10, '#97ffff', 4.8)
+      sky(title, 18, crystal)
+      break
+    }
+    case 'airmail': {
+      for (let i = 0; i < 6; i++)
+        haze(title, random(10, 85), random(15, 85), random(18, 32), 17, '#ffffffce', 'mist', random(4, 8))
+      break
+    }
+    case 'grand-theatre': {
+      make(title, 'am-light')
+      sky(title, 13, ['#ffe4a5', '#ffd699'], 3)
+      break
+    }
+    case 'moonlit-sakura': {
+      haze(title, 82, 35, 38, 132, '#ffd08c87', 'breathe', 6)
+      haze(title, 50, 106, 50, 98, '#ffd48f43')
+      flecks(title, 17, ['#ffdb77', '#fff2b8'])
+      break
+    }
+    case 'planetary-atlas': {
+      satellite(77.5, 48, 'calc(1.05 * min(20.5cqi,112px))', -25, 11, '#ffdd9c', 6)
+      haze(title, 55.5, 39, 29, 130, '#ffc85c61')
+      break
+    }
+    case 'begonia-letter': {
+      haze(title, 23, 71, 38, 121, '#fcb3ad38')
+      haze(title, 77, 71, 38, 121, '#fcb3ad38')
+      break
+    }
+    case 'celestial-planet': {
+      haze(title, 74, 50, 42, 94, '#ff6d2c46')
+      satellite(79, 50, 'calc(1.21 * clamp(56px,14.5cqi,108px))', -16, 13, '#ffdfbb', 5)
+      break
+    }
+    case 'konoha-dawn': {
+      falls(title, 6, 'leaf', '#ffe67e', '#849735', [4, 9], 8)
+      haze(title, 82, 34, 37, 90, '#ffe68d77')
+      break
+    }
+    case 'akatsuki-night': {
+      haze(title, 83, 46, 42, 87, '#e6423148')
+      break
+    }
+    case 'violet-diary': {
+      const moon = point(title, 84, 54, 34, '#ffd7bd', 'crescent')
+      moon.style.translate = '-50% -55%'
+      satellite(84, 54, '40px', 0, 14, '#ffd5ca', 3)
+      for (let j = 0; j < 2; j++) {
+        const w = point(title, 84, 54, 90, '#ffd4c661', 'spinner')
+        loop(w, 'ripple', 7, 'ease-out', 'normal', j * 0.5)
+      }
+      sky(title, 14, ['#ffcccd', '#e3bbff'])
+      break
+    }
+    case 'konoha-scroll': {
+      falls(title, 5, 'leaf', '#fff096', '#b2ce49', [5, 9], 6, true)
+      break
+    }
+    case 'akatsuki-moon': {
+      haze(title, 81, 47, 53, 112, '#fa1a3245')
+      break
+    }
+  }
+  if (!full) return scene
+  scene.prepend(air)
+  switch (id) {
+    case 'zodiac-cosmos': {
+      haze(air, 4, 82, 60, 90, '#643c224f')
+      haze(air, 99, 0, 66, 87, '#215a5d5a')
+      lines('#e7b969bb')
+      lines('#70d9caac', true)
+      arc(-6, 99, 51, '#eabb634e', -23, 1, true)
+      arc(99, 0, 34, '#85e0c44d', 11, 1, true)
+      sky(air, 70, champagne)
+      break
+    }
+    case 'sakura-breeze': {
+      haze(air, 1, 90, 54, 105, '#f9bed46b')
+      haze(air, 99, 18, 47, 94, '#f7c7da6b')
+      blooms(4, 85, 6, '#ffe4eb', '#ee8bad')
+      blooms(95, 8, 4, '#ffe5f1', '#f696b6')
+      falls(air, 18, 'petal', '#ffd0e1', '#e77aa4', [7, 16], 14)
+      break
+    }
+    case 'spiral-galaxy': {
+      haze(air, 8, 12, 59, 94, '#58268766')
+      haze(air, 99, 88, 62, 119, '#233fa75c')
+      haze(air, 101, 55, 39, 63, '#5a1c6975')
+      sky(air, 121, crystal, 9)
+      shooting(air, 4, '#98caff')
+      break
+    }
+    case 'pine-ink': {
+      landscape(['#91a48b32', '#668b7736', '#46685744'])
+      haze(air, 0, 55, 55, 100, '#bfcab14a')
+      flecks(air, 15, ['#ab793699', '#78926191'])
+      break
+    }
+    case 'night-orbit': {
+      arc(85, 91, 73, '#70e5ef56', -28, 0.44)
+      arc(12, 18, 51, '#a69cf766', -28, 0.5)
+      for (let i = 0; i < 5; i++) {
+        const ray = haze(
+          air,
+          i % 2 ? 97 : 2,
+          17 * i,
+          15 + i * 4,
+          139,
+          i % 2 ? '#51f7ee2e' : '#586efd46',
+          'halo',
+          random(6, 12)
+        )
+        ray.style.transform = 'skewX(-20deg)'
+      }
+      sky(air, 86, crystal, 8)
+      break
+    }
+    case 'airmail': {
+      haze(air, 2, 12, 58, 95, '#cae6ff83')
+      haze(air, 95, 97, 61, 95, '#c6e6ff8a')
+      plane(false)
+      plane(true)
+      break
+    }
+    case 'grand-theatre': {
+      for (const right of [true, false]) {
+        const light = make(air, 'am-spot', {
+          left: right ? '75%' : '-3%',
+          top: '-7%',
+          height: '124%',
+          width: '28%',
+          transformOrigin: '50% 0',
+          background: 'conic-gradient(from 163deg at 50% 0,transparent 1deg,#e8ae5d29 17deg,transparent 33deg)',
+          maskImage: 'linear-gradient(black,transparent)'
+        })
+        loop(light, 'beam', 7.5, 'ease-in-out', right ? 'alternate-reverse' : 'alternate', 0.24)
+        for (let j = 0; j < 4; j++) {
+          const ed = make(air, 'am-gold', {
+            width: pct(2.5 + j * 1.7),
+            height: pct(52 - j * 6),
+            bottom: '-9%',
+            border: '1px solid #d7a15c4a',
+            rotate: right ? '28deg' : '-28deg',
+            borderRadius: '52% 52% 0 0'
+          })
+          ed.style[right ? 'right' : 'left'] = '-1%'
+        }
+      }
+      flecks(air, 50, ['#ffd78a', '#efd5a8', '#de9648'])
+      break
+    }
+    case 'moonlit-sakura': {
+      haze(air, 7, 82, 40, 105, '#e2be7452')
+      haze(air, 98, 16, 41, 90, '#f3b0bd55')
+      flecks(air, 24, ['#d8a647', '#f5b764', '#d48778'], 'dot', [2.4, 5.6])
+      falls(air, 8, 'petal', '#fff0be', '#d59992', [6, 12], 21)
+      break
+    }
+    case 'planetary-atlas': {
+      arc(1, 6, 57, '#317d7645', -17, 1, true)
+      arc(101, 93, 63, '#317d7645', -17, 1, true)
+      for (const x of [3, 97]) {
+        make(air, 'am-grid', {
+          width: '10%',
+          left: pct(x - 5),
+          top: 0,
+          height: '100%',
+          background:
+            'linear-gradient(#34746f1b 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,#34746f1b 1px,transparent 1px) 0 0/22px 22px',
+          maskImage: 'radial-gradient(closest-side,black,transparent)'
+        })
+      }
+      sky(air, 25, ['#c85b28ac', '#1c796caa'], 3)
+      break
+    }
+    case 'begonia-letter': {
+      for (const i of [0, 1]) {
+        blooms(i ? 95 : 4, i ? 12 : 84, 8, '#ffd9c5', '#cf5964')
+        const fly = make(air, 'am-butterfly', {
+          left: pct(i ? 92 : 6),
+          top: pct(i ? 69 : 35),
+          width: px(i ? 24 : 19),
+          height: px(i ? 22 : 17),
+          opacity: '.78'
+        })
+        make(fly, 'am-wing')
+        make(fly, 'am-wing')
+        loop(fly, 'flight', 10 + i * 2, 'ease-in-out', 'normal', 0.27 + i * 0.36)
+      }
+      flecks(air, 16, ['#e19452', '#db7480'])
+      break
+    }
+    case 'celestial-planet': {
+      haze(air, -4, 96, 77, 124, '#d64b2859')
+      haze(air, 94, 1, 54, 70, '#95501d45')
+      make(air, 'am-rim', {
+        width: '84%',
+        aspectRatio: '1',
+        right: '-55%',
+        top: '47%',
+        color: '#fc79306b',
+        rotate: '17deg'
+      })
+      flecks(air, 49, ['#ffc46b', '#eb5d39', '#e78b6e'])
+      sky(air, 40, ['#ffcf9b', '#fab698', '#a3e4fa'])
+      break
+    }
+    case 'konoha-dawn': {
+      landscape(['#f6c26245', '#cf885733', '#a05f2544'])
+      haze(air, 0, 0, 62, 100, '#ffcc5661')
+      falls(air, 13, 'leaf', '#f7da61', '#79a14a', [7, 15], 13)
+      break
+    }
+    case 'akatsuki-night': {
+      landscape(['#83243539', '#410b224f', '#08071374'])
+      haze(air, 1, 0, 65, 97, '#9d2a3e61')
+      haze(air, 100, 78, 52, 94, '#842b475a')
+      falls(air, 12, 'feather', '#bd748b', '#443349', [9, 17], 15)
+      flecks(air, 15, ['#e05d5d', '#f98b6b'])
+      break
+    }
+    case 'violet-diary': {
+      haze(air, 0, 88, 51, 120, '#8e457969')
+      haze(air, 96, 4, 46, 84, '#966db64f')
+      for (let j = 0; j < 23; j++) {
+        const orb = point(air, side(12), rng() * 100, random(7, 55), j % 2 ? '#ffc2d72b' : '#bc9fff2e')
+        orb.style.filter = 'blur(' + random(1, 5) + 'px)'
+        loop(orb, 'mote', random(9, 20))
+      }
+      break
+    }
+    case 'konoha-scroll': {
+      haze(air, 2, 90, 58, 90, '#f3bd636b')
+      haze(air, 100, 6, 38, 80, '#cbd27b49')
+      for (let i = 0; i < 4; i++) arc(i < 2 ? 0 : 101, i < 2 ? 82 : 17, 27 + i * 3, '#cb803537', -31, 0.56 + i * 0.06)
+      falls(air, 18, 'leaf', '#fdd277', '#ae561c', [6, 14], 12, true)
+      break
+    }
+    case 'spiral-night': {
+      haze(air, 5, 3, 55, 97, '#794abe54')
+      haze(air, 94, 91, 39, 110, '#b962764d')
+      for (const b of [true, false]) {
+        const band = make(air, 'am-ribbon', {
+          inset: '-20%',
+          rotate: '-31deg',
+          maskImage: 'radial-gradient(ellipse 65% 30%,#000,transparent)'
+        })
+        for (let i = 0; i < 86; i++) {
+          const star = point(band, random(0, 100), random(20, 80), random(0.8, 2.3), crystal[i % 4])
+          Object.assign(star.style, { position: 'absolute', opacity: random(0.15, 0.58) })
+        }
+        loop(band, 'slide', b ? 12 : 19, 'ease-in-out', b ? 'alternate' : 'alternate-reverse')
+      }
+      sky(air, 63, crystal)
+      shooting(air, 2, '#e6d6ff')
+      break
+    }
+    case 'akatsuki-moon': {
+      haze(air, 97, 2, 59, 116, '#c423365e')
+      haze(air, 0, 99, 59, 106, '#81263574')
+      for (let j = 0; j < 6; j++) {
+        const mist = haze(air, j % 2 ? 104 : -4, random(2, 98), 54, 12, '#ff59642e', 'mist', random(5, 10))
+        mist.style.rotate = '-16deg'
+      }
+      sky(air, 37, ['#f37368', '#c75357', '#d6af9a'], 9)
+      flecks(air, 18, ['#ff6666', '#de4848'])
+      break
+    }
+  }
+  return scene
+}

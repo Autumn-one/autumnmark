@@ -8,6 +8,7 @@ import autumnRidgeMap from '../../../static/theme-preview/autumn-ridge-map.svg?i
 import observatoryActors from '../../../static/theme-preview/observatory-actors.svg?inline'
 import './assets/themes/codemirror/one-dark.css'
 import { builtinThemeCss } from './util/builtinTheme'
+import { attachThemeMotion } from './themeMotion'
 import { localThemeCss } from '@shared/themeOverrides'
 import { isDarkThemeId } from 'common/theme'
 import { isLocalTheme, themeBases } from '@shared/localTheme'
@@ -24,7 +25,8 @@ chrome.textContent = `
 html, body { height: auto; min-height: 100%; overflow: auto; }
 html body { position: static; width: auto; margin: 0; color: var(--editorColor); background: var(--editorBgColor) !important; }
 #sidebar { position: static; width: fit-content; margin: 12px clamp(16px, 5vw, 34px) 0 auto; padding: 2px 7px; border-radius: 4px; font-size: 11px; background: var(--sideBarBgColor); color: var(--sideBarTextColor); }
-main { padding: 4px clamp(10px, 3vw, 22px) 12px; }
+main { position: relative; isolation: isolate; padding: 4px clamp(10px, 3vw, 22px) 12px; }
+main .theme-motion-scene .am-air { position: fixed; }
 .mu-editor { min-height: 0; }
 .mu-container { padding-inline: clamp(22px, 5vw, 40px); padding-block-end: 48px; }
 body.picker-preview #sidebar { display: none; }
@@ -85,6 +87,7 @@ const muya = new Muya(document.querySelector<HTMLElement>('#editor')!, {
 muya.init({ focus: false })
 const cm = CodeMirror.fromTextArea(document.querySelector('textarea')!, { readOnly: 'nocursor', lineWrapping: true, mode: 'markdown' })
 let lastMarkdown: string | null = null
+let motion: ReturnType<typeof attachThemeMotion>
 let demo = false
 let inspectClicks = false
 const post = (data: object): void => parent.postMessage(data, '*')
@@ -96,7 +99,8 @@ const selectionAttributes = new MutationObserver(reportSelectors)
 function addHeadingLabels(): void {
   for (let level = 1; level <= 6; level++) {
     const anchor = `--sample-h${level}`
-    chrome.sheet?.insertRule(`body.picker-preview .mu-container > h${level}:nth-child(${level}) { anchor-name: ${anchor}; }`)
+    const names = level === 1 ? anchor + ', --am-title' : anchor
+    chrome.sheet?.insertRule(`body.picker-preview .mu-container > h${level}:nth-child(${level}) { anchor-name: ${names}; }`)
     const label = document.createElement('span')
     label.className = 'sample-level'
     label.setAttribute('aria-hidden', 'true')
@@ -124,6 +128,10 @@ window.addEventListener('autumnmark-inspected-element', event => {
 window.addEventListener('message', event => {
   const data = event.data
   if (event.source !== parent) return
+  if (data?.type === 'theme-preview-active') {
+    motion?.setActive(data.active === true)
+    return
+  }
   if (data?.type === 'theme-preview-measure') {
     const port = event.ports[0]
     if (!port || !isSkillThemeProbe(data.probe)) return
@@ -179,7 +187,15 @@ window.addEventListener('message', event => {
     lastMarkdown = data.markdown
     demo = nextDemo
   }
-  document.querySelector('main')!.hidden = data.source
+  const main = document.querySelector('main')
+  if (!main) return
+  main.hidden = data.source
+  motion?.dispose()
+  motion = undefined
+  if (data.motion && !data.source && !data.captureTarget) {
+    motion = attachThemeMotion(main, base, data.motion)
+    motion?.setActive(data.active !== false)
+  }
   document.querySelector<HTMLElement>('.source-code')!.hidden = !data.source
   cm.setOption('theme', base === 'one-dark' ? 'one-dark' : dark ? 'railscasts' : 'default')
   if (data.source) cm.refresh()

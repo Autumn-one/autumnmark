@@ -1,0 +1,93 @@
+import { isFeaturedTheme } from 'common/theme'
+import type { MotionPreferences } from './preferences'
+import { createThemeScene } from './scene'
+import './motion.css'
+
+const typingIdleMs = 1500
+
+export function attachThemeMotion(host: HTMLElement, base: string, preferences: MotionPreferences, input?: HTMLElement) {
+  const { themeMotion, themeMotionReduce, themeMotionPauseTyping, themeMotionPauseBackground } = preferences
+  if (!isFeaturedTheme(base) || (themeMotion !== 'gentle' && themeMotion !== 'full')) return
+
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let scene: HTMLElement | undefined
+  let idle: number | undefined
+  let composing = false
+  let active = true
+  let events: AbortController | undefined
+
+  function updatePause(): void {
+    const background = themeMotionPauseBackground && (document.hidden || !active)
+    host.toggleAttribute('data-motion-paused', background || composing || idle !== undefined)
+  }
+
+  function resume(): void {
+    idle = undefined
+    updatePause()
+  }
+
+  function typing(): void {
+    window.clearTimeout(idle)
+    idle = window.setTimeout(resume, typingIdleMs)
+    updatePause()
+  }
+
+  function startComposition(): void {
+    composing = true
+    updatePause()
+  }
+
+  function endComposition(): void {
+    composing = false
+    typing()
+  }
+
+  function detach(): void {
+    events?.abort()
+    events = undefined
+    window.clearTimeout(idle)
+    idle = undefined
+    composing = false
+    scene?.remove()
+    scene = undefined
+    delete host.dataset.motionTheme
+    host.removeAttribute('data-motion-paused')
+  }
+
+  function refresh(): void {
+    if (themeMotionReduce && reduced.matches) {
+      detach()
+      return
+    }
+    if (scene) return
+    events = new AbortController()
+    const { signal } = events
+    if (input && themeMotionPauseTyping) {
+      const options = { signal, capture: true }
+      input.addEventListener('beforeinput', typing, options)
+      input.addEventListener('input', typing, options)
+      input.addEventListener('compositionstart', startComposition, options)
+      input.addEventListener('compositionend', endComposition, options)
+    }
+    if (themeMotionPauseBackground) {
+      document.addEventListener('visibilitychange', updatePause, { signal })
+    }
+    updatePause()
+    host.dataset.motionTheme = base
+    scene = createThemeScene(base, themeMotion === 'full')
+    host.append(scene)
+  }
+
+  if (themeMotionReduce) reduced.addEventListener('change', refresh)
+  refresh()
+  return {
+    setActive(value: boolean): void {
+      active = value
+      if (scene) updatePause()
+    },
+    dispose(): void {
+      reduced.removeEventListener('change', refresh)
+      detach()
+    }
+  }
+}

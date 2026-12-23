@@ -71,6 +71,51 @@
           @choose="chooseSource('local', slot.filter)"
         />
       </div>
+      <div
+        id="setting-themeMotion"
+        class="theme-motion"
+      >
+        <div class="theme-mode-heading">
+          <h5 id="motion-title">
+            {{ preferenceLabel('themeMotion') }}
+          </h5>
+          <div
+            class="theme-segments theme-mode-segments"
+            role="group"
+            aria-labelledby="motion-title"
+            aria-describedby="motion-hint"
+          >
+            <button
+              v-for="(label, level) in motionLevels"
+              :key="level"
+              type="button"
+              :aria-pressed="store.themeMotion === level"
+              :disabled="changing"
+              @click="changeMotion({ themeMotion: level })"
+            >
+              {{ t(label) }}
+            </button>
+          </div>
+        </div>
+        <p id="motion-hint">
+          {{ t('preferences.theme.motionHint') }}
+        </p>
+        <div class="motion-options">
+          <label
+            v-for="key in motionOptions"
+            :id="`setting-${key}`"
+            :key="key"
+          >
+            <input
+              type="checkbox"
+              :checked="store[key]"
+              :disabled="changing || store.themeMotion === 'off'"
+              @change="changeMotion({ [key]: !store[key] })"
+            >
+            {{ preferenceLabel(key) }}
+          </label>
+        </div>
+      </div>
     </section>
 
     <div
@@ -331,6 +376,12 @@ const modes = [
   { key: 'preferences.theme.fixed', follow: false }
 ]
 const sources = ['local', 'online'] as const
+const motionLevels = {
+  off: 'preferences.theme.motionOff',
+  gentle: 'preferences.theme.motionGentle',
+  full: 'preferences.theme.motionFull'
+} as const
+const motionOptions = ['themeMotionReduce', 'themeMotionPauseTyping', 'themeMotionPauseBackground', 'themeMotionDisableLargeFiles'] as const
 const filters = ['all', 'light', 'dark'] as const
 type Source = typeof sources[number]
 type Filter = typeof filters[number]
@@ -490,6 +541,10 @@ function changeMode(enabled: boolean): void {
   void changePreferences(() => saveThemePreferences({ followSystemTheme: enabled }), t('preferences.theme.changeFailed'))
 }
 
+function changeMotion(patch: UserPreferencesPatch): void {
+  void changePreferences(() => saveThemePreferences(patch), t('preferences.theme.changeFailed'))
+}
+
 async function activate(choice: ThemeChoiceItem): Promise<boolean> {
   if (canUpdate(choice)) return install(choice, false)
   if (hasSelection(choice)) return false
@@ -624,6 +679,12 @@ function setCustomCss(event: Event): void {
 }
 .theme-mode-heading { margin-bottom: 10px; }
 .theme-mode-heading h5 { margin: 0; }
+.theme-motion { border-top: 1px solid var(--editorColor10); margin-top: 12px; padding-top: 10px; }
+#motion-hint { margin: 0 0 6px; color: var(--editorColor80); font-size: 12px; }
+.motion-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr)); gap: 4px 12px; }
+.motion-options label { display: flex; align-items: center; gap: 7px; min-height: 26px; font-size: 13px; line-height: 1.45; }
+.motion-options label:has(:disabled) { opacity: .65; }
+.motion-options input { margin: 0; accent-color: var(--themeColor); }
 .theme-mode-choices {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));

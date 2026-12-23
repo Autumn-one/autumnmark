@@ -118,7 +118,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, watch, nextTick, onMounted, onUnmounted, ref, shallowReactive, shallowRef } from 'vue'
+import { computed, defineAsyncComponent, watch, nextTick, onMounted, onUnmounted, provide, ref, shallowReactive, shallowRef } from 'vue'
+import { displayedTheme, provideMotionPreferences } from '@/themeMotion/preferences'
 import log from 'electron-log/renderer'
 import { useMainStore } from '@/store'
 import { storeToRefs } from 'pinia'
@@ -858,6 +859,8 @@ const sampleTheme = computed(() => {
   const id = pickerPreview.value ?? theme.value
   return localThemeList(preferencesStore.localThemes).find(item => item.id === id) ?? id
 })
+provide(displayedTheme, computed(() => typeof sampleTheme.value === 'string' ? sampleTheme.value : sampleTheme.value.base))
+provideMotionPreferences(() => preferencesStore)
 
 function setThemePreview(draft: LocalTheme | null, documentId?: string): void {
   themePreview.value = draft && documentId ? { theme: draft, documentId, sourceId: theme.value } : undefined

@@ -126,6 +126,11 @@ export interface PreferencesState {
 
   localThemes: LocalTheme[]
   theme: string
+  themeMotion: UserPreferences['themeMotion']
+  themeMotionReduce: boolean
+  themeMotionPauseTyping: boolean
+  themeMotionPauseBackground: boolean
+  themeMotionDisableLargeFiles: boolean
   followSystemTheme: boolean
   lightModeTheme: string
   darkModeTheme: string
@@ -285,6 +290,11 @@ export const usePreferencesStore = defineStore('preferences', {
 
     localThemes: [],
     theme: pineInkTheme.id,
+    themeMotion: 'gentle',
+    themeMotionReduce: true,
+    themeMotionPauseTyping: true,
+    themeMotionPauseBackground: true,
+    themeMotionDisableLargeFiles: true,
     followSystemTheme: true,
     lightModeTheme: pineInkTheme.id,
     darkModeTheme: violetDiaryTheme.id,

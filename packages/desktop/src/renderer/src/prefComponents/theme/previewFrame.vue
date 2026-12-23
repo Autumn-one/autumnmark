@@ -11,6 +11,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, toRaw, watch } from 'vue'
 import type { LocalTheme } from '@shared/localTheme'
+import { usePreviewMotion } from '@/themeMotion/preferences'
 
 const props = withDefaults(defineProps<{
   title: string
@@ -24,11 +25,14 @@ const props = withDefaults(defineProps<{
 }>(), { demo: true })
 const emit = defineEmits<{ dismiss: [] }>()
 const frame = ref<HTMLIFrameElement>()
+const motion = usePreviewMotion(frame)
 
 function sendPreview(): void {
   frame.value?.contentWindow?.postMessage({
     type: 'theme-preview',
     theme: toRaw(props.theme),
+    motion: motion?.value,
+    active: document.hasFocus(),
     markdown: props.markdown,
     sidebar: props.sidebar,
     filename: props.filename,
@@ -44,7 +48,7 @@ function onMessage(event: MessageEvent): void {
   if (event.data?.type === 'theme-preview-dismiss') emit('dismiss')
 }
 
-watch(() => [props.theme, props.markdown, props.filename, props.sidebar, props.source, props.demo, props.picker], sendPreview)
+watch(() => [props.theme, props.markdown, props.filename, props.sidebar, props.source, props.demo, props.picker, motion?.value], sendPreview)
 onMounted(() => window.addEventListener('message', onMessage))
 onBeforeUnmount(() => window.removeEventListener('message', onMessage))
 </script>

@@ -1,0 +1,114 @@
+import { expect, test } from '@playwright/test'
+import { featuredThemes } from '../../src/common/theme'
+import { clickMenuById, launchWithMarkdown, sendIpcToRenderer } from './helpers'
+
+test('featured themes animate independently of editable content and honor motion preferences', async() => {
+  test.setTimeout(90000)
+  const { app, page } = await launchWithMarkdown('# Sky\n\nField notes\n\n## Evening', {
+    preferences: { language: 'en', followSystemTheme: false, theme: 'zodiac-cosmos' }
+  })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const host = page.locator('.editor-wrapper')
+    const scene = host.locator('.theme-motion-scene')
+    const title = host.locator('.mu-container h1')
+    const air = scene.locator('.am-air')
+    await expect(scene).toHaveCount(1)
+    await expect(air).toHaveCount(0)
+    await expect(scene.locator('.am-title-fx')).toBeVisible()
+    await expect(host.locator('.mu-container .theme-motion-scene')).toHaveCount(0)
+    await expect.poll(() => title.evaluate(el => getComputedStyle(el, '::before').animationName)).toBe('am-dial')
+
+    const opened = app.waitForEvent('window')
+    await clickMenuById(app, 'openThemeSettings')
+    const settings = await opened
+    const controls = settings.locator('#setting-themeMotion')
+    await expect(controls.getByRole('button', { name: 'Gentle' })).toHaveAttribute('aria-pressed', 'true')
+    await controls.getByRole('button', { name: 'Full' }).click()
+    await expect(air).toBeVisible()
+    await sendIpcToRenderer(app, 'mt::window-active-status', { status: false })
+    await expect(host).toHaveAttribute('data-motion-paused', '')
+    await controls.getByText('Pause in background windows').click()
+    await expect(host).not.toHaveAttribute('data-motion-paused')
+    await controls.getByRole('button', { name: 'Off' }).click()
+    await expect(scene).toHaveCount(0)
+    await expect.poll(() => title.evaluate(el => getComputedStyle(el, '::before').animationName)).toBe('none')
+    await controls.getByRole('button', { name: 'Full' }).click()
+    await expect(air).toBeVisible()
+    await settings.close()
+
+    await page.emulateMedia({ media: 'print' })
+    await expect(air).toBeHidden()
+    await expect.poll(() => title.evaluate(el => getComputedStyle(el, '::before').animationName)).toBe('none')
+    await page.emulateMedia({ media: 'screen' })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(scene).toHaveCount(0)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect(air).toBeVisible()
+
+    await host.locator('.mu-paragraph').first().click()
+    await page.keyboard.type('Typing')
+    await expect(host).toHaveAttribute('data-motion-paused', '')
+    await expect.poll(() => scene.evaluate(el => el.getAnimations({ subtree: true }).every(a => a.playState === 'paused'))).toBe(true)
+    await expect(host).not.toHaveAttribute('data-motion-paused')
+
+    for (const { id } of featuredThemes) {
+      await page.evaluate(theme => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme }), id)
+      await expect(host).toHaveAttribute('data-motion-theme', id)
+      await expect(air).toBeVisible()
+      await expect.poll(() => air.evaluate(el => el.getAnimations({ subtree: true }).length), { message: id }).toBeGreaterThan(0)
+      await expect.poll(() => host.evaluate(el =>
+        [...el.querySelectorAll('h1,.am-title-fx')].some(node => node.getAnimations({ subtree: true }).length > 0)
+      ), { message: id }).toBe(true)
+    }
+    const preferences = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
+    expect(preferences).toMatchObject({ themeMotion: 'full', themeMotionPauseBackground: false })
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'nord' }))
+    await expect(scene).toHaveCount(0)
+  } finally {
+    await app.close()
+  }
+})
+
+test('large documents can opt back in and split mode only decorates the preview', async() => {
+  const { app, page } = await launchWithMarkdown('# Sky\n\n' + 'Field notes.\n\n'.repeat(5000), {
+    preferences: { theme: 'sakura-breeze', followSystemTheme: false, themeMotion: 'full', themeMotionReduce: false }
+  })
+  try {
+    await expect(page.locator('.editor-wrapper h1').first()).toBeVisible()
+    const air = page.locator('.am-air')
+    await expect(air).toHaveCount(0)
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { themeMotionDisableLargeFiles: false }))
+    await expect(air).toBeVisible()
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { editorLayout: 'split' }))
+    await expect(page.locator('.split-preview-pane .am-air')).toBeVisible()
+    await expect(page.locator('.editor-wrapper .theme-motion-scene')).toHaveCount(0)
+    await expect(air).toHaveCount(1)
+  } finally {
+    await app.close()
+  }
+})
+
+test('the sample follows motion settings without running the covered editor effects', async() => {
+  const { app, page } = await launchWithMarkdown('# Theme preview', {
+    preferences: { theme: 'violet-diary', followSystemTheme: false, themeMotion: 'full', themeMotionReduce: false }
+  })
+  try {
+    const editor = page.locator('.editor-wrapper')
+    await expect(editor.locator('.am-air')).toBeVisible()
+    await clickMenuById(app, 'previewThemes')
+    const toggle = page.locator('.theme-picker .sample-toggle')
+    await toggle.click()
+    const sample = page.frameLocator('.theme-sample iframe')
+    await expect(sample.locator('.am-air')).toBeVisible()
+    await expect(editor.locator('.theme-motion-scene')).toHaveCount(0)
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { themeMotion: 'gentle' }))
+    await expect(sample.locator('.am-air')).toHaveCount(0)
+    await expect(sample.locator('.am-title-fx')).toBeVisible()
+    await toggle.click()
+    await expect(editor.locator('.am-title-fx')).toBeVisible()
+    await expect(editor.locator('.am-air')).toHaveCount(0)
+  } finally {
+    await app.close()
+  }
+})

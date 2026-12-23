@@ -315,7 +315,12 @@ import { MIN_EDITOR_WIDTH } from '@/util/editorLayout'
 import { DEFAULT_ROOT_PANE_ID, MIN_PANE_WIDTH_PX } from '@shared/editorPanes'
 import { usesSourceView } from '@shared/sourceView'
 import Tabs from './tabs.vue'
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, shallowReactive, watch } from 'vue'
+import { computed, defineAsyncComponent, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, shallowReactive, watch, watchPostEffect } from 'vue'
+import { attachThemeMotion } from '@/themeMotion'
+import { displayedTheme, useMotionPreferences } from '@/themeMotion/preferences'
+import { themeBaseId } from 'common/theme'
+import { useMainStore } from '@/store'
+import { LARGE_FILE_PAGE_BYTES } from '@shared/largeFile'
 import { embedDocumentImages, imagePasteJobs } from '@/services/pastedImages'
 import { documentMediaMenuItem } from '@/contextMenu/batchMedia'
 import { isDocumentBackground } from '@/contextMenu/documentBackground'
@@ -659,6 +664,32 @@ const loadingTab = computed(() => {
 const currentDrawing = computed(() => !!paneFile.value && isDrawingPath(paneFile.value.pathname || paneFile.value.filename))
 const codeFile = computed(() => isCodePath(paneFile.value?.pathname))
 const showSplitPreview = computed(() => !!effectiveSplitSourcePosition.value && paneSourceCode.value && !currentDrawing.value)
+const motion = useMotionPreferences()
+const mainStore = useMainStore()
+const illustratedTheme = inject(displayedTheme)
+// Even short files can use the paged viewport. Only its loaded slice is reflected in paneMarkdown.
+const largeDocument = computed(() =>
+  (paneFile.value?.largeFileSizeBytes ?? 0) >= LARGE_FILE_PAGE_BYTES || paneMarkdown.value.length >= LARGE_TAB_MARKDOWN_CHARS
+)
+const splitPreviewView = ref<InstanceType<typeof SplitPreview> | null>(null)
+watchPostEffect(onCleanup => {
+  const body = documentBody.value
+  const options = motion?.value
+  if (!body || !options || !paneFile.value?.id || currentDrawing.value || store.themeSampleOpen ||
+      (options.themeMotionDisableLargeFiles && largeDocument.value)) return
+  const split = showSplitPreview.value
+  if (paneSourceCode.value && (!split || !splitPreviewView.value)) return
+  const host = body.querySelector<HTMLElement>(split ? '.split-preview-pane' : '.editor-wrapper')
+  const base = themeBaseId(illustratedTheme?.value ?? preferences.theme)
+  if (!host) return
+  const effect = attachThemeMotion(host, base, options, body)
+  if (!effect) return
+  const stop = watch(() => mainStore.windowActive, effect.setActive, { immediate: true })
+  onCleanup(() => {
+    stop()
+    effect.dispose()
+  })
+})
 const tableDialog = ref<InstanceType<typeof InsertTableDialog> | null>(null)
 const formatToolbar = ref<InstanceType<typeof TopFormatToolbar> | null>(null)
 const formatToolbarExpanded = computed({
@@ -721,7 +752,6 @@ watch(paneSourceCode, source => {
   if (!source) largeFileWindow.value = undefined
 })
 const renderedEditor = ref<InstanceType<typeof Editor> | null>(null)
-const splitPreviewView = ref<InstanceType<typeof SplitPreview> | null>(null)
 const canActivateImmediately = (file: IFileState): boolean =>
   usesMarkdownViewport(file) ? renderedEditor.value?.isBufferedTabReady(file) ?? false : (paneSourceCode.value
     ? splitPreviewView.value?.canActivateImmediately?.(file) ?? false

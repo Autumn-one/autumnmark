@@ -21,6 +21,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import { usePreferencesStore } from '@/store/preferences'
+import { provideMotionPreferences } from '@/themeMotion/preferences'
 import { storeToRefs } from 'pinia'
 import TitleBar from '@/prefComponents/common/titlebar.vue'
 import SideBar from '@/prefComponents/sideBar/index.vue'
@@ -30,6 +31,7 @@ import { isMac } from '@/util'
 
 useSettingLocation()
 const preferencesStore = usePreferencesStore()
+provideMotionPreferences(() => preferencesStore)
 
 const { theme } = storeToRefs(preferencesStore)
 const titleBarStyle = computed(() => window.marktext?.env?.titleBarStyle ?? preferencesStore.titleBarStyle)

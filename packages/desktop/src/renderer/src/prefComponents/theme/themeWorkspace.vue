@@ -32,6 +32,7 @@ import { useI18n } from 'vue-i18n'
 import { themeBaseId } from 'common/theme'
 import { localThemeList, maxThemeNameLength, themeBases, type LocalTheme } from '@shared/localTheme'
 import type { UserPreferences } from '@shared/types/preferences'
+import { provideMotionPreferences } from '@/themeMotion/preferences'
 import { addThemeStyle } from '@/util/theme'
 import { localThemeCss } from '@shared/themeOverrides'
 import Studio from './studio.vue'
@@ -47,6 +48,7 @@ const { t } = useI18n()
 const ipc = window.electron.ipcRenderer
 const activeKey = 'autumnmark.theme-studio.active-draft'
 const preferences = shallowRef(props.initialPreferences)
+provideMotionPreferences(() => preferences.value)
 const savedThemes = computed(() => localThemeList(preferences.value.localThemes))
 const drafts = shallowRef(listThemeDrafts())
 const studio = ref<InstanceType<typeof Studio>>()
