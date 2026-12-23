@@ -1,0 +1,124 @@
+@keyframes am-shonan-lamp {
+  0%, 43%, 100% {
+    background: radial-gradient(circle at 36% 32%, #ffecbc, #ff3416 48%, #c82213);
+    box-shadow: 0 0 1.35cqi 0.52cqi #ff512195;
+    opacity: 1;
+  }
+  50%, 93% {
+    background: #300d13;
+    box-shadow: none;
+    opacity: 0.88;
+  }
+}
+@keyframes am-reflection {
+  0%, 35%, 85%, 100% { opacity: 0; scale: 0.25; }
+  60% { opacity: 1; scale: 1; translate: -35% -61%; }
+}
+@keyframes am-meadow {
+  0%, 100% { transform: translate(-6cqi, 8cqh) rotate(-22deg); }
+  30% { transform: translate(9cqi, -14cqh) rotate(17deg); }
+  55% { transform: translate(19cqi, 4cqh) rotate(36deg); }
+  76% { transform: translate(6cqi, 17cqh) rotate(-8deg); }
+}
+@keyframes am-digitize {
+  0% { opacity: 0; transform: translate(-7cqi, 16cqh) scale(0.4); }
+  40%, 62% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(5cqi, -16cqh) scale(1.2); }
+}
+@keyframes am-sailing {
+  0% { opacity: 0; offset-distance: 0%; }
+  8%, 92% { opacity: 1; }
+  100% { opacity: 0; offset-distance: 100%; }
+}
+@keyframes am-soar {
+  0% { opacity: 0; transform: translate(-11cqi, 18cqh) rotate(-10deg); }
+  26%, 66% { opacity: 1; }
+  45% { transform: translate(4cqi, -2cqh) rotate(5deg); }
+  100% { opacity: 0; transform: translate(24cqi, -24cqh) rotate(-18deg); }
+}
+@keyframes am-beat {
+  0%, 28%, 100% { rotate: calc(13deg * var(--side)); }
+  55% { rotate: calc(-23deg * var(--side)); }
+}
+@keyframes am-spray {
+  0% { opacity: 0; transform: translate(0, 0); }
+  42% { opacity: 0.98; transform: translate(-2cqi, -9cqh); }
+  100% { opacity: 0; transform: translate(-4cqi, 4cqh); }
+}
+@keyframes am-bounce {
+  0%, 12%, 32%, 44%, 100% { translate: 0 0; }
+  22% { translate: 0 -0.8em; }
+  38% { translate: 0 -0.35em; }
+}
+@media screen {
+  .theme-motion-scene .am-title-fx:has(.am-crossing, .am-beacon, .am-pixel) {
+    mask-image: none;
+  }
+  .am-crossing {
+    translate: -50% -50%;
+    width: 2%;
+    height: 6%;
+    border-radius: 50%;
+  }
+  .am-pixel {
+    background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+  }
+  [data-motion-theme='august-story'] .theme-motion-scene .am-wing::before,
+  [data-motion-theme='august-story'] .theme-motion-scene .am-wing::after {
+    border: 1px solid #276ab6;
+    background: linear-gradient(130deg, #60dffc, #fff, #31bbf2);
+  }
+  .am-gull {
+    width: 3.3%;
+    height: 4.8%;
+    filter: drop-shadow(0 1px 0.6px #824a2e);
+  }
+  .am-pinon {
+    --side: 1;
+    position: absolute;
+    width: 52%;
+    height: 100%;
+    border-radius: 80% 90% 0 0;
+    border-top: max(1px, 0.36cqi) solid #fff9de;
+    transform-origin: right center;
+    animation: am-beat 1.48s ease-in-out infinite;
+  }
+  .am-pinon:last-child {
+    --side: -1;
+    right: 0;
+    transform-origin: left center;
+  }
+  .am-beacon {
+    offset-anchor: 0 0;
+    filter: drop-shadow(0 0 7px #e56b14);
+  }
+  .am-bubble {
+    border-radius: 50%;
+    border: 1px solid;
+    background: radial-gradient(circle at 24% 22%, #e0a354 8%, transparent 22%);
+  }
+  [data-motion-theme='august-story'] .mu-container h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    animation: am-sol 32s linear infinite;
+  }
+  [data-motion-theme='shonan-summer']:has(> .theme-motion-scene > .am-air) .mu-container .mu-thematic-break:not(.mu-active)::after {
+    animation: am-bounce 5s ease-in-out infinite;
+  }
+  [data-motion-theme='august-story']:has(> .theme-motion-scene > .am-air) .mu-container .mu-thematic-break:not(.mu-active)::after {
+    animation: am-tide 2.5s ease-in-out infinite alternate;
+  }
+  [data-motion-theme='merry-voyage']:has(> .theme-motion-scene > .am-air) .mu-container .mu-thematic-break:not(.mu-active)::after {
+    animation: am-swing 4.8s ease-in-out infinite;
+    transform-origin: center 10%;
+  }
+  [data-motion-paused] .mu-container .mu-thematic-break::after {
+    animation-play-state: paused !important;
+  }
+}
+@keyframes am-sol {
+  to { rotate: 360deg; }
+}
+@keyframes am-swing {
+  0%, 100% { rotate: -10deg; }
+  50% { rotate: 10deg; }
+}

@@ -1,6 +1,7 @@
 import { featuredThemes } from 'common/theme'
 import nightWatch from '../assets/themes/akatsuki-night.svg?raw'
 import './akatsuki-night.css'
+import './after-school.css'
 import { valleyCover } from './valley'
 
 type Layer = HTMLElement | SVGElement
@@ -300,9 +301,69 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
       loop(p, 'path', 13, 'linear', 'normal', reverse ? 0.66 : 0.25)
     }
   }
+  function butterflies(host: HTMLElement) {
+    for (const i of [0, 1]) {
+      const fly = make(host, 'am-butterfly', {
+        left: pct(host === title ? 48 + i * 18 : 6 + i * 86),
+        top: pct(i ? 69 : 35),
+        width: px(i ? 24 : 19),
+        height: px(i ? 22 : 17),
+        opacity: host === title ? '1' : '.78'
+      })
+      make(fly, 'am-wing')
+      make(fly, 'am-wing')
+      loop(fly, host === title ? 'meadow' : 'flight', 10 + i * 2, 'ease-in-out', 'normal', 0.27 + i * 0.36)
+    }
+  }
+  function reflections(coast: boolean) {
+    for (let i = 0; i < (full ? 44 : 24); i++) {
+      const x = coast ? random(1, 43) : random(40, 99)
+      const y = coast ? random(66, 92 - x * 0.42) : random(x < 58 || x > 94 ? 70 : 95, 99)
+      const glint = point(title, x, y, i % 5 ? random(2, 5) : random(9, 19), '#fffde1', i % 5 ? 'dot' : 'glint')
+      loop(glint, 'reflection', random(1.6, 4.4))
+    }
+  }
   const champagne = ['#f8bd69', '#ffefcf', '#72daca']
   const crystal = ['#c8eaff', '#b098fc', '#fff1dd', '#82e1ff']
   switch (id) {
+    case 'shonan-summer': {
+      for (const x of [49.47, 55.68]) {
+        const lamp = make(title, 'am-crossing', { left: pct(x), top: '39.2%' })
+        loop(lamp, 'shonan-lamp', 1.48, 'ease-in-out', 'normal', x < 50 ? 0 : 0.5)
+      }
+      haze(title, 70.2, 64.4, 7, 21, '#ffda82bf', 'glimmer', 4)
+      reflections(true)
+      falls(title, full ? 9 : 4, 'leaf', '#bee464', '#57912f', [5, 12], 8)
+      break
+    }
+    case 'august-story':
+      butterflies(title)
+      for (let i = 0; i < (full ? 42 : 22); i++) {
+        const pixel = point(title, random(69, 100), random(7, 52), random(2, 8), i % 4 ? '#75faff' : '#fffcd8', 'pixel')
+        loop(pixel, 'digitize', random(3, 6), 'linear')
+      }
+      break
+    case 'merry-voyage': {
+      reflections(false)
+      haze(title, 55.1, 56.6, 13, 39, '#ffdf86d4', 'glimmer', 3.9)
+      haze(title, 93.5, 68.3, 4, 12, '#ffc04e', 'glimmer', 2.2)
+      // Half-size artwork coordinates keep the beacon on the painted route at every zoom level.
+      const map = shape(title, 'svg', { viewBox: '0 0 1086 362', width: '100%', height: '100%', preserveAspectRatio: 'none' })
+      const beacon = shape(map, 'circle', { class: 'am-beacon', r: 5, fill: '#bd4221', stroke: '#fffbc9', 'stroke-width': 2 })
+      beacon.style.offsetPath = "path('M0 319C60 312 62 377 146 344S244 384 285 325C322 289 324 368 383 344S455 389 519 334')"
+      loop(beacon, 'sailing', 8.6, 'linear')
+      for (let i = 0; i < 3; i++) {
+        const bird = make(title, 'am-gull', { top: pct(22 + 7 * i), left: '48%' })
+        make(bird, 'am-pinon')
+        make(bird, 'am-pinon')
+        loop(bird, 'soar', 11 + 2 * i, 'linear', 'normal', 0.1 + i * 0.26)
+      }
+      for (let i = 0; i < 18; i++) {
+        const spray = point(title, random(58, 64), random(85, 91), random(1, 4), '#fffced')
+        loop(spray, 'spray', random(1.1, 2.4))
+      }
+      break
+    }
     case 'valley-rift':
       title.append(valleyCover(false))
       falls(title, 9, 'leaf', '#f08729', '#b12d13', [5, 12], 7)
@@ -402,6 +463,17 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
   if (!full) return scene
   scene.prepend(air)
   switch (id) {
+    case 'shonan-summer':
+      falls(air, 12, 'leaf', '#c3df69', '#57883d', [6, 14], 16)
+      break
+    case 'august-story':
+      butterflies(air)
+      flecks(air, 24, ['#45cde3a8', '#3897e778'], 'pixel', [3, 8])
+      break
+    case 'merry-voyage':
+      flecks(air, 13, ['#438e8680', '#bb843f77'], 'bubble', [6, 15])
+      flecks(air, 10, ['#d59034'], 'glint', [4, 8])
+      break
     case 'valley-rift':
       falls(air, 15, 'leaf', '#e6702e', '#a93716', [6, 14], 12)
       flecks(air, 24, ['#ae7024', '#e6b044'])
@@ -523,17 +595,8 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
     case 'begonia-letter': {
       for (const i of [0, 1]) {
         blooms(i ? 95 : 4, i ? 12 : 84, 8, '#ffd9c5', '#cf5964')
-        const fly = make(air, 'am-butterfly', {
-          left: pct(i ? 92 : 6),
-          top: pct(i ? 69 : 35),
-          width: px(i ? 24 : 19),
-          height: px(i ? 22 : 17),
-          opacity: '.78'
-        })
-        make(fly, 'am-wing')
-        make(fly, 'am-wing')
-        loop(fly, 'flight', 10 + i * 2, 'ease-in-out', 'normal', 0.27 + i * 0.36)
       }
+      butterflies(air)
       flecks(air, 16, ['#e19452', '#db7480'])
       break
     }

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="120" viewBox="0 0 600 120">
+  <rect width="600" height="120" rx="10" fill="#e1f5fd"/>
+  <g fill="none" stroke="#114e87" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle fill="#ffd465" stroke="none" cx="485" cy="38" r="24"/>
+    <path stroke="none" fill="#81bfcd" d="M0 79Q61 40 171 75T400 65T600 76V120H0Z"/><path stroke="none" fill="#66b291" d="M0 72Q170 128 326 85T600 89V120H0Z"/>
+    <path d="M98 7L61 109H135ZM81 56L128 93L89 32M107 32L67 93L115 56M62 30H134L100 21L62 30M52 54H144L100 45L52 54M0 41Q20 39 62 30M134 30Q224 72 306 50"/>
+    <g transform="translate(298 5) rotate(8 55 60)"><path d="M12 22L32 8H68L91 22L100 70L77 98H24L2 70Z" fill="#fffcf4"/>
+    <rect x="17" y="19" width="68" height="61" rx="12" fill="#2c88c8"/><rect x="26" y="28" width="50" height="43" rx="4" fill="#d9f1bc"/>
+    <path d="M64 35L39 42M33 48H68M51 39V65M51 48L35 61M51 48L67 61"/>
+    <circle cx="51" cy="89" r="5" fill="#ffaf29"/></g><path d="M179 36h8v8h-8zm42 30h9v9h-9zm228-5h9v9h-9zm90-41h9v9h-9z" fill="#46d1fe" stroke="none"/>
+  </g>
+</svg>

@@ -277,6 +277,38 @@ test('the sample switch follows keyboard previews and applied themes, including 
   }
 })
 
+for (const language of ['zh-CN', 'en']) {
+  test(`after-school covers and illustrated stories follow the selected theme in ${language}`, async() => {
+    const { app, page } = await launchWithMarkdown('# Original', {
+      preferences: { language, theme: 'light', followSystemTheme: false, themeMotion: 'full', themeMotionReduce: false },
+      suppressErrorDialog: true
+    })
+    try {
+      await clickMenuById(app, 'previewThemes')
+      const preview = page.frameLocator('.theme-sample iframe')
+      for (const [id, effect, chinese, english] of [
+        ['shonan-summer', '.am-crossing', '第二百颗星', 'Star number two hundred'],
+        ['august-story', '.am-pixel', '第二声哨响', 'The second whistle'],
+        ['merry-voyage', '.am-beacon', '回信', 'A reply']
+      ]) {
+        await page.locator(`.theme-picker [data-theme-id="${id}"]`).click()
+        await expect(preview.locator('main')).toHaveAttribute('data-motion-theme', id)
+        await expect(preview.locator('h1')).toHaveCSS('background-image', /data:image\/webp/)
+        await expect(preview.locator('h6')).toContainText(language === 'zh-CN' ? chinese : english)
+        await expect(preview.locator('.am-title-fx ' + effect).first()).toBeVisible()
+        await expect(preview.locator('.mu-inline-image.mu-image-success')).toHaveCount(2)
+        await expect(preview.locator('.mu-diagram-preview svg')).toHaveCount(4, { timeout: 12000 })
+        await expect(preview.locator('.mu-github-alert')).toHaveCount(5)
+      }
+      await page.locator('.theme-picker .sample-toggle').click()
+      await expect(page.locator('.editor-component h1')).toContainText('Original')
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
+  })
+}
+
 test('sample opens from an empty editor and yields to a new document', async() => {
   const { app, page } = await launchWithMarkdown('', { preferences: { language: 'en', theme: 'light', followSystemTheme: false } })
   try {

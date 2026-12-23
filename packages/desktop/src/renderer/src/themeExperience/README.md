@@ -32,6 +32,6 @@ The folder controls in the mixer accept local recordings up to 32 MiB each. Musi
 
 ## Extending a preset
 
-Add a scene in `registry.ts`, its short Chinese recording and any new audio files to `../themeAudio/sounds`. The bundled recordings are original AI-generated audio made with Sound for AutumnMark. They include eight instrumental pieces shared across themes, six ambient loops, nine effects and twenty spoken clips. Only compressed playback files belong here.
+Add a scene in `registry.ts`, its short Chinese recording and any new audio files to `../themeAudio/sounds`. The bundled recordings are original AI-generated audio made with Sound for AutumnMark. Themes share instrumental music, ambient loops and effects. Each theme has a spoken line, and all themes share the milestone recording. Only compressed playback files belong here.
 
 The renderer owns playback for the entire window. Each editor pane owns its transient canvas and input listeners. Keep the canvas outside the editable document, ignore selections and controls, and release listeners, callbacks and animations on disposal. Run the desktop unit and Playwright specs named `theme-experience.spec.ts` after changing the registry or playback rules.

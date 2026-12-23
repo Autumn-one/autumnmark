@@ -1,0 +1,150 @@
+:root {
+  --folio-prose-spacing: 0.026em;
+  --folio-heading-spacing: 0.045em;
+  --folio-code-radius: 7px;
+  --codeBgColor: var(--folio-tint);
+  --themeThumbnailTitlePadding: 0.14em;
+  --h2Color: var(--folio-ink);
+  --h3Color: var(--themeColor);
+  --h4Color: var(--folio-second);
+  --h5Color: var(--folio-inline);
+  --h6Color: var(--folio-soft);
+  --story-font: 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --cover-font: var(--story-font);
+  --strongColor: var(--themeColor);
+}
+.use-theme-font .mu-container {
+  --proseFont: var(--story-font);
+  --proseHeadingFont: var(--story-font);
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    min-height: calc(100cqi / 3);
+    padding: 0.45em 57% 0.45em 5%;
+    align-content: center;
+    border-radius: 8px;
+    background: var(--cover-art) center / 100% 100% no-repeat var(--cover-sky);
+    box-shadow: 0 4px 18px #1b252c0d;
+    font: 900 clamp(1.5em, var(--cover-size), 4.4em) / 1.18 var(--cover-font);
+    letter-spacing: 0.04em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    text-shadow: var(--cover-shadow);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    content: var(--cover-caption);
+    position: static;
+    display: block;
+    width: fit-content;
+    margin-top: 1.6cqi;
+    color: var(--caption-color, currentColor);
+    font: 750 clamp(10px, 1.75cqi, 18px) / 1.35 var(--caption-font, var(--story-font));
+    letter-spacing: 0.18em;
+    text-shadow: none;
+    white-space: nowrap;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    padding: 0.14em 2.9em 0.14em 2.08em;
+    font-family: var(--story-font);
+    font-weight: 800;
+    background: var(--chapter-rule) center right 2.8em / calc(100% - 5.2em) 2px no-repeat;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) > .mu-content {
+    background-color: var(--editorBgColor);
+    padding-right: 0.56em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    width: fit-content;
+    max-width: 100%;
+  }
+  :scope .mu-paragraph {
+    --strong-color: var(--themeColor);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before,
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    top: 50%;
+    translate: 0 -50%;
+    width: 1.72em;
+    height: 1.72em;
+    left: 0;
+    background: var(--chapter-icon) center / contain no-repeat;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    left: auto;
+    right: 0.1em;
+    width: 2.22em;
+    background-image: var(--chapter-end);
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 1.34em;
+    font-size: 1.22em;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    top: 50%;
+    left: 0.12em;
+    translate: 0 -50%;
+    width: 0.85em;
+    height: 0.85em;
+    background: var(--subheading-mark);
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-inline-start: 0.82em;
+    background: linear-gradient(var(--folio-print), var(--folio-print)) left center / 0.22em 80% no-repeat;
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading) {
+    width: fit-content;
+    background: linear-gradient(transparent 68%, var(--folio-mark) 68%);
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-inline-start: 1.9em;
+    background: linear-gradient(var(--folio-soft), var(--folio-soft)) left center / 1.24em 1px no-repeat;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) {
+    border-radius: 4px;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph {
+    color: var(--folio-ink);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+    padding: 1em 16% 1em 3em;
+    background: var(--quote-symbol) left 1em center / 1.25em auto no-repeat,
+      var(--quote-icon) right 2.4% center / 11% auto no-repeat var(--folio-quote);
+  }
+  :scope .mu-thematic-break:not(.mu-active)::before {
+    background: linear-gradient(to right, var(--folio-rule) calc(50% - 1.7em), transparent 0 calc(50% + 1.7em), var(--folio-rule) 0) !important;
+  }
+  :scope .mu-thematic-break:not(.mu-active)::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    top: calc(50% - 0.75em);
+    left: calc(50% - 0.75em);
+    width: 1.5em;
+    height: 1.5em;
+    background: var(--divider-icon) center / contain no-repeat;
+  }
+  @container (width < 500px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: clamp(1.55em, 7cqi, 2em);
+    }
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 1.34em;
+      padding-right: 0;
+      background: none;
+    }
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+      display: none;
+    }
+  }
+  @container (width < 340px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      background-image: linear-gradient(var(--cover-veil), var(--cover-veil)), var(--cover-art);
+      padding-inline: 6%;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+      display: none;
+    }
+  }
+}

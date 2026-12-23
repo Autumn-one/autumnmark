@@ -57,6 +57,10 @@ import akatsukiMoonStyles from '../assets/themes/akatsuki-moon.theme.css?inline'
 import valleyStyles from '../assets/themes/valley.css?inline'
 import valleyRiftStyles from '../assets/themes/valley-rift.theme.css?inline'
 import valleyReunionStyles from '../assets/themes/valley-reunion.theme.css?inline'
+import afterSchoolStyles from '../assets/themes/after-school.css?inline'
+import shonanSummerStyles from '../assets/themes/shonan-summer.theme.css?inline'
+import augustStoryStyles from '../assets/themes/august-story.theme.css?inline'
+import merryVoyageStyles from '../assets/themes/merry-voyage.theme.css?inline'
 
 const folio = (base: string, ...styles: string[]): string => [base, folioStyles, ...styles].join('\n')
 
@@ -81,6 +85,9 @@ const builtinStyles: Record<string, () => string> = {
   'akatsuki-moon': () => folio(dark(), akatsukiMoonStyles),
   'valley-rift': () => folio(lightTheme, valleyStyles, valleyRiftStyles),
   'valley-reunion': () => folio(dark(), valleyStyles, valleyReunionStyles),
+  'shonan-summer': () => folio(lightTheme, afterSchoolStyles, shonanSummerStyles),
+  'august-story': () => folio(lightTheme, afterSchoolStyles, augustStoryStyles),
+  'merry-voyage': () => folio(lightTheme, afterSchoolStyles, merryVoyageStyles),
   'dark': dark,
   'material-dark': materialDark,
   'ulysses': ulysses,

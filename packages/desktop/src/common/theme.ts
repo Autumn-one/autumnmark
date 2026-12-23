@@ -20,7 +20,10 @@ export const featuredThemes = [
   { id: 'zodiac-cosmos', name: '星辰十二宫', dark: true, background: '#101218' },
   { id: 'akatsuki-moon', name: '晓月写轮', dark: true, background: '#0d0f16' },
   { id: 'valley-rift', name: '山河两断', dark: false, background: '#fcf4e2' },
-  { id: 'valley-reunion', name: '和解之印', dark: true, background: '#071328' }
+  { id: 'valley-reunion', name: '和解之印', dark: true, background: '#071328' },
+  { id: 'shonan-summer', name: '湘南夏日', dark: false, background: '#fffdf8' },
+  { id: 'august-story', name: '八月物语', dark: false, background: '#f8fcff' },
+  { id: 'merry-voyage', name: '梅利远航', dark: false, background: '#fdf7e8' }
 ] as const
 
 export const builtinThemeName = (id: string): string | undefined => featuredThemes.find(theme => theme.id === id)?.name

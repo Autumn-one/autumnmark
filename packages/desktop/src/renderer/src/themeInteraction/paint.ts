@@ -46,6 +46,8 @@ function fragment(c: Pen, kind: string, t: number, index: number) {
       c.lineTo(w * 0.8, -1)
       c.stroke()
     }
+  } else if (kind === 'pixels') {
+    c.fillRect(-3, -3, 6, 6)
   } else if (kind === 'gold') {
     c.rotate(index + 8 * t)
     c.fillRect(-2, -4, 4, 8)
@@ -100,10 +102,29 @@ function burst(c: Pen, scene: Scene, t: number, count: number, reach: number) {
   }
 }
 
-function cover(c: Pen, scene: Scene, t: number, width: number, height: number, step: number, side: number) {
+function cover(c: Pen, scene: Scene, t: number, width: number, height: number, step: number, side: number, origin: Point) {
   const { primary, secondary, effect } = scene
   const r = Math.min(width * 0.22, height * 0.4)
-  if (effect === 'ripple') {
+  if (effect === 'wake') {
+    c.translate(origin.x, origin.y)
+    c.lineWidth = 2
+    for (let i = 0; i < 3; i++) {
+      const progress = t - i * 0.13
+      if (progress <= 0) continue
+      c.strokeStyle = i === 1 ? primary : secondary
+      ring(c, r * progress, 0.36)
+    }
+    burst(c, scene, t, 12, r * 0.6)
+  } else if (effect === 'pixels') {
+    c.translate(origin.x, origin.y - t * r * 0.7)
+    burst(c, scene, t, 17, r)
+    c.scale(0.25 + Math.abs(Math.cos(t * 19)), 1)
+    c.fillStyle = secondary
+    c.strokeStyle = '#ffffff'
+    const wings = new Path2D('M0 0Q-20 -25 -17 -9Q-16 -1 -7 0Q-13 5 -8 10Q-4 12 0 4Q4 12 8 10Q13 5 7 0Q16 -1 17 -9Q20 -25 0 0Z')
+    c.fill(wings)
+    c.stroke(wings)
+  } else if (effect === 'ripple') {
     const jumps = step + 1
     const phase = Math.min(1, t * 1.25) * jumps
     const distance = width * 0.72 / 3
@@ -214,6 +235,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const height = Math.min(rect?.height ?? size, window.innerHeight)
     const left = rect?.left ?? point.x - width / 2
     const top = rect?.top ?? point.y - height / 2
+    const origin = { x: point.x - left, y: point.y - top }
     const bounds = host.getBoundingClientRect()
     const ratio = Math.min(window.devicePixelRatio || 1, 2)
     canvas.width = width * ratio
@@ -239,7 +261,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       c.clearRect(0, 0, width, height)
       c.save()
       c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (kind === 'hover' ? 0.48 : full ? 1 : 0.81)
-      if (kind === 'scene') cover(c, scene, t, width, height, step, side)
+      if (kind === 'scene') cover(c, scene, t, width, height, step, side, origin)
       else if (kind === 'save') {
         c.translate(width * t, height / 2)
         glow(c, scene.secondary, height / 2)

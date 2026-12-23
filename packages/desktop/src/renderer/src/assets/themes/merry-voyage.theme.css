@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light;
+  --editorBgColor: #fdf7e8;
+  --editorColor: #473627;
+  --themeColor: #a23b26;
+  --sideBarBgColor: #f3ebd8;
+  --folio-ink: #56331e;
+  --folio-soft: #755f43;
+  --folio-rule: #ded1b8;
+  --folio-print: #a26b36;
+  --folio-second: #196562;
+  --folio-tint: #f4e9d0;
+  --folio-quote: #f8edd3;
+  --folio-inline: #8c3e21;
+  --folio-literal: #216457;
+  --folio-mark: #eed598;
+  --folio-mark-ink: #493421;
+  --h1Color: #593019;
+  --cover-sky: #ffe2be;
+  --cover-veil: #ffe9c9c9;
+  --cover-art: url('./merry-voyage.webp?inline');
+  --cover-caption: 'GOING MERRY';
+  --chapter-icon: url('./merry-mark.svg?inline');
+  --divider-icon: url('./merry-divider.svg?inline');
+  --quote-icon: url('./merry-detail.svg?inline');
+  --quote-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20'%3E%3Cpath fill='%23a26b36' d='M12 0C-1 5-4 20 6 20A5 5 0 0 0 7 10Q7 6 13 2ZM27 0C14 5 11 20 21 20A5 5 0 0 0 22 10Q22 6 28 2Z'/%3E%3C/svg%3E");
+  --story-font: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  --cover-size: 6.45cqi;
+  --cover-shadow: 0 1px 3px #fff3cd;
+  --caption-color: #833724;
+  --caption-font: Georgia, serif;
+  --h3Color: #196562;
+  --h4Color: #824a25;
+  --chapter-rule: linear-gradient(#c79956, #c79956);
+  --chapter-end: url('./merry-end.svg?inline');
+  --subheading-mark: linear-gradient(#a9753b, #a9753b);
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-block: 0.7em 0.38em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    margin-left: 4.3cqi;
+    letter-spacing: 0.24em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    width: 3.8em;
+    background-color: var(--editorBgColor);
+  }
+  @container (width >= 500px) {
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-right: 4.15em;
+    }
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    width: 0.62em;
+    height: 0.62em;
+    rotate: 45deg;
+    border: 2px solid #946433;
+    box-shadow: inset 0 0 0 2px var(--editorBgColor);
+  }
+}

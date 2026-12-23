@@ -2,7 +2,7 @@ import type { featuredThemes } from 'common/theme'
 import type { Score } from '@shared/themeExperience'
 
 type Effect = 'ink' | 'petal' | 'plane' | 'butterfly' | 'stars' | 'orbit' | 'galaxy' | 'moon' | 'gold' | 'leaf' |
-  'feather' | 'seal' | 'ripple' | 'lights'
+  'feather' | 'seal' | 'ripple' | 'lights' | 'pixels' | 'wake'
 type Ambience = 'brook' | 'leaves' | 'rain' | 'waves' | 'space' | 'falls'
 type Sound = 'drop' | 'chime' | 'paper' | 'bell' | 'spark' | 'wing' | 'leaf' | 'skip' | 'rustle'
 
@@ -13,6 +13,12 @@ function scene(effect: Effect, music: Score, ambient: Ambience, effects: Sound, 
 
 export type Scene = ReturnType<typeof scene>
 export const scenes = {
+  'shonan-summer': scene('leaf', 'flight', 'waves', 'bell', '#719836', '#e1b634',
+    '球你带着吧。明天，我还在老地方等你。', 'Keep the ball. I’ll meet you at the usual spot tomorrow.', 'ボールは持って帰って。明日も、いつもの場所で待ってるよ。'),
+  'august-story': scene('pixels', 'spring', 'leaves', 'spark', '#218eee', '#f7bc30',
+    '原来它早就会写了。那是我的名字。', 'It knew how to write it all along. That was my name.', 'もうずっと前から書けたんだ。あれは私の名前だった。'),
+  'merry-voyage': scene('wake', 'reunion', 'waves', 'drop', '#37bcce', '#ffdc80',
+    '我写了整片大海。', 'I wrote down the whole sea.', '海ぜんぶ、と書いた。'),
   'pine-ink': scene('ink', 'pines', 'brook', 'drop', '#378272', '#dfac49',
     '松关没有客栈。谁先到，谁就替后来人挑亮灯芯。', 'There is no inn at Pine Pass. Whoever arrives first lights the way for the next traveler.', '松の峠に宿はない。先に着いた人が、次の人のために灯をともす。'),
   'sakura-breeze': scene('petal', 'spring', 'leaves', 'chime', '#f598b9', '#d2608a',

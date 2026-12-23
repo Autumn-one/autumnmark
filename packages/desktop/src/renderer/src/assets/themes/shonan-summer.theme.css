@@ -1,0 +1,60 @@
+:root {
+  color-scheme: light;
+  --editorBgColor: #fffdf8;
+  --editorColor: #2b3746;
+  --themeColor: #b92e28;
+  --sideBarBgColor: #f4f4f1;
+  --folio-ink: #192e47;
+  --folio-soft: #5c6270;
+  --folio-rule: #e4d9ce;
+  --folio-print: #cb3a31;
+  --folio-second: #266678;
+  --folio-tint: #fceddf;
+  --folio-quote: #fcf0e7;
+  --folio-inline: #9e281e;
+  --folio-literal: #296449;
+  --folio-mark: #ffdc92;
+  --folio-mark-ink: #192e47;
+  --h1Color: #132941;
+  --cover-sky: #b5daf2;
+  --cover-veil: #fffdf8c2;
+  --cover-art: url('./shonan-summer.webp?inline');
+  --cover-caption: 'SHONAN SUMMER';
+  --chapter-icon: url('./shonan-mark.svg?inline');
+  --divider-icon: url('./shonan-divider.svg?inline');
+  --quote-icon: url('./shonan-detail.svg?inline');
+  --quote-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20'%3E%3Cpath fill='%23cb3a31' d='M12 0C-1 5-4 20 6 20A5 5 0 0 0 7 10Q7 6 13 2ZM27 0C14 5 11 20 21 20A5 5 0 0 0 22 10Q22 6 28 2Z'/%3E%3C/svg%3E");
+  --cover-font: KaiTi, 'Kaiti SC', STKaiti, 'Noto Serif SC', serif;
+  --cover-size: 8.05cqi;
+  --cover-shadow: 0.03em 0.03em #fffa;
+  --caption-font: Arial, sans-serif;
+  --chapter-rule: linear-gradient(90deg, #c33529 35%, #e6c6ba 35%);
+  --chapter-end: linear-gradient(112deg, transparent 12%, #d9342b 12% 27%, transparent 27% 34%, #d9342b 34% 49%, transparent 49% 56%, #192e47 56% 87%, transparent 87%);
+  --subheading-mark: linear-gradient(108deg, transparent 21%, #c03322 21% 46%, transparent 46% 52%, #ef8058 52% 76%, transparent 76%);
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-block: 0.14em 1.16em;
+    letter-spacing: -0.02em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    width: fit-content;
+    max-width: 100%;
+    background: url('./shonan-title.svg?inline') bottom left / 100% 0.3em no-repeat;
+    padding-bottom: 0.25em;
+    -webkit-text-stroke: 0.015em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    padding: 0 0.8em;
+    margin: 1.2cqi 0 0 1cqi;
+    border-inline: 0.45em double #c4332e;
+    font-weight: 900;
+    transform: skew(-12deg);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    rotate: -8deg;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    height: 0.65em;
+  }
+}

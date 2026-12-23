@@ -67,6 +67,7 @@ test('featured themes can be found by badge and applied with six styled heading 
     await settings.locator('.theme-search input').fill('精选')
     await expect(cards.locator('h5')).toHaveText([
       '松风明月', '海棠花笺', '晴空航邮', '落樱春信', '月下樱笺', '行星图志', '木叶初晴', '木叶忍卷', '山河两断',
+      '湘南夏日', '八月物语', '梅利远航',
       '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜', '星辰十二宫', '晓月写轮', '和解之印'
     ])
     const editor = page.locator('.mu-container')
@@ -78,6 +79,9 @@ test('featured themes can be found by badge and applied with six styled heading 
       ['行星图志', 'rgb(255, 245, 218)', false],
       ['木叶初晴', 'rgb(36, 48, 68)', false],
       ['木叶忍卷', 'rgb(255, 247, 232)', false],
+      ['湘南夏日', 'rgb(19, 41, 65)', false],
+      ['八月物语', 'rgb(255, 255, 255)', false],
+      ['梅利远航', 'rgb(89, 48, 25)', false],
       ['星轨夜航', 'rgb(243, 249, 255)', true],
       ['鎏金剧场', 'rgb(255, 223, 156)', true],
       ['赤曜行星', 'rgb(255, 244, 227)', true],

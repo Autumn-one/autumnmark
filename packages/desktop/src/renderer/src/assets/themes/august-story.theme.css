@@ -1,0 +1,49 @@
+:root {
+  color-scheme: light;
+  --editorBgColor: #f8fcff;
+  --editorColor: #203956;
+  --themeColor: #095dc5;
+  --sideBarBgColor: #ecf3fa;
+  --folio-ink: #12366b;
+  --folio-soft: #496583;
+  --folio-rule: #c7dfed;
+  --folio-print: #1274de;
+  --folio-second: #057775;
+  --folio-tint: #e0effd;
+  --folio-quote: #e4f3ff;
+  --folio-inline: #114e99;
+  --folio-literal: #087473;
+  --folio-mark: #ffdf7f;
+  --folio-mark-ink: #12366b;
+  --h1Color: #ffffff;
+  --cover-sky: #084aa2;
+  --cover-veil: #062f72c9;
+  --cover-art: url('./august-story.webp?inline');
+  --cover-caption: '1999.08.01';
+  --chapter-icon: url('./august-mark.svg?inline');
+  --divider-icon: url('./august-divider.svg?inline');
+  --quote-icon: url('./august-detail.svg?inline');
+  --quote-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20'%3E%3Cpath fill='%231274de' d='M12 0C-1 5-4 20 6 20A5 5 0 0 0 7 10Q7 6 13 2ZM27 0C14 5 11 20 21 20A5 5 0 0 0 22 10Q22 6 28 2Z'/%3E%3C/svg%3E");
+  --cover-size: 7.1cqi;
+  --cover-shadow: 0.045em 0.05em #103779;
+  --caption-font: Consolas, Menlo, monospace;
+  --chapter-rule: linear-gradient(90deg, #4fa6e9 34%, transparent 34% 35%, #66cfe7 35% 38%, transparent 38% 39%, #c2e1f7 39%);
+  --chapter-end: url('./august-end.svg?inline');
+  --subheading-mark: linear-gradient(90deg, #1764cc 30%, #3acdda 30% 65%, #ffa721 65%);
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    padding: 0 1em 0 2.9em;
+    font-size: clamp(10px, 2.1cqi, 19px);
+    background:
+      linear-gradient(90deg, #ffb535 26%, transparent 26% 36%, #82fafa 36% 62%, transparent 62% 72%, white 72%) left center / 2.1em 0.52em no-repeat,
+      linear-gradient(#fbbb32, #fbbb32) right center / 0.5em 0.78em no-repeat;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    width: 1.3em;
+    right: 0.6em;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    clip-path: polygon(0 0, 33% 0, 33% 18%, 66% 18%, 66% 35%, 100% 35%, 100% 65%, 66% 65%, 66% 82%, 33% 82%, 33% 100%, 0 100%);
+  }
+}
