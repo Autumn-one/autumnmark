@@ -23,6 +23,13 @@ export const featuredThemes = [
   { id: 'akatsuki-moon', name: '晓月写轮', dark: true, background: '#0d0f16' },
   { id: 'valley-rift', name: '山河两断', dark: false, background: '#fcf4e2' },
   { id: 'valley-reunion', name: '和解之印', dark: true, background: '#071328' },
+  {
+    id: 'valley-scar',
+    name: '终谷之痕',
+    dark: true,
+    background: '#0c1921',
+    keywords: '终结谷 火影忍者 鸣人 佐助 一尾 Naruto Sasuke Valley of the End'
+  },
   { id: 'shonan-summer', name: '湘南夏日', dark: false, background: '#fffdf8' },
   { id: 'august-story', name: '八月物语', dark: false, background: '#f8fcff' },
   { id: 'merry-voyage', name: '梅利远航', dark: false, background: '#fdf7e8' },

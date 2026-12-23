@@ -1,0 +1,436 @@
+@font-face {
+  font-family: 'Valley Brush';
+  src: url('./valley-scar-brush.woff2?inline') format('woff2');
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --editorBgColor: #0c1921;
+  --editorColor: #d1dce0;
+  --themeColor: #ff945e;
+  --sideBarBgColor: #0a161e;
+  --folio-ink: #e8ece6;
+  --folio-soft: #9cb4bf;
+  --folio-rule: #314853;
+  --folio-print: #e67445;
+  --folio-second: #b3dfee;
+  --folio-tint: #192f3a;
+  --folio-quote: #13232d;
+  --folio-inline: #a9dff2;
+  --folio-literal: #ffb181;
+  --folio-mark: #76442d;
+  --folio-mark-ink: #fff3d7;
+  --folio-prose-spacing: 0.035em;
+  --folio-heading-spacing: 0.064em;
+  --folio-code-radius: 4px;
+  --codeBgColor: var(--folio-tint);
+  --linkColor: #96dbed;
+  --strongColor: #ff9d69;
+  --h1Color: #fff5dd;
+  --h2Color: #fff1da;
+  --h3Color: #ff9d69;
+  --h4Color: #afe3f6;
+  --h5Color: #efbc91;
+  --h6Color: #bdd7de;
+  --cover-art: url('./valley-scar.webp?inline');
+  --cover-sky: #0a171f;
+  --cover-veil: #0613179e;
+  --am-gallery-anchor: --am-original;
+  --scar-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  --scar-leaf: url('./valley-scar-konoha.svg?inline');
+  --scar-star: url('./valley-scar-shuriken.svg?inline');
+  --themeThumbnailTitlePadding: 0.14em;
+}
+.use-theme-font .mu-container {
+  --proseFont: var(--scar-serif);
+  --proseHeadingFont: var(--scar-serif);
+}
+.side-bar-pane.side-bar-left {
+  isolation: isolate;
+}
+.side-bar-pane.side-bar-left::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: auto 0 0;
+  aspect-ratio: 2 / 3;
+  max-height: 52%;
+  background: url('./valley-scar-side.webp?inline') center 83% / cover no-repeat;
+  mask-image: linear-gradient(transparent, #000 53%, #000 82%, #0009);
+  opacity: 0.58;
+}
+.side-bar-pane.side-bar-left:has(.side-bar-toc) .el-tree {
+  background-color: transparent;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope .mu-paragraph {
+    --strong-color: var(--strongColor);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --am-align: calc(100% - var(--am-width));
+    --am-feather: linear-gradient(90deg, transparent, black 23%);
+    --am-extension: var(--am-picture, var(--cover-art)) left center / 365% 100% no-repeat;
+    align-content: center;
+    border-radius: 8px;
+    padding: 0.2em calc(var(--am-width) * 0.59) 0.2em min(5.3%, 52px);
+    box-shadow: 0 0 0 1px #b8d6df16;
+    text-shadow: 0 2px 8px #05141e;
+    font:
+      400 clamp(1.2em, min(4.45cqi, 0.2 * var(--am-height)), 3em) / 1.13 'Valley Brush',
+      KaiTi,
+      'Kaiti SC',
+      var(--scar-serif);
+    letter-spacing: 0.025em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    padding-bottom: calc(0.2em + min(3.6cqi, 32px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    row-gap: min(1.25cqi, 11px);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    position: relative;
+    max-width: 100%;
+    rotate: -2deg;
+  }
+  :scope
+    h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)
+    > .mu-content:not(:empty)::after {
+    content: '';
+    inset: auto -6% -0.06em 0;
+    height: 0.13em;
+    background: linear-gradient(108deg, #ff8d42, #e44226 45%, #be35222b);
+    clip-path: polygon(
+      0 90%,
+      4% 51%,
+      21% 30%,
+      13% 29%,
+      35% 14%,
+      30% 8%,
+      78% 0,
+      63% 11%,
+      96% 10%,
+      88% 21%,
+      100% 26%,
+      60% 56%,
+      74% 63%,
+      18% 78%,
+      32% 80%,
+      5% 100%
+    );
+  }
+  :scope
+    h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(
+      > .mu-content:not(:empty)
+    )::after {
+    content: '火影忍者 · 少年篇';
+    grid-row: 1;
+    position: static;
+    padding: 0 4em 0 2.2em;
+    color: #edc49e;
+    font: 600 clamp(10px, 1.44cqi, 13px) / 1.7 var(--scar-serif);
+    letter-spacing: 0.15em;
+    white-space: nowrap;
+    background:
+      var(--scar-leaf) left center / 1.7em auto no-repeat,
+      linear-gradient(90deg, #f5b17baa, transparent) right center / 3.4em 1px no-repeat;
+  }
+  :scope
+    h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)
+    > .mu-content:not(:empty)::before {
+    content: '漩涡鸣人　　 宇智波佐助';
+    top: calc(100% + min(1.6cqi, 14px));
+    left: 0.25em;
+    white-space: nowrap;
+    rotate: 2deg;
+    transform-origin: left;
+    font: 600 clamp(9px, 1.56cqi, 14px)/1.4 var(--scar-serif);
+    letter-spacing: 0.09em;
+    color: transparent;
+    text-shadow: none;
+    background:
+      linear-gradient(90deg, #ffac78 46%, #a7e1f3 46%) text,
+      var(--scar-star) left 5em center / 1.05em auto no-repeat;
+  }
+  :scope :is(h2, h3, h4, h5, h6):is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 1.84em;
+    line-height: 1.5;
+  }
+  :scope :is(h2, h3, h4, h5, h6):is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    top: 50%;
+    translate: 0 -50%;
+    left: 0;
+    width: 1.4em;
+    height: 1.4em;
+    background: var(--scar-icon) center / contain no-repeat;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    --scar-icon: var(--scar-leaf);
+    padding: 0.3em 2.45em 0.3em 2.4em;
+    background: linear-gradient(90deg, transparent, #6eb7cd55 95%, transparent) right center / 45%
+      1px no-repeat;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    left: 0.4em;
+    filter: drop-shadow(0 0 6px #ff712c59);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    inset: 0;
+    z-index: -2;
+    background:
+      linear-gradient(
+          122deg,
+          transparent 28%,
+          #ff8144 28% 35%,
+          transparent 35% 46%,
+          #d9845c 46% 52%,
+          transparent 52% 63%,
+          #74bfce 63% 68%,
+          transparent 68%
+        )
+        right center / 1.8em 0.75em no-repeat,
+      linear-gradient(95deg, #a93d22, #8f351fee 14%, #6b2f23cd 35%, #36302c85 56%, transparent 80%),
+      repeating-linear-gradient(-3deg, #d45c3215 0 1px, transparent 1px 3px);
+    clip-path: polygon(
+      0 11%,
+      7% 9%,
+      2% 6%,
+      15% 4%,
+      38% 5%,
+      29% 3%,
+      55% 2%,
+      40% 4%,
+      75% 5%,
+      57% 11%,
+      90% 10%,
+      79% 14%,
+      100% 12%,
+      59% 26%,
+      100% 27%,
+      100% 76%,
+      70% 82%,
+      88% 89%,
+      59% 84%,
+      63% 92%,
+      39% 94%,
+      52% 98%,
+      22% 94%,
+      8% 99%,
+      14% 95%,
+      1% 94%,
+      2% 89%,
+      0 91%,
+      0.6% 72%,
+      0 76%,
+      0.4% 52%,
+      0 58%,
+      0.6% 38%,
+      0 31%,
+      1% 20%
+    );
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+    --scar-icon: url('./valley-scar-fox.svg?inline');
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading) {
+    --scar-icon: url('./valley-scar-eye.svg?inline');
+  }
+  :scope
+    :is(h3, h4):is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)
+    > .mu-content:not(:empty)::after {
+    content: '';
+    position: static;
+    display: inline-block;
+    height: 0.8em;
+    width: min(4em, 12cqi);
+    margin-left: 0.55em;
+    background: linear-gradient(105deg, #fa6636cc, transparent);
+    clip-path: polygon(0 0, 100% 40%, 0 18%, 5% 42%, 88% 62%, 0 60%, 2% 87%, 74% 91%, 1% 100%);
+  }
+  :scope
+    h4:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)
+    > .mu-content:not(:empty)::after {
+    width: min(10em, 24cqi);
+    height: 1.4em;
+    vertical-align: middle;
+    clip-path: none;
+    background: url('./valley-scar-bolt.svg?inline') center / contain no-repeat;
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading) {
+    --scar-icon: url('./valley-scar-kunai.svg?inline');
+    padding-left: 2.75em;
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading)::before {
+    width: 2.2em;
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading) {
+    --scar-icon: url('./valley-scar-rain.svg?inline');
+  }
+  :scope .mu-thematic-break:not(.mu-active)::after {
+    content: '';
+    position: absolute;
+    inset: calc(50% - 0.75em) auto auto calc(50% - 1.3em);
+    width: 2.6em;
+    height: 1.5em;
+    background: var(--scar-star) center / 1.3em auto no-repeat var(--editorBgColor);
+  }
+  :scope > h1 + .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child) {
+    text-align: center;
+    background: none;
+    padding: 0.25em 0;
+  }
+  :scope > h1 + .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child)::before {
+    display: none;
+  }
+  :scope > h1 + .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child {
+    color: var(--folio-ink);
+    font-size: 1.1em;
+    font-weight: 600;
+    text-wrap: balance;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  :scope > h1 + .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child > .mu-content {
+    min-width: 0;
+    width: auto;
+  }
+  :scope > h1 + .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child::before,
+  :scope > h1 + .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child::after {
+    content: '';
+    display: inline-block;
+    position: static;
+    flex-shrink: 0;
+    margin-inline: 1em;
+    width: min(8em, 12cqi);
+    height: 0.5em;
+    vertical-align: middle;
+    background:
+      linear-gradient(90deg, transparent, currentColor) left center / 100% 1px no-repeat,
+      var(--scar-star) right center / contain no-repeat;
+    color: var(--themeColor);
+  }
+  :scope > h1 + .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child::after {
+    rotate: 180deg;
+    color: var(--linkColor);
+  }
+  @container (width < 670px) {
+    :scope > h1 + .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child::before,
+    :scope > h1 + .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child::after {
+      display: none;
+    }
+  }
+  @container (width < 560px) {
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 1.32em;
+    }
+    :scope
+      h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(
+        > .mu-content:not(:empty)
+      )::after {
+      padding-right: 0;
+      background-size:
+        1.6em auto,
+        0 0;
+    }
+  }
+  @container (width < 340px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 6%;
+    }
+    :scope
+      h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)
+      > .mu-content:not(:empty)::before {
+      display: none;
+    }
+    :scope
+      h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(
+        > .mu-content:not(:empty)
+      )::after {
+      display: none;
+    }
+  }
+}
+.mu-container::after {
+  content: '';
+  display: block;
+  height: min(16cqi, 185px);
+  pointer-events: none;
+  background: url('./valley-scar-end.webp?inline') right 70% / 100% auto no-repeat;
+  mask-image:
+    linear-gradient(transparent, black 45%, black 75%, transparent),
+    linear-gradient(90deg, transparent 22%, black 75%);
+  mask-composite: intersect;
+}
+@media screen {
+  @scope ([data-motion-theme='valley-scar']) to (pre, figure, table) {
+    :scope:has(.am-air) h1:not(.mu-active) > .mu-content::after {
+      animation: am-gleam 5s ease-in-out infinite;
+    }
+    :scope:has(.am-air) :is(h2, h3, h6):is(.mu-atx-heading, .mu-setext-heading)::before,
+    :scope:has(.am-air) h4:not(.mu-active) > .mu-content::after {
+      animation: am-gleam 4s ease-in-out infinite;
+    }
+    :scope[data-motion-paused] :is(h3, h6)::before {
+      animation-play-state: paused !important;
+    }
+  }
+}
+@property --scar-ring {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+@keyframes am-scar-ripple {
+  from {
+    --scar-ring: 0%;
+  }
+  to {
+    --scar-ring: 100%;
+  }
+}
+@keyframes am-scar-falls {
+  from {
+    background-position-y: -18%;
+  }
+  to {
+    background-position-y: 118%;
+  }
+}
+@media screen {
+  [data-motion-theme='valley-scar']:has(.am-air) .mu-container::after {
+    animation: am-scar-ripple 4.2s linear infinite;
+    background-image:
+      radial-gradient(
+        ellipse 18% 18% at 81% 65%,
+        transparent calc(var(--scar-ring) - 1.3%),
+        rgb(170 225 255 / calc(70% - var(--scar-ring) * 0.7)) var(--scar-ring),
+        transparent calc(var(--scar-ring) + 4%)
+      ),
+      url('./valley-scar-end.webp?inline');
+    background-size:
+      100% 100%,
+      100% auto;
+  }
+  body:has([data-motion-theme='valley-scar'] .am-air) .side-bar-pane.side-bar-left::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset: auto 0 0;
+    aspect-ratio: 2 / 3;
+    max-height: 52%;
+    background: linear-gradient(transparent, #bae2ff32, transparent) center / 12% 15% no-repeat;
+    mask-image: radial-gradient(ellipse 9% 21% at 50% 68%, black, transparent);
+    animation: am-scar-falls 2.8s linear infinite;
+  }
+  [data-motion-theme='valley-scar'][data-motion-paused] .mu-container::after,
+  body:has([data-motion-theme='valley-scar'][data-motion-paused])
+    .side-bar-pane.side-bar-left::after {
+    animation-play-state: paused;
+  }
+}

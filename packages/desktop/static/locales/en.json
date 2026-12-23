@@ -323,6 +323,13 @@
     "follow": "Use document cycle",
     "reset": "Reset order",
     "done": "Done",
+    "valley-scar": {
+      "1": "Clashing Jutsu",
+      "2": "At the Falls",
+      "3": "One Tail Awakens",
+      "4": "Black Chidori",
+      "5": "A Headband in the Rain"
+    },
     "valley-reunion": {
       "1": "Across the River",
       "2": "Moonlit Statues",

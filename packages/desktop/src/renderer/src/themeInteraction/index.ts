@@ -74,7 +74,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const x = cover ? (point.x - cover.left) / cover.width : -1
     const y = cover ? (point.y - cover.top) / cover.height : -1
     const artwork = title ? coverScene(id, title, preset) : preset
-    const valley = id.startsWith('valley-') || effect === 'ripple' || effect === 'lights'
+    const valley = id === 'valley-rift' || id === 'valley-reunion' || effect === 'ripple' || effect === 'lights'
     if (cover && x <= 1 && y <= 1 && (valley ? x >= 0 && y >= 0.36 : x >= 0.46 && y >= 0)) {
       const side = x < 0.5 ? -1 : 1
       const result = storyStep(artwork.effect, previousCover === title ? state : 0, side)

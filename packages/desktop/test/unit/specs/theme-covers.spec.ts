@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { featuredThemes } from 'common/theme'
-import { coverImages, coverRules, hasCovers, headingsIn, movedPins, planKey, readPlan, slots } from '@/themeCovers/library'
+import { scenes } from '@/themeExperience/registry'
+import { coverImages, coverRules, coverScene, hasCovers, headingsIn, movedPins, planKey, readPlan, slots } from '@/themeCovers/library'
 
 describe('illustrated heading covers', () => {
   it('keeps an original plus four distinct alternatives in every gallery', async() => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(9)
+    expect(sets).toHaveLength(10)
+    expect(sets).toContain('valley-scar')
     expect(sets).toContain('kimimaro')
     const artwork = new Set<string>()
     for (const id of sets) {
@@ -15,6 +17,17 @@ describe('illustrated heading covers', () => {
       for (const value of urls) artwork.add(value)
     }
     expect(artwork.size).toBe(sets.length * (slots.length - 1))
+  })
+
+  it('matches weather to the displayed illustration without changing the original preset', () => {
+    const preset = scenes['valley-scar']
+    const effects = [1, 2, 3, 4, 5, 1].map(slot => {
+      const heading = document.createElement('h1')
+      heading.style.setProperty('--am-slot', String(slot))
+      return coverScene('valley-scar', heading, preset).effect
+    })
+    expect(effects).toEqual(['clash', 'cascade', 'embers', 'lightning', 'rain', 'clash'])
+    expect(preset.effect).toBe('clash')
   })
 
   it('isolates saved files, drafts, and themes', () => {

@@ -194,6 +194,13 @@
     "follow": "Dokumentreihenfolge verwenden",
     "reset": "Reihenfolge zurücksetzen",
     "done": "Fertig",
+    "valley-scar": {
+      "1": "Kampf der Jutsu",
+      "2": "Am Wasserfall",
+      "3": "Der erste Schweif",
+      "4": "Schwarzes Chidori",
+      "5": "Stirnband im Regen"
+    },
     "valley-reunion": {
       "1": "Am anderen Ufer",
       "2": "Statuen im Mondlicht",

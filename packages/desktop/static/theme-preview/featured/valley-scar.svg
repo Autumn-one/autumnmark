@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 252">
+  <defs>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#102532"/><stop offset="1" stop-color="#81a8b2"/>
+    </linearGradient>
+    <linearGradient id="river">
+      <stop stop-color="#0a171f"/><stop offset=".5" stop-color="#335465"/><stop offset="1" stop-color="#091620"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="252" fill="url(#mist)"/>
+  <path d="M0 68 104 4l52 32 78-8 147 62 58-28 105 6 78-39 39 19 40-19 83-24 176 41v158H0Z" fill="#254250"/>
+  <path d="M392 75h177l39 122H351Z" fill="#85b8c5"/>
+  <path d="m403 76-19 111 44-111m21 0-4 105 18-105m23 0 3 120 18-120m8 0 28 119-16-119m17 0 31 115-20-115" fill="#c7e3e3"/>
+  <path d="M0 0h168l66 38 43-13 54 32 58 12-2 85-25 28 10 20H0Zm960 0H789l-38 47-57 22-39-11-97 16 6 56 57 73h339Z" fill="#122530"/>
+  <path d="M0 186h960v66H0Z" fill="url(#river)"/>
+  <g stroke-width="2" fill="none">
+    <ellipse cx="297" cy="211" rx="107" ry="10" stroke="#ff945e"/>
+    <ellipse cx="674" cy="211" rx="107" ry="10" stroke="#94def6"/>
+    <ellipse cx="481" cy="192" rx="148" ry="5" stroke="#a4dae0" opacity=".75"/>
+  </g>
+  <path d="M194 156q63 27 116-4l-13 53-14-26-44 5Z" fill="#ff7842"/>
+  <path d="m766 157-104 4 13 42 12-25 24 7-12-13Z" fill="#94def6"/>
+</svg>

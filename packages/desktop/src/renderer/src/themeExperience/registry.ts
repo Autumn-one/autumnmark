@@ -2,7 +2,7 @@ import type { featuredThemes } from 'common/theme'
 import type { Score } from '@shared/themeExperience'
 
 type Effect = 'ink' | 'petal' | 'plane' | 'butterfly' | 'stars' | 'orbit' | 'galaxy' | 'moon' | 'gold' | 'leaf' |
-  'feather' | 'seal' | 'ripple' | 'lights' | 'pixels' | 'wake'
+  'feather' | 'seal' | 'ripple' | 'lights' | 'pixels' | 'wake' | 'clash' | 'cascade' | 'embers' | 'lightning' | 'rain'
 type Ambience = 'brook' | 'leaves' | 'rain' | 'waves' | 'space' | 'falls'
 type Sound = 'drop' | 'chime' | 'paper' | 'bell' | 'spark' | 'wing' | 'leaf' | 'skip' | 'rustle'
 
@@ -36,6 +36,7 @@ export const scenes = {
   'konoha-scroll': scene('leaf', 'pines', 'leaves', 'bell', '#98ae43', '#eb8127'),
   'akatsuki-night': scene('feather', 'midnight', 'rain', 'wing', '#c54e59', '#675476'),
   'akatsuki-moon': scene('seal', 'midnight', 'rain', 'bell', '#ff4145', '#ffa28c'),
+  'valley-scar': scene('clash', 'rift', 'rain', 'spark', '#ff945e', '#96dbed'),
   'valley-rift': scene('ripple', 'rift', 'brook', 'skip', '#559ca8', '#df8039'),
   'valley-reunion': scene('lights', 'reunion', 'falls', 'spark', '#ffae54', '#85b5ff')
 } satisfies Record<typeof featuredThemes[number]['id'], Scene>

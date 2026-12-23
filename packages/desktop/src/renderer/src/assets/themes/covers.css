@@ -41,7 +41,7 @@
       linear-gradient(var(--am-wash), var(--am-wash)), var(--am-picture, var(--cover-art)) center / contain no-repeat;
   }
   :scope > h1:is(.mu-atx-heading, .mu-setext-heading):first-of-type::before {
-    anchor-name: var(--am-frame-name, --am-original);
+    anchor-name: var(--am-gallery-anchor, var(--am-frame-name, --am-original));
   }
   @container (width < 440px) {
     :scope h1:is(.mu-atx-heading, .mu-setext-heading) {

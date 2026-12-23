@@ -62,7 +62,7 @@ test('cover choices follow a document across themes and reopening, independently
   }
 })
 
-for (const theme of [preferences.theme, 'kimimaro']) {
+for (const theme of [preferences.theme, 'kimimaro', 'valley-scar']) {
   test(`split preview and standalone themed HTML retain individual cover choices for ${theme}`, async() => {
     const { app, page } = await launchWithMarkdown(content, { preferences: { ...preferences, theme, editorLayout: 'split' } })
     try {
@@ -90,7 +90,7 @@ for (const theme of [preferences.theme, 'kimimaro']) {
       expect(await sequence(exported)).toEqual(expected)
       expect(await distinctIllustrations(exported)).toBe(4)
       await expect(reader.locator('.covers-trigger, .covers-change')).toHaveCount(0)
-      if (theme === 'kimimaro') {
+      if (theme === 'kimimaro' || theme === 'valley-scar') {
         await reader.emulateMedia({ media: 'print' })
         const ornament = await reader.locator('.mu-container > h2').evaluate(el => {
           const style = getComputedStyle(el, '::before')
@@ -111,7 +111,7 @@ test('illustrated themes keep a full 3:1 picture behind a wrapping title', async
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     const editor = page.locator('.editor-wrapper .mu-container')
     const titles = editor.locator(':scope > h1')
-    for (const theme of ['valley-reunion', 'valley-rift', 'shonan-summer', 'august-story', 'merry-voyage',
+    for (const theme of ['valley-reunion', 'valley-rift', 'valley-scar', 'shonan-summer', 'august-story', 'merry-voyage',
       'xianni-teng', 'xianni-heaven', 'xianni-moon', 'kimimaro']) {
       if (theme !== preferences.theme) {
         await page.evaluate(next => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: next }), theme)
@@ -142,6 +142,36 @@ test('illustrated themes keep a full 3:1 picture behind a wrapping title', async
     await selectEditorTheme(page, 'pine-ink')
     await expect(page.locator('.covers-trigger')).toHaveCount(0)
     await expect.poll(() => sequence(titles)).toEqual(Array(7).fill(0))
+  } finally {
+    await app.close()
+  }
+})
+
+test('Valley Scar keeps its weather aligned when the first cover is replaced', async() => {
+  const { app, page, filePath } = await launchWithMarkdown(content, {
+    preferences: { ...preferences, theme: 'valley-scar', themeMotion: 'full', themeMotionReduce: true }
+  })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const host = page.locator('.editor-wrapper')
+    const canvas = host.locator('.am-title-fx canvas.am-storm')
+    const title = host.locator('.mu-container > h1').first()
+    await expect(canvas).toBeVisible()
+    await expect(host.locator('.mu-container canvas.am-storm')).toHaveCount(0)
+    await page.locator('.covers-trigger').click()
+    const menu = page.locator('.covers-menu:popover-open')
+    await menu.locator('select').selectOption({ index: 1 })
+    await menu.locator('[data-cover="4"]').click()
+    await menu.locator('.done').click()
+    await expect.poll(() => sequence(title)).toEqual([4])
+    await expect(canvas).toBeVisible()
+    const width = await title.evaluate(el => parseFloat(getComputedStyle(el, '::before').width))
+    await expect.poll(() => canvas.evaluate(el => el.getBoundingClientRect().width)).toBeCloseTo(width, 0)
+    await expect(canvas).toHaveCSS('pointer-events', 'none')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(canvas).toHaveCount(0)
+    await expect.poll(() => sequence(title)).toEqual([4])
+    expect(readFileSync(filePath, 'utf8')).toBe(content)
   } finally {
     await app.close()
   }

@@ -1,3 +1,4 @@
+import { drawStorm, isStorm } from '../themeMotion/storm'
 import type { Scene } from '../themeExperience/registry'
 
 type Pen = CanvasRenderingContext2D
@@ -251,7 +252,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     // Muya reconciles its own children and serializes them when copying a selection.
     document.body.append(canvas)
     const start = performance.now()
-    const duration = kind === 'scene' ? 1550 : kind === 'hover' ? 450 : full ? 1080 : 730
+    const storm = kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
+    const duration = storm ? 2600 : kind === 'scene' ? 1550 : kind === 'hover' ? 450 : full ? 1080 : 730
     function frame(now: number) {
       const t = Math.max(0, (now - start) / duration)
       if (t >= 1 || !c) {
@@ -261,7 +263,9 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       c.clearRect(0, 0, width, height)
       c.save()
       c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (kind === 'hover' ? 0.48 : full ? 1 : 0.81)
-      if (kind === 'scene') cover(c, artwork, t, width, height, step, side, origin)
+      if (storm) {
+        drawStorm(c, storm, width, height, t * duration / 1000, full)
+      } else if (kind === 'scene') cover(c, artwork, t, width, height, step, side, origin)
       else if (kind === 'save') {
         c.translate(width * t, height / 2)
         glow(c, scene.secondary, height / 2)

@@ -416,6 +416,11 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
       }
       break
     }
+    case 'valley-scar': {
+      const canvas = make(title, 'am-storm', { inset: 0, width: '100%', height: '100%' }, 'canvas')
+      loop(canvas, 'gleam', 5.6)
+      break
+    }
     case 'valley-rift':
       title.append(valleyCover(false))
       falls(title, 9, 'leaf', '#f08729', '#b12d13', [5, 12], 7)
@@ -539,6 +544,10 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
     case 'merry-voyage':
       flecks(air, 13, ['#438e8680', '#bb843f77'], 'bubble', [6, 15])
       flecks(air, 10, ['#d59034'], 'glint', [4, 8])
+      break
+    case 'valley-scar':
+      falls(air, 5, 'leaf', '#f98a3d', '#bc4222', [6, 12], 16)
+      flecks(air, 18, ['#ff8144', '#96dbed'], 'ember', [1, 2.4])
       break
     case 'valley-rift':
       falls(air, 15, 'leaf', '#e6702e', '#a93716', [6, 14], 12)

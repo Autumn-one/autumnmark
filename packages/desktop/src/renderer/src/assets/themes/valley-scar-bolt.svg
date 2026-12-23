@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 32">
+ <defs><linearGradient id="zap"><stop stop-color="#568fa4" stop-opacity=".1"/><stop offset=".28" stop-color="#a4f3ff"/><stop offset=".53" stop-color="#efffff"/><stop offset="1" stop-color="#6abcee" stop-opacity="0"/></linearGradient>
+</defs>
+ <path d="M0 18 54 15 44 21 96 10 85 16 150 13 104 16 127 18 230 12 116 21 120 19 74 19 85 14 31 24 45 17ZM72 15 100 5 98 8 137 0 93 11 95 8ZM122 20l13 6 10-2 26 8-27-6-9 2Z" fill="url(#zap)"/>
+</svg>

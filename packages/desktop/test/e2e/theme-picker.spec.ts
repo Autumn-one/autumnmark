@@ -287,6 +287,7 @@ for (const language of ['zh-CN', 'en']) {
       await clickMenuById(app, 'previewThemes')
       const preview = page.frameLocator('.theme-sample iframe')
       for (const [id, effect, chinese, english] of [
+        ['valley-scar', '.am-storm', '雨还在下', 'Still raining'],
         ['shonan-summer', '.am-crossing', '第二百颗星', 'Star number two hundred'],
         ['august-story', '.am-pixel', '第二声哨响', 'The second whistle'],
         ['merry-voyage', '.am-beacon', '回信', 'A reply'],
