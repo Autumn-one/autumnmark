@@ -41,6 +41,18 @@ export class ThemeCatalogDownload {
     return request
   }
 
+  async soundPack(entry: CatalogTheme) {
+    const { soundPack } = await this.download(entry)
+    if (!soundPack) throw new Error('No audio for this release')
+    const sounds: Record<string, Uint8Array> = {}
+    for (const [channel, asset] of Object.entries(soundPack)) {
+      const bytes = await this.read(asset.path, 12 * 1024 * 1024)
+      if (createHash('sha256').update(bytes).digest('hex') !== asset.sha256) throw new Error('Invalid sound checksum')
+      sounds[channel] = new Uint8Array(bytes)
+    }
+    return sounds
+  }
+
   private async readTheme(entry: CatalogTheme): Promise<LocalTheme> {
     const file = await this.read(entry.path, maxThemeBytes)
     if (createHash('sha256').update(file).digest('hex') !== entry.sha256) throw new Error('Invalid theme checksum')

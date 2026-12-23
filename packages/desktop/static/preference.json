@@ -84,6 +84,7 @@
   "mermaidDarkTheme": "dark",
   "plantumlServer": "https://www.plantuml.com/plantuml",
   "theme": "pine-ink",
+  "themeExperiences": [],
   "themeMotion": "gentle",
   "themeMotionReduce": true,
   "themeMotionPauseTyping": true,

@@ -128,6 +128,8 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::update-ignore': { args: [version: string]; ret: 'ignored' | 'stale' | 'failed' }
   'mt::autumnmark-skill::status': { args: []; ret: 'ready' | 'conflict' | 'failed' }
   'mt::theme::open': { args: [id: string, editing: boolean]; ret: void }
+  'mt::theme::sounds': { args: [id: string, revision: number]; ret: Record<string, Uint8Array<ArrayBuffer>> }
+  'mt::theme::claim-audio': { args: []; ret: boolean }
   'mt::theme::catalog': { args: [refresh: boolean]; ret: ThemeCatalogSnapshot }
   'mt::theme::preview': { args: [id: string, revision: number]; ret: LocalTheme }
   'mt::theme::install': { args: [id: string, revision: number, apply: boolean]; ret: UserPreferences | null }
@@ -395,6 +397,7 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::ai::changed': [profiles: AiModelProfile[]]
   'mt::document-chat::changed': []
   'mt::document-chat::read-images': [token: string, chatId: string, namespace: string, references: string[]]
+  'mt::theme::silence': []
   'mt::theme::show': [id: string, editing: boolean]
   'mt::theme::show-active-history': []
   'mt::theme::open-picker': [filter: ThemeFilter]

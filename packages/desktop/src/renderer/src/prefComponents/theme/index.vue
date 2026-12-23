@@ -1,5 +1,6 @@
 <template>
   <section class="pref-theme">
+    <theme-captions />
     <header class="theme-page-header">
       <h4>{{ t('preferences.theme.title') }}</h4>
       <div class="theme-actions">
@@ -109,13 +110,14 @@
             <input
               type="checkbox"
               :checked="store[key]"
-              :disabled="changing || store.themeMotion === 'off'"
+              :disabled="changing || (store.themeMotion === 'off' && key === 'themeMotionPauseBackground')"
               @change="changeMotion({ [key]: !store[key] })"
             >
             {{ preferenceLabel(key) }}
           </label>
         </div>
       </div>
+      <experience-panel :theme="currentLocal ?? theme" />
     </section>
 
     <div
@@ -350,6 +352,10 @@
 </template>
 
 <script setup lang="ts">
+import { clearTracks } from '@/themeAudio/tracks'
+import ExperiencePanel from '@/themeExperience/panel.vue'
+import ThemeCaptions from '@/themeExperience/captions.vue'
+import { useAudioSession } from '@/themeExperience/controller'
 import SystemPrompt from '../ai/systemPrompt.vue'
 import { computed, ref, watch } from 'vue'
 import { Collection, Connection, EditPen, Refresh, Search } from '@element-plus/icons-vue'
@@ -407,6 +413,7 @@ const removalFallback = computed(() => {
 })
 const library = computed(() => localThemeList(store.localThemes))
 const currentLocal = computed(() => library.value.find(item => item.id === theme.value))
+useAudioSession(() => currentLocal.value ?? theme.value)
 const currentBase = computed(() => {
   const base = themeBaseId(theme.value)
   return themes.some(item => item.name === base) ? base : 'light'
@@ -605,7 +612,10 @@ async function removeTheme(): Promise<void> {
     const preferences = await ipc.invoke('mt::theme::delete', target.id)
     return preferences !== null
   }, t('preferences.theme.removalFailed'))
-  if (removed) removing.value = undefined
+  if (removed) {
+    removing.value = undefined
+    await clearTracks(target.id).catch(() => { error.value = t('studio.storageError') })
+  }
 }
 
 async function openStudio(editing: boolean): Promise<void> {

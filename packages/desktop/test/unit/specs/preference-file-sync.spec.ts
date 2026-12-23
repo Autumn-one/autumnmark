@@ -22,7 +22,7 @@ const typeOf = (value: unknown): string => {
 // Only the keys added since are held to the sync rules: the file and the schema have
 // drifted on their own for a while, and repairing that is not this change's business.
 describe.each([
-  'themeMotion', 'themeMotionReduce', 'themeMotionPauseTyping', 'themeMotionPauseBackground', 'themeMotionDisableLargeFiles',
+  'themeExperiences', 'themeMotion', 'themeMotionReduce', 'themeMotionPauseTyping', 'themeMotionPauseBackground', 'themeMotionDisableLargeFiles',
   'documentHistoryEnabled', 'documentHistoryMaxSizeMb',
   'showPandocConvert', 'fancyLists', 'splitPreviewHighlight', 'splitPreviewHighlightStyle', 'splitPreviewHighlightEdgeColor'
 ])('static/preference.json stays in sync with the preference schema for %s', (KEY) => {

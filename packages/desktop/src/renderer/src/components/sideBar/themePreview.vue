@@ -105,6 +105,7 @@ const previewing = computed(() => !!draft.value && !!props.documentId && preview
 const installed = computed<ThemeSnapshot>(() => ({
   name: props.source?.catalog ? props.target.draft.name : props.source?.name ?? props.target.draft.name,
   base: props.target.draft.base,
+  experience: props.source?.experience ?? props.target.draft.experience,
   css: localThemeCss(props.source ?? undefined),
   sample: readDraftSample(props.target.key)
 }))
@@ -131,6 +132,8 @@ function getContext(): DocumentChatThemeContext | undefined {
 
 function localTheme(value: ThemeSnapshot, preview = false): LocalTheme {
   return { version: 1, id: `local:${value.base}:${uuid}`, base: value.base, name: value.name.trim() || t('studio.copy'),
+    ...(value.experience ? { experience: value.experience } : {}),
+    ...(props.source?.soundPack ? { soundPack: JSON.parse(JSON.stringify(props.source.soundPack)) } : {}),
     css: preview ? value.previewCss ?? value.css : value.css, values: {} }
 }
 
@@ -138,7 +141,7 @@ function persistDraft(before: ThemeSnapshot, after: ThemeSnapshot, key: string):
   const stored = readThemeDraft(key)
   if (stored) {
     if (stored.draft.id.split(':')[2] !== uuid) return
-    const current = { name: stored.draft.name, base: stored.draft.base, css: localThemeCss(stored.draft), sample: readDraftSample(key),
+    const current = { experience: stored.draft.experience, name: stored.draft.name, base: stored.draft.base, css: localThemeCss(stored.draft), sample: readDraftSample(key),
       ...(themeCssIssue(stored.draft.css ?? '') ? { previewCss: stored.draft.previewCss ?? '' } : {}) }
     const last = lastPersisted?.key === key ? lastPersisted.snapshot : undefined
     if (!sameThemeSnapshot(current, before) && !(last && sameThemeSnapshot(current, last))) return

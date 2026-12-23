@@ -1,6 +1,8 @@
 <template>
   <section
     class="theme-sample"
+    :inert="!presented"
+    :aria-hidden="!presented"
     :aria-label="sample.filename"
   >
     <header>
@@ -29,7 +31,9 @@
       </div>
     </header>
     <preview-frame
+      v-model:presented="presented"
       class="sample-frame"
+      :active="active"
       :theme="theme"
       :title="sample.filename"
       :markdown="sample.markdown"
@@ -43,22 +47,25 @@
       <Lock aria-hidden="true" />
       {{ t('themePicker.readOnly') }}
       <span>{{ themeName }}</span>
+      <sound-controls />
     </footer>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Close, Document, Lock, Reading } from '@element-plus/icons-vue'
 import type { LocalTheme } from '@shared/localTheme'
+import SoundControls from '@/themeExperience/soundControls.vue'
 import PreviewFrame from '@/prefComponents/theme/previewFrame.vue'
 import { featuredSample } from '@/prefComponents/theme/featuredSamples'
 import en from './sample.en.md?raw'
 import zh from './sample.zh.md?raw'
 
-const props = defineProps<{ theme: string | LocalTheme; themeName?: string; original?: string }>()
+const props = defineProps<{ active: boolean; theme: string | LocalTheme; themeName?: string; original?: string }>()
 const emit = defineEmits<{ close: [] }>()
+const presented = ref(false)
 const { locale, t } = useI18n()
 const sample = computed(() => featuredSample(props.theme, locale.value) ?? (locale.value.startsWith('zh')
   ? { filename: '秋岭观星志.md', markdown: zh }
@@ -76,6 +83,7 @@ const sample = computed(() => featuredSample(props.theme, locale.value) ?? (loca
   background: var(--editorBgColor);
   font-size: 12px;
 }
+.theme-sample[aria-hidden="true"] { visibility: hidden; pointer-events: none; }
 header, footer, button, .sample-tab { display: flex; align-items: center; gap: 6px; }
 header {
   gap: 0;

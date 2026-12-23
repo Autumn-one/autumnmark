@@ -493,6 +493,7 @@
   }
 }
 @media print {
+  .theme-response,
   .theme-motion-scene {
     display: none !important;
   }

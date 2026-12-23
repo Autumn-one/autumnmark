@@ -1,0 +1,267 @@
+import type { Scene } from '../themeExperience/registry'
+
+type Pen = CanvasRenderingContext2D
+type Point = { x: number; y: number }
+const turn = Math.PI * 2
+
+function ring(c: Pen, radius: number, ratio = 1) {
+  c.beginPath()
+  c.ellipse(0, 0, radius, radius * ratio, 0, 0, turn)
+  c.stroke()
+}
+
+function glow(c: Pen, color: string, radius: number) {
+  const gradient = c.createRadialGradient(0, 0, 0, 0, 0, radius)
+  gradient.addColorStop(0, color)
+  gradient.addColorStop(1, color + '00')
+  c.fillStyle = gradient
+  c.fillRect(-radius, -radius, radius * 2, radius * 2)
+}
+
+function star(c: Pen, size: number) {
+  c.beginPath()
+  for (let i = 0; i < 8; i++) {
+    const angle = turn * i / 8
+    const r = i % 2 ? size * 0.24 : size
+    c.lineTo(Math.cos(angle) * r, Math.sin(angle) * r)
+  }
+  c.closePath()
+  c.fill()
+}
+
+function fragment(c: Pen, kind: string, t: number, index: number) {
+  if (kind === 'feather' || kind === 'leaf' || kind === 'petal' || kind === 'butterfly') {
+    const w = kind === 'feather' ? 12 : 7
+    c.rotate(index + 2.6 * t)
+    c.scale(1, 0.35 + Math.abs(Math.sin(index + t * 6)) * 0.65)
+    c.beginPath()
+    c.moveTo(-w, 0)
+    c.bezierCurveTo(-2, -6, w + 3, -6, w, 0)
+    c.bezierCurveTo(w + 2, 5, -2, 6, -w, 0)
+    c.fill()
+    if (kind !== 'petal') {
+      c.strokeStyle = '#ffffff99'
+      c.beginPath()
+      c.moveTo(-w - 1, 0)
+      c.lineTo(w * 0.8, -1)
+      c.stroke()
+    }
+  } else if (kind === 'gold') {
+    c.rotate(index + 8 * t)
+    c.fillRect(-2, -4, 4, 8)
+  } else if (kind === 'ink' || kind === 'ripple') {
+    c.beginPath()
+    c.arc(0, 0, 1.3 + index % 3, 0, turn)
+    c.fill()
+  } else star(c, 3 + index % 5)
+}
+
+function burst(c: Pen, scene: Scene, t: number, count: number, reach: number) {
+  const { effect, primary, secondary } = scene
+  const ease = 1 - (1 - t) ** 3
+  c.strokeStyle = primary
+  if (effect === 'lights') {
+    for (const side of [-1, 1]) {
+      c.save()
+      c.translate(side * reach * (1 - ease), -5 * Math.sin(t * turn))
+      glow(c, side === -1 ? primary : secondary, 12 + t * 8)
+      c.restore()
+    }
+  }
+  if (effect === 'ink') {
+    c.globalAlpha *= 0.42
+    glow(c, primary, 6 + reach * ease)
+  }
+  if (effect === 'ripple' || effect === 'seal' || effect === 'moon' || effect === 'orbit') {
+    c.rotate(effect === 'orbit' ? -0.45 : 0)
+    const ratio = effect === 'orbit' || effect === 'ripple' ? 0.42 : 1
+    ring(c, reach * ease, ratio)
+    ring(c, reach * ease * 0.64, ratio)
+    if (effect === 'ripple') return
+  }
+  if (effect === 'plane') {
+    c.translate(reach * t, -reach * 0.6 * Math.sin(2 * t))
+    c.rotate(-0.62 + 0.62 * t)
+    c.fillStyle = primary
+    c.fill(new Path2D('M-12 -8 L15 0 L-12 8 L-7 0 Z'))
+    c.fillStyle = secondary
+    c.fill(new Path2D('M-12 -8 L15 0 L-7 0 Z'))
+    return
+  }
+  for (let i = 0; i < count; i++) {
+    const orbit = ['galaxy', 'seal', 'orbit', 'lights'].includes(effect)
+    const angle = i * 2.4 + (orbit ? t * 4 : 0)
+    const r = reach * (0.43 + (i * 17 % 11) / 18) * ease
+    c.save()
+    c.translate(Math.cos(angle) * r, Math.sin(angle) * r * (orbit ? 0.55 : 1) + (orbit ? 0 : 16 * t * t))
+    c.fillStyle = i % 2 ? primary : secondary
+    fragment(c, effect, t, i)
+    c.restore()
+  }
+}
+
+function cover(c: Pen, scene: Scene, t: number, width: number, height: number, step: number, side: number) {
+  const { primary, secondary, effect } = scene
+  const r = Math.min(width * 0.22, height * 0.4)
+  if (effect === 'ripple') {
+    const jumps = step + 1
+    const phase = Math.min(1, t * 1.25) * jumps
+    const distance = width * 0.72 / 3
+    c.translate(width * 0.14, height * 0.78)
+    for (let i = 1; i <= phase; i++) {
+      c.save()
+      c.translate(i * distance, 0)
+      c.strokeStyle = primary
+      ring(c, (phase - i) * 14 + t * 18, 0.24)
+      c.restore()
+    }
+    if (phase < jumps) {
+      c.translate(distance * phase, -r * Math.abs(Math.sin(phase * Math.PI)) * (1 - phase * 0.15))
+      c.fillStyle = '#785538'
+      c.beginPath()
+      c.ellipse(0, 0, 5, 3, t * turn, 0, turn)
+      c.fill()
+    }
+  } else if (effect === 'lights') {
+    if (step === 2) {
+      c.save()
+      const arc = Math.min(1, t * 1.5)
+      c.translate(width * (0.86 - arc * 0.36), height * 0.64 - r * Math.abs(Math.sin(arc * Math.PI * 2)))
+      glow(c, '#ffde8c', 15)
+      c.fillStyle = '#fff5da'
+      c.beginPath()
+      c.ellipse(0, 0, 5, 3, turn * t, 0, turn)
+      c.fill()
+      c.restore()
+    }
+    for (const bank of [-1, 1]) {
+      if (!step && bank !== side) continue
+      c.save()
+      const x = (step ? 1 - Math.min(1, t * 1.5) : 1 - t * 0.25) * bank
+      c.translate(width * (0.5 + x * 0.39), height * 0.64 - Math.sin(t * 4) * r * 0.3)
+      glow(c, bank === -1 ? primary : secondary, r)
+      c.fillStyle = '#fff5da'
+      star(c, r * 0.35)
+      c.restore()
+    }
+    if (step && t > 0.66) {
+      c.translate(width / 2, height * 0.65)
+      c.strokeStyle = '#fff9df'
+      ring(c, (t - 0.66) * width * 0.7, 0.15)
+    }
+  } else if (effect === 'plane') {
+    c.translate(width * 0.08, height * 0.76)
+    c.strokeStyle = primary
+    c.setLineDash([4, 5])
+    c.beginPath()
+    for (let i = 0; i < t; i += 0.01) c.lineTo(width * 0.84 * i, -height * 0.48 * Math.sin(i * 2))
+    c.stroke()
+    c.translate(width * 0.84 * t, -height * 0.48 * Math.sin(t * 2))
+    c.rotate(Math.atan2(-height * 0.96 * Math.cos(t * 2), width * 0.84))
+    c.scale(1.45, 1.45)
+    burst(c, scene, 0, 1, 0)
+  } else if (effect === 'feather') {
+    for (let i = 0; i < 8; i++) {
+      c.save()
+      const flight = Math.sin(t * Math.PI)
+      c.translate(width * (0.81 - flight * (0.12 + i * 0.08)), height * (0.53 + 0.37 * Math.sin(i * 5) * flight))
+      c.scale(1 + i * 0.07, Math.cos(t * 25 + i))
+      c.fillStyle = '#201528'
+      c.fill(new Path2D('M0 0 Q-6 -10 -17 -6 Q-6 -4 0 5 Q5 -4 17 -7 Q6 -11 0 0'))
+      c.restore()
+    }
+  } else if (effect === 'stars') {
+    c.translate(width * 0.49, height * 0.51)
+    c.strokeStyle = primary
+    c.fillStyle = secondary
+    c.beginPath()
+    for (let i = 0; i <= t * 14; i++) {
+      const x = width * 0.036 * i
+      const y = r * 0.74 * Math.sin(i * 4)
+      c.lineTo(x, y)
+      c.stroke()
+      c.save()
+      c.translate(x, y)
+      star(c, 7)
+      c.restore()
+      c.beginPath()
+      c.moveTo(x, y)
+    }
+  } else {
+    c.translate(width * (effect === 'ink' ? 0.77 : 0.8), height * (effect === 'ink' ? 0.29 : 0.46))
+    if (effect === 'ink' || effect === 'moon') {
+      c.globalAlpha *= 0.56
+      glow(c, '#ffda79', r * (0.9 + Math.sin(Math.PI * t)))
+    } else burst(c, scene, t, 24, r * 1.35)
+  }
+}
+
+export function painter(host: HTMLElement, scene: Scene, full: boolean) {
+  const active = new Map<HTMLCanvasElement, number>()
+  function clear(canvas: HTMLCanvasElement) {
+    cancelAnimationFrame(active.get(canvas) ?? 0)
+    active.delete(canvas)
+    canvas.remove()
+  }
+  function draw(point: Point, kind: 'click' | 'hover' | 'reward' | 'save' | 'scene', rect?: DOMRect, step = 0, side = 1) {
+    const oldest = active.keys().next().value
+    if (active.size >= 6 && oldest) clear(oldest)
+    const canvas = document.createElement('canvas')
+    const c = canvas.getContext('2d')
+    if (!c) return
+    const size = full ? 174 : 110
+    const width = Math.min(rect?.width ?? size, window.innerWidth)
+    const height = Math.min(rect?.height ?? size, window.innerHeight)
+    const left = rect?.left ?? point.x - width / 2
+    const top = rect?.top ?? point.y - height / 2
+    const bounds = host.getBoundingClientRect()
+    const ratio = Math.min(window.devicePixelRatio || 1, 2)
+    canvas.width = width * ratio
+    canvas.height = height * ratio
+    canvas.className = 'theme-response'
+    canvas.setAttribute('aria-hidden', 'true')
+    Object.assign(canvas.style, { position: 'fixed', left: left + 'px', top: top + 'px', width: width + 'px',
+      height: height + 'px', pointerEvents: 'none', zIndex: '100', userSelect: 'none' })
+    c.scale(ratio, ratio)
+    c.beginPath()
+    c.rect(bounds.left - left, bounds.top - top, bounds.width, bounds.height)
+    c.clip()
+    // Muya reconciles its own children and serializes them when copying a selection.
+    document.body.append(canvas)
+    const start = performance.now()
+    const duration = kind === 'scene' ? 1550 : kind === 'hover' ? 450 : full ? 1080 : 730
+    function frame(now: number) {
+      const t = Math.max(0, (now - start) / duration)
+      if (t >= 1 || !c) {
+        clear(canvas)
+        return
+      }
+      c.clearRect(0, 0, width, height)
+      c.save()
+      c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (kind === 'hover' ? 0.48 : full ? 1 : 0.81)
+      if (kind === 'scene') cover(c, scene, t, width, height, step, side)
+      else if (kind === 'save') {
+        c.translate(width * t, height / 2)
+        glow(c, scene.secondary, height / 2)
+      } else {
+        c.translate(width / 2, height / 2)
+        if (kind === 'hover') {
+          c.scale(0.45, 0.45)
+          if (scene.effect === 'stars' || scene.effect === 'galaxy') {
+            c.strokeStyle = scene.secondary
+            c.beginPath()
+            c.moveTo(-44, 21)
+            c.lineTo(0, 0)
+            c.lineTo(29, -26)
+            c.stroke()
+          }
+        }
+        burst(c, scene, t, kind === 'reward' ? 16 : full ? 10 : 5, size * 0.38)
+      }
+      c.restore()
+      active.set(canvas, requestAnimationFrame(frame))
+    }
+    active.set(canvas, requestAnimationFrame(frame))
+  }
+  return { draw, reset() { for (const canvas of active.keys()) clear(canvas) } }
+}

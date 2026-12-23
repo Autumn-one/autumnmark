@@ -1,15 +1,15 @@
-function readingBlock(container: Element, top: number, bottom: number): Element | undefined {
+function readingBlockIndex(container: Element, top: number, bottom: number): number {
+  const blocks = container.children
   let focus = window.getSelection()?.focusNode
   if (focus && container.contains(focus)) {
     while (focus && focus !== container && focus.parentNode !== container) focus = focus.parentNode
     if (focus instanceof Element && focus !== container) {
       const bounds = focus.getBoundingClientRect()
-      if (bounds.bottom > top && bounds.top < bottom) return focus
+      if (bounds.bottom > top && bounds.top < bottom) return Array.prototype.indexOf.call(blocks, focus)
     }
   }
 
   const middle = (top + bottom) / 2
-  const blocks = container.children
   let start = 0
   let end = blocks.length
   while (start < end) {
@@ -17,7 +17,7 @@ function readingBlock(container: Element, top: number, bottom: number): Element 
     if (blocks[index].getBoundingClientRect().bottom < middle) start = index + 1
     else end = index
   }
-  return blocks[start]
+  return start
 }
 
 export function rememberReadingPosition(): () => void {
@@ -27,11 +27,14 @@ export function rememberReadingPosition(): () => void {
     const container = editor.querySelector('.mu-container')
     if (!container) continue
     const { top, bottom } = editor.getBoundingClientRect()
-    const block = readingBlock(container, top, bottom)
+    const index = readingBlockIndex(container, top, bottom)
+    const block = container.children[index]
     if (!block) continue
     const y = block.getBoundingClientRect().top
     anchors.push(() => {
-      if (editor.contains(block)) editor.scrollTop += block.getBoundingClientRect().top - y
+      // A change of diagram palette can rebuild Muya's blocks without changing their order.
+      const current = container.children[index]
+      if (current && editor.contains(container)) editor.scrollTop += current.getBoundingClientRect().top - y
     })
   }
   return () => {

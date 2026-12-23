@@ -173,7 +173,7 @@
               :key="index"
               class="change"
             >
-              <strong>{{ t('themeHistory.field.' + change.field) }}</strong>
+              <strong>{{ t(change.field === 'experience' ? 'experience.title' : 'themeHistory.field.' + change.field) }}</strong>
               <code v-if="change.location">{{ change.location }}</code>
               <div class="change-values">
                 <code>{{ displayValue(change, change.before) }}</code>
@@ -313,8 +313,8 @@ const previewTheme = computed<LocalTheme | string>(() => {
   const entry = selected.value
   if (!entry) return props.current.base
   if (entry.theme) return entry.theme
-  const { name, base, css, previewCss } = entry.snapshot
-  return { version: 1, id: `local:${base}:${entry.uuid}`, name: name.trim() || t('studio.copy'), base, css: previewCss ?? css, values: {} }
+  const { name, base, experience, css, previewCss } = entry.snapshot
+  return { version: 1, id: `local:${base}:${entry.uuid}`, name: name.trim() || t('studio.copy'), base, experience, css: previewCss ?? css, values: {} }
 })
 
 function kindLabel(entry: ThemeVersion): string {

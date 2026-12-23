@@ -1,0 +1,66 @@
+import { describe, expect, it, vi } from 'vitest'
+import { createHash } from 'node:crypto'
+import { featuredThemes } from 'common/theme'
+import { sceneFor, scenes } from '@/themeExperience/registry'
+import { builtin } from '@/themeAudio/tracks'
+import { storyStep } from '@/themeInteraction'
+import { defaults, experienceId, optionsFor, validSoundPack } from '@shared/themeExperience'
+import { isLocalTheme } from '@shared/localTheme'
+import { ThemeCatalogDownload } from '../../../src/main/ipc/themeCatalogDownload'
+
+describe('theme experience', () => {
+  it('provides usable tracks and translated lines for every featured scene', () => {
+    expect(Object.keys(scenes)).toHaveLength(featuredThemes.length)
+    for (const { id } of featuredThemes) {
+      const scene = scenes[id]
+      for (const track of [scene.music, scene.ambient, scene.effects, id, 'goal']) expect(builtin(track)).toBeTruthy()
+      for (const line of Object.values(scene.lines)) expect(line.length).toBeGreaterThan(5)
+    }
+    expect(sceneFor('toString')).toBeUndefined()
+    expect(sceneFor('nord')).toBeUndefined()
+  })
+
+  it('keeps quiet defaults and isolates each theme and its local copies', () => {
+    const settings = [{ ...defaults('pine-ink'), sound: true, ambient: 102, level: 'off' as const }]
+    expect(optionsFor(settings, 'pine-ink')).toMatchObject({ sound: true, ambient: 100, level: 'off' })
+    expect(optionsFor(settings, 'local:pine-ink:copy')).toMatchObject({ sound: false, hover: false, writing: false })
+    expect(optionsFor([{ ...defaults('test'), sound: 'true' } as never], 'test').sound).toBe(false)
+  })
+
+  it('requires three throws or two opposite banks before playing the story', () => {
+    let stage = 0
+    for (const complete of [false, false, true, false]) {
+      const result = storyStep('ripple', stage, 1)
+      expect(result.complete).toBe(complete)
+      stage = result.next
+    }
+    expect(storyStep('lights', 0, 1)).toMatchObject({ next: 1, complete: false })
+    expect(storyStep('lights', 1, 1).complete).toBe(false)
+    expect(storyStep('lights', 1, -1)).toMatchObject({ next: 0, complete: true })
+    expect(storyStep('lights', -1, 1).complete).toBe(true)
+  })
+
+  it('accepts only registered themes, relative media paths, recognized channels and verified assets', async() => {
+    const sha = (data: string) => createHash('sha256').update(data).digest('hex')
+    const asset = { path: 'album/track.ogg', sha256: sha('sample') }
+    const theme = { version: 1 as const, id: 'local:nord:12345678-1234-4567-8234-123456789012', name: 'Local',
+      base: 'nord', values: {}, experience: 'pine-ink', soundPack: { voice: asset } }
+    expect(isLocalTheme(theme)).toBe(true)
+    expect(experienceId(theme)).toBe('pine-ink')
+    expect(isLocalTheme({ ...theme, experience: 'unknown' })).toBe(false)
+    for (const path of ['../track.ogg', 'https://example.com/a.ogg', 'file:///a.wav', 'a.js', '/test.mp3']) {
+      expect(validSoundPack({ voice: { ...asset, path } })).toBe(false)
+    }
+    expect(validSoundPack({ unknown: asset })).toBe(false)
+    const data = JSON.stringify(theme)
+    const entry = { id: 'example', revision: 1, base: 'nord', name: 'Local', author: 'A', path: 't.theme.json', sha256: sha(data) }
+    const fetcher = vi.fn(async(url: string) => new Response(url.endsWith('.json') ? data : 'sample'))
+    const catalog = new ThemeCatalogDownload('', '1.0.0', fetcher)
+    await catalog.download(entry)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    const sounds = await catalog.soundPack(entry)
+    expect(new TextDecoder().decode(sounds.voice)).toBe('sample')
+    fetcher.mockResolvedValueOnce(new Response('changed'))
+    await expect(catalog.soundPack(entry)).rejects.toThrow('checksum')
+  })
+})

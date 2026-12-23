@@ -512,6 +512,11 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "category": "editor",
     "label": "preferences.spellchecker.hideMarksForErrors"
   },
+  themeExperiences: {
+    category: 'theme',
+    label: 'experience.title',
+    optionLabels: ['experience.sound', 'experience.click', 'experience.voice', 'experience.ambient', 'experience.music']
+  },
   themeMotion: {
     category: 'theme',
     optionLabels: ['preferences.theme.motionOff', 'preferences.theme.motionGentle', 'preferences.theme.motionFull'],

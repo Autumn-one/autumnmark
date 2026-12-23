@@ -1,5 +1,6 @@
 <template>
   <div class="editor-container">
+    <theme-captions />
     <title-bar
       :filename="filename"
       :active="windowActive"
@@ -63,10 +64,12 @@
                 <Brush aria-hidden="true" />
                 <span>{{ themePicker?.displayName }}</span>
               </button>
+              <sound-controls v-if="preferencesStore.editorBottomBarStyle !== 'hidden'" />
             </template>
           </editor-workspace>
           <sample-document
-            v-if="editorStore.themeSampleOpen"
+            v-if="layoutStore.themePickerOpen"
+            :active="editorStore.themeSampleOpen"
             :original="filename"
             :theme="sampleTheme"
             :theme-name="themePicker?.displayName"
@@ -119,6 +122,9 @@
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, watch, nextTick, onMounted, onUnmounted, provide, ref, shallowReactive, shallowRef } from 'vue'
+import ThemeCaptions from '@/themeExperience/captions.vue'
+import SoundControls from '@/themeExperience/soundControls.vue'
+import { displayedExperience, useAudioSession } from '@/themeExperience/controller'
 import { displayedTheme, provideMotionPreferences } from '@/themeMotion/preferences'
 import log from 'electron-log/renderer'
 import { useMainStore } from '@/store'
@@ -861,6 +867,12 @@ const sampleTheme = computed(() => {
 })
 provide(displayedTheme, computed(() => typeof sampleTheme.value === 'string' ? sampleTheme.value : sampleTheme.value.base))
 provideMotionPreferences(() => preferencesStore)
+provide(displayedExperience, sampleTheme)
+useAudioSession(() => sampleTheme.value, {
+  active: () => mainStore.windowActive,
+  focus: () => preferencesStore.focus,
+  ready: () => init.value && !pickerPreview.value && !activeThemePreview.value
+})
 
 function setThemePreview(draft: LocalTheme | null, documentId?: string): void {
   themePreview.value = draft && documentId ? { theme: draft, documentId, sourceId: theme.value } : undefined

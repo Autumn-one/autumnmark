@@ -1,3 +1,4 @@
+import { validExperience, validSoundPack, type SoundPack } from './themeExperience'
 import { featuredThemes, isDarkThemeId, oneDarkThemes, railscastsThemes } from '../common/theme'
 import { themeCssIssue } from './themeCss'
 import type { UserPreferences, UserPreferencesPatch } from './types/preferences'
@@ -29,6 +30,8 @@ export interface LocalTheme {
   css?: string
   base: string
   values: ThemeValues
+  experience?: string
+  soundPack?: SoundPack
   catalog?: CatalogThemeSource
 }
 export interface CatalogThemeSource {
@@ -128,6 +131,8 @@ export const isLocalTheme = (input: unknown): input is LocalTheme => {
     /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(item.id.split(':')[2] ?? '') &&
     item.id.split(':').length === 3 && typeof item.name === 'string' && !!item.name.trim() &&
     item.name.length <= maxThemeNameLength && isThemeValues(item.values) &&
+    (item.experience === undefined || validExperience(item.experience)) &&
+    (item.soundPack === undefined || validSoundPack(item.soundPack)) &&
     (item.catalog === undefined || isCatalogThemeSource(item.catalog)) &&
     (item.css === undefined || (typeof item.css === 'string' && !themeCssIssue(item.css)))
 }
