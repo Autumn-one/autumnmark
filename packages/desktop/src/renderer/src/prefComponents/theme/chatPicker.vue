@@ -39,10 +39,10 @@
           :key="item.id"
         >
           <button
+            v-tooltip="title(item)"
             class="choose"
             :aria-current="item.id === current?.id || undefined"
             :disabled="disabled || selectionLocked"
-            :title="title(item)"
             @click="choose(item.id)"
           >
             <Check
@@ -52,10 +52,10 @@
             <span>{{ title(item) }}</span>
           </button>
           <button
+            v-tooltip="t('studio.deleteChat')"
             class="remove"
             :disabled="disabled || (selectionLocked && item.id === current?.id) || removeDisabled?.(item)"
             :aria-label="t('studio.deleteChat') + ' · ' + title(item)"
-            :title="t('studio.deleteChat')"
             @click="emit('remove', item)"
           >
             <Delete aria-hidden="true" />

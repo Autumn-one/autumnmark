@@ -77,9 +77,9 @@
           <button
             v-for="entry in group.entries"
             :key="entry.key"
+            v-tooltip="entry.title"
             type="button"
             class="history-entry"
-            :title="entry.title"
             :aria-pressed="entry.key === selectedEntry.key"
             @click="choose(entry.key)"
           >

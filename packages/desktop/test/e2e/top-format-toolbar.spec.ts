@@ -1044,6 +1044,8 @@ for (const language of ['en', 'zh-CN']) {
       })
       const more = controls.locator('.toolbar-more')
       await expect(more).toBeVisible()
+      await more.hover()
+      await expect(page.locator('.mt-icon-tooltip:visible')).toHaveText(language === 'en' ? 'More commands' : '更多命令')
       await expect(controls.locator('.command-item')).toHaveCount(22)
       expect(await controls.evaluate(el => el.clientHeight)).toBe(height)
       if (language === 'en') await selectWysiwygText(page.locator('.editor-component .mu-paragraph-content').first(), 'chosen')
@@ -1100,7 +1102,7 @@ test('reuses text and background colors independently', async() => {
     await selectWysiwygText(content, 'hello')
     for (const hex of ['#e64340', '#fff3c4']) {
       await toolbar(page).locator('.top-format-color').click()
-      await page.locator('.top-format-swatch[title*="' + hex + '"]').click()
+      await page.locator('.top-format-swatch[aria-label*="' + hex + '"]').click()
     }
     await selectWysiwygText(content, 'world')
     await toolbar(page).getByRole('button', { name: 'Reuse text color' }).click()

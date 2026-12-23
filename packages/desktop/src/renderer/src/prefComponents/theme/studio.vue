@@ -9,9 +9,9 @@
         />
         <input
           v-model="themeName"
+          v-tooltip
           class="theme-name"
           :aria-label="t('studio.name')"
-          :title="t('studio.name')"
           :maxlength="maxThemeNameLength"
           :disabled="switching || saving || chatWorking || busy"
           spellcheck="false"
@@ -27,9 +27,9 @@
             aria-hidden="true"
           />
           <select
+            v-tooltip
             class="themed-select"
             :aria-label="t('studio.base')"
-            :title="t('studio.base')"
             :value="draft.base"
             :disabled="editing || busy || chatWorking || saving || collaborationOpening || switching"
             @change="changeBase"
@@ -75,11 +75,11 @@
           {{ t('studio.saveOnly') }}
         </button>
         <button
+          v-tooltip
           type="button"
           class="primary save-options-trigger"
           :disabled="saveDisabled"
           :aria-label="t('studio.saveOptions')"
-          :title="t('studio.saveOptions')"
           aria-haspopup="dialog"
           popovertarget="theme-save-options"
         >
@@ -146,19 +146,19 @@
           </div>
           <button
             v-if="tab === 'ai'"
+            v-tooltip
             class="toolbar-action tool-icon"
             :aria-label="t('preferences.categories.ai')"
-            :title="t('preferences.categories.ai')"
             @click="openModelSettings"
           >
             <Setting aria-hidden="true" />
           </button>
           <button
             v-else
+            v-tooltip
             class="toolbar-action tool-icon"
             :aria-pressed="inspectorOpen"
             :aria-label="t('studio.inspect')"
-            :title="t('studio.inspect')"
             @click="setInspector(!inspectorOpen)"
           >
             <Aim aria-hidden="true" />
@@ -321,10 +321,11 @@
             <div class="compose">
               <textarea
                 v-model="prompt"
+                v-tooltip="t('studio.composeHint')"
                 rows="2"
                 :maxlength="maxThemeMessageLength"
                 :aria-label="t('studio.prompt')"
-                :title="t('studio.composeHint')"
+                :aria-description="t('studio.composeHint')"
                 :placeholder="t('studio.composePlaceholder')"
                 @keydown.enter="promptEnter"
               />
@@ -356,10 +357,10 @@
                 </button>
                 <button
                   v-else
+                  v-tooltip
                   class="primary composer-action"
                   :class="{ 'send-message': !!profileId }"
                   :aria-label="t(profileId ? 'studio.send' : 'studio.configure')"
-                  :title="t(profileId ? 'studio.send' : 'studio.configure')"
                   :disabled="switching || !configLoaded || !chatReady || chatWorking || !!issue || externalCapturing || (!!profileId && !prompt.trim())"
                   @click="send"
                 >
@@ -382,9 +383,9 @@
     </main>
     <footer>
       <button
+        v-tooltip
         class="toolbar-action"
         :aria-label="t('studio.undo')"
-        :title="t('studio.undo')"
         :disabled="switching || busy || (!undoStack.length && typingStart === undefined)"
         @click="undo"
       >

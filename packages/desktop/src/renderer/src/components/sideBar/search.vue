@@ -1,21 +1,20 @@
 <template>
   <div class="side-bar-search">
     <div class="search-header">
-      <icon-tooltip :content="t('sideBar.search.backToFiles')">
-        <button
-          type="button"
-          class="plain-button back-button"
-          :aria-label="t('sideBar.search.backToFiles')"
-          @click="emit('back')"
+      <button
+        v-tooltip
+        type="button"
+        class="plain-button back-button"
+        :aria-label="t('sideBar.search.backToFiles')"
+        @click="emit('back')"
+      >
+        <el-icon
+          :size="18"
+          aria-hidden="true"
         >
-          <el-icon
-            :size="18"
-            aria-hidden="true"
-          >
-            <BackIcon />
-          </el-icon>
-        </button>
-      </icon-tooltip>
+          <BackIcon />
+        </el-icon>
+      </button>
       <div class="search-wrapper input-focus-border">
         <input
           ref="searchEl"
@@ -29,42 +28,39 @@
           @compositionend="finishComposition"
         >
         <div class="controls">
-          <icon-tooltip :content="t('search.caseSensitive')">
-            <button
-              type="button"
-              class="plain-button is-case-sensitive"
-              :class="{ active: isCaseSensitive }"
-              :aria-label="t('search.caseSensitive')"
-              :aria-pressed="isCaseSensitive"
-              @click.stop="caseSensitiveClicked()"
-            >
-              <FindCaseIcon aria-hidden="true" />
-            </button>
-          </icon-tooltip>
-          <icon-tooltip :content="t('search.wholeWord')">
-            <button
-              type="button"
-              class="plain-button is-whole-word"
-              :class="{ active: isWholeWord }"
-              :aria-label="t('search.wholeWord')"
-              :aria-pressed="isWholeWord"
-              @click.stop="wholeWordClicked()"
-            >
-              <FindWordIcon aria-hidden="true" />
-            </button>
-          </icon-tooltip>
-          <icon-tooltip :content="t('search.useRegex')">
-            <button
-              type="button"
-              class="plain-button is-regex"
-              :class="{ active: isRegexp }"
-              :aria-label="t('search.useRegex')"
-              :aria-pressed="isRegexp"
-              @click.stop="regexpClicked()"
-            >
-              <FindRegexIcon aria-hidden="true" />
-            </button>
-          </icon-tooltip>
+          <button
+            v-tooltip
+            type="button"
+            class="plain-button is-case-sensitive"
+            :class="{ active: isCaseSensitive }"
+            :aria-label="t('search.caseSensitive')"
+            :aria-pressed="isCaseSensitive"
+            @click.stop="caseSensitiveClicked()"
+          >
+            <FindCaseIcon aria-hidden="true" />
+          </button>
+          <button
+            v-tooltip
+            type="button"
+            class="plain-button is-whole-word"
+            :class="{ active: isWholeWord }"
+            :aria-label="t('search.wholeWord')"
+            :aria-pressed="isWholeWord"
+            @click.stop="wholeWordClicked()"
+          >
+            <FindWordIcon aria-hidden="true" />
+          </button>
+          <button
+            v-tooltip
+            type="button"
+            class="plain-button is-regex"
+            :class="{ active: isRegexp }"
+            :aria-label="t('search.useRegex')"
+            :aria-pressed="isRegexp"
+            @click.stop="regexpClicked()"
+          >
+            <FindRegexIcon aria-hidden="true" />
+          </button>
         </div>
       </div>
     </div>
@@ -156,7 +152,6 @@ import FindRegexIcon from '@/assets/icons/searchIcons/iconRegex.svg'
 import { Back as BackIcon, VideoPause } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import EmptyStateButton from '@/components/emptyStateButton.vue'
-import IconTooltip from '@/components/iconTooltip/index.vue'
 import type { SearchMatch, SearchResult } from './types'
 
 const emit = defineEmits<{ back: [restoreFocus?: boolean] }>()

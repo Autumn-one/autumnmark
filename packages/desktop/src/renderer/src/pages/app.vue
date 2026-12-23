@@ -51,11 +51,11 @@
               </button>
               <button
                 v-else-if="preferencesStore.editorBottomBarStyle !== 'hidden'"
+                v-tooltip="themePicker?.displayName"
                 type="button"
                 class="theme-picker-trigger"
                 :class="{ previewing: pickerPreview }"
                 :aria-label="t('themePicker.title')"
-                :title="themePicker?.displayName"
                 :aria-expanded="layoutStore.themePickerOpen"
                 @mousedown.prevent
                 @click="themePicker?.toggle()"

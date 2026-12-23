@@ -98,40 +98,21 @@ describe('icon-only controls have an accessible name (#4997)', () => {
     expect(unnamed, `\n  ${unnamed.join('\n  ')}\n`).toEqual([])
   })
 
-  it('each icon tooltip wraps one control named with the tooltip text', () => {
-    const mismatched: string[] = []
+  it('uses v-tooltip instead of native hover titles on controls (#74)', () => {
+    const controls = ['button', 'el-button', 'input', 'textarea', 'select', 'el-select', 'el-select-v2']
+    const problems: string[] = []
     for (const file of vueFiles) {
       for (const el of elementsOf(file)) {
-        if (el.tag !== 'icon-tooltip') continue
-        const children = (el.children ?? []).filter((c) => c.type === ELEMENT)
-        const content = attr(el, 'content')
-        let control = children.length === 1 ? children[0] : undefined
-        if (control?.tag === 'span') {
-          const nested = (control.children ?? []).filter(c => c.type === ELEMENT)
-          control = nested.length === 1 && ['button', 'el-button'].includes(nested[0].tag ?? '') ? nested[0] : undefined
+        const tooltip = el.props?.find(prop => prop.type === DIRECTIVE && prop.name === 'tooltip')
+        if ((tooltip || controls.includes(el.tag ?? '')) && attr(el, 'title') !== null) {
+          problems.push(where(file, el) + ' has a native title')
         }
-        const label = control ? attr(control, 'aria-label') : null
-        if (!content || label !== content) mismatched.push(where(file, el))
-      }
-    }
-    expect(mismatched, `\n  ${mismatched.join('\n  ')}\n`).toEqual([])
-  })
-
-  // el-tooltip overwrites these on its trigger, so the state would never reach
-  // assistive tech.
-  it('no icon tooltip wraps a control that relies on popup or expanded state', () => {
-    const clobbered: string[] = []
-    for (const file of vueFiles) {
-      for (const el of elementsOf(file)) {
-        if (el.tag !== 'icon-tooltip') continue
-        for (const child of (el.children ?? []).filter((c) => c.type === ELEMENT)) {
-          for (const name of ['aria-expanded', 'aria-haspopup', 'aria-controls']) {
-            if (attr(child, name) !== null) clobbered.push(`${where(file, child)} ${name}`)
-          }
+        if (tooltip && !tooltip.exp && !attr(el, 'aria-label')) {
+          problems.push(where(file, el) + ' needs an aria-label for v-tooltip')
         }
       }
     }
-    expect(clobbered, `\n  ${clobbered.join('\n  ')}\n`).toEqual([])
+    expect(problems).toEqual([])
   })
 })
 

@@ -1,3 +1,4 @@
+import { tooltip } from '@/tooltip'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, nextTick, type App } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
@@ -16,9 +17,6 @@ vi.hoisted(() => {
 vi.mock('electron-log/renderer', () => ({ default: { info: vi.fn(), warn: vi.fn() } }))
 vi.mock('@/services/notification', () => ({ default: { notify: vi.fn() } }))
 vi.mock('@/components/sideBar/toc.vue', () => ({ default: { template: '<div>Headings</div>' } }))
-vi.mock('@/components/iconTooltip/index.vue', () => ({
-  default: { template: '<span><slot /></span>' }
-}))
 vi.mock('@/components/sideBar/tree.vue', () => ({ default: { template: '<div>Files</div>' } }))
 vi.mock('@/components/sideBar/search.vue', () => ({ default: { template: '<div>Search</div>' } }))
 import SideBar from '@/components/sideBar/index.vue'
@@ -43,6 +41,7 @@ it('restores the outline tab and supports switching sidebar tabs with the keyboa
   app
     .use(pinia)
     .use(createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false }))
+  app.directive('tooltip', tooltip)
   app.mount(root)
   await nextTick()
   const outline = root.querySelector<HTMLButtonElement>('#sidebar-tab-outline')

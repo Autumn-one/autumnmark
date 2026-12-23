@@ -1,3 +1,4 @@
+import { tooltip } from '@/tooltip'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, reactive } from 'vue'
 import ElementPlus from 'element-plus'
@@ -38,6 +39,7 @@ function mountControls() {
   const host = document.createElement('div')
   document.body.append(host)
   app.use(ElementPlus)
+  app.directive('tooltip', tooltip)
   app.mount(host)
   clean = () => {
     app.unmount()

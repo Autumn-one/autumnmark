@@ -35,39 +35,36 @@
               @keydown="handleSearchKey"
             />
             <div class="controls">
-              <icon-tooltip :content="t('search.caseSensitive')">
-                <button
-                  type="button"
-                  class="plain-button is-case-sensitive"
-                  :aria-label="t('search.caseSensitive')"
-                  :aria-pressed="isCaseSensitive"
-                  @click="toggleCtrl('isCaseSensitive')"
-                >
-                  <span aria-hidden="true">Aa</span>
-                </button>
-              </icon-tooltip>
-              <icon-tooltip :content="t('search.wholeWord')">
-                <button
-                  type="button"
-                  class="plain-button is-whole-word"
-                  :aria-label="t('search.wholeWord')"
-                  :aria-pressed="isWholeWord"
-                  @click="toggleCtrl('isWholeWord')"
-                >
-                  <span aria-hidden="true">ab</span>
-                </button>
-              </icon-tooltip>
-              <icon-tooltip :content="regexLabel">
-                <button
-                  type="button"
-                  class="plain-button is-regex"
-                  :aria-label="regexLabel"
-                  :aria-pressed="isRegexp"
-                  @click="toggleCtrl('isRegexp')"
-                >
-                  <FindRegexIcon aria-hidden="true" />
-                </button>
-              </icon-tooltip>
+              <button
+                v-tooltip
+                type="button"
+                class="plain-button is-case-sensitive"
+                :aria-label="t('search.caseSensitive')"
+                :aria-pressed="isCaseSensitive"
+                @click="toggleCtrl('isCaseSensitive')"
+              >
+                <span aria-hidden="true">Aa</span>
+              </button>
+              <button
+                v-tooltip
+                type="button"
+                class="plain-button is-whole-word"
+                :aria-label="t('search.wholeWord')"
+                :aria-pressed="isWholeWord"
+                @click="toggleCtrl('isWholeWord')"
+              >
+                <span aria-hidden="true">ab</span>
+              </button>
+              <button
+                v-tooltip
+                type="button"
+                class="plain-button is-regex"
+                :aria-label="regexLabel"
+                :aria-pressed="isRegexp"
+                @click="toggleCtrl('isRegexp')"
+              >
+                <FindRegexIcon aria-hidden="true" />
+              </button>
             </div>
           </div>
           <div class="search-navigation">
@@ -137,40 +134,37 @@
               </form>
             </div>
             <div class="match-arrows">
-              <icon-tooltip :content="t('menu.edit.findPrevious')">
-                <button
-                  type="button"
-                  class="plain-button search-icon-button"
-                  :aria-label="t('menu.edit.findPrevious')"
-                  :disabled="!canNavigate"
-                  @click="find('previous')"
-                >
-                  <ArrowUp aria-hidden="true" />
-                </button>
-              </icon-tooltip>
-              <icon-tooltip :content="t('menu.edit.findNext')">
-                <button
-                  type="button"
-                  class="plain-button search-icon-button"
-                  :aria-label="t('menu.edit.findNext')"
-                  :disabled="!canNavigate"
-                  @click="find('next')"
-                >
-                  <ArrowDown aria-hidden="true" />
-                </button>
-              </icon-tooltip>
-            </div>
-            <icon-tooltip :content="`${t('dialog.close')} (Escape)`">
               <button
+                v-tooltip
                 type="button"
-                class="plain-button search-icon-button close-search"
-                :aria-label="`${t('dialog.close')} (Escape)`"
-                aria-keyshortcuts="Escape"
-                @click="hideSearch"
+                class="plain-button search-icon-button"
+                :aria-label="t('menu.edit.findPrevious')"
+                :disabled="!canNavigate"
+                @click="find('previous')"
               >
-                <Close aria-hidden="true" />
+                <ArrowUp aria-hidden="true" />
               </button>
-            </icon-tooltip>
+              <button
+                v-tooltip
+                type="button"
+                class="plain-button search-icon-button"
+                :aria-label="t('menu.edit.findNext')"
+                :disabled="!canNavigate"
+                @click="find('next')"
+              >
+                <ArrowDown aria-hidden="true" />
+              </button>
+            </div>
+            <button
+              v-tooltip
+              type="button"
+              class="plain-button search-icon-button close-search"
+              :aria-label="`${t('dialog.close')} (Escape)`"
+              aria-keyshortcuts="Escape"
+              @click="hideSearch"
+            >
+              <Close aria-hidden="true" />
+            </button>
           </div>
         </section>
         <div
@@ -218,38 +212,30 @@
             />
           </div>
           <div class="button-group">
-            <icon-tooltip
-              :content="t('search.replaceAll')"
-              :disabled="!!replacementProgress"
+            <button
+              v-tooltip="!replacementProgress"
+              type="button"
+              class="button right"
+              :aria-label="t('search.replaceAll')"
+              :disabled="!!replacementProgress || !canReplaceAll"
+              @click="replace(false)"
             >
-              <button
-                type="button"
-                class="button right"
-                :aria-label="t('search.replaceAll')"
-                :disabled="!!replacementProgress || !canReplaceAll"
-                @click="replace(false)"
-              >
-                <el-icon :size="14">
-                  <RefreshRight />
-                </el-icon>
-              </button>
-            </icon-tooltip>
-            <icon-tooltip
-              :content="t('search.replaceSingle')"
-              :disabled="!!replacementProgress"
+              <el-icon :size="14">
+                <RefreshRight />
+              </el-icon>
+            </button>
+            <button
+              v-tooltip="!replacementProgress"
+              type="button"
+              class="button"
+              :aria-label="t('search.replaceSingle')"
+              :disabled="!!replacementProgress || !canReplaceSingle"
+              @click="replace(true)"
             >
-              <button
-                type="button"
-                class="button"
-                :aria-label="t('search.replaceSingle')"
-                :disabled="!!replacementProgress || !canReplaceSingle"
-                @click="replace(true)"
-              >
-                <el-icon :size="14">
-                  <Switch />
-                </el-icon>
-              </button>
-            </icon-tooltip>
+              <el-icon :size="14">
+                <Switch />
+              </el-icon>
+            </button>
           </div>
         </section>
         <div
@@ -289,7 +275,6 @@ import { useI18n } from 'vue-i18n'
 import debounce from 'lodash/debounce'
 import escapeRegExp from 'lodash/escapeRegExp'
 import { ArrowDown, ArrowUp, Close, RefreshRight, Switch } from '@element-plus/icons-vue'
-import IconTooltip from '@/components/iconTooltip/index.vue'
 import type { BufferedReplacementProgress } from '@/components/editorWithTabs/largeFileViewport'
 import type { DocumentSearchStatus } from '@/services/documentSearch'
 import type { SourceSearch } from '@/components/editorWithTabs/sourceSearch'

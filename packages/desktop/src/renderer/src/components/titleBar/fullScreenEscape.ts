@@ -1,6 +1,6 @@
 const hasOpenOverlay = (): boolean => {
   const overlays = document.querySelectorAll(
-    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], :popover-open, ' +
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], :popover-open:not([role="tooltip"]), ' +
     '.application-menubar [aria-expanded="true"], .search-bar:not(.search-bar-slide-leave-active), .mu-float-wrapper'
   )
   return Array.from(overlays).some(element => {

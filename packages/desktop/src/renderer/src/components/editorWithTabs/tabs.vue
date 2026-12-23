@@ -73,25 +73,24 @@
       :style="{ left: `${dropIndicatorLeft}px` }"
       aria-hidden="true"
     />
-    <icon-tooltip :content="t('menu.file.newTab')">
-      <button
-        type="button"
-        class="plain-button new-file"
-        :aria-label="t('menu.file.newTab')"
-        @click.stop="newFile()"
-      >
-        <el-icon :size="16">
-          <Plus />
-        </el-icon>
-      </button>
-    </icon-tooltip>
+    <button
+      v-tooltip
+      type="button"
+      class="plain-button new-file"
+      :aria-label="t('menu.file.newTab')"
+      @click.stop="newFile()"
+    >
+      <el-icon :size="16">
+        <Plus />
+      </el-icon>
+    </button>
     <div class="pane-actions">
       <button
         ref="paneMenuButton"
+        v-tooltip
         type="button"
         class="plain-button pane-action-btn pane-menu-btn"
         :class="{ open: paneMenuOpen }"
-        :title="t('menu.view.splitEditor')"
         :aria-label="t('menu.view.splitEditor')"
         aria-haspopup="menu"
         :aria-expanded="paneMenuOpen"
@@ -263,7 +262,6 @@ import {
 } from '@/services/tabDrag'
 import { Plus, Close, Lock } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
-import IconTooltip from '@/components/iconTooltip/index.vue'
 import { showContextMenu } from '../../contextMenu/tabs'
 import { cancelTabHover, notifyTabHover } from '@/services/tabPrewarm'
 import type { IFileState } from '@shared/types/files'

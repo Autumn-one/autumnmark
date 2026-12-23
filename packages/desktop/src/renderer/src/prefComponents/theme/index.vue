@@ -167,11 +167,11 @@
         />
         <button
           v-if="source === 'online'"
+          v-tooltip
           type="button"
           class="theme-button"
           :disabled="loading"
           :aria-label="t('preferences.theme.refresh')"
-          :title="t('preferences.theme.refresh')"
           @click="loadCatalog(true)"
         >
           <Refresh aria-hidden="true" />

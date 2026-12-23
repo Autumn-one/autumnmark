@@ -55,8 +55,8 @@
         <div class="header-actions">
           <button
             v-if="!image.readOnly"
+            v-tooltip="modifier + '+Z'"
             :disabled="!history.length"
-            :title="modifier + '+Z'"
             @click="undo"
           >
             <RefreshLeft />{{ t('menu.edit.undo') }}<kbd>{{ modifier }}+Z</kbd>

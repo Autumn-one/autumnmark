@@ -1,9 +1,9 @@
 <template>
   <button
+    v-tooltip
     type="button"
     class="plain-button announcement-trigger"
     :aria-label="buttonLabel"
-    :title="buttonLabel"
     aria-haspopup="dialog"
     @click="open"
   >

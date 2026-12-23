@@ -72,12 +72,7 @@ const REPLACE_SINGLE_BTN = '.search-bar .replace .button-group .button:not(.righ
 const isTabDirty = (page: Page): Promise<boolean> =>
   page.evaluate(() => !!document.querySelector('.editor-tabs li.unsaved'))
 
-// Fire a native click on the first element matching `selector` directly in the
-// page context. The replace buttons are wrapped in Element Plus `el-tooltip`s
-// whose poppers can linger across tests and intercept a pointer-based
-// `locator.click()`; dispatching the event on the resolved element invokes the
-// Vue `@click` handler regardless of any overlay, which is exactly the wiring
-// these specs mean to exercise.
+// These checks isolate the replace handlers from pointer hit testing.
 const clickByEval = async(page: Page, selector: string): Promise<void> => {
   const clicked = await page.evaluate((sel) => {
     const el = document.querySelector(sel) as HTMLElement | null

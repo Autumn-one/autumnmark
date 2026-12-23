@@ -1,0 +1,30 @@
+.mt-icon-tooltip {
+  --icon-tooltip-text-tint: #000;
+  position: fixed;
+  inset: auto;
+  position-area: bottom;
+  position-try-fallbacks: flip-block;
+  position-visibility: anchors-visible;
+  margin: 8px;
+  max-width: min(36em, calc(100vw - 16px));
+  box-sizing: border-box;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  padding: 4px 8px;
+  border: 1px solid var(--floatBorderColor);
+  border-radius: 3px;
+  background: var(--floatBgColor);
+  color: color-mix(in srgb, var(--sideBarTitleColor) 75%, var(--icon-tooltip-text-tint));
+  box-shadow: var(--floatShadow);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.mt-icon-tooltip.above {
+  position-area: top;
+}
+
+body.dark .mt-icon-tooltip {
+  --icon-tooltip-text-tint: #fff;
+}

@@ -17,10 +17,10 @@
       <header>
         <strong>{{ t('themePicker.title') }}</strong>
         <button
+          v-tooltip="t(editor.themeSampleOpen ? 'themePicker.closeSample' : 'themePicker.openSample')"
           type="button"
           class="sample-toggle"
           :aria-pressed="editor.themeSampleOpen"
-          :title="t(editor.themeSampleOpen ? 'themePicker.closeSample' : 'themePicker.openSample')"
           @click="toggleSample"
         >
           <Reading aria-hidden="true" />
@@ -99,10 +99,10 @@
           <button
             v-for="item in group.items"
             :key="item.id"
+            v-tooltip="item.name"
             type="button"
             class="theme-option"
             :data-theme-id="item.id"
-            :title="item.name"
             :aria-pressed="shown === item.id"
             :disabled="saving"
             @pointerenter="schedule($event, item.id)"

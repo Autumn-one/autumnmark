@@ -55,8 +55,8 @@
         <button
           v-for="(item, i) in matches.slice(0, limit)"
           :key="item.category + item.emoji"
+          v-tooltip
           type="button"
-          :title="item.title"
           :aria-label="item.title"
           :class="{ active: i === active }"
           @mousedown.prevent

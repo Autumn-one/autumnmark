@@ -3,9 +3,9 @@
     <button
       v-if="position"
       ref="button"
+      v-tooltip="t('translation.title')"
       class="translation-button"
       :style="position"
-      :title="t('translation.title')"
       @pointerdown.prevent
       @click="translate"
     >

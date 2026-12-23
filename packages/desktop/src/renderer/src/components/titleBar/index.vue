@@ -40,10 +40,10 @@
         <div :class="showInAppMenuBar ? 'statistics-toolbar title-no-drag' : 'right-toolbar'">
           <button
             v-if="updates.showProgressButton"
+            v-tooltip="updates.status"
             type="button"
             class="plain-button update-trigger title-no-drag"
             :aria-label="t('updates.title')"
-            :title="updates.status"
             aria-haspopup="dialog"
             @click="updates.visible = true"
           >
@@ -56,10 +56,10 @@
           </button>
           <button
             v-if="showFormatToolbarTrigger"
+            v-tooltip
             type="button"
             class="plain-button format-toolbar-trigger title-no-drag"
             :aria-label="t('preferences.editor.layout.formatToolbar.expand')"
-            :title="t('preferences.editor.layout.formatToolbar.expand')"
             aria-expanded="false"
             @mousedown.prevent
             @click="expandFormatToolbar"
@@ -93,10 +93,10 @@
           <announcement-bell />
           <button
             v-if="isFullScreen"
+            v-tooltip
             type="button"
             class="plain-button exit-full-screen title-no-drag"
             :aria-label="t('menu.window.exitFullScreen')"
-            :title="t('menu.window.exitFullScreen')"
             @mousedown.prevent
             @click="exitFullScreen"
           >
@@ -121,67 +121,61 @@
           class="right-toolbar window-controls"
           :class="[{ 'title-no-drag': titleBarStyle === 'custom' }]"
         >
-          <icon-tooltip :content="t('titleBar.minimize')">
-            <button
-              type="button"
-              class="plain-button frameless-titlebar-button frameless-titlebar-minimize"
-              :aria-label="t('titleBar.minimize')"
-              @click.stop="handleMinimizeClick"
-            >
-              <span>
-                <svg
-                  width="10"
-                  height="10"
-                >
-                  <path :d="windowIconMinimize" />
-                </svg>
-              </span>
-            </button>
-          </icon-tooltip>
-          <icon-tooltip :content="maximizeLabel">
-            <button
-              type="button"
-              class="plain-button frameless-titlebar-button frameless-titlebar-toggle"
-              :aria-label="maximizeLabel"
-              @click.stop="handleMaximizeClick"
-            >
-              <span>
-                <svg
-                  width="10"
-                  height="10"
-                >
-                  <path
-                    v-show="!isMaximized"
-                    :d="windowIconMaximize"
-                  />
-                  <path
-                    v-show="isMaximized"
-                    :d="windowIconRestore"
-                  />
-                </svg>
-              </span>
-            </button>
-          </icon-tooltip>
-          <icon-tooltip
-            :content="t('titleBar.close')"
-            placement="bottom-end"
+          <button
+            v-tooltip
+            type="button"
+            class="plain-button frameless-titlebar-button frameless-titlebar-minimize"
+            :aria-label="t('titleBar.minimize')"
+            @click.stop="handleMinimizeClick"
           >
-            <button
-              type="button"
-              class="plain-button frameless-titlebar-button frameless-titlebar-close"
-              :aria-label="t('titleBar.close')"
-              @click.stop="handleCloseClick"
-            >
-              <span>
-                <svg
-                  width="10"
-                  height="10"
-                >
-                  <path :d="windowIconClose" />
-                </svg>
-              </span>
-            </button>
-          </icon-tooltip>
+            <span>
+              <svg
+                width="10"
+                height="10"
+              >
+                <path :d="windowIconMinimize" />
+              </svg>
+            </span>
+          </button>
+          <button
+            v-tooltip
+            type="button"
+            class="plain-button frameless-titlebar-button frameless-titlebar-toggle"
+            :aria-label="maximizeLabel"
+            @click.stop="handleMaximizeClick"
+          >
+            <span>
+              <svg
+                width="10"
+                height="10"
+              >
+                <path
+                  v-show="!isMaximized"
+                  :d="windowIconMaximize"
+                />
+                <path
+                  v-show="isMaximized"
+                  :d="windowIconRestore"
+                />
+              </svg>
+            </span>
+          </button>
+          <button
+            v-tooltip
+            type="button"
+            class="plain-button frameless-titlebar-button frameless-titlebar-close"
+            :aria-label="t('titleBar.close')"
+            @click.stop="handleCloseClick"
+          >
+            <span>
+              <svg
+                width="10"
+                height="10"
+              >
+                <path :d="windowIconClose" />
+              </svg>
+            </span>
+          </button>
         </div>
       </div>
     </div>
@@ -210,7 +204,6 @@ import { useEditorStore } from '@/store/editor'
 import { useI18n } from 'vue-i18n'
 import { useAutoUpdatesStore } from '@/store/autoUpdates'
 import { CircleCheck, Download, Warning } from '@element-plus/icons-vue'
-import IconTooltip from '@/components/iconTooltip/index.vue'
 import ApplicationMenu from './applicationMenu.vue'
 import AnnouncementBell from './announcementBell.vue'
 import AppLogo from '@/assets/images/logo.png'

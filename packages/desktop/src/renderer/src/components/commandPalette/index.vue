@@ -63,9 +63,10 @@
                   <span class="right">
                     <button
                       v-if="item.removable"
+                      v-tooltip
                       class="remove"
                       type="button"
-                      :title="t('commandPalette.removeFromRecent')"
+                      :aria-label="t('commandPalette.removeFromRecent')"
                       @mousedown.prevent
                       @click.stop="removeCommand(item)"
                     >×</button>

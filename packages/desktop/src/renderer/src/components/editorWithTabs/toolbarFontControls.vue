@@ -2,11 +2,12 @@
   <div class="toolbar-font-size">
     <input
       v-model="sizeText"
+      v-tooltip="!disabled && label('fontSizeHint')"
       type="text"
       autocomplete="off"
       :spellcheck="false"
       :aria-label="sizeLabel"
-      :title="htmlEnabled ? label('fontSizeHint') : label('htmlDisabled')"
+      :aria-description="disabled ? undefined : label('fontSizeHint')"
       :placeholder="sizeLabel + ' · ' + (currentSize === 'mixed' ? label('mixed') : 'px')"
       :disabled="disabled"
       @input="clearSizeError"
@@ -16,11 +17,11 @@
       @blur="discardSize"
     >
     <button
+      v-tooltip="!disabled"
       class="toolbar-size-presets"
       type="button"
       :popovertarget="panelId"
       :aria-label="label('fontSizePresets')"
-      :title="htmlEnabled ? label('fontSizePresets') : label('htmlDisabled')"
       :disabled="disabled"
       @mousedown.prevent
       @keydown.esc.stop
@@ -68,6 +69,7 @@
     </div>
   </div>
   <el-select-v2
+    v-tooltip="!disabled && label('fontFamily')"
     class="toolbar-font-family"
     size="small"
     filterable
@@ -76,7 +78,6 @@
     :model-value="familyValue"
     :options="familyOptions"
     :aria-label="label('fontFamily')"
-    :title="htmlEnabled ? label('fontFamily') : label('htmlDisabled')"
     :placeholder="familyPlaceholder"
     :no-match-text="t('preferences.fontStack.noMatches')"
     :disabled="disabled"
@@ -95,14 +96,13 @@ import { loadSystemFontFamilies, parseFontFamilies } from '@/util/fontFamilies'
 
 const props = defineProps<{
   styles?: TInlineStyleSelection | null
-  htmlEnabled: boolean
+  disabled: boolean
 }>()
 const emit = defineEmits<{
   change: [property: 'font-size' | 'font-family', value: string | null]
   'close-family': []
 }>()
 const label = (key: string) => t('preferences.editor.layout.formatToolbar.' + key)
-const disabled = computed(() => !props.htmlEnabled || !props.styles)
 const sizeLabel = computed(() => t('preferences.editor.textEditor.fontSize'))
 const panelId = useId()
 const panel = ref<HTMLElement>()
@@ -132,7 +132,7 @@ function discardSize(event: Event) {
 }
 
 function commitSize(event: Event) {
-  if (disabled.value || sizeDraft.value === null) return
+  if (props.disabled || sizeDraft.value === null) return
   const input = event.currentTarget as HTMLInputElement
   const raw = sizeDraft.value.trim().toLowerCase()
   const value = /\d$/.test(raw) ? raw + 'px' : raw
@@ -152,7 +152,7 @@ function submitSize(event: KeyboardEvent) {
   commitSize(event)
 }
 
-watch(disabled, value => {
+watch(() => props.disabled, value => {
   if (value) panel.value?.hidePopover()
 })
 

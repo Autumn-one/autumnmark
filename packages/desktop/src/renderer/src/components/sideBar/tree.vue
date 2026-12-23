@@ -26,36 +26,34 @@
           </el-icon>
           <span class="text-overflow">{{ t('sideBar.tree.openedFiles') }}</span>
         </button>
-        <icon-tooltip :content="t('sideBar.tree.saveAll')">
-          <button
-            type="button"
-            class="plain-button section-action"
-            :aria-label="t('sideBar.tree.saveAll')"
-            @click.stop="saveAll(false)"
+        <button
+          v-tooltip
+          type="button"
+          class="plain-button section-action"
+          :aria-label="t('sideBar.tree.saveAll')"
+          @click.stop="saveAll(false)"
+        >
+          <svg
+            class="icon"
+            aria-hidden="true"
           >
-            <svg
-              class="icon"
-              aria-hidden="true"
-            >
-              <use xlink:href="#icon-save-all" />
-            </svg>
-          </button>
-        </icon-tooltip>
-        <icon-tooltip :content="t('sideBar.tree.closeAll')">
-          <button
-            type="button"
-            class="plain-button section-action"
-            :aria-label="t('sideBar.tree.closeAll')"
-            @click.stop="saveAll(true)"
+            <use xlink:href="#icon-save-all" />
+          </svg>
+        </button>
+        <button
+          v-tooltip
+          type="button"
+          class="plain-button section-action"
+          :aria-label="t('sideBar.tree.closeAll')"
+          @click.stop="saveAll(true)"
+        >
+          <svg
+            class="icon"
+            aria-hidden="true"
           >
-            <svg
-              class="icon"
-              aria-hidden="true"
-            >
-              <use xlink:href="#icon-close-all" />
-            </svg>
-          </button>
-        </icon-tooltip>
+            <use xlink:href="#icon-close-all" />
+          </svg>
+        </button>
         <slot name="search" />
       </div>
       <div
@@ -245,7 +243,6 @@ import { MIN_VISIBLE_ROWS, useOpenedFilesResize } from './useOpenedFilesResize'
 import { useTabReorder } from '../useTabReorder'
 import { useTreeDragDrop } from './useTreeDragDrop'
 import EmptyStateButton from '@/components/emptyStateButton.vue'
-import IconTooltip from '@/components/iconTooltip/index.vue'
 import bus from '../../bus'
 import { showRootContextMenu } from '../../contextMenu/sideBar'
 import type { RootView } from '@/store/project'

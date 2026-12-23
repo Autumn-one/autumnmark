@@ -6,9 +6,9 @@
     <header>
       <button
         v-if="original"
+        v-tooltip="original"
         type="button"
         class="original"
-        :title="original"
         @click="emit('close')"
       >
         <Document aria-hidden="true" />
@@ -19,9 +19,9 @@
         <span>{{ filename }}</span>
         <small>{{ t('themePicker.readOnly') }}</small>
         <button
+          v-tooltip
           type="button"
           :aria-label="t('themePicker.closeSample')"
-          :title="t('themePicker.closeSample')"
           @click="emit('close')"
         >
           <Close aria-hidden="true" />

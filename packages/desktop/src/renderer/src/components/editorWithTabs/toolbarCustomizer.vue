@@ -1,10 +1,10 @@
 <template>
   <button
     :id="compact ? undefined : 'setting-topFormatToolbarItems'"
+    v-tooltip
     type="button"
     class="customize-toolbar"
     :aria-label="label('customize')"
-    :title="label('customize')"
     @mousedown.prevent
     @click="dialog?.showModal()"
   >
