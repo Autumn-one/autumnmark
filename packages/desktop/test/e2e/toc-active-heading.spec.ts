@@ -191,7 +191,11 @@ for (const count of [100, 300]) {
       const offset = (index: number) => tree.getByText(`Section ${index}`, { exact: true }).evaluate(label =>
         label.getBoundingClientRect().top - label.closest('.el-tree')!.getBoundingClientRect().top)
       for (const [index, toggle] of [[35, enterSourceMode], [60, exitSourceMode]] as const) {
-        await tree.evaluate((element, row) => { element.scrollTop = row * 34 - 17 }, index)
+        await tree.hover()
+        const targetTop = index * 34 - 17
+        const scrollTop = () => tree.evaluate(element => element.scrollTop)
+        await page.mouse.wheel(0, targetTop - await scrollTop())
+        await expect.poll(scrollTop).toBe(targetTop)
         await expect(tree.getByText(`Section ${index}`, { exact: true })).toBeInViewport()
         const before = await offset(index)
         await toggle(page, app)
