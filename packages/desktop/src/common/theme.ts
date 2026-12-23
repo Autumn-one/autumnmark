@@ -9,6 +9,7 @@ export const featuredThemes = [
   { id: 'moonlit-sakura', name: '月下樱笺', dark: false, background: '#fffcf7' },
   { id: 'planetary-atlas', name: '行星图志', dark: false, background: '#fbfaf4' },
   { id: 'konoha-dawn', name: '木叶初晴', dark: false, background: '#fffcf4' },
+  { id: 'konoha-scroll', name: '木叶忍卷', dark: false, background: '#fdf8ee' },
   violetDiaryTheme,
   { id: 'night-orbit', name: '星轨夜航', dark: true, background: '#0b1326' },
   { id: 'grand-theatre', name: '鎏金剧场', dark: true, background: '#1b1416' },
@@ -16,7 +17,8 @@ export const featuredThemes = [
   { id: 'spiral-galaxy', name: '星河旋臂', dark: true, background: '#0b0a17' },
   { id: 'akatsuki-night', name: '晓夜鸦影', dark: true, background: '#15151e' },
   { id: 'spiral-night', name: '旋臂之夜', dark: true, background: '#111122' },
-  { id: 'zodiac-cosmos', name: '星辰十二宫', dark: true, background: '#101218' }
+  { id: 'zodiac-cosmos', name: '星辰十二宫', dark: true, background: '#101218' },
+  { id: 'akatsuki-moon', name: '晓月写轮', dark: true, background: '#0d0f16' }
 ] as const
 
 export const builtinThemeName = (id: string): string | undefined => featuredThemes.find(theme => theme.id === id)?.name

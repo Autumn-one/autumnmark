@@ -45,6 +45,7 @@ import sakuraBreezeStyles from '../assets/themes/sakura-breeze.theme.css?inline'
 import moonlitSakuraStyles from '../assets/themes/moonlit-sakura.theme.css?inline'
 import planetaryAtlasStyles from '../assets/themes/planetary-atlas.theme.css?inline'
 import konohaDawnStyles from '../assets/themes/konoha-dawn.theme.css?inline'
+import konohaScrollStyles from '../assets/themes/konoha-scroll.theme.css?inline'
 import nightOrbitStyles from '../assets/themes/night-orbit.theme.css?inline'
 import grandTheatreStyles from '../assets/themes/grand-theatre.theme.css?inline'
 import celestialPlanetStyles from '../assets/themes/celestial-planet.theme.css?inline'
@@ -52,6 +53,7 @@ import spiralGalaxyStyles from '../assets/themes/spiral-galaxy.theme.css?inline'
 import akatsukiNightStyles from '../assets/themes/akatsuki-night.theme.css?inline'
 import spiralNightStyles from '../assets/themes/spiral-night.theme.css?inline'
 import zodiacCosmosStyles from '../assets/themes/zodiac-cosmos.theme.css?inline'
+import akatsukiMoonStyles from '../assets/themes/akatsuki-moon.theme.css?inline'
 
 const folio = (base: string, ...styles: string[]): string => [base, folioStyles, ...styles].join('\n')
 
@@ -65,6 +67,7 @@ const builtinStyles: Record<string, () => string> = {
   'moonlit-sakura': () => folio(lightTheme, illustratedFolioStyles, moonlitSakuraStyles),
   'planetary-atlas': () => folio(lightTheme, illustratedFolioStyles, planetaryAtlasStyles),
   'konoha-dawn': () => folio(lightTheme, shinobiStyles, konohaDawnStyles),
+  'konoha-scroll': () => folio(lightTheme, konohaScrollStyles),
   'night-orbit': () => folio(dark(), nightOrbitStyles),
   'grand-theatre': () => folio(dark(), grandTheatreStyles),
   'celestial-planet': () => folio(dark(), celestialPlanetStyles),
@@ -72,6 +75,7 @@ const builtinStyles: Record<string, () => string> = {
   'akatsuki-night': () => folio(dark(), shinobiStyles, akatsukiNightStyles),
   'spiral-night': () => folio(dark(), illustratedFolioStyles, spiralNightStyles),
   'zodiac-cosmos': () => folio(dark(), zodiacCosmosStyles),
+  'akatsuki-moon': () => folio(dark(), akatsukiMoonStyles),
   'dark': dark,
   'material-dark': materialDark,
   'ulysses': ulysses,

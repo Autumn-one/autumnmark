@@ -1,0 +1,364 @@
+:root {
+  color-scheme: dark;
+  --editorBgColor: #0d0f16;
+  --editorColor: #ced5e3;
+  --themeColor: #f0525c;
+  --folio-ink: #f7ecee;
+  --folio-soft: #8f9bb3;
+  --folio-rule: #2a2436;
+  --folio-print: #d9303c;
+  --folio-second: #b492f5;
+  --folio-tint: #191524;
+  --folio-quote: #14121e;
+  --folio-inline: #ff9ba2;
+  --folio-literal: #84d6c8;
+  --folio-mark: #481d29;
+  --folio-mark-ink: #ffd7dd;
+  --codeBgColor: #181a28;
+  --h1Color: #fff3f4;
+  --h2Color: #ff7c84;
+  --h3Color: #f1d8dc;
+  --h4Color: #c8a8ff;
+  --h5Color: #92b9e8;
+  --h6Color: #8d9ab3;
+  --sideBarBgColor: #090b10;
+  --folio-prose-spacing: 0.016em;
+  --folio-heading-spacing: 0.045em;
+  --folio-code-radius: 8px;
+}
+
+.use-theme-font .mu-container {
+  --proseFont:
+    'Noto Sans SC', 'Source Han Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --proseHeadingFont:
+    'Noto Sans SC', 'Source Han Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+}
+
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --tsukuyomi: 1;
+    margin-block: 0.62em 0.56em;
+    padding: 40px min(40cqi, 278px) 42px clamp(22px, 5cqi, 42px);
+    font-weight: 780;
+    letter-spacing: 0.1em;
+    border-radius: 14px;
+    text-shadow: 0 2px 20px #99101ecc;
+    box-shadow:
+      inset 0 0 0 1px #e0465245,
+      inset 0 1px 0 #ffdce022,
+      0 12px 30px #05050acc;
+    background:
+      radial-gradient(circle at 58% 20%, #ff8f99aa 0 1.4px, transparent 2px),
+      radial-gradient(circle at 66% 78%, #ffffffaa 0 1.1px, transparent 1.7px),
+      radial-gradient(circle at 49% 68%, #c4a8ff99 0 1.2px, transparent 1.8px),
+      radial-gradient(circle at 92% 18%, #ff9ea699 0 1.3px, transparent 1.9px),
+      radial-gradient(circle at 54% 34%, #ffffff77 0 0.9px, transparent 1.4px),
+      linear-gradient(
+          90deg,
+          #f0525c 0 42px,
+          #b492f5 42px 68px,
+          #e6edf866 68px 92px,
+          transparent 92px
+        )
+        left clamp(22px, 5cqi, 42px) bottom 20px / 94px 2.5px no-repeat,
+      radial-gradient(ellipse 46% 155% at 77% 46%, #e0203060, #8c102026 46%, transparent 74%),
+      radial-gradient(ellipse 42% 95% at 24% 8%, #7d52e822, transparent 64%),
+      linear-gradient(112deg, #100d18 0%, #1c101b 52%, #2c1019 100%);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    z-index: -3;
+    right: 60px;
+    top: calc(50% - 62px);
+    width: 116px;
+    height: 116px;
+    border-radius: 50%;
+    transform-origin: right center;
+    transform: scale(var(--tsukuyomi));
+    box-shadow:
+      0 0 34px #e022326b,
+      0 0 74px #a80f1e44,
+      inset 0 0 14px #240408cc;
+    background:
+      radial-gradient(
+        circle at 50% 50%,
+        #120509 0 9px,
+        #ff5560 10px 11.4px,
+        transparent 12px 28.5px,
+        #17050a 29px 30.8px,
+        transparent 31.3px
+      ),
+      radial-gradient(circle at 38% 34%, #ff6a73 0%, #de1e2c 42%, #960e1a 78%, #4a060d 100%);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    z-index: -2;
+    right: 60px;
+    top: calc(50% - 62px);
+    width: 116px;
+    height: 116px;
+    transform-origin: right center;
+    transform: scale(var(--tsukuyomi));
+    background: #140509;
+    clip-path: path(
+      'M53.2 35.2 C48.8 36.1 45.9 33.1 45.4 29.2 C45.1 25.1 49.1 22.8 54.1 22.8 C60.4 23 65.8 26.7 68.2 32.3 C62.8 28.5 58.5 28.9 55.9 32.8 C54.9 34.5 54 35 53.2 35.2 Z M80.2 65.2 C81.5 61 85.6 59.9 89.2 61.5 C92.9 63.2 93 67.9 90.4 72.2 C87.1 77.6 81.2 80.4 75.2 79.7 C81.2 76.9 83 73 80.8 68.8 C79.9 67.1 79.9 66 80.2 65.2 Z M40.7 73.6 C43.7 76.9 42.5 81 39.4 83.3 C36 85.6 31.9 83.3 29.5 79 C26.5 73.4 27 66.9 30.6 62 C30.1 68.6 32.6 72.2 37.2 72.4 C39.2 72.5 40.1 72.9 40.7 73.6 Z'
+    );
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before {
+    content: '';
+    z-index: -1;
+    right: 12px;
+    top: calc(50% - 46px);
+    width: 210px;
+    height: 104px;
+    transform-origin: right center;
+    transform: scale(var(--tsukuyomi));
+    background: linear-gradient(160deg, #f4f7fc, #cfd8e8);
+    clip-path: path(
+      'M96.9 82.9L94.4 79.2L93.3 74.7L93.8 70L96 65.7L99.7 62.4L104.8 60.4L111.2 60.3L113.3 60.7L115 61.3L116.5 61.9L117.9 62.4L119.1 63L120.2 63.4L119.3 63.9L120.5 57.5L126.2 51.4L134 48L142.7 47.1L151.4 48.7L159.1 52.9L163.3 58.7L169.3 56.9L176.7 57.1L183.4 59.1L188.9 62.8L192.7 68L193.9 74.5L192.1 79.5L195.1 79.9L198.5 82.7L200.4 86.5L200.4 90.6L198.3 94.5L194.4 97.5L188.8 99.4L182.8 100.1L177.2 100.2L172 99.6L167.2 98.7L162.8 97.5L158.7 96.2L155.9 95.1L151.5 97.7L145.4 99.7L139.2 100.5L133 100.3L127.1 99.1L121.7 96.9L118.2 94.2L114.3 95.1L109.9 94.7L106.1 93.3L103 91L100.5 88.4L98.5 85.5Z M8 31.7L6.7 29.7L6 27.1L6.3 24.5L7.6 22L9.7 20.1L12.6 19L16.1 18.9L17.3 19.2L18.3 19.5L19.1 19.8L19.8 20.1L20.4 20.4L21 20.6L20 20.9L20.3 17.8L23.5 14.4L27.8 12.5L32.5 12L37.3 12.9L41.5 15.2L43.5 18.1L46.4 17.2L50.4 17.3L54.1 18.4L57.2 20.4L59.3 23.3L60 27L59 29.3L60.3 29.3L62.2 30.9L63.3 33.1L63.3 35.6L62.1 37.9L59.9 39.6L56.8 40.7L53.5 41.1L50.6 41.1L47.8 40.8L45.2 40.3L42.9 39.6L40.7 39L39.5 38.4L37.4 39.8L34.1 40.8L30.7 41.2L27.4 41.1L24.2 40.5L21.2 39.3L19.6 38L17.7 38.4L15.2 38.2L13.1 37.4L11.3 36.1L9.9 34.7L8.8 33.1Z'
+    );
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
+    content: '';
+    z-index: -1;
+    right: 12px;
+    top: calc(50% - 46px);
+    width: 210px;
+    height: 104px;
+    transform-origin: right center;
+    transform: scale(var(--tsukuyomi));
+    background: linear-gradient(150deg, #eb2a38 0%, #c61726 56%, #940d1a 100%);
+    clip-path: path(
+      evenodd,
+      'M98.9 81.6L96.6 78.3L95.7 74.5L96.1 70.7L97.9 67.2L100.9 64.4L105.3 62.8L110.9 62.6L112.7 63.1L114.2 63.5L115.6 64.1L116.9 64.6L118.1 65.2L119.3 65.7L120.4 66.1L122.5 58.7L127.6 53.4L134.6 50.3L142.6 49.5L150.6 51L157.5 54.8L162.5 60.9L169.6 59.3L176.3 59.5L182.4 61.3L187.2 64.5L190.5 69L191.5 74.4L190 80.7L193.9 82L196.6 84.2L198 87L198 90.1L196.5 93L193.3 95.4L188.3 97L182.6 97.7L177.3 97.8L172.4 97.2L167.8 96.3L163.5 95.2L159.4 93.9L155.6 92.7L150.5 95.5L144.9 97.3L139.1 98.1L133.3 97.9L127.8 96.8L122.8 94.8L118.7 91.9L114.2 92.7L110.5 92.4L107.3 91.2L104.6 89.2L102.4 86.8L100.5 84.2Z M109.9 68.4L113.3 67.8L116.4 68.4L118.8 70L120.5 72.2L121.1 74.8L120.8 77.3L119.7 79.3L118.1 80.7L116.1 81.3L114.3 81.2L112.7 80.5L111.6 79.2L110.4 80.3L111.8 81.8L113.8 82.9L116.4 83.1L119 82.3L121.2 80.5L122.7 77.9L123.2 74.7L122.4 71.3L120.4 68.4L117.2 66.3L113.4 65.4L109.5 66Z M177.1 68.1L180 71L181.4 74.3L181.4 77.8L180.1 80.8L177.9 82.9L175.2 84L172.5 83.9L170.2 82.8L168.6 81.1L168 79L168.1 77.1L169.1 75.4L167.7 74.6L166.6 76.6L166.3 79.2L167.1 81.9L169.1 84.3L172 85.7L175.5 85.9L179 84.7L181.8 82L183.5 78.2L183.6 73.9L181.9 69.7L178.8 66.4Z M145.5 91L142 90.6L139.3 89.1L137.3 86.9L136.4 84.3L136.3 81.6L137.2 79.3L138.7 77.6L140.6 76.5L142.5 76.3L144.3 76.7L145.7 77.6L146.6 79L147.9 78.1L146.8 76.5L145 75.2L142.6 74.6L140 74.8L137.5 76.1L135.5 78.3L134.4 81.3L134.3 84.6L135.5 87.9L137.9 90.8L141.3 92.7L145.1 93.3Z M9.6 30.7L8.4 29L7.9 27L8.2 25L9.1 23.2L10.7 21.7L13 20.9L15.9 20.8L16.8 21L17.6 21.3L18.4 21.6L19 21.8L19.7 22.1L20.3 22.4L20.9 22.6L22 18.7L24.6 16L28.3 14.4L32.5 13.9L36.6 14.7L40.3 16.7L42.9 19.9L46.6 19.1L50.1 19.2L53.3 20.1L55.8 21.8L57.5 24.1L58.1 27L57.3 30.3L59.3 30.9L60.7 32.1L61.5 33.6L61.5 35.2L60.7 36.7L59 37.9L56.4 38.8L53.4 39.2L50.6 39.2L48.1 38.9L45.7 38.4L43.4 37.8L41.3 37.2L39.3 36.6L36.6 38L33.7 38.9L30.6 39.3L27.6 39.3L24.7 38.7L22.1 37.6L20 36.1L17.6 36.5L15.7 36.4L14 35.7L12.6 34.7L11.4 33.5L10.4 32.1Z M15.4 23.8L17.2 23.5L18.7 23.8L20 24.6L20.9 25.8L21.3 27.2L21.1 28.5L20.5 29.5L19.6 30.3L18.6 30.6L17.7 30.5L16.9 30.1L16.3 29.5L15.6 30L16.3 30.8L17.4 31.4L18.7 31.5L20.1 31.1L21.3 30.2L22.1 28.8L22.3 27.1L21.9 25.4L20.8 23.8L19.2 22.7L17.2 22.3L15.1 22.6Z M50.5 23.7L52 25.2L52.8 26.9L52.8 28.7L52.1 30.3L50.9 31.4L49.5 32L48.1 31.9L46.9 31.4L46.1 30.4L45.7 29.4L45.8 28.4L46.3 27.5L45.6 27.1L45 28.1L44.9 29.5L45.3 30.9L46.3 32.1L47.9 32.9L49.7 33L51.5 32.3L53 30.9L53.9 29L53.9 26.7L53.1 24.5L51.4 22.8Z M34 35.7L32.2 35.4L30.7 34.6L29.7 33.5L29.2 32.1L29.2 30.7L29.6 29.5L30.4 28.6L31.4 28.1L32.4 27.9L33.4 28.1L34.1 28.6L34.6 29.3L35.2 28.9L34.7 28L33.7 27.4L32.5 27L31.1 27.2L29.8 27.9L28.8 29L28.2 30.6L28.2 32.3L28.8 34L30 35.5L31.8 36.5L33.8 36.9Z'
+    );
+  }
+  @container (max-width: 620px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      --tsukuyomi: 0.82;
+    }
+  }
+  @container (max-width: 490px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      --tsukuyomi: 0.68;
+      padding: 28px 39% 30px 18px;
+      letter-spacing: 0.04em;
+    }
+  }
+  @container (max-width: 360px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      --tsukuyomi: 0.5;
+      padding-right: 120px;
+      letter-spacing: 0;
+    }
+  }
+  @container (max-width: 265px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding: 20px 14px 26px;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before,
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading)::after,
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before,
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
+      display: none;
+    }
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    padding: 0.32em 1.8em 0.42em 2.25em;
+    font-weight: 760;
+    letter-spacing: 0.065em;
+    border-radius: 7px 0 0 7px;
+    background:
+      repeating-linear-gradient(90deg, #b492f566 0 1px, transparent 1px 10px) right 6px bottom 4px /
+        68px 5px no-repeat,
+      linear-gradient(90deg, #f0525c 0 3.4em, #b492f5bb 36%, #34294a88 78%, transparent 100%)
+        bottom / 100% 1.5px no-repeat,
+      linear-gradient(95deg, #28121b 0%, #171324aa 62%, transparent 100%);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    left: 0.46em;
+    top: 0.47em;
+    width: 1.14em;
+    height: 1.14em;
+    border-radius: 50%;
+    border: 1.4px solid #ff7b84;
+    box-shadow: 0 0 10px #e0283655;
+    background: radial-gradient(
+      circle at 50% 50%,
+      #13060a 0 14%,
+      #e62a37 15% 44%,
+      #13060a 45% 51%,
+      #c81d2a 52% 100%
+    );
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    left: 0.46em;
+    top: 0.47em;
+    width: 1.14em;
+    height: 1.14em;
+    border: 1.4px solid transparent;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 25%, #120509 0 1.9px, transparent 2.3px),
+      radial-gradient(circle at 72% 62%, #120509 0 1.9px, transparent 2.3px),
+      radial-gradient(circle at 28% 62%, #120509 0 1.9px, transparent 2.3px);
+  }
+  @container (max-width: 440px) {
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-right: 0.25em;
+      padding-bottom: 0.52em;
+    }
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+    padding: 0.08em 0 0.36em 2.02em;
+    font-weight: 740;
+    text-wrap: balance;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    left: 0.04em;
+    top: 0.34em;
+    width: 1.48em;
+    height: 0.84em;
+    border-radius: 2px;
+    box-shadow:
+      inset 0 0 0 1px #8c9bb366,
+      0 2px 6px #06070c99;
+    background:
+      linear-gradient(174deg, transparent 43%, #ff4754 47% 53%, #ffe3e6 54%, transparent 58%),
+      linear-gradient(90deg, transparent 45%, #99a9c255 47% 53%, transparent 55%) center / 100% 54%
+        no-repeat,
+      radial-gradient(circle at 13% 26%, #cfd9e8 0 1px, transparent 1.4px),
+      radial-gradient(circle at 13% 74%, #cfd9e8 0 1px, transparent 1.4px),
+      radial-gradient(circle at 87% 26%, #cfd9e8 0 1px, transparent 1.4px),
+      radial-gradient(circle at 87% 74%, #cfd9e8 0 1px, transparent 1.4px),
+      linear-gradient(135deg, #5d6a7e 0%, #2a3140 50%, #4b576b 100%);
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) > .mu-content {
+    position: relative;
+    display: inline;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) > .mu-content:not(:empty)::after {
+    content: '';
+    inset: auto 0 -0.32em -2.02em;
+    height: 2px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #f04854 0%, #ff9ea6 56%, #b492f566 86%, transparent 100%);
+    box-shadow: 0 0 8px #f0485455;
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading) {
+    width: fit-content;
+    padding: 0.16em 0.88em 0.18em 1.76em;
+    font-weight: 700;
+    border-radius: 4px 10px 10px 4px;
+    text-wrap: balance;
+    background:
+      linear-gradient(180deg, #b492f5 0 68%, #f0525c 68% 100%) left / 3px 100% no-repeat,
+      linear-gradient(96deg, #221938, #161327);
+    box-shadow:
+      inset 0 0 0 1px #5c458f88,
+      0 2px 10px #06050d88;
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    left: 0.48em;
+    top: 0.45em;
+    width: 0.94em;
+    height: 0.94em;
+    border-radius: 50%;
+    border: 1.2px solid #c9acff;
+    background: radial-gradient(
+      circle at 50% 50%,
+      #1a122b 0 12%,
+      #d6c2ff 13% 26%,
+      #271c40 27% 33%,
+      #b99bf0 34% 49%,
+      #271c40 50% 56%,
+      #9d7fd6 57% 72%,
+      #271c40 73% 79%,
+      #8b6ec4 80% 100%
+    );
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 1.7em;
+    font-weight: 660;
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    left: 0.02em;
+    top: 0.36em;
+    width: 1.22em;
+    height: 0.78em;
+    background: linear-gradient(135deg, #c6defa 0%, #6d94c9 100%);
+    clip-path: polygon(
+      0% 28%,
+      30% 18%,
+      50% 48%,
+      74% 12%,
+      100% 6%,
+      82% 46%,
+      62% 68%,
+      48% 84%,
+      36% 60%,
+      14% 52%
+    );
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    left: 1.08em;
+    top: 0.74em;
+    width: 0.24em;
+    height: 0.24em;
+    border-radius: 50%;
+    background: #f0525c;
+    box-shadow: 0 0 6px #f0525c99;
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 2.25em;
+    letter-spacing: 0.13em;
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    left: 0.04em;
+    top: 0.56em;
+    width: 1.16em;
+    height: 0.36em;
+    background:
+      radial-gradient(circle at 18% 50%, #f0525c 0 2.1px, transparent 2.5px),
+      radial-gradient(circle at 54% 50%, #b492f5 0 1.7px, transparent 2.1px),
+      radial-gradient(circle at 86% 50%, #7d8aa6 0 1.3px, transparent 1.7px);
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    left: 1.28em;
+    top: 0.73em;
+    width: 0.64em;
+    height: 1px;
+    background: linear-gradient(90deg, #b492f588, #8d9ab333);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) {
+    border-radius: 0 10px 10px 0;
+    background:
+      radial-gradient(
+        circle at calc(100% - 22px) 50%,
+        transparent 0 8px,
+        #b492f51f 8.5px 9.6px,
+        transparent 10px 16px,
+        #f0525c1a 16.5px 17.6px,
+        transparent 18px 24px,
+        #b492f514 24.5px 25.6px,
+        transparent 26px
+      ),
+      linear-gradient(98deg, #1d1320, #12121d);
+    box-shadow: inset 0 0 0 1px #362238;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert)::before {
+    width: 3.5px;
+    background: linear-gradient(180deg, #f0525c 0%, #b492f5 100%);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph {
+    color: #d6c8dc;
+  }
+}
