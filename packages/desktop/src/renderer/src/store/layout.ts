@@ -233,20 +233,25 @@ export const useLayoutStore = defineStore('layout', () => {
   const leftSideBarEnabled = computed<boolean>(() => leftPanels.value.length > 0)
   const rightSideBarEnabled = computed<boolean>(() => rightPanels.value.length > 0)
 
+  const themePickerOpen = ref(false)
+  const leftWanted = computed(() => leftSideBarEnabled.value && leftVisible.value)
+  const rightWanted = computed(() => rightSideBarEnabled.value && rightVisible.value)
+  // Reserve the column without changing the user's saved sidebar visibility or width.
+  const sidebarInputs = computed(() => ({
+    viewportWidth: viewportWidth.value,
+    leftWanted: leftWanted.value || (themePickerOpen.value && leftSideBarEnabled.value),
+    rightWanted: rightWanted.value || (themePickerOpen.value && !leftSideBarEnabled.value),
+    leftPreferredWidth: leftSideBarWidth.value,
+    rightPreferredWidth: rightSideBarWidth.value,
+    lastActiveSide: !leftWanted.value && rightWanted.value ? 'right' as const : lastActiveSide.value
+  }))
   const metrics = computed<SidebarLayoutMetrics>(() =>
-    computeSidebarLayoutMetrics({
-      viewportWidth: viewportWidth.value,
-      leftWanted: leftSideBarEnabled.value && leftVisible.value,
-      rightWanted: rightSideBarEnabled.value && rightVisible.value,
-      leftPreferredWidth: leftSideBarWidth.value,
-      rightPreferredWidth: rightSideBarWidth.value,
-      lastActiveSide: lastActiveSide.value,
-      dragPreview: dragPreview.value
-    })
+    computeSidebarLayoutMetrics({ ...sidebarInputs.value, dragPreview: dragPreview.value })
   )
 
-  const effectiveLeftVisible = computed<boolean>(() => metrics.value.leftVisible)
-  const effectiveRightVisible = computed<boolean>(() => metrics.value.rightVisible)
+  const effectiveLeftVisible = computed<boolean>(() => leftWanted.value && metrics.value.leftVisible)
+  const effectiveRightVisible = computed<boolean>(() => rightWanted.value && metrics.value.rightVisible)
+  const themePickerSide = computed<SidebarSide>(() => metrics.value.leftVisible ? 'left' : 'right')
   const effectiveLeftWidth = computed<number>(() => metrics.value.leftWidth)
   const effectiveRightWidth = computed<number>(() => metrics.value.rightWidth)
   const leftSideBarMaximumWidth = computed<number>(() => metrics.value.leftMaxWidth)
@@ -372,15 +377,7 @@ export const useLayoutStore = defineStore('layout', () => {
   }
 
   function commitSidebarDrag(side: SidebarSide, width?: number): void {
-    const baseline = computeSidebarLayoutMetrics({
-      viewportWidth: viewportWidth.value,
-      leftWanted: leftSideBarEnabled.value && leftVisible.value,
-      rightWanted: rightSideBarEnabled.value && rightVisible.value,
-      leftPreferredWidth: leftSideBarWidth.value,
-      rightPreferredWidth: rightSideBarWidth.value,
-      lastActiveSide: lastActiveSide.value,
-      dragPreview: null
-    })
+    const baseline = computeSidebarLayoutMetrics({ ...sidebarInputs.value, dragPreview: null })
     if (width !== undefined && Number.isFinite(width)) {
       dragPreview.value = { side, width }
     }
@@ -391,7 +388,7 @@ export const useLayoutStore = defineStore('layout', () => {
     }
     const committedLeft = metrics.value.leftWidth
     const committedRight = metrics.value.rightWidth
-    const bothVisible = metrics.value.leftVisible && metrics.value.rightVisible
+    const bothVisible = effectiveLeftVisible.value && effectiveRightVisible.value
     dragPreview.value = null
 
     const previousEffective = side === 'left' ? baseline.leftWidth : baseline.rightWidth
@@ -640,6 +637,8 @@ export const useLayoutStore = defineStore('layout', () => {
   )
 
   return {
+    themePickerOpen,
+    themePickerSide,
     openedFilesExpanded,
     openedFilesHeight,
     leftPanels,

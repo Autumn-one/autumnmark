@@ -282,6 +282,39 @@ describe('dual sidebar normalization and layout store', () => {
     expect(store.rightActiveView).toBe('documentChat')
   })
 
+  it('shares the preview column without persisting it or squeezing the editor on narrow windows', () => {
+    const store = useLayoutStore()
+    const state = createDefaultLayout()
+    state.sidebar.visible = false
+    state.sidebar.preferredWidthPx = 340
+    state.rightSidebar = {
+      visible: true,
+      activeView: 'documentChat',
+      preferredWidthPx: 400,
+      panels: ['documentChat']
+    }
+    const changed = vi.fn()
+    store.INITIALIZE_WINDOW_LAYOUT(state, changed)
+    setViewportWidth(800)
+    store.themePickerOpen = true
+    expect(store.themePickerSide).toBe('left')
+    expect(store.effectiveLeftVisible).toBe(false)
+    expect(store.effectiveLeftWidth + store.effectiveRightWidth).toBe(480)
+    const width = store.effectiveLeftWidth
+    expect(store.CAPTURE_WINDOW_LAYOUT().sidebar).toMatchObject({ visible: false, preferredWidthPx: 340 })
+    expect(changed).not.toHaveBeenCalled()
+    store.toggleSidebar('left')
+    expect(store.effectiveLeftWidth).toBe(width)
+    store.toggleSidebar('left')
+    expect(store.effectiveLeftWidth).toBe(width)
+    setViewportWidth(720)
+    expect(store.themePickerSide).toBe('right')
+    expect(store.effectiveRightVisible).toBe(true)
+    expect(store.effectiveLeftWidth).toBe(0)
+    store.themePickerOpen = false
+    expect(store.effectiveRightWidth).toBe(400)
+  })
+
   it('enforces dual width budget, 759/760px narrow threshold, active-side promotion, and consistent drag commit', async() => {
     const store = useLayoutStore()
     const state = createDefaultLayout()

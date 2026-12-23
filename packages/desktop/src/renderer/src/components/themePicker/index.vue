@@ -1,24 +1,24 @@
 <template>
   <div
     v-if="visible"
-    aria-hidden="true"
-    :style="{ flex: '0 0 ' + (width - leftWidth) + 'px' }"
-  />
-  <div
-    v-if="visible"
     ref="root"
     class="theme-picker"
-    role="dialog"
+    :class="{ 'on-right': layout.themePickerSide === 'right' }"
+    role="region"
+    tabindex="-1"
     :aria-label="t('themePicker.title')"
-    :style="{ ...palette, '--picker-width': width + 'px' }"
-    @mousedown.prevent
+    :style="{ ...palette, width: (layout.effectiveLeftWidth || layout.effectiveRightWidth) + 'px' }"
+    @mousedown.prevent="focusPicker"
+    @keydown="keydown"
+    @keyup="keyup"
+    @focusout="releaseOriginal"
   >
     <aside>
       <header>
         <strong>{{ t('themePicker.title') }}</strong>
         <button
           type="button"
-          :aria-label="t('common.cancel')"
+          :aria-label="t('dialog.close')"
           @click="close"
         >
           <Close />
@@ -202,13 +202,13 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { ArrowDown, Check, Close, Grid, Lock, Monitor, Moon, Sunny, View } from '@element-plus/icons-vue'
 import { isDarkThemeId, isFeaturedTheme, type ThemeFilter } from 'common/theme'
 import { localThemeList, themeSelectionPatch } from '@shared/localTheme'
 import type { UserPreferencesPatch } from '@shared/types/preferences'
 import bus from '@/bus'
-import { useEditorStore } from '@/store/editor'
 import { useLayoutStore } from '@/store/layout'
 import { usePreferencesStore } from '@/store/preferences'
 import { localThemeChoices, themeLabel } from '@/prefComponents/theme/config'
@@ -219,12 +219,11 @@ import { rememberReadingPosition } from './readingPosition'
 const { t } = useI18n()
 const preferences = usePreferencesStore()
 const layout = useLayoutStore()
-const editor = useEditorStore()
 const ipc = window.electron.ipcRenderer
 const preview = defineModel<string>('preview')
 const root = ref<HTMLElement>()
 const list = ref<HTMLElement>()
-const visible = ref(false)
+const { themePickerOpen: visible } = storeToRefs(layout)
 const modes = ref(false)
 const comparing = ref(false)
 const saving = ref(false)
@@ -232,8 +231,6 @@ const decision = ref(false)
 const decisionPanel = ref<HTMLElement>()
 const decisionTop = ref(0)
 const palette = ref<Record<string, string>>({})
-const leftWidth = computed(() => layout.effectiveLeftVisible ? layout.effectiveLeftWidth : 0)
-const width = computed(() => Math.max(254, leftWidth.value || 280))
 const notice = ref('')
 const undo = shallowRef<UserPreferencesPatch>()
 const filter = ref<ThemeFilter>('all')
@@ -311,18 +308,19 @@ function browse(value: ThemeFilter): void {
     visible.value = true
   }
   if (list.value) list.value.scrollTop = 0
+  void nextTick(focusPicker)
+}
+
+function focusPicker(): void {
+  root.value?.focus({ preventScroll: true })
 }
 
 function open(): void {
-  browse('all')
+  if (visible.value) focusPicker()
+  else browse('all')
 }
 
-function toggle(): void {
-  if (visible.value) close()
-  else open()
-}
-
-defineExpose({ visible, displayName, toggle })
+defineExpose({ displayName, open })
 
 function toggleModes(): void {
   const next = !modes.value
@@ -354,7 +352,7 @@ function choose(id: string): void {
   modes.value = false
   candidate.value = id
   if (id === preferences.theme) {
-    close()
+    reset()
   } else if (deferred.value) {
     decision.value = true
     void nextTick(() => {
@@ -386,7 +384,7 @@ async function save(patch: UserPreferencesPatch, text: string, allowUndo = true)
   try {
     const result = await ipc.invoke('mt::preferences::update', patch)
     if (result.status === 'persisted') {
-      close()
+      reset()
       notify(text, allowUndo ? previous : undefined)
     } else {
       notify(t('preferences.theme.changeFailed'))
@@ -420,13 +418,10 @@ async function restore(): Promise<void> {
 function keydown(event: KeyboardEvent): void {
   if (!visible.value || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
   const { key } = event
-  const inside = event.target instanceof Node && root.value?.contains(event.target)
-  if (key === 'Tab' || (key === 'Enter' && inside)) return
-  if (key === ' ' && inside && event.target instanceof Element && !event.target.closest('.compare, .theme-option')) return
-  if (!['ArrowUp', 'ArrowDown', 'Escape', 'Enter', ' '].includes(key)) {
-    if (!inside && key.length === 1) close()
-    return
-  }
+  const button = event.target instanceof Element ? event.target.closest('button') : null
+  if (key === 'Enter' && button) return
+  if (key === ' ' && button && !button.matches('.compare, .theme-option')) return
+  if (!['ArrowUp', 'ArrowDown', 'Escape', 'Enter', ' '].includes(key)) return
   event.preventDefault()
   event.stopPropagation()
   cancelHover()
@@ -458,7 +453,7 @@ function keydown(event: KeyboardEvent): void {
     void nextTick(() => {
       const selected = list.value?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
       selected?.scrollIntoView({ block: 'nearest' })
-      if (inside) selected?.focus({ preventScroll: true })
+      selected?.focus({ preventScroll: true })
     })
   }
 }
@@ -472,31 +467,37 @@ function keyup(event: KeyboardEvent): void {
 }
 
 function outside(event: PointerEvent): void {
-  if (visible.value && event.target instanceof Element && !event.target.closest('.theme-picker, .theme-picker-trigger, .theme-picker-notice')) close()
+  if (!visible.value || !(event.target instanceof Node) || root.value?.contains(event.target)) return
+  cancelHover()
+  modes.value = false
+  decision.value = false
+  releaseOriginal()
 }
 
-watch(() => editor.currentFile?.id, close)
-watch(() => [preferences.theme, preferences.followSystemTheme, preferences.lightModeTheme, preferences.darkModeTheme, preferences.localThemes], () => {
+watch([
+  () => preferences.theme,
+  () => preferences.followSystemTheme,
+  () => preferences.lightModeTheme,
+  () => preferences.darkModeTheme,
+  () => preferences.localThemes
+], () => {
   if (!saving.value) {
-    close()
+    reset()
     dismiss()
   }
 })
 onMounted(() => {
   stopMenu = ipc.on('mt::theme::open-picker', (_event, value) => browse(value))
   bus.on('theme::open-picker', open)
-  window.addEventListener('keydown', keydown, true)
-  window.addEventListener('keyup', keyup, true)
   window.addEventListener('pointerdown', outside, true)
   window.addEventListener('blur', releaseOriginal)
 })
 onUnmounted(() => {
   stopMenu?.()
   bus.off('theme::open-picker', open)
-  window.removeEventListener('keydown', keydown, true)
-  window.removeEventListener('keyup', keyup, true)
   window.removeEventListener('pointerdown', outside, true)
   window.removeEventListener('blur', releaseOriginal)
+  visible.value = false
   cancelHover()
   dismiss()
 })

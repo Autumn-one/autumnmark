@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { clickMenuById, expectNoRendererErrors, launchWithMarkdown } from './helpers'
+import { clickMenuById, expectNoRendererErrors, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
 const markdown = Array.from({ length: 10 }, (_, i) => `# Heading ${i}\n\nParagraph ${i} about autumn.`).join('\n\n')
 
@@ -53,16 +53,75 @@ test('theme picker previews only in the editor, keeps the reading position and g
     await page.locator('.theme-picker-trigger').click()
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
-    await expect(picker).toBeHidden()
     await expect(page.locator('.theme-picker-trigger')).toContainText('海棠花笺')
+    await expect(picker).toBeVisible()
     await page.locator('.theme-picker-notice button').first().click()
     await expect(page.locator('.theme-picker-trigger')).toContainText('松风明月')
+    await picker.locator('aside header button').click()
+    await expect(picker).toBeHidden()
   } finally {
     await app.close()
   }
 })
 
-test('command palette preview ends when switching documents and leaves other windows unchanged', async() => {
+test('editing and toggling a resized sidebar keep the preview and editor column in place', async() => {
+  const { app, page } = await launchWithMarkdown('Autumn', {
+    preferences: { theme: 'pine-ink', followSystemTheme: false, autoSave: false },
+    windowLayout: { showSideBar: false }
+  })
+  try {
+    await sendIpcToRenderer(app, 'mt::set-view-layout', { sideBarWidth: 330 })
+    await page.locator('.theme-picker-trigger').click()
+    const picker = page.locator('.theme-picker')
+    await picker.locator('[data-theme-id="night-orbit"]').hover()
+    await expect(page.locator('body')).toHaveClass(/\bdark\b/)
+    const paragraphs = page.locator('.mu-container .mu-paragraph')
+    await paragraphs.first().click()
+    await page.keyboard.press('End')
+    await page.keyboard.type(' sky')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('Blue')
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('End')
+    await page.keyboard.type('!')
+    await page.keyboard.press('Escape')
+    await expect(paragraphs).toHaveText(['Autumn sky!', 'Blue'])
+    await expect(picker).toBeVisible()
+    const column = () => page.locator('.editor-middle').evaluate(el => {
+      const { x, width } = el.getBoundingClientRect()
+      return { x, width }
+    })
+    const before = await column()
+    const sidebar = page.locator('.side-bar-left')
+    const toggle = page.locator('.sidebar-toggle')
+    await toggle.click()
+    await expect(sidebar).toBeVisible()
+    await expect(picker).toHaveCSS('width', '330px')
+    expect(await column()).toEqual(before)
+    const win = await app.browserWindow(page)
+    await win.evaluate(window => window.setContentSize(720, 470))
+    await page.waitForFunction(() => window.innerWidth <= 720)
+    await expect(page.locator('#sidebar-opened-files-list')).toBeInViewport()
+    const compact = await column()
+    const pickerBottom = await picker.evaluate(el => el.getBoundingClientRect().bottom)
+    const sidebarTop = await sidebar.evaluate(el => el.getBoundingClientRect().top)
+    expect(sidebarTop).toBeCloseTo(pickerBottom, 0)
+    await page.locator('#sidebar-tab-outline').click()
+    await expect(page.locator('#sidebar-panel-outline')).toBeVisible()
+    await toggle.click()
+    await expect(sidebar).toBeHidden()
+    expect(await column()).toEqual(compact)
+    await expect(page.locator('body')).toHaveClass(/\bdark\b/)
+    await picker.locator('aside header button').click()
+    await expect(picker).toBeHidden()
+    await expect(page.locator('body')).not.toHaveClass(/\bdark\b/)
+    await expect(paragraphs).toHaveText(['Autumn sky!', 'Blue'])
+  } finally {
+    await app.close()
+  }
+})
+
+test('command palette preview stays open across documents and leaves other windows unchanged', async() => {
   const { app, page } = await launchWithMarkdown('# Autumn', {
     preferences: { language: 'en', theme: 'pine-ink', followSystemTheme: false },
     suppressErrorDialog: true
@@ -88,6 +147,10 @@ test('command palette preview ends when switching documents and leaves other win
     await expect(settings.locator('body')).not.toHaveClass(/\bdark\b/)
     await expect(settings.locator('.theme-slot strong')).toHaveText('松风明月')
     await editor.evaluate(win => win.webContents.send('mt::new-untitled-tab', true, '# Another note'))
+    await expect(page.locator('.mu-container h1')).toContainText('Another note')
+    await expect(picker).toBeVisible()
+    await expect(page.locator('body')).toHaveClass(/\bdark\b/)
+    await picker.locator('aside header button').click()
     await expect(picker).toBeHidden()
     await expect(page.locator('body')).not.toHaveClass(/\bdark\b/)
     await expect(page.locator('.theme-picker-trigger')).toContainText('松风明月')
@@ -116,18 +179,21 @@ test('following the system distinguishes assigning a theme from switching now', 
     await expect(picker.locator('.decision')).toBeVisible()
     expect(await prefs()).toMatchObject({ theme: before.theme, followSystemTheme: true, [slot]: before[slot] })
     await picker.locator('.assign').click()
-    await expect(picker).toBeHidden()
+    await expect(picker.locator('.decision')).toBeHidden()
+    await expect(picker).toBeVisible()
     expect(await prefs()).toMatchObject({ theme: before.theme, followSystemTheme: true, [slot]: other })
     const label = await app.evaluate(({ Menu }, id) => Menu.getApplicationMenu()?.getMenuItemById(id)?.label, menu)
     expect(label).toContain(dark ? '晴空航邮' : '星轨夜航')
     await clickMenuById(app, 'previewThemes')
     await picker.locator(`[data-theme-id="${current}"]`).click()
-    await expect(picker).toBeHidden()
+    await expect(picker.locator(`[data-theme-id="${current}"] .current`)).toBeVisible()
     expect(await prefs()).toMatchObject({ theme: current, followSystemTheme: true, [slot]: other })
     await clickMenuById(app, menu)
     await picker.locator(`[data-theme-id="${other}"]`).click()
     await expect(picker.locator('.assign')).toBeDisabled()
     await picker.locator('.fix').click()
+    await expect(picker.locator(`[data-theme-id="${other}"] .current`)).toBeVisible()
+    await picker.locator('aside header button').click()
     await expect(picker).toBeHidden()
     expect(await prefs()).toMatchObject({ theme: other, followSystemTheme: false })
     await clickMenuById(app, 'follow-system-theme')
