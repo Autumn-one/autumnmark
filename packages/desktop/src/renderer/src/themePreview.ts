@@ -4,6 +4,8 @@ import './assets/styles/index.css'
 import CodeMirror from './codeMirror'
 import ridgeMap from '../../../static/theme-preview/ridge-map.png?inline'
 import ridgeActors from '../../../static/theme-preview/ridge-actors.svg?inline'
+import autumnRidgeMap from '../../../static/theme-preview/autumn-ridge-map.svg?inline'
+import observatoryActors from '../../../static/theme-preview/observatory-actors.svg?inline'
 import './assets/themes/codemirror/one-dark.css'
 import { builtinThemeCss } from './util/builtinTheme'
 import { localThemeCss } from '@shared/themeOverrides'
@@ -76,6 +78,8 @@ const muya = new Muya(document.querySelector<HTMLElement>('#editor')!, {
   resolveImagePreview: src => {
     if (src === './ridge-map.png') return { key: src, load: async() => ridgeMap }
     if (src === './ridge-actors.svg') return { key: src, load: async() => ridgeActors }
+    if (src === './autumn-ridge-map.svg') return { key: src, load: async() => autumnRidgeMap }
+    if (src === './observatory-actors.svg') return { key: src, load: async() => observatoryActors }
   }
 })
 muya.init({ focus: false })
@@ -164,9 +168,10 @@ window.addEventListener('message', event => {
   const nextDemo = data.demo === true
   const contentChanged = lastMarkdown !== data.markdown || nextDemo !== demo
   const mermaidTheme = dark ? 'dark' : 'default'
-  if (nextDemo !== demo || muya.options.mermaidTheme !== mermaidTheme) {
+  const vegaTheme = dark ? 'dark' : 'latimes'
+  if (nextDemo !== demo || muya.options.mermaidTheme !== mermaidTheme || muya.options.vegaTheme !== vegaTheme) {
     muya.setOptions({ footnote: nextDemo, githubAlerts: nextDemo, highlightSyntax: nextDemo, inlineDiff: nextDemo, fancyLists: picker,
-      mermaidTheme }, !contentChanged)
+      mermaidTheme, vegaTheme }, !contentChanged)
   }
   if (contentChanged) {
     muya.setContent(data.markdown)
