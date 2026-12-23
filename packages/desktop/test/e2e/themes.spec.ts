@@ -62,11 +62,11 @@ test('featured themes can be found by badge and applied with six styled heading 
     await clickMenuById(app, 'openThemeSettings')
     const settings = await openingSettings
     const cards = settings.locator('.theme-card')
-    await expect(cards.locator('.theme-featured')).toHaveCount(15)
+    await expect(cards.locator('.theme-featured')).toHaveCount(17)
     await settings.locator('.theme-search input').fill('精选')
     await expect(cards.locator('h5')).toHaveText([
-      '松风明月', '海棠花笺', '晴空航邮', '落樱春信', '月下樱笺', '行星图志', '木叶初晴',
-      '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜', '星辰十二宫'
+      '松风明月', '海棠花笺', '晴空航邮', '落樱春信', '月下樱笺', '行星图志', '木叶初晴', '木叶忍卷',
+      '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜', '星辰十二宫', '晓月写轮'
     ])
     const editor = page.locator('.mu-container')
     for (const [name, color, dark] of [
@@ -76,13 +76,15 @@ test('featured themes can be found by badge and applied with six styled heading 
       ['月下樱笺', 'rgb(255, 243, 217)', false],
       ['行星图志', 'rgb(255, 245, 218)', false],
       ['木叶初晴', 'rgb(36, 48, 68)', false],
+      ['木叶忍卷', 'rgb(255, 247, 232)', false],
       ['星轨夜航', 'rgb(243, 249, 255)', true],
       ['鎏金剧场', 'rgb(255, 223, 156)', true],
       ['赤曜行星', 'rgb(255, 244, 227)', true],
       ['星河旋臂', 'rgb(251, 247, 255)', true],
       ['晓夜鸦影', 'rgb(255, 242, 222)', true],
       ['旋臂之夜', 'rgb(255, 247, 246)', true],
-      ['星辰十二宫', 'rgb(255, 243, 214)', true]
+      ['星辰十二宫', 'rgb(255, 243, 214)', true],
+      ['晓月写轮', 'rgb(255, 243, 244)', true]
     ] as const) {
       const card = cards.filter({ has: settings.getByRole('heading', { name, exact: true }) })
       await expect(card.frameLocator('iframe').locator('h1')).toHaveCSS('color', color)

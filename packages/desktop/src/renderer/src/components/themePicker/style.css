@@ -172,6 +172,7 @@ h3::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 [data-theme-id="moonlit-sakura"] { --cover: #523954; }
 [data-theme-id="planetary-atlas"] { --cover: #17525a; }
 [data-theme-id="konoha-dawn"] { --cover: #ce571b; }
+[data-theme-id="konoha-scroll"] { --cover: #9e3814; }
 [data-theme-id="night-orbit"] { --cover: #253658; }
 [data-theme-id="grand-theatre"] { --cover: #6a202a; }
 [data-theme-id="celestial-planet"] { --cover: #8c4a32; }
@@ -179,6 +180,7 @@ h3::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 [data-theme-id="akatsuki-night"] { --cover: #902539; }
 [data-theme-id="spiral-night"] { --cover: #352063; }
 [data-theme-id="zodiac-cosmos"] { --cover: #8f5b28; }
+[data-theme-id="akatsuki-moon"] { --cover: #8c1726; }
 .featured .thumbnail i:first-child::before { background: #fff4da; }
 .thumbnail i:nth-child(2) {
   margin: 3px 0;
