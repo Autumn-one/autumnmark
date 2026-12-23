@@ -38,15 +38,18 @@ import pineInkStyles from '../assets/themes/pine-ink.theme.css?inline'
 import violetDiaryStyles from '../assets/themes/violet-diary.theme.css?inline'
 import folioStyles from '../assets/themes/folio.css?inline'
 import illustratedFolioStyles from '../assets/themes/illustrated-folio.css?inline'
+import shinobiStyles from '../assets/themes/shinobi.css?inline'
 import begoniaLetterStyles from '../assets/themes/begonia-letter.theme.css?inline'
 import airmailStyles from '../assets/themes/airmail.theme.css?inline'
 import sakuraBreezeStyles from '../assets/themes/sakura-breeze.theme.css?inline'
 import moonlitSakuraStyles from '../assets/themes/moonlit-sakura.theme.css?inline'
 import planetaryAtlasStyles from '../assets/themes/planetary-atlas.theme.css?inline'
+import konohaDawnStyles from '../assets/themes/konoha-dawn.theme.css?inline'
 import nightOrbitStyles from '../assets/themes/night-orbit.theme.css?inline'
 import grandTheatreStyles from '../assets/themes/grand-theatre.theme.css?inline'
 import celestialPlanetStyles from '../assets/themes/celestial-planet.theme.css?inline'
 import spiralGalaxyStyles from '../assets/themes/spiral-galaxy.theme.css?inline'
+import akatsukiNightStyles from '../assets/themes/akatsuki-night.theme.css?inline'
 import spiralNightStyles from '../assets/themes/spiral-night.theme.css?inline'
 
 const folio = (base: string, ...styles: string[]): string => [base, folioStyles, ...styles].join('\n')
@@ -60,10 +63,12 @@ const builtinStyles: Record<string, () => string> = {
   'sakura-breeze': () => folio(lightTheme, sakuraBreezeStyles),
   'moonlit-sakura': () => folio(lightTheme, illustratedFolioStyles, moonlitSakuraStyles),
   'planetary-atlas': () => folio(lightTheme, illustratedFolioStyles, planetaryAtlasStyles),
+  'konoha-dawn': () => folio(lightTheme, shinobiStyles, konohaDawnStyles),
   'night-orbit': () => folio(dark(), nightOrbitStyles),
   'grand-theatre': () => folio(dark(), grandTheatreStyles),
   'celestial-planet': () => folio(dark(), celestialPlanetStyles),
   'spiral-galaxy': () => folio(dark(), spiralGalaxyStyles),
+  'akatsuki-night': () => folio(dark(), shinobiStyles, akatsukiNightStyles),
   'spiral-night': () => folio(dark(), illustratedFolioStyles, spiralNightStyles),
   'dark': dark,
   'material-dark': materialDark,

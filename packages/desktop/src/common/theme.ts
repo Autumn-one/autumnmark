@@ -8,11 +8,13 @@ export const featuredThemes = [
   { id: 'sakura-breeze', name: '落樱春信', dark: false, background: '#fff9fb' },
   { id: 'moonlit-sakura', name: '月下樱笺', dark: false, background: '#fffcf7' },
   { id: 'planetary-atlas', name: '行星图志', dark: false, background: '#fbfaf4' },
+  { id: 'konoha-dawn', name: '木叶初晴', dark: false, background: '#fffcf4' },
   violetDiaryTheme,
   { id: 'night-orbit', name: '星轨夜航', dark: true, background: '#0b1326' },
   { id: 'grand-theatre', name: '鎏金剧场', dark: true, background: '#1b1416' },
   { id: 'celestial-planet', name: '赤曜行星', dark: true, background: '#10151c' },
   { id: 'spiral-galaxy', name: '星河旋臂', dark: true, background: '#0b0a17' },
+  { id: 'akatsuki-night', name: '晓夜鸦影', dark: true, background: '#15151e' },
   { id: 'spiral-night', name: '旋臂之夜', dark: true, background: '#111122' }
 ] as const
 

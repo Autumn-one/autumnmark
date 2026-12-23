@@ -62,11 +62,11 @@ test('featured themes can be found by badge and applied with six styled heading 
     await clickMenuById(app, 'openThemeSettings')
     const settings = await openingSettings
     const cards = settings.locator('.theme-card')
-    await expect(cards.locator('.theme-featured')).toHaveCount(12)
+    await expect(cards.locator('.theme-featured')).toHaveCount(14)
     await settings.locator('.theme-search input').fill('精选')
     await expect(cards.locator('h5')).toHaveText([
-      '松风明月', '海棠花笺', '晴空航邮', '落樱春信', '月下樱笺', '行星图志',
-      '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '旋臂之夜'
+      '松风明月', '海棠花笺', '晴空航邮', '落樱春信', '月下樱笺', '行星图志', '木叶初晴',
+      '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜'
     ])
     const editor = page.locator('.mu-container')
     for (const [name, color, dark] of [
@@ -75,10 +75,12 @@ test('featured themes can be found by badge and applied with six styled heading 
       ['落樱春信', 'rgb(94, 32, 58)', false],
       ['月下樱笺', 'rgb(255, 243, 217)', false],
       ['行星图志', 'rgb(255, 245, 218)', false],
+      ['木叶初晴', 'rgb(36, 48, 68)', false],
       ['星轨夜航', 'rgb(243, 249, 255)', true],
       ['鎏金剧场', 'rgb(255, 223, 156)', true],
       ['赤曜行星', 'rgb(255, 244, 227)', true],
       ['星河旋臂', 'rgb(251, 247, 255)', true],
+      ['晓夜鸦影', 'rgb(255, 242, 222)', true],
       ['旋臂之夜', 'rgb(255, 247, 246)', true]
     ] as const) {
       const card = cards.filter({ has: settings.getByRole('heading', { name, exact: true }) })
@@ -95,6 +97,49 @@ test('featured themes can be found by badge and applied with six styled heading 
       })))
       expect(new Set(levels.map(level => level.color)).size).toBe(6)
       expect(levels.every(level => level.decorated)).toBe(true)
+    }
+  } finally {
+    await app.close()
+  }
+})
+
+test('Konoha and Akatsuki scale the cover art and wrap long headings without hiding the emblems', async() => {
+  const markdown = [
+    'Intro', '第七班任务录\n===', '两枚铃铛，三名下忍，只有互相配合才能通过考验\n---',
+    '### 规则里的破绽', '#### 木桩旁的午休', '##### 迟到的合格通知', '###### 任务后记'
+  ].join('\n\n')
+  const { app, page } = await launchWithMarkdown(markdown, { preferences: { followSystemTheme: false } })
+  try {
+    const editor = page.locator('.mu-container')
+    for (const id of ['konoha-dawn', 'akatsuki-night']) {
+      await selectEditorTheme(page, id)
+      const cover = editor.locator('h1.mu-setext-heading')
+      const section = editor.locator('h2.mu-setext-heading')
+      await expect(cover).toHaveCSS('background-image', /radial-gradient/)
+      await expect.poll(() => section.evaluate(el => getComputedStyle(el, '::after').clipPath)).toMatch(/^path\(/)
+      for (const width of [320, 700]) {
+        await editor.evaluate((el, pixels) => {
+          el.style.boxSizing = 'content-box'
+          el.style.width = pixels + 'px'
+        }, width)
+        const art = await cover.locator('.mu-content').evaluate(el => {
+          const style = getComputedStyle(el, '::before')
+          return { path: style.clipPath, scale: new DOMMatrix(style.transform).a }
+        })
+        expect(art.path).toMatch(/^path\(/)
+        expect(art.scale).toBeCloseTo(Math.min(1, width / 665))
+        const levels = await editor.locator('.mu-setext-heading, .mu-atx-heading').evaluateAll(nodes =>
+          nodes.map(el => ({
+            size: parseFloat(getComputedStyle(el).fontSize),
+            overflow: el.scrollWidth - el.clientWidth
+          }))
+        )
+        expect(levels).toHaveLength(6)
+        for (const [index, level] of levels.entries()) {
+          expect(level.overflow).toBeLessThanOrEqual(1)
+          if (index > 0) expect(level.size).toBeLessThan(levels[index - 1].size)
+        }
+      }
     }
   } finally {
     await app.close()
