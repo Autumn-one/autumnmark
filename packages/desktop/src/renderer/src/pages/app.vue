@@ -53,11 +53,11 @@
                 type="button"
                 class="theme-picker-trigger"
                 :class="{ previewing: pickerPreview }"
-                :aria-label="t('themePicker.open')"
+                :aria-label="t('themePicker.title')"
                 :title="themePicker?.displayName"
                 :aria-expanded="layoutStore.themePickerOpen"
                 @mousedown.prevent
-                @click="themePicker?.open()"
+                @click="themePicker?.toggle()"
               >
                 <Brush aria-hidden="true" />
                 <span>{{ themePicker?.displayName }}</span>

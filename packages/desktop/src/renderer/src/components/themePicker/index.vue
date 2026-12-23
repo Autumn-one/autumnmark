@@ -344,7 +344,12 @@ function open(): void {
   else browse('all')
 }
 
-defineExpose({ displayName, open })
+function toggle(): void {
+  if (visible.value) close()
+  else open()
+}
+
+defineExpose({ displayName, toggle })
 
 function toggleModes(): void {
   const next = !modes.value
