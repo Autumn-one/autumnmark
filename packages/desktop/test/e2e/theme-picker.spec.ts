@@ -168,6 +168,13 @@ test('the sample switch follows keyboard previews and applied themes, including 
     await toggle.focus()
     await page.keyboard.press('Space')
     await expect(heading).toContainText('松间借宿')
+    await expect(preview.locator('.mu-frontmatter')).toContainText('松关')
+    await expect(preview.locator('.mu-inline-image.mu-image-success')).toHaveCount(2)
+    await expect(preview.locator('.mu-diagram-preview svg')).toHaveCount(4, { timeout: 12_000 })
+    await expect(preview.locator('.mu-github-alert')).toHaveCount(5)
+    await preview.locator('.mu-link[href="#pine-ink"]').click()
+    await expect(preview.locator('.mu-table')).toBeInViewport()
+    await toggle.focus()
     await page.keyboard.press('ArrowDown')
     await expect(heading).toContainText('海棠寄远')
     for (const [id, title, ending] of [

@@ -54,7 +54,7 @@ function applyFinalizations(target: HTMLElement, fallback: string): boolean {
     return true;
 }
 
-// drawSVG may finish after fonts load. Observe until the SVG and dimensions arrive.
+// Some renderers add dimensions after inserting the SVG.
 export function finalizeRenderedDiagram(target: HTMLElement, fallbackLabel: string): () => void {
     if (applyFinalizations(target, fallbackLabel))
         return () => {};
@@ -162,6 +162,6 @@ export async function renderDiagram({
     else if (type === 'flowchart' || type === 'sequence') {
         const diagram = render.parse(code);
         target.innerHTML = '';
-        diagram.drawSVG(target, options);
+        await diagram.drawSVG(target, options);
     }
 }

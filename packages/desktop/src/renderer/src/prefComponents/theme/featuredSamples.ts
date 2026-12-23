@@ -12,6 +12,7 @@ export function featuredSample(theme: string | LocalTheme | undefined, locale: s
   const language = locale.startsWith('zh') ? 'zh' : 'en'
   const markdown = documents[`./samples/${theme}.${language}.md`]
   if (!markdown) return
-  const title = markdown.split('\n', 1)[0].slice(2).trim()
+  const title = /^# (.+)$/m.exec(markdown)?.[1].trim()
+  if (!title) return
   return { filename: title + '.md', markdown }
 }

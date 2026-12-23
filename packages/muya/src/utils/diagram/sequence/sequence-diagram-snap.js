@@ -1865,9 +1865,10 @@ Diagram.prototype.drawSVG = function (container, options) {
   }
 
   var Theme = Diagram.themes[options.theme]
-  new Theme(this, options, function (drawing) {
-    drawing.draw(div)
-  })
+  // The preview moves the SVG out of its temporary container as soon as this resolves.
+  return new Promise(resolve => {
+    new Theme(this, options, resolve)
+  }).then(drawing => drawing.draw(div))
 } // end of drawSVG
 
 export default Diagram

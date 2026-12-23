@@ -6,3 +6,6 @@ packages/muya/
 # pnpm owns this file's formatting; Prettier reformats it wholesale and pnpm
 # rewrites it back on the next install, so the churn is pure noise.
 pnpm-lock.yaml
+
+# Prettier rewrites Muya's >>> fences and the two spaces after Roman numerals.
+packages/desktop/src/renderer/src/prefComponents/theme/samples/*.md
