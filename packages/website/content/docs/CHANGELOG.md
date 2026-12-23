@@ -2,7 +2,7 @@
 
 - **Two new illustrated themes**. Choose the light Valley Rift (山河两断) or the dark Valley Reunion (和解之印). Both covers feature wind and flowing water. Valley Reunion also adds lightning.
 - **A story for each featured theme**. Turn on Sample in the theme picker to open a read-only document that changes as you preview or apply a featured theme. All 19 stories are available in Chinese and English.
-- **New motion for Akatsuki Night**. Hair, cloaks and crows move in the cover illustration when Full motion is enabled. The cover returns to its still illustration when motion is reduced.
+- **New motion for Akatsuki Night**. Hair, cloaks and crows move in the cover illustration in both Gentle and Full motion modes. The cover returns to its still illustration when motion is reduced.
 - **Consistent tooltips across windows**. Tooltips in the editor, sidebars and Preferences follow the current theme. Formatting hints retain their shortcuts, and disabled commands can explain why they are unavailable.
 
 ## AutumnMark 0.32.14
