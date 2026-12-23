@@ -1,0 +1,119 @@
+@font-face {
+  font-family: 'Xianni Brush';
+  src: url('./xianni-mashanzheng.ttf?inline') format('truetype');
+  font-display: swap;
+}
+:root {
+  --story-font: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  --cover-font: 'Xianni Brush', KaiTi, 'Kaiti SC', STKaiti, var(--story-font);
+  --cover-shadow: 0 1px 6px var(--cover-sky);
+  --cover-veil: color-mix(in srgb, var(--cover-sky) 78%, transparent);
+  --chapter-rule: linear-gradient(90deg, var(--folio-print), var(--folio-rule));
+  --divider-icon: var(--chapter-icon);
+  --folio-heading-spacing: 0.066em;
+}
+.side-bar-pane.side-bar-left {
+  isolation: isolate;
+}
+.side-bar-pane.side-bar-left::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: auto 0 0;
+  aspect-ratio: 2 / 3;
+  max-height: 58%;
+  background: var(--xianni-landscape) center 83% / cover no-repeat;
+  mask-image: linear-gradient(transparent, #000 54%, #000 80%, #0003);
+  opacity: 0.62;
+}
+.side-bar-pane.side-bar-left:has(.side-bar-toc) .el-tree {
+  background-color: transparent;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    background-size: 100% auto;
+    padding: 0.5em 61% 0.5em 4.5%;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    font-size: clamp(1.15em, var(--cover-size), 4.4em);
+    margin-block: 0.45em 0.4em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    display: grid;
+    grid-template-columns: 5.6cqi minmax(0, 1fr);
+    row-gap: 1.3cqi;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::before,
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    position: static;
+    grid-row: 1;
+    justify-self: start;
+    margin: 0;
+    width: auto;
+    height: 2.6cqi;
+    font: 650 1.54cqi / 2.6cqi var(--story-font);
+    letter-spacing: 0.16em;
+    white-space: nowrap;
+    text-shadow: none;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::before {
+    content: '仙逆';
+    font: 400 1.72cqi / 2.6cqi var(--cover-font);
+    padding-inline: 0.48cqi;
+    letter-spacing: 0;
+    color: #fff2dc;
+    background: #b3362d;
+    border-radius: 0.28cqi;
+    box-shadow: inset 0 0 0 1px #b3362d, inset 0 0 0 2px #fff2dcbd;
+    rotate: -3deg;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    content: var(--cover-caption);
+    grid-column: 2;
+    padding-right: 8cqi;
+    background: linear-gradient(90deg, currentColor, transparent) right center / 6.8cqi 1px no-repeat;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    grid-column: 1 / -1;
+    rotate: -3deg;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    background-size: calc(100% - 5.2em) 1px;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    width: 1.5em;
+    height: 1.5em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    width: 3em;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+    padding: 0.85em 1.2em 0.85em 3.1em;
+    background:
+      linear-gradient(90deg, var(--folio-quote) 67%, color-mix(in srgb, var(--folio-quote) 70%, transparent)),
+      var(--xianni-landscape) right 54% / 32% auto no-repeat var(--folio-quote);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child {
+    margin: 0;
+    font-family: KaiTi, 'Kaiti SC', STKaiti, var(--story-font);
+    font-size: 1.1em;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video))::after {
+    content: '“';
+    position: absolute;
+    top: 0.17em;
+    left: 0.3em;
+    color: var(--folio-print);
+    font: 3em / 1 Georgia, serif;
+    pointer-events: none;
+  }
+  @container (width < 340px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding: 0.4em 5%;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before {
+      display: none;
+    }
+  }
+}

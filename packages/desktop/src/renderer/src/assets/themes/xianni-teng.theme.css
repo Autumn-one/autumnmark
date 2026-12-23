@@ -1,0 +1,29 @@
+:root {
+  color-scheme: dark;
+  --editorBgColor: #171416;
+  --editorColor: #e5dcd5;
+  --themeColor: #ff897b;
+  --sideBarBgColor: #20191c;
+  --folio-ink: #f4d8bc;
+  --folio-soft: #c8aca4;
+  --folio-rule: #79504a;
+  --folio-print: #f27261;
+  --folio-second: #edb88a;
+  --folio-tint: #47272a;
+  --folio-quote: #321e21;
+  --folio-inline: #ffb18d;
+  --folio-literal: #c4ddb3;
+  --folio-mark: #612d2e;
+  --folio-mark-ink: #f4d8bc;
+  --h1Color: #fff0d7;
+  --cover-sky: #211315;
+  --cover-art: url('./xianni-teng.webp?inline');
+  --cover-caption: '卷壹';
+  --caption-color: #e6bd8c;
+  --cover-size: 6.5cqi;
+  --xianni-landscape: url('./xianni-teng-side.webp?inline');
+  --xianni-glow: radial-gradient(ellipse at 40% 68%, #e52e146b, transparent 46%);
+  --chapter-icon: url('./xianni-teng-mark.svg?inline');
+  --chapter-end: url('./xianni-teng-end.svg?inline');
+  --subheading-mark: linear-gradient(112deg,transparent 22%,#fc7462 22% 42%,transparent 42% 52%,#b54e41 52% 64%,transparent 64%);
+}

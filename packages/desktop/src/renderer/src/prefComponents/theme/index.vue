@@ -447,7 +447,7 @@ const visibleThemes = computed(() => {
   const choices = source.value === 'local' ? localChoices.value : onlineChoices.value
   return choices
     .filter(item => (filter.value === 'all' || toneOf(item.base) === filter.value) &&
-      [item.name, item.remote?.author, isFeaturedTheme(item.id) ? t('preferences.theme.featured') : undefined]
+      [item.name, item.keywords, item.remote?.author, isFeaturedTheme(item.id) ? t('preferences.theme.featured') : undefined]
         .some(value => value?.toLocaleLowerCase().includes(normalized)))
     .sort((a, b) => Number(isFeaturedTheme(b.id)) - Number(isFeaturedTheme(a.id)) ||
       Number(isDarkThemeId(a.base)) - Number(isDarkThemeId(b.base)))

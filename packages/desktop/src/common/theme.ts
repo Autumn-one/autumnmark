@@ -1,6 +1,8 @@
 export const pineInkTheme = { id: 'pine-ink', name: '松风明月', dark: false, background: '#faf7ef' } as const
 export const violetDiaryTheme = { id: 'violet-diary', name: '暮紫日记', dark: true, background: '#221e2e' } as const
 
+const xianni = { keywords: '仙逆 Xian Ni Renegade Immortal' }
+
 export const featuredThemes = [
   pineInkTheme,
   { id: 'begonia-letter', name: '海棠花笺', dark: false, background: '#fffbf5' },
@@ -23,7 +25,10 @@ export const featuredThemes = [
   { id: 'valley-reunion', name: '和解之印', dark: true, background: '#071328' },
   { id: 'shonan-summer', name: '湘南夏日', dark: false, background: '#fffdf8' },
   { id: 'august-story', name: '八月物语', dark: false, background: '#f8fcff' },
-  { id: 'merry-voyage', name: '梅利远航', dark: false, background: '#fdf7e8' }
+  { id: 'merry-voyage', name: '梅利远航', dark: false, background: '#fdf7e8' },
+  { id: 'xianni-teng', name: '藤家人头堡', dark: true, background: '#171416', ...xianni },
+  { id: 'xianni-heaven', name: '一战天道', dark: false, background: '#fcfaf5', ...xianni },
+  { id: 'xianni-moon', name: '二战天道', dark: true, background: '#101628', ...xianni }
 ] as const
 
 export const builtinThemeName = (id: string): string | undefined => featuredThemes.find(theme => theme.id === id)?.name

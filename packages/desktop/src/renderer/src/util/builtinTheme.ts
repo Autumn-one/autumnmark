@@ -61,6 +61,10 @@ import afterSchoolStyles from '../assets/themes/after-school.css?inline'
 import shonanSummerStyles from '../assets/themes/shonan-summer.theme.css?inline'
 import augustStoryStyles from '../assets/themes/august-story.theme.css?inline'
 import merryVoyageStyles from '../assets/themes/merry-voyage.theme.css?inline'
+import xianniStyles from '../assets/themes/xianni.css?inline'
+import xianniTengStyles from '../assets/themes/xianni-teng.theme.css?inline'
+import xianniHeavenStyles from '../assets/themes/xianni-heaven.theme.css?inline'
+import xianniMoonStyles from '../assets/themes/xianni-moon.theme.css?inline'
 
 const folio = (base: string, ...styles: string[]): string => [base, folioStyles, ...styles].join('\n')
 
@@ -88,6 +92,9 @@ const builtinStyles: Record<string, () => string> = {
   'shonan-summer': () => folio(lightTheme, afterSchoolStyles, shonanSummerStyles),
   'august-story': () => folio(lightTheme, afterSchoolStyles, augustStoryStyles),
   'merry-voyage': () => folio(lightTheme, afterSchoolStyles, merryVoyageStyles),
+  'xianni-teng': () => folio(dark(), afterSchoolStyles, xianniStyles, xianniTengStyles),
+  'xianni-heaven': () => folio(lightTheme, afterSchoolStyles, xianniStyles, xianniHeavenStyles),
+  'xianni-moon': () => folio(dark(), afterSchoolStyles, xianniStyles, xianniMoonStyles),
   'dark': dark,
   'material-dark': materialDark,
   'ulysses': ulysses,

@@ -1,0 +1,94 @@
+@keyframes am-red-arc {
+  0%, 48%, 100% { opacity: 0; }
+  0% { stroke-dashoffset: 1; }
+  10%, 23% { opacity: 1; }
+  31%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes am-xianni-shine {
+  from { background-position: -15em center; }
+  to { background-position: 90vw center; }
+}
+@media screen {
+  [data-motion-theme^='xianni-'] .theme-motion-scene .am-title-fx {
+    mask-image: linear-gradient(90deg, #000 0 29%, transparent 40%);
+  }
+  [data-motion-theme^='xianni-'] .am-ember {
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 5px 1px #ff4811;
+    rotate: 36deg;
+    scale: 0.8 1.75;
+  }
+  .am-red-arc {
+    width: 36%;
+    left: 1.5%;
+    bottom: 20%;
+    stroke: #ffad85;
+    stroke-width: 1.2;
+    stroke-dasharray: 1;
+    fill: none;
+    filter: drop-shadow(0 0 2px #ff3b03) drop-shadow(0 0 6px #ff3300);
+  }
+  .am-golden-wheel {
+    width: 32%;
+    aspect-ratio: 1;
+    top: 50%;
+    left: 17.6%;
+    translate: -50% -50%;
+    border: 1px solid #b87e2a99;
+    border-radius: 50%;
+    box-shadow: 0 0 10px #ffbe4488, inset 0 0 14px #ffe89c;
+  }
+  .am-golden-wheel::before,
+  .am-golden-wheel::after {
+    content: '';
+    position: absolute;
+    inset: 6%;
+    border-radius: 50%;
+    border: 1px dashed #b3792b94;
+  }
+  .am-golden-wheel::after {
+    inset: 3%;
+    background: repeating-conic-gradient(#ae732687 0deg 0.5deg, transparent 0.5deg 5deg);
+    mask-image: radial-gradient(closest-side, transparent 92%, black 92%);
+    animation: am-spin 28s linear infinite reverse;
+  }
+  .am-golden-wheel .am-glint {
+    position: absolute;
+    filter: drop-shadow(0 0 3px #ff9c17);
+  }
+  @scope ([data-motion-theme^='xianni-']) to (pre, figure, table, :is(.mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+    :scope[data-motion-theme='xianni-heaven'] .mu-container h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+      animation: am-spin 34s linear infinite;
+    }
+    :scope:not([data-motion-theme='xianni-heaven']) .mu-container h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+      animation: am-gleam 4s ease-in-out infinite;
+    }
+    .mu-container h2:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content::after {
+      content: '';
+      inset: 0 3em 0 2.2em;
+      background: linear-gradient(90deg, transparent, var(--folio-print), var(--folio-ink), transparent) left center / 16% 2px no-repeat;
+      animation: am-xianni-shine 6.2s ease-in-out infinite;
+    }
+  }
+  :root:has([data-motion-theme^='xianni-'] > .theme-motion-scene > .am-air) .side-bar-pane.side-bar-left::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset: auto 0 0;
+    aspect-ratio: 2 / 3;
+    max-height: 58%;
+    background: var(--xianni-glow);
+    animation: am-gleam 4.2s ease-in-out infinite;
+  }
+  :root:has([data-motion-theme='xianni-moon'] > .theme-motion-scene > .am-air) .side-bar-pane.side-bar-left::after {
+    background: radial-gradient(ellipse 25% 1.6% at 50% 83%, transparent 75%, #9ffbff 87%, transparent 100%);
+    transform-origin: 50% 83%;
+    animation: am-ripple 4.5s linear infinite;
+  }
+  :root:has([data-motion-theme^='xianni-'][data-motion-paused]) .side-bar-pane.side-bar-left::after,
+  [data-motion-paused] .am-golden-wheel::after {
+    animation-play-state: paused !important;
+  }
+}

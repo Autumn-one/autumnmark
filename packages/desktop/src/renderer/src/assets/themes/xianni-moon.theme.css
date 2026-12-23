@@ -1,0 +1,28 @@
+:root {
+  color-scheme: dark;
+  --editorBgColor: #101628;
+  --editorColor: #d5dff3;
+  --themeColor: #91defd;
+  --sideBarBgColor: #11192f;
+  --folio-ink: #d1e6ff;
+  --folio-soft: #afbfdf;
+  --folio-rule: #466094;
+  --folio-print: #8fdcfa;
+  --folio-second: #cbbafe;
+  --folio-tint: #263254;
+  --folio-quote: #1c2d4d;
+  --folio-inline: #d6b8ff;
+  --folio-literal: #9aebcf;
+  --folio-mark: #344170;
+  --folio-mark-ink: #d1e6ff;
+  --h1Color: #f0f8ff;
+  --cover-sky: #12132b;
+  --cover-art: url('./xianni-moon.webp?inline');
+  --cover-caption: '卷叁';
+  --caption-color: #b5dcff;
+  --cover-size: 6.95cqi;
+  --xianni-landscape: url('./xianni-moon-side.webp?inline');
+  --chapter-icon: url('./xianni-moon-mark.svg?inline');
+  --chapter-end: url('./xianni-moon-end.svg?inline');
+  --subheading-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%2391defd' d='M10 0Q11 9 20 10Q11 11 10 20Q9 11 0 10Q9 9 10 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}

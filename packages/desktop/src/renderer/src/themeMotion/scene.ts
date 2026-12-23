@@ -2,6 +2,7 @@ import { featuredThemes } from 'common/theme'
 import nightWatch from '../assets/themes/akatsuki-night.svg?raw'
 import './akatsuki-night.css'
 import './after-school.css'
+import './xianni.css'
 import { valleyCover } from './valley'
 
 type Layer = HTMLElement | SVGElement
@@ -79,9 +80,9 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
     loop(el, type, speed, 'ease-in-out', 'alternate')
     return el
   }
-  function sky(host: HTMLElement, n: number, colors: string[], twinkle = 6) {
+  function sky(host: HTMLElement, n: number, colors: string[], twinkle = 6, right = 96) {
     for (let i = 0; i < n; i++) {
-      const x = host === air ? side(14) : random(3, 96)
+      const x = host === air ? side(14) : random(3, right)
       const y = random(1, 99)
       const glint = i % twinkle === 0
       const el = point(
@@ -326,6 +327,48 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
   const champagne = ['#f8bd69', '#ffefcf', '#72daca']
   const crystal = ['#c8eaff', '#b098fc', '#fff1dd', '#82e1ff']
   switch (id) {
+    case 'xianni-teng': {
+      haze(title, 16, 96, 43, 82, '#ef351958', 'breathe', 6)
+      for (let i = 0; i < (full ? 44 : 20); i++) {
+        const ember = point(title, random(0, 38), random(8, 108), random(1, 3), i % 3 ? '#ff823c' : '#ffe498', 'ember')
+        loop(ember, 'mote', random(3, 7))
+      }
+      if (full) {
+        const stroke = shape(title, 'svg', { viewBox: '0 0 340 32', class: 'am-red-arc' })
+        const arc = shape(stroke, 'path', {
+          d: 'M0 25L34 20 45 24 73 16 80 20 125 12 143 15 171 9 180 14 204 13 218 16 258 8 271 12 295 5 300 9 340 2M143 15l9 5 12-1 11 7M258 8l12-6',
+          pathLength: 1
+        })
+        loop(arc, 'red-arc', 5.7, 'linear', 'normal', 0)
+      }
+      break
+    }
+    case 'xianni-heaven': {
+      haze(title, 15, 12, 32, 75, '#ffdc6788', 'glimmer', 5)
+      for (let i = 0; i < (full ? 26 : 12); i++) {
+        const spark = point(title, random(0, 36), random(4, 96), random(3, 10), i % 2 ? '#fffbce' : '#e69b23', 'glint')
+        loop(spark, 'mote', random(5, 10))
+      }
+      if (full) {
+        const dial = make(title, 'am-golden-wheel')
+        for (let i = 0; i < 12; i++) {
+          const angle = i * Math.PI / 6
+          point(dial, 50 + 50 * Math.cos(angle), 50 + 50 * Math.sin(angle), 12, '#fff6bf', 'glint')
+        }
+        loop(dial, 'spin', 54, 'linear')
+      }
+      break
+    }
+    case 'xianni-moon':
+      sky(title, full ? 42 : 20, crystal, 6, 37)
+      if (full) {
+        falls(title, 16, 'petal', '#fbd8ff', '#ed89c6', [6, 12], 8)
+        for (const phase of [0.65, 0.14]) {
+          const star = make(title, 'am-meteor', { left: '24%', top: pct(phase * 32), width: '14%', color: '#baecff' })
+          loop(star, 'shoot', 7.6, 'linear', 'normal', phase)
+        }
+      }
+      break
     case 'shonan-summer': {
       for (const x of [49.47, 55.68]) {
         const lamp = make(title, 'am-crossing', { left: pct(x), top: '39.2%' })
@@ -463,6 +506,16 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
   if (!full) return scene
   scene.prepend(air)
   switch (id) {
+    case 'xianni-teng':
+      flecks(air, 26, ['#fb7444', '#fcbd78'], 'ember', [1, 2.5])
+      break
+    case 'xianni-heaven':
+      flecks(air, 24, ['#d0a65c', '#ebb93e'], 'glint', [4, 9])
+      break
+    case 'xianni-moon':
+      sky(air, 42, crystal)
+      falls(air, 7, 'petal', '#f3c4e6', '#b16eb9', [5, 10], 13)
+      break
     case 'shonan-summer':
       falls(air, 12, 'leaf', '#c3df69', '#57883d', [6, 14], 16)
       break

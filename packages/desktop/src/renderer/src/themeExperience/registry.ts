@@ -12,6 +12,9 @@ function scene(effect: Effect, music: Score, ambient: Ambience, effects: Sound, 
 
 export type Scene = ReturnType<typeof scene>
 export const scenes = {
+  'xianni-teng': scene('seal', 'rift', 'rain', 'bell', '#ff897b', '#ce9c70'),
+  'xianni-heaven': scene('gold', 'theatre', 'leaves', 'chime', '#d89539', '#fff1bb'),
+  'xianni-moon': scene('stars', 'orbit', 'space', 'spark', '#91defd', '#edabdf'),
   'shonan-summer': scene('leaf', 'flight', 'waves', 'bell', '#719836', '#e1b634'),
   'august-story': scene('pixels', 'spring', 'leaves', 'spark', '#218eee', '#f7bc30'),
   'merry-voyage': scene('wake', 'reunion', 'waves', 'drop', '#37bcce', '#ffdc80'),

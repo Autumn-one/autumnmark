@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 46" fill="none" stroke="#8fdcfa" stroke-width=".86">
+<defs>
+<linearGradient x1="0" y1="0" x2=".45" y2="1" id="moon">
+<stop stop-color="#cbfaff"/>
+<stop offset="1" stop-color="#718bfa"/>
+</linearGradient>
+</defs>
+<path fill="url(#moon)" stroke="none" d="M27 4A19 19 0 1 0 43 26A17 17 0 1 1 27 4"/>
+<ellipse stroke="#b6a4ef" rx="25" ry="6" cx="23" cy="24" transform="rotate(-28 23 24)"/>
+<path fill="#8fdcfa" stroke="none" d="M30 4Q31 13 38 13Q31 14 30 22Q29 14 22 13Q29 12 30 4M40 16Q40 20 44 20Q40 21 40 25Q39 21 35 20Q39 19 40 16Z"/>
+<circle cx="12" cy="35.5" r="1.7" fill="#b6a4ef" stroke="none"/>
+</svg>
