@@ -10,4 +10,6 @@ GitHub Pages 发布本分支根目录的静态 HTML、CSS 和 JavaScript。在�
 
 ## 安装包
 
-下载区优先从 GitHub Releases 读取最新正式版。当接口暂时不可用时，使用 `release-fallback.json` 中的版本和安装包链接。更新回退文件时，核对 Windows x64 安装程序、macOS ARM64 磁盘映像与 Linux x64 AppImage。
+下载区优先从 GitHub Releases 读取最新正式版。当接口暂时不可用时，使用 `release-fallback.json` 中的版本和链接。更新回退文件时，核对同一版本的 Windows x64 安装程序、macOS ARM64 磁盘映像、Linux x64 AppImage 和 `SHA256SUMS.txt`。
+
+国内镜像在安装包的 GitHub 原始链接前加上 `https://<镜像域名>/`。更换镜像时，修改 `index.html` 中 `download-mirrors` 模板的 `data-host` 和按钮名称，并验证三个平台都能下载。校验文件始终从 GitHub 获取。

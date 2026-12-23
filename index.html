@@ -14,8 +14,8 @@
     <meta property="og:description" content="图片与 Excalidraw 手绘图直接存进 Markdown，无需图床。多选项卡、折叠语法与代码块增强全部支持可回退标准语法。">
     <meta property="og:url" content="https://autumn-one.github.io/autumnmark/">
     <meta property="og:image" content="https://autumn-one.github.io/autumnmark/assets/editor-light.webp?v=4">
-    <link rel="stylesheet" href="./styles.css?v=3">
-    <script type="module" src="./site.js?v=3"></script>
+    <link rel="stylesheet" href="./styles.css?v=4">
+    <script type="module" src="./site.js?v=4"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">跳到正文</a>
@@ -262,7 +262,15 @@
               </div>
             </article>
           </div>
-          <p class="download-note">最新发布、Windows 便携版（ZIP / 7z）、其他 Linux 软件包（deb / rpm / snap）与 SHA256 校验文件见 <a href="https://github.com/Autumn-one/autumnmark/releases/latest">GitHub Releases</a>。</p>
+          <template id="download-mirrors">
+            <div class="download-mirrors">
+              <span>国内镜像下载</span>
+              <a class="button" data-host="gh-proxy.com" target="_blank" rel="noopener noreferrer">GH-Proxy</a>
+              <a class="button" data-host="ghproxy.net" target="_blank" rel="noopener noreferrer">GHProxy.net</a>
+              <a class="button" data-host="proxy.gitwarp.com" target="_blank" rel="noopener noreferrer">GitWarp</a>
+            </div>
+          </template>
+          <p class="download-note">镜像由第三方提供，安装前建议核对 <a data-checksums href="https://github.com/Autumn-one/autumnmark/releases/latest">官方 SHA-256 校验值</a>。Windows 便携版（ZIP / 7z）和其他 Linux 软件包（deb / rpm / snap）见 <a href="https://github.com/Autumn-one/autumnmark/releases/latest">GitHub Releases</a>。</p>
         </div>
       </section>
     </main>

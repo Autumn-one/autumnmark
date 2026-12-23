@@ -427,7 +427,7 @@ details > p { border-top: 1px solid #e3eee8; }
 
 .release-link:hover { background: #ffffff20; }
 
-.download-card { border: 1px solid #d1bbf23d; border-radius: 1rem; background: #ffffff0e; padding: 1.25rem; }
+.download-card { container-type: inline-size; border: 1px solid #d1bbf23d; border-radius: 1rem; background: #ffffff0e; padding: 1.25rem; }
 .download-card p { margin-top: 0.35rem; font-size: 0.82rem; }
 .download-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.25rem; }
 
@@ -442,8 +442,48 @@ details > p { border-top: 1px solid #e3eee8; }
   font-size: 0.8rem;
 }
 
-.download-actions .button { min-height: 2.6rem; background: #f1e8fe; color: #362157; border-radius: 0.5rem; font-size: 0.82rem; }
+.download-actions .button { flex-grow: 1; min-height: 2.6rem; background: #f1e8fe; color: #362157; border-radius: 0.5rem; font-size: 0.82rem; }
 .download-actions .button:hover { background: #fff; }
+
+.download-mirrors {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem 0.45rem;
+  margin-top: 1rem;
+}
+
+.download-mirrors span {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: #ded2f1;
+  font-size: 0.76rem;
+}
+
+.download-mirrors span::before, .download-mirrors span::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid #d1bbf23d;
+}
+
+.download-mirrors .button {
+  min-height: 2.35rem;
+  padding: 0.45rem 0.2rem;
+  border-color: #d1bbf259;
+  background: #ffffff08;
+  border-radius: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.download-mirrors .button:hover { background: #ffffff20; border-color: #d1bbf2; }
+
+@container (width < 15.25rem) {
+  .download-mirrors { grid-template-columns: 1fr; }
+}
+
+.download-card a:focus-visible { outline-color: #f1e8fe; outline-offset: 2px; }
 .download-note { margin-top: 1.3rem; font-size: 0.82rem; line-height: 1.75; }
 .download-note a { color: #fff; }
 
@@ -467,7 +507,6 @@ details > p { border-top: 1px solid #e3eee8; }
   .feature-example { padding-inline: clamp(1rem, 6vw, 2.5rem); min-height: 8.5rem; }
   .example-tablist button, .code-window pre { font-size: 0.78rem; }
   .feature-copy, .download-card { padding: 1.1rem; }
-  .download-actions .button { flex-grow: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
