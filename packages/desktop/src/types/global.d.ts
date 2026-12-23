@@ -13,6 +13,13 @@ import type {
 } from '@shared/types/ipc'
 import type { MenuTemplate, CategoryPopupPosition, MenuPopupPosition, ContextMenuPopupOptions, ApplicationMenuCategory } from '@shared/types/menu'
 import type { SerializedStat } from '@shared/types/files'
+import type { tooltip } from '@/tooltip'
+
+declare module 'vue' {
+  interface GlobalDirectives {
+    vTooltip: typeof tooltip
+  }
+}
 
 declare global {
   const MARKTEXT_VERSION: string

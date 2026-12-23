@@ -6,25 +6,19 @@
     :aria-label="reason ? name : undefined"
     :aria-description="reason || undefined"
   >
-    <icon-tooltip
-      :content="tip"
-      :disabled="hideTip"
+    <div
+      v-tooltip="!hideTip"
+      class="command-trigger"
+      role="group"
+      :aria-label="tip"
     >
-      <div
-        class="command-trigger"
-        role="group"
-        :aria-label="tip"
-      >
-        <slot />
-      </div>
-    </icon-tooltip>
+      <slot />
+    </div>
     <slot name="extras" />
   </div>
 </template>
 
 <script setup lang="ts">
-import IconTooltip from '@/components/iconTooltip/index.vue'
-
 defineProps<{
   name: string
   reason: string

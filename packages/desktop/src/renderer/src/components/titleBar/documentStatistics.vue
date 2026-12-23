@@ -11,11 +11,11 @@
   >
     <template #reference>
       <button
+        v-tooltip="!visible"
         type="button"
         class="document-statistics-trigger"
         :class="{ corner, attention: working || marked }"
         :aria-label="label"
-        :title="visible ? undefined : label"
         :aria-expanded="visible"
         aria-haspopup="dialog"
         @mousedown.prevent
@@ -38,8 +38,8 @@
 
     <div
       class="document-statistics"
-      @keydown.esc="visible = false"
       :aria-label="t('titleBar.documentStatistics.title')"
+      @keydown.esc="visible = false"
     >
       <section class="document-statistics__section">
         <el-text

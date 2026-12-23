@@ -2,11 +2,11 @@
   <div v-if="style !== 'hidden'" class="bottom-controls" :class="style">
     <div class="shortcuts">
       <button
+        v-tooltip
         type="button"
         class="sidebar-toggle"
         :disabled="layout.themePickerOpen || (!layout.leftSideBarEnabled && !layout.rightSideBarEnabled)"
         :aria-pressed="left ? layout.effectiveLeftVisible : layout.effectiveRightVisible"
-        :title="t(left ? 'menu.view.toggleSidebar' : 'menu.view.toggleRightSidebar')"
         :aria-label="t(left ? 'menu.view.toggleSidebar' : 'menu.view.toggleRightSidebar')"
         @click="layout.TOGGLE_LAYOUT_ENTRY(left ? 'showSideBar' : 'showRightSideBar')"
       >
@@ -18,11 +18,11 @@
       </button>
       <button
         v-if="file && !codeFile && preferences.editorLayout !== 'split'"
+        v-tooltip
         type="button"
         class="source-toggle"
         :disabled="file.readOnly || file.modeChanging"
         :aria-pressed="source"
-        :title="t('menu.view.sourceCodeMode')"
         :aria-label="t('menu.view.sourceCodeMode')"
         @click="emit('toggle-source')"
       >

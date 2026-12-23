@@ -1,10 +1,10 @@
 <template>
   <div class="theme-library">
     <button
+      v-tooltip
       class="library-trigger"
       :popovertarget="popupId"
       :aria-label="t('themeLibrary.title')"
-      :title="t('themeLibrary.title')"
       :disabled="disabled"
       aria-haspopup="dialog"
     >
@@ -51,10 +51,10 @@
               :class="{ current: item.id === currentId }"
             >
               <button
+                v-tooltip="item.name"
                 class="theme-row"
                 :aria-current="item.id === currentId || undefined"
                 :disabled="disabled"
-                :title="item.name"
                 @click="selectTheme(item)"
               >
                 <span
@@ -78,12 +78,12 @@
                 >{{ t('themeLibrary.unapplied') }}</span>
               </button>
               <button
+                v-tooltip="deleteLabel(item)"
                 type="button"
                 class="delete-theme"
                 :data-theme-key="item.key"
                 :disabled="disabled"
                 :aria-label="deleteLabel(item) + ' · ' + (item.name || t('themeLibrary.untitled'))"
-                :title="deleteLabel(item)"
                 @click="beginDelete(item)"
               >
                 <Delete aria-hidden="true" />

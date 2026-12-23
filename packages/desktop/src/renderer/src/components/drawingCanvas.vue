@@ -73,9 +73,9 @@
       >
         <el-button
           ref="addDocumentButton"
+          v-tooltip="t('drawing.addDocument')"
           :style="{ anchorName: documentPanelAnchor }"
           :disabled="!canEdit"
-          :title="t('drawing.addDocument')"
           :popovertarget="documentPanelId"
           :aria-expanded="documentPanelOpen"
           :aria-controls="documentPanelId"

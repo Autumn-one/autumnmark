@@ -18,9 +18,9 @@
         @remove="removeConversation"
       />
       <button
+        v-tooltip
         type="button"
         :aria-label="t('studio.newChat')"
-        :title="t('studio.newChat')"
         :disabled="!ready || creating || applying"
         @click="newChat"
       >
@@ -211,9 +211,9 @@
       >
         <span>{{ selectionLabel(selectionText.length, activeSelection.range) }} · {{ selectionPreview }}</span>
         <button
+          v-tooltip
           type="button"
           :aria-label="t('documentChat.selectionRemove')"
-          :title="t('documentChat.selectionRemove')"
           @click="dismissedSelectionRevision = activeSelection.revision"
         >
           ×
@@ -273,10 +273,10 @@
         </el-tooltip>
         <button
           v-if="sending.has(selectedId)"
+          v-tooltip
           type="button"
           class="composer-action"
           :aria-label="t('studio.stop')"
-          :title="t('studio.stop')"
           @click="stop"
         >
           <span
@@ -286,11 +286,11 @@
         </button>
         <button
           v-else
+          v-tooltip="sendHint || t('studio.send')"
           type="submit"
           class="composer-action"
           :aria-label="t('studio.send')"
           :aria-description="sendHint"
-          :title="sendHint || t('studio.send')"
           :disabled="!canSend"
         >
           <Top aria-hidden="true" />

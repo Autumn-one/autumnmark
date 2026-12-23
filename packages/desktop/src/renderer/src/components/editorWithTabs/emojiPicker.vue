@@ -33,11 +33,11 @@
           v-for="(item, index) in matches.slice(0, limit)"
           :id="id + index"
           :key="item.emoji"
+          v-tooltip
           type="button"
           role="option"
           tabindex="-1"
           :aria-selected="index === active"
-          :title="item.title"
           :aria-label="item.title"
           @click="finish(item.emoji)"
         >

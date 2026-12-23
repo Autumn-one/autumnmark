@@ -76,19 +76,18 @@
           width="90"
         >
           <template #default="scope">
-            <icon-tooltip :content="t('preferences.spellchecker.customDictionary.delete')">
-              <el-button
-                type="text"
-                size="small"
-                :aria-label="t('preferences.spellchecker.customDictionary.delete')"
-                @click="handleDeleteClick(scope.row.word)"
-              >
-                <Delete
-                  width="16"
-                  height="16"
-                />
-              </el-button>
-            </icon-tooltip>
+            <el-button
+              v-tooltip
+              type="text"
+              size="small"
+              :aria-label="t('preferences.spellchecker.customDictionary.delete')"
+              @click="handleDeleteClick(scope.row.word)"
+            >
+              <Delete
+                width="16"
+                height="16"
+              />
+            </el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -110,7 +109,6 @@ import { storeToRefs } from 'pinia'
 import Compound from '../common/compound/index.vue'
 import CurSelect from '../common/select/index.vue'
 import Bool from '../common/bool/index.vue'
-import IconTooltip from '@/components/iconTooltip/index.vue'
 import { isMac as checkIsOsx } from '@/util'
 import { SpellChecker } from '@/spellchecker'
 import { getLanguageName } from '@/spellchecker/languageMap'

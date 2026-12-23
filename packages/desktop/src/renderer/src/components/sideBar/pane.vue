@@ -24,13 +24,13 @@
           v-for="tab in paneTabs"
           :id="`sidebar-tab-${tab.view}`"
           :key="tab.view"
+          v-tooltip="t(tab.label)"
           type="button"
           class="plain-button sidebar-tab"
           role="tab"
           :aria-selected="activeView === tab.view"
           :aria-controls="`sidebar-panel-${tab.view}`"
           :tabindex="activeView === tab.view ? 0 : -1"
-          :title="t(tab.label)"
           @click="selectTab(tab.view)"
           @contextmenu.prevent.stop="openTabContextMenu($event, tab.view)"
         >
@@ -51,41 +51,35 @@
       v-if="showFooter"
       class="sidebar-footer"
     >
-      <icon-tooltip :content="t('sideBar.icons.settings')">
-        <button
-          type="button"
-          class="plain-button settings-button"
-          :aria-label="t('sideBar.icons.settings')"
-          @pointerenter="prepareSettings"
-          @focus="prepareSettings"
-          @click="projectStore.OPEN_SETTING_WINDOW()"
-        >
-          <Setting aria-hidden="true" />
-        </button>
-      </icon-tooltip>
-      <icon-tooltip
-        :content="t('history.title')"
-        placement="top"
+      <button
+        v-tooltip
+        type="button"
+        class="plain-button settings-button"
+        :aria-label="t('sideBar.icons.settings')"
+        @pointerenter="prepareSettings"
+        @focus="prepareSettings"
+        @click="projectStore.OPEN_SETTING_WINDOW()"
       >
-        <button
-          type="button"
-          class="plain-button history-button"
-          :aria-label="t('history.title')"
-          @click="emit('open-history')"
-        >
-          <Clock aria-hidden="true" />
-        </button>
-      </icon-tooltip>
-      <icon-tooltip :content="t('menu.file.addFolder')">
-        <button
-          type="button"
-          class="plain-button add-folder-button"
-          :aria-label="t('menu.file.addFolder')"
-          @click="projectStore.ASK_FOR_OPEN_PROJECT()"
-        >
-          <Plus aria-hidden="true" />
-        </button>
-      </icon-tooltip>
+        <Setting aria-hidden="true" />
+      </button>
+      <button
+        v-tooltip.top
+        type="button"
+        class="plain-button history-button"
+        :aria-label="t('history.title')"
+        @click="emit('open-history')"
+      >
+        <Clock aria-hidden="true" />
+      </button>
+      <button
+        v-tooltip
+        type="button"
+        class="plain-button add-folder-button"
+        :aria-label="t('menu.file.addFolder')"
+        @click="projectStore.ASK_FOR_OPEN_PROJECT()"
+      >
+        <Plus aria-hidden="true" />
+      </button>
     </div>
     <div
       ref="dragBar"
@@ -112,7 +106,6 @@ import { MIN_SIDEBAR_WIDTH } from '@shared/applicationState/defaults'
 import { useLayoutStore } from '@/store/layout'
 import { useProjectStore } from '@/store/project'
 import { popupContextMenu, type ContextMenuItem } from '@/contextMenu/popupMenu'
-import IconTooltip from '@/components/iconTooltip/index.vue'
 
 const ALL_TABS = [
   { view: 'files', label: 'sideBar.icons.files', icon: FolderOpened },

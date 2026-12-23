@@ -8,10 +8,10 @@
     <button
       v-if="!expanded && !docked"
       ref="foldButton"
+      v-tooltip
       class="top-format-fold"
       type="button"
       :aria-label="label('expand')"
-      :title="label('expand')"
       :aria-controls="toolbarId"
       aria-expanded="false"
       @mousedown.prevent
@@ -183,7 +183,7 @@
             <toolbar-font-controls
               v-else-if="item.id === 'font' && expanded"
               :styles="state?.styles"
-              :html-enabled="htmlEnabled"
+              :disabled="!!item.reason"
               @close-family="restoreFontSelection"
               @change="(property, value) => emit('action', { kind: 'style', property, value })"
             />
@@ -191,33 +191,29 @@
               v-if="item.id === 'color'"
               #extras
             >
-              <icon-tooltip
+              <button
                 v-for="entry in lastColors"
                 :key="entry.property"
-                :content="label(entry.label)"
-                :disabled="!expanded || !!palette || !!item.reason"
+                v-tooltip="expanded && !palette && !item.reason"
+                type="button"
+                :aria-label="label(entry.label)"
+                :disabled="!!item.reason"
+                @mousedown.prevent
+                @click="chooseColor(entry.property, entry.value)"
               >
-                <button
-                  type="button"
-                  :aria-label="label(entry.label)"
-                  :disabled="!!item.reason"
-                  @mousedown.prevent
-                  @click="chooseColor(entry.property, entry.value)"
-                >
-                  <span :style="{ [entry.property]: entry.value }">A</span>
-                </button>
-              </icon-tooltip>
+                <span :style="{ [entry.property]: entry.value }">A</span>
+              </button>
             </template>
           </toolbar-command>
         </div>
         <button
           v-if="rows[1].length"
           ref="more"
+          v-tooltip
           type="button"
           class="toolbar-more"
           :aria-label="label('more')"
           :aria-expanded="moreOpen"
-          :title="label('more')"
           @mousedown.prevent
           @click="toggleMore"
         >
@@ -228,9 +224,9 @@
         <toolbar-customizer compact />
         <button
           ref="collapseButton"
+          v-tooltip
           type="button"
           :aria-label="label('collapse')"
-          :title="label('collapse')"
           :aria-controls="toolbarId"
           aria-expanded="true"
           @mousedown.prevent
@@ -240,9 +236,9 @@
         </button>
         <button
           ref="closeButton"
+          v-tooltip
           type="button"
           :aria-label="label('close')"
-          :title="label('close')"
           :aria-disabled="savingVisibility || undefined"
           @mousedown.prevent
           @click="emit('disable', $event.detail === 0)"
@@ -307,10 +303,10 @@
           <button
             v-for="swatch in section.swatches"
             :key="swatch.value ?? ''"
+            v-tooltip
             class="top-format-swatch"
             type="button"
             :aria-label="swatchLabel(swatch.label, swatch.value)"
-            :title="swatchLabel(swatch.label, swatch.value)"
             :aria-pressed="state.styles[colorProperty(section.type)] === swatch.value"
             @mousedown.prevent
             @click="chooseColor(colorProperty(section.type), swatch.value)"
@@ -338,7 +334,6 @@ import { t } from '@/i18n'
 import { toolbarBlockTypes, type ToolbarAction, type ToolbarState } from './formatToolbarCommands'
 import { normalizeToolbarItems } from '@shared/preferences/toolbar'
 import { usePreferencesStore } from '@/store/preferences'
-import IconTooltip from '@/components/iconTooltip/index.vue'
 import '@/assets/styles/themedSelect.css'
 import SymbolPalette from './symbolPalette.vue'
 import ToolbarCommand from './toolbarCommand.vue'

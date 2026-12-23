@@ -55,7 +55,7 @@
           </select>
         </div>
         <button
-          :title="t('translation.pin')"
+          v-tooltip
           :aria-label="t('translation.pin')"
           :aria-pressed="pinned"
           @click="pinned = !pinned"
@@ -66,7 +66,7 @@
           ><path d="M14 3l7 7-2 2-2-1-5 5v4l-8-8h4l5-5-1-2zM8 16l-6 6" /></svg>
         </button>
         <button
-          :title="t('translation.close')"
+          v-tooltip
           :aria-label="t('translation.close')"
           @click="close"
         >
@@ -129,7 +129,7 @@
           </button>
           <button
             v-else-if="done || error"
-            :title="t('translation.retry')"
+            v-tooltip
             :aria-label="t('translation.retry')"
             @click="prepare"
           >

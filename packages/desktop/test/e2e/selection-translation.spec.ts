@@ -74,7 +74,7 @@ test('translation edits are explicit, undoable and unavailable in reading mode',
     await page.keyboard.press('ControlOrMeta+Home')
     await page.keyboard.press('Shift+End')
     await translate()
-    await card.getByTitle('Pin').click()
+    await card.getByRole('button', { name: 'Pin', exact: true }).click()
     expect(await selectedText()).toBe('Hello')
     await page.locator('.source-code .cm-content').click()
     await page.keyboard.press('ControlOrMeta+End')
@@ -150,7 +150,7 @@ test('without a model the user can choose online translation without sending the
     }
     await card.locator('.tools select').first().selectOption('memory')
     await expect(card.locator('.confirm')).toContainText('MyMemory')
-    await card.getByTitle('Pin').click()
+    await card.getByRole('button', { name: 'Pin', exact: true }).click()
     await page.mouse.click(18, 80)
     await expect(card).toBeVisible()
     await page.keyboard.press('Escape')

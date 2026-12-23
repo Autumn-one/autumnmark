@@ -22,17 +22,16 @@
       >
         <tree :tabs="tabs">
           <template #search>
-            <icon-tooltip :content="t('sideBar.icons.search')">
-              <button
-                ref="searchButton"
-                type="button"
-                class="plain-button sidebar-panel-action search-button"
-                :aria-label="t('sideBar.icons.search')"
-                @click="openSearch"
-              >
-                <Search aria-hidden="true" />
-              </button>
-            </icon-tooltip>
+            <button
+              ref="searchButton"
+              v-tooltip
+              type="button"
+              class="plain-button sidebar-panel-action search-button"
+              :aria-label="t('sideBar.icons.search')"
+              @click="openSearch"
+            >
+              <Search aria-hidden="true" />
+            </button>
           </template>
         </tree>
       </div>
@@ -53,29 +52,26 @@
       >
         <div class="outline-heading">
           <h2>{{ t('sideBar.toc.title') }}</h2>
-          <icon-tooltip
+          <button
             v-if="tocRef?.hasHeadings"
-            :content="bulkLabel"
+            v-tooltip
+            type="button"
+            class="plain-button sidebar-panel-action outline-bulk-toggle"
+            :aria-label="bulkLabel"
+            :disabled="!tocRef?.canToggleAll"
+            @click="tocRef?.toggleAll()"
           >
-            <button
-              type="button"
-              class="plain-button sidebar-panel-action outline-bulk-toggle"
-              :aria-label="bulkLabel"
-              :disabled="!tocRef?.canToggleAll"
-              @click="tocRef?.toggleAll()"
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
             >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6"
-                aria-hidden="true"
-              >
-                <path d="M8 4h12v12M4 8h12v12H4z" />
-                <path :d="tocRef?.allCollapsed ? 'M7 14h6m-3-3v6' : 'M7 14h6'" />
-              </svg>
-            </button>
-          </icon-tooltip>
+              <path d="M8 4h12v12M4 8h12v12H4z" />
+              <path :d="tocRef?.allCollapsed ? 'M7 14h6m-3-3v6' : 'M7 14h6'" />
+            </svg>
+          </button>
         </div>
         <toc
           ref="tocRef"
@@ -122,7 +118,6 @@ import DocumentChat from './documentChat.vue'
 import type { LocalTheme } from '@shared/localTheme'
 import type { EditMarkdown } from '@shared/markdownEdits'
 import type { SidebarPanelId } from '@shared/types/applicationState'
-import IconTooltip from '@/components/iconTooltip/index.vue'
 import bus from '@/bus'
 
 const { t } = useI18n()

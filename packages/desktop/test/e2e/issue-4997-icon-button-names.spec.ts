@@ -28,7 +28,7 @@ const tabTo = async(page: Page, label: string, maxPresses = 40): Promise<void> =
 }
 
 const tooltip = (page: Page, text: string) =>
-  page.locator('.el-popper[role="tooltip"]', { hasText: text })
+  page.locator('.mt-icon-tooltip[role="tooltip"]', { hasText: text })
 
 test.describe('#4997 icon-only controls in the editor window', () => {
   let app: ElectronApplication
@@ -54,9 +54,7 @@ test.describe('#4997 icon-only controls in the editor window', () => {
     await expect(outline).toHaveAttribute('aria-controls', 'sidebar-panel-outline')
   })
 
-  // el-tooltip calls preventDefault on Enter/Space keydown of its trigger, which
-  // cancels the wrapped button's click unless the tooltip leaves those keys alone.
-  test('Enter and Space activate a button wrapped in a tooltip', async() => {
+  test('Enter and Space activate a button with a tooltip', async() => {
     const search = page.getByRole('button', { name: 'Search', exact: true })
     await search.focus()
     await page.keyboard.press('Enter')
@@ -151,8 +149,6 @@ test.describe('#4997 icon-only controls in the editor window', () => {
     }
   })
 
-  // An open el-tooltip sets the trigger's aria-describedby, which would make
-  // screen readers repeat the label after the name.
   test('keyboard focus does not open the tooltip', async() => {
     await tabTo(page, 'Search')
     await page.waitForTimeout(HOVER_DELAY + 100)

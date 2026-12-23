@@ -1,3 +1,4 @@
+import { tooltip } from '@/tooltip'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick, ref, type App } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
@@ -53,9 +54,6 @@ vi.mock('@/contextMenu/popupMenu', () => ({
   popupContextMenu: vi.fn((items: Array<ContextMenuItem | null | undefined>) => {
     lastContextMenuItems = items.filter((item): item is ContextMenuItem => !!item)
   })
-}))
-vi.mock('@/components/iconTooltip/index.vue', () => ({
-  default: { template: '<span><slot /></span>' }
 }))
 vi.mock('@/components/sideBar/tree.vue', () => ({
   default: {
@@ -464,6 +462,7 @@ describe('dual sidebar DOM and Teleport interactions', () => {
     mountedApp
       .use(pinia)
       .use(createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false }))
+    mountedApp.directive('tooltip', tooltip)
     mountedApp.mount(root)
     await nextTick()
     await nextTick()
