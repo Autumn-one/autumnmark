@@ -12,37 +12,32 @@ import {
   launchElectron,
   launchWithMarkdown,
   placeCaretInEditor,
+  setSourceMarkdown,
   waitForMenuReady
 } from './helpers'
 
 const options = { preferences: { language: 'en', autoSave: false }, suppressErrorDialog: true }
 const paragraphSelector = '.editor-component .mu-paragraph-content'
 
-test('automatic and manual saves preserve the creation time on disk', async() => {
-  test.skip(process.platform !== 'win32' && process.platform !== 'darwin')
-  const { app, page, filePath } = await launchWithMarkdown('First\n', {
-    preferences: { language: 'en', autoSave: true, autoSaveDelay: 1000 }
+for (const autoSave of [true, false]) {
+  test(`${autoSave ? 'automatic' : 'manual'} saves preserve the creation time on disk`, async() => {
+    test.skip(process.platform !== 'win32' && process.platform !== 'darwin')
+    const { app, page, filePath } = await launchWithMarkdown('First\n', {
+      preferences: { language: 'en', autoSave, autoSaveDelay: 1000 }
+    })
+    try {
+      const original = await stat(filePath, { bigint: true })
+      await setSourceMarkdown(page, app, 'Edited\n')
+      if (!autoSave) await clickMenuById(app, 'fileSaveMenuItem')
+      await expect.poll(async() => (await readFile(filePath, 'utf8')).trim()).toBe('Edited')
+      const saved = await stat(filePath, { bigint: true })
+      expect(saved.birthtimeNs).toBe(original.birthtimeNs)
+      expect(saved.mtimeNs).toBeGreaterThan(original.mtimeNs)
+    } finally {
+      await app.close()
+    }
   })
-  try {
-    const original = await stat(filePath, { bigint: true })
-    await page.locator(paragraphSelector).first().click()
-    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End')
-    await page.keyboard.insertText(' auto')
-    await expect.poll(async() => (await readFile(filePath, 'utf8')).trim()).toBe('First auto')
-    const saved = await stat(filePath, { bigint: true })
-    expect(saved.birthtimeNs).toBe(original.birthtimeNs)
-    expect(saved.mtimeNs).toBeGreaterThan(original.mtimeNs)
-
-    await page.keyboard.insertText(' manual')
-    await clickMenuById(app, 'fileSaveMenuItem')
-    await expect.poll(async() => (await readFile(filePath, 'utf8')).trim()).toBe('First auto manual')
-    const confirmed = await stat(filePath, { bigint: true })
-    expect(confirmed.birthtimeNs).toBe(original.birthtimeNs)
-    expect(confirmed.mtimeNs).toBeGreaterThan(saved.mtimeNs)
-  } finally {
-    await app.close()
-  }
-})
+}
 
 test('save roundtrip keeps three empty paragraphs on reopen', async() => {
   const first = await launchWithMarkdown('First\n\nSecond\n', options)
