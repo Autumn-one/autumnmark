@@ -138,6 +138,10 @@
     "changed": "Il tema corrente è cambiato. Riprova con questo tema."
   },
   "themePicker": {
+    "sample": "Esempio",
+    "openSample": "Apri documento di esempio",
+    "closeSample": "Chiudi documento di esempio",
+    "readOnly": "Sola lettura",
     "open": "Anteprima e cambio tema…",
     "title": "Anteprima temi",
     "current": {

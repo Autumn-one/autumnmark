@@ -138,6 +138,10 @@
     "changed": "Das aktuelle Design wurde geändert. Versuchen Sie es erneut."
   },
   "themePicker": {
+    "sample": "Beispiel",
+    "openSample": "Beispieldokument öffnen",
+    "closeSample": "Beispieldokument schließen",
+    "readOnly": "Schreibgeschützt",
     "open": "Designs ansehen und wechseln…",
     "title": "Designvorschau",
     "current": {

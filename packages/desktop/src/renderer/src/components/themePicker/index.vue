@@ -18,6 +18,17 @@
         <strong>{{ t('themePicker.title') }}</strong>
         <button
           type="button"
+          class="sample-toggle"
+          :aria-pressed="editor.themeSampleOpen"
+          :title="t(editor.themeSampleOpen ? 'themePicker.closeSample' : 'themePicker.openSample')"
+          @click="toggleSample"
+        >
+          <Reading aria-hidden="true" />
+          <span>{{ t('themePicker.sample') }}</span>
+        </button>
+        <button
+          class="close-picker"
+          type="button"
           :aria-label="t('dialog.close')"
           @click="close"
         >
@@ -204,11 +215,12 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { ArrowDown, Check, Close, Grid, Lock, Monitor, Moon, Sunny, View } from '@element-plus/icons-vue'
+import { ArrowDown, Check, Close, Grid, Lock, Monitor, Moon, Reading, Sunny, View } from '@element-plus/icons-vue'
 import { isDarkThemeId, isFeaturedTheme, type ThemeFilter } from 'common/theme'
 import { localThemeList, themeSelectionPatch } from '@shared/localTheme'
 import type { UserPreferencesPatch } from '@shared/types/preferences'
 import bus from '@/bus'
+import { useEditorStore } from '@/store/editor'
 import { useLayoutStore } from '@/store/layout'
 import { usePreferencesStore } from '@/store/preferences'
 import { localThemeChoices, themeLabel } from '@/prefComponents/theme/config'
@@ -218,6 +230,7 @@ import { rememberReadingPosition } from './readingPosition'
 
 const { t } = useI18n()
 const preferences = usePreferencesStore()
+const editor = useEditorStore()
 const layout = useLayoutStore()
 const ipc = window.electron.ipcRenderer
 const preview = defineModel<string>('preview')
@@ -297,6 +310,17 @@ function close(): void {
   visible.value = false
   reset()
 }
+
+function toggleSample(): void {
+  cancelHover()
+  modes.value = false
+  decision.value = false
+  editor.themeSampleOpen = !editor.themeSampleOpen
+}
+
+watch([visible, () => editor.currentFile?.id], () => {
+  editor.themeSampleOpen = false
+})
 
 function browse(value: ThemeFilter): void {
   if (saving.value) return

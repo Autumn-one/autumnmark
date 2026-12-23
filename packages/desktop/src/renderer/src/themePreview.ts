@@ -3,6 +3,7 @@ import '@muyajs/core/assets/styles/index.css'
 import './assets/styles/index.css'
 import CodeMirror from './codeMirror'
 import ridgeMap from '../../../static/theme-preview/ridge-map.png?inline'
+import ridgeActors from '../../../static/theme-preview/ridge-actors.svg?inline'
 import './assets/themes/codemirror/one-dark.css'
 import { builtinThemeCss } from './util/builtinTheme'
 import { localThemeCss } from '@shared/themeOverrides'
@@ -24,6 +25,23 @@ html body { position: static; width: auto; margin: 0; color: var(--editorColor);
 main { padding: 4px clamp(10px, 3vw, 22px) 12px; }
 .mu-editor { min-height: 0; }
 .mu-container { padding-inline: clamp(22px, 5vw, 40px); padding-block-end: 48px; }
+body.picker-preview #sidebar { display: none; }
+body.picker-preview main { padding: 16px 0; }
+body.picker-preview .mu-container { padding-inline: clamp(38px, 8vw, 64px) clamp(14px, 6vw, 48px); }
+body.picker-preview .mu-container > :is(h1,h2,h3,h4,h5,h6):nth-child(-n+6) {
+  margin-block: 8px !important;
+}
+.sample-level {
+  position: absolute;
+  top: anchor(center, -100px);
+  left: anchor(left, -100px);
+  transform: translate(calc(-100% - 11px), -50%);
+  font: 12px/1 monospace;
+  color: var(--editorColor);
+  opacity: .65;
+  user-select: none;
+  pointer-events: none;
+}
 .source-code { padding: 10px; min-height: 100vh; }
 body.catalog-preview { display: grid; grid-template: auto 1fr / minmax(96px, 20%) minmax(0, 1fr); }
 body.catalog-preview #preview-tab {
@@ -55,7 +73,10 @@ const muya = new Muya(document.querySelector<HTMLElement>('#editor')!, {
   markdown: '',
   readOnly: true,
   hideQuickInsertHint: true,
-  resolveImagePreview: src => src === './ridge-map.png' ? { key: src, load: async() => ridgeMap } : undefined
+  resolveImagePreview: src => {
+    if (src === './ridge-map.png') return { key: src, load: async() => ridgeMap }
+    if (src === './ridge-actors.svg') return { key: src, load: async() => ridgeActors }
+  }
 })
 muya.init({ focus: false })
 const cm = CodeMirror.fromTextArea(document.querySelector('textarea')!, { readOnly: 'nocursor', lineWrapping: true, mode: 'markdown' })
@@ -66,6 +87,20 @@ const post = (data: object): void => parent.postMessage(data, '*')
 let inspectedElement: Element | null = null
 let draftCss = ''
 const selectionAttributes = new MutationObserver(reportSelectors)
+
+// Keep the level labels outside Muya's document. Illustrated themes use both heading pseudo-elements.
+function addHeadingLabels(): void {
+  for (let level = 1; level <= 6; level++) {
+    const anchor = `--sample-h${level}`
+    chrome.sheet?.insertRule(`body.picker-preview .mu-container > h${level}:nth-child(${level}) { anchor-name: ${anchor}; }`)
+    const label = document.createElement('span')
+    label.className = 'sample-level'
+    label.setAttribute('aria-hidden', 'true')
+    label.style.setProperty('position-anchor', anchor)
+    label.textContent = 'H' + level
+    document.body.append(label)
+  }
+}
 
 function reportSelectors(): void {
   if (!inspectedElement?.isConnected) {
@@ -113,6 +148,9 @@ window.addEventListener('message', event => {
   const local = isLocalTheme(data.theme) ? data.theme : undefined
   const base = local?.base ?? (typeof data.theme === 'string' && themeBases.includes(data.theme) ? data.theme : undefined)
   if (!base) return
+  const picker = data.picker === true
+  if (picker && !document.querySelector('.sample-level')) addHeadingLabels()
+  document.body.classList.toggle('picker-preview', picker)
   sheet.textContent = builtinThemeCss(base) + '\n' + localThemeCss(local)
   const dark = isDarkThemeId(base)
   document.body.classList.toggle('dark', dark)
@@ -127,7 +165,7 @@ window.addEventListener('message', event => {
   const contentChanged = lastMarkdown !== data.markdown || nextDemo !== demo
   const mermaidTheme = dark ? 'dark' : 'default'
   if (nextDemo !== demo || muya.options.mermaidTheme !== mermaidTheme) {
-    muya.setOptions({ footnote: nextDemo, githubAlerts: nextDemo, highlightSyntax: nextDemo, inlineDiff: nextDemo,
+    muya.setOptions({ footnote: nextDemo, githubAlerts: nextDemo, highlightSyntax: nextDemo, inlineDiff: nextDemo, fancyLists: picker,
       mermaidTheme }, !contentChanged)
   }
   if (contentChanged) {
@@ -154,9 +192,19 @@ document.addEventListener('click', event => {
     post({ type: 'theme-preview-point', x: event.clientX, y: event.clientY })
     return
   }
-  if (event.target instanceof Element && event.target.closest('a')) event.preventDefault()
+  const link = event.target instanceof Element ? event.target.closest('a') : null
+  if (!link) return
+  event.preventDefault()
+  if (document.body.classList.contains('picker-preview') && link.getAttribute('href') === '#trail') {
+    document.querySelector('.mu-table')?.scrollIntoView({ block: 'start' })
+  }
 }, true)
 document.addEventListener('keydown', event => {
+  if (document.body.classList.contains('picker-preview') && event.key === 'Escape' && !event.isComposing) {
+    event.preventDefault()
+    post({ type: 'theme-preview-dismiss' })
+    return
+  }
   if (!document.body.classList.contains('catalog-preview') || event.isComposing) return
   const onControl = event.target instanceof Element && event.target.closest('button, summary')
   const space = event.key === ' ' && !onControl && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey

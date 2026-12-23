@@ -24,10 +24,14 @@
         @open-history="preferredHistoryType = 'document'"
       >
         <div class="editor-middle">
-          <recent v-if="!hasCurrentFile && init" />
+          <recent
+            v-if="!hasCurrentFile && init"
+            :inert="editorStore.themeSampleOpen"
+          />
           <editor-workspace
             v-if="hasCurrentFile && init"
             ref="editorView"
+            :inert="editorStore.themeSampleOpen"
             :split-source-position="editorLayout === 'split' ? splitSourcePosition : undefined"
             :show-tab-bar="showTabBar"
             :text-direction="textDirection"
@@ -60,6 +64,13 @@
               </button>
             </template>
           </editor-workspace>
+          <sample-document
+            v-if="editorStore.themeSampleOpen"
+            :original="filename"
+            :theme="sampleTheme"
+            :theme-name="themePicker?.displayName"
+            @close="editorStore.themeSampleOpen = false"
+          />
           <el-dialog
             v-if="drawingDialog"
             :model-value="true"
@@ -144,7 +155,7 @@ import { startWindowSession } from '@/services/windowSession'
 import { serveSkillDocuments } from '@/services/skillDocuments'
 import { appliedThemeRevisionInput } from '@shared/autumnmarkSkill'
 import { videoMime } from '@shared/embeddedImage'
-import type { LocalTheme } from '@shared/localTheme'
+import { localThemeList, type LocalTheme } from '@shared/localTheme'
 import { encodeInlineDrawing, findEmbeddedDrawings, imageToMarkdown, inlineDrawingToMarkdown, isImageFile, type IDrawingInsertion, type IUpdateEmbeddedDrawingParams, type TDrawingInsertTrace } from '@muyajs/core'
 import { isCodePath, usesSourceView } from '@shared/sourceView'
 import { drawingDestination, isDrawingPath } from '@/util/drawingPaths'
@@ -157,6 +168,7 @@ import { linkedDrawingPaths, recordLinkedDrawingFingerprint, renderSavedDrawingS
 import type { DrawingScene } from '@/services/drawingScene'
 
 const DrawingCanvas = defineAsyncComponent(() => import('@/components/drawingCanvas.vue'))
+const SampleDocument = defineAsyncComponent(() => import('@/components/themePicker/sampleDocument.vue'))
 
 const mainStore = useMainStore()
 const editorView = ref<InstanceType<typeof EditorWorkspace>>()
@@ -838,6 +850,12 @@ const themePreview = shallowRef<{ theme: LocalTheme; documentId: string; sourceI
 const activeThemePreview = computed(() => {
   const preview = themePreview.value
   return preview && preview.sourceId === theme.value && preview.documentId === currentFile.value?.id ? preview.theme : undefined
+})
+
+const sampleTheme = computed(() => {
+  if (!pickerPreview.value && activeThemePreview.value) return activeThemePreview.value
+  const id = pickerPreview.value ?? theme.value
+  return localThemeList(preferencesStore.localThemes).find(item => item.id === id) ?? id
 })
 
 function setThemePreview(draft: LocalTheme | null, documentId?: string): void {

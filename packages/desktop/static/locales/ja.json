@@ -138,6 +138,10 @@
     "changed": "現在のテーマが変わりました。もう一度お試しください。"
   },
   "themePicker": {
+    "sample": "サンプル",
+    "openSample": "サンプル文書を開く",
+    "closeSample": "サンプル文書を閉じる",
+    "readOnly": "読み取り専用",
     "open": "テーマのプレビューと切り替え…",
     "title": "テーマのプレビュー",
     "current": {

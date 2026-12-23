@@ -211,6 +211,7 @@ export interface PendingEditorFocusRequest {
 
 export interface EditorState {
   currentFile: IFileState | null
+  themeSampleOpen: boolean
   pendingTabSelection: { id: string } | null
   pendingTabSelections: Record<string, string>
   paneLayout: EditorPaneLayoutState
@@ -246,6 +247,7 @@ let latestSidebarRequest: { id: number; pathname: string } | null = null
 export const useEditorStore = defineStore('editor', {
   state: (): EditorState => ({
     currentFile: null,
+    themeSampleOpen: false,
     pendingTabSelection: null,
     pendingTabSelections: {},
     paneLayout: createSinglePaneLayout(),
@@ -1632,6 +1634,10 @@ export const useEditorStore = defineStore('editor', {
     },
 
     CLOSE_TAB(file: IFileState | null = null): void {
+      if (!file && this.themeSampleOpen) {
+        this.themeSampleOpen = false
+        return
+      }
       const target = file ?? this.tabs.find((tab) => tab.id === this.selectedTabId) ?? this.currentFile
       const session = getSessionActions()
       if (target && session) void session.close([target.id]).catch(console.error)

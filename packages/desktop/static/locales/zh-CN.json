@@ -267,6 +267,10 @@
     "changed": "当前主题已变更，请用当前主题重试。"
   },
   "themePicker": {
+    "sample": "示例",
+    "openSample": "打开示例文档",
+    "closeSample": "关闭示例文档",
+    "readOnly": "只读",
     "open": "预览与切换主题…",
     "title": "主题预览",
     "current": {

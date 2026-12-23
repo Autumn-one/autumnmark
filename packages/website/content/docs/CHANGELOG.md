@@ -1,3 +1,8 @@
+## AutumnMark 0.32.13
+
+- **Preview themes with a sample document**. Select Sample in the theme picker to open a read-only copy of *Ridge notes*, even with no document open. Compare all six heading levels together, then scroll through a table, an image, lists, math, code and diagrams. Select Sample again or close the picker to return to your work.
+- **Eight new featured themes**. Try Moonlit Sakura (月下樱笺), Planetary Atlas (行星图志), Konoha Dawn (木叶初晴) and Konoha Scroll (木叶忍卷) in light mode, or Akatsuki Night (晓夜鸦影), Spiral Night (旋臂之夜), Zodiac Cosmos (星辰十二宫) and Akatsuki Moon (晓月写轮) in dark mode. All 17 featured themes are available in the picker, settings and theme editor.
+
 ## AutumnMark 0.32.12
 
 - **Three new featured themes**. Try Sakura Breeze (落樱春信) in light mode, or Celestial Planet (赤曜行星) and Spiral Galaxy (星河旋臂) in dark mode. All nine featured themes are available in the picker, in settings and as starting points in the theme editor.

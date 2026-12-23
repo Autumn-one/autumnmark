@@ -251,7 +251,7 @@ export const selectEditorTheme = async(page: Page, id: string): Promise<void> =>
   const needsChoice = await fix.isVisible()
   if (needsChoice) await fix.click()
   await expect(picker.locator(`[data-theme-id="${id}"] .current`)).toBeVisible()
-  await picker.locator('aside header button').click()
+  await picker.locator('aside header .close-picker').click()
   await expect(picker).toBeHidden()
 }
 
