@@ -69,7 +69,7 @@ on:
       platform:
         description: Hosted OS for the desktop test
         type: choice
-        options: [linux, windows, macos]
+        options: [linux, windows, macos, macos-intel]
         default: linux
       grep:
         description: Playwright test title pattern (empty runs the selected specs or full suite)
@@ -230,7 +230,8 @@ jobs:
     if: ${{ needs.plan.outputs.mode != 'skip' }}
     runs-on: >-
       ${{ (inputs.platform == 'macos' || (github.event_name == 'push' && (startsWith(github.ref_name, 'fix/macos-tabs-') || startsWith(github.ref_name, 'fix/macos-auto-update'))))
-          && 'macos-15' || inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
+          && 'macos-15' || inputs.platform == 'macos-intel' && 'macos-15-intel' ||
+            inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
     strategy:
       fail-fast: false
       matrix:
@@ -271,7 +272,7 @@ jobs:
         uses: actions/cache@v6.1.0
         with:
           path: .cache/native-modules
-          key: native-modules-v1-${{ runner.os }}-e2e-${{ hashFiles('pnpm-lock.yaml', 'packages/desktop/patches/**') }}
+          key: native-modules-v1-${{ runner.os }}-${{ runner.arch }}-e2e-${{ hashFiles('pnpm-lock.yaml', 'packages/desktop/patches/**') }}
 
       # Run postinstall: restore/download Electron, patch-package, restore or
       # rebuild native modules, minify locales, and emit Muya typings.

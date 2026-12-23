@@ -65,6 +65,8 @@ gh workflow run e2e.yml --ref release/vX.Y.Z -f grep=clipboard
 
 Omit `-f grep=clipboard` to run the full desktop suite. Add `-f platform=windows` for Windows-specific behavior such as the NSIS updater. Both runners use their own windows and clipboard.
 
+Use `-f platform=macos` for Apple Silicon. If those runners are unavailable, `-f platform=macos-intel` can verify architecture-independent macOS behavior such as file creation times. The installer target remains Apple Silicon.
+
 ## 4. Tag and push
 
 A tag push automatically publishes a public release after all builds succeed. Before pushing, recheck the highest published stable version, the release commit and the required CI checks. If the stable version advanced, update the default patch target and repeat the hosted checks on the revised commit.
