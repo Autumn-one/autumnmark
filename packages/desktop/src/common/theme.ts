@@ -18,7 +18,9 @@ export const featuredThemes = [
   { id: 'akatsuki-night', name: '晓夜鸦影', dark: true, background: '#15151e' },
   { id: 'spiral-night', name: '旋臂之夜', dark: true, background: '#111122' },
   { id: 'zodiac-cosmos', name: '星辰十二宫', dark: true, background: '#101218' },
-  { id: 'akatsuki-moon', name: '晓月写轮', dark: true, background: '#0d0f16' }
+  { id: 'akatsuki-moon', name: '晓月写轮', dark: true, background: '#0d0f16' },
+  { id: 'valley-rift', name: '山河两断', dark: false, background: '#fcf4e2' },
+  { id: 'valley-reunion', name: '和解之印', dark: true, background: '#071328' }
 ] as const
 
 export const builtinThemeName = (id: string): string | undefined => featuredThemes.find(theme => theme.id === id)?.name

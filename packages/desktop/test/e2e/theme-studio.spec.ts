@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { expect, test } from '@playwright/test'
+import { featuredThemes } from '../../src/common/theme'
 import type { ElectronApplication, Locator, Page } from 'playwright'
 import { clickMenuById, launchWithMarkdown } from './helpers'
 
@@ -52,7 +53,7 @@ test('the Theme menu opens the current theme with a visible editor and rendered 
     const preview = studio.frameLocator('iframe')
     const previewModes = toolbar.getByRole('group', { name: '主题预览', exact: true })
     await expect(base).toHaveValue('nord')
-    await expect(base.locator('option').filter({ hasText: '· 精选' })).toHaveCount(17)
+    await expect(base.locator('option').filter({ hasText: '· 精选' })).toHaveCount(featuredThemes.length)
     for (const control of [documentMode, sourceMode]) await expect(control).toBeVisible()
     await expect(studio.getByRole('button', { name: '预览本地 Markdown', exact: true })).toHaveCount(0)
     await expect(studio.locator('input[type=file][accept*=".markdown"]')).toHaveCount(0)

@@ -54,6 +54,9 @@ import akatsukiNightStyles from '../assets/themes/akatsuki-night.theme.css?inlin
 import spiralNightStyles from '../assets/themes/spiral-night.theme.css?inline'
 import zodiacCosmosStyles from '../assets/themes/zodiac-cosmos.theme.css?inline'
 import akatsukiMoonStyles from '../assets/themes/akatsuki-moon.theme.css?inline'
+import valleyStyles from '../assets/themes/valley.css?inline'
+import valleyRiftStyles from '../assets/themes/valley-rift.theme.css?inline'
+import valleyReunionStyles from '../assets/themes/valley-reunion.theme.css?inline'
 
 const folio = (base: string, ...styles: string[]): string => [base, folioStyles, ...styles].join('\n')
 
@@ -76,6 +79,8 @@ const builtinStyles: Record<string, () => string> = {
   'spiral-night': () => folio(dark(), illustratedFolioStyles, spiralNightStyles),
   'zodiac-cosmos': () => folio(dark(), zodiacCosmosStyles),
   'akatsuki-moon': () => folio(dark(), akatsukiMoonStyles),
+  'valley-rift': () => folio(lightTheme, valleyStyles, valleyRiftStyles),
+  'valley-reunion': () => folio(dark(), valleyStyles, valleyReunionStyles),
   'dark': dark,
   'material-dark': materialDark,
   'ulysses': ulysses,

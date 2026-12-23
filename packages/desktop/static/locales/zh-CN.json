@@ -268,7 +268,7 @@
   },
   "themePicker": {
     "sample": "示例",
-    "openSample": "打开示例文档",
+    "openSample": "预览示例文档，切换精选主题时自动换篇",
     "closeSample": "关闭示例文档",
     "readOnly": "只读",
     "open": "预览与切换主题…",

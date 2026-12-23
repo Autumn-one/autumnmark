@@ -268,7 +268,7 @@
   },
   "themePicker": {
     "sample": "Sample",
-    "openSample": "Open sample document",
+    "openSample": "Preview a sample that changes with each featured theme",
     "closeSample": "Close sample document",
     "readOnly": "Read-only",
     "open": "Preview and switch themes…",

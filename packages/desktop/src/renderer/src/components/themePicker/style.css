@@ -57,14 +57,34 @@ header { padding-left: 5px; font-size: 15px; gap: 6px; }
 header .close-picker { flex: none; width: 28px; height: 28px; }
 .sample-toggle {
   margin-inline-start: auto;
-  gap: 4px;
+  gap: 7px;
   min-height: 28px;
+  min-width: 0;
   padding-inline: 6px;
   color: var(--secondary);
   font-size: 12px;
 }
-.sample-toggle[aria-pressed="true"] { color: var(--accent); }
-.sample-toggle span { white-space: nowrap; }
+.sample-toggle span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.switch-track {
+  display: flex;
+  flex: none;
+  width: 29px;
+  padding: 3px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 52%, var(--paper));
+}
+.switch-track::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+.sample-toggle[aria-checked="true"] .switch-track { background: var(--accent); }
+.sample-toggle[aria-checked="true"] .switch-track::before { margin-inline-start: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .switch-track::before { transition: margin-inline-start 150ms ease; }
+}
 .mode {
   align-self: flex-start;
   max-width: 100%;

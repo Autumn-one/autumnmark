@@ -1,0 +1,133 @@
+:root {
+  --folio-prose-spacing: 0.02em;
+  --folio-heading-spacing: 0.055em;
+  --folio-code-radius: 4px;
+  --codeBgColor: var(--folio-tint);
+  --themeThumbnailTitlePadding: 0.15em;
+}
+.use-theme-font .mu-container {
+  --proseFont: var(--valley-prose);
+  --proseHeadingFont: var(--proseFont);
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope :is(.mu-atx-heading, .mu-setext-heading) > .mu-content {
+    position: static;
+  }
+  :scope :is(h1, h2, h3, h4, h5, h6):is(.mu-atx-heading, .mu-setext-heading) {
+    --valley-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+    --valley-brush: KaiTi, 'Kaiti SC', STKaiti, var(--valley-serif);
+    --valley-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+  :scope :is(h2, h3, h4, h5, h6):is(.mu-atx-heading, .mu-setext-heading)::before,
+  :scope :is(h2, h3, h4, h5, h6):is(.mu-atx-heading, .mu-setext-heading)::after,
+  :scope
+    :is(h2, h3, h4, h5, h6):is(.mu-atx-heading, .mu-setext-heading)
+    > .mu-content:not(:empty)::before,
+  :scope
+    :is(h2, h3, h4, h5, h6):is(.mu-atx-heading, .mu-setext-heading)
+    > .mu-content:not(:empty)::after {
+    content: '';
+    display: block;
+    top: 50%;
+    left: 0;
+    border: none;
+    border-radius: 0;
+    opacity: 1;
+    bottom: auto;
+    right: auto;
+    background: transparent;
+    transform: translateY(-50%);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    background: var(--valley-backdrop) center / 100% auto no-repeat var(--valley-sky);
+    text-shadow: var(--valley-shadow);
+    border-radius: 8px;
+    font-family: var(--valley-brush);
+    font-size: clamp(1.7em, 8cqi, 4em);
+    line-height: 1.24;
+    letter-spacing: 0.02em;
+    padding: 0.22em 30%;
+    text-align: center;
+    align-content: center;
+    min-height: calc(100cqi / 3);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    margin-block: 1.04em 0.42em;
+    padding: 0.27em 1.5em 0.28em max(64px, 2.4em);
+    font-size: 1.75em;
+    line-height: 1.48;
+    letter-spacing: 0.065em;
+    font-weight: 800;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: 1.44em;
+    line-height: 1.5;
+    padding: 0 0 0.28em max(45px, 1.94em);
+    margin-block: 1.28em 0.42em;
+    letter-spacing: 0.065em;
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: 1.25em;
+    margin-block: 1.46em 0.39em;
+    width: fit-content;
+    letter-spacing: 0.055em;
+    padding-block: 0.14em;
+    font-weight: 720;
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: 1.13em;
+    margin-block: 1.56em 0.43em;
+    font-weight: 650;
+    letter-spacing: 0.07em;
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: 1em;
+    width: fit-content;
+    margin-block: 1.62em 0.42em;
+    font-weight: 610;
+    letter-spacing: 0.11em;
+  }
+
+  @container (max-width:480px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: clamp(1.6em, 8cqi, 2.4em);
+    }
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 1.45em;
+      padding-inline: max(64px, 2.86em) 0.86em;
+    }
+    :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 1.28em;
+      padding-left: max(42px, 2.05em);
+    }
+    :scope h4:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 1.14em;
+    }
+    :scope h5:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 1.06em;
+    }
+    :scope h6:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 0.98em;
+    }
+  }
+  @container (max-width:260px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 22%;
+      background-image:
+        linear-gradient(var(--valley-veil), var(--valley-veil)), var(--valley-backdrop);
+    }
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 1.26em;
+      padding-inline: 3em 0.5em;
+    }
+    :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 1.18em;
+    }
+    :scope h4:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 1.08em;
+    }
+    :scope h5:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 1.02em;
+    }
+  }
+}

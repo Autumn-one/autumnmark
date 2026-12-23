@@ -1,6 +1,7 @@
 import { featuredThemes } from 'common/theme'
 import nightWatch from '../assets/themes/akatsuki-night.svg?raw'
 import './akatsuki-night.css'
+import { valleyCover } from './valley'
 
 type Layer = HTMLElement | SVGElement
 const randomizer = (seed: number) => () => {
@@ -302,6 +303,17 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
   const champagne = ['#f8bd69', '#ffefcf', '#72daca']
   const crystal = ['#c8eaff', '#b098fc', '#fff1dd', '#82e1ff']
   switch (id) {
+    case 'valley-rift':
+      title.append(valleyCover(false))
+      falls(title, 9, 'leaf', '#f08729', '#b12d13', [5, 12], 7)
+      haze(title, 51, 85, 45, 17, '#fff7db9e', 'mist', 6)
+      break
+    case 'valley-reunion':
+      title.append(valleyCover(true))
+      haze(title, 50, 86, 54, 16, '#91bcff55', 'mist', 4)
+      haze(title, 92, 86, 21, 49, '#a277ff77', 'breathe', 3)
+      haze(title, 6, 89, 22, 53, '#81f3ff99', 'breathe', 4)
+      break
     case 'zodiac-cosmos': {
       sky(title, 21, champagne)
       haze(title, 85, 55, 44, 122, '#e7ad432e')
@@ -390,6 +402,15 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
   if (!full) return scene
   scene.prepend(air)
   switch (id) {
+    case 'valley-rift':
+      falls(air, 15, 'leaf', '#e6702e', '#a93716', [6, 14], 12)
+      flecks(air, 24, ['#ae7024', '#e6b044'])
+      break
+    case 'valley-reunion':
+      haze(air, 0, 42, 34, 90, '#b74e142c')
+      haze(air, 100, 55, 28, 94, '#674eff37')
+      flecks(air, 43, ['#f59430', '#b092ff', '#80c6ff'])
+      break
     case 'zodiac-cosmos': {
       haze(air, 4, 82, 60, 90, '#643c224f')
       haze(air, 99, 0, 66, 87, '#215a5d5a')

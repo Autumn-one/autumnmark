@@ -153,7 +153,7 @@
   },
   "themePicker": {
     "sample": "範例",
-    "openSample": "開啟範例文件",
+    "openSample": "預覽範例文件，切換精選主題時自動換篇",
     "closeSample": "關閉範例文件",
     "readOnly": "唯讀",
     "open": "預覽與切換佈景主題…",
