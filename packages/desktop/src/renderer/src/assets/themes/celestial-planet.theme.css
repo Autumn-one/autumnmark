@@ -101,7 +101,13 @@
       0 0 58px #c8644636;
     background:
       radial-gradient(circle at 22% 20%, #fff7e0cc 0%, #f6c48355 24%, transparent 50%),
-      radial-gradient(circle at 82% 84%, #0b1018 12%, #111824e0 30%, #222b3b75 52%, transparent 68%),
+      radial-gradient(
+        circle at 82% 84%,
+        #0b1018 12%,
+        #111824e0 30%,
+        #222b3b75 52%,
+        transparent 68%
+      ),
       repeating-linear-gradient(
         176deg,
         transparent 0 7%,
