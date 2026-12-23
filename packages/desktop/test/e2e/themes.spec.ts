@@ -104,8 +104,13 @@ test('Airmail ends the dashed rule at the last line of each H3 and tints H4', as
     await expect(editor.locator('h4')).toHaveCSS('background-color', 'rgb(227, 239, 255)')
     const headings = editor.locator('h3')
     await expect(headings).toHaveCount(2)
-    await headings.evaluateAll(elements => {
-      for (const el of elements) el.style.maxWidth = '16em'
+    await headings.last().evaluate(async el => {
+      await document.fonts.ready
+      const text = el.querySelector('.mu-content')
+      if (!text) throw new Error('Expected heading content')
+      // CJK glyph widths vary with the fallback fonts installed on the runner.
+      const textWidth = text.getBoundingClientRect().width
+      el.style.maxWidth = `calc(${textWidth * 0.65}px + 1.32em)`
     })
     for (const [index, heading] of (await headings.all()).entries()) {
       await expect(heading).toHaveCSS('background-image', 'none')

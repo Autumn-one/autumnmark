@@ -148,16 +148,18 @@ test('the theme library deletes drafts and applied themes across a reload', asyn
     const openLibrary = () => studio.getByRole('button', { name: 'Theme library', exact: true }).click()
     const deleteDraft = library.getByRole('button', { name: 'Delete draft · Disposable draft', exact: true })
 
-    await name.fill('Disposable draft')
     await studio.getByRole('button', { name: 'New chat', exact: true }).click()
     await expect(studio.getByRole('button', { name: 'Conversation', exact: true })).toBeEnabled()
+    await name.fill('Disposable draft')
+    await expect(name).toHaveValue('Disposable draft')
     const { draftKey, chatId } = await studio.evaluate(() => {
       const draftKey = sessionStorage.getItem('autumnmark.theme-studio.active-draft') ?? ''
       return { draftKey, chatId: localStorage.getItem(draftKey + '.chat') ?? '' }
     })
     expect(chatId).not.toBe('')
     await openLibrary()
-    await library.getByRole('button', { name: /^Saved theme/ }).click()
+    await library.getByRole('region', { name: 'My themes', exact: true })
+      .getByRole('button', { name: /^Saved theme/ }).click()
     await expect(name).toHaveValue('Saved theme')
 
     await openLibrary()
