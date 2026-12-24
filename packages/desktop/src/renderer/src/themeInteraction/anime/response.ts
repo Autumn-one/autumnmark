@@ -10,7 +10,7 @@ const durations = {
 
 export function animeResponse(theme: AnimeTheme, kind: Gesture, point: Point & { angle?: number },
   bounds: DOMRect, full: boolean, cover?: DOMRect) {
-  const duration = kind === 'context' || kind === 'save' ? 1820 : durations[theme][kind]
+  const duration = kind === 'reward' ? 980 : kind === 'context' || kind === 'save' ? 1820 : durations[theme][kind]
   const size = Math.min(full ? 1 : 0.68, bounds.width / 660)
   const width = kind === 'double' ? 660 : 406
   const height = kind === 'double' ? 420 : 380

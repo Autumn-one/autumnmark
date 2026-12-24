@@ -1,8 +1,10 @@
 import path from 'node:path'
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { clickMenuById, launchWithMarkdown } from './helpers'
+import { clickMenuById, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 import { featuredThemes } from '../../src/common/theme'
-import { defaults } from '../../src/shared/themeExperience'
+import { scenes } from '../../src/renderer/src/themeExperience/registry'
+import { defaults, isAnimeTheme } from '../../src/shared/themeExperience'
 
 test('theme interactions respect editing, reduced motion and independent audio controls', async() => {
   test.setTimeout(90000)
@@ -142,16 +144,15 @@ test('local voice imports, studio audition and theme-specific settings stay sepa
   }
 })
 
-test('the six story themes paint their own responses on the cover and in the text', async() => {
-  test.setTimeout(90000)
-  const arcs = [
-    ['marineford-embers', 'fireOath'], ['seven-gods', 'dragonSeal'], ['rain-bells', 'lastBell'],
-    ['namek-awakening', 'kiSurge'], ['kikyo-starlight', 'spiritArrow'], ['tianya-dance', 'moonBlade']
-  ]
+test('featured themes paint their own responses on the cover and in the text', async() => {
+  test.setTimeout(150000)
+  // These themes have separate gesture suites for their custom pointer handling.
+  const gestures = new Set(['hinata', 'kimimaro', 'jujutsu', 'fujihana'])
+  const themes = featuredThemes.filter(({ id }) => !gestures.has(id) && !isAnimeTheme(id))
   const { app, page } = await launchWithMarkdown('# A chapter\n\nA paragraph.', {
     preferences: {
       theme: 'pine-ink', followSystemTheme: false, themeMotionReduce: true,
-      themeExperiences: arcs.map(([id]) => ({ ...defaults(id), hover: true, writing: true, level: 'full' }))
+      themeExperiences: themes.map(({ id }) => ({ ...defaults(id), hover: true, writing: true, level: 'full' }))
     }
   })
   try {
@@ -160,30 +161,68 @@ test('the six story themes paint their own responses on the cover and in the tex
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     const editor = page.locator('.editor-wrapper')
-    for (const [id, effect] of arcs) {
+    for (const { id } of themes) {
+      const effect = scenes[id].effect
       await page.evaluate(theme => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme }), id)
       await expect(editor).toHaveAttribute('data-motion-theme', id)
       const response = (kind: string) => page.locator(`canvas[data-arc="${effect}"][data-response="${kind}"]`).last()
       const title = editor.locator('.mu-container h1').first()
       const box = await title.boundingBox()
       if (!box) throw new Error('Missing cover')
-      await title.click({ position: { x: box.width * 0.78, y: box.height * 0.54 } })
+      await title.click({ position: { x: box.width * 0.78, y: box.height * 0.54 }, delay: 170 })
       const scene = response('scene')
       await expect(scene).toHaveAttribute('data-slot', '1')
-      await expect.poll(() => scene.evaluate((el: HTMLCanvasElement) => {
+      const painted = (kind: string) => expect.poll(() => response(kind).evaluate((el: HTMLCanvasElement) => {
         const c = el.getContext('2d')
         return c?.getImageData(0, 0, el.width, el.height).data.some(value => value > 0)
-      })).toBe(true)
+      }), { message: id + ' ' + kind, timeout: 2500 }).toBe(true)
+      await painted('scene')
       const paragraph = editor.locator('.mu-paragraph').first()
       await paragraph.hover()
       await expect(response('hover')).toHaveCSS('pointer-events', 'none')
-      await paragraph.click()
+      await painted('hover')
+      await paragraph.click({ delay: 170 })
       await expect(response('click')).toHaveCSS('pointer-events', 'none')
+      await painted('click')
       await expect(editor.locator('.mu-container .theme-response')).toHaveCount(0)
     }
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await expect(page.locator('canvas.theme-response')).toHaveCount(0)
     expect(errors).toEqual([])
+  } finally {
+    await app.close()
+  }
+})
+
+test('a pinned summer cover keeps its own scene, task reward and save response', async() => {
+  const options = { ...defaults('shonan-summer'), writing: true }
+  const { app, page, filePath } = await launchWithMarkdown('# Along the coast\n\n- [ ] Visit the station', {
+    preferences: { theme: options.id, followSystemTheme: false, autoSave: false, titleBarStyle: 'custom', themeExperiences: [options] }
+  })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.bringToFront()
+    const editor = page.locator('.editor-wrapper')
+    const title = editor.locator('.mu-container h1').first()
+    await page.locator('.covers-trigger').click()
+    const menu = page.locator('.covers-menu:popover-open')
+    await menu.locator('select').selectOption({ index: 1 })
+    await menu.locator('[data-cover="4"]').click()
+    await menu.locator('.done').click()
+    await expect(title).toHaveCSS('--am-slot', '4')
+    const box = await title.boundingBox()
+    if (!box) throw new Error('Missing pinned cover')
+    await title.click({ position: { x: box.width * 0.75, y: box.height * 0.6 } })
+    const response = (kind: string) => page.locator(`canvas[data-arc="coastLine"][data-response="${kind}"]`)
+    await expect(response('scene')).toHaveAttribute('data-slot', '4')
+    await editor.locator('.mu-task-list-checkbox').click({ delay: 180 })
+    await expect(response('reward')).toBeVisible()
+    await expect(editor.locator('.mu-task-list-checkbox')).toBeChecked()
+    await expect(page.locator('.title-bar .title .save-dot')).toHaveClass(/show/)
+    await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+    await expect(response('save')).toBeVisible()
+    await expect.poll(() => readFileSync(filePath, 'utf8')).toMatch(/\[x\] Visit the station/i)
+    await expect(editor.locator('.mu-container canvas')).toHaveCount(0)
   } finally {
     await app.close()
   }
@@ -207,6 +246,7 @@ test('each illustrated theme responds without changing the document or intercept
       await expect(response).toHaveCount(0)
       const cover = editor.locator('.mu-container h1').first()
       await expect(cover).toBeInViewport()
+      await page.evaluate(() => document.fonts.ready)
       const box = await cover.boundingBox()
       if (!box) throw new Error('Missing illustrated heading')
       await cover.click({ position: { x: box.width * 0.8, y: box.height * 0.66 } })

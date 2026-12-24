@@ -10,9 +10,9 @@ import { coverBounds, coverScene, coverSelector, hasCovers } from '../themeCover
 
 const crossing = 'autumnmark.valley.crossing'
 
-export function storyStep(effect: string, state: number, side: number) {
-  if (effect === 'ripple') return { step: state, next: (state + 1) % 3, complete: state === 2 }
-  if (effect === 'lights') {
+export function storyStep(effect: string, state: number, side: number, slot = 1) {
+  if (effect === 'ripple' && slot <= 2) return { step: state, next: (state + 1) % 3, complete: state === 2 }
+  if (effect === 'lights' && (slot === 1 || slot === 5)) {
     const complete = state === -side
     return { step: Number(complete), next: complete ? 0 : side, complete }
   }
@@ -31,7 +31,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const { signal } = controller
   const capture = { capture: true, passive: true, signal }
   const anime = isAnimeTheme(id) ? id : undefined
-  const brush = painter(host, scene, options.level === 'full', anime)
+  const brush = painter(host, scene, options.level === 'full')
   const kimimaro = id === 'kimimaro'
   const jujutsu = id === 'jujutsu'
   const hinata = id === 'hinata'
@@ -40,6 +40,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const trail = kimimaro && options.hover ? spineTrail(host, options.level === 'full') : undefined
   let state = 0
   let previousCover: Element | null = null
+  let previousSlot: number | undefined
   let composing = false
   let active = true
   let lastHover = -Infinity
@@ -134,27 +135,29 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       ? (jujutsu ? title.getBoundingClientRect() : coverBounds(title)) : undefined
     const x = cover ? (point.x - cover.left) / cover.width : -1
     const y = cover ? (point.y - cover.top) / cover.height : -1
-    const valley = id === 'valley-rift' || id === 'valley-reunion' || effect === 'ripple' || effect === 'lights'
+    const valley = effect === 'ripple' || effect === 'lights'
     const onCover = cover && x >= (valley || jujutsu ? 0 : 0.46) && x <= 1 && y >= (valley ? 0.36 : 0) && y <= 1
     if (onCover ? !options.scene || doubleClick : !options.click) return
     lastClick = performance.now()
     if (onCover) {
       const artwork = title ? coverScene(id, title, preset) : preset
       const side = x < 0.5 ? -1 : 1
-      const result = storyStep(hinata ? 'twin-lions' : artwork.effect, previousCover === title ? state : 0, side)
+      const sameCover = previousCover === title && previousSlot === artwork.slot
+      const result = storyStep(effect, sameCover ? state : 0, side, artwork.slot)
+      previousSlot = artwork.slot
       previousCover = title
       state = result.next
-      const reunion = id === 'valley-reunion' && artwork.effect === 'lights' && result.complete && sessionStorage.getItem(crossing) === 'landed'
+      const reunion = effect === 'lights' && result.step === 1 && sessionStorage.getItem(crossing) === 'landed'
       brush.draw(point, hinata ? 'twin-lions' : 'scene', cover, reunion ? 2 : result.step, side, artwork)
       play('scene')
       window.clearTimeout(pending)
       if (result.complete) pending = window.setTimeout(() => {
         if (!available() || muted()) return
-        if (id === 'valley-rift' && artwork.effect === 'ripple') sessionStorage.setItem(crossing, 'landed')
+        if (effect === 'ripple' && result.step === 2) sessionStorage.setItem(crossing, 'landed')
         if (reunion) sessionStorage.removeItem(crossing)
         play('story')
       }, valley ? 1060 : 360)
-      if (effect === 'ink') {
+      if (effect === 'pineMoon') {
         for (const cloud of host.querySelectorAll('.am-title-fx .am-haze')) move(cloud, 62, -8)
       }
     } else if (doubleClick) {
@@ -184,7 +187,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     lastHover = performance.now()
     if (fujihana) brush.respond({ x, y }, 'hover', chapterScene(event.target, preset))
     else if (!trail) brush.draw({ x, y }, jujutsu ? 'dust' : 'hover')
-    if (arc) return
+    if (arc && hasCovers(id)) return
     for (const el of host.querySelectorAll('.am-fall, .am-butterfly, .am-haze')) {
       if (animations.size >= 10) break
       const rect = el.getBoundingClientRect()
@@ -202,8 +205,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const point = { x: bounds.left + bounds.width * 0.72, y: top + 64 }
     if (first && box) {
       const focus = { x: box.left + box.width * 0.7, y: box.top + box.height * 0.55 }
-      const artwork = arc || jujutsu ? coverScene(id, first, preset) : preset
-      brush.draw(arc ? focus : point, 'scene', box, 0, 1, artwork)
+      const artwork = coverScene(id, first, preset)
+      brush.draw(focus, hinata ? 'twin-lions' : 'scene', box, 0, 1, artwork)
     } else if (cue === 'save' && jujutsu) brush.draw(point, 'stamp')
     else if (cue === 'save' && anime) {
       const firstCover = heading()

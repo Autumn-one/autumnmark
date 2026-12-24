@@ -4,15 +4,15 @@ import type { Scene } from '@/themeExperience/registry'
 type Accent = [x: number, y: number, color: string, effect?: Scene['effect']]
 const accents = {
   fujihana: [[59, 35, '#ff9b61', 'embers'], [61, 62, '#ffd579', 'lightning'], [60, 46, '#d2aaf7', 'butterfly'], [71, 48, '#efb6cd', 'petal']],
-  bleach: [[70, 49, '#ed4434', 'butterfly'], [80, 70, '#ed3922', 'rain'], [68, 32, '#f785ab', 'petal'], [72, 65, '#ffe4d2', 'moon']],
-  inuyasha: [[65, 16, '#fffdb7', 'moon'], [71, 51, '#ff9aef', 'orbit'], [66, 29, '#ffe780', 'gold'], [82, 61, '#ffd098', 'stars']],
-  'attack-on-titan': [[77, 19, '#ffd080', 'leaf'], [70, 57, '#ff6d24', 'embers'], [70, 66, '#ffd68a', 'gold'], [70, 29, '#fff8b5', 'wake']],
-  hinata: [[25, 50, '#b8a3e7', 'ripple'], [27, 71, '#da773a', 'leaf'], [28, 77, '#54caff', 'wake'], [16, 84, '#f2ba6a', 'lights']],
+  bleach: [[70, 49, '#ed4434'], [80, 70, '#ed3922'], [68, 32, '#f785ab'], [72, 65, '#ffe4d2']],
+  inuyasha: [[65, 16, '#fffdb7'], [71, 51, '#ff9aef'], [66, 29, '#ffe780'], [82, 61, '#ffd098']],
+  'attack-on-titan': [[77, 19, '#ffd080'], [70, 57, '#ff6d24'], [70, 66, '#ffd68a'], [70, 29, '#fff8b5']],
+  hinata: [[25, 50, '#b8a3e7'], [27, 71, '#da773a'], [28, 77, '#54caff'], [16, 84, '#f2ba6a']],
   jujutsu: [[21, 52, '#ff6d70', 'flash'], [24, 56, '#76d6bd', 'shadow'], [20, 50, '#ffaf72', 'nail'], [20, 50, '#ff5367', 'slash']],
-  kimimaro: [[90, 82, '#cd4439', 'petal'], [32, 44, '#d6e8d0', 'leaf'], [34, 35, '#ab89c9', 'petal'], [83, 21, '#f09552', 'gold']],
-  'valley-reunion': [[20, 20, '#aeecff', 'moon'], [20, 42, '#ffab52', 'leaf'], [85, 77, '#ff9943', 'ripple'], [86, 50, '#c696ff', 'lights']],
+  kimimaro: [[90, 82, '#cd4439'], [32, 44, '#d6e8d0'], [34, 35, '#ab89c9'], [83, 21, '#f09552']],
+  'valley-reunion': [[20, 20, '#aeecff'], [20, 42, '#ffab52'], [85, 77, '#ff9943'], [86, 50, '#c696ff']],
   'valley-scar': [[70, 80, '#96dbed', 'cascade'], [58, 89, '#ff8144', 'embers'], [87, 77, '#7ddfff', 'lightning'], [71, 55, '#ffd695', 'rain']],
-  'valley-rift': [[49, 82, '#91ddd7', 'ripple'], [55, 14, '#ffc064', 'gold'], [31, 24, '#ffd271', 'leaf'], [83, 17, '#ffa050', 'petal']],
+  'valley-rift': [[49, 82, '#91ddd7'], [55, 14, '#ffc064'], [31, 24, '#ffd271'], [83, 17, '#ffa050']],
   'marineford-embers': [[74, 68, '#f5d599'], [51, 72, '#a9e4ff'], [67, 64, '#ffc75b'], [58, 77, '#ffdfab']],
   'seven-gods': [
     [57, 38, '#ffdaa0'], [73, 70, '#ff8429'], [81, 56, '#ffc283'], [65, 34, '#95ef8e'],
@@ -22,12 +22,12 @@ const accents = {
   'namek-awakening': [[76, 85, '#ffd143'], [67, 25, '#ff70c9'], [69, 16, '#b5f3ff'], [70, 55, '#ff9943']],
   'kikyo-starlight': [[80, 33, '#bbe7e3'], [83, 18, '#e6adff'], [54, 48, '#ffe793'], [76, 68, '#b4f7ed']],
   'tianya-dance': [[50, 12, '#d6f7ff'], [49, 83, '#55c7ff'], [81, 31, '#d8eeff'], [47, 69, '#ffcbbf']],
-  'shonan-summer': [[84, 20, '#ffe199', 'gold'], [69, 74, '#ffb575', 'leaf'], [56, 52, '#c3faff', 'wake'], [75, 52, '#ffe186', 'petal']],
-  'august-story': [[77, 49, '#fffac4', 'leaf'], [76, 53, '#bcffae', 'pixels'], [81, 45, '#9cffff', 'wake'], [65, 73, '#ffaf53', 'stars']],
-  'merry-voyage': [[46, 66, '#ffdd84', 'wake'], [56, 49, '#ffcc64', 'gold'], [87, 33, '#a4ffff', 'stars'], [90, 51, '#ffb35f', 'wake']],
-  'xianni-teng': [[69, 30, '#fc4a4a', 'seal'], [80, 40, '#90ef74', 'stars'], [85, 37, '#d4c1ff', 'orbit'], [76, 50, '#ff9f47', 'leaf']],
-  'xianni-heaven': [[67, 31, '#fff1b9', 'gold'], [72, 43, '#fff6b8', 'orbit'], [67, 56, '#ffbf53', 'seal'], [78, 62, '#ffda59', 'gold']],
-  'xianni-moon': [[61, 50, '#71dbff', 'stars'], [80, 19, '#d589ff', 'galaxy'], [58, 39, '#a8e8ff', 'petal'], [74, 54, '#85deff', 'orbit']]
+  'shonan-summer': [[84, 20, '#ffe199'], [69, 74, '#ffb575'], [56, 52, '#c3faff'], [75, 52, '#ffe186']],
+  'august-story': [[77, 49, '#fffac4'], [76, 53, '#bcffae'], [81, 45, '#9cffff'], [65, 73, '#ffaf53']],
+  'merry-voyage': [[46, 66, '#ffdd84'], [56, 49, '#ffcc64'], [87, 33, '#a4ffff'], [90, 51, '#ffb35f']],
+  'xianni-teng': [[69, 30, '#fc4a4a'], [80, 40, '#90ef74'], [85, 37, '#d4c1ff'], [76, 50, '#ff9f47']],
+  'xianni-heaven': [[67, 31, '#fff1b9'], [72, 43, '#fff6b8'], [67, 56, '#ffbf53'], [78, 62, '#ffda59']],
+  'xianni-moon': [[61, 50, '#71dbff'], [80, 19, '#d589ff'], [58, 39, '#a8e8ff'], [74, 54, '#85deff']]
 } as const satisfies Record<string, readonly [Accent, Accent, Accent, Accent, ...Accent[]]>
 
 export type CoverTheme = keyof typeof accents

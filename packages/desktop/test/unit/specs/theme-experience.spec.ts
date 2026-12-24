@@ -55,6 +55,10 @@ describe('theme experience', () => {
     expect(storyStep('lights', 1, 1).complete).toBe(false)
     expect(storyStep('lights', 1, -1)).toMatchObject({ next: 0, complete: true })
     expect(storyStep('lights', -1, 1).complete).toBe(true)
+    expect(storyStep('ripple', 1, -1, 2)).toEqual({ step: 1, next: 2, complete: false })
+    expect(storyStep('lights', 1, -1, 5)).toEqual({ step: 1, next: 0, complete: true })
+    for (const slot of [3, 4, 5]) expect(storyStep('ripple', 1, 1, slot).step).toBe(0)
+    for (const slot of [2, 3, 4]) expect(storyStep('lights', 1, -1, slot).step).toBe(0)
   })
 
   it('accepts only registered themes, relative media paths, recognized channels and verified assets', async() => {

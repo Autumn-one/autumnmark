@@ -1,7 +1,7 @@
 import type { AnimeTheme } from '@shared/themeExperience'
 import { createBrush, PI, sin, cos, TAU, ease, clamp, seq } from './brush'
 
-export type Gesture = 'click' | 'double' | 'context' | 'hover' | 'save'
+export type Gesture = 'click' | 'double' | 'context' | 'hover' | 'save' | 'reward'
 export function actionPainter(ctx: CanvasRenderingContext2D, theme: AnimeTheme) {
   const {
     scope,
@@ -644,6 +644,20 @@ export function actionPainter(ctx: CanvasRenderingContext2D, theme: AnimeTheme) 
       case 'context':
         rightFX(t)
         break
+      case 'reward': {
+        const grow = ease(t * 3)
+        if (theme === 'bleach') {
+          for (const side of [-1, 1]) butterfly(side * 31 * grow, -32 * t, side * 0.46, grow, 1, t * 15)
+        } else if (theme === 'inuyasha') {
+          const radius = 69 * (1 - grow)
+          seq(5, i => {
+            const a = i * TAU / 5 + t * 2
+            shard(radius * cos(a), radius * sin(a), a, 0.8, 1 - grow)
+          })
+          jewel(0, 0, grow * 1.45, grow)
+        } else shield(0, 0, grow, 1, t)
+        break
+      }
       case 'save':
         stamp(t)
         break

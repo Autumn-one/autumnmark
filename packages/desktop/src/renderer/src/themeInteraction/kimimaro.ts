@@ -1,3 +1,4 @@
+import { focus, type Frame } from './arcs/ink'
 import { positionCanvas, responseCanvas, type Point } from './canvas'
 
 type Pen = CanvasRenderingContext2D
@@ -243,4 +244,45 @@ export function spineTrail(host: HTMLElement, full: boolean) {
     if (!frame) frame = requestAnimationFrame(render)
   }
   return { follow, reset }
+}
+
+export function ivoryDance(g: Pen, f: Frame) {
+  focus(g, f)
+  const { t, full, slot } = f
+  if (f.kind === 'reward' || slot === 2) {
+    g.scale(0.56, 0.56)
+    bloom(g, t, full)
+    return
+  }
+  if (slot === 5) {
+    g.scale(0.78, 0.78)
+    grove(g, t, full)
+    return
+  }
+  if (slot === 4) {
+    g.rotate(-0.42)
+    for (let i = 0; i < 18; i++) {
+      const p = i / 18
+      g.save()
+      g.translate((p - 0.5) * 137, 13 * Math.sin(p * 12 - 9 * t))
+      g.rotate(1.4 + 0.76 * Math.cos(p * 12 - 9 * t))
+      spike(g, 22 * rise(3 * t - p), 5, 4)
+      g.restore()
+    }
+    return
+  }
+  for (let i = -5; i <= 5; i++) {
+    const grow = rise(t * 3 - Math.abs(i) * 0.19)
+    g.save()
+    if (slot === 3) {
+      g.rotate(i * turn / 11 + t)
+      g.translate(0, -8)
+    } else {
+      g.translate(i * 9, -38 + Math.abs(i) * 3)
+      g.rotate(Math.PI + 0.21 * Math.sin(t * 5 + i * 0.6))
+    }
+    spike(g, (slot === 3 ? 34 : 62 - 6 * Math.abs(i)) * grow, 4 * grow, 7 * Math.sin(i * 4 + t))
+    disc(g, 0, 0, 2 * grow, vermilion)
+    g.restore()
+  }
 }

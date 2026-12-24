@@ -52,6 +52,12 @@ export function paintFujihana(
     drawForm(c, scene, t * 3, full, width, height)
     return
   }
+  if (kind === 'save') {
+    const x = width * t
+    arc(c, u => [x - 126 * (1 - u), height / 2 + 5 * Math.sin(8 * u - 10 * t)], 1, full ? 4 : 2, primary)
+    butterfly(c, x, height / 2, 12, 1, t * 1.8, 1)
+    return
+  }
   if (kind === 'cut') {
     const { x, y } = origin
     const dx = width - 2 * x

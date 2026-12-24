@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { featuredThemes } from 'common/theme'
+import { isAnimeTheme } from '@shared/themeExperience'
 import { scenes } from '@/themeExperience/registry'
 import { arcFor } from '@/themeInteraction/arcs'
 import {
@@ -46,23 +47,30 @@ describe('illustrated heading covers', () => {
     expect(titleLayoutRules('kikyo-starlight', headings)).toBe('')
   })
 
-  it('keeps the dedicated response for all 33 story illustrations, including optional artwork', () => {
-    const stories = ['marineford-embers', 'seven-gods', 'rain-bells', 'namek-awakening', 'kikyo-starlight', 'tianya-dance'] as const
+  it('assigns every featured theme its own interaction and retains it across cover changes', () => {
     const renderers = new Set()
-    for (const id of stories) {
+    for (const { id } of featuredThemes) {
       const preset = scenes[id]
       const arc = arcFor(preset.effect)
-      expect(arc, id).toBeDefined()
-      renderers.add(arc?.draw)
+      if (id === 'jujutsu' || id === 'fujihana') {
+        expect(preset.effect).toBe(id === 'jujutsu' ? 'void' : 'water')
+        continue
+      }
+      if (isAnimeTheme(id)) expect(preset.effect).toBe(id)
+      else {
+        expect(arc, id).toBeDefined()
+        expect(renderers.has(arc?.draw), id).toBe(false)
+        renderers.add(arc?.draw)
+      }
+      if (!hasCovers(id) || id === 'valley-scar') continue
       for (const slot of availableSlots(id)) {
         const heading = document.createElement('h1')
         heading.style.setProperty('--am-slot', String(slot))
         const art = coverScene(id, heading, preset)
         expect(art.slot ?? 1).toBe(slot)
-        expect(arcFor(art.effect)).toBe(arc)
+        expect(art.effect, id).toBe(preset.effect)
       }
     }
-    expect(renderers.size).toBe(stories.length)
   })
 
   it('keeps a pinned technique and its quotation together without changing the next chapter', () => {

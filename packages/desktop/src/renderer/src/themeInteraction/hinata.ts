@@ -1,3 +1,4 @@
+import { focus, type Frame } from './arcs/ink'
 import type { Point } from './canvas'
 
 type Pen = CanvasRenderingContext2D
@@ -195,5 +196,28 @@ export function twinLions(point: Point, bounds: DOMRect, full: boolean, accent: 
         g.restore()
       }
     }
+  }
+}
+
+export function lionGuard(g: Pen, f: Frame) {
+  focus(g, f)
+  if (f.kind === 'hover') {
+    spark(g, -26, 17, f.t * 0.86)
+    spark(g, 26, 17, f.t * 0.86)
+    return
+  }
+  g.scale(0.37, 0.37)
+  shield(g, f.t, f.full, '#ce7137')
+  if (f.kind === 'save') {
+    g.translate(18, 0)
+    drawLion(g, f.t)
+    return
+  }
+  for (const side of [-1, 1]) {
+    g.save()
+    g.translate((42 + 35 * (1 - ease(f.t * 3))) * side, 0)
+    g.scale(-side * 0.78, 0.78)
+    drawLion(g, f.t)
+    g.restore()
   }
 }

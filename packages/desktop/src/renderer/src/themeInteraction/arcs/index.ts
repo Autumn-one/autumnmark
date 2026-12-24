@@ -1,3 +1,12 @@
+import { pineMoon, begoniaPost, springBranch, moonFan } from './garden'
+import { paperFlight, violetQuill, encore } from './paper'
+import { brassAtlas, nightFlight, solarFlare, zodiacDial, spiralArms, meteorShower } from './sky'
+import { sunlitLeaves, unroll, ravenFlight, crimsonIris } from './shinobi'
+import { coastLine, pixelWings, seaChart } from './summer'
+import { bloodMoon, heavenWheel, soulPearl } from './xianni'
+import { ripple, lights, clash } from './valley'
+import { ivoryDance } from '../kimimaro'
+import { lionGuard } from '../hinata'
 import { fireOath } from './marineford'
 import { dragonSeal } from './sevenGods'
 import { lastBell } from './rainBells'
@@ -8,6 +17,34 @@ import { moonBlade } from './tianya'
 export type { Reaction } from './ink'
 
 const reactions = {
+  pineMoon: { duration: 2100, draw: pineMoon },
+  begoniaPost: { duration: 2120, draw: begoniaPost },
+  springBranch: { duration: 1940, draw: springBranch },
+  moonFan: { duration: 2200, draw: moonFan },
+  paperFlight: { duration: 2140, draw: paperFlight },
+  violetQuill: { duration: 1930, draw: violetQuill },
+  encore: { duration: 2180, draw: encore },
+  brassAtlas: { duration: 2120, draw: brassAtlas },
+  nightFlight: { duration: 2200, draw: nightFlight },
+  solarFlare: { duration: 1850, draw: solarFlare },
+  zodiacDial: { duration: 2310, draw: zodiacDial },
+  spiralArms: { duration: 2040, draw: spiralArms },
+  meteorShower: { duration: 2100, draw: meteorShower },
+  sunlitLeaves: { duration: 1940, draw: sunlitLeaves },
+  unroll: { duration: 1810, draw: unroll },
+  ravenFlight: { duration: 2000, draw: ravenFlight },
+  crimsonIris: { duration: 1850, draw: crimsonIris },
+  coastLine: { duration: 2300, draw: coastLine },
+  pixelWings: { duration: 2030, draw: pixelWings },
+  seaChart: { duration: 2400, draw: seaChart },
+  bloodMoon: { duration: 2150, draw: bloodMoon },
+  heavenWheel: { duration: 2160, draw: heavenWheel },
+  soulPearl: { duration: 2380, draw: soulPearl },
+  ripple: { duration: 1650, draw: ripple },
+  lights: { duration: 1750, draw: lights },
+  clash: { duration: 2600, draw: clash },
+  ivoryDance: { duration: 1850, draw: ivoryDance },
+  lionGuard: { duration: 1800, draw: lionGuard },
   fireOath: { duration: 1960, draw: fireOath },
   dragonSeal: { duration: 2280, draw: dragonSeal },
   lastBell: { duration: 2350, draw: lastBell },
