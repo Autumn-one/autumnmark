@@ -2046,6 +2046,8 @@
   },
   "updates": {
     "openDmg": "開啟安裝檔",
+    "manualDownload": "手動下載",
+    "interrupted": "可攜版更新未完成。請保留下列目錄，備份文件和設定，並將官方 ZIP 檔解壓縮到新目錄。",
     "dmgReady": "已下載 {version} 版。開啟磁碟映像檔後，結束 AutumnMark，再將新版拖入「應用程式」資料夾並選擇「取代」。",
     "reopenDmg": "重新開啟安裝檔",
     "dmgOpened": "已請求開啟安裝檔。待 Finder 顯示安裝視窗後，結束 AutumnMark，再將安裝視窗中的新版拖入應用程式並取代。",

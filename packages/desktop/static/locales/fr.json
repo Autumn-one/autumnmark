@@ -2010,6 +2010,8 @@
   },
   "updates": {
     "openDmg": "Ouvrir le DMG",
+    "manualDownload": "Télécharger manuellement",
+    "interrupted": "La mise à jour de la version portable a été interrompue. Conservez les dossiers ci-dessous, sauvegardez vos documents et paramètres, puis extrayez le ZIP officiel dans un nouveau dossier.",
     "dmgReady": "La version {version} est prête. Ouvrez l’image disque, quittez AutumnMark, puis faites glisser la nouvelle version dans Applications et choisissez Remplacer.",
     "reopenDmg": "Rouvrir le DMG",
     "dmgOpened": "L’ouverture de l’image disque a été demandée. Une fois la fenêtre affichée dans le Finder, quittez AutumnMark, puis glissez la nouvelle app dans Applications et choisissez Remplacer.",

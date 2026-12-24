@@ -2010,6 +2010,8 @@
   },
   "updates": {
     "openDmg": "Abrir DMG",
+    "manualDownload": "Baixar manualmente",
+    "interrupted": "A atualização da versão portátil não foi concluída. Mantenha as pastas abaixo, faça uma cópia dos documentos e configurações e extraia o ZIP oficial em uma nova pasta.",
     "dmgReady": "A versão {version} está pronta. Abra a imagem de disco, encerre o AutumnMark, arraste a nova versão para Aplicativos e escolha Substituir.",
     "reopenDmg": "Reabrir DMG",
     "dmgOpened": "A abertura da imagem de disco foi solicitada. Quando o Finder exibir a janela de instalação, saia do AutumnMark e arraste o novo app para Aplicativos escolhendo Substituir.",

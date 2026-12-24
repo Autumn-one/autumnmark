@@ -2010,6 +2010,8 @@
   },
   "updates": {
     "openDmg": "DMG 열기",
+    "manualDownload": "수동 다운로드",
+    "interrupted": "무설치 버전 업데이트가 완료되지 않았습니다. 아래 폴더를 유지하고 문서와 설정을 백업한 후 공식 ZIP 파일을 새 폴더에 압축 해제하세요.",
     "dmgReady": "{version} 버전을 다운로드했습니다. 디스크 이미지를 열고 AutumnMark를 종료한 후 새 앱을 응용 프로그램 폴더로 드래그하고 대치를 선택하세요.",
     "reopenDmg": "DMG 다시 열기",
     "dmgOpened": "디스크 이미지 열기를 요청했습니다. Finder에 설치 창이 표시되면 AutumnMark를 종료한 뒤 새 앱을 응용 프로그램으로 드래그하여 대치하세요.",

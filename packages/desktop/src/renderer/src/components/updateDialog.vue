@@ -21,12 +21,12 @@
       <strong v-if="percent !== null">{{ percent }}%</strong>
     </div>
     <el-button
-      v-if="state.phase === 'error' && windowIsMac"
+      v-if="releaseUrl"
       link
       type="primary"
       @click="openReleases"
     >
-      GitHub Releases ↗
+      {{ windowIsMac ? 'GitHub Releases' : t('updates.manualDownload') }} ↗
     </el-button>
     <div
       v-if="busy || state.phase === 'ready' || state.phase === 'installing'"
@@ -190,7 +190,7 @@ import { useI18n } from 'vue-i18n'
 import { Document, Download, Star } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import type { UpdateReleaseNotes as UpdateReleaseNotesPayload } from '@shared/types/ipc'
-import { GITHUB_REPO_URL } from '@shared/brand'
+import { manualUpdateUrl } from '@/util/manualUpdateUrl'
 import { useAutoUpdatesStore } from '@/store/autoUpdates'
 import { usePreferencesStore } from '@/store/preferences'
 import { renderAdvertisement, type AdvertisementView } from '@/util/updateAdvertisement'
@@ -205,7 +205,7 @@ const updates = useAutoUpdatesStore()
 const windowIsMac = window.electron.process.platform === 'darwin'
 
 function openReleases(): void {
-  void window.electron.shell.openExternal(`${GITHUB_REPO_URL}/releases/latest`)
+  if (releaseUrl.value) void window.electron.shell.openExternal(releaseUrl.value)
 }
 
 const { ipcRenderer: ipc, isUpdatable: supported } = window.electron
@@ -232,6 +232,7 @@ const stopListening = updates.listen()
 onBeforeUnmount(stopListening)
 const { t, locale } = useI18n()
 const { state, progress, percent, status } = storeToRefs(updates)
+const releaseUrl = computed(() => manualUpdateUrl(state.value, windowIsMac))
 const preferences = usePreferencesStore()
 const activeVersion = computed(() => 'version' in state.value ? state.value.version?.replace(/^v/i, '') : undefined)
 const showAdvertisement = computed(() => !!advertisement.value && state.value.phase !== 'error' &&

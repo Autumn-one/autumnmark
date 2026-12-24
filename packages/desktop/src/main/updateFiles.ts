@@ -3,7 +3,9 @@ import { createRequire } from 'node:module'
 import log from 'electron-log'
 
 // The updater owns whole archives. Electron's virtual filesystem treats app.asar as a directory.
-const disk: typeof fs = process.versions.electron ? createRequire(process.execPath)('original-fs') : fs
+export const disk: typeof fs = process.versions.electron ? createRequire(process.execPath)('original-fs') : fs
+
+export class PortableArchiveInvalidError extends Error {}
 
 export async function checkAppArchive(file: string): Promise<void> {
   const stat = await disk.promises.lstat(file)

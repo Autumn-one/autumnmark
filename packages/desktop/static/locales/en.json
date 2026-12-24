@@ -2099,6 +2099,8 @@
   },
   "updates": {
     "openDmg": "Open DMG",
+    "manualDownload": "Download manually",
+    "interrupted": "The portable update did not finish. Keep the folders below, back up your documents and settings, and extract the official ZIP into a new folder.",
     "dmgReady": "Version {version} is ready. Open the disk image, quit AutumnMark, then drag AutumnMark into Applications and choose Replace.",
     "reopenDmg": "Reopen DMG",
     "dmgOpened": "Requested to open the disk image. After Finder shows the installer window, quit AutumnMark, then drag the new app into Applications and choose Replace.",

@@ -34,6 +34,8 @@ See [Linux development](LINUX_DEV.md) for additional tooling and troubleshooting
 
 Install Build Tools for Visual Studio 2022 with the C++ toolchain and a Windows SDK. The repository's `.npmrc` sets `msvs_version=2022` and `clang=0` for native dependency builds.
 
+Windows packaging and the portable update tests use `vswhere.exe` to locate MSVC and the SDK. The packaging hook compiles the x64 helper in `packages/desktop/build/windows/` and checks its executable format before bundling it as `resources/AutumnMarkUpdater.exe`. The release workflow repeats the check on the extracted ZIP.
+
 ### macOS
 
 Install Xcode Command Line Tools. The CI build sets `CXXFLAGS` to `-std=gnu++20 -stdlib=libc++` when rebuilding native modules.

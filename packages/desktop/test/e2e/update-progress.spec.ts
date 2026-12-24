@@ -77,6 +77,14 @@ test('shows only the cached advertisement for each update dialog opening', async
     await sendIpcToRenderer(app, 'mt::update-state', ready, true)
     await expect(dialog.getByRole('button', { name: '重启并安装' })).toBeVisible()
     await expect(ad).toHaveCount(0)
+    if (process.platform === 'win32') {
+      const manual = dialog.getByRole('button', { name: '手动下载' })
+      await expect(manual).toHaveCount(0)
+      await sendIpcToRenderer(app, 'mt::update-state', { ...ready, installer: 'portable' }, true)
+      await expect(manual).toBeVisible()
+      await sendIpcToRenderer(app, 'mt::update-state', { phase: 'error', stage: 'install', installer: 'portable', version: ready.version }, true)
+      await expect(manual).toBeVisible()
+    }
     await sendIpcToRenderer(app, 'mt::update-state', { ...ready, installer: 'dmg' }, true)
     await expect(dialog.getByRole('button', { name: '打开安装包' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: '重启并安装' })).toHaveCount(0)
