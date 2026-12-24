@@ -25,7 +25,6 @@
 @scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
   :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
     --am-feather: linear-gradient(90deg, transparent, black 15%);
-    --am-extension: var(--am-picture, var(--cover-art)) left center / 350% 100% no-repeat;
     padding: 0.24em calc(var(--am-width) * 0.46) 0.24em min(5%, 54px);
     border-radius: var(--cover-radius, 10px);
     font: var(--cover-weight, 400) var(--am-title-size, clamp(18px, var(--cover-size), 52px)) / 1.1 var(--cover-font);

@@ -66,9 +66,6 @@
 @scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
   :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
     --am-feather: linear-gradient(90deg, transparent 21%, black 31%);
-    --am-extension:
-      linear-gradient(90deg, #09131e2e 7%, var(--cover-sky) 32%),
-      var(--am-picture, var(--cover-art)) left center / 100% var(--am-height) no-repeat;
     --cover-caption: var(--am-label, var(--am-label-1));
     --caption-color: var(--am-color, var(--themeColor));
     font-size: clamp(1.16em, var(--cover-size), 2.7em);

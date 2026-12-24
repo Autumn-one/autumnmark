@@ -18,12 +18,17 @@
 
 @scope (.mu-container) to (pre, figure, table, :is(.mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
   :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
-    --am-height: var(--cover-height, min(100cqi / 3, 15.4cqi + 73px, 210px));
+    /* Beyond the 10:1 panorama, grow the whole scene at its native aspect ratio. */
+    --am-height: var(--cover-height, max(10cqi, min(100cqi / 3, 15.4cqi + 73px, 210px)));
     --am-width: calc(3 * var(--am-height));
     --am-wash: transparent;
+    --am-tint: color-mix(in srgb, var(--cover-sky) 60%, transparent);
+    --am-landscape:
+      linear-gradient(var(--am-tint), var(--am-tint)),
+      var(--am-panorama, none) right center / auto var(--am-height) no-repeat;
     min-height: var(--am-height);
     margin-block: 22px 18px;
-    background: var(--am-extension) var(--cover-sky);
+    background: var(--am-extension, var(--am-landscape)) var(--cover-sky);
     overflow-wrap: anywhere;
   }
 

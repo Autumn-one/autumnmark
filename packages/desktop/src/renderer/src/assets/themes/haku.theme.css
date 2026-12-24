@@ -47,9 +47,6 @@
 }
 @scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
   :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
-    --am-extension:
-      linear-gradient(90deg, #eef6f950, transparent 80%),
-      var(--am-picture, var(--cover-art)) left center / 240% 100% no-repeat;
     --am-align: calc(100% - var(--am-width));
     --am-feather: linear-gradient(90deg, transparent, #000 24%);
     padding: 0.27em calc(var(--am-width) * 0.593) 0.27em min(6%, 60px);

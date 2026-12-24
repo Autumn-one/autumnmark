@@ -21,15 +21,36 @@ describe('illustrated heading covers', () => {
     expect(sets).toContain('kimimaro')
     expect(sets).toContain('jujutsu')
     const artwork = new Set<string>()
+    const panoramas = new Set<string>()
     for (const id of sets) {
-      const images = coverImages(id, index.themes[id].files)
-      const urls = images.match(/url\("[^"]+"\)/g) ?? []
+      const files: Record<string, string> = index.themes[id].files
+      const images = coverImages(id, files)
       const choices = availableSlots(id)
       expect(choices.slice(0, slots.length)).toEqual(slots)
-      expect(urls).toHaveLength(choices.length - 1)
-      for (const value of urls) artwork.add(value)
+      for (const slot of choices) {
+        const path = `themeCovers/art/${id}-${slot}`
+        if (slot !== 1) {
+          const url = files[path + '.webp']
+          expect(images).toContain(`--am-art-${slot}:url("${url}")`)
+          artwork.add(url)
+        }
+        const wide = files[path + '-wide.webp']
+        expect(images).toContain(`--am-wide-${slot}:url("${wide}")`)
+        panoramas.add(wide)
+      }
     }
     expect(artwork.size).toBe(sets.length * (slots.length - 1) + 4)
+    expect(panoramas.size).toBe(artwork.size + sets.length)
+  })
+
+  it('pairs the panorama with the pinned illustration and limits the picker preview to one scene', () => {
+    const theme = 'valley-rift'
+    const preview = coverImages(theme, index.themes[theme].files, true)
+    expect(preview).toContain('--am-wide-1:url(')
+    expect(preview).not.toContain('--am-wide-2')
+    expect(preview).not.toContain('--am-art-2')
+    const css = coverRules({ order: [1], pins: { river: 4 } }, [{ key: 'river' }], theme)
+    expect(css).toContain('--am-panorama:var(--am-wide-4,none)')
   })
 
   it('only accepts optional artwork for the matching gallery and keeps it out of the initial order', () => {

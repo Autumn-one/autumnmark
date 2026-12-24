@@ -21,7 +21,6 @@
   :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
     --am-align: calc(100% - var(--am-width));
     --am-feather: linear-gradient(90deg, transparent, black 22%);
-    --am-extension: var(--am-picture, var(--cover-art)) left center / 350% 100% no-repeat;
     padding: 0.24em calc(var(--am-width) * 0.57) 0.24em min(5%, 54px);
     align-content: center;
     border-radius: 8px;

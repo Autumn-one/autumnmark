@@ -245,9 +245,8 @@ export function setThemeSheet(sheet: HTMLStyleElement, base: string, overrides: 
     if (sheet.textContent !== css) sheet.replaceChildren(css)
     if (!pack || !hasCovers(base)) return
     const side = pack.media['anime/' + base + '-side.webp']
-    const images = singleCover ? '' : coverImages(base, pack.media)
+    const images = coverImages(base, pack.media, singleCover)
     const motion = base === 'kimimaro' ? embedFeaturedMedia(poses, pack.media, 'themeMotion/') : ''
-    if (!images && !side && !motion) return
     const art = document.createElement('style')
     art.dataset.themeArt = ''
     art.media = sheet.media

@@ -74,6 +74,8 @@ The folder controls in the mixer accept local recordings up to 32 MiB each. Musi
 
 ## Extending a preset
 
+Pair every 3:1 cover, including the first and optional slots, with a 10:1 panorama in `../themeCovers/art/<theme>-<slot>-wide.webp`. Keep the original composition in the middle for Valley Rift and Valley Reunion, and on the right for the other themes. The editor crops the panorama to the available width and keeps the high-resolution original over it as the anchor for motion and interactions.
+
 Add a scene in `registry.ts` and any new instrumental music, ambient loops or effects to `../themeAudio/sounds`. The tracks are original AI-generated audio made with Sound for AutumnMark. Supply only original recordings for the optional `voice` channel. Themes do not synthesize speech or bundle generated voices.
 
 Run `pnpm themes:index` after editing a featured stylesheet, illustration, font, track or scene assignment. Commit `packages/desktop/featured-themes.json` together with the changed files. The generator increments only affected revisions. Keep the listed file paths stable for existing clients. New dependencies, shared layouts and gesture code ship with the app.

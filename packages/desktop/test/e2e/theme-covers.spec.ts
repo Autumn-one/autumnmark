@@ -11,9 +11,13 @@ function sequence(titles: Locator) {
   return titles.evaluateAll(nodes => nodes.map(el => Number(getComputedStyle(el).getPropertyValue('--am-slot'))))
 }
 
-function distinctIllustrations(titles: Locator) {
-  return titles.evaluateAll(nodes => new Set(nodes.map(el =>
-    getComputedStyle(el, '::before').backgroundImage.match(/url\("data:image\/webp[^"]+"/)?.[0]).filter(Boolean)).size)
+function distinctIllustrations(titles: Locator, layer: 'original' | 'panorama' = 'original') {
+  return titles.evaluateAll((nodes, layer) => new Set(nodes.map(el => {
+    const image = layer === 'original'
+      ? getComputedStyle(el, '::before').backgroundImage
+      : getComputedStyle(el).getPropertyValue('--am-panorama')
+    return image.match(/url\("data:image\/webp[^"]+"/)?.[0]
+  }).filter(Boolean)).size, layer)
 }
 
 test('cover choices follow a document across themes and reopening, independently of Markdown', async() => {
@@ -41,6 +45,7 @@ test('cover choices follow a document across themes and reopening, independently
     await done()
     const custom = [5, 4, 5, 3, 5, 3]
     await expect.poll(() => sequence(titles)).toEqual(custom)
+    expect(await distinctIllustrations(titles, 'panorama')).toBe(3)
     await expect.poll(() => titles.first().evaluate(el => getComputedStyle(el, '::before').animationName)).toBe('am-cover-glow')
     await expect(page.locator('.editor-wrapper .am-title-fx')).toBeHidden()
     await selectEditorTheme(page, 'shonan-summer')
@@ -130,6 +135,7 @@ for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'valley-scar', 'h
       const exported = reader.locator('.mu-container > h1')
       expect(await sequence(exported)).toEqual(expected)
       expect(await distinctIllustrations(exported)).toBe(4)
+      expect(await distinctIllustrations(exported, 'panorama')).toBe(4)
       await expect(reader.locator('.covers-trigger, .covers-change')).toHaveCount(0)
       if (theme !== preferences.theme) {
         await reader.emulateMedia({ media: 'print' })
@@ -161,7 +167,7 @@ test('illustrated themes keep a full 3:1 picture behind a wrapping title', async
         await expect(page.locator('.editor-wrapper')).toHaveAttribute('data-motion-theme', theme)
       }
       await expect.poll(() => distinctIllustrations(titles), { message: theme }).toBe(5)
-      for (const [width, height] of [[500, 150], [760, 190], [1200, 210]]) {
+      for (const [width, height] of [[500, 150], [760, 190], [1200, 210], [2045, 210], [2560, 256]]) {
         await editor.evaluate((el, px) => {
           el.style.boxSizing = 'content-box'
           el.style.maxWidth = 'none'
@@ -169,17 +175,26 @@ test('illustrated themes keep a full 3:1 picture behind a wrapping title', async
         }, width)
         const frame = await titles.first().evaluate(el => {
           const style = getComputedStyle(el, '::before')
+          const background = getComputedStyle(el)
           const text = el.querySelector('.mu-content')?.getBoundingClientRect()
           if (!text) throw new Error('Missing title')
           return {
             width: parseFloat(style.width), height: parseFloat(style.height),
-            heading: el.clientHeight, text: text.height
+            heading: el.clientHeight, text: text.height,
+            hasBackdrop: background.backgroundImage.includes('data:image/webp'),
+            size: background.backgroundSize.split(', ').at(-1),
+            align: background.backgroundPositionX.split(', ').at(-1)
           }
         })
         expect(frame.height, theme).toBeCloseTo(height, 0)
         expect(frame.width, theme).toBeCloseTo(frame.height * 3, 0)
         expect(frame.heading, theme).toBeGreaterThanOrEqual(frame.text - 1)
         expect(frame.heading, theme).toBeLessThanOrEqual(height + 1)
+        if (width >= 1200) {
+          expect(frame.hasBackdrop, theme).toBe(true)
+          expect(frame.size, theme).toBe(`auto ${height}px`)
+          expect(frame.align, theme).toBe(theme === 'valley-rift' || theme === 'valley-reunion' ? '50%' : '100%')
+        }
       }
     }
     await selectEditorTheme(page, 'pine-ink')

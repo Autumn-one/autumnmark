@@ -44,14 +44,18 @@ export function availableSlots(base: CoverTheme) {
 export const coverHeading = 'h1:is(.mu-atx-heading,.mu-setext-heading):not(:has(.mu-inline-image,.mu-embedded-image,.mu-embedded-video,video))'
 export const coverSelector = `.mu-container > ${coverHeading}`
 
-export function coverImages(base: CoverTheme, media: Record<string, string>): string {
-  const images = accents[base].map(([x, y, color], index) => {
-    const slot = index + 2
-    const src = media['themeCovers/art/' + base + '-' + slot + '.webp']
-    if (!src) return ''
-    return `--am-art-${slot}:url("${src}");--am-light-${slot}:${x}% ${y}%;--am-color-${slot}:${color}`
-  })
-  return `:root{--am-art-1:var(--cover-art);${images.join(';')}}`
+export function coverImages(base: CoverTheme, media: Record<string, string>, singleCover = false): string {
+  const images = ['--am-art-1:var(--cover-art)']
+  for (const slot of singleCover ? [1] : availableSlots(base)) {
+    const path = 'themeCovers/art/' + base + '-' + slot
+    const panorama = media[path + '-wide.webp']
+    if (panorama) images.push(`--am-wide-${slot}:url("${panorama}")`)
+    const src = media[path + '.webp']
+    if (slot === 1 || !src) continue
+    const [x, y, color] = accents[base][slot - 2]
+    images.push(`--am-art-${slot}:url("${src}");--am-light-${slot}:${x}% ${y}%;--am-color-${slot}:${color}`)
+  }
+  return `:root{${images.join(';')}}`
 }
 
 export function coverScene(id: string, element: Element, scene: Scene): Scene {
@@ -147,6 +151,7 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
     ${base === 'jujutsu' ? `--jjk-seal:var(--jjk-seal-${slot});--jjk-name:var(--jjk-name-${slot});--jjk-caption:var(--jjk-caption-${slot});` : ''}
     --am-caption:var(--cover-caption-${slot},var(--cover-caption));
     --am-picture:var(--am-art-${slot},var(--cover-art));
+    --am-panorama:var(--am-wide-${slot},none);
     --am-light:var(--am-light-${slot},center);
     --am-color:var(--am-color-${slot},transparent);
     ${base === 'fujihana' ? `--am-label:var(--am-label-${slot});` : ''}
