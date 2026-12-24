@@ -23,10 +23,11 @@ import {
   flight,
   dual,
   ripple,
-  projectile,
   type Design,
   type Shape
 } from './motion'
+import { flock, ribbon, streak } from './flick'
+import { trace } from '../arcs/ink'
 
 const thorn = layers(
   icon('M-10 9Q-4 -3 10 -9Q0 2 -10 9', '#d45454'),
@@ -51,7 +52,7 @@ export const xianniTeng: Design = {
   wheel: layers(drift(thorn, 10, 7, 7, 0.3, 23), (c, f) =>
     put(c, f, bramble, 0, 0, 22, sin(f.a) * 0.25)
   ),
-  flick: projectile(thorn, '#e94349', 6, 16, 17),
+  flick: streak(thorn, '#e94349', 6, 16, 17),
   stroke: layers(bramble, plant(eclipse, 7)),
   arrival: flight(bramble, 5, 10, -10),
   departure: spiral(thorn, 19, -5, 10, true),
@@ -85,7 +86,7 @@ export const xianniHeaven: Design = {
       put(c, f, cog, i * 27, i * 8, i ? 12 : 17, i ? -f.a * 0.9 : 0)
     }
   },
-  flick: projectile(cog, '#e3ad39', 3, -18, 14),
+  flick: streak(cog, '#e3ad39', 3, -18, 14),
   stroke: layers(stairs, plant(gate, 7, 0, -5)),
   arrival: row(gate, 4, 13, 32, 2),
   departure: flight(cog, 5, 12, -15, true),
@@ -120,7 +121,7 @@ export const xianniMoon: Design = {
   middle: layers(plant(pearl, 30, 0, -12), plant(lake, 22, 0, 20)),
   combo: layers(dual(lotus, lotus, 16, 17, -12), spiral(pearl, 15, -3, 6)),
   wheel: layers(ripple('#7ac5ee', 18, 5), drift(pearl, 5, 9, 12, 0, -12)),
-  flick: projectile(pearl, '#b0a5ff', 5, 19),
+  flick: streak(pearl, '#b0a5ff', 5, 19),
   stroke: layers(plant(pearl, 8, -9), plant(lotus, 10, 7)),
   arrival: flight(lotus, 5, 15, 13),
   departure: flight(pearl, 6, 10, -20, true),
@@ -151,7 +152,7 @@ export const sevenGods: Design = {
   middle: layers(dragon, row(lance, 7, 12, -44)),
   combo: layers(plant(scale, 22), spiral(lance, 7, 0.25, 16)),
   wheel: dragon,
-  flick: projectile(lance, '#e19931', 5, -14),
+  flick: streak(lance, '#e19931', 5, -14),
   stroke: layers(plant(scale, 10, -9), plant(scale, 10, 9)),
   arrival: flight(scale, 7, 13, -16),
   departure: flight(lance, 7, 14, 13, true, -PI / 2),
@@ -185,7 +186,7 @@ export const marinefordEmbers: Design = {
   middle: layers(row(link, 5, 10, -28), plant(blaze, 24, 0, 6)),
   combo: layers(dual(flame, flame, 21, 5, 23, true), plant(flame, 27)),
   wheel: drift(flame, 14, 9, 7, 0.19, -32),
-  flick: projectile(flame, '#e13715', 9, -19, 18),
+  flick: streak(flame, '#e13715', 9, -19, 18),
   stroke: layers(plant(link, 12), plant(flame, 8, 0, -7)),
   arrival: flight(flame, 5, 18, 13),
   departure: flight(link, 7, 12, -19, true),
@@ -218,7 +219,7 @@ export const namekAwakening: Design = {
     for (let i = -1; i <= 1; i++) put(c, f, voltage, 0, i * 14, 19, i * 0.2, i)
     put(c, f, bolt, 33 * sin(f.a), 0, 16)
   },
-  flick: layers(projectile(bolt, '#20adff', 10, 0, 17), line('M-44 0H36', '#fffbcb', 2)),
+  flick: layers(streak(bolt, '#20adff', 10, 0, 17), ribbon('#fffbcb', 1.5)),
   stroke: layers(voltage, plant(bolt, 11)),
   arrival: flight(bolt, 6, 17, -10),
   departure: flight(aura, 4, 15, 17, true),
@@ -248,7 +249,19 @@ export const rainBells: Design = {
       else oval(c, 30, y, 10 * (p - 0.75), 39 * (p - 0.75), '#dcdcf4', 1)
     }
   },
-  flick: layers(plant(pulse, 22), flight(bell, 1, 8, 0)),
+  flick: layers(
+    (c, { trail, power }) => {
+      const beats = [0, -6, 11, -19, 5, -7, 0]
+      const start = Math.floor((trail.length - beats.length) / 2)
+      c.beginPath()
+      for (const [i, { x, y, angle }] of trail.entries()) {
+        const offset = (beats[i - start] ?? 0) * power
+        c.lineTo(x - sin(angle) * offset, y + cos(angle) * offset)
+      }
+      trace(c, '#ff5665', 3 * power)
+    },
+    flock(bell, 1, 10, 0)
+  ),
   stroke: layers(pulse, plant(bell, 7, -11, -5)),
   arrival: flight(bell, 4, 14, 12),
   departure: flight(rain, 11, 11, 0, true),

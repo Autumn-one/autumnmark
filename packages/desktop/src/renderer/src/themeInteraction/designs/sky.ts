@@ -26,6 +26,7 @@ import {
   type Design,
   type Shape
 } from './motion'
+import { streak } from './flick'
 import { trace } from '../arcs/ink'
 
 const compass: Shape = (c, f) => {
@@ -60,7 +61,7 @@ export const planetaryAtlas: Design = {
     for (let i = 1; i < 4; i++) oval(c, -9, 0, 18 + i * 6, 12 + i * 3, '#ac874b')
     put(c, f, planet, -9 + 36 * cos(f.a), 21 * sin(f.a), 11)
   },
-  flick: projectile(planet, '#b69041', 2, 31, 14),
+  flick: streak(planet, '#b69041', 2, 31, 14),
   stroke: layers(plant(compass, 10, -9), plant(planet, 8, 9)),
   arrival: flight(planet, 4, 15, -16),
   departure: flight(map, 4, 11, 11, true),
@@ -128,7 +129,7 @@ export const zodiacCosmos: Design = {
       put(c, f, sign, cos(a) * 36, 20 + sin(a) * 36, 8, a, i)
     }
   },
-  flick: projectile(sign, '#6fe9c4', 1.6, 18),
+  flick: streak(sign, '#6fe9c4', 1.6, 18),
   stroke: layers(plant(dial, 10), plant(sign, 5)),
   arrival: flight(sign, 6, 11, 10),
   departure: flight(dial, 3, 19, -21, true),
@@ -161,7 +162,7 @@ export const nightOrbit: Design = {
   middle: layers(plant(route, 23), dual(port, shuttle, 16, 9, -16)),
   combo: layers(flight(shuttle, 7, 13, -20), spiral(port, 5, 2, 8)),
   wheel: layers(drift(port, 5, 7, 12, -0.45), drift(shuttle, 3, 10, 17, 0)),
-  flick: projectile(shuttle, '#8fb9ff', 4, 2, 16),
+  flick: streak(shuttle, '#8fb9ff', 4, 2, 16),
   stroke: layers(route, plant(port, 7)),
   arrival: flight(shuttle, 2, 16, -26),
   departure: flight(shuttle, 5, 11, 4, true, PI),
@@ -197,7 +198,7 @@ export const spiralGalaxy: Design = {
     put(c, f, galaxy, 0, 0, 36, -0.3, 0, 25 + 10 * sin(f.a))
     put(c, f, galaxy, 27 * cos(f.a), 19 * sin(f.a), 11)
   },
-  flick: projectile(galaxy, '#d5a4ff', 6, -16, 15),
+  flick: streak(galaxy, '#d5a4ff', 6, -16, 15),
   stroke: (c, f) => put(c, f, galaxy, 0, 0, 14, f.i, f.i, 8),
   arrival: flight(dust, 10, 14, -15),
   departure: spiral(galaxy, 7, -3.8, 12, true),
@@ -222,7 +223,7 @@ export const spiralNight: Design = {
   middle: layers(plant(wish, 28), drift(comet, 11, 10, 0, 0, 24)),
   combo: layers(spiral(wish, 16, 2.3, 9), row(comet, 5, 10, -34)),
   wheel: drift(comet, 17, 10, 1, 0, -20),
-  flick: projectile(wish, '#e5aefc', 5, -4, 14),
+  flick: streak(wish, '#e5aefc', 5, -4, 14),
   stroke: (c, f) => put(c, f, comet, 0, 0, 15, 0.18 * cos(f.a)),
   arrival: flight(comet, 8, 16, -5),
   departure: flight(wish, 7, 10, 24, true),
@@ -259,7 +260,7 @@ export const celestialPlanet: Design = {
     (c, f) => put(c, f, sun, -16, 0, 26 + sin(f.a) * 4),
     drift(flare, 8, 9, 4, 0.65, 16)
   ),
-  flick: projectile(sun, '#ff791f', 10, 18, 10),
+  flick: streak(sun, '#ff791f', 10, 18, 10),
   stroke: layers(line('M-20 0H20', '#d45a26', 3), plant(sun, 10)),
   arrival: flight(sun, 2, 20, -26),
   departure: flight(flare, 9, 16, 13, true),

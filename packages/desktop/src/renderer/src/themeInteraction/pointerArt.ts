@@ -1,15 +1,16 @@
 import type { Scene } from '../themeExperience/registry'
 import { turn, unit, type Design, type Phase } from './designs/motion'
-import { positionCanvas, responseCanvas, type Point } from './canvas'
-import { distance } from './pointerPath'
+import { beginTrailFrame, positionCanvas, responseCanvas, type Point } from './canvas'
+import { distance, flickTrail, type Sample } from './pointerPath'
 import type { Pen } from './arcs/ink'
 
 type Effect = Exclude<keyof Design, 'selection'>
 type Paint = (c: Pen, elapsed: number, remaining: number) => void
+const flickLifetime = 190
 
 // One transient canvas per pane. Even a continuous wheel or drag gesture reuses its surface.
 export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full: boolean) {
-  let active: { kind: Effect; canvas: HTMLCanvasElement; frame: number; until: number } | undefined
+  let active: { kind: Effect; canvas: HTMLCanvasElement; frame: number; until: number; tip?: Sample } | undefined
   const scale = full ? 1 : 0.72
   const count = full ? 24 : 14
   const gusts = new Set<Animation>()
@@ -70,7 +71,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function stage(
-    kind: Exclude<Effect, 'stroke' | 'wheel'>,
+    kind: Exclude<Effect, 'stroke' | 'wheel' | 'flick'>,
     point: Point,
     radius: number,
     duration: number,
@@ -126,14 +127,45 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     )
   }
 
-  function flick(from: Point, to: Point) {
-    const span = Math.min(295, distance(from, to))
-    const angle = Math.atan2(to.y - from.y, to.x - from.x)
-    const center = {
-      x: to.x - Math.cos(angle) * span * 0.36,
-      y: to.y - Math.sin(angle) * span * 0.36
+  function flick(path: readonly Sample[], tip: Sample) {
+    stop()
+    const reach = 168 * scale
+    const size = Math.ceil(reach + 40) * 2
+    const pen = responseCanvas(size, size, 'flick')
+    if (!pen) return
+    pen.canvas.dataset.design = scene.effect
+    pen.lineCap = 'round'
+    pen.lineJoin = 'round'
+    const start = performance.now()
+    const layer = { kind: 'flick' as const, canvas: pen.canvas, frame: 0, until: start + flickLifetime, tip }
+    active = layer
+    const frame = (now: number) => {
+      const remaining = layer.until - now
+      if (remaining <= 0) {
+        stop()
+        return
+      }
+      const strength = unit(remaining / (flickLifetime - 32))
+      beginTrailFrame(pen, host, layer.tip, size)
+      pen.globalAlpha = (full ? 1 : 0.8) * strength
+      design.flick(pen, {
+        trail: flickTrail(path, layer.tip, reach * strength),
+        t: 1 - strength,
+        a: (now - start) / 150,
+        power: scale * Math.sqrt(strength),
+        accent: scene.primary,
+        i: 0
+      })
+      pen.restore()
+      layer.frame = requestAnimationFrame(frame)
     }
-    stage('flick', center, span * 0.5 + 38 * scale, 680, scene, 1, angle)
+    layer.frame = requestAnimationFrame(frame)
+  }
+
+  function followFlick(point: Sample, fast: boolean) {
+    if (active?.kind !== 'flick') return
+    active.tip = point
+    if (fast) active.until = performance.now() + flickLifetime
   }
 
   function stroke(points: Point[], art: Scene) {
@@ -253,6 +285,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     burst,
     circle,
     flick,
+    followFlick,
     stroke,
     finishStroke,
     dwell,

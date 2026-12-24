@@ -40,7 +40,6 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   let dwellTimer = 0
   let resting: Point | undefined
   let combo: ReturnType<typeof nextCombo> | undefined
-  let lastFlick = -Infinity
   let suppressTap = false
   let lastMiddle: { step: number; time: number } | undefined
 
@@ -64,6 +63,11 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     if (press) suppressTap = true
     press = undefined
     if (art.current() === 'charge' || art.current() === 'stroke') art.stop()
+  }
+
+  function cancelPath() {
+    path.length = 0
+    if (art.current() === 'flick') art.stop()
   }
 
   function reset() {
@@ -105,6 +109,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   }
 
   function down(event: PointerEvent) {
+    cancelPath()
     if (event.pointerType !== 'touch' && (event.button === 1 || event.buttons === 4)) {
       middle(event)
       return
@@ -113,7 +118,6 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     cancelRest()
     cancelPress()
     suppressTap = false
-    path.length = 0
     if (art.current() !== 'combo') art.stop()
     if (event.button !== 0 || !event.isPrimary || event.pointerType !== 'mouse' || blocked(event) || !(event.target instanceof Element)) {
       combo = undefined
@@ -190,11 +194,12 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     if (blocked(event)) {
       cancelRest()
       cancelPress()
-      path.length = 0
+      cancelPath()
       return
     }
     const point = sample(event)
     if (event.buttons) {
+      cancelPath()
       drag(event, point)
       return
     }
@@ -208,28 +213,30 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     }
     if (!options.flick && !options.circle) return
     const previous = path.at(-1)
-    if (previous && point.time - previous.time > 240) path.length = 0
-    else if (previous && distance(previous, point) < 4) return
+    const span = previous ? distance(previous, point) : 0
+    if (previous && point.time - previous.time > 240) cancelPath()
+    else if (previous && span < 4) {
+      art.followFlick(point, false)
+      return
+    }
     if (path.length >= 192) path.splice(0, 96, ...path.slice(0, 96).filter((_, i) => i % 2 === 0))
     path.push(point)
     const loop = options.circle ? circleIn(path) : undefined
     if (loop) {
       art.circle(loop)
       path.length = 0
-      lastFlick = point.time
-    } else if (options.flick && point.time - lastFlick > 700 && art.current() !== 'circle') {
-      const from = flickFrom(path)
-      if (from) {
-        art.flick(from, point)
-        lastFlick = point.time
-      }
+    } else if (art.current() === 'flick' && previous) {
+      // A turn need not qualify as a second straight flick. Slow movement follows only during fade-out.
+      art.followFlick(point, span > (point.time - previous.time) * 1.2)
+    } else if (options.flick && art.current() !== 'circle' && flickFrom(path)) {
+      art.flick(path, point)
     }
   }
 
   function wheel(event: WheelEvent) {
     cancelRest()
     cancelPress()
-    path.length = 0
+    cancelPath()
     combo = undefined
     if (!options.wheel || blocked(event) || event.buttons || (!event.deltaX && !event.deltaY)) return
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? host.clientHeight : 1

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { featuredThemes } from 'common/theme'
 import { gestureKeys } from '@shared/themeExperience'
 import { designs } from '@/themeInteraction/designs'
+import { flickTrail } from '@/themeInteraction/pointerPath'
 import { selectedRows } from '@/themeInteraction/selection'
 
 // Record paths and transforms only. A different color or gradient cannot make a duplicate pass.
@@ -32,11 +33,13 @@ afterEach(() => vi.unstubAllGlobals())
 describe('featured theme choreography', () => {
   it.each([...gestureKeys, 'release'] as const)('has distinct geometry for every %s', kind => {
     const { c, calls } = geometryProbe()
+    const trail = flickTrail([{ x: 0, y: 0, time: 0 }, { x: 108, y: 0, time: 30 }],
+      { x: 108, y: 60, time: 50 }, 168)
     const signatures = new Map<string, string>()
     for (const { id } of featuredThemes) {
       calls.length = 0
       for (const t of [0.2, 0.67, 1]) {
-        designs[id][kind](c, { t, a: 3 * t, power: 1, i: 0, accent: '#888888' })
+        designs[id][kind](c, { t, a: 3 * t, power: 1, i: 0, accent: '#888888', trail })
       }
       expect(calls.some(([name]) => name === 'fill' || name === 'stroke' || name === 'fillRect'), id).toBe(true)
       const signature = JSON.stringify(calls)

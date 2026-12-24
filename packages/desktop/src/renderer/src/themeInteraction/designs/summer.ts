@@ -22,6 +22,7 @@ import {
   type Design,
   type Shape
 } from './motion'
+import { streak } from './flick'
 
 const ball: Shape = (c, f) => {
   c.rotate(f.a * 1.6)
@@ -52,7 +53,7 @@ export const shonanSummer: Design = {
     put(c, f, ball, 62 * p - 31, 4 - h, 11, f.a, 0, 9 + h * 0.12)
     oval(c, 62 * p - 31, 14, 8 - h * 0.16, 1, '#894421')
   },
-  flick: projectile(ball, '#e6ac2d', 3, -32, 10),
+  flick: streak(ball, '#e6ac2d', 3, -32, 10),
   stroke: layers(track, plant(ball, 9)),
   arrival: flight(ball, 4, 14, -28),
   departure: flight(hoop, 3, 14, 12, true),
@@ -90,7 +91,7 @@ export const augustStory: Design = {
   middle: layers(row(cloud, 5, 13, -36), plant(platform, 22, 0, 15)),
   combo: layers(plant(pixelStar, 25), orbit(wing, 4, 30, 10, 1.1, 0.65, true)),
   wheel: layers(drift(cloud, 6, 9, 1, 0), drift(pixelStar, 11, 5, 7, 0)),
-  flick: projectile(wing, '#8ad4ff', 5, -9, 13),
+  flick: streak(wing, '#8ad4ff', 5, -9, 13),
   stroke: layers(platform, plant(cloud, 6, 9, -7)),
   arrival: flight(wing, 3, 16, -20),
   departure: flight(pixelStar, 8, 8, 18, true),
@@ -127,7 +128,7 @@ export const merryVoyage: Design = {
     }
     put(c, f, sail, -10 + 9 * sin(f.a * 0.3), -7 + 5 * sin(f.a), 17)
   },
-  flick: projectile(sail, '#39b8cf', 4, -8, 15),
+  flick: streak(sail, '#39b8cf', 4, -8, 15),
   stroke: layers(swell, plant(anchor, 8, -7, -4)),
   arrival: flight(sail, 4, 17, 8),
   departure: flight(anchor, 3, 13, 20, true),
@@ -165,7 +166,7 @@ export const airmail: Design = {
       put(c, f, plane, x, cos(a) * 19, 12 - 2 * i, Math.atan2(-19 * sin(a), 30 * cos(a)))
     }
   },
-  flick: projectile(plane, '#6ea4d9', 2, -22, 14),
+  flick: streak(plane, '#6ea4d9', 2, -22, 14),
   stroke: layers(line('M-20 0H-13M-9 0H-4M10 0H16', '#4473ab', 2), plant(plane, 9)),
   arrival: flight(plane, 2, 20, 12),
   departure: flight(plane, 4, 14, -24, true, PI),

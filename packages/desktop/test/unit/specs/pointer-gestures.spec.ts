@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { defaults, gestureKeys, optionsFor, type ExperienceOptions } from '@shared/themeExperience'
-import { circleIn, flickFrom, nextCombo, type Sample } from '@/themeInteraction/pointerPath'
+import { circleIn, flickFrom, flickTrail, nextCombo, type Sample } from '@/themeInteraction/pointerPath'
 
 function path(fn: (angle: number) => number[], duration = 900): Sample[] {
   return Array.from({ length: 49 }, (_, i) => {
@@ -34,6 +34,24 @@ describe('pointer gestures', () => {
     expect(flickFrom(path(line, 450))).toBeUndefined()
     expect(flickFrom(path(line, 95).slice(0, 12))).toBeUndefined()
     expect(flickFrom(path(a => [60 * Math.cos(a), 60 * Math.sin(a)], 110))).toBeUndefined()
+  })
+
+  it('pins the tip to the latest event and limits the tail by distance around a corner', () => {
+    const path = [{ x: 0, y: 0, time: 0 }, { x: 500, y: 0, time: 25 }, { x: 500, y: 48, time: 45 }]
+    const tip = { x: 500, y: 50, time: 46 }
+    const trail = flickTrail(path, tip, 120)
+    expect(trail[0]).toEqual({ x: 500, y: 50, angle: Math.PI / 2 })
+    expect(trail.at(-1)).toEqual({ x: 430, y: 0, angle: 0 })
+    expect(trail.every(p => p.x === 500 || p.y === 0)).toBe(true)
+    expect(flickTrail(path, tip, 60).at(-1)?.x).toBe(490)
+  })
+
+  it('ignores stale positions and repeated samples in the flick tail', () => {
+    const tip = { x: 180, y: 0, time: 300 }
+    const start = { x: 120, y: 0, time: 280 }
+    const trail = flickTrail([{ x: 0, y: 0, time: 0 }, start, start, tip], tip, 120)
+    expect(trail.at(-1)).toEqual({ x: 120, y: 0, angle: 0 })
+    expect(flickTrail([tip], tip, 120)).toHaveLength(1)
   })
 
   it('keeps rapid clicks local and restarts after a pause, a move or a five-click combo', () => {

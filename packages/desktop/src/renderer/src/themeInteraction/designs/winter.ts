@@ -23,10 +23,10 @@ import {
   flight,
   dual,
   ripple,
-  projectile,
   type Design,
   type Shape
 } from './motion'
+import { flock, streak } from './flick'
 import { spike } from '../kimimaro'
 import { butterfly, petal } from '../../themeMotion/fujihana'
 import { trace } from '../arcs/ink'
@@ -99,7 +99,7 @@ export const kimimaro: Design = {
       put(c, f, joint, x, 17 * sin(a), 7, Math.atan(1.3 * cos(a)) + PI / 2)
     }
   },
-  flick: projectile((c, f) => put(c, f, tusk, 0, 0, 11, PI / 2), '#d6c3a5', 7, -3, 18),
+  flick: streak((c, f) => put(c, f, tusk, 0, 0, 11, PI / 2), '#d6c3a5', 7, -3, 18),
   stroke: (c, f) => {
     put(c, f, joint, -8, 0, 10, PI / 2)
     put(c, f, tusk, 7, 0, 13, (f.i % 2) * PI)
@@ -151,7 +151,7 @@ export const haku: Design = {
   middle: layers(fan(prism, 9, 32, 2.2, 33), drift(snow, 12, 5, 9, 0.82, -18)),
   combo: layers(orbit(prism, 6, 19, 20, -0.34), plant(snow, 23, 0, 0, 0.66)),
   wheel: layers(drift(snow, 16, 5, 8, 0.63), drift(prism, 5, 7, 14, -0.3, 13)),
-  flick: layers(flight(prism, 7, 14, -4, false, PI / 2), flight(snow, 3, 7, 10)),
+  flick: layers(flock(prism, 7, 14, -4, PI / 2), flock(snow, 3, 7, 10)),
   stroke: layers(freeze, plant(snow, 8)),
   arrival: layers(flight(snow, 5, 10, 16), row(mirror, 5, 11, -20)),
   departure: layers(
@@ -187,7 +187,7 @@ export const fujihana: Design = {
   middle: layers(row(garland, 7, 24, -38), flight(bloom, 5, 15, 12)),
   combo: layers(spiral(garland, 14, 3, 11), dual(bloom, bloom, 16, 9, 12, true)),
   wheel: layers(drift(bloom, 7, 8, 15, 0), drift(garland, 6, 10, 4, 0.2)),
-  flick: projectile(bloom, '#b78df7', 5, -22, 15),
+  flick: streak(bloom, '#b78df7', 5, -22, 15),
   stroke: layers(wisteria, (c, f) => put(c, f, bloom, 0, 4, 7, sin(f.a))),
   arrival: flight(bloom, 6, 16, -18),
   departure: layers(spiral(garland, 10, 4, 9, true), flight(bloom, 3, 12, 12, true)),
@@ -233,7 +233,7 @@ export const hinata: Design = {
       put(c, f, trigram, cos(a) * r, sin(a) * r, 8, a + PI / 2, i)
     }
   },
-  flick: projectile(palm, '#65bce5af', 10, 12),
+  flick: streak(palm, '#65bce5af', 10, 12),
   stroke: (c, f) => {
     put(c, f, palm, -8, 0, 9, PI / 2)
     put(c, f, trigram, 9, 0, 7)
@@ -289,7 +289,7 @@ export const jujutsu: Design = {
     put(c, f, red, offset, 0, 12)
     put(c, f, purple, 0, 0, 18 * Math.exp(-Math.abs(offset) / 6))
   },
-  flick: projectile(purple, '#b781ffbd', 13, 0, 17),
+  flick: streak(purple, '#b781ffbd', 13, 0, 17),
   stroke: (c, f) => put(c, f, f.i % 2 ? blue : red, 0, 0, 14),
   arrival: flight(blue, 4, 19, 8),
   departure: flight(red, 5, 17, -12, true),

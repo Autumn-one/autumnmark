@@ -96,6 +96,61 @@ test('hover follows the latest pointer on one surface without replacing a click'
   }
 })
 
+test('a fast flick paints at the latest pointer and trails around turns without hover', async() => {
+  const { app, page } = await launchWithMarkdown(original, { preferences })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.bringToFront()
+    const editor = page.locator('.editor-wrapper')
+    await expect(editor).toHaveAttribute('data-motion-theme', options.id)
+    await editor.locator('.mu-paragraph').first().click()
+    const result = await editor.evaluate(async el => {
+      await new Promise(requestAnimationFrame)
+      const box = el.getBoundingClientRect()
+      const x = Math.round(box.left + box.width / 2)
+      const y = Math.round(box.top + box.height / 2)
+      const move = (dx: number, dy: number) => el.dispatchEvent(new PointerEvent('pointermove', {
+        pointerType: 'mouse', isPrimary: true, clientX: x + dx, clientY: y + dy
+      }))
+      const flick = () => document.querySelector<HTMLCanvasElement>('canvas[data-response="flick"]')
+      function paintedAt(dx: number, dy: number) {
+        const canvas = flick()
+        if (!canvas) return false
+        const rect = canvas.getBoundingClientRect()
+        const px = Math.round((x + dx - rect.left) * canvas.width / rect.width)
+        const py = Math.round((y + dy - rect.top) * canvas.height / rect.height)
+        const pixels = canvas.getContext('2d')?.getImageData(px - 6, py - 6, 13, 13).data
+        return pixels?.some((value, i) => i % 4 === 3 && value > 60)
+      }
+      move(-200, 0)
+      move(-80, 0)
+      await new Promise(requestAnimationFrame)
+      const first = flick()
+      const immediate = paintedAt(-80, 0)
+      move(20, 0)
+      move(130, 0)
+      move(130, 52)
+      await new Promise(requestAnimationFrame)
+      const tip = paintedAt(130, 52)
+      const tail = paintedAt(98, 0)
+      const origin = paintedAt(-80, 0)
+      // Keep reversing beyond the idle lifetime of a single flick.
+      const until = performance.now() + 260
+      let dx = 130
+      while (performance.now() < until) {
+        dx = -dx
+        move(dx, 52)
+        await new Promise(requestAnimationFrame)
+      }
+      return { immediate, tip, tail, origin, same: first === flick(), end: paintedAt(dx, 52) }
+    })
+    expect(result).toEqual({ immediate: true, tip: true, tail: true, origin: false, same: true, end: true })
+    await expect(page.locator('[data-response="flick"]')).toHaveCount(0, { timeout: 500 })
+  } finally {
+    await app.close()
+  }
+})
+
 test('mouse gestures paint outside the document and preserve native scrolling and selection', async() => {
   test.setTimeout(60000)
   const { app, page, filePath } = await launchWithMarkdown(original, { preferences })

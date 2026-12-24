@@ -56,6 +56,40 @@ export function flickFrom(path: Sample[]) {
   }
 }
 
+// The tip can be newer than the last gesture sample. Space the rest by distance so even
+// a sweep delivered in a single mouse event has a continuous tail.
+export function flickTrail(path: readonly Sample[], tip: Sample, reach: number) {
+  const points = [{ x: tip.x, y: tip.y, angle: 0 }]
+  if (reach <= 0) return points
+  const segments = 24
+  const spacing = reach / segments
+  let end = tip
+  let next = spacing
+  for (let i = path.length - 1; i >= 0 && points.length <= segments; i--) {
+    const start = path[i]
+    if (tip.time - start.time > 100) break
+    const span = distance(start, end)
+    if (!span) continue
+    while (next <= span && points.length <= segments) {
+      points.push({
+        x: end.x + (start.x - end.x) * next / span,
+        y: end.y + (start.y - end.y) * next / span,
+        angle: 0
+      })
+      next += spacing
+    }
+    next -= span
+    end = start
+  }
+  // Blend the tangents at corners without smoothing or delaying the pointer itself.
+  for (let i = 0; i < points.length; i++) {
+    const front = points[Math.max(0, i - 2)]
+    const back = points[Math.min(points.length - 1, i + 2)]
+    points[i].angle = Math.atan2(front.y - back.y, front.x - back.x)
+  }
+  return points
+}
+
 export function nextCombo(previous: (Sample & { count: number }) | undefined, point: Sample) {
   const consecutive = previous && point.time - previous.time <= 380 && distance(previous, point) <= 32
   return { ...point, count: consecutive && previous.count < 5 ? previous.count + 1 : 1 }
