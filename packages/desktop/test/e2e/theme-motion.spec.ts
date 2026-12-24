@@ -5,7 +5,8 @@ import { clickMenuById, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 test('featured themes animate independently of editable content and honor motion preferences', async() => {
   test.setTimeout(90000)
   const { app, page } = await launchWithMarkdown('# Sky\n\nField notes\n\n## Evening', {
-    preferences: { language: 'en', followSystemTheme: false, theme: 'zodiac-cosmos' }
+    preferences: { language: 'en', followSystemTheme: false, theme: 'zodiac-cosmos' },
+    windowLayout: { showSideBar: true }
   })
   try {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -57,6 +58,11 @@ test('featured themes animate independently of editable content and honor motion
       await expect(host).toHaveAttribute('data-motion-theme', id)
       await expect(air).toBeVisible()
       await expect.poll(() => air.evaluate(el => el.getAnimations({ subtree: true }).length), { message: id }).toBeGreaterThan(0)
+      if (id === 'jujutsu' || id === 'valley-scar' || id.startsWith('xianni-')) {
+        const sidebar = page.locator('.side-bar-pane.theme-sidebar').first()
+        await expect.poll(() => sidebar.evaluate(el => getComputedStyle(el, '::after').animationName),
+          { message: id }).not.toBe('none')
+      }
       if (id === 'haku') {
         const wind = host.locator('canvas.am-haku')
         await expect.poll(() => wind.evaluate((canvas: HTMLCanvasElement) => {

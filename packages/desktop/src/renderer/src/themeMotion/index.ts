@@ -8,6 +8,18 @@ import './motion.css'
 
 const typingIdleMs = 1500
 
+// A document shares one sidebar across split panes. A root :has() would invalidate
+// the entire editor whenever Chromium sees a transient canvas enter or leave the DOM.
+const sidebarPanes = new Set<HTMLElement>()
+
+function syncSidebar() {
+  const panes = Array.from(sidebarPanes)
+  const theme = panes[0]?.dataset.motionTheme
+  if (theme) document.body.dataset.sidebarMotion = theme
+  else delete document.body.dataset.sidebarMotion
+  document.body.toggleAttribute('data-sidebar-paused', panes.some(pane => pane.hasAttribute('data-motion-paused')))
+}
+
 export function attachThemeMotion(host: HTMLElement, base: string, preferences: MotionPreferences,
   input?: HTMLElement, preview = false) {
   const { themeMotion, themeMotionReduce, themeMotionPauseTyping, themeMotionPauseBackground } = preferences
@@ -23,7 +35,11 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
 
   function updatePause(): void {
     const background = themeMotionPauseBackground && (document.hidden || !active)
-    host.toggleAttribute('data-motion-paused', active === 'hidden' || background || composing || idle !== undefined)
+    const paused = active === 'hidden' || background || composing || idle !== undefined
+    if (paused !== host.hasAttribute('data-motion-paused')) {
+      host.toggleAttribute('data-motion-paused', paused)
+      if (sidebarPanes.has(host)) syncSidebar()
+    }
     drawing?.refresh()
   }
 
@@ -58,6 +74,10 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
     drawing = undefined
     scene?.remove()
     scene = undefined
+    if (sidebarPanes.has(host)) {
+      sidebarPanes.delete(host)
+      syncSidebar()
+    }
     delete host.dataset.motionTheme
     host.removeAttribute('data-motion-paused')
   }
@@ -96,6 +116,10 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
     host.dataset.motionTheme = base
     scene = createThemeScene(base, themeMotion === 'full', preview)
     host.append(scene)
+    if ((base.startsWith('xianni-') || base === 'jujutsu' || base === 'valley-scar') && scene.querySelector('.am-air')) {
+      sidebarPanes.add(host)
+      syncSidebar()
+    }
     const canvas = scene.querySelector<HTMLCanvasElement>('canvas.am-storm')
     if (canvas) drawing = attachValleyStorm(host, canvas, themeMotion === 'full')
     const layer = scene.querySelector<HTMLElement>('.am-cover-layer')

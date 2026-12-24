@@ -15,7 +15,7 @@ export function responseCanvas(width: number, height: number, kind: string, pixe
   canvas.dataset.response = kind
   canvas.setAttribute('aria-hidden', 'true')
   Object.assign(canvas.style, {
-    position: 'fixed', width: width + 'px', height: height + 'px',
+    position: 'fixed', left: '0', top: '0', width: width + 'px', height: height + 'px',
     pointerEvents: 'none', zIndex: '100', userSelect: 'none'
   })
   pen.scale(ratio, ratio)
@@ -28,5 +28,19 @@ export function positionCanvas(pen: CanvasRenderingContext2D, bounds: DOMRect, l
   pen.canvas.style.top = top + 'px'
   pen.beginPath()
   pen.rect(bounds.left - left, bounds.top - top, bounds.width, bounds.height)
+  pen.clip()
+}
+
+// Trail samples stay in viewport coordinates even when a split pane moves under the pointer.
+export function beginTrailFrame(pen: CanvasRenderingContext2D, host: HTMLElement, center: Point, size: number) {
+  const bounds = host.getBoundingClientRect()
+  const left = center.x - size / 2
+  const top = center.y - size / 2
+  pen.canvas.style.transform = `translate3d(${left}px, ${top}px, 0)`
+  pen.clearRect(0, 0, size, size)
+  pen.save()
+  pen.translate(-left, -top)
+  pen.beginPath()
+  pen.rect(bounds.left, bounds.top, bounds.width, bounds.height)
   pen.clip()
 }

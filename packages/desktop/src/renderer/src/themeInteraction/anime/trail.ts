@@ -2,7 +2,7 @@ import type { AnimeTheme } from '@shared/themeExperience'
 import { createBrush, PI, sin, cos, clamp } from './brush'
 import { spark } from './getsuga'
 import { wash, type Pen } from '../arcs/ink'
-import { positionCanvas, responseCanvas, type Point } from '../canvas'
+import { beginTrailFrame, responseCanvas, type Point } from '../canvas'
 interface Sample extends Point {
   time: number
   n: number
@@ -148,12 +148,7 @@ export function animeTrail(host: HTMLElement, theme: AnimeTheme, full: boolean) 
       reset()
       return
     }
-    const left = end.x - size / 2,
-      top = end.y - size / 2
-    pen.clearRect(0, 0, size, size)
-    pen.save()
-    positionCanvas(pen, host.getBoundingClientRect(), left, top)
-    pen.translate(-left, -top)
+    beginTrailFrame(pen, host, end, size)
     pen.lineCap = 'round'
     pen.lineJoin = 'round'
     paint?.(now)

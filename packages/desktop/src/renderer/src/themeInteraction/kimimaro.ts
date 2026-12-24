@@ -1,5 +1,5 @@
 import { focus, type Frame } from './arcs/ink'
-import { positionCanvas, responseCanvas, type Point } from './canvas'
+import { beginTrailFrame, responseCanvas, type Point } from './canvas'
 
 type Pen = CanvasRenderingContext2D
 const ink = '#294c43'
@@ -193,12 +193,7 @@ export function spineTrail(host: HTMLElement, full: boolean) {
       reset()
       return
     }
-    const left = last.x - radius
-    const top = last.y - radius
-    pen.clearRect(0, 0, radius * 2, radius * 2)
-    pen.save()
-    positionCanvas(pen, host.getBoundingClientRect(), left, top)
-    pen.translate(-left, -top)
+    beginTrailFrame(pen, host, last, radius * 2)
     for (const joint of joints) {
       const strength = clamp(1 - (now - joint.time) / lifetime)
       const size = spacing / 13 * (0.6 + strength * 0.4)

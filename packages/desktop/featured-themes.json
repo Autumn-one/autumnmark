@@ -227,7 +227,7 @@
       }
     },
     "valley-scar": {
-      "revision": 2,
+      "revision": 3,
       "files": {
         "assets/themes/valley-scar-bolt.svg": "8152e13e72043908e6080669a99595b91eba59f68faf07b970502e93ce621958",
         "assets/themes/valley-scar-brush.woff2": "5e83c153e7084d9b1194c8a766c56a9ba46641a71c9ac76bd413e2c9e6c5e170",
@@ -239,7 +239,7 @@
         "assets/themes/valley-scar-rain.svg": "d8dafc6faead28a6a1fa3e7a668093d2321f0056f50a9650b82e1d270c598c6a",
         "assets/themes/valley-scar-shuriken.svg": "ae8cc111f242e171826a47d5047bd95d383cb2cb291994a7ced4f932167f67d0",
         "assets/themes/valley-scar-side.webp": "dc19f8bf215dd1949cee68c140e2cad493f79fd8c9598792b60d5f86f5ec09a9",
-        "assets/themes/valley-scar.theme.css": "914906dceb28d36967c19246661b310d95c16bf4162f06fceef3328bc129b2a5",
+        "assets/themes/valley-scar.theme.css": "eb016a30a07b03643c5fe208258765278c8cc9f0a40ed153145bbf40af7ef8e8",
         "assets/themes/valley-scar.webp": "e944ee5e2e7823aa36bbf4ad226db64d49c21fe511a5ba450fbab165fff129d2",
         "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
         "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
@@ -407,9 +407,9 @@
       }
     },
     "jujutsu": {
-      "revision": 2,
+      "revision": 3,
       "files": {
-        "assets/themes/jujutsu.theme.css": "64d0bbc65c6a415e2b43fa181141c80e8fa98593ab8baaf20c5b7234632f093d",
+        "assets/themes/jujutsu.theme.css": "9965d857423edc859cf7525ea8412792cb3aa55b8479d59efb985075858ae636",
         "assets/themes/jujutsu/brush.woff2": "e33fee496aa8fb24c83ff064f4fe14d488ca2fa0b5eedb1ac3e375239f483c76",
         "assets/themes/jujutsu/end.svg": "ee95d1e62d59ba1d23222dc4a52d89ac0342eb089ae721e8d1839fe5e36b8f0b",
         "assets/themes/jujutsu/eye.svg": "adf3aa056763cb7421ae554371d4d98aa1322ee0ae2f1c6b40a4c4c223ad8788",

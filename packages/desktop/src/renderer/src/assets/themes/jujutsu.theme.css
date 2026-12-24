@@ -255,7 +255,7 @@
       black
     );
   }
-  body:has([data-motion-theme='jujutsu'] .am-air) .theme-sidebar::after {
+  body[data-sidebar-motion='jujutsu'] .theme-sidebar::after {
     content: '';
     position: absolute;
     pointer-events: none;
@@ -289,7 +289,7 @@
     animation: am-jujutsu-ring 6s linear infinite;
   }
   [data-motion-theme='jujutsu'][data-motion-paused] .mu-block-quote::after,
-  body:has([data-motion-theme='jujutsu'][data-motion-paused]) .theme-sidebar::after {
+  body[data-sidebar-motion='jujutsu'][data-sidebar-paused] .theme-sidebar::after {
     animation-play-state: paused !important;
   }
 }

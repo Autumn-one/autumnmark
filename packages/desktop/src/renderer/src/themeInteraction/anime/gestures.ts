@@ -80,7 +80,8 @@ export function animeGestures(host: HTMLElement, theme: AnimeTheme, options: Int
   }, capture)
   if (options.hover) {
     host.addEventListener('pointermove', move, capture)
-    host.addEventListener('pointerleave', resetHover, capture)
+    // Capturing a child's leave would break the trail at every inline style boundary.
+    host.addEventListener('pointerleave', resetHover, { signal: capture.signal })
     host.addEventListener('pointercancel', resetHover, capture)
   }
   window.addEventListener('blur', clear, capture)

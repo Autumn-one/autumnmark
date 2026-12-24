@@ -33,6 +33,37 @@ describe('theme motion lifecycle', () => {
     expect(window.matchMedia).not.toHaveBeenCalled()
   })
 
+  it('shares sidebar motion until the last split pane leaves and releases pauses with their owner', () => {
+    const first = attachThemeMotion(host, 'jujutsu', settings, host)
+    const second = attachThemeMotion(document.createElement('div'), 'jujutsu', settings)
+    const body = document.body
+    expect(body.dataset.sidebarMotion).toBe('jujutsu')
+    host.dispatchEvent(new Event('beforeinput'))
+    expect(body.hasAttribute('data-sidebar-paused')).toBe(true)
+    first?.dispose()
+    expect(body.dataset.sidebarMotion).toBe('jujutsu')
+    expect(body.hasAttribute('data-sidebar-paused')).toBe(false)
+    media.matches = true
+    media.dispatchEvent(new Event('change'))
+    expect(body.dataset.sidebarMotion).toBeUndefined()
+    media.matches = false
+    media.dispatchEvent(new Event('change'))
+    expect(body.dataset.sidebarMotion).toBe('jujutsu')
+    second?.dispose()
+    expect(body.dataset.sidebarMotion).toBeUndefined()
+  })
+
+  it('decorates the sidebar in gentle mode only in a preview with background particles', () => {
+    const gentle = { ...settings, themeMotion: 'gentle' as const }
+    const editor = attachThemeMotion(host, 'xianni-moon', gentle)
+    expect(document.body.dataset.sidebarMotion).toBeUndefined()
+    editor?.dispose()
+    const preview = attachThemeMotion(host, 'xianni-moon', gentle, undefined, true)
+    expect(document.body.dataset.sidebarMotion).toBe('xianni-moon')
+    preview?.dispose()
+    expect(document.body.dataset.sidebarMotion).toBeUndefined()
+  })
+
   it('keeps composition and background pauses independent of the idle timeout', () => {
     const effect = attachThemeMotion(host, 'pine-ink', settings, host)
     const paused = () => host.hasAttribute('data-motion-paused')

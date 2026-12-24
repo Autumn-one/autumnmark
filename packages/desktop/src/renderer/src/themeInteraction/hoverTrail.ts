@@ -1,0 +1,98 @@
+import type { Scene } from '../themeExperience/registry'
+import { arcFor } from './arcs'
+import { beginTrailFrame, responseCanvas, type Point } from './canvas'
+import { chapterScene, paintFujihana } from './fujihana'
+import { techniqueResponse } from './jujutsu'
+import { distance } from './pointerPath'
+
+interface Mark {
+  point: Point
+  born: number
+  artwork: Scene
+}
+
+export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
+  const arc = arcFor(scene.effect)
+  const dust = scene.effect === 'void' ? techniqueResponse('dust', { x: 0, y: 0 }, full) : undefined
+  const size = full ? 480 : 360
+  const limit = full ? 8 : 6
+  const duration = dust?.duration ?? 450
+  const width = dust?.rect.width ?? (full ? 174 : 110)
+  const origin = { x: width / 2, y: width / 2 }
+  const marks: Mark[] = []
+  let anchor: Point = origin
+  let pending: { point: Point; target: Element } | undefined
+  let pen: CanvasRenderingContext2D | undefined
+  let frame = 0
+
+  function reset() {
+    cancelAnimationFrame(frame)
+    frame = 0
+    pending = undefined
+    marks.length = 0
+    pen?.canvas.remove()
+    pen = undefined
+  }
+
+  function sample(point: Point, target: Element, now: number) {
+    const last = marks.at(-1)
+    const span = distance(point, anchor)
+    // The tip follows every frame. Only the marks left behind are spaced out.
+    if (last && span < 32 && (span < 6 || now - last.born < 60)) {
+      last.point = point
+      return
+    }
+    anchor = point
+    const artwork = scene.effect === 'water' ? chapterScene(target, scene) : scene
+    if (marks.length >= limit) marks.shift()
+    marks.push({ point, born: now, artwork })
+  }
+
+  function render(now: number) {
+    while (marks.length && now - marks[0].born >= duration) marks.shift()
+    if (pending) {
+      sample(pending.point, pending.target, now)
+      pending = undefined
+    }
+    const tip = marks.at(-1)
+    if (!tip || (scene.effect === 'frost' && host.closest('[data-haku-wind-only]'))) {
+      reset()
+      return
+    }
+    if (!pen) {
+      pen = responseCanvas(size, size, dust ? 'dust' : 'hover')
+      if (!pen) {
+        reset()
+        return
+      }
+      if (arc) {
+        pen.canvas.dataset.arc = scene.effect
+        pen.canvas.dataset.slot = String(scene.slot ?? 1)
+      }
+    }
+    beginTrailFrame(pen, host, tip.point, size)
+    for (const { point, born, artwork } of marks) {
+      const margin = size / 2 - distance(point, tip.point)
+      if (margin <= 0) continue
+      const t = 0.08 + 0.92 * (now - born) / duration
+      pen.save()
+      pen.translate(point.x - origin.x, point.y - origin.y)
+      pen.globalAlpha = Math.min(1, (1 - t) * 3, margin / origin.x) * (dust ? (full ? 1 : 0.81) : 0.48)
+      if (dust) dust.paint(pen, t)
+      else if (scene.effect === 'water') paintFujihana(pen, artwork, 'hover', origin, width, width, full, t)
+      else arc?.draw(pen, {
+        kind: 'hover', t, full, origin, width, height: width, slot: artwork.slot ?? 1, step: 0, side: 1
+      })
+      pen.restore()
+    }
+    pen.restore()
+    frame = requestAnimationFrame(render)
+  }
+
+  function follow(point: Point, target: Element) {
+    pending = { point, target }
+    if (!frame) frame = requestAnimationFrame(render)
+  }
+
+  return { follow, reset }
+}

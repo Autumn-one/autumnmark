@@ -21,6 +21,54 @@ async function painted(page: Page, kind: string) {
   return canvas
 }
 
+test('hover follows the latest pointer on one surface without replacing a click', async() => {
+  const { app, page } = await launchWithMarkdown(original, {
+    preferences: { ...preferences, themeExperiences: [{ ...options, hover: true, level: 'full' }] }
+  })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.bringToFront()
+    const paragraph = page.locator('.editor-wrapper .mu-container p').first()
+    await paragraph.click()
+    const result = await paragraph.evaluate(async el => {
+      const box = el.getBoundingClientRect()
+      const move = (offset: number) => el.dispatchEvent(new PointerEvent('pointermove', {
+        pointerType: 'mouse', isPrimary: true, clientX: box.left + offset, clientY: box.top + 8
+      }))
+      const hover = () => document.querySelector('canvas[data-response="hover"]')
+      const click = document.querySelector('canvas[data-response="click"]')
+      move(18)
+      await new Promise(requestAnimationFrame)
+      const first = hover()
+      for (let i = 0; i < 12; i++) {
+        move(20 + i * 12)
+        move(24 + i * 12)
+        await new Promise(requestAnimationFrame)
+      }
+      const canvas = hover()
+      if (!canvas) throw new Error('Missing hover trail')
+      const bounds = canvas.getBoundingClientRect()
+      return {
+        same: first === canvas,
+        count: document.querySelectorAll('canvas[data-response="hover"]').length,
+        offset: bounds.left + bounds.width / 2 - box.left,
+        click: click?.isConnected
+      }
+    })
+    expect(result).toMatchObject({ same: true, count: 1, click: true })
+    expect(result.offset).toBeCloseTo(156, 0)
+    const trail = page.locator('canvas[data-response="hover"]')
+    await expect(trail).toHaveCount(0)
+    await paragraph.hover({ position: { x: 45, y: 8 } })
+    await expect(trail).toHaveCount(1)
+    await page.mouse.down()
+    await expect(trail).toHaveCount(0)
+    await page.mouse.up()
+  } finally {
+    await app.close()
+  }
+})
+
 test('mouse gestures paint outside the document and preserve native scrolling and selection', async() => {
   test.setTimeout(60000)
   const { app, page, filePath } = await launchWithMarkdown(original, { preferences })

@@ -169,7 +169,15 @@ const builtinStyles: Record<string, (css?: string) => string> = {
 }
 
 export const builtinThemeCss = (base: string, pack?: FeaturedPack): string => {
-  const styles = builtinStyles[base]?.(pack?.css) ?? lightTheme
+  let source = pack?.css
+  // Installed packs keep their original CSS until the user accepts an update.
+  if (source && (base === 'jujutsu' || base === 'valley-scar')) {
+    const selector = `body[data-sidebar-motion='${base}']`
+    source = source
+      .replaceAll(`body:has([data-motion-theme='${base}'] .am-air)`, selector)
+      .replaceAll(`body:has([data-motion-theme='${base}'][data-motion-paused])`, selector + '[data-sidebar-paused]')
+  }
+  const styles = builtinStyles[base]?.(source) ?? lightTheme
   const css = isFeaturedTheme(base) ? embedFeaturedMedia(styles, pack?.media) : styles
   return hasCovers(base) ? [css, coverStyles, coverRules(readPlan(null), [], base)].join('\n') : css
 }

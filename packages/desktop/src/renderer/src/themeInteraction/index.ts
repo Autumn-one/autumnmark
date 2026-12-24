@@ -7,6 +7,7 @@ import { pointerGestures } from './pointer'
 import { selectionArt } from './selection'
 import { arcFor } from './arcs'
 import { spineTrail } from './kimimaro'
+import { hoverTrail } from './hoverTrail'
 import { techniqueAt } from './jujutsu'
 import { chapterScene, cutBounds } from './fujihana'
 import { coverBounds, coverScene, coverSelector, hasCovers } from '../themeCovers/library'
@@ -40,13 +41,16 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const hinata = id === 'hinata'
   const clickEffect = hinata ? 'twin-lions' : kimimaro ? 'spikes' : 'click'
   const fujihana = id === 'fujihana'
-  const trail = kimimaro && options.hover ? spineTrail(host, options.level === 'full') : undefined
+  const full = options.level === 'full'
+  const trail = options.hover && !anime
+    ? (kimimaro ? spineTrail(host, full) : hoverTrail(host, scene, full))
+    : undefined
   let state = 0
   let previousCover: Element | null = null
   let previousSlot: number | undefined
   let composing = false
   let active = true
-  let lastHover = -Infinity
+  let lastDisturbance = -Infinity
   let lastClick = -Infinity
   let lastType = -Infinity
   let lastEmber = -Infinity
@@ -202,19 +206,21 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       return
     }
     const { clientX: x, clientY: y } = event
-    trail?.follow({ x, y })
-    if (performance.now() - lastHover < 115) return
-    lastHover = performance.now()
-    if (fujihana) brush.respond({ x, y }, 'hover', chapterScene(event.target, preset))
-    else if (!trail) brush.draw({ x, y }, jujutsu ? 'dust' : 'hover')
-    if (arc && hasCovers(id)) return
-    for (const el of host.querySelectorAll('.am-fall, .am-butterfly, .am-haze')) {
-      if (animations.size >= 10) break
+    trail?.follow({ x, y }, event.target)
+    const now = performance.now()
+    if ((arc && hasCovers(id)) || now - lastDisturbance < 115 || animations.size >= 10) return
+    lastDisturbance = now
+    const layer = host.querySelector(':scope > .theme-motion-scene')
+    if (!layer) return
+    const nearby = []
+    for (const el of layer.querySelectorAll('.am-fall, .am-butterfly, .am-haze')) {
+      if (animations.size + nearby.length >= 10) break
       const rect = el.getBoundingClientRect()
       const dx = rect.left + rect.width / 2 - x
       const dy = rect.top + rect.height / 2 - y
-      if (Math.hypot(dx, dy) < 100) move(el, Math.sign(dx || 1) * 35, dy * 0.4 - 9)
+      if (Math.hypot(dx, dy) < 100) nearby.push({ el, dx, dy })
     }
+    for (const { el, dx, dy } of nearby) move(el, Math.sign(dx || 1) * 35, dy * 0.4 - 9)
   }
   function celebrate(cue: 'save' | 'heading' | 'milestone') {
     if (!options.writing || !available()) return
@@ -265,11 +271,12 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       shine(subheading)
     }, capture)
   }
-  if (options.hover && !gestures) host.addEventListener('pointermove', hover, capture)
   if (trail) {
+    host.addEventListener('pointermove', hover, capture)
     host.addEventListener('pointerdown', trail.reset, capture)
     host.addEventListener('pointerleave', trail.reset, { signal })
     host.addEventListener('pointercancel', trail.reset, capture)
+    window.addEventListener('blur', trail.reset, { signal })
     host.addEventListener('compositionstart', trail.reset, capture)
     if (pauseTyping) host.addEventListener('beforeinput', trail.reset, capture)
   }

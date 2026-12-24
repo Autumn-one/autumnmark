@@ -30,7 +30,7 @@ function besideMenu(point: Point, bounds: DOMRect, radius: number): Point {
 }
 
 function durationMs(kind: ResponseKind, full: boolean, sceneDuration?: number) {
-  if (kind === 'hover' || kind === 'type') return 450
+  if (kind === 'type') return 450
   if (kind === 'context') return full ? 1580 : 1200
   if (kind === 'double') return full ? 1690 : 1310
   if (kind === 'cut') return 660
@@ -51,7 +51,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     if (scene.effect === 'frost' && host.closest('[data-haku-wind-only]')) return
     if (active.size >= 6) {
       const canvases = Array.from(active.keys())
-      const transient = canvases.find(canvas => canvas.dataset.response === 'hover' || canvas.dataset.response === 'type')
+      const transient = canvases.find(canvas => canvas.dataset.response === 'type')
       clear(transient ?? canvases[0])
     }
     const bounds = host.getBoundingClientRect()
@@ -106,7 +106,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       }
       c.clearRect(0, 0, width, height)
       c.save()
-      c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (kind === 'hover' && !anime ? 0.48 : full ? 1 : 0.81)
+      c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (full ? 1 : 0.81)
       if (response) {
         response.paint(c, t)
       } else if (scene.effect === 'water') {
@@ -121,12 +121,12 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     }
     active.set(canvas, requestAnimationFrame(frame))
   }
-  function respond(point: Point, kind: 'click' | 'hover' | FujihanaEffect, artwork: Scene, rect?: DOMRect) {
+  function respond(point: Point, kind: 'click' | FujihanaEffect, artwork: Scene, rect?: DOMRect) {
     draw(point, kind, rect, 0, 1, artwork)
   }
   function clearTrails() {
     for (const canvas of active.keys()) {
-      if (canvas.dataset.response === 'hover' || canvas.dataset.response === 'dust') clear(canvas)
+      if (canvas.dataset.response === 'dust') clear(canvas)
     }
   }
   return { draw, respond, clearTrails, reset() { for (const canvas of active.keys()) clear(canvas) } }

@@ -10,7 +10,7 @@ vi.hoisted(() => {
 })
 
 import { addCommonStyle, addThemeStyle, setEditorWidth } from '@/util/theme'
-import { setThemeSheet } from '@/util/builtinTheme'
+import { builtinThemeCss, setThemeSheet } from '@/util/builtinTheme'
 import * as packs from '@/util/featuredPacks'
 import valley from '@/assets/themes/valley-rift.theme.css?raw'
 import { capturePdfEditorTheme } from '@/util/pdfEditorTheme'
@@ -53,6 +53,15 @@ describe('theme.ts style injection helpers', () => {
     await vi.dynamicImportSettled()
     expect(document.head.querySelector('style[data-theme-art]')).toBeNull()
     expect(capturePdfEditorTheme(true)?.css).not.toContain('--am-art-2:url(')
+  })
+
+  it.each(['jujutsu', 'valley-scar'])('keeps cached %s sidebar rules off document-wide :has selectors', base => {
+    const css = `body:has([data-motion-theme='${base}'] .am-air) .theme-sidebar::after { content: ''; }
+      body:has([data-motion-theme='${base}'][data-motion-paused]) .theme-sidebar::after { animation-play-state: paused; }`
+    const sheet = builtinThemeCss(base, { css, media: {}, revision: 2 })
+    expect(sheet).not.toMatch(/(?:body|:root):has\(/)
+    expect(sheet).toContain(`body[data-sidebar-motion='${base}'] .theme-sidebar::after`)
+    expect(sheet).toContain(`body[data-sidebar-motion='${base}'][data-sidebar-paused]`)
   })
 
   describe('addCommonStyle', () => {

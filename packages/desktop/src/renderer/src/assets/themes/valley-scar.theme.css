@@ -402,7 +402,7 @@
       100% 100%,
       100% auto;
   }
-  body:has([data-motion-theme='valley-scar'] .am-air) .theme-sidebar::after {
+  body[data-sidebar-motion='valley-scar'] .theme-sidebar::after {
     content: '';
     position: absolute;
     z-index: -1;
@@ -415,8 +415,7 @@
     animation: am-scar-falls 2.8s linear infinite;
   }
   [data-motion-theme='valley-scar'][data-motion-paused] .mu-container::after,
-  body:has([data-motion-theme='valley-scar'][data-motion-paused])
-    .theme-sidebar::after {
+  body[data-sidebar-motion='valley-scar'][data-sidebar-paused] .theme-sidebar::after {
     animation-play-state: paused;
   }
 }
