@@ -11,6 +11,7 @@ type Paint = (c: Pen, elapsed: number, remaining: number) => void
 export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full: boolean) {
   let active: { kind: Effect; canvas: HTMLCanvasElement; frame: number; until: number } | undefined
   const scale = full ? 1 : 0.72
+  const heaven = scene.effect === 'heavenWheel'
   const count = full ? 24 : 14
   const gusts = new Set<Animation>()
 
@@ -80,7 +81,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     spin = 1
   ) {
     const lifetime = kind === 'charge' || kind === 'dwell' ? Infinity : duration
-    animate(kind, point, radius * 1.2, lifetime, (c, age) => {
+    const padding = heaven && kind === 'middle' ? 1.48 : 1.2
+    animate(kind, point, radius * padding, lifetime, (c, age) => {
       const t = unit(age / duration)
       let size = radius / 50
       if (kind === 'charge') size *= 0.5 + t * 0.5
@@ -130,6 +132,13 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     const duration = 620
     animate('flick', landing, 220 * scale, duration, (c, age) => {
       const progress = unit(age / duration)
+      if (heaven) {
+        c.rotate(angle)
+        c.scale(1.44 * scale, 1.44 * scale)
+        c.translate(-36, 0)
+        design.flick(c, { t: progress, a: age / 260, power: 1, i: 0, accent: scene.primary })
+        return
+      }
       const gather = unit((progress - 0.22) / 0.78)
       const size = 2 * scale * (1 - gather * gather * (3 - 2 * gather))
       c.rotate(angle)
@@ -164,6 +173,15 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         const end = points[i]
         const span = distance(start, end)
         const angle = Math.atan2(end.y - start.y, end.x - start.x)
+        if (heaven) {
+          c.save()
+          c.translate(start.x, start.y)
+          c.rotate(angle)
+          c.scale(span / 32, scale * i / points.length)
+          design.stroke(c, f)
+          c.restore()
+          continue
+        }
         while (next < span && f.i < 128) {
           c.save()
           c.translate(
@@ -194,6 +212,20 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     const box = host.getBoundingClientRect()
     const x = Math.max(box.left, Math.min(box.right, point.x))
     const y = Math.max(box.top, Math.min(box.bottom, point.y))
+    if (heaven) {
+      // Keep the outward spray inside the pane's clip while aligning the light with the crossed edge.
+      const edges = [
+        { distance: x - box.left, angle: 0 },
+        { distance: box.right - x, angle: Math.PI },
+        { distance: y - box.top, angle: Math.PI / 2 },
+        { distance: box.bottom - y, angle: -Math.PI / 2 }
+      ]
+      const nearest = edges.reduce((a, b) => a.distance <= b.distance ? a : b)
+      const inset = (kind === 'arrival' ? 20 : 56) * scale - nearest.distance
+      const center = { x: x + Math.cos(nearest.angle) * inset, y: y + Math.sin(nearest.angle) * inset }
+      stage(kind, center, 102 * scale, kind === 'arrival' ? 820 : 880, scene, 1, nearest.angle)
+      return
+    }
     const angle = Math.atan2(box.top + box.height / 2 - y, box.left + box.width / 2 - x)
     const center = { x: x + Math.cos(angle) * 88 * scale, y: y + Math.sin(angle) * 88 * scale }
     stage(kind, center, 102 * scale, 1140, scene, 1, angle)

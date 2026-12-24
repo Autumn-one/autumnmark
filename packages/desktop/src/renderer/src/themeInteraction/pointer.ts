@@ -296,9 +296,10 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     if (kind === 'dwell') cancelRest()
     else cancelPress()
   }, { signal })
-  // Listening on the root without capture excludes transitions between toolbars and the document.
-  document.documentElement.addEventListener('pointerenter', edge, { signal })
-  document.documentElement.addEventListener('pointerleave', edge, { signal })
+  // The cloud seam belongs to the paper even when the window has several documents.
+  const boundary = id === 'xianni-heaven' ? host : document.documentElement
+  boundary.addEventListener('pointerenter', edge, { signal })
+  boundary.addEventListener('pointerleave', edge, { signal })
   window.addEventListener('blur', reset, { signal })
   window.addEventListener('resize', reset, { signal })
   return {

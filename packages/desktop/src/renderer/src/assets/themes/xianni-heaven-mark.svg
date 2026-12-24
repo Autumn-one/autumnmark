@@ -1,13 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 46" fill="none" stroke="#a8762e" stroke-width=".86">
-<defs>
-<linearGradient x1="0" y1="0" x2=".45" y2="1" id="moon">
-<stop stop-color="#dfb76c"/>
-<stop offset="1" stop-color="#af7828"/>
-</linearGradient>
-</defs>
-<circle cx="23" cy="23" r="19" stroke-dasharray="2 2 10 2"/>
-<circle cx="23" cy="23" r="16.5"/>
-<circle cx="23" cy="23" r="10.5"/>
-<path d="m23 1 4 14 12-8-8 12 14 4-14 4 8 12-12-8-4 14-4-14-12 8 8-12-14-4 14-4L7 7l12 8z"/>
-<path fill="#a8762e" d="m23 10 2.4 11L34 23l-8.6 1.9L23 36l-2.4-11-9-2 9-2Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 46">
+  <defs>
+    <linearGradient id="gold" x2="1" y2=".6">
+      <stop stop-color="#98541c"/>
+      <stop offset=".6" stop-color="#dea233"/>
+      <stop offset="1" stop-color="#a65c21"/>
+    </linearGradient>
+    <g id="arc">
+      <path d="M4 17C10-1 39-4 42 19Q43 28 35 33C44 20 34 5 19 7Q11 8 4 17Z"/>
+      <path d="M8 16C19 1 40 9 38 26C37 12 20 4 8 16ZM16 3Q34-4 42 12Q32-2 16 3Z"/>
+      <circle cx="42" cy="28" r="1.1"/>
+      <circle cx="40" cy="31" r=".6"/>
+    </g>
+  </defs>
+  <use href="#arc" fill="url(#gold)"/>
+  <use href="#arc" fill="#193852" transform="rotate(180 23 23)"/>
+  <path d="M25 12Q24 18 28 21L19 35Q22 28 18 25Z" fill="#af3322"/>
 </svg>

@@ -5,7 +5,6 @@ import {
   glint,
   oval,
   stroke,
-  turn,
   wash,
   cos,
   sin,
@@ -57,40 +56,6 @@ export const xianniTeng: Design = {
   departure: spiral(thorn, 19, -5, 10, true),
   dwell: layers(plant(eclipse, 18), row(thorn, 6, 7, 20)),
   selection: bramble
-}
-
-const gate = layers(
-  icon('M-9 -6H9L7 -2H-7Z', '#e5b754', '#814b2b'),
-  line('M-6 -9V10M6 -9V10M-9 0H9', '#9c5425', 1.8),
-  line('M-9 -8Q0 -4 9 -8', '#ffe098', 1.4)
-)
-const cog: Shape = (c, f) => {
-  c.rotate(f.a * 0.36)
-  for (let i = 0; i < 12; i++) {
-    c.rotate(turn / 12)
-    stroke(c, '#b46b19', 1.3, 'M0 -4V-10')
-  }
-  oval(c, 0, 0, 7, 7, '#efaa2d', 2)
-  oval(c, 0, 0, 4, 4, '#8a401c', 1)
-}
-const stairs = line('M-20 8H-14V3H-8V-2H-3V-6H3V-2H8V3H14V8H20', '#b77928', 2)
-export const xianniHeaven: Design = {
-  charge: layers(plant(cog, 35), plant(gate, 14)),
-  release: layers(dual(gate, gate, 17, 27, 14), row(cog, 5, 9, -38)),
-  circle: layers(orbit(gate, 6, 34, 9, 0.24), plant(cog, 23)),
-  middle: layers(plant(stairs, 22, 0, 18), plant(gate, 21, 0, -8), plant(cog, 10, 0, -31)),
-  combo: layers(fan(gate, 5, 20, 2.7), ripple('#bc8223', 19, 4)),
-  wheel: (c, f) => {
-    for (let i = -1; i <= 1; i++) {
-      put(c, f, cog, i * 27, i * 8, i ? 12 : 17, i ? -f.a * 0.9 : 0)
-    }
-  },
-  flick: projectile(cog, '#e3ad39', 3, -18, 14),
-  stroke: layers(stairs, plant(gate, 7, 0, -5)),
-  arrival: row(gate, 4, 13, 32, 2),
-  departure: flight(cog, 5, 12, -15, true),
-  dwell: dual(cog, cog, 16, 15, -6),
-  selection: layers(stairs, plant(cog, 6, 0, 3))
 }
 
 const lotus: Shape = (c, f) => {

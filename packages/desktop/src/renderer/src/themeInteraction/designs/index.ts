@@ -2,6 +2,7 @@ import type { featuredThemes } from 'common/theme'
 import type { Design } from './motion'
 import { kimimaro, haku, fujihana, hinata, jujutsu } from './winter'
 import { bleach } from './bleach'
+import { xianniHeaven } from '../heaven'
 import { inuyasha, attackOnTitan, kikyoStarlight, tianyaDance } from './blades'
 import {
   valleyScar,
@@ -14,7 +15,6 @@ import {
 } from './valley'
 import {
   xianniTeng,
-  xianniHeaven,
   xianniMoon,
   sevenGods,
   marinefordEmbers,

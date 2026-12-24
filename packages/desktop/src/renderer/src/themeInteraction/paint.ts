@@ -12,6 +12,7 @@ import { animeResponse } from './anime/response'
 
 type Pen = CanvasRenderingContext2D
 type ResponseKind = Reaction | 'twin-lions' | BoneEffect | Technique | FujihanaEffect
+const heavenDurations: Partial<Record<ResponseKind, number>> = { click: 480, double: 700, context: 780 }
 
 function isGesture(kind: ResponseKind): kind is Gesture {
   return kind === 'click' || kind === 'double' || kind === 'context' ||
@@ -97,7 +98,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     positionCanvas(c, bounds, left, top)
     const start = performance.now()
     const storm = scene.effect === 'clash' && kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
-    const duration = response?.duration ?? durationMs(kind, full, arc?.duration)
+    const heavenDuration = scene.effect === 'heavenWheel' ? heavenDurations[kind] : undefined
+    const duration = response?.duration ?? heavenDuration ?? durationMs(kind, full, arc?.duration)
     function frame(now: number) {
       const t = Math.max(0, (now - start) / duration)
       if (t >= 1 || !c) {

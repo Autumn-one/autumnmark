@@ -3,6 +3,7 @@ import { animeGestures } from './anime/gestures'
 import { sceneFor, type Cue } from '../themeExperience/registry'
 import { startGust } from '../themeMotion/haku/weather'
 import { painter } from './paint'
+import { prepareHeaven } from './heaven/textures'
 import { pointerGestures } from './pointer'
 import { selectionArt } from './selection'
 import { arcFor } from './arcs'
@@ -29,6 +30,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   if (!scene || options.level === 'off') return
   const preset = scene
   const effect = scene.effect
+  if (effect === 'heavenWheel') prepareHeaven(options.middle || options.scene || options.writing)
   const arc = arcFor(effect)
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const controller = new AbortController()

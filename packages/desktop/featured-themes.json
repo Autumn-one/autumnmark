@@ -358,10 +358,10 @@
       }
     },
     "xianni-heaven": {
-      "revision": 2,
+      "revision": 3,
       "files": {
         "assets/themes/xianni-heaven-end.svg": "634303e06a07d53fa4ed5fb00946161b514b59b221559a484e1c8c8a8574a603",
-        "assets/themes/xianni-heaven-mark.svg": "ff942f1f084dc257046703eea825f90594f3a50b541d463da535489eaa62a4d1",
+        "assets/themes/xianni-heaven-mark.svg": "df9e198a97b2f1a9173d2da9c1def1341c90bea95aae16917585cbaf4de33f80",
         "assets/themes/xianni-heaven-side.webp": "462c69ec20dce2da0a163cc36dcbd21d9fa65d5bded080b7008a4ac870c611c1",
         "assets/themes/xianni-heaven.theme.css": "98ada2cde1f9680721781cbd1bbf1262f10c4bbda8cdbc32778fac069ee9518d",
         "assets/themes/xianni-heaven.webp": "9d9346ddd91f5c32629c912045fc6b20dc76398c780be9125099e8fb383d16c1",

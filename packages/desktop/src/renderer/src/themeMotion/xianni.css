@@ -35,33 +35,25 @@
     top: 50%;
     left: 17.6%;
     translate: -50% -50%;
-    border: 1px solid #b87e2a99;
-    border-radius: 50%;
-    box-shadow: 0 0 10px #ffbe4488, inset 0 0 14px #ffe89c;
+    filter: drop-shadow(0 0 5px #ffbe4466);
   }
   .am-golden-wheel::before,
   .am-golden-wheel::after {
     content: '';
     position: absolute;
-    inset: 6%;
+    inset: 0;
     border-radius: 50%;
-    border: 1px dashed #b3792b94;
+    background: conic-gradient(transparent, #d89022bf 31%, transparent 46% 53%, #183d5c73 82%, transparent);
+    mask-image: radial-gradient(closest-side at 48% 52%, transparent 89%, black 98%, transparent);
   }
   .am-golden-wheel::after {
     inset: 3%;
-    background: repeating-conic-gradient(#ae732687 0deg 0.5deg, transparent 0.5deg 5deg);
-    mask-image: radial-gradient(closest-side, transparent 92%, black 92%);
+    background: conic-gradient(#ffe59c, transparent 13% 24%, #a341247a 48%, transparent 53% 76%, #ffe59c);
+    mask-image: radial-gradient(closest-side at 53% 48%, transparent 96%, black 98%, transparent);
     animation: am-spin 28s linear infinite reverse;
   }
-  .am-golden-wheel .am-glint {
-    position: absolute;
-    filter: drop-shadow(0 0 3px #ff9c17);
-  }
   @scope ([data-motion-theme^='xianni-']) to (pre, figure, table, :is(.mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
-    :scope[data-motion-theme='xianni-heaven'] .mu-container h2:is(.mu-atx-heading, .mu-setext-heading)::before {
-      animation: am-spin 34s linear infinite;
-    }
-    :scope:not([data-motion-theme='xianni-heaven']) .mu-container h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    :scope .mu-container h2:is(.mu-atx-heading, .mu-setext-heading)::before {
       animation: am-gleam 4s ease-in-out infinite;
     }
     .mu-container h2:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content::after {

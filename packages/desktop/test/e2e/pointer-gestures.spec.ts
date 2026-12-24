@@ -21,6 +21,64 @@ async function painted(page: Page, kind: string) {
   return canvas
 }
 
+test('一战天道 responds at the document edges and keeps the hand and ink outside editable content', async() => {
+  const theme = 'xianni-heaven'
+  const { app, page } = await launchWithMarkdown(original, {
+    preferences: { ...preferences, theme, themeExperiences: [{ ...defaults(theme), level: 'full' }] }
+  })
+  try {
+    const errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.bringToFront()
+    const host = page.locator('.editor-wrapper')
+    await expect(host).toHaveAttribute('data-motion-theme', theme)
+    const editor = host.locator('.mu-container')
+    await expect.poll(() => editor.evaluate(el =>
+      getComputedStyle(el).getPropertyValue('--cover-art').includes('data:image/webp')
+    )).toBe(true)
+    const before = await editor.innerText()
+    const box = await host.boundingBox()
+    if (!box) throw new Error('Missing document pane')
+    const x = Math.floor(box.x + box.width / 2)
+    const y = Math.floor(box.y + box.height / 2)
+    const mouse = page.mouse
+    await mouse.move(x, y)
+    const edgeX = Math.floor(box.x + box.width * 0.32)
+    await mouse.move(edgeX, box.y - 3)
+    const departure = await painted(page, 'departure')
+    await expect(departure).toHaveAttribute('data-design', 'heavenWheel')
+    await mouse.move(edgeX, box.y + 35)
+    await painted(page, 'arrival')
+    await expect(departure).toHaveCount(0)
+    await mouse.move(x, y, { steps: 10 })
+    await painted(page, 'hover')
+    await mouse.down()
+    await painted(page, 'charge')
+    await mouse.up()
+    await painted(page, 'release')
+    await expect(page.locator('[data-response="click"]')).toHaveCount(0)
+    for (let i = 0; i <= 32; i++) {
+      const a = i * Math.PI / 16
+      await mouse.move(x + Math.cos(a) * 75, y + Math.sin(a) * 75)
+    }
+    await painted(page, 'circle')
+    await mouse.click(x, y, { button: 'middle' })
+    const hand = await painted(page, 'middle')
+    await expect(hand).toHaveAttribute('data-design', 'heavenWheel')
+    await expect(editor.locator('canvas.theme-response')).toHaveCount(0)
+    await expect(hand).toHaveCount(0)
+    expect(await editor.innerText()).toEqual(before)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await mouse.move(x, box.y - 3)
+    await mouse.move(x, y)
+    await expect(page.locator('canvas.theme-response')).toHaveCount(0)
+    expect(errors).toEqual([])
+  } finally {
+    await app.close()
+  }
+})
+
 test('dwell keeps animating on the same canvas until text is selected', async() => {
   const theme = 'violet-diary'
   const { app, page } = await launchWithMarkdown(original, {

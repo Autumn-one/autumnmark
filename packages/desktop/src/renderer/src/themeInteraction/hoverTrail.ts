@@ -4,6 +4,7 @@ import { beginTrailFrame, responseCanvas, type Point } from './canvas'
 import { chapterScene, paintFujihana } from './fujihana'
 import { techniqueResponse } from './jujutsu'
 import { distance } from './pointerPath'
+import { lightThread } from './heaven/movement'
 
 interface Mark {
   point: Point
@@ -15,8 +16,9 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const arc = arcFor(scene.effect)
   const dust = scene.effect === 'void' ? techniqueResponse('dust', { x: 0, y: 0 }, full) : undefined
   const size = full ? 480 : 360
-  const limit = full ? 8 : 6
-  const duration = dust?.duration ?? 450
+  const silk = scene.effect === 'heavenWheel'
+  const limit = silk ? 32 : full ? 8 : 6
+  const duration = silk ? 218 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
   const origin = { x: width / 2, y: width / 2 }
   const marks: Mark[] = []
@@ -35,6 +37,11 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   }
 
   function sample(point: Point, target: Element, now: number) {
+    if (silk) {
+      if (marks.length >= limit) marks.shift()
+      marks.push({ point, born: now, artwork: scene })
+      return
+    }
     const last = marks.at(-1)
     const span = distance(point, anchor)
     // The tip follows every frame. Only the marks left behind are spaced out.
@@ -71,6 +78,13 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
       }
     }
     beginTrailFrame(pen, host, tip.point, size)
+    if (silk) {
+      pen.globalAlpha = Math.min(1, 1.1 * (1 - (now - tip.born) / duration)) * (full ? 0.85 : 0.65)
+      lightThread(pen, marks.map(mark => mark.point), full ? 0.84 : 0.65)
+      pen.restore()
+      frame = requestAnimationFrame(render)
+      return
+    }
     for (const { point, born, artwork } of marks) {
       const margin = size / 2 - distance(point, tip.point)
       if (margin <= 0) continue

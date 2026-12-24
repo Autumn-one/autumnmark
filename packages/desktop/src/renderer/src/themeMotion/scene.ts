@@ -400,12 +400,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
         loop(spark, 'mote', random(5, 10))
       }
       if (full) {
-        const dial = make(title, 'am-golden-wheel')
-        for (let i = 0; i < 12; i++) {
-          const angle = i * Math.PI / 6
-          point(dial, 50 + 50 * Math.cos(angle), 50 + 50 * Math.sin(angle), 12, '#fff6bf', 'glint')
-        }
-        loop(dial, 'spin', 54, 'linear')
+        loop(make(title, 'am-golden-wheel'), 'spin', 54, 'linear')
       }
       break
     }
