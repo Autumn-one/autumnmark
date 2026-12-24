@@ -2,6 +2,7 @@ import { drawStorm, isStorm } from '../themeMotion/storm'
 import type { Scene } from '../themeExperience/registry'
 import { positionCanvas, responseCanvas, type Point } from './canvas'
 import { boneResponse, type BoneEffect } from './kimimaro'
+import { twinLions } from './hinata'
 
 type Pen = CanvasRenderingContext2D
 const turn = Math.PI * 2
@@ -226,7 +227,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     active.delete(canvas)
     canvas.remove()
   }
-  function draw(point: Point, kind: 'click' | 'hover' | 'reward' | 'save' | 'scene' | BoneEffect, rect?: DOMRect, step = 0, side = 1, artwork = scene) {
+  function draw(point: Point, kind: 'click' | 'hover' | 'reward' | 'save' | 'scene' | 'twin-lions' | BoneEffect, rect?: DOMRect, step = 0, side = 1, artwork = scene) {
     if (kind === 'forest') {
       for (const canvas of active.keys()) {
         if (canvas.dataset.response === 'spikes') clear(canvas)
@@ -235,12 +236,18 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const oldest = active.keys().next().value
     if (active.size >= 6 && oldest) clear(oldest)
     const bounds = host.getBoundingClientRect()
-    const bone = kind === 'spikes' || kind === 'forest' || kind === 'seal'
-      ? boneResponse(kind, point, bounds, full) : undefined
-    const area = bone?.rect ?? rect
+    let response: {
+      rect: DOMRect
+      duration: number
+      paint(pen: Pen, progress: number): void
+    } | undefined
+    if (kind === 'twin-lions') response = twinLions(point, bounds, full, artwork.primary, rect)
+    else if (kind === 'spikes' || kind === 'forest' || kind === 'seal') response = boneResponse(kind, point, bounds, full)
+    const area = response?.rect ?? rect
     const size = full ? 174 : 110
     const width = Math.min(area?.width ?? size, window.innerWidth)
     const height = Math.min(area?.height ?? size, window.innerHeight)
+    if (width <= 0 || height <= 0) return
     const left = area?.left ?? point.x - width / 2
     const top = area?.top ?? point.y - height / 2
     const origin = { x: point.x - left, y: point.y - top }
@@ -250,7 +257,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     positionCanvas(c, bounds, left, top)
     const start = performance.now()
     const storm = kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
-    const duration = bone?.duration ?? (storm ? 2600 : kind === 'scene' ? 1550 : kind === 'hover' ? 450 : full ? 1080 : 730)
+    const duration = response?.duration ?? (storm ? 2600 : kind === 'scene' ? 1550 : kind === 'hover' ? 450 : full ? 1080 : 730)
     function frame(now: number) {
       const t = Math.max(0, (now - start) / duration)
       if (t >= 1 || !c) {
@@ -260,8 +267,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       c.clearRect(0, 0, width, height)
       c.save()
       c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (kind === 'hover' ? 0.48 : full ? 1 : 0.81)
-      if (bone) {
-        bone.paint(c, t)
+      if (response) {
+        response.paint(c, t)
       } else if (storm) {
         drawStorm(c, storm, width, height, t * duration / 1000, full)
       } else if (kind === 'scene') cover(c, artwork, t, width, height, step, side, origin)

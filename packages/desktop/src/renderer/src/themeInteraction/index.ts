@@ -27,6 +27,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const capture = { capture: true, passive: true, signal }
   const brush = painter(host, scene, options.level === 'full')
   const kimimaro = id === 'kimimaro'
+  const hinata = id === 'hinata'
+  const clickEffect = hinata ? 'twin-lions' : kimimaro ? 'spikes' : 'click'
   const trail = kimimaro && options.hover ? spineTrail(host, options.level === 'full') : undefined
   let state = 0
   let previousCover: Element | null = null
@@ -76,21 +78,22 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     if (event.target.closest(excluded) || muted()) return
     // Chromium has already selected the word by the time the second click arrives.
     if (!doubleClick && document.getSelection()?.isCollapsed === false) return
-    lastClick = performance.now()
     const title = hasCovers(id) ? event.target.closest(coverSelector) : heading()
-    const cover = options.scene && title ? coverBounds(title) : undefined
+    const cover = (options.scene || hinata) && title ? coverBounds(title) : undefined
     const x = cover ? (point.x - cover.left) / cover.width : -1
     const y = cover ? (point.y - cover.top) / cover.height : -1
-    const artwork = title ? coverScene(id, title, preset) : preset
     const valley = id === 'valley-rift' || id === 'valley-reunion' || effect === 'ripple' || effect === 'lights'
-    if (cover && x <= 1 && y <= 1 && (valley ? x >= 0 && y >= 0.36 : x >= 0.46 && y >= 0)) {
-      if (doubleClick) return
+    const onCover = cover && x <= 1 && y <= 1 && (valley ? x >= 0 && y >= 0.36 : x >= 0.46 && y >= 0)
+    if (onCover ? !options.scene || doubleClick : !options.click) return
+    lastClick = performance.now()
+    if (onCover) {
+      const artwork = title ? coverScene(id, title, preset) : preset
       const side = x < 0.5 ? -1 : 1
-      const result = storyStep(artwork.effect, previousCover === title ? state : 0, side)
+      const result = storyStep(hinata ? 'twin-lions' : artwork.effect, previousCover === title ? state : 0, side)
       previousCover = title
       state = result.next
       const reunion = id === 'valley-reunion' && artwork.effect === 'lights' && result.complete && sessionStorage.getItem(crossing) === 'landed'
-      brush.draw(point, 'scene', cover, reunion ? 2 : result.step, side, artwork)
+      brush.draw(point, hinata ? 'twin-lions' : 'scene', cover, reunion ? 2 : result.step, side, artwork)
       play('scene')
       window.clearTimeout(pending)
       if (result.complete) pending = window.setTimeout(() => {
@@ -104,8 +107,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       }
     } else if (doubleClick) {
       brush.draw(point, 'forest')
-    } else if (options.click) {
-      brush.draw(point, kimimaro ? 'spikes' : 'click')
+    } else {
+      brush.draw(point, clickEffect)
       play('tap')
     }
   }
@@ -143,6 +146,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   }
   if (options.click || options.scene || options.writing) {
     host.addEventListener('pointerdown', event => {
+      if (hinata) clear()
       down = event.isPrimary ? { x: event.clientX, y: event.clientY } : undefined
     }, capture)
     host.addEventListener('click', gesture, capture)
@@ -155,9 +159,13 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     host.addEventListener('compositionstart', trail.reset, capture)
     if (pauseTyping) host.addEventListener('beforeinput', trail.reset, capture)
   }
-  host.addEventListener('compositionstart', () => { composing = true }, capture)
+  host.addEventListener('compositionstart', () => {
+    composing = true
+    if (hinata) clear()
+  }, capture)
   host.addEventListener('compositionend', () => { composing = false }, capture)
   host.addEventListener('beforeinput', () => {
+    if (hinata && pauseTyping) clear()
     lastType = performance.now()
     if (options.writing) title = heading()
   }, capture)

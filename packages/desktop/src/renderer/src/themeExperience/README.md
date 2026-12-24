@@ -6,6 +6,8 @@ The Hinata, Kimimaro, Valley, After School and Xian Ni themes have five covers e
 
 In **向阳而立** (Facing the Sun), each visible H1 has its own effect. Pin a different cover to switch between golden leaves, lavender ripples, gusts, blue light and paired trails. **Gentle** keeps the effects in the title area. **Full** also adds drifting leaves in the margins and highlights on chapter rules and quotations.
 
+In **向阳而立**, enable **Cover interactions** and click the illustration on the right of any cover. A blue spark carries the twin lions to the open space beside the title. **Click effects** adds a smaller version at the cursor in the document. Choose **Full** under **Interactive effects** to see the eight trigrams around the ring.
+
 In **骨上生花** (Kimimaro), click the page to open a ring of bone spikes. Double-click a word to select it and raise a small forest of spires beside the selection. **Click effects** controls both gestures. Enable **Pointer trails** for a chain of vertebrae that follows your mouse, or **Writing milestones** for crossed blades and a red seal when a document is saved.
 
 Click the illustration on the right to play a scene. For the original 山河两断 cover, click the river three times and wait for the last stone to land. Switch to the original 和解之印 cover and click the two banks in either order. A stone from the previous scene joins the two lights. The crossing is remembered in the current window until the reunion finishes.

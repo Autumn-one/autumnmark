@@ -172,6 +172,7 @@
     "hint": "Pulsa la ilustración a la derecha del primer título de nivel 1.",
     "riftHint": "Pulsa el río tres veces para que la piedra cruce.",
     "reunionHint": "Pulsa ambas orillas para juntar las luces.",
+    "hinataHint": "Haz clic en la ilustración a la derecha de cualquier título de nivel 1 para invocar a los dos leones.",
     "capabilities": "Movimiento, interacción y música",
     "audioHint": "Importa una grabación para reproducir la voz. 32 MB por pista, 30 min por bucle, 8 s por efecto y 60 s de voz.",
     "pines": "Paso de los pinos",

@@ -172,6 +172,7 @@
     "hint": "Cliquez sur l’illustration à droite du premier titre de niveau 1.",
     "riftHint": "Cliquez trois fois sur la rivière pour faire ricocher une pierre.",
     "reunionHint": "Cliquez sur les deux rives pour réunir les lumières.",
+    "hinataHint": "Cliquez sur l’illustration à droite d’un titre de niveau 1 pour invoquer les deux lions.",
     "capabilities": "Animation, interaction et musique",
     "audioHint": "Importez un enregistrement pour entendre une voix. 32 Mo par piste, 30 min par boucle, 8 s par effet et 60 s par réplique.",
     "pines": "Col des pins",
