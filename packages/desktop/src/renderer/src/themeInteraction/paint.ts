@@ -6,9 +6,12 @@ import { coverTechnique, isTechnique, techniqueResponse, type Technique } from '
 import { twinLions } from './hinata'
 import { paintFujihana, type FujihanaEffect } from './fujihana'
 import { arcFor, type Reaction } from './arcs'
+import type { AnimeTheme } from '@shared/themeExperience'
+import type { Gesture } from './anime/actions'
+import { animeResponse } from './anime/response'
 
 type Pen = CanvasRenderingContext2D
-type ResponseKind = Reaction | 'twin-lions' | BoneEffect | Technique | FujihanaEffect
+type ResponseKind = Gesture | Reaction | 'twin-lions' | BoneEffect | Technique | FujihanaEffect
 const turn = Math.PI * 2
 
 function durationMs(kind: ResponseKind, full: boolean, storm: boolean, fujihana: boolean) {
@@ -234,14 +237,14 @@ function cover(c: Pen, scene: Scene, t: number, width: number, height: number, s
   }
 }
 
-export function painter(host: HTMLElement, scene: Scene, full: boolean) {
+export function painter(host: HTMLElement, scene: Scene, full: boolean, anime?: AnimeTheme) {
   const active = new Map<HTMLCanvasElement, number>()
   function clear(canvas: HTMLCanvasElement) {
     cancelAnimationFrame(active.get(canvas) ?? 0)
     active.delete(canvas)
     canvas.remove()
   }
-  function draw(point: Point, kind: ResponseKind, rect?: DOMRect, step = 0, side = 1, artwork = scene) {
+  function draw(point: Point & { angle?: number }, kind: ResponseKind, rect?: DOMRect, step = 0, side = 1, artwork = scene) {
     if (kind === 'forest') {
       for (const canvas of active.keys()) {
         if (canvas.dataset.response === 'spikes') clear(canvas)
@@ -264,6 +267,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       response = boneResponse(kind, point, bounds, full)
     } else if (kind === 'scene') {
       if (scene.effect === 'void') response = techniqueResponse(coverTechnique(artwork.effect), point, full, rect)
+    } else if (anime && (kind === 'click' || kind === 'double' || kind === 'context' || kind === 'hover' || kind === 'save')) {
+      response = animeResponse(anime, kind, point, bounds, full, rect)
     } else if (scene.effect === 'void' && isTechnique(kind)) {
       response = techniqueResponse(kind, point, full)
     }
@@ -275,7 +280,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const left = area?.left ?? point.x - width / 2
     const top = area?.top ?? point.y - height / 2
     const origin = { x: point.x - left, y: point.y - top }
-    const c = responseCanvas(width, height, kind)
+    const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind)
     if (!c) return
     const { canvas } = c
     const arc = arcFor(artwork.effect)
@@ -297,7 +302,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       }
       c.clearRect(0, 0, width, height)
       c.save()
-      c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (kind === 'hover' ? 0.48 : full ? 1 : 0.81)
+      c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (kind === 'hover' && !anime ? 0.48 : full ? 1 : 0.81)
       if (response) {
         response.paint(c, t)
       } else if (arc && (kind === 'click' || kind === 'hover' || kind === 'reward' || kind === 'save' || kind === 'scene')) {

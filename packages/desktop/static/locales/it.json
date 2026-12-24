@@ -172,6 +172,7 @@
     "hint": "Fai clic sull’immagine a destra del primo titolo di livello 1.",
     "riftHint": "Fai clic sul fiume tre volte per far rimbalzare il sasso.",
     "reunionHint": "Fai clic sulle due rive per unire le luci.",
+    "animeHint": "Muovi il mouse, fai clic, doppio clic o clic destro. Fermati su un titolo H1 per animare la copertina.",
     "hinataHint": "Fai clic sull’illustrazione a destra di un titolo di livello 1 per evocare i due leoni.",
     "capabilities": "Movimento, interazione e musica",
     "audioHint": "Importa una registrazione per ascoltare la voce. 32 MB per traccia, 30 min per ciclo, 8 s per effetto e 60 s per la voce.",
@@ -201,6 +202,27 @@
       "3": "Rombo di tuono",
       "4": "Dimora delle farfalle",
       "5": "Alba sul Fujikasane"
+    },
+    "bleach": {
+      "1": "Zangetsu al chiaro di luna",
+      "2": "Segui la farfalla",
+      "3": "Pioggia a Karakura",
+      "4": "Lame in fiore",
+      "5": "Sabbie bianche"
+    },
+    "inuyasha": {
+      "1": "Sotto l’albero sacro",
+      "2": "Fiori al chiaro di luna",
+      "3": "Sfera dei quattro spiriti",
+      "4": "Cicatrice del vento",
+      "5": "Villaggio innevato"
+    },
+    "attack-on-titan": {
+      "1": "Alba sulle mura",
+      "2": "Foresta dei giganti",
+      "3": "La riconquista",
+      "4": "La chiave della cantina",
+      "5": "Oltre il mare"
     },
     "hinata": {
       "1": "Uno sguardo indietro",

@@ -338,6 +338,9 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
     case 'jujutsu':
       sky(title, full ? 32 : 15, ['#89d2ff', '#608dff', '#effaff'], 8, 43)
       break
+    case 'bleach':
+    case 'inuyasha':
+    case 'attack-on-titan':
     case 'hinata':
     case 'fujihana':
       title.classList.add('am-cover-layer')
@@ -564,6 +567,15 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
       break
     case 'fujihana':
       falls(air, 16, 'petal', '#f6c8dd', '#ae8adf', [5, 11], 14)
+      break
+    case 'bleach':
+      flecks(air, 18, ['#e44c3d', '#fff0c9'], 'ember', [1, 3])
+      break
+    case 'inuyasha':
+      falls(air, 11, 'leaf', '#f98129', '#a0160b', [9, 16], 16)
+      break
+    case 'attack-on-titan':
+      falls(air, 9, 'feather', '#f7e8be', '#b49863', [7, 14], 15)
       break
     case 'hinata':
       falls(air, 12, 'leaf', '#f39e36', '#b44b22', [7, 15], 19)

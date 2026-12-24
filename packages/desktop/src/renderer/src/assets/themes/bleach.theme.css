@@ -1,0 +1,35 @@
+:root {
+  color-scheme: dark;
+  --editorBgColor: #17181b;
+  --editorColor: #dedcd9;
+  --themeColor: #ff6c5c;
+  --sideBarBgColor: #121316;
+  --folio-ink: #faf7f0;
+  --folio-soft: #aaa9ad;
+  --folio-rule: #414147;
+  --folio-print: #e44c3d;
+  --folio-second: #f3bbb0;
+  --folio-tint: #302c31;
+  --folio-quote: #272124;
+  --folio-inline: #ffada5;
+  --folio-literal: #fdd584;
+  --folio-mark: #82442b;
+  --folio-mark-ink: #fff0c9;
+  --h1Color: #fffaf2;
+  --cover-sky: #0e0e10;
+  --cover-veil: #0b0b0dcc;
+  --quote-ink: #f3bbb0;
+  --cover-art: url('./anime/bleach.webp?inline');
+  --chapter-icon: url('./anime/bleach-mark.svg?inline');
+  --quote-symbol: url('./anime/bleach-quote.svg?inline');
+  --chapter-end: url('./anime/bleach-end.svg?inline');
+  --cover-series: 'BLEACH';
+  --cover-seal: '斩月';
+  --cover-caption: '空座町  ·  夜巡手记';
+  --cover-caption-2: '穿界门  ·  夜巡手记';
+  --cover-caption-4: '千本樱  ·  夜巡手记';
+  --cover-caption-5: '虚夜宫  ·  夜巡手记';
+  --cover-size: 8.2cqi;
+  --cover-tilt: -3deg;
+  --cover-shadow: 0 2px 6px #000a;
+}

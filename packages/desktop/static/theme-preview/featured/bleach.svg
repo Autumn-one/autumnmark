@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="252" viewBox="0 0 960 252">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0c0d12"/><stop offset="1" stop-color="#c4b9b1"/></linearGradient></defs>
+<rect width="960" height="252" fill="url(#sky)"/>
+<circle cx="354" cy="97" r="67" fill="#c4b9b1"/>
+<path d="M0 124L138 98 348 166 468 106 552 143 640 126 790 171 960 87V252H0Z" fill="#332a31"/>
+<g fill="#181821"><path d="M0 184h146l-4-16 44-1v-24h-12l31-15v-22h-9l27-15 23 14h-7v21l34 15h-13v20h39v-16l21-12 18 11v46h82v62H0Z"/><path d="M0 175Q210 155 440 207T960 154V252H0Z"/></g>
+<g transform="translate(585 100) rotate(-18) scale(1)" fill="none" stroke="#ee4130"><path fill="#ee4130" stroke="none" d="M12 12C9 7 2 1 .6 4S2 12 7 13q-6 1-3 5t7-2l1 5 1-5q5 6 7 2t-3-5C22 12 25 7 23.4 4S15 7 12 12"/><path d="M12 14q.3-6 4-8M12 14q-.3-6-4-8" stroke-width=".65"/></g>
+<g transform="translate(643 66.34116060768415) rotate(21) scale(1.54)" fill="none" stroke="#ee4130"><path fill="#ee4130" stroke="none" d="M12 12C9 7 2 1 .6 4S2 12 7 13q-6 1-3 5t7-2l1 5 1-5q5 6 7 2t-3-5C22 12 25 7 23.4 4S15 7 12 12"/><path d="M12 14q.3-6 4-8M12 14q-.3-6-4-8" stroke-width=".65"/></g>
+<g transform="translate(701 63.62810292697273) rotate(60) scale(2.08)" fill="none" stroke="#ee4130"><path fill="#ee4130" stroke="none" d="M12 12C9 7 2 1 .6 4S2 12 7 13q-6 1-3 5t7-2l1 5 1-5q5 6 7 2t-3-5C22 12 25 7 23.4 4S15 7 12 12"/><path d="M12 14q.3-6 4-8M12 14q-.3-6-4-8" stroke-width=".65"/></g>
+<g transform="translate(759 94.35519967760531) rotate(99) scale(1)" fill="none" stroke="#ee4130"><path fill="#ee4130" stroke="none" d="M12 12C9 7 2 1 .6 4S2 12 7 13q-6 1-3 5t7-2l1 5 1-5q5 6 7 2t-3-5C22 12 25 7 23.4 4S15 7 12 12"/><path d="M12 14q.3-6 4-8M12 14q-.3-6-4-8" stroke-width=".65"/></g>
+<g transform="translate(817 130.27209981231712) rotate(138) scale(1.54)" fill="none" stroke="#ee4130"><path fill="#ee4130" stroke="none" d="M12 12C9 7 2 1 .6 4S2 12 7 13q-6 1-3 5t7-2l1 5 1-5q5 6 7 2t-3-5C22 12 25 7 23.4 4S15 7 12 12"/><path d="M12 14q.3-6 4-8M12 14q-.3-6-4-8" stroke-width=".65"/></g>
+</svg>

@@ -75,6 +75,18 @@ export const featuredThemes = [
   {
     id: 'fujihana', name: '藤花夜行', dark: true, background: '#0c161f',
     keywords: '鬼灭之刃 鬼滅之刃 鬼滅の刃 炭治郎 祢豆子 禰豆子 善逸 炼狱 煉獄 蝴蝶忍 紫藤 水之呼吸 无限列车 無限列車 Demon Slayer Kimetsu no Yaiba Wisteria'
+  },
+  {
+    id: 'bleach', name: '月牙天冲', dark: true, background: '#17181b',
+    keywords: '死神 境界 月牙天衝 斩月 斬月 黑崎一护 黑崎一護 卍解 Bleach Getsuga Tensho Ichigo'
+  },
+  {
+    id: 'inuyasha', name: '穿越时空的思念', dark: false, background: '#fffaf1',
+    keywords: '犬夜叉 穿越時空的思念 桔梗 铁碎牙 鐵碎牙 四魂之玉 Inuyasha Affections Touching Across Time'
+  },
+  {
+    id: 'attack-on-titan', name: '自由之翼', dark: false, background: '#f8f5e8',
+    keywords: '进击的巨人 進撃の巨人 進擊的巨人 调查兵团 調查兵團 Attack on Titan Wings of Freedom AOT'
   }
 ] as const
 

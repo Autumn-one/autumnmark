@@ -289,6 +289,9 @@ for (const language of ['zh-CN', 'en']) {
       const preview = page.frameLocator('.theme-sample iframe')
       for (const [id, effect, chinese, english] of [
         ['valley-scar', '.am-storm', '雨还在下', 'Still raining'],
+        ['bleach', '.am-anime', '归途的蝶', 'A butterfly going home'],
+        ['inuyasha', '.am-anime', '一起回去', 'Home together'],
+        ['attack-on-titan', '.am-anime', '地图的尽头', 'At the edge of the map'],
         ['hinata', '.am-hinata', '同样的忍道', 'The same ninja way'],
         ['fujihana', '.am-fujihana', '归途', 'The way home'],
         ['shonan-summer', '.am-crossing', '第二百颗星', 'Star number two hundred'],

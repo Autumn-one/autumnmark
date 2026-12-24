@@ -15,6 +15,9 @@ function scene(effect: Effect, music: Score, ambient: Ambience, effects: Sound, 
 export type Scene = ReturnType<typeof scene> & { slot?: number }
 export const scenes = {
   fujihana: scene('water', 'midnight', 'brook', 'drop', '#77d6df', '#e0bc82'),
+  bleach: scene('butterfly', 'midnight', 'rain', 'wing', '#ff6c5c', '#fffaf2'),
+  inuyasha: scene('leaf', 'spring', 'leaves', 'chime', '#ac3923', '#cc84c8'),
+  'attack-on-titan': scene('feather', 'flight', 'waves', 'spark', '#28614e', '#c69a56'),
   hinata: scene('leaf', 'spring', 'leaves', 'chime', '#ce7137', '#9474b6'),
   jujutsu: scene('void', 'rift', 'rain', 'spark', '#467fff', '#89d2ff'),
   kimimaro: scene('ripple', 'pines', 'rain', 'drop', '#428373', '#ae382e'),

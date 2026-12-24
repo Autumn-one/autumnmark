@@ -1,6 +1,8 @@
 import { coverSelector, touchesHeading } from '../themeCovers/library'
 import { drawHinataInk } from './hinataInk'
 import { drawFujihana } from './fujihana'
+import { isAnimeTheme, type AnimeTheme } from '@shared/themeExperience'
+import { coverPainter } from '../themeInteraction/anime/ambient'
 
 interface Cover {
   pen: CanvasRenderingContext2D
@@ -8,6 +10,7 @@ interface Cover {
   start: number
   width: number
   height: number
+  paint?: ReturnType<typeof coverPainter>
   text: DOMRect
 }
 
@@ -16,7 +19,7 @@ export function attachCoverMotion(
   host: HTMLElement,
   layer: HTMLElement,
   full: boolean,
-  theme: 'hinata' | 'fujihana'
+  theme: 'hinata' | 'fujihana' | AnimeTheme
 ) {
   const draw = theme === 'hinata' ? drawHinataInk : drawFujihana
   const visible = new Map<Element, Cover>()
@@ -82,8 +85,9 @@ export function attachCoverMotion(
       for (const [heading, cover] of visible) layout(heading, cover, origin)
       nextLayout = now + 120
     }
-    for (const { pen, slot, start, width, height, text } of visible.values()) {
-      draw(pen, slot, elapsed - start, full, width, height, text)
+    for (const { pen, slot, start, width, height, text, paint } of visible.values()) {
+      if (paint) paint(slot, elapsed - start, full, width, height)
+      else draw(pen, slot, elapsed - start, full, width, height, text)
     }
   }
 
@@ -110,9 +114,10 @@ export function attachCoverMotion(
         const canvas = document.createElement('canvas')
         const pen = canvas.getContext('2d')
         if (!pen) continue
-        canvas.className = 'am-' + theme
+        const paint = isAnimeTheme(theme) ? coverPainter(pen, theme) : undefined
+        canvas.className = paint ? 'am-anime' : 'am-' + theme
         layer.append(canvas)
-        visible.set(target, { pen, slot: 0, start: 0, width: 0, height: 0, text: new DOMRect() })
+        visible.set(target, { pen, paint, slot: 0, start: 0, width: 0, height: 0, text: new DOMRect() })
       }
     }
     refresh()

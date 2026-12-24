@@ -1,0 +1,137 @@
+@font-face {
+  font-family: 'Autumn Brush';
+  src: url('./anime/brush.woff2?inline') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Autumn Serif';
+  src: url('./anime/serif.woff2?inline') format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+:root {
+  --story-font: 'Autumn Serif', 'Noto Serif SC', 'Songti SC', SimSun, serif;
+  --cover-font: 'Autumn Brush', KaiTi, 'Kaiti SC', var(--story-font);
+  --chapter-rule: linear-gradient(90deg, var(--folio-print), var(--folio-rule) 56%);
+  --subheading-mark: var(--quote-symbol) center / contain no-repeat;
+  --divider-icon: var(--chapter-icon);
+  --cover-height: min(100cqi / 3, 365px);
+  --scene-side: none;
+}
+.side-bar-pane.side-bar-left {
+  isolation: isolate;
+}
+.side-bar-pane.side-bar-left::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  aspect-ratio: 2 / 3;
+  max-height: 52%;
+  pointer-events: none;
+  background: var(--scene-side) center bottom / cover;
+  mask-image: linear-gradient(transparent, #000 54%);
+  opacity: 0.7;
+}
+.side-bar-pane.side-bar-left:has(.side-bar-toc) .el-tree {
+  background-color: transparent;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --am-feather: none;
+    --am-extension: var(--am-picture, var(--cover-art)) left center / 350% 100% no-repeat;
+    padding: 0.4em calc(var(--am-width) * 0.46) 0.4em min(5%, 54px);
+    border-radius: var(--cover-radius, 10px);
+    font: var(--cover-weight, 400) clamp(1.2em, var(--cover-size), 4.9em) / 1.1 var(--cover-font);
+    letter-spacing: 0.015em;
+    box-shadow: 0 4px 14px #0001;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before {
+    outline: var(--frame-line, 0) solid #f8dd9990;
+    outline-offset: calc(-1 * var(--cover-inset, 0px));
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    padding-top: 5cqi;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    padding-right: var(--seal-room, 0.55em);
+    transform: rotate(var(--cover-tilt, 0deg));
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::before {
+    content: var(--cover-series);
+    bottom: calc(100% + 1.4cqi);
+    left: 0;
+    padding-left: 4.8cqi;
+    background: linear-gradient(var(--folio-print), var(--folio-print)) left center / 3.6cqi 2px no-repeat;
+    font: 700 clamp(9px, 1.38cqi, 15px) / 1.2 Georgia, serif;
+    letter-spacing: 0.3em;
+    white-space: nowrap;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::after {
+    content: var(--cover-seal);
+    right: 0.05em;
+    top: 50%;
+    translate: 0 -50%;
+    rotate: 5deg;
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+    font: 400 clamp(9px, 1.75cqi, 18px) / 1.2 var(--cover-font);
+    padding: 0.28em 0.13em;
+    color: #ffecd2;
+    background: #b52a20;
+    border: 1px solid #f5ae8a;
+    box-shadow: 0 0 0 1px #ab2f1e;
+    border-radius: 3px;
+    text-shadow: none;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    content: var(--am-caption, var(--cover-caption));
+    font: 600 clamp(9px, 1.55cqi, 16px) / 1.4 var(--story-font);
+    letter-spacing: 0.2em;
+    text-shadow: var(--cover-shadow);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-inline: 1.88em 17%;
+    background-size: calc(100% - 17% - 2em) 1px;
+    background-position: center right 16%;
+    font-size: 1.5em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    width: 1.34em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    width: 16%;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+    border-left: 3px solid var(--folio-print);
+    padding: 0.9em 10% 0.9em 3.65em;
+    background:
+      var(--quote-symbol) left 1em center / 1.55em auto no-repeat,
+      linear-gradient(90deg, var(--folio-quote) 66%, color-mix(in srgb, var(--folio-quote) 63%, transparent)),
+      var(--scene-side) right 70% / 35% auto no-repeat;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child {
+    font: 500 1.15em / 1.7 KaiTi, 'Kaiti SC', var(--story-font);
+    color: var(--quote-ink);
+    margin: 0;
+  }
+  @container (width < 500px) {
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-right: 0;
+    }
+  }
+  @container (width < 340px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 6%;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content::before {
+      display: none;
+    }
+  }
+}

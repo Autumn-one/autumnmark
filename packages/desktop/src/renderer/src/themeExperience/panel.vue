@@ -214,6 +214,9 @@ const { t } = useI18n()
 const { options, scene, available, audition, preview, patch, endPreview } = useSession()
 const hint = computed(() => {
   switch (scene.value) {
+    case 'bleach':
+    case 'inuyasha':
+    case 'attack-on-titan': return 'experience.animeHint'
     case 'hinata': return 'experience.hinataHint'
     case 'valley-rift': return 'experience.riftHint'
     case 'valley-reunion': return 'experience.reunionHint'

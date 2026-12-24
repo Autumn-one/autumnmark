@@ -3,6 +3,7 @@ import type { MotionPreferences } from './preferences'
 import { createThemeScene } from './scene'
 import { attachValleyStorm } from './valleyScar'
 import { attachCoverMotion } from './coverMotion'
+import { isAnimeTheme } from '@shared/themeExperience'
 import './motion.css'
 
 const typingIdleMs = 1500
@@ -97,7 +98,7 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
     const canvas = scene.querySelector<HTMLCanvasElement>('canvas.am-storm')
     if (canvas) drawing = attachValleyStorm(host, canvas, themeMotion === 'full')
     const layer = scene.querySelector<HTMLElement>('.am-cover-layer')
-    if (layer && (base === 'hinata' || base === 'fujihana')) {
+    if (layer && (base === 'hinata' || base === 'fujihana' || isAnimeTheme(base))) {
       drawing = attachCoverMotion(host, layer, themeMotion === 'full', base)
     }
   }

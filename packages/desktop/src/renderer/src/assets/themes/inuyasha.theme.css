@@ -1,0 +1,37 @@
+:root {
+  color-scheme: light;
+  --editorBgColor: #fffaf1;
+  --editorColor: #47372a;
+  --themeColor: #ac3923;
+  --sideBarBgColor: #f9eedc;
+  --folio-ink: #522f23;
+  --folio-soft: #80614d;
+  --folio-rule: #e4ceb5;
+  --folio-print: #bf3620;
+  --folio-second: #765586;
+  --folio-tint: #f5edde;
+  --folio-quote: #f7eada;
+  --folio-inline: #893f58;
+  --folio-literal: #95401a;
+  --folio-mark: #f6d6a4;
+  --folio-mark-ink: #623512;
+  --h1Color: #5e271a;
+  --cover-sky: #fff2d9;
+  --cover-veil: #fff1d6dc;
+  --quote-ink: #723021;
+  --cover-art: url('./anime/inuyasha.webp?inline');
+  --chapter-icon: url('./anime/inuyasha-mark.svg?inline');
+  --quote-symbol: url('./anime/inuyasha-quote.svg?inline');
+  --chapter-end: url('./anime/inuyasha-end.svg?inline');
+  --cover-series: 'INUYASHA';
+  --cover-seal: '缘';
+  --cover-caption: '食骨之井  ·  霜月来信';
+  --cover-caption-2: '桔梗花畔  ·  霜月来信';
+  --cover-caption-3: '四魂之玉  ·  霜月来信';
+  --cover-caption-4: '铁碎牙  ·  霜月来信';
+  --cover-caption-5: '枫之村  ·  霜月来信';
+  --cover-size: 5.8cqi;
+  --cover-tilt: -1.5deg;
+  --cover-shadow: 0 1px 6px #fff2d9;
+  --h2Color: var(--themeColor);
+}

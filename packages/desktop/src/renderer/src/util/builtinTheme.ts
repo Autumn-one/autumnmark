@@ -77,6 +77,10 @@ import jujutsuStyles from '../assets/themes/jujutsu.theme.css?inline'
 import kimimaroStyles from '../assets/themes/kimimaro.theme.css?inline'
 import hinataStyles from '../assets/themes/hinata.theme.css?inline'
 import fujihanaStyles from '../assets/themes/fujihana.theme.css?inline'
+import animeStyles from '../assets/themes/anime.css?inline'
+import bleachStyles from '../assets/themes/bleach.theme.css?inline'
+import inuyashaStyles from '../assets/themes/inuyasha.theme.css?inline'
+import titanStyles from '../assets/themes/attack-on-titan.theme.css?inline'
 import coverStyles from '../assets/themes/covers.css?inline'
 import { coverImages, coverRules, hasCovers, readPlan } from '../themeCovers/library'
 
@@ -121,6 +125,9 @@ const builtinStyles: Record<string, () => string> = {
   kimimaro: () => folio(lightTheme, afterSchoolStyles, kimimaroStyles),
   hinata: () => folio(lightTheme, afterSchoolStyles, hinataStyles),
   fujihana: () => folio(dark(), afterSchoolStyles, fujihanaStyles),
+  bleach: () => folio(dark(), afterSchoolStyles, animeStyles, bleachStyles),
+  inuyasha: () => folio(lightTheme, afterSchoolStyles, animeStyles, inuyashaStyles),
+  'attack-on-titan': () => folio(lightTheme, afterSchoolStyles, animeStyles, titanStyles),
   'dark': dark,
   'material-dark': materialDark,
   'ulysses': ulysses,
@@ -160,12 +167,17 @@ export const builtinThemeCss = (base: string): string => {
   return hasCovers(base) ? [css, coverStyles, coverRules(readPlan(null), [], base)].join('\n') : css
 }
 
+const sidebars = import.meta.glob<string>('../assets/themes/anime/*-side.webp', { query: '?inline', import: 'default' })
+
 export function setThemeSheet(sheet: HTMLStyleElement, base: string, overrides: string): void {
   const style = document.createTextNode(builtinThemeCss(base) + '\n' + overrides)
   sheet.replaceChildren(style)
   if (hasCovers(base)) {
-    void coverImages(base).then(images => {
-      if (style.parentNode === sheet) sheet.append(images)
+    const sidebar = sidebars[`../assets/themes/anime/${base}-side.webp`]
+    void Promise.all([coverImages(base), sidebar?.()]).then(([images, side]) => {
+      if (style.parentNode !== sheet) return
+      sheet.append(images)
+      if (side) sheet.append(`:root{--scene-side:url("${side}")}`)
     }).catch(error => console.error('Unable to load cover illustrations', error))
   }
 }

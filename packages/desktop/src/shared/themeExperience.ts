@@ -27,9 +27,16 @@ export interface ExperienceOptions extends InteractionOptions, Record<Channel, n
   tracks: Partial<Record<Channel, TrackSelection>>
 }
 
+export type AnimeTheme = 'bleach' | 'inuyasha' | 'attack-on-titan'
+
+export function isAnimeTheme(id: string): id is AnimeTheme {
+  return id === 'bleach' || id === 'inuyasha' || id === 'attack-on-titan'
+}
+
 export function defaults(id: string): ExperienceOptions {
+  const interactive = isAnimeTheme(id)
   return {
-    id, level: 'gentle', click: true, scene: true, hover: false, writing: false,
+    id, level: 'gentle', click: true, scene: true, hover: interactive, writing: interactive,
     sound: false, music: 30, ambient: 50, effects: 20, voice: 70, duck: true, captions: true,
     pause: true, trigger: 'manual', score: 'auto', tracks: {}
   }

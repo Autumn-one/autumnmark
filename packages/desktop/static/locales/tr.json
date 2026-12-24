@@ -172,6 +172,7 @@
     "hint": "İlk düzey 1 başlığın sağındaki resme tıklayın.",
     "riftHint": "Taşı karşıya sektirmek için nehre üç kez tıklayın.",
     "reunionHint": "Işıkları birleştirmek için iki kıyıya da tıklayın.",
+    "animeHint": "Fareyi hareket ettirin, tıklayın, çift tıklayın veya sağ tıklayın. Kapağı canlandırmak için bir H1 üzerinde bekleyin.",
     "hinataHint": "İki aslanı çağırmak için herhangi bir H1 başlığının sağındaki resme tıklayın.",
     "capabilities": "Hareket, etkileşim ve müzik",
     "audioHint": "Konuşma için bir ses kaydı aktarın. Parça başına 32 MB, döngüler 30 dk, efektler 8 sn ve konuşma 60 sn ile sınırlıdır.",
@@ -201,6 +202,27 @@
       "3": "Şimşek çakması",
       "4": "Kelebek Konağı",
       "5": "Fujikasane’de şafak"
+    },
+    "bleach": {
+      "1": "Ay Işığında Zangetsu",
+      "2": "Kelebeğin Peşinde",
+      "3": "Karakura’da Yağmur",
+      "4": "Çiçek Açan Kılıçlar",
+      "5": "Beyaz Kumlar"
+    },
+    "inuyasha": {
+      "1": "Kutsal Ağacın Altında",
+      "2": "Ay Işığında Çiçekler",
+      "3": "Shikon Mücevheri",
+      "4": "Rüzgâr Yarası",
+      "5": "Karlı Köy"
+    },
+    "attack-on-titan": {
+      "1": "Surlarda Şafak",
+      "2": "Dev Ağaçlar Ormanı",
+      "3": "Geri Alış",
+      "4": "Bodrum Anahtarı",
+      "5": "Denizin Ötesinde"
     },
     "hinata": {
       "1": "Son bir bakış",

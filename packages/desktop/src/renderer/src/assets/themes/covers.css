@@ -18,7 +18,7 @@
 
 @scope (.mu-container) to (pre, figure, table, :is(.mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
   :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
-    --am-height: min(100cqi / 3, 15.4cqi + 73px, 210px);
+    --am-height: var(--cover-height, min(100cqi / 3, 15.4cqi + 73px, 210px));
     --am-width: calc(3 * var(--am-height));
     --am-wash: transparent;
     min-height: var(--am-height);

@@ -172,6 +172,7 @@
     "hint": "Rechts auf das Bild in der ersten H1-Überschrift klicken.",
     "riftHint": "Dreimal auf den Fluss klicken, um einen Stein hinüberspringen zu lassen.",
     "reunionHint": "Beide Ufer anklicken, um die Lichter zu vereinen.",
+    "animeHint": "Bewege die Maus, klicke einmal, doppelt oder rechts. Verweile über einer H1 für den Titeleffekt.",
     "hinataHint": "Klicke rechts in einer H1-Überschrift auf das Bild, um die beiden Löwen zu rufen.",
     "capabilities": "Bewegung, Interaktion und Musik",
     "audioHint": "Für die Stimme ist eine importierte Aufnahme erforderlich. Je 32 MB, maximal 30 Min. für Schleifen, 8 Sek. für Effekte und 60 Sek. für Sprache.",
@@ -201,6 +202,27 @@
       "3": "Donnerschlag",
       "4": "Mond über dem Schmetterlingshaus",
       "5": "Morgenrot am Fujikasane"
+    },
+    "bleach": {
+      "1": "Zangetsu im Mondlicht",
+      "2": "Dem Falter folgen",
+      "3": "Regen in Karakura",
+      "4": "Blütenklingen",
+      "5": "Weißer Sand"
+    },
+    "inuyasha": {
+      "1": "Am heiligen Baum",
+      "2": "Blüten im Mondlicht",
+      "3": "Juwel der vier Seelen",
+      "4": "Windnarbe",
+      "5": "Dorf im Schnee"
+    },
+    "attack-on-titan": {
+      "1": "Morgen an der Mauer",
+      "2": "Wald der Riesenbäume",
+      "3": "Rückeroberung",
+      "4": "Kellerschlüssel",
+      "5": "Jenseits des Meeres"
     },
     "hinata": {
       "1": "Ein Blick zurück",

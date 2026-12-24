@@ -4,6 +4,9 @@ import type { Scene } from '@/themeExperience/registry'
 type Accent = [x: number, y: number, color: string, effect?: Scene['effect']]
 const accents = {
   fujihana: [[59, 35, '#ff9b61', 'embers'], [61, 62, '#ffd579', 'lightning'], [60, 46, '#d2aaf7', 'butterfly'], [71, 48, '#efb6cd', 'petal']],
+  bleach: [[70, 49, '#ed4434', 'butterfly'], [80, 70, '#ed3922', 'rain'], [68, 32, '#f785ab', 'petal'], [72, 65, '#ffe4d2', 'moon']],
+  inuyasha: [[65, 16, '#fffdb7', 'moon'], [71, 51, '#ff9aef', 'orbit'], [66, 29, '#ffe780', 'gold'], [82, 61, '#ffd098', 'stars']],
+  'attack-on-titan': [[77, 19, '#ffd080', 'leaf'], [70, 57, '#ff6d24', 'embers'], [70, 66, '#ffd68a', 'gold'], [70, 29, '#fff8b5', 'wake']],
   hinata: [[25, 50, '#b8a3e7', 'ripple'], [27, 71, '#da773a', 'leaf'], [28, 77, '#54caff', 'wake'], [16, 84, '#f2ba6a', 'lights']],
   jujutsu: [[21, 52, '#ff6d70', 'flash'], [24, 56, '#76d6bd', 'shadow'], [20, 50, '#ffaf72', 'nail'], [20, 50, '#ff5367', 'slash']],
   kimimaro: [[90, 82, '#cd4439', 'petal'], [32, 44, '#d6e8d0', 'leaf'], [34, 35, '#ab89c9', 'petal'], [83, 21, '#f09552', 'gold']],
@@ -135,6 +138,7 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
   const rule = (position: string, slot: number) => `${coverSelector}:nth-child(${position} of ${coverHeading}){
     --am-slot:${slot};
     ${base === 'jujutsu' ? `--jjk-seal:var(--jjk-seal-${slot});--jjk-name:var(--jjk-name-${slot});--jjk-caption:var(--jjk-caption-${slot});` : ''}
+    --am-caption:var(--cover-caption-${slot},var(--cover-caption));
     --am-picture:var(--am-art-${slot},var(--cover-art));
     --am-light:var(--am-light-${slot},center);
     --am-color:var(--am-color-${slot},transparent);

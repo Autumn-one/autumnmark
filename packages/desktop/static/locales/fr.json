@@ -172,6 +172,7 @@
     "hint": "Cliquez sur l’illustration à droite du premier titre de niveau 1.",
     "riftHint": "Cliquez trois fois sur la rivière pour faire ricocher une pierre.",
     "reunionHint": "Cliquez sur les deux rives pour réunir les lumières.",
+    "animeHint": "Déplacez la souris, cliquez, double-cliquez ou faites un clic droit. Survolez un titre H1 pour animer sa couverture.",
     "hinataHint": "Cliquez sur l’illustration à droite d’un titre de niveau 1 pour invoquer les deux lions.",
     "capabilities": "Animation, interaction et musique",
     "audioHint": "Importez un enregistrement pour entendre une voix. 32 Mo par piste, 30 min par boucle, 8 s par effet et 60 s par réplique.",
@@ -201,6 +202,27 @@
       "3": "Éclair fulgurant",
       "4": "Domaine des papillons",
       "5": "Aube sur le Fujikasane"
+    },
+    "bleach": {
+      "1": "Zangetsu au clair de lune",
+      "2": "Suivre le papillon",
+      "3": "Pluie sur Karakura",
+      "4": "Lames en fleurs",
+      "5": "Sables blancs"
+    },
+    "inuyasha": {
+      "1": "Sous l’arbre sacré",
+      "2": "Fleurs au clair de lune",
+      "3": "Perle de Shikon",
+      "4": "Cicatrice du vent",
+      "5": "Village enneigé"
+    },
+    "attack-on-titan": {
+      "1": "Aube sur le mur",
+      "2": "Forêt des arbres géants",
+      "3": "La reconquête",
+      "4": "La clé du sous-sol",
+      "5": "Au-delà de la mer"
     },
     "hinata": {
       "1": "Un regard en arrière",

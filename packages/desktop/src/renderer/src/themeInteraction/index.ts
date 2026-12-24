@@ -1,4 +1,5 @@
-import type { InteractionOptions } from '@shared/themeExperience'
+import { isAnimeTheme, type InteractionOptions } from '@shared/themeExperience'
+import { animeGestures } from './anime/gestures'
 import { sceneFor, type Cue } from '../themeExperience/registry'
 import { painter } from './paint'
 import { arcFor } from './arcs'
@@ -29,7 +30,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const controller = new AbortController()
   const { signal } = controller
   const capture = { capture: true, passive: true, signal }
-  const brush = painter(host, scene, options.level === 'full')
+  const anime = isAnimeTheme(id) ? id : undefined
+  const brush = painter(host, scene, options.level === 'full', anime)
   const kimimaro = id === 'kimimaro'
   const jujutsu = id === 'jujutsu'
   const hinata = id === 'hinata'
@@ -54,7 +56,10 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const heading = () => host.querySelector('.mu-container > h1:is(.mu-atx-heading,.mu-setext-heading):first-of-type')
   const muted = () => pauseTyping && performance.now() - lastType < 1500
   const excluded = 'button, a, input, select, textarea, video, audio, .mu-link, .mu-inline-image, .mu-embedded-image, .mu-embedded-video, [role="button"]'
+  const gestures = anime ? animeGestures(host, anime, options, brush.draw, play,
+    () => available() && !muted(), excluded, capture) : undefined
   function clear() {
+    gestures?.clear()
     window.clearTimeout(pending)
     cancelAnimationFrame(headingFrame)
     cancelAnimationFrame(caretFrame)
@@ -120,6 +125,10 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     if (event.target.closest(excluded) || muted()) return
     // Chromium has already selected the word by the time the second click arrives.
     if (!doubleClick && document.getSelection()?.isCollapsed === false) return
+    if (gestures) {
+      gestures.click(event)
+      return
+    }
     const title = hasCovers(id) ? event.target.closest(coverSelector) : heading()
     const cover = (options.scene || hinata || jujutsu) && title
       ? (jujutsu ? title.getBoundingClientRect() : coverBounds(title)) : undefined
@@ -196,7 +205,12 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       const artwork = arc || jujutsu ? coverScene(id, first, preset) : preset
       brush.draw(arc ? focus : point, 'scene', box, 0, 1, artwork)
     } else if (cue === 'save' && jujutsu) brush.draw(point, 'stamp')
-    else if (cue === 'save' && kimimaro) brush.draw(point, 'seal')
+    else if (cue === 'save' && anime) {
+      const firstCover = heading()
+      const area = firstCover ? coverBounds(firstCover) : undefined
+      const visible = area && area.top >= top && area.bottom <= Math.min(window.innerHeight, bounds.bottom)
+      brush.draw(visible ? { x: area.left + area.width * 0.62, y: area.top + area.height / 2 } : point, 'save')
+    } else if (cue === 'save' && kimimaro) brush.draw(point, 'seal')
     else if (cue === 'save') brush.draw(point, 'save', new DOMRect(bounds.left, top, bounds.width, 36))
     else brush.draw(point, jujutsu ? 'flash' : 'reward')
     play(cue)
@@ -204,6 +218,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   if (options.click || options.scene || options.writing) {
     host.addEventListener('pointerdown', event => {
       if (hinata) clear()
+      gestures?.pointerDown()
       const cover = fujihana && options.scene && event.target instanceof Element && !event.target.closest(excluded)
         ? event.target.closest(coverSelector) : null
       down = event.isPrimary ? { x: event.clientX, y: event.clientY, cover } : undefined
@@ -222,7 +237,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       shine(subheading)
     }, capture)
   }
-  if (options.hover) host.addEventListener('pointermove', hover, capture)
+  if (options.hover && !gestures) host.addEventListener('pointermove', hover, capture)
   if (trail) {
     host.addEventListener('pointerdown', trail.reset, capture)
     host.addEventListener('pointerleave', trail.reset, { signal })
@@ -232,7 +247,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   }
   host.addEventListener('compositionstart', () => {
     composing = true
-    if (hinata || fujihana) clear()
+    if (hinata || fujihana || gestures) clear()
   }, capture)
   function typingEffect() {
     if (!available()) return
@@ -255,7 +270,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     host.addEventListener('input', schedule, capture)
   }
   host.addEventListener('beforeinput', () => {
-    if (hinata && pauseTyping) clear()
+    if ((hinata || gestures) && pauseTyping) clear()
     lastType = performance.now()
     if (options.writing) title = heading()
   }, capture)

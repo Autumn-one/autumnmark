@@ -172,6 +172,7 @@
     "hint": "Clique na ilustração à direita do primeiro título de nível 1.",
     "riftHint": "Clique três vezes no rio para lançar uma pedra até a outra margem.",
     "reunionHint": "Clique nas duas margens para juntar as luzes.",
+    "animeHint": "Mova o ponteiro, clique, clique duas vezes ou use o botão direito. Passe sobre um título H1 para animar a capa.",
     "hinataHint": "Clique na ilustração à direita de um título de nível 1 para invocar os dois leões.",
     "capabilities": "Animação, interação e música",
     "audioHint": "Importe uma gravação para ouvir a voz. Até 32 MB por faixa, 30 min por ciclo, 8 s por efeito e 60 s de voz.",
@@ -201,6 +202,27 @@
       "3": "Trovão e relâmpago",
       "4": "Mansão Borboleta",
       "5": "Alvorada em Fujikasane"
+    },
+    "bleach": {
+      "1": "Zangetsu ao luar",
+      "2": "Siga a borboleta",
+      "3": "Chuva em Karakura",
+      "4": "Lâminas em flor",
+      "5": "Areias brancas"
+    },
+    "inuyasha": {
+      "1": "Sob a árvore sagrada",
+      "2": "Flores ao luar",
+      "3": "Joia de Shikon",
+      "4": "Cicatriz do vento",
+      "5": "Vila nevada"
+    },
+    "attack-on-titan": {
+      "1": "Amanhecer na muralha",
+      "2": "Floresta de árvores gigantes",
+      "3": "A reconquista",
+      "4": "A chave do porão",
+      "5": "Além do mar"
     },
     "hinata": {
       "1": "Um olhar para trás",
