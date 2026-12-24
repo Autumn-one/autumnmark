@@ -21,6 +21,33 @@ async function painted(page: Page, kind: string) {
   return canvas
 }
 
+test('dwell keeps animating on the same canvas until text is selected', async() => {
+  const theme = 'violet-diary'
+  const { app, page } = await launchWithMarkdown(original, {
+    preferences: { ...preferences, theme, themeExperiences: [{ ...options, id: theme }] }
+  })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.bringToFront()
+    const paragraph = page.locator('.editor-wrapper .mu-paragraph').first()
+    await paragraph.hover({ position: { x: 60, y: 8 } })
+    await expect(page.locator('[data-response="dwell"]')).toBeVisible({ timeout: 4000 })
+    const dwell = await painted(page, 'dwell')
+    const moving = await dwell.evaluate(async(canvas: HTMLCanvasElement) => {
+      // The quill has no motion of its own once the 2.32 s entrance finishes.
+      await new Promise(resolve => setTimeout(resolve, 2600))
+      const settled = canvas.toDataURL()
+      await new Promise(resolve => setTimeout(resolve, 200))
+      return canvas.isConnected && canvas.toDataURL() !== settled
+    })
+    expect(moving).toBe(true)
+    await paragraph.evaluate(el => document.getSelection()?.selectAllChildren(el))
+    await expect(dwell).toHaveCount(0)
+  } finally {
+    await app.close()
+  }
+})
+
 test('hover follows the latest pointer on one surface without replacing a click', async() => {
   const { app, page } = await launchWithMarkdown(original, {
     preferences: { ...preferences, themeExperiences: [{ ...options, hover: true, level: 'full' }] }

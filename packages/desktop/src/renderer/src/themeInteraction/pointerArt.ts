@@ -40,12 +40,22 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     const start = performance.now()
     const layer = { kind, canvas: pen.canvas, frame: 0, until: start + duration }
     active = layer
+    let lastDwellFrame = -1
     const frame = (now: number) => {
       const age = Math.max(0, now - start)
       const remaining = layer.until - now
       if (remaining <= 0) {
         stop()
         return
+      }
+      // A resting pointer can stay here for minutes, even on high refresh rate displays.
+      if (kind === 'dwell') {
+        const tick = Math.floor(age / (1000 / 30))
+        if (tick === lastDwellFrame) {
+          layer.frame = requestAnimationFrame(frame)
+          return
+        }
+        lastDwellFrame = tick
       }
       pen.clearRect(0, 0, width, height)
       pen.save()
@@ -69,9 +79,12 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     angle = 0,
     spin = 1
   ) {
-    animate(kind, point, radius * 1.2, duration, (c, age) => {
-      const t = unit(age / (kind === 'charge' ? 1100 : duration))
-      const size = (radius / 50) * (kind === 'charge' ? 0.5 + t * 0.5 : 1)
+    const lifetime = kind === 'charge' || kind === 'dwell' ? Infinity : duration
+    animate(kind, point, radius * 1.2, lifetime, (c, age) => {
+      const t = unit(age / duration)
+      let size = radius / 50
+      if (kind === 'charge') size *= 0.5 + t * 0.5
+      if (kind === 'dwell') size *= 1 + 0.04 * t * Math.sin(age / 520)
       c.rotate(angle)
       c.scale(size, size)
       const phase = {
@@ -92,7 +105,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function charge(point: Point, art: Scene) {
-    stage('charge', point, 100 * scale, Infinity, art)
+    stage('charge', point, 100 * scale, 1100, art)
   }
 
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene) {

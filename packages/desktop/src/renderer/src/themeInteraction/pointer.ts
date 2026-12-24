@@ -257,7 +257,10 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   host.addEventListener('wheel', wheel, capture)
   document.addEventListener('selectionchange', () => {
     const kind = art.current()
-    if ((kind === 'charge' || kind === 'stroke') && document.getSelection()?.isCollapsed === false) cancelPress()
+    if (kind !== 'dwell' && kind !== 'charge' && kind !== 'stroke') return
+    if (document.getSelection()?.isCollapsed !== false) return
+    if (kind === 'dwell') cancelRest()
+    else cancelPress()
   }, { signal })
   // Listening on the root without capture excludes transitions between toolbars and the document.
   document.documentElement.addEventListener('pointerenter', edge, { signal })
