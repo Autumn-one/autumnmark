@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { channels, type Channel, type ExperienceOptions } from '@shared/themeExperience'
 import { sceneFor, type Cue } from '../themeExperience/registry'
-import { builtin, readTrack } from './tracks'
+import { readTrack } from './tracks'
 
 export const caption = ref('')
 export const audioError = ref(false)
@@ -90,6 +90,7 @@ export function silence() {
 function play(channel: Channel, sound?: string, loop = false) {
   if (!current || !context) return
   const selected = current.options.tracks[channel]
+  const scene = current.scene
   const key = selected?.key ?? sound
   if (!key) return
   const previous = clips.get(channel)
@@ -119,7 +120,10 @@ function play(channel: Channel, sound?: string, loop = false) {
       if (channel === 'voice') finishVoice()
       else stopClip(channel)
     }
-    audio.src = clip.url ?? builtin(clip.key)
+    let src = clip.url
+    if (!src) src = await window.electron.ipcRenderer.invoke('mt::theme::featured-track', scene, clip.key)
+    if (clips.get(channel) !== clip) return
+    audio.src = src
     if (offset) audio.currentTime = offset
     clip.source = mixer.createMediaElementSource(audio)
     const bus = buses.get(channel)

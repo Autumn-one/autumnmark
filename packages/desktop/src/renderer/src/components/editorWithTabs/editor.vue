@@ -159,6 +159,7 @@ import { documentVideos } from '@/util/videoAttachments'
 import type { IEmbeddedImageEdit, IUpdateEmbeddedDrawingParams } from '@muyajs/core'
 import { getCssForOptions, type PdfCssOptions } from '@/util/pdf'
 import { capturePdfEditorTheme } from '@/util/pdfEditorTheme'
+import { pendingTheme } from '@/util/builtinTheme'
 import {
   getTocHeadingScrollTop,
   resolveTocHeadingElement,
@@ -2391,7 +2392,9 @@ const handleExport = async (options: unknown) => {
     tocIncludeTopHeading: opts.tocIncludeTopHeading,
     dark: defaultTheme && isDarkThemeId(theme.value)
   }
-  const editorTheme = (type === 'pdf' || type === 'styledHtml') && defaultTheme
+  const includeTheme = (type === 'pdf' || type === 'styledHtml') && defaultTheme
+  if (includeTheme) await pendingTheme()
+  const editorTheme = includeTheme
     ? capturePdfEditorTheme(!editorFontFamily.value || editorFontFamily.value === 'Open Sans')
     : undefined
   editorStore.flushActiveEditor()

@@ -166,7 +166,8 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import { Grid } from '@element-plus/icons-vue'
 import PreviewAudio from '@/themeExperience/previewAudio.vue'
 import { useSession } from '@/themeExperience/controller'
-import { themeOptionLabel } from 'common/theme'
+import { isFeaturedTheme, themeOptionLabel } from 'common/theme'
+import { featuredPack } from '@/util/featuredPacks'
 import { useI18n } from 'vue-i18n'
 import type { CatalogThemeSource, LocalTheme } from '@shared/localTheme'
 import type { ThemeChoiceItem } from './config'
@@ -196,7 +197,7 @@ useSession().endPreview()
 const comparison = computed(() => compare.value && props.canCompare)
 const remoteTheme = shallowRef<LocalTheme>()
 const status = ref<'loading' | 'failed' | 'ready'>('ready')
-const candidate = computed(() => props.release ? remoteTheme.value : props.choice.local ?? props.choice.base)
+const candidate = computed(() => status.value === 'ready' ? remoteTheme.value ?? props.choice.local ?? props.choice.base : undefined)
 const sample = computed(() => featuredSample(candidate.value, locale.value) ?? themeSample(locale.value))
 let requestId = 0
 
@@ -212,10 +213,13 @@ async function loadPreview(): Promise<void> {
   const pendingId = ++requestId
   const release = props.release
   remoteTheme.value = undefined
-  status.value = release ? 'loading' : 'ready'
-  if (!release) return
+  const base = props.choice.base
+  status.value = 'loading'
   try {
-    const theme = await window.electron.ipcRenderer.invoke('mt::theme::preview', release.id, release.revision)
+    let theme: LocalTheme | undefined
+    if (release) theme = await window.electron.ipcRenderer.invoke('mt::theme::preview', release.id, release.revision)
+    if (pendingId !== requestId) return
+    if (isFeaturedTheme(base)) await featuredPack(base)
     if (pendingId !== requestId) return
     remoteTheme.value = theme
     status.value = 'ready'

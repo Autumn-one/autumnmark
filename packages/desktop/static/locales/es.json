@@ -376,6 +376,18 @@
       "5": "Alma en la perla"
     }
   },
+  "featuredDownloads": {
+    "hint": "La primera vista previa completa o aplicación descarga el tema para usarlo sin conexión. Las actualizaciones son opcionales.",
+    "check": "Buscar actualizaciones de temas",
+    "checking": "Buscando…",
+    "checked": "Temas guardados con actualizaciones disponibles: {count}.",
+    "offline": "No se pudieron buscar actualizaciones. Los temas guardados siguen disponibles.",
+    "onDemand": "Bajo demanda",
+    "downloading": "Descargando tema…",
+    "cached": "Guardado",
+    "available": "Actualización disponible",
+    "updateFailed": "Error al actualizar. Se conserva el tema anterior."
+  },
   "themePicker": {
     "sample": "Ejemplo",
     "openSample": "Abrir documento de ejemplo",

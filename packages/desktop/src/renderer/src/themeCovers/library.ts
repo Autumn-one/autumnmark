@@ -44,15 +44,13 @@ export function availableSlots(base: CoverTheme) {
 export const coverHeading = 'h1:is(.mu-atx-heading,.mu-setext-heading):not(:has(.mu-inline-image,.mu-embedded-image,.mu-embedded-video,video))'
 export const coverSelector = `.mu-container > ${coverHeading}`
 
-// Previews disallow external images and styled exports must work offline. Only load the active set.
-const art = import.meta.glob<string>('./art/*.webp', { query: '?inline', import: 'default' })
-
-export async function coverImages(base: CoverTheme): Promise<string> {
-  const images = await Promise.all(accents[base].map(async([x, y, color], index) => {
+export function coverImages(base: CoverTheme, media: Record<string, string>): string {
+  const images = accents[base].map(([x, y, color], index) => {
     const slot = index + 2
-    const src = await art[`./art/${base}-${slot}.webp`]()
+    const src = media['themeCovers/art/' + base + '-' + slot + '.webp']
+    if (!src) return ''
     return `--am-art-${slot}:url("${src}");--am-light-${slot}:${x}% ${y}%;--am-color-${slot}:${color}`
-  }))
+  })
   return `:root{--am-art-1:var(--cover-art);${images.join(';')}}`
 }
 

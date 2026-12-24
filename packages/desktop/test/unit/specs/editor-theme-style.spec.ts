@@ -11,6 +11,8 @@ vi.hoisted(() => {
 
 import { addCommonStyle, addThemeStyle, setEditorWidth } from '@/util/theme'
 import { setThemeSheet } from '@/util/builtinTheme'
+import * as packs from '@/util/featuredPacks'
+import valley from '@/assets/themes/valley-rift.theme.css?raw'
 import { capturePdfEditorTheme } from '@/util/pdfEditorTheme'
 import { COMMON_STYLE_ID, DEFAULT_CODE_FONT_FAMILY, THEME_STYLE_ID } from '@/config'
 
@@ -26,6 +28,9 @@ describe('theme.ts style injection helpers', () => {
   })
 
   it('reuses unchanged styles and keeps chapter art in the exported theme before custom CSS', async() => {
+    vi.spyOn(packs, 'featuredPack').mockResolvedValueOnce({
+      revision: 1, css: valley, media: { 'themeCovers/art/valley-rift-2.webp': 'data:image/webp;base64,AA==' }
+    })
     addThemeStyle('valley-rift')
     const sheet = document.getElementById(THEME_STYLE_ID) as HTMLStyleElement
     const initial = sheet.firstChild

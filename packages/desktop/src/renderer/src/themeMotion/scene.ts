@@ -370,7 +370,6 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       falls(title, full ? 10 : 5, 'petal', '#ffdcec', '#ec8eb5', [5, 10], 11)
       break
     case 'kimimaro': {
-      void import('./kimimaro.css')
       const lake = make(title, 'am-lake')
       for (let i = 0; i < 3; i++) {
         const ring = make(lake, 'am-water-ring', { left: pct(8 + i * 12), top: pct(72 + (i % 2) * 15) })

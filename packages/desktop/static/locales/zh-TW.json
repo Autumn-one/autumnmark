@@ -390,6 +390,18 @@
       "5": "天逆藏魂"
     }
   },
+  "featuredDownloads": {
+    "hint": "首次完整預覽或套用時下載精選主題，快取後可離線使用。是否更新由你決定。",
+    "check": "檢查精選主題更新",
+    "checking": "正在檢查…",
+    "checked": "已快取的精選主題中，有 {count} 個可更新。",
+    "offline": "無法檢查更新，已快取的主題仍可使用。",
+    "onDemand": "按需下載",
+    "downloading": "正在下載主題…",
+    "cached": "已快取",
+    "available": "可更新",
+    "updateFailed": "更新失敗，已保留原來的主題。"
+  },
   "themePicker": {
     "sample": "範例",
     "openSample": "預覽範例文件，切換精選主題時自動換篇",

@@ -505,6 +505,18 @@
       "5": "天逆藏魂"
     }
   },
+  "featuredDownloads": {
+    "hint": "首次完整预览或应用时下载精选主题，缓存后可离线使用。是否更新由你决定。",
+    "check": "检查精选主题更新",
+    "checking": "正在检查…",
+    "checked": "已缓存的精选主题中，有 {count} 个可更新。",
+    "offline": "无法检查更新，已缓存的主题仍可使用。",
+    "onDemand": "按需下载",
+    "downloading": "正在下载主题…",
+    "cached": "已缓存",
+    "available": "可更新",
+    "updateFailed": "更新失败，已保留原来的主题。"
+  },
   "themePicker": {
     "sample": "示例",
     "openSample": "预览示例文档，切换精选主题时自动换篇",

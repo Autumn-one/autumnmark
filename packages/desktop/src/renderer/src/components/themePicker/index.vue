@@ -126,7 +126,11 @@
                 <Pointer /><Headset /><Microphone v-if="item.hasVoice" />
               </span>
             </span>
-            <ginkgo-leaf v-if="group.featured" />
+            <span
+              v-if="downloads.updates[item.id]"
+              class="state"
+            >{{ t('featuredDownloads.available') }}</span>
+            <ginkgo-leaf v-else-if="group.featured" />
             <span
               v-if="item.id === preferences.theme"
               class="state current"
@@ -143,7 +147,19 @@
         </section>
       </div>
       <footer>
-        <span>{{ t(deferred ? 'themePicker.choose' : 'themePicker.controls') }}</span>
+        <span
+          v-if="downloading"
+          role="status"
+        >{{ t('featuredDownloads.downloading') }}</span>
+        <button
+          v-else-if="downloads.updates[shown]"
+          type="button"
+          :disabled="saving"
+          @click="update(shown)"
+        >
+          {{ t('preferences.theme.update') }} · {{ name(shown) }}
+        </button>
+        <span v-else>{{ t(deferred ? 'themePicker.choose' : 'themePicker.controls') }}</span>
         <button
           type="button"
           class="compare"
@@ -228,7 +244,8 @@ import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } fr
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { ArrowDown, Check, Close, Grid, Headset, Lock, Microphone, Pointer, Monitor, Moon, Sunny, View } from '@element-plus/icons-vue'
-import { isDarkThemeId, isFeaturedTheme, type ThemeFilter } from 'common/theme'
+import { isDarkThemeId, isFeaturedTheme, themeBaseId, type ThemeFilter } from 'common/theme'
+import { useFeaturedDownloads } from '@/prefComponents/theme/featuredDownloads'
 import { localThemeList, themeSelectionPatch } from '@shared/localTheme'
 import type { UserPreferencesPatch } from '@shared/types/preferences'
 import bus from '@/bus'
@@ -245,6 +262,10 @@ const preferences = usePreferencesStore()
 const editor = useEditorStore()
 const layout = useLayoutStore()
 const ipc = window.electron.ipcRenderer
+const { status: downloads, downloading, message, check, ensure, update } = useFeaturedDownloads()
+watch(message, value => {
+  if (value && visible.value) notify(value)
+})
 const preview = defineModel<string>('preview')
 const root = ref<HTMLElement>()
 const list = ref<HTMLElement>()
@@ -352,7 +373,10 @@ function toggleSample(): void {
 }
 
 watch(visible, open => {
-  if (open) initialTheme.value = preferences.theme
+  if (open) {
+    void check()
+    initialTheme.value = preferences.theme
+  }
   editor.themeSampleOpen = open
 })
 
@@ -454,6 +478,18 @@ async function save(patch: UserPreferencesPatch, text: string, allowUndo = true)
 }
 
 async function apply(id: string, fixed = false): Promise<void> {
+  if (saving.value || downloading.value) return
+  saving.value = true
+  try {
+    await ensure(themeBaseId(id))
+  } catch {
+    reset()
+    notify(t('preferences.theme.installFailed'))
+    return
+  } finally {
+    saving.value = false
+  }
+  if (!visible.value) return
   const patch = fixed ? { theme: id, followSystemTheme: false }
     : themeSelectionPatch(preferences, id, isDarkThemeId(preferences.theme))
   const key = fixed ? 'themePicker.fixedNotice' : deferred.value ? 'preferences.theme.deferred.' + tone(id) : 'preferences.theme.applied'

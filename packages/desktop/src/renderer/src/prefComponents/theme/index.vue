@@ -143,6 +143,24 @@
         {{ t(`preferences.theme.${tab}`) }}
       </button>
     </div>
+    <div
+      v-if="source === 'local'"
+      class="theme-catalog-tools"
+    >
+      <span
+        class="theme-info"
+        role="status"
+      >{{ downloadMessage || t('featuredDownloads.hint') }}</span>
+      <button
+        type="button"
+        class="theme-button"
+        :disabled="checking || !!downloading"
+        @click="check(true)"
+      >
+        <Refresh aria-hidden="true" />
+        {{ t(checking ? 'featuredDownloads.checking' : 'featuredDownloads.check') }}
+      </button>
+    </div>
     <div class="theme-catalog-tools">
       <div
         class="theme-segments"
@@ -201,8 +219,19 @@
             <featured-badge v-if="isFeaturedTheme(choice.id)" />
           </div>
           <span>{{ choice.meta }} · {{ t(`preferences.theme.filter.${toneOf(choice.base)}`) }}</span>
+          <span v-if="isFeaturedTheme(choice.id)"> · {{ packLabel(choice.base) }}</span>
         </div>
         <div class="theme-actions theme-card-actions">
+          <button
+            v-if="choice.id === choice.base && downloads.updates[choice.base]"
+            type="button"
+            class="theme-button is-primary"
+            :disabled="!!downloading || changing"
+            :aria-label="t('preferences.theme.update') + ' · ' + choice.name"
+            @click="update(choice.base)"
+          >
+            {{ t('preferences.theme.update') }}
+          </button>
           <button
             v-if="choice.id || choice.remote?.compatible"
             type="button"
@@ -227,7 +256,7 @@
               :class="{ 'is-primary': !hasSelection(choice) || canUpdate(choice) }"
               :aria-disabled="hasSelection(choice) && !canUpdate(choice) ? true : undefined"
               :aria-label="`${actionLabel(choice)} · ${choice.name}`"
-              :disabled="changing"
+              :disabled="changing || !!downloading"
               @click="activate(choice)"
             >
               {{ actionLabel(choice) }}
@@ -357,7 +386,8 @@ import ExperiencePanel from '@/themeExperience/panel.vue'
 import ThemeCaptions from '@/themeExperience/captions.vue'
 import { useAudioSession } from '@/themeExperience/controller'
 import SystemPrompt from '../ai/systemPrompt.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useFeaturedDownloads } from './featuredDownloads'
 import { Collection, Connection, EditPen, Refresh, Search } from '@element-plus/icons-vue'
 import { localThemeList, themeSelectionPatch, type LocalTheme } from '@shared/localTheme'
 import { themeCatalogBase, type ThemeCatalogSnapshot } from '@shared/themeCatalog'
@@ -377,6 +407,14 @@ const { t } = useI18n()
 const store = usePreferencesStore()
 const { theme, followSystemTheme, lightModeTheme, darkModeTheme, customCss } = storeToRefs(store)
 const ipc = window.electron.ipcRenderer
+const { status: downloads, checking, downloading, message: downloadMessage, check, ensure, update } = useFeaturedDownloads()
+onMounted(() => { void check() })
+
+function packLabel(id: string) {
+  if (downloading.value === id) return t('featuredDownloads.downloading')
+  if (downloads.value.updates[id]) return t('featuredDownloads.available')
+  return t(downloads.value.installed[id] ? 'featuredDownloads.cached' : 'featuredDownloads.onDemand')
+}
 const modes = [
   { key: 'preferences.theme.followSystemTheme', follow: true },
   { key: 'preferences.theme.fixed', follow: false }
@@ -556,6 +594,14 @@ async function activate(choice: ThemeChoiceItem): Promise<boolean> {
   if (canUpdate(choice)) return install(choice, false)
   if (hasSelection(choice)) return false
   if (!choice.id) return install(choice, true)
+  if (downloading.value) return false
+  try {
+    await ensure(choice.base)
+  } catch {
+    error.value = t('preferences.theme.installFailed')
+    downloadMessage.value = error.value
+    return false
+  }
   const patch = themeSelectionPatch(store, choice.id, activeTone.value === 'dark')
   return changePreferences(() => saveThemePreferences(patch), t('preferences.theme.changeFailed'), selectionNotice(choice))
 }

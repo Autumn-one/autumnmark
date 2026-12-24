@@ -376,6 +376,18 @@
       "5": "Ziel in de parel"
     }
   },
+  "featuredDownloads": {
+    "hint": "Bij de eerste volledige voorvertoning of toepassing wordt het thema gedownload voor offlinegebruik. Updates zijn optioneel.",
+    "check": "Controleren op thema-updates",
+    "checking": "Controleren…",
+    "checked": "Opgeslagen thema’s met een beschikbare update: {count}.",
+    "offline": "Controleren op updates is mislukt. Opgeslagen thema’s blijven beschikbaar.",
+    "onDemand": "Op aanvraag",
+    "downloading": "Thema downloaden…",
+    "cached": "Opgeslagen",
+    "available": "Update beschikbaar",
+    "updateFailed": "Bijwerken mislukt. Het vorige thema blijft beschikbaar."
+  },
   "themePicker": {
     "sample": "Voorbeeld",
     "openSample": "Voorbeelddocument openen",

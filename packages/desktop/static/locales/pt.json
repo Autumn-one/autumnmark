@@ -376,6 +376,18 @@
       "5": "Alma na pérola"
     }
   },
+  "featuredDownloads": {
+    "hint": "O tema é baixado para uso offline na primeira visualização completa ou aplicação. As atualizações são opcionais.",
+    "check": "Verificar atualizações de temas",
+    "checking": "Verificando…",
+    "checked": "Temas salvos com atualizações disponíveis: {count}.",
+    "offline": "Não foi possível verificar as atualizações. Os temas salvos continuam disponíveis.",
+    "onDemand": "Sob demanda",
+    "downloading": "Baixando tema…",
+    "cached": "Salvo",
+    "available": "Atualização disponível",
+    "updateFailed": "Falha na atualização. O tema anterior foi mantido."
+  },
   "themePicker": {
     "sample": "Exemplo",
     "openSample": "Abrir documento de exemplo",

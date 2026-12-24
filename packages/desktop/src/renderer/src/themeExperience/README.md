@@ -74,6 +74,10 @@ The folder controls in the mixer accept local recordings up to 32 MiB each. Musi
 
 ## Extending a preset
 
-Add a scene in `registry.ts` and any new instrumental music, ambient loops or effects to `../themeAudio/sounds`. List those files in the matching music, ambience or effects glob in `../themeAudio/tracks.ts`. The bundled tracks are original AI-generated audio made with Sound for AutumnMark. Supply only original recordings for the optional `voice` channel. Themes do not synthesize speech or bundle generated voices.
+Add a scene in `registry.ts` and any new instrumental music, ambient loops or effects to `../themeAudio/sounds`. The tracks are original AI-generated audio made with Sound for AutumnMark. Supply only original recordings for the optional `voice` channel. Themes do not synthesize speech or bundle generated voices.
+
+Run `pnpm themes:index` after editing a featured stylesheet, illustration, font, track or scene assignment. Commit `packages/desktop/featured-themes.json` together with the changed files. The generator increments only affected revisions. Keep the listed file paths stable for existing clients. New dependencies, shared layouts and gesture code ship with the app.
+
+Packaged clients read the public index and assets from this repository's `develop` branch. Development builds read the checkout. The first full preview or application caches verified files under the profile's `featured-themes` directory. Opening the picker or theme settings checks for updates at most once per hour. The manual check in theme settings bypasses that interval. Cached themes keep their installed revision until the user selects **Update**.
 
 The renderer owns playback for the entire window. Each editor pane owns its transient canvas and input listeners. Keep the canvas outside the editable document, ignore selections and controls, and release listeners, callbacks and animations on disposal. Run the desktop unit and Playwright specs named `theme-experience.spec.ts` after changing the registry or playback rules.

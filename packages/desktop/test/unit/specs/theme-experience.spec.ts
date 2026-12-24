@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createHash } from 'node:crypto'
 import { featuredThemes } from 'common/theme'
 import { sceneFor, scenes } from '@/themeExperience/registry'
-import { builtin } from '@/themeAudio/tracks'
+import index from '../../../featured-themes.json'
 import { storyStep } from '@/themeInteraction'
 import { defaults, experienceId, optionsFor, validSoundPack } from '@shared/themeExperience'
 import { isLocalTheme } from '@shared/localTheme'
@@ -22,14 +22,17 @@ describe('theme experience', () => {
     expect(optionsFor([{ ...original, writing: false }], id).writing).toBe(false)
   })
 
-  it('bundles only non-vocal tracks for every featured scene', () => {
+  it('lists only non-vocal tracks for every featured scene', () => {
     expect(Object.keys(scenes)).toHaveLength(featuredThemes.length)
     for (const { id } of featuredThemes) {
       const scene = scenes[id]
-      for (const track of [scene.music, scene.ambient, scene.effects]) expect(builtin(track)).toBeTruthy()
-      expect(builtin(id)).toBeUndefined()
+      const files = index.themes[id].files
+      for (const track of [scene.music, scene.ambient, scene.effects]) {
+        expect(files).toHaveProperty(['themeAudio/sounds/' + track + '.ogg'])
+      }
+      expect(files).not.toHaveProperty(['themeAudio/sounds/' + id + '.ogg'])
+      expect(files).not.toHaveProperty(['themeAudio/sounds/goal.ogg'])
     }
-    expect(builtin('goal')).toBeUndefined()
     expect(sceneFor('toString')).toBeUndefined()
     expect(sceneFor('nord')).toBeUndefined()
   })

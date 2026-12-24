@@ -6,6 +6,7 @@ import type { AiConnectionDraft, AiModelDraft, AiModelProfile } from '../aiModel
 import type { DocumentChat, DocumentChatEffects, DocumentChatHistoryEntry, DocumentChatImage, DocumentChatProjectionOptions, DocumentChatRequest, DocumentChatSnapshot, DocumentChatSummary, DocumentChatTarget, DocumentChatThemeEffect, DocumentChatTurn } from '../documentChat'
 import type { LocalTheme, PreparedPreview, ThemeGenerationResult, ThemeModelEvent, ThemeModelRequest } from '../localTheme'
 import type { AppliedThemeHistory, ThemeVersionChange } from '../themeVersion'
+import type { FeaturedPack, FeaturedStatus } from '../featuredPack'
 import type { ThemeCatalogSnapshot } from '../themeCatalog'
 import type { ThemeCollaborationCapture, ThemeCollaborationConnection, ThemeCollaborationFiles, ThemeCollaborationState } from '../themeCollaboration'
 import type { UserPreferences } from './preferences'
@@ -130,6 +131,9 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::theme::open': { args: [id: string, editing: boolean]; ret: void }
   'mt::theme::sounds': { args: [id: string, revision: number]; ret: Record<string, Uint8Array<ArrayBuffer>> }
   'mt::theme::claim-audio': { args: []; ret: boolean }
+  'mt::theme::featured-status': { args: [refresh: boolean]; ret: FeaturedStatus }
+  'mt::theme::featured-pack': { args: [id: string, revision?: number]; ret: FeaturedPack }
+  'mt::theme::featured-track': { args: [id: string, name: string]; ret: string }
   'mt::theme::catalog': { args: [refresh: boolean]; ret: ThemeCatalogSnapshot }
   'mt::theme::preview': { args: [id: string, revision: number]; ret: LocalTheme }
   'mt::theme::install': { args: [id: string, revision: number, apply: boolean]; ret: UserPreferences | null }
@@ -398,6 +402,7 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::document-chat::changed': []
   'mt::document-chat::read-images': [token: string, chatId: string, namespace: string, references: string[]]
   'mt::theme::silence': []
+  'mt::theme::featured-updated': [id: string, revision: number, updated: boolean]
   'mt::theme::show': [id: string, editing: boolean]
   'mt::theme::show-active-history': []
   'mt::theme::open-picker': [filter: ThemeFilter]

@@ -376,6 +376,18 @@
       "5": "Anima nella perla"
     }
   },
+  "featuredDownloads": {
+    "hint": "Il tema viene scaricato per l’uso offline alla prima anteprima completa o applicazione. Gli aggiornamenti sono facoltativi.",
+    "check": "Verifica aggiornamenti dei temi",
+    "checking": "Verifica in corso…",
+    "checked": "Temi salvati con aggiornamenti disponibili: {count}.",
+    "offline": "Impossibile verificare gli aggiornamenti. I temi salvati sono ancora disponibili.",
+    "onDemand": "Su richiesta",
+    "downloading": "Download del tema…",
+    "cached": "Salvato",
+    "available": "Aggiornamento disponibile",
+    "updateFailed": "Aggiornamento non riuscito. Il tema precedente è stato conservato."
+  },
   "themePicker": {
     "sample": "Esempio",
     "openSample": "Apri documento di esempio",

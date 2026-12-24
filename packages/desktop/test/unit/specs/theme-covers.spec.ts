@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import index from '../../../featured-themes.json'
 import { featuredThemes } from 'common/theme'
 import { isAnimeTheme } from '@shared/themeExperience'
 import { scenes } from '@/themeExperience/registry'
@@ -9,7 +10,7 @@ import {
 } from '@/themeCovers/library'
 
 describe('illustrated heading covers', () => {
-  it('keeps distinct artwork for all default and optional cover slots', async() => {
+  it('keeps distinct artwork for all default and optional cover slots', () => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
     expect(sets).toHaveLength(23)
     expect(sets).toEqual(expect.arrayContaining(['bleach', 'inuyasha', 'attack-on-titan']))
@@ -21,7 +22,7 @@ describe('illustrated heading covers', () => {
     expect(sets).toContain('jujutsu')
     const artwork = new Set<string>()
     for (const id of sets) {
-      const images = await coverImages(id)
+      const images = coverImages(id, index.themes[id].files)
       const urls = images.match(/url\("[^"]+"\)/g) ?? []
       const choices = availableSlots(id)
       expect(choices.slice(0, slots.length)).toEqual(slots)

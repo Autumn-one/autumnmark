@@ -376,6 +376,18 @@
       "5": "İncideki ruh"
     }
   },
+  "featuredDownloads": {
+    "hint": "Tema, ilk tam önizleme veya uygulama sırasında çevrimdışı kullanım için indirilir. Güncellemeler isteğe bağlıdır.",
+    "check": "Tema güncellemelerini denetle",
+    "checking": "Denetleniyor…",
+    "checked": "Güncellemesi olan kayıtlı tema sayısı: {count}.",
+    "offline": "Güncellemeler denetlenemedi. Kayıtlı temalar kullanılabilir.",
+    "onDemand": "İsteğe bağlı",
+    "downloading": "Tema indiriliyor…",
+    "cached": "Kaydedildi",
+    "available": "Güncelleme var",
+    "updateFailed": "Güncelleme başarısız oldu. Önceki tema korundu."
+  },
   "themePicker": {
     "sample": "Örnek",
     "openSample": "Örnek belgeyi aç",

@@ -376,6 +376,18 @@
       "5": "Âme dans la perle"
     }
   },
+  "featuredDownloads": {
+    "hint": "Le thème est téléchargé pour une utilisation hors ligne au premier aperçu complet ou à la première application. Les mises à jour sont facultatives.",
+    "check": "Vérifier les mises à jour des thèmes",
+    "checking": "Vérification…",
+    "checked": "Thèmes enregistrés avec une mise à jour disponible : {count}.",
+    "offline": "Vérification impossible. Les thèmes enregistrés restent disponibles.",
+    "onDemand": "À la demande",
+    "downloading": "Téléchargement du thème…",
+    "cached": "Enregistré",
+    "available": "Mise à jour disponible",
+    "updateFailed": "Échec de la mise à jour. Le thème précédent est conservé."
+  },
   "themePicker": {
     "sample": "Exemple",
     "openSample": "Ouvrir le document d’exemple",

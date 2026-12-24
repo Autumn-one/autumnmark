@@ -505,6 +505,18 @@
       "5": "Soul in the Bead"
     }
   },
+  "featuredDownloads": {
+    "hint": "Full previews and first use download the theme for offline use. Updates are optional.",
+    "check": "Check for theme updates",
+    "checking": "Checking…",
+    "checked": "Updates available for {count} cached themes.",
+    "offline": "Could not check for updates. Cached themes are still available.",
+    "onDemand": "On demand",
+    "downloading": "Downloading theme…",
+    "cached": "Cached",
+    "available": "Update available",
+    "updateFailed": "Update failed. The previous theme is still available."
+  },
   "themePicker": {
     "sample": "Sample",
     "openSample": "Preview a sample that changes with each featured theme",

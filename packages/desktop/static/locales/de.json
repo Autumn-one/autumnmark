@@ -376,6 +376,18 @@
       "5": "Seele in der Perle"
     }
   },
+  "featuredDownloads": {
+    "hint": "Bei der ersten vollständigen Vorschau oder Anwendung wird das Design zur Offline-Nutzung heruntergeladen. Updates sind optional.",
+    "check": "Nach Design-Updates suchen",
+    "checking": "Suche läuft…",
+    "checked": "Für {count} gespeicherte Designs sind Updates verfügbar.",
+    "offline": "Updates konnten nicht geprüft werden. Gespeicherte Designs bleiben verfügbar.",
+    "onDemand": "Bei Bedarf",
+    "downloading": "Design wird heruntergeladen…",
+    "cached": "Gespeichert",
+    "available": "Update verfügbar",
+    "updateFailed": "Update fehlgeschlagen. Das bisherige Design bleibt verfügbar."
+  },
   "themePicker": {
     "sample": "Beispiel",
     "openSample": "Beispieldokument öffnen",

@@ -1,3 +1,6 @@
+import { embedFeaturedMedia, type FeaturedPack } from '@shared/featuredPack'
+import { cachedPack, featuredPack, onFeaturedUpdate } from './featuredPacks'
+import poses from '../themeMotion/kimimaro.css?raw'
 import { isFeaturedTheme, pineInkTheme, violetDiaryTheme } from 'common/theme'
 import {
   dark,
@@ -34,54 +37,54 @@ import {
   rosePineDawn
 } from './themeColor'
 import lightTheme from '../assets/themes/light.theme.css?inline'
-import pineInkStyles from '../assets/themes/pine-ink.theme.css?inline'
-import violetDiaryStyles from '../assets/themes/violet-diary.theme.css?inline'
+import pineInkStyles from '../assets/themes/pine-ink.theme.css?raw'
+import violetDiaryStyles from '../assets/themes/violet-diary.theme.css?raw'
 import folioStyles from '../assets/themes/folio.css?inline'
 import illustratedFolioStyles from '../assets/themes/illustrated-folio.css?inline'
 import shinobiStyles from '../assets/themes/shinobi.css?inline'
-import begoniaLetterStyles from '../assets/themes/begonia-letter.theme.css?inline'
-import airmailStyles from '../assets/themes/airmail.theme.css?inline'
-import sakuraBreezeStyles from '../assets/themes/sakura-breeze.theme.css?inline'
-import moonlitSakuraStyles from '../assets/themes/moonlit-sakura.theme.css?inline'
-import planetaryAtlasStyles from '../assets/themes/planetary-atlas.theme.css?inline'
-import konohaDawnStyles from '../assets/themes/konoha-dawn.theme.css?inline'
-import konohaScrollStyles from '../assets/themes/konoha-scroll.theme.css?inline'
-import nightOrbitStyles from '../assets/themes/night-orbit.theme.css?inline'
-import grandTheatreStyles from '../assets/themes/grand-theatre.theme.css?inline'
-import celestialPlanetStyles from '../assets/themes/celestial-planet.theme.css?inline'
-import spiralGalaxyStyles from '../assets/themes/spiral-galaxy.theme.css?inline'
-import akatsukiNightStyles from '../assets/themes/akatsuki-night.theme.css?inline'
-import spiralNightStyles from '../assets/themes/spiral-night.theme.css?inline'
-import zodiacCosmosStyles from '../assets/themes/zodiac-cosmos.theme.css?inline'
-import akatsukiMoonStyles from '../assets/themes/akatsuki-moon.theme.css?inline'
-import valleyScarStyles from '../assets/themes/valley-scar.theme.css?inline'
+import begoniaLetterStyles from '../assets/themes/begonia-letter.theme.css?raw'
+import airmailStyles from '../assets/themes/airmail.theme.css?raw'
+import sakuraBreezeStyles from '../assets/themes/sakura-breeze.theme.css?raw'
+import moonlitSakuraStyles from '../assets/themes/moonlit-sakura.theme.css?raw'
+import planetaryAtlasStyles from '../assets/themes/planetary-atlas.theme.css?raw'
+import konohaDawnStyles from '../assets/themes/konoha-dawn.theme.css?raw'
+import konohaScrollStyles from '../assets/themes/konoha-scroll.theme.css?raw'
+import nightOrbitStyles from '../assets/themes/night-orbit.theme.css?raw'
+import grandTheatreStyles from '../assets/themes/grand-theatre.theme.css?raw'
+import celestialPlanetStyles from '../assets/themes/celestial-planet.theme.css?raw'
+import spiralGalaxyStyles from '../assets/themes/spiral-galaxy.theme.css?raw'
+import akatsukiNightStyles from '../assets/themes/akatsuki-night.theme.css?raw'
+import spiralNightStyles from '../assets/themes/spiral-night.theme.css?raw'
+import zodiacCosmosStyles from '../assets/themes/zodiac-cosmos.theme.css?raw'
+import akatsukiMoonStyles from '../assets/themes/akatsuki-moon.theme.css?raw'
+import valleyScarStyles from '../assets/themes/valley-scar.theme.css?raw'
 import valleyStyles from '../assets/themes/valley.css?inline'
-import valleyRiftStyles from '../assets/themes/valley-rift.theme.css?inline'
-import valleyReunionStyles from '../assets/themes/valley-reunion.theme.css?inline'
+import valleyRiftStyles from '../assets/themes/valley-rift.theme.css?raw'
+import valleyReunionStyles from '../assets/themes/valley-reunion.theme.css?raw'
 import afterSchoolStyles from '../assets/themes/after-school.css?inline'
 import arcFolioStyles from '../assets/themes/arc-folio.css?inline'
-import marinefordEmbersStyles from '../assets/themes/marineford-embers.theme.css?inline'
-import sevenGodsStyles from '../assets/themes/seven-gods.theme.css?inline'
-import rainBellsStyles from '../assets/themes/rain-bells.theme.css?inline'
-import namekAwakeningStyles from '../assets/themes/namek-awakening.theme.css?inline'
-import kikyoStarlightStyles from '../assets/themes/kikyo-starlight.theme.css?inline'
-import tianyaDanceStyles from '../assets/themes/tianya-dance.theme.css?inline'
-import shonanSummerStyles from '../assets/themes/shonan-summer.theme.css?inline'
-import augustStoryStyles from '../assets/themes/august-story.theme.css?inline'
-import merryVoyageStyles from '../assets/themes/merry-voyage.theme.css?inline'
-import xianniStyles from '../assets/themes/xianni.css?inline'
-import xianniTengStyles from '../assets/themes/xianni-teng.theme.css?inline'
-import xianniHeavenStyles from '../assets/themes/xianni-heaven.theme.css?inline'
-import xianniMoonStyles from '../assets/themes/xianni-moon.theme.css?inline'
-import jujutsuStyles from '../assets/themes/jujutsu.theme.css?inline'
-import kimimaroStyles from '../assets/themes/kimimaro.theme.css?inline'
-import hinataStyles from '../assets/themes/hinata.theme.css?inline'
-import hakuStyles from '../assets/themes/haku.theme.css?inline'
-import fujihanaStyles from '../assets/themes/fujihana.theme.css?inline'
-import animeStyles from '../assets/themes/anime.css?inline'
-import bleachStyles from '../assets/themes/bleach.theme.css?inline'
-import inuyashaStyles from '../assets/themes/inuyasha.theme.css?inline'
-import titanStyles from '../assets/themes/attack-on-titan.theme.css?inline'
+import marinefordEmbersStyles from '../assets/themes/marineford-embers.theme.css?raw'
+import sevenGodsStyles from '../assets/themes/seven-gods.theme.css?raw'
+import rainBellsStyles from '../assets/themes/rain-bells.theme.css?raw'
+import namekAwakeningStyles from '../assets/themes/namek-awakening.theme.css?raw'
+import kikyoStarlightStyles from '../assets/themes/kikyo-starlight.theme.css?raw'
+import tianyaDanceStyles from '../assets/themes/tianya-dance.theme.css?raw'
+import shonanSummerStyles from '../assets/themes/shonan-summer.theme.css?raw'
+import augustStoryStyles from '../assets/themes/august-story.theme.css?raw'
+import merryVoyageStyles from '../assets/themes/merry-voyage.theme.css?raw'
+import xianniStyles from '../assets/themes/xianni.css?raw'
+import xianniTengStyles from '../assets/themes/xianni-teng.theme.css?raw'
+import xianniHeavenStyles from '../assets/themes/xianni-heaven.theme.css?raw'
+import xianniMoonStyles from '../assets/themes/xianni-moon.theme.css?raw'
+import jujutsuStyles from '../assets/themes/jujutsu.theme.css?raw'
+import kimimaroStyles from '../assets/themes/kimimaro.theme.css?raw'
+import hinataStyles from '../assets/themes/hinata.theme.css?raw'
+import hakuStyles from '../assets/themes/haku.theme.css?raw'
+import fujihanaStyles from '../assets/themes/fujihana.theme.css?raw'
+import animeStyles from '../assets/themes/anime.css?raw'
+import bleachStyles from '../assets/themes/bleach.theme.css?raw'
+import inuyashaStyles from '../assets/themes/inuyasha.theme.css?raw'
+import titanStyles from '../assets/themes/attack-on-titan.theme.css?raw'
 import sidebarStyles from '../assets/themes/sidebar.css?inline'
 import coverStyles from '../assets/themes/covers.css?inline'
 import { coverImages, coverRules, hasCovers, readPlan } from '../themeCovers/library'
@@ -89,48 +92,48 @@ import { coverImages, coverRules, hasCovers, readPlan } from '../themeCovers/lib
 const folio = (base: string, ...styles: string[]): string => [base, folioStyles, ...styles].join('\n')
 const arcFolio = (base: string, styles: string) => folio(base, afterSchoolStyles, arcFolioStyles, styles)
 
-const builtinStyles: Record<string, () => string> = {
+const builtinStyles: Record<string, (css?: string) => string> = {
   light: () => lightTheme,
-  [pineInkTheme.id]: () => lightTheme + '\n' + pineInkStyles,
-  [violetDiaryTheme.id]: () => rosePineMoon() + '\n' + violetDiaryStyles,
-  'begonia-letter': () => folio(lightTheme, begoniaLetterStyles),
-  'airmail': () => folio(lightTheme, airmailStyles),
-  'sakura-breeze': () => folio(lightTheme, sakuraBreezeStyles),
-  'moonlit-sakura': () => folio(lightTheme, illustratedFolioStyles, moonlitSakuraStyles),
-  'planetary-atlas': () => folio(lightTheme, illustratedFolioStyles, planetaryAtlasStyles),
-  'konoha-dawn': () => folio(lightTheme, shinobiStyles, konohaDawnStyles),
-  'konoha-scroll': () => folio(lightTheme, konohaScrollStyles),
-  'night-orbit': () => folio(dark(), nightOrbitStyles),
-  'grand-theatre': () => folio(dark(), grandTheatreStyles),
-  'celestial-planet': () => folio(dark(), celestialPlanetStyles),
-  'spiral-galaxy': () => folio(dark(), spiralGalaxyStyles),
-  'akatsuki-night': () => folio(dark(), shinobiStyles, akatsukiNightStyles),
-  'spiral-night': () => folio(dark(), illustratedFolioStyles, spiralNightStyles),
-  'zodiac-cosmos': () => folio(dark(), zodiacCosmosStyles),
-  'akatsuki-moon': () => folio(dark(), akatsukiMoonStyles),
-  'valley-rift': () => folio(lightTheme, valleyStyles, valleyRiftStyles),
-  'valley-reunion': () => folio(dark(), valleyStyles, valleyReunionStyles),
-  'valley-scar': () => folio(dark(), valleyScarStyles),
-  'shonan-summer': () => folio(lightTheme, afterSchoolStyles, shonanSummerStyles),
-  'marineford-embers': () => arcFolio(lightTheme, marinefordEmbersStyles),
-  'seven-gods': () => arcFolio(dark(), sevenGodsStyles),
-  'rain-bells': () => arcFolio(dark(), rainBellsStyles),
-  'namek-awakening': () => arcFolio(lightTheme, namekAwakeningStyles),
-  'kikyo-starlight': () => arcFolio(dark(), kikyoStarlightStyles),
-  'tianya-dance': () => arcFolio(lightTheme, tianyaDanceStyles),
-  'august-story': () => folio(lightTheme, afterSchoolStyles, augustStoryStyles),
-  'merry-voyage': () => folio(lightTheme, afterSchoolStyles, merryVoyageStyles),
-  'xianni-teng': () => folio(dark(), afterSchoolStyles, xianniStyles, xianniTengStyles),
-  'xianni-heaven': () => folio(lightTheme, afterSchoolStyles, xianniStyles, xianniHeavenStyles),
-  'xianni-moon': () => folio(dark(), afterSchoolStyles, xianniStyles, xianniMoonStyles),
-  jujutsu: () => folio(dark(), afterSchoolStyles, jujutsuStyles),
-  kimimaro: () => folio(lightTheme, afterSchoolStyles, kimimaroStyles),
-  hinata: () => folio(lightTheme, afterSchoolStyles, hinataStyles),
-  haku: () => folio(lightTheme, afterSchoolStyles, hakuStyles),
-  fujihana: () => folio(dark(), afterSchoolStyles, fujihanaStyles),
-  bleach: () => folio(dark(), afterSchoolStyles, animeStyles, bleachStyles),
-  inuyasha: () => folio(lightTheme, afterSchoolStyles, animeStyles, inuyashaStyles),
-  'attack-on-titan': () => folio(lightTheme, afterSchoolStyles, animeStyles, titanStyles),
+  [pineInkTheme.id]: (css = pineInkStyles) => lightTheme + '\n' + css,
+  [violetDiaryTheme.id]: (css = violetDiaryStyles) => rosePineMoon() + '\n' + css,
+  'begonia-letter': (css = begoniaLetterStyles) => folio(lightTheme, css),
+  'airmail': (css = airmailStyles) => folio(lightTheme, css),
+  'sakura-breeze': (css = sakuraBreezeStyles) => folio(lightTheme, css),
+  'moonlit-sakura': (css = moonlitSakuraStyles) => folio(lightTheme, illustratedFolioStyles, css),
+  'planetary-atlas': (css = planetaryAtlasStyles) => folio(lightTheme, illustratedFolioStyles, css),
+  'konoha-dawn': (css = konohaDawnStyles) => folio(lightTheme, shinobiStyles, css),
+  'konoha-scroll': (css = konohaScrollStyles) => folio(lightTheme, css),
+  'night-orbit': (css = nightOrbitStyles) => folio(dark(), css),
+  'grand-theatre': (css = grandTheatreStyles) => folio(dark(), css),
+  'celestial-planet': (css = celestialPlanetStyles) => folio(dark(), css),
+  'spiral-galaxy': (css = spiralGalaxyStyles) => folio(dark(), css),
+  'akatsuki-night': (css = akatsukiNightStyles) => folio(dark(), shinobiStyles, css),
+  'spiral-night': (css = spiralNightStyles) => folio(dark(), illustratedFolioStyles, css),
+  'zodiac-cosmos': (css = zodiacCosmosStyles) => folio(dark(), css),
+  'akatsuki-moon': (css = akatsukiMoonStyles) => folio(dark(), css),
+  'valley-rift': (css = valleyRiftStyles) => folio(lightTheme, valleyStyles, css),
+  'valley-reunion': (css = valleyReunionStyles) => folio(dark(), valleyStyles, css),
+  'valley-scar': (css = valleyScarStyles) => folio(dark(), css),
+  'shonan-summer': (css = shonanSummerStyles) => folio(lightTheme, afterSchoolStyles, css),
+  'marineford-embers': (css = marinefordEmbersStyles) => arcFolio(lightTheme, css),
+  'seven-gods': (css = sevenGodsStyles) => arcFolio(dark(), css),
+  'rain-bells': (css = rainBellsStyles) => arcFolio(dark(), css),
+  'namek-awakening': (css = namekAwakeningStyles) => arcFolio(lightTheme, css),
+  'kikyo-starlight': (css = kikyoStarlightStyles) => arcFolio(dark(), css),
+  'tianya-dance': (css = tianyaDanceStyles) => arcFolio(lightTheme, css),
+  'august-story': (css = augustStoryStyles) => folio(lightTheme, afterSchoolStyles, css),
+  'merry-voyage': (css = merryVoyageStyles) => folio(lightTheme, afterSchoolStyles, css),
+  'xianni-teng': (css = xianniTengStyles) => folio(dark(), afterSchoolStyles, xianniStyles, css),
+  'xianni-heaven': (css = xianniHeavenStyles) => folio(lightTheme, afterSchoolStyles, xianniStyles, css),
+  'xianni-moon': (css = xianniMoonStyles) => folio(dark(), afterSchoolStyles, xianniStyles, css),
+  jujutsu: (css = jujutsuStyles) => folio(dark(), afterSchoolStyles, css),
+  kimimaro: (css = kimimaroStyles) => folio(lightTheme, afterSchoolStyles, css),
+  hinata: (css = hinataStyles) => folio(lightTheme, afterSchoolStyles, css),
+  haku: (css = hakuStyles) => folio(lightTheme, afterSchoolStyles, css),
+  fujihana: (css = fujihanaStyles) => folio(dark(), afterSchoolStyles, css),
+  bleach: (css = bleachStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
+  inuyasha: (css = inuyashaStyles) => folio(lightTheme, afterSchoolStyles, animeStyles, css),
+  'attack-on-titan': (css = titanStyles) => folio(lightTheme, afterSchoolStyles, animeStyles, css),
   'dark': dark,
   'material-dark': materialDark,
   'ulysses': ulysses,
@@ -165,15 +168,15 @@ const builtinStyles: Record<string, () => string> = {
   'rose-pine-dawn': rosePineDawn
 }
 
-export const builtinThemeCss = (base: string): string => {
-  const css = builtinStyles[base]?.() ?? lightTheme
+export const builtinThemeCss = (base: string, pack?: FeaturedPack): string => {
+  const styles = builtinStyles[base]?.(pack?.css) ?? lightTheme
+  const css = isFeaturedTheme(base) ? embedFeaturedMedia(styles, pack?.media) : styles
   return hasCovers(base) ? [css, coverStyles, coverRules(readPlan(null), [], base)].join('\n') : css
 }
 
 const landscapes = import.meta.glob<string>('../../../../static/theme-preview/featured/*.svg', {
   query: '?inline', import: 'default', eager: true
 })
-const sidebars = import.meta.glob<string>('../assets/themes/anime/*-side.webp', { query: '?inline', import: 'default' })
 
 // Horizontal crop positions keep the subject in view when a panorama fills a narrow pane.
 const sidebarFocus: Record<string, number> = {
@@ -208,29 +211,56 @@ interface AppliedTheme {
   overrides: string
   singleCover: boolean
   art?: HTMLStyleElement
+  ready?: Promise<void>
 }
 
 const applied = new WeakMap<HTMLStyleElement, AppliedTheme>()
+let active: HTMLStyleElement | undefined
+
+onFeaturedUpdate(id => {
+  if (!active) return
+  const sheet = active
+  const state = applied.get(sheet)
+  if (state?.base !== id) return
+  state.art?.remove()
+  applied.delete(sheet)
+  setThemeSheet(sheet, id, state.overrides, state.singleCover)
+})
+
+export function pendingTheme() {
+  return active ? applied.get(active)?.ready : undefined
+}
 
 export function setThemeSheet(sheet: HTMLStyleElement, base: string, overrides: string, singleCover = false): void {
+  active = sheet
   const previous = applied.get(sheet)
   if (previous?.base === base && previous.overrides === overrides && previous.singleCover === singleCover) return
   previous?.art?.remove()
-  sheet.replaceChildren([sidebarCss(base), builtinThemeCss(base), overrides].join('\n'))
   const state: AppliedTheme = { base, overrides, singleCover }
   applied.set(sheet, state)
-  if (!hasCovers(base)) return
 
-  const sidebar = sidebars[`../assets/themes/anime/${base}-side.webp`]
-  if (singleCover && !sidebar) return
-  void Promise.all([singleCover ? '' : coverImages(base), sidebar?.()]).then(([images, side]) => {
+  function paint(pack?: FeaturedPack) {
     if (applied.get(sheet) !== state) return
-    // Appending to the base sheet would reparse its embedded images each time another asset arrives.
+    const css = [sidebarCss(base), builtinThemeCss(base, pack), overrides].join('\n')
+    if (sheet.textContent !== css) sheet.replaceChildren(css)
+    if (!pack || !hasCovers(base)) return
+    const side = pack.media['anime/' + base + '-side.webp']
+    const images = singleCover ? '' : coverImages(base, pack.media)
+    const motion = base === 'kimimaro' ? embedFeaturedMedia(poses, pack.media, 'themeMotion/') : ''
+    if (!images && !side && !motion) return
     const art = document.createElement('style')
     art.dataset.themeArt = ''
     art.media = sheet.media
-    art.textContent = images + (side ? `:root{--scene-side:url("${side}")}` : '')
+    art.textContent = images + motion + (side ? ':root{--scene-side:url("' + side + '")}' : '')
     sheet.after(art)
     state.art = art
-  }).catch(error => console.error('Unable to load cover illustrations', error))
+  }
+
+  const pack = cachedPack(base)
+  paint(pack)
+  if (!pack && isFeaturedTheme(base)) {
+    state.ready = featuredPack(base).then(paint).catch(() => {
+      if (applied.get(sheet) === state) applied.delete(sheet)
+    })
+  }
 }

@@ -2,6 +2,7 @@
 appId: io.github.autumn-one.autumnmark
 productName: AutumnMark
 beforePack: ./build/buildUpdater.cjs
+afterAllArtifactBuild: ./build/installerBudget.cjs
 # The packaged name determines the updater cache and Linux package name.
 extraMetadata:
   name: autumnmark

@@ -1,3 +1,20 @@
+diff --git a/out/targets/differentialUpdateInfoBuilder.js b/out/targets/differentialUpdateInfoBuilder.js
+--- a/out/targets/differentialUpdateInfoBuilder.js
++++ b/out/targets/differentialUpdateInfoBuilder.js
+@@ -126,10 +126,8 @@ function configureDifferentialAwareArchiveOptions(archiveOptions) {
+      */
+-    archiveOptions.dictSize = 1;
+-    // At these settings 7-Zip splits LZMA2 into 4 MB blocks only with 4+ threads and writes one solid stream with fewer,
+-    // where any change rewrites everything after it (measured: a 6.7 MB update became 74 MB on a 2-thread host).
+-    // Pinning the size it picks with 4+ threads keeps the bytes identical on every host.
+-    archiveOptions.blockSize = 4;
++    // Keep deterministic differential blocks while compressing more of Electron's repeated code.
++    archiveOptions.dictSize = 8;
++    archiveOptions.blockSize = 16;
+     // solid compression leads to a lot of changed blocks
+     archiveOptions.solid = false;
+     // do not allow to change compression level to avoid different packages
+     archiveOptions.compression = "normal";
 diff --git a/templates/nsis/include/installUtil.nsh b/templates/nsis/include/installUtil.nsh
 index 47367741632726ba0886ac516461dbe98b7aea58..89df278fa8f0ec4c99b7491733ef79ff48dc9e8f 100644
 --- a/templates/nsis/include/installUtil.nsh

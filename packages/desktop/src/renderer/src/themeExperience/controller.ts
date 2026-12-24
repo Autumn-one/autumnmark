@@ -96,6 +96,12 @@ export function useAudioSession(theme: () => Theme, editor?: { active: () => boo
   watch([options, scene, focused, () => editor?.focus(), () => editor?.ready()], update)
   watch(preview, value => { if (!value) void update() })
   onMounted(() => {
+    const off = window.electron.ipcRenderer.on('mt::theme::featured-updated', (_event, id, _revision, updated) => {
+      if (!updated || scene.value !== id) return
+      silence()
+      void update()
+    })
+    signal.addEventListener('abort', off, { once: true })
     dispose = listenForAudioFocus()
     window.addEventListener('focus', refresh, { signal })
     window.addEventListener('blur', refresh, { signal })
