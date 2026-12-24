@@ -2,6 +2,7 @@ import { imageInsertStorage, type UserPreferences } from '@shared/types/preferen
 import type { LocalTheme } from '@shared/localTheme'
 import { defaultToolbarItems } from '@shared/preferences/toolbar'
 import { defineStore } from 'pinia'
+import isEqual from 'lodash/isEqual'
 import { pineInkTheme, violetDiaryTheme } from 'common/theme'
 import { getCurrentLanguage, setLanguage } from '../i18n'
 
@@ -367,7 +368,10 @@ export const usePreferencesStore = defineStore('preferences', {
       window.electron.ipcRenderer.on('mt::preferences::changed', (_e, preferences) => {
         this.automaticUpdates = preferences.automaticUpdates
         this.themeSystemPrompt = preferences.themeSystemPrompt
-        this.themeExperiences = preferences.themeExperiences
+        // Every preferences broadcast clones the array, even for a change to the selected theme alone.
+        if (!isEqual(this.themeExperiences, preferences.themeExperiences)) {
+          this.themeExperiences = preferences.themeExperiences
+        }
         this.codeBlockTheme = preferences.codeBlockTheme
       })
       window.electron.ipcRenderer.on('mt::user-preference', (_e, preferences) => {

@@ -123,8 +123,9 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Check, Close, Picture, RefreshLeft } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
+import { useLayoutStore } from '@/store/layout'
 import {
-  availableSlots, coverRules, coverSelector, headingsIn, loadPlan, movedPins, planKey,
+  availableSlots, coverHeading, coverRules, coverSelector, headingsIn, loadPlan, movedPins, planKey,
   savePlan, slots, titleLayoutRules, touchesHeading, type CoverTheme
 } from './library'
 
@@ -137,6 +138,7 @@ const props = defineProps<{
   pathname: string
 }>()
 const { t } = useI18n()
+const layout = useLayoutStore()
 const key = computed(() => planKey(props.theme, props.fileId, props.pathname))
 const choices = computed(() => availableSlots(props.base))
 const plan = ref(loadPlan(key.value, props.base))
@@ -247,6 +249,34 @@ defineExpose({ rules })
 watch(rules, css => {
   sheet.textContent = `@scope (#${CSS.escape(props.body.id)}) { ${css} }`
 }, { immediate: true })
+
+// Chromium expands the embedded image URL for each heading and its pseudo-elements.
+// Keep this screen-only optimization out of the exported cover rules and editable DOM.
+watch([() => layout.themePickerOpen, headings], ([open, items], _, onCleanup) => {
+  if (!open || items.length < 12) return
+  const preview = document.createElement('style')
+  preview.media = 'screen'
+  const nearby = new Set<Element>()
+  const update = () => {
+    const visible = items.flatMap(({ element }, i) => nearby.has(element) ? [`:nth-child(${i + 1} of ${coverHeading})`] : [])
+    const offscreen = visible.length ? `:not(${visible.join(',')})` : ''
+    preview.textContent = `@scope (#${CSS.escape(props.body.id)}) { ${coverSelector}${offscreen} { --am-picture: none !important; } }`
+  }
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) nearby.add(entry.target)
+      else nearby.delete(entry.target)
+    }
+    update()
+  }, { rootMargin: '600px 0px' })
+  update()
+  sheet.after(preview)
+  for (const { element } of items) observer.observe(element)
+  onCleanup(() => {
+    observer.disconnect()
+    preview.remove()
+  })
+})
 
 onMounted(() => {
   const { signal } = events

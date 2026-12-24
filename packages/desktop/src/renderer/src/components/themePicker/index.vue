@@ -260,6 +260,8 @@ const undo = shallowRef<UserPreferencesPatch>()
 const filter = ref<ThemeFilter>('all')
 const filters = [{ id: 'all', icon: Grid }, { id: 'light', icon: Sunny }, { id: 'dark', icon: Moon }] as const
 const candidate = ref<string>()
+const previewCandidate = ref<string>()
+let keyboardTimer: number | undefined
 const initialTheme = ref(preferences.theme)
 const tone = (id: string) => isDarkThemeId(id) ? 'dark' : 'light'
 const assigned = (id: string) => id === (isDarkThemeId(id) ? preferences.darkModeTheme : preferences.lightModeTheme)
@@ -300,19 +302,33 @@ let timeout: ReturnType<typeof setTimeout> | undefined
 let stopMenu: (() => void) | undefined
 
 let restorePosition: (() => void) | undefined
-const previewChanges = [visible, candidate, comparing, () => visible.value ? preferences.theme : undefined] as const
+const previewId = computed(() => visible.value ? (comparing.value ? original.value : previewCandidate.value) : undefined)
+const previewChanges = [visible, () => editor.themeSampleOpen, () => visible.value ? previewId.value ?? preferences.theme : undefined] as const
+watch(previewId, id => { preview.value = id }, { flush: 'sync' })
 watch(previewChanges, () => {
   restorePosition ??= rememberReadingPosition()
-  preview.value = visible.value && (candidate.value || comparing.value) ? shown.value : undefined
 }, { flush: 'sync' })
 
 watch(previewChanges, () => {
+  // Keep the pre-sample anchor across the whole session without forcing layout under the iframe.
+  if (editor.themeSampleOpen) return
   restorePosition?.()
   restorePosition = undefined
 }, { flush: 'post' })
 
+function select(id?: string, keyboard = false): void {
+  window.clearTimeout(keyboardTimer)
+  candidate.value = id
+  if (keyboard) {
+    // Move focus on every key, but avoid rebuilding the document between key repeats.
+    keyboardTimer = window.setTimeout(() => { previewCandidate.value = id }, 60)
+  } else {
+    previewCandidate.value = id
+  }
+}
+
 function reset(): void {
-  candidate.value = undefined
+  select()
   comparing.value = false
   modes.value = false
   decision.value = false
@@ -341,6 +357,7 @@ watch(visible, open => {
 })
 
 watch(() => editor.currentFile?.id, () => {
+  restorePosition = undefined
   editor.themeSampleOpen = false
 })
 
@@ -390,7 +407,7 @@ function releaseOriginal(): void {
 function choose(id: string): void {
   if (saving.value) return
   modes.value = false
-  candidate.value = id
+  select(id)
   if (id === preferences.theme) {
     reset()
   } else if (deferred.value) {
@@ -487,7 +504,7 @@ function keydown(event: KeyboardEvent): void {
     const index = items.findIndex(item => item.id === shown.value)
     const delta = key === 'ArrowDown' ? 1 : -1
     const next = index < 0 ? (delta > 0 ? 0 : items.length - 1) : (index + delta + items.length) % items.length
-    candidate.value = items[next]?.id
+    select(items[next]?.id, true)
     void nextTick(() => {
       const option = list.value?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
       option?.scrollIntoView({ block: 'nearest' })
@@ -530,6 +547,7 @@ onMounted(() => {
   window.addEventListener('blur', releaseOriginal)
 })
 onUnmounted(() => {
+  window.clearTimeout(keyboardTimer)
   stopMenu?.()
   bus.off('theme::open-picker', open)
   window.removeEventListener('pointerdown', outside, true)

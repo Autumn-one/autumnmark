@@ -37,19 +37,17 @@ export const addThemeStyle = (id: string, library?: LocalTheme[]): LocalTheme | 
     document.head.appendChild(themeStyleEle)
   }
 
-  themeStyleEle.media = 'not print'
+  if (themeStyleEle.media !== 'not print') themeStyleEle.media = 'not print'
   setThemeSheet(themeStyleEle, theme, localThemeCss(custom))
 
-  // workaround: use dark icons
-  document.body.classList.remove('dark')
-  if (isDarkTheme) {
-    document.body.classList.add('dark')
-  }
+  document.body.classList.toggle('dark', isDarkTheme)
 
   const sources = document.querySelectorAll<HTMLElement & { CodeMirror?: Editor }>('.source-code .CodeMirror')
   const sourceTheme = isCmOneDark ? 'one-dark' : isCmRailscasts ? 'railscasts' : 'default'
   for (const source of sources) {
-    source.CodeMirror?.setOption('theme', sourceTheme)
+    if (source.CodeMirror && source.CodeMirror.getOption('theme') !== sourceTheme) {
+      source.CodeMirror.setOption('theme', sourceTheme)
+    }
   }
   return custom
 }

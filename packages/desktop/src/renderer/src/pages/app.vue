@@ -892,10 +892,10 @@ async function openHistoryConversation(chatId: string, turnId: string): Promise<
 watch(() => preferencesStore.codeBlockTheme, applyCodeBlockTheme, { immediate: true })
 
 let renderedThemeState = ''
-watch([theme, () => preferencesStore.localThemes, activeThemePreview, pickerPreview], ([id, library, preview, candidate]) => {
-  const renderedId = candidate ?? preview?.id ?? id
-  const source = addThemeStyle(renderedId, preview && !candidate ? [preview] : library)
-  renderedThemeState = appliedThemeRevisionInput(renderedId, source)
+watch(sampleTheme, current => {
+  const id = typeof current === 'string' ? current : current.id
+  const source = addThemeStyle(id, typeof current === 'string' ? undefined : [current])
+  renderedThemeState = appliedThemeRevisionInput(id, source)
 })
 
 watch(customCss, (value, oldValue) => {
@@ -1100,6 +1100,10 @@ onMounted(async () => {
   flex: 1;
   min-width: 0;
   position: relative;
+}
+/* Keep the original painted until the iframe has acknowledged its first frame. */
+.editor-middle:has(> .theme-sample[aria-hidden="false"]) > .editor-workspace-root[inert] {
+  content-visibility: hidden;
 }
 .theme-picker-trigger {
   display: inline-flex;

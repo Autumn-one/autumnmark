@@ -1307,8 +1307,8 @@ watch(tabSize, (value, oldValue) => {
   }
 })
 
-watch([theme, mermaidLightTheme, mermaidDarkTheme], () => {
-  if (!editor.value) return
+watch([theme, mermaidLightTheme, mermaidDarkTheme, () => editorStore.themeSampleOpen], () => {
+  if (!editor.value || editorStore.themeSampleOpen) return
   const dark = isDarkThemeId(theme.value)
   const mermaidTheme = resolveMermaidTheme(
     theme.value,
@@ -1318,7 +1318,10 @@ watch([theme, mermaidLightTheme, mermaidDarkTheme], () => {
   const vegaTheme = dark ? 'dark' : 'latimes'
   const options = editor.value.options
   if (mermaidTheme === options.mermaidTheme && vegaTheme === options.vegaTheme) return
-  editor.value.setOptions({ mermaidTheme, vegaTheme }, true)
+  const hasDiagrams = !!editor.value.domNode.querySelector('.mu-diagram-preview')
+  editor.value.setOptions({ mermaidTheme, vegaTheme }, hasDiagrams)
+  // A retained tab can still contain diagrams when the active document has none.
+  if (!hasDiagrams) editor.value.invalidateDocuments()
 })
 
 watch(sequenceTheme, (value, oldValue) => {

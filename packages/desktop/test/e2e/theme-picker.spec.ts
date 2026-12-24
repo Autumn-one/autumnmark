@@ -1,9 +1,26 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type FrameLocator } from '@playwright/test'
 import { isAnimeTheme } from '../../src/shared/themeExperience'
 import { featuredThemes } from '../../src/common/theme'
 import { clickMenuById, expectNoRendererErrors, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
 const markdown = Array.from({ length: 10 }, (_, i) => `# Heading ${i}\n\nParagraph ${i} about autumn.`).join('\n\n')
+
+async function inspectSampleMedia(preview: FrameLocator): Promise<void> {
+  const images = preview.locator('.mu-inline-image')
+  await expect(images).toHaveCount(2)
+  for (const image of await images.all()) {
+    await image.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await expect(image).toHaveClass(/mu-image-success/)
+  }
+  const tabs = preview.locator('.mu-content-tab')
+  const diagrams = preview.locator('.mu-diagram-preview')
+  await expect(diagrams).toHaveCount(4)
+  for (const [i, diagram] of (await diagrams.all()).entries()) {
+    await tabs.nth(i).click()
+    await diagram.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await expect(diagram.locator('svg')).toBeVisible({ timeout: 12_000 })
+  }
+}
 
 test('theme picker previews the whole editor window, keeps the reading position and groups each filter', async() => {
   const { app, page } = await launchWithMarkdown(markdown, {
@@ -57,9 +74,14 @@ test('theme picker previews the whole editor window, keeps the reading position 
     await expect(featured.first()).toHaveCSS('color', 'rgb(239, 171, 200)')
     await expect(titleBar).not.toHaveCSS('background-color', originalTitle)
     const previewTitle = await titleBackground()
-    await expect.poll(async() => Math.abs(await y() - before)).toBeLessThan(4)
     // Chromium omits inert text from Selection.toString() while the sample covers the original.
     expect(await page.evaluate(() => window.getSelection()?.getRangeAt(0).toString())).toBe(selection)
+    await picker.locator('.sample-toggle').click()
+    await expect(page.locator('.theme-sample')).toBeHidden()
+    await expect.poll(async() => Math.abs(await y() - before)).toBeLessThan(4)
+    expect(await text()).toBe(selection)
+    await picker.locator('.sample-toggle').click()
+    await expect(page.locator('.theme-sample')).toBeVisible()
     const saved = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
     expect(saved.theme).toBe('pine-ink')
     await page.keyboard.down('Space')
@@ -94,6 +116,92 @@ test('theme picker previews the whole editor window, keeps the reading position 
     await expect(titleBar).toHaveCSS('background-color', originalTitle)
     await picker.locator('aside header .close-picker').click()
     await expect(picker).toBeHidden()
+  } finally {
+    await app.close()
+  }
+})
+
+test('rapid navigation paints only the final candidate and saving it does not repaint it', async() => {
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { language: 'zh-CN', theme: 'pine-ink', followSystemTheme: false, themeMotion: 'gentle', themeMotionReduce: false }
+  })
+  try {
+    const picker = page.locator('.theme-picker')
+    await page.locator('.theme-picker-trigger').click()
+    const sample = page.frameLocator('.theme-sample iframe')
+    await expect(sample.locator('h1')).toBeInViewport()
+    const updates = await page.evaluateHandle(() => {
+      const changes = { styles: 0, previews: [] as string[] }
+      const sheet = document.querySelector('#ag-theme')
+      const frame = document.querySelector<HTMLIFrameElement>('.theme-sample iframe')?.contentWindow
+      if (!sheet || !frame) throw new Error('Theme preview has not mounted')
+      new MutationObserver(records => { changes.styles += records.length }).observe(sheet, { childList: true })
+      frame.addEventListener('message', event => {
+        if (event.data?.type === 'theme-preview') changes.previews.push(event.data.theme)
+      })
+      return changes
+    })
+    await picker.evaluate(el => {
+      const items = [...el.querySelectorAll<HTMLElement>('.theme-option')]
+      const steps = items.findIndex(item => item.dataset.themeId === 'violet-diary')
+      for (let i = 0; i < steps; i++) {
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+      }
+    })
+    const last = picker.locator('[data-theme-id="violet-diary"]')
+    await expect(last).toHaveAttribute('aria-pressed', 'true')
+    await expect(sample.locator('h1')).toContainText('暮色留声')
+    await expect(sample.locator('main')).toHaveAttribute('data-motion-theme', 'violet-diary')
+    await page.keyboard.press('Enter')
+    await expect(last.locator('.current')).toBeVisible()
+    await expect(last).toBeEnabled()
+    await expect(page.locator('.theme-picker-notice')).toBeVisible()
+    expect(await updates.jsonValue()).toEqual({ styles: 1, previews: ['violet-diary'] })
+    await picker.evaluate(el => {
+      for (const key of ['ArrowDown', 'Escape']) {
+        el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      }
+    })
+    await page.waitForTimeout(150)
+    await expect(last).toHaveAttribute('aria-pressed', 'true')
+    expect(await updates.jsonValue()).toEqual({ styles: 1, previews: ['violet-diary'] })
+  } finally {
+    await app.close()
+  }
+})
+
+test('returning to a long original restores the selection and shows covers as they enter view', async() => {
+  // Keep both distant covers mounted even when the editor pages longer files.
+  const titles = Array.from({ length: 18 }, (_, i) => `# Title ${i}`)
+  titles.splice(9, 0, 'Anchor paragraph.')
+  const { app, page } = await launchWithMarkdown(titles.join('\n\n'), {
+    preferences: { theme: 'pine-ink', followSystemTheme: false }
+  })
+  try {
+    const picker = page.locator('.theme-picker')
+    const paragraph = page.locator('.editor-component .mu-paragraph')
+    const before = await paragraph.evaluate(el => {
+      el.scrollIntoView({ block: 'center' })
+      window.getSelection()?.selectAllChildren(el)
+      return el.getBoundingClientRect().top
+    })
+    await page.locator('.theme-picker-trigger').click()
+    await expect(page.locator('.theme-sample')).toBeVisible()
+    for (const id of ['valley-rift', 'valley-reunion']) {
+      await picker.locator(`[data-theme-id="${id}"]`).click()
+      await expect(picker.locator(`[data-theme-id="${id}"] .current`)).toBeVisible()
+    }
+    await picker.locator('.sample-toggle').click()
+    await expect.poll(() => paragraph.evaluate((el, y) => Math.abs(el.getBoundingClientRect().top - y), before)).toBeLessThan(4)
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toContain('Anchor paragraph.')
+    const headings = page.locator('.editor-component .mu-container > h1')
+    const hasArt = (i: number) => headings.nth(i).evaluate(el => getComputedStyle(el, '::before').backgroundImage.includes('data:image/webp'))
+    await expect.poll(() => hasArt(8)).toBe(true)
+    await expect.poll(() => hasArt(0)).toBe(false)
+    await headings.first().evaluate(el => el.scrollIntoView())
+    await expect.poll(() => hasArt(0)).toBe(true)
+    await picker.locator('.close-picker').click()
+    await expect.poll(() => hasArt(8)).toBe(true)
   } finally {
     await app.close()
   }
@@ -242,8 +350,8 @@ test('the sample switch follows keyboard previews and applied themes, including 
     await page.keyboard.press('Space')
     await expect(heading).toContainText('松间借宿')
     await expect(preview.locator('.mu-frontmatter')).toContainText('松关')
-    await expect(preview.locator('.mu-inline-image.mu-image-success')).toHaveCount(2)
-    await expect(preview.locator('.mu-diagram-preview svg')).toHaveCount(4, { timeout: 12_000 })
+    await expect(preview.locator('.mu-diagram-preview svg')).toHaveCount(0)
+    await inspectSampleMedia(preview)
     await expect(preview.locator('.mu-github-alert')).toHaveCount(5)
     await preview.locator('.mu-link[href="#pine-ink"]').click()
     await expect(preview.locator('.mu-table')).toBeInViewport()
@@ -280,7 +388,8 @@ test('the sample switch follows keyboard previews and applied themes, including 
 
 for (const language of ['zh-CN', 'en']) {
   test(`selectable covers and illustrated stories follow the selected theme in ${language}`, async() => {
-    test.setTimeout(90000)
+    // Each of the 21 stories now visits both illustrations and opens all four diagram tabs.
+    test.setTimeout(180000)
     const { app, page } = await launchWithMarkdown('# Original', {
       preferences: { language, theme: 'light', followSystemTheme: false, themeMotion: 'full', themeMotionReduce: false },
       suppressErrorDialog: true
@@ -316,8 +425,7 @@ for (const language of ['zh-CN', 'en']) {
         await expect(preview.locator('h1')).toHaveCSS('background-image', /data:image\/webp/)
         await expect(preview.locator('h6')).toContainText(language === 'zh-CN' ? chinese : english)
         await expect(preview.locator('.am-title-fx ' + effect).first()).toBeVisible()
-        await expect(preview.locator('.mu-inline-image.mu-image-success')).toHaveCount(2)
-        await expect(preview.locator('.mu-diagram-preview svg')).toHaveCount(4, { timeout: 12000 })
+        await inspectSampleMedia(preview)
         await expect(preview.locator('.mu-github-alert')).toHaveCount(5)
       }
       await page.locator('.theme-picker .sample-toggle').click()

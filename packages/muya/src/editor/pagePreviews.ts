@@ -53,7 +53,7 @@ export class PagePreviews {
         }
         const before = target.getBoundingClientRect().bottom;
         const scrollTop = viewport.scrollTop;
-        const above = before <= viewport.getBoundingClientRect().top;
+        const above = before <= (viewport === target.ownerDocument.documentElement ? 0 : viewport.getBoundingClientRect().top);
         update();
         if (above && target.isConnected) {
             const delta = target.getBoundingClientRect().bottom - before;
@@ -241,7 +241,11 @@ export class PagePreviews {
                 if (entry.isIntersecting && entry.target instanceof HTMLElement)
                     this._wake(entry.target, true);
             }
-        }, { root: this._viewport, rootMargin: '160px 0px' });
+        }, {
+            // The document element's bounds span the page and move with window scrolling.
+            root: this._viewport === this._root.ownerDocument.documentElement ? null : this._viewport,
+            rootMargin: '160px 0px',
+        });
         this._observer.observe(target);
     }
 

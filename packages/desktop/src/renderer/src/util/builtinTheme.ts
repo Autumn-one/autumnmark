@@ -203,15 +203,34 @@ function sidebarCss(base: string) {
   return `${sidebarStyles}\n:root{${art}--sidebar-focus:${focus}%}`
 }
 
-export function setThemeSheet(sheet: HTMLStyleElement, base: string, overrides: string): void {
-  const style = document.createTextNode([sidebarCss(base), builtinThemeCss(base), overrides].join('\n'))
-  sheet.replaceChildren(style)
-  if (hasCovers(base)) {
-    const sidebar = sidebars[`../assets/themes/anime/${base}-side.webp`]
-    void Promise.all([coverImages(base), sidebar?.()]).then(([images, side]) => {
-      if (style.parentNode !== sheet) return
-      sheet.append(images)
-      if (side) sheet.append(`:root{--scene-side:url("${side}")}`)
-    }).catch(error => console.error('Unable to load cover illustrations', error))
-  }
+interface AppliedTheme {
+  base: string
+  overrides: string
+  singleCover: boolean
+  art?: HTMLStyleElement
+}
+
+const applied = new WeakMap<HTMLStyleElement, AppliedTheme>()
+
+export function setThemeSheet(sheet: HTMLStyleElement, base: string, overrides: string, singleCover = false): void {
+  const previous = applied.get(sheet)
+  if (previous?.base === base && previous.overrides === overrides && previous.singleCover === singleCover) return
+  previous?.art?.remove()
+  sheet.replaceChildren([sidebarCss(base), builtinThemeCss(base), overrides].join('\n'))
+  const state: AppliedTheme = { base, overrides, singleCover }
+  applied.set(sheet, state)
+  if (!hasCovers(base)) return
+
+  const sidebar = sidebars[`../assets/themes/anime/${base}-side.webp`]
+  if (singleCover && !sidebar) return
+  void Promise.all([singleCover ? '' : coverImages(base), sidebar?.()]).then(([images, side]) => {
+    if (applied.get(sheet) !== state) return
+    // Appending to the base sheet would reparse its embedded images each time another asset arrives.
+    const art = document.createElement('style')
+    art.dataset.themeArt = ''
+    art.media = sheet.media
+    art.textContent = images + (side ? `:root{--scene-side:url("${side}")}` : '')
+    sheet.after(art)
+    state.art = art
+  }).catch(error => console.error('Unable to load cover illustrations', error))
 }

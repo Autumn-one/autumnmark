@@ -9,8 +9,10 @@ vi.hoisted(() => {
   w.window.path ??= { sep: '/' }
 })
 
-import { addCommonStyle, setEditorWidth } from '@/util/theme'
-import { COMMON_STYLE_ID, DEFAULT_CODE_FONT_FAMILY } from '@/config'
+import { addCommonStyle, addThemeStyle, setEditorWidth } from '@/util/theme'
+import { setThemeSheet } from '@/util/builtinTheme'
+import { capturePdfEditorTheme } from '@/util/pdfEditorTheme'
+import { COMMON_STYLE_ID, DEFAULT_CODE_FONT_FAMILY, THEME_STYLE_ID } from '@/config'
 
 const styleHtml = (id: string) =>
   (document.querySelector(`#${id}`) as HTMLStyleElement | null)?.innerHTML ?? ''
@@ -21,6 +23,31 @@ describe('theme.ts style injection helpers', () => {
   beforeEach(() => {
     document.head.innerHTML = ''
     document.body.className = ''
+  })
+
+  it('reuses unchanged styles and keeps chapter art in the exported theme before custom CSS', async() => {
+    addThemeStyle('valley-rift')
+    const sheet = document.getElementById(THEME_STYLE_ID) as HTMLStyleElement
+    const initial = sheet.firstChild
+    const custom = document.createElement('style')
+    custom.id = 'custom-styles'
+    custom.textContent = ':root { --test-custom: red; }'
+    document.head.append(custom)
+    addThemeStyle('valley-rift')
+    expect(sheet.firstChild).toBe(initial)
+    await vi.waitFor(() => expect(document.head.querySelector('style[data-theme-art]')).toBeTruthy())
+    const art = sheet.nextElementSibling as HTMLStyleElement
+    expect(art.media).toBe('not print')
+    expect(art.nextElementSibling).toBe(custom)
+    const css = capturePdfEditorTheme(true)?.css ?? ''
+    expect(css).toContain('--am-art-2:url(')
+    expect(css.indexOf('--test-custom')).toBeGreaterThan(css.indexOf('--am-art-2:url('))
+    setThemeSheet(sheet, 'valley-rift', ':root { --test-local: red; }')
+    expect(sheet.textContent).toContain('--test-local')
+    addThemeStyle('light')
+    await vi.dynamicImportSettled()
+    expect(document.head.querySelector('style[data-theme-art]')).toBeNull()
+    expect(capturePdfEditorTheme(true)?.css).not.toContain('--am-art-2:url(')
   })
 
   describe('addCommonStyle', () => {

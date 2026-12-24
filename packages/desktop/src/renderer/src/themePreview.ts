@@ -100,7 +100,8 @@ body.catalog-preview .mu-container { max-width: 680px; margin-inline: auto; padd
 [hidden] { display: none !important; }
 `
 const sheet = document.createElement('style')
-document.head.append(chrome, sheet)
+const titleSheet = document.createElement('style')
+document.head.append(chrome, sheet, titleSheet)
 const sidebarLabel = document.getElementById('preview-sidebar-label')
 const filenameLabels = document.querySelectorAll<HTMLElement>('#preview-tab, #preview-sidebar-file')
 const illustrations = import.meta.glob<string>('../../../static/theme-preview/featured/*.{svg,png}', {
@@ -143,12 +144,19 @@ let lastMarkdown: string | null = null
 let motion: ReturnType<typeof attachThemeMotion>
 let actions: ReturnType<typeof attachInteraction>
 let motionKey = ''
+let motionTimer: number | undefined
+let active: boolean | 'hidden' = true
 let demo = false
 let inspectClicks = false
 const post = (data: object): void => parent.postMessage(data, '*')
 let inspectedElement: Element | null = null
 let draftCss = ''
 const selectionAttributes = new MutationObserver(reportSelectors)
+
+function syncActivity(): void {
+  actions?.setActive(active === true && !inspectClicks)
+  motion?.setActive(active)
+}
 
 // Keep the level labels outside Muya's document. Illustrated themes use both heading pseudo-elements.
 function addHeadingLabels(): void {
@@ -184,8 +192,8 @@ window.addEventListener('message', event => {
   const data = event.data
   if (event.source !== parent) return
   if (data?.type === 'theme-preview-active') {
-    actions?.setActive(!data.hidden && data.active === true && !inspectClicks)
-    motion?.setActive(data.hidden === true ? 'hidden' : data.active === true)
+    active = data.hidden ? 'hidden' : data.active === true
+    syncActivity()
     return
   }
   if (data?.type === 'theme-preview-measure') {
@@ -220,7 +228,6 @@ window.addEventListener('message', event => {
   const picker = data.picker === true
   if (picker && !document.querySelector('.sample-level')) addHeadingLabels()
   document.body.classList.toggle('picker-preview', picker)
-  setThemeSheet(sheet, base, localThemeCss(local))
   const dark = isDarkThemeId(base)
   document.body.classList.toggle('dark', dark)
   const filename = typeof data.filename === 'string' ? data.filename : ''
@@ -235,8 +242,10 @@ window.addEventListener('message', event => {
   const contentChanged = lastMarkdown !== data.markdown || nextDemo !== demo
   const mermaidTheme = dark ? 'dark' : 'default'
   const vegaTheme = dark ? 'dark' : 'latimes'
-  if (nextDemo !== demo || muya.options.mermaidTheme !== mermaidTheme || muya.options.vegaTheme !== vegaTheme) {
+  if (nextDemo !== demo || picker !== !!muya.options.deferOffscreenPreviews) {
     muya.setOptions({
+      deferOffscreenPreviews: picker,
+      scrollViewport: picker ? document.documentElement : undefined,
       footnote: nextDemo,
       githubAlerts: nextDemo,
       highlightSyntax: nextDemo,
@@ -249,32 +258,50 @@ window.addEventListener('message', event => {
       mermaidTheme,
       vegaTheme
     }, !contentChanged)
+  } else if (muya.options.mermaidTheme !== mermaidTheme || muya.options.vegaTheme !== vegaTheme) {
+    muya.setOptions({ mermaidTheme, vegaTheme }, !contentChanged)
   }
   if (contentChanged) {
     muya.setContent(data.markdown)
-    if (picker || filename) window.scrollTo(0, 0)
     lastMarkdown = data.markdown
     demo = nextDemo
   }
   const main = document.querySelector('main')
   const source = document.querySelector<HTMLElement>('.source-code')
   if (!main || !source) return
-  if (hasCovers(base)) sheet.append(titleLayoutRules(base, headingsIn(main)))
+  const headings = hasCovers(base) ? headingsIn(main) : []
+  setThemeSheet(sheet, base, localThemeCss(local), picker && !local && headings.length === 1)
+  const titles = titleLayoutRules(base, headings)
+  if (titleSheet.textContent !== titles) titleSheet.textContent = titles
   main.hidden = data.source
   source.hidden = !data.source
+  if (contentChanged && (picker || filename)) window.scrollTo(0, 0)
   const showBackground = picker || !!filename
   const nextMotionKey = data.motion && !data.source && !data.captureTarget
     ? JSON.stringify([base, local?.experience, data.motion, data.interaction, showBackground]) : ''
+  active = data.active !== false
   if (motionKey !== nextMotionKey) {
+    window.clearTimeout(motionTimer)
     actions?.dispose()
-    actions = nextMotionKey && data.interaction ? attachInteraction(main, experienceId(local ?? base), data.interaction,
-      cue => post({ type: 'theme-preview-cue', cue }), data.motion.themeMotionReduce, false) : undefined
+    actions = undefined
     motion?.dispose()
-    motion = nextMotionKey ? attachThemeMotion(main, base, data.motion, undefined, showBackground) : undefined
+    motion = undefined
     motionKey = nextMotionKey
+    const attach = () => {
+      if (data.interaction) {
+        actions = attachInteraction(main, experienceId(local ?? base), data.interaction,
+          cue => post({ type: 'theme-preview-cue', cue }), data.motion.themeMotionReduce, false)
+      }
+      motion = attachThemeMotion(main, base, data.motion, undefined, showBackground)
+      syncActivity()
+    }
+    if (nextMotionKey) {
+      if (picker) motionTimer = window.setTimeout(attach, 100)
+      else attach()
+    }
+  } else {
+    syncActivity()
   }
-  actions?.setActive(data.active !== false && !inspectClicks)
-  motion?.setActive(data.active !== false)
   if (data.source) {
     if (!cm) {
       const textarea = source.querySelector('textarea')

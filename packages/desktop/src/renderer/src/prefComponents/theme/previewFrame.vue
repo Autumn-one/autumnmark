@@ -33,8 +33,10 @@ const presented = defineModel<boolean>('presented', { default: false })
 const frame = ref<HTMLIFrameElement>()
 const motion = usePreviewMotion(frame, () => props.active)
 const settings = useExperience(() => props.theme)
+const interaction = computed<ReturnType<typeof interactionSettings>>(previous =>
+  interactionSettings(settings.value, previous))
 const preview = computed(() => ({
-  interaction: interactionSettings(settings.value),
+  interaction: interaction.value,
   type: 'theme-preview',
   theme: toRaw(props.theme),
   motion: motion?.value,
@@ -56,6 +58,8 @@ function syncPreview(): void {
     return
   }
   if (!ready) return
+  // Both windows share a renderer. Leave the latest picker choice in Vue until the iframe can paint it.
+  if (props.picker && sent && rendered !== revision) return
   if (sent === preview.value) {
     presented.value = rendered === revision
     return
@@ -77,7 +81,7 @@ function onMessage(event: MessageEvent): void {
     syncPreview()
   } else if (data?.type === 'theme-preview-rendered' && data.revision === revision) {
     rendered = revision
-    presented.value = props.active
+    syncPreview()
   } else if (data?.type === 'theme-preview-dismiss' && props.active) {
     emit('dismiss')
   }

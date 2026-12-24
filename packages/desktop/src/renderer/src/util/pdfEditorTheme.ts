@@ -8,11 +8,14 @@ const CODE_BLOCK_THEME_STYLE_ID = 'code-block-theme-style'
 const CUSTOM_STYLE_ID = 'custom-styles'
 
 export function capturePdfEditorTheme(useThemeFont: boolean): ExportStyledHtmlOptions['editorTheme'] {
-  const css = document.getElementById(THEME_STYLE_ID)?.textContent
+  const sheet = document.getElementById(THEME_STYLE_ID)
+  const css = sheet?.textContent
   if (!css) return
+  const art = sheet.nextElementSibling
+  const coverCss = art?.matches('style[data-theme-art]') ? art.textContent : undefined
   const codeBlockCss = document.getElementById(CODE_BLOCK_THEME_STYLE_ID)?.textContent
   const customCss = document.getElementById(CUSTOM_STYLE_ID)?.textContent
-  const combined = [css, codeBlockCss, customCss].filter(Boolean).join('\n')
+  const combined = [css, coverCss, codeBlockCss, customCss].filter(Boolean).join('\n')
   return { css: combined, dark: document.body.classList.contains('dark'), useThemeFont }
 }
 
