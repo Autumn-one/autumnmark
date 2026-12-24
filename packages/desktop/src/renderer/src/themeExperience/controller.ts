@@ -1,5 +1,5 @@
 import { computed, inject, onBeforeUnmount, onMounted, provide, ref, watch, type ComputedRef, type InjectionKey } from 'vue'
-import { experienceId, optionsFor, type ExperienceOptions, type InteractionOptions } from '@shared/themeExperience'
+import { experienceId, interactionFlags, optionsFor, type ExperienceOptions, type InteractionOptions } from '@shared/themeExperience'
 import type { LocalTheme } from '@shared/localTheme'
 import { audioError, listenForAudioFocus, mix, playVoiceRecording, playing, silence } from '../themeAudio/mixer'
 import { usePreferencesStore } from '@/store/preferences'
@@ -21,9 +21,11 @@ export function useExperience(theme: () => Theme) {
   })
 }
 
-export function interactionSettings(options: ExperienceOptions): InteractionOptions {
-  const { level, click, scene, hover, writing } = options
-  return { level, click, scene, hover, writing }
+export function interactionSettings(options: ExperienceOptions, previous?: InteractionOptions): InteractionOptions {
+  if (previous?.level === options.level && interactionFlags.every(key => previous[key] === options[key])) return previous
+  const settings = { level: options.level } as InteractionOptions
+  for (const key of interactionFlags) settings[key] = options[key]
+  return settings
 }
 
 export const displayedExperience: InjectionKey<ComputedRef<Theme>> = Symbol('displayedExperience')

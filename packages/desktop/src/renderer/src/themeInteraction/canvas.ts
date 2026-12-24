@@ -4,11 +4,11 @@ export interface Point {
 }
 
 // Muya owns the editable subtree and serializes it when copying a selection.
-export function responseCanvas(width: number, height: number, kind: string) {
+export function responseCanvas(width: number, height: number, kind: string, pixelBudget = Infinity) {
   const canvas = document.createElement('canvas')
   const pen = canvas.getContext('2d')
   if (!pen) return
-  const ratio = Math.min(window.devicePixelRatio || 1, 2)
+  const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(pixelBudget / (width * height)))
   canvas.width = width * ratio
   canvas.height = height * ratio
   canvas.className = 'theme-response'

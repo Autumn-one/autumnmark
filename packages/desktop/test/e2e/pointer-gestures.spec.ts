@@ -1,0 +1,199 @@
+import { readFileSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+import { defaults, gestureKeys } from '../../src/shared/themeExperience'
+import { clickMenuById, launchWithMarkdown } from './helpers'
+
+const options = { ...defaults('pine-ink'), hover: false }
+const preferences = {
+  theme: options.id, themeExperiences: [options], followSystemTheme: false, language: 'zh-CN',
+  themeMotion: 'full', themeMotionReduce: true, themeMotionPauseTyping: true, autoSave: false
+}
+const original = '# The grove\n\nWillow branches in the rain.\n\n' + 'A path through the woods.\n\n'.repeat(30)
+
+async function painted(page: Page, kind: string) {
+  const canvas = page.locator('canvas[data-response="' + kind + '"]')
+  await expect(canvas).toHaveCSS('pointer-events', 'none', { timeout: 2200 })
+  await expect.poll(() => canvas.evaluate((el: HTMLCanvasElement) => {
+    const pen = el.getContext('2d')
+    const data = pen?.getImageData(0, 0, el.width, el.height).data
+    return data?.some((value, i) => i % 4 === 3 && value > 50)
+  }), { message: kind, timeout: 1500 }).toBe(true)
+  return canvas
+}
+
+test('mouse gestures paint outside the document and preserve native scrolling and selection', async() => {
+  test.setTimeout(60000)
+  const { app, page, filePath } = await launchWithMarkdown(original, { preferences })
+  try {
+    const errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.bringToFront()
+    const editor = page.locator('.editor-wrapper')
+    await expect(editor).toHaveAttribute('data-motion-theme', options.id)
+    const heading = editor.locator('.mu-container > h1').first()
+    const box = await heading.boundingBox()
+    if (!box) throw new Error('Missing chapter cover')
+    const x = Math.floor(box.x + box.width * 0.68)
+    const y = Math.floor(box.y + box.height * 0.62)
+    const mouse = page.mouse
+    await mouse.move(x, y)
+    await mouse.down()
+    await painted(page, 'charge')
+    await mouse.up()
+    await painted(page, 'release')
+    await expect(page.locator('[data-response="scene"], [data-response="click"]')).toHaveCount(0)
+
+    await mouse.down()
+    await mouse.move(x + 66, y - 8, { steps: 8 })
+    await painted(page, 'stroke')
+    await mouse.up()
+    await expect(page.locator('[data-response="stroke"]')).toHaveCount(0)
+
+    await mouse.click(x, y, { button: 'middle' })
+    await painted(page, 'middle')
+    await page.keyboard.press('Escape')
+    await mouse.click(x, y, { clickCount: 3, delay: 25 })
+    const third = await painted(page, 'combo')
+    const width = await third.evaluate(el => el.clientWidth)
+    await mouse.click(x, y, { clickCount: 2, delay: 25 })
+    const fifth = await painted(page, 'combo')
+    expect(await fifth.evaluate(el => el.clientWidth)).toBeGreaterThan(width)
+    await page.keyboard.press('ArrowRight')
+
+    const center = await editor.evaluate(el => {
+      const rect = el.getBoundingClientRect()
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+    })
+    await mouse.move(center.x - 110, center.y)
+    await mouse.move(center.x + 110, center.y)
+    await painted(page, 'flick')
+    for (let i = 0; i <= 32; i++) {
+      const a = i * Math.PI / 16
+      await mouse.move(center.x + Math.cos(a) * 72, center.y + Math.sin(a) * 72)
+    }
+    await painted(page, 'circle')
+    await expect(page.locator('[data-response="dwell"]')).toBeVisible({ timeout: 4000 })
+    await painted(page, 'dwell')
+    await mouse.move(center.x, center.y)
+    await expect(page.locator('[data-response="dwell"]')).toHaveCount(0)
+
+    await mouse.move(-8, center.y)
+    await painted(page, 'departure')
+    await mouse.move(center.x, center.y)
+    await painted(page, 'arrival')
+    const scroll = editor.locator('.editor-component')
+    const initial = await scroll.evaluate(el => el.scrollTop)
+    await mouse.wheel(0, 155)
+    await expect.poll(() => scroll.evaluate(el => el.scrollTop)).toBeGreaterThan(initial)
+    const wind = await painted(page, 'wheel')
+    const margin = editor.locator('.am-air .am-dot').first()
+    await expect.poll(() => margin.evaluate(el =>
+      el.getAnimations().some(animation => !(animation instanceof CSSAnimation)))).toBe(true)
+    const surface = await wind.elementHandle()
+    await mouse.wheel(0, -140)
+    await expect.poll(() => scroll.evaluate(el => el.scrollTop)).toBeLessThan(initial + 100)
+    expect(await surface?.evaluate(el => el.isConnected)).toBe(true)
+    await expect(wind).toHaveCount(0)
+
+    const paragraph = editor.locator('.mu-container > .mu-paragraph').first()
+    await paragraph.scrollIntoViewIfNeeded()
+    const text = await paragraph.evaluate(el => {
+      const range = document.createRange()
+      range.selectNodeContents(el.querySelector('.mu-plain-text') ?? el)
+      const rect = range.getBoundingClientRect()
+      return { x: rect.left + 3, y: rect.top + rect.height / 2 }
+    })
+    await mouse.move(text.x, text.y)
+    await mouse.down()
+    await mouse.move(text.x + 86, text.y, { steps: 6 })
+    await mouse.up()
+    expect(await page.evaluate(() => document.getSelection()?.toString())).toContain('illow')
+    await expect(page.locator('[data-response="stroke"], [data-response="charge"]')).toHaveCount(0)
+    await expect(editor.locator('.theme-response')).toHaveCount(0)
+    expect(readFileSync(filePath, 'utf8')).toBe(original)
+    expect(errors).toEqual([])
+  } finally {
+    await app.close()
+  }
+})
+
+test('gesture preferences persist independently and motion guards cancel pending effects', async() => {
+  test.setTimeout(50000)
+  const { app, page } = await launchWithMarkdown(original, { preferences })
+  try {
+    const opened = app.waitForEvent('window')
+    await clickMenuById(app, 'openThemeSettings')
+    const settings = await opened
+    const group = settings.locator('#setting-themeExperiences .pointer-gestures')
+    await group.locator('summary').click()
+    await expect(group.getByRole('checkbox')).toHaveCount(gestureKeys.length)
+    const toggle = group.getByRole('checkbox', { name: '中键绽放' })
+    await toggle.uncheck()
+    await expect.poll(async() => {
+      const prefs = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
+      return prefs.themeExperiences[0]?.middle
+    }).toBe(false)
+    await settings.close()
+    await page.bringToFront()
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const paragraph = page.locator('.editor-wrapper .mu-paragraph').first()
+    await paragraph.click({ button: 'middle' })
+    await expect(page.locator('[data-response="middle"]')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await paragraph.hover()
+    await page.mouse.down()
+    await painted(page, 'charge')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.mouse.up()
+    await expect(page.locator('canvas.theme-response')).toHaveCount(0)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await paragraph.dispatchEvent('compositionstart')
+    await paragraph.hover()
+    await page.mouse.wheel(0, 40)
+    await expect(page.locator('[data-response="wheel"]')).toHaveCount(0)
+    await paragraph.dispatchEvent('compositionend')
+    await paragraph.click()
+    await page.keyboard.type('A')
+    await page.mouse.down()
+    await page.waitForTimeout(600)
+    await expect(page.locator('[data-response="charge"]')).toHaveCount(0)
+    await page.mouse.up()
+    await page.evaluate(value => window.electron.ipcRenderer.invoke('mt::preferences::update', {
+      themeExperiences: [{ ...value, level: 'off' }]
+    }), options)
+    await paragraph.click({ button: 'middle' })
+    await expect(page.locator('canvas.theme-response')).toHaveCount(0)
+  } finally {
+    await app.close()
+  }
+})
+
+test('switching themes replaces gesture artwork and the preview observes the current settings', async() => {
+  test.setTimeout(60000)
+  const { app, page } = await launchWithMarkdown(original, { preferences })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.bringToFront()
+    const errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    const host = page.locator('.editor-wrapper')
+    const paragraph = host.locator('.mu-paragraph').first()
+    for (const theme of ['haku', 'fujihana', 'kimimaro', 'bleach', 'marineford-embers', 'august-story', 'rain-bells', 'night-orbit']) {
+      await page.evaluate(theme => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme }), theme)
+      await expect(host).toHaveAttribute('data-motion-theme', theme)
+      await expect(page.locator('[data-response="middle"]')).toHaveCount(0)
+      await paragraph.click({ button: 'middle' })
+      await painted(page, 'middle')
+      await page.keyboard.press('Escape')
+    }
+    await clickMenuById(app, 'previewThemes')
+    const preview = page.frameLocator('.theme-sample iframe')
+    await preview.locator('main').click({ button: 'middle', position: { x: 48, y: 112 } })
+    await expect(preview.locator('[data-response="middle"]')).toBeVisible()
+    await expect(preview.locator('.mu-container canvas.theme-response')).toHaveCount(0)
+    expect(errors).toEqual([])
+  } finally {
+    await app.close()
+  }
+})

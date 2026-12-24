@@ -8,7 +8,13 @@ export type TrackSelection = { name: string; key: string }
 export const scores = ['pines', 'spring', 'orbit', 'flight', 'midnight', 'theatre', 'rift', 'reunion'] as const
 export type Score = typeof scores[number]
 
-export interface InteractionOptions {
+export const gestureKeys = [
+  'charge', 'wheel', 'flick', 'circle', 'dwell', 'stroke', 'middle', 'arrival', 'departure', 'combo'
+] as const
+export type PointerGesture = typeof gestureKeys[number]
+export const interactionFlags = ['click', 'scene', 'hover', 'writing', ...gestureKeys] as const
+
+export interface InteractionOptions extends Record<PointerGesture, boolean> {
   level: 'off' | 'gentle' | 'full'
   click: boolean
   scene: boolean
@@ -34,8 +40,11 @@ export function isAnimeTheme(id: string): id is AnimeTheme {
 }
 
 export function defaults(id: string): ExperienceOptions {
+  const featured = isFeaturedTheme(id)
   return {
-    id, level: 'gentle', click: true, scene: true, hover: isFeaturedTheme(id), writing: isAnimeTheme(id),
+    id, level: 'gentle', click: true, scene: true, hover: featured, writing: isAnimeTheme(id),
+    charge: featured, wheel: featured, flick: featured, circle: featured, dwell: featured,
+    stroke: featured, middle: featured, arrival: featured, departure: featured, combo: featured,
     sound: false, music: 30, ambient: 50, effects: 20, voice: 70, duck: true, captions: true,
     pause: true, trigger: 'manual', score: 'auto', tracks: {}
   }
@@ -64,6 +73,11 @@ export function optionsFor(items: ExperienceOptions[] | undefined, id: string): 
   if (!item) return result
   for (const key of ['sound', 'duck', 'captions', 'pause', 'click', 'scene', 'hover', 'writing'] as const) {
     if (typeof item[key] === 'boolean') result[key] = item[key]
+  }
+  // Older profiles could only opt out of clicks and pointer motion as a group.
+  for (const key of gestureKeys) {
+    const group = ['charge', 'stroke', 'middle', 'combo'].includes(key) ? 'click' : 'hover'
+    result[key] = typeof item[key] === 'boolean' ? item[key] : result[key] && result[group]
   }
   if (['gentle', 'off', 'full'].includes(item.level)) result.level = item.level
   if (['manual', 'story', 'enter', 'all'].includes(item.trigger)) result.trigger = item.trigger

@@ -3,6 +3,7 @@ import { animeGestures } from './anime/gestures'
 import { sceneFor, type Cue } from '../themeExperience/registry'
 import { startGust } from '../themeMotion/haku/weather'
 import { painter } from './paint'
+import { pointerGestures } from './pointer'
 import { arcFor } from './arcs'
 import { spineTrail } from './kimimaro'
 import { techniqueAt } from './jujutsu'
@@ -21,7 +22,7 @@ export function storyStep(effect: string, state: number, side: number, slot = 1)
 }
 
 export function attachInteraction(host: HTMLElement, id: string, options: InteractionOptions,
-  play: (cue: Cue) => void, respectReduced: boolean, pauseTyping: boolean) {
+  play: (cue: Cue) => void, respectReduced: boolean, pauseTyping: boolean, activePane = () => true) {
   const scene = sceneFor(id)
   if (!scene || options.level === 'off') return
   const preset = scene
@@ -58,8 +59,13 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const heading = () => host.querySelector('.mu-container > h1:is(.mu-atx-heading,.mu-setext-heading):first-of-type')
   const muted = () => pauseTyping && performance.now() - lastType < 1500
   const excluded = 'button, a, input, select, textarea, video, audio, .mu-link, .mu-inline-image, .mu-embedded-image, .mu-embedded-video, [role="button"]'
-  const gestures = anime ? animeGestures(host, anime, options, brush.draw, play,
-    () => available() && !muted(), excluded, capture) : undefined
+  const allowed = () => available() && !muted()
+  const gestures = anime ? animeGestures(host, anime, options, brush.draw, play, allowed, excluded, capture) : undefined
+  const pointer = pointerGestures(host, id, scene, options, allowed, activePane, excluded, signal)
+  function reset() {
+    pointer?.reset()
+    clear()
+  }
   function clear() {
     gestures?.clear()
     window.clearTimeout(pending)
@@ -102,7 +108,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   function gesture(event: MouseEvent) {
     const start = down
     down = undefined
-    if (!available() || !start || !(event.target instanceof Element) ||
+    if (pointer?.suppressTap() || !available() || !start || !(event.target instanceof Element) ||
       event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) return
     if (event.detail !== 1 || performance.now() - lastClick < 150) return
@@ -174,6 +180,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     }
   }
   function secondaryGesture(event: MouseEvent, kind: 'context' | 'double') {
+    if (kind === 'double' && pointer?.suppressTap()) return
     if (event.button !== (kind === 'context' ? 2 : 0) || !available() || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !(event.target instanceof Element) || event.target.closest(excluded)) return
@@ -265,6 +272,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   }
   host.addEventListener('compositionstart', () => {
     composing = true
+    pointer?.reset()
     if (hinata || fujihana || gestures) clear()
   }, capture)
   function typingEffect() {
@@ -288,6 +296,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     host.addEventListener('input', schedule, capture)
   }
   host.addEventListener('beforeinput', () => {
+    if (pauseTyping) pointer?.reset()
     if ((hinata || gestures) && pauseTyping) clear()
     lastType = performance.now()
     if (options.writing) title = heading()
@@ -312,18 +321,21 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       brush.draw({ x: caret.left, y: caret.bottom }, 'dust')
     })
   }, capture)
-  document.addEventListener('scroll', clear, capture)
-  document.addEventListener('visibilitychange', clear, { signal })
-  reduced.addEventListener('change', clear, { signal })
+  document.addEventListener('scroll', () => {
+    pointer?.scroll()
+    clear()
+  }, capture)
+  document.addEventListener('visibilitychange', reset, { signal })
+  reduced.addEventListener('change', reset, { signal })
   return {
     celebrate,
     setActive(value: boolean) {
       active = value
-      if (!active) clear()
+      if (!active) reset()
     },
     dispose() {
       controller.abort()
-      clear()
+      reset()
     }
   }
 }

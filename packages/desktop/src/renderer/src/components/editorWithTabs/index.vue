@@ -694,11 +694,8 @@ const coverTheme = computed(() => {
   return hasCovers(base) ? { base, id } : null
 })
 const themeOptions = useExperience(() => experience?.value ?? preferences.theme)
-const interaction = computed<ReturnType<typeof interactionSettings>>(previous => {
-  const next = interactionSettings(themeOptions.value)
-  return previous && previous.level === next.level && previous.click === next.click && previous.scene === next.scene &&
-    previous.hover === next.hover && previous.writing === next.writing ? previous : next
-})
+const interaction = computed<ReturnType<typeof interactionSettings>>(previous =>
+  interactionSettings(themeOptions.value, previous))
 // Even short files can use the paged viewport. Only its loaded slice is reflected in paneMarkdown.
 const largeDocument = computed(() =>
   (paneFile.value?.largeFileSizeBytes ?? 0) >= LARGE_FILE_PAGE_BYTES || paneMarkdown.value.length >= LARGE_TAB_MARKDOWN_CHARS
@@ -717,7 +714,7 @@ watchPostEffect(onCleanup => {
   const effect = attachThemeMotion(host, base, options, body)
   const id = experienceId(experience?.value ?? base)
   const actions = attachInteraction(host, id, interaction.value, cue => soundCue(id, cue),
-    options.themeMotionReduce, options.themeMotionPauseTyping)
+    options.themeMotionReduce, options.themeMotionPauseTyping, () => isActivePane.value)
   if (!effect && !actions) return
   const stop = watch(() => mainStore.windowActive, active => {
     effect?.setActive(active)

@@ -58,6 +58,29 @@
     >
       {{ t(hint) }}
     </p>
+    <details
+      v-if="!compact"
+      class="pointer-gestures"
+    >
+      <summary>{{ t('experience.gestures') }}</summary>
+      <div class="options">
+        <label
+          v-for="key in gestureKeys"
+          :key="key"
+        >
+          <input
+            type="checkbox"
+            :checked="options[key]"
+            :disabled="options.level === 'off'"
+            @change="change({ [key]: !options[key] })"
+          >
+          {{ t('experience.' + key) }}
+        </label>
+      </div>
+      <p class="hint">
+        {{ t('experience.gestureHint') }}
+      </p>
+    </details>
     <div class="mix">
       <div
         v-for="key in channels"
@@ -204,7 +227,7 @@ import { useI18n } from 'vue-i18n'
 import { FolderOpened, Headset, Microphone, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { themeLabel } from 'common/theme'
 import type { LocalTheme } from '@shared/localTheme'
-import { channels, defaults, scores, type Channel, type ExperienceOptions } from '@shared/themeExperience'
+import { channels, defaults, gestureKeys, scores, type Channel, type ExperienceOptions } from '@shared/themeExperience'
 import { audioError, previewGain, restartTracks } from '../themeAudio/mixer'
 import { updateTracks, type TrackEdit } from '../themeAudio/tracks'
 import { useSession } from './controller'

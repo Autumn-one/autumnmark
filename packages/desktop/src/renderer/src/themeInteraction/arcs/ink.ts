@@ -45,7 +45,7 @@ export function trace(c: Pen, ink: string, weight: number) {
 export function wash(c: Pen, x: number, y: number, radius: number, color: string) {
   const paint = c.createRadialGradient(x, y, 0, x, y, radius)
   paint.addColorStop(0, color)
-  paint.addColorStop(1, color + '00')
+  paint.addColorStop(1, color.slice(0, 7) + '00')
   c.fillStyle = paint
   c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
 }

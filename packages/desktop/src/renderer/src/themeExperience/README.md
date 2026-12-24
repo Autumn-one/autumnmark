@@ -8,18 +8,28 @@ In **白 · 雾中初雪**, the front portrait starts the cycle. Choose the sixt
 
 In **独战七神**, the three extra covers are optional. Select them in the footer menu to include them in the cycle or pin one to a chapter. **Reset** restores the five main covers. Four-character Chinese titles run vertically while you read and horizontally while you edit.
 
+## Mouse gestures
+
+In **Preferences → Theme → Mouse gestures**, choose which effects to enable for the current theme. **Gentle** reduces their size or particle count. **Off** disables all interactive effects. The same gestures work in the theme preview.
+
+- Hold the left button still for about half a second, then release. The longer you charge, the larger the wave. Try dragging on the illustration or in empty space to draw a fading line. Selecting text cancels the line.
+- Move the pointer in a circle without pressing a button. The pattern turns in the direction you traced. A fast, straight flick leaves a streak. Rest the pointer for 2.4 seconds to draw particles toward it.
+- Scroll to stir the particles. Reverse direction to turn the breeze around. Press the middle button for a larger burst.
+- Click the same spot quickly three times for a five-petal bloom, then twice more for a larger bloom. Normal word and paragraph selection still work.
+- Move into or out of the window to see particles scatter or gather at the edge of the active pane.
+
 ## Classic Arcs
 
 Click the right side of a cover to see its scene. Changing the illustration changes the scene. Click in the text for a smaller response. Enable **Pointer trails** and **Writing milestones** independently in the theme settings.
 
-| Theme | First cover | Save effect |
-| --- | --- | --- |
-| 顶上余烬 | Flame breaks the chains | A boat leaves a wake |
-| 独战七神 | Seven fires descend | A vermilion seal |
-| 雨中钟声 | A swinging bell | A fading pulse |
-| 金色觉醒 | Golden aura and lightning | A blue energy beam |
-| 星落桔梗 | A bellflower opens among spirit lights | A white arrow |
-| 一舞惊鸿 | Blue ribbons reflect the moon | A sword traces a line |
+| Theme    | First cover                            | Save effect           |
+| -------- | -------------------------------------- | --------------------- |
+| 顶上余烬 | Flame breaks the chains                | A boat leaves a wake  |
+| 独战七神 | Seven fires descend                    | A vermilion seal      |
+| 雨中钟声 | A swinging bell                        | A fading pulse        |
+| 金色觉醒 | Golden aura and lightning              | A blue energy beam    |
+| 星落桔梗 | A bellflower opens among spirit lights | A white arrow         |
+| 一舞惊鸿 | Blue ribbons reflect the moon          | A sword traces a line |
 
 ## Other scenes
 

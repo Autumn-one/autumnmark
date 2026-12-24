@@ -1,0 +1,236 @@
+import { gestureKeys, type InteractionOptions } from '@shared/themeExperience'
+import { coverScene, coverSelector } from '../themeCovers/library'
+import type { Scene } from '../themeExperience/registry'
+import type { Point } from './canvas'
+import { chapterScene } from './fujihana'
+import { pointerArt } from './pointerArt'
+import { circleIn, distance, flickFrom, nextCombo, type Sample } from './pointerPath'
+
+const holdDelay = 420
+const jitter = 5
+
+interface Press {
+  pointerId: number
+  start: Sample
+  artwork: Scene
+  line: Point[]
+  drawable: boolean
+}
+
+function sample(event: MouseEvent): Sample {
+  return { x: event.clientX, y: event.clientY, time: event.timeStamp }
+}
+
+function modified(event: MouseEvent) {
+  return event.ctrlKey || event.metaKey || event.altKey || event.shiftKey
+}
+
+export function pointerGestures(host: HTMLElement, id: string, scene: Scene, options: InteractionOptions,
+  allowed: () => boolean, activePane: () => boolean, excluded: string, signal: AbortSignal) {
+  if (!gestureKeys.some(key => options[key])) return
+  const art = pointerArt(host, scene, options.level === 'full')
+  const capture = { signal, passive: true, capture: true }
+  const controls = excluded + ', [draggable="true"], [role="slider"], [role="menu"]'
+  const path: Sample[] = []
+  let press: Press | undefined
+  let holdTimer = 0
+  let dwellTimer = 0
+  let resting: Point | undefined
+  let combo: ReturnType<typeof nextCombo> | undefined
+  let lastFlick = -Infinity
+  let suppressTap = false
+
+  function available() {
+    return allowed() && !(scene.effect === 'frost' && host.closest('[data-haku-wind-only]'))
+  }
+
+  function blocked(event: MouseEvent) {
+    return !available() || modified(event) || !(event.target instanceof Element) ||
+      !!event.target.closest(controls)
+  }
+
+  function cancelRest() {
+    window.clearTimeout(dwellTimer)
+    resting = undefined
+    if (art.current() === 'dwell') art.stop()
+  }
+
+  function cancelPress() {
+    window.clearTimeout(holdTimer)
+    if (press) suppressTap = true
+    press = undefined
+    if (art.current() === 'charge' || art.current() === 'stroke') art.stop()
+  }
+
+  function reset() {
+    cancelRest()
+    cancelPress()
+    path.length = 0
+    combo = undefined
+    art.stop()
+  }
+
+  function down(event: PointerEvent) {
+    cancelRest()
+    cancelPress()
+    suppressTap = false
+    path.length = 0
+    if (art.current() !== 'combo') art.stop()
+    if (!event.isPrimary || event.pointerType !== 'mouse' || blocked(event) || !(event.target instanceof Element)) {
+      combo = undefined
+      return
+    }
+    if (!options.charge && !options.stroke && !options.combo && event.button === 0) return
+    const point = sample(event)
+    const cover = event.target.closest(coverSelector)
+    const artwork = id === 'fujihana' ? chapterScene(event.target, scene) : cover ? coverScene(id, cover, scene) : scene
+    if (event.button !== 0) {
+      combo = undefined
+      if (event.button === 1 && options.middle) art.burst('middle', point, 1, artwork)
+      return
+    }
+    const drawable = !!cover || !event.target.closest('.mu-plain-text, code, pre, td, th')
+    press = { pointerId: event.pointerId, start: point, artwork, line: [point], drawable }
+    if (!options.charge) return
+    holdTimer = window.setTimeout(() => {
+      if (!press || !available() || document.getSelection()?.isCollapsed === false) return
+      suppressTap = true
+      art.charge(point, artwork)
+    }, holdDelay)
+  }
+
+  function drag(event: PointerEvent, point: Sample) {
+    if (!press || event.pointerId !== press.pointerId) return
+    if (event.buttons !== 1 || document.getSelection()?.isCollapsed === false) {
+      cancelPress()
+      return
+    }
+    const { line, start, artwork, drawable } = press
+    if (line.length === 1 && distance(start, point) <= jitter) return
+    window.clearTimeout(holdTimer)
+    suppressTap = true
+    combo = undefined
+    if (!options.stroke || !drawable) {
+      cancelPress()
+      return
+    }
+    if (distance(line[line.length - 1], point) < 3) return
+    // Decimate long paths instead of losing the start of a stroke.
+    if (line.length >= 160) line.splice(0, line.length, ...line.filter((_, i) => i % 2 === 0))
+    line.push(point)
+    if (line.length === 2) art.stroke(line, artwork)
+  }
+
+  function up(event: PointerEvent) {
+    if (!press || event.pointerId !== press.pointerId) return
+    const { start, artwork, line } = press
+    window.clearTimeout(holdTimer)
+    press = undefined
+    if (event.button !== 0 || blocked(event)) {
+      suppressTap = true
+      reset()
+      return
+    }
+    const end = sample(event)
+    if (line.length > 1 || distance(end, start) > jitter) {
+      suppressTap = true
+      combo = undefined
+      if (line.length > 1 && document.getSelection()?.isCollapsed !== false) art.finishStroke()
+      else art.stop()
+      return
+    }
+    if (art.current() === 'charge') {
+      combo = undefined
+      const power = Math.min(1, Math.max(0, (end.time - start.time - holdDelay) / 1100))
+      art.burst('release', start, power, artwork)
+    } else if (options.combo) {
+      combo = nextCombo(combo, end)
+      if (combo.count === 3 || combo.count === 5) {
+        // A three-tap cover story can advance on the same click.
+        art.burst('combo', end, combo.count === 5 ? 1 : 0.45, artwork)
+      }
+    }
+  }
+
+  function move(event: PointerEvent) {
+    if (!event.isPrimary || event.pointerType !== 'mouse') return
+    if (blocked(event)) {
+      cancelRest()
+      cancelPress()
+      path.length = 0
+      return
+    }
+    const point = sample(event)
+    if (event.buttons) {
+      drag(event, point)
+      return
+    }
+    if (press) cancelPress()
+    if (options.dwell && (!resting || distance(resting, point) > jitter)) {
+      cancelRest()
+      resting = point
+      dwellTimer = window.setTimeout(() => {
+        if (available() && document.getSelection()?.isCollapsed !== false) art.dwell(point)
+      }, 2400)
+    }
+    if (!options.flick && !options.circle) return
+    const previous = path.at(-1)
+    if (previous && point.time - previous.time > 240) path.length = 0
+    else if (previous && distance(previous, point) < 4) return
+    if (path.length >= 192) path.splice(0, 96, ...path.slice(0, 96).filter((_, i) => i % 2 === 0))
+    path.push(point)
+    const loop = options.circle ? circleIn(path) : undefined
+    if (loop) {
+      art.circle(loop)
+      path.length = 0
+      lastFlick = point.time
+    } else if (options.flick && point.time - lastFlick > 700 && art.current() !== 'circle') {
+      const from = flickFrom(path)
+      if (from) {
+        art.flick(from, point)
+        lastFlick = point.time
+      }
+    }
+  }
+
+  function wheel(event: WheelEvent) {
+    cancelRest()
+    cancelPress()
+    path.length = 0
+    combo = undefined
+    if (!options.wheel || blocked(event) || event.buttons || (!event.deltaX && !event.deltaY)) return
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? host.clientHeight : 1
+    art.wheel(sample(event), event.deltaX * unit, event.deltaY * unit)
+  }
+
+  function edge(event: PointerEvent) {
+    const kind = event.type === 'pointerenter' ? 'arrival' : 'departure'
+    if (kind === 'departure') reset()
+    if (options[kind] && activePane() && event.pointerType === 'mouse' && !event.buttons &&
+      !modified(event) && available()) art.edge(kind, sample(event))
+  }
+
+  host.addEventListener('pointerdown', down, capture)
+  host.addEventListener('pointermove', move, capture)
+  host.addEventListener('pointerup', up, capture)
+  host.addEventListener('pointercancel', reset, capture)
+  host.addEventListener('pointerleave', reset, { signal })
+  host.addEventListener('dragstart', reset, capture)
+  host.addEventListener('wheel', wheel, capture)
+  document.addEventListener('selectionchange', () => {
+    const kind = art.current()
+    if ((kind === 'charge' || kind === 'stroke') && document.getSelection()?.isCollapsed === false) cancelPress()
+  }, { signal })
+  // Listening on the root without capture excludes transitions between toolbars and the document.
+  document.documentElement.addEventListener('pointerenter', edge, { signal })
+  document.documentElement.addEventListener('pointerleave', edge, { signal })
+  window.addEventListener('blur', reset, { signal })
+  window.addEventListener('resize', reset, { signal })
+  return {
+    reset,
+    scroll() {
+      if (art.current() !== 'wheel') reset()
+    },
+    suppressTap: () => suppressTap
+  }
+}
