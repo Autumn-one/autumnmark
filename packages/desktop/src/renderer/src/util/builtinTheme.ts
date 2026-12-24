@@ -66,6 +66,7 @@ import xianniStyles from '../assets/themes/xianni.css?inline'
 import xianniTengStyles from '../assets/themes/xianni-teng.theme.css?inline'
 import xianniHeavenStyles from '../assets/themes/xianni-heaven.theme.css?inline'
 import xianniMoonStyles from '../assets/themes/xianni-moon.theme.css?inline'
+import jujutsuStyles from '../assets/themes/jujutsu.theme.css?inline'
 import kimimaroStyles from '../assets/themes/kimimaro.theme.css?inline'
 import hinataStyles from '../assets/themes/hinata.theme.css?inline'
 import coverStyles from '../assets/themes/covers.css?inline'
@@ -101,6 +102,7 @@ const builtinStyles: Record<string, () => string> = {
   'xianni-teng': () => folio(dark(), afterSchoolStyles, xianniStyles, xianniTengStyles),
   'xianni-heaven': () => folio(lightTheme, afterSchoolStyles, xianniStyles, xianniHeavenStyles),
   'xianni-moon': () => folio(dark(), afterSchoolStyles, xianniStyles, xianniMoonStyles),
+  jujutsu: () => folio(dark(), afterSchoolStyles, jujutsuStyles),
   kimimaro: () => folio(lightTheme, afterSchoolStyles, kimimaroStyles),
   hinata: () => folio(lightTheme, afterSchoolStyles, hinataStyles),
   'dark': dark,
@@ -139,7 +141,7 @@ const builtinStyles: Record<string, () => string> = {
 
 export const builtinThemeCss = (base: string): string => {
   const css = builtinStyles[base]?.() ?? lightTheme
-  return hasCovers(base) ? [css, coverStyles, coverRules(readPlan(null), [])].join('\n') : css
+  return hasCovers(base) ? [css, coverStyles, coverRules(readPlan(null), [], base)].join('\n') : css
 }
 
 export function setThemeSheet(sheet: HTMLStyleElement, base: string, overrides: string): void {

@@ -1,0 +1,311 @@
+@font-face {
+  font-family: 'Jujutsu Brush';
+  src: url('./jujutsu/brush.woff2?inline') format('woff2');
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --editorBgColor: #0b101c;
+  --editorColor: #d0d8e7;
+  --themeColor: #89d2ff;
+  --sideBarBgColor: #0b121f;
+  --folio-ink: #eef4ff;
+  --folio-soft: #a4b4ce;
+  --folio-rule: #293a55;
+  --folio-print: #79bdfb;
+  --folio-second: #b0cfff;
+  --folio-tint: #172339;
+  --folio-quote: #121e34;
+  --folio-inline: #ccb0ff;
+  --folio-literal: #ff9094;
+  --folio-mark: #392e57;
+  --folio-mark-ink: #e2caff;
+  --folio-prose-spacing: 0.035em;
+  --folio-heading-spacing: 0.055em;
+  --h1Color: #f4faff;
+  --h3Color: #dceaff;
+  --h6Color: #a4b4ce;
+  --emColor: #ff8991;
+  --story-font: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  --cover-font: 'Jujutsu Brush', KaiTi, 'Kaiti SC', var(--story-font);
+  --cover-art: url('./jujutsu/void.webp?inline');
+  --cover-sky: #070c17;
+  --cover-shadow: 0 2px 10px #020312, 0 0 22px #467fff45;
+  --cover-veil: #020617b0;
+  --am-gallery-anchor: --am-original;
+  --am-color-1: var(--themeColor);
+  --chapter-rule: linear-gradient(90deg, var(--themeColor), #264378 65%, #548ac6);
+  --chapter-icon: url('./jujutsu/eye.svg?inline');
+  --chapter-end: url('./jujutsu/end.svg?inline');
+  --subheading-mark: url('./jujutsu/flame.svg?inline') center / contain no-repeat;
+  --divider-icon: url('./jujutsu/mark.svg?inline');
+  --jjk-quote-1: url('./jujutsu/quote-1.webp?inline');
+  --jjk-quote-2: url('./jujutsu/quote-2.webp?inline');
+  --jjk-quote-3: url('./jujutsu/quote-3.webp?inline');
+  --jjk-quote-4: url('./jujutsu/quote-4.webp?inline');
+  --jjk-quote-5: url('./jujutsu/quote-5.webp?inline');
+  --jjk-seal-1: '五条';
+  --jjk-seal-2: '虎杖';
+  --jjk-seal-3: '伏黑';
+  --jjk-seal-4: '野蔷薇';
+  --jjk-seal-5: '宿傩';
+  --jjk-name-1: '领域展开';
+  --jjk-name-2: '咒力迸发';
+  --jjk-name-3: '领域展开';
+  --jjk-name-4: '刍灵咒法';
+  --jjk-name-5: '领域展开';
+  --jjk-caption-1: 'UNLIMITED VOID';
+  --jjk-caption-2: 'BLACK FLASH';
+  --jjk-caption-3: 'CHIMERA SHADOW GARDEN';
+  --jjk-caption-4: 'RESONANCE';
+  --jjk-caption-5: 'MALEVOLENT SHRINE';
+}
+.side-bar-pane.side-bar-left {
+  isolation: isolate;
+}
+.side-bar-pane.side-bar-left::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  pointer-events: none;
+  z-index: -1;
+  aspect-ratio: 2 / 3;
+  max-height: 52%;
+  mask-image: linear-gradient(transparent, black 58%, #000a);
+  background: url('./jujutsu/shibuya.webp?inline') center 82% / cover;
+  opacity: 0.6;
+}
+.side-bar-pane.side-bar-left:has(.side-bar-toc) .el-tree {
+  background-color: transparent;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --am-extension:
+      linear-gradient(90deg, transparent 4%, var(--cover-sky) 20%),
+      var(--am-picture, var(--cover-art)) left center / 340% 100% no-repeat;
+    padding: 0.16em calc(var(--am-width) * 0.55) 0.16em 3%;
+    font-family: var(--cover-font);
+    font-size: clamp(1.16em, min(5.2cqi, var(--am-height) * 0.203), 3.2em);
+    font-weight: 400;
+    line-height: 1.12;
+    letter-spacing: 0;
+    box-shadow: 0 0 0 1px #b9d7ff20;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    padding-right: 0.48em;
+    margin-top: 0.65em;
+    rotate: -4deg;
+  }
+  :scope
+    h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)
+    > .mu-content:not(:empty)::before {
+    content: var(--jjk-name);
+    bottom: calc(100% + 0.88em);
+    left: 50%;
+    translate: -50%;
+    rotate: 4deg;
+    white-space: nowrap;
+    letter-spacing: 0.44em;
+    font: 600 clamp(10px, 0.26em, 15px) / 1.2 var(--story-font);
+    color: var(--am-color, var(--themeColor));
+    padding-inline: 3em;
+    background:
+      linear-gradient(90deg, transparent, currentColor) left center / 2em 1px no-repeat,
+      linear-gradient(90deg, currentColor, transparent) right center / 2em 1px no-repeat;
+  }
+  :scope
+    h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)
+    > .mu-content:not(:empty)::after {
+    content: var(--jjk-seal);
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+    top: 50%;
+    right: 0;
+    translate: 0 -50%;
+    rotate: 7deg;
+    font: 400 0.26em / 1.25 var(--cover-font);
+    color: #fff0dd;
+    text-shadow: none;
+    padding: 0.19em 0.08em;
+    background: #bb2729;
+    border: 1px solid #d73e3b;
+    box-shadow: inset 0 0 0 1px #ffa897;
+    border-radius: 0.12em;
+  }
+  :scope
+    h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(
+      > .mu-content:not(:empty)
+    )::after {
+    content: var(--jjk-caption);
+    color: #d4def2;
+    font:
+      500 clamp(8px, 1.35cqi, 12px) / 1.3 Georgia,
+      serif;
+    letter-spacing: 0.24em;
+    max-width: 100%;
+    white-space: normal;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    background-size: calc(100% - 5.2em) 1px;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 1.65em;
+    font-size: 1.32em;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    left: 0;
+    width: 1.23em;
+    height: 1.23em;
+  }
+  :scope .mu-paragraph :is(em strong, strong em) {
+    color: var(--folio-inline);
+    font-style: normal;
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading) {
+    background: linear-gradient(
+        90deg,
+        var(--themeColor) 50%,
+        transparent 50% 75%,
+        var(--themeColor) 75%
+      )
+      left center / 5px 1em no-repeat;
+  }
+  :scope
+    .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(
+      :has(.mu-inline-image, .mu-embedded-image, video)
+    ) {
+    --tone: var(--jjk-tone, var(--themeColor));
+    padding: 1.3em 23% 1.3em 4em;
+    border-radius: 2px 6px 6px 2px;
+    border-left: 3px solid var(--tone);
+    background:
+      var(--jjk-art, var(--jjk-quote-1)) right center / min(35%, 16em) auto no-repeat,
+      linear-gradient(105deg, color-mix(in srgb, var(--tone) 10%, var(--editorBgColor)), #0a101d);
+  }
+  :scope
+    .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(
+      :has(.mu-inline-image, .mu-embedded-image, video)
+    )::before {
+    content: '“';
+    inset: 0.24em auto auto 0.23em;
+    width: auto;
+    height: auto;
+    background: none;
+    font:
+      4.2em / 1 Georgia,
+      serif;
+    color: var(--tone);
+    text-shadow: 0 0 16px var(--tone);
+    pointer-events: none;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child {
+    color: #e5edff;
+    font: 400 1.42em / 1.55 var(--cover-font);
+    text-wrap: balance;
+  }
+  @container (width < 485px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+      margin-top: 0;
+      rotate: none;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content::before,
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)::after {
+      display: none;
+    }
+    :scope
+      .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(
+        :has(.mu-inline-image, .mu-embedded-image, video)
+      ) {
+      padding-inline: 3.2em 21%;
+    }
+    :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child {
+      font-size: 1.18em;
+    }
+  }
+}
+@keyframes am-jujutsu-glow {
+  from {
+    filter: drop-shadow(0 0 1px #467fff40);
+  }
+  to {
+    filter: drop-shadow(0 0 6px #467fffcc);
+  }
+}
+@keyframes am-jujutsu-ring {
+  from {
+    opacity: 0.35;
+    rotate: 0turn;
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+    rotate: 1turn;
+  }
+}
+@keyframes am-jujutsu-rain {
+  to {
+    background-position: -6px 30px;
+  }
+}
+@media screen {
+  [data-motion-theme='jujutsu'] .am-title-fx {
+    mask-image: linear-gradient(90deg, black 28%, transparent 47%);
+  }
+  [data-motion-theme='jujutsu'] .am-air {
+    mask-image: linear-gradient(
+      90deg,
+      black,
+      transparent calc(50% - var(--am-col) / 2),
+      transparent calc(50% + var(--am-col) / 2),
+      black
+    );
+  }
+  body:has([data-motion-theme='jujutsu'] .am-air) .side-bar-pane.side-bar-left::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    inset: 56% 0 0;
+    background: repeating-linear-gradient(102deg, #87c5ff45 0 1px, transparent 1px 29px);
+    mask-image: linear-gradient(transparent, #0006);
+    animation: am-jujutsu-rain 1.4s linear infinite;
+  }
+  [data-motion-theme='jujutsu']:has(.am-air)
+    .mu-container
+    h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    animation: am-jujutsu-glow 3s ease-in-out infinite alternate;
+  }
+  [data-motion-theme='jujutsu']:has(.am-air)
+    .mu-container
+    .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(
+      :has(.mu-inline-image, .mu-embedded-image, video)
+    )::after {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    top: 50%;
+    right: min(15%, 7em);
+    translate: 50% -50%;
+    width: min(8%, 3.6em);
+    aspect-ratio: 1;
+    border: 1px solid transparent;
+    border-top-color: var(--tone);
+    filter: drop-shadow(0 0 5px var(--tone));
+    border-radius: 50%;
+    animation: am-jujutsu-ring 6s linear infinite;
+  }
+  [data-motion-theme='jujutsu'][data-motion-paused] .mu-block-quote::after,
+  body:has([data-motion-theme='jujutsu'][data-motion-paused]) .side-bar-pane.side-bar-left::after {
+    animation-play-state: paused !important;
+  }
+}

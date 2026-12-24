@@ -2,6 +2,7 @@ import type { InteractionOptions } from '@shared/themeExperience'
 import { sceneFor, type Cue } from '../themeExperience/registry'
 import { painter } from './paint'
 import { spineTrail } from './kimimaro'
+import { techniqueAt } from './jujutsu'
 import { coverBounds, coverScene, coverSelector, hasCovers } from '../themeCovers/library'
 
 const crossing = 'autumnmark.valley.crossing'
@@ -27,6 +28,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const capture = { capture: true, passive: true, signal }
   const brush = painter(host, scene, options.level === 'full')
   const kimimaro = id === 'kimimaro'
+  const jujutsu = id === 'jujutsu'
   const trail = kimimaro && options.hover ? spineTrail(host, options.level === 'full') : undefined
   let state = 0
   let previousCover: Element | null = null
@@ -35,6 +37,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   let lastHover = -Infinity
   let lastClick = -Infinity
   let lastType = -Infinity
+  let lastEmber = -Infinity
   let down: { x: number; y: number } | undefined
   let pending = 0
   let title: Element | null = null
@@ -69,7 +72,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     if (!doubleClick && (event.detail !== 1 || performance.now() - lastClick < 150)) return
     const point = { x: event.clientX, y: event.clientY }
     if (!doubleClick && options.writing && event.target.matches('.mu-task-list-checkbox:checked')) {
-      brush.draw(point, 'reward')
+      brush.draw(point, jujutsu ? 'flash' : 'reward')
       play('task')
       return
     }
@@ -78,12 +81,12 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     if (!doubleClick && document.getSelection()?.isCollapsed === false) return
     lastClick = performance.now()
     const title = hasCovers(id) ? event.target.closest(coverSelector) : heading()
-    const cover = options.scene && title ? coverBounds(title) : undefined
+    const cover = options.scene && title ? (jujutsu ? title.getBoundingClientRect() : coverBounds(title)) : undefined
     const x = cover ? (point.x - cover.left) / cover.width : -1
     const y = cover ? (point.y - cover.top) / cover.height : -1
     const artwork = title ? coverScene(id, title, preset) : preset
     const valley = id === 'valley-rift' || id === 'valley-reunion' || effect === 'ripple' || effect === 'lights'
-    if (cover && x <= 1 && y <= 1 && (valley ? x >= 0 && y >= 0.36 : x >= 0.46 && y >= 0)) {
+    if (cover && x <= 1 && y <= 1 && (valley ? x >= 0 && y >= 0.36 : x >= (jujutsu ? 0 : 0.46) && y >= 0)) {
       if (doubleClick) return
       const side = x < 0.5 ? -1 : 1
       const result = storyStep(artwork.effect, previousCover === title ? state : 0, side)
@@ -105,7 +108,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     } else if (doubleClick) {
       brush.draw(point, 'forest')
     } else if (options.click) {
-      brush.draw(point, kimimaro ? 'spikes' : 'click')
+      const kind = jujutsu ? techniqueAt(event.target, point) : kimimaro ? 'spikes' : 'click'
+      brush.draw(point, kind)
       play('tap')
     }
   }
@@ -119,7 +123,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     trail?.follow({ x, y })
     if (performance.now() - lastHover < 115) return
     lastHover = performance.now()
-    if (!trail) brush.draw({ x, y }, 'hover')
+    if (!trail) brush.draw({ x, y }, jujutsu ? 'dust' : 'hover')
     for (const el of host.querySelectorAll('.am-fall, .am-butterfly, .am-haze')) {
       if (animations.size >= 10) break
       const rect = el.getBoundingClientRect()
@@ -133,12 +137,13 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const bounds = host.getBoundingClientRect()
     const top = Math.max(bounds.top, 0)
     const first = cue === 'heading' ? heading() : null
-    const box = first ? coverBounds(first) : undefined
+    const box = first ? (jujutsu ? first.getBoundingClientRect() : coverBounds(first)) : undefined
     const point = { x: bounds.left + bounds.width * 0.72, y: top + 64 }
-    if (cue === 'heading' && box) brush.draw(point, 'scene', box)
+    if (first && box) brush.draw(point, 'scene', box, 0, 1, coverScene(id, first, preset))
+    else if (cue === 'save' && jujutsu) brush.draw(point, 'stamp')
     else if (cue === 'save' && kimimaro) brush.draw(point, 'seal')
     else if (cue === 'save') brush.draw(point, 'save', new DOMRect(bounds.left, top, bounds.width, 36))
-    else brush.draw(point, 'reward')
+    else brush.draw(point, jujutsu ? 'flash' : 'reward')
     play(cue)
   }
   if (options.click || options.scene || options.writing) {
@@ -161,12 +166,24 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     lastType = performance.now()
     if (options.writing) title = heading()
   }, capture)
-  host.addEventListener('input', () => {
+  host.addEventListener('input', event => {
     lastType = performance.now()
     if (!options.writing || composing) return
+    const ember = jujutsu && !pauseTyping && event instanceof InputEvent && event.inputType.startsWith('insert')
     cancelAnimationFrame(headingFrame)
     headingFrame = requestAnimationFrame(() => {
-      if (!signal.aborted && !title && heading()) celebrate('heading')
+      if (signal.aborted || !available()) return
+      if (!title && heading()) {
+        celebrate('heading')
+        return
+      }
+      if (!ember || lastType - lastEmber < 90) return
+      const selection = document.getSelection()
+      if (!selection?.isCollapsed || !selection.rangeCount || !host.contains(selection.anchorNode)) return
+      const caret = selection.getRangeAt(0).getBoundingClientRect()
+      if (!caret.height) return
+      lastEmber = lastType
+      brush.draw({ x: caret.left, y: caret.bottom }, 'dust')
     })
   }, capture)
   document.addEventListener('scroll', clear, capture)

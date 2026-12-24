@@ -4,6 +4,7 @@ import type { Scene } from '@/themeExperience/registry'
 type Accent = [x: number, y: number, color: string, effect: Scene['effect']]
 const accents = {
   hinata: [[25, 50, '#b8a3e7', 'ripple'], [27, 71, '#da773a', 'leaf'], [28, 77, '#54caff', 'wake'], [16, 84, '#f2ba6a', 'lights']],
+  jujutsu: [[21, 52, '#ff6d70', 'flash'], [24, 56, '#76d6bd', 'shadow'], [20, 50, '#ffaf72', 'nail'], [20, 50, '#ff5367', 'slash']],
   kimimaro: [[90, 82, '#cd4439', 'petal'], [32, 44, '#d6e8d0', 'leaf'], [34, 35, '#ab89c9', 'petal'], [83, 21, '#f09552', 'gold']],
   'valley-reunion': [[20, 20, '#aeecff', 'moon'], [20, 42, '#ffab52', 'leaf'], [85, 77, '#ff9943', 'ripple'], [86, 50, '#c696ff', 'lights']],
   'valley-scar': [[70, 80, '#96dbed', 'cascade'], [58, 89, '#ff8144', 'embers'], [87, 77, '#7ddfff', 'lightning'], [71, 55, '#ffd695', 'rain']],
@@ -102,9 +103,10 @@ export function movedPins(previous: ReturnType<typeof headingsIn>, next: ReturnT
 }
 
 // The ordinal always includes pinned headings. Pinning chapter two must not rotate chapter three.
-export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]): string {
+export function coverRules(plan: CoverPlan, headings: readonly { key: string }[], base?: CoverTheme): string {
   const rule = (position: string, slot: number) => `${coverSelector}:nth-child(${position} of ${coverHeading}){
     --am-slot:${slot};
+    ${base === 'jujutsu' ? `--jjk-seal:var(--jjk-seal-${slot});--jjk-name:var(--jjk-name-${slot});--jjk-caption:var(--jjk-caption-${slot});` : ''}
     --am-picture:var(--am-art-${slot},var(--cover-art));
     --am-light:var(--am-light-${slot},center);
     --am-color:var(--am-color-${slot},transparent);
@@ -113,8 +115,15 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
   }`
   const rules = plan.order.map((slot, index) => rule(`${plan.order.length}n+${index + 1}`, slot))
   headings.forEach(({ key }, index) => {
-    const slot = plan.pins[key]
-    if (slot) rules.push(rule(String(index + 1), slot))
+    const pin = plan.pins[key]
+    if (pin) rules.push(rule(String(index + 1), pin))
+    if (base === 'jujutsu') {
+      // Equal specificity in document order lets the nearest preceding H1 own the quote.
+      const slot = pin ?? plan.order[index % plan.order.length]
+      rules.push(`${coverSelector}:nth-child(${index + 1} of ${coverHeading}) ~ :is(.mu-block-quote,h2,h3) {
+        --jjk-chapter:${slot};--jjk-art:var(--jjk-quote-${slot});--jjk-tone:var(--am-color-${slot},var(--themeColor));
+      }`)
+    }
   })
   return rules.join('\n')
 }

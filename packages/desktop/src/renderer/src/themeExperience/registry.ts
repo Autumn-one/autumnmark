@@ -2,7 +2,8 @@ import type { featuredThemes } from 'common/theme'
 import type { Score } from '@shared/themeExperience'
 
 type Effect = 'ink' | 'petal' | 'plane' | 'butterfly' | 'stars' | 'orbit' | 'galaxy' | 'moon' | 'gold' | 'leaf' |
-  'feather' | 'seal' | 'ripple' | 'lights' | 'pixels' | 'wake' | 'clash' | 'cascade' | 'embers' | 'lightning' | 'rain'
+  'feather' | 'seal' | 'ripple' | 'lights' | 'pixels' | 'wake' | 'clash' | 'cascade' | 'embers' | 'lightning' | 'rain' |
+  'void' | 'flash' | 'shadow' | 'nail' | 'slash'
 type Ambience = 'brook' | 'leaves' | 'rain' | 'waves' | 'space' | 'falls'
 type Sound = 'drop' | 'chime' | 'paper' | 'bell' | 'spark' | 'wing' | 'leaf' | 'skip' | 'rustle'
 
@@ -13,6 +14,7 @@ function scene(effect: Effect, music: Score, ambient: Ambience, effects: Sound, 
 export type Scene = ReturnType<typeof scene>
 export const scenes = {
   hinata: scene('leaf', 'spring', 'leaves', 'chime', '#ce7137', '#9474b6'),
+  jujutsu: scene('void', 'rift', 'rain', 'spark', '#467fff', '#89d2ff'),
   kimimaro: scene('ripple', 'pines', 'rain', 'drop', '#428373', '#ae382e'),
   'xianni-teng': scene('seal', 'rift', 'rain', 'bell', '#ff897b', '#ce9c70'),
   'xianni-heaven': scene('gold', 'theatre', 'leaves', 'chime', '#d89539', '#fff1bb'),
