@@ -1,8 +1,9 @@
 import { drawStorm, isStorm } from '../themeMotion/storm'
 import type { Scene } from '../themeExperience/registry'
+import { positionCanvas, responseCanvas, type Point } from './canvas'
+import { boneResponse, type BoneEffect } from './kimimaro'
 
 type Pen = CanvasRenderingContext2D
-type Point = { x: number; y: number }
 const turn = Math.PI * 2
 
 function ring(c: Pen, radius: number, ratio = 1) {
@@ -225,35 +226,31 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     active.delete(canvas)
     canvas.remove()
   }
-  function draw(point: Point, kind: 'click' | 'hover' | 'reward' | 'save' | 'scene', rect?: DOMRect, step = 0, side = 1, artwork = scene) {
+  function draw(point: Point, kind: 'click' | 'hover' | 'reward' | 'save' | 'scene' | BoneEffect, rect?: DOMRect, step = 0, side = 1, artwork = scene) {
+    if (kind === 'forest') {
+      for (const canvas of active.keys()) {
+        if (canvas.dataset.response === 'spikes') clear(canvas)
+      }
+    }
     const oldest = active.keys().next().value
     if (active.size >= 6 && oldest) clear(oldest)
-    const canvas = document.createElement('canvas')
-    const c = canvas.getContext('2d')
-    if (!c) return
-    const size = full ? 174 : 110
-    const width = Math.min(rect?.width ?? size, window.innerWidth)
-    const height = Math.min(rect?.height ?? size, window.innerHeight)
-    const left = rect?.left ?? point.x - width / 2
-    const top = rect?.top ?? point.y - height / 2
-    const origin = { x: point.x - left, y: point.y - top }
     const bounds = host.getBoundingClientRect()
-    const ratio = Math.min(window.devicePixelRatio || 1, 2)
-    canvas.width = width * ratio
-    canvas.height = height * ratio
-    canvas.className = 'theme-response'
-    canvas.setAttribute('aria-hidden', 'true')
-    Object.assign(canvas.style, { position: 'fixed', left: left + 'px', top: top + 'px', width: width + 'px',
-      height: height + 'px', pointerEvents: 'none', zIndex: '100', userSelect: 'none' })
-    c.scale(ratio, ratio)
-    c.beginPath()
-    c.rect(bounds.left - left, bounds.top - top, bounds.width, bounds.height)
-    c.clip()
-    // Muya reconciles its own children and serializes them when copying a selection.
-    document.body.append(canvas)
+    const bone = kind === 'spikes' || kind === 'forest' || kind === 'seal'
+      ? boneResponse(kind, point, bounds, full) : undefined
+    const area = bone?.rect ?? rect
+    const size = full ? 174 : 110
+    const width = Math.min(area?.width ?? size, window.innerWidth)
+    const height = Math.min(area?.height ?? size, window.innerHeight)
+    const left = area?.left ?? point.x - width / 2
+    const top = area?.top ?? point.y - height / 2
+    const origin = { x: point.x - left, y: point.y - top }
+    const c = responseCanvas(width, height, kind)
+    if (!c) return
+    const { canvas } = c
+    positionCanvas(c, bounds, left, top)
     const start = performance.now()
     const storm = kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
-    const duration = storm ? 2600 : kind === 'scene' ? 1550 : kind === 'hover' ? 450 : full ? 1080 : 730
+    const duration = bone?.duration ?? (storm ? 2600 : kind === 'scene' ? 1550 : kind === 'hover' ? 450 : full ? 1080 : 730)
     function frame(now: number) {
       const t = Math.max(0, (now - start) / duration)
       if (t >= 1 || !c) {
@@ -263,7 +260,9 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       c.clearRect(0, 0, width, height)
       c.save()
       c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (kind === 'hover' ? 0.48 : full ? 1 : 0.81)
-      if (storm) {
+      if (bone) {
+        bone.paint(c, t)
+      } else if (storm) {
         drawStorm(c, storm, width, height, t * duration / 1000, full)
       } else if (kind === 'scene') cover(c, artwork, t, width, height, step, side, origin)
       else if (kind === 'save') {

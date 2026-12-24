@@ -2,7 +2,9 @@
 
 In **Preferences → Theme**, apply an illustrated theme or a custom theme with an experience preset. Interaction and audio settings belong to the selected theme ID. A duplicate starts with quiet defaults. The ordinary motion controls still govern the continuous title and background animation.
 
-Valley, After School and Xian Ni themes have five covers each. Open **Covers** in the editor footer to select the illustrations in playback order. Keep a single selection to use one cover throughout. Hover a top-level H1 and choose **Change cover**, or select the heading in the menu, to pin one illustration without shifting subsequent headings. **Use document cycle** removes that pin. Choices are local to this device, file path and theme. They never add markup to a document. Identical headings are distinguished by their occurrence in the file.
+The Kimimaro, Valley, After School and Xian Ni themes have five covers each. Open **Covers** in the editor footer to select the illustrations in playback order. Keep a single selection to use one cover throughout. Hover a top-level H1 and choose **Change cover**, or select the heading in the menu, to pin one illustration without shifting subsequent headings. **Use document cycle** removes that pin. Choices are local to this device, file path and theme. They never add markup to a document. Identical headings are distinguished by their occurrence in the file.
+
+In **骨上生花** (Kimimaro), click the page to open a ring of bone spikes. Double-click a word to select it and raise a small forest of spires beside the selection. **Click effects** controls both gestures. Enable **Pointer trails** for a chain of vertebrae that follows your mouse, or **Writing milestones** for crossed blades and a red seal when a document is saved.
 
 Click the illustration on the right to play a scene. For the original 山河两断 cover, click the river three times and wait for the last stone to land. Switch to the original 和解之印 cover and click the two banks in either order. A stone from the previous scene joins the two lights. The crossing is remembered in the current window until the reunion finishes.
 

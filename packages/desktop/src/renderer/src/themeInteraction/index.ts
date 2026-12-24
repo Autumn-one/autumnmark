@@ -1,6 +1,7 @@
 import type { InteractionOptions } from '@shared/themeExperience'
 import { sceneFor, type Cue } from '../themeExperience/registry'
 import { painter } from './paint'
+import { spineTrail } from './kimimaro'
 import { coverBounds, coverScene, coverSelector, hasCovers } from '../themeCovers/library'
 
 const crossing = 'autumnmark.valley.crossing'
@@ -25,6 +26,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const { signal } = controller
   const capture = { capture: true, passive: true, signal }
   const brush = painter(host, scene, options.level === 'full')
+  const kimimaro = id === 'kimimaro'
+  const trail = kimimaro && options.hover ? spineTrail(host, options.level === 'full') : undefined
   let state = 0
   let previousCover: Element | null = null
   let composing = false
@@ -45,6 +48,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     window.clearTimeout(pending)
     cancelAnimationFrame(headingFrame)
     brush.reset()
+    trail?.reset()
     for (const animation of animations) animation.cancel()
     animations.clear()
     down = undefined
@@ -58,16 +62,20 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   function gesture(event: MouseEvent) {
     const start = down
     down = undefined
-    if (!available() || !start || !(event.target instanceof Element) || event.detail !== 1 ||
+    const doubleClick = kimimaro && options.click && event.detail === 2
+    if (!available() || !start || !(event.target instanceof Element) ||
       event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-      Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5 || performance.now() - lastClick < 150) return
+      Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) return
+    if (!doubleClick && (event.detail !== 1 || performance.now() - lastClick < 150)) return
     const point = { x: event.clientX, y: event.clientY }
-    if (options.writing && event.target.matches('.mu-task-list-checkbox:checked')) {
+    if (!doubleClick && options.writing && event.target.matches('.mu-task-list-checkbox:checked')) {
       brush.draw(point, 'reward')
       play('task')
       return
     }
-    if (event.target.closest(excluded) || document.getSelection()?.isCollapsed === false || muted()) return
+    if (event.target.closest(excluded) || muted()) return
+    // Chromium has already selected the word by the time the second click arrives.
+    if (!doubleClick && document.getSelection()?.isCollapsed === false) return
     lastClick = performance.now()
     const title = hasCovers(id) ? event.target.closest(coverSelector) : heading()
     const cover = options.scene && title ? coverBounds(title) : undefined
@@ -76,6 +84,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const artwork = title ? coverScene(id, title, preset) : preset
     const valley = id === 'valley-rift' || id === 'valley-reunion' || effect === 'ripple' || effect === 'lights'
     if (cover && x <= 1 && y <= 1 && (valley ? x >= 0 && y >= 0.36 : x >= 0.46 && y >= 0)) {
+      if (doubleClick) return
       const side = x < 0.5 ? -1 : 1
       const result = storyStep(artwork.effect, previousCover === title ? state : 0, side)
       previousCover = title
@@ -93,17 +102,24 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       if (effect === 'ink') {
         for (const cloud of host.querySelectorAll('.am-title-fx .am-haze')) move(cloud, 62, -8)
       }
+    } else if (doubleClick) {
+      brush.draw(point, 'forest')
     } else if (options.click) {
-      brush.draw(point, 'click')
+      brush.draw(point, kimimaro ? 'spikes' : 'click')
       play('tap')
     }
   }
   function hover(event: PointerEvent) {
     if (event.buttons || event.pointerType === 'touch' || !available() || muted() ||
-      performance.now() - lastHover < 115 || !(event.target instanceof Element) || event.target.closest(excluded)) return
-    lastHover = performance.now()
+      !(event.target instanceof Element) || event.target.closest(excluded)) {
+      trail?.reset()
+      return
+    }
     const { clientX: x, clientY: y } = event
-    brush.draw({ x, y }, 'hover')
+    trail?.follow({ x, y })
+    if (performance.now() - lastHover < 115) return
+    lastHover = performance.now()
+    if (!trail) brush.draw({ x, y }, 'hover')
     for (const el of host.querySelectorAll('.am-fall, .am-butterfly, .am-haze')) {
       if (animations.size >= 10) break
       const rect = el.getBoundingClientRect()
@@ -120,6 +136,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const box = first ? coverBounds(first) : undefined
     const point = { x: bounds.left + bounds.width * 0.72, y: top + 64 }
     if (cue === 'heading' && box) brush.draw(point, 'scene', box)
+    else if (cue === 'save' && kimimaro) brush.draw(point, 'seal')
     else if (cue === 'save') brush.draw(point, 'save', new DOMRect(bounds.left, top, bounds.width, 36))
     else brush.draw(point, 'reward')
     play(cue)
@@ -131,6 +148,13 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     host.addEventListener('click', gesture, capture)
   }
   if (options.hover) host.addEventListener('pointermove', hover, capture)
+  if (trail) {
+    host.addEventListener('pointerdown', trail.reset, capture)
+    host.addEventListener('pointerleave', trail.reset, { signal })
+    host.addEventListener('pointercancel', trail.reset, capture)
+    host.addEventListener('compositionstart', trail.reset, capture)
+    if (pauseTyping) host.addEventListener('beforeinput', trail.reset, capture)
+  }
   host.addEventListener('compositionstart', () => { composing = true }, capture)
   host.addEventListener('compositionend', () => { composing = false }, capture)
   host.addEventListener('beforeinput', () => {
