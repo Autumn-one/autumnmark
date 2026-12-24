@@ -1,9 +1,11 @@
+import type { MarkedExtension } from 'marked';
 import type { ILexOption } from './types';
 import { Marked } from 'marked';
 import { markedHighlight } from 'marked-highlight';
 import Prism from 'prismjs';
 import { projectMarkdownMedia } from '../../state/mediaProjection';
 import { codeHighlightLanguage } from '../codeFenceAnnotations';
+import { diagramTypeOfLang } from '../diagram/fence';
 import { transformAliasToOrigin } from '../prism/loadLanguage';
 import compactNestedLists from './compactNestedLists';
 import codeFenceAnnotationsExtension from './extensions/codeFenceAnnotations';
@@ -27,39 +29,57 @@ import { DEFAULT_OPTIONS } from './options';
 import { useBlockHint } from './sourceLexer';
 import walkTokens from './walkTokens';
 
-const DIAGRAM_TYPE = [
-    'mermaid',
-    'plantuml',
-    'vega-lite',
-    'flowchart',
-    'sequence',
-    'excalidraw',
-];
+type THighlightOptions = ILexOption & { preserveTabGroups?: boolean };
 
-function highlight(code: string, _language: string, info: string) {
+function grammarName(info: string) {
     const lang = codeHighlightLanguage(info);
-    if (!lang)
-        return code;
-
-    if (DIAGRAM_TYPE.includes(lang))
-        return code;
-
-    const [resolved] = transformAliasToOrigin([lang]);
-    const grammar = Prism.languages[resolved];
-    if (!grammar) {
-        console.warn(`Unable to find grammar for "${lang}".`);
-        return code;
-    }
-    return Prism.highlight(code, grammar, resolved);
+    return lang && !diagramTypeOfLang(lang) ? transformAliasToOrigin([lang])[0] : '';
 }
 
-export function getHighlightHtml(src: string, options: ILexOption & { preserveTabGroups?: boolean } = {}) {
+function highlightCode(code: string, language: string) {
+    const grammar = Prism.languages[language];
+    if (!grammar || typeof grammar !== 'object' || !Object.hasOwn(Prism.languages, language))
+        return code;
+    return Prism.highlight(code, grammar, language);
+}
+
+export function getHighlightHtml(src: string, options: THighlightOptions = {}) {
+    const highlighter = markedHighlight((code, _language, info) => highlightCode(code, grammarName(info)));
+    const { marked, markdown, finish } = prepareRender(src, options, highlighter);
+    return finish(marked.parse(markdown, { async: false }));
+}
+
+export async function getHighlightHtmlAsync(src: string, options: THighlightOptions = {}) {
+    // A PDF renderer has its own Prism registry, independent of the visible editor.
+    const { loadLanguage } = await import('../prism');
+    const pending = new Map<string, Promise<unknown>>();
+    const highlighter = markedHighlight({
+        async: true,
+        async highlight(code, _language, info) {
+            const language = grammarName(info);
+            if (language && !Prism.languages[language]) {
+                if (!pending.has(language)) {
+                    const loading = loadLanguage(language).catch((error) => {
+                        console.warn(`Unable to load the "${language}" grammar for export.`, error);
+                    });
+                    pending.set(language, loading);
+                }
+                await pending.get(language);
+            }
+            return highlightCode(code, language);
+        },
+    });
+    const { marked, markdown, finish } = prepareRender(src, options, highlighter);
+    return finish(await marked.parse(markdown, { async: true }));
+}
+
+function prepareRender(src: string, options: THighlightOptions, highlighter: MarkedExtension) {
     options = Object.assign({}, DEFAULT_OPTIONS, options);
     const { footnote, frontMatter, texMathDollars, texMathGfm, texMathSingleBackslash, texMathDoubleBackslash, superSubScript, highlightSyntax, inlineDiff, multilineBlockquote, fancyLists }
         = options;
 
     // Use a fresh Marked instance; repeated use() chains walkTokens and corrupts repeated renders.
-    const marked = new Marked(markedHighlight({ highlight }), foldBlocksExtension(), referenceDefinitionTabs());
+    const marked = new Marked(highlighter, foldBlocksExtension(), referenceDefinitionTabs());
     marked.use(codeFenceAnnotationsExtension());
     marked.use(tableLayoutExtension());
     marked.use(drawingLayoutExtension());
@@ -147,8 +167,9 @@ export function getHighlightHtml(src: string, options: ILexOption & { preserveTa
     }
 
     const projection = projectMarkdownMedia(src);
-    const body = marked.parse(projection?.markdown ?? src, { async: false });
-    html += projection ? projection.restoreText(body) : body;
-
-    return html;
+    return {
+        marked,
+        markdown: projection?.markdown ?? src,
+        finish: (body: string) => html + (projection ? projection.restoreText(body) : body),
+    };
 }

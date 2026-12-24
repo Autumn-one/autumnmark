@@ -17,11 +17,12 @@ function inlineBitmap() {
   return 'data:image/bmp;base64,' + bytes.toString('base64')
 }
 
-test('HTML and streamed PDF keep a multi-batch image and expand only the plain TOC marker', async() => {
+test('HTML and streamed PDF preserve large images, TOC markers and code highlighting', async() => {
   test.setTimeout(90000)
   const image = inlineBitmap()
   const markdown = [
-    '# Start', '`[TOC]`', '**[TOC]**', '[toc]', '## Section', '![picture](' + image + ')', '## Section', 'Tail'
+    '# Start', '`[TOC]`', '**[TOC]**', '[toc]', '## Section', '![picture](' + image + ')', '## Section',
+    '~~~python\ndef answer():\n    return 42\n~~~', 'Tail'
   ].join('\n\n')
   const { app, page } = await launchWithMarkdown(markdown, {
     preferences: { language: 'en', autoSave: false }, suppressErrorDialog: true
@@ -42,6 +43,7 @@ test('HTML and streamed PDF keep a multi-batch image and expand only the plain T
             width: document.querySelector('article img')?.naturalWidth,
             anchor: document.querySelector('.toc-container li:last-child a[href="#section-1"]')?.textContent,
             literal: document.querySelector('article code')?.textContent,
+            keyword: document.querySelector('code.language-python .token.keyword')?.textContent,
             tail: document.querySelector('article p:last-child')?.textContent
           })`)
           Reflect.set(globalThis, 'printedArticle', result)
@@ -61,13 +63,14 @@ test('HTML and streamed PDF keep a multi-batch image and expand only the plain T
         const html = await readFile(file, 'utf8')
         expect(html.includes(image)).toBe(true)
         expect(html).toContain('href="#section-1"')
-        expect(html).toContain('<code>[TOC]</code>')
-        expect(html).toContain('<strong>[TOC]</strong>')
-        expect(html).toContain('<p>Tail</p>')
+        expect(html).toMatch(/<code\b[^>]*>\[TOC\]<\/code>/)
+        expect(html).toMatch(/<strong\b[^>]*>\[TOC\]<\/strong>/)
+        expect(html).toContain('<span class="token keyword">def</span>')
+        expect(html).toMatch(/<p\b[^>]*>Tail<\/p>/)
       } else {
         expect((await readFile(file)).subarray(0, 5).toString()).toBe('%PDF-')
         expect(await app.evaluate(() => Reflect.get(globalThis, 'printedArticle'))).toEqual({
-          width: 1600, anchor: 'Section', literal: '[TOC]', tail: 'Tail'
+          width: 1600, anchor: 'Section', literal: '[TOC]', keyword: 'def', tail: 'Tail'
         })
       }
     }

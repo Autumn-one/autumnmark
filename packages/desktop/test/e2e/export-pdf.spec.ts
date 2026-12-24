@@ -267,7 +267,7 @@ for (const { size, landscape, width, height } of [
 test('the default PDF uses the current editor theme after switching themes', async() => {
   const markdown = [
     '# Themed document', '## Section', 'Body text with **emphasis** and `inline code`.', '> A quotation.',
-    '| Header |\n| --- |\n| Value |', '```js\nconst value = 1\n```'
+    '| Header |\n| --- |\n| Value |', '```ts\nconst value: number = 1\n```'
   ].join('\n\n')
   const localTheme = {
     version: 1, id: 'local:violet-diary:12345678-1234-4567-8234-123456789012', name: 'PDF local theme',
@@ -286,11 +286,13 @@ test('the default PDF uses the current editor theme after switching themes', asy
         contents.printToPDF = async options => {
           const styles = await contents.executeJavaScript(`(() => {
             const get = selector => getComputedStyle(document.querySelector(selector))
+            const keyword = document.querySelector('pre .token.keyword')
             return {
               background: get('body').backgroundColor,
               heading: get('h2').backgroundImage,
               paragraph: get('article > p').color,
               code: get('pre').backgroundColor,
+              keyword: keyword ? getComputedStyle(keyword).color : null,
               quote: get('blockquote').borderRadius,
               headerCell: get('th').backgroundColor,
               bodyCell: get('td').backgroundColor
@@ -304,15 +306,15 @@ test('the default PDF uses the current editor theme after switching themes', asy
     const variants = [
       {
         theme: 'pine-ink', background: 'rgb(250, 247, 239)', paragraph: 'rgb(41, 55, 47)',
-        code: 'rgb(27, 53, 47)', quote: '7px', headerCell: 'rgb(220, 232, 217)'
+        code: 'rgb(27, 53, 47)', keyword: 'rgb(164, 227, 203)', quote: '7px', headerCell: 'rgb(220, 232, 217)'
       },
       {
         theme: 'violet-diary', background: 'rgb(34, 30, 46)', paragraph: 'rgb(229, 219, 234)',
-        code: 'rgb(42, 35, 55)', quote: '12px', headerCell: 'rgb(50, 39, 57)'
+        code: 'rgb(42, 35, 55)', keyword: 'rgb(239, 171, 200)', quote: '12px', headerCell: 'rgb(50, 39, 57)'
       },
       {
         theme: localTheme.id, background: 'rgb(37, 32, 48)', paragraph: 'rgb(237, 220, 239)',
-        code: 'rgb(42, 35, 55)', quote: '12px', headerCell: 'rgb(50, 39, 57)'
+        code: 'rgb(42, 35, 55)', keyword: 'rgb(239, 171, 200)', quote: '12px', headerCell: 'rgb(50, 39, 57)'
       }
     ]
     for (const { theme, ...styles } of variants) {
@@ -323,10 +325,10 @@ test('the default PDF uses the current editor theme after switching themes', asy
       await stubSaveDialog(app, out)
       await triggerPdfExportViaDialog(app, page)
       expect((await pollForPdfFile(out)).subarray(0, 5).toString()).toBe('%PDF-')
+      await test.info().attach(`${name}.pdf`, { path: out, contentType: 'application/pdf' })
       expect(await app.evaluate(() => Reflect.get(globalThis, 'pdfThemeStyles'))).toMatchObject({
         ...styles, bodyCell: 'rgba(0, 0, 0, 0)', heading: expect.stringContaining('radial-gradient')
       })
-      await test.info().attach(`${name}.pdf`, { path: out, contentType: 'application/pdf' })
     }
   } finally {
     await app.close()

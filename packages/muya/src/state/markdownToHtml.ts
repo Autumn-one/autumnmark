@@ -9,7 +9,7 @@ import { isHTMLElement, sanitize, unescapeHTML } from '../utils';
 import loadRenderer from '../utils/diagram';
 import { renderMermaid } from '../utils/diagram/mermaid';
 
-import { getHighlightHtml } from '../utils/marked';
+import { getHighlightHtmlAsync } from '../utils/marked/getHighlightHtml';
 import { sanitizeExportHtml } from '../utils/sanitizeExportHtml';
 import { uniqueHeadingSlug } from '../utils/slug';
 import { transformFootnotes } from './transformFootnotes';
@@ -216,10 +216,10 @@ export class MarkdownToHtml {
         return (await this.renderHtmlWithHeadings()).html;
     }
 
-    private _renderMarkdown(frontMatter: boolean, deferFootnotes: boolean, preserveTabGroups: boolean): string {
+    private async _renderMarkdown(frontMatter: boolean, deferFootnotes: boolean, preserveTabGroups: boolean): Promise<string> {
         const options: Partial<IMuyaOptions> = this._muya?.options ?? {};
         const footnote = options.footnote ?? false;
-        let html = getHighlightHtml(this.markdown, {
+        let html = await getHighlightHtmlAsync(this.markdown, {
             preserveTabGroups,
             frontMatter,
             cjkEmphasis: options.cjkEmphasis ?? true,
@@ -257,7 +257,7 @@ export class MarkdownToHtml {
         const inertDocument = document.createElement('template').content.ownerDocument;
         const exportContainer = inertDocument.createElement('div');
         exportContainer.classList.add('mu-render-container');
-        exportContainer.innerHTML = this._renderMarkdown(frontMatter, deferFootnotes, preserveTabGroups);
+        exportContainer.innerHTML = await this._renderMarkdown(frontMatter, deferFootnotes, preserveTabGroups);
         const needsLayout = exportContainer.querySelector(`${diagramSelector}, code.language-mermaid, div.mermaid, code.language-excalidraw`);
 
         let result: string;
