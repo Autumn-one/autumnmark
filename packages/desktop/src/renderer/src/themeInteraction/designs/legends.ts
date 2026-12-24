@@ -26,6 +26,8 @@ import {
   type Design,
   type Shape
 } from './motion'
+import { tengGestures } from '../teng'
+import { skull } from '../teng/crowd'
 
 const thorn = layers(
   icon('M-10 9Q-4 -3 10 -9Q0 2 -10 9', '#d45454'),
@@ -42,19 +44,11 @@ const bramble: Shape = (c, f) => {
   for (let i = 0; i < 4; i++) put(c, f, thorn, i * 10 - 15, 0, 7, sin(f.a + i * 2))
 }
 export const xianniTeng: Design = {
-  charge: layers(plant(eclipse, 24), spiral(thorn, 14, -3, 10, true)),
-  release: layers(fan(thorn, 11, 29, 3.2), plant(eclipse, 15, 0, -12)),
+  ...tengGestures,
   circle: layers(orbit(bramble, 7, 31, 9, -0.15), plant(eclipse, 18)),
-  middle: layers(plant(eclipse, 35), plant(bramble, 22, 0, 11)),
   combo: layers(row(thorn, 8, 16, -45), flight(eclipse, 1, 17, -20)),
-  wheel: layers(drift(thorn, 10, 7, 7, 0.3, 23), (c, f) =>
-    put(c, f, bramble, 0, 0, 22, sin(f.a) * 0.25)
-  ),
-  flick: projectile(thorn, '#e94349', 6, 16, 17),
+  flick: projectile((c, f) => skull(c, 0, 0, 0.09, -0.25, f.i, 0.7, 1), '#e94349', 6, 16, 17),
   stroke: layers(bramble, plant(eclipse, 7)),
-  arrival: flight(bramble, 5, 10, -10),
-  departure: spiral(thorn, 19, -5, 10, true),
-  dwell: layers(plant(eclipse, 18), row(thorn, 6, 7, 20)),
   selection: bramble
 }
 

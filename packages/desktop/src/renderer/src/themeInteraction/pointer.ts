@@ -33,6 +33,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   const design = designFor(id)
   if (!design) return
   const art = pointerArt(host, design, scene, options.level === 'full')
+  const teng = id === 'xianni-teng'
   const capture = { signal, passive: true, capture: true }
   const controls = excluded + ', [draggable="true"], [role="slider"], [role="menu"]'
   const path: Sample[] = []
@@ -56,10 +57,27 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
       !!event.target.closest(controls)
   }
 
-  function cancelRest() {
+  function cancelRest(moving = false) {
     window.clearTimeout(dwellTimer)
     resting = undefined
-    if (art.current() === 'dwell') art.stop()
+    if (art.current() === 'dwell') {
+      if (moving) art.withdraw()
+      else art.stop()
+    }
+  }
+
+  function scheduleRest(point: Point) {
+    function settle() {
+      if (!available() || document.getSelection()?.isCollapsed === false) return
+      // A stationary mouse can outlast a wheel gesture or a sword strike.
+      if (teng && art.current()) {
+        dwellTimer = window.setTimeout(settle, 120)
+        return
+      }
+      art.dwell(point)
+    }
+    resting = point
+    dwellTimer = window.setTimeout(settle, teng ? 450 : 2400)
   }
 
   function cancelPress() {
@@ -106,7 +124,9 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     cancelPress()
     cancelPath()
     combo = undefined
-    art.burst('middle', sample(event), 1, artworkAt(event.target))
+    const point = sample(event)
+    art.burst('middle', point, 1, artworkAt(event.target))
+    if (teng && options.dwell) scheduleRest(point)
   }
 
   function interrupt() {
@@ -193,6 +213,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
         art.burst('combo', end, combo.count === 5 ? 1 : 0.45, artwork)
       }
     }
+    if (teng && options.dwell) scheduleRest(end)
   }
 
   function landFlick() {
@@ -236,12 +257,10 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     }
     if (press) cancelPress()
     if (options.dwell && (!resting || distance(resting, point) > jitter)) {
-      cancelRest()
-      resting = point
-      dwellTimer = window.setTimeout(() => {
-        if (available() && document.getSelection()?.isCollapsed !== false) art.dwell(point)
-      }, 2400)
+      cancelRest(true)
+      scheduleRest(point)
     }
+    if (teng && (art.current() === 'middle' || art.current() === 'release')) return
     if (!options.flick && !options.circle) return
     const previous = path.at(-1)
     if (previous && point.time - previous.time > 240) cancelPath()
@@ -267,7 +286,9 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     combo = undefined
     if (!options.wheel || blocked(event) || event.buttons || (!event.deltaX && !event.deltaY)) return
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? host.clientHeight : 1
-    art.wheel(sample(event), event.deltaX * unit, event.deltaY * unit)
+    const point = sample(event)
+    art.wheel(point, event.deltaX * unit, event.deltaY * unit)
+    if (teng && options.dwell) scheduleRest(point)
   }
 
   function edge(event: PointerEvent) {
@@ -286,7 +307,10 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   host.addEventListener('pointermove', move, capture)
   host.addEventListener('pointerup', up, capture)
   host.addEventListener('pointercancel', interrupt, capture)
-  host.addEventListener('pointerleave', interrupt, { signal })
+  host.addEventListener('pointerleave', () => {
+    if (teng) cancelRest()
+    interrupt()
+  }, { signal })
   host.addEventListener('dragstart', reset, capture)
   host.addEventListener('wheel', wheel, capture)
   document.addEventListener('selectionchange', () => {

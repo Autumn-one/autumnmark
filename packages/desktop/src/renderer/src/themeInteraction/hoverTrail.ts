@@ -1,4 +1,6 @@
 import type { Scene } from '../themeExperience/registry'
+import { trail as soulTrail } from './teng/motion'
+import { prepareTeng } from './teng/sprites'
 import { arcFor } from './arcs'
 import { beginTrailFrame, responseCanvas, type Point } from './canvas'
 import { chapterScene, paintFujihana } from './fujihana'
@@ -14,11 +16,13 @@ interface Mark {
 
 export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const arc = arcFor(scene.effect)
+  const teng = scene.effect === 'bloodMoon'
+  if (teng) prepareTeng()
   const dust = scene.effect === 'void' ? techniqueResponse('dust', { x: 0, y: 0 }, full) : undefined
   const size = full ? 480 : 360
   const silk = scene.effect === 'heavenWheel'
-  const limit = silk ? 32 : full ? 8 : 6
-  const duration = silk ? 218 : dust?.duration ?? 450
+  const limit = silk ? 32 : teng ? 48 : full ? 8 : 6
+  const duration = silk ? 218 : teng ? 380 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
   const origin = { x: width / 2, y: width / 2 }
   const marks: Mark[] = []
@@ -37,7 +41,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   }
 
   function sample(point: Point, target: Element, now: number) {
-    if (silk) {
+    if (silk || teng) {
       if (marks.length >= limit) marks.shift()
       marks.push({ point, born: now, artwork: scene })
       return
@@ -76,11 +80,17 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         pen.canvas.dataset.arc = scene.effect
         pen.canvas.dataset.slot = String(scene.slot ?? 1)
       }
+      if (teng) pen.canvas.style.mixBlendMode = 'lighten'
     }
     beginTrailFrame(pen, host, tip.point, size)
-    if (silk) {
-      pen.globalAlpha = Math.min(1, 1.1 * (1 - (now - tip.born) / duration)) * (full ? 0.85 : 0.65)
-      lightThread(pen, marks.map(mark => mark.point), full ? 0.84 : 0.65)
+    if (silk || teng) {
+      if (silk) {
+        pen.globalAlpha = Math.min(1, 1.1 * (1 - (now - tip.born) / duration)) * (full ? 0.85 : 0.65)
+        lightThread(pen, marks.map(mark => mark.point), full ? 0.84 : 0.65)
+      } else {
+        pen.globalAlpha = full ? 1 : 0.74
+        soulTrail(pen, marks.map(({ point, born }) => ({ ...point, t: born / 1000 })), now / 1000)
+      }
       pen.restore()
       frame = requestAnimationFrame(render)
       return

@@ -3,9 +3,11 @@ import { turn, unit, type Design, type Phase } from './designs/motion'
 import { positionCanvas, responseCanvas, type Point } from './canvas'
 import { distance } from './pointerPath'
 import type { Pen } from './arcs/ink'
+import { lifetime, type TengEffect } from './teng'
+import { prepareTeng } from './teng/sprites'
 
 type Effect = Exclude<keyof Design, 'selection'>
-type Paint = (c: Pen, elapsed: number, remaining: number) => void
+type Paint = (c: Pen, elapsed: number, remaining: number, box: DOMRect) => void
 
 // One transient canvas per pane. Even a continuous wheel or drag gesture reuses its surface.
 export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full: boolean) {
@@ -14,6 +16,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const heaven = scene.effect === 'heavenWheel'
   const count = full ? 24 : 14
   const gusts = new Set<Animation>()
+  const teng = scene.effect === 'bloodMoon'
+  if (teng) prepareTeng()
 
   function stop() {
     if (!active) return
@@ -35,6 +39,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     const pen = responseCanvas(width, height, kind, 1600000)
     if (!pen) return
     pen.canvas.dataset.design = scene.effect
+    if (teng && kind === 'dwell') pen.canvas.style.mixBlendMode = 'lighten'
     positionCanvas(pen, box, left, top)
     pen.lineCap = 'round'
     pen.lineJoin = 'round'
@@ -63,7 +68,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       pen.translate(center.x - left, center.y - top)
       pen.globalAlpha =
         (full ? 1 : 0.8) * Math.min(1, age / 55, remaining / Math.min(300, duration * 0.48))
-      paint(pen, age, remaining)
+      paint(pen, age, remaining, box)
       pen.restore()
       layer.frame = requestAnimationFrame(frame)
     }
@@ -106,11 +111,46 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     })
   }
 
+  let chargeStart = 0
+  let wheelDirection = 0
+
+  function tengStage(kind: TengEffect, point: Point, power = 1) {
+    const radius = kind === 'middle' ? Infinity : kind === 'dwell' ? 170 : 450 * scale
+    const duration = lifetime[kind]
+    const held = kind === 'release' ? performance.now() - chargeStart : 0
+    animate(kind, point, radius, duration, (c, age, remaining, box) => {
+      const left = Math.max(box.left, 0)
+      const top = Math.max(box.top, 0)
+      const width = Math.min(window.innerWidth, box.right) - left
+      const height = Math.min(window.innerHeight, box.bottom) - top
+      const size = Math.min(1.1 * scale, height / 456, width / 520)
+      // Repeated ticks keep the struggle moving in the middle of its cycle.
+      const elapsed = kind === 'wheel' ? Math.min(age, duration - remaining) : age
+      design[kind](c, {
+        viewport: { x: point.x - left, y: point.y - top, width, height, scale: size },
+        t: unit(elapsed / duration),
+        a: (held + age) / 260,
+        power: kind === 'charge' ? unit(age / 1100) : power,
+        i: kind === 'wheel' ? wheelDirection : 0,
+        accent: scene.primary
+      })
+    })
+  }
+
   function charge(point: Point, art: Scene) {
+    if (teng) {
+      chargeStart = performance.now()
+      tengStage('charge', point)
+      return
+    }
     stage('charge', point, 100 * scale, 1100, art)
   }
 
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene) {
+    if (teng && kind !== 'combo') {
+      tengStage(kind, point, strength)
+      return
+    }
     const radius = scale * (kind === 'middle' ? 171 : 74 + 78 * strength)
     stage(kind, point, radius, 850 + strength * 550, art, strength)
   }
@@ -205,7 +245,17 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function dwell(point: Point) {
+    if (teng) {
+      tengStage('dwell', point)
+      return
+    }
     stage('dwell', point, 96 * scale, 2320)
+  }
+
+  function withdraw() {
+    if (active?.kind !== 'dwell') return
+    if (teng) active.until = Math.min(active.until, performance.now() + 230)
+    else stop()
   }
 
   function edge(kind: 'arrival' | 'departure', point: Point) {
@@ -226,6 +276,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       const inset = offset * scale - nearest.distance
       const center = { x: x + Math.cos(nearest.angle) * inset, y: y + Math.sin(nearest.angle) * inset }
       stage(kind, center, 102 * scale, duration, scene, 1, nearest.angle)
+      return
+    }
+    if (teng) {
+      tengStage(kind, { x, y })
       return
     }
     const angle = Math.atan2(box.top + box.height / 2 - y, box.left + box.width / 2 - x)
@@ -260,6 +314,16 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function wheel(point: Point, dx: number, dy: number) {
+    if (teng) {
+      const direction = Math.sign(dy || dx)
+      if (active?.kind !== 'wheel' || direction !== wheelDirection) {
+        wheelDirection = direction
+        tengStage('wheel', point, unit(Math.hypot(dx, dy) / 320))
+      } else {
+        active.until = Math.max(active.until, performance.now() + lifetime.wheel - 700)
+      }
+      return
+    }
     if (active?.kind !== 'wheel') {
       vx = vy = 0
       let last = 0
@@ -293,6 +357,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
   return {
     stop,
+    withdraw,
     charge,
     burst,
     circle,

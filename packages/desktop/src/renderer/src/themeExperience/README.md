@@ -13,9 +13,11 @@ In **独战七神**, the three extra covers are optional. Select them in the foo
 In **Preferences → Theme → Mouse gestures**, choose which effects to enable for the current theme. **Gentle** reduces their size or particle count. **Off** disables all interactive effects. The same gestures work in the theme preview.
 
 - Hold the left button still for about half a second, then release. The longer you charge, the larger the response. In **湘南夏日**, the ball bounces until you release it to shoot at the hoop.
-- Draw a circle without holding a button, flick the pointer, or rest it for 2.4 seconds. Drag over an illustration or empty space to draw a temporary trail.
+- Draw a circle without holding a button, flick the pointer, or let it rest. Most themes respond after 2.4 seconds. Drag over an illustration or empty space to draw a temporary trail.
 - Scroll in either direction to move the scene. Press the middle button, click the same spot quickly three or five times, or cross the window edge for other animations.
 - **Text selection** replaces the solid highlight with a pattern that follows each selected line. In **骨上生花**, bone spires grow above and below the letters. In **白 · 雾中初雪**, frost spreads along the selection. The animation settles when you stop dragging. The pattern stays until you clear the selection. Turning off the effect restores the normal highlight.
+
+In **藤家人头堡**, the shorter 450 ms pause summons a ring of fifteen struggling skulls. Scroll up to raise the pile or down to pull it into the rift. Hold the left button to bind the skulls together and release to scatter them. The middle button surrounds a sword with red lightning and raises the fortress after the blade breaks.
 
 Each featured theme has its own set of drawings in `../themeInteraction/designs`. The registry requires every gesture, including charge release and text selection. The design tests compare paths without colors, and the selection tests check actual pixels in Electron.
 

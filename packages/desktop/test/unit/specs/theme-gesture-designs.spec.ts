@@ -8,7 +8,15 @@ import { selectedRows } from '@/themeInteraction/selection'
 function geometryProbe() {
   const calls: unknown[][] = []
   class Path {
-    constructor(readonly path: string) {}
+    constructor(readonly path = '') {}
+    moveTo(...args: number[]) { calls.push(['moveTo', ...args]) }
+    lineTo(...args: number[]) { calls.push(['lineTo', ...args]) }
+    quadraticCurveTo(...args: number[]) { calls.push(['quadraticCurveTo', ...args]) }
+    bezierCurveTo(...args: number[]) { calls.push(['bezierCurveTo', ...args]) }
+    closePath() { calls.push(['closePath']) }
+    ellipse(...args: number[]) { calls.push(['ellipse', ...args]) }
+    arc(...args: number[]) { calls.push(['arc', ...args]) }
+    rect(...args: number[]) { calls.push(['rect', ...args]) }
   }
   vi.stubGlobal('Path2D', Path)
   const gradient = { addColorStop() {} }
