@@ -29,39 +29,6 @@ import {
 } from './motion'
 import { trace } from '../arcs/ink'
 
-const crescent = layers(
-  icon('M-9 -10Q16 -2 -7 10Q6 -2 -9 -10', '#180e1a', '#ff334b', 1.4),
-  line('M-6 -10Q15 0 -4 9', '#fff3cf', 0.6)
-)
-const slash = layers(
-  icon('M-20 7L-9 0L-12 4L12 -7L8 -3L20 -8L2 3L6 -1Z', '#280e1f', '#fa425f'),
-  line('M-18 7L5 -2L2 0L16 -6', '#ffdbbe', 0.85)
-)
-const cut: Shape = (c, f) => {
-  const offset = 7 * sin(f.a + f.i)
-  put(c, f, slash, 0, offset / 3, 10)
-  put(c, f, crescent, offset, 0, 7, -PI / 4)
-}
-export const bleach: Design = {
-  charge: layers(orbit(crescent, 3, 18, 21, -1.3, 1, true), plant(slash, 16, 0, 0, 0.6)),
-  release: flight(crescent, 4, 33, -4),
-  circle: orbit(crescent, 6, 30, 18, 0.94),
-  middle: layers(plant(slash, 24), plant(slash, 22, 0, 0, 0.74), spiral(crescent, 9, 2, 12)),
-  combo: layers(dual(crescent, crescent, 26, 0, 9, true), plant(slash, 21)),
-  wheel: (c, f) => {
-    for (let i = 0; i < 5; i++) {
-      const p = (f.a * 0.21 + i / 5) % 1
-      put(c, f, crescent, p * 82 - 41, (i - 2) * 9, 19 * sin(PI * p), -0.46, i, 31 * sin(PI * p))
-    }
-  },
-  flick: projectile(crescent, '#fe1c38c7', 8, -15, 23),
-  stroke: layers(slash, line('M-16 0L-6 3L18 -2', '#ff365c', 2)),
-  arrival: flight(slash, 3, 18, -6),
-  departure: dual(crescent, crescent, 19, 3, 21, true),
-  dwell: layers(plant(crescent, 29, 6), plant(slash, 13, -9, 12)),
-  selection: cut
-}
-
 const jewel: Shape = (c, f) => {
   wash(c, 0, 0, 13, '#ed9fef')
   dot(c, 0, 0, 8, '#844492')

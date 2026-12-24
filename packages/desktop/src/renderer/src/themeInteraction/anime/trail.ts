@@ -1,10 +1,67 @@
 import type { AnimeTheme } from '@shared/themeExperience'
 import { createBrush, PI, sin, cos, clamp } from './brush'
+import { spark } from './getsuga'
+import { wash, type Pen } from '../arcs/ink'
 import { positionCanvas, responseCanvas, type Point } from '../canvas'
 interface Sample extends Point {
   time: number
   n: number
 }
+
+// Adjacent samples share a normal so the bright cutting edge stays continuous through turns.
+function bladeTrail(c: Pen, trail: Sample[], now: number, length: number, width: number) {
+  const last = trail[trail.length - 1]
+  c.globalAlpha *= clamp(1 - (now - last.time) / length)
+  const points = trail.map((point, i) => {
+    const a = trail[Math.max(0, i - 1)]
+    const b = trail[Math.min(trail.length - 1, i + 1)]
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const span = Math.hypot(dx, dy) || 1
+    const speed = clamp(span / Math.max(1, b.time - a.time) / 2.6)
+    const age = clamp((now - point.time) / length)
+    const taper = sin((PI * (i + 0.24)) / trail.length) ** 0.55
+    const r = (2 + 6 * speed) * (1 - age) * taper * width
+    if (point.n % 3 === 0) {
+      const lift = 24 * age * sin(point.n)
+      spark(c, point.x, point.y + lift, dx * 0.23, dy * 0.23 + 0.2 * lift, 0.15 * r, '#ff5942')
+    }
+    return { x: point.x, y: point.y, nx: (-dy * r) / span, ny: (dx * r) / span }
+  })
+
+  function ribbon(low: number, high: number, color: string) {
+    c.beginPath()
+    for (const side of [low, high]) {
+      for (let j = 0; j < points.length; j++) {
+        const i = side === low ? j : points.length - 1 - j
+        const p = points[i]
+        const x = p.x + side * p.nx
+        const y = p.y + side * p.ny
+        if (j === 0 || j === points.length - 1) c.lineTo(x, y)
+        else {
+          const next = points[side === low ? i + 1 : i - 1]
+          c.quadraticCurveTo(
+            x,
+            y,
+            (x + next.x + side * next.nx) / 2,
+            (y + next.y + side * next.ny) / 2
+          )
+        }
+      }
+    }
+    c.fillStyle = color
+    c.fill()
+  }
+
+  ribbon(-2.1, 2.1, '#ff003218')
+  ribbon(-1.3, 1.3, '#ff002347')
+  ribbon(-0.78, 0.8, '#fa1433')
+  ribbon(-0.45, 0.72, '#090611')
+  ribbon(-0.72, -0.46, '#ffefc9')
+  ribbon(1.08, 1.21, '#ff3e54')
+  wash(c, last.x, last.y, 8 * width, '#ff432597')
+}
+
 export function animeTrail(host: HTMLElement, theme: AnimeTheme, full: boolean) {
   const length = theme === 'bleach' ? 320 : theme === 'inuyasha' ? 680 : 410
   const size = full ? 560 : 410
@@ -14,47 +71,13 @@ export function animeTrail(host: HTMLElement, theme: AnimeTheme, full: boolean) 
   let pen: CanvasRenderingContext2D | undefined
   let paint: ((now: number) => void) | undefined
   function painter(ctx: CanvasRenderingContext2D) {
-    const { scope, dot, halo, line, shape, glint, shard, jewel, arrowhead } = createBrush(ctx)
+    const { scope, halo, line, shape, glint, shard, jewel, arrowhead } = createBrush(ctx)
     return (now: number) => {
       if (trail.length < 2) return
       const last = trail[trail.length - 1]
       const width = full ? 1 : 0.55
       if (theme === 'bleach') {
-        for (let j = 1; j < trail.length; j++) {
-          const a = trail[j - 1],
-            b = trail[j]
-          const f = 1 - (now - a.time) / length
-          const speed = clamp(Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, b.time - a.time) / 2)
-          const thick = (3 + 8 * speed) * f * width
-          scope(a.x, a.y, Math.atan2(b.y - a.y, b.x - a.x), 1, f, () => {
-            const d = Math.hypot(b.x - a.x, b.y - a.y)
-            line(
-              [
-                [0, 0],
-                [d, 0]
-              ],
-              '#d52220',
-              thick
-            )
-            line(
-              [
-                [0, -thick * 0.12],
-                [d, -thick * 0.12]
-              ],
-              '#231016',
-              thick * 0.64
-            )
-            line(
-              [
-                [0, thick * 0.33],
-                [d, thick * 0.33]
-              ],
-              '#fff1cf',
-              1.2 * width
-            )
-            if (j % 2 === 0) dot(0, 22 * (1 - f) * sin(a.time), 2 * f, '#f25132')
-          })
-        }
+        bladeTrail(ctx, trail, now, length, width)
       } else if (theme === 'inuyasha') {
         for (let j = 1; j < trail.length; j++) {
           const a = trail[j - 1],

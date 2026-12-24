@@ -1,4 +1,5 @@
 import type { AnimeTheme } from '@shared/themeExperience'
+import { bankai, slash, spark } from './getsuga'
 import { createBrush, PI, sin, cos, TAU, ease, clamp, seq } from './brush'
 
 export type Gesture = 'click' | 'double' | 'context' | 'hover' | 'save' | 'reward'
@@ -19,45 +20,6 @@ export function actionPainter(ctx: CanvasRenderingContext2D, theme: AnimeTheme) 
     arrow,
     shield
   } = createBrush(ctx)
-  const scarlet = new Path2D('M-159 21Q-50 -47 161 5Q-53 -24 -159 21Z')
-  const edge = new Path2D('M-172 23Q-41 -31 173 7Q-28 -22 -172 23Z')
-  function slash(x: number, y: number, angle: number, s: number, t: number) {
-    const k = ease(t * 2.8)
-    scope(x, y, angle, s, 1 - t * t, () => {
-      ctx.scale(0.34 + 0.66 * k, 0.5 + sin(t * PI))
-      ctx.globalAlpha *= 1 - clamp((t - 0.38) * 1.75)
-      ctx.shadowColor = '#e12319'
-      ctx.shadowBlur = 12
-      shape(scarlet, '#130b10', '#ff3227', 1.6)
-      ctx.shadowBlur = 4
-      shape(edge, '#fff8df')
-      ctx.shadowBlur = 0
-      for (let j = 0; j < 3; j++)
-        line(
-          [
-            [-126 + 22 * j, 6 - 8 * j],
-            [-59, -44 + j * 8, 136 - j * 27, -2 - 3 * j]
-          ],
-          j === 1 ? '#ffe8be' : '#ff3426',
-          1
-        )
-      glint(277 * k - 132, -7, 14 * (1 - t), '#fff7d4')
-    })
-    scope(x, y, angle, s, 1 - t, () => {
-      seq(24, (j) => {
-        const dx = sin(j * 39) * (43 + 130 * k),
-          dy = cos(17 * j) * (8 + 43 * k)
-        line(
-          [
-            [dx, dy],
-            [dx + dx * 0.12, dy + dy * 0.18]
-          ],
-          j % 3 ? '#ff3625' : '#ffdeb0',
-          1.2 + (j % 3)
-        )
-      })
-    })
-  }
   function shikon(x: number, y: number, t: number) {
     const v = ease(t * 0.98)
     seq(3, (j) => {
@@ -191,6 +153,26 @@ export function actionPainter(ctx: CanvasRenderingContext2D, theme: AnimeTheme) 
       })
     }
   }
+  function inkSeal(t: number) {
+    slash(ctx, t / 0.48, -0.46, 3.4, 0.5)
+    slash(ctx, (t - 0.1) / 0.47, 0.48, 3.4, 0.5)
+    const hit = ease((t - 0.16) * 6)
+    scope(0, 0, -0.17, 1.48 - hit * 0.48, hit, () => {
+      halo(0, 0, 90, '#de001c6b')
+      seq(46, (i) => {
+        const y = (i - 23) * 1.14
+        const x = 83 + 16 * sin(i * 3.9) - Math.abs(y)
+        spark(ctx, -x, y + 5, 2 * x + 11 * cos(i), -10, 7.5, i % 11 === 0 ? '#b80618' : '#0a060bf5')
+      })
+      ctx.fillStyle = '#fff8e6'
+      ctx.font = 'bold 43px "Autumn Brush",KaiTi,serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText('卍解', 0, 1)
+      spark(ctx, -66, 30, hit * 138, -13, 2.5, '#ff1430')
+      spark(ctx, -55, 31, hit * 95, -9, 0.75, '#ff9c69')
+    })
+  }
   function stamp(t: number) {
     const grow = ease(t * 4)
     const opacity = 1 - clamp((t - 0.66) * 3.1)
@@ -200,36 +182,34 @@ export function actionPainter(ctx: CanvasRenderingContext2D, theme: AnimeTheme) 
         if (t > 0.12)
           for (const d of [-1, 1])
             feather(d * (26 + 62 * grow * t), 22 - 48 * sin(t * 3.2), d * 1.4 * t, 0.97, 1, true)
+      } else if (theme === 'bleach') {
+        inkSeal(t)
       } else {
-        if (theme === 'bleach' && t < 0.48) slash(0, 0, -0.37, 0.95, t / 0.48)
-        if (theme === 'bleach' && t > 0.1 && t < 0.57) slash(0, 0, 0.37, 0.95, (t - 0.1) / 0.47)
-        if (theme === 'inuyasha') {
-          for (const d of [-1, 1]) {
-            const points: number[][] = []
-            seq(90, (j) => {
-              const u = j / 90
-              const a = u * TAU
-              const bow = 1 - cos(a)
-              points.push([d * (48 * bow + 21 * sin(a)), sin(a) * 23 * bow + cos(a) * d * 4])
-            })
-            const visible = points.slice(0, Math.max(2, Math.round(90 * grow)))
-            line(visible, '#ffc696', 4)
-            line(visible, '#b31d1c', 2.4)
-            if (t > 0.25) {
-              const progress = ease((t - 0.25) * 4)
-              const tail = [
-                [0, 0],
-                [d * 48, 58 * progress, d * 98, 16, d * 124, 44 * progress]
-              ]
-              line(tail, '#ffcf9b', 4)
-              line(tail, '#b31d1c', 2.4)
-            }
-            leaf(d * (92 - 28 * grow), 26 * sin(t * TAU), t * 6 * d, 1.1, 1, t * 4)
+        for (const d of [-1, 1]) {
+          const points: number[][] = []
+          seq(90, (j) => {
+            const u = j / 90
+            const a = u * TAU
+            const bow = 1 - cos(a)
+            points.push([d * (48 * bow + 21 * sin(a)), sin(a) * 23 * bow + cos(a) * d * 4])
+          })
+          const visible = points.slice(0, Math.max(2, Math.round(90 * grow)))
+          line(visible, '#ffc696', 4)
+          line(visible, '#b31d1c', 2.4)
+          if (t > 0.25) {
+            const progress = ease((t - 0.25) * 4)
+            const tail = [
+              [0, 0],
+              [d * 48, 58 * progress, d * 98, 16, d * 124, 44 * progress]
+            ]
+            line(tail, '#ffcf9b', 4)
+            line(tail, '#b31d1c', 2.4)
           }
+          leaf(d * (92 - 28 * grow), 26 * sin(t * TAU), t * 6 * d, 1.1, 1, t * 4)
         }
         const v = ease((t - 0.19) * 4)
         scope(0, 0, -0.135, 1.54 - v * 0.54, v, () => {
-          const w = theme === 'inuyasha' ? 27 : 42
+          const w = 27
           ctx.fillStyle = '#aa2919'
           ctx.fillRect(-w, -25, w * 2, 50)
           ctx.strokeStyle = '#ffdfb1'
@@ -239,81 +219,15 @@ export function actionPainter(ctx: CanvasRenderingContext2D, theme: AnimeTheme) 
           ctx.font = '33px "Autumn Brush",KaiTi,serif'
           ctx.textAlign = 'center'
           ctx.textBaseline = 'middle'
-          ctx.fillText(theme === 'inuyasha' ? '缘' : '卍解', 0, 1)
+          ctx.fillText('缘', 0, 1)
         })
       }
     })
   }
   function doubleFX(t: number) {
-    if (theme === 'bleach') bankai(t)
+    if (theme === 'bleach') bankai(ctx, t)
     if (theme === 'inuyasha') windScar(t)
     if (theme === 'attack-on-titan') spinningBlades(t)
-  }
-  function bankai(t: number) {
-    const collapse = clamp(t / 0.245),
-      k = ease((t - 0.2) / 0.51)
-    const fade = 1 - clamp((t - 0.49) * 2.1)
-    const fire = clamp((t - 0.17) * 6)
-    halo(0, 0, 100 + 140 * k, 'rgba(211,13,3,' + 0.59 * fade + ')')
-    seq(39, (i) => {
-      const theta = i * 2.4 + 0.2 * t
-      const r = (1 - collapse ** 2) * (50 + (i % 5) * 30) + 13 + (98 + (i % 8) * 21) * k
-      const s = 5 + 36 * sin(PI * k) + 16 * (1 - collapse)
-      scope(cos(theta) * r, sin(theta) * r * 0.56, theta, 0.45 + 0.21 * (i % 4), fade, () => {
-        line(
-          [
-            [-s, 0],
-            [0, 0]
-          ],
-          i % 3 ? '#ff3722' : '#fff1d0',
-          1.18
-        )
-        if (i % 2)
-          line(
-            [
-              [-s, -2],
-              [3, -3]
-            ],
-            '#200609',
-            2
-          )
-      })
-    })
-    if (!fire) return
-    scope(20 * k - 12, -5, -0.27 + sin(t * PI) * 0.065, 0.37 + 0.63 * k, fade * fire, () => {
-      ctx.shadowColor = '#fd210e'
-      ctx.shadowBlur = 19
-      shape(new Path2D('M-307 66 Q-88 -150 298 18 Q-55 -63 -307 66Z'), '#ff3823', '#ffa352', 1.2)
-      ctx.shadowBlur = 7
-      shape(new Path2D('M-288 56 Q-72 -126 302 20 Q-43 -40 -288 56Z'), '#0c070b', '#e00d03', 2.3)
-      shape(new Path2D('M-304 65 Q-74 -152 300 18 Q-68 -127 -304 65Z'), '#fffcea')
-      ctx.shadowBlur = 0
-      seq(8, (i) => {
-        const d = i * 8
-        line(
-          [
-            [-280 + d, 35 + d * 0.7],
-            [-73, -103 + d, 287 - d, 14 + i * 2]
-          ],
-          i % 2 ? '#1f0c11' : '#dc291b',
-          i % 2 ? 2 : 0.9
-        )
-      })
-      seq(28, (i) => {
-        const a = i * 2.4
-        const x = cos(a) * k * 260,
-          y = sin(a) * (48 + 76 * k)
-        line(
-          [
-            [x, y],
-            [x * 0.79, y * 0.7]
-          ],
-          i % 5 ? '#140a0d' : '#fee7c0',
-          1 + (i % 3)
-        )
-      })
-      glint(-272 + 535 * k, 20 - 80 * sin(PI * k), 22, '#ffdbb9')
-    })
   }
   function windScar(t: number) {
     const rise = ease(t * 2.2),
@@ -491,58 +405,57 @@ export function actionPainter(ctx: CanvasRenderingContext2D, theme: AnimeTheme) 
     else if (theme === 'inuyasha') barrier(t)
     else distress(t)
   }
+  const prism = new Path2D('M5 0L125 -17L171 -7L133 15Z')
+  const highlight = new Path2D('M5 0L125 -17L149 -12Z')
+  const shade = new Path2D('M5 0L171 -7L133 15Z')
   function lightPrison(t: number) {
-    const k = ease(t * 3.1),
-      fade = 1 - clamp((t - 0.65) * 2.88)
-    const r = 135 * (1 - k)
-    scope(0, 0, 0, 1, fade, () => {
-      halo(0, 0, 123, 'rgba(255,175,32,' + 0.6 * k + ')')
+    const lock = ease((t - 0.12) * 5)
+    const fade = 1 - clamp((t - 0.65) * 2.88)
+    scope(0, 0, 0.27, 1, fade, () => {
+      halo(0, 0, 160, '#ff8a0069')
       seq(6, (j) => {
-        const a = (j * PI) / 3 + 0.18
-        scope(0, 0, a, 1, k, () => {
-          ctx.translate(r, 0)
-          const glow = ctx.createLinearGradient(13, 0, 159, 0)
-          glow.addColorStop(0, '#fff9cc')
-          glow.addColorStop(0.3, '#ffe156')
-          glow.addColorStop(1, '#eb8c1875')
-          ctx.shadowColor = '#ffb22e'
-          ctx.shadowBlur = 14
-          shape(new Path2D('M12 -5L137 -24 159 -18 159 13 139 22 12 6Z'), glow, '#fffac1', 1)
-          ctx.shadowBlur = 0
-          shape(new Path2D('M12 5L139 12 159 4 159 14 139 22Z'), '#dc7311ab')
-          line(
-            [
-              [12, -4],
-              [140, -22],
-              [158, -18]
-            ],
-            '#fffef2',
-            2
-          )
-          line(
-            [
-              [24, 0],
-              [143, -5]
-            ],
-            '#fffccd',
-            1.2
-          )
-          if (k > 0.92) glint(16, 0, 9, '#fff6de')
+        const k = ease((t - j * 0.018) * 5)
+        scope(0, 0, (j * PI) / 3, 1, k, () => {
+          ctx.translate(146 * (1 - k), 0)
+          const glow = ctx.createLinearGradient(0, 0, 176, 0)
+          glow.addColorStop(0, '#ffffe4')
+          glow.addColorStop(0.24, '#fff692')
+          glow.addColorStop(0.75, '#ff9109c7')
+          glow.addColorStop(1, '#ff4d0000')
+          shape(prism, glow, '#ffd88b', 0.7)
+          shape(highlight, '#fff7c6ad')
+          shape(shade, '#b7370066')
+          spark(ctx, 7, 0, 164, -7, 1.2, '#fff5b8')
+          seq(12, (i) => {
+            const r = 14 + 150 * ((i * 0.618 + 2 - t * 1.6) % 1)
+            const y = sin(i * 5.6 + j) * 0.24
+            spark(ctx, r, y * r, -31 * k, -31 * k * y, 0.54, '#ffdf72d4')
+          })
+          halo(40, -2, 35, '#ffbf228c')
         })
       })
-      if (k > 0.92) {
-        const u = clamp((t - 0.19) * 2.15)
-        seq(2, (j) => {
+      if (lock <= 0) return
+      scope(0, 0, t, lock, lock, () => {
+        for (const r of [76, 81, 113]) {
           ctx.beginPath()
-          ctx.arc(0, 0, 30 + 103 * ease(u) * (1 + j * 0.36), 0, TAU)
-          ctx.strokeStyle = 'rgba(255,208,68,' + (1 - u) + ')'
-          ctx.lineWidth = 2 - j
+          ctx.arc(0, 0, r, 0, TAU)
+          ctx.strokeStyle = r === 76 ? '#ffc558' : '#ffe59c98'
+          ctx.lineWidth = 0.86
           ctx.stroke()
+        }
+        seq(72, (i) => {
+          const a = (i * TAU) / 72
+          const r = i % 6 === 0 ? 10 : 3
+          spark(ctx, 81 * cos(a), 81 * sin(a), r * cos(a), r * sin(a), 0.85, '#ffde8acc')
         })
-        seq(24, (j) =>
-          glint(cos(j * 2.4) * u * 195, sin(j * 2.4) * u * 195, 3 + (j % 5), '#ffe595', 1 - u)
-        )
-      }
+        halo(0, 0, 76, '#ffcf12ac')
+        halo(0, 0, 26, '#fffef2')
+        seq(48, (i) => {
+          const a = i * 2.4
+          const r = (56 + 92 * sin(i) ** 2) * ease((t - 0.15) * 2)
+          spark(ctx, cos(a) * r, sin(a) * r, 13 * cos(a), 13 * sin(a), 0.82, '#ffec85')
+        })
+      })
     })
   }
   function barrier(t: number) {
@@ -634,7 +547,7 @@ export function actionPainter(ctx: CanvasRenderingContext2D, theme: AnimeTheme) 
   return (kind: Gesture, t: number, width: number, height: number, angle: number) => {
     switch (kind) {
       case 'click':
-        if (theme === 'bleach') slash(0, 0, angle, 1, t)
+        if (theme === 'bleach') slash(ctx, t, angle, 3.5, 0.54)
         else if (theme === 'inuyasha') shikon(0, 0, t)
         else grapple(0, 0, t)
         break
@@ -647,11 +560,12 @@ export function actionPainter(ctx: CanvasRenderingContext2D, theme: AnimeTheme) 
       case 'reward': {
         const grow = ease(t * 3)
         if (theme === 'bleach') {
-          for (const side of [-1, 1]) butterfly(side * 31 * grow, -32 * t, side * 0.46, grow, 1, t * 15)
+          for (const side of [-1, 1])
+            butterfly(side * 31 * grow, -32 * t, side * 0.46, grow, 1, t * 15)
         } else if (theme === 'inuyasha') {
           const radius = 69 * (1 - grow)
-          seq(5, i => {
-            const a = i * TAU / 5 + t * 2
+          seq(5, (i) => {
+            const a = (i * TAU) / 5 + t * 2
             shard(radius * cos(a), radius * sin(a), a, 0.8, 1 - grow)
           })
           jewel(0, 0, grow * 1.45, grow)

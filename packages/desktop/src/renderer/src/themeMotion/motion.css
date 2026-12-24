@@ -508,6 +508,14 @@
   background-color: transparent !important;
 }
 
+/* Preserve bright glyphs under the black core of a passing blade. */
+.theme-response[data-response='bleach-click'],
+.theme-response[data-response='bleach-double'],
+.theme-response[data-response='bleach-trail'],
+.theme-response[data-design='bleach']:not([data-response='dwell']) {
+  mix-blend-mode: lighten;
+}
+
 @media print {
   .theme-response,
   .theme-motion-scene {

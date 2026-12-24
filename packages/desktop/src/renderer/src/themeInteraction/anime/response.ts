@@ -21,6 +21,10 @@ export function animeResponse(theme: AnimeTheme, kind: Gesture, point: Point & {
     const margin = 164 * size
     x += x - bounds.left > 2 * margin ? -margin : margin
     y = Math.min(bounds.bottom - margin, Math.max(bounds.top + margin, y))
+  } else if (theme === 'bleach' && kind === 'save') {
+    // Without a visible cover the default anchor is only 64 px below the toolbar.
+    const margin = Math.min(102 * size, bounds.height / 2)
+    y = Math.min(bounds.bottom - margin, Math.max(bounds.top + margin, y))
   }
   const rect = cover ?? new DOMRect(x - width * size / 2, y - height * size / 2, width * size, height * size)
   let render: ReturnType<typeof actionPainter> | undefined

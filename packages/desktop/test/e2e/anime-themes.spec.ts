@@ -60,6 +60,22 @@ for (const [theme, heading] of [['bleach', '月牙天冲'], ['inuyasha', '穿越
       await page.mouse.dblclick(x, y)
       await expect(response('double')).toHaveCount(1)
       expect(await page.evaluate(() => document.getSelection()?.toString().trim())).toBe('Willow')
+      if (theme === 'bleach') {
+        const blade = response('double')
+        await expect(blade).toHaveCSS('mix-blend-mode', 'lighten')
+        await expect.poll(() => blade.evaluate((el: HTMLCanvasElement) => {
+          const pixels = el.getContext('2d')?.getImageData(0, 0, el.width, el.height).data
+          if (!pixels) return false
+          let red = 0
+          let white = 0
+          for (let i = 0; i < pixels.length; i += 4) {
+            if (pixels[i + 3] < 100 || pixels[i] < 210) continue
+            if (pixels[i + 1] < 100) red++
+            if (pixels[i + 1] > 210 && pixels[i + 2] > 180) white++
+          }
+          return red > 100 && white > 12
+        }), { timeout: 1400, intervals: [80] }).toBe(true)
+      }
       await expect(response('double')).toHaveCount(0)
       expect(await extraClick.evaluate(count => count())).toBe(0)
       await extraClick.dispose()

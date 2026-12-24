@@ -5,6 +5,51 @@ export const ease = (x: number) => 1 - (1 - clamp(x)) ** 3
 export function seq(n: number, fn: (i: number) => void) {
   for (let i = 0; i < n; i++) fn(i)
 }
+
+function butterflyPaths() {
+  const wing = new Path2D(
+    'M0 1C4 -13 14 -16 29 -21Q23 -12 23 -7Q20 -7 20 -4Q17 0 13 0Q19 1 17 5Q14 6 15 9Q11 9 14 19Q10 14 9 11Q4 14 0 2Z'
+  )
+  const vein = new Path2D(
+    'M1 0Q10 -12 23 -17L13 -7L17 -9Q9 -2 1 0M4 1Q11 -3 19 -4Q13 0 4 1M2 2Q9 3 11 9Q5 9 2 2M3 1L15 2L13 5Z'
+  )
+  const flecks = new Path2D('M20 -9l4 -5 -3 6ZM18 -5l2 -2 -1 2ZM13 6l1 2 -2 -1ZM7 9l1 1 -2 0Z')
+  const body = new Path2D('M0 -5Q3 0 0 11Q-3 0 0 -5')
+  const feelers = new Path2D('M-5 -11Q0 -8 0 -4Q0 -9 5 -12M0 -3V5')
+  return { wing, vein, flecks, body, feelers }
+}
+
+let wings: ReturnType<typeof butterflyPaths> | undefined
+
+export function paintButterfly(c: CanvasRenderingContext2D, t: number) {
+  wings ??= butterflyPaths()
+  const { wing, vein, flecks, body, feelers } = wings
+  for (const side of [-1, 1]) {
+    c.save()
+    c.scale(side * (0.13 + 0.87 * Math.abs(cos(t + side * 0.09))), 1)
+    c.rotate(0.09 * sin(2 * t))
+    const fire = c.createLinearGradient(3, 0, 24, -12)
+    fire.addColorStop(0, '#720722')
+    fire.addColorStop(0.48, '#ef122a')
+    fire.addColorStop(0.92, '#ffbb83')
+    c.fillStyle = '#080610'
+    c.fill(wing)
+    c.lineWidth = 0.64
+    c.strokeStyle = fire
+    c.stroke(wing)
+    c.fillStyle = fire
+    c.fill(vein)
+    c.fillStyle = '#ffad86'
+    c.fill(flecks)
+    c.restore()
+  }
+  c.fillStyle = '#100711'
+  c.fill(body)
+  c.strokeStyle = '#ff9c76'
+  c.lineWidth = 0.62
+  c.stroke(feelers)
+}
+
 export function createBrush(ctx: CanvasRenderingContext2D) {
   function scope(
     x: number,
@@ -129,52 +174,8 @@ export function createBrush(ctx: CanvasRenderingContext2D) {
         )
     })
   }
-  const wingTop = new Path2D('M0 2Q7 -18 28 -21Q31 -2 10 5Z')
-  const wingLow = new Path2D('M0 3Q26 1 17 14Q9 16 8 21L4 14Z')
   function butterfly(x: number, y: number, rot: number, s: number, a: number, t: number) {
-    scope(x, y, rot, s, a, () => {
-      for (const sign of [-1, 1]) {
-        ctx.save()
-        ctx.scale(sign * (0.16 + 0.84 * Math.abs(cos(t))), 1)
-        shape(wingTop, '#120e19', '#db6252', 0.65)
-        shape(wingLow, '#18111c', '#b94436', 0.65)
-        line(
-          [
-            [1, 3],
-            [13, -4, 24, -16],
-            [21, -6, 8, 1]
-          ],
-          '#ad2724',
-          1.5
-        )
-        line(
-          [
-            [2, 3],
-            [12, 8],
-            [8, 15]
-          ],
-          '#ef5346',
-          1.3
-        )
-        line(
-          [
-            [0, 0],
-            [2, -8, 8, -11]
-          ],
-          '#b34f41',
-          0.85
-        )
-        ctx.restore()
-      }
-      line(
-        [
-          [0, -4],
-          [0, 11]
-        ],
-        '#3c171c',
-        2
-      )
-    })
+    scope(x, y, rot, s, a, () => paintButterfly(ctx, t))
   }
   const fragment = new Path2D('M0 -11L4 -2 2 8 -4 2Z')
   function shard(x: number, y: number, r: number, s: number, a: number) {

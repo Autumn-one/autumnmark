@@ -1,7 +1,8 @@
 import type { featuredThemes } from 'common/theme'
 import type { Design } from './motion'
 import { kimimaro, haku, fujihana, hinata, jujutsu } from './winter'
-import { bleach, inuyasha, attackOnTitan, kikyoStarlight, tianyaDance } from './blades'
+import { bleach } from './bleach'
+import { inuyasha, attackOnTitan, kikyoStarlight, tianyaDance } from './blades'
 import {
   valleyScar,
   valleyRift,
