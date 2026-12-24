@@ -234,6 +234,91 @@ test('a fast flick plays once at the landing point and gathers its tail along th
   }
 })
 
+test('a fast mouse circle triggers the circle effect without restarting during continuous spins', async() => {
+  const { app, page } = await launchWithMarkdown(original, { preferences })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.bringToFront()
+    const editor = page.locator('.editor-wrapper')
+    await expect(editor).toHaveAttribute('data-motion-theme', options.id)
+    const result = await editor.evaluate(async el => {
+      const box = el.getBoundingClientRect()
+      const cx = Math.round(box.left + box.width / 2)
+      const cy = Math.round(box.top + box.height / 2)
+      const circle = () => document.querySelector<HTMLCanvasElement>('canvas[data-response="circle"]')
+      const flick = () => document.querySelector<HTMLCanvasElement>('canvas[data-response="flick"]')
+      // Simulate a 120 ms circle at 60 Hz (only 7-8 frames per turn) drawn for two continuous turns.
+      let firstSurface: HTMLCanvasElement | null = null
+      let sameSurface = true
+      for (let i = 0; i <= 15; i++) {
+        const a = i * (2 * Math.PI / 7.2)
+        el.dispatchEvent(new PointerEvent('pointermove', {
+          pointerType: 'mouse',
+          isPrimary: true,
+          clientX: cx + Math.cos(a) * 84,
+          clientY: cy + Math.sin(a) * 76
+        }))
+        const current = circle()
+        if (current) {
+          if (!firstSurface) firstSurface = current
+          else if (current !== firstSurface) sameSurface = false
+        }
+        await new Promise(resolve => setTimeout(resolve, 16))
+      }
+      await new Promise(resolve => setTimeout(resolve, 90))
+      return {
+        triggered: !!firstSurface,
+        sameSurface,
+        stillPlaying: !!circle() && circle() === firstSurface,
+        hijackedByFlick: !!flick()
+      }
+    })
+    expect(result).toEqual({
+      triggered: true,
+      sameSurface: true,
+      stillPlaying: true,
+      hijackedByFlick: false
+    })
+    await painted(page, 'circle')
+    // A second fast circle delivered via coalesced samples in a new region should also trigger cleanly.
+    const coalescedTriggered = await editor.evaluate(async el => {
+      const box = el.getBoundingClientRect()
+      const cx = Math.round(box.left + box.width * 0.25)
+      const cy = Math.round(box.top + box.height * 0.35)
+      const previous = document.querySelector<HTMLCanvasElement>('canvas[data-response="circle"]')
+      const total = 12
+      for (let frame = 0; frame < 3; frame++) {
+        const batch: PointerEvent[] = []
+        for (let sub = 0; sub < 4; sub++) {
+          const i = frame * 4 + sub
+          const a = i * (2 * Math.PI / (total - 1))
+          batch.push(new PointerEvent('pointermove', {
+            pointerType: 'mouse',
+            isPrimary: true,
+            clientX: cx + Math.cos(a) * 68,
+            clientY: cy + Math.sin(a) * 64
+          }))
+        }
+        const last = batch[batch.length - 1]
+        el.dispatchEvent(new PointerEvent('pointermove', {
+          pointerType: 'mouse',
+          isPrimary: true,
+          clientX: last.clientX,
+          clientY: last.clientY,
+          coalescedEvents: batch
+        }))
+        await new Promise(resolve => setTimeout(resolve, 16))
+      }
+      const next = document.querySelector<HTMLCanvasElement>('canvas[data-response="circle"]')
+      return !!next && next !== previous
+    })
+    expect(coalescedTriggered).toBe(true)
+    await painted(page, 'circle')
+  } finally {
+    await app.close()
+  }
+})
+
 test('mouse gestures paint outside the document and preserve native scrolling and selection', async() => {
   test.setTimeout(60000)
   const { app, page, filePath } = await launchWithMarkdown(original, { preferences })

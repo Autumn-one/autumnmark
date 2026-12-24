@@ -5,10 +5,11 @@ import type { Point } from './canvas'
 import { chapterScene } from './fujihana'
 import { pointerArt } from './pointerArt'
 import { designFor } from './designs'
-import { circleIn, distance, flickFrom, nextCombo, type Sample } from './pointerPath'
+import { circleIn, distance, flickFrom, nextCombo, type Loop, type Sample } from './pointerPath'
 
 const holdDelay = 420
 const flickSettleMs = 56
+const circleRetriggerMs = 900
 const jitter = 5
 
 interface Press {
@@ -19,8 +20,8 @@ interface Press {
   drawable: boolean
 }
 
-function sample(event: MouseEvent): Sample {
-  return { x: event.clientX, y: event.clientY, time: event.timeStamp }
+function sample(event: MouseEvent, fallbackTime?: number): Sample {
+  return { x: event.clientX, y: event.clientY, time: event.timeStamp || fallbackTime || 0 }
 }
 
 function modified(event: MouseEvent) {
@@ -45,6 +46,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   let flickTimer = 0
   let pendingFlick: { end: Sample; angle: number } | undefined
   let lastLanding = -Infinity
+  let lastCircle: (Loop & { time: number }) | undefined
   let suppressTap = false
   let lastMiddle: { step: number; time: number } | undefined
 
@@ -100,6 +102,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     cancelPath()
     combo = undefined
     lastMiddle = undefined
+    lastCircle = undefined
     art.stop()
   }
 
@@ -262,20 +265,46 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     }
     if (teng && (art.current() === 'middle' || art.current() === 'release')) return
     if (!options.flick && !options.circle) return
-    const previous = path.at(-1)
-    if (previous && point.time - previous.time > 240) cancelPath()
-    else if (previous && distance(previous, point) < 4) {
-      if (pendingFlick) pendingFlick.end = point
-      return
+    // Chromium coalesces pointermove to the display refresh rate; read raw samples so fast circles keep their curve.
+    const coalesced = typeof event.getCoalescedEvents === 'function' ? event.getCoalescedEvents() : []
+    const samples = coalesced.length ? coalesced.map(item => sample(item, point.time)) : [point]
+    let framePrevious = path.at(-1)
+    let added = false
+    let triggeredCircle = false
+    for (const next of samples) {
+      const previous = path.at(-1)
+      if (previous && next.time - previous.time > 240) {
+        cancelPath()
+        framePrevious = undefined
+      } else if (previous && distance(previous, next) < 4) {
+        if (pendingFlick) pendingFlick.end = next
+        continue
+      }
+      while (path.length && next.time - path[0].time > 1900) path.shift()
+      if (path.length >= 256) path.splice(0, 128, ...path.slice(0, 128).filter((_, i) => i % 2 === 0))
+      path.push(next)
+      if (!framePrevious) framePrevious = next
+      added = true
+      if (options.circle && !triggeredCircle) {
+        const loop = circleIn(path)
+        if (loop) {
+          triggeredCircle = true
+          cancelPath()
+          // Continuous fast spinning would otherwise restart the animation from frame zero on every loop.
+          const playingSameCircle = art.current() === 'circle' && !!lastCircle &&
+            next.time - lastCircle.time < circleRetriggerMs &&
+            distance(loop, lastCircle) < Math.max(loop.radius, lastCircle.radius) * 1.6
+          if (!playingSameCircle) {
+            lastCircle = { ...loop, time: next.time }
+            art.circle(loop)
+          }
+        }
+      }
     }
-    if (path.length >= 192) path.splice(0, 96, ...path.slice(0, 96).filter((_, i) => i % 2 === 0))
-    path.push(point)
-    const loop = options.circle ? circleIn(path) : undefined
-    if (loop) {
-      cancelPath()
-      art.circle(loop)
-    } else if (options.flick && previous && art.current() !== 'circle') {
-      trackFlick(point, previous)
+    const latest = path.at(-1)
+    if (!triggeredCircle && added && latest && options.flick && framePrevious &&
+      framePrevious !== latest && art.current() !== 'circle') {
+      trackFlick(latest, framePrevious)
     }
   }
 
