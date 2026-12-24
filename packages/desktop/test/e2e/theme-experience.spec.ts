@@ -262,7 +262,8 @@ test('each illustrated theme responds without changing the document or intercept
     await page.mouse.down()
     await page.mouse.move(rect.x + 64, rect.y + 10, { steps: 5 })
     await page.mouse.up()
-    await expect(response).toHaveCount(0)
+    await expect(response).toHaveCount(1)
+    await expect(response).toHaveAttribute('data-response', 'selection')
     await expect(p).toContainText('A quiet line.')
     expect(errors).toEqual([])
   } finally {

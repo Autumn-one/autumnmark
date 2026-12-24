@@ -15,7 +15,7 @@ In **Preferences → Theme → Mouse gestures**, choose which effects to enable 
 - Hold the left button still for about half a second, then release. The longer you charge, the larger the response. In **湘南夏日**, the ball bounces until you release it to shoot at the hoop.
 - Draw a circle without holding a button, flick the pointer, or rest it for 2.4 seconds. Drag over an illustration or empty space to draw a temporary trail.
 - Scroll in either direction to move the scene. Press the middle button, click the same spot quickly three or five times, or cross the window edge for other animations.
-- **Text selection** follows the native selection as you drag or extend it with the keyboard. In **骨上生花**, interlocking bone spires grow from the edges. In **白 · 雾中初雪**, frost forms across each selected line. The pattern fades after release. Your selection stays available for copying and editing.
+- **Text selection** replaces the solid highlight with a pattern that follows each selected line. In **骨上生花**, bone spires grow above and below the letters. In **白 · 雾中初雪**, frost spreads along the selection. The animation settles when you stop dragging. The pattern stays until you clear the selection. Turning off the effect restores the normal highlight.
 
 Each featured theme has its own set of drawings in `../themeInteraction/designs`. The registry requires every gesture, including charge release and text selection. The design tests compare paths without colors, and the selection tests check actual pixels in Electron.
 

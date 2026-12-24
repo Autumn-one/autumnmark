@@ -63,7 +63,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const allowed = () => available() && !muted()
   const gestures = anime ? animeGestures(host, anime, options, brush.draw, play, allowed, excluded, capture) : undefined
   const pointer = pointerGestures(host, id, scene, options, allowed, activePane, excluded, signal)
-  const selection = options.selection ? selectionArt(host, id, scene, options.level === 'full', allowed, signal) : undefined
+  const selection = options.selection ? selectionArt(host, id, scene, options.level === 'full', available, muted, signal) : undefined
   function reset() {
     pointer?.reset()
     selection?.reset()
@@ -330,13 +330,18 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     pointer?.scroll()
     clear()
   }, capture)
-  document.addEventListener('visibilitychange', reset, { signal })
-  reduced.addEventListener('change', reset, { signal })
+  function refreshVisibility() {
+    reset()
+    if (available()) selection?.refresh()
+  }
+  document.addEventListener('visibilitychange', refreshVisibility, { signal })
+  reduced.addEventListener('change', refreshVisibility, { signal })
   return {
     celebrate,
     setActive(value: boolean) {
       active = value
       if (!active) reset()
+      else selection?.refresh()
     },
     dispose() {
       controller.abort()

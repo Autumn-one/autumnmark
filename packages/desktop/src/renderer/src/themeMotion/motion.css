@@ -503,6 +503,11 @@
     }
   }
 }
+[data-selection-art] .mu-container::selection,
+[data-selection-art] .mu-container *::selection {
+  background-color: transparent !important;
+}
+
 @media print {
   .theme-response,
   .theme-motion-scene {

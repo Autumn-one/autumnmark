@@ -8,6 +8,12 @@ import { launchWithMarkdown } from './helpers'
 const text = '风穿过山谷，雪落在枝头。静静翻过这一页，远处又传来了钟声。'
 const markdown = text + '\n\n' + '这是另一段，包含 **加粗文字** 和普通文字。'
 const canvas = 'canvas[data-response="selection"]'
+const transparent = 'rgba(0, 0, 0, 0)'
+
+function highlight(page: Page) {
+  return page.locator('.editor-wrapper .mu-container .mu-plain-text').first()
+    .evaluate(el => getComputedStyle(el, '::selection').backgroundColor)
+}
 
 async function coverage(page: Page) {
   return page.locator(canvas).evaluate((el: HTMLCanvasElement) => {
@@ -49,16 +55,20 @@ for (const theme of ['kimimaro', 'haku']) {
       })
       const mouse = page.mouse
       const surface = page.locator(canvas)
+      const native = await highlight(page)
+      expect(native).not.toBe(transparent)
       const at = (portion: number) => mouse.move(rect.x + rect.width * portion, rect.y, { steps: 5 })
       await at(0.05)
       await mouse.down()
       await at(0.36)
       await expect(surface).toHaveAttribute('data-direction', 'forward')
       await expect(surface).toHaveCSS('pointer-events', 'none')
+      await expect.poll(() => highlight(page)).toBe(transparent)
       await expect.poll(async() => (await coverage(page)).width).toBeGreaterThan(30)
       const small = await coverage(page)
       await at(0.94)
       await expect.poll(async() => (await coverage(page)).width).toBeGreaterThan(small.width * 2)
+      await page.waitForTimeout(420)
       await at(0.24)
       await expect.poll(async() => (await coverage(page)).width).toBeLessThan(small.width)
       const second = await editor.locator('.mu-container .mu-paragraph').nth(1).boundingBox()
@@ -66,9 +76,13 @@ for (const theme of ['kimimaro', 'haku']) {
       await mouse.move(second.x + 280, second.y + second.height / 2, { steps: 6 })
       await expect.poll(async() => (await coverage(page)).height).toBeGreaterThan(small.height * 1.4)
       await mouse.up()
-      await expect(surface).toHaveCount(0)
+      await page.waitForTimeout(950)
+      await expect(surface).toBeVisible()
+      expect(await highlight(page)).toBe(transparent)
       expect(await page.evaluate(() => document.getSelection()?.toString())).toContain('加粗文字')
       await page.keyboard.press('ArrowRight')
+      await expect(surface).toHaveCount(0)
+      expect(await highlight(page)).toBe(native)
       await at(0.9)
       await mouse.down()
       await at(0.14)
@@ -76,6 +90,7 @@ for (const theme of ['kimimaro', 'haku']) {
       await expect.poll(async() => (await coverage(page)).width).toBeGreaterThan(small.width)
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await expect(surface).toHaveCount(0)
+      expect(await highlight(page)).toBe(native)
       await mouse.up()
       await expect(run).toHaveText(text)
       await expect(editor.locator(canvas)).toHaveCount(0)
@@ -104,6 +119,7 @@ test('every featured theme paints a keyboard selection with an independent opt-o
       await page.keyboard.press('Home')
       await page.keyboard.press('Shift+End')
       await expect(page.locator(canvas), id).toHaveAttribute('data-design', scenes[id].effect)
+      await expect.poll(() => highlight(page), { message: id }).toBe(transparent)
       await expect.poll(async() => (await coverage(page)).width, { message: id }).toBeGreaterThan(20)
       await page.keyboard.press('ArrowLeft')
       await expect(page.locator(canvas)).toHaveCount(0)
@@ -118,6 +134,7 @@ test('every featured theme paints a keyboard selection with an independent opt-o
     await expect.poll(() => page.evaluate(() => document.getSelection()?.toString())).toBe(text)
     await page.waitForTimeout(150)
     await expect(page.locator(canvas)).toHaveCount(0)
+    expect(await highlight(page)).not.toBe(transparent)
     expect(errors).toEqual([])
   } finally {
     await app.close()

@@ -35,7 +35,8 @@ test('Kimimaro responds to clicks, motion and saves without changing word select
     await page.mouse.down()
     await page.mouse.move(x, y, { steps: 6 })
     await page.mouse.up()
-    await expect(effects).toHaveCount(0)
+    await expect(effects).toHaveCount(1)
+    await expect(effects).toHaveAttribute('data-response', 'selection')
     expect(await page.evaluate(() => document.getSelection()?.isCollapsed)).toBe(false)
     await page.keyboard.press('ArrowLeft')
 
@@ -67,7 +68,7 @@ test('Kimimaro responds to clicks, motion and saves without changing word select
     await page.mouse.move(x + 80, y, { steps: 12 })
     await expect(response('spine')).toHaveCount(1)
     await page.evaluate(value => window.electron.ipcRenderer.invoke('mt::preferences::update', {
-      themeExperiences: [{ ...value, click: false, hover: false, writing: false }]
+      themeExperiences: [{ ...value, click: false, hover: false, writing: false, selection: false }]
     }), options)
     await expect(effects).toHaveCount(0)
     await page.mouse.move(x + 120, y, { steps: 8 })

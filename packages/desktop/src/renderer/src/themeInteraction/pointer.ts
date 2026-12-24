@@ -42,6 +42,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   let combo: ReturnType<typeof nextCombo> | undefined
   let lastFlick = -Infinity
   let suppressTap = false
+  let lastMiddle: { step: number; time: number } | undefined
 
   function available() {
     return allowed() && !(scene.effect === 'frost' && host.closest('[data-haku-wind-only]'))
@@ -70,29 +71,58 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     cancelPress()
     path.length = 0
     combo = undefined
+    lastMiddle = undefined
     art.stop()
   }
 
+  function artworkAt(target: Element) {
+    if (id === 'fujihana') return chapterScene(target, scene)
+    const cover = target.closest(coverSelector)
+    return cover ? coverScene(id, cover, scene) : scene
+  }
+
+  function middle(event: MouseEvent) {
+    const isDown = event.type === 'pointerdown' || event.type === 'mousedown'
+    if (!options.middle || (event.button !== 1 && !(isDown && event.buttons === 4)) ||
+      !(event.target instanceof Element) || blocked(event)) return
+
+    // Devices can start at different points in the pointerdown → mousedown → mouseup → auxclick sequence.
+    const step = ['pointerdown', 'mousedown', 'mouseup', 'auxclick'].indexOf(event.type)
+    const continuation = lastMiddle && step > lastMiddle.step &&
+      (event.type === 'mouseup' || event.timeStamp - lastMiddle.time < 350)
+    lastMiddle = { step, time: event.timeStamp }
+    if (continuation) return
+    cancelRest()
+    cancelPress()
+    path.length = 0
+    combo = undefined
+    art.burst('middle', sample(event), 1, artworkAt(event.target))
+  }
+
+  function interrupt() {
+    // Native wheel-button autoscroll can cancel the pointer stream before the first frame.
+    if (art.current() !== 'middle') reset()
+  }
+
   function down(event: PointerEvent) {
+    if (event.pointerType !== 'touch' && (event.button === 1 || event.buttons === 4)) {
+      middle(event)
+      return
+    }
+    lastMiddle = undefined
     cancelRest()
     cancelPress()
     suppressTap = false
     path.length = 0
     if (art.current() !== 'combo') art.stop()
-    if (!event.isPrimary || event.pointerType !== 'mouse' || blocked(event) || !(event.target instanceof Element)) {
+    if (event.button !== 0 || !event.isPrimary || event.pointerType !== 'mouse' || blocked(event) || !(event.target instanceof Element)) {
       combo = undefined
       return
     }
-    if (!options.charge && !options.stroke && !options.combo && event.button === 0) return
+    if (!options.charge && !options.stroke && !options.combo) return
     const point = sample(event)
-    const cover = event.target.closest(coverSelector)
-    const artwork = id === 'fujihana' ? chapterScene(event.target, scene) : cover ? coverScene(id, cover, scene) : scene
-    if (event.button !== 0) {
-      combo = undefined
-      if (event.button === 1 && options.middle) art.burst('middle', point, 1, artwork)
-      return
-    }
-    const drawable = !!cover || !event.target.closest('.mu-plain-text, code, pre, td, th')
+    const artwork = artworkAt(event.target)
+    const drawable = !!event.target.closest(coverSelector) || !event.target.closest('.mu-plain-text, code, pre, td, th')
     press = { pointerId: event.pointerId, start: point, artwork, line: [point], drawable }
     if (!options.charge) return
     holdTimer = window.setTimeout(() => {
@@ -214,10 +244,15 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   }
 
   host.addEventListener('pointerdown', down, capture)
+  if (options.middle) {
+    host.addEventListener('mousedown', middle, capture)
+    host.addEventListener('mouseup', middle, capture)
+    host.addEventListener('auxclick', middle, capture)
+  }
   host.addEventListener('pointermove', move, capture)
   host.addEventListener('pointerup', up, capture)
-  host.addEventListener('pointercancel', reset, capture)
-  host.addEventListener('pointerleave', reset, { signal })
+  host.addEventListener('pointercancel', interrupt, capture)
+  host.addEventListener('pointerleave', interrupt, { signal })
   host.addEventListener('dragstart', reset, capture)
   host.addEventListener('wheel', wheel, capture)
   document.addEventListener('selectionchange', () => {
@@ -232,7 +267,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   return {
     reset,
     scroll() {
-      if (art.current() !== 'wheel') reset()
+      if (art.current() !== 'wheel') interrupt()
     },
     suppressTap: () => suppressTap
   }

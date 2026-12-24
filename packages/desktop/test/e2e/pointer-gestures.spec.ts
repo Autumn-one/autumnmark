@@ -110,9 +110,56 @@ test('mouse gestures paint outside the document and preserve native scrolling an
     await mouse.up()
     expect(await page.evaluate(() => document.getSelection()?.toString())).toContain('illow')
     await expect(page.locator('[data-response="stroke"], [data-response="charge"]')).toHaveCount(0)
-    await expect(editor.locator('.theme-response')).toHaveCount(0)
+    await expect(editor.locator('[data-response="selection"]')).toHaveCount(1)
+    await expect(editor.locator('.mu-container .theme-response')).toHaveCount(0)
     expect(readFileSync(filePath, 'utf8')).toBe(original)
     expect(errors).toEqual([])
+  } finally {
+    await app.close()
+  }
+})
+
+test('middle-click survives autoscroll and works with partial mouse event sequences', async() => {
+  const { app, page } = await launchWithMarkdown(original, { preferences })
+  try {
+    await page.bringToFront()
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const target = page.locator('.editor-wrapper .mu-paragraph').first()
+    const result = await target.evaluate(el => {
+      const box = el.getBoundingClientRect()
+      const init = { button: 1, bubbles: true, cancelable: true, clientX: box.left + 32,
+        clientY: box.top + box.height / 2 }
+      const events = [
+        new PointerEvent('pointerdown', { ...init, pointerType: 'mouse', isPrimary: true, buttons: 4 }),
+        new MouseEvent('mousedown', { ...init, buttons: 4 }),
+        new PointerEvent('pointercancel', { pointerType: 'mouse', bubbles: true }),
+        new Event('scroll'),
+        new MouseEvent('mouseup', init),
+        new MouseEvent('auxclick', init)
+      ]
+      let canvas: Element | null = null
+      const frames = []
+      for (const event of events) {
+        el.dispatchEvent(event)
+        const current = document.querySelector('[data-response="middle"]')
+        if (!canvas) canvas = current
+        frames.push(current !== null && current === canvas && !event.defaultPrevented)
+      }
+      return frames
+    })
+    expect(result).toEqual([true, true, true, true, true, true])
+    const surface = await painted(page, 'middle')
+    for (const event of ['auxclick', 'mouseup', 'mousedown']) {
+      await expect(surface).toHaveCount(0)
+      await target.evaluate((el, type) => {
+        const { x, y } = el.getBoundingClientRect()
+        el.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 1, clientX: x + 20, clientY: y + 10 }))
+      }, event)
+      await painted(page, 'middle')
+    }
+    await expect(surface).toHaveCount(0)
+    await target.dispatchEvent('auxclick', { button: 1, ctrlKey: true })
+    await expect(surface).toHaveCount(0)
   } finally {
     await app.close()
   }

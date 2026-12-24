@@ -88,7 +88,7 @@ test('Fujihana preserves selection and respects typing and checklist preferences
     await page.mouse.move(x + 60, y, { steps: 6 })
     await page.mouse.up()
     await expect.poll(() => page.evaluate(() => document.getSelection()?.toString())).toContain('ater')
-    await expect(page.locator('.theme-response')).toHaveCount(0)
+    await expect(page.locator('.theme-response')).toHaveAttribute('data-response', 'selection')
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End')
     await page.bringToFront()

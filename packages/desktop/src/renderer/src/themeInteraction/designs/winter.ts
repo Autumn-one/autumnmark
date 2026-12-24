@@ -56,17 +56,27 @@ const ribs: Shape = (c, f) => {
   }
 }
 const thicket: Shape = (c, f) => {
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 7; i++) {
+    const seed = f.i * 7 + i
+    const x = (i + 0.5) * 40 / 7 - 20
+    const bend = 2 + 2.6 * sin(seed * 2.47)
+    const grow = ease(1.4 * f.t - i * 0.065)
+    const spine = 3 + grow * (14 + 4.6 * cos(seed * 2.62))
     c.save()
-    const seed = f.i * 5 + i
-    const top = seed % 2 === 1
-    c.translate(-16 + i * 8, top ? -10 : 10)
-    if (top) c.scale(1, -1)
-    const h = 3 + (10 + 5 * cos(seed * 2.32)) * ease(1.4 * f.t - i / 10)
-    spike(c, h, 3.4 + sin(seed), 3 + 2.5 * sin(seed * 0.72))
-    stroke(c, '#946943', 0.7, 'M-3 -2Q0 -1 3 -2')
-    if (seed % 4 === 0) dot(c, 0, -2, 1, '#b53828')
+    c.translate(x, 6 + sin(seed * 2))
+    spike(c, spine, 2.6 + 0.7 * cos(seed), bend)
+    if (seed % 3 === 1) {
+      c.translate(0, -spine * 0.51)
+      c.rotate(-0.57)
+      spike(c, 7 * grow, 1.5, -1.8)
+    }
     c.restore()
+    c.save()
+    c.translate(x + 1, 6.4 + 0.7 * cos(seed))
+    c.scale(1, -1)
+    spike(c, 2 + grow * (5.6 + 2.4 * sin(seed * 1.66)), 2.4, -bend * 0.65)
+    c.restore()
+    if (seed % 4 === 0) dot(c, x, 6.4, 0.88, '#b53828')
   }
 }
 export const kimimaro: Design = {
@@ -114,15 +124,15 @@ const snow: Shape = (c, f) => {
   }
 }
 const freeze: Shape = (c, f) => {
-  fill(c, '#84def599', 'M-20 -10H20V10H-20Z')
-  fill(c, '#edffff9c', 'M-20 -9L-10 1L4 -10ZM-4 10L10 1L18 10Z')
+  fill(c, '#84def5a1', 'M-20 -5L-8 -8L8 4L20 -5L13 9L-4 6L-20 9Z')
+  fill(c, '#edffff9c', 'M-20 -9L-10 1L4 -12ZM-4 11L10 1L18 10Z')
   const x = 7 * sin(f.i * 6.8)
   const fracture = 'M-20 -4L-9 -2L' + x + ' 2L9 -5L20 3M-9 -2L-6 -10M' + x + ' 2L-4 10M9 -5L13 -10'
   stroke(c, '#478eb6aa', 1.65, fracture)
   stroke(c, '#edffff', 0.9, fracture)
   for (let i = 0; i < 6; i++) {
-    const h = 2 + (0.6 + 0.35 * cos(i * 5 + f.i)) * 6 * ease(f.t)
-    put(c, f, prism, -17 + 7 * i, (i % 2 ? -1 : 1) * (11 - h / 2), 9, 0.26, i, h)
+    const h = 2 + (0.6 + 0.35 * cos(i * 5 + f.i)) * 7 * ease(f.t)
+    put(c, f, prism, -17 + 7 * i, (i % 2 ? -1 : 1) * 6.7, 9, 0.26, i, h)
   }
   if (f.i % 3 === 1) put(c, f, snow, x, -4, 6, -0.2)
   glint(c, x, 2, 4 + sin(f.a + f.i), '#fff')

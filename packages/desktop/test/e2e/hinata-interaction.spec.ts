@@ -45,7 +45,8 @@ test('Hinata guards clicks and pinned covers without intercepting selection or t
     await page.mouse.move(x + 96, y, { steps: 6 })
     await page.mouse.up()
     expect(await page.evaluate(() => document.getSelection()?.isCollapsed)).toBe(false)
-    await expect(effects).toHaveCount(0)
+    await expect(effects).toHaveCount(1)
+    await expect(effects).toHaveAttribute('data-response', 'selection')
     await page.keyboard.press('ArrowRight')
 
     await page.locator('.covers-trigger').click()

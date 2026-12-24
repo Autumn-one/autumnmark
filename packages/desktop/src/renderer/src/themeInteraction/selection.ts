@@ -1,3 +1,4 @@
+import { isDarkThemeId } from 'common/theme'
 import { positionCanvas, responseCanvas } from './canvas'
 import { designFor } from './designs'
 import { unit } from './designs/motion'
@@ -69,48 +70,44 @@ export function selectionArt(
   id: string,
   scene: Scene,
   full: boolean,
-  allowed: () => boolean,
+  available: () => boolean,
+  paused: () => boolean,
   signal: AbortSignal
 ) {
   const design = designFor(id)
   if (!design) return
   const draw = design.selection
-  let down = false
-  let dirty = false
+  const forcedColors = window.matchMedia('(forced-colors: active)')
+  const resize = new ResizeObserver(refresh)
   let frame = 0
-  let lastChange = 0
+  let dirty = false
   let start = 0
   let pen: CanvasRenderingContext2D | undefined
   let bounds = new DOMRect()
-  let backwards = false
   let fromRight = false
   let rows: Row[] = []
-  let births = new Map<string, number>()
+  let births: number[] = []
 
   function clear() {
     cancelAnimationFrame(frame)
     frame = 0
     dirty = false
+    host.removeAttribute('data-selection-art')
     pen?.canvas.remove()
     pen = undefined
     rows = []
-    births.clear()
+    births = []
+    resize.disconnect()
   }
 
   function measure(now: number) {
+    rows = []
     const selection = document.getSelection()
-    if (
-      !selection?.rangeCount ||
-      selection.isCollapsed ||
-      !host.contains(selection.anchorNode) ||
-      !host.contains(selection.focusNode)
-    )
-      return
+    if (!selection?.rangeCount || selection.isCollapsed ||
+      !host.contains(selection.anchorNode) || !host.contains(selection.focusNode)) return
     const range = selection.getRangeAt(0)
-    const anchor =
-      range.startContainer instanceof Element
-        ? range.startContainer
-        : range.startContainer.parentElement
+    const anchor = range.startContainer instanceof Element
+      ? range.startContainer : range.startContainer.parentElement
     const container = anchor?.closest('.mu-container')
     if (!container || !container.contains(range.endContainer)) return
     const box = host.getBoundingClientRect()
@@ -119,132 +116,124 @@ export function selectionArt(
     const width = Math.min(box.right, window.innerWidth) - left
     const height = Math.min(box.bottom, window.innerHeight) - top
     if (width <= 0 || height <= 0) return
-    bounds = new DOMRect(left, top, width, height)
-    rows = selectedRows(textRects(range, bounds), bounds)
-    backwards =
-      selection.anchorNode === range.endContainer && selection.anchorOffset === range.endOffset
+    const viewport = new DOMRect(left, top, width, height)
+    const next = selectedRows(textRects(range, viewport), viewport)
+    if (!next.length) return
+    const backwards = selection.anchorNode === range.endContainer && selection.anchorOffset === range.endOffset
     fromRight = backwards !== (getComputedStyle(container).direction === 'rtl')
-    if (backwards) rows.reverse()
-    if (!rows.length) return
+    if (backwards) next.reverse()
+    if (bounds.width !== width || bounds.height !== height || bounds.top !== top || bounds.left !== left) {
+      pen?.canvas.remove()
+      pen = undefined
+      bounds = viewport
+    }
     if (!pen) {
-      pen = responseCanvas(width, height, 'selection', 2000000)
+      pen = responseCanvas(width, height, 'selection', 2000000, host)
       if (!pen) return
       pen.canvas.dataset.design = scene.effect
+      // Keep the text ink visible even over an opaque illustration, code block or table.
+      pen.canvas.style.mixBlendMode = isDarkThemeId(id) ? 'lighten' : 'darken'
+      pen.canvas.style.zIndex = '1'
       positionCanvas(pen, bounds, left, top)
       pen.translate(-left, -top)
       pen.lineCap = 'round'
       pen.lineJoin = 'round'
+      resize.observe(host)
+      resize.observe(container)
       start = now
     }
     pen.canvas.dataset.direction = backwards ? 'backward' : 'forward'
-    lastChange = now
+    rows = next
   }
 
   function paint(now: number) {
     frame = 0
-    if (!allowed() || (id === 'haku' && host.closest('[data-haku-wind-only]'))) {
+    if (!available() || forcedColors.matches || (id === 'haku' && host.closest('[data-haku-wind-only]'))) {
       clear()
       return
     }
     if (dirty) {
       dirty = false
-      rows = []
       measure(now)
     }
-    const age = now - lastChange
-    if (!pen || !rows.length || (!down && age >= 780)) {
+    if (!pen || !rows.length) {
       clear()
       return
     }
     const c = pen
     c.clearRect(bounds.left, bounds.top, bounds.width, bounds.height)
-    const next = new Map<string, number>()
-    const opacity = (full ? 0.86 : 0.68) * (down ? 1 : unit((780 - age) / 340))
+    const opacity = full ? 1 : 0.84
+    const still = paused()
+    const firstNew = births.length
     let index = 0
+    let growing = false
     for (const row of rows) {
       const width = row.right - row.left
       const height = row.bottom - row.top
       const pitch = Math.min(64, Math.max(28, height * 2))
       const edge = fromRight ? row.right : row.left
+      const extent = height * 0.89
       c.save()
       c.translate(edge, row.top + height / 2)
       c.scale(fromRight ? -1 : 1, 1)
       c.beginPath()
-      c.rect(0, -height / 2, width, height)
+      c.rect(0, -extent, width, extent * 2)
       c.clip()
-      for (let x = 0; x < width && index < 1200; x += pitch) {
-        const key = row.top + '/' + edge + '/' + x
-        const birth = births.get(key) ?? now + Math.min(165, index * 12) * (down ? 0.25 : 1)
-        next.set(key, birth)
-        const t = unit((now - birth) / 210)
-        const scale = Math.min(width, pitch) / 40
+      for (let x = 0; x < width; x += pitch) {
+        if (index >= firstNew) births[index] = now + Math.min(115, (index - firstNew) * 12)
+        const t = still ? 1 : unit((now - births[index]) / 235)
+        if (t < 1) growing = true
+        const span = id === 'kimimaro' ? pitch : Math.min(width - x, pitch)
         c.save()
-        c.translate(x + scale * 20, 0)
-        c.scale(scale, height / 20)
-        c.globalAlpha = opacity * (0.34 + t * 0.66)
+        c.translate(x + span / 2, 0)
+        c.scale(span / 40, height / 20)
+        c.globalAlpha = opacity * (0.42 + t * 0.58)
         draw(c, { t, a: (now - start) / 270, i: index, power: opacity, accent: scene.primary })
         c.restore()
         index++
       }
-      // Preserve contrast through the middle of the glyphs, leaving the growing edges in full detail.
       const mask = c.createLinearGradient(0, -height / 2, 0, height / 2)
       mask.addColorStop(0, '#000')
       mask.addColorStop(0.18, '#000c')
-      mask.addColorStop(0.36, '#0005')
-      mask.addColorStop(0.65, '#0005')
+      mask.addColorStop(0.36, '#0006')
+      mask.addColorStop(0.65, '#0006')
       mask.addColorStop(0.85, '#000c')
       mask.addColorStop(1, '#000')
       c.globalCompositeOperation = 'destination-in'
       c.fillStyle = mask
-      c.fillRect(0, -height / 2, width, height)
+      c.fillRect(0, -extent, width, extent * 2)
       c.restore()
     }
-    births = next
-    // Leave a held selection painted without running an idle animation loop.
-    if (!down || age < 410) frame = requestAnimationFrame(paint)
+    births.length = index
+    // Hide the native highlight only once its replacement has actually painted.
+    host.toggleAttribute('data-selection-art', true)
+    if (growing) frame = requestAnimationFrame(paint)
   }
 
   function refresh() {
+    if (signal.aborted) return
+    const selection = document.getSelection()
+    if (!selection || selection.isCollapsed || !host.contains(selection.anchorNode)) {
+      if (pen || frame) clear()
+      return
+    }
     dirty = true
     if (!frame) frame = requestAnimationFrame(paint)
   }
 
-  function reset() {
-    down = false
-    clear()
-  }
   const capture = { capture: true, passive: true, signal }
-  document.addEventListener(
-    'pointerdown',
-    (event) => {
-      reset()
-      down = event.button === 0 && event.target instanceof Element && host.contains(event.target)
-    },
-    capture
-  )
-  document.addEventListener(
-    'pointerup',
-    () => {
-      if (!down) return
-      down = false
-      if (pen) {
-        lastChange = performance.now()
-        if (!frame) frame = requestAnimationFrame(paint)
-      }
-    },
-    capture
-  )
   document.addEventListener('selectionchange', refresh, { signal })
-  document.addEventListener(
-    'scroll',
-    () => {
-      if (down) refresh()
-      else clear()
-    },
-    capture
-  )
-  document.addEventListener('pointercancel', reset, capture)
-  window.addEventListener('blur', reset, { signal })
-  window.addEventListener('resize', reset, { signal })
-  return { reset }
+  document.addEventListener('scroll', refresh, capture)
+  window.addEventListener('blur', clear, { signal })
+  window.addEventListener('focus', refresh, { signal })
+  window.addEventListener('resize', refresh, { signal })
+  forcedColors.addEventListener('change', refresh, { signal })
+  const body = id === 'haku' ? host.closest('.document-body') : null
+  if (body) {
+    const wind = new MutationObserver(refresh)
+    wind.observe(body, { attributeFilter: ['data-haku-wind-only'] })
+    signal.addEventListener('abort', () => wind.disconnect(), { once: true })
+  }
+  refresh()
+  return { reset: clear, refresh }
 }

@@ -4,7 +4,7 @@ export interface Point {
 }
 
 // Muya owns the editable subtree and serializes it when copying a selection.
-export function responseCanvas(width: number, height: number, kind: string, pixelBudget = Infinity) {
+export function responseCanvas(width: number, height: number, kind: string, pixelBudget = Infinity, parent = document.body) {
   const canvas = document.createElement('canvas')
   const pen = canvas.getContext('2d')
   if (!pen) return
@@ -19,7 +19,7 @@ export function responseCanvas(width: number, height: number, kind: string, pixe
     pointerEvents: 'none', zIndex: '100', userSelect: 'none'
   })
   pen.scale(ratio, ratio)
-  document.body.append(canvas)
+  parent.append(canvas)
   return pen
 }
 
