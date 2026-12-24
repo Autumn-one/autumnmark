@@ -12,6 +12,7 @@ function scene(effect: Effect, music: Score, ambient: Ambience, effects: Sound, 
 
 export type Scene = ReturnType<typeof scene>
 export const scenes = {
+  hinata: scene('leaf', 'spring', 'leaves', 'chime', '#ce7137', '#9474b6'),
   kimimaro: scene('ripple', 'pines', 'rain', 'drop', '#428373', '#ae382e'),
   'xianni-teng': scene('seal', 'rift', 'rain', 'bell', '#ff897b', '#ce9c70'),
   'xianni-heaven': scene('gold', 'theatre', 'leaves', 'chime', '#d89539', '#fff1bb'),

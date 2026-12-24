@@ -1,0 +1,138 @@
+import { coverSelector, touchesHeading } from '../themeCovers/library'
+import { drawHinataInk } from './hinataInk'
+
+interface Cover {
+  pen: CanvasRenderingContext2D
+  slot: number
+  start: number
+  width: number
+  height: number
+  text: DOMRect
+}
+
+// The overlay lives outside Muya so editing, copying and exporting never include a canvas.
+export function attachHinata(host: HTMLElement, layer: HTMLElement, full: boolean) {
+  const visible = new Map<Element, Cover>()
+  const observed = new Set<Element>()
+  const interval = 1000 / (full ? 32 : 20)
+  let frame = 0
+  let previous = 0
+  let elapsed = 0
+  let nextLayout = 0
+
+  function layout(heading: Element, cover: Cover, origin: DOMRect) {
+    const style = getComputedStyle(heading, '::before')
+    const slot = Number(style.getPropertyValue('--am-slot')) || 1
+    if (slot !== cover.slot) {
+      cover.start = elapsed
+      cover.slot = slot
+      cover.pen.canvas.dataset.slot = String(slot)
+    }
+    const bounds = heading.getBoundingClientRect()
+    const text = heading.querySelector(':scope > .mu-content')?.getBoundingClientRect() ?? bounds
+    // Each illustration leaves a different amount of clear paper on its left.
+    const gutter = [0.29, 0.4, 0.34, 0.31, 0.19][slot - 1]
+    const artWidth = parseFloat(style.width) || bounds.width
+    const width = Math.min(
+      bounds.width * 0.55,
+      Math.max(bounds.width * 0.36, bounds.width - artWidth * (1 - gutter))
+    )
+    const height = Math.min(bounds.height, parseFloat(style.height) || bounds.height)
+    const top = bounds.top + (bounds.height - height) / 2
+    const canvas = cover.pen.canvas
+    const left = bounds.left - origin.left + 'px'
+    const offset = top - origin.top + 'px'
+    if (canvas.style.left !== left) canvas.style.left = left
+    if (canvas.style.top !== offset) canvas.style.top = offset
+    cover.text = new DOMRect(text.left - bounds.left, text.top - top, text.width, text.height)
+    const ratio = Math.min(window.devicePixelRatio, 2)
+    const pixels = Math.round(width * ratio)
+    const rows = Math.round(height * ratio)
+    if (canvas.width !== pixels || canvas.height !== rows) {
+      canvas.width = pixels
+      canvas.height = rows
+      canvas.style.width = width + 'px'
+      canvas.style.height = height + 'px'
+      cover.pen.setTransform(ratio, 0, 0, ratio, 0, 0)
+    }
+    cover.width = width
+    cover.height = height
+  }
+
+  function tick(now: number) {
+    frame = requestAnimationFrame(tick)
+    if (now - previous < interval) return
+    if (previous) elapsed += Math.min(now - previous, 100) / 1000
+    previous = now
+    // A new pin or rotation only changes the stylesheet, with no DOM resize.
+    if (now >= nextLayout) {
+      const origin = layer.getBoundingClientRect()
+      for (const [heading, cover] of visible) layout(heading, cover, origin)
+      nextLayout = now + 120
+    }
+    for (const { pen, slot, start, width, height, text } of visible.values()) {
+      drawHinataInk(pen, slot, elapsed - start, full, width, height, text)
+    }
+  }
+
+  function refresh() {
+    nextLayout = 0
+    if (visible.size && !host.hasAttribute('data-motion-paused')) {
+      if (!frame) frame = requestAnimationFrame(tick)
+    } else {
+      cancelAnimationFrame(frame)
+      frame = previous = 0
+    }
+  }
+
+  function remove(heading: Element) {
+    visible.get(heading)?.pen.canvas.remove()
+    visible.delete(heading)
+  }
+
+  const intersection = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting || !observed.has(target)) {
+        remove(target)
+      } else if (!visible.has(target)) {
+        const canvas = document.createElement('canvas')
+        const pen = canvas.getContext('2d')
+        if (!pen) continue
+        canvas.className = 'am-hinata'
+        layer.append(canvas)
+        visible.set(target, { pen, slot: 0, start: 0, width: 0, height: 0, text: new DOMRect() })
+      }
+    }
+    refresh()
+  })
+
+  function sync() {
+    const headings = new Set(host.querySelectorAll(coverSelector))
+    for (const heading of observed) {
+      if (headings.has(heading)) continue
+      intersection.unobserve(heading)
+      observed.delete(heading)
+      remove(heading)
+    }
+    for (const heading of headings) {
+      if (observed.has(heading)) continue
+      intersection.observe(heading)
+      observed.add(heading)
+    }
+    refresh()
+  }
+
+  const changes = new MutationObserver((records) => {
+    if (records.some(touchesHeading)) sync()
+  })
+  changes.observe(host, { subtree: true, childList: true })
+  sync()
+  return {
+    refresh,
+    dispose() {
+      changes.disconnect()
+      intersection.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }
+}

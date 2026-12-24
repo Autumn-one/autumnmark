@@ -2,6 +2,7 @@ import { isFeaturedTheme } from 'common/theme'
 import type { MotionPreferences } from './preferences'
 import { createThemeScene } from './scene'
 import { attachValleyStorm } from './valleyScar'
+import { attachHinata } from './hinata'
 import './motion.css'
 
 const typingIdleMs = 1500
@@ -12,7 +13,7 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   let scene: HTMLElement | undefined
-  let storm: ReturnType<typeof attachValleyStorm>
+  let drawing: { refresh(): void; dispose(): void } | undefined
   let idle: number | undefined
   let composing = false
   let active: boolean | 'hidden' = true
@@ -21,7 +22,7 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
   function updatePause(): void {
     const background = themeMotionPauseBackground && (document.hidden || !active)
     host.toggleAttribute('data-motion-paused', active === 'hidden' || background || composing || idle !== undefined)
-    storm?.refresh()
+    drawing?.refresh()
   }
 
   function resume(): void {
@@ -51,8 +52,8 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
     window.clearTimeout(idle)
     idle = undefined
     composing = false
-    storm?.dispose()
-    storm = undefined
+    drawing?.dispose()
+    drawing = undefined
     scene?.remove()
     scene = undefined
     delete host.dataset.motionTheme
@@ -94,7 +95,9 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
     scene = createThemeScene(base, themeMotion === 'full')
     host.append(scene)
     const canvas = scene.querySelector<HTMLCanvasElement>('canvas.am-storm')
-    if (canvas) storm = attachValleyStorm(host, canvas, themeMotion === 'full')
+    if (canvas) drawing = attachValleyStorm(host, canvas, themeMotion === 'full')
+    const layer = scene.querySelector<HTMLElement>('.am-hinata-layer')
+    if (layer) drawing = attachHinata(host, layer, themeMotion === 'full')
   }
 
   if (themeMotionReduce) reduced.addEventListener('change', refresh)

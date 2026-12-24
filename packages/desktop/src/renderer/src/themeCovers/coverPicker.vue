@@ -112,7 +112,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Check, Close, Picture, RefreshLeft } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
-import { coverRules, coverSelector, headingsIn, loadPlan, movedPins, planKey, savePlan, slots, type CoverTheme } from './library'
+import { coverRules, coverSelector, headingsIn, loadPlan, movedPins, planKey, savePlan, slots, touchesHeading, type CoverTheme } from './library'
 
 const props = defineProps<{
   body: HTMLElement
@@ -216,14 +216,6 @@ function scan(): void {
   }
   headings.value = next
   if (target.value && !current.value) menu.value?.hidePopover()
-}
-
-function touchesHeading(record: MutationRecord): boolean {
-  const parent = record.target instanceof Element ? record.target : record.target.parentElement
-  if (parent?.closest('h1')) return true
-  if (record.type === 'characterData') return false
-  return [...record.addedNodes, ...record.removedNodes].some(node =>
-    node instanceof Element && (node.matches('h1') || node.querySelector('h1')))
 }
 
 const observer = new MutationObserver(records => {

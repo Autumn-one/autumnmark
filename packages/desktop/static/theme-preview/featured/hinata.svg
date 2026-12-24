@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 252">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#d8d3ef"/>
+      <stop offset=".65" stop-color="#ffefd6"/>
+      <stop offset="1" stop-color="#f6c598"/>
+    </linearGradient>
+    <linearGradient id="petal" x2="0" y2="1">
+      <stop stop-color="#ffe1a2"/>
+      <stop offset=".52" stop-color="#f6b645"/>
+      <stop offset="1" stop-color="#c37132"/>
+    </linearGradient>
+    <path id="ray" d="M0-18Q-17-42 0-69Q14-42 0-18Z" fill="url(#petal)"/>
+    <g id="quarter">
+      <use href="#ray"/>
+      <use href="#ray" transform="rotate(18)"/>
+      <use href="#ray" transform="rotate(36)"/>
+      <use href="#ray" transform="rotate(54)"/>
+      <use href="#ray" transform="rotate(72)"/>
+    </g>
+    <g id="flower">
+      <use href="#quarter"/>
+      <use href="#quarter" transform="rotate(90)"/>
+      <use href="#quarter" transform="rotate(180)"/>
+      <use href="#quarter" transform="rotate(270)"/>
+      <circle r="25" fill="#a75c35"/>
+      <circle r="21" fill="#5d3952" stroke="#e7a846" stroke-width="3" stroke-dasharray="1 3"/>
+      <circle r="16" fill="none" stroke="#a77250" stroke-width="6" stroke-dasharray="1 3"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h960v252H0z"/>
+  <circle cx="305" cy="124" r="91" fill="#fffbe8" opacity=".33"/>
+  <circle cx="305" cy="124" r="65" fill="#fffbe8"/>
+  <path fill="#fff8ea" opacity=".82" d="M0 75Q106 47 206 83T490 76Q303 131 190 96T0 94ZM386 125Q564 94 621 64T900 52Q718 42 657 71T386 125Z"/>
+  <path fill="#c3adbf" d="M0 98l64 15 69 30 71 10 19 12 105 13 150-41 105-11 81-28 111-2 92-24 93 18v162H0Z"/>
+  <path fill="#927c9c" d="M0 118l94 39 119 22 92 9 168-28 41 14 99-27 143 6 204-48v147H0Z"/>
+  <path fill="#624c73" d="M0 194Q172 251 450 202T960 179v73H0Z"/>
+  <path fill="#3e355d" d="M0 242Q397 198 612 222T960 185v67H0Z"/>
+  <g fill="#4b405e" stroke="#4b405e">
+    <path d="M791 252Q769 171 800 100M672 252Q705 195 672 166" stroke-width="7" fill="none"/>
+    <path d="M781 202Q746 198 718 147Q762 149 781 202M781 181Q811 127 878 135Q837 184 781 181"/>
+  </g>
+  <use href="#flower" transform="translate(798 93) rotate(-12) scale(1.06)"/>
+  <use href="#flower" transform="translate(666 151) rotate(14) scale(.68)"/>
+  <path fill="#d88627" d="M511 89q16-19 30-9-13 2-30 9M591 48q12 13 31 5-14-7-31-5M442 118q11-10 25-6-10 9-25 6"/>
+</svg>

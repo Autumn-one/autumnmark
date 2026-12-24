@@ -279,6 +279,7 @@ test('the sample switch follows keyboard previews and applied themes, including 
 
 for (const language of ['zh-CN', 'en']) {
   test(`selectable covers and illustrated stories follow the selected theme in ${language}`, async() => {
+    test.setTimeout(90000)
     const { app, page } = await launchWithMarkdown('# Original', {
       preferences: { language, theme: 'light', followSystemTheme: false, themeMotion: 'full', themeMotionReduce: false },
       suppressErrorDialog: true
@@ -288,6 +289,7 @@ for (const language of ['zh-CN', 'en']) {
       const preview = page.frameLocator('.theme-sample iframe')
       for (const [id, effect, chinese, english] of [
         ['valley-scar', '.am-storm', '雨还在下', 'Still raining'],
+        ['hinata', '.am-hinata', '同样的忍道', 'The same ninja way'],
         ['shonan-summer', '.am-crossing', '第二百颗星', 'Star number two hundred'],
         ['august-story', '.am-pixel', '第二声哨响', 'The second whistle'],
         ['merry-voyage', '.am-beacon', '回信', 'A reply'],

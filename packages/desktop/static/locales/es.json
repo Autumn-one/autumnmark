@@ -194,6 +194,13 @@
     "follow": "Usar el ciclo del documento",
     "reset": "Restablecer orden",
     "done": "Listo",
+    "hinata": {
+      "1": "Una mirada atrás",
+      "2": "Byakugan",
+      "3": "En su defensa",
+      "4": "Puños de leones gemelos",
+      "5": "Sin soltarlo"
+    },
     "valley-scar": {
       "1": "Choque de jutsus",
       "2": "Frente a la cascada",

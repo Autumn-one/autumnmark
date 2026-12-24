@@ -3,6 +3,7 @@ import type { Scene } from '@/themeExperience/registry'
 // Percent coordinates in the uncropped artwork. The original (slot 1) already has its own scene.
 type Accent = [x: number, y: number, color: string, effect: Scene['effect']]
 const accents = {
+  hinata: [[25, 50, '#b8a3e7', 'ripple'], [27, 71, '#da773a', 'leaf'], [28, 77, '#54caff', 'wake'], [16, 84, '#f2ba6a', 'lights']],
   kimimaro: [[90, 82, '#cd4439', 'petal'], [32, 44, '#d6e8d0', 'leaf'], [34, 35, '#ab89c9', 'petal'], [83, 21, '#f09552', 'gold']],
   'valley-reunion': [[20, 20, '#aeecff', 'moon'], [20, 42, '#ffab52', 'leaf'], [85, 77, '#ff9943', 'ripple'], [86, 50, '#c696ff', 'lights']],
   'valley-scar': [[70, 80, '#96dbed', 'cascade'], [58, 89, '#ff8144', 'embers'], [87, 77, '#7ddfff', 'lightning'], [71, 55, '#ffd695', 'rain']],
@@ -63,6 +64,14 @@ export function readPlan(value: string | null): CoverPlan {
     return plan
   }
   return plan
+}
+
+export function touchesHeading(record: MutationRecord): boolean {
+  const parent = record.target instanceof Element ? record.target : record.target.parentElement
+  if (parent?.closest('h1')) return true
+  if (record.type === 'characterData') return false
+  return [...record.addedNodes, ...record.removedNodes].some(node =>
+    node instanceof Element && (node.matches('h1') || node.querySelector('h1')))
 }
 
 export function headingsIn(host: Element) {

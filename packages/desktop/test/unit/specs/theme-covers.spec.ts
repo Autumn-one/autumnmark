@@ -6,7 +6,8 @@ import { coverImages, coverRules, coverScene, hasCovers, headingsIn, movedPins, 
 describe('illustrated heading covers', () => {
   it('keeps an original plus four distinct alternatives in every gallery', async() => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(10)
+    expect(sets).toHaveLength(11)
+    expect(sets).toContain('hinata')
     expect(sets).toContain('valley-scar')
     expect(sets).toContain('kimimaro')
     const artwork = new Set<string>()

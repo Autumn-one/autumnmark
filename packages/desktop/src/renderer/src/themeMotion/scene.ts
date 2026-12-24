@@ -3,6 +3,7 @@ import nightWatch from '../assets/themes/akatsuki-night.svg?raw'
 import './akatsuki-night.css'
 import './after-school.css'
 import './xianni.css'
+import './hinata.css'
 import { valleyCover } from './valley'
 
 type Layer = HTMLElement | SVGElement
@@ -327,6 +328,9 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
   const champagne = ['#f8bd69', '#ffefcf', '#72daca']
   const crystal = ['#c8eaff', '#b098fc', '#fff1dd', '#82e1ff']
   switch (id) {
+    case 'hinata':
+      title.classList.add('am-hinata-layer')
+      break
     case 'kimimaro': {
       void import('./kimimaro.css')
       const lake = make(title, 'am-lake')
@@ -520,6 +524,10 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
   if (!full) return scene
   scene.prepend(air)
   switch (id) {
+    case 'hinata':
+      falls(air, 12, 'leaf', '#f39e36', '#b44b22', [7, 15], 19)
+      flecks(air, 12, ['#efb557', '#f3d194'], 'glint', [2, 5])
+      break
     case 'kimimaro':
       falls(air, 7, 'leaf', '#4c8071', '#28574a', [6, 11], 16)
       falls(air, 6, 'petal', '#c9513e', '#972b23', [5, 10], 14)

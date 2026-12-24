@@ -39,6 +39,10 @@ export const featuredThemes = [
   {
     id: 'kimimaro', name: '骨上生花', dark: false, background: '#fcfaf4',
     keywords: '火影忍者 君麻吕 君麻呂 辉夜一族 尸骨脉 屍骨脈 Naruto Kimimaro Kaguya Shikotsumyaku'
+  },
+  {
+    id: 'hinata', name: '向阳而立', dark: false, background: '#fffdfa',
+    keywords: '向陽而立 火影忍者 日向雏田 日向雛田 日向ヒナタ 鸣人 鳴人 佩恩 告白 Naruto Hinata Hyuga Pain Facing the Sun'
   }
 ] as const
 

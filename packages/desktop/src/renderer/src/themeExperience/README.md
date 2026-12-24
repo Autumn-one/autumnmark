@@ -2,7 +2,9 @@
 
 In **Preferences → Theme**, apply an illustrated theme or a custom theme with an experience preset. Interaction and audio settings belong to the selected theme ID. A duplicate starts with quiet defaults. The ordinary motion controls still govern the continuous title and background animation.
 
-The Kimimaro, Valley, After School and Xian Ni themes have five covers each. Open **Covers** in the editor footer to select the illustrations in playback order. Keep a single selection to use one cover throughout. Hover a top-level H1 and choose **Change cover**, or select the heading in the menu, to pin one illustration without shifting subsequent headings. **Use document cycle** removes that pin. Choices are local to this device, file path and theme. They never add markup to a document. Identical headings are distinguished by their occurrence in the file.
+The Hinata, Kimimaro, Valley, After School and Xian Ni themes have five covers each. Open **Covers** in the editor footer to select the illustrations in playback order. Keep a single selection to use one cover throughout. Hover a top-level H1 and choose **Change cover**, or select the heading in the menu, to pin one illustration without shifting subsequent headings. **Use document cycle** removes that pin. Choices are local to this device, file path and theme. They never add markup to a document. Identical headings are distinguished by their occurrence in the file.
+
+In **向阳而立** (Facing the Sun), each visible H1 has its own effect. Pin a different cover to switch between golden leaves, lavender ripples, gusts, blue light and paired trails. **Gentle** keeps the effects in the title area. **Full** also adds drifting leaves in the margins and highlights on chapter rules and quotations.
 
 In **骨上生花** (Kimimaro), click the page to open a ring of bone spikes. Double-click a word to select it and raise a small forest of spires beside the selection. **Click effects** controls both gestures. Enable **Pointer trails** for a chain of vertebrae that follows your mouse, or **Writing milestones** for crossed blades and a red seal when a document is saved.
 

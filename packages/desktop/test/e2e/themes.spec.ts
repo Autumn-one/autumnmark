@@ -64,6 +64,8 @@ test('featured themes can be found by badge and applied with six styled heading 
     const settings = await openingSettings
     const cards = settings.locator('.theme-card')
     await expect(cards.locator('.theme-featured')).toHaveCount(featuredThemes.length)
+    await settings.locator('.theme-search input').fill('雏田')
+    await expect(cards.locator('h5')).toHaveText(['向阳而立'])
     await settings.locator('.theme-search input').fill('一尾')
     await expect(cards.locator('h5')).toHaveText(['终谷之痕'])
     await settings.locator('.theme-search input').fill('仙逆')
@@ -73,7 +75,7 @@ test('featured themes can be found by badge and applied with six styled heading 
     await settings.locator('.theme-search input').fill('精选')
     await expect(cards.locator('h5')).toHaveText([
       '松风明月', '海棠花笺', '晴空航邮', '落樱春信', '月下樱笺', '行星图志', '木叶初晴', '木叶忍卷', '山河两断',
-      '湘南夏日', '八月物语', '梅利远航', '一战天道', '骨上生花',
+      '湘南夏日', '八月物语', '梅利远航', '一战天道', '骨上生花', '向阳而立',
       '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜', '星辰十二宫', '晓月写轮', '和解之印', '终谷之痕',
       '藤家人头堡', '二战天道'
     ])
@@ -93,6 +95,7 @@ test('featured themes can be found by badge and applied with six styled heading 
       ['一战天道', 'rgb(22, 47, 75)', false],
       ['二战天道', 'rgb(240, 248, 255)', true],
       ['骨上生花', 'rgb(20, 45, 41)', false],
+      ['向阳而立', 'rgb(53, 44, 70)', false],
       ['星轨夜航', 'rgb(243, 249, 255)', true],
       ['鎏金剧场', 'rgb(255, 223, 156)', true],
       ['赤曜行星', 'rgb(255, 244, 227)', true],

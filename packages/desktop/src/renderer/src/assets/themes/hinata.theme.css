@@ -1,0 +1,200 @@
+@font-face {
+  font-family: 'Hinata Brush';
+  src: url('./hinata/brush.woff2?inline') format('woff2');
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --editorBgColor: #fffdfa;
+  --editorColor: #3e3746;
+  --themeColor: #674686;
+  --sideBarBgColor: #f7f4fa;
+  --folio-ink: #392e4a;
+  --folio-soft: #756378;
+  --folio-rule: #dfc9b0;
+  --folio-print: #ba4b2f;
+  --folio-second: #884420;
+  --folio-tint: #f3eef6;
+  --folio-quote: #f3edf9;
+  --folio-inline: #674686;
+  --folio-literal: #a45422;
+  --folio-mark: #ffdfac;
+  --folio-mark-ink: #663412;
+  --folio-prose-spacing: 0.034em;
+  --folio-heading-spacing: 0.06em;
+  --h1Color: #352c46;
+  --h3Color: #5e477e;
+  --h5Color: #513b70;
+  --story-font: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  --cover-font: 'Hinata Brush', KaiTi, 'Kaiti SC', var(--story-font);
+  --cover-art: url('./hinata/confession.webp?inline');
+  --cover-sky: #fff0e2;
+  --cover-veil: #fff5e5a8;
+  --cover-shadow: 0 1px 6px #fff9e9;
+  --cover-size: 5.3cqi;
+  --chapter-rule: linear-gradient(90deg, #c99864, #e9d9cc 76%, #cb9764);
+  --chapter-icon: url('./hinata/sun.svg?inline');
+  --chapter-end: url('./hinata/fall.svg?inline');
+  --subheading-mark: url('./hinata/flame.svg?inline') center / contain no-repeat;
+  --divider-icon: url('./hinata/leaf.svg?inline');
+}
+.side-bar-pane.side-bar-left {
+  isolation: isolate;
+}
+.side-bar-pane.side-bar-left::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: auto 0 0;
+  aspect-ratio: 2 / 3;
+  max-height: 52%;
+  background: url('./hinata/sidebar.webp?inline') center bottom / cover;
+  mask-image: linear-gradient(transparent, #000 56%);
+  opacity: 0.6;
+}
+.side-bar-pane.side-bar-left:has(.side-bar-toc) .el-tree {
+  background-color: transparent;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --am-feather: linear-gradient(90deg, transparent, #000 25%);
+    --am-extension:
+      linear-gradient(90deg, transparent 2%, var(--cover-sky) 15%),
+      var(--am-picture, var(--cover-art)) left center / var(--am-width) var(--am-height) no-repeat;
+    padding: 0.16em calc(var(--am-width) * 0.63) 0.16em min(5.5%, 54px);
+    font-weight: 400;
+    font-size: clamp(1.18em, var(--cover-size), 3.4em);
+    line-height: 1.12;
+    letter-spacing: 0.025em;
+    box-shadow: none;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    padding-right: 0.52em;
+    margin-bottom: 0.64em;
+    rotate: -3deg;
+  }
+  :scope
+    h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)
+    > .mu-content:not(:empty)::after {
+    content: '日向';
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+    font: 400 0.29em / 1.3 var(--cover-font);
+    right: 0;
+    top: 50%;
+    translate: 0 -50%;
+    rotate: 4deg;
+    letter-spacing: 0.04em;
+    color: #fff8eb;
+    text-shadow: none;
+    background: var(--folio-print);
+    border: 1px solid var(--folio-print);
+    box-shadow: inset 0 0 0 1px #fff0d9c9;
+    padding: 0.18em 0.06em;
+    border-radius: 0.18em;
+  }
+  :scope
+    h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)
+    > .mu-content:not(:empty)::before {
+    content: '';
+    bottom: -0.62em;
+    width: min(calc(100% - 0.52em), 3.45em);
+    height: 0.43em;
+    left: calc(50% - 0.26em);
+    translate: -50% 0;
+    rotate: 3deg;
+    background:
+      var(--divider-icon) center / auto 100% no-repeat,
+      linear-gradient(90deg, transparent, #b27339) left center / 36% 1px no-repeat,
+      linear-gradient(90deg, #b27339, transparent) right center / 36% 1px no-repeat;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: 1.54em;
+    background-size: calc(100% - 5.2em) 1px;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 1.55em;
+    font-size: 1.3em;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    width: 1.2em;
+    height: 1.2em;
+    left: 0;
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading) {
+    background: linear-gradient(90deg, #bc6531 45%, transparent 45% 75%, #e8ad63 75%) left center /
+      6px 1em no-repeat;
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading) {
+    background: linear-gradient(transparent 66%, #ecdff6 66% 92%, transparent 92%);
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading) {
+    letter-spacing: 0.15em;
+  }
+  :scope
+    .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(
+      :has(.mu-inline-image, .mu-embedded-image, video)
+    ) {
+    padding: 1em 19% 1em 3.7em;
+    border-radius: 4px 7px 7px 4px;
+    background:
+      linear-gradient(100deg, var(--folio-quote) 10%, #f9f4f7 76%, #fff1e322),
+      url('./hinata/sunflower.webp?inline') right 64% / 26% auto no-repeat;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child {
+    font-family: var(--cover-font);
+    font-size: 1.36em;
+    color: #523966;
+    letter-spacing: 0.06em;
+    line-height: 1.55;
+  }
+  :scope
+    .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(
+      :has(.mu-inline-image, .mu-embedded-image, video)
+    )::before {
+    content: '“';
+    inset: 0.16em auto auto 0.26em;
+    width: auto;
+    height: auto;
+    color: #a78abd;
+    font:
+      3.7em / 1 Georgia,
+      serif;
+    background: none;
+  }
+  @container (width < 660px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 4% calc(var(--am-width) * 0.63);
+      --am-extension: linear-gradient(90deg, #fff6e940, transparent);
+      --am-feather: linear-gradient(90deg, transparent 9%, #000 41%);
+    }
+  }
+  @container (width < 440px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 4% 45%;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+      max-width: 100%;
+      padding-right: 0;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content::after {
+      display: none;
+    }
+    :scope
+      .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(
+        :has(.mu-inline-image, .mu-embedded-image, video)
+      ) {
+      padding: 0.85em 0.7em 0.85em 3.1em;
+      background: var(--folio-quote);
+    }
+  }
+}

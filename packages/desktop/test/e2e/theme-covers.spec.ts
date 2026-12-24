@@ -62,7 +62,7 @@ test('cover choices follow a document across themes and reopening, independently
   }
 })
 
-for (const theme of [preferences.theme, 'kimimaro', 'valley-scar']) {
+for (const theme of [preferences.theme, 'kimimaro', 'valley-scar', 'hinata']) {
   test(`split preview and standalone themed HTML retain individual cover choices for ${theme}`, async() => {
     const { app, page } = await launchWithMarkdown(content, { preferences: { ...preferences, theme, editorLayout: 'split' } })
     try {
@@ -90,7 +90,7 @@ for (const theme of [preferences.theme, 'kimimaro', 'valley-scar']) {
       expect(await sequence(exported)).toEqual(expected)
       expect(await distinctIllustrations(exported)).toBe(4)
       await expect(reader.locator('.covers-trigger, .covers-change')).toHaveCount(0)
-      if (theme === 'kimimaro' || theme === 'valley-scar') {
+      if (theme !== preferences.theme) {
         await reader.emulateMedia({ media: 'print' })
         const ornament = await reader.locator('.mu-container > h2').evaluate(el => {
           const style = getComputedStyle(el, '::before')
@@ -112,7 +112,7 @@ test('illustrated themes keep a full 3:1 picture behind a wrapping title', async
     const editor = page.locator('.editor-wrapper .mu-container')
     const titles = editor.locator(':scope > h1')
     for (const theme of ['valley-reunion', 'valley-rift', 'valley-scar', 'shonan-summer', 'august-story', 'merry-voyage',
-      'xianni-teng', 'xianni-heaven', 'xianni-moon', 'kimimaro']) {
+      'xianni-teng', 'xianni-heaven', 'xianni-moon', 'kimimaro', 'hinata']) {
       if (theme !== preferences.theme) {
         await page.evaluate(next => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: next }), theme)
         await expect(page.locator('.editor-wrapper')).toHaveAttribute('data-motion-theme', theme)
@@ -142,6 +142,48 @@ test('illustrated themes keep a full 3:1 picture behind a wrapping title', async
     await selectEditorTheme(page, 'pine-ink')
     await expect(page.locator('.covers-trigger')).toHaveCount(0)
     await expect.poll(() => sequence(titles)).toEqual(Array(7).fill(0))
+  } finally {
+    await app.close()
+  }
+})
+
+test('Hinata follows the visible heading, its pinned art and the motion preferences', async() => {
+  const { app, page, filePath } = await launchWithMarkdown(content, {
+    preferences: { ...preferences, theme: 'hinata', themeMotion: 'gentle', themeMotionPauseBackground: false }
+  })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const host = page.locator('.editor-wrapper')
+    const effects = host.locator('.theme-motion-scene canvas.am-hinata')
+    const headings = host.locator('.mu-container > h1')
+    const first = host.locator('.am-hinata[data-slot="1"]').first()
+    await expect(first).toBeVisible()
+    await expect(first).toHaveCSS('pointer-events', 'none')
+    await expect(host.locator('.mu-container canvas, .am-air')).toHaveCount(0)
+    await page.locator('.covers-trigger').click()
+    const menu = page.locator('.covers-menu:popover-open')
+    await menu.locator('select').selectOption({ index: 1 })
+    await expect(menu.locator('[data-cover]')).toHaveText([
+      'A Glance Back', 'Byakugan', 'In His Defense', 'Twin Lion Fists', 'Holding On'
+    ])
+    await menu.locator('[data-cover="4"]').click()
+    await menu.locator('.done').click()
+    await expect.poll(() => sequence(headings)).toEqual([4, 2, 3, 4, 5, 1])
+    const overlay = host.locator('.am-hinata[data-slot="4"]').first()
+    await expect(overlay).toBeVisible()
+    const pixels = () => overlay.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+    const before = await pixels()
+    await expect.poll(async() => (await pixels()) !== before).toBe(true)
+    await expect.poll(async() => {
+      const box = await headings.first().boundingBox()
+      const layer = await overlay.boundingBox()
+      return box && layer && Math.abs(box.x - layer.x) < 2 && Math.abs(box.y - layer.y) < 2 && layer.width < box.width * 0.6
+    }).toBe(true)
+    await headings.nth(4).scrollIntoViewIfNeeded()
+    await expect(host.locator('.am-hinata[data-slot="5"]')).toBeVisible()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(effects).toHaveCount(0)
+    expect(readFileSync(filePath, 'utf8')).toBe(content)
   } finally {
     await app.close()
   }

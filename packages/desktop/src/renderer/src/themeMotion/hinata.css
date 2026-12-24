@@ -1,0 +1,65 @@
+@keyframes am-hinata-light {
+  from {
+    filter: drop-shadow(0 0 1px #efa62b12);
+  }
+  to {
+    filter: drop-shadow(0 0 5px #efa62b90);
+  }
+}
+@keyframes am-hinata-line {
+  0% {
+    background-position: 0% center;
+    opacity: 0;
+  }
+  12%,
+  55% {
+    opacity: 0.95;
+  }
+  70%,
+  100% {
+    background-position: 100% center;
+    opacity: 0;
+  }
+}
+@media screen {
+  .theme-motion-scene .am-title-fx.am-hinata-layer {
+    position-anchor: none;
+    position-visibility: always;
+    inset: 0;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    mask-image: none;
+  }
+  .am-hinata {
+    border-radius: 8px;
+    mask-image: linear-gradient(90deg, black 81%, transparent);
+    animation: am-gleam 5.6s ease-in-out infinite;
+  }
+  [data-motion-theme='hinata'] .am-air {
+    mask-image: linear-gradient(
+      90deg,
+      black,
+      transparent calc(50% - var(--am-col) / 2),
+      transparent calc(50% + var(--am-col) / 2),
+      black
+    );
+  }
+  @scope ([data-motion-theme='hinata']:has(.am-air)) to (pre, figure, table, :is(.mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+    .mu-container h2:is(.mu-atx-heading, .mu-setext-heading)::before,
+    .mu-container .mu-block-quote:not(.mu-github-alert)::before {
+      animation: am-hinata-light 4.6s ease-in-out infinite alternate;
+    }
+    :scope[data-motion-paused] .mu-block-quote::before {
+      animation-play-state: paused !important;
+    }
+    .mu-container h2:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content::after {
+      content: '';
+      inset: 0 2.8em 0 2.4em;
+      background: linear-gradient(90deg, transparent, #ec9e36, #fffce5, #ec9e36, transparent) left
+        center / 16% 2px no-repeat;
+      filter: drop-shadow(0 0 3px #edb64980);
+      animation: am-hinata-line 6.7s ease-in-out infinite;
+    }
+  }
+}
