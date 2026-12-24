@@ -6,6 +6,101 @@ import type { AddressInfo } from 'node:net'
 import { expect, test } from '@playwright/test'
 import { clickMenuById, launchWithMarkdown } from './helpers'
 
+test('the library applies a featured theme and makes independent editable copies with its story', async() => {
+  test.setTimeout(60000)
+  const { app, page } = await launchWithMarkdown('# 柳\n\n# 椿\n\n# 唐松\n\n# 铁线花\n\n# 早蕨', {
+    preferences: { language: 'zh-CN', theme: 'light', followSystemTheme: false, themeMotionReduce: false }
+  })
+  try {
+    const opening = app.waitForEvent('window')
+    await clickMenuById(app, 'createThemeFromCurrent')
+    const studio = await opening
+    const name = studio.locator('.studio-toolbar').getByLabel('主题名称')
+    const preview = studio.frameLocator('iframe')
+    const library = studio.getByRole('dialog', { name: '主题库', exact: true })
+    const openLibrary = () => studio.getByRole('button', { name: '主题库', exact: true }).click()
+    const search = library.getByRole('searchbox')
+    const featured = library.getByRole('region', { name: '精选主题' })
+    const duplicate = featured.getByRole('button', { name: '创建副本 · 骨上生花' })
+    const prefs = () => page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
+    const slots = () => page.locator('.editor-wrapper .mu-container > h1').evaluateAll(titles =>
+      titles.map(title => Number(getComputedStyle(title).getPropertyValue('--am-slot'))))
+
+    await name.fill('手写草稿')
+    await openLibrary()
+    await search.fill('君麻吕')
+    await expect(featured.getByRole('listitem')).toHaveCount(1)
+    await expect.poll(() => featured.locator('img').evaluate(image =>
+      image instanceof HTMLImageElement && image.naturalWidth > 0)).toBe(true)
+    await expect(featured.locator('.delete-theme')).toHaveCount(0)
+    await featured.getByRole('button', { name: '应用 · 骨上生花' }).click()
+    await expect(featured.getByRole('button', { name: '使用中 · 骨上生花' })).toBeDisabled()
+    await expect.poll(prefs).toMatchObject({ theme: 'kimimaro', localThemes: [] })
+    await expect.poll(slots).toEqual([1, 2, 3, 4, 5])
+    await expect(name).toHaveValue('手写草稿')
+    await expect(studio.locator('.base-control select')).toHaveValue('light')
+
+    await duplicate.click()
+    await expect(name).toHaveValue('骨上生花 · 我的主题')
+    await expect(studio.locator('.base-control select')).toHaveValue('kimimaro')
+    await expect(preview.locator('h1')).toContainText('骨上生花')
+    await expect(preview.locator('.mu-github-alert')).toHaveCount(5)
+    await expect(preview.locator('.mu-inline-image.mu-image-success')).toHaveCount(2)
+    await expect(preview.locator('main')).toHaveAttribute('data-motion-theme', 'kimimaro')
+    await studio.getByRole('button', { name: '保存选项' }).click()
+    await studio.getByRole('button', { name: '保存并应用' }).click()
+    await expect.poll(prefs).toMatchObject({
+      theme: expect.stringMatching(/^local:kimimaro:/),
+      localThemes: [{ base: 'kimimaro', name: '骨上生花 · 我的主题' }]
+    })
+    await expect.poll(slots).toEqual([1, 2, 3, 4, 5])
+
+    await openLibrary()
+    await search.fill('KIMIMARO')
+    await duplicate.click()
+    await expect(name).toHaveValue('骨上生花 · 我的主题 (2)')
+    await studio.reload()
+    await expect(preview.locator('h1')).toContainText('骨上生花')
+    await openLibrary()
+    await expect(library.getByRole('region', { name: '我的主题' })).toContainText('骨上生花 · 我的主题')
+    await search.fill('手写')
+    await library.getByRole('button', { name: '手写草稿', exact: true }).click()
+    await expect(name).toHaveValue('手写草稿')
+    await expect(preview.locator('h1')).toContainText('雾岭手记')
+  } finally {
+    await app.close()
+  }
+})
+
+test('applying a featured theme of the opposite tone offers a system slot or immediate use', async() => {
+  const { app, page } = await launchWithMarkdown('Document', {
+    preferences: { language: 'en', followSystemTheme: true, lightModeTheme: 'light', darkModeTheme: 'nord' }
+  })
+  try {
+    const opening = app.waitForEvent('window')
+    await clickMenuById(app, 'createThemeFromCurrent')
+    const studio = await opening
+    const prefs = () => page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
+    const { theme } = await prefs()
+    const dark = theme === 'nord'
+    const id = dark ? 'kimimaro' : 'night-orbit'
+    const library = studio.getByRole('dialog', { name: 'Theme library' })
+    await studio.getByRole('button', { name: 'Theme library' }).click()
+    await library.getByRole('searchbox').fill(id)
+    const apply = library.getByRole('button', { name: /^Apply · / })
+    await apply.click()
+    await library.getByRole('button', { name: /^Set as (light|dark) theme/ }).click()
+    await expect.poll(prefs).toMatchObject({
+      theme, followSystemTheme: true, [dark ? 'lightModeTheme' : 'darkModeTheme']: id
+    })
+    await apply.click()
+    await library.getByRole('button', { name: /Use now and keep/ }).click()
+    await expect.poll(prefs).toMatchObject({ theme: id, followSystemTheme: false })
+  } finally {
+    await app.close()
+  }
+})
+
 test('one theme studio switches independent drafts and applies a theme without closing', async() => {
   const server = createServer((_request, response) => {
     response.setHeader('content-type', 'application/json')

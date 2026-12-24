@@ -573,6 +573,7 @@ import type { SelectorChoice } from './selectorRules'
 import { isLocalTheme, isThemeSample, maxThemeMessageLength, maxThemeNameLength, themeBases, type LocalTheme, type PreparedPreview, type PreviewTarget, type ThemeMessage } from '@shared/localTheme'
 import { themeLabel } from './config'
 import { themeSample } from './sample'
+import { isFeaturedSample } from './featuredSamples'
 import { isCancelledRequest, modelError } from './studioErrors'
 import { editableTheme, readDraftSample, type ThemeDraftEntry } from './themeDrafts'
 import type { AiModelProfile } from '@shared/aiModel'
@@ -713,10 +714,11 @@ function updatePreview(paintPort?: MessagePort, captureTarget?: PreviewTarget): 
   if (snapshot && !paintPort) return
   const theme = { ...draft.value, soundPack: undefined, name: draft.value.name.trim() || t('studio.copy'), values: {}, css: snapshot?.css ?? previewCss.value }
   const markdown = snapshot?.sampleMarkdown ?? sampleMarkdown.value
+  const demo = markdown === themeSample(locale.value).markdown || isFeaturedSample(markdown)
   frame.value?.contentWindow?.postMessage({ type: 'theme-preview', theme, source: snapshot ? false : source.value,
     interaction: interactionSettings(experience.value),
     motion: snapshot ? undefined : motion?.value, active: document.hasFocus(),
-    sidebar: t('studio.sample'), markdown, demo: markdown === themeSample(locale.value).markdown, captureTarget }, '*', paintPort ? [paintPort] : [])
+    sidebar: t('studio.sample'), markdown, demo, captureTarget }, '*', paintPort ? [paintPort] : [])
 }
 watch(css, value => {
   if (!issue.value) previewCss.value = value

@@ -56,7 +56,7 @@
       v-if="options.scene && options.level !== 'off'"
       class="hint"
     >
-      {{ t('experience.' + (scene === 'valley-rift' ? 'riftHint' : scene === 'valley-reunion' ? 'reunionHint' : 'hint')) }}
+      {{ t(hint) }}
     </p>
     <div class="mix">
       <div
@@ -212,6 +212,14 @@ import { useSession } from './controller'
 const props = defineProps<{ theme: LocalTheme | string; compact?: boolean }>()
 const { t } = useI18n()
 const { options, scene, available, audition, preview, patch, endPreview } = useSession()
+const hint = computed(() => {
+  switch (scene.value) {
+    case 'hinata': return 'experience.hinataHint'
+    case 'valley-rift': return 'experience.riftHint'
+    case 'valley-reunion': return 'experience.reunionHint'
+    default: return 'experience.hint'
+  }
+})
 const title = computed(() => typeof props.theme === 'string' ? themeLabel(props.theme) : props.theme.name)
 const pack = computed(() => typeof props.theme !== 'string' && props.theme.soundPack ? props.theme.catalog : undefined)
 const levels = ['off', 'gentle', 'full'] as const

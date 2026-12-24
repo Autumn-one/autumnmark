@@ -172,6 +172,7 @@
     "hint": "Rechts auf das Bild in der ersten H1-Überschrift klicken.",
     "riftHint": "Dreimal auf den Fluss klicken, um einen Stein hinüberspringen zu lassen.",
     "reunionHint": "Beide Ufer anklicken, um die Lichter zu vereinen.",
+    "hinataHint": "Klicke rechts in einer H1-Überschrift auf das Bild, um die beiden Löwen zu rufen.",
     "capabilities": "Bewegung, Interaktion und Musik",
     "audioHint": "Für die Stimme ist eine importierte Aufnahme erforderlich. Je 32 MB, maximal 30 Min. für Schleifen, 8 Sek. für Effekte und 60 Sek. für Sprache.",
     "pines": "Kiefernpass",

@@ -1,7 +1,34 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { defaults } from '../../src/shared/themeExperience'
-import { launchWithMarkdown, sendIpcToRenderer } from './helpers'
+import { clickMenuById, launchWithMarkdown, sendIpcToRenderer } from './helpers'
+
+test('the studio library finds Unlimited Void by series and copies its illustrated sample', async() => {
+  test.setTimeout(90000)
+  const { app, page } = await launchWithMarkdown('# 站台', {
+    preferences: { language: 'zh-CN', theme: 'light', followSystemTheme: false }
+  })
+  try {
+    const opening = app.waitForEvent('window')
+    await clickMenuById(app, 'createThemeFromCurrent')
+    const studio = await opening
+    await studio.getByRole('button', { name: '主题库', exact: true }).click()
+    const library = studio.getByRole('dialog', { name: '主题库', exact: true })
+    await library.getByRole('searchbox').fill('咒术回战')
+    const featured = library.getByRole('region', { name: '精选主题' })
+    await expect(featured.getByRole('listitem')).toHaveCount(1)
+    await expect.poll(() => featured.locator('img').evaluate(el =>
+      el instanceof HTMLImageElement && el.naturalWidth > 0)).toBe(true)
+    await featured.getByRole('button', { name: '应用 · 无量空处' }).click()
+    await expect(page.locator('.editor-wrapper .mu-container > h1')).toHaveCSS('--am-slot', '1')
+    await expect(featured.getByRole('button', { name: '使用中 · 无量空处' })).toBeDisabled()
+    await featured.getByRole('button', { name: '创建副本 · 无量空处' }).click()
+    await expect(studio.locator('.base-control select')).toHaveValue('jujutsu')
+    await expect(studio.frameLocator('iframe').locator('h1')).toContainText('无量空处')
+  } finally {
+    await app.close()
+  }
+})
 
 test('Jujutsu tracks pins, words, tasks and saves without inserting decorations into Markdown', async() => {
   test.setTimeout(75000)

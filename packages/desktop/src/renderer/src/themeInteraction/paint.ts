@@ -3,8 +3,10 @@ import type { Scene } from '../themeExperience/registry'
 import { positionCanvas, responseCanvas, type Point } from './canvas'
 import { boneResponse, type BoneEffect } from './kimimaro'
 import { coverTechnique, techniqueResponse, type Technique } from './jujutsu'
+import { twinLions } from './hinata'
 
 type Pen = CanvasRenderingContext2D
+type ResponseKind = 'click' | 'hover' | 'reward' | 'save' | 'scene' | 'twin-lions' | BoneEffect | Technique
 const turn = Math.PI * 2
 
 function ring(c: Pen, radius: number, ratio = 1) {
@@ -227,7 +229,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     active.delete(canvas)
     canvas.remove()
   }
-  function draw(point: Point, kind: 'click' | 'hover' | 'reward' | 'save' | 'scene' | BoneEffect | Technique, rect?: DOMRect, step = 0, side = 1, artwork = scene) {
+  function draw(point: Point, kind: ResponseKind, rect?: DOMRect, step = 0, side = 1, artwork = scene) {
     if (kind === 'forest') {
       for (const canvas of active.keys()) {
         if (canvas.dataset.response === 'spikes') clear(canvas)
@@ -236,8 +238,14 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const oldest = active.keys().next().value
     if (active.size >= 6 && oldest) clear(oldest)
     const bounds = host.getBoundingClientRect()
-    let response: { rect: DOMRect; duration: number; paint: (pen: Pen, t: number) => void } | undefined
-    if (kind === 'spikes' || kind === 'forest' || kind === 'seal') {
+    let response: {
+      rect: DOMRect
+      duration: number
+      paint(pen: Pen, progress: number): void
+    } | undefined
+    if (kind === 'twin-lions') {
+      response = twinLions(point, bounds, full, artwork.primary, rect)
+    } else if (kind === 'spikes' || kind === 'forest' || kind === 'seal') {
       response = boneResponse(kind, point, bounds, full)
     } else if (kind === 'scene') {
       if (scene.effect === 'void') response = techniqueResponse(coverTechnique(artwork.effect), point, full, rect)
@@ -248,6 +256,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const size = full ? 174 : 110
     const width = Math.min(area?.width ?? size, window.innerWidth)
     const height = Math.min(area?.height ?? size, window.innerHeight)
+    if (width <= 0 || height <= 0) return
     const left = area?.left ?? point.x - width / 2
     const top = area?.top ?? point.y - height / 2
     const origin = { x: point.x - left, y: point.y - top }
