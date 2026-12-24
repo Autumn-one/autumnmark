@@ -1,16 +1,15 @@
 import type { Scene } from '../themeExperience/registry'
 import { turn, unit, type Design, type Phase } from './designs/motion'
-import { beginTrailFrame, positionCanvas, responseCanvas, type Point } from './canvas'
-import { distance, flickTrail, type Sample } from './pointerPath'
+import { positionCanvas, responseCanvas, type Point } from './canvas'
+import { distance } from './pointerPath'
 import type { Pen } from './arcs/ink'
 
 type Effect = Exclude<keyof Design, 'selection'>
 type Paint = (c: Pen, elapsed: number, remaining: number) => void
-const flickLifetime = 190
 
 // One transient canvas per pane. Even a continuous wheel or drag gesture reuses its surface.
 export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full: boolean) {
-  let active: { kind: Effect; canvas: HTMLCanvasElement; frame: number; until: number; tip?: Sample } | undefined
+  let active: { kind: Effect; canvas: HTMLCanvasElement; frame: number; until: number } | undefined
   const scale = full ? 1 : 0.72
   const count = full ? 24 : 14
   const gusts = new Set<Animation>()
@@ -127,45 +126,24 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     )
   }
 
-  function flick(path: readonly Sample[], tip: Sample) {
-    stop()
-    const reach = 168 * scale
-    const size = Math.ceil(reach + 40) * 2
-    const pen = responseCanvas(size, size, 'flick')
-    if (!pen) return
-    pen.canvas.dataset.design = scene.effect
-    pen.lineCap = 'round'
-    pen.lineJoin = 'round'
-    const start = performance.now()
-    const layer = { kind: 'flick' as const, canvas: pen.canvas, frame: 0, until: start + flickLifetime, tip }
-    active = layer
-    const frame = (now: number) => {
-      const remaining = layer.until - now
-      if (remaining <= 0) {
-        stop()
-        return
-      }
-      const strength = unit(remaining / (flickLifetime - 32))
-      beginTrailFrame(pen, host, layer.tip, size)
-      pen.globalAlpha = (full ? 1 : 0.8) * strength
-      design.flick(pen, {
-        trail: flickTrail(path, layer.tip, reach * strength),
-        t: 1 - strength,
-        a: (now - start) / 150,
-        power: scale * Math.sqrt(strength),
-        accent: scene.primary,
-        i: 0
+  function flick(landing: Point, angle: number) {
+    const duration = 620
+    animate('flick', landing, 220 * scale, duration, (c, age) => {
+      const progress = unit(age / duration)
+      const gather = unit((progress - 0.22) / 0.78)
+      const size = 2 * scale * (1 - gather * gather * (3 - 2 * gather))
+      c.rotate(angle)
+      c.scale(size, size)
+      // The theme's flight ends near x = 40 in stage units. Contract the tail around that endpoint.
+      c.translate(-40, 0)
+      design.flick(c, {
+        t: 1 - (1 - progress) ** 1.6,
+        a: age / 260,
+        power: 1,
+        i: 0,
+        accent: scene.primary
       })
-      pen.restore()
-      layer.frame = requestAnimationFrame(frame)
-    }
-    layer.frame = requestAnimationFrame(frame)
-  }
-
-  function followFlick(point: Sample, fast: boolean) {
-    if (active?.kind !== 'flick') return
-    active.tip = point
-    if (fast) active.until = performance.now() + flickLifetime
+    })
   }
 
   function stroke(points: Point[], art: Scene) {
@@ -285,7 +263,6 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     burst,
     circle,
     flick,
-    followFlick,
     stroke,
     finishStroke,
     dwell,

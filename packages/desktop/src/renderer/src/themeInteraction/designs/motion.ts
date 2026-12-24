@@ -1,5 +1,4 @@
 import type { PointerGesture } from '@shared/themeExperience'
-import type { flickTrail } from '../pointerPath'
 import { dot, ease, fill, glint, oval, stroke, turn, unit, wash, type Pen } from '../arcs/ink'
 
 const { sin, cos } = Math
@@ -14,11 +13,9 @@ export interface Phase {
   accent: string
 }
 
-export type Shape<F extends Phase = Phase> = (c: Pen, f: F) => void
-// Flicks use viewport coordinates, with the pointer first and older samples behind it.
-export type Flick = Shape<Phase & { trail: ReturnType<typeof flickTrail> }>
+export type Shape = (c: Pen, f: Phase) => void
 // Stage radius 50, moving motifs radius 10, selection tiles 40 wide by 20 high.
-export type Design = Record<Exclude<PointerGesture, 'flick'> | 'release', Shape> & { flick: Flick }
+export type Design = Record<PointerGesture | 'release', Shape>
 
 export function put(
   c: Pen,
@@ -40,7 +37,7 @@ export function put(
   c.restore()
 }
 
-export function layers<F extends Phase = Phase>(...parts: Shape<F>[]): Shape<F> {
+export function layers(...parts: Shape[]): Shape {
   return (c, f) => {
     for (const draw of parts) {
       c.save()

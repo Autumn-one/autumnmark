@@ -91,12 +91,31 @@ test('hover follows the latest pointer on one surface without replacing a click'
     await page.mouse.down()
     await expect(trail).toHaveCount(0)
     await page.mouse.up()
+    const landing = await paragraph.evaluate(async el => {
+      const box = el.getBoundingClientRect()
+      const sweep = () => {
+        for (const dx of [35, 210]) {
+          el.dispatchEvent(new PointerEvent('pointermove', {
+            pointerType: 'mouse', isPrimary: true, clientX: box.left + dx, clientY: box.top + 8
+          }))
+        }
+      }
+      const flick = () => document.querySelector('canvas[data-response="flick"]')
+      sweep()
+      await new Promise(resolve => setTimeout(resolve, 130))
+      const both = !!flick() && !!document.querySelector('canvas[data-response="hover"]')
+      sweep()
+      el.dispatchEvent(new PointerEvent('pointercancel', { pointerType: 'mouse' }))
+      await new Promise(resolve => setTimeout(resolve, 130))
+      return { both, cancelled: !flick() }
+    })
+    expect(landing).toEqual({ both: true, cancelled: true })
   } finally {
     await app.close()
   }
 })
 
-test('a fast flick paints at the latest pointer and trails around turns without hover', async() => {
+test('a fast flick plays once at the landing point and gathers its tail along the final approach', async() => {
   const { app, page } = await launchWithMarkdown(original, { preferences })
   try {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -113,39 +132,45 @@ test('a fast flick paints at the latest pointer and trails around turns without 
         pointerType: 'mouse', isPrimary: true, clientX: x + dx, clientY: y + dy
       }))
       const flick = () => document.querySelector<HTMLCanvasElement>('canvas[data-response="flick"]')
-      function paintedAt(dx: number, dy: number) {
-        const canvas = flick()
-        if (!canvas) return false
-        const rect = canvas.getBoundingClientRect()
-        const px = Math.round((x + dx - rect.left) * canvas.width / rect.width)
-        const py = Math.round((y + dy - rect.top) * canvas.height / rect.height)
-        const pixels = canvas.getContext('2d')?.getImageData(px - 6, py - 6, 13, 13).data
-        return pixels?.some((value, i) => i % 4 === 3 && value > 60)
-      }
-      move(-200, 0)
-      move(-80, 0)
-      await new Promise(requestAnimationFrame)
-      const first = flick()
-      const immediate = paintedAt(-80, 0)
-      move(20, 0)
-      move(130, 0)
-      move(130, 52)
-      await new Promise(requestAnimationFrame)
-      const tip = paintedAt(130, 52)
-      const tail = paintedAt(98, 0)
-      const origin = paintedAt(-80, 0)
-      // Keep reversing beyond the idle lifetime of a single flick.
-      const until = performance.now() + 260
-      let dx = 130
+      move(-200, -60)
+      move(-80, -60)
+      move(130, -60)
+      move(130, 60)
+      move(132, 61)
+      const premature = !!flick()
+      let extended = false
+      let gathered = false
+      const surfaces = new Set<HTMLCanvasElement>()
+      const until = performance.now() + 1200
       while (performance.now() < until) {
-        dx = -dx
-        move(dx, 52)
         await new Promise(requestAnimationFrame)
+        const canvas = flick()
+        if (!canvas) {
+          if (surfaces.size) break
+          continue
+        }
+        surfaces.add(canvas)
+        const rect = canvas.getBoundingClientRect()
+        const ratio = canvas.width / rect.width
+        const px = Math.round((x + 132 - rect.left) * ratio)
+        const py = Math.round((y + 61 - rect.top) * ratio)
+        const pixels = canvas.getContext('2d')?.getImageData(px - 16, py - 140 * ratio, 32, 150 * ratio)
+        if (!pixels) continue
+        let reach = 0
+        let atTip = false
+        for (let i = 3; i < pixels.data.length; i += 4) {
+          if (pixels.data[i] < 55) continue
+          const offset = 140 - Math.floor(i / (4 * pixels.width)) / ratio
+          reach = Math.max(reach, offset)
+          if (Math.abs(offset) < 8) atTip = true
+        }
+        if (atTip && reach > 75) extended = true
+        if (extended && atTip && reach < 35) gathered = true
       }
-      return { immediate, tip, tail, origin, same: first === flick(), end: paintedAt(dx, 52) }
+      return { premature, extended, gathered, count: surfaces.size }
     })
-    expect(result).toEqual({ immediate: true, tip: true, tail: true, origin: false, same: true, end: true })
-    await expect(page.locator('[data-response="flick"]')).toHaveCount(0, { timeout: 500 })
+    expect(result).toEqual({ premature: false, extended: true, gathered: true, count: 1 })
+    await expect(page.locator('[data-response="flick"]')).toHaveCount(0)
   } finally {
     await app.close()
   }

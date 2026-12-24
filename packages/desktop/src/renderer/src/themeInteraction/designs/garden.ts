@@ -23,10 +23,10 @@ import {
   flight,
   dual,
   ripple,
+  projectile,
   type Design,
   type Shape
 } from './motion'
-import { flock, streak } from './flick'
 
 const pine: Shape = (c, f) => {
   c.rotate(0.08 * sin(f.a + f.i))
@@ -69,7 +69,7 @@ export const pineInk: Design = {
     },
     drift(mist, 6, 9, 7, 0, 3)
   ),
-  flick: streak(moon, '#24554bbd', 6, 12),
+  flick: projectile(moon, '#24554bbd', 6, 12),
   stroke: layers(mist, plant(pine, 11)),
   arrival: row(pine, 6, 20, 36, 2.2),
   departure: flight(mist, 4, 14, 10, true),
@@ -101,7 +101,7 @@ export const sakuraBreeze: Design = {
   middle: layers(plant(twig, 23, 0, -8), drift(petal, 13, 6, 16, 0.84, 23)),
   combo: layers(dual(sakura, sakura, 19, 16, 12), spiral(petal, 11, 1.2, 9)),
   wheel: drift(petal, 20, 7, 17, 1.1, -14),
-  flick: flock(petal, 12, 11, -17),
+  flick: flight(petal, 12, 11, -17),
   stroke: layers(plant(petal, 6, -10, -4, -1), plant(sakura, 10, 6, 3)),
   arrival: flight(sakura, 6, 12, -8),
   departure: flight(petal, 11, 9, 18, true),
@@ -139,7 +139,7 @@ export const moonlitSakura: Design = {
       put(c, f, lantern, i * 16 + 8 * sin(a), 6 - i * i * 3, 10, -a)
     }
   },
-  flick: streak(silkFan, '#c54f62', 9, -26, 14),
+  flick: projectile(silkFan, '#c54f62', 9, -26, 14),
   stroke: (c, f) => put(c, f, silkFan, 0, 0, 13, (f.i % 2) * PI),
   arrival: row(lantern, 6, 12, -40, 2),
   departure: flight(silkFan, 3, 11, -20, true),
@@ -181,7 +181,7 @@ export const begoniaLetter: Design = {
   wheel: layers(drift(moth, 7, 8, 11, 0, -18), (c, f) =>
     put(c, f, letter, 0, 0, 16, 0.36 * sin(f.a))
   ),
-  flick: streak(letter, '#c94365', 3, 22, 13),
+  flick: projectile(letter, '#c94365', 3, 22, 13),
   stroke: layers(plant(wax, 9, -7), plant(moth, 8, 8, -5)),
   arrival: flight(moth, 5, 16, 17),
   departure: flight(letter, 5, 11, -14, true),
@@ -205,7 +205,7 @@ export const violetDiary: Design = {
   middle: layers(dual(page, page, 20, 16, 6), plant(quill, 15, 19, -13)),
   combo: fan(page, 6, 24, 3.4),
   wheel: drift(page, 11, 8, 7, -0.55, 22),
-  flick: streak(quill, '#d790fc', 3, -9, 17),
+  flick: projectile(quill, '#d790fc', 3, -9, 17),
   stroke: layers(script, plant(quill, 9, 4, -5)),
   arrival: flight(quill, 3, 18, 16),
   departure: flight(page, 6, 9, -24, true),
@@ -237,7 +237,7 @@ export const grandTheatre: Design = {
     const gap = 0.5 + 0.46 * cos(f.a)
     curtain(c, { ...f, t: gap / 2 })
   },
-  flick: flock(drape, 4, 19, -13),
+  flick: flight(drape, 4, 19, -13),
   stroke: layers(line('M-18 5Q0 -8 18 5', '#fdd77d', 2), plant(mask, 10)),
   arrival: flight(mask, 4, 16, 19),
   departure: flight(drape, 5, 19, 6, true),

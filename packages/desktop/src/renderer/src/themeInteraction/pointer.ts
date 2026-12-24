@@ -8,6 +8,7 @@ import { designFor } from './designs'
 import { circleIn, distance, flickFrom, nextCombo, type Sample } from './pointerPath'
 
 const holdDelay = 420
+const flickSettleMs = 56
 const jitter = 5
 
 interface Press {
@@ -40,6 +41,9 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   let dwellTimer = 0
   let resting: Point | undefined
   let combo: ReturnType<typeof nextCombo> | undefined
+  let flickTimer = 0
+  let pendingFlick: { end: Sample; angle: number } | undefined
+  let lastLanding = -Infinity
   let suppressTap = false
   let lastMiddle: { step: number; time: number } | undefined
 
@@ -67,13 +71,15 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
 
   function cancelPath() {
     path.length = 0
+    window.clearTimeout(flickTimer)
+    pendingFlick = undefined
     if (art.current() === 'flick') art.stop()
   }
 
   function reset() {
     cancelRest()
     cancelPress()
-    path.length = 0
+    cancelPath()
     combo = undefined
     lastMiddle = undefined
     art.stop()
@@ -98,7 +104,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     if (continuation) return
     cancelRest()
     cancelPress()
-    path.length = 0
+    cancelPath()
     combo = undefined
     art.burst('middle', sample(event), 1, artworkAt(event.target))
   }
@@ -189,6 +195,31 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     }
   }
 
+  function landFlick() {
+    const flick = pendingFlick
+    pendingFlick = undefined
+    if (!flick || !available()) return
+    lastLanding = flick.end.time
+    art.flick(flick.end, flick.angle)
+  }
+
+  function trackFlick(point: Sample, previous: Sample) {
+    let from = previous
+    if (!pendingFlick) {
+      const start = flickFrom(path)
+      if (!start || start.time < lastLanding) return
+      from = start
+      if (art.current() === 'flick') art.stop()
+    } else if (distance(previous, point) < (point.time - previous.time) * 0.6) {
+      // Braking changes the landing point, but a slow correction should not turn or delay the effect.
+      pendingFlick.end = point
+      return
+    }
+    pendingFlick = { end: point, angle: Math.atan2(point.y - from.y, point.x - from.x) }
+    window.clearTimeout(flickTimer)
+    flickTimer = window.setTimeout(landFlick, flickSettleMs)
+  }
+
   function move(event: PointerEvent) {
     if (!event.isPrimary || event.pointerType !== 'mouse') return
     if (blocked(event)) {
@@ -213,23 +244,19 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     }
     if (!options.flick && !options.circle) return
     const previous = path.at(-1)
-    const span = previous ? distance(previous, point) : 0
     if (previous && point.time - previous.time > 240) cancelPath()
-    else if (previous && span < 4) {
-      art.followFlick(point, false)
+    else if (previous && distance(previous, point) < 4) {
+      if (pendingFlick) pendingFlick.end = point
       return
     }
     if (path.length >= 192) path.splice(0, 96, ...path.slice(0, 96).filter((_, i) => i % 2 === 0))
     path.push(point)
     const loop = options.circle ? circleIn(path) : undefined
     if (loop) {
+      cancelPath()
       art.circle(loop)
-      path.length = 0
-    } else if (art.current() === 'flick' && previous) {
-      // A turn need not qualify as a second straight flick. Slow movement follows only during fade-out.
-      art.followFlick(point, span > (point.time - previous.time) * 1.2)
-    } else if (options.flick && art.current() !== 'circle' && flickFrom(path)) {
-      art.flick(path, point)
+    } else if (options.flick && previous && art.current() !== 'circle') {
+      trackFlick(point, previous)
     }
   }
 

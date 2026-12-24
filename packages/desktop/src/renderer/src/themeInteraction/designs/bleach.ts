@@ -1,7 +1,6 @@
 import { flare, slash, spark, vortex } from '../anime/getsuga'
 import { paintButterfly } from '../anime/brush'
-import { PI, sin, cos, ease, layers, unit, wash, type Design, type Shape } from './motion'
-import { ribbon } from './flick'
+import { PI, sin, cos, ease, unit, wash, type Design, type Shape } from './motion'
 
 const charge: Shape = (c, { a, power }) => {
   vortex(c, -a * 1.53, 44 - 6 * power, 0.37 + 0.63 * power)
@@ -96,22 +95,9 @@ export const bleach: Design = {
     slash(c, (t - 0.14) * 1.17, -1.03, 0.86, power)
   },
   wheel,
-  flick: layers(
-    ribbon('#ff00394d', 16, -6),
-    ribbon('#ff1636', 9, -6),
-    ribbon('#080611', 6, -5),
-    ribbon('#fff1c9', 1.2, -10),
-    (c, { trail, power, a }) => {
-      const tip = trail[0]
-      flare(c, tip.x, tip.y, tip.angle, power * 1.6)
-      for (let i = 2; i < trail.length; i += 2) {
-        const { x, y, angle } = trail[i]
-        const offset = 15 * power * sin(i * 7 + a * 3)
-        spark(c, x - sin(angle) * offset, y + cos(angle) * offset,
-          9 * cos(angle), 9 * sin(angle), 0.85 * power, '#ff2745')
-      }
-    }
-  ),
+  flick(c, { t }) {
+    slash(c, t, 0, 1.05, 0.25)
+  },
   stroke,
   arrival(c, { t }) {
     c.translate(28 * ease(t * 2.3) - 18, 0)

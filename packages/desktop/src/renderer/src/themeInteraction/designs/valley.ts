@@ -25,10 +25,10 @@ import {
   vine,
   dual,
   ripple,
+  projectile,
   type Design,
   type Shape
 } from './motion'
-import { streak } from './flick'
 import { trace } from '../arcs/ink'
 
 const cliff = layers(
@@ -67,7 +67,7 @@ export const valleyRift: Design = {
       put(c, f, pebble, x - 4, y, 6 * sin(PI * p), f.a * 0.5)
     }
   },
-  flick: streak(pebble, '#358f9d', 3, -30),
+  flick: projectile(pebble, '#358f9d', 3, -30),
   stroke: layers(river, plant(pebble, 7)),
   arrival: row(cliff, 5, 17, 36, 2),
   departure: flight(pebble, 3, 9, -26, true),
@@ -107,7 +107,7 @@ export const valleyReunion: Design = {
       put(c, f, cyan, x, -y, 4 + 2 * sin(i + f.a))
     }
   },
-  flick: layers(streak(amber, '#ffae54', 2, 24), streak(cyan, '#65d0ff', 2, -24)),
+  flick: layers(projectile(amber, '#ffae54', 2, 24), projectile(cyan, '#65d0ff', 2, -24)),
   stroke: (c, f) => put(c, f, f.i % 2 ? amber : cyan, 0, sin(f.i + f.a) * 5, 11),
   arrival: layers(flight(amber, 3, 11, 17), flight(cyan, 3, 11, -17)),
   departure: layers(flight(cyan, 4, 10, 9, true), flight(amber, 2, 8, -15, true)),
@@ -131,7 +131,7 @@ export const valleyScar: Design = {
   middle: layers(plant(scar, 23), fan(fork, 5, 25, 2)),
   combo: layers(dual(fork, amber, 26, 0, 24, true), ripple('#e5f8ff', 10, 3)),
   wheel: drift(fork, 14, 8, 3, 0.13, 18),
-  flick: streak(fork, '#ff9149', 4, 10, 19),
+  flick: projectile(fork, '#ff9149', 4, 10, 19),
   stroke: layers(plant(fork, 13), line('M-16 0H16', '#f90', 2)),
   arrival: flight(fork, 5, 16, -3),
   departure: flight(scar, 3, 11, 14, true),
@@ -166,7 +166,7 @@ export const akatsukiNight: Design = {
   middle: layers(plant(moon, 34, 9, -5), drift(raven, 9, 10, 6, 0, -25)),
   combo: layers(plant(raven, 32), fan(plume, 6, 16, 3, 18)),
   wheel: drift(plume, 14, 9, 12, 0.57, 16),
-  flick: streak(raven, '#a62a4e', 7, -7, 15),
+  flick: projectile(raven, '#a62a4e', 7, -7, 15),
   stroke: layers(plant(plume, 14), (c) => dot(c, -11, 8, 2, '#ec5367')),
   arrival: flight(raven, 7, 16, -16),
   departure: flight(plume, 10, 14, 17, true),
@@ -199,7 +199,7 @@ export const akatsukiMoon: Design = {
     put(c, f, eyelid, 0, 0, 22, 0, 0, 15 + f.power * 17)
     put(c, f, iris, 15 * sin(f.a * 0.5), 0, 13, -f.a * 2)
   },
-  flick: streak(comma, '#e5334e', 4, 18, 18),
+  flick: projectile(comma, '#e5334e', 4, 18, 18),
   stroke: (c, f) => put(c, f, comma, 0, 0, 12, f.a),
   arrival: flight(iris, 3, 16, 18),
   departure: spiral(comma, 9, -3, 12, true),
@@ -226,7 +226,7 @@ export const konohaDawn: Design = {
   middle: layers(plant(pinwheel, 36), drift(leaf, 7, 6, 16, 1)),
   combo: layers(row(pinwheel, 4, 12, 30), spiral(leaf, 8, 2.5, 7)),
   wheel: drift(leaf, 16, 8, 11, 1.32, 18),
-  flick: streak(pinwheel, '#c9b535', 3, 16),
+  flick: projectile(pinwheel, '#c9b535', 3, 16),
   stroke: layers(plant(pinwheel, 9), line('M-19 8Q0 3 19 8', '#709833', 1.6)),
   arrival: flight(leaf, 9, 13, -14),
   departure: flight(pinwheel, 4, 10, 11, true),
@@ -260,7 +260,7 @@ export const konohaScroll: Design = {
       put(c, f, seal, p * 54 - 27, -6, 6 * sin(PI * p))
     }
   },
-  flick: streak(seal, '#9e5638', 6, 0),
+  flick: projectile(seal, '#9e5638', 6, 0),
   stroke: layers(line('M-20 0H20', '#f5cd8f', 16), plant(seal, 8)),
   arrival: flight(roll, 3, 15, -9),
   departure: flight(seal, 6, 10, 6, true),

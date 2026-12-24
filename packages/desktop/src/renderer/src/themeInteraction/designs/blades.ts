@@ -27,7 +27,6 @@ import {
   type Design,
   type Shape
 } from './motion'
-import { flock, streak } from './flick'
 import { trace } from '../arcs/ink'
 
 const jewel: Shape = (c, f) => {
@@ -60,7 +59,7 @@ export const inuyasha: Design = {
       put(c, f, i % 3 ? jewel : shard, 35 * cos(a), 36 * sin(a) * cos(a), 5, a)
     }
   },
-  flick: streak(jewel, '#c54345', 2.5, 23),
+  flick: projectile(jewel, '#c54345', 2.5, 23),
   stroke: layers(line('M-19 4L0 -4L19 4', '#bc3e35', 2), plant(shard, 10)),
   arrival: flight(jewel, 7, 13, 18),
   departure: flight(shard, 9, 12, 4, true),
@@ -89,7 +88,7 @@ export const attackOnTitan: Design = {
   middle: layers(dual(hook, hook, 20, 0, -23, true), wings),
   combo: layers(spiral(feather, 15, 0.6, 11), plant(hook, 21)),
   wheel: drift(feather, 11, 9, 8, 0.86, 21),
-  flick: layers(streak(hook, '#233742', 1.4, 7), streak(hook, '#4d837a', 1, -9)),
+  flick: layers(projectile(hook, '#233742', 1.4, 7), projectile(hook, '#4d837a', 1, -9)),
   stroke: layers(line('M-19 -2H19M-19 3H19', '#344048'), plant(hook, 11)),
   arrival: flight(feather, 8, 16, -20),
   departure: flight(hook, 2, 14, 20, true, PI),
@@ -123,7 +122,7 @@ export const kikyoStarlight: Design = {
   middle: layers(fan(flower, 5, 21, 3.6), flight(arrow, 3, 12, -16)),
   combo: layers(row(flower, 5, 10, 30), drift(soul, 9, 7, 14, 0)),
   wheel: layers(drift(soul, 13, 6, 12, 0), drift(flower, 5, 6, 24, 1.5)),
-  flick: streak(arrow, '#e3d1ff', 2, 18, 16),
+  flick: projectile(arrow, '#e3d1ff', 2, 18, 16),
   stroke: layers(line('M-18 0H18', '#b3e6ff'), plant(arrow, 13)),
   arrival: flight(arrow, 3, 19, 12),
   departure: flight(soul, 10, 8, -24, true),
@@ -156,7 +155,7 @@ export const tianyaDance: Design = {
     for (let i = 0; i < 3; i++) put(c, f, silk, 0, (i - 1) * 14, 23, sin(f.a + i) * 0.3, i)
     put(c, f, sword, 22 * sin(f.a), 8 * cos(f.a), 11, f.a)
   },
-  flick: flock(sword, 5, 17, -24, PI / 2),
+  flick: flight(sword, 5, 17, -24, false, PI / 2),
   stroke: layers(silk, plant(sword, 9, 0, 0, 0.8)),
   arrival: flight(silk, 4, 13, 19),
   departure: layers(
