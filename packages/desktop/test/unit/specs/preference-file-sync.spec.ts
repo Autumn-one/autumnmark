@@ -24,7 +24,7 @@ const typeOf = (value: unknown): string => {
 describe.each([
   'themeExperiences', 'themeMotion', 'themeMotionReduce', 'themeMotionPauseTyping', 'themeMotionPauseBackground', 'themeMotionDisableLargeFiles',
   'documentHistoryEnabled', 'documentHistoryMaxSizeMb',
-  'showPandocConvert', 'fancyLists', 'splitPreviewHighlight', 'splitPreviewHighlightStyle', 'splitPreviewHighlightEdgeColor'
+  'showPandocConvert', 'fancyLists', 'splitPreviewTaskToggle', 'splitPreviewHighlight', 'splitPreviewHighlightStyle', 'splitPreviewHighlightEdgeColor'
 ])('static/preference.json stays in sync with the preference schema for %s', (KEY) => {
   it('lists the switch, so it is not dropped on restart', () => {
     expect(defaults, `add ${KEY} to static/preference.json`).toHaveProperty(KEY)

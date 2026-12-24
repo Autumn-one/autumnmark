@@ -184,6 +184,11 @@
     "enum": ["left", "right"],
     "default": "left"
   },
+  "splitPreviewTaskToggle": {
+    "description": "Editor--Allow checking and unchecking tasks in the split preview.",
+    "type": "boolean",
+    "default": true
+  },
   "splitPreviewHighlight": {
     "description": "Editor--Highlight the block at the source caret in split preview.",
     "type": "boolean",

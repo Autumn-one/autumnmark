@@ -1260,6 +1260,8 @@
         "wysiwyg": "WYSIWYG",
         "split": "分割表示",
         "sourcePosition": "ペインの配置",
+        "toggleTasks": "プレビューでタスクのチェックをオン・オフできるようにする",
+        "partialTaskList": "タスクリストの一部しか読み込まれていません。ソース側で編集してください。",
         "highlightCurrentBlock": "プレビューで現在のブロックを強調表示",
         "highlightStyle": "プレビューの強調表示スタイル",
         "highlightEdge": "左端の細いバー",

@@ -58,6 +58,7 @@ export interface UserPreferences extends RecoveryPreferences {
   topFormatToolbarItems: string[]
   topFormatToolbarExpanded: boolean
   splitSourcePosition: 'left' | 'right'
+  splitPreviewTaskToggle: boolean
   splitPreviewHighlight: boolean
   splitPreviewHighlightStyle: 'edge' | 'lift'
   splitPreviewHighlightEdgeColor: string

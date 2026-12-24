@@ -15,6 +15,7 @@ function letterIndex(index: number) {
 
 export interface IMarkdownSourceProjection {
     markdown: string;
+    sourceOffset: (offset: number | null) => number | null;
     restoreText: (text: string) => string;
     restore: (state: TState[], offsets: Array<number | null>) => { state: TState[]; offsets: Array<number | null> };
 }
@@ -73,6 +74,7 @@ export function projectMarkdownMedia(source: string): IMarkdownSourceProjection 
     };
     return {
         markdown: parts.join(''),
+        sourceOffset,
         restoreText,
         restore: (state, offsets) => ({ state: state.map(node => restoreValue(node) as TState), offsets: offsets.map(sourceOffset) }),
     };

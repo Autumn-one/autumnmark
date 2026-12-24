@@ -1260,6 +1260,8 @@
         "wysiwyg": "WYSIWYG",
         "split": "Vista dividida",
         "sourcePosition": "Ordem dos painéis",
+        "toggleTasks": "Permitir marcar e desmarcar tarefas na pré-visualização",
+        "partialTaskList": "A lista de tarefas foi carregada apenas parcialmente. Edite-a no painel de código-fonte.",
         "highlightCurrentBlock": "Realçar o bloco atual na pré-visualização",
         "highlightStyle": "Estilo de realce da pré-visualização",
         "highlightEdge": "Barra na margem esquerda",

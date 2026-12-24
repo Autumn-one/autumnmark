@@ -220,6 +220,13 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "category": "editor",
     "label": "preferences.editor.layout.sourcePosition"
   },
+  splitPreviewTaskToggle: {
+    group: 'preferences.editor.layout.group',
+    fallback: 'editorLayout',
+    category: 'editor',
+    label: 'preferences.editor.layout.toggleTasks',
+    aliases: ['待办', '任务', '待辦', '任務', 'checkbox', 'task']
+  },
   "splitPreviewHighlight": {
     group: 'preferences.editor.layout.group',
     fallback: 'editorLayout',

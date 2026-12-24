@@ -1296,6 +1296,8 @@
         "wysiwyg": "所見即所得",
         "split": "雙欄",
         "sourcePosition": "雙欄排列",
+        "toggleTasks": "允許在預覽中勾選或取消勾選待辦事項",
+        "partialTaskList": "待辦清單尚未完整載入，請在原始碼欄中修改。",
         "highlightCurrentBlock": "醒目標示預覽中的目前區塊",
         "highlightStyle": "預覽醒目樣式",
         "highlightEdge": "左側細直條",

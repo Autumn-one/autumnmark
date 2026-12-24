@@ -90,6 +90,7 @@ import { oneDarkThemes, railscastsThemes, themeBaseId } from 'common/theme'
 import { isSourceCaretClick, type SourceScrollView } from './splitScroll'
 import { createSourceFormatToolbar, scheduleToolbarRead } from './sourceFormatToolbar'
 import { createSourceQuickInsert } from './sourceQuickInsert'
+import { splitTaskChanges, type SplitTaskRequest } from './splitTasks'
 import { SourceSearch } from './sourceSearch'
 import { codeLanguageForPath, isCodeMode, usesSourceView } from '@shared/sourceView'
 import type { ToolbarAction, ToolbarState } from './formatToolbarCommands'
@@ -497,6 +498,23 @@ const editMarkdown: EditMarkdown = (id, prepare, options) => {
   saveContent(cm)
 }
 
+function togglePreviewTask(request: SplitTaskRequest): void {
+  const cm = editor.value
+  const tab = currentTab.value
+  if (!cm || !tab || !sourceCode.value || viewDestroyed.value || !isActivePane.value ||
+      preferencesStore.editorLayout !== 'split' || preferencesStore.splitPreviewTaskToggle === false ||
+      request.paneId !== paneId.value || request.documentId !== tab.id || tab.id !== tabId.value ||
+      editorStore.pendingTabSelections[paneId.value] || tab.modeChanging || viewportEditingLocked(tab) ||
+      sourceComposing.value || cm.view.composing || sourceReadOnly() || cm.getOption('readOnly') ||
+      request.revision !== loadedLargeFile?.revision) return
+  const changes = splitTaskChanges(request, cm.getValue(), tab.trimTrailingNewline, preferencesStore.autoCheck)
+  if (changes === 'partial') {
+    void notice.notify({ type: 'info', message: t('preferences.editor.layout.partialTaskList') })
+    return
+  }
+  if (changes?.length) cm.replaceRanges(changes, 'preview-task')
+}
+
 function drawingInsertion(id: string) {
   const cm = editor.value
   const markdown = readMarkdown(id, viewportRevision())
@@ -632,6 +650,7 @@ function stopEndFollow(): void {
 
 defineExpose({
   sourceSearch,
+  togglePreviewTask,
   drawingInsertion, editMarkdown, getScrollView, getSourceScroller, getSourceSelection, getBufferedPointerOffset, readMarkdown, viewportRevision, selectBufferedRange,
   getBufferedSourceAnchor, stopEndFollow, focusBufferedWindow, formatToolbarState, runFormatToolbarAction, emojiRequest
 })

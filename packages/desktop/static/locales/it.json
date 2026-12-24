@@ -1260,6 +1260,8 @@
         "wysiwyg": "WYSIWYG",
         "split": "Vista divisa",
         "sourcePosition": "Ordine dei riquadri",
+        "toggleTasks": "Consenti di selezionare e deselezionare le attività in anteprima",
+        "partialTaskList": "L’elenco delle attività è caricato solo in parte. Modificalo nel riquadro del codice sorgente.",
         "highlightCurrentBlock": "Evidenzia il blocco corrente nell’anteprima",
         "highlightStyle": "Stile di evidenziazione dell’anteprima",
         "highlightEdge": "Barra sul bordo sinistro",

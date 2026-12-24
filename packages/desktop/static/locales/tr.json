@@ -1260,6 +1260,8 @@
         "wysiwyg": "WYSIWYG",
         "split": "Bölünmüş görünüm",
         "sourcePosition": "Bölme sırası",
+        "toggleTasks": "Önizlemede görevleri işaretlemeye ve işaretlerini kaldırmaya izin ver",
+        "partialTaskList": "Görev listesi kısmen yüklendi. Kaynak bölmesinde düzenleyin.",
         "highlightCurrentBlock": "Önizlemede geçerli bloğu vurgula",
         "highlightStyle": "Önizleme vurgu stili",
         "highlightEdge": "Sol kenar çubuğu",

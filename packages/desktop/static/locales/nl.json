@@ -1260,6 +1260,8 @@
         "wysiwyg": "WYSIWYG",
         "split": "Gesplitste weergave",
         "sourcePosition": "Volgorde van de panelen",
+        "toggleTasks": "Taken aan- en uitvinken in het voorbeeld toestaan",
+        "partialTaskList": "De takenlijst is slechts gedeeltelijk geladen. Bewerk deze in het bronvenster.",
         "highlightCurrentBlock": "Huidig blok markeren in voorbeeld",
         "highlightStyle": "Markeringsstijl in voorbeeld",
         "highlightEdge": "Smalle balk aan de linkerrand",

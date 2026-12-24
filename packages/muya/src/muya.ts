@@ -270,6 +270,7 @@ export class Muya {
     private _refreshReadingPresentation(modeChanged = false, refreshBlocks = true): void {
         const { domNode, isReadOnly } = this;
         domNode.classList.toggle('mu-read-only', isReadOnly);
+        domNode.classList.toggle('mu-interactive-tasks', !!this.options.interactiveReadOnlyTaskList);
         domNode.setAttribute('tabindex', '0');
         domNode.setAttribute('role', isReadOnly ? 'document' : 'textbox');
         domNode.setAttribute('aria-label', this.i18n.t(isReadOnly ? 'Read-only document' : 'Document'));
@@ -589,6 +590,9 @@ export class Muya {
         if (typeof options.readOnly === 'boolean')
             this.setReadOnly(options.readOnly);
         Object.assign(this.options, options);
+
+        if ('interactiveReadOnlyTaskList' in options)
+            this.domNode.classList.toggle('mu-interactive-tasks', !!options.interactiveReadOnlyTaskList);
 
         if ('spellcheckEnabled' in options)
             this.domNode.setAttribute('spellcheck', options.spellcheckEnabled ? 'true' : 'false');

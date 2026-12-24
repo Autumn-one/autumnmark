@@ -51,6 +51,7 @@ export interface PreferencesState {
   topFormatToolbarItems: string[]
   topFormatToolbarExpanded: boolean
   splitSourcePosition: UserPreferences['splitSourcePosition']
+  splitPreviewTaskToggle: boolean
   splitPreviewHighlight: boolean
   splitPreviewHighlightStyle: UserPreferences['splitPreviewHighlightStyle']
   splitPreviewHighlightEdgeColor: string
@@ -216,6 +217,7 @@ export const usePreferencesStore = defineStore('preferences', {
     topFormatToolbarItems: [...defaultToolbarItems],
     topFormatToolbarExpanded: false,
     splitSourcePosition: 'left',
+    splitPreviewTaskToggle: true,
     splitPreviewHighlight: true,
     splitPreviewHighlightStyle: 'edge',
     splitPreviewHighlightEdgeColor: '#f49d1b',

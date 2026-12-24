@@ -36,6 +36,7 @@
   "wrapCodeBlocks": true,
   "editorLayout": "wysiwyg",
   "splitSourcePosition": "left",
+  "splitPreviewTaskToggle": true,
   "splitPreviewHighlight": true,
   "splitPreviewHighlightStyle": "edge",
   "splitPreviewHighlightEdgeColor": "#f49d1b",

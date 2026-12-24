@@ -1260,6 +1260,8 @@
         "wysiwyg": "WYSIWYG",
         "split": "Vista dividida",
         "sourcePosition": "Orden de los paneles",
+        "toggleTasks": "Permitir marcar y desmarcar tareas en la vista previa",
+        "partialTaskList": "La lista de tareas solo se ha cargado en parte. Edítala en el panel de código fuente.",
         "highlightCurrentBlock": "Resaltar el bloque actual en la vista previa",
         "highlightStyle": "Estilo de resaltado de la vista previa",
         "highlightEdge": "Barra en el borde izquierdo",

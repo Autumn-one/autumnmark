@@ -120,6 +120,7 @@
           :large-file-at-end="activeSourceWindow?.end"
           :large-file-scrolling="activeSourceWindow?.scrolling"
           :finish-scroll="activeSourceWindow?.finishScroll"
+          @toggle-task="sourceEditor?.togglePreviewTask($event)"
           @contextmenu="showBackgroundMenu"
           @large-file-wheel="handlePaneWheel"
           @pointerdown.capture="renderedEditor?.takeLargeFileScrollControl()"

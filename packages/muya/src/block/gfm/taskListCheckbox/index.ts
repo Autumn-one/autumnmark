@@ -148,6 +148,12 @@ class TaskListCheckbox extends TreeNode {
         const clickHandler = (event: Event) => {
             if (this.muya.isReadOnly) {
                 event.preventDefault();
+                if (muya.options.interactiveReadOnlyTaskList && !muya.isEditingLocked && domNode && muya.domNode.contains(domNode)) {
+                    event.stopPropagation();
+                    // A native input has already flipped when the click arrives. Read the model instead.
+                    const path = this.path.filter((part): part is number => typeof part === 'number');
+                    eventCenter.emit('task-list-checkbox-toggle', { path, checked: this._checked });
+                }
                 return;
             }
             if (!isMouseEvent(event))

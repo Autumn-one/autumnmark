@@ -54,6 +54,13 @@
         />
         <bool
           v-show="editorLayout === 'split'"
+          id="setting-splitPreviewTaskToggle"
+          :description="preferenceLabel('splitPreviewTaskToggle')"
+          :bool="splitPreviewTaskToggle !== false"
+          :on-change="(value) => onSelectChange('splitPreviewTaskToggle', value)"
+        />
+        <bool
+          v-show="editorLayout === 'split'"
           id="setting-splitPreviewHighlight"
           :description="preferenceLabel('splitPreviewHighlight')"
           :bool="splitPreviewHighlight !== false"
@@ -456,6 +463,7 @@ const {
   editorBottomBarStyle,
   showTopFormatToolbar,
   splitSourcePosition,
+  splitPreviewTaskToggle,
   splitPreviewHighlight,
   splitPreviewHighlightStyle,
   splitPreviewHighlightEdgeColor,

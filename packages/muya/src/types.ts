@@ -17,6 +17,8 @@ export interface IDrawingInsertion {
 export type TDrawingInsertTrace = (stage: string, details?: Record<string, boolean | string>) => void;
 
 export interface IMuyaOptions {
+    /** In a read-only view, let the host handle task clicks without mutating this editor. */
+    interactiveReadOnlyTaskList?: boolean;
     readOnly: boolean;
     fontSize: number;
     lineHeight: number;

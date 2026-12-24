@@ -1260,6 +1260,8 @@
         "wysiwyg": "WYSIWYG",
         "split": "Geteilte Ansicht",
         "sourcePosition": "Anordnung der Ansichten",
+        "toggleTasks": "Aufgaben in der Vorschau an- und abwählen",
+        "partialTaskList": "Die Aufgabenliste ist nur teilweise geladen. Bearbeite sie im Quelltext.",
         "highlightCurrentBlock": "Aktuellen Block in der Vorschau hervorheben",
         "highlightStyle": "Hervorhebungsstil der Vorschau",
         "highlightEdge": "Schmale Leiste links",

@@ -1260,6 +1260,8 @@
         "wysiwyg": "위지윅",
         "split": "분할 보기",
         "sourcePosition": "패널 배치",
+        "toggleTasks": "미리 보기에서 할 일 체크 및 해제 허용",
+        "partialTaskList": "할 일 목록이 일부만 로드되었습니다. 소스 창에서 편집하세요.",
         "highlightCurrentBlock": "미리보기에서 현재 블록 강조",
         "highlightStyle": "미리보기 강조 스타일",
         "highlightEdge": "왼쪽 가장자리 막대",

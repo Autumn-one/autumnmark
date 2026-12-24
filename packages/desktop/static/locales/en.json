@@ -1411,6 +1411,8 @@
         "wysiwyg": "WYSIWYG",
         "split": "Split view",
         "sourcePosition": "Split view order",
+        "toggleTasks": "Allow checking and unchecking tasks in the preview",
+        "partialTaskList": "This task list is only partly loaded. Edit it in the source pane.",
         "highlightCurrentBlock": "Highlight current block in preview",
         "highlightStyle": "Preview highlight style",
         "highlightEdge": "Left edge bar",

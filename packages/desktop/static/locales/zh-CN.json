@@ -1411,6 +1411,8 @@
         "wysiwyg": "所见即所得",
         "split": "双栏",
         "sourcePosition": "双栏排列",
+        "toggleTasks": "允许在预览中勾选或取消勾选待办事项",
+        "partialTaskList": "待办列表尚未完整加载，请在源码栏中修改。",
         "highlightCurrentBlock": "高亮预览中的当前块",
         "highlightStyle": "预览高亮样式",
         "highlightEdge": "左侧细竖条",

@@ -27,7 +27,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Muya, parseMarkdownWithSourceOffsets, type IMuyaOptions, type IRenderedScrollAnchor } from '@muyajs/core'
+import { Muya, parseMarkdownWithSourceOffsets, type IMuyaOptions, type IRenderedScrollAnchor, type ITaskToggle } from '@muyajs/core'
 import { getMarkdownToStateOptions, type IMarkdownToStateOptions } from '@muyajs/core/state/markdownToState'
 import { isDarkThemeId, resolveMermaidTheme } from 'common/theme'
 import { DEFAULT_CODE_FONT_FAMILY, DEFAULT_EDITOR_FONT_FAMILY } from '@/config'
@@ -44,10 +44,11 @@ import { usePreferencesStore } from '@/store/preferences'
 import { documentVideos } from '@/util/videoAttachments'
 import type { IFileState } from '@shared/types/files'
 import { locateSelectionInMarkdown } from '@shared/editorSelection'
-import { usesMarkdownViewport } from '@shared/types/files'
+import { usesMarkdownViewport, viewportEditingLocked } from '@shared/types/files'
 import bus from '@/bus'
 import type { ViewportSyntax } from './largeFileViewport'
 import { sourceOffsetsWithoutPrefix, withOrderedListStart } from './largeFileText'
+import type { SplitTaskRequest } from './splitTasks'
 import { synchronizeSplitScroll, type SourceScrollView, type SplitPreviewAnchor, type SplitPreviewPosition } from './splitScroll'
 
 const props = defineProps<{
@@ -67,6 +68,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+  toggleTask: [request: SplitTaskRequest]
   largeFileWheel: [event: WheelEvent, pane: HTMLElement, previous: number]
 }>()
 
@@ -91,6 +93,15 @@ let renderedMarkdown: string | undefined
 let renderedSyntax: ViewportSyntax | undefined
 let renderedSourceRevision: number | undefined
 let positionedSourceRevision: number | undefined
+let renderedOffsets: readonly (number | null)[] = []
+let taskRefresh = false
+const taskToggleEnabled = computed(() => {
+  const file = editorStore.getPaneActiveFile(props.paneId)
+  return preferences.splitPreviewTaskToggle !== false && !!file && file.id === props.documentId &&
+    !file.readOnly && !file.modeChanging && !viewportEditingLocked(file)
+})
+watch(taskToggleEnabled, enabled => preview?.setOptions({ interactiveReadOnlyTaskList: enabled }))
+
 let renderGeneration = 0
 let cancelPreparation: (() => void) | undefined
 const parser = new MarkdownParserWorker()
@@ -196,17 +207,20 @@ function saveScrollMap(id: string, markdown: string, options: IMarkdownToStateOp
 }
 
 function setScrollMap(
-  id: string, markdown: string, options: IMarkdownToStateOptions, offsets: Array<number | null>, anchor?: SplitPreviewAnchor
+  id: string, markdown: string, options: IMarkdownToStateOptions, offsets: Array<number | null>,
+  anchor?: SplitPreviewAnchor, keepPosition = false
 ) {
-  const lines = saveScrollMap(id, markdown, options, offsets)
+  renderedOffsets = offsets
+  const localOffsets = sourceOffsetsWithoutPrefix(offsets, props.largeFileSyntax?.prefix ?? '')
+  const lines = saveScrollMap(id, markdown, options, localOffsets)
   const switching = renderedDocumentId !== id
   renderedDocumentId = id
   renderedMarkdown = markdown
   preview?.setViewportSuspended(false)
   const page = preview?.editor.scrollPage?.domNode
   if (page && syncDocumentId === id) {
-    scrollSync?.setBlocks(page, offsets, lines)
-    if (props.largeFileRevision !== undefined && positionedSourceRevision !== props.largeFileRevision) {
+    scrollSync?.setBlocks(page, localOffsets, lines, keepPosition)
+    if (!keepPosition && props.largeFileRevision !== undefined && positionedSourceRevision !== props.largeFileRevision) {
       const revision = props.largeFileRevision
       if (props.largeFileScrolling) {
         // Source positions are installed by a post-flush watcher in the same Vue update.
@@ -298,6 +312,7 @@ onMounted(() => {
     codeBlockSettings,
     json: initial?.state,
     readOnly: true,
+    interactiveReadOnlyTaskList: taskToggleEnabled.value,
     hideQuickInsertHint: true,
     deferOffscreenPreviews: true,
     deferOffscreenBlockLayout: true,
@@ -319,8 +334,11 @@ onMounted(() => {
     preview.editor.inlineEngine.setViewportReferenceDefinitions(props.largeFileSyntax.before, props.largeFileSyntax.after)
   if (initial) preview.bindActiveDocument(props.documentId, markdown, documentContext.value)
   preview.init({ focus: false, plugins: false })
-  if (initial) setScrollMap(props.documentId, markdown, parserOptions(preview.options), sourceOffsetsWithoutPrefix(initial.offsets, prefix))
-  else void renderMarkdown(markdown)
+  if (initial) {
+    renderedSyntax = props.largeFileSyntax
+    renderedSourceRevision = props.largeFileRevision
+    setScrollMap(props.documentId, markdown, parserOptions(preview.options), initial.offsets)
+  } else void renderMarkdown(markdown)
   prewarmScheduler = new TabPrewarmScheduler({
     getMuya: () => preview ?? null,
     getTabs: () => editorStore.getPaneTabs(props.paneId).filter(tab => !usesMarkdownViewport(tab)),
@@ -335,6 +353,22 @@ onMounted(() => {
     }
   })
   prewarmScheduler.scheduleAfterPaint({ startup: true })
+  preview.on('task-list-checkbox-toggle', (target: ITaskToggle) => {
+    const root = preview?.editor.jsonState.rawState[target.path[0]]
+    if (!preview || !root || !taskToggleEnabled.value || !previewPositioned.value ||
+        renderedDocumentId !== props.documentId || renderedMarkdown !== props.markdown ||
+        renderedSourceRevision !== props.largeFileRevision || renderedSyntax !== props.largeFileSyntax) return
+    const options = parserOptions(preview.options)
+    if (!scrollMapFor(props.documentId, props.markdown, options)) return
+    // The source change reaches the prop watcher on Vue's next flush, ahead of the typing debounce.
+    taskRefresh = true
+    emit('toggleTask', {
+      documentId: props.documentId, paneId: props.paneId, revision: renderedSourceRevision,
+      startsDocument: props.largeFileStartsDocument !== false, endsDocument: props.largeFileEndsDocument !== false,
+      markdown: props.markdown, prefix: renderedSyntax?.prefix ?? '', offsets: renderedOffsets, root, target, options
+    })
+    queueMicrotask(() => { taskRefresh = false })
+  })
   preview.on('format-click', ({ formatType, data }: { formatType: string; data: { href: string | null } }) => {
     if (formatType === 'link') editorStore.FORMAT_LINK_CLICK({ data, dirname: documentContext.value.dirname })
   })
@@ -348,6 +382,7 @@ async function renderMarkdown(markdown: string, force = false) {
   if (usesMarkdownViewport(file) && props.largeFileRevision === undefined) return
   const context = documentContext.value
   const switching = id !== renderedDocumentId
+  const keepPosition = taskRefresh && !switching
   const options = parserOptions(view.options)
   const syntax = props.largeFileSyntax
   if (!force && !switching && renderedMarkdown === markdown && renderedSourceRevision === props.largeFileRevision &&
@@ -382,7 +417,7 @@ async function renderMarkdown(markdown: string, force = false) {
       view.updateViewportContent(state, !switching && renderedSourceRevision === syntax.overlapRevision ? syntax.overlap : undefined, syntax)
     renderedSyntax = syntax
     renderedSourceRevision = props.largeFileRevision
-    setScrollMap(id, markdown, options, sourceOffsetsWithoutPrefix(result.offsets, syntax.prefix), anchor)
+    setScrollMap(id, markdown, options, result.offsets, anchor, keepPosition)
     return
   }
   view.editor.inlineEngine.setViewportReferenceDefinitions([], [])
@@ -453,7 +488,7 @@ async function renderMarkdown(markdown: string, force = false) {
     view.editor.compactBlocks.restoreExpandedPaths(expanded)
   } else view.updatePreviewContent(parsedMarkdown.state)
   view.markActiveDocumentModified(markdown)
-  setScrollMap(id, markdown, options, offsets)
+  setScrollMap(id, markdown, options, offsets, undefined, keepPosition)
 }
 
 watch(documentContext, (context, previous) => {
@@ -482,7 +517,7 @@ watch([() => props.documentId, () => props.markdown, () => props.largeFileSyntax
     void renderMarkdown(markdown)
     return
   }
-  if (syntax && revision !== previousRevision) {
+  if (taskRefresh || (syntax && revision !== previousRevision)) {
     void renderMarkdown(markdown)
     return
   }

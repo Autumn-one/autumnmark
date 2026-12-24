@@ -1260,6 +1260,8 @@
         "wysiwyg": "WYSIWYG",
         "split": "Vue scindée",
         "sourcePosition": "Ordre des volets",
+        "toggleTasks": "Permettre de cocher et décocher les tâches dans l’aperçu",
+        "partialTaskList": "La liste des tâches est partiellement chargée. Modifiez-la dans le volet source.",
         "highlightCurrentBlock": "Surligner le bloc actif dans l’aperçu",
         "highlightStyle": "Style de surlignage dans l’aperçu",
         "highlightEdge": "Barre sur le bord gauche",

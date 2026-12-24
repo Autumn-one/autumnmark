@@ -86,6 +86,7 @@ it('keeps search paths aligned with the settings groups', () => {
 it.each([
   ['主题动效', 'themeMotion'], ['轻柔', 'themeMotion'], ['输入时暂停', 'themeMotionPauseTyping'],
   ['阅读模式', 'defaultOpenMode'], ['MyMemory', 'translationService'],
+  ['待办', 'splitPreviewTaskToggle'], ['checkbox', 'splitPreviewTaskToggle'],
   ['双栏', 'editorLayout'], ['恢复全部窗口', 'startUpAction'],
   ['Base64', 'imageInsertAction'], ['紧凑内嵌', 'imageInsertAction'],
   ['Content Display', 'compactMode'], ['内容显示', 'compactCodeMaxLines']
@@ -95,7 +96,7 @@ it.each([
 })
 
 it('targets the controlling select when dependent settings are hidden', () => {
-  for (const key of ['splitSourcePosition', 'splitPreviewHighlight', 'splitPreviewHighlightStyle', 'splitPreviewHighlightEdgeColor']) {
+  for (const key of ['splitSourcePosition', 'splitPreviewTaskToggle', 'splitPreviewHighlight', 'splitPreviewHighlightStyle', 'splitPreviewHighlightEdgeColor']) {
     expect(preferenceDefinitions[key].fallback).toBe('editorLayout')
   }
   for (const key of ['translationModel', 'translationPrompt']) {
