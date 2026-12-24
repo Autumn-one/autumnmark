@@ -295,6 +295,7 @@ for (const language of ['zh-CN', 'en']) {
         ['merry-voyage', '.am-beacon', '回信', 'A reply'],
         ['xianni-teng', '.am-red-arc', '故园', 'Home ground'],
         ['xianni-heaven', '.am-golden-wheel', '十八年之约', 'Eighteen years'],
+        ['jujutsu', '.am-glint', '末班车之后', 'After the last train'],
         ['xianni-moon', '.am-meteor', '生死轮回', 'The wheel turns'],
         ['kimimaro', '.am-water-ring', '早蕨之舞', 'Dance of the Seedling Fern'],
         ['marineford-embers', '.am-dot', '红发止战', 'Red Hair arrives'],

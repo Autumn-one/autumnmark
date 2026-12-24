@@ -103,7 +103,7 @@ test('Seven Gods starts with five scenes and persists optional covers without to
   }
 })
 
-for (const theme of [preferences.theme, 'kimimaro', 'valley-scar', 'hinata', 'seven-gods']) {
+for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'valley-scar', 'hinata', 'seven-gods']) {
   test(`split preview and standalone themed HTML retain individual cover choices for ${theme}`, async() => {
     const { app, page } = await launchWithMarkdown(content, { preferences: { ...preferences, theme, editorLayout: 'split' } })
     try {
@@ -153,7 +153,7 @@ test('illustrated themes keep a full 3:1 picture behind a wrapping title', async
     const editor = page.locator('.editor-wrapper .mu-container')
     const titles = editor.locator(':scope > h1')
     for (const theme of ['valley-reunion', 'valley-rift', 'valley-scar', 'shonan-summer', 'august-story', 'merry-voyage',
-      'xianni-teng', 'xianni-heaven', 'xianni-moon', 'kimimaro', 'hinata',
+      'xianni-teng', 'xianni-heaven', 'xianni-moon', 'jujutsu', 'kimimaro', 'hinata',
       'marineford-embers', 'seven-gods', 'rain-bells', 'namek-awakening', 'kikyo-starlight', 'tianya-dance']) {
       if (theme !== preferences.theme) {
         await page.evaluate(next => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: next }), theme)

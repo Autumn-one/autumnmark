@@ -10,10 +10,11 @@ import {
 describe('illustrated heading covers', () => {
   it('keeps distinct artwork for all default and optional cover slots', async() => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(17)
+    expect(sets).toHaveLength(18)
     expect(sets).toContain('hinata')
     expect(sets).toContain('valley-scar')
     expect(sets).toContain('kimimaro')
+    expect(sets).toContain('jujutsu')
     const artwork = new Set<string>()
     for (const id of sets) {
       const images = await coverImages(id)
@@ -60,6 +61,18 @@ describe('illustrated heading covers', () => {
       }
     }
     expect(renderers.size).toBe(stories.length)
+  })
+
+  it('keeps a pinned technique and its quotation together without changing the next chapter', () => {
+    const headings = ['a', 'b', 'c'].map(key => ({ key }))
+    const css = coverRules({ order: [3, 2], pins: { b: 5 } }, headings, 'jujutsu')
+    expect(css.match(/--jjk-chapter:\d/g)).toEqual(['--jjk-chapter:3', '--jjk-chapter:5', '--jjk-chapter:3'])
+    const effects = slots.map(slot => {
+      const heading = document.createElement('h1')
+      heading.style.setProperty('--am-slot', String(slot))
+      return coverScene('jujutsu', heading, scenes.jujutsu).effect
+    })
+    expect(effects).toEqual(['void', 'flash', 'shadow', 'nail', 'slash'])
   })
 
   it('matches weather to the displayed illustration without changing the original preset', () => {

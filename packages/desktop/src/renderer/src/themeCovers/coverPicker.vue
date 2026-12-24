@@ -228,7 +228,7 @@ const observer = new MutationObserver(records => {
 
 watch(key, persist)
 watch(() => props.split, scan, { flush: 'post' })
-const rules = computed(() => coverRules(plan.value, headings.value) + titleLayoutRules(props.base, headings.value))
+const rules = computed(() => coverRules(plan.value, headings.value, props.base) + titleLayoutRules(props.base, headings.value))
 defineExpose({ rules })
 watch(rules, css => {
   sheet.textContent = `@scope (#${CSS.escape(props.body.id)}) { ${css} }`

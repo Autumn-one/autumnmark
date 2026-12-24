@@ -51,7 +51,7 @@ test('Pine Ink is the default light theme and renders its paper and heading colo
 })
 
 test('featured themes can be found by badge and applied with six styled heading levels', async() => {
-  test.setTimeout(90000)
+  test.setTimeout(120000)
   const markdown = [
     'Intro', '# 海风来信', '## 沿着旧码头散步', '### 灯塔下的书店', '#### 明信片的背面',
     '##### 寄信的时间', '###### 页边小记'
@@ -71,6 +71,8 @@ test('featured themes can be found by badge and applied with six styled heading 
     await expect(cards.locator('h5')).toHaveText(['终谷之痕'])
     await settings.locator('.theme-search input').fill('仙逆')
     await expect(cards.locator('h5')).toHaveText(['一战天道', '藤家人头堡', '二战天道'])
+    await settings.locator('.theme-search input').fill('咒术回战')
+    await expect(cards.locator('h5')).toHaveText(['无量空处'])
     await settings.locator('.theme-search input').fill('君麻吕')
     await expect(cards.locator('h5')).toHaveText(['骨上生花'])
     for (const [query, name] of [
@@ -86,7 +88,7 @@ test('featured themes can be found by badge and applied with six styled heading 
       '湘南夏日', '八月物语', '梅利远航', '一战天道', '骨上生花', '向阳而立',
       '顶上余烬', '金色觉醒', '一舞惊鸿',
       '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜', '星辰十二宫', '晓月写轮', '和解之印', '终谷之痕',
-      '藤家人头堡', '二战天道', '独战七神', '雨中钟声', '星落桔梗'
+      '藤家人头堡', '二战天道', '无量空处', '独战七神', '雨中钟声', '星落桔梗'
     ])
     const editor = page.locator('.mu-container')
     for (const [name, color, dark] of [
@@ -103,6 +105,7 @@ test('featured themes can be found by badge and applied with six styled heading 
       ['藤家人头堡', 'rgb(255, 240, 215)', true],
       ['一战天道', 'rgb(22, 47, 75)', false],
       ['二战天道', 'rgb(240, 248, 255)', true],
+      ['无量空处', 'rgb(244, 250, 255)', true],
       ['骨上生花', 'rgb(20, 45, 41)', false],
       ['向阳而立', 'rgb(53, 44, 70)', false],
       ['顶上余烬', 'rgb(16, 57, 81)', false],

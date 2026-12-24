@@ -335,6 +335,9 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
   const champagne = ['#f8bd69', '#ffefcf', '#72daca']
   const crystal = ['#c8eaff', '#b098fc', '#fff1dd', '#82e1ff']
   switch (id) {
+    case 'jujutsu':
+      sky(title, full ? 32 : 15, ['#89d2ff', '#608dff', '#effaff'], 8, 43)
+      break
     case 'hinata':
       title.classList.add('am-hinata-layer')
       break
@@ -554,6 +557,10 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
   if (!full) return scene
   scene.prepend(air)
   switch (id) {
+    case 'jujutsu':
+      sky(air, 55, ['#82cbff', '#719aff', '#d4e2ff'])
+      flecks(air, 26, ['#467fff', '#89d2ff'], 'dot', [1, 2.4])
+      break
     case 'hinata':
       falls(air, 12, 'leaf', '#f39e36', '#b44b22', [7, 15], 19)
       flecks(air, 12, ['#efb557', '#f3d194'], 'glint', [2, 5])

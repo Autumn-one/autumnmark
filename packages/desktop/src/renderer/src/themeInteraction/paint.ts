@@ -2,10 +2,12 @@ import { drawStorm, isStorm } from '../themeMotion/storm'
 import type { Scene } from '../themeExperience/registry'
 import { positionCanvas, responseCanvas, type Point } from './canvas'
 import { boneResponse, type BoneEffect } from './kimimaro'
+import { coverTechnique, techniqueResponse, type Technique } from './jujutsu'
 import { twinLions } from './hinata'
 import { arcFor, type Reaction } from './arcs'
 
 type Pen = CanvasRenderingContext2D
+type ResponseKind = Reaction | 'twin-lions' | BoneEffect | Technique
 const turn = Math.PI * 2
 
 function ring(c: Pen, radius: number, ratio = 1) {
@@ -228,7 +230,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     active.delete(canvas)
     canvas.remove()
   }
-  function draw(point: Point, kind: Reaction | 'twin-lions' | BoneEffect, rect?: DOMRect, step = 0, side = 1, artwork = scene) {
+  function draw(point: Point, kind: ResponseKind, rect?: DOMRect, step = 0, side = 1, artwork = scene) {
     if (kind === 'forest') {
       for (const canvas of active.keys()) {
         if (canvas.dataset.response === 'spikes') clear(canvas)
@@ -242,8 +244,15 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       duration: number
       paint(pen: Pen, progress: number): void
     } | undefined
-    if (kind === 'twin-lions') response = twinLions(point, bounds, full, artwork.primary, rect)
-    else if (kind === 'spikes' || kind === 'forest' || kind === 'seal') response = boneResponse(kind, point, bounds, full)
+    if (kind === 'twin-lions') {
+      response = twinLions(point, bounds, full, artwork.primary, rect)
+    } else if (kind === 'spikes' || kind === 'forest' || kind === 'seal') {
+      response = boneResponse(kind, point, bounds, full)
+    } else if (kind === 'scene') {
+      if (scene.effect === 'void') response = techniqueResponse(coverTechnique(artwork.effect), point, full, rect)
+    } else if (kind !== 'click' && kind !== 'hover' && kind !== 'reward' && kind !== 'save') {
+      response = techniqueResponse(kind, point, full)
+    }
     const area = response?.rect ?? rect
     const size = full ? 174 : 110
     const width = Math.min(area?.width ?? size, window.innerWidth)
@@ -260,6 +269,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       canvas.dataset.arc = artwork.effect
       canvas.dataset.slot = String(artwork.slot ?? 1)
     }
+    if (kind === 'scene' && scene.effect === 'void') canvas.dataset.technique = artwork.effect
     positionCanvas(c, bounds, left, top)
     const start = performance.now()
     const storm = kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
@@ -275,7 +285,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (kind === 'hover' ? 0.48 : full ? 1 : 0.81)
       if (response) {
         response.paint(c, t)
-      } else if (arc && kind !== 'twin-lions' && kind !== 'forest' && kind !== 'seal' && kind !== 'spikes') {
+      } else if (arc && (kind === 'click' || kind === 'hover' || kind === 'reward' || kind === 'save' || kind === 'scene')) {
         arc.draw(c, { kind, t, full, origin, width, height, slot: artwork.slot ?? 1 })
       } else if (storm) {
         drawStorm(c, storm, width, height, t * duration / 1000, full)

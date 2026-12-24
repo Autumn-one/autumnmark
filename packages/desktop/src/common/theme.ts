@@ -37,6 +37,10 @@ export const featuredThemes = [
   { id: 'xianni-heaven', name: '一战天道', dark: false, background: '#fcfaf5', ...xianni },
   { id: 'xianni-moon', name: '二战天道', dark: true, background: '#101628', ...xianni },
   {
+    id: 'jujutsu', name: '无量空处', dark: true, background: '#0b101c',
+    keywords: '無量空處 咒术回战 咒術迴戰 呪術廻戦 五条悟 五條悟 虎杖悠仁 伏黑惠 伏黒恵 钉崎野蔷薇 釘崎野薔薇 两面宿傩 兩面宿儺 黑闪 領域展開 领域展开 Jujutsu Kaisen JJK Gojo Itadori Fushiguro Kugisaki Sukuna Unlimited Void'
+  },
+  {
     id: 'kimimaro', name: '骨上生花', dark: false, background: '#fcfaf4',
     keywords: '火影忍者 君麻吕 君麻呂 辉夜一族 尸骨脉 屍骨脈 Naruto Kimimaro Kaguya Shikotsumyaku'
   },
