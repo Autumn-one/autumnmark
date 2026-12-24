@@ -2301,5 +2301,71 @@
     "openCopy": "Открыть копию",
     "copied": "Скопировано",
     "copyFailed": "Не удалось скопировать эту версию."
+  },
+  "stargazer": {
+    "badgeTitle": "Хранитель звезды AutumnMark",
+    "tooltip": "Хранитель звезды AutumnMark · @{login}",
+    "welcomeSignature": "Спасибо за звезду · @{login}",
+    "editions": {
+      "amber-ginkgo": "Золотой гинкго",
+      "crimson-maple": "Осенний клён",
+      "moonlit-ink": "Лунные чернила",
+      "pine-frost": "Сосновый иней"
+    },
+    "bookplate": {
+      "placeholderHandle": "Ваш логин GitHub",
+      "previewSubtitle": "Подтвердите звезду на GitHub, чтобы зажечь экслибрис",
+      "awaitingStar": "Вход выполнен · Ожидание звезды репозитория",
+      "inscriptionLit": "Спасибо, что зажгли звезду для AutumnMark.",
+      "inscriptionUnlit": "Памятный знак для каждого, кто поддержал AutumnMark звездой.",
+      "starredOn": "Звезда · {date}",
+      "verifiedOn": "Подтверждено · {date}"
+    },
+    "dialog": {
+      "titleLit": "Экслибрис AutumnMark",
+      "titleUnlit": "Зажечь эмблему золотого гинкго",
+      "description": "Войдите через GitHub, чтобы подтвердить вашу звезду для AutumnMark и зажечь позолоченный лист гинкго и личный экслибрис.",
+      "privacyNote": "Используется GitHub Device Flow без прав доступа (zero-scope) — считываются только публичный профиль и статус звезды."
+    },
+    "device": {
+      "instruction": "Скопируйте код ниже и подтвердите вход на странице GitHub:",
+      "copyCode": "Скопировать код",
+      "copied": "Скопировано",
+      "copyAndOpen": "Скопировать код и открыть GitHub",
+      "copiedAndOpen": "Скопировано — открыть GitHub снова",
+      "waiting": "Ожидание подтверждения на GitHub · {time}"
+    },
+    "status": {
+      "checking": "Проверка звезды для @{login}…",
+      "notStarred": "Звезда для AutumnMark у @{login} пока не найдена.",
+      "returnHint": "Поставьте звезду на GitHub и вернитесь в приложение — проверка выполнится автоматически."
+    },
+    "actions": {
+      "signInAndVerify": "Войти через GitHub",
+      "goStar": "Поставить звезду на GitHub",
+      "verifyAgain": "Проверить снова",
+      "recheck": "Обновить статус",
+      "visitRepo": "Открыть на GitHub",
+      "switchAccount": "Сменить аккаунт",
+      "signOut": "Выйти",
+      "cancel": "Отмена"
+    },
+    "entry": {
+      "titleUnlit": "Знак звезды GitHub",
+      "subtitleUnlit": "Подтвердите звезду, чтобы зажечь эмблему золотого гинкго",
+      "verifyCta": "Проверить",
+      "viewBookplate": "Экслибрис"
+    },
+    "preferences": {
+      "showBadge": "Показывать эмблему GitHub Star в заголовке окна",
+      "showBadgeNote": "Отображает позолоченную эмблему гинкго рядом с названием приложения после подтверждения."
+    },
+    "errors": {
+      "unconfigured": "GitHub OAuth Device Flow пока не настроен в этой сборке. Вы всё равно можете открыть GitHub и поставить звезду.",
+      "expired": "Срок действия кода истёк. Начните вход снова, чтобы получить новый код.",
+      "denied": "Вход через GitHub отменён.",
+      "auth_invalid": "Сессия GitHub истекла или была отозвана. Пожалуйста, войдите снова.",
+      "network_error": "Сейчас не удаётся подключиться к GitHub. Проверьте сеть и повторите попытку."
+    }
   }
 }

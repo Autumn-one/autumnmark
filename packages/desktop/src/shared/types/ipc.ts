@@ -120,8 +120,14 @@ import type { IntegrationGroup, IntegrationStatus } from './systemIntegration'
 import type { StateIpcInvokeChannels, StateIpcMainEvents } from './applicationState'
 import type { SkillWindowRequest, SkillWindowResponse } from '../autumnmarkSkill'
 import type { StartupReleaseNoticePayload } from '../releaseNotice'
+import type { StargazerSnapshot } from '../stargazer'
 
 export interface IpcInvokeChannels extends StateIpcInvokeChannels {
+  'mt::stargazer::state': { args: []; ret: StargazerSnapshot }
+  'mt::stargazer::start-sign-in': { args: []; ret: StargazerSnapshot }
+  'mt::stargazer::cancel-sign-in': { args: []; ret: StargazerSnapshot }
+  'mt::stargazer::verify': { args: []; ret: StargazerSnapshot }
+  'mt::stargazer::sign-out': { args: []; ret: StargazerSnapshot }
   'mt::release-notice::consume-startup': { args: []; ret: StartupReleaseNoticePayload | null }
   'mt::integration::status': { args: []; ret: IntegrationStatus }
   'mt::integration::set': { args: [group: IntegrationGroup, enabled: boolean]; ret: IntegrationStatus }
@@ -396,6 +402,7 @@ export interface IpcSyncChannels {
 }
 
 export interface IpcMainEventChannels extends StateIpcMainEvents {
+  'mt::stargazer::changed': [snapshot: StargazerSnapshot]
   'mt::autumnmark-skill::request': [id: string, request: SkillWindowRequest]
   'mt::translation::event': [event: TranslationEvent]
   'mt::ai::changed': [profiles: AiModelProfile[]]

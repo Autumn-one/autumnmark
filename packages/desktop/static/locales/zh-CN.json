@@ -2301,5 +2301,71 @@
     "viewImage": "查看图片",
     "copyLink": "复制链接地址",
     "resumed": "已切换到编辑模式，自动保存已恢复。"
+  },
+  "stargazer": {
+    "badgeTitle": "秋笺星友",
+    "tooltip": "秋笺星友 · @{login}",
+    "welcomeSignature": "感谢点亮星光 · @{login}",
+    "editions": {
+      "amber-ginkgo": "金秋银杏",
+      "crimson-maple": "霜染红叶",
+      "moonlit-ink": "墨影流金",
+      "pine-frost": "青松凝露"
+    },
+    "bookplate": {
+      "placeholderHandle": "你的 GitHub 账号",
+      "previewSubtitle": "验证仓库 Star 后即可点亮这枚专属藏书票",
+      "awaitingStar": "已登录 · 等待点亮仓库 Star",
+      "inscriptionLit": "感谢你为秋笺点亮一颗星。",
+      "inscriptionUnlit": "致每一位为秋笺点亮星光的同行者。",
+      "starredOn": "点星 · {date}",
+      "verifiedOn": "点亮 · {date}"
+    },
+    "dialog": {
+      "titleLit": "秋笺藏书票",
+      "titleUnlit": "点亮鎏金银杏星标",
+      "description": "通过 GitHub 登录验证你对 AutumnMark 仓库的 Star，即可点亮标题栏的鎏金银杏星叶与你的专属藏书票。",
+      "privacyNote": "采用零权限 GitHub 设备码登录，仅读取公开用户名与公开 Star 状态，不申请任何写入或私密权限。"
+    },
+    "device": {
+      "instruction": "复制下方设备码并在 GitHub 页面完成授权：",
+      "copyCode": "复制设备码",
+      "copied": "已复制",
+      "copyAndOpen": "复制设备码并打开 GitHub",
+      "copiedAndOpen": "已复制，再次打开 GitHub",
+      "waiting": "等待在 GitHub 完成授权 · {time}"
+    },
+    "status": {
+      "checking": "正在核验 @{login} 的 Star 状态…",
+      "notStarred": "暂未检测到 @{login} 对 AutumnMark 仓库的 Star。",
+      "returnHint": "在 GitHub 点完 Star 后切回秋笺，将自动为你核验点亮。"
+    },
+    "actions": {
+      "signInAndVerify": "登录 GitHub 验证",
+      "goStar": "去 GitHub 点 Star",
+      "verifyAgain": "重新检查 Star",
+      "recheck": "刷新状态",
+      "visitRepo": "访问仓库",
+      "switchAccount": "切换账号",
+      "signOut": "退出登录",
+      "cancel": "取消"
+    },
+    "entry": {
+      "titleUnlit": "秋笺星友徽标",
+      "subtitleUnlit": "验证 GitHub Star，点亮鎏金银杏星叶与藏书票",
+      "verifyCta": "去点亮",
+      "viewBookplate": "藏书票"
+    },
+    "preferences": {
+      "showBadge": "在标题栏显示 GitHub Star 徽标",
+      "showBadgeNote": "验证仓库 Star 后，在标题栏应用名旁显示静默的鎏金银杏星叶徽标。"
+    },
+    "errors": {
+      "unconfigured": "当前构建尚未配置 GitHub OAuth Client ID，暂时无法设备登录；你仍可直接前往 GitHub 点 Star。",
+      "expired": "设备验证码已过期，请重新发起登录获取新验证码。",
+      "denied": "已取消 GitHub 授权登录。",
+      "auth_invalid": "GitHub 登录凭证已失效，请重新登录。",
+      "network_error": "暂时无法连接 GitHub，请检查网络或代理设置后重试。"
+    }
   }
 }

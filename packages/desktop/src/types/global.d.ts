@@ -24,6 +24,7 @@ declare module 'vue' {
 declare global {
   const MARKTEXT_VERSION: string
   const MARKTEXT_VERSION_STRING: string
+  const GITHUB_OAUTH_CLIENT_ID: string
   const __static: string
 
   interface ElectronIpcRenderer {

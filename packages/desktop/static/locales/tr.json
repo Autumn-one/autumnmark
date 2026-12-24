@@ -2301,5 +2301,71 @@
     "openCopy": "Kopya aç",
     "copied": "Kopyalandı",
     "copyFailed": "Bu sürüm kopyalanamadı."
+  },
+  "stargazer": {
+    "badgeTitle": "AutumnMark Yıldız Destekçisi",
+    "tooltip": "AutumnMark Yıldız Destekçisi · @{login}",
+    "welcomeSignature": "Yıldızınız için teşekkürler · @{login}",
+    "editions": {
+      "amber-ginkgo": "Altın Ginkgo",
+      "crimson-maple": "Sonbahar Akçaağacı",
+      "moonlit-ink": "Ay Işığı Mürekkebi",
+      "pine-frost": "Çam Kırağısı"
+    },
+    "bookplate": {
+      "placeholderHandle": "GitHub Kullanıcı Adınız",
+      "previewSubtitle": "Bu kitap mührünü aydınlatmak için GitHub yıldızınızı doğrulayın",
+      "awaitingStar": "Giriş yapıldı · Depo yıldızı bekleniyor",
+      "inscriptionLit": "AutumnMark için bir yıldız yaktığınız için teşekkürler.",
+      "inscriptionUnlit": "AutumnMark deposuna yıldız veren herkes için sade bir hatıra.",
+      "starredOn": "Yıldız · {date}",
+      "verifiedOn": "Doğrulandı · {date}"
+    },
+    "dialog": {
+      "titleLit": "AutumnMark Ex-Libris",
+      "titleUnlit": "Altın Ginkgo Yıldız Rozetini Yak",
+      "description": "AutumnMark deposundaki yıldızınızı doğrulamak ve başlık çubuğundaki altın ginkgo amblemi ile kişisel kitap mührünüzü aydınlatmak için GitHub ile giriş yapın.",
+      "privacyNote": "Yetkisiz (zero-scope) GitHub Device Flow kullanır — yalnızca herkese açık profilinizi ve yıldız durumunuzu okur."
+    },
+    "device": {
+      "instruction": "Aşağıdaki doğrulama kodunu kopyalayın ve GitHub üzerinde girişi onaylayın:",
+      "copyCode": "Kodu kopyala",
+      "copied": "Kopyalandı",
+      "copyAndOpen": "Kodu Kopyala ve GitHub’ı Aç",
+      "copiedAndOpen": "Kopyalandı — GitHub’ı Tekrar Aç",
+      "waiting": "GitHub onayı bekleniyor · {time}"
+    },
+    "status": {
+      "checking": "@{login} için yıldız durumu kontrol ediliyor…",
+      "notStarred": "@{login} hesabında AutumnMark için henüz bir yıldız bulunamadı.",
+      "returnHint": "GitHub’da yıldız verdikten sonra AutumnMark’a dönün; doğrulama otomatik olarak çalışır."
+    },
+    "actions": {
+      "signInAndVerify": "GitHub ile Giriş Yap",
+      "goStar": "GitHub’da Yıldız Ver",
+      "verifyAgain": "Yıldızı Tekrar Kontrol Et",
+      "recheck": "Durumu Yenile",
+      "visitRepo": "GitHub’da Görüntüle",
+      "switchAccount": "Hesap Değiştir",
+      "signOut": "Çıkış Yap",
+      "cancel": "İptal"
+    },
+    "entry": {
+      "titleUnlit": "GitHub Yıldız Hatırası",
+      "subtitleUnlit": "Altın ginkgo amblemini aydınlatmak için yıldızınızı doğrulayın",
+      "verifyCta": "Doğrula",
+      "viewBookplate": "Kitap Mührü"
+    },
+    "preferences": {
+      "showBadge": "Başlık çubuğunda GitHub Star amblemini göster",
+      "showBadgeNote": "Doğrulandıktan sonra uygulama adının yanında altın ginkgo yıldız amblemini gösterir."
+    },
+    "errors": {
+      "unconfigured": "Bu derlemede GitHub OAuth Device Flow henüz yapılandırılmamış. Yine de GitHub üzerinden doğrudan yıldız verebilirsiniz.",
+      "expired": "Doğrulama kodunun süresi doldu. Yeni bir kod almak için girişi yeniden başlatın.",
+      "denied": "GitHub girişi iptal edildi.",
+      "auth_invalid": "GitHub oturumunuz sona erdi veya iptal edildi. Lütfen tekrar giriş yapın.",
+      "network_error": "Şu anda GitHub’a ulaşılamıyor. Bağlantınızı kontrol edip tekrar deneyin."
+    }
   }
 }

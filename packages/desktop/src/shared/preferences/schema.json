@@ -36,6 +36,11 @@
     "enum": ["custom", "native"],
     "default": "custom"
   },
+  "showStargazerBadge": {
+    "description": "General--Show the GitHub Stargazer badge in the title bar when verified.",
+    "type": "boolean",
+    "default": true
+  },
   "openFilesInNewWindow": {
     "description": "General--Open files in a new window.",
     "type": "boolean",

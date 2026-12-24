@@ -15,6 +15,7 @@
       />
       <router-view class="pref-setting" />
     </div>
+    <stargazer-dialog />
   </div>
 </template>
 
@@ -25,6 +26,7 @@ import { provideMotionPreferences } from '@/themeMotion/preferences'
 import { storeToRefs } from 'pinia'
 import TitleBar from '@/prefComponents/common/titlebar.vue'
 import SideBar from '@/prefComponents/sideBar/index.vue'
+import StargazerDialog from '@/components/stargazer/stargazerDialog.vue'
 import { addThemeStyle } from '@/util/theme'
 import { useSettingLocation } from '@/prefComponents/settingLocation'
 import { isMac } from '@/util'

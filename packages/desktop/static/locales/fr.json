@@ -2301,5 +2301,71 @@
     "openCopy": "Ouvrir une copie",
     "copied": "Copié",
     "copyFailed": "Impossible de copier cette version."
+  },
+  "stargazer": {
+    "badgeTitle": "Stargazer AutumnMark",
+    "tooltip": "Stargazer AutumnMark · @{login}",
+    "welcomeSignature": "Merci pour votre étoile · @{login}",
+    "editions": {
+      "amber-ginkgo": "Ginkgo Doré",
+      "crimson-maple": "Érable d’Automne",
+      "moonlit-ink": "Encre Lunaire",
+      "pine-frost": "Givre de Pin"
+    },
+    "bookplate": {
+      "placeholderHandle": "Votre identifiant GitHub",
+      "previewSubtitle": "Vérifiez votre Star GitHub pour illuminer cet ex-libris",
+      "awaitingStar": "Connecté · En attente de l’étoile du dépôt",
+      "inscriptionLit": "Merci d’avoir allumé une étoile pour AutumnMark.",
+      "inscriptionUnlit": "Un souvenir discret pour celles et ceux qui étoilent AutumnMark.",
+      "starredOn": "Étoilé · {date}",
+      "verifiedOn": "Vérifié · {date}"
+    },
+    "dialog": {
+      "titleLit": "Ex-Libris AutumnMark",
+      "titleUnlit": "Allumer votre emblème Ginkgo",
+      "description": "Connectez-vous avec GitHub pour vérifier votre Star sur AutumnMark et illuminer l’emblème ginkgo doré ainsi que votre ex-libris personnel.",
+      "privacyNote": "Utilise GitHub Device Flow sans autorisation (zero-scope) : lit uniquement votre profil public et le statut public de l’étoile."
+    },
+    "device": {
+      "instruction": "Copiez le code ci-dessous puis validez la connexion sur GitHub :",
+      "copyCode": "Copier le code",
+      "copied": "Copié",
+      "copyAndOpen": "Copier le code et ouvrir GitHub",
+      "copiedAndOpen": "Copié — Rouvrir GitHub",
+      "waiting": "En attente de validation sur GitHub · {time}"
+    },
+    "status": {
+      "checking": "Vérification de l’étoile pour @{login}…",
+      "notStarred": "Aucune étoile pour AutumnMark n’a encore été détectée pour @{login}.",
+      "returnHint": "Après avoir ajouté une étoile sur GitHub, revenez ici pour une vérification automatique."
+    },
+    "actions": {
+      "signInAndVerify": "Se connecter avec GitHub",
+      "goStar": "Étoiler sur GitHub",
+      "verifyAgain": "Vérifier à nouveau",
+      "recheck": "Actualiser",
+      "visitRepo": "Voir sur GitHub",
+      "switchAccount": "Changer de compte",
+      "signOut": "Se déconnecter",
+      "cancel": "Annuler"
+    },
+    "entry": {
+      "titleUnlit": "Emblème GitHub Star",
+      "subtitleUnlit": "Vérifiez votre étoile pour illuminer l’emblème ginkgo doré",
+      "verifyCta": "Vérifier",
+      "viewBookplate": "Ex-libris"
+    },
+    "preferences": {
+      "showBadge": "Afficher l’emblème GitHub Star dans la barre de titre",
+      "showBadgeNote": "Affiche l’emblème ginkgo doré à côté du nom de l’application une fois vérifié."
+    },
+    "errors": {
+      "unconfigured": "GitHub OAuth Device Flow n’est pas encore configuré dans cette version. Vous pouvez tout de même visiter GitHub pour étoiler AutumnMark.",
+      "expired": "Le code de vérification a expiré. Relancez la connexion pour en obtenir un nouveau.",
+      "denied": "La connexion GitHub a été annulée.",
+      "auth_invalid": "Votre session GitHub a expiré ou été révoquée. Veuillez vous reconnecter.",
+      "network_error": "Impossible de joindre GitHub pour le moment. Vérifiez votre connexion et réessayez."
+    }
   }
 }

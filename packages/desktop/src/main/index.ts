@@ -23,6 +23,7 @@ import { registerAiModels } from './ipc/aiModels'
 import { registerSelectionTranslation } from './ipc/selectionTranslation'
 import { registerDocumentChat } from './ipc/documentChat'
 import { registerAutumnMarkSkill } from './ipc/autumnmarkSkill'
+import { registerGitHubStargazer } from './ipc/githubStargazer'
 import { APP_ID, APP_NAME } from '@shared/brand'
 
 process.env.MARKTEXT_VERSION = MARKTEXT_VERSION
@@ -112,6 +113,7 @@ registerDocumentChat(accessor, savedModelSettings)
 const skillTheme = registerThemeStudio(accessor, savedModelSettings)
 registerAutumnMarkSkill(accessor, skillTheme)
 registerThemeCatalog(accessor)
+registerGitHubStargazer(accessor)
 
 const appController = new App(accessor, args as unknown as { _: string[] })
 if (isPortableUpdatable()) {

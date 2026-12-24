@@ -26,6 +26,7 @@ export interface PreferencesState {
   documentHistoryMaxSizeMb: number
   autoSaveDelay: number
   titleBarStyle: TitleBarStyle | string
+  showStargazerBadge: boolean
   openFilesInNewWindow: boolean
   openFolderInNewWindow: boolean
   zoom: number
@@ -192,6 +193,7 @@ export const usePreferencesStore = defineStore('preferences', {
     documentHistoryMaxSizeMb: 200,
     autoSaveDelay: 5000,
     titleBarStyle: 'custom',
+    showStargazerBadge: true,
     openFilesInNewWindow: false,
     openFolderInNewWindow: false,
     zoom: 1.0,

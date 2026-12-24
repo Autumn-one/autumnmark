@@ -30,6 +30,20 @@
         <span class="title-brand" :class="{ 'with-filename': filename }">
           <img v-if="filename" :src="AppLogo" alt="" width="16" height="16" draggable="false" />
           <span class="brand-name">{{ APP_NAME }}</span>
+          <button
+            v-if="showTitleBarStargazer"
+            v-tooltip="stargazerTooltip"
+            type="button"
+            class="plain-button stargazer-brand-badge stargazer-trigger title-no-drag"
+            :aria-label="stargazerTooltip"
+            @click.stop="stargazer.openDialog()"
+            @dblclick.stop
+          >
+            <stargazer-emblem
+              :size="15"
+              interactive
+            />
+          </button>
         </span>
         <template v-if="filename">
           <span class="save-dot" :class="{ show: !isSaved }" />
@@ -206,6 +220,8 @@ import { useAutoUpdatesStore } from '@/store/autoUpdates'
 import { CircleCheck, Download, Warning } from '@element-plus/icons-vue'
 import ApplicationMenu from './applicationMenu.vue'
 import AnnouncementBell from './announcementBell.vue'
+import StargazerEmblem from '@/components/stargazer/stargazerEmblem.vue'
+import { useStargazerStore } from '@/store/stargazer'
 import AppLogo from '@/assets/images/logo.png'
 import { APP_NAME } from '@shared/brand'
 
@@ -222,7 +238,15 @@ const layoutStore = useLayoutStore()
 const editorStore = useEditorStore()
 const commandCenter = useCommandCenterStore()
 const updates = useAutoUpdatesStore()
+const stargazer = useStargazerStore()
 const { t } = useI18n()
+
+const showTitleBarStargazer = computed(
+  () => stargazer.isVerified && preferencesStore.showStargazerBadge
+)
+const stargazerTooltip = computed(() =>
+  t('stargazer.tooltip', { login: stargazer.snapshot.verified?.login ?? '' })
+)
 
 const isOsx = isOsxPlatform
 const micaTitleBar = window.marktext?.env?.micaTitleBar
@@ -264,6 +288,7 @@ watch(isFullScreen, (active, _, onCleanup) => {
 })
 
 onMounted(async () => {
+  stargazer.ensureInitialized()
   try {
     const [fs, max] = await Promise.all([
       window.electron.windowControl.isFullScreen(),
@@ -473,6 +498,19 @@ onBeforeUnmount(() => {
   padding-inline-end: 8px;
   border-inline-end: 1px solid var(--editorColor30);
 }
+.stargazer-brand-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-inline-start: -1px;
+  border-radius: 6px;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+.stargazer-brand-badge:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, #e0a33b 16%, transparent);
+  transform: translateY(-0.5px);
+}
 .title-bar.isOsx {
   overflow: hidden;
 }
@@ -596,7 +634,8 @@ onBeforeUnmount(() => {
 }
 @media (max-width: 760px) {
   .title-brand.with-filename { padding-inline-end: 0; border: 0; }
-  .title-brand.with-filename .brand-name { display: none; }
+  .title-brand.with-filename .brand-name,
+  .title-brand.with-filename .stargazer-brand-badge { display: none; }
   .has-menubar :deep(.application-menubar) { max-width: 48vw; }
 }
 .right-toolbar {

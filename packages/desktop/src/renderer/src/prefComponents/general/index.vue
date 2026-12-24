@@ -111,6 +111,13 @@
           :on-change="(value) => onSelectChange('titleBarStyle', value)"
         />
         <bool
+          id="setting-showStargazerBadge"
+          :description="preferenceLabel('showStargazerBadge')"
+          :notes="preferenceNotes('showStargazerBadge')"
+          :bool="showStargazerBadge"
+          :on-change="(value) => onSelectChange('showStargazerBadge', value)"
+        />
+        <bool
           id="setting-hideScrollbar"
           :description="preferenceLabel('hideScrollbar')"
           :bool="hideScrollbar"
@@ -263,6 +270,7 @@ const {
   autoSave,
   autoSaveDelay,
   titleBarStyle,
+  showStargazerBadge,
   openFilesInNewWindow,
   openFolderInNewWindow,
   zoom,

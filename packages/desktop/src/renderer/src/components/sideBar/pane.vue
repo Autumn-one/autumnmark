@@ -72,6 +72,19 @@
         <Clock aria-hidden="true" />
       </button>
       <button
+        v-if="showSidebarStargazer"
+        v-tooltip.top="stargazerTooltip"
+        type="button"
+        class="plain-button stargazer-sidebar-badge stargazer-trigger"
+        :aria-label="stargazerTooltip"
+        @click="stargazer.openDialog()"
+      >
+        <stargazer-emblem
+          :size="16"
+          interactive
+        />
+      </button>
+      <button
         v-tooltip
         type="button"
         class="plain-button add-folder-button"
@@ -104,7 +117,11 @@ import { ChatLineRound, Clock, FolderOpened, List, Plus, Setting } from '@elemen
 import type { SidebarPanelId, SidebarSide } from '@shared/types/applicationState'
 import { MIN_SIDEBAR_WIDTH } from '@shared/applicationState/defaults'
 import { useLayoutStore } from '@/store/layout'
+import { usePreferencesStore } from '@/store/preferences'
 import { useProjectStore } from '@/store/project'
+import { useStargazerStore } from '@/store/stargazer'
+import { isMac } from '@/util'
+import StargazerEmblem from '@/components/stargazer/stargazerEmblem.vue'
 import { popupContextMenu, type ContextMenuItem } from '@/contextMenu/popupMenu'
 
 const ALL_TABS = [
@@ -123,7 +140,17 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const layoutStore = useLayoutStore()
+const preferencesStore = usePreferencesStore()
 const projectStore = useProjectStore()
+const stargazer = useStargazerStore()
+
+const titleBarStyle = computed(() => window.marktext?.env?.titleBarStyle ?? preferencesStore.titleBarStyle)
+const showSidebarStargazer = computed(
+  () => stargazer.isVerified && preferencesStore.showStargazerBadge && !isMac && titleBarStyle.value === 'native'
+)
+const stargazerTooltip = computed(() =>
+  t('stargazer.tooltip', { login: stargazer.snapshot.verified?.login ?? '' })
+)
 
 const contentEl = ref<HTMLDivElement | null>(null)
 const dragBar = ref<HTMLDivElement | null>(null)
@@ -261,6 +288,7 @@ onUnmounted(() => {
 })
 
 onMounted(() => {
+  stargazer.ensureInitialized()
   nextTick(() => {
     const dragBarEl = dragBar.value
     if (!dragBarEl) return

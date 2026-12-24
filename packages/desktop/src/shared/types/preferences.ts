@@ -41,6 +41,7 @@ export interface UserPreferences extends RecoveryPreferences {
   documentHistoryMaxSizeMb: number
   autoSaveDelay: number
   titleBarStyle: 'custom' | 'native'
+  showStargazerBadge: boolean
   openFilesInNewWindow: boolean
   openFolderInNewWindow: boolean
   zoom: number

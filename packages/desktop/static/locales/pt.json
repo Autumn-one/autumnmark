@@ -2301,5 +2301,71 @@
     "openCopy": "Abrir uma cópia",
     "copied": "Copiado",
     "copyFailed": "Não foi possível copiar esta versão."
+  },
+  "stargazer": {
+    "badgeTitle": "Stargazer do AutumnMark",
+    "tooltip": "Stargazer do AutumnMark · @{login}",
+    "welcomeSignature": "Obrigado pela estrela · @{login}",
+    "editions": {
+      "amber-ginkgo": "Ginkgo Dourado",
+      "crimson-maple": "Bordo de Outono",
+      "moonlit-ink": "Tinta ao Luar",
+      "pine-frost": "Geada de Pinheiro"
+    },
+    "bookplate": {
+      "placeholderHandle": "Seu usuário do GitHub",
+      "previewSubtitle": "Verifique sua Star no GitHub para iluminar este ex-libris",
+      "awaitingStar": "Conectado · Aguardando Star no repositório",
+      "inscriptionLit": "Obrigado por acender uma estrela para o AutumnMark.",
+      "inscriptionUnlit": "Uma lembrança sutil para todos que dão estrela ao AutumnMark.",
+      "starredOn": "Star · {date}",
+      "verifiedOn": "Verificado · {date}"
+    },
+    "dialog": {
+      "titleLit": "Ex-Libris AutumnMark",
+      "titleUnlit": "Ilumine seu emblema Ginkgo",
+      "description": "Entre com o GitHub para verificar sua Star no AutumnMark e iluminar o emblema de ginkgo dourado junto ao seu ex-libris pessoal.",
+      "privacyNote": "Usa GitHub Device Flow sem permissões (zero-scope) — lê apenas seu perfil público e o status público de Star."
+    },
+    "device": {
+      "instruction": "Copie o código abaixo e aprove o login no GitHub:",
+      "copyCode": "Copiar código",
+      "copied": "Copiado",
+      "copyAndOpen": "Copiar código e abrir GitHub",
+      "copiedAndOpen": "Copiado — Abrir GitHub novamente",
+      "waiting": "Aguardando aprovação no GitHub · {time}"
+    },
+    "status": {
+      "checking": "Verificando status de Star para @{login}…",
+      "notStarred": "Ainda não encontramos uma Star para o AutumnMark em @{login}.",
+      "returnHint": "Depois de dar Star no GitHub, volte ao AutumnMark e a verificação será feita automaticamente."
+    },
+    "actions": {
+      "signInAndVerify": "Entrar com GitHub",
+      "goStar": "Dar Star no GitHub",
+      "verifyAgain": "Verificar novamente",
+      "recheck": "Atualizar status",
+      "visitRepo": "Ver no GitHub",
+      "switchAccount": "Trocar conta",
+      "signOut": "Sair",
+      "cancel": "Cancelar"
+    },
+    "entry": {
+      "titleUnlit": "Emblema GitHub Star",
+      "subtitleUnlit": "Verifique sua Star para iluminar o emblema de ginkgo dourado",
+      "verifyCta": "Verificar",
+      "viewBookplate": "Ex-libris"
+    },
+    "preferences": {
+      "showBadge": "Mostrar emblema GitHub Star na barra de título",
+      "showBadgeNote": "Exibe o emblema dourado de ginkgo ao lado do nome do app após a verificação."
+    },
+    "errors": {
+      "unconfigured": "O GitHub OAuth Device Flow ainda não está configurado nesta compilação. Você ainda pode visitar o GitHub para dar Star.",
+      "expired": "O código de verificação expirou. Inicie o login novamente para obter um novo código.",
+      "denied": "O login com GitHub foi cancelado.",
+      "auth_invalid": "Sua sessão do GitHub expirou ou foi revogada. Entre novamente.",
+      "network_error": "Não foi possível conectar ao GitHub agora. Verifique sua conexão e tente novamente."
+    }
   }
 }

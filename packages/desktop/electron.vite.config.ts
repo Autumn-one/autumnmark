@@ -41,7 +41,8 @@ export default defineConfig({
     },
     define: {
       MARKTEXT_VERSION: JSON.stringify(packageJson.version),
-      MARKTEXT_VERSION_STRING: JSON.stringify(`v${packageJson.version}`)
+      MARKTEXT_VERSION_STRING: JSON.stringify(`v${packageJson.version}`),
+      GITHUB_OAUTH_CLIENT_ID: JSON.stringify(process.env.AUTUMNMARK_GITHUB_OAUTH_CLIENT_ID ?? '')
     },
     resolve: {
       alias: {

@@ -126,7 +126,10 @@
           panel
         />
       </div>
-      <announcement-donation />
+      <div class="announcement-aside">
+        <announcement-donation />
+        <stargazer-entry-card variant="announcement" />
+      </div>
     </div>
   </el-dialog>
 </template>
@@ -137,6 +140,7 @@ import { useI18n } from 'vue-i18n'
 import bus from '@/bus'
 import RemoteContent from '@/components/remoteContent/index.vue'
 import AnnouncementDonation from '@/components/remoteContent/announcementDonation.vue'
+import StargazerEntryCard from '@/components/stargazer/stargazerEntryCard.vue'
 import { usePreferencesStore } from '@/store/preferences'
 import { useRemoteContentStore } from '@/store/remoteContent'
 
@@ -201,6 +205,13 @@ const open = (): void => {
   display: grid;
   grid-template-rows: 1fr auto;
   align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.announcement-aside {
+  display: flex;
+  flex-direction: column;
   gap: 10px;
   min-width: 0;
 }

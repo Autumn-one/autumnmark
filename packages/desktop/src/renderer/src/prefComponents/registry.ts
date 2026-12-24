@@ -106,6 +106,13 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "notes": "preferences.general.window.requiresRestart",
     "platform": "other"
   },
+  "showStargazerBadge": {
+    group: 'preferences.general.window.title',
+    "category": "appearance",
+    "label": "stargazer.preferences.showBadge",
+    "notes": "stargazer.preferences.showBadgeNote",
+    "aliases": ["GitHub", "Star", "Stargazer", "星标", "星友", "银杏", "徽标"]
+  },
   "hideScrollbar": {
     group: 'preferences.general.window.title',
     "category": "appearance",

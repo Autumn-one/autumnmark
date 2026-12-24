@@ -2301,5 +2301,71 @@
     "openCopy": "사본 열기",
     "copied": "복사됨",
     "copyFailed": "이 버전을 복사할 수 없습니다."
+  },
+  "stargazer": {
+    "badgeTitle": "AutumnMark 스타 서포터",
+    "tooltip": "AutumnMark 스타 서포터 · @{login}",
+    "welcomeSignature": "Star를 눌러주셔서 감사합니다 · @{login}",
+    "editions": {
+      "amber-ginkgo": "황금 은행잎",
+      "crimson-maple": "가을 단풍",
+      "moonlit-ink": "달빛 먹금",
+      "pine-frost": "청송 서리"
+    },
+    "bookplate": {
+      "placeholderHandle": "GitHub 아이디",
+      "previewSubtitle": "GitHub Star를 인증하면 전용 장서표가 켜집니다",
+      "awaitingStar": "로그인됨 · 저장소 Star 대기 중",
+      "inscriptionLit": "AutumnMark에 별빛을 밝혀주셔서 감사합니다.",
+      "inscriptionUnlit": "AutumnMark에 Star를 남겨주신 분들을 위한 작은 기념표입니다.",
+      "starredOn": "Star · {date}",
+      "verifiedOn": "인증 · {date}"
+    },
+    "dialog": {
+      "titleLit": "AutumnMark 장서표",
+      "titleUnlit": "금빛 은행잎 스타 배지 켜기",
+      "description": "GitHub로 로그인하여 AutumnMark 저장소의 Star를 확인하면 제목 표시줄의 금빛 은행잎 배지와 나만의 장서표가 켜집니다.",
+      "privacyNote": "권한 없는(zero-scope) GitHub Device Flow를 사용하여 공개 프로필과 Star 여부만 확인합니다."
+    },
+    "device": {
+      "instruction": "아래 인증 코드를 복사한 뒤 GitHub에서 로그인을 승인하세요:",
+      "copyCode": "인증 코드 복사",
+      "copied": "복사됨",
+      "copyAndOpen": "코드 복사 후 GitHub 열기",
+      "copiedAndOpen": "복사됨 — GitHub 다시 열기",
+      "waiting": "GitHub 승인 대기 중 · {time}"
+    },
+    "status": {
+      "checking": "@{login} 계정의 Star 상태를 확인하는 중…",
+      "notStarred": "@{login} 계정에서 AutumnMark 저장소의 Star를 찾지 못했습니다.",
+      "returnHint": "GitHub에서 Star를 누른 뒤 앱으로 돌아오면 자동으로 다시 확인합니다."
+    },
+    "actions": {
+      "signInAndVerify": "GitHub로 로그인",
+      "goStar": "GitHub에서 Star 누르기",
+      "verifyAgain": "Star 다시 확인",
+      "recheck": "상태 새로고침",
+      "visitRepo": "GitHub에서 보기",
+      "switchAccount": "계정 전환",
+      "signOut": "로그아웃",
+      "cancel": "취소"
+    },
+    "entry": {
+      "titleUnlit": "GitHub Star 기념 배지",
+      "subtitleUnlit": "Star를 인증해 금빛 은행잎 배지와 장서표를 켜보세요",
+      "verifyCta": "인증하기",
+      "viewBookplate": "장서표"
+    },
+    "preferences": {
+      "showBadge": "제목 표시줄에 GitHub Star 배지 표시",
+      "showBadgeNote": "Star 인증 후 앱 이름 옆에 은은한 금빛 은행잎 배지를 표시합니다."
+    },
+    "errors": {
+      "unconfigured": "이 빌드에는 GitHub OAuth Client ID가 아직 설정되지 않았습니다. GitHub 페이지에서 직접 Star를 누를 수 있습니다.",
+      "expired": "인증 코드가 만료되었습니다. 다시 로그인하여 새 코드를 받으세요.",
+      "denied": "GitHub 로그인이 취소되었습니다.",
+      "auth_invalid": "GitHub 인증 세션이 만료되었거나 취소되었습니다. 다시 로그인하세요.",
+      "network_error": "지금은 GitHub에 연결할 수 없습니다. 네트워크를 확인한 뒤 다시 시도하세요."
+    }
   }
 }

@@ -2301,5 +2301,71 @@
     "openCopy": "コピーを開く",
     "copied": "コピーしました",
     "copyFailed": "このバージョンをコピーできませんでした。"
+  },
+  "stargazer": {
+    "badgeTitle": "AutumnMark スターサポーター",
+    "tooltip": "AutumnMark スターサポーター · @{login}",
+    "welcomeSignature": "スターをありがとうございます · @{login}",
+    "editions": {
+      "amber-ginkgo": "黄金の銀杏",
+      "crimson-maple": "霜染めの紅葉",
+      "moonlit-ink": "月影の流金",
+      "pine-frost": "青松の朝露"
+    },
+    "bookplate": {
+      "placeholderHandle": "GitHub ユーザー名",
+      "previewSubtitle": "GitHub Star を認証するとこの蔵書票が点灯します",
+      "awaitingStar": "サインイン済み · リポジトリの Star を待機中",
+      "inscriptionLit": "AutumnMark に星を灯してくれてありがとう。",
+      "inscriptionUnlit": "AutumnMark に Star を贈ってくれた方への小さな記念票。",
+      "starredOn": "Star · {date}",
+      "verifiedOn": "認証 · {date}"
+    },
+    "dialog": {
+      "titleLit": "AutumnMark 蔵書票",
+      "titleUnlit": "金銀杏スターバッジを灯す",
+      "description": "GitHub でサインインして AutumnMark への Star を確認すると、タイトルバーの金銀杏エンブレムと専用の蔵書票が点灯します。",
+      "privacyNote": "スコープなしの GitHub Device Flow を使用し、公開プロフィールと Star 状態のみを参照します。"
+    },
+    "device": {
+      "instruction": "下の認証コードをコピーし、GitHub で承認してください：",
+      "copyCode": "認証コードをコピー",
+      "copied": "コピーしました",
+      "copyAndOpen": "コードをコピーして GitHub を開く",
+      "copiedAndOpen": "コピー済み — GitHub をもう一度開く",
+      "waiting": "GitHub での承認を待っています · {time}"
+    },
+    "status": {
+      "checking": "@{login} の Star 状態を確認しています…",
+      "notStarred": "@{login} による AutumnMark への Star がまだ見つかりませんでした。",
+      "returnHint": "GitHub で Star を付けたあとアプリに戻ると自動で再確認します。"
+    },
+    "actions": {
+      "signInAndVerify": "GitHub でサインイン",
+      "goStar": "GitHub で Star する",
+      "verifyAgain": "Star を再確認",
+      "recheck": "状態を更新",
+      "visitRepo": "GitHub で開く",
+      "switchAccount": "アカウント切替",
+      "signOut": "サインアウト",
+      "cancel": "キャンセル"
+    },
+    "entry": {
+      "titleUnlit": "GitHub Star 記念バッジ",
+      "subtitleUnlit": "Star を認証して金銀杏エンブレムと蔵書票を点灯",
+      "verifyCta": "認証する",
+      "viewBookplate": "蔵書票"
+    },
+    "preferences": {
+      "showBadge": "タイトルバーに GitHub Star バッジを表示",
+      "showBadgeNote": "認証後にアプリ名の隣へ控えめな金銀杏スターエンブレムを表示します。"
+    },
+    "errors": {
+      "unconfigured": "このビルドには GitHub OAuth Client ID がまだ設定されていません。GitHub で直接 Star することは可能です。",
+      "expired": "認証コードの有効期限が切れました。もう一度サインインを開始してください。",
+      "denied": "GitHub サインインがキャンセルされました。",
+      "auth_invalid": "GitHub の認証情報が無効になりました。再度サインインしてください。",
+      "network_error": "現在 GitHub に接続できません。ネットワークを確認して再試行してください。"
+    }
   }
 }

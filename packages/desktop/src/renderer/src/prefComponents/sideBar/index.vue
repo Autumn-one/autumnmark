@@ -46,6 +46,9 @@
         <span>{{ c.name }}</span>
       </button>
     </section>
+    <div class="pref-sidebar-footer">
+      <stargazer-entry-card variant="sidebar" />
+    </div>
   </div>
 </template>
 <script setup lang="ts">
@@ -57,6 +60,7 @@ import { useI18n } from 'vue-i18n'
 import { useKeybindingsStore } from '@/store/keybindings'
 import { getKeybindingSearchContent } from './keybindingSearch'
 import { openSetting } from '../settingLocation'
+import StargazerEntryCard from '@/components/stargazer/stargazerEntryCard.vue'
 import '../common/dropdownAppearance.css'
 
 const { t } = useI18n()
@@ -152,6 +156,8 @@ onUnmounted(() => {
 }
 .category {
   -webkit-app-region: no-drag;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   & .item {
     border: 0;
@@ -202,5 +208,12 @@ onUnmounted(() => {
       height: 100%;
     }
   }
+}
+
+.pref-sidebar-footer {
+  -webkit-app-region: no-drag;
+  flex: none;
+  padding: 12px 12px 14px;
+  border-top: 1px solid var(--sideBarBorderColor);
 }
 </style>

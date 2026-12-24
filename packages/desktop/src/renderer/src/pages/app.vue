@@ -96,6 +96,7 @@
           </el-dialog>
           <command-palette />
           <about-dialog />
+          <stargazer-dialog />
           <export-setting-dialog />
           <application-history
             v-if="preferredHistoryType"
@@ -143,6 +144,7 @@ import SideBar from '@/components/sideBar/index.vue'
 import { Brush } from '@element-plus/icons-vue'
 import ThemePicker from '@/components/themePicker/index.vue'
 import AboutDialog from '@/components/about/index.vue'
+import StargazerDialog from '@/components/stargazer/stargazerDialog.vue'
 import CommandPalette from '@/components/commandPalette/index.vue'
 import ExportSettingDialog from '@/components/exportSettings/index.vue'
 import ApplicationHistory from '@/components/history/index.vue'

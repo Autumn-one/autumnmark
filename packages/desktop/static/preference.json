@@ -4,6 +4,7 @@
   "documentHistoryEnabled": true,
   "documentHistoryMaxSizeMb": 200,
   "titleBarStyle": "custom",
+  "showStargazerBadge": true,
   "openFilesInNewWindow": false,
   "openFolderInNewWindow": false,
   "zoom": 1.0,

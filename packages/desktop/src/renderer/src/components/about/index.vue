@@ -31,6 +31,7 @@
           </div>
         </el-col>
       </el-row>
+      <stargazer-entry-card variant="about" />
       <remote-content
         class="about-remote-content"
         kind="about"
@@ -48,6 +49,7 @@ import AppLogo from '../../assets/images/logo.png'
 import { useI18n } from 'vue-i18n'
 import { APP_NAME } from '@shared/brand'
 import RemoteContent from '@/components/remoteContent/index.vue'
+import StargazerEntryCard from '@/components/stargazer/stargazerEntryCard.vue'
 
 const { t } = useI18n()
 

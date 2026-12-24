@@ -2301,5 +2301,71 @@
     "openCopy": "Kopie openen",
     "copied": "Gekopieerd",
     "copyFailed": "Deze versie kon niet worden gekopieerd."
+  },
+  "stargazer": {
+    "badgeTitle": "AutumnMark Stargazer",
+    "tooltip": "AutumnMark Stargazer · @{login}",
+    "welcomeSignature": "Bedankt voor je ster · @{login}",
+    "editions": {
+      "amber-ginkgo": "Gouden Ginkgo",
+      "crimson-maple": "Herfstesdoorn",
+      "moonlit-ink": "Maanlichtinkt",
+      "pine-frost": "Dennenrijp"
+    },
+    "bookplate": {
+      "placeholderHandle": "Je GitHub-naam",
+      "previewSubtitle": "Verifieer je GitHub-ster om deze ex-libris op te lichten",
+      "awaitingStar": "Ingelogd · Wachten op ster voor repository",
+      "inscriptionLit": "Bedankt voor het geven van een ster aan AutumnMark.",
+      "inscriptionUnlit": "Een ingetogen aandenken voor iedereen die AutumnMark een ster geeft.",
+      "starredOn": "Ster · {date}",
+      "verifiedOn": "Geverifieerd · {date}"
+    },
+    "dialog": {
+      "titleLit": "AutumnMark Ex-Libris",
+      "titleUnlit": "Verlicht je gouden ginkgo-embleem",
+      "description": "Log in met GitHub om je ster voor AutumnMark te verifiëren en het vergulde ginkgo-embleem met je persoonlijke ex-libris op te lichten.",
+      "privacyNote": "Gebruikt GitHub Device Flow zonder scopes — leest alleen je openbare profiel en sterstatus."
+    },
+    "device": {
+      "instruction": "Kopieer de code hieronder en keur het inloggen op GitHub goed:",
+      "copyCode": "Code kopiëren",
+      "copied": "Gekopieerd",
+      "copyAndOpen": "Code kopiëren & GitHub openen",
+      "copiedAndOpen": "Gekopieerd — GitHub opnieuw openen",
+      "waiting": "Wachten op goedkeuring bij GitHub · {time}"
+    },
+    "status": {
+      "checking": "Sterstatus controleren voor @{login}…",
+      "notStarred": "We hebben nog geen ster voor AutumnMark gevonden bij @{login}.",
+      "returnHint": "Keer na het geven van een ster terug naar AutumnMark voor automatische controle."
+    },
+    "actions": {
+      "signInAndVerify": "Inloggen met GitHub",
+      "goStar": "Ster geven op GitHub",
+      "verifyAgain": "Opnieuw controleren",
+      "recheck": "Status vernieuwen",
+      "visitRepo": "Bekijken op GitHub",
+      "switchAccount": "Account wisselen",
+      "signOut": "Uitloggen",
+      "cancel": "Annuleren"
+    },
+    "entry": {
+      "titleUnlit": "GitHub Star-aandenken",
+      "subtitleUnlit": "Verifieer je ster om het vergulde ginkgo-embleem op te lichten",
+      "verifyCta": "Verifiëren",
+      "viewBookplate": "Ex-libris"
+    },
+    "preferences": {
+      "showBadge": "GitHub Star-embleem in titelbalk tonen",
+      "showBadgeNote": "Toont het vergulde ginkgo-embleem naast de app-naam zodra je ster is geverifieerd."
+    },
+    "errors": {
+      "unconfigured": "GitHub OAuth Device Flow is nog niet geconfigureerd in deze build. Je kunt AutumnMark nog steeds direct op GitHub een ster geven.",
+      "expired": "De verificatiecode is verlopen. Start het inloggen opnieuw voor een nieuwe code.",
+      "denied": "Inloggen met GitHub is geannuleerd.",
+      "auth_invalid": "Je GitHub-sessie is verlopen of ingetrokken. Log opnieuw in.",
+      "network_error": "GitHub is momenteel niet bereikbaar. Controleer je verbinding en probeer het opnieuw."
+    }
   }
 }
