@@ -2,7 +2,7 @@
 
 <h1 align="center">AutumnMark</h1>
 
-<p align="center">An open-source desktop Markdown editor — save text, images, and hand-drawn diagrams in a single file, with extended syntax that degrades gracefully.</p>
+<p align="center">An open-source desktop Markdown editor — single-file embedded images &amp; Excalidraw drawings, gracefully degrading extended syntax, and interactive animated themes.</p>
 
 <p align="center">
   <strong>English</strong> · <a href="README.zh-CN.md">简体中文（中文 README）</a>
@@ -15,9 +15,20 @@
   <a href="docs/examples/ridge-notes.md">Sample Document</a>
 </p>
 
+![Live interactive demo of AutumnMark: Pine Ink cover animation, Content Tabs, artistic text selection, live embedded Excalidraw canvas inside a single .md file, and switching to the dark Night Orbit theme with orbital pointer gestures.](docs/assets/autumnmark-showcase.webp)
+
+<p align="center">
+  <em>Recorded live in AutumnMark — Pine Ink (light) &amp; Night Orbit (dark) original animated themes, live Excalidraw editing, Content Tabs, and artistic text selection.</em>
+</p>
+
+<details>
+<summary>View 2× Retina static screenshots (Light · Drawing &amp; Enhanced Code Block)</summary>
+
 ![Editing a sample field note in AutumnMark with the Pine Ink (松风明月) theme: file, outline, and AI sidebar on the left; content tabs, an embedded elevation profile image, and a fold block in the editor.](docs/assets/autumnmark-pine-ink-2x.webp)
 
 ![Embedded Excalidraw drawing and enhanced code block further down the same note: the hand-drawn diagram is stored directly inside the Markdown file and opens for editing on click; the code block shows a centered title (ridge_metrics.py), highlighted lines 2–4, and an expandable preview.](docs/assets/autumnmark-drawing-code-2x.webp)
+
+</details>
 
 <p align="center">
   <a href="docs/examples/ridge-notes.md">View the sample Markdown shown above</a> ·
@@ -26,6 +37,7 @@
 
 ## Key Features
 
+- **Interactive Animated Themes &amp; Mouse Gestures**: Go beyond flat palettes with original animated themes (such as _Pine Ink_ and _Night Orbit_), interactive cover scenes, configurable mouse gestures (flick, circle, charge-release, pointer trails), custom artistic text selection, optional ambient audio, and a Custom CSS Theme Studio — with full `prefers-reduced-motion` and one-click off controls.
 - **Zero-Image-Host Embedded Images**: Pasted screenshots, local images, and web images are embedded directly into your `.md` file by default for single-file offline reading. Drag to resize, batch-embed images, or right-click anytime to convert back to a local image file.
 - **Embedded Excalidraw Drawings**: Type `/excalidraw` to sketch flowcharts and diagrams right inside your document. Drawings are embedded in the single `.md` file by default — click the canvas to edit anytime and drag to resize.
 - **Gracefully Degrading Extended Syntax**: Every enhancement builds on standard headings, HTML comments, image links, and fenced code blocks, so opening the file in any other Markdown editor never breaks layout or loses content.

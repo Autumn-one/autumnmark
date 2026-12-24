@@ -2,7 +2,7 @@
 
 <h1 align="center">AutumnMark · 秋笺</h1>
 
-<p align="center">开源桌面 Markdown 编辑器——图文与手绘单文件保存，扩展语法优雅回退。</p>
+<p align="center">开源桌面 Markdown 编辑器——单文件内嵌图文与 Excalidraw 手绘、可回退扩展语法，以及沉浸式交互动效主题。</p>
 
 <p align="center">
   <a href="README.md">English</a> · <strong>简体中文</strong>
@@ -15,9 +15,20 @@
   <a href="docs/examples/ridge-notes.md">示例文档</a>
 </p>
 
+![秋笺实机交互动效演示：松风明月主题封面互动、多选项卡切换、艺术选区特效、单文件内嵌 Excalidraw 实时白板编辑，以及一键切换深色星轨夜航主题与星空指针手势。](docs/assets/autumnmark-showcase.webp)
+
+<p align="center">
+  <em>秋笺实机录制 —— 「松风明月」浅色与「星轨夜航」深色原创动效主题、单文件 Excalidraw 实时编辑、多选项卡与艺术选区特效。</em>
+</p>
+
+<details>
+<summary>展开查看 2× 高清静态截图（松风明月 · 手绘与增强代码块）</summary>
+
 ![秋笺「松风明月」主题编辑《雾岭山脊 · 踏秋观测手记》：左侧是文件、大纲与 AI 侧边栏，正文顶部展示多选项卡、单文件内嵌海拔剖面图与折叠块。](docs/assets/autumnmark-pine-ink-2x.webp)
 
 ![同一份手记下方的内嵌 Excalidraw 手绘图与增强代码块：手绘图直接内嵌在 Markdown 中并支持点击二次编辑，代码块展示居中文件名 ridge_metrics.py、第 2-4 行高亮与可展开预览。](docs/assets/autumnmark-drawing-code-2x.webp)
+
+</details>
 
 <p align="center">
   <a href="docs/examples/ridge-notes.md">查看截图中的示例 Markdown</a> ·
@@ -26,6 +37,7 @@
 
 ## 核心特色
 
+- **沉浸式交互动效主题与鼠标手势**：内置「松风明月」「星轨夜航」「暮紫日记」等多款原创动效主题，支持标题封面互动、可配置鼠标手势（甩尾、画圈、蓄力释放、指针轨迹）、艺术文字选区、可选环境音效与自定义 CSS 主题工坊，完整尊重系统减少动态效果并可随时一键关闭。
 - **无需图床的内嵌图片**：粘贴截图、本地图片或网页图片默认直接写入 `.md`，单文件离线可读；支持拖拽调宽、批量内嵌，也可随时右键转为本地图片。
 - **内嵌 Excalidraw 手绘图**：输入 `/excalidraw` 直接在文档内绘制流程图与草图，默认单文件内嵌，点击画布随时修改并支持拖拽调宽。
 - **可回退的扩展语法**：所有增强均附着在标准标题、HTML 注释、图片链接与代码围栏上，换用其他 Markdown 编辑器打开也不会乱码或丢内容。
