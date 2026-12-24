@@ -12,23 +12,11 @@
   --divider-icon: var(--chapter-icon);
   --folio-heading-spacing: 0.066em;
 }
-.side-bar-pane.side-bar-left {
-  isolation: isolate;
-}
-.side-bar-pane.side-bar-left::before {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  z-index: -1;
-  inset: auto 0 0;
-  aspect-ratio: 2 / 3;
+.theme-sidebar::before {
   max-height: 58%;
   background: var(--xianni-landscape) center 83% / cover no-repeat;
   mask-image: linear-gradient(transparent, #000 54%, #000 80%, #0003);
   opacity: 0.62;
-}
-.side-bar-pane.side-bar-left:has(.side-bar-toc) .el-tree {
-  background-color: transparent;
 }
 @scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
   :scope h1:is(.mu-atx-heading, .mu-setext-heading) {

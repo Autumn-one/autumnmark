@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { isAnimeTheme } from '../../src/shared/themeExperience'
 import { featuredThemes } from '../../src/common/theme'
 import { clickMenuById, expectNoRendererErrors, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
@@ -366,6 +367,8 @@ test('the picker replaces the full sidebar until explicitly closed, even while e
     await expect(page.locator('#sidebar-panel-outline')).toBeVisible()
     await expect(sidebar).toHaveCSS('width', '330px')
     const originalSidebar = await sidebar.boundingBox()
+    const illustration = await sidebar.evaluate(el => getComputedStyle(el, '::before').backgroundImage)
+    expect(illustration).toContain('data:image/svg+xml')
     const editor = page.locator('.editor-middle')
     const originalEditor = await editor.boundingBox()
     await themeButton.click()
@@ -373,12 +376,15 @@ test('the picker replaces the full sidebar until explicitly closed, even while e
     await expect(sidebar).toBeHidden()
     await expect(toggle).toBeDisabled()
     expect(await picker.boundingBox()).toEqual(originalSidebar)
+    const previewArt = () => picker.locator('aside').evaluate(el => getComputedStyle(el, '::before').backgroundImage)
+    await expect.poll(previewArt).toBe(illustration)
     expect(await editor.boundingBox()).toEqual(originalEditor)
     await picker.locator('.sample-toggle').click()
     await picker.locator('.filters button').last().click()
     await expect(picker.locator('.sample-toggle')).not.toBeChecked()
     await page.keyboard.press('ArrowDown')
     await expect(page.locator('body')).toHaveClass(/\bdark\b/)
+    await expect.poll(previewArt).not.toBe(illustration)
     const paragraphs = page.locator('.mu-container .mu-paragraph')
     await paragraphs.first().click()
     await page.keyboard.press('End')
@@ -500,6 +506,67 @@ test('following the system distinguishes assigning a theme from switching now', 
     await expect.poll(prefs).toMatchObject({ theme: current, followSystemTheme: true })
     await clickMenuById(app, 'fixed-theme')
     await expect.poll(prefs).toMatchObject({ theme: current, followSystemTheme: false })
+  } finally {
+    await app.close()
+  }
+})
+
+test('each featured preview shows its sidebar, animated margins and four painted gestures', async() => {
+  test.setTimeout(240000)
+  const { app, page } = await launchWithMarkdown('# Original', {
+    preferences: { theme: 'light', followSystemTheme: false, themeMotion: 'gentle', themeMotionReduce: true }
+  })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.bringToFront()
+    await clickMenuById(app, 'previewThemes')
+    const picker = page.locator('.theme-picker')
+    const sidebar = picker.locator('aside')
+    const sample = page.frameLocator('.theme-sample iframe')
+    const main = sample.locator('main')
+    const errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    const pictures = new Set<string>()
+    for (const { id } of featuredThemes) {
+      await picker.locator(`[data-theme-id="${id}"]`).click()
+      await expect(main).toHaveAttribute('data-motion-theme', id)
+      await expect(sample.locator('.am-air')).toBeVisible()
+      await expect(sample.locator('.am-air > *').first()).toBeAttached()
+      await expect.poll(() => sidebar.evaluate(el => {
+        const style = getComputedStyle(el, '::before')
+        return style.backgroundImage.includes('data:image/') && parseFloat(style.height) > 0
+      }), { message: id }).toBe(true)
+      const picture = await sidebar.evaluate(el => getComputedStyle(el, '::before').backgroundImage)
+      expect(pictures.has(picture), id).toBe(false)
+      pictures.add(picture)
+      const heading = sample.locator('.mu-container > h1').first()
+      expect(await heading.evaluate(el => el.clientHeight), id).toBeLessThanOrEqual(211)
+
+      const painted = async(name: string) => {
+        const response = isAnimeTheme(id) ? id + '-' + name : name
+        const canvas = sample.locator(`canvas[data-response="${response}"]`).last()
+        await expect.poll(() => canvas.evaluate((el: HTMLCanvasElement) => {
+          const pixels = el.getContext('2d')?.getImageData(0, 0, el.width, el.height)
+          return pixels?.data.some((value, i) => i % 4 === 3 && value > 0)
+        }, undefined, { timeout: 1800 }), { message: id + ' ' + name }).toBe(true)
+      }
+      const position = { x: 44, y: 186 }
+      await main.hover({ position: { x: 44, y: 102 } })
+      await main.hover({ position })
+      await painted(isAnimeTheme(id) ? 'trail' : id === 'kimimaro' ? 'spine' : id === 'jujutsu' ? 'dust' : 'hover')
+      await main.click({ position })
+      await painted(id === 'kimimaro' ? 'spikes' : id === 'hinata' ? 'twin-lions' : id === 'jujutsu' ? 'tap' : 'click')
+      await main.dblclick({ position })
+      await painted(id === 'kimimaro' ? 'forest' : 'double')
+      await main.click({ position, button: 'right' })
+      await painted('context')
+      await expect(sample.locator('.mu-container .theme-response')).toHaveCount(0)
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(sample.locator('.theme-response, .am-air')).toHaveCount(0)
+    await picker.locator('[data-theme-id="light"]').click()
+    await expect.poll(() => sidebar.evaluate(el => getComputedStyle(el, '::before').content)).toBe('none')
+    expect(errors).toEqual([])
   } finally {
     await app.close()
   }

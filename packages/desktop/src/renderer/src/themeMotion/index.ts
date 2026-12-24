@@ -8,7 +8,8 @@ import './motion.css'
 
 const typingIdleMs = 1500
 
-export function attachThemeMotion(host: HTMLElement, base: string, preferences: MotionPreferences, input?: HTMLElement) {
+export function attachThemeMotion(host: HTMLElement, base: string, preferences: MotionPreferences,
+  input?: HTMLElement, preview = false) {
   const { themeMotion, themeMotionReduce, themeMotionPauseTyping, themeMotionPauseBackground } = preferences
   if (!isFeaturedTheme(base) || (themeMotion !== 'gentle' && themeMotion !== 'full')) return
 
@@ -93,7 +94,7 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
     }
     updatePause()
     host.dataset.motionTheme = base
-    scene = createThemeScene(base, themeMotion === 'full')
+    scene = createThemeScene(base, themeMotion === 'full', preview)
     host.append(scene)
     const canvas = scene.querySelector<HTMLCanvasElement>('canvas.am-storm')
     if (canvas) drawing = attachValleyStorm(host, canvas, themeMotion === 'full')

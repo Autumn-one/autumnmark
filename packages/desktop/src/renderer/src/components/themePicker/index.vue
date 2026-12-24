@@ -13,7 +13,7 @@
     @keyup="keyup"
     @focusout="releaseOriginal"
   >
-    <aside>
+    <aside class="theme-sidebar">
       <header>
         <strong>{{ t('themePicker.title') }}</strong>
         <button

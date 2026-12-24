@@ -72,6 +72,24 @@ export function paintFujihana(
     return
   }
   c.translate(width / 2, height / 2)
+  if (kind === 'context') {
+    for (let j = -2; j <= 2; j++) {
+      const x = 13 * j + 4 * Math.sin(t * 6 + j)
+      for (let k = 0; k < 7 - Math.abs(j); k++) {
+        petal(c, x + 3 * (-1) ** k, -33 + 9 * k + t * 12, 6 - k * 0.5, 1, j + k + t, k)
+      }
+    }
+    butterfly(c, Math.sin(t * 6) * 28, 39 - 40 * t, 13, 1, t * 2, 1)
+    return
+  }
+  if (kind === 'double') {
+    const r = width * 0.38
+    for (const side of [-1, 1]) {
+      arc(c, u => [side * (u * 2 - 1) * r, r * (1.64 * u - 1) + Math.sin(Math.PI * u) * 22],
+        t * 1.72, full ? 8 : 5, side > 0 ? primary : '#d4a5ff')
+    }
+    return
+  }
   if (kind === 'stamp') {
     stamp(c, t)
     return

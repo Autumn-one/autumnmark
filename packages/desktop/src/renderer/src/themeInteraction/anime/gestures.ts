@@ -78,18 +78,6 @@ export function animeGestures(host: HTMLElement, theme: AnimeTheme, options: Int
   host.addEventListener('mousedown', event => {
     if (event.detail === 2) window.clearTimeout(single)
   }, capture)
-  if (options.click) {
-    host.addEventListener('dblclick', event => {
-      if (event.button !== 0 || blocked(event)) return
-      clear()
-      draw({ x: event.clientX, y: event.clientY }, 'double')
-    }, capture)
-    host.addEventListener('contextmenu', event => {
-      if (blocked(event)) return
-      clear()
-      draw({ x: event.clientX, y: event.clientY }, 'context')
-    }, capture)
-  }
   if (options.hover) {
     host.addEventListener('pointermove', move, capture)
     host.addEventListener('pointerleave', resetHover, capture)

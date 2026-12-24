@@ -1,7 +1,7 @@
 <template>
   <div
     v-show="visible"
-    class="side-bar-pane"
+    class="side-bar-pane theme-sidebar"
     :class="[
       `side-bar-${side}`,
       { 'side-bar': hasPanels, 'side-bar-single': paneTabs.length === 1 }

@@ -27,7 +27,7 @@ const shape = <K extends keyof SVGElementTagNameMap>(host: Layer, tag: K, attrs:
   host.append(el)
   return el
 }
-export function createThemeScene(id: string, full: boolean): HTMLElement {
+export function createThemeScene(id: string, full: boolean, preview = false): HTMLElement {
   const scene = document.createElement('div')
   scene.className = 'theme-motion-scene'
   scene.setAttribute('aria-hidden', 'true')
@@ -559,7 +559,8 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
       break
     }
   }
-  if (!full) return scene
+  if (!full && !preview) return scene
+  if (!full) air.classList.add('am-gentle')
   scene.prepend(air)
   switch (id) {
     case 'jujutsu':

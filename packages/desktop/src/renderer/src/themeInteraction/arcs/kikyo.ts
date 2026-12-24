@@ -46,6 +46,24 @@ function arrow(c: Pen, t: number, length: number) {
 export function spiritArrow(c: Pen, f: Frame) {
   const { kind, t, slot, full } = f
   const point = coordinates(c, f)
+  if (kind === 'context') {
+    for (let i = 0; i < 4; i++) {
+      c.rotate(turn / 4)
+      soul(c, t * 0.74 + 0.12, i * 2)
+    }
+    return
+  }
+  if (kind === 'double') {
+    flower(c, t, 1.14)
+    for (let i = 0; i < 3; i++) {
+      c.save()
+      c.rotate(-0.72 + i * 0.36)
+      c.scale(0.7, 0.7)
+      arrow(c, t, 114)
+      c.restore()
+    }
+    return
+  }
   if (kind === 'save') {
     c.scale(1.4, 1.4)
     arrow(c, t, 130)

@@ -10,6 +10,35 @@ function plane(c: Pen) {
 export function paperFlight(c: Pen, f: Frame) {
   const { t, kind } = f
   coordinates(c, f)
+  if (kind === 'context') {
+    c.rotate(-0.22)
+    const w = 35 * ease(t * 3)
+    c.fillStyle = '#fff6df'
+    c.fillRect(-w, -23, 2 * w, 46)
+    c.setLineDash([6, 6])
+    c.lineWidth = 3
+    for (const [j, color] of ['#d94c45', '#307ac1'].entries()) {
+      c.lineDashOffset = j * 6 + t * 36
+      c.strokeStyle = color
+      c.strokeRect(-w, -23, w * 2, 46)
+    }
+    c.setLineDash([])
+    c.scale(w / 35, 1)
+    stroke(c, '#4377a9', 1.4, 'M-32 -20L0 4L32 -20M-30 19L-9 0M30 19L9 0')
+    return
+  }
+  if (kind === 'double') {
+    const a = t * turn
+    c.setLineDash([3, 3])
+    c.beginPath()
+    c.arc(0, 0, 26, 0, a)
+    trace(c, '#3074ae', 1.8)
+    c.rotate(a)
+    c.translate(26, 0)
+    c.rotate(turn / 4)
+    plane(c)
+    return
+  }
   if (kind === 'reward') {
     c.rotate(-0.23)
     const r = 32 + 10 * (1 - ease(t * 4))
@@ -39,6 +68,29 @@ export function paperFlight(c: Pen, f: Frame) {
 export function violetQuill(c: Pen, f: Frame) {
   const { kind, t } = f
   focus(c, f)
+  if (kind === 'context') {
+    c.rotate(Math.sin(5 * t) * 0.23)
+    fill(c, '#9851bc', 'M-9 -10H9V-4Q30 1 22 25H-22Q-30 1 -9 -4Z')
+    stroke(c, '#ffdc9d', 2, 'M-12 -10H12M-20 19H20M-12 -15H12')
+    dot(c, 0, -34 + 32 * t, 4, '#ecb5ff')
+    glint(c, -12, 7, 6, '#ffefd1')
+    return
+  }
+  if (kind === 'double') {
+    const w = 38 * ease(t * 3)
+    for (const side of [-1, 1]) {
+      c.save()
+      c.scale(side * w / 38, 1)
+      fill(c, '#f4d9fc', 'M0 -14Q15 -28 38 -25V18Q18 16 0 27Z')
+      for (let j = 0; j < 4; j++) {
+        c.translate(0, 8)
+        stroke(c, '#8a5095', 1.3, 'M6 -15Q18 -21 31 -21')
+      }
+      c.restore()
+    }
+    glint(c, 0, 10 - 43 * t, 12, '#ffe1be')
+    return
+  }
   if (kind === 'hover') {
     c.rotate(t)
     fill(c, '#ffe6ae', 'M-4 -16A17 17 0 1 0 16 4A15 15 0 0 1 -4 -16')
@@ -64,7 +116,32 @@ export function violetQuill(c: Pen, f: Frame) {
 export function encore(c: Pen, f: Frame) {
   const { kind, t } = f
   focus(c, f)
+  if (kind === 'hover') {
+    c.rotate(t * 2 - 1)
+    glint(c, 0, 0, 21, '#ffca62')
+    glint(c, 14, -17, 7, '#fff2b5')
+    return
+  }
   const spread = ease(2.7 * t)
+  if (kind === 'context') {
+    c.rotate(-0.31 + t * 0.63)
+    fill(c, '#ffce79', 'M-36 -20Q0 1 36 -20L27 8Q0 33 -27 8Z')
+    fill(c, '#4b1830', 'M-26 -8Q-18 7 -5 2Q-10 -8 -26 -8M26 -8Q18 7 5 2Q10 -8 26 -8')
+    glint(c, -29 + 58 * t, -10, 7, '#fff7d5')
+    return
+  }
+  if (kind === 'double') {
+    for (const side of [-1, 1]) {
+      c.save()
+      c.scale(side, 1)
+      c.translate(28 * spread, 0)
+      fill(c, '#962333', 'M0 -35H41V35H6Q8 15 18 8Q3 -3 0 -35')
+      stroke(c, '#ffc05b', 2, 'M0 -35Q3 -3 18 8Q8 15 6 35M12 9H27')
+      c.restore()
+    }
+    glint(c, 0, 0, 26 * spread, '#ffda7a')
+    return
+  }
   if (kind === 'scene') {
     for (const side of [-1, 1]) {
       c.save()

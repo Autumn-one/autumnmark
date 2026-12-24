@@ -9,11 +9,17 @@ import { isLocalTheme } from '@shared/localTheme'
 import { ThemeCatalogDownload } from '../../../src/main/ipc/themeCatalogDownload'
 
 describe('theme experience', () => {
-  it.each(['bleach', 'inuyasha', 'attack-on-titan'])('enables the illustrated gestures for %s until disabled', id => {
+  it.each(featuredThemes)('enables all pointer gestures for $id and respects saved opt-outs', ({ id }) => {
     const original = defaults(id)
-    expect(original).toMatchObject({ click: true, scene: true, hover: true, writing: true, sound: false })
-    const saved = { ...original, click: false, hover: false, writing: false }
-    expect(optionsFor([saved], id)).toMatchObject({ click: false, hover: false, writing: false })
+    expect(original).toMatchObject({ click: true, scene: true, hover: true })
+    const saved = { ...original, click: false, hover: false }
+    expect(optionsFor([saved], id)).toMatchObject({ click: false, hover: false, scene: true })
+  })
+
+  it.each(['bleach', 'inuyasha', 'attack-on-titan'])('enables writing effects for %s until disabled', id => {
+    const original = defaults(id)
+    expect(original).toMatchObject({ writing: true, sound: false })
+    expect(optionsFor([{ ...original, writing: false }], id).writing).toBe(false)
   })
 
   it('bundles only non-vocal tracks for every featured scene', () => {

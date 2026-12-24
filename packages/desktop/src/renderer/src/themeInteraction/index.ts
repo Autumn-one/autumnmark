@@ -102,13 +102,12 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   function gesture(event: MouseEvent) {
     const start = down
     down = undefined
-    const doubleClick = kimimaro && options.click && event.detail === 2
     if (!available() || !start || !(event.target instanceof Element) ||
       event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) return
-    if (!doubleClick && (event.detail !== 1 || performance.now() - lastClick < 150)) return
+    if (event.detail !== 1 || performance.now() - lastClick < 150) return
     const point = { x: event.clientX, y: event.clientY }
-    if (!doubleClick && options.writing && event.target.matches('.mu-task-list-checkbox:checked')) {
+    if (options.writing && event.target.matches('.mu-task-list-checkbox:checked')) {
       if (fujihana) {
         const item = event.target.closest('li')
         const list = item?.parentElement
@@ -125,8 +124,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       return
     }
     if (event.target.closest(excluded) || muted()) return
-    // Chromium has already selected the word by the time the second click arrives.
-    if (!doubleClick && document.getSelection()?.isCollapsed === false) return
+    if (document.getSelection()?.isCollapsed === false) return
     if (gestures) {
       gestures.click(event)
       return
@@ -138,7 +136,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const y = cover ? (point.y - cover.top) / cover.height : -1
     const valley = effect === 'ripple' || effect === 'lights'
     const onCover = cover && x >= (valley || jujutsu ? 0 : 0.46) && x <= 1 && y >= (valley ? 0.36 : 0) && y <= 1
-    if (onCover ? !options.scene || doubleClick : !options.click) return
+    if (onCover ? !options.scene : !options.click) return
     lastClick = performance.now()
     if (onCover) {
       if (effect === 'frost' && title) startGust(title)
@@ -162,8 +160,6 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       if (effect === 'pineMoon') {
         for (const cloud of host.querySelectorAll('.am-title-fx .am-haze')) move(cloud, 62, -8)
       }
-    } else if (doubleClick) {
-      brush.draw(point, 'forest')
     } else {
       if (fujihana) {
         const subheading = event.target.closest('.mu-container > :is(h2, h3, h4)')
@@ -177,8 +173,20 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       play('tap')
     }
   }
+  function secondaryGesture(event: MouseEvent, kind: 'context' | 'double') {
+    if (event.button !== (kind === 'context' ? 2 : 0) || !available() || muted() ||
+      event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+      !(event.target instanceof Element) || event.target.closest(excluded)) return
+    // Native word selection is already active on dblclick. Leave it and the context menu untouched.
+    clear()
+    const cover = event.target.closest(coverSelector)
+    const artwork = fujihana ? chapterScene(event.target, preset) : cover ? coverScene(id, cover, preset) : preset
+    const response = kimimaro && kind === 'double' ? 'forest' : kind
+    brush.draw({ x: event.clientX, y: event.clientY }, response, undefined, 0, 1, artwork)
+  }
   function hover(event: PointerEvent) {
     if (event.buttons || event.pointerType === 'touch' || !available() || muted() ||
+      event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !(event.target instanceof Element) || event.target.closest(excluded)) {
       trail?.reset()
       return
@@ -223,12 +231,17 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   if (options.click || options.scene || options.writing) {
     host.addEventListener('pointerdown', event => {
       if (hinata) clear()
+      else brush.clearTrails()
       gestures?.pointerDown()
       const cover = fujihana && options.scene && event.target instanceof Element && !event.target.closest(excluded)
         ? event.target.closest(coverSelector) : null
       down = event.isPrimary ? { x: event.clientX, y: event.clientY, cover } : undefined
     }, capture)
     host.addEventListener('click', gesture, capture)
+  }
+  if (options.click) {
+    host.addEventListener('dblclick', event => secondaryGesture(event, 'double'), capture)
+    host.addEventListener('contextmenu', event => secondaryGesture(event, 'context'), capture)
   }
   if (fujihana && options.scene) {
     host.addEventListener('pointerup', swipe, capture)

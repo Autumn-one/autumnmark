@@ -1,0 +1,34 @@
+.theme-sidebar {
+  isolation: isolate;
+}
+.theme-sidebar::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  max-height: 52%;
+  pointer-events: none;
+  z-index: -1;
+  background: var(--cover-art) var(--sidebar-focus) center / cover no-repeat;
+  mask-image: linear-gradient(transparent, black 60%);
+  opacity: 0.46;
+}
+.theme-sidebar:has(.side-bar-toc) .el-tree {
+  background-color: transparent;
+}
+.theme-picker .theme-sidebar::before {
+  opacity: 0.38;
+}
+
+/* Frame the wide line illustrations around their focal point. */
+@container style(--sidebar-landscape) {
+  .theme-sidebar::before {
+    aspect-ratio: 1;
+    background:
+      var(--sidebar-landscape) var(--sidebar-focus) bottom / auto 55% no-repeat,
+      radial-gradient(ellipse at 60% 86%, var(--themeColor), transparent 68%);
+    mask-image: linear-gradient(transparent 45%, black 66%, black 86%, #0002);
+    opacity: 0.56;
+  }
+}

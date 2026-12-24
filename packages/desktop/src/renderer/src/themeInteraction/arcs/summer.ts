@@ -29,6 +29,34 @@ function tram(c: Pen, t: number) {
 export function coastLine(c: Pen, f: Frame) {
   const { t, kind, slot } = f
   focus(c, f)
+  if (kind === 'context') {
+    const red = Math.floor(t * 6) % 2
+    stroke(c, '#244b50', 6, 'M0 32V-20M-17 -31L17 -8M17 -31L-17 -8')
+    stroke(c, '#edb22c', 3.5, 'M-17 -31L17 -8M17 -31L-17 -8')
+    for (let i = 0; i < 2; i++) {
+      const x = i * 18 - 9
+      dot(c, x, 4, 10, '#183943')
+      dot(c, x, 4, 6, red === i ? '#ed4934' : '#82483d')
+    }
+    c.translate(0, 27)
+    c.rotate(-1.3 + ease(2 * t) * 1.3)
+    stroke(c, '#263838', 5, 'M0 0H39')
+    c.setLineDash([6, 6])
+    stroke(c, '#f9c443', 4, 'M0 0H39')
+    return
+  }
+  if (kind === 'double') {
+    c.translate(0, 5)
+    const drop = ease((t - 0.45) * 2)
+    stroke(c, '#294869', 1.4, 'M-16 0L-9 24H9L16 0M-8 0L5 23M8 0L-5 23M-14 8H14M-11 16H11')
+    c.save()
+    c.translate(-32 + 32 * ease(2 * t), -12 - 20 * Math.sin(Math.min(t * 2, 1) * Math.PI) + drop * 34)
+    c.scale(0.59, 0.59)
+    ball(c, t)
+    c.restore()
+    oval(c, 0, 0, 18, 3.5, '#be3c24', 2.5)
+    return
+  }
   if (kind === 'hover' || kind === 'reward' || (kind === 'scene' && slot === 2)) {
     ball(c, t)
   } else if (kind === 'scene' && slot === 3) {
@@ -95,6 +123,29 @@ function pixelWing(c: Pen, t: number) {
 export function pixelWings(c: Pen, f: Frame) {
   const { t, kind, slot } = f
   focus(c, f)
+  if (kind === 'context') {
+    const rows = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000']
+    const p = 7 + Math.sin(t * 12)
+    for (const [j, row] of rows.entries()) {
+      for (const [k, cell] of [...row].entries()) {
+        if (cell === '0') continue
+        c.fillStyle = k === 1 && j === 1 ? '#fff8bf' : j < 3 ? '#fd7a36' : '#ea4521'
+        c.fillRect((k - 3.5) * p, (j - 3) * p, p, p)
+      }
+    }
+    return
+  }
+  if (kind === 'double') {
+    for (let j = 0; j < 5; j++) {
+      const a = j * turn / 5 + t * 2
+      c.save()
+      c.translate(29 * Math.sin(a), 26 * Math.cos(a))
+      c.scale(0.57, 0.57)
+      pixelWing(c, t + j)
+      c.restore()
+    }
+    return
+  }
   if (kind === 'hover') {
     c.rotate(0.3)
     pixelWing(c, t)
@@ -149,6 +200,30 @@ function compass(c: Pen, t: number) {
 export function seaChart(c: Pen, f: Frame) {
   const { kind, slot, t } = f
   focus(c, f)
+  if (kind === 'context') {
+    c.rotate(-0.18)
+    fill(c, '#ffeeaf', 'M-39 -26L-11 -18L9 -26L39 -18V29L9 21L-11 29L-39 21Z')
+    stroke(c, '#9e652e', 1.3, 'M-11 -18V29M9 -26V21')
+    c.save()
+    c.setLineDash([3, 3])
+    c.lineDashOffset = -t * 35
+    stroke(c, '#197585', 2, 'M-33 12C-4 -39 -2 38 25 -8')
+    c.restore()
+    stroke(c, '#cf4528', 3, 'M19 -14L31 -2M19 -2L31 -14')
+    return
+  }
+  if (kind === 'double') {
+    c.rotate(2.8 * ease(t))
+    oval(c, 0, 0, 26, 26, '#985226', 6)
+    oval(c, 0, 0, 26, 26, '#ffcb6a', 2)
+    for (let j = 0; j < 8; j++) {
+      c.rotate(turn / 8)
+      stroke(c, '#ad6927', 3.3, 'M0 0V-40')
+      dot(c, 0, -39, 3, '#985226')
+    }
+    dot(c, 0, 0, 9, '#207580')
+    return
+  }
   if (kind === 'reward' || kind === 'hover' || (kind === 'scene' && slot === 3)) {
     compass(c, t)
     return

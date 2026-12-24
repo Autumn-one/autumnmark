@@ -45,23 +45,10 @@
   --proseFont: var(--scar-serif);
   --proseHeadingFont: var(--scar-serif);
 }
-.side-bar-pane.side-bar-left {
-  isolation: isolate;
-}
-.side-bar-pane.side-bar-left::before {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  z-index: -1;
-  inset: auto 0 0;
-  aspect-ratio: 2 / 3;
-  max-height: 52%;
+.theme-sidebar::before {
   background: url('./valley-scar-side.webp?inline') center 83% / cover no-repeat;
   mask-image: linear-gradient(transparent, #000 53%, #000 82%, #0009);
   opacity: 0.58;
-}
-.side-bar-pane.side-bar-left:has(.side-bar-toc) .el-tree {
-  background-color: transparent;
 }
 @scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
   :scope .mu-paragraph {
@@ -416,7 +403,7 @@
       100% 100%,
       100% auto;
   }
-  body:has([data-motion-theme='valley-scar'] .am-air) .side-bar-pane.side-bar-left::after {
+  body:has([data-motion-theme='valley-scar'] .am-air) .theme-sidebar::after {
     content: '';
     position: absolute;
     z-index: -1;
@@ -430,7 +417,7 @@
   }
   [data-motion-theme='valley-scar'][data-motion-paused] .mu-container::after,
   body:has([data-motion-theme='valley-scar'][data-motion-paused])
-    .side-bar-pane.side-bar-left::after {
+    .theme-sidebar::after {
     animation-play-state: paused;
   }
 }

@@ -824,8 +824,18 @@ export function drawWeather(
 export function frostResponse(c: Pen, { slot, kind, t, width, height, origin, full }: Frame): void {
   const age = t * 2.25
   if (kind !== 'scene') {
-    if (kind === 'hover') glint(c, origin.x, origin.y, 10 * sin(PI * t), 0.9)
-    else if (kind === 'save') glint(c, width * t, height / 2, 22, sin(PI * t))
+    if (kind === 'context') {
+      frost(c, origin.x, origin.y, width * 0.32, t * 2, 1, t * 0.75, '#357c9e')
+    } else if (kind === 'double') {
+      for (let j = 0; j < 12; j++) {
+        const a = j * PI / 6 + t
+        const r = width * 0.34 * ease(t * 2)
+        shard(c, origin.x + cos(a) * r, origin.y + sin(a) * r, width * 0.17, a, 0.96, t * 4 + j)
+      }
+      glint(c, origin.x, origin.y, 24 * sin(PI * t), 0.9, '#4e9fc0')
+    } else if (kind === 'hover') {
+      frost(c, origin.x, origin.y, 9, t * 3, 1, t, '#347e9e')
+    } else if (kind === 'save') glint(c, width * t, height / 2, 22, sin(PI * t))
     else interaction(c, origin.x, origin.y, age, 1, true, full ? 0.75 : 0.47)
     return
   }

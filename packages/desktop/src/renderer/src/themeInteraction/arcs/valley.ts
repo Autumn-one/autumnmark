@@ -25,6 +25,23 @@ export function ripple(c: Pen, f: Frame) {
   const { t, kind, slot, step } = f
   if (kind !== 'scene') {
     focus(c, f)
+    if (kind === 'context') {
+      for (let j = 0; j < 3; j++) oval(c, 0, 12, 18 + j * 9 + t * 6, 6 + j * 3, '#49858e', 1.6)
+      leaf(c, 7 * Math.cos(t * 6), 3 + t * 9, t * 2, 1.5, '#d2622b')
+      return
+    }
+    if (kind === 'double') {
+      for (let j = 0; j < 3; j++) {
+        const p = unit(2 * t - 0.5 * j)
+        if (!p) continue
+        c.save()
+        c.translate(j * 24 - 24, 13 - j * 6)
+        splash(c, p, 21)
+        c.restore()
+      }
+      stone(c, 65 * t - 33, 10 - 32 * Math.abs(Math.sin(t * Math.PI * 3)), t * 2)
+      return
+    }
     if (kind === 'hover') {
       stone(c, 0, -18 * Math.sin(t * Math.PI), t)
       return
@@ -102,6 +119,33 @@ export function lights(c: Pen, f: Frame) {
   const scene = kind === 'scene'
   const span = f.width * 100 / f.height
   coordinates(c, f)
+  if (kind === 'hover') {
+    const x = Math.cos(t * turn) * 16
+    glint(c, x, -9, 10, '#ffb55d')
+    glint(c, -x, 9, 10, '#84c4ff')
+    return
+  }
+  if (kind === 'context') {
+    c.rotate(-0.19 + Math.sin(t * 5) * 0.2)
+    stroke(c, '#ffbd71', 3, 'M0 0C-50 -54 -50 54 0 0C50 -54 50 54 0 0L-17 32')
+    stroke(c, '#80c7ff', 3, 'M0 0C50 54 50 -54 0 0L17 32')
+    glint(c, 0, 0, 11, '#fffecc')
+    return
+  }
+  if (kind === 'double') {
+    const r = 31 * ease(2 * t)
+    c.rotate(t * turn)
+    for (const color of ['#ffb660', '#8ed6ff']) {
+      c.rotate(Math.PI)
+      c.beginPath()
+      c.arc(0, 0, r, 0, Math.PI)
+      trace(c, color, 3)
+      wash(c, r, 0, 17, color)
+      glint(c, r, 0, 8, '#fff5c0')
+      leaf(c, 13, 0, t * 4, 0.86, color)
+    }
+    return
+  }
   if (scene) c.translate(span / 2, 63)
   if (scene && slot === 2) {
     const y = -13 - 23 * ease(t * 2)
@@ -144,6 +188,29 @@ export function lights(c: Pen, f: Frame) {
 export function clash(c: Pen, f: Frame) {
   const { t, kind } = f
   focus(c, f)
+  if (kind === 'context') {
+    c.rotate(0.35)
+    for (const color of ['#91ddff', '#ff863c']) {
+      c.rotate(Math.PI)
+      c.save()
+      c.translate(7 * ease(3 * t), 0)
+      fill(c, color, 'M0 -32A32 32 0 0 1 0 32L5 11L-4 -1L3 -13Z')
+      c.restore()
+    }
+    return
+  }
+  if (kind === 'double') {
+    for (let i = 0; i < 10; i++) {
+      c.rotate(turn / 10)
+      c.save()
+      const k = ease(t * 3 - (i % 3) * 0.23)
+      c.scale(k, k)
+      stroke(c, i % 2 ? '#ff852d' : '#67cbff', 2.7, 'M0 0L6 -15L-3 -20L4 -33L2 -45')
+      c.restore()
+    }
+    glint(c, 0, 0, 22 * Math.sin(t * Math.PI), '#fff7dc')
+    return
+  }
   c.rotate(-0.46)
   const gap = 32 * (1 - ease(3 * t))
   for (const side of [-1, 1]) {

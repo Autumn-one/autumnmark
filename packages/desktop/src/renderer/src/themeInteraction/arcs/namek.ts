@@ -50,6 +50,23 @@ function aura(c: Pen, t: number, full: boolean) {
 export function kiSurge(c: Pen, f: Frame) {
   const { kind, slot, t, full } = f
   const point = coordinates(c, f)
+  if (kind === 'context') {
+    c.rotate(-2 + ease(t) * 2)
+    ball(c, 4, 28 * ease(t * 3))
+    return
+  }
+  if (kind === 'double') {
+    for (let i = 1; i <= 7; i++) {
+      const a = i * turn / 7 + t * 2.2
+      const d = (1 - ease((t - 0.4) * 2.3)) * 32
+      c.save()
+      c.translate(d * Math.cos(a), d * Math.sin(a))
+      ball(c, i, 9)
+      c.restore()
+    }
+    wash(c, 0, 0, 42 * ease((t - 0.36) * 2), '#ffdc25')
+    return
+  }
   if (kind === 'hover') {
     c.rotate(0.3)
     fill(c, '#e5740a', 'M-3 -19H8L1 -4H9L-8 17L-4 1H-12Z')

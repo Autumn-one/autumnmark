@@ -249,6 +249,19 @@ export function spineTrail(host: HTMLElement, full: boolean) {
 export function ivoryDance(g: Pen, f: Frame) {
   focus(g, f)
   const { t, full, slot } = f
+  if (f.kind === 'context') {
+    for (const side of [-1, 1]) {
+      for (let j = -2; j <= 2; j++) {
+        g.save()
+        g.translate(side * 5, j * 12)
+        g.rotate(side * Math.PI / 2)
+        spike(g, (33 - 2 * j * j) * rise(t * 3 - 0.15 * Math.abs(j)), 3, -side * 12)
+        g.restore()
+      }
+    }
+    disc(g, 0, 0, 6, vermilion)
+    return
+  }
   if (f.kind === 'reward' || slot === 2) {
     g.scale(0.56, 0.56)
     bloom(g, t, full)

@@ -21,6 +21,26 @@ export function bloodMoon(c: Pen, f: Frame) {
   const { kind, t, slot } = f
   focus(c, f)
   const open = ease(2.7 * t)
+  if (kind === 'context') {
+    c.rotate(-0.72 + 1.44 * open)
+    wash(c, 0, -7, 38, '#d42d2e')
+    blade(c, '#f75348')
+    return
+  }
+  if (kind === 'double') {
+    c.rotate(0.8 * t)
+    for (let j = 0; j < 9; j++) {
+      c.rotate(turn / 9)
+      c.save()
+      c.translate(0, -28 * open)
+      c.scale(0.5, 0.5)
+      blade(c, '#ed3e33')
+      c.restore()
+    }
+    dot(c, 0, 0, 12, '#b12032')
+    glint(c, 0, 0, 16 * open, '#ffc38c')
+    return
+  }
   if (kind === 'scene' && slot === 3) {
     c.translate(-64 + 102 * open, 22 - 39 * open)
     c.rotate(1.16)
@@ -77,9 +97,39 @@ export function bloodMoon(c: Pen, f: Frame) {
 export function heavenWheel(c: Pen, f: Frame) {
   const { t, kind, slot } = f
   focus(c, f)
+  if (kind === 'hover') {
+    c.rotate(t * 1.6)
+    for (let i = 0; i < 4; i++) {
+      c.rotate(turn / 4)
+      stroke(c, '#b97225', 2.6, 'M0 -6L-7 -16L0 -24L7 -16Z')
+    }
+    return
+  }
   const scene = kind === 'scene'
   const gold = '#c58829'
   const rise = ease(t * 2.8)
+  if (kind === 'context') {
+    c.rotate(t * 0.86)
+    for (let j = 0; j < 8; j++) {
+      c.rotate(turn / 8)
+      stroke(c, gold, 2, 'M-8 -21H8M-8 -31H8')
+      stroke(c, '#884219', 2, j % 2 ? 'M-8 -26H-2M2 -26H8' : 'M-8 -26H8')
+    }
+    pearl(c, 12 * rise, '#ffce43')
+    return
+  }
+  if (kind === 'double') {
+    for (let j = -2; j <= 2; j++) {
+      c.save()
+      c.translate(j * 16, 12 - (32 - 5 * Math.abs(j)) * rise)
+      c.rotate(Math.PI + j * 0.18)
+      c.scale(0.65, 0.65)
+      blade(c, '#efaa21')
+      c.restore()
+    }
+    oval(c, 0, 28, 39 * rise, 7 * rise, gold, 1.8)
+    return
+  }
   if (scene && slot === 2) {
     for (let i = 0; i < 5; i++) {
       c.save()
@@ -117,6 +167,26 @@ export function heavenWheel(c: Pen, f: Frame) {
 export function soulPearl(c: Pen, f: Frame) {
   const { t, kind, slot } = f
   focus(c, f)
+  if (kind === 'context') {
+    c.rotate(-0.36)
+    for (let j = 0; j < 6; j++) {
+      c.rotate(turn / 6)
+      const y = -40 * ease(t * 2)
+      fill(c, j % 2 ? '#cc93d8' : '#c1ebff', `M0 -9Q-12 -26 0 ${y}Q12 -26 0 -9`)
+    }
+    pearl(c, 13, '#9ce9fd')
+    return
+  }
+  if (kind === 'double') {
+    for (const side of [-1, 1]) {
+      c.save()
+      c.translate(side * 24 * Math.cos(turn * t), side * 16 * Math.sin(2 * turn * t))
+      pearl(c, 9, side > 0 ? '#edb1ea' : '#71dbff')
+      c.restore()
+    }
+    glint(c, 0, 0, 14 * Math.sin(turn * t) ** 6, '#fffcd2')
+    return
+  }
   const scene = kind === 'scene'
   if (scene && slot === 2) {
     c.rotate(0.4)

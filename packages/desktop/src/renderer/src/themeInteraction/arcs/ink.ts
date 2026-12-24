@@ -1,7 +1,7 @@
 import type { Point } from '../canvas'
 
 export type Pen = CanvasRenderingContext2D
-export type Reaction = 'scene' | 'click' | 'hover' | 'reward' | 'save'
+export type Reaction = 'scene' | 'click' | 'context' | 'double' | 'hover' | 'reward' | 'save'
 export interface Frame {
   kind: Reaction
   t: number

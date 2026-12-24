@@ -28,6 +28,7 @@ body.dark .theme-picker { --gold: #f1cb82; }
 }
 .theme-picker *, .theme-picker-notice { box-sizing: border-box; }
 aside {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;

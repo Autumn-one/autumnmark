@@ -47,6 +47,27 @@ function tide(c: Pen, t: number, full: boolean) {
 export function fireOath(c: Pen, f: Frame) {
   const { kind, t, full, slot } = f
   const point = coordinates(c, f)
+  if (kind === 'context') {
+    c.save()
+    c.rotate(0.36)
+    c.scale(0.5, 0.83)
+    chain(c, t)
+    c.restore()
+    flame(c, ease(t * 2.4) * 1.7, 16 * t)
+    return
+  }
+  if (kind === 'double') {
+    for (let i = 0; i < 9; i++) {
+      c.rotate(turn / 9)
+      c.save()
+      c.translate(0, -31 * ease(2 * t))
+      flame(c, 0.86, 14 * t + i)
+      c.restore()
+    }
+    c.scale(0.42, 0.62)
+    tide(c, t, full)
+    return
+  }
   if (kind === 'hover') {
     flame(c, 0.8 - t * 0.52, t * 8)
     return

@@ -17,6 +17,28 @@ function needles(c: Pen, x: number, y: number, angle: number, size: number) {
 export function pineMoon(c: Pen, f: Frame) {
   const { t, kind } = f
   focus(c, f)
+  if (kind === 'context') {
+    const r = 20 * ease(3 * t)
+    dot(c, 0, -9, r, '#efbc69')
+    for (let j = 0; j < 6; j++) {
+      const w = 26 + 9 * Math.sin(t * 7 + j)
+      oval(c, 0, 7 + 4 * j, w, 1.4, j % 2 ? '#326457' : '#dca550')
+    }
+    return
+  }
+  if (kind === 'double') {
+    for (let i = -2; i <= 2; i++) {
+      const h = ease(t * 2.8 - Math.abs(i) * 0.4)
+      c.save()
+      c.translate(i * 15, 29 - 2 * i * i)
+      c.scale(1, h * (1 - Math.abs(i) * 0.19))
+      stroke(c, '#604538', 2, 'M0 0V-45')
+      for (let j = 0; j < 4; j++) needles(c, 0, -6 - 11 * j, Math.sin(t * 6 + i) * 0.14, 1.5 - j * 0.19)
+      c.restore()
+    }
+    stroke(c, '#358574', 1.7, 'M-46 24Q-23 34 0 29T46 25')
+    return
+  }
   if (kind === 'hover') {
     needles(c, 4 * Math.sin(t * 5), 10 - t * 12, t * 2, 1.4)
     return
@@ -76,6 +98,25 @@ function butterfly(c: Pen, t: number, size: number) {
 export function begoniaPost(c: Pen, f: Frame) {
   const { t, kind } = f
   focus(c, f)
+  if (kind === 'context') {
+    c.rotate(-0.38)
+    const r = 24 + 13 * (1 - ease(4 * t))
+    dot(c, 0, 0, r, '#ac3149')
+    oval(c, 0, 0, r - 3, r - 3, '#ffbd7a', 2)
+    blossom(c, 0, 0, ease(t * 4), 0.3)
+    return
+  }
+  if (kind === 'double') {
+    for (const side of [-1, 1]) {
+      c.save()
+      c.translate(23 * side * Math.sin(t * 3), 26 - 53 * t)
+      c.rotate(side * Math.cos(4 * t))
+      butterfly(c, t + side * 0.15, 1.08)
+      c.restore()
+    }
+    blossom(c, 0, 22, 0.83 * ease(4 * t), t)
+    return
+  }
   if (kind === 'save' || kind === 'hover') {
     c.translate(0, Math.sin(7 * t) * 9)
     butterfly(c, t, 1.25)
@@ -113,6 +154,22 @@ function blossom(c: Pen, x: number, y: number, r: number, spin: number) {
 export function springBranch(c: Pen, f: Frame) {
   const { t, kind } = f
   focus(c, f)
+  if (kind === 'context') {
+    c.rotate(-0.63 + t * 0.4)
+    stroke(c, '#8f5949', 2.2, 'M0 37Q8 6 -8 -24M2 9L-15 -3')
+    fill(c, '#69994e', 'M2 13Q5 -3 30 -4Q23 12 2 13')
+    blossom(c, -8, -20, 1.14 * ease(3 * t), t)
+    blossom(c, -15, -3, 0.62 * ease(3 * t - 0.5), -t)
+    return
+  }
+  if (kind === 'double') {
+    for (let j = 0; j < 9; j++) {
+      const p = ease(t * 2.5 - j * 0.13)
+      const a = j * turn / 9 + t
+      blossom(c, 32 * Math.cos(a) * p, 32 * Math.sin(a) * p, 0.75 * p, 3 * t + j)
+    }
+    return
+  }
   const wide = kind === 'scene'
   if (kind === 'hover') {
     blossom(c, 9 * Math.sin(t * 4), 20 * t - 9, 0.85, t * 2)
@@ -144,6 +201,31 @@ export function springBranch(c: Pen, f: Frame) {
 export function moonFan(c: Pen, f: Frame) {
   const { t, kind } = f
   focus(c, f)
+  if (kind === 'hover') {
+    c.rotate(0.65 * t)
+    fill(c, '#b87829', 'M-1 -19A20 20 0 1 0 20 2A18 18 0 0 1 -1 -19')
+    blossom(c, 9, 9, 0.78, t)
+    return
+  }
+  if (kind === 'context') {
+    c.rotate(-0.35 + Math.sin(6 * t) * 0.21)
+    stroke(c, '#8b5736', 4, 'M0 10V39')
+    dot(c, 0, -9, 27, '#ffebcb')
+    oval(c, 0, -9, 27, 27, '#ac6e31', 2)
+    stroke(c, '#824933', 1.6, 'M-26 -5L-6 -4L12 -18M-9 -4L-2 6')
+    blossom(c, 10, -16, ease(t * 3) * 0.72, t)
+    blossom(c, -3, 3, 0.55, t)
+    return
+  }
+  if (kind === 'double') {
+    dot(c, 0, 0, 24 * ease(t * 3), '#ffcd7d')
+    dot(c, -9, -6, 19 * ease(t * 3), '#94454c')
+    for (let j = 0; j < 6; j++) {
+      const a = j * turn / 6 + t * 3
+      blossom(c, 34 * Math.sin(a), 27 * Math.cos(a), 0.57, a)
+    }
+    return
+  }
   const open = ease(2.3 * t) * (1 - 0.38 * t ** 5)
   c.translate(0, 23)
   c.rotate(-1.05 * open)
@@ -159,7 +241,7 @@ export function moonFan(c: Pen, f: Frame) {
   dot(c, 0, 0, 3, '#b2772f')
   c.rotate(-1.05 * open)
   dot(c, 0, -34, 11 * open, '#fff5cd')
-  if (kind !== 'hover') blossom(c, -10, -28, open * 0.62, 0.24)
+  blossom(c, -10, -28, open * 0.62, 0.24)
   if (kind === 'scene' || kind === 'reward') {
     for (let i = 0; i < 12; i++) {
       const a = i * turn / 12 + t

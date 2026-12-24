@@ -154,7 +154,8 @@ test('illustrated themes keep a full 3:1 picture behind a wrapping title', async
     const titles = editor.locator(':scope > h1')
     for (const theme of ['valley-reunion', 'valley-rift', 'valley-scar', 'shonan-summer', 'august-story', 'merry-voyage',
       'xianni-teng', 'xianni-heaven', 'xianni-moon', 'jujutsu', 'kimimaro', 'hinata',
-      'marineford-embers', 'seven-gods', 'rain-bells', 'namek-awakening', 'kikyo-starlight', 'tianya-dance', 'fujihana', 'haku']) {
+      'marineford-embers', 'seven-gods', 'rain-bells', 'namek-awakening', 'kikyo-starlight', 'tianya-dance', 'fujihana', 'haku',
+      'bleach', 'inuyasha', 'attack-on-titan']) {
       if (theme !== preferences.theme) {
         await page.evaluate(next => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: next }), theme)
         await expect(page.locator('.editor-wrapper')).toHaveAttribute('data-motion-theme', theme)

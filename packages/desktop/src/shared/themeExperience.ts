@@ -34,9 +34,8 @@ export function isAnimeTheme(id: string): id is AnimeTheme {
 }
 
 export function defaults(id: string): ExperienceOptions {
-  const interactive = isAnimeTheme(id)
   return {
-    id, level: 'gentle', click: true, scene: true, hover: interactive, writing: interactive,
+    id, level: 'gentle', click: true, scene: true, hover: isFeaturedTheme(id), writing: isAnimeTheme(id),
     sound: false, music: 30, ambient: 50, effects: 20, voice: 70, duck: true, captions: true,
     pause: true, trigger: 'manual', score: 'auto', tracks: {}
   }

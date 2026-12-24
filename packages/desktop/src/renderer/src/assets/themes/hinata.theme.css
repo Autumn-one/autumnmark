@@ -38,23 +38,10 @@
   --subheading-mark: url('./hinata/flame.svg?inline') center / contain no-repeat;
   --divider-icon: url('./hinata/leaf.svg?inline');
 }
-.side-bar-pane.side-bar-left {
-  isolation: isolate;
-}
-.side-bar-pane.side-bar-left::before {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  z-index: -1;
-  inset: auto 0 0;
-  aspect-ratio: 2 / 3;
-  max-height: 52%;
+.theme-sidebar::before {
   background: url('./hinata/sidebar.webp?inline') center bottom / cover;
   mask-image: linear-gradient(transparent, #000 56%);
   opacity: 0.6;
-}
-.side-bar-pane.side-bar-left:has(.side-bar-toc) .el-tree {
-  background-color: transparent;
 }
 @scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
   :scope h1:is(.mu-atx-heading, .mu-setext-heading) {

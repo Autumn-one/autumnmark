@@ -1,4 +1,4 @@
-import { coordinates, dot, ease, fill, focus, oval, stroke, turn, wash, type Frame, type Pen } from './ink'
+import { coordinates, dot, ease, fill, focus, oval, stroke, trace, turn, wash, type Frame, type Pen } from './ink'
 
 export function leaf(c: Pen, x: number, y: number, angle: number, size: number, color: string) {
   c.save()
@@ -13,6 +13,22 @@ export function leaf(c: Pen, x: number, y: number, angle: number, size: number, 
 export function sunlitLeaves(c: Pen, f: Frame) {
   const { kind, t } = f
   focus(c, f)
+  if (kind === 'context') {
+    c.rotate(-t * 2)
+    for (let j = 0; j < 5; j++) {
+      c.rotate(turn / 5)
+      leaf(c, 20, 0, 0.7, 1.5, j % 2 ? '#679233' : '#e1952d')
+    }
+    return
+  }
+  if (kind === 'double') {
+    const y = 17 - 33 * ease(t * 1.6)
+    wash(c, 0, y, 30, '#f7a524')
+    dot(c, 0, y, 17, '#ffda36')
+    fill(c, '#427548', 'M-46 23L-22 -6L-5 8L17 0L21 5L34 1L47 23Z')
+    for (let j = 0; j < 6; j++) leaf(c, 65 * t - j * 12, 18 + Math.sin(j + 7 * t) * 6, t + j, 0.6, '#92b93d')
+    return
+  }
   if (kind === 'hover') {
     leaf(c, t * 18 - 9, t * 20 - 10, t * 4, 1.4, '#608934')
     return
@@ -45,6 +61,26 @@ function dart(c: Pen, t: number) {
 export function unroll(c: Pen, f: Frame) {
   const { t, kind } = f
   focus(c, f)
+  if (kind === 'context') {
+    c.rotate(-0.3)
+    c.scale(1, ease(3 * t))
+    fill(c, '#ffe5a2', 'M-15 -34H15V34H-15Z')
+    stroke(c, '#ad3422', 2, 'M-12 -30H12V30H-12ZM0 -26V-14M0 14V26')
+    oval(c, 0, 0, 10, 10, '#ad3422', 2)
+    stroke(c, '#ad3422', 2, 'M-5 -4H5V4H-5V0H1')
+    return
+  }
+  if (kind === 'double') {
+    for (let j = 0; j < 3; j++) {
+      c.rotate(turn / 3)
+      c.save()
+      c.translate(0, -28 * Math.sin(Math.PI * t))
+      c.scale(0.74, 0.74)
+      dart(c, t)
+      c.restore()
+    }
+    return
+  }
   if (kind === 'hover' || kind === 'save') {
     dart(c, t)
     return
@@ -81,8 +117,15 @@ export function unroll(c: Pen, f: Frame) {
 export function ravenFlight(c: Pen, f: Frame) {
   const { kind, t } = f
   coordinates(c, f)
+  if (kind === 'context') {
+    c.translate(0, 9 - 16 * ease(2 * t))
+    const cloud = 'M-32 12C-43 -8 -22 -19 -11 -10C4 -40 33 -23 26 -3C43 -2 41 14 24 15H-25Q-31 16 -32 12Z'
+    fill(c, '#ad243d', cloud)
+    stroke(c, '#ffe7cf', 1.7, cloud + 'M-11 -10Q-21 9 1 6Q22 4 13 -11')
+    return
+  }
   const scene = kind === 'scene'
-  const count = scene ? (f.full ? 10 : 6) : kind === 'reward' ? 3 : 1
+  const count = scene ? (f.full ? 10 : 6) : kind === 'double' ? 6 : kind === 'reward' ? 3 : 1
   if (kind === 'hover') {
     c.rotate(2.1 * t)
     fill(c, '#a2526a', 'M0 18Q-17 -3 3 -23L6 -10L1 -5L7 -8Q10 4 0 18')
@@ -95,7 +138,7 @@ export function ravenFlight(c: Pen, f: Frame) {
     const y = scene ? 52 + 31 * Math.sin(i * 7 - t) * flight : 9 - flight * 19 + 16 * Math.sin(i * 2)
     c.save()
     c.translate(x, y)
-    const size = scene ? 0.52 + i % 4 * 0.14 : 1.12
+    const size = scene ? 0.52 + i % 4 * 0.14 : kind === 'double' ? 0.52 : 1.12
     c.scale(size, size)
     c.rotate(0.22 * Math.cos(i + t * 5))
     wash(c, 0, 0, 27, '#e74a58')
@@ -116,6 +159,34 @@ export function ravenFlight(c: Pen, f: Frame) {
 export function crimsonIris(c: Pen, f: Frame) {
   const { t } = f
   focus(c, f)
+  if (f.kind === 'hover') {
+    c.rotate(f.t * turn)
+    fill(c, '#ff4855', 'M-11 -5C0 -25 19 -13 14 7Q11 -3 5 -4C11 17 -20 14 -11 -5')
+    return
+  }
+  if (f.kind === 'context') {
+    const r = 26 * ease(2.7 * t)
+    dot(c, 0, 0, r, '#ed3a4b')
+    for (let j = 0; j < 5; j++) {
+      const x = 33 * Math.sin(j * 4 + t * 1.9)
+      c.beginPath()
+      c.moveTo(x, 18 - j * 7)
+      c.lineTo(x + 19, 12 - j * 7)
+      c.lineTo(x + 38, 18 - j * 7)
+      trace(c, '#230f24', 4)
+    }
+    return
+  }
+  if (f.kind === 'double') {
+    c.rotate(t * 4)
+    wash(c, 0, 0, 48, '#f52a41')
+    for (let i = 0; i < 6; i++) {
+      c.rotate(turn / 6)
+      stroke(c, '#ff6e67', 2, 'M0 0Q32 -24 0 -41Q-32 -24 0 0Z')
+    }
+    dot(c, 0, 0, 9, '#170e1f')
+    return
+  }
   const scale = ease(3.5 * t)
   c.scale(scale, scale)
   wash(c, 0, 0, 47, '#ff2f37')

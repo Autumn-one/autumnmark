@@ -206,6 +206,23 @@ export function lionGuard(g: Pen, f: Frame) {
     spark(g, 26, 17, f.t * 0.86)
     return
   }
+  if (f.kind === 'context') {
+    g.scale(0.44, 0.44)
+    shield(g, f.t, true, '#9973b5')
+    return
+  }
+  if (f.kind === 'double') {
+    g.rotate(f.t * turn)
+    for (let j = 0; j < 8; j++) {
+      g.rotate(turn / 8)
+      g.beginPath()
+      g.ellipse(0, -22, 6, 20 * ease(3 * f.t), 0.36, 0, turn)
+      g.strokeStyle = j % 2 ? '#9258ab' : '#26bce9'
+      g.lineWidth = 2
+      g.stroke()
+    }
+    return
+  }
   g.scale(0.37, 0.37)
   shield(g, f.t, f.full, '#ce7137')
   if (f.kind === 'save') {

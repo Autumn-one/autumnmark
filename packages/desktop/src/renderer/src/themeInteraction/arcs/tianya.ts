@@ -48,6 +48,26 @@ function ribbon(c: Pen, t: number, radius: number, color: string) {
 export function moonBlade(c: Pen, f: Frame) {
   const { t, kind, slot, full } = f
   const point = coordinates(c, f)
+  if (kind === 'context') {
+    c.rotate(-0.34)
+    for (const color of ['#ea77ac', '#3497c4']) {
+      c.rotate(Math.PI)
+      ribbon(c, t, 38, color)
+    }
+    dot(c, 0, 0, 9, '#72e4ff')
+    return
+  }
+  if (kind === 'double') {
+    c.rotate(ease(t) * Math.PI)
+    for (let i = 0; i < 6; i++) {
+      c.rotate(turn / 6)
+      c.save()
+      c.translate(0, -22 * ease(t * 2))
+      blade(c, 0.48, 0.36)
+      c.restore()
+    }
+    return
+  }
   if (kind === 'hover') {
     c.rotate(0.8 - 1.7 * t)
     swordMark(c, t, 32)

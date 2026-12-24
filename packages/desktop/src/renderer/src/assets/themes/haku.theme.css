@@ -39,22 +39,11 @@
   --cover-shadow: 0 1px 4px #ffffffc0;
   --sideBarTitleColor: #183d4f;
 }
-.side-bar-pane.side-bar-left {
-  isolation: isolate;
-}
-.side-bar-pane.side-bar-left::before {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
+.theme-sidebar::before {
   height: min(51%, 465px);
-  z-index: -1;
-  pointer-events: none;
   background: var(--am-art-side) center bottom / 100% auto no-repeat;
   mask-image: linear-gradient(transparent 4%, black 68%);
   opacity: 0.89;
-}
-.side-bar-pane.side-bar-left:has(.side-bar-toc) .el-tree {
-  background-color: transparent;
 }
 @scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
   :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
@@ -65,7 +54,7 @@
     --am-feather: linear-gradient(90deg, transparent, #000 24%);
     padding: 0.27em calc(var(--am-width) * 0.593) 0.27em min(6%, 60px);
     color: var(--h1Color);
-    font: 400 var(--haku-size, clamp(18px, 5.65cqi, 50px))/1.22 var(--cover-font);
+    font: 400 var(--am-title-size, clamp(18px, 5.65cqi, 50px))/1.22 var(--cover-font);
     letter-spacing: 0.095em;
     border-radius: 8px;
     box-shadow: 0 1px 1px #31586a0c;
@@ -201,7 +190,7 @@
   }
   @container (width < 620px) {
     :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
-      font-size: var(--haku-size, 5.55cqi);
+      font-size: var(--am-title-size, 5.55cqi);
       padding-left: 4.7%;
     }
     :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
@@ -219,7 +208,7 @@
     :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
       --am-wash: transparent;
       padding-right: 58%;
-      font-size: var(--haku-size, 5.42cqi);
+      font-size: var(--am-title-size, 5.42cqi);
     }
     :scope
       h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(

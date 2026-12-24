@@ -65,6 +65,27 @@ function dragonCurrent(c: Pen, t: number, full: boolean) {
 export function dragonSeal(c: Pen, f: Frame) {
   const { kind, slot, t, full } = f
   const { x, y } = coordinates(c, f)
+  if (kind === 'context') {
+    c.rotate(-0.6)
+    c.scale(0.51, 0.64)
+    c.translate(-174, -37)
+    willow(c, t, false)
+    return
+  }
+  if (kind === 'double') {
+    c.save()
+    c.scale(0.58, 0.58)
+    imperialSeal(c, t)
+    c.restore()
+    c.rotate(t * 1.4)
+    for (let i = 0; i < 7; i++) {
+      c.rotate(turn / 7)
+      const d = 34 * ease(t * 2.4 - i * 0.14)
+      wash(c, 0, -d, 13, '#f78517')
+      dot(c, 0, -d, 4, '#fff09f')
+    }
+    return
+  }
   if (kind === 'save' || kind === 'reward') {
     if (kind === 'save') {
       c.translate((0.84 - t) * f.width * 100 / f.height, 0)

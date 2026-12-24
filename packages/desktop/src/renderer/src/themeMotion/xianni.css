@@ -71,7 +71,7 @@
       animation: am-xianni-shine 6.2s ease-in-out infinite;
     }
   }
-  :root:has([data-motion-theme^='xianni-'] > .theme-motion-scene > .am-air) .side-bar-pane.side-bar-left::after {
+  :root:has([data-motion-theme^='xianni-'] > .theme-motion-scene > .am-air) .theme-sidebar::after {
     content: '';
     position: absolute;
     z-index: -1;
@@ -82,12 +82,12 @@
     background: var(--xianni-glow);
     animation: am-gleam 4.2s ease-in-out infinite;
   }
-  :root:has([data-motion-theme='xianni-moon'] > .theme-motion-scene > .am-air) .side-bar-pane.side-bar-left::after {
+  :root:has([data-motion-theme='xianni-moon'] > .theme-motion-scene > .am-air) .theme-sidebar::after {
     background: radial-gradient(ellipse 25% 1.6% at 50% 83%, transparent 75%, #9ffbff 87%, transparent 100%);
     transform-origin: 50% 83%;
     animation: am-ripple 4.5s linear infinite;
   }
-  :root:has([data-motion-theme^='xianni-'][data-motion-paused]) .side-bar-pane.side-bar-left::after,
+  :root:has([data-motion-theme^='xianni-'][data-motion-paused]) .theme-sidebar::after,
   [data-motion-paused] .am-golden-wheel::after {
     animation-play-state: paused !important;
   }

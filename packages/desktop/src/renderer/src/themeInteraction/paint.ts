@@ -11,10 +11,28 @@ import type { Gesture } from './anime/actions'
 import { animeResponse } from './anime/response'
 
 type Pen = CanvasRenderingContext2D
-type ResponseKind = Gesture | Reaction | 'twin-lions' | BoneEffect | Technique | FujihanaEffect
+type ResponseKind = Reaction | 'twin-lions' | BoneEffect | Technique | FujihanaEffect
+
+function isGesture(kind: ResponseKind): kind is Gesture {
+  return kind === 'click' || kind === 'double' || kind === 'context' ||
+    kind === 'hover' || kind === 'save' || kind === 'reward'
+}
+
+function besideMenu(point: Point, bounds: DOMRect, radius: number): Point {
+  // Chromium opens the menu to the left near the window's right edge.
+  const right = point.x > window.innerWidth - 260
+  const x = point.x + (right ? radius : -radius)
+  const y = point.y - (point.x < bounds.left + 2 * radius && !right ? radius : 0)
+  return {
+    x: Math.max(bounds.left + radius, Math.min(x, bounds.right - radius)),
+    y: Math.max(bounds.top + radius, Math.min(y, bounds.bottom - radius, window.innerHeight - radius))
+  }
+}
 
 function durationMs(kind: ResponseKind, full: boolean, sceneDuration?: number) {
   if (kind === 'hover' || kind === 'type') return 450
+  if (kind === 'context') return full ? 1580 : 1200
+  if (kind === 'double') return full ? 1690 : 1310
   if (kind === 'cut') return 660
   if (kind === 'scene') return sceneDuration ?? 3000
   return full ? 1080 : 730
@@ -31,17 +49,17 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
   }
   function draw(point: Point & { angle?: number }, kind: ResponseKind, rect?: DOMRect, step = 0, side = 1, artwork = scene) {
     if (scene.effect === 'frost' && host.closest('[data-haku-wind-only]')) return
-    if (kind === 'forest') {
-      for (const canvas of active.keys()) {
-        if (canvas.dataset.response === 'spikes') clear(canvas)
-      }
-    }
     if (active.size >= 6) {
       const canvases = Array.from(active.keys())
       const transient = canvases.find(canvas => canvas.dataset.response === 'hover' || canvas.dataset.response === 'type')
       clear(transient ?? canvases[0])
     }
     const bounds = host.getBoundingClientRect()
+    const size = kind === 'type' ? 72 : kind === 'double' ? (full ? 248 : 164) : full ? 174 : 110
+    if (kind === 'context' && !anime) {
+      const radius = scene.effect === 'void' ? (full ? 140 : 92) : size / 2
+      point = besideMenu(point, bounds, radius)
+    }
     let response: {
       rect: DOMRect
       duration: number
@@ -54,13 +72,14 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     } else if (kind === 'scene') {
       if (anime) response = animeResponse(anime, 'hover', point, bounds, full, rect)
       else if (scene.effect === 'void') response = techniqueResponse(coverTechnique(artwork.effect), point, full, rect)
-    } else if (anime && (kind === 'click' || kind === 'double' || kind === 'context' || kind === 'hover' || kind === 'save' || kind === 'reward')) {
+    } else if (anime && isGesture(kind)) {
       response = animeResponse(anime, kind, point, bounds, full, rect)
+    } else if (scene.effect === 'void' && (kind === 'context' || kind === 'double')) {
+      response = techniqueResponse(kind === 'context' ? 'shadow' : 'purple', point, full)
     } else if (scene.effect === 'void' && isTechnique(kind)) {
       response = techniqueResponse(kind, point, full)
     }
     const area = response?.rect ?? rect
-    const size = kind === 'type' ? 72 : full ? 174 : 110
     const width = Math.min(area?.width ?? size, window.innerWidth)
     const height = Math.min(area?.height ?? size, window.innerHeight)
     if (width <= 0 || height <= 0) return
@@ -94,7 +113,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         paintFujihana(c, artwork, kind, origin, width, height, full, t)
       } else if (storm) {
         drawStorm(c, storm, width, height, t * duration / 1000, full)
-      } else if (arc && (kind === 'click' || kind === 'hover' || kind === 'reward' || kind === 'save' || kind === 'scene')) {
+      } else if (arc && (kind === 'scene' || isGesture(kind))) {
         arc.draw(c, { kind, t, full, origin, width, height, slot: artwork.slot ?? 1, step, side })
       }
       c.restore()
@@ -105,5 +124,10 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
   function respond(point: Point, kind: 'click' | 'hover' | FujihanaEffect, artwork: Scene, rect?: DOMRect) {
     draw(point, kind, rect, 0, 1, artwork)
   }
-  return { draw, respond, reset() { for (const canvas of active.keys()) clear(canvas) } }
+  function clearTrails() {
+    for (const canvas of active.keys()) {
+      if (canvas.dataset.response === 'hover' || canvas.dataset.response === 'dust') clear(canvas)
+    }
+  }
+  return { draw, respond, clearTrails, reset() { for (const canvas of active.keys()) clear(canvas) } }
 }

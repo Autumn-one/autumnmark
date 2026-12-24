@@ -1,3 +1,4 @@
+import { isAnimeTheme } from '@shared/themeExperience'
 import type { Scene } from '@/themeExperience/registry'
 
 // Percent coordinates in the uncropped artwork. The original (slot 1) already has its own scene.
@@ -130,10 +131,10 @@ export function movedPins(previous: ReturnType<typeof headingsIn>, next: ReturnT
 
 // Keep presentation out of the editable DOM and never interpolate the document's text into stylesheets.
 export function titleLayoutRules(base: string, headings: readonly { title: string }[]): string {
-  if (base === 'haku') {
+  if (base === 'haku' || isAnimeTheme(base)) {
     const longTitles = headings.flatMap(({ title }, i) => title.length > 10
       ? [coverSelector + ':nth-child(' + (i + 1) + ' of ' + coverHeading + ')'] : [])
-    return longTitles.length ? longTitles.join(',') + '{--haku-size:clamp(16px, 4.6cqi, 34px)}' : ''
+    return longTitles.length ? longTitles.join(',') + '{--am-title-size:clamp(16px, 4.6cqi, 34px)}' : ''
   }
   if (base !== 'seven-gods') return ''
   const positions = headings.flatMap(({ title }, i) =>

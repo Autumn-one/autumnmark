@@ -46,6 +46,26 @@ function bell(c: Pen, t: number) {
 export function lastBell(c: Pen, f: Frame) {
   const { kind, t, slot } = f
   const point = coordinates(c, f)
+  if (kind === 'context') {
+    for (let i = 0; i < 12; i++) {
+      const x = i * 7 - 39
+      const y = 85 * ((t * 1.7 + i * 0.618) % 1) - 45
+      c.beginPath()
+      c.moveTo(x, y)
+      c.lineTo(x - 3, y + 11)
+      trace(c, '#c9cbd8', 1.2)
+    }
+    c.rotate(-0.22)
+    fill(c, '#d32e4e', 'M-36 0Q0 -55 36 0Q24 -6 12 0Q0 -6 -12 0Q-24 -6 -36 0')
+    stroke(c, '#f6ecdb', 2.2, 'M0 -31V23Q-5 35 -12 23')
+    return
+  }
+  if (kind === 'double') {
+    dial(c, t, 42, 12)
+    c.scale(0.78, 0.78)
+    bell(c, t)
+    return
+  }
   if (kind === 'save' || (kind === 'scene' && slot === 5)) {
     if (kind === 'scene') c.translate(85 + 190 * t, 75)
     c.beginPath()

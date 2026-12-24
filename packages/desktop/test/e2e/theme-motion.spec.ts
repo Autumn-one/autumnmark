@@ -194,7 +194,7 @@ test('the sample follows motion settings without running the covered editor effe
     await expect(sample.locator('.am-air')).toBeVisible()
     await expect(editor.locator('.theme-motion-scene')).toHaveCount(0)
     await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { themeMotion: 'gentle' }))
-    await expect(sample.locator('.am-air')).toHaveCount(0)
+    await expect(sample.locator('.am-air.am-gentle')).toBeVisible()
     await expect(sample.locator('.am-title-fx')).toBeVisible()
     await toggle.click()
     await expect(editor.locator('.am-title-fx')).toBeVisible()

@@ -18,7 +18,7 @@ import { isSkillThemeProbe, type SkillWindowResponse } from '@shared/autumnmarkS
 import { measureTheme } from './services/autumnmarkSkill'
 import { inspectSelectors } from './prefComponents/theme/selectorRules'
 import { preparePreviewTarget } from './prefComponents/theme/previewTarget'
-import { headingsIn, titleLayoutRules } from './themeCovers/library'
+import { hasCovers, headingsIn, titleLayoutRules } from './themeCovers/library'
 import { deferThemeDevUpdates } from './prefComponents/theme/devUpdates'
 
 if (import.meta.hot) import.meta.hot.dispose(deferThemeDevUpdates(import.meta.hot))
@@ -29,7 +29,13 @@ html, body { height: auto; min-height: 100%; overflow: auto; }
 html body { position: static; width: auto; margin: 0; color: var(--editorColor); background: var(--editorBgColor) !important; }
 #sidebar { position: static; width: fit-content; margin: 12px clamp(16px, 5vw, 34px) 0 auto; padding: 2px 7px; border-radius: 4px; font-size: 11px; background: var(--sideBarBgColor); color: var(--sideBarTextColor); }
 main { position: relative; isolation: isolate; padding: 4px clamp(10px, 3vw, 22px) 12px; }
-main .theme-motion-scene .am-air { position: fixed; }
+main .theme-motion-scene .am-air {
+  position: fixed;
+  --am-col: min(78%, 680px);
+}
+main .theme-motion-scene .am-air.am-gentle { opacity: 0.62; }
+main .theme-motion-scene .am-air.am-gentle > :nth-child(2n) { display: none; }
+body.catalog-preview main .theme-motion-scene .am-air { left: var(--sidebar-width); top: 28px; }
 .mu-editor { min-height: 0; }
 .mu-container { padding-inline: clamp(22px, 5vw, 40px); padding-block-end: 48px; }
 body.picker-preview #sidebar { display: none; }
@@ -66,12 +72,17 @@ body.picker-preview .mu-container:has(> h6:nth-child(6)) > :is(h1,h2,h3,h4,h5,h6
   pointer-events: none;
 }
 .source-code { padding: 10px; min-height: 100vh; }
-body.catalog-preview { display: grid; grid-template: auto 1fr / minmax(96px, 20%) minmax(0, 1fr); }
+body.catalog-preview {
+  --sidebar-width: max(96px, 20vw);
+  display: grid;
+  grid-template: auto 1fr / var(--sidebar-width) minmax(0, 1fr);
+}
 body.catalog-preview #preview-tab {
   grid-column: 1 / -1; padding: 6px 12px; font-size: 12px; color: var(--sideBarColor);
   background: var(--sideBarBgColor); border-bottom: 1px solid var(--editorColor10);
 }
 body.catalog-preview #sidebar {
+  position: sticky; top: 0; align-self: start; box-sizing: border-box; height: calc(100vh - 28px);
   grid-row: 2; width: auto; margin: 0; border-radius: 0; padding: 9px 7px;
   color: var(--sideBarColor); border-inline-end: 1px solid var(--editorColor10); overflow-wrap: anywhere;
 }
@@ -82,9 +93,9 @@ body.catalog-preview #sidebar {
 body.catalog-preview :is(main, .source-code) { grid-area: 2 / 2; min-width: 0; min-height: 0; }
 body.catalog-preview .mu-container { max-width: 680px; margin-inline: auto; padding-inline: clamp(9px, 3vw, 22px); padding-block-end: 20px; }
 @media (max-width: 490px) {
-  body.catalog-preview { grid-template-columns: minmax(0, 1fr); }
-  body.catalog-preview #sidebar { display: none; }
-  body.catalog-preview :is(main, .source-code) { grid-column: 1; }
+  body.catalog-preview { --sidebar-width: 19vw; }
+  body.catalog-preview #sidebar { padding-inline: 3px; font-size: 10px; }
+  body.catalog-preview #preview-sidebar-file { padding-inline: 2px; }
 }
 [hidden] { display: none !important; }
 `
@@ -214,6 +225,7 @@ window.addEventListener('message', event => {
   document.body.classList.toggle('dark', dark)
   const filename = typeof data.filename === 'string' ? data.filename : ''
   document.body.classList.toggle('catalog-preview', !!filename)
+  document.getElementById('sidebar')?.classList.toggle('theme-sidebar', !!filename)
   if (sidebarLabel) sidebarLabel.textContent = data.sidebar
   for (const label of filenameLabels) {
     label.textContent = filename
@@ -247,16 +259,18 @@ window.addEventListener('message', event => {
   const main = document.querySelector('main')
   const source = document.querySelector<HTMLElement>('.source-code')
   if (!main || !source) return
-  if (base === 'seven-gods') sheet.append(titleLayoutRules(base, headingsIn(main)))
+  if (hasCovers(base)) sheet.append(titleLayoutRules(base, headingsIn(main)))
   main.hidden = data.source
   source.hidden = !data.source
-  const nextMotionKey = data.motion && !data.source && !data.captureTarget ? JSON.stringify([base, local?.experience, data.motion, data.interaction]) : ''
+  const showBackground = picker || !!filename
+  const nextMotionKey = data.motion && !data.source && !data.captureTarget
+    ? JSON.stringify([base, local?.experience, data.motion, data.interaction, showBackground]) : ''
   if (motionKey !== nextMotionKey) {
     actions?.dispose()
     actions = nextMotionKey && data.interaction ? attachInteraction(main, experienceId(local ?? base), data.interaction,
       cue => post({ type: 'theme-preview-cue', cue }), data.motion.themeMotionReduce, false) : undefined
     motion?.dispose()
-    motion = nextMotionKey ? attachThemeMotion(main, base, data.motion) : undefined
+    motion = nextMotionKey ? attachThemeMotion(main, base, data.motion, undefined, showBackground) : undefined
     motionKey = nextMotionKey
   }
   actions?.setActive(data.active !== false && !inspectClicks)

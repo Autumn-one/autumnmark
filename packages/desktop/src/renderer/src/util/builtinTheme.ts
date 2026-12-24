@@ -1,4 +1,4 @@
-import { pineInkTheme, violetDiaryTheme } from 'common/theme'
+import { isFeaturedTheme, pineInkTheme, violetDiaryTheme } from 'common/theme'
 import {
   dark,
   graphite,
@@ -82,6 +82,7 @@ import animeStyles from '../assets/themes/anime.css?inline'
 import bleachStyles from '../assets/themes/bleach.theme.css?inline'
 import inuyashaStyles from '../assets/themes/inuyasha.theme.css?inline'
 import titanStyles from '../assets/themes/attack-on-titan.theme.css?inline'
+import sidebarStyles from '../assets/themes/sidebar.css?inline'
 import coverStyles from '../assets/themes/covers.css?inline'
 import { coverImages, coverRules, hasCovers, readPlan } from '../themeCovers/library'
 
@@ -169,10 +170,41 @@ export const builtinThemeCss = (base: string): string => {
   return hasCovers(base) ? [css, coverStyles, coverRules(readPlan(null), [], base)].join('\n') : css
 }
 
+const landscapes = import.meta.glob<string>('../../../../static/theme-preview/featured/*.svg', {
+  query: '?inline', import: 'default', eager: true
+})
 const sidebars = import.meta.glob<string>('../assets/themes/anime/*-side.webp', { query: '?inline', import: 'default' })
 
+// Horizontal crop positions keep the subject in view when a panorama fills a narrow pane.
+const sidebarFocus: Record<string, number> = {
+  'pine-ink': 15,
+  'begonia-letter': 92,
+  airmail: 34,
+  'sakura-breeze': 87,
+  'moonlit-sakura': 59,
+  'planetary-atlas': 7,
+  'konoha-dawn': 44,
+  'konoha-scroll': 45,
+  'violet-diary': 95,
+  'night-orbit': 78,
+  'celestial-planet': 75,
+  'akatsuki-night': 45,
+  'valley-rift': 86,
+  'valley-reunion': 86,
+  'marineford-embers': 62,
+  'kikyo-starlight': 81
+}
+
+function sidebarCss(base: string) {
+  if (!isFeaturedTheme(base)) return ''
+  const landscape = !hasCovers(base) && landscapes[`../../../../static/theme-preview/featured/${base}.svg`]
+  const art = landscape ? `--sidebar-landscape:url("${landscape}");` : ''
+  const focus = sidebarFocus[base] ?? (landscape ? 50 : 76)
+  return `${sidebarStyles}\n:root{${art}--sidebar-focus:${focus}%}`
+}
+
 export function setThemeSheet(sheet: HTMLStyleElement, base: string, overrides: string): void {
-  const style = document.createTextNode(builtinThemeCss(base) + '\n' + overrides)
+  const style = document.createTextNode([sidebarCss(base), builtinThemeCss(base), overrides].join('\n'))
   sheet.replaceChildren(style)
   if (hasCovers(base)) {
     const sidebar = sidebars[`../assets/themes/anime/${base}-side.webp`]
