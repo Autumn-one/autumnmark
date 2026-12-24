@@ -1401,12 +1401,37 @@
         "scriptLocation": "Skriptort",
         "services": {
           "picgo": "PicGo-Core",
+          "piclist": "PicList",
           "cliScript": "CLI-Skript"
         },
         "pleaseInstall": "Bitte installieren",
         "scriptPath": "Skriptpfad",
         "lastSuccessTime": "Letzte erfolgreiche Zeit",
-        "invalidScript": "Gib den Pfad zu einem vorhandenen ausführbaren Skript ein."
+        "invalidScript": "Gib den Pfad zu einem vorhandenen ausführbaren Skript ein.",
+        "piclistConnected": "PicList-Server läuft",
+        "piclistNotConnected": "PicList-Server ist nicht erreichbar",
+        "piclistDetectionFailed": "Prüfung des PicList-Servers fehlgeschlagen",
+        "piclistUrl": "Server-URL",
+        "piclistUrlNote": "Integrierter PicList-HTTP-Upload-Endpunkt (Standard: http://127.0.0.1:36677/upload).",
+        "invalidPiclistUrl": "Gib eine gültige HTTP- oder HTTPS-URL für den PicList-Server ein.",
+        "piclistPicbed": "Bildhoster (optional)",
+        "piclistPicbedNote": "Ziel-Uploader-Name (picbed). Leer lassen für den PicList-Standard.",
+        "piclistPicbedPlaceholder": "z. B. aws-s3, github, smms",
+        "piclistConfigName": "Konfigurationsname (optional)",
+        "piclistConfigNameNote": "PicList-Profilname (configName). Leer lassen für das Standardprofil.",
+        "piclistConfigNamePlaceholder": "z. B. Default",
+        "piclistServerKey": "Serverschlüssel (optional)",
+        "piclistServerKeyNote": "Nur erforderlich für entfernte PicList-Server mit aktivierter Authentifizierung.",
+        "piclistServerKeyPlaceholder": "Optionaler Serverschlüssel",
+        "piclistGuide": {
+          "title": "PicList-Einrichtungsanleitung",
+          "step1": "PicList installieren und starten",
+          "step1Description": "Lade die PicList-Desktop-App herunter und starte sie (oder starte picgo-server aus PicList-Core):",
+          "step2": "Integrierten HTTP-Server aktivieren",
+          "step2Description": "Richte deinen Bildhoster in PicList ein und halte den integrierten Server aktiv (Standardport 36677):",
+          "step3": "Optionale Zielwahl und Fernzugriff",
+          "step3Description": "Trage Bildhoster (picbed) und Konfigurationsname (configName) für ein bestimmtes Profil ein, oder gib eine entfernte Server-URL samt Schlüssel an."
+        }
       },
       "defaultBehavior": "Standardverhalten nach dem Einfügen oder Ziehen eines Bildes in AutumnMark"
     },
@@ -1950,7 +1975,7 @@
     "upload": "Bilder hochladen",
     "uploadHint": "Lokale und eingebettete Bilder mit {name} hochladen. Weblinks bleiben erhalten.",
     "checkUploader": "Bild-Uploader wird geprüft…",
-    "configureUploader": "Richte PicGo oder ein Upload-Skript unter Einstellungen → Bilder ein.",
+    "configureUploader": "Richte PicGo, PicList oder ein Upload-Skript unter Einstellungen → Bilder ein.",
     "invalidUrl": "Der Uploader hat keine gültige HTTP- oder HTTPS-Bild-URL zurückgegeben.",
     "uploadConfirm": "Bilder hochladen ({count})",
     "formatPending": "Verknüpfte und eingebettete Bilder werden als {format} eingebettet. Videos bleiben unverändert.",

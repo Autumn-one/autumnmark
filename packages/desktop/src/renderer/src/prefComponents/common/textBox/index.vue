@@ -17,6 +17,7 @@
         class="input"
         :class="{ error: invalidInput }"
         :placeholder="defaultValue"
+        :show-password="password"
         clearable
         @input="handleInput"
         @change="flushPending"
@@ -45,6 +46,7 @@ interface TextBoxProps extends PrefControlBaseProps {
   regexValidator?: RegExp
   validate?: (value: string) => boolean | Promise<boolean>
   errorMessage?: string
+  password?: boolean
 }
 
 const props = withDefaults(defineProps<TextBoxProps>(), {
@@ -55,6 +57,7 @@ const props = withDefaults(defineProps<TextBoxProps>(), {
   disable: false,
   defaultValue: '',
   emitTime: 800,
+  password: false,
   regexValidator: () => /(.*?)/
 })
 

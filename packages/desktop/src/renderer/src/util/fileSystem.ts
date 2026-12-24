@@ -98,6 +98,10 @@ export const moveImageToFolder = async(
 export interface UploadImagePreferences {
   currentUploader: string
   cliScript?: string
+  piclistUrl?: string
+  piclistPicbed?: string
+  piclistConfigName?: string
+  piclistServerKey?: string
 }
 
 export const uploadImage = async(
@@ -107,10 +111,21 @@ export const uploadImage = async(
 ): Promise<unknown> => {
   // Pass only a plain serializable object — the full Pinia $state is a Vue
   // Proxy which Electron's structured-clone algorithm cannot serialize.
-  const ipcPrefs = {
-    currentUploader: preferences.currentUploader,
-    cliScript: preferences.cliScript ?? ''
-  }
+  // Keep PicList credentials off the IPC payload unless PicList is active.
+  const ipcPrefs: UploadImagePreferences =
+    preferences.currentUploader === 'piclist'
+      ? {
+        currentUploader: preferences.currentUploader,
+        cliScript: preferences.cliScript ?? '',
+        piclistUrl: preferences.piclistUrl ?? '',
+        piclistPicbed: preferences.piclistPicbed ?? '',
+        piclistConfigName: preferences.piclistConfigName ?? '',
+        piclistServerKey: preferences.piclistServerKey ?? ''
+      }
+      : {
+        currentUploader: preferences.currentUploader,
+        cliScript: preferences.cliScript ?? ''
+      }
   const isPath = typeof image === 'string'
   if (isPath) {
     return window.uploader.uploadImage({ pathname, image, isPath: true, preferences: ipcPrefs })

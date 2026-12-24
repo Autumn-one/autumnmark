@@ -1553,11 +1553,36 @@
         "scriptLocation": "脚本位置",
         "services": {
           "picgo": "PicGo-Core",
+          "piclist": "PicList",
           "cliScript": "CLI 脚本"
         },
         "pleaseInstall": "请安装",
         "scriptPath": "脚本路径",
-        "invalidScript": "请输入存在且可执行的脚本路径。"
+        "invalidScript": "请输入存在且可执行的脚本路径。",
+        "piclistConnected": "PicList 服务运行中",
+        "piclistNotConnected": "未检测到 PicList 服务",
+        "piclistDetectionFailed": "PicList 服务检测失败",
+        "piclistUrl": "服务器地址",
+        "piclistUrlNote": "PicList 内置 HTTP 上传接口地址（默认：http://127.0.0.1:36677/upload）。",
+        "invalidPiclistUrl": "请输入有效的 HTTP 或 HTTPS PicList 服务器地址。",
+        "piclistPicbed": "指定图床（可选）",
+        "piclistPicbedNote": "目标图床标识（picbed），留空则使用 PicList 当前默认图床。",
+        "piclistPicbedPlaceholder": "例如 aws-s3、github、smms",
+        "piclistConfigName": "配置文件名（可选）",
+        "piclistConfigNameNote": "PicList 多配置名称（configName），留空则使用默认配置。",
+        "piclistConfigNamePlaceholder": "例如 Default",
+        "piclistServerKey": "服务器密钥（可选）",
+        "piclistServerKeyNote": "仅在访问启用了密钥鉴权的远程 PicList 服务时需要填写。",
+        "piclistServerKeyPlaceholder": "可选的服务器密钥",
+        "piclistGuide": {
+          "title": "PicList 使用说明",
+          "step1": "安装并启动 PicList",
+          "step1Description": "下载并运行 PicList 桌面应用（或运行 PicList-Core 提供的 picgo-server）：",
+          "step2": "保持内置 HTTP 服务开启",
+          "step2Description": "在 PicList 中配置好图床，并确保内置服务器已开启（默认端口 36677）：",
+          "step3": "可选的多配置与远程访问",
+          "step3Description": "如需指定图床或配置，可填写指定图床（picbed）与配置文件名（configName）；远程部署时可填写远程地址与服务器密钥。"
+        }
       },
       "defaultBehavior": "粘贴或拖拽图片到 AutumnMark 后的默认行为"
     },
@@ -2039,7 +2064,7 @@
     "upload": "网络图片（图床）",
     "uploadHint": "用 {name} 上传本地和内嵌图片，保留已有的网络链接。",
     "checkUploader": "正在检测图片上传器…",
-    "configureUploader": "前往偏好设置，配置 PicGo 或自定义上传脚本",
+    "configureUploader": "前往偏好设置，配置 PicGo、PicList 或自定义上传脚本",
     "invalidUrl": "上传器没有返回有效的 HTTP 或 HTTPS 图片地址。",
     "uploadConfirm": "上传 {count} 张图片",
     "formatPending": "将引用的图片和已内嵌的图片转为 {format} 并嵌入文档，视频保持不变。",

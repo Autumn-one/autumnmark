@@ -1401,12 +1401,37 @@
         "scriptLocation": "Localização do Script",
         "services": {
           "picgo": "PicGo-Core",
+          "piclist": "PicList",
           "cliScript": "Script CLI"
         },
         "pleaseInstall": "Por favor instale",
         "scriptPath": "Caminho do script",
         "lastSuccessTime": "Última vez bem-sucedida",
-        "invalidScript": "Introduza o caminho de um script existente e executável."
+        "invalidScript": "Introduza o caminho de um script existente e executável.",
+        "piclistConnected": "O servidor PicList está em execução",
+        "piclistNotConnected": "Não foi possível alcançar o servidor PicList",
+        "piclistDetectionFailed": "Falha ao verificar o servidor PicList",
+        "piclistUrl": "URL do servidor",
+        "piclistUrlNote": "Endpoint HTTP integrado do PicList (padrão: http://127.0.0.1:36677/upload).",
+        "invalidPiclistUrl": "Digite uma URL HTTP ou HTTPS válida para o servidor PicList.",
+        "piclistPicbed": "Provedor de imagens (opcional)",
+        "piclistPicbedNote": "Nome do provedor de destino (picbed). Deixe vazio para usar o padrão do PicList.",
+        "piclistPicbedPlaceholder": "ex.: aws-s3, github, smms",
+        "piclistConfigName": "Nome da configuração (opcional)",
+        "piclistConfigNameNote": "Nome do perfil no PicList (configName). Deixe vazio para usar o perfil padrão.",
+        "piclistConfigNamePlaceholder": "ex.: Default",
+        "piclistServerKey": "Chave do servidor (opcional)",
+        "piclistServerKeyNote": "Necessária apenas ao enviar para um servidor PicList remoto com autenticação ativada.",
+        "piclistServerKeyPlaceholder": "Chave opcional do servidor",
+        "piclistGuide": {
+          "title": "Guia de configuração do PicList",
+          "step1": "Instale e inicie o PicList",
+          "step1Description": "Baixe e abra o aplicativo desktop PicList (ou execute picgo-server do PicList-Core):",
+          "step2": "Mantenha o servidor HTTP integrado ativo",
+          "step2Description": "Configure seu provedor de imagens no PicList e mantenha o servidor integrado em execução (porta padrão 36677):",
+          "step3": "Roteamento opcional e acesso remoto",
+          "step3Description": "Preencha Provedor de imagens (picbed) e Nome da configuração (configName) para escolher um perfil específico, ou informe uma URL remota e a chave do servidor."
+        }
       },
       "defaultBehavior": "O comportamento padrão após colar ou arrastar a imagem para o AutumnMark"
     },
@@ -1950,7 +1975,7 @@
     "upload": "Imagens online",
     "uploadHint": "Envie imagens locais e incorporadas com {name}. Os links da web serão mantidos.",
     "checkUploader": "Verificando o serviço de envio…",
-    "configureUploader": "Configure o PicGo ou um script de envio em Preferências → Imagens.",
+    "configureUploader": "Configure o PicGo, o PicList ou um script de envio em Preferências → Imagens.",
     "invalidUrl": "O serviço não retornou uma URL de imagem HTTP ou HTTPS válida.",
     "uploadConfirm": "Enviar imagens ({count})",
     "formatPending": "As imagens vinculadas e incorporadas serão incorporadas no formato {format}. Os vídeos permanecerão inalterados.",

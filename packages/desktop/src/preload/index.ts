@@ -217,7 +217,8 @@ const ripgrepAPI = {
 }
 
 const uploaderAPI = {
-  uploadImage: (req: unknown) => invoke('mt::uploader::upload', req)
+  uploadImage: (req: unknown) => invoke('mt::uploader::upload', req),
+  checkPiclist: (url: string) => invoke('mt::uploader::check-piclist', url)
 }
 
 const fontsAPI = {

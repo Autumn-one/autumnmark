@@ -1553,11 +1553,36 @@
         "scriptLocation": "Script Location",
         "services": {
           "picgo": "PicGo-Core",
+          "piclist": "PicList",
           "cliScript": "CLI Script"
         },
         "pleaseInstall": "Please install",
         "scriptPath": "Script path",
-        "invalidScript": "Enter the path to an existing executable script."
+        "invalidScript": "Enter the path to an existing executable script.",
+        "piclistConnected": "PicList server is running",
+        "piclistNotConnected": "PicList server is not reachable",
+        "piclistDetectionFailed": "PicList server check failed",
+        "piclistUrl": "Server URL",
+        "piclistUrlNote": "PicList built-in HTTP upload endpoint (default: http://127.0.0.1:36677/upload).",
+        "invalidPiclistUrl": "Enter a valid HTTP or HTTPS PicList server URL.",
+        "piclistPicbed": "Image Bed (Optional)",
+        "piclistPicbedNote": "Target uploader name (picbed). Leave empty to use PicList default.",
+        "piclistPicbedPlaceholder": "e.g. aws-s3, github, smms",
+        "piclistConfigName": "Config Name (Optional)",
+        "piclistConfigNameNote": "PicList profile name (configName). Leave empty to use the default profile.",
+        "piclistConfigNamePlaceholder": "e.g. Default",
+        "piclistServerKey": "Server Key (Optional)",
+        "piclistServerKeyNote": "Only required when uploading to a remote PicList server with authentication enabled.",
+        "piclistServerKeyPlaceholder": "Optional server key",
+        "piclistGuide": {
+          "title": "PicList Setup Guide",
+          "step1": "Install and launch PicList",
+          "step1Description": "Download and open the PicList desktop app (or run picgo-server from PicList-Core):",
+          "step2": "Enable the built-in HTTP server",
+          "step2Description": "Configure your image host in PicList and keep its built-in server running (default port 36677):",
+          "step3": "Optional routing and remote access",
+          "step3Description": "Fill in Image Bed (picbed) and Config Name (configName) to target a specific profile, or set a remote server URL and Server Key."
+        }
       },
       "defaultBehavior": "The default behavior after pasting or dragging the image to AutumnMark"
     },
@@ -2039,7 +2064,7 @@
     "upload": "Hosted images",
     "uploadHint": "Upload local and embedded images with {name}. Keep existing web links.",
     "checkUploader": "Checking the image uploader…",
-    "configureUploader": "Set up PicGo or an upload script in Preferences → Images.",
+    "configureUploader": "Set up PicGo, PicList, or an upload script in Preferences → Images.",
     "invalidUrl": "The uploader did not return a valid HTTP or HTTPS image URL.",
     "uploadConfirm": "Upload images ({count})",
     "formatPending": "Linked and embedded images will be converted to {format} and embedded in the document. Videos will stay unchanged.",

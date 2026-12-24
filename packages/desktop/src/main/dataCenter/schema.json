@@ -27,5 +27,21 @@
   "currentUploader": {
     "description": "The current image uploader",
     "type": "string"
+  },
+  "piclistUrl": {
+    "description": "PicList HTTP upload server URL",
+    "type": "string"
+  },
+  "piclistPicbed": {
+    "description": "Optional PicList target image bed",
+    "type": "string"
+  },
+  "piclistConfigName": {
+    "description": "Optional PicList configuration profile name",
+    "type": "string"
+  },
+  "piclistServerKey": {
+    "description": "Optional PicList server authentication key",
+    "type": "string"
   }
 }

@@ -1402,11 +1402,36 @@
         "scriptLocation": "Betik Konumu",
         "services": {
           "picgo": "PicGo-Core",
+          "piclist": "PicList",
           "cliScript": "CLI Betiği"
         },
         "pleaseInstall": "Lütfen yükleyin",
         "scriptPath": "Betik yolu",
-        "invalidScript": "Var olan ve çalıştırılabilir bir betiğin yolunu girin."
+        "invalidScript": "Var olan ve çalıştırılabilir bir betiğin yolunu girin.",
+        "piclistConnected": "PicList sunucusu çalışıyor",
+        "piclistNotConnected": "PicList sunucusuna ulaşılamıyor",
+        "piclistDetectionFailed": "PicList sunucu denetimi başarısız oldu",
+        "piclistUrl": "Sunucu URL’si",
+        "piclistUrlNote": "PicList yerleşik HTTP yükleme adresi (varsayılan: http://127.0.0.1:36677/upload).",
+        "invalidPiclistUrl": "Geçerli bir HTTP veya HTTPS PicList sunucu URL’si girin.",
+        "piclistPicbed": "Görsel Sağlayıcı (İsteğe Bağlı)",
+        "piclistPicbedNote": "Hedef yükleyici adı (picbed). PicList varsayılanını kullanmak için boş bırakın.",
+        "piclistPicbedPlaceholder": "örn. aws-s3, github, smms",
+        "piclistConfigName": "Yapılandırma Adı (İsteğe Bağlı)",
+        "piclistConfigNameNote": "PicList profil adı (configName). Varsayılan profili kullanmak için boş bırakın.",
+        "piclistConfigNamePlaceholder": "örn. Default",
+        "piclistServerKey": "Sunucu Anahtarı (İsteğe Bağlı)",
+        "piclistServerKeyNote": "Yalnızca kimlik doğrulaması açık uzak bir PicList sunucusuna yüklerken gerekir.",
+        "piclistServerKeyPlaceholder": "İsteğe bağlı sunucu anahtarı",
+        "piclistGuide": {
+          "title": "PicList Kurulum Rehberi",
+          "step1": "PicList’i kurun ve başlatın",
+          "step1Description": "PicList masaüstü uygulamasını indirip açın (veya PicList-Core içindeki picgo-server komutunu çalıştırın):",
+          "step2": "Yerleşik HTTP sunucusunu etkinleştirin",
+          "step2Description": "PicList içinde görsel barındırıcınızı yapılandırın ve yerleşik sunucuyu açık tutun (varsayılan port 36677):",
+          "step3": "İsteğe bağlı profil seçimi ve uzak erişim",
+          "step3Description": "Belirli bir profili hedeflemek için Görsel Sağlayıcı (picbed) ve Yapılandırma Adı (configName) alanlarını doldurun ya da uzak sunucu URL’si ile sunucu anahtarını girin."
+        }
       },
       "defaultBehavior": "Görseli AutumnMark'e yapıştırdıktan veya sürükledikten sonraki varsayılan davranış"
     },
@@ -1950,7 +1975,7 @@
     "upload": "Çevrimiçi görseller",
     "uploadHint": "Yerel ve gömülü görselleri {name} ile yükle. Mevcut web bağlantılarını koru.",
     "checkUploader": "Görsel yükleyici denetleniyor…",
-    "configureUploader": "Tercihler → Görseller bölümünde PicGo veya bir yükleme betiği ayarlayın.",
+    "configureUploader": "Tercihler → Görseller bölümünde PicGo, PicList veya bir yükleme betiği ayarlayın.",
     "invalidUrl": "Yükleyici geçerli bir HTTP veya HTTPS görsel URL’si döndürmedi.",
     "uploadConfirm": "Görselleri yükle ({count})",
     "formatPending": "Bağlantılı ve gömülü görüntüler {format} biçiminde gömülecek. Videolar değişmeyecek.",

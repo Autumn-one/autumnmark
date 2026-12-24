@@ -89,6 +89,7 @@ it.each([
   ['待办', 'splitPreviewTaskToggle'], ['checkbox', 'splitPreviewTaskToggle'],
   ['双栏', 'editorLayout'], ['恢复全部窗口', 'startUpAction'],
   ['Base64', 'imageInsertAction'], ['紧凑内嵌', 'imageInsertAction'],
+  ['PicList', 'imageUploader'], ['piclistUrl', 'piclistUrl'],
   ['Content Display', 'compactMode'], ['内容显示', 'compactCodeMaxLines']
 ])('finds %s in option and group labels', (query, key) => {
   const results = getTranslatedSearchContent().filter(entry => matchesSearch(entry, query))

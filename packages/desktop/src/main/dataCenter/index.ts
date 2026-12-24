@@ -7,6 +7,7 @@ import log from 'electron-log'
 import { ensureDirSync } from 'common/filesystem'
 import { IMAGE_EXTENSIONS } from 'common/filesystem/paths'
 import { APP_PROFILE_NAME } from '@shared/brand'
+import { DEFAULT_PICLIST_URL } from '@shared/piclist'
 import { TypedEmitter } from '@shared/types/typedEmitter'
 
 const DATA_CENTER_NAME = 'dataCenter'
@@ -39,7 +40,11 @@ class DataCenter extends TypedEmitter<DataCenterEvents> {
       lastReadAnnouncement: '',
       lastSeenReleaseNoticeVersion: '',
       cloudImages: [],
-      currentUploader: 'picgo'
+      currentUploader: 'picgo',
+      piclistUrl: DEFAULT_PICLIST_URL,
+      piclistPicbed: '',
+      piclistConfigName: '',
+      piclistServerKey: ''
     }
     const hasDataCenterFile = fs.existsSync(path.join(dataCenterPath, `${DATA_CENTER_NAME}.json`))
     this.hadExistingStore = hasDataCenterFile

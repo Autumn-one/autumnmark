@@ -4,12 +4,193 @@ import { exec, execFile } from 'child_process'
 import fs from 'fs-extra'
 import { ipcMain } from 'electron'
 import { isImageFile } from 'common/filesystem/paths'
+import { mimeFromImagePath } from '@shared/embeddedImage'
+import {
+  DEFAULT_PICLIST_URL,
+  isValidPiclistUrl,
+  redactPiclistUrl,
+  resolvePiclistHeartbeatUrl,
+  resolvePiclistUploadUrl,
+  type PiclistCheckResult,
+  type PiclistConfig
+} from '@shared/piclist'
 import { ensureShellEnvPath } from '../app/envPath'
 import { resolveCommand } from '../utils/resolveCommand'
 
 // Strip ANSI SGR color codes (CSI parameter ... 'm') from picgo output before
 // trying to parse it. \x1b is the ESC byte.
 const ANSI_SGR_RE = /\x1b\[[0-9;]*m/g // eslint-disable-line no-control-regex
+
+const PICLIST_HEARTBEAT_TIMEOUT_MS = 3_000
+const PICLIST_UPLOAD_TIMEOUT_MS = 60_000
+
+let uploadFilenameSeq = 0
+
+type FetchLike = typeof fetch
+
+const isHttpImageUrl = (value: unknown): value is string => {
+  if (typeof value !== 'string') return false
+  const trimmed = value.trim()
+  return /^https?:\/\/\S+$/i.test(trimmed) && URL.canParse(trimmed)
+}
+
+const errorDetail = (error: unknown): string => {
+  if (error instanceof Error) {
+    if (error.name === 'AbortError') return 'Connection timed out'
+    const cause = (error as Error & { cause?: { code?: string; message?: string } }).cause
+    if (cause?.code) return `${error.message} (${cause.code})`
+    if (cause?.message && cause.message !== error.message) return `${error.message} (${cause.message})`
+    return error.message
+  }
+  return String(error)
+}
+
+const piclistBufferFilename = (name: string): string => {
+  const base = path.basename((name || '').trim())
+  const ext = path.extname(base)
+  const stem = ext ? base.slice(0, -ext.length) : base
+  // Clipboard bitmaps and converted data URLs share the generic `image.<ext>`
+  // name; timestamping avoids overwriting earlier uploads on hosts that keep
+  // the incoming filename.
+  if (!stem || stem.toLowerCase() === 'image') {
+    uploadFilenameSeq = (uploadFilenameSeq + 1) % 1000
+    return `${Date.now()}-${uploadFilenameSeq}${ext || '.png'}`
+  }
+  return ext ? base : `${base}.png`
+}
+
+export const parsePiclistUploadResponse = (
+  payload: unknown
+): { ok: true; url: string } | { ok: false; message: string } => {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return { ok: false, message: '' }
+  }
+  const body = payload as Record<string, unknown>
+  if (body.success === true) {
+    if (Array.isArray(body.result)) {
+      for (const item of body.result) {
+        if (isHttpImageUrl(item)) return { ok: true, url: item.trim() }
+      }
+    } else if (isHttpImageUrl(body.result)) {
+      return { ok: true, url: body.result.trim() }
+    }
+    if (Array.isArray(body.fullResult)) {
+      for (const item of body.fullResult) {
+        if (!item || typeof item !== 'object') continue
+        const record = item as Record<string, unknown>
+        if (isHttpImageUrl(record.imgUrl)) return { ok: true, url: record.imgUrl.trim() }
+        if (isHttpImageUrl(record.url)) return { ok: true, url: record.url.trim() }
+      }
+    }
+    return { ok: false, message: '' }
+  }
+  const serverMessage =
+    typeof body.message === 'string' && body.message.trim()
+      ? body.message.trim()
+      : typeof body.msg === 'string' && body.msg.trim()
+        ? body.msg.trim()
+        : ''
+  return { ok: false, message: serverMessage }
+}
+
+/**
+ * Probes the PicList HTTP server `/heartbeat` endpoint and confirms it answers
+ * with PicList's `{ success: true, result: 'alive' }` contract.
+ */
+export const checkPiclistServer = async(
+  rawUrl: string,
+  fetchImpl: FetchLike = fetch
+): Promise<PiclistCheckResult> => {
+  if (!isValidPiclistUrl(rawUrl)) {
+    return { available: false, error: 'Invalid PicList server URL' }
+  }
+  const endpoint = resolvePiclistHeartbeatUrl(rawUrl)
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), PICLIST_HEARTBEAT_TIMEOUT_MS)
+  try {
+    const response = await fetchImpl(endpoint, {
+      method: 'GET',
+      credentials: 'omit',
+      redirect: 'error',
+      signal: controller.signal
+    })
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {})
+      return { available: false, endpoint, error: `HTTP ${response.status}` }
+    }
+    let payload: unknown
+    try {
+      payload = await response.json()
+    } catch {
+      return { available: false, endpoint, error: 'Unexpected non-JSON response from PicList server' }
+    }
+    const body = payload as { success?: unknown; result?: unknown } | null
+    if (body && body.success === true && body.result === 'alive') {
+      return { available: true, endpoint }
+    }
+    return { available: false, endpoint, error: 'Unexpected heartbeat response from PicList server' }
+  } catch (error) {
+    return { available: false, endpoint, error: errorDetail(error) }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * Uploads raw image bytes to a PicList HTTP server as `multipart/form-data`
+ * (compatible with both the local PicList desktop app and remote `picgo-server`).
+ */
+export const uploadByPiclist = async(
+  bytes: Uint8Array,
+  filename: string,
+  config: PiclistConfig,
+  fetchImpl: FetchLike = fetch
+): Promise<string> => {
+  const uploadUrl = resolvePiclistUploadUrl(config)
+  const safeEndpoint = redactPiclistUrl(uploadUrl)
+  const payloadBytes = new Uint8Array(bytes.byteLength)
+  payloadBytes.set(bytes)
+  const mime = mimeFromImagePath(filename) || 'application/octet-stream'
+  const form = new FormData()
+  form.append('file', new File([payloadBytes], filename, { type: mime }))
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), PICLIST_UPLOAD_TIMEOUT_MS)
+  let response: Response
+  try {
+    response = await fetchImpl(uploadUrl, {
+      method: 'POST',
+      body: form,
+      credentials: 'omit',
+      redirect: 'error',
+      signal: controller.signal
+    })
+  } catch (error) {
+    throw new Error(`PicList upload failed (${safeEndpoint}): ${errorDetail(error)}`, { cause: error })
+  } finally {
+    clearTimeout(timer)
+  }
+
+  const text = await response.text().catch(() => '')
+  let parsed: unknown = null
+  if (text.trim()) {
+    try {
+      parsed = JSON.parse(text)
+    } catch {
+      parsed = null
+    }
+  }
+
+  const result = parsePiclistUploadResponse(parsed)
+  if (response.ok && result.ok) return result.url
+  if (!result.ok && result.message) {
+    throw new Error(`PicList upload error: ${result.message}`)
+  }
+  if (!response.ok) {
+    throw new Error(`PicList upload failed (HTTP ${response.status})`)
+  }
+  throw new Error('PicList upload error: server did not return a valid image URL')
+}
 
 const parsePicgoOutput = (text: unknown): string | null => {
   const raw = String(text || '')
@@ -107,12 +288,33 @@ const writeBinaryToTmp = async(
   return tmpPath
 }
 
+interface UploaderPreferences {
+  currentUploader: string
+  cliScript: string
+  piclistUrl?: string
+  piclistPicbed?: string
+  piclistConfigName?: string
+  piclistServerKey?: string
+}
+
+const piclistConfigFrom = (options: UploaderPreferences): PiclistConfig => ({
+  piclistUrl: options.piclistUrl ?? DEFAULT_PICLIST_URL,
+  piclistPicbed: options.piclistPicbed ?? '',
+  piclistConfigName: options.piclistConfigName ?? '',
+  piclistServerKey: options.piclistServerKey ?? ''
+})
+
 const uploadFromPath = async(
   imagePath: string,
-  options: { currentUploader: string; cliScript: string }
+  options: UploaderPreferences
 ): Promise<string> => {
   const { currentUploader, cliScript } = options
   if (currentUploader === 'picgo') return uploadByPicgo(imagePath)
+  if (currentUploader === 'piclist') {
+    const bytes = await fs.readFile(imagePath)
+    const filename = path.basename(imagePath) || 'image.png'
+    return uploadByPiclist(bytes, filename, piclistConfigFrom(options))
+  }
   if (currentUploader === 'cliScript') return uploadByCli(cliScript, imagePath)
   throw new Error(`Unsupported uploader: ${currentUploader}`)
 }
@@ -124,12 +326,13 @@ interface BufferImagePayload {
 
 const uploadFromBuffer = async(
   { data, name }: BufferImagePayload,
-  options: {
-    currentUploader: string
-    cliScript: string
-  }
+  options: UploaderPreferences
 ): Promise<string> => {
   const { currentUploader, cliScript } = options
+  if (currentUploader === 'piclist') {
+    const bytes = data instanceof Uint8Array ? data : Uint8Array.from(data || [])
+    return uploadByPiclist(bytes, piclistBufferFilename(name), piclistConfigFrom(options))
+  }
   const suffix = path.extname(name || '') || ''
   const localPath = await writeBinaryToTmp(data, suffix)
   const cleanup = () =>
@@ -149,7 +352,7 @@ interface UploadRequest {
   pathname: string
   image: string | BufferImagePayload
   isPath: boolean
-  preferences: { currentUploader: string; cliScript: string }
+  preferences: UploaderPreferences
 }
 
 export const registerUploaderHandlers = (): void => {
@@ -164,4 +367,8 @@ export const registerUploaderHandlers = (): void => {
     }
     return uploadFromBuffer(image as BufferImagePayload, preferences)
   })
+
+  ipcMain.handle('mt::uploader::check-piclist', (_event, url: string) =>
+    checkPiclistServer(typeof url === 'string' ? url : '')
+  )
 }

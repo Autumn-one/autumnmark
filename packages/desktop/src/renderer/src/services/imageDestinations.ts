@@ -1,6 +1,7 @@
 import { t } from '@/i18n'
 import { usePreferencesStore } from '@/store/preferences'
 import { diskImageInfo } from '@shared/diskImage'
+import { isValidPiclistUrl } from '@shared/piclist'
 import { dataURLToFile } from '@/util/dataURLToFile'
 import { diskImagePath } from '@/util/diskImage'
 import { isFileExecutable, uploadImage, type UploadImagePreferences } from '@/util/fileSystem'
@@ -23,10 +24,33 @@ function assetDirectory(pathname: string, template: string) {
   return resolve(dirname(pathname), folder)
 }
 
-export async function availableUploader(currentUploader: string, cliScript: string): Promise<UploadImagePreferences | null> {
+export interface UploaderAvailabilityOptions {
+  currentUploader: string
+  cliScript: string
+  piclistUrl?: string
+  piclistPicbed?: string
+  piclistConfigName?: string
+  piclistServerKey?: string
+}
+
+export async function availableUploader(options: UploaderAvailabilityOptions): Promise<UploadImagePreferences | null> {
+  const { currentUploader, cliScript } = options
   if (currentUploader === 'picgo') {
     const installed = await window.commandExists.exists('picgo')
     if (installed) return { currentUploader }
+  } else if (currentUploader === 'piclist') {
+    const piclistUrl = (options.piclistUrl ?? '').trim()
+    if (!isValidPiclistUrl(piclistUrl)) return null
+    const status = await window.uploader.checkPiclist(piclistUrl)
+    if (status.available) {
+      return {
+        currentUploader,
+        piclistUrl,
+        piclistPicbed: options.piclistPicbed ?? '',
+        piclistConfigName: options.piclistConfigName ?? '',
+        piclistServerKey: options.piclistServerKey ?? ''
+      }
+    }
   } else if (currentUploader === 'cliScript' && cliScript.trim()) {
     const executable = await isFileExecutable(cliScript)
     if (executable) return { currentUploader, cliScript }
@@ -70,9 +94,20 @@ export async function externalImage(src: string, pathname: string, aliases: stri
     }
     return reference
   }
-  const { currentUploader, cliScript } = usePreferencesStore()
+  const { currentUploader, cliScript, piclistUrl, piclistPicbed, piclistConfigName, piclistServerKey } = usePreferencesStore()
   const { uploader } = target
-  if (currentUploader !== uploader.currentUploader || (currentUploader === 'cliScript' && cliScript !== uploader.cliScript))
+  const piclistChanged =
+    currentUploader === 'piclist' && (
+      piclistUrl.trim() !== (uploader.piclistUrl ?? '') ||
+      piclistPicbed !== (uploader.piclistPicbed ?? '') ||
+      piclistConfigName !== (uploader.piclistConfigName ?? '') ||
+      piclistServerKey !== (uploader.piclistServerKey ?? '')
+    )
+  if (
+    currentUploader !== uploader.currentUploader ||
+    (currentUploader === 'cliScript' && cliScript !== uploader.cliScript) ||
+    piclistChanged
+  )
     throw new Error(t('mediaConversion.configureUploader'))
   const file = diskImageInfo(src)
     ? diskImagePath(await window.electron.ipcRenderer.invoke('mt::media::resolve-image', src))

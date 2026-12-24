@@ -1402,11 +1402,36 @@
         "scriptLocation": "Localizzazione script",
         "services": {
           "picgo": "PicGo-Core",
+          "piclist": "PicList",
           "cliScript": " Script CLI"
         },
         "pleaseInstall": "Installare, prego…",
         "scriptPath": "Percorso (path) dello script",
-        "invalidScript": "Inserisci il percorso di uno script esistente ed eseguibile."
+        "invalidScript": "Inserisci il percorso di uno script esistente ed eseguibile.",
+        "piclistConnected": "Il server PicList è attivo",
+        "piclistNotConnected": "Il server PicList non è raggiungibile",
+        "piclistDetectionFailed": "Verifica del server PicList non riuscita",
+        "piclistUrl": "URL del server",
+        "piclistUrlNote": "Endpoint HTTP integrato di PicList (predefinito: http://127.0.0.1:36677/upload).",
+        "invalidPiclistUrl": "Inserisci un URL HTTP o HTTPS valido per il server PicList.",
+        "piclistPicbed": "Servizio immagini (opzionale)",
+        "piclistPicbedNote": "Nome del servizio di destinazione (picbed). Lascia vuoto per usare quello predefinito di PicList.",
+        "piclistPicbedPlaceholder": "es. aws-s3, github, smms",
+        "piclistConfigName": "Nome configurazione (opzionale)",
+        "piclistConfigNameNote": "Nome del profilo PicList (configName). Lascia vuoto per usare il profilo predefinito.",
+        "piclistConfigNamePlaceholder": "es. Default",
+        "piclistServerKey": "Chiave del server (opzionale)",
+        "piclistServerKeyNote": "Necessaria solo per caricare su un server PicList remoto con autenticazione attiva.",
+        "piclistServerKeyPlaceholder": "Chiave server opzionale",
+        "piclistGuide": {
+          "title": "Guida alla configurazione di PicList",
+          "step1": "Installa e avvia PicList",
+          "step1Description": "Scarica e apri l’app desktop PicList (oppure esegui picgo-server da PicList-Core):",
+          "step2": "Mantieni attivo il server HTTP integrato",
+          "step2Description": "Configura il servizio di hosting immagini in PicList e mantieni attivo il server integrato (porta predefinita 36677):",
+          "step3": "Profili opzionali e accesso remoto",
+          "step3Description": "Compila Servizio immagini (picbed) e Nome configurazione (configName) per usare un profilo specifico, oppure inserisci un URL remoto e la chiave del server."
+        }
       },
       "defaultBehavior": "Comportamento predefinito dopo aver incollato o trascinato un’immagine in AutumnMark"
     },
@@ -1950,7 +1975,7 @@
     "upload": "Immagini online",
     "uploadHint": "Carica le immagini locali e incorporate con {name}. I collegamenti web esistenti restano invariati.",
     "checkUploader": "Verifica dello strumento di caricamento…",
-    "configureUploader": "Configura PicGo o uno script di caricamento in Preferenze → Immagini.",
+    "configureUploader": "Configura PicGo, PicList o uno script di caricamento in Preferenze → Immagini.",
     "invalidUrl": "Lo strumento non ha restituito un URL HTTP o HTTPS valido per l’immagine.",
     "uploadConfirm": "Carica immagini ({count})",
     "formatPending": "Le immagini collegate e incorporate verranno incorporate in formato {format}. I video resteranno invariati.",

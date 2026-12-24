@@ -279,13 +279,28 @@ function recheckUploader() {
   if (!uploader.value) uploaderCheck.value++
 }
 
-watch(() => [prefs.currentUploader, prefs.cliScript, uploaderCheck.value] as const, async([name, script], _, onCleanup) => {
+watch(() => [
+  prefs.currentUploader,
+  prefs.cliScript,
+  prefs.piclistUrl,
+  prefs.piclistPicbed,
+  prefs.piclistConfigName,
+  prefs.piclistServerKey,
+  uploaderCheck.value
+] as const, async([currentUploader, cliScript, piclistUrl, piclistPicbed, piclistConfigName, piclistServerKey], _, onCleanup) => {
   let stale = false
   onCleanup(() => { stale = true })
   if (busy.value || phase.value === 'done') return
   uploader.value = undefined
   if (destination.value === 'upload') destination.value = 'base64'
-  const detected = await availableUploader(name, script).catch(() => null)
+  const detected = await availableUploader({
+    currentUploader,
+    cliScript,
+    piclistUrl,
+    piclistPicbed,
+    piclistConfigName,
+    piclistServerKey
+  }).catch(() => null)
   if (!stale) uploader.value = detected
 }, { immediate: true })
 

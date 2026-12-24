@@ -62,7 +62,7 @@ Under **Image storage**, choose where to keep the images. The dialog counts the 
 - **Embed as Base64** brings local and web images into the document and converts compact images to standard data URLs. The resulting Markdown uses UTF-8.
 - **Compact embedding** brings local and web images into the document and converts Base64 images to AutumnMark’s lossless format. The resulting Markdown uses UTF-16LE with a byte order mark. Other editors may show encoded text in place of the picture.
 - **Local relative paths** saves copies of embedded, local and web images beside each Markdown file. The dialog shows the destination folder. It defaults to `assets/` and supports a relative subfolder name such as `${filename}.assets`. Move this folder with the document to keep the links working.
-- **Hosted images** uploads local and embedded images through PicGo or your upload script and replaces the references with the returned web URLs. Existing web links stay unchanged. If the uploader is unavailable, follow the link in the dialog to configure it.
+- **Hosted images** uploads local and embedded images through PicGo, PicList or your upload script and replaces the references with the returned web URLs. Existing web links stay unchanged. If the uploader is unavailable, follow the link in the dialog to configure it.
 
 With either embedding option, you can select **Embed videos as Base64** when the scan finds video links. To embed only videos, clear **Images**. Changing image storage preserves the original image bytes.
 

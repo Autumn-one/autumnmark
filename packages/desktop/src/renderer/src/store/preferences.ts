@@ -1,5 +1,6 @@
 import { imageInsertStorage, type UserPreferences } from '@shared/types/preferences'
 import type { LocalTheme } from '@shared/localTheme'
+import { DEFAULT_PICLIST_URL } from '@shared/piclist'
 import { defaultToolbarItems } from '@shared/preferences/toolbar'
 import { defineStore } from 'pinia'
 import isEqual from 'lodash/isEqual'
@@ -168,6 +169,10 @@ export interface PreferencesState {
   cloudImages: unknown[]
   currentUploader: string
   cliScript: string
+  piclistUrl: string
+  piclistPicbed: string
+  piclistConfigName: string
+  piclistServerKey: string
 }
 
 interface SingleSetPreferencePayload {
@@ -335,7 +340,11 @@ export const usePreferencesStore = defineStore('preferences', {
     lastReadAnnouncement: null,
     cloudImages: [],
     currentUploader: 'picgo',
-    cliScript: ''
+    cliScript: '',
+    piclistUrl: DEFAULT_PICLIST_URL,
+    piclistPicbed: '',
+    piclistConfigName: '',
+    piclistServerKey: ''
   }),
 
   getters: {

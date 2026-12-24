@@ -121,6 +121,7 @@ import type { StateIpcInvokeChannels, StateIpcMainEvents } from './applicationSt
 import type { SkillWindowRequest, SkillWindowResponse } from '../autumnmarkSkill'
 import type { StartupReleaseNoticePayload } from '../releaseNotice'
 import type { StargazerSnapshot } from '../stargazer'
+import type { PiclistCheckResult } from '../piclist'
 
 export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::stargazer::state': { args: []; ret: StargazerSnapshot }
@@ -276,6 +277,7 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::spellchecker-set-enabled': { args: [enabled: boolean]; ret: void }
   'mt::spellchecker-switch-language': { args: [language: string]; ret: void }
   'mt::uploader::upload': { args: [req: unknown]; ret: unknown }
+  'mt::uploader::check-piclist': { args: [url: string]; ret: PiclistCheckResult }
   'mt::win::is-cursor-over': {
     args: [bounds: { left: number; top: number; right: number; bottom: number }]
     ret: boolean | null

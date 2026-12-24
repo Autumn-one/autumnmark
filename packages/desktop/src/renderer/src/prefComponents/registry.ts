@@ -668,13 +668,55 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     group: 'preferences.image.uploader.title',
     "section": "imageUploader",
     "category": "images",
-    "label": "preferences.image.uploader.title"
+    "label": "preferences.image.uploader.title",
+    "optionLabels": [
+      "preferences.image.uploader.services.picgo",
+      "preferences.image.uploader.services.piclist",
+      "preferences.image.uploader.services.cliScript"
+    ],
+    "aliases": ["PicGo", "PicList", "图床", "圖床"]
   },
   "imageFolderPath": {
     group: 'preferences.image.folderSetting.title',
     "section": "imageFolder",
     "category": "images",
     "label": "preferences.image.folderSetting.globalFolder"
+  },
+  "piclistUrl": {
+    group: 'preferences.image.uploader.title',
+    "section": "imageUploader",
+    "category": "images",
+    "label": "preferences.image.uploader.piclistUrl",
+    "notes": "preferences.image.uploader.piclistUrlNote",
+    "aliases": ["PicList", "36677", "upload"],
+    "fallback": "imageUploader"
+  },
+  "piclistPicbed": {
+    group: 'preferences.image.uploader.title',
+    "section": "imageUploader",
+    "category": "images",
+    "label": "preferences.image.uploader.piclistPicbed",
+    "notes": "preferences.image.uploader.piclistPicbedNote",
+    "aliases": ["PicList", "picbed"],
+    "fallback": "imageUploader"
+  },
+  "piclistConfigName": {
+    group: 'preferences.image.uploader.title',
+    "section": "imageUploader",
+    "category": "images",
+    "label": "preferences.image.uploader.piclistConfigName",
+    "notes": "preferences.image.uploader.piclistConfigNameNote",
+    "aliases": ["PicList", "configName"],
+    "fallback": "imageUploader"
+  },
+  "piclistServerKey": {
+    group: 'preferences.image.uploader.title',
+    "section": "imageUploader",
+    "category": "images",
+    "label": "preferences.image.uploader.piclistServerKey",
+    "notes": "preferences.image.uploader.piclistServerKeyNote",
+    "aliases": ["PicList", "serverKey", "key"],
+    "fallback": "imageUploader"
   },
   "cliScript": {
     group: 'preferences.image.uploader.title',

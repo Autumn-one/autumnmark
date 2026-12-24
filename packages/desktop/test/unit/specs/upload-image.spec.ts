@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { uploadImage } from '@/util/fileSystem'
+import { uploadImage, type UploadImagePreferences } from '@/util/fileSystem'
 
 // uploadImage forwards to the preload contextBridge surface
 // (window.uploader.uploadImage). It must hand the IPC layer only a plain
@@ -86,5 +86,35 @@ describe('uploadImage IPC payload shape', () => {
     uploadImageFn.mockResolvedValueOnce('https://cdn/custom.png')
     const result = await uploadImage(docPath, '/x/y.png', { currentUploader: 'github' })
     expect(result).toBe('https://cdn/custom.png')
+  })
+
+  it('forwards whitelisted PicList settings only when PicList is active', async() => {
+    const prefs = {
+      currentUploader: 'piclist',
+      cliScript: '',
+      piclistUrl: 'http://127.0.0.1:36677/upload',
+      piclistPicbed: 'aws-s3',
+      piclistConfigName: 'Docs',
+      piclistServerKey: 'secret',
+      imageInsertAction: 'upload'
+    } as unknown as UploadImagePreferences
+
+    await uploadImage(docPath, '/x/y.png', prefs)
+
+    const payload = uploadImageFn.mock.calls[0][0] as { preferences: Record<string, unknown> }
+    expect(payload.preferences).toEqual({
+      currentUploader: 'piclist',
+      cliScript: '',
+      piclistUrl: 'http://127.0.0.1:36677/upload',
+      piclistPicbed: 'aws-s3',
+      piclistConfigName: 'Docs',
+      piclistServerKey: 'secret'
+    })
+
+    uploadImageFn.mockClear()
+    await uploadImage(docPath, '/x/y.png', { ...prefs, currentUploader: 'picgo' })
+    const picgoPayload = uploadImageFn.mock.calls[0][0] as { preferences: Record<string, unknown> }
+    expect(picgoPayload.preferences).toEqual({ currentUploader: 'picgo', cliScript: '' })
+    expect(picgoPayload.preferences).not.toHaveProperty('piclistServerKey')
   })
 })

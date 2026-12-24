@@ -1402,11 +1402,36 @@
         "scriptLocation": "Расположение скрипта",
         "services": {
           "picgo": "PicGo-Core",
+          "piclist": "PicList",
           "cliScript": "CLI-скрипт"
         },
         "pleaseInstall": "Пожалуйста, установите",
         "scriptPath": "Путь к скрипту",
-        "invalidScript": "Укажите путь к существующему исполняемому скрипту."
+        "invalidScript": "Укажите путь к существующему исполняемому скрипту.",
+        "piclistConnected": "Сервер PicList запущен",
+        "piclistNotConnected": "Сервер PicList недоступен",
+        "piclistDetectionFailed": "Не удалось проверить сервер PicList",
+        "piclistUrl": "URL сервера",
+        "piclistUrlNote": "Встроенная HTTP-точка загрузки PicList (по умолчанию: http://127.0.0.1:36677/upload).",
+        "invalidPiclistUrl": "Введите корректный HTTP- или HTTPS-адрес сервера PicList.",
+        "piclistPicbed": "Хостинг изображений (необязательно)",
+        "piclistPicbedNote": "Имя целевого загрузчика (picbed). Оставьте пустым, чтобы использовать настройку PicList по умолчанию.",
+        "piclistPicbedPlaceholder": "например, aws-s3, github, smms",
+        "piclistConfigName": "Имя конфигурации (необязательно)",
+        "piclistConfigNameNote": "Имя профиля PicList (configName). Оставьте пустым, чтобы использовать профиль по умолчанию.",
+        "piclistConfigNamePlaceholder": "например, Default",
+        "piclistServerKey": "Ключ сервера (необязательно)",
+        "piclistServerKeyNote": "Требуется только для удалённого сервера PicList с включённой проверкой ключа.",
+        "piclistServerKeyPlaceholder": "Необязательный ключ сервера",
+        "piclistGuide": {
+          "title": "Руководство по настройке PicList",
+          "step1": "Установите и запустите PicList",
+          "step1Description": "Скачайте и откройте настольное приложение PicList (или запустите picgo-server из PicList-Core):",
+          "step2": "Включите встроенный HTTP-сервер",
+          "step2Description": "Настройте хостинг изображений в PicList и оставьте встроенный сервер включённым (порт по умолчанию 36677):",
+          "step3": "Выбор профиля и удалённый доступ (необязательно)",
+          "step3Description": "Укажите хостинг изображений (picbed) и имя конфигурации (configName) для конкретного профиля либо введите удалённый URL сервера и ключ."
+        }
       },
       "defaultBehavior": "Поведение по умолчанию после вставки или перетаскивания изображения в AutumnMark"
     },
@@ -1950,7 +1975,7 @@
     "upload": "Изображения в сети",
     "uploadHint": "Загрузить локальные и встроенные изображения через {name}. Существующие веб-ссылки сохранятся.",
     "checkUploader": "Проверка загрузчика…",
-    "configureUploader": "Настройте PicGo или скрипт загрузки в разделе «Настройки → Изображения».",
+    "configureUploader": "Настройте PicGo, PicList или скрипт загрузки в разделе «Настройки → Изображения».",
     "invalidUrl": "Загрузчик не вернул корректный HTTP- или HTTPS-адрес изображения.",
     "uploadConfirm": "Загрузить изображения ({count})",
     "formatPending": "Изображения по ссылкам и встроенные изображения будут встроены в формате {format}. Видео не изменятся.",

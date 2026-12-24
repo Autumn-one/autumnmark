@@ -1401,12 +1401,37 @@
         "scriptLocation": "スクリプトの場所",
         "services": {
           "picgo": "PicGo-Core",
+          "piclist": "PicList",
           "cliScript": "CLI スクリプト"
         },
         "pleaseInstall": "インストールしてください",
         "scriptPath": "スクリプトパス",
         "lastSuccessTime": "最後の成功時刻",
-        "invalidScript": "存在する実行可能なスクリプトのパスを入力してください。"
+        "invalidScript": "存在する実行可能なスクリプトのパスを入力してください。",
+        "piclistConnected": "PicList サーバーが稼働中です",
+        "piclistNotConnected": "PicList サーバーに接続できません",
+        "piclistDetectionFailed": "PicList サーバーの確認に失敗しました",
+        "piclistUrl": "サーバー URL",
+        "piclistUrlNote": "PicList 内蔵 HTTP アップロード先 URL（既定: http://127.0.0.1:36677/upload）。",
+        "invalidPiclistUrl": "有効な HTTP または HTTPS の PicList サーバー URL を入力してください。",
+        "piclistPicbed": "画像ホスト（任意）",
+        "piclistPicbedNote": "アップロード先ホスト名（picbed）。空欄の場合は PicList の既定を使用します。",
+        "piclistPicbedPlaceholder": "例: aws-s3, github, smms",
+        "piclistConfigName": "設定名（任意）",
+        "piclistConfigNameNote": "PicList のプロファイル名（configName）。空欄の場合は既定の設定を使用します。",
+        "piclistConfigNamePlaceholder": "例: Default",
+        "piclistServerKey": "サーバーキー（任意）",
+        "piclistServerKeyNote": "認証を有効にしたリモート PicList サーバーへアップロードする場合のみ必要です。",
+        "piclistServerKeyPlaceholder": "任意のサーバーキー",
+        "piclistGuide": {
+          "title": "PicList セットアップガイド",
+          "step1": "PicList をインストールして起動",
+          "step1Description": "PicList デスクトップアプリをダウンロードして起動します（または PicList-Core の picgo-server を起動します）：",
+          "step2": "内蔵 HTTP サーバーを有効にする",
+          "step2Description": "PicList で画像ホストを設定し、内蔵サーバーを稼働させたままにします（既定ポート 36677）：",
+          "step3": "プロファイル指定とリモート利用（任意）",
+          "step3Description": "特定のアップロード先を使う場合は画像ホスト（picbed）と設定名（configName）を入力します。リモートサーバーの場合は URL とサーバーキーを設定してください。"
+        }
       },
       "defaultBehavior": "AutumnMark に画像を貼り付けまたはドラッグした後のデフォルト動作"
     },
@@ -1950,7 +1975,7 @@
     "upload": "画像ホスティング",
     "uploadHint": "{name} でローカル画像と埋め込み画像をアップロードし、既存の Web リンクは保持します。",
     "checkUploader": "画像アップローダーを確認中…",
-    "configureUploader": "環境設定 → 画像で PicGo またはアップロードスクリプトを設定してください。",
+    "configureUploader": "環境設定 → 画像で PicGo、PicList、またはアップロードスクリプトを設定してください。",
     "invalidUrl": "アップローダーから有効な HTTP または HTTPS の画像 URL が返されませんでした。",
     "uploadConfirm": "画像をアップロード（{count}）",
     "formatPending": "リンク画像と埋め込み画像を {format} に変換して埋め込みます。動画は変更されません。",

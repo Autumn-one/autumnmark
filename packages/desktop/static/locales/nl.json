@@ -1402,11 +1402,36 @@
         "scriptLocation": "Scriptlocatie",
         "services": {
           "picgo": "PicGo-Core",
+          "piclist": "PicList",
           "cliScript": "CLI-script"
         },
         "pleaseInstall": "Installeer a.u.b.",
         "scriptPath": "Scriptpad",
-        "invalidScript": "Voer het pad naar een bestaand uitvoerbaar script in."
+        "invalidScript": "Voer het pad naar een bestaand uitvoerbaar script in.",
+        "piclistConnected": "PicList-server is actief",
+        "piclistNotConnected": "PicList-server is niet bereikbaar",
+        "piclistDetectionFailed": "Controle van PicList-server mislukt",
+        "piclistUrl": "Server-URL",
+        "piclistUrlNote": "Ingebouwd PicList HTTP-uploadeindpunt (standaard: http://127.0.0.1:36677/upload).",
+        "invalidPiclistUrl": "Voer een geldige HTTP- of HTTPS-URL voor de PicList-server in.",
+        "piclistPicbed": "Afbeeldingshost (optioneel)",
+        "piclistPicbedNote": "Doeluploader (picbed). Laat leeg om de standaard van PicList te gebruiken.",
+        "piclistPicbedPlaceholder": "bijv. aws-s3, github, smms",
+        "piclistConfigName": "Configuratienaam (optioneel)",
+        "piclistConfigNameNote": "PicList-profielnaam (configName). Laat leeg voor het standaardprofiel.",
+        "piclistConfigNamePlaceholder": "bijv. Default",
+        "piclistServerKey": "Serversleutel (optioneel)",
+        "piclistServerKeyNote": "Alleen vereist bij uploaden naar een externe PicList-server met authenticatie.",
+        "piclistServerKeyPlaceholder": "Optionele serversleutel",
+        "piclistGuide": {
+          "title": "PicList-installatiehandleiding",
+          "step1": "Installeer en start PicList",
+          "step1Description": "Download en open de PicList-desktopapp (of start picgo-server vanuit PicList-Core):",
+          "step2": "Schakel de ingebouwde HTTP-server in",
+          "step2Description": "Configureer je afbeeldingshost in PicList en laat de ingebouwde server draaien (standaardpoort 36677):",
+          "step3": "Optionele profielkeuze en externe toegang",
+          "step3Description": "Vul Afbeeldingshost (picbed) en Configuratienaam (configName) in voor een specifiek profiel, of stel een externe server-URL en serversleutel in."
+        }
       },
       "defaultBehavior": "Het standaardgedrag na plakken of slepen van een afbeelding naar AutumnMark"
     },
@@ -1950,7 +1975,7 @@
     "upload": "Online afbeeldingen",
     "uploadHint": "Upload lokale en ingesloten afbeeldingen met {name}. Bestaande weblinks blijven behouden.",
     "checkUploader": "Uploader controleren…",
-    "configureUploader": "Stel PicGo of een uploadscript in via Voorkeuren → Afbeeldingen.",
+    "configureUploader": "Stel PicGo, PicList of een uploadscript in via Voorkeuren → Afbeeldingen.",
     "invalidUrl": "De uploader heeft geen geldige HTTP- of HTTPS-URL voor de afbeelding geretourneerd.",
     "uploadConfirm": "Afbeeldingen uploaden ({count})",
     "formatPending": "Gekoppelde en ingesloten afbeeldingen worden ingesloten als {format}. Video’s blijven ongewijzigd.",
