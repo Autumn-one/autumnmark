@@ -246,11 +246,19 @@ export const clickMenuById = async(app: ElectronApplication, id: string): Promis
 export const selectEditorTheme = async(page: Page, id: string): Promise<void> => {
   await page.locator('.theme-picker-trigger').click()
   const picker = page.locator('.theme-picker')
-  await picker.locator(`[data-theme-id="${id}"]`).click()
-  const fix = picker.locator('.decision .fix')
-  const needsChoice = await fix.isVisible()
-  if (needsChoice) await fix.click()
-  await expect(picker.locator(`[data-theme-id="${id}"] .current`)).toBeVisible()
+  const theme = picker.locator(`[data-theme-id="${id}"]`)
+  const current = theme.locator('.current')
+  await expect(theme).toBeVisible()
+  const active = await current.isVisible()
+  if (!active) {
+    await theme.click()
+    await picker.locator('.apply-theme').click()
+    const fix = picker.locator('.decision .fix')
+    await expect(current.or(fix)).toBeVisible()
+    const needsChoice = await fix.isVisible()
+    if (needsChoice) await fix.click()
+    await expect(current).toBeVisible()
+  }
   await picker.locator('aside header .close-picker').click()
   await expect(picker).toBeHidden()
 }

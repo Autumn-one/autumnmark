@@ -99,51 +99,75 @@
             ><ginkgo-leaf /><ginkgo-leaf /></span>
             {{ t(group.label) }}
           </h3>
-          <button
+          <div
             v-for="item in group.items"
             :key="item.id"
-            v-tooltip="item.name"
-            type="button"
-            class="theme-option"
-            :data-theme-id="item.id"
-            :aria-pressed="shown === item.id"
-            :disabled="saving"
-            @click="choose(item.id)"
+            class="theme-row"
+            :class="{ previewing: candidate === item.id }"
           >
-            <span
-              class="thumbnail"
-              :style="item.colors"
-              aria-hidden="true"
-            ><i /><i /><i /></span>
-            <span class="theme-label">
-              <span class="name">{{ item.name }}</span>
+            <button
+              v-tooltip="item.name"
+              type="button"
+              class="theme-option"
+              :data-theme-id="item.id"
+              :aria-pressed="selected === item.id"
+              :disabled="saving"
+              @click="select(item.id)"
+            >
               <span
-                v-if="item.interactive"
-                v-tooltip="item.capabilities"
-                class="experience-icons"
-                :aria-label="item.capabilities"
+                class="thumbnail"
+                :style="item.colors"
+                aria-hidden="true"
               >
-                <Pointer /><Headset /><Microphone v-if="item.hasVoice" />
+                <i><ginkgo-leaf v-if="group.featured" /></i><i /><i />
               </span>
-            </span>
-            <span
-              v-if="downloads.updates[item.id]"
-              class="state"
-            >{{ t('featuredDownloads.available') }}</span>
-            <ginkgo-leaf v-else-if="group.featured" />
-            <span
-              v-if="item.id === preferences.theme"
-              class="state current"
+              <span class="theme-label">
+                <span class="name">{{ item.name }}</span>
+                <span
+                  v-if="candidate === item.id"
+                  class="preview-label"
+                >
+                  <View /><span>{{ t('preferences.theme.previewing') }}</span>
+                </span>
+                <span
+                  v-else-if="item.interactive"
+                  v-tooltip="item.capabilities"
+                  class="experience-icons"
+                  :aria-label="item.capabilities"
+                >
+                  <Pointer /><Headset /><Microphone v-if="item.hasVoice" />
+                </span>
+              </span>
+              <template v-if="candidate !== item.id">
+                <span
+                  v-if="downloads.updates[item.id]"
+                  class="state"
+                >{{ t('featuredDownloads.available') }}</span>
+                <span
+                  v-if="item.id === preferences.theme"
+                  class="state current"
+                >
+                  <Check />{{ t('preferences.theme.active') }}
+                </span>
+                <span
+                  v-else-if="preferences.followSystemTheme && assigned(item.id)"
+                  class="state"
+                >
+                  {{ t('themePicker.slot.' + tone(item.id)) }}
+                </span>
+              </template>
+            </button>
+            <button
+              v-if="candidate === item.id"
+              type="button"
+              class="apply-theme"
+              :disabled="saving || !!downloading || comparing"
+              :aria-expanded="deferred ? decision : undefined"
+              @click="requestApply"
             >
-              <Check />{{ t('preferences.theme.active') }}
-            </span>
-            <span
-              v-else-if="preferences.followSystemTheme && assigned(item.id)"
-              class="state"
-            >
-              {{ t('themePicker.slot.' + tone(item.id)) }}
-            </span>
-          </button>
+              {{ t('preferences.theme.apply') }}
+            </button>
+          </div>
         </section>
       </div>
       <footer>
@@ -159,7 +183,15 @@
         >
           {{ t('preferences.theme.update') }} · {{ name(shown) }}
         </button>
-        <span v-else>{{ t(deferred ? 'themePicker.choose' : 'themePicker.controls') }}</span>
+        <button
+          v-else-if="candidate && !decision"
+          type="button"
+          class="exit-preview"
+          @click="reset"
+        >
+          {{ t('themePicker.exitPreview') }}<kbd>Esc</kbd>
+        </button>
+        <span v-else>{{ t(decision ? 'themePicker.choose' : 'themePicker.controls') }}</span>
         <button
           type="button"
           class="compare"
@@ -339,20 +371,21 @@ watch(previewChanges, () => {
 
 function select(id?: string, keyboard = false): void {
   window.clearTimeout(keyboardTimer)
-  candidate.value = id
+  comparing.value = false
+  modes.value = false
+  decision.value = false
+  const next = id === preferences.theme ? undefined : id
+  candidate.value = next
   if (keyboard) {
     // Move focus on every key, but avoid rebuilding the document between key repeats.
-    keyboardTimer = window.setTimeout(() => { previewCandidate.value = id }, 60)
+    keyboardTimer = window.setTimeout(() => { previewCandidate.value = next }, 60)
   } else {
-    previewCandidate.value = id
+    previewCandidate.value = next
   }
 }
 
 function reset(): void {
   select()
-  comparing.value = false
-  modes.value = false
-  decision.value = false
 }
 
 function dismiss(): void {
@@ -428,23 +461,22 @@ function releaseOriginal(): void {
   comparing.value = false
 }
 
-function choose(id: string): void {
-  if (saving.value) return
-  modes.value = false
-  select(id)
-  if (id === preferences.theme) {
-    reset()
-  } else if (deferred.value) {
-    decision.value = true
-    void nextTick(() => {
-      const bounds = root.value?.getBoundingClientRect()
-      const item = list.value?.querySelector('[aria-pressed="true"]')
-      if (!bounds || !item || !decisionPanel.value) return
-      const top = item.getBoundingClientRect().top - bounds.top
-      decisionTop.value = Math.max(6, Math.min(top, bounds.height - decisionPanel.value.offsetHeight - 6))
-    })
-  } else {
-    void apply(id)
+async function requestApply(event: MouseEvent): Promise<void> {
+  // The button can appear under the pointer between clicks of a double-click.
+  if (event.detail > 1 || !candidate.value || saving.value || comparing.value) return
+  if (!deferred.value) {
+    await apply(candidate.value)
+    return
+  }
+  decision.value = true
+  await nextTick()
+  const bounds = root.value?.getBoundingClientRect()
+  const item = list.value?.querySelector('.previewing')
+  if (!bounds || !item || !decisionPanel.value) return
+  const top = item.getBoundingClientRect().top - bounds.top
+  decisionTop.value = Math.max(6, Math.min(top, bounds.height - decisionPanel.value.offsetHeight - 6))
+  if (event.detail === 0) {
+    decisionPanel.value.querySelector<HTMLButtonElement>(':scope > button:enabled')?.focus({ preventScroll: true })
   }
 }
 
@@ -479,6 +511,7 @@ async function save(patch: UserPreferencesPatch, text: string, allowUndo = true)
 
 async function apply(id: string, fixed = false): Promise<void> {
   if (saving.value || downloading.value) return
+  focusPicker()
   saving.value = true
   try {
     await ensure(themeBaseId(id))
@@ -489,7 +522,7 @@ async function apply(id: string, fixed = false): Promise<void> {
   } finally {
     saving.value = false
   }
-  if (!visible.value) return
+  if (!visible.value || candidate.value !== id) return
   const patch = fixed ? { theme: id, followSystemTheme: false }
     : themeSelectionPatch(preferences, id, isDarkThemeId(preferences.theme))
   const key = fixed ? 'themePicker.fixedNotice' : deferred.value ? 'preferences.theme.deferred.' + tone(id) : 'preferences.theme.applied'
@@ -512,9 +545,8 @@ function keydown(event: KeyboardEvent): void {
   if (!visible.value || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
   const { key } = event
   const button = event.target instanceof Element ? event.target.closest('button') : null
-  if (key === 'Enter' && button) return
   if (key === ' ' && button && !button.matches('.compare, .theme-option')) return
-  if (!['ArrowUp', 'ArrowDown', 'Escape', 'Enter', ' '].includes(key)) return
+  if (!['ArrowUp', 'ArrowDown', 'Escape', ' '].includes(key)) return
   event.preventDefault()
   event.stopPropagation()
   if (key === 'Escape') {
@@ -527,17 +559,9 @@ function keydown(event: KeyboardEvent): void {
       const index = key === 'ArrowDown' ? actions.length - 1 : 0
       actions[index].focus({ preventScroll: true })
     }
-  } else if (key === 'Enter') {
-    if (candidate.value) {
-      choose(candidate.value)
-      if (decision.value) {
-        void nextTick(() => root.value?.querySelector<HTMLButtonElement>('.decision > button:enabled')?.focus({ preventScroll: true }))
-      }
-    }
-  } else {
-    modes.value = false
+  } else if (!saving.value) {
     const items = groups.value.flatMap(group => group.items)
-    const index = items.findIndex(item => item.id === shown.value)
+    const index = items.findIndex(item => item.id === selected.value)
     const delta = key === 'ArrowDown' ? 1 : -1
     const next = index < 0 ? (delta > 0 ? 0 : items.length - 1) : (index + delta + items.length) % items.length
     select(items[next]?.id, true)

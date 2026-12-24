@@ -22,6 +22,54 @@ async function inspectSampleMedia(preview: FrameLocator): Promise<void> {
   }
 }
 
+test('only the inline Apply button commits a preview and closing discards the next one', async() => {
+  const { app, page } = await launchWithMarkdown('# Autumn', {
+    preferences: { language: 'zh-CN', theme: 'pine-ink', followSystemTheme: false }
+  })
+  try {
+    const picker = page.locator('.theme-picker')
+    const active = picker.locator('[data-theme-id="pine-ink"]')
+    const letter = picker.locator('[data-theme-id="begonia-letter"]')
+    const plane = picker.locator('[data-theme-id="airmail"]')
+    const apply = picker.getByRole('button', { name: '应用', exact: true })
+    const saved = async() => (await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))).theme
+    await sendIpcToRenderer(app, 'mt::set-view-layout', { sideBarWidth: 220, rightColumn: 'outline' })
+    await clickMenuById(app, 'previewThemes')
+    await expect(picker).toHaveCSS('width', '220px')
+    await active.click()
+    await expect(apply).toHaveCount(0)
+    const position = await letter.evaluate(el => ({ x: el.clientWidth - 30, y: el.clientHeight / 2 }))
+    await letter.dblclick({ position })
+    await expect(letter.locator('.preview-label')).toHaveText('正在预览')
+    await expect(active.locator('.current')).toHaveText('使用中')
+    await expect(apply).toBeVisible()
+    await expect(picker.locator('.previewing .name')).toHaveText('海棠花笺')
+    expect(await picker.locator('.themes').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await letter.click()
+    await plane.click()
+    await expect(letter.locator('.preview-label')).toHaveCount(0)
+    await expect(plane.locator('.preview-label')).toBeVisible()
+    await expect(apply).toHaveCount(1)
+    await expect(page.locator('.theme-picker-notice')).toBeHidden()
+    expect(await saved()).toBe('pine-ink')
+    await picker.locator('.exit-preview').click()
+    await expect(apply).toHaveCount(0)
+    await expect(page.locator('.theme-picker-trigger')).toHaveText('松风明月')
+    await letter.click()
+    await apply.click()
+    await expect(letter.locator('.current')).toBeVisible()
+    await expect(apply).toHaveCount(0)
+    expect(await saved()).toBe('begonia-letter')
+    await plane.click()
+    await expect(apply).toBeVisible()
+    await picker.locator('.close-picker').click()
+    await expect(page.locator('.theme-picker-trigger')).toHaveText('海棠花笺')
+    expect(await saved()).toBe('begonia-letter')
+  } finally {
+    await app.close()
+  }
+})
+
 test('theme picker previews the whole editor window, keeps the reading position and groups each filter', async() => {
   const { app, page } = await launchWithMarkdown(markdown, {
     preferences: { language: 'zh-CN', followSystemTheme: false, theme: 'pine-ink', titleBarStyle: 'custom' }
@@ -107,6 +155,10 @@ test('theme picker previews the whole editor window, keeps the reading position 
     await expect(sidebar).toHaveCSS('background-color', 'rgb(246, 234, 225)')
     await expect(titleBar).not.toHaveCSS('background-color', originalTitle)
     await page.keyboard.press('Enter')
+    await expect(picker.locator('[data-theme-id="pine-ink"] .current')).toBeVisible()
+    await page.keyboard.press('Tab')
+    await expect(picker.locator('.apply-theme')).toBeFocused()
+    await page.keyboard.press('Enter')
     await expect(page.locator('.theme-picker-trigger')).toContainText('海棠花笺')
     await expect(picker).toBeVisible()
     await expect(sidebar).toHaveCSS('background-color', 'rgb(246, 234, 225)')
@@ -152,7 +204,7 @@ test('rapid navigation paints only the final candidate and saving it does not re
     await expect(last).toHaveAttribute('aria-pressed', 'true')
     await expect(sample.locator('h1')).toContainText('暮色留声')
     await expect(sample.locator('main')).toHaveAttribute('data-motion-theme', 'violet-diary')
-    await page.keyboard.press('Enter')
+    await picker.locator('.apply-theme').click()
     await expect(last.locator('.current')).toBeVisible()
     await expect(last).toBeEnabled()
     await expect(page.locator('.theme-picker-notice')).toBeVisible()
@@ -189,6 +241,7 @@ test('returning to a long original restores the selection and shows covers as th
     await expect(page.locator('.theme-sample')).toBeVisible()
     for (const id of ['valley-rift', 'valley-reunion']) {
       await picker.locator(`[data-theme-id="${id}"]`).click()
+      await picker.locator('.apply-theme').click()
       await expect(picker.locator(`[data-theme-id="${id}"] .current`)).toBeVisible()
     }
     await picker.locator('.sample-toggle').click()
@@ -243,7 +296,7 @@ test('the read-only sample compares themes without replacing or closing the orig
     await expect(preview.locator('.mu-content-tabs-bar').getByRole('tab')).toHaveCount(5)
     await preview.locator('h1').evaluate(() => window.scrollTo(0, 500))
     await picker.locator('[data-theme-id="violet-diary"]').click()
-    await expect(picker.locator('[data-theme-id="violet-diary"] .current')).toBeVisible()
+    await expect(picker.locator('[data-theme-id="violet-diary"] .preview-label')).toBeVisible()
     await expect(preview.locator('body')).toHaveClass(/\bdark\b/)
     await expect(sample.locator('.sample-tab')).toContainText('暮色留声.md')
     await expect(preview.locator('h1')).toContainText('暮色留声')
@@ -256,8 +309,7 @@ test('the read-only sample compares themes without replacing or closing the orig
     await expect(preview.locator('h1')).toContainText('暮色留声')
     await expect(preview.locator('body')).toHaveClass(/\bdark\b/)
     await page.keyboard.press('Escape')
-    await expect(preview.locator('body')).toHaveClass(/\bdark\b/)
-    await page.locator('.theme-picker-notice button').first().click()
+    await expect(picker.locator('.apply-theme')).toHaveCount(0)
     await expect(preview.locator('body')).not.toHaveClass(/\bdark\b/)
     await sample.locator('.original').click()
     await expect(sample).toBeHidden()
@@ -316,7 +368,7 @@ test('the first visible sample frame has the current theme and reuses the previe
     await expect.poll(firstFrames).toEqual([dark, dark])
     await toggle.click()
     await picker.locator('[data-theme-id="pine-ink"]').click()
-    await expect(picker.locator('[data-theme-id="pine-ink"] .current')).toBeVisible()
+    await expect(picker.locator('[data-theme-id="pine-ink"] .preview-label')).toBeVisible()
     await expect(sample).toBeHidden()
     await toggle.click()
     await expect.poll(firstFrames).toEqual([dark, dark, { title: expect.stringContaining('松间借宿'), dark: false }])
@@ -363,6 +415,7 @@ test('the sample switch follows keyboard previews and applied themes, including 
       ['valley-reunion', '和解之印', '佐助伸手接住']
     ]) {
       await picker.locator(`[data-theme-id="${id}"]`).click()
+      await picker.locator('.apply-theme').click()
       await expect(picker.locator(`[data-theme-id="${id}"] .current`)).toBeVisible()
       await expect(toggle).toBeChecked()
       await expect(sample.locator('.sample-tab')).toContainText(title + '.md')
@@ -590,6 +643,8 @@ test('following the system distinguishes assigning a theme from switching now', 
     await clickMenuById(app, menu)
     await expect(picker.locator('.filters [aria-pressed="true"]')).toHaveText(dark ? 'Light' : 'Dark')
     await picker.locator(`[data-theme-id="${other}"]`).click()
+    await expect(picker.locator('.decision')).toBeHidden()
+    await picker.locator('.apply-theme').click()
     await expect(picker.locator('.decision')).toBeVisible()
     expect(await prefs()).toMatchObject({ theme: before.theme, followSystemTheme: true, [slot]: before[slot] })
     await picker.locator('.assign').click()
@@ -600,10 +655,13 @@ test('following the system distinguishes assigning a theme from switching now', 
     expect(label).toContain(dark ? '晴空航邮' : '星轨夜航')
     await clickMenuById(app, 'previewThemes')
     await picker.locator(`[data-theme-id="${current}"]`).click()
+    expect(await prefs()).toMatchObject({ theme: before.theme, followSystemTheme: true, [slot]: other })
+    await picker.locator('.apply-theme').click()
     await expect(picker.locator(`[data-theme-id="${current}"] .current`)).toBeVisible()
     expect(await prefs()).toMatchObject({ theme: current, followSystemTheme: true, [slot]: other })
     await clickMenuById(app, menu)
     await picker.locator(`[data-theme-id="${other}"]`).click()
+    await picker.locator('.apply-theme').click()
     await expect(picker.locator('.assign')).toBeDisabled()
     await picker.locator('.fix').click()
     await expect(picker.locator(`[data-theme-id="${other}"] .current`)).toBeVisible()
