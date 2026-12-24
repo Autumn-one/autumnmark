@@ -2032,6 +2032,8 @@
   },
   "updates": {
     "openDmg": "Open DMG",
+    "manualDownload": "Handmatig downloaden",
+    "interrupted": "De update van de draagbare versie is niet voltooid. Bewaar de onderstaande mappen, maak een back-up van uw documenten en instellingen en pak het officiële ZIP-bestand uit in een nieuwe map.",
     "dmgReady": "Versie {version} is klaar. Open de schijfkopie, sluit AutumnMark, sleep de nieuwe versie naar Apps en kies Vervang.",
     "reopenDmg": "DMG opnieuw openen",
     "dmgOpened": "Het openen van het schijfkopiebestand is aangevraagd. Zodra Finder het installatievenster toont, sluit je AutumnMark en sleep je de nieuwe app naar Programma’s om te vervangen.",

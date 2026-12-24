@@ -1,11 +1,13 @@
 import './globalSetting'
 import path from 'path'
-import { app, dialog } from 'electron'
+import { app, dialog, ipcMain } from 'electron'
 import log from 'electron-log'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
 
 import cli from './cli'
 import { confirmMacUpdate } from './macUpdate'
+import { finishWindowsUpdate } from './windowsUpdate'
+import { isPortableUpdatable } from './utils/isUpdatable'
 import setupExceptionHandler, { initExceptionLogger } from './exceptionHandler'
 import setupEnvironment from './app/env'
 import type { AppEnvironment } from './app/env'
@@ -112,6 +114,14 @@ registerAutumnMarkSkill(accessor, skillTheme)
 registerThemeCatalog(accessor)
 
 const appController = new App(accessor, args as unknown as { _: string[] })
+if (isPortableUpdatable()) {
+  // The editor subscribes after mounting. Electron's ready event alone cannot confirm a usable UI.
+  ipcMain.once('mt::update-listen', () => {
+    void finishWindowsUpdate(args['--update-confirm']).catch(() => {
+      log.warn('[updates] unable to finalize portable update')
+    })
+  })
+}
 appController.init()
 if (process.platform === 'darwin' && app.isPackaged && args['--update-confirm']) {
   const nonce = args['--update-confirm']

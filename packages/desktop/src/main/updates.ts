@@ -64,9 +64,14 @@ autoUpdater.autoDownload = false
 autoUpdater.autoInstallOnAppQuit = false
 
 const publish = (next: UpdateState, automatic = stateWasAutomatic): void => {
-  state = isMacDmgUpdatable() && ((next.phase === 'error' && next.stage === 'check') ||
-    (!automaticMacInstall && (next.phase === 'ready' || next.phase === 'installing' || next.phase === 'error')))
-    ? { ...next, installer: 'dmg' } : next
+  if ((next.phase === 'ready' || next.phase === 'error') && isPortableUpdatable()) {
+    state = { ...next, installer: 'portable' }
+  } else if (isMacDmgUpdatable() && ((next.phase === 'error' && next.stage === 'check') ||
+    (!automaticMacInstall && (next.phase === 'ready' || next.phase === 'installing' || next.phase === 'error')))) {
+    state = { ...next, installer: 'dmg' }
+  } else {
+    state = next
+  }
   stateWasAutomatic = automatic
   for (const listener of listeners) listener.send('mt::update-state', state)
 }
@@ -172,13 +177,14 @@ const abortPreparations = (): void => {
   for (const controller of preparations.keys()) controller.abort()
 }
 
-const installPortableUpdate = async(version: string, macRelease?: PortableRelease): Promise<void> => {
+const installPortableUpdate = async(version: string, release: PortableRelease): Promise<void> => {
+  const mac = isMacDmgUpdatable()
   const controller = new AbortController()
   try {
     if (!portableDownload) throw new Error('No portable update has been downloaded')
-    const preparation = macRelease
-      ? prepareMacInstall(portableDownload, macRelease, controller.signal)
-      : preparePortableInstall(portableDownload, controller.signal)
+    const preparation = mac
+      ? prepareMacInstall(portableDownload, release, controller.signal)
+      : preparePortableInstall(portableDownload, release, controller.signal)
     preparations.set(controller, preparation)
     const install = await preparation
     if (controller.signal.aborted) {
@@ -193,7 +199,7 @@ const installPortableUpdate = async(version: string, macRelease?: PortableReleas
       portableDownload = undefined
       readyVersion = undefined
       publish({ phase: 'error', stage: 'download', version }, false)
-    } else if (macRelease) {
+    } else if (mac) {
       log.warn(`[updates] switching to manual macOS installation error=${describeUpdateError(error)}`)
       automaticMacInstall = false
       publish(readyState(version), false)
@@ -261,7 +267,11 @@ const installReadyUpdate = async(version: string, release: PortableRelease | nul
   }
   if (isPortableUpdatable()) {
     log.info(`[updates] portable install started version=${version}`)
-    void installPortableUpdate(version)
+    if (!release) {
+      reportInstallError(new Error('Missing portable release'))
+      return
+    }
+    void installPortableUpdate(version, release)
     return
   }
   try {

@@ -2121,6 +2121,8 @@
   },
   "updates": {
     "openDmg": "打开安装包",
+    "manualDownload": "手动下载",
+    "interrupted": "便携版更新未完成。请保留下列目录，备份文档和配置，并将官方 ZIP 包解压到新目录。",
     "dmgReady": "{version} 版已下载。打开安装包后，退出 AutumnMark，再将新版拖入“应用程序”文件夹并选择“替换”。",
     "reopenDmg": "重新打开安装包",
     "dmgOpened": "已请求打开安装包。等 Finder 显示安装窗口后，退出 AutumnMark，再将安装窗口中的新版拖入应用程序并替换。",

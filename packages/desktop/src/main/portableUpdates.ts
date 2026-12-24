@@ -1,18 +1,14 @@
-import { execFile, type ExecFileException } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createReadStream, createWriteStream } from 'node:fs'
-import { lstat, mkdir, mkdtemp, readdir, realpath, rmdir, unlink, utimes, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, mkdtemp, readdir, rmdir, unlink, utimes } from 'node:fs/promises'
 import path from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { Transform } from 'node:stream'
-import { promisify } from 'node:util'
 import { app, net, shell } from 'electron'
 import log from 'electron-log'
 import { GITHUB_REPO_URL } from '@shared/brand'
 import type { UpdateProgress } from '@shared/types/ipc'
-import { t } from './i18n'
-import { discardPortableFiles } from './updateFiles'
-import updateScript from './windowsPortableUpdate.ps1?raw'
+import { discardPortableFiles, PortableArchiveInvalidError } from './updateFiles'
 
 export interface PortableRelease {
   version: string
@@ -26,9 +22,9 @@ export interface PortableDownload {
   checksum: string
 }
 
-export class PortableArchiveInvalidError extends Error {}
+export { discardPortableFiles, PortableArchiveInvalidError }
+export { preparePortableInstall } from './windowsUpdate'
 
-const execFileAsync = promisify(execFile)
 const MAC_DMG_TEMP_ROOT = 'autumnmark-mac-updates'
 const MAC_DMG_DIR_PREFIX = 'dmg-'
 const MAC_DMG_DIR_PATTERN = /^dmg-[A-Za-z0-9_-]+$/
@@ -205,60 +201,4 @@ export async function openMacUpdate(download: PortableDownload, release: Portabl
   }
   const failure = await shell.openPath(download.archivePath)
   if (failure) throw new Error(failure)
-}
-
-export { discardPortableFiles }
-
-export async function preparePortableInstall(download: PortableDownload, signal?: AbortSignal) {
-  signal?.throwIfAborted()
-  const root = await realpath(path.dirname(process.execPath))
-  const directory = await mkdtemp(path.join(root, '.autumnmark-update-'))
-  const script = path.join(directory, 'update.ps1')
-  const options = { cwd: root, windowsHide: true }
-  const powershell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-  const args = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script]
-  try {
-    await writeFile(script, updateScript, { flag: 'wx' })
-    const userData = await realpath(app.getPath('userData'))
-    await writeFile(path.join(directory, 'update.json'), JSON.stringify({
-      archive: download.archivePath,
-      checksum: download.checksum,
-      executable: path.basename(process.execPath),
-      parentPid: process.pid,
-      userData,
-      restartArgs: `--user-data-dir "${userData.replace(/\\+$/, '$&$&')}"`,
-      failureMessage: t('updates.installFailed'),
-      title: t('updates.title')
-    }), { flag: 'wx' })
-    signal?.throwIfAborted()
-    const preparation = execFileAsync(powershell, args, options)
-    // Wait for the helper to release its files before removing the staging directory.
-    const abort = (): void => { preparation.child.kill() }
-    signal?.addEventListener('abort', abort, { once: true })
-    try {
-      await preparation
-    } catch (error) {
-      signal?.throwIfAborted()
-      if ((error as ExecFileException).code === 42) {
-        throw new PortableArchiveInvalidError('Portable ZIP missing or changed', { cause: error })
-      }
-      throw error
-    } finally {
-      signal?.removeEventListener('abort', abort)
-    }
-    signal?.throwIfAborted()
-    return {
-      cancel: () => discardPortableFiles(directory),
-      apply: () => {
-        // Windows PowerShell can exit without running the script when spawned detached.
-        app.relaunch({
-          execPath: powershell,
-          args: ['-WindowStyle', 'Hidden', ...args, '-Apply']
-        })
-      }
-    }
-  } catch (error) {
-    discardPortableFiles(directory)
-    throw error
-  }
 }

@@ -2032,6 +2032,8 @@
   },
   "updates": {
     "openDmg": "DMG’yi aç",
+    "manualDownload": "Elle indir",
+    "interrupted": "Taşınabilir sürüm güncellenemedi. Aşağıdaki klasörleri saklayın, belgelerinizi ve ayarlarınızı yedekleyin ve resmî ZIP dosyasını yeni bir klasöre çıkarın.",
     "dmgReady": "{version} sürümü hazır. Disk görüntüsünü açın, AutumnMark’tan çıkın, yeni sürümü Uygulamalar’a sürükleyin ve Değiştir’i seçin.",
     "reopenDmg": "DMG’yi yeniden aç",
     "dmgOpened": "Disk görüntüsünü açma isteği gönderildi. Finder kurulum penceresini gösterdikten sonra AutumnMark’tan çıkın, ardından yeni uygulamayı Uygulamalar’a sürükleyip Değiştir’i seçin.",

@@ -231,7 +231,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Verify table resizing in the Windows release archive
+      - name: Verify portable updater and table resizing in the Windows release archive
         if: matrix.platform == 'windows'
         shell: pwsh
         run: |
@@ -239,6 +239,7 @@ jobs:
           $target = Join-Path $env:RUNNER_TEMP 'autumnmark-release-check'
           Expand-Archive -LiteralPath "dist/autumnmark-win-x64-$version.zip" -DestinationPath $target
           $env:AUTUMNMARK_PACKAGED_EXE = (Get-Item "$target/autumnmark-editor.exe").FullName
+          node packages/desktop/build/windows/buildUpdater.cjs --verify "$target/resources/AutumnMarkUpdater.exe"
           pnpm -C packages/desktop exec playwright test packaged-table-layout.spec.ts --reporter=github
 
       - name: Upload artifact

@@ -2032,6 +2032,8 @@
   },
   "updates": {
     "openDmg": "Apri DMG",
+    "manualDownload": "Scarica manualmente",
+    "interrupted": "Aggiornamento della versione portatile incompleto. Conserva le cartelle indicate, salva una copia dei documenti e delle impostazioni ed estrai lo ZIP ufficiale in una nuova cartella.",
     "dmgReady": "La versione {version} è pronta. Apri l’immagine disco, esci da AutumnMark, trascina la nuova versione in Applicazioni e scegli Sostituisci.",
     "reopenDmg": "Riapri DMG",
     "dmgOpened": "È stata richiesta l’apertura dell’immagine disco. Quando il Finder mostra la finestra di installazione, esci da AutumnMark, poi trascina la nuova app in Applicazioni e scegli Sostituisci.",
