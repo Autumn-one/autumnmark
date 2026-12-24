@@ -13,6 +13,7 @@ import { lastBell } from './rainBells'
 import { kiSurge } from './namek'
 import { spiritArrow } from './kikyo'
 import { moonBlade } from './tianya'
+import { frostResponse } from '../../themeMotion/haku/weather'
 
 export type { Reaction } from './ink'
 
@@ -46,6 +47,7 @@ const reactions = {
   ivoryDance: { duration: 1850, draw: ivoryDance },
   lionGuard: { duration: 1800, draw: lionGuard },
   fireOath: { duration: 1960, draw: fireOath },
+  frost: { duration: 2250, draw: frostResponse },
   dragonSeal: { duration: 2280, draw: dragonSeal },
   lastBell: { duration: 2350, draw: lastBell },
   kiSurge: { duration: 1780, draw: kiSurge },

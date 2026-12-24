@@ -3,6 +3,7 @@ import type { Scene } from '@/themeExperience/registry'
 // Percent coordinates in the uncropped artwork. The original (slot 1) already has its own scene.
 type Accent = [x: number, y: number, color: string, effect?: Scene['effect']]
 const accents = {
+  haku: [[66, 43, '#efd4a0'], [72, 50, '#a4f0ff'], [45, 58, '#a7deff'], [77, 26, '#ffdcac'], [88, 56, '#9ee4fa']],
   fujihana: [[59, 35, '#ff9b61', 'embers'], [61, 62, '#ffd579', 'lightning'], [60, 46, '#d2aaf7', 'butterfly'], [71, 48, '#efb6cd', 'petal']],
   bleach: [[70, 49, '#ed4434'], [80, 70, '#ed3922'], [68, 32, '#f785ab'], [72, 65, '#ffe4d2']],
   inuyasha: [[65, 16, '#fffdb7'], [71, 51, '#ff9aef'], [66, 29, '#ffe780'], [82, 61, '#ffd098']],
@@ -67,6 +68,7 @@ export function slotScene(id: CoverTheme, slot: number, scene: Scene): Scene {
 export interface CoverPlan {
   order: number[]
   pins: Record<string, number>
+  windOnly?: boolean
 }
 
 export function readPlan(value: string | null, base?: CoverTheme): CoverPlan {
@@ -75,6 +77,7 @@ export function readPlan(value: string | null, base?: CoverTheme): CoverPlan {
   const available = base ? availableSlots(base) : slots
   try {
     const data = JSON.parse(value)
+    if (base === 'haku' && data?.windOnly === true) plan.windOnly = true
     if (Array.isArray(data?.order) && data.order.length > 0 && data.order.length <= available.length &&
       data.order.every((slot: number) => available.includes(slot))) {
       plan.order = [...new Set<number>(data.order)]
@@ -127,6 +130,11 @@ export function movedPins(previous: ReturnType<typeof headingsIn>, next: ReturnT
 
 // Keep presentation out of the editable DOM and never interpolate the document's text into stylesheets.
 export function titleLayoutRules(base: string, headings: readonly { title: string }[]): string {
+  if (base === 'haku') {
+    const longTitles = headings.flatMap(({ title }, i) => title.length > 10
+      ? [coverSelector + ':nth-child(' + (i + 1) + ' of ' + coverHeading + ')'] : [])
+    return longTitles.length ? longTitles.join(',') + '{--haku-size:clamp(16px, 4.6cqi, 34px)}' : ''
+  }
   if (base !== 'seven-gods') return ''
   const positions = headings.flatMap(({ title }, i) =>
     /^\p{Script=Han}{4}$/u.test(title) ? [`${coverSelector}:nth-child(${i + 1} of ${coverHeading})`] : [])
@@ -144,7 +152,7 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
     --am-color:var(--am-color-${slot},transparent);
     ${base === 'fujihana' ? `--am-label:var(--am-label-${slot});` : ''}
     --am-frame-name:${slot === 1 ? '--am-original' : 'none'};
-    --am-glow:${slot === 1 ? 'none' : 'am-cover-glow'};
+    --am-glow:${slot === 1 || base === 'haku' ? 'none' : 'am-cover-glow'};
   }`
   const rules = plan.order.map((slot, index) => rule(`${plan.order.length}n+${index + 1}`, slot))
   headings.forEach(({ key }, index) => {

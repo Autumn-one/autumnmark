@@ -196,6 +196,15 @@
     "follow": "Suivre le cycle du document",
     "reset": "Rétablir l’ordre initial",
     "done": "Terminé",
+    "windOnly": "Vent seul",
+    "haku": {
+      "1": "Sans masque · De face",
+      "2": "Cueillette en forêt",
+      "3": "Miroirs de glace",
+      "4": "Vol de senbon",
+      "5": "Sur le pont",
+      "6": "Sans masque · De profil"
+    },
     "fujihana": {
       "1": "Masque sur les vagues",
       "2": "Train de feu",

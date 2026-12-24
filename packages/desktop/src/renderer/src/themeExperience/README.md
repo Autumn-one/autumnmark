@@ -2,7 +2,9 @@
 
 In **Preferences → Theme**, apply an illustrated theme or a custom theme with an experience preset. Interaction and audio settings belong to the selected theme ID. A duplicate starts with quiet defaults. The ordinary motion controls still govern the continuous title and background animation.
 
-The Fujihana, Jujutsu, Hinata, Kimimaro, Valley, After School, Xian Ni and Classic Arcs themes each start with a cycle of five covers. Open **Covers** in the editor footer to select the illustrations in playback order. Keep a single selection to use one cover throughout. Hover a top-level H1 and choose **Change cover**, or select the heading in the menu, to pin one illustration without shifting subsequent headings. **Use document cycle** removes that pin. Choices are local to this device, file path and theme. They never add markup to a document. Identical headings are distinguished by their occurrence in the file.
+The Haku, Fujihana, Jujutsu, Hinata, Kimimaro, Valley, After School, Xian Ni and Classic Arcs themes each start with a cycle of five covers. Open **Covers** in the editor footer to select the illustrations in playback order. Keep a single selection to use one cover throughout. Hover a top-level H1 and choose **Change cover**, or select the heading in the menu, to pin one illustration without shifting subsequent headings. **Use document cycle** removes that pin. Choices are local to this device, file path and theme. They never add markup to a document. Identical headings are distinguished by their occurrence in the file.
+
+In **白 · 雾中初雪**, the front portrait starts the cycle. Choose the sixth picture in **Covers** to use the side portrait. **Wind only** hides snow, lighting and bursts for this document while the wind still moves hair and clothing. Click the illustration to strengthen the breeze. The editor’s motion and reduced-motion preferences apply to both views.
 
 In **独战七神**, the three extra covers are optional. Select them in the footer menu to include them in the cycle or pin one to a chapter. **Reset** restores the five main covers. Four-character Chinese titles run vertically while you read and horizontally while you edit.
 

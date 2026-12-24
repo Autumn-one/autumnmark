@@ -1,5 +1,6 @@
 import { coverSelector, touchesHeading } from '../themeCovers/library'
 import { drawHinataInk } from './hinataInk'
+import { createHakuRenderer } from './haku'
 import { drawFujihana } from './fujihana'
 import { isAnimeTheme, type AnimeTheme } from '@shared/themeExperience'
 import { coverPainter } from '../themeInteraction/anime/ambient'
@@ -19,9 +20,9 @@ export function attachCoverMotion(
   host: HTMLElement,
   layer: HTMLElement,
   full: boolean,
-  theme: 'hinata' | 'fujihana' | AnimeTheme
+  theme: 'hinata' | 'fujihana' | 'haku' | AnimeTheme
 ) {
-  const draw = theme === 'hinata' ? drawHinataInk : drawFujihana
+  const haku = theme === 'haku' ? createHakuRenderer(host) : undefined
   const visible = new Map<Element, Cover>()
   const observed = new Set<Element>()
   const interval = 1000 / (full ? 32 : 20)
@@ -85,9 +86,13 @@ export function attachCoverMotion(
       for (const [heading, cover] of visible) layout(heading, cover, origin)
       nextLayout = now + 120
     }
-    for (const { pen, slot, start, width, height, text, paint } of visible.values()) {
-      if (paint) paint(slot, elapsed - start, full, width, height)
-      else draw(pen, slot, elapsed - start, full, width, height, text)
+    for (const [heading, { pen, slot, start, width, height, text, paint }] of visible) {
+      if (width <= 0 || height <= 0) continue
+      const seconds = elapsed - start
+      if (paint) paint(slot, seconds, full, width, height)
+      else if (haku) haku.draw(pen, heading, slot, seconds, full, width, height)
+      else if (theme === 'hinata') drawHinataInk(pen, slot, seconds, full, width, height, text)
+      else drawFujihana(pen, slot, seconds, full, width, height, text)
     }
   }
 
@@ -147,6 +152,7 @@ export function attachCoverMotion(
   return {
     refresh,
     dispose() {
+      haku?.dispose()
       changes.disconnect()
       intersection.disconnect()
       cancelAnimationFrame(frame)

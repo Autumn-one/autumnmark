@@ -76,6 +76,7 @@ import xianniMoonStyles from '../assets/themes/xianni-moon.theme.css?inline'
 import jujutsuStyles from '../assets/themes/jujutsu.theme.css?inline'
 import kimimaroStyles from '../assets/themes/kimimaro.theme.css?inline'
 import hinataStyles from '../assets/themes/hinata.theme.css?inline'
+import hakuStyles from '../assets/themes/haku.theme.css?inline'
 import fujihanaStyles from '../assets/themes/fujihana.theme.css?inline'
 import animeStyles from '../assets/themes/anime.css?inline'
 import bleachStyles from '../assets/themes/bleach.theme.css?inline'
@@ -124,6 +125,7 @@ const builtinStyles: Record<string, () => string> = {
   jujutsu: () => folio(dark(), afterSchoolStyles, jujutsuStyles),
   kimimaro: () => folio(lightTheme, afterSchoolStyles, kimimaroStyles),
   hinata: () => folio(lightTheme, afterSchoolStyles, hinataStyles),
+  haku: () => folio(lightTheme, afterSchoolStyles, hakuStyles),
   fujihana: () => folio(dark(), afterSchoolStyles, fujihanaStyles),
   bleach: () => folio(dark(), afterSchoolStyles, animeStyles, bleachStyles),
   inuyasha: () => folio(lightTheme, afterSchoolStyles, animeStyles, inuyashaStyles),

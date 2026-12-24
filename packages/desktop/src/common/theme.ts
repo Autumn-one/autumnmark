@@ -87,6 +87,10 @@ export const featuredThemes = [
   {
     id: 'attack-on-titan', name: '自由之翼', dark: false, background: '#f8f5e8',
     keywords: '进击的巨人 進撃の巨人 進擊的巨人 调查兵团 調查兵團 Attack on Titan Wings of Freedom AOT'
+  },
+  {
+    id: 'haku', name: '白 · 雾中初雪', dark: false, background: '#fbfcfc',
+    keywords: '火影忍者 波之国 波之國 雾隐 霧隱 再不斩 再不斬 冰遁 白 ハク Haku Naruto Zabuza Land of Waves'
   }
 ] as const
 

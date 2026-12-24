@@ -196,6 +196,15 @@
     "follow": "Dokumentreihenfolge verwenden",
     "reset": "Reihenfolge zurücksetzen",
     "done": "Fertig",
+    "windOnly": "Nur Wind",
+    "haku": {
+      "1": "Ohne Maske · Frontal",
+      "2": "Kräutersuche",
+      "3": "Eisspiegel",
+      "4": "Fliegende Senbon",
+      "5": "Über die Brücke",
+      "6": "Ohne Maske · Profil"
+    },
     "fujihana": {
       "1": "Fuchsmaske im Wasser",
       "2": "Flammenzug",

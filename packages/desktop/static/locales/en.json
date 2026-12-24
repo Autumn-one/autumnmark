@@ -325,6 +325,15 @@
     "follow": "Use document cycle",
     "reset": "Reset order",
     "done": "Done",
+    "windOnly": "Wind only",
+    "haku": {
+      "1": "Unmasked · Front",
+      "2": "Gathering herbs",
+      "3": "Crystal ice mirrors",
+      "4": "Flying senbon",
+      "5": "Across the bridge",
+      "6": "Unmasked · Profile"
+    },
     "fujihana": {
       "1": "Fox Mask on the Waves",
       "2": "Flame Train",

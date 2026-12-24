@@ -11,8 +11,9 @@ import {
 describe('illustrated heading covers', () => {
   it('keeps distinct artwork for all default and optional cover slots', async() => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(22)
+    expect(sets).toHaveLength(23)
     expect(sets).toEqual(expect.arrayContaining(['bleach', 'inuyasha', 'attack-on-titan']))
+    expect(sets).toContain('haku')
     expect(sets).toContain('fujihana')
     expect(sets).toContain('hinata')
     expect(sets).toContain('valley-scar')
@@ -27,7 +28,7 @@ describe('illustrated heading covers', () => {
       expect(urls).toHaveLength(choices.length - 1)
       for (const value of urls) artwork.add(value)
     }
-    expect(artwork.size).toBe(sets.length * (slots.length - 1) + 3)
+    expect(artwork.size).toBe(sets.length * (slots.length - 1) + 4)
   })
 
   it('only accepts optional artwork for the matching gallery and keeps it out of the initial order', () => {
@@ -36,6 +37,18 @@ describe('illustrated heading covers', () => {
     expect(readPlan(null, 'seven-gods').order).toEqual([1, 2, 3, 4, 5])
     expect(readPlan(saved, 'seven-gods')).toEqual(JSON.parse(saved))
     expect(readPlan(saved, 'tianya-dance')).toEqual({ order: slots, pins: {} })
+  })
+
+  it('keeps the optional Haku portrait and wind setting local to Haku', () => {
+    const saved = JSON.stringify({ order: [6, 2], windOnly: true })
+    expect(availableSlots('haku')).toEqual([1, 2, 3, 4, 5, 6])
+    expect(readPlan(null, 'haku').order).toEqual(slots)
+    expect(readPlan(saved, 'haku')).toEqual({ order: [6, 2], pins: {}, windOnly: true })
+    expect(readPlan(saved, 'hinata')).toEqual({ order: slots, pins: {} })
+    expect(titleLayoutRules('haku', [{ title: '雾中初雪' }])).toBe('')
+    const long = titleLayoutRules('haku', [{ title: '雾中初雪' }, { title: '冰镜中的少年与渡口的第一场雪' }])
+    expect(long).toContain(':nth-child(2 of')
+    expect(long).not.toContain('渡口')
   })
 
   it('restricts vertical titles to short Chinese headings in Seven Gods', () => {

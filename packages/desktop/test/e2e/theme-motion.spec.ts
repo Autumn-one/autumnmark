@@ -57,6 +57,14 @@ test('featured themes animate independently of editable content and honor motion
       await expect(host).toHaveAttribute('data-motion-theme', id)
       await expect(air).toBeVisible()
       await expect.poll(() => air.evaluate(el => el.getAnimations({ subtree: true }).length), { message: id }).toBeGreaterThan(0)
+      if (id === 'haku') {
+        const wind = host.locator('canvas.am-haku')
+        await expect.poll(() => wind.evaluate((canvas: HTMLCanvasElement) => {
+          const ctx = canvas.getContext('2d')
+          return ctx?.getImageData(0, 0, canvas.width, canvas.height).data.some(value => value !== 0)
+        })).toBe(true)
+        continue
+      }
       await expect.poll(() => host.evaluate(el =>
         [...el.querySelectorAll('h1,.am-title-fx')].some(node => node.getAnimations({ subtree: true }).length > 0)
       ), { message: id }).toBe(true)

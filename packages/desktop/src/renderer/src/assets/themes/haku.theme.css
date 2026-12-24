@@ -1,0 +1,248 @@
+@font-face {
+  font-family: 'Haku Brush';
+  src: url('./haku/brush.woff2?inline') format('woff2');
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --editorBgColor: #fbfcfc;
+  --editorColor: #2d4551;
+  --themeColor: #136579;
+  --sideBarBgColor: #edf4f7;
+  --folio-ink: #123c50;
+  --folio-soft: #516c7b;
+  --folio-rule: #c6dae1;
+  --folio-print: #5b98a8;
+  --folio-second: #98483e;
+  --folio-tint: #e8f2f5;
+  --folio-quote: #ecf5f8;
+  --folio-inline: #9a4239;
+  --folio-literal: #256b67;
+  --folio-mark: #cdeaf0;
+  --folio-mark-ink: #153c4c;
+  --h1Color: #133646;
+  --h2Color: #173e50;
+  --h3Color: #1b6575;
+  --cover-art: url('./haku/snow.webp?inline');
+  --am-art-side: url('./haku/shore.webp?inline');
+  --cover-sky: #e6f0f5;
+  --cover-veil: #edf7f9bf;
+  --story-font: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  --cover-font: 'Haku Brush', KaiTi, 'Kaiti SC', var(--story-font);
+  --chapter-icon: url('./haku/mask.svg?inline');
+  --chapter-end: url('./haku/senbon.svg?inline');
+  --chapter-rule: linear-gradient(to right, #94bbc7, #d7e8ec);
+  --subheading-mark: url('./haku/flake.svg?inline') center / contain no-repeat;
+  --divider-icon: url('./haku/flake.svg?inline');
+  --folio-heading-spacing: 0.065em;
+  --folio-prose-spacing: 0.042em;
+  --cover-shadow: 0 1px 4px #ffffffc0;
+  --sideBarTitleColor: #183d4f;
+}
+.side-bar-pane.side-bar-left {
+  isolation: isolate;
+}
+.side-bar-pane.side-bar-left::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: min(51%, 465px);
+  z-index: -1;
+  pointer-events: none;
+  background: var(--am-art-side) center bottom / 100% auto no-repeat;
+  mask-image: linear-gradient(transparent 4%, black 68%);
+  opacity: 0.89;
+}
+.side-bar-pane.side-bar-left:has(.side-bar-toc) .el-tree {
+  background-color: transparent;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --am-extension:
+      linear-gradient(90deg, #eef6f950, transparent 80%),
+      var(--am-picture, var(--cover-art)) left center / 240% 100% no-repeat;
+    --am-align: calc(100% - var(--am-width));
+    --am-feather: linear-gradient(90deg, transparent, #000 24%);
+    padding: 0.27em calc(var(--am-width) * 0.593) 0.27em min(6%, 60px);
+    color: var(--h1Color);
+    font: 400 var(--haku-size, clamp(18px, 5.65cqi, 50px))/1.22 var(--cover-font);
+    letter-spacing: 0.095em;
+    border-radius: 8px;
+    box-shadow: 0 1px 1px #31586a0c;
+    align-content: center;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(4px, 1.15cqi, 11px);
+  }
+  :scope
+    h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(
+      > .mu-content:not(:empty)
+    )::after {
+    grid-row: 1;
+    content: '波之国';
+    display: block;
+    position: static;
+    margin: 0 0 0 0.24em;
+    padding: 0 5em 0 2.25em;
+    font: 650 clamp(10px, 1.65cqi, 15px)/1.45 var(--story-font);
+    letter-spacing: 0.34em;
+    color: #31596c;
+    background:
+      url('./haku/wave.svg?inline') left center / 1.85em auto no-repeat,
+      linear-gradient(to right, #568397, transparent) right center / 4.5em 1px no-repeat;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    display: block;
+    text-wrap: balance;
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    padding-right: 0.66em;
+    box-sizing: border-box;
+    white-space: normal;
+  }
+  :scope
+    h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)
+    > .mu-content:not(:empty)::after {
+    content: '白';
+    position: absolute;
+    inset: auto 0 0.58em auto;
+    width: 1.27em;
+    height: 1.39em;
+    color: #fff9ef;
+    background: #b24437;
+    border-radius: 14% 10% 16% 11%;
+    box-shadow:
+      0 0 0 1px #b24437,
+      inset 0 0 0 1px #fff7e2d9;
+    font: 400 0.414em/1.39em var(--cover-font);
+    text-align: center;
+    text-indent: 0.025em;
+    letter-spacing: 0;
+    text-shadow: none;
+    rotate: 4deg;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: 1.52em;
+    font-weight: 720;
+    padding: 0.1em 3.3em 0.1em 1.82em;
+    background-size: calc(100% - 5.3em) 1px;
+    background-position: center right 3.12em;
+    margin-block: 1.01em 0.5em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    width: 1.41em;
+    height: 1.41em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    width: 2.96em;
+    height: 1.34em;
+    right: 0.04em;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: 1.2em;
+    margin-block: 1.1em 0.4em;
+    padding-left: 1.48em;
+    font-weight: 690;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    width: 1.11em;
+    height: 1.11em;
+    left: 0.04em;
+  }
+  :scope .mu-paragraph {
+    font-weight: 455;
+    line-height: 1.96;
+  }
+  :scope .mu-paragraph strong {
+    font-weight: 760;
+    color: var(--themeColor);
+  }
+  :scope
+    .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(
+      :has(.mu-inline-image, .mu-embedded-image, video)
+    ) {
+    position: relative;
+    padding: 0.94em 14% 0.94em 3.3em;
+    background:
+      linear-gradient(90deg, #ecf5f8 0%, #eef6f9 55%, #f1f7fa00 95%),
+      var(--am-art-side) right 58% / 48% auto no-repeat var(--folio-quote);
+    box-shadow: inset 3px 0 #6399ab;
+    border-radius: 3px 6px 6px 3px;
+    margin-inline: 0;
+    margin-block: 1.15em 1.45em;
+    isolation: isolate;
+    border: 0;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child {
+    margin: 0;
+    color: #224d61;
+    font-family: KaiTi, 'Kaiti SC', STKaiti, var(--story-font);
+    font-size: 1.14em;
+    line-height: 1.6;
+    letter-spacing: 0.05em;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child)::before {
+    display: none;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child)::after {
+    content: '“';
+    position: absolute;
+    inset: 0.19em auto auto 0.29em;
+    color: #548b9e;
+    font:
+      3.2em/1 Georgia,
+      serif;
+    pointer-events: none;
+  }
+  :scope .mu-bullet-list > li::marker {
+    color: #498799;
+    font-size: 0.86em;
+  }
+  @container (width < 620px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: var(--haku-size, 5.55cqi);
+      padding-left: 4.7%;
+    }
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 1.32em;
+    }
+    :scope
+      .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(
+        :has(.mu-inline-image, .mu-embedded-image, video)
+      ) {
+      padding-right: 1.12em;
+      background: var(--folio-quote);
+    }
+  }
+  @container (width < 440px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      --am-wash: transparent;
+      padding-right: 58%;
+      font-size: var(--haku-size, 5.42cqi);
+    }
+    :scope
+      h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(
+        > .mu-content:not(:empty)
+      )::after {
+      font-size: clamp(9px, 2.42cqi, 11px);
+      padding-right: 2em;
+      background-size:
+        1.64em auto,
+        1.78em 1px;
+    }
+  }
+  @container (width < 340px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: max(16px, 5.55cqi);
+      padding-inline: 4% 52%;
+      background: var(--cover-sky);
+    }
+    :scope
+      h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(
+        > .mu-content:not(:empty)
+      )::after {
+      display: none;
+    }
+  }
+}

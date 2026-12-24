@@ -196,6 +196,15 @@
     "follow": "Seguir o ciclo do documento",
     "reset": "Restaurar ordem",
     "done": "Concluído",
+    "windOnly": "Apenas vento",
+    "haku": {
+      "1": "Sem máscara · De frente",
+      "2": "Colheita de ervas",
+      "3": "Espelhos de gelo",
+      "4": "Agulhas no ar",
+      "5": "Travessia da ponte",
+      "6": "Sem máscara · De perfil"
+    },
     "fujihana": {
       "1": "Máscara entre as ondas",
       "2": "Trem de fogo",

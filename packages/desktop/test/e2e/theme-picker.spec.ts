@@ -293,6 +293,7 @@ for (const language of ['zh-CN', 'en']) {
         ['inuyasha', '.am-anime', '一起回去', 'Home together'],
         ['attack-on-titan', '.am-anime', '地图的尽头', 'At the edge of the map'],
         ['hinata', '.am-hinata', '同样的忍道', 'The same ninja way'],
+        ['haku', '.am-haku', '桥上同行', 'Across the bridge'],
         ['fujihana', '.am-fujihana', '归途', 'The way home'],
         ['shonan-summer', '.am-crossing', '第二百颗星', 'Star number two hundred'],
         ['august-story', '.am-pixel', '第二声哨响', 'The second whistle'],

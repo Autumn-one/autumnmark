@@ -196,6 +196,15 @@
     "follow": "Documentvolgorde volgen",
     "reset": "Volgorde herstellen",
     "done": "Klaar",
+    "windOnly": "Alleen wind",
+    "haku": {
+      "1": "Zonder masker · Vooraanzicht",
+      "2": "Kruiden plukken",
+      "3": "IJsspiegels",
+      "4": "Vliegende senbon",
+      "5": "Over de brug",
+      "6": "Zonder masker · Profiel"
+    },
     "fujihana": {
       "1": "Vossenmasker op de golven",
       "2": "Vlammentrein",

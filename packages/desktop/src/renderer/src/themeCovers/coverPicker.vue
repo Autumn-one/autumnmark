@@ -87,6 +87,17 @@
           {{ t('covers.' + base + '.' + slot) }}
         </button>
       </div>
+      <label
+        v-if="base === 'haku'"
+        class="wind-only"
+      >
+        <input
+          v-model="plan.windOnly"
+          type="checkbox"
+          @change="persist"
+        >
+        {{ t('covers.windOnly') }}
+      </label>
       <footer>
         <button
           type="button"
@@ -226,6 +237,9 @@ const observer = new MutationObserver(records => {
   if (records.some(touchesHeading)) scan()
 })
 
+watch(() => props.base === 'haku' && !!plan.value.windOnly, enabled => {
+  props.body.toggleAttribute('data-haku-wind-only', enabled)
+}, { immediate: true })
 watch(key, persist)
 watch(() => props.split, scan, { flush: 'post' })
 const rules = computed(() => coverRules(plan.value, headings.value, props.base) + titleLayoutRules(props.base, headings.value))
@@ -249,11 +263,20 @@ onMounted(() => {
 onBeforeUnmount(() => {
   observer.disconnect()
   events.abort()
+  props.body.removeAttribute('data-haku-wind-only')
   sheet.remove()
 })
 </script>
 
 <style scoped>
+.wind-only {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 10px 3px 0;
+  cursor: pointer;
+  accent-color: var(--themeColor);
+}
 button, select {
   font: inherit;
   color: inherit;

@@ -196,6 +196,15 @@
     "follow": "Belge sırasını izle",
     "reset": "Sırayı sıfırla",
     "done": "Bitti",
+    "windOnly": "Yalnızca rüzgâr",
+    "haku": {
+      "1": "Maskesiz · Önden",
+      "2": "Ot toplama",
+      "3": "Buz aynaları",
+      "4": "Uçan senbonlar",
+      "5": "Köprüden geçiş",
+      "6": "Maskesiz · Profilden"
+    },
     "fujihana": {
       "1": "Dalgalarda tilki maskesi",
       "2": "Alev treni",

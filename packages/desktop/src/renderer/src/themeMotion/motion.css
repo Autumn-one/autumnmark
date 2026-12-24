@@ -509,6 +509,9 @@
     display: none !important;
   }
 }
+[data-haku-wind-only] .theme-motion-scene .am-air {
+  display: none;
+}
 @scope (.theme-motion-scene) {
   :scope {
     /* The heading and its overlay must share the pane as their positioning context. */
@@ -556,6 +559,9 @@
   }
   [data-motion-theme='inuyasha'] .am-air .am-leaf {
     background: var(--chapter-icon) center / contain no-repeat;
+  }
+  .am-haku {
+    border-radius: 8px;
   }
   .am-fujihana {
     border-radius: 8px;

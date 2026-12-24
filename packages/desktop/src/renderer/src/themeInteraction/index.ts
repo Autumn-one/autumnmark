@@ -1,6 +1,7 @@
 import { isAnimeTheme, type InteractionOptions } from '@shared/themeExperience'
 import { animeGestures } from './anime/gestures'
 import { sceneFor, type Cue } from '../themeExperience/registry'
+import { startGust } from '../themeMotion/haku/weather'
 import { painter } from './paint'
 import { arcFor } from './arcs'
 import { spineTrail } from './kimimaro'
@@ -140,6 +141,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     if (onCover ? !options.scene || doubleClick : !options.click) return
     lastClick = performance.now()
     if (onCover) {
+      if (effect === 'frost' && title) startGust(title)
       const artwork = title ? coverScene(id, title, preset) : preset
       const side = x < 0.5 ? -1 : 1
       const sameCover = previousCover === title && previousSlot === artwork.slot

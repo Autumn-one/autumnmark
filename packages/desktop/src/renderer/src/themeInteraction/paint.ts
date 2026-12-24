@@ -30,6 +30,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     canvas.remove()
   }
   function draw(point: Point & { angle?: number }, kind: ResponseKind, rect?: DOMRect, step = 0, side = 1, artwork = scene) {
+    if (scene.effect === 'frost' && host.closest('[data-haku-wind-only]')) return
     if (kind === 'forest') {
       for (const canvas of active.keys()) {
         if (canvas.dataset.response === 'spikes') clear(canvas)

@@ -196,6 +196,15 @@
     "follow": "Usa il ciclo del documento",
     "reset": "Ripristina ordine",
     "done": "Fine",
+    "windOnly": "Solo vento",
+    "haku": {
+      "1": "Senza maschera · Fronte",
+      "2": "Raccolta di erbe",
+      "3": "Specchi di ghiaccio",
+      "4": "Senbon in volo",
+      "5": "Sul ponte",
+      "6": "Senza maschera · Profilo"
+    },
     "fujihana": {
       "1": "Maschera tra le onde",
       "2": "Treno di fuoco",
