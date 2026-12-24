@@ -4,6 +4,7 @@ import type { Scene } from '../themeExperience/registry'
 import type { Point } from './canvas'
 import { chapterScene } from './fujihana'
 import { pointerArt } from './pointerArt'
+import { designFor } from './designs'
 import { circleIn, distance, flickFrom, nextCombo, type Sample } from './pointerPath'
 
 const holdDelay = 420
@@ -27,8 +28,10 @@ function modified(event: MouseEvent) {
 
 export function pointerGestures(host: HTMLElement, id: string, scene: Scene, options: InteractionOptions,
   allowed: () => boolean, activePane: () => boolean, excluded: string, signal: AbortSignal) {
-  if (!gestureKeys.some(key => options[key])) return
-  const art = pointerArt(host, scene, options.level === 'full')
+  if (!gestureKeys.some(key => key !== 'selection' && options[key])) return
+  const design = designFor(id)
+  if (!design) return
+  const art = pointerArt(host, design, scene, options.level === 'full')
   const capture = { signal, passive: true, capture: true }
   const controls = excluded + ', [draggable="true"], [role="slider"], [role="menu"]'
   const path: Sample[] = []

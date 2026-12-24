@@ -24,7 +24,7 @@ function disc(g: Pen, x: number, y: number, radius: number, color: string) {
   g.fill()
 }
 
-function spike(g: Pen, height: number, width: number, bend: number) {
+export function spike(g: Pen, height: number, width: number, bend: number) {
   if (height < 1) return
   g.beginPath()
   g.moveTo(-width, 0)

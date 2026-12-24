@@ -12,11 +12,12 @@ In **独战七神**, the three extra covers are optional. Select them in the foo
 
 In **Preferences → Theme → Mouse gestures**, choose which effects to enable for the current theme. **Gentle** reduces their size or particle count. **Off** disables all interactive effects. The same gestures work in the theme preview.
 
-- Hold the left button still for about half a second, then release. The longer you charge, the larger the wave. Try dragging on the illustration or in empty space to draw a fading line. Selecting text cancels the line.
-- Move the pointer in a circle without pressing a button. The pattern turns in the direction you traced. A fast, straight flick leaves a streak. Rest the pointer for 2.4 seconds to draw particles toward it.
-- Scroll to stir the particles. Reverse direction to turn the breeze around. Press the middle button for a larger burst.
-- Click the same spot quickly three times for a five-petal bloom, then twice more for a larger bloom. Normal word and paragraph selection still work.
-- Move into or out of the window to see particles scatter or gather at the edge of the active pane.
+- Hold the left button still for about half a second, then release. The longer you charge, the larger the response. In **湘南夏日**, the ball bounces until you release it to shoot at the hoop.
+- Draw a circle without holding a button, flick the pointer, or rest it for 2.4 seconds. Drag over an illustration or empty space to draw a temporary trail.
+- Scroll in either direction to move the scene. Press the middle button, click the same spot quickly three or five times, or cross the window edge for other animations.
+- **Text selection** follows the native selection as you drag or extend it with the keyboard. In **骨上生花**, interlocking bone spires grow from the edges. In **白 · 雾中初雪**, frost forms across each selected line. The pattern fades after release. Your selection stays available for copying and editing.
+
+Each featured theme has its own set of drawings in `../themeInteraction/designs`. The registry requires every gesture, including charge release and text selection. The design tests compare paths without colors, and the selection tests check actual pixels in Electron.
 
 ## Classic Arcs
 

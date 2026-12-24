@@ -285,6 +285,7 @@
     "arrival": "Enter window",
     "departure": "Leave window",
     "combo": "Rapid clicks",
+    "selection": "Text selection",
     "gestureHint": "Hold and release on a cover or in empty space. Trace a circle without pressing a button, or click the same spot 3 or 5 times quickly.",
     "music": "Music",
     "ambient": "Ambience",

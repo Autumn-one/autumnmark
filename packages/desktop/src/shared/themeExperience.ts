@@ -9,7 +9,7 @@ export const scores = ['pines', 'spring', 'orbit', 'flight', 'midnight', 'theatr
 export type Score = typeof scores[number]
 
 export const gestureKeys = [
-  'charge', 'wheel', 'flick', 'circle', 'dwell', 'stroke', 'middle', 'arrival', 'departure', 'combo'
+  'charge', 'wheel', 'flick', 'circle', 'dwell', 'stroke', 'middle', 'arrival', 'departure', 'combo', 'selection'
 ] as const
 export type PointerGesture = typeof gestureKeys[number]
 export const interactionFlags = ['click', 'scene', 'hover', 'writing', ...gestureKeys] as const
@@ -44,7 +44,7 @@ export function defaults(id: string): ExperienceOptions {
   return {
     id, level: 'gentle', click: true, scene: true, hover: featured, writing: isAnimeTheme(id),
     charge: featured, wheel: featured, flick: featured, circle: featured, dwell: featured,
-    stroke: featured, middle: featured, arrival: featured, departure: featured, combo: featured,
+    stroke: featured, middle: featured, arrival: featured, departure: featured, combo: featured, selection: featured,
     sound: false, music: 30, ambient: 50, effects: 20, voice: 70, duck: true, captions: true,
     pause: true, trigger: 'manual', score: 'auto', tracks: {}
   }
@@ -77,7 +77,8 @@ export function optionsFor(items: ExperienceOptions[] | undefined, id: string): 
   // Older profiles could only opt out of clicks and pointer motion as a group.
   for (const key of gestureKeys) {
     const group = ['charge', 'stroke', 'middle', 'combo'].includes(key) ? 'click' : 'hover'
-    result[key] = typeof item[key] === 'boolean' ? item[key] : result[key] && result[group]
+    const enabled = key === 'selection' ? result.hover || result.click : result[group]
+    result[key] = typeof item[key] === 'boolean' ? item[key] : result[key] && enabled
   }
   if (['gentle', 'off', 'full'].includes(item.level)) result.level = item.level
   if (['manual', 'story', 'enter', 'all'].includes(item.trigger)) result.trigger = item.trigger

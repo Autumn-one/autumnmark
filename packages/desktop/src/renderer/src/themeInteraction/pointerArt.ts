@@ -1,83 +1,17 @@
-import type { PointerGesture } from '@shared/themeExperience'
 import type { Scene } from '../themeExperience/registry'
-import { butterfly, petal } from '../themeMotion/fujihana'
-import { dot, ease, glint, oval, trace, turn, unit, wash, type Pen } from './arcs/ink'
+import { turn, unit, type Design, type Phase } from './designs/motion'
 import { positionCanvas, responseCanvas, type Point } from './canvas'
 import { distance } from './pointerPath'
+import type { Pen } from './arcs/ink'
 
-type Effect = PointerGesture | 'release'
+type Effect = Exclude<keyof Design, 'selection'>
 type Paint = (c: Pen, elapsed: number, remaining: number) => void
-const { cos, sin, PI } = Math
-const goldAngle = PI * (3 - Math.sqrt(5))
-
-function mote(c: Pen, scene: Scene, i: number, x: number, y: number, size: number, angle: number) {
-  const color = i % 3 ? scene.primary : scene.secondary
-  if (scene.effect === 'water' || scene.effect === 'petal' || scene.effect === 'butterfly') {
-    petal(c, x, y, size, 1, angle, i)
-    return
-  }
-  c.save()
-  c.translate(x, y)
-  c.rotate(angle)
-  c.scale(size, size)
-  c.fillStyle = color
-  if (scene.effect === 'frost') {
-    c.beginPath()
-    for (let j = 0; j < 6; j++) {
-      c.moveTo(0, 0)
-      c.lineTo(1, 0)
-      c.moveTo(0.8, -0.24)
-      c.lineTo(0.56, 0)
-      c.lineTo(0.8, 0.24)
-      c.rotate(turn / 6)
-    }
-    trace(c, color, 0.17)
-  } else if (scene.effect === 'fireOath' || scene.effect === 'embers' || scene.effect === 'kiSurge') {
-    wash(c, 0, 0, 1.6, color + '80')
-    c.beginPath()
-    c.moveTo(0, -1.4)
-    c.bezierCurveTo(-1.65, 0.3, 0.9, 1.6, 0.48, 0.04)
-    c.fill()
-    dot(c, 0, 0.1, 0.24, '#fff6cb')
-  } else if (scene.effect === 'pixelWings') {
-    c.fillRect(-0.65, -0.65, 1.3, 1.3)
-    c.fillStyle = '#fff'
-    c.fillRect(-0.35, -0.35, 0.5, 0.5)
-  } else if (scene.ambient === 'leaves' || scene.effect === 'pineMoon' || scene.effect === 'moonFan') {
-    c.beginPath()
-    c.moveTo(-1.2, 0)
-    c.bezierCurveTo(-0.4, -0.92, 0.5, -0.6, 1.2, 0)
-    c.bezierCurveTo(0.5, 0.82, -0.38, 0.5, -1.2, 0)
-    c.fill()
-    c.beginPath()
-    c.moveTo(-1.12, 0)
-    c.lineTo(0.65, -0.08)
-    trace(c, '#fff9', 0.11)
-  } else if (scene.effect === 'ivoryDance' || scene.effect === 'bleach' || scene.effect === 'moonBlade') {
-    c.beginPath()
-    c.moveTo(-1.6, 0)
-    c.lineTo(0.37, -0.38)
-    c.lineTo(1.2, 0)
-    c.lineTo(0.28, 0.28)
-    c.fill()
-    trace(c, '#fff9', 0.12)
-  } else if (scene.ambient === 'waves' || scene.effect === 'ripple' || scene.effect === 'lastBell') {
-    oval(c, 0, 0, 0.58, 0.86, color, 0.2)
-    dot(c, -0.15, -0.37, 0.16, color)
-  } else {
-    wash(c, 0, 0, 1.6, color + '5c')
-    glint(c, 0, 0, 1.2, color)
-    dot(c, 0, 0, 0.17, '#fff')
-  }
-  c.restore()
-}
 
 // One transient canvas per pane. Even a continuous wheel or drag gesture reuses its surface.
-export function pointerArt(host: HTMLElement, scene: Scene, full: boolean) {
+export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full: boolean) {
   let active: { kind: Effect; canvas: HTMLCanvasElement; frame: number; until: number } | undefined
   const scale = full ? 1 : 0.72
   const count = full ? 24 : 14
-  const { primary, secondary } = scene
   const gusts = new Set<Animation>()
 
   function stop() {
@@ -99,6 +33,7 @@ export function pointerArt(host: HTMLElement, scene: Scene, full: boolean) {
     if (width <= 0 || height <= 0) return
     const pen = responseCanvas(width, height, kind, 1600000)
     if (!pen) return
+    pen.canvas.dataset.design = scene.effect
     positionCanvas(pen, box, left, top)
     pen.lineCap = 'round'
     pen.lineJoin = 'round'
@@ -115,7 +50,8 @@ export function pointerArt(host: HTMLElement, scene: Scene, full: boolean) {
       pen.clearRect(0, 0, width, height)
       pen.save()
       pen.translate(center.x - left, center.y - top)
-      pen.globalAlpha = (full ? 1 : 0.8) * Math.min(1, age / 55, remaining / Math.min(300, duration * 0.48))
+      pen.globalAlpha =
+        (full ? 1 : 0.8) * Math.min(1, age / 55, remaining / Math.min(300, duration * 0.48))
       paint(pen, age, remaining)
       pen.restore()
       layer.frame = requestAnimationFrame(frame)
@@ -123,133 +59,103 @@ export function pointerArt(host: HTMLElement, scene: Scene, full: boolean) {
     layer.frame = requestAnimationFrame(frame)
   }
 
-  function charge(point: Point, art: Scene) {
-    animate('charge', point, 128 * scale, Infinity, (c, age) => {
-      const power = unit(age / 1100)
-      const size = 12 + 18 * power + 1.6 * sin(age / 75)
-      c.scale(scale, scale)
-      wash(c, 0, 0, size * 1.6, art.primary + '99')
-      c.rotate(age / 630)
-      oval(c, 0, 0, size, size, art.secondary, 1)
-      c.beginPath()
-      c.arc(0, 0, size + 5, 0, power * turn)
-      trace(c, art.primary, 2.4)
-      for (let i = 0; i < count; i++) {
-        const t = (age / 840 + i * 0.38197) % 1
-        const r = 7 + 108 * (1 - t) ** 2
-        const a = goldAngle * i + t * 2.2
-        mote(c, art, i, r * cos(a), r * sin(a), (4 + power * 4) * sin(PI * t), a)
+  function stage(
+    kind: Exclude<Effect, 'stroke' | 'wheel'>,
+    point: Point,
+    radius: number,
+    duration: number,
+    artwork = scene,
+    power = 1,
+    angle = 0,
+    spin = 1
+  ) {
+    animate(kind, point, radius * 1.2, duration, (c, age) => {
+      const t = unit(age / (kind === 'charge' ? 1100 : duration))
+      const size = (radius / 50) * (kind === 'charge' ? 0.5 + t * 0.5 : 1)
+      c.rotate(angle)
+      c.scale(size, size)
+      const phase = {
+        t,
+        a: (spin * age) / 260,
+        power: kind === 'charge' ? t : power,
+        i: 0,
+        accent: artwork.primary
       }
+      if (kind === 'combo' && power === 1 && t > 0.22) {
+        c.save()
+        c.globalAlpha *= 0.58
+        design.release(c, { ...phase, t: (t - 0.22) / 0.78 })
+        c.restore()
+      }
+      design[kind](c, phase)
     })
+  }
+
+  function charge(point: Point, art: Scene) {
+    stage('charge', point, 100 * scale, Infinity, art)
   }
 
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene) {
-    const radius = scale * (kind === 'middle' ? 205 : 72 + 86 * strength)
-    const duration = 720 + strength * 430
-    animate(kind, point, radius + 18, duration, (c, age) => {
-      const t = unit(age / duration)
-      const r = radius * ease(t)
-      wash(c, 0, 0, radius * (0.24 + t * 0.6), art.primary + '51')
-      if (kind === 'middle') {
-        c.rotate(t * 1.8)
-        for (let i = 0; i < 3; i++) {
-          c.rotate(PI / 3)
-          oval(c, 0, 0, r, r * 0.33, i === 1 ? art.primary : art.secondary, 1.5)
-          mote(c, art, i, r * cos(t * turn), r * 0.33 * sin(t * turn), 9 * scale, t * turn)
-        }
-      } else if (kind === 'combo') {
-        c.rotate(-t * 1.4)
-        const petals = strength === 1 ? 10 : 5
-        for (let i = 0; i < petals; i++) {
-          c.rotate(turn / petals)
-          oval(c, r * 0.42, 0, r * 0.4, r * 0.14, art.primary, 1.6)
-        }
-      } else {
-        oval(c, 0, 0, r, r, art.primary, 3 * (1 - t))
-        oval(c, 0, 0, r * 0.84, r * 0.84, art.secondary, 1.2)
-      }
-      const n = Math.round(count * (0.65 + strength))
-      for (let i = 0; i < n; i++) {
-        const a = i * goldAngle + (kind === 'middle' ? t * 2 : 0)
-        const d = r * (0.48 + (i % 7) * 0.084)
-        const x = d * cos(a)
-        const y = d * sin(a)
-        c.beginPath()
-        c.moveTo(x * (0.65 + t * 0.35), y * (0.65 + t * 0.35))
-        c.lineTo(x, y)
-        trace(c, art.secondary + 'aa', 1.4)
-        mote(c, art, i, x, y, scale * (4 + i % 6), a + t * 4)
-      }
-    })
+    const radius = scale * (kind === 'middle' ? 171 : 74 + 78 * strength)
+    stage(kind, point, radius, 850 + strength * 550, art, strength)
   }
 
   function circle(point: Point & { radius: number; spin: number }) {
-    const radius = Math.min(182, point.radius)
-    animate('circle', point, radius + 28, 1360, (c, age) => {
-      const t = age / 1360
-      const r = radius * (0.75 + 0.25 * ease(4 * t))
-      c.rotate(t * point.spin * 1.1)
-      oval(c, 0, 0, r, r, primary, 1.8)
-      oval(c, 0, 0, r + 5, r + 5, secondary, 1)
-      c.beginPath()
-      for (let i = 0; i < 48; i++) {
-        const a = turn * i / 48
-        const inner = r - (i % 4 ? 3 : 9)
-        c.moveTo(inner * cos(a), inner * sin(a))
-        c.lineTo(r * cos(a), r * sin(a))
-      }
-      trace(c, primary, 1)
-      c.rotate(-point.spin * t * 2.6)
-      for (let i = 0; i < 6; i++) {
-        c.rotate(turn / 6)
-        c.beginPath()
-        c.moveTo(r * 0.79, 0)
-        c.lineTo(-r * 0.395, r * 0.684)
-        trace(c, secondary, 1.4)
-        mote(c, scene, i, r * 0.79, 0, 8 * scale, t * turn)
-      }
-      glint(c, 0, 0, r * 0.26 * sin(t * PI), primary)
-    })
+    stage(
+      'circle',
+      point,
+      Math.min(195, Math.max(60, point.radius * 1.18)),
+      1660,
+      scene,
+      1,
+      0,
+      point.spin
+    )
   }
 
   function flick(from: Point, to: Point) {
-    const span = Math.min(320, distance(from, to))
+    const span = Math.min(295, distance(from, to))
     const angle = Math.atan2(to.y - from.y, to.x - from.x)
-    const center = { x: to.x - cos(angle) * span / 2, y: to.y - sin(angle) * span / 2 }
-    animate('flick', center, span / 2 + 76, 520, (c, age) => {
-      const t = age / 520
-      c.rotate(angle)
-      c.translate(56 * ease(t), 0)
-      const length = span / 2 + 14
-      c.beginPath()
-      c.moveTo(-length, 6)
-      c.quadraticCurveTo(0, -26 * scale, length, 0)
-      c.quadraticCurveTo(length * 0.35, -3, -length, 6)
-      c.fillStyle = primary
-      c.fill()
-      trace(c, secondary, 1.4)
-      for (let i = 0; i < count; i++) {
-        const x = (i / count * 2 - 1) * length
-        mote(c, scene, i, x, sin(i * 17) * ease(t) * 36 - 5, (3 + i % 4) * scale, t * 4 + i)
-      }
-    })
+    const center = {
+      x: to.x - Math.cos(angle) * span * 0.36,
+      y: to.y - Math.sin(angle) * span * 0.36
+    }
+    stage('flick', center, span * 0.5 + 38 * scale, 680, scene, 1, angle)
   }
 
   function stroke(points: Point[], art: Scene) {
     animate('stroke', { x: 0, y: 0 }, Infinity, Infinity, (c, age, remaining) => {
       const fade = 1 - unit(remaining / 540)
-      c.beginPath()
-      for (const p of points) c.lineTo(p.x, p.y)
-      trace(c, art.primary + '46', 10 * scale)
-      trace(c, art.primary, 4 * scale)
-      trace(c, art.secondary, 1.4)
-      const step = Math.max(1, Math.floor(points.length / count))
-      for (let i = 0; i < points.length; i += step) {
-        const p = points[i]
-        mote(c, art, i, p.x + fade * sin(i) * 15, p.y - fade * (12 + i % 23), (4 + i % 3) * scale, i + age / 300)
+      const f: Phase = {
+        t: unit(age / 300),
+        a: age / 240,
+        power: 1 - fade,
+        i: 0,
+        accent: art.primary
       }
-      const tip = points[points.length - 1]
-      glint(c, tip.x, tip.y, 12 * scale, art.secondary)
+      // Sample by length so a slow mouse doesn't stack motifs and a fast one doesn't leave gaps.
+      const spacing = 32 * scale
+      let next = 0
+      for (let i = 1; i < points.length; i++) {
+        const start = points[i - 1]
+        const end = points[i]
+        const span = distance(start, end)
+        const angle = Math.atan2(end.y - start.y, end.x - start.x)
+        while (next < span && f.i < 128) {
+          c.save()
+          c.translate(
+            start.x + Math.cos(angle) * next,
+            start.y + Math.sin(angle) * next - fade * (8 + (f.i % 9))
+          )
+          c.rotate(angle + fade * Math.sin(f.i))
+          c.scale(scale * (1 - fade), scale * (1 - fade))
+          design.stroke(c, f)
+          c.restore()
+          next += spacing
+          f.i++
+        }
+        next -= span
+      }
     })
   }
 
@@ -258,38 +164,16 @@ export function pointerArt(host: HTMLElement, scene: Scene, full: boolean) {
   }
 
   function dwell(point: Point) {
-    animate('dwell', point, 125 * scale, 2100, (c, age) => {
-      const t = age / 2100
-      c.scale(scale, scale)
-      for (let i = 0; i < count / 2; i++) {
-        const a = goldAngle * i + t * (1.5 + i % 3)
-        const r = 18 + 86 * (1 - ease(t * 1.6)) + 6 * sin(a * 3)
-        mote(c, scene, i, cos(a) * r, sin(a) * r, 4 + i % 4, a)
-      }
-      if (scene.effect === 'water' || scene.ambient === 'leaves') {
-        butterfly(c, 18 + 65 * (1 - ease(t * 1.6)), -17 + 14 * sin(8 * t), 15, 1, age / 1000, 1)
-      }
-    })
+    stage('dwell', point, 96 * scale, 2320)
   }
 
   function edge(kind: 'arrival' | 'departure', point: Point) {
     const box = host.getBoundingClientRect()
-    const center = {
-      x: Math.max(box.left, Math.min(box.right, point.x)),
-      y: Math.max(box.top, Math.min(box.bottom, point.y))
-    }
-    const angle = Math.atan2(box.top + box.height / 2 - center.y, box.left + box.width / 2 - center.x)
-    animate(kind, center, 192 * scale, 980, (c, age) => {
-      const t = kind === 'arrival' ? age / 980 : 1 - age / 980
-      c.rotate(angle)
-      c.scale(scale, scale)
-      for (let i = 0; i < count; i++) {
-        const u = ease(t)
-        const x = u * (48 + i * 31 % 117)
-        const y = u * (sin(i * goldAngle) * 98 + 18 * cos(t * turn + i))
-        mote(c, scene, i, x, y, 4 + i % 5, t * turn + i)
-      }
-    })
+    const x = Math.max(box.left, Math.min(box.right, point.x))
+    const y = Math.max(box.top, Math.min(box.bottom, point.y))
+    const angle = Math.atan2(box.top + box.height / 2 - y, box.left + box.width / 2 - x)
+    const center = { x: x + Math.cos(angle) * 88 * scale, y: y + Math.sin(angle) * 88 * scale }
+    stage(kind, center, 102 * scale, 1140, scene, 1, angle)
   }
 
   let vx = 0
@@ -298,14 +182,21 @@ export function pointerArt(host: HTMLElement, scene: Scene, full: boolean) {
   function stirMargins(now: number) {
     if (now - lastGust < 280) return
     lastGust = now
-    const particles = host.querySelectorAll('.theme-motion-scene .am-air > :is(.am-fall, .am-dot, .am-glint, .am-bell-rain, .am-ember)')
+    const particles = host.querySelectorAll(
+      '.theme-motion-scene .am-air > :is(.am-fall, .am-dot, .am-glint, .am-bell-rain, .am-ember)'
+    )
     for (let i = 0; i < Math.min(particles.length, count); i++) {
-      const reach = (22 + i % 7 * 6) * scale
-      const dx = (vx + vy * 0.26 * sin(i)) * reach
-      const dy = (vy + vx * 0.26 * cos(i)) * reach
-      const gust = particles[i].animate([
-        { translate: '0 0' }, { translate: dx + 'px ' + dy + 'px', offset: 0.32 }, { translate: '0 0' }
-      ], { duration: 720, easing: 'ease-out', composite: 'add' })
+      const reach = (22 + (i % 7) * 6) * scale
+      const dx = (vx + vy * 0.26 * Math.sin(i)) * reach
+      const dy = (vy + vx * 0.26 * Math.cos(i)) * reach
+      const gust = particles[i].animate(
+        [
+          { translate: '0 0' },
+          { translate: dx + 'px ' + dy + 'px', offset: 0.32 },
+          { translate: '0 0' }
+        ],
+        { duration: 720, easing: 'ease-out', composite: 'add' }
+      )
       gusts.add(gust)
       gust.onfinish = () => gusts.delete(gust)
     }
@@ -315,39 +206,45 @@ export function pointerArt(host: HTMLElement, scene: Scene, full: boolean) {
     if (active?.kind !== 'wheel') {
       vx = vy = 0
       let last = 0
-      let x = 0
-      let y = 0
-      animate('wheel', point, 196 * scale, 900, (c, age) => {
+      let travel = 0
+      animate('wheel', point, 174 * scale, 900, (c, age) => {
         const dt = Math.min(50, age - last)
         last = age
         vx *= Math.exp(-dt / 260)
         vy *= Math.exp(-dt / 260)
-        x += vx * dt
-        y += vy * dt
-        c.scale(scale, scale)
-        for (let i = 0; i < count; i++) {
-          const px = (i * 73 + x) % 340
-          const py = (i * 127 + y) % 340
-          const u = (px + 510) % 340 - 170 + 12 * sin(age / 245 + i)
-          const v = (py + 510) % 340 - 170
-          c.save()
-          c.globalAlpha *= unit((166 - Math.hypot(u, v)) / 54)
-          c.beginPath()
-          c.moveTo(u, v)
-          c.lineTo(u - vx * 42, v - vy * 42)
-          trace(c, secondary, 1)
-          mote(c, scene, i, u, v, 4 + i % 6, i + (x + y) / 64)
-          c.restore()
-        }
+        const speed = Math.hypot(vx, vy)
+        travel += dt * (0.002 + speed * 0.021)
+        c.scale(2.9 * scale, 2.9 * scale)
+        c.rotate(Math.atan2(vy, vx))
+        design.wheel(c, {
+          t: (travel / turn) % 1,
+          a: travel,
+          power: unit(speed),
+          i: 0,
+          accent: scene.primary
+        })
       })
     }
     if (!active) return
     const now = performance.now()
     active.until = now + 900
-    const speed = (v: number, delta: number) => Math.max(-1.1, Math.min(1.1, (delta * v > 0 ? 0 : v) - delta / 320))
+    const speed = (v: number, delta: number) =>
+      Math.max(-1.1, Math.min(1.1, (delta * v > 0 ? 0 : v) - delta / 320))
     vx = speed(vx, dx)
     vy = speed(vy, dy)
     stirMargins(now)
   }
-  return { stop, charge, burst, circle, flick, stroke, finishStroke, dwell, edge, wheel, current: () => active?.kind }
+  return {
+    stop,
+    charge,
+    burst,
+    circle,
+    flick,
+    stroke,
+    finishStroke,
+    dwell,
+    edge,
+    wheel,
+    current: () => active?.kind
+  }
 }

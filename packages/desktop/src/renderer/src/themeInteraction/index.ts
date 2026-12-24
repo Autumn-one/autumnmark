@@ -4,6 +4,7 @@ import { sceneFor, type Cue } from '../themeExperience/registry'
 import { startGust } from '../themeMotion/haku/weather'
 import { painter } from './paint'
 import { pointerGestures } from './pointer'
+import { selectionArt } from './selection'
 import { arcFor } from './arcs'
 import { spineTrail } from './kimimaro'
 import { techniqueAt } from './jujutsu'
@@ -62,8 +63,10 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const allowed = () => available() && !muted()
   const gestures = anime ? animeGestures(host, anime, options, brush.draw, play, allowed, excluded, capture) : undefined
   const pointer = pointerGestures(host, id, scene, options, allowed, activePane, excluded, signal)
+  const selection = options.selection ? selectionArt(host, id, scene, options.level === 'full', allowed, signal) : undefined
   function reset() {
     pointer?.reset()
+    selection?.reset()
     clear()
   }
   function clear() {
@@ -273,6 +276,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   host.addEventListener('compositionstart', () => {
     composing = true
     pointer?.reset()
+    selection?.reset()
     if (hinata || fujihana || gestures) clear()
   }, capture)
   function typingEffect() {
@@ -297,6 +301,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   }
   host.addEventListener('beforeinput', () => {
     if (pauseTyping) pointer?.reset()
+    selection?.reset()
     if ((hinata || gestures) && pauseTyping) clear()
     lastType = performance.now()
     if (options.writing) title = heading()

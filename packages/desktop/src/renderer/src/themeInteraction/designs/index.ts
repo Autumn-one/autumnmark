@@ -1,0 +1,86 @@
+import type { featuredThemes } from 'common/theme'
+import type { Design } from './motion'
+import { kimimaro, haku, fujihana, hinata, jujutsu } from './winter'
+import { bleach, inuyasha, attackOnTitan, kikyoStarlight, tianyaDance } from './blades'
+import {
+  valleyScar,
+  valleyRift,
+  valleyReunion,
+  akatsukiNight,
+  akatsukiMoon,
+  konohaDawn,
+  konohaScroll
+} from './valley'
+import {
+  xianniTeng,
+  xianniHeaven,
+  xianniMoon,
+  sevenGods,
+  marinefordEmbers,
+  namekAwakening,
+  rainBells
+} from './legends'
+import { shonanSummer, augustStory, merryVoyage, airmail } from './summer'
+import {
+  pineInk,
+  sakuraBreeze,
+  moonlitSakura,
+  begoniaLetter,
+  violetDiary,
+  grandTheatre
+} from './garden'
+import {
+  planetaryAtlas,
+  zodiacCosmos,
+  nightOrbit,
+  spiralGalaxy,
+  spiralNight,
+  celestialPlanet
+} from './sky'
+
+export const designs = {
+  kimimaro,
+  haku,
+  fujihana,
+  hinata,
+  jujutsu,
+  bleach,
+  inuyasha,
+  'attack-on-titan': attackOnTitan,
+  'kikyo-starlight': kikyoStarlight,
+  'tianya-dance': tianyaDance,
+  'valley-scar': valleyScar,
+  'valley-rift': valleyRift,
+  'valley-reunion': valleyReunion,
+  'akatsuki-night': akatsukiNight,
+  'akatsuki-moon': akatsukiMoon,
+  'konoha-dawn': konohaDawn,
+  'konoha-scroll': konohaScroll,
+  'xianni-teng': xianniTeng,
+  'xianni-heaven': xianniHeaven,
+  'xianni-moon': xianniMoon,
+  'seven-gods': sevenGods,
+  'marineford-embers': marinefordEmbers,
+  'namek-awakening': namekAwakening,
+  'rain-bells': rainBells,
+  'shonan-summer': shonanSummer,
+  'august-story': augustStory,
+  'merry-voyage': merryVoyage,
+  airmail,
+  'pine-ink': pineInk,
+  'sakura-breeze': sakuraBreeze,
+  'moonlit-sakura': moonlitSakura,
+  'begonia-letter': begoniaLetter,
+  'violet-diary': violetDiary,
+  'grand-theatre': grandTheatre,
+  'planetary-atlas': planetaryAtlas,
+  'zodiac-cosmos': zodiacCosmos,
+  'night-orbit': nightOrbit,
+  'spiral-galaxy': spiralGalaxy,
+  'spiral-night': spiralNight,
+  'celestial-planet': celestialPlanet
+} satisfies Record<(typeof featuredThemes)[number]['id'], Design>
+
+export function designFor(id: string): Design | undefined {
+  return Object.hasOwn(designs, id) ? designs[id as keyof typeof designs] : undefined
+}
