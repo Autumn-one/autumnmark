@@ -154,7 +154,7 @@ let draftCss = ''
 const selectionAttributes = new MutationObserver(reportSelectors)
 
 function syncActivity(): void {
-  actions?.setActive(active === true && !inspectClicks)
+  actions?.setActive(active === 'hidden' || inspectClicks ? 'hidden' : active)
   motion?.setActive(active)
 }
 

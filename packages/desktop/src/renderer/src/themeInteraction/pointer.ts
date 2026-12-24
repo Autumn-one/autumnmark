@@ -29,7 +29,7 @@ function modified(event: MouseEvent) {
 }
 
 export function pointerGestures(host: HTMLElement, id: string, scene: Scene, options: InteractionOptions,
-  allowed: () => boolean, activePane: () => boolean, excluded: string, signal: AbortSignal) {
+  allowed: (allowInactive?: boolean) => boolean, activePane: () => boolean, excluded: string, signal: AbortSignal) {
   if (!gestureKeys.some(key => key !== 'selection' && options[key])) return
   const design = designFor(id)
   if (!design) return
@@ -50,12 +50,12 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   let suppressTap = false
   let lastMiddle: { step: number; time: number } | undefined
 
-  function available() {
-    return allowed() && !(scene.effect === 'frost' && host.closest('[data-haku-wind-only]'))
+  function available(allowInactive = false) {
+    return allowed(allowInactive) && !(scene.effect === 'frost' && host.closest('[data-haku-wind-only]'))
   }
 
-  function blocked(event: MouseEvent) {
-    return !available() || modified(event) || !(event.target instanceof Element) ||
+  function blocked(event: MouseEvent, allowInactive = false) {
+    return !available(allowInactive) || modified(event) || !(event.target instanceof Element) ||
       !!event.target.closest(controls)
   }
 
@@ -115,7 +115,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   function middle(event: MouseEvent) {
     const isDown = event.type === 'pointerdown' || event.type === 'mousedown'
     if (!options.middle || (event.button !== 1 && !(isDown && event.buttons === 4)) ||
-      !(event.target instanceof Element) || blocked(event)) return
+      !(event.target instanceof Element) || blocked(event, true)) return
 
     // Devices can start at different points in the pointerdown → mousedown → mouseup → auxclick sequence.
     const step = ['pointerdown', 'mousedown', 'mouseup', 'auxclick'].indexOf(event.type)
@@ -148,7 +148,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     cancelPress()
     suppressTap = false
     if (art.current() !== 'combo') art.stop()
-    if (event.button !== 0 || !event.isPrimary || event.pointerType !== 'mouse' || blocked(event) || !(event.target instanceof Element)) {
+    if (event.button !== 0 || !event.isPrimary || event.pointerType !== 'mouse' || blocked(event, true) || !(event.target instanceof Element)) {
       combo = undefined
       return
     }
@@ -192,7 +192,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     const { start, artwork, line } = press
     window.clearTimeout(holdTimer)
     press = undefined
-    if (event.button !== 0 || blocked(event)) {
+    if (event.button !== 0 || blocked(event, true)) {
       suppressTap = true
       reset()
       return
@@ -322,6 +322,8 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
 
   function edge(event: PointerEvent) {
     const kind = event.type === 'pointerenter' ? 'arrival' : 'departure'
+    // Preserve an active middle-click burst when native autoscroll emits boundary pointer events.
+    if (art.current() === 'middle') return
     if (kind === 'departure') reset()
     if (options[kind] && activePane() && event.pointerType === 'mouse' && !event.buttons &&
       !modified(event) && available()) art.edge(kind, sample(event))
@@ -332,6 +334,12 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     host.addEventListener('mousedown', middle, capture)
     host.addEventListener('mouseup', middle, capture)
     host.addEventListener('auxclick', middle, capture)
+    window.addEventListener('mouseup', event => {
+      if (event.button === 1 && lastMiddle && lastMiddle.step < 2 &&
+        !(event.target instanceof Node && host.contains(event.target))) {
+        lastMiddle = undefined
+      }
+    }, capture)
   }
   host.addEventListener('pointermove', move, capture)
   host.addEventListener('pointerup', up, capture)

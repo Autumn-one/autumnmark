@@ -22,6 +22,9 @@ export const useMainStore = defineStore('main', () => {
       const flag = (status as unknown as { status?: boolean } | undefined)?.status
       windowActive.value = !!flag
     })
+    window.addEventListener('focus', () => {
+      windowActive.value = true
+    })
   }
 
   return {

@@ -720,7 +720,7 @@ watchPostEffect(onCleanup => {
   const stop = watch(() => mainStore.windowActive, active => {
     effect?.setActive(active)
     actions?.setActive(active)
-  }, { immediate: true })
+  }, { immediate: true, flush: 'sync' })
   const stopWriting = actions && interaction.value.writing ? watch(
     [() => paneFile.value?.isSaved, () => Math.floor((paneFile.value?.wordCount?.character ?? 0) / 1000)],
     ([saved, count], [wasSaved, previous]) => {

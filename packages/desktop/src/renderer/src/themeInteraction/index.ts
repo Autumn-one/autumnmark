@@ -51,7 +51,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   let previousCover: Element | null = null
   let previousSlot: number | undefined
   let composing = false
-  let active = true
+  let activity: boolean | 'hidden' = true
   let lastDisturbance = -Infinity
   let lastClick = -Infinity
   let lastType = -Infinity
@@ -62,11 +62,13 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   let headingFrame = 0
   let caretFrame = 0
   const animations = new Set<Animation>()
-  const available = () => active && !document.hidden && !composing && !(respectReduced && reduced.matches)
+  const available = (allowInactive = false) =>
+    (allowInactive ? activity !== 'hidden' : activity === true) &&
+    !document.hidden && !composing && !(respectReduced && reduced.matches)
   const heading = () => host.querySelector('.mu-container > h1:is(.mu-atx-heading,.mu-setext-heading):first-of-type')
   const muted = () => pauseTyping && performance.now() - lastType < 1500
   const excluded = 'button, a, input, select, textarea, video, audio, .mu-link, .mu-inline-image, .mu-embedded-image, .mu-embedded-video, [role="button"]'
-  const allowed = () => available() && !muted()
+  const allowed = (allowInactive = false) => available(allowInactive) && !muted()
   const gestures = anime ? animeGestures(host, anime, options, brush.draw, play, allowed, excluded, capture) : undefined
   const pointer = pointerGestures(host, id, scene, options, allowed, activePane, excluded, signal)
   const selection = options.selection ? selectionArt(host, id, scene, options.level === 'full', available, muted, signal) : undefined
@@ -117,7 +119,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   function gesture(event: MouseEvent) {
     const start = down
     down = undefined
-    if (pointer?.suppressTap() || !available() || !start || !(event.target instanceof Element) ||
+    if (pointer?.suppressTap() || !available(true) || !start || !(event.target instanceof Element) ||
       event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) return
     if (event.detail !== 1 || performance.now() - lastClick < 150) return
@@ -190,7 +192,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   }
   function secondaryGesture(event: MouseEvent, kind: 'context' | 'double') {
     if (kind === 'double' && pointer?.suppressTap()) return
-    if (event.button !== (kind === 'context' ? 2 : 0) || !available() || muted() ||
+    if (event.button !== (kind === 'context' ? 2 : 0) || !available(true) || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !(event.target instanceof Element) || event.target.closest(excluded)) return
     // Native word selection is already active on dblclick. Leave it and the context menu untouched.
@@ -347,9 +349,9 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   reduced.addEventListener('change', refreshVisibility, { signal })
   return {
     celebrate,
-    setActive(value: boolean) {
-      active = value
-      if (!active) reset()
+    setActive(value: boolean | 'hidden') {
+      activity = value
+      if (activity !== true) reset()
       else selection?.refresh()
     },
     dispose() {

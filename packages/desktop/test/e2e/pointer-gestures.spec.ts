@@ -431,6 +431,7 @@ test('middle-click survives autoscroll and works with partial mouse event sequen
         new PointerEvent('pointerdown', { ...init, pointerType: 'mouse', isPrimary: true, buttons: 4 }),
         new MouseEvent('mousedown', { ...init, buttons: 4 }),
         new PointerEvent('pointercancel', { pointerType: 'mouse', bubbles: true }),
+        new PointerEvent('pointerleave', { pointerType: 'mouse', clientX: init.clientX, clientY: init.clientY }),
         new Event('scroll'),
         new MouseEvent('mouseup', init),
         new MouseEvent('auxclick', init)
@@ -438,15 +439,27 @@ test('middle-click survives autoscroll and works with partial mouse event sequen
       let canvas: Element | null = null
       const frames = []
       for (const event of events) {
-        el.dispatchEvent(event)
+        const target = event.type === 'pointerleave' ? document.documentElement : el
+        target.dispatchEvent(event)
         const current = document.querySelector('[data-response="middle"]')
         if (!canvas) canvas = current
         frames.push(current !== null && current === canvas && !event.defaultPrevented)
       }
       return frames
     })
-    expect(result).toEqual([true, true, true, true, true, true])
+    expect(result).toEqual([true, true, true, true, true, true, true])
     const surface = await painted(page, 'middle')
+    await expect(surface).toHaveCount(0)
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]?.webContents.send('mt::window-active-status', { status: false })
+    })
+    await expect.poll(() => page.locator('.editor-wrapper').evaluate(el => el.hasAttribute('data-motion-paused'))).toBe(true)
+    await target.click({ button: 'middle' })
+    await painted(page, 'middle')
+    await page.keyboard.press('Escape')
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]?.webContents.send('mt::window-active-status', { status: true })
+    })
     for (const event of ['auxclick', 'mouseup', 'mousedown']) {
       await expect(surface).toHaveCount(0)
       await target.evaluate((el, type) => {
