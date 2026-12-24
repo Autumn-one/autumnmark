@@ -15,9 +15,11 @@
         :saved="savedItems"
         :current-id="theme.id"
         :current-base="theme.base"
-        :applied-id="preferences.theme"
+        :preferences="preferences"
         :disabled="disabled"
         @open="refreshDrafts"
+        @apply="applyFeatured"
+        @duplicate="duplicateFeatured"
         @select="selectTheme"
         @create="createDraft"
         @remove="deleteTheme"
@@ -29,8 +31,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { themeBaseId } from 'common/theme'
-import { localThemeList, maxThemeNameLength, themeBases, type LocalTheme } from '@shared/localTheme'
+import { isDarkThemeId, isFeaturedTheme, themeBaseId } from 'common/theme'
+import { localThemeList, maxThemeNameLength, themeBases, themeSelectionPatch, type LocalTheme } from '@shared/localTheme'
 import type { UserPreferences } from '@shared/types/preferences'
 import { provideMotionPreferences } from '@/themeMotion/preferences'
 import { addThemeStyle } from '@/util/theme'
@@ -41,11 +43,12 @@ import ThemeLibrary from './themeLibrary.vue'
 import { openChatHistory } from './chatHistory'
 import { removeThemeVersions } from './themeVersions'
 import { themeLabel } from './config'
+import { featuredSample } from './featuredSamples'
 import { editableTheme, listThemeDrafts, newThemeDraft, readThemeDraft, removeThemeDraft, themeDraftPrefix,
   type ThemeDraftEntry, type ThemeLibraryItem } from './themeDrafts'
 
 const props = defineProps<{ initial: string; editing: boolean; initialPreferences: UserPreferences }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const ipc = window.electron.ipcRenderer
 const activeKey = 'autumnmark.theme-studio.active-draft'
 const preferences = shallowRef(props.initialPreferences)
@@ -154,6 +157,27 @@ function selectTheme(item: ThemeLibraryItem): void {
     const saved = savedThemes.value.find(theme => theme.id === item.id)
     if (saved) return savedEntry(saved)
   })
+}
+
+function applyFeatured(id: string, fixed: boolean): void {
+  if (!isFeaturedTheme(id)) return
+  navigate(async() => {
+    const current = preferences.value
+    const patch = fixed ? { theme: id, followSystemTheme: false }
+      : themeSelectionPatch(current, id, isDarkThemeId(current.theme))
+    const result = await ipc.invoke('mt::preferences::update', patch)
+    if (result.status !== 'persisted') throw new Error('themeStorageUnavailable')
+    updatePreferences(result.preferences)
+  }, 'preferences.theme.changeFailed')
+}
+
+function duplicateFeatured(base: string): void {
+  if (!isFeaturedTheme(base)) return
+  const original = themeLabel(base) + ' · ' + t('studio.copy')
+  const names = new Set([...draftItems.value, ...savedItems.value].map(item => item.name.trim()))
+  let name = original
+  for (let n = 2; names.has(name); n++) name = original + ' (' + n + ')'
+  switchTo(() => newThemeDraft(name, base), featuredSample(base, locale.value)?.markdown)
 }
 
 function createDraft(name: string, base: string): void {

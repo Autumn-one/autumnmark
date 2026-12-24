@@ -159,7 +159,7 @@
             :theme="previewTheme"
             :markdown="selected.snapshot.sample ?? themeSample(locale).markdown"
             :sidebar="t('studio.sample')"
-            :demo="selected.snapshot.sample === null"
+            :demo="selected.snapshot.sample === null || isFeaturedSample(selected.snapshot.sample)"
             :source="false"
             filename=""
             @dismiss="dialog?.close()"
@@ -232,6 +232,7 @@ import DocumentHistoryDetail from '@/components/history/documentHistoryDetail.vu
 import PreviewFrame from './previewFrame.vue'
 import { themeLabel } from './config'
 import { themeSample } from './sample'
+import { isFeaturedSample } from './featuredSamples'
 import type { ThemeVersion } from './themeVersions'
 
 type HistoryVersion = ThemeVersion & { theme?: LocalTheme }
