@@ -4,6 +4,7 @@ import { painter } from './paint'
 import { arcFor } from './arcs'
 import { spineTrail } from './kimimaro'
 import { techniqueAt } from './jujutsu'
+import { chapterScene, cutBounds } from './fujihana'
 import { coverBounds, coverScene, coverSelector, hasCovers } from '../themeCovers/library'
 
 const crossing = 'autumnmark.valley.crossing'
@@ -33,6 +34,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const jujutsu = id === 'jujutsu'
   const hinata = id === 'hinata'
   const clickEffect = hinata ? 'twin-lions' : kimimaro ? 'spikes' : 'click'
+  const fujihana = id === 'fujihana'
   const trail = kimimaro && options.hover ? spineTrail(host, options.level === 'full') : undefined
   let state = 0
   let previousCover: Element | null = null
@@ -42,10 +44,11 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   let lastClick = -Infinity
   let lastType = -Infinity
   let lastEmber = -Infinity
-  let down: { x: number; y: number } | undefined
+  let down: { x: number; y: number; cover?: Element | null } | undefined
   let pending = 0
   let title: Element | null = null
   let headingFrame = 0
+  let caretFrame = 0
   const animations = new Set<Animation>()
   const available = () => active && !document.hidden && !composing && !(respectReduced && reduced.matches)
   const heading = () => host.querySelector('.mu-container > h1:is(.mu-atx-heading,.mu-setext-heading):first-of-type')
@@ -54,6 +57,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   function clear() {
     window.clearTimeout(pending)
     cancelAnimationFrame(headingFrame)
+    cancelAnimationFrame(caretFrame)
     brush.reset()
     trail?.reset()
     for (const animation of animations) animation.cancel()
@@ -66,6 +70,28 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     animations.add(animation)
     animation.oncancel = animation.onfinish = () => animations.delete(animation)
   }
+  function shine(heading: Element) {
+    const box = heading.getBoundingClientRect()
+    const from = { x: box.left, y: box.bottom }
+    const to = { x: box.right, y: box.bottom - 4 }
+    brush.respond(from, 'cut', chapterScene(heading, preset), cutBounds(from, to))
+  }
+  function swipe(event: PointerEvent) {
+    const start = down
+    if (!start?.cover || !available() || muted() || event.button !== 0 || !event.isPrimary ||
+      event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !(event.target instanceof Element) ||
+      start.cover !== event.target.closest(coverSelector) || event.target.closest(excluded) ||
+      document.getSelection()?.isCollapsed === false) return
+    const end = { x: event.clientX, y: event.clientY }
+    if (Math.hypot(end.x - start.x, end.y - start.y) < 20) return
+    const box = coverBounds(start.cover)
+    if (Math.min(start.x, end.x) < box.left + box.width * 0.4) return
+    const artwork = coverScene(id, start.cover, preset)
+    down = undefined
+    brush.respond(start, 'cut', artwork, cutBounds(start, end))
+    brush.draw(end, 'scene', box, 0, 1, artwork)
+    play('scene')
+  }
   function gesture(event: MouseEvent) {
     const start = down
     down = undefined
@@ -76,7 +102,18 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     if (!doubleClick && (event.detail !== 1 || performance.now() - lastClick < 150)) return
     const point = { x: event.clientX, y: event.clientY }
     if (!doubleClick && options.writing && event.target.matches('.mu-task-list-checkbox:checked')) {
-      brush.draw(point, jujutsu ? 'flash' : 'reward')
+      if (fujihana) {
+        const item = event.target.closest('li')
+        const list = item?.parentElement
+        if (!item || !list) return
+        const box = item.getBoundingClientRect()
+        const end = { x: Math.min(point.x + 240, box.right), y: point.y - 5 }
+        const artwork = chapterScene(item, preset)
+        brush.respond(point, 'cut', artwork, cutBounds(point, end))
+        if (!list.querySelector('.mu-task-list-checkbox:not(:checked)')) {
+          brush.respond({ x: Math.min(end.x + 38, box.right - 28), y: point.y }, 'stamp', artwork)
+        }
+      } else brush.draw(point, jujutsu ? 'flash' : 'reward')
       play('task')
       return
     }
@@ -114,9 +151,15 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     } else if (doubleClick) {
       brush.draw(point, 'forest')
     } else {
-      const kind = jujutsu ? techniqueAt(event.target, point) : clickEffect
-      const artwork = arc && title ? coverScene(id, title, preset) : preset
-      brush.draw(point, kind, undefined, 0, 1, artwork)
+      if (fujihana) {
+        const subheading = event.target.closest('.mu-container > :is(h2, h3, h4)')
+        if (subheading) shine(subheading)
+        else brush.respond(point, 'click', chapterScene(event.target, preset))
+      } else {
+        const kind = jujutsu ? techniqueAt(event.target, point) : clickEffect
+        const artwork = arc && title ? coverScene(id, title, preset) : preset
+        brush.draw(point, kind, undefined, 0, 1, artwork)
+      }
       play('tap')
     }
   }
@@ -130,7 +173,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     trail?.follow({ x, y })
     if (performance.now() - lastHover < 115) return
     lastHover = performance.now()
-    if (!trail) brush.draw({ x, y }, jujutsu ? 'dust' : 'hover')
+    if (fujihana) brush.respond({ x, y }, 'hover', chapterScene(event.target, preset))
+    else if (!trail) brush.draw({ x, y }, jujutsu ? 'dust' : 'hover')
     if (arc) return
     for (const el of host.querySelectorAll('.am-fall, .am-butterfly, .am-haze')) {
       if (animations.size >= 10) break
@@ -160,9 +204,23 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   if (options.click || options.scene || options.writing) {
     host.addEventListener('pointerdown', event => {
       if (hinata) clear()
-      down = event.isPrimary ? { x: event.clientX, y: event.clientY } : undefined
+      const cover = fujihana && options.scene && event.target instanceof Element && !event.target.closest(excluded)
+        ? event.target.closest(coverSelector) : null
+      down = event.isPrimary ? { x: event.clientX, y: event.clientY, cover } : undefined
     }, capture)
     host.addEventListener('click', gesture, capture)
+  }
+  if (fujihana && options.scene) {
+    host.addEventListener('pointerup', swipe, capture)
+    host.addEventListener('pointercancel', () => { down = undefined }, capture)
+  }
+  if (fujihana && options.hover) {
+    host.addEventListener('pointerover', event => {
+      if (!available() || muted() || event.buttons || !(event.target instanceof Element) || event.target.closest(excluded)) return
+      const subheading = event.target.closest('.mu-container > :is(h2, h3, h4)')
+      if (!subheading || (event.relatedTarget instanceof Node && subheading.contains(event.relatedTarget))) return
+      shine(subheading)
+    }, capture)
   }
   if (options.hover) host.addEventListener('pointermove', hover, capture)
   if (trail) {
@@ -174,9 +232,28 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   }
   host.addEventListener('compositionstart', () => {
     composing = true
-    if (hinata) clear()
+    if (hinata || fujihana) clear()
   }, capture)
+  function typingEffect() {
+    if (!available()) return
+    const selection = document.getSelection()
+    if (!selection?.isCollapsed || !selection.rangeCount || !host.contains(selection.anchorNode)) return
+    const element = selection.anchorNode?.parentElement
+    if (!element || element.closest(excluded)) return
+    const rect = selection.getRangeAt(0).getBoundingClientRect()
+    if (rect.height) brush.respond({ x: rect.x, y: rect.bottom - 3 }, 'type', chapterScene(element, preset))
+  }
   host.addEventListener('compositionend', () => { composing = false }, capture)
+  if (fujihana && options.writing && !pauseTyping) {
+    // Composition and input can commit the same text before Muya finishes placing the caret.
+    const schedule = () => {
+      if (!available()) return
+      cancelAnimationFrame(caretFrame)
+      caretFrame = requestAnimationFrame(typingEffect)
+    }
+    host.addEventListener('compositionend', schedule, capture)
+    host.addEventListener('input', schedule, capture)
+  }
   host.addEventListener('beforeinput', () => {
     if (hinata && pauseTyping) clear()
     lastType = performance.now()

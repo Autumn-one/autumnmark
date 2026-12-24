@@ -195,6 +195,13 @@
     "follow": "Usar el ciclo del documento",
     "reset": "Restablecer orden",
     "done": "Listo",
+    "fujihana": {
+      "1": "Máscara sobre las olas",
+      "2": "Tren de fuego",
+      "3": "Trueno y relámpago",
+      "4": "Mansión Mariposa",
+      "5": "Amanecer en Fujikasane"
+    },
     "hinata": {
       "1": "Una mirada atrás",
       "2": "Byakugan",

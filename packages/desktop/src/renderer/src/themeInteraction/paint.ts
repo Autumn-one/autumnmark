@@ -2,13 +2,24 @@ import { drawStorm, isStorm } from '../themeMotion/storm'
 import type { Scene } from '../themeExperience/registry'
 import { positionCanvas, responseCanvas, type Point } from './canvas'
 import { boneResponse, type BoneEffect } from './kimimaro'
-import { coverTechnique, techniqueResponse, type Technique } from './jujutsu'
+import { coverTechnique, isTechnique, techniqueResponse, type Technique } from './jujutsu'
 import { twinLions } from './hinata'
+import { paintFujihana, type FujihanaEffect } from './fujihana'
 import { arcFor, type Reaction } from './arcs'
 
 type Pen = CanvasRenderingContext2D
-type ResponseKind = Reaction | 'twin-lions' | BoneEffect | Technique
+type ResponseKind = Reaction | 'twin-lions' | BoneEffect | Technique | FujihanaEffect
 const turn = Math.PI * 2
+
+function durationMs(kind: ResponseKind, full: boolean, storm: boolean, fujihana: boolean) {
+  if (kind === 'hover' || kind === 'type') return 450
+  if (kind === 'cut') return 660
+  if (kind === 'scene') {
+    if (fujihana) return 3000
+    return storm ? 2600 : 1550
+  }
+  return full ? 1080 : 730
+}
 
 function ring(c: Pen, radius: number, ratio = 1) {
   c.beginPath()
@@ -236,8 +247,11 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         if (canvas.dataset.response === 'spikes') clear(canvas)
       }
     }
-    const oldest = active.keys().next().value
-    if (active.size >= 6 && oldest) clear(oldest)
+    if (active.size >= 6) {
+      const canvases = Array.from(active.keys())
+      const transient = canvases.find(canvas => canvas.dataset.response === 'hover' || canvas.dataset.response === 'type')
+      clear(transient ?? canvases[0])
+    }
     const bounds = host.getBoundingClientRect()
     let response: {
       rect: DOMRect
@@ -250,11 +264,11 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       response = boneResponse(kind, point, bounds, full)
     } else if (kind === 'scene') {
       if (scene.effect === 'void') response = techniqueResponse(coverTechnique(artwork.effect), point, full, rect)
-    } else if (kind !== 'click' && kind !== 'hover' && kind !== 'reward' && kind !== 'save') {
+    } else if (scene.effect === 'void' && isTechnique(kind)) {
       response = techniqueResponse(kind, point, full)
     }
     const area = response?.rect ?? rect
-    const size = full ? 174 : 110
+    const size = kind === 'type' ? 72 : full ? 174 : 110
     const width = Math.min(area?.width ?? size, window.innerWidth)
     const height = Math.min(area?.height ?? size, window.innerHeight)
     if (width <= 0 || height <= 0) return
@@ -273,7 +287,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     positionCanvas(c, bounds, left, top)
     const start = performance.now()
     const storm = kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
-    const duration = response?.duration ?? (storm ? 2600 : kind === 'scene' ? arc?.duration ?? 1550 : kind === 'hover' ? 450 : full ? 1080 : 730)
+    const fujihana = scene.effect === 'water' && kind !== 'save'
+    const duration = response?.duration ?? (kind === 'scene' ? arc?.duration : undefined) ?? durationMs(kind, full, !!storm, fujihana)
     function frame(now: number) {
       const t = Math.max(0, (now - start) / duration)
       if (t >= 1 || !c) {
@@ -287,6 +302,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         response.paint(c, t)
       } else if (arc && (kind === 'click' || kind === 'hover' || kind === 'reward' || kind === 'save' || kind === 'scene')) {
         arc.draw(c, { kind, t, full, origin, width, height, slot: artwork.slot ?? 1 })
+      } else if (fujihana) {
+        paintFujihana(c, artwork, kind, origin, width, height, full, t)
       } else if (storm) {
         drawStorm(c, storm, width, height, t * duration / 1000, full)
       } else if (kind === 'scene') cover(c, artwork, t, width, height, step, side, origin)
@@ -313,5 +330,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     }
     active.set(canvas, requestAnimationFrame(frame))
   }
-  return { draw, reset() { for (const canvas of active.keys()) clear(canvas) } }
+  function respond(point: Point, kind: 'click' | 'hover' | FujihanaEffect, artwork: Scene, rect?: DOMRect) {
+    draw(point, kind, rect, 0, 1, artwork)
+  }
+  return { draw, respond, reset() { for (const canvas of active.keys()) clear(canvas) } }
 }

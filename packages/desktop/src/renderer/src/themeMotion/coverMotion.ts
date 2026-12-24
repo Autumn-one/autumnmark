@@ -1,5 +1,6 @@
 import { coverSelector, touchesHeading } from '../themeCovers/library'
 import { drawHinataInk } from './hinataInk'
+import { drawFujihana } from './fujihana'
 
 interface Cover {
   pen: CanvasRenderingContext2D
@@ -11,7 +12,13 @@ interface Cover {
 }
 
 // The overlay lives outside Muya so editing, copying and exporting never include a canvas.
-export function attachHinata(host: HTMLElement, layer: HTMLElement, full: boolean) {
+export function attachCoverMotion(
+  host: HTMLElement,
+  layer: HTMLElement,
+  full: boolean,
+  theme: 'hinata' | 'fujihana'
+) {
+  const draw = theme === 'hinata' ? drawHinataInk : drawFujihana
   const visible = new Map<Element, Cover>()
   const observed = new Set<Element>()
   const interval = 1000 / (full ? 32 : 20)
@@ -30,21 +37,26 @@ export function attachHinata(host: HTMLElement, layer: HTMLElement, full: boolea
     }
     const bounds = heading.getBoundingClientRect()
     const text = heading.querySelector(':scope > .mu-content')?.getBoundingClientRect() ?? bounds
-    // Each illustration leaves a different amount of clear paper on its left.
-    const gutter = [0.29, 0.4, 0.34, 0.31, 0.19][slot - 1]
     const artWidth = parseFloat(style.width) || bounds.width
-    const width = Math.min(
-      bounds.width * 0.55,
-      Math.max(bounds.width * 0.36, bounds.width - artWidth * (1 - gutter))
-    )
+    let width = artWidth
+    let x = bounds.left + (parseFloat(style.left) || 0)
+    if (theme === 'hinata') {
+      // Each illustration leaves a different amount of clear paper on its left.
+      const gutter = [0.29, 0.4, 0.34, 0.31, 0.19][slot - 1]
+      width = Math.min(
+        bounds.width * 0.55,
+        Math.max(bounds.width * 0.36, bounds.width - artWidth * (1 - gutter))
+      )
+      x = bounds.left
+    }
     const height = Math.min(bounds.height, parseFloat(style.height) || bounds.height)
     const top = bounds.top + (bounds.height - height) / 2
     const canvas = cover.pen.canvas
-    const left = bounds.left - origin.left + 'px'
+    const left = x - origin.left + 'px'
     const offset = top - origin.top + 'px'
     if (canvas.style.left !== left) canvas.style.left = left
     if (canvas.style.top !== offset) canvas.style.top = offset
-    cover.text = new DOMRect(text.left - bounds.left, text.top - top, text.width, text.height)
+    cover.text = new DOMRect(text.left - x, text.top - top, text.width, text.height)
     const ratio = Math.min(window.devicePixelRatio, 2)
     const pixels = Math.round(width * ratio)
     const rows = Math.round(height * ratio)
@@ -71,7 +83,7 @@ export function attachHinata(host: HTMLElement, layer: HTMLElement, full: boolea
       nextLayout = now + 120
     }
     for (const { pen, slot, start, width, height, text } of visible.values()) {
-      drawHinataInk(pen, slot, elapsed - start, full, width, height, text)
+      draw(pen, slot, elapsed - start, full, width, height, text)
     }
   }
 
@@ -98,7 +110,7 @@ export function attachHinata(host: HTMLElement, layer: HTMLElement, full: boolea
         const canvas = document.createElement('canvas')
         const pen = canvas.getContext('2d')
         if (!pen) continue
-        canvas.className = 'am-hinata'
+        canvas.className = 'am-' + theme
         layer.append(canvas)
         visible.set(target, { pen, slot: 0, start: 0, width: 0, height: 0, text: new DOMRect() })
       }

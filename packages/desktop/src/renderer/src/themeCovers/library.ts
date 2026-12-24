@@ -3,6 +3,7 @@ import type { Scene } from '@/themeExperience/registry'
 // Percent coordinates in the uncropped artwork. The original (slot 1) already has its own scene.
 type Accent = [x: number, y: number, color: string, effect?: Scene['effect']]
 const accents = {
+  fujihana: [[59, 35, '#ff9b61', 'embers'], [61, 62, '#ffd579', 'lightning'], [60, 46, '#d2aaf7', 'butterfly'], [71, 48, '#efb6cd', 'petal']],
   hinata: [[25, 50, '#b8a3e7', 'ripple'], [27, 71, '#da773a', 'leaf'], [28, 77, '#54caff', 'wake'], [16, 84, '#f2ba6a', 'lights']],
   jujutsu: [[21, 52, '#ff6d70', 'flash'], [24, 56, '#76d6bd', 'shadow'], [20, 50, '#ffaf72', 'nail'], [20, 50, '#ff5367', 'slash']],
   kimimaro: [[90, 82, '#cd4439', 'petal'], [32, 44, '#d6e8d0', 'leaf'], [34, 35, '#ab89c9', 'petal'], [83, 21, '#f09552', 'gold']],
@@ -52,9 +53,12 @@ export async function coverImages(base: CoverTheme): Promise<string> {
 
 export function coverScene(id: string, element: Element, scene: Scene): Scene {
   if (!hasCovers(id)) return scene
-  const index = Number(getComputedStyle(element).getPropertyValue('--am-slot')) - 2
-  const accent: Readonly<Accent> | undefined = accents[id][index]
-  return accent ? { ...scene, effect: accent[3] ?? scene.effect, primary: accent[2], slot: index + 2 } : scene
+  return slotScene(id, Number(getComputedStyle(element).getPropertyValue('--am-slot')), scene)
+}
+
+export function slotScene(id: CoverTheme, slot: number, scene: Scene): Scene {
+  const accent: Readonly<Accent> | undefined = accents[id][slot - 2]
+  return accent ? { ...scene, effect: accent[3] ?? scene.effect, primary: accent[2], slot } : scene
 }
 
 export interface CoverPlan {
@@ -134,6 +138,7 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
     --am-picture:var(--am-art-${slot},var(--cover-art));
     --am-light:var(--am-light-${slot},center);
     --am-color:var(--am-color-${slot},transparent);
+    ${base === 'fujihana' ? `--am-label:var(--am-label-${slot});` : ''}
     --am-frame-name:${slot === 1 ? '--am-original' : 'none'};
     --am-glow:${slot === 1 ? 'none' : 'am-cover-glow'};
   }`
@@ -146,6 +151,14 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
       const slot = pin ?? plan.order[index % plan.order.length]
       rules.push(`${coverSelector}:nth-child(${index + 1} of ${coverHeading}) ~ :is(.mu-block-quote,h2,h3) {
         --jjk-chapter:${slot};--jjk-art:var(--jjk-quote-${slot});--jjk-tone:var(--am-color-${slot},var(--themeColor));
+      }`)
+    } else if (base === 'fujihana') {
+      const chapter = pin ?? plan.order[index % plan.order.length]
+      rules.push(`${coverSelector}:nth-child(${index + 1} of ${coverHeading}) ~ :is(h2, h3, h4, p, ul, ol, blockquote, .mu-block-quote){
+        --chapter-slot:${chapter};
+        --chapter-ink:var(--am-color-${chapter},var(--themeColor));
+        --chapter-picture:var(--am-art-${chapter},var(--cover-art));
+        --chapter-mark:var(--am-mark-${chapter});
       }`)
     }
   })

@@ -540,6 +540,28 @@
   .am-title-fx:empty {
     display: none;
   }
+  .am-title-fx.am-cover-layer {
+    position-anchor: none;
+    position-visibility: always;
+    inset: 0;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    mask-image: none;
+  }
+  .am-fujihana {
+    border-radius: 8px;
+    animation: am-gleam 5.6s ease-in-out infinite;
+  }
+  .am-air:has(+ .am-cover-layer) {
+    mask-image: linear-gradient(
+      90deg,
+      black,
+      transparent calc(50% - var(--am-col) / 2),
+      transparent calc(50% + var(--am-col) / 2),
+      black
+    );
+  }
   @container (width: 0px) {
     .am-title-fx > * {
       display: none;

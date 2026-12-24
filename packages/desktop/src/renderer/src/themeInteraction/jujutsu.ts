@@ -19,6 +19,11 @@ const colors: Record<Technique, string> = {
   nail: '#ff9849',
   echo: '#84bcff'
 }
+
+export function isTechnique(kind: string): kind is Technique {
+  return Object.hasOwn(colors, kind)
+}
+
 const duration = {
   void: 1950,
   blue: 1250,

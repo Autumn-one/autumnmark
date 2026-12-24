@@ -3,7 +3,7 @@ import type { Score } from '@shared/themeExperience'
 import type { ArcEffect } from '../themeInteraction/arcs'
 
 type Effect = 'ink' | 'petal' | 'plane' | 'butterfly' | 'stars' | 'orbit' | 'galaxy' | 'moon' | 'gold' | 'leaf' |
-  'feather' | 'seal' | 'ripple' | 'lights' | 'pixels' | 'wake' | 'clash' | 'cascade' | 'embers' | 'lightning' | 'rain' |
+  'feather' | 'seal' | 'ripple' | 'lights' | 'pixels' | 'wake' | 'clash' | 'cascade' | 'embers' | 'lightning' | 'rain' | 'water' |
   'void' | 'flash' | 'shadow' | 'nail' | 'slash' | ArcEffect
 type Ambience = 'brook' | 'leaves' | 'rain' | 'waves' | 'space' | 'falls'
 type Sound = 'drop' | 'chime' | 'paper' | 'bell' | 'spark' | 'wing' | 'leaf' | 'skip' | 'rustle'
@@ -14,6 +14,7 @@ function scene(effect: Effect, music: Score, ambient: Ambience, effects: Sound, 
 
 export type Scene = ReturnType<typeof scene> & { slot?: number }
 export const scenes = {
+  fujihana: scene('water', 'midnight', 'brook', 'drop', '#77d6df', '#e0bc82'),
   hinata: scene('leaf', 'spring', 'leaves', 'chime', '#ce7137', '#9474b6'),
   jujutsu: scene('void', 'rift', 'rain', 'spark', '#467fff', '#89d2ff'),
   kimimaro: scene('ripple', 'pines', 'rain', 'drop', '#428373', '#ae382e'),

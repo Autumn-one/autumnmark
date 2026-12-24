@@ -1,0 +1,255 @@
+@font-face {
+  font-family: 'Fujihana Brush';
+  src: url('./fujihana/brush.woff2?inline') format('woff2');
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --editorBgColor: #0c161f;
+  --editorColor: #dbe2e5;
+  --themeColor: #77d6df;
+  --sideBarBgColor: #0a131c;
+  --folio-ink: #fae8c9;
+  --folio-soft: #a4b7c4;
+  --folio-rule: #364856;
+  --folio-print: #ee7056;
+  --folio-second: #e0bc82;
+  --folio-tint: #1e303e;
+  --folio-quote: #142731;
+  --folio-inline: #dbc9ed;
+  --folio-literal: #ff9b61;
+  --folio-mark: #724026;
+  --folio-mark-ink: #ffe7a7;
+  --folio-prose-spacing: 0.048em;
+  --folio-heading-spacing: 0.07em;
+  --h1Color: #fff2d9;
+  --story-font: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  --cover-font: 'Fujihana Brush', KaiTi, 'Kaiti SC', var(--story-font);
+  --cover-art: url('./fujihana/water.webp?inline');
+  --cover-sky: #09131e;
+  --cover-veil: #06142670;
+  --cover-shadow: 0 2px 8px #000b;
+  --cover-size: calc(4cqi + 4px);
+  --am-color-1: var(--themeColor);
+  --am-label-1: '◆  水之呼吸 · 生生流转';
+  --am-label-2: '◆  炎之呼吸 · 炼狱';
+  --am-label-3: '◆  雷之呼吸 · 霹雳一闪';
+  --am-label-4: '◆  虫之呼吸 · 戏弄';
+  --am-label-5: '◆  最终选拔 · 藤袭山';
+  --am-mark-1: url('./fujihana/wave.svg?inline');
+  --am-mark-2: url('./fujihana/flame.svg?inline');
+  --am-mark-3: url('./fujihana/bolt.svg?inline');
+  --am-mark-4: url('./fujihana/wing.svg?inline');
+  --am-mark-5: url('./fujihana/gate.svg?inline');
+  --chapter-rule: linear-gradient(90deg, #e0bc82, #bdaf9655);
+  --chapter-icon: url('./fujihana/earring.svg?inline');
+  --chapter-end: url('./fujihana/sword.svg?inline');
+  --divider-icon: url('./fujihana/guard.svg?inline');
+}
+.side-bar-pane.side-bar-left {
+  isolation: isolate;
+}
+.side-bar-pane.side-bar-left::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  aspect-ratio: 2 / 3;
+  max-height: 55%;
+  background: url('./fujihana/crow.webp?inline') center 78% / cover;
+  mask-image: linear-gradient(transparent, black 35%);
+  opacity: 0.58;
+  z-index: -1;
+  pointer-events: none;
+}
+.side-bar-pane.side-bar-left:has(.side-bar-toc) .el-tree {
+  background-color: transparent;
+}
+.mu-container::after {
+  content: '';
+  display: block;
+  pointer-events: none;
+  height: min(25cqi, 250px);
+  background: url('./fujihana/heirlooms.webp?inline') right 73% / 62% auto no-repeat;
+  mask-image:
+    linear-gradient(transparent, black 38%, black 91%, transparent),
+    linear-gradient(90deg, transparent 39%, black 71%);
+  mask-composite: intersect;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --am-feather: linear-gradient(90deg, transparent 21%, black 31%);
+    --am-extension:
+      linear-gradient(90deg, #09131e2e 7%, var(--cover-sky) 32%),
+      var(--am-picture, var(--cover-art)) left center / 100% var(--am-height) no-repeat;
+    --cover-caption: var(--am-label, var(--am-label-1));
+    --caption-color: var(--am-color, var(--themeColor));
+    font-size: clamp(1.16em, var(--cover-size), 2.7em);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: 0.012em;
+    padding: 0.14em calc(var(--am-width) * 0.645) 0.14em clamp(5%, 16cqi - 100px, 12%);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    display: grid;
+    justify-items: start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty) {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0 0.52em 0.14em 0;
+    margin-top: 0.56em;
+    rotate: -3deg;
+    background: linear-gradient(90deg, #ba301c, #ed5435 56%, transparent) left bottom / 100% 0.066em
+      no-repeat;
+  }
+  :scope
+    h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)
+    > .mu-content:not(:empty)::before {
+    content: '鬼灭之刃';
+    top: -1.9em;
+    left: 0;
+    padding-left: 3.2em;
+    font: 600 0.28em / 1.2 var(--story-font);
+    letter-spacing: 0.16em;
+    white-space: nowrap;
+    color: #f0cea3;
+    background: url('./fujihana/checks.svg?inline') left center / 2.5em 1em no-repeat;
+  }
+  :scope
+    h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)
+    > .mu-content:not(:empty)::after {
+    content: '滅';
+    top: 48%;
+    right: 0;
+    translate: 0 -50%;
+    rotate: 6deg;
+    font: 400 0.32em / 1 var(--cover-font);
+    color: #fff0d1;
+    background: #b4281d;
+    box-shadow:
+      0 0 0 1px #ce392c,
+      inset 0 0 0 1px #ffd7a9;
+    text-shadow: none;
+    padding: 0.12em;
+  }
+  :scope
+    h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(
+      > .mu-content:not(:empty)
+    )::after {
+    margin-top: 0.75em;
+    font-size: clamp(9px, 1.58cqi, 15px);
+    letter-spacing: 0.1em;
+    text-shadow: var(--cover-shadow);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: 1.54em;
+    padding-left: 1.4em;
+    padding-right: 4.6em;
+    background-size: calc(100% - 6.5em) 1px;
+    background-position: center right 4.3em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    width: 0.95em;
+    height: 1.5em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    width: 4.6em;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+    color: var(--chapter-ink, var(--themeColor));
+    --subheading-mark: var(--chapter-mark, var(--am-mark-1)) center / contain no-repeat;
+    font-size: 1.29em;
+    padding-left: 1.72em;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    width: 1.35em;
+    height: 1.35em;
+    left: 0;
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 1.65em;
+    background: url('./fujihana/miniSword.svg?inline') left center / 1.15em auto no-repeat;
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 0.7em;
+    background: linear-gradient(90deg, #c0a1d0 2px, transparent 2px 4px, #c0a1d0 4px) left center / 5px 1em no-repeat;
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 0;
+    background: linear-gradient(90deg, #627487, transparent) left bottom / 6em 1px no-repeat;
+  }
+  :scope .mu-paragraph {
+    --strong-color: var(--chapter-ink, var(--themeColor));
+    line-height: max(1.96, var(--mu-line-height, 1.8));
+  }
+  :scope
+    .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(
+      :has(.mu-inline-image, .mu-embedded-image, video)
+    ) {
+    --tint: var(--chapter-ink, var(--themeColor));
+    padding: 0.93em 16% 0.93em 3.5em;
+    border-left: 3px solid var(--tint);
+    background:
+      linear-gradient(90deg, var(--folio-quote) 65%, #14273175),
+      var(--chapter-picture, var(--cover-art)) right 84% / 46% auto no-repeat var(--folio-quote);
+  }
+  :scope
+    .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(
+      :has(.mu-inline-image, .mu-embedded-image, video)
+    )::before {
+    content: '“';
+    inset: 0.1em auto auto 0.16em;
+    width: auto;
+    font:
+      4em / 1 Georgia,
+      serif;
+    color: var(--tint);
+    opacity: 0.73;
+    background: none;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child {
+    font: 400 1.39em / 1.58 var(--cover-font);
+  }
+  :scope > h1 + .mu-paragraph:has(+ h2) {
+    text-align: center;
+    color: #f6e9cf;
+    letter-spacing: 0.09em;
+  }
+  @container (width >= 620px) {
+    :scope > h1 + .mu-paragraph:has(+ h2):not(.mu-active) > .mu-content::before,
+    :scope > h1 + .mu-paragraph:has(+ h2):not(.mu-active) > .mu-content::after {
+      content: '';
+      display: inline-block;
+      width: 9cqi;
+      height: 0.5em;
+      margin: 0 1.2em;
+      vertical-align: middle;
+      background: linear-gradient(90deg, transparent, var(--folio-second)) center / 100% 1px
+        no-repeat;
+      border-right: 0.37em solid var(--folio-second);
+      pointer-events: none;
+    }
+    :scope > h1 + .mu-paragraph:has(+ h2):not(.mu-active) > .mu-content::after {
+      rotate: 180deg;
+    }
+  }
+  @container (width < 500px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 4% 62%;
+    }
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-right: 0;
+      font-size: 1.34em;
+    }
+    :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child) {
+      padding-inline: 2.6em 4%;
+    }
+  }
+  @container (width < 340px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 4% 42%;
+    }
+  }
+}

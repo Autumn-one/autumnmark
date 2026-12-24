@@ -71,6 +71,10 @@ export const featuredThemes = [
   {
     id: 'tianya-dance', name: '一舞惊鸿', dark: false, background: '#f5faff',
     keywords: '诛仙 誅仙 陆雪琪 陸雪琪 天水寨 天琊 鬼厉 Zhu Xian Jade Dynasty Lu Xueqi'
+  },
+  {
+    id: 'fujihana', name: '藤花夜行', dark: true, background: '#0c161f',
+    keywords: '鬼灭之刃 鬼滅之刃 鬼滅の刃 炭治郎 祢豆子 禰豆子 善逸 炼狱 煉獄 蝴蝶忍 紫藤 水之呼吸 无限列车 無限列車 Demon Slayer Kimetsu no Yaiba Wisteria'
   }
 ] as const
 

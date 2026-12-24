@@ -2,7 +2,7 @@
 
 In **Preferences → Theme**, apply an illustrated theme or a custom theme with an experience preset. Interaction and audio settings belong to the selected theme ID. A duplicate starts with quiet defaults. The ordinary motion controls still govern the continuous title and background animation.
 
-The Jujutsu, Hinata, Kimimaro, Valley, After School, Xian Ni and Classic Arcs themes each start with a cycle of five covers. Open **Covers** in the editor footer to select the illustrations in playback order. Keep a single selection to use one cover throughout. Hover a top-level H1 and choose **Change cover**, or select the heading in the menu, to pin one illustration without shifting subsequent headings. **Use document cycle** removes that pin. Choices are local to this device, file path and theme. They never add markup to a document. Identical headings are distinguished by their occurrence in the file.
+The Fujihana, Jujutsu, Hinata, Kimimaro, Valley, After School, Xian Ni and Classic Arcs themes each start with a cycle of five covers. Open **Covers** in the editor footer to select the illustrations in playback order. Keep a single selection to use one cover throughout. Hover a top-level H1 and choose **Change cover**, or select the heading in the menu, to pin one illustration without shifting subsequent headings. **Use document cycle** removes that pin. Choices are local to this device, file path and theme. They never add markup to a document. Identical headings are distinguished by their occurrence in the file.
 
 In **独战七神**, the three extra covers are optional. Select them in the footer menu to include them in the cycle or pin one to a chapter. **Reset** restores the five main covers. Four-character Chinese titles run vertically while you read and horizontally while you edit.
 
@@ -22,6 +22,8 @@ Click the right side of a cover to see its scene. Changing the illustration chan
 ## Other scenes
 
 In **无量空处** (Unlimited Void), click a heading cover to play its technique. The chapter’s quotes follow its cover. Click 「苍」, 「赫」 or 「茈」 in the sample to see attraction, repulsion or both combined. The English sample uses 「Blue」, 「Red」 and 「Purple」. **Writing milestones** adds Black Flash on task completion and a seal on save. To see sparks at the caret, also turn off **Pause while typing**. **Full** motion adds stars in the margins and rain over the sidebar.
+
+In **藤花夜行** (Wisteria by Night), click or swipe across the right side of a cover for water, flame, lightning, butterflies or falling wisteria. Chapter accents follow the pinned illustration. Enable **Pointer trails** to light up subheadings on hover. With **Writing milestones** enabled, finishing a checklist leaves a brief vermilion seal. Turn off **Pause while typing** to see small trails at the caret after text input. Composition stays quiet until the input method commits the text.
 
 In **向阳而立** (Facing the Sun), each visible H1 has its own effect. Pin a different cover to switch between golden leaves, lavender ripples, gusts, blue light and paired trails. **Gentle** keeps the effects in the title area. **Full** also adds drifting leaves in the margins and highlights on chapter rules and quotations.
 

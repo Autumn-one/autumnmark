@@ -195,6 +195,13 @@
     "follow": "Suivre le cycle du document",
     "reset": "Rétablir l’ordre initial",
     "done": "Terminé",
+    "fujihana": {
+      "1": "Masque sur les vagues",
+      "2": "Train de feu",
+      "3": "Éclair fulgurant",
+      "4": "Domaine des papillons",
+      "5": "Aube sur le Fujikasane"
+    },
     "hinata": {
       "1": "Un regard en arrière",
       "2": "Byakugan",

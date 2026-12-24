@@ -10,7 +10,8 @@ import {
 describe('illustrated heading covers', () => {
   it('keeps distinct artwork for all default and optional cover slots', async() => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(18)
+    expect(sets).toHaveLength(19)
+    expect(sets).toContain('fujihana')
     expect(sets).toContain('hinata')
     expect(sets).toContain('valley-scar')
     expect(sets).toContain('kimimaro')
@@ -91,6 +92,20 @@ describe('illustrated heading covers', () => {
     expect(planKey('a', '1', 'file')).not.toBe(planKey('a', '1', 'other'))
     expect(planKey('a', '1', 'file')).not.toBe(planKey('b', '1', 'file'))
     expect(planKey('a', '1', '')).not.toBe(planKey('a', '2', ''))
+  })
+
+  it('pairs breathing forms and chapter accents with the selected illustration', () => {
+    const forms = slots.map(slot => {
+      const title = document.createElement('h1')
+      title.style.setProperty('--am-slot', String(slot))
+      return coverScene('fujihana', title, scenes.fujihana).effect
+    })
+    expect(forms).toEqual(['water', 'embers', 'lightning', 'butterfly', 'petal'])
+    const chapters = [{ key: 'A' }, { key: 'B' }, { key: 'C' }]
+    const plan = { order: [5, 2], pins: { B: 3 } }
+    const css = coverRules(plan, chapters, 'fujihana')
+    expect(css.match(/--chapter-slot:\d/g)).toEqual(['--chapter-slot:5', '--chapter-slot:3', '--chapter-slot:5'])
+    expect(coverRules(plan, chapters, 'hinata')).not.toContain('--chapter-slot')
   })
 
   it('ignores invalid saved choices and never interpolates heading text into CSS', () => {

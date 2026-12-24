@@ -65,6 +65,10 @@ test('featured themes can be found by badge and applied with six styled heading 
     const settings = await openingSettings
     const cards = settings.locator('.theme-card')
     await expect(cards.locator('.theme-featured')).toHaveCount(featuredThemes.length)
+    for (const query of ['鬼灭之刃', 'Demon Slayer', '鬼滅の刃']) {
+      await settings.locator('.theme-search input').fill(query)
+      await expect(cards.locator('h5')).toHaveText(['藤花夜行'])
+    }
     await settings.locator('.theme-search input').fill('雏田')
     await expect(cards.locator('h5')).toHaveText(['向阳而立'])
     await settings.locator('.theme-search input').fill('一尾')
@@ -88,7 +92,7 @@ test('featured themes can be found by badge and applied with six styled heading 
       '湘南夏日', '八月物语', '梅利远航', '一战天道', '骨上生花', '向阳而立',
       '顶上余烬', '金色觉醒', '一舞惊鸿',
       '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜', '星辰十二宫', '晓月写轮', '和解之印', '终谷之痕',
-      '藤家人头堡', '二战天道', '无量空处', '独战七神', '雨中钟声', '星落桔梗'
+      '藤家人头堡', '二战天道', '无量空处', '独战七神', '雨中钟声', '星落桔梗', '藤花夜行'
     ])
     const editor = page.locator('.mu-container')
     for (const [name, color, dark] of [
@@ -114,6 +118,7 @@ test('featured themes can be found by badge and applied with six styled heading 
       ['金色觉醒', 'rgb(255, 203, 22)', false],
       ['星落桔梗', 'rgb(255, 244, 244)', true],
       ['一舞惊鸿', 'rgb(16, 55, 94)', false],
+      ['藤花夜行', 'rgb(255, 242, 217)', true],
       ['星轨夜航', 'rgb(243, 249, 255)', true],
       ['鎏金剧场', 'rgb(255, 223, 156)', true],
       ['赤曜行星', 'rgb(255, 244, 227)', true],

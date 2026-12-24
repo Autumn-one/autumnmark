@@ -339,7 +339,8 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
       sky(title, full ? 32 : 15, ['#89d2ff', '#608dff', '#effaff'], 8, 43)
       break
     case 'hinata':
-      title.classList.add('am-hinata-layer')
+    case 'fujihana':
+      title.classList.add('am-cover-layer')
       break
     case 'marineford-embers':
       haze(title, 92, 45, 22, 72, '#ff923871', 'glimmer', 3)
@@ -560,6 +561,9 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
     case 'jujutsu':
       sky(air, 55, ['#82cbff', '#719aff', '#d4e2ff'])
       flecks(air, 26, ['#467fff', '#89d2ff'], 'dot', [1, 2.4])
+      break
+    case 'fujihana':
+      falls(air, 16, 'petal', '#f6c8dd', '#ae8adf', [5, 11], 14)
       break
     case 'hinata':
       falls(air, 12, 'leaf', '#f39e36', '#b44b22', [7, 15], 19)

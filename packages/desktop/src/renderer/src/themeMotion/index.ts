@@ -2,7 +2,7 @@ import { isFeaturedTheme } from 'common/theme'
 import type { MotionPreferences } from './preferences'
 import { createThemeScene } from './scene'
 import { attachValleyStorm } from './valleyScar'
-import { attachHinata } from './hinata'
+import { attachCoverMotion } from './coverMotion'
 import './motion.css'
 
 const typingIdleMs = 1500
@@ -96,8 +96,10 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
     host.append(scene)
     const canvas = scene.querySelector<HTMLCanvasElement>('canvas.am-storm')
     if (canvas) drawing = attachValleyStorm(host, canvas, themeMotion === 'full')
-    const layer = scene.querySelector<HTMLElement>('.am-hinata-layer')
-    if (layer) drawing = attachHinata(host, layer, themeMotion === 'full')
+    const layer = scene.querySelector<HTMLElement>('.am-cover-layer')
+    if (layer && (base === 'hinata' || base === 'fujihana')) {
+      drawing = attachCoverMotion(host, layer, themeMotion === 'full', base)
+    }
   }
 
   if (themeMotionReduce) reduced.addEventListener('change', refresh)

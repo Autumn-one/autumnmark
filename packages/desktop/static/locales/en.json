@@ -324,6 +324,13 @@
     "follow": "Use document cycle",
     "reset": "Reset order",
     "done": "Done",
+    "fujihana": {
+      "1": "Fox Mask on the Waves",
+      "2": "Flame Train",
+      "3": "Thunderclap and Flash",
+      "4": "Butterfly Mansion",
+      "5": "Dawn on Fujikasane"
+    },
     "hinata": {
       "1": "A Glance Back",
       "2": "Byakugan",
