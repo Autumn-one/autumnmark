@@ -27,88 +27,10 @@ import {
   type Design,
   type Shape
 } from './motion'
-import { spike } from '../kimimaro'
 import { butterfly, petal } from '../../themeMotion/fujihana'
 import { trace } from '../arcs/ink'
 
-const tusk: Shape = (c, f) => {
-  c.translate(0, 9)
-  spike(c, 19, 3.4, 2 * sin(f.i * 4 + f.a * 0.2))
-  dot(c, 0, -1, 1.5, f.accent)
-}
-const joint = layers(
-  icon('M-10 -6L-4 -4L0 -9L4 -4L10 -6L7 0L10 5L3 3L0 9L-3 3L-10 5L-7 0Z', '#fff3d7', '#325749'),
-  line('M-7 -4L0 2L7 -4M0 3V7', '#967150'),
-  (c) => oval(c, 0, -2, 2, 3, '#793f35', 1.6)
-)
-const ribs: Shape = (c, f) => {
-  for (let i = 0; i < 7; i++) {
-    const p = ease(f.t * 2.3 - i / 5)
-    const y = 33 - 10 * i
-    put(c, f, joint, 0, y, 7, 0, i)
-    for (const side of [-1, 1]) {
-      c.save()
-      c.translate(side * 4, y)
-      c.rotate(side * (1.72 - 0.65 * p))
-      spike(c, (18 + 15 * sin(i * 0.6)) * p, 3.4, -side * 9)
-      c.restore()
-    }
-  }
-}
-const thicket: Shape = (c, f) => {
-  for (let i = 0; i < 7; i++) {
-    const seed = f.i * 7 + i
-    const x = (i + 0.5) * 40 / 7 - 20
-    const bend = 2 + 2.6 * sin(seed * 2.47)
-    const grow = ease(1.4 * f.t - i * 0.065)
-    const spine = 3 + grow * (14 + 4.6 * cos(seed * 2.62))
-    c.save()
-    c.translate(x, 6 + sin(seed * 2))
-    spike(c, spine, 2.6 + 0.7 * cos(seed), bend)
-    if (seed % 3 === 1) {
-      c.translate(0, -spine * 0.51)
-      c.rotate(-0.57)
-      spike(c, 7 * grow, 1.5, -1.8)
-    }
-    c.restore()
-    c.save()
-    c.translate(x + 1, 6.4 + 0.7 * cos(seed))
-    c.scale(1, -1)
-    spike(c, 2 + grow * (5.6 + 2.4 * sin(seed * 1.66)), 2.4, -bend * 0.65)
-    c.restore()
-    if (seed % 4 === 0) dot(c, x, 6.4, 0.88, '#b53828')
-  }
-}
-export const kimimaro: Design = {
-  charge: ribs,
-  release: layers(fan(tusk, 13, 33, 3.3), row(joint, 8, 6, 35)),
-  circle: layers(orbit(joint, 18, 34, 6, 0.26), orbit(tusk, 12, 26, 14, -0.42)),
-  middle: layers(
-    (c) => dot(c, 12, -18, 19, '#bd4435a0'),
-    row(tusk, 9, 32, 44),
-    fan(tusk, 7, 21, 1.9, 38)
-  ),
-  combo: (c, f) => {
-    put(c, f, ribs, 0, 0, 8, 0.8 * sin(f.a))
-    if (f.power > 0.8) put(c, f, ribs, 0, 0, 8, -0.8 * sin(f.a))
-  },
-  wheel: (c, f) => {
-    for (let i = 0; i < 14; i++) {
-      const x = i * 8 - 52
-      const a = x / 13 - f.a
-      put(c, f, joint, x, 17 * sin(a), 7, Math.atan(1.3 * cos(a)) + PI / 2)
-    }
-  },
-  flick: projectile((c, f) => put(c, f, tusk, 0, 0, 11, PI / 2), '#d6c3a5', 7, -3, 18),
-  stroke: (c, f) => {
-    put(c, f, joint, -8, 0, 10, PI / 2)
-    put(c, f, tusk, 7, 0, 13, (f.i % 2) * PI)
-  },
-  arrival: row(tusk, 8, 21, 42, 2.3),
-  departure: layers(row(joint, 8, 6, -24, -2), flight(tusk, 5, 13, -15, true, -PI / 2)),
-  dwell: layers(plant(joint, 11), fan(tusk, 5, 19, 2.7, 6)),
-  selection: thicket
-}
+export { kimimaro } from '../boneSpurs'
 
 const prism = layers(
   icon('M0 -11L4 -6L5 4L0 10L-5 4L-4 -6Z', '#a4eaffbb', '#377c9a'),

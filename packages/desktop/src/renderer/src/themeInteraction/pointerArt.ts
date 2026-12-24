@@ -212,8 +212,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     const box = host.getBoundingClientRect()
     const x = Math.max(box.left, Math.min(box.right, point.x))
     const y = Math.max(box.top, Math.min(box.bottom, point.y))
-    if (heaven) {
-      // Keep the outward spray inside the pane's clip while aligning the light with the crossed edge.
+    if (heaven || scene.effect === 'ivoryDance') {
+      // Anchor to the crossed edge even if the first sample is already well inside the pane.
       const edges = [
         { distance: x - box.left, angle: 0 },
         { distance: box.right - x, angle: Math.PI },
@@ -221,9 +221,11 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         { distance: box.bottom - y, angle: -Math.PI / 2 }
       ]
       const nearest = edges.reduce((a, b) => a.distance <= b.distance ? a : b)
-      const inset = (kind === 'arrival' ? 20 : 56) * scale - nearest.distance
+      const offset = heaven ? (kind === 'arrival' ? 20 : 56) : 88
+      const duration = heaven ? (kind === 'arrival' ? 820 : 880) : 1140
+      const inset = offset * scale - nearest.distance
       const center = { x: x + Math.cos(nearest.angle) * inset, y: y + Math.sin(nearest.angle) * inset }
-      stage(kind, center, 102 * scale, kind === 'arrival' ? 820 : 880, scene, 1, nearest.angle)
+      stage(kind, center, 102 * scale, duration, scene, 1, nearest.angle)
       return
     }
     const angle = Math.atan2(box.top + box.height / 2 - y, box.left + box.width / 2 - x)

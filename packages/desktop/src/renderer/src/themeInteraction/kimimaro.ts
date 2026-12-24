@@ -1,3 +1,6 @@
+import { clicks } from './boneSpurs/attacks'
+import { trailSpur } from './boneSpurs'
+import { prepareSpurs } from './boneSpurs/spurs'
 import { focus, type Frame } from './arcs/ink'
 import { beginTrailFrame, responseCanvas, type Point } from './canvas'
 
@@ -24,7 +27,7 @@ function disc(g: Pen, x: number, y: number, radius: number, color: string) {
   g.fill()
 }
 
-export function spike(g: Pen, height: number, width: number, bend: number) {
+function spike(g: Pen, height: number, width: number, bend: number) {
   if (height < 1) return
   g.beginPath()
   g.moveTo(-width, 0)
@@ -156,26 +159,30 @@ export function boneResponse(kind: BoneEffect, point: Point, bounds: DOMRect, fu
       g.translate(width / 2, height / 2)
       g.scale(scale, scale)
       g.lineJoin = 'round'
-      if (forest) grove(g, t, full)
-      else if (stamp) seal(g, t)
-      else bloom(g, t, full)
+      if (stamp) {
+        seal(g, t)
+        return
+      }
+      if (forest) g.translate(0, 5)
+      g.scale(0.52, 0.52)
+      clicks(g, t, forest ? 'forest' : 'spikes')
     }
   }
 }
 
-interface Joint extends Point {
+interface TrailPoint extends Point {
   angle: number
   time: number
 }
 
 export function spineTrail(host: HTMLElement, full: boolean) {
-  const spacing = full ? 13 : 10
-  const limit = full ? 17 : 12
+  const spacing = full ? 19 : 14
+  const limit = full ? 12 : 9
   const lifetime = full ? 520 : 390
   const radius = spacing * (limit + 2)
-  const joints: Joint[] = []
-  const body = new Path2D('M-6 2L-4 -2Q-5 -5 -7 -8L0 -5L5 -6L4 -2Q7 0 4 3L5 6L1 5L-6 8L-4 3Z')
-  const ridge = new Path2D('M-4 -3L2 -2L-2 1L3 2M-4 4L-1 2')
+  const samples: TrailPoint[] = []
+  const size = spacing / 19
+  prepareSpurs()
   let last: (Point & { time: number }) | undefined
   let pen: Pen | undefined
   let frame = 0
@@ -185,31 +192,22 @@ export function spineTrail(host: HTMLElement, full: boolean) {
     pen?.canvas.remove()
     pen = undefined
     last = undefined
-    joints.length = 0
+    samples.length = 0
   }
   function render(now: number) {
-    while (joints.length && now - joints[0].time > lifetime) joints.shift()
-    if (!last || !joints.length || !pen) {
+    while (samples.length && now - samples[0].time > lifetime) samples.shift()
+    if (!last || !samples.length || !pen) {
       reset()
       return
     }
     beginTrailFrame(pen, host, last, radius * 2)
-    for (const joint of joints) {
-      const strength = clamp(1 - (now - joint.time) / lifetime)
-      const size = spacing / 13 * (0.6 + strength * 0.4)
+    for (const point of samples) {
+      const strength = clamp(1 - (now - point.time) / lifetime)
       pen.save()
-      pen.translate(joint.x, joint.y)
-      pen.rotate(joint.angle)
+      pen.translate(point.x, point.y)
+      pen.rotate(point.angle)
       pen.globalAlpha = strength * (full ? 0.96 : 0.72)
-      pen.fillStyle = vermilion
-      pen.fillRect(-spacing / 2, -1, spacing, 2)
-      pen.scale(size, size)
-      pen.fillStyle = ivory(pen, 6)
-      pen.fill(body)
-      pen.strokeStyle = ink
-      pen.lineWidth = 1.1
-      pen.stroke(body)
-      pen.stroke(ridge)
+      trailSpur(pen, size)
       pen.restore()
     }
     pen.restore()
@@ -231,10 +229,10 @@ export function spineTrail(host: HTMLElement, full: boolean) {
     const angle = Math.atan2(dy, dx)
     for (let i = Math.max(1, count - limit + 1); i <= count; i++) {
       const fraction = i * spacing / distance
-      joints.push({ x: from.x + dx * fraction, y: from.y + dy * fraction, angle, time: now })
+      samples.push({ x: from.x + dx * fraction, y: from.y + dy * fraction, angle, time: now })
     }
-    last = joints[joints.length - 1]
-    if (joints.length > limit) joints.splice(0, joints.length - limit)
+    last = samples[samples.length - 1]
+    if (samples.length > limit) samples.splice(0, samples.length - limit)
     if (!pen) pen = responseCanvas(radius * 2, radius * 2, 'spine')
     if (!frame) frame = requestAnimationFrame(render)
   }
@@ -245,16 +243,8 @@ export function ivoryDance(g: Pen, f: Frame) {
   focus(g, f)
   const { t, full, slot } = f
   if (f.kind === 'context') {
-    for (const side of [-1, 1]) {
-      for (let j = -2; j <= 2; j++) {
-        g.save()
-        g.translate(side * 5, j * 12)
-        g.rotate(side * Math.PI / 2)
-        spike(g, (33 - 2 * j * j) * rise(t * 3 - 0.15 * Math.abs(j)), 3, -side * 12)
-        g.restore()
-      }
-    }
-    disc(g, 0, 0, 6, vermilion)
+    g.scale(0.36, 0.36)
+    clicks(g, t, 'context')
     return
   }
   if (f.kind === 'reward' || slot === 2) {

@@ -296,8 +296,8 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     if (kind === 'dwell') cancelRest()
     else cancelPress()
   }, { signal })
-  // The cloud seam belongs to the paper even when the window has several documents.
-  const boundary = id === 'xianni-heaven' ? host : document.documentElement
+  // Paper-bound effects follow each pane, including transitions to the toolbar.
+  const boundary = id === 'xianni-heaven' || id === 'kimimaro' ? host : document.documentElement
   boundary.addEventListener('pointerenter', edge, { signal })
   boundary.addEventListener('pointerleave', edge, { signal })
   window.addEventListener('blur', reset, { signal })

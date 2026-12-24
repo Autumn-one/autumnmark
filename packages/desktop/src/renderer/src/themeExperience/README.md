@@ -42,7 +42,7 @@ In **向阳而立** (Facing the Sun), each visible H1 has its own effect. Pin a 
 
 In **向阳而立**, enable **Cover interactions** and click the illustration on the right of any cover. A blue spark carries the twin lions to the open space beside the title. **Click effects** adds a smaller version at the cursor in the document. Choose **Full** under **Interactive effects** to see the eight trigrams around the ring.
 
-In **骨上生花** (Kimimaro), click the page to open a ring of bone spikes. Double-click a word to select it and raise a small forest of spires beside the selection. **Click effects** controls both gestures. Enable **Pointer trails** for a chain of vertebrae that follows your mouse, or **Writing milestones** for crossed blades and a red seal when a document is saved.
+In **骨上生花** (Kimimaro), click the page for a ring of bone spikes or double-click a word to raise spires beside the selection. Press the middle button for a camellia among crossed spikes. Hold the left button to wind a red thread around a single spike, then release to launch it. Flick the pointer to send three needles along its path. Spikes emerge when the pointer enters a document pane and shatter at the edge when it leaves. Enable **Pointer trails** for a line of small barbs, or **Writing milestones** for crossed blades and a red seal on save.
 
 Click the illustration on the right to play a scene. For the original 山河两断 cover, click the river three times and wait for the last stone to land. Switch to the original 和解之印 cover and click the two banks in either order. A stone from the previous scene joins the two lights. The crossing is remembered in the current window until the reunion finishes.
 

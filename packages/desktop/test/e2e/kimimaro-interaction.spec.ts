@@ -3,6 +3,74 @@ import { expect, test } from '@playwright/test'
 import { defaults } from '../../src/shared/themeExperience'
 import { launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
+test('Kimimaro sends bone spurs across the document boundary and through charged and fast gestures', async() => {
+  const theme = 'kimimaro'
+  const options = { ...defaults(theme), level: 'full' as const, hover: false }
+  const { app, page } = await launchWithMarkdown('Willow branches in the rain.', {
+    preferences: { theme, themeExperiences: [options], followSystemTheme: false, themeMotionReduce: true }
+  })
+  try {
+    const errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.bringToFront()
+    const host = page.locator('.editor-wrapper')
+    await expect(host).toHaveAttribute('data-motion-theme', theme)
+    await expect(host.locator('.mu-paragraph').first()).toHaveText('Willow branches in the rain.')
+    const box = await host.boundingBox()
+    if (!box) throw new Error('Missing editor bounds')
+    const x = Math.round(box.x + box.width * 0.38)
+    const y = Math.round(box.y + box.height / 2)
+    const mouse = page.mouse
+    const response = (name: string) => page.locator(`canvas[data-design="ivoryDance"][data-response="${name}"]`)
+    async function painted(name: string) {
+      const layer = response(name)
+      await expect(layer).toHaveCSS('pointer-events', 'none', { timeout: 2200 })
+      await expect.poll(() => layer.evaluate((canvas: HTMLCanvasElement) => {
+        const c = canvas.getContext('2d')
+        if (!c) throw new Error('Missing bone effect canvas context')
+        const pixels = c.getImageData(0, 0, canvas.width, canvas.height).data
+        let light = 0
+        let dark = 0
+        for (let i = 0; i < pixels.length; i += 4) {
+          if (pixels[i + 3] < 80) continue
+          if (pixels[i] > 190 && pixels[i + 1] > 160 && pixels[i + 2] > 115) light++
+          if (pixels[i] < 100 && pixels[i + 1] < 125) dark++
+        }
+        return light > 15 && dark > 15
+      }, undefined, { timeout: 900 }), { message: name, timeout: 1600, intervals: [40, 60, 90] }).toBe(true)
+    }
+    // The native title bar can intercept mouse moves just above the pane on Windows.
+    const edge = (event: 'pointerenter' | 'pointerleave') => host.dispatchEvent(event, {
+      pointerType: 'mouse', clientX: x, clientY: box.y, bubbles: false, buttons: 0
+    })
+    await edge('pointerleave')
+    await painted('departure')
+    await edge('pointerenter')
+    await painted('arrival')
+    await expect(response('departure')).toHaveCount(0)
+    await mouse.move(x, y)
+    await mouse.down()
+    await painted('charge')
+    await mouse.up()
+    await painted('release')
+    await mouse.click(x, y, { button: 'middle' })
+    await painted('middle')
+    await page.keyboard.press('Escape')
+    await mouse.move(x - 92, y)
+    await mouse.move(x + 92, y)
+    await painted('flick')
+    await expect(host.locator('canvas.theme-response')).toHaveCount(0)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await edge('pointerleave')
+    await edge('pointerenter')
+    await expect(page.locator('canvas.theme-response')).toHaveCount(0)
+    expect(errors).toEqual([])
+  } finally {
+    await app.close()
+  }
+})
+
 test('Kimimaro responds to clicks, motion and saves without changing word selection or document content', async() => {
   test.setTimeout(60000)
   const original = 'Notes\n\nWillow branches in the rain.'
