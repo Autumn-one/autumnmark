@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { featuredThemes } from 'common/theme'
 import { scenes } from '@/themeExperience/registry'
-import { coverImages, coverRules, coverScene, hasCovers, headingsIn, movedPins, planKey, readPlan, slots } from '@/themeCovers/library'
+import { arcFor } from '@/themeInteraction/arcs'
+import {
+  availableSlots, coverImages, coverRules, coverScene, hasCovers, headingsIn, movedPins, planKey,
+  readPlan, slots, titleLayoutRules
+} from '@/themeCovers/library'
 
 describe('illustrated heading covers', () => {
-  it('keeps an original plus four distinct alternatives in every gallery', async() => {
+  it('keeps distinct artwork for all default and optional cover slots', async() => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(11)
+    expect(sets).toHaveLength(17)
     expect(sets).toContain('hinata')
     expect(sets).toContain('valley-scar')
     expect(sets).toContain('kimimaro')
@@ -14,10 +18,48 @@ describe('illustrated heading covers', () => {
     for (const id of sets) {
       const images = await coverImages(id)
       const urls = images.match(/url\("[^"]+"\)/g) ?? []
-      expect(urls).toHaveLength(4)
+      const choices = availableSlots(id)
+      expect(choices.slice(0, slots.length)).toEqual(slots)
+      expect(urls).toHaveLength(choices.length - 1)
       for (const value of urls) artwork.add(value)
     }
-    expect(artwork.size).toBe(sets.length * (slots.length - 1))
+    expect(artwork.size).toBe(sets.length * (slots.length - 1) + 3)
+  })
+
+  it('only accepts optional artwork for the matching gallery and keeps it out of the initial order', () => {
+    const key = JSON.stringify(['皇道龙气', 0])
+    const saved = JSON.stringify({ order: [1, 6, 7, 4, 8], pins: { [key]: 8 } })
+    expect(readPlan(null, 'seven-gods').order).toEqual([1, 2, 3, 4, 5])
+    expect(readPlan(saved, 'seven-gods')).toEqual(JSON.parse(saved))
+    expect(readPlan(saved, 'tianya-dance')).toEqual({ order: slots, pins: {} })
+  })
+
+  it('restricts vertical titles to short Chinese headings in Seven Gods', () => {
+    const headings = [{ title: '独战七神' }, { title: '夜色中的石村' }, { title: 'Home' }, { title: '</style>' }]
+    const styles = titleLayoutRules('seven-gods', headings)
+    expect(styles).toContain('vertical-rl')
+    expect(styles.match(/:nth-child\(/g)).toHaveLength(1)
+    expect(styles).not.toContain('</style>')
+    expect(titleLayoutRules('kikyo-starlight', headings)).toBe('')
+  })
+
+  it('keeps the dedicated response for all 33 story illustrations, including optional artwork', () => {
+    const stories = ['marineford-embers', 'seven-gods', 'rain-bells', 'namek-awakening', 'kikyo-starlight', 'tianya-dance'] as const
+    const renderers = new Set()
+    for (const id of stories) {
+      const preset = scenes[id]
+      const arc = arcFor(preset.effect)
+      expect(arc, id).toBeDefined()
+      renderers.add(arc?.draw)
+      for (const slot of availableSlots(id)) {
+        const heading = document.createElement('h1')
+        heading.style.setProperty('--am-slot', String(slot))
+        const art = coverScene(id, heading, preset)
+        expect(art.slot ?? 1).toBe(slot)
+        expect(arcFor(art.effect)).toBe(arc)
+      }
+    }
+    expect(renderers.size).toBe(stories.length)
   })
 
   it('matches weather to the displayed illustration without changing the original preset', () => {

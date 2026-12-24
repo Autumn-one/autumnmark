@@ -2,7 +2,24 @@
 
 In **Preferences → Theme**, apply an illustrated theme or a custom theme with an experience preset. Interaction and audio settings belong to the selected theme ID. A duplicate starts with quiet defaults. The ordinary motion controls still govern the continuous title and background animation.
 
-The Hinata, Kimimaro, Valley, After School and Xian Ni themes have five covers each. Open **Covers** in the editor footer to select the illustrations in playback order. Keep a single selection to use one cover throughout. Hover a top-level H1 and choose **Change cover**, or select the heading in the menu, to pin one illustration without shifting subsequent headings. **Use document cycle** removes that pin. Choices are local to this device, file path and theme. They never add markup to a document. Identical headings are distinguished by their occurrence in the file.
+The Hinata, Kimimaro, Valley, After School, Xian Ni and Classic Arcs themes each start with a cycle of five covers. Open **Covers** in the editor footer to select the illustrations in playback order. Keep a single selection to use one cover throughout. Hover a top-level H1 and choose **Change cover**, or select the heading in the menu, to pin one illustration without shifting subsequent headings. **Use document cycle** removes that pin. Choices are local to this device, file path and theme. They never add markup to a document. Identical headings are distinguished by their occurrence in the file.
+
+In **独战七神**, the three extra covers are optional. Select them in the footer menu to include them in the cycle or pin one to a chapter. **Reset** restores the five main covers. Four-character Chinese titles run vertically while you read and horizontally while you edit.
+
+## Classic Arcs
+
+Click the right side of a cover to see its scene. Changing the illustration changes the scene. Click in the text for a smaller response. Enable **Pointer trails** and **Writing milestones** independently in the theme settings.
+
+| Theme | First cover | Save effect |
+| --- | --- | --- |
+| 顶上余烬 | Flame breaks the chains | A boat leaves a wake |
+| 独战七神 | Seven fires descend | A vermilion seal |
+| 雨中钟声 | A swinging bell | A fading pulse |
+| 金色觉醒 | Golden aura and lightning | A blue energy beam |
+| 星落桔梗 | A bellflower opens among spirit lights | A white arrow |
+| 一舞惊鸿 | Blue ribbons reflect the moon | A sword traces a line |
+
+## Other scenes
 
 In **向阳而立** (Facing the Sun), each visible H1 has its own effect. Pin a different cover to switch between golden leaves, lavender ripples, gusts, blue light and paired trails. **Gentle** keeps the effects in the title area. **Full** also adds drifting leaves in the margins and highlights on chapter rules and quotations.
 

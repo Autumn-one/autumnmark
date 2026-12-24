@@ -59,6 +59,13 @@ import valleyStyles from '../assets/themes/valley.css?inline'
 import valleyRiftStyles from '../assets/themes/valley-rift.theme.css?inline'
 import valleyReunionStyles from '../assets/themes/valley-reunion.theme.css?inline'
 import afterSchoolStyles from '../assets/themes/after-school.css?inline'
+import arcFolioStyles from '../assets/themes/arc-folio.css?inline'
+import marinefordEmbersStyles from '../assets/themes/marineford-embers.theme.css?inline'
+import sevenGodsStyles from '../assets/themes/seven-gods.theme.css?inline'
+import rainBellsStyles from '../assets/themes/rain-bells.theme.css?inline'
+import namekAwakeningStyles from '../assets/themes/namek-awakening.theme.css?inline'
+import kikyoStarlightStyles from '../assets/themes/kikyo-starlight.theme.css?inline'
+import tianyaDanceStyles from '../assets/themes/tianya-dance.theme.css?inline'
 import shonanSummerStyles from '../assets/themes/shonan-summer.theme.css?inline'
 import augustStoryStyles from '../assets/themes/august-story.theme.css?inline'
 import merryVoyageStyles from '../assets/themes/merry-voyage.theme.css?inline'
@@ -72,6 +79,7 @@ import coverStyles from '../assets/themes/covers.css?inline'
 import { coverImages, coverRules, hasCovers, readPlan } from '../themeCovers/library'
 
 const folio = (base: string, ...styles: string[]): string => [base, folioStyles, ...styles].join('\n')
+const arcFolio = (base: string, styles: string) => folio(base, afterSchoolStyles, arcFolioStyles, styles)
 
 const builtinStyles: Record<string, () => string> = {
   light: () => lightTheme,
@@ -96,6 +104,12 @@ const builtinStyles: Record<string, () => string> = {
   'valley-reunion': () => folio(dark(), valleyStyles, valleyReunionStyles),
   'valley-scar': () => folio(dark(), valleyScarStyles),
   'shonan-summer': () => folio(lightTheme, afterSchoolStyles, shonanSummerStyles),
+  'marineford-embers': () => arcFolio(lightTheme, marinefordEmbersStyles),
+  'seven-gods': () => arcFolio(dark(), sevenGodsStyles),
+  'rain-bells': () => arcFolio(dark(), rainBellsStyles),
+  'namek-awakening': () => arcFolio(lightTheme, namekAwakeningStyles),
+  'kikyo-starlight': () => arcFolio(dark(), kikyoStarlightStyles),
+  'tianya-dance': () => arcFolio(lightTheme, tianyaDanceStyles),
   'august-story': () => folio(lightTheme, afterSchoolStyles, augustStoryStyles),
   'merry-voyage': () => folio(lightTheme, afterSchoolStyles, merryVoyageStyles),
   'xianni-teng': () => folio(dark(), afterSchoolStyles, xianniStyles, xianniTengStyles),

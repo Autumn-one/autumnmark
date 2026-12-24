@@ -1,0 +1,71 @@
+:root {
+  color-scheme: dark;
+  --editorBgColor: #101d20;
+  --editorColor: #d9e4da;
+  --themeColor: #efb760;
+  --sideBarBgColor: #0d171a;
+  --folio-ink: #f6d599;
+  --folio-soft: #b1c1b6;
+  --folio-rule: #41504a;
+  --folio-print: #efb760;
+  --folio-second: #8cddc7;
+  --folio-tint: #20373a;
+  --folio-quote: #1e3030;
+  --folio-inline: #f7bd87;
+  --folio-literal: #9be6bb;
+  --folio-mark: #795226;
+  --folio-mark-ink: #f6d599;
+  --h1Color: #ffe1a2;
+  --cover-sky: #0a1a24;
+  --cover-art: url('./seven-gods.webp?inline');
+  --cover-caption: '七神下界';
+  --chapter-icon: url('./seven-gods-mark.svg?inline');
+  --chapter-end: url('./seven-gods-rule.svg?inline');
+  --story-font: var(--story-serif);
+  --cover-font: var(--story-kai);
+  --caption-color: #ffcf85;
+  --chapter-rule: linear-gradient(#9e793f, transparent 32%, transparent 68%, #9e793f);
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    padding-block: 0;
+    padding-left: min(9cqi, 74px);
+    padding-right: calc(var(--am-width) * 0.63);
+    --am-wash: #07161b15;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    writing-mode: var(--am-short-title, horizontal-tb);
+    -webkit-text-stroke: 0.014em;
+    font-weight: 900;
+    line-height: 1.16;
+  }
+  @container style(--am-short-title: vertical-rl) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+      font-size: calc(var(--am-height) * 0.185);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      text-orientation: upright;
+    }
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    content: '七神下界　荒';
+    position: absolute;
+    top: 50%;
+    left: min(4cqi, 32px);
+    translate: 0 -50%;
+    margin: 0;
+    padding-bottom: 0.16em;
+    font: 600 clamp(10px, 1.6cqi, 14px) / 1.6 var(--story-serif);
+    writing-mode: vertical-rl;
+    letter-spacing: 0.18em;
+    background: linear-gradient(#aa371d, #aa371d) center bottom / 100% 1.6em no-repeat;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    background-size: calc(100% - 5.2em) 4px;
+  }
+  @container (width < 340px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+      padding-inline: 6%;
+    }
+  }
+}

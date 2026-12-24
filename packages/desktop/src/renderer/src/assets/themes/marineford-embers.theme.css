@@ -1,0 +1,53 @@
+:root {
+  color-scheme: light;
+  --editorBgColor: #fdfaf2;
+  --editorColor: #253d4b;
+  --themeColor: #b8371e;
+  --sideBarBgColor: #f1f0e9;
+  --folio-ink: #18354d;
+  --folio-soft: #566874;
+  --folio-rule: #d7c6ae;
+  --folio-print: #b8371e;
+  --folio-second: #176886;
+  --folio-tint: #f8eddf;
+  --folio-quote: #fcf0df;
+  --folio-inline: #99320e;
+  --folio-literal: #0d5b60;
+  --folio-mark: #ffd6a6;
+  --folio-mark-ink: #18354d;
+  --h1Color: #103951;
+  --cover-sky: #c7dff0;
+  --cover-art: url('./marineford-embers.webp?inline');
+  --cover-caption: 'MARINEFORD';
+  --chapter-icon: url('./marineford-embers-mark.svg?inline');
+  --chapter-end: url('./marineford-embers-rule.svg?inline');
+  --cover-font: var(--story-kai);
+  --caption-color: #184460;
+  --caption-font: Arial, sans-serif;
+  --chapter-rule: linear-gradient(90deg, #da5d30 36%, #dfc6a9 36%);
+  --subheading-mark: linear-gradient(108deg, transparent 18%, #b8371e 18% 42%, transparent 42% 55%, #ed9957 55% 79%, transparent 79%);
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    width: fit-content;
+    max-width: 100%;
+    rotate: -2deg;
+    -webkit-text-stroke: 0.015em;
+    padding-bottom: 0.21em;
+    background: url('./shonan-title.svg?inline') left bottom / 100% 0.27em no-repeat;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    padding-inline: 0.8em;
+    border-inline: 0.53em double var(--themeColor);
+    margin-left: 1.3em;
+    font-weight: 900;
+    transform: skew(-12deg);
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    box-shadow: none;
+    outline: none;
+    rotate: none;
+    height: 0.94em;
+    width: 0.9em;
+  }
+}

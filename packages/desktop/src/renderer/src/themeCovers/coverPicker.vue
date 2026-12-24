@@ -64,7 +64,7 @@
       <p>{{ t(current ? 'covers.singleHint' : 'covers.orderHint') }}</p>
       <div class="covers-list">
         <button
-          v-for="slot of slots"
+          v-for="slot of choices"
           :key="slot"
           type="button"
           :data-cover="slot"
@@ -112,7 +112,10 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Check, Close, Picture, RefreshLeft } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
-import { coverRules, coverSelector, headingsIn, loadPlan, movedPins, planKey, savePlan, slots, touchesHeading, type CoverTheme } from './library'
+import {
+  availableSlots, coverRules, coverSelector, headingsIn, loadPlan, movedPins, planKey,
+  savePlan, slots, titleLayoutRules, touchesHeading, type CoverTheme
+} from './library'
 
 const props = defineProps<{
   body: HTMLElement
@@ -124,7 +127,8 @@ const props = defineProps<{
 }>()
 const { t } = useI18n()
 const key = computed(() => planKey(props.theme, props.fileId, props.pathname))
-const plan = ref(loadPlan(key.value))
+const choices = computed(() => availableSlots(props.base))
+const plan = ref(loadPlan(key.value, props.base))
 const headings = shallowRef<ReturnType<typeof headingsIn>>([])
 const target = ref<string | null>(null)
 const current = computed(() => headings.value.find(item => item.key === target.value))
@@ -224,7 +228,7 @@ const observer = new MutationObserver(records => {
 
 watch(key, persist)
 watch(() => props.split, scan, { flush: 'post' })
-const rules = computed(() => coverRules(plan.value, headings.value))
+const rules = computed(() => coverRules(plan.value, headings.value) + titleLayoutRules(props.base, headings.value))
 defineExpose({ rules })
 watch(rules, css => {
   sheet.textContent = `@scope (#${CSS.escape(props.body.id)}) { ${css} }`
@@ -238,7 +242,7 @@ onMounted(() => {
   document.addEventListener('pointerover', point, { signal })
   document.addEventListener('scroll', () => { hover.value = undefined }, { capture: true, signal })
   window.addEventListener('storage', event => {
-    if (event.key === key.value) plan.value = loadPlan(key.value)
+    if (event.key === key.value) plan.value = loadPlan(key.value, props.base)
   }, { signal })
 })
 

@@ -1,0 +1,54 @@
+:root {
+  color-scheme: light;
+  --editorBgColor: #f5faff;
+  --editorColor: #2b445c;
+  --themeColor: #18558f;
+  --sideBarBgColor: #eaf1f7;
+  --folio-ink: #15395d;
+  --folio-soft: #516b83;
+  --folio-rule: #b5d2e5;
+  --folio-print: #18558f;
+  --folio-second: #146d78;
+  --folio-tint: #e2f0fa;
+  --folio-quote: #e5f1fb;
+  --folio-inline: #214d82;
+  --folio-literal: #11665e;
+  --folio-mark: #b6e5fa;
+  --folio-mark-ink: #15395d;
+  --h1Color: #10375e;
+  --cover-sky: #d7e8fa;
+  --cover-art: url('./tianya-dance.webp?inline');
+  --cover-caption: '天水寨 · 陆雪琪';
+  --chapter-icon: url('./tianya-dance-mark.svg?inline');
+  --chapter-end: url('./tianya-dance-rule.svg?inline');
+  --story-font: var(--story-serif);
+  --cover-font: var(--story-kai);
+  --caption-color: #204a6c;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    width: fit-content;
+    max-width: 100%;
+    -webkit-text-stroke: 0.012em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::after {
+    content: '雪';
+    position: static;
+    display: inline-block;
+    margin-left: 0.42em;
+    padding: 0.14em;
+    font: 600 0.33em / 1 var(--story-serif);
+    color: var(--themeColor);
+    vertical-align: middle;
+    border: 1px solid;
+    border-radius: 0.2em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    padding-inline: 2.35em;
+    font-weight: 640;
+    letter-spacing: 0.21em;
+    background:
+      linear-gradient(currentColor, currentColor) left center / 1.65em 1px no-repeat,
+      linear-gradient(currentColor, currentColor) right center / 1.65em 1px no-repeat;
+  }
+}

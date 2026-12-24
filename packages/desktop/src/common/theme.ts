@@ -43,6 +43,30 @@ export const featuredThemes = [
   {
     id: 'hinata', name: '向阳而立', dark: false, background: '#fffdfa',
     keywords: '向陽而立 火影忍者 日向雏田 日向雛田 日向ヒナタ 鸣人 鳴人 佩恩 告白 Naruto Hinata Hyuga Pain Facing the Sun'
+  },
+  {
+    id: 'marineford-embers', name: '顶上余烬', dark: false, background: '#fdfaf2',
+    keywords: '海贼王 海賊王 航海王 顶上战争 马林梵多 路飞 艾斯 One Piece Marineford Luffy Ace'
+  },
+  {
+    id: 'seven-gods', name: '独战七神', dark: true, background: '#101d20',
+    keywords: '完美世界 七神下界 石昊 荒天帝 黄羽 Perfect World Shi Hao'
+  },
+  {
+    id: 'rain-bells', name: '雨中钟声', dark: true, background: '#171719',
+    keywords: '死亡笔记 死亡筆記 夜神月 雷姆 沉默 Death Note Light Yagami L Silence'
+  },
+  {
+    id: 'namek-awakening', name: '金色觉醒', dark: false, background: '#fbfdf3',
+    keywords: '七龙珠 七龍珠 龙珠Z 那美克星 超级赛亚人 孙悟空 弗利萨 Dragon Ball Z Namek Goku Frieza'
+  },
+  {
+    id: 'kikyo-starlight', name: '星落桔梗', dark: true, background: '#171a30',
+    keywords: '犬夜叉 桔梗 戈薇 完结篇 Inuyasha Kikyo Kikyō Kagome'
+  },
+  {
+    id: 'tianya-dance', name: '一舞惊鸿', dark: false, background: '#f5faff',
+    keywords: '诛仙 誅仙 陆雪琪 陸雪琪 天水寨 天琊 鬼厉 Zhu Xian Jade Dynasty Lu Xueqi'
   }
 ] as const
 

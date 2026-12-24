@@ -142,6 +142,53 @@ test('local voice imports, studio audition and theme-specific settings stay sepa
   }
 })
 
+test('the six story themes paint their own responses on the cover and in the text', async() => {
+  test.setTimeout(90000)
+  const arcs = [
+    ['marineford-embers', 'fireOath'], ['seven-gods', 'dragonSeal'], ['rain-bells', 'lastBell'],
+    ['namek-awakening', 'kiSurge'], ['kikyo-starlight', 'spiritArrow'], ['tianya-dance', 'moonBlade']
+  ]
+  const { app, page } = await launchWithMarkdown('# A chapter\n\nA paragraph.', {
+    preferences: {
+      theme: 'pine-ink', followSystemTheme: false, themeMotionReduce: true,
+      themeExperiences: arcs.map(([id]) => ({ ...defaults(id), hover: true, writing: true, level: 'full' }))
+    }
+  })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.bringToFront()
+    const errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    const editor = page.locator('.editor-wrapper')
+    for (const [id, effect] of arcs) {
+      await page.evaluate(theme => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme }), id)
+      await expect(editor).toHaveAttribute('data-motion-theme', id)
+      const response = (kind: string) => page.locator(`canvas[data-arc="${effect}"][data-response="${kind}"]`).last()
+      const title = editor.locator('.mu-container h1').first()
+      const box = await title.boundingBox()
+      if (!box) throw new Error('Missing cover')
+      await title.click({ position: { x: box.width * 0.78, y: box.height * 0.54 } })
+      const scene = response('scene')
+      await expect(scene).toHaveAttribute('data-slot', '1')
+      await expect.poll(() => scene.evaluate((el: HTMLCanvasElement) => {
+        const c = el.getContext('2d')
+        return c?.getImageData(0, 0, el.width, el.height).data.some(value => value > 0)
+      })).toBe(true)
+      const paragraph = editor.locator('.mu-paragraph').first()
+      await paragraph.hover()
+      await expect(response('hover')).toHaveCSS('pointer-events', 'none')
+      await paragraph.click()
+      await expect(response('click')).toHaveCSS('pointer-events', 'none')
+      await expect(editor.locator('.mu-container .theme-response')).toHaveCount(0)
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(page.locator('canvas.theme-response')).toHaveCount(0)
+    expect(errors).toEqual([])
+  } finally {
+    await app.close()
+  }
+})
+
 test('each illustrated theme responds without changing the document or intercepting a drag', async() => {
   test.setTimeout(90000)
   const { app, page } = await launchWithMarkdown('# The long road home\n\nA quiet line.', {

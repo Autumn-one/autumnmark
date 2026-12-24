@@ -1,0 +1,9 @@
+<svg viewBox="0 0 82 36" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="#efb760" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
+  <path transform="translate(6 18)" d="M0-5L3 0L0 8L-3 0Z" fill="#efb760" opacity="0.46"/>
+  <path transform="translate(17 18)" d="M0-8L3 0L0 8L-3 0Z" fill="#efb760" opacity="0.64"/>
+  <path transform="translate(28 18)" d="M0-11L3 0L0 8L-3 0Z" fill="#efb760" opacity="0.82"/>
+  <path transform="translate(39 18)" d="M0-14L3 0L0 8L-3 0Z" fill="#efb760" opacity="1"/>
+  <path transform="translate(50 18)" d="M0-11L3 0L0 8L-3 0Z" fill="#efb760" opacity="0.82"/>
+  <path transform="translate(61 18)" d="M0-8L3 0L0 8L-3 0Z" fill="#efb760" opacity="0.64"/>
+  <path transform="translate(72 18)" d="M0-5L3 0L0 8L-3 0Z" fill="#efb760" opacity="0.46"/>
+</svg>

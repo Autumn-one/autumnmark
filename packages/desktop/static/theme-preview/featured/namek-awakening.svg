@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="120" viewBox="0 0 600 120">
+  <rect width="600" height="120" rx="8" fill="#edf4db"/>
+  <g fill="none" stroke="#192e54" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="457" cy="42" r="31" fill="#ffed91" stroke="none"/>
+    <path d="M0 67L73 58L99 78L159 46L240 69L355 79L410 53L509 76L600 60V120H0Z" stroke="none" fill="#99d7cf"/>
+    <path d="M0 90Q176 80 245 98T600 86V120H0Z" stroke="none" fill="#62afb4"/>
+    <path d="M114 82V36M164 85V59M525 87V47"/>
+    <g fill="#62c8d0">
+    <circle cx="114" cy="35" r="23"/>
+    <circle cx="164" cy="52" r="14"/>
+    <circle cx="525" cy="43" r="18"/>
+    </g>
+  </g>
+  <svg x="258" y="19" width="84" height="84" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" >
+    <circle cx="24" cy="24" r="20" fill="#f48b17" stroke="#ad3819" stroke-width="1.6"/>
+    <circle cx="24" cy="22" r="17" fill="#ffba2b"/>
+    <path d="M11 17Q15 9 23 9" stroke="#fff6bf" stroke-width="3" stroke-linecap="round"/>
+    <path fill="#cb2811" transform="translate(19 18)" d="M0-5L1.4-1.5L5-1.5L2 1L3 4.5L0 2.4L-3 4.5L-2 1L-5-1.5L-1.4-1.5Z"/>
+    <path fill="#cb2811" transform="translate(30 18)" d="M0-5L1.4-1.5L5-1.5L2 1L3 4.5L0 2.4L-3 4.5L-2 1L-5-1.5L-1.4-1.5Z"/>
+    <path fill="#cb2811" transform="translate(19 29)" d="M0-5L1.4-1.5L5-1.5L2 1L3 4.5L0 2.4L-3 4.5L-2 1L-5-1.5L-1.4-1.5Z"/>
+    <path fill="#cb2811" transform="translate(30 29)" d="M0-5L1.4-1.5L5-1.5L2 1L3 4.5L0 2.4L-3 4.5L-2 1L-5-1.5L-1.4-1.5Z"/>
+  </svg>
+</svg>

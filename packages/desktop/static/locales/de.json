@@ -223,6 +223,51 @@
       "4": "Die ersten Dächer",
       "5": "Abschied im Herbst"
     },
+    "marineford-embers": {
+      "1": "Seite an Seite",
+      "2": "Das Schafott",
+      "3": "Der weiße Wal",
+      "4": "Die letzte Glut",
+      "5": "Rothaar greift ein"
+    },
+    "seven-gods": {
+      "1": "Sieben Feuer",
+      "2": "Allein am Tor",
+      "3": "Kaiserdrache",
+      "4": "Über Nacht ergraut",
+      "5": "Unter der Weide",
+      "6": "Kaiser in Weiß",
+      "7": "Die Eisschlange",
+      "8": "Der Weidenzweig"
+    },
+    "rain-bells": {
+      "1": "Regen auf dem Dach",
+      "2": "Erinnerungen",
+      "3": "Dreizehn Tage",
+      "4": "Rems Entscheidung",
+      "5": "Der leere Stuhl"
+    },
+    "namek-awakening": {
+      "1": "Goldenes Erwachen",
+      "2": "Porunga erscheint",
+      "3": "Letzte Form",
+      "4": "Hände zum Himmel",
+      "5": "Countdown"
+    },
+    "kikyo-starlight": {
+      "1": "Abschied unter Sternen",
+      "2": "Licht im Wald",
+      "3": "Heiliger Pfeil",
+      "4": "Dem Licht nach",
+      "5": "Glockenblumen"
+    },
+    "tianya-dance": {
+      "1": "Wiedersehen im Mondlicht",
+      "2": "Laternen",
+      "3": "Tianyas Spur",
+      "4": "Schwerttanz",
+      "5": "Nach dem Tanz"
+    },
     "shonan-summer": {
       "1": "Bahnübergang am Meer",
       "2": "Spielfeld am Strand",

@@ -296,7 +296,13 @@ for (const language of ['zh-CN', 'en']) {
         ['xianni-teng', '.am-red-arc', '故园', 'Home ground'],
         ['xianni-heaven', '.am-golden-wheel', '十八年之约', 'Eighteen years'],
         ['xianni-moon', '.am-meteor', '生死轮回', 'The wheel turns'],
-        ['kimimaro', '.am-water-ring', '早蕨之舞', 'Dance of the Seedling Fern']
+        ['kimimaro', '.am-water-ring', '早蕨之舞', 'Dance of the Seedling Fern'],
+        ['marineford-embers', '.am-dot', '红发止战', 'Red Hair arrives'],
+        ['seven-gods', '.am-glint', '柳下归途', 'Home by the willow'],
+        ['rain-bells', '.am-bell-rain', '空椅与银匙', 'The empty chair'],
+        ['namek-awakening', '.am-glint', '星球倒数', 'Countdown'],
+        ['kikyo-starlight', '.am-dot', '花开如故', 'Bellflowers again'],
+        ['tianya-dance', '.am-petal', '曲终人远', 'After the dance']
       ]) {
         await page.locator(`.theme-picker [data-theme-id="${id}"]`).click()
         await expect(preview.locator('main')).toHaveAttribute('data-motion-theme', id)

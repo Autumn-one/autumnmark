@@ -1,0 +1,23 @@
+<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" >
+  <g transform="rotate(0 24 24)">
+  <path d="M24 25Q10 14 24 2Q38 14 24 25" stroke="#d9c3ff" fill="#9483d7"/>
+  <path d="M24 23L24 11" stroke="#e8dcff" stroke-width="1.2"/>
+  </g>
+  <g transform="rotate(72 24 24)">
+  <path d="M24 25Q10 14 24 2Q38 14 24 25" stroke="#d9c3ff" fill="#9483d7"/>
+  <path d="M24 23L24 11" stroke="#e8dcff" stroke-width="1.2"/>
+  </g>
+  <g transform="rotate(144 24 24)">
+  <path d="M24 25Q10 14 24 2Q38 14 24 25" stroke="#d9c3ff" fill="#9483d7"/>
+  <path d="M24 23L24 11" stroke="#e8dcff" stroke-width="1.2"/>
+  </g>
+  <g transform="rotate(216 24 24)">
+  <path d="M24 25Q10 14 24 2Q38 14 24 25" stroke="#d9c3ff" fill="#9483d7"/>
+  <path d="M24 23L24 11" stroke="#e8dcff" stroke-width="1.2"/>
+  </g>
+  <g transform="rotate(288 24 24)">
+  <path d="M24 25Q10 14 24 2Q38 14 24 25" stroke="#d9c3ff" fill="#9483d7"/>
+  <path d="M24 23L24 11" stroke="#e8dcff" stroke-width="1.2"/>
+  </g>
+  <circle cx="24" cy="24" r="4" fill="#fff6ac"/>
+</svg>

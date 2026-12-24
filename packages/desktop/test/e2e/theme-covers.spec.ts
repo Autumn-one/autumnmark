@@ -62,7 +62,48 @@ test('cover choices follow a document across themes and reopening, independently
   }
 })
 
-for (const theme of [preferences.theme, 'kimimaro', 'valley-scar', 'hinata']) {
+test('Seven Gods starts with five scenes and persists optional covers without touching Markdown', async() => {
+  const markdown = content.replace('# One', '# 独战七神')
+  const { app, page, filePath } = await launchWithMarkdown(markdown, {
+    preferences: { ...preferences, theme: 'seven-gods', language: 'zh-CN' }
+  })
+  try {
+    const headings = page.locator('.editor-wrapper .mu-container > h1')
+    const menu = page.locator('.covers-menu:popover-open')
+    const cycle = page.locator('.covers-trigger')
+    const initial = [1, 2, 3, 4, 5, 1]
+    await expect.poll(() => sequence(headings)).toEqual(initial)
+    await page.locator('.editor-wrapper .mu-paragraph').first().click()
+    await expect(headings.first().locator('.mu-content')).toHaveCSS('writing-mode', 'vertical-rl')
+    await expect(headings.nth(1).locator('.mu-content')).toHaveCSS('writing-mode', 'horizontal-tb')
+    await cycle.click()
+    await expect(menu.locator('[data-cover]')).toHaveCount(8)
+    await expect(menu.locator('[aria-pressed=true]')).toHaveCount(5)
+    await expect(menu.locator('[data-cover="1"]')).toContainText('七火临城')
+    await expect(menu.locator('[data-cover="3"]')).toContainText('皇道龙气')
+    await expect(menu.locator('[data-cover="7"]')).toContainText('破空截蟒')
+    await menu.locator('[data-cover="8"]').click()
+    await menu.locator('select').selectOption({ index: 3 })
+    await menu.locator('[data-cover="7"]').click()
+    await menu.locator('.done').click()
+    const chosen = [1, 2, 7, 4, 5, 8]
+    await expect.poll(() => sequence(headings)).toEqual(chosen)
+    await expect.poll(() => distinctIllustrations(headings)).toBe(6)
+    await page.reload()
+    await expect.poll(() => sequence(headings), { timeout: 15000 }).toEqual(chosen)
+    await cycle.click()
+    await menu.locator('footer button').first().click()
+    await menu.locator('select').selectOption({ index: 3 })
+    await menu.locator('footer button').first().click()
+    await menu.locator('.done').click()
+    await expect.poll(() => sequence(headings)).toEqual(initial)
+    expect(readFileSync(filePath, 'utf8')).toBe(markdown)
+  } finally {
+    await app.close()
+  }
+})
+
+for (const theme of [preferences.theme, 'kimimaro', 'valley-scar', 'hinata', 'seven-gods']) {
   test(`split preview and standalone themed HTML retain individual cover choices for ${theme}`, async() => {
     const { app, page } = await launchWithMarkdown(content, { preferences: { ...preferences, theme, editorLayout: 'split' } })
     try {
@@ -112,7 +153,8 @@ test('illustrated themes keep a full 3:1 picture behind a wrapping title', async
     const editor = page.locator('.editor-wrapper .mu-container')
     const titles = editor.locator(':scope > h1')
     for (const theme of ['valley-reunion', 'valley-rift', 'valley-scar', 'shonan-summer', 'august-story', 'merry-voyage',
-      'xianni-teng', 'xianni-heaven', 'xianni-moon', 'kimimaro', 'hinata']) {
+      'xianni-teng', 'xianni-heaven', 'xianni-moon', 'kimimaro', 'hinata',
+      'marineford-embers', 'seven-gods', 'rain-bells', 'namek-awakening', 'kikyo-starlight', 'tianya-dance']) {
       if (theme !== preferences.theme) {
         await page.evaluate(next => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: next }), theme)
         await expect(page.locator('.editor-wrapper')).toHaveAttribute('data-motion-theme', theme)

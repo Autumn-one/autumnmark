@@ -1,0 +1,63 @@
+:root {
+  color-scheme: light;
+  --editorBgColor: #fbfdf3;
+  --editorColor: #273a44;
+  --themeColor: #b53c12;
+  --sideBarBgColor: #eff3e6;
+  --folio-ink: #192e54;
+  --folio-soft: #506459;
+  --folio-rule: #bccaad;
+  --folio-print: #b53c12;
+  --folio-second: #096e64;
+  --folio-tint: #eaf0d6;
+  --folio-quote: #edf4db;
+  --folio-inline: #aa4114;
+  --folio-literal: #006758;
+  --folio-mark: #ffe174;
+  --folio-mark-ink: #192e54;
+  --h1Color: #ffcb16;
+  --cover-sky: #cbf2a6;
+  --cover-art: url('./namek-awakening.webp?inline');
+  --cover-caption: 'PLANET NAMEK';
+  --chapter-icon: url('./namek-awakening-mark.svg?inline');
+  --chapter-end: url('./namek-awakening-rule.svg?inline');
+  --cover-shadow: 0.03em 0.08em #192e54, 0.04em 0.12em #fff;
+  --chapter-rule: linear-gradient(90deg, #ed701b 33%, #eccd7a 33% 53%, var(--folio-rule) 53%);
+  --subheading-mark: linear-gradient(108deg, transparent 18%, #dd510f 18% 42%, transparent 42% 55%, #ffbf17 55% 79%, transparent 79%);
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    width: fit-content;
+    max-width: 100%;
+    rotate: -3deg;
+    transform: skew(-8deg);
+    -webkit-text-stroke: 0.094em #142546;
+    paint-order: stroke fill;
+    letter-spacing: 0;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading).mu-active {
+    color: var(--folio-ink);
+    text-shadow: none;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    color: #fff8e8;
+    font-family: Arial, sans-serif;
+    font-weight: 900;
+    font-style: italic;
+    padding: 0.2em 1.14em;
+    margin-left: 1em;
+    background: var(--folio-ink);
+    border-right: 0.65em solid #fa611f;
+    transform: rotate(-3deg) skew(-8deg);
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    box-shadow: none;
+    outline: none;
+    rotate: none;
+    height: 0.94em;
+    width: 0.9em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    background-size: calc(100% - 5.2em) 3px;
+  }
+}

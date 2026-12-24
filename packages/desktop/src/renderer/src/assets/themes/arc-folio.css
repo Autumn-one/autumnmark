@@ -1,0 +1,46 @@
+:root {
+  --story-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  --story-kai: KaiTi, 'Kaiti SC', STKaiti, var(--story-serif);
+  --cover-size: 7cqi;
+  --cover-veil: color-mix(in srgb, var(--cover-sky) 85%, transparent);
+  --cover-shadow: 0 1px 4px var(--cover-sky);
+  --caption-color: var(--themeColor);
+  --chapter-rule: linear-gradient(90deg, var(--folio-print), var(--folio-rule) 38%, transparent);
+  --divider-icon: var(--chapter-icon);
+  --quote-icon: var(--chapter-end);
+  --quote-symbol: none;
+  --subheading-mark: linear-gradient(var(--themeColor), var(--themeColor));
+  --h3Color: var(--folio-second);
+  --h4Color: var(--themeColor);
+}
+
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    margin-top: min(1.7cqi, 14px);
+    font-size: clamp(10px, 1.65cqi, 15px);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    background-size: calc(100% - 5.2em) 1px;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    width: 0.56em;
+    height: 0.56em;
+    rotate: 45deg;
+    outline: 1px solid var(--themeColor);
+    box-shadow: inset 0 0 0 2px var(--editorBgColor);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+    background:
+      linear-gradient(to right, var(--folio-quote) 72%, color-mix(in srgb, var(--folio-quote) 56%, transparent)),
+      var(--quote-icon) right 2.4% center / min(11%, 76px) auto no-repeat var(--folio-quote);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video))::after {
+    content: '“';
+    position: absolute;
+    pointer-events: none;
+    top: 0.15em;
+    left: 0.32em;
+    color: var(--folio-print);
+    font: 3em / 1 Georgia, serif;
+  }
+}

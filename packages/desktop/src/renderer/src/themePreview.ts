@@ -18,6 +18,7 @@ import { isSkillThemeProbe, type SkillWindowResponse } from '@shared/autumnmarkS
 import { measureTheme } from './services/autumnmarkSkill'
 import { inspectSelectors } from './prefComponents/theme/selectorRules'
 import { preparePreviewTarget } from './prefComponents/theme/previewTarget'
+import { headingsIn, titleLayoutRules } from './themeCovers/library'
 import { deferThemeDevUpdates } from './prefComponents/theme/devUpdates'
 
 if (import.meta.hot) import.meta.hot.dispose(deferThemeDevUpdates(import.meta.hot))
@@ -246,6 +247,7 @@ window.addEventListener('message', event => {
   const main = document.querySelector('main')
   const source = document.querySelector<HTMLElement>('.source-code')
   if (!main || !source) return
+  if (base === 'seven-gods') sheet.append(titleLayoutRules(base, headingsIn(main)))
   main.hidden = data.source
   source.hidden = !data.source
   const nextMotionKey = data.motion && !data.source && !data.captureTarget ? JSON.stringify([base, local?.experience, data.motion, data.interaction]) : ''

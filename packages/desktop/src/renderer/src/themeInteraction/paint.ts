@@ -3,6 +3,7 @@ import type { Scene } from '../themeExperience/registry'
 import { positionCanvas, responseCanvas, type Point } from './canvas'
 import { boneResponse, type BoneEffect } from './kimimaro'
 import { twinLions } from './hinata'
+import { arcFor, type Reaction } from './arcs'
 
 type Pen = CanvasRenderingContext2D
 const turn = Math.PI * 2
@@ -227,7 +228,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     active.delete(canvas)
     canvas.remove()
   }
-  function draw(point: Point, kind: 'click' | 'hover' | 'reward' | 'save' | 'scene' | 'twin-lions' | BoneEffect, rect?: DOMRect, step = 0, side = 1, artwork = scene) {
+  function draw(point: Point, kind: Reaction | 'twin-lions' | BoneEffect, rect?: DOMRect, step = 0, side = 1, artwork = scene) {
     if (kind === 'forest') {
       for (const canvas of active.keys()) {
         if (canvas.dataset.response === 'spikes') clear(canvas)
@@ -254,10 +255,15 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const c = responseCanvas(width, height, kind)
     if (!c) return
     const { canvas } = c
+    const arc = arcFor(artwork.effect)
+    if (arc) {
+      canvas.dataset.arc = artwork.effect
+      canvas.dataset.slot = String(artwork.slot ?? 1)
+    }
     positionCanvas(c, bounds, left, top)
     const start = performance.now()
     const storm = kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
-    const duration = response?.duration ?? (storm ? 2600 : kind === 'scene' ? 1550 : kind === 'hover' ? 450 : full ? 1080 : 730)
+    const duration = response?.duration ?? (storm ? 2600 : kind === 'scene' ? arc?.duration ?? 1550 : kind === 'hover' ? 450 : full ? 1080 : 730)
     function frame(now: number) {
       const t = Math.max(0, (now - start) / duration)
       if (t >= 1 || !c) {
@@ -269,6 +275,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (kind === 'hover' ? 0.48 : full ? 1 : 0.81)
       if (response) {
         response.paint(c, t)
+      } else if (arc && kind !== 'twin-lions' && kind !== 'forest' && kind !== 'seal' && kind !== 'spikes') {
+        arc.draw(c, { kind, t, full, origin, width, height, slot: artwork.slot ?? 1 })
       } else if (storm) {
         drawStorm(c, storm, width, height, t * duration / 1000, full)
       } else if (kind === 'scene') cover(c, artwork, t, width, height, step, side, origin)

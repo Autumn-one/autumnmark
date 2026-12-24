@@ -1,3 +1,14 @@
+@keyframes am-bell-rain {
+  from { translate: 0 -28px; opacity: 0; }
+  30%, 75% { opacity: 0.55; }
+  to { translate: -18cqh 100cqh; opacity: 0; }
+}
+.theme-motion-scene .am-bell-rain {
+  top: 0;
+  width: 1px;
+  rotate: 10deg;
+  background: linear-gradient(transparent, #d5d8e798);
+}
 @keyframes am-dial {
   from {
     transform: scale(var(--dial)) translateX(-78px) rotate(0turn) translateX(78px);

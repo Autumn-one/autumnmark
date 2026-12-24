@@ -317,6 +317,13 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
       loop(fly, host === title ? 'meadow' : 'flight', 10 + i * 2, 'ease-in-out', 'normal', 0.27 + i * 0.36)
     }
   }
+  function rain(host: HTMLElement, count: number) {
+    for (let i = 0; i < count; i++) {
+      const x = host === air ? side(9) : random(0, 105)
+      const drop = make(host, 'am-bell-rain', { left: pct(x), height: px(random(10, 25)) })
+      loop(drop, 'bell-rain', random(1.4, 2.8), 'linear')
+    }
+  }
   function reflections(coast: boolean) {
     for (let i = 0; i < (full ? 44 : 24); i++) {
       const x = coast ? random(1, 43) : random(40, 99)
@@ -330,6 +337,29 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
   switch (id) {
     case 'hinata':
       title.classList.add('am-hinata-layer')
+      break
+    case 'marineford-embers':
+      haze(title, 92, 45, 22, 72, '#ff923871', 'glimmer', 3)
+      flecks(title, full ? 22 : 9, ['#ffda76', '#fa6732', '#fff9df'], 'dot', [1, 3])
+      break
+    case 'seven-gods':
+      haze(title, 64, 4, 47, 40, '#ffcf7966', 'breathe', 5)
+      sky(title, full ? 27 : 12, ['#ffde8c', '#ffe8c6', '#e69b23'], 5, 77)
+      break
+    case 'rain-bells':
+      rain(title, full ? 24 : 12)
+      break
+    case 'namek-awakening':
+      haze(title, 67, 27, 36, 91, '#ffef707e', 'breathe', 3)
+      flecks(title, full ? 27 : 12, ['#fffebc', '#ffae16'], 'glint', [2, 8])
+      break
+    case 'kikyo-starlight':
+      sky(title, full ? 38 : 19, ['#cecbff', '#defefa', '#fcdfae'])
+      flecks(title, full ? 16 : 7, ['#9be8df', '#ffcbe1'], 'dot', [1.4, 3.5])
+      break
+    case 'tianya-dance':
+      haze(title, 87, 27, 23, 58, '#c7efffb8', 'glimmer', 5)
+      falls(title, full ? 10 : 5, 'petal', '#ffdcec', '#ec8eb5', [5, 10], 11)
       break
     case 'kimimaro': {
       void import('./kimimaro.css')
@@ -527,6 +557,26 @@ export function createThemeScene(id: string, full: boolean): HTMLElement {
     case 'hinata':
       falls(air, 12, 'leaf', '#f39e36', '#b44b22', [7, 15], 19)
       flecks(air, 12, ['#efb557', '#f3d194'], 'glint', [2, 5])
+      break
+    case 'marineford-embers':
+      flecks(air, 24, ['#da7628', '#fca94f', '#56889e'], 'dot', [1.5, 3])
+      break
+    case 'seven-gods':
+      flecks(air, 23, ['#eeb45e', '#acdfae'], 'glint', [3, 7])
+      falls(air, 8, 'leaf', '#bbdf8c', '#5f9270', [5, 11], 18)
+      break
+    case 'rain-bells':
+      rain(air, 18)
+      break
+    case 'namek-awakening':
+      flecks(air, 22, ['#e79910', '#eb6239'], 'glint', [3, 8])
+      break
+    case 'kikyo-starlight':
+      sky(air, 45, ['#b7bded', '#b49bee', '#93e4d6'])
+      falls(air, 7, 'petal', '#d5c7ff', '#a883df', [6, 11], 17)
+      break
+    case 'tianya-dance':
+      falls(air, 13, 'petal', '#f5bfd7', '#d882aa', [6, 12], 16)
       break
     case 'kimimaro':
       falls(air, 7, 'leaf', '#4c8071', '#28574a', [6, 11], 16)

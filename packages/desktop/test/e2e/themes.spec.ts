@@ -51,6 +51,7 @@ test('Pine Ink is the default light theme and renders its paper and heading colo
 })
 
 test('featured themes can be found by badge and applied with six styled heading levels', async() => {
+  test.setTimeout(90000)
   const markdown = [
     'Intro', '# 海风来信', '## 沿着旧码头散步', '### 灯塔下的书店', '#### 明信片的背面',
     '##### 寄信的时间', '###### 页边小记'
@@ -72,12 +73,20 @@ test('featured themes can be found by badge and applied with six styled heading 
     await expect(cards.locator('h5')).toHaveText(['一战天道', '藤家人头堡', '二战天道'])
     await settings.locator('.theme-search input').fill('君麻吕')
     await expect(cards.locator('h5')).toHaveText(['骨上生花'])
+    for (const [query, name] of [
+      ['顶上战争', '顶上余烬'], ['荒天帝', '独战七神'], ['Death Note', '雨中钟声'],
+      ['七龙珠', '金色觉醒'], ['犬夜叉', '星落桔梗'], ['陆雪琪', '一舞惊鸿']
+    ]) {
+      await settings.locator('.theme-search input').fill(query)
+      await expect(cards.locator('h5')).toHaveText([name])
+    }
     await settings.locator('.theme-search input').fill('精选')
     await expect(cards.locator('h5')).toHaveText([
       '松风明月', '海棠花笺', '晴空航邮', '落樱春信', '月下樱笺', '行星图志', '木叶初晴', '木叶忍卷', '山河两断',
       '湘南夏日', '八月物语', '梅利远航', '一战天道', '骨上生花', '向阳而立',
+      '顶上余烬', '金色觉醒', '一舞惊鸿',
       '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜', '星辰十二宫', '晓月写轮', '和解之印', '终谷之痕',
-      '藤家人头堡', '二战天道'
+      '藤家人头堡', '二战天道', '独战七神', '雨中钟声', '星落桔梗'
     ])
     const editor = page.locator('.mu-container')
     for (const [name, color, dark] of [
@@ -96,6 +105,12 @@ test('featured themes can be found by badge and applied with six styled heading 
       ['二战天道', 'rgb(240, 248, 255)', true],
       ['骨上生花', 'rgb(20, 45, 41)', false],
       ['向阳而立', 'rgb(53, 44, 70)', false],
+      ['顶上余烬', 'rgb(16, 57, 81)', false],
+      ['独战七神', 'rgb(255, 225, 162)', true],
+      ['雨中钟声', 'rgb(246, 239, 227)', true],
+      ['金色觉醒', 'rgb(255, 203, 22)', false],
+      ['星落桔梗', 'rgb(255, 244, 244)', true],
+      ['一舞惊鸿', 'rgb(16, 55, 94)', false],
       ['星轨夜航', 'rgb(243, 249, 255)', true],
       ['鎏金剧场', 'rgb(255, 223, 156)', true],
       ['赤曜行星', 'rgb(255, 244, 227)', true],

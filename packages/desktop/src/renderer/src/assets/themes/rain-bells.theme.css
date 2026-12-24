@@ -1,0 +1,46 @@
+:root {
+  color-scheme: dark;
+  --editorBgColor: #171719;
+  --editorColor: #d7d1ca;
+  --themeColor: #f07479;
+  --sideBarBgColor: #121214;
+  --folio-ink: #efe9de;
+  --folio-soft: #b2acb2;
+  --folio-rule: #484246;
+  --folio-print: #f07479;
+  --folio-second: #bfb9c6;
+  --folio-tint: #31282d;
+  --folio-quote: #242225;
+  --folio-inline: #f999a3;
+  --folio-literal: #a7ccd4;
+  --folio-mark: #73343e;
+  --folio-mark-ink: #efe9de;
+  --h1Color: #f6efe3;
+  --cover-sky: #0f1012;
+  --cover-art: url('./rain-bells.webp?inline');
+  --cover-caption: 'CASE 025 / SILENCE';
+  --chapter-icon: url('./rain-bells-mark.svg?inline');
+  --chapter-end: url('./rain-bells-rule.svg?inline');
+  --story-font: var(--story-serif);
+  --caption-font: Consolas, Menlo, monospace;
+  --chapter-rule: repeating-linear-gradient(90deg, #81797c 0 1px, transparent 1px 5px);
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    letter-spacing: 0.1em;
+    font-weight: 740;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    border-left: 0.29em solid currentColor;
+    padding-left: 0.9em;
+    font-size: clamp(9px, 1.45cqi, 14px);
+    letter-spacing: 0.12em;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    width: 0.18em;
+    height: 0.88em;
+    rotate: none;
+    box-shadow: none;
+    outline: none;
+  }
+}

@@ -1,8 +1,9 @@
 import type { featuredThemes } from 'common/theme'
 import type { Score } from '@shared/themeExperience'
+import type { ArcEffect } from '../themeInteraction/arcs'
 
 type Effect = 'ink' | 'petal' | 'plane' | 'butterfly' | 'stars' | 'orbit' | 'galaxy' | 'moon' | 'gold' | 'leaf' |
-  'feather' | 'seal' | 'ripple' | 'lights' | 'pixels' | 'wake' | 'clash' | 'cascade' | 'embers' | 'lightning' | 'rain'
+  'feather' | 'seal' | 'ripple' | 'lights' | 'pixels' | 'wake' | 'clash' | 'cascade' | 'embers' | 'lightning' | 'rain' | ArcEffect
 type Ambience = 'brook' | 'leaves' | 'rain' | 'waves' | 'space' | 'falls'
 type Sound = 'drop' | 'chime' | 'paper' | 'bell' | 'spark' | 'wing' | 'leaf' | 'skip' | 'rustle'
 
@@ -10,7 +11,7 @@ function scene(effect: Effect, music: Score, ambient: Ambience, effects: Sound, 
   return { effect, music, ambient, effects, primary, secondary }
 }
 
-export type Scene = ReturnType<typeof scene>
+export type Scene = ReturnType<typeof scene> & { slot?: number }
 export const scenes = {
   hinata: scene('leaf', 'spring', 'leaves', 'chime', '#ce7137', '#9474b6'),
   kimimaro: scene('ripple', 'pines', 'rain', 'drop', '#428373', '#ae382e'),
@@ -18,6 +19,12 @@ export const scenes = {
   'xianni-heaven': scene('gold', 'theatre', 'leaves', 'chime', '#d89539', '#fff1bb'),
   'xianni-moon': scene('stars', 'orbit', 'space', 'spark', '#91defd', '#edabdf'),
   'shonan-summer': scene('leaf', 'flight', 'waves', 'bell', '#719836', '#e1b634'),
+  'marineford-embers': scene('fireOath', 'flight', 'waves', 'spark', '#e45721', '#ffce79'),
+  'seven-gods': scene('dragonSeal', 'theatre', 'falls', 'bell', '#ffd989', '#ef8244'),
+  'rain-bells': scene('lastBell', 'midnight', 'rain', 'bell', '#c9cbd8', '#ed6376'),
+  'namek-awakening': scene('kiSurge', 'flight', 'space', 'spark', '#ffae14', '#fff3aa'),
+  'kikyo-starlight': scene('spiritArrow', 'reunion', 'brook', 'chime', '#d8bbff', '#97f3eb'),
+  'tianya-dance': scene('moonBlade', 'pines', 'brook', 'wing', '#4995cb', '#f4a0bb'),
   'august-story': scene('pixels', 'spring', 'leaves', 'spark', '#218eee', '#f7bc30'),
   'merry-voyage': scene('wake', 'reunion', 'waves', 'drop', '#37bcce', '#ffdc80'),
   'pine-ink': scene('ink', 'pines', 'brook', 'drop', '#378272', '#dfac49'),

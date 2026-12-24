@@ -1,0 +1,41 @@
+:root {
+  color-scheme: dark;
+  --editorBgColor: #171a30;
+  --editorColor: #e1deef;
+  --themeColor: #d0b4fc;
+  --sideBarBgColor: #111527;
+  --folio-ink: #f2eaff;
+  --folio-soft: #b2b5d7;
+  --folio-rule: #494a68;
+  --folio-print: #d0b4fc;
+  --folio-second: #8fdfdd;
+  --folio-tint: #302b4d;
+  --folio-quote: #262844;
+  --folio-inline: #e5b9e8;
+  --folio-literal: #9be3d3;
+  --folio-mark: #624480;
+  --folio-mark-ink: #f2eaff;
+  --h1Color: #fff4f4;
+  --cover-sky: #181c3d;
+  --cover-art: url('./kikyo-starlight.webp?inline');
+  --cover-caption: '星々の間に';
+  --chapter-icon: url('./kikyo-starlight-mark.svg?inline');
+  --chapter-end: url('./kikyo-starlight-rule.svg?inline');
+  --story-font: var(--story-serif);
+  --cover-shadow: 0 0 0.3em #a994ee88, 0 1px 4px #171a30;
+  --caption-color: #e1d3ff;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    font-weight: 680;
+    letter-spacing: 0.13em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    padding-inline: 3em;
+    font-weight: 560;
+    letter-spacing: 0.32em;
+    background:
+      linear-gradient(90deg, transparent, currentColor) left center / 2.3em 1px no-repeat,
+      linear-gradient(90deg, currentColor, transparent) right center / 2.3em 1px no-repeat;
+  }
+}
