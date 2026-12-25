@@ -229,6 +229,7 @@
       "writing": "Selo de areia"
     },
     "sandBoneHint": "Clique para juntar areia ou use o botão direito para erguer o escudo. Segure e solte para o sepultamento, clique com o botão central para a floresta de ossos ou trace um círculo para a prisão de areia.",
+    "geassHint": "Pressione e solte para dar uma ordem. Clique com o botão do meio para posicionar o rei ou desenhe um círculo para revelar o selo do pacto.",
     "parasyteHint": "Clique à direita da capa para ver a cena ou num título H2 para gerar um impulso nervoso. Mantenha pressionado e solte para abrir duas lâminas.",
     "animeHint": "Mova o ponteiro, clique, clique duas vezes ou use o botão direito. Passe sobre um título H1 para animar a capa.",
     "hinataHint": "Clique na ilustração à direita de um título de nível 1 para invocar os dois leões.",
@@ -312,6 +313,13 @@
       "3": "Escudo de Shukaku",
       "4": "Dança da samambaia",
       "5": "Dunas ao pôr do sol"
+    },
+    "code-geass": {
+      "1": "Olho carmesim",
+      "2": "A máscara de Zero",
+      "3": "Cavaleiro negro",
+      "4": "Trono solitário",
+      "5": "Réquiem de Zero"
     },
     "parasyte": {
       "1": "Simbiose",

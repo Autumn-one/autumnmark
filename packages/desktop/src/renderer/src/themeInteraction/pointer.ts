@@ -16,7 +16,7 @@ interface Press {
   pointerId: number
   start: Sample
   artwork: Scene
-  line: Point[]
+  line: Sample[]
   drawable: boolean
 }
 
@@ -35,6 +35,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   if (!design) return
   const art = pointerArt(host, design, scene, options.level === 'full')
   const teng = id === 'xianni-teng'
+  const traceCircle = id === 'code-geass' && options.circle
   const capture = { signal, passive: true, capture: true }
   const controls = excluded + ', [draggable="true"], [role="slider"], [role="menu"]'
   const path: Sample[] = []
@@ -152,7 +153,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
       combo = undefined
       return
     }
-    if (!options.charge && !options.stroke && !options.combo) return
+    if (!options.charge && !options.stroke && !options.combo && !traceCircle) return
     const point = sample(event)
     const artwork = artworkAt(event.target)
     const drawable = !!event.target.closest(coverSelector) || !event.target.closest('.mu-plain-text, code, pre, td, th')
@@ -176,7 +177,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     window.clearTimeout(holdTimer)
     suppressTap = true
     combo = undefined
-    if (!options.stroke || !drawable) {
+    if ((!options.stroke && !traceCircle) || !drawable) {
       cancelPress()
       return
     }
@@ -184,7 +185,18 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     // Decimate long paths instead of losing the start of a stroke.
     if (line.length >= 160) line.splice(0, line.length, ...line.filter((_, i) => i % 2 === 0))
     line.push(point)
-    if (line.length === 2) art.stroke(line, artwork)
+    if (traceCircle) {
+      const loop = circleIn(line)
+      if (loop) {
+        press = undefined
+        art.circle(loop)
+        return
+      }
+    }
+    if (line.length === 2) {
+      if (options.stroke) art.stroke(line, artwork)
+      else art.stop()
+    }
   }
 
   function up(event: PointerEvent) {
@@ -358,7 +370,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     else cancelPress()
   }, { signal })
   // Paper-bound effects follow each pane, including transitions to the toolbar.
-  const boundary = id === 'xianni-heaven' || id === 'kimimaro' || id === 'eren' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' ? host : document.documentElement
+  const boundary = id === 'xianni-heaven' || id === 'kimimaro' || id === 'eren' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' ? host : document.documentElement
   boundary.addEventListener('pointerenter', edge, { signal })
   boundary.addEventListener('pointerleave', edge, { signal })
   window.addEventListener('blur', reset, { signal })

@@ -22,6 +22,7 @@ function scene(effect: Effect, music: Score, ambient: Ambience, effects: Sound, 
 }
 
 export const scenes = {
+  'code-geass': scene('requiem', 'theatre', 'rain', 'bell', '#f6536c', '#e5bf83'),
   haku: scene('frost', 'midnight', 'brook', 'chime', '#47859d', '#95d9ee'),
   fujihana: scene('water', 'midnight', 'brook', 'drop', '#77d6df', '#e0bc82'),
   tempest: scene('tempest', 'midnight', 'waves', 'wing', '#ff755b', '#80e5e0'),

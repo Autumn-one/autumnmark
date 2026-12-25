@@ -1,0 +1,200 @@
+:root {
+  color-scheme: dark;
+  --editorBgColor: #15111e;
+  --editorColor: #e1dbe8;
+  --themeColor: #e5bf83;
+  --sideBarBgColor: #100c19;
+  --folio-ink: #f5e6d1;
+  --folio-soft: #c1b4cf;
+  --folio-rule: #58455f;
+  --folio-print: #f6536c;
+  --folio-second: #f798a9;
+  --folio-tint: #30233b;
+  --folio-quote: #281b32;
+  --folio-inline: #d4b5fa;
+  --folio-literal: #ffc78f;
+  --folio-mark: #6c1e3b;
+  --folio-mark-ink: #ffb6c0;
+  --folio-prose-spacing: 0.045em;
+  --selectionColor: #883053;
+  --quote-ink: #fae5cb;
+  --h1Color: #ffe5b3;
+  --h3Color: #e5bf83;
+  --cover-sky: #100817;
+  --cover-veil: #0c051ad9;
+  --cover-shadow: 0 2px 6px #090314;
+  --cover-art: url('./anime/code-geass.webp?inline');
+  --chapter-icon: url('./anime/geass-sigil.svg?inline');
+  --chapter-end: url('./anime/code-geass-chapter-1.webp?inline');
+  --quote-symbol: var(--chapter-icon);
+  --cover-series: 'CODE GEASS';
+  --cover-seal: none;
+  --cover-caption: 'LELOUCH OF THE REBELLION';
+  --cover-height: max(10cqi, min(100cqi / 3, 320px));
+  --cover-size: 6.05cqi;
+  --cover-font: var(--story-font);
+  --cover-weight: 800;
+  --cover-radius: 0px;
+  --seal-room: 0px;
+}
+body.picker-preview {
+  --cover-height: max(10cqi, min(100cqi / 3, 210px));
+}
+.theme-sidebar {
+  --sideBarColor: #e1dbe8;
+  --sideBarTitleColor: #f7e9d5;
+  --sideBarTextColor: #c1b4cf;
+  --sideBarIconColor: #c9bacf;
+  --sideBarBorderColor: #362a42;
+  --sideBarItemHoverBgColor: #f4e6ff10;
+  --itemBgColor: #b7486c36;
+  --editorColor: var(--sideBarColor);
+  color: var(--sideBarColor);
+}
+.theme-sidebar::before {
+  aspect-ratio: 1 / 2;
+  background-size: 100% auto;
+  background-repeat: no-repeat;
+  mask-image: linear-gradient(transparent, #000 36%);
+  opacity: 0.8;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope {
+    counter-reset: geass-chapter;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: var(--am-title-size, clamp(17px, var(--cover-size), 72px));
+    padding-inline: 2.5% min(56%, calc(var(--am-width) * 0.56));
+    text-align: center;
+    letter-spacing: 0.035em;
+    box-shadow: 0 10px 28px #09041138;
+    outline: 1px solid #af7c5170;
+  }
+  :scope.mu-container h1:is(.mu-atx-heading, .mu-setext-heading)::before {
+    background:
+      linear-gradient(var(--am-wash), var(--am-wash)),
+      linear-gradient(90deg, #0e08134a, #1007199c 31%, #11091ac7 37%, transparent 50%),
+      var(--am-picture, var(--cover-art)) center / contain no-repeat;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    justify-items: center;
+    padding-block: min(9cqi, 88px) min(4.5cqi, 44px);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::before {
+    left: 50%;
+    translate: -50% 0;
+    padding: min(4cqi, 40px) 0 0;
+    width: min(26cqi, 260px);
+    color: var(--themeColor);
+    background:
+      var(--chapter-icon) center top / 22% auto no-repeat,
+      linear-gradient(90deg, transparent, #cb9a5c) left 24% / 33% 1px no-repeat,
+      linear-gradient(270deg, transparent, #cb9a5c) right 24% / 33% 1px no-repeat;
+    font: 500 clamp(8px, 1.56cqi, 17px) / 1.2 Georgia, serif;
+    letter-spacing: 0.34em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    background: url('./anime/geass-frame.svg?inline') center / 100% 100% no-repeat;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::after {
+    content: var(--cover-caption);
+    left: 50%;
+    top: calc(100% + min(1.5cqi, 14px));
+    translate: -50% 0;
+    rotate: none;
+    writing-mode: horizontal-tb;
+    width: min(40cqi, 430px);
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    text-shadow: var(--cover-shadow);
+    color: #efd3ae;
+    font: 400 clamp(7px, 1.26cqi, 15px) / 1.2 Georgia, serif;
+    letter-spacing: 0.2em;
+    white-space: normal;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading) {
+    --page-art: var(--chapter-end);
+    --page-width: clamp(70px, 11.8cqi, 138px);
+    counter-increment: geass-chapter;
+    min-height: calc(var(--page-width) * 0.83);
+    margin-block: 1.28em 0.54em;
+    padding: 0.4em calc(var(--page-width) + 0.52em) 0.4em 2.8em;
+    align-content: center;
+    background:
+      linear-gradient(111deg, transparent 46%, var(--folio-print) 48% 53%, transparent 55%) 1.68em center / 0.86em 1.27em no-repeat,
+      linear-gradient(90deg, #d6b372ac, #bd986d61) 3em center / calc(100% - 3em - var(--page-width)) 1px no-repeat;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: counter(geass-chapter, decimal-leading-zero);
+    width: auto;
+    height: auto;
+    font: italic 1.36em / 1 Georgia, serif;
+    font-variant-numeric: lining-nums;
+    color: var(--themeColor);
+    letter-spacing: -0.04em;
+    background: none;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    display: block;
+    width: var(--page-width);
+    height: calc(var(--page-width) * 0.82);
+    background: var(--page-art) center / contain no-repeat;
+  }
+  :scope > h2:nth-of-type(4n + 2) {
+    --page-art: url('./anime/code-geass-chapter-2.webp?inline');
+  }
+  :scope > h2:nth-of-type(4n + 3) {
+    --page-art: url('./anime/code-geass-chapter-3.webp?inline');
+  }
+  :scope > h2:nth-of-type(4n) {
+    --page-art: url('./anime/code-geass-chapter-4.webp?inline');
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+    position: relative;
+    padding: 1em 15% 1em 3.7em;
+    background:
+      var(--chapter-icon) right 4% center / min(10%, 3.35em) auto no-repeat,
+      linear-gradient(106deg, #341928 56%, #321c2dcc 82%, #34152888),
+      repeating-conic-gradient(#96657480 0 25%, transparent 0 50%) right / 2.8em 2.8em;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video))::before {
+    content: '“';
+    position: absolute;
+    inset: 50% auto auto 0.3em;
+    translate: 0 -35%;
+    color: var(--folio-print);
+    background: none;
+    font: 3.6em / 1 Georgia, serif;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child {
+    font: 600 1.07em / 1.85 var(--story-font);
+  }
+  @container (width < 500px) {
+    :scope > h2:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 1.22em;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::after {
+      letter-spacing: 0.08em;
+    }
+  }
+  @container (width < 340px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 6%;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::after,
+    :scope > h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+      display: none;
+    }
+    :scope > h2:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-right: 0;
+    }
+  }
+}

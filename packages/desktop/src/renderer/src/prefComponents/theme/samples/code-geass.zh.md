@@ -1,0 +1,175 @@
+---
+地点: 阿什弗德学园
+记录: 学生会棋室
+---
+
+# 反叛的鲁路修
+
+魔神诞生之日
+------------
+
+新宿地下，列车早已停驶。鲁路修靠在冰冷的车壁上，听见枪栓拉动的声音。挡在他身前的绿发少女倒了下去。几秒钟后，一个声音却在他脑海里响了起来。
+
+少女问他是否愿意与她缔结契约。他答应的那一刻，左眼里浮现出一枚绯红的飞鸟印记。那是名为 **Geass** 的力量，能让与他对视的人==绝对服从==。
+
+> 王若不先行，部下又怎会跟上？
+
+### 行动清单
+
+- [x] 把娜娜莉送回家。
+- [ ] 在晚饭前归还棋盘。
+
+## 黑色骑士团
+
+镜头亮起时，站在聚光灯下的只有一副黑色面具。**Zero** 向全世界宣告了黑色骑士团的成立。电视机前，谁也看不清面具下的表情。
+
+<!-- table-layout: col-widths="1:110" -->
+
+| 棋子 | 身份 | 最后的任务 |
+| :--- | :--- | :--- |
+| 黑王 | 鲁路修 | 承担世界的憎恨 |
+| 白骑士 | 枢木朱雀 | 继承 Zero 的面具 |
+
+## 孤独的王座
+
+白色的披风垂过台阶，尽头是朱雀单膝跪下的身影。
+
+#### 折起来的棋谱
+
+- 角落里有两个缩写。
+- 纸背画着骑士的走法。[^knight]
+
+>>>
+曾经隔着棋盘相望的两个人，终于站在了同一侧。
+>>>
+
+**手记：**骑士先向前走两格，再向右走一格。
+
+> [!NOTE]
+> 英文棋谱用 K 表示王，用 N 表示骑士。
+
+$$
+2 + 1 = 3
+$$
+
+> [!TIP]
+> 把棋盘转过来，从白方再看一次。
+
+<!-- fold -->
+
+**备用路线**
+
+    A2 ── B4 ── D3
+
+<!-- /fold -->
+
+```yaml title="行棋次序" {3-4} max-lines=5
+turns:
+  - A2
+  - B4
+  - D3
+  - C1
+  - A2
+```
+
+> [!WARNING]
+> 白方的第二枚棋子还没出现。
+
+<!-- tabs -->
+
+### | 路线
+
+```mermaid
+flowchart LR
+  A2 --> B4 --> D3 --> C1
+```
+
+### | 用时
+
+```vega-lite
+{
+  "width": 248,
+  "height": 140,
+  "data": { "values": [{"turn": 1, "seconds": 26}, {"turn": 2, "seconds": 7}, {"turn": 3, "seconds": 18}, {"turn": 4, "seconds": 4}] },
+  "mark": { "type": "bar", "color": "#db4961" },
+  "encoding": { "x": {"field": "turn", "type": "ordinal"}, "y": {"field": "seconds", "type": "quantitative"} }
+}
+```
+
+### | 选择
+
+```flowchart
+st=>start: A2
+cond=>condition: B4?
+left=>operation: C3
+done=>end: D3
+st->cond
+cond(no)->left->done
+cond(yes)->done
+```
+
+### | 对话
+
+```sequence
+Lelouch->Suzaku: B4?
+Suzaku->Lelouch: D3.
+```
+
+````markdown title="PlantUML"
+```plantuml
+@startuml
+Lelouch -> Suzaku: B4
+Suzaku -> Lelouch: D3
+@enduml
+```
+````
+
+<!-- /tabs -->
+
+##### 复盘
+
+1. 摆好黑王。
+2. 把白骑士留在棋盘上。
+
+~~终局~~　[-胜负-] {+约定+}
+
+<!-- fold open -->
+
+**最后一步**
+
+<!-- drawing-layout: width="280" -->
+
+![棋盘](data:application/x-excalidraw;base64,eyJ0eXBlIjoiZXhjYWxpZHJhdyIsInZlcnNpb24iOjIsInNvdXJjZSI6IkF1dHVtbk1hcmsiLCJhcHBTdGF0ZSI6eyJuYW1lIjoiY29kZS1nZWFzcyIsInZpZXdCYWNrZ3JvdW5kQ29sb3IiOiIjMjExNTJlIn0sImVsZW1lbnRzIjpbeyJ0eXBlIjoicmVjdGFuZ2xlIiwiaWQiOiJwaWVjZS0wIiwieCI6MCwieSI6MCwid2lkdGgiOjU2LCJoZWlnaHQiOjU2LCJhbmdsZSI6MCwic3Ryb2tlQ29sb3IiOiIjY2U5OTVlIiwiYmFja2dyb3VuZENvbG9yIjoiI2ZmZTRiOSIsImZpbGxTdHlsZSI6InNvbGlkIiwic3Ryb2tlV2lkdGgiOjEsInN0cm9rZVN0eWxlIjoic29saWQiLCJyb3VnaG5lc3MiOjAsIm9wYWNpdHkiOjEwMCwiZ3JvdXBJZHMiOltdLCJzZWVkIjoxMSwidmVyc2lvbiI6MSwidmVyc2lvbk5vbmNlIjoxLCJpc0RlbGV0ZWQiOmZhbHNlLCJib3VuZEVsZW1lbnRzIjpudWxsLCJ1cGRhdGVkIjoxLCJsaW5rIjpudWxsLCJsb2NrZWQiOmZhbHNlfSx7InR5cGUiOiJyZWN0YW5nbGUiLCJpZCI6InBpZWNlLTEiLCJ4IjowLCJ5Ijo1Niwid2lkdGgiOjU2LCJoZWlnaHQiOjU2LCJhbmdsZSI6MCwic3Ryb2tlQ29sb3IiOiIjY2U5OTVlIiwiYmFja2dyb3VuZENvbG9yIjoiIzQyMjczOSIsImZpbGxTdHlsZSI6InNvbGlkIiwic3Ryb2tlV2lkdGgiOjEsInN0cm9rZVN0eWxlIjoic29saWQiLCJyb3VnaG5lc3MiOjAsIm9wYWNpdHkiOjEwMCwiZ3JvdXBJZHMiOltdLCJzZWVkIjoxMiwidmVyc2lvbiI6MSwidmVyc2lvbk5vbmNlIjoxLCJpc0RlbGV0ZWQiOmZhbHNlLCJib3VuZEVsZW1lbnRzIjpudWxsLCJ1cGRhdGVkIjoxLCJsaW5rIjpudWxsLCJsb2NrZWQiOmZhbHNlfSx7InR5cGUiOiJyZWN0YW5nbGUiLCJpZCI6InBpZWNlLTIiLCJ4IjowLCJ5IjoxMTIsIndpZHRoIjo1NiwiaGVpZ2h0Ijo1NiwiYW5nbGUiOjAsInN0cm9rZUNvbG9yIjoiI2NlOTk1ZSIsImJhY2tncm91bmRDb2xvciI6IiNmZmU0YjkiLCJmaWxsU3R5bGUiOiJzb2xpZCIsInN0cm9rZVdpZHRoIjoxLCJzdHJva2VTdHlsZSI6InNvbGlkIiwicm91Z2huZXNzIjowLCJvcGFjaXR5IjoxMDAsImdyb3VwSWRzIjpbXSwic2VlZCI6MTMsInZlcnNpb24iOjEsInZlcnNpb25Ob25jZSI6MSwiaXNEZWxldGVkIjpmYWxzZSwiYm91bmRFbGVtZW50cyI6bnVsbCwidXBkYXRlZCI6MSwibGluayI6bnVsbCwibG9ja2VkIjpmYWxzZX0seyJ0eXBlIjoicmVjdGFuZ2xlIiwiaWQiOiJwaWVjZS0zIiwieCI6MCwieSI6MTY4LCJ3aWR0aCI6NTYsImhlaWdodCI6NTYsImFuZ2xlIjowLCJzdHJva2VDb2xvciI6IiNjZTk5NWUiLCJiYWNrZ3JvdW5kQ29sb3IiOiIjNDIyNzM5IiwiZmlsbFN0eWxlIjoic29saWQiLCJzdHJva2VXaWR0aCI6MSwic3Ryb2tlU3R5bGUiOiJzb2xpZCIsInJvdWdobmVzcyI6MCwib3BhY2l0eSI6MTAwLCJncm91cElkcyI6W10sInNlZWQiOjE0LCJ2ZXJzaW9uIjoxLCJ2ZXJzaW9uTm9uY2UiOjEsImlzRGVsZXRlZCI6ZmFsc2UsImJvdW5kRWxlbWVudHMiOm51bGwsInVwZGF0ZWQiOjEsImxpbmsiOm51bGwsImxvY2tlZCI6ZmFsc2V9LHsidHlwZSI6InJlY3RhbmdsZSIsImlkIjoicGllY2UtNCIsIngiOjU2LCJ5IjowLCJ3aWR0aCI6NTYsImhlaWdodCI6NTYsImFuZ2xlIjowLCJzdHJva2VDb2xvciI6IiNjZTk5NWUiLCJiYWNrZ3JvdW5kQ29sb3IiOiIjNDIyNzM5IiwiZmlsbFN0eWxlIjoic29saWQiLCJzdHJva2VXaWR0aCI6MSwic3Ryb2tlU3R5bGUiOiJzb2xpZCIsInJvdWdobmVzcyI6MCwib3BhY2l0eSI6MTAwLCJncm91cElkcyI6W10sInNlZWQiOjE1LCJ2ZXJzaW9uIjoxLCJ2ZXJzaW9uTm9uY2UiOjEsImlzRGVsZXRlZCI6ZmFsc2UsImJvdW5kRWxlbWVudHMiOm51bGwsInVwZGF0ZWQiOjEsImxpbmsiOm51bGwsImxvY2tlZCI6ZmFsc2V9LHsidHlwZSI6InJlY3RhbmdsZSIsImlkIjoicGllY2UtNSIsIngiOjU2LCJ5Ijo1Niwid2lkdGgiOjU2LCJoZWlnaHQiOjU2LCJhbmdsZSI6MCwic3Ryb2tlQ29sb3IiOiIjY2U5OTVlIiwiYmFja2dyb3VuZENvbG9yIjoiI2ZmZTRiOSIsImZpbGxTdHlsZSI6InNvbGlkIiwic3Ryb2tlV2lkdGgiOjEsInN0cm9rZVN0eWxlIjoic29saWQiLCJyb3VnaG5lc3MiOjAsIm9wYWNpdHkiOjEwMCwiZ3JvdXBJZHMiOltdLCJzZWVkIjoxNiwidmVyc2lvbiI6MSwidmVyc2lvbk5vbmNlIjoxLCJpc0RlbGV0ZWQiOmZhbHNlLCJib3VuZEVsZW1lbnRzIjpudWxsLCJ1cGRhdGVkIjoxLCJsaW5rIjpudWxsLCJsb2NrZWQiOmZhbHNlfSx7InR5cGUiOiJyZWN0YW5nbGUiLCJpZCI6InBpZWNlLTYiLCJ4Ijo1NiwieSI6MTEyLCJ3aWR0aCI6NTYsImhlaWdodCI6NTYsImFuZ2xlIjowLCJzdHJva2VDb2xvciI6IiNjZTk5NWUiLCJiYWNrZ3JvdW5kQ29sb3IiOiIjNDIyNzM5IiwiZmlsbFN0eWxlIjoic29saWQiLCJzdHJva2VXaWR0aCI6MSwic3Ryb2tlU3R5bGUiOiJzb2xpZCIsInJvdWdobmVzcyI6MCwib3BhY2l0eSI6MTAwLCJncm91cElkcyI6W10sInNlZWQiOjE3LCJ2ZXJzaW9uIjoxLCJ2ZXJzaW9uTm9uY2UiOjEsImlzRGVsZXRlZCI6ZmFsc2UsImJvdW5kRWxlbWVudHMiOm51bGwsInVwZGF0ZWQiOjEsImxpbmsiOm51bGwsImxvY2tlZCI6ZmFsc2V9LHsidHlwZSI6InJlY3RhbmdsZSIsImlkIjoicGllY2UtNyIsIngiOjU2LCJ5IjoxNjgsIndpZHRoIjo1NiwiaGVpZ2h0Ijo1NiwiYW5nbGUiOjAsInN0cm9rZUNvbG9yIjoiI2NlOTk1ZSIsImJhY2tncm91bmRDb2xvciI6IiNmZmU0YjkiLCJmaWxsU3R5bGUiOiJzb2xpZCIsInN0cm9rZVdpZHRoIjoxLCJzdHJva2VTdHlsZSI6InNvbGlkIiwicm91Z2huZXNzIjowLCJvcGFjaXR5IjoxMDAsImdyb3VwSWRzIjpbXSwic2VlZCI6MTgsInZlcnNpb24iOjEsInZlcnNpb25Ob25jZSI6MSwiaXNEZWxldGVkIjpmYWxzZSwiYm91bmRFbGVtZW50cyI6bnVsbCwidXBkYXRlZCI6MSwibGluayI6bnVsbCwibG9ja2VkIjpmYWxzZX0seyJ0eXBlIjoicmVjdGFuZ2xlIiwiaWQiOiJwaWVjZS04IiwieCI6MTEyLCJ5IjowLCJ3aWR0aCI6NTYsImhlaWdodCI6NTYsImFuZ2xlIjowLCJzdHJva2VDb2xvciI6IiNjZTk5NWUiLCJiYWNrZ3JvdW5kQ29sb3IiOiIjZmZlNGI5IiwiZmlsbFN0eWxlIjoic29saWQiLCJzdHJva2VXaWR0aCI6MSwic3Ryb2tlU3R5bGUiOiJzb2xpZCIsInJvdWdobmVzcyI6MCwib3BhY2l0eSI6MTAwLCJncm91cElkcyI6W10sInNlZWQiOjE5LCJ2ZXJzaW9uIjoxLCJ2ZXJzaW9uTm9uY2UiOjEsImlzRGVsZXRlZCI6ZmFsc2UsImJvdW5kRWxlbWVudHMiOm51bGwsInVwZGF0ZWQiOjEsImxpbmsiOm51bGwsImxvY2tlZCI6ZmFsc2V9LHsidHlwZSI6InJlY3RhbmdsZSIsImlkIjoicGllY2UtOSIsIngiOjExMiwieSI6NTYsIndpZHRoIjo1NiwiaGVpZ2h0Ijo1NiwiYW5nbGUiOjAsInN0cm9rZUNvbG9yIjoiI2NlOTk1ZSIsImJhY2tncm91bmRDb2xvciI6IiM0MjI3MzkiLCJmaWxsU3R5bGUiOiJzb2xpZCIsInN0cm9rZVdpZHRoIjoxLCJzdHJva2VTdHlsZSI6InNvbGlkIiwicm91Z2huZXNzIjowLCJvcGFjaXR5IjoxMDAsImdyb3VwSWRzIjpbXSwic2VlZCI6MjAsInZlcnNpb24iOjEsInZlcnNpb25Ob25jZSI6MSwiaXNEZWxldGVkIjpmYWxzZSwiYm91bmRFbGVtZW50cyI6bnVsbCwidXBkYXRlZCI6MSwibGluayI6bnVsbCwibG9ja2VkIjpmYWxzZX0seyJ0eXBlIjoicmVjdGFuZ2xlIiwiaWQiOiJwaWVjZS0xMCIsIngiOjExMiwieSI6MTEyLCJ3aWR0aCI6NTYsImhlaWdodCI6NTYsImFuZ2xlIjowLCJzdHJva2VDb2xvciI6IiNjZTk5NWUiLCJiYWNrZ3JvdW5kQ29sb3IiOiIjZmZlNGI5IiwiZmlsbFN0eWxlIjoic29saWQiLCJzdHJva2VXaWR0aCI6MSwic3Ryb2tlU3R5bGUiOiJzb2xpZCIsInJvdWdobmVzcyI6MCwib3BhY2l0eSI6MTAwLCJncm91cElkcyI6W10sInNlZWQiOjIxLCJ2ZXJzaW9uIjoxLCJ2ZXJzaW9uTm9uY2UiOjEsImlzRGVsZXRlZCI6ZmFsc2UsImJvdW5kRWxlbWVudHMiOm51bGwsInVwZGF0ZWQiOjEsImxpbmsiOm51bGwsImxvY2tlZCI6ZmFsc2V9LHsidHlwZSI6InJlY3RhbmdsZSIsImlkIjoicGllY2UtMTEiLCJ4IjoxMTIsInkiOjE2OCwid2lkdGgiOjU2LCJoZWlnaHQiOjU2LCJhbmdsZSI6MCwic3Ryb2tlQ29sb3IiOiIjY2U5OTVlIiwiYmFja2dyb3VuZENvbG9yIjoiIzQyMjczOSIsImZpbGxTdHlsZSI6InNvbGlkIiwic3Ryb2tlV2lkdGgiOjEsInN0cm9rZVN0eWxlIjoic29saWQiLCJyb3VnaG5lc3MiOjAsIm9wYWNpdHkiOjEwMCwiZ3JvdXBJZHMiOltdLCJzZWVkIjoyMiwidmVyc2lvbiI6MSwidmVyc2lvbk5vbmNlIjoxLCJpc0RlbGV0ZWQiOmZhbHNlLCJib3VuZEVsZW1lbnRzIjpudWxsLCJ1cGRhdGVkIjoxLCJsaW5rIjpudWxsLCJsb2NrZWQiOmZhbHNlfSx7InR5cGUiOiJyZWN0YW5nbGUiLCJpZCI6InBpZWNlLTEyIiwieCI6MTY4LCJ5IjowLCJ3aWR0aCI6NTYsImhlaWdodCI6NTYsImFuZ2xlIjowLCJzdHJva2VDb2xvciI6IiNjZTk5NWUiLCJiYWNrZ3JvdW5kQ29sb3IiOiIjNDIyNzM5IiwiZmlsbFN0eWxlIjoic29saWQiLCJzdHJva2VXaWR0aCI6MSwic3Ryb2tlU3R5bGUiOiJzb2xpZCIsInJvdWdobmVzcyI6MCwib3BhY2l0eSI6MTAwLCJncm91cElkcyI6W10sInNlZWQiOjIzLCJ2ZXJzaW9uIjoxLCJ2ZXJzaW9uTm9uY2UiOjEsImlzRGVsZXRlZCI6ZmFsc2UsImJvdW5kRWxlbWVudHMiOm51bGwsInVwZGF0ZWQiOjEsImxpbmsiOm51bGwsImxvY2tlZCI6ZmFsc2V9LHsidHlwZSI6InJlY3RhbmdsZSIsImlkIjoicGllY2UtMTMiLCJ4IjoxNjgsInkiOjU2LCJ3aWR0aCI6NTYsImhlaWdodCI6NTYsImFuZ2xlIjowLCJzdHJva2VDb2xvciI6IiNjZTk5NWUiLCJiYWNrZ3JvdW5kQ29sb3IiOiIjZmZlNGI5IiwiZmlsbFN0eWxlIjoic29saWQiLCJzdHJva2VXaWR0aCI6MSwic3Ryb2tlU3R5bGUiOiJzb2xpZCIsInJvdWdobmVzcyI6MCwib3BhY2l0eSI6MTAwLCJncm91cElkcyI6W10sInNlZWQiOjI0LCJ2ZXJzaW9uIjoxLCJ2ZXJzaW9uTm9uY2UiOjEsImlzRGVsZXRlZCI6ZmFsc2UsImJvdW5kRWxlbWVudHMiOm51bGwsInVwZGF0ZWQiOjEsImxpbmsiOm51bGwsImxvY2tlZCI6ZmFsc2V9LHsidHlwZSI6InJlY3RhbmdsZSIsImlkIjoicGllY2UtMTQiLCJ4IjoxNjgsInkiOjExMiwid2lkdGgiOjU2LCJoZWlnaHQiOjU2LCJhbmdsZSI6MCwic3Ryb2tlQ29sb3IiOiIjY2U5OTVlIiwiYmFja2dyb3VuZENvbG9yIjoiIzQyMjczOSIsImZpbGxTdHlsZSI6InNvbGlkIiwic3Ryb2tlV2lkdGgiOjEsInN0cm9rZVN0eWxlIjoic29saWQiLCJyb3VnaG5lc3MiOjAsIm9wYWNpdHkiOjEwMCwiZ3JvdXBJZHMiOltdLCJzZWVkIjoyNSwidmVyc2lvbiI6MSwidmVyc2lvbk5vbmNlIjoxLCJpc0RlbGV0ZWQiOmZhbHNlLCJib3VuZEVsZW1lbnRzIjpudWxsLCJ1cGRhdGVkIjoxLCJsaW5rIjpudWxsLCJsb2NrZWQiOmZhbHNlfSx7InR5cGUiOiJyZWN0YW5nbGUiLCJpZCI6InBpZWNlLTE1IiwieCI6MTY4LCJ5IjoxNjgsIndpZHRoIjo1NiwiaGVpZ2h0Ijo1NiwiYW5nbGUiOjAsInN0cm9rZUNvbG9yIjoiI2NlOTk1ZSIsImJhY2tncm91bmRDb2xvciI6IiNmZmU0YjkiLCJmaWxsU3R5bGUiOiJzb2xpZCIsInN0cm9rZVdpZHRoIjoxLCJzdHJva2VTdHlsZSI6InNvbGlkIiwicm91Z2huZXNzIjowLCJvcGFjaXR5IjoxMDAsImdyb3VwSWRzIjpbXSwic2VlZCI6MjYsInZlcnNpb24iOjEsInZlcnNpb25Ob25jZSI6MSwiaXNEZWxldGVkIjpmYWxzZSwiYm91bmRFbGVtZW50cyI6bnVsbCwidXBkYXRlZCI6MSwibGluayI6bnVsbCwibG9ja2VkIjpmYWxzZX0seyJ0eXBlIjoiZGlhbW9uZCIsImlkIjoicGllY2UtMTYiLCJ4IjoxMiwieSI6MTI0LCJ3aWR0aCI6MzIsImhlaWdodCI6MzIsImFuZ2xlIjowLCJzdHJva2VDb2xvciI6IiNjZTk5NWUiLCJiYWNrZ3JvdW5kQ29sb3IiOiIjMTcwYjIwIiwiZmlsbFN0eWxlIjoic29saWQiLCJzdHJva2VXaWR0aCI6MSwic3Ryb2tlU3R5bGUiOiJzb2xpZCIsInJvdWdobmVzcyI6MCwib3BhY2l0eSI6MTAwLCJncm91cElkcyI6W10sInNlZWQiOjI3LCJ2ZXJzaW9uIjoxLCJ2ZXJzaW9uTm9uY2UiOjEsImlzRGVsZXRlZCI6ZmFsc2UsImJvdW5kRWxlbWVudHMiOm51bGwsInVwZGF0ZWQiOjEsImxpbmsiOm51bGwsImxvY2tlZCI6ZmFsc2V9LHsidHlwZSI6ImVsbGlwc2UiLCJpZCI6InBpZWNlLTE3IiwieCI6MTIzLCJ5IjoxMiwid2lkdGgiOjMyLCJoZWlnaHQiOjMyLCJhbmdsZSI6MCwic3Ryb2tlQ29sb3IiOiIjY2U5OTVlIiwiYmFja2dyb3VuZENvbG9yIjoiI2RjMjM0ZiIsImZpbGxTdHlsZSI6InNvbGlkIiwic3Ryb2tlV2lkdGgiOjEsInN0cm9rZVN0eWxlIjoic29saWQiLCJyb3VnaG5lc3MiOjAsIm9wYWNpdHkiOjEwMCwiZ3JvdXBJZHMiOltdLCJzZWVkIjoyOCwidmVyc2lvbiI6MSwidmVyc2lvbk5vbmNlIjoxLCJpc0RlbGV0ZWQiOmZhbHNlLCJib3VuZEVsZW1lbnRzIjpudWxsLCJ1cGRhdGVkIjoxLCJsaW5rIjpudWxsLCJsb2NrZWQiOmZhbHNlfV0sImZpbGVzIjp7fX0=)
+
+> [!CAUTION]
+> 棋谱的最后一页被撕走了。
+
+<!-- /fold -->
+
+<u>谁接过了面具？</u> <u data-blank="朱雀">＿＿</u>
+
+```input
+朱雀
+```
+
+> [!IMPORTANT]
+> 明天，把这盘棋讲给娜娜莉听。
+
+---
+
+## 零之镇魂曲
+
+那天，广场挤满了人。黑色的身影穿过仪仗队，长剑在阳光里亮了一瞬。
+
+![黄昏的棋盘](./featured/code-geass.svg "零之镇魂曲")
+
+###### 面具之后
+
+人群开始呼喊 **Zero** 的名字。那副面具仍在，面具之下的人却已经换了。
+
+<details>
+<summary>书签</summary>
+<p><ruby>王<rt>おう</rt></ruby> · 按 <kbd>Esc</kbd> 退出预览。</p>
+</details>
+
+[^knight]: 这张棋谱是为主题样文设计的练习。Markdown 语法参考 https://commonmark.org/help/

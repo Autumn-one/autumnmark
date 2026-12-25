@@ -229,6 +229,7 @@
       "writing": "Kum Mührü"
     },
     "sandBoneHint": "Kum toplamak için tıklayın, kalkan için sağ tıklayın. Kum mezarı için basılı tutup bırakın, kemik ormanı için orta tuşa basın veya kum hapishanesi için daire çizin.",
+    "geassHint": "Emir vermek için basılı tutup bırakın. Şahı koymak için orta tuşa tıklayın. Anlaşma mührü için bir daire çizin.",
     "parasyteHint": "Sahne için kapağın sağına, sinir sinyali için bir H2 başlığına tıklayın. İki bıçağı açmak için basılı tutup bırakın.",
     "animeHint": "Fareyi hareket ettirin, tıklayın, çift tıklayın veya sağ tıklayın. Kapağı canlandırmak için bir H1 üzerinde bekleyin.",
     "hinataHint": "İki aslanı çağırmak için herhangi bir H1 başlığının sağındaki resme tıklayın.",
@@ -312,6 +313,13 @@
       "3": "Shukaku’nun Kalkanı",
       "4": "Eğrelti Otu Dansı",
       "5": "Gün Batımında Kumullar"
+    },
+    "code-geass": {
+      "1": "Kızıl Göz",
+      "2": "Zero’nun Maskesi",
+      "3": "Kara Şövalye",
+      "4": "Yalnız Taht",
+      "5": "Zero Ağıdı"
     },
     "parasyte": {
       "1": "Ortak yaşam",

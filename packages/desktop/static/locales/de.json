@@ -229,6 +229,7 @@
       "writing": "Sandsiegel"
     },
     "sandBoneHint": "Klicke für Sand oder rechts für den Schild. Halten und Loslassen löst das Sandbegräbnis aus. Ein Mittelklick ruft den Knochenwald hervor, ein Kreis das Sandgefängnis.",
+    "geassHint": "Gedrückt halten und loslassen, um einen Befehl zu erteilen. Ein Mittelklick setzt den König, ein Kreis öffnet das Vertragssiegel.",
     "parasyteHint": "Klicke rechts auf das Titelbild für eine Szene oder auf eine H2 für einen Nervenimpuls. Halte die Maustaste gedrückt und lasse sie los, um zwei Klingen auszufahren.",
     "animeHint": "Bewege die Maus, klicke einmal, doppelt oder rechts. Verweile über einer H1 für den Titeleffekt.",
     "hinataHint": "Klicke rechts in einer H1-Überschrift auf das Bild, um die beiden Löwen zu rufen.",
@@ -312,6 +313,13 @@
       "3": "Shukakus Schild",
       "4": "Tanz des jungen Farns",
       "5": "Dünen im Abendrot"
+    },
+    "code-geass": {
+      "1": "Karmesinrotes Auge",
+      "2": "Zeros Maske",
+      "3": "Schwarzer Ritter",
+      "4": "Einsamer Thron",
+      "5": "Zero Requiem"
     },
     "parasyte": {
       "1": "Symbiose",

@@ -14,6 +14,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   let active: { kind: Effect; canvas: HTMLCanvasElement; frame: number; until: number } | undefined
   const scale = full ? 1 : 0.72
   const tempest = scene.effect === 'tempest'
+  const requiem = scene.effect === 'requiem'
   const paths = scene.effect === 'paths'
   const gems = scene.effect === 'magicStones'
   const sand = scene.effect === 'sandBone'
@@ -106,7 +107,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         i: 0,
         accent: artwork.primary
       }
-      if (kind === 'combo' && power === 1 && t > 0.22 && !paths && !tempest && !gems && scene.effect !== 'symbiosis') {
+      if (kind === 'combo' && power === 1 && t > 0.22 && !requiem && !paths && !tempest && !gems && scene.effect !== 'symbiosis') {
         c.save()
         c.globalAlpha *= 0.58
         design.release(c, { ...phase, t: (t - 0.22) / 0.78 })
@@ -224,12 +225,12 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         const end = points[i]
         const span = distance(start, end)
         const angle = Math.atan2(end.y - start.y, end.x - start.x)
-        if (paths || heaven || scene.effect === 'symbiosis') {
+        if (paths || requiem || heaven || scene.effect === 'symbiosis') {
           c.save()
           c.translate(start.x, start.y)
           c.rotate(angle)
           c.scale(span / 32, scale * i / points.length)
-          design.stroke(c, paths ? { ...f, i } : f)
+          design.stroke(c, paths || requiem ? { ...f, i } : f)
           c.restore()
           continue
         }
@@ -296,7 +297,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       })
       return
     }
-    if (paths || tempest || heaven || scene.effect === 'ivoryDance' || scene.effect === 'symbiosis') {
+    if (paths || tempest || requiem || heaven || scene.effect === 'ivoryDance' || scene.effect === 'symbiosis') {
       // Anchor to the crossed edge even if the first sample is already well inside the pane.
       const edges = [
         { distance: x - box.left, angle: 0 },

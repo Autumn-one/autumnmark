@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="252" viewBox="0 0 960 252">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#160d29"/>
+      <stop offset=".6" stop-color="#833551"/>
+      <stop offset="1" stop-color="#ff9261"/>
+    </linearGradient>
+    <pattern id="board" width="96" height="48" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)">
+      <rect width="96" height="48" fill="#261529"/>
+      <path d="M0 0H48V24H0ZM48 24H96V48H48Z" fill="#a07777"/>
+    </pattern>
+    <g id="tower" fill="#180e22">
+      <path d="M0 0V-44L6 -48 13 -107 20 -48 26 -44V0Z"/>
+      <path d="M7 -41V-20M13 -41V-20M19 -41V-20" stroke="#d7a367" stroke-width="2"/>
+    </g>
+    <g id="city">
+      <use href="#tower" transform="translate(10) scale(1.6)"/>
+      <use href="#tower" x="85"/>
+      <use href="#tower" transform="translate(134) scale(1.4)"/>
+      <use href="#tower" x="170"/>
+      <use href="#tower" transform="translate(237) scale(.7)"/>
+      <path fill="#180e22" d="M0 0V-52L51 -23 88 -41 108 -24 148 -43 201 -27 217 -39 260 -16 330 -8 409 0Z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H960V252H0Z"/>
+  <path stroke="#ffce85" opacity=".65" fill="none" d="M0 92H253Q480 -55 707 92H960M0 99H253Q480 -48 707 99H960"/>
+  <use href="#city" y="188"/>
+  <use href="#city" transform="translate(960 188) scale(-1 1)"/>
+  <path fill="url(#board)" d="M0 188H960V252H0Z"/>
+  <path stroke="#fedca1" stroke-width="3" fill="#1b0c23" d="M474 38H486V51H499V59H486V80L518 66 504 105 510 112 500 121Q496 160 515 182L524 190V205H436V190L445 182Q464 160 460 121L450 112 456 105 442 66 474 80Z"/>
+  <path stroke="#e1b87b" stroke-width="4" d="M454 111H506M462 120H498M445 182H515M438 191H522"/>
+  <path fill="#f64762" d="M480 80L487 93 480 106 473 93Z"/>
+</svg>

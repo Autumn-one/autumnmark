@@ -1,6 +1,7 @@
 import { tempestScene } from '../tempest'
 import { paths } from '../eren/scenes'
 import { magicStones } from '../mar/scenes'
+import { requiem } from '../geass'
 import { sandResponse } from '../sandBone/scenes'
 import { symbiosis } from '../parasyte/scenes'
 import { pineMoon, begoniaPost, springBranch, moonFan } from './garden'
@@ -27,6 +28,7 @@ const reactions = {
   tempest: { duration: 1750, draw: tempestScene },
   paths: { duration: 1620, draw: paths },
   magicStones: { duration: 1410, draw: magicStones },
+  requiem: { duration: 2450, draw: requiem },
   symbiosis: { duration: 2450, draw: symbiosis },
   pineMoon: { duration: 2100, draw: pineMoon },
   begoniaPost: { duration: 2120, draw: begoniaPost },

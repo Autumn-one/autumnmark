@@ -358,6 +358,7 @@
       "writing": "Type · Sand Seal"
     },
     "sandBoneHint": "Click to gather sand or right-click to raise the shield. Hold and release for a sand burial, middle-click for a bone forest, or trace a circle for a sand prison.",
+    "geassHint": "Hold and release to issue a command. Middle-click to place the king, or trace a circle to reveal the contract seal.",
     "parasyteHint": "Click the right side of a cover for its scene or an H2 for a nerve pulse. Hold and release to unfold two blades.",
     "animeHint": "Move the pointer, click, double-click or right-click. Hover over an H1 to animate its cover.",
     "hinataHint": "Click the illustration on the right of any H1 to summon the twin lions.",
@@ -441,6 +442,13 @@
       "3": "Shield of Shukaku",
       "4": "Dance of the Seedling Fern",
       "5": "Sunset Dunes"
+    },
+    "code-geass": {
+      "1": "Crimson Eye",
+      "2": "The Mask of Zero",
+      "3": "Black Knight",
+      "4": "A Lonely Throne",
+      "5": "Zero Requiem"
     },
     "parasyte": {
       "1": "Symbiosis",

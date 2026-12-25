@@ -11,6 +11,7 @@ const accents = {
   eren: [[60, 58, '#9fd9e9'], [42, 36, '#f0af72'], [76, 74, '#a8d6f4'], [78, 45, '#eaba84']],
   'mar-heaven': [[69, 47, '#ffcc68'], [67, 66, '#59d8ff'], [73, 21, '#ff3652'], [73, 50, '#a2e9ff']],
   parasyte: [[66, 39, '#93ece2'], [65, 89, '#ffd089'], [63, 72, '#ff754a'], [58, 59, '#ffd794']],
+  'code-geass': [[72, 45, '#f43e68'], [73, 33, '#c194fa'], [74, 37, '#fec480'], [77, 63, '#f75578']],
   bleach: [[70, 49, '#ed4434'], [80, 70, '#ed3922'], [68, 32, '#f785ab'], [72, 65, '#ffe4d2']],
   inuyasha: [[65, 16, '#fffdb7'], [71, 51, '#ff9aef'], [66, 29, '#ffe780'], [82, 61, '#ffd098']],
   'attack-on-titan': [[77, 19, '#ffd080'], [70, 57, '#ff6d24'], [70, 66, '#ffd68a'], [70, 29, '#fff8b5']],
@@ -141,7 +142,7 @@ export function movedPins(previous: ReturnType<typeof headingsIn>, next: ReturnT
 
 // Keep presentation out of the editable DOM and never interpolate the document's text into stylesheets.
 export function titleLayoutRules(base: string, headings: readonly { title: string }[]): string {
-  if (base === 'haku' || base === 'eren' || base === 'sand-bone' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || isAnimeTheme(base)) {
+  if (base === 'haku' || base === 'eren' || base === 'sand-bone' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'code-geass' || isAnimeTheme(base)) {
     const longTitles = headings.flatMap(({ title }, i) => title.length > 10
       ? [coverSelector + ':nth-child(' + (i + 1) + ' of ' + coverHeading + ')'] : [])
     return longTitles.length ? longTitles.join(',') + '{--am-title-size:clamp(16px, 4.6cqi, 34px)}' : ''
@@ -164,7 +165,7 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
     --am-color:var(--am-color-${slot},transparent);
     ${base === 'fujihana' ? `--am-label:var(--am-label-${slot});` : ''}
     --am-frame-name:${slot === 1 ? '--am-original' : 'none'};
-    --am-glow:${slot === 1 || base === 'haku' || base === 'eren' || base === 'sand-bone' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' ? 'none' : 'am-cover-glow'};
+    --am-glow:${slot === 1 || base === 'haku' || base === 'eren' || base === 'sand-bone' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'code-geass' ? 'none' : 'am-cover-glow'};
   }`
   const rules = plan.order.map((slot, index) => rule(`${plan.order.length}n+${index + 1}`, slot))
   if (base === 'tempest' && plan.lightPaper) rules.push(lightPaper)

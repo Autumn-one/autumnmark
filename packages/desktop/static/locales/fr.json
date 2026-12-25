@@ -229,6 +229,7 @@
       "writing": "Sceau de sable"
     },
     "sandBoneHint": "Cliquez pour rassembler le sable ou faites un clic droit pour lever le bouclier. Maintenez puis relâchez pour ensevelir. Un clic central fait surgir la forêt d’os, un cercle crée une prison de sable.",
+    "geassHint": "Maintenez puis relâchez pour donner un ordre. Un clic central pose le roi. Tracez un cercle pour révéler le sceau du pacte.",
     "parasyteHint": "Cliquez à droite de la couverture pour jouer la scène ou sur un titre H2 pour déclencher un influx nerveux. Maintenez puis relâchez pour déployer deux lames.",
     "animeHint": "Déplacez la souris, cliquez, double-cliquez ou faites un clic droit. Survolez un titre H1 pour animer sa couverture.",
     "hinataHint": "Cliquez sur l’illustration à droite d’un titre de niveau 1 pour invoquer les deux lions.",
@@ -312,6 +313,13 @@
       "3": "Bouclier de Shukaku",
       "4": "Danse des jeunes fougères",
       "5": "Dunes au couchant"
+    },
+    "code-geass": {
+      "1": "Œil écarlate",
+      "2": "Le masque de Zero",
+      "3": "Chevalier noir",
+      "4": "Trône solitaire",
+      "5": "Requiem de Zero"
     },
     "parasyte": {
       "1": "Symbiose",

@@ -111,6 +111,10 @@ export const featuredThemes = [
   {
     id: 'haku', name: '白 · 雾中初雪', dark: false, background: '#fbfcfc',
     keywords: '火影忍者 波之国 波之國 雾隐 霧隱 再不斩 再不斬 冰遁 白 ハク Haku Naruto Zabuza Land of Waves'
+  },
+  {
+    id: 'code-geass', name: '零之镇魂曲', dark: true, background: '#15111e',
+    keywords: '反叛的鲁路修 叛逆的鲁鲁修 魯路修 魯魯修 零之鎮魂曲 反逆のルルーシュ コードギアス 黑色骑士团 朱雀 C.C. Code Geass Lelouch of the Rebellion Zero Requiem'
   }
 ] as const
 
