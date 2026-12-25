@@ -1,7 +1,7 @@
 import { t } from '@/i18n'
 import { usePreferencesStore } from '@/store/preferences'
 import { diskImageInfo } from '@shared/diskImage'
-import { isValidPiclistUrl } from '@shared/piclist'
+import { effectivePiclistUrl, isValidPiclistUrl, normalizeUploadedImageUrl } from '@shared/piclist'
 import { dataURLToFile } from '@/util/dataURLToFile'
 import { diskImagePath } from '@/util/diskImage'
 import { isFileExecutable, uploadImage, type UploadImagePreferences } from '@/util/fileSystem'
@@ -30,7 +30,8 @@ export interface UploaderAvailabilityOptions {
   piclistUrl?: string
   piclistPicbed?: string
   piclistConfigName?: string
-  piclistServerKey?: string
+  piclistHasServerKey?: boolean
+  piclistKeyRevision?: number
 }
 
 export async function availableUploader(options: UploaderAvailabilityOptions): Promise<UploadImagePreferences | null> {
@@ -39,7 +40,7 @@ export async function availableUploader(options: UploaderAvailabilityOptions): P
     const installed = await window.commandExists.exists('picgo')
     if (installed) return { currentUploader }
   } else if (currentUploader === 'piclist') {
-    const piclistUrl = (options.piclistUrl ?? '').trim()
+    const piclistUrl = effectivePiclistUrl(options.piclistUrl)
     if (!isValidPiclistUrl(piclistUrl)) return null
     const status = await window.uploader.checkPiclist(piclistUrl)
     if (status.available) {
@@ -48,7 +49,8 @@ export async function availableUploader(options: UploaderAvailabilityOptions): P
         piclistUrl,
         piclistPicbed: options.piclistPicbed ?? '',
         piclistConfigName: options.piclistConfigName ?? '',
-        piclistServerKey: options.piclistServerKey ?? ''
+        piclistHasServerKey: options.piclistHasServerKey ?? false,
+        piclistKeyRevision: options.piclistKeyRevision ?? 0
       }
     }
   } else if (currentUploader === 'cliScript' && cliScript.trim()) {
@@ -71,12 +73,8 @@ export function needsExternalImage(src: string, pathname: string, target: Extern
 }
 
 function hostedImageUrl(value: unknown) {
-  if (typeof value === 'string' && /^https?:\/\/[^\s]+$/i.test(value) && URL.canParse(value)) {
-    const url = new URL(value)
-    if (!url.username && !url.password) {
-      return url.href.replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27')
-    }
-  }
+  const normalized = normalizeUploadedImageUrl(value)
+  if (normalized) return normalized
   throw new Error(t('mediaConversion.invalidUrl'))
 }
 
@@ -94,14 +92,15 @@ export async function externalImage(src: string, pathname: string, aliases: stri
     }
     return reference
   }
-  const { currentUploader, cliScript, piclistUrl, piclistPicbed, piclistConfigName, piclistServerKey } = usePreferencesStore()
+  const { currentUploader, cliScript, piclistUrl, piclistPicbed, piclistConfigName, piclistHasServerKey, piclistKeyRevision } = usePreferencesStore()
   const { uploader } = target
   const piclistChanged =
     currentUploader === 'piclist' && (
-      piclistUrl.trim() !== (uploader.piclistUrl ?? '') ||
+      effectivePiclistUrl(piclistUrl) !== effectivePiclistUrl(uploader.piclistUrl) ||
       piclistPicbed !== (uploader.piclistPicbed ?? '') ||
       piclistConfigName !== (uploader.piclistConfigName ?? '') ||
-      piclistServerKey !== (uploader.piclistServerKey ?? '')
+      piclistHasServerKey !== (uploader.piclistHasServerKey ?? false) ||
+      piclistKeyRevision !== (uploader.piclistKeyRevision ?? 0)
     )
   if (
     currentUploader !== uploader.currentUploader ||

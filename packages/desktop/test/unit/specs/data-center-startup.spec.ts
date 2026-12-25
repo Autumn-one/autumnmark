@@ -102,4 +102,46 @@ describe('DataCenter startup isolation', () => {
     })
     expect(emit).toHaveBeenCalledWith('broadcast-user-data-changed', { currentUploader: 'picgo' })
   })
+
+  it('encrypts PicList server keys outside dataCenter.json, migrates legacy plaintext keys, and never broadcasts raw secrets', async() => {
+    const directory = profile()
+    const pathname = join(directory, 'dataCenter.json')
+    const secretPath = join(directory, 'piclist-secret.json')
+    writeFileSync(
+      pathname,
+      JSON.stringify({ currentUploader: 'piclist', piclistServerKey: 'legacy-plain-key' })
+    )
+    const cipher = {
+      canEncrypt: async() => true,
+      encrypt: async(plain: string) => Buffer.from(`enc:${plain}`).toString('base64'),
+      decrypt: async(ciphertext: string) => Buffer.from(ciphertext, 'base64').toString('utf8').replace(/^enc:/, '')
+    }
+    const dataCenter = new DataCenter({ dataCenterPath: directory, userDataPath: directory, secretCipher: cipher })
+
+    const all = await dataCenter.getAll()
+    expect(all.piclistHasServerKey).toBe(true)
+    expect(all).not.toHaveProperty('piclistServerKey')
+    expect(readFileSync(pathname, 'utf8')).not.toContain('legacy-plain-key')
+    expect(readFileSync(secretPath, 'utf8')).not.toContain('legacy-plain-key')
+    expect(await dataCenter.getPiclistServerKey()).toBe('legacy-plain-key')
+
+    emit.mockClear()
+    await dataCenter.setItem('piclistServerKey', 'rotated-secret')
+    expect(readFileSync(pathname, 'utf8')).not.toContain('rotated-secret')
+    expect(readFileSync(secretPath, 'utf8')).not.toContain('rotated-secret')
+    expect(await dataCenter.getPiclistServerKey()).toBe('rotated-secret')
+    expect(emit).toHaveBeenCalledWith('broadcast-user-data-changed', {
+      piclistHasServerKey: true,
+      piclistKeyRevision: 1
+    })
+
+    emit.mockClear()
+    await dataCenter.setItem('piclistServerKey', '')
+    expect(await dataCenter.getPiclistServerKey()).toBe('')
+    expect((await dataCenter.getAll()).piclistHasServerKey).toBe(false)
+    expect(emit).toHaveBeenCalledWith('broadcast-user-data-changed', {
+      piclistHasServerKey: false,
+      piclistKeyRevision: 2
+    })
+  })
 })

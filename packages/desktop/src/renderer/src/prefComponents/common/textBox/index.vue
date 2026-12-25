@@ -45,6 +45,7 @@ interface TextBoxProps extends PrefControlBaseProps {
   emitTime?: number
   regexValidator?: RegExp
   validate?: (value: string) => boolean | Promise<boolean>
+  onValidityChange?: (valid: boolean, value: string) => void
   errorMessage?: string
   password?: boolean
 }
@@ -78,6 +79,7 @@ watch(() => props.input, value => {
   pending = null
   inputText.value = value
   invalidInput.value = false
+  props.onValidityChange?.(true, value)
 })
 
 const validateAndEmit = async(edit: { value: string; revision: number }): Promise<void> => {
@@ -91,6 +93,7 @@ const validateAndEmit = async(edit: { value: string; revision: number }): Promis
   }
   if (edit.revision !== revision) return
   invalidInput.value = !valid
+  props.onValidityChange?.(valid, edit.value)
   if (valid) props.onChange(edit.value)
 }
 
@@ -107,7 +110,10 @@ const handleInput = (value: string): void => {
   pending = null
   const valid = props.regexValidator.test(value)
   invalidInput.value = !valid
-  if (!valid) return
+  if (!valid) {
+    props.onValidityChange?.(false, value)
+    return
+  }
   pending = { value, revision }
   if (props.emitTime === 0) {
     flushPending()

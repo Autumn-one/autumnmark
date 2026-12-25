@@ -146,6 +146,7 @@ import { readPasteText, showDocumentWarning, showPasteLimit } from '@/services/d
 import { beforeImageDrop } from '@/services/imageDrop'
 import Printer from '@/services/printService'
 import { isMac, animatedScrollTo } from '@/util'
+import { escape as escapeHtml } from 'lodash'
 import { moveImageToFolder, uploadImage } from '@/util/fileSystem'
 import { guessClipboardFilePath, copyImageToClipboard, readImagePng, clipboardImagePath } from '@/util/clipboard'
 import { dataURLToFile } from '@/util/dataURLToFile'
@@ -863,7 +864,7 @@ watch(() => props.formatToolbarExpanded, expanded => {
 defineExpose({
   canActivateImmediately, prepareTabActivation, drawingInsertion, editMarkdown, readMarkdown, viewportRevision, updateEmbeddedDrawing,
   formatToolbarState, runFormatToolbarAction, emojiRequest,
-  resolveImage: (path: string) => imageAction(path, null),
+  resolveImage: (image: string | File) => imageAction(image, null),
   canFormatViewportSelection: () => largeViewport.canFormatLocalSelection(),
   refreshDrawingNote: largeViewport.refreshDrawingNote.bind(largeViewport),
   readChatMarkdown: largeViewport.readChatMarkdown.bind(largeViewport),
@@ -1727,10 +1728,11 @@ const imageAction = async (
           preferencesStore.$state as unknown as import('@/util/fileSystem').UploadImagePreferences
         )) as string
       } catch (err) {
-        notice.notify({
+        const detail = err instanceof Error ? err.message : String(err)
+        void notice.notify({
           title: 'Upload Image',
           type: 'warning',
-          message: err as string
+          message: escapeHtml(detail)
         })
         destImagePath = (await moveImageToFolder(
           currentPathname,

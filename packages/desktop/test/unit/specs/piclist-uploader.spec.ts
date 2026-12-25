@@ -7,7 +7,9 @@ import fs from 'fs-extra'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_PICLIST_URL,
+  effectivePiclistUrl,
   isValidPiclistUrl,
+  normalizeUploadedImageUrl,
   redactPiclistUrl,
   resolvePiclistHeartbeatUrl,
   resolvePiclistUploadUrl
@@ -15,14 +17,24 @@ import {
 
 type Handler = (event: unknown, req: unknown) => Promise<unknown>
 const handlers = new Map<string, Handler>()
+const netFetchSpy = vi.fn((input: string, init?: RequestInit) => fetch(input, init))
 
 vi.mock('electron', () => ({
   ipcMain: {
     handle: (channel: string, fn: Handler) => handlers.set(channel, fn)
+  },
+  net: {
+    fetch: netFetchSpy
   }
 }))
 
-const { checkPiclistServer, parsePiclistUploadResponse, registerUploaderHandlers } = await import(
+const {
+  checkPiclistServer,
+  parsePiclistUploadResponse,
+  registerUploaderHandlers,
+  setPiclistSecretSource,
+  uploadByPiclist
+} = await import(
   'main_renderer/ipc/uploader'
 )
 
@@ -75,10 +87,13 @@ beforeAll(async() => {
 })
 
 afterAll(async() => {
+  server.closeAllConnections()
   await new Promise<void>(resolve => server.close(() => resolve()))
 })
 
 beforeEach(() => {
+  setPiclistSecretSource(null)
+  netFetchSpy.mockClear()
   requests = []
   requestHandler = (req, res) => {
     const [pathname] = (req.url || '').split('?')
@@ -141,18 +156,37 @@ describe('PicList URL helpers', () => {
       .toBe('https://img.example.com/piclist/heartbeat')
   })
 
-  it('masks server keys in redacted URLs', () => {
+  it('masks server keys in redacted URLs including malformed addresses', () => {
     expect(redactPiclistUrl('https://img.example.com/upload?picbed=s3&key=super-secret'))
       .toBe('https://img.example.com/upload?picbed=s3&key=***')
+    expect(redactPiclistUrl('http://user:pass@img.example.com/upload?key=secret#frag'))
+      .toBe('http://***@img.example.com/upload?key=***#frag')
+    expect(redactPiclistUrl('ftp://img.example.com/upload?picbed=s3&key=leak'))
+      .toBe('ftp://img.example.com/upload?picbed=s3&key=***')
+  })
+
+  it('normalizes effective PicList URLs and uploaded image URLs safely', () => {
+    expect(effectivePiclistUrl('')).toBe(DEFAULT_PICLIST_URL)
+    expect(effectivePiclistUrl('   ')).toBe(DEFAULT_PICLIST_URL)
+    expect(effectivePiclistUrl(undefined)).toBe(DEFAULT_PICLIST_URL)
+    expect(effectivePiclistUrl(' https://img.example.com/upload ')).toBe('https://img.example.com/upload')
+
+    expect(normalizeUploadedImageUrl('https://cdn.example.com/my photo (1).png'))
+      .toBe('https://cdn.example.com/my%20photo%20%281%29.png')
+    expect(normalizeUploadedImageUrl("https://cdn.example.com/a'b.png"))
+      .toBe('https://cdn.example.com/a%27b.png')
+    expect(normalizeUploadedImageUrl('https://user:pass@cdn.example.com/a.png')).toBeNull()
+    expect(normalizeUploadedImageUrl('https://cdn.example.com/a.png\nbad')).toBeNull()
+    expect(normalizeUploadedImageUrl('javascript:alert(1)')).toBeNull()
   })
 })
 
 describe('parsePiclistUploadResponse', () => {
-  it('extracts URLs from result arrays and fullResult fallbacks', () => {
+  it('extracts and normalizes URLs from result arrays and fullResult fallbacks', () => {
     expect(parsePiclistUploadResponse({
       success: true,
-      result: ['https://cdn.example.com/a.png']
-    })).toEqual({ ok: true, url: 'https://cdn.example.com/a.png' })
+      result: ['https://cdn.example.com/my shot (1).png']
+    })).toEqual({ ok: true, url: 'https://cdn.example.com/my%20shot%20%281%29.png' })
 
     expect(parsePiclistUploadResponse({
       success: true,
@@ -162,6 +196,11 @@ describe('parsePiclistUploadResponse', () => {
     expect(parsePiclistUploadResponse({
       success: true,
       result: ['javascript:alert(1)']
+    })).toEqual({ ok: false, message: '' })
+
+    expect(parsePiclistUploadResponse({
+      success: true,
+      result: ['https://user:pass@cdn.example.com/a.png']
     })).toEqual({ ok: false, message: '' })
   })
 
@@ -189,6 +228,7 @@ describe('PicList IPC heartbeat and upload integration', () => {
       endpoint: `${baseUrl}/heartbeat`
     })
     expect(requests).toHaveLength(1)
+    expect(netFetchSpy).toHaveBeenCalledTimes(1)
     expect(requests[0].method).toBe('GET')
     expect(requests[0].url).toBe('/heartbeat')
   })
@@ -327,5 +367,79 @@ describe('PicList IPC heartbeat and upload integration', () => {
     expect(caughtError).toContain('PicList upload failed')
     expect(caughtError).not.toContain('super-secret-do-not-leak')
     expect(caughtError).toContain('key=***')
+  })
+
+  it('uses the main-process secret source instead of renderer-provided keys', async() => {
+    setPiclistSecretSource(async() => 'main-encrypted-secret')
+    try {
+      const url = await invoke<string>('mt::uploader::upload', {
+        pathname: '/tmp/notes/a.md',
+        image: { data: new Uint8Array(PNG), name: 'photo.png' },
+        isPath: false,
+        preferences: {
+          currentUploader: 'piclist',
+          cliScript: '',
+          piclistUrl: baseUrl,
+          piclistServerKey: 'spoofed-renderer-key'
+        }
+      })
+      expect(url).toBe('https://cdn.example.com/piclist.png')
+      expect(requests).toHaveLength(1)
+      const reqUrl = new URL(requests[0].url, baseUrl)
+      expect(reqUrl.searchParams.get('key')).toBe('main-encrypted-secret')
+    } finally {
+      setPiclistSecretSource(null)
+    }
+  })
+
+  it('rejects oversized heartbeat and upload responses', async() => {
+    requestHandler = (_req, res) => {
+      res.setHeader('Content-Type', 'application/json')
+      res.end('x'.repeat(20 * 1024))
+    }
+    const heartbeat = await checkPiclistServer(`${baseUrl}/upload`)
+    expect(heartbeat.available).toBe(false)
+    expect(heartbeat.error).toContain('size limit')
+
+    const oversizedFetch = async() =>
+      new Response('x'.repeat(1024 * 1024 + 64), {
+        status: 200,
+        headers: { 'content-type': 'application/json' }
+      })
+    await expect(
+      uploadByPiclist(PNG, 'photo.png', { piclistUrl: `${baseUrl}/upload` }, oversizedFetch)
+    ).rejects.toThrow('size limit')
+  })
+
+  it('aborts stalled upload response bodies under the upload timeout', async() => {
+    vi.useFakeTimers()
+    try {
+      const stalledFetch = async(_input: string, init?: RequestInit) => {
+        const stream = new ReadableStream<Uint8Array>({
+          start(controller) {
+            init?.signal?.addEventListener('abort', () => {
+              const err = new Error('The operation was aborted')
+              err.name = 'AbortError'
+              controller.error(err)
+            })
+          }
+        })
+        return new Response(stream, { status: 200 })
+      }
+      const pending = uploadByPiclist(
+        PNG,
+        'photo.png',
+        { piclistUrl: `${baseUrl}/upload`, piclistServerKey: 'secret-during-stall' },
+        stalledFetch
+      )
+      const handled = pending.then(() => null, error => error as Error)
+      await vi.advanceTimersByTimeAsync(60_000)
+      const error = await handled
+      expect(error).toBeInstanceOf(Error)
+      expect(error?.message).toContain('Connection timed out')
+      expect(error?.message).not.toContain('secret-during-stall')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

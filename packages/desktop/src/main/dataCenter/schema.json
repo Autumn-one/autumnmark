@@ -41,7 +41,15 @@
     "type": "string"
   },
   "piclistServerKey": {
-    "description": "Optional PicList server authentication key",
+    "description": "Legacy plaintext PicList server authentication key (migrated to encrypted storage)",
     "type": "string"
+  },
+  "piclistHasServerKey": {
+    "description": "Whether an encrypted PicList server authentication key is stored",
+    "type": "boolean"
+  },
+  "piclistKeyRevision": {
+    "description": "Monotonic counter bumped whenever the PicList server authentication key changes",
+    "type": "number"
   }
 }

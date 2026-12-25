@@ -88,7 +88,7 @@ describe('uploadImage IPC payload shape', () => {
     expect(result).toBe('https://cdn/custom.png')
   })
 
-  it('forwards whitelisted PicList settings only when PicList is active', async() => {
+  it('forwards whitelisted PicList settings without server keys only when PicList is active', async() => {
     const prefs = {
       currentUploader: 'piclist',
       cliScript: '',
@@ -107,14 +107,23 @@ describe('uploadImage IPC payload shape', () => {
       cliScript: '',
       piclistUrl: 'http://127.0.0.1:36677/upload',
       piclistPicbed: 'aws-s3',
-      piclistConfigName: 'Docs',
-      piclistServerKey: 'secret'
+      piclistConfigName: 'Docs'
     })
+    expect(payload.preferences).not.toHaveProperty('piclistServerKey')
 
     uploadImageFn.mockClear()
     await uploadImage(docPath, '/x/y.png', { ...prefs, currentUploader: 'picgo' })
     const picgoPayload = uploadImageFn.mock.calls[0][0] as { preferences: Record<string, unknown> }
     expect(picgoPayload.preferences).toEqual({ currentUploader: 'picgo', cliScript: '' })
+    expect(picgoPayload.preferences).not.toHaveProperty('piclistUrl')
     expect(picgoPayload.preferences).not.toHaveProperty('piclistServerKey')
+  })
+
+  it('infers a file extension from MIME type for extensionless clipboard bitmaps', async() => {
+    const file = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'image', { type: 'image/jpeg' })
+    await uploadImage(docPath, file, { currentUploader: 'piclist', piclistUrl: 'http://127.0.0.1:36677/upload' })
+
+    const payload = uploadImageFn.mock.calls[0][0] as { image: { name: string } }
+    expect(payload.image.name).toBe('image.jpg')
   })
 })

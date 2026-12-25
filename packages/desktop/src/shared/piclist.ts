@@ -7,6 +7,29 @@ export interface PiclistConfig {
   piclistServerKey?: string
 }
 
+export interface UploadImagePreferences {
+  currentUploader: string
+  cliScript?: string
+  piclistUrl?: string
+  piclistPicbed?: string
+  piclistConfigName?: string
+  piclistServerKey?: string
+  piclistHasServerKey?: boolean
+  piclistKeyRevision?: number
+}
+
+export interface BufferImagePayload {
+  data: Uint8Array | number[]
+  name: string
+}
+
+export interface UploadImageRequest {
+  pathname: string
+  image: string | BufferImagePayload
+  isPath: boolean
+  preferences: UploadImagePreferences
+}
+
 export interface PiclistCheckResult {
   available: boolean
   endpoint?: string
@@ -24,6 +47,27 @@ const parseHttpUrl = (rawUrl: string): URL | null => {
 }
 
 export const isValidPiclistUrl = (rawUrl: string): boolean => parseHttpUrl(rawUrl) !== null
+
+export const effectivePiclistUrl = (rawUrl?: string | null): string => {
+  const trimmed = typeof rawUrl === 'string' ? rawUrl.trim() : ''
+  return trimmed || DEFAULT_PICLIST_URL
+}
+
+/**
+ * Validates an uploaded HTTP(S) image URL, rejects embedded credentials or
+ * control whitespace, and percent-encodes characters that break Markdown
+ * link destinations (`(`, `)`, `'`).
+ */
+export const normalizeUploadedImageUrl = (value: unknown): string | null => {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  if (!trimmed || !/^https?:\/\//i.test(trimmed) || /[\r\n\t]/.test(trimmed)) return null
+  if (!URL.canParse(trimmed)) return null
+  const url = new URL(trimmed)
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+  if (url.username || url.password) return null
+  return url.href.replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27')
+}
 
 /**
  * Normalizes a PicList server base or upload URL into its `POST /upload` target
@@ -85,10 +129,15 @@ export const resolvePiclistHeartbeatUrl = (rawUrl: string): string => {
   return url.href
 }
 
-/** Masks any `key` query parameter before a URL enters logs or error messages. */
+/** Masks any `key` query parameter or embedded credentials before a URL enters logs or error messages. */
 export const redactPiclistUrl = (rawUrl: string): string => {
   const url = parseHttpUrl(rawUrl)
-  if (!url) return rawUrl.trim()
+  if (!url) {
+    return rawUrl
+      .trim()
+      .replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/@\s]+@/i, '$1***@')
+      .replace(/([?&]key=)[^&#\s]*/gi, '$1***')
+  }
   if (url.searchParams.has('key')) {
     url.searchParams.set('key', '***')
   }

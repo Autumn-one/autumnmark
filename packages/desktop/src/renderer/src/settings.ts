@@ -20,6 +20,9 @@ for (const component of [
 }
 const preferences = usePreferencesStore()
 preferences.LISTEN_FOR_USER_PREFERENCE()
-const initial = await window.electron.ipcRenderer.invoke('mt::preferences::get')
-await preferences.SET_USER_PREFERENCE({ ...initial })
+const [initial, userData] = await Promise.all([
+  window.electron.ipcRenderer.invoke('mt::preferences::get'),
+  window.electron.ipcRenderer.invoke('mt::user-data::get').catch(() => ({}))
+])
+await preferences.SET_USER_PREFERENCE({ ...initial, ...userData })
 app.mount('#app')

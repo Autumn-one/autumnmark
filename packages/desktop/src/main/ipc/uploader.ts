@@ -2,17 +2,21 @@ import path from 'path'
 import { tmpdir } from 'os'
 import { exec, execFile } from 'child_process'
 import fs from 'fs-extra'
-import { ipcMain } from 'electron'
+import { ipcMain, net } from 'electron'
 import { isImageFile } from 'common/filesystem/paths'
 import { mimeFromImagePath } from '@shared/embeddedImage'
 import {
-  DEFAULT_PICLIST_URL,
+  effectivePiclistUrl,
   isValidPiclistUrl,
+  normalizeUploadedImageUrl,
   redactPiclistUrl,
   resolvePiclistHeartbeatUrl,
   resolvePiclistUploadUrl,
+  type BufferImagePayload,
   type PiclistCheckResult,
-  type PiclistConfig
+  type PiclistConfig,
+  type UploadImagePreferences,
+  type UploadImageRequest
 } from '@shared/piclist'
 import { ensureShellEnvPath } from '../app/envPath'
 import { resolveCommand } from '../utils/resolveCommand'
@@ -23,15 +27,23 @@ const ANSI_SGR_RE = /\x1b\[[0-9;]*m/g // eslint-disable-line no-control-regex
 
 const PICLIST_HEARTBEAT_TIMEOUT_MS = 3_000
 const PICLIST_UPLOAD_TIMEOUT_MS = 60_000
+const PICLIST_MAX_HEARTBEAT_BYTES = 16 * 1024
+const PICLIST_MAX_UPLOAD_RESPONSE_BYTES = 1024 * 1024
 
 let uploadFilenameSeq = 0
+let piclistSecretSource: (() => Promise<string>) | null = null
 
-type FetchLike = typeof fetch
+type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
-const isHttpImageUrl = (value: unknown): value is string => {
-  if (typeof value !== 'string') return false
-  const trimmed = value.trim()
-  return /^https?:\/\/\S+$/i.test(trimmed) && URL.canParse(trimmed)
+// Prefer Electron's Chromium network stack so remote PicList HTTPS servers
+// honor OS proxy settings and system certificate trust stores; fall back to
+// global fetch in Node-only test environments where `electron.net` is absent.
+const resolveDefaultFetch = (): FetchLike =>
+  typeof net?.fetch === 'function' ? (input, init) => net.fetch(input, init) : fetch
+
+/** Supplies the decrypted PicList server key from main-process storage. */
+export const setPiclistSecretSource = (source: (() => Promise<string>) | null): void => {
+  piclistSecretSource = source
 }
 
 const errorDetail = (error: unknown): string => {
@@ -43,6 +55,38 @@ const errorDetail = (error: unknown): string => {
     return error.message
   }
   return String(error)
+}
+
+const readBoundedText = async(response: Response, maxBytes: number): Promise<string> => {
+  const declared = Number(response.headers.get('content-length'))
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await response.body?.cancel().catch(() => {})
+    throw new Error('Response body exceeded size limit')
+  }
+  const reader = response.body?.getReader()
+  if (!reader) {
+    const text = await response.text()
+    if (Buffer.byteLength(text, 'utf8') > maxBytes) {
+      throw new Error('Response body exceeded size limit')
+    }
+    return text
+  }
+  const decoder = new TextDecoder()
+  let text = ''
+  let size = 0
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) return text + decoder.decode()
+      size += value.byteLength
+      if (size > maxBytes) {
+        throw new Error('Response body exceeded size limit')
+      }
+      text += decoder.decode(value, { stream: true })
+    }
+  } finally {
+    await reader.cancel().catch(() => {})
+  }
 }
 
 const piclistBufferFilename = (name: string): string => {
@@ -69,17 +113,21 @@ export const parsePiclistUploadResponse = (
   if (body.success === true) {
     if (Array.isArray(body.result)) {
       for (const item of body.result) {
-        if (isHttpImageUrl(item)) return { ok: true, url: item.trim() }
+        const normalized = normalizeUploadedImageUrl(item)
+        if (normalized) return { ok: true, url: normalized }
       }
-    } else if (isHttpImageUrl(body.result)) {
-      return { ok: true, url: body.result.trim() }
+    } else {
+      const normalized = normalizeUploadedImageUrl(body.result)
+      if (normalized) return { ok: true, url: normalized }
     }
     if (Array.isArray(body.fullResult)) {
       for (const item of body.fullResult) {
         if (!item || typeof item !== 'object') continue
         const record = item as Record<string, unknown>
-        if (isHttpImageUrl(record.imgUrl)) return { ok: true, url: record.imgUrl.trim() }
-        if (isHttpImageUrl(record.url)) return { ok: true, url: record.url.trim() }
+        const imgUrl = normalizeUploadedImageUrl(record.imgUrl)
+        if (imgUrl) return { ok: true, url: imgUrl }
+        const fallbackUrl = normalizeUploadedImageUrl(record.url)
+        if (fallbackUrl) return { ok: true, url: fallbackUrl }
       }
     }
     return { ok: false, message: '' }
@@ -99,7 +147,7 @@ export const parsePiclistUploadResponse = (
  */
 export const checkPiclistServer = async(
   rawUrl: string,
-  fetchImpl: FetchLike = fetch
+  fetchImpl: FetchLike = resolveDefaultFetch()
 ): Promise<PiclistCheckResult> => {
   if (!isValidPiclistUrl(rawUrl)) {
     return { available: false, error: 'Invalid PicList server URL' }
@@ -118,9 +166,10 @@ export const checkPiclistServer = async(
       await response.body?.cancel().catch(() => {})
       return { available: false, endpoint, error: `HTTP ${response.status}` }
     }
+    const text = await readBoundedText(response, PICLIST_MAX_HEARTBEAT_BYTES)
     let payload: unknown
     try {
-      payload = await response.json()
+      payload = JSON.parse(text)
     } catch {
       return { available: false, endpoint, error: 'Unexpected non-JSON response from PicList server' }
     }
@@ -144,7 +193,7 @@ export const uploadByPiclist = async(
   bytes: Uint8Array,
   filename: string,
   config: PiclistConfig,
-  fetchImpl: FetchLike = fetch
+  fetchImpl: FetchLike = resolveDefaultFetch()
 ): Promise<string> => {
   const uploadUrl = resolvePiclistUploadUrl(config)
   const safeEndpoint = redactPiclistUrl(uploadUrl)
@@ -157,6 +206,7 @@ export const uploadByPiclist = async(
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), PICLIST_UPLOAD_TIMEOUT_MS)
   let response: Response
+  let text: string
   try {
     response = await fetchImpl(uploadUrl, {
       method: 'POST',
@@ -165,13 +215,13 @@ export const uploadByPiclist = async(
       redirect: 'error',
       signal: controller.signal
     })
+    text = await readBoundedText(response, PICLIST_MAX_UPLOAD_RESPONSE_BYTES)
   } catch (error) {
     throw new Error(`PicList upload failed (${safeEndpoint}): ${errorDetail(error)}`, { cause: error })
   } finally {
     clearTimeout(timer)
   }
 
-  const text = await response.text().catch(() => '')
   let parsed: unknown = null
   if (text.trim()) {
     try {
@@ -288,50 +338,43 @@ const writeBinaryToTmp = async(
   return tmpPath
 }
 
-interface UploaderPreferences {
-  currentUploader: string
-  cliScript: string
-  piclistUrl?: string
-  piclistPicbed?: string
-  piclistConfigName?: string
-  piclistServerKey?: string
+const resolvePiclistConfig = async(options: UploadImagePreferences): Promise<PiclistConfig> => {
+  const piclistServerKey = piclistSecretSource
+    ? await piclistSecretSource()
+    : (options.piclistServerKey?.trim() || '')
+  return {
+    piclistUrl: effectivePiclistUrl(options.piclistUrl),
+    piclistPicbed: options.piclistPicbed ?? '',
+    piclistConfigName: options.piclistConfigName ?? '',
+    piclistServerKey
+  }
 }
-
-const piclistConfigFrom = (options: UploaderPreferences): PiclistConfig => ({
-  piclistUrl: options.piclistUrl ?? DEFAULT_PICLIST_URL,
-  piclistPicbed: options.piclistPicbed ?? '',
-  piclistConfigName: options.piclistConfigName ?? '',
-  piclistServerKey: options.piclistServerKey ?? ''
-})
 
 const uploadFromPath = async(
   imagePath: string,
-  options: UploaderPreferences
+  options: UploadImagePreferences
 ): Promise<string> => {
-  const { currentUploader, cliScript } = options
+  const { currentUploader, cliScript = '' } = options
   if (currentUploader === 'picgo') return uploadByPicgo(imagePath)
   if (currentUploader === 'piclist') {
     const bytes = await fs.readFile(imagePath)
     const filename = path.basename(imagePath) || 'image.png'
-    return uploadByPiclist(bytes, filename, piclistConfigFrom(options))
+    const config = await resolvePiclistConfig(options)
+    return uploadByPiclist(bytes, filename, config)
   }
   if (currentUploader === 'cliScript') return uploadByCli(cliScript, imagePath)
   throw new Error(`Unsupported uploader: ${currentUploader}`)
 }
 
-interface BufferImagePayload {
-  data: Uint8Array | number[]
-  name: string
-}
-
 const uploadFromBuffer = async(
   { data, name }: BufferImagePayload,
-  options: UploaderPreferences
+  options: UploadImagePreferences
 ): Promise<string> => {
-  const { currentUploader, cliScript } = options
+  const { currentUploader, cliScript = '' } = options
   if (currentUploader === 'piclist') {
     const bytes = data instanceof Uint8Array ? data : Uint8Array.from(data || [])
-    return uploadByPiclist(bytes, piclistBufferFilename(name), piclistConfigFrom(options))
+    const config = await resolvePiclistConfig(options)
+    return uploadByPiclist(bytes, piclistBufferFilename(name), config)
   }
   const suffix = path.extname(name || '') || ''
   const localPath = await writeBinaryToTmp(data, suffix)
@@ -348,21 +391,14 @@ const uploadFromBuffer = async(
   }
 }
 
-interface UploadRequest {
-  pathname: string
-  image: string | BufferImagePayload
-  isPath: boolean
-  preferences: UploaderPreferences
-}
-
 export const registerUploaderHandlers = (): void => {
-  ipcMain.handle('mt::uploader::upload', async(_event, req: UploadRequest) => {
+  ipcMain.handle('mt::uploader::upload', async(_event, req: UploadImageRequest) => {
     const { pathname, image, isPath, preferences } = req
     if (isPath) {
-      const dir = path.dirname(pathname)
+      const dir = path.dirname(typeof pathname === 'string' ? pathname : '')
       const imagePath = path.resolve(dir, image as string)
       const isImg = isImageFile(imagePath)
-      if (!isImg) return image
+      if (!isImg) return image as string
       return uploadFromPath(imagePath, preferences)
     }
     return uploadFromBuffer(image as BufferImagePayload, preferences)
