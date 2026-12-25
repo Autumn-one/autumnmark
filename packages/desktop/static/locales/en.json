@@ -314,6 +314,7 @@
     "hint": "Click the illustration on the right of the first level-one heading.",
     "riftHint": "Tap the river in the heading three times to skip a stone across.",
     "reunionHint": "Click both banks in the heading to bring the lights together.",
+    "erenHint": "Hold and release to call down lightning. Circle without pressing for the Paths tree, middle-click for twin hooks or right-click for the key.",
     "tempestHint": "Hold and release to break the chains. Trace a circle without pressing a button to summon the two trees.",
     "tempestEffects": {
       "click": "Click · Aika’s butterfly",
@@ -391,6 +392,13 @@
       "3": "Shikon Jewel",
       "4": "Wind Scar",
       "5": "Snow in the Village"
+    },
+    "eren": {
+      "1": "Forward",
+      "2": "Beyond the sea",
+      "3": "Attack Titan",
+      "4": "Paths",
+      "5": "The tree on the hill"
     },
     "lightPaper": "Light paper",
     "gallery": "Effect gallery",

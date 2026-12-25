@@ -185,6 +185,7 @@
     "hint": "Clique na ilustração à direita do primeiro título de nível 1.",
     "riftHint": "Clique três vezes no rio para lançar uma pedra até a outra margem.",
     "reunionHint": "Clique nas duas margens para juntar as luzes.",
+    "erenHint": "Mantenha pressionado e solte para criar raios. Desenhe um círculo sem pressionar para ver a árvore dos Caminhos. O botão central lança os ganchos e o direito gira a chave.",
     "tempestHint": "Mantenha pressionado e solte para quebrar as correntes. Desenhe um círculo sem clicar para invocar as duas árvores.",
     "tempestEffects": {
       "click": "Clique",
@@ -262,6 +263,13 @@
       "3": "Joia de Shikon",
       "4": "Cicatriz do vento",
       "5": "Vila nevada"
+    },
+    "eren": {
+      "1": "Em frente",
+      "2": "Além do mar",
+      "3": "Titã de Ataque",
+      "4": "Caminhos",
+      "5": "A árvore na colina"
     },
     "lightPaper": "Papel claro",
     "gallery": "Galeria de efeitos",

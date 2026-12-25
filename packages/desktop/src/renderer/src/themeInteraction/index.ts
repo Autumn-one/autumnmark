@@ -45,6 +45,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const fujihana = id === 'fujihana'
   const parasyte = id === 'parasyte'
   const tempest = id === 'tempest'
+  const eren = id === 'eren'
+  const caretEffects = fujihana || parasyte || eren || tempest
   const full = options.level === 'full'
   const trail = options.hover && !anime
     ? (kimimaro ? spineTrail(host, full) : hoverTrail(host, scene, full))
@@ -304,7 +306,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     composing = true
     pointer?.reset()
     selection?.reset()
-    if (hinata || fujihana || gestures || parasyte || tempest) clear()
+    if (hinata || gestures || caretEffects) clear()
   }, capture)
   function typingEffect() {
     if (!available()) return
@@ -323,7 +325,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     brush.respond({ x: rect.x, y: rect.bottom - 3 }, 'type', artwork)
   }
   host.addEventListener('compositionend', () => { composing = false }, capture)
-  if ((fujihana || parasyte || tempest) && options.writing && !pauseTyping) {
+  if (caretEffects && options.writing && !pauseTyping) {
     // Composition and input can commit the same text before Muya finishes placing the caret.
     const schedule = () => {
       if (!available()) return
@@ -336,7 +338,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   host.addEventListener('beforeinput', () => {
     if (pauseTyping) pointer?.reset()
     selection?.reset()
-    if ((hinata || gestures || parasyte || tempest) && pauseTyping) clear()
+    if ((hinata || gestures || parasyte || eren || tempest) && pauseTyping) clear()
     lastType = performance.now()
     if (options.writing) title = heading()
   }, capture)
@@ -373,19 +375,31 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   return {
     celebrate,
     changeDocument(previous: boolean) {
-      if (!tempest || !(options.arrival || options.departure)) return
+      if ((!eren && !tempest) || !(options.arrival || options.departure)) return
       cancelAnimationFrame(pageFrame)
       pageFrame = requestAnimationFrame(() => {
         if (!activePane() || !allowed()) return
         const box = host.getBoundingClientRect()
-        const width = Math.min(full ? 258 : 180, box.width * 0.48)
-        const height = width * 0.7
-        const y = box.top + box.height * 0.36
-        if (previous && options.departure) {
-          const x = box.right - width
-          brush.draw({ x, y }, 'leave', new DOMRect(x, y, width, height))
+        if (tempest) {
+          const width = Math.min(full ? 258 : 180, box.width * 0.48)
+          const height = width * 0.7
+          const y = box.top + box.height * 0.36
+          if (previous && options.departure) {
+            const x = box.right - width
+            brush.draw({ x, y }, 'leave', new DOMRect(x, y, width, height))
+          }
+          if (options.arrival) brush.draw({ x: box.left, y }, 'open', new DOMRect(box.left, y, width, height))
+          return
         }
-        if (options.arrival) brush.draw({ x: box.left, y }, 'open', new DOMRect(box.left, y, width, height))
+        const width = Math.min(full ? 336 : 224, box.width * 0.68)
+        const height = width * 0.48
+        const x = box.left + (box.width - width) / 2
+        const top = Math.max(box.top, 0)
+        const bottom = Math.min(box.bottom, window.innerHeight)
+        if (previous && options.departure) {
+          brush.draw({ x, y: bottom - height }, 'leave', new DOMRect(x, bottom - height, width, height))
+        }
+        if (options.arrival) brush.draw({ x, y: top }, 'open', new DOMRect(x, top, width, height))
       })
     },
     setActive(value: boolean | 'hidden') {
@@ -394,6 +408,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       else selection?.refresh()
     },
     dispose() {
+      cancelAnimationFrame(pageFrame)
       controller.abort()
       reset()
     }

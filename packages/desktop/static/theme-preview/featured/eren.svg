@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 252" width="960" height="252">
+  <title>Beyond the wall</title>
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#10191f"/><stop offset=".5" stop-color="#864d3b"/><stop offset=".75" stop-color="#f8aa56"/><stop offset="1" stop-color="#58352e"/>
+    </linearGradient>
+    <path id="gate" fill="#283037" stroke="#101619" d="M0 0h96v90H0zM0-9h12v98H0zM13 3h83M13 14h83M13 26h83"/>
+    <path id="bird" d="M-20 -6Q-14 -6 -7 -4L0 1Q4 -7 18 -10L13 -7 16 -8Q7 -5 2 3L1 5 0 4Q-6 -1 -14 -3L-12 -3Z"/>
+  </defs>
+  <path fill="url(#dusk)" d="M0 0h960v252H0z"/>
+  <circle cx="623" cy="165" r="50" fill="#ffdc94"/>
+  <path fill="#202432" opacity=".64" d="M0 10l429 51-225-6 95 20L0 53zm960 0L657 87l303-30z"/>
+  <g transform="translate(0 177)">
+    <use href="#gate" x="0"/>
+    <use href="#gate" x="96"/>
+    <use href="#gate" x="192"/>
+    <use href="#gate" x="288"/>
+    <use href="#gate" x="384"/>
+    <use href="#gate" x="480"/>
+    <use href="#gate" x="576"/>
+    <use href="#gate" x="672"/>
+    <use href="#gate" x="768"/>
+    <use href="#gate" x="864"/>
+  </g>
+  <g fill="#10191c">
+    <use href="#bird" transform="translate(550 107) scale(.87)"/>
+    <use href="#bird" transform="translate(626 73) rotate(10) scale(1.3)"/>
+    <use href="#bird" transform="translate(706 102) scale(.52)"/>
+    <path d="M0 143Q213 182 308 217Q441 244 543 237L960 205V252H0Z"/>
+    <path d="M170 206Q196 175 171 100L128 52L143 51L187 86L236 39L247 41Q174 124 229 208Z"/>
+    <path d="M0 85V0H396Q349 64 283 55Q234 82 198 64Q84 114 0 85Z"/>
+  </g>
+  <path fill="#c53c35" d="M197 107c66 13 86-27 169 1s89-5 127-9c-59 66-107 24-174 23s-77 23-125 5z"/>
+</svg>

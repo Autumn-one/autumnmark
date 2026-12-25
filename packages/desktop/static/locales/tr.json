@@ -185,6 +185,7 @@
     "hint": "İlk düzey 1 başlığın sağındaki resme tıklayın.",
     "riftHint": "Taşı karşıya sektirmek için nehre üç kez tıklayın.",
     "reunionHint": "Işıkları birleştirmek için iki kıyıya da tıklayın.",
+    "erenHint": "Yıldırım için basılı tutup bırakın. Yollar ağacı için basmadan daire çizin. Orta tık kancaları fırlatır, sağ tık anahtarı çevirir.",
     "tempestHint": "Zincirleri kırmak için basılı tutup bırakın. İki ağacı çağırmak için tıklamadan bir daire çizin.",
     "tempestEffects": {
       "click": "Tıklama",
@@ -262,6 +263,13 @@
       "3": "Shikon Mücevheri",
       "4": "Rüzgâr Yarası",
       "5": "Karlı Köy"
+    },
+    "eren": {
+      "1": "İleri",
+      "2": "Denizin ötesi",
+      "3": "Saldırı Titanı",
+      "4": "Yollar",
+      "5": "Tepedeki ağaç"
     },
     "lightPaper": "Açık renk kâğıt",
     "gallery": "Efekt galerisi",

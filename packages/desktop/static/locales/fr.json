@@ -185,6 +185,7 @@
     "hint": "Cliquez sur l’illustration à droite du premier titre de niveau 1.",
     "riftHint": "Cliquez trois fois sur la rivière pour faire ricocher une pierre.",
     "reunionHint": "Cliquez sur les deux rives pour réunir les lumières.",
+    "erenHint": "Maintenez puis relâchez pour déclencher la foudre. Tracez un cercle sans cliquer pour voir l’arbre des Chemins. Le clic du milieu lance les grappins, le clic droit tourne la clé.",
     "tempestHint": "Maintenez le bouton puis relâchez-le pour briser les chaînes. Tracez un cercle sans cliquer pour invoquer les deux arbres.",
     "tempestEffects": {
       "click": "Clic",
@@ -262,6 +263,13 @@
       "3": "Perle de Shikon",
       "4": "Cicatrice du vent",
       "5": "Village enneigé"
+    },
+    "eren": {
+      "1": "En avant",
+      "2": "Au-delà de la mer",
+      "3": "Titan assaillant",
+      "4": "Chemins",
+      "5": "L’arbre sur la colline"
     },
     "lightPaper": "Papier clair",
     "gallery": "Galerie des effets",

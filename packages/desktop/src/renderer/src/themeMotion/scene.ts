@@ -339,6 +339,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       sky(title, full ? 32 : 15, ['#89d2ff', '#608dff', '#effaff'], 8, 43)
       break
     case 'tempest':
+    case 'eren':
     case 'parasyte':
     case 'bleach':
     case 'inuyasha':
@@ -573,6 +574,9 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       butterflies(air)
       falls(air, 10, 'leaf', '#ff755b', '#edbf89', [7, 15], 18)
       flecks(air, 18, ['#eabd83', '#ec7f69'], 'glint', [1, 4])
+      break
+    case 'eren':
+      flecks(air, 28, ['#ff8546', '#ffca71'], 'ember', [1, 2.5])
       break
     case 'parasyte':
       falls(air, 9, 'spore', '#ab422e', '#146368', [11, 22], 21)

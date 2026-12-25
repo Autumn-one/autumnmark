@@ -1,4 +1,5 @@
 import { tempestScene } from '../tempest'
+import { paths } from '../eren/scenes'
 import { symbiosis } from '../parasyte/scenes'
 import { pineMoon, begoniaPost, springBranch, moonFan } from './garden'
 import { paperFlight, violetQuill, encore } from './paper'
@@ -22,6 +23,7 @@ export type { Reaction } from './ink'
 
 const reactions = {
   tempest: { duration: 1750, draw: tempestScene },
+  paths: { duration: 1620, draw: paths },
   symbiosis: { duration: 2450, draw: symbiosis },
   pineMoon: { duration: 2100, draw: pineMoon },
   begoniaPost: { duration: 2120, draw: begoniaPost },

@@ -185,6 +185,7 @@
     "hint": "Klik rechts op de illustratie in de eerste kop van niveau 1.",
     "riftHint": "Klik driemaal op de rivier om een steen naar de overkant te laten stuiteren.",
     "reunionHint": "Klik op beide oevers om het licht samen te brengen.",
+    "erenHint": "Houd ingedrukt en laat los voor bliksem. Teken zonder te klikken een cirkel voor de boom van de Paden. De middelste knop lanceert twee haken en de rechter draait de sleutel.",
     "tempestHint": "Houd ingedrukt en laat los om de ketens te breken. Teken een cirkel zonder te klikken om de twee bomen op te roepen.",
     "tempestEffects": {
       "click": "Klik",
@@ -262,6 +263,13 @@
       "3": "Shikon-juweel",
       "4": "Windlitteken",
       "5": "Dorp in de sneeuw"
+    },
+    "eren": {
+      "1": "Vooruit",
+      "2": "Voorbij de zee",
+      "3": "Aanvalstitan",
+      "4": "Paden",
+      "5": "De boom op de heuvel"
     },
     "lightPaper": "Licht papier",
     "gallery": "Effectengalerij",

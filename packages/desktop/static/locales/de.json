@@ -185,6 +185,7 @@
     "hint": "Rechts auf das Bild in der ersten H1-Überschrift klicken.",
     "riftHint": "Dreimal auf den Fluss klicken, um einen Stein hinüberspringen zu lassen.",
     "reunionHint": "Beide Ufer anklicken, um die Lichter zu vereinen.",
+    "erenHint": "Gedrückt halten und loslassen für Blitze. Ein Kreis ohne Tastendruck zeigt den Baum der Pfade, ein Mittelklick die Haken und ein Rechtsklick den Schlüssel.",
     "tempestHint": "Gedrückt halten und loslassen, um die Ketten zu sprengen. Zeichne ohne Tastendruck einen Kreis, um die beiden Bäume zu rufen.",
     "tempestEffects": {
       "click": "Klick",
@@ -262,6 +263,13 @@
       "3": "Juwel der vier Seelen",
       "4": "Windnarbe",
       "5": "Dorf im Schnee"
+    },
+    "eren": {
+      "1": "Vorwärts",
+      "2": "Jenseits des Meeres",
+      "3": "Angriffstitan",
+      "4": "Pfade",
+      "5": "Baum auf dem Hügel"
     },
     "lightPaper": "Helles Papier",
     "gallery": "Effektgalerie",
