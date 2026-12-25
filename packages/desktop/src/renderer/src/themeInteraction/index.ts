@@ -46,7 +46,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const mar = id === 'mar-heaven'
   const parasyte = id === 'parasyte'
   const tempest = id === 'tempest'
-  const duel = effect === 'twinShi'
+  const duel = effect === 'twinShi' || effect === 'berserk'
   const sandBone = effect === 'sandBone'
   const eren = id === 'eren'
   const geass = id === 'code-geass'

@@ -28,7 +28,7 @@ describe('featured theme documents', () => {
       expect(blocks[1], id).toMatchObject({ name: 'atx-heading', text: '# ' + filename.slice(0, -3) })
       const headings = blocks.filter(block => block.name === 'atx-heading' || block.name === 'setext-heading')
       const chapters = headings.filter(heading => !/^#+\s+\| /.test(heading.text))
-      const levels = id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' ? [1, 2, 3, 2, 2, 4, 5, 2, 6]
+      const levels = id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' || id === 'berserk' ? [1, 2, 3, 2, 2, 4, 5, 2, 6]
         : id === 'sand-bone' ? [1, 2, 2, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6]
       expect(chapters.map(heading => heading.meta.level), id).toEqual(levels)
       // The picker positions its H1–H6 labels on :first-of-type, including hidden tab titles.

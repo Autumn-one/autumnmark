@@ -210,6 +210,27 @@
       "save": "Salva",
       "wind": "Ambiente"
     },
+    "berserkEffects": {
+      "click": "Ammazzadraghi",
+      "context": "Affondo del Falco",
+      "charge": "Cannone del braccio",
+      "middle": "Coltelli di Judeau",
+      "circle": "Eclissi",
+      "hover": "Braci",
+      "combo": "Contrattacco di Casca",
+      "stroke": "Catena di ferro",
+      "flick": "Balestra a ripetizione",
+      "dwell": "Marchio ardente",
+      "wheel": "Piume di falco",
+      "arrival": "Volo notturno",
+      "departure": "Tenebre",
+      "scene": "Sacrificio",
+      "selection": "Spine",
+      "writing": "Scintille",
+      "save": "Marchio del sacrificio",
+      "reward": "Stendardo del Falco"
+    },
+    "berserkHint": "Fai clic per brandire la spada o usa il tasto destro per l’affondo del Falco. Tieni premuto e rilascia per sparare con il cannone. Traccia un cerchio per evocare l’eclissi.",
     "twinShiEffects": {
       "click": "Ali di Kunpeng",
       "context": "Doppie pupille",
@@ -327,6 +348,11 @@
       "1": "Farfalla di Aika",
       "2": "Due amici",
       "3": "Lettera dall’isola"
+    },
+    "berserk": {
+      "1": "Il guerriero nero",
+      "2": "Il campo dell’eclissi",
+      "3": "Il falò dei sogni"
     },
     "twin-shi": {
       "1": "Scontro",

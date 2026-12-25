@@ -1,7 +1,8 @@
 import { dot, ease, fill, glint, stroke, turn, unit, wash, type Pen } from '../arcs/ink'
 import type { Point } from '../canvas'
 import type { Design } from '../designs/motion'
-import { feather, fracture, gather, gold, jade, judgment, line, ring, seal, seed, sparks, tenCaves, white } from './ink'
+import { feather, fracture, line, ring, seed, sparks, white } from '../arcs/particles'
+import { gather, gold, jade, judgment, seal, tenCaves } from './ink'
 
 export function vermilion(c: Pen, t: number) {
   for (let i = 0; i < 4; i++) {
@@ -27,7 +28,7 @@ export function vermilion(c: Pen, t: number) {
 
 export function shatter(c: Pen, t: number, reach: number) {
   const spread = ease(t * 1.45) * reach
-  for (let j = 0; j < 13; j++) fracture(c, j * turn / 13, spread * (0.23 + seed(j) * 0.82), j)
+  for (let j = 0; j < 13; j++) fracture(c, j * turn / 13, spread * (0.23 + seed(j) * 0.82), j, jade)
   for (let j = 0; j < 32; j++) {
     const a = j * 2.399
     const z = 0.22 + seed(j + 5) * 0.98
@@ -76,7 +77,7 @@ export const twinShi: Design = {
       c.translate(r * Math.cos(angle), r * Math.sin(angle))
       c.scale(0.27, 0.19)
       c.globalAlpha *= 1 - step * 0.68
-      for (let i = 0; i < 6; i++) fracture(c, i * turn / 6, 77 * ease(step), i + j)
+      for (let i = 0; i < 6; i++) fracture(c, i * turn / 6, 77 * ease(step), i + j, jade)
       ring(c, 0, 0, 44 * ease(step), jade, 2)
       wash(c, 0, 0, 28, '#69f6ffba')
       fill(c, white, 'M-15 -6L-3 -17 -4 17 -16 9ZM15 -6L3 -17 4 17 16 9Z')
@@ -113,7 +114,7 @@ export const twinShi: Design = {
   dwell(c, { t, a }) {
     c.scale(0.31, 0.31)
     const close = ease(t)
-    for (let i = 0; i < 12; i++) fracture(c, i * turn / 12, 164 * (1 - close), i)
+    for (let i = 0; i < 12; i++) fracture(c, i * turn / 12, 164 * (1 - close), i, jade)
     seal(c, 93 * close, -a * 0.32, jade, 8)
     wash(c, 0, 0, 83, '#69f6ff88')
     stroke(c, jade, 4, 'M0 -56L19 -16 9 3 16 26 0 50 -16 26 -9 3 -19 -16Z')

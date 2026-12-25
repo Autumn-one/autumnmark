@@ -210,6 +210,27 @@
       "save": "Guardar",
       "wind": "Ambiente"
     },
+    "berserkEffects": {
+      "click": "Matadragones",
+      "context": "Estocada del halcón",
+      "charge": "Cañón del brazo",
+      "middle": "Cuchillos de Judeau",
+      "circle": "Eclipse",
+      "hover": "Brasas",
+      "combo": "Contraataque de Casca",
+      "stroke": "Cadena de hierro",
+      "flick": "Ballesta de repetición",
+      "dwell": "Marca ardiente",
+      "wheel": "Plumas de halcón",
+      "arrival": "Vuelo nocturno",
+      "departure": "Oscuridad",
+      "scene": "Sacrificio",
+      "selection": "Espinas",
+      "writing": "Chispas de la fragua",
+      "save": "Marca del sacrificio",
+      "reward": "Estandarte del halcón"
+    },
+    "berserkHint": "Haz clic para blandir la espada o usa el botón derecho para atacar con la estocada del halcón. Mantén pulsado y suelta para disparar el cañón. Traza un círculo para invocar el eclipse.",
     "twinShiEffects": {
       "click": "Alas de Kunpeng",
       "context": "Pupilas dobles",
@@ -327,6 +348,11 @@
       "1": "La mariposa de Aika",
       "2": "Dos amigos",
       "3": "Carta de la isla"
+    },
+    "berserk": {
+      "1": "El espadachín negro",
+      "2": "El campo del eclipse",
+      "3": "Hoguera de sueños"
     },
     "twin-shi": {
       "1": "Choque",

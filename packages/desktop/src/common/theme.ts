@@ -57,6 +57,10 @@ export const featuredThemes = [
     keywords: '海贼王 海賊王 航海王 顶上战争 马林梵多 路飞 艾斯 One Piece Marineford Luffy Ace'
   },
   {
+    id: 'berserk', name: '剑风传奇', dark: true, background: '#151314',
+    keywords: '剑锋传奇 劍風傳奇 剣風伝奇 ベルセルク 烙印勇士 格斯 格里菲斯 卡思嘉 卡斯嘉 捷度 屠龙剑 屠龍劍 黑色剑士 鹰之团 蚀 Berserk Guts Griffith Casca Judeau Dragonslayer Eclipse'
+  },
+  {
     id: 'twin-shi', name: '双石大战', dark: true, background: '#111822',
     keywords: '完美世界 雙石大戰 石昊 石毅 虚神界 虛神界 天空战场 鲲鹏 鯤鵬 重瞳 至尊骨 Perfect World Shi Hao Shi Yi Twin Shi'
   },

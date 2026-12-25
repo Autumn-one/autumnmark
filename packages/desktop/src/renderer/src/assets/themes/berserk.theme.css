@@ -1,0 +1,138 @@
+:root {
+  color-scheme: dark;
+  --editorBgColor: #151314;
+  --editorColor: #cec3b4;
+  --themeColor: #fc937b;
+  --sideBarBgColor: #171516;
+  --folio-ink: #f0e3d0;
+  --folio-soft: #b2a399;
+  --folio-rule: #4e3c39;
+  --folio-print: #da5546;
+  --folio-second: #d5ac7b;
+  --folio-tint: #251f20;
+  --folio-quote: #342022;
+  --folio-inline: #dac5b0;
+  --folio-literal: #f4b391;
+  --folio-mark: #ffd09e;
+  --folio-mark-ink: #361517;
+  --quote-ink: var(--folio-ink);
+  --h1Color: #f8e9d2;
+  --cover-sky: #100e0f;
+  --cover-veil: #1c0c0d80;
+  --cover-shadow: 0 2px 6px #12090a;
+  --cover-art: url('./anime/berserk.webp?inline');
+  --cover-series: '黑色剑士篇';
+  --cover-caption: 'BERSERK';
+  --cover-seal: none;
+  --seal-room: 0;
+  --cover-height: max(10cqi, min(100cqi / 3, 332px));
+  --cover-size: 6.1cqi;
+  --cover-tilt: -5deg;
+  --cover-radius: 5px;
+  --chapter-icon: url('./anime/berserk-brand.svg?inline');
+  --chapter-end: url('./anime/berserk-dragonslayer.svg?inline');
+  --arm-cannon: url('./anime/berserk-cannon.svg?inline');
+  --hawk-saber: url('./anime/berserk-saber.svg?inline');
+  --knight-sword: url('./anime/berserk-sword.svg?inline');
+  --quote-symbol: var(--chapter-icon);
+}
+.theme-sidebar {
+  --paper: var(--sideBarBgColor);
+  --ink: var(--sideBarColor);
+  --accent: var(--themeColor);
+  --line: var(--sideBarBorderColor);
+  --secondary: var(--sideBarTextColor);
+  --wash: var(--sideBarItemHoverBgColor);
+  --gold: var(--folio-second);
+}
+.theme-sidebar,
+#preview-tab {
+  --sideBarColor: #dfd4c7;
+  --sideBarTitleColor: #f0e3d0;
+  --sideBarTextColor: #c7bab0;
+  --sideBarIconColor: #d5ac7b;
+  --sideBarItemHoverBgColor: #ffffff14;
+  --sideBarBorderColor: #362e2e;
+  --itemBgColor: #ff906b1c;
+  color: var(--sideBarColor);
+}
+.theme-sidebar::before {
+  aspect-ratio: 1 / 2;
+  mask-image: linear-gradient(transparent, black 46%);
+  opacity: 0.84;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: var(--am-title-size, clamp(17px, var(--cover-size), 68px));
+    letter-spacing: -0.055em;
+    padding-inline: 3.5% min(71%, calc(var(--am-width) * 0.71));
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    justify-items: center;
+    padding-top: clamp(19px, 2.9cqi, 32px);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::before {
+    left: 50%;
+    translate: -50% 0;
+    rotate: 5deg;
+    color: #ff987f;
+    font: 500 clamp(9px, 1.22cqi, 15px) / 1.3 var(--story-font);
+    padding-inline: 4cqi;
+    background:
+      linear-gradient(90deg, transparent, #da5546) left center / 3cqi 1px no-repeat,
+      linear-gradient(90deg, #da5546, transparent) right center / 3cqi 1px no-repeat;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    color: #efc5a7;
+    font: 600 clamp(8px, 1.26cqi, 16px) / 1.4 Georgia, serif;
+    letter-spacing: 0.54em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-right: min(24%, 9em);
+    background-size: calc(100% - 24%) 1px;
+    background-position: center right 22%;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading):nth-of-type(4n + 2) {
+    --chapter-end: var(--arm-cannon);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading):nth-of-type(4n + 3) {
+    --chapter-end: var(--hawk-saber);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading):nth-of-type(4n + 4) {
+    --chapter-end: var(--knight-sword);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    width: min(22%, 8em);
+    height: 2.25em;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+    position: relative;
+    background: linear-gradient(95deg, var(--folio-quote), transparent);
+    padding-inline: 3.1em 1em;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video))::before {
+    content: '“';
+    position: absolute;
+    top: 0.12em;
+    left: 0.22em;
+    color: var(--folio-print);
+    font: 3em Georgia, serif;
+    background: none;
+  }
+  @container (width < 430px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+      letter-spacing: 0.2em;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 3% 65%;
+    }
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-right: 0;
+      background-size: calc(100% - 2em) 1px;
+      background-position: center right;
+    }
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+      display: none;
+    }
+  }
+}

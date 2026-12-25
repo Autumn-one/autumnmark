@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { featuredThemes } from 'common/theme'
 import { defaults, gestureKeys } from '@shared/themeExperience'
 import { designs } from '@/themeInteraction/designs'
+import { duelEffects, paintDuelEffect } from '@/themeInteraction/duelGallery'
 import { attachInteraction } from '@/themeInteraction'
 import { selectedRows } from '@/themeInteraction/selection'
 
@@ -39,6 +40,17 @@ function geometryProbe() {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('featured theme choreography', () => {
+  it.each(duelEffects)('uses the selected theme to replay %s in the gallery', kind => {
+    const { c, calls } = geometryProbe()
+    const signature = (theme: 'twin-shi' | 'berserk') => {
+      calls.length = 0
+      for (const t of [0.18, 0.52, 0.85]) paintDuelEffect(c, theme, kind, t)
+      expect(calls.some(([name]) => name === 'fill' || name === 'stroke' || name === 'fillRect')).toBe(true)
+      return JSON.stringify(calls)
+    }
+    expect(signature('berserk')).not.toEqual(signature('twin-shi'))
+  })
+
   it.each([...gestureKeys, 'release'] as const)('has distinct geometry for every %s', kind => {
     const { c, calls } = geometryProbe()
     const signatures = new Map<string, string>()

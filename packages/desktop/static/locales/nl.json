@@ -210,6 +210,27 @@
       "save": "Opslaan",
       "wind": "Omgeving"
     },
+    "berserkEffects": {
+      "click": "Drakendoder",
+      "context": "Stoot van de Witte Valk",
+      "charge": "Armkanon",
+      "middle": "Judeaus messen",
+      "circle": "Zonsverduistering",
+      "hover": "Gloeiende as",
+      "combo": "Casca’s tegenaanval",
+      "stroke": "IJzeren ketting",
+      "flick": "Repeteerkruisboog",
+      "dwell": "Brandend teken",
+      "wheel": "Valkenveren",
+      "arrival": "Vlucht door de nacht",
+      "departure": "Duisternis",
+      "scene": "Offer",
+      "selection": "Doornen",
+      "writing": "Vonken",
+      "save": "Offerteken",
+      "reward": "Valkenbanier"
+    },
+    "berserkHint": "Klik om het zwaard te zwaaien of rechtsklik voor de stoot van de Witte Valk. Houd ingedrukt en laat los om het armkanon af te vuren. Teken een cirkel voor de zonsverduistering.",
     "twinShiEffects": {
       "click": "Kunpeng-vleugels",
       "context": "Dubbele pupillen",
@@ -327,6 +348,11 @@
       "1": "Aika’s vlinder",
       "2": "Twee vrienden",
       "3": "Eilandbrief"
+    },
+    "berserk": {
+      "1": "De zwarte zwaardvechter",
+      "2": "Slagveld van de eclips",
+      "3": "Vreugdevuur van dromen"
     },
     "twin-shi": {
       "1": "Botsing",

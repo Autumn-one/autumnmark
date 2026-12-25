@@ -77,6 +77,7 @@ import xianniTengStyles from '../assets/themes/xianni-teng.theme.css?raw'
 import xianniHeavenStyles from '../assets/themes/xianni-heaven.theme.css?raw'
 import xianniMoonStyles from '../assets/themes/xianni-moon.theme.css?raw'
 import jujutsuStyles from '../assets/themes/jujutsu.theme.css?raw'
+import berserkStyles from '../assets/themes/berserk.theme.css?raw'
 import twinShiStyles from '../assets/themes/twin-shi.theme.css?raw'
 import sandBoneStyles from '../assets/themes/sand-bone.theme.css?raw'
 import kimimaroStyles from '../assets/themes/kimimaro.theme.css?raw'
@@ -134,6 +135,7 @@ const builtinStyles: Record<string, (css?: string) => string> = {
   'xianni-heaven': (css = xianniHeavenStyles) => folio(lightTheme, afterSchoolStyles, xianniStyles, css),
   'xianni-moon': (css = xianniMoonStyles) => folio(dark(), afterSchoolStyles, xianniStyles, css),
   jujutsu: (css = jujutsuStyles) => folio(dark(), afterSchoolStyles, css),
+  berserk: (css = berserkStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   'twin-shi': (css = twinShiStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   'sand-bone': (css = sandBoneStyles) => folio(lightTheme, afterSchoolStyles, animeStyles, css),
   kimimaro: (css = kimimaroStyles) => folio(lightTheme, afterSchoolStyles, css),

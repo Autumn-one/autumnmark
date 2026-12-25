@@ -210,6 +210,27 @@
       "save": "Enregistrer",
       "wind": "Ambiance"
     },
+    "berserkEffects": {
+      "click": "Pourfendeuse de dragons",
+      "context": "Estoc du Faucon",
+      "charge": "Canon du bras",
+      "middle": "Couteaux de Judeau",
+      "circle": "Éclipse",
+      "hover": "Braises",
+      "combo": "Riposte de Casca",
+      "stroke": "Chaîne de fer",
+      "flick": "Arbalète à répétition",
+      "dwell": "Marque brûlante",
+      "wheel": "Plumes de faucon",
+      "arrival": "Envol nocturne",
+      "departure": "Ténèbres",
+      "scene": "Sacrifice",
+      "selection": "Épines",
+      "writing": "Étincelles",
+      "save": "Marque du sacrifice",
+      "reward": "Bannière du Faucon"
+    },
+    "berserkHint": "Cliquez pour manier l’épée ou faites un clic droit pour l’estoc du Faucon. Maintenez puis relâchez pour tirer au canon. Tracez un cercle pour invoquer l’Éclipse.",
     "twinShiEffects": {
       "click": "Ailes du Kunpeng",
       "context": "Pupilles doubles",
@@ -327,6 +348,11 @@
       "1": "Papillon d’Aika",
       "2": "Deux amis",
       "3": "Lettre de l’île"
+    },
+    "berserk": {
+      "1": "Le guerrier noir",
+      "2": "Le champ de l’Éclipse",
+      "3": "Le brasier des rêves"
     },
     "twin-shi": {
       "1": "Choc",

@@ -35,7 +35,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   if (!design) return
   const art = pointerArt(host, design, scene, options.level === 'full')
   const teng = id === 'xianni-teng'
-  const traceCircle = (id === 'code-geass' || id === 'twin-shi') && options.circle
+  const traceCircle = (id === 'code-geass' || id === 'berserk' || id === 'twin-shi') && options.circle
   const capture = { signal, passive: true, capture: true }
   const controls = excluded + ', [draggable="true"], [role="slider"], [role="menu"]'
   const path: Sample[] = []
@@ -370,7 +370,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     else cancelPress()
   }, { signal })
   // Paper-bound effects follow each pane, including transitions to the toolbar.
-  const boundary = id === 'xianni-heaven' || id === 'kimimaro' || id === 'eren' || id === 'twin-shi' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' ? host : document.documentElement
+  const boundary = id === 'xianni-heaven' || id === 'kimimaro' || id === 'eren' || id === 'berserk' || id === 'twin-shi' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' ? host : document.documentElement
   boundary.addEventListener('pointerenter', edge, { signal })
   boundary.addEventListener('pointerleave', edge, { signal })
   window.addEventListener('blur', reset, { signal })

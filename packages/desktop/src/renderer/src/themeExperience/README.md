@@ -36,6 +36,8 @@ Click the right side of a cover to see its scene. Changing the illustration chan
 
 ## Other scenes
 
+In **剑风传奇** (Berserk), the covers cycle through the Black Swordsman, the Eclipse and the Dream of the Bonfire. Click to swing the greatsword or right-click for the White Hawk’s thrust. Hold and release for the arm cannon, middle-click for throwing knives, or draw a circle to eclipse the sun. Open **Covers** to pin an illustration or replay all 18 effects.
+
 In **双石大战** (Duel of the Two Shi), chapter covers cycle through Clash, Face-off and Double Pupils. Use **Covers** in the footer to pin one to a heading or replay all 18 effects. Click the page to spread Kunpeng's wings, right-click to open the double pupils, or hold and release for a lightning strike. Press the middle button for nine Qilin steps, or trace a circle for ten grottoes. Switching tabs opens and shatters the arena. Turn off **Pause while typing** to see bone runes as you write.
 
 In **魔兵传奇 · 童话之门** (MÄR Heaven), the five covers feature Ginta and Babbo, the gate, magic stones, the chessboard and the ice crown. Click the right side of a cover to trigger its scene. Each top-level H2 gets a numbered shield and one of four illustrations. Clicking the heading sends a ruby along its rule.

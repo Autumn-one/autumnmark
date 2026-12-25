@@ -111,7 +111,7 @@
       </label>
       <footer>
         <button
-          v-if="base === 'tempest' || base === 'sand-bone' || base === 'twin-shi'"
+          v-if="galleryBase"
           type="button"
           class="effects-trigger"
           @click="showEffects"
@@ -136,10 +136,10 @@
       </footer>
     </div>
     <EffectGallery
-      v-if="base === 'tempest' || base === 'sand-bone' || base === 'twin-shi'"
+      v-if="galleryBase"
       :key="base"
       ref="gallery"
-      :base="base"
+      :base="galleryBase"
     />
   </Teleport>
 </template>
@@ -175,6 +175,10 @@ const hover = shallowRef<HTMLElement>()
 const placement = shallowRef({ top: '', right: '' })
 const swap = ref<HTMLButtonElement>()
 const menu = ref<HTMLElement>()
+const galleryBase = computed(() => {
+  const { base } = props
+  return base === 'tempest' || base === 'sand-bone' || base === 'twin-shi' || base === 'berserk' ? base : null
+})
 const gallery = ref<InstanceType<typeof EffectGallery>>()
 const opened = ref(false)
 const sheet = document.createElement('style')

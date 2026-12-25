@@ -210,6 +210,27 @@
       "save": "Salvar",
       "wind": "Ambiente"
     },
+    "berserkEffects": {
+      "click": "Matadora de dragões",
+      "context": "Estocada do Falcão",
+      "charge": "Canhão de braço",
+      "middle": "Facas de Judeau",
+      "circle": "Eclipse",
+      "hover": "Brasas",
+      "combo": "Contra-ataque de Casca",
+      "stroke": "Corrente de ferro",
+      "flick": "Besta de repetição",
+      "dwell": "Marca ardente",
+      "wheel": "Penas de falcão",
+      "arrival": "Voo noturno",
+      "departure": "Escuridão",
+      "scene": "Sacrifício",
+      "selection": "Espinhos",
+      "writing": "Faíscas",
+      "save": "Marca do sacrifício",
+      "reward": "Estandarte do Falcão"
+    },
+    "berserkHint": "Clique para brandir a espada ou use o botão direito para a estocada do Falcão. Segure e solte para disparar o canhão. Desenhe um círculo para invocar o eclipse.",
     "twinShiEffects": {
       "click": "Asas de Kunpeng",
       "context": "Pupilas duplas",
@@ -327,6 +348,11 @@
       "1": "Borboleta de Aika",
       "2": "Dois amigos",
       "3": "Carta da ilha"
+    },
+    "berserk": {
+      "1": "O espadachim negro",
+      "2": "Campo do eclipse",
+      "3": "Fogueira dos sonhos"
     },
     "twin-shi": {
       "1": "Choque",

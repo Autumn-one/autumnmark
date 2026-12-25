@@ -9,6 +9,7 @@ import { distance } from './pointerPath'
 import { tempestTrail } from './tempest'
 import { pathTrail } from './eren/gestures'
 import { streak } from './mar/ink'
+import { emberTrail } from './berserk/gestures'
 import { featherTrail } from './twinShi/gestures'
 import { sandTrail } from './sandBone/gestures'
 import { nerveTrail } from './parasyte/gestures'
@@ -30,13 +31,14 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const nerve = scene.effect === 'symbiosis'
   const tempest = scene.effect === 'tempest'
   const paths = scene.effect === 'paths'
+  const iron = scene.effect === 'berserk'
   const duel = scene.effect === 'twinShi'
   const sand = scene.effect === 'sandBone'
   const gems = scene.effect === 'magicStones'
   const command = scene.effect === 'requiem'
-  const continuous = silk || nerve || paths || tempest || gems || command || duel || sand
+  const continuous = silk || nerve || paths || tempest || gems || command || iron || duel || sand
   const limit = continuous ? 32 : teng ? 48 : full ? 8 : 6
-  const duration = command || duel ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
+  const duration = command || iron || duel ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
   const origin = { x: width / 2, y: width / 2 }
   const marks: Mark[] = []
@@ -109,6 +111,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         else if (paths) pathTrail(pen, points, now)
         else if (gems) streak(pen, points)
         else if (nerve) nerveTrail(pen, points)
+        else if (iron) emberTrail(pen, points)
         else if (duel) featherTrail(pen, points)
         else if (sand) sandTrail(pen, points)
         else lightThread(pen, points, full ? 0.84 : 0.65)

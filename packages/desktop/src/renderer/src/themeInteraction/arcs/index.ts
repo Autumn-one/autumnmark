@@ -2,6 +2,7 @@ import { tempestScene } from '../tempest'
 import { paths } from '../eren/scenes'
 import { magicStones } from '../mar/scenes'
 import { requiem } from '../geass'
+import { ironResponse } from '../berserk/scenes'
 import { duelResponse } from '../twinShi/scenes'
 import { sandResponse } from '../sandBone/scenes'
 import { symbiosis } from '../parasyte/scenes'
@@ -57,6 +58,7 @@ const reactions = {
   ripple: { duration: 1650, draw: ripple },
   lights: { duration: 1750, draw: lights },
   clash: { duration: 2600, draw: clash },
+  berserk: { duration: 2010, draw: ironResponse },
   twinShi: { duration: 2010, draw: duelResponse },
   sandBone: { duration: 1740, draw: sandResponse },
   ivoryDance: { duration: 1850, draw: ivoryDance },

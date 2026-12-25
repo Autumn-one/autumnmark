@@ -1,0 +1,18 @@
+<svg viewBox="0 0 300 102" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="steel3" x2="0" y2="1"><stop stop-color="#e3d3b4"></stop><stop offset=".09" stop-color="#857768"></stop><stop offset=".14" stop-color="#463e38"></stop><stop offset=".54" stop-color="#222024"></stop><stop offset=".75" stop-color="#514b48"></stop><stop offset=".79" stop-color="#afa594"></stop><stop offset="1" stop-color="#e6ded0"></stop></linearGradient></defs>
+  <g stroke="#b1a18a" stroke-width=".88" stroke-linejoin="miter" fill="url(#steel3)">
+  <g transform="translate(12 80) rotate(-12)">
+  <path d="M4 -5h49V5H4z" fill="#493126"></path>
+  <path d="M2 -7h6V7H2zM46 -7h9V7h-9z"></path>
+  <path d="M6 -4l5 8"></path>
+  <path d="M10 -4l5 8"></path>
+  <path d="M14 -4l5 8"></path>
+  <path d="M18 -4l5 8"></path>
+  <path d="M22 -4l5 8"></path>
+  <path d="M26 -4l5 8"></path>
+  <path d="M30 -4l5 8"></path>
+  <path d="M34 -4l5 8"></path>
+  <path d="M38 -4l5 8"></path>
+  <path d="M54 -12L225 -8 266 0 224 8 54 12Z"></path>
+  <path d="M54 -7L235 0 54 7Z" fill="#5a524b"></path>
+  <path d="M63 -25L49 -18 46 18 61 25 53 16 56 -16Z"></path></g></g></svg>

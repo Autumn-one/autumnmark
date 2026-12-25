@@ -1,6 +1,7 @@
 import { dot, ease, glint, stroke, wash, type Frame, type Pen } from '../arcs/ink'
 import { arena, shatter, vermilion } from './gestures'
-import { feather, gold, jade, kunpeng, seal, seed, sparks, twinPupils, white } from './ink'
+import { feather, seed, sparks, white } from '../arcs/particles'
+import { gold, jade, kunpeng, seal, twinPupils } from './ink'
 
 export function arenaTransition(c: Pen, opening: boolean, width: number, height: number, t: number) {
   const size = Math.min(width / 386, height / 228)

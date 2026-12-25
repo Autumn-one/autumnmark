@@ -491,6 +491,7 @@ for (const language of ['zh-CN', 'en']) {
         ['xianni-heaven', '.am-golden-wheel', '十八年之约', 'Eighteen years'],
         ['jujutsu', '.am-glint', '末班车之后', 'After the last train'],
         ['xianni-moon', '.am-meteor', '生死轮回', 'The wheel turns'],
+        ['berserk', '.am-berserk', '黎明之前', 'Before Dawn'],
         ['twin-shi', '.am-twin-shi', '云海无声', 'Silence Above the Clouds'],
         ['sand-bone', '.am-sand-bone', '落日砂海', 'Sunset Dunes'],
         ['kimimaro', '.am-water-ring', '早蕨之舞', 'Dance of the Seedling Fern'],

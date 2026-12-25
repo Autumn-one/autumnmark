@@ -17,7 +17,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const requiem = scene.effect === 'requiem'
   const paths = scene.effect === 'paths'
   const gems = scene.effect === 'magicStones'
-  const duel = scene.effect === 'twinShi'
+  const duel = scene.effect === 'twinShi' || scene.effect === 'berserk'
   const sand = scene.effect === 'sandBone'
   const heaven = scene.effect === 'heavenWheel'
   const count = full ? 24 : 14
@@ -312,7 +312,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       const radius = scene.effect === 'symbiosis' ? 56 : 102
       const inset = (scene.effect === 'symbiosis' ? 48 : offset) * scale - nearest.distance
       const center = { x: x + Math.cos(nearest.angle) * inset, y: y + Math.sin(nearest.angle) * inset }
-      stage(kind, center, radius * scale, duration, scene, 1, nearest.angle)
+      stage(kind, center, radius * scale, duration, scene, 1, scene.effect === 'berserk' ? 0 : nearest.angle)
       return
     }
     if (teng) {

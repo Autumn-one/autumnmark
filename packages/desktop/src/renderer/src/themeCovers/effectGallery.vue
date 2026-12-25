@@ -67,16 +67,18 @@ import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Close, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { effects as tempestEffects, paintMotif } from '../themeInteraction/tempest/motifs'
-import { duelEffects, paintDuelEffect } from '../themeInteraction/twinShi/gallery'
+import { duelEffects, paintDuelEffect } from '../themeInteraction/duelGallery'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'sand-bone' | 'tempest' | 'twin-shi' }>()
+const props = defineProps<{ base: 'sand-bone' | 'tempest' | 'twin-shi' | 'berserk' }>()
 type Preview = { label: string; paint: (c: CanvasRenderingContext2D, t: number) => void }
 function previews(): Preview[] {
-  if (props.base === 'twin-shi') {
+  const { base } = props
+  if (base === 'twin-shi' || base === 'berserk') {
+    const group = base === 'berserk' ? 'berserkEffects' : 'twinShiEffects'
     return duelEffects.map(kind => ({
-      label: 'experience.twinShiEffects.' + kind,
-      paint: (c, t) => paintDuelEffect(c, kind, t)
+      label: 'experience.' + group + '.' + kind,
+      paint: (c, t) => paintDuelEffect(c, base, kind, t)
     }))
   }
   if (props.base === 'sand-bone') {

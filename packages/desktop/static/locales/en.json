@@ -339,6 +339,27 @@
       "save": "Save · Tree seal",
       "wind": "Ambient · Tempest"
     },
+    "berserkEffects": {
+      "click": "Click · Dragonslayer",
+      "context": "Right click · White Hawk thrust",
+      "charge": "Hold · Arm cannon",
+      "middle": "Middle click · Judeau’s knives",
+      "circle": "Circle · Eclipse",
+      "hover": "Move · Embers",
+      "combo": "Combo · Casca’s counter",
+      "stroke": "Drag · Iron chain",
+      "flick": "Flick · Repeating crossbow",
+      "dwell": "Hover · Burning brand",
+      "wheel": "Scroll · Hawk feathers",
+      "arrival": "Enter · Breaking night",
+      "departure": "Leave · Darkness falls",
+      "scene": "Cover interactions · Sacrifice",
+      "selection": "Select · Thorns",
+      "writing": "Type · Forge sparks",
+      "save": "Save · Brand of Sacrifice",
+      "reward": "Check · Hawk banner"
+    },
+    "berserkHint": "Click to swing the Dragonslayer or right-click for the White Hawk’s thrust. Hold and release to fire the arm cannon. Middle-click to throw knives or trace a circle for the Eclipse.",
     "twinShiEffects": {
       "click": "Click · Kunpeng wings",
       "context": "Right click · Double Pupils",
@@ -456,6 +477,11 @@
       "1": "Aika’s butterfly",
       "2": "Two friends",
       "3": "Island letter"
+    },
+    "berserk": {
+      "1": "Black Swordsman",
+      "2": "Battlefield of the Eclipse",
+      "3": "Bonfire of Dreams"
     },
     "twin-shi": {
       "1": "Clash",

@@ -557,6 +557,31 @@
         "themeCovers/art/marineford-embers-5.webp": "7ac0799bdf772aa9d4810349c9511ddd6d6a39ecbe8d28a95c131dd55795fb74"
       }
     },
+    "berserk": {
+      "revision": 1,
+      "files": {
+        "assets/themes/anime/berserk-brand.svg": "2bc3a083483b9366ef414cc1782ed6325273bb9dcc4564d54ae337484f1f1880",
+        "assets/themes/anime/berserk-cannon.svg": "b49b2ba0c539f2bb71a0b01ec5630618892c54baea0763bc1363a53bd8b61233",
+        "assets/themes/anime/berserk-dragonslayer.svg": "630a95d6e61a8eb247e2a10f7b474841112e62fbe69ab55958e02baea6c3be91",
+        "assets/themes/anime/berserk-saber.svg": "b11bc769c5205c980d814c68578ec9ad53f4c289e081254ff3344996bd2779c7",
+        "assets/themes/anime/berserk-side.webp": "6a9cbfa8cd7dbb99a3ede01c76b8732c42e9d4a3d57b5ac55221dab41387a3c6",
+        "assets/themes/anime/berserk-sword.svg": "e3c08944fe573a1deff6e1b81ab74bfaf2e8fe31f75a217872531da388def8e8",
+        "assets/themes/anime/berserk.webp": "6385839dc07dd336834a8fe3c983b9f95dd59de5d975cf4836cf51cb162f7718",
+        "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
+        "assets/themes/anime/serif.woff2": "5954788dc0479c1696df5e22633069015910a069251e5675d0cdd96e34186d3e",
+        "assets/themes/berserk.theme.css": "382ea077ffb13a62c067fa97bb42e1b4994ce2713882aacee0234440842226de",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/rain.ogg": "a47fffc6d52261a94749e854a35b2a0bdb9e2be38baf8cb23b098af5806a9111",
+        "themeAudio/sounds/rift.ogg": "c9999e6e71c663261ff652931e13c03d2cf7cfce72226eadc7976221beb412f7",
+        "themeAudio/sounds/spark.ogg": "a9d8d81c8c3ecc5230fb5a0084ecd1c62e382ae8f8af31aa740ae4d4c4bde1c8",
+        "themeCovers/art/berserk-1-wide.webp": "8c2d53d2d29133f9b20a899b40a3657128a0587296f5e235d5dd7938f3a073c9",
+        "themeCovers/art/berserk-2-wide.webp": "523a47d70c84371435804c0f81c355979283a7bceca7a40df4804a1b45e6b14e",
+        "themeCovers/art/berserk-2.webp": "73db05e53d3d0eac497fd70770769dd76c2e11cd03535344445801583165a19e",
+        "themeCovers/art/berserk-3-wide.webp": "7dccea707698189c1517be457a2ae8f8c72431f4e679e116e22a73006e6c29ff",
+        "themeCovers/art/berserk-3.webp": "5a60dfc34e50bc9f0f64e330bbc9975f0e851bf9d4f03268646019e52c5b80f7"
+      }
+    },
     "twin-shi": {
       "revision": 1,
       "files": {

@@ -210,6 +210,27 @@
       "save": "Kaydetme",
       "wind": "Ortam"
     },
+    "berserkEffects": {
+      "click": "Ejderha Katili",
+      "context": "Beyaz Şahin hamlesi",
+      "charge": "Kol topu",
+      "middle": "Judeau’nun bıçakları",
+      "circle": "Güneş tutulması",
+      "hover": "Közler",
+      "combo": "Casca’nın karşı saldırısı",
+      "stroke": "Demir zincir",
+      "flick": "Seri arbalet",
+      "dwell": "Yanan damga",
+      "wheel": "Şahin tüyleri",
+      "arrival": "Gece uçuşu",
+      "departure": "Karanlık",
+      "scene": "Kurban",
+      "selection": "Dikenler",
+      "writing": "Demirci kıvılcımları",
+      "save": "Kurban damgası",
+      "reward": "Şahin sancağı"
+    },
+    "berserkHint": "Kılıç için tıklayın, Beyaz Şahin hamlesi için sağ tıklayın. Kol topunu ateşlemek için basılı tutup bırakın. Tutulma için bir daire çizin.",
     "twinShiEffects": {
       "click": "Kunpeng kanatları",
       "context": "Çift göz bebeği",
@@ -327,6 +348,11 @@
       "1": "Aika’nın kelebeği",
       "2": "İki dost",
       "3": "Adadan mektup"
+    },
+    "berserk": {
+      "1": "Kara Kılıç Ustası",
+      "2": "Tutulma meydanı",
+      "3": "Düşlerin ateşi"
     },
     "twin-shi": {
       "1": "Çarpışma",

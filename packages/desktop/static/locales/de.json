@@ -210,6 +210,27 @@
       "save": "Speichern",
       "wind": "Umgebung"
     },
+    "berserkEffects": {
+      "click": "Drachentöter",
+      "context": "Stoß des weißen Falken",
+      "charge": "Armkanone",
+      "middle": "Judeaus Messer",
+      "circle": "Sonnenfinsternis",
+      "hover": "Glut",
+      "combo": "Cascas Konter",
+      "stroke": "Eisenkette",
+      "flick": "Repetierarmbrust",
+      "dwell": "Brennendes Mal",
+      "wheel": "Falkenfedern",
+      "arrival": "Durch die Nacht",
+      "departure": "Dunkelheit",
+      "scene": "Opfer",
+      "selection": "Dornen",
+      "writing": "Funkenflug",
+      "save": "Opfermal",
+      "reward": "Falkenbanner"
+    },
+    "berserkHint": "Ein Klick schwingt das Schwert, ein Rechtsklick löst den Stoß des Falken aus. Halte gedrückt und lass los, um die Armkanone abzufeuern. Zeichne einen Kreis für die Sonnenfinsternis.",
     "twinShiEffects": {
       "click": "Kunpeng-Flügel",
       "context": "Doppelpupillen",
@@ -327,6 +348,11 @@
       "1": "Aikas Schmetterling",
       "2": "Zwei Freunde",
       "3": "Inselbrief"
+    },
+    "berserk": {
+      "1": "Der schwarze Ritter",
+      "2": "Schlachtfeld der Finsternis",
+      "3": "Freudenfeuer der Träume"
     },
     "twin-shi": {
       "1": "Aufprall",
