@@ -117,7 +117,7 @@ const emit = defineEmits<{
   largeFileUndo: [redo: boolean]
 }>()
 const props = defineProps<{
-  resolveImage: (path: string) => Promise<string> | undefined
+  resolveImage: (image: string | File) => Promise<string> | undefined
   mediaMenuItems: ContextMenuItem[]
   paneId?: string
   file?: IFileState | null
@@ -330,6 +330,28 @@ function insertEmbeddedImage(image: File | string, position?: CodeMirror.Positio
   }, position)
 }
 
+function resolvedTransferInput(file: File): File | string {
+  const localPath = window.electron?.webUtils?.getPathForFile?.(file) || ''
+  return localPath || file
+}
+
+function resolvedImageAlt(input: File | string, originalName?: string): string {
+  if (typeof input === 'string' && /^data:/i.test(input)) return ''
+  const rawName = typeof input === 'string'
+    ? window.path.basename(input, window.path.extname(input))
+    : (originalName ?? input.name).replace(/\.[^.]+$/, '')
+  return (rawName.toLowerCase() === 'image' ? '' : rawName).replace(/[\\[\]]/g, '\\$&')
+}
+
+function insertResolvedImage(image: File | string, position?: CodeMirror.Position) {
+  const input = typeof image === 'string' ? image : resolvedTransferInput(image)
+  const alt = resolvedImageAlt(input, typeof image === 'string' ? undefined : image.name)
+  return insertMarkup(async() => {
+    const src = await props.resolveImage(input)
+    return src ? imageToMarkdown({ src, alt }) : ''
+  }, position)
+}
+
 function insertSidebarImage(src: unknown) {
   if (sourceCode.value && typeof src === 'string' && currentTab.value && !currentTab.value.readOnly)
     void insertMarkup(async() => imageToMarkdown({ src, alt: '' }))
@@ -447,9 +469,29 @@ function pasteEmbeddedImage(event: ClipboardEvent) {
     void insertVideo(video)
     return
   }
-  if (!preferencesStore.shouldEmbedImages) return
   const transfer = event.clipboardData
   const bitmap = getClipboardImageFile(transfer)
+  if (!preferencesStore.shouldEmbedImages) {
+    const htmlImage = transfer ? standaloneImageSource(transfer.getData('text/html')) : null
+    const nonEmbedImage = bitmap ?? (htmlImage && /^data:image\//i.test(htmlImage) ? htmlImage : null)
+    if (nonEmbedImage) {
+      event.preventDefault()
+      event.stopPropagation()
+      void insertResolvedImage(nonEmbedImage)
+    } else if (transfer && !transfer.getData('text/plain') && !transfer.getData('text/html')) {
+      event.preventDefault()
+      event.stopPropagation()
+      void insertMarkup(async() => {
+        const clipped = await readClipboardImage().catch(() => undefined)
+        if (!clipped) return ''
+        const input = typeof clipped === 'string' ? clipped : resolvedTransferInput(clipped)
+        const alt = resolvedImageAlt(input, typeof clipped === 'string' ? undefined : clipped.name)
+        const src = await props.resolveImage(input)
+        return src ? imageToMarkdown({ src, alt }) : ''
+      })
+    }
+    return
+  }
   const markdown = transfer && imageDocumentMarkdown(transfer.getData('text/plain'), transfer.getData('text/html'),
     bitmap, preferencesStore.bulletListMarker)
   if (markdown) {
@@ -468,14 +510,17 @@ function pasteEmbeddedImage(event: ClipboardEvent) {
 function dropEmbeddedImage(event: DragEvent) {
   if (codeFile.value || !editor.value) return
   const video = videoFromTransfer(event.dataTransfer)
-  const bitmap = preferencesStore.shouldEmbedImages ? getClipboardImageFile(event.dataTransfer) : null
-  const image = preferencesStore.shouldEmbedImages ? transferredImage(event.dataTransfer, bitmap) : null
+  const bitmap = getClipboardImageFile(event.dataTransfer)
+  const image = preferencesStore.shouldEmbedImages
+    ? transferredImage(event.dataTransfer, bitmap)
+    : bitmap
   if (!video && !image) return
   event.preventDefault()
   event.stopPropagation()
   const position = editor.value.coordsChar({ left: event.clientX, top: event.clientY }, 'window')
   if (video) void insertVideo(video, position)
-  else if (image) void insertEmbeddedImage(image, position, bitmap ?? undefined)
+  else if (image && preferencesStore.shouldEmbedImages) void insertEmbeddedImage(image, position, bitmap ?? undefined)
+  else if (image) void insertResolvedImage(image, position)
 }
 
 const viewportRevision = () => loadedLargeFile?.viewportRevision
@@ -744,6 +789,13 @@ const showContextMenu = (event: MouseEvent): void => {
           if (editor.value !== cm || tabId.value !== tab.id || viewDestroyed.value) return
           if (image) {
             await insertEmbeddedImage(image)
+            return
+          }
+        } else if (!text) {
+          const image = await readClipboardImage().catch(() => undefined)
+          if (editor.value !== cm || tabId.value !== tab.id || viewDestroyed.value) return
+          if (image) {
+            await insertResolvedImage(image)
             return
           }
         }

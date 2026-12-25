@@ -55,6 +55,7 @@
         :input="prefPiclistUrl"
         :default-value="DEFAULT_PICLIST_URL"
         :validate="validatePiclistUrl"
+        :on-validity-change="handlePiclistUrlValidity"
         :error-message="t('preferences.image.uploader.invalidPiclistUrl')"
         :on-change="savePiclistUrl"
       />
@@ -76,13 +77,26 @@
       />
       <text-box
         id="setting-piclistServerKey"
+        :key="piclistKeyRevision"
         :description="preferenceLabel('piclistServerKey')"
         :notes="preferenceNotes('piclistServerKey')"
-        :input="prefPiclistServerKey"
-        :default-value="t('preferences.image.uploader.piclistServerKeyPlaceholder')"
+        input=""
+        :default-value="piclistHasServerKey ? t('studio.keySaved') : t('preferences.image.uploader.piclistServerKeyPlaceholder')"
         :password="true"
         :on-change="savePiclistServerKey"
       />
+      <div
+        v-if="piclistHasServerKey"
+        class="server-key-actions"
+      >
+        <button
+          type="button"
+          class="plain-button clear-server-key"
+          @click="clearPiclistServerKey"
+        >
+          {{ t('studio.clearKey') }}
+        </button>
+      </div>
       <piclist-guide />
       <details
         v-if="(piclistDetectionFailed || (!piclistAvailable && piclistLastDetectionTime)) && piclistDebugInfo"
@@ -114,7 +128,7 @@
 import { ref, computed, watch, onMounted, onUnmounted, onActivated, onDeactivated } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
-import { DEFAULT_PICLIST_URL, isValidPiclistUrl, redactPiclistUrl } from '@shared/piclist'
+import { DEFAULT_PICLIST_URL, effectivePiclistUrl, isValidPiclistUrl, redactPiclistUrl } from '@shared/piclist'
 import { usePreferencesStore } from '@/store/preferences'
 import { isFileExecutable } from '@/util/fileSystem'
 import { preferenceLabel, preferenceNotes } from '@/prefComponents/registry'
@@ -135,7 +149,8 @@ const {
   piclistUrl: prefPiclistUrl,
   piclistPicbed: prefPiclistPicbed,
   piclistConfigName: prefPiclistConfigName,
-  piclistServerKey: prefPiclistServerKey
+  piclistHasServerKey,
+  piclistKeyRevision
 } = storeToRefs(preferenceStore)
 const uploaderOptions = computed<PrefSelectOption<string>[]>(() =>
   Object.entries(getServices()).map(([value, service]) => ({ value, label: service.name }))
@@ -155,6 +170,7 @@ const isDetectingPiclist = ref(false)
 const piclistLastDetectionTime = ref<string | null>(null)
 const piclistLastSuccessTime = ref<string | null>(null)
 const piclistConsecutiveFailures = ref(0)
+const piclistDraftInvalidUrl = ref<string | null>(null)
 
 const isPageVisible = ref(true)
 let detectionTimer: ReturnType<typeof setTimeout> | undefined
@@ -189,6 +205,29 @@ const saveScript = (value: string): void => {
   preferenceStore.SET_USER_DATA({ type: 'cliScript', value })
 }
 const validatePiclistUrl = (value: string): boolean => isValidPiclistUrl(value)
+const handlePiclistUrlValidity = (valid: boolean, value: string): void => {
+  if (!valid) {
+    piclistDraftInvalidUrl.value = value
+    stopRealtimeDetection()
+    const checkedAt = new Date().toISOString()
+    piclistAvailable.value = false
+    piclistDetectionFailed.value = false
+    piclistLastDetectionTime.value = checkedAt
+    piclistDebugInfo.value = [
+      `Detection time: ${checkedAt}`,
+      `Configured URL: ${redactPiclistUrl(value)}`,
+      'PicList reachable: false',
+      'Details: Invalid PicList server URL'
+    ].join('\n')
+    return
+  }
+  const wasInvalid = piclistDraftInvalidUrl.value !== null
+  piclistDraftInvalidUrl.value = null
+  if (wasInvalid && currentUploader.value === 'piclist' && value.trim() === effectivePiclistUrl(prefPiclistUrl.value)) {
+    piclistConsecutiveFailures.value = 0
+    startRealtimeDetection()
+  }
+}
 const savePiclistUrl = (value: string): void => {
   preferenceStore.SET_USER_DATA({ type: 'piclistUrl', value: value.trim() })
 }
@@ -199,7 +238,12 @@ const savePiclistConfigName = (value: string): void => {
   preferenceStore.SET_USER_DATA({ type: 'piclistConfigName', value: value.trim() })
 }
 const savePiclistServerKey = (value: string): void => {
-  preferenceStore.SET_USER_DATA({ type: 'piclistServerKey', value: value.trim() })
+  const trimmed = value.trim()
+  if (!trimmed) return
+  preferenceStore.SET_USER_DATA({ type: 'piclistServerKey', value: trimmed })
+}
+const clearPiclistServerKey = (): void => {
+  preferenceStore.SET_USER_DATA({ type: 'piclistServerKey', value: '' })
 }
 const setCurrentUploader = (value: string | number | boolean): void => {
   preferenceStore.SET_USER_DATA({ type: 'currentUploader', value })
@@ -244,11 +288,14 @@ const testPicgo = async(): Promise<void> => {
 }
 
 const testPiclist = async(): Promise<void> => {
+  if (piclistDraftInvalidUrl.value !== null) {
+    handlePiclistUrlValidity(false, piclistDraftInvalidUrl.value)
+    return
+  }
   const seq = ++piclistCheckSeq
   isDetectingPiclist.value = true
   const checkedAt = new Date().toISOString()
-  piclistLastDetectionTime.value = checkedAt
-  const targetUrl = prefPiclistUrl.value || DEFAULT_PICLIST_URL
+  const targetUrl = effectivePiclistUrl(prefPiclistUrl.value)
   const debugMessages = [
     `Detection time: ${checkedAt}`,
     `Configured URL: ${redactPiclistUrl(targetUrl)}`
@@ -259,6 +306,7 @@ const testPiclist = async(): Promise<void> => {
     }
     const result = await window.uploader.checkPiclist(targetUrl)
     if (seq !== piclistCheckSeq) return
+    piclistLastDetectionTime.value = checkedAt
     if (result.endpoint) debugMessages.push(`Heartbeat endpoint: ${result.endpoint}`)
     debugMessages.push(`PicList reachable: ${result.available}`)
     piclistAvailable.value = result.available
@@ -272,6 +320,7 @@ const testPiclist = async(): Promise<void> => {
     }
   } catch (error) {
     if (seq !== piclistCheckSeq) return
+    piclistLastDetectionTime.value = checkedAt
     piclistAvailable.value = false
     piclistDetectionFailed.value = true
     piclistConsecutiveFailures.value++
@@ -299,7 +348,7 @@ const scheduleNextDetection = (generation: number): void => {
       await testPicgo()
       scheduleNextDetection(generation)
     }, interval)
-  } else if (currentUploader.value === 'piclist') {
+  } else if (currentUploader.value === 'piclist' && piclistDraftInvalidUrl.value === null) {
     const interval = Math.min(30_000 * 2 ** piclistConsecutiveFailures.value, 300_000)
     detectionTimer = setTimeout(async() => {
       await testPiclist()
@@ -314,6 +363,7 @@ const startRealtimeDetection = (): void => {
   if (currentUploader.value === 'picgo') {
     void testPicgo().then(() => scheduleNextDetection(generation))
   } else if (currentUploader.value === 'piclist') {
+    if (piclistDraftInvalidUrl.value !== null) return
     void testPiclist().then(() => scheduleNextDetection(generation))
   }
 }
@@ -325,10 +375,12 @@ const handleVisibilityChange = (): void => {
     stopRealtimeDetection()
   }
 }
-watch(currentUploader, startRealtimeDetection)
-watch(prefPiclistUrl, () => {
-  if (currentUploader.value === 'piclist') {
+watch([currentUploader, prefPiclistUrl], ([uploader], [prevUploader, prevUrl]) => {
+  if (uploader === 'piclist' && prevUrl !== prefPiclistUrl.value) {
+    piclistDraftInvalidUrl.value = null
     piclistConsecutiveFailures.value = 0
+  }
+  if (uploader !== prevUploader || uploader === 'piclist') {
     startRealtimeDetection()
   }
 })
@@ -352,6 +404,16 @@ onUnmounted(() => {
 
 <style scoped>
 .pref-image-uploader { color: var(--editorColor); font-size: 14px; }
+.server-key-actions {
+  margin: -10px 0 14px;
+}
+.clear-server-key {
+  color: var(--themeColor);
+  font-size: 12px;
+}
+.clear-server-key:hover {
+  text-decoration: underline;
+}
 .debug-info { margin-top: 16px; }
 .debug-info summary { cursor: pointer; }
 .debug-info pre {

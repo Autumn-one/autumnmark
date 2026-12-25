@@ -172,7 +172,8 @@ export interface PreferencesState {
   piclistUrl: string
   piclistPicbed: string
   piclistConfigName: string
-  piclistServerKey: string
+  piclistHasServerKey: boolean
+  piclistKeyRevision: number
 }
 
 interface SingleSetPreferencePayload {
@@ -344,7 +345,8 @@ export const usePreferencesStore = defineStore('preferences', {
     piclistUrl: DEFAULT_PICLIST_URL,
     piclistPicbed: '',
     piclistConfigName: '',
-    piclistServerKey: ''
+    piclistHasServerKey: false,
+    piclistKeyRevision: 0
   }),
 
   getters: {

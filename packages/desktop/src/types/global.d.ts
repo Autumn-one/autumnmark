@@ -13,7 +13,7 @@ import type {
 } from '@shared/types/ipc'
 import type { MenuTemplate, CategoryPopupPosition, MenuPopupPosition, ContextMenuPopupOptions, ApplicationMenuCategory } from '@shared/types/menu'
 import type { SerializedStat } from '@shared/types/files'
-import type { PiclistCheckResult } from '@shared/piclist'
+import type { PiclistCheckResult, UploadImageRequest } from '@shared/piclist'
 import type { tooltip } from '@/tooltip'
 
 declare module 'vue' {
@@ -191,7 +191,7 @@ declare global {
   }
 
   interface UploaderAPI {
-    uploadImage(req: unknown): Promise<unknown>
+    uploadImage(req: UploadImageRequest): Promise<string>
     checkPiclist(url: string): Promise<PiclistCheckResult>
   }
 

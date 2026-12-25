@@ -285,9 +285,10 @@ watch(() => [
   prefs.piclistUrl,
   prefs.piclistPicbed,
   prefs.piclistConfigName,
-  prefs.piclistServerKey,
+  prefs.piclistHasServerKey,
+  prefs.piclistKeyRevision,
   uploaderCheck.value
-] as const, async([currentUploader, cliScript, piclistUrl, piclistPicbed, piclistConfigName, piclistServerKey], _, onCleanup) => {
+] as const, async([currentUploader, cliScript, piclistUrl, piclistPicbed, piclistConfigName, piclistHasServerKey, piclistKeyRevision], _, onCleanup) => {
   let stale = false
   onCleanup(() => { stale = true })
   if (busy.value || phase.value === 'done') return
@@ -299,7 +300,8 @@ watch(() => [
     piclistUrl,
     piclistPicbed,
     piclistConfigName,
-    piclistServerKey
+    piclistHasServerKey,
+    piclistKeyRevision
   }).catch(() => null)
   if (!stale) uploader.value = detected
 }, { immediate: true })

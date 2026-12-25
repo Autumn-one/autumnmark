@@ -82,7 +82,7 @@
           ref="sourceEditor"
           :pane-id="paneId"
           :file="paneFile"
-          :resolve-image="path => renderedEditor?.resolveImage(path)"
+          :resolve-image="image => renderedEditor?.resolveImage(image)"
           :media-menu-items="mediaMenuItems"
           :markdown="paneMarkdown"
           :muya-index-cursor="paneMuyaIndexCursor"
@@ -143,7 +143,10 @@
           @lostpointercapture="endSplitResize"
           @keydown.left.right.home.end.prevent="resizeSplitWithKeyboard"
         />
-        <template v-for="file in paneDrawingTabs" :key="file.id">
+        <template
+          v-for="file in paneDrawingTabs"
+          :key="file.id"
+        >
           <drawing-canvas
             v-if="openedDrawings.has(file.id)"
             v-show="currentDrawing && paneFile?.id === file.id"
@@ -301,7 +304,10 @@
           :theme="coverTheme.id"
           :base="coverTheme.base"
         />
-        <slot v-if="isActivePane" name="document-actions" />
+        <slot
+          v-if="isActivePane"
+          name="document-actions"
+        />
       </editor-bottom-controls>
     </div>
     <code-block-theme-menu
@@ -313,7 +319,11 @@
       :request="emojiTarget"
       @close="emojiTarget = null"
     />
-    <heading-link-picker v-if="headingLink" :request="headingLink" @close="headingLink = null" />
+    <heading-link-picker
+      v-if="headingLink"
+      :request="headingLink"
+      @close="headingLink = null"
+    />
     <embedded-image-dialog
       v-if="embeddedImage"
       :image="embeddedImage"

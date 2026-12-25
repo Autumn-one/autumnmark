@@ -17,6 +17,7 @@ import App from './app'
 import { t } from './i18n'
 import { registerSandboxIpcHandlers } from './ipc'
 import { setPlantumlServerSource } from './ipc/diagram'
+import { setPiclistSecretSource } from './ipc/uploader'
 import { registerThemeStudio } from './ipc/themeStudio'
 import { registerThemeCatalog } from './ipc/themeCatalog'
 import { registerAiModels } from './ipc/aiModels'
@@ -106,6 +107,7 @@ try {
 // Preferences only exist now; the fetch handler refuses everything until it
 // knows which server the user configured.
 setPlantumlServerSource(() => accessor.preferences.getItem<string>('plantumlServer') ?? '')
+setPiclistSecretSource(() => accessor.dataCenter.getPiclistServerKey())
 
 const savedModelSettings = registerAiModels(accessor)
 registerSelectionTranslation(accessor, savedModelSettings)
