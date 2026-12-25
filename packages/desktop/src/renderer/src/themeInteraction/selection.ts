@@ -188,7 +188,10 @@ export function selectionArt(
         c.translate(x + span / 2, 0)
         c.scale(span / 40, height / 20)
         c.globalAlpha = opacity * (0.42 + t * 0.58)
-        draw(c, { t, a: (now - start) / 270, i: index, power: opacity, accent: scene.primary })
+        draw(c, {
+          t, a: (now - start) / 270, i: index, power: opacity, accent: scene.primary,
+          firstInRow: x === 0, lastInRow: x + pitch >= width
+        })
         c.restore()
         index++
       }

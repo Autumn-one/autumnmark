@@ -185,6 +185,7 @@
     "hint": "Clique na ilustração à direita do primeiro título de nível 1.",
     "riftHint": "Clique três vezes no rio para lançar uma pedra até a outra margem.",
     "reunionHint": "Clique nas duas margens para juntar as luzes.",
+    "erenHint": "Mantenha pressionado e solte para criar raios. Desenhe um círculo sem pressionar para ver a árvore dos Caminhos. O botão central lança os ganchos e o direito gira a chave.",
     "parasyteHint": "Clique à direita da capa para ver a cena ou num título H2 para gerar um impulso nervoso. Mantenha pressionado e solte para abrir duas lâminas.",
     "animeHint": "Mova o ponteiro, clique, clique duas vezes ou use o botão direito. Passe sobre um título H1 para animar a capa.",
     "hinataHint": "Clique na ilustração à direita de um título de nível 1 para invocar os dois leões.",
@@ -239,6 +240,13 @@
       "3": "Joia de Shikon",
       "4": "Cicatriz do vento",
       "5": "Vila nevada"
+    },
+    "eren": {
+      "1": "Em frente",
+      "2": "Além do mar",
+      "3": "Titã de Ataque",
+      "4": "Caminhos",
+      "5": "A árvore na colina"
     },
     "parasyte": {
       "1": "Simbiose",

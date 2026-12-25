@@ -13,6 +13,7 @@ type Paint = (c: Pen, elapsed: number, remaining: number, box: DOMRect) => void
 export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full: boolean) {
   let active: { kind: Effect; canvas: HTMLCanvasElement; frame: number; until: number } | undefined
   const scale = full ? 1 : 0.72
+  const paths = scene.effect === 'paths'
   const heaven = scene.effect === 'heavenWheel'
   const count = full ? 24 : 14
   const gusts = new Set<Animation>()
@@ -85,7 +86,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     angle = 0,
     spin = 1
   ) {
-    const resting = kind === 'dwell' && scene.effect !== 'symbiosis'
+    const resting = kind === 'dwell' && !paths && scene.effect !== 'symbiosis'
     const lifetime = kind === 'charge' || resting ? Infinity : duration
     const padding = heaven && kind === 'middle' ? 1.48 : 1.2
     animate(kind, point, radius * padding, lifetime, (c, age) => {
@@ -102,7 +103,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         i: 0,
         accent: artwork.primary
       }
-      if (kind === 'combo' && power === 1 && t > 0.22 && scene.effect !== 'symbiosis') {
+      if (kind === 'combo' && power === 1 && t > 0.22 && !paths && scene.effect !== 'symbiosis') {
         c.save()
         c.globalAlpha *= 0.58
         design.release(c, { ...phase, t: (t - 0.22) / 0.78 })
@@ -215,12 +216,12 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         const end = points[i]
         const span = distance(start, end)
         const angle = Math.atan2(end.y - start.y, end.x - start.x)
-        if (heaven || scene.effect === 'symbiosis') {
+        if (paths || heaven || scene.effect === 'symbiosis') {
           c.save()
           c.translate(start.x, start.y)
           c.rotate(angle)
           c.scale(span / 32, scale * i / points.length)
-          design.stroke(c, f)
+          design.stroke(c, paths ? { ...f, i } : f)
           c.restore()
           continue
         }
@@ -264,7 +265,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     const box = host.getBoundingClientRect()
     const x = Math.max(box.left, Math.min(box.right, point.x))
     const y = Math.max(box.top, Math.min(box.bottom, point.y))
-    if (heaven || scene.effect === 'ivoryDance' || scene.effect === 'symbiosis') {
+    if (paths || heaven || scene.effect === 'ivoryDance' || scene.effect === 'symbiosis') {
       // Anchor to the crossed edge even if the first sample is already well inside the pane.
       const edges = [
         { distance: x - box.left, angle: 0 },
@@ -339,7 +340,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         const speed = Math.hypot(vx, vy)
         travel += dt * (0.002 + speed * 0.021)
         c.scale(2.9 * scale, 2.9 * scale)
-        c.rotate(Math.atan2(vy, vx))
+        if (!paths) c.rotate(Math.atan2(vy, vx))
+        else c.translate(0, vy * 7)
         design.wheel(c, {
           t: (travel / turn) % 1,
           a: travel,

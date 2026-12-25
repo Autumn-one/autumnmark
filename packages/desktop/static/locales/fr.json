@@ -185,6 +185,7 @@
     "hint": "Cliquez sur l’illustration à droite du premier titre de niveau 1.",
     "riftHint": "Cliquez trois fois sur la rivière pour faire ricocher une pierre.",
     "reunionHint": "Cliquez sur les deux rives pour réunir les lumières.",
+    "erenHint": "Maintenez puis relâchez pour déclencher la foudre. Tracez un cercle sans cliquer pour voir l’arbre des Chemins. Le clic du milieu lance les grappins, le clic droit tourne la clé.",
     "parasyteHint": "Cliquez à droite de la couverture pour jouer la scène ou sur un titre H2 pour déclencher un influx nerveux. Maintenez puis relâchez pour déployer deux lames.",
     "animeHint": "Déplacez la souris, cliquez, double-cliquez ou faites un clic droit. Survolez un titre H1 pour animer sa couverture.",
     "hinataHint": "Cliquez sur l’illustration à droite d’un titre de niveau 1 pour invoquer les deux lions.",
@@ -239,6 +240,13 @@
       "3": "Perle de Shikon",
       "4": "Cicatrice du vent",
       "5": "Village enneigé"
+    },
+    "eren": {
+      "1": "En avant",
+      "2": "Au-delà de la mer",
+      "3": "Titan assaillant",
+      "4": "Chemins",
+      "5": "L’arbre sur la colline"
     },
     "parasyte": {
       "1": "Symbiose",

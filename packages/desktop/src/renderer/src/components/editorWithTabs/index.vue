@@ -712,10 +712,13 @@ const largeDocument = computed(() =>
   (paneFile.value?.largeFileSizeBytes ?? 0) >= LARGE_FILE_PAGE_BYTES || paneMarkdown.value.length >= LARGE_TAB_MARKDOWN_CHARS
 )
 const splitPreviewView = ref<InstanceType<typeof SplitPreview> | null>(null)
+let lastInteractionFile: string | undefined
 watchPostEffect(onCleanup => {
   const body = documentBody.value
   const options = motion?.value
-  if (!body || !options || !paneFile.value?.id || currentDrawing.value || store.themeSampleOpen ||
+  const previousFile = lastInteractionFile
+  lastInteractionFile = paneFile.value?.id
+  if (!body || !options || !lastInteractionFile || currentDrawing.value || store.themeSampleOpen ||
       (options.themeMotionDisableLargeFiles && largeDocument.value)) return
   const split = showSplitPreview.value
   if (paneSourceCode.value && (!split || !splitPreviewView.value)) return
@@ -731,6 +734,7 @@ watchPostEffect(onCleanup => {
     effect?.setActive(active)
     actions?.setActive(active)
   }, { immediate: true, flush: 'sync' })
+  if (lastInteractionFile !== previousFile) actions?.changeDocument(!!previousFile)
   const stopWriting = actions && interaction.value.writing ? watch(
     [() => paneFile.value?.isSaved, () => Math.floor((paneFile.value?.wordCount?.character ?? 0) / 1000)],
     ([saved, count], [wasSaved, previous]) => {

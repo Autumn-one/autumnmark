@@ -12,7 +12,8 @@ import {
 describe('illustrated heading covers', () => {
   it('keeps distinct artwork for all default and optional cover slots', () => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(24)
+    expect(sets).toHaveLength(25)
+    expect(sets).toContain('eren')
     expect(sets).toContain('parasyte')
     expect(sets).toEqual(expect.arrayContaining(['bleach', 'inuyasha', 'attack-on-titan']))
     expect(sets).toContain('haku')

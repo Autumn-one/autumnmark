@@ -6,6 +6,8 @@ export { dot, ease, fill, glint, oval, stroke, turn, unit, wash, cos, sin }
 
 // t measures the gesture, a is continuous signed travel in radians (including wheel inertia).
 export interface Phase {
+  firstInRow?: boolean
+  lastInRow?: boolean
   // Local CSS coordinates for gestures that follow the bounds of a split editor.
   viewport?: { x: number; y: number; width: number; height: number; scale: number }
   t: number

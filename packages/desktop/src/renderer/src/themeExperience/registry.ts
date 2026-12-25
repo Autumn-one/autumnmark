@@ -24,6 +24,7 @@ function scene(effect: Effect, music: Score, ambient: Ambience, effects: Sound, 
 export const scenes = {
   haku: scene('frost', 'midnight', 'brook', 'chime', '#47859d', '#95d9ee'),
   fujihana: scene('water', 'midnight', 'brook', 'drop', '#77d6df', '#e0bc82'),
+  eren: scene('paths', 'flight', 'waves', 'spark', '#e9bc84', '#96dadf'),
   parasyte: scene('symbiosis', 'midnight', 'rain', 'paper', '#ab422e', '#146368'),
   bleach: scene('bleach', 'midnight', 'rain', 'wing', '#ff6c5c', '#fffaf2'),
   inuyasha: scene('inuyasha', 'spring', 'leaves', 'chime', '#ac3923', '#cc84c8'),

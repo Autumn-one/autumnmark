@@ -1,3 +1,4 @@
+import { turnPage, writeEmbers } from './eren/scenes'
 import { writing, type WritingEffect } from './parasyte/scenes'
 import { drawStorm, isStorm } from '../themeMotion/storm'
 import type { Scene } from '../themeExperience/registry'
@@ -12,7 +13,7 @@ import type { Gesture } from './anime/actions'
 import { animeResponse } from './anime/response'
 
 type Pen = CanvasRenderingContext2D
-type ResponseKind = Reaction | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
+type ResponseKind = 'open' | 'leave' | Reaction | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
 const heavenDurations: Partial<Record<ResponseKind, number>> = { click: 480, double: 700, context: 780 }
 
 function isGesture(kind: ResponseKind): kind is Gesture {
@@ -32,6 +33,7 @@ function besideMenu(point: Point, bounds: DOMRect, radius: number): Point {
 }
 
 function durationMs(kind: ResponseKind, full: boolean, sceneDuration?: number) {
+  if (kind === 'open' || kind === 'leave') return 1180
   if (kind === 'type') return 450
   if (kind === 'context') return full ? 1580 : 1200
   if (kind === 'double') return full ? 1690 : 1310
@@ -97,11 +99,12 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     }
     if (kind === 'scene' && scene.effect === 'void') canvas.dataset.technique = artwork.effect
     positionCanvas(c, bounds, left, top)
-    const start = performance.now()
+    let start = scene.effect === 'paths' ? undefined : performance.now()
     const storm = scene.effect === 'clash' && kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
     const heavenDuration = scene.effect === 'heavenWheel' ? heavenDurations[kind] : undefined
     const duration = response?.duration ?? heavenDuration ?? durationMs(kind, full, arc?.duration)
     function frame(now: number) {
+      start ??= now
       const t = Math.max(0, (now - start) / duration)
       if (t >= 1 || !c) {
         clear(canvas)
@@ -112,6 +115,10 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (full ? 1 : 0.81)
       if (response) {
         response.paint(c, t)
+      } else if (kind === 'open' || kind === 'leave') {
+        turnPage(c, kind === 'open', width, height, t)
+      } else if (scene.effect === 'paths' && kind === 'type') {
+        writeEmbers(c, width, height, t)
       } else if (scene.effect === 'symbiosis' && (kind === 'nerve' || kind === 'type' || kind === 'milestone')) {
         writing(c, kind, t, width, height, full)
       } else if (scene.effect === 'water') {

@@ -452,6 +452,7 @@ for (const language of ['zh-CN', 'en']) {
       const preview = page.frameLocator('.theme-sample iframe')
       for (const [id, effect, chinese, english] of [
         ['valley-scar', '.am-storm', '雨还在下', 'Still raining'],
+        ['eren', '.am-eren', '山丘上的树', 'The tree on the hill'],
         ['parasyte', '.am-parasyte', '掌心的铅笔印', 'A pencil mark'],
         ['bleach', '.am-anime', '归途的蝶', 'A butterfly going home'],
         ['inuyasha', '.am-anime', '一起回去', 'Home together'],

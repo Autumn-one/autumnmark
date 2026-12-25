@@ -763,6 +763,37 @@
         "themeCovers/art/attack-on-titan-5.webp": "39250318810649f1e5aba54e8dd57d0f851ec60bb0fda070658efa6bb1050d84"
       }
     },
+    "eren": {
+      "revision": 1,
+      "files": {
+        "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
+        "assets/themes/anime/eren-birds.svg": "62fa1395b1e6f3c19394e5d11bce076442e07c0ee84ed7d5a1acee3cdc30ee82",
+        "assets/themes/anime/eren-bolt.svg": "84f84cf5e40dd4f5338d02d8d37fcdfcec25dcbb74c0d430534129b8ad931cc1",
+        "assets/themes/anime/eren-feather.svg": "7e8935a2805d813efdc589a0d4133dd3ce2ae48e18ee1c87adff012ca1b322c3",
+        "assets/themes/anime/eren-hill.webp": "c91a76de58588c80120037d63e18d3cc359c43d178e27ac9858f34bf6eef5a10",
+        "assets/themes/anime/eren-key.svg": "f4fc9b05f2c059c978d7d8395887a669b8b01ba53c6db5fa67d506ed620650c4",
+        "assets/themes/anime/eren-side.webp": "742fba5a4c3295f8775ae4c0e8768a92f6d18806e2b0d7f9a9fe3aaf2953af4d",
+        "assets/themes/anime/eren-tree.svg": "c0b3cbf1b0a864a1c3cfafaf0a8a2ea749497774493c5cb7fef12964a17910ee",
+        "assets/themes/anime/eren-wave.svg": "ea79276b88995a0b1ae0c6c2816d17a4a03a9ee724b85a8d4dec8b4d6caa342a",
+        "assets/themes/anime/eren.webp": "3696e0540bc8bdd5650002f1e628a397459f7181e6328a000e0c20aed34ff04d",
+        "assets/themes/anime/serif.woff2": "5954788dc0479c1696df5e22633069015910a069251e5675d0cdd96e34186d3e",
+        "assets/themes/eren.theme.css": "526f51e27f956b6b3aa4c48a2c35cb5c2d55aa68351f71eab5370171d088d016",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/flight.ogg": "d8145d47979330d908c98f36733d659b34b8532027e9a07132e4552e3726b1d1",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/spark.ogg": "a9d8d81c8c3ecc5230fb5a0084ecd1c62e382ae8f8af31aa740ae4d4c4bde1c8",
+        "themeAudio/sounds/waves.ogg": "d787a9843e91993660055094c2253d612adb87c8bb543f08960d559be89c838c",
+        "themeCovers/art/eren-1-wide.webp": "703fbebd88197e55fab6cd9d5483302017ffca4b515e223699ac5d833bcae0d9",
+        "themeCovers/art/eren-2-wide.webp": "895ce614af4975c2e53267c05a3e8c15bcb0e48b1019f7210bc086188c8cefbc",
+        "themeCovers/art/eren-2.webp": "1109076c86ccc643159ad2eff17a1f137dd2bb0e91d4c19b99a83b10dc1faf7c",
+        "themeCovers/art/eren-3-wide.webp": "54cc486c20574bcf045d07128abac58b7906b8147527013f5969b0b22733687e",
+        "themeCovers/art/eren-3.webp": "c5c136d952f3aae0ae8b42e98976412b23adc3747977b249dab9a60b86d49696",
+        "themeCovers/art/eren-4-wide.webp": "bb1bb874eca80c3b25a9e4d6a6a3539b647ba9b870550140d5c1912ddb52545c",
+        "themeCovers/art/eren-4.webp": "a99dadfcabf938cdb1d3b6c16d96d32487bd5d25b61fb79e7ab3d23fd8b30649",
+        "themeCovers/art/eren-5-wide.webp": "2f6f182f493e8fad7002d9e635574d57b2547a2dfca9dd6ab02a3979ff13d44a",
+        "themeCovers/art/eren-5.webp": "55203e1ed5ebd2036e0d49669a4d86e56641c4a7dc1fd2f8fb707f53e3bb2560"
+      }
+    },
     "parasyte": {
       "revision": 1,
       "files": {

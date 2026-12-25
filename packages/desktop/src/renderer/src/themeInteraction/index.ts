@@ -44,6 +44,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const clickEffect = hinata ? 'twin-lions' : kimimaro ? 'spikes' : 'click'
   const fujihana = id === 'fujihana'
   const parasyte = id === 'parasyte'
+  const eren = id === 'eren'
+  const caretEffects = fujihana || parasyte || eren
   const full = options.level === 'full'
   const trail = options.hover && !anime
     ? (kimimaro ? spineTrail(host, full) : hoverTrail(host, scene, full))
@@ -57,6 +59,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   let lastClick = -Infinity
   let lastType = -Infinity
   let lastEmber = -Infinity
+  let pageFrame = 0
   let down: { x: number; y: number; cover?: Element | null } | undefined
   let pending = 0
   let title: Element | null = null
@@ -299,7 +302,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     composing = true
     pointer?.reset()
     selection?.reset()
-    if (hinata || fujihana || gestures || parasyte) clear()
+    if (hinata || gestures || caretEffects) clear()
   }, capture)
   function typingEffect() {
     if (!available()) return
@@ -318,7 +321,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     brush.respond({ x: rect.x, y: rect.bottom - 3 }, 'type', artwork)
   }
   host.addEventListener('compositionend', () => { composing = false }, capture)
-  if ((fujihana || parasyte) && options.writing && !pauseTyping) {
+  if (caretEffects && options.writing && !pauseTyping) {
     // Composition and input can commit the same text before Muya finishes placing the caret.
     const schedule = () => {
       if (!available()) return
@@ -331,7 +334,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   host.addEventListener('beforeinput', () => {
     if (pauseTyping) pointer?.reset()
     selection?.reset()
-    if ((hinata || gestures || parasyte) && pauseTyping) clear()
+    if ((hinata || gestures || parasyte || eren) && pauseTyping) clear()
     lastType = performance.now()
     if (options.writing) title = heading()
   }, capture)
@@ -367,12 +370,30 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   reduced.addEventListener('change', refreshVisibility, { signal })
   return {
     celebrate,
+    changeDocument(previous: boolean) {
+      if (!eren || !(options.arrival || options.departure)) return
+      cancelAnimationFrame(pageFrame)
+      pageFrame = requestAnimationFrame(() => {
+        if (!activePane() || !allowed()) return
+        const box = host.getBoundingClientRect()
+        const width = Math.min(full ? 336 : 224, box.width * 0.68)
+        const height = width * 0.48
+        const x = box.left + (box.width - width) / 2
+        const top = Math.max(box.top, 0)
+        const bottom = Math.min(box.bottom, window.innerHeight)
+        if (previous && options.departure) {
+          brush.draw({ x, y: bottom - height }, 'leave', new DOMRect(x, bottom - height, width, height))
+        }
+        if (options.arrival) brush.draw({ x, y: top }, 'open', new DOMRect(x, top, width, height))
+      })
+    },
     setActive(value: boolean | 'hidden') {
       activity = value
       if (activity !== true) reset()
       else selection?.refresh()
     },
     dispose() {
+      cancelAnimationFrame(pageFrame)
       controller.abort()
       reset()
     }

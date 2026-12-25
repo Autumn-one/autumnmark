@@ -89,6 +89,10 @@ export const featuredThemes = [
     keywords: '进击的巨人 進撃の巨人 進擊的巨人 调查兵团 調查兵團 Attack on Titan Wings of Freedom AOT'
   },
   {
+    id: 'eren', name: '艾伦 · 向前', dark: true, background: '#11191c',
+    keywords: '艾伦·耶格尔 艾伦耶格尔 艾連·葉卡 艾倫·耶格爾 エレン・イェーガー 进击的巨人 進撃の巨人 進擊的巨人 始祖 道路 Eren Yeager Eren Jaeger Attack on Titan AOT'
+  },
+  {
     id: 'parasyte', name: '寄生兽 · 共生', dark: false, background: '#faf8f2',
     keywords: '寄生獣 寄生獸 生命的准则 セイの格率 岩明均 泉新一 小右 右手 ミギー Parasyte The Maxim Shinichi Izumi Migi Symbiosis'
   },

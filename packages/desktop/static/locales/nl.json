@@ -185,6 +185,7 @@
     "hint": "Klik rechts op de illustratie in de eerste kop van niveau 1.",
     "riftHint": "Klik driemaal op de rivier om een steen naar de overkant te laten stuiteren.",
     "reunionHint": "Klik op beide oevers om het licht samen te brengen.",
+    "erenHint": "Houd ingedrukt en laat los voor bliksem. Teken zonder te klikken een cirkel voor de boom van de Paden. De middelste knop lanceert twee haken en de rechter draait de sleutel.",
     "parasyteHint": "Klik rechts op de omslag voor de scène of op een H2 voor een zenuwimpuls. Houd ingedrukt en laat los om twee messen uit te klappen.",
     "animeHint": "Beweeg de muis, klik, dubbelklik of klik met rechts. Houd de muis boven een H1 om de omslag te animeren.",
     "hinataHint": "Klik op de illustratie rechts van een H1-kop om de twee leeuwen op te roepen.",
@@ -239,6 +240,13 @@
       "3": "Shikon-juweel",
       "4": "Windlitteken",
       "5": "Dorp in de sneeuw"
+    },
+    "eren": {
+      "1": "Vooruit",
+      "2": "Voorbij de zee",
+      "3": "Aanvalstitan",
+      "4": "Paden",
+      "5": "De boom op de heuvel"
     },
     "parasyte": {
       "1": "Symbiose",
