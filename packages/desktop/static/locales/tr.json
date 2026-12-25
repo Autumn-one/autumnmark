@@ -525,6 +525,7 @@
     "offline": "Güncellemeler denetlenemedi. Kayıtlı temalar kullanılabilir.",
     "onDemand": "İsteğe bağlı",
     "downloading": "Tema indiriliyor…",
+    "updating": "Güncelleniyor…",
     "cached": "Kaydedildi",
     "available": "Güncelleme var",
     "updateFailed": "Güncelleme başarısız oldu. Önceki tema korundu."

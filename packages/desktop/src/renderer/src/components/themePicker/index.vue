@@ -130,6 +130,18 @@
                   <View /><span>{{ t('preferences.theme.previewing') }}</span>
                 </span>
                 <span
+                  v-else-if="downloads.updates[item.id] && item.id === preferences.theme"
+                  class="state current"
+                >
+                  <Check />{{ t('preferences.theme.active') }}
+                </span>
+                <span
+                  v-else-if="downloads.updates[item.id] && preferences.followSystemTheme && assigned(item.id)"
+                  class="state"
+                >
+                  {{ t('themePicker.slot.' + tone(item.id)) }}
+                </span>
+                <span
                   v-else-if="item.interactive"
                   v-tooltip="item.capabilities"
                   class="experience-icons"
@@ -138,11 +150,7 @@
                   <Pointer /><Headset /><Microphone v-if="item.hasVoice" />
                 </span>
               </span>
-              <template v-if="candidate !== item.id">
-                <span
-                  v-if="downloads.updates[item.id]"
-                  class="state"
-                >{{ t('featuredDownloads.available') }}</span>
+              <template v-if="candidate !== item.id && !downloads.updates[item.id]">
                 <span
                   v-if="item.id === preferences.theme"
                   class="state current"
@@ -167,22 +175,46 @@
             >
               {{ t('preferences.theme.apply') }}
             </button>
+            <button
+              v-else-if="downloads.updates[item.id]"
+              type="button"
+              class="update-theme"
+              :disabled="saving || !!downloading"
+              :aria-busy="downloading === item.id || undefined"
+              :aria-label="t('preferences.theme.update') + ' · ' + item.name"
+              @click="updateTheme(item.id)"
+            >
+              <Refresh aria-hidden="true" />
+              <span>{{ t(downloading === item.id ? 'featuredDownloads.updating' : 'preferences.theme.update') }}</span>
+            </button>
           </div>
         </section>
+      </div>
+      <div
+        v-if="previewUpdate"
+        class="update-banner"
+      >
+        <span class="update-banner-text">
+          <strong>{{ name(previewUpdate) }}</strong>
+          <span>{{ t('featuredDownloads.available') }}</span>
+        </span>
+        <button
+          type="button"
+          class="update-theme"
+          :disabled="saving || !!downloading || comparing"
+          :aria-busy="downloading === previewUpdate || undefined"
+          :aria-label="t('preferences.theme.update') + ' · ' + name(previewUpdate)"
+          @click="updateTheme(previewUpdate)"
+        >
+          <Refresh aria-hidden="true" />
+          <span>{{ t(downloading === previewUpdate ? 'featuredDownloads.updating' : 'preferences.theme.update') }}</span>
+        </button>
       </div>
       <footer>
         <span
           v-if="downloading"
           role="status"
         >{{ t('featuredDownloads.downloading') }}</span>
-        <button
-          v-else-if="downloads.updates[shown]"
-          type="button"
-          :disabled="saving"
-          @click="update(shown)"
-        >
-          {{ t('preferences.theme.update') }} · {{ name(shown) }}
-        </button>
         <button
           v-else-if="candidate && !decision"
           type="button"
@@ -275,7 +307,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { ArrowDown, Check, Close, Grid, Headset, Lock, Microphone, Pointer, Monitor, Moon, Sunny, View } from '@element-plus/icons-vue'
+import { ArrowDown, Check, Close, Grid, Headset, Lock, Microphone, Monitor, Moon, Pointer, Refresh, Sunny, View } from '@element-plus/icons-vue'
 import { isDarkThemeId, isFeaturedTheme, themeBaseId, type ThemeFilter } from 'common/theme'
 import { useFeaturedDownloads } from '@/prefComponents/theme/featuredDownloads'
 import { localThemeList, themeSelectionPatch } from '@shared/localTheme'
@@ -323,7 +355,10 @@ const choices = computed(() => localThemeChoices(localThemeList(preferences.loca
 const original = computed(() => candidate.value ? preferences.theme : initialTheme.value)
 const selected = computed(() => candidate.value ?? preferences.theme)
 const canCompare = computed(() => selected.value !== original.value && choices.value.some(item => item.id === original.value))
-const shown = computed(() => comparing.value ? original.value : selected.value)
+const previewUpdate = computed(() => {
+  const id = candidate.value
+  return id && downloads.value.updates[id] ? id : undefined
+})
 const name = (id: string) => choices.value.find(item => item.id === id)?.name ?? themeLabel(id)
 const selectedName = computed(() => name(candidate.value ?? preferences.theme))
 const displayName = computed(() => preview.value && preview.value !== preferences.theme
@@ -507,6 +542,14 @@ async function save(patch: UserPreferencesPatch, text: string, allowUndo = true)
   } finally {
     saving.value = false
   }
+}
+
+async function updateTheme(id: string): Promise<void> {
+  if (saving.value || downloading.value) return
+  modes.value = false
+  decision.value = false
+  focusPicker()
+  await update(id)
 }
 
 async function apply(id: string, fixed = false): Promise<void> {

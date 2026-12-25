@@ -525,6 +525,7 @@
     "offline": "Controleren op updates is mislukt. Opgeslagen thema’s blijven beschikbaar.",
     "onDemand": "Op aanvraag",
     "downloading": "Thema downloaden…",
+    "updating": "Bijwerken…",
     "cached": "Opgeslagen",
     "available": "Update beschikbaar",
     "updateFailed": "Bijwerken mislukt. Het vorige thema blijft beschikbaar."

@@ -525,6 +525,7 @@
     "offline": "Vérification impossible. Les thèmes enregistrés restent disponibles.",
     "onDemand": "À la demande",
     "downloading": "Téléchargement du thème…",
+    "updating": "Mise à jour…",
     "cached": "Enregistré",
     "available": "Mise à jour disponible",
     "updateFailed": "Échec de la mise à jour. Le thème précédent est conservé."

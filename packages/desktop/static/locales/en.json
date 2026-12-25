@@ -654,6 +654,7 @@
     "offline": "Could not check for updates. Cached themes are still available.",
     "onDemand": "On demand",
     "downloading": "Downloading theme…",
+    "updating": "Updating…",
     "cached": "Cached",
     "available": "Update available",
     "updateFailed": "Update failed. The previous theme is still available."

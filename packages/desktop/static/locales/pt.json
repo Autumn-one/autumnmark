@@ -525,6 +525,7 @@
     "offline": "Não foi possível verificar as atualizações. Os temas salvos continuam disponíveis.",
     "onDemand": "Sob demanda",
     "downloading": "Baixando tema…",
+    "updating": "Atualizando…",
     "cached": "Salvo",
     "available": "Atualização disponível",
     "updateFailed": "Falha na atualização. O tema anterior foi mantido."

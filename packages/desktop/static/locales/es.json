@@ -525,6 +525,7 @@
     "offline": "No se pudieron buscar actualizaciones. Los temas guardados siguen disponibles.",
     "onDemand": "Bajo demanda",
     "downloading": "Descargando tema…",
+    "updating": "Actualizando…",
     "cached": "Guardado",
     "available": "Actualización disponible",
     "updateFailed": "Error al actualizar. Se conserva el tema anterior."

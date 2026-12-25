@@ -525,6 +525,7 @@
     "offline": "Updates konnten nicht geprüft werden. Gespeicherte Designs bleiben verfügbar.",
     "onDemand": "Bei Bedarf",
     "downloading": "Design wird heruntergeladen…",
+    "updating": "Wird aktualisiert…",
     "cached": "Gespeichert",
     "available": "Update verfügbar",
     "updateFailed": "Update fehlgeschlagen. Das bisherige Design bleibt verfügbar."

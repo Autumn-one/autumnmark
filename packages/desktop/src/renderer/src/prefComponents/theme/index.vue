@@ -227,10 +227,11 @@
             type="button"
             class="theme-button is-primary"
             :disabled="!!downloading || changing"
+            :aria-busy="downloading === choice.base || undefined"
             :aria-label="t('preferences.theme.update') + ' · ' + choice.name"
             @click="update(choice.base)"
           >
-            {{ t('preferences.theme.update') }}
+            {{ t(downloading === choice.base ? 'featuredDownloads.updating' : 'preferences.theme.update') }}
           </button>
           <button
             v-if="choice.id || choice.remote?.compatible"
