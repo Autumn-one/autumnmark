@@ -341,6 +341,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'tempest':
     case 'eren':
     case 'mar-heaven':
+    case 'code-geass':
     case 'parasyte':
     case 'bleach':
     case 'inuyasha':
@@ -581,6 +582,10 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       break
     case 'mar-heaven':
       flecks(air, 18, ['#e7b03e', '#4daee5'], 'glint', [2, 4])
+      break
+    case 'code-geass':
+      falls(air, 10, 'petal', '#e33459', '#940d34', [6, 13], 19)
+      flecks(air, 20, ['#ffd28b', '#f6536c'], 'glint', [2, 7])
       break
     case 'parasyte':
       falls(air, 9, 'spore', '#ab422e', '#146368', [11, 22], 21)

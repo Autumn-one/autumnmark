@@ -10,6 +10,7 @@ import { tempestTrail } from './tempest'
 import { pathTrail } from './eren/gestures'
 import { streak } from './mar/ink'
 import { nerveTrail } from './parasyte/gestures'
+import { commandTrail } from './geass'
 import { lightThread } from './heaven/movement'
 
 interface Mark {
@@ -28,9 +29,10 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const tempest = scene.effect === 'tempest'
   const paths = scene.effect === 'paths'
   const gems = scene.effect === 'magicStones'
-  const continuous = silk || nerve || paths || tempest || gems
+  const command = scene.effect === 'requiem'
+  const continuous = silk || nerve || paths || tempest || gems || command
   const limit = continuous ? 32 : teng ? 48 : full ? 8 : 6
-  const duration = tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
+  const duration = command ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
   const origin = { x: width / 2, y: width / 2 }
   const marks: Mark[] = []
@@ -98,7 +100,8 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
       if (continuous) {
         pen.globalAlpha = Math.min(1, 1.1 * (1 - (now - tip.born) / duration)) * (full ? 0.85 : 0.65)
         const points = marks.map(mark => mark.point)
-        if (tempest) tempestTrail(pen, points, now / 1000)
+        if (command) commandTrail(pen, points)
+        else if (tempest) tempestTrail(pen, points, now / 1000)
         else if (paths) pathTrail(pen, points, now)
         else if (gems) streak(pen, points)
         else if (nerve) nerveTrail(pen, points)

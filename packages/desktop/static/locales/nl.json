@@ -210,6 +210,7 @@
       "save": "Opslaan",
       "wind": "Omgeving"
     },
+    "geassHint": "Houd ingedrukt en laat los om een bevel te geven. Klik met de middelste knop om de koning te plaatsen of teken een cirkel voor het zegel.",
     "parasyteHint": "Klik rechts op de omslag voor de scène of op een H2 voor een zenuwimpuls. Houd ingedrukt en laat los om twee messen uit te klappen.",
     "animeHint": "Beweeg de muis, klik, dubbelklik of klik met rechts. Houd de muis boven een H1 om de omslag te animeren.",
     "hinataHint": "Klik op de illustratie rechts van een H1-kop om de twee leeuwen op te roepen.",
@@ -286,6 +287,13 @@
       "1": "Aika’s vlinder",
       "2": "Twee vrienden",
       "3": "Eilandbrief"
+    },
+    "code-geass": {
+      "1": "Karmozijnrood oog",
+      "2": "Het masker van Zero",
+      "3": "Zwarte ridder",
+      "4": "Eenzame troon",
+      "5": "Zero Requiem"
     },
     "parasyte": {
       "1": "Symbiose",

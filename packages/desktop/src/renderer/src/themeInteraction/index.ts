@@ -47,7 +47,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const parasyte = id === 'parasyte'
   const tempest = id === 'tempest'
   const eren = id === 'eren'
-  const caretEffects = fujihana || parasyte || eren || tempest
+  const geass = id === 'code-geass'
+  const caretEffects = fujihana || parasyte || eren || tempest || geass
   const full = options.level === 'full'
   const trail = options.hover && !anime
     ? (kimimaro ? spineTrail(host, full) : hoverTrail(host, scene, full))
@@ -366,7 +367,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   host.addEventListener('beforeinput', () => {
     if (pauseTyping) pointer?.reset()
     selection?.reset()
-    if ((hinata || mar || gestures || parasyte || eren || tempest) && pauseTyping) clear()
+    if ((hinata || mar || gestures || parasyte || eren || tempest || geass) && pauseTyping) clear()
     lastType = performance.now()
     if (options.writing) title = heading()
   }, capture)
@@ -394,7 +395,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   document.addEventListener('scroll', () => {
     pointer?.scroll()
     // A tab restores its scroll offset after the gate has opened at the viewport edge.
-    clear(mar)
+    clear(mar || geass)
   }, capture)
   function refreshVisibility() {
     reset()
@@ -405,7 +406,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   return {
     celebrate,
     changeDocument(previous: boolean) {
-      if ((!eren && !tempest && !mar) || !(options.arrival || options.departure)) return
+      if ((!eren && !tempest && !mar && !geass) || !(options.arrival || options.departure)) return
       cancelAnimationFrame(pageFrame)
       pageFrame = requestAnimationFrame(() => {
         if (!activePane() || !allowed()) return

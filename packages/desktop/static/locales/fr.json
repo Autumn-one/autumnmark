@@ -210,6 +210,7 @@
       "save": "Enregistrer",
       "wind": "Ambiance"
     },
+    "geassHint": "Maintenez puis relâchez pour donner un ordre. Un clic central pose le roi. Tracez un cercle pour révéler le sceau du pacte.",
     "parasyteHint": "Cliquez à droite de la couverture pour jouer la scène ou sur un titre H2 pour déclencher un influx nerveux. Maintenez puis relâchez pour déployer deux lames.",
     "animeHint": "Déplacez la souris, cliquez, double-cliquez ou faites un clic droit. Survolez un titre H1 pour animer sa couverture.",
     "hinataHint": "Cliquez sur l’illustration à droite d’un titre de niveau 1 pour invoquer les deux lions.",
@@ -286,6 +287,13 @@
       "1": "Papillon d’Aika",
       "2": "Deux amis",
       "3": "Lettre de l’île"
+    },
+    "code-geass": {
+      "1": "Œil écarlate",
+      "2": "Le masque de Zero",
+      "3": "Chevalier noir",
+      "4": "Trône solitaire",
+      "5": "Requiem de Zero"
     },
     "parasyte": {
       "1": "Symbiose",

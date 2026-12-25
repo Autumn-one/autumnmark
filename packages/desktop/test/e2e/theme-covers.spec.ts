@@ -108,7 +108,7 @@ test('Seven Gods starts with five scenes and persists optional covers without to
   }
 })
 
-for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'valley-scar', 'hinata', 'seven-gods', 'fujihana', 'bleach', 'inuyasha', 'attack-on-titan', 'eren', 'mar-heaven', 'parasyte', 'tempest', 'haku']) {
+for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'valley-scar', 'hinata', 'seven-gods', 'fujihana', 'bleach', 'inuyasha', 'attack-on-titan', 'eren', 'mar-heaven', 'parasyte', 'tempest', 'code-geass', 'haku']) {
   test(`split preview and standalone themed HTML retain individual cover choices for ${theme}`, async() => {
     const { app, page } = await launchWithMarkdown(content, { preferences: { ...preferences, theme, editorLayout: 'split' } })
     try {
@@ -139,11 +139,11 @@ for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'valley-scar', 'h
       await expect(reader.locator('.covers-trigger, .covers-change')).toHaveCount(0)
       if (theme !== preferences.theme) {
         await reader.emulateMedia({ media: 'print' })
-        const ornament = await reader.locator('.mu-container > h2').evaluate((el, parasyte) => {
-          const style = getComputedStyle(el, parasyte ? '::after' : '::before')
-          const mime = parasyte ? 'data:image/webp' : 'data:image/svg+xml'
+        const ornament = await reader.locator('.mu-container > h2').evaluate((el, illustrated) => {
+          const style = getComputedStyle(el, illustrated ? '::after' : '::before')
+          const mime = illustrated ? 'data:image/webp' : 'data:image/svg+xml'
           return { embedded: style.backgroundImage.includes(mime), animation: style.animationName }
-        }, theme === 'parasyte' || theme === 'tempest')
+        }, theme === 'parasyte' || theme === 'tempest' || theme === 'code-geass')
         expect(ornament).toEqual({ embedded: true, animation: 'none' })
       }
     } finally {

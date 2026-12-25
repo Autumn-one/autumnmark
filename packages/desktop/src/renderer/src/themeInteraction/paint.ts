@@ -1,6 +1,7 @@
 import { tempestWriting } from './tempest'
 import { turnPage, writeEmbers } from './eren/scenes'
 import { marChapter, marGate } from './mar/scenes'
+import { quill, turnBoard } from './geass'
 import { writing, type WritingEffect } from './parasyte/scenes'
 import { drawStorm, isStorm } from '../themeMotion/storm'
 import type { Scene } from '../themeExperience/registry'
@@ -101,7 +102,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     }
     if (kind === 'scene' && scene.effect === 'void') canvas.dataset.technique = artwork.effect
     positionCanvas(c, bounds, left, top)
-    let start = scene.effect === 'paths' ? undefined : performance.now()
+    let start = scene.effect === 'paths' || scene.effect === 'requiem' ? undefined : performance.now()
     const storm = scene.effect === 'clash' && kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
     const heavenDuration = scene.effect === 'heavenWheel' ? heavenDurations[kind] : undefined
     const duration = response?.duration ?? heavenDuration ?? durationMs(kind, full, arc?.duration)
@@ -121,7 +122,10 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         tempestWriting(c, kind, t, width, height)
       } else if (kind === 'open' || kind === 'leave') {
         if (scene.effect === 'magicStones') marGate(c, t, width, height, kind === 'leave')
+        else if (scene.effect === 'requiem') turnBoard(c, kind === 'open', width, height, t)
         else turnPage(c, kind === 'open', width, height, t)
+      } else if (scene.effect === 'requiem' && kind === 'type') {
+        quill(c, t, width, height)
       } else if (scene.effect === 'paths' && kind === 'type') {
         writeEmbers(c, width, height, t)
       } else if (kind === 'chapter') {

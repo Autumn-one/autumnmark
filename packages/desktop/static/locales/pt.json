@@ -210,6 +210,7 @@
       "save": "Salvar",
       "wind": "Ambiente"
     },
+    "geassHint": "Pressione e solte para dar uma ordem. Clique com o botão do meio para posicionar o rei ou desenhe um círculo para revelar o selo do pacto.",
     "parasyteHint": "Clique à direita da capa para ver a cena ou num título H2 para gerar um impulso nervoso. Mantenha pressionado e solte para abrir duas lâminas.",
     "animeHint": "Mova o ponteiro, clique, clique duas vezes ou use o botão direito. Passe sobre um título H1 para animar a capa.",
     "hinataHint": "Clique na ilustração à direita de um título de nível 1 para invocar os dois leões.",
@@ -286,6 +287,13 @@
       "1": "Borboleta de Aika",
       "2": "Dois amigos",
       "3": "Carta da ilha"
+    },
+    "code-geass": {
+      "1": "Olho carmesim",
+      "2": "A máscara de Zero",
+      "3": "Cavaleiro negro",
+      "4": "Trono solitário",
+      "5": "Réquiem de Zero"
     },
     "parasyte": {
       "1": "Simbiose",

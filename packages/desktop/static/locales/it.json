@@ -210,6 +210,7 @@
       "save": "Salva",
       "wind": "Ambiente"
     },
+    "geassHint": "Tieni premuto e rilascia per dare un ordine. Premi il tasto centrale per posare il re o traccia un cerchio per svelare il sigillo del patto.",
     "parasyteHint": "Fai clic a destra sulla copertina per la scena o su un titolo H2 per un impulso nervoso. Tieni premuto e rilascia per aprire due lame.",
     "animeHint": "Muovi il mouse, fai clic, doppio clic o clic destro. Fermati su un titolo H1 per animare la copertina.",
     "hinataHint": "Fai clic sull’illustrazione a destra di un titolo di livello 1 per evocare i due leoni.",
@@ -286,6 +287,13 @@
       "1": "Farfalla di Aika",
       "2": "Due amici",
       "3": "Lettera dall’isola"
+    },
+    "code-geass": {
+      "1": "Occhio cremisi",
+      "2": "La maschera di Zero",
+      "3": "Cavaliere nero",
+      "4": "Trono solitario",
+      "5": "Requiem di Zero"
     },
     "parasyte": {
       "1": "Simbiosi",

@@ -2,6 +2,7 @@ import { coverSelector, touchesHeading } from '../themeCovers/library'
 import { tempestWind } from '../themeInteraction/tempest'
 import { drawHorizon } from '../themeInteraction/eren/scenes'
 import { drawMagic } from '../themeInteraction/mar/scenes'
+import { drawRoses } from '../themeInteraction/geass'
 import { drawSpores } from '../themeInteraction/parasyte/scenes'
 import { drawHinataInk } from './hinataInk'
 import { createHakuRenderer } from './haku'
@@ -24,7 +25,7 @@ export function attachCoverMotion(
   host: HTMLElement,
   layer: HTMLElement,
   full: boolean,
-  theme: 'hinata' | 'fujihana' | 'haku' | 'eren' | 'mar-heaven' | 'parasyte' | 'tempest' | AnimeTheme
+  theme: 'hinata' | 'fujihana' | 'haku' | 'eren' | 'mar-heaven' | 'parasyte' | 'tempest' | 'code-geass' | AnimeTheme
 ) {
   const haku = theme === 'haku' ? createHakuRenderer(host) : undefined
   const visible = new Map<Element, Cover>()
@@ -48,7 +49,10 @@ export function attachCoverMotion(
     const artWidth = parseFloat(style.width) || bounds.width
     let width = artWidth
     let x = bounds.left + (parseFloat(style.left) || 0)
-    if (theme === 'hinata') {
+    if (theme === 'code-geass') {
+      x = bounds.left
+      width = bounds.width
+    } else if (theme === 'hinata') {
       // Each illustration leaves a different amount of clear paper on its left.
       const gutter = [0.29, 0.4, 0.34, 0.31, 0.19][slot - 1]
       width = Math.min(
@@ -98,6 +102,7 @@ export function attachCoverMotion(
       else if (theme === 'tempest') tempestWind(pen, slot, seconds, full, width, height)
       else if (theme === 'eren') drawHorizon(pen, slot, seconds, full, width, height, text)
       else if (theme === 'mar-heaven') drawMagic(pen, slot, seconds, full, width, height)
+      else if (theme === 'code-geass') drawRoses(pen, slot, seconds, full, width, height)
       else if (theme === 'parasyte') drawSpores(pen, slot, seconds, full, width, height)
       else if (theme === 'hinata') drawHinataInk(pen, slot, seconds, full, width, height, text)
       else drawFujihana(pen, slot, seconds, full, width, height, text)

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" preserveAspectRatio="none">
+  <defs>
+    <g id="corner" fill="#ecc78c">
+      <path d="M0 23V0H23ZM4 12V4H12Z" fill-rule="evenodd"/>
+      <path d="M5 23L23 5 18 14 20 20 14 18ZM31 0L44 -2 52 0 44 2ZM0 31L-2 44 0 52 2 44Z"/>
+    </g>
+  </defs>
+  <path stroke="#d6ad70" stroke-opacity=".72" fill="none" d="M11 35L35 11H865L889 35V265L865 289H35L11 265Z"/>
+  <use href="#corner" transform="translate(11 11)"/>
+  <use href="#corner" transform="translate(889 11) scale(-1 1)"/>
+  <use href="#corner" transform="translate(11 289) scale(1 -1)"/>
+  <use href="#corner" transform="translate(889 289) scale(-1)"/>
+</svg>

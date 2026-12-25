@@ -210,6 +210,7 @@
       "save": "Kaydetme",
       "wind": "Ortam"
     },
+    "geassHint": "Emir vermek için basılı tutup bırakın. Şahı koymak için orta tuşa tıklayın. Anlaşma mührü için bir daire çizin.",
     "parasyteHint": "Sahne için kapağın sağına, sinir sinyali için bir H2 başlığına tıklayın. İki bıçağı açmak için basılı tutup bırakın.",
     "animeHint": "Fareyi hareket ettirin, tıklayın, çift tıklayın veya sağ tıklayın. Kapağı canlandırmak için bir H1 üzerinde bekleyin.",
     "hinataHint": "İki aslanı çağırmak için herhangi bir H1 başlığının sağındaki resme tıklayın.",
@@ -286,6 +287,13 @@
       "1": "Aika’nın kelebeği",
       "2": "İki dost",
       "3": "Adadan mektup"
+    },
+    "code-geass": {
+      "1": "Kızıl Göz",
+      "2": "Zero’nun Maskesi",
+      "3": "Kara Şövalye",
+      "4": "Yalnız Taht",
+      "5": "Zero Ağıdı"
     },
     "parasyte": {
       "1": "Ortak yaşam",

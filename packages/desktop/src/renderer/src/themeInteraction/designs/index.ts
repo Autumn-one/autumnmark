@@ -5,6 +5,7 @@ import { tempest } from '../tempest'
 import { eren } from '../eren/gestures'
 import { marHeaven } from '../mar/gestures'
 import { parasyte } from '../parasyte/gestures'
+import { geass } from '../geass'
 import { bleach } from './bleach'
 import { xianniHeaven } from '../heaven'
 import { inuyasha, attackOnTitan, kikyoStarlight, tianyaDance } from './blades'
@@ -53,6 +54,7 @@ export const designs = {
   eren,
   'mar-heaven': marHeaven,
   parasyte,
+  'code-geass': geass,
   bleach,
   inuyasha,
   'attack-on-titan': attackOnTitan,

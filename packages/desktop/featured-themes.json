@@ -903,6 +903,36 @@
         "themeCovers/art/haku-6-wide.webp": "c3016474758bd7cf2a2e2959cd9e129965d068c005b6a15abd19d0c73d2c954d",
         "themeCovers/art/haku-6.webp": "d1dfaee6f0eddbabc7d05fb6eb3822e4ca435593a399cd4412c184e0c435ae86"
       }
+    },
+    "code-geass": {
+      "revision": 1,
+      "files": {
+        "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
+        "assets/themes/anime/code-geass-chapter-1.webp": "79627ddfa62c21a45b129aaf7e736b16378786eb91ac6c8a64d6ec56c05698b2",
+        "assets/themes/anime/code-geass-chapter-2.webp": "2416dad265570fe3e98eeab9136c8d6715de29b7c31b2b91fcadc46eaf35ee9e",
+        "assets/themes/anime/code-geass-chapter-3.webp": "2752c2f556da3fa5766490408950201e7512a7557aa163f3f104b488eca0d93c",
+        "assets/themes/anime/code-geass-chapter-4.webp": "e0368072026cf693587b66a95b742a96c361e5b8815fb497b5863b689a513148",
+        "assets/themes/anime/code-geass-side.webp": "38ed9e59a1f0ea17902261369aca0e983fd8ac0812428083f9acd1ad92bc580a",
+        "assets/themes/anime/code-geass.webp": "2a3fad7948d99f1770558b7cbb28c4c8e4ad8a9b51cb2fe8de41f04fb5e19bd9",
+        "assets/themes/anime/geass-frame.svg": "65d420d93176fac15cbd1415963b1596e5d3341b70a0faec099562de864346ec",
+        "assets/themes/anime/geass-sigil.svg": "1d3dd4e7373271d33c393bbc75c3305e9e9517aab7f953252932adde464ced7d",
+        "assets/themes/anime/serif.woff2": "5954788dc0479c1696df5e22633069015910a069251e5675d0cdd96e34186d3e",
+        "assets/themes/code-geass.theme.css": "9bf63678a081200bad74e86091caae71e1bfc15efef079f9ed66fafdd630ca22",
+        "themeAudio/sounds/bell.ogg": "1d038b7ffcb73b0ae3464b0e4178e349b57f66534ab067b939bfbe76173df45a",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/rain.ogg": "a47fffc6d52261a94749e854a35b2a0bdb9e2be38baf8cb23b098af5806a9111",
+        "themeAudio/sounds/theatre.ogg": "8cf907224ab1d68fe412f31d0ce36a83b619dc3289caa5d0615e1f00bb4440d6",
+        "themeCovers/art/code-geass-1-wide.webp": "29f2e85a802d0087024c5514d3ca5086225c337168a7a9cb6449666956cf8791",
+        "themeCovers/art/code-geass-2-wide.webp": "8cb3e62958ee00c61aa151b62e8addfd92e7b3b3540c5f5cc7e9cf34b45a48ad",
+        "themeCovers/art/code-geass-2.webp": "48973197ef17ca9bcd32ce6376805d720fa8fba2e2f1932a53b75deac6cae261",
+        "themeCovers/art/code-geass-3-wide.webp": "8ae95d8c47eaec2d3113308d4555a5b75defa1fb9280cdf7cc5f9f820424ef1e",
+        "themeCovers/art/code-geass-3.webp": "d4b9ea7e65882d38e43fc91f147d5d76e5325fccafe57fefdb1447f98480cd8e",
+        "themeCovers/art/code-geass-4-wide.webp": "c0cfd2aff35e06c56ab73afe68dfd840285a7b882462d1ff381fa0456b06580e",
+        "themeCovers/art/code-geass-4.webp": "0a414eb11947425c4d325da6498d1afd2a90d8ed45f26ca0be1621337ffab7cf",
+        "themeCovers/art/code-geass-5-wide.webp": "3e523dbd81e146b6d23c8684b88acf7ad6330fd8f4c4e0ea075f82be799e7907",
+        "themeCovers/art/code-geass-5.webp": "ecc44408ef7cfe8ea65c17439daf4167c675600e1a3df7a4089d3ca39ac6beab"
+      }
     }
   }
 }
