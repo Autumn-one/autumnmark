@@ -17,7 +17,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const count = full ? 24 : 14
   const gusts = new Set<Animation>()
   const teng = scene.effect === 'bloodMoon'
-  if (teng) prepareTeng()
+  if (teng) void prepareTeng()
 
   function stop() {
     if (!active) return
@@ -115,6 +115,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   let wheelDirection = 0
 
   function tengStage(kind: TengEffect, point: Point, power = 1) {
+    void prepareTeng()
     const radius = kind === 'middle' ? Infinity : kind === 'dwell' ? 170 : 450 * scale
     const duration = lifetime[kind]
     const held = kind === 'release' ? performance.now() - chargeStart : 0

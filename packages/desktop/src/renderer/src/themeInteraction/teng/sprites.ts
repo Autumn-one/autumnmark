@@ -1,5 +1,4 @@
 import type { Pen } from '../arcs/ink'
-import url from './fortress.webp?url'
 
 type Region = readonly [number, number, number, number]
 
@@ -28,11 +27,24 @@ const faces = Array.from({ length: 18 }, (_, i) => {
 })
 
 let image: HTMLImageElement | undefined
+let loading = false
 
-export function prepareTeng() {
-  if (image) return
-  image = new Image()
-  image.src = url
+// The preview accepts only data images. Keep the atlas in its own lazy module
+// so neither the preview nor the dev server needs a separate image request.
+export async function prepareTeng() {
+  if (image || loading) return
+  loading = true
+  try {
+    const { default: url } = await import('./fortress.webp?inline')
+    const atlas = new Image()
+    atlas.src = url
+    await atlas.decode()
+    image = atlas
+  } catch (error) {
+    console.warn('Unable to load the Teng fortress atlas', error)
+  } finally {
+    loading = false
+  }
 }
 
 export function portrait(seed: number) {
@@ -40,7 +52,7 @@ export function portrait(seed: number) {
 }
 
 export function ready() {
-  return !!image?.naturalWidth
+  return !!image
 }
 
 export function sprite(
@@ -51,7 +63,7 @@ export function sprite(
   width: number,
   height: number
 ) {
-  if (!image?.naturalWidth) return
+  if (!image) return
   const [left, top, w, h] = typeof part === 'string' ? regions[part] : part
   c.drawImage(image, left, top, w, h, x, y, width, height)
 }

@@ -17,7 +17,6 @@ interface Mark {
 export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const arc = arcFor(scene.effect)
   const teng = scene.effect === 'bloodMoon'
-  if (teng) prepareTeng()
   const dust = scene.effect === 'void' ? techniqueResponse('dust', { x: 0, y: 0 }, full) : undefined
   const size = full ? 480 : 360
   const silk = scene.effect === 'heavenWheel'
@@ -80,7 +79,10 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         pen.canvas.dataset.arc = scene.effect
         pen.canvas.dataset.slot = String(scene.slot ?? 1)
       }
-      if (teng) pen.canvas.style.mixBlendMode = 'lighten'
+      if (teng) {
+        void prepareTeng()
+        pen.canvas.style.mixBlendMode = 'lighten'
+      }
     }
     beginTrailFrame(pen, host, tip.point, size)
     if (silk || teng) {

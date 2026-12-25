@@ -1,5 +1,5 @@
 import type { Pen } from '../arcs/ink'
-import { portrait, sprite } from './sprites'
+import { portrait, ready, sprite } from './sprites'
 import {
   mix,
   random,
@@ -104,6 +104,35 @@ export function hand(
     s
   )
 }
+function drawBoneMask(c: Pen, jaw: number, fire: number) {
+  const bone = linear(c, -34, -88, 41, 66, '#e0c3a2', '#a2826e', '#68433b', '#291820')
+  const dark = '#160e16'
+  transform(
+    c,
+    0,
+    18,
+    1,
+    0,
+    () => {
+      path(c, 'M-49 0L-34 65Q0 94 34 65L49 0L30 41H-30Z', bone, dark, 3)
+      for (let i = -4; i <= 4; i++) ellipse(c, i * 6, 46 - i * i * 0.3, 2.6, 6, '#c5a080')
+    },
+    jaw
+  )
+  path(c, 'M-62 1C-94 -138 94 -138 62 1L55 19L33 24L28 49H-28L-33 24L-55 19Z', bone, dark, 3)
+  stroke(c, 'M-21 -97L-9 -73L-18 -60L-8 -41M-12 -71L12 -77L25 -65', '#472622', 2.5)
+  path(c, 'M0 5L-12 30L0 26L12 30Z', dark)
+  for (let i = -4; i <= 4; i++) ellipse(c, i * 6, 47 - i * i * 0.3, 2.6, 7, '#e3c5a2')
+  for (const side of [-1, 1]) {
+    const x = side * 28
+    ellipse(c, x, -7, 21, 16, dark, -side * 0.32)
+    alpha(c, fire, () => {
+      halo(c, x, -6, 24, 18, '#fe2810')
+      ellipse(c, x, -6, 6, 3, '#ffe5ba', -side * 0.25)
+    })
+  }
+}
+
 export function skull(
   c: Pen,
   x: number,
@@ -128,6 +157,10 @@ export function skull(
     () => {
       const h = 1 + 0.4 * mouth
       c.translate(0, -9 * mouth)
+      if (!ready()) {
+        drawBoneMask(c, h, fire)
+        return
+      }
       path(
         c,
         polyline(

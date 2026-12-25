@@ -55,6 +55,35 @@ describe('featured theme choreography', () => {
     expect(signatures.size).toBe(featuredThemes.length)
   })
 
+  it('draws the Teng skull without its atlas and retries decoding on the next gesture', async() => {
+    vi.resetModules()
+    const { prepareTeng, ready } = await import('@/themeInteraction/teng/sprites')
+    const { skull } = await import('@/themeInteraction/teng/crowd')
+    const { c, calls } = geometryProbe()
+    const decode = vi.fn().mockRejectedValueOnce(new Error('Unavailable image')).mockResolvedValue(undefined)
+    vi.stubGlobal('Image', class {
+      src = ''
+      decode = decode
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      await Promise.all([prepareTeng(), prepareTeng()])
+      expect(decode).toHaveBeenCalledTimes(1)
+      expect(ready()).toBe(false)
+      skull(c, 0, 0, 1, 0, 8, 0.6, 1)
+      expect(calls.some(([kind]) => kind === 'ellipse')).toBe(true)
+      expect(calls.some(([kind]) => kind === 'drawImage')).toBe(false)
+      calls.length = 0
+      await prepareTeng()
+      expect(ready()).toBe(true)
+      skull(c, 0, 0, 1, 0, 8, 0.6, 1)
+      const atlas = calls.find(([kind]) => kind === 'drawImage')?.[1]
+      expect(atlas).toMatchObject({ src: expect.stringMatching(/^data:image\/webp;base64,/) })
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
   it('merges adjacent formatted text without covering gaps or painting outside the viewport', () => {
     const box = { left: 10, top: 10, right: 100, bottom: 90 }
     const rects = [[0, 0, 43, 8], [0, 20, 43, 40], [43, 21, 56, 40], [78, 20, 111, 40], [10, 55, 44, 75]]
