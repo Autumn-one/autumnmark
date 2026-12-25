@@ -28,7 +28,7 @@ test('the library applies a featured theme and makes independent editable copies
 
     await name.fill('手写草稿')
     await openLibrary()
-    await search.fill('君麻吕')
+    await search.fill('骨上生花')
     await expect(featured.getByRole('listitem')).toHaveCount(1)
     await expect.poll(() => featured.locator('img').evaluate(image =>
       image instanceof HTMLImageElement && image.naturalWidth > 0)).toBe(true)
@@ -44,6 +44,7 @@ test('the library applies a featured theme and makes independent editable copies
     await expect(name).toHaveValue('骨上生花 · 我的主题')
     await expect(studio.locator('.base-control select')).toHaveValue('kimimaro')
     await expect(preview.locator('h1')).toContainText('骨上生花')
+    await expect(preview.locator('h2').first()).toHaveCSS('font-family', /Kimimaro Brush/)
     await expect(preview.locator('.mu-github-alert')).toHaveCount(5)
     await expect(preview.locator('.mu-inline-image.mu-image-success')).toHaveCount(2)
     await expect(preview.locator('main')).toHaveAttribute('data-motion-theme', 'kimimaro')

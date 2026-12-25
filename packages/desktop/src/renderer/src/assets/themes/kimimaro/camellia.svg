@@ -1,16 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 38">
-<defs>
-<linearGradient id="marrow" x1="0" x2=".05" y1="0" y2="1">
-  <stop stop-color="#e3d5be"></stop><stop offset=".35" stop-color="#fffef4"></stop><stop offset=".62" stop-color="#f9ebd3"></stop><stop offset=".8" stop-color="#c5ad8a"></stop><stop offset="1" stop-color="#807465"></stop>
-</linearGradient>
-<linearGradient id="cord" x2=".36" y2="1">
-  <stop stop-color="#da6643"></stop><stop offset=".6" stop-color="#a52f26"></stop><stop offset="1" stop-color="#702521"></stop>
-</linearGradient>
-</defs>
-<path d="M26 18Q66 20 74 17Q80 15 82 10Q88 12 92 11Q96 10 102 5Q102 11 110 13C150 16 215 10 277 13Q199 23 123 25Q101 25 100 32Q94 27 84 29Q80 22 70 22L27 23Q18 24 13 29Q6 30 5 25Q0 21 7 18Q7 11 14 11Q20 13 26 18Z" stroke="#5d604b" stroke-width="1.5" stroke-linejoin="round" fill="url(#marrow)"></path>
-  <path d="M91 25Q105 24 116 20Q179 19 268 14Q172 24 112 24L101 29L98 26ZM19 19L11 18L8 23ZM22 20L67 19L70 21Z" fill="#a59780"></path>
-  <path d="M93 14Q98 12 100 10M112 20L130 17L205 15M98 26L90 23L79 24M11 20Q14 18 16 16M72 18L84 21L94 17M92 15L87 21" stroke="#846e58" stroke-width="1.15" fill="none"></path>
-  <path fill="url(#cord)" stroke="#67251f" stroke-width=".9" d="M34 16L65 16L67 24L31 24Z"></path>
-  <path stroke="#e3805c" stroke-width="1.2" d="M34 23L39 17M41 23L46 17M48 23L53 17M55 23L60 17M62 23L65 19"></path>
-  <path d="M37 21C29 35 12 29 2 37C11 29 26 31 33 21ZM37 21Q27 33 28 38Q26 33 33 21Z" fill="#ad392b"></path>
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bone-wash">
+      <stop stop-color="#315a4d"/>
+      <stop offset=".26" stop-color="#628979" stop-opacity=".79"/>
+      <stop offset=".65" stop-color="#adc4ac" stop-opacity=".49"/>
+      <stop offset="1" stop-color="#92b69d" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bone-petal" x1=".2" y1=".05" x2=".54" y2=".95">
+      <stop stop-color="#ed785c"/>
+      <stop offset=".36" stop-color="#c64538"/>
+      <stop offset="1" stop-color="#872122"/>
+    </linearGradient>
+  </defs>
+  <style>@media (max-width: 219px) { #leaves { display: none } }</style>
+  <svg x="1%" y="62%" width="84%" height="20%" viewBox="0 0 420 16" preserveAspectRatio="none">
+    <g fill="url(#bone-wash)">
+      <path d="M1 6Q24 3 65 4L97 5Q153 4 203 6L385 7L98 7L34 6L18 7Z"/>
+      <path d="M15 9L257 8L229 10L313 10Q141 13 86 10L140 10Z" opacity=".55"/>
+      <path d="M28 12L116 12L155 13L88 13ZM27 3L53 2L82 3Z" opacity=".33"/>
+    </g>
+  </svg>
+  <svg id="leaves" x="23%" y="13%" width="23%" height="54%" viewBox="0 0 64 48" preserveAspectRatio="xMinYMid meet">
+    <path d="M3 38C17 36 25 24 30 22Q25 35 3 38" fill="#527d67"/>
+    <path d="M1 42Q10 37 20 34" fill="none" stroke="#8ea88c" stroke-width=".7"/>
+    <path d="M37 17C44 11 49 12 54 6Q59 4 62 4L60 8Q53 20 37 17" fill="url(#bone-petal)"/>
+    <path d="M35 18Q48 14 56 9" fill="none" stroke="#bd382c" stroke-width=".84"/>
+  </svg>
 </svg>

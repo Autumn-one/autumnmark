@@ -211,6 +211,45 @@ test('Konoha and Akatsuki scale the cover art and wrap long headings without hid
   }
 })
 
+test('Kimimaro leaves room for long headings by shrinking the landscape after the title', async() => {
+  const story = [
+    '序', '柳之舞\n---', '### 椿之舞', '## 穿过山谷，在雨里等一朵山茶开', '### 那一枚停在刀锋上的柳叶'
+  ].join('\n\n')
+  const { app, page } = await launchWithMarkdown(story, {
+    preferences: { theme: 'kimimaro', followSystemTheme: false, themeMotion: 'off' }
+  })
+  try {
+    const editor = page.locator('.editor-wrapper .mu-container')
+    const short = editor.locator('h2.mu-setext-heading')
+    const long = editor.locator('h2.mu-atx-heading')
+    await expect(short).toHaveCSS('font-family', /Kimimaro Brush/)
+    await expect.poll(() => short.evaluate(el => getComputedStyle(el, '::after').backgroundImage)).toContain('data:image/webp')
+    for (const width of [700, 320]) {
+      await editor.evaluate((el, pixels) => {
+        el.style.boxSizing = 'content-box'
+        el.style.width = pixels + 'px'
+      }, width)
+      const headings = await editor.locator('h2, h3').evaluateAll(nodes => nodes.map(el => ({
+        size: parseFloat(getComputedStyle(el).fontSize),
+        ornament: getComputedStyle(el, '::before').backgroundImage.includes('data:image/svg'),
+        landscape: parseFloat(getComputedStyle(el, '::after').width),
+        overflow: el.scrollWidth - el.clientWidth
+      })))
+      for (const heading of headings) {
+        expect(heading.ornament).toBe(true)
+        expect(heading.overflow).toBeLessThanOrEqual(1)
+      }
+      const [chapter, section, longer] = headings
+      expect(chapter.size).toBeGreaterThan(section.size)
+      expect(chapter.landscape).toBeGreaterThan(longer.landscape)
+    }
+    await expect(long.locator('.mu-content')).toHaveCSS('white-space', 'normal')
+    await expect.poll(() => long.evaluate(el => parseFloat(getComputedStyle(el, '::after').width))).toBe(0)
+  } finally {
+    await app.close()
+  }
+})
+
 test('illustrated themes keep their heading hierarchy in narrow and wide columns', async() => {
   const markdown = [
     'Intro', '山野手记\n===', '春日的山谷\n---', '### 沿溪而上', '#### 石桥旁的花影',

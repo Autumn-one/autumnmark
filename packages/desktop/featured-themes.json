@@ -467,21 +467,21 @@
       }
     },
     "kimimaro": {
-      "revision": 2,
+      "revision": 3,
       "files": {
-        "assets/themes/kimimaro.theme.css": "c194b68f4b3bc27ecb4f6f028b45c8aeb653be0c5be3eeea7714899f4a3a6867",
+        "assets/themes/kimimaro.theme.css": "031eafc677396041ac4df15261cd0889e5adc3372049d6460da108473ee68e81",
         "assets/themes/kimimaro/brush.ttf": "3ea7d4c4b4adde9d6b33f0727fb9ea5e30c3435f631eadca0705308a4c0727c0",
         "assets/themes/kimimaro/bullet.svg": "99e64886d21741ff5d9c2fcf716aa315020d9f52093dc5b9204aa52ff3827d01",
-        "assets/themes/kimimaro/camellia.svg": "7de5e259b5fa1e0810a1bd0388355c588b163b65dda44857e7e59b873afd3fbd",
+        "assets/themes/kimimaro/camellia.svg": "112f21086cde4956b32afbcf8b8a7c6d62467cbab3932d61309b591c347ebdf7",
         "assets/themes/kimimaro/divide.svg": "b9940d200ddb4563b76398982c95e5a80e1417deff55d4e84ead7fdc851c3cbe",
         "assets/themes/kimimaro/drill.svg": "f50ea0ee398b8c733fe6ea5ddda7101994ceeef13ed0c9f9bed545aee091087e",
         "assets/themes/kimimaro/fern.svg": "a85d825ca2efcdcc3dd46ac4b757db5b21513d1c858b991640ddd62929c26648",
         "assets/themes/kimimaro/lake.webp": "b536307baaa8c00f526d0c910f7c5f047a5ca4623d88c729abd6ed572983921a",
-        "assets/themes/kimimaro/larch.svg": "15903e6e1aae8f6c689b4b72b63b8daa102ef46064ab4f537381d3186ab9e7ff",
+        "assets/themes/kimimaro/larch.svg": "8ce591bd2693b55f5b29e7b55de1b1f08cede90c58b798ebfd77068e1c2e9dd3",
         "assets/themes/kimimaro/rattle.svg": "fd75d5a8a3a370f8b7ca7cdfd11dc0d5de206bd1e08a893573040a21b7f95554",
         "assets/themes/kimimaro/rib.svg": "e6d9fd2172cc2b44dd4c3cb2678f4170c2de3bfa99af8b9c473399b597aa2f2b",
         "assets/themes/kimimaro/vine.svg": "6b85061dd6db3785a64e36b2ee69d55a969931377954846f5d2db69fda321dd2",
-        "assets/themes/kimimaro/willow.svg": "cd8aa8d84c11028c51646335ed23169419501c1042ba7159088993dfd01e6107",
+        "assets/themes/kimimaro/willow.svg": "a71f1004e9643e36b71841598a7ea1d4a7fa722b03ee8d23a7f1515122eaa499",
         "assets/themes/kimimaro/willow.webp": "ae593496592c2d01d364d1bc6503bee84ca926831ed05510956a6bdfea6407e7",
         "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
         "themeAudio/sounds/drop.ogg": "f9199caef0a376fef47816a9356cbb6db64ec8054626fc6effd3bea804fc67cf",
@@ -500,10 +500,10 @@
         "themeMotion/kimimaro/divide.webp": "755e328f9675624f12e8508415d356298bb366064e0da3bad2579cb899568503",
         "themeMotion/kimimaro/drill.webp": "c6df716316c3c4b51711713b7a0f8c7e427e231d779f8569883f9369491ab79d",
         "themeMotion/kimimaro/fern.webp": "8e35ae7451b8dfcf46303a2e375b1b4af989b879c834760bdba76cbd427a592f",
-        "themeMotion/kimimaro/larch.webp": "77c9e883dcb266bb4acc503d622a5dc47e6a4d839bccaf19d10c5e50a63e71ac",
+        "themeMotion/kimimaro/larch.webp": "2d2a1c666aef7957d6062d547293164d2654c58d03c10d8e1876b64adf317800",
         "themeMotion/kimimaro/rib.webp": "ac9af587031f9db40cd15b71e10709ca11e43bae4196a5e7730fe8bec482e092",
         "themeMotion/kimimaro/vine.webp": "823dfb9593f4797d8a9a032ad00a6483501b0205472e875700e8cc02867d19be",
-        "themeMotion/kimimaro/willow.webp": "b064da3da24c8906ba2603058f23edfbef784c3bb608a883a47117e4cc476f27"
+        "themeMotion/kimimaro/willow.webp": "0d445e1b6b42728bf5b5a8b8f44a84df6424430ec5f9b4ce5b48a8a0c599899d"
       }
     },
     "hinata": {

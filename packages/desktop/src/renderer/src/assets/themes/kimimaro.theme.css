@@ -1,6 +1,7 @@
 @font-face {
   font-family: 'Kimimaro Brush';
   src: url('./kimimaro/brush.ttf?inline') format('truetype');
+  font-weight: 400 600;
   font-display: swap;
 }
 :root {
@@ -37,7 +38,6 @@
   --cover-caption: '辉夜一族';
   --caption-color: #345349;
   --cover-size: min(6.2cqi, 7.5cqi - 13px);
-  --chapter-rule: linear-gradient(90deg, #789082, #b5bead 60%, #9eaa98);
   --chapter-icon: url('./kimimaro/willow.svg?inline');
   --chapter-end: url('./kimimaro/camellia.svg?inline');
   --subheading-mark: url('./kimimaro/larch.svg?inline') center / contain no-repeat;
@@ -49,6 +49,16 @@
   background: var(--kimimaro-lake) center bottom / cover no-repeat;
   mask-image: linear-gradient(transparent, #000 70%, #000 85%, #0003);
   opacity: 0.8;
+}
+@keyframes am-bone-drift {
+  9% { background-position: 0.35em center, right center, right 66%; }
+  22%, 100% { background-position: left center, right center, right 66%; }
+}
+@media screen {
+  /* Older clients animate the entire end ornament as a sword. Keep the mountains still. */
+  [data-motion-theme='kimimaro'] .mu-container > h2:is(.mu-atx-heading, .mu-setext-heading):is(:first-of-type, :hover)::after {
+    animation-name: am-bone-drift;
+  }
 }
 @scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
   :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
@@ -99,27 +109,52 @@
     text-shadow: none;
   }
   :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
-    --blade-width: min(26cqi, 8em);
-    padding: 0.29em calc(var(--blade-width) + 0.3em) 0.29em 2.52em;
-    font-size: 1.54em;
-    background-position: center right var(--blade-width);
-    background-size: calc(100% - var(--blade-width) - 2.6em) 1px;
+    --blade-size: 2.35em;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    padding: 0 0 0 calc(var(--blade-size) + 0.23em);
+    margin-block: 0.9em 0.4em;
+    font: 600 1.91em / 1.24 Georgia, var(--cover-font);
+    letter-spacing: 0.055em;
+    background: none;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) > .mu-content {
+    min-width: 0;
+    padding-right: 0.32em;
+    background: none;
   }
   :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before {
-    width: 2.08em;
-    height: 2em;
+    left: -0.09em;
+    width: var(--blade-size);
+    height: auto;
+    aspect-ratio: 112 / 108;
   }
   :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
-    width: var(--blade-width);
+    --ridge-width: clamp(8.3em, 100%, 12.3em);
+    position: static;
+    display: block;
+    translate: none;
+    width: auto;
+    height: 2.3em;
+    background:
+      var(--chapter-end) left center / 100% 100% no-repeat,
+      linear-gradient(90deg, var(--editorBgColor), transparent 46%) right center / var(--ridge-width) 100% no-repeat,
+      var(--kimimaro-lake) right 66% / var(--ridge-width) 478% no-repeat;
+    mask-image:
+      linear-gradient(90deg, transparent, black 0.4em, black calc(100% - 1.2em), transparent),
+      linear-gradient(transparent, black 19%, black 78%, transparent);
+    mask-composite: intersect;
   }
   :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
-    font-size: 1.28em;
-    padding-left: 2.52em;
+    font-size: 1.3em;
+    margin-block: 1.12em 0.37em;
+    padding: 0.29em 0 0.29em 2.51em;
   }
   :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
-    left: 0;
-    width: 2em;
-    height: 1.73em;
+    left: -0.05em;
+    width: 2.13em;
+    height: 1.97em;
   }
   :scope :is(h4, h5, h6):is(.mu-atx-heading, .mu-setext-heading) {
     width: fit-content;
@@ -190,14 +225,10 @@
     width: 10em;
     height: 2.1em;
   }
-  @container (width < 560px) {
+  @container (width < 465px) {
     :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
-      background: none;
-      font-size: 1.34em;
-      padding-right: 0;
-    }
-    :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
-      display: none;
+      --blade-size: 2.05em;
+      font-size: 1.7em;
     }
   }
   @container (width < 440px) {
