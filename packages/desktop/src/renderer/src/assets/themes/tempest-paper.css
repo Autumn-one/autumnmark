@@ -1,0 +1,29 @@
+:is(.editor-wrapper, .split-preview-pane, .mu-container) {
+  color-scheme: light;
+  --editorBgColor: #f9f5ec;
+  --editorColor: #243842;
+  --themeColor: #ad4034;
+  --folio-ink: #122f3b;
+  --folio-soft: #425f61;
+  --folio-rule: #dcc8ae;
+  --folio-print: #ad4034;
+  --folio-second: #945728;
+  --folio-tint: #eee6d9;
+  --folio-quote: #f1e9dd;
+  --folio-inline: #216663;
+  --folio-literal: #973e37;
+  --codeBgColor: var(--folio-tint);
+  --codeBlockBgColor: var(--folio-quote);
+  --codeBlockColor: var(--editorColor);
+  --quote-ink: var(--folio-ink);
+  --headingColor: var(--folio-ink);
+  --h2Color: var(--folio-ink);
+  --h3Color: var(--folio-ink);
+  --h4Color: var(--folio-second);
+  --h5Color: var(--folio-inline);
+  --h6Color: var(--folio-soft);
+  --strongColor: var(--themeColor);
+  --proseAccent: var(--themeColor);
+  background-color: var(--editorBgColor);
+  color: var(--editorColor);
+}

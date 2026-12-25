@@ -84,7 +84,7 @@ test('featured themes can be found by badge and applied with six styled heading 
     for (const [query, name] of [
       ['艾伦', '艾伦 · 向前'], ['Eren', '艾伦 · 向前'],
       ['百宝', '魔兵传奇 · 童话之门'], ['MÄR', '魔兵传奇 · 童话之门'],
-      ['顶上战争', '顶上余烬'], ['荒天帝', '独战七神'], ['Death Note', '雨中钟声'], ['小右', '寄生兽 · 共生'], ['Parasyte', '寄生兽 · 共生'],
+      ['顶上战争', '顶上余烬'], ['荒天帝', '独战七神'], ['Death Note', '雨中钟声'], ['不破爱花', '绝园的暴风雨'], ['Blast of Tempest', '绝园的暴风雨'], ['小右', '寄生兽 · 共生'], ['Parasyte', '寄生兽 · 共生'],
       ['七龙珠', '金色觉醒'], ['Kikyo', '星落桔梗'], ['陆雪琪', '一舞惊鸿'], ['Haku', '白 · 雾中初雪'], ['再不斩', '白 · 雾中初雪']
     ]) {
       await settings.locator('.theme-search input').fill(query)

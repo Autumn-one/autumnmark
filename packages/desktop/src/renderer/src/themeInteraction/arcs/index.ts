@@ -1,3 +1,4 @@
+import { tempestScene } from '../tempest'
 import { paths } from '../eren/scenes'
 import { magicStones } from '../mar/scenes'
 import { symbiosis } from '../parasyte/scenes'
@@ -22,6 +23,7 @@ import { frostResponse } from '../../themeMotion/haku/weather'
 export type { Reaction } from './ink'
 
 const reactions = {
+  tempest: { duration: 1750, draw: tempestScene },
   paths: { duration: 1620, draw: paths },
   magicStones: { duration: 1410, draw: magicStones },
   symbiosis: { duration: 2450, draw: symbiosis },

@@ -1,3 +1,4 @@
+import { tempestWriting } from './tempest'
 import { turnPage, writeEmbers } from './eren/scenes'
 import { marChapter, marGate } from './mar/scenes'
 import { writing, type WritingEffect } from './parasyte/scenes'
@@ -14,7 +15,7 @@ import type { Gesture } from './anime/actions'
 import { animeResponse } from './anime/response'
 
 type Pen = CanvasRenderingContext2D
-type ResponseKind = 'open' | 'leave' | 'chapter' | Reaction | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
+type ResponseKind = Reaction | 'chapter' | 'open' | 'leave' | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
 const heavenDurations: Partial<Record<ResponseKind, number>> = { click: 480, double: 700, context: 780 }
 
 function isGesture(kind: ResponseKind): kind is Gesture {
@@ -116,6 +117,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (full ? 1 : 0.81)
       if (response) {
         response.paint(c, t)
+      } else if (scene.effect === 'tempest' && (kind === 'type' || kind === 'chapter' || kind === 'milestone' || kind === 'open' || kind === 'leave')) {
+        tempestWriting(c, kind, t, width, height)
       } else if (kind === 'open' || kind === 'leave') {
         if (scene.effect === 'magicStones') marGate(c, t, width, height, kind === 'leave')
         else turnPage(c, kind === 'open', width, height, t)

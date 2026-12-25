@@ -84,6 +84,7 @@ import fujihanaStyles from '../assets/themes/fujihana.theme.css?raw'
 import animeStyles from '../assets/themes/anime.css?raw'
 import bleachStyles from '../assets/themes/bleach.theme.css?raw'
 import inuyashaStyles from '../assets/themes/inuyasha.theme.css?raw'
+import tempestStyles from '../assets/themes/tempest.theme.css?raw'
 import erenStyles from '../assets/themes/eren.theme.css?raw'
 import marStyles from '../assets/themes/mar-heaven.theme.css?raw'
 import parasyteStyles from '../assets/themes/parasyte.theme.css?raw'
@@ -134,6 +135,7 @@ const builtinStyles: Record<string, (css?: string) => string> = {
   hinata: (css = hinataStyles) => folio(lightTheme, afterSchoolStyles, css),
   haku: (css = hakuStyles) => folio(lightTheme, afterSchoolStyles, css),
   fujihana: (css = fujihanaStyles) => folio(dark(), afterSchoolStyles, css),
+  tempest: (css = tempestStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   eren: (css = erenStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   'mar-heaven': (css = marStyles) => folio(lightTheme, afterSchoolStyles, animeStyles, css),
   parasyte: (css = parasyteStyles) => folio(lightTheme, afterSchoolStyles, animeStyles, css),
@@ -185,7 +187,7 @@ export const builtinThemeCss = (base: string, pack?: FeaturedPack): string => {
   }
   const styles = builtinStyles[base]?.(source) ?? lightTheme
   const css = isFeaturedTheme(base) ? embedFeaturedMedia(styles, pack?.media) : styles
-  return hasCovers(base) ? [css, coverStyles, coverRules(readPlan(null), [], base)].join('\n') : css
+  return hasCovers(base) ? [css, coverStyles, coverRules(readPlan(null, base), [], base)].join('\n') : css
 }
 
 const landscapes = import.meta.glob<string>('../../../../static/theme-preview/featured/*.svg', {

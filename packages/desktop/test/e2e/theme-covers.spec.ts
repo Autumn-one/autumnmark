@@ -108,7 +108,7 @@ test('Seven Gods starts with five scenes and persists optional covers without to
   }
 })
 
-for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'valley-scar', 'hinata', 'seven-gods', 'fujihana', 'bleach', 'inuyasha', 'attack-on-titan', 'eren', 'mar-heaven', 'parasyte', 'haku']) {
+for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'valley-scar', 'hinata', 'seven-gods', 'fujihana', 'bleach', 'inuyasha', 'attack-on-titan', 'eren', 'mar-heaven', 'parasyte', 'tempest', 'haku']) {
   test(`split preview and standalone themed HTML retain individual cover choices for ${theme}`, async() => {
     const { app, page } = await launchWithMarkdown(content, { preferences: { ...preferences, theme, editorLayout: 'split' } })
     try {
@@ -117,9 +117,9 @@ for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'valley-scar', 'h
       await page.locator('.covers-trigger').click()
       const menu = page.locator('.covers-menu:popover-open')
       await menu.locator('select').selectOption({ index: 2 })
-      await menu.locator('[data-cover="5"]').click()
+      await menu.locator(theme === 'tempest' ? '[data-cover="3"]' : '[data-cover="5"]').click()
       await menu.locator('.done').click()
-      const expected = [1, 5, 3, 4, 5, 1]
+      const expected = theme === 'tempest' ? [1, 3, 3, 1, 2, 3] : [1, 5, 3, 4, 5, 1]
       await expect.poll(() => sequence(titles)).toEqual(expected)
       const file = test.info().outputPath('covers.html')
       await app.evaluate(({ dialog }, filePath) => {
@@ -134,8 +134,8 @@ for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'valley-scar', 'h
       await reader.goto(pathToFileURL(file).href)
       const exported = reader.locator('.mu-container > h1')
       expect(await sequence(exported)).toEqual(expected)
-      expect(await distinctIllustrations(exported)).toBe(4)
-      expect(await distinctIllustrations(exported, 'panorama')).toBe(4)
+      expect(await distinctIllustrations(exported)).toBe(new Set(expected).size)
+      expect(await distinctIllustrations(exported, 'panorama')).toBe(new Set(expected).size)
       await expect(reader.locator('.covers-trigger, .covers-change')).toHaveCount(0)
       if (theme !== preferences.theme) {
         await reader.emulateMedia({ media: 'print' })
@@ -143,7 +143,7 @@ for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'valley-scar', 'h
           const style = getComputedStyle(el, parasyte ? '::after' : '::before')
           const mime = parasyte ? 'data:image/webp' : 'data:image/svg+xml'
           return { embedded: style.backgroundImage.includes(mime), animation: style.animationName }
-        }, theme === 'parasyte')
+        }, theme === 'parasyte' || theme === 'tempest')
         expect(ornament).toEqual({ embedded: true, animation: 'none' })
       }
     } finally {

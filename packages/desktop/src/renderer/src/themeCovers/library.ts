@@ -1,4 +1,5 @@
 import { isAnimeTheme } from '@shared/themeExperience'
+import lightPaper from '../assets/themes/tempest-paper.css?raw'
 import type { Scene } from '@/themeExperience/registry'
 
 // Percent coordinates in the uncropped artwork. The original (slot 1) already has its own scene.
@@ -6,6 +7,7 @@ type Accent = [x: number, y: number, color: string, effect?: Scene['effect']]
 const accents = {
   haku: [[66, 43, '#efd4a0'], [72, 50, '#a4f0ff'], [45, 58, '#a7deff'], [77, 26, '#ffdcac'], [88, 56, '#9ee4fa']],
   fujihana: [[59, 35, '#ff9b61', 'embers'], [61, 62, '#ffd579', 'lightning'], [60, 46, '#d2aaf7', 'butterfly'], [71, 48, '#efb6cd', 'petal']],
+  tempest: [[43, 25, '#ff795b'], [43, 67, '#80e5e0']],
   eren: [[60, 58, '#9fd9e9'], [42, 36, '#f0af72'], [76, 74, '#a8d6f4'], [78, 45, '#eaba84']],
   'mar-heaven': [[69, 47, '#ffcc68'], [67, 66, '#59d8ff'], [73, 21, '#ff3652'], [73, 50, '#a2e9ff']],
   parasyte: [[66, 39, '#93ece2'], [65, 89, '#ffd089'], [63, 72, '#ff754a'], [58, 59, '#ffd794']],
@@ -33,7 +35,7 @@ const accents = {
   'xianni-teng': [[69, 30, '#fc4a4a'], [80, 40, '#90ef74'], [85, 37, '#d4c1ff'], [76, 50, '#ff9f47']],
   'xianni-heaven': [[67, 31, '#fff1b9'], [72, 43, '#fff6b8'], [67, 56, '#ffbf53'], [78, 62, '#ffda59']],
   'xianni-moon': [[61, 50, '#71dbff'], [80, 19, '#d589ff'], [58, 39, '#a8e8ff'], [74, 54, '#85deff']]
-} as const satisfies Record<string, readonly [Accent, Accent, Accent, Accent, ...Accent[]]>
+} as const satisfies Record<string, readonly [Accent, Accent, ...Accent[]]>
 
 export type CoverTheme = keyof typeof accents
 export const hasCovers = (base: string): base is CoverTheme => Object.hasOwn(accents, base)
@@ -75,14 +77,16 @@ export interface CoverPlan {
   order: number[]
   pins: Record<string, number>
   windOnly?: boolean
+  lightPaper?: boolean
 }
 
 export function readPlan(value: string | null, base?: CoverTheme): CoverPlan {
-  const plan: CoverPlan = { order: [...slots], pins: {} }
-  if (!value) return plan
   const available = base ? availableSlots(base) : slots
+  const plan: CoverPlan = { order: available.slice(0, slots.length), pins: {} }
+  if (!value) return plan
   try {
     const data = JSON.parse(value)
+    if (base === 'tempest' && data?.lightPaper === true) plan.lightPaper = true
     if (base === 'haku' && data?.windOnly === true) plan.windOnly = true
     if (Array.isArray(data?.order) && data.order.length > 0 && data.order.length <= available.length &&
       data.order.every((slot: number) => available.includes(slot))) {
@@ -136,7 +140,7 @@ export function movedPins(previous: ReturnType<typeof headingsIn>, next: ReturnT
 
 // Keep presentation out of the editable DOM and never interpolate the document's text into stylesheets.
 export function titleLayoutRules(base: string, headings: readonly { title: string }[]): string {
-  if (base === 'haku' || base === 'eren' || base === 'mar-heaven' || base === 'parasyte' || isAnimeTheme(base)) {
+  if (base === 'haku' || base === 'eren' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || isAnimeTheme(base)) {
     const longTitles = headings.flatMap(({ title }, i) => title.length > 10
       ? [coverSelector + ':nth-child(' + (i + 1) + ' of ' + coverHeading + ')'] : [])
     return longTitles.length ? longTitles.join(',') + '{--am-title-size:clamp(16px, 4.6cqi, 34px)}' : ''
@@ -159,9 +163,10 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
     --am-color:var(--am-color-${slot},transparent);
     ${base === 'fujihana' ? `--am-label:var(--am-label-${slot});` : ''}
     --am-frame-name:${slot === 1 ? '--am-original' : 'none'};
-    --am-glow:${slot === 1 || base === 'haku' || base === 'eren' || base === 'mar-heaven' || base === 'parasyte' ? 'none' : 'am-cover-glow'};
+    --am-glow:${slot === 1 || base === 'haku' || base === 'eren' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' ? 'none' : 'am-cover-glow'};
   }`
   const rules = plan.order.map((slot, index) => rule(`${plan.order.length}n+${index + 1}`, slot))
+  if (base === 'tempest' && plan.lightPaper) rules.push(lightPaper)
   headings.forEach(({ key }, index) => {
     const pin = plan.pins[key]
     if (pin) rules.push(rule(String(index + 1), pin))

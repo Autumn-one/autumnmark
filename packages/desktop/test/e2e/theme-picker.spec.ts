@@ -440,6 +440,28 @@ test('the sample switch follows keyboard previews and applied themes, including 
 })
 
 for (const language of ['zh-CN', 'en']) {
+  test(`Tempest preview shows all chapters and local illustrations in ${language}`, async() => {
+    test.setTimeout(90000)
+    const { app, page } = await launchWithMarkdown('# Original', {
+      preferences: { language, theme: 'light', followSystemTheme: false, themeMotion: 'full', themeMotionReduce: false },
+      suppressErrorDialog: true
+    })
+    try {
+      await clickMenuById(app, 'previewThemes')
+      await page.locator('.theme-picker [data-theme-id="tempest"]').click()
+      const preview = page.frameLocator('.theme-sample iframe')
+      await expect(preview.locator('main')).toHaveAttribute('data-motion-theme', 'tempest')
+      await expect(preview.locator('h1')).toHaveCSS('background-image', /data:image\/webp/)
+      await expect(preview.locator('h6')).toContainText(language === 'zh-CN' ? '窗台上的红叶' : 'A leaf on the sill')
+      await expect(preview.locator('.am-title-fx .am-tempest').first()).toBeVisible()
+      await inspectSampleMedia(preview)
+      await expect(preview.locator('.mu-github-alert')).toHaveCount(5)
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
+  })
+
   test(`selectable covers and illustrated stories follow the selected theme in ${language}`, async() => {
     // Every story loads two illustrations and renders four diagrams in both languages.
     test.setTimeout(180000)

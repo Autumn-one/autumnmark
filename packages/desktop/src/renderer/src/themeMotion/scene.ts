@@ -338,6 +338,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'jujutsu':
       sky(title, full ? 32 : 15, ['#89d2ff', '#608dff', '#effaff'], 8, 43)
       break
+    case 'tempest':
     case 'eren':
     case 'mar-heaven':
     case 'parasyte':
@@ -569,6 +570,11 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       break
     case 'fujihana':
       falls(air, 16, 'petal', '#f6c8dd', '#ae8adf', [5, 11], 14)
+      break
+    case 'tempest':
+      butterflies(air)
+      falls(air, 10, 'leaf', '#ff755b', '#edbf89', [7, 15], 18)
+      flecks(air, 18, ['#eabd83', '#ec7f69'], 'glint', [1, 4])
       break
     case 'eren':
       flecks(air, 28, ['#ff8546', '#ffca71'], 'ember', [1, 2.5])

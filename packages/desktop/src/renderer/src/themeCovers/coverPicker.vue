@@ -98,7 +98,26 @@
         >
         {{ t('covers.windOnly') }}
       </label>
+      <label
+        v-if="base === 'tempest'"
+        class="wind-only"
+      >
+        <input
+          v-model="plan.lightPaper"
+          type="checkbox"
+          @change="persist"
+        >
+        {{ t('covers.lightPaper') }}
+      </label>
       <footer>
+        <button
+          v-if="base === 'tempest'"
+          type="button"
+          class="effects-trigger"
+          @click="showEffects"
+        >
+          {{ t('covers.gallery') }}
+        </button>
         <button
           type="button"
           :disabled="!!current && !plan.pins[current.key]"
@@ -116,6 +135,10 @@
         </button>
       </footer>
     </div>
+    <TempestGallery
+      v-if="base === 'tempest'"
+      ref="gallery"
+    />
   </Teleport>
 </template>
 
@@ -123,10 +146,11 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Check, Close, Picture, RefreshLeft } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
+import TempestGallery from './tempestGallery.vue'
 import { useLayoutStore } from '@/store/layout'
 import {
   availableSlots, coverHeading, coverRules, coverSelector, headingsIn, loadPlan, movedPins, planKey,
-  savePlan, slots, titleLayoutRules, touchesHeading, type CoverTheme
+  readPlan, savePlan, titleLayoutRules, touchesHeading, type CoverTheme
 } from './library'
 
 const props = defineProps<{
@@ -149,9 +173,15 @@ const hover = shallowRef<HTMLElement>()
 const placement = shallowRef({ top: '', right: '' })
 const swap = ref<HTMLButtonElement>()
 const menu = ref<HTMLElement>()
+const gallery = ref<InstanceType<typeof TempestGallery>>()
 const opened = ref(false)
 const sheet = document.createElement('style')
 const events = new AbortController()
+
+function showEffects(): void {
+  menu.value?.hidePopover()
+  gallery.value?.open()
+}
 
 function persist(): void {
   savePlan(key.value, plan.value, !!props.pathname)
@@ -178,7 +208,7 @@ function choose(slot: number): void {
 
 function reset(): void {
   if (current.value) delete plan.value.pins[current.value.key]
-  else plan.value.order = [...slots]
+  else plan.value.order = readPlan(null, props.base).order
   persist()
 }
 

@@ -13,6 +13,7 @@ type Paint = (c: Pen, elapsed: number, remaining: number, box: DOMRect) => void
 export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full: boolean) {
   let active: { kind: Effect; canvas: HTMLCanvasElement; frame: number; until: number } | undefined
   const scale = full ? 1 : 0.72
+  const tempest = scene.effect === 'tempest'
   const paths = scene.effect === 'paths'
   const gems = scene.effect === 'magicStones'
   const heaven = scene.effect === 'heavenWheel'
@@ -87,7 +88,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     angle = 0,
     spin = 1
   ) {
-    const resting = kind === 'dwell' && !paths && !gems && scene.effect !== 'symbiosis'
+    const resting = kind === 'dwell' && !paths && !tempest && !gems && scene.effect !== 'symbiosis'
     const lifetime = kind === 'charge' || resting ? Infinity : duration
     const padding = heaven && kind === 'middle' ? 1.48 : 1.2
     animate(kind, point, radius * padding, lifetime, (c, age) => {
@@ -104,7 +105,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         i: 0,
         accent: artwork.primary
       }
-      if (kind === 'combo' && power === 1 && t > 0.22 && !paths && !gems && scene.effect !== 'symbiosis') {
+      if (kind === 'combo' && power === 1 && t > 0.22 && !paths && !tempest && !gems && scene.effect !== 'symbiosis') {
         c.save()
         c.globalAlpha *= 0.58
         design.release(c, { ...phase, t: (t - 0.22) / 0.78 })
@@ -275,7 +276,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       stage(kind, center, 100 * scale, 1180)
       return
     }
-    if (paths || heaven || scene.effect === 'ivoryDance' || scene.effect === 'symbiosis') {
+    if (paths || tempest || heaven || scene.effect === 'ivoryDance' || scene.effect === 'symbiosis') {
       // Anchor to the crossed edge even if the first sample is already well inside the pane.
       const edges = [
         { distance: x - box.left, angle: 0 },

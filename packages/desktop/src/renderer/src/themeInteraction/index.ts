@@ -45,8 +45,9 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const fujihana = id === 'fujihana'
   const mar = id === 'mar-heaven'
   const parasyte = id === 'parasyte'
+  const tempest = id === 'tempest'
   const eren = id === 'eren'
-  const caretEffects = fujihana || parasyte || eren
+  const caretEffects = fujihana || parasyte || eren || tempest
   const full = options.level === 'full'
   const trail = options.hover && !anime
     ? (kimimaro ? spineTrail(host, full) : hoverTrail(host, scene, full))
@@ -60,10 +61,10 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   let lastClick = -Infinity
   let lastType = -Infinity
   let lastEmber = -Infinity
-  let pageFrame = 0
   let down: { x: number; y: number; cover?: Element | null } | undefined
   let pending = 0
   let title: Element | null = null
+  let pageFrame = 0
   let headingFrame = 0
   let caretFrame = 0
   let rewardFrame = 0
@@ -89,6 +90,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     window.clearTimeout(pending)
     cancelAnimationFrame(headingFrame)
     cancelAnimationFrame(caretFrame)
+    if (!keepGate) cancelAnimationFrame(pageFrame)
     brush.reset(keepGate)
     trail?.reset()
     for (const animation of animations) animation.cancel()
@@ -189,7 +191,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const x = cover ? (point.x - cover.left) / cover.width : -1
     const y = cover ? (point.y - cover.top) / cover.height : -1
     const valley = effect === 'ripple' || effect === 'lights'
-    const onCover = cover && x >= (valley || jujutsu ? 0 : 0.46) && x <= 1 && y >= (valley ? 0.36 : 0) && y <= 1
+    const onCover = cover && x >= (valley || jujutsu || tempest ? 0 : 0.46) && x <= 1 && y >= (valley ? 0.36 : 0) && y <= 1
     if (onCover ? !options.scene : !options.click) return
     lastClick = performance.now()
     if (onCover) {
@@ -215,8 +217,9 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
         for (const cloud of host.querySelectorAll('.am-title-fx .am-haze')) move(cloud, 62, -8)
       }
     } else {
-      const chapter = mar || parasyte ? event.target.closest('.mu-container > h2') : null
-      if (chapter) pulseHeading(chapter)
+      const chapter = mar || parasyte || tempest ? event.target.closest('.mu-container > h2') : null
+      if (chapter && tempest) brush.draw(point, 'chapter')
+      else if (chapter) pulseHeading(chapter)
       else if (fujihana) {
         const subheading = event.target.closest('.mu-container > :is(h2, h3, h4)')
         if (subheading) shine(subheading)
@@ -276,7 +279,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       const focus = { x: box.left + box.width * 0.7, y: box.top + box.height * 0.55 }
       const artwork = coverScene(id, first, preset)
       brush.draw(focus, hinata ? 'twin-lions' : 'scene', box, 0, 1, artwork)
-    } else if (cue === 'milestone' && parasyte) brush.draw(point, 'milestone')
+    } else if (cue === 'milestone' && (parasyte || tempest)) brush.draw(point, 'milestone')
+    else if (cue === 'save' && tempest) brush.draw({ x: bounds.right - 84, y: top + 85 }, 'save')
     else if (cue === 'save' && jujutsu) brush.draw(point, 'stamp')
     else if (cue === 'save' && mar) {
       brush.draw({ x: bounds.right - 100, y: top + 90 }, 'save')
@@ -362,7 +366,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   host.addEventListener('beforeinput', () => {
     if (pauseTyping) pointer?.reset()
     selection?.reset()
-    if ((hinata || mar || gestures || parasyte || eren) && pauseTyping) clear()
+    if ((hinata || mar || gestures || parasyte || eren || tempest) && pauseTyping) clear()
     lastType = performance.now()
     if (options.writing) title = heading()
   }, capture)
@@ -401,11 +405,22 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   return {
     celebrate,
     changeDocument(previous: boolean) {
-      if ((!eren && !mar) || !(options.arrival || options.departure)) return
+      if ((!eren && !tempest && !mar) || !(options.arrival || options.departure)) return
       cancelAnimationFrame(pageFrame)
       pageFrame = requestAnimationFrame(() => {
         if (!activePane() || !allowed()) return
         const box = host.getBoundingClientRect()
+        if (tempest) {
+          const width = Math.min(full ? 258 : 180, box.width * 0.48)
+          const height = width * 0.7
+          const y = box.top + box.height * 0.36
+          if (previous && options.departure) {
+            const x = box.right - width
+            brush.draw({ x, y }, 'leave', new DOMRect(x, y, width, height))
+          }
+          if (options.arrival) brush.draw({ x: box.left, y }, 'open', new DOMRect(box.left, y, width, height))
+          return
+        }
         const width = Math.min(full ? 336 : 224, box.width * 0.68)
         const height = width * 0.48
         const x = box.left + (box.width - width) / 2
