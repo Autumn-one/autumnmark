@@ -43,6 +43,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const hinata = id === 'hinata'
   const clickEffect = hinata ? 'twin-lions' : kimimaro ? 'spikes' : 'click'
   const fujihana = id === 'fujihana'
+  const parasyte = id === 'parasyte'
   const full = options.level === 'full'
   const trail = options.hover && !anime
     ? (kimimaro ? spineTrail(host, full) : hoverTrail(host, scene, full))
@@ -99,6 +100,13 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const from = { x: box.left, y: box.bottom }
     const to = { x: box.right, y: box.bottom - 4 }
     brush.respond(from, 'cut', chapterScene(heading, preset), cutBounds(from, to))
+  }
+  function pulseHeading(heading: Element) {
+    const box = heading.getBoundingClientRect()
+    const page = getComputedStyle(heading, '::after')
+    const margin = page.display === 'none' ? 0 : parseFloat(page.width) || 0
+    const start = { x: box.left, y: box.bottom }
+    brush.draw(start, 'nerve', new DOMRect(start.x, start.y - 6, box.width - margin, 12))
   }
   function swipe(event: PointerEvent) {
     const start = down
@@ -178,7 +186,9 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
         for (const cloud of host.querySelectorAll('.am-title-fx .am-haze')) move(cloud, 62, -8)
       }
     } else {
-      if (fujihana) {
+      const chapter = parasyte ? event.target.closest('.mu-container > h2') : null
+      if (chapter) pulseHeading(chapter)
+      else if (fujihana) {
         const subheading = event.target.closest('.mu-container > :is(h2, h3, h4)')
         if (subheading) shine(subheading)
         else brush.respond(point, 'click', chapterScene(event.target, preset))
@@ -237,7 +247,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       const focus = { x: box.left + box.width * 0.7, y: box.top + box.height * 0.55 }
       const artwork = coverScene(id, first, preset)
       brush.draw(focus, hinata ? 'twin-lions' : 'scene', box, 0, 1, artwork)
-    } else if (cue === 'save' && jujutsu) brush.draw(point, 'stamp')
+    } else if (cue === 'milestone' && parasyte) brush.draw(point, 'milestone')
+    else if (cue === 'save' && jujutsu) brush.draw(point, 'stamp')
     else if (cue === 'save' && anime) {
       const firstCover = heading()
       const area = firstCover ? coverBounds(firstCover) : undefined
@@ -288,7 +299,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     composing = true
     pointer?.reset()
     selection?.reset()
-    if (hinata || fujihana || gestures) clear()
+    if (hinata || fujihana || gestures || parasyte) clear()
   }, capture)
   function typingEffect() {
     if (!available()) return
@@ -296,11 +307,18 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     if (!selection?.isCollapsed || !selection.rangeCount || !host.contains(selection.anchorNode)) return
     const element = selection.anchorNode?.parentElement
     if (!element || element.closest(excluded)) return
+    const chapter = parasyte ? element.closest('.mu-container > h2') : null
+    if (chapter) {
+      pulseHeading(chapter)
+      return
+    }
     const rect = selection.getRangeAt(0).getBoundingClientRect()
-    if (rect.height) brush.respond({ x: rect.x, y: rect.bottom - 3 }, 'type', chapterScene(element, preset))
+    if (!rect.height) return
+    const artwork = fujihana ? chapterScene(element, preset) : preset
+    brush.respond({ x: rect.x, y: rect.bottom - 3 }, 'type', artwork)
   }
   host.addEventListener('compositionend', () => { composing = false }, capture)
-  if (fujihana && options.writing && !pauseTyping) {
+  if ((fujihana || parasyte) && options.writing && !pauseTyping) {
     // Composition and input can commit the same text before Muya finishes placing the caret.
     const schedule = () => {
       if (!available()) return
@@ -313,7 +331,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   host.addEventListener('beforeinput', () => {
     if (pauseTyping) pointer?.reset()
     selection?.reset()
-    if ((hinata || gestures) && pauseTyping) clear()
+    if ((hinata || gestures || parasyte) && pauseTyping) clear()
     lastType = performance.now()
     if (options.writing) title = heading()
   }, capture)

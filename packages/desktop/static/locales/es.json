@@ -185,6 +185,7 @@
     "hint": "Pulsa la ilustración a la derecha del primer título de nivel 1.",
     "riftHint": "Pulsa el río tres veces para que la piedra cruce.",
     "reunionHint": "Pulsa ambas orillas para juntar las luces.",
+    "parasyteHint": "Haz clic a la derecha de la portada para ver la escena o en un título H2 para activar un impulso nervioso. Mantén pulsado y suelta para desplegar dos cuchillas.",
     "animeHint": "Mueve el puntero, haz clic, doble clic o clic derecho. Deja el puntero sobre un H1 para animar su portada.",
     "hinataHint": "Haz clic en la ilustración a la derecha de cualquier título de nivel 1 para invocar a los dos leones.",
     "capabilities": "Movimiento, interacción y música",
@@ -238,6 +239,13 @@
       "3": "La perla de Shikon",
       "4": "Viento cortante",
       "5": "Aldea nevada"
+    },
+    "parasyte": {
+      "1": "Simbiosis",
+      "2": "Invasión",
+      "3": "Curiosidad",
+      "4": "Cuchillas",
+      "5": "Amanecer"
     },
     "attack-on-titan": {
       "1": "Alba en la muralla",

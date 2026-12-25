@@ -178,7 +178,11 @@ test('featured themes paint their own responses on the cover and in the text', a
       }), { message: id + ' ' + kind, timeout: 2500 }).toBe(true)
       await painted('scene')
       const paragraph = editor.locator('.mu-paragraph').first()
-      await paragraph.hover()
+      // Continuous trails need multiple pointer samples before they have a segment to paint.
+      await paragraph.hover({ position: { x: 12, y: 8 } })
+      const row = await paragraph.boundingBox()
+      if (!row) throw new Error('Missing paragraph')
+      await page.mouse.move(row.x + 96, row.y + 8, { steps: 6 })
       await expect(response('hover')).toHaveCSS('pointer-events', 'none')
       await painted('hover')
       await paragraph.click({ delay: 170 })

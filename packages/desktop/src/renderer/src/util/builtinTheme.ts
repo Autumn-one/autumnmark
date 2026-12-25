@@ -84,6 +84,7 @@ import fujihanaStyles from '../assets/themes/fujihana.theme.css?raw'
 import animeStyles from '../assets/themes/anime.css?raw'
 import bleachStyles from '../assets/themes/bleach.theme.css?raw'
 import inuyashaStyles from '../assets/themes/inuyasha.theme.css?raw'
+import parasyteStyles from '../assets/themes/parasyte.theme.css?raw'
 import titanStyles from '../assets/themes/attack-on-titan.theme.css?raw'
 import sidebarStyles from '../assets/themes/sidebar.css?inline'
 import coverStyles from '../assets/themes/covers.css?inline'
@@ -131,6 +132,7 @@ const builtinStyles: Record<string, (css?: string) => string> = {
   hinata: (css = hinataStyles) => folio(lightTheme, afterSchoolStyles, css),
   haku: (css = hakuStyles) => folio(lightTheme, afterSchoolStyles, css),
   fujihana: (css = fujihanaStyles) => folio(dark(), afterSchoolStyles, css),
+  parasyte: (css = parasyteStyles) => folio(lightTheme, afterSchoolStyles, animeStyles, css),
   bleach: (css = bleachStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   inuyasha: (css = inuyashaStyles) => folio(lightTheme, afterSchoolStyles, animeStyles, css),
   'attack-on-titan': (css = titanStyles) => folio(lightTheme, afterSchoolStyles, animeStyles, css),

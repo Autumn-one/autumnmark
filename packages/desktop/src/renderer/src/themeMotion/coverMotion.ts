@@ -1,4 +1,5 @@
 import { coverSelector, touchesHeading } from '../themeCovers/library'
+import { drawSpores } from '../themeInteraction/parasyte/scenes'
 import { drawHinataInk } from './hinataInk'
 import { createHakuRenderer } from './haku'
 import { drawFujihana } from './fujihana'
@@ -20,7 +21,7 @@ export function attachCoverMotion(
   host: HTMLElement,
   layer: HTMLElement,
   full: boolean,
-  theme: 'hinata' | 'fujihana' | 'haku' | AnimeTheme
+  theme: 'hinata' | 'fujihana' | 'haku' | 'parasyte' | AnimeTheme
 ) {
   const haku = theme === 'haku' ? createHakuRenderer(host) : undefined
   const visible = new Map<Element, Cover>()
@@ -91,6 +92,7 @@ export function attachCoverMotion(
       const seconds = elapsed - start
       if (paint) paint(slot, seconds, full, width, height)
       else if (haku) haku.draw(pen, heading, slot, seconds, full, width, height)
+      else if (theme === 'parasyte') drawSpores(pen, slot, seconds, full, width, height)
       else if (theme === 'hinata') drawHinataInk(pen, slot, seconds, full, width, height, text)
       else drawFujihana(pen, slot, seconds, full, width, height, text)
     }

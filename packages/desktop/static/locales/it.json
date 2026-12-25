@@ -185,6 +185,7 @@
     "hint": "Fai clic sull’immagine a destra del primo titolo di livello 1.",
     "riftHint": "Fai clic sul fiume tre volte per far rimbalzare il sasso.",
     "reunionHint": "Fai clic sulle due rive per unire le luci.",
+    "parasyteHint": "Fai clic a destra sulla copertina per la scena o su un titolo H2 per un impulso nervoso. Tieni premuto e rilascia per aprire due lame.",
     "animeHint": "Muovi il mouse, fai clic, doppio clic o clic destro. Fermati su un titolo H1 per animare la copertina.",
     "hinataHint": "Fai clic sull’illustrazione a destra di un titolo di livello 1 per evocare i due leoni.",
     "capabilities": "Movimento, interazione e musica",
@@ -238,6 +239,13 @@
       "3": "Sfera dei quattro spiriti",
       "4": "Cicatrice del vento",
       "5": "Villaggio innevato"
+    },
+    "parasyte": {
+      "1": "Simbiosi",
+      "2": "Invasione",
+      "3": "Curiosità",
+      "4": "Lame",
+      "5": "Alba"
     },
     "attack-on-titan": {
       "1": "Alba sulle mura",

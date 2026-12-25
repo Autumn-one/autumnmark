@@ -36,6 +36,10 @@ Click the right side of a cover to see its scene. Changing the illustration chan
 
 ## Other scenes
 
+In **寄生兽 · 共生** (Parasyte), click the right side of an H1 to play its scene. The five covers show converging pulses, drifting spores, branching nerves, crossing blades and fading signals. Top-level H2s cycle through four margin drawings of Migi. Both ATX and Setext headings count toward the sequence. The numbers and drawings stay out of the Markdown.
+
+Click an H2 to send a pulse along its underline. Hold the mouse button and release to open two blades, or click three or five times for a matching fan of blades. With **Writing milestones** enabled, checking a task stitches a check mark, saving brings two pulses together, and every 1,000 characters releases a ring of spores. Turn off **Pause while typing** to see nerve tips at the caret.
+
 In **无量空处** (Unlimited Void), click a heading cover to play its technique. The chapter’s quotes follow its cover. Click 「苍」, 「赫」 or 「茈」 in the sample to see attraction, repulsion or both combined. The English sample uses 「Blue」, 「Red」 and 「Purple」. **Writing milestones** adds Black Flash on task completion and a seal on save. To see sparks at the caret, also turn off **Pause while typing**. **Full** motion adds stars in the margins and rain over the sidebar.
 
 In **藤花夜行** (Wisteria by Night), click or swipe across the right side of a cover for water, flame, lightning, butterflies or falling wisteria. Chapter accents follow the pinned illustration. Enable **Pointer trails** to light up subheadings on hover. With **Writing milestones** enabled, finishing a checklist leaves a brief vermilion seal. Turn off **Pause while typing** to see small trails at the caret after text input. Composition stays quiet until the input method commits the text.

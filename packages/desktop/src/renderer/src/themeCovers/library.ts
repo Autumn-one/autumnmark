@@ -6,6 +6,7 @@ type Accent = [x: number, y: number, color: string, effect?: Scene['effect']]
 const accents = {
   haku: [[66, 43, '#efd4a0'], [72, 50, '#a4f0ff'], [45, 58, '#a7deff'], [77, 26, '#ffdcac'], [88, 56, '#9ee4fa']],
   fujihana: [[59, 35, '#ff9b61', 'embers'], [61, 62, '#ffd579', 'lightning'], [60, 46, '#d2aaf7', 'butterfly'], [71, 48, '#efb6cd', 'petal']],
+  parasyte: [[66, 39, '#93ece2'], [65, 89, '#ffd089'], [63, 72, '#ff754a'], [58, 59, '#ffd794']],
   bleach: [[70, 49, '#ed4434'], [80, 70, '#ed3922'], [68, 32, '#f785ab'], [72, 65, '#ffe4d2']],
   inuyasha: [[65, 16, '#fffdb7'], [71, 51, '#ff9aef'], [66, 29, '#ffe780'], [82, 61, '#ffd098']],
   'attack-on-titan': [[77, 19, '#ffd080'], [70, 57, '#ff6d24'], [70, 66, '#ffd68a'], [70, 29, '#fff8b5']],
@@ -133,7 +134,7 @@ export function movedPins(previous: ReturnType<typeof headingsIn>, next: ReturnT
 
 // Keep presentation out of the editable DOM and never interpolate the document's text into stylesheets.
 export function titleLayoutRules(base: string, headings: readonly { title: string }[]): string {
-  if (base === 'haku' || isAnimeTheme(base)) {
+  if (base === 'haku' || base === 'parasyte' || isAnimeTheme(base)) {
     const longTitles = headings.flatMap(({ title }, i) => title.length > 10
       ? [coverSelector + ':nth-child(' + (i + 1) + ' of ' + coverHeading + ')'] : [])
     return longTitles.length ? longTitles.join(',') + '{--am-title-size:clamp(16px, 4.6cqi, 34px)}' : ''
@@ -156,7 +157,7 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
     --am-color:var(--am-color-${slot},transparent);
     ${base === 'fujihana' ? `--am-label:var(--am-label-${slot});` : ''}
     --am-frame-name:${slot === 1 ? '--am-original' : 'none'};
-    --am-glow:${slot === 1 || base === 'haku' ? 'none' : 'am-cover-glow'};
+    --am-glow:${slot === 1 || base === 'haku' || base === 'parasyte' ? 'none' : 'am-cover-glow'};
   }`
   const rules = plan.order.map((slot, index) => rule(`${plan.order.length}n+${index + 1}`, slot))
   headings.forEach(({ key }, index) => {

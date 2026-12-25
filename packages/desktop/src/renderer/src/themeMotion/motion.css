@@ -573,9 +573,15 @@
   [data-motion-theme='inuyasha'] .am-air .am-leaf {
     background: var(--chapter-icon) center / contain no-repeat;
   }
+  .am-spore {
+    display: block;
+    height: 100%;
+    background: var(--chapter-icon) center / contain no-repeat;
+  }
   .am-haku {
     border-radius: 8px;
   }
+  .am-parasyte,
   .am-fujihana {
     border-radius: 8px;
     animation: am-gleam 5.6s ease-in-out infinite;

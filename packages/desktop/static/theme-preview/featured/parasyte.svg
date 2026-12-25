@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="252" viewBox="0 0 960 252">
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#071d28"/>
+      <stop offset=".61" stop-color="#205162"/>
+      <stop offset=".88" stop-color="#ed996b"/>
+      <stop offset="1" stop-color="#693c37"/>
+    </linearGradient>
+    <pattern id="windows" width="28" height="16" patternUnits="userSpaceOnUse">
+      <rect width="28" height="16" fill="#0d2e38"/>
+      <path d="M3 3h6v5H3zM15 3h6v5h-6z" fill="#edb180" opacity=".4"/>
+    </pattern>
+  </defs>
+  <rect width="960" height="252" fill="url(#dusk)"/>
+  <circle cx="639" cy="102" r="77" fill="#e9dfbe"/>
+  <path fill="url(#windows)" d="M0 175h112v19h80v-40h42v41h105v-19h49v34h128v-17h38v-26h31v34h69v-19h38v9h55v-57h49v48h112v-15h52v85H0z"/>
+  <path fill="#061c24" d="M0 203l62-20 58 25h73l52-8 93 33 161-23 104 17 77-28 66 19 89-26 125 27v33H0zM100 252l2-212h9l2 212zM82 54h49v6H82zM821 252l4-180h7l1 180zM799 87h57v5h-57z"/>
+  <g fill="none" stroke="#081b1e" stroke-width="2">
+    <path d="M-2 32L106 56Q410 203 827 89L966 45M-3 56L108 68Q449 235 827 92L969 70M110 75L353 251M829 89L594 252"/>
+  </g>
+  <g transform="translate(484 104) rotate(-12) scale(.89)"><defs><g id="wing" fill="none" stroke="#ffe6bd" stroke-width=".85">
+<path d="M0 0C-16-24-60-34-67-22S-41-7-31-8Q-9-9 0 0Z" fill="#ffe6bd" fill-opacity=".09" stroke-width="1.4"/>
+<path d="M-66-21C-49-23-14-12 0 0M-54-26l8 8-10 8M-45-25l9 9-6 7M-35-23l13 12-8 3M-61-22l4 4 8-1M-56-17l11 2 3 4M-48-19l6-4M-37-15l5 5M-35-16l8-3M-31-9l3-4M-15-7l-5 1-9-6M-40-22l-7 4M-65-17l8 3 1-4M-52-13l6 4m29-5 3 7 5 3M-59-25l-5 4 7 8M-52-21l1-3M-49-15l-1 4M-26-17l9 8-4 3M-30-14l6-3M-8-4l-7-1-2-3"/>
+</g></defs>
+<use href="#wing" transform="rotate(-8)"/><use href="#wing" transform="rotate(-25) scale(-1.22 1.23)"/>
+<path d="M1 2C-4 22-38 22-44 39S-37 59-50 65C-36 61-44 48-41 39S-1 21 4 4Z" fill="#ffe6bd"/>
+<ellipse cx="0" cy="0" rx="7" ry="6" fill="#ffe6bd"/><path d="M-6 0q3-5 8-5M-4 3Q0-5 5-4M-2 5q5-8 7-7M2 5l4-6" stroke="#0d2b31" fill="none"/>
+</g>
+</svg>

@@ -6,6 +6,7 @@ import { beginTrailFrame, responseCanvas, type Point } from './canvas'
 import { chapterScene, paintFujihana } from './fujihana'
 import { techniqueResponse } from './jujutsu'
 import { distance } from './pointerPath'
+import { nerveTrail } from './parasyte/gestures'
 import { lightThread } from './heaven/movement'
 
 interface Mark {
@@ -20,8 +21,10 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const dust = scene.effect === 'void' ? techniqueResponse('dust', { x: 0, y: 0 }, full) : undefined
   const size = full ? 480 : 360
   const silk = scene.effect === 'heavenWheel'
-  const limit = silk ? 32 : teng ? 48 : full ? 8 : 6
-  const duration = silk ? 218 : teng ? 380 : dust?.duration ?? 450
+  const nerve = scene.effect === 'symbiosis'
+  const continuous = silk || nerve
+  const limit = continuous ? 32 : teng ? 48 : full ? 8 : 6
+  const duration = continuous ? 218 : teng ? 380 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
   const origin = { x: width / 2, y: width / 2 }
   const marks: Mark[] = []
@@ -40,7 +43,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   }
 
   function sample(point: Point, target: Element, now: number) {
-    if (silk || teng) {
+    if (continuous || teng) {
       if (marks.length >= limit) marks.shift()
       marks.push({ point, born: now, artwork: scene })
       return
@@ -85,10 +88,12 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
       }
     }
     beginTrailFrame(pen, host, tip.point, size)
-    if (silk || teng) {
-      if (silk) {
+    if (continuous || teng) {
+      if (continuous) {
         pen.globalAlpha = Math.min(1, 1.1 * (1 - (now - tip.born) / duration)) * (full ? 0.85 : 0.65)
-        lightThread(pen, marks.map(mark => mark.point), full ? 0.84 : 0.65)
+        const points = marks.map(mark => mark.point)
+        if (nerve) nerveTrail(pen, points)
+        else lightThread(pen, points, full ? 0.84 : 0.65)
       } else {
         pen.globalAlpha = full ? 1 : 0.74
         soulTrail(pen, marks.map(({ point, born }) => ({ ...point, t: born / 1000 })), now / 1000)

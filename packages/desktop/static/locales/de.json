@@ -185,6 +185,7 @@
     "hint": "Rechts auf das Bild in der ersten H1-Überschrift klicken.",
     "riftHint": "Dreimal auf den Fluss klicken, um einen Stein hinüberspringen zu lassen.",
     "reunionHint": "Beide Ufer anklicken, um die Lichter zu vereinen.",
+    "parasyteHint": "Klicke rechts auf das Titelbild für eine Szene oder auf eine H2 für einen Nervenimpuls. Halte die Maustaste gedrückt und lasse sie los, um zwei Klingen auszufahren.",
     "animeHint": "Bewege die Maus, klicke einmal, doppelt oder rechts. Verweile über einer H1 für den Titeleffekt.",
     "hinataHint": "Klicke rechts in einer H1-Überschrift auf das Bild, um die beiden Löwen zu rufen.",
     "capabilities": "Bewegung, Interaktion und Musik",
@@ -238,6 +239,13 @@
       "3": "Juwel der vier Seelen",
       "4": "Windnarbe",
       "5": "Dorf im Schnee"
+    },
+    "parasyte": {
+      "1": "Symbiose",
+      "2": "Invasion",
+      "3": "Neugier",
+      "4": "Klingen",
+      "5": "Morgengrauen"
     },
     "attack-on-titan": {
       "1": "Morgen an der Mauer",

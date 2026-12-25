@@ -171,7 +171,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
   function falls(
     host: HTMLElement,
     n: number,
-    kind: 'feather' | 'petal' | 'leaf',
+    kind: 'feather' | 'petal' | 'leaf' | 'spore',
     a: string,
     b: string,
     range: [number, number],
@@ -338,6 +338,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'jujutsu':
       sky(title, full ? 32 : 15, ['#89d2ff', '#608dff', '#effaff'], 8, 43)
       break
+    case 'parasyte':
     case 'bleach':
     case 'inuyasha':
     case 'attack-on-titan':
@@ -566,6 +567,9 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       break
     case 'fujihana':
       falls(air, 16, 'petal', '#f6c8dd', '#ae8adf', [5, 11], 14)
+      break
+    case 'parasyte':
+      falls(air, 9, 'spore', '#ab422e', '#146368', [11, 22], 21)
       break
     case 'bleach':
       flecks(air, 18, ['#e44c3d', '#fff0c9'], 'ember', [1, 3])

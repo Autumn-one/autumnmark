@@ -89,6 +89,10 @@ export const featuredThemes = [
     keywords: '进击的巨人 進撃の巨人 進擊的巨人 调查兵团 調查兵團 Attack on Titan Wings of Freedom AOT'
   },
   {
+    id: 'parasyte', name: '寄生兽 · 共生', dark: false, background: '#faf8f2',
+    keywords: '寄生獣 寄生獸 生命的准则 セイの格率 岩明均 泉新一 小右 右手 ミギー Parasyte The Maxim Shinichi Izumi Migi Symbiosis'
+  },
+  {
     id: 'haku', name: '白 · 雾中初雪', dark: false, background: '#fbfcfc',
     keywords: '火影忍者 波之国 波之國 雾隐 霧隱 再不斩 再不斬 冰遁 白 ハク Haku Naruto Zabuza Land of Waves'
   }

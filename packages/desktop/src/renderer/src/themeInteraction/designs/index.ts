@@ -1,6 +1,7 @@
 import type { featuredThemes } from 'common/theme'
 import type { Design } from './motion'
 import { kimimaro, haku, fujihana, hinata, jujutsu } from './winter'
+import { parasyte } from '../parasyte/gestures'
 import { bleach } from './bleach'
 import { xianniHeaven } from '../heaven'
 import { inuyasha, attackOnTitan, kikyoStarlight, tianyaDance } from './blades'
@@ -45,6 +46,7 @@ export const designs = {
   fujihana,
   hinata,
   jujutsu,
+  parasyte,
   bleach,
   inuyasha,
   'attack-on-titan': attackOnTitan,

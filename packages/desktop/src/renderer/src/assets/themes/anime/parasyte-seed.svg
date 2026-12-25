@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -76 168 146">
+<defs><g id="wing" fill="none" stroke="#9c452e" stroke-width=".85">
+<path d="M0 0C-16-24-60-34-67-22S-41-7-31-8Q-9-9 0 0Z" fill="#9c452e" fill-opacity=".09" stroke-width="1.4"/>
+<path d="M-66-21C-49-23-14-12 0 0M-54-26l8 8-10 8M-45-25l9 9-6 7M-35-23l13 12-8 3M-61-22l4 4 8-1M-56-17l11 2 3 4M-48-19l6-4M-37-15l5 5M-35-16l8-3M-31-9l3-4M-15-7l-5 1-9-6M-40-22l-7 4M-65-17l8 3 1-4M-52-13l6 4m29-5 3 7 5 3M-59-25l-5 4 7 8M-52-21l1-3M-49-15l-1 4M-26-17l9 8-4 3M-30-14l6-3M-8-4l-7-1-2-3"/>
+</g></defs>
+<use href="#wing" transform="rotate(-8)"/><use href="#wing" transform="rotate(-25) scale(-1.22 1.23)"/>
+<path d="M1 2C-4 22-38 22-44 39S-37 59-50 65C-36 61-44 48-41 39S-1 21 4 4Z" fill="#9c452e"/>
+<ellipse cx="0" cy="0" rx="7" ry="6" fill="#9c452e"/><path d="M-6 0q3-5 8-5M-4 3Q0-5 5-4M-2 5q5-8 7-7M2 5l4-6" stroke="#fff1d8" fill="none"/>
+
+</svg>

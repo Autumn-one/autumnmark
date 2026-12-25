@@ -441,7 +441,7 @@ test('the sample switch follows keyboard previews and applied themes, including 
 
 for (const language of ['zh-CN', 'en']) {
   test(`selectable covers and illustrated stories follow the selected theme in ${language}`, async() => {
-    // Each of the 21 stories now visits both illustrations and opens all four diagram tabs.
+    // Every story loads two illustrations and renders four diagrams in both languages.
     test.setTimeout(180000)
     const { app, page } = await launchWithMarkdown('# Original', {
       preferences: { language, theme: 'light', followSystemTheme: false, themeMotion: 'full', themeMotionReduce: false },
@@ -452,6 +452,7 @@ for (const language of ['zh-CN', 'en']) {
       const preview = page.frameLocator('.theme-sample iframe')
       for (const [id, effect, chinese, english] of [
         ['valley-scar', '.am-storm', '雨还在下', 'Still raining'],
+        ['parasyte', '.am-parasyte', '掌心的铅笔印', 'A pencil mark'],
         ['bleach', '.am-anime', '归途的蝶', 'A butterfly going home'],
         ['inuyasha', '.am-anime', '一起回去', 'Home together'],
         ['attack-on-titan', '.am-anime', '地图的尽头', 'At the edge of the map'],
@@ -718,7 +719,9 @@ test('each featured preview shows its sidebar, animated margins and four painted
       }
       const position = { x: 44, y: 186 }
       await main.hover({ position: { x: 44, y: 102 } })
-      await main.hover({ position })
+      const pane = await main.boundingBox()
+      if (!pane) throw new Error('Missing sample pane for ' + id)
+      await page.mouse.move(pane.x + position.x, pane.y + position.y, { steps: 6 })
       await painted(isAnimeTheme(id) ? 'trail' : id === 'kimimaro' ? 'spine' : id === 'jujutsu' ? 'dust' : 'hover')
       await main.click({ position })
       await painted(id === 'kimimaro' ? 'spikes' : id === 'hinata' ? 'twin-lions' : id === 'jujutsu' ? 'tap' : 'click')

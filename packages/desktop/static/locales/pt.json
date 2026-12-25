@@ -185,6 +185,7 @@
     "hint": "Clique na ilustração à direita do primeiro título de nível 1.",
     "riftHint": "Clique três vezes no rio para lançar uma pedra até a outra margem.",
     "reunionHint": "Clique nas duas margens para juntar as luzes.",
+    "parasyteHint": "Clique à direita da capa para ver a cena ou num título H2 para gerar um impulso nervoso. Mantenha pressionado e solte para abrir duas lâminas.",
     "animeHint": "Mova o ponteiro, clique, clique duas vezes ou use o botão direito. Passe sobre um título H1 para animar a capa.",
     "hinataHint": "Clique na ilustração à direita de um título de nível 1 para invocar os dois leões.",
     "capabilities": "Animação, interação e música",
@@ -238,6 +239,13 @@
       "3": "Joia de Shikon",
       "4": "Cicatriz do vento",
       "5": "Vila nevada"
+    },
+    "parasyte": {
+      "1": "Simbiose",
+      "2": "Invasão",
+      "3": "Curiosidade",
+      "4": "Lâminas",
+      "5": "Amanhecer"
     },
     "attack-on-titan": {
       "1": "Amanhecer na muralha",

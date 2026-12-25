@@ -1,3 +1,4 @@
+import { symbiosis } from '../parasyte/scenes'
 import { pineMoon, begoniaPost, springBranch, moonFan } from './garden'
 import { paperFlight, violetQuill, encore } from './paper'
 import { brassAtlas, nightFlight, solarFlare, zodiacDial, spiralArms, meteorShower } from './sky'
@@ -19,6 +20,7 @@ import { frostResponse } from '../../themeMotion/haku/weather'
 export type { Reaction } from './ink'
 
 const reactions = {
+  symbiosis: { duration: 2450, draw: symbiosis },
   pineMoon: { duration: 2100, draw: pineMoon },
   begoniaPost: { duration: 2120, draw: begoniaPost },
   springBranch: { duration: 1940, draw: springBranch },

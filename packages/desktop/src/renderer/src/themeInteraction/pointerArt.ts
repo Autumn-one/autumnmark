@@ -85,7 +85,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     angle = 0,
     spin = 1
   ) {
-    const lifetime = kind === 'charge' || kind === 'dwell' ? Infinity : duration
+    const resting = kind === 'dwell' && scene.effect !== 'symbiosis'
+    const lifetime = kind === 'charge' || resting ? Infinity : duration
     const padding = heaven && kind === 'middle' ? 1.48 : 1.2
     animate(kind, point, radius * padding, lifetime, (c, age) => {
       const t = unit(age / duration)
@@ -101,7 +102,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         i: 0,
         accent: artwork.primary
       }
-      if (kind === 'combo' && power === 1 && t > 0.22) {
+      if (kind === 'combo' && power === 1 && t > 0.22 && scene.effect !== 'symbiosis') {
         c.save()
         c.globalAlpha *= 0.58
         design.release(c, { ...phase, t: (t - 0.22) / 0.78 })
@@ -214,7 +215,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         const end = points[i]
         const span = distance(start, end)
         const angle = Math.atan2(end.y - start.y, end.x - start.x)
-        if (heaven) {
+        if (heaven || scene.effect === 'symbiosis') {
           c.save()
           c.translate(start.x, start.y)
           c.rotate(angle)
@@ -263,7 +264,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     const box = host.getBoundingClientRect()
     const x = Math.max(box.left, Math.min(box.right, point.x))
     const y = Math.max(box.top, Math.min(box.bottom, point.y))
-    if (heaven || scene.effect === 'ivoryDance') {
+    if (heaven || scene.effect === 'ivoryDance' || scene.effect === 'symbiosis') {
       // Anchor to the crossed edge even if the first sample is already well inside the pane.
       const edges = [
         { distance: x - box.left, angle: 0 },
@@ -274,9 +275,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       const nearest = edges.reduce((a, b) => a.distance <= b.distance ? a : b)
       const offset = heaven ? (kind === 'arrival' ? 20 : 56) : 88
       const duration = heaven ? (kind === 'arrival' ? 820 : 880) : 1140
-      const inset = offset * scale - nearest.distance
+      const radius = scene.effect === 'symbiosis' ? 56 : 102
+      const inset = (scene.effect === 'symbiosis' ? 48 : offset) * scale - nearest.distance
       const center = { x: x + Math.cos(nearest.angle) * inset, y: y + Math.sin(nearest.angle) * inset }
-      stage(kind, center, 102 * scale, duration, scene, 1, nearest.angle)
+      stage(kind, center, radius * scale, duration, scene, 1, nearest.angle)
       return
     }
     if (teng) {

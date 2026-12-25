@@ -763,6 +763,34 @@
         "themeCovers/art/attack-on-titan-5.webp": "39250318810649f1e5aba54e8dd57d0f851ec60bb0fda070658efa6bb1050d84"
       }
     },
+    "parasyte": {
+      "revision": 1,
+      "files": {
+        "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
+        "assets/themes/anime/parasyte-chapter-1.webp": "6f8441969b2fea866508d2e48eed4bd575d50c8f818dbe50399ccef60ccb2a80",
+        "assets/themes/anime/parasyte-chapter-2.webp": "e2249d872e4ddf83a6686440e247dbea4dd6a2ffb1e8b185d13bb09ccee3ba43",
+        "assets/themes/anime/parasyte-chapter-3.webp": "628b966d40e3078c3c6634ac0577f8badb81bf207ad5ac1fa129aaa9ec59a498",
+        "assets/themes/anime/parasyte-chapter-4.webp": "193f85aee7cad3ead9c6d627109f9045e10cbacf6d656ae585f48caf65075807",
+        "assets/themes/anime/parasyte-seed.svg": "57e38772e175e1e1aa497881a472610063afa82695d6a8fe0d83ea11f9891fd9",
+        "assets/themes/anime/parasyte-side.webp": "427c9de195b3f977f4bd62b529bcec66765692ad67b94d207b4a50b88a1deca8",
+        "assets/themes/anime/parasyte.webp": "da7b0442cd43f67abd68552193919d8d71886168ae34ed5fcb5257e8c147ba65",
+        "assets/themes/anime/serif.woff2": "5954788dc0479c1696df5e22633069015910a069251e5675d0cdd96e34186d3e",
+        "assets/themes/parasyte.theme.css": "407739793e74b1502917cb0b2547a6ed5c7e537fb33eabf3fe857de7edb342a2",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/midnight.ogg": "2cc17290ca6a0df1f268a95c2281a0cb2d3a89b43c7bdfeb719d0ae3e64cc353",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/rain.ogg": "a47fffc6d52261a94749e854a35b2a0bdb9e2be38baf8cb23b098af5806a9111",
+        "themeCovers/art/parasyte-1-wide.webp": "fde3bda4768229162234b98727e344d3229304c2cccad5b2febaf99c362a2525",
+        "themeCovers/art/parasyte-2-wide.webp": "278f731929ac3f8cf8acf8a8fc63580cc0cb69f7926cb7e71ff3263f87c89e97",
+        "themeCovers/art/parasyte-2.webp": "a051b44e4d7939c54de35f219b9ff22ea1e0be094d51c4e1a850dfdcec19b2be",
+        "themeCovers/art/parasyte-3-wide.webp": "67311981b1ec85df0373bf75aeb1eb7969669c283d91590a000355ea248a038a",
+        "themeCovers/art/parasyte-3.webp": "e57312d6e38b1d40e16d34e545c230ba6c4864e9610391ffa30c280a2aed35a4",
+        "themeCovers/art/parasyte-4-wide.webp": "714f14c2fd0568499e7c46680283b345894560ffb392c5850bc8c6f96d10dac1",
+        "themeCovers/art/parasyte-4.webp": "e9620f53c52023af6438dc6b81cc8dd4f54d325bb6e44ffcb7587c22f81e6f17",
+        "themeCovers/art/parasyte-5-wide.webp": "c7eb6497f937af835f73507366bad013363fec35f7dabc0d4134d0ea5f4d8a94",
+        "themeCovers/art/parasyte-5.webp": "6744b1f56d1365a1d07c7fa9d72e45fa033364417e7493b038abda09c853d6b1"
+      }
+    },
     "haku": {
       "revision": 2,
       "files": {

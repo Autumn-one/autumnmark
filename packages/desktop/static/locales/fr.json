@@ -185,6 +185,7 @@
     "hint": "Cliquez sur l’illustration à droite du premier titre de niveau 1.",
     "riftHint": "Cliquez trois fois sur la rivière pour faire ricocher une pierre.",
     "reunionHint": "Cliquez sur les deux rives pour réunir les lumières.",
+    "parasyteHint": "Cliquez à droite de la couverture pour jouer la scène ou sur un titre H2 pour déclencher un influx nerveux. Maintenez puis relâchez pour déployer deux lames.",
     "animeHint": "Déplacez la souris, cliquez, double-cliquez ou faites un clic droit. Survolez un titre H1 pour animer sa couverture.",
     "hinataHint": "Cliquez sur l’illustration à droite d’un titre de niveau 1 pour invoquer les deux lions.",
     "capabilities": "Animation, interaction et musique",
@@ -238,6 +239,13 @@
       "3": "Perle de Shikon",
       "4": "Cicatrice du vent",
       "5": "Village enneigé"
+    },
+    "parasyte": {
+      "1": "Symbiose",
+      "2": "Invasion",
+      "3": "Curiosité",
+      "4": "Lames",
+      "5": "Aube"
     },
     "attack-on-titan": {
       "1": "Aube sur le mur",
