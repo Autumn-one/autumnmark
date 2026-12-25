@@ -123,7 +123,7 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
     const canvas = scene.querySelector<HTMLCanvasElement>('canvas.am-storm')
     if (canvas) drawing = attachValleyStorm(host, canvas, themeMotion === 'full')
     const layer = scene.querySelector<HTMLElement>('.am-cover-layer')
-    if (layer && (base === 'hinata' || base === 'fujihana' || base === 'haku' || base === 'eren' || base === 'sand-bone' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'code-geass' || isAnimeTheme(base))) {
+    if (layer && (base === 'hinata' || base === 'fujihana' || base === 'haku' || base === 'eren' || base === 'twin-shi' || base === 'sand-bone' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'code-geass' || isAnimeTheme(base))) {
       drawing = attachCoverMotion(host, layer, themeMotion === 'full', base)
     }
   }

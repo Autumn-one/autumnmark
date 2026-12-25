@@ -210,6 +210,27 @@
       "save": "Kaydetme",
       "wind": "Ortam"
     },
+    "twinShiEffects": {
+      "click": "Kunpeng kanatları",
+      "context": "Çift göz bebeği",
+      "charge": "Göksel yargı",
+      "middle": "Dokuz Qilin adımı",
+      "circle": "On mağara",
+      "hover": "Altın tüyler",
+      "combo": "Dört ateş darbesi",
+      "stroke": "Teber",
+      "flick": "Kırık kılıç",
+      "dwell": "Göğü onar",
+      "wheel": "Bulut denizi",
+      "arrival": "Arena açılır",
+      "departure": "Arena çöker",
+      "scene": "Düello",
+      "selection": "Kemik yazısı",
+      "writing": "Rün",
+      "save": "Yüce kemiğin dirilişi",
+      "reward": "Kanat çırpışı"
+    },
+    "twinShiHint": "Kunpeng kanatları için tıklayın, çift göz bebeği için sağ tıklayın. Göksel yargı için basılı tutup bırakın. On mağarayı açmak için bir daire çizin.",
     "sandBoneEffects": {
       "click": "Kum Tabutu",
       "context": "Shukaku’nun Kalkanı",
@@ -306,6 +327,11 @@
       "1": "Aika’nın kelebeği",
       "2": "İki dost",
       "3": "Adadan mektup"
+    },
+    "twin-shi": {
+      "1": "Çarpışma",
+      "2": "Karşılaşma",
+      "3": "Çift göz bebeği"
     },
     "sand-bone": {
       "1": "Kum ve Kemik",

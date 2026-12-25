@@ -108,7 +108,7 @@ test('Seven Gods starts with five scenes and persists optional covers without to
   }
 })
 
-for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'sand-bone', 'valley-scar', 'hinata', 'seven-gods', 'fujihana', 'bleach', 'inuyasha', 'attack-on-titan', 'eren', 'mar-heaven', 'parasyte', 'tempest', 'code-geass', 'haku']) {
+for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'twin-shi', 'sand-bone', 'valley-scar', 'hinata', 'seven-gods', 'fujihana', 'bleach', 'inuyasha', 'attack-on-titan', 'eren', 'mar-heaven', 'parasyte', 'tempest', 'code-geass', 'haku']) {
   test(`split preview and standalone themed HTML retain individual cover choices for ${theme}`, async() => {
     const { app, page } = await launchWithMarkdown(content, { preferences: { ...preferences, theme, editorLayout: 'split' } })
     try {
@@ -117,9 +117,9 @@ for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'sand-bone', 'val
       await page.locator('.covers-trigger').click()
       const menu = page.locator('.covers-menu:popover-open')
       await menu.locator('select').selectOption({ index: 2 })
-      await menu.locator(theme === 'tempest' ? '[data-cover="3"]' : '[data-cover="5"]').click()
+      await menu.locator(theme === 'tempest' || theme === 'twin-shi' ? '[data-cover="3"]' : '[data-cover="5"]').click()
       await menu.locator('.done').click()
-      const expected = theme === 'tempest' ? [1, 3, 3, 1, 2, 3] : [1, 5, 3, 4, 5, 1]
+      const expected = theme === 'tempest' || theme === 'twin-shi' ? [1, 3, 3, 1, 2, 3] : [1, 5, 3, 4, 5, 1]
       await expect.poll(() => sequence(titles)).toEqual(expected)
       const file = test.info().outputPath('covers.html')
       await app.evaluate(({ dialog }, filePath) => {

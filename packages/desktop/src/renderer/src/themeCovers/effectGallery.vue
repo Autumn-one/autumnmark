@@ -67,23 +67,34 @@ import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Close, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { effects as tempestEffects, paintMotif } from '../themeInteraction/tempest/motifs'
+import { duelEffects, paintDuelEffect } from '../themeInteraction/twinShi/gallery'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'sand-bone' | 'tempest' }>()
+const props = defineProps<{ base: 'sand-bone' | 'tempest' | 'twin-shi' }>()
 type Preview = { label: string; paint: (c: CanvasRenderingContext2D, t: number) => void }
-const effects: Preview[] = props.base === 'sand-bone'
-  ? sandEffects.map(kind => ({
-    label: 'experience.sandBoneEffects.' + kind,
-    paint: (c, t) => paintSandEffect(c, kind, t)
-  }))
-  : tempestEffects.map(kind => ({
+function previews(): Preview[] {
+  if (props.base === 'twin-shi') {
+    return duelEffects.map(kind => ({
+      label: 'experience.twinShiEffects.' + kind,
+      paint: (c, t) => paintDuelEffect(c, kind, t)
+    }))
+  }
+  if (props.base === 'sand-bone') {
+    return sandEffects.map(kind => ({
+      label: 'experience.sandBoneEffects.' + kind,
+      paint: (c, t) => paintSandEffect(c, kind, t)
+    }))
+  }
+  return tempestEffects.map(kind => ({
     label: 'experience.tempestEffects.' + kind,
     paint: (c, t) => {
       c.scale(3.35, 3.35)
       paintMotif(c, kind, t)
     }
   }))
+}
 
+const effects = previews()
 const { t } = useI18n()
 const dialog = ref<HTMLDialogElement>()
 const stage = ref<HTMLCanvasElement>()

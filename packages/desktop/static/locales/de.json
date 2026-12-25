@@ -210,6 +210,27 @@
       "save": "Speichern",
       "wind": "Umgebung"
     },
+    "twinShiEffects": {
+      "click": "Kunpeng-Flügel",
+      "context": "Doppelpupillen",
+      "charge": "Himmelsblitz",
+      "middle": "Neun Qilin-Schritte",
+      "circle": "Zehn Grotten",
+      "hover": "Goldfedern",
+      "combo": "Vier Feuerschläge",
+      "stroke": "Hellebarde",
+      "flick": "Schwertsplitter",
+      "dwell": "Himmelsheilung",
+      "wheel": "Wolkenflut",
+      "arrival": "Arena öffnet sich",
+      "departure": "Arena zerbricht",
+      "scene": "Duell",
+      "selection": "Knochenschrift",
+      "writing": "Rune",
+      "save": "Knochen erneuert",
+      "reward": "Flügelschlag"
+    },
+    "twinShiHint": "Klicke für Kunpeng-Flügel, rechtsklicke für Doppelpupillen. Halte die Taste gedrückt und lass sie für den Himmelsblitz los. Ein Kreis öffnet zehn Grotten.",
     "sandBoneEffects": {
       "click": "Sandsarg",
       "context": "Shukakus Schild",
@@ -306,6 +327,11 @@
       "1": "Aikas Schmetterling",
       "2": "Zwei Freunde",
       "3": "Inselbrief"
+    },
+    "twin-shi": {
+      "1": "Aufprall",
+      "2": "Gegenüber",
+      "3": "Doppelpupillen"
     },
     "sand-bone": {
       "1": "Sand und Knochen",

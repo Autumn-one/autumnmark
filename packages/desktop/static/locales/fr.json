@@ -210,6 +210,27 @@
       "save": "Enregistrer",
       "wind": "Ambiance"
     },
+    "twinShiEffects": {
+      "click": "Ailes du Kunpeng",
+      "context": "Pupilles doubles",
+      "charge": "Jugement céleste",
+      "middle": "Neuf pas du Qilin",
+      "circle": "Dix grottes",
+      "hover": "Plumes dorées",
+      "combo": "Quatre coups de feu",
+      "stroke": "Hallebarde",
+      "flick": "Lame brisée",
+      "dwell": "Réparer le ciel",
+      "wheel": "Mer de nuages",
+      "arrival": "Ouverture de l’arène",
+      "departure": "Arène brisée",
+      "scene": "Duel",
+      "selection": "Écriture sur os",
+      "writing": "Rune",
+      "save": "Renaissance de l’os suprême",
+      "reward": "Battement d’ailes"
+    },
+    "twinShiHint": "Cliquez pour déployer les ailes du Kunpeng ou faites un clic droit pour les pupilles doubles. Maintenez puis relâchez pour le jugement céleste. Tracez un cercle pour ouvrir dix grottes.",
     "sandBoneEffects": {
       "click": "Cercueil de sable",
       "context": "Bouclier de Shukaku",
@@ -306,6 +327,11 @@
       "1": "Papillon d’Aika",
       "2": "Deux amis",
       "3": "Lettre de l’île"
+    },
+    "twin-shi": {
+      "1": "Choc",
+      "2": "Face-à-face",
+      "3": "Pupilles doubles"
     },
     "sand-bone": {
       "1": "Sable et os",

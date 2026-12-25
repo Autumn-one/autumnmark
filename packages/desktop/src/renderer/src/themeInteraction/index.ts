@@ -46,10 +46,11 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const mar = id === 'mar-heaven'
   const parasyte = id === 'parasyte'
   const tempest = id === 'tempest'
+  const duel = effect === 'twinShi'
   const sandBone = effect === 'sandBone'
   const eren = id === 'eren'
   const geass = id === 'code-geass'
-  const caretEffects = fujihana || parasyte || eren || tempest || geass || sandBone
+  const caretEffects = fujihana || parasyte || eren || tempest || geass || duel || sandBone
   const full = options.level === 'full'
   const trail = options.hover && !anime
     ? (kimimaro ? spineTrail(host, full) : hoverTrail(host, scene, full))
@@ -193,7 +194,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const x = cover ? (point.x - cover.left) / cover.width : -1
     const y = cover ? (point.y - cover.top) / cover.height : -1
     const valley = effect === 'ripple' || effect === 'lights'
-    const onCover = cover && x >= (valley || jujutsu || tempest || sandBone ? 0 : 0.46) && x <= 1 && y >= (valley ? 0.36 : 0) && y <= 1
+    const onCover = cover && x >= (valley || jujutsu || tempest || duel || sandBone ? 0 : 0.46) && x <= 1 && y >= (valley ? 0.36 : 0) && y <= 1
     if (onCover ? !options.scene : !options.click) return
     lastClick = performance.now()
     if (onCover) {
@@ -235,6 +236,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     }
   }
   function secondaryGesture(event: MouseEvent, kind: 'context' | 'double') {
+    if (duel && kind === 'double' && !options.combo) return
     if (kind === 'double' && pointer?.suppressTap()) return
     if (event.button !== (kind === 'context' ? 2 : 0) || !available(true) || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
@@ -282,7 +284,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       const artwork = coverScene(id, first, preset)
       brush.draw(focus, hinata ? 'twin-lions' : 'scene', box, 0, 1, artwork)
     } else if (cue === 'milestone' && (parasyte || tempest)) brush.draw(point, 'milestone')
-    else if (cue === 'save' && tempest) brush.draw({ x: bounds.right - 84, y: top + 85 }, 'save')
+    else if (cue === 'save' && (tempest || duel)) brush.draw({ x: bounds.right - 84, y: top + 85 }, 'save')
     else if (cue === 'save' && jujutsu) brush.draw(point, 'stamp')
     else if (cue === 'save' && mar) {
       brush.draw({ x: bounds.right - 100, y: top + 90 }, 'save')
@@ -368,7 +370,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   host.addEventListener('beforeinput', () => {
     if (pauseTyping) pointer?.reset()
     selection?.reset()
-    if ((hinata || mar || gestures || parasyte || eren || tempest || geass || sandBone) && pauseTyping) clear()
+    if ((hinata || mar || gestures || parasyte || eren || tempest || geass || duel || sandBone) && pauseTyping) clear()
     lastType = performance.now()
     if (options.writing) title = heading()
   }, capture)
@@ -396,7 +398,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   document.addEventListener('scroll', () => {
     pointer?.scroll()
     // A tab restores its scroll offset after the gate has opened at the viewport edge.
-    clear(mar || geass)
+    clear(mar || geass || duel)
   }, capture)
   function refreshVisibility() {
     reset()
@@ -407,7 +409,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   return {
     celebrate,
     changeDocument(previous: boolean) {
-      if ((!eren && !tempest && !mar && !geass && !sandBone) || !(options.arrival || options.departure)) return
+      if ((!eren && !tempest && !mar && !geass && !duel && !sandBone) || !(options.arrival || options.departure)) return
       cancelAnimationFrame(pageFrame)
       pageFrame = requestAnimationFrame(() => {
         if (!activePane() || !allowed()) return

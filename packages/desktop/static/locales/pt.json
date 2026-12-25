@@ -210,6 +210,27 @@
       "save": "Salvar",
       "wind": "Ambiente"
     },
+    "twinShiEffects": {
+      "click": "Asas de Kunpeng",
+      "context": "Pupilas duplas",
+      "charge": "Julgamento celeste",
+      "middle": "Nove passos de Qilin",
+      "circle": "Dez grutas",
+      "hover": "Penas douradas",
+      "combo": "Quatro golpes de fogo",
+      "stroke": "Alabarda",
+      "flick": "Espada quebrada",
+      "dwell": "Reparar o céu",
+      "wheel": "Mar de nuvens",
+      "arrival": "Abertura da arena",
+      "departure": "Queda da arena",
+      "scene": "Duelo",
+      "selection": "Escrita em osso",
+      "writing": "Runa",
+      "save": "Renascimento do osso supremo",
+      "reward": "Bater de asas"
+    },
+    "twinShiHint": "Clique para abrir as asas de Kunpeng ou use o botão direito para as pupilas duplas. Segure e solte para invocar o julgamento celeste. Desenhe um círculo para abrir dez grutas.",
     "sandBoneEffects": {
       "click": "Caixão de areia",
       "context": "Escudo de Shukaku",
@@ -306,6 +327,11 @@
       "1": "Borboleta de Aika",
       "2": "Dois amigos",
       "3": "Carta da ilha"
+    },
+    "twin-shi": {
+      "1": "Choque",
+      "2": "Frente a frente",
+      "3": "Pupilas duplas"
     },
     "sand-bone": {
       "1": "Areia e ossos",

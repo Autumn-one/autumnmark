@@ -210,6 +210,27 @@
       "save": "Opslaan",
       "wind": "Omgeving"
     },
+    "twinShiEffects": {
+      "click": "Kunpeng-vleugels",
+      "context": "Dubbele pupillen",
+      "charge": "Hemels oordeel",
+      "middle": "Negen Qilin-stappen",
+      "circle": "Tien grotten",
+      "hover": "Gouden veren",
+      "combo": "Vier vuurslagen",
+      "stroke": "Hellebaard",
+      "flick": "Gebroken zwaard",
+      "dwell": "De hemel herstellen",
+      "wheel": "Wolkenzee",
+      "arrival": "Arena opent",
+      "departure": "Arena stort in",
+      "scene": "Duel",
+      "selection": "Botschrift",
+      "writing": "Rune",
+      "save": "Wedergeboorte",
+      "reward": "Vleugelslag"
+    },
+    "twinShiHint": "Klik voor de vleugels van Kunpeng of rechtsklik voor dubbele pupillen. Houd ingedrukt en laat los voor het hemelse oordeel. Teken een cirkel om tien grotten te openen.",
     "sandBoneEffects": {
       "click": "Zandkist",
       "context": "Schild van Shukaku",
@@ -306,6 +327,11 @@
       "1": "Aika’s vlinder",
       "2": "Twee vrienden",
       "3": "Eilandbrief"
+    },
+    "twin-shi": {
+      "1": "Botsing",
+      "2": "Oog in oog",
+      "3": "Dubbele pupillen"
     },
     "sand-bone": {
       "1": "Zand en botten",

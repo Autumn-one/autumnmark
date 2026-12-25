@@ -210,6 +210,27 @@
       "save": "Salva",
       "wind": "Ambiente"
     },
+    "twinShiEffects": {
+      "click": "Ali di Kunpeng",
+      "context": "Doppie pupille",
+      "charge": "Giudizio celeste",
+      "middle": "Nove passi di Qilin",
+      "circle": "Dieci grotte",
+      "hover": "Piume dorate",
+      "combo": "Quattro colpi di fuoco",
+      "stroke": "Alabarda",
+      "flick": "Lama spezzata",
+      "dwell": "Riparare il cielo",
+      "wheel": "Mare di nubi",
+      "arrival": "Apertura dell’arena",
+      "departure": "Crollo dell’arena",
+      "scene": "Duello",
+      "selection": "Scrittura su osso",
+      "writing": "Runa",
+      "save": "Rinascita dell’osso supremo",
+      "reward": "Battito d’ali"
+    },
+    "twinShiHint": "Fai clic per le ali di Kunpeng o clic destro per le doppie pupille. Tieni premuto e rilascia per il giudizio celeste. Traccia un cerchio per aprire dieci grotte.",
     "sandBoneEffects": {
       "click": "Bara di sabbia",
       "context": "Scudo di Shukaku",
@@ -306,6 +327,11 @@
       "1": "Farfalla di Aika",
       "2": "Due amici",
       "3": "Lettera dall’isola"
+    },
+    "twin-shi": {
+      "1": "Scontro",
+      "2": "Faccia a faccia",
+      "3": "Doppie pupille"
     },
     "sand-bone": {
       "1": "Sabbia e ossa",

@@ -17,6 +17,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const requiem = scene.effect === 'requiem'
   const paths = scene.effect === 'paths'
   const gems = scene.effect === 'magicStones'
+  const duel = scene.effect === 'twinShi'
   const sand = scene.effect === 'sandBone'
   const heaven = scene.effect === 'heavenWheel'
   const count = full ? 24 : 14
@@ -90,7 +91,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     angle = 0,
     spin = 1
   ) {
-    const resting = kind === 'dwell' && !paths && !tempest && !gems && scene.effect !== 'symbiosis'
+    const resting = kind === 'dwell' && !paths && !tempest && !gems && !duel && scene.effect !== 'symbiosis'
     const lifetime = kind === 'charge' || resting ? Infinity : duration
     const padding = heaven && kind === 'middle' ? 1.48 : 1.2
     animate(kind, point, radius * padding, lifetime, (c, age) => {
@@ -107,7 +108,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         i: 0,
         accent: artwork.primary
       }
-      if (kind === 'combo' && power === 1 && t > 0.22 && !requiem && !paths && !tempest && !gems && scene.effect !== 'symbiosis') {
+      if (kind === 'combo' && power === 1 && t > 0.22 && !requiem && !paths && !tempest && !gems && !duel && scene.effect !== 'symbiosis') {
         c.save()
         c.globalAlpha *= 0.58
         design.release(c, { ...phase, t: (t - 0.22) / 0.78 })
@@ -184,7 +185,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     const duration = 620
     animate('flick', landing, 220 * scale, duration, (c, age) => {
       const progress = unit(age / duration)
-      if (heaven || gems) {
+      if (heaven || gems || duel) {
         c.rotate(angle)
         c.scale(1.44 * scale, 1.44 * scale)
         c.translate(-36, 0)
@@ -225,7 +226,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         const end = points[i]
         const span = distance(start, end)
         const angle = Math.atan2(end.y - start.y, end.x - start.x)
-        if (paths || requiem || heaven || scene.effect === 'symbiosis') {
+        if (duel || paths || requiem || heaven || scene.effect === 'symbiosis') {
           c.save()
           c.translate(start.x, start.y)
           c.rotate(angle)
@@ -297,7 +298,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       })
       return
     }
-    if (paths || tempest || requiem || heaven || scene.effect === 'ivoryDance' || scene.effect === 'symbiosis') {
+    if (duel || paths || tempest || requiem || heaven || scene.effect === 'ivoryDance' || scene.effect === 'symbiosis') {
       // Anchor to the crossed edge even if the first sample is already well inside the pane.
       const edges = [
         { distance: x - box.left, angle: 0 },

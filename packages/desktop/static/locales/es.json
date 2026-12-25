@@ -210,6 +210,27 @@
       "save": "Guardar",
       "wind": "Ambiente"
     },
+    "twinShiEffects": {
+      "click": "Alas de Kunpeng",
+      "context": "Pupilas dobles",
+      "charge": "Juicio celestial",
+      "middle": "Nueve pasos de Qilin",
+      "circle": "Diez grutas",
+      "hover": "Plumas doradas",
+      "combo": "Cuatro golpes de fuego",
+      "stroke": "Alabarda",
+      "flick": "Espada rota",
+      "dwell": "Restaurar el cielo",
+      "wheel": "Mar de nubes",
+      "arrival": "Apertura de la arena",
+      "departure": "Colapso de la arena",
+      "scene": "Duelo",
+      "selection": "Escritura ósea",
+      "writing": "Runa",
+      "save": "Renace el hueso supremo",
+      "reward": "Aleteo"
+    },
+    "twinShiHint": "Haz clic para desplegar las alas de Kunpeng o clic derecho para activar las pupilas dobles. Mantén pulsado y suelta para invocar el juicio celestial. Dibuja un círculo para abrir diez grutas.",
     "sandBoneEffects": {
       "click": "Ataúd de arena",
       "context": "Escudo de Shukaku",
@@ -306,6 +327,11 @@
       "1": "La mariposa de Aika",
       "2": "Dos amigos",
       "3": "Carta de la isla"
+    },
+    "twin-shi": {
+      "1": "Choque",
+      "2": "Cara a cara",
+      "3": "Pupilas dobles"
     },
     "sand-bone": {
       "1": "Arena y hueso",

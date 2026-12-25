@@ -342,6 +342,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'eren':
     case 'mar-heaven':
     case 'code-geass':
+    case 'twin-shi':
     case 'sand-bone':
     case 'parasyte':
     case 'bleach':
@@ -623,6 +624,9 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       break
     case 'tianya-dance':
       falls(air, 13, 'petal', '#f5bfd7', '#d882aa', [6, 12], 16)
+      break
+    case 'twin-shi':
+      flecks(air, full ? 36 : 14, ['#ffba45', '#69f6ff', '#ffedba'], 'ember', [1, 2.7])
       break
     case 'sand-bone':
       flecks(air, full ? 32 : 15, ['#c37c29', '#ad4627', '#8b9977'], 'dot', [1.4, 3.6])

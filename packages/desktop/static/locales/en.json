@@ -339,6 +339,27 @@
       "save": "Save · Tree seal",
       "wind": "Ambient · Tempest"
     },
+    "twinShiEffects": {
+      "click": "Click · Kunpeng wings",
+      "context": "Right click · Double Pupils",
+      "charge": "Hold · Heavenly judgment",
+      "middle": "Middle click · Nine Qilin steps",
+      "circle": "Circle · Ten grottoes",
+      "hover": "Move · Golden feathers",
+      "combo": "Combo · Four Vermilion strikes",
+      "stroke": "Drag · Halberd",
+      "flick": "Flick · Broken blade",
+      "dwell": "Hover · Mend the heavens",
+      "wheel": "Scroll · Cloud tide",
+      "arrival": "Enter · Arena opens",
+      "departure": "Leave · Arena shatters",
+      "scene": "Cover interactions · Duel",
+      "selection": "Select · Bone script",
+      "writing": "Type · Rune",
+      "save": "Save · Supreme Bone reborn",
+      "reward": "Check · Fledgling wings"
+    },
+    "twinShiHint": "Click for Kunpeng wings or right-click for Double Pupils. Hold and release for heavenly judgment, middle-click for nine Qilin steps, or trace a circle to open ten grottoes.",
     "sandBoneEffects": {
       "click": "Click · Sand Coffin",
       "context": "Right click · Shield",
@@ -435,6 +456,11 @@
       "1": "Aika’s butterfly",
       "2": "Two friends",
       "3": "Island letter"
+    },
+    "twin-shi": {
+      "1": "Clash",
+      "2": "Face-off",
+      "3": "Double Pupils"
     },
     "sand-bone": {
       "1": "Sand and Bone",

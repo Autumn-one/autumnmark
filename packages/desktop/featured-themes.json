@@ -557,6 +557,28 @@
         "themeCovers/art/marineford-embers-5.webp": "7ac0799bdf772aa9d4810349c9511ddd6d6a39ecbe8d28a95c131dd55795fb74"
       }
     },
+    "twin-shi": {
+      "revision": 1,
+      "files": {
+        "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
+        "assets/themes/anime/serif.woff2": "5954788dc0479c1696df5e22633069015910a069251e5675d0cdd96e34186d3e",
+        "assets/themes/anime/twin-shi-bone.svg": "e5cd7eab556a05f4e8c3c783e177ac937257fc324ab4db6cc0f754ca4fdf09f5",
+        "assets/themes/anime/twin-shi-eye.svg": "1c0c10b307ef6cf0a8c6f7424579b98a5990c0953d4075d27d2ccd948ee2c9aa",
+        "assets/themes/anime/twin-shi-side.webp": "173b91f80f1f43a3cc640f8bb87ad96245190b75099e1ed2351ac8e5d360dddd",
+        "assets/themes/anime/twin-shi.webp": "29f742839c21d45e93b2c8f8ee7be63ed1a103b77fe5cbd63d4e8c7b99d56073",
+        "assets/themes/twin-shi.theme.css": "6405b3f95a6e41ab31ba892b2924ab960c8b32149cd4f65bd41b88dc67f9aeaf",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/rift.ogg": "c9999e6e71c663261ff652931e13c03d2cf7cfce72226eadc7976221beb412f7",
+        "themeAudio/sounds/space.ogg": "f6a291a57fb3b9774c98a74835d49581b34ee28d5960aa84ae359501a928cd73",
+        "themeAudio/sounds/spark.ogg": "a9d8d81c8c3ecc5230fb5a0084ecd1c62e382ae8f8af31aa740ae4d4c4bde1c8",
+        "themeCovers/art/twin-shi-1-wide.webp": "93e31e6d5f03a32b95c169bb44b870d50b59ad6fc123bdce86f94b0ca8ff2b2d",
+        "themeCovers/art/twin-shi-2-wide.webp": "02a220f548497d814a020a47afc5fe793a030bfd5196a8277bb724f7832e6eae",
+        "themeCovers/art/twin-shi-2.webp": "1011438346cba945b934a8c0f65d232c8833c2a634caba4c593a7039bdeccceb",
+        "themeCovers/art/twin-shi-3-wide.webp": "10303cc633894c819081ecef3068597d86dbfee331dcb3e0e0bf2237ce00765a",
+        "themeCovers/art/twin-shi-3.webp": "f1aca85fa7196bfae3e3b350191245e00512ba7db1f2449a80f64a5230b378d6"
+      }
+    },
     "seven-gods": {
       "revision": 2,
       "files": {

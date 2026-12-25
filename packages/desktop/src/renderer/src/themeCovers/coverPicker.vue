@@ -111,7 +111,7 @@
       </label>
       <footer>
         <button
-          v-if="base === 'tempest' || base === 'sand-bone'"
+          v-if="base === 'tempest' || base === 'sand-bone' || base === 'twin-shi'"
           type="button"
           class="effects-trigger"
           @click="showEffects"
@@ -136,7 +136,7 @@
       </footer>
     </div>
     <EffectGallery
-      v-if="base === 'tempest' || base === 'sand-bone'"
+      v-if="base === 'tempest' || base === 'sand-bone' || base === 'twin-shi'"
       :key="base"
       ref="gallery"
       :base="base"

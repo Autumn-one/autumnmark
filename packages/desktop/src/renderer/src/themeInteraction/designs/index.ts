@@ -4,6 +4,7 @@ import { kimimaro, haku, fujihana, hinata, jujutsu } from './winter'
 import { tempest } from '../tempest'
 import { eren } from '../eren/gestures'
 import { marHeaven } from '../mar/gestures'
+import { twinShi } from '../twinShi/gestures'
 import { sandBone } from '../sandBone/gestures'
 import { parasyte } from '../parasyte/gestures'
 import { geass } from '../geass'
@@ -46,6 +47,7 @@ import {
 } from './sky'
 
 export const designs = {
+  'twin-shi': twinShi,
   'sand-bone': sandBone,
   kimimaro,
   haku,

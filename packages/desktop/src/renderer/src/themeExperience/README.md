@@ -36,6 +36,8 @@ Click the right side of a cover to see its scene. Changing the illustration chan
 
 ## Other scenes
 
+In **双石大战** (Duel of the Two Shi), chapter covers cycle through Clash, Face-off and Double Pupils. Use **Covers** in the footer to pin one to a heading or replay all 18 effects. Click the page to spread Kunpeng's wings, right-click to open the double pupils, or hold and release for a lightning strike. Press the middle button for nine Qilin steps, or trace a circle for ten grottoes. Switching tabs opens and shatters the arena. Turn off **Pause while typing** to see bone runes as you write.
+
 In **魔兵传奇 · 童话之门** (MÄR Heaven), the five covers feature Ginta and Babbo, the gate, magic stones, the chessboard and the ice crown. Click the right side of a cover to trigger its scene. Each top-level H2 gets a numbered shield and one of four illustrations. Clicking the heading sends a ruby along its rule.
 
 Move into the document to open the gate and out to seal it. Switching tabs seals the previous gate and opens the next one. Hold the left button to charge the stones, then release to fire. Middle-click to launch bubbles, double-click for ice, or trace a circle without pressing a button to summon all eight stones. Right-clicking places a knight beside the menu. Completing a task earns a crown and saving returns the stones to their sockets.
