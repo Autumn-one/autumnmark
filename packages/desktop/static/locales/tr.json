@@ -186,6 +186,7 @@
     "riftHint": "Taşı karşıya sektirmek için nehre üç kez tıklayın.",
     "reunionHint": "Işıkları birleştirmek için iki kıyıya da tıklayın.",
     "erenHint": "Yıldırım için basılı tutup bırakın. Yollar ağacı için basmadan daire çizin. Orta tık kancaları fırlatır, sağ tık anahtarı çevirir.",
+    "marHint": "Işın için basılı tutup bırakın, baloncuklar için orta tuşa tıklayın veya sekiz sihirli taşı uyandırmak için fareyle bir çember çizin.",
     "parasyteHint": "Sahne için kapağın sağına, sinir sinyali için bir H2 başlığına tıklayın. İki bıçağı açmak için basılı tutup bırakın.",
     "animeHint": "Fareyi hareket ettirin, tıklayın, çift tıklayın veya sağ tıklayın. Kapağı canlandırmak için bir H1 üzerinde bekleyin.",
     "hinataHint": "İki aslanı çağırmak için herhangi bir H1 başlığının sağındaki resme tıklayın.",
@@ -247,6 +248,13 @@
       "3": "Saldırı Titanı",
       "4": "Yollar",
       "5": "Tepedeki ağaç"
+    },
+    "mar-heaven": {
+      "1": "Ginta ve Babbo",
+      "2": "Boyut kapısı",
+      "3": "Uyuyan sihirli taşlar",
+      "4": "Siyah at",
+      "5": "Buz tacı"
     },
     "parasyte": {
       "1": "Ortak yaşam",

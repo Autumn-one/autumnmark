@@ -238,6 +238,7 @@ const { options, scene, available, audition, preview, patch, endPreview } = useS
 const hint = computed(() => {
   switch (scene.value) {
     case 'eren': return 'experience.erenHint'
+    case 'mar-heaven': return 'experience.marHint'
     case 'parasyte': return 'experience.parasyteHint'
     case 'bleach':
     case 'inuyasha':

@@ -186,6 +186,7 @@
     "riftHint": "Klik driemaal op de rivier om een steen naar de overkant te laten stuiteren.",
     "reunionHint": "Klik op beide oevers om het licht samen te brengen.",
     "erenHint": "Houd ingedrukt en laat los voor bliksem. Teken zonder te klikken een cirkel voor de boom van de Paden. De middelste knop lanceert twee haken en de rechter draait de sleutel.",
+    "marHint": "Houd ingedrukt en laat los voor een lichtstraal, klik met de middelste muisknop voor bellen of teken een cirkel om acht toverstenen te wekken.",
     "parasyteHint": "Klik rechts op de omslag voor de scène of op een H2 voor een zenuwimpuls. Houd ingedrukt en laat los om twee messen uit te klappen.",
     "animeHint": "Beweeg de muis, klik, dubbelklik of klik met rechts. Houd de muis boven een H1 om de omslag te animeren.",
     "hinataHint": "Klik op de illustratie rechts van een H1-kop om de twee leeuwen op te roepen.",
@@ -247,6 +248,13 @@
       "3": "Aanvalstitan",
       "4": "Paden",
       "5": "De boom op de heuvel"
+    },
+    "mar-heaven": {
+      "1": "Ginta en Babbo",
+      "2": "Dimensiepoort",
+      "3": "Slapende toverstenen",
+      "4": "Het zwarte paard",
+      "5": "IJskroon"
     },
     "parasyte": {
       "1": "Symbiose",

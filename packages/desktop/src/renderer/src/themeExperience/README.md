@@ -36,6 +36,10 @@ Click the right side of a cover to see its scene. Changing the illustration chan
 
 ## Other scenes
 
+In **魔兵传奇 · 童话之门** (MÄR Heaven), the five covers feature Ginta and Babbo, the gate, magic stones, the chessboard and the ice crown. Click the right side of a cover to trigger its scene. Each top-level H2 gets a numbered shield and one of four illustrations. Clicking the heading sends a ruby along its rule.
+
+Move into the document to open the gate and out to seal it. Switching tabs seals the previous gate and opens the next one. Hold the left button to charge the stones, then release to fire. Middle-click to launch bubbles, double-click for ice, or trace a circle without pressing a button to summon all eight stones. Right-clicking places a knight beside the menu. Completing a task earns a crown and saving returns the stones to their sockets.
+
 In **寄生兽 · 共生** (Parasyte), click the right side of an H1 to play its scene. The five covers show converging pulses, drifting spores, branching nerves, crossing blades and fading signals. Top-level H2s cycle through four margin drawings of Migi. Both ATX and Setext headings count toward the sequence. The numbers and drawings stay out of the Markdown.
 
 Click an H2 to send a pulse along its underline. Hold the mouse button and release to open two blades, or click three or five times for a matching fan of blades. With **Writing milestones** enabled, checking a task stitches a check mark, saving brings two pulses together, and every 1,000 characters releases a ring of spores. Turn off **Pause while typing** to see nerve tips at the caret.

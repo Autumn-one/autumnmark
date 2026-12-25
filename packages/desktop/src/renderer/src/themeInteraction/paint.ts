@@ -1,4 +1,5 @@
 import { turnPage, writeEmbers } from './eren/scenes'
+import { marChapter, marGate } from './mar/scenes'
 import { writing, type WritingEffect } from './parasyte/scenes'
 import { drawStorm, isStorm } from '../themeMotion/storm'
 import type { Scene } from '../themeExperience/registry'
@@ -13,7 +14,7 @@ import type { Gesture } from './anime/actions'
 import { animeResponse } from './anime/response'
 
 type Pen = CanvasRenderingContext2D
-type ResponseKind = 'open' | 'leave' | Reaction | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
+type ResponseKind = 'open' | 'leave' | 'chapter' | Reaction | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
 const heavenDurations: Partial<Record<ResponseKind, number>> = { click: 480, double: 700, context: 780 }
 
 function isGesture(kind: ResponseKind): kind is Gesture {
@@ -116,9 +117,12 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       if (response) {
         response.paint(c, t)
       } else if (kind === 'open' || kind === 'leave') {
-        turnPage(c, kind === 'open', width, height, t)
+        if (scene.effect === 'magicStones') marGate(c, t, width, height, kind === 'leave')
+        else turnPage(c, kind === 'open', width, height, t)
       } else if (scene.effect === 'paths' && kind === 'type') {
         writeEmbers(c, width, height, t)
+      } else if (kind === 'chapter') {
+        marChapter(c, t, width, height)
       } else if (scene.effect === 'symbiosis' && (kind === 'nerve' || kind === 'type' || kind === 'milestone')) {
         writing(c, kind, t, width, height, full)
       } else if (scene.effect === 'water') {
@@ -141,5 +145,12 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       if (canvas.dataset.response === 'dust') clear(canvas)
     }
   }
-  return { draw, respond, clearTrails, reset() { for (const canvas of active.keys()) clear(canvas) } }
+  function reset(keepGate = false) {
+    for (const canvas of active.keys()) {
+      const kind = canvas.dataset.response
+      if (keepGate && (kind === 'open' || kind === 'leave')) continue
+      clear(canvas)
+    }
+  }
+  return { draw, respond, clearTrails, reset }
 }

@@ -794,6 +794,35 @@
         "themeCovers/art/eren-5.webp": "55203e1ed5ebd2036e0d49669a4d86e56641c4a7dc1fd2f8fb707f53e3bb2560"
       }
     },
+    "mar-heaven": {
+      "revision": 1,
+      "files": {
+        "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
+        "assets/themes/anime/mar-heaven-chapter-1.webp": "d4bb9a6463a535c34463525e033f15f4a63d157cdc54aa0d55ff51804e5797b8",
+        "assets/themes/anime/mar-heaven-chapter-2.webp": "03cf9c1201f9704d1a5f77843197f91beb8c9063f106c7722d404723a741e569",
+        "assets/themes/anime/mar-heaven-chapter-3.webp": "1968c4cf03cd6001a0e1962eaa303b67b77f015432279a3f97bf1b5fe7abdd6d",
+        "assets/themes/anime/mar-heaven-chapter-4.webp": "c2657e385acb6551cec7e29b40e8fe6d58fdde0903a19c9a6ba575e2b1f0adf6",
+        "assets/themes/anime/mar-heaven-crest.svg": "b269f4ef446cd6912f4ff2b6ab532d11c6c9c583cf5a95d5d478997b0de20c16",
+        "assets/themes/anime/mar-heaven-shield.svg": "61154ea6c38a81fbb41a26b09dfd63a81c0590bab40e1845a35aa61eb9689c1f",
+        "assets/themes/anime/mar-heaven-side.webp": "69428b8d3a5d16fb61eafb9d6c18cd2560676176a62300605f2d40eb63432314",
+        "assets/themes/anime/mar-heaven.webp": "dfa7cffc68d01254afd837c831f68b62bd60df7ae4914d5007bc2cb299b0a458",
+        "assets/themes/anime/serif.woff2": "5954788dc0479c1696df5e22633069015910a069251e5675d0cdd96e34186d3e",
+        "assets/themes/mar-heaven.theme.css": "83cbce5956668e4aaaf0eeba95252be21355f2781337719d7ec31170ee0a9b88",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/flight.ogg": "d8145d47979330d908c98f36733d659b34b8532027e9a07132e4552e3726b1d1",
+        "themeAudio/sounds/leaves.ogg": "282c86e53670366ba6ff28632092d5aff2668cf94ca4f63731a0f80880aafe53",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeCovers/art/mar-heaven-1-wide.webp": "e4cc80f88f49f9db6ce159d23a5a3bd0e633a4cef432097166fbd31dab9d70d3",
+        "themeCovers/art/mar-heaven-2-wide.webp": "65c2a6394eff4098ded7d4df2535dfcade747c2e375d09563344ed6b923fc9f5",
+        "themeCovers/art/mar-heaven-2.webp": "854e248efa608e47787ae1963cf0c4516381f7c24b7360b2da369cf9a265ff5c",
+        "themeCovers/art/mar-heaven-3-wide.webp": "e72ea9400942b79c1a49d154c6aab9ac5885714942de0a129dcb2cd5657aec5e",
+        "themeCovers/art/mar-heaven-3.webp": "b5c05e40fbef775c6b7ef47bae643d1e8711c3d800e5b9cccb13b7fd315c75ce",
+        "themeCovers/art/mar-heaven-4-wide.webp": "344b45721876ada9c21ad4093727bb2ca88b01f5fd9d7fe816b9ce9133560506",
+        "themeCovers/art/mar-heaven-4.webp": "99cea9b26a7b813cb705fd92ffb713755cf0530b64777c8e4b3f9d6f7016a908",
+        "themeCovers/art/mar-heaven-5-wide.webp": "b8518e1808261c2716201a0d85b300362546980a103d999d7ab6142b6701e918",
+        "themeCovers/art/mar-heaven-5.webp": "d58dfec93bbffdc6d05d9dd6e5f548bc7155e4c48639241c26aa1ba19f46eb1e"
+      }
+    },
     "parasyte": {
       "revision": 1,
       "files": {

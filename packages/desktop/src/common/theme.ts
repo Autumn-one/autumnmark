@@ -93,6 +93,10 @@ export const featuredThemes = [
     keywords: '艾伦·耶格尔 艾伦耶格尔 艾連·葉卡 艾倫·耶格爾 エレン・イェーガー 进击的巨人 進撃の巨人 進擊的巨人 始祖 道路 Eren Yeager Eren Jaeger Attack on Titan AOT'
   },
   {
+    id: 'mar-heaven', name: '魔兵传奇 · 童话之门', dark: false, background: '#fffcf3',
+    keywords: '魔兵傳奇 魔法世界 魔兵天界 童話之門 虎水银太 銀太 百宝 百寶 巴波 多洛丝 魔石 棋兵 メルヘヴン MÄR Heaven MAR Heaven Märchen Awakens Romance Ginta Babbo ÄRM'
+  },
+  {
     id: 'parasyte', name: '寄生兽 · 共生', dark: false, background: '#faf8f2',
     keywords: '寄生獣 寄生獸 生命的准则 セイの格率 岩明均 泉新一 小右 右手 ミギー Parasyte The Maxim Shinichi Izumi Migi Symbiosis'
   },

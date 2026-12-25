@@ -186,6 +186,7 @@
     "riftHint": "Fai clic sul fiume tre volte per far rimbalzare il sasso.",
     "reunionHint": "Fai clic sulle due rive per unire le luci.",
     "erenHint": "Tieni premuto e rilascia per i fulmini. Traccia un cerchio senza premere per vedere l’albero dei Sentieri. Il clic centrale lancia i rampini e il destro gira la chiave.",
+    "marHint": "Tieni premuto e rilascia per sparare un raggio, fai clic con il pulsante centrale per lanciare bolle o traccia un cerchio per risvegliare otto pietre magiche.",
     "parasyteHint": "Fai clic a destra sulla copertina per la scena o su un titolo H2 per un impulso nervoso. Tieni premuto e rilascia per aprire due lame.",
     "animeHint": "Muovi il mouse, fai clic, doppio clic o clic destro. Fermati su un titolo H1 per animare la copertina.",
     "hinataHint": "Fai clic sull’illustrazione a destra di un titolo di livello 1 per evocare i due leoni.",
@@ -247,6 +248,13 @@
       "3": "Gigante d’attacco",
       "4": "Sentieri",
       "5": "L’albero sulla collina"
+    },
+    "mar-heaven": {
+      "1": "Ginta e Babbo",
+      "2": "Portale dimensionale",
+      "3": "Pietre magiche dormienti",
+      "4": "Il cavallo nero",
+      "5": "Corona di ghiaccio"
     },
     "parasyte": {
       "1": "Simbiosi",

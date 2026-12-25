@@ -16,7 +16,7 @@ describe('theme experience', () => {
     expect(optionsFor([saved], id)).toMatchObject({ click: false, hover: false, scene: true })
   })
 
-  it.each(['bleach', 'inuyasha', 'attack-on-titan', 'eren', 'parasyte'])('enables writing effects for %s until disabled', id => {
+  it.each(['bleach', 'inuyasha', 'attack-on-titan', 'eren', 'mar-heaven', 'parasyte'])('enables writing effects for %s until disabled', id => {
     const original = defaults(id)
     expect(original).toMatchObject({ writing: true, sound: false })
     expect(optionsFor([{ ...original, writing: false }], id).writing).toBe(false)

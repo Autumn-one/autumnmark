@@ -14,6 +14,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   let active: { kind: Effect; canvas: HTMLCanvasElement; frame: number; until: number } | undefined
   const scale = full ? 1 : 0.72
   const paths = scene.effect === 'paths'
+  const gems = scene.effect === 'magicStones'
   const heaven = scene.effect === 'heavenWheel'
   const count = full ? 24 : 14
   const gusts = new Set<Animation>()
@@ -86,7 +87,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     angle = 0,
     spin = 1
   ) {
-    const resting = kind === 'dwell' && !paths && scene.effect !== 'symbiosis'
+    const resting = kind === 'dwell' && !paths && !gems && scene.effect !== 'symbiosis'
     const lifetime = kind === 'charge' || resting ? Infinity : duration
     const padding = heaven && kind === 'middle' ? 1.48 : 1.2
     animate(kind, point, radius * padding, lifetime, (c, age) => {
@@ -103,7 +104,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         i: 0,
         accent: artwork.primary
       }
-      if (kind === 'combo' && power === 1 && t > 0.22 && !paths && scene.effect !== 'symbiosis') {
+      if (kind === 'combo' && power === 1 && t > 0.22 && !paths && !gems && scene.effect !== 'symbiosis') {
         c.save()
         c.globalAlpha *= 0.58
         design.release(c, { ...phase, t: (t - 0.22) / 0.78 })
@@ -175,7 +176,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     const duration = 620
     animate('flick', landing, 220 * scale, duration, (c, age) => {
       const progress = unit(age / duration)
-      if (heaven) {
+      if (heaven || gems) {
         c.rotate(angle)
         c.scale(1.44 * scale, 1.44 * scale)
         c.translate(-36, 0)
@@ -252,7 +253,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       tengStage('dwell', point)
       return
     }
-    stage('dwell', point, 96 * scale, 2320)
+    stage('dwell', point, 96 * scale, gems ? 1420 : 2320)
   }
 
   function withdraw() {
@@ -265,6 +266,15 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     const box = host.getBoundingClientRect()
     const x = Math.max(box.left, Math.min(box.right, point.x))
     const y = Math.max(box.top, Math.min(box.bottom, point.y))
+    if (gems) {
+      const inset = Math.min(86 * scale, box.width / 2, box.height / 2)
+      const center = {
+        x: Math.max(box.left + inset, Math.min(box.right - inset, x)),
+        y: Math.max(box.top + inset, Math.min(box.bottom - inset, y))
+      }
+      stage(kind, center, 100 * scale, 1180)
+      return
+    }
     if (paths || heaven || scene.effect === 'ivoryDance' || scene.effect === 'symbiosis') {
       // Anchor to the crossed edge even if the first sample is already well inside the pane.
       const edges = [

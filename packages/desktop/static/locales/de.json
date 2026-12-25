@@ -186,6 +186,7 @@
     "riftHint": "Dreimal auf den Fluss klicken, um einen Stein hinüberspringen zu lassen.",
     "reunionHint": "Beide Ufer anklicken, um die Lichter zu vereinen.",
     "erenHint": "Gedrückt halten und loslassen für Blitze. Ein Kreis ohne Tastendruck zeigt den Baum der Pfade, ein Mittelklick die Haken und ein Rechtsklick den Schlüssel.",
+    "marHint": "Gedrückt halten und loslassen für einen Lichtstrahl, mit der mittleren Maustaste Blasen erzeugen oder mit dem Mauszeiger einen Kreis ziehen, um acht Zaubersteine zu wecken.",
     "parasyteHint": "Klicke rechts auf das Titelbild für eine Szene oder auf eine H2 für einen Nervenimpuls. Halte die Maustaste gedrückt und lasse sie los, um zwei Klingen auszufahren.",
     "animeHint": "Bewege die Maus, klicke einmal, doppelt oder rechts. Verweile über einer H1 für den Titeleffekt.",
     "hinataHint": "Klicke rechts in einer H1-Überschrift auf das Bild, um die beiden Löwen zu rufen.",
@@ -247,6 +248,13 @@
       "3": "Angriffstitan",
       "4": "Pfade",
       "5": "Baum auf dem Hügel"
+    },
+    "mar-heaven": {
+      "1": "Ginta und Babbo",
+      "2": "Dimensionstor",
+      "3": "Schlafende Zaubersteine",
+      "4": "Der schwarze Springer",
+      "5": "Eiskrone"
     },
     "parasyte": {
       "1": "Symbiose",

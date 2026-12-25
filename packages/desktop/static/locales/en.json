@@ -315,6 +315,7 @@
     "riftHint": "Tap the river in the heading three times to skip a stone across.",
     "reunionHint": "Click both banks in the heading to bring the lights together.",
     "erenHint": "Hold and release to call down lightning. Circle without pressing for the Paths tree, middle-click for twin hooks or right-click for the key.",
+    "marHint": "Hold and release to fire a beam, middle-click to launch bubbles, or circle the pointer to awaken eight magic stones.",
     "parasyteHint": "Click the right side of a cover for its scene or an H2 for a nerve pulse. Hold and release to unfold two blades.",
     "animeHint": "Move the pointer, click, double-click or right-click. Hover over an H1 to animate its cover.",
     "hinataHint": "Click the illustration on the right of any H1 to summon the twin lions.",
@@ -376,6 +377,13 @@
       "3": "Attack Titan",
       "4": "Paths",
       "5": "The tree on the hill"
+    },
+    "mar-heaven": {
+      "1": "Ginta and Babbo",
+      "2": "Dimensional Gate",
+      "3": "Sleeping Magic Stones",
+      "4": "The Black Knight",
+      "5": "Crown of Ice"
     },
     "parasyte": {
       "1": "Symbiosis",

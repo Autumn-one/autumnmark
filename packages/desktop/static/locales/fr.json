@@ -186,6 +186,7 @@
     "riftHint": "Cliquez trois fois sur la rivière pour faire ricocher une pierre.",
     "reunionHint": "Cliquez sur les deux rives pour réunir les lumières.",
     "erenHint": "Maintenez puis relâchez pour déclencher la foudre. Tracez un cercle sans cliquer pour voir l’arbre des Chemins. Le clic du milieu lance les grappins, le clic droit tourne la clé.",
+    "marHint": "Maintenez le clic puis relâchez pour tirer un rayon. Cliquez avec le bouton central pour lancer des bulles ou tracez un cercle pour éveiller huit pierres magiques.",
     "parasyteHint": "Cliquez à droite de la couverture pour jouer la scène ou sur un titre H2 pour déclencher un influx nerveux. Maintenez puis relâchez pour déployer deux lames.",
     "animeHint": "Déplacez la souris, cliquez, double-cliquez ou faites un clic droit. Survolez un titre H1 pour animer sa couverture.",
     "hinataHint": "Cliquez sur l’illustration à droite d’un titre de niveau 1 pour invoquer les deux lions.",
@@ -247,6 +248,13 @@
       "3": "Titan assaillant",
       "4": "Chemins",
       "5": "L’arbre sur la colline"
+    },
+    "mar-heaven": {
+      "1": "Ginta et Babbo",
+      "2": "Porte dimensionnelle",
+      "3": "Pierres magiques endormies",
+      "4": "Le cavalier noir",
+      "5": "Couronne de glace"
     },
     "parasyte": {
       "1": "Symbiose",

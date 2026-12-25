@@ -43,6 +43,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const hinata = id === 'hinata'
   const clickEffect = hinata ? 'twin-lions' : kimimaro ? 'spikes' : 'click'
   const fujihana = id === 'fujihana'
+  const mar = id === 'mar-heaven'
   const parasyte = id === 'parasyte'
   const eren = id === 'eren'
   const caretEffects = fujihana || parasyte || eren
@@ -65,6 +66,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   let title: Element | null = null
   let headingFrame = 0
   let caretFrame = 0
+  let rewardFrame = 0
   const animations = new Set<Animation>()
   const available = (allowInactive = false) =>
     (allowInactive ? activity !== 'hidden' : activity === true) &&
@@ -77,16 +79,17 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const pointer = pointerGestures(host, id, scene, options, allowed, activePane, excluded, signal)
   const selection = options.selection ? selectionArt(host, id, scene, options.level === 'full', available, muted, signal) : undefined
   function reset() {
+    cancelAnimationFrame(rewardFrame)
     pointer?.reset()
     selection?.reset()
     clear()
   }
-  function clear() {
+  function clear(keepGate = false) {
     gestures?.clear()
     window.clearTimeout(pending)
     cancelAnimationFrame(headingFrame)
     cancelAnimationFrame(caretFrame)
-    brush.reset()
+    brush.reset(keepGate)
     trail?.reset()
     for (const animation of animations) animation.cancel()
     animations.clear()
@@ -108,6 +111,17 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const box = heading.getBoundingClientRect()
     const page = getComputedStyle(heading, '::after')
     const margin = page.display === 'none' ? 0 : parseFloat(page.width) || 0
+    if (mar) {
+      const range = document.createRange()
+      range.selectNodeContents(heading.querySelector('.mu-content') ?? heading)
+      const textEnd = range.getBoundingClientRect().right
+      const right = box.right - margin
+      const fits = right - textEnd >= 40
+      const left = fits ? textEnd : box.left
+      const y = fits ? box.top + box.height / 2 : box.bottom
+      brush.draw({ x: left, y }, 'chapter', new DOMRect(left, y - 12, right - left, 24))
+      return
+    }
     const start = { x: box.left, y: box.bottom }
     brush.draw(start, 'nerve', new DOMRect(start.x, start.y - 6, box.width - margin, 12))
   }
@@ -126,6 +140,17 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     brush.respond(start, 'cut', artwork, cutBounds(start, end))
     brush.draw(end, 'scene', box, 0, 1, artwork)
     play('scene')
+  }
+  function crownTask(checkbox: Element) {
+    // Muya can scroll the checked row into view on the next frame, clearing pointer effects.
+    cancelAnimationFrame(rewardFrame)
+    rewardFrame = requestAnimationFrame(() => {
+      rewardFrame = requestAnimationFrame(() => {
+        if (!available(true) || !host.contains(checkbox) || !checkbox.matches(':checked')) return
+        const box = checkbox.getBoundingClientRect()
+        brush.draw({ x: box.left + box.width / 2, y: box.top + box.height / 2 }, 'reward')
+      })
+    })
   }
   function gesture(event: MouseEvent) {
     const start = down
@@ -147,7 +172,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
         if (!list.querySelector('.mu-task-list-checkbox:not(:checked)')) {
           brush.respond({ x: Math.min(end.x + 38, box.right - 28), y: point.y }, 'stamp', artwork)
         }
-      } else brush.draw(point, jujutsu ? 'flash' : 'reward')
+      } else if (mar) crownTask(event.target)
+      else brush.draw(point, jujutsu ? 'flash' : 'reward')
       play('task')
       return
     }
@@ -189,7 +215,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
         for (const cloud of host.querySelectorAll('.am-title-fx .am-haze')) move(cloud, 62, -8)
       }
     } else {
-      const chapter = parasyte ? event.target.closest('.mu-container > h2') : null
+      const chapter = mar || parasyte ? event.target.closest('.mu-container > h2') : null
       if (chapter) pulseHeading(chapter)
       else if (fujihana) {
         const subheading = event.target.closest('.mu-container > :is(h2, h3, h4)')
@@ -252,7 +278,9 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       brush.draw(focus, hinata ? 'twin-lions' : 'scene', box, 0, 1, artwork)
     } else if (cue === 'milestone' && parasyte) brush.draw(point, 'milestone')
     else if (cue === 'save' && jujutsu) brush.draw(point, 'stamp')
-    else if (cue === 'save' && anime) {
+    else if (cue === 'save' && mar) {
+      brush.draw({ x: bounds.right - 100, y: top + 90 }, 'save')
+    } else if (cue === 'save' && anime) {
       const firstCover = heading()
       const area = firstCover ? coverBounds(firstCover) : undefined
       const visible = area && area.top >= top && area.bottom <= Math.min(window.innerHeight, bounds.bottom)
@@ -302,7 +330,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     composing = true
     pointer?.reset()
     selection?.reset()
-    if (hinata || gestures || caretEffects) clear()
+    if (hinata || mar || gestures || caretEffects) clear()
   }, capture)
   function typingEffect() {
     if (!available()) return
@@ -334,11 +362,12 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   host.addEventListener('beforeinput', () => {
     if (pauseTyping) pointer?.reset()
     selection?.reset()
-    if ((hinata || gestures || parasyte || eren) && pauseTyping) clear()
+    if ((hinata || mar || gestures || parasyte || eren) && pauseTyping) clear()
     lastType = performance.now()
     if (options.writing) title = heading()
   }, capture)
   host.addEventListener('input', event => {
+    if (mar && event.target instanceof Element && event.target.matches('.mu-task-list-checkbox')) return
     lastType = performance.now()
     if (!options.writing || composing) return
     const ember = jujutsu && !pauseTyping && event instanceof InputEvent && event.inputType.startsWith('insert')
@@ -360,7 +389,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   }, capture)
   document.addEventListener('scroll', () => {
     pointer?.scroll()
-    clear()
+    // A tab restores its scroll offset after the gate has opened at the viewport edge.
+    clear(mar)
   }, capture)
   function refreshVisibility() {
     reset()
@@ -371,7 +401,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   return {
     celebrate,
     changeDocument(previous: boolean) {
-      if (!eren || !(options.arrival || options.departure)) return
+      if ((!eren && !mar) || !(options.arrival || options.departure)) return
       cancelAnimationFrame(pageFrame)
       pageFrame = requestAnimationFrame(() => {
         if (!activePane() || !allowed()) return

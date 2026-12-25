@@ -1,0 +1,198 @@
+:root {
+  color-scheme: light;
+  --editorBgColor: #fffcf3;
+  --editorColor: #253853;
+  --themeColor: #a43624;
+  --sideBarBgColor: #0d2346;
+  --folio-ink: #102e5b;
+  --folio-soft: #586782;
+  --folio-rule: #dcd5c3;
+  --folio-print: #28508a;
+  --folio-second: #996124;
+  --folio-tint: #eef2f8;
+  --folio-quote: #e2ecf6;
+  --folio-inline: #184e8b;
+  --folio-literal: #983726;
+  --folio-mark: #ffe8a4;
+  --folio-mark-ink: #713116;
+  --quote-ink: #224475;
+  --h1Color: #fff5d7;
+  --h3Color: #234f83;
+  --cover-sky: #09235b;
+  --cover-veil: #051a4abd;
+  --cover-shadow: 0 0.04em #12274b, 0 0.08em 0.18em #031b4f99;
+  --cover-art: url('./anime/mar-heaven.webp?inline');
+  --chapter-icon: url('./anime/mar-heaven-shield.svg?inline');
+  --chapter-end: url('./anime/mar-heaven-chapter-1.webp?inline');
+  --quote-symbol: url('./anime/mar-heaven-crest.svg?inline');
+  --divider-icon: var(--quote-symbol);
+  --cover-series: 'MÄR HEAVEN';
+  --cover-height: max(10cqi, min(100cqi / 3, 330px));
+  --cover-size: 8.05cqi;
+  --cover-font: var(--story-font);
+  --cover-weight: 900;
+  --cover-radius: 6px;
+  --seal-room: 0;
+}
+body.picker-preview {
+  --cover-height: max(10cqi, min(100cqi / 3, 210px));
+  --cover-size: min(8cqi, 52px);
+}
+.theme-picker .theme-sidebar {
+  --paper: var(--sideBarBgColor);
+  --ink: var(--sideBarColor);
+  --accent: var(--themeColor);
+  --line: var(--sideBarBorderColor);
+  --secondary: var(--sideBarTextColor);
+  --wash: var(--sideBarItemHoverBgColor);
+  --gold: #ffca65;
+}
+.theme-sidebar,
+#preview-tab {
+  --sideBarColor: #d5e2f4;
+  --sideBarTitleColor: #fff3d5;
+  --sideBarTextColor: #c6d6ed;
+  --sideBarIconColor: #b6c8e2;
+  --sideBarItemHoverBgColor: #ffffff14;
+  --sideBarBorderColor: #274366;
+  --itemBgColor: #235791aa;
+  --themeColor: #ffe1a3;
+  --editorColor: var(--sideBarColor);
+  color: var(--sideBarColor);
+}
+.theme-sidebar::before {
+  aspect-ratio: 1 / 2.2;
+  max-height: 62%;
+  background-size: 100% auto;
+  background-repeat: no-repeat;
+  mask-image: linear-gradient(transparent, black 40%);
+  opacity: 0.94;
+}
+.theme-sidebar:has(:is(.side-bar-file, .opened-file, .virtual-outline-row):nth-child(n + 12))::before {
+  opacity: 0.32;
+}
+
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope {
+    counter-reset: mar-chapter;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --am-extension:
+      linear-gradient(90deg, var(--cover-sky) calc(100% - var(--am-width)), transparent 100%),
+      var(--am-panorama, none) right center / auto var(--am-height) no-repeat;
+    font-size: var(--am-title-size, clamp(17px, var(--cover-size), 80px));
+    padding-inline: 4% min(59%, calc(var(--am-width) * 0.59));
+    letter-spacing: 0.04em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    text-align: center;
+    justify-items: center;
+    padding-block: clamp(20px, 5cqi, 54px);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::before {
+    left: 50%;
+    translate: -50% 0;
+    bottom: calc(100% + min(1.55cqi, 16px));
+    text-shadow: 0 1px 2px #0b224b;
+    color: #ffdf92;
+    padding-inline: 5cqi;
+    background:
+      linear-gradient(90deg, transparent, #ffdb85) left center / 4cqi 1px no-repeat,
+      linear-gradient(90deg, #ffdb85, transparent) right center / 4cqi 1px no-repeat;
+    font: 700 clamp(8px, 1.42cqi, 15px) / 1.2 Georgia, serif;
+    letter-spacing: 0.32em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::after {
+    display: none;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    content: '';
+    width: min(15.5cqi, 160px);
+    aspect-ratio: 210 / 48;
+    background: var(--quote-symbol) center / contain no-repeat;
+    filter: drop-shadow(0 2px 2px #0f2f5c99);
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading) {
+    --page-art: var(--chapter-end);
+    --page-width: clamp(64px, 16.4cqi, 165px);
+    counter-increment: mar-chapter;
+    min-height: calc(var(--page-width) / 2);
+    margin-block: 1em 0.45em;
+    padding-inline: 2.3em calc(var(--page-width) + 0.4em);
+    align-content: center;
+    letter-spacing: 0.05em;
+    background: linear-gradient(90deg, #bb8a34, #d4af6b, #e8cb8b44) 2.36em center / calc(100% - var(--page-width) - 2.36em) 1px no-repeat;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: counter(mar-chapter, decimal-leading-zero);
+    display: grid;
+    place-items: center;
+    color: #fff1bb;
+    width: 2.68em;
+    height: 2.86em;
+    box-sizing: border-box;
+    padding: 0 0.1em 0.15em 0;
+    font: 700 italic 0.67em / 1 Georgia, serif;
+    font-variant-numeric: lining-nums;
+    letter-spacing: -0.04em;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    display: block;
+    width: var(--page-width);
+    height: calc(var(--page-width) / 2);
+    right: 0;
+    background: var(--page-art) center / contain no-repeat var(--editorBgColor);
+    background-blend-mode: multiply;
+  }
+  :scope > h2:nth-of-type(4n + 2) {
+    --page-art: url('./anime/mar-heaven-chapter-2.webp?inline');
+  }
+  :scope > h2:nth-of-type(4n + 3) {
+    --page-art: url('./anime/mar-heaven-chapter-3.webp?inline');
+  }
+  :scope > h2:nth-of-type(4n) {
+    --page-art: url('./anime/mar-heaven-chapter-4.webp?inline');
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+    position: relative;
+    padding: 0.9em 16% 0.9em 3.55em;
+    background: var(--quote-symbol) right 3% center / 11% auto no-repeat, linear-gradient(100deg, var(--folio-quote), #e9f2f9 53%, #e9f0f340);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video))::before {
+    content: '“';
+    position: absolute;
+    inset: 50% auto auto 0.28em;
+    background: none;
+    border: 0;
+    width: auto;
+    height: auto;
+    translate: 0 -30%;
+    color: #b77c2c;
+    font: 700 3.25em / 1 Georgia, serif;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child {
+    font: 650 1em / 1.85 var(--story-font);
+  }
+  @container (width < 500px) {
+    :scope > h2:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 1.22em;
+      --page-width: 20cqi;
+    }
+  }
+  @container (width < 320px) {
+    :scope > h2:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-right: 0;
+    }
+    :scope > h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+      display: none;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 5%;
+    }
+  }
+}
+.mu-container .mu-table-inner tr:first-of-type:not(:where(thead ~ tbody > tr)) > :is(th, td) {
+  background-color: #143360;
+  color: #fff2cd;
+  border-bottom: 2px solid #c59543;
+}
