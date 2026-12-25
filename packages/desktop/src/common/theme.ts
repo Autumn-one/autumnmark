@@ -93,6 +93,10 @@ export const featuredThemes = [
     keywords: '寄生獣 寄生獸 生命的准则 セイの格率 岩明均 泉新一 小右 右手 ミギー Parasyte The Maxim Shinichi Izumi Migi Symbiosis'
   },
   {
+    id: 'tempest', name: '绝园的暴风雨', dark: true, background: '#0d1e28',
+    keywords: '絶園のテンペスト 絕園的暴風雨 不破爱花 不破愛花 泷川吉野 滝川吉野 不破真广 不破真広 锁部叶风 鎖部葉風 始源之树 绝园之树 Zetsuen no Tempest Blast of Tempest Aika Fuwa Hakaze Yoshino Mahiro'
+  },
+  {
     id: 'haku', name: '白 · 雾中初雪', dark: false, background: '#fbfcfc',
     keywords: '火影忍者 波之国 波之國 雾隐 霧隱 再不斩 再不斬 冰遁 白 ハク Haku Naruto Zabuza Land of Waves'
   }

@@ -1,0 +1,199 @@
+:root {
+  color-scheme: dark;
+  --editorBgColor: #0d1e28;
+  --editorColor: #d2dce0;
+  --themeColor: #ff8b77;
+  --sideBarBgColor: #091923;
+  --folio-ink: #f6e9d2;
+  --folio-soft: #bbccd4;
+  --folio-rule: #71614f;
+  --folio-print: #ff8b77;
+  --folio-second: #edc596;
+  --folio-tint: #1b313b;
+  --folio-quote: #233039;
+  --folio-inline: #8ce0d5;
+  --folio-literal: #ffc193;
+  --folio-mark: #f9cf95;
+  --folio-mark-ink: #542925;
+  --quote-ink: var(--folio-ink);
+  --h1Color: #fff2d8;
+  --h3Color: var(--folio-ink);
+  --cover-sky: #081922;
+  --cover-veil: #02142795;
+  --cover-shadow: 0 2px 8px #010d19;
+  --cover-art: url('./anime/tempest.webp?inline');
+  --chapter-icon: url('./anime/tempest-butterfly.webp?inline');
+  --chapter-end: url('./anime/tempest-chapter-1.webp?inline');
+  --quote-symbol: var(--chapter-icon);
+  --cover-series: 'BLAST OF TEMPEST';
+  --cover-seal: none;
+  --seal-room: 0;
+  --cover-caption: '絶園のテンペスト';
+  --cover-height: max(10cqi, min(100cqi / 3, 337px));
+  --cover-size: 6.08cqi;
+  --cover-font: var(--story-font);
+  --cover-weight: 800;
+  --cover-radius: 5px;
+}
+.theme-sidebar {
+  --paper: var(--sideBarBgColor);
+  --ink: var(--sideBarColor);
+  --accent: var(--themeColor);
+  --line: var(--sideBarBorderColor);
+  --secondary: var(--sideBarTextColor);
+  --wash: var(--sideBarItemHoverBgColor);
+  --gold: #f1cb82;
+}
+.theme-sidebar,
+#preview-tab {
+  --sideBarColor: #cededc;
+  --sideBarTitleColor: #fff5e6;
+  --sideBarTextColor: #b7cdcf;
+  --sideBarIconColor: #bbcfcd;
+  --sideBarItemHoverBgColor: #ffffff14;
+  --sideBarBorderColor: #213744;
+  --itemBgColor: #d7efe51c;
+  --themeColor: #f5ba8d;
+  --editorColor: var(--sideBarColor);
+  color: var(--sideBarColor);
+}
+.theme-sidebar::before {
+  aspect-ratio: 1 / 2;
+  background-size: cover;
+  background-repeat: no-repeat;
+  mask-image: linear-gradient(transparent, black 42%);
+  opacity: 0.92;
+}
+
+@keyframes am-tempest-drift {
+  from { background-position: 16% -18%, 84% 12%, 39% 58%; }
+  to { background-position: 31% 42%, 68% 58%, 51% 105%; }
+}
+@media screen {
+  body[data-sidebar-motion='tempest'] .theme-sidebar::after {
+    content: '';
+    position: absolute;
+    inset: 50% 0 8%;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--chapter-icon), var(--chapter-icon), var(--chapter-icon);
+    background-size: 17px auto, 12px auto, 21px auto;
+    background-repeat: no-repeat;
+    filter: brightness(2.4) saturate(0.6);
+    opacity: 0.5;
+    mask-image: linear-gradient(transparent, black 26% 72%, transparent);
+    animation: am-tempest-drift 17s linear infinite alternate;
+  }
+  body[data-sidebar-paused][data-sidebar-motion='tempest'] .theme-sidebar::after {
+    animation-play-state: paused;
+  }
+}
+
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope {
+    counter-reset: tempest-chapter;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: var(--am-title-size, clamp(18px, var(--cover-size), 82px));
+    padding-inline: 5% min(55%, calc(var(--am-width) * 0.55));
+    letter-spacing: 0.023em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::before {
+    background: linear-gradient(#e5785f, #e5785f) left center / 3.2cqi 1px no-repeat;
+    padding-left: 4.3cqi;
+    font: 500 clamp(8px, 1.24cqi, 14px) / 1.2 Georgia, serif;
+    letter-spacing: 0.34em;
+    color: #f2c593;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    color: #f9e6c8;
+    letter-spacing: 0.5em;
+    background: linear-gradient(var(--folio-print), var(--folio-print)) left center / 3cqi 1px no-repeat;
+    padding-left: 4.5cqi;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading) {
+    --page-art: var(--chapter-end);
+    --page-width: clamp(70px, 20cqi, 200px);
+    --page-height: clamp(46px, 6.73cqi, 68px);
+    counter-increment: tempest-chapter;
+    min-height: var(--page-height);
+    margin-block: 1em 0.6em;
+    padding: 0.25em calc(var(--page-width) + 0.55em) 0.45em 3em;
+    align-content: center;
+    background:
+      linear-gradient(114deg, transparent 48%, var(--folio-print) 50%, transparent 52%) 1.7em center / 0.65em 1.35em,
+      linear-gradient(90deg, var(--folio-print), transparent) left bottom / 6% 1px,
+      linear-gradient(90deg, var(--folio-rule), var(--folio-rule) 90%, transparent) left bottom / calc(100% - var(--page-width) * 0.6) 1px;
+    background-repeat: no-repeat;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading) > .mu-content {
+    padding-right: 0;
+    background: transparent;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: counter(tempest-chapter, decimal-leading-zero);
+    width: auto;
+    height: auto;
+    color: var(--folio-print);
+    font: italic 1.16em / 1 Georgia, serif;
+    font-variant-numeric: lining-nums;
+    letter-spacing: -0.04em;
+    background: none;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    display: block;
+    width: var(--page-width);
+    height: var(--page-height);
+    inset: auto 0 -0.12em auto;
+    translate: none;
+    background: var(--page-art) bottom center / contain no-repeat;
+    mix-blend-mode: multiply;
+  }
+  :scope > h2:nth-of-type(4n + 2) {
+    --page-art: url('./anime/tempest-chapter-2.webp?inline');
+  }
+  :scope > h2:nth-of-type(4n + 3) {
+    --page-art: url('./anime/tempest-chapter-3.webp?inline');
+  }
+  :scope > h2:nth-of-type(4n) {
+    --page-art: url('./anime/tempest-chapter-4.webp?inline');
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    background: var(--folio-print);
+    clip-path: polygon(0 92%, 18% 57%, 53% 26%, 100% 6%, 54% 40%, 45% 62%, 15% 69%);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+    position: relative;
+    padding: 1em 16% 1em 3.7em;
+    background: var(--chapter-icon) right 4% center / min(13%, 4.1em) auto no-repeat, linear-gradient(98deg, var(--folio-quote), color-mix(in srgb, var(--folio-quote) 38%, var(--editorBgColor)));
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video))::before {
+    content: '“';
+    position: absolute;
+    inset: 50% auto auto 0.38em;
+    translate: 0 -34%;
+    background: none;
+    color: var(--folio-print);
+    font: 3.2em / 1 Georgia, serif;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child {
+    font: 600 1em / 1.85 var(--story-font);
+  }
+  @container (width < 500px) {
+    :scope > h2:is(.mu-atx-heading, .mu-setext-heading) {
+      --page-width: 19cqi;
+      font-size: 1.22em;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 5% 52%;
+    }
+  }
+  @container (width < 310px) {
+    :scope > h2:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-right: 0;
+    }
+    :scope > h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+      display: none;
+    }
+  }
+}

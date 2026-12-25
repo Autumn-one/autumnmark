@@ -6,6 +6,7 @@ import { beginTrailFrame, responseCanvas, type Point } from './canvas'
 import { chapterScene, paintFujihana } from './fujihana'
 import { techniqueResponse } from './jujutsu'
 import { distance } from './pointerPath'
+import { tempestTrail } from './tempest'
 import { nerveTrail } from './parasyte/gestures'
 import { lightThread } from './heaven/movement'
 
@@ -22,9 +23,10 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const size = full ? 480 : 360
   const silk = scene.effect === 'heavenWheel'
   const nerve = scene.effect === 'symbiosis'
-  const continuous = silk || nerve
+  const tempest = scene.effect === 'tempest'
+  const continuous = silk || nerve || tempest
   const limit = continuous ? 32 : teng ? 48 : full ? 8 : 6
-  const duration = continuous ? 218 : teng ? 380 : dust?.duration ?? 450
+  const duration = tempest ? 465 : continuous ? 218 : teng ? 380 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
   const origin = { x: width / 2, y: width / 2 }
   const marks: Mark[] = []
@@ -92,7 +94,8 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
       if (continuous) {
         pen.globalAlpha = Math.min(1, 1.1 * (1 - (now - tip.born) / duration)) * (full ? 0.85 : 0.65)
         const points = marks.map(mark => mark.point)
-        if (nerve) nerveTrail(pen, points)
+        if (tempest) tempestTrail(pen, points, now / 1000)
+        else if (nerve) nerveTrail(pen, points)
         else lightThread(pen, points, full ? 0.84 : 0.65)
       } else {
         pen.globalAlpha = full ? 1 : 0.74

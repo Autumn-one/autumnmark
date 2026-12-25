@@ -237,6 +237,7 @@ const { t } = useI18n()
 const { options, scene, available, audition, preview, patch, endPreview } = useSession()
 const hint = computed(() => {
   switch (scene.value) {
+    case 'tempest': return 'experience.tempestHint'
     case 'parasyte': return 'experience.parasyteHint'
     case 'bleach':
     case 'inuyasha':

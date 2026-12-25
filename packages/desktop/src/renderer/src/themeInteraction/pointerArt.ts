@@ -13,6 +13,7 @@ type Paint = (c: Pen, elapsed: number, remaining: number, box: DOMRect) => void
 export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full: boolean) {
   let active: { kind: Effect; canvas: HTMLCanvasElement; frame: number; until: number } | undefined
   const scale = full ? 1 : 0.72
+  const tempest = scene.effect === 'tempest'
   const heaven = scene.effect === 'heavenWheel'
   const count = full ? 24 : 14
   const gusts = new Set<Animation>()
@@ -85,7 +86,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     angle = 0,
     spin = 1
   ) {
-    const resting = kind === 'dwell' && scene.effect !== 'symbiosis'
+    const resting = kind === 'dwell' && !tempest && scene.effect !== 'symbiosis'
     const lifetime = kind === 'charge' || resting ? Infinity : duration
     const padding = heaven && kind === 'middle' ? 1.48 : 1.2
     animate(kind, point, radius * padding, lifetime, (c, age) => {
@@ -102,7 +103,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         i: 0,
         accent: artwork.primary
       }
-      if (kind === 'combo' && power === 1 && t > 0.22 && scene.effect !== 'symbiosis') {
+      if (kind === 'combo' && power === 1 && t > 0.22 && !tempest && scene.effect !== 'symbiosis') {
         c.save()
         c.globalAlpha *= 0.58
         design.release(c, { ...phase, t: (t - 0.22) / 0.78 })
@@ -264,7 +265,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     const box = host.getBoundingClientRect()
     const x = Math.max(box.left, Math.min(box.right, point.x))
     const y = Math.max(box.top, Math.min(box.bottom, point.y))
-    if (heaven || scene.effect === 'ivoryDance' || scene.effect === 'symbiosis') {
+    if (tempest || heaven || scene.effect === 'ivoryDance' || scene.effect === 'symbiosis') {
       // Anchor to the crossed edge even if the first sample is already well inside the pane.
       const edges = [
         { distance: x - box.left, angle: 0 },

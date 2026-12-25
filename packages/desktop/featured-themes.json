@@ -791,6 +791,31 @@
         "themeCovers/art/parasyte-5.webp": "6744b1f56d1365a1d07c7fa9d72e45fa033364417e7493b038abda09c853d6b1"
       }
     },
+    "tempest": {
+      "revision": 1,
+      "files": {
+        "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
+        "assets/themes/anime/serif.woff2": "5954788dc0479c1696df5e22633069015910a069251e5675d0cdd96e34186d3e",
+        "assets/themes/anime/tempest-butterfly.webp": "85b5a149528ab203a1780966cb87efad8e4c7c386456ef35f54a72b9a515af03",
+        "assets/themes/anime/tempest-chapter-1.webp": "97e401802757dbb7c6e15cebfc399847ed4e14e0486c87471e9bd6d56cc8026d",
+        "assets/themes/anime/tempest-chapter-2.webp": "95e2ed4d1efc244624f0e61c27e7d645d02c6157377d8e14a511ad9732beb55f",
+        "assets/themes/anime/tempest-chapter-3.webp": "06cde686b2deaf61c603f4e1dcc3550e43cfdd657abeaf4dcf1d4c305edc43df",
+        "assets/themes/anime/tempest-chapter-4.webp": "8f0be160f74e58ba626db1ece6284a73b21edd1da51e5c0d48a03f5c74475148",
+        "assets/themes/anime/tempest-side.webp": "82bb6ce6fc52f92effe3c514a11f6026cb1f9f3a0fca9655f46f7438e4df8f3b",
+        "assets/themes/anime/tempest.webp": "55bee17fb32b62f2f96f0270b752258ba54a11657d3c2a64983241db8192da48",
+        "assets/themes/tempest.theme.css": "6885c8e306a86b7bb4fda54895bcdf72ad23c848cf28ece5bcc5ce718a88db69",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/midnight.ogg": "2cc17290ca6a0df1f268a95c2281a0cb2d3a89b43c7bdfeb719d0ae3e64cc353",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/waves.ogg": "d787a9843e91993660055094c2253d612adb87c8bb543f08960d559be89c838c",
+        "themeAudio/sounds/wing.ogg": "e0979cfe85f7606df3fcc231f4c2d0dc829e3e2a97f4ad06870987da3085a569",
+        "themeCovers/art/tempest-1-wide.webp": "4a8279d890b033c1f99edf19d1966dd2211eefb6de7626f5235842ce88b57c96",
+        "themeCovers/art/tempest-2-wide.webp": "d519eb18b1e2684f72da022412e39d0b5a75647958026a3c94bd045a70bf74a5",
+        "themeCovers/art/tempest-2.webp": "a92afdec13de5446bb2d6b8f8833b8d42299c9ef4a63800a96ea7cb680c433e4",
+        "themeCovers/art/tempest-3-wide.webp": "2231670cf93a802b0b956a299f014f0f8050dd06491179e924cd1a7a95fc99e7",
+        "themeCovers/art/tempest-3.webp": "756ad63b95e3c8ef1792b29f504e21f46b8a7836b4251deb4aa858b2dd82a174"
+      }
+    },
     "haku": {
       "revision": 2,
       "files": {

@@ -116,14 +116,14 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
     host.dataset.motionTheme = base
     scene = createThemeScene(base, themeMotion === 'full', preview)
     host.append(scene)
-    if ((base.startsWith('xianni-') || base === 'jujutsu' || base === 'parasyte' || base === 'valley-scar') && scene.querySelector('.am-air')) {
+    if ((base.startsWith('xianni-') || base === 'jujutsu' || base === 'parasyte' || base === 'tempest' || base === 'valley-scar') && scene.querySelector('.am-air')) {
       sidebarPanes.add(host)
       syncSidebar()
     }
     const canvas = scene.querySelector<HTMLCanvasElement>('canvas.am-storm')
     if (canvas) drawing = attachValleyStorm(host, canvas, themeMotion === 'full')
     const layer = scene.querySelector<HTMLElement>('.am-cover-layer')
-    if (layer && (base === 'hinata' || base === 'fujihana' || base === 'haku' || base === 'parasyte' || isAnimeTheme(base))) {
+    if (layer && (base === 'hinata' || base === 'fujihana' || base === 'haku' || base === 'tempest' || base === 'parasyte' || isAnimeTheme(base))) {
       drawing = attachCoverMotion(host, layer, themeMotion === 'full', base)
     }
   }

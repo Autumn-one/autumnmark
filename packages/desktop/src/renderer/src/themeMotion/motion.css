@@ -578,6 +578,9 @@
     height: 100%;
     background: var(--chapter-icon) center / contain no-repeat;
   }
+  .am-tempest {
+    border-radius: 5px;
+  }
   .am-haku {
     border-radius: 8px;
   }

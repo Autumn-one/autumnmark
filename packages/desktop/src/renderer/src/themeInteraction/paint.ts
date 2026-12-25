@@ -1,3 +1,4 @@
+import { tempestWriting } from './tempest'
 import { writing, type WritingEffect } from './parasyte/scenes'
 import { drawStorm, isStorm } from '../themeMotion/storm'
 import type { Scene } from '../themeExperience/registry'
@@ -12,7 +13,7 @@ import type { Gesture } from './anime/actions'
 import { animeResponse } from './anime/response'
 
 type Pen = CanvasRenderingContext2D
-type ResponseKind = Reaction | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
+type ResponseKind = Reaction | 'chapter' | 'open' | 'leave' | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
 const heavenDurations: Partial<Record<ResponseKind, number>> = { click: 480, double: 700, context: 780 }
 
 function isGesture(kind: ResponseKind): kind is Gesture {
@@ -112,6 +113,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (full ? 1 : 0.81)
       if (response) {
         response.paint(c, t)
+      } else if (scene.effect === 'tempest' && (kind === 'type' || kind === 'chapter' || kind === 'milestone' || kind === 'open' || kind === 'leave')) {
+        tempestWriting(c, kind, t, width, height)
       } else if (scene.effect === 'symbiosis' && (kind === 'nerve' || kind === 'type' || kind === 'milestone')) {
         writing(c, kind, t, width, height, full)
       } else if (scene.effect === 'water') {

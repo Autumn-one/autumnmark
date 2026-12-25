@@ -12,7 +12,8 @@ import {
 describe('illustrated heading covers', () => {
   it('keeps distinct artwork for all default and optional cover slots', () => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(24)
+    expect(sets).toHaveLength(25)
+    expect(sets).toContain('tempest')
     expect(sets).toContain('parasyte')
     expect(sets).toEqual(expect.arrayContaining(['bleach', 'inuyasha', 'attack-on-titan']))
     expect(sets).toContain('haku')
@@ -27,7 +28,7 @@ describe('illustrated heading covers', () => {
       const files: Record<string, string> = index.themes[id].files
       const images = coverImages(id, files)
       const choices = availableSlots(id)
-      expect(choices.slice(0, slots.length)).toEqual(slots)
+      expect(choices.slice(0, slots.length)).toEqual(id === 'tempest' ? [1, 2, 3] : slots)
       for (const slot of choices) {
         const path = `themeCovers/art/${id}-${slot}`
         if (slot !== 1) {
@@ -40,8 +41,18 @@ describe('illustrated heading covers', () => {
         panoramas.add(wide)
       }
     }
-    expect(artwork.size).toBe(sets.length * (slots.length - 1) + 4)
+    expect(artwork.size).toBe(sets.reduce((total, id) => total + availableSlots(id).length - 1, 0))
     expect(panoramas.size).toBe(artwork.size + sets.length)
+  })
+
+  it('keeps Tempest within its three covers and scopes the paper choice to the document', () => {
+    expect(availableSlots('tempest')).toEqual([1, 2, 3])
+    const saved = '{"order":[5],"pins":{"[1]":4},"lightPaper":true}'
+    const plan = readPlan(saved, 'tempest')
+    expect(plan).toEqual({ order: [1, 2, 3], pins: {}, lightPaper: true })
+    expect(coverRules(plan, [], 'tempest')).toContain(':nth-child(3n+3 of')
+    expect(readPlan(null, 'tempest')).toEqual({ order: [1, 2, 3], pins: {} })
+    expect(readPlan(saved, 'haku').lightPaper).toBeUndefined()
   })
 
   it('pairs the panorama with the pinned illustration and limits the picker preview to one scene', () => {
