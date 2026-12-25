@@ -138,4 +138,348 @@ test.describe('inline format toolbar', () => {
         await expect(page.locator(strongMarkerHidden)).toHaveCount(2);
         await expect(page.locator(strongMarkerGray)).toHaveCount(0);
     });
+
+    test('anchors to the live selection and wraps all buttons after drag-selecting or shift-clicking out of a revealed inline format', async ({
+        page,
+    }) => {
+        await page.evaluate(() => {
+            window.muya!.setContent(
+                '行尾 <span style="color: #3370ff">加两个后方空格</span> 或 反斜杠 会形成硬性换行',
+            );
+        });
+
+        const para = page.locator(editor.paragraph).first();
+        const wrapper = page.locator('.mu-format-picker-container');
+
+        const wordRect = async (word: string) =>
+            para.evaluate((element, target) => {
+                const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+                while (walker.nextNode()) {
+                    const text = walker.currentNode.textContent ?? '';
+                    const index = text.indexOf(target);
+                    if (index !== -1) {
+                        const range = document.createRange();
+                        range.setStart(walker.currentNode, index);
+                        range.setEnd(walker.currentNode, index + target.length);
+                        return range.getBoundingClientRect().toJSON() as {
+                            left: number;
+                            top: number;
+                            right: number;
+                            bottom: number;
+                            width: number;
+                            height: number;
+                        };
+                    }
+                }
+                return null;
+            }, word);
+
+        const readLayout = () =>
+            page.evaluate(() => {
+                const floatBox = document.querySelector<HTMLElement>('.mu-format-picker-container')!;
+                const lastItem = floatBox.querySelector<HTMLElement>('.mu-format-picker li.item:last-of-type')!;
+                const sel = document.getSelection();
+                const selRect = sel?.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
+                return {
+                    opacity: Number.parseFloat(getComputedStyle(floatBox).opacity),
+                    box: floatBox.getBoundingClientRect().toJSON() as {
+                        left: number;
+                        top: number;
+                        right: number;
+                        bottom: number;
+                        width: number;
+                        height: number;
+                    },
+                    lastItem: lastItem.getBoundingClientRect().toJSON() as {
+                        left: number;
+                        right: number;
+                    },
+                    selection: selRect
+                        ? (selRect.toJSON() as {
+                                left: number;
+                                top: number;
+                                right: number;
+                                bottom: number;
+                                width: number;
+                                height: number;
+                            })
+                        : null,
+                };
+            });
+
+        // 1) Reveal the inline color span markers, then drag-select 反斜杠 in the same paragraph.
+        await para.locator('span[style]').click();
+        const target = await wordRect('反斜杠');
+        expect(target).not.toBeNull();
+
+        await page.mouse.move(target!.left + 2, target!.top + target!.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(target!.right - 2, target!.top + target!.height / 2, { steps: 6 });
+        await page.mouse.up();
+
+        await expect(wrapper).toHaveCSS('opacity', '1');
+        await expect.poll(async () => {
+            const layout = await readLayout();
+            if (!layout.selection)
+                return false;
+            const above = Math.abs((layout.box.bottom + 5) - layout.selection.top) <= 6;
+            const below = Math.abs((layout.selection.bottom + 5) - layout.box.top) <= 6;
+            return layout.opacity === 1 && (above || below);
+        }).toBe(true);
+
+        const dragLayout = await readLayout();
+        expect(dragLayout.selection).not.toBeNull();
+        expect(dragLayout.box.width).toBeGreaterThan(200);
+        expect(dragLayout.lastItem.right).toBeLessThanOrEqual(dragLayout.box.right + 1);
+        expect(dragLayout.lastItem.left).toBeGreaterThanOrEqual(dragLayout.box.left - 1);
+        const dragSelCenter = (dragLayout.selection!.left + dragLayout.selection!.right) / 2;
+        const dragBoxCenter = (dragLayout.box.left + dragLayout.box.right) / 2;
+        expect(Math.abs(dragBoxCenter - dragSelCenter)).toBeLessThan(dragLayout.box.width);
+
+        // 2) Reveal the inline color span markers again, then Shift+Click onto 反斜杠.
+        await para.locator('span[style]').click();
+        const targetAfter = await wordRect('反斜杠');
+        expect(targetAfter).not.toBeNull();
+
+        await page.keyboard.down('Shift');
+        await page.mouse.click(targetAfter!.right - 2, targetAfter!.top + targetAfter!.height / 2);
+        await page.keyboard.up('Shift');
+
+        await expect(wrapper).toHaveCSS('opacity', '1');
+        const shiftLayout = await readLayout();
+        expect(shiftLayout.selection).not.toBeNull();
+        const shiftAbove = Math.abs((shiftLayout.box.bottom + 5) - shiftLayout.selection!.top) <= 6;
+        const shiftBelow = Math.abs((shiftLayout.selection!.bottom + 5) - shiftLayout.box.top) <= 6;
+        expect(shiftAbove || shiftBelow).toBe(true);
+        expect(shiftLayout.lastItem.right).toBeLessThanOrEqual(shiftLayout.box.right + 1);
+    });
+
+    test('expands for table cell alignment buttons and shrinks back for plain paragraphs', async ({
+        page,
+    }) => {
+        await page.evaluate(() => {
+            window.muya!.setContent('| Head A | Head B |\n| --- | --- |\n| CellOne | CellTwo |\n\nPlain paragraph text\n');
+        });
+
+        const wrapper = page.locator('.mu-format-picker-container');
+        const measure = () =>
+            page.evaluate(() => {
+                const floatBox = document.querySelector<HTMLElement>('.mu-format-picker-container')!;
+                const lastItem = floatBox.querySelector<HTMLElement>('.mu-format-picker li.item:last-of-type')!;
+                const box = floatBox.getBoundingClientRect();
+                const last = lastItem.getBoundingClientRect();
+                return { width: box.width, right: box.right, lastRight: last.right };
+            });
+
+        await page.locator('td').first().click({ clickCount: 3 });
+        await expect(wrapper).toHaveCSS('opacity', '1');
+        await expect(page.locator(`${floats.inlineFormatToolbar} li.item.cell-align`)).toHaveCount(3);
+        const tableSize = await measure();
+        expect(tableSize.lastRight).toBeLessThanOrEqual(tableSize.right + 1);
+
+        await page.locator(editor.paragraph).last().click({ clickCount: 3 });
+        await expect(wrapper).toHaveCSS('opacity', '1');
+        await expect(page.locator(`${floats.inlineFormatToolbar} li.item.cell-align`)).toHaveCount(0);
+        const paraSize = await measure();
+        expect(paraSize.lastRight).toBeLessThanOrEqual(paraSize.right + 1);
+        expect(paraSize.width).toBeLessThan(tableSize.width - 40);
+        expect(paraSize.right - paraSize.lastRight).toBeLessThan(16);
+    });
+
+    test('follows small scrolls, stays inside the scrollport near the header, drops the colour panel below, and fits narrow panes', async ({
+        page,
+    }) => {
+        const scrollerTop = await page.evaluate(() => {
+            const container = window.muya!.domNode.parentElement!;
+            const header = document.createElement('div');
+            header.id = 'mock-header';
+            header.style.cssText = 'height: 80px; width: 100%; position: relative; z-index: 2;';
+            container.parentElement!.insertBefore(header, container);
+
+            container.style.height = '420px';
+            container.style.overflowY = 'auto';
+            container.style.padding = '0';
+
+            const lines = Array.from({ length: 24 }, (_, i) => `Paragraph ${i + 1} with selectable words`);
+            window.muya!.setContent(lines.join('\n\n'));
+            window.muya!.flush();
+
+            return container.getBoundingClientRect().top;
+        });
+
+        const wrapper = page.locator('.mu-format-picker-container');
+
+        // 1) Small scroll (< 50px): toolbar remains open and moves with the selection.
+        const midPara = page.locator(editor.paragraph).nth(5);
+        await midPara.click({ clickCount: 3 });
+        await expect(wrapper).toHaveCSS('opacity', '1');
+        const beforeTop = (await wrapper.boundingBox())!.y;
+
+        await page.evaluate(() => {
+            window.muya!.domNode.parentElement!.scrollTop += 24;
+        });
+        await expect.poll(async () => (await wrapper.boundingBox())!.y).toBeLessThan(beforeTop - 16);
+        await expect(wrapper).toHaveCSS('opacity', '1');
+
+        // 2) Near the scrollport top: toolbar flips below the selection instead of overlapping the header,
+        //    and the colour panel opens below the toolbar rather than crossing into the header band.
+        await page.evaluate(() => {
+            const scroller = window.muya!.domNode.parentElement!;
+            const first = document.querySelectorAll<HTMLElement>('.mu-paragraph')[0];
+            scroller.scrollTop = Math.max(0, first.offsetTop - 4);
+        });
+        await page.locator(editor.paragraph).first().click({ clickCount: 3 });
+        await expect(wrapper).toHaveCSS('opacity', '1');
+        const topBox = (await wrapper.boundingBox())!;
+        expect(topBox.y).toBeGreaterThanOrEqual(scrollerTop - 1);
+
+        await page.locator(floats.colorToggle).hover();
+        await expect(page.locator(floats.colorPicker)).toBeVisible();
+        await expect(page.locator(`${floats.inlineFormatToolbar} li.item.color`)).toHaveClass(/mu-color-panel-below/);
+
+        // 3) Narrow right-aligned pane: every button stays inside the viewport.
+        await page.evaluate(() => {
+            const scroller = window.muya!.domNode.parentElement!;
+            scroller.style.width = '200px';
+            scroller.style.marginLeft = 'auto';
+        });
+        await page.locator(editor.paragraph).first().click({ clickCount: 3 });
+        await expect(wrapper).toHaveCSS('opacity', '1');
+        const narrowLayout = await page.evaluate(() => {
+            const floatBox = document.querySelector<HTMLElement>('.mu-format-picker-container')!;
+            const firstItem = floatBox.querySelector<HTMLElement>('.mu-format-picker li.item:first-of-type')!;
+            const lastItem = floatBox.querySelector<HTMLElement>('.mu-format-picker li.item:last-of-type')!;
+            return {
+                viewportWidth: window.innerWidth,
+                firstLeft: firstItem.getBoundingClientRect().left,
+                lastRight: lastItem.getBoundingClientRect().right,
+            };
+        });
+        expect(narrowLayout.firstLeft).toBeGreaterThanOrEqual(0);
+        expect(narrowLayout.lastRight).toBeLessThanOrEqual(narrowLayout.viewportWidth + 0.5);
+    });
+
+    test('clamps vertically inside the scrollport for tall selections and hides if scrollport is shorter than the toolbar', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1110, height: 758 });
+        await page.evaluate(() => {
+            const container = window.muya!.domNode.parentElement!;
+            container.style.cssText = 'position: fixed; top: 90px; left: 125px; width: 740px; height: 420px; overflow-y: auto; padding: 0; margin: 0;';
+            const longText = 'The quick brown fox jumped over the lazy dog. '.repeat(80);
+            window.muya!.setContent(longText);
+            window.muya!.flush();
+        });
+
+        const para = page.locator(editor.paragraph).first();
+        const wrapper = page.locator('.mu-format-picker-container');
+
+        // Triple-click a tall paragraph spanning well beyond the [90, 510] scrollport.
+        await para.click({ clickCount: 3, position: { x: 26, y: 14 } });
+        await expect(wrapper).toHaveCSS('opacity', '1');
+
+        const tallBox = (await wrapper.boundingBox())!;
+        expect(tallBox.y).toBeGreaterThanOrEqual(90 - 0.5);
+        expect(tallBox.y + tallBox.height).toBeLessThanOrEqual(510 + 0.5);
+
+        // Shrink the scrollport below the toolbar's height (28px): must hide instead of leaking out.
+        await page.evaluate(() => {
+            const container = window.muya!.domNode.parentElement!;
+            container.style.height = '16px';
+        });
+        await page.setViewportSize({ width: 1100, height: 758 });
+        await expect(wrapper).toHaveCSS('opacity', '0');
+    });
+
+    test('hides when the selected block or its ancestor becomes display:none instead of keeping a stale snapshot', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1110, height: 758 });
+        await page.evaluate(() => {
+            const container = window.muya!.domNode.parentElement!;
+            container.style.cssText = 'position: fixed; top: 90px; left: 125px; width: 740px; height: 420px; overflow-y: auto; padding: 0; margin: 0;';
+            window.muya!.setContent('Short selectable paragraph');
+            window.muya!.flush();
+        });
+
+        const para = page.locator(editor.paragraph).first();
+        const wrapper = page.locator('.mu-format-picker-container');
+
+        await para.click({ clickCount: 3 });
+        await expect(wrapper).toHaveCSS('opacity', '1');
+
+        // Direct display:none on the content block must hide the toolbar promptly
+        // and keep it hidden across later resizes.
+        await page.evaluate(() => {
+            window.muya!.editor.scrollPage!.firstContentInDescendant()!.domNode!.style.display = 'none';
+        });
+        await expect(wrapper).toHaveCSS('opacity', '0');
+
+        await page.setViewportSize({ width: 1080, height: 758 });
+        await page.waitForTimeout(150);
+        await expect(wrapper).toHaveCSS('opacity', '0');
+
+        // Restore block, select again, then hide an ancestor container (simulating a hidden split pane).
+        await page.evaluate(() => {
+            window.muya!.editor.scrollPage!.firstContentInDescendant()!.domNode!.style.display = '';
+        });
+        await para.click({ clickCount: 3 });
+        await expect(wrapper).toHaveCSS('opacity', '1');
+
+        await page.evaluate(() => {
+            window.muya!.domNode.parentElement!.style.display = 'none';
+        });
+        await expect(wrapper).toHaveCSS('opacity', '0');
+    });
+
+    test('positions in viewport coordinates and follows small scrolls on a scrolled document host', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1110, height: 758 });
+        await page.evaluate(() => {
+            const lines = Array.from({ length: 90 }, (_, i) => `Selectable paragraph ${i} body text`);
+            window.muya!.setContent(lines.join('\n\n'));
+            window.muya!.flush();
+        });
+
+        const targetPara = page.locator(editor.paragraph).nth(55);
+        await targetPara.evaluate(el => el.scrollIntoView({ block: 'center' }));
+        const scrollY = await page.evaluate(() => window.scrollY);
+        expect(scrollY).toBeGreaterThan(500);
+
+        await targetPara.click({ clickCount: 3, position: { x: 26, y: 14 } });
+
+        const wrapper = page.locator('.mu-format-picker-container');
+        await expect(wrapper).toHaveCSS('opacity', '1');
+
+        const readViewportLayout = () =>
+            page.evaluate(() => {
+                const floatBox = document.querySelector<HTMLElement>('.mu-format-picker-container')!;
+                const box = floatBox.getBoundingClientRect();
+                const sel = document.getSelection();
+                const selRect = sel?.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
+                return {
+                    viewportHeight: window.innerHeight,
+                    top: box.top,
+                    bottom: box.bottom,
+                    selTop: selRect?.top ?? null,
+                };
+            });
+
+        const before = await readViewportLayout();
+        expect(before.selTop).not.toBeNull();
+        expect(before.top).toBeGreaterThanOrEqual(0);
+        expect(before.bottom).toBeLessThanOrEqual(before.viewportHeight);
+        expect(Math.abs((before.selTop! - before.bottom) - 5)).toBeLessThanOrEqual(3);
+
+        await page.evaluate(() => window.scrollBy(0, 24));
+        await expect.poll(async () => {
+            const after = await readViewportLayout();
+            return after.selTop !== null
+                && after.top >= 0
+                && after.bottom <= after.viewportHeight
+                && Math.abs((after.selTop - after.bottom) - 5) <= 3;
+        }).toBe(true);
+        await expect(wrapper).toHaveCSS('opacity', '1');
+    });
 });
