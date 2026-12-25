@@ -118,6 +118,7 @@ test('featured themes can be found by badge and applied with six styled heading 
       ['一战天道', 'rgb(22, 47, 75)', false],
       ['二战天道', 'rgb(240, 248, 255)', true],
       ['无量空处', 'rgb(244, 250, 255)', true],
+      ['砂海骨林', 'rgb(255, 249, 234)', false],
       ['骨上生花', 'rgb(20, 45, 41)', false],
       ['向阳而立', 'rgb(53, 44, 70)', false],
       ['顶上余烬', 'rgb(16, 57, 81)', false],

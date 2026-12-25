@@ -210,6 +210,25 @@
       "save": "Salvar",
       "wind": "Ambiente"
     },
+    "sandBoneEffects": {
+      "click": "Caixão de areia",
+      "context": "Escudo de Shukaku",
+      "charge": "Juntar areia",
+      "release": "Sepultamento de areia",
+      "middle": "Floresta de ossos",
+      "circle": "Prisão de areia",
+      "hover": "Rastro de areia",
+      "arrival": "Mar de areia",
+      "departure": "Poeira",
+      "flick": "Projéteis de osso",
+      "stroke": "Clematite · Ramo",
+      "combo": "Clematite · Flor",
+      "wheel": "Chuva de areia",
+      "dwell": "Terceiro olho",
+      "selection": "Armadura de ossos",
+      "writing": "Selo de areia"
+    },
+    "sandBoneHint": "Clique para juntar areia ou use o botão direito para erguer o escudo. Segure e solte para o sepultamento, clique com o botão central para a floresta de ossos ou trace um círculo para a prisão de areia.",
     "parasyteHint": "Clique à direita da capa para ver a cena ou num título H2 para gerar um impulso nervoso. Mantenha pressionado e solte para abrir duas lâminas.",
     "animeHint": "Mova o ponteiro, clique, clique duas vezes ou use o botão direito. Passe sobre um título H1 para animar a capa.",
     "hinataHint": "Clique na ilustração à direita de um título de nível 1 para invocar os dois leões.",
@@ -286,6 +305,13 @@
       "1": "Borboleta de Aika",
       "2": "Dois amigos",
       "3": "Carta da ilha"
+    },
+    "sand-bone": {
+      "1": "Areia e ossos",
+      "2": "Sepultamento de areia",
+      "3": "Escudo de Shukaku",
+      "4": "Dança da samambaia",
+      "5": "Dunas ao pôr do sol"
     },
     "parasyte": {
       "1": "Simbiose",

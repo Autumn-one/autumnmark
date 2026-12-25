@@ -210,6 +210,25 @@
       "save": "Enregistrer",
       "wind": "Ambiance"
     },
+    "sandBoneEffects": {
+      "click": "Cercueil de sable",
+      "context": "Bouclier de Shukaku",
+      "charge": "Sable concentré",
+      "release": "Tombeau de sable",
+      "middle": "Forêt d’os",
+      "circle": "Prison de sable",
+      "hover": "Sillage de sable",
+      "arrival": "Mer de sable",
+      "departure": "Poussière",
+      "flick": "Projectiles d’os",
+      "stroke": "Clématite · Liane",
+      "combo": "Clématite · Fleur",
+      "wheel": "Pluie de sable",
+      "dwell": "Troisième œil",
+      "selection": "Armure d’os",
+      "writing": "Sceau de sable"
+    },
+    "sandBoneHint": "Cliquez pour rassembler le sable ou faites un clic droit pour lever le bouclier. Maintenez puis relâchez pour ensevelir. Un clic central fait surgir la forêt d’os, un cercle crée une prison de sable.",
     "parasyteHint": "Cliquez à droite de la couverture pour jouer la scène ou sur un titre H2 pour déclencher un influx nerveux. Maintenez puis relâchez pour déployer deux lames.",
     "animeHint": "Déplacez la souris, cliquez, double-cliquez ou faites un clic droit. Survolez un titre H1 pour animer sa couverture.",
     "hinataHint": "Cliquez sur l’illustration à droite d’un titre de niveau 1 pour invoquer les deux lions.",
@@ -286,6 +305,13 @@
       "1": "Papillon d’Aika",
       "2": "Deux amis",
       "3": "Lettre de l’île"
+    },
+    "sand-bone": {
+      "1": "Sable et os",
+      "2": "Tombeau de sable",
+      "3": "Bouclier de Shukaku",
+      "4": "Danse des jeunes fougères",
+      "5": "Dunes au couchant"
     },
     "parasyte": {
       "1": "Symbiose",

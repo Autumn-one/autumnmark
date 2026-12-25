@@ -490,6 +490,7 @@ for (const language of ['zh-CN', 'en']) {
         ['xianni-heaven', '.am-golden-wheel', '十八年之约', 'Eighteen years'],
         ['jujutsu', '.am-glint', '末班车之后', 'After the last train'],
         ['xianni-moon', '.am-meteor', '生死轮回', 'The wheel turns'],
+        ['sand-bone', '.am-sand-bone', '落日砂海', 'Sunset Dunes'],
         ['kimimaro', '.am-water-ring', '早蕨之舞', 'Dance of the Seedling Fern'],
         ['marineford-embers', '.am-dot', '红发止战', 'Red Hair arrives'],
         ['seven-gods', '.am-glint', '柳下归途', 'Home by the willow'],

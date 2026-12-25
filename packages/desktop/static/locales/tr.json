@@ -210,6 +210,25 @@
       "save": "Kaydetme",
       "wind": "Ortam"
     },
+    "sandBoneEffects": {
+      "click": "Kum Tabutu",
+      "context": "Shukaku’nun Kalkanı",
+      "charge": "Kum Toplama",
+      "release": "Kum Mezarı",
+      "middle": "Kemik Ormanı",
+      "circle": "Kum Hapishanesi",
+      "hover": "Kum İzi",
+      "arrival": "Kum Denizi",
+      "departure": "Toz",
+      "flick": "Kemik Mermiler",
+      "stroke": "Akasma · Dal",
+      "combo": "Akasma · Çiçek",
+      "wheel": "Kum Yağmuru",
+      "dwell": "Üçüncü Göz",
+      "selection": "Kemik Zırh",
+      "writing": "Kum Mührü"
+    },
+    "sandBoneHint": "Kum toplamak için tıklayın, kalkan için sağ tıklayın. Kum mezarı için basılı tutup bırakın, kemik ormanı için orta tuşa basın veya kum hapishanesi için daire çizin.",
     "parasyteHint": "Sahne için kapağın sağına, sinir sinyali için bir H2 başlığına tıklayın. İki bıçağı açmak için basılı tutup bırakın.",
     "animeHint": "Fareyi hareket ettirin, tıklayın, çift tıklayın veya sağ tıklayın. Kapağı canlandırmak için bir H1 üzerinde bekleyin.",
     "hinataHint": "İki aslanı çağırmak için herhangi bir H1 başlığının sağındaki resme tıklayın.",
@@ -286,6 +305,13 @@
       "1": "Aika’nın kelebeği",
       "2": "İki dost",
       "3": "Adadan mektup"
+    },
+    "sand-bone": {
+      "1": "Kum ve Kemik",
+      "2": "Kum Mezarı",
+      "3": "Shukaku’nun Kalkanı",
+      "4": "Eğrelti Otu Dansı",
+      "5": "Gün Batımında Kumullar"
     },
     "parasyte": {
       "1": "Ortak yaşam",

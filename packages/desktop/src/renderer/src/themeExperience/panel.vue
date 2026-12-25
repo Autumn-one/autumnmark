@@ -244,6 +244,7 @@ const hint = computed(() => {
     case 'bleach':
     case 'inuyasha':
     case 'attack-on-titan': return 'experience.animeHint'
+    case 'sand-bone': return 'experience.sandBoneHint'
     case 'hinata': return 'experience.hinataHint'
     case 'valley-rift': return 'experience.riftHint'
     case 'valley-reunion': return 'experience.reunionHint'

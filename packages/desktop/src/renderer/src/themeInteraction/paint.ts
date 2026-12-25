@@ -1,6 +1,7 @@
 import { tempestWriting } from './tempest'
 import { turnPage, writeEmbers } from './eren/scenes'
 import { marChapter, marGate } from './mar/scenes'
+import { sandPage, sandSeal } from './sandBone/scenes'
 import { writing, type WritingEffect } from './parasyte/scenes'
 import { drawStorm, isStorm } from '../themeMotion/storm'
 import type { Scene } from '../themeExperience/registry'
@@ -61,7 +62,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       clear(transient ?? canvases[0])
     }
     const bounds = host.getBoundingClientRect()
-    const size = kind === 'type' ? 72 : kind === 'double' ? (full ? 248 : 164) : full ? 174 : 110
+    const shield = scene.effect === 'sandBone' && kind === 'context'
+    const size = shield ? (full ? 366 : 238) : kind === 'type' ? 72 : kind === 'double' ? (full ? 248 : 164) : full ? 174 : 110
     if (kind === 'context' && !anime) {
       const radius = scene.effect === 'void' ? (full ? 140 : 92) : size / 2
       point = besideMenu(point, bounds, radius)
@@ -101,7 +103,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     }
     if (kind === 'scene' && scene.effect === 'void') canvas.dataset.technique = artwork.effect
     positionCanvas(c, bounds, left, top)
-    let start = scene.effect === 'paths' ? undefined : performance.now()
+    let start = scene.effect === 'paths' || scene.effect === 'sandBone' ? undefined : performance.now()
     const storm = scene.effect === 'clash' && kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
     const heavenDuration = scene.effect === 'heavenWheel' ? heavenDurations[kind] : undefined
     const duration = response?.duration ?? heavenDuration ?? durationMs(kind, full, arc?.duration)
@@ -121,11 +123,14 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         tempestWriting(c, kind, t, width, height)
       } else if (kind === 'open' || kind === 'leave') {
         if (scene.effect === 'magicStones') marGate(c, t, width, height, kind === 'leave')
+        else if (scene.effect === 'sandBone') sandPage(c, kind === 'open', width, height, t)
         else turnPage(c, kind === 'open', width, height, t)
       } else if (scene.effect === 'paths' && kind === 'type') {
         writeEmbers(c, width, height, t)
       } else if (kind === 'chapter') {
         marChapter(c, t, width, height)
+      } else if (scene.effect === 'sandBone' && kind === 'type') {
+        sandSeal(c, t, width, height)
       } else if (scene.effect === 'symbiosis' && (kind === 'nerve' || kind === 'type' || kind === 'milestone')) {
         writing(c, kind, t, width, height, full)
       } else if (scene.effect === 'water') {

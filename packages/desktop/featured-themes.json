@@ -438,6 +438,34 @@
         "themeCovers/art/jujutsu-5.webp": "fd34feca964e3973f521629000fa28a0a7006f0d6ba898058465158d0316985e"
       }
     },
+    "sand-bone": {
+      "revision": 1,
+      "files": {
+        "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
+        "assets/themes/anime/sand-bone-dunes.svg": "f55f8d6e8604cfc25926d05ec385c9e910101dbb4fa3bd67cd22361914d909c9",
+        "assets/themes/anime/sand-bone-mark.svg": "541d3ee17f34d191258fa33f08bcd5916d1ea458b83f103150933b41c08dd32a",
+        "assets/themes/anime/sand-bone-ridge.svg": "f04308baeea98d6982bf7005a31654d68c1de52ec22e4b54401b76a7cc404442",
+        "assets/themes/anime/sand-bone-side.webp": "12d146deed773c9e0dbaa039a2c03c6f94b3e75342fab6001e77024c750e1cd1",
+        "assets/themes/anime/sand-bone.ttf": "e03f2f3057829ad4067553cd75cf3d503a15b82cae64e834d5d72f686f238ffd",
+        "assets/themes/anime/sand-bone.webp": "ed1d9c883dfe37a625b5edb4ee21b9248538b4cf3c8fee4d30dbc4dfc0149b42",
+        "assets/themes/anime/serif.woff2": "5954788dc0479c1696df5e22633069015910a069251e5675d0cdd96e34186d3e",
+        "assets/themes/sand-bone.theme.css": "f0aeec3898e5e1eae19f57d86dc06d7624357ac8a09ad1cc936da00872e10403",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/leaves.ogg": "282c86e53670366ba6ff28632092d5aff2668cf94ca4f63731a0f80880aafe53",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/rift.ogg": "c9999e6e71c663261ff652931e13c03d2cf7cfce72226eadc7976221beb412f7",
+        "themeAudio/sounds/rustle.ogg": "260741e28658a47de8a1601f29b03df0fb0dd95455c36c8d1c5bd7243abb081a",
+        "themeCovers/art/sand-bone-1-wide.webp": "024ff1cb676206e6e12c4db2674174119ad8ccf624f3b09db1c8fcab4624e269",
+        "themeCovers/art/sand-bone-2-wide.webp": "7ac52a4abd440568f7c421ef843323000892d0e1bced89fd638b35c23a525375",
+        "themeCovers/art/sand-bone-2.webp": "041568934ba1baa01028714c309141a2375de8d1ba7cae645a9029f1512a5e4c",
+        "themeCovers/art/sand-bone-3-wide.webp": "d69e43c88af59c30b9f960b87b7e9e333cd650032bd459c37144010b7dad762f",
+        "themeCovers/art/sand-bone-3.webp": "fa28dbf1a46821f61845b12a1e75d11ce7d84d581addc6abc0bc301ac8e9d115",
+        "themeCovers/art/sand-bone-4-wide.webp": "4351cc28151f9360ec3e335dcddb1efa19ead256d7f14435dcc2f4c332811ed5",
+        "themeCovers/art/sand-bone-4.webp": "86d84ac7714d563caed74c8dd11a1b06bbdd1b28f1b5b38dea2ee59fa6c77fce",
+        "themeCovers/art/sand-bone-5-wide.webp": "09012477d8295fbbf95bb3cf99c443b2b4013bd52107baee6868808d74bafa27",
+        "themeCovers/art/sand-bone-5.webp": "95025327ece093369766d3e9c610026582ae2ae0589c4860d8f43854aef69cfd"
+      }
+    },
     "kimimaro": {
       "revision": 2,
       "files": {

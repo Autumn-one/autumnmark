@@ -41,6 +41,10 @@ export const featuredThemes = [
     keywords: '無量空處 咒术回战 咒術迴戰 呪術廻戦 五条悟 五條悟 虎杖悠仁 伏黑惠 伏黒恵 钉崎野蔷薇 釘崎野薔薇 两面宿傩 兩面宿儺 黑闪 領域展開 领域展开 Jujutsu Kaisen JJK Gojo Itadori Fushiguro Kugisaki Sukuna Unlimited Void'
   },
   {
+    id: 'sand-bone', name: '砂海骨林', dark: false, background: '#fbf8ef',
+    keywords: '火影忍者 砂隐 砂隱 我爱罗 我愛羅 君麻吕 君麻呂 尸骨脉 屍骨脈 砂瀑大葬 沙瀑大葬 守鹤之盾 守鶴之盾 早蕨之舞 Naruto Gaara Kimimaro Sand and Bone'
+  },
+  {
     id: 'kimimaro', name: '骨上生花', dark: false, background: '#fcfaf4',
     keywords: '火影忍者 君麻吕 君麻呂 辉夜一族 尸骨脉 屍骨脈 Naruto Kimimaro Kaguya Shikotsumyaku'
   },

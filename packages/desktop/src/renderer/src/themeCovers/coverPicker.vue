@@ -111,7 +111,7 @@
       </label>
       <footer>
         <button
-          v-if="base === 'tempest'"
+          v-if="base === 'tempest' || base === 'sand-bone'"
           type="button"
           class="effects-trigger"
           @click="showEffects"
@@ -135,9 +135,11 @@
         </button>
       </footer>
     </div>
-    <TempestGallery
-      v-if="base === 'tempest'"
+    <EffectGallery
+      v-if="base === 'tempest' || base === 'sand-bone'"
+      :key="base"
       ref="gallery"
+      :base="base"
     />
   </Teleport>
 </template>
@@ -146,7 +148,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Check, Close, Picture, RefreshLeft } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
-import TempestGallery from './tempestGallery.vue'
+import EffectGallery from './effectGallery.vue'
 import { useLayoutStore } from '@/store/layout'
 import {
   availableSlots, coverHeading, coverRules, coverSelector, headingsIn, loadPlan, movedPins, planKey,
@@ -173,7 +175,7 @@ const hover = shallowRef<HTMLElement>()
 const placement = shallowRef({ top: '', right: '' })
 const swap = ref<HTMLButtonElement>()
 const menu = ref<HTMLElement>()
-const gallery = ref<InstanceType<typeof TempestGallery>>()
+const gallery = ref<InstanceType<typeof EffectGallery>>()
 const opened = ref(false)
 const sheet = document.createElement('style')
 const events = new AbortController()

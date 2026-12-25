@@ -46,8 +46,9 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const mar = id === 'mar-heaven'
   const parasyte = id === 'parasyte'
   const tempest = id === 'tempest'
+  const sandBone = effect === 'sandBone'
   const eren = id === 'eren'
-  const caretEffects = fujihana || parasyte || eren || tempest
+  const caretEffects = fujihana || parasyte || eren || tempest || sandBone
   const full = options.level === 'full'
   const trail = options.hover && !anime
     ? (kimimaro ? spineTrail(host, full) : hoverTrail(host, scene, full))
@@ -191,7 +192,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const x = cover ? (point.x - cover.left) / cover.width : -1
     const y = cover ? (point.y - cover.top) / cover.height : -1
     const valley = effect === 'ripple' || effect === 'lights'
-    const onCover = cover && x >= (valley || jujutsu || tempest ? 0 : 0.46) && x <= 1 && y >= (valley ? 0.36 : 0) && y <= 1
+    const onCover = cover && x >= (valley || jujutsu || tempest || sandBone ? 0 : 0.46) && x <= 1 && y >= (valley ? 0.36 : 0) && y <= 1
     if (onCover ? !options.scene : !options.click) return
     lastClick = performance.now()
     if (onCover) {
@@ -366,7 +367,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   host.addEventListener('beforeinput', () => {
     if (pauseTyping) pointer?.reset()
     selection?.reset()
-    if ((hinata || mar || gestures || parasyte || eren || tempest) && pauseTyping) clear()
+    if ((hinata || mar || gestures || parasyte || eren || tempest || sandBone) && pauseTyping) clear()
     lastType = performance.now()
     if (options.writing) title = heading()
   }, capture)
@@ -405,7 +406,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   return {
     celebrate,
     changeDocument(previous: boolean) {
-      if ((!eren && !tempest && !mar) || !(options.arrival || options.departure)) return
+      if ((!eren && !tempest && !mar && !sandBone) || !(options.arrival || options.departure)) return
       cancelAnimationFrame(pageFrame)
       pageFrame = requestAnimationFrame(() => {
         if (!activePane() || !allowed()) return

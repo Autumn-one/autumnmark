@@ -339,6 +339,25 @@
       "save": "Save · Tree seal",
       "wind": "Ambient · Tempest"
     },
+    "sandBoneEffects": {
+      "click": "Click · Sand Coffin",
+      "context": "Right click · Shield",
+      "charge": "Hold · Gather Sand",
+      "release": "Release · Sand Burial",
+      "middle": "Middle click · Bone Forest",
+      "circle": "Circle · Sand Prison",
+      "hover": "Move · Sand Trail",
+      "arrival": "Enter · Dunes",
+      "departure": "Leave · Dust",
+      "flick": "Flick · Bone Bullets",
+      "stroke": "Drag · Vine",
+      "combo": "Combo · Flower",
+      "wheel": "Scroll · Sand Shower",
+      "dwell": "Hover · Third Eye",
+      "selection": "Select · Bone Armor",
+      "writing": "Type · Sand Seal"
+    },
+    "sandBoneHint": "Click to gather sand or right-click to raise the shield. Hold and release for a sand burial, middle-click for a bone forest, or trace a circle for a sand prison.",
     "parasyteHint": "Click the right side of a cover for its scene or an H2 for a nerve pulse. Hold and release to unfold two blades.",
     "animeHint": "Move the pointer, click, double-click or right-click. Hover over an H1 to animate its cover.",
     "hinataHint": "Click the illustration on the right of any H1 to summon the twin lions.",
@@ -415,6 +434,13 @@
       "1": "Aika’s butterfly",
       "2": "Two friends",
       "3": "Island letter"
+    },
+    "sand-bone": {
+      "1": "Sand and Bone",
+      "2": "Giant Sand Burial",
+      "3": "Shield of Shukaku",
+      "4": "Dance of the Seedling Fern",
+      "5": "Sunset Dunes"
     },
     "parasyte": {
       "1": "Symbiosis",

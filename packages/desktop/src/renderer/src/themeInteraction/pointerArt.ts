@@ -16,6 +16,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const tempest = scene.effect === 'tempest'
   const paths = scene.effect === 'paths'
   const gems = scene.effect === 'magicStones'
+  const sand = scene.effect === 'sandBone'
   const heaven = scene.effect === 'heavenWheel'
   const count = full ? 24 : 14
   const gusts = new Set<Animation>()
@@ -156,6 +157,11 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       tengStage(kind, point, strength)
       return
     }
+    if (sand) {
+      const reach = kind === 'release' ? 160 + strength * 145 : kind === 'middle' ? 242 : 216
+      stage(kind, point, scale * reach, 1680, art, strength)
+      return
+    }
     const radius = scale * (kind === 'middle' ? 171 : 74 + 78 * strength)
     stage(kind, point, radius, 850 + strength * 550, art, strength)
   }
@@ -274,6 +280,20 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         y: Math.max(box.top + inset, Math.min(box.bottom - inset, y))
       }
       stage(kind, center, 100 * scale, 1180)
+      return
+    }
+    if (sand) {
+      const width = Math.min(window.innerWidth, box.right) - Math.max(0, box.left)
+      const height = Math.min(window.innerHeight, box.bottom) - Math.max(0, box.top)
+      const center = { x: Math.max(0, box.left) + width / 2, y: Math.min(window.innerHeight, box.bottom) }
+      const depth = Math.min(height, width * 0.34 * scale)
+      animate(kind, center, width / 2, 1510, (c, age) => {
+        c.beginPath()
+        c.rect(-width / 2, -depth, width, depth)
+        c.clip()
+        c.scale(width / 800, depth / 272)
+        design[kind](c, { t: age / 1510, a: age / 260, i: 0, power: 1, accent: scene.primary })
+      })
       return
     }
     if (paths || tempest || heaven || scene.effect === 'ivoryDance' || scene.effect === 'symbiosis') {

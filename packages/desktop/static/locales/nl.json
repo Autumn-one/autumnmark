@@ -210,6 +210,25 @@
       "save": "Opslaan",
       "wind": "Omgeving"
     },
+    "sandBoneEffects": {
+      "click": "Zandkist",
+      "context": "Schild van Shukaku",
+      "charge": "Zand verzamelen",
+      "release": "Zandgraf",
+      "middle": "Bottenbos",
+      "circle": "Zandgevangenis",
+      "hover": "Zandspoor",
+      "arrival": "Zandzee",
+      "departure": "Stof",
+      "flick": "Botkogels",
+      "stroke": "Clematis · Rank",
+      "combo": "Clematis · Bloem",
+      "wheel": "Zandregen",
+      "dwell": "Derde oog",
+      "selection": "Bottenpantser",
+      "writing": "Zandzegel"
+    },
+    "sandBoneHint": "Klik voor zand of rechtsklik voor het schild. Houd vast en laat los voor het zandgraf. Klik met de middelste knop voor het bottenbos of teken een cirkel voor de zandgevangenis.",
     "parasyteHint": "Klik rechts op de omslag voor de scène of op een H2 voor een zenuwimpuls. Houd ingedrukt en laat los om twee messen uit te klappen.",
     "animeHint": "Beweeg de muis, klik, dubbelklik of klik met rechts. Houd de muis boven een H1 om de omslag te animeren.",
     "hinataHint": "Klik op de illustratie rechts van een H1-kop om de twee leeuwen op te roepen.",
@@ -286,6 +305,13 @@
       "1": "Aika’s vlinder",
       "2": "Twee vrienden",
       "3": "Eilandbrief"
+    },
+    "sand-bone": {
+      "1": "Zand en botten",
+      "2": "Zandgraf",
+      "3": "Schild van Shukaku",
+      "4": "Dans van de jonge varen",
+      "5": "Duinen bij zonsondergang"
     },
     "parasyte": {
       "1": "Symbiose",

@@ -9,6 +9,7 @@ import { distance } from './pointerPath'
 import { tempestTrail } from './tempest'
 import { pathTrail } from './eren/gestures'
 import { streak } from './mar/ink'
+import { sandTrail } from './sandBone/gestures'
 import { nerveTrail } from './parasyte/gestures'
 import { lightThread } from './heaven/movement'
 
@@ -27,8 +28,9 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const nerve = scene.effect === 'symbiosis'
   const tempest = scene.effect === 'tempest'
   const paths = scene.effect === 'paths'
+  const sand = scene.effect === 'sandBone'
   const gems = scene.effect === 'magicStones'
-  const continuous = silk || nerve || paths || tempest || gems
+  const continuous = silk || nerve || paths || tempest || gems || sand
   const limit = continuous ? 32 : teng ? 48 : full ? 8 : 6
   const duration = tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
@@ -102,6 +104,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         else if (paths) pathTrail(pen, points, now)
         else if (gems) streak(pen, points)
         else if (nerve) nerveTrail(pen, points)
+        else if (sand) sandTrail(pen, points)
         else lightThread(pen, points, full ? 0.84 : 0.65)
       } else {
         pen.globalAlpha = full ? 1 : 0.74

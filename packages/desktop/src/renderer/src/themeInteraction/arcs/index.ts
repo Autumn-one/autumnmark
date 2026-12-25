@@ -1,6 +1,7 @@
 import { tempestScene } from '../tempest'
 import { paths } from '../eren/scenes'
 import { magicStones } from '../mar/scenes'
+import { sandResponse } from '../sandBone/scenes'
 import { symbiosis } from '../parasyte/scenes'
 import { pineMoon, begoniaPost, springBranch, moonFan } from './garden'
 import { paperFlight, violetQuill, encore } from './paper'
@@ -53,6 +54,7 @@ const reactions = {
   ripple: { duration: 1650, draw: ripple },
   lights: { duration: 1750, draw: lights },
   clash: { duration: 2600, draw: clash },
+  sandBone: { duration: 1740, draw: sandResponse },
   ivoryDance: { duration: 1850, draw: ivoryDance },
   lionGuard: { duration: 1800, draw: lionGuard },
   fireOath: { duration: 1960, draw: fireOath },

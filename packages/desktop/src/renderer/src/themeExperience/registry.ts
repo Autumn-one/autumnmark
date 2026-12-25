@@ -33,6 +33,7 @@ export const scenes = {
   'attack-on-titan': scene('attack-on-titan', 'flight', 'waves', 'spark', '#28614e', '#c69a56'),
   hinata: scene('lionGuard', 'spring', 'leaves', 'chime', '#ce7137', '#9474b6'),
   jujutsu: scene('void', 'rift', 'rain', 'spark', '#467fff', '#89d2ff'),
+  'sand-bone': scene('sandBone', 'rift', 'leaves', 'rustle', '#b44326', '#e8ab49'),
   kimimaro: scene('ivoryDance', 'pines', 'rain', 'drop', '#428373', '#ae382e'),
   'xianni-teng': scene('bloodMoon', 'rift', 'rain', 'bell', '#ff897b', '#ce9c70'),
   'xianni-heaven': scene('heavenWheel', 'theatre', 'leaves', 'chime', '#d89539', '#fff1bb'),

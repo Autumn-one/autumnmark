@@ -1,7 +1,8 @@
 <template>
   <dialog
     ref="dialog"
-    class="tempest-gallery"
+    class="effect-gallery"
+    :class="base + '-gallery'"
     :aria-label="t('covers.gallery')"
     @close="pause"
     @keydown.stop
@@ -37,7 +38,7 @@
         min="0"
         max="1"
         step="0.001"
-        :aria-label="label(selected)"
+        :aria-label="t(effects[selected].label)"
         @input="seek"
       >
       <button
@@ -49,13 +50,13 @@
     </div>
     <div class="effects">
       <button
-        v-for="kind in effects"
-        :key="kind"
+        v-for="(effect, index) in effects"
+        :key="effect.label"
         type="button"
-        :aria-pressed="selected === kind"
-        @click="select(kind)"
+        :aria-pressed="selected === index"
+        @click="select(index)"
       >
-        {{ label(kind) }}
+        {{ t(effect.label) }}
       </button>
     </div>
   </dialog>
@@ -65,16 +66,31 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Close, VideoPause, VideoPlay } from '@element-plus/icons-vue'
-import { effects, paintMotif, type TempestEffect } from '../themeInteraction/tempest/motifs'
+import { effects as tempestEffects, paintMotif } from '../themeInteraction/tempest/motifs'
+import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
+
+const props = defineProps<{ base: 'sand-bone' | 'tempest' }>()
+type Preview = { label: string; paint: (c: CanvasRenderingContext2D, t: number) => void }
+const effects: Preview[] = props.base === 'sand-bone'
+  ? sandEffects.map(kind => ({
+    label: 'experience.sandBoneEffects.' + kind,
+    paint: (c, t) => paintSandEffect(c, kind, t)
+  }))
+  : tempestEffects.map(kind => ({
+    label: 'experience.tempestEffects.' + kind,
+    paint: (c, t) => {
+      c.scale(3.35, 3.35)
+      paintMotif(c, kind, t)
+    }
+  }))
 
 const { t } = useI18n()
 const dialog = ref<HTMLDialogElement>()
 const stage = ref<HTMLCanvasElement>()
-const selected = ref<TempestEffect>('click')
+const selected = ref(0)
 const speed = ref(1)
 const progress = ref(0)
 const playing = ref(false)
-const label = (kind: TempestEffect) => t('experience.tempestEffects.' + kind)
 let frame = 0
 let last = 0
 
@@ -85,8 +101,7 @@ function paint() {
   c.clearRect(0, 0, width, height)
   c.save()
   c.translate(width / 2, height / 2)
-  c.scale(3.35, 3.35)
-  paintMotif(c, selected.value, progress.value)
+  effects[selected.value].paint(c, progress.value)
   c.restore()
 }
 
@@ -118,9 +133,9 @@ function cycle() {
   speed.value = speed.value === 1 ? 0.5 : speed.value === 0.5 ? 0.25 : 1
 }
 
-function select(kind: TempestEffect) {
+function select(index: number) {
   pause()
-  selected.value = kind
+  selected.value = index
   progress.value = 0
   toggle()
 }
@@ -143,7 +158,7 @@ onBeforeUnmount(pause)
 </script>
 
 <style scoped>
-.tempest-gallery {
+.effect-gallery {
   width: min(680px, 92vw);
   max-height: 88vh;
   padding: 18px;
@@ -154,7 +169,7 @@ onBeforeUnmount(pause)
   color-scheme: dark;
   font-size: 13px;
 }
-.tempest-gallery::backdrop { background: #00101ad1; }
+.effect-gallery::backdrop { background: #00101ad1; }
 header, .playback { display: flex; align-items: center; gap: 10px; }
 header { justify-content: space-between; font-size: 16px; }
 canvas { display: block; width: 100%; max-height: 32vh; object-fit: contain; }

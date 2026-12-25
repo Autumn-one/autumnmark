@@ -210,6 +210,25 @@
       "save": "Speichern",
       "wind": "Umgebung"
     },
+    "sandBoneEffects": {
+      "click": "Sandsarg",
+      "context": "Shukakus Schild",
+      "charge": "Sand sammeln",
+      "release": "Sandbegräbnis",
+      "middle": "Knochenwald",
+      "circle": "Sandgefängnis",
+      "hover": "Sandspur",
+      "arrival": "Sandmeer",
+      "departure": "Staub",
+      "flick": "Knochengeschosse",
+      "stroke": "Waldrebe · Ranke",
+      "combo": "Waldrebe · Blüte",
+      "wheel": "Sandregen",
+      "dwell": "Drittes Auge",
+      "selection": "Knochenrüstung",
+      "writing": "Sandsiegel"
+    },
+    "sandBoneHint": "Klicke für Sand oder rechts für den Schild. Halten und Loslassen löst das Sandbegräbnis aus. Ein Mittelklick ruft den Knochenwald hervor, ein Kreis das Sandgefängnis.",
     "parasyteHint": "Klicke rechts auf das Titelbild für eine Szene oder auf eine H2 für einen Nervenimpuls. Halte die Maustaste gedrückt und lasse sie los, um zwei Klingen auszufahren.",
     "animeHint": "Bewege die Maus, klicke einmal, doppelt oder rechts. Verweile über einer H1 für den Titeleffekt.",
     "hinataHint": "Klicke rechts in einer H1-Überschrift auf das Bild, um die beiden Löwen zu rufen.",
@@ -286,6 +305,13 @@
       "1": "Aikas Schmetterling",
       "2": "Zwei Freunde",
       "3": "Inselbrief"
+    },
+    "sand-bone": {
+      "1": "Sand und Knochen",
+      "2": "Sandbegräbnis",
+      "3": "Shukakus Schild",
+      "4": "Tanz des jungen Farns",
+      "5": "Dünen im Abendrot"
     },
     "parasyte": {
       "1": "Symbiose",

@@ -1,0 +1,206 @@
+@font-face {
+  font-family: 'Sand Brush';
+  src: url('./anime/sand-bone.ttf?inline') format('truetype');
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --editorBgColor: #fbf8ef;
+  --editorColor: #263a38;
+  --themeColor: #ad3624;
+  --sideBarBgColor: #0c2b30;
+  --folio-ink: #142f2e;
+  --folio-soft: #64726c;
+  --folio-rule: #c9c1ac;
+  --folio-print: #ad3624;
+  --folio-second: #85502e;
+  --folio-tint: #f1eadb;
+  --folio-quote: #f1e5ce;
+  --folio-inline: #175b50;
+  --folio-literal: #8e3824;
+  --folio-mark: #f6d799;
+  --folio-mark-ink: #4b3122;
+  --quote-ink: #603a27;
+  --h1Color: #fff9ea;
+  --cover-sky: #102b2f;
+  --cover-veil: #081e224f;
+  --cover-height: max(10cqi, min(100cqi / 3, 310px));
+  --cover-size: 7.5cqi;
+  --cover-font: 'Sand Brush', 'Autumn Brush', KaiTi, 'Kaiti SC', var(--story-font);
+  --cover-shadow: 0 2px 6px #13191a;
+  --cover-radius: 5px;
+  --cover-tilt: -3deg;
+  --cover-seal: '决战';
+  --cover-caption: '我爱罗　◆　君麻吕';
+  --cover-caption-2: '砂瀑大葬';
+  --cover-caption-3: '守鹤之盾　◆　铁线花之舞';
+  --cover-caption-4: '早蕨之舞';
+  --cover-caption-5: '落日砂海';
+  --cover-art: url('./anime/sand-bone.webp?inline');
+  --chapter-icon: url('./anime/sand-bone-mark.svg?inline');
+  --chapter-end: url('./anime/sand-bone-ridge.svg?inline');
+  --quote-symbol: var(--chapter-icon);
+  --sand-dunes: url('./anime/sand-bone-dunes.svg?inline');
+}
+body.picker-preview {
+  --cover-height: max(10cqi, min(100cqi / 3, 210px));
+  --cover-size: min(7.5cqi, 48px);
+}
+.theme-picker .theme-sidebar {
+  --paper: var(--sideBarBgColor);
+  --ink: var(--sideBarColor);
+  --accent: var(--themeColor);
+  --line: var(--sideBarBorderColor);
+  --secondary: var(--sideBarTextColor);
+  --wash: var(--sideBarItemHoverBgColor);
+  --gold: #f1cb82;
+}
+.theme-sidebar,
+#preview-tab {
+  --sideBarColor: #dae6df;
+  --sideBarTitleColor: #fff2d4;
+  --sideBarTextColor: #c8dad4;
+  --sideBarIconColor: #e5ae6c;
+  --sideBarItemHoverBgColor: #ffffff14;
+  --sideBarBorderColor: #234347;
+  --itemBgColor: #d9dbb221;
+  --themeColor: #ebb15b;
+  --editorColor: var(--sideBarColor);
+  --editorColor80: #ffdf9d;
+  --editorColor70: #d0dcd5;
+  --editorColor60: #b7cec6;
+  --themeColor10: #f2c88024;
+  --focusColor: #fff2d4;
+  --highlightThemeColor: #ffd693;
+  color: var(--sideBarColor);
+}
+.theme-sidebar::before {
+  aspect-ratio: 1 / 2;
+  background-size: 100% auto;
+  background-repeat: no-repeat;
+  mask-image: linear-gradient(transparent, black 38%);
+  opacity: 0.92;
+}
+body.picker-preview .mu-container > h1:is(.mu-atx-heading, .mu-setext-heading) {
+  --am-width: min(100cqi, 850px);
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope {
+    counter-reset: sand-chapter;
+  }
+  :scope > h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --am-align: calc((100% - var(--am-width)) / 2);
+    --am-feather: none;
+    --am-extension: linear-gradient(#0d282b88, #07191bdf), var(--am-panorama, none) center / cover no-repeat;
+    padding: 0.36em 5%;
+    align-content: end;
+    text-align: center;
+    font-size: var(--am-title-size, clamp(19px, var(--cover-size), 72px));
+    letter-spacing: 0.055em;
+  }
+  :scope > h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    padding: 0.36em 6% min(2cqi, 18px);
+    justify-items: center;
+  }
+  :scope > h1:is(.mu-atx-heading, .mu-setext-heading):not(:empty)::before {
+    background:
+      linear-gradient(transparent 52%, #071719c9),
+      radial-gradient(ellipse 36% 34% at 50% 92%, #081e22d9, transparent),
+      var(--am-picture, var(--cover-art)) center / cover no-repeat;
+  }
+  :scope > h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::before {
+    content: none;
+  }
+  :scope > h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    padding-left: var(--seal-room, 0.65em);
+  }
+  :scope > h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    padding-inline: 6.6cqi;
+    color: #fff2cb;
+    background:
+      linear-gradient(#e7c484, #e7c484) left center / 5cqi 1px no-repeat,
+      linear-gradient(#e7c484, #e7c484) right center / 5cqi 1px no-repeat;
+    margin-top: 0.65cqi;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading) {
+    counter-increment: sand-chapter;
+    padding: 0.18em min(29cqi, 300px) 0.36em 2.65em;
+    margin-block: 1.22em 0.55em;
+    font-weight: 800;
+    background:
+      linear-gradient(var(--folio-print), var(--folio-print)) bottom left / 16% 2px no-repeat,
+      linear-gradient(var(--folio-rule), var(--folio-rule)) bottom left / 100% 1px no-repeat;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading) > .mu-content {
+    background: transparent;
+    padding: 0;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: counter(sand-chapter, decimal-leading-zero);
+    width: 1.77em;
+    height: auto;
+    color: var(--folio-print);
+    font: italic 1.23em / 1 Georgia, serif;
+    letter-spacing: -0.05em;
+    background: linear-gradient(114deg, transparent 47%, #ae8552 50%, transparent 54%) right center / 0.49em 0.88em no-repeat;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    display: block;
+    inset: auto 0 0 auto;
+    translate: none;
+    width: min(28cqi, 290px);
+    height: min(4.67cqi, 49px);
+    background: var(--chapter-end) right bottom / contain no-repeat;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading):nth-of-type(even)::after {
+    scale: -1 1;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+    position: relative;
+    padding: 0.9em 23% 0.9em 3.9em;
+    background:
+      var(--sand-dunes) right bottom / 24% auto no-repeat,
+      linear-gradient(100deg, var(--folio-quote), #f7eedc);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video))::before {
+    content: '“';
+    position: absolute;
+    inset: 0.09em auto auto 0.27em;
+    background: none;
+    color: var(--folio-print);
+    font: 3.6em / 1 Georgia, serif;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child {
+    font: 650 1.05em / 1.85 var(--story-font);
+  }
+  @container (width < 410px) {
+    :scope > h2:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-right: 0;
+      font-size: 1.18em;
+    }
+    :scope > h2:is(.mu-atx-heading, .mu-setext-heading)::after,
+    :scope > h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::after {
+      display: none;
+    }
+    :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+      padding-inline: 2.9em 1em;
+      background: var(--folio-quote);
+    }
+  }
+}
+.illustrated-sample .mu-container > .mu-thematic-break:not(.mu-active) {
+  height: 40cqi;
+  margin-block: 1.6em;
+  background: var(--am-art-2) center / cover no-repeat;
+  border-radius: 4px;
+}
+.illustrated-sample .mu-container > .mu-thematic-break:nth-child(2 of .mu-thematic-break) {
+  background-image: var(--am-art-3);
+}
+.illustrated-sample .mu-container > .mu-thematic-break:nth-child(3 of .mu-thematic-break) {
+  background-image: var(--am-art-4);
+}
+.illustrated-sample .mu-container > .mu-thematic-break:not(.mu-active)::before,
+.illustrated-sample .mu-container > .mu-thematic-break:not(.mu-active)::after {
+  display: none;
+}

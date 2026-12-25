@@ -270,7 +270,9 @@ window.addEventListener('message', event => {
   const source = document.querySelector<HTMLElement>('.source-code')
   if (!main || !source) return
   const headings = hasCovers(base) ? headingsIn(main) : []
-  setThemeSheet(sheet, base, localThemeCss(local), picker && !local && headings.length === 1)
+  const plates = base === 'sand-bone' && nextDemo && !local
+  main.classList.toggle('illustrated-sample', plates)
+  setThemeSheet(sheet, base, localThemeCss(local), picker && !local && !plates && headings.length === 1)
   const titles = titleLayoutRules(base, headings)
   if (titleSheet.textContent !== titles) titleSheet.textContent = titles
   main.hidden = data.source
