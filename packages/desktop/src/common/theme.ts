@@ -117,6 +117,10 @@ export const featuredThemes = [
     keywords: '魔兵傳奇 魔法世界 魔兵天界 童話之門 虎水银太 銀太 百宝 百寶 巴波 多洛丝 魔石 棋兵 メルヘヴン MÄR Heaven MAR Heaven Märchen Awakens Romance Ginta Babbo ÄRM'
   },
   {
+    id: 'dorothy', name: '桃乐丝 · 西风魔女', dark: true, background: '#101228',
+    keywords: '魔兵传奇 魔兵傳奇 桃樂絲 多洛丝 多洛絲 西風魔女 西风魔帚 次元拉链 雨犬托托 ドロシー メルヘヴン Dorothy West Wind MÄR Heaven MAR Heaven ÄRM Toto'
+  },
+  {
     id: 'parasyte', name: '寄生兽 · 共生', dark: false, background: '#faf8f2',
     keywords: '寄生獣 寄生獸 生命的准则 セイの格率 岩明均 泉新一 小右 右手 ミギー Parasyte The Maxim Shinichi Izumi Migi Symbiosis'
   },

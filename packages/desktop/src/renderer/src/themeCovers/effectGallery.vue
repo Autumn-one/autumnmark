@@ -70,10 +70,11 @@ import { effects as tempestEffects, paintMotif } from '../themeInteraction/tempe
 import { prepareWillow } from '../themeInteraction/willow/art'
 import { shiYiEffects, technique } from '../themeInteraction/shiYi/techniques'
 import { prepareShiYi } from '../themeInteraction/shiYi/ink'
+import { prepareWind } from '../themeInteraction/dorothy/magic'
 import { duelEffects, paintDuelEffect } from '../themeInteraction/duelGallery'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'sand-bone' | 'tempest' | 'shi-yi' | 'twin-shi' | 'willow-god' | 'berserk' }>()
+const props = defineProps<{ base: 'dorothy' | 'sand-bone' | 'tempest' | 'shi-yi' | 'twin-shi' | 'willow-god' | 'berserk' }>()
 type Preview = { label: string; paint: (c: CanvasRenderingContext2D, t: number) => void }
 function previews(): Preview[] {
   const { base } = props
@@ -86,8 +87,8 @@ function previews(): Preview[] {
       }
     }))
   }
-  if (base === 'twin-shi' || base === 'willow-god' || base === 'berserk') {
-    const group = { berserk: 'berserkEffects', 'willow-god': 'willowEffects', 'twin-shi': 'twinShiEffects' }[base]
+  if (base === 'dorothy' || base === 'twin-shi' || base === 'willow-god' || base === 'berserk') {
+    const group = { dorothy: 'dorothyEffects', berserk: 'berserkEffects', 'willow-god': 'willowEffects', 'twin-shi': 'twinShiEffects' }[base]
     return duelEffects.map(kind => ({
       label: 'experience.' + group + '.' + kind,
       paint: (c, t) => paintDuelEffect(c, base, kind, t)
@@ -175,6 +176,7 @@ function seek(event: Event) {
 function open() {
   if (props.base === 'shi-yi') prepareShiYi()
   dialog.value?.showModal()
+  if (props.base === 'dorothy') void prepareWind().then(paint)
   progress.value = 0.45
   paint()
   if (props.base === 'willow-god') void prepareWillow().then(paint)
@@ -205,6 +207,8 @@ onBeforeUnmount(pause)
 .shi-yi-gallery { background: linear-gradient(#03161c99, #03161cdd), var(--scene-side) center / cover; }
 .shi-yi-gallery canvas { mix-blend-mode: screen; }
 .shi-yi-gallery button[aria-pressed=true] { border-color: #75e5ce; color: #ffe5b2; }
+.dorothy-gallery { background: radial-gradient(ellipse at top, #272344, #101228); }
+.dorothy-gallery canvas { mix-blend-mode: screen; }
 .effect-gallery::backdrop { background: #00101ad1; }
 header, .playback { display: flex; align-items: center; gap: 10px; }
 header { justify-content: space-between; font-size: 16px; }

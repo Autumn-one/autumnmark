@@ -3,6 +3,7 @@ import type { Design } from './motion'
 import { kimimaro, haku, fujihana, hinata, jujutsu } from './winter'
 import { tempest } from '../tempest'
 import { eren } from '../eren/gestures'
+import { dorothy } from '../dorothy/gestures'
 import { marHeaven } from '../mar/gestures'
 import { berserk } from '../berserk/gestures'
 import { willow } from '../willow/gestures'
@@ -62,6 +63,7 @@ export const designs = {
   jujutsu,
   tempest,
   eren,
+  dorothy,
   'mar-heaven': marHeaven,
   parasyte,
   'code-geass': geass,

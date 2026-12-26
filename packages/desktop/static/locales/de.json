@@ -186,6 +186,27 @@
     "riftHint": "Dreimal auf den Fluss klicken, um einen Stein hinüberspringen zu lassen.",
     "reunionHint": "Beide Ufer anklicken, um die Lichter zu vereinen.",
     "erenHint": "Gedrückt halten und loslassen für Blitze. Ein Kreis ohne Tastendruck zeigt den Baum der Pfade, ein Mittelklick die Haken und ein Rechtsklick den Schlüssel.",
+    "dorothyHint": "Gedrückt halten und loslassen für einen Wirbelsturm, Mittelklick für den Besen und einen Kreis für Totos Gewitter.",
+    "dorothyEffects": {
+      "click": "Saphirblitz",
+      "context": "Dimensionsreißverschluss",
+      "charge": "Wirbelsturm",
+      "middle": "Flugbesen",
+      "circle": "Totos Gewitter",
+      "hover": "Lichtzöpfe",
+      "combo": "Ringfächer",
+      "stroke": "Goldkette",
+      "flick": "Silberklinge",
+      "dwell": "Mondmütze",
+      "wheel": "Luftströme",
+      "arrival": "Mondtor",
+      "departure": "Rückkehr zum Ring",
+      "scene": "Sternenwind",
+      "selection": "Perlenlinie",
+      "writing": "Rosa Feder",
+      "save": "Flügelsiegel",
+      "reward": "Unterschrift"
+    },
     "marHint": "Gedrückt halten und loslassen für einen Lichtstrahl, mit der mittleren Maustaste Blasen erzeugen oder mit dem Mauszeiger einen Kreis ziehen, um acht Zaubersteine zu wecken.",
     "tempestHint": "Gedrückt halten und loslassen, um die Ketten zu sprengen. Zeichne ohne Tastendruck einen Kreis, um die beiden Bäume zu rufen.",
     "tempestEffects": {
@@ -375,6 +396,13 @@
       "3": "Angriffstitan",
       "4": "Pfade",
       "5": "Baum auf dem Hügel"
+    },
+    "dorothy": {
+      "1": "Hexe des Westwinds",
+      "2": "Über den Wolken",
+      "3": "Dimensionskammer",
+      "4": "Regenhund Toto",
+      "5": "Heimweg im Mondlicht"
     },
     "mar-heaven": {
       "1": "Ginta und Babbo",

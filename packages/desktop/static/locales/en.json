@@ -315,6 +315,27 @@
     "riftHint": "Tap the river in the heading three times to skip a stone across.",
     "reunionHint": "Click both banks in the heading to bring the lights together.",
     "erenHint": "Hold and release to call down lightning. Circle without pressing for the Paths tree, middle-click for twin hooks or right-click for the key.",
+    "dorothyHint": "Hold and release to stir a cyclone. Middle-click to send the broom flying, draw a circle for Toto’s storm crest, or right-click to open the dimensional zipper.",
+    "dorothyEffects": {
+      "click": "Click · Sapphire flash",
+      "context": "Right-click · Dimension zipper",
+      "charge": "Hold · West wind cyclone",
+      "middle": "Middle-click · Flying broom",
+      "circle": "Circle · Toto’s storm",
+      "hover": "Move · Braided light",
+      "combo": "Combo · Ring fan",
+      "stroke": "Drag · Golden chain",
+      "flick": "Flick · Silver blade",
+      "dwell": "Rest · Crescent cap",
+      "wheel": "Scroll · Twin currents",
+      "arrival": "Enter · Moon gate",
+      "departure": "Leave · Ring recall",
+      "scene": "Cover · Starlit wind",
+      "selection": "Select · Beaded line",
+      "writing": "Type · Pink quill",
+      "save": "Save · Winged seal",
+      "reward": "Complete · Signature"
+    },
     "marHint": "Hold and release to fire a beam, middle-click to launch bubbles, or circle the pointer to awaken eight magic stones.",
     "tempestHint": "Hold and release to break the chains. Trace a circle without pressing a button to summon the two trees.",
     "tempestEffects": {
@@ -504,6 +525,13 @@
       "3": "Attack Titan",
       "4": "Paths",
       "5": "The tree on the hill"
+    },
+    "dorothy": {
+      "1": "Witch of the West Wind",
+      "2": "Above the Clouds",
+      "3": "Dimensional Vault",
+      "4": "Toto the Rain Dog",
+      "5": "Moonlit Return"
     },
     "mar-heaven": {
       "1": "Ginta and Babbo",

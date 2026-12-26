@@ -186,6 +186,27 @@
     "riftHint": "Cliquez trois fois sur la rivière pour faire ricocher une pierre.",
     "reunionHint": "Cliquez sur les deux rives pour réunir les lumières.",
     "erenHint": "Maintenez puis relâchez pour déclencher la foudre. Tracez un cercle sans cliquer pour voir l’arbre des Chemins. Le clic du milieu lance les grappins, le clic droit tourne la clé.",
+    "dorothyHint": "Maintenez puis relâchez pour créer un cyclone. Cliquez avec la molette pour le balai ou tracez un cercle pour l’orage de Toto.",
+    "dorothyEffects": {
+      "click": "Éclat de saphir",
+      "context": "Fermeture dimensionnelle",
+      "charge": "Cyclone",
+      "middle": "Balai volant",
+      "circle": "Orage de Toto",
+      "hover": "Tresses de lumière",
+      "combo": "Éventail de bagues",
+      "stroke": "Chaîne en or",
+      "flick": "Lame d’argent",
+      "dwell": "Bonnet lunaire",
+      "wheel": "Courants jumeaux",
+      "arrival": "Porte lunaire",
+      "departure": "Retour à la bague",
+      "scene": "Vent stellaire",
+      "selection": "Ligne perlée",
+      "writing": "Plume rose",
+      "save": "Sceau ailé",
+      "reward": "Signature"
+    },
     "marHint": "Maintenez le clic puis relâchez pour tirer un rayon. Cliquez avec le bouton central pour lancer des bulles ou tracez un cercle pour éveiller huit pierres magiques.",
     "tempestHint": "Maintenez le bouton puis relâchez-le pour briser les chaînes. Tracez un cercle sans cliquer pour invoquer les deux arbres.",
     "tempestEffects": {
@@ -375,6 +396,13 @@
       "3": "Titan assaillant",
       "4": "Chemins",
       "5": "L’arbre sur la colline"
+    },
+    "dorothy": {
+      "1": "Sorcière du vent d’ouest",
+      "2": "Au-dessus des nuages",
+      "3": "Chambre dimensionnelle",
+      "4": "Toto, chien de pluie",
+      "5": "Retour au clair de lune"
     },
     "mar-heaven": {
       "1": "Ginta et Babbo",

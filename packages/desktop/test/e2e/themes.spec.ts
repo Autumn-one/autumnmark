@@ -85,12 +85,16 @@ test('featured themes can be found by badge and applied with six styled heading 
     await expect(cards.locator('h5')).toHaveText(['双石大战', '石毅 · 重瞳开天'])
     await settings.locator('.theme-search input').fill('犬夜叉')
     await expect(cards.locator('h5')).toHaveText(['穿越时空的思念', '星落桔梗'])
+    for (const query of ['MÄR', '魔兵传奇']) {
+      await settings.locator('.theme-search input').fill(query)
+      await expect(cards.locator('h5')).toHaveText(['魔兵传奇 · 童话之门', '桃乐丝 · 西风魔女'])
+    }
     for (const [query, name] of [
       ['剑锋传奇', '剑风传奇'], ['格斯', '剑风传奇'], ['Berserk', '剑风传奇'],
       ['柳神', '柳神 · 一叶三千界'], ['Willow God', '柳神 · 一叶三千界'],
       ['重瞳开天', '石毅 · 重瞳开天'], ['Twin Shi', '双石大战'],
       ['艾伦', '艾伦 · 向前'], ['Eren', '艾伦 · 向前'],
-      ['百宝', '魔兵传奇 · 童话之门'], ['MÄR', '魔兵传奇 · 童话之门'],
+      ['百宝', '魔兵传奇 · 童话之门'], ['Dorothy', '桃乐丝 · 西风魔女'], ['桃乐丝', '桃乐丝 · 西风魔女'],
       ['顶上战争', '顶上余烬'], ['荒天帝', '独战七神'], ['Death Note', '雨中钟声'], ['不破爱花', '绝园的暴风雨'], ['Blast of Tempest', '绝园的暴风雨'], ['小右', '寄生兽 · 共生'], ['Parasyte', '寄生兽 · 共生'],
       ['鲁路修', '零之镇魂曲'], ['Code Geass', '零之镇魂曲'],
       ['七龙珠', '金色觉醒'], ['Kikyo', '星落桔梗'], ['陆雪琪', '一舞惊鸿'], ['Haku', '白 · 雾中初雪'], ['再不斩', '白 · 雾中初雪']
@@ -104,11 +108,12 @@ test('featured themes can be found by badge and applied with six styled heading 
       '湘南夏日', '八月物语', '梅利远航', '一战天道', '砂海骨林', '骨上生花', '向阳而立',
       '顶上余烬', '金色觉醒', '一舞惊鸿', '穿越时空的思念', '自由之翼', '魔兵传奇 · 童话之门', '寄生兽 · 共生', '白 · 雾中初雪',
       '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜', '星辰十二宫', '晓月写轮', '和解之印', '终谷之痕',
-      '藤家人头堡', '二战天道', '无量空处', '剑风传奇', '双石大战', '柳神 · 一叶三千界', '石毅 · 重瞳开天', '独战七神', '雨中钟声', '星落桔梗', '藤花夜行', '月牙天冲', '艾伦 · 向前', '绝园的暴风雨', '零之镇魂曲'
+      '藤家人头堡', '二战天道', '无量空处', '剑风传奇', '双石大战', '柳神 · 一叶三千界', '石毅 · 重瞳开天', '独战七神', '雨中钟声', '星落桔梗', '藤花夜行', '月牙天冲', '艾伦 · 向前', '桃乐丝 · 西风魔女', '绝园的暴风雨', '零之镇魂曲'
     ])
     const editor = page.locator('.mu-container')
     for (const [name, color, dark] of [
       ['艾伦 · 向前', 'rgb(255, 243, 220)', true],
+      ['桃乐丝 · 西风魔女', 'rgb(255, 240, 215)', true],
       ['魔兵传奇 · 童话之门', 'rgb(255, 245, 215)', false],
       ['零之镇魂曲', 'rgb(255, 229, 179)', true],
       ['寄生兽 · 共生', 'rgb(255, 246, 223)', false],

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56">
+  <radialGradient id="bead" cx="36%" cy="18%" r="84%">
+    <stop stop-color="#adcfff"/><stop offset=".28" stop-color="#4657be"/>
+    <stop offset=".78" stop-color="#181a59"/><stop offset="1" stop-color="#565fcc"/>
+  </radialGradient>
+  <path d="M28 1 55 28 28 55 1 28Z" stroke="#f1c387" fill="#101228"/>
+  <circle cx="28" cy="28" r="22" fill="url(#bead)" stroke="#ffe1a1"/>
+</svg>

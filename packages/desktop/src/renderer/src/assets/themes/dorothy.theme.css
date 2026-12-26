@@ -1,0 +1,208 @@
+:root {
+  color-scheme: dark;
+  --editorBgColor: #101228;
+  --editorColor: #e1e2f3;
+  --themeColor: #ff9ec7;
+  --sideBarBgColor: #15172f;
+  --folio-ink: #ffe7bb;
+  --folio-soft: #bbc2e2;
+  --folio-rule: #454762;
+  --folio-print: #ffadd0;
+  --folio-second: #aebeff;
+  --folio-tint: #202340;
+  --folio-quote: #412844;
+  --folio-inline: #d6d3ff;
+  --folio-literal: #ffabd1;
+  --folio-mark: #63375b;
+  --folio-mark-ink: #ffe8f5;
+  --quote-ink: #f9d2e7;
+  --h1Color: #fff0d7;
+  --h3Color: #c3ceff;
+  --cover-sky: #0a1032;
+  --cover-veil: #0b0f30be;
+  --cover-shadow: 0 0.04em #80375c, 0 0.08em 0.18em #08052299;
+  --h2Color: #ffe7bb;
+  --strongColor: #ffadd0;
+  --selectionColor: #604880;
+  --cover-inset: 9px;
+  --frame-line: 1px;
+  --cover-art: url('./anime/dorothy.webp?inline');
+  --chapter-icon: url('./anime/dorothy-bead.svg?inline');
+  --chapter-end: url('./anime/dorothy-broom.webp?inline');
+  --quote-symbol: url('./anime/dorothy-ring.webp?inline');
+  --divider-icon: var(--quote-symbol);
+  --cover-series: 'MÄR HEAVEN';
+  --cover-height: max(10cqi, min(100cqi / 3, 330px));
+  --cover-size: 7.2cqi;
+  --cover-font: var(--story-font);
+  --cover-weight: 800;
+  --cover-radius: 6px;
+  --seal-room: 0;
+}
+body.picker-preview {
+  --cover-height: max(10cqi, min(100cqi / 3, 210px));
+  --cover-size: min(7.2cqi, 52px);
+}
+.theme-picker .theme-sidebar {
+  --paper: var(--sideBarBgColor);
+  --ink: var(--sideBarColor);
+  --accent: var(--themeColor);
+  --line: var(--sideBarBorderColor);
+  --secondary: var(--sideBarTextColor);
+  --wash: var(--sideBarItemHoverBgColor);
+  --gold: #ffca65;
+}
+.theme-sidebar,
+#preview-tab {
+  --sideBarColor: #c1c6e7;
+  --sideBarTitleColor: #eef0ff;
+  --sideBarTextColor: #c1c6e7;
+  --sideBarIconColor: #989dc9;
+  --sideBarItemHoverBgColor: #ffffff14;
+  --sideBarBorderColor: #343752;
+  --itemBgColor: #563563aa;
+  --themeColor: #ffbad8;
+  --editorColor: var(--sideBarColor);
+  color: var(--sideBarColor);
+}
+.theme-sidebar::before {
+  aspect-ratio: 1 / 2.2;
+  max-height: 62%;
+  background-size: 100% auto;
+  background-repeat: no-repeat;
+  mask-image: linear-gradient(transparent, black 40%);
+  opacity: 0.94;
+}
+.theme-sidebar:has(:is(.side-bar-file, .opened-file, .virtual-outline-row):nth-child(n + 12))::before {
+  opacity: 0.32;
+}
+
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope {
+    counter-reset: dorothy-chapter;
+    --strong-color: #ffadd0;
+  }
+  :scope > .mu-paragraph {
+    font-family: var(--story-font);
+    line-height: 1.94;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --am-extension:
+      linear-gradient(90deg, var(--cover-sky) calc(100% - var(--am-width)), transparent 100%),
+      var(--am-panorama, none) right center / auto var(--am-height) no-repeat;
+    font-size: var(--am-title-size, clamp(17px, var(--cover-size), 80px));
+    padding-inline: 2% min(60%, calc(var(--am-width) * 0.6));
+    letter-spacing: 0.04em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    text-align: center;
+    justify-items: center;
+    padding-block: clamp(20px, 5cqi, 54px);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::before {
+    left: 50%;
+    translate: -50% 0;
+    bottom: calc(100% + min(1.55cqi, 16px));
+    text-shadow: 0 1px 2px #0b224b;
+    color: #ffdf92;
+    padding-inline: 5cqi;
+    background:
+      linear-gradient(90deg, transparent, #ffdb85) left center / 4cqi 1px no-repeat,
+      linear-gradient(90deg, #ffdb85, transparent) right center / 4cqi 1px no-repeat;
+    font: 700 clamp(8px, 1.42cqi, 15px) / 1.2 Georgia, serif;
+    letter-spacing: 0.32em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::after {
+    display: none;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    content: '✦  Dorothy  ✦';
+    color: #ffc5e1;
+    font: italic clamp(10px, 1.95cqi, 20px) / 1.25 Georgia, serif;
+    letter-spacing: 0.18em;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading) {
+    --page-art: var(--chapter-end);
+    --page-width: clamp(64px, 14cqi, 145px);
+    counter-increment: dorothy-chapter;
+    min-height: calc(var(--page-width) / 2);
+    margin-block: 1em 0.45em;
+    padding-inline: 2.3em calc(var(--page-width) + 0.4em);
+    align-content: center;
+    letter-spacing: 0.05em;
+    background: linear-gradient(90deg, #e3b47d99, #c3996544, #be865100) 2.36em center / calc(100% - var(--page-width) - 2.36em) 1px no-repeat;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: counter(dorothy-chapter, decimal-leading-zero);
+    display: grid;
+    place-items: center;
+    color: #fff1bb;
+    width: 2.68em;
+    height: 2.86em;
+    box-sizing: border-box;
+    padding: 0 0.1em 0.15em 0;
+    font: 700 italic 0.67em / 1 Georgia, serif;
+    font-variant-numeric: lining-nums;
+    letter-spacing: -0.04em;
+  }
+  :scope > h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    display: block;
+    width: var(--page-width);
+    height: calc(var(--page-width) / 2);
+    right: 0;
+    background: var(--page-art) center / contain no-repeat var(--editorBgColor);
+    background-blend-mode: screen;
+  }
+  :scope > h2:nth-of-type(4n + 2) {
+    --page-art: url('./anime/dorothy-toto.webp?inline');
+  }
+  :scope > h2:nth-of-type(4n + 3) {
+    --page-art: url('./anime/dorothy-zip.webp?inline');
+  }
+  :scope > h2:nth-of-type(4n) {
+    --page-art: url('./anime/dorothy-gate.webp?inline');
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+    position: relative;
+    padding: 0.9em 16% 0.9em 3.55em;
+    background: var(--quote-symbol) right 3% center / 11% auto no-repeat, linear-gradient(100deg, var(--folio-quote), #252341 53%, #161930);
+    background-blend-mode: screen, normal;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video))::before {
+    content: '“';
+    position: absolute;
+    inset: 50% auto auto 0.28em;
+    background: none;
+    border: 0;
+    width: auto;
+    height: auto;
+    translate: 0 -30%;
+    color: #f599bd;
+    font: 700 3.25em / 1 Georgia, serif;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child {
+    font: 650 1em / 1.85 var(--story-font);
+  }
+  @container (width < 500px) {
+    :scope > h2:is(.mu-atx-heading, .mu-setext-heading) {
+      font-size: 1.22em;
+      --page-width: 20cqi;
+    }
+  }
+  @container (width < 320px) {
+    :scope > h2:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-right: 0;
+    }
+    :scope > h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+      display: none;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 5%;
+    }
+  }
+}
+.mu-container .mu-table-inner tr:first-of-type:not(:where(thead ~ tbody > tr)) > :is(th, td) {
+  background-color: #282447;
+  color: #fff2cd;
+  border-bottom: 2px solid #cf91ac;
+}

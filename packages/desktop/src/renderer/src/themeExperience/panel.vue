@@ -239,6 +239,7 @@ const hint = computed(() => {
   switch (scene.value) {
     case 'tempest': return 'experience.tempestHint'
     case 'eren': return 'experience.erenHint'
+    case 'dorothy': return 'experience.dorothyHint'
     case 'mar-heaven': return 'experience.marHint'
     case 'parasyte': return 'experience.parasyteHint'
     case 'code-geass': return 'experience.geassHint'

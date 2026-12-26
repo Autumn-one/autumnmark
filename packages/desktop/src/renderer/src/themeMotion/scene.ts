@@ -340,6 +340,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       break
     case 'tempest':
     case 'eren':
+    case 'dorothy':
     case 'mar-heaven':
     case 'code-geass':
     case 'berserk':
@@ -581,6 +582,10 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       break
     case 'eren':
       flecks(air, 28, ['#ff8546', '#ffca71'], 'ember', [1, 2.5])
+      break
+    case 'dorothy':
+      falls(air, 10, 'petal', '#ffaacb', '#b83e74', [5, 10], 20)
+      flecks(air, 20, ['#ffdd98', '#99baff', '#f78bc5'], 'glint', [2, 5])
       break
     case 'mar-heaven':
       flecks(air, 18, ['#e7b03e', '#4daee5'], 'glint', [2, 4])

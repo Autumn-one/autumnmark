@@ -475,6 +475,7 @@ for (const language of ['zh-CN', 'en']) {
       for (const [id, effect, chinese, english] of [
         ['valley-scar', '.am-storm', '雨还在下', 'Still raining'],
         ['eren', '.am-eren', '山丘上的树', 'The tree on the hill'],
+        ['dorothy', '.am-dorothy', '寄给明天的风', 'Wind for tomorrow'],
         ['mar-heaven', '.am-mar-heaven', '留给明天的一页', 'A page for tomorrow'],
         ['code-geass', '.am-code-geass', '面具之后', 'Behind the mask'],
         ['parasyte', '.am-parasyte', '掌心的铅笔印', 'A pencil mark'],
