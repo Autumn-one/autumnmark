@@ -493,6 +493,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   reduced.addEventListener('change', refreshVisibility, { signal })
   return {
     celebrate,
+    bufferedScroll: pointer?.bufferedScroll,
     focus() {
       if (!pupils || !options.writing || !allowed() || !activePane()) return
       const box = host.getBoundingClientRect()

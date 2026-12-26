@@ -104,7 +104,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         return
       }
       // A resting pointer can stay here for minutes, even on high refresh rate displays.
-      if (kind === 'dwell' || ((danxin || jietian || madara || namek || gates || mulberry) && (kind === 'circle' || kind === 'charge'))) {
+      if (kind === 'dwell' || (huang && kind === 'wheel') || ((danxin || jietian || madara || namek || gates || mulberry) && (kind === 'circle' || kind === 'charge'))) {
         const tick = Math.floor(age / (1000 / (namek && !full ? 24 : 30)))
         if (tick === lastTick) {
           layer.frame = requestAnimationFrame(frame)
@@ -870,17 +870,38 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   let wheelPower = 0
+  let blade: Point
   function wheel(point: Point, dx: number, dy: number) {
     if (huang) {
-      wheelDirection = Math.sign(dy || dx)
+      blade = point
+      wheelDirection = Math.sign(dy)
+      const duration = 1050
+      const impulse = unit(Math.abs(dy) / 230)
       if (active?.kind === 'wheel') {
-        active.until = performance.now() + 1060
+        active.until = performance.now() + duration
+        wheelPower = unit(wheelPower + impulse)
         return
       }
-      animate('wheel', point, 172 * scale, 1060, (c, age, remaining) => {
-        c.scale(3 * scale, 3 * scale)
-        const t = 0.5 * (unit(age / 530) + 1 - unit(remaining / 530))
-        design.wheel(c, { t, a: age / 260, power: 1, i: wheelDirection, accent: scene.primary })
+      wheelPower = impulse
+      const box = host.getBoundingClientRect()
+      const x = Math.max(0, box.left)
+      const y = Math.max(0, box.top)
+      const width = Math.min(window.innerWidth, box.right) - x
+      const height = Math.min(window.innerHeight, box.bottom) - y
+      const column = host.querySelector('.mu-container')
+      const inset = column ? column.getBoundingClientRect().left - x + parseFloat(getComputedStyle(column).paddingLeft) : 0
+      const margin = Math.min(160, Math.max(22, inset || width * 0.055))
+      let last = 0
+      let travel = 0
+      animate('wheel', { x, y }, Infinity, duration, (c, age, remaining) => {
+        const dt = Math.min(70, age - last)
+        last = age
+        wheelPower *= Math.exp(-dt / 215)
+        travel += wheelDirection * dt * (0.0018 + wheelPower * 0.0047)
+        design.wheel(c, {
+          viewport: { x: blade.x - x, y: blade.y - y, width, height, scale, margin },
+          t: remaining / duration, a: travel, power: wheelPower, i: wheelDirection, accent: scene.primary
+        })
       })
       return
     }

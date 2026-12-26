@@ -676,15 +676,16 @@
       }
     },
     "huang-tiandi": {
-      "revision": 1,
+      "revision": 2,
       "files": {
         "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
         "assets/themes/anime/huang-tiandi-mark.svg": "310c7448c32dd8afb0ae540456dc0b6618e7247cc0db600a3cbfab6d969aee0b",
         "assets/themes/anime/huang-tiandi-side.webp": "e51d0d6108908215d68ffaa488416f9dcfd35c28ecad499375aa1c468768ead7",
+        "assets/themes/anime/huang-tiandi-sword.svg": "ef9264f6110e95b6c9cf5549baee2505a04e1de847e400de09b8a56a54229308",
         "assets/themes/anime/huang-tiandi-title.webp": "7de2213f28db5bea9b97ad475f571986d79fbba6c115291c968f440053e75fcd",
-        "assets/themes/anime/huang-tiandi.webp": "b9ebb9a5964228cbef22674001c6253076c766d9a9da5fa86c198c2d04039aa7",
+        "assets/themes/anime/huang-tiandi.webp": "9abb76ce1eb84ea58235f98a5b7ce96b4959bb41c2b27d8debd1e4f05b700491",
         "assets/themes/anime/serif.woff2": "5954788dc0479c1696df5e22633069015910a069251e5675d0cdd96e34186d3e",
-        "assets/themes/huang-tiandi.theme.css": "3cff4a683e0980c1b234c5ec87bbf32efde65401fd2f1f4e70da23768d456553",
+        "assets/themes/huang-tiandi.theme.css": "3bde46db2095a228c2200d277e8b7734e8e17a18f73d8e21efa3b74f1b3378c3",
         "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
         "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
         "themeAudio/sounds/rift.ogg": "c9999e6e71c663261ff652931e13c03d2cf7cfce72226eadc7976221beb412f7",

@@ -9,6 +9,7 @@ import { gateDurations } from './eightGates'
 import { designFor } from './designs'
 import { prepareForest } from './pineInk/paint'
 import { prepareTianya } from './tianya/sky'
+import { watchHuangScroll } from './huang/scroll'
 import { prepareBattlefield } from './monv/spells'
 import { circleIn, distance, flickFrom, nextCombo, type Loop, type Sample } from './pointerPath'
 
@@ -357,7 +358,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     cancelPress()
     cancelPath()
     combo = undefined
-    if (!options.wheel || blocked(event) || event.buttons || (!event.deltaX && !event.deltaY)) return
+    if (id === 'huang-tiandi' || !options.wheel || blocked(event) || event.buttons || (!event.deltaX && !event.deltaY)) return
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? host.clientHeight : 1
     const point = sample(event)
     art.wheel(point, event.deltaX * unit, event.deltaY * unit)
@@ -405,6 +406,10 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   }, { signal })
   host.addEventListener('dragstart', reset, capture)
   host.addEventListener('wheel', wheel, capture)
+  const bufferedScroll = id === 'huang-tiandi' && options.wheel
+    ? watchHuangScroll(host, signal, (blade, delta) => {
+      if (available()) art.wheel(blade, 0, delta)
+    }) : undefined
   document.addEventListener('selectionchange', () => {
     const kind = art.current()
     if (kind !== 'dwell' && kind !== 'charge' && kind !== 'stroke') return
@@ -420,6 +425,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   window.addEventListener('resize', reset, { signal })
   return {
     reset,
+    bufferedScroll,
     scroll() {
       // A scroll queued before pointerdown may arrive while the hold timer is pending.
       // New wheel input cancels the press in wheel() before the resulting scroll.

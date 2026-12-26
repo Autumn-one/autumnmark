@@ -731,6 +731,10 @@ watchPostEffect(onCleanup => {
   const actions = attachInteraction(host, id, interaction.value, cue => soundCue(id, cue),
     options.themeMotionReduce, options.themeMotionPauseTyping, () => isActivePane.value)
   if (!effect && !actions) return
+  if (actions?.bufferedScroll) {
+    const stopScroll = watch(scrollProgress, actions.bufferedScroll, { immediate: true, flush: 'post' })
+    onCleanup(stopScroll)
+  }
   const stop = watch(() => mainStore.windowActive, active => {
     effect?.setActive(active)
     actions?.setActive(active)

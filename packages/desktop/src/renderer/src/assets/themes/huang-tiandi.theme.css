@@ -45,6 +45,29 @@
   background-repeat: no-repeat;
   background-size: 100% 12cqi, auto 12cqi;
 }
+@media screen {
+  .document-body[data-huang-scroll] + .large-file-scroll-track {
+    --scroll-thumb-height: 58px;
+    flex-basis: 24px;
+    background: linear-gradient(#a27e4855, #a27e4855) center / 1px 100% no-repeat;
+  }
+  .document-body[data-huang-scroll] + .large-file-scroll-track .large-file-scroll-control .large-file-scroll-thumb {
+    background: url('./anime/huang-tiandi-sword.svg?inline') center / contain no-repeat;
+    filter: drop-shadow(0 0 4px #ffb83866);
+  }
+  :root .document-body :is(.editor-wrapper, .split-preview-pane) > .am-huang-scroll::-webkit-scrollbar:vertical,
+  :root.am-huang-scroll::-webkit-scrollbar:vertical {
+    width: 24px;
+    background: linear-gradient(#a27e4855, #a27e4855) center / 1px 100% no-repeat;
+  }
+  :root .document-body :is(.editor-wrapper, .split-preview-pane) > .am-huang-scroll::-webkit-scrollbar-thumb:vertical,
+  :root.am-huang-scroll::-webkit-scrollbar-thumb:vertical {
+    min-height: 60px;
+    background:
+      url('./anime/huang-tiandi-sword.svg?inline') center var(--huang-progress, 0%) / 24px 58px no-repeat,
+      linear-gradient(#efc78199, #efc78199) center / 1px 100% no-repeat;
+  }
+}
 .theme-sidebar,
 #preview-tab {
   --sideBarColor: #cbd4de;
