@@ -86,6 +86,7 @@ test('featured themes can be found by badge and applied with six styled heading 
     await settings.locator('.theme-search input').fill('犬夜叉')
     await expect(cards.locator('h5')).toHaveText(['穿越时空的思念', '星落桔梗'])
     for (const [query, name] of [
+      ['宇智波鼬', '月下鸦影'], ['Itachi', '月下鸦影'],
       ['剑锋传奇', '剑风传奇'], ['格斯', '剑风传奇'], ['Berserk', '剑风传奇'],
       ['柳神', '柳神 · 一叶三千界'], ['Willow God', '柳神 · 一叶三千界'],
       ['重瞳开天', '石毅 · 重瞳开天'], ['Twin Shi', '双石大战'],
@@ -103,7 +104,7 @@ test('featured themes can be found by badge and applied with six styled heading 
       '松风明月', '海棠花笺', '晴空航邮', '落樱春信', '月下樱笺', '行星图志', '木叶初晴', '木叶忍卷', '山河两断',
       '湘南夏日', '八月物语', '梅利远航', '一战天道', '砂海骨林', '骨上生花', '向阳而立',
       '顶上余烬', '金色觉醒', '一舞惊鸿', '穿越时空的思念', '自由之翼', '魔兵传奇 · 童话之门', '寄生兽 · 共生', '白 · 雾中初雪',
-      '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜', '星辰十二宫', '晓月写轮', '和解之印', '终谷之痕',
+      '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜', '星辰十二宫', '晓月写轮', '月下鸦影', '和解之印', '终谷之痕',
       '藤家人头堡', '二战天道', '无量空处', '剑风传奇', '双石大战', '柳神 · 一叶三千界', '石毅 · 重瞳开天', '独战七神', '雨中钟声', '星落桔梗', '藤花夜行', '月牙天冲', '艾伦 · 向前', '绝园的暴风雨', '零之镇魂曲'
     ])
     const editor = page.locator('.mu-container')
@@ -149,6 +150,7 @@ test('featured themes can be found by badge and applied with six styled heading 
       ['旋臂之夜', 'rgb(255, 247, 246)', true],
       ['星辰十二宫', 'rgb(255, 243, 214)', true],
       ['晓月写轮', 'rgb(255, 243, 244)', true],
+      ['月下鸦影', 'rgb(255, 249, 240)', true],
       ['山河两断', 'rgb(21, 45, 39)', false],
       ['终谷之痕', 'rgb(255, 245, 221)', true],
       ['和解之印', 'rgb(245, 249, 255)', true]

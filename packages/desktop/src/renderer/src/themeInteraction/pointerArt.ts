@@ -9,10 +9,12 @@ import { prepareTeng } from './teng/sprites'
 import { prepareForest } from './pineInk/paint'
 import { sunwardBurst } from './designs/sunward'
 import { eruptionDuration } from './marineford/sun'
+import { duration as crowDuration } from './itachi'
 import { circleDuration as novaDuration } from './namek/nova'
 import { flightDuration, SwordFlight, swordTrail, tianyaCast } from './tianya/gestures'
 
 type Effect = Exclude<keyof Design, 'selection'>
+const crowRadius: Partial<Record<keyof typeof crowDuration, number>> = { charge: 274, dwell: 100, combo: 385, wheel: 250, flick: 325 }
 type Paint = (c: Pen, elapsed: number, remaining: number, box: DOMRect) => void
 
 // One transient canvas per pane. Even a continuous wheel or drag gesture reuses its surface.
@@ -24,6 +26,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const paths = scene.effect === 'paths'
   const gems = scene.effect === 'magicStones'
   const fire = scene.effect === 'fireOath'
+  const crow = scene.effect === 'crowMoon'
   const namek = scene.effect === 'kiSurge'
   const willow = scene.effect === 'willow'
   const shiYi = scene.effect === 'shiYi'
@@ -104,7 +107,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         pen.translate(center.x - left, center.y - top)
       }
       // Composite dense effects once so overlapping needles and plasma fade together.
-      if (namek) {
+      if (namek || crow) {
         pen.canvas.style.opacity = String((full ? 1 : 0.76) * Math.min(1, age / 48, remaining / Math.min(300, duration * 0.31)))
       } else if (pine && kind === 'circle') {
         pen.canvas.style.opacity = String((full ? 1 : 0.8) * Math.min(1, age / 48, remaining / 390))
@@ -203,7 +206,28 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     })
   }
 
+  function crowStage(kind: keyof typeof crowDuration, point: Point, power = 1, direction = 1, angle = 0) {
+    const duration = crowDuration[kind]
+    const lifetime = kind === 'charge' ? Infinity : duration
+    const radius = crowRadius[kind] ?? Infinity
+    animate(kind, point, radius * scale, lifetime, (c, age, _, box) => {
+      const left = Math.max(box.left, 0)
+      const top = Math.max(box.top, 0)
+      const width = Math.min(window.innerWidth, box.right) - left
+      const height = Math.min(window.innerHeight, box.bottom) - top
+      design[kind](c, {
+        viewport: { x: point.x - left, y: point.y - top, width, height, scale },
+        t: unit(age / duration), a: kind === 'charge' ? age / 1000 : angle,
+        i: direction, power, accent: scene.primary
+      })
+    })
+  }
+
   function charge(point: Point, art: Scene) {
+    if (crow) {
+      crowStage('charge', point)
+      return
+    }
     if (namek) {
       namekStage('charge', point)
       return
@@ -217,6 +241,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene) {
+    if (crow) {
+      crowStage(kind, point, strength)
+      return
+    }
     if (namek) {
       namekStage(kind, point, strength)
       return
@@ -256,6 +284,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function circle(point: Loop) {
+    if (crow) {
+      crowStage('circle', point, point.radius, point.spin)
+      return
+    }
     if (namek || fire) {
       const duration = namek ? novaDuration : eruptionDuration
       const path = point.trace?.map(p => ({ x: p.x - point.x, y: p.y - point.y }))
@@ -315,6 +347,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function flick(landing: Point, angle: number) {
+    if (crow) {
+      crowStage('flick', landing, 1, 1, angle)
+      return
+    }
     if (namek) {
       namekStage('flick', landing, 1, angle)
       return
@@ -364,6 +400,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     animate('stroke', { x: 0, y: 0 }, Infinity, Infinity, (c, age, remaining) => {
       if (tianya) {
         swordTrail(c, points, age / 1000, scale)
+        return
+      }
+      if (crow) {
+        design.stroke(c, { path: points, t: unit(age / 300), a: age / 920, power: scale, i: 0, accent: art.primary })
         return
       }
       if (namek) {
@@ -418,6 +458,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function dwell(point: Point) {
+    if (crow) {
+      crowStage('dwell', point)
+      return
+    }
     if (namek) {
       namekStage('dwell', point)
       return
@@ -436,6 +480,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function edge(kind: 'arrival' | 'departure', point: Point) {
+    if (crow) {
+      crowStage(kind, point)
+      return
+    }
     if (tianya) {
       cast(kind, point)
       return
@@ -546,6 +594,14 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
 
   let wheelPower = 0
   function wheel(point: Point, dx: number, dy: number) {
+    if (crow) {
+      const direction = Math.sign(dy || dx)
+      if (active?.kind !== 'wheel' || direction !== wheelDirection || active.until - performance.now() < 460) {
+        wheelDirection = direction
+        crowStage('wheel', point, 1, direction, -0.52)
+      }
+      return
+    }
     if (namek) {
       const now = performance.now()
       const decay = 810

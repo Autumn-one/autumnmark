@@ -1,3 +1,4 @@
+import { writing as crowWriting } from './itachi'
 import { tempestWriting } from './tempest'
 import { turnPage, writeEmbers } from './eren/scenes'
 import { marChapter, marGate } from './mar/scenes'
@@ -73,8 +74,14 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       clear(transient ?? canvases[0])
     }
     const bounds = host.getBoundingClientRect()
+    const crow = scene.effect === 'crowMoon'
     const largeContext = (scene.effect === 'sandBone' || scene.effect === 'fireOath' || duel || willow) && kind === 'context'
-    const size = largeContext ? (full ? 366 : 238) : kind === 'type' ? 72 : kind === 'double' ? (full ? 248 : 164) : full ? 174 : 110
+    let size = full ? 174 : 110
+    if (crow && kind === 'context') size = full ? 720 : 436
+    else if (crow && kind === 'click') size = full ? 274 : 192
+    else if (largeContext) size = full ? 366 : 238
+    else if (kind === 'type') size = 72
+    else if (kind === 'double') size = full ? 248 : 164
     if (kind === 'context' && !anime) {
       const radius = scene.effect === 'void' ? (full ? 140 : 92) : size / 2
       point = besideMenu(point, bounds, radius)
@@ -133,6 +140,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (full ? 1 : 0.81)
       if (response) {
         response.paint(c, t)
+      } else if (crow && (kind === 'type' || kind === 'open' || kind === 'leave')) {
+        crowWriting(c, kind, t, width, height)
       } else if (scene.effect === 'tempest' && (kind === 'type' || kind === 'chapter' || kind === 'milestone' || kind === 'open' || kind === 'leave')) {
         tempestWriting(c, kind, t, width, height)
       } else if (kind === 'open' || kind === 'leave') {
