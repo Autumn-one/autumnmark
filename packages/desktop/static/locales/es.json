@@ -336,6 +336,33 @@
       "reward": "Mariposa mensajera"
     },
     "huoLingerHint": "Haz clic para abrir la flor o clic derecho para soltar dos mariposas. Mantén pulsado y suelta para encender la llama. El clic central lanza una pluma. Dibuja un círculo para invocar al ave bermellón.",
+    "doublePupilsEffects": {
+      "click": "Mirada penetrante",
+      "right": "Cadenas de oro",
+      "charge": "Juicio celestial",
+      "middle": "Nueve pasos del qilin",
+      "circle": "Ocho sellos",
+      "move": "Rastro doble",
+      "enter": "Puerta celeste",
+      "leave": "Retorno al vacío",
+      "combo": "Triple mirada",
+      "drag": "Grieta celeste",
+      "flick": "Corte del vacío",
+      "dwell": "Mirada fija",
+      "wheel": "Espiral de nubes",
+      "mend": "Reparar el cielo",
+      "eclipse": "Eclipse doble",
+      "heading": "Runa guía",
+      "type": "Runa escrita",
+      "select": "Hilo dorado",
+      "save": "Sello ocular",
+      "task": "Sello de jade",
+      "allDone": "Sello del qilin",
+      "focus": "Claridad",
+      "quote": "Aurora",
+      "chapter": "Pupilas dobles"
+    },
+    "doublePupilsHint": "Clic para la mirada, clic derecho para las cadenas. Mantén y suelta para el juicio celestial, pulsa el botón central para el qilin o dibuja un círculo para los ocho sellos.",
     "twinShiEffects": {
       "click": "Alas de Kunpeng",
       "context": "Pupilas dobles",
@@ -497,6 +524,13 @@
       "1": "Flor en la mano",
       "2": "Bosque de moreras de fuego",
       "3": "Mirada a la luz de la luna"
+    },
+    "double-pupils": {
+      "1": "Pupilas dobles",
+      "2": "El ascenso del qilin",
+      "3": "Juicio celestial",
+      "4": "Reparar el cielo",
+      "5": "Mil años"
     },
     "twin-shi": {
       "1": "Choque",

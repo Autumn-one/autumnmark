@@ -36,8 +36,9 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const namek = scene.effect === 'kiSurge'
   const jietian = scene.effect === 'jietian'
   const willow = scene.effect === 'willow'
+  const pupils = scene.effect === 'doublePupils'
   const shiYi = scene.effect === 'shiYi'
-  const duel = shiYi || scene.effect === 'twinShi' || scene.effect === 'berserk'
+  const duel = pupils || shiYi || scene.effect === 'twinShi' || scene.effect === 'berserk'
   const sand = scene.effect === 'sandBone'
   const heaven = scene.effect === 'heavenWheel'
   const kimimaro = scene.effect === 'ivoryDance'
@@ -143,7 +144,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   ) {
     const resting = kind === 'dwell' && !paths && !tempest && !wind && !gems && !duel && scene.effect !== 'symbiosis'
     const lifetime = kind === 'charge' || resting ? Infinity : duration
-    const padding = heaven && kind === 'middle' ? 1.48 : 1.2
+    const padding = pupils ? 2.25 : heaven && kind === 'middle' ? 1.48 : 1.2
     animate(kind, point, radius * padding, lifetime, (c, age) => {
       const t = unit(age / duration)
       let size = radius / 50
@@ -323,7 +324,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       tengStage('charge', point)
       return
     }
-    stage('charge', point, (wind ? 124 : 100) * scale, madara ? chargeTime : 1100, art)
+    stage('charge', point, (pupils ? 194 : wind ? 124 : 100) * scale, madara ? chargeTime : 1100, art)
   }
 
   function madaraCast(kind: 'release' | 'middle' | 'circle', point: Point, power = 1) {
@@ -393,6 +394,12 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       stage(kind, point, scale * radius, duration, art, strength)
       return
     }
+    if (pupils) {
+      const radius = kind === 'release' ? 135 + 176 * strength : kind === 'middle' ? 273 : 196
+      const duration = kind === 'middle' ? 2380 : kind === 'release' ? 1920 : 1550
+      stage(kind, point, radius * scale, duration, art, strength)
+      return
+    }
     if (sand) {
       const reach = kind === 'release' ? 160 + strength * 145 : kind === 'middle' ? 242 : 216
       stage(kind, point, scale * reach, 1680, art, strength)
@@ -417,6 +424,11 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     }
     if (mulberry) {
       mulberryStage('circle', point, unit(point.radius / 150), point.origin, point.spin)
+      return
+    }
+    if (pupils) {
+      const radius = Math.min(312, Math.max(176, point.radius * 1.6)) * scale
+      stage('circle', point, radius, 2950, scene, 1, 0, point.spin)
       return
     }
     if (namek || fire) {
@@ -550,7 +562,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         design.stroke(c, { path: points, t: unit(age / 300), a: age / 920, power: scale, i: 0, accent: art.primary })
         return
       }
-      if (jietian || namek) {
+      if (jietian || namek || pupils) {
         design.stroke(c, { path: points, t: unit(age / 300), a: age / 260, power: scale, i: 0, accent: art.primary })
         return
       }
@@ -626,7 +638,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       tengStage('dwell', point)
       return
     }
-    stage('dwell', point, 96 * scale, wind ? 680 : gems ? 1420 : 2320)
+    stage('dwell', point, (pupils ? 54 : 96) * scale, wind ? 680 : gems ? 1420 : 2320)
   }
 
   function withdraw() {
@@ -719,7 +731,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       const radius = scene.effect === 'symbiosis' ? 56 : 102
       const inset = (scene.effect === 'symbiosis' ? 48 : offset) * scale - nearest.distance
       const center = { x: x + Math.cos(nearest.angle) * inset, y: y + Math.sin(nearest.angle) * inset }
-      stage(kind, center, radius * scale, duration, scene, 1, scene.effect === 'berserk' || madara ? 0 : nearest.angle)
+      stage(kind, center, radius * scale, duration, scene, 1, scene.effect === 'berserk' || madara || pupils ? 0 : nearest.angle)
       return
     }
     if (teng) {

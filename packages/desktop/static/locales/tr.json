@@ -336,6 +336,33 @@
       "reward": "Haberci kelebek"
     },
     "huoLingerHint": "Çiçek için tıklayın, iki kelebek için sağ tıklayın. Alev için basılı tutup bırakın. Orta tuşla bir tüy fırlatın. Kızıl kuşu çağırmak için daire çizin.",
+    "doublePupilsEffects": {
+      "click": "Keskin bakış",
+      "right": "Altın zincirler",
+      "charge": "Göksel yargı",
+      "middle": "Qilin’in dokuz adımı",
+      "circle": "Sekiz mühür",
+      "move": "Çift iz",
+      "enter": "Gök kapısı",
+      "leave": "Boşluğa dönüş",
+      "combo": "Üçlü bakış",
+      "drag": "Gökyüzü yarığı",
+      "flick": "Boşluk kılıcı",
+      "dwell": "Sabit bakış",
+      "wheel": "Bulut girdabı",
+      "mend": "Göğü onarma",
+      "eclipse": "Çifte tutulma",
+      "heading": "Rehber rün",
+      "type": "Yazı rünü",
+      "select": "Altın iplik",
+      "save": "Göz mührü",
+      "task": "Yeşim mühür",
+      "allDone": "Qilin mührü",
+      "focus": "İçgörü",
+      "quote": "Şafak",
+      "chapter": "Çift göz bebeği"
+    },
+    "doublePupilsHint": "Bakış için tıklayın, zincirler için sağ tıklayın. Göksel yargı için basılı tutup bırakın, Qilin için orta tuşa tıklayın veya sekiz mühür için daire çizin.",
     "twinShiEffects": {
       "click": "Kunpeng kanatları",
       "context": "Çift göz bebeği",
@@ -497,6 +524,13 @@
       "1": "Avuçta çiçek",
       "2": "Ateş dutu korusu",
       "3": "Ay ışığında bakış"
+    },
+    "double-pupils": {
+      "1": "Çift göz bebeği",
+      "2": "Qilin yükseliyor",
+      "3": "Göksel yargı",
+      "4": "Göğü onarmak",
+      "5": "Bin yıl"
     },
     "twin-shi": {
       "1": "Çarpışma",

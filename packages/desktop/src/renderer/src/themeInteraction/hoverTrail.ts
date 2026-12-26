@@ -14,6 +14,7 @@ import { rainbowTrail } from './monv'
 import { willowTrail } from './willow/gestures'
 import { jadeTrail } from './shiYi'
 import { ribbon } from './fireMulberry/paint'
+import { ribbon as pupilTrail } from './doublePupils/ink'
 import { featherTrail } from './twinShi/gestures'
 import { sandTrail } from './sandBone/gestures'
 import { nerveTrail } from './parasyte/gestures'
@@ -42,6 +43,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const tempest = scene.effect === 'tempest'
   const paths = scene.effect === 'paths'
   const iron = scene.effect === 'berserk'
+  const pupils = scene.effect === 'doublePupils'
   const duel = scene.effect === 'twinShi' || scene.effect === 'shiYi'
   const sand = scene.effect === 'sandBone'
   const gems = scene.effect === 'magicStones'
@@ -55,9 +57,9 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const wind = scene.effect === 'westWind'
   const madara = scene.effect === 'madara'
   const crow = scene.effect === 'crowMoon'
-  const continuous = wind || jietian || crow || madara || mulberry || willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek
+  const continuous = wind || jietian || crow || pupils || madara || mulberry || willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek
   const limit = continuous ? 32 : teng ? 48 : full ? 8 : 6
-  const duration = wind ? 180 : jietian ? 440 : crow ? 420 : namek ? 270 : command || iron || duel || madara || mulberry ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
+  const duration = wind ? 180 : jietian ? 440 : crow ? 420 : namek ? 270 : command || iron || duel || pupils || madara || mulberry ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
   const origin = { x: width / 2, y: width / 2 }
   const marks: Mark[] = []
@@ -141,6 +143,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         else if (willow) willowTrail(pen, points)
         else if (scene.effect === 'shiYi') jadeTrail(pen, points)
         else if (mulberry) ribbon(pen, points, now / 1000, false, full ? 1 : 0.72)
+        else if (pupils) pupilTrail(pen, points)
         else if (duel) featherTrail(pen, points)
         else if (sand) sandTrail(pen, points)
         else lightThread(pen, points, full ? 0.84 : 0.65)

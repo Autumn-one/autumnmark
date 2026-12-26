@@ -336,6 +336,33 @@
       "reward": "Farfalla messaggera"
     },
     "huoLingerHint": "Fai clic per aprire il fiore o clic destro per liberare due farfalle. Tieni premuto e rilascia per la fiamma. Il clic centrale lancia una piuma. Disegna un cerchio per evocare l’uccello vermiglio.",
+    "doublePupilsEffects": {
+      "click": "Sguardo penetrante",
+      "right": "Catene dorate",
+      "charge": "Giudizio celeste",
+      "middle": "Nove passi del qilin",
+      "circle": "Otto sigilli",
+      "move": "Doppia scia",
+      "enter": "Porta celeste",
+      "leave": "Ritorno al vuoto",
+      "combo": "Triplo sguardo",
+      "drag": "Fenditura nel cielo",
+      "flick": "Lama del vuoto",
+      "dwell": "Sguardo fisso",
+      "wheel": "Vortice di nubi",
+      "mend": "Ricucire il cielo",
+      "eclipse": "Doppia eclissi",
+      "heading": "Runa guida",
+      "type": "Runa scritta",
+      "select": "Filo dorato",
+      "save": "Sigillo dello sguardo",
+      "task": "Sigillo di giada",
+      "allDone": "Sigillo del qilin",
+      "focus": "Intuizione",
+      "quote": "Aurora",
+      "chapter": "Pupille doppie"
+    },
+    "doublePupilsHint": "Clic per lo sguardo, clic destro per le catene. Tieni premuto e rilascia per il giudizio celeste, premi la rotella per il qilin o traccia un cerchio per gli otto sigilli.",
     "twinShiEffects": {
       "click": "Ali di Kunpeng",
       "context": "Doppie pupille",
@@ -497,6 +524,13 @@
       "1": "Fiore nella mano",
       "2": "Gelsi di fuoco",
       "3": "Sguardo al chiaro di luna"
+    },
+    "double-pupils": {
+      "1": "Pupille doppie",
+      "2": "Ascesa del qilin",
+      "3": "Giudizio celeste",
+      "4": "Ricucire il cielo",
+      "5": "Mille anni"
     },
     "twin-shi": {
       "1": "Scontro",

@@ -81,6 +81,10 @@ export const featuredThemes = [
     keywords: '完美世界 重瞳開天 天生重瞳 虚神界 虛神界 上苍劫光 上蒼劫光 麒麟九踏 补天术 補天術 Perfect World Shi Yi Shiyi Double Pupils'
   },
   {
+    id: 'double-pupils', name: '重瞳者', dark: true, background: '#09131e',
+    keywords: '石毅 完美世界 虚神界 虛神界 麒麟步 上苍劫光 上蒼劫光 补天术 補天術 至尊骨 Perfect World Shi Yi Shiyi Double Pupils'
+  },
+  {
     id: 'huo-linger', name: '火桑花开', dark: true, background: '#19131b',
     keywords: '完美世界 火桑花開 火灵儿 火靈兒 火桑林 火国公主 朱雀 Perfect World Huo Ling’er Huo Linger Huolinger Fire Mulberry'
   },

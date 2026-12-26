@@ -275,6 +275,7 @@ h3::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 [data-theme-id="spiral-night"] { --cover: #352063; }
 [data-theme-id="zodiac-cosmos"] { --cover: #8f5b28; }
 [data-theme-id="itachi"] { --cover: #bf2534; }
+[data-theme-id="double-pupils"] { --cover: #123e4d; }
 [data-theme-id="akatsuki-moon"] { --cover: #8c1726; }
 [data-theme-id="madara"] { --cover: #8f201f; }
 .featured .thumbnail i:first-child::before { background: #fff4da; }

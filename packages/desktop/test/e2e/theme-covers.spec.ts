@@ -108,7 +108,7 @@ test('Seven Gods starts with five scenes and persists optional covers without to
   }
 })
 
-for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'berserk', 'twin-shi', 'shi-yi', 'huo-linger', 'willow-god', 'sand-bone', 'valley-scar', 'hinata', 'seven-gods', 'fujihana', 'bleach', 'inuyasha', 'attack-on-titan', 'eren', 'mar-heaven', 'dorothy', 'parasyte', 'tempest', 'code-geass', 'haku', 'madara']) {
+for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'berserk', 'twin-shi', 'shi-yi', 'huo-linger', 'double-pupils', 'willow-god', 'sand-bone', 'valley-scar', 'hinata', 'seven-gods', 'fujihana', 'bleach', 'inuyasha', 'attack-on-titan', 'eren', 'mar-heaven', 'dorothy', 'parasyte', 'tempest', 'code-geass', 'haku', 'madara']) {
   test(`split preview and standalone themed HTML retain individual cover choices for ${theme}`, async() => {
     const { app, page } = await launchWithMarkdown(content, { preferences: { ...preferences, theme, editorLayout: 'split' } })
     try {

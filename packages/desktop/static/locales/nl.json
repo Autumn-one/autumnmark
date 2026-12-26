@@ -336,6 +336,33 @@
       "reward": "Vlinderbode"
     },
     "huoLingerHint": "Klik voor een bloem of rechtsklik voor twee vlinders. Houd ingedrukt en laat los voor de vlam. Een middelklik werpt een veer. Teken een cirkel om de vermiljoenrode vogel te roepen.",
+    "doublePupilsEffects": {
+      "click": "Doordringende blik",
+      "right": "Gouden ketens",
+      "charge": "Hemels oordeel",
+      "middle": "Negen qilin-stappen",
+      "circle": "Acht zegels",
+      "move": "Dubbel spoor",
+      "enter": "Hemelpoort",
+      "leave": "Terug naar de leegte",
+      "combo": "Drievoudige blik",
+      "drag": "Hemelscheur",
+      "flick": "Leegtezwaard",
+      "dwell": "Vaste blik",
+      "wheel": "Wolkenwervel",
+      "mend": "Hemelherstel",
+      "eclipse": "Dubbele eclips",
+      "heading": "Leidrune",
+      "type": "Schriftrune",
+      "select": "Gouddraad",
+      "save": "Oogzegel",
+      "task": "Jadezegel",
+      "allDone": "Qilin-zegel",
+      "focus": "Inzicht",
+      "quote": "Dageraad",
+      "chapter": "Dubbele pupillen"
+    },
+    "doublePupilsHint": "Klik voor de blik of rechtsklik voor ketens. Houd vast en laat los voor het hemels oordeel, klik met de middelste knop voor de qilin of teken een cirkel voor acht zegels.",
     "twinShiEffects": {
       "click": "Kunpeng-vleugels",
       "context": "Dubbele pupillen",
@@ -497,6 +524,13 @@
       "1": "Bloem in de hand",
       "2": "Vuurmoerbeibos",
       "3": "Blik in het maanlicht"
+    },
+    "double-pupils": {
+      "1": "Dubbele pupillen",
+      "2": "De qilin stijgt op",
+      "3": "Hemels oordeel",
+      "4": "De hemel herstellen",
+      "5": "Duizend jaar"
     },
     "twin-shi": {
       "1": "Botsing",

@@ -497,6 +497,7 @@ for (const language of ['zh-CN', 'en']) {
         ['willow-god', '.am-willow-god', '卷末拾遗', 'A Boat Comes Home'],
         ['shi-yi', '.am-shi-yi', '第九级石阶', 'The Ninth Step'],
         ['huo-linger', '.am-huo-linger', '山口的灯', 'A light at the pass'],
+        ['double-pupils', '.am-double-pupils', '一眼万年', 'A thousand years'],
         ['twin-shi', '.am-twin-shi', '云海无声', 'Silence Above the Clouds'],
         ['sand-bone', '.am-sand-bone', '落日砂海', 'Sunset Dunes'],
         ['kimimaro', '.am-water-ring', '早蕨之舞', 'Dance of the Seedling Fern'],

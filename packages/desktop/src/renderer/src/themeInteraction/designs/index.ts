@@ -11,6 +11,7 @@ import { monv } from '../monv'
 import { willow } from '../willow/gestures'
 import { shiYi } from '../shiYi'
 import { fireMulberry } from '../fireMulberry/gestures'
+import { doublePupils } from '../doublePupils'
 import { twinShi } from '../twinShi/gestures'
 import { sandBone } from '../sandBone/gestures'
 import { parasyte } from '../parasyte/gestures'
@@ -61,6 +62,7 @@ export const designs = {
   'willow-god': willow,
   'shi-yi': shiYi,
   'huo-linger': fireMulberry,
+  'double-pupils': doublePupils,
   'twin-shi': twinShi,
   'sand-bone': sandBone,
   kimimaro,

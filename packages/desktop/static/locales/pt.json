@@ -336,6 +336,33 @@
       "reward": "Borboleta mensageira"
     },
     "huoLingerHint": "Clique para abrir a flor ou use o botão direito para soltar duas borboletas. Segure e solte para criar a chama. O botão do meio lança uma pena. Desenhe um círculo para invocar a ave vermelha.",
+    "doublePupilsEffects": {
+      "click": "Olhar penetrante",
+      "right": "Correntes douradas",
+      "charge": "Julgamento celestial",
+      "middle": "Nove passos do qilin",
+      "circle": "Oito selos",
+      "move": "Rastro duplo",
+      "enter": "Portal celeste",
+      "leave": "Retorno ao vazio",
+      "combo": "Olhar triplo",
+      "drag": "Fenda no céu",
+      "flick": "Lâmina do vazio",
+      "dwell": "Olhar fixo",
+      "wheel": "Espiral de nuvens",
+      "mend": "Restaurar o céu",
+      "eclipse": "Eclipse duplo",
+      "heading": "Runa guia",
+      "type": "Runa escrita",
+      "select": "Fio dourado",
+      "save": "Selo do olhar",
+      "task": "Selo de jade",
+      "allDone": "Selo do qilin",
+      "focus": "Percepção",
+      "quote": "Aurora",
+      "chapter": "Pupilas duplas"
+    },
+    "doublePupilsHint": "Clique para o olhar ou use o botão direito para as correntes. Segure e solte para o julgamento celestial, clique com o botão do meio para o qilin ou trace um círculo para os oito selos.",
     "twinShiEffects": {
       "click": "Asas de Kunpeng",
       "context": "Pupilas duplas",
@@ -497,6 +524,13 @@
       "1": "Flor na mão",
       "2": "Bosque de amoreiras de fogo",
       "3": "Olhar ao luar"
+    },
+    "double-pupils": {
+      "1": "Pupilas duplas",
+      "2": "A ascensão do qilin",
+      "3": "Julgamento celestial",
+      "4": "Restaurar o céu",
+      "5": "Mil anos"
     },
     "twin-shi": {
       "1": "Choque",

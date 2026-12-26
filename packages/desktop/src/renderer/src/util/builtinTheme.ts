@@ -83,6 +83,7 @@ import monvStyles from '../assets/themes/monv.theme.css?raw'
 import willowStyles from '../assets/themes/willow-god.theme.css?raw'
 import shiYiStyles from '../assets/themes/shi-yi.theme.css?raw'
 import huoLingerStyles from '../assets/themes/huo-linger.theme.css?raw'
+import doublePupilsStyles from '../assets/themes/double-pupils.theme.css?raw'
 import twinShiStyles from '../assets/themes/twin-shi.theme.css?raw'
 import sandBoneStyles from '../assets/themes/sand-bone.theme.css?raw'
 import kimimaroStyles from '../assets/themes/kimimaro.theme.css?raw'
@@ -148,6 +149,7 @@ const builtinStyles: Record<string, (css?: string) => string> = {
   berserk: (css = berserkStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   'willow-god': (css = willowStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   'shi-yi': (css = shiYiStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
+  'double-pupils': (css = doublePupilsStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   'twin-shi': (css = twinShiStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   'sand-bone': (css = sandBoneStyles) => folio(lightTheme, afterSchoolStyles, animeStyles, css),
   kimimaro: (css = kimimaroStyles) => folio(lightTheme, afterSchoolStyles, css),
