@@ -7,6 +7,7 @@ import { marHeaven } from '../mar/gestures'
 import { berserk } from '../berserk/gestures'
 import { willow } from '../willow/gestures'
 import { shiYi } from '../shiYi'
+import { doublePupils } from '../doublePupils'
 import { twinShi } from '../twinShi/gestures'
 import { sandBone } from '../sandBone/gestures'
 import { parasyte } from '../parasyte/gestures'
@@ -53,6 +54,7 @@ export const designs = {
   berserk,
   'willow-god': willow,
   'shi-yi': shiYi,
+  'double-pupils': doublePupils,
   'twin-shi': twinShi,
   'sand-bone': sandBone,
   kimimaro,

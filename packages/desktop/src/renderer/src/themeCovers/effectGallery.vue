@@ -68,12 +68,14 @@ import { useI18n } from 'vue-i18n'
 import { Close, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { effects as tempestEffects, paintMotif } from '../themeInteraction/tempest/motifs'
 import { prepareWillow } from '../themeInteraction/willow/art'
+import { paintPreview, techniques } from '../themeInteraction/doublePupils'
+import { prepareStamps } from '../themeInteraction/doublePupils/stamps'
 import { shiYiEffects, technique } from '../themeInteraction/shiYi/techniques'
 import { prepareShiYi } from '../themeInteraction/shiYi/ink'
 import { duelEffects, paintDuelEffect } from '../themeInteraction/duelGallery'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'sand-bone' | 'tempest' | 'shi-yi' | 'twin-shi' | 'willow-god' | 'berserk' }>()
+const props = defineProps<{ base: 'sand-bone' | 'tempest' | 'shi-yi' | 'twin-shi' | 'double-pupils' | 'willow-god' | 'berserk' }>()
 type Preview = { label: string; paint: (c: CanvasRenderingContext2D, t: number) => void }
 function previews(): Preview[] {
   const { base } = props
@@ -84,6 +86,12 @@ function previews(): Preview[] {
         if (kind === 'flick') c.rotate(-0.4)
         technique(c, kind, t, 298)
       }
+    }))
+  }
+  if (base === 'double-pupils') {
+    return techniques.map(kind => ({
+      label: 'experience.doublePupilsEffects.' + kind,
+      paint: (c, t) => paintPreview(c, kind, t)
     }))
   }
   if (base === 'twin-shi' || base === 'willow-god' || base === 'berserk') {
@@ -175,6 +183,7 @@ function seek(event: Event) {
 function open() {
   if (props.base === 'shi-yi') prepareShiYi()
   dialog.value?.showModal()
+  if (props.base === 'double-pupils') void prepareStamps().then(paint)
   progress.value = 0.45
   paint()
   if (props.base === 'willow-god') void prepareWillow().then(paint)
@@ -222,4 +231,15 @@ button {
 button:hover, button[aria-pressed=true] { background: #ff80611a; border-color: #dc926d; }
 svg { width: 16px; height: 16px; display: block; }
 .effects { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 6px; margin-top: 14px; }
+.double-pupils-gallery {
+  border-color: #47626d;
+  background: radial-gradient(ellipse at top, #113443, #08111b 68%);
+  color: #ebcf9d;
+}
+.double-pupils-gallery input { accent-color: #7ce3df; }
+.double-pupils-gallery button:is(:hover, [aria-pressed=true]) {
+  background: #12343e;
+  color: #9aede4;
+  border-color: #59b7b4;
+}
 </style>

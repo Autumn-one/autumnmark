@@ -653,6 +653,35 @@
         "themeCovers/art/shi-yi-3.webp": "e06c08894b9142ed50d5b1450526a8cb20f5e83fad259777ead6c1b72c5acb29"
       }
     },
+    "double-pupils": {
+      "revision": 1,
+      "files": {
+        "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
+        "assets/themes/anime/double-pupils-dial.svg": "f27d11a9b8878bfbb521120197f42d8e71f4550bfc40242c0c13c7901cf2f17c",
+        "assets/themes/anime/double-pupils-diamond.svg": "e04db78067166b0fbd6b9fd2136286ce2975a2c38442f1aa97fe9f8e45404094",
+        "assets/themes/anime/double-pupils-eye.svg": "006d81d852d1c38ee82540d32b0969e976797e117111cc993ea5e39f844e2046",
+        "assets/themes/anime/double-pupils-iris.webp": "b5fac3daf86887f59f3e0c17641a2c3506ac6b56fe55ac6b62e5e3f22109831c",
+        "assets/themes/anime/double-pupils-qilin.webp": "e597f4d60005ca7a3c9de2b2bed29081b52ff0db63c115147ba437f43b4ff41e",
+        "assets/themes/anime/double-pupils-side.webp": "4eb29e511bde9342033846e39dabe897ce296797564bdfed707c771badd5acb5",
+        "assets/themes/anime/double-pupils.webp": "8da30a0b96fa2da20ccb718d37912ce59dd45912d0b0368ba70b240524a37df6",
+        "assets/themes/anime/serif.woff2": "5954788dc0479c1696df5e22633069015910a069251e5675d0cdd96e34186d3e",
+        "assets/themes/double-pupils.theme.css": "98ed9db25682cbb9eec87eb5e6c516b445f897db82527ad946e3a8aa4db1544d",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/rift.ogg": "c9999e6e71c663261ff652931e13c03d2cf7cfce72226eadc7976221beb412f7",
+        "themeAudio/sounds/space.ogg": "f6a291a57fb3b9774c98a74835d49581b34ee28d5960aa84ae359501a928cd73",
+        "themeAudio/sounds/spark.ogg": "a9d8d81c8c3ecc5230fb5a0084ecd1c62e382ae8f8af31aa740ae4d4c4bde1c8",
+        "themeCovers/art/double-pupils-1-wide.webp": "c70feff337f89507069a28d7ed5d6038f9618256ac8520def69be9c5cdd6ab97",
+        "themeCovers/art/double-pupils-2-wide.webp": "9b012f463138ca0ec5e03a10a71c4f5bb71efd0a46070344d1f42bb24208040d",
+        "themeCovers/art/double-pupils-2.webp": "395e64813e8b3f060aad757a6864d23d049582ee6e10ce54b6900d5686ca5fa8",
+        "themeCovers/art/double-pupils-3-wide.webp": "3fa9360627db8198a7353be948ba2f3f5a64439c42fb6de53c44dfc758374ef5",
+        "themeCovers/art/double-pupils-3.webp": "c6ae8795f3d81c2e7f8b9b84531ae7f4b5e2b9b0789561313b445b3568a1b5b3",
+        "themeCovers/art/double-pupils-4-wide.webp": "ae68916b7c68f0aef2be734ef5ca384eff251ca5bf9a58b09759878c5cfafc7a",
+        "themeCovers/art/double-pupils-4.webp": "eaf0a6012826d199ec799623e4d114ca95977d3370ef7f6ad20f2d75af117d25",
+        "themeCovers/art/double-pupils-5-wide.webp": "d7731e7c704c496d526688b19726194a0d73bac52fc86330f4488621a0dbd179",
+        "themeCovers/art/double-pupils-5.webp": "0983aa0e5b160b6b98e09b8dd0a8c6fbb7364e8e699873eb0be3c2d43c81369c"
+      }
+    },
     "seven-gods": {
       "revision": 2,
       "files": {

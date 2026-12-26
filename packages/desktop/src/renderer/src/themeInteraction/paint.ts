@@ -1,3 +1,4 @@
+import { paintWriting, type Writing } from './doublePupils'
 import { tempestWriting } from './tempest'
 import { turnPage, writeEmbers } from './eren/scenes'
 import { marChapter, marGate } from './mar/scenes'
@@ -22,7 +23,8 @@ import type { Gesture } from './anime/actions'
 import { animeResponse } from './anime/response'
 
 type Pen = CanvasRenderingContext2D
-type ResponseKind = Reaction | 'chapter' | 'open' | 'leave' | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
+type ResponseKind = Reaction | Writing | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
+const pupilSizes: Partial<Record<ResponseKind, number>> = { context: 620, double: 476, allDone: 476, focus: 476, type: 82, click: 340 }
 const willowDurations: Partial<Record<ResponseKind, number>> = {
   click: 480, context: 620, type: 260, open: 1200, leave: 900, save: 680, reward: 1100
 }
@@ -58,7 +60,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
   const arc = arcFor(scene.effect)
   const anime = isAnimeTheme(scene.effect) ? scene.effect : undefined
   const willow = scene.effect === 'willow'
-  const duel = scene.effect === 'shiYi' || scene.effect === 'twinShi' || scene.effect === 'berserk'
+  const pupils = scene.effect === 'doublePupils'
+  const duel = pupils || scene.effect === 'shiYi' || scene.effect === 'twinShi' || scene.effect === 'berserk'
   const active = new Map<HTMLCanvasElement, number>()
   function clear(canvas: HTMLCanvasElement) {
     cancelAnimationFrame(active.get(canvas) ?? 0)
@@ -74,10 +77,12 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     }
     const bounds = host.getBoundingClientRect()
     const largeContext = (scene.effect === 'sandBone' || scene.effect === 'fireOath' || duel || willow) && kind === 'context'
-    const size = largeContext ? (full ? 366 : 238) : kind === 'type' ? 72 : kind === 'double' ? (full ? 248 : 164) : full ? 174 : 110
+    const size = pupils
+      ? (full ? 1 : 0.7) * (pupilSizes[kind] ?? 220)
+      : largeContext ? (full ? 366 : 238) : kind === 'type' ? 72 : kind === 'double' ? (full ? 248 : 164) : full ? 174 : 110
     if (kind === 'context' && !anime) {
       const radius = scene.effect === 'void' ? (full ? 140 : 92) : size / 2
-      point = besideMenu(point, bounds, radius)
+      point = besideMenu(point, bounds, pupils ? Math.min(radius, bounds.width / 3, bounds.height / 3) : radius)
     }
     let response: {
       rect: DOMRect
@@ -133,6 +138,9 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (full ? 1 : 0.81)
       if (response) {
         response.paint(c, t)
+      } else if (pupils && (kind === 'open' || kind === 'leave' || kind === 'chapter' || kind === 'quote' ||
+          kind === 'type' || kind === 'allDone' || kind === 'focus')) {
+        paintWriting(c, kind, t, width, height)
       } else if (scene.effect === 'tempest' && (kind === 'type' || kind === 'chapter' || kind === 'milestone' || kind === 'open' || kind === 'leave')) {
         tempestWriting(c, kind, t, width, height)
       } else if (kind === 'open' || kind === 'leave') {

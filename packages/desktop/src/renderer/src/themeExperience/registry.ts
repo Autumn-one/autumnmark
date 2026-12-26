@@ -38,6 +38,7 @@ export const scenes = {
   'willow-god': scene('willow', 'pines', 'brook', 'drop', '#90dfbe', '#e5c37e'),
   'shi-yi': scene('shiYi', 'rift', 'space', 'spark', '#e9be78', '#75e5ce'),
   'twin-shi': scene('twinShi', 'rift', 'space', 'spark', '#ffba45', '#69f6ff'),
+  'double-pupils': scene('doublePupils', 'rift', 'space', 'spark', '#7ce3df', '#ebc58a'),
   'sand-bone': scene('sandBone', 'rift', 'leaves', 'rustle', '#b44326', '#e8ab49'),
   kimimaro: scene('ivoryDance', 'pines', 'rain', 'drop', '#428373', '#ae382e'),
   'xianni-teng': scene('bloodMoon', 'rift', 'rain', 'bell', '#ff897b', '#ce9c70'),

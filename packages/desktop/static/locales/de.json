@@ -273,6 +273,33 @@
       "reward": "Erfülltes Schicksal"
     },
     "shiYiHint": "Gedrückt halten und loslassen für das Himmelsgericht. Mittelklick ruft das Qilin. Ein Kreis öffnet den Himmel.",
+    "doublePupilsEffects": {
+      "click": "Stechender Blick",
+      "right": "Goldene Ketten",
+      "charge": "Himmelsgericht",
+      "middle": "Neun Qilin-Schritte",
+      "circle": "Acht Siegel",
+      "move": "Doppelspur",
+      "enter": "Himmelstor",
+      "leave": "Rückkehr ins Nichts",
+      "combo": "Dreifacher Blick",
+      "drag": "Himmelsriss",
+      "flick": "Leerenklinge",
+      "dwell": "Fixieren",
+      "wheel": "Wolkenwirbel",
+      "mend": "Himmel heilen",
+      "eclipse": "Doppelfinsternis",
+      "heading": "Leitrune",
+      "type": "Schriftrune",
+      "select": "Goldfaden",
+      "save": "Augensiegel",
+      "task": "Jadesiegel",
+      "allDone": "Qilin-Siegel",
+      "focus": "Einsicht",
+      "quote": "Abendlicht",
+      "chapter": "Doppelpupillen"
+    },
+    "doublePupilsHint": "Klick für den Blick, Rechtsklick für Ketten. Halten und loslassen für das Himmelsgericht, Mittelklick für den Qilin. Ein Kreis ruft acht Siegel.",
     "twinShiEffects": {
       "click": "Kunpeng-Flügel",
       "context": "Doppelpupillen",
@@ -405,6 +432,13 @@
       "1": "Doppelpupillen",
       "2": "Neun Schritte des Qilin",
       "3": "Himmelstor"
+    },
+    "double-pupils": {
+      "1": "Doppelpupillen",
+      "2": "Der Qilin steigt auf",
+      "3": "Himmelsgericht",
+      "4": "Den Himmel flicken",
+      "5": "Tausend Jahre"
     },
     "twin-shi": {
       "1": "Aufprall",

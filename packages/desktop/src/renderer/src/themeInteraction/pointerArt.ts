@@ -26,8 +26,9 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const fire = scene.effect === 'fireOath'
   const namek = scene.effect === 'kiSurge'
   const willow = scene.effect === 'willow'
+  const pupils = scene.effect === 'doublePupils'
   const shiYi = scene.effect === 'shiYi'
-  const duel = shiYi || scene.effect === 'twinShi' || scene.effect === 'berserk'
+  const duel = pupils || shiYi || scene.effect === 'twinShi' || scene.effect === 'berserk'
   const sand = scene.effect === 'sandBone'
   const heaven = scene.effect === 'heavenWheel'
   const kimimaro = scene.effect === 'ivoryDance'
@@ -133,7 +134,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   ) {
     const resting = kind === 'dwell' && !paths && !tempest && !gems && !duel && scene.effect !== 'symbiosis'
     const lifetime = kind === 'charge' || resting ? Infinity : duration
-    const padding = heaven && kind === 'middle' ? 1.48 : 1.2
+    const padding = pupils ? 2.25 : heaven && kind === 'middle' ? 1.48 : 1.2
     animate(kind, point, radius * padding, lifetime, (c, age) => {
       const t = unit(age / duration)
       let size = radius / 50
@@ -213,7 +214,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       tengStage('charge', point)
       return
     }
-    stage('charge', point, 100 * scale, 1100, art)
+    stage('charge', point, (pupils ? 194 : 100) * scale, 1100, art)
   }
 
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene) {
@@ -246,6 +247,12 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       stage(kind, point, scale * reach, kind === 'middle' ? 2550 : 1610, art, strength)
       return
     }
+    if (pupils) {
+      const radius = kind === 'release' ? 135 + 176 * strength : kind === 'middle' ? 273 : 196
+      const duration = kind === 'middle' ? 2380 : kind === 'release' ? 1920 : 1550
+      stage(kind, point, radius * scale, duration, art, strength)
+      return
+    }
     if (sand) {
       const reach = kind === 'release' ? 160 + strength * 145 : kind === 'middle' ? 242 : 216
       stage(kind, point, scale * reach, 1680, art, strength)
@@ -256,6 +263,11 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function circle(point: Loop) {
+    if (pupils) {
+      const radius = Math.min(312, Math.max(176, point.radius * 1.6)) * scale
+      stage('circle', point, radius, 2950, scene, 1, 0, point.spin)
+      return
+    }
     if (namek || fire) {
       const duration = namek ? novaDuration : eruptionDuration
       const path = point.trace?.map(p => ({ x: p.x - point.x, y: p.y - point.y }))
@@ -366,7 +378,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         swordTrail(c, points, age / 1000, scale)
         return
       }
-      if (namek) {
+      if (namek || pupils) {
         design.stroke(c, { path: points, t: unit(age / 300), a: age / 260, power: scale, i: 0, accent: art.primary })
         return
       }
@@ -426,7 +438,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       tengStage('dwell', point)
       return
     }
-    stage('dwell', point, 96 * scale, gems ? 1420 : 2320)
+    stage('dwell', point, (pupils ? 54 : 96) * scale, gems ? 1420 : 2320)
   }
 
   function withdraw() {
@@ -506,7 +518,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       const radius = scene.effect === 'symbiosis' ? 56 : 102
       const inset = (scene.effect === 'symbiosis' ? 48 : offset) * scale - nearest.distance
       const center = { x: x + Math.cos(nearest.angle) * inset, y: y + Math.sin(nearest.angle) * inset }
-      stage(kind, center, radius * scale, duration, scene, 1, scene.effect === 'berserk' ? 0 : nearest.angle)
+      stage(kind, center, radius * scale, duration, scene, 1, scene.effect === 'berserk' || pupils ? 0 : nearest.angle)
       return
     }
     if (teng) {

@@ -12,6 +12,7 @@ import { streak } from './mar/ink'
 import { emberTrail } from './berserk/gestures'
 import { willowTrail } from './willow/gestures'
 import { jadeTrail } from './shiYi'
+import { ribbon } from './doublePupils/ink'
 import { featherTrail } from './twinShi/gestures'
 import { sandTrail } from './sandBone/gestures'
 import { nerveTrail } from './parasyte/gestures'
@@ -37,6 +38,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const tempest = scene.effect === 'tempest'
   const paths = scene.effect === 'paths'
   const iron = scene.effect === 'berserk'
+  const pupils = scene.effect === 'doublePupils'
   const duel = scene.effect === 'twinShi' || scene.effect === 'shiYi'
   const sand = scene.effect === 'sandBone'
   const gems = scene.effect === 'magicStones'
@@ -45,9 +47,9 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const tianya = scene.effect === 'moonBlade'
   const namek = scene.effect === 'kiSurge'
   const willow = scene.effect === 'willow'
-  const continuous = willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek
+  const continuous = willow || pupils || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek
   const limit = continuous ? 32 : teng ? 48 : full ? 8 : 6
-  const duration = namek ? 270 : command || iron || duel ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
+  const duration = namek ? 270 : command || iron || duel || pupils ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
   const origin = { x: width / 2, y: width / 2 }
   const marks: Mark[] = []
@@ -126,6 +128,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         else if (iron) emberTrail(pen, points)
         else if (willow) willowTrail(pen, points)
         else if (scene.effect === 'shiYi') jadeTrail(pen, points)
+        else if (pupils) ribbon(pen, points)
         else if (duel) featherTrail(pen, points)
         else if (sand) sandTrail(pen, points)
         else lightThread(pen, points, full ? 0.84 : 0.65)

@@ -73,6 +73,10 @@ export const featuredThemes = [
     keywords: '完美世界 重瞳開天 天生重瞳 虚神界 虛神界 上苍劫光 上蒼劫光 麒麟九踏 补天术 補天術 Perfect World Shi Yi Shiyi Double Pupils'
   },
   {
+    id: 'double-pupils', name: '重瞳者', dark: true, background: '#09131e',
+    keywords: '石毅 完美世界 虚神界 虛神界 麒麟步 上苍劫光 上蒼劫光 补天术 補天術 至尊骨 Perfect World Shi Yi Shiyi Double Pupils'
+  },
+  {
     id: 'seven-gods', name: '独战七神', dark: true, background: '#101d20',
     keywords: '完美世界 七神下界 石昊 荒天帝 黄羽 Perfect World Shi Hao'
   },
