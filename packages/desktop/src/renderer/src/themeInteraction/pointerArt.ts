@@ -28,6 +28,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const tempest = scene.effect === 'tempest'
   const requiem = scene.effect === 'requiem'
   const paths = scene.effect === 'paths'
+  const wind = scene.effect === 'westWind'
   const gems = scene.effect === 'magicStones'
   const fire = scene.effect === 'fireOath'
   const crow = scene.effect === 'crowMoon'
@@ -77,7 +78,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       : responseCanvas(width, height, kind, 1600000)
     if (!pen) return
     pen.canvas.dataset.design = scene.effect
-    if (shiYi) pen.canvas.style.mixBlendMode = 'screen'
+    if (wind || shiYi) pen.canvas.style.mixBlendMode = 'screen'
     if (translucentInk) {
       // Composite the ink once so overlapping petals cannot obscure the writing underneath.
       pen.canvas.style.mixBlendMode = 'multiply'
@@ -142,7 +143,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     angle = 0,
     spin = 1
   ) {
-    const resting = kind === 'dwell' && !paths && !tempest && !gems && !duel && scene.effect !== 'symbiosis'
+    const resting = kind === 'dwell' && !paths && !tempest && !wind && !gems && !duel && scene.effect !== 'symbiosis'
     const lifetime = kind === 'charge' || resting ? Infinity : duration
     const padding = heaven && kind === 'middle' ? 1.48 : 1.2
     animate(kind, point, radius * padding, lifetime, (c, age) => {
@@ -159,7 +160,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         i: 0,
         accent: artwork.primary
       }
-      if (kind === 'combo' && power === 1 && t > 0.22 && !madara && !fire && !requiem && !paths && !tempest && !gems && !duel && !willow && scene.effect !== 'symbiosis') {
+      if (kind === 'combo' && power === 1 && t > 0.22 && !madara && !fire && !requiem && !paths && !tempest && !wind && !gems && !duel && !willow && scene.effect !== 'symbiosis') {
         c.save()
         c.globalAlpha *= 0.58
         design.release(c, { ...phase, t: (t - 0.22) / 0.78 })
@@ -350,7 +351,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       tengStage('charge', point)
       return
     }
-    stage('charge', point, 100 * scale, madara ? chargeTime : 1100, art)
+    stage('charge', point, (wind ? 124 : 100) * scale, madara ? chargeTime : 1100, art)
   }
 
   function madaraCast(kind: 'release' | 'middle' | 'circle', point: Point, power = 1) {
@@ -416,6 +417,12 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     if (shiYi) {
       const reach = kind === 'release' ? 159 + strength * 163 : kind === 'middle' ? 278 : 196
       stage(kind, point, scale * reach, kind === 'middle' ? 2550 : 1610, art, strength)
+      return
+    }
+    if (wind) {
+      const radius = kind === 'release' ? 190 + 160 * strength : kind === 'middle' ? 244 : 160
+      const duration = { release: 920, middle: 620, combo: 720 }[kind]
+      stage(kind, point, scale * radius, duration, art, strength)
       return
     }
     if (sand) {
@@ -495,6 +502,11 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       stage('circle', point, radius * scale, circleDuration, scene, 1, 0, point.spin)
       return
     }
+    if (wind) {
+      const radius = scale * Math.min(298, Math.max(158, point.radius * 1.64))
+      stage('circle', point, radius, 1180, scene, 1, 0, point.spin)
+      return
+    }
     if (pine) void prepareForest()
     if (shiYi) {
       stage('circle', point, Math.min(330, Math.max(200, point.radius * 1.75)) * scale, 2650, scene, 1, 0, point.spin)
@@ -542,10 +554,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       })
       return
     }
-    const duration = willow ? 450 : 620
+    const duration = wind ? 300 : willow ? 450 : 620
     animate('flick', landing, 220 * scale, duration, (c, age) => {
       const progress = unit(age / duration)
-      if (heaven || gems || duel || fire || willow) {
+      if (wind || heaven || gems || duel || fire || willow) {
         c.rotate(angle)
         c.scale(1.44 * scale, 1.44 * scale)
         c.translate(-36, 0)
@@ -658,7 +670,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       tengStage('dwell', point)
       return
     }
-    stage('dwell', point, 96 * scale, gems ? 1420 : 2320)
+    stage('dwell', point, 96 * scale, wind ? 680 : gems ? 1420 : 2320)
   }
 
   function withdraw() {
@@ -700,13 +712,14 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       stage(kind, center, radius, kind === 'arrival' ? 2080 : 1720)
       return
     }
-    if (gems) {
-      const inset = Math.min(86 * scale, box.width / 2, box.height / 2)
+    if (gems || wind) {
+      const inset = Math.min((wind ? 148 : 86) * scale, box.width / 2, box.height / 2)
       const center = {
         x: Math.max(box.left + inset, Math.min(box.right - inset, x)),
         y: Math.max(box.top + inset, Math.min(box.bottom - inset, y))
       }
-      stage(kind, center, 100 * scale, 1180)
+      if (wind) stage(kind, center, 168 * scale, kind === 'arrival' ? 840 : 540)
+      else stage(kind, center, 100 * scale, 1180)
       return
     }
     if (willow) {
@@ -908,7 +921,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       vx = vy = 0
       let last = 0
       let travel = 0
-      animate('wheel', point, 174 * scale, 900, (c, age) => {
+      animate('wheel', point, 174 * scale, wind ? 360 : 900, (c, age) => {
         const dt = Math.min(50, age - last)
         last = age
         vx *= Math.exp(-dt / 260)
@@ -929,7 +942,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     }
     if (!active) return
     const now = performance.now()
-    active.until = now + 900
+    active.until = now + (wind ? 360 : 900)
     const speed = (v: number, delta: number) =>
       Math.max(-1.1, Math.min(1.1, (delta * v > 0 ? 0 : v) - delta / 320))
     vx = speed(vx, dx)

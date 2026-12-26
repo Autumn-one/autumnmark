@@ -1,6 +1,7 @@
 import { madaraResponse } from '../madara'
 import { tempestScene } from '../tempest'
 import { paths } from '../eren/scenes'
+import { westWind } from '../dorothy/scenes'
 import { magicStones } from '../mar/scenes'
 import { requiem } from '../geass'
 import { ironResponse } from '../berserk/scenes'
@@ -38,6 +39,7 @@ const reactions = {
   eightGates: { duration: 1660, draw: gateReaction },
   tempest: { duration: 1750, draw: tempestScene },
   paths: { duration: 1620, draw: paths },
+  westWind: { duration: 1280, draw: westWind },
   magicStones: { duration: 1410, draw: magicStones },
   requiem: { duration: 2450, draw: requiem },
   symbiosis: { duration: 2450, draw: symbiosis },

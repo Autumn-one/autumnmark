@@ -19,9 +19,10 @@ export function featuredIndex(root: string, previous: FeaturedIndex): FeaturedIn
     }
     sheet(id + '.theme')
     if (id.startsWith('xianni-')) sheet('xianni')
-    if (id === 'willow-god') {
-      for (const file of readdirSync(join(root, 'themeInteraction/willow'))) {
-        if (file.endsWith('.webp')) paths.add('themeInteraction/willow/' + file)
+    if (id === 'willow-god' || id === 'dorothy') {
+      const folder = id === 'willow-god' ? 'themeInteraction/willow' : 'themeInteraction/dorothy'
+      for (const file of readdirSync(join(root, folder))) {
+        if (file.endsWith('.webp')) paths.add(folder + '/' + file)
       }
     }
     if (id === 'eight-gates') {

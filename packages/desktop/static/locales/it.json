@@ -186,6 +186,27 @@
     "riftHint": "Fai clic sul fiume tre volte per far rimbalzare il sasso.",
     "reunionHint": "Fai clic sulle due rive per unire le luci.",
     "erenHint": "Tieni premuto e rilascia per i fulmini. Traccia un cerchio senza premere per vedere l’albero dei Sentieri. Il clic centrale lancia i rampini e il destro gira la chiave.",
+    "dorothyHint": "Tieni premuto e rilascia per un ciclone. Fai clic col tasto centrale per la scopa o disegna un cerchio per il temporale di Toto.",
+    "dorothyEffects": {
+      "click": "Lampo di zaffiro",
+      "context": "Cerniera dimensionale",
+      "charge": "Ciclone",
+      "middle": "Scopa volante",
+      "circle": "Temporale di Toto",
+      "hover": "Trecce di luce",
+      "combo": "Ventaglio di anelli",
+      "stroke": "Catena d’oro",
+      "flick": "Lama d’argento",
+      "dwell": "Cappello lunare",
+      "wheel": "Correnti gemelle",
+      "arrival": "Porta lunare",
+      "departure": "Ritorno all’anello",
+      "scene": "Vento stellare",
+      "selection": "Filo di perle",
+      "writing": "Piuma rosa",
+      "save": "Sigillo alato",
+      "reward": "Firma"
+    },
     "marHint": "Tieni premuto e rilascia per sparare un raggio, fai clic con il pulsante centrale per lanciare bolle o traccia un cerchio per risvegliare otto pietre magiche.",
     "tempestHint": "Tieni premuto e rilascia per spezzare le catene. Disegna un cerchio senza premere pulsanti per evocare i due alberi.",
     "tempestEffects": {
@@ -431,6 +452,13 @@
       "3": "Gigante d’attacco",
       "4": "Sentieri",
       "5": "L’albero sulla collina"
+    },
+    "dorothy": {
+      "1": "Strega del vento dell’ovest",
+      "2": "Sopra le nuvole",
+      "3": "Camera dimensionale",
+      "4": "Toto, cane della pioggia",
+      "5": "Ritorno al chiaro di luna"
     },
     "mar-heaven": {
       "1": "Ginta e Babbo",

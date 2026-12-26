@@ -186,6 +186,27 @@
     "riftHint": "Pulsa el río tres veces para que la piedra cruce.",
     "reunionHint": "Pulsa ambas orillas para juntar las luces.",
     "erenHint": "Mantén pulsado y suelta para invocar rayos. Traza un círculo sin pulsar para ver el árbol de los Caminos. El botón central lanza los ganchos y el derecho gira la llave.",
+    "dorothyHint": "Mantén pulsado y suelta para crear un ciclón. Usa el botón central para la escoba o dibuja un círculo para la tormenta de Toto.",
+    "dorothyEffects": {
+      "click": "Destello de zafiro",
+      "context": "Cremallera dimensional",
+      "charge": "Ciclón",
+      "middle": "Escoba voladora",
+      "circle": "Tormenta de Toto",
+      "hover": "Trenzas de luz",
+      "combo": "Abanico de anillos",
+      "stroke": "Cadena de oro",
+      "flick": "Hoja de plata",
+      "dwell": "Gorro lunar",
+      "wheel": "Dos corrientes",
+      "arrival": "Puerta lunar",
+      "departure": "Regreso al anillo",
+      "scene": "Viento estelar",
+      "selection": "Línea de perlas",
+      "writing": "Pluma rosa",
+      "save": "Sello alado",
+      "reward": "Firma"
+    },
     "marHint": "Mantén pulsado y suelta para lanzar un rayo, pulsa el botón central para lanzar burbujas o dibuja un círculo para despertar ocho piedras mágicas.",
     "tempestHint": "Mantén pulsado y suelta para romper las cadenas. Traza un círculo sin pulsar para invocar los dos árboles.",
     "tempestEffects": {
@@ -431,6 +452,13 @@
       "3": "Titán de ataque",
       "4": "Caminos",
       "5": "El árbol de la colina"
+    },
+    "dorothy": {
+      "1": "Bruja del viento del oeste",
+      "2": "Sobre las nubes",
+      "3": "Cámara dimensional",
+      "4": "Toto, perro de lluvia",
+      "5": "Regreso a la luz de la luna"
     },
     "mar-heaven": {
       "1": "Ginta y Babbo",

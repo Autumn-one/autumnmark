@@ -44,13 +44,13 @@ afterEach(() => vi.unstubAllGlobals())
 describe('featured theme choreography', () => {
   it.each(duelEffects)('uses the selected theme to replay %s in the gallery', kind => {
     const { c, calls } = geometryProbe()
-    const signature = (theme: 'twin-shi' | 'willow-god' | 'berserk') => {
+    const signature = (theme: 'dorothy' | 'twin-shi' | 'willow-god' | 'berserk') => {
       calls.length = 0
       for (const t of [0.18, 0.52, 0.85]) paintDuelEffect(c, theme, kind, t)
       expect(calls.some(([name]) => name === 'fill' || name === 'stroke' || name === 'fillRect')).toBe(true)
       return JSON.stringify(calls)
     }
-    const drawings = [signature('berserk'), signature('twin-shi'), signature('willow-god')]
+    const drawings = [signature('berserk'), signature('twin-shi'), signature('willow-god'), signature('dorothy')]
     expect(new Set(drawings).size).toBe(drawings.length)
   })
 

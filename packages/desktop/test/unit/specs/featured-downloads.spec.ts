@@ -46,6 +46,11 @@ it.each(Object.keys(bundled.themes))('keeps packaged styles, covers and motion s
       expect(pack.media['themeInteraction/willow/' + sheet + '.webp']).toMatch(/^data:image\/webp;base64,/)
     }
   }
+  if (name === 'dorothy') {
+    const sheets = ['cast', 'guardian', 'trails'].map(key => pack.media['themeInteraction/dorothy/' + key + '.webp'])
+    for (const sheet of sheets) expect(sheet).toMatch(/^data:image\/webp;base64,/)
+    expect(new Set(sheets).size).toBe(3)
+  }
   if (name === 'kimimaro') {
     expect(pack.media['kimimaro/willow.webp']).toBeTruthy()
     expect(pack.media['themeMotion/kimimaro/willow.webp']).toBeTruthy()

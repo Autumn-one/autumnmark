@@ -186,6 +186,27 @@
     "riftHint": "Clique três vezes no rio para lançar uma pedra até a outra margem.",
     "reunionHint": "Clique nas duas margens para juntar as luzes.",
     "erenHint": "Mantenha pressionado e solte para criar raios. Desenhe um círculo sem pressionar para ver a árvore dos Caminhos. O botão central lança os ganchos e o direito gira a chave.",
+    "dorothyHint": "Mantenha pressionado e solte para criar um ciclone. Clique com o botão do meio para a vassoura ou desenhe um círculo para a tempestade de Toto.",
+    "dorothyEffects": {
+      "click": "Brilho de safira",
+      "context": "Zíper dimensional",
+      "charge": "Ciclone",
+      "middle": "Vassoura voadora",
+      "circle": "Tempestade de Toto",
+      "hover": "Tranças de luz",
+      "combo": "Leque de anéis",
+      "stroke": "Corrente de ouro",
+      "flick": "Lâmina de prata",
+      "dwell": "Gorro lunar",
+      "wheel": "Correntes gêmeas",
+      "arrival": "Porta da lua",
+      "departure": "Volta ao anel",
+      "scene": "Vento estelar",
+      "selection": "Linha de pérolas",
+      "writing": "Pena rosa",
+      "save": "Selo alado",
+      "reward": "Assinatura"
+    },
     "marHint": "Pressione e solte para disparar um raio, clique com o botão do meio para lançar bolhas ou desenhe um círculo para despertar oito pedras mágicas.",
     "tempestHint": "Mantenha pressionado e solte para quebrar as correntes. Desenhe um círculo sem clicar para invocar as duas árvores.",
     "tempestEffects": {
@@ -431,6 +452,13 @@
       "3": "Titã de Ataque",
       "4": "Caminhos",
       "5": "A árvore na colina"
+    },
+    "dorothy": {
+      "1": "Bruxa do vento oeste",
+      "2": "Sobre as nuvens",
+      "3": "Cofre dimensional",
+      "4": "Toto, cão da chuva",
+      "5": "Regresso ao luar"
     },
     "mar-heaven": {
       "1": "Ginta e Babbo",

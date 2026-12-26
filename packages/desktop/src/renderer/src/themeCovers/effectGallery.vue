@@ -81,12 +81,13 @@ import { paintMulberryEffect } from '../themeInteraction/fireMulberry/gallery'
 import { prepareMulberry } from '../themeInteraction/fireMulberry/sprites'
 import { shiYiEffects, technique } from '../themeInteraction/shiYi/techniques'
 import { prepareShiYi } from '../themeInteraction/shiYi/ink'
+import { prepareWind } from '../themeInteraction/dorothy/magic'
 import { duelEffects, paintDuelEffect } from '../themeInteraction/duelGallery'
 import { prepareBattlefield } from '../themeInteraction/monv/spells'
 import { chargeTime, durations, madaraEffects, prepareMadara, replayMadara } from '../themeInteraction/madara'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'monv' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'willow-god' | 'berserk' }>()
+const props = defineProps<{ base: 'dorothy' | 'monv' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'willow-god' | 'berserk' }>()
 type Preview = { label: string; duration?: number; paint: (c: CanvasRenderingContext2D, t: number) => void }
 function previews(): Preview[] {
   const { base } = props
@@ -112,8 +113,8 @@ function previews(): Preview[] {
       paint: (c, t) => paintMulberryEffect(c, kind, t)
     }))
   }
-  if (base === 'monv' || base === 'twin-shi' || base === 'willow-god' || base === 'berserk') {
-    const group = { monv: 'monvEffects', berserk: 'berserkEffects', 'willow-god': 'willowEffects', 'twin-shi': 'twinShiEffects' }[base]
+  if (base === 'dorothy' || base === 'monv' || base === 'twin-shi' || base === 'willow-god' || base === 'berserk') {
+    const group = { dorothy: 'dorothyEffects', monv: 'monvEffects', berserk: 'berserkEffects', 'willow-god': 'willowEffects', 'twin-shi': 'twinShiEffects' }[base]
     return duelEffects.map(kind => ({
       label: 'experience.' + group + '.' + kind,
       paint: (c, t) => paintDuelEffect(c, base, kind, t)
@@ -227,6 +228,7 @@ function open() {
     if (dialog.value?.open && !playing.value) paint()
   })
   if (props.base === 'huo-linger') void prepareMulberry().then(paint)
+  if (props.base === 'dorothy') void prepareWind().then(paint)
   progress.value = 0.45
   paint()
   if (props.base === 'monv') {
@@ -289,6 +291,8 @@ onBeforeUnmount(pause)
 }
 .huo-linger-gallery canvas { mix-blend-mode: screen; }
 .huo-linger-gallery { background: radial-gradient(ellipse at top, #43202b, #151019); }
+.dorothy-gallery { background: radial-gradient(ellipse at top, #272344, #101228); }
+.dorothy-gallery canvas { mix-blend-mode: screen; }
 .effect-gallery::backdrop { background: #00101ad1; }
 header, .playback { display: flex; align-items: center; gap: 10px; }
 header { justify-content: space-between; font-size: 16px; }

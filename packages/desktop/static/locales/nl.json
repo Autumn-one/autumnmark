@@ -186,6 +186,27 @@
     "riftHint": "Klik driemaal op de rivier om een steen naar de overkant te laten stuiteren.",
     "reunionHint": "Klik op beide oevers om het licht samen te brengen.",
     "erenHint": "Houd ingedrukt en laat los voor bliksem. Teken zonder te klikken een cirkel voor de boom van de Paden. De middelste knop lanceert twee haken en de rechter draait de sleutel.",
+    "dorothyHint": "Houd ingedrukt en laat los voor een wervelwind. Gebruik de middelste muisknop voor de bezem of teken een cirkel voor Toto’s storm.",
+    "dorothyEffects": {
+      "click": "Saffierflits",
+      "context": "Dimensierits",
+      "charge": "Wervelwind",
+      "middle": "Vliegende bezem",
+      "circle": "Toto’s storm",
+      "hover": "Lichtvlechten",
+      "combo": "Ringwaaier",
+      "stroke": "Gouden ketting",
+      "flick": "Zilveren lemmet",
+      "dwell": "Maanmuts",
+      "wheel": "Luchtstromen",
+      "arrival": "Maanpoort",
+      "departure": "Terug naar de ring",
+      "scene": "Sterrenwind",
+      "selection": "Kralenlijn",
+      "writing": "Roze veer",
+      "save": "Gevleugeld zegel",
+      "reward": "Handtekening"
+    },
     "marHint": "Houd ingedrukt en laat los voor een lichtstraal, klik met de middelste muisknop voor bellen of teken een cirkel om acht toverstenen te wekken.",
     "tempestHint": "Houd ingedrukt en laat los om de ketens te breken. Teken een cirkel zonder te klikken om de twee bomen op te roepen.",
     "tempestEffects": {
@@ -431,6 +452,13 @@
       "3": "Aanvalstitan",
       "4": "Paden",
       "5": "De boom op de heuvel"
+    },
+    "dorothy": {
+      "1": "Heks van de westenwind",
+      "2": "Boven de wolken",
+      "3": "Dimensiekamer",
+      "4": "Regenhond Toto",
+      "5": "Terug bij maanlicht"
     },
     "mar-heaven": {
       "1": "Ginta en Babbo",
