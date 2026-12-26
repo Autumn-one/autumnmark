@@ -26,9 +26,9 @@ import {
   xianniTeng,
   xianniMoon,
   sevenGods,
-  namekAwakening,
   rainBells
 } from './legends'
+import { namekAwakening } from '../namek/gestures'
 import { shonanSummer, augustStory, merryVoyage, airmail } from './summer'
 import {
   pineInk,

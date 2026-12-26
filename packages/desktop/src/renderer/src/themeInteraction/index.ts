@@ -255,7 +255,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     brush.draw({ x: event.clientX, y: event.clientY }, response, undefined, 0, 1, artwork)
   }
   function hover(event: PointerEvent) {
-    if ((effect === 'moonBlade' && pointer?.suppressTrail()) ||
+    if (((effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
       event.buttons || event.pointerType === 'touch' || !available() || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !(event.target instanceof Element) || event.target.closest(excluded)) {
@@ -307,7 +307,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   }
   if (options.click || options.scene || options.writing) {
     host.addEventListener('pointerdown', event => {
-      if (hinata || effect === 'fireOath') clear()
+      if (hinata || effect === 'fireOath' || effect === 'kiSurge') clear()
       else brush.clearTrails()
       gestures?.pointerDown()
       const cover = fujihana && options.scene && event.target instanceof Element && !event.target.closest(excluded)
@@ -345,7 +345,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     composing = true
     pointer?.reset()
     selection?.reset()
-    if (hinata || mar || gestures || caretEffects) clear()
+    if (hinata || mar || gestures || caretEffects || effect === 'kiSurge') clear()
   }, capture)
   function typingEffect() {
     if (!available()) return
@@ -377,7 +377,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   host.addEventListener('beforeinput', () => {
     if (pauseTyping) pointer?.reset()
     selection?.reset()
-    if ((hinata || mar || gestures || parasyte || eren || tempest || geass || duel || sandBone) && pauseTyping) clear()
+    if ((hinata || mar || gestures || parasyte || eren || tempest || geass || duel || sandBone || effect === 'kiSurge') && pauseTyping) clear()
     lastType = performance.now()
     if (options.writing) title = heading()
   }, capture)

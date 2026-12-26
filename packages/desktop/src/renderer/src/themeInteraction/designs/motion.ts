@@ -1,4 +1,5 @@
 import type { PointerGesture } from '@shared/themeExperience'
+import type { Point } from '../canvas'
 import { dot, ease, fill, glint, oval, stroke, turn, unit, wash, type Pen } from '../arcs/ink'
 
 const { sin, cos } = Math
@@ -8,6 +9,8 @@ export const circleDuration = 1660
 
 // t measures the gesture, a is continuous signed travel in radians (including wheel inertia).
 export interface Phase {
+  // Coordinates are relative to the current drawing origin (the loop center for circles).
+  path?: readonly Point[]
   firstInRow?: boolean
   lastInRow?: boolean
   // Local CSS coordinates for gestures that follow the bounds of a split editor.

@@ -32,10 +32,30 @@ function turbulence() {
   return field
 }
 // A tileable field keeps both the moving fine strands and the slower, wider curls continuous across loops.
-const field = turbulence()
-const noise = (x: number, y: number) => field[((floor(y) & 511) << 9) + (floor(x) & 511)]
-const palette = new Uint32Array(1024)
-const spectrum = [
+let field: Float32Array | undefined
+export function noise(x: number, y: number) {
+  field ??= turbulence()
+  return field[((floor(y) & 511) << 9) + (floor(x) & 511)]
+}
+
+export function colorRamp(stops: [number, number, number, number, number][]) {
+  const table = new Uint32Array(1024)
+  for (let i = 0; i < table.length; i++) {
+    const t = i / table.length
+    const end = stops.findIndex(stop => stop[0] > t)
+    const a = stops[end - 1]
+    const b = stops[end]
+    const weight = (t - a[0]) / (b[0] - a[0])
+    let color = 0
+    for (let channel = 0; channel < 4; channel++) {
+      color |= (mix(a[channel + 1], b[channel + 1], weight) | 0) << (channel * 8)
+    }
+    table[i] = color
+  }
+  return table
+}
+
+export const palette = colorRamp([
   [0, 255, 125, 7, 0],
   [0.19, 255, 150, 8, 36],
   [0.295, 255, 141, 7, 85],
@@ -48,17 +68,7 @@ const spectrum = [
   [0.87, 255, 250, 147, 255],
   [0.89, 255, 254, 201, 255],
   [1, 255, 255, 250, 255]
-]
-for (let i = 0; i < 1024; i++) {
-  const v = i / 1024,
-    j = spectrum.findIndex((s) => s[0] > v)
-  const a = spectrum[j - 1],
-    b = spectrum[j],
-    f = (v - a[0]) / (b[0] - a[0])
-  let color = 0
-  for (let c = 0; c < 4; c++) color |= (mix(a[c + 1], b[c + 1], f) | 0) << (c * 8)
-  palette[i] = color
-}
+])
 
 // Reuse the plasma buffer for all copies of a visible cover in a pane.
 export function createAura(rift: boolean, full: boolean) {

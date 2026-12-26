@@ -9,6 +9,7 @@ import { prepareTeng } from './teng/sprites'
 import { prepareForest } from './pineInk/paint'
 import { sunwardBurst } from './designs/sunward'
 import { eruptionDuration } from './marineford/sun'
+import { circleDuration as novaDuration } from './namek/nova'
 import { flightDuration, SwordFlight, swordTrail, tianyaCast } from './tianya/gestures'
 
 type Effect = Exclude<keyof Design, 'selection'>
@@ -23,6 +24,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const paths = scene.effect === 'paths'
   const gems = scene.effect === 'magicStones'
   const fire = scene.effect === 'fireOath'
+  const namek = scene.effect === 'kiSurge'
   const duel = scene.effect === 'twinShi' || scene.effect === 'berserk'
   const sand = scene.effect === 'sandBone'
   const heaven = scene.effect === 'heavenWheel'
@@ -50,7 +52,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   function animate(kind: Effect, center: Point, radius: number, duration: number, paint: Paint, translucentInk = false) {
     stop()
     const box = host.getBoundingClientRect()
-    const followsPointer = (kimimaro || tianya) && kind === 'wheel'
+    const followsPointer = (kimimaro || tianya || namek) && kind === 'wheel'
     const left = Math.max(0, box.left, center.x - radius)
     const top = Math.max(0, box.top, center.y - radius)
     const width = Math.min(window.innerWidth, box.right, center.x + radius) - left
@@ -74,7 +76,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     const start = performance.now()
     const layer = { kind, center, canvas: pen.canvas, frame: 0, until: start + duration }
     active = layer
-    let lastDwellFrame = -1
+    let lastTick = -1
     const frame = (now: number) => {
       const age = Math.max(0, now - start)
       const remaining = layer.until - now
@@ -83,13 +85,13 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         return
       }
       // A resting pointer can stay here for minutes, even on high refresh rate displays.
-      if (kind === 'dwell') {
-        const tick = Math.floor(age / (1000 / 30))
-        if (tick === lastDwellFrame) {
+      if (kind === 'dwell' || (namek && (kind === 'circle' || kind === 'charge'))) {
+        const tick = Math.floor(age / (1000 / (namek && !full ? 24 : 30)))
+        if (tick === lastTick) {
           layer.frame = requestAnimationFrame(frame)
           return
         }
-        lastDwellFrame = tick
+        lastTick = tick
       }
       if (followsPointer) {
         beginTrailFrame(pen, host, center, radius * 2)
@@ -98,8 +100,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         pen.save()
         pen.translate(center.x - left, center.y - top)
       }
-      // Fade the forest as one layer so overlapping needles don't stay opaque during the exit.
-      if (pine && kind === 'circle') {
+      // Composite dense effects once so overlapping needles and plasma fade together.
+      if (namek) {
+        pen.canvas.style.opacity = String((full ? 1 : 0.76) * Math.min(1, age / 48, remaining / Math.min(300, duration * 0.31)))
+      } else if (pine && kind === 'circle') {
         pen.canvas.style.opacity = String((full ? 1 : 0.8) * Math.min(1, age / 48, remaining / 390))
       } else if (translucentInk) {
         pen.globalAlpha = 0.94
@@ -183,7 +187,24 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     if (spell) animate(kind, spell.center, spell.radius, spell.duration, spell.paint)
   }
 
+  function namekStage(kind: Exclude<Effect, 'wheel' | 'circle' | 'stroke'>, point: Point, power = 1, angle = 0) {
+    const duration = {
+      charge: 1150, dwell: 2380, release: 1210, middle: 1270, combo: 2190, flick: 850, arrival: 970, departure: 970
+    }[kind]
+    const lifetime = kind === 'charge' || kind === 'dwell' ? Infinity : duration
+    const radius = kind === 'dwell' ? 86 : kind === 'charge' ? 154 : 258
+    animate(kind, point, radius * scale, lifetime, (c, age) => {
+      c.scale(scale, scale)
+      c.rotate(angle)
+      design[kind](c, { t: unit(age / duration), a: age / 260, power, i: 0, accent: scene.primary })
+    })
+  }
+
   function charge(point: Point, art: Scene) {
+    if (namek) {
+      namekStage('charge', point)
+      return
+    }
     if (teng) {
       chargeStart = performance.now()
       tengStage('charge', point)
@@ -193,6 +214,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene) {
+    if (namek) {
+      namekStage(kind, point, strength)
+      return
+    }
     if (tianya && kind === 'middle') {
       cast(kind, point)
       return
@@ -217,16 +242,18 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function circle(point: Loop) {
-    if (fire) {
-      animate('circle', point, Infinity, eruptionDuration, (c, age, _, box) => {
+    if (namek || fire) {
+      const duration = namek ? novaDuration : eruptionDuration
+      const path = point.trace?.map(p => ({ x: p.x - point.x, y: p.y - point.y }))
+      animate('circle', point, Infinity, duration, (c, age, _, box) => {
         const left = Math.max(box.left, 0)
         const top = Math.max(box.top, 0)
         const width = Math.min(window.innerWidth, box.right) - left
         const height = Math.min(window.innerHeight, box.bottom) - top
-        const size = Math.min(width, height) / 360 * scale * (0.86 + 0.14 * unit(point.radius / 110))
+        const size = namek ? point.radius * scale : Math.min(width, height) / 360 * scale * (0.86 + 0.14 * unit(point.radius / 110))
         design.circle(c, {
-          viewport: { x: point.x - left, y: point.y - top, width, height, scale: size },
-          t: age / eruptionDuration, a: point.origin, i: point.spin, power: full ? 1 : 0.42, accent: scene.primary
+          path, viewport: { x: point.x - left, y: point.y - top, width, height, scale: size },
+          t: age / duration, a: point.origin, i: point.spin, power: full ? 1 : 0.42, accent: scene.primary
         })
       })
       return
@@ -264,6 +291,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function flick(landing: Point, angle: number) {
+    if (namek) {
+      namekStage('flick', landing, 1, angle)
+      return
+    }
     if (kimimaro) {
       const size = 0.88 * scale
       // The spear tip reaches x = 144 in local coordinates at full extension.
@@ -309,6 +340,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     animate('stroke', { x: 0, y: 0 }, Infinity, Infinity, (c, age, remaining) => {
       if (tianya) {
         swordTrail(c, points, age / 1000, scale)
+        return
+      }
+      if (namek) {
+        design.stroke(c, { path: points, t: unit(age / 300), a: age / 260, power: scale, i: 0, accent: art.primary })
         return
       }
       const fade = 1 - unit(remaining / 540)
@@ -359,6 +394,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function dwell(point: Point) {
+    if (namek) {
+      namekStage('dwell', point)
+      return
+    }
     if (teng) {
       tengStage('dwell', point)
       return
@@ -403,7 +442,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       })
       return
     }
-    if (duel || paths || tempest || requiem || heaven || kimimaro || fire || scene.effect === 'symbiosis') {
+    if (duel || paths || tempest || requiem || heaven || kimimaro || fire || namek || scene.effect === 'symbiosis') {
       // Anchor to the crossed edge even if the first sample is already well inside the pane.
       const edges = [
         { distance: x - box.left, angle: 0 },
@@ -412,6 +451,12 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         { distance: box.bottom - y, angle: -Math.PI / 2 }
       ]
       const nearest = edges.reduce((a, b) => a.distance <= b.distance ? a : b)
+      if (namek) {
+        const shift = (kind === 'arrival' ? 156 : 4) * scale - nearest.distance
+        const anchor = { x: x + Math.cos(nearest.angle) * shift, y: y + Math.sin(nearest.angle) * shift }
+        namekStage(kind, anchor, 1, nearest.angle)
+        return
+      }
       const offset = heaven ? (kind === 'arrival' ? 20 : 56) : 88
       const duration = heaven ? (kind === 'arrival' ? 820 : 880) : 1140
       const radius = scene.effect === 'symbiosis' ? 56 : 102
@@ -455,7 +500,34 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     }
   }
 
+  let wheelPower = 0
   function wheel(point: Point, dx: number, dy: number) {
+    if (namek) {
+      const now = performance.now()
+      const decay = 810
+      const previous = active?.kind === 'wheel' ? active : undefined
+      const idle = previous ? decay - (previous.until - now) : Infinity
+      const power = idle < 415 ? wheelPower * Math.exp(-idle / 223) : 0.14
+      const magnitude = Math.hypot(dx, dy) || 1
+      wheelPower = unit(power + magnitude / 185)
+      vx = -dx / magnitude
+      vy = -dy / magnitude
+      if (previous) {
+        previous.center.x = point.x
+        previous.center.y = point.y
+        previous.until = now + decay
+      } else {
+        animate('wheel', point, 204 * scale, decay, (c, age, remaining) => {
+          c.translate(point.x, point.y)
+          c.rotate(Math.atan2(vy, vx))
+          c.scale(scale, scale)
+          const velocity = wheelPower * Math.exp((remaining - decay) / 412)
+          design.wheel(c, { t: unit(age / decay), a: age / 260, power: unit(velocity), i: 0, accent: scene.primary })
+        })
+      }
+      stirMargins(now)
+      return
+    }
     if (tianya) {
       const now = performance.now()
       if (flight && active && active.until - now > flightDuration * 0.32) {

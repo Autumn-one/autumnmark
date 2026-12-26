@@ -5,6 +5,7 @@ export interface Sample extends Point {
 }
 
 export interface Loop extends Point {
+  trace?: Point[]
   radius: number
   spin: number
   origin: number
@@ -102,7 +103,7 @@ function closedLoop(hit: Point, path: Sample[], start: number, end: number): Loo
 }
 
 // Scan backwards so the approach to the circle doesn't count as part of the loop.
-export function circleIn(path: Sample[]): Loop | undefined {
+export function circleIn(path: Sample[], keepTrace = false): Loop | undefined {
   const n = path.length
   const end = path[n - 1]
   if (!end || n < minLoopPoints) return
@@ -118,6 +119,7 @@ export function circleIn(path: Sample[]): Loop | undefined {
   let length = 0
   let twiceArea = 0
   let best: (Loop & { gapRatio: number }) | undefined
+  let traceStart = 0
   for (let i = n - 2; i >= 0; i--) {
     const a = path[i]
     const b = path[i + 1]
@@ -130,7 +132,10 @@ export function circleIn(path: Sample[]): Loop | undefined {
         const edges = (hit.t < 1 ? 1 : 0) + (n - 3 - i) + (hit.u > 0 ? 1 : 0)
         if (edges >= 5) {
           const closed = closedLoop(hit, path, i, n - 1)
-          if (closed) return closed
+          if (closed) {
+            if (keepTrace) closed.trace = [hit, ...path.slice(i + 1, n - 1)]
+            return closed
+          }
         }
       }
     }
@@ -163,10 +168,14 @@ export function circleIn(path: Sample[]): Loop | undefined {
     const spin = Math.sign(twiceArea)
     if (!validWinding(signed, total, minOpenWinding, spin)) continue
     if (!best || gapRatio < best.gapRatio) {
+      traceStart = i
       best = { x: cx, y: cy, radius: (width + height) / 4, spin, gapRatio, origin: Math.atan2(a.y - cy, a.x - cx) }
     }
   }
-  return best ? { x: best.x, y: best.y, radius: best.radius, spin: best.spin, origin: best.origin } : undefined
+  if (!best) return
+  const loop: Loop = { x: best.x, y: best.y, radius: best.radius, spin: best.spin, origin: best.origin }
+  if (keepTrace) loop.trace = path.slice(traceStart)
+  return loop
 }
 
 export function flickFrom(path: Sample[]) {

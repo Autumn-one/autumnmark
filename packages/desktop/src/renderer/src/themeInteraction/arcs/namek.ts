@@ -1,4 +1,6 @@
 import { coordinates, dot, ease, fill, trace, turn, unit, wash, type Frame, type Pen } from './ink'
+import { surgeOnCover } from '../namek/cover'
+import { ion, zap } from '../namek/plasma'
 
 function ball(c: Pen, stars: number, size: number) {
   dot(c, 0, 0, size, '#dc5105')
@@ -15,40 +17,12 @@ function ball(c: Pen, stars: number, size: number) {
   }
 }
 
-function aura(c: Pen, t: number, full: boolean) {
-  const power = ease(t / 0.34)
-  for (const side of [-1, 1]) {
-    c.save()
-    c.scale(side * power, 1)
-    for (let i = 0; i < (full ? 18 : 10); i++) {
-      const p = (t * 1.8 + i * 0.618 + side * 0.13 + 1) % 1
-      const x = 26 + 8 * Math.sin(p * Math.PI) + (i % 6) * 2.8
-      const h = (24 + 19 * Math.sin(i * 43 + t * 8)) * power
-      const y = 55 - 85 * p
-      c.beginPath()
-      c.moveTo(x - 4, y)
-      c.quadraticCurveTo(x + 3, y - h * 0.35, x + 8, y - h)
-      c.lineTo(x + 8, y - h * 0.4)
-      c.lineTo(x + 12, y - h * 0.7)
-      c.lineTo(x + 4, y)
-      c.fillStyle = i % 2 ? '#fff493c7' : '#ff9e0eb0'
-      c.fill()
-    }
-    c.restore()
-  }
-  for (const side of [-1, 1]) {
-    c.beginPath()
-    for (let i = 0; i < 12; i++) {
-      const dx = 7 * Math.sin(29 * i + Math.floor(t * 14))
-      c.lineTo((35 + dx + 11 * Math.sin(i * 0.36)) * side * power, 43 - i * 8)
-    }
-    trace(c, '#165bb8', 2.1)
-    trace(c, '#fffec2', 1)
-  }
-}
-
 export function kiSurge(c: Pen, f: Frame) {
   const { kind, slot, t, full } = f
+  if (kind === 'scene' && (slot === 1 || slot === 5)) {
+    surgeOnCover(c, f)
+    return
+  }
   const point = coordinates(c, f)
   if (kind === 'context') {
     c.rotate(-2 + ease(t) * 2)
@@ -68,8 +42,8 @@ export function kiSurge(c: Pen, f: Frame) {
     return
   }
   if (kind === 'hover') {
-    c.rotate(0.3)
-    fill(c, '#e5740a', 'M-3 -19H8L1 -4H9L-8 17L-4 1H-12Z')
+    zap(c, -19, 13, 0, 0, 1.8, Math.floor(t * 6), 1)
+    ion(c, 0, 0, 0.72, true)
     return
   }
   if (kind === 'save') {
@@ -83,9 +57,7 @@ export function kiSurge(c: Pen, f: Frame) {
     return
   }
   if (kind === 'scene') c.translate(135 + point.x * 0.35, 54)
-  if (kind === 'scene' && slot === 1) {
-    aura(c, t, full)
-  } else if (kind === 'scene' && slot === 3) {
+  if (kind === 'scene' && slot === 3) {
     const travel = 110 * ease((t - 0.32) / 0.55)
     c.rotate(-0.47)
     c.beginPath()
@@ -103,14 +75,6 @@ export function kiSurge(c: Pen, f: Frame) {
     wash(c, 0, 0, r * 1.65, '#0088fa')
     dot(c, 0, 0, r, '#97f1ff')
     dot(c, -1, -3, r * 0.84, '#edffff')
-  } else if (kind === 'scene' && slot === 5) {
-    for (let i = 0; i < 9; i++) {
-      c.rotate(turn / 9)
-      c.beginPath()
-      for (let j = 0; j < 9; j++) c.lineTo(ease(t) * j * 11, 6 * Math.sin(j * 7.1 + i))
-      trace(c, '#bb340c', 3.5)
-      trace(c, '#ffeb64', 1.4)
-    }
   } else if (kind === 'reward' || slot === 2) {
     for (let i = 1; i <= 7; i++) {
       c.save()

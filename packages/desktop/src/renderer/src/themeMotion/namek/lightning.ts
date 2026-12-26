@@ -248,7 +248,7 @@ function fracture(path: number[][], seed: number, amp: number, depth: number) {
   return line
 }
 
-function lightningPath(
+export function lightningPath(
   points: number[][],
   seed: number,
   thickness: number,

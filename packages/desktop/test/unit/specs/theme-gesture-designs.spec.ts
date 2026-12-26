@@ -5,6 +5,8 @@ import { designs } from '@/themeInteraction/designs'
 import { duelEffects, paintDuelEffect } from '@/themeInteraction/duelGallery'
 import { attachInteraction } from '@/themeInteraction'
 import { selectedRows } from '@/themeInteraction/selection'
+import { pointerGestures } from '@/themeInteraction/pointer'
+import { scenes } from '@/themeExperience/registry'
 
 // Record paths and transforms only. A different color or gradient cannot make a duplicate pass.
 function geometryProbe() {
@@ -105,6 +107,54 @@ describe('featured theme choreography', () => {
       { left: 78, top: 20, right: 100, bottom: 40 },
       { left: 10, top: 55, right: 44, bottom: 75 }
     ])
+  })
+
+  it('keeps a pending Namek charge across a late scroll but cancels on fresh wheel input', () => {
+    vi.useFakeTimers()
+    const { c, calls } = geometryProbe()
+    let frame: FrameRequestCallback = () => {}
+    vi.stubGlobal('requestAnimationFrame', (draw: FrameRequestCallback) => {
+      frame = draw
+      return 1
+    })
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function(this: HTMLCanvasElement) {
+      return Object.assign(Object.create(c), { canvas: this })
+    })
+    const controller = new AbortController()
+    const host = document.createElement('div')
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
+    const theme = 'namek-awakening'
+    const pointer = pointerGestures(host, theme, scenes[theme], defaults(theme), () => true, () => true, 'button', controller.signal)
+    const fire = (name: string) => {
+      const event = new MouseEvent(name, { clientX: 300, clientY: 220, buttons: name === 'pointerdown' ? 1 : 0 })
+      Object.defineProperties(event, { pointerType: { value: 'mouse' }, isPrimary: { value: true } })
+      host.dispatchEvent(event)
+    }
+    const painted = (kind: string) => {
+      expect(document.querySelector('canvas.theme-response')?.getAttribute('data-response')).toBe(kind)
+      calls.length = 0
+      frame(performance.now() + 240)
+      expect(calls.some(([name]) => name === 'fill')).toBe(true)
+    }
+    try {
+      fire('pointerdown')
+      pointer?.scroll()
+      vi.advanceTimersByTime(800)
+      painted('charge')
+      fire('pointerup')
+      painted('release')
+      expect(pointer?.suppressTap()).toBe(true)
+      fire('pointerdown')
+      host.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, clientX: 300, clientY: 220 }))
+      vi.advanceTimersByTime(510)
+      painted('wheel')
+    } finally {
+      pointer?.reset()
+      controller.abort()
+      vi.restoreAllMocks()
+      vi.useRealTimers()
+    }
   })
 
   it('triggers the first middle-click before focus IPC arrives and protects it from boundary pointer events', () => {

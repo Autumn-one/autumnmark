@@ -14,6 +14,7 @@ import { coverTechnique, isTechnique, techniqueResponse, type Technique } from '
 import { twinLions } from './hinata'
 import { paintFujihana, type FujihanaEffect } from './fujihana'
 import { arcFor, type Reaction } from './arcs'
+import { surgeDuration } from './namek/cover'
 import { isAnimeTheme } from '@shared/themeExperience'
 import type { Gesture } from './anime/actions'
 import { animeResponse } from './anime/response'
@@ -110,7 +111,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     let start = scene.effect === 'paths' || scene.effect === 'requiem' || duel || scene.effect === 'sandBone' ? undefined : performance.now()
     const storm = scene.effect === 'clash' && kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
     const heavenDuration = scene.effect === 'heavenWheel' ? heavenDurations[kind] : undefined
-    const duration = response?.duration ?? heavenDuration ?? durationMs(kind, full, arc?.duration)
+    const namekDuration = scene.effect === 'kiSurge' && kind === 'scene' ? surgeDuration(artwork.slot) : undefined
+    const duration = response?.duration ?? heavenDuration ?? namekDuration ?? durationMs(kind, full, arc?.duration)
     function frame(now: number) {
       start ??= now
       const t = Math.max(0, (now - start) / duration)

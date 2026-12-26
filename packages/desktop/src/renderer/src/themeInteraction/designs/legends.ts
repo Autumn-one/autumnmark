@@ -120,39 +120,6 @@ export const sevenGods: Design = {
   }
 }
 
-const bolt = layers(
-  icon('M5 -12L-7 1L-1 2L-5 12L7 -2H2Z', '#ffe569', '#b36812', 0.9),
-  line('M1 -5L-3 0L3 -1L-2 6', '#fff', 1.3)
-)
-const aura = layers(
-  icon('M-9 10L-10 -3L-6 2L-3 -9L0 -3L5 -12L6 -1L9 -5L7 9Z', '#ffa91f', '#de7808'),
-  icon('M-6 8L-4 -2L0 3L4 -6L5 8Z', '#fffa96')
-)
-const voltage: Shape = (c, f) => {
-  const y = 5 * sin(f.a * 4 + f.i)
-  const path = 'M-20 3L-10 ' + y + 'L-12 5L3 -6L0 2L9 -2L6 5L20 3'
-  stroke(c, '#ce7516', 5, path)
-  stroke(c, '#ffeb44', 3, path)
-  stroke(c, '#fff', 1, path)
-}
-export const namekAwakening: Design = {
-  charge: layers(fan(aura, 5, 23, 1.6), spiral(bolt, 8, -0.6, 7, true)),
-  release: layers(spiral(bolt, 14, 0.2, 14), fan(aura, 7, 33, 2.9, 37)),
-  circle: layers(orbit(bolt, 9, 32, 12, -1), plant(aura, 14)),
-  middle: layers(plant(aura, 33), plant(voltage, 24, 0, -4)),
-  combo: layers(dual(bolt, bolt, 25, 14, -16), row(aura, 5, 12, 38)),
-  wheel: (c, f) => {
-    for (let i = -1; i <= 1; i++) put(c, f, voltage, 0, i * 14, 19, i * 0.2, i)
-    put(c, f, bolt, 33 * sin(f.a), 0, 16)
-  },
-  flick: layers(projectile(bolt, '#20adff', 10, 0, 17), line('M-44 0H36', '#fffbcb', 2)),
-  stroke: layers(voltage, plant(bolt, 11)),
-  arrival: flight(bolt, 6, 17, -10),
-  departure: flight(aura, 4, 15, 17, true),
-  dwell: layers(plant(aura, 16), orbit(bolt, 3, 25, 7, 1.3)),
-  selection: layers(voltage, plant(aura, 5, 2, 5))
-}
-
 const bell: Shape = (c, f) => {
   c.rotate(0.55 * cos(f.a * 2.6))
   fill(c, '#d7b376', 'M-9 6Q-6 3 -6 -3A6 6 0 0 1 6 -3Q6 3 9 6Z')

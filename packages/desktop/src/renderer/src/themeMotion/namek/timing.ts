@@ -23,10 +23,13 @@ export const layer = (width = 1800, height = 600) => {
   return pen
 }
 
-export function light(c: Pen, x: number, y: number, w: number, h: number, rgb: string, alpha: number) {
+export function light(
+  c: Pen, x: number, y: number, w: number, h: number, rgb: string, alpha: number,
+  blend: GlobalCompositeOperation = 'screen'
+) {
   if (alpha < 0.003) return
   c.save()
-  c.globalCompositeOperation = 'screen'
+  c.globalCompositeOperation = blend
   c.translate(x, y)
   c.scale(w, h)
   const g = c.createRadialGradient(0, 0, 0, 0, 0, 1)

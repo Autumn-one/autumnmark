@@ -30,6 +30,19 @@ describe('pointer gestures', () => {
     expect(loop?.spin).toBe(spin)
   })
 
+  it('keeps only the closed part of a traced gesture after the sampling buffer is cleared', () => {
+    const points = path(a => [150 + 64 * Math.cos(a), 100 + 64 * Math.sin(a)])
+    const trace = [{ x: 490, y: 50, time: -50 }, ...points]
+    const ordinary = circleIn(trace)
+    const captured = circleIn(trace, true)
+    trace.length = 0
+    expect(ordinary?.trace).toBeUndefined()
+    expect(captured?.trace?.length).toBeGreaterThan(40)
+    for (const point of captured?.trace ?? []) {
+      expect(Math.hypot(point.x - 150, point.y - 100)).toBeCloseTo(64, 0)
+    }
+  })
+
   it('recognizes fast sparse 60 Hz circles including overshoot crossings and continuous spins', () => {
     for (const duration of [90, 115, 135, 160]) {
       const dt = 1000 / 60
