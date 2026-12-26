@@ -56,6 +56,7 @@ import spiralGalaxyStyles from '../assets/themes/spiral-galaxy.theme.css?raw'
 import akatsukiNightStyles from '../assets/themes/akatsuki-night.theme.css?raw'
 import spiralNightStyles from '../assets/themes/spiral-night.theme.css?raw'
 import zodiacCosmosStyles from '../assets/themes/zodiac-cosmos.theme.css?raw'
+import itachiStyles from '../assets/themes/itachi.theme.css?raw'
 import akatsukiMoonStyles from '../assets/themes/akatsuki-moon.theme.css?raw'
 import valleyScarStyles from '../assets/themes/valley-scar.theme.css?raw'
 import valleyStyles from '../assets/themes/valley.css?inline'
@@ -122,6 +123,7 @@ const builtinStyles: Record<string, (css?: string) => string> = {
   'spiral-night': (css = spiralNightStyles) => folio(dark(), illustratedFolioStyles, css),
   'zodiac-cosmos': (css = zodiacCosmosStyles) => folio(dark(), css),
   'akatsuki-moon': (css = akatsukiMoonStyles) => folio(dark(), css),
+  itachi: (css = itachiStyles) => folio(dark(), css),
   'valley-rift': (css = valleyRiftStyles) => folio(lightTheme, valleyStyles, css),
   'valley-reunion': (css = valleyReunionStyles) => folio(dark(), valleyStyles, css),
   'valley-scar': (css = valleyScarStyles) => folio(dark(), css),
@@ -222,6 +224,7 @@ const sidebarFocus: Record<string, number> = {
   'night-orbit': 78,
   'celestial-planet': 75,
   'akatsuki-night': 45,
+  itachi: 76,
   'valley-rift': 86,
   'valley-reunion': 86,
   'marineford-embers': 62,

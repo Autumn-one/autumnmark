@@ -40,6 +40,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   const teng = id === 'xianni-teng'
   const kimimaro = id === 'kimimaro'
   const fire = scene.effect === 'fireOath'
+  const crow = scene.effect === 'crowMoon'
   const namek = scene.effect === 'kiSurge'
   const tianya = id === 'tianya-dance'
   if (tianya && (options.circle || options.middle || options.arrival || options.departure || options.wheel)) {
@@ -47,7 +48,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   }
   const jietian = scene.effect === 'jietian'
   if (jietian && options.circle) void prepareBattlefield()
-  const traceCircle = (fire || jietian || namek || tianya || kimimaro || id === 'code-geass' || id === 'berserk' || id === 'shi-yi' || id === 'twin-shi' || id === 'willow-god') && options.circle
+  const traceCircle = (fire || crow || jietian || namek || tianya || kimimaro || id === 'code-geass' || id === 'berserk' || id === 'shi-yi' || id === 'twin-shi' || id === 'willow-god') && options.circle
   const capture = { signal, passive: true, capture: true }
   const controls = excluded + ', [draggable="true"], [role="slider"], [role="menu"]'
   const path: Sample[] = []
@@ -85,7 +86,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     function settle() {
       if (!available() || document.getSelection()?.isCollapsed === false) return
       // A stationary mouse can outlast a wheel gesture or a sword strike.
-      if ((teng && art.current()) || ((fire || namek || jietian || kimimaro || tianya) && art.current() === 'circle')) {
+      if ((teng && art.current()) || ((fire || crow || namek || jietian || kimimaro || tianya) && art.current() === 'circle')) {
         dwellTimer = window.setTimeout(settle, 120)
         return
       }
@@ -229,14 +230,18 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
       else art.stop()
       return
     }
-    if (art.current() === 'charge') {
+    const elapsed = end.time - start.time
+    // A busy renderer can deliver pointerup before the hold timer runs.
+    if (art.current() === 'charge' ||
+      (crow && options.charge && elapsed >= holdDelay && document.getSelection()?.isCollapsed !== false)) {
+      suppressTap = true
       combo = undefined
-      const power = Math.min(1, Math.max(0, (end.time - start.time - holdDelay) / 1100))
+      const power = Math.min(1, Math.max(0, (elapsed - holdDelay) / 1100))
       art.burst('release', start, power, artwork)
     } else if (options.combo) {
       combo = nextCombo(combo, end)
       if (combo.count === 3 || combo.count === 5) {
-        if (fire || jietian || namek || id === 'willow-god') suppressTap = true
+        if (fire || crow || jietian || namek || id === 'willow-god') suppressTap = true
         // A three-tap cover story can advance on the same click.
         art.burst('combo', end, combo.count === 5 ? 1 : 0.45, artwork)
       }
@@ -288,7 +293,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
       cancelRest(true)
       scheduleRest(point)
     }
-    if (teng && (art.current() === 'middle' || art.current() === 'release')) return
+    if ((teng || crow) && (art.current() === 'middle' || art.current() === 'release')) return
     if (!options.flick && !options.circle) return
     // Chromium coalesces pointermove to the display refresh rate; read raw samples so fast circles keep their curve.
     const coalesced = typeof event.getCoalescedEvents === 'function' ? event.getCoalescedEvents() : []
@@ -317,7 +322,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
           cancelPath()
           // Continuous fast spinning would otherwise restart the animation from frame zero on every loop.
           const playingSameCircle = art.current() === 'circle' && !!lastCircle &&
-            (fire || namek || jietian || next.time - lastCircle.time < circleRetriggerMs) &&
+            (fire || crow || namek || jietian || next.time - lastCircle.time < circleRetriggerMs) &&
             distance(loop, lastCircle) < Math.max(loop.radius, lastCircle.radius) * 1.6
           if (!playingSameCircle) {
             lastCircle = { ...loop, time: next.time }
@@ -349,7 +354,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   function edge(event: PointerEvent) {
     const kind = event.type === 'pointerenter' ? 'arrival' : 'departure'
     // Preserve an active middle-click burst when native autoscroll emits boundary pointer events.
-    if (art.current() === 'middle' || (namek && art.current() === 'circle')) return
+    if (art.current() === 'middle' || ((namek || crow) && art.current() === 'circle')) return
     if (kind === 'departure') reset()
     if (options[kind] && activePane() && event.pointerType === 'mouse' && !event.buttons &&
       !modified(event) && available()) art.edge(kind, sample(event))
@@ -378,7 +383,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   host.addEventListener('pointercancel', interrupt, capture)
   host.addEventListener('pointerleave', () => {
     if (teng) cancelRest()
-    if (namek && art.current() === 'circle') {
+    if ((namek || crow) && art.current() === 'circle') {
       cancelRest()
       cancelPath()
       return
@@ -395,7 +400,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     else cancelPress()
   }, { signal })
   // Paper-bound effects follow each pane, including transitions to the toolbar.
-  const boundary = jietian || tianya || namek || id === 'marineford-embers' || id === 'xianni-heaven' || id === 'kimimaro' || id === 'eren' || id === 'berserk' || id === 'shi-yi' || id === 'twin-shi' || id === 'willow-god' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' ? host : document.documentElement
+  const boundary = jietian || tianya || crow || namek || id === 'marineford-embers' || id === 'xianni-heaven' || id === 'kimimaro' || id === 'eren' || id === 'berserk' || id === 'shi-yi' || id === 'twin-shi' || id === 'willow-god' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' ? host : document.documentElement
   boundary.addEventListener('pointerenter', edge, { signal })
   boundary.addEventListener('pointerleave', edge, { signal })
   window.addEventListener('blur', reset, { signal })
@@ -405,7 +410,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     scroll() {
       // A scroll queued before pointerdown may arrive while the hold timer is pending.
       // New wheel input cancels the press in wheel() before the resulting scroll.
-      if ((namek || jietian) && options.charge && press?.line.length === 1 && !art.current()) return
+      if ((namek || crow || jietian) && options.charge && press?.line.length === 1 && !art.current()) return
       if (art.current() !== 'wheel') interrupt()
     },
     suppressTap: () => suppressTap,

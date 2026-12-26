@@ -556,6 +556,10 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       falls(title, 5, 'leaf', '#fff096', '#b2ce49', [5, 9], 6, true)
       break
     }
+    case 'itachi':
+      flecks(title, full ? 18 : 7, ['#ff5341', '#e81631', '#ffd0a0'], 'ember', [1, 2.6])
+      falls(title, full ? 5 : 2, 'feather', '#41232f', '#0e0a11', [7, 13], 10)
+      break
     case 'akatsuki-moon': {
       haze(title, 81, 47, 53, 112, '#fa1a3245')
       break
@@ -866,6 +870,10 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       shooting(air, 2, '#e6d6ff')
       break
     }
+    case 'itachi':
+      flecks(air, 24, ['#ff4d39', '#e22436', '#ffb686'], 'ember', [1, 2.5])
+      falls(air, 7, 'feather', '#8b3141', '#15101b', [8, 16], 16)
+      break
     case 'akatsuki-moon': {
       haze(air, 97, 2, 59, 116, '#c423365e')
       haze(air, 0, 99, 59, 106, '#81263574')

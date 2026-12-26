@@ -184,6 +184,24 @@
         "themeAudio/sounds/rain.ogg": "a47fffc6d52261a94749e854a35b2a0bdb9e2be38baf8cb23b098af5806a9111"
       }
     },
+    "itachi": {
+      "revision": 1,
+      "files": {
+        "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
+        "assets/themes/itachi.theme.css": "62397dddca0442551bac00cac0d27eccefd70623ebfdd48addc43d9af8b31ec4",
+        "assets/themes/itachi/fan.svg": "f9a9cc214c619e7c69333c8c133d340a345712c2b4bca491ee9e94f1778798f9",
+        "assets/themes/itachi/iris.svg": "40555a8902fa87716d915f4e54c8038bc7386ffbe797f95483435a899cd63e00",
+        "assets/themes/itachi/letter.webp": "b9950eee6a2442d494372df566712fae280017230a8d5c33734ee38b8551fa21",
+        "assets/themes/itachi/night.webp": "4d379e9c380253c01a834726cea44aef05c03122dc92e131b0cec1d3480fdb15",
+        "assets/themes/itachi/portrait.webp": "94f6e14f59b347d761f9eac772ee8d9c86412b32ce4783fc52e586bd59153917",
+        "assets/themes/itachi/quill.svg": "a794f28f8a380ebfe810ee6aadedc581f4f09ee9beafec1c701176fbc4d47f99",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/midnight.ogg": "2cc17290ca6a0df1f268a95c2281a0cb2d3a89b43c7bdfeb719d0ae3e64cc353",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/rain.ogg": "a47fffc6d52261a94749e854a35b2a0bdb9e2be38baf8cb23b098af5806a9111",
+        "themeAudio/sounds/wing.ogg": "e0979cfe85f7606df3fcc231f4c2d0dc829e3e2a97f4ad06870987da3085a569"
+      }
+    },
     "valley-rift": {
       "revision": 2,
       "files": {

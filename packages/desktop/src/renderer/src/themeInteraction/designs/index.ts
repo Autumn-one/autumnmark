@@ -31,6 +31,7 @@ import {
   sevenGods,
   rainBells
 } from './legends'
+import { itachi } from '../itachi'
 import { namekAwakening } from '../namek/gestures'
 import { shonanSummer, augustStory, merryVoyage, airmail } from './summer'
 import {
@@ -77,6 +78,7 @@ export const designs = {
   'valley-reunion': valleyReunion,
   'akatsuki-night': akatsukiNight,
   'akatsuki-moon': akatsukiMoon,
+  itachi,
   'konoha-dawn': konohaDawn,
   'konoha-scroll': konohaScroll,
   'xianni-teng': xianniTeng,

@@ -1,0 +1,195 @@
+@font-face {
+  font-family: 'Autumn Brush';
+  src: url('./anime/brush.woff2?inline') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --editorBgColor: #0d0c10;
+  --editorColor: #d4cdd1;
+  --themeColor: #ff716e;
+  --h1Color: #fff9f0;
+  --h2Color: #f4ebe5;
+  --h3Color: #ff9690;
+  --h4Color: #f2b8a7;
+  --h5Color: #d0aaae;
+  --h6Color: #b098a6;
+  --sideBarBgColor: #141217;
+  --folio-ink: #f4ebe5;
+  --folio-soft: #bdaeb6;
+  --folio-rule: #472a35;
+  --folio-print: #d43342;
+  --folio-second: #efae99;
+  --folio-tint: #21181f;
+  --folio-quote: #23141b;
+  --folio-inline: #ffaaa5;
+  --folio-literal: #f4c5b3;
+  --folio-mark: #811e30;
+  --folio-mark-ink: #fff3e6;
+  --folio-prose-spacing: .035em;
+  --folio-heading-spacing: .065em;
+  --folio-code-radius: 5px;
+  --codeBgColor: #20191f;
+  --selectionColor: #89203980;
+  --cover-art: url('./itachi/night.webp?inline');
+  --itachi-portrait: url('./itachi/portrait.webp?inline');
+  --itachi-wordmark: url('./itachi/letter.webp?inline');
+  --itachi-iris: url('./itachi/iris.svg?inline');
+  --itachi-quill: url('./itachi/quill.svg?inline');
+  --itachi-fan: url('./itachi/fan.svg?inline');
+  --themeThumbnailTitlePadding: 42px;
+}
+
+.use-theme-font .mu-container {
+  --proseFont: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  --proseHeadingFont: var(--proseFont);
+  --itachi-brush: 'Autumn Brush', KaiTi, 'Kaiti SC', var(--proseFont);
+}
+
+.theme-sidebar::after {
+  content: '';
+  position: absolute;
+  inset: auto 8% 3% auto;
+  width: 58%;
+  aspect-ratio: 3;
+  background: #f6ded1;
+  mask: var(--itachi-wordmark) center / contain no-repeat;
+  mask-mode: luminance;
+  opacity: .18;
+  pointer-events: none;
+  z-index: -1;
+}
+
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope .mu-paragraph {
+    --strong-color: #ff7772;
+    line-height: max(1.95, var(--mu-line-height, 1.95));
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --moon-picture: var(--cover-art);
+    --moon-size: cover;
+    --moon-position: 74% center;
+    min-height: clamp(150px, 35cqi, 352px);
+    padding: clamp(45px, 9cqi, 104px) 46% clamp(52px, 9cqi, 100px) 5%;
+    margin-block: 20px 28px;
+    display: grid;
+    align-content: center;
+    grid-template-columns: minmax(0, 1fr);
+    font-family: var(--itachi-brush, var(--proseHeadingFont, var(--mu-font-family)));
+    font-size: clamp(28px, 8cqi, 86px);
+    font-weight: 500;
+    letter-spacing: .03em;
+    line-height: 1.14;
+    text-shadow: 0 2px 9px #090409;
+    border-radius: 6px;
+    background:
+      linear-gradient(96deg, #0c0b0f 0%, #0d0b10de 34%, #0d0b1000 66%),
+      var(--moon-picture) var(--moon-position) / var(--moon-size) no-repeat,
+      #100b10;
+  }
+  :scope > h1:is(.mu-atx-heading, .mu-setext-heading):first-of-type {
+    --portrait-width: clamp(195px, 54cqi, 550px);
+    --moon-position: right 28%;
+    --moon-picture: var(--itachi-portrait);
+    min-height: clamp(180px, 45cqi, 460px);
+    background:
+      linear-gradient(90deg, #0d0c10 0%, #0d0c10a3 14%, transparent 39%) right center / var(--portrait-width) 100% no-repeat,
+      var(--moon-picture) var(--moon-position) / var(--portrait-width) auto no-repeat,
+      #0d0c10;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '宇智波鼬　 ─　 UCHIHA ITACHI';
+    inset: clamp(18px, 5cqi, 52px) auto auto 5%;
+    padding-left: 2.3em;
+    color: #edb3aa;
+    background: var(--itachi-fan) left center / 1.55em no-repeat;
+    font: 600 clamp(9px, 1.25cqi, 14px) / 2 var(--proseFont, serif);
+    white-space: nowrap;
+    letter-spacing: .18em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '鼬';
+    inset: auto auto 9% 5%;
+    color: #ff5248;
+    padding: .16em;
+    border: 1px solid currentColor;
+    outline: 1px solid currentColor;
+    outline-offset: 2px;
+    border-radius: 2px;
+    font: 600 clamp(12px, 1.8cqi, 20px) / 1 KaiTi, serif;
+    rotate: -5deg;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    font-weight: 700;
+    letter-spacing: -.03em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading).mu-active {
+    font-size: clamp(25px, 5cqi, 50px);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    padding: .12em 0 .46em 1.52em;
+    background:
+      var(--itachi-iris) left .36em / 1.03em no-repeat,
+      linear-gradient(90deg, var(--folio-print), transparent 82%) left bottom / 100% 1px no-repeat;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 1.76em;
+    background: var(--itachi-quill) left center / 1.45em no-repeat;
+  }
+  :scope h4:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: .92em;
+    background: linear-gradient(112deg, transparent 30%, #e4474e 31% 53%, transparent 54%) left center / .66em .9em no-repeat;
+  }
+  :scope h5:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 1.2em;
+    background: var(--itachi-fan) left center / .8em no-repeat;
+  }
+  :scope h6:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 2em;
+    background: radial-gradient(circle, #ca565b 26%, transparent 30%) left center / 1.4em 1.4em no-repeat;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) {
+    --folio-soft: #f8c2b9;
+    background:
+      var(--itachi-quill) right 4% bottom 45% / min(14%, 80px) auto no-repeat,
+      linear-gradient(100deg, #611e275c, #4a151d28 65%, transparent);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph {
+    padding-right: 15%;
+  }
+  @container (width < 490px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before {
+      content: '宇智波鼬';
+    }
+    :scope > h1:is(.mu-atx-heading, .mu-setext-heading):first-of-type {
+      --portrait-width: 58%;
+    }
+  }
+  @container (width < 305px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 6%;
+      text-shadow: 0 0 5px #000, 0 0 12px #000;
+      background: linear-gradient(90deg, #0d0c10de, #0d0c1066), var(--moon-picture) 73% 36% / cover;
+    }
+  }
+}
+
+@scope (body.picker-preview .mu-container) to (pre, figure, table, :is(.mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope > h1:is(.mu-atx-heading, .mu-setext-heading):first-of-type {
+    --portrait-width: min(51cqi, 302px);
+    --moon-position: right 32%;
+    min-height: 200px;
+    padding: 49px min(47%, 298px) 43px 5%;
+    font-size: clamp(20px, 4.6cqi, 40px);
+    line-height: 1.2;
+  }
+  :scope > h1:is(.mu-atx-heading, .mu-setext-heading)::before {
+    top: 14px;
+    font-size: 10px;
+  }
+  :scope > h1:is(.mu-atx-heading, .mu-setext-heading)::after {
+    bottom: 14px;
+    font-size: 12px;
+  }
+}

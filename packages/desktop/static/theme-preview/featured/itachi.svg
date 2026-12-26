@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#110e17"/>
+      <stop offset="1" stop-color="#961831"/>
+    </linearGradient>
+    <radialGradient id="moon">
+      <stop stop-color="#ff7163"/>
+      <stop offset="1" stop-color="#e51227"/>
+    </radialGradient>
+    <path id="bird" d="M0 0Q-18 -24 -56 -14L-25 -9L-38 -7L-3 4L-8 12L5 8L9 3L36 -15L21 -11L51 -33Q18 -28 0 0Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H960V360H0Z"/>
+  <circle fill="url(#moon)" cx="624" cy="154" r="144"/>
+  <g fill="#2d0f1c" opacity=".76">
+    <path d="M0 83L358 71L300 85L577 90L441 105L0 113ZM960 176L853 161L878 156L647 165L802 179L692 184L960 195Z"/>
+    <path d="M0 270L82 223L102 253L254 201L320 273L450 239L539 291L707 239L761 279L908 214L960 242V360H0Z"/>
+  </g>
+  <g fill="#0b0911">
+    <path d="M0 296L91 252L159 277L292 232L433 291H504L542 262L625 297L727 255L795 284L901 251L960 282V360H0Z"/>
+    <path d="M606 199H621V355H606ZM552 216H677V227H552ZM562 196H570V222H562ZM661 196H669V222H661Z"/>
+    <path stroke="#0b0911" stroke-width="4" fill="none" d="M0 168Q288 337 566 204M665 200Q833 317 960 277"/>
+    <path d="M564 127L548 132Q557 119 577 115Q586 112 601 119Q554 81 541 23Q568 45 585 55L578 39L650 108Q708 50 817 22L766 55L798 49L743 79L771 75L719 101L730 104L670 120Q650 132 646 145L718 172L699 176L706 185L672 180L680 188L628 166L625 182L638 194L621 188L618 169L600 187L591 185L608 162Q585 154 578 136Z"/>
+    <circle cx="569" cy="123" r="2.5" fill="#f84435"/>
+    <use href="#bird" transform="translate(207 97) scale(.58)"/>
+    <use href="#bird" transform="translate(316 162) scale(.81)"/>
+    <use href="#bird" transform="translate(386 118) scale(.37)"/>
+    <use href="#bird" transform="translate(441 185) scale(.54)"/>
+    <use href="#bird" transform="translate(506 151) scale(.3)"/>
+    <use href="#bird" transform="translate(834 118) scale(.34)"/>
+  </g>
+  <path fill="#ca3034" d="M195 296h35v10h-35zM237 296h22v10h-22zM745 309h50v9h-50zM845 290h26v12h-26z"/>
+
+</svg>
