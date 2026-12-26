@@ -20,6 +20,7 @@ import { selectionArt } from './selection'
 import { arcFor } from './arcs'
 import { spineTrail } from './boneSpurs/whip'
 import { prepareGrove, prepareJoints, prepareSpurs } from './boneSpurs/spurs'
+import { fernSelection } from './boneSpurs/selectAll'
 import { hoverTrail } from './hoverTrail'
 import { techniqueAt } from './jujutsu'
 import { chapterScene, cutBounds } from './fujihana'
@@ -123,8 +124,13 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     ? (kimimaro ? spineTrail(host, full, () => pointer?.suppressTrail() ?? false) : hoverTrail(host, scene, full))
     : undefined
   const selection = options.selection ? selectionArt(host, id, scene, options.level === 'full', available, muted, signal) : undefined
+  // An explicit Select All command can follow the last keystroke immediately.
+  const fern = kimimaro && options.selection
+    ? fernSelection(host, full, () => available() && activePane(), signal)
+    : undefined
   function reset() {
     cancelAnimationFrame(rewardFrame)
+    fern?.stop()
     pointer?.reset()
     selection?.reset()
     clear()
@@ -506,6 +512,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       brush.draw({ x: box.left + box.width / 2, y: box.top + box.height * 0.45 }, 'focus')
     },
     changeDocument(previous: boolean) {
+      fern?.stop()
       if ((!lions && !gates && !wind && !madara && !crow && !eren && !tempest && !mar && !geass && !duel && !wideGate && !sandBone) || !(options.arrival || options.departure)) return
       cancelAnimationFrame(pageFrame)
       if (lions) {

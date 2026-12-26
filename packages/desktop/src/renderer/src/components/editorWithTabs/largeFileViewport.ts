@@ -4498,12 +4498,34 @@ export class LargeFileViewport {
     return !!this._file && !!this._pages[0]?.disk.count && !this.viewportComplete
   }
 
+  private _notifyDocumentSelection(editor: Muya, buffered: boolean): void {
+    if (this._source) return
+    if (!buffered) {
+      const range = document.getSelection()
+      if (!range || range.isCollapsed || !editor.domNode.contains(range.anchorNode) ||
+        !editor.domNode.contains(range.focusNode)) return
+      // Progressive select-all may have selected just a paragraph or a table.
+      if (editor.options.selectAllBehavior === 'progressive' && !editor.isReadOnly) {
+        const { scrollPage, selection } = editor.editor
+        const text = selection.getTextSelection()
+        if (!scrollPage || !text || selection.table.hasSelection ||
+          text.anchor.block !== scrollPage.firstContentInDescendant() || text.anchor.offset !== 0 ||
+          text.focus.block !== scrollPage.lastContentInDescendant() ||
+          text.focus.offset !== text.focus.block.text.length) return
+      }
+    }
+    editor.domNode.dispatchEvent(new Event('autumnmark:document-selected', { bubbles: true }))
+  }
+
   selectAll(): void {
     this._codeBlockReplace = undefined
     const editor = this.port.editor()
     if (!this._canSelectDocument) {
       this.dismissRange()
-      editor?.selectAll()
+      if (editor) {
+        editor.selectAll()
+        this._notifyDocumentSelection(editor, false)
+      }
       return
     }
     if (this._source || this.hasBufferedSelection || document.activeElement === document.body) {
@@ -4604,6 +4626,8 @@ export class LargeFileViewport {
     this._documentRangeAnchor = { page: 0, offset: 0 }
     this._documentRange = { start: this._documentRangeAnchor, end: { page: count - 1, offset: BUFFERED_PAGE_END } }
     this._paintRange()
+    const editor = this.port.editor()
+    if (editor) this._notifyDocumentSelection(editor, true)
   }
 
   ownsSelectionTarget(target: EventTarget | null): boolean {
