@@ -1,0 +1,118 @@
+@font-face {
+  font-family: 'Danxin Brush';
+  src: url('./xianni-danxin-brush.ttf?inline') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Danxin Song';
+  src: url('./xianni-danxin-song.ttf?inline') format('truetype');
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --editorBgColor: #071a24;
+  --editorColor: #d7e3e4;
+  --themeColor: #87e2ce;
+  --sideBarBgColor: #081c25;
+  --folio-ink: #f3d59f;
+  --folio-soft: #a4bec2;
+  --folio-rule: #897755;
+  --folio-print: #74cbb9;
+  --folio-second: #ffb99f;
+  --folio-tint: #12303a;
+  --folio-quote: #10333e;
+  --folio-inline: #b3d7e9;
+  --folio-literal: #a1ddce;
+  --folio-mark: #61452e;
+  --folio-mark-ink: #ffe4b7;
+  --h1Color: #fff0ce;
+  --cover-sky: #081923;
+  --cover-art: url('./xianni-danxin.webp?inline');
+  --cover-caption: '修魔海篇';
+  --caption-color: #f4d7a4;
+  --cover-size: 7.65cqi;
+  --cover-height: max(10cqi, min(100cqi / 3, 360px));
+  --cover-font: 'Danxin Brush', 'Xianni Brush', KaiTi, 'Kaiti SC', var(--story-font);
+  --story-font: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'Danxin Song', SimSun, serif;
+  --xianni-landscape: url('./xianni-danxin-side.webp?inline');
+  --xianni-glow: radial-gradient(ellipse at 46% 68%, #ff9b332e, transparent 46%);
+  --danxin-sea: url('./xianni-danxin-sea.webp?inline');
+  --chapter-icon: url('./xianni-danxin-mark.svg?inline');
+  --chapter-end: url('./xianni-danxin-end.svg?inline');
+  --chapter-rule: linear-gradient(90deg, #cca66ba1, #d8b07949);
+  --subheading-mark: var(--chapter-icon) center / contain no-repeat;
+}
+.editor-wrapper,
+#preview-tab,
+.split-preview-pane {
+  --sea-width: min(37cqi, 42vh);
+  background-image:
+    linear-gradient(90deg, var(--editorBgColor) 0%, #071a24de 40%, #071a2480 87%, #071a2466),
+    linear-gradient(var(--editorBgColor), transparent 42%, #071a2477), var(--danxin-sea);
+  background-repeat: no-repeat;
+  background-position: right bottom;
+  background-size: var(--sea-width) calc(var(--sea-width) * 992 / 590);
+}
+.theme-sidebar,
+#preview-tab {
+  --sideBarColor: #dce6e2;
+  --sideBarTitleColor: #f4d7a4;
+  --sideBarTextColor: #a6c0c5;
+  --sideBarIconColor: #99e7d8;
+  --sideBarItemHoverBgColor: #43878147;
+  --sideBarBorderColor: #244049;
+  --itemBgColor: #214049;
+  color: var(--sideBarColor);
+}
+.theme-sidebar::before {
+  mask-image: linear-gradient(transparent, black 48%, black 88%, #0005);
+  opacity: 0.86;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-inline: 5% min(60%, calc(var(--am-width) * 0.6));
+    font-size: var(--am-title-size, clamp(21px, var(--cover-size), 78px));
+    border-radius: 4px;
+    --am-extension:
+      linear-gradient(90deg, var(--cover-sky) calc(100% - var(--am-width) * 0.76), transparent 95%),
+      var(--am-panorama, none) right center / auto var(--am-height) no-repeat;
+  }
+  :scope
+    h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)
+    > .mu-content:not(:empty)::after {
+    content: '王林　·　李慕婉';
+    display: block;
+    margin: 1.55cqi 0 0 0.4em;
+    font: 400 clamp(11px, 1.5cqi, 17px) / 1.5 var(--story-font);
+    letter-spacing: 0.26em;
+    rotate: 3deg;
+    color: #eaefdf;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 1.72em;
+    background-position: right 2.9em center;
+  }
+  :scope
+    .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(
+      :has(.mu-inline-image, .mu-embedded-image, video)
+    ) {
+    border-left: 2px solid var(--folio-print);
+    background: linear-gradient(90deg, #154048cf, #1640489c 50%, transparent);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child {
+    color: #eddfc5;
+  }
+  :scope .mu-paragraph em {
+    color: #ffa28e;
+  }
+  @container (width < 440px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content::after {
+      display: none;
+    }
+  }
+  @container (width < 340px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 5%;
+    }
+  }
+}

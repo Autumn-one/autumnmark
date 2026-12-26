@@ -8,6 +8,8 @@ import { quill, turnBoard } from './geass'
 import { ironTransition, forgeSpark } from './berserk/scenes'
 import { jietianGate, writingPetal } from './monv'
 import { huangPage, rune } from './huang/scenes'
+import { cinnabar } from './danxin/scenes'
+import { timing, mistGate } from './danxin/gestures'
 import { willowBud, willowTransition } from './willow/scenes'
 import { shiYiPage, shiYiLetter } from './shiYi'
 import { mulberryPage, mulberryWriting } from './fireMulberry/scenes'
@@ -35,6 +37,9 @@ type ResponseKind = Reaction | Writing | 'twin-lions' | BoneEffect | Technique |
 const pupilSizes: Partial<Record<ResponseKind, number>> = { context: 620, double: 476, allDone: 476, focus: 476, type: 82, click: 340 }
 const huangDurations: Partial<Record<ResponseKind, number>> = {
   click: 800, context: 1580, type: 410, double: 1630, open: 2160, leave: 1590, save: 1320, reward: 1060
+}
+const danxinDurations: Partial<Record<ResponseKind, number>> = {
+  ...timing, open: timing.arrival, leave: timing.departure
 }
 const willowDurations: Partial<Record<ResponseKind, number>> = {
   click: 480, context: 620, type: 260, open: 1200, leave: 900, save: 680, reward: 1100
@@ -79,6 +84,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
   const arc = arcFor(scene.effect)
   const gates = scene.effect === 'eightGates'
   const anime = isAnimeTheme(scene.effect) ? scene.effect : undefined
+  const danxin = scene.effect === 'danxin'
   const willow = scene.effect === 'willow'
   const pupils = scene.effect === 'doublePupils'
   const mulberry = scene.effect === 'fireMulberry'
@@ -100,10 +106,11 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     }
     const bounds = host.getBoundingClientRect()
     const crow = scene.effect === 'crowMoon'
-    const largeContext = (wind || scene.effect === 'madara' || scene.effect === 'sandBone' || scene.effect === 'fireOath' || duel || willow) && kind === 'context'
+    const largeContext = (wind || danxin || scene.effect === 'madara' || scene.effect === 'sandBone' || scene.effect === 'fireOath' || duel || willow) && kind === 'context'
     let size = full ? 174 : 110
     if (pupils) size = (full ? 1 : 0.7) * (pupilSizes[kind] ?? 220)
     else if (crow && kind === 'context') size = full ? 720 : 436
+    else if (danxin && kind === 'click') size = full ? 310 : 190
     else if (crow && kind === 'click') size = full ? 274 : 192
     else if (mulberry && kind === 'click') size = full ? 320 : 156
     else if (largeContext) size = full ? 366 : 238
@@ -152,22 +159,22 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind, gates ? 1600000 : Infinity)
     if (!c) return
     const { canvas } = c
-    if (wind || huang || scene.effect === 'shiYi') canvas.style.mixBlendMode = 'screen'
+    if (wind || danxin || huang || scene.effect === 'shiYi') canvas.style.mixBlendMode = 'screen'
     if (arc) {
       canvas.dataset.arc = scene.effect
       canvas.dataset.slot = String(artwork.slot ?? 1)
     }
     if (kind === 'scene' && scene.effect === 'void') canvas.dataset.technique = artwork.effect
     positionCanvas(c, bounds, left, top)
-    let start = wind || scene.effect === 'paths' || scene.effect === 'requiem' || duel || willow || scene.effect === 'sandBone' ? undefined : performance.now()
+    let start = wind || danxin || scene.effect === 'paths' || scene.effect === 'requiem' || duel || willow || scene.effect === 'sandBone' ? undefined : performance.now()
     const storm = scene.effect === 'clash' && kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
     const heavenDuration = scene.effect === 'heavenWheel' ? heavenDurations[kind] : undefined
     const namekDuration = scene.effect === 'kiSurge' && kind === 'scene' ? surgeDuration(artwork.slot) : undefined
     const gateTiming = gates ? gateTimings[kind] : undefined
     const flowerDuration = jietian && kind === 'context' ? 2120 : undefined
-    const willowDuration = willow ? willowDurations[kind] : undefined
+    const themeDuration = danxin ? danxinDurations[kind] : willow ? willowDurations[kind] : undefined
     const windDuration = wind ? windDurations[kind] : undefined
-    const themedDuration = huang ? huangDurations[kind] : willowDuration
+    const themedDuration = huang ? huangDurations[kind] : themeDuration
     const duration = response?.duration ?? gateTiming ?? windDuration ?? flowerDuration ?? themedDuration ?? heavenDuration ?? namekDuration ?? durationMs(kind, full, arc?.duration)
     function frame(now: number) {
       start ??= now
@@ -203,6 +210,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         else if (scene.effect === 'requiem') turnBoard(c, kind === 'open', width, height, t)
         else if (scene.effect === 'berserk') ironTransition(c, kind === 'open', width, height, t)
         else if (huang) huangPage(c, kind === 'open', width, height, t)
+        else if (danxin) mistGate(c, kind === 'open', width, height, t)
         else if (willow) willowTransition(c, kind === 'open', width, height, t)
         else if (scene.effect === 'shiYi') shiYiPage(c, kind === 'open', width, height, t)
         else if (mulberry) mulberryPage(c, kind === 'open', width, height, t)
@@ -224,6 +232,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         forgeSpark(c, width, height, t)
       } else if (huang && kind === 'type') {
         rune(c, width, height, t)
+      } else if (danxin && kind === 'type') {
+        cinnabar(c, width, height, t)
       } else if (willow && kind === 'type') {
         willowBud(c, width, height, t)
       } else if (scene.effect === 'shiYi' && kind === 'type') {

@@ -7,6 +7,8 @@ import { forgeSpark, ironResponse, ironTransition } from './berserk/scenes'
 import { jietianGate, jietianResponse, monv, rainbowTrail, writingPetal } from './monv'
 import { huang, featherTrail as goldenTrail } from './huang/gestures'
 import { huangPage, huangResponse, rune } from './huang/scenes'
+import { danxin, danxinTrail, mistGate, timing } from './danxin/gestures'
+import { cinnabar, danxinResponse } from './danxin/scenes'
 import { willow, willowTrail } from './willow/gestures'
 import { willowBud, willowResponse, willowTransition } from './willow/scenes'
 import { featherTrail, twinShi } from './twinShi/gestures'
@@ -20,6 +22,10 @@ const duels = {
   'huang-tiandi': {
     gestures: huang, trail: goldenTrail, transition: huangPage,
     type: rune, response: huangResponse, accent: '#efc781'
+  },
+  'xianni-danxin': {
+    gestures: danxin, trail: danxinTrail, transition: mistGate,
+    type: cinnabar, response: danxinResponse, accent: '#87e2ce'
   },
   'willow-god': {
     gestures: willow, trail: willowTrail, transition: willowTransition,
@@ -60,7 +66,7 @@ export function paintDuelEffect(c: Pen, theme: keyof typeof duels, kind: typeof 
     const points = Array.from({ length: 2 + Math.round(66 * t) }, (_, i) => ({
       x: i * 10 - 330, y: Math.sin(i * 0.1) * 70
     }))
-    if ((theme === 'monv' || theme === 'huang-tiandi') && kind === 'stroke') {
+    if ((theme === 'xianni-danxin' || theme === 'monv' || theme === 'huang-tiandi') && kind === 'stroke') {
       gestures.stroke(c, { ...phase, path: points })
       return
     }
@@ -88,12 +94,13 @@ export function paintDuelEffect(c: Pen, theme: keyof typeof duels, kind: typeof 
       if (theme === 'dorothy') c.translate(-960 * 0.54, -460 * 0.51)
       else if (theme === 'monv') c.translate(-960 * 0.31, -460 * 0.52)
       else if (theme === 'huang-tiandi') c.translate(-960 * 0.68, -460 * 0.5)
+      else if (theme === 'xianni-danxin') c.translate(-960 * 0.651, -460 * 0.664)
       else if (theme === 'willow-god') c.translate(-960 * 0.495, -460 * 0.49)
       else if (theme === 'berserk') c.translate(-960 * 0.718, -460 * 0.34)
       else c.translate(-960 * 0.67, -460 * 0.52)
     }
     const size = kind === 'save' ? 380 : theme === 'willow-god' ? 530 : 760
-    if (theme === 'huang-tiandi' && kind !== 'scene') c.translate(-size / 2, -size / 2)
+    if ((theme === 'huang-tiandi' || theme === 'xianni-danxin') && kind !== 'scene') c.translate(-size / 2, -size / 2)
     response(c, {
       kind, t, width: kind === 'scene' ? 960 : size, height: kind === 'scene' ? 460 : size,
       origin: { x: 0, y: 0 }, full: true, slot: theme === 'berserk' ? 2 : 1, step: 0, side: 1
@@ -101,6 +108,13 @@ export function paintDuelEffect(c: Pen, theme: keyof typeof duels, kind: typeof 
   } else if (kind === 'charge') {
     const zoom = theme === 'dorothy' ? 5.5 : theme === 'huang-tiandi' ? 7 : 4
     c.scale(zoom, zoom)
+    if (theme === 'xianni-danxin') {
+      const elapsed = t * (timing.charge + timing.release)
+      const a = elapsed / 260
+      if (elapsed < timing.charge) gestures.charge(c, { ...phase, a, power: elapsed / timing.charge })
+      else gestures.release(c, { ...phase, a, t: (elapsed - timing.charge) / timing.release })
+      return
+    }
     if (t < 0.38) gestures.charge(c, { ...phase, t: theme === 'dorothy' ? t / 0.38 : t, power: t / 0.38 })
     else gestures.release(c, { ...phase, t: (t - 0.38) / 0.62 })
   } else {

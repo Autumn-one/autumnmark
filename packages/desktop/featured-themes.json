@@ -374,6 +374,35 @@
         "themeCovers/art/merry-voyage-5.webp": "b40c566b1bb9272568451380119127fecfc4ba8e0d41ea33843e53df9951c0e5"
       }
     },
+    "xianni-danxin": {
+      "revision": 1,
+      "files": {
+        "assets/themes/xianni-danxin-brush.ttf": "cd3258f8220cb0cce6cf7728cd8e84eb2b91ebc86dfddfc225e18368257ce680",
+        "assets/themes/xianni-danxin-end.svg": "d1d921a52c84244e4b4c22ef3c98f68a145810c19736884ba87c052d4477344d",
+        "assets/themes/xianni-danxin-mark.svg": "8a6c2300cd5e64244e5be95231f63d0363fc9b3432d430a5abcbee7bddad130e",
+        "assets/themes/xianni-danxin-sea.webp": "d8f644ad65e8a2c5f0dc85d6ada48a00aa7060c8662281e310afad82b0b2f2a1",
+        "assets/themes/xianni-danxin-side.webp": "043b66a28b1807a24440407bc3e6f70c08b4eb6848b65ea76b26bb051ba0590a",
+        "assets/themes/xianni-danxin-song.ttf": "e15ef260f5e267eceb491ca8a2cbac582babd6d091d39d46cbc1db579d1a9ae6",
+        "assets/themes/xianni-danxin.theme.css": "f061ff3161a2aa59915d2b4dd067ea7fe6cdaf558260425654cc93b923978cff",
+        "assets/themes/xianni-danxin.webp": "2ccf30e79404dee02c7ae4ab8a36eb7ac156f028baf225ed7c9e3126bf1f425e",
+        "assets/themes/xianni-mashanzheng.ttf": "41c271d71f0a7488eada18bfa7761d8a3b1ae8eef260cf48f7305877f5c512f7",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/reunion.ogg": "d5713b71323a23038c94a824a0839c80a4d342ed82105ba0bd74c62d0b41afcb",
+        "themeAudio/sounds/spark.ogg": "a9d8d81c8c3ecc5230fb5a0084ecd1c62e382ae8f8af31aa740ae4d4c4bde1c8",
+        "themeAudio/sounds/waves.ogg": "d787a9843e91993660055094c2253d612adb87c8bb543f08960d559be89c838c",
+        "themeCovers/art/xianni-danxin-1-wide.webp": "a354f5dde0b3f4cff62db1869d40b89ca6366d18422a39fc618524491e1e5918",
+        "themeCovers/art/xianni-danxin-2-wide.webp": "feac925dbb4e4227371f262e436466ddaba00fcc6679494cff651fdbb59b7745",
+        "themeCovers/art/xianni-danxin-2.webp": "261164a2b8f761798c736b8f684e5677c633e7dbbe55d15929811e99b0abce12",
+        "themeCovers/art/xianni-danxin-3-wide.webp": "c38b2dab458b6b146de4623c7ebe0b2c90b7b71cdb195743b292d34cea3ccc00",
+        "themeCovers/art/xianni-danxin-3.webp": "4d97a8c43133d1af1358460a1a603dcca097fd29b4e591175da2790f8d078dfe",
+        "themeCovers/art/xianni-danxin-4-wide.webp": "1d92f694b8b2a6b664329328a27c2862d2a200bab664fcf765126d663495a2f9",
+        "themeCovers/art/xianni-danxin-4.webp": "5c6ceff88253cce547c7dc80effac7fc5ae94c7fed4e0230947930efa1e5703e",
+        "themeCovers/art/xianni-danxin-5-wide.webp": "781de06c40e8cc806a3bc1e4dd972df74f732c5a4707113bd46d8aa938d7091e",
+        "themeCovers/art/xianni-danxin-5.webp": "f181914b6e04e135af4f6cdb088cc189758c30dab62558ebf1b8bb2a59cd4a6b",
+        "themeInteraction/danxin/atlas.webp": "6772f345b9db0f13ae76c8ac0251f64206dadfdfb3181437108bc56d1a638252"
+      }
+    },
     "xianni-teng": {
       "revision": 2,
       "files": {

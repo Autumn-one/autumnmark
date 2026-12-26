@@ -7,6 +7,7 @@ import { requiem } from '../geass'
 import { ironResponse } from '../berserk/scenes'
 import { jietianResponse } from '../monv'
 import { huangResponse } from '../huang/scenes'
+import { danxinResponse } from '../danxin/scenes'
 import { willowResponse } from '../willow/scenes'
 import { shiYiResponse } from '../shiYi'
 import { mulberryResponse } from '../fireMulberry/scenes'
@@ -74,6 +75,7 @@ const reactions = {
   berserk: { duration: 2010, draw: ironResponse },
   jietian: { duration: 2120, draw: jietianResponse },
   huang: { duration: 1820, draw: huangResponse },
+  danxin: { duration: 2120, draw: danxinResponse },
   willow: { duration: 1400, draw: willowResponse },
   shiYi: { duration: 2980, draw: shiYiResponse },
   fireMulberry: { duration: 1460, draw: mulberryResponse },

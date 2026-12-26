@@ -41,6 +41,10 @@ export const featuredThemes = [
   { id: 'shonan-summer', name: '湘南夏日', dark: false, background: '#fffdf8' },
   { id: 'august-story', name: '八月物语', dark: false, background: '#f8fcff' },
   { id: 'merry-voyage', name: '梅利远航', dark: false, background: '#fdf7e8' },
+  {
+    id: 'xianni-danxin', name: '雾海丹心', dark: true, background: '#071a24',
+    keywords: xianni.keywords + ' 霧海丹心 修魔海 王林 马良 馬良 李慕婉 结丹 結丹 青龙玉简 Wang Lin Li Muwan Sea of Devils'
+  },
   { id: 'xianni-teng', name: '藤家人头堡', dark: true, background: '#171416', ...xianni },
   { id: 'xianni-heaven', name: '一战天道', dark: false, background: '#fcfaf5', ...xianni },
   { id: 'xianni-moon', name: '二战天道', dark: true, background: '#101628', ...xianni },

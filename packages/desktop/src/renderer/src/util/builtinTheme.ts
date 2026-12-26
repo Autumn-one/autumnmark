@@ -77,6 +77,7 @@ import merryVoyageStyles from '../assets/themes/merry-voyage.theme.css?raw'
 import xianniStyles from '../assets/themes/xianni.css?raw'
 import xianniTengStyles from '../assets/themes/xianni-teng.theme.css?raw'
 import xianniHeavenStyles from '../assets/themes/xianni-heaven.theme.css?raw'
+import danxinStyles from '../assets/themes/xianni-danxin.theme.css?raw'
 import xianniMoonStyles from '../assets/themes/xianni-moon.theme.css?raw'
 import jujutsuStyles from '../assets/themes/jujutsu.theme.css?raw'
 import berserkStyles from '../assets/themes/berserk.theme.css?raw'
@@ -147,6 +148,7 @@ const builtinStyles: Record<string, (css?: string) => string> = {
   'merry-voyage': (css = merryVoyageStyles) => folio(lightTheme, afterSchoolStyles, css),
   'xianni-teng': (css = xianniTengStyles) => folio(dark(), afterSchoolStyles, xianniStyles, css),
   'xianni-heaven': (css = xianniHeavenStyles) => folio(lightTheme, afterSchoolStyles, xianniStyles, css),
+  'xianni-danxin': (css = danxinStyles) => folio(dark(), afterSchoolStyles, xianniStyles, css),
   'xianni-moon': (css = xianniMoonStyles) => folio(dark(), afterSchoolStyles, xianniStyles, css),
   jujutsu: (css = jujutsuStyles) => folio(dark(), afterSchoolStyles, css),
   berserk: (css = berserkStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),

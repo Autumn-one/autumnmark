@@ -294,6 +294,27 @@
       "reward": "Despertar"
     },
     "huangHint": "Mantén pulsado y suelta para invocar la mano del cielo. Traza un círculo para Kunpeng, haz clic derecho para renacer o pulsa la rueda para lanzar un rayo.",
+    "danxinEffects": {
+      "click": "Sentido divino",
+      "context": "Jade del dragón",
+      "charge": "Tres núcleos",
+      "middle": "Romper la formación",
+      "circle": "Dragón protector",
+      "hover": "Estela de brasas",
+      "combo": "Rayos en cadena",
+      "stroke": "Hilos de energía",
+      "flick": "Espada voladora",
+      "dwell": "Fuego alquímico",
+      "wheel": "Marea de niebla",
+      "arrival": "La gruta se abre",
+      "departure": "Sangre del alma",
+      "scene": "Resonancia",
+      "selection": "Vínculo de jade",
+      "writing": "Tinta de cinabrio",
+      "save": "Sello del dragón",
+      "reward": "Núcleo dorado"
+    },
+    "danxinHint": "Mantén pulsado el botón izquierdo y suéltalo para unir los tres núcleos. El botón central rompe la formación, un círculo invoca al dragón y el botón derecho ilumina el jade.",
     "willowEffects": {
       "click": "Ondas de agua",
       "context": "Velo de sauce",
@@ -536,6 +557,13 @@
       "1": "Señor de las eras",
       "2": "El vuelo de Kunpeng",
       "3": "El mar partido"
+    },
+    "xianni-danxin": {
+      "1": "Jade entre la bruma",
+      "2": "La guardia de Muwan",
+      "3": "El núcleo dorado",
+      "4": "Cae la formación",
+      "5": "Regalos de despedida"
     },
     "willow-god": {
       "1": "Mundos en una hoja",

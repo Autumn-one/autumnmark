@@ -294,6 +294,27 @@
       "reward": "Ontwaken"
     },
     "huangHint": "Houd ingedrukt en laat los voor de hemelse hand. Teken een cirkel voor Kunpeng. Klik rechts voor wedergeboorte of met de middelste knop voor bliksem.",
+    "danxinEffects": {
+      "click": "Geestesblik",
+      "context": "Drakenjade",
+      "charge": "Drie kernen",
+      "middle": "Kringbreuk",
+      "circle": "Drakenwacht",
+      "hover": "Vuurspoor",
+      "combo": "Bliksemreeks",
+      "stroke": "Geestdraden",
+      "flick": "Vliegend zwaard",
+      "dwell": "Elixiervuur",
+      "wheel": "Mistgolf",
+      "arrival": "De grot opent",
+      "departure": "Zielenbloed",
+      "scene": "Weerklank",
+      "selection": "Jadeband",
+      "writing": "Vermiljoeninkt",
+      "save": "Drakenzegel",
+      "reward": "Gouden kern"
+    },
+    "danxinHint": "Houd de linkermuisknop ingedrukt en laat los om de drie kernen te verenigen. Klik met de middelste knop om de kring te breken, teken een cirkel voor de draak of rechtsklik voor de jade.",
     "willowEffects": {
       "click": "Waterkringen",
       "context": "Wilgengordijn",
@@ -536,6 +557,13 @@
       "1": "Heerser der eeuwen",
       "2": "Kunpeng stijgt op",
       "3": "De gespleten zee"
+    },
+    "xianni-danxin": {
+      "1": "Jade in de mist",
+      "2": "Muwan houdt de wacht",
+      "3": "De gouden kern",
+      "4": "De drakenkring breekt",
+      "5": "Afscheidsgeschenken"
     },
     "willow-god": {
       "1": "Werelden in een blad",

@@ -44,6 +44,7 @@ const accents = {
   'shonan-summer': [[84, 20, '#ffe199'], [69, 74, '#ffb575'], [56, 52, '#c3faff'], [75, 52, '#ffe186']],
   'august-story': [[77, 49, '#fffac4'], [76, 53, '#bcffae'], [81, 45, '#9cffff'], [65, 73, '#ffaf53']],
   'merry-voyage': [[46, 66, '#ffdd84'], [56, 49, '#ffcc64'], [87, 33, '#a4ffff'], [90, 51, '#ffb35f']],
+  'xianni-danxin': [[90, 44, '#8ce9d3'], [74, 84, '#ffd883'], [73, 51, '#ff634b'], [57, 43, '#ff6952']],
   'xianni-teng': [[69, 30, '#fc4a4a'], [80, 40, '#90ef74'], [85, 37, '#d4c1ff'], [76, 50, '#ff9f47']],
   'xianni-heaven': [[67, 31, '#fff1b9'], [72, 43, '#fff6b8'], [67, 56, '#ffbf53'], [78, 62, '#ffda59']],
   'xianni-moon': [[61, 50, '#71dbff'], [80, 19, '#d589ff'], [58, 39, '#a8e8ff'], [74, 54, '#85deff']]
@@ -160,8 +161,8 @@ export function titleLayoutRules(base: string, headings: readonly { title: strin
       return `${coverSelector}:nth-child(${index + 1} of ${coverHeading}){--am-title-size:clamp(16px,${size}cqi,74px)}`
     }).join('\n')
   }
-  if (base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'huang-tiandi' || base === 'willow-god' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' || isAnimeTheme(base)) {
-    const limit = base === 'huang-tiandi' || base === 'willow-god' ? 3 : 10
+  if (base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'huang-tiandi' || base === 'willow-god' || base === 'xianni-danxin' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' || isAnimeTheme(base)) {
+    const limit = base === 'huang-tiandi' || base === 'willow-god' ? 3 : base === 'xianni-danxin' ? 4 : 10
     const longTitles = headings.flatMap(({ title }, i) => title.length > limit
       ? [coverSelector + ':nth-child(' + (i + 1) + ' of ' + coverHeading + ')'] : [])
     const size = longTitles.length ? longTitles.join(',') + '{--am-title-size:clamp(16px, 4.6cqi, 34px)}' : ''
@@ -199,7 +200,7 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
     --am-color:var(--am-color-${slot},transparent);
     ${base === 'fujihana' ? `--am-label:var(--am-label-${slot});` : ''}
     --am-frame-name:${slot === 1 ? '--am-original' : 'none'};
-    --am-glow:${slot === 1 || base === 'monv' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'double-pupils' || base === 'huang-tiandi' || base === 'willow-god' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' ? 'none' : 'am-cover-glow'};
+    --am-glow:${slot === 1 || base === 'monv' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'double-pupils' || base === 'huang-tiandi' || base === 'willow-god' || base === 'xianni-danxin' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' ? 'none' : 'am-cover-glow'};
   }`
   const rules = plan.order.map((slot, index) => rule(`${plan.order.length}n+${index + 1}`, slot))
   if (base === 'monv') {

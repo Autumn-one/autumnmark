@@ -7,6 +7,7 @@ import type { Pen } from './arcs/ink'
 import { lifetime, type TengEffect } from './teng'
 import { spellTiming } from './monv'
 import { chargeTime, durations } from './madara'
+import { timing } from './danxin/gestures'
 import { prepareTeng } from './teng/sprites'
 import { prepareForest } from './pineInk/paint'
 import { sunwardBurst } from './designs/sunward'
@@ -36,6 +37,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const mulberry = scene.effect === 'fireMulberry'
   const namek = scene.effect === 'kiSurge'
   const jietian = scene.effect === 'jietian'
+  const danxin = scene.effect === 'danxin'
   const willow = scene.effect === 'willow'
   const pupils = scene.effect === 'doublePupils'
   const gates = scene.effect === 'eightGates'
@@ -80,7 +82,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       : responseCanvas(width, height, kind, 1600000)
     if (!pen) return
     pen.canvas.dataset.design = scene.effect
-    if (wind || huang || shiYi) pen.canvas.style.mixBlendMode = 'screen'
+    if (wind || danxin || huang || shiYi) pen.canvas.style.mixBlendMode = 'screen'
     if (translucentInk) {
       // Composite the ink once so overlapping petals cannot obscure the writing underneath.
       pen.canvas.style.mixBlendMode = 'multiply'
@@ -102,7 +104,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         return
       }
       // A resting pointer can stay here for minutes, even on high refresh rate displays.
-      if (kind === 'dwell' || ((jietian || madara || namek || gates || mulberry) && (kind === 'circle' || kind === 'charge'))) {
+      if (kind === 'dwell' || ((danxin || jietian || madara || namek || gates || mulberry) && (kind === 'circle' || kind === 'charge'))) {
         const tick = Math.floor(age / (1000 / (namek && !full ? 24 : 30)))
         if (tick === lastTick) {
           layer.frame = requestAnimationFrame(frame)
@@ -145,9 +147,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     angle = 0,
     spin = 1
   ) {
-    const resting = kind === 'dwell' && !paths && !tempest && !wind && !gems && !duel && scene.effect !== 'symbiosis'
+    const resting = kind === 'dwell' && !paths && !tempest && !wind && !danxin && !gems && !duel && scene.effect !== 'symbiosis'
     const lifetime = kind === 'charge' || resting ? Infinity : duration
-    const padding = pupils ? 2.25 : heaven && kind === 'middle' ? 1.48 : 1.2
+    const held = danxin && kind === 'release' ? performance.now() - chargeStart : 0
+    const padding = pupils ? 2.25 : danxin && (kind === 'middle' || kind === 'release' || kind === 'circle') ? 2.4 : heaven && kind === 'middle' ? 1.48 : 1.2
     animate(kind, point, radius * padding, lifetime, (c, age) => {
       const t = unit(age / duration)
       let size = radius / 50
@@ -157,12 +160,12 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       c.scale(size, size)
       const phase = {
         t,
-        a: (spin * age) / 260,
+        a: (spin * (age + held)) / 260,
         power: kind === 'charge' ? t : power,
         i: 0,
         accent: artwork.primary
       }
-      if (kind === 'combo' && power === 1 && t > 0.22 && !madara && !fire && !requiem && !paths && !tempest && !wind && !gems && !duel && !willow && scene.effect !== 'symbiosis') {
+      if (kind === 'combo' && power === 1 && t > 0.22 && !madara && !fire && !requiem && !paths && !tempest && !wind && !danxin && !gems && !duel && !willow && scene.effect !== 'symbiosis') {
         c.save()
         c.globalAlpha *= 0.58
         design.release(c, { ...phase, t: (t - 0.22) / 0.78 })
@@ -327,6 +330,21 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     })
   }
 
+  function danxinStage(kind: 'charge' | 'release' | 'middle' | 'circle' | 'combo', point: Point, power = 1, spin = 1) {
+    const box = host.getBoundingClientRect()
+    const left = Math.max(0, box.left)
+    const right = Math.min(window.innerWidth, box.right)
+    const top = Math.max(0, box.top)
+    const bottom = Math.min(window.innerHeight, box.bottom)
+    const radius = Math.min(320, (right - left) / 2.35, (bottom - top) / 2.35) * scale
+    if (radius <= 0) return
+    const center = {
+      x: Math.max(left + radius, Math.min(right - radius, point.x)),
+      y: Math.max(top + radius, Math.min(bottom - radius, point.y))
+    }
+    stage(kind, center, radius, timing[kind], scene, power, 0, spin)
+  }
+
   function charge(point: Point, art: Scene) {
     if (jietian) {
       spell('charge', point)
@@ -351,6 +369,11 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     if (teng) {
       chargeStart = performance.now()
       tengStage('charge', point)
+      return
+    }
+    if (danxin) {
+      chargeStart = performance.now()
+      danxinStage('charge', point)
       return
     }
     stage('charge', point, (pupils ? 194 : wind ? 124 : 100) * scale, madara ? chargeTime : 1100, art)
@@ -394,6 +417,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     }
     if (madara && kind !== 'combo') {
       madaraCast(kind, point, strength)
+      return
+    }
+    if (danxin) {
+      danxinStage(kind, point, strength)
       return
     }
     if (tianya && kind === 'middle') {
@@ -471,6 +498,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     }
     if (gates) {
       gateStage('circle', point, 1, point.origin, point.spin)
+      return
+    }
+    if (danxin) {
+      danxinStage('circle', point, 1, point.spin)
       return
     }
     if (namek || fire) {
@@ -578,10 +609,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       })
       return
     }
-    const duration = wind ? 300 : willow ? 450 : 620
+    const duration = danxin ? timing.flick : wind ? 300 : willow ? 450 : 620
     animate('flick', landing, 220 * scale, duration, (c, age) => {
       const progress = unit(age / duration)
-      if (wind || heaven || gems || duel || fire || willow) {
+      if (danxin || wind || heaven || gems || duel || fire || willow) {
         c.rotate(angle)
         c.scale(1.44 * scale, 1.44 * scale)
         c.translate(-36, 0)
@@ -614,7 +645,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         design.stroke(c, { path: points, t: unit(age / 300), a: age / 920, power: scale, i: 0, accent: art.primary })
         return
       }
-      if (jietian || namek || gates || pupils || huang) {
+      if (danxin || jietian || namek || gates || pupils || huang) {
         design.stroke(c, { path: points, t: unit(age / 300), a: age / 260, power: scale, i: 0, accent: art.primary })
         return
       }
@@ -694,7 +725,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       tengStage('dwell', point)
       return
     }
-    stage('dwell', point, (pupils ? 54 : 96) * scale, wind ? 680 : gems ? 1420 : 2320)
+    stage('dwell', point, (pupils ? 54 : 96) * scale, danxin ? timing.dwell : wind ? 680 : gems ? 1420 : 2320)
   }
 
   function withdraw() {
@@ -755,7 +786,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       stage(kind, center, radius, kind === 'arrival' ? 2140 : 1590)
       return
     }
-    if (willow) {
+    if (willow || danxin) {
       const width = Math.min(window.innerWidth, box.right) - Math.max(0, box.left)
       const height = Math.min(window.innerHeight, box.bottom) - Math.max(0, box.top)
       const depth = Math.min(width * scale / 3, height * 0.43)
@@ -763,7 +794,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         x: Math.max(0, box.left) + width / 2,
         y: kind === 'arrival' ? Math.max(0, box.top) + depth / 2 : Math.min(window.innerHeight, box.bottom) - depth / 2
       }
-      stage(kind, center, depth * 1.5, kind === 'arrival' ? 1200 : 900)
+      stage(kind, center, depth * (danxin ? 1.08 : 1.5), danxin ? timing[kind] : kind === 'arrival' ? 1200 : 900)
       return
     }
     if (sand) {

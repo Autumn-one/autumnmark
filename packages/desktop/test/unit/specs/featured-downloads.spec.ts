@@ -46,6 +46,10 @@ it.each(Object.keys(bundled.themes))('keeps packaged styles, covers and motion s
       expect(pack.media['themeInteraction/huang/' + sheet + '.webp']).toMatch(/^data:image\/webp;base64,/)
     }
   }
+  if (name === 'xianni-danxin') {
+    expect(pack.media['themeInteraction/danxin/atlas.webp']).toMatch(/^data:image\/webp;base64,/)
+    expect(pack.media['xianni-danxin.webp']).toBeTruthy()
+  }
   if (name === 'willow-god') {
     for (const sheet of ['touch', 'power', 'flow', 'writing']) {
       expect(pack.media['themeInteraction/willow/' + sheet + '.webp']).toMatch(/^data:image\/webp;base64,/)

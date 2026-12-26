@@ -6,6 +6,7 @@ import { mediaReference, type FeaturedIndex } from '../packages/desktop/src/shar
 import { scenes } from '../packages/desktop/src/renderer/src/themeExperience/registry'
 
 const effectsDirectories: Record<string, string> = {
+  'xianni-danxin': 'danxin',
   'willow-god': 'willow',
   'huang-tiandi': 'huang',
   dorothy: 'dorothy'

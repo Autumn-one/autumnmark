@@ -395,6 +395,10 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       }
       break
     }
+    case 'xianni-danxin':
+      haze(title, 14, 82, 46, 24, '#63eeda38', 'mist', 9)
+      sky(title, full ? 30 : 12, ['#ffcc74', '#9de7da', '#fff3ce'], 3, 36)
+      break
     case 'xianni-teng': {
       haze(title, 16, 96, 43, 82, '#ef351958', 'breathe', 6)
       for (let i = 0; i < (full ? 44 : 20); i++) {
@@ -687,6 +691,10 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'kimimaro':
       falls(air, 7, 'leaf', '#4c8071', '#28574a', [6, 11], 16)
       falls(air, 6, 'petal', '#c9513e', '#972b23', [5, 10], 14)
+      break
+    case 'xianni-danxin':
+      flecks(air, full ? 38 : 14, ['#ffb656', '#96f2df', '#f7daaa'], 'glint', [1.1, 3.4])
+      haze(air, 98, 80, 27, 13, '#68c9bb29', 'mist', 13)
       break
     case 'xianni-teng':
       flecks(air, 26, ['#fb7444', '#fcbd78'], 'ember', [1, 2.5])

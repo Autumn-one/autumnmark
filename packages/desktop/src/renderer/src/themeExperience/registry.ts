@@ -43,6 +43,7 @@ export const scenes = {
   'double-pupils': scene('doublePupils', 'rift', 'space', 'spark', '#7ce3df', '#ebc58a'),
   'sand-bone': scene('sandBone', 'rift', 'leaves', 'rustle', '#b44326', '#e8ab49'),
   kimimaro: scene('ivoryDance', 'pines', 'rain', 'drop', '#428373', '#ae382e'),
+  'xianni-danxin': scene('danxin', 'reunion', 'waves', 'spark', '#87e2ce', '#f3d59f'),
   'xianni-teng': scene('bloodMoon', 'rift', 'rain', 'bell', '#ff897b', '#ce9c70'),
   'xianni-heaven': scene('heavenWheel', 'theatre', 'leaves', 'chime', '#d89539', '#fff1bb'),
   'xianni-moon': scene('soulPearl', 'orbit', 'space', 'spark', '#91defd', '#edabdf'),

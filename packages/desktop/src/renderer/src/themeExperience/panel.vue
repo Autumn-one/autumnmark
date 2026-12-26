@@ -250,6 +250,7 @@ const hint = computed(() => {
     case 'berserk': return 'experience.berserkHint'
     case 'monv': return 'experience.monvHint'
     case 'huang-tiandi': return 'experience.huangHint'
+    case 'xianni-danxin': return 'experience.danxinHint'
     case 'willow-god': return 'experience.willowHint'
     case 'shi-yi': return 'experience.shiYiHint'
     case 'huo-linger': return 'experience.huoLingerHint'

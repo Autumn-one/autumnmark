@@ -294,6 +294,27 @@
       "reward": "Éveil"
     },
     "huangHint": "Maintenez puis relâchez le bouton gauche pour la main céleste. Tracez un cercle pour Kunpeng, faites un clic droit pour la renaissance ou un clic central pour la foudre.",
+    "danxinEffects": {
+      "click": "Sens divin",
+      "context": "Jade du dragon",
+      "charge": "Trois noyaux",
+      "middle": "Briser la formation",
+      "circle": "Dragon protecteur",
+      "hover": "Traînée de braises",
+      "combo": "Éclairs en chaîne",
+      "stroke": "Fils d’esprit",
+      "flick": "Épée volante",
+      "dwell": "Feu alchimique",
+      "wheel": "Marée de brume",
+      "arrival": "La grotte s’ouvre",
+      "departure": "Sang de l’âme",
+      "scene": "Résonance",
+      "selection": "Lien de jade",
+      "writing": "Encre de cinabre",
+      "save": "Sceau du dragon",
+      "reward": "Noyau doré"
+    },
+    "danxinHint": "Maintenez puis relâchez le bouton gauche pour unir les trois noyaux. Un clic central brise la formation, un cercle invoque le dragon et un clic droit illumine le jade.",
     "willowEffects": {
       "click": "Rides sur l’eau",
       "context": "Voile de saule",
@@ -536,6 +557,13 @@
       "1": "Maître des âges",
       "2": "Envol de Kunpeng",
       "3": "La mer fendue"
+    },
+    "xianni-danxin": {
+      "1": "Jade dans la brume",
+      "2": "La garde de Muwan",
+      "3": "Le noyau doré",
+      "4": "La formation se brise",
+      "5": "Présents d’adieu"
     },
     "willow-god": {
       "1": "Mondes dans une feuille",

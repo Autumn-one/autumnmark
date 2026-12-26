@@ -77,6 +77,8 @@ import { useI18n } from 'vue-i18n'
 import { Close, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { effects as tempestEffects, paintMotif } from '../themeInteraction/tempest/motifs'
 import { prepareHuang } from '../themeInteraction/huang/art'
+import { prepareDanxin } from '../themeInteraction/danxin/brush'
+import { timing } from '../themeInteraction/danxin/gestures'
 import { prepareWillow } from '../themeInteraction/willow/art'
 import { paintMulberryEffect } from '../themeInteraction/fireMulberry/gallery'
 import { prepareMulberry } from '../themeInteraction/fireMulberry/sprites'
@@ -90,8 +92,12 @@ import { prepareBattlefield } from '../themeInteraction/monv/spells'
 import { chargeTime, durations, madaraEffects, prepareMadara, replayMadara } from '../themeInteraction/madara'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'dorothy' | 'monv' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'double-pupils' | 'huang-tiandi' | 'willow-god' | 'berserk' }>()
+const props = defineProps<{ base: 'dorothy' | 'monv' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'double-pupils' | 'huang-tiandi' | 'willow-god' | 'xianni-danxin' | 'berserk' }>()
 type Preview = { label: string; duration?: number; paint: (c: CanvasRenderingContext2D, t: number) => void }
+const danxinDurations: Partial<Record<typeof duelEffects[number], number>> = {
+  ...timing, charge: timing.charge + timing.release, scene: 2120
+}
+
 function previews(): Preview[] {
   const { base } = props
   if (base === 'shi-yi') {
@@ -122,9 +128,10 @@ function previews(): Preview[] {
       paint: (c, t) => paintMulberryEffect(c, kind, t)
     }))
   }
-  if (base === 'dorothy' || base === 'huang-tiandi' || base === 'monv' || base === 'twin-shi' || base === 'willow-god' || base === 'berserk') {
-    const group = { dorothy: 'dorothyEffects', 'huang-tiandi': 'huangEffects', monv: 'monvEffects', berserk: 'berserkEffects', 'willow-god': 'willowEffects', 'twin-shi': 'twinShiEffects' }[base]
+  if (base === 'xianni-danxin' || base === 'dorothy' || base === 'huang-tiandi' || base === 'monv' || base === 'twin-shi' || base === 'willow-god' || base === 'berserk') {
+    const group = { 'xianni-danxin': 'danxinEffects', dorothy: 'dorothyEffects', 'huang-tiandi': 'huangEffects', monv: 'monvEffects', berserk: 'berserkEffects', 'willow-god': 'willowEffects', 'twin-shi': 'twinShiEffects' }[base]
     return duelEffects.map(kind => ({
+      duration: base === 'xianni-danxin' ? danxinDurations[kind] : undefined,
       label: 'experience.' + group + '.' + kind,
       paint: (c, t) => paintDuelEffect(c, base, kind, t)
     }))
@@ -247,6 +254,11 @@ function open() {
     })
   }
   if (props.base === 'huang-tiandi') void prepareHuang().then(paint)
+  if (props.base === 'xianni-danxin') {
+    void prepareDanxin().then(() => {
+      if (dialog.value?.open && !playing.value) paint()
+    })
+  }
   if (props.base === 'willow-god') void prepareWillow().then(paint)
 }
 
@@ -272,6 +284,16 @@ onBeforeUnmount(pause)
 .huang-tiandi-gallery canvas { mix-blend-mode: screen; }
 .huang-tiandi-gallery input { accent-color: #efc781; }
 .huang-tiandi-gallery button:is(:hover, [aria-pressed=true]) { color: #ffe3a4; border-color: #efc781; background: #efc7811c; }
+.xianni-danxin-gallery {
+  background:
+    linear-gradient(90deg, #071a24 48%, transparent 85%),
+    linear-gradient(#071a2480, #071a24ed),
+    var(--danxin-sea) right center / 52% 100% no-repeat #071a24;
+  border-color: #9b8155;
+}
+.xianni-danxin-gallery canvas { mix-blend-mode: screen; }
+.xianni-danxin-gallery input { accent-color: #87e2ce; }
+.xianni-danxin-gallery button:is(:hover, [aria-pressed=true]) { color: #f4d7a4; border-color: #87e2ce; background: #154048; }
 .willow-god-gallery {
   background: radial-gradient(ellipse at top, #193d30, #051411);
   border-color: #897445;

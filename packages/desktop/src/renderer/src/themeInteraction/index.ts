@@ -6,6 +6,7 @@ import { sceneFor, type Cue } from '../themeExperience/registry'
 import { startGust } from '../themeMotion/haku/weather'
 import { painter } from './paint'
 import { prepareHuang } from './huang/art'
+import { prepareDanxin } from './danxin/brush'
 import { prepareWillow } from './willow/art'
 import { prepareShiYi } from './shiYi/ink'
 import { prepareWind } from './dorothy/magic'
@@ -63,6 +64,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const mar = id === 'mar-heaven'
   const parasyte = id === 'parasyte'
   const tempest = id === 'tempest'
+  const danxin = effect === 'danxin'
+  if (danxin) void prepareDanxin()
   const willow = effect === 'willow'
   if (willow) void prepareWillow()
   const huang = effect === 'huang'
@@ -75,7 +78,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const eren = id === 'eren'
   const geass = id === 'code-geass'
   const crow = effect === 'crowMoon'
-  const caretEffects = wind || crow || madara || fujihana || parasyte || eren || tempest || geass || duel || willow || sandBone
+  const wideGate = willow || danxin
+  const caretEffects = wind || crow || madara || fujihana || parasyte || eren || tempest || geass || duel || willow || danxin || sandBone
   const full = options.level === 'full'
   if (kimimaro) {
     prepareSpurs()
@@ -241,7 +245,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const x = cover ? (point.x - cover.left) / cover.width : -1
     const y = cover ? (point.y - cover.top) / cover.height : -1
     const valley = effect === 'ripple' || effect === 'lights'
-    const onCover = cover && x >= (gates || valley || madara || jujutsu || tempest || duel || willow || sandBone ? 0 : 0.46) && x <= 1 && y >= (valley ? 0.36 : 0) && y <= 1
+    const onCover = cover && x >= (gates || valley || madara || jujutsu || tempest || duel || willow || danxin || sandBone ? 0 : 0.46) && x <= 1 && y >= (valley ? 0.36 : 0) && y <= 1
     if (onCover ? !options.scene : !options.click) return
     lastClick = performance.now()
     if (onCover) {
@@ -283,7 +287,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     }
   }
   function secondaryGesture(event: MouseEvent, kind: 'context' | 'double') {
-    if ((duel || willow || crow) && kind === 'double' && !options.combo) return
+    if ((duel || willow || danxin || crow) && kind === 'double' && !options.combo) return
     if (kind === 'double' && pointer?.suppressTap()) return
     if (event.button !== (kind === 'context' ? 2 : 0) || !available(true) || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
@@ -296,7 +300,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     brush.draw({ x: event.clientX, y: event.clientY }, response, undefined, 0, 1, artwork)
   }
   function hover(event: PointerEvent) {
-    if (((gates || crow || pupils || madara || mulberry || effect === 'jietian' || wind || huang || willow || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
+    if (((gates || crow || pupils || madara || mulberry || effect === 'jietian' || wind || huang || willow || danxin || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
       event.buttons || event.pointerType === 'touch' || !available() || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !(event.target instanceof Element) || event.target.closest(excluded)) {
@@ -334,7 +338,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       const artwork = coverScene(id, first, preset)
       brush.draw(focus, hinata ? 'twin-lions' : 'scene', box, 0, 1, artwork)
     } else if (cue === 'milestone' && (parasyte || tempest)) brush.draw(point, 'milestone')
-    else if (cue === 'save' && willow) {
+    else if (cue === 'save' && (willow || danxin)) {
       brush.draw({ x: bounds.right - 84, y: Math.min(window.innerHeight, bounds.bottom) - 82 }, 'save')
     } else if (cue === 'save' && (tempest || duel || crow)) brush.draw({ x: bounds.right - 84, y: top + 85 }, 'save')
     else if (cue === 'save' && jujutsu) brush.draw(point, 'stamp')
@@ -479,7 +483,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   document.addEventListener('scroll', () => {
     pointer?.scroll()
     // A tab restores its scroll offset after the gate has opened at the viewport edge.
-    clear(gates || wind || madara || crow || mar || geass || duel || willow)
+    clear(gates || wind || madara || crow || mar || geass || duel || wideGate)
   }, capture)
   function refreshVisibility() {
     reset()
@@ -495,7 +499,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       brush.draw({ x: box.left + box.width / 2, y: box.top + box.height * 0.45 }, 'focus')
     },
     changeDocument(previous: boolean) {
-      if ((!gates && !wind && !madara && !crow && !eren && !tempest && !mar && !geass && !duel && !willow && !sandBone) || !(options.arrival || options.departure)) return
+      if ((!gates && !wind && !madara && !crow && !eren && !tempest && !mar && !geass && !duel && !wideGate && !sandBone) || !(options.arrival || options.departure)) return
       cancelAnimationFrame(pageFrame)
       pageFrame = requestAnimationFrame(() => {
         if (!activePane() || !allowed()) return
@@ -570,10 +574,10 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
         }
         const width = huang
           ? Math.min(box.width * 0.9, full ? 810 : 430)
-          : willow ? Math.min(box.width, full ? 1440 : 770) : Math.min(full ? 336 : 224, box.width * 0.68)
+          : wideGate ? Math.min(box.width, full ? 1440 : 770) : Math.min(full ? 336 : 224, box.width * 0.68)
         const height = huang
           ? Math.min(width * 0.58, box.height * 0.46)
-          : willow ? Math.min(width / 3, box.height * 0.4) : width * 0.48
+          : wideGate ? Math.min(width / 3, box.height * 0.4) : width * 0.48
         const x = box.left + (box.width - width) / 2
         const top = Math.max(box.top, 0)
         const bottom = Math.min(box.bottom, window.innerHeight)

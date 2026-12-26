@@ -16,6 +16,10 @@ for (const { theme, arc, covers, story } of [
     story: '# 荒天帝\n\n石村的灯火\n---\n\n石昊回望界海，恍惚又看见了石村。\n\n> 他把那片金羽夹在了书里。'
   },
   {
+    theme: 'xianni-danxin', arc: 'danxin', covers: [/雾海赠简/, /婉儿守阵/, /王林结丹/, /剑破斗龙/, /临别信物/],
+    story: '# 雾海丹心\n\n一炉丹火\n---\n\n李慕婉递出一枚青龙玉简。\n\n> 送她回家。'
+  },
+  {
     theme: 'willow-god', arc: 'willow', covers: [/一叶三千界/, /枯木逢春/, /万界归叶/],
     story: '# 柳神\n\n石村夜雨\n---\n\n一根柳枝从焦黑的树桩上垂下。\n\n> 露珠里倒映着整个村庄。'
   },
@@ -62,7 +66,8 @@ for (const { theme, arc, covers, story } of [
       try {
         await page.emulateMedia({ reducedMotion: 'no-preference' })
         const host = page.locator('.editor-wrapper')
-        await expect(host.locator(`.am-${theme}[data-slot="1"]`)).toBeVisible({ timeout: 15000 })
+        const decoration = theme === 'xianni-danxin' ? '.am-title-fx .am-glint' : `.am-${theme}[data-slot="1"]`
+        await expect(host.locator(decoration).first()).toBeVisible({ timeout: 15000 })
         const title = host.locator('.mu-container > h1')
         const box = await title.boundingBox()
         if (!box) throw new Error('Missing duel cover')

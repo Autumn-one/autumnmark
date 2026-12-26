@@ -294,6 +294,27 @@
       "reward": "Risveglio"
     },
     "huangHint": "Tieni premuto e rilascia per la mano celeste. Disegna un cerchio per Kunpeng. Usa il tasto destro per la rinascita e quello centrale per il fulmine.",
+    "danxinEffects": {
+      "click": "Senso divino",
+      "context": "Giada del drago",
+      "charge": "Tre nuclei",
+      "middle": "Spezzare il sigillo",
+      "circle": "Drago guardiano",
+      "hover": "Scia di braci",
+      "combo": "Raffica di fulmini",
+      "stroke": "Fili spirituali",
+      "flick": "Spada volante",
+      "dwell": "Fuoco alchemico",
+      "wheel": "Marea di nebbia",
+      "arrival": "La grotta si apre",
+      "departure": "Sangue dell’anima",
+      "scene": "Risonanza",
+      "selection": "Legame di giada",
+      "writing": "Inchiostro vermiglio",
+      "save": "Sigillo del drago",
+      "reward": "Nucleo dorato"
+    },
+    "danxinHint": "Tieni premuto e rilascia il tasto sinistro per unire i tre nuclei. Il tasto centrale spezza il sigillo, un cerchio evoca il drago e il tasto destro illumina la giada.",
     "willowEffects": {
       "click": "Cerchi sull’acqua",
       "context": "Velo di salice",
@@ -536,6 +557,13 @@
       "1": "Signore delle ere",
       "2": "Il volo di Kunpeng",
       "3": "Il mare diviso"
+    },
+    "xianni-danxin": {
+      "1": "Giada nella nebbia",
+      "2": "La veglia di Muwan",
+      "3": "Il nucleo dorato",
+      "4": "La formazione si spezza",
+      "5": "Doni d’addio"
     },
     "willow-god": {
       "1": "Mondi in una foglia",

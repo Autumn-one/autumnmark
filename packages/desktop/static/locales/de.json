@@ -294,6 +294,27 @@
       "reward": "Erwachen"
     },
     "huangHint": "Gedrückt halten und loslassen für die Hand des Himmels. Zeichne einen Kreis für Kunpeng. Rechtsklick löst die Wiedergeburt aus, die mittlere Taste den Blitz.",
+    "danxinEffects": {
+      "click": "Geistblitz",
+      "context": "Drachenjade",
+      "charge": "Drei Kerne",
+      "middle": "Bannbruch",
+      "circle": "Drachenwacht",
+      "hover": "Glutspur",
+      "combo": "Blitzsalve",
+      "stroke": "Geistfäden",
+      "flick": "Flugschwert",
+      "dwell": "Elixierflamme",
+      "wheel": "Nebelflut",
+      "arrival": "Höhleneingang",
+      "departure": "Seelenblut",
+      "scene": "Resonanz",
+      "selection": "Jadeband",
+      "writing": "Zinnobertinte",
+      "save": "Drachensiegel",
+      "reward": "Goldkern"
+    },
+    "danxinHint": "Halte die linke Maustaste und lass sie los, um die drei Kerne zu vereinen. Ein Mittelklick bricht den Bann, ein Kreis ruft den Drachen und ein Rechtsklick erhellt die Jade.",
     "willowEffects": {
       "click": "Wasserringe",
       "context": "Weidenvorhang",
@@ -536,6 +557,13 @@
       "1": "Herr der Zeitalter",
       "2": "Kunpeng erhebt sich",
       "3": "Das geteilte Meer"
+    },
+    "xianni-danxin": {
+      "1": "Jade im Nebel",
+      "2": "Muwan hält Wache",
+      "3": "Der goldene Kern",
+      "4": "Der Drachenbann fällt",
+      "5": "Abschiedsgaben"
     },
     "willow-god": {
       "1": "Welten in einem Blatt",

@@ -423,6 +423,27 @@
       "reward": "Check · Bone awakening"
     },
     "huangHint": "Hold and release for the Hand of Heaven. Draw a circle for Kunpeng, right-click for Rebirth, middle-click for lightning or double-click for the True Dragon.",
+    "danxinEffects": {
+      "click": "Click · Divine sense",
+      "context": "Right click · Azure Dragon jade",
+      "charge": "Hold · Three cores become one",
+      "middle": "Middle click · Shatter the array",
+      "circle": "Circle · Azure Dragon ward",
+      "hover": "Move · Ember trail",
+      "combo": "Combo · Lightning barrage",
+      "stroke": "Drag · Spirit threads",
+      "flick": "Flick · Flying sword",
+      "dwell": "Hover · Elixir flame",
+      "wheel": "Scroll · Mist tide",
+      "arrival": "Enter · The cave opens",
+      "departure": "Leave · Soul blood returns",
+      "scene": "Cover · Resonance",
+      "selection": "Select · Jade binding",
+      "writing": "Type · Cinnabar ink",
+      "save": "Save · Dragon seal",
+      "reward": "Check · Golden core"
+    },
+    "danxinHint": "Hold the left button to gather three cold cores, then release to form a golden core. Middle-click to break the array, trace a circle to summon the dragon or right-click to light the jade slip.",
     "willowEffects": {
       "click": "Click · Still water",
       "context": "Right click · Willow veil",
@@ -665,6 +686,13 @@
       "1": "Sovereign of the Ages",
       "2": "Kunpeng Rising",
       "3": "A Blade Divides the Sea"
+    },
+    "xianni-danxin": {
+      "1": "Jade in the Mist",
+      "2": "Muwan Stands Guard",
+      "3": "Core Formation",
+      "4": "The Dragon Array Falls",
+      "5": "Parting Gifts"
     },
     "willow-god": {
       "1": "Worlds in a Leaf",
