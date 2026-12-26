@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-52 -52 104 104">
+  <defs>
+    <radialGradient id="iris"><stop stop-color="#ff3e26"/><stop offset=".75" stop-color="#eb1610"/><stop offset="1" stop-color="#69070b"/></radialGradient>
+    <path id="comma" d="M-7-25q0-14 20-15-8 3-9 9a7 7 0 1 1-11 6"/>
+  </defs>
+  <circle r="49" fill="url(#iris)" stroke="#ff745a" stroke-width="2"/>
+  <g fill="#19070c">
+    <circle r="44" stroke="#19070c" stroke-width="3" fill="none"/>
+    <circle r="25" stroke="#19070c" stroke-width="2" fill="none"/>
+    <circle r="10"/>
+    <use href="#comma"/>
+    <use href="#comma" transform="rotate(120)"/>
+    <use href="#comma" transform="rotate(240)"/>
+  </g>
+  <circle cx="-13" cy="-15" r="4" fill="#ffdfce" opacity=".76"/>
+</svg>

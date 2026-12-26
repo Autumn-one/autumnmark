@@ -315,6 +315,19 @@
       "reward": "Battement d’ailes"
     },
     "twinShiHint": "Cliquez pour déployer les ailes du Kunpeng ou faites un clic droit pour les pupilles doubles. Maintenez puis relâchez pour le jugement céleste. Tracez un cercle pour ouvrir dix grottes.",
+    "madaraHint": "Un clic active le Sharingan, un clic droit renvoie le choc, un double-clic lance le Croc de lumière. Maintenez une seconde puis relâchez pour faire tomber deux météores. Cliquez sur la molette pour trancher ou tracez un cercle pour le Tsukuyomi infini.",
+    "madaraPlayAll": "Tout lire",
+    "madaraEffects": {
+      "click": "Clic · Sharingan",
+      "context": "Clic droit · Reflet Uchiwa",
+      "release": "Appui long · Deux météores",
+      "middle": "Clic central · Susanoo",
+      "circle": "Cercle · Tsukuyomi infini",
+      "hover": "Mouvement · Dragon de feu",
+      "arrival": "Entrée · Mur de feu",
+      "departure": "Sortie · Limbo",
+      "double": "Double-clic · Croc de lumière"
+    },
     "sandBoneEffects": {
       "click": "Cercueil de sable",
       "context": "Bouclier de Shukaku",
@@ -435,6 +448,11 @@
       "1": "Choc",
       "2": "Face-à-face",
       "3": "Pupilles doubles"
+    },
+    "madara": {
+      "1": "Lune de sang",
+      "2": "Sanctuaire au clair de lune",
+      "3": "Champ de bataille"
     },
     "sand-bone": {
       "1": "Sable et os",

@@ -315,6 +315,19 @@
       "reward": "Kanat çırpışı"
     },
     "twinShiHint": "Kunpeng kanatları için tıklayın, çift göz bebeği için sağ tıklayın. Göksel yargı için basılı tutup bırakın. On mağarayı açmak için bir daire çizin.",
+    "madaraHint": "Sharingan için tıklayın, yansıtmak için sağ tıklayın, Işık Dişi için çift tıklayın. İki gök taşı için bir saniye basılı tutup bırakın. Kılıç darbesi için orta tuşa basın veya Sonsuz Tsukuyomi için daire çizin.",
+    "madaraPlayAll": "Tümünü oynat",
+    "madaraEffects": {
+      "click": "Tıklama · Sharingan",
+      "context": "Sağ tık · Uchiha yansıması",
+      "release": "Basılı tutma · İki gök taşı",
+      "middle": "Orta tık · Susanoo",
+      "circle": "Daire · Sonsuz Tsukuyomi",
+      "hover": "Hareket · Alev ejderi",
+      "arrival": "Giriş · Ateş duvarı",
+      "departure": "Çıkış · Limbo",
+      "double": "Çift tık · Işık Dişi"
+    },
     "sandBoneEffects": {
       "click": "Kum Tabutu",
       "context": "Shukaku’nun Kalkanı",
@@ -435,6 +448,11 @@
       "1": "Çarpışma",
       "2": "Karşılaşma",
       "3": "Çift göz bebeği"
+    },
+    "madara": {
+      "1": "Kanlı Ay",
+      "2": "Ay ışığında tapınak",
+      "3": "Savaş alanı"
     },
     "sand-bone": {
       "1": "Kum ve Kemik",

@@ -315,6 +315,19 @@
       "reward": "Flügelschlag"
     },
     "twinShiHint": "Klicke für Kunpeng-Flügel, rechtsklicke für Doppelpupillen. Halte die Taste gedrückt und lass sie für den Himmelsblitz los. Ein Kreis öffnet zehn Grotten.",
+    "madaraHint": "Klick für Sharingan, Rechtsklick zur Abwehr, Doppelklick für Lichtfang. Eine Sekunde halten und loslassen für zwei Meteore. Mit der mittleren Taste zuschlagen oder für das Ewige Tsukuyomi einen Kreis ziehen.",
+    "madaraPlayAll": "Alle abspielen",
+    "madaraEffects": {
+      "click": "Klick · Sharingan",
+      "context": "Rechtsklick · Uchiha-Abwehr",
+      "release": "Halten · Zwei Meteore",
+      "middle": "Mittelklick · Susanoo",
+      "circle": "Kreis · Ewiges Tsukuyomi",
+      "hover": "Bewegen · Drachenfeuer",
+      "arrival": "Eintritt · Feuerwand",
+      "departure": "Austritt · Limbo",
+      "double": "Doppelklick · Lichtfang"
+    },
     "sandBoneEffects": {
       "click": "Sandsarg",
       "context": "Shukakus Schild",
@@ -435,6 +448,11 @@
       "1": "Aufprall",
       "2": "Gegenüber",
       "3": "Doppelpupillen"
+    },
+    "madara": {
+      "1": "Blutmond",
+      "2": "Schrein im Mondlicht",
+      "3": "Schlachtfeld"
     },
     "sand-bone": {
       "1": "Sand und Knochen",

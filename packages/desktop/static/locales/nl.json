@@ -315,6 +315,19 @@
       "reward": "Vleugelslag"
     },
     "twinShiHint": "Klik voor de vleugels van Kunpeng of rechtsklik voor dubbele pupillen. Houd ingedrukt en laat los voor het hemelse oordeel. Teken een cirkel om tien grotten te openen.",
+    "madaraHint": "Klik voor Sharingan, rechtsklik om af te weren of dubbelklik voor Lichttand. Houd één seconde vast en laat los voor twee meteoren. Druk op de middelste knop voor een zwaardslag of teken een cirkel voor de Oneindige Tsukuyomi.",
+    "madaraPlayAll": "Alles afspelen",
+    "madaraEffects": {
+      "click": "Klik · Sharingan",
+      "context": "Rechtsklik · Uchiha-afweer",
+      "release": "Vasthouden · Twee meteoren",
+      "middle": "Middelklik · Susanoo",
+      "circle": "Cirkel · Oneindige Tsukuyomi",
+      "hover": "Bewegen · Vuurdraak",
+      "arrival": "Binnenkomen · Vuurmuur",
+      "departure": "Verlaten · Limbo",
+      "double": "Dubbelklik · Lichttand"
+    },
     "sandBoneEffects": {
       "click": "Zandkist",
       "context": "Schild van Shukaku",
@@ -435,6 +448,11 @@
       "1": "Botsing",
       "2": "Oog in oog",
       "3": "Dubbele pupillen"
+    },
+    "madara": {
+      "1": "Bloedmaan",
+      "2": "Schrijn in maanlicht",
+      "3": "Slagveld"
     },
     "sand-bone": {
       "1": "Zand en botten",
