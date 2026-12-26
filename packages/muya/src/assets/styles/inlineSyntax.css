@@ -239,6 +239,11 @@ del.mu-inline-diff-deletion {
     white-space: nowrap;
 }
 
+/* Even hidden trailing spaces must keep the last line reachable with End. */
+.mu-soft-line-break:not(.mu-soft-newline-as-space) + .mu-hide.mu-remove:last-child {
+    white-space: pre-wrap;
+}
+
 /* When softNewlineAsSpace is on, collapse the \n inside a soft break span
    to a space. white-space: normal inside a pre-wrap block causes the inner
    span to ignore the parent's pre-wrap, collapsing the newline to a space. */
