@@ -28,6 +28,7 @@ import {
   type Shape
 } from './motion'
 import { trace } from '../arcs/ink'
+import { tianyaGestures } from '../tianya/gestures'
 
 const jewel: Shape = (c, f) => {
   wash(c, 0, 0, 13, '#ed9fef')
@@ -148,20 +149,9 @@ const dance = layers(plant(silk, 21), plant(sword, 17, 0, -4, 1.3))
 export const tianyaDance: Design = {
   charge: layers(orbit(silk, 3, 17, 11, 1), plant(sword, 17)),
   release: dual(sword, sword, 20, 3, -15, true),
-  circle: layers(orbit(sword, 8, 30, 9, 0.73), plant(silk, 12)),
-  middle: layers(ripple('#3c90d6', 10, 4), dance),
+  ...tianyaGestures,
   combo: layers(spiral(sword, 10, 2, 10), dance),
-  wheel: (c, f) => {
-    for (let i = 0; i < 3; i++) put(c, f, silk, 0, (i - 1) * 14, 23, sin(f.a + i) * 0.3, i)
-    put(c, f, sword, 22 * sin(f.a), 8 * cos(f.a), 11, f.a)
-  },
   flick: flight(sword, 5, 17, -24, false, PI / 2),
-  stroke: layers(silk, plant(sword, 9, 0, 0, 0.8)),
-  arrival: flight(silk, 4, 13, 19),
-  departure: layers(
-    (c, f) => put(c, f, silk, -20 * f.t, 0, 20 * (1 - f.t), f.a),
-    flight(sword, 1, 16, -12, true, -PI / 2)
-  ),
   dwell: layers(plant(sword, 16, -5, -8), ripple('#8cbdea', 12, 3)),
   selection: silk
 }

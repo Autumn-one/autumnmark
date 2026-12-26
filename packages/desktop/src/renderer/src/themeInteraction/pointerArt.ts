@@ -8,6 +8,7 @@ import { lifetime, type TengEffect } from './teng'
 import { prepareTeng } from './teng/sprites'
 import { prepareForest } from './pineInk/paint'
 import { sunwardBurst } from './designs/sunward'
+import { flightDuration, SwordFlight, swordTrail, tianyaCast } from './tianya/gestures'
 
 type Effect = Exclude<keyof Design, 'selection'>
 type Paint = (c: Pen, elapsed: number, remaining: number, box: DOMRect) => void
@@ -25,6 +26,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const sand = scene.effect === 'sandBone'
   const heaven = scene.effect === 'heavenWheel'
   const kimimaro = scene.effect === 'ivoryDance'
+  const tianya = scene.effect === 'moonBlade'
+  let flight: SwordFlight | undefined
   let wave: BoneWave | undefined
   const count = full ? 24 : 14
   const gusts = new Set<Animation>()
@@ -40,18 +43,19 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     active.canvas.remove()
     active = undefined
     wave = undefined
+    flight = undefined
   }
 
   function animate(kind: Effect, center: Point, radius: number, duration: number, paint: Paint, translucentInk = false) {
     stop()
     const box = host.getBoundingClientRect()
-    const followsPointer = kimimaro && kind === 'wheel'
+    const followsPointer = (kimimaro || tianya) && kind === 'wheel'
     const left = Math.max(0, box.left, center.x - radius)
     const top = Math.max(0, box.top, center.y - radius)
     const width = Math.min(window.innerWidth, box.right, center.x + radius) - left
     const height = Math.min(window.innerHeight, box.bottom, center.y + radius) - top
     if (width <= 0 || height <= 0) return
-    // The wave can reverse and move across the pane. Keep a fixed local surface at full resolution.
+    // Directional wheel gestures can reverse and move across the pane. Keep a fixed local surface.
     const pen = followsPointer
       ? responseCanvas(2 * radius, 2 * radius, kind)
       : responseCanvas(width, height, kind, 1600000)
@@ -173,6 +177,11 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     })
   }
 
+  function cast(kind: 'circle' | 'middle' | 'arrival' | 'departure', point: Point | Loop) {
+    const spell = tianyaCast(host, kind, point, scale)
+    if (spell) animate(kind, spell.center, spell.radius, spell.duration, spell.paint)
+  }
+
   function charge(point: Point, art: Scene) {
     if (teng) {
       chargeStart = performance.now()
@@ -183,6 +192,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene) {
+    if (tianya && kind === 'middle') {
+      cast(kind, point)
+      return
+    }
     if (scene.effect === 'lionGuard' && kind !== 'release') {
       const previous = active?.kind === 'combo' ? active : undefined
       const { radius, duration, paint } = sunwardBurst(kind, strength, full, point, previous)
@@ -203,6 +216,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function circle(point: Loop) {
+    if (tianya) {
+      cast('circle', point)
+      return
+    }
     if (kimimaro) {
       // Fit the tilted forest in the visible pane while keeping the traced direction and starting angle.
       const box = host.getBoundingClientRect()
@@ -275,6 +292,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
 
   function stroke(points: Point[], art: Scene) {
     animate('stroke', { x: 0, y: 0 }, Infinity, Infinity, (c, age, remaining) => {
+      if (tianya) {
+        swordTrail(c, points, age / 1000, scale)
+        return
+      }
       const fade = 1 - unit(remaining / 540)
       const f: Phase = {
         t: unit(age / 300),
@@ -337,6 +358,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function edge(kind: 'arrival' | 'departure', point: Point) {
+    if (tianya) {
+      cast(kind, point)
+      return
+    }
     const box = host.getBoundingClientRect()
     const x = Math.max(box.left, Math.min(box.right, point.x))
     const y = Math.max(box.top, Math.min(box.bottom, point.y))
@@ -416,6 +441,21 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function wheel(point: Point, dx: number, dy: number) {
+    if (tianya) {
+      const now = performance.now()
+      if (flight && active && active.until - now > flightDuration * 0.32) {
+        flight.feed(host, point, dx, dy)
+        active.until = Math.max(active.until, now + 128 + flightDuration * 0.52)
+      } else {
+        const next = new SwordFlight(scale)
+        next.feed(host, point, dx, dy)
+        animate('wheel', next.center, 184 * scale, flightDuration, (c, age, remaining) => {
+          next.paint(c, age, remaining)
+        })
+        if (active) flight = next
+      }
+      return
+    }
     if (kimimaro) {
       const box = host.getBoundingClientRect()
       const left = Math.max(0, box.left)

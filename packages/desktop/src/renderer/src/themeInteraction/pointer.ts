@@ -6,6 +6,7 @@ import { chapterScene } from './fujihana'
 import { pointerArt } from './pointerArt'
 import { designFor } from './designs'
 import { prepareForest } from './pineInk/paint'
+import { prepareTianya } from './tianya/sky'
 import { circleIn, distance, flickFrom, nextCombo, type Loop, type Sample } from './pointerPath'
 
 const holdDelay = 420
@@ -37,7 +38,11 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   const art = pointerArt(host, design, scene, options.level === 'full')
   const teng = id === 'xianni-teng'
   const kimimaro = id === 'kimimaro'
-  const traceCircle = (kimimaro || id === 'code-geass' || id === 'berserk' || id === 'twin-shi') && options.circle
+  const tianya = id === 'tianya-dance'
+  if (tianya && (options.circle || options.middle || options.arrival || options.departure || options.wheel)) {
+    prepareTianya(options.circle, options.middle)
+  }
+  const traceCircle = (tianya || kimimaro || id === 'code-geass' || id === 'berserk' || id === 'twin-shi') && options.circle
   const capture = { signal, passive: true, capture: true }
   const controls = excluded + ', [draggable="true"], [role="slider"], [role="menu"]'
   const path: Sample[] = []
@@ -75,7 +80,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     function settle() {
       if (!available() || document.getSelection()?.isCollapsed === false) return
       // A stationary mouse can outlast a wheel gesture or a sword strike.
-      if ((teng && art.current()) || (kimimaro && art.current() === 'circle')) {
+      if ((teng && art.current()) || ((kimimaro || tianya) && art.current() === 'circle')) {
         dwellTimer = window.setTimeout(settle, 120)
         return
       }
@@ -318,7 +323,8 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     }
     const latest = path.at(-1)
     if (!triggeredCircle && added && latest && options.flick && framePrevious &&
-      framePrevious !== latest && art.current() !== 'circle') {
+      framePrevious !== latest && art.current() !== 'circle' &&
+      !(tianya && (art.current() === 'arrival' || art.current() === 'middle' || art.current() === 'wheel'))) {
       trackFlick(latest, framePrevious)
     }
   }
@@ -379,7 +385,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     else cancelPress()
   }, { signal })
   // Paper-bound effects follow each pane, including transitions to the toolbar.
-  const boundary = id === 'marineford-embers' || id === 'xianni-heaven' || id === 'kimimaro' || id === 'eren' || id === 'berserk' || id === 'twin-shi' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' ? host : document.documentElement
+  const boundary = tianya || id === 'marineford-embers' || id === 'xianni-heaven' || id === 'kimimaro' || id === 'eren' || id === 'berserk' || id === 'twin-shi' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' ? host : document.documentElement
   boundary.addEventListener('pointerenter', edge, { signal })
   boundary.addEventListener('pointerleave', edge, { signal })
   window.addEventListener('blur', reset, { signal })

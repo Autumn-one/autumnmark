@@ -255,7 +255,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     brush.draw({ x: event.clientX, y: event.clientY }, response, undefined, 0, 1, artwork)
   }
   function hover(event: PointerEvent) {
-    if (event.buttons || event.pointerType === 'touch' || !available() || muted() ||
+    if ((effect === 'moonBlade' && pointer?.suppressTrail()) ||
+      event.buttons || event.pointerType === 'touch' || !available() || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !(event.target instanceof Element) || event.target.closest(excluded)) {
       trail?.reset()

@@ -34,6 +34,8 @@ Click the right side of a cover to see its scene. Changing the illustration chan
 | 星落桔梗 | A bellflower opens among spirit lights | A white arrow         |
 | 一舞惊鸿 | Blue ribbons reflect the moon          | A sword traces a line |
 
+In **一舞惊鸿**, move into the document to draw Tianya and out to sheathe it. Trace a circle with the pointer to summon eight swords around the moon. The formation follows the direction of the circle. You can also hold the left button and draw over an illustration or empty space. Middle-click to call lightning down the blade. Scroll to send three swords in the direction of the wheel.
+
 ## Other scenes
 
 In **剑风传奇** (Berserk), the covers cycle through the Black Swordsman, the Eclipse and the Dream of the Bonfire. Click to swing the greatsword or right-click for the White Hawk’s thrust. Hold and release for the arm cannon, middle-click for throwing knives, or draw a circle to eclipse the sun. Open **Covers** to pin an illustration or replay all 18 effects.

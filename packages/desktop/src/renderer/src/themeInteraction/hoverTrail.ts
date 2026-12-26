@@ -16,6 +16,7 @@ import { nerveTrail } from './parasyte/gestures'
 import { commandTrail } from './geass'
 import { lightThread } from './heaven/movement'
 import { fireTrail } from './marineford/gestures'
+import { swordTrail } from './tianya/gestures'
 
 interface Mark {
   point: Point
@@ -38,7 +39,8 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const gems = scene.effect === 'magicStones'
   const command = scene.effect === 'requiem'
   const fire = scene.effect === 'fireOath'
-  const continuous = silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire
+  const tianya = scene.effect === 'moonBlade'
+  const continuous = silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya
   const limit = continuous ? 32 : teng ? 48 : full ? 8 : 6
   const duration = command || iron || duel ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
@@ -108,7 +110,8 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
       if (continuous) {
         pen.globalAlpha = Math.min(1, 1.1 * (1 - (now - tip.born) / duration)) * (full ? 0.85 : 0.65)
         const points = marks.map(mark => mark.point)
-        if (fire) fireTrail(pen, points, now / 1000, full)
+        if (tianya) swordTrail(pen, points, now / 1000, full ? 1 : 0.72)
+        else if (fire) fireTrail(pen, points, now / 1000, full)
         else if (command) commandTrail(pen, points)
         else if (tempest) tempestTrail(pen, points, now / 1000)
         else if (paths) pathTrail(pen, points, now)
