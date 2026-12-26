@@ -74,6 +74,16 @@ type CodeBlockSelection = {
   bounds?: BufferedFenceBounds
   pending?: Promise<BufferedFenceBounds | null>
 }
+type QueuedCodeEdit = { kind: 'insert'; text: string } | { kind: 'backspace' } | { kind: 'delete' }
+type CodeBlockReplace = {
+  file: IFileState
+  selection: CodeBlockSelection
+  queue: QueuedCodeEdit[]
+}
+type CompositionTarget =
+  | { kind: 'range'; range: BufferedTextRange }
+  | { kind: 'code'; selection: CodeBlockSelection }
+  | 'blocked'
 type FenceTarget = { kind: 'prefix' } | { kind: 'local'; localStart: number }
 type ResolvedFenceOpener = {
   opener: ParsedFenceOpener
@@ -352,6 +362,22 @@ onDocumentCacheCleanup((id) => {
 })
 
 /** A scroll window rendered by the same Muya instance that owns ordinary documents. */
+function dropLastCodePoint(text: string): string {
+  if (!text.length) return ''
+  const last = text.charCodeAt(text.length - 1)
+  const count = last >= 0xdc00 && last <= 0xdfff && text.length >= 2 ? 2 : 1
+  return text.slice(0, text.length - count)
+}
+
+function countCodeBlocksInState(blocks: readonly Parsed['state'][number][]): number {
+  let count = 0
+  for (const block of blocks) {
+    if (block.name === 'code-block') count++
+    else if ('children' in block && Array.isArray(block.children)) count += countCodeBlocksInState(block.children as Parsed['state'])
+  }
+  return count
+}
+
 export class LargeFileViewport {
   private _file: IFileState | undefined
   private _memory: MemoryMarkdownBuffer | undefined
@@ -452,9 +478,10 @@ export class LargeFileViewport {
   private readonly _rangeText = new WeakMap<BufferedTextRange, string>()
   private _documentRangeAnchor: BufferedTextPosition | undefined
   private _codeBlockSelection: CodeBlockSelection | undefined
+  private _codeBlockReplace: CodeBlockReplace | undefined
   private _scrollSelection?: ScrollSelection
   private _scrolledCaretEvicted = false
-  private _compositionRange: BufferedTextRange | 'blocked' | undefined
+  private _compositionRange: CompositionTarget | undefined
   private _pointerSelection: PointerSelection | undefined
   private readonly _parser = new MarkdownParserWorker()
   private readonly _prewarmer = new MarkdownParserWorker()
@@ -912,6 +939,7 @@ export class LargeFileViewport {
     this._atEnd = false
     this._composition = false
     this._compositionRange = undefined
+    this._codeBlockReplace = undefined
     this._scrolledCaretEvicted = false
     this._hideCaret(false)
     this._pointerEditing = false
@@ -3759,23 +3787,36 @@ export class LargeFileViewport {
       this._beginEditing()
       this._wheelHandoff = undefined
       // Chromium can commit IME input even after a non-cancelable beforeinput.
-      if (this.hasBufferedSelection) this._compositionRange = this.canCutSelection ? this._documentRange : 'blocked'
-      else if (this._scrolledCaretEvicted) this._compositionRange = 'blocked'
+      if (this._codeBlockSelection) {
+        this._compositionRange = this.canCutSelection ? { kind: 'code', selection: this._codeBlockSelection } : 'blocked'
+      } else if (this._codeBlockReplace) {
+        this._compositionRange = 'blocked'
+      } else if (this.hasBufferedSelection) {
+        this._compositionRange = this.canCutSelection && this._documentRange ? { kind: 'range', range: this._documentRange } : 'blocked'
+      } else if (this._scrolledCaretEvicted) {
+        this._compositionRange = 'blocked'
+      }
       return
     }
     this._scheduleViewportReferences()
-    const range = this._compositionRange
-    if (!range) return
+    const pending = this._compositionRange
+    if (!pending) return
     const file = this._file
     queueMicrotask(() => {
       void (async() => {
-        if (file !== this._file || range !== this._compositionRange) return
+        if (file !== this._file || pending !== this._compositionRange) return
         try {
-          const changed = range !== 'blocked' && text && this.canCutSelection && range === this._documentRange
-            ? await this._replaceRange(range, text) : false
+          let changed = false
+          if (pending !== 'blocked' && text && this.canCutSelection) {
+            if (pending.kind === 'code' && pending.selection === this._codeBlockSelection) {
+              changed = await this._replaceCodeBlockSelection(pending.selection, text)
+            } else if (pending.kind === 'range' && pending.range === this._documentRange) {
+              changed = await this._replaceRange(pending.range, text)
+            }
+          }
           if (!changed && file === this._file) await this.goTo(this._center, 'anchor')
         } finally {
-          if (range === this._compositionRange) this._compositionRange = undefined
+          if (pending === this._compositionRange) this._compositionRange = undefined
         }
       })()
     })
@@ -3784,6 +3825,7 @@ export class LargeFileViewport {
   pointerDown(event?: PointerEvent): void {
     if (this._file?.bufferedViewportStatus) return
     if (event && (event.button !== 0 || isNestedEditorControl(event.target))) return
+    this._codeBlockReplace = undefined
     this._scrolledCaretEvicted = false
     this._syncOffscreenCaret()
     this.takeScrollControl()
@@ -4457,6 +4499,7 @@ export class LargeFileViewport {
   }
 
   selectAll(): void {
+    this._codeBlockReplace = undefined
     const editor = this.port.editor()
     if (!this._canSelectDocument) {
       this.dismissRange()
@@ -4746,8 +4789,9 @@ export class LargeFileViewport {
   }
 
   private _extendRange(end: boolean, page: number): void {
+    this._codeBlockReplace = undefined
     const anchor = this._documentRangeAnchor ?? this._selectionOrigin()
-    if (this._scrollSelection) this.dismissRange()
+    if (this._scrollSelection || this._codeBlockSelection) this.dismissRange()
     if (!anchor) return
     const boundary = { page, offset: end ? BUFFERED_PAGE_END : 0 }
     const previous = { range: this._documentRange, anchor: this._documentRangeAnchor }
@@ -4847,24 +4891,156 @@ export class LargeFileViewport {
     })()
   }
 
+  private _findMountedCodeContent(editor: Muya, blockStart: BufferedTextPosition) {
+    const scrollPage = editor.editor.scrollPage
+    if (!scrollPage) return null
+    type BlockNode = NonNullable<ReturnType<typeof scrollPage.queryBlock>>
+    type ContentNode = Extract<BlockNode, { text: string; replaceTextRange: (start: number, end: number, text: string) => void; setCursor: (begin: number, end: number, needUpdate?: boolean) => void }>
+    const collectCodeContents = (node: BlockNode, out: ContentNode[]): void => {
+      if (node.isContent()) {
+        if (node.blockName === 'codeblock.content') out.push(node as ContentNode)
+        return
+      }
+      if (node.isParent()) {
+        node.forEach(child => collectCodeContents(child as BlockNode, out))
+      }
+    }
+    const range = this._renderedRange
+    if (range?.code) {
+      const fence = this._fenceIdentity(range, this._pages, this._windowContext)
+      if (fence && fence.page === blockStart.page && fence.offset === blockStart.offset) {
+        const rootBlock = scrollPage.queryBlock([range.code.index - range.first])
+        if (rootBlock) {
+          const content = rootBlock.isParent() ? rootBlock.lastContentInDescendant() : rootBlock
+          if (content?.isContent() && content.blockName === 'codeblock.content') return content as ContentNode
+        }
+      }
+    }
+    const pos = this._positionAt(blockStart)
+    if (!pos) return null
+    const rootBlock = scrollPage.queryBlock([pos.index])
+    if (!rootBlock) return null
+    const contents: ContentNode[] = []
+    collectCodeContents(rootBlock, contents)
+    if (!contents.length) return null
+    if (contents.length === 1) return contents[0]
+    const containerOffset = this._sourceOffset(pos)
+    const targetOffset = this._sourceOffset(blockStart)
+    const windowMarkdown = this._pages.map(page => page.normalized).join('')
+    const prefix = windowMarkdown.slice(containerOffset, Math.max(containerOffset, targetOffset))
+    const codeIndex = prefix
+      ? countCodeBlocksInState(parseMarkdownWithSourceOffsets(prefix, getMarkdownToStateOptions(editor.options)).state)
+      : 0
+    return contents[Math.min(codeIndex, contents.length - 1)] ?? contents[0]
+  }
+
+  private _restoreCodeBlockCaret(
+    blockStart: BufferedTextPosition, queued: QueuedCodeEdit[]
+  ): void {
+    const editor = this.port.editor()
+    if (!editor || this._source) return
+    const content = this._findMountedCodeContent(editor, blockStart)
+    if (!content) return
+    this._scrolledCaretEvicted = false
+    this._caretScrollEpoch = undefined
+    this._syncOffscreenCaret()
+    let caretOffset = content.text.length
+    if (queued.length) {
+      let deleteBack = 0
+      let deleteForward = 0
+      let pendingInsert = ''
+      for (const op of queued) {
+        if (op.kind === 'insert') {
+          pendingInsert += normalizePageText(op.text)
+        } else if (op.kind === 'backspace') {
+          if (pendingInsert.length) {
+            pendingInsert = dropLastCodePoint(pendingInsert)
+          } else if (deleteBack < caretOffset) {
+            const remain = content.text.slice(0, caretOffset - deleteBack)
+            deleteBack += remain.length - dropLastCodePoint(remain).length
+          }
+        } else if (op.kind === 'delete') {
+          const rest = content.text.slice(caretOffset + deleteForward)
+          if (rest.length) {
+            const first = rest.charCodeAt(0)
+            deleteForward += first >= 0xd800 && first <= 0xdbff && rest.length >= 2 ? 2 : 1
+          }
+        }
+      }
+      const start = caretOffset - deleteBack
+      const end = caretOffset + deleteForward
+      if (start !== end || pendingInsert.length) {
+        content.replaceTextRange(start, end, pendingInsert)
+        caretOffset = start + pendingInsert.length
+        editor.domNode.focus({ preventScroll: true })
+        content.setCursor(caretOffset, caretOffset, true)
+        editor.flush()
+        return
+      }
+    }
+    editor.domNode.focus({ preventScroll: true })
+    editor.setSelection({
+      kind: SelectionType.TEXT,
+      anchor: { path: [...content.path], offset: caretOffset },
+      focus: { path: [...content.path], offset: caretOffset }
+    }, { preventScroll: true })
+  }
+
   private async _replaceCodeBlockSelection(selection: CodeBlockSelection, text: string): Promise<boolean> {
     const file = this._file
     if (!file || file.readOnly || viewportEditingLocked(file)) return false
+    if (this._codeBlockReplace && this._codeBlockReplace.file === file && this._codeBlockReplace.selection === selection) {
+      this._codeBlockReplace.queue.push(text ? { kind: 'insert', text } : { kind: 'backspace' })
+      return true
+    }
     const patches = this._patches
     const version = file.largeFileVersion
+    const replace: CodeBlockReplace = { file, selection, queue: [] }
+    this._codeBlockReplace = replace
     const current = () => this._file === file && this._codeBlockSelection === selection &&
-      this._patches === patches && file.largeFileVersion === version &&
-      !file.readOnly && !viewportEditingLocked(file)
-    const bounds = selection.bounds ?? (selection.pending ? await selection.pending : null)
-    if (!bounds || !current()) return false
-    const lineEnding = file.lineEnding === 'crlf' ? 'crlf' : 'lf'
-    const replacement = formatFenceReplacement(
-      text, bounds.opener, lineEnding, bounds.closedByFence || bounds.hadTrailingNewline
-    )
-    const replaceRange: BufferedTextRange = { start: bounds.bodyStart, end: bounds.replaceEnd }
-    const replaced = await this._editDocument({ kind: 'range', range: replaceRange, replacement })
-    if (replaced && selection === this._codeBlockSelection) this.dismissRange()
-    return replaced
+      this._codeBlockReplace === replace && this._patches === patches &&
+      file.largeFileVersion === version && !file.readOnly && !viewportEditingLocked(file)
+    try {
+      const bounds = selection.bounds ?? (selection.pending ? await selection.pending : null)
+      if (!bounds || !current()) return false
+      let nextText = normalizePageText(text)
+      while (replace.queue.length) {
+        const queued = replace.queue.shift()
+        if (!queued) continue
+        if (queued.kind === 'insert') nextText += normalizePageText(queued.text)
+        else if (queued.kind === 'backspace') nextText = dropLastCodePoint(nextText)
+      }
+      const lineEnding = file.lineEnding === 'crlf' ? 'crlf' : 'lf'
+      const needsTrailingNewline = bounds.closedByFence || bounds.hadTrailingNewline
+      const replacement = formatFenceReplacement(nextText, bounds.opener, lineEnding, needsTrailingNewline)
+      const replaceRange: BufferedTextRange = { start: bounds.bodyStart, end: bounds.replaceEnd }
+      const insertedBodyNormalized = nextText
+        ? (bounds.opener.linePrefix
+          ? nextText.split('\n').map(line => bounds.opener.linePrefix + line).join('\n')
+          : nextText)
+        : ''
+      const target: BufferedTextPosition = insertedBodyNormalized
+        ? { page: bounds.bodyStart.page, offset: bounds.bodyStart.offset + insertedBodyNormalized.length }
+        : bounds.bodyStart
+      const replaced = await this._editDocument(
+        { kind: 'range', range: replaceRange, replacement },
+        false,
+        undefined,
+        { target, snapshotToEnd: !!nextText }
+      )
+      if (!replaced) return false
+      if (selection === this._codeBlockSelection) this.dismissRange()
+      if (this._compositionRange && typeof this._compositionRange === 'object' &&
+          this._compositionRange.kind === 'code' && this._compositionRange.selection === selection) {
+        this._compositionRange = undefined
+      }
+      if (this._file === file && this._codeBlockReplace === replace) {
+        this._restoreCodeBlockCaret(bounds.blockStart, replace.queue.splice(0))
+      }
+      return true
+    } finally {
+      if (this._codeBlockReplace === replace) this._codeBlockReplace = undefined
+    }
   }
 
   clipboard(event: ClipboardEvent): void {
@@ -4888,7 +5064,7 @@ export class LargeFileViewport {
       }
       if (file.readOnly) return
       const text = event.clipboardData?.getData('text/plain') ?? ''
-      const hasRange = !!range || !!codeSelection
+      const hasRange = !!range || !!codeSelection || !!this._codeBlockReplace
       const htmlUnits = hasRange || text.length > LARGE_FILE_CLIPBOARD_MAX_UNITS ? 0 :
         event.clipboardData?.getData('text/html').length ?? 0
       const tooLarge = text.length + htmlUnits > LARGE_FILE_CLIPBOARD_MAX_UNITS
@@ -4896,6 +5072,7 @@ export class LargeFileViewport {
       event.preventDefault()
       event.stopImmediatePropagation()
       if (tooLarge) this.port.showPasteLimit()
+      else if (this._codeBlockReplace && text) this._codeBlockReplace.queue.push({ kind: 'insert', text })
       else if (codeSelection && text) void this._replaceCodeBlockSelection(codeSelection, text)
       else if (range && text) void this._replaceRange(range, text)
       return
@@ -4934,6 +5111,18 @@ export class LargeFileViewport {
     }
     if (isNestedEditorControl(event.target)) return
     const { inputType } = event
+    if (this._composition) return
+    if (this._codeBlockReplace) {
+      if (!inputType.startsWith('insert') && !inputType.startsWith('delete')) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (inputType === 'insertFromPaste' || inputType === 'deleteByCut' || inputType.includes('Composition')) return
+      const text = inputType === 'insertParagraph' || inputType === 'insertLineBreak' ? '\n' : event.data
+      if (text !== null) this._codeBlockReplace.queue.push({ kind: 'insert', text })
+      else if (inputType.startsWith('deleteContentForward')) this._codeBlockReplace.queue.push({ kind: 'delete' })
+      else if (inputType.startsWith('delete')) this._codeBlockReplace.queue.push({ kind: 'backspace' })
+      return
+    }
     if (this._scrolledCaretEvicted && (inputType.startsWith('insert') || inputType.startsWith('delete'))) {
       event.preventDefault()
       event.stopImmediatePropagation()
@@ -5118,7 +5307,8 @@ export class LargeFileViewport {
 
   private async _editDocument(
     input: BufferedEditRequest | ((signal: AbortSignal) => Promise<BufferedEditRequest>), replacement = false,
-    onApplied?: (result: Extract<BufferedEditResult, { status: 'ready' | 'snapshot' }>) => void
+    onApplied?: (result: Extract<BufferedEditResult, { status: 'ready' | 'snapshot' }>) => void,
+    options?: { target?: BufferedTextPosition; snapshotToEnd?: boolean }
   ): Promise<boolean> {
     const file = this._file
     if (!file || file.readOnly || viewportEditingLocked(file) || !this._pages.length) return false
@@ -5171,7 +5361,10 @@ export class LargeFileViewport {
           snapshot: result.before, patches, history: this._history.get(file.id),
           position: command.kind === 'range' ? command.range.start : this._captureAnchor()
         }
-        const after = { snapshot: result.after, patches: new Map<number, MarkdownEdit>(), position: result.position }
+        const after = {
+          snapshot: result.after, patches: new Map<number, MarkdownEdit>(),
+          position: options?.snapshotToEnd ? (result.endPosition ?? result.position) : result.position
+        }
         return await this._applyArchivedState(file, after, () => {
           history.undo.push({ before, after })
           if (history.undo.length > 40) history.undo.shift()
@@ -5192,7 +5385,9 @@ export class LargeFileViewport {
       onApplied?.(result)
       this.takeScrollControl()
       this.dismissRange(true)
-      const target = command.kind === 'range' ? { ...command.range.start, inset: 35 } : this._captureAnchor()
+      const target = options?.target
+        ? { ...options.target, inset: 35 }
+        : (command.kind === 'range' ? { ...command.range.start, inset: 35 } : this._captureAnchor())
       await this.goTo(target?.page ?? this._center, target?.page === 0 && target.offset === 0 ? 'top' : 'anchor',
         false, 0, target)
       return true
@@ -5331,6 +5526,39 @@ export class LargeFileViewport {
     this._pointerEditing = false
     this.takeScrollControl()
     const command = (event.ctrlKey || event.metaKey) && !event.altKey
+    if (this._codeBlockReplace) {
+      if (event.key === 'Escape') {
+        this._codeBlockReplace = undefined
+        this.cancelDocumentEdit()
+        this.dismissRange(true)
+        return
+      }
+      if (!command && !event.altKey) {
+        if (event.key === 'Backspace') {
+          event.preventDefault()
+          event.stopImmediatePropagation()
+          this._codeBlockReplace.queue.push({ kind: 'backspace' })
+          return
+        }
+        if (event.key === 'Delete') {
+          event.preventDefault()
+          event.stopImmediatePropagation()
+          this._codeBlockReplace.queue.push({ kind: 'delete' })
+          return
+        }
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          event.stopImmediatePropagation()
+          this._codeBlockReplace.queue.push({ kind: 'insert', text: '\n' })
+          return
+        }
+      }
+      if (event.key.startsWith('Arrow') || event.key === 'PageUp' || event.key === 'PageDown' ||
+          event.key === 'Home' || event.key === 'End' ||
+          (command && ['a', 'z', 'y'].includes(event.key.toLowerCase()))) {
+        this._codeBlockReplace = undefined
+      }
+    }
     if (this._scrolledCaretEvicted) {
       const key = event.key
       const lower = key.toLowerCase()
@@ -5373,6 +5601,12 @@ export class LargeFileViewport {
         (event.key === 'Backspace' || event.key === 'Delete' || event.key === 'Enter' || (!command && event.key.length === 1))) {
       event.preventDefault()
       event.stopImmediatePropagation()
+      return
+    }
+    if (this._codeBlockSelection && event.key === 'Enter' && !command && !event.altKey && this.canCutSelection) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      void this._replaceCodeBlockSelection(this._codeBlockSelection, '\n')
       return
     }
     if ((this._documentRange || this._codeBlockSelection) && (event.key === 'Backspace' || event.key === 'Delete') && this.canCutSelection) {
@@ -5663,6 +5897,7 @@ export class LargeFileViewport {
   }
 
   undo(redo = false): void {
+    this._codeBlockReplace = undefined
     const file = this._file
     if (!file || file.readOnly) return
     if (!this._historyReady(file)) {

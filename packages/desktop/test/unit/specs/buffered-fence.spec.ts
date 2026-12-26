@@ -32,7 +32,10 @@ describe('bufferedFence shared helpers', () => {
     const raw = '>   SELECT 1;\r\n>  SELECT 2;\r\n>     SELECT 3;'
     expect(unformatFenceBody(raw, opener)).toBe('SELECT 1;\nSELECT 2;\n  SELECT 3;')
     expect(formatFenceReplacement('SELECT 9;\nSELECT 10;', opener, 'crlf', true)).toBe('>   SELECT 9;\r\n>   SELECT 10;\r\n')
-    expect(formatFenceReplacement('', opener, 'lf', true)).toBe('')
+    expect(formatFenceReplacement('', opener, 'lf', true)).toBe('> \n')
+    expect(formatFenceReplacement('', opener, 'lf', false)).toBe('')
+    const plainOpener = requireValue(parseFenceOpener('~~~sql'))
+    expect(formatFenceReplacement('', plainOpener, 'lf', true)).toBe('\n')
   })
 
   it('scans multi-page fences accurately including inner shorter fences, blank lines and page-boundary closers', async() => {
@@ -121,5 +124,62 @@ describe('bufferedFence shared helpers', () => {
       { page: 0, offset: 7 }
     )
     expect(result).toBeNull()
+  })
+
+  it('streams arbitrarily long closing fences, trailing whitespace, page splits and non-blank suffixes', () => {
+    const longSpaceCloser = `~~~${' '.repeat(4110)}`
+    const doc = `# Before\n\n~~~sql\nSELECT 1;\nSELECT 2;\n${longSpaceCloser}\n\n# After\n`
+    const opener = requireValue(parseFenceOpener('~~~sql'))
+    const openerOffset = doc.indexOf('~~~sql')
+    const bounds = requireValue(resolveFenceBoundsInWindow(
+      [{ index: 0, normalized: doc }],
+      opener,
+      { page: 0, offset: openerOffset },
+      true
+    ))
+    expect(bounds.closedByFence).toBe(true)
+    expect(doc.slice(bounds.bodyStart.offset, bounds.bodyEnd.offset)).toBe('SELECT 1;\nSELECT 2;')
+    expect(doc.slice(bounds.blockEnd.offset)).toBe('\n# After\n')
+
+    // Long closing marker + trailing spaces split across three pages.
+    const p0 = `~~~~sql\nSELECT 1;\n${'~'.repeat(3000)}`
+    const p1 = `${'~'.repeat(2500)}${' '.repeat(3000)}`
+    const p2 = `${' '.repeat(2500)}\t\n# Tail\n`
+    const longOpener = requireValue(parseFenceOpener('~~~~sql'))
+    const splitBounds = requireValue(resolveFenceBoundsInWindow([
+      { index: 0, normalized: p0 },
+      { index: 1, normalized: p1 },
+      { index: 2, normalized: p2 }
+    ], longOpener, { page: 0, offset: 0 }, true))
+    expect(splitBounds.closedByFence).toBe(true)
+    expect(splitBounds.bodyEnd).toEqual({ page: 0, offset: p0.indexOf('SELECT 1;') + 'SELECT 1;'.length })
+    expect(splitBounds.replaceEnd).toEqual({ page: 0, offset: p0.indexOf('~', 8) })
+    expect(splitBounds.blockEnd).toEqual({ page: 2, offset: p2.indexOf('# Tail') })
+
+    // A non-blank character after 5000 spaces disqualifies the line as a closing fence.
+    const fakeCloser = `~~~${' '.repeat(5000)}x`
+    const nonCloserDoc = `~~~sql\nSELECT 1;\n${fakeCloser}\nSELECT 2;\n~~~\n# End\n`
+    const nonCloserBounds = requireValue(resolveFenceBoundsInWindow(
+      [{ index: 0, normalized: nonCloserDoc }],
+      opener,
+      { page: 0, offset: 0 },
+      true
+    ))
+    expect(nonCloserBounds.closedByFence).toBe(true)
+    expect(nonCloserDoc.slice(nonCloserBounds.bodyStart.offset, nonCloserBounds.bodyEnd.offset))
+      .toBe(`SELECT 1;\n${fakeCloser}\nSELECT 2;`)
+
+    // Nested blockquoted closing fence with >4096 trailing spaces and quote-loss termination on long lines.
+    const qOpener = requireValue(parseFenceOpener('> >   ~~~~sql'))
+    const qDoc = `> >   ~~~~sql\n> >   SELECT 1;\n> >   ~~~~${' '.repeat(4500)}\n> > After\n`
+    const qBounds = requireValue(resolveFenceBoundsInWindow(
+      [{ index: 0, normalized: qDoc }],
+      qOpener,
+      { page: 0, offset: 0 },
+      true
+    ))
+    expect(qBounds.closedByFence).toBe(true)
+    expect(unformatFenceBody(qDoc.slice(qBounds.bodyStart.offset, qBounds.bodyEnd.offset), qOpener)).toBe('SELECT 1;')
+    expect(qDoc.slice(qBounds.blockEnd.offset)).toBe('> > After\n')
   })
 })

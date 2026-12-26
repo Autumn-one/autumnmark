@@ -31,8 +31,8 @@ export interface BufferedFencePage {
 }
 
 const fenceOpenerLine = /^( {0,3})(`{3,}|~{3,})(.*)$/
-const fenceCloserLine = /^ {0,3}(`{3,}|~{3,})[ \t]*$/
-const MAX_LINE_SCAN_CHARS = 4096
+
+type LinePhase = 'quote' | 'indent' | 'marker' | 'trailing' | 'body' | 'quoteLost'
 
 export function parseFenceOpener(line: string): ParsedFenceOpener | null {
   const quote = splitQuotePrefix(line)
@@ -67,8 +67,11 @@ export function unformatFenceBody(rawBody: string, opener: ParsedFenceOpener): s
 export function formatFenceReplacement(
   text: string, opener: ParsedFenceOpener, lineEnding: 'lf' | 'crlf', needsTrailingNewline: boolean
 ): string {
-  if (!text) return ''
   const eol = lineEnding === 'crlf' ? '\r\n' : '\n'
+  if (!text) {
+    // Muya serializes an empty fenced block with one blank body line; keep the same structure so subsequent typing maps cleanly.
+    return needsTrailingNewline ? opener.quotePrefix + eol : ''
+  }
   const normalized = text.replace(/\r\n?/g, '\n')
   const prefixed = opener.linePrefix
     ? normalized.split('\n').map(line => opener.linePrefix + line).join('\n')
@@ -90,9 +93,13 @@ export class FenceEndScanner {
   private _inOpener = true
   private _bodyStart: BufferedTextPosition | undefined
   private _lineStart: BufferedTextPosition
-  private _lineText = ''
-  private _lineTooLong = false
-  private _quotePrefixValid = true
+  private _hasLineChars = false
+  private _linePhase: LinePhase = 'indent'
+  private _quoteCount = 0
+  private _quoteSpaces = 0
+  private _afterQuoteGt = false
+  private _indentSpaces = 0
+  private _markerCount = 0
   private _prevLineContentEnd: BufferedTextPosition
   private _prevLineHadNewline = false
   private _lastPosition: BufferedTextPosition
@@ -107,6 +114,7 @@ export class FenceEndScanner {
     this._lineStart = knownBodyStart ?? _blockStart
     this._prevLineContentEnd = knownBodyStart ?? _blockStart
     this._lastPosition = knownBodyStart ?? _blockStart
+    this._resetLine()
   }
 
   feed(pageIndex: number, normalized: string, startOffset = 0): BufferedFenceBounds | undefined {
@@ -127,15 +135,15 @@ export class FenceEndScanner {
     }
 
     while (cursor < length) {
-      if (!this._lineText && !this._lineTooLong) {
+      if (!this._hasLineChars) {
         this._lineStart = { page: pageIndex, offset: cursor }
       }
       const newline = normalized.indexOf('\n', cursor)
       if (newline < 0) {
-        this._appendPartial(normalized.slice(cursor))
+        this._feedLineChunk(normalized, cursor, length)
         return
       }
-      this._appendPartial(normalized.slice(cursor, newline))
+      this._feedLineChunk(normalized, cursor, newline)
       const lineContentEnd: BufferedTextPosition = { page: pageIndex, offset: newline }
       const nextLineStart: BufferedTextPosition = { page: pageIndex, offset: newline + 1 }
       this._completeLine(lineContentEnd, nextLineStart)
@@ -160,7 +168,7 @@ export class FenceEndScanner {
       }
       return this.bounds
     }
-    if (this._lineText || this._lineTooLong) {
+    if (this._hasLineChars) {
       this._completeLine(eof, eof)
       if (this.bounds) return this.bounds
       this.bounds = {
@@ -188,31 +196,90 @@ export class FenceEndScanner {
     return this.bounds
   }
 
-  private _appendPartial(chunk: string): void {
-    if (this._lineTooLong) return
-    if (this._lineText.length + chunk.length > MAX_LINE_SCAN_CHARS) {
-      const sample = (this._lineText + chunk).slice(0, MAX_LINE_SCAN_CHARS)
-      this._quotePrefixValid = splitQuotePrefix(sample, this._opener.quoteDepth).depth === this._opener.quoteDepth
-      this._lineText = ''
-      this._lineTooLong = true
-      return
+  private _resetLine(): void {
+    this._hasLineChars = false
+    this._linePhase = this._opener.quoteDepth > 0 ? 'quote' : 'indent'
+    this._quoteCount = 0
+    this._quoteSpaces = 0
+    this._afterQuoteGt = false
+    this._indentSpaces = 0
+    this._markerCount = 0
+  }
+
+  // Stream closing-fence and blockquote checks in O(1) memory so arbitrarily long closers or lines stay exact across pages.
+  private _feedLineChunk(text: string, start: number, end: number): void {
+    if (start >= end) return
+    this._hasLineChars = true
+    if (this._linePhase === 'body' || this._linePhase === 'quoteLost') return
+    const { quoteDepth, marker, length: minMarkerLength } = this._opener
+    for (let i = start; i < end; i++) {
+      const ch = text[i]
+      if (this._linePhase === 'quote') {
+        if (this._afterQuoteGt) {
+          this._afterQuoteGt = false
+          if (ch === ' ' || ch === '\t') {
+            if (this._quoteCount === quoteDepth) this._linePhase = 'indent'
+            continue
+          }
+          if (this._quoteCount === quoteDepth) this._linePhase = 'indent'
+        }
+        if (this._linePhase === 'quote') {
+          if (ch === ' ' && this._quoteSpaces < 3) {
+            this._quoteSpaces++
+            continue
+          }
+          if (ch === '>') {
+            this._quoteCount++
+            this._quoteSpaces = 0
+            this._afterQuoteGt = true
+            continue
+          }
+          this._linePhase = 'quoteLost'
+          return
+        }
+      }
+      if (this._linePhase === 'indent') {
+        if (ch === ' ' && this._indentSpaces < 3) {
+          this._indentSpaces++
+          continue
+        }
+        if (ch === marker) {
+          this._markerCount = 1
+          this._linePhase = 'marker'
+          continue
+        }
+        this._linePhase = 'body'
+        return
+      }
+      if (this._linePhase === 'marker') {
+        if (ch === marker) {
+          this._markerCount++
+          continue
+        }
+        if (this._markerCount >= minMarkerLength && (ch === ' ' || ch === '\t')) {
+          this._linePhase = 'trailing'
+          continue
+        }
+        this._linePhase = 'body'
+        return
+      }
+      if (this._linePhase === 'trailing') {
+        if (ch === ' ' || ch === '\t') continue
+        this._linePhase = 'body'
+        return
+      }
     }
-    this._lineText += chunk
   }
 
   private _completeLine(lineContentEnd: BufferedTextPosition, nextLineStart: BufferedTextPosition): void {
-    const line = this._lineText
-    const tooLong = this._lineTooLong
-    const quoteValid = this._quotePrefixValid
-    this._lineText = ''
-    this._lineTooLong = false
-    this._quotePrefixValid = true
+    const phase = this._linePhase
+    const quoteCount = this._quoteCount
+    const markerCount = this._markerCount
+    this._resetLine()
 
     const bodyStart = this._bodyStart
     if (!bodyStart) return
-    const quoteLost = tooLong
-      ? !quoteValid
-      : splitQuotePrefix(line, this._opener.quoteDepth).depth < this._opener.quoteDepth
+    const quoteLost = phase === 'quoteLost' || (phase === 'quote' && quoteCount < this._opener.quoteDepth)
     if (quoteLost) {
       this.bounds = {
         opener: this._opener,
@@ -227,22 +294,19 @@ export class FenceEndScanner {
       return
     }
 
-    if (!tooLong) {
-      const quoted = splitQuotePrefix(line, this._opener.quoteDepth).text
-      const match = fenceCloserLine.exec(quoted)
-      if (match && match[1][0] === this._opener.marker && match[1].length >= this._opener.length) {
-        this.bounds = {
-          opener: this._opener,
-          blockStart: this._blockStart,
-          bodyStart,
-          bodyEnd: this._prevLineHadNewline ? this._prevLineContentEnd : bodyStart,
-          replaceEnd: this._lineStart,
-          blockEnd: nextLineStart,
-          closedByFence: true,
-          hadTrailingNewline: this._prevLineHadNewline
-        }
-        return
+    const isCloser = phase === 'trailing' || (phase === 'marker' && markerCount >= this._opener.length)
+    if (isCloser) {
+      this.bounds = {
+        opener: this._opener,
+        blockStart: this._blockStart,
+        bodyStart,
+        bodyEnd: this._prevLineHadNewline ? this._prevLineContentEnd : bodyStart,
+        replaceEnd: this._lineStart,
+        blockEnd: nextLineStart,
+        closedByFence: true,
+        hadTrailingNewline: this._prevLineHadNewline
       }
+      return
     }
 
     this._prevLineContentEnd = lineContentEnd

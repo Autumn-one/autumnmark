@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { launchWithMarkdown } from './helpers'
+import { readFile } from 'node:fs/promises'
+import { launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
 const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
 const basePreferences = {
@@ -27,6 +28,28 @@ async function readClipboardWrites(app: Awaited<ReturnType<typeof launchWithMark
 
 async function clearClipboardWrites(app: Awaited<ReturnType<typeof launchWithMarkdown>>['app']) {
   await app.evaluate(() => { Reflect.set(globalThis, 'issue78ClipboardWrites', [] as string[]) })
+}
+
+async function readActiveMarkdown(page: Awaited<ReturnType<typeof launchWithMarkdown>>['page']): Promise<string> {
+  return page.evaluate(() => {
+    const root = document.querySelector('#app') as HTMLElement & {
+      __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, {
+        currentFile: { markdown: string }
+        flushActiveEditor(): void
+      }> } } } }
+    }
+    const store = root.__vue_app__.config.globalProperties.$pinia._s.get('editor')
+    if (!store) throw new Error('Expected active editor store')
+    store.flushActiveEditor()
+    return store.currentFile.markdown
+  })
+}
+
+async function saveAndReadFile(
+  app: Awaited<ReturnType<typeof launchWithMarkdown>>['app'], filePath: string, expected: string
+): Promise<void> {
+  await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+  await expect.poll(() => readFile(filePath, 'utf8'), { timeout: 10000 }).toBe(expected)
 }
 
 test('copy button copies complete SQL across collapsed, expanded, edited, adjacent, quoted and split-preview clipped blocks', async() => {
@@ -210,7 +233,7 @@ test('progressive Ctrl+A selects complete clipped SQL, escalates to whole docume
     await multiProg.page.keyboard.press(`${modifier}+a`)
     await multiProg.page.keyboard.press(`${modifier}+c`)
     await expect.poll(async() => (await readClipboardWrites(multiProg.app)).at(-1), { timeout: 10000 })
-      .toBe('# Top\n\n>   ~~~~sql\n>   ~~~~\n\n# Bottom\n')
+      .toBe('# Top\n\n>   ~~~~sql\n> \n>   ~~~~\n\n# Bottom\n')
   } finally {
     await multiProg.app.close()
   }
@@ -333,5 +356,165 @@ test('collapsed clipped SQL scrolls cleanly past neighbors, crosses multi-page f
     await expect(beforeHeading).toBeVisible({ timeout: 8000 })
   } finally {
     await caseC.app.close()
+  }
+})
+
+test('progressive Ctrl+A keeps caret inside code block on continuous/fast typing, delete-then-type, and multi-page edits', async() => {
+  const sqlLines = Array.from({ length: 3000 }, (_, i) => `SELECT ${i + 1};`)
+  const fullSql = sqlLines.join('\n')
+  const markdown = `# Before\n\n~~~sql\n${fullSql}\n~~~\n\n# After\n`
+
+  // 1) Delayed character-by-character typing must stay inside the code block without leaking into # After.
+  const slow = await launchWithMarkdown(markdown, {
+    preferences: { ...basePreferences, selectAllBehavior: 'progressive' }
+  })
+  try {
+    const content = slow.page.locator('.editor-component[data-virtual-document] .mu-code-block .mu-codeblock-content').first()
+    await expect(content).toBeVisible()
+    await content.click({ position: { x: 8, y: 8 } })
+    await slow.page.keyboard.press(`${modifier}+a`)
+    await slow.page.keyboard.type('SELECT 654;', { delay: 100 })
+    const expected = '# Before\n\n~~~sql\nSELECT 654;\n~~~\n\n# After\n'
+    await expect.poll(() => readActiveMarkdown(slow.page), { timeout: 5000 }).toBe(expected)
+    await saveAndReadFile(slow.app, slow.filePath, expected)
+  } finally {
+    await slow.app.close()
+  }
+
+  // 2) Fast typing (delay 0) and Backspace-then-typing must not drop keys or jump to # After.
+  const fast = await launchWithMarkdown(markdown, {
+    preferences: { ...basePreferences, selectAllBehavior: 'progressive' }
+  })
+  try {
+    const content = fast.page.locator('.editor-component[data-virtual-document] .mu-code-block .mu-codeblock-content').first()
+    await expect(content).toBeVisible()
+    await content.click({ position: { x: 8, y: 8 } })
+    await fast.page.keyboard.press(`${modifier}+a`)
+    await fast.page.keyboard.type('SELECT 987;')
+    await expect.poll(() => readActiveMarkdown(fast.page), { timeout: 5000 })
+      .toBe('# Before\n\n~~~sql\nSELECT 987;\n~~~\n\n# After\n')
+  } finally {
+    await fast.app.close()
+  }
+
+  const delThenType = await launchWithMarkdown(markdown, {
+    preferences: { ...basePreferences, selectAllBehavior: 'progressive' }
+  })
+  try {
+    const content = delThenType.page.locator('.editor-component[data-virtual-document] .mu-code-block .mu-codeblock-content').first()
+    await expect(content).toBeVisible()
+    await content.click({ position: { x: 8, y: 8 } })
+    await delThenType.page.keyboard.press(`${modifier}+a`)
+    await delThenType.page.keyboard.press('Backspace')
+    await delThenType.page.keyboard.type('SELECT 42;', { delay: 40 })
+    await expect.poll(() => readActiveMarkdown(delThenType.page), { timeout: 5000 })
+      .toBe('# Before\n\n~~~sql\nSELECT 42;\n~~~\n\n# After\n')
+  } finally {
+    await delThenType.app.close()
+  }
+
+  // 3) Multi-page blockquoted fence: immediate fast typing after Ctrl+A preserves prefix, fences and tail.
+  const multiRows = Array.from({ length: 4200 }, (_, i) => `SELECT ${i + 1}, '${'z'.repeat(42)}' AS col_${i + 1};`)
+  const multiDoc = `# Top\n\n>   ~~~~sql\n${multiRows.map(row => `>   ${row}`).join('\n')}\n>   ~~~~\n\n# Bottom\n`
+  const multiFast = await launchWithMarkdown(multiDoc, {
+    preferences: { ...basePreferences, selectAllBehavior: 'progressive' }
+  })
+  try {
+    const content = multiFast.page.locator('.editor-component[data-virtual-document] .mu-code-block .mu-codeblock-content').first()
+    await expect(content).toBeVisible()
+    await content.click({ position: { x: 8, y: 8 } })
+    await multiFast.page.keyboard.press(`${modifier}+a`)
+    await multiFast.page.keyboard.type('SELECT 77;')
+    await expect(multiFast.page.locator('.editor-component .mu-code-block .mu-codeblock-content').first())
+      .toContainText('SELECT 77;', { timeout: 10000 })
+    await saveAndReadFile(multiFast.app, multiFast.filePath, '# Top\n\n>   ~~~~sql\n>   SELECT 77;\n>   ~~~~\n\n# Bottom\n')
+  } finally {
+    await multiFast.app.close()
+  }
+})
+
+test('long closing fences, IME composition in quoted fences, and Shift+Home/End range extension work accurately', async() => {
+  const sqlLines = Array.from({ length: 3000 }, (_, i) => `SELECT ${i + 1};`)
+  const fullSql = sqlLines.join('\n')
+
+  // 1) Closing fence with 4110 trailing spaces must terminate the code block cleanly without swallowing # After.
+  const longCloser = `~~~${' '.repeat(4110)}`
+  const longCloserDoc = `# Before\n\n~~~sql\n${fullSql}\n${longCloser}\n\n# After\n`
+  const longCase = await launchWithMarkdown(longCloserDoc, {
+    preferences: { ...basePreferences, selectAllBehavior: 'progressive' }
+  })
+  try {
+    await installClipboardSpy(longCase.app)
+    const editor = longCase.page.locator('.editor-component[data-virtual-document]')
+    const block = editor.locator('.mu-code-block').first()
+    const content = block.locator('.mu-codeblock-content')
+    await expect(content).toBeVisible()
+
+    await block.locator('.mu-code-copy').click()
+    await expect.poll(async() => (await readClipboardWrites(longCase.app)).at(-1), { timeout: 10000 }).toBe(fullSql)
+
+    await clearClipboardWrites(longCase.app)
+    await content.click({ position: { x: 8, y: 8 } })
+    await longCase.page.keyboard.press(`${modifier}+a`)
+    await longCase.page.keyboard.press(`${modifier}+c`)
+    await expect.poll(async() => (await readClipboardWrites(longCase.app)).at(-1), { timeout: 10000 }).toBe(fullSql)
+
+    await longCase.page.keyboard.type('SELECT 1;')
+    await expect.poll(() => readActiveMarkdown(longCase.page), { timeout: 5000 })
+      .toBe(`# Before\n\n~~~sql\nSELECT 1;\n${longCloser}\n\n# After\n`)
+  } finally {
+    await longCase.app.close()
+  }
+
+  // 2) IME composition commit on a blockquoted clipped fence must preserve `>   ` prefixes and keep caret inside.
+  const quotedDoc = `# Before\n\n>   ~~~sql\n${sqlLines.map(line => `>   ${line}`).join('\n')}\n>   ~~~\n\n# After\n`
+  const imeCase = await launchWithMarkdown(quotedDoc, {
+    preferences: { ...basePreferences, selectAllBehavior: 'progressive' }
+  })
+  try {
+    const content = imeCase.page.locator('.editor-component[data-virtual-document] .mu-code-block .mu-codeblock-content').first()
+    await expect(content).toBeVisible()
+    await content.click({ position: { x: 8, y: 8 } })
+    await imeCase.page.keyboard.press(`${modifier}+a`)
+    const cdp = await imeCase.page.context().newCDPSession(imeCase.page)
+    await cdp.send('Input.imeSetComposition', { text: 'zhong', selectionStart: 5, selectionEnd: 5 })
+    await cdp.send('Input.insertText', { text: '中文' })
+    await expect.poll(() => readActiveMarkdown(imeCase.page), { timeout: 5000 })
+      .toBe('# Before\n\n>   ~~~sql\n>   中文\n>   ~~~\n\n# After\n')
+    await expect(imeCase.page.locator('.editor-component .mu-codeblock-content').first()).toContainText('中文')
+    await imeCase.page.keyboard.type('!')
+    const expectedIme = '# Before\n\n>   ~~~sql\n>   中文!\n>   ~~~\n\n# After\n'
+    await expect.poll(() => readActiveMarkdown(imeCase.page), { timeout: 5000 }).toBe(expectedIme)
+    await saveAndReadFile(imeCase.app, imeCase.filePath, expectedIme)
+  } finally {
+    await imeCase.app.close()
+  }
+
+  // 3) Ctrl+A followed by Ctrl+Shift+End / Ctrl+Shift+Home must exit code-block selection and copy the extended range.
+  const plainDoc = `# Before\n\n~~~sql\n${fullSql}\n~~~\n\n# After\n`
+  const extendCase = await launchWithMarkdown(plainDoc, {
+    preferences: { ...basePreferences, selectAllBehavior: 'progressive' }
+  })
+  try {
+    await installClipboardSpy(extendCase.app)
+    const content = extendCase.page.locator('.editor-component[data-virtual-document] .mu-code-block .mu-codeblock-content').first()
+    await expect(content).toBeVisible()
+    await content.click({ position: { x: 8, y: 8 } })
+
+    await extendCase.page.keyboard.press(`${modifier}+a`)
+    await extendCase.page.keyboard.press(`${modifier}+Shift+End`)
+    await extendCase.page.waitForTimeout(450)
+    await extendCase.page.keyboard.press(`${modifier}+c`)
+    await expect.poll(async() => (await readClipboardWrites(extendCase.app)).at(-1), { timeout: 10000 })
+      .toBe(`${fullSql}\n~~~\n\n# After\n`)
+
+    await clearClipboardWrites(extendCase.app)
+    await extendCase.page.keyboard.press(`${modifier}+Shift+Home`)
+    await extendCase.page.waitForTimeout(450)
+    await extendCase.page.keyboard.press(`${modifier}+c`)
+    await expect.poll(async() => (await readClipboardWrites(extendCase.app)).at(-1), { timeout: 10000 })
+      .toBe('# Before\n\n~~~sql\n')
+  } finally {
+    await extendCase.app.close()
   }
 })
