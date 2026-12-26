@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import type { Locator } from 'playwright'
-import { launchWithMarkdown, selectEditorTheme, sendIpcToRenderer, setSourceMarkdown } from './helpers'
+import { expectNoRendererErrors, launchWithMarkdown, selectEditorTheme, sendIpcToRenderer, setSourceMarkdown } from './helpers'
 
 const content = ['# One', 'Text', '## Subheading', 'Two\n===', '# Three', '# Four', '# Five', '# Six'].join('\n\n')
 const preferences = { language: 'en', theme: 'valley-reunion', followSystemTheme: false }
@@ -19,6 +19,96 @@ function distinctIllustrations(titles: Locator, layer: 'original' | 'panorama' =
     return image.match(/url\("data:image\/webp[^"]+"/)?.[0]
   }).filter(Boolean)).size, layer)
 }
+
+test('the sidebar previews every H1 cover without changing the document cycle or applying a theme', async() => {
+  test.setTimeout(60000)
+  const { app, page } = await launchWithMarkdown(content, {
+    preferences: { ...preferences, language: 'zh-CN', theme: 'seven-gods', themeMotion: 'full', themeMotionReduce: false },
+    suppressErrorDialog: true
+  })
+  try {
+    const picker = page.locator('.theme-picker')
+    const gallery = picker.locator('.heading-gallery')
+    const sample = page.locator('.theme-sample')
+    const preview = sample.frameLocator('iframe')
+    const titles = preview.locator('.mu-read-only .mu-container > h1')
+    const documentTitles = page.locator('.editor-wrapper .mu-container > h1')
+    const cycle = [1, 2, 3, 4, 5, 1]
+    await expect.poll(() => sequence(documentTitles)).toEqual(cycle)
+    await sendIpcToRenderer(app, 'mt::set-view-layout', { sideBarWidth: 220, rightColumn: 'outline' })
+    await page.locator('.theme-picker-trigger').click()
+    await expect(gallery).toContainText('全部一级标题')
+    await expect(gallery.locator('small')).toHaveText('8')
+    await expect(titles).toHaveCount(1)
+    await titles.evaluate(() => window.scrollTo(0, 350))
+    await gallery.click()
+    await expect(gallery).toHaveAttribute('aria-expanded', 'true')
+    await expect.poll(() => sequence(titles)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+    await expect.poll(() => distinctIllustrations(titles)).toBe(8)
+    await expect(titles.first()).toBeInViewport()
+    await expect(titles.last()).toContainText('柳枝引归')
+    await titles.last().scrollIntoViewIfNeeded()
+    await gallery.click()
+    await expect(titles).toHaveCount(1)
+    await expect.poll(() => titles.evaluate(() => window.scrollY)).toBe(350)
+    await gallery.click()
+    await picker.locator('[data-theme-id="haku"]').click()
+    await expect.poll(() => sequence(titles)).toEqual([1, 2, 3, 4, 5, 6])
+    await expect.poll(() => distinctIllustrations(titles)).toBe(6)
+    await titles.last().scrollIntoViewIfNeeded()
+    await expect(preview.locator('canvas.am-haku[data-slot="6"]')).toBeVisible()
+    await titles.last().click()
+    await page.keyboard.press('Escape')
+    await expect(titles).toHaveCount(1)
+    await expect(gallery).toHaveAttribute('aria-expanded', 'false')
+    await expect(picker.locator('.apply-theme')).toBeVisible()
+    await picker.locator('[data-theme-id="huang-tiandi"]').click()
+    await gallery.click()
+    await expect(titles).toHaveCount(3)
+    await expect(titles.first().locator('.mu-content')).toHaveCSS('background-image', /data:image\/webp/)
+    await gallery.click()
+    await picker.locator('.sample-toggle').click()
+    await gallery.click()
+    await expect(titles).toHaveCount(3)
+    await expect(gallery).toContainText('返回文档')
+    await page.keyboard.press('Escape')
+    await expect(sample).toBeHidden()
+    await picker.locator('[data-theme-id="light"]').click()
+    await expect(gallery).toHaveCount(0)
+    await picker.locator('.close-picker').click()
+    await expect.poll(() => sequence(documentTitles)).toEqual(cycle)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('comparing a single-style theme temporarily leaves the H1 gallery', async() => {
+  const { app, page } = await launchWithMarkdown('# Original', {
+    preferences: { ...preferences, theme: 'light' }
+  })
+  try {
+    await page.locator('.theme-picker-trigger').click()
+    const picker = page.locator('.theme-picker')
+    const preview = page.frameLocator('.theme-sample iframe')
+    const titles = preview.locator('.mu-container > h1')
+    await picker.locator('[data-theme-id="itachi"]').click()
+    await picker.getByRole('button', { name: 'All H1 styles' }).click()
+    await expect(titles).toHaveCount(2)
+    await expect.poll(() => titles.evaluateAll(nodes => new Set(nodes.map(el => getComputedStyle(el).backgroundImage)).size)).toBe(2)
+    await page.keyboard.down('Space')
+    await expect(titles).toContainText('Autumn Ridge Almanac')
+    await page.keyboard.up('Space')
+    await expect(titles).toHaveCount(2)
+    await picker.locator('[data-theme-id="light"]').click()
+    await expect(titles).toContainText('Autumn Ridge Almanac')
+    await picker.locator('[data-theme-id="itachi"]').click()
+    await expect(titles).toContainText('Crows in the Moonlight')
+    await expect(picker.locator('.heading-gallery')).toHaveAttribute('aria-expanded', 'false')
+  } finally {
+    await app.close()
+  }
+})
 
 test('cover choices follow a document across themes and reopening, independently of Markdown', async() => {
   test.setTimeout(90000)

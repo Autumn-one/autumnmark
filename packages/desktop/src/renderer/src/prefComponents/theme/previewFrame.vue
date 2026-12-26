@@ -26,6 +26,7 @@ const props = withDefaults(defineProps<{
   source: boolean
   demo?: boolean
   picker?: boolean
+  gallery?: boolean
   active?: boolean
 }>(), { demo: true, active: true })
 const emit = defineEmits<{ dismiss: [] }>()
@@ -44,6 +45,7 @@ const preview = computed(() => ({
   sidebar: props.sidebar,
   filename: props.filename,
   picker: props.picker,
+  gallery: props.gallery,
   demo: props.demo,
   source: props.source
 }))

@@ -73,6 +73,8 @@
             :original="filename"
             :theme="sampleTheme"
             :theme-name="themePicker?.displayName"
+            :gallery="themePicker?.gallery"
+            @dismiss="themePicker?.dismissSample()"
             @close="editorStore.themeSampleOpen = false"
           />
           <el-dialog

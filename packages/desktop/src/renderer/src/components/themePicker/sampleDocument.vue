@@ -23,8 +23,8 @@
         <button
           v-tooltip
           type="button"
-          :aria-label="t('themePicker.closeSample')"
-          @click="emit('close')"
+          :aria-label="gallery ? t('dialog.close') : t('themePicker.closeSample')"
+          @click="emit('dismiss')"
         >
           <Close aria-hidden="true" />
         </button>
@@ -37,11 +37,12 @@
       :theme="theme"
       :title="sample.filename"
       :markdown="sample.markdown"
+      :gallery="!!gallery"
       filename=""
       sidebar=""
       :source="false"
       picker
-      @dismiss="emit('close')"
+      @dismiss="emit('dismiss')"
     />
     <footer>
       <Lock aria-hidden="true" />
@@ -63,13 +64,24 @@ import { featuredSample } from '@/prefComponents/theme/featuredSamples'
 import en from './sample.en.md?raw'
 import zh from './sample.zh.md?raw'
 
-const props = defineProps<{ active: boolean; theme: string | LocalTheme; themeName?: string; original?: string }>()
-const emit = defineEmits<{ close: [] }>()
+const props = defineProps<{
+  active: boolean
+  theme: string | LocalTheme
+  themeName?: string
+  original?: string
+  gallery?: string[]
+}>()
+const emit = defineEmits<{ close: []; dismiss: [] }>()
 const presented = ref(false)
 const { locale, t } = useI18n()
-const sample = computed(() => featuredSample(props.theme, locale.value) ?? (locale.value.startsWith('zh')
-  ? { filename: '秋岭观星志.md', markdown: zh }
-  : { filename: 'Autumn Ridge Almanac.md', markdown: en }))
+const sample = computed(() => {
+  if (props.gallery) {
+    return { filename: t('themePicker.allHeadings'), markdown: props.gallery.map(title => '# ' + title).join('\n\n') }
+  }
+  return featuredSample(props.theme, locale.value) ?? (locale.value.startsWith('zh')
+    ? { filename: '秋岭观星志.md', markdown: zh }
+    : { filename: 'Autumn Ridge Almanac.md', markdown: en })
+})
 </script>
 
 <style scoped>

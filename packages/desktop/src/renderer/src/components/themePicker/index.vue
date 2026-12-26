@@ -210,6 +210,27 @@
           <span>{{ t(downloading === previewUpdate ? 'featuredDownloads.updating' : 'preferences.theme.update') }}</span>
         </button>
       </div>
+      <button
+        v-if="headingTitles.length"
+        type="button"
+        class="heading-gallery"
+        :aria-expanded="!!galleryOrigin"
+        @click="toggleGallery"
+      >
+        <component
+          :is="galleryOrigin ? Back : Picture"
+          aria-hidden="true"
+        />
+        <span>{{ galleryLabel }}</span>
+        <kbd
+          v-if="galleryOrigin"
+          aria-hidden="true"
+        >Esc</kbd>
+        <template v-else>
+          <small>{{ headingTitles.length }}</small>
+          <ArrowRight aria-hidden="true" />
+        </template>
+      </button>
       <footer>
         <span
           v-if="downloading"
@@ -221,7 +242,7 @@
           class="exit-preview"
           @click="reset"
         >
-          {{ t('themePicker.exitPreview') }}<kbd>Esc</kbd>
+          {{ t('themePicker.exitPreview') }}<kbd v-if="!galleryOrigin">Esc</kbd>
         </button>
         <span v-else>{{ t(decision ? 'themePicker.choose' : 'themePicker.controls') }}</span>
         <button
@@ -304,10 +325,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { ArrowDown, Check, Close, Grid, Headset, Lock, Microphone, Monitor, Moon, Pointer, Refresh, Sunny, View } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowRight, Back, Check, Close, Grid, Headset, Lock, Microphone, Monitor, Moon, Picture, Pointer, Refresh, Sunny, View } from '@element-plus/icons-vue'
 import { isDarkThemeId, isFeaturedTheme, themeBaseId, type ThemeFilter } from 'common/theme'
 import { useFeaturedDownloads } from '@/prefComponents/theme/featuredDownloads'
 import { localThemeList, themeSelectionPatch } from '@shared/localTheme'
@@ -318,10 +339,12 @@ import { useLayoutStore } from '@/store/layout'
 import { usePreferencesStore } from '@/store/preferences'
 import { localThemeChoices, themeLabel } from '@/prefComponents/theme/config'
 import GinkgoLeaf from '@/prefComponents/theme/ginkgoLeaf.vue'
+import { availableSlots, coverLettering, hasCovers } from '@/themeCovers/library'
+import { displayedTheme } from '@/themeMotion/preferences'
 import { thumbnailColors } from './palette'
 import { rememberReadingPosition } from './readingPosition'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const preferences = usePreferencesStore()
 const editor = useEditorStore()
 const layout = useLayoutStore()
@@ -391,6 +414,25 @@ let stopMenu: (() => void) | undefined
 
 let restorePosition: (() => void) | undefined
 const previewId = computed(() => visible.value ? (comparing.value ? original.value : previewCandidate.value) : undefined)
+const displayedBase = inject(displayedTheme)
+const galleryOrigin = ref<'sample' | 'document'>()
+const headingTitles = computed(() => {
+  const theme = displayedBase?.value ?? themeBaseId(previewId.value ?? preferences.theme)
+  const chinese = locale.value.startsWith('zh')
+  if (hasCovers(theme)) {
+    const lettering = chinese ? coverLettering(theme) : undefined
+    return availableSlots(theme).map(slot => slot === 1 && lettering ? lettering : t(`covers.${theme}.${slot}`))
+  }
+  // These samples style the first H1 differently without a configurable cover cycle.
+  if (theme === 'itachi') return chinese ? ['月下鸦影', '南贺川的约定'] : ['Crows in the Moonlight', 'A Promise by the Naka']
+  if (theme === 'eight-gates' && chinese) return ['八门遁甲', '夕象']
+  return []
+})
+const gallery = computed(() => galleryOrigin.value && headingTitles.value.length ? headingTitles.value : undefined)
+const galleryLabel = computed(() => {
+  if (!galleryOrigin.value) return t('themePicker.allHeadings')
+  return t(galleryOrigin.value === 'sample' ? 'themePicker.backToSample' : 'themePicker.backToDocument')
+})
 const previewChanges = [visible, () => editor.themeSampleOpen, () => visible.value ? previewId.value ?? preferences.theme : undefined] as const
 watch(previewId, id => { preview.value = id }, { flush: 'sync' })
 watch(previewChanges, () => {
@@ -420,6 +462,7 @@ function select(id?: string, keyboard = false): void {
 }
 
 function reset(): void {
+  closeGallery()
   select()
 }
 
@@ -439,6 +482,37 @@ function toggleSample(): void {
   decision.value = false
   editor.themeSampleOpen = !editor.themeSampleOpen
 }
+
+function closeGallery(): void {
+  if (galleryOrigin.value === 'document') editor.themeSampleOpen = false
+  galleryOrigin.value = undefined
+}
+
+function toggleGallery(): void {
+  modes.value = false
+  decision.value = false
+  if (galleryOrigin.value) {
+    closeGallery()
+    return
+  }
+  galleryOrigin.value = editor.themeSampleOpen ? 'sample' : 'document'
+  editor.themeSampleOpen = true
+}
+
+function dismissSample(): void {
+  if (galleryOrigin.value) closeGallery()
+  else editor.themeSampleOpen = false
+}
+
+watch(() => editor.themeSampleOpen, open => {
+  if (!open) galleryOrigin.value = undefined
+})
+watch([headingTitles, comparing], ([titles, held]) => {
+  if (!held && !titles.length) closeGallery()
+})
+watch(() => headingTitles.value.length > 0, shown => {
+  if (shown && !comparing.value) list.value?.querySelector('.previewing')?.scrollIntoView({ block: 'nearest' })
+}, { flush: 'post' })
 
 watch(visible, open => {
   if (open) {
@@ -477,7 +551,7 @@ function toggle(): void {
   else open()
 }
 
-defineExpose({ displayName, toggle })
+defineExpose({ displayName, toggle, gallery, dismissSample })
 
 function toggleModes(): void {
   const next = !modes.value
@@ -593,7 +667,8 @@ function keydown(event: KeyboardEvent): void {
   event.preventDefault()
   event.stopPropagation()
   if (key === 'Escape') {
-    reset()
+    if (galleryOrigin.value && !decision.value) closeGallery()
+    else reset()
   } else if (key === ' ') {
     comparing.value = canCompare.value
   } else if (decision.value) {

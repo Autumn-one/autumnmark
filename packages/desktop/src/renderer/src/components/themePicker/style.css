@@ -317,9 +317,43 @@ h3::after { content: ''; flex: 1; height: 1px; background: var(--line); }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.heading-gallery {
+  flex: none;
+  gap: 8px;
+  min-height: 36px;
+  margin-block: 7px 9px;
+  padding-inline: 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--paper));
+  border-radius: 9px;
+  color: color-mix(in srgb, var(--accent) 64%, var(--ink));
+  background: linear-gradient(110deg, var(--wash), var(--paper));
+  box-shadow: 0 1px 3px #0000000a;
+  font-size: 12px;
+  font-weight: 600;
+}
+.heading-gallery:hover:not(:disabled), .heading-gallery[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--paper));
+}
+.heading-gallery span {
+  margin-inline-end: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.heading-gallery small {
+  min-width: 20px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  font-size: 11px;
+  line-height: 18px;
+}
+.heading-gallery svg:last-child { width: 12px; height: 12px; }
 footer { border-top: 1px solid var(--line); font-size: 11px; color: var(--secondary); padding: 7px 0 0 3px; gap: 6px; }
-.exit-preview kbd {
+.exit-preview kbd, .heading-gallery kbd {
   font: inherit;
+  font-size: 11px;
+  font-weight: 400;
   padding: 1px 4px;
   background: var(--paper);
   border: 1px solid var(--line);
@@ -386,5 +420,6 @@ footer { border-top: 1px solid var(--line); font-size: 11px; color: var(--second
   .thumbnail { width: 39px; height: 30px; }
   h3 { height: 26px; }
   .update-banner { margin-block: 3px; padding: 4px 6px; }
+  .heading-gallery { margin-block: 3px; min-height: 28px; }
   footer { padding-top: 2px; }
 }

@@ -18,7 +18,7 @@ import { isSkillThemeProbe, type SkillWindowResponse } from '@shared/autumnmarkS
 import { measureTheme } from './services/autumnmarkSkill'
 import { inspectSelectors } from './prefComponents/theme/selectorRules'
 import { preparePreviewTarget } from './prefComponents/theme/previewTarget'
-import { hasCovers, headingsIn, titleLayoutRules } from './themeCovers/library'
+import { availableSlots, coverRules, hasCovers, headingsIn, titleLayoutRules } from './themeCovers/library'
 import { deferThemeDevUpdates } from './prefComponents/theme/devUpdates'
 
 if (import.meta.hot) import.meta.hot.dispose(deferThemeDevUpdates(import.meta.hot))
@@ -57,6 +57,8 @@ body:is(.picker-preview, .catalog-preview) .mu-container > pre.mu-frontmatter:fi
   }
 }
 body.picker-preview .mu-container { padding-inline: clamp(38px, 8vw, 64px) clamp(14px, 6vw, 48px); }
+body.picker-preview.heading-gallery .mu-container { padding-inline: clamp(14px, 6vw, 48px); }
+body.heading-gallery .sample-level { display: none; }
 body.picker-preview .mu-container:has(> h6:nth-child(6)) > :is(h1,h2,h3,h4,h5,h6):nth-child(-n+6) {
   margin-block: 8px !important;
 }
@@ -141,6 +143,7 @@ muya.init({ focus: false })
 let cm: ReturnType<typeof CodeMirror.fromTextArea> | undefined
 let lastSourceMarkdown: string | null = null
 let lastMarkdown: string | null = null
+let samplePosition: { markdown: string | null; top: number } | undefined
 let motion: ReturnType<typeof attachThemeMotion>
 let actions: ReturnType<typeof attachInteraction>
 let motionKey = ''
@@ -226,6 +229,11 @@ window.addEventListener('message', event => {
   const base = local?.base ?? (typeof data.theme === 'string' && themeBases.includes(data.theme) ? data.theme : undefined)
   if (!base) return
   const picker = data.picker === true
+  const gallery = picker && data.gallery === true
+  if (gallery && !samplePosition) {
+    samplePosition = { markdown: lastMarkdown, top: window.scrollY }
+  }
+  document.body.classList.toggle('heading-gallery', gallery)
   if (picker && !document.querySelector('.sample-level')) addHeadingLabels()
   document.body.classList.toggle('picker-preview', picker)
   const dark = isDarkThemeId(base)
@@ -274,11 +282,17 @@ window.addEventListener('message', event => {
   main.classList.toggle('illustrated-sample', plates)
   main.classList.toggle('gates-sample', base === 'eight-gates' && nextDemo && /^# 八门遁甲\r?$/m.test(data.markdown))
   setThemeSheet(sheet, base, localThemeCss(local), picker && !local && !plates && headings.length === 1)
-  const titles = titleLayoutRules(base, headings)
+  // The document cycle skips optional illustrations, even when the sample has enough headings.
+  const rotation = gallery && hasCovers(base) ? coverRules({ order: availableSlots(base), pins: {} }, headings, base) : ''
+  const titles = rotation + titleLayoutRules(base, headings)
   if (titleSheet.textContent !== titles) titleSheet.textContent = titles
   main.hidden = data.source
   source.hidden = !data.source
-  if (contentChanged && (picker || filename)) window.scrollTo(0, 0)
+  if (contentChanged && (picker || filename)) {
+    const top = !gallery && samplePosition && samplePosition.markdown === data.markdown ? samplePosition.top : 0
+    window.scrollTo(0, top)
+    if (!gallery) samplePosition = undefined
+  }
   const showBackground = picker || !!filename
   const nextMotionKey = data.motion && !data.source && !data.captureTarget
     ? JSON.stringify([base, local?.experience, data.motion, data.interaction, showBackground]) : ''

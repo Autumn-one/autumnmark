@@ -151,6 +151,11 @@ export function movedPins(previous: ReturnType<typeof headingsIn>, next: ReturnT
   return result
 }
 
+export function coverLettering(base: string): string | undefined {
+  if (base === 'madara') return '宇智波斑'
+  if (base === 'huang-tiandi') return '荒天帝'
+}
+
 // Keep presentation out of the editable DOM and never interpolate the document's text into stylesheets.
 export function titleLayoutRules(base: string, headings: readonly { title: string }[]): string {
   if (base === 'double-pupils') {
@@ -166,8 +171,8 @@ export function titleLayoutRules(base: string, headings: readonly { title: strin
     const longTitles = headings.flatMap(({ title }, i) => title.length > limit
       ? [coverSelector + ':nth-child(' + (i + 1) + ' of ' + coverHeading + ')'] : [])
     const size = longTitles.length ? longTitles.join(',') + '{--am-title-size:clamp(16px, 4.6cqi, 34px)}' : ''
-    if (base !== 'madara' && base !== 'huang-tiandi') return size
-    const name = base === 'madara' ? '宇智波斑' : '荒天帝'
+    const name = coverLettering(base)
+    if (!name) return size
     const lettering = headings.flatMap(({ title }, i) => title === name
       ? [coverSelector + ':nth-child(' + (i + 1) + ' of ' + coverHeading + '):not(.mu-active) > .mu-content'] : [])
     if (!lettering.length) return size
