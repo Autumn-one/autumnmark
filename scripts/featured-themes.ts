@@ -29,6 +29,10 @@ export function featuredIndex(root: string, previous: FeaturedIndex): FeaturedIn
       for (const sprite of ['dragon', 'tiger', 'titles']) paths.add('assets/themes/eight-gates/' + sprite + '.webp')
     }
     if (id === 'kimimaro') sheet('kimimaro', 'themeMotion')
+    if (id === 'double-pupils') {
+      paths.add('assets/themes/anime/double-pupils-iris.webp')
+      paths.add('assets/themes/anime/double-pupils-qilin.webp')
+    }
     const side = 'assets/themes/anime/' + id + '-side.webp'
     if (existsSync(join(root, side))) {
       sheet('anime')

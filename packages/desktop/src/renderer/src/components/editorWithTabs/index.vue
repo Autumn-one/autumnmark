@@ -736,6 +736,9 @@ watchPostEffect(onCleanup => {
     actions?.setActive(active)
   }, { immediate: true, flush: 'sync' })
   if (lastInteractionFile !== previousFile) actions?.changeDocument(!!previousFile)
+  const stopFocus = id === 'double-pupils' && actions ? watch(() => preferences.focus, enabled => {
+    if (enabled) actions.focus()
+  }, { flush: 'post' }) : undefined
   const stopWriting = actions && interaction.value.writing ? watch(
     [() => paneFile.value?.isSaved, () => Math.floor((paneFile.value?.wordCount?.character ?? 0) / 1000)],
     ([saved, count], [wasSaved, previous]) => {
@@ -745,6 +748,7 @@ watchPostEffect(onCleanup => {
     }) : undefined
   onCleanup(() => {
     stop()
+    stopFocus?.()
     stopWriting?.()
     effect?.dispose()
     actions?.dispose()

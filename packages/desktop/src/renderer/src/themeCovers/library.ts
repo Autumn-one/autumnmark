@@ -22,6 +22,7 @@ const accents = {
   berserk: [[72, 32, '#ff4827'], [70, 65, '#efa963']],
   'willow-god': [[27, 72, '#ffda88'], [90, 17, '#c5f7a2']],
   'shi-yi': [[69, 46, '#f5ba51'], [70, 53, '#67ffe1']],
+  'double-pupils': [[68, 60, '#7de4cc'], [71, 73, '#f0b376'], [68, 43, '#cfb6ff'], [60, 26, '#ffc487']],
   'twin-shi': [[63, 45, '#efad63'], [49, 32, '#72f9ff']],
   'sand-bone': [[48, 48, '#e4a641'], [32, 64, '#ffdfa0'], [23, 32, '#e17135'], [21, 37, '#d23f26']],
   kimimaro: [[90, 82, '#cd4439'], [32, 44, '#d6e8d0'], [34, 35, '#ab89c9'], [83, 21, '#f09552']],
@@ -150,6 +151,14 @@ export function movedPins(previous: ReturnType<typeof headingsIn>, next: ReturnT
 
 // Keep presentation out of the editable DOM and never interpolate the document's text into stylesheets.
 export function titleLayoutRules(base: string, headings: readonly { title: string }[]): string {
+  if (base === 'double-pupils') {
+    return headings.map(({ title }, index) => {
+      const units = Array.from(title).reduce((sum, char) => sum + (/^[ -~]$/.test(char) ? 0.55 : 1), 0)
+      if (units <= 3) return ''
+      const size = Math.max(4.2, 31 / units).toFixed(2)
+      return `${coverSelector}:nth-child(${index + 1} of ${coverHeading}){--am-title-size:clamp(16px,${size}cqi,74px)}`
+    }).join('\n')
+  }
   if (base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'willow-god' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' || isAnimeTheme(base)) {
     const limit = base === 'willow-god' ? 3 : 10
     const longTitles = headings.flatMap(({ title }, i) => title.length > limit
@@ -187,7 +196,7 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
     --am-color:var(--am-color-${slot},transparent);
     ${base === 'fujihana' ? `--am-label:var(--am-label-${slot});` : ''}
     --am-frame-name:${slot === 1 ? '--am-original' : 'none'};
-    --am-glow:${slot === 1 || base === 'monv' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'willow-god' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' ? 'none' : 'am-cover-glow'};
+    --am-glow:${slot === 1 || base === 'monv' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'double-pupils' || base === 'willow-god' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' ? 'none' : 'am-cover-glow'};
   }`
   const rules = plan.order.map((slot, index) => rule(`${plan.order.length}n+${index + 1}`, slot))
   if (base === 'monv') {
@@ -204,6 +213,11 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
       const slot = pin ?? plan.order[index % plan.order.length]
       rules.push(`${coverSelector}:nth-child(${index + 1} of ${coverHeading}) ~ :is(.mu-block-quote,h2,h3) {
         --jjk-chapter:${slot};--jjk-art:var(--jjk-quote-${slot});--jjk-tone:var(--am-color-${slot},var(--themeColor));
+      }`)
+    } else if (base === 'double-pupils') {
+      const chapter = pin ?? plan.order[index % plan.order.length]
+      rules.push(`${coverSelector}:nth-child(${index + 1} of ${coverHeading}) ~ :is(h3, p, .mu-block-quote) {
+        --chapter-ink:var(--am-color-${chapter},var(--themeColor));
       }`)
     } else if (base === 'fujihana') {
       const chapter = pin ?? plan.order[index % plan.order.length]

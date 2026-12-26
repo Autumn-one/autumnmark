@@ -336,6 +336,33 @@
       "reward": "Papillon messager"
     },
     "huoLingerHint": "Cliquez pour ouvrir la fleur, faites un clic droit pour libérer deux papillons. Maintenez puis relâchez pour allumer la flamme. Le clic du milieu lance une plume. Tracez un cercle pour invoquer l’oiseau vermillon.",
+    "doublePupilsEffects": {
+      "click": "Regard perçant",
+      "right": "Chaînes dorées",
+      "charge": "Jugement céleste",
+      "middle": "Neuf pas du qilin",
+      "circle": "Huit sceaux",
+      "move": "Double sillage",
+      "enter": "Porte céleste",
+      "leave": "Retour au néant",
+      "combo": "Triple regard",
+      "drag": "Faille céleste",
+      "flick": "Lame du vide",
+      "dwell": "Regard fixe",
+      "wheel": "Tourbillon de nuages",
+      "mend": "Réparer le ciel",
+      "eclipse": "Double éclipse",
+      "heading": "Rune guide",
+      "type": "Rune écrite",
+      "select": "Fil doré",
+      "save": "Sceau du regard",
+      "task": "Sceau de jade",
+      "allDone": "Sceau du qilin",
+      "focus": "Clairvoyance",
+      "quote": "Aurore",
+      "chapter": "Pupilles doubles"
+    },
+    "doublePupilsHint": "Clic pour le regard, clic droit pour les chaînes. Maintenez puis relâchez pour le jugement céleste, cliquez avec la molette pour le qilin ou tracez un cercle pour les huit sceaux.",
     "twinShiEffects": {
       "click": "Ailes du Kunpeng",
       "context": "Pupilles doubles",
@@ -498,6 +525,13 @@
       "1": "Fleur au creux de la main",
       "2": "Mûriers de feu",
       "3": "Regard au clair de lune"
+    },
+    "double-pupils": {
+      "1": "Pupilles doubles",
+      "2": "Ascension du qilin",
+      "3": "Jugement céleste",
+      "4": "Réparer le ciel",
+      "5": "Mille ans"
     },
     "twin-shi": {
       "1": "Choc",

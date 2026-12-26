@@ -253,6 +253,7 @@ const hint = computed(() => {
     case 'shi-yi': return 'experience.shiYiHint'
     case 'huo-linger': return 'experience.huoLingerHint'
     case 'twin-shi': return 'experience.twinShiHint'
+    case 'double-pupils': return 'experience.doublePupilsHint'
     case 'sand-bone': return 'experience.sandBoneHint'
     case 'eight-gates': return 'experience.eightGatesHint'
     case 'hinata': return 'experience.hinataHint'

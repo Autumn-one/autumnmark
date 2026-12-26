@@ -1,5 +1,6 @@
 import { isAnimeTheme, type InteractionOptions } from '@shared/themeExperience'
 import { prepareMulberry } from './fireMulberry/sprites'
+import { prepareStamps } from './doublePupils/stamps'
 import { animeGestures } from './anime/gestures'
 import { sceneFor, type Cue } from '../themeExperience/registry'
 import { startGust } from '../themeMotion/haku/weather'
@@ -63,8 +64,10 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const tempest = id === 'tempest'
   const willow = effect === 'willow'
   if (willow) void prepareWillow()
+  const pupils = effect === 'doublePupils'
+  if (pupils) void prepareStamps()
   const mulberry = effect === 'fireMulberry'
-  const duel = mulberry || effect === 'jietian' || effect === 'shiYi' || effect === 'twinShi' || effect === 'berserk'
+  const duel = pupils || mulberry || effect === 'jietian' || effect === 'shiYi' || effect === 'twinShi' || effect === 'berserk'
   const sandBone = effect === 'sandBone'
   const eren = id === 'eren'
   const geass = id === 'code-geass'
@@ -88,6 +91,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   let down: { x: number; y: number; cover?: Element | null } | undefined
   let pending = 0
   let title: Element | null = null
+  let gateTimer = 0
   let pageFrame = 0
   let headingFrame = 0
   let caretFrame = 0
@@ -117,7 +121,10 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     window.clearTimeout(pending)
     cancelAnimationFrame(headingFrame)
     cancelAnimationFrame(caretFrame)
-    if (!keepGate) cancelAnimationFrame(pageFrame)
+    if (!keepGate) {
+      window.clearTimeout(gateTimer)
+      cancelAnimationFrame(pageFrame)
+    }
     brush.reset(keepGate)
     trail?.reset()
     for (const animation of animations) animation.cancel()
@@ -177,6 +184,11 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       rewardFrame = requestAnimationFrame(() => {
         if (!available(true) || !host.contains(checkbox) || !checkbox.matches(':checked')) return
         const box = checkbox.getBoundingClientRect()
+        const list = checkbox.closest('li')?.parentElement
+        if (pupils && list && !list.querySelector('.mu-task-list-checkbox:not(:checked)')) {
+          const x = Math.min(box.right + 155, host.getBoundingClientRect().right - 90)
+          brush.draw({ x, y: box.top - 48 }, 'allDone')
+        }
         brush.draw({ x: box.left + box.width / 2, y: box.top + box.height / 2 }, 'reward')
       })
     })
@@ -209,7 +221,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
         if (!list.querySelector('.mu-task-list-checkbox:not(:checked)')) {
           brush.respond({ x: Math.min(end.x + 38, box.right - 28), y: point.y }, 'stamp', artwork)
         }
-      } else if (mar) crownTask(event.target)
+      } else if (mar || pupils) crownTask(event.target)
       else brush.draw(point, jujutsu ? 'flash' : 'reward')
       play('task')
       return
@@ -281,7 +293,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     brush.draw({ x: event.clientX, y: event.clientY }, response, undefined, 0, 1, artwork)
   }
   function hover(event: PointerEvent) {
-    if (((gates || crow || madara || mulberry || effect === 'jietian' || wind || willow || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
+    if (((gates || crow || pupils || madara || mulberry || effect === 'jietian' || wind || willow || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
       event.buttons || event.pointerType === 'touch' || !available() || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !(event.target instanceof Element) || event.target.closest(excluded)) {
@@ -372,6 +384,16 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     host.addEventListener('pointerdown', cancel, capture)
     host.addEventListener('pointerleave', cancel, { signal })
     signal.addEventListener('abort', cancel, { once: true })
+  }
+  if (pupils && options.hover) {
+    host.addEventListener('pointerover', event => {
+      if (!allowed() || event.buttons || !(event.target instanceof Element) || event.target.closest(excluded)) return
+      const element = event.target.closest('.mu-container > :is(h2,h3,.mu-block-quote)')
+      if (!element || (event.relatedTarget instanceof Node && element.contains(event.relatedTarget))) return
+      const box = element.getBoundingClientRect()
+      const kind = element.matches('.mu-block-quote') ? 'quote' : 'chapter'
+      brush.draw({ x: box.left, y: box.bottom }, kind, new DOMRect(box.left, box.bottom - 46, box.width, 92))
+    }, capture)
   }
   if (fujihana && options.hover) {
     host.addEventListener('pointerover', event => {
@@ -464,6 +486,11 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   reduced.addEventListener('change', refreshVisibility, { signal })
   return {
     celebrate,
+    focus() {
+      if (!pupils || !options.writing || !allowed() || !activePane()) return
+      const box = host.getBoundingClientRect()
+      brush.draw({ x: box.left + box.width / 2, y: box.top + box.height * 0.45 }, 'focus')
+    },
     changeDocument(previous: boolean) {
       if ((!gates && !wind && !madara && !crow && !eren && !tempest && !mar && !geass && !duel && !willow && !sandBone) || !(options.arrival || options.departure)) return
       cancelAnimationFrame(pageFrame)
@@ -479,6 +506,20 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
             brush.draw({ x, y }, 'leave', new DOMRect(x, y, width, height))
           }
           if (options.arrival) brush.draw({ x, y: box.top }, 'open', new DOMRect(x, box.top, width, height))
+          return
+        }
+        if (pupils) {
+          const size = Math.min(full ? 630 : 380, box.width, box.height)
+          const x = box.left + (box.width - size) / 2
+          const y = box.top + (box.height - size) / 2
+          const gate = new DOMRect(x, y, size, size)
+          if (previous && options.departure) brush.draw({ x, y }, 'leave', gate)
+          if (options.arrival) {
+            window.clearTimeout(gateTimer)
+            gateTimer = window.setTimeout(() => {
+              if (!signal.aborted && activePane() && allowed()) brush.draw({ x, y }, 'open', gate)
+            }, previous && options.departure ? 920 : 0)
+          }
           return
         }
         if (gates) {

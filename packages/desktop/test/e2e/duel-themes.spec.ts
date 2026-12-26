@@ -36,6 +36,10 @@ for (const { theme, arc, covers, story } of [
     story: '# 西风魔女\n\n风从指间来\n---\n\n一枚陌生的 ÄRM 正在云层里发光。\n\n> 风向变了。正好，今晚我也想绕个远。\n\n## 雨里的脚印'
   },
   {
+    theme: 'double-pupils', arc: 'doublePupils', covers: [/天生重瞳/, /麒麟踏天/, /上苍劫光/, /补天之术/, /一眼万年/],
+    story: '# 重瞳者\n\n虚神界上，重瞳初开\n---\n\n他向前迈了一步。\n\n> 众人只见云开，他却看见风从何处起。'
+  },
+  {
     theme: 'berserk', arc: 'berserk', covers: [/黑色剑士/, /蚀日战场/, /篝火之梦/],
     story: '# 剑风传奇\n\n黑色剑士\n---\n\n天亮以前，格斯又磨了一遍刀。**屠龙剑**太宽，搁在膝上，正好挡住火堆最后一点光。每磨过一道豁口，他就想起一个人的名字。\n\n> 最先忘掉的，是他们笑起来的声音。\n\n## 铁腕余烟\n\n他把左臂的铁扣拉紧。'
   }
@@ -47,7 +51,7 @@ for (const { theme, arc, covers, story } of [
       themeExperiences: [{ ...defaults(theme), level: 'full', pause: false }]
     }
 
-    test('replays all eighteen techniques and keeps the cover outside the document', async() => {
+    test('replays all techniques and keeps the cover outside the document', async() => {
       test.setTimeout(90000)
       const source = story
       const { app, page, filePath } = await launchWithMarkdown(source, { preferences })
@@ -78,7 +82,7 @@ for (const { theme, arc, covers, story } of [
         await menu.locator('.effects-trigger').click()
         const dialog = page.locator(`dialog.${theme}-gallery`)
         const effects = dialog.locator('.effects button')
-        await expect(effects).toHaveCount(18)
+        await expect(effects).toHaveCount(theme === 'double-pupils' ? 24 : 18)
         for (const button of await effects.all()) {
           await button.click()
           await dialog.locator('input').evaluate((slider: HTMLInputElement) => {

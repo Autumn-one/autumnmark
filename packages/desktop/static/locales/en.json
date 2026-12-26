@@ -465,6 +465,33 @@
       "reward": "Check · Butterfly messenger"
     },
     "huoLingerHint": "Click to bloom or right-click for twin butterflies. Hold and release to unleash the sacred flame. Middle-click for a scarlet plume or draw a circle to summon the Vermilion Bird.",
+    "doublePupilsEffects": {
+      "click": "Click · Piercing gaze",
+      "right": "Right click · Golden chains",
+      "charge": "Hold · Heavenly judgment",
+      "middle": "Middle click · Qilin steps",
+      "circle": "Circle · Eight seals",
+      "move": "Move · Twin trails",
+      "enter": "Enter · Sky gate",
+      "leave": "Leave · Return to the void",
+      "combo": "Combo · Triple gaze",
+      "drag": "Drag · Sky rift",
+      "flick": "Flick · Void blade",
+      "dwell": "Hover · Steady gaze",
+      "wheel": "Scroll · Cloud spiral",
+      "mend": "Double click · Mend the sky",
+      "eclipse": "Final cover · Twin eclipse",
+      "heading": "Heading · Guiding rune",
+      "type": "Type · Rune",
+      "select": "Select · Gold thread",
+      "save": "Save · Eye seal",
+      "task": "Check · Jade seal",
+      "allDone": "Complete · Qilin seal",
+      "focus": "Focus · Insight",
+      "quote": "Quote · Aurora",
+      "chapter": "First cover · Twin sight"
+    },
+    "doublePupilsHint": "Click for Twin Sight or right-click for golden chains. Hold and release for Heavenly Judgment, middle-click for the Qilin, or trace a circle for eight seals.",
     "twinShiEffects": {
       "click": "Click · Kunpeng wings",
       "context": "Right click · Double Pupils",
@@ -627,6 +654,13 @@
       "1": "A blossom in hand",
       "2": "Fire mulberry grove",
       "3": "Moonlit glance"
+    },
+    "double-pupils": {
+      "1": "Twin Sight",
+      "2": "The Qilin Ascends",
+      "3": "Heavenly Judgment",
+      "4": "Mending the Sky",
+      "5": "A Thousand Years"
     },
     "twin-shi": {
       "1": "Clash",

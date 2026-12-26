@@ -350,6 +350,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'willow-god':
     case 'shi-yi':
     case 'huo-linger':
+    case 'double-pupils':
     case 'twin-shi':
     case 'sand-bone':
     case 'parasyte':
@@ -669,6 +670,9 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'huo-linger':
       flecks(air, full ? 35 : 14, ['#ffba76', '#ff703e', '#ffd494'], 'ember', [1, 2.6])
       falls(air, full ? 12 : 5, 'petal', '#ff6c4b', '#ac1828', [6, 13], 14)
+      break
+    case 'double-pupils':
+      flecks(air, full ? 32 : 12, ['#f2c47e', '#7ce3df', '#ffeabb'], 'ember', [1, 2.4])
       break
     case 'twin-shi':
       flecks(air, full ? 36 : 14, ['#ffba45', '#69f6ff', '#ffedba'], 'ember', [1, 2.7])

@@ -1,5 +1,6 @@
 import { writing as crowWriting } from './itachi'
 import { paintMadara } from './madara'
+import { paintWriting, type Writing } from './doublePupils'
 import { tempestWriting } from './tempest'
 import { turnPage, writeEmbers } from './eren/scenes'
 import { marChapter, marGate } from './mar/scenes'
@@ -29,7 +30,8 @@ import { quillWind, writeWind } from './dorothy/scenes'
 import { animeResponse } from './anime/response'
 
 type Pen = CanvasRenderingContext2D
-type ResponseKind = Reaction | 'chapter' | 'open' | 'leave' | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
+type ResponseKind = Reaction | Writing | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
+const pupilSizes: Partial<Record<ResponseKind, number>> = { context: 620, double: 476, allDone: 476, focus: 476, type: 82, click: 340 }
 const willowDurations: Partial<Record<ResponseKind, number>> = {
   click: 480, context: 620, type: 260, open: 1200, leave: 900, save: 680, reward: 1100
 }
@@ -74,9 +76,10 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
   const gates = scene.effect === 'eightGates'
   const anime = isAnimeTheme(scene.effect) ? scene.effect : undefined
   const willow = scene.effect === 'willow'
+  const pupils = scene.effect === 'doublePupils'
   const mulberry = scene.effect === 'fireMulberry'
   const jietian = scene.effect === 'jietian'
-  const duel = mulberry || jietian || scene.effect === 'shiYi' || scene.effect === 'twinShi' || scene.effect === 'berserk'
+  const duel = pupils || mulberry || jietian || scene.effect === 'shiYi' || scene.effect === 'twinShi' || scene.effect === 'berserk'
   const active = new Map<HTMLCanvasElement, number>()
   function clear(canvas: HTMLCanvasElement) {
     cancelAnimationFrame(active.get(canvas) ?? 0)
@@ -94,7 +97,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const crow = scene.effect === 'crowMoon'
     const largeContext = (wind || scene.effect === 'madara' || scene.effect === 'sandBone' || scene.effect === 'fireOath' || duel || willow) && kind === 'context'
     let size = full ? 174 : 110
-    if (crow && kind === 'context') size = full ? 720 : 436
+    if (pupils) size = (full ? 1 : 0.7) * (pupilSizes[kind] ?? 220)
+    else if (crow && kind === 'context') size = full ? 720 : 436
     else if (crow && kind === 'click') size = full ? 274 : 192
     else if (mulberry && kind === 'click') size = full ? 320 : 156
     else if (largeContext) size = full ? 366 : 238
@@ -111,7 +115,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     }
     if (kind === 'context' && !anime) {
       const radius = gates ? Math.min(bounds.width * .27, 240) : scene.effect === 'void' ? (full ? 140 : 92) : size / 2
-      point = besideMenu(point, bounds, radius)
+      point = besideMenu(point, bounds, pupils ? Math.min(radius, bounds.width / 3, bounds.height / 3) : radius)
     }
     let response: {
       rect: DOMRect
@@ -180,6 +184,9 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
           c.scale(0.28, 0.28)
         }
         paintMadara(c, response, t, width, height)
+      } else if (pupils && (kind === 'open' || kind === 'leave' || kind === 'chapter' || kind === 'quote' ||
+          kind === 'type' || kind === 'allDone' || kind === 'focus')) {
+        paintWriting(c, kind, t, width, height)
       } else if (scene.effect === 'tempest' && (kind === 'type' || kind === 'chapter' || kind === 'milestone' || kind === 'open' || kind === 'leave')) {
         tempestWriting(c, kind, t, width, height)
       } else if (kind === 'open' || kind === 'leave') {
