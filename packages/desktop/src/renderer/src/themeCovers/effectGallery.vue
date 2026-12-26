@@ -68,12 +68,14 @@ import { useI18n } from 'vue-i18n'
 import { Close, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { effects as tempestEffects, paintMotif } from '../themeInteraction/tempest/motifs'
 import { prepareWillow } from '../themeInteraction/willow/art'
+import { paintMulberryEffect } from '../themeInteraction/fireMulberry/gallery'
+import { prepareMulberry } from '../themeInteraction/fireMulberry/sprites'
 import { shiYiEffects, technique } from '../themeInteraction/shiYi/techniques'
 import { prepareShiYi } from '../themeInteraction/shiYi/ink'
 import { duelEffects, paintDuelEffect } from '../themeInteraction/duelGallery'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'sand-bone' | 'tempest' | 'shi-yi' | 'twin-shi' | 'willow-god' | 'berserk' }>()
+const props = defineProps<{ base: 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'willow-god' | 'berserk' }>()
 type Preview = { label: string; paint: (c: CanvasRenderingContext2D, t: number) => void }
 function previews(): Preview[] {
   const { base } = props
@@ -84,6 +86,12 @@ function previews(): Preview[] {
         if (kind === 'flick') c.rotate(-0.4)
         technique(c, kind, t, 298)
       }
+    }))
+  }
+  if (base === 'huo-linger') {
+    return duelEffects.map(kind => ({
+      label: 'experience.huoLingerEffects.' + kind,
+      paint: (c, t) => paintMulberryEffect(c, kind, t)
     }))
   }
   if (base === 'twin-shi' || base === 'willow-god' || base === 'berserk') {
@@ -175,6 +183,7 @@ function seek(event: Event) {
 function open() {
   if (props.base === 'shi-yi') prepareShiYi()
   dialog.value?.showModal()
+  if (props.base === 'huo-linger') void prepareMulberry().then(paint)
   progress.value = 0.45
   paint()
   if (props.base === 'willow-god') void prepareWillow().then(paint)
@@ -205,6 +214,8 @@ onBeforeUnmount(pause)
 .shi-yi-gallery { background: linear-gradient(#03161c99, #03161cdd), var(--scene-side) center / cover; }
 .shi-yi-gallery canvas { mix-blend-mode: screen; }
 .shi-yi-gallery button[aria-pressed=true] { border-color: #75e5ce; color: #ffe5b2; }
+.huo-linger-gallery canvas { mix-blend-mode: screen; }
+.huo-linger-gallery { background: radial-gradient(ellipse at top, #43202b, #151019); }
 .effect-gallery::backdrop { background: #00101ad1; }
 header, .playback { display: flex; align-items: center; gap: 10px; }
 header { justify-content: space-between; font-size: 16px; }

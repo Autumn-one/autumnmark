@@ -402,6 +402,27 @@
       "reward": "Check · Fate fulfilled"
     },
     "shiYiHint": "Click to pierce the veil or right-click to bind the vortex. Hold and release for heavenly judgment, middle-click for the Qilin or trace a circle to open the heavens.",
+    "huoLingerEffects": {
+      "click": "Click · Palm blossom",
+      "context": "Right click · Twin butterflies",
+      "charge": "Hold · Sacred flame",
+      "middle": "Middle click · Scarlet plume",
+      "circle": "Circle · Vermilion Bird",
+      "hover": "Move · Ember trail",
+      "combo": "Combo · Flowers and plumes",
+      "stroke": "Drag · Silk ribbon",
+      "flick": "Flick · Scarlet streak",
+      "dwell": "Hover · Resting butterfly",
+      "wheel": "Scroll · Wind in the grove",
+      "arrival": "Enter · Blooming branches",
+      "departure": "Leave · Last ember",
+      "scene": "Cover · Flower letter",
+      "selection": "Select · Golden bough",
+      "writing": "Type · Ink blossom",
+      "save": "Save · Feather seal",
+      "reward": "Check · Butterfly messenger"
+    },
+    "huoLingerHint": "Click to bloom or right-click for twin butterflies. Hold and release to unleash the sacred flame. Middle-click for a scarlet plume or draw a circle to summon the Vermilion Bird.",
     "twinShiEffects": {
       "click": "Click · Kunpeng wings",
       "context": "Right click · Double Pupils",
@@ -534,6 +555,11 @@
       "1": "The Double Pupils",
       "2": "Nine Qilin Steps",
       "3": "Celestial Gate"
+    },
+    "huo-linger": {
+      "1": "A blossom in hand",
+      "2": "Fire mulberry grove",
+      "3": "Moonlit glance"
     },
     "twin-shi": {
       "1": "Clash",

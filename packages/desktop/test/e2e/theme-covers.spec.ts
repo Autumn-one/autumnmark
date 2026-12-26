@@ -108,7 +108,7 @@ test('Seven Gods starts with five scenes and persists optional covers without to
   }
 })
 
-for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'berserk', 'twin-shi', 'shi-yi', 'willow-god', 'sand-bone', 'valley-scar', 'hinata', 'seven-gods', 'fujihana', 'bleach', 'inuyasha', 'attack-on-titan', 'eren', 'mar-heaven', 'parasyte', 'tempest', 'code-geass', 'haku']) {
+for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'berserk', 'twin-shi', 'shi-yi', 'huo-linger', 'willow-god', 'sand-bone', 'valley-scar', 'hinata', 'seven-gods', 'fujihana', 'bleach', 'inuyasha', 'attack-on-titan', 'eren', 'mar-heaven', 'parasyte', 'tempest', 'code-geass', 'haku']) {
   test(`split preview and standalone themed HTML retain individual cover choices for ${theme}`, async() => {
     const { app, page } = await launchWithMarkdown(content, { preferences: { ...preferences, theme, editorLayout: 'split' } })
     try {
@@ -117,7 +117,7 @@ for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'berserk', 'twin-
       await page.locator('.covers-trigger').click()
       const menu = page.locator('.covers-menu:popover-open')
       await menu.locator('select').selectOption({ index: 2 })
-      const threeCovers = ['tempest', 'twin-shi', 'shi-yi', 'willow-god', 'berserk'].includes(theme)
+      const threeCovers = ['tempest', 'twin-shi', 'shi-yi', 'huo-linger', 'willow-god', 'berserk'].includes(theme)
       await menu.locator(threeCovers ? '[data-cover="3"]' : '[data-cover="5"]').click()
       await menu.locator('.done').click()
       const expected = threeCovers ? [1, 3, 3, 1, 2, 3] : [1, 5, 3, 4, 5, 1]
@@ -141,7 +141,7 @@ for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'berserk', 'twin-
       if (theme !== preferences.theme) {
         await reader.emulateMedia({ media: 'print' })
         const ornament = await reader.locator('.mu-container > h2').evaluate((el, themeId) => {
-          const raster = themeId === 'parasyte' || themeId === 'tempest' || themeId === 'code-geass'
+          const raster = themeId === 'huo-linger' || themeId === 'parasyte' || themeId === 'tempest' || themeId === 'code-geass'
           const style = getComputedStyle(el, raster || themeId === 'sand-bone' ? '::after' : '::before')
           const mime = raster ? 'data:image/webp' : 'data:image/svg+xml'
           return { embedded: style.backgroundImage.includes(mime), animation: style.animationName }

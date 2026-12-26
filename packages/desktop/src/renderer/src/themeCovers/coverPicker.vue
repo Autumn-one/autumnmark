@@ -177,7 +177,7 @@ const swap = ref<HTMLButtonElement>()
 const menu = ref<HTMLElement>()
 const galleryBase = computed(() => {
   const { base } = props
-  return base === 'tempest' || base === 'sand-bone' || base === 'twin-shi' || base === 'shi-yi' || base === 'willow-god' || base === 'berserk' ? base : null
+  return base === 'tempest' || base === 'sand-bone' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'willow-god' || base === 'berserk' ? base : null
 })
 const gallery = ref<InstanceType<typeof EffectGallery>>()
 const opened = ref(false)

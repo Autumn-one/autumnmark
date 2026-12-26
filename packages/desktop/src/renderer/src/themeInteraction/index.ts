@@ -1,4 +1,5 @@
 import { isAnimeTheme, type InteractionOptions } from '@shared/themeExperience'
+import { prepareMulberry } from './fireMulberry/sprites'
 import { animeGestures } from './anime/gestures'
 import { sceneFor, type Cue } from '../themeExperience/registry'
 import { startGust } from '../themeMotion/haku/weather'
@@ -33,6 +34,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   if (!scene || options.level === 'off') return
   const preset = scene
   const effect = scene.effect
+  if (effect === 'fireMulberry') void prepareMulberry()
   if (effect === 'heavenWheel') prepareHeaven(options.middle || options.scene || options.writing)
   if (effect === 'shiYi') prepareShiYi()
   const arc = arcFor(effect)
@@ -52,7 +54,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const tempest = id === 'tempest'
   const willow = effect === 'willow'
   if (willow) void prepareWillow()
-  const duel = effect === 'shiYi' || effect === 'twinShi' || effect === 'berserk'
+  const mulberry = effect === 'fireMulberry'
+  const duel = effect === 'shiYi' || effect === 'twinShi' || effect === 'berserk' || mulberry
   const sandBone = effect === 'sandBone'
   const eren = id === 'eren'
   const geass = id === 'code-geass'
@@ -169,6 +172,14 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       })
     })
   }
+  if (mulberry && options.writing) {
+    host.addEventListener('change', event => {
+      const target = event.target
+      if (!available(true) || !(target instanceof Element) || !target.matches('.mu-task-list-checkbox:checked')) return
+      crownTask(target)
+      play('task')
+    }, capture)
+  }
   function gesture(event: MouseEvent) {
     const start = down
     down = undefined
@@ -177,7 +188,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) return
     if (event.detail !== 1 || performance.now() - lastClick < 150) return
     const point = { x: event.clientX, y: event.clientY }
-    if (options.writing && event.target.matches('.mu-task-list-checkbox:checked')) {
+    if (options.writing && !mulberry && event.target.matches('.mu-task-list-checkbox:checked')) {
       if (fujihana) {
         const item = event.target.closest('li')
         const list = item?.parentElement
@@ -261,7 +272,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     brush.draw({ x: event.clientX, y: event.clientY }, response, undefined, 0, 1, artwork)
   }
   function hover(event: PointerEvent) {
-    if (((crow || willow || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
+    if (((crow || mulberry || willow || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
       event.buttons || event.pointerType === 'touch' || !available() || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !(event.target instanceof Element) || event.target.closest(excluded)) {
@@ -409,7 +420,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     if (options.writing) title = heading()
   }, capture)
   host.addEventListener('input', event => {
-    if (mar && event.target instanceof Element && event.target.matches('.mu-task-list-checkbox')) return
+    if ((mar || mulberry) && event.target instanceof Element && event.target.matches('.mu-task-list-checkbox')) return
     lastType = performance.now()
     if (!options.writing || composing) return
     const ember = jujutsu && !pauseTyping && event instanceof InputEvent && event.inputType.startsWith('insert')
@@ -468,6 +479,19 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
             brush.draw({ x, y }, 'leave', new DOMRect(x, y, width, height))
           }
           if (options.arrival) brush.draw({ x: box.left, y }, 'open', new DOMRect(box.left, y, width, height))
+          return
+        }
+        if (mulberry) {
+          const top = Math.max(0, box.top)
+          const height = Math.min(window.innerHeight, box.bottom) - top
+          const width = box.width
+          const depth = height * (full ? 0.52 : 0.3)
+          const x = box.left
+          if (previous && options.departure) {
+            const y = top + height - depth
+            brush.draw({ x, y }, 'leave', new DOMRect(x, y, width, depth))
+          }
+          if (options.arrival) brush.draw({ x, y: top }, 'open', new DOMRect(x, top, width, depth))
           return
         }
         const width = willow ? Math.min(box.width, full ? 1440 : 770) : Math.min(full ? 336 : 224, box.width * 0.68)

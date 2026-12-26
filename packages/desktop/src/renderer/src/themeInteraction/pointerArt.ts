@@ -8,6 +8,7 @@ import { lifetime, type TengEffect } from './teng'
 import { prepareTeng } from './teng/sprites'
 import { prepareForest } from './pineInk/paint'
 import { sunwardBurst } from './designs/sunward'
+import { duration as mulberryDuration } from './fireMulberry/gestures'
 import { eruptionDuration } from './marineford/sun'
 import { duration as crowDuration } from './itachi'
 import { circleDuration as novaDuration } from './namek/nova'
@@ -27,6 +28,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const gems = scene.effect === 'magicStones'
   const fire = scene.effect === 'fireOath'
   const crow = scene.effect === 'crowMoon'
+  const mulberry = scene.effect === 'fireMulberry'
   const namek = scene.effect === 'kiSurge'
   const willow = scene.effect === 'willow'
   const shiYi = scene.effect === 'shiYi'
@@ -91,7 +93,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         return
       }
       // A resting pointer can stay here for minutes, even on high refresh rate displays.
-      if (kind === 'dwell' || (namek && (kind === 'circle' || kind === 'charge'))) {
+      if (kind === 'dwell' || ((namek || mulberry) && (kind === 'circle' || kind === 'charge'))) {
         const tick = Math.floor(age / (1000 / (namek && !full ? 24 : 30)))
         if (tick === lastTick) {
           layer.frame = requestAnimationFrame(frame)
@@ -223,9 +225,53 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     })
   }
 
+  function mulberryStage(kind: keyof typeof mulberryDuration, point: Point, strength = 1, angle = 0, direction = 1) {
+    const duration = mulberryDuration[kind]
+    const lifetime = kind === 'charge' ? Infinity : duration
+    const box = host.getBoundingClientRect()
+    const left = Math.max(0, box.left)
+    const top = Math.max(0, box.top)
+    const width = Math.min(window.innerWidth, box.right) - left
+    const height = Math.min(window.innerHeight, box.bottom) - top
+    if (width <= 0 || height <= 0) return
+    const pane = kind === 'wheel' || kind === 'arrival' || kind === 'departure'
+    const size = Math.min(width / 1080, height / 770, 1.25) * scale
+    const zoom = pane || kind === 'circle' ? size : Math.min(1, Math.max(0.54, size))
+    let center = point
+    if (pane) {
+      center = { x: left + width / 2, y: top + height / 2 }
+    } else if (kind === 'circle') {
+      // Leave room for both wingtips when the loop grazes the edge of a split pane.
+      center = {
+        x: Math.min(left + width - 475 * zoom, Math.max(left + 475 * zoom, point.x)),
+        y: Math.min(top + height - 320 * zoom, Math.max(top + 365 * zoom, point.y))
+      }
+    }
+    const radius = kind === 'charge' ? 280 * zoom : kind === 'dwell' ? 255 * zoom
+      : kind === 'combo' ? 320 * zoom : Infinity
+    animate(kind, center, radius, lifetime, (c, age) => {
+      const t = unit(age / duration)
+      if (kind === 'circle') {
+        c.fillStyle = full ? '#10081699' : '#10081652'
+        c.fillRect(left - center.x, top - center.y, width, height)
+      }
+      c.scale(zoom, zoom)
+      c.globalCompositeOperation = 'lighter'
+      design[kind](c, {
+        viewport: { width: width / zoom, height: height / zoom, x: (center.x - left) / zoom, y: (center.y - top) / zoom, scale: zoom },
+        t, a: kind === 'charge' ? age / 1000 : angle, i: direction,
+        power: kind === 'charge' ? t : strength, accent: scene.primary
+      })
+    })
+  }
+
   function charge(point: Point, art: Scene) {
     if (crow) {
       crowStage('charge', point)
+      return
+    }
+    if (mulberry) {
+      mulberryStage('charge', point)
       return
     }
     if (namek) {
@@ -243,6 +289,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene) {
     if (crow) {
       crowStage(kind, point, strength)
+      return
+    }
+    if (mulberry) {
+      mulberryStage(kind, point, strength)
       return
     }
     if (namek) {
@@ -286,6 +336,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   function circle(point: Loop) {
     if (crow) {
       crowStage('circle', point, point.radius, point.spin)
+      return
+    }
+    if (mulberry) {
+      mulberryStage('circle', point, unit(point.radius / 150), point.origin, point.spin)
       return
     }
     if (namek || fire) {
@@ -351,6 +405,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       crowStage('flick', landing, 1, 1, angle)
       return
     }
+    if (mulberry) {
+      mulberryStage('flick', landing, 1, angle)
+      return
+    }
     if (namek) {
       namekStage('flick', landing, 1, angle)
       return
@@ -410,6 +468,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         design.stroke(c, { path: points, t: unit(age / 300), a: age / 260, power: scale, i: 0, accent: art.primary })
         return
       }
+      if (mulberry) {
+        design.stroke(c, { path: points, t: 1 - unit(remaining / 540), a: age / 1000, power: scale, i: 0, accent: art.primary })
+        return
+      }
       const fade = 1 - unit(remaining / 540)
       const f: Phase = {
         t: unit(age / 300),
@@ -462,6 +524,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       crowStage('dwell', point)
       return
     }
+    if (mulberry) {
+      mulberryStage('dwell', point)
+      return
+    }
     if (namek) {
       namekStage('dwell', point)
       return
@@ -482,6 +548,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   function edge(kind: 'arrival' | 'departure', point: Point) {
     if (crow) {
       crowStage(kind, point)
+      return
+    }
+    if (mulberry) {
+      mulberryStage(kind, point)
       return
     }
     if (tianya) {
@@ -599,6 +669,14 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       if (active?.kind !== 'wheel' || direction !== wheelDirection || active.until - performance.now() < 460) {
         wheelDirection = direction
         crowStage('wheel', point, 1, direction, -0.52)
+      }
+      return
+    }
+    if (mulberry) {
+      const direction = Math.sign(dy || dx)
+      if (active?.kind !== 'wheel' || wheelDirection !== direction || active.until - performance.now() < 360) {
+        wheelDirection = direction
+        mulberryStage('wheel', point, 1, 0, direction)
       }
       return
     }

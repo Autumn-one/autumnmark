@@ -5,6 +5,7 @@ import { requiem } from '../geass'
 import { ironResponse } from '../berserk/scenes'
 import { willowResponse } from '../willow/scenes'
 import { shiYiResponse } from '../shiYi'
+import { mulberryResponse } from '../fireMulberry/scenes'
 import { duelResponse } from '../twinShi/scenes'
 import { sandResponse } from '../sandBone/scenes'
 import { symbiosis } from '../parasyte/scenes'
@@ -64,6 +65,7 @@ const reactions = {
   berserk: { duration: 2010, draw: ironResponse },
   willow: { duration: 1400, draw: willowResponse },
   shiYi: { duration: 2980, draw: shiYiResponse },
+  fireMulberry: { duration: 1460, draw: mulberryResponse },
   twinShi: { duration: 2010, draw: duelResponse },
   sandBone: { duration: 1740, draw: sandResponse },
   ivoryDance: { duration: 1850, draw: ivoryDance },
