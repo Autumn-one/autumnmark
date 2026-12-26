@@ -1,7 +1,8 @@
 import type { Scene } from '../themeExperience/registry'
 import { circleDuration, turn, unit, type Design, type Phase } from './designs/motion'
-import { positionCanvas, responseCanvas, type Point } from './canvas'
-import { distance } from './pointerPath'
+import { beginTrailFrame, positionCanvas, responseCanvas, type Point } from './canvas'
+import { distance, type Loop } from './pointerPath'
+import { BoneWave } from './boneSpurs/wheel'
 import type { Pen } from './arcs/ink'
 import { lifetime, type TengEffect } from './teng'
 import { prepareTeng } from './teng/sprites'
@@ -21,6 +22,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const duel = scene.effect === 'twinShi' || scene.effect === 'berserk'
   const sand = scene.effect === 'sandBone'
   const heaven = scene.effect === 'heavenWheel'
+  const kimimaro = scene.effect === 'ivoryDance'
+  let wave: BoneWave | undefined
   const count = full ? 24 : 14
   const gusts = new Set<Animation>()
   const teng = scene.effect === 'bloodMoon'
@@ -34,21 +37,26 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     gusts.clear()
     active.canvas.remove()
     active = undefined
+    wave = undefined
   }
 
   function animate(kind: Effect, center: Point, radius: number, duration: number, paint: Paint) {
     stop()
     const box = host.getBoundingClientRect()
+    const followsPointer = kimimaro && kind === 'wheel'
     const left = Math.max(0, box.left, center.x - radius)
     const top = Math.max(0, box.top, center.y - radius)
     const width = Math.min(window.innerWidth, box.right, center.x + radius) - left
     const height = Math.min(window.innerHeight, box.bottom, center.y + radius) - top
     if (width <= 0 || height <= 0) return
-    const pen = responseCanvas(width, height, kind, 1600000)
+    // The wave can reverse and move across the pane. Keep a fixed local surface at full resolution.
+    const pen = followsPointer
+      ? responseCanvas(2 * radius, 2 * radius, kind)
+      : responseCanvas(width, height, kind, 1600000)
     if (!pen) return
     pen.canvas.dataset.design = scene.effect
     if (teng && kind === 'dwell') pen.canvas.style.mixBlendMode = 'lighten'
-    positionCanvas(pen, box, left, top)
+    if (!followsPointer) positionCanvas(pen, box, left, top)
     pen.lineCap = 'round'
     pen.lineJoin = 'round'
     const start = performance.now()
@@ -71,9 +79,13 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         }
         lastDwellFrame = tick
       }
-      pen.clearRect(0, 0, width, height)
-      pen.save()
-      pen.translate(center.x - left, center.y - top)
+      if (followsPointer) {
+        beginTrailFrame(pen, host, center, radius * 2)
+      } else {
+        pen.clearRect(0, 0, width, height)
+        pen.save()
+        pen.translate(center.x - left, center.y - top)
+      }
       // Fade the forest as one layer so overlapping needles don't stay opaque during the exit.
       if (pine && kind === 'circle') {
         pen.canvas.style.opacity = String((full ? 1 : 0.8) * Math.min(1, age / 48, remaining / 390))
@@ -175,7 +187,28 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     stage(kind, point, radius, 850 + strength * 550, art, strength)
   }
 
-  function circle(point: Point & { radius: number; spin: number }) {
+  function circle(point: Loop) {
+    if (kimimaro) {
+      // Fit the tilted forest in the visible pane while keeping the traced direction and starting angle.
+      const box = host.getBoundingClientRect()
+      const left = Math.max(0, box.left)
+      const top = Math.max(0, box.top)
+      const right = Math.min(window.innerWidth, box.right)
+      const bottom = Math.min(window.innerHeight, box.bottom)
+      const size = Math.min((right - left) / 506, (bottom - top) / 506, Math.max(0.56, point.radius / 145)) * scale
+      if (size <= 0) return
+      const radius = 245 * size
+      const center = {
+        x: Math.max(left + radius, Math.min(right - radius, point.x)),
+        y: Math.max(top + radius, Math.min(bottom - radius, point.y))
+      }
+      const duration = 2610
+      animate('circle', center, radius, duration, (c, age) => {
+        c.scale(size, size)
+        design.circle(c, { t: age / duration, a: point.origin, i: point.spin, power: 1, accent: scene.primary })
+      })
+      return
+    }
     if (pine) void prepareForest()
     const radius = pine
       ? Math.min(226, Math.max(89, point.radius * 1.76))
@@ -184,6 +217,21 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function flick(landing: Point, angle: number) {
+    if (kimimaro) {
+      const size = 0.88 * scale
+      // The spear tip reaches x = 144 in local coordinates at full extension.
+      const center = {
+        x: landing.x - 144 * size * Math.cos(angle),
+        y: landing.y - 144 * size * Math.sin(angle)
+      }
+      const duration = 820
+      animate('flick', center, 350 * size, duration, (c, age) => {
+        c.rotate(angle)
+        c.scale(size, size)
+        design.flick(c, { t: age / duration, a: age / 260, i: 0, power: 1, accent: scene.primary })
+      })
+      return
+    }
     const duration = 620
     animate('flick', landing, 220 * scale, duration, (c, age) => {
       const progress = unit(age / duration)
@@ -300,7 +348,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       })
       return
     }
-    if (duel || paths || tempest || requiem || heaven || scene.effect === 'ivoryDance' || scene.effect === 'symbiosis') {
+    if (duel || paths || tempest || requiem || heaven || kimimaro || scene.effect === 'symbiosis') {
       // Anchor to the crossed edge even if the first sample is already well inside the pane.
       const edges = [
         { distance: x - box.left, angle: 0 },
@@ -353,6 +401,32 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function wheel(point: Point, dx: number, dy: number) {
+    if (kimimaro) {
+      const box = host.getBoundingClientRect()
+      const left = Math.max(0, box.left)
+      const top = Math.max(0, box.top)
+      const width = Math.min(window.innerWidth, box.right) - left
+      const height = Math.min(window.innerHeight, box.bottom) - top
+      if (width <= 0 || height <= 0) return
+      const now = performance.now()
+      const bounds = new DOMRect(left, top, width, height)
+      if (!wave || !active) {
+        const size = Math.min(0.78 * scale, width / 340, height / 340)
+        const next = new BoneWave(size)
+        next.feed(point, dx, dy, bounds, now)
+        animate('wheel', next.center, Math.ceil(366 * size), next.until - now, (c, age) => {
+          next.paint(c, now + age, design.wheel, scene.primary)
+        })
+        if (active) wave = next
+      } else {
+        wave.feed(point, dx, dy, bounds, now)
+        active.until = wave.until
+      }
+      vx = -Math.sign(dx)
+      vy = -Math.sign(dy)
+      stirMargins(now)
+      return
+    }
     if (teng) {
       const direction = Math.sign(dy || dx)
       if (active?.kind !== 'wheel' || direction !== wheelDirection) {

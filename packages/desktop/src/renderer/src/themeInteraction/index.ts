@@ -7,7 +7,8 @@ import { prepareHeaven } from './heaven/textures'
 import { pointerGestures } from './pointer'
 import { selectionArt } from './selection'
 import { arcFor } from './arcs'
-import { spineTrail } from './kimimaro'
+import { spineTrail } from './boneSpurs/whip'
+import { prepareGrove, prepareJoints, prepareSpurs } from './boneSpurs/spurs'
 import { hoverTrail } from './hoverTrail'
 import { techniqueAt } from './jujutsu'
 import { chapterScene, cutBounds } from './fujihana'
@@ -52,9 +53,11 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const geass = id === 'code-geass'
   const caretEffects = fujihana || parasyte || eren || tempest || geass || duel || sandBone
   const full = options.level === 'full'
-  const trail = options.hover && !anime
-    ? (kimimaro ? spineTrail(host, full) : hoverTrail(host, scene, full))
-    : undefined
+  if (kimimaro) {
+    prepareSpurs()
+    if (options.hover || options.flick) prepareJoints()
+    if (options.wheel || options.circle) prepareGrove()
+  }
   let state = 0
   let previousCover: Element | null = null
   let previousSlot: number | undefined
@@ -81,6 +84,9 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const allowed = (allowInactive = false) => available(allowInactive) && !muted()
   const gestures = anime ? animeGestures(host, anime, options, brush.draw, play, allowed, excluded, capture) : undefined
   const pointer = pointerGestures(host, id, scene, options, allowed, activePane, excluded, signal)
+  const trail = options.hover && !anime
+    ? (kimimaro ? spineTrail(host, full, () => pointer?.suppressTrail() ?? false) : hoverTrail(host, scene, full))
+    : undefined
   const selection = options.selection ? selectionArt(host, id, scene, options.level === 'full', available, muted, signal) : undefined
   function reset() {
     cancelAnimationFrame(rewardFrame)

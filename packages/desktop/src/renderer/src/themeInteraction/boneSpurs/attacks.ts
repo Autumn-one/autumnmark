@@ -241,23 +241,12 @@ export function coil(g: Pen, power: number, clock: number, release = -1) {
   thrown(g, ease(r / 0.36), 844, 38, 28, 165, 1, 2.4, 1.12)
 }
 
-export function clicks(g: Pen, t: number, kind: 'spikes' | 'forest' | 'context' | 'combo') {
+export function clicks(g: Pen, t: number, kind: 'forest' | 'context' | 'combo') {
   const p = ease(t * 3.3),
     tail = smooth((t - 0.53) / 0.47)
   g.globalAlpha *= smooth(t / 0.07) * (1 - tail)
   const parts = []
-  if (kind === 'spikes') {
-    for (let j = 0; j < 7; j++) {
-      const a = (tau * j) / 7 + t * 0.42
-      const r = 23 + 24 * tail
-      const far = r + 90 * p
-      parts.push(
-        spike(cos(a) * r, sin(a) * r, cos(a) * far, sin(a) * far, 0.51 * sin(j), 0.16, 0.97)
-      )
-      redPetal(g, cos(a + 0.32) * far * 0.76, sin(a + 0.32) * far * 0.76, 22, a + 0.21, 0.74)
-    }
-    camellia(g, 0, 0, 0.32 * p, 0.31, p, tail)
-  } else if (kind === 'forest') {
+  if (kind === 'forest') {
     dot(g, 25, -47 * p, 36 * p, '#b83b2abf')
     scars(g, 0, 64, 116 * p, 243)
     for (const [j, [x, y, b, c]] of [

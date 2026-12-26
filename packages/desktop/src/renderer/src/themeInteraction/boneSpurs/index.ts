@@ -2,8 +2,10 @@ import type { Design } from '../designs/motion'
 import type { Pen } from '../arcs/ink'
 import { clicks, coil, flourish } from './attacks'
 import { redPetal } from './camellia'
-import { deep, red } from './ink'
-import { gate, orbit, rush, wheel } from './movement'
+import { deep } from './ink'
+import { dwell, gate, spear } from './movement'
+import { fernDance } from './fern'
+import { wheelSpike } from './wheel'
 import { drawBone, spike } from './spurs'
 
 // The illustrations use a 360-unit square. Pointer stages have a radius of 50.
@@ -39,24 +41,15 @@ export const kimimaro: Design = {
     gate(g, t, true)
   },
   flick(g, { t }) {
-    // Align the leading needle's tip at (158, -96) with the flight endpoint.
-    g.translate(40, 0)
-    g.rotate(Math.atan2(96, 158))
-    g.scale(0.26, 0.26)
-    g.translate(-158, 96)
-    rush(g, t)
+    spear(g, t)
   },
-  wheel(g, { a }) {
-    stage(g)
-    wheel(g, a)
-  },
-  circle(g, { t, a }) {
-    stage(g, 1.18)
-    orbit(g, t, a, false)
+  wheel: wheelSpike,
+  circle(g, { t, a, i }) {
+    fernDance(g, t, i || -1, a)
   },
   dwell(g, { t, a }) {
     stage(g)
-    orbit(g, t, a, true)
+    dwell(g, t, a)
   },
   stroke(g, { i, power }) {
     const side = i % 2 ? -1 : 1
@@ -76,11 +69,4 @@ export const kimimaro: Design = {
       if (index % 3 === 0) redPetal(g, x + 6, side * 9, 6, -0.7, 0.8)
     }
   }
-}
-
-export function trailSpur(g: Pen, size: number) {
-  g.scale(size, size)
-  g.fillStyle = red
-  g.fillRect(-1, -0.65, 20, 1.3)
-  drawBone(g, spike(0, 0, 16, -13, 0.46, 0.13, 1.34))
 }

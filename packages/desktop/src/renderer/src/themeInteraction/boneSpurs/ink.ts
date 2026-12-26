@@ -82,7 +82,7 @@ export function brush(
   g: Pen,
   point: Curve,
   width: (t: number) => number,
-  color: string,
+  color: Paint,
   seed: number,
   from = 0,
   to = 1,
@@ -108,7 +108,7 @@ export function brush(
   const band = (
     offset: number,
     w: number,
-    col: string,
+    col: Paint,
     opacity: number,
     jitter: number,
     lo: number,
@@ -187,7 +187,7 @@ export function streak(
   u: number,
   v: number,
   width: number,
-  ink = deep,
+  ink: Paint = deep,
   seed = 29,
   from = 0,
   to = 1,
@@ -230,4 +230,48 @@ export function scars(g: Pen, x: number, y: number, r: number, seed: number) {
       g.fill()
     }
   })
+}
+
+export function alpha(g: Pen, a: number, paint: () => void) {
+  if (a <= 0) return
+  g.save()
+  g.globalAlpha *= clamp(a)
+  paint()
+  g.restore()
+}
+
+export function textureShadow(g: Pen, blur = 4, down = 2, color = '#0d1a15a6') {
+  g.shadowBlur = blur
+  g.shadowOffsetX = down * 0.37
+  g.shadowOffsetY = down
+  g.shadowColor = color
+}
+
+export function sparkle(g: Pen, x: number, y: number, r: number, a: number, hot = '#fff4cd') {
+  place(g, x, y, a, r, r, () => {
+    haze(g, 0, 0, 1.2, '#ffaf5ab8')
+    path(
+      g,
+      'M0 -1.1 Q.026 -.11 .22 -.08 L1.8 0 L.23 .076 Q.03 .11 0 1.1 Q-.06 .09 -.22 .071 L-1.8 0 L-.2 -.074 Q-.04 -.1 0 -1.1Z',
+      hot
+    )
+  })
+}
+
+export function arc(
+  g: Pen,
+  x: number,
+  y: number,
+  r: number,
+  a: number,
+  b: number,
+  color: string,
+  w: number,
+  proportion = 1
+) {
+  g.beginPath()
+  g.ellipse(x, y, r, r * proportion, 0, a, b)
+  g.strokeStyle = color
+  g.lineWidth = w
+  g.stroke()
 }

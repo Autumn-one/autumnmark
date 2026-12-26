@@ -11,66 +11,95 @@ import {
   streak,
   dot,
   type Curve,
-  type Pair
+  mix,
+  textureShadow,
+  sparkle
 } from './ink'
-import { spike, chip, barbs } from './spurs'
+import { spike, chip, barbs, dart, fragment } from './spurs'
 import { camellia, redPetal } from './camellia'
 
-const { PI, sin, cos, max, abs, sqrt, pow } = Math
+const { PI, sin, cos, max, min, abs, sqrt, pow, round } = Math
 
-export function rush(g: Pen, t: number) {
-  const draw = ease(t / 0.33),
-    tail = smooth((t - 0.26) / 0.74)
-  g.globalAlpha *= smooth(t / 0.055) * (1 - smooth((t - 0.46) / 0.54))
-  const point = (u: number, k: number): Pair => [-166 + 324 * u, 90 - 186 * u + k]
-  const lances = []
-  for (const [i, [offset, len, pad, thick, roll]] of [
-    [0, 0.67, 0, 0.63, 0.54],
-    [-37, 0.43, 0.23, 0.64, -0.48],
-    [35, 0.35, 0.17, 0.53, 1.05]
-  ].entries()) {
-    const u = draw * (1 - pad) + tail * pad
-    const back = max(0.004, u - len * (1 - tail))
-    if (u < 0.01) continue
-    const [x, y] = point(back, offset),
-      [a, b] = point(u, offset)
-    streak(g, ...point(tail * 0.92, offset), a, b, i ? 7 : 14, deep, 141 * i)
-    streak(g, ...point(tail * 0.92, offset + 8), a, b + 6, i ? 1.8 : 3, red, 68)
-    if (u > back) lances.push(spike(x, y, a, b, roll + 1.63 * t, 0.05, thick))
-  }
-  const rand = generator(327)
-  for (let j = 0; j < 75; j++) {
-    const u = rand(),
-      h = (rand() - 0.5) * 127
-    const [x, y] = point(u, h)
-    if (u < tail || u > draw) continue
-    dot(g, x, y, 0.45 + rand() * 4, j % 6 ? deep : red, rand() * 1.6, -0.54)
-  }
-  for (let i = 0; i < 6; i++) {
-    const u = 0.18 + 0.105 * i
-    const [x, y] = point(u, (i % 2 ? 1 : -1) * (23 + 18 * sin(i)))
-    if (u < draw) lances.push(chip(x + t * 43, y, 6 + 0.5 * i, t * 1.9, i))
-  }
-  barbs(g, lances)
-  const thread: Curve = (u) => [-157 + 300 * u, 95 - 193 * u + sin(u * 6.8 - t * 2) * 30]
-  brush(g, thread, (u) => 2.55 * sin(PI * u), red, 78, tail, draw, false)
-  for (const [u, k, r] of [
-    [0.22, -74, 24],
-    [0.46, 76, 32],
-    [0.59, -68, 20],
-    [0.77, 62, 26],
-    [0.22, 40, 17]
-  ]) {
-    const [x, y] = point(u, k)
-    redPetal(
+export function spear(g: Pen, t: number) {
+  const thrust = ease(t / 0.334)
+  const tail = smooth((t - 0.26) / 0.71)
+  const fracture = smooth((t - 0.42) / 0.57)
+  const fade = smooth(t / 0.057) * (1 - smooth((t - 0.57) / 0.43))
+  if (fade <= 0) return
+  g.save()
+  g.globalAlpha *= fade
+  const x = -166 + 188 * thrust + 38 * fracture
+  const len = 253 * (1 - 0.29 * fracture)
+  const deploy = thrust * 0.3 + 0.7
+  const end = x + len * 0.495,
+    back = x - len * 0.5
+  const streakEnd = min(151, end)
+  for (let j = 0; j < 7; j++) {
+    const offset = [0, -31, 23, 6, 41, -47, 12][j]
+    const target = streakEnd - [15, 41, 49, 72, 106, 123, 25][j]
+    const source = -169 + tail * 146 + 5 * j
+    if (target <= source) continue
+    streak(
       g,
-      x + 54 * (t - 0.3),
-      y + 41 * t,
-      r * ease((draw - u) / 0.23),
-      -0.35 + cos(5 * u) + t * 2,
-      0.69
+      source,
+      offset,
+      target,
+      offset * 0.48,
+      [19, 6, 5, 7, 1.9, 1.7, 2.1][j],
+      [deep, green, green, red, red, deep, '#ac6930'][j],
+      45 + j,
+      0,
+      1,
+      -4 + j
     )
   }
+  const wind: Curve = (u) => [mix(-160, 103, u) + 47 * tail, -8 + 31 * sin(u * 6.74 - t * 3.7)]
+  brush(g, wind, (u) => 3.51 * sin(u * PI), red, 899, tail, 0.86, false)
+  const rand = generator(197)
+  for (let i = 0; i < 63; i++) {
+    const u = rand()
+    const d = (rand() - 0.5) * (142 - 62 * u)
+    const X = -159 + u * 290 + 91 * tail
+    if (X > end || X < -168 + tail * 117) continue
+    dot(g, X, d, 1 + rand() * 6, i % 6 ? deep : red, rand() * 1.91, 0)
+  }
+  for (let i = 0; i < 13; i++) {
+    const u = rand()
+    const v = (i % 2 === 0 ? -1 : 1) * (21 + rand() * 32)
+    const X = back - 51 + u * 202 + 54 * tail
+    const a = -0.8 + 0.5 * sin(i * 6.2) + t * 5
+    if (i % 3 === 0) redPetal(g, X, v, 14 + 10 * rand(), a, 0.77)
+    else fragment(g, X, v, 7 + 12 * rand(), a, i)
+  }
+  g.save()
+  g.globalAlpha *= 1 - fracture * 0.87
+  shadow(g, x - 19, 3, 0, len * 0.61, 39, '#3f241594')
+  textureShadow(g, 4, 2.2, '#241a0fc4')
+  const idx = round(clamp(t * 1.6) * 5)
+  dart(g, x, len, idx, deploy)
+  g.restore()
+  const ribbons: Curve = (u) => [
+    x + len * (-0.42 + 0.65 * u) + 9 * cos(12 * u - t * 4),
+    sin(12 * u - 4 * t) * (28 - 16 * u)
+  ]
+  for (let j = -1; j < 3; j++) {
+    const l = (j * tau + t * 4 - PI / 2) / 12
+    brush(g, ribbons, (u) => 3.2 * (1 - u), red, 11, max(l, 0.042), min(l + PI / 12, 1), false)
+  }
+  const flash = clamp(1 - abs(t - 0.33) / 0.16)
+  sparkle(g, end - 8, 0, flash * 13, -0.2)
+  if (fracture > 0) {
+    for (let i = 0; i < 10; i++)
+      fragment(
+        g,
+        end - 53 - 111 * rand() * fracture,
+        (rand() - 0.5) * 155 * fracture,
+        fracture * (17 + 8 * rand()),
+        i * 0.64 + t * 9,
+        i
+      )
+  }
+  g.restore()
 }
 
 export function gate(g: Pen, t: number, leaving: boolean) {
@@ -165,13 +194,11 @@ export function gate(g: Pen, t: number, leaving: boolean) {
   }
 }
 
-export function orbit(g: Pen, t: number, angle: number, dwell: boolean) {
-  const p = ease(t / 0.41),
-    tail = dwell ? 0 : smooth((t - 0.54) / 0.46)
-  const pulse = dwell ? 0.07 * sin(angle) : 0
-  const r = (dwell ? 86 : 117) * (p + 0.2 * tail + pulse)
+export function dwell(g: Pen, t: number, angle: number) {
+  const p = ease(t / 0.41)
+  const r = 86 * (p + 0.07 * sin(angle))
   const ring: Curve = (u) => [r * cos(u * tau), r * sin(u * tau)]
-  g.globalAlpha *= smooth(t / 0.09) * (1 - tail)
+  g.globalAlpha *= smooth(t / 0.09)
   brush(g, ring, (u) => 2 + 5 * sin(u * PI), deep, 532, 0, p)
   brush(
     g,
@@ -186,42 +213,16 @@ export function orbit(g: Pen, t: number, angle: number, dwell: boolean) {
     p,
     false
   )
-  const count = dwell ? 3 : 8,
+  const count = 3,
     parts = []
   for (let j = 0; j < count; j++) {
-    const a = (j * tau) / count + angle * (dwell ? 0.09 : 0.36)
-    const b = a + (dwell ? 1.92 : 0.88)
+    const a = (j * tau) / count + angle * 0.09
+    const b = a + 1.92
     const rad = 0.77 * r
     parts.push(spike(cos(a) * rad, sin(a) * rad, cos(b) * r, sin(b) * r, 0.56 * sin(a), 0.22, 0.96))
     redPetal(g, cos(b) * r * 1.21, sin(b) * r * 1.21, 21, b, 0.8)
   }
   barbs(g, parts)
-  if (dwell) camellia(g, 0, 0, p * 0.47, angle * 0.05, p, tail)
+  camellia(g, 0, 0, p * 0.47, angle * 0.05, p)
   thrown(g, p, 68, 46, 82, 145, 0.88)
-}
-
-export function wheel(g: Pen, phase: number) {
-  g.rotate(PI / 2)
-  const parts = []
-  const spine: Curve = (u) => [51 * sin(u * 6.8 + phase), 127 - 255 * u]
-  brush(g, spine, (u) => 19 * sin(PI * u), deep, 82)
-  brush(
-    g,
-    (u) => [54 * sin(u * 6.8 + phase + 0.51), 127 - 255 * u],
-    () => 2.6,
-    red,
-    23,
-    0,
-    1,
-    false
-  )
-  for (let j = 0; j < 5; j++) {
-    const u = j * 0.184
-    const [x, y] = spine(u)
-    const [a, b] = spine(u + 0.22)
-    parts.push(spike(x, y, a, b - 26, 0.61 * cos(j + phase), 0.07, 1.08))
-    redPetal(g, x - 24, y - 9, 19, -phase + j, 0.64)
-  }
-  barbs(g, parts)
-  thrown(g, 1, 49, 61, 36, 131, 0.57)
 }

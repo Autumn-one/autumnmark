@@ -7,6 +7,7 @@ export interface Sample extends Point {
 export interface Loop extends Point {
   radius: number
   spin: number
+  origin: number
 }
 
 const minLoopPoints = 6
@@ -97,7 +98,7 @@ function closedLoop(hit: Point, path: Sample[], start: number, end: number): Loo
   total += Math.abs(closing)
   const spin = Math.sign(twiceArea)
   if (!validWinding(signed, total, minClosedWinding, spin)) return
-  return { x: cx, y: cy, radius: (width + height) / 4, spin }
+  return { x: cx, y: cy, radius: (width + height) / 4, spin, origin: Math.atan2(hit.y - cy, hit.x - cx) }
 }
 
 // Scan backwards so the approach to the circle doesn't count as part of the loop.
@@ -162,10 +163,10 @@ export function circleIn(path: Sample[]): Loop | undefined {
     const spin = Math.sign(twiceArea)
     if (!validWinding(signed, total, minOpenWinding, spin)) continue
     if (!best || gapRatio < best.gapRatio) {
-      best = { x: cx, y: cy, radius: (width + height) / 4, spin, gapRatio }
+      best = { x: cx, y: cy, radius: (width + height) / 4, spin, gapRatio, origin: Math.atan2(a.y - cy, a.x - cx) }
     }
   }
-  return best ? { x: best.x, y: best.y, radius: best.radius, spin: best.spin } : undefined
+  return best ? { x: best.x, y: best.y, radius: best.radius, spin: best.spin, origin: best.origin } : undefined
 }
 
 export function flickFrom(path: Sample[]) {

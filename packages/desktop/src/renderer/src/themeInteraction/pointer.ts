@@ -36,7 +36,8 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   if (!design) return
   const art = pointerArt(host, design, scene, options.level === 'full')
   const teng = id === 'xianni-teng'
-  const traceCircle = (id === 'code-geass' || id === 'berserk' || id === 'twin-shi') && options.circle
+  const kimimaro = id === 'kimimaro'
+  const traceCircle = (kimimaro || id === 'code-geass' || id === 'berserk' || id === 'twin-shi') && options.circle
   const capture = { signal, passive: true, capture: true }
   const controls = excluded + ', [draggable="true"], [role="slider"], [role="menu"]'
   const path: Sample[] = []
@@ -74,7 +75,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     function settle() {
       if (!available() || document.getSelection()?.isCollapsed === false) return
       // A stationary mouse can outlast a wheel gesture or a sword strike.
-      if (teng && art.current()) {
+      if ((teng && art.current()) || (kimimaro && art.current() === 'circle')) {
         dwellTimer = window.setTimeout(settle, 120)
         return
       }
@@ -387,6 +388,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     scroll() {
       if (art.current() !== 'wheel') interrupt()
     },
-    suppressTap: () => suppressTap
+    suppressTap: () => suppressTap,
+    suppressTrail: () => art.current() === 'circle' || art.current() === 'flick'
   }
 }

@@ -17,6 +17,8 @@ test('Kimimaro sends bone spurs across the document boundary and through charged
     const host = page.locator('.editor-wrapper')
     await expect(host).toHaveAttribute('data-motion-theme', theme)
     await expect(host.locator('.mu-paragraph').first()).toHaveText('Willow branches in the rain.')
+    await host.hover()
+    await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true)
     const box = await host.boundingBox()
     if (!box) throw new Error('Missing editor bounds')
     const x = Math.round(box.x + box.width * 0.38)
@@ -65,6 +67,98 @@ test('Kimimaro sends bone spurs across the document boundary and through charged
     await edge('pointerleave')
     await edge('pointerenter')
     await expect(page.locator('canvas.theme-response')).toHaveCount(0)
+    expect(errors).toEqual([])
+  } finally {
+    await app.close()
+  }
+})
+
+test('Kimimaro scrolls through a growing wave and replaces its trailing bones with a fern grove', async() => {
+  test.setTimeout(60000)
+  const theme = 'kimimaro'
+  const options = { ...defaults(theme), level: 'full' as const, dwell: false }
+  const original = 'Willow branches in the rain.\n\n'.repeat(50)
+  const { app, page, filePath } = await launchWithMarkdown(original, {
+    preferences: {
+      theme, themeExperiences: [options], followSystemTheme: false,
+      themeMotionReduce: true, autoSave: false
+    }
+  })
+  try {
+    const errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.bringToFront()
+    const host = page.locator('.editor-wrapper')
+    await expect(host).toHaveAttribute('data-motion-theme', theme)
+    await host.hover()
+    await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true)
+    const box = await host.boundingBox()
+    if (!box) throw new Error('Missing editor bounds')
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    const response = (kind: string) => page.locator(`canvas[data-response="${kind}"]`)
+    const scroll = host.locator('.editor-component')
+    const mouse = page.mouse
+    await mouse.move(x - 126, y - 35, { steps: 22 })
+    const spine = response('spine')
+    await expect(spine).toBeVisible()
+    await expect(spine).toHaveCount(0)
+    await mouse.move(x, y, { steps: 22 })
+    const wheel = response('wheel')
+    await mouse.wheel(0, 143)
+    await expect.poll(() => scroll.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+    await expect(wheel).toHaveAttribute('data-design', 'ivoryDance')
+    const surface = await wheel.elementHandle()
+    if (!surface) throw new Error('Missing wheel surface')
+    // Measure bone pixels relative to the pointer, independent of DPI and display scaling.
+    const displacement = async() => surface.evaluate((el, y) => {
+      const canvas = el as HTMLCanvasElement
+      if (!canvas.isConnected) return 0
+      const g = canvas.getContext('2d')
+      if (!g) throw new Error('Missing wheel context')
+      const box = canvas.getBoundingClientRect()
+      const pixels = g.getImageData(0, 0, canvas.width, canvas.height).data
+      let sum = 0
+      let count = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 3] < 128 || pixels[i] < 185 || pixels[i + 1] < 155 || pixels[i + 2] < 115) continue
+        sum += Math.floor(i / 4 / canvas.width)
+        count++
+      }
+      return count < 70 ? 0 : box.top - y + sum / count * box.height / canvas.height
+    }, y)
+    await expect.poll(displacement, { intervals: [50, 75, 100] }).toBeGreaterThan(18)
+    await mouse.wheel(0, -83)
+    await expect.poll(displacement, { intervals: [50, 75, 100] }).toBeLessThan(-18)
+    await expect(wheel).toHaveCount(1)
+    expect(await surface.evaluate(el => el.isConnected)).toBe(true)
+    await expect(wheel).toHaveCount(0)
+    for (let i = 0; i <= 32; i++) {
+      const a = Math.PI * i / 16
+      await mouse.move(x + 112 * Math.cos(a), y + 112 * Math.sin(a))
+    }
+    const forest = response('circle')
+    await expect(forest).toHaveCSS('pointer-events', 'none')
+    await expect(spine).toHaveCount(0)
+    await expect.poll(() => forest.evaluate((canvas: HTMLCanvasElement) => {
+      const g = canvas.getContext('2d')
+      if (!g) throw new Error('Missing circle context')
+      const image = g.getImageData(0, 0, canvas.width, canvas.height / 2)
+      let sunset = 0
+      let bone = 0
+      for (let i = 0; i < image.data.length; i += 16) {
+        const pixels = image.data
+        if (pixels[i + 3] < 150) continue
+        if (pixels[i] > 140 && pixels[i + 1] < 106 && pixels[i + 2] < 100) sunset++
+        if (pixels[i] > 195 && pixels[i + 1] > 175 && pixels[i + 2] > 140) bone++
+      }
+      return sunset > 100 && bone > 100
+    }, undefined, { timeout: 750 }), { intervals: [80, 100, 135], timeout: 2300 }).toBe(true)
+    await expect(host.locator('canvas.theme-response')).toHaveCount(0)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(page.locator('canvas.theme-response')).toHaveCount(0)
+    expect(readFileSync(filePath, 'utf8')).toBe(original)
     expect(errors).toEqual([])
   } finally {
     await app.close()

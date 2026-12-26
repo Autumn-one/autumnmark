@@ -1,6 +1,8 @@
 import type { Pen } from '../arcs/ink'
 import { generator, path, shadow } from './ink'
 import url from './spurs.webp?url'
+import jointsUrl from './joints.webp?url'
+import groveUrl from './grove.webp?url'
 
 // The atlas contains 24 views of the sculpt in 0.12 radian steps, then one strip of broken tips.
 // Panes share the decoded texture. Small selection tiles need only a single draw per spike.
@@ -8,11 +10,26 @@ const tileWidth = 176
 const tileHeight = 528
 const shardSize = 80
 let atlas: HTMLImageElement | undefined
+let joints: HTMLImageElement | undefined
+let grove: HTMLImageElement | undefined
+
+function load(url: string) {
+  const image = new Image()
+  image.src = url
+  return image
+}
+
+export function prepareJoints() {
+  if (!joints) joints = load(jointsUrl)
+}
+
+export function prepareGrove() {
+  if (!grove) grove = load(groveUrl)
+}
 
 export function prepareSpurs() {
   if (atlas) return
-  atlas = new Image()
-  atlas.src = url
+  atlas = load(url)
 }
 
 interface Bone {
@@ -123,4 +140,87 @@ export function barbs(g: Pen, parts: Bone[], fade = 1) {
   }
   for (const part of parts) drawBone(g, part)
   g.restore()
+}
+
+export function tip(
+  g: Pen,
+  x: number,
+  y: number,
+  endX: number,
+  endY: number,
+  width: number,
+  index: number
+) {
+  drawBone(g, spike(x, y, endX, endY, index % 2 ? 0.89 : 0.18, -0.11, width))
+}
+
+export function fragment(
+  g: Pen,
+  x: number,
+  y: number,
+  width: number,
+  angle: number,
+  index: number
+) {
+  drawBone(g, chip(x, y, width * 0.75, angle, index))
+}
+
+// Six spear angles sit beside a 3×3 grid of articulated vertebrae.
+export function vertebra(g: Pen, radius: number, turn: number) {
+  prepareJoints()
+  if (!joints?.naturalWidth) {
+    drawBone(g, chip(0, 0, radius, turn, 0))
+    return
+  }
+  const f = Math.round(Math.max(0, Math.min(1, turn)) * 8)
+  const s = radius / 110
+  g.drawImage(
+    joints,
+    1092 + (f % 3) * 236,
+    Math.floor(f / 3) * 194,
+    236,
+    194,
+    -118 * s,
+    -97 * s,
+    236 * s,
+    194 * s
+  )
+}
+
+export function dart(g: Pen, x: number, length: number, frame: number, spread: number) {
+  prepareJoints()
+  if (!joints?.naturalWidth) {
+    tip(g, x - length / 2, 0, x + length / 2, 0, 1, 0)
+    return
+  }
+  const w = ((182 * length) / 522) * 1.085 * spread
+  const h = (580 * length) / 522
+  g.save()
+  g.translate(x, 0)
+  g.rotate(Math.PI / 2)
+  g.drawImage(joints, 182 * frame, 0, 182, 580, -w / 2, -h / 2, w, h)
+  g.restore()
+}
+
+// Each variant has six rotations. Keep the tip 15 pixels below the tile edge when revealing its shaft.
+export function shaft(g: Pen, variant: number, length: number, height: number, breadth: number) {
+  prepareGrove()
+  if (!grove?.naturalWidth) {
+    tip(g, 0, length - height, 0, -height, breadth, variant)
+    return
+  }
+  const row = variant % 3
+  const column = (variant * 7 + 2 * row + 3) % 6
+  const s = length / 676
+  g.drawImage(
+    grove,
+    column * 206,
+    row * 716,
+    206,
+    716,
+    -103 * s * breadth,
+    -height - 15 * s,
+    206 * s * breadth,
+    716 * s
+  )
 }
