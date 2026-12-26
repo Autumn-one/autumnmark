@@ -42,7 +42,7 @@ export function isAnimeTheme(id: string): id is AnimeTheme {
 export function defaults(id: string): ExperienceOptions {
   const featured = isFeaturedTheme(id)
   return {
-    id, level: 'gentle', click: true, scene: true, hover: featured, writing: id === 'itachi' || isAnimeTheme(id) || id === 'eren' || id === 'berserk' || id === 'twin-shi' || id === 'shi-yi' || id === 'huo-linger' || id === 'willow-god' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass',
+    id, level: 'gentle', click: true, scene: true, hover: featured, writing: id === 'madara' || id === 'itachi' || isAnimeTheme(id) || id === 'eren' || id === 'berserk' || id === 'twin-shi' || id === 'shi-yi' || id === 'huo-linger' || id === 'willow-god' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass',
     charge: featured, wheel: featured, flick: featured, circle: featured, dwell: featured,
     stroke: featured, middle: featured, arrival: featured, departure: featured, combo: featured, selection: featured,
     sound: false, music: 30, ambient: 50, effects: 20, voice: 70, duck: true, captions: true,

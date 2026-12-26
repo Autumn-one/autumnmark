@@ -202,6 +202,30 @@
         "themeAudio/sounds/wing.ogg": "e0979cfe85f7606df3fcc231f4c2d0dc829e3e2a97f4ad06870987da3085a569"
       }
     },
+    "madara": {
+      "revision": 1,
+      "files": {
+        "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
+        "assets/themes/anime/madara-eye.svg": "7be293071cee73a98bb1da10ce7c703d77619832b2b8be39503f3b20dadb9e1a",
+        "assets/themes/anime/madara-fan.svg": "bf22c018be6a280ecc4fe2e53cd5893a431043fe699ee83172e94e30c4ed03ac",
+        "assets/themes/anime/madara-ink.webp": "dd2342643178e689c9cb9de8d642fb0779857a94fca3de7a6ff3f621c12a3206",
+        "assets/themes/anime/madara-side.webp": "af273e80fbef8cf930af5bfb4d23b3c32cb2cc51290fd1e5ea4c4522d5c62b7d",
+        "assets/themes/anime/madara.webp": "3508e16089a9b02deefdc4607cf46d68183c76e719995397e422c8cba7dbbe24",
+        "assets/themes/anime/madara.woff2": "99c39063f6998e1309c45dd50442d91338d923ee0197c12f4045cb6dd6e3f22d",
+        "assets/themes/anime/serif.woff2": "5954788dc0479c1696df5e22633069015910a069251e5675d0cdd96e34186d3e",
+        "assets/themes/madara.theme.css": "1c925af0728e4f6174b787f8898c54b1b677c04d0edb4db9ea9ad8ff562a7f9c",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/rain.ogg": "a47fffc6d52261a94749e854a35b2a0bdb9e2be38baf8cb23b098af5806a9111",
+        "themeAudio/sounds/rift.ogg": "c9999e6e71c663261ff652931e13c03d2cf7cfce72226eadc7976221beb412f7",
+        "themeAudio/sounds/spark.ogg": "a9d8d81c8c3ecc5230fb5a0084ecd1c62e382ae8f8af31aa740ae4d4c4bde1c8",
+        "themeCovers/art/madara-1-wide.webp": "edf3ab304e8f18381af3335d67fd3cd8a695fb9ea5840a3a265f8deefc747e3e",
+        "themeCovers/art/madara-2-wide.webp": "bc36d07e4cd2971c0af8cbcd5a3526e9b271ca61dfd844e018dc32575db15dcb",
+        "themeCovers/art/madara-2.webp": "f7af1eefdeb18e60bf0cbf146bb78431ee117c95dc5f14383ee082207f6f8212",
+        "themeCovers/art/madara-3-wide.webp": "0aeee11d27187c877c81a28c6ab586a5e963ce6c6c82197dae45974a35053f2f",
+        "themeCovers/art/madara-3.webp": "90f42a9a888b4c99e380d7628d8e3ae6cff4196fad3713a7593cdcde2c9d00e7"
+      }
+    },
     "valley-rift": {
       "revision": 2,
       "files": {

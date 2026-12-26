@@ -25,6 +25,10 @@ export const featuredThemes = [
     id: 'itachi', name: '月下鸦影', dark: true, background: '#0d0c10',
     keywords: '火影忍者 宇智波鼬 月下鴉影 写轮眼 寫輪眼 万花筒 月读 月讀 天照 十拳剑 鸦分身 Naruto Itachi Uchiha Sharingan Tsukuyomi Amaterasu'
   },
+  {
+    id: 'madara', name: '血月降临', dark: true, background: '#151315',
+    keywords: '血月降臨 火影忍者 宇智波斑 うちはマダラ 写轮眼 寫輪眼 轮回眼 輪迴眼 须佐能乎 須佐能乎 天碍震星 无限月读 無限月讀 Naruto Uchiha Madara Blood Moon'
+  },
   { id: 'valley-rift', name: '山河两断', dark: false, background: '#fcf4e2' },
   { id: 'valley-reunion', name: '和解之印', dark: true, background: '#071328' },
   {

@@ -241,6 +241,7 @@ const hint = computed(() => {
     case 'eren': return 'experience.erenHint'
     case 'mar-heaven': return 'experience.marHint'
     case 'parasyte': return 'experience.parasyteHint'
+    case 'madara': return 'experience.madaraHint'
     case 'code-geass': return 'experience.geassHint'
     case 'bleach':
     case 'inuyasha':

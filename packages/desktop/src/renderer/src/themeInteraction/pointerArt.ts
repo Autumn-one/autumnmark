@@ -5,6 +5,7 @@ import { distance, type Loop } from './pointerPath'
 import { BoneWave } from './boneSpurs/wheel'
 import type { Pen } from './arcs/ink'
 import { lifetime, type TengEffect } from './teng'
+import { chargeTime, durations } from './madara'
 import { prepareTeng } from './teng/sprites'
 import { prepareForest } from './pineInk/paint'
 import { sunwardBurst } from './designs/sunward'
@@ -28,6 +29,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const gems = scene.effect === 'magicStones'
   const fire = scene.effect === 'fireOath'
   const crow = scene.effect === 'crowMoon'
+  const madara = scene.effect === 'madara'
   const mulberry = scene.effect === 'fireMulberry'
   const namek = scene.effect === 'kiSurge'
   const willow = scene.effect === 'willow'
@@ -93,7 +95,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         return
       }
       // A resting pointer can stay here for minutes, even on high refresh rate displays.
-      if (kind === 'dwell' || ((namek || mulberry) && (kind === 'circle' || kind === 'charge'))) {
+      if (kind === 'dwell' || ((madara || namek || mulberry) && (kind === 'circle' || kind === 'charge'))) {
         const tick = Math.floor(age / (1000 / (namek && !full ? 24 : 30)))
         if (tick === lastTick) {
           layer.frame = requestAnimationFrame(frame)
@@ -109,7 +111,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         pen.translate(center.x - left, center.y - top)
       }
       // Composite dense effects once so overlapping needles and plasma fade together.
-      if (namek || crow) {
+      if (namek || madara || crow) {
         pen.canvas.style.opacity = String((full ? 1 : 0.76) * Math.min(1, age / 48, remaining / Math.min(300, duration * 0.31)))
       } else if (pine && kind === 'circle') {
         pen.canvas.style.opacity = String((full ? 1 : 0.8) * Math.min(1, age / 48, remaining / 390))
@@ -153,7 +155,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         i: 0,
         accent: artwork.primary
       }
-      if (kind === 'combo' && power === 1 && t > 0.22 && !fire && !requiem && !paths && !tempest && !gems && !duel && !willow && scene.effect !== 'symbiosis') {
+      if (kind === 'combo' && power === 1 && t > 0.22 && !madara && !fire && !requiem && !paths && !tempest && !gems && !duel && !willow && scene.effect !== 'symbiosis') {
         c.save()
         c.globalAlpha *= 0.58
         design.release(c, { ...phase, t: (t - 0.22) / 0.78 })
@@ -283,7 +285,22 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       tengStage('charge', point)
       return
     }
-    stage('charge', point, 100 * scale, 1100, art)
+    stage('charge', point, 100 * scale, madara ? chargeTime : 1100, art)
+  }
+
+  function madaraCast(kind: 'release' | 'middle' | 'circle', point: Point, power = 1) {
+    const duration = durations[kind]
+    const radius = full ? Infinity : kind === 'middle' ? 420 : 310
+    animate(kind, point, radius, duration, (c, age, remaining, box) => {
+      const left = Math.max(box.left, 0, point.x - radius)
+      const top = Math.max(box.top, 0, point.y - radius)
+      const width = Math.min(box.right, window.innerWidth, point.x + radius) - left
+      const height = Math.min(box.bottom, window.innerHeight, point.y + radius) - top
+      design[kind](c, {
+        t: age / duration, a: age / 260, power, i: 0, accent: scene.primary,
+        viewport: { x: point.x - left, y: point.y - top, width, height, scale }
+      })
+    })
   }
 
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene) {
@@ -297,6 +314,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     }
     if (namek) {
       namekStage(kind, point, strength)
+      return
+    }
+    if (madara && kind !== 'combo') {
+      madaraCast(kind, point, strength)
       return
     }
     if (tianya && kind === 'middle') {
@@ -336,6 +357,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   function circle(point: Loop) {
     if (crow) {
       crowStage('circle', point, point.radius, point.spin)
+      return
+    }
+    if (madara) {
+      madaraCast('circle', point)
       return
     }
     if (mulberry) {
@@ -604,7 +629,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       })
       return
     }
-    if (duel || paths || tempest || requiem || heaven || kimimaro || fire || namek || scene.effect === 'symbiosis') {
+    if (madara || duel || paths || tempest || requiem || heaven || kimimaro || fire || namek || scene.effect === 'symbiosis') {
       // Anchor to the crossed edge even if the first sample is already well inside the pane.
       const edges = [
         { distance: x - box.left, angle: 0 },
@@ -624,7 +649,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       const radius = scene.effect === 'symbiosis' ? 56 : 102
       const inset = (scene.effect === 'symbiosis' ? 48 : offset) * scale - nearest.distance
       const center = { x: x + Math.cos(nearest.angle) * inset, y: y + Math.sin(nearest.angle) * inset }
-      stage(kind, center, radius * scale, duration, scene, 1, scene.effect === 'berserk' ? 0 : nearest.angle)
+      stage(kind, center, radius * scale, duration, scene, 1, scene.effect === 'berserk' || madara ? 0 : nearest.angle)
       return
     }
     if (teng) {

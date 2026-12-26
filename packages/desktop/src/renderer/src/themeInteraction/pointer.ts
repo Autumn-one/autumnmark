@@ -3,6 +3,7 @@ import { coverScene, coverSelector } from '../themeCovers/library'
 import type { Scene } from '../themeExperience/registry'
 import type { Point } from './canvas'
 import { chapterScene } from './fujihana'
+import { chargeTime } from './madara'
 import { pointerArt } from './pointerArt'
 import { designFor } from './designs'
 import { prepareForest } from './pineInk/paint'
@@ -46,7 +47,8 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   if (tianya && (options.circle || options.middle || options.arrival || options.departure || options.wheel)) {
     prepareTianya(options.circle, options.middle)
   }
-  const traceCircle = (fire || crow || mulberry || namek || tianya || kimimaro || id === 'code-geass' || id === 'berserk' || id === 'shi-yi' || id === 'twin-shi' || id === 'willow-god') && options.circle
+  const madara = id === 'madara'
+  const traceCircle = (madara || fire || crow || mulberry || namek || tianya || kimimaro || id === 'code-geass' || id === 'berserk' || id === 'shi-yi' || id === 'twin-shi' || id === 'willow-god') && options.circle
   const capture = { signal, passive: true, capture: true }
   const controls = excluded + ', [draggable="true"], [role="slider"], [role="menu"]'
   const path: Sample[] = []
@@ -84,7 +86,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     function settle() {
       if (!available() || document.getSelection()?.isCollapsed === false) return
       // A stationary mouse can outlast a wheel gesture or a sword strike.
-      if ((teng && art.current()) || ((fire || crow || mulberry || namek || kimimaro || tianya) && art.current() === 'circle')) {
+      if ((teng && art.current()) || ((madara || fire || crow || mulberry || namek || kimimaro || tianya) && art.current() === 'circle')) {
         dwellTimer = window.setTimeout(settle, 120)
         return
       }
@@ -234,7 +236,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
       (crow && options.charge && elapsed >= holdDelay && document.getSelection()?.isCollapsed !== false)) {
       suppressTap = true
       combo = undefined
-      const power = Math.min(1, Math.max(0, (elapsed - holdDelay) / 1100))
+      const power = Math.min(1, Math.max(0, (elapsed - holdDelay) / (madara ? chargeTime : 1100)))
       art.burst('release', start, power, artwork)
     } else if (options.combo) {
       combo = nextCombo(combo, end)
@@ -398,7 +400,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     else cancelPress()
   }, { signal })
   // Paper-bound effects follow each pane, including transitions to the toolbar.
-  const boundary = tianya || crow || mulberry || namek || id === 'marineford-embers' || id === 'xianni-heaven' || id === 'kimimaro' || id === 'eren' || id === 'berserk' || id === 'shi-yi' || id === 'twin-shi' || id === 'willow-god' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' ? host : document.documentElement
+  const boundary = madara || tianya || crow || mulberry || namek || id === 'marineford-embers' || id === 'xianni-heaven' || id === 'kimimaro' || id === 'eren' || id === 'berserk' || id === 'shi-yi' || id === 'twin-shi' || id === 'willow-god' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' ? host : document.documentElement
   boundary.addEventListener('pointerenter', edge, { signal })
   boundary.addEventListener('pointerleave', edge, { signal })
   window.addEventListener('blur', reset, { signal })
