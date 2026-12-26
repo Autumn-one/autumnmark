@@ -12,6 +12,7 @@ import { twinShi } from '../twinShi/gestures'
 import { sandBone } from '../sandBone/gestures'
 import { parasyte } from '../parasyte/gestures'
 import { geass } from '../geass'
+import { eightGates } from '../eightGates'
 import { marinefordEmbers } from '../marineford/gestures'
 import { bleach } from './bleach'
 import { xianniHeaven } from '../heaven'
@@ -68,6 +69,7 @@ export const designs = {
   'mar-heaven': marHeaven,
   parasyte,
   'code-geass': geass,
+  'eight-gates': eightGates,
   bleach,
   inuyasha,
   'attack-on-titan': attackOnTitan,

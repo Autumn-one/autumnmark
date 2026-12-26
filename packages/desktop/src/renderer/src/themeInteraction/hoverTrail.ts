@@ -22,6 +22,7 @@ import { fireTrail } from './marineford/gestures'
 import { swordTrail } from './tianya/gestures'
 import { crowTrail } from './itachi'
 import { electricTrail } from './namek/gestures'
+import { steamTrail } from './eightGates'
 
 interface Mark {
   point: Point
@@ -46,10 +47,11 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const fire = scene.effect === 'fireOath'
   const tianya = scene.effect === 'moonBlade'
   const namek = scene.effect === 'kiSurge'
+  const gates = scene.effect === 'eightGates'
   const willow = scene.effect === 'willow'
   const madara = scene.effect === 'madara'
   const crow = scene.effect === 'crowMoon'
-  const continuous = crow || madara || willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek
+  const continuous = crow || madara || willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek || gates
   const limit = continuous ? 32 : teng ? 48 : full ? 8 : 6
   const duration = crow ? 420 : namek ? 270 : command || iron || duel || madara ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
@@ -120,6 +122,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         pen.globalAlpha = Math.min(1, 1.1 * (1 - (now - tip.born) / duration)) * (full ? 0.85 : 0.65)
         const points = marks.map(mark => mark.point)
         if (crow) crowTrail(pen, points, full)
+        else if (gates) steamTrail(pen, points, now)
         else if (namek) electricTrail(pen, points, now / 1000, true)
         else if (tianya) swordTrail(pen, points, now / 1000, full ? 1 : 0.72)
         else if (madara) dragonTrail(pen, points, full)

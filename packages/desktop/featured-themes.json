@@ -1099,6 +1099,24 @@
         "themeCovers/art/code-geass-5-wide.webp": "3e523dbd81e146b6d23c8684b88acf7ad6330fd8f4c4e0ea075f82be799e7907",
         "themeCovers/art/code-geass-5.webp": "ecc44408ef7cfe8ea65c17439daf4167c675600e1a3df7a4089d3ca39ac6beab"
       }
+    },
+    "eight-gates": {
+      "revision": 1,
+      "files": {
+        "assets/themes/eight-gates.theme.css": "c5f80739f8843f1e32a0167931baf88f9d260b0c2aa9835fea4dfac130b6934c",
+        "assets/themes/eight-gates/arena.webp": "74d4c7993edf22c577a0b96d74eefee6215e0cb8f553b4678b783729edc9d59f",
+        "assets/themes/eight-gates/dragon.webp": "81ad310cd477135842a1f39c9a86c0450713153ace8f9e3bdd2b8fd764ba482c",
+        "assets/themes/eight-gates/flame.svg": "8aff7115e70fcc0c8d14914d61b9506bee4f8b746eff02b368f6dac4720fcc37",
+        "assets/themes/eight-gates/guy.webp": "5f382995999dd737270410d0c68370b27e52ad26503e660463f197442cc7104e",
+        "assets/themes/eight-gates/tiger.webp": "f8416af7cd544bd75ff8d6870ebd915a8828b3d1ffa0bdfeb7f358207c95fabc",
+        "assets/themes/eight-gates/titles.webp": "d4b62f7c4984c2e2f0cddbaa272fcabbf67399b38c5cc3487c14fffb15caea93",
+        "assets/themes/eight-gates/type.webp": "c25ee633980db4003e4d06be56dca330d52d5b5dcb54b292c7f3cedbdafe66f5",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/leaves.ogg": "282c86e53670366ba6ff28632092d5aff2668cf94ca4f63731a0f80880aafe53",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/rift.ogg": "c9999e6e71c663261ff652931e13c03d2cf7cfce72226eadc7976221beb412f7",
+        "themeAudio/sounds/spark.ogg": "a9d8d81c8c3ecc5230fb5a0084ecd1c62e382ae8f8af31aa740ae4d4c4bde1c8"
+      }
     }
   }
 }

@@ -325,6 +325,7 @@
       "selection": "Kemik Zırh",
       "writing": "Kum Mührü"
     },
+    "eightGatesHint": "Akşam Fili için beş kereye kadar tıklayın. Gündüz Kaplanı için sağ, Sabah Tavusu için orta tuşa tıklayın. Gece Guy için basılı tutup bırakın. Sekiz kapıyı açmak için bir daire çizin.",
     "sandBoneHint": "Kum toplamak için tıklayın, kalkan için sağ tıklayın. Kum mezarı için basılı tutup bırakın, kemik ormanı için orta tuşa basın veya kum hapishanesi için daire çizin.",
     "geassHint": "Emir vermek için basılı tutup bırakın. Şahı koymak için orta tuşa tıklayın. Anlaşma mührü için bir daire çizin.",
     "parasyteHint": "Sahne için kapağın sağına, sinir sinyali için bir H2 başlığına tıklayın. İki bıçağı açmak için basılı tutup bırakın.",

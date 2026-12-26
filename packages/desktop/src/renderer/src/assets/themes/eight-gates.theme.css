@@ -1,0 +1,138 @@
+:root {
+  color-scheme: dark;
+  --editorBgColor: #100e10;
+  --editorColor: #e1d7d1;
+  --sideBarBgColor: #151314;
+  --themeColor: #ff684c;
+  --folio-ink: #ffefe0;
+  --folio-soft: #cbb7ad;
+  --folio-rule: #493234;
+  --folio-print: #ff5134;
+  --folio-second: #ffb478;
+  --folio-tint: #2c1a1a;
+  --folio-quote: #21171a;
+  --folio-inline: #ff9a76;
+  --folio-literal: #b4dfcb;
+  --folio-mark: #6b241a;
+  --folio-mark-ink: #fff1d9;
+  --folio-heading-spacing: 0.06em;
+  --folio-prose-spacing: 0.02em;
+  --folio-code-radius: 6px;
+  --h1Color: #fff4e6;
+  --h2Color: #ffe5cb;
+  --h3Color: #ff9676;
+  --h4Color: #ffc595;
+  --h5Color: #e3bdb0;
+  --h6Color: #c69b91;
+  --codeBgColor: #26191a;
+  --itemBgColor: #59201c;
+  --cover-art: url('./eight-gates/guy.webp?inline');
+  --gate-arena: url('./eight-gates/arena.webp?inline');
+  --gate-calligraphy: url('./eight-gates/type.webp?inline');
+  --gate-flame: url('./eight-gates/flame.svg?inline');
+}
+
+.use-theme-font .mu-container {
+  --proseHeadingFont: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+  --proseFont: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+}
+
+.theme-sidebar::before {
+  background: var(--sidebar-landscape) center 58% / 72% auto no-repeat, var(--gate-arena) right bottom / cover;
+  opacity: 0.52;
+}
+
+.side-bar .side-bar-file.active {
+  color: var(--folio-ink);
+  background: linear-gradient(98deg, #75231f, #391c1a 84%, transparent);
+  box-shadow: inset 3px 0 var(--folio-print);
+}
+
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    min-height: clamp(144px, 34cqi, 326px);
+    margin-block: 0.7em;
+    padding: clamp(34px, 9cqi, 94px) 44% clamp(48px, 11cqi, 96px) 4.2%;
+    border-radius: 8px;
+    background:
+      linear-gradient(94deg, #0c090b 8%, #100b0cf5 43%, #0c090b99 53%, transparent 68%),
+      var(--cover-art) right 39% / 54% auto no-repeat,
+      var(--gate-arena) center / cover,
+      #160a0b;
+    box-shadow: inset 0 -1px #e9482c57;
+    text-shadow: 0 2px 8px #130403;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '开 · 休 · 生 · 伤 · 杜 · 景 · 惊';
+    left: 4.2%;
+    bottom: clamp(18px, 5.6cqi, 52px);
+    font: 600 clamp(10px, 1.95cqi, 20px)/1.2 var(--proseHeadingFont, serif);
+    letter-spacing: 0.08em;
+    color: #edbba9;
+    white-space: nowrap;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '死';
+    display: grid;
+    place-items: center;
+    left: max(169px, 34cqi);
+    bottom: clamp(13px, 4.96cqi, 47px);
+    width: 1.78em;
+    height: 1.78em;
+    background: #b1291c;
+    color: #ffe9d0;
+    border: 1px solid #ff745a;
+    box-shadow: 0 0 1.2em #ff260977;
+    font: 700 clamp(10px, 1.95cqi, 20px)/1 var(--proseHeadingFont, serif);
+    letter-spacing: normal;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading),
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-inline-start: 1.52em;
+    background: linear-gradient(90deg, #cc3923, transparent 85%) left bottom / 100% 1px no-repeat;
+    padding-bottom: 0.22em;
+  }
+  :scope :is(h2, h3):is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    width: 1.1em;
+    height: 1.1em;
+    inset: 0.12em auto auto 0;
+    background: var(--gate-flame) center / contain no-repeat;
+  }
+  :scope :is(h4, h5, h6):is(.mu-atx-heading, .mu-setext-heading) {
+    padding-inline-start: 1.18em;
+    background: linear-gradient(112deg, transparent 22%, #ce3524 22% 48%, transparent 48% 60%, #ffab68 60% 77%, transparent 77%) left 0.26em / 0.77em 0.87em no-repeat;
+  }
+  :scope .mu-paragraph {
+    --strong-color: #ff8162;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) {
+    background: linear-gradient(97deg, #88271f40, #6d1b1512 75%, transparent);
+    --folio-soft: #f6d3bb;
+  }
+  :scope .mu-thematic-break {
+    background: var(--gate-flame) center / 22px no-repeat;
+  }
+}
+
+.gates-sample .mu-container > h1:first-of-type:not(.mu-active) > .mu-content {
+  display: block;
+  min-height: 14cqi;
+  background: var(--gate-calligraphy) left center / contain no-repeat;
+  mix-blend-mode: screen;
+  color: transparent;
+  text-shadow: none;
+}
+
+@container (max-width: 415px) {
+  .mu-container h1:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '开 休 生 伤 杜 景 惊';
+  }
+  .mu-container h1:is(.mu-atx-heading, .mu-setext-heading)::before {
+    left: 115px;
+  }
+  .mu-container h1:is(.mu-atx-heading, .mu-setext-heading) {
+    background-size: cover, auto 100%, cover, cover;
+    background-position: center, right 34% center, center, center;
+  }
+}

@@ -19,6 +19,7 @@ import { twinLions } from './hinata'
 import { paintFujihana, type FujihanaEffect } from './fujihana'
 import { arcFor, type Reaction } from './arcs'
 import { surgeDuration } from './namek/cover'
+import { gateDurations, gateTransition } from './eightGates'
 import { isAnimeTheme } from '@shared/themeExperience'
 import type { Gesture } from './anime/actions'
 import { animeResponse } from './anime/response'
@@ -29,6 +30,10 @@ const willowDurations: Partial<Record<ResponseKind, number>> = {
   click: 480, context: 620, type: 260, open: 1200, leave: 900, save: 680, reward: 1100
 }
 const heavenDurations: Partial<Record<ResponseKind, number>> = { click: 480, double: 700, context: 780 }
+
+const gateTimings: Partial<Record<ResponseKind, number>> = {
+  click: 990, double: 990, context: 1630, open: gateDurations.arrival, leave: gateDurations.departure
+}
 
 function isGesture(kind: ResponseKind): kind is Gesture {
   return kind === 'click' || kind === 'double' || kind === 'context' ||
@@ -58,6 +63,7 @@ function durationMs(kind: ResponseKind, full: boolean, sceneDuration?: number) {
 
 export function painter(host: HTMLElement, scene: Scene, full: boolean) {
   const arc = arcFor(scene.effect)
+  const gates = scene.effect === 'eightGates'
   const anime = isAnimeTheme(scene.effect) ? scene.effect : undefined
   const willow = scene.effect === 'willow'
   const duel = scene.effect === 'shiYi' || scene.effect === 'twinShi' || scene.effect === 'berserk'
@@ -83,8 +89,17 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     else if (largeContext) size = full ? 366 : 238
     else if (kind === 'type') size = 72
     else if (kind === 'double') size = full ? 248 : 164
+    if (gates && (kind === 'click' || kind === 'double')) {
+      const radius = full ? 255 : 168
+      rect = new DOMRect(point.x - radius, point.y - radius, radius * 2, radius * 2)
+    }
+    if (gates && (kind === 'context' || kind === 'scene')) {
+      const left = Math.max(bounds.left, 0)
+      const top = Math.max(bounds.top, 0)
+      rect = new DOMRect(left, top, Math.min(bounds.right, window.innerWidth) - left, Math.min(bounds.bottom, window.innerHeight) - top)
+    }
     if (kind === 'context' && !anime) {
-      const radius = scene.effect === 'void' ? (full ? 140 : 92) : size / 2
+      const radius = gates ? Math.min(bounds.width * .27, 240) : scene.effect === 'void' ? (full ? 140 : 92) : size / 2
       point = besideMenu(point, bounds, radius)
     }
     let response: {
@@ -114,7 +129,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const left = area?.left ?? point.x - width / 2
     const top = area?.top ?? point.y - height / 2
     const origin = { x: point.x - left, y: point.y - top }
-    const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind)
+    const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind, gates ? 1600000 : Infinity)
     if (!c) return
     const { canvas } = c
     if (scene.effect === 'shiYi') canvas.style.mixBlendMode = 'screen'
@@ -128,8 +143,9 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const storm = scene.effect === 'clash' && kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
     const heavenDuration = scene.effect === 'heavenWheel' ? heavenDurations[kind] : undefined
     const namekDuration = scene.effect === 'kiSurge' && kind === 'scene' ? surgeDuration(artwork.slot) : undefined
+    const gateTiming = gates ? gateTimings[kind] : undefined
     const willowDuration = willow ? willowDurations[kind] : undefined
-    const duration = response?.duration ?? willowDuration ?? heavenDuration ?? namekDuration ?? durationMs(kind, full, arc?.duration)
+    const duration = response?.duration ?? gateTiming ?? willowDuration ?? heavenDuration ?? namekDuration ?? durationMs(kind, full, arc?.duration)
     function frame(now: number) {
       start ??= now
       const t = Math.max(0, (now - start) / duration)
@@ -154,7 +170,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       } else if (scene.effect === 'tempest' && (kind === 'type' || kind === 'chapter' || kind === 'milestone' || kind === 'open' || kind === 'leave')) {
         tempestWriting(c, kind, t, width, height)
       } else if (kind === 'open' || kind === 'leave') {
-        if (scene.effect === 'magicStones') marGate(c, t, width, height, kind === 'leave')
+        if (gates) gateTransition(c, kind === 'open', width, height, t)
+        else if (scene.effect === 'magicStones') marGate(c, t, width, height, kind === 'leave')
         else if (scene.effect === 'requiem') turnBoard(c, kind === 'open', width, height, t)
         else if (scene.effect === 'berserk') ironTransition(c, kind === 'open', width, height, t)
         else if (willow) willowTransition(c, kind === 'open', width, height, t)
