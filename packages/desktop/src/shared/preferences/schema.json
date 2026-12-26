@@ -177,7 +177,7 @@
     "description": "Editor--Visible formatting commands in display order.",
     "type": "array",
     "items": { "type": "string" },
-    "default": ["blockType", "strong", "em", "del", "inline_code", "link", "symbols", "table", "footnote", "color", "font"]
+    "default": ["blockType", "strong", "em", "del", "sup", "sub", "inline_code", "link", "symbols", "table", "footnote", "color", "font"]
   },
   "topFormatToolbarExpanded": {
     "description": "Editor--Last expanded state of the formatting toolbar.",

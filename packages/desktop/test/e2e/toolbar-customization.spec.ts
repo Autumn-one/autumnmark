@@ -84,8 +84,13 @@ test('drags commands and restores the order before a preset', async() => {
     await dialog.getByText('Minimal', { exact: true }).click()
     await expect(rows).toHaveCount(3)
     await dialog.getByText('Undo preset').click()
-    await expect(rows).toHaveCount(11)
+    await expect(rows).toHaveCount(13)
     await expect(rows.first()).toContainText('Bold')
+    await dialog.getByText('Technical writing', { exact: true }).click()
+    await expect(dialog.getByLabel('Superscript', { exact: true })).toBeChecked()
+    await expect(dialog.getByLabel('Subscript', { exact: true })).toBeChecked()
+    await dialog.getByLabel('Subscript', { exact: true }).uncheck()
+    await expect(dialog.locator('fieldset').filter({ hasText: 'Inline formatting' }).getByLabel('Subscript', { exact: true })).toBeVisible()
   } finally {
     await app.close()
   }

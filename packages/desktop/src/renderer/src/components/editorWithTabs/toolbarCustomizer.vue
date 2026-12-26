@@ -117,7 +117,7 @@ const dialog = ref<HTMLDialogElement>()
 const items = computed(() => normalizeToolbarItems(preferences.topFormatToolbarItems))
 const presets = {
   minimal: ['strong', 'em', 'link'],
-  technical: ['blockType', 'strong', 'inline_code', 'pre', 'inline_math', 'link', 'table', 'footnote'],
+  technical: ['blockType', 'strong', 'inline_code', 'pre', 'inline_math', 'sup', 'sub', 'link', 'table', 'footnote'],
   allCommands: toolbarItems
 }
 const dragged = ref<string | null>(null)
@@ -154,6 +154,7 @@ const names: Record<string, string> = {
   inline_code: 'menu.format.inlineCode', inline_math: 'menu.format.inlineMath', clear: 'menu.format.clearFormat',
   u: 'menu.format.underline', mark: 'menu.format.highlight', hr: 'menu.paragraph.horizontalRule',
   strong: 'menu.format.bold', em: 'menu.format.italic', del: 'menu.format.strikethrough',
+  sup: 'menu.format.superscript', sub: 'menu.format.subscript',
   link: 'menu.format.hyperlink', table: 'menu.paragraph.table', footnote: 'preferences.markdown.extensions.footnote'
 }
 

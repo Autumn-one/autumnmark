@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { defaultToolbarItems, normalizeToolbarItems } from '@shared/preferences/toolbar'
+import { defaultToolbarItems, normalizeToolbarItems, toolbarItems } from '@shared/preferences/toolbar'
 
 describe('toolbar item preferences', () => {
-  it('adds inline code after strike only for new defaults', () => {
-    expect(defaultToolbarItems).toHaveLength(11)
-    expect(defaultToolbarItems[defaultToolbarItems.indexOf('del') + 1]).toBe('inline_code')
-    const old = defaultToolbarItems.filter(id => id !== 'inline_code')
-    expect(normalizeToolbarItems(old)).toEqual(old)
+  it('places superscript and subscript between strike and inline code only for new defaults', () => {
+    expect(defaultToolbarItems).toHaveLength(13)
+    expect(toolbarItems).toHaveLength(24)
+    const delIndex = defaultToolbarItems.indexOf('del')
+    expect(defaultToolbarItems.slice(delIndex, delIndex + 4)).toEqual(['del', 'sup', 'sub', 'inline_code'])
+    const oldWithoutScripts = defaultToolbarItems.filter(id => id !== 'sup' && id !== 'sub')
+    expect(normalizeToolbarItems(oldWithoutScripts)).toEqual(oldWithoutScripts)
+    const oldWithoutCode = oldWithoutScripts.filter(id => id !== 'inline_code')
+    expect(normalizeToolbarItems(oldWithoutCode)).toEqual(oldWithoutCode)
     const extras = ['clear', 'inline_math', 'mark', 'u', 'hr']
     expect(normalizeToolbarItems(extras)).toEqual(extras)
   })

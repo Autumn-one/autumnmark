@@ -1056,7 +1056,7 @@ for (const language of ['en', 'zh-CN']) {
       await expect(more).toBeVisible()
       await more.hover()
       await expect(page.locator('.mt-icon-tooltip:visible')).toHaveText(language === 'en' ? 'More commands' : '更多命令')
-      await expect(controls.locator('.command-item')).toHaveCount(22)
+      await expect(controls.locator('.command-item')).toHaveCount(24)
       expect(await controls.evaluate(el => el.clientHeight)).toBe(height)
       if (language === 'en') await selectWysiwygText(page.locator('.editor-component .mu-paragraph-content').first(), 'chosen')
       else await selectSourceText(page, 'chosen')
@@ -1124,3 +1124,140 @@ test('reuses text and background colors independently', async() => {
     await app.close()
   }
 })
+
+for (const mode of ['wysiwyg', 'split', 'source'] as const) {
+  const modePreferences = {
+    editorLayout: mode === 'split' ? 'split' : 'wysiwyg',
+    sourceCodeModeEnabled: mode === 'source',
+    topFormatToolbarExpanded: true
+  } as const
+
+  test('formats chemical formulas with superscript/subscript and continuous typing in ' + mode, async() => {
+    const { app, page } = await launchDraft('H2O and Fe3+\n', modePreferences)
+    try {
+      const controls = toolbar(page)
+      const sup = controls.getByRole('button', { name: 'Superscript', exact: true })
+      const sub = controls.getByRole('button', { name: 'Subscript', exact: true })
+      await expect(sup).toBeVisible()
+      await expect(sub).toBeVisible()
+      await expect(sup.locator('sup')).toHaveText('2')
+      await expect(sub.locator('sub')).toHaveText('2')
+
+      const order = await controls.locator('[data-command]').evaluateAll(els =>
+        els.map(el => el.getAttribute('data-command'))
+      )
+      const delIndex = order.indexOf('del')
+      expect(order.slice(delIndex, delIndex + 4)).toEqual(['del', 'sup', 'sub', 'inline_code'])
+
+      const content = page.locator('.editor-component .mu-paragraph-content').first()
+      const readMarkdown = () => mode === 'wysiwyg'
+        ? content.evaluate(el => (el as ContentElement).__MUYA_BLOCK__.muya.getMarkdown())
+        : getMarkdownContent(page, app)
+      const selectRange = async(target: string, range?: { start: number; end: number }) => {
+        if (mode === 'wysiwyg') {
+          await content.click()
+          await content.evaluate((element, { target, range }) => {
+            const block = (element as ContentElement).__MUYA_BLOCK__
+            const offset = block.text.indexOf(target)
+            if (offset < 0) throw new Error(`Missing target ${target} in ${block.text}`)
+            const start = offset + (range?.start ?? 0)
+            const end = offset + (range?.end ?? target.length)
+            block.setCursor(start, end, true)
+          }, { target, range })
+        } else {
+          await selectSourceText(page, target, range ?? { start: 0, end: target.length })
+        }
+      }
+
+      await selectRange('2')
+      await sub.click()
+      await expect.poll(readMarkdown).toContain('H<sub>2</sub>O and Fe3+')
+      await expect(sub).toHaveAttribute('aria-pressed', 'true')
+      await sub.click()
+      await expect.poll(readMarkdown).toContain('H2O and Fe3+')
+      await expect(sub).toHaveAttribute('aria-pressed', 'false')
+      await page.keyboard.press('ControlOrMeta+z')
+      await expect.poll(readMarkdown).toContain('H<sub>2</sub>O and Fe3+')
+
+      await selectRange('3+')
+      await sup.click()
+      await expect.poll(readMarkdown).toContain('H<sub>2</sub>O and Fe<sup>3+</sup>')
+      await expect(sup).toHaveAttribute('aria-pressed', 'true')
+      await sub.click()
+      await expect.poll(readMarkdown).toContain('H<sub>2</sub>O and Fe<sub>3+</sub>')
+      await expect(sub).toHaveAttribute('aria-pressed', 'true')
+      await expect(sup).toHaveAttribute('aria-pressed', 'false')
+
+      await selectRange('3+', { start: 1, end: 2 })
+      await sup.click()
+      await expect.poll(readMarkdown).toContain('H<sub>2</sub>O and Fe<sub>3</sub><sup>+</sup>')
+      await page.keyboard.press('ControlOrMeta+z')
+      await expect.poll(readMarkdown).toContain('H<sub>2</sub>O and Fe<sub>3+</sub>')
+
+      await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, '')
+      const activeContent = page.locator('.editor-component .mu-paragraph-content').first()
+      const readActive = () => mode === 'wysiwyg'
+        ? activeContent.evaluate(el => (el as ContentElement).__MUYA_BLOCK__.muya.getMarkdown())
+        : getMarkdownContent(page, app)
+      if (mode === 'wysiwyg') {
+        await activeContent.click()
+      } else {
+        await page.locator('.source-code .cm-content').click()
+      }
+      await expect(sub).toBeEnabled()
+      await sub.click()
+      await page.keyboard.type('2')
+      await expect.poll(readActive).toContain('<sub>2</sub>')
+
+      await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, '')
+      if (mode === 'wysiwyg') {
+        await activeContent.click()
+      } else {
+        await page.locator('.source-code .cm-content').click()
+      }
+      await page.keyboard.type('SO')
+      await sub.click()
+      await page.keyboard.type('4')
+      await expect.poll(readActive).toContain('SO<sub>4</sub>')
+      if (mode === 'wysiwyg') {
+        await activeContent.evaluate(el => {
+          const block = (el as ContentElement).__MUYA_BLOCK__
+          block.setCursor(block.text.length, block.text.length, true)
+        })
+      } else {
+        await page.locator('.source-code .CodeMirror').evaluate(el => {
+          const cm = (el as Element & { CodeMirror?: CodeMirror.Editor }).CodeMirror
+          if (!cm) throw new Error('Source editor not initialized')
+          cm.focus()
+          cm.setCursor(cm.posFromIndex(cm.getValue().length))
+        })
+      }
+      await expect(sub).toHaveAttribute('aria-pressed', 'false')
+      await sup.click()
+      await page.keyboard.type('2-')
+      await expect.poll(readActive).toContain('SO<sub>4</sub><sup>2-</sup>')
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
+  })
+
+  test('disables superscript and subscript when HTML is disabled in ' + mode, async() => {
+    const { app, page } = await launchDraft('H2O\n', { ...modePreferences, isHtmlEnabled: false })
+    try {
+      const controls = toolbar(page)
+      if (mode === 'wysiwyg') {
+        await selectWysiwygText(page.locator('.editor-component .mu-paragraph-content').first(), '2')
+      } else {
+        await selectSourceText(page, '2')
+      }
+      await expect(controls.getByRole('button', { name: 'Superscript', exact: true })).toBeDisabled()
+      await expect(controls.getByRole('button', { name: 'Subscript', exact: true })).toBeDisabled()
+      await expect(controls.locator('[data-command="sup"]')).toHaveAccessibleDescription(/HTML/i)
+      await expect(controls.locator('[data-command="sub"]')).toHaveAccessibleDescription(/HTML/i)
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
+  })
+}

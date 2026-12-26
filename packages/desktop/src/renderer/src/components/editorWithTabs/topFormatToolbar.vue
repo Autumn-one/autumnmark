@@ -85,6 +85,14 @@
                 aria-hidden="true"
               />
               <span
+                v-else-if="item.mark.type === 'sup'"
+                aria-hidden="true"
+              >x<sup>2</sup></span>
+              <span
+                v-else-if="item.mark.type === 'sub'"
+                aria-hidden="true"
+              >x<sub>2</sub></span>
+              <span
                 v-else
                 aria-hidden="true"
               >{{ item.mark.symbol }}</span>
@@ -407,6 +415,8 @@ const marks = [
   { type: 'strong', symbol: 'B', label: 'menu.format.bold' },
   { type: 'em', symbol: 'I', label: 'menu.format.italic' },
   { type: 'del', symbol: 'S', label: 'menu.format.strikethrough' },
+  { type: 'sup', label: 'menu.format.superscript' },
+  { type: 'sub', label: 'menu.format.subscript' },
   { type: 'inline_code', symbol: '<>', label: 'menu.format.inlineCode' },
   { type: 'inline_math', symbol: '∑', label: 'menu.format.inlineMath' },
   { type: 'u', symbol: 'U', label: 'menu.format.underline' },
@@ -432,13 +442,14 @@ const lastColors = computed(() => COLOR_SECTIONS.flatMap(section => {
 function disabledReason(id: string, block?: typeof toolbarBlockTypes[number]) {
   const state = props.state
   if (props.readOnly) return 'readOnly'
-  if (['color', 'font', 'u', 'mark'].includes(id) && !props.htmlEnabled) return 'htmlDisabled'
+  if (['color', 'font', 'u', 'mark', 'sup', 'sub'].includes(id) && !props.htmlEnabled) return 'htmlDisabled'
   if (!state) return 'unavailable'
   if (id === 'clear' && !state.explicit) return 'selectText'
   if (['link', 'clear', 'image', 'symbols', 'table', 'footnote', 'hr'].includes(id) && !state.single) return 'singleBlock'
   if (block) return state.blockTypes.includes(block[0]) ? '' : 'unavailable'
   if (id === 'blockType') return state.blockTypes.length ? '' : 'unavailable'
   if (id === 'font' || id === 'color') return state.styles ? '' : 'unavailable'
+  if (id === 'sup' || id === 'sub') return state.script ? '' : 'unavailable'
   if (id === 'link' || id === 'symbols' || id === 'table' || id === 'footnote' || id === 'image' || id === 'hr')
     return state[id] ? '' : 'unavailable'
   return state.inline ? '' : 'unavailable'
@@ -887,6 +898,23 @@ onBeforeUnmount(() => {
 }
 .mark-del {
   text-decoration: line-through;
+}
+.mark-sup span,
+.mark-sub span {
+  line-height: 1;
+}
+.mark-sup sup,
+.mark-sub sub {
+  position: relative;
+  font-size: 0.72em;
+  line-height: 0;
+  vertical-align: baseline;
+}
+.mark-sup sup {
+  top: -0.45em;
+}
+.mark-sub sub {
+  bottom: -0.25em;
 }
 .top-format-color span {
   padding: 0 2px;
