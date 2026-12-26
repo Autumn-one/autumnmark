@@ -1,0 +1,148 @@
+@font-face {
+  font-family: 'Madara Brush';
+  src: url('./anime/madara.woff2?inline') format('woff2');
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --editorBgColor: #151315;
+  --editorColor: #e0d6d1;
+  --themeColor: #ff7468;
+  --sideBarBgColor: #141215;
+  --folio-ink: #f5e8d9;
+  --folio-soft: #c0afae;
+  --folio-rule: #5e3939;
+  --folio-print: #ef4b43;
+  --folio-second: #f1bd82;
+  --folio-tint: #2c2023;
+  --folio-quote: #321d20;
+  --folio-inline: #e6b0fc;
+  --folio-literal: #ffc78f;
+  --folio-mark: #712322;
+  --folio-mark-ink: #ffddd4;
+  --folio-prose-spacing: 0.045em;
+  --selectionColor: #843742;
+  --quote-ink: #efd9c1;
+  --h1Color: #fff1de;
+  --h3Color: #ff7468;
+  --cover-sky: #100e10;
+  --cover-veil: #110c0e9c;
+  --cover-shadow: 0 2px 6px #060505;
+  --cover-art: url('./anime/madara.webp?inline');
+  --chapter-icon: url('./anime/madara-eye.svg?inline');
+  --chapter-end: none;
+  --quote-symbol: url('./anime/madara-fan.svg?inline');
+  --madara-title: url('./anime/madara-ink.webp?inline');
+  --cover-series: '';
+  --cover-seal: none;
+  --cover-caption: 'UCHIHA MADARA';
+  --cover-height: max(10cqi, min(100cqi / 3, 320px));
+  --cover-size: 7.55cqi;
+  --cover-font: 'Madara Brush', 'Autumn Brush', KaiTi, 'Kaiti SC', var(--story-font);
+  --cover-weight: 400;
+  --cover-radius: 0px;
+  --seal-room: 0px;
+}
+body.picker-preview {
+  --cover-height: max(10cqi, min(100cqi / 3, 210px));
+}
+.theme-sidebar {
+  --sideBarColor: #e0d6d1;
+  --sideBarTitleColor: #f7e9d5;
+  --sideBarTextColor: #c0afae;
+  --sideBarIconColor: #c8b3af;
+  --sideBarBorderColor: #34272b;
+  --sideBarItemHoverBgColor: #f4e6ff10;
+  --itemBgColor: #a331354a;
+  --editorColor: var(--sideBarColor);
+  color: var(--sideBarColor);
+}
+.theme-sidebar::before {
+  aspect-ratio: 1 / 2;
+  background-size: 100% auto;
+  background-repeat: no-repeat;
+  mask-image: linear-gradient(transparent, #000 36%);
+  opacity: 0.8;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --am-extension:
+      linear-gradient(90deg, #0b090a 0%, #0b090af7 39%, transparent 74%),
+      var(--am-panorama, none) right center / auto var(--am-height) no-repeat;
+    padding-inline: 3% calc(var(--am-width) * 0.59);
+    font-size: var(--am-title-size, clamp(16px, var(--cover-size), 72px));
+    text-align: center;
+    letter-spacing: 0.04em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    justify-items: center;
+    padding-block: min(6cqi, 58px) min(5cqi, 48px);
+  }
+  :scope
+    h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)
+    > .mu-content:not(:empty)::before {
+    left: 50%;
+    translate: -50% 0;
+    width: min(17cqi, 163px);
+    height: min(3.7cqi, 36px);
+    padding: 0;
+    background:
+      var(--quote-symbol) center / contain no-repeat,
+      linear-gradient(90deg, transparent, #b4382e) left center / 34% 1px no-repeat,
+      linear-gradient(270deg, transparent, #b4382e) right center / 34% 1px no-repeat;
+  }
+  :scope
+    h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(
+      > .mu-content:not(:empty)
+    )::after {
+    content: var(--cover-caption);
+    font:
+      500 clamp(8px, 1.53cqi, 17px) / 1.2 Georgia,
+      serif;
+    letter-spacing: 0.28em;
+    color: #efd5b7;
+    margin-top: min(2cqi, 18px);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-inline: 1.68em 0;
+    font: 400 1.65em / 1.4 var(--cover-font);
+    letter-spacing: 0.09em;
+    background: linear-gradient(90deg, #b63c37, #81353256, transparent) right center /
+      calc(100% - 1.85em) 1px no-repeat;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    width: 1.13em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    display: none;
+  }
+  :scope
+    .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(
+      :has(.mu-inline-image, .mu-embedded-image, video)
+    ) {
+    padding: 1em 13% 1em 2.65em;
+    border-left: 3px solid #d2332d;
+    border-radius: 0;
+    background:
+      linear-gradient(90deg, #80282355, #201b1da6),
+      var(--quote-symbol) right 3% center / auto min(5.5cqi, 48px) no-repeat,
+      linear-gradient(#151315dc, #151315a1),
+      var(--am-art-3, none) center 78% / cover no-repeat;
+    position: relative;
+  }
+  :scope
+    .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(
+      :has(.mu-inline-image, .mu-embedded-image, video)
+    )::before {
+    content: '“';
+    position: absolute;
+    inset: 0.28em auto auto 0.29em;
+    width: auto;
+    background: none;
+    color: #ef594e;
+    font:
+      2.8em / 1 Georgia,
+      serif;
+    pointer-events: none;
+  }
+}

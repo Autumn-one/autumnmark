@@ -1,6 +1,7 @@
 import type { featuredThemes } from 'common/theme'
 import type { Design } from './motion'
 import { kimimaro, haku, fujihana, hinata, jujutsu } from './winter'
+import { madara } from '../madara'
 import { tempest } from '../tempest'
 import { eren } from '../eren/gestures'
 import { marHeaven } from '../mar/gestures'
@@ -51,6 +52,7 @@ import {
 } from './sky'
 
 export const designs = {
+  madara,
   berserk,
   'willow-god': willow,
   'shi-yi': shiYi,

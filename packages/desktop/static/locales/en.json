@@ -423,6 +423,19 @@
       "reward": "Check · Fledgling wings"
     },
     "twinShiHint": "Click for Kunpeng wings or right-click for Double Pupils. Hold and release for heavenly judgment, middle-click for nine Qilin steps, or trace a circle to open ten grottoes.",
+    "madaraHint": "Click for Sharingan, right-click to reflect, or double-click for Light Fang. Hold for a second and release to drop two meteors. Middle-click to slash or trace a circle for Infinite Tsukuyomi.",
+    "madaraPlayAll": "Play all",
+    "madaraEffects": {
+      "click": "Click · Sharingan",
+      "context": "Right click · Uchiha Reflection",
+      "release": "Hold and release · Twin Meteors",
+      "middle": "Middle click · Susanoo",
+      "circle": "Circle · Infinite Tsukuyomi",
+      "hover": "Move · Dragon Flame",
+      "arrival": "Enter · Great Fire",
+      "departure": "Leave · Limbo",
+      "double": "Double click · Light Fang"
+    },
     "sandBoneEffects": {
       "click": "Click · Sand Coffin",
       "context": "Right click · Shield",
@@ -539,6 +552,11 @@
       "1": "Clash",
       "2": "Face-off",
       "3": "Double Pupils"
+    },
+    "madara": {
+      "1": "Blood Moon",
+      "2": "Moonlit Shrine",
+      "3": "Battlefield"
     },
     "sand-bone": {
       "1": "Sand and Bone",

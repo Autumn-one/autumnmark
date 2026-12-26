@@ -294,6 +294,19 @@
       "reward": "Bater de asas"
     },
     "twinShiHint": "Clique para abrir as asas de Kunpeng ou use o botão direito para as pupilas duplas. Segure e solte para invocar o julgamento celeste. Desenhe um círculo para abrir dez grutas.",
+    "madaraHint": "Clique para ativar o Sharingan, clique com o botão direito para refletir ou duas vezes para a Presa de Luz. Segure por um segundo e solte para invocar dois meteoros. Clique com o botão do meio para cortar ou trace um círculo para o Tsukuyomi Infinito.",
+    "madaraPlayAll": "Reproduzir tudo",
+    "madaraEffects": {
+      "click": "Clique · Sharingan",
+      "context": "Botão direito · Reflexo Uchiha",
+      "release": "Segurar · Dois meteoros",
+      "middle": "Botão do meio · Susanoo",
+      "circle": "Círculo · Tsukuyomi Infinito",
+      "hover": "Mover · Dragão de fogo",
+      "arrival": "Entrada · Muralha de fogo",
+      "departure": "Saída · Limbo",
+      "double": "Clique duplo · Presa de Luz"
+    },
     "sandBoneEffects": {
       "click": "Caixão de areia",
       "context": "Escudo de Shukaku",
@@ -410,6 +423,11 @@
       "1": "Choque",
       "2": "Frente a frente",
       "3": "Pupilas duplas"
+    },
+    "madara": {
+      "1": "Lua de sangue",
+      "2": "Santuário ao luar",
+      "3": "Campo de batalha"
     },
     "sand-bone": {
       "1": "Areia e ossos",

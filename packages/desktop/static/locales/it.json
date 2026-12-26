@@ -294,6 +294,19 @@
       "reward": "Battito d’ali"
     },
     "twinShiHint": "Fai clic per le ali di Kunpeng o clic destro per le doppie pupille. Tieni premuto e rilascia per il giudizio celeste. Traccia un cerchio per aprire dieci grotte.",
+    "madaraHint": "Clic per lo Sharingan, clic destro per respingere, doppio clic per la Zanna di luce. Tieni premuto per un secondo e rilascia per far cadere due meteore. Premi la rotella per colpire o traccia un cerchio per lo Tsukuyomi infinito.",
+    "madaraPlayAll": "Riproduci tutto",
+    "madaraEffects": {
+      "click": "Clic · Sharingan",
+      "context": "Clic destro · Riflesso Uchiha",
+      "release": "Pressione lunga · Due meteore",
+      "middle": "Clic centrale · Susanoo",
+      "circle": "Cerchio · Tsukuyomi infinito",
+      "hover": "Movimento · Drago di fuoco",
+      "arrival": "Entrata · Muro di fuoco",
+      "departure": "Uscita · Limbo",
+      "double": "Doppio clic · Zanna di luce"
+    },
     "sandBoneEffects": {
       "click": "Bara di sabbia",
       "context": "Scudo di Shukaku",
@@ -410,6 +423,11 @@
       "1": "Scontro",
       "2": "Faccia a faccia",
       "3": "Doppie pupille"
+    },
+    "madara": {
+      "1": "Luna di sangue",
+      "2": "Santuario al chiaro di luna",
+      "3": "Campo di battaglia"
     },
     "sand-bone": {
       "1": "Sabbia e ossa",

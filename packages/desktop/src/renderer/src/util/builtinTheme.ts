@@ -93,6 +93,7 @@ import inuyashaStyles from '../assets/themes/inuyasha.theme.css?raw'
 import tempestStyles from '../assets/themes/tempest.theme.css?raw'
 import erenStyles from '../assets/themes/eren.theme.css?raw'
 import marStyles from '../assets/themes/mar-heaven.theme.css?raw'
+import madaraStyles from '../assets/themes/madara.theme.css?raw'
 import geassStyles from '../assets/themes/code-geass.theme.css?raw'
 import parasyteStyles from '../assets/themes/parasyte.theme.css?raw'
 import titanStyles from '../assets/themes/attack-on-titan.theme.css?raw'
@@ -152,6 +153,7 @@ const builtinStyles: Record<string, (css?: string) => string> = {
   eren: (css = erenStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   'mar-heaven': (css = marStyles) => folio(lightTheme, afterSchoolStyles, animeStyles, css),
   parasyte: (css = parasyteStyles) => folio(lightTheme, afterSchoolStyles, animeStyles, css),
+  madara: (css = madaraStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   'code-geass': (css = geassStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   bleach: (css = bleachStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   inuyasha: (css = inuyashaStyles) => folio(lightTheme, afterSchoolStyles, animeStyles, css),

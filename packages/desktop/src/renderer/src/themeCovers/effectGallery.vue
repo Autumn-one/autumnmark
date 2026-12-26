@@ -4,7 +4,7 @@
     class="effect-gallery"
     :class="base + '-gallery'"
     :aria-label="t('covers.gallery')"
-    @close="pause"
+    @close="stop"
     @keydown.stop
   >
     <header>
@@ -24,6 +24,15 @@
       aria-hidden="true"
     />
     <div class="playback">
+      <button
+        v-if="base === 'madara'"
+        type="button"
+        class="play-all"
+        :aria-pressed="sequence"
+        @click="playAll"
+      >
+        {{ t(sequence ? 'experience.stop' : 'experience.madaraPlayAll') }}
+      </button>
       <button
         type="button"
         :aria-label="t('covers.replay')"
@@ -71,10 +80,11 @@ import { prepareWillow } from '../themeInteraction/willow/art'
 import { shiYiEffects, technique } from '../themeInteraction/shiYi/techniques'
 import { prepareShiYi } from '../themeInteraction/shiYi/ink'
 import { duelEffects, paintDuelEffect } from '../themeInteraction/duelGallery'
+import { chargeTime, durations, madaraEffects, prepareMadara, replayMadara } from '../themeInteraction/madara'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'sand-bone' | 'tempest' | 'shi-yi' | 'twin-shi' | 'willow-god' | 'berserk' }>()
-type Preview = { label: string; paint: (c: CanvasRenderingContext2D, t: number) => void }
+const props = defineProps<{ base: 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'twin-shi' | 'willow-god' | 'berserk' }>()
+type Preview = { label: string; duration?: number; paint: (c: CanvasRenderingContext2D, t: number) => void }
 function previews(): Preview[] {
   const { base } = props
   if (base === 'shi-yi') {
@@ -84,6 +94,13 @@ function previews(): Preview[] {
         if (kind === 'flick') c.rotate(-0.4)
         technique(c, kind, t, 298)
       }
+    }))
+  }
+  if (base === 'madara') {
+    return madaraEffects.map(kind => ({
+      label: 'experience.madaraEffects.' + kind,
+      duration: durations[kind] + (kind === 'release' ? chargeTime : 0),
+      paint: (c, t) => replayMadara(c, kind, t)
     }))
   }
   if (base === 'twin-shi' || base === 'willow-god' || base === 'berserk') {
@@ -116,6 +133,7 @@ const selected = ref(0)
 const speed = ref(1)
 const progress = ref(0)
 const playing = ref(false)
+const sequence = ref(false)
 let frame = 0
 let last = 0
 
@@ -136,11 +154,31 @@ function pause() {
 }
 
 function advance(now: number) {
-  progress.value = Math.min(1, progress.value + Math.max(0, now - last) * speed.value / 1600)
+  const duration = effects[selected.value].duration ?? 1600
+  progress.value = Math.min(1, progress.value + Math.max(0, now - last) * speed.value / duration)
   last = now
   paint()
   if (progress.value < 1) frame = requestAnimationFrame(advance)
-  else pause()
+  else if (sequence.value && selected.value + 1 < effects.length) {
+    selected.value++
+    progress.value = 0
+    frame = requestAnimationFrame(advance)
+  } else stop()
+}
+
+function stop() {
+  pause()
+  sequence.value = false
+}
+
+function playAll() {
+  const wasRunning = sequence.value
+  stop()
+  if (wasRunning) return
+  sequence.value = true
+  selected.value = 0
+  progress.value = 0
+  toggle()
 }
 
 function toggle() {
@@ -160,6 +198,7 @@ function cycle() {
 
 function select(index: number) {
   pause()
+  sequence.value = false
   selected.value = index
   progress.value = 0
   toggle()
@@ -175,6 +214,9 @@ function seek(event: Event) {
 function open() {
   if (props.base === 'shi-yi') prepareShiYi()
   dialog.value?.showModal()
+  if (props.base === 'madara') void prepareMadara().then(() => {
+    if (dialog.value?.open && !playing.value) paint()
+  })
   progress.value = 0.45
   paint()
   if (props.base === 'willow-god') void prepareWillow().then(paint)
@@ -205,6 +247,29 @@ onBeforeUnmount(pause)
 .shi-yi-gallery { background: linear-gradient(#03161c99, #03161cdd), var(--scene-side) center / cover; }
 .shi-yi-gallery canvas { mix-blend-mode: screen; }
 .shi-yi-gallery button[aria-pressed=true] { border-color: #75e5ce; color: #ffe5b2; }
+.madara-gallery {
+  background: #151315;
+  border-color: #80393a;
+}
+.madara-gallery canvas {
+  width: min(100%, 80vh);
+  max-height: none;
+  height: auto;
+  background: var(--am-art-3, none) center / cover #100e10;
+  margin: 14px auto 6px;
+}
+.madara-gallery .play-all {
+  background: #ae3734;
+  color: #fff1de;
+  padding-inline: 12px;
+}
+.madara-gallery .effects {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.madara-gallery .effects button {
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}
 .effect-gallery::backdrop { background: #00101ad1; }
 header, .playback { display: flex; align-items: center; gap: 10px; }
 header { justify-content: space-between; font-size: 16px; }

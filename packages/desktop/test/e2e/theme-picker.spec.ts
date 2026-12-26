@@ -489,6 +489,7 @@ for (const language of ['zh-CN', 'en']) {
         ['merry-voyage', '.am-beacon', '回信', 'A reply'],
         ['xianni-teng', '.am-red-arc', '故园', 'Home ground'],
         ['xianni-heaven', '.am-golden-wheel', '十八年之约', 'Eighteen years'],
+        ['madara', '.am-ember', '南贺川的约定', 'A promise on the Naka'],
         ['jujutsu', '.am-glint', '末班车之后', 'After the last train'],
         ['xianni-moon', '.am-meteor', '生死轮回', 'The wheel turns'],
         ['berserk', '.am-berserk', '黎明之前', 'Before Dawn'],

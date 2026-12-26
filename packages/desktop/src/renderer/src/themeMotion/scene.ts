@@ -338,6 +338,9 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'jujutsu':
       sky(title, full ? 32 : 15, ['#89d2ff', '#608dff', '#effaff'], 8, 43)
       break
+    case 'madara':
+      flecks(title, full ? 16 : 8, ['#ff4524', '#ffb061'], 'ember', [1, 2.2])
+      break
     case 'tempest':
     case 'eren':
     case 'mar-heaven':
@@ -585,6 +588,9 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       break
     case 'eren':
       flecks(air, 28, ['#ff8546', '#ffca71'], 'ember', [1, 2.5])
+      break
+    case 'madara':
+      flecks(air, full ? 38 : 14, ['#ff3922', '#f88534', '#ef5039'], 'ember', [1, 2.8])
       break
     case 'mar-heaven':
       flecks(air, 18, ['#e7b03e', '#4daee5'], 'glint', [2, 4])

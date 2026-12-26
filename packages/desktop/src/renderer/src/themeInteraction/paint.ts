@@ -1,4 +1,5 @@
 import { writing as crowWriting } from './itachi'
+import { paintMadara } from './madara'
 import { tempestWriting } from './tempest'
 import { turnPage, writeEmbers } from './eren/scenes'
 import { marChapter, marGate } from './mar/scenes'
@@ -75,7 +76,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     }
     const bounds = host.getBoundingClientRect()
     const crow = scene.effect === 'crowMoon'
-    const largeContext = (scene.effect === 'sandBone' || scene.effect === 'fireOath' || duel || willow) && kind === 'context'
+    const largeContext = (scene.effect === 'madara' || scene.effect === 'sandBone' || scene.effect === 'fireOath' || duel || willow) && kind === 'context'
     let size = full ? 174 : 110
     if (crow && kind === 'context') size = full ? 720 : 436
     else if (crow && kind === 'click') size = full ? 274 : 192
@@ -105,7 +106,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     } else if (scene.effect === 'void' && isTechnique(kind)) {
       response = techniqueResponse(kind, point, full)
     }
-    const area = response?.rect ?? rect
+    const slash = scene.effect === 'madara' && kind === 'double'
+    const area = response?.rect ?? rect ?? (slash ? new DOMRect(bounds.left, point.y - size / 2, bounds.width, size) : undefined)
     const width = Math.min(area?.width ?? size, window.innerWidth)
     const height = Math.min(area?.height ?? size, window.innerHeight)
     if (width <= 0 || height <= 0) return
@@ -142,6 +144,13 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         response.paint(c, t)
       } else if (crow && (kind === 'type' || kind === 'open' || kind === 'leave')) {
         crowWriting(c, kind, t, width, height)
+      } else if (scene.effect === 'madara' && (kind === 'open' || kind === 'leave' || kind === 'type')) {
+        const response = kind === 'open' ? 'arrival' : kind === 'leave' ? 'departure' : 'click'
+        if (kind === 'type') {
+          c.translate(width * 0.36, height * 0.36)
+          c.scale(0.28, 0.28)
+        }
+        paintMadara(c, response, t, width, height)
       } else if (scene.effect === 'tempest' && (kind === 'type' || kind === 'chapter' || kind === 'milestone' || kind === 'open' || kind === 'leave')) {
         tempestWriting(c, kind, t, width, height)
       } else if (kind === 'open' || kind === 'leave') {

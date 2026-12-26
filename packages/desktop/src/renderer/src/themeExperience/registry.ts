@@ -68,6 +68,7 @@ export const scenes = {
   'konoha-dawn': scene('sunlitLeaves', 'flight', 'leaves', 'leaf', '#73aa43', '#f9b32b'),
   'konoha-scroll': scene('unroll', 'pines', 'leaves', 'bell', '#98ae43', '#eb8127'),
   'akatsuki-night': scene('ravenFlight', 'midnight', 'rain', 'wing', '#c54e59', '#675476'),
+  madara: scene('madara', 'rift', 'rain', 'spark', '#ff5650', '#dbac80'),
   'akatsuki-moon': scene('crimsonIris', 'midnight', 'rain', 'bell', '#ff4145', '#ffa28c'),
   itachi: scene('crowMoon', 'midnight', 'rain', 'wing', '#ff3944', '#f8c2b9'),
   'valley-scar': scene('clash', 'rift', 'rain', 'spark', '#ff945e', '#96dbed'),
