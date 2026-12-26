@@ -14,6 +14,7 @@ import { prepareWind } from './dorothy/magic'
 import { prepareGates } from './eightGates/sprites'
 import { prepareHeaven } from './heaven/textures'
 import { prepareMadara } from './madara'
+import { prepareLions } from './moonLions/art'
 import { pointerGestures } from './pointer'
 import { selectionArt } from './selection'
 import { arcFor } from './arcs'
@@ -57,6 +58,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const brush = painter(host, scene, options.level === 'full')
   const kimimaro = id === 'kimimaro'
   const jujutsu = id === 'jujutsu'
+  const lions = effect === 'moonLions'
+  if (lions) void prepareLions()
   const hinata = id === 'hinata'
   const clickEffect = hinata ? 'twin-lions' : kimimaro ? 'spikes' : 'click'
   const fujihana = id === 'fujihana'
@@ -82,7 +85,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const geass = id === 'code-geass'
   const crow = effect === 'crowMoon'
   const wideGate = willow || danxin
-  const caretEffects = wind || crow || madara || fujihana || parasyte || eren || tempest || geass || duel || willow || danxin || sandBone
+  const caretEffects = lions || wind || crow || madara || fujihana || parasyte || eren || tempest || geass || duel || willow || danxin || sandBone
   const full = options.level === 'full'
   if (kimimaro) {
     prepareSpurs()
@@ -248,7 +251,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const x = cover ? (point.x - cover.left) / cover.width : -1
     const y = cover ? (point.y - cover.top) / cover.height : -1
     const valley = effect === 'ripple' || effect === 'lights'
-    const onCover = cover && x >= (gates || valley || madara || jujutsu || tempest || duel || willow || danxin || sandBone ? 0 : 0.46) && x <= 1 && y >= (valley ? 0.36 : 0) && y <= 1
+    const onCover = cover && x >= (lions || gates || valley || madara || jujutsu || tempest || duel || willow || danxin || sandBone ? 0 : 0.46) && x <= 1 && y >= (valley ? 0.36 : 0) && y <= 1
     if (onCover ? !options.scene : !options.click) return
     lastClick = performance.now()
     if (onCover) {
@@ -290,7 +293,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     }
   }
   function secondaryGesture(event: MouseEvent, kind: 'context' | 'double') {
-    if ((duel || willow || danxin || crow) && kind === 'double' && !options.combo) return
+    if ((lions || duel || willow || danxin || crow) && kind === 'double' && !options.combo) return
     if (kind === 'double' && pointer?.suppressTap()) return
     if (event.button !== (kind === 'context' ? 2 : 0) || !available(true) || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
@@ -303,7 +306,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     brush.draw({ x: event.clientX, y: event.clientY }, response, undefined, 0, 1, artwork)
   }
   function hover(event: PointerEvent) {
-    if (((moon || gates || crow || pupils || madara || mulberry || effect === 'jietian' || wind || huang || willow || danxin || effect === 'moonBlade' || effect === 'kiSurge' || effect === 'dragonSeal') && pointer?.suppressTrail()) ||
+    if (((lions || moon || gates || crow || pupils || madara || mulberry || effect === 'jietian' || wind || huang || willow || danxin || effect === 'moonBlade' || effect === 'kiSurge' || effect === 'dragonSeal') && pointer?.suppressTrail()) ||
       event.buttons || event.pointerType === 'touch' || !available() || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !(event.target instanceof Element) || event.target.closest(excluded)) {
@@ -341,7 +344,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       const artwork = coverScene(id, first, preset)
       brush.draw(focus, hinata ? 'twin-lions' : 'scene', box, 0, 1, artwork)
     } else if (cue === 'milestone' && (parasyte || tempest)) brush.draw(point, 'milestone')
-    else if (cue === 'save' && (moon || willow || danxin)) {
+    else if (cue === 'save' && (lions || moon || willow || danxin)) {
       brush.draw({ x: bounds.right - 84, y: Math.min(window.innerHeight, bounds.bottom) - 82 }, 'save')
     } else if (cue === 'save' && (tempest || duel || crow)) brush.draw({ x: bounds.right - 84, y: top + 85 }, 'save')
     else if (cue === 'save' && jujutsu) brush.draw(point, 'stamp')
@@ -359,7 +362,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   }
   if (options.click || options.scene || options.writing) {
     host.addEventListener('pointerdown', event => {
-      if (moon || gates || hinata || crow || effect === 'jietian' || effect === 'fireOath' || effect === 'kiSurge') clear()
+      if (lions || moon || gates || hinata || crow || effect === 'jietian' || effect === 'fireOath' || effect === 'kiSurge') clear()
       else brush.clearTrails()
       gestures?.pointerDown()
       const cover = fujihana && options.scene && event.target instanceof Element && !event.target.closest(excluded)
@@ -420,7 +423,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     host.addEventListener('pointercancel', trail.reset, capture)
     window.addEventListener('blur', trail.reset, { signal })
     host.addEventListener('compositionstart', trail.reset, capture)
-    if (pauseTyping) host.addEventListener('beforeinput', trail.reset, capture)
+    if (lions || pauseTyping) host.addEventListener('beforeinput', trail.reset, capture)
   }
   host.addEventListener('compositionstart', () => {
     composing = true
@@ -456,7 +459,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     host.addEventListener('input', schedule, capture)
   }
   host.addEventListener('beforeinput', () => {
-    if (pauseTyping) pointer?.reset()
+    if (lions || pauseTyping) pointer?.reset()
     selection?.reset()
     if ((moon || gates || hinata || mar || gestures || caretEffects || effect === 'kiSurge') && pauseTyping) clear()
     lastType = performance.now()
@@ -486,7 +489,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   document.addEventListener('scroll', () => {
     pointer?.scroll()
     // A tab restores its scroll offset after the gate has opened at the viewport edge.
-    clear(gates || wind || madara || crow || mar || geass || duel || wideGate)
+    clear(lions || gates || wind || madara || crow || mar || geass || duel || wideGate)
   }, capture)
   function refreshVisibility() {
     reset()
@@ -503,11 +506,33 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       brush.draw({ x: box.left + box.width / 2, y: box.top + box.height * 0.45 }, 'focus')
     },
     changeDocument(previous: boolean) {
-      if ((!gates && !wind && !madara && !crow && !eren && !tempest && !mar && !geass && !duel && !wideGate && !sandBone) || !(options.arrival || options.departure)) return
+      if ((!lions && !gates && !wind && !madara && !crow && !eren && !tempest && !mar && !geass && !duel && !wideGate && !sandBone) || !(options.arrival || options.departure)) return
       cancelAnimationFrame(pageFrame)
+      if (lions) {
+        window.clearTimeout(gateTimer)
+        brush.reset()
+      }
       pageFrame = requestAnimationFrame(() => {
         if (!activePane() || !allowed()) return
         const box = host.getBoundingClientRect()
+        if (lions) {
+          const width = Math.min(box.right, window.innerWidth) - Math.max(0, box.left)
+          const height = Math.min(width / 4, box.height * (full ? 0.52 : 0.34))
+          const x = Math.max(0, box.left)
+          const leaving = previous && options.departure
+          if (leaving) {
+            const y = box.bottom - height
+            brush.draw({ x, y }, 'leave', new DOMRect(x, y, width, height))
+          }
+          if (options.arrival) {
+            gateTimer = window.setTimeout(() => {
+              if (signal.aborted || !activePane() || !allowed()) return
+              const y = box.top + Math.min(80, box.height * 0.1)
+              brush.draw({ x, y }, 'open', new DOMRect(x, y, width, height))
+            }, leaving ? 560 : 0)
+          }
+          return
+        }
         if (crow) {
           const width = box.width
           const height = Math.min(box.height * 0.5, full ? 325 : 210)

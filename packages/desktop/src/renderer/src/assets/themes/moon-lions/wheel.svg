@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g stroke="#c1b5ff" stroke-width="3.5" fill="none">
+    <path transform="rotate(0 50 50)" d="M37 4h26M37 10h26M37 16h26"/>
+    <path transform="rotate(45 50 50)" d="M37 4h26M37 10h26M37 16h11m4 0h11"/>
+    <path transform="rotate(90 50 50)" d="M37 4h26M37 10h11m4 0h11M37 16h26"/>
+    <path transform="rotate(135 50 50)" d="M37 4h26M37 10h11m4 0h11M37 16h11m4 0h11"/>
+    <path transform="rotate(180 50 50)" d="M37 4h11m4 0h11M37 10h11m4 0h11M37 16h11m4 0h11"/>
+    <path transform="rotate(225 50 50)" d="M37 4h11m4 0h11M37 10h11m4 0h11M37 16h26"/>
+    <path transform="rotate(270 50 50)" d="M37 4h11m4 0h11M37 10h26M37 16h11m4 0h11"/>
+    <path transform="rotate(315 50 50)" d="M37 4h11m4 0h11M37 10h26M37 16h26"/>
+    <circle cx="50" cy="50" r="28" stroke-width="2"/>
+    <circle cx="50" cy="50" r="20" stroke-width="1"/>
+  </g>
+  <path d="M50 30a20 20 0 0 0 0 40a10 10 0 0 0 0-20a10 10 0 0 1 0-20" fill="#c1b5ff"/>
+  <circle cx="50" cy="60" r="3" fill="#161830"/>
+  <circle cx="50" cy="40" r="3" fill="#c1b5ff"/>
+</svg>

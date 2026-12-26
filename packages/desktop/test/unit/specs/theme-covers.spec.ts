@@ -12,7 +12,7 @@ import {
 describe('illustrated heading covers', () => {
   it('keeps distinct artwork for all default and optional cover slots', () => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(40)
+    expect(sets).toHaveLength(41)
     expect(sets).toContain('xianni-danxin')
     expect(sets).toContain('monv')
     expect(sets).toContain('huang-tiandi')
@@ -33,6 +33,7 @@ describe('illustrated heading covers', () => {
     expect(sets).toContain('haku')
     expect(sets).toContain('fujihana')
     expect(sets).toContain('hinata')
+    expect(sets).toContain('moon-lions')
     expect(sets).toContain('valley-scar')
     expect(sets).toContain('kimimaro')
     expect(sets).toContain('jujutsu')
@@ -42,7 +43,7 @@ describe('illustrated heading covers', () => {
       const files: Record<string, string> = index.themes[id].files
       const images = coverImages(id, files)
       const choices = availableSlots(id)
-      expect(choices.slice(0, slots.length)).toEqual(id === 'monv' ? [1, 2] : ['madara', 'tempest', 'twin-shi', 'shi-yi', 'huo-linger', 'huang-tiandi', 'willow-god', 'berserk'].includes(id) ? [1, 2, 3] : slots)
+      expect(choices.slice(0, slots.length)).toEqual(id === 'monv' ? [1, 2] : ['moon-lions', 'madara', 'tempest', 'twin-shi', 'shi-yi', 'huo-linger', 'huang-tiandi', 'willow-god', 'berserk'].includes(id) ? [1, 2, 3] : slots)
       for (const slot of choices) {
         const path = `themeCovers/art/${id}-${slot}`
         if (slot !== 1) {

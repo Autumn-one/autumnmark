@@ -1,6 +1,7 @@
 import type { featuredThemes } from 'common/theme'
 import type { Design } from './motion'
 import { kimimaro, haku, fujihana, hinata, jujutsu } from './winter'
+import { moonLions } from '../moonLions/ink'
 import { madara } from '../madara'
 import { tempest } from '../tempest'
 import { eren } from '../eren/gestures'
@@ -74,6 +75,7 @@ export const designs = {
   haku,
   fujihana,
   hinata,
+  'moon-lions': moonLions,
   jujutsu,
   tempest,
   eren,

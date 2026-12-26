@@ -116,7 +116,7 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
     host.dataset.motionTheme = base
     scene = createThemeScene(base, themeMotion === 'full', preview)
     host.append(scene)
-    if ((base.startsWith('xianni-') || base === 'jujutsu' || base === 'parasyte' || base === 'tempest' || base === 'valley-scar') && scene.querySelector('.am-air')) {
+    if ((base.startsWith('xianni-') || base === 'moon-lions' || base === 'jujutsu' || base === 'parasyte' || base === 'tempest' || base === 'valley-scar') && scene.querySelector('.am-air')) {
       sidebarPanes.add(host)
       syncSidebar()
     }

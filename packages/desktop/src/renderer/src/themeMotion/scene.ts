@@ -4,6 +4,7 @@ import './akatsuki-night.css'
 import './after-school.css'
 import './xianni.css'
 import './hinata.css'
+import './moonLions.css'
 import { valleyCover } from './valley'
 
 type Layer = HTMLElement | SVGElement
@@ -338,6 +339,11 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'jujutsu':
       sky(title, full ? 32 : 15, ['#89d2ff', '#608dff', '#effaff'], 8, 43)
       break
+    case 'moon-lions':
+      haze(title, 44, 64, 28, 60, '#48c8ff63', 'halo', 2.4)
+      haze(title, 91, 72, 21, 58, '#7defff66', 'halo', 3.2)
+      flecks(title, full ? 24 : 10, ['#b7ecff', '#bdb1ff'], 'glint', [1.5, 4])
+      break
     case 'madara':
       flecks(title, full ? 16 : 8, ['#ff4524', '#ffb061'], 'ember', [1, 2.2])
       break
@@ -625,6 +631,10 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       break
     case 'attack-on-titan':
       falls(air, 9, 'feather', '#f7e8be', '#b49863', [7, 14], 15)
+      break
+    case 'moon-lions':
+      falls(air, full ? 10 : 5, 'leaf', '#eb8baf', '#864c9b', [5, 11], 19)
+      flecks(air, full ? 18 : 8, ['#73e1ff', '#a692fa'], 'glint', [1.5, 4])
       break
     case 'hinata':
       falls(air, 12, 'leaf', '#f39e36', '#b44b22', [7, 15], 19)

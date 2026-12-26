@@ -475,6 +475,7 @@
     "geassHint": "Gedrückt halten und loslassen, um einen Befehl zu erteilen. Ein Mittelklick setzt den König, ein Kreis öffnet das Vertragssiegel.",
     "parasyteHint": "Klicke rechts auf das Titelbild für eine Szene oder auf eine H2 für einen Nervenimpuls. Halte die Maustaste gedrückt und lasse sie los, um zwei Klingen auszufahren.",
     "animeHint": "Bewege die Maus, klicke einmal, doppelt oder rechts. Verweile über einer H1 für den Titeleffekt.",
+    "moonLionsHint": "Halte die linke Maustaste zum Aufladen und lass sie zum Angriff los. Zeichne einen Kreis für die Schutzkuppel oder drücke die mittlere Taste für die Vakuumhand.",
     "hinataHint": "Klicke rechts in einer H1-Überschrift auf das Bild, um die beiden Löwen zu rufen.",
     "capabilities": "Bewegung, Interaktion und Musik",
     "audioHint": "Für die Stimme ist eine importierte Aufnahme erforderlich. Je 32 MB, maximal 30 Min. für Schleifen, 8 Sek. für Effekte und 60 Sek. für Sprache.",
@@ -637,6 +638,11 @@
       "3": "Rückeroberung",
       "4": "Kellerschlüssel",
       "5": "Jenseits des Meeres"
+    },
+    "moon-lions": {
+      "1": "Löwen im Mondlicht",
+      "2": "Byakugan",
+      "3": "Zwillingslöwenfäuste"
     },
     "hinata": {
       "1": "Ein Blick zurück",

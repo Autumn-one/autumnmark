@@ -6,6 +6,7 @@ import { mediaReference, type FeaturedIndex } from '../packages/desktop/src/shar
 import { battleSounds, scenes } from '../packages/desktop/src/renderer/src/themeExperience/registry'
 
 const effectsDirectories: Record<string, string> = {
+  'moon-lions': 'moonLions',
   'xianni-danxin': 'danxin',
   'xianni-moon': 'moon',
   'willow-god': 'willow',

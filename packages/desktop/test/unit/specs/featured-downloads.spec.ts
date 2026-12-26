@@ -41,6 +41,12 @@ it.each(Object.keys(bundled.themes))('keeps packaged styles, covers and motion s
   const themes = new FeaturedThemes(cache, vi.fn(), root)
   const pack = await themes.load(name)
   expect(pack.css).not.toBe('')
+  if (name === 'moon-lions') {
+    for (const sheet of ['techniques', 'portrait', 'script', 'sight', 'return']) {
+      expect(pack.media['themeInteraction/moonLions/' + sheet + '.webp']).toMatch(/^data:image\/webp;base64,/)
+    }
+    expect(embedFeaturedMedia(pack.css, pack.media)).toContain('data:font/woff2')
+  }
   if (name === 'seven-gods') {
     expect(pack.media['themeInteraction/sevenGods/battle.webp']).toMatch(/^data:image\/webp;base64,/)
     const clips = await Promise.all(['skyfall', 'altar', 'shatter'].map(track => themes.track(name, track)))

@@ -1,5 +1,6 @@
 import type { Cue, Scene } from '../themeExperience/registry'
 import { battleLayout, castTime, FireVolley, type Battle } from './sevenGods'
+import { backdrop } from './moonLions/art'
 import { prepareBattle } from './sevenGods/art'
 import { circleDuration, turn, unit, type Design, type Phase } from './designs/motion'
 import { beginTrailFrame, positionCanvas, responseCanvas, type Point } from './canvas'
@@ -50,6 +51,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const sand = scene.effect === 'sandBone'
   const moon = scene.effect === 'soulPearl'
   const heaven = scene.effect === 'heavenWheel'
+  const lions = scene.effect === 'moonLions'
   const kimimaro = scene.effect === 'ivoryDance'
   const seven = scene.effect === 'dragonSeal'
   let volley: FireVolley | undefined
@@ -89,7 +91,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       : responseCanvas(width, height, kind, 1600000)
     if (!pen) return
     pen.canvas.dataset.design = scene.effect
-    if (moon || wind || danxin || huang || shiYi) pen.canvas.style.mixBlendMode = 'screen'
+    if (lions || moon || wind || danxin || huang || shiYi) pen.canvas.style.mixBlendMode = 'screen'
     if (translucentInk) {
       // Composite the ink once so overlapping petals cannot obscure the writing underneath.
       pen.canvas.style.mixBlendMode = 'multiply'
@@ -111,7 +113,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         return
       }
       // A resting pointer can stay here for minutes, even on high refresh rate displays.
-      if (kind === 'dwell' || (huang && kind === 'wheel') || ((moon || danxin || jietian || madara || namek || gates || mulberry) && (kind === 'circle' || kind === 'charge'))) {
+      if (kind === 'dwell' || (huang && kind === 'wheel') || ((lions || moon || danxin || jietian || madara || namek || gates || mulberry) && (kind === 'circle' || kind === 'charge'))) {
         const tick = Math.floor(age / (1000 / (namek && !full ? 24 : 30)))
         if (tick === lastTick) {
           layer.frame = requestAnimationFrame(frame)
@@ -172,7 +174,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         i: 0,
         accent: artwork.primary
       }
-      if (kind === 'combo' && power === 1 && t > 0.22 && !madara && !fire && !requiem && !paths && !tempest && !wind && !danxin && !gems && !duel && !willow && scene.effect !== 'symbiosis') {
+      if (kind === 'combo' && power === 1 && t > 0.22 && !lions && !madara && !fire && !requiem && !paths && !tempest && !wind && !danxin && !gems && !duel && !willow && scene.effect !== 'symbiosis') {
         c.save()
         c.globalAlpha *= 0.58
         design.release(c, { ...phase, t: (t - 0.22) / 0.78 })
@@ -372,6 +374,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function charge(point: Point, art: Scene) {
+    if (lions) {
+      stage('charge', point, 215 * scale, 1100, art)
+      return
+    }
     if (moon) {
       moonStage('charge', point)
       return
@@ -442,7 +448,30 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     }
   }
 
-  function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene) {
+  function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene, angle = 0) {
+    if (lions) {
+      if (kind === 'release' && strength === 1) {
+        const box = host.getBoundingClientRect()
+        const center = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+        animate(kind, center, Infinity, 1040, (c, age) => {
+          const t = age / 1040
+          const size = Math.min(box.width / 100, box.height / 60)
+          c.scale(size, size)
+          design.release(c, { t, a: age / 260, power: 1, i: 0, accent: art.primary })
+        })
+        if (active?.kind === 'release') {
+          active.canvas.style.mixBlendMode = 'normal'
+          backdrop(active.canvas, 'portrait')
+        }
+      } else if (kind === 'middle') {
+        const reach = 302 * scale
+        const anchor = { x: point.x + Math.cos(angle) * reach * 0.68, y: point.y + Math.sin(angle) * reach * 0.68 }
+        stage(kind, anchor, reach, 540, art, 1, angle)
+      } else {
+        stage(kind, point, (kind === 'combo' ? 136 : 240 + 208 * strength) * scale, 680, art, strength)
+      }
+      return
+    }
     if (moon) {
       moonStage(kind, point, strength)
       return
@@ -531,6 +560,12 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function circle(point: Loop) {
+    if (lions) {
+      const box = host.getBoundingClientRect()
+      const radius = Math.min(box.width * 0.49, box.height * 0.72, 460, Math.max(135, point.radius * 2.1))
+      stage('circle', point, radius * scale, 960, scene, 1, 0, point.spin)
+      return
+    }
     if (moon) {
       moonStage('circle', point, 1, point.spin)
       return
@@ -737,7 +772,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         const end = points[i]
         const span = distance(start, end)
         const angle = Math.atan2(end.y - start.y, end.x - start.x)
-        if (duel || paths || requiem || heaven || scene.effect === 'symbiosis') {
+        if (lions || duel || paths || requiem || heaven || scene.effect === 'symbiosis') {
           c.save()
           c.translate(start.x, start.y)
           c.rotate(angle)
@@ -1102,15 +1137,21 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       vx = vy = 0
       let last = 0
       let travel = 0
-      animate('wheel', point, 174 * scale, wind || moon ? 360 : 900, (c, age) => {
+      let center = point
+      if (lions) {
+        const box = host.getBoundingClientRect()
+        center = { x: point.x < box.left + box.width / 2 ? box.left + 55 : box.right - 55, y: point.y }
+      }
+      animate('wheel', center, 174 * scale, wind || moon ? 360 : 900, (c, age) => {
         const dt = Math.min(50, age - last)
         last = age
         vx *= Math.exp(-dt / 260)
         vy *= Math.exp(-dt / 260)
         const speed = Math.hypot(vx, vy)
-        travel += dt * (0.002 + speed * 0.021)
+        travel += dt * (0.002 + speed * 0.021) * (lions ? Math.sign(vy || vx) : 1)
         c.scale(2.9 * scale, 2.9 * scale)
-        if (!paths) c.rotate(Math.atan2(vy, vx))
+        if (lions) c.scale(0.58, 0.58)
+        else if (!paths) c.rotate(Math.atan2(vy, vx))
         else c.translate(0, vy * 7)
         design.wheel(c, {
           t: (travel / turn) % 1,

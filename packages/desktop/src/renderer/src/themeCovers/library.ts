@@ -17,6 +17,7 @@ const accents = {
   bleach: [[70, 49, '#ed4434'], [80, 70, '#ed3922'], [68, 32, '#f785ab'], [72, 65, '#ffe4d2']],
   inuyasha: [[65, 16, '#fffdb7'], [71, 51, '#ff9aef'], [66, 29, '#ffe780'], [82, 61, '#ffd098']],
   'attack-on-titan': [[77, 19, '#ffd080'], [70, 57, '#ff6d24'], [70, 66, '#ffd68a'], [70, 29, '#fff8b5']],
+  'moon-lions': [[72, 54, '#cebaff'], [87, 52, '#67dfff']],
   hinata: [[25, 50, '#b8a3e7'], [27, 71, '#da773a'], [28, 77, '#54caff'], [16, 84, '#f2ba6a']],
   jujutsu: [[21, 52, '#ff6d70', 'flash'], [24, 56, '#76d6bd', 'shadow'], [20, 50, '#ffaf72', 'nail'], [20, 50, '#ff5367', 'slash']],
   berserk: [[72, 32, '#ff4827'], [70, 65, '#efa963']],
@@ -152,6 +153,7 @@ export function movedPins(previous: ReturnType<typeof headingsIn>, next: ReturnT
 }
 
 export function coverLettering(base: string): string | undefined {
+  if (base === 'moon-lions') return '月下双狮'
   if (base === 'madara') return '宇智波斑'
   if (base === 'huang-tiandi') return '荒天帝'
 }
@@ -166,7 +168,7 @@ export function titleLayoutRules(base: string, headings: readonly { title: strin
       return `${coverSelector}:nth-child(${index + 1} of ${coverHeading}){--am-title-size:clamp(16px,${size}cqi,74px)}`
     }).join('\n')
   }
-  if (base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'huang-tiandi' || base === 'willow-god' || base === 'xianni-danxin' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' || isAnimeTheme(base)) {
+  if (base === 'moon-lions' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'huang-tiandi' || base === 'willow-god' || base === 'xianni-danxin' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' || isAnimeTheme(base)) {
     const limit = base === 'huang-tiandi' || base === 'willow-god' ? 3 : base === 'xianni-danxin' ? 4 : 10
     const longTitles = headings.flatMap(({ title }, i) => title.length > limit
       ? [coverSelector + ':nth-child(' + (i + 1) + ' of ' + coverHeading + ')'] : [])
@@ -176,11 +178,12 @@ export function titleLayoutRules(base: string, headings: readonly { title: strin
     const lettering = headings.flatMap(({ title }, i) => title === name
       ? [coverSelector + ':nth-child(' + (i + 1) + ' of ' + coverHeading + '):not(.mu-active) > .mu-content'] : [])
     if (!lettering.length) return size
+    const ink = base === 'huang-tiandi' ? 'huang' : base
     return size + lettering.join(',') + `{
-      width: min(34cqi, 325px);
+      width: ${base === 'moon-lions' ? '28cqi' : 'min(34cqi, 325px)'};
       ${base === 'huang-tiandi' ? 'white-space: nowrap;' : ''}
       line-height: 1.45;
-      background: var(--${base === 'madara' ? 'madara' : 'huang'}-title) center / contain no-repeat;
+      background: var(--${ink}-title) center / contain no-repeat;
       mix-blend-mode: screen;
       -webkit-text-fill-color: transparent;
       text-shadow: none;
@@ -197,6 +200,7 @@ export function titleLayoutRules(base: string, headings: readonly { title: strin
 export function coverRules(plan: CoverPlan, headings: readonly { key: string }[], base?: CoverTheme): string {
   const rule = (position: string, slot: number) => `${coverSelector}:nth-child(${position} of ${coverHeading}){
     --am-slot:${slot};
+    ${base === 'moon-lions' ? '--lions-edge:var(--lions-edge-' + slot + ');' : ''}
     ${base === 'jujutsu' ? `--jjk-seal:var(--jjk-seal-${slot});--jjk-name:var(--jjk-name-${slot});--jjk-caption:var(--jjk-caption-${slot});` : ''}
     --am-caption:var(--cover-caption-${slot},var(--cover-caption));
     --am-picture:var(--am-art-${slot},var(--cover-art));

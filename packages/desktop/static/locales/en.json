@@ -604,6 +604,7 @@
     "geassHint": "Hold and release to issue a command. Middle-click to place the king, or trace a circle to reveal the contract seal.",
     "parasyteHint": "Click the right side of a cover for its scene or an H2 for a nerve pulse. Hold and release to unfold two blades.",
     "animeHint": "Move the pointer, click, double-click or right-click. Hover over an H1 to animate its cover.",
+    "moonLionsHint": "Hold the left button to charge and release to strike. Trace a circle for a protective dome or middle-click for Vacuum Palm.",
     "hinataHint": "Click the illustration on the right of any H1 to summon the twin lions.",
     "capabilities": "Motion, interaction and music",
     "audioHint": "Voice playback requires an imported recording. Import up to 32 MB per track, 30 min for loops, 8 s for effects and 60 s for voice.",
@@ -766,6 +767,11 @@
       "3": "Reclamation Day",
       "4": "The Basement Key",
       "5": "Beyond the Sea"
+    },
+    "moon-lions": {
+      "1": "Moonlit Lions",
+      "2": "Byakugan",
+      "3": "Twin Lion Fists"
     },
     "hinata": {
       "1": "A Glance Back",

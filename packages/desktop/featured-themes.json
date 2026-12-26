@@ -1279,6 +1279,35 @@
         "themeAudio/sounds/rift.ogg": "c9999e6e71c663261ff652931e13c03d2cf7cfce72226eadc7976221beb412f7",
         "themeAudio/sounds/spark.ogg": "a9d8d81c8c3ecc5230fb5a0084ecd1c62e382ae8f8af31aa740ae4d4c4bde1c8"
       }
+    },
+    "moon-lions": {
+      "revision": 1,
+      "files": {
+        "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
+        "assets/themes/hinata/flame.svg": "6cb3668995966ef1448f4931a1d815d3484c42f3b3988db5411390e7607bc901",
+        "assets/themes/moon-lions.theme.css": "43993abce4789e013ff61939ea959adcfca2f435fdd6988d58651ddfa8ab469f",
+        "assets/themes/moon-lions/duet.webp": "f41cc761b3595894229d9262f56bd7fe2e0275c9463e80533f795ac7da7a15aa",
+        "assets/themes/moon-lions/leaf.svg": "ccb6ceaa20ebd69686ff8c41e7164e81cf0f90063e0f928f23051c73e02d63c3",
+        "assets/themes/moon-lions/thread.webp": "1d050f0d7abba5cc9d25bbb7cf000e79a2b1234904b4ab059fa641f21698f435",
+        "assets/themes/moon-lions/title.webp": "b9c598669b3cc42d257b3fe5833e5c3f2727043b1174ce398b76d37a5148f8c1",
+        "assets/themes/moon-lions/village.webp": "58e3401ccaeeb2f23dc76fe337832db79c31735dfb4035b15c23b7a539eb7e5e",
+        "assets/themes/moon-lions/wheel.svg": "4aeef788f190c81bd364b56b95dcec813ff5feafc8caaddab37f71d252d0e5a2",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/leaves.ogg": "282c86e53670366ba6ff28632092d5aff2668cf94ca4f63731a0f80880aafe53",
+        "themeAudio/sounds/midnight.ogg": "2cc17290ca6a0df1f268a95c2281a0cb2d3a89b43c7bdfeb719d0ae3e64cc353",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/spark.ogg": "a9d8d81c8c3ecc5230fb5a0084ecd1c62e382ae8f8af31aa740ae4d4c4bde1c8",
+        "themeCovers/art/moon-lions-1-wide.webp": "28ce72a9e122f8a4dd7f30fa98346ef0d1726e3fd47bd1f263c2ebbbf1cb20e6",
+        "themeCovers/art/moon-lions-2-wide.webp": "c84a1622c57042d5cbdbf01deed6dc1d0f8f537d94328ae19362f52dbf18b513",
+        "themeCovers/art/moon-lions-2.webp": "bdd2ba10e3b9966bcc804137df1139717fa5161ed932a71ea38fdebda226fa62",
+        "themeCovers/art/moon-lions-3-wide.webp": "e8ea69fbfbea86d17bb46b793d90183880c2f72e909b59c70a4fe819a78173c2",
+        "themeCovers/art/moon-lions-3.webp": "23e530c7c44c92cbe10dd6fba1f9f88ab810336b153ca754f19e7d6e6fba978a",
+        "themeInteraction/moonLions/portrait.webp": "8bb93c9cf5418c0b6cf514e3e68efcfb9ed2e301d28baeb5a69e781a08509626",
+        "themeInteraction/moonLions/return.webp": "02508e8768dd718287b2cbc32c0d13ee2bd1695db2c26b4bec69089689c9d8d1",
+        "themeInteraction/moonLions/script.webp": "039bccf4f3e010dce54f1029f8b5c51212ce468d253d8892db32a09cb2ab5cf8",
+        "themeInteraction/moonLions/sight.webp": "2e26b80fbb1059d5e1e19c9d94f27e746d604342c25a35997bf9003ad4b8d673",
+        "themeInteraction/moonLions/techniques.webp": "574aad93664b49977bfec07fb38f3942673f57b2b925dcff7ed37a28309a785d"
+      }
     }
   }
 }

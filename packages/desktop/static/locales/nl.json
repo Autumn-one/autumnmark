@@ -475,6 +475,7 @@
     "geassHint": "Houd ingedrukt en laat los om een bevel te geven. Klik met de middelste knop om de koning te plaatsen of teken een cirkel voor het zegel.",
     "parasyteHint": "Klik rechts op de omslag voor de scène of op een H2 voor een zenuwimpuls. Houd ingedrukt en laat los om twee messen uit te klappen.",
     "animeHint": "Beweeg de muis, klik, dubbelklik of klik met rechts. Houd de muis boven een H1 om de omslag te animeren.",
+    "moonLionsHint": "Houd de linkermuisknop ingedrukt en laat los om toe te slaan. Teken een cirkel voor een schild of druk op de middelste muisknop voor de vacuümpalm.",
     "hinataHint": "Klik op de illustratie rechts van een H1-kop om de twee leeuwen op te roepen.",
     "capabilities": "Beweging, interactie en muziek",
     "audioHint": "Importeer een opname voor stemweergave. Max. 32 MB per spoor, 30 min per lus, 8 s per effect en 60 s per stem.",
@@ -637,6 +638,11 @@
       "3": "De herovering",
       "4": "De keldersleutel",
       "5": "Voorbij de zee"
+    },
+    "moon-lions": {
+      "1": "Leeuwen in het maanlicht",
+      "2": "Byakugan",
+      "3": "Tweelingleeuwenvuisten"
     },
     "hinata": {
       "1": "Een blik terug",

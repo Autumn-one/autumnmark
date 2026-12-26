@@ -20,6 +20,7 @@ import { ribbon as pupilTrail } from './doublePupils/ink'
 import { featherTrail } from './twinShi/gestures'
 import { sandTrail } from './sandBone/gestures'
 import { nerveTrail } from './parasyte/gestures'
+import { stream } from './moonLions/ink'
 import { dragonTrail } from './madara'
 import { commandTrail } from './geass'
 import { lightThread } from './heaven/movement'
@@ -65,9 +66,10 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const crow = scene.effect === 'crowMoon'
   const danxin = scene.effect === 'danxin'
   const seven = scene.effect === 'dragonSeal'
-  const continuous = seven || danxin || wind || jietian || crow || pupils || madara || mulberry || willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek || gates
+  const lions = scene.effect === 'moonLions'
+  const continuous = lions || seven || danxin || wind || jietian || crow || pupils || madara || mulberry || willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek || gates
   const limit = continuous ? 32 : teng ? 48 : full ? 8 : 6
-  const duration = danxin || seven ? 430 : wind ? 180 : jietian ? 440 : crow ? 420 : namek ? 270 : command || iron || duel || pupils || madara || mulberry ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
+  const duration = danxin || seven ? 430 : wind || lions ? 180 : jietian ? 440 : crow ? 420 : namek ? 270 : command || iron || duel || pupils || madara || mulberry ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
   const origin = { x: width / 2, y: width / 2 }
   const marks: Mark[] = []
@@ -136,7 +138,8 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
       if (continuous) {
         pen.globalAlpha = Math.min(1, 1.1 * (1 - (now - tip.born) / duration)) * (full ? 0.85 : 0.65)
         const points = marks.map(mark => mark.point)
-        if (seven) boneTrail(pen, points)
+        if (lions) stream(pen, points, now / 1000)
+        else if (seven) boneTrail(pen, points)
         else if (wind) braid(pen, points)
         else if (jietian) rainbowTrail(pen, points)
         else if (crow) crowTrail(pen, points, full)

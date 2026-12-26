@@ -21,6 +21,8 @@ import type { Scene } from '../themeExperience/registry'
 import { positionCanvas, responseCanvas, type Point } from './canvas'
 import { boneResponse, type BoneEffect } from './kimimaro'
 import { coverTechnique, isTechnique, techniqueResponse, type Technique } from './jujutsu'
+import { backdrop } from './moonLions/art'
+import { moonWriting } from './moonLions/ink'
 import { twinLions } from './hinata'
 import { paintFujihana, type FujihanaEffect } from './fujihana'
 import { arcFor, type Reaction } from './arcs'
@@ -49,6 +51,9 @@ const windDurations: Partial<Record<ResponseKind, number>> = {
 }
 const heavenDurations: Partial<Record<ResponseKind, number>> = { click: 480, double: 700, context: 780 }
 
+const lionTimings: Partial<Record<ResponseKind, number>> = {
+  click: 260, double: 405, context: 360, type: 220, open: 720, leave: 560, save: 680, reward: 540
+}
 const gateTimings: Partial<Record<ResponseKind, number>> = {
   click: 990, double: 990, context: 1630, open: gateDurations.arrival, leave: gateDurations.departure
 }
@@ -82,6 +87,7 @@ function durationMs(kind: ResponseKind, full: boolean, sceneDuration?: number) {
 export function painter(host: HTMLElement, scene: Scene, full: boolean) {
   const wind = scene.effect === 'westWind'
   const arc = arcFor(scene.effect)
+  const lions = scene.effect === 'moonLions'
   const gates = scene.effect === 'eightGates'
   const anime = isAnimeTheme(scene.effect) ? scene.effect : undefined
   const danxin = scene.effect === 'danxin'
@@ -106,7 +112,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     }
     const bounds = host.getBoundingClientRect()
     const crow = scene.effect === 'crowMoon'
-    const largeContext = (wind || danxin || scene.effect === 'madara' || scene.effect === 'sandBone' || scene.effect === 'fireOath' || duel || willow) && kind === 'context'
+    const largeContext = (lions || wind || danxin || scene.effect === 'madara' || scene.effect === 'sandBone' || scene.effect === 'fireOath' || duel || willow) && kind === 'context'
     let size = full ? 174 : 110
     if (pupils) size = (full ? 1 : 0.7) * (pupilSizes[kind] ?? 220)
     else if (crow && kind === 'context') size = full ? 720 : 436
@@ -125,7 +131,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       const top = Math.max(bounds.top, 0)
       rect = new DOMRect(left, top, Math.min(bounds.right, window.innerWidth) - left, Math.min(bounds.bottom, window.innerHeight) - top)
     }
-    if (kind === 'context' && !anime) {
+    if (kind === 'context' && !anime && !lions) {
       const radius = gates ? Math.min(bounds.width * .27, 240) : scene.effect === 'void' ? (full ? 140 : 92) : size / 2
       point = besideMenu(point, bounds, pupils ? Math.min(radius, bounds.width / 3, bounds.height / 3) : radius)
     }
@@ -156,9 +162,13 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const left = area?.left ?? point.x - width / 2
     const top = area?.top ?? point.y - height / 2
     const origin = { x: point.x - left, y: point.y - top }
-    const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind, gates ? 1600000 : Infinity)
+    const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind, gates || lions ? 1600000 : Infinity)
     if (!c) return
     const { canvas } = c
+    if (lions) {
+      if (kind === 'open' || kind === 'leave') backdrop(canvas, kind === 'open' ? 'sight' : 'return')
+      else canvas.style.mixBlendMode = 'screen'
+    }
     if (scene.effect === 'soulPearl' || wind || danxin || huang || scene.effect === 'shiYi') canvas.style.mixBlendMode = 'screen'
     if (arc) {
       canvas.dataset.arc = scene.effect
@@ -170,7 +180,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const storm = scene.effect === 'clash' && kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
     const heavenDuration = scene.effect === 'heavenWheel' ? heavenDurations[kind] : undefined
     const namekDuration = scene.effect === 'kiSurge' && kind === 'scene' ? surgeDuration(artwork.slot) : undefined
-    const gateTiming = gates ? gateTimings[kind] : undefined
+    const gateTiming = lions ? lionTimings[kind] : gates ? gateTimings[kind] : undefined
     const flowerDuration = jietian && kind === 'context' ? 2120 : undefined
     const themeDuration = danxin ? danxinDurations[kind] : willow ? willowDurations[kind] : undefined
     const windDuration = wind ? windDurations[kind] : undefined
@@ -188,6 +198,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (full ? 1 : 0.81)
       if (response) {
         response.paint(c, t)
+      } else if (lions && (kind === 'open' || kind === 'leave' || kind === 'type')) {
+        moonWriting(c, kind, t, width, height)
       } else if (crow && (kind === 'type' || kind === 'open' || kind === 'leave')) {
         crowWriting(c, kind, t, width, height)
       } else if (scene.effect === 'madara' && (kind === 'open' || kind === 'leave' || kind === 'type')) {

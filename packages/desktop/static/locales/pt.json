@@ -475,6 +475,7 @@
     "geassHint": "Pressione e solte para dar uma ordem. Clique com o botão do meio para posicionar o rei ou desenhe um círculo para revelar o selo do pacto.",
     "parasyteHint": "Clique à direita da capa para ver a cena ou num título H2 para gerar um impulso nervoso. Mantenha pressionado e solte para abrir duas lâminas.",
     "animeHint": "Mova o ponteiro, clique, clique duas vezes ou use o botão direito. Passe sobre um título H1 para animar a capa.",
+    "moonLionsHint": "Segure o botão esquerdo e solte para atacar. Desenhe um círculo para criar uma barreira ou pressione o botão do meio para usar a Palma de Vácuo.",
     "hinataHint": "Clique na ilustração à direita de um título de nível 1 para invocar os dois leões.",
     "capabilities": "Animação, interação e música",
     "audioHint": "Importe uma gravação para ouvir a voz. Até 32 MB por faixa, 30 min por ciclo, 8 s por efeito e 60 s de voz.",
@@ -637,6 +638,11 @@
       "3": "A reconquista",
       "4": "A chave do porão",
       "5": "Além do mar"
+    },
+    "moon-lions": {
+      "1": "Leões ao luar",
+      "2": "Byakugan",
+      "3": "Punhos dos leões gêmeos"
     },
     "hinata": {
       "1": "Um olhar para trás",

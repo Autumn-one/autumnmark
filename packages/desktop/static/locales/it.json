@@ -475,6 +475,7 @@
     "geassHint": "Tieni premuto e rilascia per dare un ordine. Premi il tasto centrale per posare il re o traccia un cerchio per svelare il sigillo del patto.",
     "parasyteHint": "Fai clic a destra sulla copertina per la scena o su un titolo H2 per un impulso nervoso. Tieni premuto e rilascia per aprire due lame.",
     "animeHint": "Muovi il mouse, fai clic, doppio clic o clic destro. Fermati su un titolo H1 per animare la copertina.",
+    "moonLionsHint": "Tieni premuto il pulsante sinistro e rilascialo per attaccare. Traccia un cerchio per creare una barriera o premi il pulsante centrale per il Palmo del Vuoto.",
     "hinataHint": "Fai clic sull’illustrazione a destra di un titolo di livello 1 per evocare i due leoni.",
     "capabilities": "Movimento, interazione e musica",
     "audioHint": "Importa una registrazione per ascoltare la voce. 32 MB per traccia, 30 min per ciclo, 8 s per effetto e 60 s per la voce.",
@@ -637,6 +638,11 @@
       "3": "La riconquista",
       "4": "La chiave della cantina",
       "5": "Oltre il mare"
+    },
+    "moon-lions": {
+      "1": "Leoni al chiaro di luna",
+      "2": "Byakugan",
+      "3": "Pugni dei leoni gemelli"
     },
     "hinata": {
       "1": "Uno sguardo indietro",
