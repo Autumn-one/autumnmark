@@ -18,7 +18,7 @@ vi.hoisted(() => {
         hasMarkdownExtension: (n: string) => boolean
         pathExists: (p: string) => Promise<boolean>
         move: (src: string, dest: string) => Promise<void>
-        outputFile: (p: string, data: string) => Promise<void>
+        createFile: (p: string) => Promise<void>
         ensureDir: (p: string) => Promise<void>
       }
       electron?: {
@@ -46,7 +46,7 @@ vi.hoisted(() => {
     hasMarkdownExtension: (n) => n.endsWith('.md'),
     pathExists: () => Promise.resolve(false),
     move: () => Promise.resolve(),
-    outputFile: () => Promise.resolve(),
+    createFile: () => Promise.resolve(),
     ensureDir: () => Promise.resolve()
   }
   w.window.electron ??= {
@@ -67,7 +67,7 @@ describe('sidebar name input commit', () => {
     setActivePinia(createPinia())
     vi.restoreAllMocks()
     window.fileUtils.move = vi.fn().mockResolvedValue(undefined)
-    window.fileUtils.outputFile = vi.fn().mockResolvedValue(undefined)
+    window.fileUtils.createFile = vi.fn().mockResolvedValue(undefined)
     window.fileUtils.ensureDir = vi.fn().mockResolvedValue(undefined)
     window.fileUtils.pathExists = vi.fn().mockResolvedValue(false)
   })
@@ -91,8 +91,8 @@ describe('sidebar name input commit', () => {
 
     store.COMMIT_NAME_INPUT()
 
-    await vi.waitFor(() => expect(window.fileUtils.outputFile).toHaveBeenCalledTimes(1))
-    expect(window.fileUtils.outputFile).toHaveBeenCalledWith('/docs/note.md', '')
+    await vi.waitFor(() => expect(window.fileUtils.createFile).toHaveBeenCalledTimes(1))
+    expect(window.fileUtils.createFile).toHaveBeenCalledWith('/docs/note.md')
   })
 
   it('drops an empty create without touching the filesystem', () => {
@@ -102,7 +102,7 @@ describe('sidebar name input commit', () => {
 
     store.COMMIT_NAME_INPUT()
 
-    expect(window.fileUtils.outputFile).not.toHaveBeenCalled()
+    expect(window.fileUtils.createFile).not.toHaveBeenCalled()
     expect(window.fileUtils.ensureDir).not.toHaveBeenCalled()
     expect(store.createCache).toEqual({})
   })
@@ -128,8 +128,8 @@ describe('sidebar name input commit', () => {
     store.COMMIT_NAME_INPUT()
     store.COMMIT_NAME_INPUT()
 
-    await vi.waitFor(() => expect(window.fileUtils.outputFile).toHaveBeenCalledTimes(1))
-    expect(window.fileUtils.outputFile).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(window.fileUtils.createFile).toHaveBeenCalledTimes(1))
+    expect(window.fileUtils.createFile).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the selection on the renamed path', async() => {
@@ -152,6 +152,6 @@ describe('sidebar name input commit', () => {
     store.COMMIT_NAME_INPUT()
 
     expect(window.fileUtils.move).not.toHaveBeenCalled()
-    expect(window.fileUtils.outputFile).not.toHaveBeenCalled()
+    expect(window.fileUtils.createFile).not.toHaveBeenCalled()
   })
 })

@@ -6,6 +6,8 @@ import path from 'node:path'
 import fs from 'fs-extra'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  type UploadImagePreferences,
+  type UploadImageRequest,
   DEFAULT_PICLIST_URL,
   effectivePiclistUrl,
   isValidPiclistUrl,
@@ -63,14 +65,20 @@ const readBody = (req: IncomingMessage): Promise<Buffer> =>
     req.on('error', reject)
   })
 
+let savedPreferences: UploadImagePreferences
 const invoke = <T = unknown>(channel: string, payload: unknown): Promise<T> => {
   const handler = handlers.get(channel)
   if (!handler) throw new Error(`${channel} was not registered`)
+  if (channel === 'mt::uploader::upload') {
+    const { preferences, ...request } = payload as UploadImageRequest
+    savedPreferences = preferences
+    return handler(null, { ...request, preferences: { currentUploader: 'untrusted' } }) as Promise<T>
+  }
   return handler(null, payload) as Promise<T>
 }
 
 beforeAll(async() => {
-  registerUploaderHandlers()
+  registerUploaderHandlers(async() => savedPreferences)
   server = createServer(async(req, res) => {
     const body = await readBody(req)
     requests.push({

@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { rmSync } from 'node:fs'
-import { copyFile, lstat, mkdir, stat } from 'node:fs/promises'
+import { copyFile, lstat, mkdir, mkdtemp, stat } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { homedir, tmpdir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
@@ -63,8 +63,7 @@ async function materializeExtractedMedia(extracted: SkillExtractedMediaSource): 
   bytes: number
   path: string
 }> {
-  const outputDir = join(tmpdir(), 'autumnmark-skill-media')
-  await mkdir(outputDir, { recursive: true, mode: 0o700 })
+  const outputDir = await mkdtemp(join(tmpdir(), 'autumnmark-skill-media-'))
   const { ref, kind, source } = extracted
   let mime = extracted.mime
   const diskImage = diskImageInfo(source)
@@ -176,11 +175,14 @@ export function registerAutumnMarkSkill(accessor: Accessor, appliedTheme: SkillA
   }
 
   async function listDocuments() {
-    const entries = await Promise.all(windows(WindowType.EDITOR).map(async entry => {
+    const entries = await Promise.allSettled(windows(WindowType.EDITOR).map(async entry => {
       const documents = await fromWindow<SkillDocument[]>(entry, { action: 'documents' })
       return documents.map(document => ({ ...document, windowId: entry.id }))
     }))
-    return entries.flat()
+    return {
+      documents: entries.flatMap(entry => entry.status === 'fulfilled' ? entry.value : []),
+      incomplete: entries.some(entry => entry.status === 'rejected')
+    }
   }
 
   function themeEditor() {
@@ -196,10 +198,10 @@ export function registerAutumnMarkSkill(accessor: Accessor, appliedTheme: SkillA
     const { action, id, windowId, revision, markdown, css } = request
     if (action === 'targets') {
       const studio = themeEditor()
-      const documents = await listDocuments()
+      const { documents, incomplete } = await listDocuments()
       const activeTheme = themeInfo(appliedTheme.read())
       const theme = studio ? themeInfo(await fromWindow<SkillTheme>(studio, { action: 'theme-info' })) : activeTheme
-      return { documents, theme, activeTheme, activeEditorId: activeEditor()?.id ?? null, editorFocusedAt, focusedAt }
+      return { documents, incomplete, theme, activeTheme, activeEditorId: activeEditor()?.id ?? null, editorFocusedAt, focusedAt }
     }
     if (action === 'read-document' || action === 'read-selection' || action === 'edit-document' || action === 'extract-document-media') {
       const { session } = request
@@ -213,10 +215,11 @@ export function registerAutumnMarkSkill(accessor: Accessor, appliedTheme: SkillA
       }
       const targetWindowId = locked ? locked.windowId : windowId
       const targetId = locked ? locked.id : id
-      const documents = await listDocuments()
-      if (documents.length !== 1 && request.confirmed !== true) throw new Error('document-confirmation-required')
+      const { documents, incomplete } = await listDocuments()
+      if ((incomplete || documents.length !== 1) && request.confirmed !== true) throw new Error('document-confirmation-required')
       const target = documents.find(document => document.windowId === targetWindowId && document.id === targetId)
       const entry = windows(WindowType.EDITOR).find(window => window.id === targetWindowId)
+      if (incomplete && entry && !target) throw new Error('window-not-ready')
       if (!entry || !target?.editable) throw new Error('document-unavailable')
       if (action === 'read-document' || action === 'read-selection') {
         const { contextLines } = request

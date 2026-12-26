@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import iconv from 'iconv-lite'
@@ -195,4 +195,37 @@ test('chooses only available comparison bases and respects explicit choices', ()
   expect(versionView('compare', true, false)).toBe('previous')
   expect(versionView('compare', true, true)).toBe('compare')
   expect(versionView('original', true, true)).toBe('original')
+})
+
+test('a rejected snapshot preserves the entire index and leaves no new blob', async() => {
+  limit = 80
+  store.record(file, 'original', 'manual')
+  await store.flush()
+  const before = await readFile(join(root, 'index.json'))
+  const names = await readdir(root)
+  const other = join(root, 'other.md')
+  const big = Array.from({ length: 300 }, (_, i) => i).join(',')
+  await expect(store.protect(other, big)).rejects.toThrow('Protection exceeds quota')
+  store.record(other, big, 'manual')
+  await store.flush()
+  expect(await readFile(join(root, 'index.json'))).toEqual(before)
+  expect(await readdir(root)).toEqual(names)
+  expect(await versions()).toEqual([['manual', 'original']])
+})
+
+test.runIf(process.platform === 'win32')('migrates differently cased legacy keys without losing versions', async() => {
+  store.record(file, 'one', 'manual')
+  store.record(file, 'two', 'auto')
+  await store.flush()
+  const indexFile = join(root, 'index.json')
+  const index = JSON.parse(await readFile(indexFile, 'utf8'))
+  const { versions: entries } = index[Object.keys(index)[0]]
+  const legacy = [file, file.toUpperCase()].map((pathname, i) => [
+    createHash('sha256').update(pathname).digest('hex'), { pathname, versions: [entries[i]] }
+  ])
+  await writeFile(indexFile, JSON.stringify(Object.fromEntries(legacy)))
+  await store.maintain()
+  expect(Object.keys(JSON.parse(await readFile(indexFile, 'utf8')))).toHaveLength(1)
+  expect(store.canConfirm(file.toUpperCase())).toBe(true)
+  expect(await versions(file.toLowerCase())).toEqual([['auto', 'two'], ['manual', 'one']])
 })

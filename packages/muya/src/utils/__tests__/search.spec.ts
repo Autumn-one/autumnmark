@@ -290,3 +290,13 @@ it('applies both word boundaries to each regex alternative', () => {
     const matches = matchString('category hotdog cat dog', 'cat|dog', { isWholeWord: true, isRegexp: true });
     expect(matches.map(m => m.match)).toEqual(['cat', 'dog']);
 });
+
+it('pairs slashes only at capture references and expands dollar escapes once', () => {
+    const match = makeMatch('foo', ['cap']);
+    expect(buildRegexValue(match, '$$1 $$$1 $$$$')).toBe('$1 $cap $$');
+    expect(buildRegexValue(match, 'C:\\dir\\\\$1')).toBe('C:\\dir\\cap');
+    expect(buildRegexValue(match, '\\\\\\$1')).toBe('\\\\$1');
+    expect(buildRegexValue(match, '\\\\\\\\$1')).toBe('\\\\cap');
+    expect(buildRegexValue(match, '\\\\$8')).toBe('\\$8');
+    expect(buildRegexValue(match, '\\\\server\\file')).toBe('\\\\server\\file');
+});

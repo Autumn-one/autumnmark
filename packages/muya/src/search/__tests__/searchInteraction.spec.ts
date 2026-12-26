@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 
 import type Content from '../../block/base/content';
+import type MathBlock from '../../block/extra/math';
+import type MathPreview from '../../block/extra/math/mathPreview';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Muya } from '../../muya';
 import { createTextSelectionState } from '../../selection/state';
@@ -186,4 +188,44 @@ describe('find interaction', () => {
         blocks()[1].text = 'banana pear';
         await vi.waitFor(() => expect(muya.editor.searchModule.matches).toHaveLength(3));
     });
+});
+
+it('leaves the document intact when no single result is highlighted', () => {
+    muya.search('apple');
+    muya.editor.searchModule.index = -1;
+    muya.replace('pear', { isSingle: true, isRegexp: false });
+    expect(blocks()[0].text).toBe('apple apricot apple');
+});
+
+it('updates live fence languages without a caret and undoes replace all in one step', () => {
+    const original = '```js\njs\n```\n\njs\n';
+    muya.setContent(original);
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    try {
+        input.focus();
+        muya.search('js');
+        muya.replace('ts', { isSingle: false, isRegexp: false });
+        expect(blocks()[0].parent).toHaveProperty('lang', 'ts');
+        expect(muya.getMarkdown()).toBe(original.replaceAll('js', 'ts'));
+        expect(document.activeElement).toBe(input);
+        muya.undo();
+        expect(muya.getMarkdown()).toBe(original);
+    }
+    finally {
+        input.remove();
+    }
+});
+
+it('refreshes math previews when replacing all matches without visible highlights', () => {
+    muya.setContent('$$\nx+x\n$$\n');
+    const math = muya.editor.scrollPage!.children.head as MathBlock;
+    expect(math.blockName).toBe('math-block');
+    const preview = math.attachments.head as MathPreview;
+    const update = vi.spyOn(preview, 'update');
+    muya.editor.searchModule.setVisible(false);
+    muya.search('x');
+    muya.replace('y', { isSingle: false, isRegexp: false });
+    expect(update).toHaveBeenCalledWith('y+y');
+    expect(update).toHaveBeenCalledTimes(1);
 });

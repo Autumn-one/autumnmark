@@ -526,3 +526,19 @@ describe('imageResources pinned LRU and linked revalidate', () => {
         expect(muya.domNode.querySelectorAll('.mu-image-container img')[1]).toBe(photoImg);
     });
 });
+
+it('uses the parsed destination even when the image title contains ](', () => {
+    vi.mocked(loadImage).mockImplementation(async url => ({ url, width: 20, height: 20 }));
+    const initial = sceneJson('before');
+    const next = sceneJson('after');
+    const image = (scene: string) => `![sketch [x]](<${encodeInlineDrawing(scene)}> "see](here")`;
+    const muya = bootEditor(image(initial));
+    expect(muya.updateEmbeddedDrawing({
+        renderedIndex: 0,
+        expectedKind: 'inline',
+        expectedSource: initial,
+        expectedMarkup: image(initial),
+        nextSource: next,
+    })).toBe(true);
+    expect(muya.getMarkdown().trim()).toBe(image(next));
+});

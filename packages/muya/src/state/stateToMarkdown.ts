@@ -67,7 +67,12 @@ function recordBlockOffset(offsets: number[], chunks: string[], start: number, o
 }
 
 function escapeText(str: string) {
-    return str.replace(/(?<!\\)\|/g, '\\|');
+    return str.replace(/\|/g, (_, offset: number) => {
+        let start = offset;
+        while (start > 0 && str[start - 1] === '\\')
+            start--;
+        return (offset - start) % 2 ? '|' : '\\|';
+    });
 }
 
 export interface IExportMarkdownOptions {
@@ -529,12 +534,13 @@ export default class ExportMarkdown {
             meta: { mathStyle },
         } = state;
         const lines = text.split('\n');
-        result.push(indent + (mathStyle === '' ? '$$\n' : '```math\n'));
+        const fence = mathStyle === '' ? '$$' : '`'.repeat(this._codeFenceLength(text, undefined, '`'));
+        result.push(indent + fence + (mathStyle === '' ? '\n' : 'math\n'));
 
         for (const line of lines)
             result.push(`${indent}${line}\n`);
 
-        result.push(indent + (mathStyle === '' ? '$$\n' : '```\n'));
+        result.push(`${indent + fence}\n`);
 
         return result.join('');
     }
@@ -548,13 +554,14 @@ export default class ExportMarkdown {
         const comment = drawingLayoutComment(state);
         if (comment)
             result.push(`${indent}${comment}\n${indent.replace(/ +$/, '')}\n`);
+        const fence = '`'.repeat(this._codeFenceLength(text, undefined, '`'));
         const lines = text.split('\n');
-        result.push(`${indent}\`\`\`${type}\n`);
+        result.push(`${indent}${fence}${type}\n`);
 
         for (const line of lines)
             result.push(`${indent}${line}\n`);
 
-        result.push(`${indent}\`\`\`\n`);
+        result.push(`${indent}${fence}\n`);
 
         return result.join('');
     }

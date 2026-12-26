@@ -12,7 +12,7 @@ const resolveCanonicalPath = (pathname: string): string => {
   let current = pathname
   while (true) {
     try {
-      return path.join(realpathSync(current), ...suffix)
+      return path.join(process.platform === 'win32' ? realpathSync.native(current) : realpathSync(current), ...suffix)
     } catch {
       const parent = path.dirname(current)
       if (parent === current) return pathname
@@ -29,11 +29,16 @@ export const createFileLocation = (pathname: string): FileLocation => {
   return { path: absolute, canonicalPath, key: contentSha256(canonicalPath) }
 }
 
+const locationIdentity = ({ canonicalPath }: FileLocation) =>
+  process.platform === 'win32' ? canonicalPath.toLowerCase() : canonicalPath
+
+export const sameFileLocation = (a: FileLocation, b: FileLocation) => locationIdentity(a) === locationIdentity(b)
+
 type WindowTabs = Pick<WindowSnapshot, 'documents'>
 
 export const findFileTab = (snapshot: WindowTabs, location: FileLocation) =>
   snapshot.documents.find(document =>
-    document.resource.kind === 'file' && document.resource.location.key === location.key
+    document.resource.kind === 'file' && sameFileLocation(document.resource.location, location)
   )
 
 export async function isDocumentOpen(windows: readonly WindowTabs[], pathname: string): Promise<boolean> {
@@ -59,8 +64,9 @@ export const createWorkspaceDescriptor = (pathnames: string[]): WorkspaceDescrip
   const roots: WorkspaceDescriptor['roots'] = []
   for (const pathname of pathnames) {
     const location = createFileLocation(pathname)
-    if (!seen.has(location.key)) {
-      seen.add(location.key)
+    const name = locationIdentity(location)
+    if (!seen.has(name)) {
+      seen.add(name)
       roots.push({ id: location.key, location })
     }
   }

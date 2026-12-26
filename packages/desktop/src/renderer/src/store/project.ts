@@ -584,8 +584,6 @@ export const useProjectStore = defineStore('project', () => {
     const fullName = dirname + PATH_SEPARATOR + name
 
     try {
-      // Creating over an existing path would silently overwrite it (outputFile
-      // truncates). Refuse instead of destroying the existing file (#1946).
       if (await window.fileUtils.pathExists(fullName)) {
         notice.notify({
           title: 'Error in Side Bar',

@@ -52,3 +52,48 @@ describe('remote image embedding', () => {
     expect(store).not.toHaveBeenCalled()
   })
 })
+
+it('uses the final response path when the redirect has no MIME type', async() => {
+  const response = new Response(new Uint8Array([1]))
+  Object.defineProperty(response, 'url', { value: 'https://cdn.example.org/image.png' })
+  fetch.mockResolvedValue(response)
+  expect(await downloadImage('https://example.org/short')).toBe('data:image/png;base64,AQ==')
+})
+
+it('cancels a streaming response at the decoded byte limit', async() => {
+  const cancel = vi.fn()
+  const chunk = new Uint8Array(1024 ** 2)
+  fetch.mockResolvedValue(new Response(new ReadableStream({ pull(c) { c.enqueue(chunk) }, cancel })))
+  let received = 0
+  store.mockImplementation(async(input: AsyncIterable<Uint8Array>) => {
+    for await (const part of input) received += part.length
+  })
+  await expect(downloadImage('https://example.org/image.png')).rejects.toThrow('128 MiB')
+  expect(received).toBe(128 * 1024 ** 2)
+  expect(cancel).toHaveBeenCalledOnce()
+})
+
+it('does not extend the overall deadline for a trickle of bytes', async() => {
+  vi.useFakeTimers()
+  try {
+    let sent = 0
+    fetch.mockImplementation(async(_url, { signal }: RequestInit) => new Response(new ReadableStream({
+      start(c) {
+        const timer = setInterval(() => {
+          c.enqueue(new Uint8Array([1]))
+          sent++
+        }, 10_000)
+        signal?.addEventListener('abort', () => {
+          clearInterval(timer)
+          c.error(new Error('deadline'))
+        })
+      }
+    })))
+    const rejected = expect(downloadImage('https://example.org/slow.png')).rejects.toThrow('deadline')
+    await vi.advanceTimersByTimeAsync(120_000)
+    await rejected
+    expect(sent).toBeGreaterThan(10)
+  } finally {
+    vi.useRealTimers()
+  }
+})

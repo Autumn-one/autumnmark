@@ -34,6 +34,7 @@ interface RawTheme {
 }
 
 interface TargetsPayload {
+  incomplete?: boolean
   documents: RawDocument[]
   theme?: RawTheme
   activeTheme?: RawTheme
@@ -208,10 +209,12 @@ function publicDocument({ document: { name, path, editable, active, windowId }, 
 
 function selectDocument(
   documents: DocumentEntry[],
-  confirmed?: string
+  confirmed?: string,
+  incomplete = false
 ): DocumentEntry | { status: 'no-documents' } | { status: 'confirmation-required'; documents: ReturnType<typeof publicDocument>[] } {
+  if (!documents.length && incomplete) throw new Error('window-not-ready')
   if (!documents.length) return { status: 'no-documents' }
-  if (!confirmed && documents.length > 1) {
+  if (!confirmed && (incomplete || documents.length > 1)) {
     return { status: 'confirmation-required', documents: documents.map(publicDocument) }
   }
   const selection = confirmed ? documents.find(item => item.target === confirmed) : documents[0]
@@ -252,12 +255,7 @@ async function readInput(filePath?: string): Promise<Record<string, unknown>> {
 }
 
 const findOpenDocument: FindOpenDocument = async canonicalPath => {
-  let instances: LiveInstance[]
-  try {
-    instances = await catalog()
-  } catch {
-    return undefined
-  }
+  const instances = await catalog()
   const expected = normalizeComparePath(canonicalPath)
   for (const entry of listDocuments(instances)) {
     if (!entry.document.path) continue
@@ -266,6 +264,7 @@ const findOpenDocument: FindOpenDocument = async canonicalPath => {
       return { target: entry.target, editable: entry.document.editable }
     }
   }
+  if (instances.some(entry => entry.targets.incomplete)) throw new Error('window-not-ready')
   return undefined
 }
 
@@ -288,7 +287,7 @@ async function run([action, ...args]: string[]): Promise<Record<string, unknown>
     return readOfflineFile(endOpt.rest[0], {
       startLine: parsePositiveInt(startOpt.value),
       endLine: parsePositiveInt(endOpt.value),
-      findOpenDocument
+      findOpenDocument: path => findOpenDocument(path).catch(() => undefined)
     })
   }
   if (action === 'edit-file') {
@@ -348,10 +347,12 @@ async function run([action, ...args]: string[]): Promise<Record<string, unknown>
   const instances = await catalog()
   if (!instances.length) throw new Error('no-running-autumnmark')
 
+  const incomplete = instances.some(entry => entry.targets.incomplete)
   if (action === 'targets') {
     const { theme, target } = listTheme(instances)
     return {
       status: 'ok',
+      ...(incomplete ? { incomplete } : {}),
       documents: listDocuments(instances).map(publicDocument),
       theme: { ...theme, target },
       themes: listThemes(instances).map(({ theme: item, target: itemTarget }) => ({ ...item, target: itemTarget }))
@@ -397,7 +398,7 @@ async function run([action, ...args]: string[]): Promise<Record<string, unknown>
       }, outPath)
     }
     const useEditor = targetArg === '--editor'
-    const selection = useEditor ? selectCurrentDocument(instances) : selectDocument(listDocuments(instances), targetArg)
+    const selection = useEditor ? selectCurrentDocument(instances) : selectDocument(listDocuments(instances), targetArg, incomplete)
     if ('status' in selection) return selection
     const { instance, document: { id, windowId }, target } = selection
     const confirmed = useEditor ? target : targetArg
@@ -454,7 +455,7 @@ async function run([action, ...args]: string[]): Promise<Record<string, unknown>
       }
     }
     const useEditor = readingDocument && requested === '--editor'
-    const selection = useEditor ? selectCurrentDocument(instances) : selectDocument(listDocuments(instances), requested)
+    const selection = useEditor ? selectCurrentDocument(instances) : selectDocument(listDocuments(instances), requested, incomplete)
     if ('status' in selection) return selection
     const { instance, document: { id, windowId }, target } = selection
     if (input && input.target !== target) throw new Error('document-target-changed')

@@ -6,7 +6,6 @@ import { registerBootInfo } from './bootInfo'
 import { registerFsHandlers, type FileOperations } from './fs'
 import { registerPathHandlers } from './paths'
 import { registerRipgrepHandlers } from './ripgrep'
-import { registerUploaderHandlers } from './uploader'
 import { registerFontsHandlers } from './fonts'
 import { registerShellHandlers } from './shell'
 import { registerWindowHandlers } from './window'
@@ -24,7 +23,6 @@ export const registerSandboxIpcHandlers = (fileOperations?: FileOperations): voi
   registerFsHandlers(fileOperations)
   registerPathHandlers()
   registerRipgrepHandlers()
-  registerUploaderHandlers()
   registerFontsHandlers()
   registerShellHandlers()
   registerWindowHandlers()

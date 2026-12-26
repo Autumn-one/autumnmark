@@ -71,7 +71,7 @@ import { BaselineCapture, DocumentVersions, encodedBaseline } from './documentVe
 import { versionByteLimit, type SaveSource, type VersionTarget } from '@shared/documentVersions'
 import { CheckpointService } from './checkpointService'
 import { CloseCoordinator, WindowCloseCanceled } from './closeCoordinator'
-import { createStateId, createFileLocation, createWorkspaceDescriptor, findFileTab, isDocumentOpen } from './identity'
+import { createStateId, createFileLocation, createWorkspaceDescriptor, findFileTab, isDocumentOpen, sameFileLocation } from './identity'
 import { applyWindowGeometry, captureWindowGeometry } from './windowGeometry'
 import type { SidebarMoveRequest, SidebarMoveResult } from '@shared/types/project'
 import { confirmAndMoveSidebarItem } from '../filesystem/sidebarMove'
@@ -555,12 +555,12 @@ export class SessionHost {
         const file = plan.files.find(
           (file) =>
             document.resource.kind === 'file' &&
-            file.location.key === document.resource.location.key
+            sameFileLocation(file.location, document.resource.location)
         )
         if (file) document.view = file.view
         if (
           document.resource.kind === 'file' &&
-          document.resource.location.key === plan.activeFileKey
+          file && file.location.key === plan.activeFileKey
         )
           prepared.snapshot.activeDocumentId = document.id
       }
@@ -685,7 +685,7 @@ export class SessionHost {
             (document) =>
               document.resource.kind === 'file' &&
               loaded.document.resource.kind === 'file' &&
-              document.resource.location.key === loaded.document.resource.location.key
+              sameFileLocation(document.resource.location, loaded.document.resource.location)
           )
         )
           continue
@@ -1568,7 +1568,7 @@ export class SessionHost {
           const changed = baseline?.exists
             ? current.exists
               ? current.rawSha256 !== baseline.rawSha256 ||
-                (resource.kind === 'file' && createFileLocation(destination).key !== resource.location.key)
+                (resource.kind === 'file' && !sameFileLocation(createFileLocation(destination), resource.location))
               : preserveDiskChanges
             : current.exists
           if (changed) {
@@ -1838,6 +1838,14 @@ export class SessionHost {
           ?.documents.find((document) => document.id === documentId)
         if (current?.readOnly) await documentWrites.setReadOnly(sender.id, documentId, true)
       }
+    }
+  }
+
+  fileAccessPaths(windowId: string) {
+    const snapshot = this._owner().getWindow(windowId)
+    return {
+      projects: snapshot?.workspace?.roots.map(root => root.location.path) ?? [],
+      documents: snapshot?.documents.flatMap(({ resource }) => resource.kind === 'file' ? [resource.location.path] : []) ?? []
     }
   }
 

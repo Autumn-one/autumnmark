@@ -198,6 +198,8 @@ export class InlineFormatToolbar extends BaseFloat {
             this.hide();
         });
         eventCenter.attachDOMEvent(document, 'mouseup', () => {
+            if (!this._dragging)
+                return;
             this._dragging = false;
             requestAnimationFrame(() => {
                 if (this.container?.isConnected)

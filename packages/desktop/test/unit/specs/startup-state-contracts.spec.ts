@@ -51,6 +51,18 @@ describe('startup state identities', () => {
     await expect(isDocumentOpen([fileWindow(target, true)], target)).resolves.toBe(true)
   })
 
+  it.runIf(process.platform === 'win32')('matches aliases before and after file creation', async() => {
+    const dir = temporaryDirectory()
+    const file = join(dir, 'Drawing.excalidraw')
+    const alternate = file.toUpperCase()
+    const window = fileWindow(alternate, true)
+    expect(await isDocumentOpen([window], file)).toBe(true)
+    writeFileSync(file, '')
+    expect(createFileLocation(file).key).toBe(createFileLocation(alternate).key)
+    expect(await isDocumentOpen([window], file)).toBe(true)
+    expect(createWorkspaceDescriptor([dir, dir.toUpperCase()])?.roots).toHaveLength(1)
+  })
+
   it('recognizes an open drawing by its hard link', async() => {
     const root = temporaryDirectory()
     const target = join(root, 'drawing.excalidraw')

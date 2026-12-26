@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // mtime. These tests pin that only the file watcher defers events.
 
 const watchMock = vi.fn()
+let lastWatcher: ReturnType<typeof fakeWatcher>
 
 function fakeWatcher(): Record<string, ReturnType<typeof vi.fn>> {
   const w: Record<string, ReturnType<typeof vi.fn>> = {}
@@ -22,7 +23,8 @@ vi.mock('chokidar', () => ({
   default: {
     watch: (...args: unknown[]) => {
       watchMock(...args)
-      return fakeWatcher()
+      lastWatcher = fakeWatcher()
+      return lastWatcher
     }
   }
 }))
@@ -64,6 +66,23 @@ describe('watcher awaitWriteFinish (#3955)', () => {
       stabilityThreshold: WATCHER_STABILITY_THRESHOLD,
       pollInterval: WATCHER_STABILITY_POLL_INTERVAL
     })
+  })
+
+  it('reports only the explicit code file, including in hidden folders', () => {
+    const changed = vi.fn()
+    const single = new Watcher({ getItem: () => [] } as never, changed)
+    const file = '/project/node_modules/pkg/index.ts'
+    single.watch(win as never, file, 'file')
+    const ignored = optionsForLastWatch().ignored as (path: string, stats: unknown) => boolean
+    expect(ignored(file, { isDirectory: () => false })).toBe(false)
+    const trigger = (name: string, path: string) => lastWatcher.on.mock.calls.find(call => call[0] === name)?.[1](path)
+    trigger('change', file)
+    trigger('change', '/project/other.ts')
+    trigger('unlink', file)
+    expect(changed.mock.calls.map(call => call[1].type)).toEqual(['change', 'unlink'])
+    single.watch(win as never, '/project', 'dir')
+    const excluded = optionsForLastWatch().ignored as typeof ignored
+    expect(excluded(file, { isDirectory: () => false })).toBe(true)
   })
 
   it('forces polling for UNC roots because fs.watch does not enumerate WSL shares reliably', () => {

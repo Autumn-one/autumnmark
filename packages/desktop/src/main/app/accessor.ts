@@ -7,6 +7,7 @@ import { loadMenuCommands } from '../menu/actions'
 import { CommandManager, loadDefaultCommands } from '../commands'
 import type { AppEnvironment } from './env'
 import type AppPaths from './paths'
+import { WindowType } from '../windows/base'
 import type EditorWindow from '../windows/editor'
 import { SessionHost } from '../applicationState/sessionHost'
 
@@ -27,8 +28,10 @@ class Accessor {
     this.env = appEnvironment
     this.paths = appEnvironment.paths
 
-    this.preferences = new Preference(this.paths)
-    this.dataCenter = new DataCenter(this.paths)
+    const isSettings = (sender: Electron.WebContents) =>
+      this.windowManager.getWindowsByType(WindowType.SETTINGS).some(({ win }) => win.browserWindow?.webContents === sender)
+    this.preferences = new Preference(this.paths, isSettings)
+    this.dataCenter = new DataCenter(this.paths, isSettings)
 
     this.commandManager = CommandManager
     this._loadCommands()

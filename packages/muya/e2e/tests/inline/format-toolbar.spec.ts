@@ -30,6 +30,22 @@ test.describe('inline format toolbar', () => {
         await expect(page.locator(floats.inlineFormatToolbar)).toBeVisible();
     });
 
+    test('stays dismissed on an unrelated mouseup while text is still selected', async ({ page }) => {
+        await page.evaluate(() => window.muya!.setContent('hello world'));
+        await selectAllOfFirstParagraph(page);
+        const toolbar = page.locator(floats.inlineFormatToolbar);
+        await expect(toolbar).toBeInViewport();
+        await page.keyboard.press('Escape');
+        await expect(toolbar).not.toBeInViewport();
+        await page.evaluate(() => {
+            document.body.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+            return new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        });
+        await expect(toolbar).not.toBeInViewport();
+        await selectAllOfFirstParagraph(page);
+        await expect(toolbar).toBeInViewport();
+    });
+
     for (const completion of ['compositionend', 'document load'] as const) {
         test(`resumes after ${completion} clears the editor composition state`, async ({
             page,

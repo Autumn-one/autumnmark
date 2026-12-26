@@ -1,6 +1,6 @@
 import path from 'path'
 import { tmpdir } from 'os'
-import { exec, execFile } from 'child_process'
+import { execFile } from 'child_process'
 import fs from 'fs-extra'
 import { ipcMain, net } from 'electron'
 import { isImageFile } from 'common/filesystem/paths'
@@ -282,8 +282,24 @@ const parsePicgoOutput = (text: unknown): string | null => {
   return null
 }
 
+async function picgoCommand() {
+  if (process.platform !== 'win32') return resolveCommand('picgo')
+  await ensureShellEnvPath()
+  // resolveCommand may return the bare name, which cannot distinguish npm shims from binaries.
+  for (const item of (process.env.PATH ?? '').split(path.delimiter)) {
+    const directory = item.replace(/^"|"$/g, '')
+    if (!path.isAbsolute(directory)) continue
+    for (const suffix of ['.exe', '.com', '.bat', '.cmd']) {
+      const candidate = path.join(directory, 'picgo' + suffix)
+      const info = await fs.stat(candidate).catch(() => undefined)
+      if (info?.isFile()) return candidate
+    }
+  }
+  return null
+}
+
 const uploadByPicgo = async(localPath: string): Promise<string> => {
-  const cmd = await resolveCommand('picgo')
+  const cmd = await picgoCommand()
   if (!cmd) throw new Error('PicGo command not found in PATH')
   return new Promise((resolve, reject) => {
     const done = (err: Error | null, stdout: string | Buffer, stderr: string | Buffer) => {
@@ -293,19 +309,19 @@ const uploadByPicgo = async(localPath: string): Promise<string> => {
       if (url) resolve(url)
       else reject(new Error(`PicGo upload error: cannot parse output\n${text.slice(0, 400)}`))
     }
-    if (process.platform === 'win32') {
-      // Left exactly as it was, and still a shell: `picgo` here is a .cmd shim,
-      // which execFile cannot start without a shell, and `shell: true` would be
-      // worse (node joins argv with spaces and escapes nothing). A Windows
-      // filename cannot contain `"`, so the quoting holds against the injection
-      // this branch's POSIX sibling had; `%VAR%` still expands inside quotes
-      // though, so a name like `%TEMP%.png` is mangled. Fixing that needs real
-      // .exe-vs-.cmd resolution and a Windows machine to verify on.
-      exec(`${cmd} u "${localPath}"`, done)
+    if (process.platform === 'win32' && /\.(cmd|bat)$/i.test(cmd)) {
+      if (/["\r\n\0]/.test(cmd) || /["\r\n\0]/.test(localPath)) {
+        reject(new Error('Invalid PicGo path'))
+        return
+      }
+      // Keep the command line constant. cmd expands each quoted environment variable once.
+      const shell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'cmd.exe')
+      execFile(shell, ['/d', '/v:off', '/s', '/c', '""%AM_PICGO%" u "%AM_IMAGE%""'], {
+        windowsVerbatimArguments: true,
+        windowsHide: true,
+        env: { ...process.env, AM_PICGO: cmd, AM_IMAGE: localPath }
+      }, done)
     } else {
-      // Elsewhere the path goes through as its own argv entry, so quotes, `$`
-      // and backticks in a filename reach picgo verbatim instead of being
-      // re-interpreted by the shell.
       execFile(cmd, ['u', localPath], done)
     }
   })
@@ -391,9 +407,10 @@ const uploadFromBuffer = async(
   }
 }
 
-export const registerUploaderHandlers = (): void => {
-  ipcMain.handle('mt::uploader::upload', async(_event, req: UploadImageRequest) => {
-    const { pathname, image, isPath, preferences } = req
+export const registerUploaderHandlers = (getPreferences: (event: Electron.IpcMainInvokeEvent) => Promise<UploadImagePreferences>): void => {
+  ipcMain.handle('mt::uploader::upload', async(event, req: UploadImageRequest) => {
+    const { pathname, image, isPath } = req
+    const preferences = await getPreferences(event)
     if (isPath) {
       const dir = path.dirname(typeof pathname === 'string' ? pathname : '')
       const imagePath = path.resolve(dir, image as string)

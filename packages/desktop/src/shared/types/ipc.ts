@@ -244,18 +244,16 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::project-move-item': { args: [request: SidebarMoveRequest]; ret: SidebarMoveResult }
   'mt::fs::copy': { args: [src: string, dest: string]; ret: void }
   'mt::fs::copy-with-content-hash': { args: [src: string, outputDir: string]; ret: string }
-  'mt::fs::empty-dir': { args: [path: string]; ret: void }
   'mt::fs::ensure-dir': { args: [path: string]; ret: void }
   'mt::fs::is-directory': { args: [path: string]; ret: boolean }
   'mt::fs::is-executable': { args: [path: string]; ret: boolean }
   'mt::fs::is-file': { args: [path: string]; ret: boolean }
   'mt::fs::move': { args: [src: string, dest: string]; ret: void }
-  'mt::fs::output-file': { args: [path: string, data: string | Uint8Array]; ret: void }
+  'mt::fs::create-file': { args: [path: string]; ret: void }
   'mt::fs::path-exists': { args: [path: string]; ret: boolean }
   'mt::fs::read-file': { args: [path: string, encoding?: string]; ret: string | Uint8Array }
   'mt::fs::readdir': { args: [path: string]; ret: string[] }
   'mt::fs::stat': { args: [path: string]; ret: SerializedStat }
-  'mt::fs::unlink': { args: [path: string]; ret: void }
   'mt::fs::write-file': { args: [path: string, data: string | Uint8Array]; ret: void }
   'mt::i18n::is-supported': { args: [lang: string]; ret: boolean }
   'mt::i18n::load': { args: [language: string]; ret: Record<string, unknown> }
@@ -385,7 +383,6 @@ export interface IpcSendChannels {
   'mt::window-toggle-always-on-top': []
   'mt::window::drop': [payload: unknown]
   'screen-capture': [payload: unknown]
-  'set-image-folder-path': [path: string]
   'set-user-preference': [partial: unknown]
   'watcher-unwatch-all-by-id': [windowId: number]
   'watcher-unwatch-directory': [windowId: number, path: string]

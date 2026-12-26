@@ -197,11 +197,15 @@ export function resolveEmbeddedDrawingTarget(
         return null;
 
     const expectedEncodedSrc = params.expectedEncodedSrc ?? token.attrs.src;
-    const destAnchor = oldRaw.lastIndexOf('](');
-    if (destAnchor < 0)
+    const destAnchor = token.marker.length + token.alt.length + token.backlash.first.length;
+    if (token.attrs.src !== expectedEncodedSrc || !oldRaw.startsWith('](', destAnchor))
         return null;
-    const relStart = oldRaw.indexOf(expectedEncodedSrc, destAnchor + 2);
-    if (relStart < 0 || oldRaw.includes(expectedEncodedSrc, relStart + 1))
+    let relStart = destAnchor + 2;
+    while (/\s/.test(oldRaw[relStart]))
+        relStart++;
+    if (oldRaw[relStart] === '<')
+        relStart++;
+    if (!oldRaw.startsWith(expectedEncodedSrc, relStart))
         return null;
 
     const srcStart = token.range.start + relStart;

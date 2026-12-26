@@ -48,7 +48,7 @@ vi.mock('electron-store', () => ({
 const { default: DataCenter } = await import('main_renderer/dataCenter')
 
 const FAKE_WIN = { id: 1 }
-const fakeEvent = { sender: {} } as never
+const fakeEvent = { sender: { isDestroyed: () => false, once: vi.fn() } }
 
 function getHandler() {
   // Instantiating DataCenter registers the ipcMain handler (the side effect is the point).

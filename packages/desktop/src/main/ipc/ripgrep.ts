@@ -27,8 +27,10 @@ const sendIfAlive = (
   }
 }
 
+const observedSenders = new WeakSet<WebContents>()
 const cleanupAtSenderDestroy = (sender: WebContents | null | undefined): void => {
-  if (!sender) return
+  if (!sender || observedSenders.has(sender)) return
+  observedSenders.add(sender)
   const handler = (): void => {
     for (const [id, entry] of activeSearches.entries()) {
       if (entry.sender === sender) {
@@ -144,23 +146,26 @@ const startFileSearch = (
       pendingDirs--
       finishIfDone(error)
     }
+    const publish = (line: string) => {
+      const pathname = line.replace(/\r$/, '')
+      if (!pathname || cancelled || finished || settled) return
+      pendingPaths++
+      sendIfAlive(sender, 'mt::rg::progress', { searchId, num: pendingPaths })
+      sendIfAlive(sender, 'mt::rg::match', { searchId, payload: pathname })
+    }
     child.on('close', (code) => {
-      settle(code !== null && code > 1 ? new Error(bufferError || `Ripgrep exited with code ${code}`) : undefined)
+      publish(buffer)
+      settle(code !== null && code > 1 ? new Error(bufferError || 'Ripgrep exited with code ' + code) : undefined)
     })
     child.on('error', settle)
-    child.stderr?.on('data', (chunk: Buffer | string) => {
+    child.stderr?.setEncoding('utf8').on('data', (chunk: string) => {
       bufferError += chunk
     })
-    child.stdout?.on('data', (chunk: Buffer | string) => {
-      if (cancelled || finished) return
-      buffer += chunk
-      const lines = buffer.split('\n')
+    child.stdout?.setEncoding('utf8').on('data', (chunk: string) => {
+      if (cancelled || finished || settled) return
+      const lines = (buffer + chunk).split('\n')
       buffer = lines.pop() ?? ''
-      for (const line of lines) {
-        pendingPaths++
-        sendIfAlive(sender, 'mt::rg::progress', { searchId, num: pendingPaths })
-        sendIfAlive(sender, 'mt::rg::match', { searchId, payload: line })
-      }
+      for (const line of lines) publish(line)
     })
   }
 }

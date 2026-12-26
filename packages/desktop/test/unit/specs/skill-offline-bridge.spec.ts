@@ -210,6 +210,16 @@ describe('AutumnMark Skill offline & media bridge commands', () => {
     expect(diskBytes.subarray(2).toString('utf16le')).toBe(original.replace('Body', 'Updated Body'))
   })
 
+  it.each(['c4e3bac3cac0bde72068656c6c6f', 'feff004100', 'fffe410000', 'efbbbf80'])('refuses lossy editing of %s', async hex => {
+    const file = path.join(workspace, 'legacy.md')
+    const bytes = Buffer.from(hex, 'hex')
+    writeFileSync(file, bytes)
+    const revision = createHash('sha256').update(bytes).digest('hex')
+    const result = await runBridge(home, ['edit-file'], { path: file, revision, markdown: 'replacement' })
+    expect(result.body.error).toBe('unsupported-encoding')
+    expect(readFileSync(file)).toEqual(bytes)
+  })
+
   it('guards offline edits against open AutumnMark tabs and supports online media extraction + large Base64 docs', async() => {
     const openPath = path.join(workspace, 'open.md')
     // Make raw markdown exceed 1_000_000 chars via embedded Base64 while prose stays tiny.
@@ -270,7 +280,10 @@ describe('AutumnMark Skill offline & media bridge commands', () => {
       windowManager: {
         get: () => fakeWin,
         getActiveEditorId: () => 1,
-        getWindowsByType: (type: string) => type === WindowType.EDITOR ? [{ id: 1, win: fakeWin }] : []
+        getWindowsByType: (type: string) => type === WindowType.EDITOR ? [
+          { id: 1, win: fakeWin },
+          { id: 2, win: { ...fakeWin, lifecycle: WindowLifecycle.LOADING } }
+        ] : []
       }
     }
     const appliedTheme = {
@@ -279,6 +292,16 @@ describe('AutumnMark Skill offline & media bridge commands', () => {
     }
     registerAutumnMarkSkill(accessor as never, appliedTheme)
     await ipcHandleListeners.get('mt::autumnmark-skill::status')?.({ sender, senderFrame: 'main' })
+
+    const partial = await runBridge(home, ['targets'])
+    expect(partial.body.incomplete).toBe(true)
+    expect((await runBridge(home, ['read-document'])).body.status).toBe('confirmation-required')
+    const other = path.join(workspace, 'unknown.md')
+    writeFileSync(other, 'old')
+    expect((await runBridge(home, ['read-file', other])).body.markdown).toBe('old')
+    const denied = await runBridge(home, ['edit-file'], { path: other, revision: sha256('old'), markdown: 'new' })
+    expect(denied.body.error).toBe('window-not-ready')
+    expect(readFileSync(other, 'utf8')).toBe('old')
 
     // Offline read reports openInAutumnMark hint; offline edit refuses without force.
     const offlineRead = await runBridge(home, ['read-file', openPath])

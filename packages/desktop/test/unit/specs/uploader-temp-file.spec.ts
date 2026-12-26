@@ -25,9 +25,6 @@ let argvLog: string
 let copyPath: string
 let originalPath: string | undefined
 
-// The stand-in uploader below is a POSIX shell script, and the argv-vs-shell
-// behaviour under test is the non-Windows branch of uploadByPicgo, so the whole
-// file is a no-op on Windows.
 const skipOnWindows = process.platform === 'win32'
 
 // A stand-in for the picgo / cli-script executable: it appends the path it was
@@ -54,16 +51,23 @@ const writeFakeUploader = async(name: string) => {
 }
 
 beforeAll(async() => {
-  binDir = await fs.mkdtemp(path.join(os.tmpdir(), 'mt-uploader-bin-'))
+  binDir = await fs.mkdtemp(path.join(os.tmpdir(), 'mt uploader bin '))
   argvLog = path.join(binDir, 'argv.log')
   copyPath = path.join(binDir, 'received.bin')
   await fs.writeFile(argvLog, '')
-  await writeFakeUploader('picgo')
+  if (skipOnWindows) {
+    await fs.writeFile(path.join(binDir, 'picgo.cmd'), [
+      '@echo off',
+      'setlocal DisableDelayedExpansion',
+      'echo %2>"%~dp0argv.log"',
+      'echo [PicGo SUCCESS]: https://cdn.example.com/uploaded.png'
+    ].join('\r\n'))
+  } else await writeFakeUploader('picgo')
   originalPath = process.env.PATH
-  process.env.PATH = `${binDir}${path.delimiter}${originalPath ?? ''}`
+  process.env.PATH = skipOnWindows ? binDir : `${binDir}${path.delimiter}${originalPath ?? ''}`
 
   const { registerUploaderHandlers } = await import('main_renderer/ipc/uploader')
-  registerUploaderHandlers()
+  registerUploaderHandlers(async() => ({ currentUploader: 'picgo' }))
 })
 
 afterAll(async() => {
@@ -161,4 +165,12 @@ describe.skipIf(skipOnWindows)('uploader: local image path handed to picgo (#336
     expect(handed).toBe(weird)
     await fs.remove(dir)
   })
+})
+
+it.runIf(process.platform === 'win32')('runs the selected PicGo shim with literal Windows path arguments', async() => {
+  const image = path.join(binDir, 'sample & ! %TEMP%.png')
+  await fs.writeFile(image, PNG)
+  const result = await upload({ pathname: path.join(binDir, 'note.md'), image, isPath: true })
+  expect(result).toBe('https://cdn.example.com/uploaded.png')
+  expect((await fs.readFile(argvLog, 'utf8')).trim()).toBe('"' + image + '"')
 })

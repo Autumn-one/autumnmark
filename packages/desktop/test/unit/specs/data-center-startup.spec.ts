@@ -4,10 +4,10 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync }
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const { emit, environment } = vi.hoisted(() => ({ emit: vi.fn(), environment: { directory: '' } }))
+const { emit, on, environment } = vi.hoisted(() => ({ emit: vi.fn(), on: vi.fn(), environment: { directory: '' } }))
 vi.mock('electron', () => ({
   app: { getPath: () => tmpdir(), getVersion: () => '0.24.0' },
-  ipcMain: { on: vi.fn(), handle: vi.fn(), emit },
+  ipcMain: { on, handle: vi.fn(), emit },
   BrowserWindow: { fromWebContents: vi.fn() },
   dialog: { showOpenDialog: vi.fn() }
 }))
@@ -144,4 +144,20 @@ describe('DataCenter startup isolation', () => {
       piclistKeyRevision: 2
     })
   })
+})
+
+it('only accepts uploader changes from the settings main frame', async() => {
+  const directory = profile()
+  const settings = { mainFrame: {} } as Electron.WebContents
+  const editor = { mainFrame: {} } as Electron.WebContents
+  const store = new DataCenter({ dataCenterPath: directory, userDataPath: directory }, sender => sender === settings)
+  const update = [...on.mock.calls].reverse().find(([channel]) => channel === 'mt::set-user-data')?.[1]
+  const patch = { currentUploader: 'cliScript', cliScript: '/local/uploader' }
+  update({ sender: editor, senderFrame: editor.mainFrame }, patch)
+  update({ sender: settings, senderFrame: {} }, patch)
+  expect(await store.uploadPreferences()).toMatchObject({ currentUploader: 'picgo' })
+  update({ sender: settings, senderFrame: settings.mainFrame }, patch)
+  expect(await store.uploadPreferences()).toMatchObject(patch)
+  update({ sender: editor, senderFrame: editor.mainFrame }, { lastReadAnnouncement: '42' })
+  expect(await store.getItem('lastReadAnnouncement')).toBe('42')
 })

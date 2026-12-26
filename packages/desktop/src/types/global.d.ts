@@ -131,17 +131,15 @@ declare global {
   interface FileUtilsAPI {
     isFile(p: string): Promise<boolean>
     isDirectory(p: string): Promise<boolean>
-    emptyDir(p: string): Promise<void>
     copy(src: string, dest: string): Promise<void>
     copyWithContentHash(src: string, outputDir: string): Promise<string>
     ensureDir(p: string): Promise<void>
-    outputFile(p: string, data: string | Uint8Array): Promise<void>
+    createFile(p: string): Promise<void>
     move(src: string, dest: string): Promise<void>
     stat(p: string): Promise<SerializedStat>
     writeFile(p: string, data: string | Uint8Array): Promise<void>
     readFile(p: string, encoding?: string): Promise<string | Uint8Array>
     pathExists(p: string): Promise<boolean>
-    unlink(p: string): Promise<void>
     readdir(p: string): Promise<string[]>
     isExecutable(p: string): Promise<boolean>
     isChildOfDirectory(dir: string, child: string): boolean

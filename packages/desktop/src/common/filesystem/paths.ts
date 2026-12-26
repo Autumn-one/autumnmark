@@ -38,6 +38,8 @@ export const DANGEROUS_EXECUTABLE_EXTENSIONS: readonly string[] = Object.freeze(
   'msc',
   'gadget',
   'application',
+  'url', 'chm', 'diagcab', 'appref-ms', 'settingcontent-ms', 'library-ms', 'searchconnector-ms',
+  'msix', 'msixbundle', 'appx', 'appxbundle', 'sh', 'bash', 'zsh', 'py', 'rb',
   // Windows — shell / batch
   'bat',
   'cmd',
@@ -89,6 +91,9 @@ export const isDangerousExecutableFile = (filepath: string): boolean => {
   return !!ext && DANGEROUS_EXECUTABLE_EXTENSIONS.includes(ext)
 }
 
+export const isNetworkOrDevicePath = (pathname: string): boolean =>
+  /^[\\/]{2}|^[\\/]\?\?[\\/]/.test(pathname)
+
 export const isImageFile = (filepath: string): boolean => {
   const ext = path.extname(filepath).slice(1).toLowerCase()
   return !!ext && IMAGE_EXTENSIONS.includes(ext) && isFile(filepath)
@@ -121,6 +126,7 @@ export const isSamePathSync = (
   } else if (a === b) {
     return true
   } else if (a.toLowerCase() === b.toLowerCase()) {
+    if (process.platform === 'win32') return true
     try {
       const fiA = fs.statSync(a)
       const fiB = fs.statSync(b)

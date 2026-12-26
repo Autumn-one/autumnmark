@@ -8,7 +8,8 @@ import { sync as writeAtomic } from 'write-file-atomic'
 import { ensureDirSync } from 'common/filesystem'
 import { IMAGE_EXTENSIONS } from 'common/filesystem/paths'
 import { APP_PROFILE_NAME } from '@shared/brand'
-import { DEFAULT_PICLIST_URL } from '@shared/piclist'
+import { DEFAULT_PICLIST_URL, type UploadImagePreferences } from '@shared/piclist'
+import { grantSelectedFile } from '../ipc/fileAccess'
 import { TypedEmitter } from '@shared/types/typedEmitter'
 
 const DATA_CENTER_NAME = 'dataCenter'
@@ -55,7 +56,7 @@ class DataCenter extends TypedEmitter<DataCenterEvents> {
   private readonly _store: Store<Record<string, unknown>> | null = null
   public readonly hadExistingStore: boolean
 
-  constructor(paths: DataCenterPaths) {
+  constructor(paths: DataCenterPaths, private readonly isSettings: (sender: Electron.WebContents) => boolean = () => false) {
     super()
 
     const { dataCenterPath, userDataPath, secretCipher } = paths
@@ -305,11 +306,21 @@ class DataCenter extends TypedEmitter<DataCenterEvents> {
     })
   }
 
-  private _listenForIpcMain(): void {
-    ipcMain.on('set-image-folder-path', (newPath) => {
-      this.setItem('imageFolderPath', newPath)
-    })
+  async uploadPreferences(): Promise<UploadImagePreferences> {
+    const read = async(key: string) => {
+      const value = await this.getItem(key)
+      return typeof value === 'string' ? value : ''
+    }
+    return {
+      currentUploader: await read('currentUploader'),
+      cliScript: await read('cliScript'),
+      piclistUrl: await read('piclistUrl'),
+      piclistPicbed: await read('piclistPicbed'),
+      piclistConfigName: await read('piclistConfigName')
+    }
+  }
 
+  private _listenForIpcMain(): void {
     ipcMain.handle('mt::user-data::get', () => this.getAll())
 
     ipcMain.on('mt::ask-for-user-data', async(e) => {
@@ -320,6 +331,7 @@ class DataCenter extends TypedEmitter<DataCenterEvents> {
     })
 
     ipcMain.on('mt::ask-for-modify-image-folder-path', async(e, imagePath?: string) => {
+      if (e.senderFrame !== e.sender.mainFrame || !this.isSettings(e.sender)) return
       if (!imagePath) {
         const win = BrowserWindow.fromWebContents(e.sender)
         if (!win) return
@@ -335,7 +347,9 @@ class DataCenter extends TypedEmitter<DataCenterEvents> {
       }
     })
 
-    ipcMain.on('mt::set-user-data', (_e, userData: Record<string, unknown>) => {
+    ipcMain.on('mt::set-user-data', (event, userData: Record<string, unknown>) => {
+      if (event.senderFrame !== event.sender.mainFrame || !userData) return
+      if (!this.isSettings(event.sender) && Object.keys(userData).some(key => key !== 'lastReadAnnouncement')) return
       this.setItems(userData)
     })
 
@@ -353,6 +367,7 @@ class DataCenter extends TypedEmitter<DataCenterEvents> {
       })
 
       if (filePaths && filePaths[0]) {
+        await grantSelectedFile(e.sender, filePaths[0], 'read')
         return filePaths[0]
       } else {
         return ''

@@ -1102,7 +1102,7 @@ export const useEditorStore = defineStore('editor', {
 
     RENAME_IF_NEEDED({ src, dest }: { src: string; dest: string }): void {
       this.tabs.forEach((tab) => {
-        if (tab.pathname === src) {
+        if (window.fileUtils.isSamePathSync(tab.pathname, src)) {
           tab.pathname = dest
           tab.filename = window.path.basename(dest)
         }
@@ -1110,7 +1110,7 @@ export const useEditorStore = defineStore('editor', {
       // Keep DIRNAME in sync when the active tab is the one being renamed,
       // so link resolution / dirname-based lookups don't keep using the old
       // folder until the user switches tabs.
-      if (this.currentFile != null && this.currentFile.pathname === dest) {
+      if (this.currentFile != null && window.fileUtils.isSamePathSync(this.currentFile.pathname, dest)) {
         window.DIRNAME = window.path.dirname(dest)
       }
       scheduleWindowCheckpoint()
@@ -1945,7 +1945,7 @@ export const useEditorStore = defineStore('editor', {
         return
       }
 
-      const nextTabIndex = tabs.findIndex((t) => t.pathname === filePath)
+      const nextTabIndex = tabs.findIndex((t) => window.fileUtils.isSamePathSync(t.pathname, filePath))
       if (nextTabIndex === -1) {
         console.error('Cannot find tab with pathname:', filePath)
         return
@@ -2046,7 +2046,7 @@ export const useEditorStore = defineStore('editor', {
     SET_SAVE_STATUS_WHEN_REMOVE({ pathname }: { pathname: string }): void {
       let didUpdateSaveStatus = false
       this.tabs.forEach((f) => {
-        if (f.pathname === pathname) {
+        if (window.fileUtils.isSamePathSync(f.pathname, pathname)) {
           f.isSaved = false
           didUpdateSaveStatus = true
         }
@@ -2248,7 +2248,7 @@ export const useEditorStore = defineStore('editor', {
           const drawings = [drawingDialog.value, ...drawingEditorTabs.values()]
           const editingDrawing = drawings.some(drawing => drawing?.embedded && drawing.noteId === id && !drawing.draft)
           if (session) void session.save(id, false, editingDrawing, 'auto').then(result => {
-            if (result.status === 'disk-changed' && this.tabs.includes(tab) && result.change?.pathname === tab.pathname &&
+            if (result.status === 'disk-changed' && this.tabs.includes(tab) && result.change && window.fileUtils.isSamePathSync(result.change.pathname, tab.pathname) &&
                 result.change.data.rawBaseline?.rawSha256 !== tab.acceptedDiskSha256)
               this.notifyDiskConflict(tab, result.change)
           }).catch(console.error)
@@ -2393,6 +2393,17 @@ export const useEditorStore = defineStore('editor', {
       })
     },
 
+    MARK_SAVE_FORMAT_CHANGED(): void {
+      const file = this.currentFile
+      if (!file) return
+      file.isSaved = false
+      file.isPreview = false
+      scheduleWindowCheckpoint()
+      if (file.id && file.pathname && !file.diskConflict && usePreferencesStore().autoSave) {
+        this.HANDLE_AUTO_SAVE(file)
+      }
+    },
+
     SET_LINE_ENDING(lineEnding: LineEnding | string): void {
       if (this.currentFile?.readOnly || this.currentFile?.modeChanging) return
       if (!this.currentFile) return
@@ -2400,9 +2411,8 @@ export const useEditorStore = defineStore('editor', {
       if (lineEnding !== oldLineEnding) {
         this.currentFile.lineEnding = lineEnding
         this.currentFile.adjustLineEndingOnSave = this.currentFile.largeFileEdits !== undefined || lineEnding !== 'lf'
-        this.currentFile.isSaved = true
+        this.MARK_SAVE_FORMAT_CHANGED()
         this.UPDATE_LINE_ENDING_MENU()
-        scheduleWindowCheckpoint()
       }
     },
 
@@ -2423,8 +2433,7 @@ export const useEditorStore = defineStore('editor', {
         if (encoding !== encodingName) {
           this.currentFile.encoding.encoding = encodingName as string
           this.currentFile.encoding.isBom = false
-          this.currentFile.isSaved = true
-          scheduleWindowCheckpoint()
+          this.MARK_SAVE_FORMAT_CHANGED()
         }
       })
     },
@@ -2436,8 +2445,7 @@ export const useEditorStore = defineStore('editor', {
         const { trimTrailingNewline } = this.currentFile
         if (trimTrailingNewline !== value) {
           this.currentFile.trimTrailingNewline = value as number
-          this.currentFile.isSaved = true
-          scheduleWindowCheckpoint()
+          this.MARK_SAVE_FORMAT_CHANGED()
         }
       })
     },

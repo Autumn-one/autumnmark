@@ -1,9 +1,13 @@
 import { ipcMain, shell, clipboard } from 'electron'
 import log from 'electron-log'
+import path from 'node:path'
+import { stat } from 'node:fs/promises'
+import { isNetworkOrDevicePath } from 'common/filesystem/paths'
 import { fileURLToPath } from 'url'
 import type { ClipboardImageWriteOptions } from '@shared/types/ipc'
 import { LARGE_FILE_CLIPBOARD_MAX_UNITS } from '@shared/largeFile'
 import { mimeFromImagePath, videoMime } from '../../shared/embeddedImage'
+import { grantSelectedFile } from './fileAccess'
 import { writeClipboardImage } from './clipboardImage'
 
 async function clipboardFilePath(items: Electron.ClipboardItem[]) {
@@ -36,9 +40,19 @@ async function readClipboardText(): Promise<string> {
   }
 }
 
+function allowedExternal(url: string): boolean {
+  if (typeof url !== 'string' || !/^(?:https?:\/\/|mailto:)/i.test(url) || !URL.canParse(url)) return false
+  return ['https:', 'http:', 'mailto:'].includes(new URL(url).protocol)
+}
+
+function localPath(value: string): boolean {
+  return typeof value === 'string' && path.isAbsolute(value) && !isNetworkOrDevicePath(value)
+}
+
 export const registerShellHandlers = (): void => {
   ipcMain.handle('mt::shell::open-external', async(_e, url: string) => {
     try {
+      if (!allowedExternal(url)) return false
       await shell.openExternal(url)
       return true
     } catch (err) {
@@ -47,17 +61,21 @@ export const registerShellHandlers = (): void => {
     }
   })
   ipcMain.on('mt::shell::open-external', (_e, url: string) => {
+    if (!allowedExternal(url)) return
     shell.openExternal(url).catch((err) => log.error('shell.openExternal failed:', err))
   })
   ipcMain.on('mt::shell::show-item', (_e, fullPath: string) => {
     try {
-      shell.showItemInFolder(fullPath)
+      if (localPath(fullPath)) shell.showItemInFolder(fullPath)
     } catch (err) {
       log.error('shell.showItemInFolder failed:', err)
     }
   })
   ipcMain.handle('mt::shell::open-path', async(_e, fullPath: string) => {
     try {
+      if (!localPath(fullPath)) return 'Expected a local directory'
+      const info = await stat(fullPath)
+      if (!info.isDirectory()) return 'Expected a local directory'
       return await shell.openPath(fullPath)
     } catch (err) {
       log.error('shell.openPath failed:', err)
@@ -100,17 +118,20 @@ export const registerShellHandlers = (): void => {
   })
 
   ipcMain.handle('mt::clipboard::has-image', async(_event, kind?: 'video') => (await getClipboardImageInput(kind)) !== null)
-  ipcMain.handle('mt::clipboard::image-input', async(_event, kind?: 'video') => {
+  ipcMain.handle('mt::clipboard::image-input', async(event, kind?: 'video') => {
     const input = await getClipboardImageInput(kind)
+    if (typeof input === 'string' && localPath(input)) await grantSelectedFile(event.sender, input, 'read')
     if (typeof input === 'string' || !input) return input
     const blob = await input.item.getType(input.mime)
     if (!(blob instanceof Blob)) return null
     return { mime: input.mime, data: new Uint8Array(await blob.arrayBuffer()) }
   })
-  ipcMain.handle('mt::clipboard::guess-file-path', async() => {
+  ipcMain.handle('mt::clipboard::guess-file-path', async event => {
     try {
       // Electron maps native file references to this MIME type on all platforms.
-      return await clipboardFilePath(await clipboard.read())
+      const file = await clipboardFilePath(await clipboard.read())
+      if (localPath(file) && (mimeFromImagePath(file) || videoMime(file))) await grantSelectedFile(event.sender, file, 'read')
+      return file
     } catch (err) {
       log.error('clipboard.guess-file-path failed:', err)
       return ''

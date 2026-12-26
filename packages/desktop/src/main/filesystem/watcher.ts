@@ -176,6 +176,7 @@ class Watcher {
 
     const watcher = chokidar.watch(watchPath, {
       ignored: (pathname: string, fileInfo?: { isDirectory: () => boolean }) => {
+        if (type === 'file') return false
         if (!fileInfo) {
           return /(?:^|[/\\])(?:node_modules|(?:.+\.asar))/.test(pathname)
         }
@@ -278,6 +279,7 @@ class Watcher {
     const handleFileEvent = (pathname: string, event: 'add' | 'change', stats?: Stats): void => {
       if (disposed) return
       if (type === 'file') {
+        if (path.relative(watchPath, pathname) !== '') return
         const sequence = nextRead(win, pathname, type)
         this._onFileChange?.(win, { type: event, change: { pathname } },
           () => !disposed && !win.isDestroyed?.() && isLatestRead(win, pathname, type, sequence))
@@ -296,11 +298,13 @@ class Watcher {
       .on('all', (_event: string, pathname: string) => invalidateRipgrepFile(pathname))
       .on('add', (pathname: string, stats?: Stats) => handleFileEvent(pathname, 'add', stats))
       .on('change', (pathname: string, stats?: Stats) => handleFileEvent(pathname, 'change', stats))
-      .on('unlink', (pathname: string) => ordered(() => unlink(win, pathname, type, emit)))
+      .on('unlink', (pathname: string) => {
+        if (type === 'dir' || path.relative(watchPath, pathname) === '') ordered(() => unlink(win, pathname, type, emit))
+      })
       .on('addDir', (pathname: string) => ordered(() => addDir(win, pathname, type, emit)))
       .on('unlinkDir', (pathname: string) => ordered(() => {
         unlinkDir(win, pathname, type, emit)
-        if (pathname === watchPath) {
+        if (path.relative(pathname, watchPath) === '') {
           failed = true
           context?.onStatus('unavailable')
         }
@@ -384,7 +388,7 @@ class Watcher {
   unwatch(win: BrowserWindow, watchPath: string, type: WatchType = 'dir'): void {
     for (const id of Object.keys(this.watchers)) {
       const w = this.watchers[id]
-      if (w.win === win && w.pathname === watchPath && w.type === type) {
+      if (w.win === win && path.relative(w.pathname, watchPath) === '' && w.type === type) {
         w.close()
         break
       }

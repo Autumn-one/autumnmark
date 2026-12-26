@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { lstat, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, extname, isAbsolute, join, resolve } from 'node:path'
 import { maxSkillMarkdownLength } from '@shared/autumnmarkSkill'
@@ -51,18 +51,17 @@ export function normalizeComparePath(filePath: string): string {
 }
 
 function decodeBuffer(bytes: Buffer): { text: string; encoding: FileEncoding; bom: boolean } {
-  if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
-    return { text: bytes.subarray(3).toString('utf8'), encoding: 'utf8', bom: true }
+  const encoding = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf16le'
+    : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf16be' : 'utf8'
+  const bom = encoding !== 'utf8' || (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf)
+  try {
+    const label = encoding === 'utf8' ? 'utf-8' : encoding === 'utf16le' ? 'utf-16le' : 'utf-16be'
+    const text = new TextDecoder(label, { fatal: true }).decode(bytes)
+    if (encoding === 'utf8' && text.includes('\0')) throw new Error('binary-file')
+    return { text, encoding, bom }
+  } catch (error) {
+    throw new Error('unsupported-encoding', { cause: error })
   }
-  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
-    return { text: bytes.subarray(2).toString('utf16le'), encoding: 'utf16le', bom: true }
-  }
-  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
-    const swapped = Buffer.from(bytes.subarray(2))
-    swapped.swap16()
-    return { text: swapped.toString('utf16le'), encoding: 'utf16be', bom: true }
-  }
-  return { text: bytes.toString('utf8'), encoding: 'utf8', bom: false }
 }
 
 function encodeBuffer(text: string, encoding: FileEncoding, bom: boolean): Buffer {
@@ -198,6 +197,7 @@ export async function editOfflineFile(
   }
 
   const encoded = encodeBuffer(restored, file.encoding, file.bom)
+  if (decodeBuffer(encoded).text !== restored) throw new Error('unsupported-encoding')
   await writeFileAtomic(file.canonicalPath, encoded, file.mode)
   const nextRevision = createHash('sha256').update(encoded).digest('hex')
   return { status: 'ok', path: file.canonicalPath, revision: nextRevision, changed: true }
@@ -242,8 +242,7 @@ export async function extractOfflineFileMedia(
   if (outputPath) {
     destination = isAbsolute(outputPath) ? outputPath : resolve(outputPath)
   } else {
-    const dir = join(tmpdir(), 'autumnmark-skill-media')
-    await mkdir(dir, { recursive: true, mode: 0o700 })
+    const dir = await mkdtemp(join(tmpdir(), 'autumnmark-skill-media-'))
     const digest = createHash('sha256').update(bytes).digest('hex').slice(0, 16)
     destination = join(dir, `${digest}.${extensionForMime(mime)}`)
   }

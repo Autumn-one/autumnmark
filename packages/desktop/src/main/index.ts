@@ -17,10 +17,11 @@ import App from './app'
 import { t } from './i18n'
 import { registerSandboxIpcHandlers } from './ipc'
 import { setPlantumlServerSource } from './ipc/diagram'
-import { setPiclistSecretSource } from './ipc/uploader'
+import { registerUploaderHandlers, setPiclistSecretSource } from './ipc/uploader'
 import { registerThemeStudio } from './ipc/themeStudio'
 import { registerThemeCatalog } from './ipc/themeCatalog'
-import { registerAiModels } from './ipc/aiModels'
+import { WindowType } from './windows/base'
+import { registerAiModels, requireModelWindow } from './ipc/aiModels'
 import { registerSelectionTranslation } from './ipc/selectionTranslation'
 import { registerDocumentChat } from './ipc/documentChat'
 import { registerAutumnMarkSkill } from './ipc/autumnmarkSkill'
@@ -61,6 +62,23 @@ if (!process.mas && !import.meta.env.DEV) {
 }
 
 registerSandboxIpcHandlers({
+  async scope(sender) {
+    const editor = accessor.windowManager.getEditorForWebContents(sender)
+    const paths = editor?.sessionStateId ? accessor.sessionHost.fileAccessPaths(editor.sessionStateId) : undefined
+    const imageFolder = await accessor.dataCenter.getItem('imageFolderPath')
+    const cliScript = await accessor.dataCenter.getItem('cliScript')
+    return {
+      projects: paths?.projects ?? [],
+      documents: paths?.documents ?? [],
+      editor: !!editor,
+      settings: accessor.windowManager.getWindowsByType(WindowType.SETTINGS).some(({ win }) => win.browserWindow?.webContents === sender),
+      cliScript: typeof cliScript === 'string' ? cliScript : '',
+      imageRelativeDirectoryName: accessor.preferences.getItem<string>('imageRelativeDirectoryName'),
+      imageRelativeDirectoryBase: accessor.preferences.getItem<string>('imageRelativeDirectoryBase'),
+      imageFolder: typeof imageFolder === 'string' ? imageFolder : '',
+      userData: accessor.paths.userDataPath
+    }
+  },
   isDocumentOpen: async pathname => accessor.sessionHost?.isDocumentOpen(pathname) ?? false,
   moveInProject: (sender, request) => {
     const editor = accessor.windowManager.getEditorForWebContents(sender)
@@ -108,6 +126,10 @@ try {
 // knows which server the user configured.
 setPlantumlServerSource(() => accessor.preferences.getItem<string>('plantumlServer') ?? '')
 setPiclistSecretSource(() => accessor.dataCenter.getPiclistServerKey())
+registerUploaderHandlers(async event => {
+  requireModelWindow(accessor, event, WindowType.EDITOR, WindowType.SETTINGS)
+  return accessor.dataCenter.uploadPreferences()
+})
 
 const savedModelSettings = registerAiModels(accessor)
 registerSelectionTranslation(accessor, savedModelSettings)

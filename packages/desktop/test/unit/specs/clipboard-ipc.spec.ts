@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { handlers, clipboard } = vi.hoisted(() => ({
+const { handlers, clipboard, shell } = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => Promise<unknown>>(),
+  shell: { openExternal: vi.fn(), openPath: vi.fn() },
   clipboard: {
     read: vi.fn(),
     readText: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock('electron', () => ({
     on: vi.fn()
   },
   clipboard,
+  shell,
   ClipboardItem: vi.fn(),
   nativeImage: {}
 }))
@@ -96,4 +98,19 @@ describe('asynchronous clipboard IPC', () => {
     clipboard.read.mockRejectedValue(new Error('Clipboard unavailable'))
     expect(await invoke('guess-file-path')).toBe('')
   })
+})
+
+it('limits external navigation and refuses network paths and files for folder opening', async() => {
+  const external = handlers.get('mt::shell::open-external')
+  const open = handlers.get('mt::shell::open-path')
+  expect(await external?.(null, 'file:///note.md')).toBe(false)
+  expect(await external?.(null, 'custom://example')).toBe(false)
+  expect(shell.openExternal).not.toHaveBeenCalled()
+  expect(await external?.(null, 'https://example.org')).toBe(true)
+  expect(shell.openExternal).toHaveBeenCalledOnce()
+  await open?.(null, '\\\\server\\share\\folder')
+  await open?.(null, __filename)
+  expect(shell.openPath).not.toHaveBeenCalled()
+  await open?.(null, __dirname)
+  expect(shell.openPath).toHaveBeenCalledWith(__dirname)
 })

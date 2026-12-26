@@ -1,6 +1,7 @@
 import { createReadStream } from 'node:fs'
-import { open, readFile, realpath, stat, type FileHandle } from 'node:fs/promises'
+import { open, readFile, realpath, rm, stat, type FileHandle } from 'node:fs/promises'
 import path from 'node:path'
+import iconv from 'iconv-lite'
 import {
   StreamingMediaProjector, type ISearchMediaSpan
 } from '@muyajs/core/utils/searchMediaProjection'
@@ -25,6 +26,7 @@ export interface MediaSearchProjection {
   bytes: number
   columnChanges?: Map<number, number>
   staged?: boolean
+  legacyEncoding?: string
 }
 
 const classifications = new Map<string, { version: string; media: boolean; bytes: number }>()
@@ -194,8 +196,10 @@ export async function alignEditorColumns(
           if (streamed) {
             projection.columnChanges = streamed
           } else {
+            if (file.size >= diskImageThreshold) throw new RipgrepSearchLimit('projection-size')
             const bytes = await readFile(file.path, { signal })
-            const result = await processImages(mediaDecoder(bytes).decode(bytes), 'columns')
+            const text = projection.legacyEncoding ? iconv.decode(bytes, projection.legacyEncoding) : mediaDecoder(bytes).decode(bytes)
+            const result = await processImages(text, 'columns')
             signal.throwIfAborted()
             projection.columnChanges = result.columnChanges ?? new Map()
           }
@@ -216,12 +220,48 @@ export async function mediaSearchProjection(file: SearchFileVersion, signal: Abo
   }
   discardCachedFile(file.realpath, true)
   rememberAlias(file)
+  try {
+    return await projectFile(file, signal, stagingPath)
+  } catch (error) {
+    if (!(error instanceof LegacySample)) throw error
+    signal.throwIfAborted()
+    const { guessEncoding } = await import('../filesystem/encoding')
+    const { encoding } = guessEncoding(error.bytes, true)
+    if (encoding === 'utf8' || !iconv.encodingExists(encoding)) throw error
+    return projectFile(file, signal, stagingPath, encoding)
+  }
+}
+
+class LegacySample extends Error {
+  constructor(readonly bytes: Buffer) { super('Invalid UTF-8') }
+}
+
+async function projectFile(file: SearchFileVersion, signal: AbortSignal, stagingPath?: string, legacyEncoding?: string) {
+  const legacy = legacyEncoding ? iconv.getDecoder(legacyEncoding) : undefined
   const stream = createReadStream(file.path, { highWaterMark: 256 * 1024, signal })
   const projector = new StreamingMediaProjector()
   const index = new MediaLines()
   const parts: string[] = []
   let units = 0
   let decoder: TextDecoder | undefined
+  let sample: Buffer | undefined
+  const decode = (bytes?: Buffer) => {
+    if (legacy) {
+      const text = bytes ? legacy.write(bytes) : legacy.end() ?? ''
+      if (text.includes('\uFFFD')) throw new Error('Unsupported media encoding')
+      return text
+    }
+    if (bytes) {
+      decoder ??= mediaDecoder(bytes)
+      sample = bytes
+    }
+    try {
+      return decoder?.decode(bytes, { stream: !!bytes }) ?? ''
+    } catch (error) {
+      if (decoder?.encoding === 'utf-8' && sample) throw new LegacySample(sample)
+      throw error
+    }
+  }
   let spill: FileHandle | undefined
   const append = async(text: string, final = false) => {
     const part = projector.push(text, final)
@@ -246,11 +286,16 @@ export async function mediaSearchProjection(file: SearchFileVersion, signal: Abo
   try {
     for await (const chunk of stream) {
       signal.throwIfAborted()
-      const bytes = chunk as Buffer
-      decoder ??= mediaDecoder(bytes)
-      await append(decoder.decode(bytes, { stream: true }))
+      await append(decode(chunk as Buffer))
     }
-    await append(decoder?.decode() ?? '', true)
+    await append(decode(), true)
+  } catch (error) {
+    if (spill && stagingPath) {
+      await spill.close()
+      spill = undefined
+      await rm(stagingPath, { force: true })
+    }
+    throw error
   } finally {
     stream.destroy()
     await spill?.close()
@@ -259,7 +304,7 @@ export async function mediaSearchProjection(file: SearchFileVersion, signal: Abo
   const unchanged = await searchFileUnchanged(file)
   if (!unchanged) throw new RipgrepSearchLimit('file-changed')
   const value: MediaSearchProjection = {
-    text: parts.join(''), lines: index.lines,
+    text: parts.join(''), lines: index.lines, legacyEncoding,
     bytes: units * 2 + index.count * 80 + index.mapped * 64 + (file.realpath.length + file.version.length) * 2 + 256
   }
   if (spill) {

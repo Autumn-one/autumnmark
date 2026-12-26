@@ -166,7 +166,20 @@ export function matchString(text: string, value: string, options: ISearchOption)
 export function buildRegexValue(match: Pick<IMatch, 'match' | 'subMatches'>, value: string) {
     const groups = [match.match, ...match.subMatches];
 
-    return value.replace(/(?<!\\)\$(0|[1-9]\d?)/g, (reference, digits: string) => {
+    return value.replace(/\$\$|\$(0|[1-9]\d?)|\\+/g, (token, digits: string | undefined, offset: number) => {
+        if (token === '$$')
+            return '$';
+        if (!digits) {
+            if (value[offset + token.length] !== '$' || !/\d/.test(value[offset + token.length + 1]))
+                return token;
+            return token.slice(0, Math.ceil(token.length / 2));
+        }
+        let start = offset;
+        while (start > 0 && value[start - 1] === '\\')
+            start--;
+        if ((offset - start) % 2)
+            return token;
+
         const index = Number(digits);
         if (index < groups.length)
             return groups[index] ?? '';
@@ -175,6 +188,6 @@ export function buildRegexValue(match: Pick<IMatch, 'match' | 'subMatches'>, val
         if (leading < groups.length)
             return (groups[leading] ?? '') + digits.slice(1);
 
-        return reference;
+        return token;
     });
 }

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import fs from 'fs-extra'
 import { type Stats } from 'fs'
 import path from 'node:path'
@@ -23,6 +24,8 @@ import { saveConvertedImage } from '../filesystem/mediaCopies'
 import type { DocumentChatProjectionOptions } from '@shared/documentChat'
 import { projectChatSnapshot } from '@shared/documentChatImages'
 import { t } from '../i18n'
+import { mimeFromImagePath, videoMime } from '@shared/embeddedImage'
+import { authorizeFile, isDialogSave, type FileScope } from './fileAccess'
 
 const serializeStat = (stats: Stats): SerializedStat => ({
   size: stats.size,
@@ -51,11 +54,16 @@ const toBuffer = (data: unknown): unknown => {
 }
 
 export interface FileOperations {
+  scope(sender: WebContents): Promise<FileScope>
   isDocumentOpen(pathname: string): Promise<boolean>
   move(sender: WebContents, src: string, dest: string, write: () => Promise<void>): Promise<void>
   moveInProject(sender: WebContents, request: SidebarMoveRequest): Promise<SidebarMoveResult>
 }
 export const registerFsHandlers = (operations?: FileOperations): void => {
+  const scope = async(event: Electron.IpcMainInvokeEvent) => {
+    if (!operations) throw new Error('File operations unavailable')
+    return operations.scope(event.sender)
+  }
   const updating = new Set<string>()
   ipcMain.handle('mt::media::import-image', (_event, pathname: string) => {
     if (/^https?:\/\//i.test(pathname)) return downloadImage(pathname)
@@ -65,7 +73,10 @@ export const registerFsHandlers = (operations?: FileOperations): void => {
   ipcMain.handle('mt::media::stage-video', (event, request: MediaUploadRequest) => stageMedia(event.sender, 'video', request))
   ipcMain.handle('mt::media::read-image', (event, request: DiskImageReadRequest) => readImageChunk(event.sender, request))
   ipcMain.handle('mt::media::resolve-image', (_event, src: string) => resolveDiskImage(src))
-  ipcMain.handle('mt::media::save-image', (_event, src: string, target: string, mode: 'file' | 'asset') => saveDiskImage(src, target, mode))
+  ipcMain.handle('mt::media::save-image', async(event, src: string, target: string, mode: 'file' | 'asset') => {
+    await authorizeFile(event, target, mode === 'file' ? 'save' : 'asset', await scope(event))
+    return saveDiskImage(src, target, mode)
+  })
   ipcMain.handle('mt::media::copy-image-base64', (_event, src: string) => copyImageBase64(src))
   ipcMain.handle('mt::media::write-image-copy', (_event, source: string, format: 'png' | 'jpeg' | 'webp', bytes: Uint8Array) =>
     saveConvertedImage(source, format, bytes))
@@ -140,36 +151,86 @@ export const registerFsHandlers = (operations?: FileOperations): void => {
     if (!operations) throw new Error('Project operations unavailable')
     return operations.moveInProject(event.sender, request)
   })
-  ipcMain.handle('mt::fs::is-file', (_e, p: string) => commonIsFile(p))
-  ipcMain.handle('mt::fs::is-directory', (_e, p: string) => commonIsDirectory(p))
-  ipcMain.handle('mt::fs::empty-dir', (_e, p: string) => fs.emptyDir(p))
-  ipcMain.handle('mt::fs::copy', (_e, src: string, dest: string) => fs.copy(src, dest))
-  ipcMain.handle('mt::fs::copy-with-content-hash', (_e, src: string, outputDir: string) =>
-    copyFileWithContentHash(src, outputDir)
-  )
-  ipcMain.handle('mt::fs::ensure-dir', (_e, p: string) => fs.ensureDir(p))
-
-  ipcMain.handle('mt::fs::output-file', (_e, p: string, data: unknown) =>
-    fs.outputFile(p, toBuffer(data) as string | NodeJS.ArrayBufferView)
-  )
-  ipcMain.handle('mt::fs::move', (event, src: string, dest: string) => {
-    const move = () => fs.move(src, dest, { overwrite: false })
-    if (operations) return operations.move(event.sender, src, dest, move)
-    return move()
+  ipcMain.handle('mt::fs::is-file', async(event, p: string) => {
+    await authorizeFile(event, p, 'read', await scope(event))
+    return commonIsFile(p)
   })
-  ipcMain.handle('mt::fs::stat', async(_e, p: string) => serializeStat(await fs.stat(p)))
-
-  ipcMain.handle('mt::fs::write-file', (_e, p: string, data: unknown) =>
-    fs.writeFile(p, toBuffer(data) as string | NodeJS.ArrayBufferView)
-  )
-  ipcMain.handle('mt::fs::read-file', async(_e, p: string, encoding?: BufferEncoding) => {
-    const buf = await fs.readFile(p, encoding)
-    return buf
+  ipcMain.handle('mt::fs::is-directory', async(event, p: string) => {
+    await authorizeFile(event, p, 'stat', await scope(event))
+    return commonIsDirectory(p)
   })
-  ipcMain.handle('mt::fs::path-exists', (_e, p: string) => fs.pathExists(p))
-  ipcMain.handle('mt::fs::unlink', (_e, p: string) => fs.unlink(p))
-  ipcMain.handle('mt::fs::readdir', (_e, p: string) => fs.readdir(p))
-  // The same predicate the main process spawns by, or the preferences panel
-  // green-ticks a cliScript that then fails with EACCES.
-  ipcMain.handle('mt::fs::is-executable', (_e, p: string) => isExecutableFile(p))
+  ipcMain.handle('mt::fs::copy', async(event, src: string, dest: string) => {
+    const access = await scope(event)
+    const selected = await isDialogSave(event.sender, dest)
+    if (selected) {
+      await authorizeFile(event, src, 'read', access)
+      await authorizeFile(event, dest, 'save', access)
+      await fs.copyFile(src, dest)
+      return
+    }
+    await authorizeFile(event, src, 'project', access)
+    await authorizeFile(event, dest, 'project', access)
+    await fs.copy(src, dest, { overwrite: false, errorOnExist: true })
+  })
+  ipcMain.handle('mt::fs::copy-with-content-hash', async(event, src: string, outputDir: string) => {
+    const access = await scope(event)
+    await authorizeFile(event, src, 'read', access)
+    await authorizeFile(event, outputDir, 'asset', access)
+    if (!mimeFromImagePath(src) && !videoMime(path.extname(src))) throw new Error('Expected media')
+    return copyFileWithContentHash(src, outputDir)
+  })
+  ipcMain.handle('mt::fs::ensure-dir', async(event, p: string) => {
+    await authorizeFile(event, p, 'directory', await scope(event))
+    await fs.ensureDir(p)
+  })
+  ipcMain.handle('mt::fs::create-file', async(event, p: string) => {
+    await authorizeFile(event, p, 'project', await scope(event))
+    if (!hasMarkdownExtension(p)) throw new Error('Expected a Markdown document')
+    await fs.writeFile(p, '', { flag: 'wx' })
+  })
+  ipcMain.handle('mt::fs::move', async(event, src: string, dest: string) => {
+    const access = await scope(event)
+    await authorizeFile(event, src, 'project', access)
+    await authorizeFile(event, dest, 'project', access)
+    if (!operations) throw new Error('File operations unavailable')
+    await operations.move(event.sender, src, dest, () => fs.move(src, dest, { overwrite: false }))
+  })
+  ipcMain.handle('mt::fs::stat', async(event, p: string) => {
+    await authorizeFile(event, p, 'stat', await scope(event))
+    return serializeStat(await fs.stat(p))
+  })
+  ipcMain.handle('mt::fs::write-file', async(event, p: string, data: unknown) => {
+    await authorizeFile(event, p, 'save', await scope(event))
+    const bytes = toBuffer(data) as string | NodeJS.ArrayBufferView
+    const selected = await isDialogSave(event.sender, p)
+    if (selected) {
+      await fs.writeFile(p, bytes)
+      return
+    }
+    if (typeof bytes === 'string' || !Buffer.isBuffer(bytes)) throw new Error('Expected media bytes')
+    const hash = createHash('sha1').update(bytes).digest('hex')
+    if (path.parse(p).name !== hash) throw new Error('Invalid asset name')
+    await fs.writeFile(p, bytes, { flag: 'wx' }).catch(async(error: NodeJS.ErrnoException) => {
+      if (error.code !== 'EEXIST') throw error
+      const saved = await fs.readFile(p)
+      if (!saved.equals(bytes)) throw error
+    })
+  })
+  ipcMain.handle('mt::fs::read-file', async(event, p: string, encoding?: BufferEncoding) => {
+    await authorizeFile(event, p, 'read', await scope(event))
+    if (encoding !== undefined && encoding !== 'utf8') throw new Error('Unsupported encoding')
+    return fs.readFile(p, encoding)
+  })
+  ipcMain.handle('mt::fs::path-exists', async(event, p: string) => {
+    await authorizeFile(event, p, 'project', await scope(event))
+    return fs.pathExists(p)
+  })
+  ipcMain.handle('mt::fs::readdir', async(event, p: string) => {
+    await authorizeFile(event, p, 'themes', await scope(event))
+    return fs.readdir(p)
+  })
+  ipcMain.handle('mt::fs::is-executable', async(event, p: string) => {
+    await authorizeFile(event, p, 'executable', await scope(event))
+    return isExecutableFile(p)
+  })
 }

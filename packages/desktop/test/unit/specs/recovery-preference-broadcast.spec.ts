@@ -31,3 +31,17 @@ it('broadcasts only a successfully persisted preference update', () => {
   broken.setItem('restoreEditors', false)
   expect(electron.ipcMain.emit).toHaveBeenCalledTimes(1)
 })
+
+it('restricts the media destination to the settings main frame', () => {
+  const path = mkdtempSync(join(tmpdir(), 'mt-preference-broadcast-'))
+  profiles.push(path)
+  const sender = { mainFrame: {} } as Electron.WebContents
+  const preferences = new Preference({ preferencesPath: path }, source => source === sender)
+  const update = electron.ipcMain.on.mock.calls.find(([channel]) => channel === 'mt::set-user-preference')?.[1]
+  const patch = { imageRelativeDirectoryName: '../assets', imageRelativeDirectoryBase: 'folder' }
+  update({ sender, senderFrame: {} }, patch)
+  update({ sender: { mainFrame: sender.mainFrame }, senderFrame: sender.mainFrame }, patch)
+  expect(preferences.getItem('imageRelativeDirectoryName')).toBe('assets')
+  update({ sender, senderFrame: sender.mainFrame }, patch)
+  expect(preferences.getAll()).toMatchObject(patch)
+})

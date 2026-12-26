@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -10,6 +10,8 @@ import { encodeCompactImage } from '../../../src/main/filesystem/compactImage/co
 import { diskImageThreshold } from '@shared/diskImage'
 import type { RipgrepTextResult } from '../../../src/shared/ripgrep'
 import { MARKDOWN_EXTENSIONS, MARKDOWN_INCLUSIONS } from '../../../src/common/filesystem/paths'
+
+vi.mock('ced', () => ({ default: () => 'GB' }))
 
 const directories: string[] = []
 async function fixture() {
@@ -253,4 +255,13 @@ describe('media-aware ripgrep search', () => {
     expect(followed.results).toHaveLength(12)
     expect(followed.results.some(item => item.filePath === path.join(first, 'linked', 'clean.md'))).toBe(true)
   }, 30_000)
+})
+
+it('searches a legacy Chinese media document with decoded columns', async() => {
+  const dir = await fixture()
+  const suffix = ' ![alt](data:image/png;base64,AAAA) needle'
+  await writeFile(path.join(dir, 'gbk.md'), Buffer.concat([Buffer.from('c4e3bac3cac0bde7', 'hex'), Buffer.from(suffix)]))
+  const { results, status } = await search(dir, 'needle')
+  expect(status.limited).toBe(false)
+  expect(results[0].matches[0].range[0]).toEqual([0, 4 + suffix.indexOf('needle')])
 })

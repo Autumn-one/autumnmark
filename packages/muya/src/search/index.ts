@@ -5,6 +5,8 @@ import type { Muya } from '../muya';
 import type { IAnchorFocusInfo, ISelectionEndpoint, TSelectionState } from '../selection/types';
 import type { ISearchTextProjection } from '../utils/searchMediaProjection';
 import type { IMatch, IReplaceOption, ISearchOption } from './types';
+import CodeBlockContent from '../block/content/codeBlockContent';
+import LangInputContent from '../block/content/langInputContent';
 import { revealBlock, unfoldAllSections } from '../block/folding';
 import { DEFAULT_SEARCH_OPTIONS } from '../config';
 import { comparePaths, contentPath, resolveContent, resolveEndpoint } from '../selection/state';
@@ -232,27 +234,38 @@ export class Search {
         if (!matches.length)
             return;
 
-        let tempText = '';
-        let lastBlock = matches[0].block;
-        let lastEnd = 0;
-
-        for (const match of matches) {
-            const { start, end, block } = match;
-            if (lastBlock !== block) {
-                if (lastBlock)
-                    lastBlock.text = tempText + lastBlock.text.substring(lastEnd);
-
-                tempText = '';
-                lastEnd = 0;
-                lastBlock = block;
-            }
-
-            tempText += block.text.substring(lastEnd, start);
-            tempText += replacementOf(match);
-            lastEnd = end;
+        const { history } = this._muya.editor;
+        const updating = this._updating;
+        this._updating = true;
+        try {
+            history.cutoff();
+            this._muya.transact(() => {
+                let index = 0;
+                while (index < matches.length) {
+                    const { block } = matches[index];
+                    const parts: string[] = [];
+                    let lastEnd = 0;
+                    while (index < matches.length && matches[index].block === block) {
+                        const match = matches[index++];
+                        parts.push(block.text.slice(lastEnd, match.start), replacementOf(match));
+                        lastEnd = match.end;
+                    }
+                    parts.push(block.text.slice(lastEnd));
+                    const text = parts.join('');
+                    if (text === block.text)
+                        continue;
+                    block.text = text;
+                    if (block instanceof LangInputContent && block.parent)
+                        block.parent.lang = text;
+                    if (block instanceof CodeBlockContent)
+                        block.update();
+                }
+            });
         }
-
-        lastBlock.text = tempText + lastBlock.text.substring(lastEnd);
+        finally {
+            this._updating = updating;
+            history.cutoff();
+        }
     }
 
     replace(replaceValue: string, opt: IReplaceOption = { isSingle: true, isRegexp: false }) {
@@ -270,6 +283,8 @@ export class Search {
             return this;
         }
 
+        if (isSingle && !matches[index])
+            return this;
         if (matches.length) {
             this._innerReplace(
                 isSingle ? [matches[index]] : matches,

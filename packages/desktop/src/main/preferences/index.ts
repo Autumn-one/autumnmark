@@ -17,7 +17,7 @@ class Preference extends TypedEmitter<PreferenceEvents> {
   public readonly hasPreferencesFile: boolean
   private readonly file: PreferenceFile
 
-  constructor(paths: AppPaths) {
+  constructor(paths: AppPaths, private readonly isSettings: (sender: Electron.WebContents) => boolean = () => false) {
     super()
     this.preferencesPath = paths.preferencesPath
     this.file = new PreferenceFile(paths.preferencesPath, { dark: nativeTheme.shouldUseDarkColors })
@@ -74,7 +74,12 @@ class Preference extends TypedEmitter<PreferenceEvents> {
         win.webContents.send('mt::user-preference', this.getAll())
       }
     })
-    ipcMain.on('mt::set-user-preference', (_e, settings: Record<string, unknown>) => {
+    ipcMain.on('mt::set-user-preference', (event, settings: Record<string, unknown>) => {
+      // These preferences define where an editor may create media assets outside its project.
+      if (!settings || typeof settings !== 'object') return
+      if ('imageRelativeDirectoryName' in settings || 'imageRelativeDirectoryBase' in settings) {
+        if (event.senderFrame !== event.sender.mainFrame || !this.isSettings(event.sender)) return
+      }
       this.setItems(settings)
     })
     ipcMain.on('mt::cmd-toggle-autosave', () => {
