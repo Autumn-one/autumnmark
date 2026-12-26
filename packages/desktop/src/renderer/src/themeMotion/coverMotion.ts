@@ -9,6 +9,7 @@ import { driftingSand } from '../themeInteraction/sandBone/scenes'
 import { drawSpores } from '../themeInteraction/parasyte/scenes'
 import { drawHinataInk } from './hinataInk'
 import { createHakuRenderer } from './haku'
+import { createNamekRenderer } from './namek'
 import { drawFujihana } from './fujihana'
 import { isAnimeTheme, type AnimeTheme } from '@shared/themeExperience'
 import { coverPainter } from '../themeInteraction/anime/ambient'
@@ -28,9 +29,10 @@ export function attachCoverMotion(
   host: HTMLElement,
   layer: HTMLElement,
   full: boolean,
-  theme: 'hinata' | 'fujihana' | 'haku' | 'eren' | 'berserk' | 'twin-shi' | 'sand-bone' | 'mar-heaven' | 'parasyte' | 'tempest' | 'code-geass' | AnimeTheme
+  theme: 'hinata' | 'fujihana' | 'haku' | 'eren' | 'berserk' | 'twin-shi' | 'sand-bone' | 'mar-heaven' | 'parasyte' | 'tempest' | 'code-geass' | 'namek-awakening' | AnimeTheme
 ) {
   const haku = theme === 'haku' ? createHakuRenderer(host) : undefined
+  const namek = theme === 'namek-awakening' ? createNamekRenderer(host, full) : undefined
   const visible = new Map<Element, Cover>()
   const observed = new Set<Element>()
   const interval = 1000 / (full ? 32 : 20)
@@ -43,6 +45,7 @@ export function attachCoverMotion(
     const style = getComputedStyle(heading, '::before')
     const slot = Number(style.getPropertyValue('--am-slot')) || 1
     if (slot !== cover.slot) {
+      if (namek) cover.pen.clearRect(0, 0, cover.width, cover.height)
       cover.start = elapsed
       cover.slot = slot
       cover.pen.canvas.dataset.slot = String(slot)
@@ -101,6 +104,7 @@ export function attachCoverMotion(
       if (width <= 0 || height <= 0) continue
       const seconds = elapsed - start
       if (paint) paint(slot, seconds, full, width, height)
+      else if (namek) namek.draw(pen, slot, seconds, width, height)
       else if (haku) haku.draw(pen, heading, slot, seconds, full, width, height)
       else if (theme === 'tempest') tempestWind(pen, slot, seconds, full, width, height)
       else if (theme === 'eren') drawHorizon(pen, slot, seconds, full, width, height, text)
@@ -172,6 +176,7 @@ export function attachCoverMotion(
     refresh,
     dispose() {
       haku?.dispose()
+      namek?.dispose()
       changes.disconnect()
       intersection.disconnect()
       cancelAnimationFrame(frame)

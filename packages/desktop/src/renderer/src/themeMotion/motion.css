@@ -584,6 +584,11 @@
   .am-haku {
     border-radius: 8px;
   }
+  .am-namek-awakening {
+    border-radius: 8px;
+    /* The editable title and its caption occupy the left 43% of the illustration. */
+    mask-image: linear-gradient(90deg, transparent 43%, black 51%);
+  }
   .am-parasyte,
   .am-fujihana {
     border-radius: 8px;

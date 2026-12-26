@@ -498,7 +498,7 @@ for (const language of ['zh-CN', 'en']) {
         ['marineford-embers', '.am-dot', '红发止战', 'Red Hair arrives'],
         ['seven-gods', '.am-glint', '柳下归途', 'Home by the willow'],
         ['rain-bells', '.am-bell-rain', '空椅与银匙', 'The empty chair'],
-        ['namek-awakening', '.am-glint', '星球倒数', 'Countdown'],
+        ['namek-awakening', 'canvas.am-namek-awakening', '星球倒数', 'Countdown'],
         ['kikyo-starlight', '.am-dot', '花开如故', 'Bellflowers again'],
         ['tianya-dance', '.am-petal', '曲终人远', 'After the dance']
       ]) {

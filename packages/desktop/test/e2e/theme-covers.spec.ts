@@ -250,6 +250,51 @@ test('Hinata follows the visible heading, its pinned art and the motion preferen
   }
 })
 
+test('Namek keeps its animated covers aligned with the chosen illustration', async() => {
+  const markdown = 'Golden Awakening\n===\n\nText'
+  const { app, page, filePath } = await launchWithMarkdown(markdown, {
+    preferences: { ...preferences, theme: 'namek-awakening', themeMotion: 'full', themeMotionReduce: true, themeMotionPauseBackground: false }
+  })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const host = page.locator('.editor-wrapper')
+    const title = host.locator('.mu-container > h1')
+    const overlay = host.locator('canvas.am-namek-awakening')
+    const pixels = () => overlay.evaluate((el: HTMLCanvasElement) => {
+      const context = el.getContext('2d')
+      if (!context) throw new Error('Missing cover canvas context')
+      const data = context.getImageData(Math.floor(el.width * 0.5), 0, Math.floor(el.width * 0.4), el.height).data
+      return data.reduce((sum, byte) => sum + byte, 0)
+    })
+    const choose = async(slot: number) => {
+      await title.hover()
+      await page.locator('.covers-change').click()
+      const menu = page.locator('.covers-menu:popover-open')
+      await menu.locator(`[data-cover="${slot}"]`).click()
+      await menu.locator('.done').click()
+      await expect(overlay).toHaveAttribute('data-slot', String(slot))
+    }
+    await expect(overlay).toHaveAttribute('data-slot', '1')
+    await expect(overlay).toHaveCSS('pointer-events', 'none')
+    await expect(host.locator('.mu-container canvas')).toHaveCount(0)
+    for (const slot of [1, 5]) {
+      if (slot === 5) await choose(slot)
+      await expect.poll(pixels).toBeGreaterThan(0)
+      const before = await pixels()
+      await expect.poll(pixels).not.toBe(before)
+      const width = await title.evaluate(el => parseFloat(getComputedStyle(el, '::before').width))
+      await expect.poll(() => overlay.evaluate(el => el.getBoundingClientRect().width)).toBeCloseTo(width, 0)
+    }
+    await choose(2)
+    await expect.poll(pixels).toBe(0)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(overlay).toHaveCount(0)
+    expect(readFileSync(filePath, 'utf8')).toBe(markdown)
+  } finally {
+    await app.close()
+  }
+})
+
 test('Valley Scar keeps its weather aligned when the first cover is replaced', async() => {
   const { app, page, filePath } = await launchWithMarkdown(content, {
     preferences: { ...preferences, theme: 'valley-scar', themeMotion: 'full', themeMotionReduce: true }
