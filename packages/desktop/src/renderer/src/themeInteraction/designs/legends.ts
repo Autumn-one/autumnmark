@@ -1,6 +1,5 @@
 import {
   dot,
-  ease,
   fill,
   glint,
   oval,
@@ -119,37 +118,6 @@ export const sevenGods: Design = {
     for (let i = 0; i < 4; i++)
       put(c, f, scale, -15 + i * 10, i % 2 ? 3 : -3, 7, 0.16 * sin(f.a + i))
   }
-}
-
-const flame: Shape = (c, f) => {
-  c.rotate(0.2 * sin(3 * f.a + f.i))
-  fill(c, '#d84415', 'M-6 7Q-11 1 -4 -5L-4 1Q2 -3 0 -12Q8 -5 5 1L8 -2Q11 5 4 9Q0 11 -6 7')
-  fill(c, '#ffc445', 'M-4 8Q-5 4 1 -4Q1 1 4 5Q4 11 -4 8')
-  dot(c, 0, 6, 2, '#fff2a1')
-}
-const link: Shape = (c) => {
-  oval(c, 0, 0, 9, 4.5, '#613f39', 3)
-  oval(c, 0, 0, 9, 4.5, '#d9a570', 1)
-}
-const blaze: Shape = (c, f) => {
-  for (let i = -2; i <= 2; i++) {
-    const h = 5 + 4 * ease(f.t) + 2 * sin(f.a * 3 + i + f.i)
-    put(c, f, flame, i * 8, 11 - h, 6, 0.2, i, h)
-  }
-}
-export const marinefordEmbers: Design = {
-  charge: layers(orbit(link, 12, 30, 10, -0.35), plant(flame, 21)),
-  release: layers(spiral(link, 12, 0.4, 9), spiral(flame, 11, 1, 13)),
-  circle: layers(orbit(flame, 14, 34, 10, 0.55), plant(link, 21, 0, 0, -0.22)),
-  middle: layers(row(link, 5, 10, -28), plant(blaze, 24, 0, 6)),
-  combo: layers(dual(flame, flame, 21, 5, 23, true), plant(flame, 27)),
-  wheel: drift(flame, 14, 9, 7, 0.19, -32),
-  flick: projectile(flame, '#e13715', 9, -19, 18),
-  stroke: layers(plant(link, 12), plant(flame, 8, 0, -7)),
-  arrival: flight(flame, 5, 18, 13),
-  departure: flight(link, 7, 12, -19, true),
-  dwell: layers(plant(link, 22, 0, 12), plant(flame, 18)),
-  selection: blaze
 }
 
 const bolt = layers(

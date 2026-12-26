@@ -306,7 +306,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   }
   if (options.click || options.scene || options.writing) {
     host.addEventListener('pointerdown', event => {
-      if (hinata) clear()
+      if (hinata || effect === 'fireOath') clear()
       else brush.clearTrails()
       gestures?.pointerDown()
       const cover = fujihana && options.scene && event.target instanceof Element && !event.target.closest(excluded)

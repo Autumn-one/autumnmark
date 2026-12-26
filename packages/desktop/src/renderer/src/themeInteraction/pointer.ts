@@ -226,6 +226,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     } else if (options.combo) {
       combo = nextCombo(combo, end)
       if (combo.count === 3 || combo.count === 5) {
+        if (scene.effect === 'fireOath') suppressTap = true
         // A three-tap cover story can advance on the same click.
         art.burst('combo', end, combo.count === 5 ? 1 : 0.45, artwork)
       }
@@ -378,7 +379,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     else cancelPress()
   }, { signal })
   // Paper-bound effects follow each pane, including transitions to the toolbar.
-  const boundary = id === 'xianni-heaven' || id === 'kimimaro' || id === 'eren' || id === 'berserk' || id === 'twin-shi' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' ? host : document.documentElement
+  const boundary = id === 'marineford-embers' || id === 'xianni-heaven' || id === 'kimimaro' || id === 'eren' || id === 'berserk' || id === 'twin-shi' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' ? host : document.documentElement
   boundary.addEventListener('pointerenter', edge, { signal })
   boundary.addEventListener('pointerleave', edge, { signal })
   window.addEventListener('blur', reset, { signal })

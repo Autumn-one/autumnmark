@@ -9,6 +9,7 @@ import { twinShi } from '../twinShi/gestures'
 import { sandBone } from '../sandBone/gestures'
 import { parasyte } from '../parasyte/gestures'
 import { geass } from '../geass'
+import { marinefordEmbers } from '../marineford/gestures'
 import { bleach } from './bleach'
 import { xianniHeaven } from '../heaven'
 import { inuyasha, attackOnTitan, kikyoStarlight, tianyaDance } from './blades'
@@ -25,7 +26,6 @@ import {
   xianniTeng,
   xianniMoon,
   sevenGods,
-  marinefordEmbers,
   namekAwakening,
   rainBells
 } from './legends'

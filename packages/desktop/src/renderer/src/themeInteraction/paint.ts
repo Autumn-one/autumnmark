@@ -66,7 +66,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       clear(transient ?? canvases[0])
     }
     const bounds = host.getBoundingClientRect()
-    const largeContext = (scene.effect === 'sandBone' || duel) && kind === 'context'
+    const largeContext = (scene.effect === 'sandBone' || scene.effect === 'fireOath' || duel) && kind === 'context'
     const size = largeContext ? (full ? 366 : 238) : kind === 'type' ? 72 : kind === 'double' ? (full ? 248 : 164) : full ? 174 : 110
     if (kind === 'context' && !anime) {
       const radius = scene.effect === 'void' ? (full ? 140 : 92) : size / 2

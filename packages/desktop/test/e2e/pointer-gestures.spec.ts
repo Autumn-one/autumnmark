@@ -79,6 +79,66 @@ test('一战天道 responds at the document edges and keeps the hand and ink out
   }
 })
 
+test('顶上余烬 ignites at the pane edge and replaces the double click with a hotter combo', async() => {
+  const theme = 'marineford-embers'
+  const { app, page } = await launchWithMarkdown(original, {
+    preferences: { ...preferences, theme, themeExperiences: [{ ...defaults(theme), level: 'full' }] }
+  })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.bringToFront()
+    const host = page.locator('.editor-wrapper')
+    await expect(host).toHaveAttribute('data-motion-theme', theme)
+    const editor = host.locator('.mu-container')
+    const before = await editor.innerText()
+    const box = await host.boundingBox()
+    if (!box) throw new Error('Missing document pane')
+    const x = Math.floor(box.x + box.width / 2)
+    const y = Math.floor(box.y + box.height / 2)
+    const mouse = page.mouse
+    await mouse.move(x, box.y - 3)
+    await mouse.move(x, box.y + 30)
+    const arrival = await painted(page, 'arrival')
+    await expect(arrival).toHaveAttribute('data-design', 'fireOath')
+    await expect.poll(() => arrival.evaluate((canvas: HTMLCanvasElement) => {
+      const data = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data
+      if (!data) return 0
+      const heat = new Set<number>()
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] > 230 && data[i + 2] < 100 && data[i + 3] > 180) heat.add(data[i + 1])
+      }
+      return heat.size
+    })).toBeGreaterThan(60)
+    await mouse.move(x - 120, y)
+    await mouse.move(x, y)
+    await painted(page, 'flick')
+    await mouse.down()
+    await painted(page, 'charge')
+    await mouse.up()
+    await painted(page, 'release')
+    // Reading pixels between presses can exceed the 380 ms combo window.
+    await mouse.click(x, y, { clickCount: 3 })
+    const width = await page.locator('[data-response="combo"]').evaluate(el => el.clientWidth)
+    await mouse.click(x, y, { clickCount: 2 })
+    const fifth = await painted(page, 'combo')
+    expect(await fifth.evaluate(el => el.clientWidth)).toBeGreaterThan(width)
+    await expect(page.locator('[data-response="double"]')).toHaveCount(0)
+    await mouse.click(x, y, { button: 'right' })
+    await painted(page, 'context')
+    await page.keyboard.press('Escape')
+    await mouse.click(x, y, { button: 'middle' })
+    await painted(page, 'middle')
+    await editor.locator('.mu-paragraph').first().evaluate(el => document.getSelection()?.selectAllChildren(el))
+    await painted(page, 'selection')
+    await expect(editor.locator('canvas.theme-response')).toHaveCount(0)
+    expect(await editor.innerText()).toEqual(before)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(page.locator('canvas.theme-response')).toHaveCount(0)
+  } finally {
+    await app.close()
+  }
+})
+
 test('dwell keeps animating on the same canvas until text is selected', async() => {
   const theme = 'violet-diary'
   const { app, page } = await launchWithMarkdown(original, {

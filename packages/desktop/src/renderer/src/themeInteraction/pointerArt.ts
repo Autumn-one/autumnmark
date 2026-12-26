@@ -20,6 +20,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const requiem = scene.effect === 'requiem'
   const paths = scene.effect === 'paths'
   const gems = scene.effect === 'magicStones'
+  const fire = scene.effect === 'fireOath'
   const duel = scene.effect === 'twinShi' || scene.effect === 'berserk'
   const sand = scene.effect === 'sandBone'
   const heaven = scene.effect === 'heavenWheel'
@@ -135,7 +136,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         i: 0,
         accent: artwork.primary
       }
-      if (kind === 'combo' && power === 1 && t > 0.22 && !requiem && !paths && !tempest && !gems && !duel && scene.effect !== 'symbiosis') {
+      if (kind === 'combo' && power === 1 && t > 0.22 && !fire && !requiem && !paths && !tempest && !gems && !duel && scene.effect !== 'symbiosis') {
         c.save()
         c.globalAlpha *= 0.58
         design.release(c, { ...phase, t: (t - 0.22) / 0.78 })
@@ -249,7 +250,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     const duration = 620
     animate('flick', landing, 220 * scale, duration, (c, age) => {
       const progress = unit(age / duration)
-      if (heaven || gems || duel) {
+      if (heaven || gems || duel || fire) {
         c.rotate(angle)
         c.scale(1.44 * scale, 1.44 * scale)
         c.translate(-36, 0)
@@ -362,7 +363,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       })
       return
     }
-    if (duel || paths || tempest || requiem || heaven || kimimaro || scene.effect === 'symbiosis') {
+    if (duel || paths || tempest || requiem || heaven || kimimaro || fire || scene.effect === 'symbiosis') {
       // Anchor to the crossed edge even if the first sample is already well inside the pane.
       const edges = [
         { distance: x - box.left, angle: 0 },
