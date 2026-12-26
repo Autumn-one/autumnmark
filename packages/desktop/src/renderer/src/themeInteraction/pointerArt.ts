@@ -11,6 +11,7 @@ import { sunwardBurst } from './designs/sunward'
 import { eruptionDuration } from './marineford/sun'
 import { duration as crowDuration } from './itachi'
 import { circleDuration as novaDuration } from './namek/nova'
+import { gateDurations, type GateGesture } from './eightGates'
 import { flightDuration, SwordFlight, swordTrail, tianyaCast } from './tianya/gestures'
 
 type Effect = Exclude<keyof Design, 'selection'>
@@ -29,6 +30,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const crow = scene.effect === 'crowMoon'
   const namek = scene.effect === 'kiSurge'
   const willow = scene.effect === 'willow'
+  const gates = scene.effect === 'eightGates'
   const shiYi = scene.effect === 'shiYi'
   const duel = shiYi || scene.effect === 'twinShi' || scene.effect === 'berserk'
   const sand = scene.effect === 'sandBone'
@@ -57,7 +59,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   function animate(kind: Effect, center: Point, radius: number, duration: number, paint: Paint, translucentInk = false) {
     stop()
     const box = host.getBoundingClientRect()
-    const followsPointer = (kimimaro || tianya || namek) && kind === 'wheel'
+    const followsPointer = (kimimaro || tianya || namek || gates) && kind === 'wheel'
     const left = Math.max(0, box.left, center.x - radius)
     const top = Math.max(0, box.top, center.y - radius)
     const width = Math.min(window.innerWidth, box.right, center.x + radius) - left
@@ -91,7 +93,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         return
       }
       // A resting pointer can stay here for minutes, even on high refresh rate displays.
-      if (kind === 'dwell' || (namek && (kind === 'circle' || kind === 'charge'))) {
+      if (kind === 'dwell' || ((namek || gates) && (kind === 'circle' || kind === 'charge'))) {
         const tick = Math.floor(age / (1000 / (namek && !full ? 24 : 30)))
         if (tick === lastTick) {
           layer.frame = requestAnimationFrame(frame)
@@ -107,7 +109,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         pen.translate(center.x - left, center.y - top)
       }
       // Composite dense effects once so overlapping needles and plasma fade together.
-      if (namek || crow) {
+      if (namek || crow || gates) {
         pen.canvas.style.opacity = String((full ? 1 : 0.76) * Math.min(1, age / 48, remaining / Math.min(300, duration * 0.31)))
       } else if (pine && kind === 'circle') {
         pen.canvas.style.opacity = String((full ? 1 : 0.8) * Math.min(1, age / 48, remaining / 390))
@@ -223,9 +225,35 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     })
   }
 
+  function gateStage(kind: GateGesture, point: Point, power = 1, angle = 0, spin = 1) {
+    const duration = gateDurations[kind]
+    const radius = kind === 'wheel' ? 258 * scale : Infinity
+    animate(kind, point, radius, kind === 'charge' ? Infinity : duration, (c, age, remaining, box) => {
+      const left = Math.max(box.left, 0)
+      const top = Math.max(box.top, 0)
+      let viewport = {
+        x: point.x - left, y: point.y - top, width: Math.min(window.innerWidth, box.right) - left,
+        height: Math.min(window.innerHeight, box.bottom) - top, scale
+      }
+      if (kind === 'wheel') {
+        c.translate(point.x, point.y)
+        viewport = { x: radius, y: radius, width: radius * 2, height: radius * 2, scale: 1 }
+      }
+      const elapsed = kind === 'wheel' ? Math.min(age, Math.max(duration * 0.35, duration - remaining)) : age
+      design[kind](c, {
+        viewport, t: unit(elapsed / duration), a: kind === 'flick' ? angle : age / 260,
+        power, i: kind === 'wheel' ? wheelDirection : spin, accent: scene.primary
+      })
+    })
+  }
+
   function charge(point: Point, art: Scene) {
     if (crow) {
       crowStage('charge', point)
+      return
+    }
+    if (gates) {
+      gateStage('charge', point)
       return
     }
     if (namek) {
@@ -243,6 +271,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene) {
     if (crow) {
       crowStage(kind, point, strength)
+      return
+    }
+    if (gates) {
+      gateStage(kind, point, strength)
       return
     }
     if (namek) {
@@ -286,6 +318,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   function circle(point: Loop) {
     if (crow) {
       crowStage('circle', point, point.radius, point.spin)
+      return
+    }
+    if (gates) {
+      gateStage('circle', point, 1, point.origin, point.spin)
       return
     }
     if (namek || fire) {
@@ -351,6 +387,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       crowStage('flick', landing, 1, 1, angle)
       return
     }
+    if (gates) {
+      gateStage('flick', landing, 1, angle)
+      return
+    }
     if (namek) {
       namekStage('flick', landing, 1, angle)
       return
@@ -406,7 +446,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         design.stroke(c, { path: points, t: unit(age / 300), a: age / 920, power: scale, i: 0, accent: art.primary })
         return
       }
-      if (namek) {
+      if (namek || gates) {
         design.stroke(c, { path: points, t: unit(age / 300), a: age / 260, power: scale, i: 0, accent: art.primary })
         return
       }
@@ -462,6 +502,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       crowStage('dwell', point)
       return
     }
+    if (gates) {
+      gateStage('dwell', point)
+      return
+    }
     if (namek) {
       namekStage('dwell', point)
       return
@@ -482,6 +526,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   function edge(kind: 'arrival' | 'departure', point: Point) {
     if (crow) {
       crowStage(kind, point)
+      return
+    }
+    if (gates) {
+      gateStage(kind, point)
       return
     }
     if (tianya) {
@@ -600,6 +648,15 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         wheelDirection = direction
         crowStage('wheel', point, 1, direction, -0.52)
       }
+      return
+    }
+    if (gates) {
+      wheelDirection = Math.sign(dy || dx)
+      if (active?.kind === 'wheel') {
+        active.center.x = point.x
+        active.center.y = point.y
+        active.until = performance.now() + gateDurations.wheel
+      } else gateStage('wheel', point)
       return
     }
     if (namek) {

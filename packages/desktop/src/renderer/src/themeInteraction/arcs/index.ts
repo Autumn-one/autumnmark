@@ -22,6 +22,7 @@ import { fireOath } from './marineford'
 import { dragonSeal } from './sevenGods'
 import { lastBell } from './rainBells'
 import { crowMoon } from '../itachi'
+import { gateReaction } from '../eightGates'
 import { kiSurge } from './namek'
 import { spiritArrow } from './kikyo'
 import { moonBlade } from './tianya'
@@ -30,6 +31,7 @@ import { frostResponse } from '../../themeMotion/haku/weather'
 export type { Reaction } from './ink'
 
 const reactions = {
+  eightGates: { duration: 1660, draw: gateReaction },
   tempest: { duration: 1750, draw: tempestScene },
   paths: { duration: 1620, draw: paths },
   magicStones: { duration: 1410, draw: magicStones },

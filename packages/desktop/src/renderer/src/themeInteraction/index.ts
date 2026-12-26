@@ -5,6 +5,7 @@ import { startGust } from '../themeMotion/haku/weather'
 import { painter } from './paint'
 import { prepareWillow } from './willow/art'
 import { prepareShiYi } from './shiYi/ink'
+import { prepareGates } from './eightGates/sprites'
 import { prepareHeaven } from './heaven/textures'
 import { pointerGestures } from './pointer'
 import { selectionArt } from './selection'
@@ -33,6 +34,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   if (!scene || options.level === 'off') return
   const preset = scene
   const effect = scene.effect
+  const gates = effect === 'eightGates'
+  if (gates) void prepareGates()
   if (effect === 'heavenWheel') prepareHeaven(options.middle || options.scene || options.writing)
   if (effect === 'shiYi') prepareShiYi()
   const arc = arcFor(effect)
@@ -206,7 +209,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const x = cover ? (point.x - cover.left) / cover.width : -1
     const y = cover ? (point.y - cover.top) / cover.height : -1
     const valley = effect === 'ripple' || effect === 'lights'
-    const onCover = cover && x >= (valley || jujutsu || tempest || duel || willow || sandBone ? 0 : 0.46) && x <= 1 && y >= (valley ? 0.36 : 0) && y <= 1
+    const onCover = cover && x >= (gates || valley || jujutsu || tempest || duel || willow || sandBone ? 0 : 0.46) && x <= 1 && y >= (valley ? 0.36 : 0) && y <= 1
     if (onCover ? !options.scene : !options.click) return
     lastClick = performance.now()
     if (onCover) {
@@ -261,7 +264,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     brush.draw({ x: event.clientX, y: event.clientY }, response, undefined, 0, 1, artwork)
   }
   function hover(event: PointerEvent) {
-    if (((crow || willow || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
+    if (((gates || crow || willow || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
       event.buttons || event.pointerType === 'touch' || !available() || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !(event.target instanceof Element) || event.target.closest(excluded)) {
@@ -315,7 +318,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   }
   if (options.click || options.scene || options.writing) {
     host.addEventListener('pointerdown', event => {
-      if (crow || hinata || effect === 'fireOath' || effect === 'kiSurge') clear()
+      if (gates || crow || hinata || effect === 'fireOath' || effect === 'kiSurge') clear()
       else brush.clearTrails()
       gestures?.pointerDown()
       const cover = fujihana && options.scene && event.target instanceof Element && !event.target.closest(excluded)
@@ -372,7 +375,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     composing = true
     pointer?.reset()
     selection?.reset()
-    if (hinata || mar || gestures || caretEffects || effect === 'kiSurge') clear()
+    if (gates || hinata || mar || gestures || caretEffects || effect === 'kiSurge') clear()
   }, capture)
   function typingEffect() {
     if (!available()) return
@@ -404,7 +407,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   host.addEventListener('beforeinput', () => {
     if (pauseTyping) pointer?.reset()
     selection?.reset()
-    if ((crow || hinata || mar || gestures || parasyte || eren || tempest || geass || duel || willow || sandBone || effect === 'kiSurge') && pauseTyping) clear()
+    if ((gates || crow || hinata || mar || gestures || parasyte || eren || tempest || geass || duel || willow || sandBone || effect === 'kiSurge') && pauseTyping) clear()
     lastType = performance.now()
     if (options.writing) title = heading()
   }, capture)
@@ -432,7 +435,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   document.addEventListener('scroll', () => {
     pointer?.scroll()
     // A tab restores its scroll offset after the gate has opened at the viewport edge.
-    clear(crow || mar || geass || duel || willow)
+    clear(gates || crow || mar || geass || duel || willow)
   }, capture)
   function refreshVisibility() {
     reset()
@@ -443,7 +446,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   return {
     celebrate,
     changeDocument(previous: boolean) {
-      if ((!crow && !eren && !tempest && !mar && !geass && !duel && !willow && !sandBone) || !(options.arrival || options.departure)) return
+      if ((!gates && !crow && !eren && !tempest && !mar && !geass && !duel && !willow && !sandBone) || !(options.arrival || options.departure)) return
       cancelAnimationFrame(pageFrame)
       pageFrame = requestAnimationFrame(() => {
         if (!activePane() || !allowed()) return
@@ -457,6 +460,15 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
             brush.draw({ x, y }, 'leave', new DOMRect(x, y, width, height))
           }
           if (options.arrival) brush.draw({ x, y: box.top }, 'open', new DOMRect(x, box.top, width, height))
+          return
+        }
+        if (gates) {
+          const top = Math.max(box.top, 0)
+          const height = Math.min(box.bottom, window.innerHeight) - top
+          const area = new DOMRect(box.left, top, box.width, height)
+          const origin = { x: box.left, y: top }
+          if (previous && options.departure) brush.draw(origin, 'leave', area)
+          if (options.arrival) brush.draw(origin, 'open', area)
           return
         }
         if (tempest) {

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 235" width="480" height="235">
+  <defs>
+    <radialGradient id="steam">
+      <stop stop-color="#e43721" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#ad1d10" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="flare" x2="0" y2="1">
+      <stop stop-color="#ff9260"/>
+      <stop offset="1" stop-color="#c62314"/>
+    </linearGradient>
+    <path id="spark" d="M0 0 3-12 5-8 11-16 5-3Z"/>
+  </defs>
+  <circle fill="url(#steam)" cx="240" cy="128" r="108"/>
+  <g fill="url(#flare)">
+    <path fill-rule="evenodd" d="M241 49c40 0 66 29 65 63s-24 65-68 65H109c30-33 34-91 86-115 24-12 36-9 47-13 26-4 44-16 54-35-2 24-16 39-31 44l-10-6c8-2 15-7 21-13-14 8-26 9-35 10Zm1 11c-29 0-50 22-50 50 0 20 14 33 33 33 16 0 28-10 28-26 0-12-8-18-17-18-8 0-14 5-14 12l-11-1c1-14 12-22 25-22 16 0 29 12 29 29 0 22-17 38-40 38-25 0-44-19-44-45 0-13 4-24 10-33-28 19-40 61-61 89h108c36 0 57-25 57-54s-22-52-53-52Z"/>
+    <path d="M8 208q70-30 145-15l-45 3q89 11 158-5l-32 10q107-23 177-103-15 35-53 68l101-40q-49 36-159 66l128-15-72 15 39-3q-191 47-387 19Z"/>
+    <use href="#spark" x="70" y="164"/><use href="#spark" x="101" y="90"/><use href="#spark" x="342" y="122"/><use href="#spark" x="375" y="72"/>
+  </g>
+</svg>

@@ -357,6 +357,9 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'fujihana':
       title.classList.add('am-cover-layer')
       break
+    case 'eight-gates':
+      flecks(title, full ? 20 : 8, ['#ff491b', '#ffa968', '#ff7321'], 'ember', [1.2, 3.2])
+      break
     case 'marineford-embers':
       haze(title, 92, 45, 22, 72, '#ff923871', 'glimmer', 3)
       flecks(title, full ? 22 : 9, ['#ffda76', '#fa6732', '#fff9df'], 'dot', [1, 3])
@@ -608,6 +611,13 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'hinata':
       falls(air, 12, 'leaf', '#f39e36', '#b44b22', [7, 15], 19)
       flecks(air, 12, ['#efb557', '#f3d194'], 'glint', [2, 5])
+      break
+    case 'eight-gates':
+      for (let i = 0; i < (full ? 5 : 2); i++) {
+        const steam = haze(air, 96 + i % 3, 80 - i * 12, 26, 56, '#ec2a101e', 'mist', random(5, 9))
+        steam.style.rotate = '23deg'
+      }
+      flecks(air, full ? 40 : 16, ['#ff4322', '#ffab40', '#fe6036'], 'ember', [1.2, 3.4])
       break
     case 'marineford-embers':
       flecks(air, 24, ['#da7628', '#fca94f', '#56889e'], 'dot', [1.5, 3])

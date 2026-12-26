@@ -47,6 +47,7 @@ export const scenes = {
   'marineford-embers': scene('fireOath', 'flight', 'waves', 'spark', '#e45721', '#ffce79'),
   'seven-gods': scene('dragonSeal', 'theatre', 'falls', 'bell', '#ffd989', '#ef8244'),
   'rain-bells': scene('lastBell', 'midnight', 'rain', 'bell', '#c9cbd8', '#ed6376'),
+  'eight-gates': scene('eightGates', 'rift', 'leaves', 'spark', '#ff5337', '#ffcb89'),
   'namek-awakening': scene('kiSurge', 'flight', 'space', 'spark', '#ffae14', '#fff3aa'),
   'kikyo-starlight': scene('spiritArrow', 'reunion', 'brook', 'chime', '#d8bbff', '#97f3eb'),
   'tianya-dance': scene('moonBlade', 'pines', 'brook', 'wing', '#4995cb', '#f4a0bb'),

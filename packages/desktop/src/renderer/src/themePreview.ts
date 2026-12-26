@@ -272,6 +272,7 @@ window.addEventListener('message', event => {
   const headings = hasCovers(base) ? headingsIn(main) : []
   const plates = base === 'sand-bone' && nextDemo && !local
   main.classList.toggle('illustrated-sample', plates)
+  main.classList.toggle('gates-sample', base === 'eight-gates' && nextDemo && /^# 八门遁甲\r?$/m.test(data.markdown))
   setThemeSheet(sheet, base, localThemeCss(local), picker && !local && !plates && headings.length === 1)
   const titles = titleLayoutRules(base, headings)
   if (titleSheet.textContent !== titles) titleSheet.textContent = titles

@@ -135,6 +135,10 @@ export const featuredThemes = [
   {
     id: 'code-geass', name: '零之镇魂曲', dark: true, background: '#15111e',
     keywords: '反叛的鲁路修 叛逆的鲁鲁修 魯路修 魯魯修 零之鎮魂曲 反逆のルルーシュ コードギアス 黑色骑士团 朱雀 C.C. Code Geass Lelouch of the Rebellion Zero Requiem'
+  },
+  {
+    id: 'eight-gates', name: '八门遁甲 · 夜凯', dark: true, background: '#100e10',
+    keywords: '火影忍者 八门凯 八門遁甲 迈特凯 邁特凱 迈特·凯 夜凱 死门 夕象 昼虎 朝孔雀 マイト・ガイ Naruto Might Guy Maito Gai Eight Gates Night Guy'
   }
 ] as const
 
