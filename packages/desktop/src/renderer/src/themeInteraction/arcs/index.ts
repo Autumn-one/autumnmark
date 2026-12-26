@@ -20,7 +20,8 @@ import { paperFlight, violetQuill, encore } from './paper'
 import { brassAtlas, nightFlight, solarFlare, zodiacDial, spiralArms, meteorShower } from './sky'
 import { sunlitLeaves, unroll, ravenFlight, crimsonIris } from './shinobi'
 import { coastLine, pixelWings, seaChart } from './summer'
-import { bloodMoon, soulPearl } from './xianni'
+import { moonResponse } from '../moon'
+import { bloodMoon } from './xianni'
 import { heavenWheel } from '../heaven'
 import { ripple, lights, clash } from './valley'
 import { ivoryDance } from '../kimimaro'
@@ -68,7 +69,7 @@ const reactions = {
   seaChart: { duration: 2400, draw: seaChart },
   bloodMoon: { duration: 2150, draw: bloodMoon },
   heavenWheel: { duration: 2160, draw: heavenWheel },
-  soulPearl: { duration: 2380, draw: soulPearl },
+  soulPearl: { duration: 2600, draw: moonResponse },
   ripple: { duration: 1650, draw: ripple },
   lights: { duration: 1750, draw: lights },
   clash: { duration: 2600, draw: clash },

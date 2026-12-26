@@ -6,6 +6,7 @@ import { sceneFor, type Cue } from '../themeExperience/registry'
 import { startGust } from '../themeMotion/haku/weather'
 import { painter } from './paint'
 import { prepareHuang } from './huang/art'
+import { prepareMoon } from './moon/textures'
 import { prepareDanxin } from './danxin/brush'
 import { prepareWillow } from './willow/art'
 import { prepareShiYi } from './shiYi/ink'
@@ -64,6 +65,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const mar = id === 'mar-heaven'
   const parasyte = id === 'parasyte'
   const tempest = id === 'tempest'
+  const moon = effect === 'soulPearl'
+  if (moon) void prepareMoon()
   const danxin = effect === 'danxin'
   if (danxin) void prepareDanxin()
   const willow = effect === 'willow'
@@ -300,7 +303,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     brush.draw({ x: event.clientX, y: event.clientY }, response, undefined, 0, 1, artwork)
   }
   function hover(event: PointerEvent) {
-    if (((gates || crow || pupils || madara || mulberry || effect === 'jietian' || wind || huang || willow || danxin || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
+    if (((moon || gates || crow || pupils || madara || mulberry || effect === 'jietian' || wind || huang || willow || danxin || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
       event.buttons || event.pointerType === 'touch' || !available() || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !(event.target instanceof Element) || event.target.closest(excluded)) {
@@ -338,7 +341,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       const artwork = coverScene(id, first, preset)
       brush.draw(focus, hinata ? 'twin-lions' : 'scene', box, 0, 1, artwork)
     } else if (cue === 'milestone' && (parasyte || tempest)) brush.draw(point, 'milestone')
-    else if (cue === 'save' && (willow || danxin)) {
+    else if (cue === 'save' && (moon || willow || danxin)) {
       brush.draw({ x: bounds.right - 84, y: Math.min(window.innerHeight, bounds.bottom) - 82 }, 'save')
     } else if (cue === 'save' && (tempest || duel || crow)) brush.draw({ x: bounds.right - 84, y: top + 85 }, 'save')
     else if (cue === 'save' && jujutsu) brush.draw(point, 'stamp')
@@ -356,7 +359,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   }
   if (options.click || options.scene || options.writing) {
     host.addEventListener('pointerdown', event => {
-      if (gates || hinata || crow || effect === 'jietian' || effect === 'fireOath' || effect === 'kiSurge') clear()
+      if (moon || gates || hinata || crow || effect === 'jietian' || effect === 'fireOath' || effect === 'kiSurge') clear()
       else brush.clearTrails()
       gestures?.pointerDown()
       const cover = fujihana && options.scene && event.target instanceof Element && !event.target.closest(excluded)
@@ -423,7 +426,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     composing = true
     pointer?.reset()
     selection?.reset()
-    if (gates || hinata || mar || gestures || caretEffects || effect === 'kiSurge') clear()
+    if (moon || gates || hinata || mar || gestures || caretEffects || effect === 'kiSurge') clear()
   }, capture)
   function typingEffect() {
     if (!available()) return
@@ -455,7 +458,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   host.addEventListener('beforeinput', () => {
     if (pauseTyping) pointer?.reset()
     selection?.reset()
-    if ((gates || hinata || mar || gestures || caretEffects || effect === 'kiSurge') && pauseTyping) clear()
+    if ((moon || gates || hinata || mar || gestures || caretEffects || effect === 'kiSurge') && pauseTyping) clear()
     lastType = performance.now()
     if (options.writing) title = heading()
   }, capture)

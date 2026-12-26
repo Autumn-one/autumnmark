@@ -21,6 +21,7 @@ import { geass } from '../geass'
 import { eightGates } from '../eightGates'
 import { marinefordEmbers } from '../marineford/gestures'
 import { bleach } from './bleach'
+import { xianniMoon } from '../moon'
 import { xianniHeaven } from '../heaven'
 import { inuyasha, attackOnTitan, kikyoStarlight, tianyaDance } from './blades'
 import {
@@ -34,7 +35,6 @@ import {
 } from './valley'
 import {
   xianniTeng,
-  xianniMoon,
   sevenGods,
   rainBells
 } from './legends'

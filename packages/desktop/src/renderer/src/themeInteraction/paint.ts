@@ -159,7 +159,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind, gates ? 1600000 : Infinity)
     if (!c) return
     const { canvas } = c
-    if (wind || danxin || huang || scene.effect === 'shiYi') canvas.style.mixBlendMode = 'screen'
+    if (scene.effect === 'soulPearl' || wind || danxin || huang || scene.effect === 'shiYi') canvas.style.mixBlendMode = 'screen'
     if (arc) {
       canvas.dataset.arc = scene.effect
       canvas.dataset.slot = String(artwork.slot ?? 1)

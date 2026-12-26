@@ -429,7 +429,6 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'xianni-moon':
       sky(title, full ? 42 : 20, crystal, 6, 37)
       if (full) {
-        falls(title, 16, 'petal', '#fbd8ff', '#ed89c6', [6, 12], 8)
         for (const phase of [0.65, 0.14]) {
           const star = make(title, 'am-meteor', { left: '24%', top: pct(phase * 32), width: '14%', color: '#baecff' })
           loop(star, 'shoot', 7.6, 'linear', 'normal', phase)
@@ -704,7 +703,6 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       break
     case 'xianni-moon':
       sky(air, 42, crystal)
-      falls(air, 7, 'petal', '#f3c4e6', '#b16eb9', [5, 10], 13)
       break
     case 'shonan-summer':
       falls(air, 12, 'leaf', '#c3df69', '#57883d', [6, 14], 16)

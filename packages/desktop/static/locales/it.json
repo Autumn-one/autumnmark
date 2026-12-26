@@ -294,6 +294,14 @@
       "reward": "Risveglio"
     },
     "huangHint": "Tieni premuto e rilascia per la mano celeste. Disegna un cerchio per Kunpeng. Usa il tasto destro per la rinascita e quello centrale per il fulmine.",
+    "moonEffects": {
+      "combo": "Discesa del Dao celeste",
+      "charge": "Fusione del dio antico",
+      "flick": "Spada immortale della pioggia",
+      "circle": "Ciclo di vita e morte",
+      "middle": "Anima nella perla"
+    },
+    "moonHint": "Fai triplo clic per invocare il Dao celeste. Tieni premuto il pulsante sinistro e rilascialo per colpire. Muovi di scatto il mouse per evocare la spada, traccia un cerchio per avviare il ciclo di vita e morte o usa il pulsante centrale per custodire l’anima nella perla.",
     "danxinEffects": {
       "click": "Senso divino",
       "context": "Giada del drago",

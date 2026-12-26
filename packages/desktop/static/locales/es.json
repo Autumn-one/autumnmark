@@ -294,6 +294,14 @@
       "reward": "Despertar"
     },
     "huangHint": "Mantén pulsado y suelta para invocar la mano del cielo. Traza un círculo para Kunpeng, haz clic derecho para renacer o pulsa la rueda para lanzar un rayo.",
+    "moonEffects": {
+      "combo": "Descenso del Dao celestial",
+      "charge": "Fusión del dios antiguo",
+      "flick": "Espada inmortal de la lluvia",
+      "circle": "Ciclo de vida y muerte",
+      "middle": "Alma en la perla"
+    },
+    "moonHint": "Haz triple clic para invocar al Dao celestial. Mantén pulsado el botón izquierdo y suéltalo para golpear. Mueve el ratón de golpe para invocar la espada, traza un círculo para activar el ciclo de vida y muerte o pulsa el botón central para guardar el alma en la perla.",
     "danxinEffects": {
       "click": "Sentido divino",
       "context": "Jade del dragón",

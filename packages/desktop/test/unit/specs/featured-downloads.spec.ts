@@ -46,6 +46,11 @@ it.each(Object.keys(bundled.themes))('keeps packaged styles, covers and motion s
       expect(pack.media['themeInteraction/huang/' + sheet + '.webp']).toMatch(/^data:image\/webp;base64,/)
     }
   }
+  if (name === 'xianni-moon') {
+    for (const sheet of ['relics', 'energy', 'landscape']) {
+      expect(pack.media['themeInteraction/moon/' + sheet + '.webp']).toMatch(/^data:image\/webp;base64,/)
+    }
+  }
   if (name === 'xianni-danxin') {
     expect(pack.media['themeInteraction/danxin/atlas.webp']).toMatch(/^data:image\/webp;base64,/)
     expect(pack.media['xianni-danxin.webp']).toBeTruthy()

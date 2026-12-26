@@ -423,6 +423,14 @@
       "reward": "Check · Bone awakening"
     },
     "huangHint": "Hold and release for the Hand of Heaven. Draw a circle for Kunpeng, right-click for Rebirth, middle-click for lightning or double-click for the True Dragon.",
+    "moonEffects": {
+      "combo": "Heaven Descends",
+      "charge": "Ancient God Fusion",
+      "flick": "Rain Immortal Sword",
+      "circle": "Cycle of Life and Death",
+      "middle": "Soul in the Heaven-Defying Pearl"
+    },
+    "moonHint": "Triple-click to summon Heaven. Hold the left button to gather power and release to strike. Flick the mouse to unleash the Rain Immortal Sword, draw a circle to turn the cycle of life and death, or middle-click to shelter a soul in the pearl.",
     "danxinEffects": {
       "click": "Click · Divine sense",
       "context": "Right click · Azure Dragon jade",

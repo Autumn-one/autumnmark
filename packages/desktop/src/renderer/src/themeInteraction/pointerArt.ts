@@ -7,6 +7,7 @@ import type { Pen } from './arcs/ink'
 import { lifetime, type TengEffect } from './teng'
 import { spellTiming } from './monv'
 import { chargeTime, durations } from './madara'
+import { moonCast } from './moon'
 import { timing } from './danxin/gestures'
 import { prepareTeng } from './teng/sprites'
 import { prepareForest } from './pineInk/paint'
@@ -45,6 +46,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const huang = scene.effect === 'huang'
   const duel = huang || pupils || shiYi || scene.effect === 'twinShi' || scene.effect === 'berserk'
   const sand = scene.effect === 'sandBone'
+  const moon = scene.effect === 'soulPearl'
   const heaven = scene.effect === 'heavenWheel'
   const kimimaro = scene.effect === 'ivoryDance'
   const tianya = scene.effect === 'moonBlade'
@@ -82,7 +84,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       : responseCanvas(width, height, kind, 1600000)
     if (!pen) return
     pen.canvas.dataset.design = scene.effect
-    if (wind || danxin || huang || shiYi) pen.canvas.style.mixBlendMode = 'screen'
+    if (moon || wind || danxin || huang || shiYi) pen.canvas.style.mixBlendMode = 'screen'
     if (translucentInk) {
       // Composite the ink once so overlapping petals cannot obscure the writing underneath.
       pen.canvas.style.mixBlendMode = 'multiply'
@@ -104,7 +106,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         return
       }
       // A resting pointer can stay here for minutes, even on high refresh rate displays.
-      if (kind === 'dwell' || ((danxin || jietian || madara || namek || gates || mulberry) && (kind === 'circle' || kind === 'charge'))) {
+      if (kind === 'dwell' || ((moon || danxin || jietian || madara || namek || gates || mulberry) && (kind === 'circle' || kind === 'charge'))) {
         const tick = Math.floor(age / (1000 / (namek && !full ? 24 : 30)))
         if (tick === lastTick) {
           layer.frame = requestAnimationFrame(frame)
@@ -120,7 +122,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         pen.translate(center.x - left, center.y - top)
       }
       // Composite dense effects once so overlapping needles and plasma fade together.
-      if (namek || gates || madara || crow || jietian) {
+      if (moon || namek || gates || madara || crow || jietian) {
         pen.canvas.style.opacity = String((full ? 1 : 0.76) * Math.min(1, age / 48, remaining / Math.min(300, duration * 0.31)))
       } else if (pine && kind === 'circle') {
         pen.canvas.style.opacity = String((full ? 1 : 0.8) * Math.min(1, age / 48, remaining / 390))
@@ -147,7 +149,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     angle = 0,
     spin = 1
   ) {
-    const resting = kind === 'dwell' && !paths && !tempest && !wind && !danxin && !gems && !duel && scene.effect !== 'symbiosis'
+    const resting = kind === 'dwell' && !moon && !paths && !tempest && !wind && !danxin && !gems && !duel && scene.effect !== 'symbiosis'
     const lifetime = kind === 'charge' || resting ? Infinity : duration
     const held = danxin && kind === 'release' ? performance.now() - chargeStart : 0
     const padding = pupils ? 2.25 : danxin && (kind === 'middle' || kind === 'release' || kind === 'circle') ? 2.4 : heaven && kind === 'middle' ? 1.48 : 1.2
@@ -345,7 +347,16 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     stage(kind, center, radius, timing[kind], scene, power, 0, spin)
   }
 
+  function moonStage(kind: Parameters<typeof moonCast>[1], point: Point, strength = 1, direction = 1) {
+    const cast = moonCast(host, kind, point, scale, strength, direction)
+    if (cast) animate(kind, cast.center, cast.radius, cast.duration, cast.paint)
+  }
+
   function charge(point: Point, art: Scene) {
+    if (moon) {
+      moonStage('charge', point)
+      return
+    }
     if (jietian) {
       spell('charge', point)
       return
@@ -395,6 +406,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene) {
+    if (moon) {
+      moonStage(kind, point, strength)
+      return
+    }
     if (jietian) {
       spell(kind, point, strength)
       return
@@ -475,6 +490,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function circle(point: Loop) {
+    if (moon) {
+      moonStage('circle', point, 1, point.spin)
+      return
+    }
     if (jietian) {
       spell('circle', point, 1, 0, point.spin)
       return
@@ -574,6 +593,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function flick(landing: Point, angle: number) {
+    if (moon) {
+      moonStage('flick', landing, 1, Math.cos(angle) > 0 ? -1 : 1)
+      return
+    }
     if (jietian) {
       spell('flick', landing, 1, angle)
       return
@@ -998,7 +1021,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       vx = vy = 0
       let last = 0
       let travel = 0
-      animate('wheel', point, 174 * scale, wind ? 360 : 900, (c, age) => {
+      animate('wheel', point, 174 * scale, wind || moon ? 360 : 900, (c, age) => {
         const dt = Math.min(50, age - last)
         last = age
         vx *= Math.exp(-dt / 260)
@@ -1019,7 +1042,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     }
     if (!active) return
     const now = performance.now()
-    active.until = now + (wind ? 360 : 900)
+    active.until = now + (wind || moon ? 360 : 900)
     const speed = (v: number, delta: number) =>
       Math.max(-1.1, Math.min(1.1, (delta * v > 0 ? 0 : v) - delta / 320))
     vx = speed(vx, dx)

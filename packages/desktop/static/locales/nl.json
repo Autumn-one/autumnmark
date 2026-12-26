@@ -294,6 +294,14 @@
       "reward": "Ontwaken"
     },
     "huangHint": "Houd ingedrukt en laat los voor de hemelse hand. Teken een cirkel voor Kunpeng. Klik rechts voor wedergeboorte of met de middelste knop voor bliksem.",
+    "moonEffects": {
+      "combo": "De hemelse Dao verschijnt",
+      "charge": "Samensmelting met de oude god",
+      "flick": "Onsterfelijk regenzwaard",
+      "circle": "Kringloop van leven en dood",
+      "middle": "Ziel in de parel"
+    },
+    "moonHint": "Klik driemaal om de hemelse Dao op te roepen. Houd de linkermuisknop ingedrukt en laat los om te slaan. Zwaai met de muis voor het regenzwaard, teken een cirkel voor de kringloop van leven en dood of klik met de middelste knop om de ziel in de parel te bergen.",
     "danxinEffects": {
       "click": "Geestesblik",
       "context": "Drakenjade",

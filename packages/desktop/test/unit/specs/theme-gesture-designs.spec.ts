@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { featuredThemes } from 'common/theme'
 import { defaults, gestureKeys } from '@shared/themeExperience'
+import { moonResponse } from '@/themeInteraction/moon'
 import { designs } from '@/themeInteraction/designs'
 import { duelEffects, paintDuelEffect } from '@/themeInteraction/duelGallery'
 import { attachInteraction } from '@/themeInteraction'
@@ -68,6 +69,22 @@ describe('featured theme choreography', () => {
       signatures.set(signature, id)
     }
     expect(signatures.size).toBe(featuredThemes.length)
+  })
+
+  it('keeps the five Moon Star covers distinct even before the sprites have decoded', () => {
+    const { c, calls } = geometryProbe()
+    const signatures = [1, 2, 3, 4, 5].map(slot => {
+      calls.length = 0
+      for (const t of [0.23, 0.52, 0.78]) {
+        moonResponse(c, {
+          kind: 'scene', slot, t, full: true, width: 800, height: 120,
+          origin: { x: 590, y: 65 }, step: 0, side: 1
+        })
+      }
+      expect(calls.some(([name]) => name === 'fill' || name === 'stroke')).toBe(true)
+      return JSON.stringify(calls)
+    })
+    expect(new Set(signatures).size).toBe(5)
   })
 
   it('draws the Teng skull without its atlas and retries decoding on the next gesture', async() => {

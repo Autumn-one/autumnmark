@@ -294,6 +294,14 @@
       "reward": "Erwachen"
     },
     "huangHint": "Gedrückt halten und loslassen für die Hand des Himmels. Zeichne einen Kreis für Kunpeng. Rechtsklick löst die Wiedergeburt aus, die mittlere Taste den Blitz.",
+    "moonEffects": {
+      "combo": "Das Himmelsdao erscheint",
+      "charge": "Vereinigung mit dem alten Gott",
+      "flick": "Regenschwert",
+      "circle": "Kreislauf des Lebens und des Todes",
+      "middle": "Seele in der Perle"
+    },
+    "moonHint": "Dreimal klicken ruft das Himmelsdao herbei. Die linke Taste halten und loslassen, um zuzuschlagen. Eine schnelle Mausbewegung ruft das Regenschwert, ein Kreis den Kreislauf von Leben und Tod. Ein Mittelklick birgt die Seele in der Perle.",
     "danxinEffects": {
       "click": "Geistblitz",
       "context": "Drachenjade",

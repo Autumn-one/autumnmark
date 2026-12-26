@@ -453,7 +453,7 @@
       }
     },
     "xianni-moon": {
-      "revision": 2,
+      "revision": 3,
       "files": {
         "assets/themes/xianni-mashanzheng.ttf": "41c271d71f0a7488eada18bfa7761d8a3b1ae8eef260cf48f7305877f5c512f7",
         "assets/themes/xianni-moon-end.svg": "82d6882b7a177010989b565905e05e3c95b6c435c67c3ee125c22500a67ad7d0",
@@ -474,7 +474,10 @@
         "themeCovers/art/xianni-moon-4-wide.webp": "098200ec0bd85b4aec837b2413698c45ba88e9233ca17df80cdab5dc7c98392b",
         "themeCovers/art/xianni-moon-4.webp": "53236e22e75878e24c2b177a4a6890d34921a2a9461dd3b11e4974c852febe4d",
         "themeCovers/art/xianni-moon-5-wide.webp": "1027e9a7fc855be0f5f24842d71ab3b70d90870340ac761f04dccf6631bc8da2",
-        "themeCovers/art/xianni-moon-5.webp": "34f46ee1165abcd322e570ebb26f757c470b19b26620a5f681c760a2b7a0644b"
+        "themeCovers/art/xianni-moon-5.webp": "34f46ee1165abcd322e570ebb26f757c470b19b26620a5f681c760a2b7a0644b",
+        "themeInteraction/moon/energy.webp": "b6af535cfa5492fcf4878d82c2252a5cf5fd9356e689b235fc2d46747d79e7c5",
+        "themeInteraction/moon/landscape.webp": "e48531232f3be41a5c1541e4b4d5410756f9d77b0fbc59ccd8291d7c6f33d167",
+        "themeInteraction/moon/relics.webp": "98d7927b472818481c42f6e5810c277824da7a05d1f0e047290e3dc505da54b1"
       }
     },
     "jujutsu": {

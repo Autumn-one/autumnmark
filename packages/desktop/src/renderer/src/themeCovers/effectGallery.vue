@@ -20,12 +20,12 @@
     <canvas
       ref="stage"
       width="960"
-      height="460"
+      :height="base === 'xianni-moon' ? 400 : 460"
       aria-hidden="true"
     />
     <div class="playback">
       <button
-        v-if="base === 'madara'"
+        v-if="base === 'madara' || base === 'xianni-moon'"
         type="button"
         class="play-all"
         :aria-pressed="sequence"
@@ -57,6 +57,12 @@
         {{ speed }}×
       </button>
     </div>
+    <p
+      v-if="base === 'xianni-moon'"
+      class="moon-hint"
+    >
+      {{ t('experience.moonHint') }}
+    </p>
     <div class="effects">
       <button
         v-for="(effect, index) in effects"
@@ -77,6 +83,8 @@ import { useI18n } from 'vue-i18n'
 import { Close, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { effects as tempestEffects, paintMotif } from '../themeInteraction/tempest/motifs'
 import { prepareHuang } from '../themeInteraction/huang/art'
+import { moonEffects, moonPreview } from '../themeInteraction/moon'
+import { prepareMoonGallery } from '../themeInteraction/moon/textures'
 import { prepareDanxin } from '../themeInteraction/danxin/brush'
 import { timing } from '../themeInteraction/danxin/gestures'
 import { prepareWillow } from '../themeInteraction/willow/art'
@@ -92,7 +100,7 @@ import { prepareBattlefield } from '../themeInteraction/monv/spells'
 import { chargeTime, durations, madaraEffects, prepareMadara, replayMadara } from '../themeInteraction/madara'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'dorothy' | 'monv' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'double-pupils' | 'huang-tiandi' | 'willow-god' | 'xianni-danxin' | 'berserk' }>()
+const props = defineProps<{ base: 'dorothy' | 'monv' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'double-pupils' | 'huang-tiandi' | 'willow-god' | 'xianni-danxin' | 'xianni-moon' | 'berserk' }>()
 type Preview = { label: string; duration?: number; paint: (c: CanvasRenderingContext2D, t: number) => void }
 const danxinDurations: Partial<Record<typeof duelEffects[number], number>> = {
   ...timing, charge: timing.charge + timing.release, scene: 2120
@@ -100,6 +108,7 @@ const danxinDurations: Partial<Record<typeof duelEffects[number], number>> = {
 
 function previews(): Preview[] {
   const { base } = props
+  if (base === 'xianni-moon') return moonEffects.map(moonPreview)
   if (base === 'shi-yi') {
     return shiYiEffects.map(kind => ({
       label: 'experience.shiYiEffects.' + kind,
@@ -254,6 +263,7 @@ function open() {
     })
   }
   if (props.base === 'huang-tiandi') void prepareHuang().then(paint)
+  if (props.base === 'xianni-moon') void prepareMoonGallery().then(paint)
   if (props.base === 'xianni-danxin') {
     void prepareDanxin().then(() => {
       if (dialog.value?.open && !playing.value) paint()
@@ -284,6 +294,23 @@ onBeforeUnmount(pause)
 .huang-tiandi-gallery canvas { mix-blend-mode: screen; }
 .huang-tiandi-gallery input { accent-color: #efc781; }
 .huang-tiandi-gallery button:is(:hover, [aria-pressed=true]) { color: #ffe3a4; border-color: #efc781; background: #efc7811c; }
+.xianni-moon-gallery {
+  width: min(910px, 94vw);
+  background: #101628;
+  border-color: #486082;
+}
+.xianni-moon-gallery canvas {
+  width: min(100%, 105vh);
+  height: auto;
+  max-height: none;
+  margin: 14px auto;
+  background: #080d1c;
+}
+.moon-hint { margin: 12px 0 0; color: #b7cbe4; line-height: 1.6; }
+.xianni-moon-gallery .effects { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.xianni-moon-gallery .effects button { overflow-wrap: anywhere; }
+.xianni-moon-gallery input { accent-color: #91defd; }
+.xianni-moon-gallery button:is(:hover, [aria-pressed=true]) { color: #c3eeff; border-color: #91defd; background: #203451; }
 .xianni-danxin-gallery {
   background:
     linear-gradient(90deg, #071a24 48%, transparent 85%),

@@ -51,41 +51,6 @@ export const xianniTeng: Design = {
   selection: bramble
 }
 
-const lotus: Shape = (c, f) => {
-  for (let i = -3; i <= 3; i++) {
-    c.save()
-    c.translate(0, 6)
-    c.rotate(i * (0.33 + 0.12 * cos(f.a)))
-    fill(c, i % 2 ? '#76cdec' : '#e4ade2', 'M0 1Q-6 -4 0 -14Q6 -4 0 1')
-    stroke(c, '#f4f9ff', 0.6, 'M0 0V-11')
-    c.restore()
-  }
-}
-const pearl: Shape = (c, f) => {
-  wash(c, 0, 0, 12, '#829bfd')
-  oval(c, 0, 0, 8, 8, '#bbedff', 1.4)
-  oval(c, 0, 0, 4 + sin(f.a), 6, '#fcddfa')
-  dot(c, -2, -3, 2, '#fff')
-}
-const lake = layers(
-  line('M-20 5Q-15 0 -10 5T0 5T10 5T20 5M-16 9H12', '#83dbff', 1.1),
-  plant(lotus, 9, 0, -2)
-)
-export const xianniMoon: Design = {
-  charge: layers(plant(lotus, 26, 0, 10), plant(pearl, 15, 0, -14)),
-  release: layers(spiral(lotus, 8, 2, 14), ripple('#acdaff', 13, 5)),
-  circle: layers(orbit(lotus, 8, 28, 11, 0.17), plant(pearl, 16)),
-  middle: layers(plant(pearl, 30, 0, -12), plant(lake, 22, 0, 20)),
-  combo: layers(dual(lotus, lotus, 16, 17, -12), spiral(pearl, 15, -3, 6)),
-  wheel: layers(ripple('#7ac5ee', 18, 5), drift(pearl, 5, 9, 12, 0, -12)),
-  flick: projectile(pearl, '#b0a5ff', 5, 19),
-  stroke: layers(plant(pearl, 8, -9), plant(lotus, 10, 7)),
-  arrival: flight(lotus, 5, 15, 13),
-  departure: flight(pearl, 6, 10, -20, true),
-  dwell: layers(plant(lotus, 21), ripple('#91d2ed', 9, 3)),
-  selection: lake
-}
-
 const scale = layers(
   icon('M-9 -6H9Q9 5 0 10Q-9 5 -9 -6', '#135c57', '#f4bd52', 1.3),
   line('M-6 -3Q0 8 6 -3M-5 -5H5', '#f9de90', 1.2)

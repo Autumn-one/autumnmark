@@ -7,6 +7,7 @@ import { scenes } from '../packages/desktop/src/renderer/src/themeExperience/reg
 
 const effectsDirectories: Record<string, string> = {
   'xianni-danxin': 'danxin',
+  'xianni-moon': 'moon',
   'willow-god': 'willow',
   'huang-tiandi': 'huang',
   dorothy: 'dorothy'

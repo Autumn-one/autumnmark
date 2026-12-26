@@ -294,6 +294,14 @@
       "reward": "Éveil"
     },
     "huangHint": "Maintenez puis relâchez le bouton gauche pour la main céleste. Tracez un cercle pour Kunpeng, faites un clic droit pour la renaissance ou un clic central pour la foudre.",
+    "moonEffects": {
+      "combo": "Le Dao céleste apparaît",
+      "charge": "Fusion du dieu antique",
+      "flick": "Épée immortelle de la pluie",
+      "circle": "Cycle de la vie et de la mort",
+      "middle": "Âme dans la perle"
+    },
+    "moonHint": "Un triple clic invoque le Dao céleste. Maintenez le bouton gauche et relâchez pour frapper. Un mouvement vif fait surgir l’épée, un cercle lance le cycle de la vie et de la mort et un clic du milieu abrite l’âme dans la perle.",
     "danxinEffects": {
       "click": "Sens divin",
       "context": "Jade du dragon",
