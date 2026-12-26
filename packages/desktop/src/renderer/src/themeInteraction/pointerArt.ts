@@ -1,10 +1,11 @@
 import type { Scene } from '../themeExperience/registry'
-import { turn, unit, type Design, type Phase } from './designs/motion'
+import { circleDuration, turn, unit, type Design, type Phase } from './designs/motion'
 import { positionCanvas, responseCanvas, type Point } from './canvas'
 import { distance } from './pointerPath'
 import type { Pen } from './arcs/ink'
 import { lifetime, type TengEffect } from './teng'
 import { prepareTeng } from './teng/sprites'
+import { prepareForest } from './pineInk/paint'
 
 type Effect = Exclude<keyof Design, 'selection'>
 type Paint = (c: Pen, elapsed: number, remaining: number, box: DOMRect) => void
@@ -23,6 +24,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const count = full ? 24 : 14
   const gusts = new Set<Animation>()
   const teng = scene.effect === 'bloodMoon'
+  const pine = scene.effect === 'pineMoon'
   if (teng) void prepareTeng()
 
   function stop() {
@@ -72,8 +74,13 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       pen.clearRect(0, 0, width, height)
       pen.save()
       pen.translate(center.x - left, center.y - top)
-      pen.globalAlpha =
-        (full ? 1 : 0.8) * Math.min(1, age / 55, remaining / Math.min(300, duration * 0.48))
+      // Fade the forest as one layer so overlapping needles don't stay opaque during the exit.
+      if (pine && kind === 'circle') {
+        pen.canvas.style.opacity = String((full ? 1 : 0.8) * Math.min(1, age / 48, remaining / 390))
+      } else {
+        pen.globalAlpha =
+          (full ? 1 : 0.8) * Math.min(1, age / 55, remaining / Math.min(300, duration * 0.48))
+      }
       paint(pen, age, remaining, box)
       pen.restore()
       layer.frame = requestAnimationFrame(frame)
@@ -169,16 +176,11 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function circle(point: Point & { radius: number; spin: number }) {
-    stage(
-      'circle',
-      point,
-      Math.min(195, Math.max(60, point.radius * 1.18)),
-      1660,
-      scene,
-      1,
-      0,
-      point.spin
-    )
+    if (pine) void prepareForest()
+    const radius = pine
+      ? Math.min(226, Math.max(89, point.radius * 1.76))
+      : Math.min(195, Math.max(60, point.radius * 1.18))
+    stage('circle', point, radius, circleDuration, scene, 1, 0, point.spin)
   }
 
   function flick(landing: Point, angle: number) {

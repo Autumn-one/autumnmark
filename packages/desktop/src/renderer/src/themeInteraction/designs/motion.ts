@@ -4,6 +4,8 @@ import { dot, ease, fill, glint, oval, stroke, turn, unit, wash, type Pen } from
 const { sin, cos } = Math
 export { dot, ease, fill, glint, oval, stroke, turn, unit, wash, cos, sin }
 
+export const circleDuration = 1660
+
 // t measures the gesture, a is continuous signed travel in radians (including wheel inertia).
 export interface Phase {
   firstInRow?: boolean

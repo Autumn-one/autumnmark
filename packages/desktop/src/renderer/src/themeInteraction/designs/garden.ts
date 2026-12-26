@@ -27,6 +27,7 @@ import {
   type Design,
   type Shape
 } from './motion'
+import { sunlitPines } from '../pineInk'
 
 const pine: Shape = (c, f) => {
   c.rotate(0.08 * sin(f.a + f.i))
@@ -59,7 +60,7 @@ const mist = layers(
 export const pineInk: Design = {
   charge: layers(row(pine, 5, 14, 37), plant(moon, 15, 0, -20)),
   release: layers(plant(ridge, 22), drift(mist, 5, 9, 8, 0)),
-  circle: layers(orbit(pine, 11, 32, 11, 0.19), plant(moon, 17)),
+  circle: sunlitPines,
   middle: layers(plant(moon, 26, 8, -19), plant(ridge, 24, 0, 15), plant(mist, 18, 0, 21)),
   combo: layers(row(pine, 8, 21, 42, 1.7), flight(moon, 1, 12, -26)),
   wheel: layers(

@@ -313,7 +313,32 @@ test('a fast mouse circle triggers the circle effect without restarting during c
       return !!next && next !== previous
     })
     expect(coalescedTriggered).toBe(true)
-    await painted(page, 'circle')
+    const forest = await painted(page, 'circle')
+    await expect(forest).toHaveAttribute('data-design', 'pineMoon')
+    // Sample the upper half away from the river. The old orbit also painted green below the sun.
+    await expect.poll(() => forest.evaluate((canvas: HTMLCanvasElement) => {
+      const { width, height } = canvas
+      const pen = canvas.getContext('2d')
+      if (!pen) throw new Error('Missing forest surface')
+      const pixels = pen.getImageData(0, 0, width, Math.floor(height / 2)).data
+      let sunrise = 0
+      let left = 0
+      let right = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 3] < 140) continue
+        const x = (i / 4 % width) / width
+        const red = pixels[i]
+        const green = pixels[i + 1]
+        const blue = pixels[i + 2]
+        if (x > 0.45 && x < 0.62 && red > 225 && green > 100 && blue < 105) sunrise++
+        if (green > red + 15 && green < 125) {
+          if (x < 0.45) left++
+          if (x > 0.62) right++
+        }
+      }
+      return Math.min(sunrise, left, right) / (width * height)
+    }), { timeout: 1450, intervals: [100, 150] }).toBeGreaterThan(0.002)
+    await expect(forest).toHaveCount(0)
   } finally {
     await app.close()
   }

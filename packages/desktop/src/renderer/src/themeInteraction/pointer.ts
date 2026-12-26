@@ -5,6 +5,7 @@ import type { Point } from './canvas'
 import { chapterScene } from './fujihana'
 import { pointerArt } from './pointerArt'
 import { designFor } from './designs'
+import { prepareForest } from './pineInk/paint'
 import { circleIn, distance, flickFrom, nextCombo, type Loop, type Sample } from './pointerPath'
 
 const holdDelay = 420
@@ -342,6 +343,12 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   }
 
   host.addEventListener('pointerdown', down, capture)
+  // Start decoding while the first loop is being drawn, before the sunrise needs its texture.
+  if (id === 'pine-ink' && options.circle) {
+    host.addEventListener('pointermove', () => {
+      if (available()) void prepareForest()
+    }, { ...capture, once: true })
+  }
   if (options.middle) {
     host.addEventListener('mousedown', middle, capture)
     host.addEventListener('mouseup', middle, capture)
