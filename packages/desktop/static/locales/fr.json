@@ -273,6 +273,11 @@
       "reward": "Éclosion"
     },
     "monvHint": "Cliquez pour un rayon ou faites un clic droit pour les pétales. Maintenez puis relâchez pour dix rayons, appuyez sur la molette pour le tonnerre ou tracez un cercle pour ouvrir le champ de bataille.",
+    "sevenGodsEffects": {
+      "wheel": "Molette · Sept feux célestes",
+      "circle": "Cercle · Autel de Xiling",
+      "middle": "Clic central · Os brisé"
+    },
     "huangEffects": {
       "click": "Herbe-épée",
       "context": "Renaissance",

@@ -85,7 +85,28 @@ test('二战天道 maps mouse gestures to the battle and clears the overlay when
       await expect(surface).toHaveCSS('pointer-events', 'none', { timeout: 2300 })
       await expect.poll(() => litPixels(surface), { message: kind, timeout: 2200 }).toBeGreaterThan(30)
     }
-    await mouse.click(x, y)
+    const cx = area.x + area.width / 2
+    const cy = area.y + area.height / 2
+    await mouse.move(cx - 130, cy)
+    // Deliver both ends of the flick inside the 85 ms recognition window even on a busy runner.
+    await host.evaluate((el, { cx, cy }) => {
+      for (const dx of [-130, 0, 130]) {
+        el.dispatchEvent(new PointerEvent('pointermove', {
+          pointerType: 'mouse', isPrimary: true, clientX: cx + dx, clientY: cy
+        }))
+      }
+    }, { cx, cy })
+    await cast('flick')
+    for (let i = 0; i <= 32; i++) {
+      const a = i * Math.PI / 16
+      await mouse.move(cx + Math.cos(a) * 73, cy + Math.sin(a) * 73)
+    }
+    await cast('circle')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(page.locator('canvas.theme-response')).toHaveCount(0)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect(host.locator('.am-title-fx .am-meteor').first()).toBeAttached()
+    await title.click({ position: { x: box.width * .71, y: box.height * .53 } })
     await expect(page.locator('canvas[data-arc="soulPearl"][data-response="scene"]')).toHaveAttribute('data-slot', '1')
     await mouse.down()
     await cast('charge')
@@ -102,27 +123,8 @@ test('二战天道 maps mouse gestures to the battle and clears the overlay when
     await mouse.click(x, y, { button: 'middle' })
     await expect(page.locator('canvas.theme-response')).toHaveCount(0)
     await page.keyboard.press('Escape')
-    await page.waitForTimeout(1550)
-    const cx = area.x + area.width / 2
-    const cy = area.y + area.height / 2
-    // Deliver both ends of the flick inside the 85 ms recognition window even on a busy runner.
-    await host.evaluate((el, { cx, cy }) => {
-      for (const dx of [-130, 0, 130]) {
-        el.dispatchEvent(new PointerEvent('pointermove', {
-          pointerType: 'mouse', isPrimary: true, clientX: cx + dx, clientY: cy
-        }))
-      }
-    }, { cx, cy })
-    await cast('flick')
-    for (let i = 0; i <= 32; i++) {
-      const a = i * Math.PI / 16
-      await mouse.move(cx + Math.cos(a) * 73, cy + Math.sin(a) * 73)
-    }
-    await cast('circle')
     await expect(editor.locator('canvas')).toHaveCount(0)
     expect(await editor.innerText()).toBe(before)
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await expect(page.locator('canvas.theme-response')).toHaveCount(0)
     expect(errors).toEqual([])
   } finally {
     await app.close()

@@ -41,6 +41,12 @@ it.each(Object.keys(bundled.themes))('keeps packaged styles, covers and motion s
   const themes = new FeaturedThemes(cache, vi.fn(), root)
   const pack = await themes.load(name)
   expect(pack.css).not.toBe('')
+  if (name === 'seven-gods') {
+    expect(pack.media['themeInteraction/sevenGods/battle.webp']).toMatch(/^data:image\/webp;base64,/)
+    const clips = await Promise.all(['skyfall', 'altar', 'shatter'].map(track => themes.track(name, track)))
+    for (const clip of clips) expect(clip).toMatch(/^data:audio\/ogg;base64,/)
+    expect(new Set(clips).size).toBe(3)
+  }
   if (name === 'huang-tiandi') {
     for (const sheet of ['blade', 'power', 'relic']) {
       expect(pack.media['themeInteraction/huang/' + sheet + '.webp']).toMatch(/^data:image\/webp;base64,/)

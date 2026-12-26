@@ -25,7 +25,7 @@
     />
     <div class="playback">
       <button
-        v-if="base === 'madara' || base === 'xianni-moon'"
+        v-if="base === 'madara' || base === 'seven-gods' || base === 'xianni-moon'"
         type="button"
         class="play-all"
         :aria-pressed="sequence"
@@ -82,6 +82,8 @@ import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Close, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { effects as tempestEffects, paintMotif } from '../themeInteraction/tempest/motifs'
+import { battles, battleGestures, replayTime } from '../themeInteraction/sevenGods'
+import { prepareBattle } from '../themeInteraction/sevenGods/art'
 import { prepareHuang } from '../themeInteraction/huang/art'
 import { moonEffects, moonPreview } from '../themeInteraction/moon'
 import { prepareMoonGallery } from '../themeInteraction/moon/textures'
@@ -100,7 +102,7 @@ import { prepareBattlefield } from '../themeInteraction/monv/spells'
 import { chargeTime, durations, madaraEffects, prepareMadara, replayMadara } from '../themeInteraction/madara'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'dorothy' | 'monv' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'double-pupils' | 'huang-tiandi' | 'willow-god' | 'xianni-danxin' | 'xianni-moon' | 'berserk' }>()
+const props = defineProps<{ base: 'seven-gods' | 'dorothy' | 'monv' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'double-pupils' | 'huang-tiandi' | 'willow-god' | 'xianni-danxin' | 'xianni-moon' | 'berserk' }>()
 type Preview = { label: string; duration?: number; paint: (c: CanvasRenderingContext2D, t: number) => void }
 const danxinDurations: Partial<Record<typeof duelEffects[number], number>> = {
   ...timing, charge: timing.charge + timing.release, scene: 2120
@@ -109,6 +111,16 @@ const danxinDurations: Partial<Record<typeof duelEffects[number], number>> = {
 function previews(): Preview[] {
   const { base } = props
   if (base === 'xianni-moon') return moonEffects.map(moonPreview)
+  if (base === 'seven-gods') {
+    return battles.map(kind => ({
+      label: 'experience.sevenGodsEffects.' + kind,
+      duration: replayTime[kind],
+      paint: (c, t) => {
+        c.scale(0.76, 0.76)
+        battleGestures[kind](c, { t, i: 1, a: 0, power: 1, accent: '#ffd989' })
+      }
+    }))
+  }
   if (base === 'shi-yi') {
     return shiYiEffects.map(kind => ({
       label: 'experience.shiYiEffects.' + kind,
@@ -255,13 +267,14 @@ function open() {
   if (props.base === 'huo-linger') void prepareMulberry().then(paint)
   if (props.base === 'dorothy') void prepareWind().then(paint)
   if (props.base === 'double-pupils') void prepareStamps().then(paint)
-  progress.value = 0.45
+  progress.value = props.base === 'seven-gods' ? [0.38, 0.37, 0.485][selected.value] : 0.45
   paint()
   if (props.base === 'monv') {
     void prepareBattlefield().then(() => {
       if (dialog.value?.open && !playing.value) paint()
     })
   }
+  if (props.base === 'seven-gods') void prepareBattle().then(paint)
   if (props.base === 'huang-tiandi') void prepareHuang().then(paint)
   if (props.base === 'xianni-moon') void prepareMoonGallery().then(paint)
   if (props.base === 'xianni-danxin') {
@@ -290,6 +303,10 @@ onBeforeUnmount(pause)
 }
 .monv-gallery { background: #101320; border-color: #a57253; }
 .monv-gallery canvas { background: linear-gradient(#0d0c1922, #0d0c1955), var(--monv-lake) center / cover; }
+.seven-gods-gallery { background: radial-gradient(ellipse at top, #163539, #061114); }
+.seven-gods-gallery input { accent-color: #edbc79; }
+.seven-gods-gallery .effects { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); }
+.seven-gods-gallery button:is(:hover, [aria-pressed=true]) { color: #ffe4ad; border-color: #edbc79; background: #edbc791a; }
 .huang-tiandi-gallery { background: radial-gradient(ellipse at top, #172b42, #070d16); }
 .huang-tiandi-gallery canvas { mix-blend-mode: screen; }
 .huang-tiandi-gallery input { accent-color: #efc781; }

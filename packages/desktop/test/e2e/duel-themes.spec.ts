@@ -10,6 +10,57 @@ async function hasInk(target: Locator) {
   }, undefined, { timeout: 1300 })
 }
 
+test('huang-tiandi follows real scroll travel and keeps the sword on the paged scrollbar', async() => {
+  const theme = 'huang-tiandi'
+  const source = '# 荒天帝\n\n' + '石昊回望界海，恍惚又看见了石村。\n\n'.repeat(140)
+  const { app, page, filePath } = await launchWithMarkdown(source, {
+    preferences: {
+      theme, followSystemTheme: false, themeMotionReduce: true,
+      themeExperiences: [{ ...defaults(theme), level: 'full', pause: false }]
+    }
+  })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.bringToFront()
+    const editor = page.locator('.editor-component.am-huang-scroll')
+    const sword = page.locator('.large-file-scroll-thumb')
+    const tide = page.locator('canvas[data-design="huang"][data-response="wheel"]')
+    const tint = () => tide.evaluate((canvas: HTMLCanvasElement) => {
+      const pixel = canvas.getContext('2d')?.getImageData(0, 0, canvas.width * 0.06, canvas.height * 0.55).data
+      if (!pixel) return 0
+      let sum = 0
+      for (let i = 0; i < pixel.length; i += 4) sum += (pixel[i] - pixel[i + 2]) * pixel[i + 3]
+      return Math.sign(sum)
+    }, undefined, { timeout: 1200 })
+    await expect(editor.locator('h1')).toHaveText(/荒天帝/)
+    await expect(sword).toHaveCSS('background-image', /data:image\/svg\+xml/)
+    await editor.hover({ position: { x: 180, y: 145 } })
+    await page.mouse.wheel(0, 240)
+    await expect.poll(tint, { intervals: [30, 60] }).toBe(1)
+    await expect(tide).toHaveCSS('pointer-events', 'none')
+    await page.mouse.wheel(0, -100)
+    await expect.poll(tint, { intervals: [30, 60] }).toBe(-1)
+    await expect(tide).toHaveCount(0)
+    const thumb = await sword.boundingBox()
+    if (!thumb) throw new Error('Missing sword thumb')
+    const x = thumb.x + thumb.width / 2
+    await page.mouse.move(x, thumb.y + 8)
+    await page.mouse.down()
+    await page.mouse.move(x, thumb.y + 220, { steps: 8 })
+    await page.mouse.up()
+    await expect.poll(() => hasInk(tide)).toBe(true)
+    await expect(editor.locator('.mu-container canvas')).toHaveCount(0)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(tide).toHaveCount(0)
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'light' }))
+    await expect(page.locator('[data-huang-scroll], .am-huang-scroll')).toHaveCount(0)
+    await expect(sword).toHaveCSS('background-image', 'none')
+    expect(readFileSync(filePath, 'utf8')).toBe(source)
+  } finally {
+    await app.close()
+  }
+})
+
 for (const { theme, arc, covers, story } of [
   {
     theme: 'huang-tiandi', arc: 'huang', covers: [/独断万古/, /鲲鹏出海/, /一剑断界海/],

@@ -4,6 +4,7 @@ import { ease, glint, type Pen } from '../arcs/ink'
 import { sprite } from './art'
 import { blue, brush, gold, ivory } from './brush'
 import { cast } from './techniques'
+import { drawTide } from './tide'
 
 export function featherTrail(c: Pen, points: readonly Point[], sword = false) {
   const tip = points.at(-1)
@@ -50,9 +51,7 @@ export const huang: Design = {
     if (a < 0) c.scale(-1, 1)
     cast(c, 'kunpeng', t, 109)
   },
-  wheel(c, { t, i }) {
-    cast(c, 'tide', t, 108, i || 1)
-  },
+  wheel: drawTide,
   dwell(c, { t }) {
     cast(c, 'supremeBone', t, 117)
   },

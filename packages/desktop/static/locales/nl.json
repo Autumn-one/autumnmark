@@ -273,6 +273,11 @@
       "reward": "Bloei"
     },
     "monvHint": "Klik voor licht of klik rechts voor bloemen. Houd vast en laat los voor tien stralen. Druk op het muiswiel voor donder of teken een cirkel voor het slagveld.",
+    "sevenGodsEffects": {
+      "wheel": "Scrollen · Zeven hemelvuren",
+      "circle": "Cirkel · Altaar van Xiling",
+      "middle": "Middelklik · Versplinterd bot"
+    },
     "huangEffects": {
       "click": "Zwaardgras",
       "context": "Wedergeboorte",

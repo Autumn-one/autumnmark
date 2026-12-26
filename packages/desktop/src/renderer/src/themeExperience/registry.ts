@@ -87,7 +87,8 @@ export function sceneFor(id: string): Scene | undefined {
   return Object.hasOwn(scenes, id) ? scenes[id as keyof typeof scenes] : undefined
 }
 
-export const cues = ['tap', 'scene', 'story', 'task', 'heading', 'save', 'milestone'] as const
+export const battleSounds = { wheel: 'skyfall', circle: 'altar', middle: 'shatter' } as const
+export const cues = ['tap', 'scene', 'story', 'task', 'heading', 'save', 'milestone', 'wheel', 'circle', 'middle'] as const
 export type Cue = typeof cues[number]
 export function isCue(value: unknown): value is Cue {
   return cues.some(cue => cue === value)

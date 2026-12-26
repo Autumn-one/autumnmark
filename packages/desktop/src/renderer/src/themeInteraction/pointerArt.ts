@@ -1,4 +1,6 @@
-import type { Scene } from '../themeExperience/registry'
+import type { Cue, Scene } from '../themeExperience/registry'
+import { battleLayout, castTime, FireVolley, type Battle } from './sevenGods'
+import { prepareBattle } from './sevenGods/art'
 import { circleDuration, turn, unit, type Design, type Phase } from './designs/motion'
 import { beginTrailFrame, positionCanvas, responseCanvas, type Point } from './canvas'
 import { distance, type Loop } from './pointerPath'
@@ -24,7 +26,7 @@ const crowRadius: Partial<Record<keyof typeof crowDuration, number>> = { charge:
 type Paint = (c: Pen, elapsed: number, remaining: number, box: DOMRect) => void
 
 // One transient canvas per pane. Even a continuous wheel or drag gesture reuses its surface.
-export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full: boolean) {
+export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full: boolean, play?: (cue: Cue) => void) {
   let active: { kind: Effect; canvas: HTMLCanvasElement; center: Point; frame: number; until: number } | undefined
   const scale = full ? 1 : 0.72
   const tempest = scene.effect === 'tempest'
@@ -49,6 +51,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const moon = scene.effect === 'soulPearl'
   const heaven = scene.effect === 'heavenWheel'
   const kimimaro = scene.effect === 'ivoryDance'
+  const seven = scene.effect === 'dragonSeal'
+  let volley: FireVolley | undefined
   const tianya = scene.effect === 'moonBlade'
   let flight: SwordFlight | undefined
   let wave: BoneWave | undefined
@@ -65,6 +69,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     gusts.clear()
     active.canvas.remove()
     active = undefined
+    volley = undefined
     wave = undefined
     flight = undefined
   }
@@ -106,7 +111,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         return
       }
       // A resting pointer can stay here for minutes, even on high refresh rate displays.
-      if (kind === 'dwell' || ((moon || danxin || jietian || madara || namek || gates || mulberry) && (kind === 'circle' || kind === 'charge'))) {
+      if (kind === 'dwell' || (huang && kind === 'wheel') || ((moon || danxin || jietian || madara || namek || gates || mulberry) && (kind === 'circle' || kind === 'charge'))) {
         const tick = Math.floor(age / (1000 / (namek && !full ? 24 : 30)))
         if (tick === lastTick) {
           layer.frame = requestAnimationFrame(frame)
@@ -405,9 +410,31 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     })
   }
 
+  function battle(kind: Battle, point: Point, direction: number, radius = 0) {
+    const layout = battleLayout(host.getBoundingClientRect(), kind, full, radius)
+    if (!layout) return
+    void prepareBattle()
+    const now = performance.now()
+    const nextVolley = kind === 'wheel' ? new FireVolley(now, direction) : undefined
+    const duration = castTime[kind]
+    animate(kind, layout.center, Infinity, duration, (c, age) => {
+      layout.place(c, point)
+      const t = nextVolley ? nextVolley.progress(now + age) : unit(age / duration)
+      design[kind](c, { t, i: direction, power: scale, a: 0, accent: scene.primary })
+    })
+    if (active) {
+      volley = nextVolley
+      play?.(kind)
+    }
+  }
+
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene) {
     if (moon) {
       moonStage(kind, point, strength)
+      return
+    }
+    if (seven && kind === 'middle') {
+      battle(kind, point, 1)
       return
     }
     if (jietian) {
@@ -492,6 +519,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   function circle(point: Loop) {
     if (moon) {
       moonStage('circle', point, 1, point.spin)
+      return
+    }
+    if (seven) {
+      battle('circle', point, point.spin, point.radius)
       return
     }
     if (jietian) {
@@ -893,17 +924,38 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   let wheelPower = 0
+  let blade: Point
   function wheel(point: Point, dx: number, dy: number) {
     if (huang) {
-      wheelDirection = Math.sign(dy || dx)
+      blade = point
+      wheelDirection = Math.sign(dy)
+      const duration = 1050
+      const impulse = unit(Math.abs(dy) / 230)
       if (active?.kind === 'wheel') {
-        active.until = performance.now() + 1060
+        active.until = performance.now() + duration
+        wheelPower = unit(wheelPower + impulse)
         return
       }
-      animate('wheel', point, 172 * scale, 1060, (c, age, remaining) => {
-        c.scale(3 * scale, 3 * scale)
-        const t = 0.5 * (unit(age / 530) + 1 - unit(remaining / 530))
-        design.wheel(c, { t, a: age / 260, power: 1, i: wheelDirection, accent: scene.primary })
+      wheelPower = impulse
+      const box = host.getBoundingClientRect()
+      const x = Math.max(0, box.left)
+      const y = Math.max(0, box.top)
+      const width = Math.min(window.innerWidth, box.right) - x
+      const height = Math.min(window.innerHeight, box.bottom) - y
+      const column = host.querySelector('.mu-container')
+      const inset = column ? column.getBoundingClientRect().left - x + parseFloat(getComputedStyle(column).paddingLeft) : 0
+      const margin = Math.min(160, Math.max(22, inset || width * 0.055))
+      let last = 0
+      let travel = 0
+      animate('wheel', { x, y }, Infinity, duration, (c, age, remaining) => {
+        const dt = Math.min(70, age - last)
+        last = age
+        wheelPower *= Math.exp(-dt / 215)
+        travel += wheelDirection * dt * (0.0018 + wheelPower * 0.0047)
+        design.wheel(c, {
+          viewport: { x: blade.x - x, y: blade.y - y, width, height, scale, margin },
+          t: remaining / duration, a: travel, power: wheelPower, i: wheelDirection, accent: scene.primary
+        })
       })
       return
     }
@@ -912,6 +964,19 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       if (active?.kind !== 'wheel' || direction !== wheelDirection) {
         wheelDirection = direction
         spell('wheel', point, 1, 0, direction)
+      }
+      return
+    }
+    if (seven) {
+      if (active?.kind === 'middle') return
+      const now = performance.now()
+      const delta = dy || dx
+      const direction = Math.sign(delta)
+      if (active && volley?.canAccelerate(now, direction)) {
+        volley.accelerate(now, delta)
+        active.until = volley.until
+      } else {
+        battle('wheel', point, direction)
       }
       return
     }

@@ -3,13 +3,14 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { featuredThemes } from '../packages/desktop/src/common/theme'
 import { mediaReference, type FeaturedIndex } from '../packages/desktop/src/shared/featuredPack'
-import { scenes } from '../packages/desktop/src/renderer/src/themeExperience/registry'
+import { battleSounds, scenes } from '../packages/desktop/src/renderer/src/themeExperience/registry'
 
 const effectsDirectories: Record<string, string> = {
   'xianni-danxin': 'danxin',
   'xianni-moon': 'moon',
   'willow-god': 'willow',
   'huang-tiandi': 'huang',
+  'seven-gods': 'sevenGods',
   dorothy: 'dorothy'
 }
 
@@ -50,7 +51,8 @@ export function featuredIndex(root: string, previous: FeaturedIndex): FeaturedIn
     for (const file of covers) {
       if (file.startsWith(id + '-') && file.endsWith('.webp')) paths.add('themeCovers/art/' + file)
     }
-    for (const sound of [scene.music, scene.ambient, scene.effects, 'paper', 'chime']) {
+    const gestures = id === 'seven-gods' ? Object.values(battleSounds) : []
+    for (const sound of [scene.music, scene.ambient, scene.effects, 'paper', 'chime', ...gestures]) {
       paths.add('themeAudio/sounds/' + sound + '.ogg')
     }
     const files: Record<string, string> = {}

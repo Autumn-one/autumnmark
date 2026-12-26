@@ -265,17 +265,6 @@ function sever(c: Pen, t: number) {
   }
 }
 
-function tide(c: Pen, t: number, direction: number) {
-  const { span, life, dust, shock } = brush(c, t)
-  const f = direction,
-    v = life(0.02, 0.946, 0.18)
-  const d = 1 - ease(span(0.02, 0.44))
-  sprite(c, 'tail', -13, f * (d * 185 - span(0.65, 1) * 143), 535, v)
-  dust(span(0.118, 0.953), 172, blue, 402, 312, 0, 131, -1, 87)
-  for (let i = 0; i < 3; i++)
-    shock(0, 128 + i * 14, span(0.11 + i * 0.1, 0.84 + i * 0.079), 415, blue, 0.19)
-}
-
 function flyingSword(c: Pen, t: number) {
   const { span, life, ray, dust } = brush(c, t)
 
@@ -326,7 +315,6 @@ const arts = {
   trueDragon,
   caverns,
   sever,
-  tide,
   flyingSword,
   supremeBone,
   tower
@@ -334,12 +322,12 @@ const arts = {
 export type Technique = keyof typeof arts
 
 // All techniques use a centered 1,000-unit stage, independent of the editor zoom.
-export function cast(c: Pen, technique: Technique, t: number, width: number, direction = 1) {
+export function cast(c: Pen, technique: Technique, t: number, width: number) {
   c.save()
   c.scale(width / 1000, width / 1000)
   c.globalCompositeOperation = 'screen'
   c.lineCap = 'round'
   c.lineJoin = 'round'
-  arts[technique](c, t, direction)
+  arts[technique](c, t)
   c.restore()
 }

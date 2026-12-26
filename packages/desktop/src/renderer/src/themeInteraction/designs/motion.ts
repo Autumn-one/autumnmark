@@ -14,7 +14,7 @@ export interface Phase {
   firstInRow?: boolean
   lastInRow?: boolean
   // Local CSS coordinates for gestures that follow the bounds of a split editor.
-  viewport?: { x: number; y: number; width: number; height: number; scale: number }
+  viewport?: { x: number; y: number; width: number; height: number; scale: number; margin?: number }
   t: number
   a: number
   power: number

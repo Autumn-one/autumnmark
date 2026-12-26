@@ -273,6 +273,11 @@
       "reward": "Floração"
     },
     "monvHint": "Clique para lançar um raio ou clique com o botão direito para invocar pétalas. Segure e solte para dez raios, pressione a roda para o trovão ou desenhe um círculo para abrir o campo de batalha.",
+    "sevenGodsEffects": {
+      "wheel": "Roda · Sete fogos celestes",
+      "circle": "Círculo · Altar de Xiling",
+      "middle": "Clique do meio · Osso partido"
+    },
     "huangEffects": {
       "click": "Erva-espada",
       "context": "Renascimento",

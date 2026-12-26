@@ -56,7 +56,15 @@ export const duelEffects = [
 export function paintDuelEffect(c: Pen, theme: keyof typeof duels, kind: typeof duelEffects[number], t: number) {
   const { gestures, trail, transition, type, response, accent } = duels[theme]
   const phase = { t, a: t * 6, power: 1, i: 0, accent }
-  if (kind === 'arrival' || kind === 'departure') {
+  if (theme === 'huang-tiandi' && kind === 'wheel') {
+    c.translate(-480, -230)
+    const down = t < 0.5
+    const progress = down ? 2 * t : 2 * (1 - t)
+    gestures.wheel(c, {
+      ...phase, a: progress * 4, i: down ? 1 : -1, t: 1,
+      viewport: { x: 936, y: 34 + progress * 385, width: 960, height: 460, scale: 1 }
+    })
+  } else if (kind === 'arrival' || kind === 'departure') {
     c.translate(-480, -230)
     transition(c, kind === 'arrival', 960, 460, t)
   } else if (kind === 'writing') {
@@ -122,7 +130,7 @@ export function paintDuelEffect(c: Pen, theme: keyof typeof duels, kind: typeof 
       gestures.wheel(c, { ...phase, viewport: { x: 480, y: 230, width: 960, height: 460, scale: 1 } })
       return
     }
-    if (kind === 'wheel' && theme !== 'huang-tiandi') c.rotate(Math.PI / 2)
+    if (kind === 'wheel') c.rotate(Math.PI / 2)
     if (kind === 'flick') c.translate(-60, 0)
     if (theme === 'huang-tiandi') c.scale(7, 7)
     else c.scale(4, 4)

@@ -679,15 +679,16 @@
       }
     },
     "huang-tiandi": {
-      "revision": 1,
+      "revision": 2,
       "files": {
         "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
         "assets/themes/anime/huang-tiandi-mark.svg": "310c7448c32dd8afb0ae540456dc0b6618e7247cc0db600a3cbfab6d969aee0b",
         "assets/themes/anime/huang-tiandi-side.webp": "e51d0d6108908215d68ffaa488416f9dcfd35c28ecad499375aa1c468768ead7",
+        "assets/themes/anime/huang-tiandi-sword.svg": "ef9264f6110e95b6c9cf5549baee2505a04e1de847e400de09b8a56a54229308",
         "assets/themes/anime/huang-tiandi-title.webp": "7de2213f28db5bea9b97ad475f571986d79fbba6c115291c968f440053e75fcd",
-        "assets/themes/anime/huang-tiandi.webp": "b9ebb9a5964228cbef22674001c6253076c766d9a9da5fa86c198c2d04039aa7",
+        "assets/themes/anime/huang-tiandi.webp": "9abb76ce1eb84ea58235f98a5b7ce96b4959bb41c2b27d8debd1e4f05b700491",
         "assets/themes/anime/serif.woff2": "5954788dc0479c1696df5e22633069015910a069251e5675d0cdd96e34186d3e",
-        "assets/themes/huang-tiandi.theme.css": "3cff4a683e0980c1b234c5ec87bbf32efde65401fd2f1f4e70da23768d456553",
+        "assets/themes/huang-tiandi.theme.css": "3bde46db2095a228c2200d277e8b7734e8e17a18f73d8e21efa3b74f1b3378c3",
         "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
         "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
         "themeAudio/sounds/rift.ogg": "c9999e6e71c663261ff652931e13c03d2cf7cfce72226eadc7976221beb412f7",
@@ -805,16 +806,19 @@
       }
     },
     "seven-gods": {
-      "revision": 2,
+      "revision": 3,
       "files": {
         "assets/themes/seven-gods-mark.svg": "34714984f68921de20fedf90ccf8c72fddb8b53d1d26f651b090d032cac36b6d",
         "assets/themes/seven-gods-rule.svg": "a2d4a7d577d001d536d109cbc3d51ad623cec4f3063cf030f145cb56ac438624",
         "assets/themes/seven-gods.theme.css": "1e0eab21a739f6be1e0caaab7712d44681056327aebb2e4495d4b1b5d095e4ec",
         "assets/themes/seven-gods.webp": "2070fe364a9f030d7de9d8b13acd54425d0586e64ebd3201bc3cc07cc3036104",
+        "themeAudio/sounds/altar.ogg": "d654b3700bc3782c6dfd61fc791ca44c707945342da6d88140432502067c95ba",
         "themeAudio/sounds/bell.ogg": "1d038b7ffcb73b0ae3464b0e4178e349b57f66534ab067b939bfbe76173df45a",
         "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
         "themeAudio/sounds/falls.ogg": "508ad1594a38fd09e2cb68e66f35213bc6abed3475023817355c7d3202b34de5",
         "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/shatter.ogg": "b5ec928591234bd066be7a2adb3038179b9f0b72091c12ac21e719f7362977a4",
+        "themeAudio/sounds/skyfall.ogg": "e0453bd240502fcb7266f413305f13a8cda9e6303f0ac97e44743d12a500a6a5",
         "themeAudio/sounds/theatre.ogg": "8cf907224ab1d68fe412f31d0ce36a83b619dc3289caa5d0615e1f00bb4440d6",
         "themeCovers/art/seven-gods-1-wide.webp": "5e1dee8ae4fb6d509b664b039eb9876975ac7dd94a86d2aaf97f098e1728b53f",
         "themeCovers/art/seven-gods-2-wide.webp": "cc384e8f14ba04ff60401ba45a9d0229e4b885fb5131d9ced35ab6a622505a44",
@@ -830,7 +834,8 @@
         "themeCovers/art/seven-gods-7-wide.webp": "5fd0874d92032d19e4ccfde059229c47b1760237f8442caa94b57923dc3ad23e",
         "themeCovers/art/seven-gods-7.webp": "439f88d9b149699f873a30d11016df8767f5ed19aa66d13578209538b265d56d",
         "themeCovers/art/seven-gods-8-wide.webp": "ce8f9a615c6c43a95ba9796ef47cd443f770f055445a0c81b2199e03156bec37",
-        "themeCovers/art/seven-gods-8.webp": "ceecb49d423bf178c2c2a8f81d4c93ea4b6b3ed8eba47b3daeeb7b2f563f239f"
+        "themeCovers/art/seven-gods-8.webp": "ceecb49d423bf178c2c2a8f81d4c93ea4b6b3ed8eba47b3daeeb7b2f563f239f",
+        "themeInteraction/sevenGods/battle.webp": "0a046f4f611cc2f7035007b67a6eda95f6a6f269e2e5519bd56a9b27483cda14"
       }
     },
     "monv": {

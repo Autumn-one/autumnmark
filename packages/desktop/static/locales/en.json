@@ -402,6 +402,11 @@
       "reward": "Check · Bloom"
     },
     "monvHint": "Click for a ray or right-click for petals. Hold and release for ten rays, middle-click for solar thunder, trace a circle to open the battlefield, or triple-click for the spirit pearl.",
+    "sevenGodsEffects": {
+      "wheel": "Scroll · Seven skyfires",
+      "circle": "Circle · Xiling altar",
+      "middle": "Middle click · Shattered bone"
+    },
     "huangEffects": {
       "click": "Click · Sword Grass",
       "context": "Right click · Rebirth",

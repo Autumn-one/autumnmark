@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { channels, type Channel, type ExperienceOptions } from '@shared/themeExperience'
-import { sceneFor, type Cue } from '../themeExperience/registry'
+import { battleSounds, sceneFor, type Cue } from '../themeExperience/registry'
 import { readTrack } from './tracks'
 
 export const caption = ref('')
@@ -160,7 +160,14 @@ export function soundCue(id: string, cue: Cue) {
     }
     return
   }
-  if (!options.effects || Date.now() - lastTap < 160) return
+  if (!options.effects) return
+  if (cue === 'wheel' || cue === 'circle' || cue === 'middle') {
+    if (id !== 'seven-gods' || (cue === 'wheel' && Date.now() - lastTap < 320)) return
+    lastTap = Date.now()
+    play('effects', battleSounds[cue])
+    return
+  }
+  if (Date.now() - lastTap < 160) return
   lastTap = Date.now()
   play('effects', cue === 'save' ? 'paper' : cue === 'task' ? 'chime' : scene.effects)
 }
