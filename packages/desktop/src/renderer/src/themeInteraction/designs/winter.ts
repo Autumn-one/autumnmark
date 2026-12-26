@@ -29,6 +29,7 @@ import {
 } from './motion'
 import { butterfly, petal } from '../../themeMotion/fujihana'
 import { trace } from '../arcs/ink'
+import { sunwardCombo, trigramGuard } from './sunward'
 
 export { kimimaro } from '../boneSpurs'
 
@@ -145,8 +146,8 @@ export const hinata: Design = {
   charge: layers(dual(palm, palm, 15, 12, 11), orbit(trigram, 8, 36, 8, 0.4)),
   release: layers(ripple('#4c9dd4', 42, 4), dual(palm, palm, 18, 17, 9, true)),
   circle: layers(plant(seal, 17), orbit(trigram, 8, 31, 10, -0.4)),
-  middle: orbit(palm, 8, 24, 15, 0.25, 0.8),
-  combo: layers(spiral(palm, 8, 1.1, 15), plant(seal, 14)),
+  middle: trigramGuard,
+  combo: sunwardCombo,
   wheel: (c, f) => {
     put(c, f, seal, 0, 0, 12 + f.power * 5)
     for (let i = 0; i < 8; i++) {

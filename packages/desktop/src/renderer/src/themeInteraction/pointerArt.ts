@@ -7,13 +7,14 @@ import type { Pen } from './arcs/ink'
 import { lifetime, type TengEffect } from './teng'
 import { prepareTeng } from './teng/sprites'
 import { prepareForest } from './pineInk/paint'
+import { sunwardBurst } from './designs/sunward'
 
 type Effect = Exclude<keyof Design, 'selection'>
 type Paint = (c: Pen, elapsed: number, remaining: number, box: DOMRect) => void
 
 // One transient canvas per pane. Even a continuous wheel or drag gesture reuses its surface.
 export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full: boolean) {
-  let active: { kind: Effect; canvas: HTMLCanvasElement; frame: number; until: number } | undefined
+  let active: { kind: Effect; canvas: HTMLCanvasElement; center: Point; frame: number; until: number } | undefined
   const scale = full ? 1 : 0.72
   const tempest = scene.effect === 'tempest'
   const requiem = scene.effect === 'requiem'
@@ -40,7 +41,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     wave = undefined
   }
 
-  function animate(kind: Effect, center: Point, radius: number, duration: number, paint: Paint) {
+  function animate(kind: Effect, center: Point, radius: number, duration: number, paint: Paint, translucentInk = false) {
     stop()
     const box = host.getBoundingClientRect()
     const followsPointer = kimimaro && kind === 'wheel'
@@ -55,12 +56,17 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       : responseCanvas(width, height, kind, 1600000)
     if (!pen) return
     pen.canvas.dataset.design = scene.effect
+    if (translucentInk) {
+      // Composite the ink once so overlapping petals cannot obscure the writing underneath.
+      pen.canvas.style.mixBlendMode = 'multiply'
+      pen.canvas.style.opacity = full ? '0.85' : '0.68'
+    }
     if (teng && kind === 'dwell') pen.canvas.style.mixBlendMode = 'lighten'
     if (!followsPointer) positionCanvas(pen, box, left, top)
     pen.lineCap = 'round'
     pen.lineJoin = 'round'
     const start = performance.now()
-    const layer = { kind, canvas: pen.canvas, frame: 0, until: start + duration }
+    const layer = { kind, center, canvas: pen.canvas, frame: 0, until: start + duration }
     active = layer
     let lastDwellFrame = -1
     const frame = (now: number) => {
@@ -89,6 +95,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       // Fade the forest as one layer so overlapping needles don't stay opaque during the exit.
       if (pine && kind === 'circle') {
         pen.canvas.style.opacity = String((full ? 1 : 0.8) * Math.min(1, age / 48, remaining / 390))
+      } else if (translucentInk) {
+        pen.globalAlpha = 0.94
       } else {
         pen.globalAlpha =
           (full ? 1 : 0.8) * Math.min(1, age / 55, remaining / Math.min(300, duration * 0.48))
@@ -174,6 +182,12 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene) {
+    if (scene.effect === 'lionGuard' && kind !== 'release') {
+      const previous = active?.kind === 'combo' ? active : undefined
+      const { radius, duration, paint } = sunwardBurst(kind, strength, full, point, previous)
+      animate(kind, point, radius, duration, paint, true)
+      return
+    }
     if (teng && kind !== 'combo') {
       tengStage(kind, point, strength)
       return
