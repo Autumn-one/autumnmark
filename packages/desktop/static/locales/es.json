@@ -273,6 +273,11 @@
       "reward": "Floración"
     },
     "monvHint": "Haz clic para lanzar un rayo o clic derecho para invocar pétalos. Mantén y suelta para lanzar diez rayos, pulsa la rueda para el trueno o dibuja un círculo para abrir el campo de batalla.",
+    "sevenGodsEffects": {
+      "wheel": "Rueda · Siete fuegos celestes",
+      "circle": "Círculo · Altar de Xiling",
+      "middle": "Clic central · Hueso roto"
+    },
     "huangEffects": {
       "click": "Hierba espada",
       "context": "Renacimiento",

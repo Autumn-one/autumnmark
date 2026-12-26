@@ -1,4 +1,6 @@
-import type { Scene } from '../themeExperience/registry'
+import type { Cue, Scene } from '../themeExperience/registry'
+import { battleLayout, castTime, FireVolley, type Battle } from './sevenGods'
+import { prepareBattle } from './sevenGods/art'
 import { circleDuration, turn, unit, type Design, type Phase } from './designs/motion'
 import { beginTrailFrame, positionCanvas, responseCanvas, type Point } from './canvas'
 import { distance, type Loop } from './pointerPath'
@@ -23,7 +25,7 @@ const crowRadius: Partial<Record<keyof typeof crowDuration, number>> = { charge:
 type Paint = (c: Pen, elapsed: number, remaining: number, box: DOMRect) => void
 
 // One transient canvas per pane. Even a continuous wheel or drag gesture reuses its surface.
-export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full: boolean) {
+export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full: boolean, play?: (cue: Cue) => void) {
   let active: { kind: Effect; canvas: HTMLCanvasElement; center: Point; frame: number; until: number } | undefined
   const scale = full ? 1 : 0.72
   const tempest = scene.effect === 'tempest'
@@ -47,6 +49,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const sand = scene.effect === 'sandBone'
   const heaven = scene.effect === 'heavenWheel'
   const kimimaro = scene.effect === 'ivoryDance'
+  const seven = scene.effect === 'dragonSeal'
+  let volley: FireVolley | undefined
   const tianya = scene.effect === 'moonBlade'
   let flight: SwordFlight | undefined
   let wave: BoneWave | undefined
@@ -63,6 +67,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     gusts.clear()
     active.canvas.remove()
     active = undefined
+    volley = undefined
     wave = undefined
     flight = undefined
   }
@@ -394,7 +399,29 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     })
   }
 
+  function battle(kind: Battle, point: Point, direction: number, radius = 0) {
+    const layout = battleLayout(host.getBoundingClientRect(), kind, full, radius)
+    if (!layout) return
+    void prepareBattle()
+    const now = performance.now()
+    const nextVolley = kind === 'wheel' ? new FireVolley(now, direction) : undefined
+    const duration = castTime[kind]
+    animate(kind, layout.center, Infinity, duration, (c, age) => {
+      layout.place(c, point)
+      const t = nextVolley ? nextVolley.progress(now + age) : unit(age / duration)
+      design[kind](c, { t, i: direction, power: scale, a: 0, accent: scene.primary })
+    })
+    if (active) {
+      volley = nextVolley
+      play?.(kind)
+    }
+  }
+
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene) {
+    if (seven && kind === 'middle') {
+      battle(kind, point, 1)
+      return
+    }
     if (jietian) {
       spell(kind, point, strength)
       return
@@ -475,6 +502,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function circle(point: Loop) {
+    if (seven) {
+      battle('circle', point, point.spin, point.radius)
+      return
+    }
     if (jietian) {
       spell('circle', point, 1, 0, point.spin)
       return
@@ -889,6 +920,19 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       if (active?.kind !== 'wheel' || direction !== wheelDirection) {
         wheelDirection = direction
         spell('wheel', point, 1, 0, direction)
+      }
+      return
+    }
+    if (seven) {
+      if (active?.kind === 'middle') return
+      const now = performance.now()
+      const delta = dy || dx
+      const direction = Math.sign(delta)
+      if (active && volley?.canAccelerate(now, direction)) {
+        volley.accelerate(now, delta)
+        active.until = volley.until
+      } else {
+        battle('wheel', point, direction)
       }
       return
     }

@@ -38,6 +38,8 @@ In **一舞惊鸿**, move into the document to draw Tianya and out to sheathe it
 
 ## Other scenes
 
+In **独战七神**, scroll down to bring seven streaks of fire down on the page, then scroll up to pull them back into the sky. Trace a circle in either direction to close the Xiling altar around three flames. Middle-click to shatter the bone between two golden wings. Open **Covers** in the footer to replay the three effects, slow them down or scrub through each one. The editor uses the **Effects** volume and respects the sound switch.
+
 In **剑风传奇** (Berserk), the covers cycle through the Black Swordsman, the Eclipse and the Dream of the Bonfire. Click to swing the greatsword or right-click for the White Hawk’s thrust. Hold and release for the arm cannon, middle-click for throwing knives, or draw a circle to eclipse the sun. Open **Covers** to pin an illustration or replay all 18 effects.
 
 In **双石大战** (Duel of the Two Shi), chapter covers cycle through Clash, Face-off and Double Pupils. Use **Covers** in the footer to pin one to a heading or replay all 18 effects. Click the page to spread Kunpeng's wings, right-click to open the double pupils, or hold and release for a lightning strike. Press the middle button for nine Qilin steps, or trace a circle for ten grottoes. Switching tabs opens and shatters the arena. Turn off **Pause while typing** to see bone runes as you write.

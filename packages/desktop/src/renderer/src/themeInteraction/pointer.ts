@@ -1,8 +1,9 @@
 import { gestureKeys, type InteractionOptions } from '@shared/themeExperience'
 import { coverScene, coverSelector } from '../themeCovers/library'
-import type { Scene } from '../themeExperience/registry'
+import type { Cue, Scene } from '../themeExperience/registry'
 import type { Point } from './canvas'
 import { chapterScene } from './fujihana'
+import { prepareBattle } from './sevenGods/art'
 import { chargeTime } from './madara'
 import { pointerArt } from './pointerArt'
 import { gateDurations } from './eightGates'
@@ -34,11 +35,13 @@ function modified(event: MouseEvent) {
 }
 
 export function pointerGestures(host: HTMLElement, id: string, scene: Scene, options: InteractionOptions,
-  allowed: (allowInactive?: boolean) => boolean, activePane: () => boolean, excluded: string, signal: AbortSignal) {
+  allowed: (allowInactive?: boolean) => boolean, activePane: () => boolean, excluded: string, signal: AbortSignal, play?: (cue: Cue) => void) {
   if (!gestureKeys.some(key => key !== 'selection' && options[key])) return
   const design = designFor(id)
   if (!design) return
-  const art = pointerArt(host, design, scene, options.level === 'full')
+  const art = pointerArt(host, design, scene, options.level === 'full', play)
+  const seven = id === 'seven-gods'
+  if (seven && (options.circle || options.middle || options.wheel)) void prepareBattle()
   const danxin = id === 'xianni-danxin'
   const teng = id === 'xianni-teng'
   const kimimaro = id === 'kimimaro'
@@ -56,7 +59,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   const madara = id === 'madara'
   const jietian = scene.effect === 'jietian'
   if (jietian && options.circle) void prepareBattlefield()
-  const traceCircle = (danxin || wind || madara || fire || crow || pupils || mulberry || jietian || namek || gates || tianya || kimimaro || id === 'code-geass' || id === 'berserk' || id === 'shi-yi' || id === 'twin-shi' || id === 'huang-tiandi' || id === 'willow-god') && options.circle
+  const traceCircle = (seven || danxin || wind || madara || fire || crow || pupils || mulberry || jietian || namek || gates || tianya || kimimaro || id === 'code-geass' || id === 'berserk' || id === 'shi-yi' || id === 'twin-shi' || id === 'huang-tiandi' || id === 'willow-god') && options.circle
   const capture = { signal, passive: true, capture: true }
   const controls = excluded + ', [draggable="true"], [role="slider"], [role="menu"]'
   const path: Sample[] = []
@@ -94,7 +97,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     function settle() {
       if (!available() || document.getSelection()?.isCollapsed === false) return
       // A stationary mouse can outlast a wheel gesture or a sword strike.
-      if (((teng || danxin) && art.current()) || ((madara || fire || crow || pupils || mulberry || namek || gates || jietian || kimimaro || tianya || id === 'huang-tiandi') && art.current() === 'circle')) {
+      if (((seven || teng || danxin) && art.current()) || ((madara || fire || crow || pupils || mulberry || namek || gates || jietian || kimimaro || tianya || id === 'huang-tiandi') && art.current() === 'circle')) {
         dwellTimer = window.setTimeout(settle, 120)
         return
       }
@@ -305,7 +308,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
       cancelRest(true)
       scheduleRest(point)
     }
-    if ((teng || crow || gates) && (art.current() === 'middle' || art.current() === 'release')) return
+    if ((seven || teng || crow || gates) && (art.current() === 'middle' || art.current() === 'release')) return
     if (!options.flick && !options.circle) return
     // Chromium coalesces pointermove to the display refresh rate; read raw samples so fast circles keep their curve.
     const coalesced = typeof event.getCoalescedEvents === 'function' ? event.getCoalescedEvents() : []
@@ -334,7 +337,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
           cancelPath()
           // Continuous fast spinning would otherwise restart the animation from frame zero on every loop.
           const playingSameCircle = art.current() === 'circle' && !!lastCircle &&
-            (fire || crow || pupils || mulberry || namek || gates || jietian || next.time - lastCircle.time < circleRetriggerMs) &&
+            (seven || fire || crow || pupils || mulberry || namek || gates || jietian || next.time - lastCircle.time < circleRetriggerMs) &&
             distance(loop, lastCircle) < Math.max(loop.radius, lastCircle.radius) * 1.6
           if (!playingSameCircle) {
             lastCircle = { ...loop, time: next.time }
@@ -347,7 +350,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     const casting = danxin && (art.current() === 'middle' || art.current() === 'release')
     if (!casting && !triggeredCircle && added && latest && options.flick && framePrevious &&
       framePrevious !== latest && art.current() !== 'circle' &&
-      !((wind || tianya) && (art.current() === 'arrival' || art.current() === 'middle' || art.current() === 'wheel'))) {
+      !((seven || wind || tianya) && (art.current() === 'arrival' || art.current() === 'middle' || art.current() === 'wheel'))) {
       trackFlick(latest, framePrevious)
     }
   }
@@ -367,7 +370,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   function edge(event: PointerEvent) {
     const kind = event.type === 'pointerenter' ? 'arrival' : 'departure'
     // Preserve an active middle-click burst when native autoscroll emits boundary pointer events.
-    if (art.current() === 'middle' || ((namek || crow || pupils || id === 'huang-tiandi') && art.current() === 'circle')) return
+    if (art.current() === 'middle' || ((seven || namek || crow || pupils || id === 'huang-tiandi') && art.current() === 'circle')) return
     if (kind === 'departure') reset()
     if (options[kind] && activePane() && event.pointerType === 'mouse' && !event.buttons &&
       !modified(event) && available()) art.edge(kind, sample(event))
@@ -396,7 +399,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   host.addEventListener('pointercancel', interrupt, capture)
   host.addEventListener('pointerleave', () => {
     if (teng) cancelRest()
-    if ((namek || crow || pupils) && art.current() === 'circle') {
+    if ((seven || namek || crow || pupils) && art.current() === 'circle') {
       cancelRest()
       cancelPath()
       return
@@ -428,6 +431,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     },
     suppressTap: () => suppressTap,
     suppressTrail: () => art.current() === 'circle' || art.current() === 'flick' ||
+      (seven && (art.current() === 'middle' || art.current() === 'wheel')) ||
       (danxin && (art.current() === 'middle' || art.current() === 'release'))
   }
 }

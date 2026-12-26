@@ -273,6 +273,11 @@
       "reward": "Blüte"
     },
     "monvHint": "Klicke für Licht oder nutze die rechte Maustaste für Blüten. Halte und löse für zehn Strahlen, klicke mit der mittleren Taste für Donner oder zeichne einen Kreis für das Schlachtfeld.",
+    "sevenGodsEffects": {
+      "wheel": "Scrollen · Sieben Himmelsfeuer",
+      "circle": "Kreis · Altar von Xiling",
+      "middle": "Mittelklick · Knochenbruch"
+    },
     "huangEffects": {
       "click": "Schwertgras",
       "context": "Wiedergeburt",
