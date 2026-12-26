@@ -315,6 +315,27 @@
       "reward": "Destin accompli"
     },
     "shiYiHint": "Maintenez puis relâchez pour le jugement céleste. Cliquez avec la molette pour invoquer le Qilin ou tracez un cercle pour ouvrir le ciel.",
+    "huoLingerEffects": {
+      "click": "Fleur en main",
+      "context": "Deux papillons",
+      "charge": "Flamme sacrée",
+      "middle": "Plume écarlate",
+      "circle": "Oiseau vermillon",
+      "hover": "Traînée de braises",
+      "combo": "Fleurs et plumes",
+      "stroke": "Ruban de soie",
+      "flick": "Éclair rouge",
+      "dwell": "Papillon au repos",
+      "wheel": "Vent dans les arbres",
+      "arrival": "Branches fleuries",
+      "departure": "Dernière braise",
+      "scene": "Lettre fleurie",
+      "selection": "Branche dorée",
+      "writing": "Fleur d’encre",
+      "save": "Sceau de plume",
+      "reward": "Papillon messager"
+    },
+    "huoLingerHint": "Cliquez pour ouvrir la fleur, faites un clic droit pour libérer deux papillons. Maintenez puis relâchez pour allumer la flamme. Le clic du milieu lance une plume. Tracez un cercle pour invoquer l’oiseau vermillon.",
     "twinShiEffects": {
       "click": "Ailes du Kunpeng",
       "context": "Pupilles doubles",
@@ -471,6 +492,11 @@
       "1": "Les doubles pupilles",
       "2": "Les neuf pas du Qilin",
       "3": "Porte céleste"
+    },
+    "huo-linger": {
+      "1": "Fleur au creux de la main",
+      "2": "Mûriers de feu",
+      "3": "Regard au clair de lune"
     },
     "twin-shi": {
       "1": "Choc",

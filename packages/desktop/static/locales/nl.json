@@ -315,6 +315,27 @@
       "reward": "Vervuld lot"
     },
     "shiYiHint": "Houd ingedrukt en laat los voor het hemelse oordeel. Druk op het muiswiel voor de Qilin of teken een cirkel om de hemel te openen.",
+    "huoLingerEffects": {
+      "click": "Bloem in de hand",
+      "context": "Twee vlinders",
+      "charge": "Heilige vlam",
+      "middle": "Rode veer",
+      "circle": "Vermiljoenrode vogel",
+      "hover": "Vuurspoor",
+      "combo": "Bloemen en veren",
+      "stroke": "Zijden lint",
+      "flick": "Rode flits",
+      "dwell": "Rustende vlinder",
+      "wheel": "Wind in het bos",
+      "arrival": "Bloeiende takken",
+      "departure": "Laatste vonk",
+      "scene": "Bloemenbrief",
+      "selection": "Gouden tak",
+      "writing": "Inktbloem",
+      "save": "Vederzegel",
+      "reward": "Vlinderbode"
+    },
+    "huoLingerHint": "Klik voor een bloem of rechtsklik voor twee vlinders. Houd ingedrukt en laat los voor de vlam. Een middelklik werpt een veer. Teken een cirkel om de vermiljoenrode vogel te roepen.",
     "twinShiEffects": {
       "click": "Kunpeng-vleugels",
       "context": "Dubbele pupillen",
@@ -471,6 +492,11 @@
       "1": "Dubbele pupillen",
       "2": "Negen stappen van de Qilin",
       "3": "Hemelpoort"
+    },
+    "huo-linger": {
+      "1": "Bloem in de hand",
+      "2": "Vuurmoerbeibos",
+      "3": "Blik in het maanlicht"
     },
     "twin-shi": {
       "1": "Botsing",

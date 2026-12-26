@@ -8,6 +8,8 @@ import { driftingAsh } from '../themeInteraction/berserk/scenes'
 import { coverSparks } from '../themeInteraction/monv'
 import { willowDew } from '../themeInteraction/willow/scenes'
 import { jadeDust } from '../themeInteraction/shiYi'
+import { prepareMulberry } from '../themeInteraction/fireMulberry/sprites'
+import { mulberryLights } from '../themeInteraction/fireMulberry/scenes'
 import { duelLights } from '../themeInteraction/twinShi/scenes'
 import { driftingSand } from '../themeInteraction/sandBone/scenes'
 import { drawSpores } from '../themeInteraction/parasyte/scenes'
@@ -33,9 +35,10 @@ export function attachCoverMotion(
   host: HTMLElement,
   layer: HTMLElement,
   full: boolean,
-  theme: 'monv' | 'hinata' | 'fujihana' | 'haku' | 'eren' | 'berserk' | 'shi-yi' | 'twin-shi' | 'willow-god' | 'sand-bone' | 'dorothy' | 'mar-heaven' | 'parasyte' | 'tempest' | 'code-geass' | 'namek-awakening' | AnimeTheme
+  theme: 'monv' | 'hinata' | 'fujihana' | 'haku' | 'eren' | 'berserk' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'willow-god' | 'sand-bone' | 'dorothy' | 'mar-heaven' | 'parasyte' | 'tempest' | 'code-geass' | 'namek-awakening' | AnimeTheme
 ) {
   const haku = theme === 'haku' ? createHakuRenderer(host) : undefined
+  if (theme === 'huo-linger') void prepareMulberry()
   const namek = theme === 'namek-awakening' ? createNamekRenderer(host, full) : undefined
   const visible = new Map<Element, Cover>()
   const observed = new Set<Element>()
@@ -119,6 +122,7 @@ export function attachCoverMotion(
       else if (theme === 'monv') coverSparks(pen, slot, seconds, full, width, height)
       else if (theme === 'willow-god') willowDew(pen, slot, seconds, full, width, height)
       else if (theme === 'shi-yi') jadeDust(pen, seconds, full, width, height)
+      else if (theme === 'huo-linger') mulberryLights(pen, slot, seconds, full, width, height)
       else if (theme === 'twin-shi') duelLights(pen, slot, seconds, full, width, height)
       else if (theme === 'sand-bone') driftingSand(pen, slot, seconds, full, width, height)
       else if (theme === 'parasyte') drawSpores(pen, slot, seconds, full, width, height)

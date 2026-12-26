@@ -10,6 +10,7 @@ import { berserk } from '../berserk/gestures'
 import { monv } from '../monv'
 import { willow } from '../willow/gestures'
 import { shiYi } from '../shiYi'
+import { fireMulberry } from '../fireMulberry/gestures'
 import { twinShi } from '../twinShi/gestures'
 import { sandBone } from '../sandBone/gestures'
 import { parasyte } from '../parasyte/gestures'
@@ -59,6 +60,7 @@ export const designs = {
   monv,
   'willow-god': willow,
   'shi-yi': shiYi,
+  'huo-linger': fireMulberry,
   'twin-shi': twinShi,
   'sand-bone': sandBone,
   kimimaro,

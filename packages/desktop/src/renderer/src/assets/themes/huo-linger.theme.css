@@ -1,0 +1,150 @@
+@font-face {
+  font-family: 'Fire Mulberry';
+  src: url('./anime/huo-linger.woff2?inline') format('woff2');
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --editorBgColor: #19131b;
+  --editorColor: #e3d5d1;
+  --themeColor: #ffac84;
+  --sideBarBgColor: #17101a;
+  --folio-ink: #ffdda8;
+  --folio-soft: #c2a7af;
+  --folio-rule: #70404a;
+  --folio-print: #ef8054;
+  --folio-second: #ffc287;
+  --folio-tint: #2b1d27;
+  --folio-quote: #462028;
+  --folio-inline: #efb9bb;
+  --folio-literal: #ffc693;
+  --folio-mark: #ffcf8e;
+  --folio-mark-ink: #42171a;
+  --quote-ink: #ffddb1;
+  --h1Color: #ffe5bb;
+  --cover-sky: #150e1c;
+  --cover-veil: #190d17a8;
+  --cover-shadow: 0 2px 8px #240d18;
+  --cover-art: url('./anime/huo-linger.webp?inline');
+  --cover-series: '完美世界';
+  --cover-caption: 'HUO LING’ER';
+  --cover-seal: '灵儿';
+  --cover-font: 'Fire Mulberry', 'Autumn Brush', KaiTi, var(--story-font);
+  --cover-height: max(10cqi, min(100cqi / 3, 332px));
+  --cover-size: 7.8cqi;
+  --cover-tilt: -5deg;
+  --cover-radius: 9px;
+  --caption-color: #f2c09d;
+  --chapter-icon: url('./anime/huo-linger-petals.webp?inline');
+  --chapter-end: url('./anime/huo-linger-bird.webp?inline');
+  --quote-symbol: var(--chapter-icon);
+  --subheading-mark: var(--chapter-icon) left bottom / 200% 200% no-repeat;
+  --mulberry-grove: var(--am-art-2, var(--cover-art));
+}
+.am-huo-linger,
+.theme-response[data-design="fireMulberry"]:not([data-response="circle"]),
+.theme-response[data-arc="fireMulberry"] {
+  mix-blend-mode: screen;
+}
+.theme-sidebar {
+  --paper: var(--sideBarBgColor);
+  --ink: var(--sideBarColor);
+  --accent: var(--themeColor);
+  --line: var(--sideBarBorderColor);
+  --secondary: var(--sideBarTextColor);
+  --wash: var(--sideBarItemHoverBgColor);
+  --gold: var(--folio-second);
+}
+.theme-sidebar,
+#preview-tab {
+  --sideBarColor: #ddc9c8;
+  --sideBarTitleColor: #ffe5cc;
+  --sideBarTextColor: #ceb9bc;
+  --sideBarIconColor: #e9aa81;
+  --sideBarItemHoverBgColor: #ffb98015;
+  --sideBarBorderColor: #3a2531;
+  --itemBgColor: #b3453440;
+  color: var(--sideBarColor);
+}
+.theme-sidebar::before {
+  background-position: 54% 36%;
+  mask-image: linear-gradient(transparent, black 26%);
+  opacity: 0.76;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-inline: min(5%, 54px) calc(var(--am-width) * 0.55);
+    letter-spacing: -0.035em;
+    font-size: var(--am-title-size, clamp(17px, var(--cover-size), 82px));
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    justify-items: center;
+    padding-top: clamp(19px, 3.3cqi, 36px);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::before {
+    left: 50%;
+    translate: -50% 0;
+    rotate: 5deg;
+    color: #ffbe85;
+    font: 600 clamp(9px, 1.42cqi, 15px) / 1.2 var(--story-font);
+    padding-inline: 5.5cqi;
+    background:
+      linear-gradient(90deg, transparent, #ebae75) left center / 4cqi 1px no-repeat,
+      linear-gradient(90deg, #ebae75, transparent) right center / 4cqi 1px no-repeat;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    font: 500 clamp(9px, 1.36cqi, 14px) / 1.3 Georgia, serif;
+    letter-spacing: 0.32em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-right: 10%;
+    background-position: center right 9%;
+    background-size: calc(91% - 2em) 1px;
+    font-weight: 700;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before,
+  :scope .mu-thematic-break:not(.mu-active)::after {
+    height: auto;
+    aspect-ratio: 1;
+    background: var(--chapter-icon) left top / 200% 200% no-repeat;
+    mix-blend-mode: screen;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading):nth-of-type(even)::before {
+    background-position: left bottom;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    width: min(8%, 3.6em);
+    mix-blend-mode: screen;
+  }
+  :scope h3:is(.mu-atx-heading, .mu-setext-heading)::before {
+    mix-blend-mode: screen;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+    position: relative;
+    background:
+      linear-gradient(90deg, var(--folio-quote), #291921 52%, #29192155),
+      var(--mulberry-grove) right 58% / 50% auto no-repeat var(--folio-quote);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video))::before {
+    content: '';
+    position: absolute;
+    left: 1em;
+    top: 50%;
+    translate: 0 -50%;
+    width: 1.6em;
+    height: 1.6em;
+    background: var(--chapter-icon) right top / 200% 200% no-repeat;
+    mix-blend-mode: screen;
+  }
+  @container (width < 440px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 2% 51%;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+      letter-spacing: 0.13em;
+    }
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+      display: none;
+    }
+  }
+}

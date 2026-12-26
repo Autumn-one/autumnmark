@@ -8,6 +8,7 @@ import { ironTransition, forgeSpark } from './berserk/scenes'
 import { jietianGate, writingPetal } from './monv'
 import { willowBud, willowTransition } from './willow/scenes'
 import { shiYiPage, shiYiLetter } from './shiYi'
+import { mulberryPage, mulberryWriting } from './fireMulberry/scenes'
 import { arenaTransition, boneGlyph } from './twinShi/scenes'
 import { sandPage, sandSeal } from './sandBone/scenes'
 import { writing, type WritingEffect } from './parasyte/scenes'
@@ -67,8 +68,9 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
   const arc = arcFor(scene.effect)
   const anime = isAnimeTheme(scene.effect) ? scene.effect : undefined
   const willow = scene.effect === 'willow'
+  const mulberry = scene.effect === 'fireMulberry'
   const jietian = scene.effect === 'jietian'
-  const duel = jietian || scene.effect === 'shiYi' || scene.effect === 'twinShi' || scene.effect === 'berserk'
+  const duel = mulberry || jietian || scene.effect === 'shiYi' || scene.effect === 'twinShi' || scene.effect === 'berserk'
   const active = new Map<HTMLCanvasElement, number>()
   function clear(canvas: HTMLCanvasElement) {
     cancelAnimationFrame(active.get(canvas) ?? 0)
@@ -88,6 +90,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     let size = full ? 174 : 110
     if (crow && kind === 'context') size = full ? 720 : 436
     else if (crow && kind === 'click') size = full ? 274 : 192
+    else if (mulberry && kind === 'click') size = full ? 320 : 156
     else if (largeContext) size = full ? 366 : 238
     else if (kind === 'type') size = 72
     else if (kind === 'double') size = full ? 248 : 164
@@ -171,6 +174,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         else if (scene.effect === 'berserk') ironTransition(c, kind === 'open', width, height, t)
         else if (willow) willowTransition(c, kind === 'open', width, height, t)
         else if (scene.effect === 'shiYi') shiYiPage(c, kind === 'open', width, height, t)
+        else if (mulberry) mulberryPage(c, kind === 'open', width, height, t)
         else if (scene.effect === 'twinShi') arenaTransition(c, kind === 'open', width, height, t)
         else if (scene.effect === 'sandBone') sandPage(c, kind === 'open', width, height, t)
         else turnPage(c, kind === 'open', width, height, t)
@@ -191,6 +195,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         willowBud(c, width, height, t)
       } else if (scene.effect === 'shiYi' && kind === 'type') {
         shiYiLetter(c, width, height, t)
+      } else if (mulberry && kind === 'type') {
+        mulberryWriting(c, width, height, t)
       } else if (scene.effect === 'twinShi' && kind === 'type') {
         boneGlyph(c, width, height, t)
       } else if (scene.effect === 'sandBone' && kind === 'type') {

@@ -315,6 +315,27 @@
       "reward": "Destino compiuto"
     },
     "shiYiHint": "Tieni premuto e rilascia per il giudizio celeste. Premi la rotella per evocare il Qilin o traccia un cerchio per aprire il cielo.",
+    "huoLingerEffects": {
+      "click": "Fiore sul palmo",
+      "context": "Due farfalle",
+      "charge": "Fiamma sacra",
+      "middle": "Piuma scarlatta",
+      "circle": "Uccello vermiglio",
+      "hover": "Scia di brace",
+      "combo": "Fiori e piume",
+      "stroke": "Nastro di seta",
+      "flick": "Lampo rosso",
+      "dwell": "Farfalla a riposo",
+      "wheel": "Vento nel bosco",
+      "arrival": "Rami fioriti",
+      "departure": "Ultima brace",
+      "scene": "Lettera fiorita",
+      "selection": "Ramo dorato",
+      "writing": "Fiore d’inchiostro",
+      "save": "Sigillo di piuma",
+      "reward": "Farfalla messaggera"
+    },
+    "huoLingerHint": "Fai clic per aprire il fiore o clic destro per liberare due farfalle. Tieni premuto e rilascia per la fiamma. Il clic centrale lancia una piuma. Disegna un cerchio per evocare l’uccello vermiglio.",
     "twinShiEffects": {
       "click": "Ali di Kunpeng",
       "context": "Doppie pupille",
@@ -471,6 +492,11 @@
       "1": "Doppie pupille",
       "2": "Nove passi del Qilin",
       "3": "Porta celeste"
+    },
+    "huo-linger": {
+      "1": "Fiore nella mano",
+      "2": "Gelsi di fuoco",
+      "3": "Sguardo al chiaro di luna"
     },
     "twin-shi": {
       "1": "Scontro",

@@ -12,10 +12,11 @@ import {
 describe('illustrated heading covers', () => {
   it('keeps distinct artwork for all default and optional cover slots', () => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(36)
+    expect(sets).toHaveLength(37)
     expect(sets).toContain('monv')
     expect(sets).toContain('willow-god')
     expect(sets).toContain('madara')
+    expect(sets).toContain('huo-linger')
     expect(sets).toContain('berserk')
     expect(sets).toContain('twin-shi')
     expect(sets).toContain('code-geass')
@@ -38,7 +39,7 @@ describe('illustrated heading covers', () => {
       const files: Record<string, string> = index.themes[id].files
       const images = coverImages(id, files)
       const choices = availableSlots(id)
-      expect(choices.slice(0, slots.length)).toEqual(id === 'monv' ? [1, 2] : ['madara', 'tempest', 'twin-shi', 'shi-yi', 'willow-god', 'berserk'].includes(id) ? [1, 2, 3] : slots)
+      expect(choices.slice(0, slots.length)).toEqual(id === 'monv' ? [1, 2] : ['madara', 'tempest', 'twin-shi', 'shi-yi', 'huo-linger', 'willow-god', 'berserk'].includes(id) ? [1, 2, 3] : slots)
       for (const slot of choices) {
         const path = `themeCovers/art/${id}-${slot}`
         if (slot !== 1) {

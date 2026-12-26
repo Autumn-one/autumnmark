@@ -20,6 +20,10 @@ for (const { theme, arc, covers, story } of [
     story: '# 重瞳开天\n\n一眼洞穿虚妄\n---\n\n石毅抬眼，云海里浮起两道影子。\n\n> 若这一眼能望尽来路。'
   },
   {
+    theme: 'huo-linger', arc: 'fireMulberry', covers: [/掌心花/, /火桑林/, /月下回眸/],
+    story: '# 火桑花开\n\n火桑林的春天\n---\n\n一片花瓣落进了领口。\n\n> 要是他今天回来，正好能赶上这一树花。'
+  },
+  {
     theme: 'twin-shi', arc: 'twinShi', covers: [/交锋/, /对峙/, /重瞳/],
     story: '# 双石大战\n\n天空战场\n---\n\n战戟压下，石昊横过断剑。\n\n> 这一战，他要亲手给年少时的自己一个交代。'
   },

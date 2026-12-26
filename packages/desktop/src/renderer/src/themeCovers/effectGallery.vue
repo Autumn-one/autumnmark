@@ -77,6 +77,8 @@ import { useI18n } from 'vue-i18n'
 import { Close, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { effects as tempestEffects, paintMotif } from '../themeInteraction/tempest/motifs'
 import { prepareWillow } from '../themeInteraction/willow/art'
+import { paintMulberryEffect } from '../themeInteraction/fireMulberry/gallery'
+import { prepareMulberry } from '../themeInteraction/fireMulberry/sprites'
 import { shiYiEffects, technique } from '../themeInteraction/shiYi/techniques'
 import { prepareShiYi } from '../themeInteraction/shiYi/ink'
 import { prepareWind } from '../themeInteraction/dorothy/magic'
@@ -85,7 +87,7 @@ import { prepareBattlefield } from '../themeInteraction/monv/spells'
 import { chargeTime, durations, madaraEffects, prepareMadara, replayMadara } from '../themeInteraction/madara'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'dorothy' | 'monv' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'twin-shi' | 'willow-god' | 'berserk' }>()
+const props = defineProps<{ base: 'dorothy' | 'monv' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'willow-god' | 'berserk' }>()
 type Preview = { label: string; duration?: number; paint: (c: CanvasRenderingContext2D, t: number) => void }
 function previews(): Preview[] {
   const { base } = props
@@ -103,6 +105,12 @@ function previews(): Preview[] {
       label: 'experience.madaraEffects.' + kind,
       duration: durations[kind] + (kind === 'release' ? chargeTime : 0),
       paint: (c, t) => replayMadara(c, kind, t)
+    }))
+  }
+  if (base === 'huo-linger') {
+    return duelEffects.map(kind => ({
+      label: 'experience.huoLingerEffects.' + kind,
+      paint: (c, t) => paintMulberryEffect(c, kind, t)
     }))
   }
   if (base === 'dorothy' || base === 'monv' || base === 'twin-shi' || base === 'willow-god' || base === 'berserk') {
@@ -219,6 +227,7 @@ function open() {
   if (props.base === 'madara') void prepareMadara().then(() => {
     if (dialog.value?.open && !playing.value) paint()
   })
+  if (props.base === 'huo-linger') void prepareMulberry().then(paint)
   if (props.base === 'dorothy') void prepareWind().then(paint)
   progress.value = 0.45
   paint()
@@ -280,6 +289,8 @@ onBeforeUnmount(pause)
   padding-block: 10px;
   overflow-wrap: anywhere;
 }
+.huo-linger-gallery canvas { mix-blend-mode: screen; }
+.huo-linger-gallery { background: radial-gradient(ellipse at top, #43202b, #151019); }
 .dorothy-gallery { background: radial-gradient(ellipse at top, #272344, #101228); }
 .dorothy-gallery canvas { mix-blend-mode: screen; }
 .effect-gallery::backdrop { background: #00101ad1; }

@@ -315,6 +315,27 @@
       "reward": "Destino cumplido"
     },
     "shiYiHint": "Mantén pulsado y suelta para el juicio celestial. Pulsa la rueda para invocar al Qilin o dibuja un círculo para abrir el cielo.",
+    "huoLingerEffects": {
+      "click": "Flor en la palma",
+      "context": "Dos mariposas",
+      "charge": "Llama sagrada",
+      "middle": "Pluma roja",
+      "circle": "Ave bermellón",
+      "hover": "Estela de brasas",
+      "combo": "Flores y plumas",
+      "stroke": "Cinta de seda",
+      "flick": "Destello rojo",
+      "dwell": "Mariposa en reposo",
+      "wheel": "Viento del bosque",
+      "arrival": "Ramas en flor",
+      "departure": "Última brasa",
+      "scene": "Carta floral",
+      "selection": "Rama dorada",
+      "writing": "Flor de tinta",
+      "save": "Sello de pluma",
+      "reward": "Mariposa mensajera"
+    },
+    "huoLingerHint": "Haz clic para abrir la flor o clic derecho para soltar dos mariposas. Mantén pulsado y suelta para encender la llama. El clic central lanza una pluma. Dibuja un círculo para invocar al ave bermellón.",
     "twinShiEffects": {
       "click": "Alas de Kunpeng",
       "context": "Pupilas dobles",
@@ -471,6 +492,11 @@
       "1": "Pupilas dobles",
       "2": "Nueve pasos del Qilin",
       "3": "Puerta celestial"
+    },
+    "huo-linger": {
+      "1": "Flor en la mano",
+      "2": "Bosque de moreras de fuego",
+      "3": "Mirada a la luz de la luna"
     },
     "twin-shi": {
       "1": "Choque",

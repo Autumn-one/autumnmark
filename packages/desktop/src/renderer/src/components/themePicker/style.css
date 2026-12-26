@@ -267,6 +267,7 @@ h3::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 [data-theme-id="konoha-dawn"] { --cover: #ce571b; }
 [data-theme-id="konoha-scroll"] { --cover: #9e3814; }
 [data-theme-id="night-orbit"] { --cover: #253658; }
+[data-theme-id="huo-linger"] { --cover: #9c302e; }
 [data-theme-id="grand-theatre"] { --cover: #6a202a; }
 [data-theme-id="celestial-planet"] { --cover: #8c4a32; }
 [data-theme-id="spiral-galaxy"] { --cover: #4a2d7a; }

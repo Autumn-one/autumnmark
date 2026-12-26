@@ -13,6 +13,7 @@ import { emberTrail } from './berserk/gestures'
 import { rainbowTrail } from './monv'
 import { willowTrail } from './willow/gestures'
 import { jadeTrail } from './shiYi'
+import { ribbon } from './fireMulberry/paint'
 import { featherTrail } from './twinShi/gestures'
 import { sandTrail } from './sandBone/gestures'
 import { nerveTrail } from './parasyte/gestures'
@@ -48,14 +49,15 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const fire = scene.effect === 'fireOath'
   const tianya = scene.effect === 'moonBlade'
   const namek = scene.effect === 'kiSurge'
+  const mulberry = scene.effect === 'fireMulberry'
   const jietian = scene.effect === 'jietian'
   const willow = scene.effect === 'willow'
   const wind = scene.effect === 'westWind'
   const madara = scene.effect === 'madara'
   const crow = scene.effect === 'crowMoon'
-  const continuous = wind || jietian || crow || madara || willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek
+  const continuous = wind || jietian || crow || madara || mulberry || willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek
   const limit = continuous ? 32 : teng ? 48 : full ? 8 : 6
-  const duration = wind ? 180 : jietian ? 440 : crow ? 420 : namek ? 270 : command || iron || duel || madara ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
+  const duration = wind ? 180 : jietian ? 440 : crow ? 420 : namek ? 270 : command || iron || duel || madara || mulberry ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
   const origin = { x: width / 2, y: width / 2 }
   const marks: Mark[] = []
@@ -138,6 +140,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         else if (iron) emberTrail(pen, points)
         else if (willow) willowTrail(pen, points)
         else if (scene.effect === 'shiYi') jadeTrail(pen, points)
+        else if (mulberry) ribbon(pen, points, now / 1000, false, full ? 1 : 0.72)
         else if (duel) featherTrail(pen, points)
         else if (sand) sandTrail(pen, points)
         else lightThread(pen, points, full ? 0.84 : 0.65)
