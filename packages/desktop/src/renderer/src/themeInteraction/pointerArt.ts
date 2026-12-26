@@ -25,6 +25,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const gems = scene.effect === 'magicStones'
   const fire = scene.effect === 'fireOath'
   const namek = scene.effect === 'kiSurge'
+  const willow = scene.effect === 'willow'
   const shiYi = scene.effect === 'shiYi'
   const duel = shiYi || scene.effect === 'twinShi' || scene.effect === 'berserk'
   const sand = scene.effect === 'sandBone'
@@ -147,7 +148,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         i: 0,
         accent: artwork.primary
       }
-      if (kind === 'combo' && power === 1 && t > 0.22 && !fire && !requiem && !paths && !tempest && !gems && !duel && scene.effect !== 'symbiosis') {
+      if (kind === 'combo' && power === 1 && t > 0.22 && !fire && !requiem && !paths && !tempest && !gems && !duel && !willow && scene.effect !== 'symbiosis') {
         c.save()
         c.globalAlpha *= 0.58
         design.release(c, { ...phase, t: (t - 0.22) / 0.78 })
@@ -234,6 +235,12 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       tengStage(kind, point, strength)
       return
     }
+    if (willow) {
+      const reach = kind === 'release' ? 215 + strength * 245 : kind === 'middle' ? 135 : 157
+      const duration = kind === 'release' ? 880 : kind === 'middle' ? 960 : 810
+      stage(kind, point, scale * reach, duration, art, strength)
+      return
+    }
     if (shiYi) {
       const reach = kind === 'release' ? 159 + strength * 163 : kind === 'middle' ? 278 : 196
       stage(kind, point, scale * reach, kind === 'middle' ? 2550 : 1610, art, strength)
@@ -290,6 +297,12 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       })
       return
     }
+    if (willow) {
+      const box = host.getBoundingClientRect()
+      const radius = Math.min(285, box.width * 0.46, box.height * 0.46, Math.max(146, point.radius * 2.1))
+      stage('circle', point, radius * scale, circleDuration, scene, 1, 0, point.spin)
+      return
+    }
     if (pine) void prepareForest()
     if (shiYi) {
       stage('circle', point, Math.min(330, Math.max(200, point.radius * 1.75)) * scale, 2650, scene, 1, 0, point.spin)
@@ -321,10 +334,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       })
       return
     }
-    const duration = 620
+    const duration = willow ? 450 : 620
     animate('flick', landing, 220 * scale, duration, (c, age) => {
       const progress = unit(age / duration)
-      if (heaven || gems || duel || fire) {
+      if (heaven || gems || duel || fire || willow) {
         c.rotate(angle)
         c.scale(1.44 * scale, 1.44 * scale)
         c.translate(-36, 0)
@@ -446,6 +459,17 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         y: Math.max(box.top + inset, Math.min(box.bottom - inset, y))
       }
       stage(kind, center, 100 * scale, 1180)
+      return
+    }
+    if (willow) {
+      const width = Math.min(window.innerWidth, box.right) - Math.max(0, box.left)
+      const height = Math.min(window.innerHeight, box.bottom) - Math.max(0, box.top)
+      const depth = Math.min(width * scale / 3, height * 0.43)
+      const center = {
+        x: Math.max(0, box.left) + width / 2,
+        y: kind === 'arrival' ? Math.max(0, box.top) + depth / 2 : Math.min(window.innerHeight, box.bottom) - depth / 2
+      }
+      stage(kind, center, depth * 1.5, kind === 'arrival' ? 1200 : 900)
       return
     }
     if (sand) {

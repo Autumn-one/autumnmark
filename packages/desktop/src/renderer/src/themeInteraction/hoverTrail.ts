@@ -10,6 +10,7 @@ import { tempestTrail } from './tempest'
 import { pathTrail } from './eren/gestures'
 import { streak } from './mar/ink'
 import { emberTrail } from './berserk/gestures'
+import { willowTrail } from './willow/gestures'
 import { jadeTrail } from './shiYi'
 import { featherTrail } from './twinShi/gestures'
 import { sandTrail } from './sandBone/gestures'
@@ -43,7 +44,8 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const fire = scene.effect === 'fireOath'
   const tianya = scene.effect === 'moonBlade'
   const namek = scene.effect === 'kiSurge'
-  const continuous = silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek
+  const willow = scene.effect === 'willow'
+  const continuous = willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek
   const limit = continuous ? 32 : teng ? 48 : full ? 8 : 6
   const duration = namek ? 270 : command || iron || duel ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
@@ -122,6 +124,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         else if (gems) streak(pen, points)
         else if (nerve) nerveTrail(pen, points)
         else if (iron) emberTrail(pen, points)
+        else if (willow) willowTrail(pen, points)
         else if (scene.effect === 'shiYi') jadeTrail(pen, points)
         else if (duel) featherTrail(pen, points)
         else if (sand) sandTrail(pen, points)

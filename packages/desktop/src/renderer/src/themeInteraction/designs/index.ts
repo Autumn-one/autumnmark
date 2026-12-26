@@ -5,6 +5,7 @@ import { tempest } from '../tempest'
 import { eren } from '../eren/gestures'
 import { marHeaven } from '../mar/gestures'
 import { berserk } from '../berserk/gestures'
+import { willow } from '../willow/gestures'
 import { shiYi } from '../shiYi'
 import { twinShi } from '../twinShi/gestures'
 import { sandBone } from '../sandBone/gestures'
@@ -50,6 +51,7 @@ import {
 
 export const designs = {
   berserk,
+  'willow-god': willow,
   'shi-yi': shiYi,
   'twin-shi': twinShi,
   'sand-bone': sandBone,

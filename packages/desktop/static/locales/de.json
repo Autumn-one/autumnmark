@@ -231,6 +231,27 @@
       "reward": "Falkenbanner"
     },
     "berserkHint": "Ein Klick schwingt das Schwert, ein Rechtsklick löst den Stoß des Falken aus. Halte gedrückt und lass los, um die Armkanone abzufeuern. Zeichne einen Kreis für die Sonnenfinsternis.",
+    "willowEffects": {
+      "click": "Wasserringe",
+      "context": "Weidenvorhang",
+      "charge": "Blätterstoß",
+      "middle": "Drei Welten",
+      "circle": "Weltenbaum",
+      "hover": "Seidenspur",
+      "combo": "Blattklingen",
+      "stroke": "Weidenpinsel",
+      "flick": "Fliegendes Blatt",
+      "dwell": "Mond im Tau",
+      "wheel": "Wirbelwind",
+      "arrival": "Erwachen",
+      "departure": "Letztes Blatt",
+      "scene": "Welt in der Hand",
+      "selection": "Goldadern",
+      "writing": "Neue Knospe",
+      "save": "Jadesiegel",
+      "reward": "Lebendes Buch"
+    },
+    "willowHint": "Halten und loslassen für den Blätterstoß. Ein Kreis ruft die Weide, die mittlere Maustaste zeigt drei Welten.",
     "shiYiEffects": {
       "click": "Durchdringender Blick",
       "context": "Pupillengefängnis",
@@ -374,6 +395,11 @@
       "1": "Der schwarze Ritter",
       "2": "Schlachtfeld der Finsternis",
       "3": "Freudenfeuer der Träume"
+    },
+    "willow-god": {
+      "1": "Welten in einem Blatt",
+      "2": "Die Weide erwacht",
+      "3": "Das letzte Blatt"
     },
     "shi-yi": {
       "1": "Doppelpupillen",

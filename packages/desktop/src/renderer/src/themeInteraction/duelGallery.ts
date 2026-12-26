@@ -1,10 +1,16 @@
 import type { Pen } from './arcs/ink'
 import { berserk, emberTrail } from './berserk/gestures'
 import { forgeSpark, ironResponse, ironTransition } from './berserk/scenes'
+import { willow, willowTrail } from './willow/gestures'
+import { willowBud, willowResponse, willowTransition } from './willow/scenes'
 import { featherTrail, twinShi } from './twinShi/gestures'
 import { arenaTransition, boneGlyph, duelResponse } from './twinShi/scenes'
 
 const duels = {
+  'willow-god': {
+    gestures: willow, trail: willowTrail, transition: willowTransition,
+    type: willowBud, response: willowResponse, accent: '#90dfbe'
+  },
   'twin-shi': {
     gestures: twinShi, trail: featherTrail, transition: arenaTransition,
     type: boneGlyph, response: duelResponse, accent: '#ffba45'
@@ -54,10 +60,11 @@ export function paintDuelEffect(c: Pen, theme: keyof typeof duels, kind: typeof 
     }
   } else if (kind === 'click' || kind === 'context' || kind === 'scene' || kind === 'save' || kind === 'reward') {
     if (kind === 'scene') {
-      if (theme === 'berserk') c.translate(-960 * 0.718, -460 * 0.34)
+      if (theme === 'willow-god') c.translate(-960 * 0.495, -460 * 0.49)
+      else if (theme === 'berserk') c.translate(-960 * 0.718, -460 * 0.34)
       else c.translate(-960 * 0.67, -460 * 0.52)
     }
-    const size = kind === 'save' ? 380 : 760
+    const size = kind === 'save' ? 380 : theme === 'willow-god' ? 530 : 760
     response(c, {
       kind, t, width: kind === 'scene' ? 960 : size, height: kind === 'scene' ? 460 : size,
       origin: { x: 0, y: 0 }, full: true, slot: theme === 'berserk' ? 2 : 1, step: 0, side: 1

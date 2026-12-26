@@ -231,6 +231,27 @@
       "reward": "Estandarte do Falcão"
     },
     "berserkHint": "Clique para brandir a espada ou use o botão direito para a estocada do Falcão. Segure e solte para disparar o canhão. Desenhe um círculo para invocar o eclipse.",
+    "willowEffects": {
+      "click": "Ondas na água",
+      "context": "Véu de salgueiro",
+      "charge": "Rajada de folhas",
+      "middle": "Três mundos",
+      "circle": "Árvore do mundo",
+      "hover": "Fio de seda",
+      "combo": "Lâminas de folhas",
+      "stroke": "Pincel de salgueiro",
+      "flick": "Folha ao vento",
+      "dwell": "Lua no orvalho",
+      "wheel": "Redemoinho",
+      "arrival": "Renascimento",
+      "departure": "Última folha",
+      "scene": "Mundo na mão",
+      "selection": "Veios de ouro",
+      "writing": "Broto novo",
+      "save": "Selo de jade",
+      "reward": "Livro vivo"
+    },
+    "willowHint": "Mantenha pressionado e solte para lançar as folhas. Desenhe um círculo para invocar o salgueiro ou clique com o botão do meio para ver três mundos.",
     "shiYiEffects": {
       "click": "Olhar penetrante",
       "context": "Prisão das pupilas",
@@ -374,6 +395,11 @@
       "1": "O espadachim negro",
       "2": "Campo do eclipse",
       "3": "Fogueira dos sonhos"
+    },
+    "willow-god": {
+      "1": "Mundos em uma folha",
+      "2": "O despertar do salgueiro",
+      "3": "A última folha"
     },
     "shi-yi": {
       "1": "Pupilas duplas",

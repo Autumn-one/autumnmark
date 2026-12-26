@@ -80,13 +80,14 @@ test('featured themes can be found by badge and applied with six styled heading 
     await settings.locator('.theme-search input').fill('君麻吕')
     await expect(cards.locator('h5')).toHaveText(['砂海骨林', '骨上生花'])
     await settings.locator('.theme-search input').fill('完美世界')
-    await expect(cards.locator('h5')).toHaveText(['双石大战', '石毅 · 重瞳开天', '独战七神'])
+    await expect(cards.locator('h5')).toHaveText(['双石大战', '柳神 · 一叶三千界', '石毅 · 重瞳开天', '独战七神'])
     await settings.locator('.theme-search input').fill('石毅')
     await expect(cards.locator('h5')).toHaveText(['双石大战', '石毅 · 重瞳开天'])
     await settings.locator('.theme-search input').fill('犬夜叉')
     await expect(cards.locator('h5')).toHaveText(['穿越时空的思念', '星落桔梗'])
     for (const [query, name] of [
       ['剑锋传奇', '剑风传奇'], ['格斯', '剑风传奇'], ['Berserk', '剑风传奇'],
+      ['柳神', '柳神 · 一叶三千界'], ['Willow God', '柳神 · 一叶三千界'],
       ['重瞳开天', '石毅 · 重瞳开天'], ['Twin Shi', '双石大战'],
       ['艾伦', '艾伦 · 向前'], ['Eren', '艾伦 · 向前'],
       ['百宝', '魔兵传奇 · 童话之门'], ['MÄR', '魔兵传奇 · 童话之门'],
@@ -103,7 +104,7 @@ test('featured themes can be found by badge and applied with six styled heading 
       '湘南夏日', '八月物语', '梅利远航', '一战天道', '砂海骨林', '骨上生花', '向阳而立',
       '顶上余烬', '金色觉醒', '一舞惊鸿', '穿越时空的思念', '自由之翼', '魔兵传奇 · 童话之门', '寄生兽 · 共生', '白 · 雾中初雪',
       '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜', '星辰十二宫', '晓月写轮', '和解之印', '终谷之痕',
-      '藤家人头堡', '二战天道', '无量空处', '剑风传奇', '双石大战', '石毅 · 重瞳开天', '独战七神', '雨中钟声', '星落桔梗', '藤花夜行', '月牙天冲', '艾伦 · 向前', '绝园的暴风雨', '零之镇魂曲'
+      '藤家人头堡', '二战天道', '无量空处', '剑风传奇', '双石大战', '柳神 · 一叶三千界', '石毅 · 重瞳开天', '独战七神', '雨中钟声', '星落桔梗', '藤花夜行', '月牙天冲', '艾伦 · 向前', '绝园的暴风雨', '零之镇魂曲'
     ])
     const editor = page.locator('.mu-container')
     for (const [name, color, dark] of [
@@ -127,6 +128,7 @@ test('featured themes can be found by badge and applied with six styled heading 
       ['二战天道', 'rgb(240, 248, 255)', true],
       ['无量空处', 'rgb(244, 250, 255)', true],
       ['剑风传奇', 'rgb(248, 233, 210)', true],
+      ['柳神 · 一叶三千界', 'rgb(255, 243, 204)', true],
       ['石毅 · 重瞳开天', 'rgb(255, 229, 178)', true],
       ['双石大战', 'rgb(255, 241, 205)', true],
       ['砂海骨林', 'rgb(255, 249, 234)', false],

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="216" viewBox="0 0 900 216">
+  <defs>
+    <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#071f1c"/><stop offset="1" stop-color="#194436"/></linearGradient>
+    <g id="twig" fill="#83c992" stroke="#e7d492" stroke-width="1.5">
+      <path fill="none" d="M0 0q16 54 0 118"/>
+      <path d="M6 28q22 18 16 43zM8 44q-22 15-22 42zM6 73q22 12 18 39zM4 94q-21 9-16 39z"/>
+      <circle cy="120" r="3" fill="#fbe2a1"/>
+    </g>
+  </defs>
+  <rect width="900" height="216" rx="10" fill="url(#lake)"/>
+  <g fill="none" stroke="#bdab6c">
+    <ellipse cx="450" cy="174" rx="290" ry="25"/>
+    <ellipse cx="450" cy="174" rx="170" ry="15"/>
+    <path d="M0 54Q132 -60 309 30M900 54Q768 -60 591 30" stroke-width="4"/>
+  </g>
+  <use href="#twig" transform="translate(620 32) scale(0.5)"/><use href="#twig" transform="translate(280 32) scale(0.5)"/>
+  <use href="#twig" transform="translate(665 20.89307053405263) scale(0.6)"/><use href="#twig" transform="translate(235 20.89307053405263) scale(0.6)"/>
+  <use href="#twig" transform="translate(710 2.992767406401761) scale(0.7)"/><use href="#twig" transform="translate(190 2.992767406401761) scale(0.7)"/>
+  <use href="#twig" transform="translate(755 3.151266149284311) scale(0.8)"/><use href="#twig" transform="translate(145 3.151266149284311) scale(0.8)"/>
+  <use href="#twig" transform="translate(800 21.14851246799555) scale(0.9)"/><use href="#twig" transform="translate(100 21.14851246799555) scale(0.9)"/>
+  <use href="#twig" transform="translate(845 31.99773818213464) scale(1)"/><use href="#twig" transform="translate(55 31.99773818213464) scale(1)"/>
+  <g transform="translate(373 14) scale(2.4)"><path d="M32 2C30 12 10 11 10 29c0 12 13 13 22 29 9-16 22-17 22-29C54 11 34 12 32 2Z" opacity=".7"/><path d="M32 8C30 17 15 26 32 43 49 26 34 17 32 8Z" fill="#488d69"/><path d="M32 18v38M2 24c2 17 18 9 30 32M62 24c-2 17-18 9-30 32M26 25l6 6 6-6M29 21l3 3 3-3"/><path fill="#ffdf9a" d="M32 54l-2 6 2 3 2-3Z"/></g>
+</svg>

@@ -604,6 +604,33 @@
         "themeCovers/art/twin-shi-3.webp": "f1aca85fa7196bfae3e3b350191245e00512ba7db1f2449a80f64a5230b378d6"
       }
     },
+    "willow-god": {
+      "revision": 1,
+      "files": {
+        "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
+        "assets/themes/anime/serif.woff2": "5954788dc0479c1696df5e22633069015910a069251e5675d0cdd96e34186d3e",
+        "assets/themes/anime/willow-god-branch.svg": "7f1c3b1219e8094b920f76a99d3c3c0dadc7c4b940aff34a0d01bd05cb41b39c",
+        "assets/themes/anime/willow-god-brush.ttf": "f270635d00bcd33076b9bf8fa02c6457e07df73e074d07c67b5c27d5de184134",
+        "assets/themes/anime/willow-god-mark.svg": "5a56007ea72a9c66e58d96b8f8eb945316eed72efb4ef3ac046e9c4fa376acdb",
+        "assets/themes/anime/willow-god-side.webp": "9088fd97e68ff2f58a23d3019224fc4198145ef7d408edb02a3df36657ea9f2e",
+        "assets/themes/anime/willow-god.webp": "6b7331665a093326541ad9a620a7e4efbf100720a34226946d3f2331eb4a4010",
+        "assets/themes/willow-god.theme.css": "3f3ab2767901abaed02e73f35bbaaf2ccf272ca4e6c5b64bea425f0951654b8f",
+        "themeAudio/sounds/brook.ogg": "521b437260e4174076b76e28d314aeb17a81107547468d4c6da649ca2b1ee625",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/drop.ogg": "f9199caef0a376fef47816a9356cbb6db64ec8054626fc6effd3bea804fc67cf",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/pines.ogg": "88ff0aff9de9aea743243bc2257c122fe8d7e41d07c47f25f53017eeb9b34d07",
+        "themeCovers/art/willow-god-1-wide.webp": "247ecca272d47733c9fe98dc7a2577b8d4cdd98d3ec575a02c9ad71d471e455c",
+        "themeCovers/art/willow-god-2-wide.webp": "84838b21e06940b86e8f0b62a7dc9425daae29b0e55e35c9455cf1c9ad24e4de",
+        "themeCovers/art/willow-god-2.webp": "ce0eafeed2fbd498bfb3104a3e0557fd192c589fd774853ae71b90589b65d0e6",
+        "themeCovers/art/willow-god-3-wide.webp": "777719ab57ece29ec83375be41b5d96c70b1145acb42e26b93bf49533c77cd9e",
+        "themeCovers/art/willow-god-3.webp": "30077ba395d6172ea8015169e8b8beaa167da53f0ceb7772e0da02d347ca4a16",
+        "themeInteraction/willow/flow.webp": "1b8a260321328643a681af89711e1785bfef2460cf2f0d6ba45170f2267c25df",
+        "themeInteraction/willow/power.webp": "afb34b1495910e10e78e81f2b15aa1a669bae29498487f12bed9caae3f1e41e4",
+        "themeInteraction/willow/touch.webp": "8cbe2cf7189eef06f6ec2a0f1e5d98bee82ccda30778c48e81dee598af35c7f2",
+        "themeInteraction/willow/writing.webp": "d67a3e4a32c12fdc025bf1252df184d0acd72029049ac6daaba0013491e01261"
+      }
+    },
     "shi-yi": {
       "revision": 1,
       "files": {

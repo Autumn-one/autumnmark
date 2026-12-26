@@ -231,6 +231,27 @@
       "reward": "Valkenbanier"
     },
     "berserkHint": "Klik om het zwaard te zwaaien of rechtsklik voor de stoot van de Witte Valk. Houd ingedrukt en laat los om het armkanon af te vuren. Teken een cirkel voor de zonsverduistering.",
+    "willowEffects": {
+      "click": "Waterkringen",
+      "context": "Wilgengordijn",
+      "charge": "Bladexplosie",
+      "middle": "Drie werelden",
+      "circle": "Wereldboom",
+      "hover": "Zijden spoor",
+      "combo": "Bladmessen",
+      "stroke": "Wilgenpenseel",
+      "flick": "Vliegend blad",
+      "dwell": "Maan in de dauw",
+      "wheel": "Wervelwind",
+      "arrival": "Herleving",
+      "departure": "Laatste blad",
+      "scene": "Wereld in de hand",
+      "selection": "Gouden nerven",
+      "writing": "Nieuwe knop",
+      "save": "Jadezegel",
+      "reward": "Levend boek"
+    },
+    "willowHint": "Houd ingedrukt en laat los voor een bladexplosie. Teken een cirkel voor de wilg of klik met de middelste muisknop voor drie werelden.",
     "shiYiEffects": {
       "click": "Doordringende blik",
       "context": "Pupilgevangenis",
@@ -374,6 +395,11 @@
       "1": "De zwarte zwaardvechter",
       "2": "Slagveld van de eclips",
       "3": "Vreugdevuur van dromen"
+    },
+    "willow-god": {
+      "1": "Werelden in een blad",
+      "2": "De wilg ontwaakt",
+      "3": "Het laatste blad"
     },
     "shi-yi": {
       "1": "Dubbele pupillen",

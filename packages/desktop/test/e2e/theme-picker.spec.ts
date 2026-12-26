@@ -492,6 +492,7 @@ for (const language of ['zh-CN', 'en']) {
         ['jujutsu', '.am-glint', '末班车之后', 'After the last train'],
         ['xianni-moon', '.am-meteor', '生死轮回', 'The wheel turns'],
         ['berserk', '.am-berserk', '黎明之前', 'Before Dawn'],
+        ['willow-god', '.am-willow-god', '卷末拾遗', 'A Boat Comes Home'],
         ['shi-yi', '.am-shi-yi', '第九级石阶', 'The Ninth Step'],
         ['twin-shi', '.am-twin-shi', '云海无声', 'Silence Above the Clouds'],
         ['sand-bone', '.am-sand-bone', '落日砂海', 'Sunset Dunes'],

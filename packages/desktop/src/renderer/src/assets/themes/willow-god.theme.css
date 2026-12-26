@@ -1,0 +1,146 @@
+@font-face {
+  font-family: 'Willow Brush';
+  src: url('./anime/willow-god-brush.ttf?inline') format('truetype');
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --editorBgColor: #0c1e1b;
+  --editorColor: #d1dfd7;
+  --themeColor: #90dfbe;
+  --sideBarBgColor: #091916;
+  --folio-ink: #f1d79f;
+  --folio-soft: #a3bcb2;
+  --folio-rule: #365347;
+  --folio-print: #d6b574;
+  --folio-second: #e6c782;
+  --folio-tint: #142e28;
+  --folio-quote: #1f3e34;
+  --folio-inline: #98dfd3;
+  --folio-literal: #f4cf97;
+  --folio-mark: #e7ce91;
+  --folio-mark-ink: #123223;
+  --quote-ink: #e5e5cd;
+  --h1Color: #fff3cc;
+  --cover-font: 'Willow Brush', 'Autumn Brush', KaiTi, 'Kaiti SC', var(--story-font);
+  --cover-sky: #071f1b;
+  --cover-veil: #001d18bb;
+  --cover-shadow: 0 2px 7px #01140d;
+  --cover-art: url('./anime/willow-god.webp?inline');
+  --cover-series: '完美世界';
+  --cover-caption: '一叶三千界';
+  --cover-caption-2: '枯木逢春';
+  --cover-caption-3: '万界归叶';
+  --cover-seal: '祖祭灵';
+  --cover-height: max(10cqi, min(100cqi / 3, 360px));
+  --cover-size: 10.8cqi;
+  --cover-tilt: -5deg;
+  --cover-radius: 6px;
+  --chapter-icon: url('./anime/willow-god-mark.svg?inline');
+  --chapter-end: url('./anime/willow-god-branch.svg?inline');
+  --quote-symbol: var(--chapter-icon);
+  --caption-color: #f8e1af;
+}
+.theme-sidebar,
+#preview-tab {
+  --sideBarColor: #d1dfd7;
+  --sideBarTitleColor: #ffedc4;
+  --sideBarTextColor: #aec5b9;
+  --sideBarIconColor: #9ee6c2;
+  --sideBarItemHoverBgColor: #90dfbe14;
+  --sideBarBorderColor: #263e35;
+  --itemBgColor: #1e4437;
+  color: var(--sideBarColor);
+}
+.theme-sidebar {
+  --paper: var(--sideBarBgColor);
+  --ink: var(--sideBarColor);
+  --accent: var(--themeColor);
+  --line: var(--sideBarBorderColor);
+  --secondary: var(--sideBarTextColor);
+  --wash: var(--sideBarItemHoverBgColor);
+  --gold: var(--folio-second);
+}
+.theme-sidebar::before {
+  aspect-ratio: 1 / 2;
+  mask-image: linear-gradient(transparent, black 47%, black 75%, transparent);
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --am-extension:
+      linear-gradient(90deg, #031e19ee, #041e18ad 50%, #041e1880),
+      var(--am-panorama, none) right center / auto var(--am-height) no-repeat;
+    padding-inline: 3% min(61%, calc(var(--am-width) * 0.61));
+    font-size: var(--am-title-size, clamp(21px, var(--cover-size), 119px));
+    letter-spacing: -0.055em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)::before {
+    background-image:
+      linear-gradient(90deg, #031e19b8, #041e18a3 25%, transparent 48%),
+      linear-gradient(var(--am-wash), var(--am-wash)), var(--am-picture, var(--cover-art));
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    justify-items: center;
+    padding-top: clamp(17px, 3.4cqi, 36px);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    padding-right: 0.32em;
+    max-width: 100%;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::before {
+    left: 50%;
+    translate: -50% 0;
+    rotate: 5deg;
+    color: #ebcc8e;
+    padding-inline: 4.8cqi;
+    background:
+      linear-gradient(90deg, transparent, #d4b572) left center / 3.6cqi 1px no-repeat,
+      linear-gradient(90deg, #d4b572, transparent) right center / 3.6cqi 1px no-repeat;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::after {
+    right: -0.5em;
+    font-size: clamp(8px, 1.4cqi, 15px);
+    letter-spacing: 0.1em;
+    background: #96341d;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    letter-spacing: 0.42em;
+    font-size: clamp(9px, 1.86cqi, 20px);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    width: 1.15em;
+    background-image: none;
+    content: '✧';
+    font: 400 0.9em / 1.9 Georgia, serif;
+    color: var(--folio-second);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    background-size: calc(100% - 4.2em) 1px;
+    background-position: center right 1.8em;
+    padding-right: 1.8em;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+    background:
+      var(--chapter-end) right 2% center / 12% auto no-repeat,
+      linear-gradient(100deg, var(--folio-quote), #132d26a8);
+    padding-inline: 3em 16%;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video))::before {
+    content: '“';
+    position: absolute;
+    top: 0.14em;
+    left: 0.24em;
+    color: var(--folio-print);
+    font: 3em Georgia, serif;
+    background: none;
+  }
+  @container (width < 420px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 3% 54%;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content::before,
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content::after {
+      display: none;
+    }
+  }
+}

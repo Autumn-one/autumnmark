@@ -67,12 +67,13 @@ import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Close, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { effects as tempestEffects, paintMotif } from '../themeInteraction/tempest/motifs'
+import { prepareWillow } from '../themeInteraction/willow/art'
 import { shiYiEffects, technique } from '../themeInteraction/shiYi/techniques'
 import { prepareShiYi } from '../themeInteraction/shiYi/ink'
 import { duelEffects, paintDuelEffect } from '../themeInteraction/duelGallery'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'sand-bone' | 'tempest' | 'shi-yi' | 'twin-shi' | 'berserk' }>()
+const props = defineProps<{ base: 'sand-bone' | 'tempest' | 'shi-yi' | 'twin-shi' | 'willow-god' | 'berserk' }>()
 type Preview = { label: string; paint: (c: CanvasRenderingContext2D, t: number) => void }
 function previews(): Preview[] {
   const { base } = props
@@ -85,8 +86,8 @@ function previews(): Preview[] {
       }
     }))
   }
-  if (base === 'twin-shi' || base === 'berserk') {
-    const group = base === 'berserk' ? 'berserkEffects' : 'twinShiEffects'
+  if (base === 'twin-shi' || base === 'willow-god' || base === 'berserk') {
+    const group = { berserk: 'berserkEffects', 'willow-god': 'willowEffects', 'twin-shi': 'twinShiEffects' }[base]
     return duelEffects.map(kind => ({
       label: 'experience.' + group + '.' + kind,
       paint: (c, t) => paintDuelEffect(c, base, kind, t)
@@ -176,6 +177,7 @@ function open() {
   dialog.value?.showModal()
   progress.value = 0.45
   paint()
+  if (props.base === 'willow-god') void prepareWillow().then(paint)
 }
 
 defineExpose({ open })
@@ -194,6 +196,12 @@ onBeforeUnmount(pause)
   color-scheme: dark;
   font-size: 13px;
 }
+.willow-god-gallery {
+  background: radial-gradient(ellipse at top, #193d30, #051411);
+  border-color: #897445;
+}
+.willow-god-gallery input { accent-color: #90dfbe; }
+.willow-god-gallery button:is(:hover, [aria-pressed=true]) { color: #ffe29c; border-color: #d6b574; background: #84dfb21c; }
 .shi-yi-gallery { background: linear-gradient(#03161c99, #03161cdd), var(--scene-side) center / cover; }
 .shi-yi-gallery canvas { mix-blend-mode: screen; }
 .shi-yi-gallery button[aria-pressed=true] { border-color: #75e5ce; color: #ffe5b2; }

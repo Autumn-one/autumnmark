@@ -3,6 +3,7 @@ import { turnPage, writeEmbers } from './eren/scenes'
 import { marChapter, marGate } from './mar/scenes'
 import { quill, turnBoard } from './geass'
 import { ironTransition, forgeSpark } from './berserk/scenes'
+import { willowBud, willowTransition } from './willow/scenes'
 import { shiYiPage, shiYiLetter } from './shiYi'
 import { arenaTransition, boneGlyph } from './twinShi/scenes'
 import { sandPage, sandSeal } from './sandBone/scenes'
@@ -22,6 +23,9 @@ import { animeResponse } from './anime/response'
 
 type Pen = CanvasRenderingContext2D
 type ResponseKind = Reaction | 'chapter' | 'open' | 'leave' | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
+const willowDurations: Partial<Record<ResponseKind, number>> = {
+  click: 480, context: 620, type: 260, open: 1200, leave: 900, save: 680, reward: 1100
+}
 const heavenDurations: Partial<Record<ResponseKind, number>> = { click: 480, double: 700, context: 780 }
 
 function isGesture(kind: ResponseKind): kind is Gesture {
@@ -53,6 +57,7 @@ function durationMs(kind: ResponseKind, full: boolean, sceneDuration?: number) {
 export function painter(host: HTMLElement, scene: Scene, full: boolean) {
   const arc = arcFor(scene.effect)
   const anime = isAnimeTheme(scene.effect) ? scene.effect : undefined
+  const willow = scene.effect === 'willow'
   const duel = scene.effect === 'shiYi' || scene.effect === 'twinShi' || scene.effect === 'berserk'
   const active = new Map<HTMLCanvasElement, number>()
   function clear(canvas: HTMLCanvasElement) {
@@ -68,7 +73,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       clear(transient ?? canvases[0])
     }
     const bounds = host.getBoundingClientRect()
-    const largeContext = (scene.effect === 'sandBone' || scene.effect === 'fireOath' || duel) && kind === 'context'
+    const largeContext = (scene.effect === 'sandBone' || scene.effect === 'fireOath' || duel || willow) && kind === 'context'
     const size = largeContext ? (full ? 366 : 238) : kind === 'type' ? 72 : kind === 'double' ? (full ? 248 : 164) : full ? 174 : 110
     if (kind === 'context' && !anime) {
       const radius = scene.effect === 'void' ? (full ? 140 : 92) : size / 2
@@ -110,11 +115,12 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     }
     if (kind === 'scene' && scene.effect === 'void') canvas.dataset.technique = artwork.effect
     positionCanvas(c, bounds, left, top)
-    let start = scene.effect === 'paths' || scene.effect === 'requiem' || duel || scene.effect === 'sandBone' ? undefined : performance.now()
+    let start = scene.effect === 'paths' || scene.effect === 'requiem' || duel || willow || scene.effect === 'sandBone' ? undefined : performance.now()
     const storm = scene.effect === 'clash' && kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
     const heavenDuration = scene.effect === 'heavenWheel' ? heavenDurations[kind] : undefined
     const namekDuration = scene.effect === 'kiSurge' && kind === 'scene' ? surgeDuration(artwork.slot) : undefined
-    const duration = response?.duration ?? heavenDuration ?? namekDuration ?? durationMs(kind, full, arc?.duration)
+    const willowDuration = willow ? willowDurations[kind] : undefined
+    const duration = response?.duration ?? willowDuration ?? heavenDuration ?? namekDuration ?? durationMs(kind, full, arc?.duration)
     function frame(now: number) {
       start ??= now
       const t = Math.max(0, (now - start) / duration)
@@ -133,6 +139,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         if (scene.effect === 'magicStones') marGate(c, t, width, height, kind === 'leave')
         else if (scene.effect === 'requiem') turnBoard(c, kind === 'open', width, height, t)
         else if (scene.effect === 'berserk') ironTransition(c, kind === 'open', width, height, t)
+        else if (willow) willowTransition(c, kind === 'open', width, height, t)
         else if (scene.effect === 'shiYi') shiYiPage(c, kind === 'open', width, height, t)
         else if (scene.effect === 'twinShi') arenaTransition(c, kind === 'open', width, height, t)
         else if (scene.effect === 'sandBone') sandPage(c, kind === 'open', width, height, t)
@@ -145,6 +152,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         marChapter(c, t, width, height)
       } else if (scene.effect === 'berserk' && kind === 'type') {
         forgeSpark(c, width, height, t)
+      } else if (willow && kind === 'type') {
+        willowBud(c, width, height, t)
       } else if (scene.effect === 'shiYi' && kind === 'type') {
         shiYiLetter(c, width, height, t)
       } else if (scene.effect === 'twinShi' && kind === 'type') {

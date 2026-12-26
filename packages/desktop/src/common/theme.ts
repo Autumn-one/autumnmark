@@ -65,6 +65,10 @@ export const featuredThemes = [
     keywords: '完美世界 雙石大戰 石昊 石毅 虚神界 虛神界 天空战场 鲲鹏 鯤鵬 重瞳 至尊骨 Perfect World Shi Hao Shi Yi Twin Shi'
   },
   {
+    id: 'willow-god', name: '柳神 · 一叶三千界', dark: true, background: '#0c1e1b',
+    keywords: '完美世界 一葉三千界 祖祭灵 祖祭靈 石村 柳枝 Perfect World Liu Shen Liushen Willow God Willow Deity'
+  },
+  {
     id: 'shi-yi', name: '石毅 · 重瞳开天', dark: true, background: '#061419',
     keywords: '完美世界 重瞳開天 天生重瞳 虚神界 虛神界 上苍劫光 上蒼劫光 麒麟九踏 补天术 補天術 Perfect World Shi Yi Shiyi Double Pupils'
   },

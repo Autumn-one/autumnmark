@@ -231,6 +231,27 @@
       "reward": "Şahin sancağı"
     },
     "berserkHint": "Kılıç için tıklayın, Beyaz Şahin hamlesi için sağ tıklayın. Kol topunu ateşlemek için basılı tutup bırakın. Tutulma için bir daire çizin.",
+    "willowEffects": {
+      "click": "Su halkaları",
+      "context": "Söğüt perdesi",
+      "charge": "Yaprak patlaması",
+      "middle": "Üç dünya",
+      "circle": "Dünya ağacı",
+      "hover": "İpek izi",
+      "combo": "Yaprak bıçakları",
+      "stroke": "Söğüt fırçası",
+      "flick": "Uçan yaprak",
+      "dwell": "Çiydeki ay",
+      "wheel": "Kasırga",
+      "arrival": "Uyanış",
+      "departure": "Son yaprak",
+      "scene": "Avuçtaki dünya",
+      "selection": "Altın damarlar",
+      "writing": "Filiz",
+      "save": "Yeşim mühür",
+      "reward": "Canlı kitap"
+    },
+    "willowHint": "Yaprakları savurmak için basılı tutup bırakın. Söğüdü çağırmak için daire çizin veya üç dünya için orta tuşa tıklayın.",
     "shiYiEffects": {
       "click": "Delici bakış",
       "context": "Göz hapsi",
@@ -374,6 +395,11 @@
       "1": "Kara Kılıç Ustası",
       "2": "Tutulma meydanı",
       "3": "Düşlerin ateşi"
+    },
+    "willow-god": {
+      "1": "Bir yaprakta dünyalar",
+      "2": "Söğüt uyanıyor",
+      "3": "Son yaprak"
     },
     "shi-yi": {
       "1": "Çift göz bebeği",

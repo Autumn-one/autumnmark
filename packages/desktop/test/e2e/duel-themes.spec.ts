@@ -12,6 +12,10 @@ async function hasInk(target: Locator) {
 
 for (const { theme, arc, covers, story } of [
   {
+    theme: 'willow-god', arc: 'willow', covers: [/一叶三千界/, /枯木逢春/, /万界归叶/],
+    story: '# 柳神\n\n石村夜雨\n---\n\n一根柳枝从焦黑的树桩上垂下。\n\n> 露珠里倒映着整个村庄。'
+  },
+  {
     theme: 'shi-yi', arc: 'shiYi', covers: [/重瞳者/, /麒麟九踏/, /天门初启/],
     story: '# 重瞳开天\n\n一眼洞穿虚妄\n---\n\n石毅抬眼，云海里浮起两道影子。\n\n> 若这一眼能望尽来路。'
   },

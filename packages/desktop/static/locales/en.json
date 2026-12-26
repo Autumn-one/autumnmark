@@ -360,6 +360,27 @@
       "reward": "Check · Hawk banner"
     },
     "berserkHint": "Click to swing the Dragonslayer or right-click for the White Hawk’s thrust. Hold and release to fire the arm cannon. Middle-click to throw knives or trace a circle for the Eclipse.",
+    "willowEffects": {
+      "click": "Click · Still water",
+      "context": "Right click · Willow veil",
+      "charge": "Hold · Leaf burst",
+      "middle": "Middle click · Three worlds",
+      "circle": "Circle · World tree",
+      "hover": "Move · Silk trail",
+      "combo": "Combo · Leaf blades",
+      "stroke": "Drag · Willow brush",
+      "flick": "Flick · Flying leaf",
+      "dwell": "Hover · Moon in dew",
+      "wheel": "Scroll · Whirlwind",
+      "arrival": "Enter · Renewal",
+      "departure": "Leave · Last leaf",
+      "scene": "Cover · A world in hand",
+      "selection": "Select · Gold veins",
+      "writing": "Type · New bud",
+      "save": "Save · Jade seal",
+      "reward": "Check · Living book"
+    },
+    "willowHint": "Hold and release to unleash the leaves. Trace a circle to summon the willow, middle-click for three worlds or hover over a cover to reveal a hidden realm.",
     "shiYiEffects": {
       "click": "Click · Piercing gaze",
       "context": "Right click · Pupil prison",
@@ -503,6 +524,11 @@
       "1": "Black Swordsman",
       "2": "Battlefield of the Eclipse",
       "3": "Bonfire of Dreams"
+    },
+    "willow-god": {
+      "1": "Worlds in a Leaf",
+      "2": "The Willow Awakens",
+      "3": "One Last Leaf"
     },
     "shi-yi": {
       "1": "The Double Pupils",

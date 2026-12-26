@@ -37,16 +37,19 @@ it('matches the shipped files and scene assignments (run pnpm themes:index after
   expect(featuredIndex(root, bundled)).toEqual(bundled)
 })
 
-it('keeps the packaged styles, covers and motion sprites separate for every theme', async() => {
+it.each(Object.keys(bundled.themes))('keeps packaged styles, covers and motion sprites separate for %s', async name => {
   const themes = new FeaturedThemes(cache, vi.fn(), root)
-  for (const name of Object.keys(bundled.themes)) {
-    const pack = await themes.load(name)
-    expect(pack.css).not.toBe('')
-    if (name === 'kimimaro') {
-      expect(pack.media['kimimaro/willow.webp']).toBeTruthy()
-      expect(pack.media['themeMotion/kimimaro/willow.webp']).toBeTruthy()
-      expect(pack.media['themeMotion/kimimaro/willow.webp']).not.toBe(pack.media['kimimaro/willow.webp'])
+  const pack = await themes.load(name)
+  expect(pack.css).not.toBe('')
+  if (name === 'willow-god') {
+    for (const sheet of ['touch', 'power', 'flow', 'writing']) {
+      expect(pack.media['themeInteraction/willow/' + sheet + '.webp']).toMatch(/^data:image\/webp;base64,/)
     }
+  }
+  if (name === 'kimimaro') {
+    expect(pack.media['kimimaro/willow.webp']).toBeTruthy()
+    expect(pack.media['themeMotion/kimimaro/willow.webp']).toBeTruthy()
+    expect(pack.media['themeMotion/kimimaro/willow.webp']).not.toBe(pack.media['kimimaro/willow.webp'])
   }
 }, 30000)
 

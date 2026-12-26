@@ -231,6 +231,27 @@
       "reward": "Stendardo del Falco"
     },
     "berserkHint": "Fai clic per brandire la spada o usa il tasto destro per l’affondo del Falco. Tieni premuto e rilascia per sparare con il cannone. Traccia un cerchio per evocare l’eclissi.",
+    "willowEffects": {
+      "click": "Cerchi sull’acqua",
+      "context": "Velo di salice",
+      "charge": "Raffica di foglie",
+      "middle": "Tre mondi",
+      "circle": "Albero del mondo",
+      "hover": "Filo di seta",
+      "combo": "Lame di foglie",
+      "stroke": "Pennello di salice",
+      "flick": "Foglia al vento",
+      "dwell": "Luna nella rugiada",
+      "wheel": "Turbine",
+      "arrival": "Rinascita",
+      "departure": "Ultima foglia",
+      "scene": "Mondo in mano",
+      "selection": "Venature d’oro",
+      "writing": "Germoglio",
+      "save": "Sigillo di giada",
+      "reward": "Libro vivente"
+    },
+    "willowHint": "Tieni premuto e rilascia per scatenare le foglie. Traccia un cerchio per evocare il salice o usa il pulsante centrale per vedere tre mondi.",
     "shiYiEffects": {
       "click": "Sguardo penetrante",
       "context": "Prigione delle pupille",
@@ -374,6 +395,11 @@
       "1": "Il guerriero nero",
       "2": "Il campo dell’eclissi",
       "3": "Il falò dei sogni"
+    },
+    "willow-god": {
+      "1": "Mondi in una foglia",
+      "2": "Il salice si risveglia",
+      "3": "L’ultima foglia"
     },
     "shi-yi": {
       "1": "Doppie pupille",

@@ -231,6 +231,27 @@
       "reward": "Bannière du Faucon"
     },
     "berserkHint": "Cliquez pour manier l’épée ou faites un clic droit pour l’estoc du Faucon. Maintenez puis relâchez pour tirer au canon. Tracez un cercle pour invoquer l’Éclipse.",
+    "willowEffects": {
+      "click": "Rides sur l’eau",
+      "context": "Voile de saule",
+      "charge": "Rafale de feuilles",
+      "middle": "Trois mondes",
+      "circle": "Arbre du monde",
+      "hover": "Fil de soie",
+      "combo": "Lames de feuilles",
+      "stroke": "Pinceau de saule",
+      "flick": "Feuille au vent",
+      "dwell": "Lune dans la rosée",
+      "wheel": "Tourbillon",
+      "arrival": "Renaissance",
+      "departure": "Dernière feuille",
+      "scene": "Monde en main",
+      "selection": "Veines d’or",
+      "writing": "Bourgeon",
+      "save": "Sceau de jade",
+      "reward": "Livre vivant"
+    },
+    "willowHint": "Maintenez puis relâchez pour projeter les feuilles. Tracez un cercle pour invoquer le saule ou cliquez avec le bouton du milieu pour voir trois mondes.",
     "shiYiEffects": {
       "click": "Regard perçant",
       "context": "Prison des pupilles",
@@ -374,6 +395,11 @@
       "1": "Le guerrier noir",
       "2": "Le champ de l’Éclipse",
       "3": "Le brasier des rêves"
+    },
+    "willow-god": {
+      "1": "Mondes dans une feuille",
+      "2": "Le réveil du saule",
+      "3": "La dernière feuille"
     },
     "shi-yi": {
       "1": "Les doubles pupilles",

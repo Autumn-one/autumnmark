@@ -19,6 +19,11 @@ export function featuredIndex(root: string, previous: FeaturedIndex): FeaturedIn
     }
     sheet(id + '.theme')
     if (id.startsWith('xianni-')) sheet('xianni')
+    if (id === 'willow-god') {
+      for (const file of readdirSync(join(root, 'themeInteraction/willow'))) {
+        if (file.endsWith('.webp')) paths.add('themeInteraction/willow/' + file)
+      }
+    }
     if (id === 'kimimaro') sheet('kimimaro', 'themeMotion')
     const side = 'assets/themes/anime/' + id + '-side.webp'
     if (existsSync(join(root, side))) {

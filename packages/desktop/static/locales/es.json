@@ -231,6 +231,27 @@
       "reward": "Estandarte del halcón"
     },
     "berserkHint": "Haz clic para blandir la espada o usa el botón derecho para atacar con la estocada del halcón. Mantén pulsado y suelta para disparar el cañón. Traza un círculo para invocar el eclipse.",
+    "willowEffects": {
+      "click": "Ondas de agua",
+      "context": "Velo de sauce",
+      "charge": "Ráfaga de hojas",
+      "middle": "Tres mundos",
+      "circle": "Árbol del mundo",
+      "hover": "Hilo de seda",
+      "combo": "Hojas afiladas",
+      "stroke": "Pincel de sauce",
+      "flick": "Hoja al vuelo",
+      "dwell": "Luna en el rocío",
+      "wheel": "Remolino",
+      "arrival": "Renacer",
+      "departure": "Última hoja",
+      "scene": "Mundo en la palma",
+      "selection": "Vetas de oro",
+      "writing": "Brote nuevo",
+      "save": "Sello de jade",
+      "reward": "Libro vivo"
+    },
+    "willowHint": "Mantén pulsado y suelta para lanzar hojas. Dibuja un círculo para invocar al sauce o pulsa el botón central para ver tres mundos.",
     "shiYiEffects": {
       "click": "Mirada penetrante",
       "context": "Prisión de las pupilas",
@@ -374,6 +395,11 @@
       "1": "El espadachín negro",
       "2": "El campo del eclipse",
       "3": "Hoguera de sueños"
+    },
+    "willow-god": {
+      "1": "Mundos en una hoja",
+      "2": "El sauce despierta",
+      "3": "La última hoja"
     },
     "shi-yi": {
       "1": "Pupilas dobles",
