@@ -1,4 +1,7 @@
 import type { Pen } from './arcs/ink'
+import { dorothy } from './dorothy/gestures'
+import { braid, portal } from './dorothy/magic'
+import { westWind, writeWind } from './dorothy/scenes'
 import { berserk, emberTrail } from './berserk/gestures'
 import { forgeSpark, ironResponse, ironTransition } from './berserk/scenes'
 import { willow, willowTrail } from './willow/gestures'
@@ -10,6 +13,13 @@ const duels = {
   'willow-god': {
     gestures: willow, trail: willowTrail, transition: willowTransition,
     type: willowBud, response: willowResponse, accent: '#90dfbe'
+  },
+  dorothy: {
+    gestures: dorothy, trail: braid, transition: portal, response: westWind, accent: '#ffa2cf',
+    type(c: Pen, x: number, y: number, t: number) {
+      c.translate(x - 60, y - 50)
+      writeWind(c, 120, 100, t)
+    }
   },
   'twin-shi': {
     gestures: twinShi, trail: featherTrail, transition: arenaTransition,
@@ -60,7 +70,8 @@ export function paintDuelEffect(c: Pen, theme: keyof typeof duels, kind: typeof 
     }
   } else if (kind === 'click' || kind === 'context' || kind === 'scene' || kind === 'save' || kind === 'reward') {
     if (kind === 'scene') {
-      if (theme === 'willow-god') c.translate(-960 * 0.495, -460 * 0.49)
+      if (theme === 'dorothy') c.translate(-960 * 0.54, -460 * 0.51)
+      else if (theme === 'willow-god') c.translate(-960 * 0.495, -460 * 0.49)
       else if (theme === 'berserk') c.translate(-960 * 0.718, -460 * 0.34)
       else c.translate(-960 * 0.67, -460 * 0.52)
     }
@@ -71,7 +82,7 @@ export function paintDuelEffect(c: Pen, theme: keyof typeof duels, kind: typeof 
     })
   } else if (kind === 'charge') {
     c.scale(4, 4)
-    if (t < 0.38) gestures.charge(c, { ...phase, power: t / 0.38 })
+    if (t < 0.38) gestures.charge(c, { ...phase, t: theme === 'dorothy' ? t / 0.38 : t, power: t / 0.38 })
     else gestures.release(c, { ...phase, t: (t - 0.38) / 0.62 })
   } else {
     if (kind === 'wheel') c.rotate(Math.PI / 2)

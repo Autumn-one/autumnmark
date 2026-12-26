@@ -989,6 +989,38 @@
         "themeCovers/art/mar-heaven-5.webp": "d58dfec93bbffdc6d05d9dd6e5f548bc7155e4c48639241c26aa1ba19f46eb1e"
       }
     },
+    "dorothy": {
+      "revision": 1,
+      "files": {
+        "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
+        "assets/themes/anime/dorothy-bead.svg": "4c52fc36ab960fdab878f679fcf1578037b541188434e0c82b1616dad65b3553",
+        "assets/themes/anime/dorothy-broom.webp": "479b115ebd738c418dbdca7e4dc0f4ffd9d68333db9b72b0d4d03a2d66ec3735",
+        "assets/themes/anime/dorothy-gate.webp": "bcf1447198d96456cbf2a9935775e285c3ffbaba3ed469a100218551694d33bf",
+        "assets/themes/anime/dorothy-ring.webp": "cddd70d7b53236ef543409b3fc5dff7d7873c7a31cb1a428534e343f5ee2e219",
+        "assets/themes/anime/dorothy-side.webp": "ad46e2a3e0892b7fe6c36726e20f1d41287b5c2586f15cae2d97828b45726417",
+        "assets/themes/anime/dorothy-toto.webp": "b3ae4b971129535899805f8dc6df1c4792fdbbd7d13924a660be899a214d56b2",
+        "assets/themes/anime/dorothy-zip.webp": "53c98ae3993e5aa007c1a69e763ab84cdac7b47f78013b4907279b6d7e37d5ae",
+        "assets/themes/anime/dorothy.webp": "614ecfcb7216703437874601d3b990bfc72057a285248e7ea367250bde5a0387",
+        "assets/themes/anime/serif.woff2": "5954788dc0479c1696df5e22633069015910a069251e5675d0cdd96e34186d3e",
+        "assets/themes/dorothy.theme.css": "3d3081b36ca67c2e29ff5b2312b2f3d01378ff1581473fcf94beb3cedbbcf53e",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/flight.ogg": "d8145d47979330d908c98f36733d659b34b8532027e9a07132e4552e3726b1d1",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/rain.ogg": "a47fffc6d52261a94749e854a35b2a0bdb9e2be38baf8cb23b098af5806a9111",
+        "themeCovers/art/dorothy-1-wide.webp": "f8479069d4caf2fac0082d5e70c98c0be61e3ff219b6551ccac4270b5dd6457c",
+        "themeCovers/art/dorothy-2-wide.webp": "36ca25cd0f7568dbb3bce5027285353cb2cf4c6de9af5d361dab55e8baff7f29",
+        "themeCovers/art/dorothy-2.webp": "c8d5e23e38b5c3341dcc1b357e9bf7274ba3153dba26c260944e07985e3a7bbc",
+        "themeCovers/art/dorothy-3-wide.webp": "36c8bcebf078005708726a9028f2f7c80335bd526c4078011fe7fc47130259e8",
+        "themeCovers/art/dorothy-3.webp": "76f474d91a86721e4971cffda0f6a8828e207c8f13781dc6066d586dfba04a6f",
+        "themeCovers/art/dorothy-4-wide.webp": "1c843f4902239f95c4aa2c6fafc8e3247b124a90c6cb2017b47a81cf51765783",
+        "themeCovers/art/dorothy-4.webp": "09695ea99c35c2b8550eccfe1614e68a81536d0078e9820e0745bb49e6445122",
+        "themeCovers/art/dorothy-5-wide.webp": "aba2d987331e62be90ae0532c688b2c0f673bb318d3bd8ab0e83d7f2625b402f",
+        "themeCovers/art/dorothy-5.webp": "d85e3ba0dfc1d2daba64eff8120d63fc6de0812c4d30f82e796e99b2bb51441e",
+        "themeInteraction/dorothy/cast.webp": "4a1e2269abcb6400b43bf9226953a1fdf1ed2c6cb56f54772a6d7e852f29314d",
+        "themeInteraction/dorothy/guardian.webp": "57859574b8cfbeb3dba8a3a2507a6041cd0d0236fb69ace201e66a198fa00f37",
+        "themeInteraction/dorothy/trails.webp": "7206a74596e94620e63adafa6d85378224c5d77b35ed73fecfcd777880790ffc"
+      }
+    },
     "parasyte": {
       "revision": 1,
       "files": {

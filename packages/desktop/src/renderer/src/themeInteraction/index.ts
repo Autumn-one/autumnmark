@@ -5,6 +5,7 @@ import { startGust } from '../themeMotion/haku/weather'
 import { painter } from './paint'
 import { prepareWillow } from './willow/art'
 import { prepareShiYi } from './shiYi/ink'
+import { prepareWind } from './dorothy/magic'
 import { prepareHeaven } from './heaven/textures'
 import { prepareMadara } from './madara'
 import { pointerGestures } from './pointer'
@@ -34,6 +35,8 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   if (!scene || options.level === 'off') return
   const preset = scene
   const effect = scene.effect
+  const wind = effect === 'westWind'
+  if (wind) void prepareWind()
   if (effect === 'heavenWheel') prepareHeaven(options.middle || options.scene || options.writing)
   if (effect === 'shiYi') prepareShiYi()
   const arc = arcFor(effect)
@@ -60,7 +63,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const eren = id === 'eren'
   const geass = id === 'code-geass'
   const crow = effect === 'crowMoon'
-  const caretEffects = crow || madara || fujihana || parasyte || eren || tempest || geass || duel || willow || sandBone
+  const caretEffects = wind || crow || madara || fujihana || parasyte || eren || tempest || geass || duel || willow || sandBone
   const full = options.level === 'full'
   if (kimimaro) {
     prepareSpurs()
@@ -131,7 +134,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const box = heading.getBoundingClientRect()
     const page = getComputedStyle(heading, '::after')
     const margin = page.display === 'none' ? 0 : parseFloat(page.width) || 0
-    if (mar) {
+    if (mar || wind) {
       const range = document.createRange()
       range.selectNodeContents(heading.querySelector('.mu-content') ?? heading)
       const textEnd = range.getBoundingClientRect().right
@@ -235,7 +238,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
         for (const cloud of host.querySelectorAll('.am-title-fx .am-haze')) move(cloud, 62, -8)
       }
     } else {
-      const chapter = mar || parasyte || tempest ? event.target.closest('.mu-container > h2') : null
+      const chapter = wind || mar || parasyte || tempest ? event.target.closest('.mu-container > h2') : null
       if (chapter && tempest) brush.draw(point, 'chapter')
       else if (chapter) pulseHeading(chapter)
       else if (fujihana) {
@@ -264,7 +267,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     brush.draw({ x: event.clientX, y: event.clientY }, response, undefined, 0, 1, artwork)
   }
   function hover(event: PointerEvent) {
-    if (((crow || madara || willow || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
+    if (((crow || madara || wind || willow || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
       event.buttons || event.pointerType === 'touch' || !available() || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !(event.target instanceof Element) || event.target.closest(excluded)) {
@@ -295,7 +298,9 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const first = cue === 'heading' ? heading() : null
     const box = first ? (jujutsu ? first.getBoundingClientRect() : coverBounds(first)) : undefined
     const point = { x: bounds.left + bounds.width * 0.72, y: top + 64 }
-    if (first && box) {
+    if (first && box && wind) {
+      brush.draw(point, 'reward')
+    } else if (first && box) {
       const focus = { x: box.left + box.width * 0.7, y: box.top + box.height * 0.55 }
       const artwork = coverScene(id, first, preset)
       brush.draw(focus, hinata ? 'twin-lions' : 'scene', box, 0, 1, artwork)
@@ -304,7 +309,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       brush.draw({ x: bounds.right - 84, y: Math.min(window.innerHeight, bounds.bottom) - 82 }, 'save')
     } else if (cue === 'save' && (tempest || duel || crow)) brush.draw({ x: bounds.right - 84, y: top + 85 }, 'save')
     else if (cue === 'save' && jujutsu) brush.draw(point, 'stamp')
-    else if (cue === 'save' && mar) {
+    else if (cue === 'save' && (mar || wind)) {
       brush.draw({ x: bounds.right - 100, y: top + 90 }, 'save')
     } else if (cue === 'save' && anime) {
       const firstCover = heading()
@@ -435,7 +440,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   document.addEventListener('scroll', () => {
     pointer?.scroll()
     // A tab restores its scroll offset after the gate has opened at the viewport edge.
-    clear(madara || crow || mar || geass || duel || willow)
+    clear(wind || madara || crow || mar || geass || duel || willow)
   }, capture)
   function refreshVisibility() {
     reset()
@@ -446,7 +451,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   return {
     celebrate,
     changeDocument(previous: boolean) {
-      if ((!madara && !crow && !eren && !tempest && !mar && !geass && !duel && !willow && !sandBone) || !(options.arrival || options.departure)) return
+      if ((!wind && !madara && !crow && !eren && !tempest && !mar && !geass && !duel && !willow && !sandBone) || !(options.arrival || options.departure)) return
       cancelAnimationFrame(pageFrame)
       pageFrame = requestAnimationFrame(() => {
         if (!activePane() || !allowed()) return

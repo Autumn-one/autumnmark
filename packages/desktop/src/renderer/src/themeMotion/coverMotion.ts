@@ -1,6 +1,7 @@
 import { coverSelector, touchesHeading } from '../themeCovers/library'
 import { tempestWind } from '../themeInteraction/tempest'
 import { drawHorizon } from '../themeInteraction/eren/scenes'
+import { starWind } from '../themeInteraction/dorothy/scenes'
 import { drawMagic } from '../themeInteraction/mar/scenes'
 import { drawRoses } from '../themeInteraction/geass'
 import { driftingAsh } from '../themeInteraction/berserk/scenes'
@@ -31,7 +32,7 @@ export function attachCoverMotion(
   host: HTMLElement,
   layer: HTMLElement,
   full: boolean,
-  theme: 'hinata' | 'fujihana' | 'haku' | 'eren' | 'berserk' | 'shi-yi' | 'twin-shi' | 'willow-god' | 'sand-bone' | 'mar-heaven' | 'parasyte' | 'tempest' | 'code-geass' | 'namek-awakening' | AnimeTheme
+  theme: 'hinata' | 'fujihana' | 'haku' | 'eren' | 'berserk' | 'shi-yi' | 'twin-shi' | 'willow-god' | 'sand-bone' | 'dorothy' | 'mar-heaven' | 'parasyte' | 'tempest' | 'code-geass' | 'namek-awakening' | AnimeTheme
 ) {
   const haku = theme === 'haku' ? createHakuRenderer(host) : undefined
   const namek = theme === 'namek-awakening' ? createNamekRenderer(host, full) : undefined
@@ -110,6 +111,7 @@ export function attachCoverMotion(
       else if (haku) haku.draw(pen, heading, slot, seconds, full, width, height)
       else if (theme === 'tempest') tempestWind(pen, slot, seconds, full, width, height)
       else if (theme === 'eren') drawHorizon(pen, slot, seconds, full, width, height, text)
+      else if (theme === 'dorothy') starWind(pen, slot, seconds, full, width, height)
       else if (theme === 'mar-heaven') drawMagic(pen, slot, seconds, full, width, height)
       else if (theme === 'code-geass') drawRoses(pen, slot, seconds, full, width, height)
       else if (theme === 'berserk') driftingAsh(pen, slot, seconds, full, width, height)

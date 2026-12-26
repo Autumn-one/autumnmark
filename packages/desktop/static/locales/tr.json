@@ -186,6 +186,27 @@
     "riftHint": "Taşı karşıya sektirmek için nehre üç kez tıklayın.",
     "reunionHint": "Işıkları birleştirmek için iki kıyıya da tıklayın.",
     "erenHint": "Yıldırım için basılı tutup bırakın. Yollar ağacı için basmadan daire çizin. Orta tık kancaları fırlatır, sağ tık anahtarı çevirir.",
+    "dorothyHint": "Hortum için basılı tutup bırakın. Süpürge için orta tuşa tıklayın, Toto’nun fırtınası için daire çizin.",
+    "dorothyEffects": {
+      "click": "Safir parıltısı",
+      "context": "Boyut fermuarı",
+      "charge": "Hortum",
+      "middle": "Uçan süpürge",
+      "circle": "Toto’nun fırtınası",
+      "hover": "Işık örgüleri",
+      "combo": "Yüzük yelpazesi",
+      "stroke": "Altın zincir",
+      "flick": "Gümüş bıçak",
+      "dwell": "Hilal şapkası",
+      "wheel": "İkiz akımlar",
+      "arrival": "Ay kapısı",
+      "departure": "Yüzüğe dönüş",
+      "scene": "Yıldız rüzgârı",
+      "selection": "Boncuklu çizgi",
+      "writing": "Pembe tüy",
+      "save": "Kanatlı mühür",
+      "reward": "İmza"
+    },
     "marHint": "Işın için basılı tutup bırakın, baloncuklar için orta tuşa tıklayın veya sekiz sihirli taşı uyandırmak için fareyle bir çember çizin.",
     "tempestHint": "Zincirleri kırmak için basılı tutup bırakın. İki ağacı çağırmak için tıklamadan bir daire çizin.",
     "tempestEffects": {
@@ -388,6 +409,13 @@
       "3": "Saldırı Titanı",
       "4": "Yollar",
       "5": "Tepedeki ağaç"
+    },
+    "dorothy": {
+      "1": "Batı rüzgârının cadısı",
+      "2": "Bulutların üstünde",
+      "3": "Boyut hazinesi",
+      "4": "Yağmur köpeği Toto",
+      "5": "Ay ışığında dönüş"
     },
     "mar-heaven": {
       "1": "Ginta ve Babbo",
