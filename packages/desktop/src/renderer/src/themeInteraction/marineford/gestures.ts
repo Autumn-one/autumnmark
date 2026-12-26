@@ -2,6 +2,7 @@ import { ease, turn, unit, wash, type Pen } from '../arcs/ink'
 import type { Design } from '../designs/motion'
 import { chains, cinders, sparks } from './embers'
 import { burn, fireLine } from './fire'
+import { fallingSun } from './sun'
 import type { Point } from '../canvas'
 
 export function jet(c: Pen, time: number, length: number, width: number, heat: number) {
@@ -92,15 +93,7 @@ export const marinefordEmbers: Design = {
     sparks(c, t, 56, 64 + Math.round(power * 48))
   },
 
-  circle(c, { a, t }) {
-    const time = Math.abs(a) * 0.26
-    const size = 125 * ease(4.2 * t)
-    c.save()
-    c.rotate(a * 0.94)
-    burn(c, 'ring', time, size, size, 1.09 - 0.87 * t ** 3)
-    c.restore()
-    sparks(c, t, 54, 73)
-  },
+  circle: fallingSun,
 
   middle(c, { a, t }) {
     const time = a * 0.26

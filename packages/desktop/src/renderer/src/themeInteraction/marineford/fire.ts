@@ -60,6 +60,7 @@ function heatColors() {
 const palette = heatColors()
 
 function surface(width: number, height: number) {
+  field ??= makeNoise()
   const canvas = new OffscreenCanvas(width, height)
   const ctx = canvas.getContext('2d')
   if (!ctx) return
@@ -68,6 +69,59 @@ function surface(width: number, height: number) {
 }
 
 const surfaces = new Map<number, ReturnType<typeof surface>>()
+
+const plasmaSurfaces = new Map<number, ReturnType<typeof surface>>()
+
+// The photosphere turns under the corona. After impact the same material expands
+// along radial paths, cooling from the centre out to expose the document again.
+export function plasma(c: Pen, time: number, compression: number, blast: number) {
+  if (typeof OffscreenCanvas === 'undefined') return
+  const n = blast > 0 || time < 0.38 ? 208 : 288
+  if (!plasmaSurfaces.has(n)) plasmaSurfaces.set(n, surface(n, n))
+  const sun = plasmaSurfaces.get(n)
+  if (!sun) return
+  const { ctx, canvas, pixels, image } = sun
+  const speed = time * 1.8 + 4 * blast
+  let index = 0
+  for (let j = 0; j < n; j++) {
+    const y = (j + 0.5 - n / 2) * (3.2 / n)
+    for (let i = 0; i < n; i++) {
+      const x = (i + 0.5 - n / 2) * (3.2 / n)
+      const r = Math.sqrt(x * x + y * y)
+      if (r >= 1.59) {
+        pixels[index++] = 0
+        continue
+      }
+      const depth = Math.sqrt(Math.max(0, 1 - r * r))
+      const bend = blast > 0 ? 0.3 - 0.46 * r : 0.43 * depth - 0.38 * r
+      const u = 4.4 * (x + bend * y) + time * 0.83
+      const v = 4.4 * (y - bend * x) + speed
+      const a = noise(u, v)
+      const b = noise(u * 2 + a * 1.32 + 23, v * 2 - a + speed)
+      const curl = 1.7 * a + 0.78 * b
+      const d = noise(4.3 * u + curl, 4.3 * v + 1.2 * b - time)
+      const grain = noise(9 * u + curl * 3 + d, 9 * v + curl - d)
+      const vein = Math.abs(a + 0.55 * b + 0.21 * d + 0.12 * grain)
+      const filaments = 1 / (1 + 130 * vein * vein)
+      const lava = 0.18 * a + 0.13 * b + 0.09 * d + 0.057 * grain + 0.32 * filaments
+      const rim = r - 1 + 0.03 * b + 0.017 * d
+      let heat: number
+      if (blast > 0) {
+        const front = r + 0.27 * a + 0.1 * b + 0.08 * d
+        heat = 1.82 - front * 1.22 + lava - blast * (2.65 - 1.28 * r)
+      } else if (rim < 0) {
+        const edge = unit(1 + rim * 16)
+        heat = 0.26 + 0.52 * depth + 0.64 * edge + lava + compression * 0.45
+      } else {
+        heat = 0.79 - 2.85 * rim + 0.38 * a + 0.21 * b + lava
+      }
+      const fade = unit((1.59 - r) * 5)
+      pixels[index++] = palette[Math.floor(255 * unit(0.82 * heat * fade))]
+    }
+  }
+  ctx.putImageData(image, 0, 0)
+  c.drawImage(canvas, -160, -160, 320, 320)
+}
 
 function resolution(span: number) {
   if (span < 42) return 32
@@ -108,7 +162,6 @@ export function burn(
     c.restore()
     return
   }
-  field ??= makeNoise()
   const m = c.getTransform()
   const widthPx = 2 * Math.hypot(m.a, m.b)
   const heightPx = 2 * Math.hypot(m.c, m.d)

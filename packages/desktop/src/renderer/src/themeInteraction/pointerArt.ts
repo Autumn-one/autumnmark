@@ -8,6 +8,7 @@ import { lifetime, type TengEffect } from './teng'
 import { prepareTeng } from './teng/sprites'
 import { prepareForest } from './pineInk/paint'
 import { sunwardBurst } from './designs/sunward'
+import { eruptionDuration } from './marineford/sun'
 import { flightDuration, SwordFlight, swordTrail, tianyaCast } from './tianya/gestures'
 
 type Effect = Exclude<keyof Design, 'selection'>
@@ -216,6 +217,20 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function circle(point: Loop) {
+    if (fire) {
+      animate('circle', point, Infinity, eruptionDuration, (c, age, _, box) => {
+        const left = Math.max(box.left, 0)
+        const top = Math.max(box.top, 0)
+        const width = Math.min(window.innerWidth, box.right) - left
+        const height = Math.min(window.innerHeight, box.bottom) - top
+        const size = Math.min(width, height) / 360 * scale * (0.86 + 0.14 * unit(point.radius / 110))
+        design.circle(c, {
+          viewport: { x: point.x - left, y: point.y - top, width, height, scale: size },
+          t: age / eruptionDuration, a: point.origin, i: point.spin, power: full ? 1 : 0.42, accent: scene.primary
+        })
+      })
+      return
+    }
     if (tianya) {
       cast('circle', point)
       return
