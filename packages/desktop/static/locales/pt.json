@@ -231,6 +231,27 @@
       "reward": "Estandarte do Falcão"
     },
     "berserkHint": "Clique para brandir a espada ou use o botão direito para a estocada do Falcão. Segure e solte para disparar o canhão. Desenhe um círculo para invocar o eclipse.",
+    "monvEffects": {
+      "click": "Raio de luz",
+      "context": "Pétalas gravadas",
+      "charge": "Corte celestial",
+      "middle": "Trovão solar",
+      "circle": "Campo divino",
+      "hover": "Rastro de luz",
+      "combo": "Pérola espiritual",
+      "stroke": "Traçar selo",
+      "flick": "Raio celeste",
+      "dwell": "Pérola de pedra",
+      "wheel": "Chuva de pétalas",
+      "arrival": "Véu aberto",
+      "departure": "Lago calmo",
+      "scene": "Luz e pétalas",
+      "selection": "Selo mental",
+      "writing": "Pétala ao vento",
+      "save": "Selo de pérola",
+      "reward": "Floração"
+    },
+    "monvHint": "Clique para lançar um raio ou clique com o botão direito para invocar pétalas. Segure e solte para dez raios, pressione a roda para o trovão ou desenhe um círculo para abrir o campo de batalha.",
     "willowEffects": {
       "click": "Ondas na água",
       "context": "Véu de salgueiro",
@@ -273,6 +294,27 @@
       "reward": "Destino cumprido"
     },
     "shiYiHint": "Segure e solte para o julgamento celestial. Pressione a roda para invocar o Qilin ou desenhe um círculo para abrir o céu.",
+    "huoLingerEffects": {
+      "click": "Flor na palma",
+      "context": "Duas borboletas",
+      "charge": "Chama sagrada",
+      "middle": "Pena escarlate",
+      "circle": "Ave vermelha",
+      "hover": "Rastro de brasas",
+      "combo": "Flores e penas",
+      "stroke": "Fita de seda",
+      "flick": "Clarão vermelho",
+      "dwell": "Borboleta em repouso",
+      "wheel": "Vento no bosque",
+      "arrival": "Ramos floridos",
+      "departure": "Última brasa",
+      "scene": "Carta floral",
+      "selection": "Ramo dourado",
+      "writing": "Flor de tinta",
+      "save": "Selo de pena",
+      "reward": "Borboleta mensageira"
+    },
+    "huoLingerHint": "Clique para abrir a flor ou use o botão direito para soltar duas borboletas. Segure e solte para criar a chama. O botão do meio lança uma pena. Desenhe um círculo para invocar a ave vermelha.",
     "twinShiEffects": {
       "click": "Asas de Kunpeng",
       "context": "Pupilas duplas",
@@ -410,6 +452,10 @@
       "2": "Campo do eclipse",
       "3": "Fogueira dos sonhos"
     },
+    "monv": {
+      "1": "Manto negro",
+      "2": "Forma verdadeira"
+    },
     "willow-god": {
       "1": "Mundos em uma folha",
       "2": "O despertar do salgueiro",
@@ -419,6 +465,11 @@
       "1": "Pupilas duplas",
       "2": "Nove passos do Qilin",
       "3": "Portal celestial"
+    },
+    "huo-linger": {
+      "1": "Flor na mão",
+      "2": "Bosque de amoreiras de fogo",
+      "3": "Olhar ao luar"
     },
     "twin-shi": {
       "1": "Choque",

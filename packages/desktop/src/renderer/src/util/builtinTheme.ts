@@ -80,8 +80,10 @@ import xianniHeavenStyles from '../assets/themes/xianni-heaven.theme.css?raw'
 import xianniMoonStyles from '../assets/themes/xianni-moon.theme.css?raw'
 import jujutsuStyles from '../assets/themes/jujutsu.theme.css?raw'
 import berserkStyles from '../assets/themes/berserk.theme.css?raw'
+import monvStyles from '../assets/themes/monv.theme.css?raw'
 import willowStyles from '../assets/themes/willow-god.theme.css?raw'
 import shiYiStyles from '../assets/themes/shi-yi.theme.css?raw'
+import huoLingerStyles from '../assets/themes/huo-linger.theme.css?raw'
 import twinShiStyles from '../assets/themes/twin-shi.theme.css?raw'
 import sandBoneStyles from '../assets/themes/sand-bone.theme.css?raw'
 import kimimaroStyles from '../assets/themes/kimimaro.theme.css?raw'
@@ -131,7 +133,9 @@ const builtinStyles: Record<string, (css?: string) => string> = {
   'valley-scar': (css = valleyScarStyles) => folio(dark(), css),
   'shonan-summer': (css = shonanSummerStyles) => folio(lightTheme, afterSchoolStyles, css),
   'marineford-embers': (css = marinefordEmbersStyles) => arcFolio(lightTheme, css),
+  'huo-linger': (css = huoLingerStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   'seven-gods': (css = sevenGodsStyles) => arcFolio(dark(), css),
+  monv: (css = monvStyles) => folio(dark(), afterSchoolStyles, css),
   'rain-bells': (css = rainBellsStyles) => arcFolio(dark(), css),
   'namek-awakening': (css = namekAwakeningStyles) => arcFolio(lightTheme, css),
   'kikyo-starlight': (css = kikyoStarlightStyles) => arcFolio(dark(), css),

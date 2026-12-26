@@ -231,6 +231,27 @@
       "reward": "Falkenbanner"
     },
     "berserkHint": "Ein Klick schwingt das Schwert, ein Rechtsklick löst den Stoß des Falken aus. Halte gedrückt und lass los, um die Armkanone abzufeuern. Zeichne einen Kreis für die Sonnenfinsternis.",
+    "monvEffects": {
+      "click": "Lichtstrahl",
+      "context": "Runenblüten",
+      "charge": "Himmelsschnitt",
+      "middle": "Sonnendonner",
+      "circle": "Götterschlachtfeld",
+      "hover": "Lichtspur",
+      "combo": "Geisterperle",
+      "stroke": "Siegelspur",
+      "flick": "Himmelsstrahl",
+      "dwell": "Steinperle",
+      "wheel": "Blütenregen",
+      "arrival": "Offener Schleier",
+      "departure": "Stiller See",
+      "scene": "Licht und Blüten",
+      "selection": "Geistessiegel",
+      "writing": "Blütenfall",
+      "save": "Perlensiegel",
+      "reward": "Blüte"
+    },
+    "monvHint": "Klicke für Licht oder nutze die rechte Maustaste für Blüten. Halte und löse für zehn Strahlen, klicke mit der mittleren Taste für Donner oder zeichne einen Kreis für das Schlachtfeld.",
     "willowEffects": {
       "click": "Wasserringe",
       "context": "Weidenvorhang",
@@ -273,6 +294,27 @@
       "reward": "Erfülltes Schicksal"
     },
     "shiYiHint": "Gedrückt halten und loslassen für das Himmelsgericht. Mittelklick ruft das Qilin. Ein Kreis öffnet den Himmel.",
+    "huoLingerEffects": {
+      "click": "Blüte in der Hand",
+      "context": "Zwei Falter",
+      "charge": "Heilige Flamme",
+      "middle": "Rote Feder",
+      "circle": "Zinnoberroter Vogel",
+      "hover": "Glutspur",
+      "combo": "Blüten und Federn",
+      "stroke": "Seidenband",
+      "flick": "Roter Blitz",
+      "dwell": "Ruhender Falter",
+      "wheel": "Wind im Hain",
+      "arrival": "Blühende Zweige",
+      "departure": "Letzte Glut",
+      "scene": "Blütenbrief",
+      "selection": "Goldener Zweig",
+      "writing": "Tintenblüte",
+      "save": "Federsiegel",
+      "reward": "Falterbote"
+    },
+    "huoLingerHint": "Ein Klick öffnet die Blüte, ein Rechtsklick ruft zwei Falter. Gedrückt halten und loslassen entfacht die Flamme. Mittelklick wirft eine Feder. Ein Kreis ruft den zinnoberroten Vogel.",
     "twinShiEffects": {
       "click": "Kunpeng-Flügel",
       "context": "Doppelpupillen",
@@ -410,6 +452,10 @@
       "2": "Schlachtfeld der Finsternis",
       "3": "Freudenfeuer der Träume"
     },
+    "monv": {
+      "1": "Schwarzes Gewand",
+      "2": "Wahre Gestalt"
+    },
     "willow-god": {
       "1": "Welten in einem Blatt",
       "2": "Die Weide erwacht",
@@ -419,6 +465,11 @@
       "1": "Doppelpupillen",
       "2": "Neun Schritte des Qilin",
       "3": "Himmelstor"
+    },
+    "huo-linger": {
+      "1": "Blüte in der Hand",
+      "2": "Feuermaulbeerhain",
+      "3": "Blick im Mondlicht"
     },
     "twin-shi": {
       "1": "Aufprall",

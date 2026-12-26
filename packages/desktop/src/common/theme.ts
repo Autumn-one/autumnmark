@@ -81,8 +81,16 @@ export const featuredThemes = [
     keywords: '完美世界 重瞳開天 天生重瞳 虚神界 虛神界 上苍劫光 上蒼劫光 麒麟九踏 补天术 補天術 Perfect World Shi Yi Shiyi Double Pupils'
   },
   {
+    id: 'huo-linger', name: '火桑花开', dark: true, background: '#19131b',
+    keywords: '完美世界 火桑花開 火灵儿 火靈兒 火桑林 火国公主 朱雀 Perfect World Huo Ling’er Huo Linger Huolinger Fire Mulberry'
+  },
+  {
     id: 'seven-gods', name: '独战七神', dark: true, background: '#101d20',
     keywords: '完美世界 七神下界 石昊 荒天帝 黄羽 Perfect World Shi Hao'
+  },
+  {
+    id: 'monv', name: '魔女', dark: true, background: '#101320',
+    keywords: '完美世界 截天教 截天术 截天術 天狐仙子 镇神珠 神魔战域 黑衣 真身 Perfect World Mo Nü Mo Nu Witch'
   },
   {
     id: 'rain-bells', name: '雨中钟声', dark: true, background: '#171719',

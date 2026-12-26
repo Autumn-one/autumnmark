@@ -6,8 +6,10 @@ import { tempest } from '../tempest'
 import { eren } from '../eren/gestures'
 import { marHeaven } from '../mar/gestures'
 import { berserk } from '../berserk/gestures'
+import { monv } from '../monv'
 import { willow } from '../willow/gestures'
 import { shiYi } from '../shiYi'
+import { fireMulberry } from '../fireMulberry/gestures'
 import { twinShi } from '../twinShi/gestures'
 import { sandBone } from '../sandBone/gestures'
 import { parasyte } from '../parasyte/gestures'
@@ -55,8 +57,10 @@ import {
 export const designs = {
   madara,
   berserk,
+  monv,
   'willow-god': willow,
   'shi-yi': shiYi,
+  'huo-linger': fireMulberry,
   'twin-shi': twinShi,
   'sand-bone': sandBone,
   kimimaro,

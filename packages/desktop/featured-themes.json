@@ -695,6 +695,29 @@
         "themeCovers/art/shi-yi-3.webp": "e06c08894b9142ed50d5b1450526a8cb20f5e83fad259777ead6c1b72c5acb29"
       }
     },
+    "huo-linger": {
+      "revision": 1,
+      "files": {
+        "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
+        "assets/themes/anime/huo-linger-bird.webp": "c9c70d714427e01ec022d65c3b7c238eded0480d87fcb49d5d3ea9e2328e7539",
+        "assets/themes/anime/huo-linger-petals.webp": "42ccbf39707572d384a43cd9c238024b316a736fe68e19074026e57a1e94b5c0",
+        "assets/themes/anime/huo-linger-side.webp": "ec07f13cde0ac09a4eeec800dde877d45e1ee01726bde9d30ef1f5d4da36b713",
+        "assets/themes/anime/huo-linger.webp": "8e1094bf164f0b419a11c02776a4d8f064d9ddf828feb949c1eb658abc79d6cf",
+        "assets/themes/anime/huo-linger.woff2": "f64b4af7f89d9f9d49b9228814f0ff82cfe56b1936d5cdbf0f9f38b6329fdde6",
+        "assets/themes/anime/serif.woff2": "5954788dc0479c1696df5e22633069015910a069251e5675d0cdd96e34186d3e",
+        "assets/themes/huo-linger.theme.css": "cb1823b8f722221640dcfe2ae6d683a8a221de46de8f7f2de022d5c09d7bcefe",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/leaves.ogg": "282c86e53670366ba6ff28632092d5aff2668cf94ca4f63731a0f80880aafe53",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/reunion.ogg": "d5713b71323a23038c94a824a0839c80a4d342ed82105ba0bd74c62d0b41afcb",
+        "themeAudio/sounds/spark.ogg": "a9d8d81c8c3ecc5230fb5a0084ecd1c62e382ae8f8af31aa740ae4d4c4bde1c8",
+        "themeCovers/art/huo-linger-1-wide.webp": "022aa2fb4c22fb968afa2ccce33ff81e22a75f6d401ffda3190522209f1fa4a5",
+        "themeCovers/art/huo-linger-2-wide.webp": "e0ffcb6b19ee4ac5e6c92d063269a78ed66822dc44e932061ca934d92e555b56",
+        "themeCovers/art/huo-linger-2.webp": "100a4ebbe53ea56fa0c85f943c8d9038925c689c24842841240f4cba867b081d",
+        "themeCovers/art/huo-linger-3-wide.webp": "c14a19d2d62e8568c828ca1ae1dae2817ad42619ee967aac08da3c231e252040",
+        "themeCovers/art/huo-linger-3.webp": "19d51e56470912b27d9621105f8c8af03b9c92a0e548ff323270745132be43da"
+      }
+    },
     "seven-gods": {
       "revision": 2,
       "files": {
@@ -722,6 +745,22 @@
         "themeCovers/art/seven-gods-7.webp": "439f88d9b149699f873a30d11016df8767f5ed19aa66d13578209538b265d56d",
         "themeCovers/art/seven-gods-8-wide.webp": "ce8f9a615c6c43a95ba9796ef47cd443f770f055445a0c81b2199e03156bec37",
         "themeCovers/art/seven-gods-8.webp": "ceecb49d423bf178c2c2a8f81d4c93ea4b6b3ed8eba47b3daeeb7b2f563f239f"
+      }
+    },
+    "monv": {
+      "revision": 1,
+      "files": {
+        "assets/themes/monv.theme.css": "6cb568ccb90b7fb9a998dab83caed835b23e8d698a8805fc5859060298f33264",
+        "assets/themes/monv/black.webp": "7ce1f4144b30bf2b60886b1b2ee2367f8b073374a2fe91314e560b9510aa657b",
+        "assets/themes/monv/butterfly.svg": "893afb6062fd9a80db3b44899f18908d22b1daf0f041bffb06d919456972f4c4",
+        "assets/themes/monv/gem.svg": "72911d022c9b8cbbb42087b5da152c1f7fa57cbffa6cc3093cb8c277c59f4c96",
+        "assets/themes/monv/lake.webp": "539e860471bc9788956a74676b5e92cea5a2b6ffe2652f4238dcaaae246388e4",
+        "themeAudio/sounds/brook.ogg": "521b437260e4174076b76e28d314aeb17a81107547468d4c6da649ca2b1ee625",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/midnight.ogg": "2cc17290ca6a0df1f268a95c2281a0cb2d3a89b43c7bdfeb719d0ae3e64cc353",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeCovers/art/monv-2.webp": "2d4d3b83859e9e587befe2daf5460163e35088cbd049ef9a076a244b560a8cee",
+        "themeCovers/art/monv-realm.webp": "cdc0901d6a3f1afac9d7869cbe100ac508c8660e0a4f977b9990255f959b7bf1"
       }
     },
     "rain-bells": {

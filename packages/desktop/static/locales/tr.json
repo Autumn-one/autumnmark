@@ -231,6 +231,27 @@
       "reward": "Şahin sancağı"
     },
     "berserkHint": "Kılıç için tıklayın, Beyaz Şahin hamlesi için sağ tıklayın. Kol topunu ateşlemek için basılı tutup bırakın. Tutulma için bir daire çizin.",
+    "monvEffects": {
+      "click": "Işık ışını",
+      "context": "İşlemeli yapraklar",
+      "charge": "Gök yarılması",
+      "middle": "Güneş gürültüsü",
+      "circle": "İlahi savaş alanı",
+      "hover": "Işık izi",
+      "combo": "Ruh incisi",
+      "stroke": "Mühür çizimi",
+      "flick": "Gök ışını",
+      "dwell": "Taş inci",
+      "wheel": "Çiçek yağmuru",
+      "arrival": "Perde açılışı",
+      "departure": "Durgun göl",
+      "scene": "Işık ve çiçekler",
+      "selection": "Zihin mührü",
+      "writing": "Düşen yaprak",
+      "save": "İnci mührü",
+      "reward": "Çiçeklenme"
+    },
+    "monvHint": "Işık için tıklayın, çiçekler için sağ tıklayın. On ışın için basılı tutup bırakın, gök gürültüsü için tekerleğe basın veya savaş alanı için bir daire çizin.",
     "willowEffects": {
       "click": "Su halkaları",
       "context": "Söğüt perdesi",
@@ -273,6 +294,27 @@
       "reward": "Tamamlanan kader"
     },
     "shiYiHint": "Göksel yargı için basılı tutup bırakın. Qilin için orta tuşa basın veya gökyüzünü açmak için bir daire çizin.",
+    "huoLingerEffects": {
+      "click": "Avuçta çiçek",
+      "context": "İki kelebek",
+      "charge": "Kutsal alev",
+      "middle": "Kızıl tüy",
+      "circle": "Kızıl kuş",
+      "hover": "Kor izi",
+      "combo": "Çiçekler ve tüyler",
+      "stroke": "İpek kurdele",
+      "flick": "Kızıl şimşek",
+      "dwell": "Dinlenen kelebek",
+      "wheel": "Koruda rüzgâr",
+      "arrival": "Çiçekli dallar",
+      "departure": "Son kıvılcım",
+      "scene": "Çiçekli mektup",
+      "selection": "Altın dal",
+      "writing": "Mürekkep çiçeği",
+      "save": "Tüy mührü",
+      "reward": "Haberci kelebek"
+    },
+    "huoLingerHint": "Çiçek için tıklayın, iki kelebek için sağ tıklayın. Alev için basılı tutup bırakın. Orta tuşla bir tüy fırlatın. Kızıl kuşu çağırmak için daire çizin.",
     "twinShiEffects": {
       "click": "Kunpeng kanatları",
       "context": "Çift göz bebeği",
@@ -410,6 +452,10 @@
       "2": "Tutulma meydanı",
       "3": "Düşlerin ateşi"
     },
+    "monv": {
+      "1": "Siyah giysi",
+      "2": "Gerçek biçim"
+    },
     "willow-god": {
       "1": "Bir yaprakta dünyalar",
       "2": "Söğüt uyanıyor",
@@ -419,6 +465,11 @@
       "1": "Çift göz bebeği",
       "2": "Qilin’in dokuz adımı",
       "3": "Gökyüzü kapısı"
+    },
+    "huo-linger": {
+      "1": "Avuçta çiçek",
+      "2": "Ateş dutu korusu",
+      "3": "Ay ışığında bakış"
     },
     "twin-shi": {
       "1": "Çarpışma",

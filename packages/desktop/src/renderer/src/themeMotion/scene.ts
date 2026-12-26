@@ -348,6 +348,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'berserk':
     case 'willow-god':
     case 'shi-yi':
+    case 'huo-linger':
     case 'twin-shi':
     case 'sand-bone':
     case 'parasyte':
@@ -356,6 +357,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'attack-on-titan':
     case 'hinata':
     case 'haku':
+    case 'monv':
     case 'namek-awakening':
     case 'fujihana':
       title.classList.add('am-cover-layer')
@@ -638,6 +640,10 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'namek-awakening':
       flecks(air, 22, ['#e79910', '#eb6239'], 'glint', [3, 8])
       break
+    case 'monv':
+      falls(air, full ? 12 : 5, 'petal', '#ffafc5', '#c3446a', [5, 10], 18)
+      flecks(air, full ? 31 : 14, ['#ffba5c', '#fff3cf'], 'dot', [1, 3])
+      break
     case 'kikyo-starlight':
       sky(air, 45, ['#b7bded', '#b49bee', '#93e4d6'])
       falls(air, 7, 'petal', '#d5c7ff', '#a883df', [6, 11], 17)
@@ -654,6 +660,10 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       break
     case 'shi-yi':
       flecks(air, full ? 29 : 12, ['#75e5ce', '#ffcc76', '#ffe9ab'], 'glint', [1.6, 4.8])
+      break
+    case 'huo-linger':
+      flecks(air, full ? 35 : 14, ['#ffba76', '#ff703e', '#ffd494'], 'ember', [1, 2.6])
+      falls(air, full ? 12 : 5, 'petal', '#ff6c4b', '#ac1828', [6, 13], 14)
       break
     case 'twin-shi':
       flecks(air, full ? 36 : 14, ['#ffba45', '#69f6ff', '#ffedba'], 'ember', [1, 2.7])

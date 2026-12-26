@@ -231,6 +231,27 @@
       "reward": "Bannière du Faucon"
     },
     "berserkHint": "Cliquez pour manier l’épée ou faites un clic droit pour l’estoc du Faucon. Maintenez puis relâchez pour tirer au canon. Tracez un cercle pour invoquer l’Éclipse.",
+    "monvEffects": {
+      "click": "Rayon de lumière",
+      "context": "Pétales gravés",
+      "charge": "Frappe céleste",
+      "middle": "Tonnerre solaire",
+      "circle": "Champ divin",
+      "hover": "Sillage de lumière",
+      "combo": "Perle spirituelle",
+      "stroke": "Tracé du sceau",
+      "flick": "Éclair céleste",
+      "dwell": "Perle de pierre",
+      "wheel": "Pluie de pétales",
+      "arrival": "Voile levé",
+      "departure": "Lac paisible",
+      "scene": "Rayons et pétales",
+      "selection": "Sceau mental",
+      "writing": "Pétale au vent",
+      "save": "Sceau de perle",
+      "reward": "Éclosion"
+    },
+    "monvHint": "Cliquez pour un rayon ou faites un clic droit pour les pétales. Maintenez puis relâchez pour dix rayons, appuyez sur la molette pour le tonnerre ou tracez un cercle pour ouvrir le champ de bataille.",
     "willowEffects": {
       "click": "Rides sur l’eau",
       "context": "Voile de saule",
@@ -273,6 +294,27 @@
       "reward": "Destin accompli"
     },
     "shiYiHint": "Maintenez puis relâchez pour le jugement céleste. Cliquez avec la molette pour invoquer le Qilin ou tracez un cercle pour ouvrir le ciel.",
+    "huoLingerEffects": {
+      "click": "Fleur en main",
+      "context": "Deux papillons",
+      "charge": "Flamme sacrée",
+      "middle": "Plume écarlate",
+      "circle": "Oiseau vermillon",
+      "hover": "Traînée de braises",
+      "combo": "Fleurs et plumes",
+      "stroke": "Ruban de soie",
+      "flick": "Éclair rouge",
+      "dwell": "Papillon au repos",
+      "wheel": "Vent dans les arbres",
+      "arrival": "Branches fleuries",
+      "departure": "Dernière braise",
+      "scene": "Lettre fleurie",
+      "selection": "Branche dorée",
+      "writing": "Fleur d’encre",
+      "save": "Sceau de plume",
+      "reward": "Papillon messager"
+    },
+    "huoLingerHint": "Cliquez pour ouvrir la fleur, faites un clic droit pour libérer deux papillons. Maintenez puis relâchez pour allumer la flamme. Le clic du milieu lance une plume. Tracez un cercle pour invoquer l’oiseau vermillon.",
     "twinShiEffects": {
       "click": "Ailes du Kunpeng",
       "context": "Pupilles doubles",
@@ -410,6 +452,10 @@
       "2": "Le champ de l’Éclipse",
       "3": "Le brasier des rêves"
     },
+    "monv": {
+      "1": "Robe noire",
+      "2": "Vraie forme"
+    },
     "willow-god": {
       "1": "Mondes dans une feuille",
       "2": "Le réveil du saule",
@@ -419,6 +465,11 @@
       "1": "Les doubles pupilles",
       "2": "Les neuf pas du Qilin",
       "3": "Porte céleste"
+    },
+    "huo-linger": {
+      "1": "Fleur au creux de la main",
+      "2": "Mûriers de feu",
+      "3": "Regard au clair de lune"
     },
     "twin-shi": {
       "1": "Choc",

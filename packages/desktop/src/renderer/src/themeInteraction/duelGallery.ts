@@ -1,12 +1,17 @@
 import type { Pen } from './arcs/ink'
 import { berserk, emberTrail } from './berserk/gestures'
 import { forgeSpark, ironResponse, ironTransition } from './berserk/scenes'
+import { jietianGate, jietianResponse, monv, rainbowTrail, writingPetal } from './monv'
 import { willow, willowTrail } from './willow/gestures'
 import { willowBud, willowResponse, willowTransition } from './willow/scenes'
 import { featherTrail, twinShi } from './twinShi/gestures'
 import { arenaTransition, boneGlyph, duelResponse } from './twinShi/scenes'
 
 const duels = {
+  monv: {
+    gestures: monv, trail: rainbowTrail, transition: jietianGate,
+    type: writingPetal, response: jietianResponse, accent: '#ffba5c'
+  },
   'willow-god': {
     gestures: willow, trail: willowTrail, transition: willowTransition,
     type: willowBud, response: willowResponse, accent: '#90dfbe'
@@ -39,6 +44,10 @@ export function paintDuelEffect(c: Pen, theme: keyof typeof duels, kind: typeof 
     const points = Array.from({ length: 2 + Math.round(66 * t) }, (_, i) => ({
       x: i * 10 - 330, y: Math.sin(i * 0.1) * 70
     }))
+    if (theme === 'monv' && kind === 'stroke') {
+      gestures.stroke(c, { ...phase, path: points })
+      return
+    }
     if (kind === 'hover') {
       trail(c, points)
       return
@@ -60,7 +69,8 @@ export function paintDuelEffect(c: Pen, theme: keyof typeof duels, kind: typeof 
     }
   } else if (kind === 'click' || kind === 'context' || kind === 'scene' || kind === 'save' || kind === 'reward') {
     if (kind === 'scene') {
-      if (theme === 'willow-god') c.translate(-960 * 0.495, -460 * 0.49)
+      if (theme === 'monv') c.translate(-960 * 0.31, -460 * 0.52)
+      else if (theme === 'willow-god') c.translate(-960 * 0.495, -460 * 0.49)
       else if (theme === 'berserk') c.translate(-960 * 0.718, -460 * 0.34)
       else c.translate(-960 * 0.67, -460 * 0.52)
     }
@@ -74,6 +84,10 @@ export function paintDuelEffect(c: Pen, theme: keyof typeof duels, kind: typeof 
     if (t < 0.38) gestures.charge(c, { ...phase, power: t / 0.38 })
     else gestures.release(c, { ...phase, t: (t - 0.38) / 0.62 })
   } else {
+    if (theme === 'monv' && kind === 'wheel') {
+      gestures.wheel(c, { ...phase, viewport: { x: 480, y: 230, width: 960, height: 460, scale: 1 } })
+      return
+    }
     if (kind === 'wheel') c.rotate(Math.PI / 2)
     if (kind === 'flick') c.translate(-60, 0)
     c.scale(4, 4)

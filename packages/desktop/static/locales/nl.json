@@ -231,6 +231,27 @@
       "reward": "Valkenbanier"
     },
     "berserkHint": "Klik om het zwaard te zwaaien of rechtsklik voor de stoot van de Witte Valk. Houd ingedrukt en laat los om het armkanon af te vuren. Teken een cirkel voor de zonsverduistering.",
+    "monvEffects": {
+      "click": "Lichtstraal",
+      "context": "Runenblaadjes",
+      "charge": "Hemelsnede",
+      "middle": "Zonnedonder",
+      "circle": "Goddelijk slagveld",
+      "hover": "Lichtspoor",
+      "combo": "Geestparel",
+      "stroke": "Zegel tekenen",
+      "flick": "Hemelstraal",
+      "dwell": "Stenen parel",
+      "wheel": "Bloemenregen",
+      "arrival": "Open sluier",
+      "departure": "Stil meer",
+      "scene": "Licht en bloesem",
+      "selection": "Geestzegel",
+      "writing": "Vallend blaadje",
+      "save": "Parelzegel",
+      "reward": "Bloei"
+    },
+    "monvHint": "Klik voor licht of klik rechts voor bloemen. Houd vast en laat los voor tien stralen. Druk op het muiswiel voor donder of teken een cirkel voor het slagveld.",
     "willowEffects": {
       "click": "Waterkringen",
       "context": "Wilgengordijn",
@@ -273,6 +294,27 @@
       "reward": "Vervuld lot"
     },
     "shiYiHint": "Houd ingedrukt en laat los voor het hemelse oordeel. Druk op het muiswiel voor de Qilin of teken een cirkel om de hemel te openen.",
+    "huoLingerEffects": {
+      "click": "Bloem in de hand",
+      "context": "Twee vlinders",
+      "charge": "Heilige vlam",
+      "middle": "Rode veer",
+      "circle": "Vermiljoenrode vogel",
+      "hover": "Vuurspoor",
+      "combo": "Bloemen en veren",
+      "stroke": "Zijden lint",
+      "flick": "Rode flits",
+      "dwell": "Rustende vlinder",
+      "wheel": "Wind in het bos",
+      "arrival": "Bloeiende takken",
+      "departure": "Laatste vonk",
+      "scene": "Bloemenbrief",
+      "selection": "Gouden tak",
+      "writing": "Inktbloem",
+      "save": "Vederzegel",
+      "reward": "Vlinderbode"
+    },
+    "huoLingerHint": "Klik voor een bloem of rechtsklik voor twee vlinders. Houd ingedrukt en laat los voor de vlam. Een middelklik werpt een veer. Teken een cirkel om de vermiljoenrode vogel te roepen.",
     "twinShiEffects": {
       "click": "Kunpeng-vleugels",
       "context": "Dubbele pupillen",
@@ -410,6 +452,10 @@
       "2": "Slagveld van de eclips",
       "3": "Vreugdevuur van dromen"
     },
+    "monv": {
+      "1": "Zwart gewaad",
+      "2": "Ware gedaante"
+    },
     "willow-god": {
       "1": "Werelden in een blad",
       "2": "De wilg ontwaakt",
@@ -419,6 +465,11 @@
       "1": "Dubbele pupillen",
       "2": "Negen stappen van de Qilin",
       "3": "Hemelpoort"
+    },
+    "huo-linger": {
+      "1": "Bloem in de hand",
+      "2": "Vuurmoerbeibos",
+      "3": "Blik in het maanlicht"
     },
     "twin-shi": {
       "1": "Botsing",

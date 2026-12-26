@@ -5,10 +5,12 @@ import { distance, type Loop } from './pointerPath'
 import { BoneWave } from './boneSpurs/wheel'
 import type { Pen } from './arcs/ink'
 import { lifetime, type TengEffect } from './teng'
+import { spellTiming } from './monv'
 import { chargeTime, durations } from './madara'
 import { prepareTeng } from './teng/sprites'
 import { prepareForest } from './pineInk/paint'
 import { sunwardBurst } from './designs/sunward'
+import { duration as mulberryDuration } from './fireMulberry/gestures'
 import { eruptionDuration } from './marineford/sun'
 import { duration as crowDuration } from './itachi'
 import { circleDuration as novaDuration } from './namek/nova'
@@ -30,7 +32,9 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const fire = scene.effect === 'fireOath'
   const crow = scene.effect === 'crowMoon'
   const madara = scene.effect === 'madara'
+  const mulberry = scene.effect === 'fireMulberry'
   const namek = scene.effect === 'kiSurge'
+  const jietian = scene.effect === 'jietian'
   const willow = scene.effect === 'willow'
   const gates = scene.effect === 'eightGates'
   const shiYi = scene.effect === 'shiYi'
@@ -95,7 +99,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         return
       }
       // A resting pointer can stay here for minutes, even on high refresh rate displays.
-      if (kind === 'dwell' || ((madara || namek || gates) && (kind === 'circle' || kind === 'charge'))) {
+      if (kind === 'dwell' || ((jietian || madara || namek || gates || mulberry) && (kind === 'circle' || kind === 'charge'))) {
         const tick = Math.floor(age / (1000 / (namek && !full ? 24 : 30)))
         if (tick === lastTick) {
           layer.frame = requestAnimationFrame(frame)
@@ -111,7 +115,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         pen.translate(center.x - left, center.y - top)
       }
       // Composite dense effects once so overlapping needles and plasma fade together.
-      if (namek || madara || crow || gates) {
+      if (namek || gates || madara || crow || jietian) {
         pen.canvas.style.opacity = String((full ? 1 : 0.76) * Math.min(1, age / 48, remaining / Math.min(300, duration * 0.31)))
       } else if (pine && kind === 'circle') {
         pen.canvas.style.opacity = String((full ? 1 : 0.8) * Math.min(1, age / 48, remaining / 390))
@@ -197,6 +201,37 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     if (spell) animate(kind, spell.center, spell.radius, spell.duration, spell.paint)
   }
 
+  function spell(kind: keyof typeof spellTiming, point: Point, power = 1, angle = 0, direction = 1) {
+    const box = host.getBoundingClientRect()
+    const left = Math.max(0, box.left)
+    const top = Math.max(0, box.top)
+    const width = Math.min(window.innerWidth, box.right) - left
+    const height = Math.min(window.innerHeight, box.bottom) - top
+    if (width <= 0 || height <= 0) return
+    const acrossPane = kind === 'arrival' || kind === 'departure' || kind === 'wheel'
+    const duration = spellTiming[kind]
+    const radius = { middle: 400, release: 455, charge: 208, circle: 308, combo: 244, dwell: 95, flick: 232,
+      arrival: 0, departure: 0, wheel: 0 }[kind]
+    const size = Math.min(radius * scale, width * 0.5, height * 0.5)
+    const inset = kind === 'circle' || kind === 'middle' || kind === 'combo' ? size * 0.88 : 0
+    const center = acrossPane ? { x: left + width / 2, y: top + height / 2 } : {
+      x: Math.max(left + inset, Math.min(left + width - inset, point.x)),
+      y: Math.max(top + inset, Math.min(top + height - inset, point.y))
+    }
+    const lifetime = kind === 'charge' ? Infinity : duration
+    animate(kind, center, acrossPane ? Infinity : size * 1.24, lifetime, (c, age) => {
+      if (!acrossPane) {
+        c.rotate(angle)
+        c.scale(size / 50, size / 50)
+      }
+      const t = unit(age / duration)
+      design[kind](c, {
+        viewport: { x: center.x - left, y: center.y - top, width, height, scale },
+        t, a: age / 260, i: direction, power: kind === 'charge' ? t : power, accent: scene.primary
+      })
+    })
+  }
+
   function namekStage(kind: Exclude<Effect, 'wheel' | 'circle' | 'stroke'>, point: Point, power = 1, angle = 0) {
     const duration = {
       charge: 1150, dwell: 2380, release: 1210, middle: 1270, combo: 2190, flick: 850, arrival: 970, departure: 970
@@ -227,6 +262,46 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     })
   }
 
+  function mulberryStage(kind: keyof typeof mulberryDuration, point: Point, strength = 1, angle = 0, direction = 1) {
+    const duration = mulberryDuration[kind]
+    const lifetime = kind === 'charge' ? Infinity : duration
+    const box = host.getBoundingClientRect()
+    const left = Math.max(0, box.left)
+    const top = Math.max(0, box.top)
+    const width = Math.min(window.innerWidth, box.right) - left
+    const height = Math.min(window.innerHeight, box.bottom) - top
+    if (width <= 0 || height <= 0) return
+    const pane = kind === 'wheel' || kind === 'arrival' || kind === 'departure'
+    const size = Math.min(width / 1080, height / 770, 1.25) * scale
+    const zoom = pane || kind === 'circle' ? size : Math.min(1, Math.max(0.54, size))
+    let center = point
+    if (pane) {
+      center = { x: left + width / 2, y: top + height / 2 }
+    } else if (kind === 'circle') {
+      // Leave room for both wingtips when the loop grazes the edge of a split pane.
+      center = {
+        x: Math.min(left + width - 475 * zoom, Math.max(left + 475 * zoom, point.x)),
+        y: Math.min(top + height - 320 * zoom, Math.max(top + 365 * zoom, point.y))
+      }
+    }
+    const radius = kind === 'charge' ? 280 * zoom : kind === 'dwell' ? 255 * zoom
+      : kind === 'combo' ? 320 * zoom : Infinity
+    animate(kind, center, radius, lifetime, (c, age) => {
+      const t = unit(age / duration)
+      if (kind === 'circle') {
+        c.fillStyle = full ? '#10081699' : '#10081652'
+        c.fillRect(left - center.x, top - center.y, width, height)
+      }
+      c.scale(zoom, zoom)
+      c.globalCompositeOperation = 'lighter'
+      design[kind](c, {
+        viewport: { width: width / zoom, height: height / zoom, x: (center.x - left) / zoom, y: (center.y - top) / zoom, scale: zoom },
+        t, a: kind === 'charge' ? age / 1000 : angle, i: direction,
+        power: kind === 'charge' ? t : strength, accent: scene.primary
+      })
+    })
+  }
+
   function gateStage(kind: GateGesture, point: Point, power = 1, angle = 0, spin = 1) {
     const duration = gateDurations[kind]
     const radius = kind === 'wheel' ? 258 * scale : Infinity
@@ -250,8 +325,16 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function charge(point: Point, art: Scene) {
+    if (jietian) {
+      spell('charge', point)
+      return
+    }
     if (crow) {
       crowStage('charge', point)
+      return
+    }
+    if (mulberry) {
+      mulberryStage('charge', point)
       return
     }
     if (gates) {
@@ -286,8 +369,16 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene) {
+    if (jietian) {
+      spell(kind, point, strength)
+      return
+    }
     if (crow) {
       crowStage(kind, point, strength)
+      return
+    }
+    if (mulberry) {
+      mulberryStage(kind, point, strength)
       return
     }
     if (gates) {
@@ -337,12 +428,20 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function circle(point: Loop) {
+    if (jietian) {
+      spell('circle', point, 1, 0, point.spin)
+      return
+    }
     if (crow) {
       crowStage('circle', point, point.radius, point.spin)
       return
     }
     if (madara) {
       madaraCast('circle', point)
+      return
+    }
+    if (mulberry) {
+      mulberryStage('circle', point, unit(point.radius / 150), point.origin, point.spin)
       return
     }
     if (gates) {
@@ -408,8 +507,16 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function flick(landing: Point, angle: number) {
+    if (jietian) {
+      spell('flick', landing, 1, angle)
+      return
+    }
     if (crow) {
       crowStage('flick', landing, 1, 1, angle)
+      return
+    }
+    if (mulberry) {
+      mulberryStage('flick', landing, 1, angle)
       return
     }
     if (gates) {
@@ -471,8 +578,12 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         design.stroke(c, { path: points, t: unit(age / 300), a: age / 920, power: scale, i: 0, accent: art.primary })
         return
       }
-      if (namek || gates) {
+      if (jietian || namek || gates) {
         design.stroke(c, { path: points, t: unit(age / 300), a: age / 260, power: scale, i: 0, accent: art.primary })
+        return
+      }
+      if (mulberry) {
+        design.stroke(c, { path: points, t: 1 - unit(remaining / 540), a: age / 1000, power: scale, i: 0, accent: art.primary })
         return
       }
       const fade = 1 - unit(remaining / 540)
@@ -523,8 +634,16 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function dwell(point: Point) {
+    if (jietian) {
+      spell('dwell', point)
+      return
+    }
     if (crow) {
       crowStage('dwell', point)
+      return
+    }
+    if (mulberry) {
+      mulberryStage('dwell', point)
       return
     }
     if (gates) {
@@ -549,8 +668,16 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function edge(kind: 'arrival' | 'departure', point: Point) {
+    if (jietian) {
+      spell(kind, point)
+      return
+    }
     if (crow) {
       crowStage(kind, point)
+      return
+    }
+    if (mulberry) {
+      mulberryStage(kind, point)
       return
     }
     if (gates) {
@@ -667,11 +794,27 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
 
   let wheelPower = 0
   function wheel(point: Point, dx: number, dy: number) {
+    if (jietian) {
+      const direction = Math.sign(dy || dx)
+      if (active?.kind !== 'wheel' || direction !== wheelDirection) {
+        wheelDirection = direction
+        spell('wheel', point, 1, 0, direction)
+      }
+      return
+    }
     if (crow) {
       const direction = Math.sign(dy || dx)
       if (active?.kind !== 'wheel' || direction !== wheelDirection || active.until - performance.now() < 460) {
         wheelDirection = direction
         crowStage('wheel', point, 1, direction, -0.52)
+      }
+      return
+    }
+    if (mulberry) {
+      const direction = Math.sign(dy || dx)
+      if (active?.kind !== 'wheel' || wheelDirection !== direction || active.until - performance.now() < 360) {
+        wheelDirection = direction
+        mulberryStage('wheel', point, 1, 0, direction)
       }
       return
     }

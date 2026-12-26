@@ -4,8 +4,11 @@ import { drawHorizon } from '../themeInteraction/eren/scenes'
 import { drawMagic } from '../themeInteraction/mar/scenes'
 import { drawRoses } from '../themeInteraction/geass'
 import { driftingAsh } from '../themeInteraction/berserk/scenes'
+import { coverSparks } from '../themeInteraction/monv'
 import { willowDew } from '../themeInteraction/willow/scenes'
 import { jadeDust } from '../themeInteraction/shiYi'
+import { prepareMulberry } from '../themeInteraction/fireMulberry/sprites'
+import { mulberryLights } from '../themeInteraction/fireMulberry/scenes'
 import { duelLights } from '../themeInteraction/twinShi/scenes'
 import { driftingSand } from '../themeInteraction/sandBone/scenes'
 import { drawSpores } from '../themeInteraction/parasyte/scenes'
@@ -31,9 +34,10 @@ export function attachCoverMotion(
   host: HTMLElement,
   layer: HTMLElement,
   full: boolean,
-  theme: 'hinata' | 'fujihana' | 'haku' | 'eren' | 'berserk' | 'shi-yi' | 'twin-shi' | 'willow-god' | 'sand-bone' | 'mar-heaven' | 'parasyte' | 'tempest' | 'code-geass' | 'namek-awakening' | AnimeTheme
+  theme: 'monv' | 'hinata' | 'fujihana' | 'haku' | 'eren' | 'berserk' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'willow-god' | 'sand-bone' | 'mar-heaven' | 'parasyte' | 'tempest' | 'code-geass' | 'namek-awakening' | AnimeTheme
 ) {
   const haku = theme === 'haku' ? createHakuRenderer(host) : undefined
+  if (theme === 'huo-linger') void prepareMulberry()
   const namek = theme === 'namek-awakening' ? createNamekRenderer(host, full) : undefined
   const visible = new Map<Element, Cover>()
   const observed = new Set<Element>()
@@ -70,7 +74,7 @@ export function attachCoverMotion(
       x = bounds.left
     }
     const height = Math.min(bounds.height, parseFloat(style.height) || bounds.height)
-    const top = bounds.top + (bounds.height - height) / 2
+    const top = bounds.top + (theme === 'monv' ? 0 : (bounds.height - height) / 2)
     const canvas = cover.pen.canvas
     const left = x - origin.left + 'px'
     const offset = top - origin.top + 'px'
@@ -113,8 +117,10 @@ export function attachCoverMotion(
       else if (theme === 'mar-heaven') drawMagic(pen, slot, seconds, full, width, height)
       else if (theme === 'code-geass') drawRoses(pen, slot, seconds, full, width, height)
       else if (theme === 'berserk') driftingAsh(pen, slot, seconds, full, width, height)
+      else if (theme === 'monv') coverSparks(pen, slot, seconds, full, width, height)
       else if (theme === 'willow-god') willowDew(pen, slot, seconds, full, width, height)
       else if (theme === 'shi-yi') jadeDust(pen, seconds, full, width, height)
+      else if (theme === 'huo-linger') mulberryLights(pen, slot, seconds, full, width, height)
       else if (theme === 'twin-shi') duelLights(pen, slot, seconds, full, width, height)
       else if (theme === 'sand-bone') driftingSand(pen, slot, seconds, full, width, height)
       else if (theme === 'parasyte') drawSpores(pen, slot, seconds, full, width, height)

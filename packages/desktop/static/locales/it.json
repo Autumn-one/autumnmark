@@ -231,6 +231,27 @@
       "reward": "Stendardo del Falco"
     },
     "berserkHint": "Fai clic per brandire la spada o usa il tasto destro per l’affondo del Falco. Tieni premuto e rilascia per sparare con il cannone. Traccia un cerchio per evocare l’eclissi.",
+    "monvEffects": {
+      "click": "Raggio di luce",
+      "context": "Petali incisi",
+      "charge": "Taglio celeste",
+      "middle": "Tuono solare",
+      "circle": "Campo divino",
+      "hover": "Scia di luce",
+      "combo": "Perla spirituale",
+      "stroke": "Traccia del sigillo",
+      "flick": "Lampo celeste",
+      "dwell": "Perla di pietra",
+      "wheel": "Pioggia di petali",
+      "arrival": "Velo aperto",
+      "departure": "Lago calmo",
+      "scene": "Luce e petali",
+      "selection": "Sigillo mentale",
+      "writing": "Petalo al vento",
+      "save": "Sigillo di perla",
+      "reward": "Fioritura"
+    },
+    "monvHint": "Fai clic per un raggio o clic destro per i petali. Tieni premuto e rilascia per dieci raggi, premi la rotella per il tuono o traccia un cerchio per aprire il campo di battaglia.",
     "willowEffects": {
       "click": "Cerchi sull’acqua",
       "context": "Velo di salice",
@@ -273,6 +294,27 @@
       "reward": "Destino compiuto"
     },
     "shiYiHint": "Tieni premuto e rilascia per il giudizio celeste. Premi la rotella per evocare il Qilin o traccia un cerchio per aprire il cielo.",
+    "huoLingerEffects": {
+      "click": "Fiore sul palmo",
+      "context": "Due farfalle",
+      "charge": "Fiamma sacra",
+      "middle": "Piuma scarlatta",
+      "circle": "Uccello vermiglio",
+      "hover": "Scia di brace",
+      "combo": "Fiori e piume",
+      "stroke": "Nastro di seta",
+      "flick": "Lampo rosso",
+      "dwell": "Farfalla a riposo",
+      "wheel": "Vento nel bosco",
+      "arrival": "Rami fioriti",
+      "departure": "Ultima brace",
+      "scene": "Lettera fiorita",
+      "selection": "Ramo dorato",
+      "writing": "Fiore d’inchiostro",
+      "save": "Sigillo di piuma",
+      "reward": "Farfalla messaggera"
+    },
+    "huoLingerHint": "Fai clic per aprire il fiore o clic destro per liberare due farfalle. Tieni premuto e rilascia per la fiamma. Il clic centrale lancia una piuma. Disegna un cerchio per evocare l’uccello vermiglio.",
     "twinShiEffects": {
       "click": "Ali di Kunpeng",
       "context": "Doppie pupille",
@@ -410,6 +452,10 @@
       "2": "Il campo dell’eclissi",
       "3": "Il falò dei sogni"
     },
+    "monv": {
+      "1": "Veste nera",
+      "2": "Vera forma"
+    },
     "willow-god": {
       "1": "Mondi in una foglia",
       "2": "Il salice si risveglia",
@@ -419,6 +465,11 @@
       "1": "Doppie pupille",
       "2": "Nove passi del Qilin",
       "3": "Porta celeste"
+    },
+    "huo-linger": {
+      "1": "Fiore nella mano",
+      "2": "Gelsi di fuoco",
+      "3": "Sguardo al chiaro di luna"
     },
     "twin-shi": {
       "1": "Scontro",
