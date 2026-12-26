@@ -26,6 +26,7 @@ import {
   type Shape
 } from './motion'
 import { tengGestures } from '../teng'
+import { battleGestures } from '../sevenGods'
 import { skull } from '../teng/crowd'
 
 const thorn = layers(
@@ -94,21 +95,11 @@ const lance = layers(
   icon('M0 -11L5 1L0 7L-5 1Z', '#ffa62e', '#f9dd6a'),
   line('M0 -8V10', '#fffce0', 1.6)
 )
-const dragon: Shape = (c, f) => {
-  for (let i = 0; i < 12; i++) {
-    const x = i * 6 - 34
-    const a = i * 0.53 - f.a
-    put(c, f, scale, x, 18 * sin(a), 4 + i * 0.52, -PI / 2 + cos(a))
-  }
-  put(c, f, lance, 36, sin(5.83 - f.a) * 18, 11, PI / 2)
-}
 export const sevenGods: Design = {
   charge: layers(orbit(lance, 7, 23, 14, 0.68), plant(scale, 10)),
   release: fan(lance, 7, 34, 2.85, 34),
-  circle: layers(orbit(scale, 21, 33, 6, 0.27), orbit(lance, 7, 17, 10, -0.7)),
-  middle: layers(dragon, row(lance, 7, 12, -44)),
+  ...battleGestures,
   combo: layers(plant(scale, 22), spiral(lance, 7, 0.25, 16)),
-  wheel: dragon,
   flick: projectile(lance, '#e19931', 5, -14),
   stroke: layers(plant(scale, 10, -9), plant(scale, 10, 9)),
   arrival: flight(scale, 7, 13, -16),

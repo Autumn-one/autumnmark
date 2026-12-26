@@ -273,6 +273,11 @@
       "reward": "Çiçeklenme"
     },
     "monvHint": "Işık için tıklayın, çiçekler için sağ tıklayın. On ışın için basılı tutup bırakın, gök gürültüsü için tekerleğe basın veya savaş alanı için bir daire çizin.",
+    "sevenGodsEffects": {
+      "wheel": "Kaydırma · Yedi gök ateşi",
+      "circle": "Daire · Xiling sunağı",
+      "middle": "Orta tık · Kemik kırılması"
+    },
     "huangEffects": {
       "click": "Kılıç otu",
       "context": "Yeniden doğuş",

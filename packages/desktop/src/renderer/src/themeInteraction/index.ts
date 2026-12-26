@@ -112,7 +112,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const excluded = 'button, a, input, select, textarea, video, audio, .mu-link, .mu-inline-image, .mu-embedded-image, .mu-embedded-video, [role="button"]'
   const allowed = (allowInactive = false) => available(allowInactive) && !muted()
   const gestures = anime ? animeGestures(host, anime, options, brush.draw, play, allowed, excluded, capture) : undefined
-  const pointer = pointerGestures(host, id, scene, options, allowed, activePane, excluded, signal)
+  const pointer = pointerGestures(host, id, scene, options, allowed, activePane, excluded, signal, play)
   const trail = options.hover && !anime
     ? (kimimaro ? spineTrail(host, full, () => pointer?.suppressTrail() ?? false) : hoverTrail(host, scene, full))
     : undefined
@@ -300,7 +300,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     brush.draw({ x: event.clientX, y: event.clientY }, response, undefined, 0, 1, artwork)
   }
   function hover(event: PointerEvent) {
-    if (((gates || crow || pupils || madara || mulberry || effect === 'jietian' || wind || huang || willow || danxin || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
+    if (((gates || crow || pupils || madara || mulberry || effect === 'jietian' || wind || huang || willow || danxin || effect === 'moonBlade' || effect === 'kiSurge' || effect === 'dragonSeal') && pointer?.suppressTrail()) ||
       event.buttons || event.pointerType === 'touch' || !available() || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !(event.target instanceof Element) || event.target.closest(excluded)) {

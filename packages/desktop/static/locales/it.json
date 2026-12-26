@@ -273,6 +273,11 @@
       "reward": "Fioritura"
     },
     "monvHint": "Fai clic per un raggio o clic destro per i petali. Tieni premuto e rilascia per dieci raggi, premi la rotella per il tuono o traccia un cerchio per aprire il campo di battaglia.",
+    "sevenGodsEffects": {
+      "wheel": "Rotella · Sette fuochi celesti",
+      "circle": "Cerchio · Altare di Xiling",
+      "middle": "Clic centrale · Osso infranto"
+    },
     "huangEffects": {
       "click": "Erba spada",
       "context": "Rinascita",
