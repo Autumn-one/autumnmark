@@ -983,6 +983,7 @@
     "replacementPlaceholder": "Değiştirme",
     "replaceAll": "Tümünü Değiştir",
     "replaceSingle": "Tek Değiştir",
+    "ambiguousCapture": "Grup bir karakteri böldüğü için değiştirme durduruldu. Tüm eşleşme için $0 kullanın.",
     "invalidRegex": "Geçersiz düzenli ifade \"{pattern}\"",
     "regexMatchEmpty": "Düzenli ifade boş dizeyle eşleşiyor \"{pattern}\"",
     "searchResultInfo": "{fileCount} dosyada {matchCount} eşleşme",

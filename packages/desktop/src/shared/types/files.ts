@@ -245,6 +245,10 @@ export interface DocumentViewState {
 /** Save-affecting options participate in dirty detection alongside Markdown text. */
 export interface SaveFormatState {
   encoding: FileEncoding
+  /** Page offsets address the original bytes until a requested transcode commits. */
+  bufferedSourceEncoding?: FileEncoding
+  /** Absent on old paged drafts, where 0 did not request trimming. */
+  bufferedTail?: 'pending' | 'applied'
   lineEnding: LineEnding
   adjustLineEndingOnSave: boolean
   trimTrailingNewline: 0 | 1 | 2 | 3

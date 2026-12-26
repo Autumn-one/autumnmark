@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { spawn } from 'node:child_process'
+import { editOfflineFile, readOfflineFile } from '../../../src/skill/offlineFiles'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -77,6 +78,29 @@ async function runBridge(
 describe('AutumnMark Skill offline & media bridge commands', () => {
   let home = ''
   let workspace = ''
+
+  it('refuses to replace a version changed while locating the editor', async() => {
+    const target = path.join(workspace, 'race.md')
+    writeFileSync(target, 'old')
+    const { revision } = await readOfflineFile(target)
+    const input = { path: target, revision, markdown: 'replacement' }
+    await expect(editOfflineFile(input, async file => {
+      writeFileSync(file, 'external')
+      return undefined
+    })).rejects.toThrow('file-changed')
+    expect(readFileSync(target, 'utf8')).toBe('external')
+  })
+
+  it('accepts at most one concurrent edit based on the same revision', async() => {
+    const target = path.join(workspace, 'pair.md')
+    writeFileSync(target, 'old')
+    const { revision } = await readOfflineFile(target)
+    const changes = ['first', 'second'].map(markdown => editOfflineFile({ path: target, revision, markdown }))
+    const results = await Promise.allSettled(changes)
+    expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
+    expect(results.filter(result => result.status === 'rejected')).toHaveLength(1)
+    expect(['first', 'second']).toContain(readFileSync(target, 'utf8'))
+  })
 
   beforeEach(() => {
     ipcOnListeners.clear()

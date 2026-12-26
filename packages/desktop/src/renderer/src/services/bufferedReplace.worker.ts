@@ -4,7 +4,7 @@ import type { IMarkdownToStateOptions } from '@muyajs/core/state/markdownToState
 import { parseMarkdownWithSourceOffsets } from '@muyajs/core/state/markdownToState'
 import ExportMarkdown from '@muyajs/core/state/stateToMarkdown'
 import type { TState } from '@muyajs/core/state/types'
-import { buildRegexValue, createProjectedStringMatcher } from '@muyajs/core/utils/search'
+import { buildRegexValue, createProjectedStringMatcher, hasAmbiguousReplacement } from '@muyajs/core/utils/search'
 import {
   StreamingMediaProjector, SEARCH_MEDIA_SENTINEL, coversSearchMedia, searchSourceOffset,
   type ISearchTextProjection, type ISearchMediaSpan
@@ -70,7 +70,10 @@ function prepare(markdown: string, { query, match }: Scan, final: boolean): { co
     }
     parts.push(text.slice(start))
     projection.text = parts.join('')
-    return match(projection).map(result => ({
+    const matches = match(projection)
+    if (query.regexp && matches.some(item => hasAmbiguousReplacement(item, query.replacement)))
+      throw new Error('ambiguous-capture')
+    return matches.map(result => ({
       start: result.index, end: result.index + result.match.length,
       text: query.regexp ? buildRegexValue(result, query.replacement) : query.replacement
     }))

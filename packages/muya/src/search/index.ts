@@ -11,7 +11,7 @@ import { revealBlock, unfoldAllSections } from '../block/folding';
 import { DEFAULT_SEARCH_OPTIONS } from '../config';
 import { comparePaths, contentPath, resolveContent, resolveEndpoint } from '../selection/state';
 import { SelectionDirection, SelectionType } from '../selection/types';
-import { buildRegexValue, createProjectedStringMatcher, projectSearchText } from '../utils/search';
+import { buildRegexValue, createProjectedStringMatcher, hasAmbiguousReplacement, projectSearchText } from '../utils/search';
 import { SearchMediaLimit } from '../utils/searchMediaProjection';
 
 type SearchPosition = Pick<IAnchorFocusInfo, 'block' | 'offset'>;
@@ -273,21 +273,26 @@ export class Search {
             return this;
         if (this._dirty)
             this.search(this._query, { ...this._options, selectHighlight: false });
-        const { isSingle, isRegexp, fromSelection, ...rest } = opt;
+        const { isSingle, isRegexp, fromSelection, onAmbiguousCapture, ...rest } = opt;
         const options = Object.assign({}, this._options, rest, { isRegexp });
         const { matches, index } = this;
         const value = this._query;
 
         if (isSingle && fromSelection && matches.length) {
-            this._replaceFromSelection(replaceValue, options);
+            this._replaceFromSelection(replaceValue, options, onAmbiguousCapture);
             return this;
         }
 
         if (isSingle && !matches[index])
             return this;
         if (matches.length) {
+            const targets = isSingle ? [matches[index]] : matches;
+            if (isRegexp && targets.some(item => hasAmbiguousReplacement(item, replaceValue))) {
+                onAmbiguousCapture?.();
+                return this;
+            }
             this._innerReplace(
-                isSingle ? [matches[index]] : matches,
+                targets,
                 match => (isRegexp ? buildRegexValue(match, replaceValue) : replaceValue),
             );
             const highlightIndex = index < matches.length - 1 ? index : index - 1;
@@ -301,7 +306,7 @@ export class Search {
         return this;
     }
 
-    private _replaceFromSelection(replaceValue: string, options: ISearchOption): void {
+    private _replaceFromSelection(replaceValue: string, options: ISearchOption, onAmbiguousCapture?: () => void): void {
         const selection = this._muya.editor.selection.getTextSelection();
         let index = this.index;
         let selectedMatch = this._mediaSelection !== undefined && this._mediaSelection === this.matches[index];
@@ -318,6 +323,10 @@ export class Search {
             return;
         }
         const match = this.matches[index];
+        if (options.isRegexp && hasAmbiguousReplacement(match, replaceValue)) {
+            onAmbiguousCapture?.();
+            return;
+        }
         const replacement = options.isRegexp ? buildRegexValue(match, replaceValue) : replaceValue;
         const focused = document.activeElement;
         this._updating = true;
@@ -457,13 +466,14 @@ export class Search {
                         }
                         const strMatches = matchText(cached.projection);
                         matches.push(
-                            ...strMatches.map(({ index, match, subMatches }) => {
+                            ...strMatches.map(({ index, match, subMatches, ambiguousCaptures }) => {
                                 return {
                                     block,
                                     start: index,
                                     end: index + match.length,
                                     match,
                                     subMatches,
+                                    ...(ambiguousCaptures ? { ambiguousCaptures } : {}),
                                 };
                             }),
                         );

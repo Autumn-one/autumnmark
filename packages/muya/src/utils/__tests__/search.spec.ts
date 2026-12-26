@@ -1,6 +1,6 @@
 import type { IMatch } from '../../search/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildRegexValue, matchString } from '../search';
+import { buildRegexValue, hasAmbiguousReplacement, matchString } from '../search';
 
 // A matching loop that never advances past a zero-width match calls `exec`
 // forever. Cap the calls so such a regression fails fast instead of hanging
@@ -245,6 +245,40 @@ describe('matchString — grapheme clusters are one unit', () => {
     const PERSON = '\u{1F9D1}';
     const E_ACUTE = 'e\u0301';
 
+    it.each(['e\u0301', '👍🏽', FAMILY])('keeps an identity capture intact for %s', (text) => {
+        const [item] = matchString(text, '(.)', { isRegexp: true });
+        expect(buildRegexValue(item!, '$1')).toBe(text);
+        const [suffix] = matchString(`a${text}`, '(a)(.)', { isRegexp: true });
+        expect(buildRegexValue(suffix!, '$1-$2')).toBe(`a-${text}`);
+    });
+
+    it.each([
+        ['e\u0301', '(e)(?=(\u0301))', '$1$2'],
+        ['e\u0301', '(?<=(e))(\u0301)', '$1$2'],
+        ['e\u0301', '(e)(?=())', '$2'],
+        ['ae\u0301x', '()(.{2})', '$1'],
+        ['ae\u0301x', '(a)(e)|(\u0301)(x)', '$3'],
+        ['e\u0301', '(e)|(\u0301)', '$2'],
+    ])('refuses overlapping or missing captures for %s with %s', (text, pattern, replacement) => {
+        const [item] = matchString(text, pattern, { isRegexp: true });
+        expect(hasAmbiguousReplacement(item!, replacement)).toBe(true);
+        expect(buildRegexValue(item!, replacement)).toBe(text);
+        expect(buildRegexValue(item!, '$0')).toBe(text);
+        expect(buildRegexValue(item!, 'literal')).toBe('literal');
+    });
+
+    it('preserves merged captures and rejects only references to ambiguous partial groups', () => {
+        const text = `${FAMILY}z`;
+        const [whole] = matchString(text, '(.{2})', { isRegexp: true });
+        expect(buildRegexValue(whole!, '$1')).toBe(text);
+        const [split] = matchString(text, '(.)(.)', { isRegexp: true });
+        expect(hasAmbiguousReplacement(split!, '$1|$2')).toBe(true);
+        expect(buildRegexValue(split!, '$1|$2')).toBe(text);
+        expect(buildRegexValue(split!, '$0 $$1')).toBe(`${text} $1`);
+        const [look] = matchString('x👍🏽', '(?<=(x))(.)', { isRegexp: true });
+        expect(buildRegexValue(look!, '$2-$1')).toBe('👍🏽-x');
+    });
+
     it('regexp `.` matches a ZWJ sequence as one character', () => {
         const matches = matchString(`${FAMILY}z`, '.', { isRegexp: true });
         expect(matches.map(m => m.match)).toEqual([FAMILY, 'z']);
@@ -284,6 +318,15 @@ describe('matchString — grapheme clusters are one unit', () => {
         const matches = matchString(`a${FAMILY}`, FAMILY, {});
         expect(matches.map(m => m.index)).toEqual([1]);
     });
+});
+
+it.each(['中文', 'café', 'cafe\u0301', '💡', '--'])('checks Unicode neighbors of %s', (word) => {
+    const text = `${word} A${word}B`;
+    expect(matchString(text, word, { isWholeWord: true }).map(m => m.index)).toEqual([0]);
+});
+
+it('checks Unicode neighbors after falling back to legacy regexp syntax', () => {
+    expect(matchString('a-b 中a-b', 'a\\-b', { isWholeWord: true, isRegexp: true }).map(m => m.index)).toEqual([0]);
 });
 
 it('applies both word boundaries to each regex alternative', () => {

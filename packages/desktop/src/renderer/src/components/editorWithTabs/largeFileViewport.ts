@@ -1,4 +1,5 @@
 import { nextTick } from 'vue'
+import { readBufferedTextRange } from '@shared/bufferedEdit'
 import { getMarkdownOutline, parseMarkdownWithSourceOffsets, type ClipboardText, type IViewportOverlap, type Muya } from '@muyajs/core'
 import { getMarkdownToStateOptions } from '@muyajs/core/state/markdownToState'
 import { getReferenceDefinitionParagraphs, ReferenceDefinitionIndex } from '@muyajs/core/inline/referenceDefinitions'
@@ -481,6 +482,7 @@ export class LargeFileViewport {
     showClipboardLimit(): void
     showPasteLimit(): void
     replaceBlockLimit(): string
+    ambiguousCapture(): string
     editLimit(hasPendingEdits?: boolean): string
   }) {}
 
@@ -3758,6 +3760,39 @@ export class LargeFileViewport {
     if (delta) drag.frame = requestAnimationFrame(() => this._dragRange(drag))
   }
 
+  async readForAiCopy(id: string, selection: string): Promise<string | undefined> {
+    const file = this._file
+    const first = this._pages[0]?.disk
+    if (!file || file.id !== id || !first || this._loading || this._seekTarget) return
+    const selected = this._documentRange
+    const patches = this._patches
+    const version = this._chatVersion()
+    const scroll = this._scrollSelection
+    if (scroll) return this.selectionForFind(id) || undefined
+    if (!selected && selection) return selection
+    const range = selected ?? {
+      start: { page: 0, offset: 0 }, end: { page: first.count - 1, offset: BUFFERED_PAGE_END }
+    }
+    const current = () => this._file === file && this._documentRange === selected &&
+      this._patches === patches && this._chatVersion() === version
+    let pages: LargeFilePage[] = []
+    const read = async(index: number) => {
+      if (!pages.length) pages = await this._readScanPages(id, index, first, this._memory, this._snapshot)
+      if (!current()) throw new Error('Selection changed during copy')
+      const page = pages.shift()
+      if (!page || page.index !== index) throw new Error('Missing selection page')
+      const edit = patches.get(index)
+      return edit ? applyMarkdownEdits(page.text, [edit]) : page.text
+    }
+    const text = await readBufferedTextRange(range, first.count, read, LARGE_FILE_CLIPBOARD_MAX_UNITS)
+    if (!current()) return
+    if (text === null) {
+      this.port.showClipboardLimit()
+      return
+    }
+    return text
+  }
+
   selectionForFind(documentId: string): string {
     if (this._file?.id !== documentId || this._loading || this.port.sourceMode() !== this._source) return ''
     if (this._scrollSelection) {
@@ -4264,7 +4299,8 @@ export class LargeFileViewport {
           signal.addEventListener('abort', cancel, { once: true })
           worker.onmessage = (event: MessageEvent<BufferedReplaceResponse>) => {
             if ('error' in event.data) {
-              const message = event.data.error === 'block-too-large' ? this.port.replaceBlockLimit() : event.data.error
+              const message = event.data.error === 'block-too-large' ? this.port.replaceBlockLimit() :
+                event.data.error === 'ambiguous-capture' ? this.port.ambiguousCapture() : event.data.error
               reject(new Error(message))
             }
             else resolve(event.data)

@@ -38,6 +38,25 @@ const folded = [
     '',
 ].join('\n');
 
+it('preserves leading YAML indentation and annotated diagram fences', () => {
+    const source = '---\n  title: T\n  author: A\n---\n\n~~~~mermaid title="Workflow" {1}\nA-->B\n~~~~\n';
+    const state = new MarkdownToState().generate(source);
+    expect(new ExportMarkdown().generate(state)).toBe(source);
+});
+
+it.each([
+    ['a\nb', 2, 0],
+    ['a\nb\n', 3, 1],
+    ['', 1, 0],
+])('counts blank source lines only once in annotated code %s', async (body, rows, selected) => {
+    const source = `~~~js title="demo" {3}\n${body}\n~~~\n`;
+    const html = await new MarkdownToHtml(source).renderHtml();
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    expect(container.querySelectorAll('.mu-export-code-line')).toHaveLength(rows);
+    expect(container.querySelectorAll('.mu-export-code-highlight')).toHaveLength(selected);
+});
+
 describe('fold block syntax', () => {
     it('preserves the heading, comments, and full body through Markdown save', () => {
         const state = new MarkdownToState().generate(folded);

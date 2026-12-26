@@ -3,6 +3,13 @@ import { getNativeThemeSource, isDarkApplicationTheme, resolveThemeBackground } 
 import { oneDarkThemes, railscastsThemes } from 'common/theme'
 import type { LocalTheme } from '@shared/localTheme'
 
+it('respects important in the native background and breaks ties by source order', () => {
+  const css = ':root { --editorBgColor: #111111 !important; --editorBgColor: #FFFFFF; }'
+  const theme = { ...localTheme, css }
+  expect(resolveThemeBackground(theme.id, [theme])).toBe('#111111')
+  expect(resolveThemeBackground(theme.id, [{ ...theme, css: css.replace('#FFFFFF', '#FFFFFF !important') }])).toBe('#FFFFFF')
+})
+
 const localTheme: LocalTheme = {
   version: 1,
   id: 'local:light:11111111-1111-4111-8111-111111111111',

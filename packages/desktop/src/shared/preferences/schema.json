@@ -309,6 +309,7 @@
     "default": "utf8",
     "enum": [
       "ascii",
+      "iso88591",
       "utf8",
       "utf16be",
       "utf16le",

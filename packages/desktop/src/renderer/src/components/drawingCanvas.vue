@@ -128,8 +128,8 @@
             </option>
             <option
               v-for="item in card.document.headings"
-              :key="item.githubSlug"
-              :value="item.githubSlug"
+              :key="item.anchor"
+              :value="item.anchor"
             >
               {{ item.content }}
             </option>

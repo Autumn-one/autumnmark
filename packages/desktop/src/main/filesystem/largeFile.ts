@@ -1097,14 +1097,65 @@ export async function captureOriginalBytes(source: LargeFileSource, limit: numbe
   }
 }
 
+export interface BufferedFormatChange {
+  encoding: BufferedEncoding
+  bom: boolean
+  tail?: 0 | 1
+  ending: LineEnding
+  onlyEditedTail?: boolean
+}
+
+async function* formattedPages(
+  file: FileHandle, source: LargeFileSource, edits: Map<number, MarkdownEdit>,
+  format: BufferedFormatChange, lineEnding?: LineEnding
+) {
+  const target = { ...source, encoding: format.encoding, bom: format.bom }
+  if (target.bom) yield sourceBOM(target)
+  const page = async(index: number) => {
+    const { bytes } = await readPageBytes(file, source, index)
+    return applyPageEdit(source, bytes, edits.get(index))
+  }
+  // A suffix of empty lines may span many pages. Locate its start without retaining it.
+  let last = pageCount(source) - 1
+  let tail: string | undefined
+  if (format.tail !== undefined) {
+    while (last >= 0) {
+      const text = await page(last)
+      let end = text.length
+      while (end && (text[end - 1] === '\n' || text[end - 1] === '\r')) end--
+      if (end) {
+        tail = text.slice(0, end)
+        if (format.tail === 1) tail += format.ending === 'crlf' ? '\r\n' : '\n'
+        break
+      }
+      last--
+    }
+  }
+
+  let carry = ''
+  for (let index = 0; index <= last; index++) {
+    let text = index === last && tail !== undefined ? tail : await page(index)
+    if (lineEnding) {
+      text = carry + text
+      carry = index < last && text.endsWith('\r') ? '\r' : ''
+      text = (carry ? text.slice(0, -1) : text).replace(/\r\n?|\n/g, lineEnding === 'crlf' ? '\r\n' : '\n')
+    }
+    yield encodePage(text, target)
+  }
+}
+
 export async function writeLargeFile(
   source: LargeFileSource, destination: string, serialized: string, lineEnding?: LineEnding, verifyTarget?: () => Promise<void>,
   checkVideos = serialized.includes('~amv-') || !!bufferedDraftSnapshot(serialized),
-  observeOutput?: (chunk: Buffer) => void
+  observeOutput?: (chunk: Buffer) => void,
+  format?: BufferedFormatChange
 ): Promise<{ baseline: LargeFileBaseline; projection?: BufferedSaveProjection; expandedVideos: boolean }> {
   const edits = parseDraft(source, serialized).sort(([a], [b]) => a - b)
   const pageShifts: BufferedSaveProjection['pageShifts'] = []
   const count = pageCount(source)
+  // A previously committed policy needs no rewrite while the final page is untouched.
+  if (format?.onlyEditedTail && edits.at(-1)?.[0] !== count - 1 && !bufferedDraftSnapshot(serialized))
+    format = undefined
   const head = source.bom ? sourceBOM(source).length : 0
   let firstReflowedPage: number | undefined
   let canProject = true
@@ -1131,6 +1182,13 @@ export async function writeLargeFile(
   async function* chunks(): AsyncGenerator<Buffer> {
     const file = await openSource(source)
     try {
+      if (format) {
+        if (source.media || checkVideos) throw new Error('Cannot change the format of a projected media file.')
+        canProject = false
+        yield* formattedPages(file, source, new Map(edits), format, lineEnding)
+        await verify(file, source)
+        return
+      }
       if (lineEnding) {
         if (source.bom) yield sourceBOM(source)
         const byPage = new Map(edits)
@@ -1156,7 +1214,7 @@ export async function writeLargeFile(
     }
   }
 
-  const minimumBytes = lineEnding ? 0 :
+  const minimumBytes = lineEnding || format ? 0 :
     Math.max(0, sourceSize(source) - edits.length * (LARGE_FILE_PAGE_BYTES + 2 * lookahead))
   const input = source.media || checkVideos
     ? expandBufferedVideos(chunks(), source.encoding ?? 'utf8', () => { expandedVideos = true })

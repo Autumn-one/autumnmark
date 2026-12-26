@@ -32,7 +32,10 @@ function documentProposal(edits: unknown, document: DocumentChatRequest['documen
     }
     const local = selection && anchor !== undefined ? selection.markdown.indexOf(edit.find) : -1
     let start: number
-    if (selection && anchor !== undefined && local >= 0) {
+    if (!edit.find) {
+      if (!includedDocument || document.scope === 'viewport' || edits.length !== 1) return { error: 'invalidEdits' }
+      start = 0
+    } else if (selection && anchor !== undefined && local >= 0) {
       if (selection.markdown.indexOf(edit.find, local + 1) !== -1) return { error: 'invalidEdits' }
       start = anchor + local
     } else {

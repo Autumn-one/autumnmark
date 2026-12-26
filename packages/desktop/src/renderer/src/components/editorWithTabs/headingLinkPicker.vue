@@ -25,6 +25,9 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getMarkdownOutline } from '@muyajs/core'
+import { getMarkdownToStateOptions } from '@muyajs/core/state/markdownToState'
+import { BufferedOutlineReader } from '@/services/bufferedOutline'
+import { LARGE_FILE_SCAN_PAGES, type LargeFileDraft } from '@shared/largeFile'
 import { headingLinkFile, type HeadingLinkRequest } from '@/util/headingLinks'
 import { useEditorStore } from '@/store/editor'
 import { usePreferencesStore } from '@/store/preferences'
@@ -51,22 +54,58 @@ const localIndex = computed(() => {
 const loadingLocal = computed(() => !filename.value && !!editor.currentFile?.bufferedViewportPartial &&
   (!localIndex.value || !localIndex.value.failed && localIndex.value.scannedPages < localIndex.value.pageCount))
 
-watch([target, () => openTab.value && openTab.value.markdown], async([file, draft], _, onCleanup) => {
-  let current = true
-  onCleanup(() => { current = false })
+const draftTab = computed(() => openTab.value || undefined)
+watch([target, draftTab, () => draftTab.value?.markdown, () => draftTab.value?.largeFileEdits,
+  () => draftTab.value?.largeFileVersion, () => draftTab.value?.bufferedDocumentComplete] as const,
+async([file, tab, draft, edits, version, complete], _, onCleanup) => {
+  const controller = new AbortController()
+  const { signal } = controller
+  let reader: BufferedOutlineReader | undefined
+  onCleanup(() => {
+    controller.abort()
+    reader?.close()
+  })
   remote.value = []
   loading.value = false
   if (!file) return
   loading.value = true
   try {
+    if (tab && edits !== undefined && !complete) {
+      const pending: LargeFileDraft | undefined = edits ? JSON.parse(edits) : undefined
+      const changes = new Map(pending?.pages)
+      const read = (index: number) => window.electron.ipcRenderer.invoke(
+        'mt::large-file::pages', tab.id, index, LARGE_FILE_SCAN_PAGES, pending?.snapshot
+      )
+      const first = await read(0)
+      if (signal.aborted || !first.length) return
+      const base = first[0]
+      if (!pending?.snapshot && version && base.version !== version) return
+      const { cjkEmphasis, superSubScript, highlightSyntax, inlineDiff } = preferences
+      const options = { ...getMarkdownToStateOptions(preferences), cjkEmphasis, superSubScript, highlightSyntax, inlineDiff }
+      const headings: typeof remote.value = []
+      reader = new BufferedOutlineReader()
+      await reader.scan(base.count, 0, undefined, undefined, options, signal, async index => {
+        const pages = index === 0 ? first : await read(index)
+        if (!pages.length || pages.some(page => page.version !== base.version || page.count !== base.count))
+          throw new Error('Heading target changed')
+        return pages.map(page => ({ text: page.text, edit: changes.get(page.index) }))
+      }, update => {
+        headings.length = update.start
+        for (const item of update.items) headings.push(item)
+      })
+      if (!signal.aborted) remote.value = headings
+      return
+    }
     const markdown = typeof draft === 'string' ? draft : await window.electron.ipcRenderer.invoke(
       'mt::read-heading-link-document', file.pathname, preferences.autoGuessEncoding
     )
-    if (current && markdown != null) remote.value = getMarkdownOutline(markdown, preferences).headings
+    if (!signal.aborted && markdown != null) remote.value = getMarkdownOutline(markdown, preferences).headings
   } catch {
-    if (current) remote.value = []
+    if (!signal.aborted) remote.value = []
   } finally {
-    if (current) loading.value = false
+    reader?.close()
+    reader = undefined
+    if (!signal.aborted) loading.value = false
   }
 }, { immediate: true })
 

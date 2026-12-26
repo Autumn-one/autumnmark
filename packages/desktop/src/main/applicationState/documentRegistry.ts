@@ -43,6 +43,17 @@ interface PreparedDocumentUpdate {
   readonly entry: DocumentEntry
 }
 
+function pagedFormat(before: DocumentSnapshot['saveFormat'], requested: DocumentSnapshot['saveFormat']) {
+  const source = before.bufferedSourceEncoding ?? before.encoding
+  const target = requested.encoding
+  const converting = source.encoding !== target.encoding || source.isBom !== target.isBom
+  const tail = requested.trimTrailingNewline
+  const bufferedTail = tail === 0 || tail === 1
+    ? tail === before.trimTrailingNewline ? before.bufferedTail : 'pending' as const
+    : undefined
+  return { ...requested, bufferedSourceEncoding: converting ? source : undefined, bufferedTail }
+}
+
 const sameFormat = (
   a: DocumentSnapshot['saveFormat'],
   b: DocumentSnapshot['saveFormat']
@@ -197,7 +208,7 @@ export class DocumentRegistry {
       title: current.snapshot.title,
       largeFile: current.snapshot.largeFile,
       saveFormat: current.snapshot.largeFile
-        ? { ...metadata.saveFormat, encoding: current.snapshot.saveFormat.encoding }
+        ? pagedFormat(current.snapshot.saveFormat, metadata.saveFormat)
         : metadata.saveFormat
     })
     const revision = update?.contentRevision ?? current.revision
@@ -234,6 +245,7 @@ export class DocumentRegistry {
           ? { kind: 'empty' }
           : { kind: 'recovery', contentRevision: revision }
     if (matchesSaved && current.saved?.snapshot.content.kind === 'disk') {
+      if (snapshot.largeFile) snapshot.saveFormat = structuredClone(current.saved.snapshot.saveFormat)
       snapshot.resource = structuredClone(current.saved.snapshot.resource)
       entry.baseline = structuredClone(current.saved.snapshot.content.baseline)
     }

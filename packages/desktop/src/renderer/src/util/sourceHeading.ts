@@ -55,6 +55,7 @@ const ATX_HEADING_RE = /^( {0,3})(#{1,6})(?:([ \t]+)|(?=[ \t]*$))/
 const LEADING_INDENT_RE = /^ {0,3}(?=\S)/
 
 interface FenceState {
+  depth: number
   char: string
   length: number
 }
@@ -71,16 +72,19 @@ export function isSourceHeadingAction(type: unknown): type is SourceHeadingActio
 }
 
 function stepFence(line: string, open: FenceState | null): { next: FenceState | null; isFenceLine: boolean } {
+  const prefix = line.match(BLOCKQUOTE_PREFIX_RE)?.[0] ?? ''
+  const depth = prefix.split('>').length - 1
+  if (open && depth < open.depth) open = null
   if (open === null) {
-    const match = line.match(FENCE_OPEN_RE)
+    const match = line.slice(prefix.length).match(FENCE_OPEN_RE)
     if (!match) return { next: null, isFenceLine: false }
     const marker = match[1]
     const info = match[2]
     if (marker[0] === '`' && info.includes('`')) return { next: null, isFenceLine: false }
-    return { next: { char: marker[0], length: marker.length }, isFenceLine: true }
+    return { next: { depth, char: marker[0], length: marker.length }, isFenceLine: true }
   }
 
-  const closeMatch = line.match(FENCE_CLOSE_RE)
+  const closeMatch = depth === open.depth && line.slice(prefix.length).match(FENCE_CLOSE_RE)
   if (closeMatch && closeMatch[1][0] === open.char && closeMatch[1].length >= open.length) {
     return { next: null, isFenceLine: true }
   }
@@ -106,7 +110,7 @@ function findProtectedLines(lines: readonly string[], bounds?: SourceHeadingBoun
   let fence: FenceState | null = null
 
   if (bounds?.prefix) {
-    for (const prefixLine of bounds.prefix.split('\n')) {
+    for (const prefixLine of bounds.prefix.replace(/\n$/, '').split('\n')) {
       fence = stepFence(prefixLine, fence).next
     }
   } else if (bounds?.startsDocument !== false) {
@@ -121,7 +125,7 @@ function findProtectedLines(lines: readonly string[], bounds?: SourceHeadingBoun
 
   for (let i = startIndex; i < lines.length; i++) {
     const { next, isFenceLine } = stepFence(lines[i], fence)
-    if (isFenceLine || fence !== null) {
+    if (isFenceLine || next !== null) {
       protectedLines.add(i)
     }
     fence = next

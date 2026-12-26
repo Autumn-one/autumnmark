@@ -845,7 +845,7 @@ class WindowSession {
     const projected = result.projectedRevision !== undefined && observed && observed.revision === result.projectedRevision
     if (projected || (result.document.largeFile && observed)) {
       file.encoding = result.savedFormat.encoding
-      observed.format = JSON.stringify(result.savedFormat)
+      observed.format = JSON.stringify(getOptionsFromState(file))
     }
     const buffered = file.largeFileEdits !== undefined
     if (projected && observed.markdown === sessionText(file) && disk.kind === 'disk' &&

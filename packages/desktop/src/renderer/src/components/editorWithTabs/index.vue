@@ -99,6 +99,7 @@
           @large-file-before-input="renderedEditor?.largeFileBeforeInput($event)"
           @large-file-clipboard="renderedEditor?.largeFileClipboard($event)"
           @large-file-select-all="renderedEditor?.largeFileSelectAll()"
+          @copy-buffered-for-ai="renderedEditor?.copyBufferedForAi($event)"
           @large-file-pointer-down="renderedEditor?.largeFilePointerDown($event)"
           @large-file-composition="forwardBufferedComposition"
           @large-file-wheel="handlePaneWheel"

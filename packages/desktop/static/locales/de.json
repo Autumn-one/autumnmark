@@ -983,6 +983,7 @@
     "replacementPlaceholder": "Ersetzen",
     "replaceAll": "Alle ersetzen",
     "replaceSingle": "Einzeln ersetzen",
+    "ambiguousCapture": "Ersetzung gestoppt, da eine Gruppe ein Zeichen teilt. Für den ganzen Treffer $0 verwenden.",
     "invalidRegex": "Ungültiger regulärer Ausdruck \"{pattern}\"",
     "regexMatchEmpty": "Regulärer Ausdruck entspricht leerem String \"{pattern}\"",
     "searchResultInfo": "{matchCount} Treffer in {fileCount} Dateien",

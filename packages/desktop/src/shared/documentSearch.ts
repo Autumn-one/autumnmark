@@ -2,6 +2,7 @@ import {
   StreamingMediaProjector, coversSearchMedia, safeSearchMatch, searchProjectedOffset, searchSourceOffset,
   type ISearchMediaSpan
 } from '@muyajs/core/utils/searchMediaProjection'
+import { hasWordBoundaries, searchPattern } from '@muyajs/core/utils/searchPattern'
 import { SEARCH_PROJECTION_MAX_SPANS } from './searchProjection'
 
 export interface DocumentSearchOptions {
@@ -50,13 +51,7 @@ const MAX_REGEX_LINE = 32 * 1024 ** 2
 function patternFor({ query, caseSensitive, wholeWord, regexp }: DocumentSearchOptions): RegExp | undefined {
   if (!regexp && caseSensitive && !wholeWord) return
   const source = regexp ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const pattern = wholeWord ? `\\b(?:${source})\\b` : source
-  const flags = caseSensitive ? 'gd' : 'gid'
-  try {
-    return new RegExp(pattern, flags + 'u')
-  } catch {
-    return new RegExp(pattern, flags)
-  }
+  return searchPattern(source, caseSensitive ? 'gd' : 'gid', wholeWord, true)
 }
 
 export class SearchLineTooLong extends Error {}
@@ -184,6 +179,10 @@ export class DocumentSearchScanner {
       const start = pattern ? result?.index ?? -1 : input.indexOf(this._options.query, next)
       if (start < 0 || start >= limit) break
       const end = start + (result?.[0].length ?? this._options.query.length)
+      if (pattern && !pattern.unicode && this._options.wholeWord && !hasWordBoundaries(input, start, end)) {
+        next = start + 1
+        continue
+      }
       const context = line ? this._offset : this._offset + Math.max(0, start - 2)
       const safe = result ? safeSearchMatch(this._spans, result, this._offset) :
         !coversSearchMedia(this._spans, this._offset + start, this._offset + end)

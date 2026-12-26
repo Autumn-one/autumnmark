@@ -1,5 +1,6 @@
 import { webcrypto } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
+import { prepareCleanMarkdownForAi, restoreCleanMarkdownFromAi } from '@/services/cleanMarkdownClipboard'
 import { VideoAttachments } from '@/util/videoAttachments'
 
 const payload = 'A'.repeat(96 * 1024)
@@ -8,6 +9,19 @@ const second = 'data:video/webm;charset=utf-8;base64,' + payload.replaceAll('A',
 const video = (src: string) => '<video src="' + src + '"></video>'
 
 describe('embedded video attachments', () => {
+  it('moves clean clipboard video payloads to an independent target tab', () => {
+    const a = new VideoAttachments()
+    const b = new VideoAttachments()
+    const original = video(first)
+    const copied = prepareCleanMarkdownForAi(a.expand(a.compact(original)))
+    a.dispose()
+    const result = restoreCleanMarkdownFromAi(copied.markdown, '', b)
+    expect(result.text.length).toBeLessThan(100)
+    expect(b.checkpoint(result.text, null).markdown === original).toBe(true)
+    b.pageBacked = true
+    expect(restoreCleanMarkdownFromAi(copied.markdown, '', b).text === original).toBe(true)
+  })
+
   it('keeps file-backed page edits self-contained until the tab switches to whole-document checkpoints', () => {
     const videos = new VideoAttachments()
     videos.pageBacked = true

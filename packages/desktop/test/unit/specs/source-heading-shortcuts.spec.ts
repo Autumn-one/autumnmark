@@ -12,6 +12,14 @@ import {
 } from '@/util/sourceHeading'
 import type * as CodeMirror from '@/codeMirror'
 
+it('protects quoted code at its own container depth, including partial source views', () => {
+  const source = '> ~~~js\n> let n = 1\n> ~~~'
+  expect(applyToText(source, caret(1, 4), 'heading 1')).toBeNull()
+  expect(applyToText('> code', caret(0, 2), 'heading 1', { prefix: '> ~~~\n' })).toBeNull()
+  expect(applyToText('>> ```\n>> code\n> title', caret(2, 3), 'heading 1')?.text).toContain('> # title')
+  expect(applyToText('> ~~~\nplain', caret(1, 3), 'heading 1')?.text).toContain('\n# plain')
+})
+
 function applyToText(
   markdown: string,
   selections: readonly SourceHeadingSelection[],

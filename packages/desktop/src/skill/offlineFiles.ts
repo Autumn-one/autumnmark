@@ -97,12 +97,18 @@ async function readTextFile(inputPath: string): Promise<DecodedTextFile> {
   return { ...decoded, revision, mode: info.mode, canonicalPath }
 }
 
-async function writeFileAtomic(targetPath: string, data: Buffer, mode?: number): Promise<void> {
+async function writeFileAtomic(targetPath: string, data: Buffer, mode?: number, expectedRevision?: string): Promise<void> {
   const dir = dirname(targetPath)
   await mkdir(dir, { recursive: true })
   const tempPath = join(dir, `.autumnmark-tmp-${randomUUID()}`)
   try {
     await writeFile(tempPath, data, mode !== undefined ? { mode } : undefined)
+    if (expectedRevision) {
+      // The open-document query and staging write both allow other editors to save.
+      const live = await readFile(targetPath)
+      const revision = createHash('sha256').update(live).digest('hex')
+      if (revision !== expectedRevision) throw new Error('file-changed')
+    }
     await rename(tempPath, targetPath)
   } catch (error) {
     await rm(tempPath, { force: true }).catch(() => {})
@@ -163,6 +169,8 @@ export interface OfflineEditInput {
   force?: boolean
 }
 
+const pendingEdits = new Map<string, Promise<void>>()
+
 export async function editOfflineFile(
   input: OfflineEditInput,
   findOpenDocument?: FindOpenDocument
@@ -178,7 +186,25 @@ export async function editOfflineFile(
   const hasEdits = Array.isArray(input.edits)
   if (hasMarkdown === hasEdits) throw new Error('invalid-request')
 
-  const file = await readTextFile(input.path)
+  const target = await realpath(resolve(input.path)).catch(() => resolve(input.path))
+  const key = process.platform === 'win32' ? target.toLowerCase() : target
+  const previous = pendingEdits.get(key)
+  let release!: () => void
+  const current = new Promise<void>(resolve => { release = resolve })
+  pendingEdits.set(key, current)
+  try {
+    await previous
+    return await editCurrentFile(input, target, findOpenDocument)
+  } finally {
+    release()
+    if (pendingEdits.get(key) === current) pendingEdits.delete(key)
+  }
+}
+
+async function editCurrentFile(
+  input: OfflineEditInput, target: string, findOpenDocument?: FindOpenDocument
+): ReturnType<typeof editOfflineFile> {
+  const file = await readTextFile(target)
   if (!input.force && findOpenDocument) {
     const open = await findOpenDocument(file.canonicalPath)
     if (open) {
@@ -188,8 +214,8 @@ export async function editOfflineFile(
   if (file.revision !== input.revision) throw new Error('file-changed')
 
   const projection = projectSkillMedia(file.text, { compactMime: compactImageMime })
-  const editedProjected = hasMarkdown
-    ? input.markdown as string
+  const editedProjected = typeof input.markdown === 'string'
+    ? input.markdown
     : applySkillTextEdits(projection.markdown, input.edits as SkillTextEdit[])
   const restored = restoreSkillMedia(editedProjected, file.text, projection)
   if (restored === file.text) {
@@ -198,7 +224,7 @@ export async function editOfflineFile(
 
   const encoded = encodeBuffer(restored, file.encoding, file.bom)
   if (decodeBuffer(encoded).text !== restored) throw new Error('unsupported-encoding')
-  await writeFileAtomic(file.canonicalPath, encoded, file.mode)
+  await writeFileAtomic(file.canonicalPath, encoded, file.mode, file.revision)
   const nextRevision = createHash('sha256').update(encoded).digest('hex')
   return { status: 'ok', path: file.canonicalPath, revision: nextRevision, changed: true }
 }

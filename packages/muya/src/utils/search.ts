@@ -2,6 +2,7 @@ import type { IMatch, ISearchOption } from '../search/types';
 import type { ISearchTextProjection } from './searchMediaProjection';
 import { graphemeClusters } from '.';
 import { coversSearchMedia, projectSearchText, safeSearchMatch, searchSourceOffset } from './searchMediaProjection';
+import { hasWordBoundaries, searchPattern } from './searchPattern';
 
 export { projectSearchText } from './searchMediaProjection';
 
@@ -9,7 +10,10 @@ export interface IStringMatch {
     match: string;
     subMatches: (string | undefined)[];
     index: number;
+    ambiguousCaptures?: number[];
 }
+
+const captureIndices = new WeakMap<IStringMatch, RegExpIndicesArray>();
 
 function isHighSurrogate(code: number) {
     return code >= 0xD800 && code <= 0xDBFF;
@@ -23,7 +27,7 @@ function splitsSurrogatePair(text: string, index: number) {
     return isHighSurrogate(text.charCodeAt(index - 1)) && isLowSurrogate(text.charCodeAt(index));
 }
 
-function execAll(regexp: RegExp, text: string, projection?: ISearchTextProjection): IStringMatch[] {
+function execAll(regexp: RegExp, text: string, projection: ISearchTextProjection, wholeWord: boolean): IStringMatch[] {
     const matches: IStringMatch[] = [];
     let result: RegExpExecArray | null;
 
@@ -36,8 +40,16 @@ function execAll(regexp: RegExp, text: string, projection?: ISearchTextProjectio
         if (match === '')
             regexp.lastIndex = index + (regexp.unicode && splitsSurrogatePair(text, index + 1) ? 2 : 1);
 
-        if (!projection || safeSearchMatch(projection.spans, result))
-            matches.push({ match, subMatches, index });
+        if (wholeWord && !regexp.unicode && !hasWordBoundaries(text, index, index + match.length)) {
+            regexp.lastIndex = index + 1;
+            continue;
+        }
+        if (safeSearchMatch(projection.spans, result)) {
+            const item = { match, subMatches, index };
+            if (result.indices && subMatches.length)
+                captureIndices.set(item, result.indices);
+            matches.push(item);
+        }
     }
 
     return matches;
@@ -66,6 +78,46 @@ function alignToGraphemeClusters(text: string, matches: IStringMatch[], expand: 
     isBoundary[text.length] = true;
 
     const aligned: IStringMatch[] = [];
+    let origin: IStringMatch | undefined;
+    let firstEnd = 0;
+    let combined = false;
+    const finish = () => {
+        const item = aligned.at(-1);
+        if (!origin || !item || !origin.subMatches.length || (item.index === origin.index && item.match === origin.match))
+            return;
+        const indices = captureIndices.get(origin);
+        const originalStart = origin.index;
+        const originalEnd = originalStart + origin.match.length;
+        const end = item.index + item.match.length;
+        const merged = end > firstEnd;
+        const ambiguous: number[] = [];
+        item.subMatches = origin.subMatches.map((group, i) => {
+            const range = indices?.[i + 1];
+            if (range) {
+                const [left, right] = range;
+                if (left === originalStart && right === originalEnd)
+                    return item.match;
+                if (left === right) {
+                    const inside = left >= item.index && left < end;
+                    if (inside && (combined || left < originalStart || left >= originalEnd))
+                        ambiguous.push(i + 1);
+                    return group;
+                }
+                if (right <= item.index || left >= end)
+                    return group;
+                const crossesCluster = (!isBoundary[left] && left !== originalStart) || (!isBoundary[right] && right !== originalEnd);
+                if (!merged && !crossesCluster && left >= originalStart && right <= originalEnd)
+                    return text.slice(left === originalStart ? item.index : left, right === originalEnd ? end : right);
+            }
+            else if (!combined && indices && group === undefined) {
+                return group;
+            }
+            ambiguous.push(i + 1);
+            return group;
+        });
+        if (ambiguous.length)
+            item.ambiguousCaptures = ambiguous;
+    };
     for (const match of matches) {
         let start = match.index;
         let end = start + match.match.length;
@@ -84,30 +136,31 @@ function alignToGraphemeClusters(text: string, matches: IStringMatch[], expand: 
         // Expanded matches can overlap; merge them so each character is
         // replaced once.
         if (previous && start < previousEnd) {
+            combined = true;
             if (end > previousEnd)
                 previous.match = text.slice(previous.index, end);
 
             continue;
         }
 
+        finish();
+        combined = false;
+        firstEnd = end;
+        origin = match;
         aligned.push({ ...match, match: text.slice(start, end), index: start });
     }
-
+    finish();
     return aligned;
 }
 
 // User patterns get the Unicode flag so `.` and character classes match an
 // emoji whole. Patterns that are only valid without it (e.g. `\-`) fall back to
 // the plain flags.
-function createSearchRegExp(source: string, flags: string, isRegexp: boolean): RegExp | null {
-    const candidates = isRegexp ? [`${flags}u`, flags] : [flags];
-    if (flags.includes('d')) {
-        const fallback = flags.replace('d', '');
-        candidates.push(...(isRegexp ? [`${fallback}u`, fallback] : [fallback]));
-    }
+function createSearchRegExp(source: string, flags: string, isRegexp: boolean, wholeWord: boolean): RegExp | null {
+    const candidates = [flags, flags.replace('d', '')];
     for (const candidate of candidates) {
         try {
-            return new RegExp(source, candidate);
+            return searchPattern(source, candidate, wholeWord, isRegexp);
         }
         catch {
         }
@@ -138,15 +191,12 @@ export function createProjectedStringMatcher(value: string, options: ISearchOpti
         });
     }
 
-    if (isWholeWord)
-        regStr = `\\b(?:${regStr})\\b`;
-
-    const regexp = createSearchRegExp(regStr, flag, !!isRegexp);
+    const regexp = createSearchRegExp(regStr, flag, !!isRegexp, !!isWholeWord);
 
     return regexp
         ? (projection) => {
                 const { text, spans } = projection;
-                const matches = alignToGraphemeClusters(text, execAll(regexp, text, projection), !!isRegexp);
+                const matches = alignToGraphemeClusters(text, execAll(regexp, text, projection, !!isWholeWord), !!isRegexp);
                 return matches.filter(match => !coversSearchMedia(spans, match.index, match.index + match.match.length))
                     .map(match => ({ ...match, index: searchSourceOffset(spans, match.index) }));
             }
@@ -163,10 +213,25 @@ export function matchString(text: string, value: string, options: ISearchOption)
 
 // Resolve $nn as group nn, or group n plus a literal digit when nn does not exist.
 // Use a callback so captured $$ and $& remain literal text.
-export function buildRegexValue(match: Pick<IMatch, 'match' | 'subMatches'>, value: string) {
-    const groups = [match.match, ...match.subMatches];
+type ReplacementMatch = Pick<IMatch, 'match' | 'subMatches' | 'ambiguousCaptures'>;
 
-    return value.replace(/\$\$|\$(0|[1-9]\d?)|\\+/g, (token, digits: string | undefined, offset: number) => {
+export function hasAmbiguousReplacement(match: ReplacementMatch, value: string) {
+    return !!match.ambiguousCaptures && expandReplacement(match, value) === undefined;
+}
+
+export function buildRegexValue(match: ReplacementMatch, value: string) {
+    return expandReplacement(match, value) ?? match.match;
+}
+
+function expandReplacement(match: ReplacementMatch, value: string) {
+    const groups = [match.match, ...match.subMatches];
+    let unsafe = false;
+    const group = (index: number) => {
+        if (match.ambiguousCaptures?.includes(index))
+            unsafe = true;
+        return groups[index] ?? '';
+    };
+    const result = value.replace(/\$\$|\$(0|[1-9]\d?)|\\+/g, (token, digits: string | undefined, offset: number) => {
         if (token === '$$')
             return '$';
         if (!digits) {
@@ -182,12 +247,13 @@ export function buildRegexValue(match: Pick<IMatch, 'match' | 'subMatches'>, val
 
         const index = Number(digits);
         if (index < groups.length)
-            return groups[index] ?? '';
+            return group(index);
 
         const leading = Number(digits[0]);
         if (leading < groups.length)
-            return (groups[leading] ?? '') + digits.slice(1);
+            return group(leading) + digits.slice(1);
 
         return token;
     });
+    return unsafe ? undefined : result;
 }

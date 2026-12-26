@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { embeddedImageDestination, findDocumentImages, findLinkedDocumentMedia, findPastedImageSources, findStoredDocumentMedia } from '../pastedImageSources';
 
+it.each(['left | right', 'left \\| right', 'left\nright'])('keeps reference titles in their table cell: %s', (title) => {
+    const input = `| A | B |\n|---|---|\n| ![pic][art] | KEEP |\n\n[art]: pic.png "${title}"`;
+    const [image] = findLinkedDocumentMedia(input);
+    const replacement = embeddedImageDestination(image!, 'data:image/png;base64,AA==');
+    expect(replacement).not.toMatch(/[|\n]/);
+    expect(replacement).toContain(title.includes('\n') ? 'left&#10;right' : 'left &#124; right');
+    const [plain] = findLinkedDocumentMedia(`![pic][art]\n\n[art]: pic.png "${title}"`);
+    expect(plain?.referenceTitle).toBe(`"${title}"`);
+});
+
+it('quotes apostrophes only inside single-quoted HTML attributes', () => {
+    const [image] = findLinkedDocumentMedia('<img src=\'pic.png\'>');
+    expect(embeddedImageDestination(image!, 'https://example.com/a\'b')).toBe('https://example.com/a&#39;b');
+});
+
 describe('pasted image destinations', () => {
     it('retains compact image destinations in Markdown, HTML and shared references at their original offsets', () => {
         const src = `am3:${'秋\uE000'.repeat(100_000)}`;

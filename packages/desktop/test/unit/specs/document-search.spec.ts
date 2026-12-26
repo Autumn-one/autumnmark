@@ -24,6 +24,18 @@ vi.mock('../../../src/renderer/src/services/documentSearch.worker?worker', async
 
 const origin = { index: 0, start: 0, context: 0 }
 
+it.each(['中文', 'café', 'cafe\u0301', 'cat'])('keeps whole-word boundaries when splitting %s at every offset', query => {
+  const text = '𐐀' + query + ' ' + query + ' ' + query + '\u0301'
+  for (let i = 0; i <= text.length; i++) {
+    const scanner = new DocumentSearchScanner({ query, caseSensitive: true, regexp: false, wholeWord: true }, origin)
+    const hits: number[] = []
+    const collect = (start: number) => { hits.push(start) }
+    scanner.scan(text.slice(0, i), false, undefined, collect)
+    scanner.scan(text.slice(i), true, undefined, collect)
+    expect(hits).toEqual([query.length + 3])
+  }
+})
+
 describe('buffered document search', () => {
   it('counts non-overlapping literal matches across any number of pages', () => {
     const query = 'ab'.repeat(150)

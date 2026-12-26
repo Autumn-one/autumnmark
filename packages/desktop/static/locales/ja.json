@@ -983,6 +983,7 @@
     "replacementPlaceholder": "置換",
     "replaceAll": "すべて置換",
     "replaceSingle": "単一置換",
+    "ambiguousCapture": "キャプチャが文字を分割するため置換を中止しました。一致全体には $0 を使用してください。",
     "invalidRegex": "無効な正規表現 \"{pattern}\"",
     "regexMatchEmpty": "正規表現が空文字列 \"{pattern}\" に一致",
     "searchResultInfo": "{fileCount} 個のファイルで {matchCount} 件一致",

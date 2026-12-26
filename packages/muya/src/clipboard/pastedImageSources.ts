@@ -3,7 +3,7 @@ import { parse, postprocess, preprocess } from 'micromark';
 import { parseFragment } from 'parse5';
 import { isInlineDrawingSource } from '../utils/diagram/drawingData';
 import { findEmbeddedImages } from '../utils/embeddedImage';
-import { decodeMarkdownString } from '../utils/markdownEscape';
+import { decodeMarkdownString, encodeLinkTitle } from '../utils/markdownEscape';
 import { mediaPayloads } from '../utils/mediaPayloads';
 
 export interface IPastedImageSource {
@@ -11,6 +11,7 @@ export interface IPastedImageSource {
     start: number;
     end: number;
     unquotedAttribute?: boolean;
+    singleQuotedAttribute?: boolean;
     referenceTitle?: string;
     markup?: { start: number; end: number };
 }
@@ -18,6 +19,8 @@ export interface IPastedImageSource {
 export function embeddedImageDestination(image: IPastedImageSource, dataUrl: string) {
     if (image.referenceTitle !== undefined)
         return `(${dataUrl}${image.referenceTitle ? ` ${image.referenceTitle}` : ''})`;
+    if (image.singleQuotedAttribute)
+        return dataUrl.replaceAll('\'', '&#39;');
     // Base64 padding is not valid inside an unquoted CommonMark HTML attribute.
     return image.unquotedAttribute ? `"${dataUrl}"` : dataUrl;
 }
@@ -41,6 +44,7 @@ function htmlMedia(html: string, offset: number, images: IPastedImageSource[], v
                         start: offset + attr.startOffset + prefix[0].length,
                         end: offset + attr.endOffset - prefix[1].length,
                         unquotedAttribute: !prefix[1],
+                        ...(prefix[1] === '\'' ? { singleQuotedAttribute: true } : {}),
                         markup: location ? { start: offset + location.startOffset, end: offset + location.endOffset } : undefined,
                     });
                 }
@@ -159,6 +163,23 @@ function finishImageUse(owners: IImageUse[], end: number, images: IPastedImageSo
     }
 }
 
+function containsTable(block: string) {
+    const rows = block.split(/\r?\n/);
+    for (let i = 1; i < rows.length; i++) {
+        const line = rows[i]!;
+        if (!line.includes('|') || !line.includes('-'))
+            continue;
+        const delimiter = line.replace(/^(?: {0,3}>[ \t]?)+/, '').trim().replace(/^\||\|$/g, '');
+        const fields = delimiter.split('|');
+        if (!fields.every(cell => /^:?-+:?$/.test(cell.trim())))
+            continue;
+        const header = rows[i - 1]!.trim().replace(/^(?: {0,3}>[ \t]?)+/, '').trim().replace(/^\||\|$/g, '');
+        if (header.split(/(?<!\\)\|/).length === fields.length)
+            return true;
+    }
+    return false;
+}
+
 function documentSources(markdown: string, includeVideos: boolean, storedDestinations?: 'all' | 'referenced') {
     const images: IPastedImageSource[] = [];
     const videos: IPastedImageSource[] = [];
@@ -170,6 +191,10 @@ function documentSources(markdown: string, includeVideos: boolean, storedDestina
     const definitions = new Map<string, ReturnType<typeof readDefinition>>();
     const storedDefinitions = new Set<number>();
     const references: { key: string; image: IPastedImageSource }[] = [];
+    // Micromark treats a GFM table as one paragraph. Only definitions moved into
+    // such a block need protection against new row or column delimiters.
+    const tableReferences = new Set<IPastedImageSource>();
+    let paragraphStart = 0;
     const events = postprocess(parse().document().write(preprocess()(text, undefined, true))).values();
     function collect(token: TMediaToken) {
         const { type, start, end } = token;
@@ -209,9 +234,18 @@ function documentSources(markdown: string, includeVideos: boolean, storedDestina
                 finishImageUse(owners, end.offset, images, references);
         }
         else if (event === 'enter') {
+            if (type === 'paragraph')
+                paragraphStart = references.length;
             collect(token);
         }
         else if (type === 'paragraph') {
+            if (references.length > paragraphStart) {
+                const block = text.slice(start.offset, end.offset);
+                if (containsTable(block)) {
+                    for (const { image } of references.slice(paragraphStart))
+                        tableReferences.add(image);
+                }
+            }
             inlineVideo = false;
         }
     }
@@ -220,7 +254,12 @@ function documentSources(markdown: string, includeVideos: boolean, storedDestina
         if (!def)
             continue;
         if (!storedDestinations || (storedDestinations === 'referenced' && isLinkedSource(def.src))) {
-            images.push({ ...image, src: def.src, referenceTitle: def.title });
+            let title = def.title;
+            if (tableReferences.has(image) && /[|\r\n]/.test(title)) {
+                const content = decodeMarkdownString(title.slice(1, -1));
+                title = `"${encodeLinkTitle(content).replaceAll('|', '&#124;')}"`;
+            }
+            images.push({ ...image, src: def.src, referenceTitle: title });
         }
         else if (!storedDefinitions.has(def.start)) {
             storedDefinitions.add(def.start);

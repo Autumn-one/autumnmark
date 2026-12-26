@@ -28,6 +28,6 @@ export async function saveRelativeMedia(src: string, kind: 'image' | 'video', pa
     relative = await moveImageToFolder(pathname, asset, outputDir, true, pathname)
   }
   return relative.replace(/\\/g, '/').split('/').map(segment =>
-    encodeURIComponent(segment).replace(/\(/g, '%28').replace(/\)/g, '%29')
+    encodeURIComponent(segment).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29')
   ).join('/')
 }

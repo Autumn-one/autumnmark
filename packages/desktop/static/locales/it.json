@@ -983,6 +983,7 @@
     "replacementPlaceholder": "Sostituisci",
     "replaceAll": "Sostituisci tutto",
     "replaceSingle": "Sostituzione singola",
+    "ambiguousCapture": "Sostituzione interrotta perché un gruppo divide un carattere. Usa $0 per l’intera corrispondenza.",
     "invalidRegex": "\"{pattern}\": espressione regolare non valida",
     "regexMatchEmpty": "\"{pattern}\": espressione regolare corrispondente a una stringa vuota",
     "searchResultInfo": "{matchCount} corrispondenze in {fileCount} file",

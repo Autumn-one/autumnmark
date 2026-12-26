@@ -36,10 +36,32 @@ export type TranslationEvent = { id: string } & (
   | { type: 'error'; code: TranslationError }
 )
 
-const protectedMarkdown = /(^~~~[^\n]*\n[\s\S]*?^~~~+|\x60{3}[\s\S]*?\x60{3}|\x60{2}[^\n]*?\x60{2}|\x60[^\n\x60]*\x60|\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\]\((?:[^()\n]|\([^()\n]*\))*\)|https?:\/\/[^\s<>]+|^\s*\[[^\]\n]+\]:[^\n]+|\r?\n)/gm
+const protectedMarkdown = /(\x60{3}[\s\S]*?\x60{3}|\x60{2}[^\n]*?\x60{2}|\x60[^\n\x60]*\x60|\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\]\((?:[^()\n]|\([^()\n]*\))*\)|https?:\/\/[^\s<>]+|^\s*\[[^\]\n]+\]:[^\n]+|\r?\n)/gm
+
+// Even entries are prose, odd entries must be copied verbatim, including line endings.
+function markdownParts(text: string): string[] {
+  const parts: string[] = []
+  let start = 0
+  let fence: { marker: string; from: number } | undefined
+  for (const match of text.matchAll(/^ {0,3}(\x60{3,}|~{3,})([^\r\n]*)/gm)) {
+    const [, marker, info] = match
+    if (!fence) {
+      if (marker[0] === '`' && info.includes('`')) continue
+      fence = { marker, from: match.index }
+    } else if (marker.startsWith(fence.marker) && !info.trim()) {
+      const end = match.index + match[0].length
+      parts.push(...text.slice(start, fence.from).split(protectedMarkdown), text.slice(fence.from, end))
+      start = end
+      fence = undefined
+    }
+  }
+  if (fence) parts.push(...text.slice(start, fence.from).split(protectedMarkdown), text.slice(fence.from))
+  else parts.push(...text.slice(start).split(protectedMarkdown))
+  return parts
+}
 
 export function detectSource(text: string): TranslationLanguage {
-  const plain = text.replace(protectedMarkdown, ' ').toLowerCase()
+  const plain = markdownParts(text).filter((_, index) => index % 2 === 0).join(' ').toLowerCase()
   if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(plain)) return 'ja'
   if (/\p{Script=Hangul}/u.test(plain)) return 'ko'
   if (/\p{Script=Cyrillic}/u.test(plain)) return 'ru'
@@ -99,7 +121,7 @@ export function translationPlan(text: string, service: TranslationService) {
   const limit = selectionLimit(service)
   let count = 0
   if (text.length > limit) return { segments, count, tooLong: true }
-  const parts = service === 'ai' ? [text] : text.split(protectedMarkdown)
+  const parts = service === 'ai' ? [text] : markdownParts(text)
   for (const [index, part] of parts.entries()) {
     if (!part) continue
     if (index % 2 || !part.trim()) {

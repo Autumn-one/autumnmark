@@ -213,13 +213,13 @@ export async function* imageDestinations(source: TextSource, options: {
     if (links && result.links) {
       let index = 0
       let delta = 0
-      for (const { start, end, src, kind, unquotedAttribute, referenceTitle } of result.links) {
+      for (const { start, end, src, kind, unquotedAttribute, singleQuotedAttribute, referenceTitle } of result.links) {
         while (index < cuts.length && cuts[index].end <= start) {
           delta += cuts[index].removed
           index++
         }
         if (index < cuts.length && cuts[index].start < end) continue
-        links.push({ start: start + delta, end: end + delta, src, kind, unquotedAttribute, referenceTitle })
+        links.push({ start: start + delta, end: end + delta, src, kind, unquotedAttribute, singleQuotedAttribute, referenceTitle })
       }
     }
     for (const [start, span] of candidates) {

@@ -397,7 +397,7 @@ export class MarkdownToState {
         switch (token.type) {
             case 'frontmatter': {
                 const { lang, style, text } = token;
-                value = text.replace(/^\s+/, '').replace(/\s$/, '');
+                value = text.replace(/\r?\n$/, '');
 
                 state = {
                     name: 'frontmatter' as const,
@@ -594,8 +594,16 @@ export class MarkdownToState {
         }
 
         const diagramType = diagramTypeOfLang(lang);
-        if (diagramType)
-            return createDiagramState(diagramType, value, (token as ISizedDiagramCodeToken).drawingWidth);
+        if (diagramType) {
+            const state = createDiagramState(diagramType, value, (token as ISizedDiagramCodeToken).drawingWidth);
+            if (info !== diagramType)
+                state.meta.info = info;
+            if (fenceChar === '~')
+                state.meta.fenceChar = fenceChar;
+            if (fenceLength && fenceLength > 3)
+                state.meta.fenceLength = fenceLength;
+            return state;
+        }
 
         return {
             name: 'code-block' as const,

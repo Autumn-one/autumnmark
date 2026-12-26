@@ -1134,6 +1134,7 @@
     "replacementPlaceholder": "Replacement",
     "replaceAll": "Replace All",
     "replaceSingle": "Replace Single",
+    "ambiguousCapture": "Replacement stopped because a capture splits a character. Use $0 for the full match.",
     "invalidRegex": "Invalid regular expression \"{pattern}\"",
     "regexMatchEmpty": "Regular expression matches empty string \"{pattern}\"",
     "searchResultInfo": "{matchCount} matches in {fileCount} files",

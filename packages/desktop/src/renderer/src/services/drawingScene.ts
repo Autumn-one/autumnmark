@@ -45,7 +45,8 @@ type CardDocument = Awaited<ReturnType<typeof readCardDocument>>
 
 function cardMarkup(document: CardDocument, heading?: string): string {
   if (!heading) return document.text
-  const start = document.headings.findIndex(item => item.githubSlug === heading)
+  let start = document.headings.findIndex(item => item.anchor === heading)
+  if (start < 0) start = document.headings.findIndex(item => item.githubSlug === heading)
   if (start < 0) throw new Error('The linked section no longer exists')
   const current = document.headings[start]
   const next = document.headings.slice(start + 1).find(item => item.lvl <= current.lvl)

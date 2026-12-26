@@ -26,10 +26,13 @@ export function themeCssIssue(css: string): string {
 /** BrowserWindow needs a literal color before the renderer can resolve the theme cascade. */
 export function themeWindowBackground(css: string): string | undefined {
   let color: string | undefined
+  let important = false
   for (const node of parse(css).nodes) {
     if (node.type !== 'rule' || node.selector !== ':root') continue
     for (const item of node.nodes) {
       if (item.type !== 'decl' || item.prop !== '--editorBgColor') continue
+      if (important && !item.important) continue
+      important = !!item.important
       const value = item.value.trim()
       color = /^#[\da-f]{6}$/i.test(value) ? value : undefined
     }

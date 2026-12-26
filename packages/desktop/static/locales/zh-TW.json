@@ -1019,6 +1019,7 @@
     "replacementPlaceholder": "取代",
     "replaceAll": "全部取代",
     "replaceSingle": "單一取代",
+    "ambiguousCapture": "擷取群組會拆分字元，已停止取代。請用 $0 保留完整符合內容。",
     "invalidRegex": "無效的正規表示式 \"{pattern}\"",
     "regexMatchEmpty": "正規表示式 \"{pattern}\" 符合空字串",
     "searchResultInfo": "在 {fileCount} 個檔案中找到 {matchCount} 個符合項目",

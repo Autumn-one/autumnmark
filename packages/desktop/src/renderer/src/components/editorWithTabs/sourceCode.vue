@@ -112,6 +112,7 @@ const emit = defineEmits<{
   largeFileClipboard: [event: ClipboardEvent]
   largeFilePointerDown: [event: PointerEvent]
   largeFileSelectAll: []
+  copyBufferedForAi: [selection: string]
   largeFileComposition: [composing: boolean, text?: string]
   largeFileWheel: [event: WheelEvent, pane: HTMLElement, previous: number]
   largeFileUndo: [redo: boolean]
@@ -768,7 +769,7 @@ const showContextMenu = (event: MouseEvent): void => {
           if (text && !sourceReadOnly()) cm.replaceSelection(text, 'end', 'paste')
           return
         }
-        const restored = restoreCleanMarkdownFromAi(text, cm.getValue())
+        const restored = restoreCleanMarkdownFromAi(text, cm.getValue(), documentVideos(tab.id))
         if (restored.restoredCount > 0 && !sourceReadOnly()) {
           cm.replaceSelection(restored.text, 'end', 'paste')
           cm.focus()
@@ -1091,7 +1092,7 @@ function handleSourceClipboard(event: ClipboardEvent): void {
     emit('largeFileClipboard', event)
     if (!codeFile.value && !event.defaultPrevented && !sourceReadOnly() && editor.value) {
       const plain = event.clipboardData?.getData('text/plain') ?? ''
-      const restored = restoreCleanMarkdownFromAi(plain, editor.value.getValue())
+      const restored = restoreCleanMarkdownFromAi(plain, editor.value.getValue(), tabId.value ? documentVideos(tabId.value) : undefined)
       if (restored.restoredCount > 0) {
         event.preventDefault()
         event.stopPropagation()
@@ -1106,8 +1107,14 @@ function handleSourceClipboard(event: ClipboardEvent): void {
 const handleCopyForAi = async(): Promise<void> => {
   if (!sourceView.value || codeFile.value || !editor.value) return
   const cm = editor.value
+  const tab = currentTab.value
+  if (!tab || tab.id !== tabId.value) return
+  if (tab.bufferedViewportPartial) {
+    emit('copyBufferedForAi', cm.getSelection())
+    return
+  }
   const raw = cm.getSelection() || cm.getValue()
-  const cleaned = prepareCleanMarkdownForAi(raw)
+  const cleaned = prepareCleanMarkdownForAi(documentVideos(tab.id).expand(raw))
   const copied = await window.electron.clipboard.writeText(cleaned.markdown).catch(() => false)
   if (!copied) return
   void notice.notify({

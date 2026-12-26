@@ -777,11 +777,25 @@ const searchFn = (selectHighlight = true) => {
 
 const debouncedSearchFn = debounce(() => searchFn(), 150)
 
+const ambiguousReplacement = ref(false)
+watch(replaceValue, () => {
+  if (ambiguousReplacement.value) {
+    ambiguousReplacement.value = false
+    searchFn(false)
+  }
+})
+
 const replace = (isSingle = true) => {
   if (props.replacementProgress) return
   debouncedSearchFn.flush()
   if (isSingle ? !canReplaceSingle.value : !canReplaceAll.value) return
-  actions.value.replace(replaceValue.value, { isSingle, ...getSearchOptions() })
+  actions.value.replace(replaceValue.value, {
+    isSingle, ...getSearchOptions(),
+    onAmbiguousCapture: () => {
+      ambiguousReplacement.value = true
+      searchErrorMsg.value = t('search.ambiguousCapture')
+    }
+  })
 }
 </script>
 

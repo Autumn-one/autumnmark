@@ -2,7 +2,7 @@ import { isolateHistory } from '@codemirror/commands'
 import { StateEffect, type Text } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, type DecorationSet } from '@codemirror/view'
 import type { IReplaceOption, ISearchOption } from '@muyajs/core'
-import { buildRegexValue, createProjectedStringMatcher, projectSearchText, type IStringMatch } from '@muyajs/core/utils/search'
+import { buildRegexValue, createProjectedStringMatcher, hasAmbiguousReplacement, projectSearchText, type IStringMatch } from '@muyajs/core/utils/search'
 import { SearchMediaLimit, type ISearchTextProjection } from '@muyajs/core/utils/searchMediaProjection'
 import { changeOrigin, SEARCH_REPLACE_ORIGIN } from '@/codeMirror/editor'
 import findLastIndex from 'lodash/findLastIndex'
@@ -197,6 +197,10 @@ export class SourceSearch {
         return
       }
       targets = [match]
+    }
+    if (options.isRegexp && targets.some(match => hasAmbiguousReplacement(match, value))) {
+      options.onAmbiguousCapture?.()
+      return
     }
     const changes = targets.map(match => ({
       from: match.index, to: endOf(match), insert: options.isRegexp ? buildRegexValue(match, value) : value

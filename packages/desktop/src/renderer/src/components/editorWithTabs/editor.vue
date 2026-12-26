@@ -563,6 +563,7 @@ const largeViewport = new LargeFileViewport({
   },
   showPasteLimit,
   replaceBlockLimit: () => t('largeFile.replaceBlockLimit'),
+  ambiguousCapture: () => t('search.ambiguousCapture'),
   editLimit: (hasPendingEdits = true) => t(hasPendingEdits ? 'largeFile.editLimit' : 'largeFile.singleEditLimit')
 })
 
@@ -609,7 +610,7 @@ function handleBufferedClipboard(event: ClipboardEvent): void {
   ) return
   const plain = event.clipboardData?.getData('text/plain') ?? ''
   const activeRaw = currentFile.value ? (readMarkdown(currentFile.value.id) ?? currentFile.value.markdown) : undefined
-  const restored = restoreCleanMarkdownFromAi(plain, activeRaw)
+  const restored = restoreCleanMarkdownFromAi(plain, activeRaw, currentFile.value ? documentVideos(currentFile.value.id) : undefined)
   if (restored.restoredCount > 0) {
     event.preventDefault()
     event.stopPropagation()
@@ -889,6 +890,7 @@ defineExpose({
     ? { cut: largeViewport.canCutSelection, local: largeViewport.hasScrollSelection, paste: () => largeViewport.pastePlainText(readPasteText) }
     : undefined,
   largeFileSelectAll: () => largeViewport.selectAll(),
+  copyBufferedForAi: (selection: string) => copyForAi(selection),
   largeFilePointerDown: (event: PointerEvent) => largeViewport.pointerDown(event),
   setBufferedSourceAccess: (
     scroller: () => HTMLElement | undefined, pointer: (x: number, y: number) => number | undefined,
@@ -1825,9 +1827,11 @@ const linkedDrawingRefreshesByTab = new Map<string, Map<string, LinkedDrawingCha
 const recentLinkedPreviews = new Map<LinkedDrawingChange, string>()
 const linkedPathsByTab = new Map<string, { markdown: string; pathname?: string | null; paths: string[] }>()
 
-type DrawingPreviewTab = Pick<NonNullable<typeof currentFile.value>, 'id' | 'markdown' | 'pathname'>
+type DrawingPreviewTab = Pick<NonNullable<typeof currentFile.value>, 'id' | 'markdown' | 'pathname' | 'bufferedViewportPartial'>
 
 const drawingPathsForTab = (file: DrawingPreviewTab): string[] => {
+  if (file.bufferedViewportPartial && renderedDocumentId === file.id && editor.value)
+    return linkedDrawingPaths(editor.value.getMarkdown(), file.pathname)
   const cached = linkedPathsByTab.get(file.id)
   if (cached?.markdown === file.markdown && cached.pathname === file.pathname) return cached.paths
   const paths = linkedDrawingPaths(file.markdown, file.pathname)
@@ -1985,17 +1989,25 @@ const handleCopyPaste = (type: unknown) => {
 
 const handleCopyForAi = async(): Promise<void> => {
   if (props.suspended || sourceCode.value) return
+  editor.value?.flush()
+  const selected = !largeViewport.hasDocumentRange ? editor.value?.editor.clipboard.getClipboardData().text : ''
+  await copyForAi(selected ?? '')
+}
+
+async function copyForAi(selection: string) {
   const tab = currentFile.value
-  if (!tab) return
-  let raw = ''
-  if (editor.value && (!largeViewport.hasDocumentRange || largeViewport.hasScrollSelection)) {
-    const selected = editor.value.editor.clipboard.getClipboardData().text
-    if (selected) raw = selected
+  if (!tab || props.suspended) return
+  editorStore.flushActiveEditor()
+  let raw: string | undefined
+  try {
+    raw = tab.bufferedViewportPartial ? await largeViewport.readForAiCopy(tab.id, selection) :
+      selection || tab.markdown
+  } catch (error) {
+    showDocumentWarning(t('menu.edit.copy'), String(error))
+    return
   }
-  if (!raw) {
-    raw = readMarkdown(tab.id) ?? tab.markdown
-  }
-  const cleaned = prepareCleanMarkdownForAi(raw)
+  if (raw === undefined || !isActiveDocument(tab.id)) return
+  const cleaned = prepareCleanMarkdownForAi(documentVideos(tab.id).expand(raw))
   const copied = await window.electron.clipboard.writeText(cleaned.markdown).catch(() => false)
   if (!copied) return
   void notice.notify({
@@ -2386,7 +2398,10 @@ const handleExport = async (options: unknown) => {
   }
 
   const muya = editor.value
-  if (!muya) return
+  const file = currentFile.value
+  if (!muya || !file) return
+  const { id, pathname } = file
+  const current = () => isActiveDocument(id) && currentFile.value?.pathname === pathname && !props.suspended
 
   const defaultTheme = !opts.theme || opts.theme === 'default'
   const tocOptions = {
@@ -2396,17 +2411,17 @@ const handleExport = async (options: unknown) => {
   }
   const includeTheme = (type === 'pdf' || type === 'styledHtml') && defaultTheme
   if (includeTheme) await pendingTheme()
+  if (!current()) return
   const editorTheme = includeTheme
     ? capturePdfEditorTheme(!editorFontFamily.value || editorFontFamily.value === 'Open Sans')
     : undefined
   editorStore.flushActiveEditor()
-  const file = currentFile.value
   if (editorTheme && props.coverCss) editorTheme.css += '\n' + props.coverCss
   const draft = file?.largeFileEdits
   if (type === 'pdf' && file && draft !== undefined) {
     const { pageSize, pageSizeWidth, pageSizeHeight, isLandscape } = opts
     const extraCss = await getCssForOptions(opts, !!editorTheme)
-    if (currentFile.value?.id !== file.id) return
+    if (!current()) return
     const {
       cjkEmphasis, superSubScript, footnote, texMathGfm, texMathDollars, texMathSingleBackslash, texMathDoubleBackslash,
       highlightSyntax, inlineDiff, multilineBlockquote, githubAlerts, fancyLists, softNewlineAsSpace, codeFontFamily,
@@ -2447,15 +2462,15 @@ const handleExport = async (options: unknown) => {
       return
     }
   }
-  if (file?.id !== currentFile.value?.id) return
+  if (!current()) return
   const extraCss = await getCssForOptions(opts, !!editorTheme)
-  if (file?.id !== currentFile.value?.id) return
+  if (!current()) return
   // The hidden WYSIWYG engine keeps its pre-source-mode document until the handoff.
   let text = snapshot ?? (sourceCode.value ? file?.markdown ?? '' : muya.getMarkdown())
   if (type !== 'styledHtml' && text.includes(';am-compact=')) {
     try {
       text = await materializeCompactImages(text)
-      if (file?.id !== currentFile.value?.id) return
+      if (!current()) return
     } catch (error) {
       void notice.notify({ title: t('editor.export.error'), message: String(error), type: 'error' })
       return
@@ -2470,7 +2485,7 @@ const handleExport = async (options: unknown) => {
     case 'styledHtml': {
       try {
         const content = await exportStyledHTML(muya, markdown, {
-          documentPath: currentFile.value?.pathname,
+          documentPath: pathname,
           title: htmlTitle || '',
           printOptimization: false,
           editorLineWidth: editorLineWidth.value,
@@ -2479,6 +2494,7 @@ const handleExport = async (options: unknown) => {
           tocOptions,
           dir: props.textDirection
         })
+        if (!current()) return
         editorStore.EXPORT({ type, content })
       } catch (err) {
         log.error('Failed to export document:', err)
@@ -2503,7 +2519,7 @@ const handleExport = async (options: unknown) => {
         }
 
         const html = await exportStyledHTML(muya, markdown, {
-          documentPath: currentFile.value?.pathname,
+          documentPath: pathname,
           title: '',
           printOptimization: true,
           extraCss,
@@ -2514,6 +2530,7 @@ const handleExport = async (options: unknown) => {
           headerFooterStyled: headerFooterStyled as boolean | undefined,
           dir: props.textDirection
         })
+        if (!current()) return
         editorStore.EXPORT({ type, pageOptions, content: html, pdfTitle })
       } catch (err) {
         log.error('Failed to export document:', err)
@@ -2532,7 +2549,7 @@ const handleExport = async (options: unknown) => {
         const prepared = await preparePptxExport(
           muya,
           markdown,
-          currentFile.value?.pathname,
+          pathname,
           pptxTheme
         )
         const pptxOptions: PptxExportOptions = {
@@ -2545,6 +2562,7 @@ const handleExport = async (options: unknown) => {
           fontFamily: typeof opts.fontFamily === 'string' ? opts.fontFamily : null,
           renderedDiagrams: prepared.renderedDiagrams
         }
+        if (!current()) return
         editorStore.EXPORT({
           type,
           content: prepared.markdown,
@@ -2566,7 +2584,7 @@ const handleExport = async (options: unknown) => {
       // NOTE: Print doesn't support page size or orientation.
       try {
         const html = await exportStyledHTML(muya, markdown, {
-          documentPath: currentFile.value?.pathname,
+          documentPath: pathname,
           title: '',
           printOptimization: true,
           extraCss,
@@ -2576,7 +2594,12 @@ const handleExport = async (options: unknown) => {
           headerFooterStyled: headerFooterStyled as boolean | undefined,
           dir: props.textDirection
         })
+        if (!current()) return
         await printer!.renderMarkdown(html, props.textDirection)
+        if (!current()) {
+          handlePrintServiceClearup()
+          return
+        }
         editorStore.PRINT_RESPONSE()
       } catch (err) {
         log.error('Failed to export document:', err)
@@ -3307,7 +3330,7 @@ onMounted(() => {
     clipboardText: async() => {
       const text = (await readPasteText()) ?? ''
       const activeRaw = currentFile.value ? (readMarkdown(currentFile.value.id) ?? currentFile.value.markdown) : undefined
-      return restoreCleanMarkdownFromAi(text, activeRaw).text
+      return restoreCleanMarkdownFromAi(text, activeRaw, currentFile.value ? documentVideos(currentFile.value.id) : undefined).text
     },
     clipboardWriteText: text => window.electron.clipboard.writeText(currentFile.value ? documentVideos(currentFile.value.id).externalText(text) : text),
     documentId: () => currentFile.value?.pathname || currentFile.value?.id || '',

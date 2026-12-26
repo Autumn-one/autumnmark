@@ -202,6 +202,9 @@ export interface IFrontmatterState {
 }
 
 export interface IDiagramMeta {
+    info?: string;
+    fenceChar?: '`' | '~';
+    fenceLength?: number;
     lang: string; // 'yaml' | 'json';
     type: 'mermaid' | 'plantuml' | 'vega-lite' | 'flowchart' | 'sequence' | 'excalidraw';
     width?: TDrawingWidth;

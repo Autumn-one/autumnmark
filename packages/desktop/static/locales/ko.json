@@ -983,6 +983,7 @@
     "replacementPlaceholder": "바꿀 내용",
     "replaceAll": "모두 바꾸기",
     "replaceSingle": "하나 바꾸기",
+    "ambiguousCapture": "캡처 그룹이 문자를 분리하여 바꾸기를 중지했습니다. 전체 일치 항목에는 $0을 사용하세요.",
     "invalidRegex": "잘못된 정규식 \"{pattern}\"",
     "regexMatchEmpty": "정규식이 빈 문자열 \"{pattern}\"과 일치",
     "searchResultInfo": "{fileCount}개의 파일에서 {matchCount}개 일치",

@@ -983,6 +983,7 @@
     "replacementPlaceholder": "Reemplazo",
     "replaceAll": "Reemplazar",
     "replaceSingle": "Reemplazar Uno",
+    "ambiguousCapture": "Se detuvo el reemplazo porque un grupo divide un carácter. Usa $0 para la coincidencia completa.",
     "invalidRegex": "Expresión regular inválida \"{pattern}\"",
     "regexMatchEmpty": "La expresión regular coincide con la cadena vacía \"{pattern}\"",
     "searchResultInfo": "{matchCount} coincidencias en {fileCount} archivos",

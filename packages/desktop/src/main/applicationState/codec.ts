@@ -195,6 +195,9 @@ const view = (value: unknown): DocumentSnapshot['view'] => {
 
 const saveFormat = (value: unknown): SaveFormatState | null => {
   if (!object(value) || !object(value.encoding)) return null
+  const source = value.bufferedSourceEncoding
+  if (source !== undefined && (!object(source) || typeof source.encoding !== 'string' ||
+    typeof source.isBom !== 'boolean')) return null
   if (
     typeof value.encoding.encoding !== 'string' ||
     typeof value.encoding.isBom !== 'boolean' ||
@@ -206,6 +209,9 @@ const saveFormat = (value: unknown): SaveFormatState | null => {
     return null
   return {
     encoding: { encoding: value.encoding.encoding, isBom: value.encoding.isBom },
+    ...(source ? { bufferedSourceEncoding: { encoding: source.encoding as string, isBom: source.isBom as boolean } } : {}),
+    ...(value.bufferedTail === 'pending' || value.bufferedTail === 'applied'
+      ? { bufferedTail: value.bufferedTail as 'pending' | 'applied' } : {}),
     lineEnding: value.lineEnding,
     adjustLineEndingOnSave: value.adjustLineEndingOnSave,
     trimTrailingNewline: value.trimTrailingNewline as 0 | 1 | 2 | 3
@@ -247,12 +253,15 @@ export const parseDocument = (value: unknown): DocumentSnapshot | null => {
   const position = scrollPosition(value.scrollPosition)
   let bufferedBase: DocumentSnapshot['bufferedBase']
   if (resource.kind === 'untitled' && value.bufferedBase !== undefined) {
+    const origin = format.bufferedSourceEncoding ?? format.encoding
     if (!object(value.bufferedBase) || !isBufferedSnapshotId(value.bufferedBase.snapshot) || content.kind !== 'recovery' ||
-      format.encoding.encoding !== 'utf8' || format.encoding.isBom) return null
+      origin.encoding !== 'utf8' || origin.isBom) return null
     const base = baseline(value.bufferedBase.baseline)
     if (!base?.exists || !base.fileVersion) return null
     bufferedBase = { snapshot: value.bufferedBase.snapshot, baseline: base }
   }
+  if ((value.largeFile || bufferedBase) && format.trimTrailingNewline === 0 && !format.bufferedTail)
+    format.trimTrailingNewline = 3
   return {
     id: value.id,
     title: value.title,

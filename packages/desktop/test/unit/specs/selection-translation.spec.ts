@@ -8,6 +8,15 @@ const handle = vi.hoisted(() => vi.fn())
 vi.mock('electron', () => ({ ipcMain: { handle } }))
 vi.mock('main_renderer/ipc/aiModels', () => ({ requireModelWindow: vi.fn() }))
 
+it.each(['system', 'memory'] as const)('keeps indented long fences out of %s', service => {
+  for (const marker of ['~~~~', '````']) {
+    const text = ['Hello', '  ' + marker + 'js', '  ' + marker.slice(1), '  let x = 1', '  ' + marker, 'End'].join('\r\n')
+    const { segments } = translationPlan(text, service)
+    expect(segments.map(s => s.text).join('')).toBe(text)
+    expect(segments.filter(s => s.translate).map(s => s.text)).toEqual(['Hello', 'End'])
+  }
+})
+
 function stream(...records: string[]) {
   const bytes = new TextEncoder().encode(records.map(record => 'data: ' + record + '\r\n\r\n').join(''))
   return new Response(new ReadableStream({

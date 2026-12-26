@@ -229,6 +229,7 @@ export interface EditorState {
   selectionWordCount: FileWordCount | null
 }
 
+const diskNotifications = new WeakMap<IFileState, FileChangePayload>()
 const autoSaveTimers = new Map<string, ReturnType<typeof setTimeout>>()
 const largeFileAutoSaveThreshold = 128 * 1024 ** 2
 const largeFileAutoSaveDelay = 60_000
@@ -804,13 +805,16 @@ export const useEditorStore = defineStore('editor', {
 
     notifyDiskConflict(tab: IFileState, change: FileChangePayload): void {
       tab.diskConflict = true
+      diskNotifications.set(tab, change)
       this.pushTabNotification({
         tabId: tab.id,
         msg: t('store.editor.fileChangedOnDisk', { name: tab.filename }),
         showConfirm: true,
         exclusiveType: 'file_changed',
         action: (status) => {
-          if (status) this.loadChange(change)
+          if (diskNotifications.get(tab) !== change) return
+          diskNotifications.delete(tab)
+          if (status && tab.diskConflict && !tab.diskMissing && this.tabs.includes(tab)) this.loadChange(change)
         }
       })
       scheduleWindowCheckpoint()
@@ -2345,6 +2349,7 @@ export const useEditorStore = defineStore('editor', {
           return
         }
       }
+      if (this.currentFile !== file || file.pathname !== pathname || file.largeFileEdits !== largeFileEdits) return
       const preferencesStore = usePreferencesStore()
       window.electron.ipcRenderer.send('mt::response-pandoc-export', {
         target,
@@ -2429,8 +2434,8 @@ export const useEditorStore = defineStore('editor', {
       bus.on('mt::set-file-encoding', (encodingName) => {
         if (this.currentFile?.readOnly || this.currentFile?.modeChanging) return
         if (!this.currentFile) return
-        const { encoding } = this.currentFile.encoding
-        if (encoding !== encodingName) {
+        const { encoding, isBom } = this.currentFile.encoding
+        if (encoding !== encodingName || isBom) {
           this.currentFile.encoding.encoding = encodingName as string
           this.currentFile.encoding.isBom = false
           this.MARK_SAVE_FORMAT_CHANGED()
@@ -2461,6 +2466,7 @@ export const useEditorStore = defineStore('editor', {
           const { id, isSaved, filename } = tab
           switch (type) {
             case 'unlink': {
+              diskNotifications.delete(tab)
               tab.diskMissing = true
               if (!tab.readOnly) tab.isSaved = false
               this.pushTabNotification({
@@ -2482,19 +2488,22 @@ export const useEditorStore = defineStore('editor', {
               // reload and no reason to warn the user (#1861).
               const fileChange = change as unknown as FileChangePayload
               if (!fileChange.data) {
+                diskNotifications.delete(tab)
                 this.pushTabNotification({
                   tabId: id, msg: t('largeFile.reopen'), style: 'warn', showConfirm: false, exclusiveType: 'file_changed'
                 })
                 return
               }
               const sha = fileChange.data?.rawBaseline?.rawSha256
-              if (sha && sha === tab.acceptedDiskSha256 && !wasMissing) break
-              const newMarkdown = fileChange.data?.markdown
-              if (typeof newMarkdown === 'string' && newMarkdown === documentVideos(id).expand(tab.markdown)) {
-                if (wasMissing)
-                  tab.notifications = tab.notifications.filter(
-                    (item) => item.exclusiveType !== 'file_changed'
-                  )
+              const newMarkdown = fileChange.data.markdown
+              if ((sha && sha === tab.acceptedDiskSha256 && !wasMissing) ||
+                (typeof newMarkdown === 'string' && newMarkdown === documentVideos(id).expand(tab.markdown))) {
+                if (wasMissing || tab.diskConflict) {
+                  diskNotifications.delete(tab)
+                  tab.notifications = tab.notifications.filter(item => item.exclusiveType !== 'file_changed')
+                  tab.diskConflict = false
+                  scheduleWindowCheckpoint()
+                }
                 break
               }
 

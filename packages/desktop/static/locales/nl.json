@@ -983,6 +983,7 @@
     "replacementPlaceholder": "Vervanging",
     "replaceAll": "Alles vervangen",
     "replaceSingle": "Enkele vervanging",
+    "ambiguousCapture": "Vervangen gestopt omdat een groep een teken splitst. Gebruik $0 voor de hele overeenkomst.",
     "invalidRegex": "Ongeldige reguliere expressie \"{pattern}\"",
     "regexMatchEmpty": "Reguliere expressie matcht lege tekenreeks \"{pattern}\"",
     "searchResultInfo": "{matchCount} resultaten in {fileCount} bestanden",

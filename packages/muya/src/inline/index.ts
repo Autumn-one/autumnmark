@@ -291,6 +291,8 @@ class InlineEngine {
             return matched;
         };
 
+        if (confirmCurrent && loadFn && !matchingWrappers().length)
+            return false;
         let resolve = loadFn;
         if (!resolve && resolvePreview) {
             for (const wrapper of matchingWrappers()) {

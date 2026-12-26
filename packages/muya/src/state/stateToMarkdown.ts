@@ -554,9 +554,11 @@ export default class ExportMarkdown {
         const comment = drawingLayoutComment(state);
         if (comment)
             result.push(`${indent}${comment}\n${indent.replace(/ +$/, '')}\n`);
-        const fence = '`'.repeat(this._codeFenceLength(text, undefined, '`'));
+        const info = state.meta.info?.replace(/^\S+/, type) ?? type;
+        const char = state.meta.fenceChar === '~' || info.includes('`') ? '~' : '`';
+        const fence = char.repeat(this._codeFenceLength(text, state.meta.fenceLength, char));
         const lines = text.split('\n');
-        result.push(`${indent}${fence}${type}\n`);
+        result.push(`${indent}${fence}${info}\n`);
 
         for (const line of lines)
             result.push(`${indent}${line}\n`);

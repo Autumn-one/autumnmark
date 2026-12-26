@@ -317,7 +317,7 @@ export function applySkillTextEdits(markdown: string, edits: readonly SkillTextE
       if (edit.replaceAll) {
         current = current.split(edit.oldText).join(edit.newText)
       } else {
-        const second = current.indexOf(edit.oldText, first + edit.oldText.length)
+        const second = current.indexOf(edit.oldText, first + 1)
         if (second !== -1) throw new Error('edit-target-ambiguous')
         current = current.slice(0, first) + edit.newText + current.slice(first + edit.oldText.length)
       }

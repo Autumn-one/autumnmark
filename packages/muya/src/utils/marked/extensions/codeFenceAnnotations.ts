@@ -46,7 +46,7 @@ export default function codeFenceAnnotationsExtension(): MarkedExtension {
                     return false;
 
                 const classAttribute = language ? ` class="language-${escapeHTML(language)}"` : '';
-                const text = token.text.replace(/\n$/, '');
+                const text = token.text;
                 const html = token.escaped ? text : escapeHTML(text);
                 const code = ranges.length ? renderAnnotatedLines(html, ranges) : `${html}\n`;
                 const block = `<pre><code${classAttribute}>${code}</code></pre>`;

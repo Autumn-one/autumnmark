@@ -324,7 +324,7 @@ export class SessionHost {
             encoding: { encoding: large.encoding, isBom: large.bom },
             lineEnding: large.lineEnding ?? this._accessor.preferences.getPreferredEol(),
             adjustLineEndingOnSave: false,
-            trimTrailingNewline: 0
+            trimTrailingNewline: 3
           },
           view: null,
           largeFile: true
@@ -1345,7 +1345,7 @@ export class SessionHost {
     const source = staged?.baseline ?? baseline
     if (!document.largeFile || !source?.exists || source.fileVersion === undefined)
       throw new Error('The large document is unavailable.')
-    const { encoding, isBom } = document.saveFormat.encoding
+    const { encoding, isBom } = document.saveFormat.bufferedSourceEncoding ?? document.saveFormat.encoding
     if (!isBufferedMarkdownEncoding(encoding)) throw new Error('The document buffer encoding is unavailable.')
     const pathname = staged ? path.join(this._archiveDirectory(document.id), staged.snapshot + '.md') :
       document.resource.kind === 'file' ? document.resource.location.path : ''
@@ -1366,7 +1366,8 @@ export class SessionHost {
     const owner = this._owner()
     const document = owner.getWindow(windowId)?.documents.find(item => item.id === documentId)
     if (!document?.largeFile || document.readOnly || document.resource.kind !== 'file' ||
-      document.saveFormat.adjustLineEndingOnSave || document.saveFormat.encoding.encoding !== 'utf16le' ||
+      document.saveFormat.adjustLineEndingOnSave || document.saveFormat.bufferedSourceEncoding ||
+      document.saveFormat.bufferedTail === 'pending' || document.saveFormat.encoding.encoding !== 'utf16le' ||
       owner.hasPendingSave(documentId)) {
       void this._savePreparation.cancel(windowId, documentId)
       return
@@ -1620,6 +1621,8 @@ export class SessionHost {
         const written = await documentWrites.write(sender.id, documentId, epoch, async() => {
           if (conversion || saveAs) await this._savePreparation.cancel(windowId, documentId)
           if (conversion) {
+            if (savedFormat.bufferedSourceEncoding || savedFormat.bufferedTail === 'pending')
+              throw new Error('Save the document format before converting media.')
             await conversion.write()
             savedFormat = { ...savedFormat, encoding: conversion.encoding }
             projectedRevision = capture.contentRevision
@@ -1630,10 +1633,13 @@ export class SessionHost {
             const source = this._largeFileSource(capture.snapshot, capture.baseline)
             const requestedLineEnding = capture.snapshot.saveFormat.adjustLineEndingOnSave
               ? capture.snapshot.saveFormat.lineEnding : undefined
-            if (capture.markdown || destination !== previousPath || requestedLineEnding) {
+            const policy = savedFormat.trimTrailingNewline
+            const tail = policy === 0 || policy === 1 ? policy : undefined
+            const changeFormat = !!savedFormat.bufferedSourceEncoding || savedFormat.bufferedTail === 'pending'
+            if (capture.markdown || destination !== previousPath || requestedLineEnding || changeFormat) {
               const snapshot = bufferedDraftSnapshot(capture.markdown)
               const input = await readArchivedBuffer(source, this._archiveDirectory(documentId), snapshot)
-              if (input.media && !saveAs && !snapshot && !requestedLineEnding && input.pathname === destination) {
+              if (!changeFormat && input.media && !saveAs && !snapshot && !requestedLineEnding && input.pathname === destination) {
                 const plan = await prepareCompactTextSave(input, capture.markdown)
                 if (plan) {
                   const prepared = await this._savePreparation.take(documentId, plan)
@@ -1659,7 +1665,11 @@ export class SessionHost {
               // A page edit can omit the unchanged data URL prefix when replacing an embedded image.
               const codeFile = isCodePath(previousPath || destination)
               const archivedMedia = !codeFile && snapshot ? await archiveMayContainMedia(input, capture.markdown) : false
-              if (!codeFile && (input.media || archivedMedia || /data:image\/|~ami-/i.test(capture.markdown))) {
+              const mediaWrite = !codeFile && (input.media || archivedMedia || /data:image\/|~ami-/i.test(capture.markdown))
+              const expandVideos = !codeFile && (archivedMedia || capture.markdown.includes('~amv-'))
+              if (changeFormat && (mediaWrite || expandVideos || source.media))
+                throw new Error('Cannot change encoding or trailing newlines while saving projected media. Restore the original format and try again.')
+              if (mediaWrite) {
                 const pages = () => streamBufferedMarkdown(input, capture.markdown)
                 const sourceText = requestedLineEnding ? () => normalizeStream(pages(), requestedLineEnding) : pages
                 const plan = () => planImageSave(previousPath || destination, preferredImageStorage)
@@ -1717,8 +1727,20 @@ export class SessionHost {
                   previous = BaselineCapture.fromRead(bytes)
                 }
               }
+              const { encoding, isBom } = savedFormat.encoding
+              if (!isBufferedMarkdownEncoding(encoding))
+                throw new Error('Unsupported encoding for a paged document: ' + encoding)
+              const maintainTail = tail !== undefined && !mediaWrite && !expandVideos && !source.media
               const saved = await writeLargeFile(input, destination, capture.markdown, requestedLineEnding, verifyTarget,
-                !codeFile && (archivedMedia || capture.markdown.includes('~amv-')), output?.append.bind(output))
+                expandVideos, output?.append.bind(output),
+                changeFormat || maintainTail
+                  ? { encoding, bom: isBom, tail, ending: savedFormat.lineEnding, onlyEditedTail: !changeFormat }
+                  : undefined)
+              if (changeFormat) {
+                savedFormat = { ...savedFormat }
+                delete savedFormat.bufferedSourceEncoding
+                if (tail !== undefined) savedFormat.bufferedTail = 'applied'
+              }
               bufferProjection = saved.projection
               bufferBaseline = saved.baseline
               if (saved.expandedVideos) {
@@ -1900,6 +1922,17 @@ export class SessionHost {
     relocation: ResourceMove,
     move: () => Promise<void>
   ): Promise<void> {
+    for (const win of this._owner().getState().session.windows) {
+      for (const document of win.documents) {
+        if (document.resource.kind !== 'file') continue
+        const pathname = document.resource.location.canonicalPath
+        if (containsPath(relocation.source.canonicalPath, pathname)) {
+          if (win.id !== windowId) throw new Error(t('sideBar.move.openElsewhere'))
+        } else if (containsPath(relocation.destination.canonicalPath, pathname)) {
+          throw new Error(t('sideBar.move.destinationOpen'))
+        }
+      }
+    }
     const affected =
       this._owner()
         .getWindow(windowId)
@@ -2155,7 +2188,7 @@ export class SessionHost {
       const next: DocumentSnapshot = {
         ...current,
         content: { kind: 'disk', baseline: encodedBaseline(buffer.baseline, { encoding: buffer.encoding, isBom: buffer.bom }) },
-        saveFormat: { ...current.saveFormat, encoding: { encoding: buffer.encoding, isBom: buffer.bom } },
+        saveFormat: { ...current.saveFormat, bufferedSourceEncoding: undefined, encoding: { encoding: buffer.encoding, isBom: buffer.bom } },
         view: null
       }
       const result = await this._owner().observeDisk(windowId, current.id, next)
@@ -2577,7 +2610,7 @@ export class SessionHost {
       const next: DocumentSnapshot = {
         ...current,
         content: { kind: 'disk', baseline: encodedBaseline(buffer.baseline, { encoding: buffer.encoding, isBom: buffer.bom }) },
-        saveFormat: { ...current.saveFormat, encoding: { encoding: buffer.encoding, isBom: buffer.bom } },
+        saveFormat: { ...current.saveFormat, bufferedSourceEncoding: undefined, encoding: { encoding: buffer.encoding, isBom: buffer.bom } },
         view: null
       }
       const result = await this._owner().observeDisk(windowId, id, next, '', true)

@@ -196,12 +196,31 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
 const drafts = new Map<string, string>()
 
 export function planKey(theme: string, id: string, path?: string | null): string {
-  return JSON.stringify(['am.covers.1', theme, path || null, path ? null : id])
+  const windows = typeof window !== 'undefined' && window.electron?.process?.platform === 'win32'
+  const location = windows && path ? path.replaceAll('/', '\\').toLowerCase() : path
+  return JSON.stringify(['am.covers.1', theme, location || null, path ? null : id])
+}
+
+function legacyKey(key: string): string | undefined {
+  if (window.electron?.process?.platform !== 'win32' || !key.endsWith(',null]')) return
+  for (let index = 0; index < localStorage.length; index++) {
+    const item = localStorage.key(index)
+    if (!item || item === key || !item.startsWith('["am.covers.1",')) continue
+    try {
+      const [, theme, path] = JSON.parse(item)
+      if (typeof path === 'string' && planKey(theme, '', path) === key) return item
+    } catch {
+      continue
+    }
+  }
 }
 
 export function loadPlan(key: string, base: CoverTheme): CoverPlan {
   try {
-    return readPlan(drafts.get(key) ?? localStorage.getItem(key), base)
+    const value = drafts.get(key) ?? localStorage.getItem(key)
+    if (value != null) return readPlan(value, base)
+    const previous = legacyKey(key)
+    return readPlan(previous ? localStorage.getItem(previous) : null, base)
   } catch {
     return readPlan(drafts.get(key) ?? null, base)
   }
@@ -211,7 +230,9 @@ export function savePlan(key: string, plan: CoverPlan, saved: boolean): void {
   const value = JSON.stringify(plan)
   if (saved) {
     try {
+      const previous = localStorage.getItem(key) === null ? legacyKey(key) : undefined
       localStorage.setItem(key, value)
+      if (previous) localStorage.removeItem(previous)
       drafts.delete(key)
       return
     } catch {

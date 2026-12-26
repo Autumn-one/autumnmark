@@ -12,6 +12,7 @@ export interface IReplaceOption extends ISearchOption {
     isSingle?: boolean;
     /** Editor commands select the next result before replacing an unrelated selection. */
     fromSelection?: boolean;
+    onAmbiguousCapture?: () => void;
 }
 
 export interface IMatch {
@@ -20,4 +21,5 @@ export interface IMatch {
     block: Content;
     match: string;
     subMatches: (string | undefined)[];
+    ambiguousCaptures?: number[];
 }

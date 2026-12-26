@@ -1,3 +1,4 @@
+import type { VideoAttachments } from '@/util/videoAttachments'
 import { projectSkillMedia } from '@shared/skillMedia'
 
 const maxEntries = 256
@@ -37,7 +38,8 @@ export function prepareCleanMarkdownForAi(markdown: string): { markdown: string;
 
 export function restoreCleanMarkdownFromAi(
   text: string,
-  activeDocumentMarkdown?: string
+  activeDocumentMarkdown?: string,
+  videos?: VideoAttachments
 ): { text: string; restoredCount: number } {
   if (!text || !text.includes('autumnmark-media')) {
     return { text, restoredCount: 0 }
@@ -50,10 +52,11 @@ export function restoreCleanMarkdownFromAi(
   let fallback: Map<string, string> | undefined
   const missingFromRegistry = matches.some(ref => !registry.has(ref))
   if (missingFromRegistry && activeDocumentMarkdown) {
-    const projection = projectSkillMedia(activeDocumentMarkdown)
+    const source = videos ? videos.expand(activeDocumentMarkdown) : activeDocumentMarkdown
+    const projection = projectSkillMedia(source)
     if (projection.spans.length) {
       fallback = new Map(
-        projection.spans.map(span => [span.ref, activeDocumentMarkdown.slice(span.start, span.end)])
+        projection.spans.map(span => [span.ref, source.slice(span.start, span.end)])
       )
     }
   }
@@ -65,7 +68,7 @@ export function restoreCleanMarkdownFromAi(
     restoredCount++
     return raw
   })
-  return { text: restored, restoredCount }
+  return { text: videos && restoredCount ? videos.compact(restored) : restored, restoredCount }
 }
 
 export function clearCleanMarkdownRegistry(): void {

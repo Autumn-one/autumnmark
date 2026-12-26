@@ -189,6 +189,54 @@ describe('large-file pages', () => {
     pathname = path.join(directory, 'document.md')
   })
 
+  it('transcodes patched pages with a split suffix, preserving the original on failure', async() => {
+    const text = 'Café\r\n' + 'x'.repeat(LARGE_FILE_PAGE_BYTES) + '尾' + '\r\n'.repeat(LARGE_FILE_PAGE_BYTES)
+    await writeFile(pathname, '\uFEFF' + text)
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Missing disk buffer')
+    const input = { pathname, ...info }
+    const page = await readLargeFilePage(input, 0)
+    const edits = JSON.stringify({ version: page.version, pages: [[0, { start: 0, end: 1, text: 'K' }]] })
+    await expect(writeLargeFile(input, pathname, edits, undefined, undefined, false, undefined,
+      { encoding: 'iso88591', bom: false, tail: 0, ending: 'lf' })).rejects.toThrow('cannot be represented')
+    expect(await readFile(pathname, 'utf8')).toBe('\uFEFF' + text)
+    const result = await writeLargeFile(input, pathname, edits, 'lf', undefined, false, undefined,
+      { encoding: 'utf16le', bom: false, tail: 1, ending: 'lf' })
+    expect(result.projection).toBeUndefined()
+    expect(await readFile(pathname, 'utf16le')).toBe('Kafé\n' + 'x'.repeat(LARGE_FILE_PAGE_BYTES) + '尾\n')
+  })
+
+  it('keeps page projection after a saved newline policy when only the first page changes', async() => {
+    const text = 'first\n' + 'x'.repeat(2 * LARGE_FILE_PAGE_BYTES) + '\nend\n'
+    await writeFile(pathname, text)
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Missing disk buffer')
+    const input = { pathname, ...info }
+    const page = await readLargeFilePage(input, 0)
+    expect(page.count).toBeGreaterThan(1)
+    const draft = JSON.stringify({ version: page.version, pages: [[0, { start: 0, end: 1, text: 'F' }]] })
+    const policy = { encoding: 'utf8', bom: false, ending: 'lf', tail: 1, onlyEditedTail: true } as const
+    const saved = await writeLargeFile(input, pathname, draft, undefined, undefined, false, undefined, policy)
+    expect(saved.projection?.pageShifts).toEqual([])
+    expect(await readFile(pathname, 'utf8')).toBe('F' + text.slice(1))
+    const updated = { ...input, baseline: saved.baseline }
+    const last = await readLargeFilePage(updated, page.count - 1)
+    const pos = last.text.length
+    const edit = JSON.stringify({ version: last.version, pages: [[last.index, { start: pos, end: pos, text: '\n' }]] })
+    await writeLargeFile(updated, pathname, edit, undefined, undefined, false, undefined, policy)
+    expect(await readFile(pathname, 'utf8')).toBe('F' + text.slice(1))
+  })
+
+  it('can remove just the BOM without normalizing line endings or trailing blanks', async() => {
+    const text = 'a\r\nb\n\n'
+    await writeFile(pathname, '\uFEFF' + text)
+    const info = await probeLargeMarkdown(pathname)
+    if (!info) throw new Error('Missing disk buffer')
+    await writeLargeFile({ ...info, pathname }, pathname, '', undefined, undefined, false, undefined,
+      { encoding: 'utf8', bom: false, ending: 'lf' })
+    expect(await readFile(pathname, 'utf8')).toBe(text)
+  })
+
   it('hashes the exact bytes after alternating unchanged blocks around edits and a short final block', async() => {
     const text = Array.from({ length: 135 }, (_, i) => String.fromCharCode(65 + i % 26).repeat(LARGE_FILE_PAGE_BYTES - 1) + '\n').join('') + '尾声'
     await writeFile(pathname, text)

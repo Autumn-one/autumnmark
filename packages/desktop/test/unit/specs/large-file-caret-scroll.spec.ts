@@ -211,6 +211,7 @@ function createHarness(
     showClipboardLimit: vi.fn(),
     showPasteLimit: vi.fn(),
     replaceBlockLimit: () => 'limit',
+    ambiguousCapture: () => 'ambiguous capture',
     editLimit: () => 'limit'
   })
 

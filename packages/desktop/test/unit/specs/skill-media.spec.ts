@@ -13,6 +13,12 @@ const pngBytes = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
   'base64'
 )
+it('requires a unique edit target even for overlapping occurrences', () => {
+  const edit = { oldText: 'ana', newText: 'X' }
+  expect(() => applySkillTextEdits('banana', [edit])).toThrow('edit-target-ambiguous')
+  expect(applySkillTextEdits('banana', [{ ...edit, replaceAll: true }])).toBe('bXna')
+})
+
 const pngDataUrl = 'data:image/png;base64,' + pngBytes.toString('base64')
 const videoDataUrl = 'data:video/mp4;base64,AAAAIGZ0eXBpc29t'
 const stagedImage = 'data:image/webp;am-size=12345;base64,~ami-' + 'a'.repeat(64) + '~'

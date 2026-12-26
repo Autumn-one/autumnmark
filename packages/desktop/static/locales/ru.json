@@ -983,6 +983,7 @@
     "replacementPlaceholder": "Замена",
     "replaceAll": "Заменить всё",
     "replaceSingle": "Заменить",
+    "ambiguousCapture": "Замена остановлена, так как группа разделяет символ. Используйте $0 для всего совпадения.",
     "invalidRegex": "Недопустимое регулярное выражение \"{pattern}\"",
     "regexMatchEmpty": "Регулярное выражение соответствует пустой строке \"{pattern}\"",
     "searchResultInfo": "{matchCount} совпадений в {fileCount} файлах",

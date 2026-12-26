@@ -189,7 +189,10 @@ onBeforeUpdate(() => {
   commandItems = []
 })
 
+let generation = 0
 const handleShow = (command?: unknown) => {
+  const opening = ++generation
+  searcherBusy.value = false
   const next = ((command as CommandItem | undefined) ??
     (commandCenterStore.rootCommand as unknown as CommandItem)) as CommandItem
   currentCommand.value = next
@@ -197,7 +200,7 @@ const handleShow = (command?: unknown) => {
   runPromise
     .then(() => {
       const cmd = currentCommand.value
-      if (!cmd) return
+      if (!cmd || opening !== generation) return
       availableCommands.value = cmd.subcommands ?? []
       selectedCommandIndex.value = cmd.subcommandSelectedIndex ?? -1
       placeholderText.value = cmd.placeholder || defaultPlaceholderText.value
@@ -213,7 +216,7 @@ const handleShow = (command?: unknown) => {
 
         if (searchInput.value) {
           setTimeout(() => {
-            searchInput.value?.focus()
+            if (opening === generation) searchInput.value?.focus()
           }, 50)
         }
       })
@@ -228,6 +231,8 @@ const handleShow = (command?: unknown) => {
 }
 
 const handleDialogClose = () => {
+  generation++
+  searcherBusy.value = false
   selectedCommandIndex.value = -1
   query.value = ''
   availableCommands.value = []
@@ -302,6 +307,7 @@ const handleInput = (event: KeyboardEvent) => {
 }
 
 const search = (commandId: string | null = null) => {
+  if (searcherBusy.value) return
   if (commandId) {
     executeCommand(commandId)
     return
@@ -329,22 +335,24 @@ const updateCommands = () => {
   if (!cmd) return
 
   // Allow to handle search result by command (e.g. quick search).
+  const request = ++generation
+  searcherBusy.value = !!cmd.search
   if (cmd.search) {
-    searcherBusy.value = true
+    selectedCommandIndex.value = -1
+    availableCommands.value = []
     cmd
       .search(queryString)
       .then((result) => {
+        if (request !== generation) return
         searcherBusy.value = false
         availableCommands.value = result || []
         selectedCommandIndex.value = availableCommands.value.length ? 0 : -1
       })
       .catch((error: unknown) => {
-        // The query was cancel or restarted if `message` is null.
+        if (request !== generation) return
+        searcherBusy.value = false
         const err = error as { message?: string } | null | undefined
         if (err && err.message) {
-          searcherBusy.value = false
-          availableCommands.value = []
-          selectedCommandIndex.value = -1
           log.error(err)
         }
       })
@@ -394,7 +402,9 @@ const executeCommand = (commandId: string) => {
 const handleLanguageChanged = () => {
   if (showCommandPalette.value && currentCommand.value) {
     const cmd = currentCommand.value
+    const request = ++generation
     cmd.run?.().then(() => {
+      if (request !== generation) return
       availableCommands.value = cmd.subcommands ?? []
       updateCommands()
     })

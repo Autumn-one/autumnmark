@@ -58,6 +58,7 @@ export interface LinkedMedia {
   start: number
   end: number
   unquotedAttribute?: boolean
+  singleQuotedAttribute?: boolean
   referenceTitle?: string
 }
 

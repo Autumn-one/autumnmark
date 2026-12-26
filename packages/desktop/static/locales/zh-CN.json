@@ -1134,6 +1134,7 @@
     "replacementPlaceholder": "替换",
     "replaceAll": "全部替换",
     "replaceSingle": "单个替换",
+    "ambiguousCapture": "捕获组会拆分字符，已停止替换。请用 $0 保留整个匹配。",
     "invalidRegex": "无效的正则表达式 \"{pattern}\"",
     "regexMatchEmpty": "正则表达式 \"{pattern}\" 匹配到了空字符串",
     "searchResultInfo": "在 {fileCount} 个文件中找到 {matchCount} 个匹配项",
