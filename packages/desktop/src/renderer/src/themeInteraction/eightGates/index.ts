@@ -91,9 +91,12 @@ function gesture(kind: GateGesture): Shape {
       case 'flick':
         art.kick(x, y, f.t, f.a)
         break
-      case 'wheel':
-        art.cyclone(x, y, f.t, f.i || 1)
+      case 'wheel': {
+        const flow = f.flow ?? f.t
+        const swirl = f.flow === undefined ? (f.i || 1) * f.t : f.a
+        art.cyclone(x, y, f.t, swirl, flow)
         break
+      }
       case 'dwell':
         art.heartbeat(x, y, f.t)
         break

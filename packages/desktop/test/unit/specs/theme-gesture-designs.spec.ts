@@ -261,4 +261,134 @@ describe('featured theme choreography', () => {
       vi.restoreAllMocks()
     }
   })
+
+  it('keeps the Eight Gates wheel cyclone advancing across sustained scroll, reversals, pauses and release', () => {
+    vi.useFakeTimers()
+    const { c, calls } = geometryProbe()
+    let pending: FrameRequestCallback | undefined
+    vi.stubGlobal('requestAnimationFrame', (draw: FrameRequestCallback) => {
+      pending = draw
+      return 1
+    })
+    vi.stubGlobal('cancelAnimationFrame', () => {
+      pending = undefined
+    })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function(this: HTMLCanvasElement) {
+      return Object.assign(Object.create(c), { canvas: this })
+    })
+    const controller = new AbortController()
+    const host = document.createElement('div')
+    document.body.append(host)
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 960, 720))
+    const theme = 'eight-gates'
+    const pointer = pointerGestures(host, theme, scenes[theme], defaults(theme), () => true, () => true, 'button', controller.signal)
+
+    const sampleFrame = () => {
+      const draw = pending
+      pending = undefined
+      calls.length = 0
+      draw?.(performance.now())
+      const ellipses = calls.filter(([name]) => name === 'ellipse')
+      const first = ellipses[0] as [string, number, number, number, number, number, number] | undefined
+      let lastLeaf = -1
+      for (let i = calls.length - 1; i >= 0; i--) {
+        if (calls[i][0] === 'quadraticCurveTo') {
+          lastLeaf = i
+          break
+        }
+      }
+      const sparkSlice = lastLeaf >= 0 ? calls.slice(lastLeaf + 1) : []
+      return {
+        y: first?.[2] ?? Number.NaN,
+        angle: first?.[6] ?? Number.NaN,
+        sparkFills: sparkSlice.filter(([name]) => name === 'fill').length,
+        sparkGeometry: JSON.stringify(sparkSlice)
+      }
+    }
+
+    const tick = (deltaY: number, x = 420, y = 340) => {
+      host.dispatchEvent(new WheelEvent('wheel', { deltaY, clientX: x, clientY: y }))
+    }
+
+    const stepMs = (ms: number, onFrame?: (elapsed: number, frame: ReturnType<typeof sampleFrame>) => void) => {
+      let last = sampleFrame()
+      for (let elapsed = 16; elapsed <= ms; elapsed += 16) {
+        vi.advanceTimersByTime(16)
+        last = sampleFrame()
+        onFrame?.(elapsed, last)
+      }
+      return last
+    }
+
+    try {
+      tick(120)
+      const canvas = document.querySelector<HTMLCanvasElement>('canvas.theme-response[data-response="wheel"]')
+      expect(canvas).not.toBeNull()
+
+      // Sustained downward scrolling well past 476ms and 1360ms must not freeze or lose sparks.
+      const samplesDown: ReturnType<typeof sampleFrame>[] = []
+      stepMs(2000, (elapsed, frame) => {
+        if (elapsed % 64 === 0) tick(120)
+        if (elapsed === 608 || elapsed === 960 || elapsed === 1504 || elapsed === 1984) {
+          samplesDown.push(frame)
+        }
+      })
+      expect(document.querySelectorAll('canvas.theme-response')).toHaveLength(1)
+      expect(document.querySelector('canvas.theme-response')).toBe(canvas)
+      for (let i = 1; i < samplesDown.length; i++) {
+        expect(samplesDown[i].angle).toBeGreaterThan(samplesDown[i - 1].angle)
+        expect(samplesDown[i].y).not.toBeCloseTo(samplesDown[i - 1].y, 3)
+        expect(samplesDown[i].sparkFills).toBeGreaterThan(10)
+        expect(samplesDown[i].sparkGeometry).not.toBe(samplesDown[i - 1].sparkGeometry)
+      }
+
+      // Reversing scroll direction must invert angular velocity continuously without mirroring or recreating the canvas.
+      const transformBefore = canvas?.style.transform
+      const beforeReverse = sampleFrame()
+      tick(-120, 460, 310)
+      vi.advanceTimersByTime(16)
+      const afterReverse = sampleFrame()
+      expect(document.querySelector('canvas.theme-response')).toBe(canvas)
+      expect(canvas?.style.transform).not.toBe(transformBefore)
+      expect(afterReverse.angle).toBeLessThan(beforeReverse.angle)
+      expect(Math.abs(afterReverse.angle - beforeReverse.angle)).toBeLessThan(0.25)
+
+      // Scrolling up past zero-crossing continues smoothly without jumping.
+      let previousAngle = afterReverse.angle
+      let crossedZero = false
+      for (let elapsed = 16; elapsed <= 2400; elapsed += 16) {
+        vi.advanceTimersByTime(16)
+        if (elapsed % 64 === 0) tick(-120, 460, 310)
+        const current = sampleFrame()
+        expect(current.angle).toBeLessThan(previousAngle)
+        expect(previousAngle - current.angle).toBeLessThan(0.25)
+        if (previousAngle >= 0 && current.angle < 0) crossedZero = true
+        previousAngle = current.angle
+      }
+      expect(crossedZero).toBe(true)
+
+      // Pausing into fade-out and resuming must not snap the vortex angle backwards.
+      const atPause = stepMs(960)
+      tick(-120, 460, 310)
+      vi.advanceTimersByTime(16)
+      const afterResume = sampleFrame()
+      expect(afterResume.angle).toBeLessThan(atPause.angle)
+      expect(atPause.angle - afterResume.angle).toBeLessThan(0.25)
+
+      // After the last wheel event, motion keeps advancing during decay and cleans up at 1360ms.
+      const decayA = stepMs(256)
+      const decayB = stepMs(320)
+      expect(decayB.angle).toBeLessThan(decayA.angle)
+      expect(document.querySelector('canvas.theme-response')).toBe(canvas)
+
+      stepMs(900)
+      expect(document.querySelector('canvas.theme-response')).toBeNull()
+    } finally {
+      pointer?.reset()
+      controller.abort()
+      host.remove()
+      vi.restoreAllMocks()
+      vi.useRealTimers()
+    }
+  })
 })

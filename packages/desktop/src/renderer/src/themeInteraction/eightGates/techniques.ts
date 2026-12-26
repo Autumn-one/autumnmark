@@ -525,38 +525,46 @@ export function techniques(ctx: Pen, w: number, h: number, unit: number) {
       }
     })
   }
-  function cyclone(x: number, y: number, p: number, wind: number) {
-    const k = windowed(p, 0, 0.21, 0.59, 1)
+  function cyclone(
+    x: number,
+    y: number,
+    envelope: number,
+    swirl: number,
+    flow = Math.abs(swirl)
+  ) {
+    const k = windowed(envelope, 0, 0.21, 0.59, 1)
+    const reach = rise(envelope, 0, 0.27)
     layer(k, () => {
       glow(x, y, unit * 0.49, '#c3210b', 0.34)
       for (let i = 0; i < 15; i++) {
-        const f = (i / 15 + p * 0.8) % 1
+        const raw = (i / 15 + flow * 0.8) % 1
+        const f = raw < 0 ? raw + 1 : raw
         const ry = y + unit * (0.28 - 0.53 * f)
-        const rad = unit * (0.09 + f ** 1.42 * 0.36) * rise(p, 0, 0.27)
+        const rad = unit * (0.09 + f ** 1.42 * 0.36) * reach
         blade(
           x,
           ry,
-          wind * (p * 11 + i),
+          swirl * 11 + i,
           rad,
           4.45,
           unit * 0.018,
           i % 3 ? '#ff3c13' : '#ffdea4',
           0.24
         )
-        arc(x, ry, rad, rad * 0.26, 0, p * 6 * wind + i, 3.1, 1.18, '#fdd59f')
+        arc(x, ry, rad, rad * 0.26, 0, swirl * 6 + i, 3.1, 1.18, '#fdd59f')
         for (let j = 0; j < 2; j++) {
-          const a = wind * p * (8 + rand(i + 6) * 3) + i + j * pi
+          const a = swirl * (8 + rand(i + 6) * 3) + i + j * pi
           leaf(
             x + cos(a) * rad,
             ry + sin(a) * rad * 0.28,
-            a + 5 * p,
+            a + 5 * flow,
             unit * (0.008 + rand(i + j + 51) * 0.023),
             j ? '#da3114' : '#ffc16c'
           )
         }
       }
+      sparks(x, y, unit * 0.43, 50, flow, red, 12, -0.6, true)
     })
-    sparks(x, y, unit * 0.43, 50, p, red, 12, -0.6)
   }
   function heartbeat(x: number, y: number, p: number) {
     for (let i = 0; i < 3; i++) {

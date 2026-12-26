@@ -318,6 +318,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   function gateStage(kind: GateGesture, point: Point, power = 1, angle = 0, spin = 1) {
     const duration = gateDurations[kind]
     const radius = kind === 'wheel' ? 258 * scale : Infinity
+    let last = 0
+    let flow = 0
+    let swirl = 0
+    let envelope = 0
     animate(kind, point, radius, kind === 'charge' ? Infinity : duration, (c, age, remaining, box) => {
       const left = Math.max(box.left, 0)
       const top = Math.max(box.top, 0)
@@ -326,13 +330,23 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         height: Math.min(window.innerHeight, box.bottom) - top, scale
       }
       if (kind === 'wheel') {
+        // Keep vertical rise and signed rotation advancing while the envelope holds during sustained scrolling.
+        const dt = Math.min(50, Math.max(0, age - last))
+        last = age
+        flow += dt / duration
+        swirl += wheelDirection * (dt / duration)
+        const target = unit(Math.min(age, Math.max(duration * 0.35, duration - remaining)) / duration)
+        envelope = target < envelope ? Math.max(target, envelope - (dt / duration) * 3) : target
         c.translate(point.x, point.y)
         viewport = { x: radius, y: radius, width: radius * 2, height: radius * 2, scale: 1 }
+        design.wheel(c, {
+          viewport, t: envelope, a: swirl, flow, power, i: wheelDirection, accent: scene.primary
+        })
+        return
       }
-      const elapsed = kind === 'wheel' ? Math.min(age, Math.max(duration * 0.35, duration - remaining)) : age
       design[kind](c, {
-        viewport, t: unit(elapsed / duration), a: kind === 'flick' ? angle : age / 260,
-        power, i: kind === 'wheel' ? wheelDirection : spin, accent: scene.primary
+        viewport, t: unit(age / duration), a: kind === 'flick' ? angle : age / 260,
+        power, i: spin, accent: scene.primary
       })
     })
   }
@@ -997,12 +1011,14 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       return
     }
     if (gates) {
-      wheelDirection = Math.sign(dy || dx)
+      wheelDirection = Math.sign(dy || dx) || 1
       if (active?.kind === 'wheel') {
         active.center.x = point.x
         active.center.y = point.y
         active.until = performance.now() + gateDurations.wheel
-      } else gateStage('wheel', point)
+      } else {
+        gateStage('wheel', point)
+      }
       return
     }
     if (namek) {

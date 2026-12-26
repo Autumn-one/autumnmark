@@ -171,21 +171,25 @@ export function gateBrush(ctx: Pen, w: number, h: number, unit: number) {
     p: number,
     c = red,
     seed = 0,
-    gravity = 0.26
+    gravity = 0.26,
+    loop = false
   ) {
-    if (p <= 0 || p >= 1) return
+    if (p <= 0 || (!loop && p >= 1)) return
     for (let i = 0; i < n; i++) {
       const j = i + seed * 71,
         a = TAU * rand(j + 2),
         d = rand(j + 8)
-      const u = clamp(p * (1.12 + rand(j + 3) * 0.33) - rand(j + 6) * 0.22)
+      const raw = p * (1.12 + rand(j + 3) * 0.33) - rand(j + 6) * 0.22
+      if (raw <= 0) continue
+      const u = loop ? raw % 1 : clamp(raw)
       const r = s * (0.08 + d * 0.94) * ease(u)
       const xx = x + cos(a) * r,
         yy = y + sin(a) * r + s * gravity * u * u
       const col = c === ice ? (i % 3 ? ice : '#ffffff') : i % 5 === 0 ? hi : i % 4 === 0 ? gold : c
       if (u <= 0 || u >= 1) continue
+      const fade = loop ? min(1, u * 12) * (1 - u) : 1 - u
       ctx.save()
-      op((1 - u) * (0.5 + rand(i + 5)))
+      op(fade * (0.5 + rand(i + 5)))
       dart(
         xx,
         yy,

@@ -15,6 +15,8 @@ export interface Phase {
   lastInRow?: boolean
   // Local CSS coordinates for gestures that follow the bounds of a split editor.
   viewport?: { x: number; y: number; width: number; height: number; scale: number; margin?: number }
+  // Monotonic elapsed cycles for continuous gestures whose t holds an envelope.
+  flow?: number
   t: number
   a: number
   power: number
