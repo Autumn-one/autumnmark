@@ -33,6 +33,7 @@ const accents = {
     [57, 38, '#ffdaa0'], [73, 70, '#ff8429'], [81, 56, '#ffc283'], [65, 34, '#95ef8e'],
     [53, 48, '#ff9649'], [86, 34, '#fb9d57'], [58, 49, '#a7e786']
   ],
+  monv: [[45, 28, '#ffb4d6']],
   'rain-bells': [[69, 35, '#e53848'], [76, 24, '#d74c58'], [87, 45, '#d5c3ed'], [58, 78, '#b4c4d7']],
   'namek-awakening': [[76, 85, '#ffd143'], [67, 25, '#ff70c9'], [69, 16, '#b5f3ff'], [70, 55, '#ff9943']],
   'kikyo-starlight': [[80, 33, '#bbe7e3'], [83, 18, '#e6adff'], [54, 48, '#ffe793'], [76, 68, '#b4f7ed']],
@@ -43,7 +44,7 @@ const accents = {
   'xianni-teng': [[69, 30, '#fc4a4a'], [80, 40, '#90ef74'], [85, 37, '#d4c1ff'], [76, 50, '#ff9f47']],
   'xianni-heaven': [[67, 31, '#fff1b9'], [72, 43, '#fff6b8'], [67, 56, '#ffbf53'], [78, 62, '#ffda59']],
   'xianni-moon': [[61, 50, '#71dbff'], [80, 19, '#d589ff'], [58, 39, '#a8e8ff'], [74, 54, '#85deff']]
-} as const satisfies Record<string, readonly [Accent, Accent, ...Accent[]]>
+} as const satisfies Record<string, readonly [Accent, ...Accent[]]>
 
 export type CoverTheme = keyof typeof accents
 export const hasCovers = (base: string): base is CoverTheme => Object.hasOwn(accents, base)
@@ -185,9 +186,14 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
     --am-color:var(--am-color-${slot},transparent);
     ${base === 'fujihana' ? `--am-label:var(--am-label-${slot});` : ''}
     --am-frame-name:${slot === 1 ? '--am-original' : 'none'};
-    --am-glow:${slot === 1 || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'willow-god' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' ? 'none' : 'am-cover-glow'};
+    --am-glow:${slot === 1 || base === 'monv' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'willow-god' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' ? 'none' : 'am-cover-glow'};
   }`
   const rules = plan.order.map((slot, index) => rule(`${plan.order.length}n+${index + 1}`, slot))
+  if (base === 'monv') {
+    const first = headings[0]
+    const slot = (first && plan.pins[first.key]) || plan.order[0]
+    if (slot === 2) rules.push('.mu-container{--monv-accent:#ffb4d6;--monv-wash:#ff92cd18;--monv-ink:#ffe1cf}')
+  }
   if (base === 'tempest' && plan.lightPaper) rules.push(lightPaper)
   headings.forEach(({ key }, index) => {
     const pin = plan.pins[key]

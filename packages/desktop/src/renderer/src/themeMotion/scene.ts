@@ -357,6 +357,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'attack-on-titan':
     case 'hinata':
     case 'haku':
+    case 'monv':
     case 'namek-awakening':
     case 'fujihana':
       title.classList.add('am-cover-layer')
@@ -632,6 +633,10 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       break
     case 'namek-awakening':
       flecks(air, 22, ['#e79910', '#eb6239'], 'glint', [3, 8])
+      break
+    case 'monv':
+      falls(air, full ? 12 : 5, 'petal', '#ffafc5', '#c3446a', [5, 10], 18)
+      flecks(air, full ? 31 : 14, ['#ffba5c', '#fff3cf'], 'dot', [1, 3])
       break
     case 'kikyo-starlight':
       sky(air, 45, ['#b7bded', '#b49bee', '#93e4d6'])

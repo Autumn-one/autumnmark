@@ -85,6 +85,10 @@ export const featuredThemes = [
     keywords: '完美世界 七神下界 石昊 荒天帝 黄羽 Perfect World Shi Hao'
   },
   {
+    id: 'monv', name: '魔女', dark: true, background: '#101320',
+    keywords: '完美世界 截天教 截天术 截天術 天狐仙子 镇神珠 神魔战域 黑衣 真身 Perfect World Mo Nü Mo Nu Witch'
+  },
+  {
     id: 'rain-bells', name: '雨中钟声', dark: true, background: '#171719',
     keywords: '死亡笔记 死亡筆記 夜神月 雷姆 沉默 Death Note Light Yagami L Silence'
   },

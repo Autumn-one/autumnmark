@@ -252,6 +252,27 @@
       "reward": "Estandarte del halcón"
     },
     "berserkHint": "Haz clic para blandir la espada o usa el botón derecho para atacar con la estocada del halcón. Mantén pulsado y suelta para disparar el cañón. Traza un círculo para invocar el eclipse.",
+    "monvEffects": {
+      "click": "Rayo de luz",
+      "context": "Pétalos grabados",
+      "charge": "Corte celestial",
+      "middle": "Trueno solar",
+      "circle": "Campo divino",
+      "hover": "Estela de luz",
+      "combo": "Perla espiritual",
+      "stroke": "Trazar un sello",
+      "flick": "Rayo celeste",
+      "dwell": "Perla de piedra",
+      "wheel": "Lluvia de flores",
+      "arrival": "Se abre el velo",
+      "departure": "Lago en calma",
+      "scene": "Luz y pétalos",
+      "selection": "Sello mental",
+      "writing": "Pétalo al viento",
+      "save": "Sello de perla",
+      "reward": "Floración"
+    },
+    "monvHint": "Haz clic para lanzar un rayo o clic derecho para invocar pétalos. Mantén y suelta para lanzar diez rayos, pulsa la rueda para el trueno o dibuja un círculo para abrir el campo de batalla.",
     "willowEffects": {
       "click": "Ondas de agua",
       "context": "Velo de sauce",
@@ -436,6 +457,10 @@
       "1": "El espadachín negro",
       "2": "El campo del eclipse",
       "3": "Hoguera de sueños"
+    },
+    "monv": {
+      "1": "Túnica negra",
+      "2": "Forma verdadera"
     },
     "willow-god": {
       "1": "Mundos en una hoja",

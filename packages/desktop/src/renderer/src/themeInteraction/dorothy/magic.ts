@@ -52,6 +52,17 @@ export function light(c: Pen, tile: keyof typeof tiles, x: number, y: number, wi
   c.globalCompositeOperation = 'screen'
   c.drawImage(image, sw * (cell % cols) + 2, image.naturalHeight * cuts[row] / 1024 + 2,
     sw - 4, sh - 4, -width / 2, -height / 2, width, height)
+  if (tile === 'tornado') {
+    // The cyclone fills its entire tile. Fade its rim before drawing the surrounding shock waves.
+    c.scale(width / 2, height / 2)
+    const rim = c.createRadialGradient(0, 0, 0.57, 0, 0, 1)
+    rim.addColorStop(0, '#fff')
+    rim.addColorStop(1, '#fff0')
+    c.globalCompositeOperation = 'destination-in'
+    c.globalAlpha = 1
+    c.fillStyle = rim
+    c.fillRect(-1, -1, 2, 2)
+  }
   c.restore()
 }
 

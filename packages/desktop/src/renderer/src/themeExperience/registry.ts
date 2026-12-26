@@ -47,6 +47,7 @@ export const scenes = {
   'shonan-summer': scene('coastLine', 'flight', 'waves', 'bell', '#719836', '#e1b634'),
   'marineford-embers': scene('fireOath', 'flight', 'waves', 'spark', '#e45721', '#ffce79'),
   'seven-gods': scene('dragonSeal', 'theatre', 'falls', 'bell', '#ffd989', '#ef8244'),
+  monv: scene('jietian', 'midnight', 'brook', 'chime', '#ffba5c', '#ff5075'),
   'rain-bells': scene('lastBell', 'midnight', 'rain', 'bell', '#c9cbd8', '#ed6376'),
   'namek-awakening': scene('kiSurge', 'flight', 'space', 'spark', '#ffae14', '#fff3aa'),
   'kikyo-starlight': scene('spiritArrow', 'reunion', 'brook', 'chime', '#d8bbff', '#97f3eb'),

@@ -381,6 +381,27 @@
       "reward": "Check · Hawk banner"
     },
     "berserkHint": "Click to swing the Dragonslayer or right-click for the White Hawk’s thrust. Hold and release to fire the arm cannon. Middle-click to throw knives or trace a circle for the Eclipse.",
+    "monvEffects": {
+      "click": "Click · Prism ray",
+      "context": "Right click · Inscribed petals",
+      "charge": "Hold · Heaven severing",
+      "middle": "Middle click · Solar thunder",
+      "circle": "Circle · Divine battlefield",
+      "hover": "Move · Prism trail",
+      "combo": "Combo · Spirit pearl",
+      "stroke": "Drag · Seal tracing",
+      "flick": "Flick · Sky streak",
+      "dwell": "Hover · Stone pearl",
+      "wheel": "Scroll · Petal shower",
+      "arrival": "Enter · Veil parts",
+      "departure": "Leave · Still lake",
+      "scene": "Cover interactions · Rays and petals",
+      "selection": "Select · Mind seal",
+      "writing": "Type · Falling petal",
+      "save": "Save · Pearl seal",
+      "reward": "Check · Bloom"
+    },
+    "monvHint": "Click for a ray or right-click for petals. Hold and release for ten rays, middle-click for solar thunder, trace a circle to open the battlefield, or triple-click for the spirit pearl.",
     "willowEffects": {
       "click": "Click · Still water",
       "context": "Right click · Willow veil",
@@ -565,6 +586,10 @@
       "1": "Black Swordsman",
       "2": "Battlefield of the Eclipse",
       "3": "Bonfire of Dreams"
+    },
+    "monv": {
+      "1": "Black robes",
+      "2": "True form"
     },
     "willow-god": {
       "1": "Worlds in a Leaf",

@@ -7,6 +7,7 @@ import { eren } from '../eren/gestures'
 import { dorothy } from '../dorothy/gestures'
 import { marHeaven } from '../mar/gestures'
 import { berserk } from '../berserk/gestures'
+import { monv } from '../monv'
 import { willow } from '../willow/gestures'
 import { shiYi } from '../shiYi'
 import { twinShi } from '../twinShi/gestures'
@@ -55,6 +56,7 @@ import {
 export const designs = {
   madara,
   berserk,
+  monv,
   'willow-god': willow,
   'shi-yi': shiYi,
   'twin-shi': twinShi,

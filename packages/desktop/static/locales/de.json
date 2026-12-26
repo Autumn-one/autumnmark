@@ -252,6 +252,27 @@
       "reward": "Falkenbanner"
     },
     "berserkHint": "Ein Klick schwingt das Schwert, ein Rechtsklick löst den Stoß des Falken aus. Halte gedrückt und lass los, um die Armkanone abzufeuern. Zeichne einen Kreis für die Sonnenfinsternis.",
+    "monvEffects": {
+      "click": "Lichtstrahl",
+      "context": "Runenblüten",
+      "charge": "Himmelsschnitt",
+      "middle": "Sonnendonner",
+      "circle": "Götterschlachtfeld",
+      "hover": "Lichtspur",
+      "combo": "Geisterperle",
+      "stroke": "Siegelspur",
+      "flick": "Himmelsstrahl",
+      "dwell": "Steinperle",
+      "wheel": "Blütenregen",
+      "arrival": "Offener Schleier",
+      "departure": "Stiller See",
+      "scene": "Licht und Blüten",
+      "selection": "Geistessiegel",
+      "writing": "Blütenfall",
+      "save": "Perlensiegel",
+      "reward": "Blüte"
+    },
+    "monvHint": "Klicke für Licht oder nutze die rechte Maustaste für Blüten. Halte und löse für zehn Strahlen, klicke mit der mittleren Taste für Donner oder zeichne einen Kreis für das Schlachtfeld.",
     "willowEffects": {
       "click": "Wasserringe",
       "context": "Weidenvorhang",
@@ -436,6 +457,10 @@
       "1": "Der schwarze Ritter",
       "2": "Schlachtfeld der Finsternis",
       "3": "Freudenfeuer der Träume"
+    },
+    "monv": {
+      "1": "Schwarzes Gewand",
+      "2": "Wahre Gestalt"
     },
     "willow-god": {
       "1": "Welten in einem Blatt",
