@@ -231,6 +231,27 @@
       "reward": "Valkenbanier"
     },
     "berserkHint": "Klik om het zwaard te zwaaien of rechtsklik voor de stoot van de Witte Valk. Houd ingedrukt en laat los om het armkanon af te vuren. Teken een cirkel voor de zonsverduistering.",
+    "shiYiEffects": {
+      "click": "Doordringende blik",
+      "context": "Pupilgevangenis",
+      "charge": "Hemels oordeel",
+      "middle": "Negen stappen van de Qilin",
+      "circle": "Open hemel",
+      "hover": "Tweelingsporen",
+      "combo": "Drievoudig zegel",
+      "stroke": "Runengravure",
+      "flick": "Snijdende straal",
+      "dwell": "Herstelde spiegel",
+      "wheel": "Opstijgende wolken",
+      "arrival": "Hemelpoort",
+      "departure": "Terug naar stilte",
+      "scene": "Lichthorizon",
+      "selection": "Gouden naden",
+      "writing": "Botrunen",
+      "save": "Pupilzegel",
+      "reward": "Vervuld lot"
+    },
+    "shiYiHint": "Houd ingedrukt en laat los voor het hemelse oordeel. Druk op het muiswiel voor de Qilin of teken een cirkel om de hemel te openen.",
     "twinShiEffects": {
       "click": "Kunpeng-vleugels",
       "context": "Dubbele pupillen",
@@ -353,6 +374,11 @@
       "1": "De zwarte zwaardvechter",
       "2": "Slagveld van de eclips",
       "3": "Vreugdevuur van dromen"
+    },
+    "shi-yi": {
+      "1": "Dubbele pupillen",
+      "2": "Negen stappen van de Qilin",
+      "3": "Hemelpoort"
     },
     "twin-shi": {
       "1": "Botsing",

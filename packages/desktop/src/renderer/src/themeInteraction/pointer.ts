@@ -44,7 +44,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   if (tianya && (options.circle || options.middle || options.arrival || options.departure || options.wheel)) {
     prepareTianya(options.circle, options.middle)
   }
-  const traceCircle = (fire || namek || tianya || kimimaro || id === 'code-geass' || id === 'berserk' || id === 'twin-shi') && options.circle
+  const traceCircle = (fire || namek || tianya || kimimaro || id === 'code-geass' || id === 'berserk' || id === 'shi-yi' || id === 'twin-shi') && options.circle
   const capture = { signal, passive: true, capture: true }
   const controls = excluded + ', [draggable="true"], [role="slider"], [role="menu"]'
   const path: Sample[] = []
@@ -392,7 +392,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     else cancelPress()
   }, { signal })
   // Paper-bound effects follow each pane, including transitions to the toolbar.
-  const boundary = tianya || namek || id === 'marineford-embers' || id === 'xianni-heaven' || id === 'kimimaro' || id === 'eren' || id === 'berserk' || id === 'twin-shi' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' ? host : document.documentElement
+  const boundary = tianya || namek || id === 'marineford-embers' || id === 'xianni-heaven' || id === 'kimimaro' || id === 'eren' || id === 'berserk' || id === 'shi-yi' || id === 'twin-shi' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' ? host : document.documentElement
   boundary.addEventListener('pointerenter', edge, { signal })
   boundary.addEventListener('pointerleave', edge, { signal })
   window.addEventListener('blur', reset, { signal })

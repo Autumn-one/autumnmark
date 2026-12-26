@@ -67,13 +67,24 @@ import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Close, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { effects as tempestEffects, paintMotif } from '../themeInteraction/tempest/motifs'
+import { shiYiEffects, technique } from '../themeInteraction/shiYi/techniques'
+import { prepareShiYi } from '../themeInteraction/shiYi/ink'
 import { duelEffects, paintDuelEffect } from '../themeInteraction/duelGallery'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'sand-bone' | 'tempest' | 'twin-shi' | 'berserk' }>()
+const props = defineProps<{ base: 'sand-bone' | 'tempest' | 'shi-yi' | 'twin-shi' | 'berserk' }>()
 type Preview = { label: string; paint: (c: CanvasRenderingContext2D, t: number) => void }
 function previews(): Preview[] {
   const { base } = props
+  if (base === 'shi-yi') {
+    return shiYiEffects.map(kind => ({
+      label: 'experience.shiYiEffects.' + kind,
+      paint: (c, t) => {
+        if (kind === 'flick') c.rotate(-0.4)
+        technique(c, kind, t, 298)
+      }
+    }))
+  }
   if (base === 'twin-shi' || base === 'berserk') {
     const group = base === 'berserk' ? 'berserkEffects' : 'twinShiEffects'
     return duelEffects.map(kind => ({
@@ -161,6 +172,7 @@ function seek(event: Event) {
 }
 
 function open() {
+  if (props.base === 'shi-yi') prepareShiYi()
   dialog.value?.showModal()
   progress.value = 0.45
   paint()
@@ -182,6 +194,9 @@ onBeforeUnmount(pause)
   color-scheme: dark;
   font-size: 13px;
 }
+.shi-yi-gallery { background: linear-gradient(#03161c99, #03161cdd), var(--scene-side) center / cover; }
+.shi-yi-gallery canvas { mix-blend-mode: screen; }
+.shi-yi-gallery button[aria-pressed=true] { border-color: #75e5ce; color: #ffe5b2; }
 .effect-gallery::backdrop { background: #00101ad1; }
 header, .playback { display: flex; align-items: center; gap: 10px; }
 header { justify-content: space-between; font-size: 16px; }

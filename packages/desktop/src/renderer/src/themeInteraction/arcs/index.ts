@@ -3,6 +3,7 @@ import { paths } from '../eren/scenes'
 import { magicStones } from '../mar/scenes'
 import { requiem } from '../geass'
 import { ironResponse } from '../berserk/scenes'
+import { shiYiResponse } from '../shiYi'
 import { duelResponse } from '../twinShi/scenes'
 import { sandResponse } from '../sandBone/scenes'
 import { symbiosis } from '../parasyte/scenes'
@@ -59,6 +60,7 @@ const reactions = {
   lights: { duration: 1750, draw: lights },
   clash: { duration: 2600, draw: clash },
   berserk: { duration: 2010, draw: ironResponse },
+  shiYi: { duration: 2980, draw: shiYiResponse },
   twinShi: { duration: 2010, draw: duelResponse },
   sandBone: { duration: 1740, draw: sandResponse },
   ivoryDance: { duration: 1850, draw: ivoryDance },

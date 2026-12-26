@@ -3,6 +3,7 @@ import { animeGestures } from './anime/gestures'
 import { sceneFor, type Cue } from '../themeExperience/registry'
 import { startGust } from '../themeMotion/haku/weather'
 import { painter } from './paint'
+import { prepareShiYi } from './shiYi/ink'
 import { prepareHeaven } from './heaven/textures'
 import { pointerGestures } from './pointer'
 import { selectionArt } from './selection'
@@ -32,6 +33,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const preset = scene
   const effect = scene.effect
   if (effect === 'heavenWheel') prepareHeaven(options.middle || options.scene || options.writing)
+  if (effect === 'shiYi') prepareShiYi()
   const arc = arcFor(effect)
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const controller = new AbortController()
@@ -47,7 +49,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const mar = id === 'mar-heaven'
   const parasyte = id === 'parasyte'
   const tempest = id === 'tempest'
-  const duel = effect === 'twinShi' || effect === 'berserk'
+  const duel = effect === 'shiYi' || effect === 'twinShi' || effect === 'berserk'
   const sandBone = effect === 'sandBone'
   const eren = id === 'eren'
   const geass = id === 'code-geass'

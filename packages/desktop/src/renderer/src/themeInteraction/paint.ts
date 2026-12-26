@@ -3,6 +3,7 @@ import { turnPage, writeEmbers } from './eren/scenes'
 import { marChapter, marGate } from './mar/scenes'
 import { quill, turnBoard } from './geass'
 import { ironTransition, forgeSpark } from './berserk/scenes'
+import { shiYiPage, shiYiLetter } from './shiYi'
 import { arenaTransition, boneGlyph } from './twinShi/scenes'
 import { sandPage, sandSeal } from './sandBone/scenes'
 import { writing, type WritingEffect } from './parasyte/scenes'
@@ -52,7 +53,7 @@ function durationMs(kind: ResponseKind, full: boolean, sceneDuration?: number) {
 export function painter(host: HTMLElement, scene: Scene, full: boolean) {
   const arc = arcFor(scene.effect)
   const anime = isAnimeTheme(scene.effect) ? scene.effect : undefined
-  const duel = scene.effect === 'twinShi' || scene.effect === 'berserk'
+  const duel = scene.effect === 'shiYi' || scene.effect === 'twinShi' || scene.effect === 'berserk'
   const active = new Map<HTMLCanvasElement, number>()
   function clear(canvas: HTMLCanvasElement) {
     cancelAnimationFrame(active.get(canvas) ?? 0)
@@ -102,6 +103,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind)
     if (!c) return
     const { canvas } = c
+    if (scene.effect === 'shiYi') canvas.style.mixBlendMode = 'screen'
     if (arc) {
       canvas.dataset.arc = scene.effect
       canvas.dataset.slot = String(artwork.slot ?? 1)
@@ -131,6 +133,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         if (scene.effect === 'magicStones') marGate(c, t, width, height, kind === 'leave')
         else if (scene.effect === 'requiem') turnBoard(c, kind === 'open', width, height, t)
         else if (scene.effect === 'berserk') ironTransition(c, kind === 'open', width, height, t)
+        else if (scene.effect === 'shiYi') shiYiPage(c, kind === 'open', width, height, t)
         else if (scene.effect === 'twinShi') arenaTransition(c, kind === 'open', width, height, t)
         else if (scene.effect === 'sandBone') sandPage(c, kind === 'open', width, height, t)
         else turnPage(c, kind === 'open', width, height, t)
@@ -142,6 +145,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         marChapter(c, t, width, height)
       } else if (scene.effect === 'berserk' && kind === 'type') {
         forgeSpark(c, width, height, t)
+      } else if (scene.effect === 'shiYi' && kind === 'type') {
+        shiYiLetter(c, width, height, t)
       } else if (scene.effect === 'twinShi' && kind === 'type') {
         boneGlyph(c, width, height, t)
       } else if (scene.effect === 'sandBone' && kind === 'type') {

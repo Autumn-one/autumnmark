@@ -1,0 +1,122 @@
+:root {
+  color-scheme: dark;
+  --editorBgColor: #061419;
+  --editorColor: #d1ddda;
+  --themeColor: #75e5ce;
+  --sideBarBgColor: #0a191f;
+  --folio-ink: #f5d897;
+  --folio-soft: #92abae;
+  --folio-rule: #495347;
+  --folio-print: #d5a154;
+  --folio-second: #e9be78;
+  --folio-tint: #10262c;
+  --folio-quote: #91704529;
+  --folio-inline: #a6cfc9;
+  --folio-literal: #e9be78;
+  --folio-mark: #ffe5b2;
+  --folio-mark-ink: #461a18;
+  --quote-ink: #f4daad;
+  --h1Color: #ffe5b2;
+  --cover-sky: #031319;
+  --cover-veil: #03131985;
+  --cover-shadow: 0 2px 6px #0b0815;
+  --cover-art: url('./anime/shi-yi.webp?inline');
+  --cover-series: '完美世界';
+  --cover-caption: '虚神界 · 天空战场';
+  --cover-seal: '石毅';
+  --seal-room: 0.53em;
+  --cover-height: max(10cqi, min(100cqi / 3, 332px));
+  --cover-size: 6.9cqi;
+  --cover-tilt: -5deg;
+  --cover-radius: 5px;
+  --chapter-icon: url('./anime/shi-yi-eye.svg?inline');
+  --chapter-end: url('./anime/shi-yi-end.svg?inline');
+  --quote-symbol: var(--chapter-icon);
+}
+.editor-wrapper, #preview-tab {
+  background-image: linear-gradient(90deg, #041419ad, #061419ed 19%, #061419ed 78%, #061419a6), var(--scene-side);
+  background-position: center;
+  background-size: 100% 100%;
+}
+.theme-sidebar {
+  --paper: var(--sideBarBgColor);
+  --ink: var(--sideBarColor);
+  --accent: var(--themeColor);
+  --line: var(--sideBarBorderColor);
+  --secondary: var(--sideBarTextColor);
+  --wash: var(--sideBarItemHoverBgColor);
+  --gold: var(--folio-second);
+}
+.theme-sidebar,
+#preview-tab {
+  --sideBarColor: #d1ddda;
+  --sideBarTitleColor: #ffe5b2;
+  --sideBarTextColor: #a6bcbe;
+  --sideBarIconColor: #e9be78;
+  --sideBarItemHoverBgColor: #ffffff14;
+  --sideBarBorderColor: #2a3646;
+  --itemBgColor: #ffba451a;
+  color: var(--sideBarColor);
+}
+.theme-sidebar::before {
+  aspect-ratio: 1 / 2;
+  background-position: 6% bottom;
+  mask-image: linear-gradient(transparent, black 58%);
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    font-size: var(--am-title-size, clamp(17px, var(--cover-size), 68px));
+    letter-spacing: -0.045em;
+    padding-inline: 3% min(61%, calc(var(--am-width) * 0.61));
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    justify-items: center;
+    padding-top: clamp(20px, 2.9cqi, 32px);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::before {
+    left: 50%;
+    translate: -50% 0;
+    rotate: 4deg;
+    color: #ffde9d;
+    font: 500 clamp(9px, 1.26cqi, 15px) / 1.3 var(--story-font);
+    padding-inline: 4cqi;
+    background:
+      linear-gradient(90deg, transparent, #d5a154) left center / 3cqi 1px no-repeat,
+      linear-gradient(90deg, #d5a154, transparent) right center / 3cqi 1px no-repeat;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    color: #ffdfaa;
+    font: 600 clamp(8px, 1.28cqi, 16px) / 1.4 Georgia, serif;
+    letter-spacing: 0.3em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    width: 2.6em;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+    background: linear-gradient(95deg, var(--folio-quote), transparent);
+    border-left: 2px solid var(--folio-print);
+    padding-inline: 3.1em 1em;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video))::before {
+    content: '“';
+    position: absolute;
+    top: 0.12em;
+    left: 0.22em;
+    color: var(--folio-print);
+    font: 3em Georgia, serif;
+    background: none;
+  }
+  @container (width < 430px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+      letter-spacing: 0.12em;
+    }
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+      display: none;
+    }
+  }
+  @container (width < 340px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 3% 60%;
+    }
+  }
+}

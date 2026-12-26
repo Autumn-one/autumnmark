@@ -25,7 +25,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const gems = scene.effect === 'magicStones'
   const fire = scene.effect === 'fireOath'
   const namek = scene.effect === 'kiSurge'
-  const duel = scene.effect === 'twinShi' || scene.effect === 'berserk'
+  const shiYi = scene.effect === 'shiYi'
+  const duel = shiYi || scene.effect === 'twinShi' || scene.effect === 'berserk'
   const sand = scene.effect === 'sandBone'
   const heaven = scene.effect === 'heavenWheel'
   const kimimaro = scene.effect === 'ivoryDance'
@@ -64,6 +65,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       : responseCanvas(width, height, kind, 1600000)
     if (!pen) return
     pen.canvas.dataset.design = scene.effect
+    if (shiYi) pen.canvas.style.mixBlendMode = 'screen'
     if (translucentInk) {
       // Composite the ink once so overlapping petals cannot obscure the writing underneath.
       pen.canvas.style.mixBlendMode = 'multiply'
@@ -232,6 +234,11 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       tengStage(kind, point, strength)
       return
     }
+    if (shiYi) {
+      const reach = kind === 'release' ? 159 + strength * 163 : kind === 'middle' ? 278 : 196
+      stage(kind, point, scale * reach, kind === 'middle' ? 2550 : 1610, art, strength)
+      return
+    }
     if (sand) {
       const reach = kind === 'release' ? 160 + strength * 145 : kind === 'middle' ? 242 : 216
       stage(kind, point, scale * reach, 1680, art, strength)
@@ -284,6 +291,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       return
     }
     if (pine) void prepareForest()
+    if (shiYi) {
+      stage('circle', point, Math.min(330, Math.max(200, point.radius * 1.75)) * scale, 2650, scene, 1, 0, point.spin)
+      return
+    }
     const radius = pine
       ? Math.min(226, Math.max(89, point.radius * 1.76))
       : Math.min(195, Math.max(60, point.radius * 1.18))
@@ -419,6 +430,15 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     const box = host.getBoundingClientRect()
     const x = Math.max(box.left, Math.min(box.right, point.x))
     const y = Math.max(box.top, Math.min(box.bottom, point.y))
+    if (shiYi) {
+      const radius = Math.min(268, box.width / 2, box.height / 2) * scale
+      const center = {
+        x: Math.max(box.left + radius, Math.min(box.right - radius, x)),
+        y: Math.max(box.top + radius, Math.min(box.bottom - radius, y))
+      }
+      stage(kind, center, radius, kind === 'arrival' ? 2080 : 1720)
+      return
+    }
     if (gems) {
       const inset = Math.min(86 * scale, box.width / 2, box.height / 2)
       const center = {

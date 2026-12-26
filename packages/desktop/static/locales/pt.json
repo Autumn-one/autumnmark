@@ -231,6 +231,27 @@
       "reward": "Estandarte do Falcão"
     },
     "berserkHint": "Clique para brandir a espada ou use o botão direito para a estocada do Falcão. Segure e solte para disparar o canhão. Desenhe um círculo para invocar o eclipse.",
+    "shiYiEffects": {
+      "click": "Olhar penetrante",
+      "context": "Prisão das pupilas",
+      "charge": "Julgamento celestial",
+      "middle": "Nove passos do Qilin",
+      "circle": "Céu aberto",
+      "hover": "Rastros gêmeos",
+      "combo": "Selo triplo",
+      "stroke": "Gravura rúnica",
+      "flick": "Raio cortante",
+      "dwell": "Espelho restaurado",
+      "wheel": "Nuvens ascendentes",
+      "arrival": "Portal celestial",
+      "departure": "Retorno ao silêncio",
+      "scene": "Horizonte de luz",
+      "selection": "Costuras de ouro",
+      "writing": "Runas ósseas",
+      "save": "Selo das pupilas",
+      "reward": "Destino cumprido"
+    },
+    "shiYiHint": "Segure e solte para o julgamento celestial. Pressione a roda para invocar o Qilin ou desenhe um círculo para abrir o céu.",
     "twinShiEffects": {
       "click": "Asas de Kunpeng",
       "context": "Pupilas duplas",
@@ -353,6 +374,11 @@
       "1": "O espadachim negro",
       "2": "Campo do eclipse",
       "3": "Fogueira dos sonhos"
+    },
+    "shi-yi": {
+      "1": "Pupilas duplas",
+      "2": "Nove passos do Qilin",
+      "3": "Portal celestial"
     },
     "twin-shi": {
       "1": "Choque",

@@ -231,6 +231,27 @@
       "reward": "Estandarte del halcón"
     },
     "berserkHint": "Haz clic para blandir la espada o usa el botón derecho para atacar con la estocada del halcón. Mantén pulsado y suelta para disparar el cañón. Traza un círculo para invocar el eclipse.",
+    "shiYiEffects": {
+      "click": "Mirada penetrante",
+      "context": "Prisión de las pupilas",
+      "charge": "Juicio celestial",
+      "middle": "Nueve pasos del Qilin",
+      "circle": "Cielo abierto",
+      "hover": "Estelas gemelas",
+      "combo": "Triple sello",
+      "stroke": "Runas grabadas",
+      "flick": "Rayo cortante",
+      "dwell": "Espejo restaurado",
+      "wheel": "Nubes ascendentes",
+      "arrival": "Puerta celestial",
+      "departure": "Retorno al silencio",
+      "scene": "Horizonte de luz",
+      "selection": "Costuras de oro",
+      "writing": "Escritura ósea",
+      "save": "Sello de las pupilas",
+      "reward": "Destino cumplido"
+    },
+    "shiYiHint": "Mantén pulsado y suelta para el juicio celestial. Pulsa la rueda para invocar al Qilin o dibuja un círculo para abrir el cielo.",
     "twinShiEffects": {
       "click": "Alas de Kunpeng",
       "context": "Pupilas dobles",
@@ -353,6 +374,11 @@
       "1": "El espadachín negro",
       "2": "El campo del eclipse",
       "3": "Hoguera de sueños"
+    },
+    "shi-yi": {
+      "1": "Pupilas dobles",
+      "2": "Nueve pasos del Qilin",
+      "3": "Puerta celestial"
     },
     "twin-shi": {
       "1": "Choque",

@@ -360,6 +360,27 @@
       "reward": "Check · Hawk banner"
     },
     "berserkHint": "Click to swing the Dragonslayer or right-click for the White Hawk’s thrust. Hold and release to fire the arm cannon. Middle-click to throw knives or trace a circle for the Eclipse.",
+    "shiYiEffects": {
+      "click": "Click · Piercing gaze",
+      "context": "Right click · Pupil prison",
+      "charge": "Hold · Heavenly judgment",
+      "middle": "Middle click · Nine Qilin steps",
+      "circle": "Circle · Open the heavens",
+      "hover": "Move · Twin trails",
+      "combo": "Combo · Triple seal",
+      "stroke": "Drag · Rune carving",
+      "flick": "Flick · Sundering ray",
+      "dwell": "Hover · Mirror restored",
+      "wheel": "Scroll · Rising clouds",
+      "arrival": "Enter · Celestial gate",
+      "departure": "Leave · Return to silence",
+      "scene": "Cover interactions · Horizon of light",
+      "selection": "Select · Golden seams",
+      "writing": "Type · Bone script",
+      "save": "Save · Seal of the pupils",
+      "reward": "Check · Fate fulfilled"
+    },
+    "shiYiHint": "Click to pierce the veil or right-click to bind the vortex. Hold and release for heavenly judgment, middle-click for the Qilin or trace a circle to open the heavens.",
     "twinShiEffects": {
       "click": "Click · Kunpeng wings",
       "context": "Right click · Double Pupils",
@@ -482,6 +503,11 @@
       "1": "Black Swordsman",
       "2": "Battlefield of the Eclipse",
       "3": "Bonfire of Dreams"
+    },
+    "shi-yi": {
+      "1": "The Double Pupils",
+      "2": "Nine Qilin Steps",
+      "3": "Celestial Gate"
     },
     "twin-shi": {
       "1": "Clash",

@@ -231,6 +231,27 @@
       "reward": "Bannière du Faucon"
     },
     "berserkHint": "Cliquez pour manier l’épée ou faites un clic droit pour l’estoc du Faucon. Maintenez puis relâchez pour tirer au canon. Tracez un cercle pour invoquer l’Éclipse.",
+    "shiYiEffects": {
+      "click": "Regard perçant",
+      "context": "Prison des pupilles",
+      "charge": "Jugement céleste",
+      "middle": "Neuf pas du Qilin",
+      "circle": "Ouverture du ciel",
+      "hover": "Traces jumelles",
+      "combo": "Triple sceau",
+      "stroke": "Gravure de runes",
+      "flick": "Rayon tranchant",
+      "dwell": "Miroir restauré",
+      "wheel": "Nuages ascendants",
+      "arrival": "Porte céleste",
+      "departure": "Retour au silence",
+      "scene": "Horizon lumineux",
+      "selection": "Jointures dorées",
+      "writing": "Runes osseuses",
+      "save": "Sceau des pupilles",
+      "reward": "Destin accompli"
+    },
+    "shiYiHint": "Maintenez puis relâchez pour le jugement céleste. Cliquez avec la molette pour invoquer le Qilin ou tracez un cercle pour ouvrir le ciel.",
     "twinShiEffects": {
       "click": "Ailes du Kunpeng",
       "context": "Pupilles doubles",
@@ -353,6 +374,11 @@
       "1": "Le guerrier noir",
       "2": "Le champ de l’Éclipse",
       "3": "Le brasier des rêves"
+    },
+    "shi-yi": {
+      "1": "Les doubles pupilles",
+      "2": "Les neuf pas du Qilin",
+      "3": "Porte céleste"
     },
     "twin-shi": {
       "1": "Choc",

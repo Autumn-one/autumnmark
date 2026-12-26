@@ -604,6 +604,28 @@
         "themeCovers/art/twin-shi-3.webp": "f1aca85fa7196bfae3e3b350191245e00512ba7db1f2449a80f64a5230b378d6"
       }
     },
+    "shi-yi": {
+      "revision": 1,
+      "files": {
+        "assets/themes/anime/brush.woff2": "4e2d41836110edca85429f67e59bca326256db4d0ed1d8b4a7ccecf1e20eb968",
+        "assets/themes/anime/serif.woff2": "5954788dc0479c1696df5e22633069015910a069251e5675d0cdd96e34186d3e",
+        "assets/themes/anime/shi-yi-end.svg": "cdc790b1db31c8f7ce62aa0609f3a03082f552635e235b02ad7e23ee85ab2d5b",
+        "assets/themes/anime/shi-yi-eye.svg": "29de783dca3e3747678e9082a6c48abf2deb0c09369b701c155214fbf3784f55",
+        "assets/themes/anime/shi-yi-side.webp": "f84f07ebd136fc38696d88345955e98c8a5c9612884b2723c464ad56cc4568fc",
+        "assets/themes/anime/shi-yi.webp": "83884503f5851f227bfe8ee05e0e7ca599a5b0226a2b4751ab4bf773da1161af",
+        "assets/themes/shi-yi.theme.css": "2a2da00d95e0379405a7fd7d1c89703711e16ac3de6b26da0663258c6853f29f",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/rift.ogg": "c9999e6e71c663261ff652931e13c03d2cf7cfce72226eadc7976221beb412f7",
+        "themeAudio/sounds/space.ogg": "f6a291a57fb3b9774c98a74835d49581b34ee28d5960aa84ae359501a928cd73",
+        "themeAudio/sounds/spark.ogg": "a9d8d81c8c3ecc5230fb5a0084ecd1c62e382ae8f8af31aa740ae4d4c4bde1c8",
+        "themeCovers/art/shi-yi-1-wide.webp": "7aca2e70666eb59b8148204c73bc600ec325675bd794b11d0420de51d7ef15ac",
+        "themeCovers/art/shi-yi-2-wide.webp": "ab10abfca89371c7b241b17994f84fae944e9531ab893b6823a5094b7ba6b416",
+        "themeCovers/art/shi-yi-2.webp": "32c9d414acda9543ee416b5fdd069776b52db7acab8e7d43727b70ba03be1e85",
+        "themeCovers/art/shi-yi-3-wide.webp": "982dd3e879d65a645584ea19f28f3f7e7cc10053ecbefc61f2a1a3783c81ff12",
+        "themeCovers/art/shi-yi-3.webp": "e06c08894b9142ed50d5b1450526a8cb20f5e83fad259777ead6c1b72c5acb29"
+      }
+    },
     "seven-gods": {
       "revision": 2,
       "files": {

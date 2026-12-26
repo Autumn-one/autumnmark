@@ -343,6 +343,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'mar-heaven':
     case 'code-geass':
     case 'berserk':
+    case 'shi-yi':
     case 'twin-shi':
     case 'sand-bone':
     case 'parasyte':
@@ -625,6 +626,9 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       break
     case 'berserk':
       flecks(air, full ? 30 : 12, ['#ae3323', '#ff8456', '#c5b298'], 'ember', [1, 2.8])
+      break
+    case 'shi-yi':
+      flecks(air, full ? 29 : 12, ['#75e5ce', '#ffcc76', '#ffe9ab'], 'glint', [1.6, 4.8])
       break
     case 'twin-shi':
       flecks(air, full ? 36 : 14, ['#ffba45', '#69f6ff', '#ffedba'], 'ember', [1, 2.7])

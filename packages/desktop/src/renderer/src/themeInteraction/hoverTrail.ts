@@ -10,6 +10,7 @@ import { tempestTrail } from './tempest'
 import { pathTrail } from './eren/gestures'
 import { streak } from './mar/ink'
 import { emberTrail } from './berserk/gestures'
+import { jadeTrail } from './shiYi'
 import { featherTrail } from './twinShi/gestures'
 import { sandTrail } from './sandBone/gestures'
 import { nerveTrail } from './parasyte/gestures'
@@ -35,7 +36,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const tempest = scene.effect === 'tempest'
   const paths = scene.effect === 'paths'
   const iron = scene.effect === 'berserk'
-  const duel = scene.effect === 'twinShi'
+  const duel = scene.effect === 'twinShi' || scene.effect === 'shiYi'
   const sand = scene.effect === 'sandBone'
   const gems = scene.effect === 'magicStones'
   const command = scene.effect === 'requiem'
@@ -121,6 +122,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         else if (gems) streak(pen, points)
         else if (nerve) nerveTrail(pen, points)
         else if (iron) emberTrail(pen, points)
+        else if (scene.effect === 'shiYi') jadeTrail(pen, points)
         else if (duel) featherTrail(pen, points)
         else if (sand) sandTrail(pen, points)
         else lightThread(pen, points, full ? 0.84 : 0.65)

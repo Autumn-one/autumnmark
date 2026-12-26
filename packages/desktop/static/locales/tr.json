@@ -231,6 +231,27 @@
       "reward": "Şahin sancağı"
     },
     "berserkHint": "Kılıç için tıklayın, Beyaz Şahin hamlesi için sağ tıklayın. Kol topunu ateşlemek için basılı tutup bırakın. Tutulma için bir daire çizin.",
+    "shiYiEffects": {
+      "click": "Delici bakış",
+      "context": "Göz hapsi",
+      "charge": "Göksel yargı",
+      "middle": "Qilin’in dokuz adımı",
+      "circle": "Açılan gökyüzü",
+      "hover": "İkiz izler",
+      "combo": "Üçlü mühür",
+      "stroke": "Rün oyması",
+      "flick": "Keskin ışın",
+      "dwell": "Onarılmış ayna",
+      "wheel": "Yükselen bulutlar",
+      "arrival": "Gökyüzü kapısı",
+      "departure": "Sessizliğe dönüş",
+      "scene": "Işık ufku",
+      "selection": "Altın dikişler",
+      "writing": "Kemik yazısı",
+      "save": "Göz mührü",
+      "reward": "Tamamlanan kader"
+    },
+    "shiYiHint": "Göksel yargı için basılı tutup bırakın. Qilin için orta tuşa basın veya gökyüzünü açmak için bir daire çizin.",
     "twinShiEffects": {
       "click": "Kunpeng kanatları",
       "context": "Çift göz bebeği",
@@ -353,6 +374,11 @@
       "1": "Kara Kılıç Ustası",
       "2": "Tutulma meydanı",
       "3": "Düşlerin ateşi"
+    },
+    "shi-yi": {
+      "1": "Çift göz bebeği",
+      "2": "Qilin’in dokuz adımı",
+      "3": "Gökyüzü kapısı"
     },
     "twin-shi": {
       "1": "Çarpışma",

@@ -5,6 +5,7 @@ import { tempest } from '../tempest'
 import { eren } from '../eren/gestures'
 import { marHeaven } from '../mar/gestures'
 import { berserk } from '../berserk/gestures'
+import { shiYi } from '../shiYi'
 import { twinShi } from '../twinShi/gestures'
 import { sandBone } from '../sandBone/gestures'
 import { parasyte } from '../parasyte/gestures'
@@ -49,6 +50,7 @@ import {
 
 export const designs = {
   berserk,
+  'shi-yi': shiYi,
   'twin-shi': twinShi,
   'sand-bone': sandBone,
   kimimaro,

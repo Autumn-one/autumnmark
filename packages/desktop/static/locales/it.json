@@ -231,6 +231,27 @@
       "reward": "Stendardo del Falco"
     },
     "berserkHint": "Fai clic per brandire la spada o usa il tasto destro per l’affondo del Falco. Tieni premuto e rilascia per sparare con il cannone. Traccia un cerchio per evocare l’eclissi.",
+    "shiYiEffects": {
+      "click": "Sguardo penetrante",
+      "context": "Prigione delle pupille",
+      "charge": "Giudizio celeste",
+      "middle": "Nove passi del Qilin",
+      "circle": "Apertura del cielo",
+      "hover": "Scie gemelle",
+      "combo": "Triplo sigillo",
+      "stroke": "Incisione di rune",
+      "flick": "Raggio tagliente",
+      "dwell": "Specchio restaurato",
+      "wheel": "Nubi ascendenti",
+      "arrival": "Porta celeste",
+      "departure": "Ritorno al silenzio",
+      "scene": "Orizzonte di luce",
+      "selection": "Cuciture dorate",
+      "writing": "Rune ossee",
+      "save": "Sigillo delle pupille",
+      "reward": "Destino compiuto"
+    },
+    "shiYiHint": "Tieni premuto e rilascia per il giudizio celeste. Premi la rotella per evocare il Qilin o traccia un cerchio per aprire il cielo.",
     "twinShiEffects": {
       "click": "Ali di Kunpeng",
       "context": "Doppie pupille",
@@ -353,6 +374,11 @@
       "1": "Il guerriero nero",
       "2": "Il campo dell’eclissi",
       "3": "Il falò dei sogni"
+    },
+    "shi-yi": {
+      "1": "Doppie pupille",
+      "2": "Nove passi del Qilin",
+      "3": "Porta celeste"
     },
     "twin-shi": {
       "1": "Scontro",

@@ -108,7 +108,7 @@ test('Seven Gods starts with five scenes and persists optional covers without to
   }
 })
 
-for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'berserk', 'twin-shi', 'sand-bone', 'valley-scar', 'hinata', 'seven-gods', 'fujihana', 'bleach', 'inuyasha', 'attack-on-titan', 'eren', 'mar-heaven', 'parasyte', 'tempest', 'code-geass', 'haku']) {
+for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'berserk', 'twin-shi', 'shi-yi', 'sand-bone', 'valley-scar', 'hinata', 'seven-gods', 'fujihana', 'bleach', 'inuyasha', 'attack-on-titan', 'eren', 'mar-heaven', 'parasyte', 'tempest', 'code-geass', 'haku']) {
   test(`split preview and standalone themed HTML retain individual cover choices for ${theme}`, async() => {
     const { app, page } = await launchWithMarkdown(content, { preferences: { ...preferences, theme, editorLayout: 'split' } })
     try {
@@ -117,7 +117,7 @@ for (const theme of [preferences.theme, 'jujutsu', 'kimimaro', 'berserk', 'twin-
       await page.locator('.covers-trigger').click()
       const menu = page.locator('.covers-menu:popover-open')
       await menu.locator('select').selectOption({ index: 2 })
-      const threeCovers = ['tempest', 'twin-shi', 'berserk'].includes(theme)
+      const threeCovers = ['tempest', 'twin-shi', 'shi-yi', 'berserk'].includes(theme)
       await menu.locator(threeCovers ? '[data-cover="3"]' : '[data-cover="5"]').click()
       await menu.locator('.done').click()
       const expected = threeCovers ? [1, 3, 3, 1, 2, 3] : [1, 5, 3, 4, 5, 1]

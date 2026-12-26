@@ -4,6 +4,7 @@ import { drawHorizon } from '../themeInteraction/eren/scenes'
 import { drawMagic } from '../themeInteraction/mar/scenes'
 import { drawRoses } from '../themeInteraction/geass'
 import { driftingAsh } from '../themeInteraction/berserk/scenes'
+import { jadeDust } from '../themeInteraction/shiYi'
 import { duelLights } from '../themeInteraction/twinShi/scenes'
 import { driftingSand } from '../themeInteraction/sandBone/scenes'
 import { drawSpores } from '../themeInteraction/parasyte/scenes'
@@ -29,7 +30,7 @@ export function attachCoverMotion(
   host: HTMLElement,
   layer: HTMLElement,
   full: boolean,
-  theme: 'hinata' | 'fujihana' | 'haku' | 'eren' | 'berserk' | 'twin-shi' | 'sand-bone' | 'mar-heaven' | 'parasyte' | 'tempest' | 'code-geass' | 'namek-awakening' | AnimeTheme
+  theme: 'hinata' | 'fujihana' | 'haku' | 'eren' | 'berserk' | 'shi-yi' | 'twin-shi' | 'sand-bone' | 'mar-heaven' | 'parasyte' | 'tempest' | 'code-geass' | 'namek-awakening' | AnimeTheme
 ) {
   const haku = theme === 'haku' ? createHakuRenderer(host) : undefined
   const namek = theme === 'namek-awakening' ? createNamekRenderer(host, full) : undefined
@@ -111,6 +112,7 @@ export function attachCoverMotion(
       else if (theme === 'mar-heaven') drawMagic(pen, slot, seconds, full, width, height)
       else if (theme === 'code-geass') drawRoses(pen, slot, seconds, full, width, height)
       else if (theme === 'berserk') driftingAsh(pen, slot, seconds, full, width, height)
+      else if (theme === 'shi-yi') jadeDust(pen, seconds, full, width, height)
       else if (theme === 'twin-shi') duelLights(pen, slot, seconds, full, width, height)
       else if (theme === 'sand-bone') driftingSand(pen, slot, seconds, full, width, height)
       else if (theme === 'parasyte') drawSpores(pen, slot, seconds, full, width, height)

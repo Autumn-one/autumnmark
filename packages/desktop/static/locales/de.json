@@ -231,6 +231,27 @@
       "reward": "Falkenbanner"
     },
     "berserkHint": "Ein Klick schwingt das Schwert, ein Rechtsklick löst den Stoß des Falken aus. Halte gedrückt und lass los, um die Armkanone abzufeuern. Zeichne einen Kreis für die Sonnenfinsternis.",
+    "shiYiEffects": {
+      "click": "Durchdringender Blick",
+      "context": "Pupillengefängnis",
+      "charge": "Himmelsgericht",
+      "middle": "Neun Schritte des Qilin",
+      "circle": "Offener Himmel",
+      "hover": "Zwillingsspuren",
+      "combo": "Dreifachsiegel",
+      "stroke": "Runengravur",
+      "flick": "Trennstrahl",
+      "dwell": "Heiler Spiegel",
+      "wheel": "Aufsteigende Wolken",
+      "arrival": "Himmelstor",
+      "departure": "Rückkehr zur Stille",
+      "scene": "Lichthorizont",
+      "selection": "Goldnähte",
+      "writing": "Knochenrunen",
+      "save": "Pupillensiegel",
+      "reward": "Erfülltes Schicksal"
+    },
+    "shiYiHint": "Gedrückt halten und loslassen für das Himmelsgericht. Mittelklick ruft das Qilin. Ein Kreis öffnet den Himmel.",
     "twinShiEffects": {
       "click": "Kunpeng-Flügel",
       "context": "Doppelpupillen",
@@ -353,6 +374,11 @@
       "1": "Der schwarze Ritter",
       "2": "Schlachtfeld der Finsternis",
       "3": "Freudenfeuer der Träume"
+    },
+    "shi-yi": {
+      "1": "Doppelpupillen",
+      "2": "Neun Schritte des Qilin",
+      "3": "Himmelstor"
     },
     "twin-shi": {
       "1": "Aufprall",
