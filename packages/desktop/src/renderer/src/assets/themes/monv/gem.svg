@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" color="#963d51" viewBox="0 0 42 42"><defs>
+  <linearGradient id="metal" x1="0" x2=".6" y2="1"><stop stop-color="#c68c4e"/><stop offset=".44" stop-color="#fff1c9"/><stop offset=".72" stop-color="#dc9e62"/><stop offset="1" stop-color="#ffe8b2"/></linearGradient>
+  <linearGradient id="ruby" x1="0" x2=".65" y2="1"><stop stop-color="#fff1cf"/><stop offset=".3" stop-color="#f99998"/><stop offset=".52" stop-color="#ca315c"/><stop offset="1" stop-color="#8a173b"/></linearGradient>
+  <path id="wing" d="M0 5Q-6-13-24-13Q-20-11-20-7C-19 1-12 0-8 2C-14 3-16 8-17 14Q-10 8-7 10Q-3 10 0 5ZM0 5Q-8-7-19-10M-14 10Q-9 3 0 5M-9 2Q-12-3-17-4"/>
+</defs>
+    <g fill="none" stroke="url(#metal)" stroke-width="1.35">
+      <path d="M21 1C21 11 13 15 13 23C13 34 21 31 21 41C21 31 29 34 29 23C29 15 21 11 21 1Z"/>
+      <path id="leaf" d="M20 35C15 23 6 30 2 12C6 17 11 14 13 21C14 25 8 24 10 21M14 15Q11 12 10 7Q16 8 16 13M16 31Q5 31 6 23"/>
+      <use href="#leaf" transform="translate(42 0) scale(-1 1)"/>
+    </g>
+    <path d="M21 12C21 16 16 19 16 24Q16 28 21 31Q26 28 26 24C26 19 21 16 21 12" fill="url(#ruby)" stroke="url(#metal)"/>
+  </svg>

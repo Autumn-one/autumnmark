@@ -231,6 +231,27 @@
       "reward": "Şahin sancağı"
     },
     "berserkHint": "Kılıç için tıklayın, Beyaz Şahin hamlesi için sağ tıklayın. Kol topunu ateşlemek için basılı tutup bırakın. Tutulma için bir daire çizin.",
+    "monvEffects": {
+      "click": "Işık ışını",
+      "context": "İşlemeli yapraklar",
+      "charge": "Gök yarılması",
+      "middle": "Güneş gürültüsü",
+      "circle": "İlahi savaş alanı",
+      "hover": "Işık izi",
+      "combo": "Ruh incisi",
+      "stroke": "Mühür çizimi",
+      "flick": "Gök ışını",
+      "dwell": "Taş inci",
+      "wheel": "Çiçek yağmuru",
+      "arrival": "Perde açılışı",
+      "departure": "Durgun göl",
+      "scene": "Işık ve çiçekler",
+      "selection": "Zihin mührü",
+      "writing": "Düşen yaprak",
+      "save": "İnci mührü",
+      "reward": "Çiçeklenme"
+    },
+    "monvHint": "Işık için tıklayın, çiçekler için sağ tıklayın. On ışın için basılı tutup bırakın, gök gürültüsü için tekerleğe basın veya savaş alanı için bir daire çizin.",
     "willowEffects": {
       "click": "Su halkaları",
       "context": "Söğüt perdesi",
@@ -429,6 +450,10 @@
       "1": "Kara Kılıç Ustası",
       "2": "Tutulma meydanı",
       "3": "Düşlerin ateşi"
+    },
+    "monv": {
+      "1": "Siyah giysi",
+      "2": "Gerçek biçim"
     },
     "willow-god": {
       "1": "Bir yaprakta dünyalar",

@@ -747,6 +747,22 @@
         "themeCovers/art/seven-gods-8.webp": "ceecb49d423bf178c2c2a8f81d4c93ea4b6b3ed8eba47b3daeeb7b2f563f239f"
       }
     },
+    "monv": {
+      "revision": 1,
+      "files": {
+        "assets/themes/monv.theme.css": "6cb568ccb90b7fb9a998dab83caed835b23e8d698a8805fc5859060298f33264",
+        "assets/themes/monv/black.webp": "7ce1f4144b30bf2b60886b1b2ee2367f8b073374a2fe91314e560b9510aa657b",
+        "assets/themes/monv/butterfly.svg": "893afb6062fd9a80db3b44899f18908d22b1daf0f041bffb06d919456972f4c4",
+        "assets/themes/monv/gem.svg": "72911d022c9b8cbbb42087b5da152c1f7fa57cbffa6cc3093cb8c277c59f4c96",
+        "assets/themes/monv/lake.webp": "539e860471bc9788956a74676b5e92cea5a2b6ffe2652f4238dcaaae246388e4",
+        "themeAudio/sounds/brook.ogg": "521b437260e4174076b76e28d314aeb17a81107547468d4c6da649ca2b1ee625",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/midnight.ogg": "2cc17290ca6a0df1f268a95c2281a0cb2d3a89b43c7bdfeb719d0ae3e64cc353",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeCovers/art/monv-2.webp": "2d4d3b83859e9e587befe2daf5460163e35088cbd049ef9a076a244b560a8cee",
+        "themeCovers/art/monv-realm.webp": "cdc0901d6a3f1afac9d7869cbe100ac508c8660e0a4f977b9990255f959b7bf1"
+      }
+    },
     "rain-bells": {
       "revision": 2,
       "files": {

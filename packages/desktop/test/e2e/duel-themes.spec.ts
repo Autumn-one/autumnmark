@@ -28,6 +28,10 @@ for (const { theme, arc, covers, story } of [
     story: '# 双石大战\n\n天空战场\n---\n\n战戟压下，石昊横过断剑。\n\n> 这一战，他要亲手给年少时的自己一个交代。'
   },
   {
+    theme: 'monv', arc: 'jietian', covers: [/黑衣/, /真身/],
+    story: '# 魔女\n\n北海初逢\n---\n\n十指一扬，虹芒照亮了祭坛。\n\n> 珠上尘埃散尽。'
+  },
+  {
     theme: 'berserk', arc: 'berserk', covers: [/黑色剑士/, /蚀日战场/, /篝火之梦/],
     story: '# 剑风传奇\n\n黑色剑士\n---\n\n天亮以前，格斯又磨了一遍刀。**屠龙剑**太宽，搁在膝上，正好挡住火堆最后一点光。每磨过一道豁口，他就想起一个人的名字。\n\n> 最先忘掉的，是他们笑起来的声音。\n\n## 铁腕余烟\n\n他把左臂的铁扣拉紧。'
   }
@@ -55,6 +59,18 @@ for (const { theme, arc, covers, story } of [
         await page.locator('.covers-trigger').click()
         const menu = page.locator('.covers-menu:popover-open')
         await expect(menu.locator('[data-cover]')).toHaveText(covers)
+        if (theme === 'monv') {
+          const artwork = () => title.evaluate(el => getComputedStyle(el, '::before').backgroundImage)
+          const black = await artwork()
+          expect(black).toContain('data:image/webp')
+          await menu.locator('[data-cover="1"]').click()
+          await expect(host.locator('.am-monv[data-slot="2"]')).toBeVisible()
+          await expect(title).toHaveCSS('color', 'rgb(255, 225, 207)')
+          const trueForm = await artwork()
+          expect(trueForm).toContain('data:image/webp')
+          expect(trueForm).not.toBe(black)
+          await expect(title).toHaveText(/魔女/)
+        }
         await menu.locator('.effects-trigger').click()
         const dialog = page.locator(`dialog.${theme}-gallery`)
         const effects = dialog.locator('.effects button')

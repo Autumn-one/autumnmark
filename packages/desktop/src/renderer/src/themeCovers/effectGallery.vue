@@ -82,10 +82,11 @@ import { prepareMulberry } from '../themeInteraction/fireMulberry/sprites'
 import { shiYiEffects, technique } from '../themeInteraction/shiYi/techniques'
 import { prepareShiYi } from '../themeInteraction/shiYi/ink'
 import { duelEffects, paintDuelEffect } from '../themeInteraction/duelGallery'
+import { prepareBattlefield } from '../themeInteraction/monv/spells'
 import { chargeTime, durations, madaraEffects, prepareMadara, replayMadara } from '../themeInteraction/madara'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'willow-god' | 'berserk' }>()
+const props = defineProps<{ base: 'monv' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'willow-god' | 'berserk' }>()
 type Preview = { label: string; duration?: number; paint: (c: CanvasRenderingContext2D, t: number) => void }
 function previews(): Preview[] {
   const { base } = props
@@ -111,8 +112,8 @@ function previews(): Preview[] {
       paint: (c, t) => paintMulberryEffect(c, kind, t)
     }))
   }
-  if (base === 'twin-shi' || base === 'willow-god' || base === 'berserk') {
-    const group = { berserk: 'berserkEffects', 'willow-god': 'willowEffects', 'twin-shi': 'twinShiEffects' }[base]
+  if (base === 'monv' || base === 'twin-shi' || base === 'willow-god' || base === 'berserk') {
+    const group = { monv: 'monvEffects', berserk: 'berserkEffects', 'willow-god': 'willowEffects', 'twin-shi': 'twinShiEffects' }[base]
     return duelEffects.map(kind => ({
       label: 'experience.' + group + '.' + kind,
       paint: (c, t) => paintDuelEffect(c, base, kind, t)
@@ -228,6 +229,11 @@ function open() {
   if (props.base === 'huo-linger') void prepareMulberry().then(paint)
   progress.value = 0.45
   paint()
+  if (props.base === 'monv') {
+    void prepareBattlefield().then(() => {
+      if (dialog.value?.open && !playing.value) paint()
+    })
+  }
   if (props.base === 'willow-god') void prepareWillow().then(paint)
 }
 
@@ -247,6 +253,8 @@ onBeforeUnmount(pause)
   color-scheme: dark;
   font-size: 13px;
 }
+.monv-gallery { background: #101320; border-color: #a57253; }
+.monv-gallery canvas { background: linear-gradient(#0d0c1922, #0d0c1955), var(--monv-lake) center / cover; }
 .willow-god-gallery {
   background: radial-gradient(ellipse at top, #193d30, #051411);
   border-color: #897445;
