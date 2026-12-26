@@ -50,7 +50,12 @@ function createHarness(
   options: {
     compactMode?: boolean
     compactCodeMaxLines?: number
-    contextForWindow?: (first: number, last: number) => { openingFence: string | null; endsInsideFence: boolean }
+    contextForWindow?: (first: number, last: number) => {
+      openingFence: string | null
+      openingFenceStart?: { page: number; offset: number }
+      openingFenceBodyStart?: { page: number; offset: number }
+      endsInsideFence: boolean
+    }
   } = {}
 ) {
   const body = document.createElement('div')
@@ -115,10 +120,17 @@ function createHarness(
       const end = Math.min(pages.length - 1, center + 1)
       return pages.slice(start, end + 1)
     }
+    if (channel === 'mt::large-file::pages') {
+      const start = typeof arg === 'number' ? arg : 0
+      const count = typeof first === 'number' ? first : 1
+      return pages.slice(start, start + count)
+    }
     if (channel === 'mt::large-file::context') {
       const ctx = options.contextForWindow?.(first ?? 0, last ?? 0)
       return {
         openingFence: ctx?.openingFence ?? null,
+        openingFenceStart: ctx?.openingFenceStart,
+        openingFenceBodyStart: ctx?.openingFenceBodyStart,
         openingTable: null,
         endsInsideFence: ctx?.endsInsideFence ?? false,
         definitionsBefore: [],
@@ -681,7 +693,7 @@ describe('LargeFileViewport passive caret isolation during scrolling', () => {
       forwardSteps++
     }
     expect(harness.editor.getMarkdown()).toContain('Multi-page after')
-    expect(forwardSteps).toBeLessThanOrEqual(pages.length)
+    expect(forwardSteps).toBe(1)
 
     let backwardSteps = 0
     while (!harness.editor.getMarkdown().includes('Multi-page before') && backwardSteps < pages.length + 2) {
@@ -691,7 +703,35 @@ describe('LargeFileViewport passive caret isolation during scrolling', () => {
       backwardSteps++
     }
     expect(harness.editor.getMarkdown()).toContain('Multi-page before')
-    expect(backwardSteps).toBeLessThanOrEqual(pages.length)
+    expect(backwardSteps).toBe(1)
+  })
+
+  it('does not load an isolated middle slice when scrolling before atScrollLimit on a collapsed clipped fence', async() => {
+    const before = '# Before\n\n' + Array.from({ length: 12 }, (_, i) => `Before para ${i + 1}.`).join('\n\n') + '\n\n'
+    const code = Array.from({ length: 3000 }, (_, i) => `SELECT ${i + 1};`).join('\n')
+    const after = '\n\n# After\n\n' + Array.from({ length: 12 }, (_, i) => `After para ${i + 1}.`).join('\n\n') + '\n'
+    const markdown = before + '~~~sql\n' + code + '\n~~~' + after
+    const pages: LargeFilePage[] = [{
+      index: 0, count: 1, sizeBytes: markdown.length, startByte: 0, endByte: markdown.length, text: markdown, version: 'v1'
+    }]
+    const harness = createHarness(pages, { compactMode: true, compactCodeMaxLines: 12 })
+    cleanups.push(harness.cleanup)
+    const file = { ...createFile(), id: 'doc-collapsed-before-limit' }
+
+    harness.viewport.open(file)
+    await harness.viewport['_opening']
+
+    // Jump to the After side so the collapsed SQL sits at the top of the slice above 12 paragraphs.
+    harness.container.scrollTop = Math.max(0, harness.container.scrollHeight - harness.container.clientHeight)
+    harness.viewport.onScroll(1, 0)
+    await vi.waitFor(() => expect(harness.editor.getMarkdown()).toContain('# After'))
+
+    // Scroll upward into the collapsed code block while still above scrollTop=0 (not yet atScrollLimit).
+    harness.container.scrollTop = 80
+    harness.viewport.onScroll(-1, 0)
+    await new Promise<void>(resolve => setTimeout(resolve, 20))
+    expect(harness.editor.getMarkdown()).toContain('# After')
+    expect(harness.expandCompact).not.toHaveBeenCalled()
   })
 
   it('restores caret and focus on offscreen undo and same-length undo', async() => {

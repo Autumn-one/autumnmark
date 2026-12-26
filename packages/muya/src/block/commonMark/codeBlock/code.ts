@@ -119,19 +119,48 @@ class Code extends Parent {
                 return;
             }
 
-            if (!codeContent.text)
-                return;
             const button = this.copyButton;
             if (!button)
                 return;
             const writer = this.muya.options.clipboardWriteText;
-            if (!writer) {
-                editor.clipboard.copy(CopyType.COPY_CODE_CONTENT, codeContent.text);
+            const label = this.muya.i18n.t('Copy content');
+            const write = (text: string) => {
+                if (!writer) {
+                    editor.clipboard.copy(CopyType.COPY_CODE_CONTENT, text);
+                    return;
+                }
+                void writer(text).catch(() => false).then((ok) => {
+                    showCopyFeedback(button, ok, label, this.muya.i18n);
+                });
+            };
+            const codeBlockNode = this.parent?.domNode ?? null;
+            const resolved = codeBlockNode ? this.muya.options.resolveCodeBlockText?.(codeBlockNode) : undefined;
+            if (resolved !== undefined) {
+                if (typeof resolved === 'string') {
+                    if (resolved)
+                        write(resolved);
+                    else if (writer)
+                        showCopyFeedback(button, false, label, this.muya.i18n);
+                    return;
+                }
+                if (resolved === null) {
+                    if (writer)
+                        showCopyFeedback(button, false, label, this.muya.i18n);
+                    return;
+                }
+                void resolved.catch(() => null).then((text) => {
+                    if (typeof text !== 'string' || !text) {
+                        if (writer)
+                            showCopyFeedback(button, false, label, this.muya.i18n);
+                        return;
+                    }
+                    write(text);
+                });
                 return;
             }
-            void writer(codeContent.text).catch(() => false).then((ok) => {
-                showCopyFeedback(button, ok, this.muya.i18n.t('Copy content'), this.muya.i18n);
-            });
+            if (!codeContent.text)
+                return;
+            write(codeContent.text);
         };
 
         const mousedownHandler = (event: Event) => {

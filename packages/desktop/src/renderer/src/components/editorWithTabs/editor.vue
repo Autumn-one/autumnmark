@@ -3333,6 +3333,7 @@ onMounted(() => {
       return restoreCleanMarkdownFromAi(text, activeRaw, currentFile.value ? documentVideos(currentFile.value.id) : undefined).text
     },
     clipboardWriteText: text => window.electron.clipboard.writeText(currentFile.value ? documentVideos(currentFile.value.id).externalText(text) : text),
+    resolveCodeBlockText: codeBlock => largeViewport.resolveCodeBlockText(codeBlock),
     documentId: () => currentFile.value?.pathname || currentFile.value?.id || '',
     clipboardWriteImage: (data) => copyImageToClipboard(() => readImagePng(data.src), data),
     clipboardImageAction: (src) => imageAction(clipboardImagePath(src), null),

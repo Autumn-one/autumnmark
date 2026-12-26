@@ -316,6 +316,8 @@ onMounted(() => {
     hideQuickInsertHint: true,
     deferOffscreenPreviews: true,
     deferOffscreenBlockLayout: true,
+    clipboardWriteText: text => window.electron.clipboard.writeText(documentVideos(props.documentId).externalText(text)),
+    resolveCodeBlockText: codeBlock => props.largeFileSyntax?.resolveCodeBlockText?.(codeBlock),
     scrollViewport: viewport.value ?? undefined,
     resolveImageAttachment: diskImageUrl,
     resolveImagePreview: (src, pathname) => resolveDiskImagePreview(src) ?? resolveDrawingPreview(src, pathname),

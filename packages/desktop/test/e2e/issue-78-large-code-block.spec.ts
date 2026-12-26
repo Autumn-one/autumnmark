@@ -1,0 +1,337 @@
+import { expect, test } from '@playwright/test'
+import { launchWithMarkdown } from './helpers'
+
+const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
+const basePreferences = {
+  language: 'en',
+  editorLayout: 'wysiwyg' as const,
+  autoSave: false,
+  autoGuessEncoding: false,
+  compactMode: true,
+  compactCodeMaxLines: 12
+}
+
+async function installClipboardSpy(app: Awaited<ReturnType<typeof launchWithMarkdown>>['app']) {
+  await app.evaluate(({ clipboard }) => {
+    Reflect.set(globalThis, 'issue78ClipboardWrites', [] as string[])
+    clipboard.writeText = async(text: string) => {
+      const list = Reflect.get(globalThis, 'issue78ClipboardWrites') as string[]
+      list.push(text)
+    }
+  })
+}
+
+async function readClipboardWrites(app: Awaited<ReturnType<typeof launchWithMarkdown>>['app']): Promise<string[]> {
+  return app.evaluate(() => [...(Reflect.get(globalThis, 'issue78ClipboardWrites') as string[])])
+}
+
+async function clearClipboardWrites(app: Awaited<ReturnType<typeof launchWithMarkdown>>['app']) {
+  await app.evaluate(() => { Reflect.set(globalThis, 'issue78ClipboardWrites', [] as string[]) })
+}
+
+test('copy button copies complete SQL across collapsed, expanded, edited, adjacent, quoted and split-preview clipped blocks', async() => {
+  const sqlLines = Array.from({ length: 3000 }, (_, i) => `SELECT ${i + 1};`)
+  const fullSql = sqlLines.join('\n')
+  const shortSql = 'SELECT 9999;'
+  const markdown = [
+    '# Before',
+    '',
+    '~~~sql',
+    shortSql,
+    '~~~',
+    '',
+    '~~~sql',
+    fullSql,
+    '~~~',
+    '',
+    '# After',
+    ''
+  ].join('\n')
+
+  const { app, page } = await launchWithMarkdown(markdown, { preferences: basePreferences })
+  try {
+    await installClipboardSpy(app)
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    const blocks = editor.locator('.mu-code-block')
+    await expect(blocks).toHaveCount(2)
+
+    const shortBlock = blocks.nth(0)
+    const longBlock = blocks.nth(1)
+    // Verify the long SQL block really is clipped in the mounted DOM.
+    const mountedLength = await longBlock.locator('.mu-codeblock-content').evaluate(el => (el.textContent ?? '').length)
+    expect(mountedLength).toBeLessThan(fullSql.length / 2)
+
+    // Adjacent short block still copies only its own content.
+    await shortBlock.locator('.mu-code-copy').click()
+    await expect.poll(() => readClipboardWrites(app)).toEqual([shortSql])
+
+    // Collapsed clipped SQL copies the entire 3000-line SQL.
+    await clearClipboardWrites(app)
+    await longBlock.locator('.mu-code-copy').click()
+    await expect.poll(async() => (await readClipboardWrites(app)).at(-1)).toBe(fullSql)
+
+    // Expanded clipped SQL also copies the entire 3000-line SQL.
+    await clearClipboardWrites(app)
+    await longBlock.locator('.mu-compact-toggle').click()
+    await expect(longBlock.locator('.mu-code')).toHaveClass(/mu-compact-expanded/)
+    await longBlock.locator('.mu-code-copy').click()
+    await expect.poll(async() => (await readClipboardWrites(app)).at(-1)).toBe(fullSql)
+
+    // Unsaved edits in the clipped SQL are reflected in the copied output.
+    await clearClipboardWrites(app)
+    const content = longBlock.locator('.mu-codeblock-content')
+    await content.click({ position: { x: 4, y: 6 } })
+    await page.keyboard.press('Home')
+    await page.keyboard.type('-- edited')
+    await page.keyboard.press('Enter')
+    await longBlock.locator('.mu-code-copy').click()
+    await expect.poll(async() => (await readClipboardWrites(app)).at(-1)).toBe(`-- edited\n${fullSql}`)
+  } finally {
+    await app.close()
+  }
+})
+
+test('copy button copies complete multi-page blockquoted indented SQL and works in split preview', async() => {
+  // Exceeds 3 pages (~260 KiB) with blockquote + 2-space indent + inner ``` marker.
+  const rows = Array.from({ length: 4200 }, (_, i) =>
+    i === 10
+      ? '``` -- literal inner backticks'
+      : `SELECT ${i + 1}, '${'x'.repeat(42)}' AS payload_${i + 1};`
+  )
+  const expectedSql = rows.join('\n')
+  const quotedFence = ['>   ````sql', ...rows.map(row => `>   ${row}`), '>   ````'].join('\n')
+  const markdown = `# Start\n\n${quotedFence}\n\n# End\n`
+
+  const { app, page } = await launchWithMarkdown(markdown, { preferences: basePreferences })
+  try {
+    await installClipboardSpy(app)
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    const block = editor.locator('.mu-code-block').first()
+    await expect(block).toBeVisible()
+    const mountedLength = await block.locator('.mu-codeblock-content').evaluate(el => (el.textContent ?? '').length)
+    expect(mountedLength).toBeLessThan(expectedSql.length / 10)
+
+    await block.locator('.mu-code-copy').click()
+    await expect.poll(async() => (await readClipboardWrites(app)).at(-1), { timeout: 10000 }).toBe(expectedSql)
+  } finally {
+    await app.close()
+  }
+
+  // Split preview also clips large fences; its copy button must copy complete SQL.
+  const splitRows = Array.from({ length: 3000 }, (_, i) => `SELECT ${i + 1};`)
+  const splitSql = splitRows.join('\n')
+  const splitMarkdown = `# Before\n\n~~~sql\n${splitSql}\n~~~\n\n# After\n`
+  const split = await launchWithMarkdown(splitMarkdown, {
+    preferences: { ...basePreferences, editorLayout: 'split' }
+  })
+  try {
+    await installClipboardSpy(split.app)
+    const preview = split.page.locator('.split-preview')
+    const previewBlock = preview.locator('.mu-code-block').first()
+    await expect(previewBlock).toBeVisible()
+    const mountedLength = await previewBlock.locator('.mu-codeblock-content').evaluate(el => (el.textContent ?? '').length)
+    expect(mountedLength).toBeLessThan(splitSql.length / 2)
+
+    await previewBlock.locator('.mu-code-copy').click()
+    await expect.poll(async() => (await readClipboardWrites(split.app)).at(-1), { timeout: 10000 }).toBe(splitSql)
+  } finally {
+    await split.app.close()
+  }
+})
+
+test('progressive Ctrl+A selects complete clipped SQL, escalates to whole document on 2nd press, and preserves fences on edit', async() => {
+  const sqlLines = Array.from({ length: 3000 }, (_, i) => `SELECT ${i + 1};`)
+  const fullSql = sqlLines.join('\n')
+  const markdown = `# Before\n\n~~~sql\n${fullSql}\n~~~\n\n# After\n`
+
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { ...basePreferences, selectAllBehavior: 'progressive' }
+  })
+  try {
+    await installClipboardSpy(app)
+    const editor = page.locator('.editor-component[data-virtual-document]')
+    const content = editor.locator('.mu-code-block .mu-codeblock-content').first()
+    await expect(content).toBeVisible()
+    await content.click({ position: { x: 8, y: 8 } })
+
+    // 1st Ctrl+A selects full SQL code body (not just the mounted slice, not fences/prose).
+    await page.keyboard.press(`${modifier}+a`)
+    await page.keyboard.press(`${modifier}+c`)
+    await expect.poll(async() => (await readClipboardWrites(app)).at(-1), { timeout: 10000 }).toBe(fullSql)
+
+    // 2nd Ctrl+A escalates to the whole document.
+    await clearClipboardWrites(app)
+    await page.keyboard.press(`${modifier}+a`)
+    await page.keyboard.press(`${modifier}+c`)
+    await expect.poll(async() => (await readClipboardWrites(app)).at(-1), { timeout: 10000 }).toBe(markdown)
+
+    // Replacing the progressive code-block selection keeps both fences and surrounding sections intact.
+    await page.keyboard.press('Escape')
+    await content.click({ position: { x: 8, y: 8 } })
+    await page.keyboard.press(`${modifier}+a`)
+    await page.keyboard.insertText("SELECT 'replaced';")
+    // After shrinking to 1 line the full document fits in one viewport, so data-virtual-document is cleared.
+    const liveEditor = page.locator('.editor-component')
+    await expect(liveEditor.locator('.mu-code-block .mu-codeblock-content').first()).toHaveText("SELECT 'replaced';")
+    await expect(liveEditor.getByRole('heading', { name: 'Before' })).toBeVisible()
+    await expect(liveEditor.getByRole('heading', { name: 'After' })).toBeVisible()
+  } finally {
+    await app.close()
+  }
+
+  // Multi-page blockquoted+indented fence: progressive Ctrl+A + immediate Ctrl+C copies clean unprefixed SQL,
+  // and replacing preserves the blockquote and fence markers.
+  const multiRows = Array.from({ length: 4200 }, (_, i) => `SELECT ${i + 1}, '${'y'.repeat(42)}' AS col_${i + 1};`)
+  const multiExpected = multiRows.join('\n')
+  const multiDoc = `# Top\n\n>   ~~~~sql\n${multiRows.map(row => `>   ${row}`).join('\n')}\n>   ~~~~\n\n# Bottom\n`
+  const multiProg = await launchWithMarkdown(multiDoc, {
+    preferences: { ...basePreferences, selectAllBehavior: 'progressive' }
+  })
+  try {
+    await installClipboardSpy(multiProg.app)
+    const editor = multiProg.page.locator('.editor-component')
+    const content = editor.locator('.mu-code-block .mu-codeblock-content').first()
+    await expect(content).toBeVisible()
+    await content.click({ position: { x: 8, y: 8 } })
+    await multiProg.page.keyboard.press(`${modifier}+a`)
+    await multiProg.page.keyboard.press(`${modifier}+c`)
+    await expect.poll(async() => (await readClipboardWrites(multiProg.app)).at(-1), { timeout: 10000 }).toBe(multiExpected)
+
+    await multiProg.page.keyboard.press('Backspace')
+    await expect(editor.locator('blockquote .mu-code-block .mu-codeblock-content').first()).toHaveText('')
+    await expect(editor.getByRole('heading', { name: 'Top' })).toBeVisible()
+    // Intermediate pages stay empty until save/rebase, so # Bottom sits on the trailing page.
+    await multiProg.page.keyboard.press(`${modifier}+End`)
+    await expect(editor.getByRole('heading', { name: 'Bottom' })).toBeVisible()
+    // Copying the whole document confirms both fences, quote prefix, Top, and Bottom survived intact.
+    await clearClipboardWrites(multiProg.app)
+    await editor.getByRole('heading', { name: 'Bottom' }).click()
+    await multiProg.page.keyboard.press(`${modifier}+a`)
+    await multiProg.page.keyboard.press(`${modifier}+a`)
+    await multiProg.page.keyboard.press(`${modifier}+c`)
+    await expect.poll(async() => (await readClipboardWrites(multiProg.app)).at(-1), { timeout: 10000 })
+      .toBe('# Top\n\n>   ~~~~sql\n>   ~~~~\n\n# Bottom\n')
+  } finally {
+    await multiProg.app.close()
+  }
+
+  // Default selectAllBehavior='document' still selects the whole document on 1st Ctrl+A.
+  const docMode = await launchWithMarkdown(markdown, {
+    preferences: { ...basePreferences, selectAllBehavior: 'document' }
+  })
+  try {
+    await installClipboardSpy(docMode.app)
+    const content = docMode.page.locator('.editor-component[data-virtual-document] .mu-code-block .mu-codeblock-content').first()
+    await expect(content).toBeVisible()
+    await content.click({ position: { x: 8, y: 8 } })
+    await docMode.page.keyboard.press(`${modifier}+a`)
+    await docMode.page.keyboard.press(`${modifier}+c`)
+    await expect.poll(async() => (await readClipboardWrites(docMode.app)).at(-1), { timeout: 10000 }).toBe(markdown)
+  } finally {
+    await docMode.app.close()
+  }
+})
+
+test('collapsed clipped SQL scrolls cleanly past neighbors, crosses multi-page fences directly, and preserves expand->middle->collapse flow', async() => {
+  // Case A: 19 paragraphs before and after 3000-line SQL; scrolling up from After must not strand in isolated middle slice.
+  const beforeParas = Array.from({ length: 19 }, (_, i) => `Before paragraph ${i + 1}.`).join('\n\n')
+  const afterParas = Array.from({ length: 19 }, (_, i) => `After paragraph ${i + 1}.`).join('\n\n')
+  const sql3000 = Array.from({ length: 3000 }, (_, i) => `SELECT ${i + 1};`).join('\n')
+  const docWithNeighbors = `# Before\n\n${beforeParas}\n\n~~~sql\n${sql3000}\n~~~\n\n# After\n\n${afterParas}\n`
+
+  const caseA = await launchWithMarkdown(docWithNeighbors, { preferences: basePreferences })
+  try {
+    const editor = caseA.page.locator('.editor-component[data-virtual-document]')
+    const afterHeading = editor.getByRole('heading', { name: 'After' })
+    const beforeHeading = editor.getByRole('heading', { name: 'Before' })
+    const codeViewport = editor.locator('.mu-code.mu-compact-limited').first()
+    await expect(beforeHeading).toBeVisible()
+
+    // Scroll to bottom so After side is mounted with collapsed clipped SQL above it.
+    await editor.hover({ position: { x: 24, y: 230 } })
+    await expect.poll(async() => {
+      if (await afterHeading.isVisible()) return true
+      await caseA.page.mouse.wheel(0, 420)
+      return false
+    }, { intervals: [80], timeout: 10000 }).toBe(true)
+
+    // Scroll up gently in the outer margin: must not evict After into an isolated middle SQL slice without Before/After.
+    await caseA.page.mouse.wheel(0, -126)
+    await caseA.page.waitForTimeout(200)
+    const hasEitherNeighbor = (await afterHeading.count()) > 0 || (await beforeHeading.count()) > 0
+    expect(hasEitherNeighbor).toBe(true)
+
+    // Continuing upward reaches Before cleanly.
+    await expect.poll(async() => {
+      if (await beforeHeading.isVisible()) return true
+      await caseA.page.mouse.wheel(0, -420)
+      return false
+    }, { intervals: [80], timeout: 10000 }).toBe(true)
+
+    // Hovering inside the collapsed code preview still scrolls the inner preview first.
+    await codeViewport.scrollIntoViewIfNeeded()
+    await expect(codeViewport).toBeVisible()
+    const outerBefore = await editor.evaluate(el => el.scrollTop)
+    await codeViewport.hover()
+    await caseA.page.mouse.wheel(0, 120)
+    await expect.poll(() => codeViewport.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+    expect(await editor.evaluate(el => el.scrollTop)).toBe(outerBefore)
+  } finally {
+    await caseA.app.close()
+  }
+
+  // Case B: Expand -> scroll into middle (must stay expanded across slice swap) -> collapse -> scroll both directions to Before/After.
+  const simple3000 = `# Before\n\n~~~sql\n${sql3000}\n~~~\n\n# After\n`
+  const caseB = await launchWithMarkdown(simple3000, { preferences: basePreferences })
+  try {
+    const editor = caseB.page.locator('.editor-component[data-virtual-document]')
+    const block = editor.locator('.mu-code-block').first()
+    const code = block.locator('.mu-code')
+    const toggle = block.locator('.mu-compact-toggle')
+    const beforeHeading = editor.getByRole('heading', { name: 'Before' })
+    const afterHeading = editor.getByRole('heading', { name: 'After' })
+    await expect(beforeHeading).toBeVisible()
+
+    // Expand and scroll into the middle of the SQL; expanded state must survive slice swaps.
+    await toggle.click()
+    await expect(code).toHaveClass(/mu-compact-expanded/)
+    await editor.hover({ position: { x: 24, y: 230 } })
+    await caseB.page.mouse.wheel(0, 530)
+    await caseB.page.waitForTimeout(150)
+    await caseB.page.mouse.wheel(0, 530)
+    await caseB.page.waitForTimeout(200)
+    await expect(code).toHaveClass(/mu-compact-expanded/)
+
+    // Actively collapse from the middle slice, then outer wheel must cross directly to After and back to Before.
+    await toggle.click()
+    await expect(code).not.toHaveClass(/mu-compact-expanded/)
+    await editor.hover({ position: { x: 24, y: 120 } })
+    await caseB.page.mouse.wheel(0, 240)
+    await expect(afterHeading).toBeVisible({ timeout: 5000 })
+
+    await caseB.page.mouse.wheel(0, -240)
+    await expect(beforeHeading).toBeVisible({ timeout: 5000 })
+  } finally {
+    await caseB.app.close()
+  }
+
+  // Case C: Multi-page 31,000-line collapsed SQL crosses directly to After and back to Before in 1 step each way.
+  const sql31000 = Array.from({ length: 31000 }, (_, i) => `SELECT ${i + 1};`).join('\n')
+  const multiPageDoc = `# Before\n\n~~~sql\n${sql31000}\n~~~\n\n# After\n`
+  const caseC = await launchWithMarkdown(multiPageDoc, { preferences: basePreferences })
+  try {
+    const editor = caseC.page.locator('.editor-component[data-virtual-document]')
+    const beforeHeading = editor.getByRole('heading', { name: 'Before' })
+    const afterHeading = editor.getByRole('heading', { name: 'After' })
+    await expect(beforeHeading).toBeVisible()
+
+    await editor.hover({ position: { x: 24, y: 230 } })
+    await caseC.page.mouse.wheel(0, 230)
+    await expect(afterHeading).toBeVisible({ timeout: 8000 })
+
+    await caseC.page.mouse.wheel(0, -230)
+    await expect(beforeHeading).toBeVisible({ timeout: 8000 })
+  } finally {
+    await caseC.app.close()
+  }
+})

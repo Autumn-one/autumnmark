@@ -103,6 +103,12 @@ export interface IMuyaOptions {
      */
     clipboardText?: () => Promise<string>;
     clipboardWriteText?: (text: string) => Promise<boolean>;
+    /**
+     * Resolve the complete code text when the host mounts a clipped code-block slice.
+     * Return `undefined` for ordinary unclipped blocks to copy the mounted content;
+     * return `null` (or resolve to `null`) to abort without writing truncated text.
+     */
+    resolveCodeBlockText?: (codeBlock: HTMLElement) => Promise<string | null> | string | null | undefined;
     /** Stable document identity, including unsaved tabs, for preserving copied image references. */
     documentId?: () => string;
     /** Called after the copy event commits its text/HTML fallback to the OS clipboard. */
