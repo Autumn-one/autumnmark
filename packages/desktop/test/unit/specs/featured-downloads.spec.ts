@@ -41,6 +41,11 @@ it.each(Object.keys(bundled.themes))('keeps packaged styles, covers and motion s
   const themes = new FeaturedThemes(cache, vi.fn(), root)
   const pack = await themes.load(name)
   expect(pack.css).not.toBe('')
+  if (name === 'huang-tiandi') {
+    for (const sheet of ['blade', 'power', 'relic']) {
+      expect(pack.media['themeInteraction/huang/' + sheet + '.webp']).toMatch(/^data:image\/webp;base64,/)
+    }
+  }
   if (name === 'willow-god') {
     for (const sheet of ['touch', 'power', 'flow', 'writing']) {
       expect(pack.media['themeInteraction/willow/' + sheet + '.webp']).toMatch(/^data:image\/webp;base64,/)

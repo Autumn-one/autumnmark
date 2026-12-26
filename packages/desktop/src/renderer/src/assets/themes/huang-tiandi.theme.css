@@ -1,0 +1,137 @@
+:root {
+  color-scheme: dark;
+  --editorBgColor: #0d151f;
+  --editorColor: #cbd4de;
+  --themeColor: #efc781;
+  --sideBarBgColor: #090f18;
+  --folio-ink: #f2d19a;
+  --folio-soft: #9eb2cb;
+  --folio-rule: #344452;
+  --folio-print: #d4a666;
+  --folio-second: #efd19e;
+  --folio-tint: #162536;
+  --folio-quote: #24252a;
+  --folio-inline: #8ad6fa;
+  --folio-literal: #ffd28c;
+  --folio-mark: #e9c480;
+  --folio-mark-ink: #111c2b;
+  --quote-ink: #efdcba;
+  --h1Color: #ffe2a2;
+  --cover-font: 'Autumn Brush', KaiTi, 'Kaiti SC', var(--story-font);
+  --cover-sky: #080f19;
+  --cover-veil: #071123bb;
+  --cover-shadow: 0 2px 7px #040913;
+  --cover-art: url('./anime/huang-tiandi.webp?inline');
+  --huang-title: url('./anime/huang-tiandi-title.webp?inline');
+  --cover-series: '完美世界';
+  --cover-caption: '独断万古';
+  --cover-caption-2: '鲲鹏出海';
+  --cover-caption-3: '一剑断界海';
+  --cover-seal: '石昊';
+  --cover-height: max(10cqi, min(100cqi / 3, 360px));
+  --cover-size: 10cqi;
+  --cover-tilt: -5deg;
+  --cover-radius: 6px;
+  --chapter-icon: url('./anime/huang-tiandi-mark.svg?inline');
+  --chapter-end: none;
+  --quote-symbol: var(--chapter-icon);
+  --caption-color: #f8e1af;
+}
+.editor-wrapper {
+  background-image:
+    linear-gradient(to bottom, var(--editorBgColor), #0d151fa6),
+    var(--am-wide-1, none);
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-size: 100% 12cqi, auto 12cqi;
+}
+.theme-sidebar,
+#preview-tab {
+  --sideBarColor: #cbd4de;
+  --sideBarTitleColor: #f3dbad;
+  --sideBarTextColor: #aebcca;
+  --sideBarIconColor: #f2cb8b;
+  --sideBarItemHoverBgColor: #efc78114;
+  --sideBarBorderColor: #24303c;
+  --itemBgColor: #352d23;
+  color: var(--sideBarColor);
+}
+.theme-sidebar {
+  --paper: var(--sideBarBgColor);
+  --ink: var(--sideBarColor);
+  --accent: var(--themeColor);
+  --line: var(--sideBarBorderColor);
+  --secondary: var(--sideBarTextColor);
+  --wash: var(--sideBarItemHoverBgColor);
+  --gold: var(--folio-second);
+}
+.theme-sidebar::before {
+  aspect-ratio: 1 / 2;
+  background-position: left bottom;
+  mask-image: linear-gradient(transparent, black 59%);
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --am-extension:
+      linear-gradient(90deg, #030b15ee, #091321ad 50%, #09132180),
+      var(--am-panorama, none) right center / auto var(--am-height) no-repeat;
+    padding-inline: 4% min(61%, calc(var(--am-width) * 0.61));
+    font-size: var(--am-title-size, clamp(21px, var(--cover-size), 119px));
+    letter-spacing: -0.055em;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active)::before {
+    background-image:
+      linear-gradient(90deg, #030b15b8, #091321a3 25%, transparent 48%),
+      linear-gradient(var(--am-wash), var(--am-wash)), var(--am-picture, var(--cover-art));
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) {
+    justify-items: center;
+    padding-top: clamp(17px, 3.4cqi, 36px);
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    padding-right: 0.25em;
+    max-width: 100%;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::before {
+    left: 50%;
+    translate: -50% 0;
+    rotate: 5deg;
+    color: #fae1b3;
+    -webkit-text-fill-color: #fae1b3;
+    padding-inline: 4.8cqi;
+    background:
+      linear-gradient(90deg, transparent, #edc17e) left center / 3.6cqi 1px no-repeat,
+      linear-gradient(90deg, #edc17e, transparent) right center / 3.6cqi 1px no-repeat;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::after {
+    right: -0.5em;
+    font-size: clamp(8px, 1.4cqi, 15px);
+    letter-spacing: 0.1em;
+    background: #96341d;
+    -webkit-text-fill-color: #ffecd2;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    letter-spacing: 0.42em;
+    font-size: clamp(9px, 1.86cqi, 20px);
+  }
+
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-right: 0;
+    background-size: calc(100% - 2em) 1px;
+    background-position: center right;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+    background: var(--chapter-icon) right 2% center / 1.8em auto no-repeat,
+      linear-gradient(90deg, var(--folio-quote), #be975908);
+    padding-inline: 1.4em 3.2em;
+  }
+  @container (width < 420px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+      padding-inline: 3% 54%;
+    }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content::before,
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content::after {
+      display: none;
+    }
+  }
+}

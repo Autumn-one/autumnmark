@@ -81,6 +81,7 @@ import xianniMoonStyles from '../assets/themes/xianni-moon.theme.css?raw'
 import jujutsuStyles from '../assets/themes/jujutsu.theme.css?raw'
 import berserkStyles from '../assets/themes/berserk.theme.css?raw'
 import monvStyles from '../assets/themes/monv.theme.css?raw'
+import huangStyles from '../assets/themes/huang-tiandi.theme.css?raw'
 import willowStyles from '../assets/themes/willow-god.theme.css?raw'
 import shiYiStyles from '../assets/themes/shi-yi.theme.css?raw'
 import huoLingerStyles from '../assets/themes/huo-linger.theme.css?raw'
@@ -149,6 +150,7 @@ const builtinStyles: Record<string, (css?: string) => string> = {
   'xianni-moon': (css = xianniMoonStyles) => folio(dark(), afterSchoolStyles, xianniStyles, css),
   jujutsu: (css = jujutsuStyles) => folio(dark(), afterSchoolStyles, css),
   berserk: (css = berserkStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
+  'huang-tiandi': (css = huangStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   'willow-god': (css = willowStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   'shi-yi': (css = shiYiStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   'double-pupils': (css = doublePupilsStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),

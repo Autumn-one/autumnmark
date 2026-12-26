@@ -273,6 +273,27 @@
       "reward": "Bloei"
     },
     "monvHint": "Klik voor licht of klik rechts voor bloemen. Houd vast en laat los voor tien stralen. Druk op het muiswiel voor donder of teken een cirkel voor het slagveld.",
+    "huangEffects": {
+      "click": "Zwaardgras",
+      "context": "Wedergeboorte",
+      "charge": "Hemelse hand",
+      "middle": "Donderkeizer",
+      "circle": "Kunpeng",
+      "hover": "Gouden veer",
+      "combo": "Ware draak",
+      "stroke": "Zwaardspoor",
+      "flick": "Vliegend zwaard",
+      "dwell": "Heilig bot",
+      "wheel": "Noordergetij",
+      "arrival": "Tien hemels samen",
+      "departure": "Tijdsnede",
+      "scene": "Weerklank",
+      "selection": "Bladschild",
+      "writing": "Inktrunen",
+      "save": "Torenzegel",
+      "reward": "Ontwaken"
+    },
+    "huangHint": "Houd ingedrukt en laat los voor de hemelse hand. Teken een cirkel voor Kunpeng. Klik rechts voor wedergeboorte of met de middelste knop voor bliksem.",
     "willowEffects": {
       "click": "Waterkringen",
       "context": "Wilgengordijn",
@@ -510,6 +531,11 @@
     "monv": {
       "1": "Zwart gewaad",
       "2": "Ware gedaante"
+    },
+    "huang-tiandi": {
+      "1": "Heerser der eeuwen",
+      "2": "Kunpeng stijgt op",
+      "3": "De gespleten zee"
     },
     "willow-god": {
       "1": "Werelden in een blad",

@@ -273,6 +273,27 @@
       "reward": "Floração"
     },
     "monvHint": "Clique para lançar um raio ou clique com o botão direito para invocar pétalas. Segure e solte para dez raios, pressione a roda para o trovão ou desenhe um círculo para abrir o campo de batalha.",
+    "huangEffects": {
+      "click": "Erva-espada",
+      "context": "Renascimento",
+      "charge": "Mão celestial",
+      "middle": "Rei do trovão",
+      "circle": "Kunpeng",
+      "hover": "Pena dourada",
+      "combo": "Dragão verdadeiro",
+      "stroke": "Rastro de lâmina",
+      "flick": "Espada voadora",
+      "dwell": "Osso supremo",
+      "wheel": "Maré do norte",
+      "arrival": "Dez céus unidos",
+      "departure": "Corte no tempo",
+      "scene": "Ressonância",
+      "selection": "Escudo da página",
+      "writing": "Runas de tinta",
+      "save": "Selo da torre",
+      "reward": "Despertar"
+    },
+    "huangHint": "Mantenha o botão pressionado e solte para a mão celestial. Desenhe um círculo para Kunpeng. Clique com o botão direito para o renascimento ou com o central para o raio.",
     "willowEffects": {
       "click": "Ondas na água",
       "context": "Véu de salgueiro",
@@ -510,6 +531,11 @@
     "monv": {
       "1": "Manto negro",
       "2": "Forma verdadeira"
+    },
+    "huang-tiandi": {
+      "1": "Senhor das eras",
+      "2": "O voo de Kunpeng",
+      "3": "O mar dividido"
     },
     "willow-god": {
       "1": "Mundos em uma folha",

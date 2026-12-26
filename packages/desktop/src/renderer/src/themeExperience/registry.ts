@@ -36,6 +36,7 @@ export const scenes = {
   hinata: scene('lionGuard', 'spring', 'leaves', 'chime', '#ce7137', '#9474b6'),
   jujutsu: scene('void', 'rift', 'rain', 'spark', '#467fff', '#89d2ff'),
   berserk: scene('berserk', 'rift', 'rain', 'spark', '#ff512b', '#dde6f5'),
+  'huang-tiandi': scene('huang', 'rift', 'waves', 'spark', '#efc781', '#74ccff'),
   'willow-god': scene('willow', 'pines', 'brook', 'drop', '#90dfbe', '#e5c37e'),
   'shi-yi': scene('shiYi', 'rift', 'space', 'spark', '#e9be78', '#75e5ce'),
   'twin-shi': scene('twinShi', 'rift', 'space', 'spark', '#ffba45', '#69f6ff'),

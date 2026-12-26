@@ -249,6 +249,7 @@ const hint = computed(() => {
     case 'attack-on-titan': return 'experience.animeHint'
     case 'berserk': return 'experience.berserkHint'
     case 'monv': return 'experience.monvHint'
+    case 'huang-tiandi': return 'experience.huangHint'
     case 'willow-god': return 'experience.willowHint'
     case 'shi-yi': return 'experience.shiYiHint'
     case 'huo-linger': return 'experience.huoLingerHint'

@@ -273,6 +273,27 @@
       "reward": "Çiçeklenme"
     },
     "monvHint": "Işık için tıklayın, çiçekler için sağ tıklayın. On ışın için basılı tutup bırakın, gök gürültüsü için tekerleğe basın veya savaş alanı için bir daire çizin.",
+    "huangEffects": {
+      "click": "Kılıç otu",
+      "context": "Yeniden doğuş",
+      "charge": "Göğün eli",
+      "middle": "Gök gürültüsü",
+      "circle": "Kunpeng",
+      "hover": "Altın tüy",
+      "combo": "Gerçek ejderha",
+      "stroke": "Kılıç izi",
+      "flick": "Uçan kılıç",
+      "dwell": "Yüce kemik",
+      "wheel": "Kuzey dalgası",
+      "arrival": "On göğün birliği",
+      "departure": "Zaman yarığı",
+      "scene": "Yankı",
+      "selection": "Sayfa kalkanı",
+      "writing": "Mürekkep rünleri",
+      "save": "Kule mührü",
+      "reward": "Uyanış"
+    },
+    "huangHint": "Göğün eli için sol tuşu basılı tutup bırakın. Kunpeng için daire çizin. Yeniden doğuş için sağ tuşa, yıldırım için orta tuşa basın.",
     "willowEffects": {
       "click": "Su halkaları",
       "context": "Söğüt perdesi",
@@ -510,6 +531,11 @@
     "monv": {
       "1": "Siyah giysi",
       "2": "Gerçek biçim"
+    },
+    "huang-tiandi": {
+      "1": "Çağların hükümdarı",
+      "2": "Kunpeng yükseliyor",
+      "3": "Denizi yaran kılıç"
     },
     "willow-god": {
       "1": "Bir yaprakta dünyalar",

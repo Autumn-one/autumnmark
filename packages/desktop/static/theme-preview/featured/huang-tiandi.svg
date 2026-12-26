@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="216" viewBox="0 0 900 216">
+  <defs>
+    <radialGradient id="night"><stop stop-color="#354d68"/><stop offset="1" stop-color="#0d151f"/></radialGradient>
+    <linearGradient id="edge"><stop stop-color="#be8748"/><stop offset=".5" stop-color="#fff5ce"/><stop offset="1" stop-color="#db9751"/></linearGradient>
+  </defs>
+  <rect width="900" height="216" rx="10" fill="url(#night)"/>
+  <g fill="none" stroke="url(#edge)">
+    <ellipse cx="450" cy="108" rx="308" ry="48" transform="rotate(-8 450 108)"/>
+    <ellipse cx="450" cy="108" rx="431" ry="26" transform="rotate(7 450 108)"/>
+    <circle cx="450" cy="108" r="92"/>
+    <circle cx="450" cy="108" r="87" stroke-dasharray="1 5"/>
+    <circle cx="745.0" cy="108.0" r="12" fill="#1c374f"/>
+    <circle cx="688.7" cy="158.0" r="12" fill="#1c374f"/>
+    <circle cx="541.2" cy="188.8" r="12" fill="#1c374f"/>
+    <circle cx="358.8" cy="188.8" r="12" fill="#1c374f"/>
+    <circle cx="211.3" cy="158.0" r="12" fill="#1c374f"/>
+    <circle cx="155.0" cy="108.0" r="12" fill="#1c374f"/>
+    <circle cx="211.3" cy="58.0" r="12" fill="#1c374f"/>
+    <circle cx="358.8" cy="27.2" r="12" fill="#1c374f"/>
+    <circle cx="541.2" cy="27.2" r="12" fill="#1c374f"/>
+    <circle cx="688.7" cy="58.0" r="12" fill="#1c374f"/>
+  </g>
+  <g transform="translate(382 26) scale(3.4)" stroke="#efc781" fill="none"><circle cx="20" cy="24" r="14"/><path d="M20 1L23 19 20 35 17 19Z M8 12L15 22 11 21 18 32 M32 12L25 22 29 21 22 32 M2 20L9 24 20 40 31 24 38 20M20 36V47" fill="#d9a563"/></g>
+</svg>

@@ -20,6 +20,7 @@ const accents = {
   hinata: [[25, 50, '#b8a3e7'], [27, 71, '#da773a'], [28, 77, '#54caff'], [16, 84, '#f2ba6a']],
   jujutsu: [[21, 52, '#ff6d70', 'flash'], [24, 56, '#76d6bd', 'shadow'], [20, 50, '#ffaf72', 'nail'], [20, 50, '#ff5367', 'slash']],
   berserk: [[72, 32, '#ff4827'], [70, 65, '#efa963']],
+  'huang-tiandi': [[75, 39, '#60d4ff'], [63, 68, '#ffcf83']],
   'willow-god': [[27, 72, '#ffda88'], [90, 17, '#c5f7a2']],
   'shi-yi': [[69, 46, '#f5ba51'], [70, 53, '#67ffe1']],
   'double-pupils': [[68, 60, '#7de4cc'], [71, 73, '#f0b376'], [68, 43, '#cfb6ff'], [60, 26, '#ffc487']],
@@ -159,19 +160,21 @@ export function titleLayoutRules(base: string, headings: readonly { title: strin
       return `${coverSelector}:nth-child(${index + 1} of ${coverHeading}){--am-title-size:clamp(16px,${size}cqi,74px)}`
     }).join('\n')
   }
-  if (base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'willow-god' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' || isAnimeTheme(base)) {
-    const limit = base === 'willow-god' ? 3 : 10
+  if (base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'huang-tiandi' || base === 'willow-god' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' || isAnimeTheme(base)) {
+    const limit = base === 'huang-tiandi' || base === 'willow-god' ? 3 : 10
     const longTitles = headings.flatMap(({ title }, i) => title.length > limit
       ? [coverSelector + ':nth-child(' + (i + 1) + ' of ' + coverHeading + ')'] : [])
     const size = longTitles.length ? longTitles.join(',') + '{--am-title-size:clamp(16px, 4.6cqi, 34px)}' : ''
-    if (base !== 'madara') return size
-    const lettering = headings.flatMap(({ title }, i) => title === '宇智波斑'
+    if (base !== 'madara' && base !== 'huang-tiandi') return size
+    const name = base === 'madara' ? '宇智波斑' : '荒天帝'
+    const lettering = headings.flatMap(({ title }, i) => title === name
       ? [coverSelector + ':nth-child(' + (i + 1) + ' of ' + coverHeading + '):not(.mu-active) > .mu-content'] : [])
     if (!lettering.length) return size
     return size + lettering.join(',') + `{
       width: min(34cqi, 325px);
+      ${base === 'huang-tiandi' ? 'white-space: nowrap;' : ''}
       line-height: 1.45;
-      background: var(--madara-title) center / contain no-repeat;
+      background: var(--${base === 'madara' ? 'madara' : 'huang'}-title) center / contain no-repeat;
       mix-blend-mode: screen;
       -webkit-text-fill-color: transparent;
       text-shadow: none;
@@ -196,7 +199,7 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
     --am-color:var(--am-color-${slot},transparent);
     ${base === 'fujihana' ? `--am-label:var(--am-label-${slot});` : ''}
     --am-frame-name:${slot === 1 ? '--am-original' : 'none'};
-    --am-glow:${slot === 1 || base === 'monv' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'double-pupils' || base === 'willow-god' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' ? 'none' : 'am-cover-glow'};
+    --am-glow:${slot === 1 || base === 'monv' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'double-pupils' || base === 'huang-tiandi' || base === 'willow-god' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' ? 'none' : 'am-cover-glow'};
   }`
   const rules = plan.order.map((slot, index) => rule(`${plan.order.length}n+${index + 1}`, slot))
   if (base === 'monv') {

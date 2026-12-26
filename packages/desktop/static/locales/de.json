@@ -273,6 +273,27 @@
       "reward": "Blüte"
     },
     "monvHint": "Klicke für Licht oder nutze die rechte Maustaste für Blüten. Halte und löse für zehn Strahlen, klicke mit der mittleren Taste für Donner oder zeichne einen Kreis für das Schlachtfeld.",
+    "huangEffects": {
+      "click": "Schwertgras",
+      "context": "Wiedergeburt",
+      "charge": "Hand des Himmels",
+      "middle": "Donnerkaiser",
+      "circle": "Kunpeng",
+      "hover": "Goldfeder",
+      "combo": "Wahrer Drache",
+      "stroke": "Schwertspur",
+      "flick": "Fliegendes Schwert",
+      "dwell": "Höchster Knochen",
+      "wheel": "Nordflut",
+      "arrival": "Zehn Himmel",
+      "departure": "Zeitschnitt",
+      "scene": "Resonanz",
+      "selection": "Seitenschutz",
+      "writing": "Tintenrunen",
+      "save": "Turmsiegel",
+      "reward": "Erwachen"
+    },
+    "huangHint": "Gedrückt halten und loslassen für die Hand des Himmels. Zeichne einen Kreis für Kunpeng. Rechtsklick löst die Wiedergeburt aus, die mittlere Taste den Blitz.",
     "willowEffects": {
       "click": "Wasserringe",
       "context": "Weidenvorhang",
@@ -510,6 +531,11 @@
     "monv": {
       "1": "Schwarzes Gewand",
       "2": "Wahre Gestalt"
+    },
+    "huang-tiandi": {
+      "1": "Herr der Zeitalter",
+      "2": "Kunpeng erhebt sich",
+      "3": "Das geteilte Meer"
     },
     "willow-god": {
       "1": "Welten in einem Blatt",

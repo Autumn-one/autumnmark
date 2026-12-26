@@ -5,6 +5,7 @@ import { animeGestures } from './anime/gestures'
 import { sceneFor, type Cue } from '../themeExperience/registry'
 import { startGust } from '../themeMotion/haku/weather'
 import { painter } from './paint'
+import { prepareHuang } from './huang/art'
 import { prepareWillow } from './willow/art'
 import { prepareShiYi } from './shiYi/ink'
 import { prepareWind } from './dorothy/magic'
@@ -64,10 +65,12 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const tempest = id === 'tempest'
   const willow = effect === 'willow'
   if (willow) void prepareWillow()
+  const huang = effect === 'huang'
+  if (huang) void prepareHuang()
   const pupils = effect === 'doublePupils'
   if (pupils) void prepareStamps()
   const mulberry = effect === 'fireMulberry'
-  const duel = pupils || mulberry || effect === 'jietian' || effect === 'shiYi' || effect === 'twinShi' || effect === 'berserk'
+  const duel = huang || pupils || mulberry || effect === 'jietian' || effect === 'shiYi' || effect === 'twinShi' || effect === 'berserk'
   const sandBone = effect === 'sandBone'
   const eren = id === 'eren'
   const geass = id === 'code-geass'
@@ -293,7 +296,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     brush.draw({ x: event.clientX, y: event.clientY }, response, undefined, 0, 1, artwork)
   }
   function hover(event: PointerEvent) {
-    if (((gates || crow || pupils || madara || mulberry || effect === 'jietian' || wind || willow || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
+    if (((gates || crow || pupils || madara || mulberry || effect === 'jietian' || wind || huang || willow || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
       event.buttons || event.pointerType === 'touch' || !available() || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !(event.target instanceof Element) || event.target.closest(excluded)) {
@@ -565,8 +568,12 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
           if (options.arrival) brush.draw({ x, y: top }, 'open', new DOMRect(x, top, width, depth))
           return
         }
-        const width = willow ? Math.min(box.width, full ? 1440 : 770) : Math.min(full ? 336 : 224, box.width * 0.68)
-        const height = willow ? Math.min(width / 3, box.height * 0.4) : width * 0.48
+        const width = huang
+          ? Math.min(box.width * 0.9, full ? 810 : 430)
+          : willow ? Math.min(box.width, full ? 1440 : 770) : Math.min(full ? 336 : 224, box.width * 0.68)
+        const height = huang
+          ? Math.min(width * 0.58, box.height * 0.46)
+          : willow ? Math.min(width / 3, box.height * 0.4) : width * 0.48
         const x = box.left + (box.width - width) / 2
         const top = Math.max(box.top, 0)
         const bottom = Math.min(box.bottom, window.innerHeight)

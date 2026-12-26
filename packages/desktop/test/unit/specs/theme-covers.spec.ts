@@ -12,8 +12,9 @@ import {
 describe('illustrated heading covers', () => {
   it('keeps distinct artwork for all default and optional cover slots', () => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(38)
+    expect(sets).toHaveLength(39)
     expect(sets).toContain('monv')
+    expect(sets).toContain('huang-tiandi')
     expect(sets).toContain('willow-god')
     expect(sets).toContain('madara')
     expect(sets).toContain('huo-linger')
@@ -40,7 +41,7 @@ describe('illustrated heading covers', () => {
       const files: Record<string, string> = index.themes[id].files
       const images = coverImages(id, files)
       const choices = availableSlots(id)
-      expect(choices.slice(0, slots.length)).toEqual(id === 'monv' ? [1, 2] : ['madara', 'tempest', 'twin-shi', 'shi-yi', 'huo-linger', 'willow-god', 'berserk'].includes(id) ? [1, 2, 3] : slots)
+      expect(choices.slice(0, slots.length)).toEqual(id === 'monv' ? [1, 2] : ['madara', 'tempest', 'twin-shi', 'shi-yi', 'huo-linger', 'huang-tiandi', 'willow-god', 'berserk'].includes(id) ? [1, 2, 3] : slots)
       for (const slot of choices) {
         const path = `themeCovers/art/${id}-${slot}`
         if (slot !== 1) {
@@ -95,6 +96,10 @@ describe('illustrated heading covers', () => {
     expect(readPlan(null, 'haku').order).toEqual(slots)
     expect(readPlan(saved, 'haku')).toEqual({ order: [6, 2], pins: {}, windOnly: true })
     expect(readPlan(saved, 'hinata')).toEqual({ order: slots, pins: {} })
+    const emperor = titleLayoutRules('huang-tiandi', [{ title: '荒天帝' }, { title: '石村' }])
+    expect(emperor).toContain('var(--huang-title)')
+    expect(emperor).not.toContain(':nth-child(2 of')
+    expect(titleLayoutRules('huang-tiandi', [{ title: '石村' }])).toBe('')
     expect(titleLayoutRules('haku', [{ title: '雾中初雪' }])).toBe('')
     const long = titleLayoutRules('haku', [{ title: '雾中初雪' }, { title: '冰镜中的少年与渡口的第一场雪' }])
     expect(long).toContain(':nth-child(2 of')

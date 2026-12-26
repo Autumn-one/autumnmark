@@ -11,6 +11,7 @@ import { pathTrail } from './eren/gestures'
 import { streak } from './mar/ink'
 import { emberTrail } from './berserk/gestures'
 import { rainbowTrail } from './monv'
+import { featherTrail as goldenTrail } from './huang/gestures'
 import { willowTrail } from './willow/gestures'
 import { jadeTrail } from './shiYi'
 import { ribbon } from './fireMulberry/paint'
@@ -44,8 +45,9 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const tempest = scene.effect === 'tempest'
   const paths = scene.effect === 'paths'
   const iron = scene.effect === 'berserk'
+  const huang = scene.effect === 'huang'
   const pupils = scene.effect === 'doublePupils'
-  const duel = scene.effect === 'twinShi' || scene.effect === 'shiYi'
+  const duel = huang || scene.effect === 'twinShi' || scene.effect === 'shiYi'
   const sand = scene.effect === 'sandBone'
   const gems = scene.effect === 'magicStones'
   const command = scene.effect === 'requiem'
@@ -119,6 +121,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         pen.canvas.dataset.arc = scene.effect
         pen.canvas.dataset.slot = String(scene.slot ?? 1)
       }
+      if (huang) pen.canvas.style.mixBlendMode = 'screen'
       if (teng) {
         void prepareTeng()
         pen.canvas.style.mixBlendMode = 'lighten'
@@ -143,6 +146,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         else if (gems) streak(pen, points)
         else if (nerve) nerveTrail(pen, points)
         else if (iron) emberTrail(pen, points)
+        else if (huang) goldenTrail(pen, points)
         else if (willow) willowTrail(pen, points)
         else if (scene.effect === 'shiYi') jadeTrail(pen, points)
         else if (mulberry) ribbon(pen, points, now / 1000, false, full ? 1 : 0.72)

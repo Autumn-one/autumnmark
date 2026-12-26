@@ -6,6 +6,7 @@ import { drawMagic } from '../themeInteraction/mar/scenes'
 import { drawRoses } from '../themeInteraction/geass'
 import { driftingAsh } from '../themeInteraction/berserk/scenes'
 import { coverSparks } from '../themeInteraction/monv'
+import { celestialDust } from '../themeInteraction/huang/scenes'
 import { willowDew } from '../themeInteraction/willow/scenes'
 import { jadeDust } from '../themeInteraction/shiYi'
 import { prepareMulberry } from '../themeInteraction/fireMulberry/sprites'
@@ -36,7 +37,7 @@ export function attachCoverMotion(
   host: HTMLElement,
   layer: HTMLElement,
   full: boolean,
-  theme: 'monv' | 'hinata' | 'fujihana' | 'haku' | 'eren' | 'berserk' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'double-pupils' | 'willow-god' | 'sand-bone' | 'dorothy' | 'mar-heaven' | 'parasyte' | 'tempest' | 'code-geass' | 'namek-awakening' | AnimeTheme
+  theme: 'monv' | 'hinata' | 'fujihana' | 'haku' | 'eren' | 'berserk' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'double-pupils' | 'huang-tiandi' | 'willow-god' | 'sand-bone' | 'dorothy' | 'mar-heaven' | 'parasyte' | 'tempest' | 'code-geass' | 'namek-awakening' | AnimeTheme
 ) {
   const haku = theme === 'haku' ? createHakuRenderer(host) : undefined
   if (theme === 'huo-linger') void prepareMulberry()
@@ -121,6 +122,7 @@ export function attachCoverMotion(
       else if (theme === 'code-geass') drawRoses(pen, slot, seconds, full, width, height)
       else if (theme === 'berserk') driftingAsh(pen, slot, seconds, full, width, height)
       else if (theme === 'monv') coverSparks(pen, slot, seconds, full, width, height)
+      else if (theme === 'huang-tiandi') celestialDust(pen, slot, seconds, full, width, height)
       else if (theme === 'willow-god') willowDew(pen, slot, seconds, full, width, height)
       else if (theme === 'shi-yi') jadeDust(pen, seconds, full, width, height)
       else if (theme === 'huo-linger') mulberryLights(pen, slot, seconds, full, width, height)

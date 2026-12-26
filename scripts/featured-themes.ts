@@ -5,6 +5,12 @@ import { featuredThemes } from '../packages/desktop/src/common/theme'
 import { mediaReference, type FeaturedIndex } from '../packages/desktop/src/shared/featuredPack'
 import { scenes } from '../packages/desktop/src/renderer/src/themeExperience/registry'
 
+const effectsDirectories: Record<string, string> = {
+  'willow-god': 'willow',
+  'huang-tiandi': 'huang',
+  dorothy: 'dorothy'
+}
+
 export function featuredIndex(root: string, previous: FeaturedIndex): FeaturedIndex {
   const index: FeaturedIndex = { version: 1, themes: {} }
   const covers = readdirSync(join(root, 'themeCovers/art'))
@@ -19,8 +25,9 @@ export function featuredIndex(root: string, previous: FeaturedIndex): FeaturedIn
     }
     sheet(id + '.theme')
     if (id.startsWith('xianni-')) sheet('xianni')
-    if (id === 'willow-god' || id === 'dorothy') {
-      const folder = id === 'willow-god' ? 'themeInteraction/willow' : 'themeInteraction/dorothy'
+    const directory = effectsDirectories[id]
+    if (directory) {
+      const folder = 'themeInteraction/' + directory
       for (const file of readdirSync(join(root, folder))) {
         if (file.endsWith('.webp')) paths.add(folder + '/' + file)
       }

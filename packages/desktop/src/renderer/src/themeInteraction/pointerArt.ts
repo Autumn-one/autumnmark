@@ -40,7 +40,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const pupils = scene.effect === 'doublePupils'
   const gates = scene.effect === 'eightGates'
   const shiYi = scene.effect === 'shiYi'
-  const duel = pupils || shiYi || scene.effect === 'twinShi' || scene.effect === 'berserk'
+  const huang = scene.effect === 'huang'
+  const duel = huang || pupils || shiYi || scene.effect === 'twinShi' || scene.effect === 'berserk'
   const sand = scene.effect === 'sandBone'
   const heaven = scene.effect === 'heavenWheel'
   const kimimaro = scene.effect === 'ivoryDance'
@@ -79,7 +80,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       : responseCanvas(width, height, kind, 1600000)
     if (!pen) return
     pen.canvas.dataset.design = scene.effect
-    if (wind || shiYi) pen.canvas.style.mixBlendMode = 'screen'
+    if (wind || huang || shiYi) pen.canvas.style.mixBlendMode = 'screen'
     if (translucentInk) {
       // Composite the ink once so overlapping petals cannot obscure the writing underneath.
       pen.canvas.style.mixBlendMode = 'multiply'
@@ -409,6 +410,11 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       tengStage(kind, point, strength)
       return
     }
+    if (huang) {
+      const reach = kind === 'release' ? 224 + strength * 239 : kind === 'middle' ? 277 : 235
+      stage(kind, point, scale * reach, kind === 'middle' ? 1410 : 1630, art, strength)
+      return
+    }
     if (willow) {
       const reach = kind === 'release' ? 215 + strength * 245 : kind === 'middle' ? 135 : 157
       const duration = kind === 'release' ? 880 : kind === 'middle' ? 960 : 810
@@ -508,6 +514,12 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       })
       return
     }
+    if (huang) {
+      const box = host.getBoundingClientRect()
+      const radius = Math.min(404, box.width * 0.47, box.height * 0.7, Math.max(222, point.radius * 2.4))
+      stage('circle', point, radius * scale, 2380, scene, 1, 0, point.spin)
+      return
+    }
     if (willow) {
       const box = host.getBoundingClientRect()
       const radius = Math.min(285, box.width * 0.46, box.height * 0.46, Math.max(146, point.radius * 2.1))
@@ -602,7 +614,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         design.stroke(c, { path: points, t: unit(age / 300), a: age / 920, power: scale, i: 0, accent: art.primary })
         return
       }
-      if (jietian || namek || gates || pupils) {
+      if (jietian || namek || gates || pupils || huang) {
         design.stroke(c, { path: points, t: unit(age / 300), a: age / 260, power: scale, i: 0, accent: art.primary })
         return
       }
@@ -734,6 +746,15 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       else stage(kind, center, 100 * scale, 1180)
       return
     }
+    if (huang) {
+      const radius = Math.min(316 * scale, box.width * 0.46, box.height * 0.5)
+      const center = {
+        x: box.left + box.width / 2,
+        y: kind === 'arrival' ? box.top + radius * 0.62 : box.bottom - radius * 0.62
+      }
+      stage(kind, center, radius, kind === 'arrival' ? 2140 : 1590)
+      return
+    }
     if (willow) {
       const width = Math.min(window.innerWidth, box.right) - Math.max(0, box.left)
       const height = Math.min(window.innerHeight, box.bottom) - Math.max(0, box.top)
@@ -819,6 +840,19 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
 
   let wheelPower = 0
   function wheel(point: Point, dx: number, dy: number) {
+    if (huang) {
+      wheelDirection = Math.sign(dy || dx)
+      if (active?.kind === 'wheel') {
+        active.until = performance.now() + 1060
+        return
+      }
+      animate('wheel', point, 172 * scale, 1060, (c, age, remaining) => {
+        c.scale(3 * scale, 3 * scale)
+        const t = 0.5 * (unit(age / 530) + 1 - unit(remaining / 530))
+        design.wheel(c, { t, a: age / 260, power: 1, i: wheelDirection, accent: scene.primary })
+      })
+      return
+    }
     if (jietian) {
       const direction = Math.sign(dy || dx)
       if (active?.kind !== 'wheel' || direction !== wheelDirection) {

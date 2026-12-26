@@ -73,6 +73,10 @@ export const featuredThemes = [
     keywords: '完美世界 雙石大戰 石昊 石毅 虚神界 虛神界 天空战场 鲲鹏 鯤鵬 重瞳 至尊骨 Perfect World Shi Hao Shi Yi Twin Shi'
   },
   {
+    id: 'huang-tiandi', name: '荒天帝 · 独断万古', dark: true, background: '#0d151f',
+    keywords: '完美世界 石昊 荒天帝 獨斷萬古 鲲鹏 鯤鵬 轮回 輪迴 上苍之手 上蒼之手 Perfect World Shi Hao Shihao Huang Tiandi Huangtiandi'
+  },
+  {
     id: 'willow-god', name: '柳神 · 一叶三千界', dark: true, background: '#0c1e1b',
     keywords: '完美世界 一葉三千界 祖祭灵 祖祭靈 石村 柳枝 Perfect World Liu Shen Liushen Willow God Willow Deity'
   },

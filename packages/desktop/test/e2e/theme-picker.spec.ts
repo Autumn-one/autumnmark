@@ -462,67 +462,78 @@ for (const language of ['zh-CN', 'en']) {
     }
   })
 
-  test(`selectable covers and illustrated stories follow the selected theme in ${language}`, async() => {
-    // Every story loads two illustrations and renders four diagrams in both languages.
-    test.setTimeout(180000)
-    const { app, page } = await launchWithMarkdown('# Original', {
-      preferences: { language, theme: 'light', followSystemTheme: false, themeMotion: 'full', themeMotionReduce: false },
-      suppressErrorDialog: true
-    })
-    try {
-      await clickMenuById(app, 'previewThemes')
-      const preview = page.frameLocator('.theme-sample iframe')
-      for (const [id, effect, chinese, english] of [
-        ['valley-scar', '.am-storm', '雨还在下', 'Still raining'],
-        ['eren', '.am-eren', '山丘上的树', 'The tree on the hill'],
-        ['dorothy', '.am-dorothy', '寄给明天的风', 'Wind for tomorrow'],
-        ['mar-heaven', '.am-mar-heaven', '留给明天的一页', 'A page for tomorrow'],
-        ['code-geass', '.am-code-geass', '面具之后', 'Behind the mask'],
-        ['parasyte', '.am-parasyte', '掌心的铅笔印', 'A pencil mark'],
-        ['bleach', '.am-anime', '归途的蝶', 'A butterfly going home'],
-        ['inuyasha', '.am-anime', '一起回去', 'Home together'],
-        ['attack-on-titan', '.am-anime', '地图的尽头', 'At the edge of the map'],
-        ['hinata', '.am-hinata', '同样的忍道', 'The same ninja way'],
-        ['haku', '.am-haku', '桥上同行', 'Across the bridge'],
-        ['fujihana', '.am-fujihana', '归途', 'The way home'],
-        ['shonan-summer', '.am-crossing', '第二百颗星', 'Star number two hundred'],
-        ['august-story', '.am-pixel', '第二声哨响', 'The second whistle'],
-        ['merry-voyage', '.am-beacon', '回信', 'A reply'],
-        ['xianni-teng', '.am-red-arc', '故园', 'Home ground'],
-        ['xianni-heaven', '.am-golden-wheel', '十八年之约', 'Eighteen years'],
-        ['madara', '.am-ember', '南贺川的约定', 'A promise on the Naka'],
-        ['jujutsu', '.am-glint', '末班车之后', 'After the last train'],
-        ['xianni-moon', '.am-meteor', '生死轮回', 'The wheel turns'],
-        ['berserk', '.am-berserk', '黎明之前', 'Before Dawn'],
-        ['willow-god', '.am-willow-god', '卷末拾遗', 'A Boat Comes Home'],
-        ['shi-yi', '.am-shi-yi', '第九级石阶', 'The Ninth Step'],
-        ['huo-linger', '.am-huo-linger', '山口的灯', 'A light at the pass'],
-        ['double-pupils', '.am-double-pupils', '一眼万年', 'A thousand years'],
-        ['twin-shi', '.am-twin-shi', '云海无声', 'Silence Above the Clouds'],
-        ['sand-bone', '.am-sand-bone', '落日砂海', 'Sunset Dunes'],
-        ['kimimaro', '.am-water-ring', '早蕨之舞', 'Dance of the Seedling Fern'],
-        ['marineford-embers', '.am-dot', '红发止战', 'Red Hair arrives'],
-        ['seven-gods', '.am-glint', '柳下归途', 'Home by the willow'],
-        ['rain-bells', '.am-bell-rain', '空椅与银匙', 'The empty chair'],
-        ['namek-awakening', 'canvas.am-namek-awakening', '星球倒数', 'Countdown'],
-        ['kikyo-starlight', '.am-dot', '花开如故', 'Bellflowers again'],
-        ['tianya-dance', '.am-petal', '曲终人远', 'After the dance']
-      ]) {
-        await page.locator(`.theme-picker [data-theme-id="${id}"]`).click()
-        await expect(preview.locator('main')).toHaveAttribute('data-motion-theme', id)
-        await expect(preview.locator('h1')).toHaveCSS('background-image', /data:image\/webp/)
-        await expect(preview.locator('h6')).toContainText(language === 'zh-CN' ? chinese : english)
-        await expect(preview.locator('.am-title-fx ' + effect).first()).toBeVisible()
-        await inspectSampleMedia(preview)
-        await expect(preview.locator('.mu-github-alert')).toHaveCount(5)
+  const stories = [
+    ['valley-scar', '.am-storm', '雨还在下', 'Still raining'],
+    ['eren', '.am-eren', '山丘上的树', 'The tree on the hill'],
+    ['dorothy', '.am-dorothy', '寄给明天的风', 'Wind for tomorrow'],
+    ['mar-heaven', '.am-mar-heaven', '留给明天的一页', 'A page for tomorrow'],
+    ['code-geass', '.am-code-geass', '面具之后', 'Behind the mask'],
+    ['parasyte', '.am-parasyte', '掌心的铅笔印', 'A pencil mark'],
+    ['bleach', '.am-anime', '归途的蝶', 'A butterfly going home'],
+    ['inuyasha', '.am-anime', '一起回去', 'Home together'],
+    ['attack-on-titan', '.am-anime', '地图的尽头', 'At the edge of the map'],
+    ['hinata', '.am-hinata', '同样的忍道', 'The same ninja way'],
+    ['haku', '.am-haku', '桥上同行', 'Across the bridge'],
+    ['fujihana', '.am-fujihana', '归途', 'The way home'],
+    ['shonan-summer', '.am-crossing', '第二百颗星', 'Star number two hundred'],
+    ['august-story', '.am-pixel', '第二声哨响', 'The second whistle'],
+    ['merry-voyage', '.am-beacon', '回信', 'A reply'],
+    ['xianni-teng', '.am-red-arc', '故园', 'Home ground'],
+    ['xianni-heaven', '.am-golden-wheel', '十八年之约', 'Eighteen years'],
+    ['madara', '.am-ember', '南贺川的约定', 'A promise on the Naka'],
+    ['jujutsu', '.am-glint', '末班车之后', 'After the last train'],
+    ['xianni-moon', '.am-meteor', '生死轮回', 'The wheel turns'],
+    ['berserk', '.am-berserk', '黎明之前', 'Before Dawn'],
+    ['huang-tiandi', '.am-huang-tiandi', '归途', 'The Road Home'],
+    ['willow-god', '.am-willow-god', '卷末拾遗', 'A Boat Comes Home'],
+    ['double-pupils', '.am-double-pupils', '一眼万年', 'A thousand years'],
+    ['shi-yi', '.am-shi-yi', '第九级石阶', 'The Ninth Step'],
+    ['huo-linger', '.am-huo-linger', '山口的灯', 'A light at the pass'],
+    ['twin-shi', '.am-twin-shi', '云海无声', 'Silence Above the Clouds'],
+    ['sand-bone', '.am-sand-bone', '落日砂海', 'Sunset Dunes'],
+    ['kimimaro', '.am-water-ring', '早蕨之舞', 'Dance of the Seedling Fern'],
+    ['marineford-embers', '.am-dot', '红发止战', 'Red Hair arrives'],
+    ['seven-gods', '.am-glint', '柳下归途', 'Home by the willow'],
+    ['rain-bells', '.am-bell-rain', '空椅与银匙', 'The empty chair'],
+    ['namek-awakening', 'canvas.am-namek-awakening', '星球倒数', 'Countdown'],
+    ['kikyo-starlight', '.am-dot', '花开如故', 'Bellflowers again'],
+    ['tianya-dance', '.am-petal', '曲终人远', 'After the dance']
+  ]
+  // Each preview renders four diagrams. Bound the work per Electron session as the catalog grows.
+  const batchSize = 11
+  for (let first = 0; first < stories.length; first += batchSize) {
+    const batch = stories.slice(first, first + batchSize)
+    test(`selectable covers and illustrated stories follow the selected theme in ${language} from ${batch[0][0]}`, async() => {
+      test.setTimeout(180000)
+      const { app, page } = await launchWithMarkdown('# Original', {
+        preferences: { language, theme: 'light', followSystemTheme: false, themeMotion: 'full', themeMotionReduce: false },
+        suppressErrorDialog: true
+      })
+      try {
+        await clickMenuById(app, 'previewThemes')
+        const preview = page.frameLocator('.theme-sample iframe')
+        for (const [id, effect, chinese, english] of batch) {
+          await page.locator(`.theme-picker [data-theme-id="${id}"]`).click()
+          await expect(preview.locator('main')).toHaveAttribute('data-motion-theme', id)
+          await expect(preview.locator('h1')).toHaveCSS('background-image', /data:image\/webp/)
+          if (id === 'huang-tiandi' && language === 'zh-CN') {
+            const lettering = preview.locator('h1 > .mu-content').first()
+            await expect(lettering).toHaveCSS('background-image', /data:image\/webp/)
+            await expect(lettering).toHaveText(/荒天帝/)
+          }
+          await expect(preview.locator('h6')).toContainText(language === 'zh-CN' ? chinese : english)
+          await expect(preview.locator('.am-title-fx ' + effect).first()).toBeVisible()
+          await inspectSampleMedia(preview)
+          await expect(preview.locator('.mu-github-alert')).toHaveCount(5)
+        }
+        await page.locator('.theme-picker .sample-toggle').click()
+        await expect(page.locator('.editor-component h1')).toContainText('Original')
+        await expectNoRendererErrors(app)
+      } finally {
+        await app.close()
       }
-      await page.locator('.theme-picker .sample-toggle').click()
-      await expect(page.locator('.editor-component h1')).toContainText('Original')
-      await expectNoRendererErrors(app)
-    } finally {
-      await app.close()
-    }
-  })
+    })
+  }
 }
 
 test('sample opens from an empty editor and yields to a new document', async() => {

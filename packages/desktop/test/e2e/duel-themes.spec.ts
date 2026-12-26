@@ -12,6 +12,10 @@ async function hasInk(target: Locator) {
 
 for (const { theme, arc, covers, story } of [
   {
+    theme: 'huang-tiandi', arc: 'huang', covers: [/独断万古/, /鲲鹏出海/, /一剑断界海/],
+    story: '# 荒天帝\n\n石村的灯火\n---\n\n石昊回望界海，恍惚又看见了石村。\n\n> 他把那片金羽夹在了书里。'
+  },
+  {
     theme: 'willow-god', arc: 'willow', covers: [/一叶三千界/, /枯木逢春/, /万界归叶/],
     story: '# 柳神\n\n石村夜雨\n---\n\n一根柳枝从焦黑的树桩上垂下。\n\n> 露珠里倒映着整个村庄。'
   },

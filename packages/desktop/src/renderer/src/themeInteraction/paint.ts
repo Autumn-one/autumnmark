@@ -7,6 +7,7 @@ import { marChapter, marGate } from './mar/scenes'
 import { quill, turnBoard } from './geass'
 import { ironTransition, forgeSpark } from './berserk/scenes'
 import { jietianGate, writingPetal } from './monv'
+import { huangPage, rune } from './huang/scenes'
 import { willowBud, willowTransition } from './willow/scenes'
 import { shiYiPage, shiYiLetter } from './shiYi'
 import { mulberryPage, mulberryWriting } from './fireMulberry/scenes'
@@ -32,6 +33,9 @@ import { animeResponse } from './anime/response'
 type Pen = CanvasRenderingContext2D
 type ResponseKind = Reaction | Writing | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
 const pupilSizes: Partial<Record<ResponseKind, number>> = { context: 620, double: 476, allDone: 476, focus: 476, type: 82, click: 340 }
+const huangDurations: Partial<Record<ResponseKind, number>> = {
+  click: 800, context: 1580, type: 410, double: 1630, open: 2160, leave: 1590, save: 1320, reward: 1060
+}
 const willowDurations: Partial<Record<ResponseKind, number>> = {
   click: 480, context: 620, type: 260, open: 1200, leave: 900, save: 680, reward: 1100
 }
@@ -79,7 +83,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
   const pupils = scene.effect === 'doublePupils'
   const mulberry = scene.effect === 'fireMulberry'
   const jietian = scene.effect === 'jietian'
-  const duel = pupils || mulberry || jietian || scene.effect === 'shiYi' || scene.effect === 'twinShi' || scene.effect === 'berserk'
+  const huang = scene.effect === 'huang'
+  const duel = huang || pupils || mulberry || jietian || scene.effect === 'shiYi' || scene.effect === 'twinShi' || scene.effect === 'berserk'
   const active = new Map<HTMLCanvasElement, number>()
   function clear(canvas: HTMLCanvasElement) {
     cancelAnimationFrame(active.get(canvas) ?? 0)
@@ -147,7 +152,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind, gates ? 1600000 : Infinity)
     if (!c) return
     const { canvas } = c
-    if (wind || scene.effect === 'shiYi') canvas.style.mixBlendMode = 'screen'
+    if (wind || huang || scene.effect === 'shiYi') canvas.style.mixBlendMode = 'screen'
     if (arc) {
       canvas.dataset.arc = scene.effect
       canvas.dataset.slot = String(artwork.slot ?? 1)
@@ -162,7 +167,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const flowerDuration = jietian && kind === 'context' ? 2120 : undefined
     const willowDuration = willow ? willowDurations[kind] : undefined
     const windDuration = wind ? windDurations[kind] : undefined
-    const duration = response?.duration ?? gateTiming ?? windDuration ?? flowerDuration ?? willowDuration ?? heavenDuration ?? namekDuration ?? durationMs(kind, full, arc?.duration)
+    const themedDuration = huang ? huangDurations[kind] : willowDuration
+    const duration = response?.duration ?? gateTiming ?? windDuration ?? flowerDuration ?? themedDuration ?? heavenDuration ?? namekDuration ?? durationMs(kind, full, arc?.duration)
     function frame(now: number) {
       start ??= now
       const t = Math.max(0, (now - start) / duration)
@@ -196,6 +202,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         else if (scene.effect === 'magicStones') marGate(c, t, width, height, kind === 'leave')
         else if (scene.effect === 'requiem') turnBoard(c, kind === 'open', width, height, t)
         else if (scene.effect === 'berserk') ironTransition(c, kind === 'open', width, height, t)
+        else if (huang) huangPage(c, kind === 'open', width, height, t)
         else if (willow) willowTransition(c, kind === 'open', width, height, t)
         else if (scene.effect === 'shiYi') shiYiPage(c, kind === 'open', width, height, t)
         else if (mulberry) mulberryPage(c, kind === 'open', width, height, t)
@@ -215,6 +222,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         writeWind(c, width, height, t)
       } else if (scene.effect === 'berserk' && kind === 'type') {
         forgeSpark(c, width, height, t)
+      } else if (huang && kind === 'type') {
+        rune(c, width, height, t)
       } else if (willow && kind === 'type') {
         willowBud(c, width, height, t)
       } else if (scene.effect === 'shiYi' && kind === 'type') {

@@ -80,7 +80,9 @@ test('featured themes can be found by badge and applied with six styled heading 
     await settings.locator('.theme-search input').fill('君麻吕')
     await expect(cards.locator('h5')).toHaveText(['砂海骨林', '骨上生花'])
     await settings.locator('.theme-search input').fill('完美世界')
-    await expect(cards.locator('h5')).toHaveText(['双石大战', '柳神 · 一叶三千界', '石毅 · 重瞳开天', '重瞳者', '火桑花开', '独战七神', '魔女'])
+    await expect(cards.locator('h5')).toHaveText(['双石大战', '荒天帝 · 独断万古', '柳神 · 一叶三千界', '石毅 · 重瞳开天', '重瞳者', '火桑花开', '独战七神', '魔女'])
+    await settings.locator('.theme-search input').fill('荒天帝')
+    await expect(cards.locator('h5')).toHaveText(['荒天帝 · 独断万古', '独战七神'])
     await settings.locator('.theme-search input').fill('石毅')
     await expect(cards.locator('h5')).toHaveText(['双石大战', '石毅 · 重瞳开天', '重瞳者'])
     await settings.locator('.theme-search input').fill('犬夜叉')
@@ -98,7 +100,7 @@ test('featured themes can be found by badge and applied with six styled heading 
       ['火灵儿', '火桑花开'], ['Huo Linger', '火桑花开'],
       ['艾伦', '艾伦 · 向前'], ['Eren', '艾伦 · 向前'],
       ['百宝', '魔兵传奇 · 童话之门'], ['Dorothy', '桃乐丝 · 西风魔女'], ['桃乐丝', '桃乐丝 · 西风魔女'],
-      ['顶上战争', '顶上余烬'], ['荒天帝', '独战七神'], ['Death Note', '雨中钟声'], ['不破爱花', '绝园的暴风雨'], ['Blast of Tempest', '绝园的暴风雨'], ['小右', '寄生兽 · 共生'], ['Parasyte', '寄生兽 · 共生'],
+      ['顶上战争', '顶上余烬'], ['独断万古', '荒天帝 · 独断万古'], ['Huang Tiandi', '荒天帝 · 独断万古'], ['七神下界', '独战七神'], ['Death Note', '雨中钟声'], ['不破爱花', '绝园的暴风雨'], ['Blast of Tempest', '绝园的暴风雨'], ['小右', '寄生兽 · 共生'], ['Parasyte', '寄生兽 · 共生'],
       ['鲁路修', '零之镇魂曲'], ['Code Geass', '零之镇魂曲'],
       ['八门凯', '八门遁甲 · 夜凯'], ['Might Guy', '八门遁甲 · 夜凯'],
       ['七龙珠', '金色觉醒'], ['Kikyo', '星落桔梗'], ['陆雪琪', '一舞惊鸿'], ['Haku', '白 · 雾中初雪'], ['再不斩', '白 · 雾中初雪']
@@ -112,7 +114,7 @@ test('featured themes can be found by badge and applied with six styled heading 
       '湘南夏日', '八月物语', '梅利远航', '一战天道', '砂海骨林', '骨上生花', '向阳而立',
       '顶上余烬', '金色觉醒', '一舞惊鸿', '穿越时空的思念', '自由之翼', '魔兵传奇 · 童话之门', '寄生兽 · 共生', '白 · 雾中初雪',
       '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜', '星辰十二宫', '晓月写轮', '月下鸦影', '血月降临', '和解之印', '终谷之痕',
-      '藤家人头堡', '二战天道', '无量空处', '剑风传奇', '双石大战', '柳神 · 一叶三千界', '石毅 · 重瞳开天', '重瞳者', '火桑花开', '独战七神', '魔女', '雨中钟声', '星落桔梗', '藤花夜行', '月牙天冲', '艾伦 · 向前', '桃乐丝 · 西风魔女', '绝园的暴风雨', '零之镇魂曲',
+      '藤家人头堡', '二战天道', '无量空处', '剑风传奇', '双石大战', '荒天帝 · 独断万古', '柳神 · 一叶三千界', '石毅 · 重瞳开天', '重瞳者', '火桑花开', '独战七神', '魔女', '雨中钟声', '星落桔梗', '藤花夜行', '月牙天冲', '艾伦 · 向前', '桃乐丝 · 西风魔女', '绝园的暴风雨', '零之镇魂曲',
       '八门遁甲 · 夜凯'
     ])
     const editor = page.locator('.mu-container')
@@ -139,6 +141,7 @@ test('featured themes can be found by badge and applied with six styled heading 
       ['无量空处', 'rgb(244, 250, 255)', true],
       ['剑风传奇', 'rgb(248, 233, 210)', true],
       ['魔女', 'rgb(255, 219, 159)', true],
+      ['荒天帝 · 独断万古', 'rgb(255, 226, 162)', true],
       ['柳神 · 一叶三千界', 'rgb(255, 243, 204)', true],
       ['石毅 · 重瞳开天', 'rgb(255, 229, 178)', true],
       ['火桑花开', 'rgb(255, 229, 187)', true],
@@ -181,7 +184,7 @@ test('featured themes can be found by badge and applied with six styled heading 
         decorated: getComputedStyle(heading).backgroundImage !== 'none' ||
           ['::before', '::after'].some(pseudo => getComputedStyle(heading, pseudo).content !== 'none')
       })))
-      expect(new Set(levels.map(level => level.color)).size).toBe(6)
+      expect(new Set(levels.map(level => level.color)).size, name).toBe(6)
       expect(levels.every(level => level.decorated)).toBe(true)
     }
   } finally {

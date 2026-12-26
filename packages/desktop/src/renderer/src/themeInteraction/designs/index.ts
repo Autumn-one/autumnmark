@@ -8,6 +8,7 @@ import { dorothy } from '../dorothy/gestures'
 import { marHeaven } from '../mar/gestures'
 import { berserk } from '../berserk/gestures'
 import { monv } from '../monv'
+import { huang } from '../huang/gestures'
 import { willow } from '../willow/gestures'
 import { shiYi } from '../shiYi'
 import { fireMulberry } from '../fireMulberry/gestures'
@@ -60,6 +61,7 @@ export const designs = {
   madara,
   berserk,
   monv,
+  'huang-tiandi': huang,
   'willow-god': willow,
   'shi-yi': shiYi,
   'huo-linger': fireMulberry,

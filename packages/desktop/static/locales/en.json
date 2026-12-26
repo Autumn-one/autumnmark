@@ -402,6 +402,27 @@
       "reward": "Check · Bloom"
     },
     "monvHint": "Click for a ray or right-click for petals. Hold and release for ten rays, middle-click for solar thunder, trace a circle to open the battlefield, or triple-click for the spirit pearl.",
+    "huangEffects": {
+      "click": "Click · Sword Grass",
+      "context": "Right click · Rebirth",
+      "charge": "Hold · Hand of Heaven",
+      "middle": "Middle click · Thunder Emperor",
+      "circle": "Circle · Kunpeng",
+      "hover": "Move · Golden feather",
+      "combo": "Combo · True Dragon",
+      "stroke": "Drag · Sword trail",
+      "flick": "Flick · Flying sword",
+      "dwell": "Hover · Supreme Bone",
+      "wheel": "Scroll · Northern tide",
+      "arrival": "Enter · Ten heavens unite",
+      "departure": "Leave · Sever the ages",
+      "scene": "Cover · Resonance",
+      "selection": "Select · Page ward",
+      "writing": "Type · Ink runes",
+      "save": "Save · Tower seal",
+      "reward": "Check · Bone awakening"
+    },
+    "huangHint": "Hold and release for the Hand of Heaven. Draw a circle for Kunpeng, right-click for Rebirth, middle-click for lightning or double-click for the True Dragon.",
     "willowEffects": {
       "click": "Click · Still water",
       "context": "Right click · Willow veil",
@@ -639,6 +660,11 @@
     "monv": {
       "1": "Black robes",
       "2": "True form"
+    },
+    "huang-tiandi": {
+      "1": "Sovereign of the Ages",
+      "2": "Kunpeng Rising",
+      "3": "A Blade Divides the Sea"
     },
     "willow-god": {
       "1": "Worlds in a Leaf",

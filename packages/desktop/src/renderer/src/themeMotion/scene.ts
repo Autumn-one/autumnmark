@@ -347,6 +347,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'mar-heaven':
     case 'code-geass':
     case 'berserk':
+    case 'huang-tiandi':
     case 'willow-god':
     case 'shi-yi':
     case 'huo-linger':
@@ -659,6 +660,9 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       break
     case 'berserk':
       flecks(air, full ? 30 : 12, ['#ae3323', '#ff8456', '#c5b298'], 'ember', [1, 2.8])
+      break
+    case 'huang-tiandi':
+      flecks(air, full ? 32 : 12, ['#efc781', '#ffeac4', '#74ccff'], 'glint', [1.1, 3.2])
       break
     case 'willow-god':
       falls(air, full ? 16 : 7, 'leaf', '#9de2b3', '#357e68', [5, 12], 17)

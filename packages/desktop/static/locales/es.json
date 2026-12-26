@@ -273,6 +273,27 @@
       "reward": "Floración"
     },
     "monvHint": "Haz clic para lanzar un rayo o clic derecho para invocar pétalos. Mantén y suelta para lanzar diez rayos, pulsa la rueda para el trueno o dibuja un círculo para abrir el campo de batalla.",
+    "huangEffects": {
+      "click": "Hierba espada",
+      "context": "Renacimiento",
+      "charge": "Mano del cielo",
+      "middle": "Señor del trueno",
+      "circle": "Kunpeng",
+      "hover": "Pluma dorada",
+      "combo": "Dragón verdadero",
+      "stroke": "Rastro de espada",
+      "flick": "Espada voladora",
+      "dwell": "Hueso supremo",
+      "wheel": "Marea del norte",
+      "arrival": "Diez cielos unidos",
+      "departure": "Corte del tiempo",
+      "scene": "Resonancia",
+      "selection": "Página protegida",
+      "writing": "Runas de tinta",
+      "save": "Sello de la torre",
+      "reward": "Despertar"
+    },
+    "huangHint": "Mantén pulsado y suelta para invocar la mano del cielo. Traza un círculo para Kunpeng, haz clic derecho para renacer o pulsa la rueda para lanzar un rayo.",
     "willowEffects": {
       "click": "Ondas de agua",
       "context": "Velo de sauce",
@@ -510,6 +531,11 @@
     "monv": {
       "1": "Túnica negra",
       "2": "Forma verdadera"
+    },
+    "huang-tiandi": {
+      "1": "Señor de las eras",
+      "2": "El vuelo de Kunpeng",
+      "3": "El mar partido"
     },
     "willow-god": {
       "1": "Mundos en una hoja",

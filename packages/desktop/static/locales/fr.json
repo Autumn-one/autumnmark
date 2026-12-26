@@ -273,6 +273,27 @@
       "reward": "Éclosion"
     },
     "monvHint": "Cliquez pour un rayon ou faites un clic droit pour les pétales. Maintenez puis relâchez pour dix rayons, appuyez sur la molette pour le tonnerre ou tracez un cercle pour ouvrir le champ de bataille.",
+    "huangEffects": {
+      "click": "Herbe-épée",
+      "context": "Renaissance",
+      "charge": "Main céleste",
+      "middle": "Roi du tonnerre",
+      "circle": "Kunpeng",
+      "hover": "Plume dorée",
+      "combo": "Dragon véritable",
+      "stroke": "Trace de lame",
+      "flick": "Épée volante",
+      "dwell": "Os suprême",
+      "wheel": "Marée du Nord",
+      "arrival": "Dix cieux réunis",
+      "departure": "Faille du temps",
+      "scene": "Résonance",
+      "selection": "Page protégée",
+      "writing": "Runes d’encre",
+      "save": "Sceau de la tour",
+      "reward": "Éveil"
+    },
+    "huangHint": "Maintenez puis relâchez le bouton gauche pour la main céleste. Tracez un cercle pour Kunpeng, faites un clic droit pour la renaissance ou un clic central pour la foudre.",
     "willowEffects": {
       "click": "Rides sur l’eau",
       "context": "Voile de saule",
@@ -510,6 +531,11 @@
     "monv": {
       "1": "Robe noire",
       "2": "Vraie forme"
+    },
+    "huang-tiandi": {
+      "1": "Maître des âges",
+      "2": "Envol de Kunpeng",
+      "3": "La mer fendue"
     },
     "willow-god": {
       "1": "Mondes dans une feuille",

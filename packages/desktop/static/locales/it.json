@@ -273,6 +273,27 @@
       "reward": "Fioritura"
     },
     "monvHint": "Fai clic per un raggio o clic destro per i petali. Tieni premuto e rilascia per dieci raggi, premi la rotella per il tuono o traccia un cerchio per aprire il campo di battaglia.",
+    "huangEffects": {
+      "click": "Erba spada",
+      "context": "Rinascita",
+      "charge": "Mano celeste",
+      "middle": "Re del tuono",
+      "circle": "Kunpeng",
+      "hover": "Piuma dorata",
+      "combo": "Vero drago",
+      "stroke": "Scia di lama",
+      "flick": "Spada volante",
+      "dwell": "Osso supremo",
+      "wheel": "Marea del nord",
+      "arrival": "Dieci cieli uniti",
+      "departure": "Taglio nel tempo",
+      "scene": "Risonanza",
+      "selection": "Scudo di pagina",
+      "writing": "Rune di inchiostro",
+      "save": "Sigillo della torre",
+      "reward": "Risveglio"
+    },
+    "huangHint": "Tieni premuto e rilascia per la mano celeste. Disegna un cerchio per Kunpeng. Usa il tasto destro per la rinascita e quello centrale per il fulmine.",
     "willowEffects": {
       "click": "Cerchi sull’acqua",
       "context": "Velo di salice",
@@ -510,6 +531,11 @@
     "monv": {
       "1": "Veste nera",
       "2": "Vera forma"
+    },
+    "huang-tiandi": {
+      "1": "Signore delle ere",
+      "2": "Il volo di Kunpeng",
+      "3": "Il mare diviso"
     },
     "willow-god": {
       "1": "Mondi in una foglia",
