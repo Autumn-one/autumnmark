@@ -231,6 +231,27 @@
       "reward": "Valkenbanier"
     },
     "berserkHint": "Klik om het zwaard te zwaaien of rechtsklik voor de stoot van de Witte Valk. Houd ingedrukt en laat los om het armkanon af te vuren. Teken een cirkel voor de zonsverduistering.",
+    "monvEffects": {
+      "click": "Lichtstraal",
+      "context": "Runenblaadjes",
+      "charge": "Hemelsnede",
+      "middle": "Zonnedonder",
+      "circle": "Goddelijk slagveld",
+      "hover": "Lichtspoor",
+      "combo": "Geestparel",
+      "stroke": "Zegel tekenen",
+      "flick": "Hemelstraal",
+      "dwell": "Stenen parel",
+      "wheel": "Bloemenregen",
+      "arrival": "Open sluier",
+      "departure": "Stil meer",
+      "scene": "Licht en bloesem",
+      "selection": "Geestzegel",
+      "writing": "Vallend blaadje",
+      "save": "Parelzegel",
+      "reward": "Bloei"
+    },
+    "monvHint": "Klik voor licht of klik rechts voor bloemen. Houd vast en laat los voor tien stralen. Druk op het muiswiel voor donder of teken een cirkel voor het slagveld.",
     "willowEffects": {
       "click": "Waterkringen",
       "context": "Wilgengordijn",
@@ -395,6 +416,10 @@
       "1": "De zwarte zwaardvechter",
       "2": "Slagveld van de eclips",
       "3": "Vreugdevuur van dromen"
+    },
+    "monv": {
+      "1": "Zwart gewaad",
+      "2": "Ware gedaante"
     },
     "willow-god": {
       "1": "Werelden in een blad",

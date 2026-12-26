@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" color="#963d51" viewBox="-26 -17 52 37"><defs>
+  <linearGradient id="metal" x1="0" x2=".6" y2="1"><stop stop-color="#c68c4e"/><stop offset=".44" stop-color="#fff1c9"/><stop offset=".72" stop-color="#dc9e62"/><stop offset="1" stop-color="#ffe8b2"/></linearGradient>
+  <linearGradient id="ruby" x1="0" x2=".65" y2="1"><stop stop-color="#fff1cf"/><stop offset=".3" stop-color="#f99998"/><stop offset=".52" stop-color="#ca315c"/><stop offset="1" stop-color="#8a173b"/></linearGradient>
+  <path id="wing" d="M0 5Q-6-13-24-13Q-20-11-20-7C-19 1-12 0-8 2C-14 3-16 8-17 14Q-10 8-7 10Q-3 10 0 5ZM0 5Q-8-7-19-10M-14 10Q-9 3 0 5M-9 2Q-12-3-17-4"/>
+</defs>
+    <g stroke="url(#metal)" fill="currentColor" stroke-width="1.25" stroke-linejoin="round">
+      <use href="#wing"/><use href="#wing" transform="scale(-1 1)"/>
+      <path d="M-4-6Q0-4 0 6Q0-4 4-6M0 0L3 5L0 14L-3 5Z" fill="url(#ruby)"/>
+    </g>
+  </svg>

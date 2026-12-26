@@ -3,6 +3,7 @@ import { paths } from '../eren/scenes'
 import { magicStones } from '../mar/scenes'
 import { requiem } from '../geass'
 import { ironResponse } from '../berserk/scenes'
+import { jietianResponse } from '../monv'
 import { willowResponse } from '../willow/scenes'
 import { shiYiResponse } from '../shiYi'
 import { duelResponse } from '../twinShi/scenes'
@@ -61,6 +62,7 @@ const reactions = {
   lights: { duration: 1750, draw: lights },
   clash: { duration: 2600, draw: clash },
   berserk: { duration: 2010, draw: ironResponse },
+  jietian: { duration: 2120, draw: jietianResponse },
   willow: { duration: 1400, draw: willowResponse },
   shiYi: { duration: 2980, draw: shiYiResponse },
   twinShi: { duration: 2010, draw: duelResponse },

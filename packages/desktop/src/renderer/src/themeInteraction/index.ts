@@ -52,7 +52,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const tempest = id === 'tempest'
   const willow = effect === 'willow'
   if (willow) void prepareWillow()
-  const duel = effect === 'shiYi' || effect === 'twinShi' || effect === 'berserk'
+  const duel = effect === 'jietian' || effect === 'shiYi' || effect === 'twinShi' || effect === 'berserk'
   const sandBone = effect === 'sandBone'
   const eren = id === 'eren'
   const geass = id === 'code-geass'
@@ -260,7 +260,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     brush.draw({ x: event.clientX, y: event.clientY }, response, undefined, 0, 1, artwork)
   }
   function hover(event: PointerEvent) {
-    if (((willow || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
+    if (((effect === 'jietian' || willow || effect === 'moonBlade' || effect === 'kiSurge') && pointer?.suppressTrail()) ||
       event.buttons || event.pointerType === 'touch' || !available() || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !(event.target instanceof Element) || event.target.closest(excluded)) {
@@ -314,7 +314,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   }
   if (options.click || options.scene || options.writing) {
     host.addEventListener('pointerdown', event => {
-      if (hinata || effect === 'fireOath' || effect === 'kiSurge') clear()
+      if (hinata || effect === 'jietian' || effect === 'fireOath' || effect === 'kiSurge') clear()
       else brush.clearTrails()
       gestures?.pointerDown()
       const cover = fujihana && options.scene && event.target instanceof Element && !event.target.closest(excluded)

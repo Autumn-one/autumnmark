@@ -12,7 +12,8 @@ import {
 describe('illustrated heading covers', () => {
   it('keeps distinct artwork for all default and optional cover slots', () => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(33)
+    expect(sets).toHaveLength(34)
+    expect(sets).toContain('monv')
     expect(sets).toContain('willow-god')
     expect(sets).toContain('berserk')
     expect(sets).toContain('twin-shi')
@@ -35,7 +36,7 @@ describe('illustrated heading covers', () => {
       const files: Record<string, string> = index.themes[id].files
       const images = coverImages(id, files)
       const choices = availableSlots(id)
-      expect(choices.slice(0, slots.length)).toEqual(['tempest', 'twin-shi', 'shi-yi', 'willow-god', 'berserk'].includes(id) ? [1, 2, 3] : slots)
+      expect(choices.slice(0, slots.length)).toEqual(id === 'monv' ? [1, 2] : ['tempest', 'twin-shi', 'shi-yi', 'willow-god', 'berserk'].includes(id) ? [1, 2, 3] : slots)
       for (const slot of choices) {
         const path = `themeCovers/art/${id}-${slot}`
         if (slot !== 1) {
@@ -43,13 +44,17 @@ describe('illustrated heading covers', () => {
           expect(images).toContain(`--am-art-${slot}:url("${url}")`)
           artwork.add(url)
         }
+        if (id === 'monv') {
+          expect(files[slot === 1 ? 'assets/themes/monv/black.webp' : path + '.webp']).toBeTruthy()
+          continue
+        }
         const wide = files[path + '-wide.webp']
         expect(images).toContain(`--am-wide-${slot}:url("${wide}")`)
         panoramas.add(wide)
       }
     }
     expect(artwork.size).toBe(sets.reduce((total, id) => total + availableSlots(id).length - 1, 0))
-    expect(panoramas.size).toBe(artwork.size + sets.length)
+    expect(panoramas.size).toBe(artwork.size + sets.length - availableSlots('monv').length)
   })
 
   it('keeps Tempest within its three covers and scopes the paper choice to the document', () => {

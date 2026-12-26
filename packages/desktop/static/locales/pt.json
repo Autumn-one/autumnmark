@@ -231,6 +231,27 @@
       "reward": "Estandarte do Falcão"
     },
     "berserkHint": "Clique para brandir a espada ou use o botão direito para a estocada do Falcão. Segure e solte para disparar o canhão. Desenhe um círculo para invocar o eclipse.",
+    "monvEffects": {
+      "click": "Raio de luz",
+      "context": "Pétalas gravadas",
+      "charge": "Corte celestial",
+      "middle": "Trovão solar",
+      "circle": "Campo divino",
+      "hover": "Rastro de luz",
+      "combo": "Pérola espiritual",
+      "stroke": "Traçar selo",
+      "flick": "Raio celeste",
+      "dwell": "Pérola de pedra",
+      "wheel": "Chuva de pétalas",
+      "arrival": "Véu aberto",
+      "departure": "Lago calmo",
+      "scene": "Luz e pétalas",
+      "selection": "Selo mental",
+      "writing": "Pétala ao vento",
+      "save": "Selo de pérola",
+      "reward": "Floração"
+    },
+    "monvHint": "Clique para lançar um raio ou clique com o botão direito para invocar pétalas. Segure e solte para dez raios, pressione a roda para o trovão ou desenhe um círculo para abrir o campo de batalha.",
     "willowEffects": {
       "click": "Ondas na água",
       "context": "Véu de salgueiro",
@@ -395,6 +416,10 @@
       "1": "O espadachim negro",
       "2": "Campo do eclipse",
       "3": "Fogueira dos sonhos"
+    },
+    "monv": {
+      "1": "Manto negro",
+      "2": "Forma verdadeira"
     },
     "willow-god": {
       "1": "Mundos em uma folha",
