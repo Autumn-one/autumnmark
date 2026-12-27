@@ -72,6 +72,7 @@ import rainBellsStyles from '../assets/themes/rain-bells.theme.css?raw'
 import namekAwakeningStyles from '../assets/themes/namek-awakening.theme.css?raw'
 import kikyoStarlightStyles from '../assets/themes/kikyo-starlight.theme.css?raw'
 import tianyaDanceStyles from '../assets/themes/tianya-dance.theme.css?raw'
+import youjiStyles from '../assets/themes/youji.theme.css?raw'
 import shonanSummerStyles from '../assets/themes/shonan-summer.theme.css?raw'
 import augustStoryStyles from '../assets/themes/august-story.theme.css?raw'
 import merryVoyageStyles from '../assets/themes/merry-voyage.theme.css?raw'
@@ -152,6 +153,7 @@ const builtinStyles: Record<string, (css?: string) => string> = {
   'namek-awakening': (css = namekAwakeningStyles) => arcFolio(lightTheme, css),
   'kikyo-starlight': (css = kikyoStarlightStyles) => arcFolio(dark(), css),
   'tianya-dance': (css = tianyaDanceStyles) => arcFolio(lightTheme, css),
+  youji: (css = youjiStyles) => folio(dark(), css),
   'august-story': (css = augustStoryStyles) => folio(lightTheme, afterSchoolStyles, css),
   'merry-voyage': (css = merryVoyageStyles) => folio(lightTheme, afterSchoolStyles, css),
   'xianni-teng': (css = xianniTengStyles) => folio(dark(), afterSchoolStyles, xianniStyles, css),

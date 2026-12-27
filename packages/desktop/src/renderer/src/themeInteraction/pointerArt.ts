@@ -23,6 +23,7 @@ import { duration as shisuiDuration, radius as shisuiRadius } from './shisui'
 import { duration as crowDuration } from './itachi'
 import { circleDuration as novaDuration } from './namek/nova'
 import { gearDurations, leoBazooka } from './gearFourth'
+import { youjiTimes } from './youji'
 import { sixPathTimes } from './sixPaths'
 import { gateDurations, type GateGesture } from './eightGates'
 import { flightDuration, SwordFlight, swordTrail, tianyaCast } from './tianya/gestures'
@@ -50,8 +51,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const danxin = scene.effect === 'danxin'
   const willow = scene.effect === 'willow'
   const pupils = scene.effect === 'doublePupils'
-  const paneStage = scene.effect === 'sixPaths' || scene.effect === 'eightGates' || scene.effect === 'gearFourth'
-  const paneTimings = scene.effect === 'gearFourth' ? gearDurations : scene.effect === 'sixPaths' ? sixPathTimes : gateDurations
+  const paneStage = scene.effect === 'youji' || scene.effect === 'sixPaths' || scene.effect === 'eightGates' || scene.effect === 'gearFourth'
+  const paneTimings = scene.effect === 'youji' ? youjiTimes : scene.effect === 'gearFourth' ? gearDurations : scene.effect === 'sixPaths' ? sixPathTimes : gateDurations
   const shiYi = scene.effect === 'shiYi'
   const huang = scene.effect === 'huang'
   const duel = huang || pupils || shiYi || scene.effect === 'twinShi' || scene.effect === 'berserk'
@@ -101,7 +102,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     if (!pen) return
     pen.canvas.dataset.design = scene.effect
     const brightEdge = (shanks || madara) && kind === 'arrival'
-    if (brightEdge || (shanks && kind === 'wheel') || lions || moon || wind || danxin || huang || shiYi) {
+    if (scene.effect === 'youji' || brightEdge || (shanks && kind === 'wheel') || lions || moon || wind || danxin || huang || shiYi) {
       pen.canvas.style.mixBlendMode = 'screen'
     }
     if (translucentInk) {
@@ -354,7 +355,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     })
   }
 
-  function drawInPane(kind: GateGesture | 'bazooka', point: Point, power = 1, angle = 0, spin = 1) {
+  function drawInPane(kind: GateGesture | 'bazooka', point: Point | Loop, power = 1, angle = 0, spin = 1) {
     const duration = kind === 'bazooka' ? leoBazooka.duration : paneTimings[kind]
     const draw = kind === 'bazooka' ? leoBazooka.draw : design[kind]
     const radius = kind === 'wheel' ? 258 * scale : Infinity
@@ -386,6 +387,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       }
       draw(c, {
         viewport, t: unit(age / duration), a: kind === 'flick' ? angle : age / 260,
+        loopRadius: 'radius' in point ? point.radius : undefined,
         power, i: spin, accent: scene.primary
       })
     })

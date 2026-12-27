@@ -407,6 +407,9 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
         loop(drop, 'rain-ripple', random(1.2, 2.7))
       }
       break
+    case 'youji':
+      flecks(title, full ? 31 : 12, ['#ff462d', '#ffd2b1', '#eadcff'], 'ember', [1.2, 3])
+      break
     case 'rain-bells':
       rain(title, full ? 24 : 12)
       break
@@ -696,6 +699,10 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       break
     case 'six-paths':
       rain(air, full ? 84 : 32)
+      break
+    case 'youji':
+      flecks(air, full ? 26 : 9, ['#ff583f', '#ffb092', '#eedcff'], 'ember', [1, 2.7])
+      falls(air, full ? 6 : 2, 'feather', '#ff6d59', '#df1941', [12, 22], 14)
       break
     case 'rain-bells':
       rain(air, 18)

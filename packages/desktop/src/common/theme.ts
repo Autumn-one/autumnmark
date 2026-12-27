@@ -121,6 +121,10 @@ export const featuredThemes = [
     keywords: '犬夜叉 桔梗 戈薇 完结篇 Inuyasha Kikyo Kikyō Kagome'
   },
   {
+    id: 'youji', name: '幽姬 · 朱雀印', dark: true, background: '#130f1d',
+    keywords: '诛仙 誅仙 幽姨 鬼王宗 朱雀圣使 朱雀聖使 狐岐山 朱羽 You Ji Youji Zhu Xian Jade Dynasty Vermilion Bird'
+  },
+  {
     id: 'tianya-dance', name: '一舞惊鸿', dark: false, background: '#f5faff',
     keywords: '诛仙 誅仙 陆雪琪 陸雪琪 天水寨 天琊 鬼厉 Zhu Xian Jade Dynasty Lu Xueqi'
   },

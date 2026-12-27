@@ -279,6 +279,7 @@ h3::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 [data-theme-id="double-pupils"] { --cover: #123e4d; }
 [data-theme-id="akatsuki-moon"] { --cover: #8c1726; }
 [data-theme-id="six-paths"] { --cover: #8555ae; }
+[data-theme-id="youji"] { --cover: #ba5369; }
 [data-theme-id="madara"] { --cover: #8f201f; }
 .featured .thumbnail i:first-child::before { background: #fff4da; }
 .thumbnail i:nth-child(2) {

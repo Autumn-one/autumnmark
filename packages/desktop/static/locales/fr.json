@@ -439,6 +439,25 @@
       "reward": "Battement d’ailes"
     },
     "twinShiHint": "Cliquez pour déployer les ailes du Kunpeng ou faites un clic droit pour les pupilles doubles. Maintenez puis relâchez pour le jugement céleste. Tracez un cercle pour ouvrir dix grottes.",
+    "youjiHint": "Cliquez pour poser le sceau ou faites un clic droit pour déployer les plumes. Maintenez 0,42 s, puis chargez pendant 1,1 s au maximum. Relâchez pour libérer le rayon argenté. Le clic central invoque l’oiseau vermillon. Tracez un cercle pour le sceller.",
+    "youjiEffects": {
+      "click": "Clic · Sceau écarlate",
+      "context": "Clic droit · Bouclier de plumes",
+      "charge": "Maintien · Plumes jumelles",
+      "release": "Relâcher · Rayon argenté",
+      "middle": "Clic central · Oiseau vermillon",
+      "circle": "Cercle · Cercle de feu",
+      "arrival": "Entrée · Ailes déployées",
+      "departure": "Sortie · Voile du soir",
+      "hover": "Déplacement · Sillage de braises",
+      "wheel": "Molette · Plumes au vent",
+      "dwell": "Survol · Plume suspendue",
+      "combo": "Triple clic · Triple sceau",
+      "flick": "Geste vif · Vol rapide",
+      "stroke": "Glisser · Trait de soie",
+      "selection": "Sélection · Bord de plumes",
+      "type": "Saisie · Encre argentée"
+    },
     "sixPathsHint": "Cliquez pour repousser, faites un clic droit pour attirer. Maintenez puis relâchez pour former un satellite. Le clic central lance une fusée, un cercle invoque et la molette absorbe le chakra.",
     "sixPathsEffects": {
       "click": "Clic · Répulsion",
@@ -722,6 +741,11 @@
       "1": "Choc",
       "2": "Face-à-face",
       "3": "Pupilles doubles"
+    },
+    "youji": {
+      "1": "Plume en main",
+      "2": "Lune sur le mont Huqi",
+      "3": "Sort brisé"
     },
     "six-paths": {
       "1": "Nuit au village de la Pluie",

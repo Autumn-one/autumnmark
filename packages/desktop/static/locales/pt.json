@@ -439,6 +439,25 @@
       "reward": "Bater de asas"
     },
     "twinShiHint": "Clique para abrir as asas de Kunpeng ou use o botão direito para as pupilas duplas. Segure e solte para invocar o julgamento celeste. Desenhe um círculo para abrir dez grutas.",
+    "youjiHint": "Clique para estampar o selo ou use o botão direito para abrir as penas. Mantenha pressionado por 0,42 s, carregue por até mais 1,1 s e solte para emitir um raio prateado. O botão do meio invoca a Ave Vermelha. Desenhe um círculo para selar.",
+    "youjiEffects": {
+      "click": "Clique · Selo vermelho",
+      "context": "Botão direito · Escudo de penas",
+      "charge": "Segurar · Penas gêmeas",
+      "release": "Soltar · Raio prateado",
+      "middle": "Botão do meio · Ave Vermelha",
+      "circle": "Círculo · Círculo de fogo",
+      "arrival": "Entrada · Asas abertas",
+      "departure": "Saída · Véu noturno",
+      "hover": "Mover · Rastro de brasas",
+      "wheel": "Roda · Penas ao vento",
+      "dwell": "Repouso · Pena flutuante",
+      "combo": "Clique triplo · Selo triplo",
+      "flick": "Gesto rápido · Voo rápido",
+      "stroke": "Arrastar · Traço de seda",
+      "selection": "Seleção · Borda de penas",
+      "type": "Digitar · Tinta prateada"
+    },
     "sixPathsHint": "Clique para repelir e use o botão direito para atrair. Segure e solte para formar um satélite. O botão do meio lança um foguete, um círculo invoca e a roda absorve chakra.",
     "sixPathsEffects": {
       "click": "Clique · Repulsão",
@@ -722,6 +741,11 @@
       "1": "Choque",
       "2": "Frente a frente",
       "3": "Pupilas duplas"
+    },
+    "youji": {
+      "1": "Pena na mão",
+      "2": "Lua sobre Huqi",
+      "3": "Quebra do feitiço"
     },
     "six-paths": {
       "1": "Noite na Vila da Chuva",

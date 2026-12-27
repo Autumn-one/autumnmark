@@ -25,7 +25,7 @@
     />
     <div class="playback">
       <button
-        v-if="base === 'gear-fourth' || base === 'six-paths' || base === 'madara' || base === 'seven-gods' || base === 'xianni-moon'"
+        v-if="base === 'gear-fourth' || base === 'youji' || base === 'six-paths' || base === 'madara' || base === 'seven-gods' || base === 'xianni-moon'"
         type="button"
         class="play-all"
         :aria-pressed="sequence"
@@ -101,11 +101,13 @@ import { prepareShiYi } from '../themeInteraction/shiYi/ink'
 import { prepareWind } from '../themeInteraction/dorothy/magic'
 import { duelEffects, paintDuelEffect } from '../themeInteraction/duelGallery'
 import { prepareBattlefield } from '../themeInteraction/monv/spells'
+import { youjiPreviews } from '../themeInteraction/youji'
+import { prepareYouji } from '../themeInteraction/youji/sprites'
 import { sixPathPreviews } from '../themeInteraction/sixPaths'
 import { chargeTime, durations, madaraEffects, prepareMadara, replayMadara } from '../themeInteraction/madara'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'gear-fourth' | 'seven-gods' | 'dorothy' | 'monv' | 'six-paths' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'double-pupils' | 'huang-tiandi' | 'willow-god' | 'xianni-danxin' | 'xianni-moon' | 'berserk' }>()
+const props = defineProps<{ base: 'gear-fourth' | 'seven-gods' | 'dorothy' | 'monv' | 'youji' | 'six-paths' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'double-pupils' | 'huang-tiandi' | 'willow-god' | 'xianni-danxin' | 'xianni-moon' | 'berserk' }>()
 type Preview = { label: string; duration?: number; paint: (c: CanvasRenderingContext2D, t: number) => void }
 const danxinDurations: Partial<Record<typeof duelEffects[number], number>> = {
   ...timing, charge: timing.charge + timing.release, scene: 2120
@@ -140,6 +142,7 @@ function previews(): Preview[] {
       paint: (c, t) => paintPreview(c, kind, t)
     }))
   }
+  if (base === 'youji') return youjiPreviews
   if (base === 'six-paths') return sixPathPreviews
   if (base === 'madara') {
     return madaraEffects.map(kind => ({
@@ -266,6 +269,7 @@ function seek(event: Event) {
 function open() {
   if (props.base === 'shi-yi') prepareShiYi()
   dialog.value?.showModal()
+  if (props.base === 'youji') void prepareYouji().then(paint)
   if (props.base === 'gear-fourth') void prepareHands().then(paint)
   if (props.base === 'madara') void prepareMadara().then(() => {
     if (dialog.value?.open && !playing.value) paint()
@@ -353,6 +357,21 @@ onBeforeUnmount(pause)
 .shi-yi-gallery { background: linear-gradient(#03161c99, #03161cdd), var(--scene-side) center / cover; }
 .shi-yi-gallery canvas { mix-blend-mode: screen; }
 .shi-yi-gallery button[aria-pressed=true] { border-color: #75e5ce; color: #ffe5b2; }
+.youji-gallery {
+  width: min(920px, 94vw);
+  background: #130f1d;
+  border-color: #65445d;
+}
+.youji-gallery canvas {
+  width: min(100%, 89vh);
+  height: auto;
+  max-height: none;
+  margin: 12px auto;
+  background: var(--youji-valley) center / cover no-repeat;
+}
+.youji-gallery .effects { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.youji-gallery button:is(:hover, [aria-pressed=true]) { color: #ffd9ca; border-color: #bc656c; background: #422234; }
+.youji-gallery input { accent-color: #ff958e; }
 .six-paths-gallery {
   background: #100e1c;
   border-color: #59466b;

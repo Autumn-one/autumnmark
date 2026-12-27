@@ -439,6 +439,25 @@
       "reward": "Vleugelslag"
     },
     "twinShiHint": "Klik voor de vleugels van Kunpeng of rechtsklik voor dubbele pupillen. Houd ingedrukt en laat los voor het hemelse oordeel. Teken een cirkel om tien grotten te openen.",
+    "youjiHint": "Klik voor het zegel of rechtsklik om de veren uit te spreiden. Houd 0,42 s ingedrukt, laad nog maximaal 1,1 s op en laat los voor een zilveren straal. De middelste knop roept de vermiljoenvogel op. Teken een cirkel voor het zegel.",
+    "youjiEffects": {
+      "click": "Klik · Rood zegel",
+      "context": "Rechtsklik · Verenschild",
+      "charge": "Vasthouden · Twee veren",
+      "release": "Loslaten · Zilverstraal",
+      "middle": "Middenklik · Vermiljoenvogel",
+      "circle": "Cirkel · Vuurkring",
+      "arrival": "Binnenkomst · Open vleugels",
+      "departure": "Vertrek · Nachtsluier",
+      "hover": "Bewegen · Vonkenpad",
+      "wheel": "Wiel · Wervelende veren",
+      "dwell": "Stilhouden · Zwevende veer",
+      "combo": "Driemaal klikken · Drievoudig zegel",
+      "flick": "Veeg · Snelle vlucht",
+      "stroke": "Slepen · Zijden spoor",
+      "selection": "Selectie · Verenrand",
+      "type": "Typen · Zilverinkt"
+    },
     "sixPathsHint": "Klik om af te stoten en rechtsklik om aan te trekken. Houd vast en laat los om een satelliet te vormen. De middelste knop vuurt een raket af. Teken een cirkel om op te roepen of scrol om chakra te absorberen.",
     "sixPathsEffects": {
       "click": "Klik · Afstoting",
@@ -722,6 +741,11 @@
       "1": "Botsing",
       "2": "Oog in oog",
       "3": "Dubbele pupillen"
+    },
+    "youji": {
+      "1": "Veer in de hand",
+      "2": "Maan boven Huqi",
+      "3": "Vloek verbroken"
     },
     "six-paths": {
       "1": "Nacht in het Regendorp",

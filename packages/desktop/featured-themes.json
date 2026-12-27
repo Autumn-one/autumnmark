@@ -935,6 +935,25 @@
         "themeCovers/art/kikyo-starlight-5.webp": "25ef0613654130ca939ec8c9e3e6251712bc55c75e9fa97fe315cda4f1f49087"
       }
     },
+    "youji": {
+      "revision": 1,
+      "files": {
+        "assets/themes/youji.theme.css": "a69553258288a230d707d6f212f3d7c915ab0987d8a993c13a4c6aae0b7e41f2",
+        "assets/themes/youji/feather.webp": "e69208e38ea8988db938cf427edabb7d235a4828168b48c5d7cdc5ddd853454d",
+        "assets/themes/youji/seal.webp": "78740f2fbbb7226f9836b5a6625be8b703da161ef34530202d391400270948a8",
+        "assets/themes/youji/valley.webp": "4a16c431e06c76cbce7b97c603e672c317553151eef862565e8fad08a172738a",
+        "assets/themes/youji/wing.webp": "ef3c369ad462bc39f825366834addc98095e3f4809922f12308540cb17c52f0e",
+        "themeAudio/sounds/brook.ogg": "521b437260e4174076b76e28d314aeb17a81107547468d4c6da649ca2b1ee625",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/midnight.ogg": "2cc17290ca6a0df1f268a95c2281a0cb2d3a89b43c7bdfeb719d0ae3e64cc353",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/wing.ogg": "e0979cfe85f7606df3fcc231f4c2d0dc829e3e2a97f4ad06870987da3085a569",
+        "themeCovers/art/youji-2.webp": "965d78278f716aa8f652163fa9f15cf027ad9c555a56709b52036449b90324c2",
+        "themeCovers/art/youji-3.webp": "abf2480d5ecb3be2fc9d17e897b25c8b1d1ef62629538e94c9a5609dcf3e630d",
+        "themeInteraction/youji/plumes.webp": "845c114a5551eb7d59ff278ccdaaa7fc8d30a81c435669e0a456a3a229bbba61",
+        "themeInteraction/youji/seals.webp": "edd6dd671996bee7bd229f7063285631793d4aeeed716060485c67b2649c59be"
+      }
+    },
     "tianya-dance": {
       "revision": 2,
       "files": {

@@ -439,6 +439,25 @@
       "reward": "Aleteo"
     },
     "twinShiHint": "Haz clic para desplegar las alas de Kunpeng o clic derecho para activar las pupilas dobles. Mantén pulsado y suelta para invocar el juicio celestial. Dibuja un círculo para abrir diez grutas.",
+    "youjiHint": "Haz clic para estampar el sello o clic derecho para abrir el abanico. Mantén pulsado 0,42 s y carga hasta 1,1 s más. Suelta para emitir un rayo de plata. El botón central invoca al Ave Bermellón. Dibuja un círculo para sellarlo.",
+    "youjiEffects": {
+      "click": "Clic · Sello rojo",
+      "context": "Clic derecho · Escudo de plumas",
+      "charge": "Mantener · Plumas gemelas",
+      "release": "Soltar · Rayo de plata",
+      "middle": "Botón central · Ave Bermellón",
+      "circle": "Círculo · Círculo de fuego",
+      "arrival": "Entrada · Alas abiertas",
+      "departure": "Salida · Velo nocturno",
+      "hover": "Mover · Rastro de brasas",
+      "wheel": "Rueda · Plumas al viento",
+      "dwell": "Reposo · Pluma flotante",
+      "combo": "Triple clic · Triple sello",
+      "flick": "Gesto rápido · Vuelo veloz",
+      "stroke": "Arrastrar · Trazo de seda",
+      "selection": "Selección · Borde de plumas",
+      "type": "Escribir · Tinta de plata"
+    },
     "sixPathsHint": "Haz clic para repeler y clic derecho para atraer. Mantén pulsado y suelta para formar un satélite. El botón central lanza un cohete, un círculo invoca y la rueda absorbe chakra.",
     "sixPathsEffects": {
       "click": "Clic · Repulsión",
@@ -722,6 +741,11 @@
       "1": "Choque",
       "2": "Cara a cara",
       "3": "Pupilas dobles"
+    },
+    "youji": {
+      "1": "Pluma en la mano",
+      "2": "Luna sobre Huqi",
+      "3": "Romper el hechizo"
     },
     "six-paths": {
       "1": "Noche en la Aldea de la Lluvia",

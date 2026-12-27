@@ -192,7 +192,7 @@ const swap = ref<HTMLButtonElement>()
 const menu = ref<HTMLElement>()
 const galleryBase = computed(() => {
   const { base } = props
-  return base === 'gear-fourth' || base === 'seven-gods' || base === 'xianni-moon' || base === 'dorothy' || base === 'monv' || base === 'six-paths' || base === 'madara' || base === 'tempest' || base === 'sand-bone' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'double-pupils' || base === 'huang-tiandi' || base === 'willow-god' || base === 'xianni-danxin' || base === 'berserk' ? base : null
+  return base === 'gear-fourth' || base === 'seven-gods' || base === 'xianni-moon' || base === 'dorothy' || base === 'monv' || base === 'youji' || base === 'six-paths' || base === 'madara' || base === 'tempest' || base === 'sand-bone' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'double-pupils' || base === 'huang-tiandi' || base === 'willow-god' || base === 'xianni-danxin' || base === 'berserk' ? base : null
 })
 const gallery = ref<InstanceType<typeof EffectGallery>>()
 const requestedGallery = ref<typeof galleryBase.value>()

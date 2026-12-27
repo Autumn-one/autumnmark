@@ -568,6 +568,25 @@
       "reward": "Check · Fledgling wings"
     },
     "twinShiHint": "Click for Kunpeng wings or right-click for Double Pupils. Hold and release for heavenly judgment, middle-click for nine Qilin steps, or trace a circle to open ten grottoes.",
+    "youjiHint": "Click to stamp the seal or right-click to fan out violet feathers. Hold for 0.42 seconds, charge for up to 1.1 seconds, then release a silver beam. Middle-click to summon the Vermilion Bird or trace a circle in either direction to seal it.",
+    "youjiEffects": {
+      "click": "Click · Vermilion seal",
+      "context": "Right click · Feather guard",
+      "charge": "Hold · Twin feathers",
+      "release": "Release · Silver beam",
+      "middle": "Middle click · Vermilion Bird",
+      "circle": "Circle · Circle of fire",
+      "arrival": "Enter · Wings unfold",
+      "departure": "Leave · Veil of dusk",
+      "hover": "Move · Ember trail",
+      "wheel": "Wheel · Rising feathers",
+      "dwell": "Hover · Floating plume",
+      "combo": "Triple click · Triple seal",
+      "flick": "Flick · Swift plume",
+      "stroke": "Drag · Silk stroke",
+      "selection": "Select · Feather trim",
+      "type": "Type · Silver ink"
+    },
     "sixPathsHint": "Click to repel and right-click to pull. Hold and release to form a satellite. Middle-click to launch a rocket, draw a circle to summon, or scroll to absorb chakra.",
     "sixPathsEffects": {
       "click": "Click · Almighty Push",
@@ -851,6 +870,11 @@
       "1": "Clash",
       "2": "Face-off",
       "3": "Double Pupils"
+    },
+    "youji": {
+      "1": "Feather in hand",
+      "2": "Moon over Mount Huqi",
+      "3": "Breaking the curse"
     },
     "six-paths": {
       "1": "Rain Village at night",

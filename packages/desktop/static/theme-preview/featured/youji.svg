@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="208" viewBox="0 0 840 208" fill="none">
+  <defs>
+    <linearGradient id="night" x2="0" y2="1">
+      <stop stop-color="#110f1c"/>
+      <stop offset=".78" stop-color="#513452"/>
+      <stop offset="1" stop-color="#1e152d"/>
+    </linearGradient>
+    <linearGradient id="wing" x2="1" y2=".2">
+      <stop stop-color="#fff3e8"/>
+      <stop offset=".4" stop-color="#ff9083"/>
+      <stop offset="1" stop-color="#cd1839"/>
+    </linearGradient>
+    <radialGradient id="silver">
+      <stop stop-color="#fff7ef"/>
+      <stop offset=".25" stop-color="#ce9dff" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#c586ff" stop-opacity="0"/>
+    </radialGradient>
+    <g id="plume" stroke="url(#wing)" stroke-linecap="round">
+      <path d="M0 0C24-45 81-2 150-70Q137-39 91-21L106-23Q83-7 45-8L58-4Q21-7 0 0Z" fill="url(#wing)"/>
+      <path d="M0 0Q30-19 78-23Q134-40 150-70" stroke="#fff0e7" stroke-width="2"/>
+      <path d="M39-25C99-26 132-60 166-86M6 9Q22-3 94 3"/>
+    </g>
+    <g id="fan">
+      <use href="#plume" transform="rotate(-7)"/>
+      <use href="#plume" transform="scale(.87) rotate(13)"/>
+      <use href="#plume" transform="scale(.67) rotate(34)"/>
+      <use href="#plume" transform="scale(.48) rotate(50)"/>
+    </g>
+  </defs>
+  <rect width="840" height="208" rx="8" fill="url(#night)"/>
+  <path d="M0 16L87 142L134 88L242 169L306 126L399 181L550 136L581 162L661 80L709 136L787 39L840 104V208H0Z" fill="#281b36"/>
+  <path d="M0 95L34 130L102 64L179 132L203 120L273 169L450 193L641 160L702 104L749 125L817 61L840 76V208H0Z" fill="#130f1f"/>
+  <path d="M720 25A27 27 0 1 1 685 62A31 31 0 1 0 720 25" fill="#ecdfff"/>
+  <g transform="translate(420 110)">
+    <circle r="92" fill="url(#silver)"/>
+    <g stroke="#dfaacb" opacity=".75">
+      <circle r="72"/><circle r="78" stroke-dasharray="68 4 3 4"/>
+      <ellipse cy="59" rx="180" ry="9"/><ellipse cy="65" rx="108" ry="6"/>
+      <path d="M0-91L7-75L0-59L-7-75Z" fill="#fe6768"/>
+    </g>
+    <use href="#fan"/><use href="#fan" transform="scale(-1 1)"/>
+    <path d="M-48 0L-6-5L0-41L6-5L48 0L5 5L0 47L-5 5Z" fill="#fff4eb"/>
+  </g>
+</svg>

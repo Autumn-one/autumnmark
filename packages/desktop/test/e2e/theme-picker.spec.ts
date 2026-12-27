@@ -499,6 +499,7 @@ for (const language of ['zh-CN', 'en']) {
     ['namek-awakening', 'canvas.am-namek-awakening', '星球倒数', 'Countdown'],
     ['kikyo-starlight', '.am-dot', '花开如故', 'Bellflowers again'],
     ['tianya-dance', '.am-petal', '曲终人远', 'After the dance'],
+    ['youji', '.am-ember', '灯火未熄', 'The lamp still burns'],
     ['six-paths', '.am-bell-rain', '雨停的那一刻', 'When the rain stops']
   ]
   // Each preview renders four diagrams. Bound the work per Electron session as the catalog grows.

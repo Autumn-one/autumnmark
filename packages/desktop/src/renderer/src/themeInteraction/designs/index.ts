@@ -6,6 +6,7 @@ import { bijuu } from '../bijuu'
 import { moonLions } from '../moonLions/ink'
 import { shisui } from '../shisui'
 import { sixPaths } from '../sixPaths'
+import { youji } from '../youji'
 import { madara } from '../madara'
 import { tempest } from '../tempest'
 import { eren } from '../eren/gestures'
@@ -65,6 +66,7 @@ import {
 } from './sky'
 
 export const designs = {
+  youji,
   'six-paths': sixPaths,
   madara,
   berserk,

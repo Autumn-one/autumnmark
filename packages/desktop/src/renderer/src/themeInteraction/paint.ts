@@ -2,6 +2,7 @@ import { shisuiWriting, writingTimes } from './shisui/reactions'
 import { writing as crowWriting } from './itachi'
 import { beastIndex, durations as bijuuDurations, effects as bijuuEffects, techniques as bijuuTechniques } from './bijuu'
 import { addGlow, renderEffect } from './bijuu/stage'
+import { youjiTimes, youjiResponse } from './youji'
 import { sixPathTimes, sixPathResponse } from './sixPaths'
 import { paintMadara } from './madara'
 import { paintWriting, type Writing } from './doublePupils'
@@ -44,6 +45,10 @@ import { animeResponse } from './anime/response'
 
 type Pen = CanvasRenderingContext2D
 type ResponseKind = 'memory' | 'sand-bind' | Reaction | Writing | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
+const youjiTimings: Partial<Record<ResponseKind, number>> = {
+  click: youjiTimes.click, scene: youjiTimes.click, context: youjiTimes.context, double: youjiTimes.dwell,
+  open: youjiTimes.arrival, leave: youjiTimes.departure, type: youjiTimes.type, save: 700, reward: 950
+}
 const sixPathTimings: Partial<Record<ResponseKind, number>> = {
   click: sixPathTimes.click, scene: sixPathTimes.click, context: sixPathTimes.context, double: sixPathTimes.dwell,
   open: sixPathTimes.arrival, leave: sixPathTimes.departure, type: sixPathTimes.type, memory: sixPathTimes.selection
@@ -112,6 +117,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
   const shanks = scene.effect === 'shanks'
   const bijuu = scene.effect === 'bijuu'
   const lions = scene.effect === 'moonLions'
+  const youji = scene.effect === 'youji'
   const sixPaths = scene.effect === 'sixPaths'
   const gates = scene.effect === 'eightGates'
   const gear = scene.effect === 'gearFourth'
@@ -163,14 +169,14 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     }
     if (gear && (kind === 'save' || kind === 'reward')) size = kind === 'save' ? 170 : 420
     const gearStrike = gear && (kind === 'click' || kind === 'double' || kind === 'scene' || kind === 'context')
-    if (gearStrike || (gates && kind === 'scene') || ((shanks || gates) && kind === 'context')) {
+    if ((youji && kind === 'context') || gearStrike || (gates && kind === 'scene') || ((shanks || gates) && kind === 'context')) {
       const left = Math.max(bounds.left, 0)
       const top = Math.max(bounds.top, 0)
       rect = new DOMRect(left, top, Math.min(bounds.right, window.innerWidth) - left, Math.min(bounds.bottom, window.innerHeight) - top)
     }
     if (kind === 'context' && shisui) {
       point = besideMenu(point, bounds, full ? 61 : 41)
-    } else if (kind === 'context' && !anime && !lions && !shanks) {
+    } else if (kind === 'context' && !youji && !anime && !lions && !shanks) {
       const radius = gear || gates ? Math.min(bounds.width * .27, 240) : scene.effect === 'void' ? (full ? 140 : 92) : size / 2
       point = besideMenu(point, bounds, pupils ? Math.min(radius, bounds.width / 3, bounds.height / 3) : radius)
     }
@@ -201,7 +207,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const left = area?.left ?? point.x - width / 2
     const top = area?.top ?? point.y - height / 2
     const origin = { x: point.x - left, y: point.y - top }
-    const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind, sixPaths || gear || shanks || bijuu || gates || lions || shisui ? 1600000 : Infinity)
+    const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind, youji || sixPaths || gear || shanks || bijuu || gates || lions || shisui ? 1600000 : Infinity)
     if (!c) return
     const { canvas } = c
     if (shisui && (kind === 'click' || kind === 'reward' || kind === 'scene' || kind === 'open')) {
@@ -212,7 +218,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       if (kind === 'open' || kind === 'leave') backdrop(canvas, kind === 'open' ? 'sight' : 'return')
       else canvas.style.mixBlendMode = 'screen'
     }
-    if (scene.effect === 'soulPearl' || wind || danxin || huang || scene.effect === 'shiYi') canvas.style.mixBlendMode = 'screen'
+    if (youji || scene.effect === 'soulPearl' || wind || danxin || huang || scene.effect === 'shiYi') canvas.style.mixBlendMode = 'screen'
     if (arc) {
       canvas.dataset.arc = scene.effect
       canvas.dataset.slot = String(artwork.slot ?? 1)
@@ -229,7 +235,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       : bijuu && (kind === 'open' || kind === 'leave') ? (kind === 'open' ? 1540 : 870) : undefined
     const gateTiming = shisui ? shisuiTimings[kind] : shanks ? redHairTimings[kind] : lions ? lionTimings[kind] : gates ? gateTimings[kind] : undefined
     const flowerDuration = jietian && kind === 'context' ? 2120 : undefined
-    const themeDuration = sixPaths ? sixPathTimings[kind] : danxin ? danxinDurations[kind] : willow ? willowDurations[kind] : undefined
+    const themeDuration = youji ? youjiTimings[kind] : sixPaths ? sixPathTimings[kind] : danxin ? danxinDurations[kind] : willow ? willowDurations[kind] : undefined
     const windDuration = wind ? windDurations[kind] : undefined
     const themedDuration = huang ? huangDurations[kind] : themeDuration
     const duration = response?.duration ?? gearTiming ?? bijuuTiming ?? gateTiming ?? windDuration ?? flowerDuration ?? themedDuration ?? heavenDuration ?? namekDuration ?? durationMs(kind, full, arc?.duration)
@@ -245,6 +251,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (full ? 1 : 0.81)
       if (response) {
         response.paint(c, t)
+      } else if (youji && (kind === 'open' || kind === 'leave' || kind === 'type')) {
+        youjiResponse(c, { kind, origin, t, width, height, full })
       } else if (sixPaths && (kind === 'memory' || kind === 'open' || kind === 'leave' || kind === 'type')) {
         sixPathResponse(c, { kind, origin, t, width, height, full })
       } else if (shisui && (kind === 'open' || kind === 'leave' || kind === 'type')) {

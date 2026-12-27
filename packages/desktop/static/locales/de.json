@@ -439,6 +439,25 @@
       "reward": "Flügelschlag"
     },
     "twinShiHint": "Klicke für Kunpeng-Flügel, rechtsklicke für Doppelpupillen. Halte die Taste gedrückt und lass sie für den Himmelsblitz los. Ein Kreis öffnet zehn Grotten.",
+    "youjiHint": "Klicken setzt das Siegel, ein Rechtsklick öffnet den Federfächer. Halte 0,42 Sekunden gedrückt und lade bis zu 1,1 Sekunden auf. Loslassen entfesselt einen Silberstrahl. Ein Mittelklick ruft den Zinnobervogel, ein Kreis beschwört den Bann.",
+    "youjiEffects": {
+      "click": "Klick · Rotes Siegel",
+      "context": "Rechtsklick · Federschutz",
+      "charge": "Halten · Doppelfeder",
+      "release": "Loslassen · Silberstrahl",
+      "middle": "Mittelklick · Zinnobervogel",
+      "circle": "Kreis · Feuerkreis",
+      "arrival": "Eintritt · Offene Flügel",
+      "departure": "Austritt · Nachtschleier",
+      "hover": "Bewegen · Glutspur",
+      "wheel": "Mausrad · Federwirbel",
+      "dwell": "Verweilen · Schwebende Feder",
+      "combo": "Dreifachklick · Dreifachsiegel",
+      "flick": "Schnippen · Federflug",
+      "stroke": "Ziehen · Seidenspur",
+      "selection": "Auswahl · Federsaum",
+      "type": "Tippen · Silbertinte"
+    },
     "sixPathsHint": "Klick stößt ab, Rechtsklick zieht an. Gedrückt halten und loslassen, um einen Satelliten zu formen. Mittelklick startet die Rakete. Ein Kreis beschwört, das Mausrad absorbiert Chakra.",
     "sixPathsEffects": {
       "click": "Klick · Abstoßung",
@@ -722,6 +741,11 @@
       "1": "Aufprall",
       "2": "Gegenüber",
       "3": "Doppelpupillen"
+    },
+    "youji": {
+      "1": "Feder in der Hand",
+      "2": "Mond über dem Huqi",
+      "3": "Fluchbrecher"
     },
     "six-paths": {
       "1": "Nacht im Regendorf",

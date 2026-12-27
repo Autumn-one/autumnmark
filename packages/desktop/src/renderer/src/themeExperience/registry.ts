@@ -61,6 +61,7 @@ export const scenes = {
   'namek-awakening': scene('kiSurge', 'flight', 'space', 'spark', '#ffae14', '#fff3aa'),
   'kikyo-starlight': scene('spiritArrow', 'reunion', 'brook', 'chime', '#d8bbff', '#97f3eb'),
   'tianya-dance': scene('moonBlade', 'pines', 'brook', 'wing', '#4995cb', '#f4a0bb'),
+  youji: scene('youji', 'midnight', 'brook', 'wing', '#ff9086', '#e5d4ff'),
   'august-story': scene('pixelWings', 'spring', 'leaves', 'spark', '#218eee', '#f7bc30'),
   'merry-voyage': scene('seaChart', 'reunion', 'waves', 'drop', '#37bcce', '#ffdc80'),
   'pine-ink': scene('pineMoon', 'pines', 'brook', 'drop', '#378272', '#dfac49'),

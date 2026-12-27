@@ -12,7 +12,8 @@ import {
 describe('illustrated heading covers', () => {
   it('keeps distinct artwork for all default and optional cover slots', () => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(46)
+    expect(sets).toHaveLength(47)
+    expect(sets).toContain('youji')
     expect(sets).toContain('six-paths')
     expect(sets).toContain('shisui')
     expect(sets).toContain('shanks')
@@ -44,11 +45,16 @@ describe('illustrated heading covers', () => {
     expect(sets).toContain('jujutsu')
     const artwork = new Set<string>()
     const panoramas = new Set<string>()
+    const singleWidth: Record<string, string> = {
+      'six-paths': 'assets/themes/six-paths/rain.webp',
+      monv: 'assets/themes/monv/black.webp',
+      youji: 'assets/themes/youji/seal.webp'
+    }
     for (const id of sets) {
       const files: Record<string, string> = index.themes[id].files
       const images = coverImages(id, files)
       const choices = availableSlots(id)
-      expect(choices.slice(0, slots.length)).toEqual(['monv', 'shanks', 'six-paths'].includes(id) ? [1, 2] : ['moon-lions', 'madara', 'tempest', 'twin-shi', 'shi-yi', 'huo-linger', 'huang-tiandi', 'willow-god', 'berserk'].includes(id) ? [1, 2, 3] : slots)
+      expect(choices.slice(0, slots.length)).toEqual(['monv', 'shanks', 'six-paths'].includes(id) ? [1, 2] : ['youji', 'moon-lions', 'madara', 'tempest', 'twin-shi', 'shi-yi', 'huo-linger', 'huang-tiandi', 'willow-god', 'berserk'].includes(id) ? [1, 2, 3] : slots)
       for (const slot of choices) {
         const path = `themeCovers/art/${id}-${slot}`
         if (slot !== 1) {
@@ -56,12 +62,8 @@ describe('illustrated heading covers', () => {
           expect(images).toContain(`--am-art-${slot}:url("${url}")`)
           artwork.add(url)
         }
-        if (id === 'six-paths') {
-          expect(files[slot === 1 ? 'assets/themes/six-paths/rain.webp' : path + '.webp']).toBeTruthy()
-          continue
-        }
-        if (id === 'monv') {
-          expect(files[slot === 1 ? 'assets/themes/monv/black.webp' : path + '.webp']).toBeTruthy()
+        if (singleWidth[id]) {
+          expect(files[slot === 1 ? singleWidth[id] : path + '.webp']).toBeTruthy()
           continue
         }
         const wide = files[path + '-wide.webp']
@@ -70,7 +72,8 @@ describe('illustrated heading covers', () => {
       }
     }
     expect(artwork.size).toBe(sets.reduce((total, id) => total + availableSlots(id).length - 1, 0))
-    expect(panoramas.size).toBe(artwork.size + sets.length - availableSlots('monv').length - availableSlots('six-paths').length)
+    const singleCount = sets.reduce((n, id) => n + (singleWidth[id] ? availableSlots(id).length : 0), 0)
+    expect(panoramas.size).toBe(artwork.size + sets.length - singleCount)
   })
 
   it('uses Shanks lettering only for matching inactive headings and follows pinned covers in quotes', () => {

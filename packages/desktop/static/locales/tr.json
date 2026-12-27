@@ -439,6 +439,25 @@
       "reward": "Kanat çırpışı"
     },
     "twinShiHint": "Kunpeng kanatları için tıklayın, çift göz bebeği için sağ tıklayın. Göksel yargı için basılı tutup bırakın. On mağarayı açmak için bir daire çizin.",
+    "youjiHint": "Mühür için tıklayın, tüyleri açmak için sağ tıklayın. 0,42 saniye basılı tutup 1,1 saniyeye kadar güç toplayın. Gümüş ışın için bırakın. Kızıl Kuş için orta tuşa tıklayın, mühürlemek için daire çizin.",
+    "youjiEffects": {
+      "click": "Tık · Kızıl mühür",
+      "context": "Sağ tık · Tüy kalkanı",
+      "charge": "Basılı tut · İkiz tüyler",
+      "release": "Bırak · Gümüş ışın",
+      "middle": "Orta tık · Kızıl Kuş",
+      "circle": "Daire · Ateş çemberi",
+      "arrival": "Giriş · Açılan kanatlar",
+      "departure": "Çıkış · Gece tülü",
+      "hover": "Hareket · Kor izi",
+      "wheel": "Tekerlek · Rüzgârda tüyler",
+      "dwell": "Bekleme · Süzülen tüy",
+      "combo": "Üç tık · Üçlü mühür",
+      "flick": "Savurma · Hızlı uçuş",
+      "stroke": "Sürükleme · İpek izi",
+      "selection": "Seçim · Tüy kenarı",
+      "type": "Yazma · Gümüş mürekkep"
+    },
     "sixPathsHint": "İtmek için tıklayın, çekmek için sağ tıklayın. Uydu oluşturmak için basılı tutup bırakın. Orta tuş roket fırlatır, daire çağrı yapar ve tekerlek çakrayı emer.",
     "sixPathsEffects": {
       "click": "Tık · İtme",
@@ -722,6 +741,11 @@
       "1": "Çarpışma",
       "2": "Karşılaşma",
       "3": "Çift göz bebeği"
+    },
+    "youji": {
+      "1": "Avuçtaki tüy",
+      "2": "Huqi üzerinde ay",
+      "3": "Bozulan büyü"
     },
     "six-paths": {
       "1": "Yağmur Köyü’nde gece",

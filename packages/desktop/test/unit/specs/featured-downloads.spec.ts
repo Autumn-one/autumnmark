@@ -47,6 +47,13 @@ it.each(Object.keys(bundled.themes))('keeps packaged styles, covers and motion s
       expect(pack.media[asset]).toMatch(/^data:image\//)
     }
   }
+  if (name === 'youji') {
+    expect(pack.media['youji/seal.webp']).toMatch(/^data:image\/webp/)
+    for (const key of ['plumes', 'seals']) {
+      expect(pack.media['themeInteraction/youji/' + key + '.webp']).toMatch(/^data:image\/webp/)
+    }
+    expect(embedFeaturedMedia(pack.css, pack.media)).not.toContain('?inline')
+  }
   if (name === 'gear-fourth') {
     for (const pose of ['charge', 'strike', 'palm']) {
       expect(pack.media['themeInteraction/gearFourth/' + pose + '.webp']).toMatch(/^data:image\/webp;base64,/)

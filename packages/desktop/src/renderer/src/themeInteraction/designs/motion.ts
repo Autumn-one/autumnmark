@@ -11,6 +11,7 @@ export const circleDuration = 1660
 export interface Phase {
   // Coordinates are relative to the current drawing origin (the loop center for circles).
   path?: readonly Point[]
+  loopRadius?: number
   firstInRow?: boolean
   lastInRow?: boolean
   // Local CSS coordinates for gestures that follow the bounds of a split editor.

@@ -23,6 +23,7 @@ import { nerveTrail } from './parasyte/gestures'
 import { bladeTrail } from './shanks/effects'
 import { scaleTrail } from './bijuu'
 import { stream } from './moonLions/ink'
+import { featherTrail as youjiTrail, trailTime } from './youji/feathers'
 import { sixPathTrail } from './sixPaths'
 import { dragonTrail } from './madara'
 import { commandTrail } from './geass'
@@ -77,9 +78,10 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const shisui = scene.effect === 'shisui'
   const shanks = scene.effect === 'shanks'
   const sixPaths = scene.effect === 'sixPaths'
-  const continuous = sixPaths || gear || bijuu || shisui || shanks || lions || seven || danxin || wind || jietian || crow || pupils || madara || mulberry || willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek || gates
+  const youji = scene.effect === 'youji'
+  const continuous = youji || sixPaths || gear || bijuu || shisui || shanks || lions || seven || danxin || wind || jietian || crow || pupils || madara || mulberry || willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek || gates
   const limit = continuous ? 32 : teng ? 48 : full ? 8 : 6
-  const duration = sixPaths ? 655 : bijuu ? 670 : danxin || seven ? 430 : shisui || wind || lions ? 180 : jietian ? 440 : crow ? 420 : namek ? 270 : command || iron || duel || pupils || madara || mulberry ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
+  const duration = youji ? trailTime : sixPaths ? 655 : bijuu ? 670 : danxin || seven ? 430 : shisui || wind || lions ? 180 : jietian ? 440 : crow ? 420 : namek ? 270 : command || iron || duel || pupils || madara || mulberry ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
   const origin = { x: width / 2, y: width / 2 }
   const marks: Mark[] = []
@@ -137,7 +139,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         pen.canvas.dataset.arc = scene.effect
         pen.canvas.dataset.slot = String(scene.slot ?? 1)
       }
-      if (huang || madara) pen.canvas.style.mixBlendMode = 'screen'
+      if (youji || huang || madara) pen.canvas.style.mixBlendMode = 'screen'
       if (teng) {
         void prepareTeng()
         pen.canvas.style.mixBlendMode = 'lighten'
@@ -160,6 +162,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         else if (gates) steamTrail(pen, points, now)
         else if (namek) electricTrail(pen, points, now / 1000, true)
         else if (tianya) swordTrail(pen, points, now / 1000, full ? 1 : 0.72)
+        else if (youji) youjiTrail(pen, marks, now, full)
         else if (sixPaths) sixPathTrail(pen, marks, now, full)
         else if (madara) dragonTrail(pen, marks, full, now)
         else if (fire) fireTrail(pen, points, now / 1000, full)

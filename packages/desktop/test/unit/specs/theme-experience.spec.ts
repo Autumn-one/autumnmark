@@ -16,7 +16,7 @@ describe('theme experience', () => {
     expect(optionsFor([saved], id)).toMatchObject({ click: false, hover: false, scene: true })
   })
 
-  it.each(['bijuu', 'shanks', 'gear-fourth', 'moon-lions', 'itachi', 'shisui', 'bleach', 'inuyasha', 'attack-on-titan', 'eren', 'berserk', 'twin-shi', 'shi-yi', 'huo-linger', 'double-pupils', 'huang-tiandi', 'willow-god', 'xianni-danxin', 'monv', 'sand-bone', 'mar-heaven', 'dorothy', 'parasyte', 'tempest', 'madara', 'six-paths', 'code-geass'])('enables writing effects for %s until disabled', id => {
+  it.each(['bijuu', 'shanks', 'gear-fourth', 'moon-lions', 'itachi', 'shisui', 'bleach', 'inuyasha', 'attack-on-titan', 'eren', 'berserk', 'twin-shi', 'shi-yi', 'huo-linger', 'double-pupils', 'huang-tiandi', 'willow-god', 'xianni-danxin', 'monv', 'sand-bone', 'mar-heaven', 'dorothy', 'parasyte', 'tempest', 'madara', 'six-paths', 'youji', 'code-geass'])('enables writing effects for %s until disabled', id => {
     const original = defaults(id)
     expect(original).toMatchObject({ writing: true, sound: false })
     expect(optionsFor([{ ...original, writing: false }], id).writing).toBe(false)
