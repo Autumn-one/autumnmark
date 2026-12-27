@@ -8,6 +8,8 @@ import { wheelPixels } from '../themeInteraction/pointerPath'
 export const plugins = shallowRef<PluginState>({ installed: [], missing: [] })
 bindPluginState(plugins)
 
+export const coverLayoutEvent = 'am-cover-layout-change'
+
 const links = new Set<string>()
 type Layer = 'background' | 'motion' | 'interaction' | 'gallery'
 interface Attach {
@@ -163,6 +165,7 @@ export function pluginFrame(host: HTMLElement, plugin: InstalledPlugin, input: A
     if (column) resize.observe(column)
     observer.observe(host, { childList: true, subtree: true, characterData: true })
     observer.observe(body, { attributes: true, attributeFilter: ['data-wind-only'] })
+    body.addEventListener(coverLayoutEvent, schedule, { signal })
     document.addEventListener('scroll', event => {
       if (event.target !== document && (!(event.target instanceof Node) || !host.contains(event.target))) return
       layout()

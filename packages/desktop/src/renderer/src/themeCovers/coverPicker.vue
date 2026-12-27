@@ -164,7 +164,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import { Check, Close, Picture, RefreshLeft } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { pluginLabels, themePlugin } from '@shared/themePlugin'
-import { pluginFrame } from '../themeExperience/pluginFrame'
+import { coverLayoutEvent, pluginFrame } from '../themeExperience/pluginFrame'
 import { chapterSlot } from './library'
 import { useLayoutStore } from '@/store/layout'
 import {
@@ -316,6 +316,8 @@ const rules = computed(() => coverRules(plan.value, headings.value, props.base) 
 defineExpose({ rules })
 watch(rules, css => {
   sheet.textContent = `@scope (#${CSS.escape(props.body.id)}) { ${css} }`
+  // Changing --am-slot in a stylesheet can leave both the heading DOM and its dimensions unchanged.
+  props.body.dispatchEvent(new Event(coverLayoutEvent))
 }, { immediate: true })
 
 // Chromium expands the embedded image URL for each heading and its pseudo-elements.

@@ -20,10 +20,14 @@ test('an independent theme installs from the online tab and handles gestures wit
     }
     window.themePlugin.listen(({type,value}) => {
       if (type === 'event' && value.name === 'click') document.body.dataset.triggered = 'true'
+      if (type === 'layout') document.body.dataset.cover = value.headings[0]?.slot
     })
   `)
+  const slots = [1, 2].map(slot => ({
+    item: `.mu-container > h1:nth-child(1n+1 of h1){--am-slot:${slot}}`, first: '', after: ''
+  }))
   const manifest = file('plugins/' + id + '/1/manifest.json', JSON.stringify({
-    id, revision: 1, api: 1, options: {}, styles: [':root{--comet-light:visible}'],
+    id, revision: 1, api: 1, options: { cover: { slots } }, styles: [':root{--comet-light:visible}'],
     files: { 'main.js': script, 'preview.png': preview }
   }))
   source['plugins.json'] = JSON.stringify({ version: 1, plugins: [
@@ -68,6 +72,16 @@ test('an independent theme installs from the online tab and handles gestures wit
     await page.bringToFront()
     await page.locator('.mu-container p').first().click()
     await expect(frame.locator('body')).toHaveAttribute('data-triggered', 'true')
+    const motion = page.frameLocator('iframe[data-plugin-layer="motion"]').locator('body')
+    await expect(motion).toHaveAttribute('data-cover', '1')
+    await page.locator('.covers-trigger').click()
+    const picker = page.locator('.covers-menu')
+    await picker.locator('select').selectOption({ index: 1 })
+    await picker.locator('[data-cover="2"]').click()
+    await expect(page.locator('.mu-container > h1')).toHaveCSS('--am-slot', '2')
+    await expect(motion).toHaveAttribute('data-cover', '2')
+    await expect(frame.locator('body')).toHaveAttribute('data-cover', '2')
+    await picker.locator('.done').click()
     await settings.bringToFront()
     await settings.locator('.theme-sources button').first().click()
     await card.getByRole('button', { name: /Uninstall/i }).click()
