@@ -41,6 +41,9 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   const design = designFor(id)
   if (!design) return
   const art = pointerArt(host, design, scene, options.level === 'full')
+  // A fast crossing can also land a flick. Only another boundary transition should replace this canvas.
+  const edges = options.arrival || options.departure
+    ? pointerArt(host, design, scene, options.level === 'full') : undefined
 
   const circleWindow = loopWindowMs
 
@@ -114,6 +117,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   }
 
   function reset() {
+    edges?.stop()
     resetGesture()
   }
 
@@ -335,15 +339,12 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
 
   function edge(event: PointerEvent) {
     const kind = event.type === 'pointerenter' ? 'arrival' : 'departure'
-
     // Preserve an active middle-click burst when native autoscroll emits boundary pointer events.
-
     if (art.current() === 'middle') return
     if (kind === 'departure') resetGesture()
-    if (!options[kind] || !activePane() || event.pointerType !== 'mouse' || event.buttons ||
+    if (!edges || !options[kind] || !activePane() || event.pointerType !== 'mouse' || event.buttons ||
       modified(event) || !available()) return
-    const point = sample(event)
-    art.edge(kind, point)
+    edges.edge(kind, sample(event))
   }
 
   host.addEventListener('pointerdown', down, capture)

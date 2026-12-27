@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { defaults, gestureKeys } from '../../src/shared/themeExperience'
-import { clickMenuById, launchWithMarkdown } from './helpers'
+import { clickMenuById, isolateGestureInput, launchWithMarkdown } from './helpers'
 
 const options = { ...defaults('pine-ink'), hover: false }
 const preferences = {
@@ -115,11 +115,51 @@ test('hover follows the latest pointer on one surface without replacing a click'
   }
 })
 
+test('a fast crossing keeps the entrance playing and cancels a pending flick on exit', async() => {
+  const { app, page } = await launchWithMarkdown(original, { preferences })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await isolateGestureInput(app, page)
+    const editor = page.locator('.editor-wrapper')
+    await expect(editor).toHaveAttribute('data-motion-theme', options.id)
+    const result = await editor.evaluate(async el => {
+      const box = el.getBoundingClientRect()
+      const mouse = { pointerType: 'mouse', isPrimary: true, clientY: box.top + box.height / 2 }
+      function move(dx: number) {
+        el.dispatchEvent(new PointerEvent('pointermove', { ...mouse, clientX: box.left + dx }))
+      }
+      const boundary = document.documentElement
+      const response = (kind: string) => document.querySelector(`canvas[data-response="${kind}"]`)
+      boundary.dispatchEvent(new PointerEvent('pointerenter', { ...mouse, clientX: box.left }))
+      const entrance = response('arrival')
+      move(8)
+      move(210)
+      await new Promise(resolve => setTimeout(resolve, 150))
+      const together = !!entrance?.isConnected && !!response('flick')
+      move(240)
+      move(10)
+      boundary.dispatchEvent(new PointerEvent('pointerleave', { ...mouse, clientX: box.left - 1 }))
+      const exit = response('departure')
+      await new Promise(resolve => setTimeout(resolve, 150))
+      return {
+        together,
+        reversed: !!exit?.isConnected && !entrance?.isConnected,
+        lateFlick: !!response('flick')
+      }
+    })
+    expect(result).toEqual({ together: true, reversed: true, lateFlick: false })
+    await painted(page, 'departure')
+    await expect(page.locator('[data-response="departure"]')).toHaveCount(0)
+  } finally {
+    await app.close()
+  }
+})
+
 test('a fast flick plays once at the landing point and gathers its tail along the final approach', async() => {
   const { app, page } = await launchWithMarkdown(original, { preferences })
   try {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.bringToFront()
+    await isolateGestureInput(app, page)
     const editor = page.locator('.editor-wrapper')
     await expect(editor).toHaveAttribute('data-motion-theme', options.id)
     await editor.locator('.mu-paragraph').first().click()
@@ -293,7 +333,7 @@ test('mouse gestures paint outside the document and preserve native scrolling an
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.bringToFront()
+    await isolateGestureInput(app, page)
     const editor = page.locator('.editor-wrapper')
     await expect(editor).toHaveAttribute('data-motion-theme', options.id)
     const heading = editor.locator('.mu-container > h1').first()
@@ -318,10 +358,11 @@ test('mouse gestures paint outside the document and preserve native scrolling an
     await mouse.click(x, y, { button: 'middle' })
     await painted(page, 'middle')
     await page.keyboard.press('Escape')
-    await mouse.click(x, y, { clickCount: 3, delay: 25 })
+    await mouse.click(x, y, { clickCount: 3 })
     const third = await painted(page, 'combo')
     const width = await third.evaluate(el => el.clientWidth)
-    await mouse.click(x, y, { clickCount: 2, delay: 25 })
+    // Start a separate sequence outside the 32 px combo radius. Reading pixels can outlast the first combo.
+    await mouse.click(x - 40, y, { clickCount: 5 })
     const fifth = await painted(page, 'combo')
     expect(await fifth.evaluate(el => el.clientWidth)).toBeGreaterThan(width)
     await page.keyboard.press('ArrowRight')

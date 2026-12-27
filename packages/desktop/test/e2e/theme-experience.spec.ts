@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
-import { clickMenuById, launchWithMarkdown } from './helpers'
+import { clickMenuById, isolateGestureInput, launchWithMarkdown } from './helpers'
 import { bundledThemes } from '../../src/common/theme'
 import { scenes } from '../../src/renderer/src/themeExperience/registry'
 import { defaults } from '../../src/shared/themeExperience'
@@ -63,7 +63,7 @@ test('featured themes paint their own responses on the cover and in the text', a
   })
   try {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.bringToFront()
+    await isolateGestureInput(app, page)
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     const editor = page.locator('.editor-wrapper')

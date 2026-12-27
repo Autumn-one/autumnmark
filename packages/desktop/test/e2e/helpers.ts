@@ -50,6 +50,17 @@ export interface LaunchResult {
   page: Page
 }
 
+// Physical mouse movement can cross the window edge in the middle of a Playwright gesture.
+export async function isolateGestureInput(app: ElectronApplication, page: Page): Promise<void> {
+  const editor = await app.browserWindow(page)
+  await editor.evaluate(win => {
+    win.setIgnoreMouseEvents(true)
+    win.webContents.setBackgroundThrottling(false)
+    win.blur()
+  })
+  await page.evaluate(() => { window.dispatchEvent(new Event('focus')) })
+}
+
 export interface LaunchOptions {
   windowLayout?: { showSideBar?: boolean; showTabBar?: boolean; tabBarMode?: 'auto' | 'visible' | 'hidden' }
   userDataDir?: string
