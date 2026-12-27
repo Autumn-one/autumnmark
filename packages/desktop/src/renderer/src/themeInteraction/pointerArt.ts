@@ -17,6 +17,7 @@ import { prepareForest } from './pineInk/paint'
 import { sunwardBurst } from './designs/sunward'
 import { duration as mulberryDuration } from './fireMulberry/gestures'
 import { eruptionDuration } from './marineford/sun'
+import { duration as shisuiDuration, radius as shisuiRadius } from './shisui'
 import { duration as crowDuration } from './itachi'
 import { circleDuration as novaDuration } from './namek/nova'
 import { gateDurations, type GateGesture } from './eightGates'
@@ -36,7 +37,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const wind = scene.effect === 'westWind'
   const gems = scene.effect === 'magicStones'
   const fire = scene.effect === 'fireOath'
-  const crow = scene.effect === 'crowMoon'
+  const shisui = scene.effect === 'shisui'
+  const sharingan = shisui || scene.effect === 'crowMoon'
   const madara = scene.effect === 'madara'
   const mulberry = scene.effect === 'fireMulberry'
   const namek = scene.effect === 'kiSurge'
@@ -113,7 +115,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         return
       }
       // A resting pointer can stay here for minutes, even on high refresh rate displays.
-      if (kind === 'dwell' || (huang && kind === 'wheel') || ((lions || moon || danxin || jietian || madara || namek || gates || mulberry) && (kind === 'circle' || kind === 'charge'))) {
+      if (kind === 'dwell' || (huang && kind === 'wheel') || ((shisui || lions || moon || danxin || jietian || madara || namek || gates || mulberry) && (kind === 'circle' || kind === 'charge'))) {
         const tick = Math.floor(age / (1000 / (namek && !full ? 24 : 30)))
         if (tick === lastTick) {
           layer.frame = requestAnimationFrame(frame)
@@ -129,7 +131,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         pen.translate(center.x - left, center.y - top)
       }
       // Composite dense effects once so overlapping needles and plasma fade together.
-      if (moon || namek || gates || madara || crow || jietian) {
+      if (moon || namek || gates || madara || sharingan || jietian) {
         pen.canvas.style.opacity = String((full ? 1 : 0.76) * Math.min(1, age / 48, remaining / Math.min(300, duration * 0.31)))
       } else if (pine && kind === 'circle') {
         pen.canvas.style.opacity = String((full ? 1 : 0.8) * Math.min(1, age / 48, remaining / 390))
@@ -260,10 +262,13 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     })
   }
 
-  function crowStage(kind: keyof typeof crowDuration, point: Point, power = 1, direction = 1, angle = 0) {
-    const duration = crowDuration[kind]
+  function sharinganStage(kind: keyof typeof crowDuration, point: Point, power = 1, direction = 1, angle = 0) {
+    const timings = shisui ? shisuiDuration : crowDuration
+    let duration = timings[kind]
+    if (shisui && kind === 'middle' && direction < 0) duration = 1750
+    if (shisui && kind === 'combo' && power < 1) duration = 740
     const lifetime = kind === 'charge' ? Infinity : duration
-    const radius = crowRadius[kind] ?? Infinity
+    const radius = (shisui ? shisuiRadius : crowRadius)[kind] ?? Infinity
     animate(kind, point, radius * scale, lifetime, (c, age, _, box) => {
       const left = Math.max(box.left, 0)
       const top = Math.max(box.top, 0)
@@ -275,6 +280,11 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         i: direction, power, accent: scene.primary
       })
     })
+    // The blade texture has a black matte. The iris and its ink blades need normal compositing.
+    if (shisui && active?.kind === kind && (kind === 'middle' || kind === 'combo' || kind === 'flick' ||
+      kind === 'wheel' || kind === 'arrival' || (kind === 'release' && power < 1))) {
+      active.canvas.style.mixBlendMode = 'screen'
+    }
   }
 
   function mulberryStage(kind: keyof typeof mulberryDuration, point: Point, strength = 1, angle = 0, direction = 1) {
@@ -386,8 +396,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       spell('charge', point)
       return
     }
-    if (crow) {
-      crowStage('charge', point)
+    if (sharingan) {
+      sharinganStage('charge', point)
       return
     }
     if (mulberry) {
@@ -448,7 +458,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     }
   }
 
-  function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene, angle = 0) {
+  function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene, angle = 0, guard = false) {
     if (lions) {
       if (kind === 'release' && strength === 1) {
         const box = host.getBoundingClientRect()
@@ -484,8 +494,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       spell(kind, point, strength)
       return
     }
-    if (crow) {
-      crowStage(kind, point, strength)
+    if (sharingan) {
+      sharinganStage(kind, point, strength, guard ? -1 : 1)
       return
     }
     if (mulberry) {
@@ -578,8 +588,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       spell('circle', point, 1, 0, point.spin)
       return
     }
-    if (crow) {
-      crowStage('circle', point, point.radius, point.spin)
+    if (sharingan) {
+      sharinganStage('circle', point, point.radius, point.spin)
       return
     }
     if (madara) {
@@ -681,8 +691,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       spell('flick', landing, 1, angle)
       return
     }
-    if (crow) {
-      crowStage('flick', landing, 1, 1, angle)
+    if (sharingan) {
+      sharinganStage('flick', landing, 1, 1, angle)
       return
     }
     if (mulberry) {
@@ -744,7 +754,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         swordTrail(c, points, age / 1000, scale)
         return
       }
-      if (crow) {
+      if (sharingan) {
         design.stroke(c, { path: points, t: unit(age / 300), a: age / 920, power: scale, i: 0, accent: art.primary })
         return
       }
@@ -808,8 +818,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       spell('dwell', point)
       return
     }
-    if (crow) {
-      crowStage('dwell', point)
+    if (sharingan) {
+      sharinganStage('dwell', point)
       return
     }
     if (mulberry) {
@@ -842,8 +852,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       spell(kind, point)
       return
     }
-    if (crow) {
-      crowStage(kind, point)
+    if (sharingan) {
+      sharinganStage(kind, point)
       return
     }
     if (mulberry) {
@@ -1029,11 +1039,11 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       }
       return
     }
-    if (crow) {
+    if (sharingan) {
       const direction = Math.sign(dy || dx)
-      if (active?.kind !== 'wheel' || direction !== wheelDirection || active.until - performance.now() < 460) {
+      if (active?.kind !== 'wheel' || direction !== wheelDirection || active.until - performance.now() < (shisui ? 85 : 460)) {
         wheelDirection = direction
-        crowStage('wheel', point, 1, direction, -0.52)
+        sharinganStage('wheel', point, 1, direction, -0.52)
       }
       return
     }

@@ -475,6 +475,7 @@
     "geassHint": "Emir vermek için basılı tutup bırakın. Şahı koymak için orta tuşa tıklayın. Anlaşma mührü için bir daire çizin.",
     "parasyteHint": "Sahne için kapağın sağına, sinir sinyali için bir H2 başlığına tıklayın. İki bıçağı açmak için basılı tutup bırakın.",
     "animeHint": "Fareyi hareket ettirin, tıklayın, çift tıklayın veya sağ tıklayın. Kapağı canlandırmak için bir H1 üzerinde bekleyin.",
+    "shisuiHint": "Kotoamatsukami için tamamen dolunca bırakın veya bir daire çizin. Ani hareket için orta tuşa, zümrüt iğneler için Shift ile orta tuşa basın.",
     "moonLionsHint": "Güç toplamak için sol tuşu basılı tutup saldırmak için bırakın. Kalkan için daire çizin, Vakum Avucu için orta tuşa basın.",
     "hinataHint": "İki aslanı çağırmak için herhangi bir H1 başlığının sağındaki resme tıklayın.",
     "capabilities": "Hareket, etkileşim ve müzik",
@@ -638,6 +639,13 @@
       "3": "Geri Alış",
       "4": "Bodrum Anahtarı",
       "5": "Denizin Ötesinde"
+    },
+    "shisui": {
+      "1": "Işınlanan Shisui",
+      "2": "Naka Nehri",
+      "3": "Ardıl görüntüler",
+      "4": "Hale Dansı",
+      "5": "Susanoo"
     },
     "moon-lions": {
       "1": "Ay ışığında aslanlar",

@@ -475,6 +475,7 @@
     "geassHint": "Gedrückt halten und loslassen, um einen Befehl zu erteilen. Ein Mittelklick setzt den König, ein Kreis öffnet das Vertragssiegel.",
     "parasyteHint": "Klicke rechts auf das Titelbild für eine Szene oder auf eine H2 für einen Nervenimpuls. Halte die Maustaste gedrückt und lasse sie los, um zwei Klingen auszufahren.",
     "animeHint": "Bewege die Maus, klicke einmal, doppelt oder rechts. Verweile über einer H1 für den Titeleffekt.",
+    "shisuiHint": "Für Kotoamatsukami ganz aufladen und loslassen oder einen Kreis ziehen. Mittelklick für Shunshin, Umschalt + Mittelklick für smaragdgrüne Nadeln.",
     "moonLionsHint": "Halte die linke Maustaste zum Aufladen und lass sie zum Angriff los. Zeichne einen Kreis für die Schutzkuppel oder drücke die mittlere Taste für die Vakuumhand.",
     "hinataHint": "Klicke rechts in einer H1-Überschrift auf das Bild, um die beiden Löwen zu rufen.",
     "capabilities": "Bewegung, Interaktion und Musik",
@@ -638,6 +639,13 @@
       "3": "Rückeroberung",
       "4": "Kellerschlüssel",
       "5": "Jenseits des Meeres"
+    },
+    "shisui": {
+      "1": "Shisui der Blitz",
+      "2": "Fluss Naka",
+      "3": "Nachbilder",
+      "4": "Tanz des Lichtrings",
+      "5": "Susanoo"
     },
     "moon-lions": {
       "1": "Löwen im Mondlicht",

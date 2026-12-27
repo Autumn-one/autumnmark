@@ -1308,6 +1308,33 @@
         "themeInteraction/moonLions/sight.webp": "2e26b80fbb1059d5e1e19c9d94f27e746d604342c25a35997bf9003ad4b8d673",
         "themeInteraction/moonLions/techniques.webp": "574aad93664b49977bfec07fb38f3942673f57b2b925dcff7ed37a28309a785d"
       }
+    },
+    "shisui": {
+      "revision": 1,
+      "files": {
+        "assets/themes/fujihana/brush.woff2": "a86a314468a9965f164af188e63d10a3bb606ad74fd0442b6024acb93c687b41",
+        "assets/themes/haku/brush.woff2": "64d2460aca432a8a321267d144a5132dda1a9a3fca2172492f31a294acc0dc0c",
+        "assets/themes/shisui.theme.css": "bc259c0663ab95f5cae9d356f2263dc7560611d1ef695702b0810759362b2c98",
+        "assets/themes/shisui/fan.svg": "799827a3b227409ab32cbaa9367b7eb5f2ffac21d1407bb8256e473fef31f129",
+        "assets/themes/shisui/iris.svg": "e43b56e9a85eeff840286c17772f0f4b88e21067b9ae079ee36a67bfbafadcd3",
+        "assets/themes/shisui/river.webp": "39f93c86cc1d4388e254c871bcddbb6856e524d32bcdad512e4c03e819d6e576",
+        "themeAudio/sounds/brook.ogg": "521b437260e4174076b76e28d314aeb17a81107547468d4c6da649ca2b1ee625",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/leaf.ogg": "374b4485662b2d03d6a470266c6beadd7881ef2f41ab65e504cb00ff5cb8d2c4",
+        "themeAudio/sounds/midnight.ogg": "2cc17290ca6a0df1f268a95c2281a0cb2d3a89b43c7bdfeb719d0ae3e64cc353",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeCovers/art/shisui-1-wide.webp": "ed21773bbaf9f62e01cfe2335903a0f2b9ba75619c360fd795377a8d66c0fbad",
+        "themeCovers/art/shisui-2-wide.webp": "0652c4b2d050073f5a9cb07feb01f6aaec8a6ebc9585563ddb1ace756071e4b2",
+        "themeCovers/art/shisui-2.webp": "7b83c242d7f940483603818d12c3c0b95e90ea96a533b5799542a54eaa2e2e69",
+        "themeCovers/art/shisui-3-wide.webp": "30b7ee577ab661ec73631486df5f0de96935e1c5cdc35004331126f4b4f9825e",
+        "themeCovers/art/shisui-3.webp": "54ab103fca976aa66749db89acd8a90898e446e05fcd62521737a05768d843e7",
+        "themeCovers/art/shisui-4-wide.webp": "fdca46ce23a6b195e2a4dabf6b4933cb13ce5f911c7aa0c01a2cc9b466fae1a1",
+        "themeCovers/art/shisui-4.webp": "70d926020219c68720bdaf2e5e2b4fe351960f464d2c66f3798b052f275f4315",
+        "themeCovers/art/shisui-5-wide.webp": "91bd8568fafc02ae895aef8b140a7b487d9e69efe06959c5bd96b29a343b11dd",
+        "themeCovers/art/shisui-5.webp": "9ff9925eec2564b5e374e46f9871b615da668e8804e6550aa821e8faf62ae0d4",
+        "themeInteraction/shisui/cut.webp": "948424aaa915e786293f3d6ee45349cb5162303bf935a8e1a4f8d2912d54f709",
+        "themeInteraction/shisui/eye.webp": "5bf0ab011284c8d042a7b0d7145d774116ce4025b526fbd32a4883b19d312479"
+      }
     }
   }
 }

@@ -78,6 +78,7 @@ export const scenes = {
   'akatsuki-night': scene('ravenFlight', 'midnight', 'rain', 'wing', '#c54e59', '#675476'),
   madara: scene('madara', 'rift', 'rain', 'spark', '#ff5650', '#dbac80'),
   'akatsuki-moon': scene('crimsonIris', 'midnight', 'rain', 'bell', '#ff4145', '#ffa28c'),
+  shisui: scene('shisui', 'midnight', 'brook', 'leaf', '#89e3c3', '#fa4c46'),
   itachi: scene('crowMoon', 'midnight', 'rain', 'wing', '#ff3944', '#f8c2b9'),
   'valley-scar': scene('clash', 'rift', 'rain', 'spark', '#ff945e', '#96dbed'),
   'valley-rift': scene('ripple', 'rift', 'brook', 'skip', '#559ca8', '#df8039'),

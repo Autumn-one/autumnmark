@@ -12,6 +12,7 @@ const effectsDirectories: Record<string, string> = {
   'willow-god': 'willow',
   'huang-tiandi': 'huang',
   'seven-gods': 'sevenGods',
+  shisui: 'shisui',
   dorothy: 'dorothy'
 }
 

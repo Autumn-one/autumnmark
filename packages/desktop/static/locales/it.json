@@ -475,6 +475,7 @@
     "geassHint": "Tieni premuto e rilascia per dare un ordine. Premi il tasto centrale per posare il re o traccia un cerchio per svelare il sigillo del patto.",
     "parasyteHint": "Fai clic a destra sulla copertina per la scena o su un titolo H2 per un impulso nervoso. Tieni premuto e rilascia per aprire due lame.",
     "animeHint": "Muovi il mouse, fai clic, doppio clic o clic destro. Fermati su un titolo H1 per animare la copertina.",
+    "shisuiHint": "Rilascia a carica completa o traccia un cerchio per Kotoamatsukami. Clic centrale per lo spostamento istantaneo, Maiusc + clic centrale per gli aghi di smeraldo.",
     "moonLionsHint": "Tieni premuto il pulsante sinistro e rilascialo per attaccare. Traccia un cerchio per creare una barriera o premi il pulsante centrale per il Palmo del Vuoto.",
     "hinataHint": "Fai clic sull’illustrazione a destra di un titolo di livello 1 per evocare i due leoni.",
     "capabilities": "Movimento, interazione e musica",
@@ -638,6 +639,13 @@
       "3": "La riconquista",
       "4": "La chiave della cantina",
       "5": "Oltre il mare"
+    },
+    "shisui": {
+      "1": "Shisui il Fulmineo",
+      "2": "Fiume Naka",
+      "3": "Immagini residue",
+      "4": "Danza del sole",
+      "5": "Susanoo"
     },
     "moon-lions": {
       "1": "Leoni al chiaro di luna",

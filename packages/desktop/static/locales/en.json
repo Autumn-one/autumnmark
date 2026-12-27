@@ -604,6 +604,7 @@
     "geassHint": "Hold and release to issue a command. Middle-click to place the king, or trace a circle to reveal the contract seal.",
     "parasyteHint": "Click the right side of a cover for its scene or an H2 for a nerve pulse. Hold and release to unfold two blades.",
     "animeHint": "Move the pointer, click, double-click or right-click. Hover over an H1 to animate its cover.",
+    "shisuiHint": "Hold and release at full charge or trace a circle for Kotoamatsukami. Middle-click for Body Flicker, Shift + middle-click for emerald needles.",
     "moonLionsHint": "Hold the left button to charge and release to strike. Trace a circle for a protective dome or middle-click for Vacuum Palm.",
     "hinataHint": "Click the illustration on the right of any H1 to summon the twin lions.",
     "capabilities": "Motion, interaction and music",
@@ -767,6 +768,13 @@
       "3": "Reclamation Day",
       "4": "The Basement Key",
       "5": "Beyond the Sea"
+    },
+    "shisui": {
+      "1": "Shisui the Teleporter",
+      "2": "Naka River",
+      "3": "Afterimages",
+      "4": "Halo Dance",
+      "5": "Susanoo"
     },
     "moon-lions": {
       "1": "Moonlit Lions",

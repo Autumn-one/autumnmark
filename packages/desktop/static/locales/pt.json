@@ -475,6 +475,7 @@
     "geassHint": "Pressione e solte para dar uma ordem. Clique com o botão do meio para posicionar o rei ou desenhe um círculo para revelar o selo do pacto.",
     "parasyteHint": "Clique à direita da capa para ver a cena ou num título H2 para gerar um impulso nervoso. Mantenha pressionado e solte para abrir duas lâminas.",
     "animeHint": "Mova o ponteiro, clique, clique duas vezes ou use o botão direito. Passe sobre um título H1 para animar a capa.",
+    "shisuiHint": "Solte com a carga completa ou desenhe um círculo para usar Kotoamatsukami. Clique do meio para o deslocamento instantâneo, Shift + clique do meio para as agulhas esmeralda.",
     "moonLionsHint": "Segure o botão esquerdo e solte para atacar. Desenhe um círculo para criar uma barreira ou pressione o botão do meio para usar a Palma de Vácuo.",
     "hinataHint": "Clique na ilustração à direita de um título de nível 1 para invocar os dois leões.",
     "capabilities": "Animação, interação e música",
@@ -638,6 +639,13 @@
       "3": "A reconquista",
       "4": "A chave do porão",
       "5": "Além do mar"
+    },
+    "shisui": {
+      "1": "Shisui do Teletransporte",
+      "2": "Rio Naka",
+      "3": "Imagens residuais",
+      "4": "Dança do halo",
+      "5": "Susanoo"
     },
     "moon-lions": {
       "1": "Leões ao luar",

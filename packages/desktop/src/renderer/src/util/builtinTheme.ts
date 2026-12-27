@@ -90,6 +90,7 @@ import doublePupilsStyles from '../assets/themes/double-pupils.theme.css?raw'
 import twinShiStyles from '../assets/themes/twin-shi.theme.css?raw'
 import sandBoneStyles from '../assets/themes/sand-bone.theme.css?raw'
 import kimimaroStyles from '../assets/themes/kimimaro.theme.css?raw'
+import shisuiStyles from '../assets/themes/shisui.theme.css?raw'
 import moonLionsStyles from '../assets/themes/moon-lions.theme.css?raw'
 import hinataStyles from '../assets/themes/hinata.theme.css?raw'
 import hakuStyles from '../assets/themes/haku.theme.css?raw'
@@ -132,6 +133,7 @@ const builtinStyles: Record<string, (css?: string) => string> = {
   'spiral-night': (css = spiralNightStyles) => folio(dark(), illustratedFolioStyles, css),
   'zodiac-cosmos': (css = zodiacCosmosStyles) => folio(dark(), css),
   'akatsuki-moon': (css = akatsukiMoonStyles) => folio(dark(), css),
+  shisui: (css = shisuiStyles) => folio(dark(), afterSchoolStyles, css),
   itachi: (css = itachiStyles) => folio(dark(), css),
   'valley-rift': (css = valleyRiftStyles) => folio(lightTheme, valleyStyles, css),
   'valley-reunion': (css = valleyReunionStyles) => folio(dark(), valleyStyles, css),

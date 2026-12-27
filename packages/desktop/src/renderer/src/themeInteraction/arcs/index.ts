@@ -1,3 +1,4 @@
+import { shisuiReaction } from '../shisui/reactions'
 import { madaraResponse } from '../madara'
 import { tempestScene } from '../tempest'
 import { paths } from '../eren/scenes'
@@ -91,6 +92,7 @@ const reactions = {
   frost: { duration: 2250, draw: frostResponse },
   dragonSeal: { duration: 2280, draw: dragonSeal },
   lastBell: { duration: 2350, draw: lastBell },
+  shisui: { duration: 980, draw: shisuiReaction },
   crowMoon: { duration: 1850, draw: crowMoon },
   kiSurge: { duration: 1780, draw: kiSurge },
   spiritArrow: { duration: 2120, draw: spiritArrow },

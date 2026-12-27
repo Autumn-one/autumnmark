@@ -339,6 +339,9 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'jujutsu':
       sky(title, full ? 32 : 15, ['#89d2ff', '#608dff', '#effaff'], 8, 43)
       break
+    case 'shisui':
+      flecks(title, full ? 16 : 7, ['#bafce3', '#86c9c8'], 'glint', [1.4, 3])
+      break
     case 'moon-lions':
       haze(title, 44, 64, 28, 60, '#48c8ff63', 'halo', 2.4)
       haze(title, 91, 72, 21, 58, '#7defff66', 'halo', 3.2)
@@ -631,6 +634,10 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       break
     case 'attack-on-titan':
       falls(air, 9, 'feather', '#f7e8be', '#b49863', [7, 14], 15)
+      break
+    case 'shisui':
+      falls(air, full ? 11 : 5, 'leaf', '#94e7ab', '#168471', [7, 15], 17)
+      flecks(air, full ? 18 : 7, ['#9de8d0', '#6fbbbc'], 'glint', [1.3, 3])
       break
     case 'moon-lions':
       falls(air, full ? 10 : 5, 'leaf', '#eb8baf', '#864c9b', [5, 11], 19)

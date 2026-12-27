@@ -2,6 +2,7 @@ import type { featuredThemes } from 'common/theme'
 import type { Design } from './motion'
 import { kimimaro, haku, fujihana, hinata, jujutsu } from './winter'
 import { moonLions } from '../moonLions/ink'
+import { shisui } from '../shisui'
 import { madara } from '../madara'
 import { tempest } from '../tempest'
 import { eren } from '../eren/gestures'
@@ -94,6 +95,7 @@ export const designs = {
   'valley-reunion': valleyReunion,
   'akatsuki-night': akatsukiNight,
   'akatsuki-moon': akatsukiMoon,
+  shisui,
   itachi,
   'konoha-dawn': konohaDawn,
   'konoha-scroll': konohaScroll,

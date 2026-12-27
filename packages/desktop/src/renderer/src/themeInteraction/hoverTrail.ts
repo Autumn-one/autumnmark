@@ -26,6 +26,7 @@ import { commandTrail } from './geass'
 import { lightThread } from './heaven/movement'
 import { fireTrail } from './marineford/gestures'
 import { swordTrail } from './tianya/gestures'
+import { current } from './shisui/ink'
 import { crowTrail } from './itachi'
 import { braid } from './dorothy/magic'
 import { electricTrail } from './namek/gestures'
@@ -67,9 +68,10 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const danxin = scene.effect === 'danxin'
   const seven = scene.effect === 'dragonSeal'
   const lions = scene.effect === 'moonLions'
-  const continuous = lions || seven || danxin || wind || jietian || crow || pupils || madara || mulberry || willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek || gates
+  const shisui = scene.effect === 'shisui'
+  const continuous = shisui || lions || seven || danxin || wind || jietian || crow || pupils || madara || mulberry || willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek || gates
   const limit = continuous ? 32 : teng ? 48 : full ? 8 : 6
-  const duration = danxin || seven ? 430 : wind || lions ? 180 : jietian ? 440 : crow ? 420 : namek ? 270 : command || iron || duel || pupils || madara || mulberry ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
+  const duration = danxin || seven ? 430 : shisui || wind || lions ? 180 : jietian ? 440 : crow ? 420 : namek ? 270 : command || iron || duel || pupils || madara || mulberry ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
   const origin = { x: width / 2, y: width / 2 }
   const marks: Mark[] = []
@@ -142,6 +144,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         else if (seven) boneTrail(pen, points)
         else if (wind) braid(pen, points)
         else if (jietian) rainbowTrail(pen, points)
+        else if (shisui) current(pen, points, now / 1000)
         else if (crow) crowTrail(pen, points, full)
         else if (gates) steamTrail(pen, points, now)
         else if (namek) electricTrail(pen, points, now / 1000, true)

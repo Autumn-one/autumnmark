@@ -171,6 +171,10 @@ export const featuredThemes = [
   {
     id: 'moon-lions', name: '月下双狮', dark: true, background: '#101225',
     keywords: '月下雙獅 火影忍者 日向雏田 日向雛田 日向ヒナタ 白眼 柔步双狮拳 柔拳 八卦空掌 Naruto Hinata Hyuga Byakugan Twin Lion Fists'
+  },
+  {
+    id: 'shisui', name: '瞬身止水', dark: true, background: '#071417',
+    keywords: '火影忍者 宇智波止水 宇智波シスイ うちはシスイ 瞬身之术 万花筒写轮眼 萬花筒寫輪眼 别天神 別天神 南贺川 须佐能乎 Naruto Shisui Uchiha Kotoamatsukami Sharingan'
   }
 ] as const
 

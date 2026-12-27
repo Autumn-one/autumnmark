@@ -475,6 +475,7 @@
     "geassHint": "Maintenez puis relâchez pour donner un ordre. Un clic central pose le roi. Tracez un cercle pour révéler le sceau du pacte.",
     "parasyteHint": "Cliquez à droite de la couverture pour jouer la scène ou sur un titre H2 pour déclencher un influx nerveux. Maintenez puis relâchez pour déployer deux lames.",
     "animeHint": "Déplacez la souris, cliquez, double-cliquez ou faites un clic droit. Survolez un titre H1 pour animer sa couverture.",
+    "shisuiHint": "Maintenez puis relâchez à pleine charge ou tracez un cercle pour Kotoamatsukami. Clic du milieu pour le déplacement instantané, Maj + clic du milieu pour les aiguilles émeraude.",
     "moonLionsHint": "Maintenez le bouton gauche pour charger, puis relâchez pour frapper. Tracez un cercle pour former un dôme ou cliquez sur le bouton central pour libérer la Paume du Vide.",
     "hinataHint": "Cliquez sur l’illustration à droite d’un titre de niveau 1 pour invoquer les deux lions.",
     "capabilities": "Animation, interaction et musique",
@@ -638,6 +639,13 @@
       "3": "La reconquête",
       "4": "La clé du sous-sol",
       "5": "Au-delà de la mer"
+    },
+    "shisui": {
+      "1": "Shisui le Téléporteur",
+      "2": "Rivière Naka",
+      "3": "Images rémanentes",
+      "4": "Danse du halo",
+      "5": "Susanoo"
     },
     "moon-lions": {
       "1": "Lions au clair de lune",
