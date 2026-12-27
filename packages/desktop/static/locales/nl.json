@@ -439,6 +439,24 @@
       "reward": "Vleugelslag"
     },
     "twinShiHint": "Klik voor de vleugels van Kunpeng of rechtsklik voor dubbele pupillen. Houd ingedrukt en laat los voor het hemelse oordeel. Teken een cirkel om tien grotten te openen.",
+    "sixPathsHint": "Klik om af te stoten en rechtsklik om aan te trekken. Houd vast en laat los om een satelliet te vormen. De middelste knop vuurt een raket af. Teken een cirkel om op te roepen of scrol om chakra te absorberen.",
+    "sixPathsEffects": {
+      "click": "Klik · Afstoting",
+      "context": "Rechtsklik · Aantrekking",
+      "charge": "Vasthouden · Chibaku Tensei",
+      "middle": "Middenklik · Raketvuist",
+      "circle": "Cirkel · Oproeping",
+      "wheel": "Wiel · Chakra opnemen",
+      "arrival": "Binnenkomst · Herstel",
+      "departure": "Vertrek · Ziel onttrekken",
+      "hover": "Bewegen · Regentijger",
+      "dwell": "Stilhouden · Gedeeld zicht",
+      "selection": "Selectie · Herinneringen",
+      "flick": "Veeg · Messen",
+      "stroke": "Slepen · Zwarte staven",
+      "type": "Typen · Inktgolven",
+      "combo": "Driemaal klikken · Grote afstoting"
+    },
     "madaraHint": "Klik voor Sharingan, rechtsklik om af te weren of dubbelklik voor Lichttand. Houd één seconde vast en laat los voor twee meteoren. Druk op de middelste knop voor een zwaardslag of teken een cirkel voor de Oneindige Tsukuyomi.",
     "madaraPlayAll": "Alles afspelen",
     "madaraEffects": {
@@ -704,6 +722,10 @@
       "1": "Botsing",
       "2": "Oog in oog",
       "3": "Dubbele pupillen"
+    },
+    "six-paths": {
+      "1": "Nacht in het Regendorp",
+      "2": "De zes paden van Pain"
     },
     "madara": {
       "1": "Bloedmaan",

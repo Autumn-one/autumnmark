@@ -439,6 +439,24 @@
       "reward": "Battito d’ali"
     },
     "twinShiHint": "Fai clic per le ali di Kunpeng o clic destro per le doppie pupille. Tieni premuto e rilascia per il giudizio celeste. Traccia un cerchio per aprire dieci grotte.",
+    "sixPathsHint": "Fai clic per respingere e clic destro per attirare. Tieni premuto e rilascia per formare un satellite. Il pulsante centrale lancia un razzo, un cerchio evoca e la rotella assorbe il chakra.",
+    "sixPathsEffects": {
+      "click": "Clic · Repulsione",
+      "context": "Clic destro · Attrazione",
+      "charge": "Pressione · Chibaku Tensei",
+      "middle": "Tasto centrale · Pugno razzo",
+      "circle": "Cerchio · Evocazione",
+      "wheel": "Rotella · Assorbimento",
+      "arrival": "Ingresso · Ripristino",
+      "departure": "Uscita · Estrazione dell’anima",
+      "hover": "Movimento · Tigre di pioggia",
+      "dwell": "Sosta · Vista condivisa",
+      "selection": "Selezione · Ricordi",
+      "flick": "Scatto · Lame",
+      "stroke": "Trascina · Aste nere",
+      "type": "Scrittura · Onde d’inchiostro",
+      "combo": "Triplo clic · Grande repulsione"
+    },
     "madaraHint": "Clic per lo Sharingan, clic destro per respingere, doppio clic per la Zanna di luce. Tieni premuto per un secondo e rilascia per far cadere due meteore. Premi la rotella per colpire o traccia un cerchio per lo Tsukuyomi infinito.",
     "madaraPlayAll": "Riproduci tutto",
     "madaraEffects": {
@@ -704,6 +722,10 @@
       "1": "Scontro",
       "2": "Faccia a faccia",
       "3": "Doppie pupille"
+    },
+    "six-paths": {
+      "1": "Notte al Villaggio della Pioggia",
+      "2": "Le sei vie di Pain"
     },
     "madara": {
       "1": "Luna di sangue",

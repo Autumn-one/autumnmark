@@ -5,6 +5,7 @@ import { shanks } from '../shanks/effects'
 import { bijuu } from '../bijuu'
 import { moonLions } from '../moonLions/ink'
 import { shisui } from '../shisui'
+import { sixPaths } from '../sixPaths'
 import { madara } from '../madara'
 import { tempest } from '../tempest'
 import { eren } from '../eren/gestures'
@@ -64,6 +65,7 @@ import {
 } from './sky'
 
 export const designs = {
+  'six-paths': sixPaths,
   madara,
   berserk,
   monv,

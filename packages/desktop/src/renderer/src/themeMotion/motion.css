@@ -1,3 +1,14 @@
+@keyframes am-rain-ripple {
+  from { scale: 0.1; opacity: 0; }
+  22% { opacity: 0.72; }
+  to { scale: 1.3; opacity: 0; }
+}
+.theme-motion-scene .am-rain-ripple {
+  position: absolute;
+  aspect-ratio: 5;
+  border: 1px solid #edbdffa8;
+  border-radius: 50%;
+}
 @keyframes am-bell-rain {
   from { translate: 0 -28px; opacity: 0; }
   30%, 75% { opacity: 0.55; }

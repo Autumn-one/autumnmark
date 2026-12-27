@@ -12,7 +12,8 @@ import {
 describe('illustrated heading covers', () => {
   it('keeps distinct artwork for all default and optional cover slots', () => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(45)
+    expect(sets).toHaveLength(46)
+    expect(sets).toContain('six-paths')
     expect(sets).toContain('shisui')
     expect(sets).toContain('shanks')
     expect(sets).toContain('bijuu')
@@ -47,13 +48,17 @@ describe('illustrated heading covers', () => {
       const files: Record<string, string> = index.themes[id].files
       const images = coverImages(id, files)
       const choices = availableSlots(id)
-      expect(choices.slice(0, slots.length)).toEqual(['monv', 'shanks'].includes(id) ? [1, 2] : ['moon-lions', 'madara', 'tempest', 'twin-shi', 'shi-yi', 'huo-linger', 'huang-tiandi', 'willow-god', 'berserk'].includes(id) ? [1, 2, 3] : slots)
+      expect(choices.slice(0, slots.length)).toEqual(['monv', 'shanks', 'six-paths'].includes(id) ? [1, 2] : ['moon-lions', 'madara', 'tempest', 'twin-shi', 'shi-yi', 'huo-linger', 'huang-tiandi', 'willow-god', 'berserk'].includes(id) ? [1, 2, 3] : slots)
       for (const slot of choices) {
         const path = `themeCovers/art/${id}-${slot}`
         if (slot !== 1) {
           const url = files[path + '.webp']
           expect(images).toContain(`--am-art-${slot}:url("${url}")`)
           artwork.add(url)
+        }
+        if (id === 'six-paths') {
+          expect(files[slot === 1 ? 'assets/themes/six-paths/rain.webp' : path + '.webp']).toBeTruthy()
+          continue
         }
         if (id === 'monv') {
           expect(files[slot === 1 ? 'assets/themes/monv/black.webp' : path + '.webp']).toBeTruthy()
@@ -65,7 +70,7 @@ describe('illustrated heading covers', () => {
       }
     }
     expect(artwork.size).toBe(sets.reduce((total, id) => total + availableSlots(id).length - 1, 0))
-    expect(panoramas.size).toBe(artwork.size + sets.length - availableSlots('monv').length)
+    expect(panoramas.size).toBe(artwork.size + sets.length - availableSlots('monv').length - availableSlots('six-paths').length)
   })
 
   it('uses Shanks lettering only for matching inactive headings and follows pinned covers in quotes', () => {

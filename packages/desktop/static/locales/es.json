@@ -439,6 +439,24 @@
       "reward": "Aleteo"
     },
     "twinShiHint": "Haz clic para desplegar las alas de Kunpeng o clic derecho para activar las pupilas dobles. Mantén pulsado y suelta para invocar el juicio celestial. Dibuja un círculo para abrir diez grutas.",
+    "sixPathsHint": "Haz clic para repeler y clic derecho para atraer. Mantén pulsado y suelta para formar un satélite. El botón central lanza un cohete, un círculo invoca y la rueda absorbe chakra.",
+    "sixPathsEffects": {
+      "click": "Clic · Repulsión",
+      "context": "Clic derecho · Atracción",
+      "charge": "Mantener · Chibaku Tensei",
+      "middle": "Botón central · Puño cohete",
+      "circle": "Círculo · Invocación",
+      "wheel": "Rueda · Absorber chakra",
+      "arrival": "Entrada · Restauración",
+      "departure": "Salida · Extracción del alma",
+      "hover": "Mover · Tigre de lluvia",
+      "dwell": "Reposo · Visión compartida",
+      "selection": "Selección · Leer recuerdos",
+      "flick": "Gesto rápido · Cuchillas",
+      "stroke": "Arrastrar · Barras negras",
+      "type": "Escribir · Ondas de tinta",
+      "combo": "Triple clic · Gran repulsión"
+    },
     "madaraHint": "Haz clic para activar el Sharingan, clic derecho para reflejar o doble clic para el Colmillo de Luz. Mantén pulsado un segundo y suelta para invocar dos meteoritos. Pulsa el botón central para cortar o traza un círculo para el Tsukuyomi Infinito.",
     "madaraPlayAll": "Reproducir todo",
     "madaraEffects": {
@@ -704,6 +722,10 @@
       "1": "Choque",
       "2": "Cara a cara",
       "3": "Pupilas dobles"
+    },
+    "six-paths": {
+      "1": "Noche en la Aldea de la Lluvia",
+      "2": "Los seis caminos de Pain"
     },
     "madara": {
       "1": "Luna de sangre",

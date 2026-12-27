@@ -23,6 +23,7 @@ import { duration as shisuiDuration, radius as shisuiRadius } from './shisui'
 import { duration as crowDuration } from './itachi'
 import { circleDuration as novaDuration } from './namek/nova'
 import { gearDurations, leoBazooka } from './gearFourth'
+import { sixPathTimes } from './sixPaths'
 import { gateDurations, type GateGesture } from './eightGates'
 import { flightDuration, SwordFlight, swordTrail, tianyaCast } from './tianya/gestures'
 
@@ -49,8 +50,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const danxin = scene.effect === 'danxin'
   const willow = scene.effect === 'willow'
   const pupils = scene.effect === 'doublePupils'
-  const paneStage = scene.effect === 'eightGates' || scene.effect === 'gearFourth'
-  const paneTimings = scene.effect === 'gearFourth' ? gearDurations : gateDurations
+  const paneStage = scene.effect === 'sixPaths' || scene.effect === 'eightGates' || scene.effect === 'gearFourth'
+  const paneTimings = scene.effect === 'gearFourth' ? gearDurations : scene.effect === 'sixPaths' ? sixPathTimes : gateDurations
   const shiYi = scene.effect === 'shiYi'
   const huang = scene.effect === 'huang'
   const duel = huang || pupils || shiYi || scene.effect === 'twinShi' || scene.effect === 'berserk'

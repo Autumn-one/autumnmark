@@ -1,4 +1,5 @@
 import { shisuiReaction } from '../shisui/reactions'
+import { sixPathResponse } from '../sixPaths'
 import { madaraResponse } from '../madara'
 import { tempestScene } from '../tempest'
 import { paths } from '../eren/scenes'
@@ -44,6 +45,7 @@ import { frostResponse } from '../../themeMotion/haku/weather'
 export type { Reaction } from './ink'
 
 const reactions = {
+  sixPaths: { duration: 1250, draw: sixPathResponse },
   madara: { duration: 1000, draw: madaraResponse },
   gearFourth: { duration: 2170, draw: gearReaction },
   eightGates: { duration: 1660, draw: gateReaction },

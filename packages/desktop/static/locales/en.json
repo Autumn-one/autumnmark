@@ -568,6 +568,24 @@
       "reward": "Check · Fledgling wings"
     },
     "twinShiHint": "Click for Kunpeng wings or right-click for Double Pupils. Hold and release for heavenly judgment, middle-click for nine Qilin steps, or trace a circle to open ten grottoes.",
+    "sixPathsHint": "Click to repel and right-click to pull. Hold and release to form a satellite. Middle-click to launch a rocket, draw a circle to summon, or scroll to absorb chakra.",
+    "sixPathsEffects": {
+      "click": "Click · Almighty Push",
+      "context": "Right click · Universal Pull",
+      "charge": "Hold · Planetary Devastation",
+      "middle": "Middle click · Rocket Fist",
+      "circle": "Circle · Summoning",
+      "wheel": "Wheel · Chakra absorption",
+      "arrival": "Enter · Restoration",
+      "departure": "Leave · Soul extraction",
+      "hover": "Move · Rain Tiger",
+      "dwell": "Hover · Shared vision",
+      "selection": "Select · Read memories",
+      "flick": "Flick · Hidden blades",
+      "stroke": "Drag · Black receivers",
+      "type": "Type · Ink ripples",
+      "combo": "Triple click · Great Almighty Push"
+    },
     "madaraHint": "Click for Sharingan, right-click to reflect, or double-click for Light Fang. Hold for a second and release to drop two meteors. Middle-click to slash or trace a circle for Infinite Tsukuyomi.",
     "madaraPlayAll": "Play all",
     "madaraEffects": {
@@ -833,6 +851,10 @@
       "1": "Clash",
       "2": "Face-off",
       "3": "Double Pupils"
+    },
+    "six-paths": {
+      "1": "Rain Village at night",
+      "2": "Six Paths of Pain"
     },
     "madara": {
       "1": "Blood Moon",

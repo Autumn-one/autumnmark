@@ -13,6 +13,7 @@ const accents = {
   'mar-heaven': [[69, 47, '#ffcc68'], [67, 66, '#59d8ff'], [73, 21, '#ff3652'], [73, 50, '#a2e9ff']],
   parasyte: [[66, 39, '#93ece2'], [65, 89, '#ffd089'], [63, 72, '#ff754a'], [58, 59, '#ffd794']],
   shisui: [[68, 64, '#8edcc4'], [88, 33, '#70ffdb'], [67, 57, '#ff8e40'], [54, 43, '#81ff8f']],
+  'six-paths': [[50, 42, '#df9dff']],
   madara: [[75, 44, '#ff3423'], [68, 68, '#ff8542']],
   'code-geass': [[72, 45, '#f43e68'], [73, 33, '#c194fa'], [74, 37, '#fec480'], [77, 63, '#f75578']],
   bleach: [[70, 49, '#ed4434'], [80, 70, '#ed3922'], [68, 32, '#f785ab'], [72, 65, '#ffe4d2']],
@@ -194,7 +195,7 @@ export function titleLayoutRules(base: string, headings: readonly { title: strin
       return `${coverSelector}:nth-child(${index + 1} of ${coverHeading}){--am-title-size:clamp(16px,${size}cqi,74px)}`
     }).join('\n')
   }
-  if (base === 'shisui' || base === 'moon-lions' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'huang-tiandi' || base === 'willow-god' || base === 'xianni-danxin' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' || isAnimeTheme(base)) {
+  if (base === 'shisui' || base === 'moon-lions' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'huang-tiandi' || base === 'willow-god' || base === 'xianni-danxin' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'six-paths' || base === 'code-geass' || isAnimeTheme(base)) {
     const limit = base === 'huang-tiandi' || base === 'willow-god' ? 3 : base === 'xianni-danxin' ? 4 : 10
     const longTitles = headings.flatMap(({ title }, i) => title.length > limit
       ? [coverSelector + ':nth-child(' + (i + 1) + ' of ' + coverHeading + ')'] : [])
@@ -226,6 +227,7 @@ export function titleLayoutRules(base: string, headings: readonly { title: strin
 export function coverRules(plan: CoverPlan, headings: readonly { key: string }[], base?: CoverTheme): string {
   const rule = (position: string, slot: number) => `${coverSelector}:nth-child(${position} of ${coverHeading}){
     --am-slot:${slot};
+    ${base === 'six-paths' ? slot === 2 ? '--paths-poster:1;--paths-align:center;' : '--paths-poster:0;--paths-align:start;' : ''}
     ${base === 'shanks' ? slot === 2 ? '--shanks-shade:#100708e3;--shanks-measure:32cqi;' : '--shanks-shade:transparent;--shanks-measure:46cqi;' : ''}
     ${base === 'bijuu' ? "--bijuu-seal:'" + '九一二三四五六七八'[slot - 1] + "尾';--bijuu-ink:var(--am-color-" + slot + ",var(--themeColor));" : ''}
     ${base === 'gear-fourth' ? `--gear-cut:var(--gear-cut-${slot});--gear-mask:var(--gear-mask-${slot},var(--gear-fade));--gear-ink:var(--gear-ink-${slot},var(--h1Color));` : ''}
@@ -238,7 +240,7 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
     --am-color:var(--am-color-${slot},transparent);
     ${base === 'fujihana' ? `--am-label:var(--am-label-${slot});` : ''}
     --am-frame-name:${slot === 1 ? '--am-original' : 'none'};
-    --am-glow:${slot === 1 || base === 'gear-fourth' || base === 'shisui' || base === 'monv' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'double-pupils' || base === 'huang-tiandi' || base === 'willow-god' || base === 'xianni-danxin' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' ? 'none' : 'am-cover-glow'};
+    --am-glow:${slot === 1 || base === 'gear-fourth' || base === 'shisui' || base === 'monv' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'double-pupils' || base === 'huang-tiandi' || base === 'willow-god' || base === 'xianni-danxin' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'six-paths' || base === 'code-geass' ? 'none' : 'am-cover-glow'};
   }`
   const rules = plan.order.map((slot, index) => rule(`${plan.order.length}n+${index + 1}`, slot))
   if (base === 'bijuu') rules.push(`.mu-container{--bijuu-first:${plan.order[0]}}`)

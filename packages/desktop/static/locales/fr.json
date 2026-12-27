@@ -439,6 +439,24 @@
       "reward": "Battement d’ailes"
     },
     "twinShiHint": "Cliquez pour déployer les ailes du Kunpeng ou faites un clic droit pour les pupilles doubles. Maintenez puis relâchez pour le jugement céleste. Tracez un cercle pour ouvrir dix grottes.",
+    "sixPathsHint": "Cliquez pour repousser, faites un clic droit pour attirer. Maintenez puis relâchez pour former un satellite. Le clic central lance une fusée, un cercle invoque et la molette absorbe le chakra.",
+    "sixPathsEffects": {
+      "click": "Clic · Répulsion",
+      "context": "Clic droit · Attraction",
+      "charge": "Maintien · Chibaku Tensei",
+      "middle": "Clic central · Poing fusée",
+      "circle": "Cercle · Invocation",
+      "wheel": "Molette · Absorption",
+      "arrival": "Entrée · Restauration",
+      "departure": "Sortie · Extraction de l’âme",
+      "hover": "Déplacement · Tigre de pluie",
+      "dwell": "Survol · Vision partagée",
+      "selection": "Sélection · Souvenirs",
+      "flick": "Geste vif · Lames",
+      "stroke": "Glisser · Tiges noires",
+      "type": "Saisie · Ondes d’encre",
+      "combo": "Triple clic · Grande répulsion"
+    },
     "madaraHint": "Un clic active le Sharingan, un clic droit renvoie le choc, un double-clic lance le Croc de lumière. Maintenez une seconde puis relâchez pour faire tomber deux météores. Cliquez sur la molette pour trancher ou tracez un cercle pour le Tsukuyomi infini.",
     "madaraPlayAll": "Tout lire",
     "madaraEffects": {
@@ -704,6 +722,10 @@
       "1": "Choc",
       "2": "Face-à-face",
       "3": "Pupilles doubles"
+    },
+    "six-paths": {
+      "1": "Nuit au village de la Pluie",
+      "2": "Les six corps de Pain"
     },
     "madara": {
       "1": "Lune de sang",

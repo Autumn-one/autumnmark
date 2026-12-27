@@ -105,6 +105,7 @@ import tempestStyles from '../assets/themes/tempest.theme.css?raw'
 import erenStyles from '../assets/themes/eren.theme.css?raw'
 import dorothyStyles from '../assets/themes/dorothy.theme.css?raw'
 import marStyles from '../assets/themes/mar-heaven.theme.css?raw'
+import sixPathsStyles from '../assets/themes/six-paths.theme.css?raw'
 import madaraStyles from '../assets/themes/madara.theme.css?raw'
 import geassStyles from '../assets/themes/code-geass.theme.css?raw'
 import parasyteStyles from '../assets/themes/parasyte.theme.css?raw'
@@ -177,6 +178,7 @@ const builtinStyles: Record<string, (css?: string) => string> = {
   dorothy: (css = dorothyStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   'mar-heaven': (css = marStyles) => folio(lightTheme, afterSchoolStyles, animeStyles, css),
   parasyte: (css = parasyteStyles) => folio(lightTheme, afterSchoolStyles, animeStyles, css),
+  'six-paths': (css = sixPathsStyles) => folio(dark(), css),
   madara: (css = madaraStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   'code-geass': (css = geassStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   bleach: (css = bleachStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),

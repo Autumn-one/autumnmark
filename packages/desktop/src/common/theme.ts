@@ -29,6 +29,10 @@ export const featuredThemes = [
     id: 'madara', name: '血月降临', dark: true, background: '#151315',
     keywords: '血月降臨 火影忍者 宇智波斑 うちはマダラ 写轮眼 寫輪眼 轮回眼 輪迴眼 须佐能乎 須佐能乎 天碍震星 无限月读 無限月讀 Naruto Uchiha Madara Blood Moon'
   },
+  {
+    id: 'six-paths', name: '佩恩六道 · 雨隐天罚', dark: true, background: '#100e1c',
+    keywords: '火影忍者 長門 长门 弥彦 晓 雨隱天罰 雨隐村 轮回眼 輪迴眼 神罗天征 神羅天征 地爆天星 万象天引 ペイン六道 Naruto Pain Nagato Yahiko Rinnegan Six Paths'
+  },
   { id: 'valley-rift', name: '山河两断', dark: false, background: '#fcf4e2' },
   { id: 'valley-reunion', name: '和解之印', dark: true, background: '#071328' },
   {

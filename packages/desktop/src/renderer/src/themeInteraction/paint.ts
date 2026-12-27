@@ -2,6 +2,7 @@ import { shisuiWriting, writingTimes } from './shisui/reactions'
 import { writing as crowWriting } from './itachi'
 import { beastIndex, durations as bijuuDurations, effects as bijuuEffects, techniques as bijuuTechniques } from './bijuu'
 import { addGlow, renderEffect } from './bijuu/stage'
+import { sixPathTimes, sixPathResponse } from './sixPaths'
 import { paintMadara } from './madara'
 import { paintWriting, type Writing } from './doublePupils'
 import { tempestWriting } from './tempest'
@@ -42,7 +43,11 @@ import { quillWind, writeWind } from './dorothy/scenes'
 import { animeResponse } from './anime/response'
 
 type Pen = CanvasRenderingContext2D
-type ResponseKind = 'sand-bind' | Reaction | Writing | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
+type ResponseKind = 'memory' | 'sand-bind' | Reaction | Writing | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
+const sixPathTimings: Partial<Record<ResponseKind, number>> = {
+  click: sixPathTimes.click, scene: sixPathTimes.click, context: sixPathTimes.context, double: sixPathTimes.dwell,
+  open: sixPathTimes.arrival, leave: sixPathTimes.departure, type: sixPathTimes.type, memory: sixPathTimes.selection
+}
 const pupilSizes: Partial<Record<ResponseKind, number>> = { context: 620, double: 476, allDone: 476, focus: 476, type: 82, click: 340 }
 const huangDurations: Partial<Record<ResponseKind, number>> = {
   click: 800, context: 1580, type: 410, double: 1630, open: 2160, leave: 1590, save: 1320, reward: 1060
@@ -107,6 +112,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
   const shanks = scene.effect === 'shanks'
   const bijuu = scene.effect === 'bijuu'
   const lions = scene.effect === 'moonLions'
+  const sixPaths = scene.effect === 'sixPaths'
   const gates = scene.effect === 'eightGates'
   const gear = scene.effect === 'gearFourth'
   const anime = isAnimeTheme(scene.effect) ? scene.effect : undefined
@@ -134,7 +140,10 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const crow = scene.effect === 'crowMoon'
     const largeContext = (lions || wind || danxin || scene.effect === 'madara' || scene.effect === 'sandBone' || scene.effect === 'fireOath' || duel || willow) && kind === 'context'
     let size = full ? 174 : 110
-    if (shisui && shisuiSizes[kind]) size = (full ? 1 : 0.67) * shisuiSizes[kind]
+    if (sixPaths) {
+      const diameter = kind === 'context' ? 670 : kind === 'click' ? 540 : kind === 'double' ? 440 : kind === 'type' ? 92 : 170
+      size = diameter * (full ? 1 : 0.66)
+    } else if (shisui && shisuiSizes[kind]) size = (full ? 1 : 0.67) * shisuiSizes[kind]
     else if (bijuu) {
       const diameter = kind === 'context' ? 490 : kind === 'double' ? 440 : kind === 'type' ? 86 : kind === 'click' ? 292 : 224
       size = full ? diameter : diameter * .71
@@ -192,7 +201,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const left = area?.left ?? point.x - width / 2
     const top = area?.top ?? point.y - height / 2
     const origin = { x: point.x - left, y: point.y - top }
-    const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind, gear || shanks || bijuu || gates || lions || shisui ? 1600000 : Infinity)
+    const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind, sixPaths || gear || shanks || bijuu || gates || lions || shisui ? 1600000 : Infinity)
     if (!c) return
     const { canvas } = c
     if (shisui && (kind === 'click' || kind === 'reward' || kind === 'scene' || kind === 'open')) {
@@ -220,7 +229,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       : bijuu && (kind === 'open' || kind === 'leave') ? (kind === 'open' ? 1540 : 870) : undefined
     const gateTiming = shisui ? shisuiTimings[kind] : shanks ? redHairTimings[kind] : lions ? lionTimings[kind] : gates ? gateTimings[kind] : undefined
     const flowerDuration = jietian && kind === 'context' ? 2120 : undefined
-    const themeDuration = danxin ? danxinDurations[kind] : willow ? willowDurations[kind] : undefined
+    const themeDuration = sixPaths ? sixPathTimings[kind] : danxin ? danxinDurations[kind] : willow ? willowDurations[kind] : undefined
     const windDuration = wind ? windDurations[kind] : undefined
     const themedDuration = huang ? huangDurations[kind] : themeDuration
     const duration = response?.duration ?? gearTiming ?? bijuuTiming ?? gateTiming ?? windDuration ?? flowerDuration ?? themedDuration ?? heavenDuration ?? namekDuration ?? durationMs(kind, full, arc?.duration)
@@ -236,6 +245,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       c.globalAlpha = Math.min(1, t * 14, (1 - t) * 3) * (full ? 1 : 0.81)
       if (response) {
         response.paint(c, t)
+      } else if (sixPaths && (kind === 'memory' || kind === 'open' || kind === 'leave' || kind === 'type')) {
+        sixPathResponse(c, { kind, origin, t, width, height, full })
       } else if (shisui && (kind === 'open' || kind === 'leave' || kind === 'type')) {
         shisuiWriting(c, kind, t, width, height)
       } else if (shanks && (kind === 'open' || kind === 'leave' || kind === 'type')) {

@@ -439,6 +439,24 @@
       "reward": "Kanat çırpışı"
     },
     "twinShiHint": "Kunpeng kanatları için tıklayın, çift göz bebeği için sağ tıklayın. Göksel yargı için basılı tutup bırakın. On mağarayı açmak için bir daire çizin.",
+    "sixPathsHint": "İtmek için tıklayın, çekmek için sağ tıklayın. Uydu oluşturmak için basılı tutup bırakın. Orta tuş roket fırlatır, daire çağrı yapar ve tekerlek çakrayı emer.",
+    "sixPathsEffects": {
+      "click": "Tık · İtme",
+      "context": "Sağ tık · Çekme",
+      "charge": "Basılı tut · Chibaku Tensei",
+      "middle": "Orta tık · Roket yumruk",
+      "circle": "Daire · Çağırma",
+      "wheel": "Tekerlek · Çakra emme",
+      "arrival": "Giriş · Onarım",
+      "departure": "Çıkış · Ruh çekme",
+      "hover": "Hareket · Yağmur kaplanı",
+      "dwell": "Bekleme · Ortak görüş",
+      "selection": "Seçim · Anıları okuma",
+      "flick": "Savurma · Bıçaklar",
+      "stroke": "Sürükleme · Siyah çubuklar",
+      "type": "Yazma · Mürekkep dalgaları",
+      "combo": "Üç tık · Büyük itme"
+    },
     "madaraHint": "Sharingan için tıklayın, yansıtmak için sağ tıklayın, Işık Dişi için çift tıklayın. İki gök taşı için bir saniye basılı tutup bırakın. Kılıç darbesi için orta tuşa basın veya Sonsuz Tsukuyomi için daire çizin.",
     "madaraPlayAll": "Tümünü oynat",
     "madaraEffects": {
@@ -704,6 +722,10 @@
       "1": "Çarpışma",
       "2": "Karşılaşma",
       "3": "Çift göz bebeği"
+    },
+    "six-paths": {
+      "1": "Yağmur Köyü’nde gece",
+      "2": "Pain’in Altı Yolu"
     },
     "madara": {
       "1": "Kanlı Ay",

@@ -439,6 +439,24 @@
       "reward": "Bater de asas"
     },
     "twinShiHint": "Clique para abrir as asas de Kunpeng ou use o botão direito para as pupilas duplas. Segure e solte para invocar o julgamento celeste. Desenhe um círculo para abrir dez grutas.",
+    "sixPathsHint": "Clique para repelir e use o botão direito para atrair. Segure e solte para formar um satélite. O botão do meio lança um foguete, um círculo invoca e a roda absorve chakra.",
+    "sixPathsEffects": {
+      "click": "Clique · Repulsão",
+      "context": "Botão direito · Atração",
+      "charge": "Segurar · Chibaku Tensei",
+      "middle": "Botão do meio · Punho foguete",
+      "circle": "Círculo · Invocação",
+      "wheel": "Roda · Absorver chakra",
+      "arrival": "Entrada · Restauração",
+      "departure": "Saída · Extração da alma",
+      "hover": "Mover · Tigre da chuva",
+      "dwell": "Repouso · Visão compartilhada",
+      "selection": "Seleção · Ler memórias",
+      "flick": "Gesto rápido · Lâminas",
+      "stroke": "Arrastar · Hastes negras",
+      "type": "Digitar · Ondas de tinta",
+      "combo": "Clique triplo · Grande repulsão"
+    },
     "madaraHint": "Clique para ativar o Sharingan, clique com o botão direito para refletir ou duas vezes para a Presa de Luz. Segure por um segundo e solte para invocar dois meteoros. Clique com o botão do meio para cortar ou trace um círculo para o Tsukuyomi Infinito.",
     "madaraPlayAll": "Reproduzir tudo",
     "madaraEffects": {
@@ -704,6 +722,10 @@
       "1": "Choque",
       "2": "Frente a frente",
       "3": "Pupilas duplas"
+    },
+    "six-paths": {
+      "1": "Noite na Vila da Chuva",
+      "2": "Seis Caminhos de Pain"
     },
     "madara": {
       "1": "Lua de sangue",

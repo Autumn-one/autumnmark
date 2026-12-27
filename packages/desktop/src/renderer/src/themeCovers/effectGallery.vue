@@ -25,7 +25,7 @@
     />
     <div class="playback">
       <button
-        v-if="base === 'gear-fourth' || base === 'madara' || base === 'seven-gods' || base === 'xianni-moon'"
+        v-if="base === 'gear-fourth' || base === 'six-paths' || base === 'madara' || base === 'seven-gods' || base === 'xianni-moon'"
         type="button"
         class="play-all"
         :aria-pressed="sequence"
@@ -101,10 +101,11 @@ import { prepareShiYi } from '../themeInteraction/shiYi/ink'
 import { prepareWind } from '../themeInteraction/dorothy/magic'
 import { duelEffects, paintDuelEffect } from '../themeInteraction/duelGallery'
 import { prepareBattlefield } from '../themeInteraction/monv/spells'
+import { sixPathPreviews } from '../themeInteraction/sixPaths'
 import { chargeTime, durations, madaraEffects, prepareMadara, replayMadara } from '../themeInteraction/madara'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'gear-fourth' | 'seven-gods' | 'dorothy' | 'monv' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'double-pupils' | 'huang-tiandi' | 'willow-god' | 'xianni-danxin' | 'xianni-moon' | 'berserk' }>()
+const props = defineProps<{ base: 'gear-fourth' | 'seven-gods' | 'dorothy' | 'monv' | 'six-paths' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'double-pupils' | 'huang-tiandi' | 'willow-god' | 'xianni-danxin' | 'xianni-moon' | 'berserk' }>()
 type Preview = { label: string; duration?: number; paint: (c: CanvasRenderingContext2D, t: number) => void }
 const danxinDurations: Partial<Record<typeof duelEffects[number], number>> = {
   ...timing, charge: timing.charge + timing.release, scene: 2120
@@ -139,6 +140,7 @@ function previews(): Preview[] {
       paint: (c, t) => paintPreview(c, kind, t)
     }))
   }
+  if (base === 'six-paths') return sixPathPreviews
   if (base === 'madara') {
     return madaraEffects.map(kind => ({
       label: 'experience.madaraEffects.' + kind,
@@ -351,6 +353,21 @@ onBeforeUnmount(pause)
 .shi-yi-gallery { background: linear-gradient(#03161c99, #03161cdd), var(--scene-side) center / cover; }
 .shi-yi-gallery canvas { mix-blend-mode: screen; }
 .shi-yi-gallery button[aria-pressed=true] { border-color: #75e5ce; color: #ffe5b2; }
+.six-paths-gallery {
+  background: #100e1c;
+  border-color: #59466b;
+  width: min(920px, 94vw);
+}
+.six-paths-gallery canvas {
+  width: min(100%, 89vh);
+  height: auto;
+  max-height: none;
+  margin: 12px auto;
+  background: var(--cover-art) center / cover #100e1c;
+}
+.six-paths-gallery .effects { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
+.six-paths-gallery button:is(:hover, [aria-pressed=true]) { color: #f1e7ff; border-color: #a476dd; background: #332648; }
+.six-paths-gallery input { accent-color: #c296ff; }
 .madara-gallery {
   background: #151315;
   border-color: #80393a;

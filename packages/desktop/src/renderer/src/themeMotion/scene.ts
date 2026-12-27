@@ -398,6 +398,15 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       haze(title, 64, 4, 47, 40, '#ffcf7966', 'breathe', 5)
       sky(title, full ? 27 : 12, ['#ffde8c', '#ffe8c6', '#e69b23'], 5, 77)
       break
+    case 'six-paths':
+      rain(title, full ? 64 : 26)
+      for (let i = 0; i < (full ? 20 : 8); i++) {
+        const drop = make(title, 'am-rain-ripple', {
+          top: pct(random(78, 92)), left: pct(random(55, 85)), width: pct(random(1.8, 4.4))
+        })
+        loop(drop, 'rain-ripple', random(1.2, 2.7))
+      }
+      break
     case 'rain-bells':
       rain(title, full ? 24 : 12)
       break
@@ -684,6 +693,9 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'seven-gods':
       flecks(air, 23, ['#eeb45e', '#acdfae'], 'glint', [3, 7])
       falls(air, 8, 'leaf', '#bbdf8c', '#5f9270', [5, 11], 18)
+      break
+    case 'six-paths':
+      rain(air, full ? 84 : 32)
       break
     case 'rain-bells':
       rain(air, 18)

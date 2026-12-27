@@ -226,6 +226,19 @@
         "themeCovers/art/madara-3.webp": "90f42a9a888b4c99e380d7628d8e3ae6cff4196fad3713a7593cdcde2c9d00e7"
       }
     },
+    "six-paths": {
+      "revision": 2,
+      "files": {
+        "assets/themes/six-paths.theme.css": "7931a7d89924ec5bdecea28e7c7428627b7c5f1c1c9dfc9f35764e59161e9aba",
+        "assets/themes/six-paths/rain.webp": "1ec7d31307743574cc20fe6ab4f9e1430878d209be34c9db9fd574047aa5f5a5",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/rain.ogg": "a47fffc6d52261a94749e854a35b2a0bdb9e2be38baf8cb23b098af5806a9111",
+        "themeAudio/sounds/rift.ogg": "c9999e6e71c663261ff652931e13c03d2cf7cfce72226eadc7976221beb412f7",
+        "themeAudio/sounds/spark.ogg": "a9d8d81c8c3ecc5230fb5a0084ecd1c62e382ae8f8af31aa740ae4d4c4bde1c8",
+        "themeCovers/art/six-paths-2.webp": "1d20f412fadc5502e98559237c009bb9e311c76a1e284598f3c24005726f07f2"
+      }
+    },
     "valley-rift": {
       "revision": 2,
       "files": {
