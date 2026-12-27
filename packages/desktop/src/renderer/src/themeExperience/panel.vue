@@ -261,6 +261,7 @@ const hint = computed(() => {
     case 'eight-gates': return 'experience.eightGatesHint'
     case 'shisui': return 'experience.shisuiHint'
     case 'shanks': return 'experience.shanksHint'
+    case 'bijuu': return 'experience.bijuuHint'
     case 'moon-lions': return 'experience.moonLionsHint'
     case 'hinata': return 'experience.hinataHint'
     case 'valley-rift': return 'experience.riftHint'

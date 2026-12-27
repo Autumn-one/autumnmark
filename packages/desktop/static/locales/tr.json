@@ -477,6 +477,79 @@
     "animeHint": "Fareyi hareket ettirin, tıklayın, çift tıklayın veya sağ tıklayın. Kapağı canlandırmak için bir H1 üzerinde bekleyin.",
     "shisuiHint": "Kotoamatsukami için tamamen dolunca bırakın veya bir daire çizin. Ani hareket için orta tuşa, zümrüt iğneler için Shift ile orta tuşa basın.",
     "shanksHint": "Kamusari için sol düğmeyi basılı tutup bırakın. Sağ tık kral hakisini açığa çıkarır, orta tık göğü yarar. Bayrağı çekmek için bir daire çizin.",
+    "bijuuHint": "Hızlı hareketler ve sınır geçişleri kapağa göre değişir. Küre için basılı tutup bırakın, mühürlemek için daire çizin.",
+    "bijuu": {
+      "compare": "Hareketleri karşılaştır",
+      "playNine": "Dokuzunu oynat",
+      "open": "Serbest bırak",
+      "leave": "Mühürle",
+      "actions": {
+        "circle": "Daire",
+        "click": "Tıkla",
+        "double": "Çift tık",
+        "middle": "Orta tuş",
+        "wheel": "Kaydır",
+        "dwell": "Beklet",
+        "hover": "Hareket",
+        "context": "Sağ tık",
+        "release": "Bırak",
+        "open": "Aç",
+        "leave": "Ayrıl",
+        "arrival": "Giriş",
+        "departure": "Çıkış",
+        "flick": "Hızlı kaydır",
+        "combo": "Üçlü tık",
+        "selection": "Seçim",
+        "type": "Yaz"
+      },
+      "moves": {
+        "circle": "Sand Seal",
+        "click": "Azure Claws",
+        "double": "Coral Breakers",
+        "middle": "Lava Eruption",
+        "wheel": "Boil Release",
+        "dwell": "Caustic Mist",
+        "hover": "Scale Powder",
+        "context": "Eight Ink Arms",
+        "release": "Tailed Beast Ball",
+        "combo": "Chakra Barrage",
+        "selection": "Sand Bind",
+        "type": "Ink Stamp"
+      },
+      "flick": {
+        "1": "Sand Volley",
+        "2": "Flame Claws",
+        "3": "Shell Charge",
+        "4": "Lava Bomb",
+        "5": "Horn Rush",
+        "6": "Acid Shot",
+        "7": "Scale Gust",
+        "8": "Tentacle Sweep",
+        "9": "Beast Ball Shot"
+      },
+      "arrival": {
+        "1": "Sand Wall",
+        "2": "Twin Flames",
+        "3": "Coral Palm",
+        "4": "Volcanic Rise",
+        "5": "Steam Pressure",
+        "6": "Bubble Veil",
+        "7": "Six Wings",
+        "8": "Eightfold Coil",
+        "9": "Nine Tails"
+      },
+      "departure": {
+        "1": "Sand Burial",
+        "2": "Ghost Flame",
+        "3": "Whirlpool",
+        "4": "Cooling Crust",
+        "5": "Steam Vent",
+        "6": "Corrosion",
+        "7": "Scale Screen",
+        "8": "Ink Seal",
+        "9": "Chakra Core"
+      }
+    },
     "moonLionsHint": "Güç toplamak için sol tuşu basılı tutup saldırmak için bırakın. Kalkan için daire çizin, Vakum Avucu için orta tuşa basın.",
     "hinataHint": "İki aslanı çağırmak için herhangi bir H1 başlığının sağındaki resme tıklayın.",
     "capabilities": "Hareket, etkileşim ve müzik",
@@ -651,6 +724,17 @@
     "shanks": {
       "1": "Kızıl Saçlı Shanks",
       "2": "Kamusari"
+    },
+    "bijuu": {
+      "1": "Kurama",
+      "2": "Shukaku",
+      "3": "Matatabi",
+      "4": "Isobu",
+      "5": "Son Gokū",
+      "6": "Kokuō",
+      "7": "Saiken",
+      "8": "Chōmei",
+      "9": "Gyūki"
     },
     "moon-lions": {
       "1": "Ay ışığında aslanlar",

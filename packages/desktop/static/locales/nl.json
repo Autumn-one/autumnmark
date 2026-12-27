@@ -477,6 +477,79 @@
     "animeHint": "Beweeg de muis, klik, dubbelklik of klik met rechts. Houd de muis boven een H1 om de omslag te animeren.",
     "shisuiHint": "Laat bij volledige lading los of teken een cirkel voor Kotoamatsukami. Klik met de middelste muisknop voor Shunshin en houd daarbij Shift ingedrukt voor smaragdgroene naalden.",
     "shanksHint": "Houd de linkermuisknop vast en laat los voor Kamusari. Rechtsklik voor koningshaki, klik met de middelste knop om de hemel te splijten. Teken een cirkel om de vlag te hijsen.",
+    "bijuuHint": "Snelle bewegingen en randpassages volgen de omslag. Houd ingedrukt en laat los voor de bal. Teken een cirkel om te verzegelen.",
+    "bijuu": {
+      "compare": "Gebaren vergelijken",
+      "playNine": "Alle negen",
+      "open": "Bevrijden",
+      "leave": "Verzegelen",
+      "actions": {
+        "circle": "Cirkel",
+        "click": "Klik",
+        "double": "Dubbelklik",
+        "middle": "Middelklik",
+        "wheel": "Scrollen",
+        "dwell": "Stilstaan",
+        "hover": "Bewegen",
+        "context": "Rechtsklik",
+        "release": "Loslaten",
+        "open": "Openen",
+        "leave": "Verlaten",
+        "arrival": "Naar binnen",
+        "departure": "Naar buiten",
+        "flick": "Veeg",
+        "combo": "Driemaal",
+        "selection": "Selectie",
+        "type": "Typen"
+      },
+      "moves": {
+        "circle": "Sand Seal",
+        "click": "Azure Claws",
+        "double": "Coral Breakers",
+        "middle": "Lava Eruption",
+        "wheel": "Boil Release",
+        "dwell": "Caustic Mist",
+        "hover": "Scale Powder",
+        "context": "Eight Ink Arms",
+        "release": "Tailed Beast Ball",
+        "combo": "Chakra Barrage",
+        "selection": "Sand Bind",
+        "type": "Ink Stamp"
+      },
+      "flick": {
+        "1": "Sand Volley",
+        "2": "Flame Claws",
+        "3": "Shell Charge",
+        "4": "Lava Bomb",
+        "5": "Horn Rush",
+        "6": "Acid Shot",
+        "7": "Scale Gust",
+        "8": "Tentacle Sweep",
+        "9": "Beast Ball Shot"
+      },
+      "arrival": {
+        "1": "Sand Wall",
+        "2": "Twin Flames",
+        "3": "Coral Palm",
+        "4": "Volcanic Rise",
+        "5": "Steam Pressure",
+        "6": "Bubble Veil",
+        "7": "Six Wings",
+        "8": "Eightfold Coil",
+        "9": "Nine Tails"
+      },
+      "departure": {
+        "1": "Sand Burial",
+        "2": "Ghost Flame",
+        "3": "Whirlpool",
+        "4": "Cooling Crust",
+        "5": "Steam Vent",
+        "6": "Corrosion",
+        "7": "Scale Screen",
+        "8": "Ink Seal",
+        "9": "Chakra Core"
+      }
+    },
     "moonLionsHint": "Houd de linkermuisknop ingedrukt en laat los om toe te slaan. Teken een cirkel voor een schild of druk op de middelste muisknop voor de vacuümpalm.",
     "hinataHint": "Klik op de illustratie rechts van een H1-kop om de twee leeuwen op te roepen.",
     "capabilities": "Beweging, interactie en muziek",
@@ -651,6 +724,17 @@
     "shanks": {
       "1": "Shanks de Roodharige",
       "2": "Kamusari"
+    },
+    "bijuu": {
+      "1": "Kurama",
+      "2": "Shukaku",
+      "3": "Matatabi",
+      "4": "Isobu",
+      "5": "Son Gokū",
+      "6": "Kokuō",
+      "7": "Saiken",
+      "8": "Chōmei",
+      "9": "Gyūki"
     },
     "moon-lions": {
       "1": "Leeuwen in het maanlicht",

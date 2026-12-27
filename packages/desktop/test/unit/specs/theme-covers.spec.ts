@@ -12,9 +12,10 @@ import {
 describe('illustrated heading covers', () => {
   it('keeps distinct artwork for all default and optional cover slots', () => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(43)
+    expect(sets).toHaveLength(44)
     expect(sets).toContain('shisui')
     expect(sets).toContain('shanks')
+    expect(sets).toContain('bijuu')
     expect(sets).toContain('xianni-danxin')
     expect(sets).toContain('monv')
     expect(sets).toContain('huang-tiandi')

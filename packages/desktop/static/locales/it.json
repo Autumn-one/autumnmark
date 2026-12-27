@@ -477,6 +477,79 @@
     "animeHint": "Muovi il mouse, fai clic, doppio clic o clic destro. Fermati su un titolo H1 per animare la copertina.",
     "shisuiHint": "Rilascia a carica completa o traccia un cerchio per Kotoamatsukami. Clic centrale per lo spostamento istantaneo, Maiusc + clic centrale per gli aghi di smeraldo.",
     "shanksHint": "Tieni premuto il tasto sinistro e rilascialo per Kamusari. Il clic destro scatena l’ambizione del re, quello centrale squarcia il cielo. Disegna un cerchio per issare la bandiera.",
+    "bijuuHint": "Gli scatti e gli attraversamenti del bordo seguono la copertina. Tieni premuto e rilascia per la sfera. Disegna un cerchio per sigillare.",
+    "bijuu": {
+      "compare": "Confronta gesti",
+      "playNine": "Tutti e nove",
+      "open": "Libera",
+      "leave": "Sigilla",
+      "actions": {
+        "circle": "Cerchio",
+        "click": "Clic",
+        "double": "Doppio clic",
+        "middle": "Clic centrale",
+        "wheel": "Scorri",
+        "dwell": "Sosta",
+        "hover": "Movimento",
+        "context": "Clic destro",
+        "release": "Rilascia",
+        "open": "Apri",
+        "leave": "Esci",
+        "arrival": "Entrata",
+        "departure": "Uscita",
+        "flick": "Scatto",
+        "combo": "Triplo clic",
+        "selection": "Seleziona",
+        "type": "Digita"
+      },
+      "moves": {
+        "circle": "Sand Seal",
+        "click": "Azure Claws",
+        "double": "Coral Breakers",
+        "middle": "Lava Eruption",
+        "wheel": "Boil Release",
+        "dwell": "Caustic Mist",
+        "hover": "Scale Powder",
+        "context": "Eight Ink Arms",
+        "release": "Tailed Beast Ball",
+        "combo": "Chakra Barrage",
+        "selection": "Sand Bind",
+        "type": "Ink Stamp"
+      },
+      "flick": {
+        "1": "Sand Volley",
+        "2": "Flame Claws",
+        "3": "Shell Charge",
+        "4": "Lava Bomb",
+        "5": "Horn Rush",
+        "6": "Acid Shot",
+        "7": "Scale Gust",
+        "8": "Tentacle Sweep",
+        "9": "Beast Ball Shot"
+      },
+      "arrival": {
+        "1": "Sand Wall",
+        "2": "Twin Flames",
+        "3": "Coral Palm",
+        "4": "Volcanic Rise",
+        "5": "Steam Pressure",
+        "6": "Bubble Veil",
+        "7": "Six Wings",
+        "8": "Eightfold Coil",
+        "9": "Nine Tails"
+      },
+      "departure": {
+        "1": "Sand Burial",
+        "2": "Ghost Flame",
+        "3": "Whirlpool",
+        "4": "Cooling Crust",
+        "5": "Steam Vent",
+        "6": "Corrosion",
+        "7": "Scale Screen",
+        "8": "Ink Seal",
+        "9": "Chakra Core"
+      }
+    },
     "moonLionsHint": "Tieni premuto il pulsante sinistro e rilascialo per attaccare. Traccia un cerchio per creare una barriera o premi il pulsante centrale per il Palmo del Vuoto.",
     "hinataHint": "Fai clic sull’illustrazione a destra di un titolo di livello 1 per evocare i due leoni.",
     "capabilities": "Movimento, interazione e musica",
@@ -651,6 +724,17 @@
     "shanks": {
       "1": "Shanks il Rosso",
       "2": "Kamusari"
+    },
+    "bijuu": {
+      "1": "Kurama",
+      "2": "Shukaku",
+      "3": "Matatabi",
+      "4": "Isobu",
+      "5": "Son Gokū",
+      "6": "Kokuō",
+      "7": "Saiken",
+      "8": "Chōmei",
+      "9": "Gyūki"
     },
     "moon-lions": {
       "1": "Leoni al chiaro di luna",

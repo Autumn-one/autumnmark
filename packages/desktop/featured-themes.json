@@ -1262,6 +1262,47 @@
         "themeCovers/art/code-geass-5.webp": "ecc44408ef7cfe8ea65c17439daf4167c675600e1a3df7a4089d3ca39ac6beab"
       }
     },
+    "bijuu": {
+      "revision": 1,
+      "files": {
+        "assets/themes/bijuu.theme.css": "d0407d6e1482afa3109200f38c3014e77da173b5b88ef79e6f8eb928122176c8",
+        "assets/themes/bijuu/brush.woff2": "0fdf55375c24e0de6259fb27092dcf4945e090cccfa3b4a01eb887ec47c46067",
+        "assets/themes/bijuu/kurama.webp": "5e6ab46e1663ca782fcf7acefdef99e93ab0705c386fc67f03b868f39c5ec432",
+        "assets/themes/bijuu/portrait-1.webp": "d0e3b4e3949f02f5f1fb16ff39332924f01a0111d268c0a50a814cb5cda934d6",
+        "assets/themes/bijuu/portrait-2.webp": "1865144391af0c76e2fd9e79cb60d08d2cb1049a792ae47c79c3762e6e3b2c63",
+        "assets/themes/bijuu/portrait-3.webp": "beab0350444c4b3a7dbc97e5b441038fda7e29402fc4fd5063fb086694896235",
+        "assets/themes/bijuu/portrait-4.webp": "310bd991c16998b2581f3d6f9a35bff00535e666d958f73039ee0fbe29b43ef5",
+        "assets/themes/bijuu/portrait-5.webp": "97fb6bf03a213635d94e74849fef6461ead138d4e39c0cca99803a6f7645025e",
+        "assets/themes/bijuu/portrait-6.webp": "b62c04fe2d23df176f77e5c47473932a927218c1294b8ed80209ecfe9bce6810",
+        "assets/themes/bijuu/portrait-7.webp": "05c335bf125dfd9e7b459c58e286bea60deb2a3e5a39ecc46181a2feb665873b",
+        "assets/themes/bijuu/portrait-8.webp": "ef470c17197153c07998cc8e4acc1bd7cd4a7c70743cb641a53192346d398e69",
+        "assets/themes/bijuu/portrait-9.webp": "33a803953afe87de6ac847ef2d27444bbd4aa1c761edfb01831674599160b2a9",
+        "assets/themes/bijuu/spiral.svg": "d4fca900a7b6f54034b7e29a88b6ef9c83d39a60cd3f5d758f5f99b1e3e870cc",
+        "assets/themes/bijuu/valley.webp": "e45b071b7137b165902fb589c35ae8aae8cd1f3a2878bd006c79ab34fd14b7ce",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/rift.ogg": "c9999e6e71c663261ff652931e13c03d2cf7cfce72226eadc7976221beb412f7",
+        "themeAudio/sounds/spark.ogg": "a9d8d81c8c3ecc5230fb5a0084ecd1c62e382ae8f8af31aa740ae4d4c4bde1c8",
+        "themeAudio/sounds/waves.ogg": "d787a9843e91993660055094c2253d612adb87c8bb543f08960d559be89c838c",
+        "themeCovers/art/bijuu-1-wide.webp": "46beb4ab200dcab21fbd15673d7924ab817af6434eeb51d061727d00ea8deb20",
+        "themeCovers/art/bijuu-2-wide.webp": "e228079fc5d52908674d0d976b8b3303a41b66687f8a9782baba082d48f84f39",
+        "themeCovers/art/bijuu-2.webp": "e76f94121dfb68b91fbfe4ba162c85dc722485de71ae91ed25317247426b2c8c",
+        "themeCovers/art/bijuu-3-wide.webp": "dc2271a9aada0e8d505fe3f05e71e4ad029645df790c8620e408cfeb82a4198a",
+        "themeCovers/art/bijuu-3.webp": "e8d4ea94b6ccf731ee29fe97a8280c407d5351a21525d33fec2a3681e85317eb",
+        "themeCovers/art/bijuu-4-wide.webp": "4193e59f6d176c111d631fba1b1d731face4122967efeb85be162213b5c9bb2e",
+        "themeCovers/art/bijuu-4.webp": "62b55d9949d5d99f063b9348faa6e2d49b540c0d2895695f2cc48cecc3958b95",
+        "themeCovers/art/bijuu-5-wide.webp": "b721f22d97d4b7fd791e3320de2f8a0a15ccca664fc2ab1c2de8ddc366cd5d21",
+        "themeCovers/art/bijuu-5.webp": "badee969fa0ef3b8a0f2032c1bb8bcb2074553f2baba3871580a9e7ce6ca3a8a",
+        "themeCovers/art/bijuu-6-wide.webp": "021cb76805a47c44b0118b0dba771a37de4e7e90146faaa07ffbd491e2fc9649",
+        "themeCovers/art/bijuu-6.webp": "6830cfb086e4c92e6c74cffefaf1e04232e6ea4246b0326d63127b4058276f68",
+        "themeCovers/art/bijuu-7-wide.webp": "30a796faf450f75c007e5504876e853b2208e96405fed551749f4cd86c1111b3",
+        "themeCovers/art/bijuu-7.webp": "9022c0abc335c8ba165dadadbb5c29bcfa3a73e4263145fbe48daaedc651c326",
+        "themeCovers/art/bijuu-8-wide.webp": "d6da019cce00a3bbb54eb92e7392c2bc26c6611bc2fc18fe02c1a1c47e69dc9c",
+        "themeCovers/art/bijuu-8.webp": "4c4681fc42b70e98eb92e04ab0b1691f6c13779b4d14833310bd37b562e34e69",
+        "themeCovers/art/bijuu-9-wide.webp": "fb0e2ad0b77b667020907ab425ca80ee021f549e1fadd7395d369520ac057af7",
+        "themeCovers/art/bijuu-9.webp": "db08078e195fff90ea1b64edbca21c397b36609b87000bb1ecfbe90d1805972a"
+      }
+    },
     "eight-gates": {
       "revision": 1,
       "files": {

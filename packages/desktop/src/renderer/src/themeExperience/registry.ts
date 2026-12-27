@@ -34,6 +34,7 @@ export const scenes = {
   inuyasha: scene('inuyasha', 'spring', 'leaves', 'chime', '#ac3923', '#cc84c8'),
   'attack-on-titan': scene('attack-on-titan', 'flight', 'waves', 'spark', '#28614e', '#c69a56'),
   shanks: scene('shanks', 'rift', 'waves', 'spark', '#ff4934', '#f5bd7c'),
+  bijuu: scene('bijuu', 'rift', 'waves', 'spark', '#ff8044', '#ffde90'),
   'moon-lions': scene('moonLions', 'midnight', 'leaves', 'spark', '#85dfff', '#c3abff'),
   hinata: scene('lionGuard', 'spring', 'leaves', 'chime', '#ce7137', '#9474b6'),
   jujutsu: scene('void', 'rift', 'rain', 'spark', '#467fff', '#89d2ff'),

@@ -477,6 +477,79 @@
     "animeHint": "마우스를 움직이거나 클릭, 두 번 클릭, 오른쪽 클릭을 해 보세요. 큰 제목에 마우스를 올리면 표지가 움직입니다.",
     "shisuiHint": "왼쪽 버튼을 길게 눌렀다 놓거나 원을 그리면 코토아마츠카미가 발동합니다. 가운데 버튼은 순신, Shift와 가운데 버튼은 비취색 천본입니다.",
     "shanksHint": "왼쪽 버튼을 길게 눌렀다 놓으면 카무사리, 우클릭하면 패왕색 패기, 휠 클릭으로 하늘을 가릅니다. 원을 그리면 해적기가 나타납니다.",
+    "bijuuHint": "빠른 이동과 문서 진입 및 이탈 효과는 표지에 따라 바뀝니다. 길게 눌렀다 놓으면 미수옥이 발동하고 원을 그리면 봉인됩니다.",
+    "bijuu": {
+      "compare": "동작 비교",
+      "playNine": "아홉 미수 재생",
+      "open": "해방",
+      "leave": "봉인",
+      "actions": {
+        "circle": "원 그리기",
+        "click": "클릭",
+        "double": "두 번 클릭",
+        "middle": "가운데 클릭",
+        "wheel": "스크롤",
+        "dwell": "머무르기",
+        "hover": "이동",
+        "context": "우클릭",
+        "release": "길게 눌렀다 놓기",
+        "open": "열기",
+        "leave": "나가기",
+        "arrival": "포인터 진입",
+        "departure": "포인터 이탈",
+        "flick": "빠른 이동",
+        "combo": "세 번 클릭",
+        "selection": "선택",
+        "type": "입력"
+      },
+      "moves": {
+        "circle": "Sand Seal",
+        "click": "Azure Claws",
+        "double": "Coral Breakers",
+        "middle": "Lava Eruption",
+        "wheel": "Boil Release",
+        "dwell": "Caustic Mist",
+        "hover": "Scale Powder",
+        "context": "Eight Ink Arms",
+        "release": "Tailed Beast Ball",
+        "combo": "Chakra Barrage",
+        "selection": "Sand Bind",
+        "type": "Ink Stamp"
+      },
+      "flick": {
+        "1": "Sand Volley",
+        "2": "Flame Claws",
+        "3": "Shell Charge",
+        "4": "Lava Bomb",
+        "5": "Horn Rush",
+        "6": "Acid Shot",
+        "7": "Scale Gust",
+        "8": "Tentacle Sweep",
+        "9": "Beast Ball Shot"
+      },
+      "arrival": {
+        "1": "Sand Wall",
+        "2": "Twin Flames",
+        "3": "Coral Palm",
+        "4": "Volcanic Rise",
+        "5": "Steam Pressure",
+        "6": "Bubble Veil",
+        "7": "Six Wings",
+        "8": "Eightfold Coil",
+        "9": "Nine Tails"
+      },
+      "departure": {
+        "1": "Sand Burial",
+        "2": "Ghost Flame",
+        "3": "Whirlpool",
+        "4": "Cooling Crust",
+        "5": "Steam Vent",
+        "6": "Corrosion",
+        "7": "Scale Screen",
+        "8": "Ink Seal",
+        "9": "Chakra Core"
+      }
+    },
     "moonLionsHint": "왼쪽 버튼을 길게 눌렀다 놓으면 쌍사권을 날립니다. 원을 그리면 수호팔괘육십사장, 가운데 버튼을 누르면 공장이 발동합니다.",
     "hinataHint": "1단계 제목 오른쪽의 삽화를 클릭하면 두 사자가 나타납니다.",
     "capabilities": "모션, 상호작용 및 음악",
@@ -651,6 +724,17 @@
     "shanks": {
       "1": "빨간 머리 샹크스",
       "2": "카무사리"
+    },
+    "bijuu": {
+      "1": "Kurama",
+      "2": "Shukaku",
+      "3": "Matatabi",
+      "4": "Isobu",
+      "5": "Son Gokū",
+      "6": "Kokuō",
+      "7": "Saiken",
+      "8": "Chōmei",
+      "9": "Gyūki"
     },
     "moon-lions": {
       "1": "달빛 아래 두 사자",

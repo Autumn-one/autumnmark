@@ -349,6 +349,9 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
         loop(glint, 'reflection', random(1.9, 4.2))
       }
       break
+    case 'bijuu':
+      flecks(title, full ? 33 : 14, ['#ff742c', '#ffc97c'], 'ember', [1.4, 3])
+      break
     case 'moon-lions':
       haze(title, 44, 64, 28, 60, '#48c8ff63', 'halo', 2.4)
       haze(title, 91, 72, 21, 58, '#7defff66', 'halo', 3.2)
@@ -649,6 +652,9 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'shanks':
       haze(air, 98, 76, 26, 55, '#ce200e33', 'mist', 7)
       flecks(air, full ? 33 : 11, ['#ff4824', '#f9af53', '#ffddb0'], 'ember', [1.2, 3])
+      break
+    case 'bijuu':
+      flecks(air, full ? 24 : 9, ['#ff7c37', '#ffd884'], 'ember', [1, 2.5])
       break
     case 'moon-lions':
       falls(air, full ? 10 : 5, 'leaf', '#eb8baf', '#864c9b', [5, 11], 19)

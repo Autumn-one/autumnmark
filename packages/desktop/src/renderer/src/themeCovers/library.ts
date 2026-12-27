@@ -19,6 +19,10 @@ const accents = {
   inuyasha: [[65, 16, '#fffdb7'], [71, 51, '#ff9aef'], [66, 29, '#ffe780'], [82, 61, '#ffd098']],
   'attack-on-titan': [[77, 19, '#ffd080'], [70, 57, '#ff6d24'], [70, 66, '#ffd68a'], [70, 29, '#fff8b5']],
   shanks: [[35, 76, '#ff8648']],
+  bijuu: [
+    [59, 45, '#f2ba69'], [54, 56, '#61c8ff'], [63, 49, '#69d8d1'], [59, 30, '#ff7550'],
+    [56, 40, '#d9e4ff'], [56, 46, '#d9afff'], [54, 50, '#c4df74'], [59, 42, '#ff9189']
+  ],
   'moon-lions': [[72, 54, '#cebaff'], [87, 52, '#67dfff']],
   hinata: [[25, 50, '#b8a3e7'], [27, 71, '#da773a'], [28, 77, '#54caff'], [16, 84, '#f2ba6a']],
   jujutsu: [[21, 52, '#ff6d70', 'flash'], [24, 56, '#76d6bd', 'shadow'], [20, 50, '#ffaf72', 'nail'], [20, 50, '#ff5367', 'slash']],
@@ -101,7 +105,7 @@ export interface CoverPlan {
 
 export function readPlan(value: string | null, base?: CoverTheme): CoverPlan {
   const available = base ? availableSlots(base) : slots
-  const plan: CoverPlan = { order: available.slice(0, slots.length), pins: {} }
+  const plan: CoverPlan = { order: base === 'bijuu' ? available : available.slice(0, slots.length), pins: {} }
   if (!value) return plan
   try {
     const data = JSON.parse(value)
@@ -176,7 +180,7 @@ export function titleLayoutRules(base: string, headings: readonly { title: strin
         '-webkit-text-fill-color:var(--shanks-lettering,currentColor);text-shadow:none;white-space:nowrap;transform:rotate(-4deg)}'
     }).join('\n')
   }
-  if (base === 'double-pupils') {
+  if (base === 'double-pupils' || base === 'bijuu') {
     return headings.map(({ title }, index) => {
       const units = Array.from(title).reduce((sum, char) => sum + (/^[ -~]$/.test(char) ? 0.55 : 1), 0)
       if (units <= 3) return ''
@@ -217,6 +221,7 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
   const rule = (position: string, slot: number) => `${coverSelector}:nth-child(${position} of ${coverHeading}){
     --am-slot:${slot};
     ${base === 'shanks' ? slot === 2 ? '--shanks-shade:#100708e3;--shanks-measure:32cqi;' : '--shanks-shade:transparent;--shanks-measure:46cqi;' : ''}
+    ${base === 'bijuu' ? "--bijuu-seal:'" + '九一二三四五六七八'[slot - 1] + "尾';--bijuu-ink:var(--am-color-" + slot + ",var(--themeColor));" : ''}
     ${base === 'moon-lions' ? '--lions-edge:var(--lions-edge-' + slot + ');' : ''}
     ${base === 'jujutsu' ? `--jjk-seal:var(--jjk-seal-${slot});--jjk-name:var(--jjk-name-${slot});--jjk-caption:var(--jjk-caption-${slot});` : ''}
     --am-caption:var(--cover-caption-${slot},var(--cover-caption));
@@ -229,6 +234,7 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
     --am-glow:${slot === 1 || base === 'shisui' || base === 'monv' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'double-pupils' || base === 'huang-tiandi' || base === 'willow-god' || base === 'xianni-danxin' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' ? 'none' : 'am-cover-glow'};
   }`
   const rules = plan.order.map((slot, index) => rule(`${plan.order.length}n+${index + 1}`, slot))
+  if (base === 'bijuu') rules.push(`.mu-container{--bijuu-first:${plan.order[0]}}`)
   if (base === 'monv') {
     const first = headings[0]
     const slot = (first && plan.pins[first.key]) || plan.order[0]
@@ -242,6 +248,11 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
       const chapter = pin ?? plan.order[index % plan.order.length]
       rules.push(coverSelector + ':nth-child(' + (index + 1) + ' of ' + coverHeading +
         ') ~ .mu-block-quote{--shanks-quote:var(--shanks-quote-' + chapter + ')}')
+    } else if (base === 'bijuu') {
+      const chapter = pin ?? plan.order[index % plan.order.length]
+      rules.push(`${coverSelector}:nth-child(${index + 1} of ${coverHeading}) ~ :is(h2, h3, p, .mu-block-quote) {
+        --bijuu-ink:var(--am-color-${chapter},var(--themeColor));
+      }`)
     } else if (base === 'jujutsu') {
       // Equal specificity in document order lets the nearest preceding H1 own the quote.
       const slot = pin ?? plan.order[index % plan.order.length]

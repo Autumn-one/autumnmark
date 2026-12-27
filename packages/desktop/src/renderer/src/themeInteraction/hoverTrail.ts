@@ -21,6 +21,7 @@ import { featherTrail } from './twinShi/gestures'
 import { sandTrail } from './sandBone/gestures'
 import { nerveTrail } from './parasyte/gestures'
 import { bladeTrail } from './shanks/effects'
+import { scaleTrail } from './bijuu'
 import { stream } from './moonLions/ink'
 import { dragonTrail } from './madara'
 import { commandTrail } from './geass'
@@ -69,11 +70,12 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const danxin = scene.effect === 'danxin'
   const seven = scene.effect === 'dragonSeal'
   const lions = scene.effect === 'moonLions'
+  const bijuu = scene.effect === 'bijuu'
   const shisui = scene.effect === 'shisui'
   const shanks = scene.effect === 'shanks'
-  const continuous = shisui || shanks || lions || seven || danxin || wind || jietian || crow || pupils || madara || mulberry || willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek || gates
+  const continuous = bijuu || shisui || shanks || lions || seven || danxin || wind || jietian || crow || pupils || madara || mulberry || willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek || gates
   const limit = continuous ? 32 : teng ? 48 : full ? 8 : 6
-  const duration = danxin || seven ? 430 : shisui || wind || lions ? 180 : jietian ? 440 : crow ? 420 : namek ? 270 : command || iron || duel || pupils || madara || mulberry ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
+  const duration = bijuu ? 670 : danxin || seven ? 430 : shisui || wind || lions ? 180 : jietian ? 440 : crow ? 420 : namek ? 270 : command || iron || duel || pupils || madara || mulberry ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
   const origin = { x: width / 2, y: width / 2 }
   const marks: Mark[] = []
@@ -143,6 +145,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         pen.globalAlpha = Math.min(1, 1.1 * (1 - (now - tip.born) / duration)) * (full ? 0.85 : 0.65)
         const points = marks.map(mark => mark.point)
         if (shanks) bladeTrail(pen, points, Math.floor(now / 94), full ? 6.3 : 4)
+        else if (bijuu) scaleTrail(pen, points, now / 1000)
         else if (lions) stream(pen, points, now / 1000)
         else if (seven) boneTrail(pen, points)
         else if (wind) braid(pen, points)

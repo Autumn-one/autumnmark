@@ -477,6 +477,79 @@
     "animeHint": "Двигайте мышью, нажимайте левую или правую кнопку, попробуйте двойной щелчок. Наведите указатель на заголовок H1 для анимации обложки.",
     "shisuiHint": "Отпустите кнопку после полной зарядки или начертите круг для Котоамацуками. Средняя кнопка вызывает мерцание тела, Shift и средняя кнопка — изумрудные иглы.",
     "shanksHint": "Зажмите и отпустите левую кнопку для Камусари. Правая кнопка высвободит королевскую волю, средняя расколет небо. Нарисуйте круг, чтобы поднять флаг.",
+    "bijuuHint": "Рывки и пересечение границы зависят от обложки. Удерживайте и отпустите кнопку для удара. Нарисуйте круг для печати.",
+    "bijuu": {
+      "compare": "Сравнить жесты",
+      "playNine": "Все девять",
+      "open": "Освобождение",
+      "leave": "Печать",
+      "actions": {
+        "circle": "Круг",
+        "click": "Щелчок",
+        "double": "Двойной",
+        "middle": "Средняя кнопка",
+        "wheel": "Прокрутка",
+        "dwell": "Наведение",
+        "hover": "Движение",
+        "context": "Правая кнопка",
+        "release": "Отпустить",
+        "open": "Открытие",
+        "leave": "Выход",
+        "arrival": "Ввод курсора",
+        "departure": "Вывод курсора",
+        "flick": "Рывок",
+        "combo": "Тройной",
+        "selection": "Выделение",
+        "type": "Ввод"
+      },
+      "moves": {
+        "circle": "Sand Seal",
+        "click": "Azure Claws",
+        "double": "Coral Breakers",
+        "middle": "Lava Eruption",
+        "wheel": "Boil Release",
+        "dwell": "Caustic Mist",
+        "hover": "Scale Powder",
+        "context": "Eight Ink Arms",
+        "release": "Tailed Beast Ball",
+        "combo": "Chakra Barrage",
+        "selection": "Sand Bind",
+        "type": "Ink Stamp"
+      },
+      "flick": {
+        "1": "Sand Volley",
+        "2": "Flame Claws",
+        "3": "Shell Charge",
+        "4": "Lava Bomb",
+        "5": "Horn Rush",
+        "6": "Acid Shot",
+        "7": "Scale Gust",
+        "8": "Tentacle Sweep",
+        "9": "Beast Ball Shot"
+      },
+      "arrival": {
+        "1": "Sand Wall",
+        "2": "Twin Flames",
+        "3": "Coral Palm",
+        "4": "Volcanic Rise",
+        "5": "Steam Pressure",
+        "6": "Bubble Veil",
+        "7": "Six Wings",
+        "8": "Eightfold Coil",
+        "9": "Nine Tails"
+      },
+      "departure": {
+        "1": "Sand Burial",
+        "2": "Ghost Flame",
+        "3": "Whirlpool",
+        "4": "Cooling Crust",
+        "5": "Steam Vent",
+        "6": "Corrosion",
+        "7": "Scale Screen",
+        "8": "Ink Seal",
+        "9": "Chakra Core"
+      }
+    },
     "moonLionsHint": "Удерживайте левую кнопку мыши и отпустите для удара. Очертите круг для защитного купола или нажмите среднюю кнопку для удара Вакуумной ладонью.",
     "hinataHint": "Нажмите на иллюстрацию справа в заголовке первого уровня, чтобы призвать двух львов.",
     "capabilities": "Анимация, взаимодействие и музыка",
@@ -651,6 +724,17 @@
     "shanks": {
       "1": "Рыжеволосый Шанкс",
       "2": "Камусари"
+    },
+    "bijuu": {
+      "1": "Kurama",
+      "2": "Shukaku",
+      "3": "Matatabi",
+      "4": "Isobu",
+      "5": "Son Gokū",
+      "6": "Kokuō",
+      "7": "Saiken",
+      "8": "Chōmei",
+      "9": "Gyūki"
     },
     "moon-lions": {
       "1": "Львы в лунном свете",
