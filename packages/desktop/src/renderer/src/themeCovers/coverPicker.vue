@@ -148,7 +148,7 @@
       ref="bijuuGallery"
     />
     <EffectGallery
-      v-if="galleryBase"
+      v-if="galleryBase && requestedGallery === galleryBase"
       :key="base"
       ref="gallery"
       :base="galleryBase"
@@ -157,17 +157,18 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Check, Close, Picture, RefreshLeft } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import BijuuGallery from './bijuuGallery.vue'
 import { chapterSlot } from '../themeInteraction/bijuu'
-import EffectGallery from './effectGallery.vue'
 import { useLayoutStore } from '@/store/layout'
 import {
   availableSlots, coverHeading, coverRules, coverSelector, headingsIn, loadPlan, movedPins, planKey,
   readPlan, savePlan, titleLayoutRules, touchesHeading, type CoverTheme
 } from './library'
+
+const EffectGallery = defineAsyncComponent(() => import('./effectGallery.vue'))
 
 const props = defineProps<{
   body: HTMLElement
@@ -194,6 +195,9 @@ const galleryBase = computed(() => {
   return base === 'gear-fourth' || base === 'seven-gods' || base === 'xianni-moon' || base === 'dorothy' || base === 'monv' || base === 'six-paths' || base === 'madara' || base === 'tempest' || base === 'sand-bone' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'double-pupils' || base === 'huang-tiandi' || base === 'willow-god' || base === 'xianni-danxin' || base === 'berserk' ? base : null
 })
 const gallery = ref<InstanceType<typeof EffectGallery>>()
+const requestedGallery = ref<typeof galleryBase.value>()
+watch(galleryBase, () => { requestedGallery.value = undefined })
+watch(gallery, dialog => dialog?.open(), { flush: 'post' })
 const opened = ref(false)
 const sheet = document.createElement('style')
 const events = new AbortController()
@@ -214,7 +218,8 @@ function showEffects(): void {
     return
   }
   menu.value?.hidePopover()
-  gallery.value?.open()
+  if (gallery.value) gallery.value.open()
+  else requestedGallery.value = galleryBase.value
 }
 
 function persist(): void {

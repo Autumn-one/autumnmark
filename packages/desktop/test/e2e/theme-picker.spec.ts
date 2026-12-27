@@ -754,15 +754,20 @@ test('each featured preview shows its sidebar, animated margins and four painted
       expect(pictures.has(picture), id).toBe(false)
       pictures.add(picture)
       const heading = sample.locator('.mu-container > h1').first()
-      expect(await heading.evaluate(el => el.clientHeight), id).toBeLessThanOrEqual(211)
+      // Monv places its title and divider below the illustration, outside the cover frame.
+      const height = await heading.evaluate((el, theme) => theme === 'monv'
+        ? parseFloat(getComputedStyle(el, '::before').height) : el.clientHeight, id)
+      expect(height, id).toBeGreaterThan(0)
+      expect(height, id).toBeLessThanOrEqual(211)
 
       const painted = async(name: string) => {
         const response = isAnimeTheme(id) ? id + '-' + name : name
-        const canvas = sample.locator(`canvas[data-response="${response}"]`).last()
-        await expect.poll(() => canvas.evaluate((el: HTMLCanvasElement) => {
+        await expect.poll(() => sample.locator('body').evaluate((root, response) => {
+          const el = [...root.querySelectorAll<HTMLCanvasElement>(`canvas[data-response="${response}"]`)].at(-1)
+          if (!el?.width || !el.height) return false
           const pixels = el.getContext('2d')?.getImageData(0, 0, el.width, el.height)
           return pixels?.data.some((value, i) => i % 4 === 3 && value > 0)
-        }, undefined, { timeout: 1800 }), { message: id + ' ' + name }).toBe(true)
+        }, response), { message: id + ' ' + name }).toBe(true)
       }
       const position = { x: 44, y: 186 }
       await main.hover({ position: { x: 44, y: 102 } })
@@ -772,8 +777,9 @@ test('each featured preview shows its sidebar, animated margins and four painted
       await painted(isAnimeTheme(id) ? 'trail' : id === 'kimimaro' ? 'spine' : id === 'jujutsu' ? 'dust' : 'hover')
       await main.click({ position })
       await painted(id === 'kimimaro' ? 'spikes' : id === 'hinata' ? 'twin-lions' : id === 'jujutsu' ? 'tap' : 'click')
-      await main.dblclick({ position })
-      await painted(id === 'kimimaro' ? 'forest' : 'double')
+      // Starting outside the previous tap’s 32px radius avoids turning this into a triple-click combo.
+      await main.dblclick({ position: { x: position.x, y: position.y + 50 } })
+      await painted(id === 'kimimaro' ? 'forest' : id === 'eight-gates' ? 'combo' : 'double')
       await main.click({ position, button: 'right' })
       await painted('context')
       await expect(sample.locator('.mu-container .theme-response')).toHaveCount(0)

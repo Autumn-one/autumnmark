@@ -26,14 +26,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DocumentChatHistoryEntry, DocumentChatTarget } from '@shared/documentChat'
 import type { AppliedThemeHistory, ThemeSnapshot, ThemeVersion } from '@shared/themeVersion'
 import type { EditMarkdown } from '@shared/markdownEdits'
 import DocumentVersions from './documentVersions.vue'
-import ThemeHistoryDialog from '@/prefComponents/theme/themeHistoryDialog.vue'
 import { themeLabel } from '@/prefComponents/theme/config'
+
+const ThemeHistoryDialog = defineAsyncComponent(() => import('@/prefComponents/theme/themeHistoryDialog.vue'))
 
 const props = defineProps<{
   preferredType: 'document' | 'theme'

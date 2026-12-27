@@ -1,9 +1,10 @@
 import { shallowReactive } from 'vue'
-import type { IHeadingFoldState, ISerializedHistory } from '@muyajs/core'
+import type { IHeadingFoldState, ISerializedHistory, TSelectionState } from '@muyajs/core'
 import type { SyntheticHistory } from '@/components/editorWithTabs/syntheticHistory'
 
 export interface CachedBlockView {
   markdown: string
+  selection?: TSelectionState | null
   folds: IHeadingFoldState[]
   expanded: string[]
 }

@@ -147,6 +147,49 @@ test('a fully prewarmed large tab shows its body on the first frame', async() =>
   }
 })
 
+test('recent Markdown windows promote a returning tab before evicting a neighbor', async() => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'autumnmark-recent-tabs-'))
+  const files = ['first', 'second', 'third'].map(name => {
+    const pathname = path.join(directory, name + '.md')
+    writeFileSync(pathname, '# ' + name)
+    return pathname
+  })
+  const { app, page } = await launchElectron(files, {
+    preferences: { openFilesInNewWindow: false }, windowLayout: { showTabBar: true }
+  })
+  try {
+    const heading = page.locator('.editor-component h1')
+    await expect(heading).toBeVisible()
+    const active = page.locator('.tabs-container > li[aria-current="true"]')
+    const label = await active.innerText()
+    const original = files.find(file => label.includes(path.basename(file)))
+    const tabId = await active.getAttribute('data-id')
+    if (!original || !tabId) throw new Error('Expected the initial document')
+    await app.evaluate(({ ipcMain }, id) => {
+      type Handler = (...args: unknown[]) => Promise<unknown>
+      const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })._invokeHandlers
+      const read = handlers.get('mt::large-file::window')
+      if (!read) throw new Error('Missing viewport request handler')
+      let reads = 0
+      Reflect.set(globalThis, 'originalReads', () => reads)
+      handlers.set('mt::large-file::window', (...args) => {
+        if (args[1] === id) reads++
+        return read(...args)
+      })
+    }, tabId)
+    for (const other of files.filter(file => file !== original)) {
+      await sendIpcToRenderer(app, 'mt::switch-tab-by-file_path', other)
+      await expect(heading).toContainText(path.basename(other, '.md'))
+      await sendIpcToRenderer(app, 'mt::switch-tab-by-file_path', original)
+      await expect(heading).toContainText(path.basename(original, '.md'))
+    }
+    expect(await app.evaluate(() => Reflect.get(globalThis, 'originalReads')())).toBe(0)
+  } finally {
+    await app.close()
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
 test('opening an already listed file cancels a hover prewarm still reading pages', async() => {
   const directory = mkdtempSync(path.join(tmpdir(), 'autumnmark-prewarm-cancel-'))
   const files = ['first', 'second'].map(name => {

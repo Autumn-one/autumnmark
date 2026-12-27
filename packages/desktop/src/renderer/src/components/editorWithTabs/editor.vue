@@ -168,7 +168,7 @@ import {
 } from '@/util/tocNavigation'
 import { findActiveHeadingSlug, type HeadingPosition } from '@/util/findActiveHeading'
 import type { BeginOutlineMove } from '@/util/outlineMove'
-import { emojiTrigger, type EmojiRequest } from './emojiSearch'
+import { emojiTrigger, type EmojiRequest } from './emojiTrigger'
 import type { HeadingLinkRequest } from '@/util/headingLinks'
 import { applyToolbarAction, readToolbarState, type ToolbarAction } from './formatToolbarCommands'
 import { addCommonStyle, setEditorWidth } from '@/util/theme'
@@ -455,8 +455,14 @@ const largeViewport = new LargeFileViewport({
       syncViewportEditingLock(muya, file)
       muya.setViewportSuspended(false)
       muya.updateViewportContent(state, overlap, outside)
-      if (sameDocument && !sourceCode.value && editorSearch.value?.isOpen) {
-        if (useDocumentSearch.value && largeViewport.active) {
+      const views = !sameDocument ? blockViewsByTab.get(file.id) : undefined
+      const matchingView = views && largeViewport.viewportComplete && views.markdown === markdown ? views : undefined
+      if (matchingView?.folds.length) muya.setHeadingFoldState(matchingView.folds)
+      if (matchingView?.expanded.length) muya.editor.compactBlocks.restoreExpandedPaths(matchingView.expanded)
+      if (views) blockViewsByTab.delete(file.id)
+      if (!sourceCode.value && editorSearch.value?.isOpen) {
+        if (!sameDocument) editorSearch.value.refreshSearch()
+        else if (useDocumentSearch.value && largeViewport.active) {
           if (bufferedSearchQuery && !bufferedSearchOptions?.isRegexp && !documentSearch.value?.error) {
             const highlightIndex = largeViewport.viewportComplete ? documentSearch.value?.index : undefined
             updateSearchSelection(() => muya.search(bufferedSearchQuery, { ...bufferedSearchOptions, highlightIndex, selectHighlight: false }))
@@ -471,6 +477,7 @@ const largeViewport = new LargeFileViewport({
       renderedDocumentId = file.id
       lastWysiwygDocumentId = file.id
       renderedMarkdown = markdown
+      if (!sameDocument) bus.emit('pane-document-activated', { paneId: paneId.value, documentId: file.id })
       clearTimeout(bufferedTocTimer)
       const headings = () => state.some(block => block.name === 'atx-heading' || block.name === 'setext-heading') ? muya.getTOC() : []
       if (scrolling && !largeViewport.viewportComplete) {
@@ -485,7 +492,10 @@ const largeViewport = new LargeFileViewport({
       documentViewChanged(file.id)
       emit('largeFileMounted', file.id)
       tryConsumePendingFocus(file.id)
-      if (freshDraft && isActivePane.value && document.activeElement === document.body) focusFreshEditor()
+      if (matchingView?.selection && !file.readOnly && !sourceCode.value) {
+        const preserveFocus = !isActivePane.value || (!muya.hasFocus() && document.activeElement !== document.body)
+        muya.setSelection(matchingView.selection, { preventScroll: true, preserveFocus })
+      } else if (freshDraft && isActivePane.value && document.activeElement === document.body) focusFreshEditor()
     } finally {
       scrollingViewport = false
       loadingContent = false
@@ -573,8 +583,13 @@ watch(() => layoutStore.showToc || outlineRequested.value || inlineToc.value,
 
 watch(
   () => [editor.value, currentFile.value?.id, currentFile.value?.largeFileVersion] as const,
-  ([muya]) => {
-    if (muya) largeViewport.open(currentFile.value ?? undefined)
+  ([muya, id], [, previousId]) => {
+    if (!muya) return
+    // Block paths are document-relative only when the entire document was mounted.
+    if (previousId && previousId !== id && previousId === renderedDocumentId && largeViewport.viewportComplete) {
+      captureBlockViews(renderedMarkdown)
+    }
+    largeViewport.open(currentFile.value ?? undefined)
   },
   { flush: 'sync' }
 )
@@ -1089,16 +1104,20 @@ const engineHistoryByTab = sharedEngineHistoryByTab
 
 const blockViewsByTab = sharedBlockViewsByTab
 
-const captureBlockViews = (): void => {
-  if (!editor.value || !renderedDocumentId || !tabs.value.some(tab => tab.id === renderedDocumentId)) return
-  const folds = editor.value.getHeadingFoldState()
-  const expanded = editor.value.editor.compactBlocks.expandedPaths()
-  if (!folds.length && !expanded.length) {
+const captureBlockViews = (viewportMarkdown?: string): void => {
+  const muya = editor.value
+  if (!muya || !renderedDocumentId || !tabs.value.some(tab => tab.id === renderedDocumentId)) return
+  const selection = viewportMarkdown !== undefined && !muya.isReadOnly && !largeViewport.hasBufferedSelection
+    ? muya.getSelectionState() : null
+  const folds = muya.domNode.querySelector('.mu-fold-toggle[aria-expanded="false"]') ? muya.getHeadingFoldState() : []
+  const expanded = muya.editor.compactBlocks.expandedPaths()
+  if (!folds.length && !expanded.length && !selection) {
     blockViewsByTab.delete(renderedDocumentId)
     return
   }
   blockViewsByTab.set(renderedDocumentId, {
-    markdown: editor.value.getMarkdown(),
+    markdown: viewportMarkdown ?? muya.getMarkdown(),
+    selection,
     folds,
     expanded
   })
@@ -1152,7 +1171,7 @@ const pruneClosedTabState = (liveTabIds: Set<string>): void => {
 
 const handleBackgroundFileReloaded = (tabId: unknown): void => {
   if (typeof tabId !== 'string' || !tabId) return
-  largeViewport.invalidateTabOutlines(tabId)
+  largeViewport.invalidateBackgroundTab(tabId)
   editor.value?.evictDocument(tabId)
   engineHistoryByTab.delete(tabId)
   syntheticHistoryByTab.delete(tabId)
@@ -2275,7 +2294,16 @@ const scrollToCursor = (duration = 300) => {
   })
 }
 
+let pendingScrollFrame: number | undefined
+function cancelScrollRestore(): void {
+  if (pendingScrollFrame !== undefined) cancelAnimationFrame(pendingScrollFrame)
+  pendingScrollFrame = undefined
+}
+watch(() => currentFile.value?.id, cancelScrollRestore, { flush: 'sync' })
+onBeforeUnmount(cancelScrollRestore)
+
 const scrollToCords = (y: number, alreadyAtTop = false) => {
+  cancelScrollRestore()
   const container = getScrollContainer()
   if (!container) return
   container.style.visibility = 'visible'
@@ -2295,7 +2323,8 @@ const scrollToCords = (y: number, alreadyAtTop = false) => {
       }
       container.scrollTop = y
     }
-    requestAnimationFrame(() => {
+    pendingScrollFrame = requestAnimationFrame(() => {
+      pendingScrollFrame = undefined
       if (!revealingAnchor && container.isConnected) container.scrollTop = y
     })
   }
@@ -3164,9 +3193,10 @@ const focusEditor = (payload?: unknown) => {
 // range — the contenteditable also needs focus or no caret blinks) and place
 // the caret at the document start.
 const focusFreshEditor = () => {
-  if (!isActivePane.value) return
+  const id = renderedDocumentId
+  if (!id || !isActivePane.value) return
   requestAnimationFrame(() => {
-    if (!isActivePane.value) return
+    if (!isActivePane.value || renderedDocumentId !== id || currentFile.value?.id !== id) return
     const ed = editor.value
     if (!ed) return
     ed.domNode.focus()
@@ -3204,7 +3234,7 @@ const handleResetPaddingBottom = () => {
     container.scrollHeight - container.clientHeight - parseFloat(firstChild.style.paddingBottom)
 
   if (currentFile.value && newScrollableHeightWithoutPadding > currentFile.value.scrollTop) {
-    container.style.paddingBottom = ''
+    firstChild.style.paddingBottom = ''
     resizeObserverForEditor.unobserve(firstChild)
   }
 }
@@ -3212,7 +3242,9 @@ const handleResetPaddingBottom = () => {
 const handleLanguageChanged = (newLocale?: unknown) => {
   if (editor.value) {
     const locale = typeof newLocale === 'string' ? newLocale : language.value
-    editor.value.locale(getMuyaLocale(locale))
+    const next = getMuyaLocale(locale)
+    if (editor.value.i18n.lang === next.name) return
+    editor.value.locale(next)
     if (currentFile.value && !sourceCode.value && (!largeViewport.active || largeViewport.viewportComplete)) {
       editorStore.REFRESH_TOC(editor.value.getTOC(), currentFile.value.id)
     }
@@ -3273,9 +3305,10 @@ onMounted(() => {
 
   deferredWysiwyg = isCodePath(currentFile.value?.pathname) ||
     (sourceCode.value && (props.markdown?.length ?? 0) >= LARGE_TAB_MARKDOWN_CHARS)
+  const initialContentReady = !deferredWysiwyg && !usesMarkdownViewport(currentFile.value)
   const options: Partial<IMuyaOptions> = {
     focusMode: focus.value,
-    markdown: deferredWysiwyg || usesMarkdownViewport(currentFile.value) ? '' : props.markdown,
+    markdown: initialContentReady ? props.markdown : '',
     readOnly: !!currentFile.value?.readOnly,
     locale: getMuyaLocale(language.value),
     getViewportOutline,
@@ -3402,7 +3435,7 @@ onMounted(() => {
   // Keep the engine outside Vue proxies: DOM/block identity is required by rendering.
   const muya = markRaw(new Muya(ele, options))
   const initialFile = currentFile.value
-  if (initialFile?.id && !deferredWysiwyg) {
+  if (initialFile?.id && initialContentReady) {
     muya.bindActiveDocument(
       initialFile.id,
       initialFile.markdown ?? '',
@@ -3437,20 +3470,17 @@ onMounted(() => {
     },
     paneId.value
   )
-  // The first document's content is set via constructor options, so no
-  // `file-loaded` / `setMarkdownToEditor` runs for it — seed its TOC here.
-  if (!deferredWysiwyg) editorStore.UPDATE_TOC(muya.getTOC(), initialFile?.id)
-
-  // Seed the mount-loaded document before its first edit so pristine content maps to ID 0.
-  if (currentFile.value?.id && !deferredWysiwyg) {
-    knownTabIds.add(currentFile.value.id)
-    getSyntheticHistory(currentFile.value.id, muya.getMarkdown())
+  // A paged document owns the view only once show() replaces Muya's initial empty paragraph.
+  if (initialFile?.id && initialContentReady) {
+    knownTabIds.add(initialFile.id)
+    getSyntheticHistory(initialFile.id, muya.getMarkdown())
+    editorStore.UPDATE_TOC(muya.getTOC(), initialFile.id)
   }
 
   const container = getScrollContainer()!
-  lastWysiwygDocumentId = currentFile.value?.id ?? null
-  renderedDocumentId = deferredWysiwyg ? null : lastWysiwygDocumentId
-  renderedMarkdown = currentFile.value?.markdown ?? ''
+  lastWysiwygDocumentId = initialFile?.id ?? null
+  renderedDocumentId = initialContentReady ? lastWysiwygDocumentId : null
+  renderedMarkdown = initialContentReady ? initialFile?.markdown ?? '' : ''
   if (renderedDocumentId) {
     bus.emit('pane-document-activated', { paneId: paneId.value, documentId: renderedDocumentId })
   }
@@ -3547,19 +3577,17 @@ onMounted(() => {
   editor.value.on('json-change', ({ op }: { op: unknown }) => {
     const tab = currentFile.value
     // Capture the tab ID before a later tab switch can redirect this update.
-    if (loadingContent || !tab || tab.readOnly || !editor.value) return
+    if (loadingContent || !tab || tab.id !== renderedDocumentId || tab.readOnly || !editor.value) return
     const { id, pathname } = tab
     if (!id) return
     if (usesMarkdownViewport(tab)) {
       const { markdown: rendered, offsets } = editor.value.editor.jsonState.getMarkdownWithBlockOffsets()
       clearTimeout(bufferedTocTimer)
       largeViewport.edit(rendered, offsets, op)
-      if (id === renderedDocumentId) {
-        updateInlineToc(rendered)
-        renderedMarkdown = rendered
-        if (largeViewport.viewportComplete) editorStore.SYNC_TOC(editor.value.getTOC(), false, id)
-        else editorStore.UPDATE_BUFFERED_LOCAL_TOC(editor.value.getTOC(), id)
-      }
+      updateInlineToc(rendered)
+      renderedMarkdown = rendered
+      if (largeViewport.viewportComplete) editorStore.SYNC_TOC(editor.value.getTOC(), false, id)
+      else editorStore.UPDATE_BUFFERED_LOCAL_TOC(editor.value.getTOC(), id)
       return
     }
     const rendered = editor.value.getMarkdown()
@@ -3591,14 +3619,15 @@ onMounted(() => {
   // The engine does not emit `scroll`; listen on the scroll container directly
   // so the desktop can persist each tab's scroll position.
   scrollHandler = () => {
-    largeViewport.onScroll()
-    documentViewChanged(currentFile.value?.id)
     const tab = currentFile.value
+    if (loadingContent || !tab || tab.id !== renderedDocumentId) return
+    largeViewport.onScroll()
+    documentViewChanged(tab.id)
     const top = container.scrollTop
     const restored = top === sourceHandoffScrollTop
     sourceHandoffScrollTop = null
     if (!sourceCode.value && !restored) updateActiveHeading(container.getBoundingClientRect().top + 80)
-    if (tab && tab.scrollTop !== top) editorStore.updateScrollPosition(tab.id, top)
+    if (tab.scrollTop !== top) editorStore.updateScrollPosition(tab.id, top)
   }
   container.addEventListener('scroll', scrollHandler, { passive: true })
   document.addEventListener('pointermove', handleBufferedPointerMove, true)
@@ -3731,7 +3760,7 @@ onMounted(() => {
     // Persist the caret so a click/arrow-key move (which never fires
     // `json-change`) survives an in-session tab switch — `tab.cursor` is what
     // `handleFileChange` replays on re-activation. Cheap: serialized caret only.
-    if (currentFile.value?.id && editor.value && !passiveScrolledCaret) {
+    if (!loadingContent && currentFile.value?.id && renderedDocumentId === currentFile.value.id && editor.value && !passiveScrolledCaret) {
       editorStore.PERSIST_CURSOR(currentFile.value.id, editor.value.getSelectionState())
     }
     pushSelectionMenuState(changes)

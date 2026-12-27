@@ -2,6 +2,26 @@ import { expect, test } from '@playwright/test'
 import { featuredThemes } from '../../src/common/theme'
 import { clickMenuById, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
+test('keeps the same background scene when switching between eligible documents', async() => {
+  const { app, page } = await launchWithMarkdown('# First', {
+    preferences: { followSystemTheme: false, theme: 'zodiac-cosmos', themeMotion: 'full' }
+  })
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const scene = page.locator('.editor-wrapper .theme-motion-scene')
+    await expect(scene).toBeVisible()
+    await scene.evaluate(el => el.setAttribute('data-retained', 'true'))
+    await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, '# Second')
+    await expect(page.locator('.editor-component h1')).toContainText('Second')
+    await expect(scene).toHaveAttribute('data-retained', 'true')
+    await sendIpcToRenderer(app, 'mt::switch-tab-by-index', 0)
+    await expect(page.locator('.editor-component h1')).toContainText('First')
+    await expect(scene).toHaveAttribute('data-retained', 'true')
+  } finally {
+    await app.close()
+  }
+})
+
 test('featured themes animate independently of editable content and honor motion preferences', async() => {
   test.setTimeout(90000)
   const { app, page } = await launchWithMarkdown('# Sky\n\nField notes\n\n## Evening', {
@@ -63,17 +83,16 @@ test('featured themes animate independently of editable content and honor motion
         await expect.poll(() => sidebar.evaluate(el => getComputedStyle(el, '::after').animationName),
           { message: id }).not.toBe('none')
       }
-      if (id === 'haku') {
-        const wind = host.locator('canvas.am-haku')
-        await expect.poll(() => wind.evaluate((canvas: HTMLCanvasElement) => {
-          const ctx = canvas.getContext('2d')
-          return ctx?.getImageData(0, 0, canvas.width, canvas.height).data.some(value => value !== 0)
-        })).toBe(true)
-        continue
-      }
-      await expect.poll(() => host.evaluate(el =>
-        [...el.querySelectorAll('h1,.am-title-fx')].some(node => node.getAnimations({ subtree: true }).length > 0)
-      ), { message: id }).toBe(true)
+      await expect.poll(() => host.evaluate(el => {
+        // Canvas cover effects paint their own frames outside the Web Animations timeline.
+        const layer = el.querySelector('.am-cover-layer')
+        if (layer) {
+          const canvas = layer.querySelector('canvas')
+          const ctx = canvas?.getContext('2d')
+          return !!(canvas?.width && canvas.height && ctx?.getImageData(0, 0, canvas.width, canvas.height).data.some(value => value !== 0))
+        }
+        return [...el.querySelectorAll('h1,.am-title-fx')].some(node => node.getAnimations({ subtree: true }).length > 0)
+      }), { message: id }).toBe(true)
     }
     const preferences = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
     expect(preferences).toMatchObject({ themeMotion: 'full', themeMotionPauseBackground: false })

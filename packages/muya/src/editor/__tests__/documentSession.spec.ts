@@ -43,6 +43,31 @@ function bootMuya(markdown: string, extraOptions: Partial<ConstructorParameters<
 }
 
 describe('documentSessionPool and tab-switch engine optimizations', () => {
+    it('observes indented elements only while their fold session is mounted', () => {
+        const muya = bootMuya('body');
+        const folds = muya.editor.foldBlocks;
+        const initial = document.createElement('div');
+        const replacement = document.createElement('div');
+        const first = folds.exportSessionState();
+        first.indented.add(initial);
+        const second = folds.exportSessionState();
+        second.indented.add(replacement);
+        const observe = vi.spyOn(ResizeObserver.prototype, 'observe');
+        const unobserve = vi.spyOn(ResizeObserver.prototype, 'unobserve');
+        try {
+            folds.importSessionState(first);
+            expect(observe).toHaveBeenCalledWith(initial);
+            folds.importSessionState(second);
+            expect(unobserve).toHaveBeenCalledWith(initial);
+            folds.exportSessionState();
+            expect(unobserve).toHaveBeenCalledWith(replacement);
+        }
+        finally {
+            observe.mockRestore();
+            unobserve.mockRestore();
+        }
+    });
+
     it('hot-swaps retained documents while preserving B1 controller identities and DOM nodes', () => {
         const docA = '# Alpha\n\nParagraph A';
         const docB = '# Beta\n\nParagraph B';

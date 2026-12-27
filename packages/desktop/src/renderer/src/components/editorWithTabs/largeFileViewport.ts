@@ -8,6 +8,7 @@ import { getMarkdownOutline, parseMarkdownWithSourceOffsets, SelectionType, type
 import { getMarkdownToStateOptions } from '@muyajs/core/state/markdownToState'
 import { getReferenceDefinitionParagraphs, ReferenceDefinitionIndex } from '@muyajs/core/inline/referenceDefinitions'
 import { buildRegexValue } from '@muyajs/core/utils/search'
+import { LARGE_TAB_MARKDOWN_CHARS } from '@/services/tabPrewarm'
 import { MarkdownParserWorker } from '@/services/markdownParserWorker'
 import { BufferedDocumentSearch, type DocumentSearchStatus } from '@/services/documentSearch'
 import { SearchProjectionCache } from '@/services/searchProjectionCache'
@@ -996,6 +997,12 @@ export class LargeFileViewport {
         if (this._historyRebases.get(file.id)?.promise === promise) this._historyRebases.delete(file.id)
       })
     this._historyRebases.set(file.id, { version, promise })
+  }
+
+  invalidateBackgroundTab(id: string): void {
+    this.invalidateTabOutlines(id)
+    this._history.delete(id)
+    this.evictWarmTab(id)
   }
 
   evictWarmTab(id: string): void {
@@ -2571,7 +2578,8 @@ export class LargeFileViewport {
     const prefix = (context?.openingFence ? context.openingFence + '\n' : '') || context?.openingTable ||
       (context?.openingList ? context.openingList + '\n' : '')
     const input = prefix + markdown
-    const parsed = await parser.parse(input, options, 'preview')
+    if (!wanted()) return null
+    const parsed = input.length >= LARGE_TAB_MARKDOWN_CHARS ? await parser.parse(input, options, 'preview') : null
     if (!wanted()) return null
     const result = parsed?.offsets ? { state: parsed.state, offsets: parsed.offsets } : parseMarkdownWithSourceOffsets(input, options)
     const state = result.state.slice()
@@ -2655,8 +2663,11 @@ export class LargeFileViewport {
         (!fromScrollbar || !!this._windowSeek(diskPages))
       const memory = this._memory
       const snapshot = archive ? archive.snapshot : this._snapshot
-      // The synchronous tab watcher runs before the store clears the outgoing outline.
-      if (warm && !trackScroll && !fromScrollbar) await Promise.resolve()
+      // A cache hit skips the async window read. Let the tab switch restore its outline first.
+      if (warm && !trackScroll && !fromScrollbar) {
+        await Promise.resolve()
+        if (!wanted()) return false
+      }
       const reading = trackScroll && scrollEdge && !this._source && !archive && warm?.pages !== this._pages
         ? this._captureAnchor() : undefined
       const extended = reading && scrollEdge && snapshot === outgoingSnapshot && version === file.largeFileVersion
@@ -2737,8 +2748,10 @@ export class LargeFileViewport {
       this._atEnd = placement === 'bottom'
       this._pages = pages
       const recent = this._recentTabs.get(file.id)
-      if (recent?.ready !== window || center.index !== recent.index) {
-        this._recentTabs.delete(file.id)
+      this._recentTabs.delete(file.id)
+      if (recent?.ready === window && center.index === recent.index) {
+        this._recentTabs.set(file.id, recent)
+      } else {
         this._recentTabs.set(file.id, {
           fileId: file.id, key: file.largeFileVersion ?? file.markdown, draft: file.largeFileEdits, index: center.index,
           memory: this._memory && !this._canReuseCachedWindow(file) ? { buffer: this._memory, patches: this._patches } : undefined,

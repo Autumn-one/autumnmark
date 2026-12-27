@@ -57,6 +57,22 @@ body:is(.picker-preview, .catalog-preview) .mu-container > pre.mu-frontmatter:fi
   }
 }
 body.picker-preview .mu-container { padding-inline: clamp(38px, 8vw, 64px) clamp(14px, 6vw, 48px); }
+body.picker-preview main.compact-covers .mu-container > h1:is(.mu-atx-heading, .mu-setext-heading) {
+  --am-height: min(210px, var(--cover-height, min(100cqi / 3, 15.4cqi + 73px)));
+}
+body.picker-preview main[data-sample-theme="eight-gates"] .mu-container > h1 {
+  min-height: clamp(144px, 34cqi, 210px);
+  padding-block: clamp(34px, 9cqi, 42px) clamp(48px, 11cqi, 76px);
+}
+body.picker-preview main[data-sample-theme="eight-gates"].gates-sample .mu-container > h1:first-of-type > .mu-content {
+  min-height: min(14cqi, 92px);
+}
+body.picker-preview main[data-sample-theme="shisui"] {
+  --am-title-size: clamp(24px, 9.4cqi, 64px);
+}
+body.picker-preview main[data-sample-theme="monv"] .mu-container > h1 {
+  --cover-height: min(100cqi / 3, 210px);
+}
 body.picker-preview.heading-gallery .mu-container { padding-inline: clamp(14px, 6vw, 48px); }
 body.heading-gallery .sample-level { display: none; }
 body.picker-preview .mu-container:has(> h6:nth-child(6)) > :is(h1,h2,h3,h4,h5,h6):nth-child(-n+6) {
@@ -279,6 +295,9 @@ window.addEventListener('message', event => {
   if (!main || !source) return
   const headings = hasCovers(base) ? headingsIn(main) : []
   const plates = base === 'sand-bone' && nextDemo && !local
+  const builtinSample = picker && !gallery && !local
+  main.classList.toggle('compact-covers', builtinSample && hasCovers(base))
+  main.dataset.sampleTheme = builtinSample ? base : ''
   main.classList.toggle('illustrated-sample', plates)
   main.classList.toggle('gates-sample', base === 'eight-gates' && nextDemo && /^# 八门遁甲\r?$/m.test(data.markdown))
   setThemeSheet(sheet, base, localThemeCss(local), picker && !local && !plates && headings.length === 1)

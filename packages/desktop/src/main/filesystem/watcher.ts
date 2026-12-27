@@ -123,6 +123,7 @@ const unlinkDir = (win: BrowserWindow, pathname: string, type: WatchType, emit: 
 
 class Watcher {
   private _preferences: Preference
+  private _excludePatterns: readonly string[]
   private readonly _fileDeletionBarriers = new Set<{ windowId: number; pathnames: readonly string[] }>()
   watchers: Record<string, WatcherEntry>
 
@@ -131,6 +132,7 @@ class Watcher {
     private readonly _onFileChange?: (win: BrowserWindow, change: FileWatchChange, isCurrent?: () => boolean) => void
   ) {
     this._preferences = preferences
+    this._excludePatterns = preferences.getItem('treePathExcludePatterns')
     this.watchers = {}
   }
 
@@ -168,6 +170,10 @@ class Watcher {
     }
   }
 
+  refreshExcludePatterns(): void {
+    this._excludePatterns = this._preferences.getItem('treePathExcludePatterns')
+  }
+
   watch(win: BrowserWindow, watchPath: string, type: WatchType = 'dir', context?: ProjectRootWatch): () => void {
     const usePolling =
       isOsx || isUncPath(watchPath) ? true : this._preferences.getItem<boolean>('watcherUsePolling')
@@ -185,12 +191,7 @@ class Watcher {
           return true
         }
 
-        if (
-          checkPathExcludePattern(
-            pathname,
-            this._preferences.getItem<readonly string[]>('treePathExcludePatterns')
-          )
-        ) {
+        if (checkPathExcludePattern(pathname, this._excludePatterns)) {
           return true
         }
         if (fileInfo.isDirectory()) {

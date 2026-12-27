@@ -131,6 +131,12 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
   if (themeMotionReduce) reduced.addEventListener('change', refresh)
   refresh()
   return {
+    changeDocument(): void {
+      composing = false
+      window.clearTimeout(idle)
+      idle = undefined
+      if (scene) updatePause()
+    },
     setActive(value: boolean | 'hidden'): void {
       active = value
       if (scene) updatePause()

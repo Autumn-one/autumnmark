@@ -277,7 +277,7 @@ const applied = new WeakMap<HTMLStyleElement, AppliedTheme>()
 let active: HTMLStyleElement | undefined
 
 onFeaturedUpdate(id => {
-  if (!active) return
+  if (!active?.isConnected) return
   const sheet = active
   const state = applied.get(sheet)
   if (state?.base !== id) return
@@ -300,6 +300,10 @@ export function setThemeSheet(sheet: HTMLStyleElement, base: string, overrides: 
 
   function paint(pack?: FeaturedPack) {
     if (applied.get(sheet) !== state) return
+    if (!sheet.isConnected) {
+      applied.delete(sheet)
+      return
+    }
     const css = [sidebarCss(base), builtinThemeCss(base, pack), overrides].join('\n')
     if (sheet.textContent !== css) sheet.replaceChildren(css)
     if (!pack || !hasCovers(base)) return

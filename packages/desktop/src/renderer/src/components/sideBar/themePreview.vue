@@ -73,7 +73,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DocumentChatThemeContext, DocumentChatThemeEffect, DocumentChatThemeProposal } from '@shared/documentChat'
 import type { LocalTheme } from '@shared/localTheme'
@@ -81,10 +81,11 @@ import { sameThemeSnapshot, type ThemeSnapshot } from '@shared/themeVersion'
 import { themeCssIssue } from '@shared/themeCss'
 import { builtinThemeCss } from '@/util/builtinTheme'
 import { localThemeCss } from '@shared/themeOverrides'
-import ThemeHistoryDialog from '@/prefComponents/theme/themeHistoryDialog.vue'
 import { readDraftSample, readThemeDraft, type ThemeDraftEntry } from '@/prefComponents/theme/themeDrafts'
 import { readThemeVersions, type ThemeVersion } from '@/prefComponents/theme/themeVersions'
 import { useThemeVersions } from '@/prefComponents/theme/useThemeVersions'
+
+const ThemeHistoryDialog = defineAsyncComponent(() => import('@/prefComponents/theme/themeHistoryDialog.vue'))
 
 const props = defineProps<{
   sourceId: string

@@ -10,6 +10,7 @@ import * as worker from 'main_renderer/filesystem/compactImage/streamWorker'
 import { savedImageFormat } from 'main_renderer/filesystem/imageStream'
 import { imageSourceFormat, loadProjectedMarkdownFile } from 'main_renderer/filesystem/markdown'
 import * as largeFile from 'main_renderer/filesystem/largeFile'
+import * as storage from 'main_renderer/filesystem/imageStorage'
 import { hasCompactImages, processImages } from 'main_renderer/filesystem/imageStorage'
 
 vi.mock('electron', () => ({ app: { getPath: () => directory } }))
@@ -30,6 +31,32 @@ beforeEach(async() => {
 afterEach(async() => {
   vi.restoreAllMocks()
   await rm(directory, { recursive: true, force: true })
+})
+
+it('reuses the complete media probe through 1 MiB and scans larger files before attaching the digest', async() => {
+  const scan = vi.spyOn(storage, 'hasCompactImages')
+  for (const size of [0, 1024 ** 2, 1024 ** 2 + 1]) {
+    await writeFile(path, Buffer.alloc(size, 97))
+    const info = await largeFile.probeLargeMarkdown(path)
+    if (!info) throw new Error('Expected a file probe')
+    expect(info.hasMediaPrefix).toBe(size > 1024 ** 2 ? undefined : false)
+    await expect(loadProjectedMarkdownFile(path, info, 'lf', true, 0, false)).resolves.toBeUndefined()
+    expect(scan).toHaveBeenCalledTimes(size > 1024 ** 2 ? 1 : 0)
+    expect(info.baseline.savedContent?.sha256).toHaveLength(64)
+  }
+})
+
+it('detects encoded image and video prefixes even after an ASCII-only probe sample', async() => {
+  for (const encoding of ['utf8', 'utf16le', 'utf16be'] as const) {
+    const data = Buffer.from('\uFEFF' + 'z'.repeat(40_000) + markup(am3), encoding === 'utf8' ? 'utf8' : 'utf16le')
+    if (encoding === 'utf16be') data.swap16()
+    await writeFile(path, data)
+    expect((await largeFile.probeLargeMarkdown(path))?.hasMediaPrefix).toBe(true)
+  }
+  for (const size of [65535, 65536]) {
+    await writeFile(path, 'data:video/'.padStart(size, 'x'))
+    expect((await largeFile.probeLargeMarkdown(path))?.hasMediaPrefix).toBe(size === 65536)
+  }
 })
 
 it('stops both readers at the first matching destination even without a projection', async() => {

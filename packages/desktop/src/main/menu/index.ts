@@ -441,6 +441,7 @@ class AppMenu {
     ipcMain.on('mt::update-document-mode', (event, readOnly: boolean, hasDocument = true) => {
       const win = BrowserWindow.fromWebContents(event.sender)
       if (!win) return
+      if (this._documentModes.get(win.id) === readOnly && this._documentPresence.get(win.id) === hasDocument) return
       this._documentModes.set(win.id, readOnly)
       this._documentPresence.set(win.id, hasDocument)
       this._applyDocumentMode(win.id)

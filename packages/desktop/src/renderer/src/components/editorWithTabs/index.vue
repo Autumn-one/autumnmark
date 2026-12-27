@@ -373,8 +373,7 @@ import { sharedImageEmbedBusy, sharedImageEmbedReady } from '@/services/editorDo
 import { documentVideos } from '@/util/videoAttachments'
 import EmbeddedImageDialog from './embeddedImageDialog.vue'
 import { dragOriginal, showImageMenu, type EmbeddedTab, reportImageError } from '@/util/embeddedImageActions'
-import EmojiPicker from './emojiPicker.vue'
-import type { EmojiRequest } from './emojiSearch'
+import type { EmojiRequest } from './emojiTrigger'
 import HeadingLinkPicker from './headingLinkPicker.vue'
 import CodeBlockThemeMenu from './codeBlockThemeMenu.vue'
 import type { HeadingLinkRequest } from '@/util/headingLinks'
@@ -392,6 +391,7 @@ import type { LargeFileSourceWindow } from './largeFileViewport'
 import type { IFileState } from '@shared/types/files'
 import { usesMarkdownViewport, viewportEditingLocked } from '@shared/types/files'
 import type { UserPreferences } from '@shared/types/preferences'
+const EmojiPicker = defineAsyncComponent(() => import('./emojiPicker.vue'))
 const DrawingCanvas = defineAsyncComponent(() => import('@/components/drawingCanvas.vue'))
 const SplitPreview = defineAsyncComponent(() => import('./splitPreview.vue'))
 
@@ -722,39 +722,57 @@ watch(() => paneFile.value?.id, () => {
   const host = documentBody.value?.querySelector<HTMLElement>('.split-preview-pane, .editor-wrapper')
   previousBijuuSlot = host ? chapterSlot(host) : 1
 })
-watchPostEffect(onCleanup => {
+const hasPaneDocument = computed(() => !!paneFile.value?.id)
+const motionTarget = computed(() => {
   const body = documentBody.value
   const options = motion?.value
-  const previousFile = lastInteractionFile
-  lastInteractionFile = paneFile.value?.id
-  if (!body || !options || !lastInteractionFile || currentDrawing.value || store.themeSampleOpen ||
+  if (!body || !options || !hasPaneDocument.value || currentDrawing.value || store.themeSampleOpen ||
       (options.themeMotionDisableLargeFiles && largeDocument.value)) return
   const split = showSplitPreview.value
   if (paneSourceCode.value && (!split || !splitPreviewView.value)) return
   const host = body.querySelector<HTMLElement>(split ? '.split-preview-pane' : '.editor-wrapper')
   const base = themeBaseId(illustratedTheme?.value ?? preferences.theme)
-  if (!host) return
+  return host ? { host, base, options, body } : undefined
+})
+
+// The scene observes changes to its headings. Gestures and delayed rewards belong to one document.
+watchPostEffect(onCleanup => {
+  const target = motionTarget.value
+  if (!target) return
+  const { host, base, options, body } = target
   const effect = attachThemeMotion(host, base, options, body)
+  if (!effect) return
+  const stop = watch(() => mainStore.windowActive, effect.setActive, { immediate: true, flush: 'sync' })
+  const stopDocument = watch(() => paneFile.value?.id, effect.changeDocument, { flush: 'post' })
+  onCleanup(() => {
+    stop()
+    stopDocument()
+    effect.dispose()
+  })
+})
+watchPostEffect(onCleanup => {
+  const previousFile = lastInteractionFile
+  lastInteractionFile = paneFile.value?.id
+  const target = motionTarget.value
+  if (!target) return
+  const { host, base, options } = target
   const id = experienceId(experience?.value ?? base)
   const actions = attachInteraction(host, id, interaction.value, cue => soundCue(id, cue),
     options.themeMotionReduce, options.themeMotionPauseTyping, () => isActivePane.value)
-  if (!effect && !actions) return
-  if (actions?.bufferedScroll) {
+  if (!actions) return
+  if (actions.bufferedScroll) {
     const stopScroll = watch(scrollProgress, actions.bufferedScroll, { immediate: true, flush: 'post' })
     onCleanup(stopScroll)
   }
-  const stop = watch(() => mainStore.windowActive, active => {
-    effect?.setActive(active)
-    actions?.setActive(active)
-  }, { immediate: true, flush: 'sync' })
-  if (lastInteractionFile !== previousFile) actions?.changeDocument(!!previousFile, previousBijuuSlot)
-  const stopFocus = id === 'double-pupils' && actions ? watch(() => preferences.focus, enabled => {
+  const stop = watch(() => mainStore.windowActive, actions.setActive, { immediate: true, flush: 'sync' })
+  if (lastInteractionFile !== previousFile) actions.changeDocument(!!previousFile, previousBijuuSlot)
+  const stopFocus = id === 'double-pupils' ? watch(() => preferences.focus, enabled => {
     if (enabled) actions.focus()
   }, { flush: 'post' }) : undefined
-  const stopWriting = actions && interaction.value.writing ? watch(
-    [() => paneFile.value?.isSaved, () => Math.floor((paneFile.value?.wordCount?.character ?? 0) / 1000)],
-    ([saved, count], [wasSaved, previous]) => {
-      if (!isActivePane.value) return
+  const stopWriting = interaction.value.writing ? watch(
+    [() => paneFile.value?.id, () => paneFile.value?.isSaved, () => Math.floor((paneFile.value?.wordCount?.character ?? 0) / 1000)],
+    ([fileId, saved, count], [previousId, wasSaved, previous]) => {
+      if (!isActivePane.value || fileId !== previousId) return
       if (saved && !wasSaved) actions.celebrate('save')
       if (!saved && count > previous) actions.celebrate('milestone')
     }) : undefined
@@ -762,8 +780,7 @@ watchPostEffect(onCleanup => {
     stop()
     stopFocus?.()
     stopWriting?.()
-    effect?.dispose()
-    actions?.dispose()
+    actions.dispose()
   })
 })
 const tableDialog = ref<InstanceType<typeof InsertTableDialog> | null>(null)

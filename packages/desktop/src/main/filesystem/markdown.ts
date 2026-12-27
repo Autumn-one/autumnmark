@@ -420,7 +420,7 @@ export async function loadProjectedMarkdownFile(
   const rememberScan = file.baseline.savedContent ? undefined : async(handle: fsPromises.FileHandle, before: BigIntStats, sha256: string) => {
     file.baseline = await scannedFileBaseline(file.baseline, handle, before, sha256)
   }
-  const found = await hasCompactImages(pathname, file.encoding, size >= diskImageThreshold,
+  const found = file.hasMediaPrefix ?? await hasCompactImages(pathname, file.encoding, size >= diskImageThreshold,
     size >= inlineVideoThreshold, rememberScan)
   if (!found) {
     rememberProjectedImages(file.baseline.fileVersion, [])

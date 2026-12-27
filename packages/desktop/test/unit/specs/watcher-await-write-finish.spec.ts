@@ -55,6 +55,21 @@ describe('watcher awaitWriteFinish (#3955)', () => {
     watcher = new Watcher(preferences as never)
   })
 
+  it('shares one exclude list across paths and reloads it after a preference change', () => {
+    const getItem = vi.fn((key: string) => key === 'treePathExcludePatterns' ? ['draft.md'] : false)
+    const tree = new Watcher({ getItem } as never)
+    tree.watch(win as never, '/project', 'dir')
+    const ignored = optionsForLastWatch().ignored as (name: string, file: { isDirectory: () => boolean }) => boolean
+    const file = { isDirectory: () => false }
+    expect(ignored('/project/draft.md', file)).toBe(true)
+    expect(ignored('/project/published.md', file)).toBe(false)
+    expect(getItem.mock.calls.filter(([key]) => key === 'treePathExcludePatterns')).toHaveLength(1)
+    getItem.mockReturnValueOnce(['published.md'])
+    tree.refreshExcludePatterns()
+    expect(ignored('/project/draft.md', file)).toBe(false)
+    expect(ignored('/project/published.md', file)).toBe(true)
+  })
+
   it('does not defer directory-tree events with awaitWriteFinish', () => {
     watcher.watch(win as never, '/project', 'dir')
     expect(optionsForLastWatch().awaitWriteFinish).toBeFalsy()

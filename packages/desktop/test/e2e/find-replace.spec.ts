@@ -136,6 +136,26 @@ const openReplace = async(app: ElectronApplication, page: Page): Promise<void> =
   await expect(page.locator('.search-bar .replace')).toBeVisible({ timeout: 5000 })
 }
 
+test('refreshes an open find bar when switching between rendered Markdown tabs', async() => {
+  const { app, page } = await launchWithMarkdown('apple banana apple\n', { windowLayout: { showTabBar: true } })
+  try {
+    await sendIpcToRenderer(app, 'mt::new-untitled-tab', false, 'One apple')
+    const tabs = page.locator('.tabs-container > li')
+    await expect(tabs).toHaveCount(2)
+    await openFind(app, page)
+    await page.locator(FIND_INPUT).fill('apple')
+    await expect(page.locator(RESULT_COUNTER)).toHaveText('1 / 2')
+    await tabs.last().click()
+    await expect(page.locator('.editor-component')).toContainText('One apple')
+    await expect(page.locator(RESULT_COUNTER)).toHaveText(/\/ 1$/)
+    await expect(page.locator('.mu-highlight, .mu-selection')).toHaveCount(1)
+    await tabs.first().click()
+    await expect(page.locator('.mu-highlight, .mu-selection')).toHaveCount(2)
+  } finally {
+    await app.close()
+  }
+})
+
 test.describe('Find bar — realtime counter and highlights (item 180)', () => {
   let app: ElectronApplication
   let page: Page

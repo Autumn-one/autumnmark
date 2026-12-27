@@ -54,7 +54,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { t } from '@/i18n'
-import { searchEmoji, type EmojiRequest } from './emojiSearch'
+import { searchEmoji } from './emojiSearch'
+import type { EmojiRequest } from './emojiTrigger'
 
 const props = defineProps<{ request: EmojiRequest }>()
 const emit = defineEmits<{ close: [] }>()

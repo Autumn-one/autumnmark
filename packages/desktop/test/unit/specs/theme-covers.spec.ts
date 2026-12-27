@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import index from '../../../featured-themes.json'
 import { featuredThemes } from 'common/theme'
 import { isAnimeTheme } from '@shared/themeExperience'
@@ -187,6 +187,39 @@ describe('illustrated heading covers', () => {
     })
     expect(effects).toEqual(['clash', 'cascade', 'embers', 'lightning', 'rain', 'clash'])
     expect(preset.effect).toBe('clash')
+  })
+
+  it('indexes legacy Windows paths once and invalidates on storage changes and migration', () => {
+    const keys = new Map<string, string>()
+    const keyAt = vi.fn((index: number) => [...keys.keys()][index])
+    const storage = {
+      get length() { return keys.size },
+      key: keyAt,
+      getItem: (key: string) => keys.get(key) ?? null,
+      setItem: (key: string, value: string) => keys.set(key, value),
+      removeItem: (key: string) => keys.delete(key)
+    }
+    const host = Object.assign(new EventTarget(), { electron: { process: { platform: 'win32' } } })
+    vi.stubGlobal('window', host)
+    vi.stubGlobal('localStorage', storage)
+    vi.resetModules()
+    return import('@/themeCovers/library').then(library => {
+      const legacy = JSON.stringify(['am.covers.1', 'haku', 'C:/Foo.md', null])
+      const key = library.planKey('haku', 'id', 'c:\\foo.md')
+      keys.set(legacy, JSON.stringify({ windOnly: true }))
+      expect(library.loadPlan(key, 'haku').windOnly).toBe(true)
+      expect(library.loadPlan(key, 'haku').windOnly).toBe(true)
+      expect(keyAt).toHaveBeenCalledOnce()
+      host.dispatchEvent(new Event('storage'))
+      expect(library.loadPlan(key, 'haku').windOnly).toBe(true)
+      expect(keyAt).toHaveBeenCalledTimes(2)
+      library.savePlan(key, library.readPlan(null, 'haku'), true)
+      expect(keys.has(legacy)).toBe(false)
+      expect(library.loadPlan(key, 'haku').windOnly).toBeUndefined()
+    }).finally(() => {
+      vi.unstubAllGlobals()
+      vi.resetModules()
+    })
   })
 
   it('isolates saved files, drafts, and themes', () => {

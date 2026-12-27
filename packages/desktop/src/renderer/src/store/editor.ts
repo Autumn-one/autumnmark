@@ -536,11 +536,13 @@ export const useEditorStore = defineStore('editor', {
 
     emitFileChangedForPane(paneId: string, file: IFileState, extra: Record<string, unknown> = {}): void {
       const { id, markdown, cursor, history, pathname, scrollTop, blocks, muyaIndexCursor, readOnly } = file
-      if (isDrawingPath(pathname || file.filename) || usesMarkdownViewport(file)) {
+      if (isDrawingPath(pathname || file.filename)) {
         applyReadOnly(file.readOnly, id)
         if (this.currentFile?.id === id) this.UPDATE_TOC([], id)
         return
       }
+      // The outgoing DOM remains mounted until the viewport binds its new document and read-only state.
+      if (usesMarkdownViewport(file)) return
       bus.emit('file-changed', {
         paneId,
         id,

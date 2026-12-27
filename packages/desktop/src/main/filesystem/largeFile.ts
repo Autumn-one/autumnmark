@@ -34,6 +34,9 @@ import { writePreservingHardlinks } from './hardlinkWrite'
 import type { BytePatch, CompactTextSave } from './compactTextSave'
 import { MarkdownContextIndex } from '@shared/markdownContextIndex'
 import { guessEncoding } from './encoding'
+import { inlineVideoThreshold } from '@shared/diskVideo'
+import { diskImageThreshold } from '@shared/diskImage'
+import { mediaPrefixes } from './imageStorage'
 import { expandBufferedVideos } from './diskVideo'
 import { prepareSearchProjection, type SearchProjectionResult } from '@shared/searchProjection'
 
@@ -189,7 +192,8 @@ export async function probeLargeMarkdown(pathname: string, force = false, autoGu
     // Keep the probe bounded even when restoring a session with multi-gigabyte files.
     const bytes = await read(file, 0, size <= ioChunkBytes ? size : 16 * 1024)
     const sample = bytes.subarray(0, 16 * 1024)
-    if (bytes.length === size) {
+    const complete = bytes.length === size
+    if (complete) {
       baseline = await scannedFileBaseline(baseline, file, opened, createHash('sha256').update(bytes).digest('hex'))
     }
     const heuristic = (autoGuessEncoding || force) && sample.includes(0) ? detectUtf16WithoutBom(sample) : undefined
@@ -222,13 +226,16 @@ export async function probeLargeMarkdown(pathname: string, force = false, autoGu
     }
     if (encoding === 'utf8' && (autoGuessEncoding || force) && !sample.some(byte => byte >= 0x80) &&
       sample.length < baseline.sizeBytes) {
-      const detected = await probeAfterAsciiPrefix(file, baseline.sizeBytes, sample.length)
+      const detected = await probeAfterAsciiPrefix(file, size, sample.length, complete ? bytes : undefined)
       if (detected) encoding = detected
     }
     const newline = text.indexOf('\n')
     const lineEnding: LineEnding | undefined = newline < 0 ? undefined : text[newline - 1] === '\r' ? 'crlf' : 'lf'
     const bom = !isLegacyEncoding(encoding) && sample.subarray(0, boms[encoding].length).equals(boms[encoding])
-    return { baseline, bom, encoding, lineEnding, sourceOnly: language !== null }
+    const hasMediaPrefix = complete && language === null && size < diskImageThreshold
+      ? mediaPrefixes(encoding, size >= inlineVideoThreshold).some(token => bytes.includes(token))
+      : undefined
+    return { baseline, bom, encoding, lineEnding, sourceOnly: language !== null, hasMediaPrefix }
   } finally {
     await file.close()
   }
@@ -289,11 +296,11 @@ function probeLegacySample(sample: Buffer, candidates: LegacyEncoding[], partial
   }
 }
 
-async function probeAfterAsciiPrefix(file: FileHandle, size: number, prefixLength: number): Promise<LegacyEncoding | undefined> {
+async function probeAfterAsciiPrefix(file: FileHandle, size: number, prefixLength: number, content?: Buffer): Promise<LegacyEncoding | undefined> {
   const bytes = Math.min(size - prefixLength, 16 * 1024)
   const starts = new Set([Math.max(prefixLength, Math.floor((size - bytes) / 2)), size - bytes])
   for (const start of starts) {
-    const sample = await read(file, start, bytes)
+    const sample = content ? content.subarray(start, start + bytes) : await read(file, start, bytes)
     let first = 0
     while (first < 3 && (sample[first] & 0xc0) === 0x80) first++
     const partial = start + bytes < size

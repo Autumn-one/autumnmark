@@ -294,18 +294,31 @@ export function planKey(theme: string, id: string, path?: string | null): string
   return JSON.stringify(['am.covers.1', theme, location || null, path ? null : id])
 }
 
+let legacyPlans: Map<string, string> | undefined
+if (typeof window !== 'undefined' && window.electron?.process?.platform === 'win32') {
+  window.addEventListener('storage', event => {
+    if (!event.key || event.key.startsWith('["am.covers.1",')) legacyPlans = undefined
+  })
+}
+
 function legacyKey(key: string): string | undefined {
   if (window.electron?.process?.platform !== 'win32' || !key.endsWith(',null]')) return
+  if (legacyPlans) return legacyPlans.get(key)
+  const plans = new Map<string, string>()
   for (let index = 0; index < localStorage.length; index++) {
     const item = localStorage.key(index)
-    if (!item || item === key || !item.startsWith('["am.covers.1",')) continue
+    if (!item || !item.startsWith('["am.covers.1",')) continue
     try {
       const [, theme, path] = JSON.parse(item)
-      if (typeof path === 'string' && planKey(theme, '', path) === key) return item
+      if (typeof path !== 'string') continue
+      const normalized = planKey(theme, '', path)
+      if (normalized !== item && !plans.has(normalized)) plans.set(normalized, item)
     } catch {
       continue
     }
   }
+  legacyPlans = plans
+  return plans.get(key)
 }
 
 export function loadPlan(key: string, base: CoverTheme): CoverPlan {
@@ -325,7 +338,10 @@ export function savePlan(key: string, plan: CoverPlan, saved: boolean): void {
     try {
       const previous = localStorage.getItem(key) === null ? legacyKey(key) : undefined
       localStorage.setItem(key, value)
-      if (previous) localStorage.removeItem(previous)
+      if (previous) {
+        localStorage.removeItem(previous)
+        legacyPlans = undefined
+      }
       drafts.delete(key)
       return
     } catch {

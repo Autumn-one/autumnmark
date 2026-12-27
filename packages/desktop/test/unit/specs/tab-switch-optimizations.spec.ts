@@ -104,7 +104,7 @@ describe('TabPrewarmScheduler', () => {
     })
     const tabs = [makeTab('left', '# Left'), makeTab('active', '# Active'), makeTab('right', rightMarkdown)]
     const scheduler = new TabPrewarmScheduler({
-      getMuya: () => ({ hasRetainedDocument: (id: string) => retained.has(id), prewarmDocument, createIdleDocumentPrewarm }) as never,
+      getMuya: () => ({ hasRetainedDocument: (id: string) => retained.has(id), requiresDocumentParsing: () => true, prewarmDocument, createIdleDocumentPrewarm }) as never,
       getTabs: () => tabs,
       getActiveTabId: () => 'active',
       isSuspended: () => false,
@@ -120,8 +120,50 @@ describe('TabPrewarmScheduler', () => {
       callbacks.delete(id)
       callback({ didTimeout: false, timeRemaining: () => timeRemaining })
     }
-    return { callbacks, options, prewarmDocument, createIdleDocumentPrewarm, runIdle, scheduler, cancel }
+    return { tabs, callbacks, options, prewarmDocument, createIdleDocumentPrewarm, runIdle, scheduler, cancel }
   }
+
+  it('does not spin up a parser during startup when the pane has no eligible neighbors', async() => {
+    const worker = vi.fn()
+    vi.stubGlobal('Worker', worker)
+    const fixture = startupFixture()
+    fixture.tabs.length = 0
+    try {
+      fixture.scheduler.scheduleAfterPaint({ startup: true })
+      fixture.scheduler.scheduleAfterPaint({ startup: true })
+      await vi.advanceTimersByTimeAsync(32)
+      expect(fixture.callbacks.size).toBe(1)
+      fixture.runIdle(40)
+      await vi.advanceTimersByTimeAsync(300)
+      fixture.runIdle(40)
+      expect(worker).not.toHaveBeenCalled()
+      expect(fixture.prewarmDocument).not.toHaveBeenCalled()
+    } finally {
+      fixture.scheduler.dispose()
+    }
+  })
+
+  it('yields to the other neighbor on refusal and retries only after another interaction', async() => {
+    const fixture = startupFixture()
+    fixture.prewarmDocument.mockReturnValueOnce(false)
+    try {
+      fixture.scheduler.scheduleAfterQuiet()
+      await vi.advanceTimersByTimeAsync(300)
+      for (let i = 0; i < 3; i++) {
+        fixture.runIdle(45)
+        await Promise.resolve()
+      }
+      expect(fixture.prewarmDocument.mock.calls.map(([tab]) => tab.id)).toEqual(['right', 'left'])
+      expect(fixture.callbacks.size).toBe(0)
+      document.dispatchEvent(new Event('keydown'))
+      await vi.advanceTimersByTimeAsync(300)
+      fixture.runIdle(45)
+      await Promise.resolve()
+      expect(fixture.prewarmDocument.mock.calls.map(([tab]) => tab.id)).toEqual(['right', 'left', 'right'])
+    } finally {
+      fixture.scheduler.dispose()
+    }
+  })
 
   it('uses the first suitable startup idle period for one adjacent tab', async() => {
     const fixture = startupFixture()

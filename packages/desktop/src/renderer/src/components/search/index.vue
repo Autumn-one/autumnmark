@@ -331,7 +331,6 @@ const pulseAttention = () => {
   })
 }
 
-defineExpose({ isOpen: showSearch })
 const isCaseSensitive = ref(false)
 const isWholeWord = ref(false)
 const isRegexp = ref(false)
@@ -408,17 +407,22 @@ const prefillFromSelection = (selected: string) => {
   prefilling = false
 }
 
+let refreshGeneration = 0
 const refreshSearch = () => {
+  const generation = ++refreshGeneration
   closeJump()
   debouncedSearchFn.cancel()
   // Closed search bar does not highlight on tab switches; reopening triggers a fresh search.
   if (!showSearch.value) return
+  const id = currentFile.value?.id
   nextTick(() => {
-    if (!currentFile.value || !showSearch.value) return
+    if (!id || generation !== refreshGeneration || currentFile.value?.id !== id || !showSearch.value) return
     actions.value.setVisible(true)
     searchFn(false)
   })
 }
+
+defineExpose({ isOpen: showSearch, refreshSearch })
 
 const status = computed(() => {
   if (props.fullDocument) return props.documentSearch

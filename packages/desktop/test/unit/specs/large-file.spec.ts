@@ -7,7 +7,7 @@ import iconv from 'iconv-lite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BUFFERED_PAGE_END, LARGE_FILE_PAGE_BYTES, LARGE_FILE_RECOVERY_CHARS } from '@shared/largeFile'
 import { MarkdownContextIndex } from '@shared/markdownContextIndex'
-import { parseMarkdownWithSourceOffsets } from '@muyajs/core/state/markdownToState'
+import { getMarkdownToStateOptions, parseMarkdownWithSourceOffsets } from '@muyajs/core/state/markdownToState'
 import { hasReferenceDefinition, ReferenceDefinitionIndex } from '@muyajs/core/inline/referenceDefinitions'
 import {
   BufferedMarkdownSyntax, bufferedDraftSnapshot, findInLargeFile, probeLargeMarkdown, readBufferedExportSnapshot, readLargeFilePage, readLargeFilePages,
@@ -36,6 +36,41 @@ vi.mock('node:fs/promises', async(importOriginal) => {
 })
 
 describe('paged Find and Replace', () => {
+  it('drops a background reload’s undo and speculative window without affecting the visible tab', () => {
+    const viewport = sourceViewport()
+    const background = 'reloaded'
+    const controller = new AbortController()
+    const tab = { fileId: background, key: 'before', draft: undefined, settings: '', index: 0, controller }
+    const history = { undo: [], redo: [], pages: new Map() }
+    viewport['_history'].set(background, history)
+    viewport['_history'].set('current', history)
+    viewport['_recentTabs'].set(background, tab)
+    viewport['_warmTab'] = tab
+    try {
+      viewport.invalidateBackgroundTab(background)
+      expect(viewport['_history'].has(background)).toBe(false)
+      expect(viewport['_history'].get('current')).toBe(history)
+      expect(viewport['_recentTabs'].has(background)).toBe(false)
+      expect(controller.signal.aborted).toBe(true)
+    } finally {
+      viewport['_history'].delete('current')
+      viewport['_history'].delete(background)
+    }
+  })
+
+  it('parses short windows with source offsets locally and keeps long windows on the worker', async() => {
+    const viewport = sourceViewport()
+    const parser = viewport['_parser']
+    const parse = vi.spyOn(parser, 'parse').mockResolvedValue(null)
+    const options = getMarkdownToStateOptions({})
+    const markdown = '# Header\r\n\r\n[link](url) 🦊'
+    const result = await viewport['_parseWindow'](markdown, options, parser, () => true)
+    expect(result?.prepared).toEqual(parseMarkdownWithSourceOffsets(markdown, options))
+    expect(parse).not.toHaveBeenCalled()
+    await viewport['_parseWindow']('x'.repeat(30_000), options, parser, () => true)
+    expect(parse).toHaveBeenCalledOnce()
+  })
+
   function sourceViewport() {
     const port = {
       sourceMode: () => true,

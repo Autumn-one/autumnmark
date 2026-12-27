@@ -90,22 +90,27 @@ export async function expandCompactImages(markdown: string): Promise<string> {
   return result.markdown
 }
 
+function mediaPrefix(prefix: string, encoding: string): Buffer {
+  const token = Buffer.from(prefix, encoding === 'utf16le' || encoding === 'utf16be' ? 'utf16le' : 'utf8')
+  if (encoding === 'utf16be') token.swap16()
+  return token
+}
+
+export function mediaPrefixes(encoding: string, checkVideo: boolean): Buffer[] {
+  const tokens = [mediaPrefix('am3:', encoding)]
+  if (checkVideo) tokens.push(mediaPrefix('data:video/', encoding))
+  return tokens
+}
+
 // Count whole blocks as an upper bound on Base64 bytes. A small cover alone
 // should not force a gigabyte of ordinary Markdown through the image parser.
 export async function hasCompactImages(
   pathname: string, encoding: string, checkBase64 = false, checkVideo = false,
   onFullScan?: (file: FileHandle, before: BigIntStats, sha256: string) => Promise<void>
 ) {
-  const prefixes = ['am3:']
-  if (checkVideo) prefixes.push('data:video/')
-  function encode(prefix: string) {
-    const token = Buffer.from(prefix, encoding === 'utf16le' || encoding === 'utf16be' ? 'utf16le' : 'utf8')
-    if (encoding === 'utf16be') token.swap16()
-    return token
-  }
-  const tokens = prefixes.map(encode)
-  const image = encode('data:image/')
-  const newline = encode('\n')
+  const tokens = mediaPrefixes(encoding, checkVideo)
+  const image = mediaPrefix('data:image/', encoding)
+  const newline = mediaPrefix('\n', encoding)
   const overlap = image.length - 1
   const block = Buffer.allocUnsafe(512 * 1024 + overlap)
   const file = await open(pathname, 'r')

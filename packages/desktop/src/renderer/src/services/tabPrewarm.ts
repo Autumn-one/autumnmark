@@ -101,7 +101,8 @@ export class TabPrewarmScheduler {
   private _idleHandle: number | null = null
   private _idleFallbackTimer: ReturnType<typeof setTimeout> | null = null
   private _inFlightId: string | null = null
-  private _attemptedContent = new Map<string, string>()
+  // A refused or state-only neighbor must yield the next idle slice to the other side.
+  private readonly _idleAttempts = new Set<string>()
   private _disposed = false
   private readonly _onInteract: (event: Event) => void
   private readonly _onHover = (id: string) => this.prioritizeHover(id)
@@ -130,15 +131,13 @@ export class TabPrewarmScheduler {
       return
     }
     const epoch = this._interactionEpoch
+    const generation = this._prewarmGeneration
     requestAnimationFrame(() => {
-      if (this._disposed || this._interactionEpoch !== epoch) return
+      if (this._disposed || this._interactionEpoch !== epoch || this._prewarmGeneration !== generation) return
       requestAnimationFrame(() => {
-        if (this._disposed || this._interactionEpoch !== epoch) return
+        if (this._disposed || this._interactionEpoch !== epoch || this._prewarmGeneration !== generation) return
         this.scheduleAfterQuiet()
-        if (startup) {
-          this._parser.start()
-          this._scheduleStartupPrewarm(epoch)
-        }
+        if (startup) this._scheduleStartupPrewarm(epoch)
       })
     })
   }
@@ -215,6 +214,7 @@ export class TabPrewarmScheduler {
   }
 
   private _cancelScheduled(keepForActivation = false): void {
+    this._idleAttempts.clear()
     this._cancelIdlePrewarm(keepForActivation)
     if (this._quietTimer !== null) {
       clearTimeout(this._quietTimer)
@@ -293,7 +293,6 @@ export class TabPrewarmScheduler {
         if (!this._preparingDocument) {
           const task = muya.createIdleDocumentPrewarm(options)
           if (!task) {
-            this._attemptedContent.set(id, markdown)
             finish()
             return
           }
@@ -316,9 +315,9 @@ export class TabPrewarmScheduler {
   private _parseInWorker(muya: Muya, options: IPrewarmDocumentOptions) {
     const projection = this._host.preview ? 'preview' : undefined
     if (!projection && options.markdown.length < LARGE_TAB_MARKDOWN_CHARS) return null
+    if (!muya.requiresDocumentParsing(options)) return null
     const ready = this._parser.start()
     if (!ready) return projection ? Promise.resolve(null) : null
-    if (!muya.requiresDocumentParsing(options)) return null
     return this._parser.parse(options.markdown, getMarkdownToStateOptions(muya.options), projection)
   }
 
@@ -333,13 +332,14 @@ export class TabPrewarmScheduler {
     const parsing = this._parseInWorker(muya, options)
     if (parsing) {
       void parsing.then(parsed => {
-        if (generation !== this._prewarmGeneration || !this._canPrewarm(options.id, epoch)) return
-        if (parsed && this._matchesTab(options)) this._acceptParsed(options, parsed)
-        if (!parsed && this._host.preview) {
-          this._attemptedContent.set(options.id, options.markdown)
+        if (generation !== this._prewarmGeneration) return
+        if (!this._canPrewarm(options.id, epoch) || !this._matchesTab(options) || (!parsed && this._host.preview)) {
+          const idle = this._prewarmPass === 'idle'
           this._cancelIdlePrewarm()
+          if (idle) this._enqueueIdleRun()
           return
         }
+        this._acceptParsed(options, parsed)
         this._requestPrewarmIdle(epoch, generation, step)
       })
     } else {
@@ -352,6 +352,7 @@ export class TabPrewarmScheduler {
     if (!pass || this._disposed || this._interactionEpoch !== epoch || this._prewarmGeneration !== generation ||
       (pass === 'startup' && this._quietTimer === null)) return
     const callback: IdleRequestCallback = deadline => {
+      if (generation !== this._prewarmGeneration) return
       this._cancelPrewarmCallback = null
       if (this._disposed || this._interactionEpoch !== epoch || isTabDragging ||
         (pass !== 'hover' && this._inFlightId !== null)) {
@@ -401,12 +402,11 @@ export class TabPrewarmScheduler {
     const activeIndex = tabs.findIndex(tab => tab.id === activeId)
     if (activeIndex < 0) return null
     return [tabs[activeIndex + 1], tabs[activeIndex - 1]]
-      .find((tab): tab is IFileState => !!tab && this._isCandidate(tab, muya)) ?? null
+      .find((tab): tab is IFileState => !!tab && !this._idleAttempts.has(tab.id) && this._isCandidate(tab, muya)) ?? null
   }
 
   private _isCandidate(tab: IFileState, muya: Muya): boolean {
-    if (isDrawingPath(tab.pathname || tab.filename) || !this._supportsTab(tab) || typeof tab.markdown !== 'string' ||
-      this._attemptedContent.get(tab.id) === tab.markdown) return false
+    if (isDrawingPath(tab.pathname || tab.filename) || !this._supportsTab(tab) || typeof tab.markdown !== 'string') return false
     const { pathname, dirname } = this._host.contextFor(tab)
     return !muya.hasRetainedDocument(tab.id, tab.markdown, pathname, dirname)
   }
@@ -440,6 +440,7 @@ export class TabPrewarmScheduler {
     const epoch = this._interactionEpoch
     const generation = this._prewarmGeneration
     const { id, markdown } = target
+    this._idleAttempts.add(id)
     await this._loadLanguages(id, scanNextTargetLanguages(markdown), epoch, generation)
     if (!this._canPrewarm(id, epoch) || this._prewarmGeneration !== generation) return
     if (this._host.preview || (markdown.length >= LARGE_TAB_MARKDOWN_CHARS &&
@@ -459,7 +460,6 @@ export class TabPrewarmScheduler {
     return !this._disposed && this._interactionEpoch === epoch && !isTabDragging
       && !this._host.isTabPending?.()
       && !this._host.isSuspended() && !this._host.isSourceMode() && this._host.isPoolEnabled()
-      && !this._host.isTabPending?.()
       && this._host.getActiveTabId() !== id
   }
 
@@ -491,14 +491,7 @@ export class TabPrewarmScheduler {
       readOnly: !!liveTab.readOnly,
       onEvict: this._host.onEvict
     })
-    if (didPrewarm) {
-      if (retained()) {
-        markTabPrewarmed(id)
-      } else {
-        // Oversized docs stay state-only in the pool.
-        this._attemptedContent.set(id, markdown)
-      }
-    }
+    if (didPrewarm && retained()) markTabPrewarmed(id)
   }
 
   dispose(): void {

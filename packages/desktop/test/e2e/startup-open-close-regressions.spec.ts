@@ -127,9 +127,13 @@ test('Save As writes the exact extensionless dialog path without overwriting its
   expect(readFileSync(sibling, 'utf8')).toBe('Unrelated file must survive')
   expect(existsSync(destination)).toBe(true)
   expect(readFileSync(destination, 'utf8').trim()).toBe('Original editor text')
-  await page
-    .getByRole('textbox', { name: 'Document', exact: true })
-    .fill('Saved again without extension')
+  // Extensionless files use CodeMirror. Send a real edit through its input handler.
+  const editor = page.locator('.source-code .cm-content')
+  await expect(editor).toContainText('Original editor text')
+  await editor.click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.insertText('Saved again without extension')
+  await expect(editor).toContainText('Saved again without extension')
   await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
   await expect
     .poll(() => readFileSync(destination, 'utf8').trim())
@@ -138,7 +142,7 @@ test('Save As writes the exact extensionless dialog path without overwriting its
   await app.close()
   running.delete(app)
   const restored = await launch([])
-  await expect(restored.page.getByRole('textbox', { name: 'Document', exact: true })).toContainText(
+  await expect(restored.page.locator('.source-code .cm-content')).toContainText(
     'Saved again without extension'
   )
 })

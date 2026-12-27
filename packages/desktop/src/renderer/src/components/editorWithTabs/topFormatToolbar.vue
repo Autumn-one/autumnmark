@@ -332,7 +332,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { ArrowDown, ArrowUp, Grid, Link, Picture } from '@element-plus/icons-vue'
 import { COLOR_SECTIONS, type InlineStyleProperty } from '@muyajs/core'
 import { useCommandCenterStore } from '@/store/commandCenter'
@@ -343,10 +343,11 @@ import { toolbarBlockTypes, type ToolbarAction, type ToolbarState } from './form
 import { normalizeToolbarItems } from '@shared/preferences/toolbar'
 import { usePreferencesStore } from '@/store/preferences'
 import '@/assets/styles/themedSelect.css'
-import SymbolPalette from './symbolPalette.vue'
 import ToolbarCommand from './toolbarCommand.vue'
 import ToolbarCustomizer from './toolbarCustomizer.vue'
 import ToolbarFontControls from './toolbarFontControls.vue'
+
+const SymbolPalette = defineAsyncComponent(() => import('./symbolPalette.vue'))
 
 const props = defineProps<{
   expanded: boolean

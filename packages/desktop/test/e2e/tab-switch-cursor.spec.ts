@@ -176,11 +176,7 @@ test.describe('Tab switch restores the per-tab undo history', () => {
   })
 })
 
-// Item 260 — switching tabs restores each tab's OWN scrollTop. The container
-// scroll listener persists `scrollTop` per tab (`updateScrollPosition`), and
-// the `file-changed` handler replays it through `scrollToCords` (which adds a
-// temporary padding-bottom + ResizeObserver so the saved offset is not clamped
-// before the long doc has fully laid out).
+// A virtualized window can rebase scrollTop while keeping the same paragraph at the same screen position.
 test.describe('Tab switch restores the per-tab scroll position', () => {
   let app: ElectronApplication
   let page: Page
@@ -203,14 +199,18 @@ test.describe('Tab switch restores the per-tab scroll position', () => {
       return el ? el.scrollTop : -1
     })
 
-  test('scrollTop is restored on a returned-to tab while the other tab stays at top', async() => {
-    await page.evaluate(() => {
-      const el = document.querySelector('.editor-component') as HTMLElement | null
-      if (el) el.scrollTop = 3000
-      el?.dispatchEvent(new Event('scroll'))
+  test('restores the reading position on return and keeps the other tab at the top', async() => {
+    const editor = page.locator('.editor-component')
+    await editor.hover()
+    await page.mouse.wheel(0, 3000)
+    const firstVisible = () => editor.evaluate(el => {
+      const top = el.getBoundingClientRect().top
+      const paragraph = [...el.querySelectorAll('.mu-paragraph')].find(node => node.getBoundingClientRect().bottom > top)
+      return { text: paragraph?.textContent, y: (paragraph?.getBoundingClientRect().top ?? 0) - top }
     })
-    await expect.poll(() => scrollTop()).toBeGreaterThan(1000)
-    const captured = await scrollTop()
+    await expect.poll(async() => Number((await firstVisible()).text?.split(' ').at(-1))).toBeGreaterThan(5)
+    await editor.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+    const captured = await firstVisible()
 
     await sendIpcToRenderer(app, 'mt::new-untitled-tab', true, 'short\n')
     await page.waitForFunction(
@@ -220,11 +220,9 @@ test.describe('Tab switch restores the per-tab scroll position', () => {
     )
     await expect.poll(() => scrollTop()).toBe(0)
 
-    // Switch back to tab A — its scrollTop must be (approximately) restored.
-    // Tolerance is generous: real layout height drives `scrollToCords` clamping.
+    await expect(editor).toContainText('short')
     await sendIpcToRenderer(app, 'mt::switch-tab-by-index', 0)
-    await expect.poll(() => scrollTop(), { timeout: 5000 }).toBeGreaterThan(1000)
-    const restored = await scrollTop()
-    expect(Math.abs(restored - captured)).toBeLessThan(captured)
+    await expect.poll(async() => (await firstVisible()).text).toBe(captured.text)
+    await expect.poll(async() => Math.abs((await firstVisible()).y - captured.y)).toBeLessThan(3)
   })
 })

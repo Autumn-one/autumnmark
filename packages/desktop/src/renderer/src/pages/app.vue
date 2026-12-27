@@ -149,7 +149,6 @@ import AboutDialog from '@/components/about/index.vue'
 import StargazerDialog from '@/components/stargazer/stargazerDialog.vue'
 import CommandPalette from '@/components/commandPalette/index.vue'
 import ExportSettingDialog from '@/components/exportSettings/index.vue'
-import ApplicationHistory from '@/components/history/index.vue'
 import Rename from '@/components/rename/index.vue'
 import ImportModal from '@/components/import/index.vue'
 import bus from '@/bus'
@@ -180,6 +179,7 @@ import { linkedDrawingPaths, recordLinkedDrawingFingerprint, renderSavedDrawingS
 import type { DrawingScene } from '@/services/drawingScene'
 
 const DrawingCanvas = defineAsyncComponent(() => import('@/components/drawingCanvas.vue'))
+const ApplicationHistory = defineAsyncComponent(() => import('@/components/history/index.vue'))
 const SampleDocument = defineAsyncComponent(() => import('@/components/themePicker/sampleDocument.vue'))
 
 const mainStore = useMainStore()
@@ -840,13 +840,9 @@ watch(() => [currentFile.value?.id, currentFile.value?.isSaved] as const, ([id, 
 })
 
 watch(
-  () => [currentFile.value?.id, currentFile.value?.readOnly],
-  () => {
-    window.electron.ipcRenderer.send(
-      'mt::update-document-mode',
-      !!currentFile.value?.readOnly,
-      !!currentFile.value && !currentDrawing.value
-    )
+  [() => !!currentFile.value?.readOnly, () => !!currentFile.value && !currentDrawing.value],
+  ([readOnly, hasDocument]) => {
+    window.electron.ipcRenderer.send('mt::update-document-mode', readOnly, hasDocument)
   },
   { immediate: true }
 )
