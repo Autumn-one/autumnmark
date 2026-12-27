@@ -1,28 +1,13 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { featuredThemes } from '../packages/desktop/src/common/theme'
+import { bundledThemes } from '../packages/desktop/src/common/theme'
 import { mediaReference, type FeaturedIndex } from '../packages/desktop/src/shared/featuredPack'
-import { battleSounds, scenes } from '../packages/desktop/src/renderer/src/themeExperience/registry'
-
-const effectsDirectories: Record<string, string> = {
-  youji: 'youji',
-  shanks: 'shanks',
-  'moon-lions': 'moonLions',
-  'gear-fourth': 'gearFourth',
-  'xianni-danxin': 'danxin',
-  'xianni-moon': 'moon',
-  'willow-god': 'willow',
-  'huang-tiandi': 'huang',
-  'seven-gods': 'sevenGods',
-  shisui: 'shisui',
-  dorothy: 'dorothy'
-}
+import { scenes } from '../packages/desktop/src/renderer/src/themeExperience/registry'
 
 export function featuredIndex(root: string, previous: FeaturedIndex): FeaturedIndex {
   const index: FeaturedIndex = { version: 1, themes: {} }
-  const covers = readdirSync(join(root, 'themeCovers/art'))
-  for (const { id } of featuredThemes) {
+  for (const { id } of bundledThemes) {
     const scene = scenes[id]
     const paths = new Set<string>()
     const sheet = (name: string, directory = 'assets/themes') => {
@@ -32,32 +17,7 @@ export function featuredIndex(root: string, previous: FeaturedIndex): FeaturedIn
       for (const [, asset] of css.matchAll(mediaReference)) paths.add(directory + '/' + asset)
     }
     sheet(id + '.theme')
-    if (id.startsWith('xianni-')) sheet('xianni')
-    const directory = effectsDirectories[id]
-    if (directory) {
-      const folder = 'themeInteraction/' + directory
-      for (const file of readdirSync(join(root, folder))) {
-        if (file.endsWith('.webp')) paths.add(folder + '/' + file)
-      }
-    }
-    if (id === 'eight-gates') {
-      for (const sprite of ['dragon', 'tiger', 'titles']) paths.add('assets/themes/eight-gates/' + sprite + '.webp')
-    }
-    if (id === 'kimimaro') sheet('kimimaro', 'themeMotion')
-    if (id === 'double-pupils') {
-      paths.add('assets/themes/anime/double-pupils-iris.webp')
-      paths.add('assets/themes/anime/double-pupils-qilin.webp')
-    }
-    const side = 'assets/themes/anime/' + id + '-side.webp'
-    if (existsSync(join(root, side))) {
-      sheet('anime')
-      paths.add(side)
-    }
-    for (const file of covers) {
-      if (file.startsWith(id + '-') && file.endsWith('.webp')) paths.add('themeCovers/art/' + file)
-    }
-    const gestures = id === 'seven-gods' ? Object.values(battleSounds) : []
-    for (const sound of [scene.music, scene.ambient, scene.effects, 'paper', 'chime', ...gestures]) {
+    for (const sound of [scene.music, scene.ambient, scene.effects, 'paper', 'chime']) {
       paths.add('themeAudio/sounds/' + sound + '.ogg')
     }
     const files: Record<string, string> = {}

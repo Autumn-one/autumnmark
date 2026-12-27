@@ -1,3 +1,4 @@
+import type { PluginCatalog, PluginState } from '../themePlugin'
 import type { ThemeFilter } from 'common/theme'
 import type { TranslationRequest, TranslationEvent } from '../selectionTranslation'
 import type { ProjectRootsSnapshot, ProjectTreeEvent, SidebarMoveRequest, SidebarMoveResult } from './project'
@@ -139,6 +140,10 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::theme::open': { args: [id: string, editing: boolean]; ret: void }
   'mt::theme::sounds': { args: [id: string, revision: number]; ret: Record<string, Uint8Array<ArrayBuffer>> }
   'mt::theme::claim-audio': { args: []; ret: boolean }
+  'mt::theme::plugin-list': { args: []; ret: PluginCatalog }
+  'mt::theme::plugin-install': { args: [id: string, revision: number]; ret: void }
+  'mt::theme::plugin-remove': { args: [id: string]; ret: void }
+  'mt::theme::plugin-preview': { args: [id: string, revision: number]; ret: string }
   'mt::theme::featured-status': { args: [refresh: boolean]; ret: FeaturedStatus }
   'mt::theme::featured-pack': { args: [id: string, revision?: number]; ret: FeaturedPack }
   'mt::theme::featured-track': { args: [id: string, name: string]; ret: string }
@@ -398,6 +403,7 @@ export interface IpcSendChannels {
 }
 
 export interface IpcSyncChannels {
+  'mt::theme::plugins': { args: []; ret: PluginState }
   'mt::boot-info': { args: []; ret: BootInfo }
   'mt::paths::is-same-sync': { args: [a: string, b: string]; ret: boolean }
 }
@@ -410,6 +416,7 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::document-chat::changed': []
   'mt::document-chat::read-images': [token: string, chatId: string, namespace: string, references: string[]]
   'mt::theme::silence': []
+  'mt::theme::plugins-changed': [state: PluginState]
   'mt::theme::featured-updated': [id: string, revision: number, updated: boolean]
   'mt::theme::show': [id: string, editing: boolean]
   'mt::theme::show-active-history': []

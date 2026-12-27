@@ -10,27 +10,27 @@ test('listing themes stays lightweight and a cached theme changes only when Upda
     const opening = app.waitForEvent('window')
     await clickMenuById(app, 'openThemeSettings')
     const settings = await opening
-    const card = settings.locator('.theme-card').filter({ hasText: '月牙天冲' })
+    const card = settings.locator('.theme-card').filter({ hasText: '鎏金剧场' })
     await expect(card).toContainText('按需下载')
     const installed = () => page.evaluate(async() => {
       const status = await window.electron.ipcRenderer.invoke('mt::theme::featured-status', false)
       return Object.keys(status.installed)
     })
     expect(await installed()).toEqual([])
-    await card.getByRole('button', { name: '应用 · 月牙天冲' }).click()
+    await card.getByRole('button', { name: '应用 · 鎏金剧场' }).click()
     await expect(card).toContainText('已缓存')
-    await expect.poll(installed).toEqual(['bleach'])
-    const old = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::theme::featured-pack', 'bleach'))
+    await expect.poll(installed).toEqual(['grand-theatre'])
+    const old = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::theme::featured-pack', 'grand-theatre'))
     await app.evaluate(({ ipcMain, BrowserWindow }, pack) => {
       let version = pack.revision
       const latest = version + 1
       ipcMain.removeHandler('mt::theme::featured-status')
       ipcMain.removeHandler('mt::theme::featured-pack')
       ipcMain.handle('mt::theme::featured-status', () => ({
-        installed: { bleach: version }, updates: version < latest ? { bleach: latest } : {}, offline: false
+        installed: { 'grand-theatre': version }, updates: version < latest ? { 'grand-theatre': latest } : {}, offline: false
       }))
       ipcMain.handle('mt::theme::featured-pack', (_event, id, revision) => {
-        if (id !== 'bleach') throw new Error('Unexpected theme download')
+        if (id !== 'grand-theatre') throw new Error('Unexpected theme download')
         if (revision === latest) {
           version = latest
           pack.css += '\n:root { --updated-pack: yes }'
@@ -43,7 +43,7 @@ test('listing themes stays lightweight and a cached theme changes only when Upda
     await expect(card).toContainText('可更新')
     const marker = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--updated-pack').trim())
     expect(await marker()).toBe('')
-    await card.getByRole('button', { name: '更新 · 月牙天冲' }).click()
+    await card.getByRole('button', { name: '更新 · 鎏金剧场' }).click()
     await expect(card).toContainText('已缓存')
     await expect.poll(marker).toBe('yes')
   } finally {
@@ -54,28 +54,28 @@ test('listing themes stays lightweight and a cached theme changes only when Upda
 test('sidebar theme picker exposes inline and preview update buttons without hiding exit preview', async() => {
   test.setTimeout(60000)
   const { app, page } = await launchWithMarkdown('# Cover', {
-    preferences: { language: 'zh-CN', theme: 'xianni-heaven', followSystemTheme: false }
+    preferences: { language: 'zh-CN', theme: 'airmail', followSystemTheme: false }
   })
   try {
-    const oldHeaven = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::theme::featured-pack', 'xianni-heaven'))
-    const oldBleach = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::theme::featured-pack', 'bleach'))
+    const oldAirmail = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::theme::featured-pack', 'airmail'))
+    const oldTheatre = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::theme::featured-pack', 'grand-theatre'))
     await app.evaluate(({ ipcMain, BrowserWindow }, initial) => {
       const packs = {
-        'xianni-heaven': { ...initial.heaven, media: {} },
-        bleach: { ...initial.bleach, media: {} }
+        'airmail': { ...initial.airmail, media: {} },
+        'grand-theatre': { ...initial['grand-theatre'], media: {} }
       } as Record<string, { revision: number; css: string; media: Record<string, string> }>
       const versions: Record<string, number> = {
-        'xianni-heaven': packs['xianni-heaven'].revision,
-        bleach: packs.bleach.revision
+        'airmail': packs['airmail'].revision,
+        'grand-theatre': packs['grand-theatre'].revision
       }
       const latest: Record<string, number> = {
-        'xianni-heaven': versions['xianni-heaven'] + 1,
-        bleach: versions.bleach + 1
+        'airmail': versions['airmail'] + 1,
+        'grand-theatre': versions['grand-theatre'] + 1
       }
-      let releaseBleach: (() => void) | undefined
-      ;(globalThis as unknown as { __releaseBleachUpdate?: () => void }).__releaseBleachUpdate = () => {
-        releaseBleach?.()
-        releaseBleach = undefined
+      let releaseTheatre: (() => void) | undefined
+      ;(globalThis as unknown as { __releaseTheatreUpdate?: () => void }).__releaseTheatreUpdate = () => {
+        releaseTheatre?.()
+        releaseTheatre = undefined
       }
       ipcMain.removeHandler('mt::theme::featured-status')
       ipcMain.removeHandler('mt::theme::featured-pack')
@@ -90,8 +90,8 @@ test('sidebar theme picker exposes inline and preview update buttons without hid
         const pack = packs[id]
         if (!pack) throw new Error('Unexpected theme download')
         if (revision === latest[id]) {
-          if (id === 'bleach') {
-            await new Promise<void>(resolve => { releaseBleach = resolve })
+          if (id === 'grand-theatre') {
+            await new Promise<void>(resolve => { releaseTheatre = resolve })
           }
           versions[id] = latest[id]
           pack.css += `\n:root { --updated-${id}: yes }`
@@ -101,43 +101,43 @@ test('sidebar theme picker exposes inline and preview update buttons without hid
         }
         return { ...pack, revision: versions[id] }
       })
-    }, { heaven: oldHeaven, bleach: oldBleach })
+    }, { airmail: oldAirmail, 'grand-theatre': oldTheatre })
 
     await sendIpcToRenderer(app, 'mt::set-view-layout', { sideBarWidth: 220, rightColumn: 'outline' })
     await clickMenuById(app, 'previewThemes')
 
     const picker = page.locator('.theme-picker')
-    const heavenRow = picker.locator('.theme-row:has([data-theme-id="xianni-heaven"])')
-    const heavenUpdate = heavenRow.getByRole('button', { name: '更新 · 一战天道' })
-    const bleachRow = picker.locator('.theme-row:has([data-theme-id="bleach"])')
-    const bleachUpdate = bleachRow.getByRole('button', { name: '更新 · 月牙天冲' })
+    const airmailRow = picker.locator('.theme-row:has([data-theme-id="airmail"])')
+    const airmailUpdate = airmailRow.getByRole('button', { name: '更新 · 晴空航邮' })
+    const theatreRow = picker.locator('.theme-row:has([data-theme-id="grand-theatre"])')
+    const theatreUpdate = theatreRow.getByRole('button', { name: '更新 · 鎏金剧场' })
 
-    await expect(heavenRow.locator('[data-theme-id="xianni-heaven"] .current')).toHaveText('使用中')
-    await expect(heavenUpdate).toBeVisible()
-    await expect(heavenUpdate).toHaveText('更新')
-    await expect(bleachUpdate).toBeVisible()
+    await expect(airmailRow.locator('[data-theme-id="airmail"] .current')).toHaveText('使用中')
+    await expect(airmailUpdate).toBeVisible()
+    await expect(airmailUpdate).toHaveText('更新')
+    await expect(theatreUpdate).toBeVisible()
     expect(await picker.locator('.themes').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
 
     const marker = (id: string) => page.evaluate(
       name => getComputedStyle(document.documentElement).getPropertyValue(`--updated-${name}`).trim(),
       id
     )
-    expect(await marker('xianni-heaven')).toBe('')
-    await heavenUpdate.click()
-    await expect(heavenUpdate).toHaveCount(0)
-    await expect(heavenRow.locator('[data-theme-id="xianni-heaven"] .current')).toHaveText('使用中')
-    await expect.poll(() => marker('xianni-heaven')).toBe('yes')
-    await expect(page.locator('.theme-picker-notice')).toContainText('已更新「一战天道」')
+    expect(await marker('airmail')).toBe('')
+    await airmailUpdate.click()
+    await expect(airmailUpdate).toHaveCount(0)
+    await expect(airmailRow.locator('[data-theme-id="airmail"] .current')).toHaveText('使用中')
+    await expect.poll(() => marker('airmail')).toBe('yes')
+    await expect(page.locator('.theme-picker-notice')).toContainText('已更新「晴空航邮」')
 
-    await bleachRow.locator('[data-theme-id="bleach"]').click()
-    const applyButton = bleachRow.locator('.apply-theme')
+    await theatreRow.locator('[data-theme-id="grand-theatre"]').click()
+    const applyButton = theatreRow.locator('.apply-theme')
     const banner = picker.locator('.update-banner')
-    const bannerUpdate = banner.getByRole('button', { name: '更新 · 月牙天冲' })
+    const bannerUpdate = banner.getByRole('button', { name: '更新 · 鎏金剧场' })
     await expect(applyButton).toBeVisible()
-    await expect(bleachUpdate).toHaveCount(0)
+    await expect(theatreUpdate).toHaveCount(0)
     await expect(picker.locator('.exit-preview')).toBeVisible()
     await expect(banner).toBeVisible()
-    await expect(banner).toContainText('月牙天冲')
+    await expect(banner).toContainText('鎏金剧场')
     await expect(banner).toContainText('可更新')
     await expect(bannerUpdate).toBeVisible()
 
@@ -148,14 +148,14 @@ test('sidebar theme picker exposes inline and preview update buttons without hid
     await expect(applyButton).toBeDisabled()
 
     await app.evaluate(() => {
-      ;(globalThis as unknown as { __releaseBleachUpdate?: () => void }).__releaseBleachUpdate?.()
+      ;(globalThis as unknown as { __releaseTheatreUpdate?: () => void }).__releaseTheatreUpdate?.()
     })
     await expect(banner).toHaveCount(0)
-    await expect(bleachUpdate).toHaveCount(0)
+    await expect(theatreUpdate).toHaveCount(0)
     await expect(applyButton).toBeEnabled()
     await expect(picker.locator('.exit-preview')).toBeVisible()
-    await expect.poll(() => marker('bleach')).toBe('yes')
-    await expect(page.locator('.theme-picker-notice')).toContainText('已更新「月牙天冲」')
+    await expect.poll(() => marker('grand-theatre')).toBe('yes')
+    await expect(page.locator('.theme-picker-notice')).toContainText('已更新「鎏金剧场」')
   } finally {
     await app.close()
   }

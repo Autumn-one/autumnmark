@@ -28,8 +28,7 @@ describe('featured theme documents', () => {
       expect(blocks[1], id).toMatchObject({ name: 'atx-heading', text: '# ' + filename.slice(0, -3) })
       const headings = blocks.filter(block => block.name === 'atx-heading' || block.name === 'setext-heading')
       const chapters = headings.filter(heading => !/^#+\s+\| /.test(heading.text))
-      const levels = id === 'dorothy' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' || id === 'berserk' ? [1, 2, 3, 2, 2, 4, 5, 2, 6]
-        : id === 'sand-bone' ? [1, 2, 2, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6]
+      const levels = [1, 2, 3, 4, 5, 6]
       expect(chapters.map(heading => heading.meta.level), id).toEqual(levels)
       // The picker positions its H1–H6 labels on :first-of-type, including hidden tab titles.
       for (const chapter of chapters.filter((item, index) => levels.indexOf(item.meta.level) === index)) {
@@ -95,7 +94,7 @@ describe('featured theme documents', () => {
   })
 
   it('uses Chinese for both Chinese locales and English elsewhere', () => {
-    expect(featuredSample('valley-rift', 'zh-TW')?.filename).toBe('山河两断.md')
-    expect(featuredSample('valley-reunion', 'ja')?.filename).toBe('The Unison Sign.md')
+    expect(featuredSample('airmail', 'zh-TW')).toEqual(featuredSample('airmail', 'zh-CN'))
+    expect(featuredSample('airmail', 'ja')).toEqual(featuredSample('airmail', 'en'))
   })
 })

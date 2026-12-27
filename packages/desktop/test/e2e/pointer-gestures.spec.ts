@@ -21,124 +21,6 @@ async function painted(page: Page, kind: string) {
   return canvas
 }
 
-test('一战天道 responds at the document edges and keeps the hand and ink outside editable content', async() => {
-  const theme = 'xianni-heaven'
-  const { app, page } = await launchWithMarkdown(original, {
-    preferences: { ...preferences, theme, themeExperiences: [{ ...defaults(theme), level: 'full' }] }
-  })
-  try {
-    const errors: string[] = []
-    page.on('pageerror', error => errors.push(error.message))
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.bringToFront()
-    const host = page.locator('.editor-wrapper')
-    await expect(host).toHaveAttribute('data-motion-theme', theme)
-    const editor = host.locator('.mu-container')
-    await expect.poll(() => editor.evaluate(el =>
-      getComputedStyle(el).getPropertyValue('--cover-art').includes('data:image/webp')
-    )).toBe(true)
-    const before = await editor.innerText()
-    const box = await host.boundingBox()
-    if (!box) throw new Error('Missing document pane')
-    const x = Math.floor(box.x + box.width / 2)
-    const y = Math.floor(box.y + box.height / 2)
-    const mouse = page.mouse
-    await mouse.move(x, y)
-    const edgeX = Math.floor(box.x + box.width * 0.32)
-    await mouse.move(edgeX, box.y - 3)
-    const departure = await painted(page, 'departure')
-    await expect(departure).toHaveAttribute('data-design', 'heavenWheel')
-    await mouse.move(edgeX, box.y + 35)
-    await painted(page, 'arrival')
-    await expect(departure).toHaveCount(0)
-    await mouse.move(x, y, { steps: 10 })
-    await painted(page, 'hover')
-    await mouse.down()
-    await painted(page, 'charge')
-    await mouse.up()
-    await painted(page, 'release')
-    await expect(page.locator('[data-response="click"]')).toHaveCount(0)
-    for (let i = 0; i <= 32; i++) {
-      const a = i * Math.PI / 16
-      await mouse.move(x + Math.cos(a) * 75, y + Math.sin(a) * 75)
-    }
-    await painted(page, 'circle')
-    await mouse.click(x, y, { button: 'middle' })
-    const hand = await painted(page, 'middle')
-    await expect(hand).toHaveAttribute('data-design', 'heavenWheel')
-    await expect(editor.locator('canvas.theme-response')).toHaveCount(0)
-    await expect(hand).toHaveCount(0)
-    expect(await editor.innerText()).toEqual(before)
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await mouse.move(x, box.y - 3)
-    await mouse.move(x, y)
-    await expect(page.locator('canvas.theme-response')).toHaveCount(0)
-    expect(errors).toEqual([])
-  } finally {
-    await app.close()
-  }
-})
-
-test('顶上余烬 ignites at the pane edge and replaces the double click with a hotter combo', async() => {
-  const theme = 'marineford-embers'
-  const { app, page } = await launchWithMarkdown(original, {
-    preferences: { ...preferences, theme, themeExperiences: [{ ...defaults(theme), level: 'full' }] }
-  })
-  try {
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.bringToFront()
-    const host = page.locator('.editor-wrapper')
-    await expect(host).toHaveAttribute('data-motion-theme', theme)
-    const editor = host.locator('.mu-container')
-    const before = await editor.innerText()
-    const box = await host.boundingBox()
-    if (!box) throw new Error('Missing document pane')
-    const x = Math.floor(box.x + box.width / 2)
-    const y = Math.floor(box.y + box.height / 2)
-    const mouse = page.mouse
-    await mouse.move(x, box.y - 3)
-    await mouse.move(x, box.y + 30)
-    const arrival = await painted(page, 'arrival')
-    await expect(arrival).toHaveAttribute('data-design', 'fireOath')
-    await expect.poll(() => arrival.evaluate((canvas: HTMLCanvasElement) => {
-      const data = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data
-      if (!data) return 0
-      const heat = new Set<number>()
-      for (let i = 0; i < data.length; i += 4) {
-        if (data[i] > 230 && data[i + 2] < 100 && data[i + 3] > 180) heat.add(data[i + 1])
-      }
-      return heat.size
-    })).toBeGreaterThan(60)
-    await mouse.move(x - 120, y)
-    await mouse.move(x, y)
-    await painted(page, 'flick')
-    await mouse.down()
-    await painted(page, 'charge')
-    await mouse.up()
-    await painted(page, 'release')
-    // Reading pixels between presses can exceed the 380 ms combo window.
-    await mouse.click(x, y, { clickCount: 3 })
-    const width = await page.locator('[data-response="combo"]').evaluate(el => el.clientWidth)
-    await mouse.click(x, y, { clickCount: 2 })
-    const fifth = await painted(page, 'combo')
-    expect(await fifth.evaluate(el => el.clientWidth)).toBeGreaterThan(width)
-    await expect(page.locator('[data-response="double"]')).toHaveCount(0)
-    await mouse.click(x, y, { button: 'right' })
-    await painted(page, 'context')
-    await page.keyboard.press('Escape')
-    await mouse.click(x, y, { button: 'middle' })
-    await painted(page, 'middle')
-    await editor.locator('.mu-paragraph').first().evaluate(el => document.getSelection()?.selectAllChildren(el))
-    await painted(page, 'selection')
-    await expect(editor.locator('canvas.theme-response')).toHaveCount(0)
-    expect(await editor.innerText()).toEqual(before)
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await expect(page.locator('canvas.theme-response')).toHaveCount(0)
-  } finally {
-    await app.close()
-  }
-})
-
 test('dwell keeps animating on the same canvas until text is selected', async() => {
   const theme = 'violet-diary'
   const { app, page } = await launchWithMarkdown(original, {
@@ -622,7 +504,7 @@ test('switching themes replaces gesture artwork and the preview observes the cur
     page.on('pageerror', error => errors.push(error.message))
     const host = page.locator('.editor-wrapper')
     const paragraph = host.locator('.mu-paragraph').first()
-    for (const theme of ['haku', 'fujihana', 'kimimaro', 'bleach', 'marineford-embers', 'august-story', 'rain-bells', 'night-orbit']) {
+    for (const theme of ['airmail', 'pine-ink', 'violet-diary']) {
       await page.evaluate(theme => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme }), theme)
       await expect(host).toHaveAttribute('data-motion-theme', theme)
       await expect(page.locator('[data-response="middle"]')).toHaveCount(0)

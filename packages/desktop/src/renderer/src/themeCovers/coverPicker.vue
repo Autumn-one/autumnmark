@@ -84,11 +84,11 @@
             <Check v-if="current" />
             <template v-else>{{ plan.order.indexOf(slot) + 1 }}</template>
           </span>
-          {{ t('covers.' + base + '.' + slot) }}
+          {{ labels?.names?.[slot] ?? slot }}
         </button>
       </div>
       <label
-        v-if="base === 'haku'"
+        v-if="plugin?.options.cover?.wind"
         class="wind-only"
       >
         <input
@@ -99,7 +99,7 @@
         {{ t('covers.windOnly') }}
       </label>
       <label
-        v-if="base === 'tempest'"
+        v-if="plugin?.options.cover?.paper"
         class="wind-only"
       >
         <input
@@ -111,18 +111,18 @@
       </label>
       <footer>
         <button
-          v-if="base === 'bijuu'"
+          v-if="plugin?.options.gallery === 'compare'"
           type="button"
           class="compare-trigger"
-          @click="showBijuu(true)"
+          @click="showGallery(true)"
         >
-          {{ t('experience.bijuu.compare') }}
+          {{ labels?.compare }}
         </button>
         <button
-          v-if="galleryBase || base === 'bijuu'"
+          v-if="plugin?.options.gallery"
           type="button"
           class="effects-trigger"
-          @click="showEffects"
+          @click="showGallery(false)"
         >
           {{ t('covers.gallery') }}
         </button>
@@ -143,32 +143,35 @@
         </button>
       </footer>
     </div>
-    <BijuuGallery
-      v-if="base === 'bijuu'"
-      ref="bijuuGallery"
-    />
-    <EffectGallery
-      v-if="galleryBase && requestedGallery === galleryBase"
-      :key="base"
+    <dialog
       ref="gallery"
-      :base="galleryBase"
-    />
+      class="plugin-gallery"
+      @close="stopGallery"
+    >
+      <button
+        type="button"
+        :aria-label="t('dialog.close')"
+        @click="gallery?.close()"
+      >
+        ×
+      </button>
+    </dialog>
   </Teleport>
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Check, Close, Picture, RefreshLeft } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
-import BijuuGallery from './bijuuGallery.vue'
-import { chapterSlot } from '../themeInteraction/bijuu'
+import { pluginLabels, themePlugin } from '@shared/themePlugin'
+import { pluginFrame } from '../themeExperience/pluginFrame'
+import { chapterSlot } from './library'
 import { useLayoutStore } from '@/store/layout'
 import {
   availableSlots, coverHeading, coverRules, coverSelector, headingsIn, loadPlan, movedPins, planKey,
   readPlan, savePlan, titleLayoutRules, touchesHeading, type CoverTheme
 } from './library'
 
-const EffectGallery = defineAsyncComponent(() => import('./effectGallery.vue'))
 
 const props = defineProps<{
   body: HTMLElement
@@ -178,7 +181,9 @@ const props = defineProps<{
   fileId: string
   pathname: string
 }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const plugin = computed(() => themePlugin(props.base))
+const labels = computed(() => pluginLabels(props.base, locale.value))
 const layout = useLayoutStore()
 const key = computed(() => planKey(props.theme, props.fileId, props.pathname))
 const choices = computed(() => availableSlots(props.base))
@@ -190,36 +195,30 @@ const hover = shallowRef<HTMLElement>()
 const placement = shallowRef({ top: '', right: '' })
 const swap = ref<HTMLButtonElement>()
 const menu = ref<HTMLElement>()
-const galleryBase = computed(() => {
-  const { base } = props
-  return base === 'gear-fourth' || base === 'seven-gods' || base === 'xianni-moon' || base === 'dorothy' || base === 'monv' || base === 'youji' || base === 'six-paths' || base === 'madara' || base === 'tempest' || base === 'sand-bone' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'double-pupils' || base === 'huang-tiandi' || base === 'willow-god' || base === 'xianni-danxin' || base === 'berserk' ? base : null
-})
-const gallery = ref<InstanceType<typeof EffectGallery>>()
-const requestedGallery = ref<typeof galleryBase.value>()
-watch(galleryBase, () => { requestedGallery.value = undefined })
-watch(gallery, dialog => dialog?.open(), { flush: 'post' })
+const gallery = ref<HTMLDialogElement>()
 const opened = ref(false)
 const sheet = document.createElement('style')
 const events = new AbortController()
 
-const bijuuGallery = ref<InstanceType<typeof BijuuGallery>>()
+let stage: ReturnType<typeof pluginFrame> | undefined
+function stopGallery() {
+  stage?.dispose()
+  stage = undefined
+}
+onBeforeUnmount(stopGallery)
 
-function showBijuu(compare: boolean): void {
+function showGallery(compare: boolean) {
   const slot = current.value
     ? Number(getComputedStyle(current.value.element).getPropertyValue('--am-slot')) || 1
     : chapterSlot(props.body)
   menu.value?.hidePopover()
-  bijuuGallery.value?.open(slot, compare)
-}
-
-function showEffects(): void {
-  if (props.base === 'bijuu') {
-    showBijuu(false)
-    return
-  }
-  menu.value?.hidePopover()
-  if (gallery.value) gallery.value.open()
-  else requestedGallery.value = galleryBase.value
+  const dialog = gallery.value
+  if (!dialog || !plugin.value) return
+  stopGallery()
+  dialog.showModal()
+  stage = pluginFrame(dialog, plugin.value, {
+    layer: 'gallery', locale: locale.value, slot, compare, close: () => dialog.close()
+  })
 }
 
 function persist(): void {
@@ -308,8 +307,8 @@ const observer = new MutationObserver(records => {
   if (records.some(touchesHeading)) scan()
 })
 
-watch(() => props.base === 'haku' && !!plan.value.windOnly, enabled => {
-  props.body.toggleAttribute('data-haku-wind-only', enabled)
+watch(() => plugin.value?.options.cover?.wind && !!plan.value.windOnly, enabled => {
+  props.body.toggleAttribute('data-wind-only', enabled)
 }, { immediate: true })
 watch(key, persist)
 watch(() => props.split, scan, { flush: 'post' })
@@ -362,12 +361,21 @@ onMounted(() => {
 onBeforeUnmount(() => {
   observer.disconnect()
   events.abort()
-  props.body.removeAttribute('data-haku-wind-only')
+  props.body.removeAttribute('data-wind-only')
   sheet.remove()
 })
 </script>
 
 <style scoped>
+.plugin-gallery {
+  width: 96vw;
+  height: 94vh;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.plugin-gallery > button { position: absolute; top: 4px; right: 4px; z-index: 1; font-size: 22px; }
+
 .wind-only {
   display: flex;
   align-items: center;

@@ -148,7 +148,7 @@ export function selectionArt(
 
   function paint(now: number) {
     frame = 0
-    if (!available() || forcedColors.matches || (id === 'haku' && host.closest('[data-haku-wind-only]'))) {
+    if (!available() || forcedColors.matches) {
       clear()
       return
     }
@@ -183,7 +183,7 @@ export function selectionArt(
         if (index >= firstNew) births[index] = now + Math.min(115, (index - firstNew) * 12)
         const t = still ? 1 : unit((now - births[index]) / 235)
         if (t < 1) growing = true
-        const span = id === 'kimimaro' ? pitch : Math.min(width - x, pitch)
+        const span = Math.min(width - x, pitch)
         c.save()
         c.translate(x + span / 2, 0)
         c.scale(span / 40, height / 20)
@@ -231,12 +231,6 @@ export function selectionArt(
   window.addEventListener('focus', refresh, { signal })
   window.addEventListener('resize', refresh, { signal })
   forcedColors.addEventListener('change', refresh, { signal })
-  const body = id === 'haku' ? host.closest('.document-body') : null
-  if (body) {
-    const wind = new MutationObserver(refresh)
-    wind.observe(body, { attributeFilter: ['data-haku-wind-only'] })
-    signal.addEventListener('abort', () => wind.disconnect(), { once: true })
-  }
   refresh()
   return { reset: clear, refresh }
 }

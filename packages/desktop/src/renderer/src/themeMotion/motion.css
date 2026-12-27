@@ -28,22 +28,6 @@
     transform: scale(var(--dial)) translateX(-78px) rotate(1turn) translateX(78px);
   }
 }
-@keyframes am-eyes {
-  from {
-    transform: scale(var(--tsukuyomi)) translateX(-58px) rotate(0turn) translateX(58px);
-  }
-  to {
-    transform: scale(var(--tsukuyomi)) translateX(-58px) rotate(1turn) translateX(58px);
-  }
-}
-@keyframes am-seal {
-  from {
-    transform: scale(var(--konoha)) translateX(-62px) rotate(0turn) translateX(62px);
-  }
-  to {
-    transform: scale(var(--konoha)) translateX(-62px) rotate(1turn) translateX(62px);
-  }
-}
 @keyframes am-blue-disk {
   from {
     transform: rotate(-17deg) scale(var(--gal)) scaleY(0.56) rotate(0turn) scaleY(1.786);
@@ -382,9 +366,7 @@
     :scope.split-preview-pane[data-caret-highlight] .mu-container > h1[data-split-caret-block]:first-of-type {
       anchor-name: --am-title, --split-preview-active-block;
     }
-    :scope[data-motion-paused] :is(h1, h2, .mu-content)::before,
-    :scope[data-motion-paused] :is(h1, h2, .mu-content)::after,
-    :scope[data-motion-paused] .theme-motion-scene * {
+    :scope[data-motion-paused] :is(h1, h2, .mu-content)::before, :scope[data-motion-paused] :is(h1, h2, .mu-content)::after, :scope[data-motion-paused] .theme-motion-scene * {
       animation-play-state: paused !important;
     }
 
@@ -403,16 +385,13 @@
     :scope[data-motion-theme='zodiac-cosmos'] h2:is(.mu-atx-heading, .mu-setext-heading)::after {
       animation: am-tilt 4s ease-in-out infinite alternate;
     }
-    :scope[data-motion-theme='sakura-breeze'] h1:is(.mu-atx-heading, .mu-setext-heading)::before,
-    :scope[data-motion-theme='sakura-breeze'] h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before,
-    :scope[data-motion-theme='sakura-breeze'] h1:is(.mu-atx-heading, .mu-setext-heading)::after {
+    :scope[data-motion-theme='sakura-breeze'] h1:is(.mu-atx-heading, .mu-setext-heading)::before, :scope[data-motion-theme='sakura-breeze'] h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before, :scope[data-motion-theme='sakura-breeze'] h1:is(.mu-atx-heading, .mu-setext-heading)::after {
       animation: am-swivel 3.2s ease-in-out infinite alternate;
     }
     :scope[data-motion-theme='sakura-breeze'] h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
       animation: am-near 2.8s ease-in-out infinite alternate;
     }
-    :scope[data-motion-theme='spiral-galaxy'] h1:is(.mu-atx-heading, .mu-setext-heading)::after,
-    :scope[data-motion-theme='spiral-galaxy'] h1:is(.mu-atx-heading, .mu-setext-heading)::before {
+    :scope[data-motion-theme='spiral-galaxy'] h1:is(.mu-atx-heading, .mu-setext-heading)::after, :scope[data-motion-theme='spiral-galaxy'] h1:is(.mu-atx-heading, .mu-setext-heading)::before {
       animation: am-blue-disk 28s linear infinite;
     }
     :scope[data-motion-theme='spiral-galaxy'] h1:is(.mu-atx-heading, .mu-setext-heading)::before {
@@ -434,8 +413,7 @@
       animation: am-tide 6s ease-in-out infinite alternate;
     }
     :scope:is([data-motion-theme='night-orbit'], [data-motion-theme='celestial-planet'])
-      h1:is(.mu-atx-heading, .mu-setext-heading)::before,
-    :scope:is([data-motion-theme='night-orbit'], [data-motion-theme='celestial-planet'])
+      h1:is(.mu-atx-heading, .mu-setext-heading)::before, :scope:is([data-motion-theme='night-orbit'], [data-motion-theme='celestial-planet'])
       h1:is(.mu-atx-heading, .mu-setext-heading)::after {
       animation: am-orbit-wobble 5s ease-in-out infinite alternate;
     }
@@ -460,43 +438,19 @@
     :scope[data-motion-theme='airmail'] h1:is(.mu-atx-heading, .mu-setext-heading)::before {
       animation: am-swivel 5s ease-in-out alternate infinite;
     }
-    :scope[data-motion-theme='grand-theatre'] h1:is(.mu-atx-heading, .mu-setext-heading)::before,
-    :scope[data-motion-theme='grand-theatre'] h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before,
-    :scope[data-motion-theme='grand-theatre'] h1:is(.mu-atx-heading, .mu-setext-heading)::after,
-    :scope[data-motion-theme='grand-theatre'] h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
+    :scope[data-motion-theme='grand-theatre'] h1:is(.mu-atx-heading, .mu-setext-heading)::before, :scope[data-motion-theme='grand-theatre'] h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before, :scope[data-motion-theme='grand-theatre'] h1:is(.mu-atx-heading, .mu-setext-heading)::after, :scope[data-motion-theme='grand-theatre'] h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
       animation: am-gleam 5.4s infinite;
     }
-    :scope:is([data-motion-theme='moonlit-sakura'], [data-motion-theme='begonia-letter']) h1:is(.mu-atx-heading, .mu-setext-heading)::before,
-    :scope:is([data-motion-theme='moonlit-sakura'], [data-motion-theme='begonia-letter']) h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before {
+    :scope:is([data-motion-theme='moonlit-sakura'], [data-motion-theme='begonia-letter']) h1:is(.mu-atx-heading, .mu-setext-heading)::before, :scope:is([data-motion-theme='moonlit-sakura'], [data-motion-theme='begonia-letter']) h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before {
       animation: am-swivel 4s ease-in-out infinite alternate;
     }
-    :scope:is([data-motion-theme='moonlit-sakura'], [data-motion-theme='begonia-letter']) h1:is(.mu-atx-heading, .mu-setext-heading)::after,
-    :scope:is([data-motion-theme='moonlit-sakura'], [data-motion-theme='begonia-letter']) h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
+    :scope:is([data-motion-theme='moonlit-sakura'], [data-motion-theme='begonia-letter']) h1:is(.mu-atx-heading, .mu-setext-heading)::after, :scope:is([data-motion-theme='moonlit-sakura'], [data-motion-theme='begonia-letter']) h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
       animation: am-swivel 4.8s ease-in-out infinite alternate-reverse;
     }
-    :scope[data-motion-theme='planetary-atlas'] h1:is(.mu-atx-heading, .mu-setext-heading)::before,
-    :scope[data-motion-theme='planetary-atlas'] h1:is(.mu-atx-heading, .mu-setext-heading)::after {
+    :scope[data-motion-theme='planetary-atlas'] h1:is(.mu-atx-heading, .mu-setext-heading)::before, :scope[data-motion-theme='planetary-atlas'] h1:is(.mu-atx-heading, .mu-setext-heading)::after {
       animation: am-gleam 5.2s ease-in-out infinite;
     }
-    :scope:is([data-motion-theme='konoha-dawn'], [data-motion-theme='akatsuki-night'])
-      h1:is(.mu-atx-heading, .mu-setext-heading)
-      > .mu-content::after {
-      animation: am-sunrise 8s ease-in-out infinite alternate;
-    }
-    :scope[data-motion-theme='akatsuki-night'] h1:is(.mu-atx-heading, .mu-setext-heading)::before {
-      animation: am-gleam 9s ease-in-out infinite;
-    }
-    :scope[data-motion-theme='konoha-scroll'] h1:is(.mu-atx-heading, .mu-setext-heading)::before {
-      animation: am-seal 32s linear infinite;
-    }
-    :scope[data-motion-theme='konoha-scroll'] h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before {
-      animation: am-swivel 2.4s ease-in-out infinite alternate;
-    }
-    :scope[data-motion-theme='konoha-scroll'] h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
-      animation: am-glide 4s ease-in-out infinite alternate;
-    }
-    :scope[data-motion-theme='spiral-night'] h1:is(.mu-atx-heading, .mu-setext-heading)::before,
-    :scope[data-motion-theme='spiral-night'] h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before {
+    :scope[data-motion-theme='spiral-night'] h1:is(.mu-atx-heading, .mu-setext-heading)::before, :scope[data-motion-theme='spiral-night'] h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before {
       animation: am-dust-disk 52s linear infinite;
     }
     :scope[data-motion-theme='spiral-night'] h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before {
@@ -505,13 +459,6 @@
     :scope[data-motion-theme='spiral-night'] h1:is(.mu-atx-heading, .mu-setext-heading)::after {
       animation: am-gleam 5s ease-in-out infinite;
     }
-    :scope[data-motion-theme='akatsuki-moon'] h1:is(.mu-atx-heading, .mu-setext-heading)::after {
-      animation: am-eyes 24s linear infinite;
-    }
-    :scope[data-motion-theme='akatsuki-moon'] h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::before,
-    :scope[data-motion-theme='akatsuki-moon'] h1:is(.mu-atx-heading, .mu-setext-heading) > .mu-content::after {
-      animation: am-tide 3.7s ease-in-out infinite alternate;
-    }
   }
 }
 [data-selection-art] .mu-container::selection,
@@ -519,31 +466,11 @@
   background-color: transparent !important;
 }
 
-/* Preserve bright glyphs under the black core of a passing blade. */
-.theme-response[data-response='bleach-click'],
-.theme-response[data-response='bleach-double'],
-.theme-response[data-response='bleach-trail'],
-.theme-response[data-design='bleach']:not([data-response='dwell']) {
-  mix-blend-mode: lighten;
-}
-
-.theme-response[data-design='youji']:is([data-response='circle'], [data-response='arrival'], [data-response='departure'], [data-response='flick']),
-.theme-response[data-arc='youji']:is([data-response='open'], [data-response='leave']),
-.youji-gallery canvas {
-  mask-image:
-    linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent),
-    linear-gradient(transparent, #000 6%, #000 94%, transparent);
-  mask-composite: intersect;
-}
-
 @media print {
   .theme-response,
   .theme-motion-scene {
     display: none !important;
   }
-}
-[data-haku-wind-only] .theme-motion-scene .am-air {
-  display: none;
 }
 @scope (.theme-motion-scene) {
   :scope {
@@ -575,53 +502,6 @@
   }
   .am-title-fx:empty {
     display: none;
-  }
-  .am-title-fx.am-cover-layer {
-    position-anchor: none;
-    position-visibility: always;
-    inset: 0;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    mask-image: none;
-  }
-  .am-anime {
-    border-radius: var(--cover-radius, 10px);
-    mask-image: linear-gradient(90deg, #0003 0 42%, black 55%);
-    animation: am-gleam 5.6s ease-in-out infinite;
-  }
-  [data-motion-theme='inuyasha'] .am-air .am-leaf {
-    background: var(--chapter-icon) center / contain no-repeat;
-  }
-  .am-spore {
-    display: block;
-    height: 100%;
-    background: var(--chapter-icon) center / contain no-repeat;
-  }
-  .am-tempest {
-    border-radius: 5px;
-  }
-  .am-haku {
-    border-radius: 8px;
-  }
-  .am-namek-awakening {
-    border-radius: 8px;
-    /* The editable title and its caption occupy the left 43% of the illustration. */
-    mask-image: linear-gradient(90deg, transparent 43%, black 51%);
-  }
-  .am-parasyte,
-  .am-fujihana {
-    border-radius: 8px;
-    animation: am-gleam 5.6s ease-in-out infinite;
-  }
-  .am-air:has(+ .am-cover-layer) {
-    mask-image: linear-gradient(
-      90deg,
-      black,
-      transparent calc(50% - var(--am-col) / 2),
-      transparent calc(50% + var(--am-col) / 2),
-      black
-    );
   }
   @container (width: 0px) {
     .am-title-fx > * {

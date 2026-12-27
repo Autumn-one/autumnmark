@@ -126,7 +126,13 @@
                 :aria-label="applyLabel(item.id) + ' · ' + item.name"
                 @click="chooseFeatured(item)"
               >
+                <span
+                  v-if="themePlugin(item.id)"
+                  class="featured-art"
+                  :style="{ background: item.image }"
+                />
                 <img
+                  v-else
                   class="featured-art"
                   :src="item.image"
                   alt=""
@@ -258,6 +264,8 @@
 </template>
 
 <script setup lang="ts">
+import { plugins } from '@/themeExperience/pluginFrame'
+import { themePlugin } from '@shared/themePlugin'
 import { computed, nextTick, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowDown, Collection, Delete, DocumentCopy, Plus, Search } from '@element-plus/icons-vue'
@@ -305,11 +313,11 @@ const groups = computed(() => [
 const illustrations = import.meta.glob<string>('../../../../../static/theme-preview/featured/*.svg', {
   eager: true, query: '?url', import: 'default'
 })
-const presets = featuredThemes.map(item => ({
-  ...item, image: illustrations[`../../../../../static/theme-preview/featured/${item.id}.svg`]
-}))
-const featured = computed(() => presets.filter(item =>
-  matches(item.name) || matches(item.id) || ('keywords' in item && matches(item.keywords))
+const presets = computed(() => featuredThemes.map(item => ({
+  ...item, image: plugins.value.installed.find(plugin => plugin.id === item.id)?.background ?? illustrations[`../../../../../static/theme-preview/featured/${item.id}.svg`]
+})))
+const featured = computed(() => presets.value.filter(item =>
+  matches(item.name) || matches(item.id) || matches(item.keywords ?? '')
 ))
 
 type FeaturedTheme = typeof featuredThemes[number]

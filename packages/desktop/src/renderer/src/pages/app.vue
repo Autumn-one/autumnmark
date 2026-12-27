@@ -127,6 +127,7 @@
 import { computed, defineAsyncComponent, watch, nextTick, onMounted, onUnmounted, provide, ref, shallowReactive, shallowRef } from 'vue'
 import ThemeCaptions from '@/themeExperience/captions.vue'
 import SoundControls from '@/themeExperience/soundControls.vue'
+import { plugins } from '@/themeExperience/pluginFrame'
 import { displayedExperience, useAudioSession } from '@/themeExperience/controller'
 import { displayedTheme, provideMotionPreferences } from '@/themeMotion/preferences'
 import log from 'electron-log/renderer'
@@ -892,7 +893,7 @@ async function openHistoryConversation(chatId: string, turnId: string): Promise<
 watch(() => preferencesStore.codeBlockTheme, applyCodeBlockTheme, { immediate: true })
 
 let renderedThemeState = ''
-watch(sampleTheme, current => {
+watch([sampleTheme, plugins], ([current]) => {
   const id = typeof current === 'string' ? current : current.id
   const source = addThemeStyle(id, typeof current === 'string' ? undefined : [current])
   renderedThemeState = appliedThemeRevisionInput(id, source)

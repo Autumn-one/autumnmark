@@ -1,30 +1,23 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createHash } from 'node:crypto'
-import { featuredThemes } from 'common/theme'
+import { bundledThemes } from 'common/theme'
 import { sceneFor, scenes } from '@/themeExperience/registry'
 import index from '../../../featured-themes.json'
-import { storyStep } from '@/themeInteraction'
 import { defaults, experienceId, optionsFor, validSoundPack } from '@shared/themeExperience'
 import { isLocalTheme } from '@shared/localTheme'
 import { ThemeCatalogDownload } from '../../../src/main/ipc/themeCatalogDownload'
 
 describe('theme experience', () => {
-  it.each(featuredThemes)('enables all pointer gestures for $id and respects saved opt-outs', ({ id }) => {
+  it.each(bundledThemes)('enables all pointer gestures for $id and respects saved opt-outs', ({ id }) => {
     const original = defaults(id)
     expect(original).toMatchObject({ click: true, scene: true, hover: true })
     const saved = { ...original, click: false, hover: false }
     expect(optionsFor([saved], id)).toMatchObject({ click: false, hover: false, scene: true })
   })
 
-  it.each(['bijuu', 'shanks', 'gear-fourth', 'moon-lions', 'itachi', 'shisui', 'bleach', 'inuyasha', 'attack-on-titan', 'eren', 'berserk', 'twin-shi', 'shi-yi', 'huo-linger', 'double-pupils', 'huang-tiandi', 'willow-god', 'xianni-danxin', 'monv', 'sand-bone', 'mar-heaven', 'dorothy', 'parasyte', 'tempest', 'madara', 'six-paths', 'youji', 'code-geass'])('enables writing effects for %s until disabled', id => {
-    const original = defaults(id)
-    expect(original).toMatchObject({ writing: true, sound: false })
-    expect(optionsFor([{ ...original, writing: false }], id).writing).toBe(false)
-  })
-
   it('lists only non-vocal tracks for every featured scene', () => {
-    expect(Object.keys(scenes)).toHaveLength(featuredThemes.length)
-    for (const { id } of featuredThemes) {
+    expect(Object.keys(scenes)).toHaveLength(bundledThemes.length)
+    for (const { id } of bundledThemes) {
       const scene = scenes[id]
       const files = index.themes[id].files
       for (const track of [scene.music, scene.ambient, scene.effects]) {
@@ -51,23 +44,6 @@ describe('theme experience', () => {
     expect(empty.tracks.voice).toBeUndefined()
     const voice = { key: 'pine-ink/voice', name: 'dialogue.ogg' }
     expect(optionsFor([{ ...saved, tracks: { voice } }], saved.id).tracks.voice).toEqual(voice)
-  })
-
-  it('requires three throws or two opposite banks before playing the story', () => {
-    let stage = 0
-    for (const complete of [false, false, true, false]) {
-      const result = storyStep('ripple', stage, 1)
-      expect(result.complete).toBe(complete)
-      stage = result.next
-    }
-    expect(storyStep('lights', 0, 1)).toMatchObject({ next: 1, complete: false })
-    expect(storyStep('lights', 1, 1).complete).toBe(false)
-    expect(storyStep('lights', 1, -1)).toMatchObject({ next: 0, complete: true })
-    expect(storyStep('lights', -1, 1).complete).toBe(true)
-    expect(storyStep('ripple', 1, -1, 2)).toEqual({ step: 1, next: 2, complete: false })
-    expect(storyStep('lights', 1, -1, 5)).toEqual({ step: 1, next: 0, complete: true })
-    for (const slot of [3, 4, 5]) expect(storyStep('ripple', 1, 1, slot).step).toBe(0)
-    for (const slot of [2, 3, 4]) expect(storyStep('lights', 1, -1, slot).step).toBe(0)
   })
 
   it('accepts only registered themes, relative media paths, recognized channels and verified assets', async() => {

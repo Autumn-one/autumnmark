@@ -1,6 +1,7 @@
+import { themePlugin } from '@shared/themePlugin'
 import { ref } from 'vue'
 import { channels, type Channel, type ExperienceOptions } from '@shared/themeExperience'
-import { battleSounds, sceneFor, type Cue } from '../themeExperience/registry'
+import { sceneFor, type Cue } from '../themeExperience/registry'
 import { readTrack } from './tracks'
 
 export const caption = ref('')
@@ -154,7 +155,7 @@ export function soundCue(id: string, cue: Cue) {
   const scene = sceneFor(id)
   if (!scene) return
   if (cue === 'story' || cue === 'milestone') {
-    if (options.effects && (id.startsWith('valley-') || cue === 'milestone')) play('effects', 'chime')
+    if (options.effects && (themePlugin(id)?.options.link || cue === 'milestone')) play('effects', 'chime')
     if (Date.now() >= cooldown && (options.trigger === 'all' || (cue === 'story' && options.trigger === 'story'))) {
       playVoiceRecording()
     }
@@ -162,9 +163,10 @@ export function soundCue(id: string, cue: Cue) {
   }
   if (!options.effects) return
   if (cue === 'wheel' || cue === 'circle' || cue === 'middle') {
-    if (id !== 'seven-gods' || (cue === 'wheel' && Date.now() - lastTap < 320)) return
+    const sound = themePlugin(id)?.options.cues?.[cue]
+    if (!sound || (cue === 'wheel' && Date.now() - lastTap < 320)) return
     lastTap = Date.now()
-    play('effects', battleSounds[cue])
+    play('effects', sound)
     return
   }
   if (Date.now() - lastTap < 160) return

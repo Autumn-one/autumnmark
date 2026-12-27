@@ -347,7 +347,8 @@ import { soundCue } from '@/themeAudio/mixer'
 import { attachThemeMotion } from '@/themeMotion'
 import { displayedTheme, useMotionPreferences } from '@/themeMotion/preferences'
 import { hasCovers } from '@/themeCovers/library'
-import { chapterSlot } from '@/themeInteraction/bijuu'
+import { chapterSlot } from '@/themeCovers/library'
+import { plugins } from '@/themeExperience/pluginFrame'
 import CoverPicker from '@/themeCovers/coverPicker.vue'
 import { themeBaseId } from 'common/theme'
 import { useMainStore } from '@/store'
@@ -704,7 +705,7 @@ const coverTheme = computed(() => {
   const current = experience?.value ?? preferences.theme
   const id = typeof current === 'string' ? current : current.id
   const base = illustratedTheme?.value ?? themeBaseId(id)
-  return hasCovers(base) ? { base, id } : null
+  return plugins.value.installed.some(item => item.id === base) && hasCovers(base) ? { base, id } : null
 })
 const themeOptions = useExperience(() => experience?.value ?? preferences.theme)
 const interaction = computed<ReturnType<typeof interactionSettings>>(previous =>
@@ -715,12 +716,12 @@ const largeDocument = computed(() =>
 )
 const splitPreviewView = ref<InstanceType<typeof SplitPreview> | null>(null)
 let lastInteractionFile: string | undefined
-let previousBijuuSlot = 1
+let previousChapterSlot = 1
 // The previous chapter is no longer measurable once Muya replaces the tab's document.
 watch(() => paneFile.value?.id, () => {
-  if (coverTheme.value?.base !== 'bijuu') return
+  if (!coverTheme.value) return
   const host = documentBody.value?.querySelector<HTMLElement>('.split-preview-pane, .editor-wrapper')
-  previousBijuuSlot = host ? chapterSlot(host) : 1
+  previousChapterSlot = host ? chapterSlot(host) : 1
 })
 const hasPaneDocument = computed(() => !!paneFile.value?.id)
 const motionTarget = computed(() => {
@@ -732,7 +733,7 @@ const motionTarget = computed(() => {
   if (paneSourceCode.value && (!split || !splitPreviewView.value)) return
   const host = body.querySelector<HTMLElement>(split ? '.split-preview-pane' : '.editor-wrapper')
   const base = themeBaseId(illustratedTheme?.value ?? preferences.theme)
-  return host ? { host, base, options, body } : undefined
+  return host ? { host, base, options, body, revision: plugins.value.installed.find(item => item.id === base)?.revision } : undefined
 })
 
 // The scene observes changes to its headings. Gestures and delayed rewards belong to one document.
@@ -765,10 +766,10 @@ watchPostEffect(onCleanup => {
     onCleanup(stopScroll)
   }
   const stop = watch(() => mainStore.windowActive, actions.setActive, { immediate: true, flush: 'sync' })
-  if (lastInteractionFile !== previousFile) actions.changeDocument(!!previousFile, previousBijuuSlot)
-  const stopFocus = id === 'double-pupils' ? watch(() => preferences.focus, enabled => {
-    if (enabled) actions.focus()
-  }, { flush: 'post' }) : undefined
+  if (lastInteractionFile !== previousFile) actions.changeDocument?.(!!previousFile, previousChapterSlot)
+  const stopFocus = watch(() => preferences.focus, enabled => {
+    if (enabled) actions.focus?.()
+  }, { flush: 'post' })
   const stopWriting = interaction.value.writing ? watch(
     [() => paneFile.value?.id, () => paneFile.value?.isSaved, () => Math.floor((paneFile.value?.wordCount?.character ?? 0) / 1000)],
     ([fileId, saved, count], [previousId, wasSaved, previous]) => {

@@ -1,6 +1,6 @@
 import './globalSetting'
 import path from 'path'
-import { app, dialog, ipcMain } from 'electron'
+import { app, dialog, ipcMain, protocol } from 'electron'
 import log from 'electron-log'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
 
@@ -60,6 +60,8 @@ if (!process.mas && !import.meta.env.DEV) {
     process.exit(0)
   }
 }
+
+protocol.registerSchemesAsPrivileged([{ scheme: 'am-theme', privileges: { standard: true, secure: true } }])
 
 registerSandboxIpcHandlers({
   async scope(sender) {

@@ -1,3 +1,5 @@
+import { shallowReactive } from 'vue'
+import { observePlugins, themePlugin, type PluginCatalog } from '@shared/themePlugin'
 import { themeBases, type LocalTheme } from '@shared/localTheme'
 import { featuredThemes, isDarkThemeId, isFeaturedTheme, localThemeDisplayName, themeLabel } from 'common/theme'
 import type { ThemeCatalogSnapshot } from '@shared/themeCatalog'
@@ -11,12 +13,16 @@ export interface ThemeChoiceItem {
   keywords?: string
   image?: string
   local?: LocalTheme
+  plugin?: PluginCatalog['plugins'][number]
   remote?: ThemeCatalogSnapshot['themes'][number]
 }
 
-export const themes = [...featuredThemes.map(theme => theme.id), ...themeBases.filter(id => !isFeaturedTheme(id))]
-  .sort((a, b) => Number(isDarkThemeId(a)) - Number(isDarkThemeId(b)))
-  .map(name => ({ name }))
+export const themes = shallowReactive<{ name: string }[]>([])
+observePlugins(() => {
+  const bases = [...featuredThemes.map(theme => theme.id), ...themeBases.filter(id => !isFeaturedTheme(id))]
+  bases.sort((a, b) => Number(isDarkThemeId(a)) - Number(isDarkThemeId(b)))
+  themes.splice(0, themes.length, ...bases.map(name => ({ name })))
+})
 
 export { themeLabel }
 
@@ -24,8 +30,9 @@ export function localThemeChoices(library: LocalTheme[], t: (key: string) => str
   return [
     ...themes.map(({ name: id }) => {
       const featured = featuredThemes.find(theme => theme.id === id)
-      const keywords = featured && 'keywords' in featured ? featured.keywords : undefined
-      return { key: id, id, base: id, name: themeLabel(id), meta: t('preferences.theme.builtIn'), keywords }
+      const keywords = featured?.keywords
+      const meta = themePlugin(id) ? t('themePlugins.plugin') : t('preferences.theme.builtIn')
+      return { key: id, id, base: id, name: themeLabel(id), meta, keywords }
     }),
     ...library.map(local => {
       const meta = t(local.catalog ? 'preferences.theme.installed' : 'preferences.theme.custom')

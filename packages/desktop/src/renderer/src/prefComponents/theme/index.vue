@@ -198,6 +198,26 @@
         </button>
       </div>
     </div>
+    <p
+      v-if="missing.length"
+      class="theme-info"
+      role="status"
+    >
+      {{ t('themePlugins.missing') }}
+      <button
+        type="button"
+        class="theme-button"
+        @click="recoverMissing"
+      >
+        {{ t('preferences.theme.online') }}
+      </button>
+    </p>
+    <p
+      v-if="source === 'online' && pluginCatalog && pluginCatalog.status !== 'ready'"
+      class="theme-info"
+    >
+      {{ t('themePlugins.offline') }}
+    </p>
     <div
       v-if="visibleThemes.length"
       class="theme-card-grid"
@@ -212,6 +232,7 @@
           :name="choice.base"
           :local="choice.local"
           :image="choice.image"
+          :plugin="choice.plugin ?? themePlugin(choice.id)"
         />
         <div class="theme-card-title">
           <div class="theme-card-name">
@@ -219,7 +240,7 @@
             <featured-badge v-if="isFeaturedTheme(choice.id)" />
           </div>
           <span>{{ choice.meta }} · {{ t(`preferences.theme.filter.${toneOf(choice.base)}`) }}</span>
-          <span v-if="isFeaturedTheme(choice.id)"> · {{ packLabel(choice.base) }}</span>
+          <span v-if="isFeaturedTheme(choice.id) && !themePlugin(choice.id)"> · {{ packLabel(choice.base) }}</span>
         </div>
         <div class="theme-actions theme-card-actions">
           <button
@@ -234,7 +255,7 @@
             {{ t(downloading === choice.base ? 'featuredDownloads.updating' : 'preferences.theme.update') }}
           </button>
           <button
-            v-if="choice.id || choice.remote?.compatible"
+            v-if="(choice.id && !(choice.plugin && canUpdate(choice))) || choice.remote?.compatible"
             type="button"
             class="theme-button"
             :aria-label="`${t('preferences.theme.preview')} · ${choice.name}`"
@@ -243,7 +264,15 @@
             {{ t('preferences.theme.preview') }}
           </button>
           <button
-            v-if="!choice.id && choice.remote && !choice.remote.compatible"
+            v-if="!choice.id && choice.plugin && (!choice.plugin.compatible || pluginCatalog?.status !== 'ready')"
+            type="button"
+            class="theme-button"
+            disabled
+          >
+            {{ choice.plugin.compatible ? t('preferences.theme.installOnly') : t('preferences.theme.incompatible', { version: choice.plugin.minAppVersion }) }}
+          </button>
+          <button
+            v-else-if="!choice.id && choice.remote && !choice.remote.compatible"
             type="button"
             class="theme-button"
             disabled
@@ -273,6 +302,16 @@
               {{ t('preferences.theme.installOnly') }}
             </button>
           </template>
+          <button
+            v-if="source === 'local' && themePlugin(choice.id)"
+            type="button"
+            class="theme-button"
+            :aria-label="t('preferences.theme.uninstallTheme') + ' · ' + choice.name"
+            :disabled="changing"
+            @click="removingPlugin = themePlugin(choice.id)"
+          >
+            {{ t('preferences.theme.uninstallTheme') }}
+          </button>
           <button
             v-if="source === 'local' && choice.local"
             type="button"
@@ -339,6 +378,35 @@
       @apply="applyPreview"
     />
     <el-dialog
+      v-if="removingPlugin"
+      :model-value="true"
+      append-to-body
+      align-center
+      width="min(420px, 90vw)"
+      :title="t('preferences.theme.uninstallTheme')"
+      @close="removingPlugin = undefined"
+    >
+      <p>{{ t('preferences.theme.confirmRemoval', { name: removingPlugin.name }) }}</p>
+      <p>{{ t('themePlugins.remove') }}</p>
+      <template #footer>
+        <button
+          type="button"
+          class="theme-button"
+          @click="removingPlugin = undefined"
+        >
+          {{ t('dialog.cancel') }}
+        </button>
+        <button
+          type="button"
+          class="theme-button is-primary"
+          :disabled="changing"
+          @click="uninstallPlugin"
+        >
+          {{ t('preferences.theme.uninstallTheme') }}
+        </button>
+      </template>
+    </el-dialog>
+    <el-dialog
       v-if="removing"
       :model-value="true"
       append-to-body
@@ -382,6 +450,8 @@
 </template>
 
 <script setup lang="ts">
+import { plugins } from '@/themeExperience/pluginFrame'
+import { themePlugin, type PluginCatalog, type PluginEntry } from '@shared/themePlugin'
 import { clearTracks } from '@/themeAudio/tracks'
 import ExperiencePanel from '@/themeExperience/panel.vue'
 import ThemeCaptions from '@/themeExperience/captions.vue'
@@ -438,6 +508,23 @@ const source = ref<Source>('local')
 const filter = ref<Filter>(defaultFilter())
 const query = ref('')
 const catalog = ref<ThemeCatalogSnapshot>()
+const pluginCatalog = ref<PluginCatalog>()
+const removingPlugin = ref<PluginEntry>()
+const missing = computed(() => plugins.value.missing)
+function recoverMissing() {
+  chooseSource('online', 'all')
+  query.value = missing.value[0]?.id ?? ''
+  if (!loading.value) void loadCatalog(true)
+}
+async function uninstallPlugin() {
+  const item = removingPlugin.value
+  if (!item) return
+  await changePreferences(async() => {
+    await ipc.invoke('mt::theme::plugin-remove', item.id)
+    removingPlugin.value = undefined
+    return true
+  }, t('preferences.theme.changeFailed'))
+}
 const changing = ref(false)
 const loading = ref(false)
 const notice = ref('')
@@ -481,12 +568,21 @@ const previewRelease = computed(() => {
   const choice = previewChoice.value
   return choice && (!choice.id || canUpdate(choice)) ? choice.remote : undefined
 })
+const pluginChoices = computed<ThemeChoiceItem[]>(() => (pluginCatalog.value?.plugins ?? []).map(plugin => {
+  const installed = plugins.value.installed.find(entry => entry.id === plugin.id)
+  return {
+    key: 'plugin:' + plugin.id, id: installed?.id, plugin, name: plugin.name,
+    base: installed?.id ?? (plugin.dark ? 'dark' : 'light'),
+    keywords: [plugin.id, plugin.keywords, plugin.author].join(' '),
+    meta: [t('themePlugins.plugin'), plugin.author, installed ? t('preferences.theme.installed') : ''].filter(Boolean).join(' · ')
+  }
+}))
 const visibleThemes = computed(() => {
   const normalized = query.value.trim().toLocaleLowerCase()
-  const choices = source.value === 'local' ? localChoices.value : onlineChoices.value
+  const choices = source.value === 'local' ? localChoices.value : [...onlineChoices.value, ...pluginChoices.value]
   return choices
     .filter(item => (filter.value === 'all' || toneOf(item.base) === filter.value) &&
-      [item.name, item.keywords, item.remote?.author, isFeaturedTheme(item.id) ? t('preferences.theme.featured') : undefined]
+      [item.name, item.id, item.keywords, item.remote?.author, isFeaturedTheme(item.id) ? t('preferences.theme.featured') : undefined]
         .some(value => value?.toLocaleLowerCase().includes(normalized)))
     .sort((a, b) => Number(isFeaturedTheme(b.id)) - Number(isFeaturedTheme(a.id)) ||
       Number(isDarkThemeId(a.base)) - Number(isDarkThemeId(b.base)))
@@ -494,6 +590,7 @@ const visibleThemes = computed(() => {
 const catalogStatus = computed(() => {
   if (source.value === 'online') {
     if (loading.value) return t('preferences.theme.loading')
+    if (visibleThemes.value.length && pluginChoices.value.length) return ''
     if (catalog.value?.status === 'unavailable') return t('preferences.theme.unavailable')
     if (catalog.value?.status === 'cached') return t(visibleThemes.value.length ? 'preferences.theme.cached' : 'preferences.theme.cachedNoResults')
     if (catalog.value?.themes.length === 0) return t('preferences.theme.emptyCatalog')
@@ -519,7 +616,12 @@ async function loadCatalog(refresh: boolean): Promise<void> {
   if (loading.value) return
   loading.value = true
   try {
-    catalog.value = await ipc.invoke('mt::theme::catalog', refresh)
+    const [ordinary, packages] = await Promise.all([
+      ipc.invoke('mt::theme::catalog', refresh),
+      ipc.invoke('mt::theme::plugin-list').catch(() => undefined)
+    ])
+    catalog.value = ordinary
+    pluginCatalog.value = packages
   } catch {
     catalog.value = catalog.value?.themes.length
       ? { ...catalog.value, status: 'cached' }
@@ -539,6 +641,10 @@ function hasSelection(choice: ThemeChoiceItem): boolean {
 }
 
 function canUpdate(choice: ThemeChoiceItem): boolean {
+  if (choice.plugin) {
+    return choice.plugin.compatible && pluginCatalog.value?.status === 'ready' &&
+      choice.plugin.revision > (themePlugin(choice.id)?.revision ?? Infinity)
+  }
   return !!choice.remote?.compatible && !!choice.local?.catalog && choice.remote.revision > choice.local.catalog.revision
 }
 
@@ -608,6 +714,15 @@ async function activate(choice: ThemeChoiceItem): Promise<boolean> {
 }
 
 async function install(choice: ThemeChoiceItem, apply: boolean): Promise<boolean> {
+  const plugin = choice.plugin
+  if (plugin?.compatible) {
+    return changePreferences(async() => {
+      await ipc.invoke('mt::theme::plugin-install', plugin.id, plugin.revision)
+      if (apply) return saveThemePreferences(themeSelectionPatch(store, plugin.id, activeTone.value === 'dark'))
+      return true
+    }, t('preferences.theme.installFailed'), apply ? selectionNotice(choice) :
+      t(choice.id ? 'preferences.theme.updated' : 'preferences.theme.installedNotice', { name: choice.name }))
+  }
   const remote = choice.remote
   if (!remote?.compatible) return false
   const success = apply ? selectionNotice(choice) : t(choice.id ? 'preferences.theme.updated' : 'preferences.theme.installedNotice', { name: choice.name })
@@ -623,6 +738,10 @@ function selectPreview(key: string): void {
 }
 
 function openPreview(choice: ThemeChoiceItem): void {
+  if (choice.plugin && choice.id) {
+    selectPreview(choice.id)
+    return
+  }
   selectPreview(choice.id && choice.remote && !canUpdate(choice) ? choice.id : choice.key)
 }
 

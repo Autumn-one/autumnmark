@@ -1,12 +1,17 @@
+import { missingPlugin, observePlugins } from './themePlugin'
 import { validExperience, validSoundPack, type SoundPack } from './themeExperience'
-import { featuredThemes, isDarkThemeId, oneDarkThemes, railscastsThemes } from '../common/theme'
+import { bundledThemes, isDarkThemeId, oneDarkThemes, railscastsThemes } from '../common/theme'
 import { themeCssIssue } from './themeCss'
 import type { UserPreferences, UserPreferencesPatch } from './types/preferences'
 
 export const lightBases = ['ayu-light', 'catppuccin-latte', 'everforest-light', 'light', 'graphite', 'gruvbox-light',
   'rose-pine-dawn', 'solarized-light', 'tokyo-night-light', 'ulysses',
-  ...featuredThemes.filter(theme => !theme.dark).map(theme => theme.id)]
-export const themeBases = [...lightBases, ...railscastsThemes, ...oneDarkThemes].sort()
+  ...bundledThemes.filter(theme => !theme.dark).map(theme => theme.id)]
+export const bundledBases = [...lightBases, ...railscastsThemes, ...oneDarkThemes].sort()
+export const themeBases = [...bundledBases]
+observePlugins(({ installed }) => {
+  themeBases.splice(bundledBases.length, Infinity, ...installed.map(item => item.id))
+})
 
 export const themeSelectionPatch = (prefs: Pick<UserPreferences, 'followSystemTheme'>, id: string, systemIsDark: boolean): UserPreferencesPatch => {
   if (!prefs.followSystemTheme) return { theme: id }
@@ -126,7 +131,7 @@ export const isThemeValues = (input: unknown): input is ThemeValues =>
 export const isLocalTheme = (input: unknown): input is LocalTheme => {
   if (!input || typeof input !== 'object') return false
   const item = input as Partial<LocalTheme>
-  return item.version === 1 && typeof item.base === 'string' && themeBases.includes(item.base) &&
+  return item.version === 1 && typeof item.base === 'string' && (themeBases.includes(item.base) || !!missingPlugin(item.base)) &&
     typeof item.id === 'string' && item.id.startsWith(`local:${item.base}:`) &&
     /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(item.id.split(':')[2] ?? '') &&
     item.id.split(':').length === 3 && typeof item.name === 'string' && !!item.name.trim() &&

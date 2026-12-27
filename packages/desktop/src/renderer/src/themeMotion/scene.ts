@@ -1,11 +1,4 @@
 import { featuredThemes } from 'common/theme'
-import nightWatch from '../assets/themes/akatsuki-night.svg?raw'
-import './akatsuki-night.css'
-import './after-school.css'
-import './xianni.css'
-import './hinata.css'
-import './moonLions.css'
-import { valleyCover } from './valley'
 
 type Layer = HTMLElement | SVGElement
 const randomizer = (seed: number) => () => {
@@ -318,211 +311,10 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       loop(fly, host === title ? 'meadow' : 'flight', 10 + i * 2, 'ease-in-out', 'normal', 0.27 + i * 0.36)
     }
   }
-  function rain(host: HTMLElement, count: number) {
-    for (let i = 0; i < count; i++) {
-      const x = host === air ? side(9) : random(0, 105)
-      const drop = make(host, 'am-bell-rain', { left: pct(x), height: px(random(10, 25)) })
-      loop(drop, 'bell-rain', random(1.4, 2.8), 'linear')
-    }
-  }
-  function reflections(coast: boolean) {
-    for (let i = 0; i < (full ? 44 : 24); i++) {
-      const x = coast ? random(1, 43) : random(40, 99)
-      const y = coast ? random(66, 92 - x * 0.42) : random(x < 58 || x > 94 ? 70 : 95, 99)
-      const glint = point(title, x, y, i % 5 ? random(2, 5) : random(9, 19), '#fffde1', i % 5 ? 'dot' : 'glint')
-      loop(glint, 'reflection', random(1.6, 4.4))
-    }
-  }
+
   const champagne = ['#f8bd69', '#ffefcf', '#72daca']
   const crystal = ['#c8eaff', '#b098fc', '#fff1dd', '#82e1ff']
   switch (id) {
-    case 'jujutsu':
-      sky(title, full ? 32 : 15, ['#89d2ff', '#608dff', '#effaff'], 8, 43)
-      break
-    case 'shisui':
-      flecks(title, full ? 16 : 7, ['#bafce3', '#86c9c8'], 'glint', [1.4, 3])
-      break
-    case 'shanks':
-      flecks(title, full ? 24 : 9, ['#ff4024', '#ffc272'], 'ember', [1.2, 2.6])
-      for (let i = 0; i < (full ? 16 : 6); i++) {
-        const glint = point(title, random(6, 43), random(84, 95), random(2, 6), '#ffce8c', 'glint')
-        loop(glint, 'reflection', random(1.9, 4.2))
-      }
-      break
-    case 'bijuu':
-      flecks(title, full ? 33 : 14, ['#ff742c', '#ffc97c'], 'ember', [1.4, 3])
-      break
-    case 'gear-fourth':
-      flecks(title, full ? 23 : 9, ['#ff5125', '#ffb855', '#fff6df'], 'ember', [1, 3])
-      break
-    case 'moon-lions':
-      haze(title, 44, 64, 28, 60, '#48c8ff63', 'halo', 2.4)
-      haze(title, 91, 72, 21, 58, '#7defff66', 'halo', 3.2)
-      flecks(title, full ? 24 : 10, ['#b7ecff', '#bdb1ff'], 'glint', [1.5, 4])
-      break
-    case 'madara':
-      flecks(title, full ? 16 : 8, ['#ff4524', '#ffb061'], 'ember', [1, 2.2])
-      break
-    case 'tempest':
-    case 'eren':
-    case 'dorothy':
-    case 'mar-heaven':
-    case 'code-geass':
-    case 'berserk':
-    case 'huang-tiandi':
-    case 'willow-god':
-    case 'shi-yi':
-    case 'huo-linger':
-    case 'double-pupils':
-    case 'twin-shi':
-    case 'sand-bone':
-    case 'parasyte':
-    case 'bleach':
-    case 'inuyasha':
-    case 'attack-on-titan':
-    case 'hinata':
-    case 'haku':
-    case 'monv':
-    case 'namek-awakening':
-    case 'fujihana':
-      title.classList.add('am-cover-layer')
-      break
-    case 'eight-gates':
-      flecks(title, full ? 20 : 8, ['#ff491b', '#ffa968', '#ff7321'], 'ember', [1.2, 3.2])
-      break
-    case 'marineford-embers':
-      haze(title, 92, 45, 22, 72, '#ff923871', 'glimmer', 3)
-      flecks(title, full ? 22 : 9, ['#ffda76', '#fa6732', '#fff9df'], 'dot', [1, 3])
-      break
-    case 'seven-gods':
-      haze(title, 64, 4, 47, 40, '#ffcf7966', 'breathe', 5)
-      sky(title, full ? 27 : 12, ['#ffde8c', '#ffe8c6', '#e69b23'], 5, 77)
-      break
-    case 'six-paths':
-      rain(title, full ? 64 : 26)
-      for (let i = 0; i < (full ? 20 : 8); i++) {
-        const drop = make(title, 'am-rain-ripple', {
-          top: pct(random(78, 92)), left: pct(random(55, 85)), width: pct(random(1.8, 4.4))
-        })
-        loop(drop, 'rain-ripple', random(1.2, 2.7))
-      }
-      break
-    case 'youji':
-      flecks(title, full ? 31 : 12, ['#ff462d', '#ffd2b1', '#eadcff'], 'ember', [1.2, 3])
-      break
-    case 'rain-bells':
-      rain(title, full ? 24 : 12)
-      break
-    case 'kikyo-starlight':
-      sky(title, full ? 38 : 19, ['#cecbff', '#defefa', '#fcdfae'])
-      flecks(title, full ? 16 : 7, ['#9be8df', '#ffcbe1'], 'dot', [1.4, 3.5])
-      break
-    case 'tianya-dance':
-      haze(title, 87, 27, 23, 58, '#c7efffb8', 'glimmer', 5)
-      falls(title, full ? 10 : 5, 'petal', '#ffdcec', '#ec8eb5', [5, 10], 11)
-      break
-    case 'kimimaro': {
-      const lake = make(title, 'am-lake')
-      for (let i = 0; i < 3; i++) {
-        const ring = make(lake, 'am-water-ring', { left: pct(8 + i * 12), top: pct(72 + (i % 2) * 15) })
-        loop(ring, 'ripple', 3.8, 'ease-out', 'normal', i / 3)
-      }
-      break
-    }
-    case 'xianni-danxin':
-      haze(title, 14, 82, 46, 24, '#63eeda38', 'mist', 9)
-      sky(title, full ? 30 : 12, ['#ffcc74', '#9de7da', '#fff3ce'], 3, 36)
-      break
-    case 'xianni-teng': {
-      haze(title, 16, 96, 43, 82, '#ef351958', 'breathe', 6)
-      for (let i = 0; i < (full ? 44 : 20); i++) {
-        const ember = point(title, random(0, 38), random(8, 108), random(1, 3), i % 3 ? '#ff823c' : '#ffe498', 'ember')
-        loop(ember, 'mote', random(3, 7))
-      }
-      if (full) {
-        const stroke = shape(title, 'svg', { viewBox: '0 0 340 32', class: 'am-red-arc' })
-        const arc = shape(stroke, 'path', {
-          d: 'M0 25L34 20 45 24 73 16 80 20 125 12 143 15 171 9 180 14 204 13 218 16 258 8 271 12 295 5 300 9 340 2M143 15l9 5 12-1 11 7M258 8l12-6',
-          pathLength: 1
-        })
-        loop(arc, 'red-arc', 5.7, 'linear', 'normal', 0)
-      }
-      break
-    }
-    case 'xianni-heaven': {
-      haze(title, 15, 12, 32, 75, '#ffdc6788', 'glimmer', 5)
-      for (let i = 0; i < (full ? 26 : 12); i++) {
-        const spark = point(title, random(0, 36), random(4, 96), random(3, 10), i % 2 ? '#fffbce' : '#e69b23', 'glint')
-        loop(spark, 'mote', random(5, 10))
-      }
-      if (full) {
-        loop(make(title, 'am-golden-wheel'), 'spin', 54, 'linear')
-      }
-      break
-    }
-    case 'xianni-moon':
-      sky(title, full ? 42 : 20, crystal, 6, 37)
-      if (full) {
-        for (const phase of [0.65, 0.14]) {
-          const star = make(title, 'am-meteor', { left: '24%', top: pct(phase * 32), width: '14%', color: '#baecff' })
-          loop(star, 'shoot', 7.6, 'linear', 'normal', phase)
-        }
-      }
-      break
-    case 'shonan-summer': {
-      for (const x of [49.47, 55.68]) {
-        const lamp = make(title, 'am-crossing', { left: pct(x), top: '39.2%' })
-        loop(lamp, 'shonan-lamp', 1.48, 'ease-in-out', 'normal', x < 50 ? 0 : 0.5)
-      }
-      haze(title, 70.2, 64.4, 7, 21, '#ffda82bf', 'glimmer', 4)
-      reflections(true)
-      falls(title, full ? 9 : 4, 'leaf', '#bee464', '#57912f', [5, 12], 8)
-      break
-    }
-    case 'august-story':
-      butterflies(title)
-      for (let i = 0; i < (full ? 42 : 22); i++) {
-        const pixel = point(title, random(69, 100), random(7, 52), random(2, 8), i % 4 ? '#75faff' : '#fffcd8', 'pixel')
-        loop(pixel, 'digitize', random(3, 6), 'linear')
-      }
-      break
-    case 'merry-voyage': {
-      reflections(false)
-      haze(title, 55.1, 56.6, 13, 39, '#ffdf86d4', 'glimmer', 3.9)
-      haze(title, 93.5, 68.3, 4, 12, '#ffc04e', 'glimmer', 2.2)
-      // Half-size artwork coordinates keep the beacon on the painted route at every zoom level.
-      const map = shape(title, 'svg', { viewBox: '0 0 1086 362', width: '100%', height: '100%', preserveAspectRatio: 'none' })
-      const beacon = shape(map, 'circle', { class: 'am-beacon', r: 5, fill: '#bd4221', stroke: '#fffbc9', 'stroke-width': 2 })
-      beacon.style.offsetPath = "path('M0 319C60 312 62 377 146 344S244 384 285 325C322 289 324 368 383 344S455 389 519 334')"
-      loop(beacon, 'sailing', 8.6, 'linear')
-      for (let i = 0; i < 3; i++) {
-        const bird = make(title, 'am-gull', { top: pct(22 + 7 * i), left: '48%' })
-        make(bird, 'am-pinon')
-        make(bird, 'am-pinon')
-        loop(bird, 'soar', 11 + 2 * i, 'linear', 'normal', 0.1 + i * 0.26)
-      }
-      for (let i = 0; i < 18; i++) {
-        const spray = point(title, random(58, 64), random(85, 91), random(1, 4), '#fffced')
-        loop(spray, 'spray', random(1.1, 2.4))
-      }
-      break
-    }
-    case 'valley-scar': {
-      const canvas = make(title, 'am-storm', { inset: 0, width: '100%', height: '100%' }, 'canvas')
-      loop(canvas, 'gleam', 5.6)
-      break
-    }
-    case 'valley-rift':
-      title.append(valleyCover(false))
-      falls(title, 9, 'leaf', '#f08729', '#b12d13', [5, 12], 7)
-      haze(title, 51, 85, 45, 17, '#fff7db9e', 'mist', 6)
-      break
-    case 'valley-reunion':
-      title.append(valleyCover(true))
-      haze(title, 50, 86, 54, 16, '#91bcff55', 'mist', 4)
-      haze(title, 92, 86, 21, 49, '#a277ff77', 'breathe', 3)
-      haze(title, 6, 89, 22, 53, '#81f3ff99', 'breathe', 4)
-      break
     case 'zodiac-cosmos': {
       sky(title, 21, champagne)
       haze(title, 85, 55, 44, 122, '#e7ad432e')
@@ -578,16 +370,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       satellite(79, 50, 'calc(1.21 * clamp(56px,14.5cqi,108px))', -16, 13, '#ffdfbb', 5)
       break
     }
-    case 'konoha-dawn': {
-      falls(title, 6, 'leaf', '#ffe67e', '#849735', [4, 9], 8)
-      haze(title, 82, 34, 37, 90, '#ffe68d77')
-      break
-    }
-    case 'akatsuki-night': {
-      haze(title, 83, 46, 42, 87, '#e6423148')
-      title.insertAdjacentHTML('beforeend', nightWatch)
-      break
-    }
+
     case 'violet-diary': {
       const moon = point(title, 84, 54, 34, '#ffd7bd', 'crescent')
       moon.style.translate = '-50% -55%'
@@ -599,195 +382,11 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       sky(title, 14, ['#ffcccd', '#e3bbff'])
       break
     }
-    case 'konoha-scroll': {
-      falls(title, 5, 'leaf', '#fff096', '#b2ce49', [5, 9], 6, true)
-      break
-    }
-    case 'itachi':
-      flecks(title, full ? 18 : 7, ['#ff5341', '#e81631', '#ffd0a0'], 'ember', [1, 2.6])
-      falls(title, full ? 5 : 2, 'feather', '#41232f', '#0e0a11', [7, 13], 10)
-      break
-    case 'akatsuki-moon': {
-      haze(title, 81, 47, 53, 112, '#fa1a3245')
-      break
-    }
   }
   if (!full && !preview) return scene
   if (!full) air.classList.add('am-gentle')
   scene.prepend(air)
   switch (id) {
-    case 'jujutsu':
-      sky(air, 55, ['#82cbff', '#719aff', '#d4e2ff'])
-      flecks(air, 26, ['#467fff', '#89d2ff'], 'dot', [1, 2.4])
-      break
-    case 'haku':
-      falls(air, 34, 'petal', '#b9dee9', '#6cabbf', [2, 5], 16)
-      break
-    case 'fujihana':
-      falls(air, 16, 'petal', '#f6c8dd', '#ae8adf', [5, 11], 14)
-      break
-    case 'tempest':
-      butterflies(air)
-      falls(air, 10, 'leaf', '#ff755b', '#edbf89', [7, 15], 18)
-      flecks(air, 18, ['#eabd83', '#ec7f69'], 'glint', [1, 4])
-      break
-    case 'eren':
-      flecks(air, 28, ['#ff8546', '#ffca71'], 'ember', [1, 2.5])
-      break
-    case 'madara':
-      flecks(air, full ? 38 : 14, ['#ff3922', '#f88534', '#ef5039'], 'ember', [1, 2.8])
-      break
-    case 'dorothy':
-      falls(air, 10, 'petal', '#ffaacb', '#b83e74', [5, 10], 20)
-      flecks(air, 20, ['#ffdd98', '#99baff', '#f78bc5'], 'glint', [2, 5])
-      break
-    case 'mar-heaven':
-      flecks(air, 18, ['#e7b03e', '#4daee5'], 'glint', [2, 4])
-      break
-    case 'code-geass':
-      falls(air, 10, 'petal', '#e33459', '#940d34', [6, 13], 19)
-      flecks(air, 20, ['#ffd28b', '#f6536c'], 'glint', [2, 7])
-      break
-    case 'parasyte':
-      falls(air, 9, 'spore', '#ab422e', '#146368', [11, 22], 21)
-      break
-    case 'bleach':
-      flecks(air, 18, ['#e44c3d', '#fff0c9'], 'ember', [1, 3])
-      break
-    case 'inuyasha':
-      falls(air, 11, 'leaf', '#f98129', '#a0160b', [9, 16], 16)
-      break
-    case 'attack-on-titan':
-      falls(air, 9, 'feather', '#f7e8be', '#b49863', [7, 14], 15)
-      break
-    case 'shisui':
-      falls(air, full ? 11 : 5, 'leaf', '#94e7ab', '#168471', [7, 15], 17)
-      flecks(air, full ? 18 : 7, ['#9de8d0', '#6fbbbc'], 'glint', [1.3, 3])
-      break
-    case 'shanks':
-      haze(air, 98, 76, 26, 55, '#ce200e33', 'mist', 7)
-      flecks(air, full ? 33 : 11, ['#ff4824', '#f9af53', '#ffddb0'], 'ember', [1.2, 3])
-      break
-    case 'bijuu':
-      flecks(air, full ? 24 : 9, ['#ff7c37', '#ffd884'], 'ember', [1, 2.5])
-      break
-    case 'moon-lions':
-      falls(air, full ? 10 : 5, 'leaf', '#eb8baf', '#864c9b', [5, 11], 19)
-      flecks(air, full ? 18 : 8, ['#73e1ff', '#a692fa'], 'glint', [1.5, 4])
-      break
-    case 'hinata':
-      falls(air, 12, 'leaf', '#f39e36', '#b44b22', [7, 15], 19)
-      flecks(air, 12, ['#efb557', '#f3d194'], 'glint', [2, 5])
-      break
-    case 'gear-fourth':
-      for (const side of [3, 97]) haze(air, side, 72, 14, 37, '#ffe9dd19', 'mist', 6)
-      flecks(air, full ? 32 : 12, ['#ff3724', '#ffd392', '#dd2816'], 'ember', [1.3, 3.1])
-      break
-    case 'eight-gates':
-      for (let i = 0; i < (full ? 5 : 2); i++) {
-        const steam = haze(air, 96 + i % 3, 80 - i * 12, 26, 56, '#ec2a101e', 'mist', random(5, 9))
-        steam.style.rotate = '23deg'
-      }
-      flecks(air, full ? 40 : 16, ['#ff4322', '#ffab40', '#fe6036'], 'ember', [1.2, 3.4])
-      break
-    case 'marineford-embers':
-      flecks(air, 24, ['#da7628', '#fca94f', '#56889e'], 'dot', [1.5, 3])
-      break
-    case 'seven-gods':
-      flecks(air, 23, ['#eeb45e', '#acdfae'], 'glint', [3, 7])
-      falls(air, 8, 'leaf', '#bbdf8c', '#5f9270', [5, 11], 18)
-      break
-    case 'six-paths':
-      rain(air, full ? 84 : 32)
-      break
-    case 'youji':
-      flecks(air, full ? 26 : 9, ['#ff583f', '#ffb092', '#eedcff'], 'ember', [1, 2.7])
-      falls(air, full ? 6 : 2, 'feather', '#ff6d59', '#df1941', [12, 22], 14)
-      break
-    case 'rain-bells':
-      rain(air, 18)
-      break
-    case 'namek-awakening':
-      flecks(air, 22, ['#e79910', '#eb6239'], 'glint', [3, 8])
-      break
-    case 'monv':
-      falls(air, full ? 12 : 5, 'petal', '#ffafc5', '#c3446a', [5, 10], 18)
-      flecks(air, full ? 31 : 14, ['#ffba5c', '#fff3cf'], 'dot', [1, 3])
-      break
-    case 'kikyo-starlight':
-      sky(air, 45, ['#b7bded', '#b49bee', '#93e4d6'])
-      falls(air, 7, 'petal', '#d5c7ff', '#a883df', [6, 11], 17)
-      break
-    case 'tianya-dance':
-      falls(air, 13, 'petal', '#f5bfd7', '#d882aa', [6, 12], 16)
-      break
-    case 'berserk':
-      flecks(air, full ? 30 : 12, ['#ae3323', '#ff8456', '#c5b298'], 'ember', [1, 2.8])
-      break
-    case 'huang-tiandi':
-      flecks(air, full ? 32 : 12, ['#efc781', '#ffeac4', '#74ccff'], 'glint', [1.1, 3.2])
-      break
-    case 'willow-god':
-      falls(air, full ? 16 : 7, 'leaf', '#9de2b3', '#357e68', [5, 12], 17)
-      flecks(air, full ? 26 : 12, ['#ffda8e', '#a2ecbc'], 'glint', [1.2, 3.4])
-      break
-    case 'shi-yi':
-      flecks(air, full ? 29 : 12, ['#75e5ce', '#ffcc76', '#ffe9ab'], 'glint', [1.6, 4.8])
-      break
-    case 'huo-linger':
-      flecks(air, full ? 35 : 14, ['#ffba76', '#ff703e', '#ffd494'], 'ember', [1, 2.6])
-      falls(air, full ? 12 : 5, 'petal', '#ff6c4b', '#ac1828', [6, 13], 14)
-      break
-    case 'double-pupils':
-      flecks(air, full ? 32 : 12, ['#f2c47e', '#7ce3df', '#ffeabb'], 'ember', [1, 2.4])
-      break
-    case 'twin-shi':
-      flecks(air, full ? 36 : 14, ['#ffba45', '#69f6ff', '#ffedba'], 'ember', [1, 2.7])
-      break
-    case 'sand-bone':
-      flecks(air, full ? 32 : 15, ['#c37c29', '#ad4627', '#8b9977'], 'dot', [1.4, 3.6])
-      break
-    case 'kimimaro':
-      falls(air, 7, 'leaf', '#4c8071', '#28574a', [6, 11], 16)
-      falls(air, 6, 'petal', '#c9513e', '#972b23', [5, 10], 14)
-      break
-    case 'xianni-danxin':
-      flecks(air, full ? 38 : 14, ['#ffb656', '#96f2df', '#f7daaa'], 'glint', [1.1, 3.4])
-      haze(air, 98, 80, 27, 13, '#68c9bb29', 'mist', 13)
-      break
-    case 'xianni-teng':
-      flecks(air, 26, ['#fb7444', '#fcbd78'], 'ember', [1, 2.5])
-      break
-    case 'xianni-heaven':
-      flecks(air, 24, ['#d0a65c', '#ebb93e'], 'glint', [4, 9])
-      break
-    case 'xianni-moon':
-      sky(air, 42, crystal)
-      break
-    case 'shonan-summer':
-      falls(air, 12, 'leaf', '#c3df69', '#57883d', [6, 14], 16)
-      break
-    case 'august-story':
-      butterflies(air)
-      flecks(air, 24, ['#45cde3a8', '#3897e778'], 'pixel', [3, 8])
-      break
-    case 'merry-voyage':
-      flecks(air, 13, ['#438e8680', '#bb843f77'], 'bubble', [6, 15])
-      flecks(air, 10, ['#d59034'], 'glint', [4, 8])
-      break
-    case 'valley-scar':
-      falls(air, 5, 'leaf', '#f98a3d', '#bc4222', [6, 12], 16)
-      flecks(air, 18, ['#ff8144', '#96dbed'], 'ember', [1, 2.4])
-      break
-    case 'valley-rift':
-      falls(air, 15, 'leaf', '#e6702e', '#a93716', [6, 14], 12)
-      flecks(air, 24, ['#ae7024', '#e6b044'])
-      break
-    case 'valley-reunion':
-      haze(air, 0, 42, 34, 90, '#b74e142c')
-      haze(air, 100, 55, 28, 94, '#674eff37')
-      flecks(air, 43, ['#f59430', '#b092ff', '#80c6ff'])
-      break
     case 'zodiac-cosmos': {
       haze(air, 4, 82, 60, 90, '#643c224f')
       haze(air, 99, 0, 66, 87, '#215a5d5a')
@@ -920,20 +519,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       sky(air, 40, ['#ffcf9b', '#fab698', '#a3e4fa'])
       break
     }
-    case 'konoha-dawn': {
-      landscape(['#f6c26245', '#cf885733', '#a05f2544'])
-      haze(air, 0, 0, 62, 100, '#ffcc5661')
-      falls(air, 13, 'leaf', '#f7da61', '#79a14a', [7, 15], 13)
-      break
-    }
-    case 'akatsuki-night': {
-      landscape(['#83243539', '#410b224f', '#08071374'])
-      haze(air, 1, 0, 65, 97, '#9d2a3e61')
-      haze(air, 100, 78, 52, 94, '#842b475a')
-      falls(air, 12, 'feather', '#bd748b', '#443349', [9, 17], 15)
-      flecks(air, 15, ['#e05d5d', '#f98b6b'])
-      break
-    }
+
     case 'violet-diary': {
       haze(air, 0, 88, 51, 120, '#8e457969')
       haze(air, 96, 4, 46, 84, '#966db64f')
@@ -944,13 +530,7 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       }
       break
     }
-    case 'konoha-scroll': {
-      haze(air, 2, 90, 58, 90, '#f3bd636b')
-      haze(air, 100, 6, 38, 80, '#cbd27b49')
-      for (let i = 0; i < 4; i++) arc(i < 2 ? 0 : 101, i < 2 ? 82 : 17, 27 + i * 3, '#cb803537', -31, 0.56 + i * 0.06)
-      falls(air, 18, 'leaf', '#fdd277', '#ae561c', [6, 14], 12, true)
-      break
-    }
+
     case 'spiral-night': {
       haze(air, 5, 3, 55, 97, '#794abe54')
       haze(air, 94, 91, 39, 110, '#b962764d')
@@ -968,21 +548,6 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
       }
       sky(air, 63, crystal)
       shooting(air, 2, '#e6d6ff')
-      break
-    }
-    case 'itachi':
-      flecks(air, 24, ['#ff4d39', '#e22436', '#ffb686'], 'ember', [1, 2.5])
-      falls(air, 7, 'feather', '#8b3141', '#15101b', [8, 16], 16)
-      break
-    case 'akatsuki-moon': {
-      haze(air, 97, 2, 59, 116, '#c423365e')
-      haze(air, 0, 99, 59, 106, '#81263574')
-      for (let j = 0; j < 6; j++) {
-        const mist = haze(air, j % 2 ? 104 : -4, random(2, 98), 54, 12, '#ff59642e', 'mist', random(5, 10))
-        mist.style.rotate = '-16deg'
-      }
-      sky(air, 37, ['#f37368', '#c75357', '#d6af9a'], 9)
-      flecks(air, 18, ['#ff6666', '#de4848'])
       break
     }
   }

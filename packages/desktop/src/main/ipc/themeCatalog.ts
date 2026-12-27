@@ -1,3 +1,4 @@
+import { registerThemePlugins } from './themePlugins'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { app as electron, BrowserWindow, ipcMain, nativeTheme, net, type WebContents } from 'electron'
@@ -9,6 +10,7 @@ import { ThemeCatalogDownload } from './themeCatalogDownload'
 import { FeaturedThemes } from './featuredThemes'
 
 export const registerThemeCatalog = (app: Accessor): void => {
+  const plugins = registerThemePlugins(app)
   const featured = new FeaturedThemes(
     path.join(app.paths.userDataPath, 'featured-themes'),
     (url, options) => net.fetch(url, options),
@@ -27,10 +29,12 @@ export const registerThemeCatalog = (app: Accessor): void => {
   })
   ipcMain.handle('mt::theme::featured-pack', (event, id: string, revision?: number) => {
     requireModelWindow(app, event, WindowType.EDITOR, WindowType.SETTINGS, WindowType.STUDIO)
+    if (plugins.has(id)) return plugins.pack(id)
     return featured.load(id, revision)
   })
   ipcMain.handle('mt::theme::featured-track', (event, id: string, name: string) => {
     requireModelWindow(app, event, WindowType.EDITOR, WindowType.SETTINGS, WindowType.STUDIO)
+    if (plugins.has(id)) return plugins.sound(id, name)
     return featured.track(id, name)
   })
 

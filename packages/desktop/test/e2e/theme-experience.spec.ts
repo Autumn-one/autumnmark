@@ -1,100 +1,9 @@
 import path from 'node:path'
-import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { clickMenuById, launchWithMarkdown, sendIpcToRenderer } from './helpers'
-import { featuredThemes } from '../../src/common/theme'
+import { clickMenuById, launchWithMarkdown } from './helpers'
+import { bundledThemes } from '../../src/common/theme'
 import { scenes } from '../../src/renderer/src/themeExperience/registry'
-import { defaults, isAnimeTheme } from '../../src/shared/themeExperience'
-
-test('theme interactions respect editing, reduced motion and independent audio controls', async() => {
-  test.setTimeout(90000)
-  const { app, page } = await launchWithMarkdown('# River\n\nKeep writing.', {
-    preferences: { language: 'zh-CN', theme: 'valley-rift', followSystemTheme: false,
-      themeExperiences: [{ ...defaults('valley-rift'), trigger: 'story' }] }
-  })
-  try {
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.bringToFront()
-    const mute = page.locator('.sound-toggle')
-    await expect(mute).toHaveAttribute('aria-pressed', 'false')
-    await page.evaluate(() => {
-      const sources: HTMLMediaElement[] = []
-      const meters: AnalyserNode[] = []
-      const create = AudioContext.prototype.createMediaElementSource
-      AudioContext.prototype.createMediaElementSource = function(element) {
-        const source = create.call(this, element)
-        const meter = this.createAnalyser()
-        source.connect(meter)
-        meters.push(meter)
-        return source
-      }
-      const original = HTMLMediaElement.prototype.play
-      HTMLMediaElement.prototype.play = function() {
-        sources.push(this)
-        return original.call(this)
-      }
-      const samples = new Float32Array(2048)
-      Object.assign(window, {
-        activeThemes: () => sources.filter(item => !item.paused && item.currentTime > 0).length,
-        audibleThemes: () => meters.filter(meter => {
-          meter.getFloatTimeDomainData(samples)
-          return samples.some(value => Math.abs(value) > 0.0001)
-        }).length
-      })
-    })
-    const playing = () => page.evaluate(() => (window as unknown as { activeThemes: () => number }).activeThemes())
-    const text = page.locator('.editor-wrapper .mu-container p').first()
-    await text.click()
-    await expect(page.locator('canvas.theme-response')).toHaveCount(1)
-    await expect(page.locator('.mu-container canvas.theme-response')).toHaveCount(0)
-    await expect.poll(playing).toBe(0)
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await expect(page.locator('canvas.theme-response')).toHaveCount(0)
-    await text.click()
-    await expect(page.locator('canvas.theme-response')).toHaveCount(0)
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await mute.click()
-    await expect(mute).toHaveAttribute('aria-pressed', 'true')
-    await expect.poll(playing).toBe(2)
-    await expect.poll(() => page.evaluate(() =>
-      (window as unknown as { audibleThemes: () => number }).audibleThemes())).toBe(2)
-    await page.locator('.mix-toggle').click()
-    const popup = page.locator('.mix-popover')
-    await expect(popup).toBeVisible()
-    await expect(popup.locator('input[type=range]')).toHaveCount(3)
-    await expect(popup.getByText('试听原声')).toHaveCount(0)
-    await page.keyboard.press('Escape')
-    const title = page.locator('.editor-wrapper .mu-container h1').first()
-    const box = await title.boundingBox()
-    if (!box) throw new Error('Missing cover')
-    for (let i = 0; i < 3; i++) {
-      await title.click({ position: { x: box.width * 0.75, y: box.height * 0.7 }, delay: 190 })
-    }
-    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('autumnmark.valley.crossing'))).toBe('landed')
-    await expect(page.locator('.theme-caption')).toHaveCount(0)
-    await expect.poll(playing).toBe(2)
-    await mute.click()
-    await expect.poll(playing).toBe(0)
-    await expect(page.locator('.theme-caption')).toHaveCount(0)
-    await expect(text).toContainText('Keep writing.')
-    await clickMenuById(app, 'previewThemes')
-    const sample = page.frameLocator('.theme-sample iframe')
-    await sample.locator('.mu-container h1').first().click()
-    await expect(sample.locator('canvas.theme-response')).toHaveCount(1)
-    await expect.poll(() => sample.locator('main').evaluate(() => sessionStorage.getItem('autumnmark.valley.crossing'))).toBe('landed')
-    await page.locator('.theme-picker [data-theme-id="valley-reunion"]').click()
-    await expect(sample.locator('main')).toHaveAttribute('data-motion-theme', 'valley-reunion')
-    const cover = sample.locator('.mu-container h1').first()
-    const bounds = await cover.boundingBox()
-    if (!bounds) throw new Error('Missing second cover')
-    for (const x of [0.15, 0.83]) {
-      await cover.click({ position: { x: bounds.width * x, y: bounds.height * 0.7 }, delay: 190 })
-    }
-    await expect.poll(() => sample.locator('main').evaluate(() => sessionStorage.getItem('autumnmark.valley.crossing'))).toBeNull()
-  } finally {
-    await app.close()
-  }
-})
+import { defaults } from '../../src/shared/themeExperience'
 
 test('local voice imports, studio audition and theme-specific settings stay separate', async() => {
   test.setTimeout(80000)
@@ -128,7 +37,7 @@ test('local voice imports, studio audition and theme-specific settings stay sepa
     const created = app.waitForEvent('window')
     await clickMenuById(app, 'createThemeFromCurrent')
     const studio = await created
-    await studio.locator('.experience-select select').selectOption('valley-reunion')
+    await studio.locator('.experience-select select').selectOption('night-orbit')
     await studio.locator('.audition').click()
     await expect(studio.locator('.audition')).toHaveAttribute('aria-pressed', 'true')
     await expect(studio.locator('.theme-caption')).toHaveCount(0)
@@ -138,7 +47,7 @@ test('local voice imports, studio audition and theme-specific settings stay sepa
     await expect.poll(async() => {
       const updated = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
       return updated.localThemes?.at(-1)?.experience
-    }).toBe('valley-reunion')
+    }).toBe('night-orbit')
   } finally {
     await app.close()
   }
@@ -146,13 +55,10 @@ test('local voice imports, studio audition and theme-specific settings stay sepa
 
 test('featured themes paint their own responses on the cover and in the text', async() => {
   test.setTimeout(150000)
-  // These themes have separate gesture suites for their custom pointer handling.
-  const gestures = new Set(['hinata', 'kimimaro', 'jujutsu', 'fujihana'])
-  const themes = featuredThemes.filter(({ id }) => !gestures.has(id) && !isAnimeTheme(id))
   const { app, page } = await launchWithMarkdown('# A chapter\n\nA paragraph.', {
     preferences: {
       theme: 'pine-ink', followSystemTheme: false, themeMotionReduce: true,
-      themeExperiences: themes.map(({ id }) => ({ ...defaults(id), hover: true, writing: true, level: 'full' }))
+      themeExperiences: bundledThemes.map(({ id }) => ({ ...defaults(id), hover: true, writing: true, level: 'full' }))
     }
   })
   try {
@@ -161,7 +67,7 @@ test('featured themes paint their own responses on the cover and in the text', a
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     const editor = page.locator('.editor-wrapper')
-    for (const { id } of themes) {
+    for (const { id } of bundledThemes) {
       const effect = scenes[id].effect
       await page.evaluate(theme => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme }), id)
       await expect(editor).toHaveAttribute('data-motion-theme', id)
@@ -199,40 +105,6 @@ test('featured themes paint their own responses on the cover and in the text', a
   }
 })
 
-test('a pinned summer cover keeps its own scene, task reward and save response', async() => {
-  const options = { ...defaults('shonan-summer'), writing: true }
-  const { app, page, filePath } = await launchWithMarkdown('# Along the coast\n\n- [ ] Visit the station', {
-    preferences: { theme: options.id, followSystemTheme: false, autoSave: false, titleBarStyle: 'custom', themeExperiences: [options] }
-  })
-  try {
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.bringToFront()
-    const editor = page.locator('.editor-wrapper')
-    const title = editor.locator('.mu-container h1').first()
-    await page.locator('.covers-trigger').click()
-    const menu = page.locator('.covers-menu:popover-open')
-    await menu.locator('select').selectOption({ index: 1 })
-    await menu.locator('[data-cover="4"]').click()
-    await menu.locator('.done').click()
-    await expect(title).toHaveCSS('--am-slot', '4')
-    const box = await title.boundingBox()
-    if (!box) throw new Error('Missing pinned cover')
-    await title.click({ position: { x: box.width * 0.75, y: box.height * 0.6 } })
-    const response = (kind: string) => page.locator(`canvas[data-arc="coastLine"][data-response="${kind}"]`)
-    await expect(response('scene')).toHaveAttribute('data-slot', '4')
-    await editor.locator('.mu-task-list-checkbox').click({ delay: 180 })
-    await expect(response('reward')).toBeVisible()
-    await expect(editor.locator('.mu-task-list-checkbox')).toBeChecked()
-    await expect(page.locator('.title-bar .title .save-dot')).toHaveClass(/show/)
-    await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
-    await expect(response('save')).toBeVisible()
-    await expect.poll(() => readFileSync(filePath, 'utf8')).toMatch(/\[x\] Visit the station/i)
-    await expect(editor.locator('.mu-container canvas')).toHaveCount(0)
-  } finally {
-    await app.close()
-  }
-})
-
 test('each illustrated theme responds without changing the document or intercepting a drag', async() => {
   test.setTimeout(90000)
   const { app, page } = await launchWithMarkdown('# The long road home\n\nA quiet line.', {
@@ -245,7 +117,7 @@ test('each illustrated theme responds without changing the document or intercept
     page.on('pageerror', error => errors.push(error.message))
     const editor = page.locator('.editor-wrapper')
     const response = page.locator('canvas.theme-response')
-    for (const theme of featuredThemes) {
+    for (const theme of bundledThemes) {
       await page.evaluate(id => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: id }), theme.id)
       await expect(editor).toHaveAttribute('data-motion-theme', theme.id)
       await expect(response).toHaveCount(0)

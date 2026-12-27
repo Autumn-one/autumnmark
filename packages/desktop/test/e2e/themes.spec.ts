@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { featuredThemes } from '../../src/common/theme'
+import { bundledThemes } from '../../src/common/theme'
 import type { ElectronApplication, Page } from 'playwright'
 import { launchWithMarkdown, clickMenuById, selectEditorTheme, setSourceMarkdown } from './helpers'
 
@@ -64,115 +64,22 @@ test('featured themes can be found by badge and applied with six styled heading 
     await clickMenuById(app, 'openThemeSettings')
     const settings = await openingSettings
     const cards = settings.locator('.theme-card')
-    await expect(cards.locator('.theme-featured')).toHaveCount(featuredThemes.length)
-    for (const query of ['鬼灭之刃', 'Demon Slayer', '鬼滅の刃']) {
-      await settings.locator('.theme-search input').fill(query)
-      await expect(cards.locator('h5')).toHaveText(['藤花夜行'])
-    }
-    await settings.locator('.theme-search input').fill('雏田')
-    await expect(cards.locator('h5')).toHaveText(['向阳而立'])
-    await settings.locator('.theme-search input').fill('一尾')
-    await expect(cards.locator('h5')).toHaveText(['终谷之痕'])
-    await settings.locator('.theme-search input').fill('仙逆')
-    await expect(cards.locator('h5')).toHaveText(['一战天道', '雾海丹心', '藤家人头堡', '二战天道'])
-    await settings.locator('.theme-search input').fill('咒术回战')
-    await expect(cards.locator('h5')).toHaveText(['无量空处'])
-    await settings.locator('.theme-search input').fill('君麻吕')
-    await expect(cards.locator('h5')).toHaveText(['砂海骨林', '骨上生花'])
-    await settings.locator('.theme-search input').fill('完美世界')
-    await expect(cards.locator('h5')).toHaveText(['双石大战', '荒天帝 · 独断万古', '柳神 · 一叶三千界', '石毅 · 重瞳开天', '重瞳者', '火桑花开', '独战七神', '魔女'])
-    await settings.locator('.theme-search input').fill('荒天帝')
-    await expect(cards.locator('h5')).toHaveText(['荒天帝 · 独断万古', '独战七神'])
-    await settings.locator('.theme-search input').fill('石毅')
-    await expect(cards.locator('h5')).toHaveText(['双石大战', '石毅 · 重瞳开天', '重瞳者'])
-    await settings.locator('.theme-search input').fill('犬夜叉')
-    await expect(cards.locator('h5')).toHaveText(['穿越时空的思念', '星落桔梗'])
-    for (const query of ['MÄR', '魔兵传奇']) {
-      await settings.locator('.theme-search input').fill(query)
-      await expect(cards.locator('h5')).toHaveText(['魔兵传奇 · 童话之门', '桃乐丝 · 西风魔女'])
-    }
-    for (const [query, name] of [
-      ['宇智波鼬', '月下鸦影'], ['Itachi', '月下鸦影'],
-      ['宇智波斑', '血月降临'], ['Madara', '血月降临'],
-      ['剑锋传奇', '剑风传奇'], ['格斯', '剑风传奇'], ['Berserk', '剑风传奇'],
-      ['修魔海', '雾海丹心'], ['李慕婉', '雾海丹心'], ['Wang Lin', '雾海丹心'],
-      ['柳神', '柳神 · 一叶三千界'], ['Willow God', '柳神 · 一叶三千界'],
-      ['截天术', '魔女'], ['天狐仙子', '魔女'], ['重瞳开天', '石毅 · 重瞳开天'], ['重瞳者', '重瞳者'], ['Twin Shi', '双石大战'],
-      ['火灵儿', '火桑花开'], ['Huo Linger', '火桑花开'],
-      ['艾伦', '艾伦 · 向前'], ['Eren', '艾伦 · 向前'],
-      ['百宝', '魔兵传奇 · 童话之门'], ['Dorothy', '桃乐丝 · 西风魔女'], ['桃乐丝', '桃乐丝 · 西风魔女'],
-      ['顶上战争', '顶上余烬'], ['独断万古', '荒天帝 · 独断万古'], ['Huang Tiandi', '荒天帝 · 独断万古'], ['七神下界', '独战七神'], ['Death Note', '雨中钟声'], ['不破爱花', '绝园的暴风雨'], ['Blast of Tempest', '绝园的暴风雨'], ['小右', '寄生兽 · 共生'], ['Parasyte', '寄生兽 · 共生'],
-      ['鲁路修', '零之镇魂曲'], ['Code Geass', '零之镇魂曲'],
-      ['八门凯', '八门遁甲 · 夜凯'], ['Might Guy', '八门遁甲 · 夜凯'],
-      ['七龙珠', '金色觉醒'], ['Kikyo', '星落桔梗'], ['陆雪琪', '一舞惊鸿'], ['Haku', '白 · 雾中初雪'], ['再不斩', '白 · 雾中初雪']
-    ]) {
-      await settings.locator('.theme-search input').fill(query)
-      await expect(cards.locator('h5')).toHaveText([name])
-    }
+    await expect(cards.locator('.theme-featured')).toHaveCount(bundledThemes.length)
     await settings.locator('.theme-search input').fill('精选')
-    await expect(cards.locator('h5')).toHaveText([
-      '松风明月', '海棠花笺', '晴空航邮', '落樱春信', '月下樱笺', '行星图志', '木叶初晴', '木叶忍卷', '山河两断',
-      '湘南夏日', '八月物语', '梅利远航', '一战天道', '砂海骨林', '骨上生花', '向阳而立',
-      '顶上余烬', '金色觉醒', '一舞惊鸿', '穿越时空的思念', '自由之翼', '魔兵传奇 · 童话之门', '寄生兽 · 共生', '白 · 雾中初雪',
-      '暮紫日记', '星轨夜航', '鎏金剧场', '赤曜行星', '星河旋臂', '晓夜鸦影', '旋臂之夜', '星辰十二宫', '晓月写轮', '月下鸦影', '血月降临', '和解之印', '终谷之痕',
-      '雾海丹心', '藤家人头堡', '二战天道', '无量空处', '剑风传奇', '双石大战', '荒天帝 · 独断万古', '柳神 · 一叶三千界', '石毅 · 重瞳开天', '重瞳者', '火桑花开', '独战七神', '魔女', '雨中钟声', '星落桔梗', '藤花夜行', '月牙天冲', '艾伦 · 向前', '桃乐丝 · 西风魔女', '绝园的暴风雨', '零之镇魂曲',
-      '八门遁甲 · 夜凯'
-    ])
+    await expect(cards.locator('h5')).toHaveText(bundledThemes.map(theme => theme.name))
     const editor = page.locator('.mu-container')
     for (const [name, color, dark] of [
-      ['艾伦 · 向前', 'rgb(255, 243, 220)', true],
-      ['桃乐丝 · 西风魔女', 'rgb(255, 240, 215)', true],
-      ['魔兵传奇 · 童话之门', 'rgb(255, 245, 215)', false],
-      ['零之镇魂曲', 'rgb(255, 229, 179)', true],
-      ['寄生兽 · 共生', 'rgb(255, 246, 223)', false],
-      ['白 · 雾中初雪', 'rgb(19, 54, 70)', false],
       ['海棠花笺', 'rgb(96, 34, 42)', false],
       ['晴空航邮', 'rgb(20, 59, 135)', false],
       ['落樱春信', 'rgb(94, 32, 58)', false],
       ['月下樱笺', 'rgb(255, 243, 217)', false],
       ['行星图志', 'rgb(255, 245, 218)', false],
-      ['木叶初晴', 'rgb(36, 48, 68)', false],
-      ['木叶忍卷', 'rgb(255, 247, 232)', false],
-      ['湘南夏日', 'rgb(19, 41, 65)', false],
-      ['八月物语', 'rgb(255, 255, 255)', false],
-      ['梅利远航', 'rgb(89, 48, 25)', false],
-      ['雾海丹心', 'rgb(255, 240, 206)', true],
-      ['藤家人头堡', 'rgb(255, 240, 215)', true],
-      ['一战天道', 'rgb(22, 47, 75)', false],
-      ['二战天道', 'rgb(240, 248, 255)', true],
-      ['无量空处', 'rgb(244, 250, 255)', true],
-      ['剑风传奇', 'rgb(248, 233, 210)', true],
-      ['魔女', 'rgb(255, 219, 159)', true],
-      ['荒天帝 · 独断万古', 'rgb(255, 226, 162)', true],
-      ['柳神 · 一叶三千界', 'rgb(255, 243, 204)', true],
-      ['石毅 · 重瞳开天', 'rgb(255, 229, 178)', true],
-      ['火桑花开', 'rgb(255, 229, 187)', true],
-      ['双石大战', 'rgb(255, 241, 205)', true],
-      ['砂海骨林', 'rgb(255, 249, 234)', false],
-      ['骨上生花', 'rgb(20, 45, 41)', false],
-      ['向阳而立', 'rgb(53, 44, 70)', false],
-      ['顶上余烬', 'rgb(16, 57, 81)', false],
-      ['重瞳者', 'rgb(255, 236, 190)', true],
-      ['独战七神', 'rgb(255, 225, 162)', true],
-      ['雨中钟声', 'rgb(246, 239, 227)', true],
-      ['金色觉醒', 'rgb(255, 203, 22)', false],
-      ['星落桔梗', 'rgb(255, 244, 244)', true],
-      ['一舞惊鸿', 'rgb(16, 55, 94)', false],
-      ['藤花夜行', 'rgb(255, 242, 217)', true],
       ['星轨夜航', 'rgb(243, 249, 255)', true],
       ['鎏金剧场', 'rgb(255, 223, 156)', true],
       ['赤曜行星', 'rgb(255, 244, 227)', true],
       ['星河旋臂', 'rgb(251, 247, 255)', true],
-      ['晓夜鸦影', 'rgb(255, 242, 222)', true],
       ['旋臂之夜', 'rgb(255, 247, 246)', true],
       ['星辰十二宫', 'rgb(255, 243, 214)', true],
-      ['晓月写轮', 'rgb(255, 243, 244)', true],
-      ['月下鸦影', 'rgb(255, 249, 240)', true],
-      ['血月降临', 'rgb(255, 241, 222)', true],
-      ['八门遁甲 · 夜凯', 'rgb(255, 244, 230)', true],
-      ['山河两断', 'rgb(21, 45, 39)', false],
-      ['终谷之痕', 'rgb(255, 245, 221)', true],
-      ['和解之印', 'rgb(245, 249, 255)', true]
     ] as const) {
       const card = cards.filter({ has: settings.getByRole('heading', { name, exact: true }) })
       await expect(card.frameLocator('iframe').locator('h1')).toHaveCSS('color', color)
@@ -189,88 +96,6 @@ test('featured themes can be found by badge and applied with six styled heading 
       expect(new Set(levels.map(level => level.color)).size, name).toBe(6)
       expect(levels.every(level => level.decorated)).toBe(true)
     }
-  } finally {
-    await app.close()
-  }
-})
-
-test('Konoha and Akatsuki scale the cover art and wrap long headings without hiding the emblems', async() => {
-  const markdown = [
-    'Intro', '第七班任务录\n===', '两枚铃铛，三名下忍，只有互相配合才能通过考验\n---',
-    '### 规则里的破绽', '#### 木桩旁的午休', '##### 迟到的合格通知', '###### 任务后记'
-  ].join('\n\n')
-  const { app, page } = await launchWithMarkdown(markdown, { preferences: { followSystemTheme: false } })
-  try {
-    const editor = page.locator('.mu-container')
-    for (const id of ['konoha-dawn', 'akatsuki-night']) {
-      await selectEditorTheme(page, id)
-      const cover = editor.locator('h1.mu-setext-heading')
-      const section = editor.locator('h2.mu-setext-heading')
-      await expect(cover).toHaveCSS('background-image', /radial-gradient/)
-      await expect.poll(() => section.evaluate(el => getComputedStyle(el, '::after').clipPath)).toMatch(/^path\(/)
-      for (const width of [320, 700]) {
-        await editor.evaluate((el, pixels) => {
-          el.style.boxSizing = 'content-box'
-          el.style.width = pixels + 'px'
-        }, width)
-        const art = await cover.locator('.mu-content').evaluate(el => {
-          const style = getComputedStyle(el, '::before')
-          return { path: style.clipPath, scale: new DOMMatrix(style.transform).a }
-        })
-        expect(art.path).toMatch(/^path\(/)
-        expect(art.scale).toBeCloseTo(Math.min(1, width / 665))
-        const levels = await editor.locator('.mu-setext-heading, .mu-atx-heading').evaluateAll(nodes =>
-          nodes.map(el => ({
-            size: parseFloat(getComputedStyle(el).fontSize),
-            overflow: el.scrollWidth - el.clientWidth
-          }))
-        )
-        expect(levels).toHaveLength(6)
-        for (const [index, level] of levels.entries()) {
-          expect(level.overflow).toBeLessThanOrEqual(1)
-          if (index > 0) expect(level.size).toBeLessThan(levels[index - 1].size)
-        }
-      }
-    }
-  } finally {
-    await app.close()
-  }
-})
-
-test('Kimimaro leaves room for long headings by shrinking the landscape after the title', async() => {
-  const story = [
-    '序', '柳之舞\n---', '### 椿之舞', '## 穿过山谷，在雨里等一朵山茶开', '### 那一枚停在刀锋上的柳叶'
-  ].join('\n\n')
-  const { app, page } = await launchWithMarkdown(story, {
-    preferences: { theme: 'kimimaro', followSystemTheme: false, themeMotion: 'off' }
-  })
-  try {
-    const editor = page.locator('.editor-wrapper .mu-container')
-    const short = editor.locator('h2.mu-setext-heading')
-    const long = editor.locator('h2.mu-atx-heading')
-    await expect(short).toHaveCSS('font-family', /Kimimaro Brush/)
-    await expect.poll(() => short.evaluate(el => getComputedStyle(el, '::after').backgroundImage)).toContain('data:image/webp')
-    for (const width of [700, 320]) {
-      await editor.evaluate((el, pixels) => {
-        el.style.boxSizing = 'content-box'
-        el.style.width = pixels + 'px'
-      }, width)
-      const headings = await editor.locator('h2, h3').evaluateAll(nodes => nodes.map(el => ({
-        size: parseFloat(getComputedStyle(el).fontSize),
-        ornament: getComputedStyle(el, '::before').backgroundImage.includes('data:image/svg'),
-        landscape: parseFloat(getComputedStyle(el, '::after').width),
-        overflow: el.scrollWidth - el.clientWidth
-      })))
-      for (const heading of headings) {
-        expect(heading.ornament).toBe(true)
-        expect(heading.overflow).toBeLessThanOrEqual(1)
-      }
-      const [chapter, section, longer] = headings
-      expect(chapter.size).toBeGreaterThan(section.size)
-      expect(chapter.landscape).toBeGreaterThan(longer.landscape)
-    }
-    await expect(long.locator('.mu-content')).toHaveCSS('white-space', 'normal')
-    await expect.poll(() => long.evaluate(el => parseFloat(getComputedStyle(el, '::after').width))).toBe(0)
   } finally {
     await app.close()
   }

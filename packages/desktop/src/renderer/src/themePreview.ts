@@ -1,3 +1,5 @@
+import { featuredPack } from './util/featuredPacks'
+import { themePlugin } from '@shared/themePlugin'
 import { decodeInlineDrawing, Muya } from '@muyajs/core'
 import '@muyajs/core/assets/styles/index.css'
 import './assets/styles/index.css'
@@ -59,16 +61,6 @@ body:is(.picker-preview, .catalog-preview) .mu-container > pre.mu-frontmatter:fi
 body.picker-preview .mu-container { padding-inline: clamp(38px, 8vw, 64px) clamp(14px, 6vw, 48px); }
 body.picker-preview main.compact-covers .mu-container > h1:is(.mu-atx-heading, .mu-setext-heading) {
   --am-height: min(210px, var(--cover-height, min(100cqi / 3, 15.4cqi + 73px)));
-}
-body.picker-preview main[data-sample-theme="eight-gates"] .mu-container > h1 {
-  min-height: clamp(144px, 34cqi, 210px);
-  padding-block: clamp(34px, 9cqi, 42px) clamp(48px, 11cqi, 76px);
-}
-body.picker-preview main[data-sample-theme="eight-gates"].gates-sample .mu-container > h1:first-of-type > .mu-content {
-  min-height: min(14cqi, 92px);
-}
-body.picker-preview main[data-sample-theme="shisui"] {
-  --am-title-size: clamp(24px, 9.4cqi, 64px);
 }
 body.picker-preview.heading-gallery .mu-container { padding-inline: clamp(14px, 6vw, 48px); }
 body.heading-gallery .sample-level { display: none; }
@@ -150,6 +142,10 @@ const muya = new Muya(document.querySelector<HTMLElement>('#editor')!, {
     if (!illustration) return
     const path = '../../../static/theme-preview/' + illustration
     if (Object.hasOwn(illustrations, path)) return { key: src, load: illustrations[path] }
+    const match = /^featured\/([a-z0-9-]+)\.(svg|png)$/.exec(illustration)
+    if (match && themePlugin(match[1])) {
+      return { key: src, load: async() => (await featuredPack(match[1])).media['preview.' + match[2]] }
+    }
   }
 })
 muya.init({ focus: false })
@@ -291,13 +287,11 @@ window.addEventListener('message', event => {
   const source = document.querySelector<HTMLElement>('.source-code')
   if (!main || !source) return
   const headings = hasCovers(base) ? headingsIn(main) : []
-  const plates = base === 'sand-bone' && nextDemo && !local
+  const plates = !!themePlugin(base)?.options.illustratedSample && nextDemo && !local
   const builtinSample = picker && !gallery && !local
-  // Monv has no panorama behind its 3:1 artwork, so capping its height also cuts its width.
-  main.classList.toggle('compact-covers', builtinSample && hasCovers(base) && base !== 'monv')
+  main.classList.toggle('compact-covers', builtinSample && hasCovers(base) && !themePlugin(base)?.options.cover?.fullWidth)
   main.dataset.sampleTheme = builtinSample ? base : ''
   main.classList.toggle('illustrated-sample', plates)
-  main.classList.toggle('gates-sample', base === 'eight-gates' && nextDemo && /^# 八门遁甲\r?$/m.test(data.markdown))
   setThemeSheet(sheet, base, localThemeCss(local), picker && !local && !plates && headings.length === 1)
   // The document cycle skips optional illustrations, even when the sample has enough headings.
   const rotation = gallery && hasCovers(base) ? coverRules({ order: availableSlots(base), pins: {} }, headings, base) : ''

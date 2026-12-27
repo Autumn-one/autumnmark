@@ -93,7 +93,7 @@ export function useAudioSession(theme: () => Theme, editor?: { active: () => boo
     entered = ''
     endPreview()
   })
-  watch([options, scene, focused, () => editor?.focus(), () => editor?.ready()], update)
+  watch([options, scene, available, focused, () => editor?.focus(), () => editor?.ready()], update)
   watch(preview, value => { if (!value) void update() })
   onMounted(() => {
     const off = window.electron.ipcRenderer.on('mt::theme::featured-updated', (_event, id, _revision, updated) => {

@@ -1,6 +1,6 @@
+import { createHash } from 'node:crypto'
 import { expect, test, type FrameLocator } from '@playwright/test'
-import { isAnimeTheme } from '../../src/shared/themeExperience'
-import { featuredThemes } from '../../src/common/theme'
+import { bundledThemes } from '../../src/common/theme'
 import { clickMenuById, expectNoRendererErrors, launchWithMarkdown, sendIpcToRenderer } from './helpers'
 
 const markdown = Array.from({ length: 10 }, (_, i) => `# Heading ${i}\n\nParagraph ${i} about autumn.`).join('\n\n')
@@ -101,13 +101,13 @@ test('theme picker previews the whole editor window, keeps the reading position 
     const filters = picker.locator('.filters button')
     await expect(filters).toHaveText(['全部', '浅色', '深色'])
     const featured = picker.locator('.featured .theme-option')
-    await expect(featured.locator('.ginkgo-leaf')).toHaveCount(featuredThemes.length)
+    await expect(featured.locator('.ginkgo-leaf')).toHaveCount(bundledThemes.length)
     await expect(picker.locator('section:not(.featured) .theme-option .ginkgo-leaf')).toHaveCount(0)
     await filters.nth(1).click()
-    await expect(featured.locator('.name')).toHaveText(featuredThemes.filter(theme => !theme.dark).map(theme => theme.name))
+    await expect(featured.locator('.name')).toHaveText(bundledThemes.filter(theme => !theme.dark).map(theme => theme.name))
     await expect(picker.locator('[data-theme-id="nord"]')).toHaveCount(0)
     await filters.nth(2).click()
-    await expect(featured.locator('.name')).toHaveText(featuredThemes.filter(theme => theme.dark).map(theme => theme.name))
+    await expect(featured.locator('.name')).toHaveText(bundledThemes.filter(theme => theme.dark).map(theme => theme.name))
     await expect(picker.locator('[data-theme-id="graphite"]')).toHaveCount(0)
     await expect(page.locator('.theme-sample')).toBeVisible()
     await featured.first().hover()
@@ -222,11 +222,37 @@ test('rapid navigation paints only the final candidate and saving it does not re
   }
 })
 
+function installedIllustrations() {
+  const id = 'test-plates'
+  const data: Record<string, string> = {}
+  const file = (path: string, text: string) => {
+    const sha256 = createHash('sha256').update(text).digest('hex')
+    data['theme-plugins/files/' + sha256] = text
+    return { path, sha256, bytes: Buffer.byteLength(text) }
+  }
+  const preview = file('test/preview.png', 'preview')
+  const slot = {
+    item: '.mu-container > h1:nth-child(1n+1 of h1){--am-picture:linear-gradient(red, blue);--am-slot:1}',
+    first: '', after: ''
+  }
+  const manifest = file('plugins/test-plates/1/manifest.json', JSON.stringify({
+    id, api: 1, revision: 1, options: { cover: { slots: [slot] } },
+    styles: ['.mu-container > h1::before{content:"";display:block;height:160px;background-image:var(--am-picture)}'],
+    files: { 'main.js': file('test/main.js', 'void 0'), 'preview.png': preview }
+  }))
+  data['theme-plugins/installed.json'] = JSON.stringify([{
+    id, name: 'Test plates', author: 'Example', revision: 1, minAppVersion: '0.1.0', api: 1,
+    dark: true, background: '#213448', preview, manifest
+  }])
+  return data
+}
+
 test('returning to a long original restores the selection and shows covers as they enter view', async() => {
   // Keep both distant covers mounted even when the editor pages longer files.
   const titles = Array.from({ length: 18 }, (_, i) => `# Title ${i}`)
   titles.splice(9, 0, 'Anchor paragraph.')
   const { app, page } = await launchWithMarkdown(titles.join('\n\n'), {
+    userDataFiles: installedIllustrations(),
     preferences: { theme: 'pine-ink', followSystemTheme: false }
   })
   try {
@@ -239,7 +265,7 @@ test('returning to a long original restores the selection and shows covers as th
     })
     await page.locator('.theme-picker-trigger').click()
     await expect(page.locator('.theme-sample')).toBeVisible()
-    for (const id of ['valley-rift', 'valley-reunion']) {
+    for (const id of ['airmail', 'test-plates']) {
       await picker.locator(`[data-theme-id="${id}"]`).click()
       await picker.locator('.apply-theme').click()
       await expect(picker.locator(`[data-theme-id="${id}"] .current`)).toBeVisible()
@@ -248,7 +274,7 @@ test('returning to a long original restores the selection and shows covers as th
     await expect.poll(() => paragraph.evaluate((el, y) => Math.abs(el.getBoundingClientRect().top - y), before)).toBeLessThan(4)
     expect(await page.evaluate(() => window.getSelection()?.toString())).toContain('Anchor paragraph.')
     const headings = page.locator('.editor-component .mu-container > h1')
-    const hasArt = (i: number) => headings.nth(i).evaluate(el => getComputedStyle(el, '::before').backgroundImage.includes('data:image/webp'))
+    const hasArt = (i: number) => headings.nth(i).evaluate(el => getComputedStyle(el, '::before').backgroundImage.includes('linear-gradient'))
     await expect.poll(() => hasArt(8)).toBe(true)
     await expect.poll(() => hasArt(0)).toBe(false)
     await headings.first().evaluate(el => el.scrollIntoView())
@@ -384,7 +410,7 @@ test('the first visible sample frame has the current theme and reuses the previe
   }
 })
 
-test('the sample switch follows keyboard previews and applied themes, including both valley covers', async() => {
+test('the sample switch follows keyboard previews and applied themes', async() => {
   const { app, page } = await launchWithMarkdown('# 我的原稿', {
     preferences: { language: 'zh-CN', theme: 'pine-ink', followSystemTheme: false, themeMotion: 'gentle', themeMotionReduce: false }
   })
@@ -410,24 +436,6 @@ test('the sample switch follows keyboard previews and applied themes, including 
     await toggle.focus()
     await page.keyboard.press('ArrowDown')
     await expect(heading).toContainText('海棠寄远')
-    for (const [id, title, ending] of [
-      ['valley-rift', '山河两断', '两枚石子挨在一起'],
-      ['valley-reunion', '和解之印', '佐助伸手接住']
-    ]) {
-      await picker.locator(`[data-theme-id="${id}"]`).click()
-      await picker.locator('.apply-theme').click()
-      await expect(picker.locator(`[data-theme-id="${id}"] .current`)).toBeVisible()
-      await expect(toggle).toBeChecked()
-      await expect(sample.locator('.sample-tab')).toContainText(title + '.md')
-      await expect(heading).toContainText(title)
-      await expect(heading).toHaveCSS('background-image', /data:image\/webp/)
-      await expect(preview.locator('.mu-container')).toContainText(ending)
-      await expect(preview.locator('.am-valley')).toBeVisible()
-      await expect(preview.locator('.am-strand').first()).toHaveCSS('animation-name', 'am-gust')
-      for (const label of await preview.locator('.sample-level').all()) {
-        expect(await label.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThan(0)
-      }
-    }
     await picker.locator('[data-theme-id="nord"]').click()
     await expect(heading).toContainText('秋岭观星志')
     await toggle.click()
@@ -439,106 +447,6 @@ test('the sample switch follows keyboard previews and applied themes, including 
   }
 })
 
-for (const language of ['zh-CN', 'en']) {
-  test(`Tempest preview shows all chapters and local illustrations in ${language}`, async() => {
-    test.setTimeout(90000)
-    const { app, page } = await launchWithMarkdown('# Original', {
-      preferences: { language, theme: 'light', followSystemTheme: false, themeMotion: 'full', themeMotionReduce: false },
-      suppressErrorDialog: true
-    })
-    try {
-      await clickMenuById(app, 'previewThemes')
-      await page.locator('.theme-picker [data-theme-id="tempest"]').click()
-      const preview = page.frameLocator('.theme-sample iframe')
-      await expect(preview.locator('main')).toHaveAttribute('data-motion-theme', 'tempest')
-      await expect(preview.locator('h1')).toHaveCSS('background-image', /data:image\/webp/)
-      await expect(preview.locator('h6')).toContainText(language === 'zh-CN' ? '窗台上的红叶' : 'A leaf on the sill')
-      await expect(preview.locator('.am-title-fx .am-tempest').first()).toBeVisible()
-      await inspectSampleMedia(preview)
-      await expect(preview.locator('.mu-github-alert')).toHaveCount(5)
-      await expectNoRendererErrors(app)
-    } finally {
-      await app.close()
-    }
-  })
-
-  const stories = [
-    ['valley-scar', '.am-storm', '雨还在下', 'Still raining'],
-    ['eren', '.am-eren', '山丘上的树', 'The tree on the hill'],
-    ['dorothy', '.am-dorothy', '寄给明天的风', 'Wind for tomorrow'],
-    ['mar-heaven', '.am-mar-heaven', '留给明天的一页', 'A page for tomorrow'],
-    ['code-geass', '.am-code-geass', '面具之后', 'Behind the mask'],
-    ['parasyte', '.am-parasyte', '掌心的铅笔印', 'A pencil mark'],
-    ['bleach', '.am-anime', '归途的蝶', 'A butterfly going home'],
-    ['inuyasha', '.am-anime', '一起回去', 'Home together'],
-    ['attack-on-titan', '.am-anime', '地图的尽头', 'At the edge of the map'],
-    ['hinata', '.am-hinata', '同样的忍道', 'The same ninja way'],
-    ['haku', '.am-haku', '桥上同行', 'Across the bridge'],
-    ['fujihana', '.am-fujihana', '归途', 'The way home'],
-    ['shonan-summer', '.am-crossing', '第二百颗星', 'Star number two hundred'],
-    ['august-story', '.am-pixel', '第二声哨响', 'The second whistle'],
-    ['merry-voyage', '.am-beacon', '回信', 'A reply'],
-    ['xianni-teng', '.am-red-arc', '故园', 'Home ground'],
-    ['xianni-heaven', '.am-golden-wheel', '十八年之约', 'Eighteen years'],
-    ['madara', '.am-ember', '南贺川的约定', 'A promise on the Naka'],
-    ['jujutsu', '.am-glint', '末班车之后', 'After the last train'],
-    ['xianni-danxin', '.am-glint', '雾散之后', 'After the mist'],
-    ['xianni-moon', '.am-meteor', '生死轮回', 'The wheel turns'],
-    ['berserk', '.am-berserk', '黎明之前', 'Before Dawn'],
-    ['huang-tiandi', '.am-huang-tiandi', '归途', 'The Road Home'],
-    ['willow-god', '.am-willow-god', '卷末拾遗', 'A Boat Comes Home'],
-    ['double-pupils', '.am-double-pupils', '一眼万年', 'A thousand years'],
-    ['shi-yi', '.am-shi-yi', '第九级石阶', 'The Ninth Step'],
-    ['huo-linger', '.am-huo-linger', '山口的灯', 'A light at the pass'],
-    ['twin-shi', '.am-twin-shi', '云海无声', 'Silence Above the Clouds'],
-    ['sand-bone', '.am-sand-bone', '落日砂海', 'Sunset Dunes'],
-    ['kimimaro', '.am-water-ring', '早蕨之舞', 'Dance of the Seedling Fern'],
-    ['marineford-embers', '.am-dot', '红发止战', 'Red Hair arrives'],
-    ['seven-gods', '.am-glint', '柳下归途', 'Home by the willow'],
-    ['rain-bells', '.am-bell-rain', '空椅与银匙', 'The empty chair'],
-    ['namek-awakening', 'canvas.am-namek-awakening', '星球倒数', 'Countdown'],
-    ['kikyo-starlight', '.am-dot', '花开如故', 'Bellflowers again'],
-    ['tianya-dance', '.am-petal', '曲终人远', 'After the dance'],
-    ['youji', '.am-ember', '灯火未熄', 'The lamp still burns'],
-    ['six-paths', '.am-bell-rain', '雨停的那一刻', 'When the rain stops']
-  ]
-  // Each preview renders four diagrams. Bound the work per Electron session as the catalog grows.
-  const batchSize = 11
-  for (let first = 0; first < stories.length; first += batchSize) {
-    const batch = stories.slice(first, first + batchSize)
-    test(`selectable covers and illustrated stories follow the selected theme in ${language} from ${batch[0][0]}`, async() => {
-      test.setTimeout(180000)
-      const { app, page } = await launchWithMarkdown('# Original', {
-        preferences: { language, theme: 'light', followSystemTheme: false, themeMotion: 'full', themeMotionReduce: false },
-        suppressErrorDialog: true
-      })
-      try {
-        await clickMenuById(app, 'previewThemes')
-        const preview = page.frameLocator('.theme-sample iframe')
-        for (const [id, effect, chinese, english] of batch) {
-          await page.locator(`.theme-picker [data-theme-id="${id}"]`).click()
-          await expect(preview.locator('main')).toHaveAttribute('data-motion-theme', id)
-          await expect(preview.locator('h1')).toHaveCSS('background-image', /data:image\/webp/)
-          if (id === 'huang-tiandi' && language === 'zh-CN') {
-            const lettering = preview.locator('h1 > .mu-content').first()
-            await expect(lettering).toHaveCSS('background-image', /data:image\/webp/)
-            await expect(lettering).toHaveText(/荒天帝/)
-          }
-          await expect(preview.locator('h6')).toContainText(language === 'zh-CN' ? chinese : english)
-          await expect(preview.locator('.am-title-fx ' + effect).first()).toBeVisible()
-          await inspectSampleMedia(preview)
-          await expect(preview.locator('.mu-github-alert')).toHaveCount(5)
-        }
-        await page.locator('.theme-picker .sample-toggle').click()
-        await expect(page.locator('.editor-component h1')).toContainText('Original')
-        await expectNoRendererErrors(app)
-      } finally {
-        await app.close()
-      }
-    })
-  }
-}
-
 test('sample opens from an empty editor and yields to a new document', async() => {
   const { app, page } = await launchWithMarkdown('', { preferences: { language: 'en', theme: 'light', followSystemTheme: false } })
   try {
@@ -547,8 +455,8 @@ test('sample opens from an empty editor and yields to a new document', async() =
     await expect(toggle).toBeChecked()
     const sample = page.locator('.theme-sample')
     await expect(sample.frameLocator('iframe').locator('h1')).toContainText('Autumn Ridge Almanac')
-    await page.locator('.theme-picker [data-theme-id="valley-reunion"]').click()
-    await expect(sample.frameLocator('iframe').locator('h1')).toContainText('The Unison Sign')
+    await page.locator('.theme-picker [data-theme-id="airmail"]').click()
+    await expect(sample.frameLocator('iframe').locator('h1')).toContainText('By Seaplane')
     await toggle.click()
     await expect(sample).toBeHidden()
     await toggle.click()
@@ -742,7 +650,7 @@ test('each featured preview shows its sidebar, animated margins and four painted
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     const pictures = new Set<string>()
-    for (const { id } of featuredThemes) {
+    for (const { id } of bundledThemes) {
       await picker.locator(`[data-theme-id="${id}"]`).click()
       await expect(main).toHaveAttribute('data-motion-theme', id)
       await expect(sample.locator('.am-air')).toBeVisible()
@@ -755,23 +663,12 @@ test('each featured preview shows its sidebar, animated margins and four painted
       expect(pictures.has(picture), id).toBe(false)
       pictures.add(picture)
       const heading = sample.locator('.mu-container > h1').first()
-      // These two themes put the divider and editable title below the illustration.
-      const frame = await heading.evaluate((el, theme) => {
-        const art = getComputedStyle(el, '::before')
-        const separate = theme === 'monv' || theme === 'youji'
-        return {
-          height: separate ? parseFloat(art.height) : el.clientHeight,
-          width: parseFloat(art.width),
-          headingWidth: el.getBoundingClientRect().width
-        }
-      }, id)
-      expect(frame.height, id).toBeGreaterThan(0)
-      if (id === 'monv' || id === 'youji') expect(frame.width, id).toBeCloseTo(frame.headingWidth, 0)
-      if (id === 'monv') expect(frame.height).toBeCloseTo(frame.width / 3, 0)
-      else expect(frame.height, id).toBeLessThanOrEqual(211)
+      const height = await heading.evaluate(el => el.clientHeight)
+      expect(height, id).toBeGreaterThan(0)
+      expect(height, id).toBeLessThanOrEqual(211)
 
       const painted = async(name: string) => {
-        const response = isAnimeTheme(id) ? id + '-' + name : name
+        const response = name
         await expect.poll(() => sample.locator('body').evaluate((root, response) => {
           const el = [...root.querySelectorAll<HTMLCanvasElement>(`canvas[data-response="${response}"]`)].at(-1)
           if (!el?.width || !el.height) return false
@@ -784,12 +681,12 @@ test('each featured preview shows its sidebar, animated margins and four painted
       const pane = await main.boundingBox()
       if (!pane) throw new Error('Missing sample pane for ' + id)
       await page.mouse.move(pane.x + position.x, pane.y + position.y, { steps: 6 })
-      await painted(isAnimeTheme(id) ? 'trail' : id === 'kimimaro' ? 'spine' : id === 'jujutsu' ? 'dust' : 'hover')
+      await painted('hover')
       await main.click({ position })
-      await painted(id === 'kimimaro' ? 'spikes' : id === 'hinata' ? 'twin-lions' : id === 'jujutsu' ? 'tap' : 'click')
+      await painted('click')
       // Starting outside the previous tap’s 32px radius avoids turning this into a triple-click combo.
       await main.dblclick({ position: { x: position.x, y: position.y + 50 } })
-      await painted(id === 'kimimaro' ? 'forest' : id === 'eight-gates' ? 'combo' : 'double')
+      await painted('double')
       await main.click({ position, button: 'right' })
       await painted('context')
       await expect(sample.locator('.mu-container .theme-response')).toHaveCount(0)

@@ -56,7 +56,7 @@
       v-if="options.scene && options.level !== 'off'"
       class="hint"
     >
-      {{ t(hint) }}
+      {{ hint }}
     </p>
     <details
       v-if="!compact"
@@ -129,10 +129,10 @@
       >
         <option value="auto">{{ t('experience.auto') }}</option>
         <option
-          v-for="key in scores"
+          v-for="key in scoreChoices(scene)"
           :key="key"
           :value="key"
-        >{{ t('experience.' + key) }}</option>
+        >{{ pluginLabels(scene, locale)?.scores?.[key] ?? t('experience.' + key) }}</option>
       </select>
     </label>
     <details v-if="!compact">
@@ -222,56 +222,21 @@
 </template>
 
 <script setup lang="ts">
+import { pluginLabels } from '@shared/themePlugin'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FolderOpened, Headset, Microphone, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { themeLabel } from 'common/theme'
 import type { LocalTheme } from '@shared/localTheme'
-import { channels, defaults, gestureKeys, scores, type Channel, type ExperienceOptions } from '@shared/themeExperience'
+import { channels, defaults, gestureKeys, scoreChoices, type Channel, type ExperienceOptions } from '@shared/themeExperience'
 import { audioError, previewGain, restartTracks } from '../themeAudio/mixer'
 import { updateTracks, type TrackEdit } from '../themeAudio/tracks'
 import { useSession } from './controller'
 
 const props = defineProps<{ theme: LocalTheme | string; compact?: boolean }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { options, scene, available, audition, preview, patch, endPreview } = useSession()
-const hint = computed(() => {
-  switch (scene.value) {
-    case 'tempest': return 'experience.tempestHint'
-    case 'eren': return 'experience.erenHint'
-    case 'dorothy': return 'experience.dorothyHint'
-    case 'mar-heaven': return 'experience.marHint'
-    case 'parasyte': return 'experience.parasyteHint'
-    case 'six-paths': return 'experience.sixPathsHint'
-    case 'youji': return 'experience.youjiHint'
-    case 'madara': return 'experience.madaraHint'
-    case 'code-geass': return 'experience.geassHint'
-    case 'bleach':
-    case 'inuyasha':
-    case 'attack-on-titan': return 'experience.animeHint'
-    case 'berserk': return 'experience.berserkHint'
-    case 'monv': return 'experience.monvHint'
-    case 'huang-tiandi': return 'experience.huangHint'
-    case 'xianni-moon': return 'experience.moonHint'
-    case 'xianni-danxin': return 'experience.danxinHint'
-    case 'willow-god': return 'experience.willowHint'
-    case 'shi-yi': return 'experience.shiYiHint'
-    case 'huo-linger': return 'experience.huoLingerHint'
-    case 'twin-shi': return 'experience.twinShiHint'
-    case 'double-pupils': return 'experience.doublePupilsHint'
-    case 'sand-bone': return 'experience.sandBoneHint'
-    case 'gear-fourth': return 'experience.gearFourthHint'
-    case 'eight-gates': return 'experience.eightGatesHint'
-    case 'shisui': return 'experience.shisuiHint'
-    case 'shanks': return 'experience.shanksHint'
-    case 'bijuu': return 'experience.bijuuHint'
-    case 'moon-lions': return 'experience.moonLionsHint'
-    case 'hinata': return 'experience.hinataHint'
-    case 'valley-rift': return 'experience.riftHint'
-    case 'valley-reunion': return 'experience.reunionHint'
-    default: return 'experience.hint'
-  }
-})
+const hint = computed(() => pluginLabels(scene.value, locale.value)?.hint ?? t('experience.hint'))
 const title = computed(() => typeof props.theme === 'string' ? themeLabel(props.theme) : props.theme.name)
 const pack = computed(() => typeof props.theme !== 'string' && props.theme.soundPack ? props.theme.catalog : undefined)
 const levels = ['off', 'gentle', 'full'] as const

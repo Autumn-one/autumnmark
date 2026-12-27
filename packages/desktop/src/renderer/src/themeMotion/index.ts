@@ -1,9 +1,8 @@
+import { themePlugin } from '@shared/themePlugin'
+import { pluginFrame } from '../themeExperience/pluginFrame'
 import { isFeaturedTheme } from 'common/theme'
 import type { MotionPreferences } from './preferences'
 import { createThemeScene } from './scene'
-import { attachValleyStorm } from './valleyScar'
-import { attachCoverMotion } from './coverMotion'
-import { isAnimeTheme } from '@shared/themeExperience'
 import './motion.css'
 
 const typingIdleMs = 1500
@@ -25,6 +24,7 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
   const { themeMotion, themeMotionReduce, themeMotionPauseTyping, themeMotionPauseBackground } = preferences
   if (!isFeaturedTheme(base) || (themeMotion !== 'gentle' && themeMotion !== 'full')) return
 
+  const plugin = themePlugin(base)
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   let scene: HTMLElement | undefined
   let drawing: { refresh(): void; dispose(): void } | undefined
@@ -90,15 +90,14 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
     if (scene) return
     events = new AbortController()
     const { signal } = events
-    if (base === 'kimimaro') {
+    const prefix = plugin?.options.reset
+    if (prefix) {
       host.addEventListener('click', event => {
         if (!(event.target instanceof Element) || event.target.closest('a, button, input')) return
-        const block = event.target.closest('.mu-container > :is(h1, h2, h3, h4, h5, h6, blockquote, .mu-thematic-break)')
+        const block = event.target.closest('.mu-container > :is(h1,h2,h3,h4,h5,h6,blockquote,.mu-thematic-break)')
         if (!block) return
         for (const animation of block.getAnimations({ subtree: true })) {
-          if (animation instanceof CSSAnimation && animation.animationName.startsWith('am-bone-')) {
-            animation.currentTime = animation.effect?.getTiming().delay ?? 0
-          }
+          if (animation instanceof CSSAnimation && animation.animationName.startsWith(prefix)) animation.currentTime = 0
         }
       }, { signal })
     }
@@ -114,17 +113,28 @@ export function attachThemeMotion(host: HTMLElement, base: string, preferences: 
     }
     updatePause()
     host.dataset.motionTheme = base
-    scene = createThemeScene(base, themeMotion === 'full', preview)
-    host.append(scene)
-    if ((base.startsWith('xianni-') || base === 'moon-lions' || base === 'jujutsu' || base === 'parasyte' || base === 'tempest' || base === 'valley-scar') && scene.querySelector('.am-air')) {
+    if (plugin) {
+      const frame = pluginFrame(host, plugin, { layer: 'motion', settings: preferences, preview })
+      scene = frame.frame
+      const layers = [frame]
+      if (themeMotion === 'full' || preview) {
+        layers.push(pluginFrame(host, plugin, { layer: 'background', settings: preferences, preview }))
+      }
+      drawing = {
+        refresh() {
+          const state = host.hasAttribute('data-motion-paused') ? 'hidden' : true
+          for (const layer of layers) layer.send('active', state)
+        },
+        dispose() {
+          for (const layer of layers) layer.dispose()
+        }
+      }
+      drawing.refresh()
       sidebarPanes.add(host)
       syncSidebar()
-    }
-    const canvas = scene.querySelector<HTMLCanvasElement>('canvas.am-storm')
-    if (canvas) drawing = attachValleyStorm(host, canvas, themeMotion === 'full')
-    const layer = scene.querySelector<HTMLElement>('.am-cover-layer')
-    if (layer && (base === 'monv' || base === 'hinata' || base === 'fujihana' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'double-pupils' || base === 'huang-tiandi' || base === 'willow-god' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'code-geass' || base === 'namek-awakening' || isAnimeTheme(base))) {
-      drawing = attachCoverMotion(host, layer, themeMotion === 'full', base)
+    } else {
+      scene = createThemeScene(base, themeMotion === 'full', preview)
+      host.append(scene)
     }
   }
 

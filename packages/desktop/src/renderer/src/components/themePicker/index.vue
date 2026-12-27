@@ -325,6 +325,7 @@
 </template>
 
 <script setup lang="ts">
+import { pluginLabels, themePlugin } from '@shared/themePlugin'
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
@@ -421,12 +422,9 @@ const headingTitles = computed(() => {
   const chinese = locale.value.startsWith('zh')
   if (hasCovers(theme)) {
     const lettering = chinese ? coverLettering(theme) : undefined
-    return availableSlots(theme).map(slot => slot === 1 && lettering ? lettering : t(`covers.${theme}.${slot}`))
+    return availableSlots(theme).map(slot => slot === 1 && lettering ? lettering : pluginLabels(theme, locale.value)?.names?.[slot] ?? String(slot))
   }
-  // These samples style the first H1 differently without a configurable cover cycle.
-  if (theme === 'itachi') return chinese ? ['月下鸦影', '南贺川的约定'] : ['Crows in the Moonlight', 'A Promise by the Naka']
-  if (theme === 'eight-gates' && chinese) return ['八门遁甲', '夕象']
-  return []
+  return themePlugin(theme)?.options.samples?.[chinese ? 'zh' : 'en'].match(/^# .+$/gm)?.map(line => line.slice(2)).slice(0, 2) ?? []
 })
 const gallery = computed(() => galleryOrigin.value && headingTitles.value.length ? headingTitles.value : undefined)
 const galleryLabel = computed(() => {

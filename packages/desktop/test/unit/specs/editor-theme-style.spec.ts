@@ -10,10 +10,7 @@ vi.hoisted(() => {
 })
 
 import { addCommonStyle, addThemeStyle, setEditorWidth } from '@/util/theme'
-import { builtinThemeCss, setThemeSheet } from '@/util/builtinTheme'
-import * as packs from '@/util/featuredPacks'
-import valley from '@/assets/themes/valley-rift.theme.css?raw'
-import { capturePdfEditorTheme } from '@/util/pdfEditorTheme'
+import { setThemeSheet } from '@/util/builtinTheme'
 import { COMMON_STYLE_ID, DEFAULT_CODE_FONT_FAMILY, THEME_STYLE_ID } from '@/config'
 
 const styleHtml = (id: string) =>
@@ -27,41 +24,14 @@ describe('theme.ts style injection helpers', () => {
     document.body.className = ''
   })
 
-  it('reuses unchanged styles and keeps chapter art in the exported theme before custom CSS', async() => {
-    vi.spyOn(packs, 'featuredPack').mockResolvedValueOnce({
-      revision: 1, css: valley, media: { 'themeCovers/art/valley-rift-2.webp': 'data:image/webp;base64,AA==' }
-    })
-    addThemeStyle('valley-rift')
+  it('reuses unchanged editor styles', () => {
+    addThemeStyle('light')
     const sheet = document.getElementById(THEME_STYLE_ID) as HTMLStyleElement
     const initial = sheet.firstChild
-    const custom = document.createElement('style')
-    custom.id = 'custom-styles'
-    custom.textContent = ':root { --test-custom: red; }'
-    document.head.append(custom)
-    addThemeStyle('valley-rift')
-    expect(sheet.firstChild).toBe(initial)
-    await vi.waitFor(() => expect(document.head.querySelector('style[data-theme-art]')).toBeTruthy())
-    const art = sheet.nextElementSibling as HTMLStyleElement
-    expect(art.media).toBe('not print')
-    expect(art.nextElementSibling).toBe(custom)
-    const css = capturePdfEditorTheme(true)?.css ?? ''
-    expect(css).toContain('--am-art-2:url(')
-    expect(css.indexOf('--test-custom')).toBeGreaterThan(css.indexOf('--am-art-2:url('))
-    setThemeSheet(sheet, 'valley-rift', ':root { --test-local: red; }')
-    expect(sheet.textContent).toContain('--test-local')
     addThemeStyle('light')
-    await vi.dynamicImportSettled()
-    expect(document.head.querySelector('style[data-theme-art]')).toBeNull()
-    expect(capturePdfEditorTheme(true)?.css).not.toContain('--am-art-2:url(')
-  })
-
-  it.each(['jujutsu', 'valley-scar'])('keeps cached %s sidebar rules off document-wide :has selectors', base => {
-    const css = `body:has([data-motion-theme='${base}'] .am-air) .theme-sidebar::after { content: ''; }
-      body:has([data-motion-theme='${base}'][data-motion-paused]) .theme-sidebar::after { animation-play-state: paused; }`
-    const sheet = builtinThemeCss(base, { css, media: {}, revision: 2 })
-    expect(sheet).not.toMatch(/(?:body|:root):has\(/)
-    expect(sheet).toContain(`body[data-sidebar-motion='${base}'] .theme-sidebar::after`)
-    expect(sheet).toContain(`body[data-sidebar-motion='${base}'][data-sidebar-paused]`)
+    expect(sheet.firstChild).toBe(initial)
+    setThemeSheet(sheet, 'light', ':root { --test-local: red; }')
+    expect(sheet.textContent).toContain('--test-local')
   })
 
   describe('addCommonStyle', () => {

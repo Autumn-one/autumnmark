@@ -2,13 +2,12 @@ import {
   THEME_STYLE_ID,
   COMMON_STYLE_ID,
   DEFAULT_CODE_FONT_FAMILY,
-  oneDarkThemes,
-  railscastsThemes
+  oneDarkThemes
 } from '../config'
 import { setThemeSheet } from './builtinTheme'
 import { isLinux } from './index'
 
-import { themeBaseId } from 'common/theme'
+import { themeBaseId, isDarkThemeId } from 'common/theme'
 import { localThemeList, type LocalTheme } from '@shared/localTheme'
 import { localThemeCss } from '@shared/themeOverrides'
 import type { Editor } from '@/codeMirror'
@@ -27,8 +26,8 @@ const getEmojiPickerPatch = (): string => {
 export const addThemeStyle = (id: string, library?: LocalTheme[]): LocalTheme | undefined => {
   const theme = themeBaseId(id)
   const custom = localThemeList(library).find(item => item.id === id)
-  const isCmRailscasts = railscastsThemes.includes(theme)
   const isCmOneDark = oneDarkThemes.includes(theme)
+  const isCmRailscasts = !isCmOneDark && isDarkThemeId(theme)
   const isDarkTheme = isCmOneDark || isCmRailscasts
   let themeStyleEle = document.querySelector<HTMLStyleElement>(`#${THEME_STYLE_ID}`)
   if (!themeStyleEle) {

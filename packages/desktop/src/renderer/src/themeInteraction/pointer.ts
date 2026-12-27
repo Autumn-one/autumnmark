@@ -1,22 +1,10 @@
 import { gestureKeys, type InteractionOptions } from '@shared/themeExperience'
-import { coverScene, coverSelector } from '../themeCovers/library'
-import type { Cue, Scene } from '../themeExperience/registry'
+import { coverSelector } from '../themeCovers/library'
+import type { Scene } from '../themeExperience/registry'
 import type { Point } from './canvas'
-import { chapterScene } from './fujihana'
-import { prepareBattle } from './sevenGods/art'
-import { chargeTime } from './madara'
 import { pointerArt } from './pointerArt'
-import { timings as shanksTimings } from './shanks/effects'
-import { gearDurations } from './gearFourth'
-import { youjiTimes } from './youji'
-import { circleTracker } from './youji/trace'
-import { sixPathTimes } from './sixPaths'
-import { gateDurations } from './eightGates'
 import { designFor } from './designs'
 import { prepareForest } from './pineInk/paint'
-import { prepareTianya } from './tianya/sky'
-import { watchHuangScroll } from './huang/scroll'
-import { prepareBattlefield } from './monv/spells'
 import { circleIn, distance, flickFrom, loopWindowMs, nextCombo, type Loop, type Sample } from './pointerPath'
 
 const holdDelay = 420
@@ -48,47 +36,14 @@ function modified(event: MouseEvent, allowShift = false) {
 }
 
 export function pointerGestures(host: HTMLElement, id: string, scene: Scene, options: InteractionOptions,
-  allowed: (allowInactive?: boolean) => boolean, activePane: () => boolean, excluded: string, signal: AbortSignal, play?: (cue: Cue) => void) {
+  allowed: (allowInactive?: boolean) => boolean, activePane: () => boolean, excluded: string, signal: AbortSignal) {
   if (!gestureKeys.some(key => key !== 'selection' && options[key])) return
   const design = designFor(id)
   if (!design) return
-  const art = pointerArt(host, design, scene, options.level === 'full', play)
-  const youji = scene.effect === 'youji'
-  const tracker = youji && options.circle ? circleTracker(host, options.level === 'full') : undefined
-  // A fast crossing can also be a flick. The wings need an independent lifetime.
-  const edges = youji && (options.arrival || options.departure)
-    ? pointerArt(host, design, scene, options.level === 'full') : undefined
-  let arrivalEnd = 0
-  let departureTimer = 0
-  const seven = id === 'seven-gods'
-  if (seven && (options.circle || options.middle || options.wheel)) void prepareBattle()
-  const shanks = scene.effect === 'shanks'
-  const bijuu = id === 'bijuu'
-  const lions = scene.effect === 'moonLions'
-  const moon = scene.effect === 'soulPearl'
-  const danxin = id === 'xianni-danxin'
-  const teng = id === 'xianni-teng'
-  const kimimaro = id === 'kimimaro'
-  const fire = scene.effect === 'fireOath'
-  const shisui = scene.effect === 'shisui'
-  const sharingan = shisui || scene.effect === 'crowMoon'
-  const mulberry = scene.effect === 'fireMulberry'
-  const wind = scene.effect === 'westWind'
-  const pupils = scene.effect === 'doublePupils'
-  const namek = scene.effect === 'kiSurge'
-  const paneTimings = youji ? youjiTimes : scene.effect === 'sixPaths' ? sixPathTimes : undefined
-  const gates = scene.effect === 'eightGates'
-  const gear = scene.effect === 'gearFourth'
-  const tianya = id === 'tianya-dance'
-  if (tianya && (options.circle || options.middle || options.arrival || options.departure || options.wheel)) {
-    prepareTianya(options.circle, options.middle)
-  }
-  const madara = id === 'madara'
-  const circleWindow = madara || paneTimings ? 2800 : loopWindowMs
-  const keepTrace = namek || madara
-  const jietian = scene.effect === 'jietian'
-  if (jietian && options.circle) void prepareBattlefield()
-  const traceCircle = (paneTimings || bijuu || shanks || lions || seven || moon || danxin || wind || madara || fire || sharingan || pupils || mulberry || jietian || namek || gear || gates || tianya || kimimaro || id === 'code-geass' || id === 'berserk' || id === 'shi-yi' || id === 'twin-shi' || id === 'huang-tiandi' || id === 'willow-god') && options.circle
+  const art = pointerArt(host, design, scene, options.level === 'full')
+
+  const circleWindow = loopWindowMs
+
   const capture = { signal, passive: true, capture: true }
   const controls = excluded + ', [draggable="true"], [role="slider"], [role="menu"]'
   const path: Sample[] = []
@@ -100,14 +55,12 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   let flickTimer = 0
   let pendingFlick: { end: Sample; angle: number } | undefined
   let lastLanding = -Infinity
-  let direction = 0
-  let previousMove: Point | undefined
   let lastCircle: (Loop & { time: number }) | undefined
   let suppressTap = false
   let lastMiddle: { step: number; time: number } | undefined
 
   function available(allowInactive = false) {
-    return allowed(allowInactive) && !(scene.effect === 'frost' && host.closest('[data-haku-wind-only]'))
+    return allowed(allowInactive)
   }
 
   function blocked(event: MouseEvent, allowInactive = false, allowShift = false) {
@@ -128,16 +81,11 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     function settle() {
       if (!available() || document.getSelection()?.isCollapsed === false) return
       // A stationary mouse can outlast a wheel gesture or a sword strike.
-      const active = art.current()
-      const finishingCast = (gear && active === 'middle') || (paneTimings && !!active)
-      if (finishingCast || ((bijuu || shanks || seven || moon || teng || danxin) && active) || ((madara || fire || sharingan || pupils || mulberry || namek || gear || gates || jietian || kimimaro || tianya || id === 'huang-tiandi') && active === 'circle')) {
-        dwellTimer = window.setTimeout(settle, 120)
-        return
-      }
+
       art.dwell(point)
     }
     resting = point
-    dwellTimer = window.setTimeout(settle, bijuu ? 1150 : teng ? 450 : danxin ? 1950 : 2400)
+    dwellTimer = window.setTimeout(settle, 2400)
   }
 
   function cancelPress() {
@@ -158,32 +106,21 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     cancelRest()
     cancelPress()
     cancelPath()
-    tracker?.reset()
+
     combo = undefined
     lastMiddle = undefined
     lastCircle = undefined
-    previousMove = undefined
-    direction = 0
     art.stop()
   }
 
   function reset() {
-    window.clearTimeout(departureTimer)
-    arrivalEnd = 0
-    edges?.stop()
     resetGesture()
-  }
-
-  function artworkAt(target: Element) {
-    if (id === 'fujihana') return chapterScene(target, scene)
-    const cover = target.closest(coverSelector)
-    return cover ? coverScene(id, cover, scene) : scene
   }
 
   function middle(event: MouseEvent) {
     const isDown = event.type === 'pointerdown' || event.type === 'mousedown'
     if (!options.middle || (event.button !== 1 && !(isDown && event.buttons === 4)) ||
-      !(event.target instanceof Element) || blocked(event, true, shisui || gear)) return
+      !(event.target instanceof Element) || blocked(event, true)) return
 
     // Devices can start at different points in the pointerdown → mousedown → mouseup → auxclick sequence.
     const step = ['pointerdown', 'mousedown', 'mouseup', 'auxclick'].indexOf(event.type)
@@ -196,8 +133,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     cancelPath()
     combo = undefined
     const point = sample(event)
-    art.burst('middle', point, 1, artworkAt(event.target), direction, event.shiftKey)
-    if (teng && options.dwell) scheduleRest(point)
+    art.burst('middle', point, 1, scene)
   }
 
   function interrupt() {
@@ -207,7 +143,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
 
   function down(event: PointerEvent) {
     cancelPath()
-    tracker?.breakPath()
+
     if (event.pointerType !== 'touch' && (event.button === 1 || event.buttons === 4)) {
       middle(event)
       return
@@ -216,15 +152,15 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     cancelRest()
     cancelPress()
     suppressTap = false
-    if (art.current() !== 'combo' && !(tracker && art.current() === 'circle')) art.stop()
+    if (art.current() !== 'combo') art.stop()
     if (event.button !== 0 || !event.isPrimary || event.pointerType !== 'mouse' || blocked(event, true) || !(event.target instanceof Element)) {
       combo = undefined
       return
     }
-    if (!options.charge && !options.stroke && !options.combo && !traceCircle) return
+    if (!options.charge && !options.stroke && !options.combo) return
     const point = sample(event)
-    tracker?.follow([point], castCircle)
-    const artwork = artworkAt(event.target)
+
+    const artwork = scene
     const drawable = !!event.target.closest(coverSelector) || !event.target.closest('.mu-plain-text, code, pre, td, th')
     press = { pointerId: event.pointerId, start: point, artwork, line: [point], drawable }
     if (!options.charge) return
@@ -246,7 +182,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     window.clearTimeout(holdTimer)
     suppressTap = true
     combo = undefined
-    if ((!options.stroke && !traceCircle) || !drawable) {
+    if ((!options.stroke) || !drawable) {
       cancelPress()
       return
     }
@@ -254,22 +190,14 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     // Decimate long paths instead of losing the start of a stroke.
     if (line.length >= 160) line.splice(0, line.length, ...line.filter((_, i) => i % 2 === 0))
     line.push(point)
-    if (traceCircle && !tracker) {
-      const loop = circleIn(line, keepTrace, circleWindow)
-      if (loop) {
-        press = undefined
-        art.circle(loop)
-        return
-      }
-    }
-    if (line.length === 2 && !(tracker && art.current() === 'circle')) {
+
+    if (line.length === 2) {
       if (options.stroke) art.stroke(line, artwork)
       else art.stop()
     }
   }
 
   function up(event: PointerEvent) {
-    tracker?.breakPath()
     if (!press || event.pointerId !== press.pointerId) return
     const { start, artwork, line } = press
     window.clearTimeout(holdTimer)
@@ -283,38 +211,32 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     if (line.length > 1 || distance(end, start) > jitter) {
       suppressTap = true
       combo = undefined
-      if (tracker && art.current() === 'circle') return
+
       if (line.length > 1 && document.getSelection()?.isCollapsed !== false) art.finishStroke()
       else art.stop()
       return
     }
     const elapsed = end.time - start.time
     // A busy renderer can deliver pointerup before the hold timer runs.
-    if (art.current() === 'charge' ||
-      ((paneTimings || bijuu || shanks || lions || moon || sharingan || gear || gates) && options.charge && elapsed >= holdDelay && document.getSelection()?.isCollapsed !== false)) {
+    if (art.current() === 'charge') {
       suppressTap = true
       combo = undefined
-      const duration = paneTimings ? paneTimings.charge : gear ? gearDurations.charge : shanks ? shanksTimings.charge : gates ? gateDurations.charge : madara ? chargeTime : 1100
+      const duration = 1100
       const power = Math.min(1, Math.max(0, (elapsed - holdDelay) / duration))
       art.burst('release', start, power, artwork)
     } else if (options.combo) {
       combo = nextCombo(combo, end)
-      if (gates && combo.count > 1) {
-        suppressTap = true
-        art.burst('combo', end, (combo.count - 1) / 4, artwork)
-      } else if (combo.count === 3 || combo.count === 5) {
-        if (paneTimings || gear || bijuu || shanks || lions || moon || danxin || wind || fire || sharingan || pupils || mulberry || jietian || namek || id === 'huang-tiandi' || id === 'willow-god') suppressTap = true
+      if (combo.count === 3 || combo.count === 5) {
         // A three-tap cover story can advance on the same click.
         art.burst('combo', end, combo.count === 5 ? 1 : 0.45, artwork)
       }
     }
-    if (teng && options.dwell) scheduleRest(end)
   }
 
   function landFlick() {
     const flick = pendingFlick
     pendingFlick = undefined
-    if (!flick || !available() || (tracker && art.current() === 'circle')) return
+    if (!flick || !available()) return
     lastLanding = flick.end.time
     art.flick(flick.end, flick.angle)
   }
@@ -322,7 +244,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   function trackFlick(point: Sample, previous: Sample) {
     let from = previous
     if (!pendingFlick) {
-      const start = flickFrom(path, bijuu ? 1.21 : undefined)
+      const start = flickFrom(path)
       if (!start || start.time < lastLanding) return
       from = start
       if (art.current() === 'flick') art.stop()
@@ -336,51 +258,30 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     flickTimer = window.setTimeout(landFlick, flickSettleMs)
   }
 
-  function castCircle(loop: Loop) {
-    const time = performance.now()
-    const repeated = lastCircle && lastCircle.spin === loop.spin && time - lastCircle.time < 510 &&
-      distance(lastCircle, loop) < Math.max(lastCircle.radius, loop.radius)
-    cancelPress()
-    cancelRest()
-    cancelPath()
-    if (repeated) return
-    lastCircle = { ...loop, time }
-    art.circle(loop)
-  }
-
   function move(event: PointerEvent) {
     if (!event.isPrimary || event.pointerType !== 'mouse') return
     if (blocked(event)) {
-      tracker?.breakPath()
       cancelRest()
       cancelPress()
       cancelPath()
       return
     }
     const point = sample(event)
-    const stroke = tracker && event.buttons <= 1 ? motionSamples(event, point) : undefined
-    if (tracker && stroke) tracker.follow(stroke, castCircle)
+
     if (event.buttons) {
       cancelPath()
       drag(event, point)
       return
     }
     if (press) cancelPress()
-    if (lions) {
-      if (previousMove && distance(previousMove, point) > 2) {
-        direction = Math.atan2(point.y - previousMove.y, point.x - previousMove.x)
-      }
-      previousMove = point
-    }
+
     if (options.dwell && (!resting || distance(resting, point) > jitter)) {
       cancelRest(true)
       scheduleRest(point)
     }
-    if ((shanks || moon || paneTimings) && art.current() === 'combo') return
-    if ((paneTimings || shanks || seven || teng || sharingan || gear || gates) && (art.current() === 'middle' || art.current() === 'release')) return
-    if (tracker && (art.current() === 'circle' || !options.flick)) return
+
     if (!options.flick && !options.circle) return
-    const samples = stroke ?? motionSamples(event, point)
+    const samples = motionSamples(event, point)
     let framePrevious = path.at(-1)
     let added = false
     let triggeredCircle = false
@@ -398,14 +299,14 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
       path.push(next)
       if (!framePrevious) framePrevious = next
       added = true
-      if (options.circle && !tracker && !triggeredCircle) {
-        const loop = circleIn(path, keepTrace, circleWindow)
+      if (options.circle && !triggeredCircle) {
+        const loop = circleIn(path, false, circleWindow)
         if (loop) {
           triggeredCircle = true
           cancelPath()
           // Continuous fast spinning would otherwise restart the animation from frame zero on every loop.
           const playingSameCircle = art.current() === 'circle' && !!lastCircle &&
-            (paneTimings || madara || seven || moon || fire || sharingan || pupils || mulberry || namek || gear || gates || jietian || next.time - lastCircle.time < circleRetriggerMs) &&
+            (next.time - lastCircle.time < circleRetriggerMs) &&
             distance(loop, lastCircle) < Math.max(loop.radius, lastCircle.radius) * 1.6
           if (!playingSameCircle) {
             lastCircle = { ...loop, time: next.time }
@@ -415,51 +316,35 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
       }
     }
     const latest = path.at(-1)
-    const casting = (bijuu || lions || danxin || moon) && (art.current() === 'middle' || art.current() === 'release')
-    if (!casting && !triggeredCircle && added && latest && options.flick && framePrevious &&
-      framePrevious !== latest && art.current() !== 'circle' &&
-      !((seven || wind || tianya) && (art.current() === 'arrival' || art.current() === 'middle' || art.current() === 'wheel'))) {
+
+    if (!triggeredCircle && added && latest && options.flick && framePrevious &&
+      framePrevious !== latest && art.current() !== 'circle') {
       trackFlick(latest, framePrevious)
     }
   }
 
   function wheel(event: WheelEvent) {
-    tracker?.breakPath()
     cancelRest()
     cancelPress()
     cancelPath()
     combo = undefined
-    if (id === 'huang-tiandi' || !options.wheel || blocked(event) || event.buttons || (!event.deltaX && !event.deltaY)) return
+    if (!options.wheel || blocked(event) || event.buttons || (!event.deltaX && !event.deltaY)) return
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? host.clientHeight : 1
     const point = sample(event)
     art.wheel(point, event.deltaX * unit, event.deltaY * unit)
-    if (teng && options.dwell) scheduleRest(point)
   }
 
   function edge(event: PointerEvent) {
     const kind = event.type === 'pointerenter' ? 'arrival' : 'departure'
-    if (edges) window.clearTimeout(departureTimer)
+
     // Preserve an active middle-click burst when native autoscroll emits boundary pointer events.
-    if ((paneTimings || gear || bijuu || shanks || lions || shisui) && (art.current() === 'release' || art.current() === 'circle')) return
-    if (art.current() === 'middle' || ((madara || seven || namek || sharingan || pupils || id === 'huang-tiandi') && art.current() === 'circle')) return
+
+    if (art.current() === 'middle') return
     if (kind === 'departure') resetGesture()
     if (!options[kind] || !activePane() || event.pointerType !== 'mouse' || event.buttons ||
       modified(event) || !available()) return
     const point = sample(event)
-    if (!edges) {
-      art.edge(kind, point)
-      return
-    }
-    if (kind === 'arrival') {
-      if (edges.current() === 'arrival') return
-      arrivalEnd = performance.now() + youjiTimes.arrival
-      edges.edge(kind, point)
-    } else {
-      // Re-entering during the wing spread cancels the pending veil, not the entrance.
-      departureTimer = window.setTimeout(() => {
-        if (!signal.aborted && activePane() && available()) edges.edge(kind, point)
-      }, Math.max(145, arrivalEnd - performance.now() + 16))
-    }
+    art.edge(kind, point)
   }
 
   host.addEventListener('pointerdown', down, capture)
@@ -484,22 +369,10 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   host.addEventListener('pointerup', up, capture)
   host.addEventListener('pointercancel', interrupt, capture)
   host.addEventListener('pointerleave', () => {
-    tracker?.breakPath()
-    if (teng) cancelRest()
-    if ((paneTimings || gear || shanks || lions || shisui) && art.current() === 'release') return
-    if ((paneTimings || madara || gear || shanks || lions || seven || namek || sharingan || pupils) && art.current() === 'circle') {
-      cancelRest()
-      cancelPath()
-      return
-    }
     interrupt()
   }, { signal })
   host.addEventListener('dragstart', reset, capture)
   host.addEventListener('wheel', wheel, capture)
-  const bufferedScroll = id === 'huang-tiandi' && options.wheel
-    ? watchHuangScroll(host, signal, (blade, delta) => {
-      if (available()) art.wheel(blade, 0, delta)
-    }) : undefined
   document.addEventListener('selectionchange', () => {
     const kind = art.current()
     if (kind !== 'dwell' && kind !== 'charge' && kind !== 'stroke') return
@@ -508,24 +381,20 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     else cancelPress()
   }, { signal })
   // Paper-bound effects follow each pane, including transitions to the toolbar.
-  const boundary = paneTimings || bijuu || shanks || lions || moon || danxin || wind || jietian || madara || tianya || sharingan || pupils || mulberry || namek || gear || gates || id === 'marineford-embers' || id === 'xianni-heaven' || id === 'kimimaro' || id === 'eren' || id === 'berserk' || id === 'shi-yi' || id === 'twin-shi' || id === 'huang-tiandi' || id === 'willow-god' || id === 'sand-bone' || id === 'mar-heaven' || id === 'parasyte' || id === 'tempest' || id === 'code-geass' ? host : document.documentElement
+  const boundary = document.documentElement
   boundary.addEventListener('pointerenter', edge, { signal })
   boundary.addEventListener('pointerleave', edge, { signal })
   window.addEventListener('blur', reset, { signal })
   window.addEventListener('resize', reset, { signal })
   return {
     reset,
-    bufferedScroll,
     scroll() {
       // A scroll queued before pointerdown may arrive while the hold timer is pending.
       // New wheel input cancels the press in wheel() before the resulting scroll.
-      if ((paneTimings || bijuu || shanks || lions || moon || danxin || wind || namek || gear || gates || sharingan || pupils || mulberry || jietian) && options.charge && press?.line.length === 1 && !art.current()) return
+
       if (art.current() !== 'wheel') interrupt()
     },
     suppressTap: () => suppressTap,
-    suppressTrail: () => art.current() === 'circle' || art.current() === 'flick' ||
-      (seven && (art.current() === 'middle' || art.current() === 'wheel')) ||
-      ((paneTimings || shisui || gear || bijuu || shanks || lions || danxin || moon) && (art.current() === 'middle' || art.current() === 'release')) ||
-      (moon && art.current() === 'combo')
+    suppressTrail: () => art.current() === 'circle' || art.current() === 'flick'
   }
 }

@@ -35,7 +35,7 @@
             @change="changeBase"
           >
             <option
-              v-for="base in themeBases"
+              v-for="base in bases"
               :key="base"
               :value="base"
             >
@@ -119,7 +119,7 @@
             >
               <option value="">{{ t('experience.auto') }}</option>
               <option
-                v-for="item in featuredThemes"
+                v-for="item in presets"
                 :key="item.id"
                 :value="item.id"
               >
@@ -543,6 +543,7 @@
 </template>
 
 <script setup lang="ts">
+import { plugins } from '@/themeExperience/pluginFrame'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import '@/assets/styles/themedSelect.css'
@@ -581,6 +582,9 @@ import type { ThemeCollaborationCapture, ThemeCollaborationFiles } from '@shared
 import type { ThemeSnapshot } from '@shared/themeVersion'
 import type { ThemeVersion } from './themeVersions'
 import { useThemeVersions } from './useThemeVersions'
+
+const presets = computed(() => [...featuredThemes.filter(item => !plugins.value.installed.some(p => p.id === item.id)), ...plugins.value.installed])
+const bases = computed(() => [...new Set([...themeBases, ...plugins.value.installed.map(item => item.id)])])
 
 const props = defineProps<{
   entry: ThemeDraftEntry
@@ -1205,6 +1209,10 @@ async function send(): Promise<void> {
 }
 async function generate(item: ThemeChat, instruction: string, replaceFrom?: number): Promise<void> {
   if (leaving) return
+  if (plugins.value.missing.some(item => item.id === draft.value.base)) {
+    error.value = t('themePlugins.missing')
+    return
+  }
   const original = currentEdits()
   const before = replaceFrom === undefined ? original : editsBeforeBranch(replaceFrom)
   const id = crypto.randomUUID()

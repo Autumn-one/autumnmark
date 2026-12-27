@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="element"
     class="theme-preview"
     aria-hidden="true"
   >
@@ -11,29 +12,49 @@
       tabindex="-1"
     />
     <img
-      v-if="image"
-      :src="image"
+      v-if="previewImage"
+      :src="previewImage"
       :class="{ 'is-loaded': hasImage }"
       loading="lazy"
       referrerpolicy="no-referrer"
       alt=""
-      @load="loadedImage = image"
+      @load="loadedImage = previewImage"
       @error="loadedImage = undefined"
     >
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { escapeHTML } from '@muyajs/core'
+import type { PluginEntry } from '@shared/themePlugin'
 import type { LocalTheme } from '@shared/localTheme'
 import { themeThumbnailDocument } from './previews'
 
-const props = defineProps<{ name: string; local?: LocalTheme; image?: string }>()
+const props = defineProps<{ name: string; local?: LocalTheme; image?: string; plugin?: PluginEntry }>()
 const { t } = useI18n()
 const loadedImage = ref<string>()
-const hasImage = computed(() => !!props.image && loadedImage.value === props.image)
+const element = ref<HTMLElement>()
+const previewImage = ref<string>()
+const hasImage = computed(() => !!previewImage.value && loadedImage.value === previewImage.value)
+watch([element, () => props.plugin, () => props.image], ([node, plugin, source], _, cleanup) => {
+  previewImage.value = source
+  if (!node || !plugin) return
+  let live = true
+  const observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return
+    observer.disconnect()
+    void window.electron.ipcRenderer.invoke('mt::theme::plugin-preview', plugin.id, plugin.revision)
+      .then(uri => { if (live) previewImage.value = uri })
+      .catch(() => {})
+  })
+  observer.observe(node)
+  cleanup(() => {
+    live = false
+    observer.disconnect()
+  })
+}, { immediate: true })
 const sampleText = (key: string): string => escapeHTML(t(`preferences.theme.sample.${key}`))
 const thumbnail = computed(() => themeThumbnailDocument(props.name, props.local, `
   <main class="use-theme-font">

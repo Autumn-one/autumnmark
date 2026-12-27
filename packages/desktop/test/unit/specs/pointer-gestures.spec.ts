@@ -124,6 +124,6 @@ describe('pointer gestures', () => {
       expect(optionsFor([{ ...migrated, [key]: true }], id)[key]).toBe(true)
     }
     expect(optionsFor([{ ...legacy, wheel: 'false' } as never], id).wheel).toBe(false)
-    expect(optionsFor([migrated], 'haku').wheel).toBe(true)
+    expect(optionsFor([migrated], 'airmail').wheel).toBe(true)
   })
 })
