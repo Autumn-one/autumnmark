@@ -1,5 +1,7 @@
 import { shisuiWriting, writingTimes } from './shisui/reactions'
 import { writing as crowWriting } from './itachi'
+import { beastIndex, durations as bijuuDurations, effects as bijuuEffects, techniques as bijuuTechniques } from './bijuu'
+import { addGlow, renderEffect } from './bijuu/stage'
 import { paintMadara } from './madara'
 import { paintWriting, type Writing } from './doublePupils'
 import { tempestWriting } from './tempest'
@@ -40,7 +42,7 @@ import { quillWind, writeWind } from './dorothy/scenes'
 import { animeResponse } from './anime/response'
 
 type Pen = CanvasRenderingContext2D
-type ResponseKind = Reaction | Writing | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
+type ResponseKind = 'sand-bind' | Reaction | Writing | 'twin-lions' | BoneEffect | Technique | FujihanaEffect | WritingEffect
 const pupilSizes: Partial<Record<ResponseKind, number>> = { context: 620, double: 476, allDone: 476, focus: 476, type: 82, click: 340 }
 const huangDurations: Partial<Record<ResponseKind, number>> = {
   click: 800, context: 1580, type: 410, double: 1630, open: 2160, leave: 1590, save: 1320, reward: 1060
@@ -103,6 +105,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
   const arc = arcFor(scene.effect)
   const shisui = scene.effect === 'shisui'
   const shanks = scene.effect === 'shanks'
+  const bijuu = scene.effect === 'bijuu'
   const lions = scene.effect === 'moonLions'
   const gates = scene.effect === 'eightGates'
   const gear = scene.effect === 'gearFourth'
@@ -132,7 +135,10 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const largeContext = (lions || wind || danxin || scene.effect === 'madara' || scene.effect === 'sandBone' || scene.effect === 'fireOath' || duel || willow) && kind === 'context'
     let size = full ? 174 : 110
     if (shisui && shisuiSizes[kind]) size = (full ? 1 : 0.67) * shisuiSizes[kind]
-    else if (pupils) size = (full ? 1 : 0.7) * (pupilSizes[kind] ?? 220)
+    else if (bijuu) {
+      const diameter = kind === 'context' ? 490 : kind === 'double' ? 440 : kind === 'type' ? 86 : kind === 'click' ? 292 : 224
+      size = full ? diameter : diameter * .71
+    } else if (pupils) size = (full ? 1 : 0.7) * (pupilSizes[kind] ?? 220)
     else if (crow && kind === 'context') size = full ? 720 : 436
     else if (danxin && kind === 'click') size = full ? 310 : 190
     else if (crow && kind === 'click') size = full ? 274 : 192
@@ -186,7 +192,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const left = area?.left ?? point.x - width / 2
     const top = area?.top ?? point.y - height / 2
     const origin = { x: point.x - left, y: point.y - top }
-    const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind, gear || shanks || gates || lions || shisui ? 1600000 : Infinity)
+    const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind, gear || shanks || bijuu || gates || lions || shisui ? 1600000 : Infinity)
     if (!c) return
     const { canvas } = c
     if (shisui && (kind === 'click' || kind === 'reward' || kind === 'scene' || kind === 'open')) {
@@ -209,12 +215,15 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const heavenDuration = scene.effect === 'heavenWheel' ? heavenDurations[kind] : undefined
     const namekDuration = scene.effect === 'kiSurge' && kind === 'scene' ? surgeDuration(artwork.slot) : undefined
     const gearTiming = gear ? (kind === 'scene' ? moves[coverMove(artwork.slot)].duration : gearTimings[kind]) : undefined
+    const bijuuTiming = kind === 'sand-bind' ? bijuuDurations.selection : bijuu && kind === 'scene'
+      ? bijuuDurations[bijuuTechniques[beastIndex(artwork.slot ?? 1)]]
+      : bijuu && (kind === 'open' || kind === 'leave') ? (kind === 'open' ? 1540 : 870) : undefined
     const gateTiming = shisui ? shisuiTimings[kind] : shanks ? redHairTimings[kind] : lions ? lionTimings[kind] : gates ? gateTimings[kind] : undefined
     const flowerDuration = jietian && kind === 'context' ? 2120 : undefined
     const themeDuration = danxin ? danxinDurations[kind] : willow ? willowDurations[kind] : undefined
     const windDuration = wind ? windDurations[kind] : undefined
     const themedDuration = huang ? huangDurations[kind] : themeDuration
-    const duration = response?.duration ?? gearTiming ?? gateTiming ?? windDuration ?? flowerDuration ?? themedDuration ?? heavenDuration ?? namekDuration ?? durationMs(kind, full, arc?.duration)
+    const duration = response?.duration ?? gearTiming ?? bijuuTiming ?? gateTiming ?? windDuration ?? flowerDuration ?? themedDuration ?? heavenDuration ?? namekDuration ?? durationMs(kind, full, arc?.duration)
     function frame(now: number) {
       start ??= now
       const t = Math.max(0, (now - start) / duration)
@@ -233,6 +242,11 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         shanksWriting(c, kind, t, width, height)
       } else if (gear && (kind === 'open' || kind === 'leave' || kind === 'type' || kind === 'chapter')) {
         gearWriting(c, kind, t, width, height)
+      } else if (kind === 'sand-bind') {
+        renderEffect(c, bijuuEffects.selection, t, width / 2, height / 2, Math.min(width / 540, height / 295))
+      } else if (bijuu && (kind === 'open' || kind === 'leave' || kind === 'type')) {
+        const scale = Math.min(width / 750, height / 525) * (full ? 1 : .71)
+        renderEffect(c, bijuuEffects[kind], t, width / 2, height / 2, scale, { beast: beastIndex(artwork.slot ?? 1) })
       } else if (lions && (kind === 'open' || kind === 'leave' || kind === 'type')) {
         moonWriting(c, kind, t, width, height)
       } else if (crow && (kind === 'type' || kind === 'open' || kind === 'leave')) {
@@ -301,6 +315,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         arc.draw(c, { kind, t, full, origin, width, height, slot: artwork.slot ?? 1, step, side })
       }
       c.restore()
+      if (bijuu && full && kind !== 'type') addGlow(c)
       active.set(canvas, requestAnimationFrame(frame))
     }
     active.set(canvas, requestAnimationFrame(frame))

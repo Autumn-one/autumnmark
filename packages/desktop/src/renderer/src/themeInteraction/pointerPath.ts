@@ -178,7 +178,7 @@ export function circleIn(path: Sample[], keepTrace = false): Loop | undefined {
   return loop
 }
 
-export function flickFrom(path: Sample[]) {
+export function flickFrom(path: Sample[], speed = 1.9) {
   const end = path.at(-1)
   if (!end) return
   let length = 0
@@ -188,7 +188,7 @@ export function flickFrom(path: Sample[]) {
     if (elapsed > 85) break
     length += distance(start, path[i + 1])
     const span = distance(start, end)
-    if (span >= 105 && span > elapsed * 1.9 && span >= length * 0.97) return start
+    if (span >= 105 && span > elapsed * speed && span >= length * 0.97) return start
   }
 }
 

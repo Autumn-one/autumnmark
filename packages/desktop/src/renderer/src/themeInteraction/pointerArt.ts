@@ -1,4 +1,5 @@
 import type { Cue, Scene } from '../themeExperience/registry'
+import { addGlow, beastIndex, chapterSlot, durations as bijuuDuration } from './bijuu'
 import { battleLayout, castTime, FireVolley, type Battle } from './sevenGods'
 import { timings as shanksTimings } from './shanks/effects'
 import { backdrop } from './moonLions/art'
@@ -57,6 +58,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const moon = scene.effect === 'soulPearl'
   const heaven = scene.effect === 'heavenWheel'
   const shanks = scene.effect === 'shanks'
+  const bijuu = scene.effect === 'bijuu'
   const lions = scene.effect === 'moonLions'
   const kimimaro = scene.effect === 'ivoryDance'
   const seven = scene.effect === 'dragonSeal'
@@ -120,7 +122,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         return
       }
       // A resting pointer can stay here for minutes, even on high refresh rate displays.
-      if (kind === 'dwell' || (huang && kind === 'wheel') || ((shisui || shanks || lions || moon || danxin || jietian || madara || namek || paneStage || mulberry) && (kind === 'circle' || kind === 'charge'))) {
+      if (kind === 'dwell' || (bijuu && kind === 'charge') || (huang && kind === 'wheel') || ((shisui || shanks || lions || moon || danxin || jietian || madara || namek || paneStage || mulberry) && (kind === 'circle' || kind === 'charge'))) {
         const tick = Math.floor(age / (1000 / (namek && !full ? 24 : 30)))
         if (tick === lastTick) {
           layer.frame = requestAnimationFrame(frame)
@@ -148,6 +150,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       }
       paint(pen, age, remaining, box)
       pen.restore()
+      if (bijuu && full && kind !== 'stroke') addGlow(pen)
       layer.frame = requestAnimationFrame(frame)
     }
     layer.frame = requestAnimationFrame(frame)
@@ -178,7 +181,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     angle = 0,
     spin = 1
   ) {
-    const resting = kind === 'dwell' && !moon && !paths && !tempest && !wind && !danxin && !gems && !duel && scene.effect !== 'symbiosis'
+    const resting = kind === 'dwell' && !bijuu && !moon && !paths && !tempest && !wind && !danxin && !gems && !duel && scene.effect !== 'symbiosis'
     const lifetime = kind === 'charge' || resting ? Infinity : duration
     const held = danxin && kind === 'release' ? performance.now() - chargeStart : 0
     const padding = pupils ? 2.25 : danxin && (kind === 'middle' || kind === 'release' || kind === 'circle') ? 2.4 : heaven && kind === 'middle' ? 1.48 : 1.2
@@ -193,10 +196,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         t,
         a: (spin * (age + held)) / 260,
         power: kind === 'charge' ? t : power,
-        i: 0,
+        i: bijuu ? beastIndex(artwork.slot ?? 1) : 0,
         accent: artwork.primary
       }
-      if (kind === 'combo' && power === 1 && t > 0.22 && !lions && !madara && !fire && !requiem && !paths && !tempest && !wind && !danxin && !gems && !duel && !willow && scene.effect !== 'symbiosis') {
+      if (kind === 'combo' && power === 1 && t > 0.22 && !bijuu && !lions && !madara && !fire && !requiem && !paths && !tempest && !wind && !danxin && !gems && !duel && !willow && scene.effect !== 'symbiosis') {
         c.save()
         c.globalAlpha *= 0.58
         design.release(c, { ...phase, t: (t - 0.22) / 0.78 })
@@ -204,6 +207,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       }
       design[kind](c, phase)
     })
+    if (bijuu && active?.kind === kind) active.canvas.dataset.slot = String(artwork.slot ?? 1)
   }
 
   let chargeStart = 0
@@ -408,6 +412,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       shanksStage('charge', point)
       return
     }
+    if (bijuu) {
+      stage('charge', point, 327 * scale, 1100, art)
+      return
+    }
     if (lions) {
       stage('charge', point, 215 * scale, 1100, art)
       return
@@ -485,6 +493,11 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene, angle = 0, guard = false) {
     if (shanks) {
       shanksStage(kind, point, strength)
+      return
+    }
+    if (bijuu) {
+      const radius = kind === 'release' ? 196 + strength * 236 : kind === 'combo' ? 376 : 310
+      stage(kind, point, radius * scale, kind === 'release' ? 1386 : bijuuDuration[kind], art, strength)
       return
     }
     if (lions) {
@@ -600,6 +613,11 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   function circle(point: Loop) {
     if (shanks) {
       shanksStage('circle', point, point.radius / 140, point.spin)
+      return
+    }
+    if (bijuu) {
+      const radius = Math.min(328, Math.max(186, point.radius * 2.5))
+      stage('circle', point, radius * scale, bijuuDuration.circle, scene, 1, 0, point.spin)
       return
     }
     if (lions) {
@@ -719,6 +737,18 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       shanksStage('flick', landing, 1, 1, angle)
       return
     }
+    if (bijuu) {
+      const slot = chapterSlot(host, landing.y)
+      const size = Math.min(.91 * scale, host.clientWidth / 654, host.clientHeight / 478)
+      const center = { x: landing.x - 213 * size * Math.cos(angle), y: landing.y - 213 * size * Math.sin(angle) }
+      animate('flick', center, 466 * size, 997, (c, age) => {
+        c.rotate(angle)
+        c.scale(size / .14, size / .14)
+        design.flick(c, { t: age / 997, i: beastIndex(slot), power: 1, accent: scene.primary, a: angle })
+      })
+      if (active?.kind === 'flick') active.canvas.dataset.slot = String(slot)
+      return
+    }
     if (moon) {
       moonStage('flick', landing, 1, Math.cos(angle) > 0 ? -1 : 1)
       return
@@ -818,7 +848,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         const end = points[i]
         const span = distance(start, end)
         const angle = Math.atan2(end.y - start.y, end.x - start.x)
-        if (lions || duel || paths || requiem || heaven || scene.effect === 'symbiosis') {
+        if (bijuu || lions || duel || paths || requiem || heaven || scene.effect === 'symbiosis') {
           c.save()
           c.translate(start.x, start.y)
           c.rotate(angle)
@@ -852,6 +882,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   function dwell(point: Point) {
     if (shanks) {
       shanksStage('dwell', point)
+      return
+    }
+    if (bijuu) {
+      stage('dwell', point, 157 * scale, bijuuDuration.dwell)
       return
     }
     if (jietian) {
@@ -968,7 +1002,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       })
       return
     }
-    if (madara || duel || paths || tempest || requiem || heaven || kimimaro || fire || namek || scene.effect === 'symbiosis') {
+    if (bijuu || madara || duel || paths || tempest || requiem || heaven || kimimaro || fire || namek || scene.effect === 'symbiosis') {
       // Anchor to the crossed edge even if the first sample is already well inside the pane.
       const edges = [
         { distance: x - box.left, angle: 0 },
@@ -977,6 +1011,17 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         { distance: box.bottom - y, angle: -Math.PI / 2 }
       ]
       const nearest = edges.reduce((a, b) => a.distance <= b.distance ? a : b)
+      if (bijuu) {
+        const size = Math.min(.68 * scale, box.width / 650, box.height / 520)
+        const shift = 243 * size - nearest.distance
+        const center = {
+          x: Math.max(box.left + 165 * size, Math.min(box.right - 165 * size, x + shift * Math.cos(nearest.angle))),
+          y: Math.max(box.top + 165 * size, Math.min(box.bottom - 165 * size, y + shift * Math.sin(nearest.angle)))
+        }
+        const art = { ...scene, slot: chapterSlot(host, y) }
+        stage(kind, center, size * 50 / .15, kind === 'arrival' ? 1070 : 980, art, 1, nearest.angle)
+        return
+      }
       if (namek) {
         const shift = (kind === 'arrival' ? 156 : 4) * scale - nearest.distance
         const anchor = { x: x + Math.cos(nearest.angle) * shift, y: y + Math.sin(nearest.angle) * shift }
@@ -1034,6 +1079,16 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       if (active?.kind === 'wheel' && wheelDirection === direction && active.until - performance.now() > 400) return
       wheelDirection = direction
       shanksStage('wheel', point, 1, direction)
+      return
+    }
+    if (bijuu) {
+      const direction = Math.sign(dy || dx)
+      if (active?.kind === 'wheel' && direction === wheelDirection && active.until - performance.now() > 360) return
+      wheelDirection = direction
+      animate('wheel', point, 227 * scale, 1100, (c, age) => {
+        c.scale(4 * scale, 4 * scale)
+        design.wheel(c, { t: age / 1100, i: 0, power: 1, accent: scene.primary, a: direction })
+      })
       return
     }
     if (huang) {

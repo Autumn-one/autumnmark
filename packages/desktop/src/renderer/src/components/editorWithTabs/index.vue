@@ -347,6 +347,7 @@ import { soundCue } from '@/themeAudio/mixer'
 import { attachThemeMotion } from '@/themeMotion'
 import { displayedTheme, useMotionPreferences } from '@/themeMotion/preferences'
 import { hasCovers } from '@/themeCovers/library'
+import { chapterSlot } from '@/themeInteraction/bijuu'
 import CoverPicker from '@/themeCovers/coverPicker.vue'
 import { themeBaseId } from 'common/theme'
 import { useMainStore } from '@/store'
@@ -714,6 +715,13 @@ const largeDocument = computed(() =>
 )
 const splitPreviewView = ref<InstanceType<typeof SplitPreview> | null>(null)
 let lastInteractionFile: string | undefined
+let previousBijuuSlot = 1
+// The previous chapter is no longer measurable once Muya replaces the tab's document.
+watch(() => paneFile.value?.id, () => {
+  if (coverTheme.value?.base !== 'bijuu') return
+  const host = documentBody.value?.querySelector<HTMLElement>('.split-preview-pane, .editor-wrapper')
+  previousBijuuSlot = host ? chapterSlot(host) : 1
+})
 watchPostEffect(onCleanup => {
   const body = documentBody.value
   const options = motion?.value
@@ -739,7 +747,7 @@ watchPostEffect(onCleanup => {
     effect?.setActive(active)
     actions?.setActive(active)
   }, { immediate: true, flush: 'sync' })
-  if (lastInteractionFile !== previousFile) actions?.changeDocument(!!previousFile)
+  if (lastInteractionFile !== previousFile) actions?.changeDocument(!!previousFile, previousBijuuSlot)
   const stopFocus = id === 'double-pupils' && actions ? watch(() => preferences.focus, enabled => {
     if (enabled) actions.focus()
   }, { flush: 'post' }) : undefined

@@ -111,7 +111,15 @@
       </label>
       <footer>
         <button
-          v-if="galleryBase"
+          v-if="base === 'bijuu'"
+          type="button"
+          class="compare-trigger"
+          @click="showBijuu(true)"
+        >
+          {{ t('experience.bijuu.compare') }}
+        </button>
+        <button
+          v-if="galleryBase || base === 'bijuu'"
           type="button"
           class="effects-trigger"
           @click="showEffects"
@@ -135,6 +143,10 @@
         </button>
       </footer>
     </div>
+    <BijuuGallery
+      v-if="base === 'bijuu'"
+      ref="bijuuGallery"
+    />
     <EffectGallery
       v-if="galleryBase"
       :key="base"
@@ -148,6 +160,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Check, Close, Picture, RefreshLeft } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
+import BijuuGallery from './bijuuGallery.vue'
+import { chapterSlot } from '../themeInteraction/bijuu'
 import EffectGallery from './effectGallery.vue'
 import { useLayoutStore } from '@/store/layout'
 import {
@@ -184,7 +198,21 @@ const opened = ref(false)
 const sheet = document.createElement('style')
 const events = new AbortController()
 
+const bijuuGallery = ref<InstanceType<typeof BijuuGallery>>()
+
+function showBijuu(compare: boolean): void {
+  const slot = current.value
+    ? Number(getComputedStyle(current.value.element).getPropertyValue('--am-slot')) || 1
+    : chapterSlot(props.body)
+  menu.value?.hidePopover()
+  bijuuGallery.value?.open(slot, compare)
+}
+
 function showEffects(): void {
+  if (props.base === 'bijuu') {
+    showBijuu(false)
+    return
+  }
   menu.value?.hidePopover()
   gallery.value?.open()
 }
@@ -399,6 +427,8 @@ svg { width: 15px; height: 15px; }
   overscroll-behavior: contain;
 }
 header, footer { display: flex; align-items: center; justify-content: space-between; }
+footer:has(.compare-trigger) { flex-wrap: wrap; gap: 6px; }
+.covers-list:has([data-cover="9"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 select { max-width: 85%; font-weight: 600; text-overflow: ellipsis; }
 option { background: var(--floatBgColor); color: var(--editorColor); }
 p { margin: 6px 6px 10px; line-height: 1.55; opacity: 0.8; font-size: 12px; }

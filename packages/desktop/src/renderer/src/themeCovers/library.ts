@@ -19,6 +19,10 @@ const accents = {
   inuyasha: [[65, 16, '#fffdb7'], [71, 51, '#ff9aef'], [66, 29, '#ffe780'], [82, 61, '#ffd098']],
   'attack-on-titan': [[77, 19, '#ffd080'], [70, 57, '#ff6d24'], [70, 66, '#ffd68a'], [70, 29, '#fff8b5']],
   shanks: [[35, 76, '#ff8648']],
+  bijuu: [
+    [59, 45, '#f2ba69'], [54, 56, '#61c8ff'], [63, 49, '#69d8d1'], [59, 30, '#ff7550'],
+    [56, 40, '#d9e4ff'], [56, 46, '#d9afff'], [54, 50, '#c4df74'], [59, 42, '#ff9189']
+  ],
   'gear-fourth': [[64, 22, '#ffcb74'], [78, 50, '#ff9d68'], [73, 22, '#c0a9fc'], [55, 58, '#ffa535']],
   'moon-lions': [[72, 54, '#cebaff'], [87, 52, '#67dfff']],
   hinata: [[25, 50, '#b8a3e7'], [27, 71, '#da773a'], [28, 77, '#54caff'], [16, 84, '#f2ba6a']],
@@ -102,7 +106,7 @@ export interface CoverPlan {
 
 export function readPlan(value: string | null, base?: CoverTheme): CoverPlan {
   const available = base ? availableSlots(base) : slots
-  const plan: CoverPlan = { order: available.slice(0, slots.length), pins: {} }
+  const plan: CoverPlan = { order: base === 'bijuu' ? available : available.slice(0, slots.length), pins: {} }
   if (!value) return plan
   try {
     const data = JSON.parse(value)
@@ -177,7 +181,7 @@ export function titleLayoutRules(base: string, headings: readonly { title: strin
         '-webkit-text-fill-color:var(--shanks-lettering,currentColor);text-shadow:none;white-space:nowrap;transform:rotate(-4deg)}'
     }).join('\n')
   }
-  if (base === 'double-pupils' || base === 'gear-fourth') {
+  if (base === 'double-pupils' || base === 'bijuu' || base === 'gear-fourth') {
     return headings.map(({ title }, index) => {
       if (base === 'gear-fourth') {
         // Reveal printed lettering only when both the H1 and the currently pinned illustration agree.
@@ -223,6 +227,7 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
   const rule = (position: string, slot: number) => `${coverSelector}:nth-child(${position} of ${coverHeading}){
     --am-slot:${slot};
     ${base === 'shanks' ? slot === 2 ? '--shanks-shade:#100708e3;--shanks-measure:32cqi;' : '--shanks-shade:transparent;--shanks-measure:46cqi;' : ''}
+    ${base === 'bijuu' ? "--bijuu-seal:'" + '九一二三四五六七八'[slot - 1] + "尾';--bijuu-ink:var(--am-color-" + slot + ",var(--themeColor));" : ''}
     ${base === 'gear-fourth' ? `--gear-cut:var(--gear-cut-${slot});--gear-mask:var(--gear-mask-${slot},var(--gear-fade));--gear-ink:var(--gear-ink-${slot},var(--h1Color));` : ''}
     ${base === 'moon-lions' ? '--lions-edge:var(--lions-edge-' + slot + ');' : ''}
     ${base === 'jujutsu' ? `--jjk-seal:var(--jjk-seal-${slot});--jjk-name:var(--jjk-name-${slot});--jjk-caption:var(--jjk-caption-${slot});` : ''}
@@ -236,6 +241,7 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
     --am-glow:${slot === 1 || base === 'gear-fourth' || base === 'shisui' || base === 'monv' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'double-pupils' || base === 'huang-tiandi' || base === 'willow-god' || base === 'xianni-danxin' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' ? 'none' : 'am-cover-glow'};
   }`
   const rules = plan.order.map((slot, index) => rule(`${plan.order.length}n+${index + 1}`, slot))
+  if (base === 'bijuu') rules.push(`.mu-container{--bijuu-first:${plan.order[0]}}`)
   if (base === 'monv') {
     const first = headings[0]
     const slot = (first && plan.pins[first.key]) || plan.order[0]
@@ -249,6 +255,11 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
       const chapter = pin ?? plan.order[index % plan.order.length]
       rules.push(coverSelector + ':nth-child(' + (index + 1) + ' of ' + coverHeading +
         ') ~ .mu-block-quote{--shanks-quote:var(--shanks-quote-' + chapter + ')}')
+    } else if (base === 'bijuu') {
+      const chapter = pin ?? plan.order[index % plan.order.length]
+      rules.push(`${coverSelector}:nth-child(${index + 1} of ${coverHeading}) ~ :is(h2, h3, p, .mu-block-quote) {
+        --bijuu-ink:var(--am-color-${chapter},var(--themeColor));
+      }`)
     } else if (base === 'jujutsu') {
       // Equal specificity in document order lets the nearest preceding H1 own the quote.
       const slot = pin ?? plan.order[index % plan.order.length]

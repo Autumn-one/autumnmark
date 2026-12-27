@@ -477,6 +477,91 @@
     "animeHint": "Bewege die Maus, klicke einmal, doppelt oder rechts. Verweile über einer H1 für den Titeleffekt.",
     "shisuiHint": "Für Kotoamatsukami ganz aufladen und loslassen oder einen Kreis ziehen. Mittelklick für Shunshin, Umschalt + Mittelklick für smaragdgrüne Nadeln.",
     "shanksHint": "Linke Taste halten und für Kamusari loslassen. Rechtsklick entfesselt Königshaki, Mittelklick spaltet den Himmel. Ein Kreis hisst die Flagge.",
+    "bijuuHint": "Schnelle Bewegungen und Randübertritte folgen dem Kapitelbild. Halten und loslassen für die Biju-Kugel, Kreis zum Versiegeln.",
+    "bijuu": {
+      "compare": "Gestenvergleich",
+      "playNine": "Alle neun",
+      "open": "Befreien",
+      "leave": "Versiegeln",
+      "actions": {
+        "circle": "Kreis",
+        "click": "Klick",
+        "double": "Doppelklick",
+        "middle": "Mittelklick",
+        "wheel": "Scrollen",
+        "dwell": "Verweilen",
+        "hover": "Bewegen",
+        "context": "Rechtsklick",
+        "release": "Loslassen",
+        "open": "Öffnen",
+        "leave": "Verlassen",
+        "arrival": "Eintritt",
+        "departure": "Austritt",
+        "flick": "Wischen",
+        "combo": "Dreifachklick",
+        "selection": "Auswählen",
+        "type": "Tippen"
+      },
+      "moves": {
+        "circle": "Sand Seal",
+        "click": "Azure Claws",
+        "double": "Coral Breakers",
+        "middle": "Lava Eruption",
+        "wheel": "Boil Release",
+        "dwell": "Caustic Mist",
+        "hover": "Scale Powder",
+        "context": "Eight Ink Arms",
+        "release": "Tailed Beast Ball",
+        "combo": "Chakra Barrage",
+        "selection": "Sand Bind",
+        "type": "Ink Stamp"
+      },
+      "flick": {
+        "1": "Sand Volley",
+        "2": "Flame Claws",
+        "3": "Shell Charge",
+        "4": "Lava Bomb",
+        "5": "Horn Rush",
+        "6": "Acid Shot",
+        "7": "Scale Gust",
+        "8": "Tentacle Sweep",
+        "9": "Beast Ball Shot"
+      },
+      "arrival": {
+        "1": "Sand Wall",
+        "2": "Twin Flames",
+        "3": "Coral Palm",
+        "4": "Volcanic Rise",
+        "5": "Steam Pressure",
+        "6": "Bubble Veil",
+        "7": "Six Wings",
+        "8": "Eightfold Coil",
+        "9": "Nine Tails"
+      },
+      "departure": {
+        "1": "Sand Burial",
+        "2": "Ghost Flame",
+        "3": "Whirlpool",
+        "4": "Cooling Crust",
+        "5": "Steam Vent",
+        "6": "Corrosion",
+        "7": "Scale Screen",
+        "8": "Ink Seal",
+        "9": "Chakra Core"
+      }
+    },
+    "moonLionsHint": "Halte die linke Maustaste zum Aufladen und lass sie zum Angriff los. Zeichne einen Kreis für die Schutzkuppel oder drücke die mittlere Taste für die Vakuumhand.",
+    "hinataHint": "Klicke rechts in einer H1-Überschrift auf das Bild, um die beiden Löwen zu rufen.",
+    "capabilities": "Bewegung, Interaktion und Musik",
+    "audioHint": "Für die Stimme ist eine importierte Aufnahme erforderlich. Je 32 MB, maximal 30 Min. für Schleifen, 8 Sek. für Effekte und 60 Sek. für Sprache.",
+    "pines": "Kiefernpass",
+    "spring": "Frühlingszug",
+    "orbit": "Nachtorbit",
+    "flight": "Luftpost",
+    "midnight": "Nachtflügel",
+    "theatre": "Reihe sieben",
+    "rift": "Getrennte Ufer",
+    "reunion": "Wiedersehen",
     "gearFourthHint": "Halten und loslassen für King Kong Gun. Rechtsklick für Culverin, Mittelklick für Leo Bazooka, Kreis für Black Mamba.",
     "gearFourthEffects": {
       "click": "Klick · Kong Gun",
@@ -499,19 +584,7 @@
       "type": "Tippen",
       "save": "Speichern",
       "chapter": "Überschrift"
-    },
-    "moonLionsHint": "Halte die linke Maustaste zum Aufladen und lass sie zum Angriff los. Zeichne einen Kreis für die Schutzkuppel oder drücke die mittlere Taste für die Vakuumhand.",
-    "hinataHint": "Klicke rechts in einer H1-Überschrift auf das Bild, um die beiden Löwen zu rufen.",
-    "capabilities": "Bewegung, Interaktion und Musik",
-    "audioHint": "Für die Stimme ist eine importierte Aufnahme erforderlich. Je 32 MB, maximal 30 Min. für Schleifen, 8 Sek. für Effekte und 60 Sek. für Sprache.",
-    "pines": "Kiefernpass",
-    "spring": "Frühlingszug",
-    "orbit": "Nachtorbit",
-    "flight": "Luftpost",
-    "midnight": "Nachtflügel",
-    "theatre": "Reihe sieben",
-    "rift": "Getrennte Ufer",
-    "reunion": "Wiedersehen"
+    }
   },
   "covers": {
     "label": "Titelbilder",
@@ -675,12 +748,16 @@
       "1": "Rothaar-Shanks",
       "2": "Kamusari"
     },
-    "gear-fourth": {
-      "1": "Gear Fourth",
-      "2": "King Kong Gun",
-      "3": "Tankman",
-      "4": "Snakeman",
-      "5": "King Cobra"
+    "bijuu": {
+      "1": "Kurama",
+      "2": "Shukaku",
+      "3": "Matatabi",
+      "4": "Isobu",
+      "5": "Son Gokū",
+      "6": "Kokuō",
+      "7": "Saiken",
+      "8": "Chōmei",
+      "9": "Gyūki"
     },
     "moon-lions": {
       "1": "Löwen im Mondlicht",
@@ -815,6 +892,13 @@
       "3": "Duell im All",
       "4": "Muwans Abschied",
       "5": "Seele in der Perle"
+    },
+    "gear-fourth": {
+      "1": "Gear Fourth",
+      "2": "King Kong Gun",
+      "3": "Tankman",
+      "4": "Snakeman",
+      "5": "King Cobra"
     }
   },
   "featuredDownloads": {

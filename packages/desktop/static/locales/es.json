@@ -477,6 +477,91 @@
     "animeHint": "Mueve el puntero, haz clic, doble clic o clic derecho. Deja el puntero sobre un H1 para animar su portada.",
     "shisuiHint": "Suelta al completar la carga o dibuja un círculo para usar Kotoamatsukami. Clic central para el desplazamiento veloz, Mayús + clic central para las agujas esmeralda.",
     "shanksHint": "Mantén pulsado el botón izquierdo y suéltalo para usar Kamusari. El clic derecho libera el haki del rey y el central parte el cielo. Traza un círculo para izar la bandera.",
+    "bijuuHint": "Los gestos rápidos y el cruce del borde cambian con la portada. Mantén pulsado y suelta para lanzar la bomba. Traza un círculo para sellar.",
+    "bijuu": {
+      "compare": "Comparar gestos",
+      "playNine": "Los nueve",
+      "open": "Liberar",
+      "leave": "Sellar",
+      "actions": {
+        "circle": "Círculo",
+        "click": "Clic",
+        "double": "Doble clic",
+        "middle": "Clic central",
+        "wheel": "Desplazar",
+        "dwell": "Pausa",
+        "hover": "Mover",
+        "context": "Clic derecho",
+        "release": "Soltar",
+        "open": "Abrir",
+        "leave": "Salir",
+        "arrival": "Entrada",
+        "departure": "Salida",
+        "flick": "Deslizar",
+        "combo": "Triple clic",
+        "selection": "Selección",
+        "type": "Escribir"
+      },
+      "moves": {
+        "circle": "Sand Seal",
+        "click": "Azure Claws",
+        "double": "Coral Breakers",
+        "middle": "Lava Eruption",
+        "wheel": "Boil Release",
+        "dwell": "Caustic Mist",
+        "hover": "Scale Powder",
+        "context": "Eight Ink Arms",
+        "release": "Tailed Beast Ball",
+        "combo": "Chakra Barrage",
+        "selection": "Sand Bind",
+        "type": "Ink Stamp"
+      },
+      "flick": {
+        "1": "Sand Volley",
+        "2": "Flame Claws",
+        "3": "Shell Charge",
+        "4": "Lava Bomb",
+        "5": "Horn Rush",
+        "6": "Acid Shot",
+        "7": "Scale Gust",
+        "8": "Tentacle Sweep",
+        "9": "Beast Ball Shot"
+      },
+      "arrival": {
+        "1": "Sand Wall",
+        "2": "Twin Flames",
+        "3": "Coral Palm",
+        "4": "Volcanic Rise",
+        "5": "Steam Pressure",
+        "6": "Bubble Veil",
+        "7": "Six Wings",
+        "8": "Eightfold Coil",
+        "9": "Nine Tails"
+      },
+      "departure": {
+        "1": "Sand Burial",
+        "2": "Ghost Flame",
+        "3": "Whirlpool",
+        "4": "Cooling Crust",
+        "5": "Steam Vent",
+        "6": "Corrosion",
+        "7": "Scale Screen",
+        "8": "Ink Seal",
+        "9": "Chakra Core"
+      }
+    },
+    "moonLionsHint": "Mantén pulsado el botón izquierdo y suéltalo para atacar. Traza un círculo para crear una barrera o pulsa el botón central para lanzar la Palma de Vacío.",
+    "hinataHint": "Haz clic en la ilustración a la derecha de cualquier título de nivel 1 para invocar a los dos leones.",
+    "capabilities": "Movimiento, interacción y música",
+    "audioHint": "Importa una grabación para reproducir la voz. 32 MB por pista, 30 min por bucle, 8 s por efecto y 60 s de voz.",
+    "pines": "Paso de los pinos",
+    "spring": "Tren de primavera",
+    "orbit": "Órbita nocturna",
+    "flight": "Correo aéreo",
+    "midnight": "Alas de medianoche",
+    "theatre": "Fila siete",
+    "rift": "Riberas separadas",
+    "reunion": "Reencuentro",
     "gearFourthHint": "Mantén pulsado y suelta para King Kong Gun. Clic derecho para Culverin, clic central para Leo Bazooka y un círculo para Black Mamba.",
     "gearFourthEffects": {
       "click": "Clic · Kong Gun",
@@ -499,19 +584,7 @@
       "type": "Escribir",
       "save": "Guardar",
       "chapter": "Título"
-    },
-    "moonLionsHint": "Mantén pulsado el botón izquierdo y suéltalo para atacar. Traza un círculo para crear una barrera o pulsa el botón central para lanzar la Palma de Vacío.",
-    "hinataHint": "Haz clic en la ilustración a la derecha de cualquier título de nivel 1 para invocar a los dos leones.",
-    "capabilities": "Movimiento, interacción y música",
-    "audioHint": "Importa una grabación para reproducir la voz. 32 MB por pista, 30 min por bucle, 8 s por efecto y 60 s de voz.",
-    "pines": "Paso de los pinos",
-    "spring": "Tren de primavera",
-    "orbit": "Órbita nocturna",
-    "flight": "Correo aéreo",
-    "midnight": "Alas de medianoche",
-    "theatre": "Fila siete",
-    "rift": "Riberas separadas",
-    "reunion": "Reencuentro"
+    }
   },
   "covers": {
     "label": "Portadas",
@@ -675,12 +748,16 @@
       "1": "Shanks el Pelirrojo",
       "2": "Kamusari"
     },
-    "gear-fourth": {
-      "1": "Gear Fourth",
-      "2": "King Kong Gun",
-      "3": "Tankman",
-      "4": "Snakeman",
-      "5": "King Cobra"
+    "bijuu": {
+      "1": "Kurama",
+      "2": "Shukaku",
+      "3": "Matatabi",
+      "4": "Isobu",
+      "5": "Son Gokū",
+      "6": "Kokuō",
+      "7": "Saiken",
+      "8": "Chōmei",
+      "9": "Gyūki"
     },
     "moon-lions": {
       "1": "Leones a la luz de la luna",
@@ -815,6 +892,13 @@
       "3": "Duelo cósmico",
       "4": "Despedida de Muwan",
       "5": "Alma en la perla"
+    },
+    "gear-fourth": {
+      "1": "Gear Fourth",
+      "2": "King Kong Gun",
+      "3": "Tankman",
+      "4": "Snakeman",
+      "5": "King Cobra"
     }
   },
   "featuredDownloads": {

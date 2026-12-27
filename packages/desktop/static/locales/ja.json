@@ -477,6 +477,91 @@
     "animeHint": "マウスの移動、クリック、ダブルクリック、右クリックを試せます。大見出しにカーソルを置くと表紙が動きます。",
     "shisuiHint": "左ボタンを長押しして溜めてから離すか、円を描くと別天神。中クリックで瞬身の術、Shift＋中クリックで翠の千本。",
     "shanksHint": "左ボタンを長押しして離すと神避、右クリックで覇王色の覇気、中央クリックで天割れ。円を描くと赤髪海賊団の旗が現れます。",
+    "bijuuHint": "素早い移動と出入りの効果は表紙に連動します。長押しして離すと尾獣玉、円を描くと封印が発動します。",
+    "bijuu": {
+      "compare": "操作の比較",
+      "playNine": "九体を連続再生",
+      "open": "解放",
+      "leave": "封印",
+      "actions": {
+        "circle": "円を描く",
+        "click": "クリック",
+        "double": "ダブルクリック",
+        "middle": "中クリック",
+        "wheel": "スクロール",
+        "dwell": "ホバー",
+        "hover": "マウス移動",
+        "context": "右クリック",
+        "release": "長押しして離す",
+        "open": "開く",
+        "leave": "離れる",
+        "arrival": "進入",
+        "departure": "退出",
+        "flick": "フリック",
+        "combo": "3回クリック",
+        "selection": "選択",
+        "type": "入力"
+      },
+      "moves": {
+        "circle": "Sand Seal",
+        "click": "Azure Claws",
+        "double": "Coral Breakers",
+        "middle": "Lava Eruption",
+        "wheel": "Boil Release",
+        "dwell": "Caustic Mist",
+        "hover": "Scale Powder",
+        "context": "Eight Ink Arms",
+        "release": "Tailed Beast Ball",
+        "combo": "Chakra Barrage",
+        "selection": "Sand Bind",
+        "type": "Ink Stamp"
+      },
+      "flick": {
+        "1": "Sand Volley",
+        "2": "Flame Claws",
+        "3": "Shell Charge",
+        "4": "Lava Bomb",
+        "5": "Horn Rush",
+        "6": "Acid Shot",
+        "7": "Scale Gust",
+        "8": "Tentacle Sweep",
+        "9": "Beast Ball Shot"
+      },
+      "arrival": {
+        "1": "Sand Wall",
+        "2": "Twin Flames",
+        "3": "Coral Palm",
+        "4": "Volcanic Rise",
+        "5": "Steam Pressure",
+        "6": "Bubble Veil",
+        "7": "Six Wings",
+        "8": "Eightfold Coil",
+        "9": "Nine Tails"
+      },
+      "departure": {
+        "1": "Sand Burial",
+        "2": "Ghost Flame",
+        "3": "Whirlpool",
+        "4": "Cooling Crust",
+        "5": "Steam Vent",
+        "6": "Corrosion",
+        "7": "Scale Screen",
+        "8": "Ink Seal",
+        "9": "Chakra Core"
+      }
+    },
+    "moonLionsHint": "左ボタンを長押しし、離すと双獅拳を放ちます。円を描くと守護八卦六十四掌、中央ボタンで空掌を発動します。",
+    "hinataHint": "レベル1の見出しの右側にあるイラストをクリックすると、双獅が現れます。",
+    "capabilities": "動き・演出・音楽",
+    "audioHint": "音声は録音を読み込んだ場合のみ再生します。各 32 MB まで、ループは 30 分、効果音は 8 秒、録音は 60 秒まで。",
+    "pines": "松の宿",
+    "spring": "桜の列車",
+    "orbit": "夜の軌道",
+    "flight": "海からの手紙",
+    "midnight": "夜の翼",
+    "theatre": "七列目",
+    "rift": "川の両岸",
+    "reunion": "再会",
     "gearFourthHint": "左ボタンを長押しして離すと大猿王銃、右クリックで大蛇砲、中クリックで獅子バズーカ、円を描くとブラックマンバ。",
     "gearFourthEffects": {
       "click": "クリック · Kong Gun",
@@ -499,19 +584,7 @@
       "type": "入力",
       "save": "保存",
       "chapter": "見出し"
-    },
-    "moonLionsHint": "左ボタンを長押しし、離すと双獅拳を放ちます。円を描くと守護八卦六十四掌、中央ボタンで空掌を発動します。",
-    "hinataHint": "レベル1の見出しの右側にあるイラストをクリックすると、双獅が現れます。",
-    "capabilities": "動き・演出・音楽",
-    "audioHint": "音声は録音を読み込んだ場合のみ再生します。各 32 MB まで、ループは 30 分、効果音は 8 秒、録音は 60 秒まで。",
-    "pines": "松の宿",
-    "spring": "桜の列車",
-    "orbit": "夜の軌道",
-    "flight": "海からの手紙",
-    "midnight": "夜の翼",
-    "theatre": "七列目",
-    "rift": "川の両岸",
-    "reunion": "再会"
+    }
   },
   "covers": {
     "label": "表紙",
@@ -675,12 +748,16 @@
       "1": "赤髪のシャンクス",
       "2": "神避"
     },
-    "gear-fourth": {
-      "1": "ギア4",
-      "2": "大猿王銃",
-      "3": "タンクマン",
-      "4": "スネイクマン",
-      "5": "王蛇"
+    "bijuu": {
+      "1": "九喇嘛",
+      "2": "守鶴",
+      "3": "又旅",
+      "4": "磯撫",
+      "5": "孫悟空",
+      "6": "穆王",
+      "7": "犀犬",
+      "8": "重明",
+      "9": "牛鬼"
     },
     "moon-lions": {
       "1": "月下の双獅",
@@ -815,6 +892,13 @@
       "3": "星空の決戦",
       "4": "李慕婉との別れ",
       "5": "珠に宿る魂"
+    },
+    "gear-fourth": {
+      "1": "ギア4",
+      "2": "大猿王銃",
+      "3": "タンクマン",
+      "4": "スネイクマン",
+      "5": "王蛇"
     }
   },
   "featuredDownloads": {

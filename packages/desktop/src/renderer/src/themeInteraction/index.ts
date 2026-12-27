@@ -20,6 +20,7 @@ import { prepareShisui } from './shisui/ink'
 import { writingTimes } from './shisui/reactions'
 import { prepareShanks } from './shanks/art'
 import { timings as shanksTimings } from './shanks/effects'
+import { chapterSlot } from './bijuu'
 import { prepareLions } from './moonLions/art'
 import { pointerGestures } from './pointer'
 import { selectionArt } from './selection'
@@ -69,6 +70,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   const jujutsu = id === 'jujutsu'
   const shanks = effect === 'shanks'
   if (shanks) void prepareShanks()
+  const bijuu = effect === 'bijuu'
   const lions = effect === 'moonLions'
   if (lions) void prepareLions()
   const hinata = id === 'hinata'
@@ -98,7 +100,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   if (shisui) void prepareShisui()
   const crow = effect === 'crowMoon'
   const wideGate = willow || danxin
-  const caretEffects = gear || shisui || shanks || lions || wind || crow || madara || fujihana || parasyte || eren || tempest || geass || duel || willow || danxin || sandBone
+  const caretEffects = gear || bijuu || shisui || shanks || lions || wind || crow || madara || fujihana || parasyte || eren || tempest || geass || duel || willow || danxin || sandBone
   const full = options.level === 'full'
   if (kimimaro) {
     prepareSpurs()
@@ -269,7 +271,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     const x = cover ? (point.x - cover.left) / cover.width : -1
     const y = cover ? (point.y - cover.top) / cover.height : -1
     const valley = effect === 'ripple' || effect === 'lights'
-    const onCover = cover && x >= (shisui || shanks || lions || gates || valley || madara || jujutsu || tempest || duel || willow || danxin || sandBone ? 0 : 0.46) && x <= 1 && y >= (valley ? 0.36 : 0) && y <= 1
+    const onCover = cover && x >= (bijuu || shisui || shanks || lions || gates || valley || madara || jujutsu || tempest || duel || willow || danxin || sandBone ? 0 : 0.46) && x <= 1 && y >= (valley ? 0.36 : 0) && y <= 1
     if (onCover ? !options.scene : !options.click) return
     lastClick = performance.now()
     if (onCover) {
@@ -314,7 +316,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     }
   }
   function secondaryGesture(event: MouseEvent, kind: 'context' | 'double') {
-    if ((gear || shisui || shanks || lions || duel || willow || danxin || crow) && kind === 'double' && !options.combo) return
+    if ((gear || bijuu || shisui || shanks || lions || duel || willow || danxin || crow) && kind === 'double' && !options.combo) return
     if (kind === 'double' && pointer?.suppressTap()) return
     if (event.button !== (kind === 'context' ? 2 : 0) || !available(true) || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
@@ -327,7 +329,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     brush.draw({ x: event.clientX, y: event.clientY }, response, undefined, 0, 1, artwork)
   }
   function hover(event: PointerEvent) {
-    if (((gear || shisui || shanks || lions || moon || gates || crow || pupils || madara || mulberry || effect === 'jietian' || wind || huang || willow || danxin || effect === 'moonBlade' || effect === 'kiSurge' || effect === 'dragonSeal') && pointer?.suppressTrail()) ||
+    if (((gear || bijuu || shisui || shanks || lions || moon || gates || crow || pupils || madara || mulberry || effect === 'jietian' || wind || huang || willow || danxin || effect === 'moonBlade' || effect === 'kiSurge' || effect === 'dragonSeal') && pointer?.suppressTrail()) ||
       event.buttons || event.pointerType === 'touch' || !available() || muted() ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !(event.target instanceof Element) || event.target.closest(excluded)) {
@@ -383,7 +385,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   }
   if (options.click || options.scene || options.writing) {
     host.addEventListener('pointerdown', event => {
-      if (gear || shisui || shanks || lions || moon || gates || hinata || crow || effect === 'jietian' || effect === 'fireOath' || effect === 'kiSurge') clear()
+      if (gear || bijuu || shisui || shanks || lions || moon || gates || hinata || crow || effect === 'jietian' || effect === 'fireOath' || effect === 'kiSurge') clear()
       else brush.clearTrails()
       gestures?.pointerDown()
       const cover = fujihana && options.scene && event.target instanceof Element && !event.target.closest(excluded)
@@ -395,6 +397,18 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   if (options.click) {
     host.addEventListener('dblclick', event => secondaryGesture(event, 'double'), capture)
     host.addEventListener('contextmenu', event => secondaryGesture(event, 'context'), capture)
+  }
+  if (bijuu && options.selection) {
+    host.addEventListener('pointerup', event => {
+      const selected = document.getSelection()
+      if (event.button !== 0 || !allowed() || !selected?.rangeCount || selected.isCollapsed ||
+        !host.contains(selected.anchorNode) || !host.contains(selected.focusNode)) return
+      const rect = selected.getRangeAt(0).getBoundingClientRect()
+      const size = Math.min(full ? 530 : 320, Math.max(165, rect.width * 1.25))
+      const x = rect.left + rect.width / 2
+      const y = rect.top + rect.height / 2
+      brush.draw({ x, y }, 'sand-bind', new DOMRect(x - size / 2, y - size * .28, size, size * .56))
+    }, capture)
   }
   if (fujihana && options.scene) {
     host.addEventListener('pointerup', swipe, capture)
@@ -510,7 +524,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
   document.addEventListener('scroll', () => {
     pointer?.scroll()
     // A tab restores its scroll offset after the gate has opened at the viewport edge.
-    clear(gear || shisui || shanks || lions || gates || wind || madara || crow || mar || geass || duel || wideGate)
+    clear(gear || bijuu || shisui || shanks || lions || gates || wind || madara || crow || mar || geass || duel || wideGate)
   }, capture)
   function refreshVisibility() {
     reset()
@@ -526,11 +540,11 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
       const box = host.getBoundingClientRect()
       brush.draw({ x: box.left + box.width / 2, y: box.top + box.height * 0.45 }, 'focus')
     },
-    changeDocument(previous: boolean) {
+    changeDocument(previous: boolean, previousSlot = 1) {
       fern?.stop()
-      if ((!gear && !shisui && !shanks && !lions && !gates && !wind && !madara && !crow && !eren && !tempest && !mar && !geass && !duel && !wideGate && !sandBone) || !(options.arrival || options.departure)) return
+      if ((!gear && !bijuu && !shisui && !shanks && !lions && !gates && !wind && !madara && !crow && !eren && !tempest && !mar && !geass && !duel && !wideGate && !sandBone) || !(options.arrival || options.departure)) return
       cancelAnimationFrame(pageFrame)
-      if (gear || shisui || shanks || lions) {
+      if (gear || bijuu || shisui || shanks || lions) {
         window.clearTimeout(gateTimer)
         brush.reset()
       }
@@ -550,6 +564,25 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
             gateTimer = window.setTimeout(() => {
               if (!signal.aborted && activePane() && allowed()) brush.draw(origin, 'open', area)
             }, leaving ? shanksTimings.departure : 0)
+          }
+          return
+        }
+        if (bijuu) {
+          const transition = (kind: 'open' | 'leave', slot: number) => {
+            const bounds = host.getBoundingClientRect()
+            const x = Math.max(0, bounds.left)
+            const y = Math.max(0, bounds.top)
+            const width = Math.min(bounds.right, window.innerWidth) - x
+            const height = Math.min(bounds.bottom, window.innerHeight) - y
+            brush.draw({ x, y }, kind, new DOMRect(x, y, width, height), 0, 1, { ...preset, slot })
+          }
+          const leaving = previous && options.departure
+          if (leaving) transition('leave', previousSlot)
+          if (options.arrival) {
+            gateTimer = window.setTimeout(() => {
+              if (signal.aborted || !activePane() || !allowed()) return
+              transition('open', chapterSlot(host))
+            }, leaving ? 610 : 0)
           }
           return
         }
