@@ -25,7 +25,7 @@
     />
     <div class="playback">
       <button
-        v-if="base === 'madara' || base === 'seven-gods' || base === 'xianni-moon'"
+        v-if="base === 'gear-fourth' || base === 'madara' || base === 'seven-gods' || base === 'xianni-moon'"
         type="button"
         class="play-all"
         :aria-pressed="sequence"
@@ -83,6 +83,8 @@ import { useI18n } from 'vue-i18n'
 import { Close, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { effects as tempestEffects, paintMotif } from '../themeInteraction/tempest/motifs'
 import { battles, battleGestures, replayTime } from '../themeInteraction/sevenGods'
+import { gearPreviews } from '../themeInteraction/gearFourth'
+import { prepareHands } from '../themeInteraction/gearFourth/hands'
 import { prepareBattle } from '../themeInteraction/sevenGods/art'
 import { prepareHuang } from '../themeInteraction/huang/art'
 import { moonEffects, moonPreview } from '../themeInteraction/moon'
@@ -102,7 +104,7 @@ import { prepareBattlefield } from '../themeInteraction/monv/spells'
 import { chargeTime, durations, madaraEffects, prepareMadara, replayMadara } from '../themeInteraction/madara'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
 
-const props = defineProps<{ base: 'seven-gods' | 'dorothy' | 'monv' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'double-pupils' | 'huang-tiandi' | 'willow-god' | 'xianni-danxin' | 'xianni-moon' | 'berserk' }>()
+const props = defineProps<{ base: 'gear-fourth' | 'seven-gods' | 'dorothy' | 'monv' | 'madara' | 'sand-bone' | 'tempest' | 'shi-yi' | 'huo-linger' | 'twin-shi' | 'double-pupils' | 'huang-tiandi' | 'willow-god' | 'xianni-danxin' | 'xianni-moon' | 'berserk' }>()
 type Preview = { label: string; duration?: number; paint: (c: CanvasRenderingContext2D, t: number) => void }
 const danxinDurations: Partial<Record<typeof duelEffects[number], number>> = {
   ...timing, charge: timing.charge + timing.release, scene: 2120
@@ -110,6 +112,7 @@ const danxinDurations: Partial<Record<typeof duelEffects[number], number>> = {
 
 function previews(): Preview[] {
   const { base } = props
+  if (base === 'gear-fourth') return gearPreviews
   if (base === 'xianni-moon') return moonEffects.map(moonPreview)
   if (base === 'seven-gods') {
     return battles.map(kind => ({
@@ -261,6 +264,7 @@ function seek(event: Event) {
 function open() {
   if (props.base === 'shi-yi') prepareShiYi()
   dialog.value?.showModal()
+  if (props.base === 'gear-fourth') void prepareHands().then(paint)
   if (props.base === 'madara') void prepareMadara().then(() => {
     if (dialog.value?.open && !playing.value) paint()
   })
@@ -370,6 +374,9 @@ onBeforeUnmount(pause)
   padding-block: 10px;
   overflow-wrap: anywhere;
 }
+.gear-fourth-gallery { background: radial-gradient(ellipse at top, #59201c, #130d10); }
+.gear-fourth-gallery input { accent-color: #ff593b; }
+.gear-fourth-gallery button[aria-pressed=true] { background: #69261b; border-color: #ff7458; color: #fff2da; }
 .huo-linger-gallery canvas { mix-blend-mode: screen; }
 .huo-linger-gallery { background: radial-gradient(ellipse at top, #43202b, #151019); }
 .dorothy-gallery { background: radial-gradient(ellipse at top, #272344, #101228); }

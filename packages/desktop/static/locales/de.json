@@ -477,6 +477,29 @@
     "animeHint": "Bewege die Maus, klicke einmal, doppelt oder rechts. Verweile über einer H1 für den Titeleffekt.",
     "shisuiHint": "Für Kotoamatsukami ganz aufladen und loslassen oder einen Kreis ziehen. Mittelklick für Shunshin, Umschalt + Mittelklick für smaragdgrüne Nadeln.",
     "shanksHint": "Linke Taste halten und für Kamusari loslassen. Rechtsklick entfesselt Königshaki, Mittelklick spaltet den Himmel. Ein Kreis hisst die Flagge.",
+    "gearFourthHint": "Halten und loslassen für King Kong Gun. Rechtsklick für Culverin, Mittelklick für Leo Bazooka, Kreis für Black Mamba.",
+    "gearFourthEffects": {
+      "click": "Klick · Kong Gun",
+      "context": "Rechtsklick · Culverin",
+      "charge": "Halten · King Kong Gun",
+      "middle": "Mittelklick · Leo Bazooka",
+      "circle": "Kreis · Black Mamba",
+      "hover": "Mausspur",
+      "arrival": "Eintritt",
+      "departure": "Austritt",
+      "combo": "Dreifachklick · Kong Organ",
+      "double": "Doppelklick · Double Culverin",
+      "flick": "Schnippen · Jet Culverin",
+      "wheel": "Scrollen",
+      "dwell": "Verweilen",
+      "stroke": "Ziehen",
+      "cobra": "Titelbild · King Cobra",
+      "reward": "Aufgabe · Cannonball",
+      "selection": "Auswahl",
+      "type": "Tippen",
+      "save": "Speichern",
+      "chapter": "Überschrift"
+    },
     "moonLionsHint": "Halte die linke Maustaste zum Aufladen und lass sie zum Angriff los. Zeichne einen Kreis für die Schutzkuppel oder drücke die mittlere Taste für die Vakuumhand.",
     "hinataHint": "Klicke rechts in einer H1-Überschrift auf das Bild, um die beiden Löwen zu rufen.",
     "capabilities": "Bewegung, Interaktion und Musik",
@@ -651,6 +674,13 @@
     "shanks": {
       "1": "Rothaar-Shanks",
       "2": "Kamusari"
+    },
+    "gear-fourth": {
+      "1": "Gear Fourth",
+      "2": "King Kong Gun",
+      "3": "Tankman",
+      "4": "Snakeman",
+      "5": "King Cobra"
     },
     "moon-lions": {
       "1": "Löwen im Mondlicht",

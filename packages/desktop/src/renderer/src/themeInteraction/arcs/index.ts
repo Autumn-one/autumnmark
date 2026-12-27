@@ -33,6 +33,7 @@ import { fireOath } from './marineford'
 import { dragonSeal } from './sevenGods'
 import { lastBell } from './rainBells'
 import { crowMoon } from '../itachi'
+import { gearReaction } from '../gearFourth'
 import { gateReaction } from '../eightGates'
 import { kiSurge } from './namek'
 import { spiritArrow } from './kikyo'
@@ -43,6 +44,7 @@ export type { Reaction } from './ink'
 
 const reactions = {
   madara: { duration: 1000, draw: madaraResponse },
+  gearFourth: { duration: 2170, draw: gearReaction },
   eightGates: { duration: 1660, draw: gateReaction },
   tempest: { duration: 1750, draw: tempestScene },
   paths: { duration: 1620, draw: paths },

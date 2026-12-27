@@ -1,0 +1,108 @@
+@font-face {
+  font-family: GearBrush;
+  src: url('./gear-fourth/brush.woff2?inline') format('woff2');
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --editorBgColor: #151214;
+  --editorColor: #e5d9d2;
+  --sideBarBgColor: #0e0c0d;
+  --themeColor: #ff7156;
+  --folio-ink: #fff0d7;
+  --folio-soft: #c9b8ae;
+  --folio-rule: #503032;
+  --folio-print: #ea4931;
+  --folio-second: #efb675;
+  --folio-tint: #281a1c;
+  --folio-quote: #241619;
+  --folio-inline: #ffc98a;
+  --folio-literal: #ffac9a;
+  --folio-mark: #6d2922;
+  --folio-mark-ink: #fff0cf;
+  --selectionColor: #8f2829;
+  --h1Color: #fff0d7;
+  --h3Color: #ffc08d;
+  --cover-font: GearBrush, KaiTi, 'Kaiti SC', serif;
+  --cover-art: url('./gear-fourth/boundman.webp?inline');
+  --cover-height: min(100cqi / 2.7, max(10cqi, 440px));
+  --cover-sky: #0b0809;
+  --cover-size: 7cqi;
+  --cover-shadow: none;
+  --cover-veil: #11090d66;
+  --gear-cut-1: 30%;
+  --gear-cut-2: 37%;
+  --gear-cut-3: 31%;
+  --gear-cut-4: 32%;
+  --gear-cut-5: 23%;
+  --chapter-rule: linear-gradient(90deg, #d32b22, transparent);
+  --chapter-icon: url('./gear-fourth/mark.svg?inline');
+  --chapter-end: none;
+  --divider-icon: var(--chapter-icon);
+  --subheading-mark: linear-gradient(106deg, transparent 20%, #ee3424 20% 36%, transparent 36% 46%, #bb3019 46% 62%, transparent 62% 72%, #ef9b42 72% 80%, transparent 80%);
+}
+body.picker-preview {
+  --cover-height: min(100cqi / 2.7, 210px);
+}
+.theme-sidebar::before {
+  background: url('./gear-fourth/dressrosa.webp?inline') center bottom / 100% auto no-repeat;
+  aspect-ratio: 1 / 2;
+  max-height: 60%;
+  mask-image: linear-gradient(transparent, #000 43%);
+  opacity: 0.82;
+}
+.side-bar .side-bar-file.active {
+  color: #ffe2ce;
+  background: linear-gradient(97deg, #8f241e99, #40171988);
+  box-shadow: inset 3px 0 var(--folio-print);
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope.mu-container h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --am-width: calc(2.7 * var(--am-height));
+    --gear-fade: linear-gradient(90deg, transparent var(--gear-cut, 37%), #000 calc(var(--gear-cut, 37%) + 8%));
+    --am-extension: var(--am-panorama, none) right center / auto var(--am-height) no-repeat;
+    padding: 0.25em calc(var(--am-width) * 0.64) 0.25em 3%;
+    font: 400 var(--am-title-size, clamp(18px, 7.4cqi, 86px))/1.24 var(--cover-font);
+    border-radius: 5px;
+    box-shadow: 0 1px #fe714c65, 0 9px 28px #09000440;
+  }
+  :scope.mu-container h1:is(.mu-atx-heading, .mu-setext-heading)::before {
+    mask-image: var(--gear-mask, var(--gear-fade));
+    background: var(--am-picture, var(--cover-art)) right center / contain no-repeat;
+  }
+  :scope.mu-container h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    position: relative;
+    -webkit-text-fill-color: var(--gear-ink, var(--h1Color));
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-inline: 1.46em 0;
+    background-size: calc(100% - 1.5em) 2px;
+    background-position: right center;
+    font: 400 1.85em/1.35 var(--cover-font);
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    width: 1.08em;
+    height: 1em;
+  }
+  :scope .mu-paragraph {
+    --strong-color: #ff785d;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) {
+    padding: 0.9em 1em 0.9em 3.3em;
+    background: linear-gradient(98deg, #74251c60, transparent 95%);
+    box-shadow: inset 3px 0 var(--folio-print);
+  }
+  :scope .mu-block-quote:not(.mu-github-alert)::before {
+    content: '“';
+    inset: 0.14em auto auto 0.23em;
+    width: auto;
+    height: auto;
+    background: none;
+    color: #eb5a38;
+    font: italic bold 3.3em/1 Georgia, serif;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph {
+    font: 600 1.08em/1.9 'Noto Serif SC', 'Songti SC', SimSun, serif;
+    color: #f9deba;
+  }
+}

@@ -477,6 +477,29 @@
     "animeHint": "Déplacez la souris, cliquez, double-cliquez ou faites un clic droit. Survolez un titre H1 pour animer sa couverture.",
     "shisuiHint": "Maintenez puis relâchez à pleine charge ou tracez un cercle pour Kotoamatsukami. Clic du milieu pour le déplacement instantané, Maj + clic du milieu pour les aiguilles émeraude.",
     "shanksHint": "Maintenez le bouton gauche puis relâchez pour Kamusari. Clic droit pour le fluide royal, clic central pour fendre le ciel. Tracez un cercle pour hisser le pavillon.",
+    "gearFourthHint": "Maintenez puis relâchez pour King Kong Gun. Clic droit pour Culverin, clic central pour Leo Bazooka et cercle pour Black Mamba.",
+    "gearFourthEffects": {
+      "click": "Clic · Kong Gun",
+      "context": "Clic droit · Culverin",
+      "charge": "Appui long · King Kong Gun",
+      "middle": "Clic central · Leo Bazooka",
+      "circle": "Cercle · Black Mamba",
+      "hover": "Traînée",
+      "arrival": "Entrée",
+      "departure": "Sortie",
+      "combo": "Triple clic · Kong Organ",
+      "double": "Double clic · Double Culverin",
+      "flick": "Balayage · Jet Culverin",
+      "wheel": "Défilement",
+      "dwell": "Survol",
+      "stroke": "Glisser",
+      "cobra": "Couverture · King Cobra",
+      "reward": "Tâche · Cannonball",
+      "selection": "Sélection",
+      "type": "Saisie",
+      "save": "Enregistrer",
+      "chapter": "Titre"
+    },
     "moonLionsHint": "Maintenez le bouton gauche pour charger, puis relâchez pour frapper. Tracez un cercle pour former un dôme ou cliquez sur le bouton central pour libérer la Paume du Vide.",
     "hinataHint": "Cliquez sur l’illustration à droite d’un titre de niveau 1 pour invoquer les deux lions.",
     "capabilities": "Animation, interaction et musique",
@@ -651,6 +674,13 @@
     "shanks": {
       "1": "Shanks le Roux",
       "2": "Kamusari"
+    },
+    "gear-fourth": {
+      "1": "Gear Fourth",
+      "2": "King Kong Gun",
+      "3": "Tankman",
+      "4": "Snakeman",
+      "5": "King Cobra"
     },
     "moon-lions": {
       "1": "Lions au clair de lune",

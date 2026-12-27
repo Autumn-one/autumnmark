@@ -165,6 +165,10 @@ export const featuredThemes = [
     keywords: '反叛的鲁路修 叛逆的鲁鲁修 魯路修 魯魯修 零之鎮魂曲 反逆のルルーシュ コードギアス 黑色骑士团 朱雀 C.C. Code Geass Lelouch of the Rebellion Zero Requiem'
   },
   {
+    id: 'gear-fourth', name: '四档 · 路飞', dark: true, background: '#151214',
+    keywords: '海贼王 航海王 海賊王 路飞 魯夫 路飛 四檔 弹跳人 坦克人 蛇人 武装色 猿王枪 大蛇炮 黑曼巴 ルフィ ギア4 One Piece Monkey D. Luffy Gear 4 Fourth Boundman Tankman Snakeman'
+  },
+  {
     id: 'eight-gates', name: '八门遁甲 · 夜凯', dark: true, background: '#100e10',
     keywords: '火影忍者 八门凯 八門遁甲 迈特凯 邁特凱 迈特·凯 夜凱 死门 夕象 昼虎 朝孔雀 マイト・ガイ Naruto Might Guy Maito Gai Eight Gates Night Guy'
   },

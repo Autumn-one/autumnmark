@@ -349,6 +349,9 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
         loop(glint, 'reflection', random(1.9, 4.2))
       }
       break
+    case 'gear-fourth':
+      flecks(title, full ? 23 : 9, ['#ff5125', '#ffb855', '#fff6df'], 'ember', [1, 3])
+      break
     case 'moon-lions':
       haze(title, 44, 64, 28, 60, '#48c8ff63', 'halo', 2.4)
       haze(title, 91, 72, 21, 58, '#7defff66', 'halo', 3.2)
@@ -657,6 +660,10 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'hinata':
       falls(air, 12, 'leaf', '#f39e36', '#b44b22', [7, 15], 19)
       flecks(air, 12, ['#efb557', '#f3d194'], 'glint', [2, 5])
+      break
+    case 'gear-fourth':
+      for (const side of [3, 97]) haze(air, side, 72, 14, 37, '#ffe9dd19', 'mist', 6)
+      flecks(air, full ? 32 : 12, ['#ff3724', '#ffd392', '#dd2816'], 'ember', [1.3, 3.1])
       break
     case 'eight-gates':
       for (let i = 0; i < (full ? 5 : 2); i++) {

@@ -40,6 +40,7 @@ import lightTheme from '../assets/themes/light.theme.css?inline'
 import pineInkStyles from '../assets/themes/pine-ink.theme.css?raw'
 import violetDiaryStyles from '../assets/themes/violet-diary.theme.css?raw'
 import folioStyles from '../assets/themes/folio.css?inline'
+import gearFourthStyles from '../assets/themes/gear-fourth.theme.css?raw'
 import eightGatesStyles from '../assets/themes/eight-gates.theme.css?raw'
 import illustratedFolioStyles from '../assets/themes/illustrated-folio.css?inline'
 import shinobiStyles from '../assets/themes/shinobi.css?inline'
@@ -125,6 +126,7 @@ const builtinStyles: Record<string, (css?: string) => string> = {
   'planetary-atlas': (css = planetaryAtlasStyles) => folio(lightTheme, illustratedFolioStyles, css),
   'konoha-dawn': (css = konohaDawnStyles) => folio(lightTheme, shinobiStyles, css),
   'konoha-scroll': (css = konohaScrollStyles) => folio(lightTheme, css),
+  'gear-fourth': (css = gearFourthStyles) => folio(dark(), afterSchoolStyles, css),
   'eight-gates': (css = eightGatesStyles) => folio(dark(), css),
   'night-orbit': (css = nightOrbitStyles) => folio(dark(), css),
   'grand-theatre': (css = grandTheatreStyles) => folio(dark(), css),

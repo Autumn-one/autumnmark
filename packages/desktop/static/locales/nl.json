@@ -477,6 +477,29 @@
     "animeHint": "Beweeg de muis, klik, dubbelklik of klik met rechts. Houd de muis boven een H1 om de omslag te animeren.",
     "shisuiHint": "Laat bij volledige lading los of teken een cirkel voor Kotoamatsukami. Klik met de middelste muisknop voor Shunshin en houd daarbij Shift ingedrukt voor smaragdgroene naalden.",
     "shanksHint": "Houd de linkermuisknop vast en laat los voor Kamusari. Rechtsklik voor koningshaki, klik met de middelste knop om de hemel te splijten. Teken een cirkel om de vlag te hijsen.",
+    "gearFourthHint": "Houd ingedrukt en laat los voor King Kong Gun. Rechtsklik voor Culverin, middelklik voor Leo Bazooka en teken een cirkel voor Black Mamba.",
+    "gearFourthEffects": {
+      "click": "Klik · Kong Gun",
+      "context": "Rechtsklik · Culverin",
+      "charge": "Vasthouden · King Kong Gun",
+      "middle": "Middelklik · Leo Bazooka",
+      "circle": "Cirkel · Black Mamba",
+      "hover": "Muispad",
+      "arrival": "Ingang",
+      "departure": "Uitgang",
+      "combo": "Driemaal klikken · Kong Organ",
+      "double": "Dubbelklik · Double Culverin",
+      "flick": "Veeg · Jet Culverin",
+      "wheel": "Scrollen",
+      "dwell": "Stilhouden",
+      "stroke": "Slepen",
+      "cobra": "Omslag · King Cobra",
+      "reward": "Taak · Cannonball",
+      "selection": "Selectie",
+      "type": "Typen",
+      "save": "Opslaan",
+      "chapter": "Kop"
+    },
     "moonLionsHint": "Houd de linkermuisknop ingedrukt en laat los om toe te slaan. Teken een cirkel voor een schild of druk op de middelste muisknop voor de vacuümpalm.",
     "hinataHint": "Klik op de illustratie rechts van een H1-kop om de twee leeuwen op te roepen.",
     "capabilities": "Beweging, interactie en muziek",
@@ -651,6 +674,13 @@
     "shanks": {
       "1": "Shanks de Roodharige",
       "2": "Kamusari"
+    },
+    "gear-fourth": {
+      "1": "Gear Fourth",
+      "2": "King Kong Gun",
+      "3": "Tankman",
+      "4": "Snakeman",
+      "5": "King Cobra"
     },
     "moon-lions": {
       "1": "Leeuwen in het maanlicht",

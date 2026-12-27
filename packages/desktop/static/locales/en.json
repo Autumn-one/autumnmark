@@ -606,6 +606,29 @@
     "animeHint": "Move the pointer, click, double-click or right-click. Hover over an H1 to animate its cover.",
     "shisuiHint": "Hold and release at full charge or trace a circle for Kotoamatsukami. Middle-click for Body Flicker, Shift + middle-click for emerald needles.",
     "shanksHint": "Hold and release the left button for Divine Departure. Right-click for Conqueror’s Haki, middle-click to split the sky or draw a circle to raise the flag.",
+    "gearFourthHint": "Hold and release for King Kong Gun. Right-click for Culverin, middle-click for Leo Bazooka or draw a circle for Black Mamba.",
+    "gearFourthEffects": {
+      "click": "Click · Kong Gun",
+      "context": "Right-click · Culverin",
+      "charge": "Hold · King Kong Gun",
+      "middle": "Middle-click · Leo Bazooka",
+      "circle": "Circle · Black Mamba",
+      "hover": "Steam trail",
+      "arrival": "Enter",
+      "departure": "Leave",
+      "combo": "Triple click · Kong Organ",
+      "double": "Double click · Double Culverin",
+      "flick": "Flick · Jet Culverin",
+      "wheel": "Scroll",
+      "dwell": "Hover",
+      "stroke": "Drag",
+      "cobra": "Cover · King Cobra",
+      "reward": "Task · Cannonball",
+      "selection": "Select",
+      "type": "Type",
+      "save": "Save",
+      "chapter": "Heading"
+    },
     "moonLionsHint": "Hold the left button to charge and release to strike. Trace a circle for a protective dome or middle-click for Vacuum Palm.",
     "hinataHint": "Click the illustration on the right of any H1 to summon the twin lions.",
     "capabilities": "Motion, interaction and music",
@@ -780,6 +803,13 @@
     "shanks": {
       "1": "Red-Haired Shanks",
       "2": "Divine Departure"
+    },
+    "gear-fourth": {
+      "1": "Gear Fourth",
+      "2": "King Kong Gun",
+      "3": "Tankman",
+      "4": "Snakeman",
+      "5": "King Cobra"
     },
     "moon-lions": {
       "1": "Moonlit Lions",

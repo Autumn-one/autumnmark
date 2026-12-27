@@ -477,6 +477,29 @@
     "animeHint": "マウスの移動、クリック、ダブルクリック、右クリックを試せます。大見出しにカーソルを置くと表紙が動きます。",
     "shisuiHint": "左ボタンを長押しして溜めてから離すか、円を描くと別天神。中クリックで瞬身の術、Shift＋中クリックで翠の千本。",
     "shanksHint": "左ボタンを長押しして離すと神避、右クリックで覇王色の覇気、中央クリックで天割れ。円を描くと赤髪海賊団の旗が現れます。",
+    "gearFourthHint": "左ボタンを長押しして離すと大猿王銃、右クリックで大蛇砲、中クリックで獅子バズーカ、円を描くとブラックマンバ。",
+    "gearFourthEffects": {
+      "click": "クリック · Kong Gun",
+      "context": "右クリック · Culverin",
+      "charge": "長押し · King Kong Gun",
+      "middle": "中クリック · Leo Bazooka",
+      "circle": "円 · Black Mamba",
+      "hover": "移動",
+      "arrival": "入場",
+      "departure": "退場",
+      "combo": "三連打 · Kong Organ",
+      "double": "ダブルクリック · Double Culverin",
+      "flick": "フリック · Jet Culverin",
+      "wheel": "スクロール",
+      "dwell": "ホバー",
+      "stroke": "ドラッグ",
+      "cobra": "表紙 · King Cobra",
+      "reward": "タスク · Cannonball",
+      "selection": "選択",
+      "type": "入力",
+      "save": "保存",
+      "chapter": "見出し"
+    },
     "moonLionsHint": "左ボタンを長押しし、離すと双獅拳を放ちます。円を描くと守護八卦六十四掌、中央ボタンで空掌を発動します。",
     "hinataHint": "レベル1の見出しの右側にあるイラストをクリックすると、双獅が現れます。",
     "capabilities": "動き・演出・音楽",
@@ -651,6 +674,13 @@
     "shanks": {
       "1": "赤髪のシャンクス",
       "2": "神避"
+    },
+    "gear-fourth": {
+      "1": "ギア4",
+      "2": "大猿王銃",
+      "3": "タンクマン",
+      "4": "スネイクマン",
+      "5": "王蛇"
     },
     "moon-lions": {
       "1": "月下の双獅",

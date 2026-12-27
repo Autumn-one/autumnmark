@@ -477,6 +477,29 @@
     "animeHint": "마우스를 움직이거나 클릭, 두 번 클릭, 오른쪽 클릭을 해 보세요. 큰 제목에 마우스를 올리면 표지가 움직입니다.",
     "shisuiHint": "왼쪽 버튼을 길게 눌렀다 놓거나 원을 그리면 코토아마츠카미가 발동합니다. 가운데 버튼은 순신, Shift와 가운데 버튼은 비취색 천본입니다.",
     "shanksHint": "왼쪽 버튼을 길게 눌렀다 놓으면 카무사리, 우클릭하면 패왕색 패기, 휠 클릭으로 하늘을 가릅니다. 원을 그리면 해적기가 나타납니다.",
+    "gearFourthHint": "길게 누른 후 놓으면 킹 콩 건, 우클릭은 컬버린, 휠 클릭은 레오 바주카, 원을 그리면 블랙 맘바가 발동합니다.",
+    "gearFourthEffects": {
+      "click": "클릭 · Kong Gun",
+      "context": "우클릭 · Culverin",
+      "charge": "길게 누르기 · King Kong Gun",
+      "middle": "휠 클릭 · Leo Bazooka",
+      "circle": "원 · Black Mamba",
+      "hover": "이동",
+      "arrival": "입장",
+      "departure": "퇴장",
+      "combo": "세 번 클릭 · Kong Organ",
+      "double": "더블 클릭 · Double Culverin",
+      "flick": "휙 밀기 · Jet Culverin",
+      "wheel": "스크롤",
+      "dwell": "대기",
+      "stroke": "드래그",
+      "cobra": "표지 · King Cobra",
+      "reward": "작업 · Cannonball",
+      "selection": "선택",
+      "type": "입력",
+      "save": "저장",
+      "chapter": "제목"
+    },
     "moonLionsHint": "왼쪽 버튼을 길게 눌렀다 놓으면 쌍사권을 날립니다. 원을 그리면 수호팔괘육십사장, 가운데 버튼을 누르면 공장이 발동합니다.",
     "hinataHint": "1단계 제목 오른쪽의 삽화를 클릭하면 두 사자가 나타납니다.",
     "capabilities": "모션, 상호작용 및 음악",
@@ -651,6 +674,13 @@
     "shanks": {
       "1": "빨간 머리 샹크스",
       "2": "카무사리"
+    },
+    "gear-fourth": {
+      "1": "기어 4",
+      "2": "킹 콩 건",
+      "3": "탱크맨",
+      "4": "스네이크맨",
+      "5": "킹 코브라"
     },
     "moon-lions": {
       "1": "달빛 아래 두 사자",

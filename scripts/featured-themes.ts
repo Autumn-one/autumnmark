@@ -8,6 +8,7 @@ import { battleSounds, scenes } from '../packages/desktop/src/renderer/src/theme
 const effectsDirectories: Record<string, string> = {
   shanks: 'shanks',
   'moon-lions': 'moonLions',
+  'gear-fourth': 'gearFourth',
   'xianni-danxin': 'danxin',
   'xianni-moon': 'moon',
   'willow-god': 'willow',

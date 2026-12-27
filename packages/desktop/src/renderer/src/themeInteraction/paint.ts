@@ -30,6 +30,8 @@ import { twinLions } from './hinata'
 import { paintFujihana, type FujihanaEffect } from './fujihana'
 import { arcFor, type Reaction } from './arcs'
 import { surgeDuration } from './namek/cover'
+import { gearWriting, coverMove, pageTimes } from './gearFourth'
+import { moves } from './gearFourth/moves'
 import { gateDurations, gateTransition } from './eightGates'
 import { isAnimeTheme } from '@shared/themeExperience'
 import type { Gesture } from './anime/actions'
@@ -61,6 +63,10 @@ const redHairTimings: Partial<Record<ResponseKind, number>> = {
 }
 const lionTimings: Partial<Record<ResponseKind, number>> = {
   click: 260, double: 405, context: 360, type: 220, open: 720, leave: 560, save: 680, reward: 540
+}
+const gearTimings: Partial<Record<ResponseKind, number>> = {
+  ...pageTimes, click: moves.click.duration, double: moves.double.duration, context: moves.context.duration,
+  save: moves.save.duration, reward: moves.reward.duration, chapter: moves.chapter.duration
 }
 const gateTimings: Partial<Record<ResponseKind, number>> = {
   click: 990, double: 990, context: 1630, open: gateDurations.arrival, leave: gateDurations.departure
@@ -99,6 +105,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
   const shanks = scene.effect === 'shanks'
   const lions = scene.effect === 'moonLions'
   const gates = scene.effect === 'eightGates'
+  const gear = scene.effect === 'gearFourth'
   const anime = isAnimeTheme(scene.effect) ? scene.effect : undefined
   const danxin = scene.effect === 'danxin'
   const willow = scene.effect === 'willow'
@@ -139,7 +146,9 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       const radius = full ? 255 : 168
       rect = new DOMRect(point.x - radius, point.y - radius, radius * 2, radius * 2)
     }
-    if ((gates && kind === 'scene') || ((shanks || gates) && kind === 'context')) {
+    if (gear && (kind === 'save' || kind === 'reward')) size = kind === 'save' ? 170 : 420
+    const gearStrike = gear && (kind === 'click' || kind === 'double' || kind === 'scene' || kind === 'context')
+    if (gearStrike || (gates && kind === 'scene') || ((shanks || gates) && kind === 'context')) {
       const left = Math.max(bounds.left, 0)
       const top = Math.max(bounds.top, 0)
       rect = new DOMRect(left, top, Math.min(bounds.right, window.innerWidth) - left, Math.min(bounds.bottom, window.innerHeight) - top)
@@ -147,7 +156,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     if (kind === 'context' && shisui) {
       point = besideMenu(point, bounds, full ? 61 : 41)
     } else if (kind === 'context' && !anime && !lions && !shanks) {
-      const radius = gates ? Math.min(bounds.width * .27, 240) : scene.effect === 'void' ? (full ? 140 : 92) : size / 2
+      const radius = gear || gates ? Math.min(bounds.width * .27, 240) : scene.effect === 'void' ? (full ? 140 : 92) : size / 2
       point = besideMenu(point, bounds, pupils ? Math.min(radius, bounds.width / 3, bounds.height / 3) : radius)
     }
     let response: {
@@ -177,7 +186,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const left = area?.left ?? point.x - width / 2
     const top = area?.top ?? point.y - height / 2
     const origin = { x: point.x - left, y: point.y - top }
-    const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind, shanks || gates || lions || shisui ? 1600000 : Infinity)
+    const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind, gear || shanks || gates || lions || shisui ? 1600000 : Infinity)
     if (!c) return
     const { canvas } = c
     if (shisui && (kind === 'click' || kind === 'reward' || kind === 'scene' || kind === 'open')) {
@@ -199,12 +208,13 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const storm = scene.effect === 'clash' && kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
     const heavenDuration = scene.effect === 'heavenWheel' ? heavenDurations[kind] : undefined
     const namekDuration = scene.effect === 'kiSurge' && kind === 'scene' ? surgeDuration(artwork.slot) : undefined
+    const gearTiming = gear ? (kind === 'scene' ? moves[coverMove(artwork.slot)].duration : gearTimings[kind]) : undefined
     const gateTiming = shisui ? shisuiTimings[kind] : shanks ? redHairTimings[kind] : lions ? lionTimings[kind] : gates ? gateTimings[kind] : undefined
     const flowerDuration = jietian && kind === 'context' ? 2120 : undefined
     const themeDuration = danxin ? danxinDurations[kind] : willow ? willowDurations[kind] : undefined
     const windDuration = wind ? windDurations[kind] : undefined
     const themedDuration = huang ? huangDurations[kind] : themeDuration
-    const duration = response?.duration ?? gateTiming ?? windDuration ?? flowerDuration ?? themedDuration ?? heavenDuration ?? namekDuration ?? durationMs(kind, full, arc?.duration)
+    const duration = response?.duration ?? gearTiming ?? gateTiming ?? windDuration ?? flowerDuration ?? themedDuration ?? heavenDuration ?? namekDuration ?? durationMs(kind, full, arc?.duration)
     function frame(now: number) {
       start ??= now
       const t = Math.max(0, (now - start) / duration)
@@ -221,6 +231,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         shisuiWriting(c, kind, t, width, height)
       } else if (shanks && (kind === 'open' || kind === 'leave' || kind === 'type')) {
         shanksWriting(c, kind, t, width, height)
+      } else if (gear && (kind === 'open' || kind === 'leave' || kind === 'type' || kind === 'chapter')) {
+        gearWriting(c, kind, t, width, height)
       } else if (lions && (kind === 'open' || kind === 'leave' || kind === 'type')) {
         moonWriting(c, kind, t, width, height)
       } else if (crow && (kind === 'type' || kind === 'open' || kind === 'leave')) {

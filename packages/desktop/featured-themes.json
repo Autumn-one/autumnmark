@@ -1262,6 +1262,33 @@
         "themeCovers/art/code-geass-5.webp": "ecc44408ef7cfe8ea65c17439daf4167c675600e1a3df7a4089d3ca39ac6beab"
       }
     },
+    "gear-fourth": {
+      "revision": 1,
+      "files": {
+        "assets/themes/gear-fourth.theme.css": "1076923894b8716711ebe40049cd0a292b30601a4f9a529043f9e33c09cc24b7",
+        "assets/themes/gear-fourth/boundman.webp": "a50f6bb9acdb3b9ff03c32e0aff34fd9ae3e91c4c83ead13712e38b434088cbf",
+        "assets/themes/gear-fourth/brush.woff2": "7ce43ef268a0288222bf9bd98a29a5c14b98e122bfdf64389c39917e111b3391",
+        "assets/themes/gear-fourth/dressrosa.webp": "4bae0bd3b606c2b361b5db8aafbcae3f9495552a328e05ad54b1ad884d4acc4e",
+        "assets/themes/gear-fourth/mark.svg": "46e502bb2f0e3ec734d443720da63a7f28e47825f6360413a02f29e02eba1a1d",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/rift.ogg": "c9999e6e71c663261ff652931e13c03d2cf7cfce72226eadc7976221beb412f7",
+        "themeAudio/sounds/spark.ogg": "a9d8d81c8c3ecc5230fb5a0084ecd1c62e382ae8f8af31aa740ae4d4c4bde1c8",
+        "themeAudio/sounds/waves.ogg": "d787a9843e91993660055094c2253d612adb87c8bb543f08960d559be89c838c",
+        "themeCovers/art/gear-fourth-1-wide.webp": "332f0df4c37195d43076aaa3fa82fc8af16b1fada4cf8c10c69b1287ee7ce1c0",
+        "themeCovers/art/gear-fourth-2-wide.webp": "d6993e7d67d698e7f1f387a25580ba1210d1b9811ff20d7e1ac4766419e81bc2",
+        "themeCovers/art/gear-fourth-2.webp": "d8c50f0c24c0a99844aa992e381fb691cdc2c70ef57f58e27ba2a63c2ce1a88a",
+        "themeCovers/art/gear-fourth-3-wide.webp": "f8ae63899cdd76eb79c99460e0895eea9922d064160534d5e746529adba225ca",
+        "themeCovers/art/gear-fourth-3.webp": "54315f231dca62ca4ef96c7b832638671c25c4e6d456ddf78fcb14c5db6f039b",
+        "themeCovers/art/gear-fourth-4-wide.webp": "57b520de2c213fe5f0c45a28fa80d709e7f0075a30f0f129eac54d8ae0da3f04",
+        "themeCovers/art/gear-fourth-4.webp": "df5de1e45defef4b05e27bb361451981c7a9d073c1d041aa7380d15abd543428",
+        "themeCovers/art/gear-fourth-5-wide.webp": "2d33f90072f19304dc54a6b586097208fc24bcd3ec2c793c8cb773cba099fd78",
+        "themeCovers/art/gear-fourth-5.webp": "ed90f3ac7ae1a110456e2dc5edf70e614467cb9feb82ce4bbce3c14356c71844",
+        "themeInteraction/gearFourth/charge.webp": "e9c1886b8e0809875349d9a0ee02637acf1bd6cf44444152bb3c1779969f3ad7",
+        "themeInteraction/gearFourth/palm.webp": "ee70bc416e50f0987c7bb8cf56814f539b2f0b51c27cc01daa12f74eb6d349ad",
+        "themeInteraction/gearFourth/strike.webp": "b1f88fb9c6f510d17554feb8b87daf39d2018ddc2394470cdb282c755249d18e"
+      }
+    },
     "eight-gates": {
       "revision": 1,
       "files": {

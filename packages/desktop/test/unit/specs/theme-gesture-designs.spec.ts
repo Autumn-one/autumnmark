@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { featuredThemes } from 'common/theme'
 import { defaults, gestureKeys } from '@shared/themeExperience'
+import { coverMove, gearPreviews } from '@/themeInteraction/gearFourth'
 import { moonResponse } from '@/themeInteraction/moon'
 import { designs } from '@/themeInteraction/designs'
 import { duelEffects, paintDuelEffect } from '@/themeInteraction/duelGallery'
@@ -69,6 +70,17 @@ describe('featured theme choreography', () => {
       signatures.set(signature, id)
     }
     expect(signatures.size).toBe(featuredThemes.length)
+  })
+
+  it('replays all Gear Fourth gestures and keeps the five cover techniques distinct', () => {
+    const { c, calls } = geometryProbe()
+    expect([1, 2, 3, 4, 5].map(coverMove)).toEqual(['click', 'charge', 'reward', 'circle', 'cobra'])
+    expect(new Set(gearPreviews.map(effect => effect.label)).size).toBe(20)
+    for (const effect of gearPreviews) {
+      calls.length = 0
+      for (const t of [0, 0.2, 0.48, 0.69, 1]) effect.paint(c, t)
+      expect(calls.some(([name]) => name === 'fill' || name === 'stroke'), effect.label).toBe(true)
+    }
   })
 
   it('keeps the five Moon Star covers distinct even before the sprites have decoded', () => {

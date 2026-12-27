@@ -19,6 +19,7 @@ const accents = {
   inuyasha: [[65, 16, '#fffdb7'], [71, 51, '#ff9aef'], [66, 29, '#ffe780'], [82, 61, '#ffd098']],
   'attack-on-titan': [[77, 19, '#ffd080'], [70, 57, '#ff6d24'], [70, 66, '#ffd68a'], [70, 29, '#fff8b5']],
   shanks: [[35, 76, '#ff8648']],
+  'gear-fourth': [[64, 22, '#ffcb74'], [78, 50, '#ff9d68'], [73, 22, '#c0a9fc'], [55, 58, '#ffa535']],
   'moon-lions': [[72, 54, '#cebaff'], [87, 52, '#67dfff']],
   hinata: [[25, 50, '#b8a3e7'], [27, 71, '#da773a'], [28, 77, '#54caff'], [16, 84, '#f2ba6a']],
   jujutsu: [[21, 52, '#ff6d70', 'flash'], [24, 56, '#76d6bd', 'shadow'], [20, 50, '#ffaf72', 'nail'], [20, 50, '#ff5367', 'slash']],
@@ -176,8 +177,13 @@ export function titleLayoutRules(base: string, headings: readonly { title: strin
         '-webkit-text-fill-color:var(--shanks-lettering,currentColor);text-shadow:none;white-space:nowrap;transform:rotate(-4deg)}'
     }).join('\n')
   }
-  if (base === 'double-pupils') {
+  if (base === 'double-pupils' || base === 'gear-fourth') {
     return headings.map(({ title }, index) => {
+      if (base === 'gear-fourth') {
+        // Reveal printed lettering only when both the H1 and the currently pinned illustration agree.
+        const slot = ['四档', '大猿王枪', '坦克人', '蛇人', '王蛇'].indexOf(title) + 1
+        if (slot) return `${coverSelector}:nth-child(${index + 1} of ${coverHeading}):not(.mu-active){--gear-mask-${slot}:none;--gear-ink-${slot}:transparent}`
+      }
       const units = Array.from(title).reduce((sum, char) => sum + (/^[ -~]$/.test(char) ? 0.55 : 1), 0)
       if (units <= 3) return ''
       const size = Math.max(4.2, 31 / units).toFixed(2)
@@ -217,6 +223,7 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
   const rule = (position: string, slot: number) => `${coverSelector}:nth-child(${position} of ${coverHeading}){
     --am-slot:${slot};
     ${base === 'shanks' ? slot === 2 ? '--shanks-shade:#100708e3;--shanks-measure:32cqi;' : '--shanks-shade:transparent;--shanks-measure:46cqi;' : ''}
+    ${base === 'gear-fourth' ? `--gear-cut:var(--gear-cut-${slot});--gear-mask:var(--gear-mask-${slot},var(--gear-fade));--gear-ink:var(--gear-ink-${slot},var(--h1Color));` : ''}
     ${base === 'moon-lions' ? '--lions-edge:var(--lions-edge-' + slot + ');' : ''}
     ${base === 'jujutsu' ? `--jjk-seal:var(--jjk-seal-${slot});--jjk-name:var(--jjk-name-${slot});--jjk-caption:var(--jjk-caption-${slot});` : ''}
     --am-caption:var(--cover-caption-${slot},var(--cover-caption));
@@ -226,7 +233,7 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
     --am-color:var(--am-color-${slot},transparent);
     ${base === 'fujihana' ? `--am-label:var(--am-label-${slot});` : ''}
     --am-frame-name:${slot === 1 ? '--am-original' : 'none'};
-    --am-glow:${slot === 1 || base === 'shisui' || base === 'monv' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'double-pupils' || base === 'huang-tiandi' || base === 'willow-god' || base === 'xianni-danxin' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' ? 'none' : 'am-cover-glow'};
+    --am-glow:${slot === 1 || base === 'gear-fourth' || base === 'shisui' || base === 'monv' || base === 'haku' || base === 'eren' || base === 'berserk' || base === 'twin-shi' || base === 'shi-yi' || base === 'huo-linger' || base === 'double-pupils' || base === 'huang-tiandi' || base === 'willow-god' || base === 'xianni-danxin' || base === 'sand-bone' || base === 'dorothy' || base === 'mar-heaven' || base === 'tempest' || base === 'parasyte' || base === 'madara' || base === 'code-geass' ? 'none' : 'am-cover-glow'};
   }`
   const rules = plan.order.map((slot, index) => rule(`${plan.order.length}n+${index + 1}`, slot))
   if (base === 'monv') {

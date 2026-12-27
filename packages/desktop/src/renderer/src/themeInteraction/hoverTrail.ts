@@ -32,6 +32,7 @@ import { crowTrail } from './itachi'
 import { braid } from './dorothy/magic'
 import { electricTrail } from './namek/gestures'
 import { boneTrail } from './sevenGods'
+import { gearTrail } from './gearFourth'
 import { steamTrail } from './eightGates'
 
 interface Mark {
@@ -69,9 +70,10 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
   const danxin = scene.effect === 'danxin'
   const seven = scene.effect === 'dragonSeal'
   const lions = scene.effect === 'moonLions'
+  const gear = scene.effect === 'gearFourth'
   const shisui = scene.effect === 'shisui'
   const shanks = scene.effect === 'shanks'
-  const continuous = shisui || shanks || lions || seven || danxin || wind || jietian || crow || pupils || madara || mulberry || willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek || gates
+  const continuous = gear || shisui || shanks || lions || seven || danxin || wind || jietian || crow || pupils || madara || mulberry || willow || silk || nerve || paths || tempest || gems || command || iron || duel || sand || fire || tianya || namek || gates
   const limit = continuous ? 32 : teng ? 48 : full ? 8 : 6
   const duration = danxin || seven ? 430 : shisui || wind || lions ? 180 : jietian ? 440 : crow ? 420 : namek ? 270 : command || iron || duel || pupils || madara || mulberry ? 360 : tempest ? 465 : gems || teng ? 380 : continuous ? 218 : dust?.duration ?? 450
   const width = dust?.rect.width ?? (full ? 174 : 110)
@@ -149,6 +151,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         else if (jietian) rainbowTrail(pen, points)
         else if (shisui) current(pen, points, now / 1000)
         else if (crow) crowTrail(pen, points, full)
+        else if (gear) gearTrail(pen, points)
         else if (gates) steamTrail(pen, points, now)
         else if (namek) electricTrail(pen, points, now / 1000, true)
         else if (tianya) swordTrail(pen, points, now / 1000, full ? 1 : 0.72)

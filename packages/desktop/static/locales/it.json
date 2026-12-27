@@ -477,6 +477,29 @@
     "animeHint": "Muovi il mouse, fai clic, doppio clic o clic destro. Fermati su un titolo H1 per animare la copertina.",
     "shisuiHint": "Rilascia a carica completa o traccia un cerchio per Kotoamatsukami. Clic centrale per lo spostamento istantaneo, Maiusc + clic centrale per gli aghi di smeraldo.",
     "shanksHint": "Tieni premuto il tasto sinistro e rilascialo per Kamusari. Il clic destro scatena l’ambizione del re, quello centrale squarcia il cielo. Disegna un cerchio per issare la bandiera.",
+    "gearFourthHint": "Tieni premuto e rilascia per King Kong Gun. Clic destro per Culverin, clic centrale per Leo Bazooka e un cerchio per Black Mamba.",
+    "gearFourthEffects": {
+      "click": "Clic · Kong Gun",
+      "context": "Clic destro · Culverin",
+      "charge": "Pressione lunga · King Kong Gun",
+      "middle": "Clic centrale · Leo Bazooka",
+      "circle": "Cerchio · Black Mamba",
+      "hover": "Scia",
+      "arrival": "Ingresso",
+      "departure": "Uscita",
+      "combo": "Triplo clic · Kong Organ",
+      "double": "Doppio clic · Double Culverin",
+      "flick": "Scatto · Jet Culverin",
+      "wheel": "Scorrimento",
+      "dwell": "Sosta",
+      "stroke": "Trascina",
+      "cobra": "Copertina · King Cobra",
+      "reward": "Attività · Cannonball",
+      "selection": "Selezione",
+      "type": "Scrittura",
+      "save": "Salva",
+      "chapter": "Titolo"
+    },
     "moonLionsHint": "Tieni premuto il pulsante sinistro e rilascialo per attaccare. Traccia un cerchio per creare una barriera o premi il pulsante centrale per il Palmo del Vuoto.",
     "hinataHint": "Fai clic sull’illustrazione a destra di un titolo di livello 1 per evocare i due leoni.",
     "capabilities": "Movimento, interazione e musica",
@@ -651,6 +674,13 @@
     "shanks": {
       "1": "Shanks il Rosso",
       "2": "Kamusari"
+    },
+    "gear-fourth": {
+      "1": "Gear Fourth",
+      "2": "King Kong Gun",
+      "3": "Tankman",
+      "4": "Snakeman",
+      "5": "King Cobra"
     },
     "moon-lions": {
       "1": "Leoni al chiaro di luna",

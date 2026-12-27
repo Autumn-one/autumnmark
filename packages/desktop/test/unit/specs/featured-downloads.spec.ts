@@ -47,6 +47,12 @@ it.each(Object.keys(bundled.themes))('keeps packaged styles, covers and motion s
       expect(pack.media[asset]).toMatch(/^data:image\//)
     }
   }
+  if (name === 'gear-fourth') {
+    for (const pose of ['charge', 'strike', 'palm']) {
+      expect(pack.media['themeInteraction/gearFourth/' + pose + '.webp']).toMatch(/^data:image\/webp;base64,/)
+    }
+    expect(embedFeaturedMedia(pack.css, pack.media)).toContain('data:font/woff2')
+  }
   if (name === 'moon-lions') {
     for (const sheet of ['techniques', 'portrait', 'script', 'sight', 'return']) {
       expect(pack.media['themeInteraction/moonLions/' + sheet + '.webp']).toMatch(/^data:image\/webp;base64,/)
