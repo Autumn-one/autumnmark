@@ -11,6 +11,7 @@ export interface Loop extends Point {
   origin: number
 }
 
+export const loopWindowMs = 1900
 const minLoopPoints = 6
 const minLoopSize = 44
 const minLoopAspect = 0.55
@@ -103,7 +104,7 @@ function closedLoop(hit: Point, path: Sample[], start: number, end: number): Loo
 }
 
 // Scan backwards so the approach to the circle doesn't count as part of the loop.
-export function circleIn(path: Sample[], keepTrace = false): Loop | undefined {
+export function circleIn(path: Sample[], keepTrace = false, windowMs = loopWindowMs): Loop | undefined {
   const n = path.length
   const end = path[n - 1]
   if (!end || n < minLoopPoints) return
@@ -123,7 +124,7 @@ export function circleIn(path: Sample[], keepTrace = false): Loop | undefined {
   for (let i = n - 2; i >= 0; i--) {
     const a = path[i]
     const b = path[i + 1]
-    if (end.time - a.time > 1900) break
+    if (end.time - a.time > windowMs) break
     if (i <= n - minLoopPoints &&
       Math.max(a.x, b.x) >= segLeft && Math.min(a.x, b.x) <= segRight &&
       Math.max(a.y, b.y) >= segTop && Math.min(a.y, b.y) <= segBottom) {

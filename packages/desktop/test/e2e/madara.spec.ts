@@ -35,6 +35,7 @@ test('Madara keeps live titles editable and offers nine replayable techniques', 
     const effects = gallery.locator('.effects button')
     await expect(effects).toHaveCount(9)
     await expect(effects.nth(2)).toContainText('天碍震星')
+    await expect(effects.nth(4)).toContainText('画圈 · 无限月读')
     for (const button of await effects.all()) {
       await button.click()
       await gallery.locator('input').evaluate((input: HTMLInputElement) => {
@@ -98,15 +99,13 @@ test('Madara paints gestures outside the text and clears them for reduced motion
     await mouse.click(x, y, { button: 'middle' })
     await painted('middle')
     await page.keyboard.press('Escape')
-    await host.evaluate((el, { x, y }) => {
-      for (let i = 0; i <= 30; i++) {
-        const angle = i * Math.PI / 15
-        el.dispatchEvent(new PointerEvent('pointermove', {
-          isPrimary: true, pointerType: 'mouse', clientX: x + 68 * Math.cos(angle), clientY: y + 68 * Math.sin(angle)
-        }))
-      }
-    }, { x, y })
+    for (let i = 0; i <= 32; i++) {
+      const angle = i * Math.PI / 16
+      await mouse.move(x + 85 * Math.cos(angle), y + 72 * Math.sin(angle))
+    }
     await painted('circle')
+    await mouse.move(x, bounds.y - 5)
+    await expect(page.locator('[data-design="madara"][data-response="circle"]')).toBeVisible()
     await mouse.click(x, y, { button: 'right' })
     await painted('context')
     await page.keyboard.press('Escape')
@@ -120,6 +119,38 @@ test('Madara paints gestures outside the text and clears them for reduced motion
     await mouse.click(x, y)
     await expect(page.locator('.theme-response')).toHaveCount(0)
     expect(readFileSync(filePath, 'utf8')).toBe(original)
+  } finally {
+    await app.close()
+  }
+})
+
+test('Madara recognizes a slow reverse circle in gentle mode without a hover trail', async() => {
+  const { app, page } = await launchWithMarkdown('A quiet river.', {
+    preferences: { ...preferences, themeExperiences: [{ ...defaults(theme), hover: false }] }
+  })
+  try {
+    await page.bringToFront()
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const host = page.locator('.editor-wrapper')
+    await expect(host).toHaveAttribute('data-motion-theme', theme)
+    await host.evaluate(el => {
+      const box = el.getBoundingClientRect()
+      for (let i = 0; i <= 50; i++) {
+        const angle = -i * Math.PI / 25
+        const event = new PointerEvent('pointermove', {
+          isPrimary: true, pointerType: 'mouse',
+          clientX: box.left + box.width / 2 + 92 * Math.cos(angle) + 5 * Math.sin(3 * angle),
+          clientY: box.top + box.height / 2 + 78 * Math.sin(angle)
+        })
+        Object.defineProperty(event, 'timeStamp', { value: 1 + i * 50 })
+        el.dispatchEvent(event)
+      }
+    })
+    const circle = page.locator('[data-design="madara"][data-response="circle"]')
+    await expect(circle).toBeVisible()
+    await expect(page.locator('[data-response="hover"]')).toHaveCount(0)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(circle).toHaveCount(0)
   } finally {
     await app.close()
   }

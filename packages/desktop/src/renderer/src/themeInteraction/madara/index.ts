@@ -105,7 +105,11 @@ function cast(kind: MadaraEffect) {
 
 export const madara: Design = {
   release: cast('release'),
-  circle: cast('circle'),
+  circle(c, { viewport, t, path, i, a }) {
+    const { x, y, width, height } = viewport ?? { x: 50, y: 50, width: 100, height: 100 }
+    c.translate(-x, -y)
+    battlefield(c, width, height).moon(t, x, y, path, i || 1, a)
+  },
   middle: cast('middle'),
   combo: cast('double'),
   arrival(c, { t }) {

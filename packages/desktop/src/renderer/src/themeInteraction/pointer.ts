@@ -14,7 +14,7 @@ import { prepareForest } from './pineInk/paint'
 import { prepareTianya } from './tianya/sky'
 import { watchHuangScroll } from './huang/scroll'
 import { prepareBattlefield } from './monv/spells'
-import { circleIn, distance, flickFrom, nextCombo, type Loop, type Sample } from './pointerPath'
+import { circleIn, distance, flickFrom, loopWindowMs, nextCombo, type Loop, type Sample } from './pointerPath'
 
 const holdDelay = 420
 const flickSettleMs = 56
@@ -66,6 +66,8 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     prepareTianya(options.circle, options.middle)
   }
   const madara = id === 'madara'
+  const circleWindow = madara ? 2800 : loopWindowMs
+  const keepTrace = namek || madara
   const jietian = scene.effect === 'jietian'
   if (jietian && options.circle) void prepareBattlefield()
   const traceCircle = (bijuu || shanks || lions || seven || moon || danxin || wind || madara || fire || sharingan || pupils || mulberry || jietian || namek || gear || gates || tianya || kimimaro || id === 'code-geass' || id === 'berserk' || id === 'shi-yi' || id === 'twin-shi' || id === 'huang-tiandi' || id === 'willow-god') && options.circle
@@ -223,7 +225,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     if (line.length >= 160) line.splice(0, line.length, ...line.filter((_, i) => i % 2 === 0))
     line.push(point)
     if (traceCircle) {
-      const loop = circleIn(line, namek)
+      const loop = circleIn(line, keepTrace, circleWindow)
       if (loop) {
         press = undefined
         art.circle(loop)
@@ -345,19 +347,19 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
         if (pendingFlick) pendingFlick.end = next
         continue
       }
-      while (path.length && next.time - path[0].time > 1900) path.shift()
+      while (path.length && next.time - path[0].time > circleWindow) path.shift()
       if (path.length >= 256) path.splice(0, 128, ...path.slice(0, 128).filter((_, i) => i % 2 === 0))
       path.push(next)
       if (!framePrevious) framePrevious = next
       added = true
       if (options.circle && !triggeredCircle) {
-        const loop = circleIn(path, namek)
+        const loop = circleIn(path, keepTrace, circleWindow)
         if (loop) {
           triggeredCircle = true
           cancelPath()
           // Continuous fast spinning would otherwise restart the animation from frame zero on every loop.
           const playingSameCircle = art.current() === 'circle' && !!lastCircle &&
-            (seven || moon || fire || sharingan || pupils || mulberry || namek || gear || gates || jietian || next.time - lastCircle.time < circleRetriggerMs) &&
+            (madara || seven || moon || fire || sharingan || pupils || mulberry || namek || gear || gates || jietian || next.time - lastCircle.time < circleRetriggerMs) &&
             distance(loop, lastCircle) < Math.max(loop.radius, lastCircle.radius) * 1.6
           if (!playingSameCircle) {
             lastCircle = { ...loop, time: next.time }
@@ -391,7 +393,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     const kind = event.type === 'pointerenter' ? 'arrival' : 'departure'
     // Preserve an active middle-click burst when native autoscroll emits boundary pointer events.
     if ((gear || bijuu || shanks || lions || shisui) && (art.current() === 'release' || art.current() === 'circle')) return
-    if (art.current() === 'middle' || ((seven || namek || sharingan || pupils || id === 'huang-tiandi') && art.current() === 'circle')) return
+    if (art.current() === 'middle' || ((madara || seven || namek || sharingan || pupils || id === 'huang-tiandi') && art.current() === 'circle')) return
     if (kind === 'departure') reset()
     if (options[kind] && activePane() && event.pointerType === 'mouse' && !event.buttons &&
       !modified(event) && available()) art.edge(kind, sample(event))
@@ -421,7 +423,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   host.addEventListener('pointerleave', () => {
     if (teng) cancelRest()
     if ((gear || shanks || lions || shisui) && art.current() === 'release') return
-    if ((gear || shanks || lions || seven || namek || sharingan || pupils) && art.current() === 'circle') {
+    if ((madara || gear || shanks || lions || seven || namek || sharingan || pupils) && art.current() === 'circle') {
       cancelRest()
       cancelPath()
       return

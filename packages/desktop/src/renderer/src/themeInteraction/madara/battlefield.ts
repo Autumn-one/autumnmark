@@ -1,4 +1,5 @@
 import type { Pen } from '../arcs/ink'
+import type { Point } from '../canvas'
 import { prepareSprite } from '../sprite'
 
 const PI = Math.PI
@@ -335,6 +336,45 @@ export function fireWave(c: Pen, t: number) {
   }
 }
 
+function moonSeal(c: Pen, t: number, radius: number, trace: readonly Point[] | undefined, spin: number, origin: number) {
+  const tighten = out(ramp(t, 0.035, 0.24))
+  const seal = new Path2D()
+  if (trace?.length && tighten < 1) {
+    // Preserve the drawn silhouette as it closes, then pull each point onto the lunar rim.
+    for (const { x, y } of trace) {
+      const scale = 1 + tighten * (radius / max(1, Math.hypot(x, y)) - 1)
+      seal.lineTo(x * scale, y * scale)
+    }
+    seal.closePath()
+  } else {
+    seal.arc(0, 0, radius, 0, TAU)
+  }
+  c.save()
+  c.lineJoin = 'round'
+  c.shadowColor = '#ff2412'
+  c.shadowBlur = 10
+  path(c, seal, '#ff160777', 6)
+  path(c, seal, '#ffdbad', 1.6)
+  c.shadowBlur = 0
+  const angle = origin + spin * (out(t / 0.55) * 3.7 + t * 2)
+  for (let i = 0; i < 3; i++) {
+    const a = angle + i * TAU / 3
+    at(c, 0, 0, a, 1, tighten, () => {
+      c.scale(1, spin)
+      ring(c, radius * 1.04, '#ff5142', 2, -1.65, 0)
+      ring(c, radius * 1.07, '#ffae8c', 1, -0.85, 0)
+      light(c, radius, 0, 21, 21, '#ff2909')
+      disk(c, radius, 0, 3, '#fff7df')
+      for (let j = 1; j < 18; j++) {
+        const d = radius * (1.04 + noise(j + 19 * i) * 0.13)
+        const theta = -j * 0.094
+        disk(c, d * cos(theta), d * sin(theta), 2.2 - j * 0.1, '#ff9975')
+      }
+    })
+  }
+  c.restore()
+}
+
 export function battlefield(c: Pen, W: number, H: number) {
   const R = min(W * 0.73, H)
   function flareEye(t: number, x: number, y: number) {
@@ -590,18 +630,22 @@ export function battlefield(c: Pen, W: number, H: number) {
       }
     })
   }
-  function moon(t: number, x: number, y: number) {
-    const u = out(t / 0.48)
+  function moon(t: number, x: number, y: number, trace?: readonly Point[], spin = 1, origin = -PI / 2) {
+    const u = out(ramp(t, 0.06, 0.48))
     const r = R * 0.393 * u
     const px = x + (W / 2 - x) * u
     const py = y + (H * 0.46 - y) * u
     const a = fade(t, 0.06, 0.76)
-    c.fillStyle = 'rgba(28,0,7,' + a * 0.81 + ')'
+    const dusk = c.createRadialGradient(px, py, 0, px, py, max(W, H) * 0.78)
+    dusk.addColorStop(0, 'rgba(28,0,7,' + a * 0.95 + ')')
+    dusk.addColorStop(0.54, 'rgba(28,0,7,' + a * 0.68 + ')')
+    dusk.addColorStop(1, '#1c000700')
+    c.fillStyle = dusk
     c.fillRect(0, 0, W, H)
     at(c, px, py, 0, 1, a, () => {
       light(c, 0, 0, W * 0.95, H * 0.92, '#ed070e', 0.67)
       for (let i = 0; i < 112; i++) {
-        const angle = TAU * noise(13 * i) + 0.122 * t
+        const angle = TAU * noise(13 * i) + spin * 0.122 * t
         const length = W * (0.1 + noise(i) * 0.67) * u
         const spread = 0.003 + 0.034 * noise(i * 1.3)
         const ray = new Path2D()
@@ -615,7 +659,7 @@ export function battlefield(c: Pen, W: number, H: number) {
       ripple(c, W * 0.44, ramp(t, 0.36, 1), '#ff8277')
       light(c, 0, 0, r * 1.7, r * 1.7, '#ff3216', 1)
       at(c, 0, 0, -0.34, r, 1, () => {
-        pupil(c, 'moon', out(t / 0.65) * 2.6)
+        pupil(c, 'moon', spin * out(t / 0.65) * 2.6)
         for (let i = 0; i < 30; i++) {
           const a = noise(i) * TAU
           const d = noise(i + 7) * 0.84
@@ -623,7 +667,7 @@ export function battlefield(c: Pen, W: number, H: number) {
         }
         ring(c, 1.01, '#ffbca9', 0.018)
       })
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 16 && r > 0; i++) {
         const j = i % 2 === 0 ? 1 : -1
         const h = (noise(i + 4) * 1.8 - 0.9) * r
         const dx = j * r * (0.21 + noise(i + 5) * 1.68) + j * (1 - t) * r * 0.7
@@ -636,6 +680,9 @@ export function battlefield(c: Pen, W: number, H: number) {
         cloud.lineTo(dx + l, h + noise(i) * R * 0.043)
         path(c, cloud, i % 4 ? '#1c0711b4' : '#46050fb5')
       }
+      at(c, 0, 0, 0, 1, 1 - ramp(t, 0.49, 0.72), () => {
+        moonSeal(c, t, R * (0.18 + 0.255 * u), trace, spin, origin)
+      })
       glowstar(c, W * 0.74, '#ff2616', fade(ramp(t, 0.28, 0.71), 0.28, 0.35))
     })
   }

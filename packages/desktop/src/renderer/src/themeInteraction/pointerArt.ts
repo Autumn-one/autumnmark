@@ -459,16 +459,18 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     stage('charge', point, (pupils ? 194 : wind ? 124 : 100) * scale, madara ? chargeTime : 1100, art)
   }
 
-  function madaraCast(kind: 'release' | 'middle' | 'circle', point: Point, power = 1) {
+  function madaraCast(kind: 'release' | 'middle' | 'circle', point: Point | Loop, power = 1) {
     const duration = durations[kind]
-    const radius = full ? Infinity : kind === 'middle' ? 420 : 310
+    const loop = 'spin' in point ? point : undefined
+    const path = loop?.trace?.map(p => ({ x: p.x - point.x, y: p.y - point.y }))
+    const radius = full ? Infinity : kind === 'middle' ? 420 : Math.max(310, (loop?.radius ?? 0) * 1.65)
     animate(kind, point, radius, duration, (c, age, remaining, box) => {
       const left = Math.max(box.left, 0, point.x - radius)
       const top = Math.max(box.top, 0, point.y - radius)
       const width = Math.min(box.right, window.innerWidth, point.x + radius) - left
       const height = Math.min(box.bottom, window.innerHeight, point.y + radius) - top
       design[kind](c, {
-        t: age / duration, a: age / 260, power, i: 0, accent: scene.primary,
+        t: age / duration, a: loop?.origin ?? age / 260, power, i: loop?.spin ?? 0, path, accent: scene.primary,
         viewport: { x: point.x - left, y: point.y - top, width, height, scale }
       })
     })
