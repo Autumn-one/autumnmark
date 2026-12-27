@@ -14,8 +14,12 @@ function releases(revision: number) {
   const plugin = (id: string, name: string, minAppVersion = '0.1.0') => {
     const prefix = `plugins/${id}/${revision}/`
     const script = file(prefix + 'main.js', `document.body.dataset.revision = '${revision}'`)
+    const samples = {
+      zh: `# 星夜来信\n\n第 ${revision} 封信来自山顶。`,
+      en: `# Letters at Night\n\nLetter ${revision} from the summit.`
+    }
     const manifest = file(prefix + 'manifest.json', JSON.stringify({
-      id, revision, api: 1, options: {}, styles: [`:root{--star:${revision}}`],
+      id, revision, api: 1, options: { samples }, styles: [`:root{--star:${revision}}`],
       files: { 'main.js': script, 'preview.png': preview }
     }))
     return { id, revision, api: 1, minAppVersion, name, author: 'North', keywords: 'night sky',
@@ -50,6 +54,39 @@ async function serveThemes(app: ElectronApplication) {
     return server
   }, releases(1))
 }
+
+test('a missing active plugin keeps local stories available and restores its own story on install', async() => {
+  const { app, page } = await launchWithMarkdown('# Draft', {
+    preferences: { language: 'zh-CN', theme: 'star-field', followSystemTheme: false }
+  })
+  try {
+    const server = await serveThemes(app)
+    const picker = page.locator('.theme-picker')
+    const sample = page.locator('.theme-sample')
+    const document = sample.frameLocator('iframe').locator('.mu-container')
+    await clickMenuById(app, 'previewThemes')
+    await expect(sample).toBeVisible()
+    await expect(document.locator('h1').first()).toContainText('秋岭观星志')
+    await picker.locator('[data-theme-id="pine-ink"]').click()
+    await expect(document.locator('h1').first()).toContainText('松间借宿')
+    await picker.locator('.theme-sources button').last().click()
+    const plugin = picker.locator('[data-theme-key="plugin:star-field"]')
+    await plugin.locator('.download-theme').click()
+    await expect(sample.locator('.sample-tab')).toContainText('星夜来信.md')
+    await expect(document).toContainText('第 1 封信来自山顶')
+    await server.evaluate((state, files) => { state.files = files }, releases(2))
+    await picker.locator('.refresh-themes').click()
+    await plugin.locator('.update-theme').click()
+    await expect(document).toContainText('第 2 封信来自山顶')
+    await picker.locator('.theme-sources button').first().click()
+    await picker.locator('[data-theme-id="airmail"]').click()
+    await expect(document.locator('h1').first()).toContainText('风从海上来')
+    await picker.locator('[data-theme-id="star-field"]').click()
+    await expect(document).toContainText('第 2 封信来自山顶')
+  } finally {
+    await app.close()
+  }
+})
 
 test('online picker installs without switching and exposes both kinds of updates in the local picker', async() => {
   test.setTimeout(60000)
@@ -95,6 +132,7 @@ test('online picker installs without switching and exposes both kinds of updates
     await expect(star.locator('[data-theme-id="star-field"]')).toBeVisible()
     await star.locator('.theme-option').click()
     await expect(page.locator('html')).toHaveCSS('--star', '1')
+    await expect(page.frameLocator('.theme-sample iframe').locator('h1')).toContainText('星夜来信')
     await page.keyboard.press('ArrowDown')
     await expect(star.locator('.apply-theme')).toBeVisible()
     await expect(page.locator('html')).toHaveCSS('--star', '1')

@@ -234,10 +234,13 @@ window.addEventListener('message', event => {
   }
   if (data?.type !== 'theme-preview' ||
     typeof data.markdown !== 'string' || typeof data.sidebar !== 'string') return
-  const local = isLocalTheme(data.theme) ? data.theme : undefined
-  const base = local?.base ?? (typeof data.theme === 'string' && themeBases.includes(data.theme) ? data.theme : undefined)
-  if (!base) return
   const picker = data.picker === true
+  const local = isLocalTheme(data.theme) ? data.theme : undefined
+  let base = local?.base
+  if (typeof data.theme === 'string' && themeBases.includes(data.theme)) base = data.theme
+  // A saved theme may now require a download. The picker waits for this frame before sending the next choice.
+  if (!base && picker) base = isDarkThemeId(data.theme) ? 'dark' : 'light'
+  if (!base) return
   const gallery = picker && data.gallery === true
   if (gallery && !samplePosition) {
     samplePosition = { markdown: lastMarkdown, top: window.scrollY }

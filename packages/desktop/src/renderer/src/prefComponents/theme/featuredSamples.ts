@@ -1,5 +1,4 @@
 import { themePlugin, observePlugins } from '@shared/themePlugin'
-import { isFeaturedTheme } from 'common/theme'
 import type { LocalTheme } from '@shared/localTheme'
 
 const documents = import.meta.glob<string>('./samples/*.md', {
@@ -22,8 +21,9 @@ export function isFeaturedSample(markdown: string): boolean {
 }
 
 export function featuredSample(theme: string | LocalTheme | undefined, locale: string) {
-  if (typeof theme !== 'string' || !isFeaturedTheme(theme)) return
+  if (typeof theme !== 'string') return
   const language = locale.startsWith('zh') ? 'zh' : 'en'
+  // Reading the plugin registry even before installation lets the current sample react without a theme ID change.
   const markdown = themePlugin(theme)?.options.samples?.[language] ?? documents[`./samples/${theme}.${language}.md`]
   if (!markdown) return
   const title = /^# (.+)$/m.exec(markdown)?.[1].trim()
