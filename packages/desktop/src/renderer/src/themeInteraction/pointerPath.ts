@@ -27,6 +27,12 @@ export function distance(a: Point, b: Point) {
   return Math.hypot(a.x - b.x, a.y - b.y)
 }
 
+export function wheelPixels(event: WheelEvent, viewport: HTMLElement) {
+  const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 :
+    event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? viewport.clientHeight : 1
+  return { dx: event.deltaX * unit, dy: event.deltaY * unit }
+}
+
 function angleStep(a: Point, b: Point, cx: number, cy: number) {
   const ax = a.x - cx
   const ay = a.y - cy

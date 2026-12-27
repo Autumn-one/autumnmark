@@ -3,6 +3,7 @@ import { bindPluginState, themePlugin, type InstalledPlugin, type PluginState } 
 import { featuredPack } from '@/util/featuredPacks'
 import { isCue, type Cue } from './registry'
 import { coverBounds, coverSelector, touchesHeading } from '../themeCovers/library'
+import { wheelPixels } from '../themeInteraction/pointerPath'
 
 export const plugins = shallowRef<PluginState>({ installed: [], missing: [] })
 bindPluginState(plugins)
@@ -25,6 +26,8 @@ export function pluginFrame(host: HTMLElement, plugin: InstalledPlugin, input: A
   const { id, revision, options } = plugin
   const { layer } = input
   const gallery = layer === 'gallery'
+  // The sample scrolls its whole document. Gesture coordinates must stay in the visible viewport.
+  const previewInteraction = layer === 'interaction' && host.tagName === 'MAIN'
   const frame = document.createElement('iframe')
   frame.sandbox.add('allow-scripts')
   frame.referrerPolicy = 'no-referrer'
@@ -32,6 +35,7 @@ export function pluginFrame(host: HTMLElement, plugin: InstalledPlugin, input: A
   frame.title = plugin.name
   frame.dataset.pluginLayer = layer
   frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;'
+  if (previewInteraction) frame.style.position = 'fixed'
   if (!gallery) {
     frame.style.pointerEvents = 'none'
     frame.style.zIndex = layer === 'background' ? '-1' : layer === 'motion' ? '1' : '100'
@@ -64,6 +68,7 @@ export function pluginFrame(host: HTMLElement, plugin: InstalledPlugin, input: A
         linked: link ? links.has(link) : false, media: pack.media, css: pack.css
       }, '*', [port2])
       layout()
+      if (layer === 'interaction') reportProgress()
     } catch {
       dispose()
       input.close?.()
@@ -86,8 +91,14 @@ export function pluginFrame(host: HTMLElement, plugin: InstalledPlugin, input: A
   function layout() {
     pending = 0
     if (gallery || signal.aborted) return
-    const bounds = host.getBoundingClientRect()
-    frame.style.transform = `translate(${host.scrollLeft}px, ${host.scrollTop}px)`
+    if (previewInteraction) {
+      const { left, width } = host.getBoundingClientRect()
+      frame.style.left = left + 'px'
+      frame.style.width = width + 'px'
+    } else {
+      frame.style.transform = `translate(${host.scrollLeft}px, ${host.scrollTop}px)`
+    }
+    const bounds = frame.getBoundingClientRect()
     if (dirty) {
       headings = Array.from(host.querySelectorAll<HTMLElement>(coverSelector))
       dirty = false
@@ -110,9 +121,16 @@ export function pluginFrame(host: HTMLElement, plugin: InstalledPlugin, input: A
   function schedule() {
     if (!pending) pending = requestAnimationFrame(layout)
   }
+  function reportProgress() {
+    // A buffered pane already reports progress across the entire file, independent of its loaded slice.
+    if (body.classList.contains('large-file-document')) return
+    const viewport = previewInteraction ? document.documentElement :
+      host.querySelector(':scope > :is(.editor-component, .split-preview)')
+    if (viewport) send('progress', viewport.scrollTop / Math.max(1, viewport.scrollHeight - viewport.clientHeight))
+  }
   function selection() {
     const current = document.getSelection()
-    const bounds = host.getBoundingClientRect()
+    const bounds = frame.getBoundingClientRect()
     const range = current?.rangeCount && host.contains(current.anchorNode) && host.contains(current.focusNode) ? current.getRangeAt(0) : undefined
     const rows = range ? Array.from(range.getClientRects()).filter(row => row.bottom >= bounds.top && row.top <= bounds.bottom)
       .slice(0, 256).map(row => rect(row, bounds)) : []
@@ -120,9 +138,13 @@ export function pluginFrame(host: HTMLElement, plugin: InstalledPlugin, input: A
   }
   function forward(event: Event) {
     const target = event.target
-    if (!(target instanceof Element) || target.closest('iframe,a,button,input:not(.mu-task-list-checkbox),textarea,select,.mu-inline-image,.mu-link,video,audio')) return
+    // Scrolling moves descendants past a stationary pointer without crossing the pane boundary.
+    if ((event.type === 'pointerenter' || event.type === 'pointerleave') && target !== host) return
+    if (!(target instanceof Element) || target.closest('iframe,button,input:not(.mu-task-list-checkbox),textarea,select,video,audio')) return
+    const wheel = event instanceof WheelEvent ? wheelPixels(event, frame) : undefined
+    if (!wheel && target.closest('a,.mu-inline-image,.mu-link')) return
     const pointer = event instanceof MouseEvent ? event : undefined
-    const bounds = host.getBoundingClientRect()
+    const bounds = frame.getBoundingClientRect()
     const line = target.closest('h1,h2,h3,h4,h5,h6,blockquote,.mu-block-quote,.mu-task-list-checkbox')
     if (event.type === 'input' || event.type === 'compositionend') selection()
     send('event', {
@@ -130,7 +152,7 @@ export function pluginFrame(host: HTMLElement, plugin: InstalledPlugin, input: A
       y: pointer ? pointer.clientY - bounds.y : 0, buttons: pointer?.buttons, button: pointer?.button,
       shift: pointer?.shiftKey, modified: pointer && (pointer.altKey || pointer.metaKey || pointer.ctrlKey),
       detail: pointer?.detail, device: event instanceof PointerEvent ? event.pointerType : 'mouse',
-      dx: event instanceof WheelEvent ? event.deltaX : 0, dy: event instanceof WheelEvent ? event.deltaY : 0,
+      dx: wheel?.dx ?? 0, dy: wheel?.dy ?? 0,
       kind: line?.tagName, checked: line instanceof HTMLInputElement && line.checked,
       box: line ? rect(line.getBoundingClientRect(), bounds) : undefined
     })
@@ -141,8 +163,10 @@ export function pluginFrame(host: HTMLElement, plugin: InstalledPlugin, input: A
     if (column) resize.observe(column)
     observer.observe(host, { childList: true, subtree: true, characterData: true })
     observer.observe(body, { attributes: true, attributeFilter: ['data-wind-only'] })
-    document.addEventListener('scroll', () => {
+    document.addEventListener('scroll', event => {
+      if (event.target !== document && (!(event.target instanceof Node) || !host.contains(event.target))) return
       layout()
+      if (layer === 'interaction') reportProgress()
       send('scroll')
     }, capture)
     const types = layer === 'interaction'

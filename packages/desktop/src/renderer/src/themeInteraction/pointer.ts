@@ -5,7 +5,7 @@ import type { Point } from './canvas'
 import { pointerArt } from './pointerArt'
 import { designFor } from './designs'
 import { prepareForest } from './pineInk/paint'
-import { circleIn, distance, flickFrom, loopWindowMs, nextCombo, type Loop, type Sample } from './pointerPath'
+import { circleIn, distance, flickFrom, loopWindowMs, nextCombo, wheelPixels, type Loop, type Sample } from './pointerPath'
 
 const holdDelay = 420
 const flickSettleMs = 56
@@ -329,9 +329,8 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     cancelPath()
     combo = undefined
     if (!options.wheel || blocked(event) || event.buttons || (!event.deltaX && !event.deltaY)) return
-    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? host.clientHeight : 1
-    const point = sample(event)
-    art.wheel(point, event.deltaX * unit, event.deltaY * unit)
+    const { dx, dy } = wheelPixels(event, host)
+    art.wheel(sample(event), dx, dy)
   }
 
   function edge(event: PointerEvent) {

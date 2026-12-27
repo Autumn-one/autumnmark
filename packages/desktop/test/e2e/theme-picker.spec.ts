@@ -222,7 +222,7 @@ test('rapid navigation paints only the final candidate and saving it does not re
   }
 })
 
-function installedIllustrations() {
+function installedIllustrations(script = 'void 0', sample?: string) {
   const id = 'test-plates'
   const data: Record<string, string> = {}
   const file = (path: string, text: string) => {
@@ -236,9 +236,9 @@ function installedIllustrations() {
     first: '', after: ''
   }
   const manifest = file('plugins/test-plates/1/manifest.json', JSON.stringify({
-    id, api: 1, revision: 1, options: { cover: { slots: [slot] } },
+    id, api: 1, revision: 1, options: { cover: { slots: [slot] }, samples: sample ? { en: sample, zh: sample } : undefined },
     styles: ['.mu-container > h1::before{content:"";display:block;height:160px;background-image:var(--am-picture)}'],
-    files: { 'main.js': file('test/main.js', 'void 0'), 'preview.png': preview }
+    files: { 'main.js': file('test/main.js', script), 'preview.png': preview }
   }))
   data['theme-plugins/installed.json'] = JSON.stringify([{
     id, name: 'Test plates', author: 'Example', revision: 1, minAppVersion: '0.1.0', api: 1,
@@ -246,6 +246,64 @@ function installedIllustrations() {
   }])
   return data
 }
+
+test('online wheel gestures survive changes under the pointer in the editor and the scrolling sample', async() => {
+  const sample = '# Leaves\n\nA [leaf](#leaves).\n\n' + 'A **leaf** in the wind.\n\n'.repeat(80)
+  const script = `
+    const log = document.body.dataset
+    window.themePlugin.listen(({ type, value }) => {
+      if (type === 'progress') log.progress = String(value)
+      if (type !== 'event') return
+      if (value.name === 'wheel') {
+        log.wheels = String(Number(log.wheels || 0) + 1)
+        log.point = [value.y, value.dy].join(',')
+      }
+      if (log.wheels && (value.name === 'pointerenter' || value.name === 'pointerleave')) log.edge = value.name
+    })
+  `
+  const { app, page } = await launchWithMarkdown(sample, {
+    userDataFiles: installedIllustrations(script, sample),
+    preferences: { theme: 'test-plates', followSystemTheme: false, themeMotionReduce: false }
+  })
+  try {
+    await page.bringToFront()
+    const layer = 'iframe[data-plugin-layer="interaction"]'
+    const editor = page.locator('.editor-wrapper')
+    const log = editor.frameLocator(layer).locator('body')
+    await expect(log).toBeAttached()
+    await editor.hover()
+    await page.mouse.wheel(0, 120)
+    await expect(log).toHaveAttribute('data-wheels', '1')
+    await editor.locator('.mu-paragraph').first().evaluate(line => {
+      line.dispatchEvent(new PointerEvent('pointerleave'))
+      line.dispatchEvent(new PointerEvent('pointerenter'))
+    })
+    await editor.locator('.mu-link').first().evaluate(link => {
+      link.dispatchEvent(new WheelEvent('wheel', { deltaY: -3, deltaMode: WheelEvent.DOM_DELTA_LINE }))
+    })
+    await expect(log).toHaveAttribute('data-wheels', '2')
+    await expect(log).toHaveAttribute('data-point', /,-48$/)
+    await expect(log).not.toHaveAttribute('data-edge')
+    await page.mouse.move(1, 1)
+    await expect(log).toHaveAttribute('data-edge', 'pointerleave')
+
+    await clickMenuById(app, 'previewThemes')
+    const preview = page.frameLocator('.theme-sample iframe')
+    const previewLog = preview.frameLocator(layer).locator('body')
+    await expect(previewLog).toBeAttached()
+    await preview.locator('main').evaluate(main => {
+      window.scrollTo(0, 400)
+      main.dispatchEvent(new WheelEvent('wheel', { clientY: 135, deltaY: 1, deltaMode: WheelEvent.DOM_DELTA_PAGE }))
+    })
+    await expect.poll(() => preview.locator('main').evaluate(() => window.scrollY)).toBeGreaterThan(300)
+    const height = await preview.locator('main').evaluate(() => window.innerHeight)
+    await expect(previewLog).toHaveAttribute('data-point', `135,${height}`)
+    await expect.poll(() => previewLog.evaluate(el => Number(el.dataset.progress))).toBeGreaterThan(0)
+    expect(await preview.locator(layer).evaluate(el => el.getBoundingClientRect().top)).toBe(0)
+  } finally {
+    await app.close()
+  }
+})
 
 test('returning to a long original restores the selection and shows covers as they enter view', async() => {
   // Keep both distant covers mounted even when the editor pages longer files.
