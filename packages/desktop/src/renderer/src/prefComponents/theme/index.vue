@@ -451,7 +451,7 @@
 
 <script setup lang="ts">
 import { plugins } from '@/themeExperience/pluginFrame'
-import { themePlugin, type PluginCatalog, type PluginEntry } from '@shared/themePlugin'
+import { themePlugin, type PluginEntry } from '@shared/themePlugin'
 import { clearTracks } from '@/themeAudio/tracks'
 import ExperiencePanel from '@/themeExperience/panel.vue'
 import ThemeCaptions from '@/themeExperience/captions.vue'
@@ -461,7 +461,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useFeaturedDownloads } from './featuredDownloads'
 import { Collection, Connection, EditPen, Refresh, Search } from '@element-plus/icons-vue'
 import { localThemeList, themeSelectionPatch, type LocalTheme } from '@shared/localTheme'
-import { themeCatalogBase, type ThemeCatalogSnapshot } from '@shared/themeCatalog'
+import { matchesTheme, useThemeCatalog } from './useThemeCatalog'
 import type { UserPreferencesPatch } from '@shared/types/preferences'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
@@ -507,8 +507,6 @@ const defaultFilter = (): Filter => followSystemTheme.value ? activeTone.value :
 const source = ref<Source>('local')
 const filter = ref<Filter>(defaultFilter())
 const query = ref('')
-const catalog = ref<ThemeCatalogSnapshot>()
-const pluginCatalog = ref<PluginCatalog>()
 const removingPlugin = ref<PluginEntry>()
 const missing = computed(() => plugins.value.missing)
 function recoverMissing() {
@@ -526,7 +524,6 @@ async function uninstallPlugin() {
   }, t('preferences.theme.changeFailed'))
 }
 const changing = ref(false)
-const loading = ref(false)
 const notice = ref('')
 const error = ref('')
 const studioError = ref('')
@@ -544,7 +541,7 @@ const currentBase = computed(() => {
   const base = themeBaseId(theme.value)
   return themes.some(item => item.name === base) ? base : 'light'
 })
-const installed = computed(() => new Map(library.value.flatMap(local => local.catalog ? [[local.catalog.id, local] as const] : [])))
+const { catalog, pluginCatalog, onlineChoices, pluginChoices, canUpdate, loadCatalog, loading } = useThemeCatalog(library, t)
 const slots = computed(() => followSystemTheme.value ? [
   { key: 'lightModeTheme', id: lightModeTheme.value, filter: 'light' },
   { key: 'darkModeTheme', id: darkModeTheme.value, filter: 'dark' }
@@ -552,14 +549,6 @@ const slots = computed(() => followSystemTheme.value ? [
 
 const localChoices = computed<ThemeChoiceItem[]>(() => localThemeChoices(library.value, t))
 const selectionLabel = (id: string): string => localChoices.value.find(choice => choice.id === id)?.name ?? themeLabel(id)
-const onlineChoices = computed<ThemeChoiceItem[]>(() => (catalog.value?.themes ?? []).map(remote => {
-  const local = installed.value.get(remote.id)
-  return {
-    key: `online:${remote.id}`, id: local?.id, base: remote.base, name: remote.name, local, remote,
-    image: remote.preview ? new URL(remote.preview, themeCatalogBase).href : undefined,
-    meta: local ? `${remote.author} · ${t('preferences.theme.installed')}` : remote.author
-  }
-}))
 const previewChoices = computed(() => [...localChoices.value, ...onlineChoices.value.filter(choice =>
   choice.remote?.compatible && (!choice.id || canUpdate(choice) || choice.key === previewKey.value)
 )])
@@ -568,22 +557,12 @@ const previewRelease = computed(() => {
   const choice = previewChoice.value
   return choice && (!choice.id || canUpdate(choice)) ? choice.remote : undefined
 })
-const pluginChoices = computed<ThemeChoiceItem[]>(() => (pluginCatalog.value?.plugins ?? []).map(plugin => {
-  const installed = plugins.value.installed.find(entry => entry.id === plugin.id)
-  return {
-    key: 'plugin:' + plugin.id, id: installed?.id, plugin, name: plugin.name,
-    base: installed?.id ?? (plugin.dark ? 'dark' : 'light'),
-    keywords: [plugin.id, plugin.keywords, plugin.author].join(' '),
-    meta: [t('themePlugins.plugin'), plugin.author, installed ? t('preferences.theme.installed') : ''].filter(Boolean).join(' · ')
-  }
-}))
 const visibleThemes = computed(() => {
   const normalized = query.value.trim().toLocaleLowerCase()
   const choices = source.value === 'local' ? localChoices.value : [...onlineChoices.value, ...pluginChoices.value]
   return choices
     .filter(item => (filter.value === 'all' || toneOf(item.base) === filter.value) &&
-      [item.name, item.id, item.keywords, item.remote?.author, isFeaturedTheme(item.id) ? t('preferences.theme.featured') : undefined]
-        .some(value => value?.toLocaleLowerCase().includes(normalized)))
+      matchesTheme(item, normalized, t('preferences.theme.featured')))
     .sort((a, b) => Number(isFeaturedTheme(b.id)) - Number(isFeaturedTheme(a.id)) ||
       Number(isDarkThemeId(a.base)) - Number(isDarkThemeId(b.base)))
 })
@@ -612,25 +591,6 @@ function chooseSource(tab: Source, tone?: Filter): void {
   if (tab === 'online' && !catalog.value) void loadCatalog(false)
 }
 
-async function loadCatalog(refresh: boolean): Promise<void> {
-  if (loading.value) return
-  loading.value = true
-  try {
-    const [ordinary, packages] = await Promise.all([
-      ipc.invoke('mt::theme::catalog', refresh),
-      ipc.invoke('mt::theme::plugin-list').catch(() => undefined)
-    ])
-    catalog.value = ordinary
-    pluginCatalog.value = packages
-  } catch {
-    catalog.value = catalog.value?.themes.length
-      ? { ...catalog.value, status: 'cached' }
-      : { status: 'unavailable', themes: [] }
-  } finally {
-    loading.value = false
-  }
-}
-
 function deferred(choice: ThemeChoiceItem): boolean {
   return followSystemTheme.value && toneOf(choice.base) !== activeTone.value
 }
@@ -638,14 +598,6 @@ function deferred(choice: ThemeChoiceItem): boolean {
 function hasSelection(choice: ThemeChoiceItem): boolean {
   const slot = toneOf(choice.base) === 'dark' ? darkModeTheme.value : lightModeTheme.value
   return !!choice.id && (choice.id === theme.value || (deferred(choice) && choice.id === slot))
-}
-
-function canUpdate(choice: ThemeChoiceItem): boolean {
-  if (choice.plugin) {
-    return choice.plugin.compatible && pluginCatalog.value?.status === 'ready' &&
-      choice.plugin.revision > (themePlugin(choice.id)?.revision ?? Infinity)
-  }
-  return !!choice.remote?.compatible && !!choice.local?.catalog && choice.remote.revision > choice.local.catalog.revision
 }
 
 function actionLabel(choice: ThemeChoiceItem): string {

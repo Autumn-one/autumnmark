@@ -1,60 +1,29 @@
 <template>
-  <div
-    ref="element"
+  <preview-image
     class="theme-preview"
-    aria-hidden="true"
+    :image="image"
+    :plugin="plugin"
   >
     <iframe
-      v-if="!hasImage"
       :srcdoc="thumbnail"
       sandbox="allow-same-origin"
       loading="lazy"
       tabindex="-1"
     />
-    <img
-      v-if="previewImage"
-      :src="previewImage"
-      :class="{ 'is-loaded': hasImage }"
-      loading="lazy"
-      referrerpolicy="no-referrer"
-      alt=""
-      @load="loadedImage = previewImage"
-      @error="loadedImage = undefined"
-    >
-  </div>
+  </preview-image>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { escapeHTML } from '@muyajs/core'
 import type { PluginEntry } from '@shared/themePlugin'
 import type { LocalTheme } from '@shared/localTheme'
 import { themeThumbnailDocument } from './previews'
+import PreviewImage from './previewImage.vue'
 
 const props = defineProps<{ name: string; local?: LocalTheme; image?: string; plugin?: PluginEntry }>()
 const { t } = useI18n()
-const loadedImage = ref<string>()
-const element = ref<HTMLElement>()
-const previewImage = ref<string>()
-const hasImage = computed(() => !!previewImage.value && loadedImage.value === previewImage.value)
-watch([element, () => props.plugin, () => props.image], ([node, plugin, source], _, cleanup) => {
-  previewImage.value = source
-  if (!node || !plugin) return
-  let live = true
-  const observer = new IntersectionObserver(entries => {
-    if (!entries.some(entry => entry.isIntersecting)) return
-    observer.disconnect()
-    void window.electron.ipcRenderer.invoke('mt::theme::plugin-preview', plugin.id, plugin.revision)
-      .then(uri => { if (live) previewImage.value = uri })
-      .catch(() => {})
-  })
-  observer.observe(node)
-  cleanup(() => {
-    live = false
-    observer.disconnect()
-  })
-}, { immediate: true })
 const sampleText = (key: string): string => escapeHTML(t(`preferences.theme.sample.${key}`))
 const thumbnail = computed(() => themeThumbnailDocument(props.name, props.local, `
   <main class="use-theme-font">
@@ -88,14 +57,12 @@ const thumbnail = computed(() => themeThumbnailDocument(props.name, props.local,
 
 <style scoped>
 .theme-preview {
-  position: relative;
   height: 144px;
   min-width: 0;
-  overflow: hidden;
   border: 1px solid var(--editorColor10);
   border-radius: 5px;
 }
-.theme-preview iframe, .theme-preview img {
+.theme-preview iframe {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -103,10 +70,4 @@ const thumbnail = computed(() => themeThumbnailDocument(props.name, props.local,
   border: 0;
   pointer-events: none;
 }
-.theme-preview img {
-  object-fit: contain;
-  background: inherit;
-  visibility: hidden;
-}
-.theme-preview img.is-loaded { visibility: visible; }
 </style>

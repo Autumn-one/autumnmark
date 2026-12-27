@@ -39,6 +39,22 @@
           <Close />
         </button>
       </header>
+      <div
+        class="theme-sources"
+        role="group"
+        :aria-label="t('preferences.theme.source')"
+      >
+        <button
+          v-for="tab in sources"
+          :key="tab"
+          type="button"
+          :aria-pressed="source === tab"
+          :disabled="saving"
+          @click="chooseSource(tab)"
+        >
+          {{ t('preferences.theme.' + tab) }}
+        </button>
+      </div>
       <button
         type="button"
         class="mode"
@@ -74,7 +90,7 @@
           :key="option.id"
           type="button"
           :aria-pressed="filter === option.id"
-          @click="browse(option.id)"
+          @click="browse(option.id, source)"
         >
           <component
             :is="option.icon"
@@ -84,15 +100,54 @@
         </button>
       </div>
       <div
+        v-if="online"
+        class="theme-search"
+      >
+        <Search aria-hidden="true" />
+        <input
+          v-model="query"
+          type="search"
+          :aria-label="t('preferences.theme.searchThemes')"
+          :placeholder="t('preferences.theme.searchThemes')"
+          @mousedown.stop
+          @keydown.stop
+          @keyup.stop
+        >
+        <button
+          v-tooltip="t('preferences.theme.refresh')"
+          class="refresh-themes"
+          type="button"
+          :aria-label="t('preferences.theme.refresh')"
+          :aria-busy="loading"
+          :disabled="loading || running"
+          @click="transfers.refresh"
+        >
+          <Refresh />
+        </button>
+      </div>
+      <download-bar
+        :online="online"
+        :downloads="transfers"
+      />
+      <div
         ref="list"
         class="themes"
       >
+        <template v-if="online">
+          <p
+            v-for="status in catalogMessages"
+            :key="status"
+            role="status"
+          >
+            {{ status }}
+          </p>
+        </template>
         <section
           v-for="group in groups"
           :key="group.label"
           :class="{ featured: group.featured }"
         >
-          <h3>
+          <h3 v-if="group.label">
             <span
               v-if="group.featured"
               class="sprig"
@@ -101,46 +156,52 @@
           </h3>
           <div
             v-for="item in group.items"
-            :key="item.id"
+            :key="item.key"
+            :data-theme-key="item.key"
             class="theme-row"
-            :class="{ previewing: candidate === item.id }"
+            :class="{ previewing: item.id && candidate === item.id }"
           >
             <button
-              v-tooltip="item.name"
+              v-tooltip="item.tooltip"
               type="button"
               class="theme-option"
               :data-theme-id="item.id"
-              :aria-pressed="selected === item.id"
+              :aria-pressed="item.id ? selected === item.id : undefined"
               :disabled="saving"
-              @click="select(item.id)"
+              @click="chooseItem(item.id, $event)"
             >
-              <span
+              <preview-image
                 class="thumbnail"
                 :style="item.colors"
-                aria-hidden="true"
+                :image="item.image"
+                :plugin="item.pluginPreview"
               >
                 <i><ginkgo-leaf v-if="group.featured" /></i><i /><i />
-              </span>
+              </preview-image>
               <span class="theme-label">
                 <span class="name">{{ item.name }}</span>
                 <span
-                  v-if="candidate === item.id"
+                  v-if="item.id && candidate === item.id"
                   class="preview-label"
                 >
                   <View /><span>{{ t('preferences.theme.previewing') }}</span>
                 </span>
                 <span
-                  v-else-if="downloads.updates[item.id] && item.id === preferences.theme"
+                  v-else-if="(online || item.hasUpdate) && item.id === preferences.theme"
                   class="state current"
                 >
                   <Check />{{ t('preferences.theme.active') }}
                 </span>
                 <span
-                  v-else-if="downloads.updates[item.id] && preferences.followSystemTheme && assigned(item.id)"
+                  v-else-if="(online || item.hasUpdate) && item.id && preferences.followSystemTheme && assigned(item.id)"
                   class="state"
                 >
                   {{ t('themePicker.slot.' + tone(item.id)) }}
                 </span>
+                <span
+                  v-else-if="online"
+                  class="online-detail"
+                >{{ item.detail }}</span>
                 <span
                   v-else-if="item.interactive"
                   v-tooltip="item.capabilities"
@@ -150,7 +211,7 @@
                   <Pointer /><Headset /><Microphone v-if="item.hasVoice" />
                 </span>
               </span>
-              <template v-if="candidate !== item.id && !downloads.updates[item.id]">
+              <template v-if="!online && item.id && candidate !== item.id && !item.hasUpdate">
                 <span
                   v-if="item.id === preferences.theme"
                   class="state current"
@@ -166,7 +227,7 @@
               </template>
             </button>
             <button
-              v-if="candidate === item.id"
+              v-if="item.id && candidate === item.id"
               type="button"
               class="apply-theme"
               :disabled="saving || !!downloading || comparing"
@@ -176,16 +237,20 @@
               {{ t('preferences.theme.apply') }}
             </button>
             <button
-              v-else-if="downloads.updates[item.id]"
+              v-else-if="item.hasUpdate || (!item.id && item.compatible)"
               type="button"
               class="update-theme"
-              :disabled="saving || !!downloading"
-              :aria-busy="downloading === item.id || undefined"
-              :aria-label="t('preferences.theme.update') + ' · ' + item.name"
-              @click="updateTheme(item.id)"
+              :class="{ 'download-theme': !item.id }"
+              :disabled="saving || !!downloading || item.locked"
+              :aria-busy="item.busy || undefined"
+              :aria-label="item.action + ' · ' + item.name"
+              @click="transfer(item.key, item.id)"
             >
-              <Refresh aria-hidden="true" />
-              <span>{{ t(downloading === item.id ? 'featuredDownloads.updating' : 'preferences.theme.update') }}</span>
+              <component
+                :is="item.id || item.busy ? Refresh : Download"
+                aria-hidden="true"
+              />
+              <span>{{ item.action }}</span>
             </button>
           </div>
         </section>
@@ -195,19 +260,19 @@
         class="update-banner"
       >
         <span class="update-banner-text">
-          <strong>{{ name(previewUpdate) }}</strong>
+          <strong>{{ previewUpdate.name }}</strong>
           <span>{{ t('featuredDownloads.available') }}</span>
         </span>
         <button
           type="button"
           class="update-theme"
-          :disabled="saving || !!downloading || comparing"
-          :aria-busy="downloading === previewUpdate || undefined"
-          :aria-label="t('preferences.theme.update') + ' · ' + name(previewUpdate)"
-          @click="updateTheme(previewUpdate)"
+          :disabled="saving || !!downloading || comparing || previewUpdate.locked"
+          :aria-busy="previewUpdate.busy || undefined"
+          :aria-label="previewUpdate.action + ' · ' + previewUpdate.name"
+          @click="transfer(previewUpdate.key, previewUpdate.id)"
         >
           <Refresh aria-hidden="true" />
-          <span>{{ t(downloading === previewUpdate ? 'featuredDownloads.updating' : 'preferences.theme.update') }}</span>
+          <span>{{ previewUpdate.action }}</span>
         </button>
       </div>
       <button
@@ -244,6 +309,9 @@
         >
           {{ t('themePicker.exitPreview') }}<kbd v-if="!galleryOrigin">Esc</kbd>
         </button>
+        <span v-else-if="online && !decision && missing.length">
+          {{ t('themePicker.downloadToPreview') }}
+        </span>
         <span v-else>{{ t(decision ? 'themePicker.choose' : 'themePicker.controls') }}</span>
         <button
           type="button"
@@ -326,10 +394,11 @@
 
 <script setup lang="ts">
 import { pluginLabels, themePlugin } from '@shared/themePlugin'
+import isEqual from 'lodash/isEqual'
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { ArrowDown, ArrowRight, Back, Check, Close, Grid, Headset, Lock, Microphone, Monitor, Moon, Picture, Pointer, Refresh, Sunny, View } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowRight, Back, Check, Close, Download, Grid, Headset, Lock, Microphone, Monitor, Moon, Picture, Pointer, Refresh, Search, Sunny, View } from '@element-plus/icons-vue'
 import { isDarkThemeId, isFeaturedTheme, themeBaseId, type ThemeFilter } from 'common/theme'
 import { useFeaturedDownloads } from '@/prefComponents/theme/featuredDownloads'
 import { localThemeList, themeSelectionPatch } from '@shared/localTheme'
@@ -339,11 +408,15 @@ import { useEditorStore } from '@/store/editor'
 import { useLayoutStore } from '@/store/layout'
 import { usePreferencesStore } from '@/store/preferences'
 import { localThemeChoices, themeLabel } from '@/prefComponents/theme/config'
+import { matchesTheme } from '@/prefComponents/theme/useThemeCatalog'
+import PreviewImage from '@/prefComponents/theme/previewImage.vue'
 import GinkgoLeaf from '@/prefComponents/theme/ginkgoLeaf.vue'
 import { availableSlots, coverLettering, hasCovers } from '@/themeCovers/library'
 import { displayedTheme } from '@/themeMotion/preferences'
 import { thumbnailColors } from './palette'
 import { rememberReadingPosition } from './readingPosition'
+import { useOnlineThemes } from './useOnlineThemes'
+import DownloadBar from './downloadBar.vue'
 
 const { t, locale } = useI18n()
 const preferences = usePreferencesStore()
@@ -366,6 +439,12 @@ const decisionPanel = ref<HTMLElement>()
 const decisionTop = ref(0)
 const notice = ref('')
 const undo = shallowRef<UserPreferencesPatch>()
+const sources = ['local', 'online'] as const
+type Source = typeof sources[number]
+const source = ref<Source>('local')
+const online = computed(() => source.value === 'online')
+let checkedOnline = false
+const query = ref('')
 const filter = ref<ThemeFilter>('all')
 const filters = [{ id: 'all', icon: Grid }, { id: 'light', icon: Sunny }, { id: 'dark', icon: Moon }] as const
 const candidate = ref<string>()
@@ -375,14 +454,13 @@ const initialTheme = ref(preferences.theme)
 const tone = (id: string) => isDarkThemeId(id) ? 'dark' : 'light'
 const assigned = (id: string) => id === (isDarkThemeId(id) ? preferences.darkModeTheme : preferences.lightModeTheme)
 const deferred = computed(() => preferences.followSystemTheme && !!candidate.value && tone(candidate.value) !== tone(preferences.theme))
-const choices = computed(() => localThemeChoices(localThemeList(preferences.localThemes), t))
+const library = computed(() => localThemeList(preferences.localThemes))
+const choices = computed(() => localThemeChoices(library.value, t))
+const transfers = useOnlineThemes(library, t)
+const { catalog, pluginCatalog, entries, loading, running, missing, updates, queue, current, stopped, failed } = transfers
 const original = computed(() => candidate.value ? preferences.theme : initialTheme.value)
 const selected = computed(() => candidate.value ?? preferences.theme)
 const canCompare = computed(() => selected.value !== original.value && choices.value.some(item => item.id === original.value))
-const previewUpdate = computed(() => {
-  const id = candidate.value
-  return id && downloads.value.updates[id] ? id : undefined
-})
 const name = (id: string) => choices.value.find(item => item.id === id)?.name ?? themeLabel(id)
 const selectedName = computed(() => name(candidate.value ?? preferences.theme))
 const displayName = computed(() => preview.value && preview.value !== preferences.theme
@@ -393,22 +471,60 @@ const modeLabel = computed(() => preferences.followSystemTheme
   : t('preferences.theme.fixed') + ' · ' + name(preferences.theme))
 const recordedThemes = computed(() => new Set(preferences.themeExperiences
   .filter(item => item?.tracks?.voice?.key).map(item => item.id)))
-const options = computed(() => choices.value.map(({ id, name, base, local }) => {
-  const hasVoice = recordedThemes.value.has(id)
-  return {
-    interactive: isFeaturedTheme(local?.experience ?? base),
-    hasVoice,
-    capabilities: hasVoice ? t('experience.capabilities') + ' · ' + t('experience.voice') : t('experience.capabilities'),
-    id, name, base, colors: thumbnailColors(base, local)
-  }
-}))
+const options = computed(() => {
+  const normalized = query.value.trim().toLocaleLowerCase()
+  const items = online.value
+    ? entries.value.filter(item => matchesTheme(item, normalized, t('preferences.theme.featured')))
+    : choices.value
+  return items.filter(item => filter.value === 'all' || tone(item.base) === filter.value).map(item => {
+    const { id, key, name, base, local, plugin, remote } = item
+    const release = id ? updates.value.get(id) : 'ready' in item ? item : undefined
+    const hasUpdate = !!id && (!!release || !!downloads.value.updates[id])
+    const busy = release ? current.value?.key === release.key : downloading.value === id
+    const queued = !!release && queue.value.includes(release.key)
+    const needsRetry = !!release && failed.value.includes(release.key)
+    const locked = !!release && (loading.value || !release.ready || busy || queued ||
+      (running.value && (stopped.value || needsRetry)))
+    const entry = plugin ?? remote
+    const compatible = entry?.compatible
+    let detail = id ? t('preferences.theme.installed') : entry?.author
+    if (entry && !compatible) detail = t('preferences.theme.incompatible', { version: entry.minAppVersion })
+    let action = t(id ? 'preferences.theme.update' : 'themePicker.download')
+    if (queued) action = t('themePicker.queued')
+    else if (busy) action = t(id ? 'featuredDownloads.updating' : 'themePicker.downloading')
+    else if (needsRetry) action = t('themePicker.retry')
+    const colors = thumbnailColors(base, local)
+    if (plugin) colors['--editorBgColor'] = plugin.background
+    const hasVoice = !!id && recordedThemes.value.has(id)
+    return {
+      id, key, name, base, colors, compatible, detail, hasUpdate, busy, locked, action,
+      tooltip: online.value ? [name, item.meta, !compatible ? detail : ''].filter(Boolean).join(' · ') : name,
+      image: catalog.value?.status === 'ready' ? item.image : undefined,
+      pluginPreview: plugin && pluginCatalog.value?.status === 'ready' ? plugin : themePlugin(id),
+      interactive: isFeaturedTheme(local?.experience ?? base),
+      hasVoice,
+      capabilities: hasVoice ? t('experience.capabilities') + ' · ' + t('experience.voice') : t('experience.capabilities')
+    }
+  })
+})
+const previewUpdate = computed(() => options.value.find(item => item.hasUpdate && item.id === candidate.value))
 const groups = computed(() => {
-  const items = options.value.filter(item => filter.value === 'all' || tone(item.base) === filter.value)
+  if (online.value) return [{ featured: false, label: '', items: options.value }]
   return [true, false].map(featured => ({
     featured,
     label: featured ? 'themePicker.featured' : 'themePicker.more',
-    items: items.filter(item => isFeaturedTheme(item.id) === featured)
+    items: options.value.filter(item => isFeaturedTheme(item.id) === featured)
   })).filter(group => group.items.length)
+})
+const catalogMessages = computed(() => {
+  if (loading.value) return [t('preferences.theme.loading')]
+  const messages: string[] = []
+  if (pluginCatalog.value?.status !== 'ready') messages.push(t('themePlugins.offline'))
+  if (catalog.value?.status !== 'ready') messages.push(t(catalog.value?.status === 'cached' ? 'preferences.theme.cached' : 'preferences.theme.unavailable'))
+  if (!options.value.length && (entries.value.length || !messages.length)) {
+    messages.push(t(entries.value.length ? 'preferences.theme.noResults' : 'preferences.theme.emptyCatalog'))
+  }
+  return messages
 })
 let timeout: ReturnType<typeof setTimeout> | undefined
 let stopMenu: (() => void) | undefined
@@ -456,6 +572,13 @@ function select(id?: string, keyboard = false): void {
     keyboardTimer = window.setTimeout(() => { previewCandidate.value = next }, 60)
   } else {
     previewCandidate.value = next
+  }
+}
+
+function chooseItem(id: string | undefined, event: MouseEvent): void {
+  if (id) select(id)
+  else if (event.currentTarget instanceof HTMLElement) {
+    event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('.download-theme')?.focus({ preventScroll: true })
   }
 }
 
@@ -514,6 +637,7 @@ watch(() => headingTitles.value.length > 0, shown => {
 
 watch(visible, open => {
   if (open) {
+    checkedOnline = false
     void check()
     initialTheme.value = preferences.theme
   }
@@ -525,10 +649,27 @@ watch(() => editor.currentFile?.id, () => {
   editor.themeSampleOpen = false
 })
 
-function browse(value: ThemeFilter): void {
+function chooseSource(tab: Source): void {
+  if (source.value === tab || saving.value) return
+  browse('all', tab)
+  if (tab === 'online' && !checkedOnline && !running.value) {
+    checkedOnline = true
+    void transfers.refresh()
+  }
+}
+
+watch(query, () => {
+  if (!online.value) return
+  reset()
+  if (list.value) list.value.scrollTop = 0
+})
+
+function browse(value: ThemeFilter, tab: Source = 'local'): void {
   if (saving.value) return
   dismiss()
   reset()
+  if (source.value !== tab) query.value = ''
+  source.value = tab
   filter.value = value
   visible.value = true
   if (list.value) list.value.scrollTop = 0
@@ -616,12 +757,14 @@ async function save(patch: UserPreferencesPatch, text: string, allowUndo = true)
   }
 }
 
-async function updateTheme(id: string): Promise<void> {
+async function transfer(key: string, id?: string): Promise<void> {
   if (saving.value || downloading.value) return
   modes.value = false
   decision.value = false
   focusPicker()
-  await update(id)
+  const release = id ? updates.value.get(id) : undefined
+  if (release || !id) await transfers.enqueue([release?.key ?? key])
+  else await update(id)
 }
 
 async function apply(id: string, fixed = false): Promise<void> {
@@ -677,12 +820,15 @@ function keydown(event: KeyboardEvent): void {
     }
   } else if (!saving.value) {
     const items = groups.value.flatMap(group => group.items)
-    const index = items.findIndex(item => item.id === selected.value)
+    if (!items.length) return
+    const focused = button?.closest<HTMLElement>('.theme-row')?.dataset.themeKey
+    const index = items.findIndex(item => focused ? item.key === focused : item.id === selected.value)
     const delta = key === 'ArrowDown' ? 1 : -1
     const next = index < 0 ? (delta > 0 ? 0 : items.length - 1) : (index + delta + items.length) % items.length
-    select(items[next]?.id, true)
+    const item = items[next]
+    if (item.id) select(item.id, true)
     void nextTick(() => {
-      const option = list.value?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+      const option = list.value?.querySelectorAll<HTMLButtonElement>('.theme-option')[next]
       option?.scrollIntoView({ block: 'nearest' })
       option?.focus({ preventScroll: true })
     })
@@ -708,13 +854,21 @@ watch([
   () => preferences.theme,
   () => preferences.followSystemTheme,
   () => preferences.lightModeTheme,
-  () => preferences.darkModeTheme,
-  () => preferences.localThemes
+  () => preferences.darkModeTheme
 ], () => {
   if (!saving.value) {
     reset()
     dismiss()
   }
+})
+watch(choices, (next, before) => {
+  if (saving.value) return
+  const changed = [candidate.value, previewCandidate.value].some(id => {
+    if (!id) return false
+    const item = next.find(choice => choice.id === id)
+    return !item || !isEqual(item.local, before.find(choice => choice.id === id)?.local)
+  })
+  if (changed) reset()
 })
 onMounted(() => {
   stopMenu = ipc.on('mt::theme::open-picker', (_event, value) => browse(value))

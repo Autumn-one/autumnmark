@@ -75,13 +75,13 @@ export function registerThemePlugins(accessor: Accessor) {
   ipcMain.on('mt::theme::plugins', event => {
     event.returnValue = event.senderFrame === event.sender.mainFrame ? state : null
   })
-  const settings = (event: IpcMainInvokeEvent) => requireModelWindow(accessor, event, WindowType.SETTINGS)
+  const requireThemePicker = (event: IpcMainInvokeEvent) => requireModelWindow(accessor, event, WindowType.SETTINGS, WindowType.EDITOR)
   ipcMain.handle('mt::theme::plugin-list', event => {
-    settings(event)
+    requireThemePicker(event)
     return store.catalog()
   })
   ipcMain.handle('mt::theme::plugin-preview', (event, id: string, revision: number) => {
-    settings(event)
+    requireThemePicker(event)
     return store.preview(id, revision)
   })
   async function change(id: string, revision?: number) {
@@ -97,12 +97,12 @@ export function registerThemePlugins(accessor: Accessor) {
     }
   }
   ipcMain.handle('mt::theme::plugin-install', (event, id: string, revision: number) => {
-    settings(event)
+    requireThemePicker(event)
     if (!Number.isSafeInteger(revision)) throw new Error('Invalid plugin revision')
     return change(id, revision)
   })
   ipcMain.handle('mt::theme::plugin-remove', (event, id: string) => {
-    settings(event)
+    requireModelWindow(accessor, event, WindowType.SETTINGS)
     return change(id)
   })
   app.on('web-contents-created', (_, contents) => {

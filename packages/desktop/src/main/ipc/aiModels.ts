@@ -25,10 +25,11 @@ const optionsFrom = (draft: AiModelOptions): AiModelOptions => {
   return { model: model.trim(), requestType, reasoningEffort: reasoningEffort.trim(), contextSize, outputSize, inputTypes: [...new Set(inputTypes)] }
 }
 
-export const requireModelWindow = (app: Accessor, event: IpcMainInvokeEvent, ...types: WindowTypeValue[]): void => {
+export const requireModelWindow = (app: Accessor, event: IpcMainInvokeEvent, ...types: WindowTypeValue[]): WindowTypeValue => {
   const window = BrowserWindow.fromWebContents(event.sender)
   const owner = window && app.windowManager.get(window.id)
   if (!owner || event.senderFrame !== event.sender.mainFrame || !types.includes(owner.type)) throw new Error('invalidRequest')
+  return owner.type
 }
 
 export const registerAiModels = (app: Accessor) => {

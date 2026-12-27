@@ -33,8 +33,9 @@ export const registerThemeStudio = (app: Accessor, savedSettings: (id: string) =
   const activeVersions = createActiveThemeVersions(app.paths.userDataPath)
   const pending = new Map<number, { id: string; controller: AbortController }>()
   let openingStudio: Promise<void> | undefined
-  const authorize = (event: IpcMainInvokeEvent, type: WindowTypeValue = WindowType.STUDIO): void =>
+  const authorize = (event: IpcMainInvokeEvent, type: WindowTypeValue = WindowType.STUDIO): void => {
     requireModelWindow(app, event, type)
+  }
 
   const openStudio = async(id: string, editing: boolean): Promise<void> => {
     const library = localThemeList(app.preferences.getAll().localThemes)

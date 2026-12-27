@@ -54,13 +54,14 @@ export const registerThemeCatalog = (app: Accessor): void => {
   })
 
   ipcMain.handle('mt::theme::catalog', (event, refresh: unknown) => {
-    requireModelWindow(app, event, WindowType.SETTINGS)
+    requireModelWindow(app, event, WindowType.SETTINGS, WindowType.EDITOR)
     return catalog.list(refresh === true)
   })
 
-  const findRelease = async(id: unknown, revision: unknown) => {
+  const findRelease = async(id: unknown, revision: unknown, requireFresh = false) => {
     if (!isCatalogThemeId(id)) throw new Error('Invalid theme request')
     const snapshot = await catalog.list(false)
+    if (requireFresh && snapshot.status !== 'ready') throw new Error('Theme catalog unavailable')
     const entry = snapshot.themes.find(item => item.id === id && item.revision === revision && item.compatible)
     if (!entry) throw new Error('Theme version unavailable')
     return entry
@@ -79,9 +80,10 @@ export const registerThemeCatalog = (app: Accessor): void => {
   })
 
   ipcMain.handle('mt::theme::install', async(event, id: unknown, revision: unknown, apply: unknown) => {
-    requireModelWindow(app, event, WindowType.SETTINGS)
-    if (typeof apply !== 'boolean') throw new Error('Invalid theme request')
-    const entry = await findRelease(id, revision)
+    const source = requireModelWindow(app, event, WindowType.SETTINGS, WindowType.EDITOR)
+    const editor = source === WindowType.EDITOR
+    if (typeof apply !== 'boolean' || (editor && apply)) throw new Error('Invalid theme request')
+    const entry = await findRelease(id, revision, editor)
     const installedBeforeDownload = localThemeList(app.preferences.getAll().localThemes)
       .find(item => item.catalog?.id === entry.id)
     const downloaded = (installedBeforeDownload?.catalog?.revision ?? 0) < entry.revision
