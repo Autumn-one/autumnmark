@@ -150,27 +150,6 @@ export function release(c: Pen, t: number, size: number, power: number) {
   shatter(c, phase, length)
 }
 
-export function seal(c: Pen, t: number, size: number, spin: number) {
-  const angle = spin * (t * 2.3 - 0.8)
-  const a = fade(t, 0.18, 0.67)
-  const r = size * ease(t / 0.34)
-  glow(c, 0, 0, size * 1.56, red, 0.32 * a)
-  arc(c, r * 1.16, 0, turn, coral, a * 0.62, 0.65)
-  arc(c, r * 1.19, 0, turn, silver, a * 0.47, 1.1)
-  orbit(c, r * 1.12, -angle, 36, red, a * 0.74)
-  for (let i = 0; i < 4; i++) {
-    const z = angle * turn * 0.4 + PI * 0.5 * i
-    const x = cos(z) * r * 1.255
-    const y = sin(z) * r * 1.255
-    arc(c, r * 1.255, z - 1, 1, red, a * 0.8, 1.3)
-    flash(c, x, y, r * 0.135, a, silver, z)
-    sprite(c, 'feather', x, y, r * 0.39, a, z + 2.16)
-  }
-  sprite(c, 'seal', 0, 0, r * 2.04, a, -0.14 * spin * (1 - smooth(t / 0.44)))
-  flash(c, 0, 0, size * 0.63, a * (1 - smooth((t - 0.25) / 0.25) + smooth((t - 0.72) / 0.21)))
-  sparks(c, size * 1.8, (angle + 4) * 0.34, 95, a, spin * 2, true)
-}
-
 export function vermilionBird(c: Pen, t: number, r: number) {
   const a = fade(t, 0.27, 0.64)
   const lift = r * (0.77 * (1 - ease((t - 0.11) / 0.26)) - 0.09 * sin((t - 0.25) * 5.1))

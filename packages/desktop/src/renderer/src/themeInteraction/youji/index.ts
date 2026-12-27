@@ -3,7 +3,9 @@ import type { Design, Phase, Shape } from '../designs/motion'
 import type { Point } from '../canvas'
 import { hoveringFeather, spread, sweep, trailTime, veil, wheel } from './feathers'
 import { coral, fade, flash, line, red, silver, violet } from './ink'
-import { charge, combo, guard, impact, release, seal, vermilionBird } from './spells'
+import { charge, combo, guard, impact, release, vermilionBird } from './spells'
+import { fireCircle, moonCircle } from './circles'
+import { smoothstep } from './halo'
 import { sprite } from './sprites'
 
 export const youjiTimes = {
@@ -12,8 +14,9 @@ export const youjiTimes = {
   charge: 1100,
   release: 1400,
   middle: 2350,
-  circle: 2500,
-  arrival: 1700,
+  circle: 3680,
+  reverseCircle: 3920,
+  arrival: 1820,
   departure: 1400,
   hover: trailTime,
   wheel: 1400,
@@ -39,7 +42,7 @@ function page(
   edge: Point
 ) {
   const r = min(height, width * 0.61) * scale
-  if (kind === 'arrival') spread(c, t, min(width * 0.48, r * 0.83), width)
+  if (kind === 'arrival') spread(c, t, min(width * 0.476, r * 0.79))
   else veil(c, t, r, edge.x, edge.y)
 }
 
@@ -86,8 +89,20 @@ function cast(c: Pen, kind: Gesture, phase: Phase) {
       break
     }
     case 'circle':
-      seal(c, t, max(size * 0.19, min((loopRadius ?? size * 0.31) * 1.14, size * 0.386)), i || 1)
+    case 'reverseCircle': {
+      const limit = min(width * 0.41, height * 0.404, 460) * scale
+      const radius = loopRadius ?? limit
+      const target = min(limit, max(limit * 0.78, radius * 1.61))
+      const growth = smoothstep(t, 0, 0.268)
+      // Start at the traced center. Leave the rim enough room when the seal expands near a pane edge.
+      const dx = max(target * 1.145, min(width - target * 1.145, x)) - x
+      const dy = max(target * 1.11, min(height - target * 1.11, y)) - y
+      c.translate(dx * growth, dy * growth)
+      const r = min(radius, target) + max(0, target - radius) * growth
+      if (kind === 'reverseCircle' || i < 0) moonCircle(c, r, t, a)
+      else fireCircle(c, r, t, a)
       break
+    }
     case 'wheel':
       wheel(c, t, min(width, height) * 0.91, a, flow ?? t)
       break
@@ -235,7 +250,8 @@ function preview(c: Pen, kind: Technique, t: number) {
       const x = kind === 'release' || kind === 'charge' ? 334 : 480
       const y = kind === 'release' || kind === 'charge' ? 305 : 230
       c.translate(x - 480, y - 230)
-      const a = kind === 'flick' ? -0.3 : kind === 'wheel' ? t : t * 4
+      const circle = kind === 'circle' || kind === 'reverseCircle'
+      const a = circle ? -0.67 : kind === 'flick' ? -0.3 : kind === 'wheel' ? t : t * 4
       cast(c, kind, {
         viewport: { x, y, width: 960, height: 460, scale: 1 },
         t,
@@ -257,3 +273,18 @@ export const youjiPreviews = (Object.keys(youjiTimes) as Technique[]).map((kind)
     preview(c, kind, t)
   }
 }))
+
+export const compareCircles = {
+  label: 'experience.youjiCompare',
+  duration: youjiTimes.reverseCircle,
+  paint(c: Pen, t: number) {
+    c.globalCompositeOperation = 'screen'
+    c.lineCap = 'round'
+    c.save()
+    c.translate(-225, -12)
+    fireCircle(c, 151, t, -0.67)
+    c.restore()
+    c.translate(225, -12)
+    moonCircle(c, 151, t, -0.67)
+  }
+}

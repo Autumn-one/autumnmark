@@ -3,6 +3,8 @@ import { prepareSprite } from '../sprite'
 import type { Pen } from '../arcs/ink'
 
 const tiles = {
+  sunbird: ['sunbird', 0, 0, 1080, 1080],
+  mirror: ['mirror', 0, 0, 1080, 1080],
   feather: ['plumes', 0, 0, 558, 446],
   impact: ['plumes', 562, 0, 560, 446],
   guard: ['plumes', 0, 453, 558, 432],
@@ -23,7 +25,12 @@ let pending: Promise<void> | undefined
 async function decode() {
   const pack = await featuredPack('youji')
   if (revision === pack.revision) return
-  const sheets = { plumes: new Image(), seals: new Image() }
+  const sheets = {
+    plumes: new Image(),
+    seals: new Image(),
+    sunbird: new Image(),
+    mirror: new Image()
+  }
   await Promise.all(
     Object.entries(sheets).map(async([name, sheet]) => {
       sheet.src = pack.media['themeInteraction/youji/' + name + '.webp']
@@ -54,6 +61,48 @@ export function prepareYouji() {
       })
   }
   return pending
+}
+
+export function texture(tile: Tile) {
+  return sprites[tile]
+}
+
+let wingLayer: HTMLCanvasElement | undefined
+
+// Mask only the wings. Applying destination-in to the live canvas would also crop the sparks.
+export function revealWings(c: Pen, width: number, progress: number, opacity: number) {
+  const wings = sprites.wings
+  if (!wings) return
+  if (progress >= 1) {
+    sprite(c, 'wings', 0, 0, width, opacity)
+    return
+  }
+  if (!wingLayer) {
+    wingLayer = document.createElement('canvas')
+    wingLayer.width = wings.width
+    wingLayer.height = wings.height
+  }
+  const pen = wingLayer.getContext('2d')
+  if (!pen) return
+  const w = wings.width
+  const h = wings.height
+  pen.clearRect(0, 0, w, h)
+  pen.drawImage(wings, 0, 0)
+  pen.save()
+  pen.globalCompositeOperation = 'destination-in'
+  const mask = pen.createRadialGradient(w * 0.5, h * 0.55, 0, w * 0.5, h * 0.55, w * 0.75)
+  const reach = 0.015 + progress * 0.98
+  mask.addColorStop(0, '#fff')
+  mask.addColorStop(Math.max(0.001, reach - 0.209), '#fff')
+  mask.addColorStop(reach, '#fff0')
+  pen.fillStyle = mask
+  pen.fillRect(0, 0, w, h)
+  pen.restore()
+  const height = (width * h) / w
+  c.save()
+  c.globalAlpha *= opacity
+  c.drawImage(wingLayer, -width / 2, -height / 2, width, height)
+  c.restore()
 }
 
 export function sprite(

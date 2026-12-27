@@ -527,6 +527,15 @@
   mix-blend-mode: lighten;
 }
 
+.theme-response[data-design='youji']:is([data-response='circle'], [data-response='arrival'], [data-response='departure'], [data-response='flick']),
+.theme-response[data-arc='youji']:is([data-response='open'], [data-response='leave']),
+.youji-gallery canvas {
+  mask-image:
+    linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent),
+    linear-gradient(transparent, #000 6%, #000 94%, transparent);
+  mask-composite: intersect;
+}
+
 @media print {
   .theme-response,
   .theme-motion-scene {

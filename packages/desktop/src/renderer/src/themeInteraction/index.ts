@@ -552,6 +552,7 @@ export function attachInteraction(host: HTMLElement, id: string, options: Intera
     },
     changeDocument(previous: boolean, previousSlot = 1) {
       fern?.stop()
+      if (id === 'youji') pointer?.reset()
       if ((!chapterTimes && !gear && !bijuu && !shisui && !shanks && !lions && !gates && !wind && !madara && !crow && !eren && !tempest && !mar && !geass && !duel && !wideGate && !sandBone) || !(options.arrival || options.departure)) return
       cancelAnimationFrame(pageFrame)
       if (chapterTimes || gear || bijuu || shisui || shanks || lions) {

@@ -48,18 +48,45 @@ test('You Ji rotates the three covers independently of the editable heading and 
     await menu.locator('.effects-trigger').click()
     const gallery = page.locator('dialog.youji-gallery')
     const effects = gallery.locator('.effects button')
-    await expect(effects).toHaveCount(16)
+    await expect(effects).toHaveCount(17)
+    await expect(gallery.locator('.compare-circles')).toHaveAttribute('aria-pressed', 'true')
     await expect(effects.nth(3)).toContainText('银芒破咒')
-    await expect(effects.nth(5)).toContainText('朱雀封阵')
-    for (const button of await effects.all()) {
+    await expect(effects.nth(5)).toContainText('顺时针 · 朱雀焚天')
+    await expect(effects.nth(6)).toContainText('逆时针 · 玄镜破咒')
+    for (const sign of [1, -1]) {
+      await gallery.locator('canvas').evaluate((canvas, sign) => {
+        const box = canvas.getBoundingClientRect()
+        for (let i = 0; i <= 32; i++) {
+          const angle = sign * i * Math.PI / 16
+          canvas.dispatchEvent(new PointerEvent('pointermove', {
+            isPrimary: true, pointerType: 'mouse',
+            clientX: box.x + box.width * 0.5 + 75 * Math.cos(angle),
+            clientY: box.y + box.height * 0.5 + 55 * Math.sin(angle)
+          }))
+        }
+      }, sign)
+      await expect(effects.nth(sign === 1 ? 5 : 6)).toHaveAttribute('aria-pressed', 'true')
+    }
+    for (const [index, button] of (await effects.all()).entries()) {
       await button.click()
       await gallery.locator('input').evaluate((slider: HTMLInputElement) => {
         slider.value = '0.44'
         slider.dispatchEvent(new Event('input'))
       })
-      const visible = await gallery.locator('canvas').evaluate((c: HTMLCanvasElement) =>
-        c.getContext('2d')?.getImageData(0, 0, c.width, c.height).data.some(v => v !== 0))
-      expect(visible, await button.innerText()).toBe(true)
+      const pixels = await gallery.locator('canvas').evaluate((c: HTMLCanvasElement) => {
+        const data = c.getContext('2d')?.getImageData(0, 0, c.width, c.height).data
+        if (!data) throw new Error('Missing gallery context')
+        let red = 0
+        let blue = 0
+        for (let i = 0; i < data.length; i += 4) {
+          red += data[i] * data[i + 3]
+          blue += data[i + 2] * data[i + 3]
+        }
+        return { red, blue }
+      })
+      expect(pixels.red + pixels.blue, await button.innerText()).toBeGreaterThan(0)
+      if (index === 5) expect(pixels.red).toBeGreaterThan(pixels.blue)
+      if (index === 6) expect(pixels.blue).toBeGreaterThan(pixels.red)
     }
     await gallery.locator('.play-all').click()
     await expect(effects.nth(1)).toHaveAttribute('aria-pressed', 'true')
@@ -99,14 +126,35 @@ test('Vermilion Bird gestures respect the pointer, document boundaries and reduc
     await page.clock.fastForward(3400)
     await sendIpcToRenderer(app, 'mt::window-active-status', { status: true })
     await host.dispatchEvent('pointerleave', { ...point, bubbles: false })
+    await page.clock.fastForward(150)
     await painted(page, 'departure', 495)
     await host.dispatchEvent('pointerenter', { ...point, bubbles: false })
-    await painted(page, 'arrival', 720)
+    await page.clock.fastForward(180)
+    const arrival = page.locator('canvas[data-response="arrival"]')
+    await arrival.evaluate(element => { element.dataset.firstEntry = '1' })
+    await host.evaluate((element, point) => {
+      for (const offset of [-170, -100, -30, 40, 110]) {
+        element.dispatchEvent(new PointerEvent('pointermove', { ...point, clientX: point.clientX + offset }))
+      }
+    }, point)
+    await page.clock.fastForward(75)
+    await painted(page, 'flick', 95)
+    await painted(page, 'arrival', 120)
+    await expect(arrival).toHaveCSS('mask-image', /linear-gradient/)
+    await host.dispatchEvent('pointerleave', { ...point, bubbles: false })
+    await page.clock.fastForward(65)
+    await host.dispatchEvent('pointerenter', { ...point, bubbles: false })
+    await painted(page, 'arrival', 190)
+    await expect(arrival).toHaveAttribute('data-first-entry', '1')
+    await host.dispatchEvent('scroll')
+    await expect(arrival).toHaveAttribute('data-first-entry', '1')
     await host.dispatchEvent('pointermove', point)
     await painted(page, 'hover', 55)
     // Let the arrival frame retire before the idle timer inspects the active gesture.
     await page.clock.fastForward(1200)
     await page.clock.fastForward(1200)
+    await expect(arrival).toHaveCount(0)
+    await expect(page.locator('canvas[data-response="departure"]')).toHaveCount(0)
     await painted(page, 'dwell', 550)
     await down()
     await up()
@@ -126,20 +174,23 @@ test('Vermilion Bird gestures respect the pointer, document boundaries and reduc
     await painted(page, 'middle', 850)
     await host.dispatchEvent('wheel', { ...point, deltaY: -150 })
     await painted(page, 'wheel', 580)
-    for (const direction of [1, -1]) {
-      const drag = direction < 0
+    for (const [index, direction] of [1, -1, 1].entries()) {
+      const drag = index === 2
       if (drag) await down()
       await host.evaluate((element, { point, direction, drag }) => {
         for (let i = 0; i <= 42; i++) {
           const angle = direction * Math.PI * i / 21
           element.dispatchEvent(new PointerEvent('pointermove', {
-            ...point, buttons: drag ? 1 : 0, clientX: point.clientX + 94 * Math.cos(angle), clientY: point.clientY + 84 * Math.sin(angle)
+            ...point, buttons: drag ? 1 : 0, clientX: point.clientX + 94 * Math.cos(angle), clientY: point.clientY + 46 * Math.sin(angle)
           }))
         }
       }, { point, direction, drag })
       if (drag) await up()
-      await painted(page, 'circle', 930)
-      await page.clock.fastForward(1800)
+      const directionName = direction > 0 ? 'clockwise' : 'counterclockwise'
+      await expect(page.locator('canvas[data-response="circle-trace"]')).toHaveAttribute('data-direction', directionName)
+      await painted(page, 'circle', 300)
+      await expect(page.locator('canvas[data-response="circle"]').last()).toHaveAttribute('data-direction', directionName)
+      if (direction < 0) await painted(page, 'circle', 1950)
     }
     for (let i = 0; i < 3; i++) {
       await down()

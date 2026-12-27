@@ -32,10 +32,12 @@ type Effect = Exclude<keyof Design, 'selection'>
 const crowRadius: Partial<Record<keyof typeof crowDuration, number>> = { charge: 274, dwell: 100, combo: 385, wheel: 250, flick: 325 }
 type Paint = (c: Pen, elapsed: number, remaining: number, box: DOMRect) => void
 
-// One transient canvas per pane. Even a continuous wheel or drag gesture reuses its surface.
+// Each player owns its current surface, including during continuous wheel or drag gestures.
 export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full: boolean, play?: (cue: Cue) => void) {
   let active: { kind: Effect; canvas: HTMLCanvasElement; center: Point; frame: number; until: number } | undefined
+  let fading: { animation: Animation; canvas: HTMLCanvasElement } | undefined
   const scale = full ? 1 : 0.72
+  const youji = scene.effect === 'youji'
   const tempest = scene.effect === 'tempest'
   const requiem = scene.effect === 'requiem'
   const paths = scene.effect === 'paths'
@@ -74,7 +76,16 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const pine = scene.effect === 'pineMoon'
   if (teng) void prepareTeng()
 
+  function clearFade() {
+    if (!fading) return
+    fading.animation.onfinish = null
+    fading.animation.cancel()
+    fading.canvas.remove()
+    fading = undefined
+  }
+
   function stop() {
+    clearFade()
     if (!active) return
     cancelAnimationFrame(active.frame)
     for (const gust of gusts) gust.cancel()
@@ -87,7 +98,17 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function animate(kind: Effect, center: Point, radius: number, duration: number, paint: Paint, translucentInk = false) {
-    stop()
+    // A reversal should cross-fade the last frame without running two particle systems.
+    if (youji && active && ((kind === 'circle' && active.kind === 'circle') ||
+      (kind === 'arrival' && active.kind === 'departure'))) {
+      const { canvas, frame } = active
+      cancelAnimationFrame(frame)
+      active = undefined
+      clearFade()
+      const animation = canvas.animate([{ opacity: canvas.style.opacity || '1' }, { opacity: 0 }], { duration: 340, fill: 'forwards' })
+      fading = { canvas, animation }
+      animation.onfinish = clearFade
+    } else stop()
     const box = host.getBoundingClientRect()
     const followsPointer = (kimimaro || tianya || namek || paneStage) && kind === 'wheel'
     const left = Math.max(0, box.left, center.x - radius)
@@ -102,7 +123,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     if (!pen) return
     pen.canvas.dataset.design = scene.effect
     const brightEdge = (shanks || madara) && kind === 'arrival'
-    if (scene.effect === 'youji' || brightEdge || (shanks && kind === 'wheel') || lions || moon || wind || danxin || huang || shiYi) {
+    if (youji || brightEdge || (shanks && kind === 'wheel') || lions || moon || wind || danxin || huang || shiYi) {
       pen.canvas.style.mixBlendMode = 'screen'
     }
     if (translucentInk) {
@@ -356,7 +377,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function drawInPane(kind: GateGesture | 'bazooka', point: Point | Loop, power = 1, angle = 0, spin = 1) {
-    const duration = kind === 'bazooka' ? leoBazooka.duration : paneTimings[kind]
+    const circle = youji && kind === 'circle'
+    const duration = kind === 'bazooka' ? leoBazooka.duration : circle && spin < 0 ? youjiTimes.reverseCircle : paneTimings[kind]
     const draw = kind === 'bazooka' ? leoBazooka.draw : design[kind]
     const radius = kind === 'wheel' ? 258 * scale : Infinity
     let last = 0
@@ -386,11 +408,12 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         return
       }
       draw(c, {
-        viewport, t: unit(age / duration), a: kind === 'flick' ? angle : age / 260,
+        viewport, t: unit(age / duration), a: circle || kind === 'flick' ? angle : age / 260,
         loopRadius: 'radius' in point ? point.radius : undefined,
         power, i: spin, accent: scene.primary
       })
     })
+    if (circle && active) active.canvas.dataset.direction = spin < 0 ? 'counterclockwise' : 'clockwise'
   }
 
   function danxinStage(kind: 'charge' | 'release' | 'middle' | 'circle' | 'combo', point: Point, power = 1, spin = 1) {

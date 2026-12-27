@@ -22,6 +22,29 @@ export function fade(t: number, rise = 0.14, fall = 0.61) {
   return smooth(t / rise) * smooth((1 - t) / (1 - fall))
 }
 
+// Hundreds of sparks share a small palette. Cache the falloff once per color and scale it at draw time.
+const lights = new Map<string, OffscreenCanvas>()
+
+function light(color: string) {
+  const cached = lights.get(color)
+  if (cached) return cached
+  if (typeof OffscreenCanvas === 'undefined') return
+  const canvas = new OffscreenCanvas(128, 128)
+  const pen = canvas.getContext('2d')
+  if (!pen) return
+  const fill = pen.createRadialGradient(64, 64, 0, 64, 64, 64)
+  fill.addColorStop(0, color)
+  fill.addColorStop(0.08, color + 'dc')
+  fill.addColorStop(0.18, color + '96')
+  fill.addColorStop(0.42, color + '3b')
+  fill.addColorStop(0.72, color + '0f')
+  fill.addColorStop(1, color + '00')
+  pen.fillStyle = fill
+  pen.fillRect(0, 0, 128, 128)
+  lights.set(color, canvas)
+  return canvas
+}
+
 export function glow(
   c: Pen,
   x: number,
@@ -38,7 +61,9 @@ export function glow(
   c.translate(x, y)
   c.rotate(tilt)
   c.scale(1, ratio)
-  wash(c, 0, 0, radius, color)
+  const source = light(color)
+  if (source) c.drawImage(source, -radius, -radius, 2 * radius, 2 * radius)
+  else wash(c, 0, 0, radius, color)
   c.restore()
 }
 
@@ -64,7 +89,7 @@ export function line(
   endX: number,
   endY: number,
   width: number,
-  color: string,
+  color: string | CanvasGradient,
   opacity: number
 ) {
   if (opacity <= 0 || width <= 0) return
@@ -87,7 +112,10 @@ export function arc(
   color: string,
   opacity: number,
   width = 1,
-  ratio = 1
+  ratio = 1,
+  x = 0,
+  y = 0,
+  rotation = 0
 ) {
   if (radius <= 0 || opacity <= 0) return
   c.save()
@@ -95,7 +123,7 @@ export function arc(
   c.lineWidth = width
   c.strokeStyle = color
   c.beginPath()
-  c.ellipse(0, 0, radius, radius * ratio, 0, start, start + length)
+  c.ellipse(x, y, radius, radius * ratio, rotation, start, start + length, length < 0)
   c.stroke()
   c.restore()
 }

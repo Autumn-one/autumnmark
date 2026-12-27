@@ -49,7 +49,7 @@ it.each(Object.keys(bundled.themes))('keeps packaged styles, covers and motion s
   }
   if (name === 'youji') {
     expect(pack.media['youji/seal.webp']).toMatch(/^data:image\/webp/)
-    for (const key of ['plumes', 'seals']) {
+    for (const key of ['plumes', 'seals', 'sunbird', 'mirror']) {
       expect(pack.media['themeInteraction/youji/' + key + '.webp']).toMatch(/^data:image\/webp/)
     }
     expect(embedFeaturedMedia(pack.css, pack.media)).not.toContain('?inline')

@@ -10,46 +10,57 @@ import {
   noise,
   pearl,
   red,
-  scatter,
   silver,
   smooth,
   sparks,
   violet
 } from './ink'
-import { sprite } from './sprites'
+import { revealWings, sprite } from './sprites'
+import { burst, gold, rose, smoothstep, stars } from './halo'
 
 const { cos, sin, PI } = Math
 
-export function spread(c: Pen, t: number, r: number, width: number) {
-  const a = fade(t)
-  const opening = ease(t / 0.59)
-  for (let i = 1; i < 5; i++) {
-    const p = opening * (1 - i * 0.03)
-    for (const side of [-1, 1]) {
-      const x = side * width * 0.48 * p
-      const y = -r * (0.4 + 0.024 * i) * p
+export function spread(c: Pen, t: number, r: number) {
+  const a = fade(t, 0.19, 0.58)
+  const opening = ease(t / 0.63)
+  const featherLight = 1 - smoothstep(t, 0.31, 0.74)
+  glow(c, 0, 0, r * 1.3, red, a * 0.42, 0.37)
+  for (const side of [-1, 1]) {
+    c.save()
+    c.scale(side, 1)
+    const gradient = c.createLinearGradient(0, 0, r, 0)
+    gradient.addColorStop(0, red + '00')
+    gradient.addColorStop(0.52, rose + 'd0')
+    gradient.addColorStop(1, gold + '88')
+    for (let i = 0; i <= 10; i++) {
+      const n = i / 10
+      const p = ease((t - 0.02 * n) / 0.6)
+      const x = r * p * (0.93 + 0.187 * n)
+      const y = r * p * (-0.6 + 0.77 * n)
       c.save()
-      c.globalAlpha *= a * (1 - i * 0.147)
+      c.globalAlpha *= a * (0.24 + 0.52 * n)
       c.beginPath()
-      c.moveTo(0, r * 0.21)
-      c.bezierCurveTo(side * r * 0.5, 0.3 * r, x, y + r * 0.39, x, y)
-      c.lineWidth = i === 1 ? 1.42 : 0.66
-      c.strokeStyle = i % 2 ? silver : red
+      c.moveTo(0, r * 0.092)
+      c.bezierCurveTo(x * 0.42, 0.083 * r, x * 0.89, y + 0.25 * r, x, y)
+      c.lineWidth = i % 3 === 0 ? 1.21 : 0.65
+      c.strokeStyle = gradient
       c.stroke()
-      flash(c, x, y, r * 0.15, 0.89, coral)
       c.restore()
+      if (i % 3 === 1) flash(c, x, y, r * 0.085, a * featherLight, gold, -0.16)
     }
+    c.restore()
   }
-  glow(c, 0, 0, r, red, a * 0.54, 0.25)
-  sparks(c, r * 1.51, t, 92, a, 0.24, false, 0.46)
-  c.save()
-  c.beginPath()
-  c.rect(-r * opening, -r, r * opening * 2, r * 2)
-  c.clip()
-  sprite(c, 'wings', 0, 0, r * 1.5, a)
-  c.restore()
-  flash(c, 0, r * 0.065, r * 0.35, a, pearl)
-  scatter(c, r * 1.19, t, 9, a * 0.7)
+  revealWings(c, r * (0.69 + opening * 0.42) * 1.59, opening, a)
+  flash(c, 0, r * 0.071, r * 0.36, a, pearl)
+  burst(c, r * 1.27, t, true, 74, 0.51, 0.41)
+  for (let i = 0; i < 13; i++) {
+    const seed = stars[i + 37]
+    const p = Math.max(0, Math.min(1, (t - seed.p * 0.1) * 1.13))
+    const z = seed.a - 0.7 * p
+    const distance = r * (0.28 + 0.71 * seed.w) * ease(p * 1.38)
+    const y = sin(z) * distance * 0.58 + r * 0.36 * p * p
+    sprite(c, 'feather', cos(z) * distance, y, r * (0.1 + 0.07 * seed.q), fade(p), z + p * 3.8)
+  }
 }
 
 export function veil(c: Pen, t: number, size: number, dx: number, dy: number) {

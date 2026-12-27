@@ -22,8 +22,27 @@
       width="960"
       :height="base === 'xianni-moon' ? 400 : 460"
       aria-hidden="true"
+      @pointerdown="clearTrace"
+      @pointermove="drawCircle"
+      @pointerleave="clearTrace"
+      @pointercancel="clearTrace"
     />
+    <p
+      v-if="base === 'youji'"
+      class="youji-hint"
+    >
+      {{ t('experience.youjiCircleHint') }}
+    </p>
     <div class="playback">
+      <button
+        v-if="base === 'youji'"
+        type="button"
+        class="compare-circles"
+        :aria-pressed="comparing"
+        @click="compare"
+      >
+        {{ t(compareCircles.label) }}
+      </button>
       <button
         v-if="base === 'gear-fourth' || base === 'youji' || base === 'six-paths' || base === 'madara' || base === 'seven-gods' || base === 'xianni-moon'"
         type="button"
@@ -47,7 +66,7 @@
         min="0"
         max="1"
         step="0.001"
-        :aria-label="t(effects[selected].label)"
+        :aria-label="t(current.label)"
         @input="seek"
       >
       <button
@@ -68,7 +87,7 @@
         v-for="(effect, index) in effects"
         :key="effect.label"
         type="button"
-        :aria-pressed="selected === index"
+        :aria-pressed="!comparing && selected === index"
         @click="select(index)"
       >
         {{ t(effect.label) }}
@@ -78,7 +97,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Close, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { effects as tempestEffects, paintMotif } from '../themeInteraction/tempest/motifs'
@@ -101,8 +120,10 @@ import { prepareShiYi } from '../themeInteraction/shiYi/ink'
 import { prepareWind } from '../themeInteraction/dorothy/magic'
 import { duelEffects, paintDuelEffect } from '../themeInteraction/duelGallery'
 import { prepareBattlefield } from '../themeInteraction/monv/spells'
-import { youjiPreviews } from '../themeInteraction/youji'
+import { compareCircles, youjiPreviews } from '../themeInteraction/youji'
 import { prepareYouji } from '../themeInteraction/youji/sprites'
+import { appendSample, measureCircle, paintTrace, type CircleTrace } from '../themeInteraction/youji/trace'
+import type { Sample } from '../themeInteraction/pointerPath'
 import { sixPathPreviews } from '../themeInteraction/sixPaths'
 import { chargeTime, durations, madaraEffects, prepareMadara, replayMadara } from '../themeInteraction/madara'
 import { sandEffects, paintSandEffect } from '../themeInteraction/sandBone/gallery'
@@ -185,6 +206,11 @@ const { t } = useI18n()
 const dialog = ref<HTMLDialogElement>()
 const stage = ref<HTMLCanvasElement>()
 const selected = ref(0)
+const comparing = ref(props.base === 'youji')
+const current = computed(() => comparing.value ? compareCircles : effects[selected.value])
+const path: Sample[] = []
+let trace: CircleTrace | undefined
+let clearTimer = 0
 const speed = ref(1)
 const progress = ref(0)
 const playing = ref(false)
@@ -199,8 +225,50 @@ function paint() {
   c.clearRect(0, 0, width, height)
   c.save()
   c.translate(width / 2, height / 2)
-  effects[selected.value].paint(c, progress.value)
+  current.value.paint(c, progress.value)
   c.restore()
+  if (trace) {
+    c.save()
+    paintTrace(c, trace, 1)
+    c.restore()
+  }
+}
+
+function clearTrace() {
+  if (props.base !== 'youji') return
+  window.clearTimeout(clearTimer)
+  path.length = 0
+  if (trace) {
+    trace = undefined
+    paint()
+  }
+}
+
+function drawCircle(event: PointerEvent) {
+  if (props.base !== 'youji' || !stage.value || !event.isPrimary || event.buttons > 1) return
+  const canvas = stage.value
+  const rect = canvas.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  const samples = event.getCoalescedEvents?.() ?? []
+  for (const sample of [...samples, event]) {
+    appendSample(path, {
+      x: (sample.clientX - rect.left) * canvas.width / rect.width,
+      y: (sample.clientY - rect.top) * canvas.height / rect.height,
+      time: sample.timeStamp
+    })
+  }
+  const loop = measureCircle(path)
+  if (!loop) return
+  window.clearTimeout(clearTimer)
+  if (loop.progress === 1) {
+    const key = loop.spin > 0 ? 'circle' : 'reverseCircle'
+    const index = effects.findIndex(item => item.label === 'experience.youjiEffects.' + key)
+    if (index >= 0) select(index)
+  } else {
+    trace = loop
+    if (!playing.value) paint()
+    clearTimer = window.setTimeout(clearTrace, 550)
+  }
 }
 
 function pause() {
@@ -209,7 +277,7 @@ function pause() {
 }
 
 function advance(now: number) {
-  const duration = effects[selected.value].duration ?? 1600
+  const duration = current.value.duration ?? 1600
   progress.value = Math.min(1, progress.value + Math.max(0, now - last) * speed.value / duration)
   last = now
   paint()
@@ -224,12 +292,21 @@ function advance(now: number) {
 function stop() {
   pause()
   sequence.value = false
+  clearTrace()
+}
+
+function compare() {
+  stop()
+  comparing.value = true
+  progress.value = 0
+  toggle()
 }
 
 function playAll() {
   const wasRunning = sequence.value
   stop()
   if (wasRunning) return
+  comparing.value = false
   sequence.value = true
   selected.value = 0
   progress.value = 0
@@ -252,8 +329,8 @@ function cycle() {
 }
 
 function select(index: number) {
-  pause()
-  sequence.value = false
+  stop()
+  comparing.value = false
   selected.value = index
   progress.value = 0
   toggle()
@@ -269,7 +346,10 @@ function seek(event: Event) {
 function open() {
   if (props.base === 'shi-yi') prepareShiYi()
   dialog.value?.showModal()
-  if (props.base === 'youji') void prepareYouji().then(paint)
+  if (props.base === 'youji') {
+    comparing.value = true
+    void prepareYouji().then(paint)
+  }
   if (props.base === 'gear-fourth') void prepareHands().then(paint)
   if (props.base === 'madara') void prepareMadara().then(() => {
     if (dialog.value?.open && !playing.value) paint()
@@ -296,7 +376,7 @@ function open() {
 }
 
 defineExpose({ open })
-onBeforeUnmount(pause)
+onBeforeUnmount(stop)
 </script>
 
 <style scoped>
@@ -363,13 +443,18 @@ onBeforeUnmount(pause)
   border-color: #65445d;
 }
 .youji-gallery canvas {
+  touch-action: none;
+  cursor: crosshair;
   width: min(100%, 89vh);
   height: auto;
   max-height: none;
   margin: 12px auto;
   background: var(--youji-valley) center / cover no-repeat;
 }
-.youji-gallery .effects { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.youji-hint { margin: 6px 0 12px; color: #e2cde5; line-height: 1.5; }
+.youji-gallery .effects { grid-template-columns: repeat(auto-fit, minmax(min(100%, 143px), 1fr)); }
+.youji-gallery .effects button { overflow-wrap: anywhere; }
+.youji-gallery .playback { flex-wrap: wrap; }
 .youji-gallery button:is(:hover, [aria-pressed=true]) { color: #ffd9ca; border-color: #bc656c; background: #422234; }
 .youji-gallery input { accent-color: #ff958e; }
 .six-paths-gallery {
