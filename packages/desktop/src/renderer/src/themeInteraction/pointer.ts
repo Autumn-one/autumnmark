@@ -110,7 +110,9 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     function settle() {
       if (!available() || document.getSelection()?.isCollapsed === false) return
       // A stationary mouse can outlast a wheel gesture or a sword strike.
-      if (((bijuu || shanks || seven || moon || teng || danxin) && art.current()) || ((madara || fire || sharingan || pupils || mulberry || namek || gear || gates || jietian || kimimaro || tianya || id === 'huang-tiandi') && art.current() === 'circle')) {
+      const active = art.current()
+      const finishingCast = gear && active === 'middle'
+      if (finishingCast || ((bijuu || shanks || seven || moon || teng || danxin) && active) || ((madara || fire || sharingan || pupils || mulberry || namek || gear || gates || jietian || kimimaro || tianya || id === 'huang-tiandi') && active === 'circle')) {
         dwellTimer = window.setTimeout(settle, 120)
         return
       }
@@ -155,7 +157,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
   function middle(event: MouseEvent) {
     const isDown = event.type === 'pointerdown' || event.type === 'mousedown'
     if (!options.middle || (event.button !== 1 && !(isDown && event.buttons === 4)) ||
-      !(event.target instanceof Element) || blocked(event, true, shisui)) return
+      !(event.target instanceof Element) || blocked(event, true, shisui || gear)) return
 
     // Devices can start at different points in the pointerdown → mousedown → mouseup → auxclick sequence.
     const step = ['pointerdown', 'mousedown', 'mouseup', 'auxclick'].indexOf(event.type)
@@ -168,7 +170,7 @@ export function pointerGestures(host: HTMLElement, id: string, scene: Scene, opt
     cancelPath()
     combo = undefined
     const point = sample(event)
-    art.burst('middle', point, 1, artworkAt(event.target), direction, shisui && event.shiftKey)
+    art.burst('middle', point, 1, artworkAt(event.target), direction, event.shiftKey)
     if (teng && options.dwell) scheduleRest(point)
   }
 

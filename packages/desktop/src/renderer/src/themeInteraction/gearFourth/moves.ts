@@ -1,5 +1,6 @@
 import type { Pen } from '../arcs/ink'
 import type { Point } from '../canvas'
+import { transformation } from './transformation'
 import {
   PI,
   tau,
@@ -25,7 +26,8 @@ export const moves = {
   click: { name: '猿王枪', duration: 980 },
   context: { name: '大蛇炮', duration: 1460 },
   charge: { name: '大猿王枪', duration: 3220 },
-  middle: { name: '狮子火箭炮', duration: 1540 },
+  middle: { name: '四档变身', duration: 3280 },
+  bazooka: { name: '狮子火箭炮', duration: 1540 },
   circle: { name: '黑曼巴', duration: 2270 },
   hover: { name: '蒸汽尾迹', duration: 1900 },
   arrival: { name: '四档', duration: 1830 },
@@ -48,7 +50,7 @@ const impacts: Partial<Record<Move, number>> = {
   click: 0.28,
   context: 0.48,
   charge: 0.589,
-  middle: 0.37,
+  bazooka: 0.37,
   circle: 0.65,
   combo: 0.65,
   double: 0.48,
@@ -78,6 +80,7 @@ export function playFrame(
   height: number,
   opts: Options = {}
 ) {
+  const art = painter(c)
   const {
     at,
     end,
@@ -100,7 +103,7 @@ export function playFrame(
     strike,
     word,
     brush
-  } = painter(c)
+  } = art
   const t = clamp(time),
     dir = opts.dir || 1,
     pow = opts.power ?? 1
@@ -109,6 +112,11 @@ export function playFrame(
   const step = Math.floor(t * 13)
   const stage = opts.stage
   at(x0, y0, 0, scale)
+  if (id === 'middle') {
+    transformation(c, art, t, W, H)
+    end()
+    return
+  }
   const impactAt = impacts[id]
   if (impactAt != null && t > impactAt) {
     const kick = (1 - range(t, impactAt, impactAt + 0.16)) ** 3 * (id === 'charge' ? 31 : 14)
@@ -253,7 +261,7 @@ export function playFrame(
     }
     caption(0.64, 0.847, 79, 185, 228)
   }
-  if (id === 'middle') {
+  if (id === 'bazooka') {
     const punchTime = smooth(range(t, 0.21, 0.4)),
       u = range(t, 0.37, 1)
     shade(0.69 * windowed(t, 0, 0.23, 0.49, 0.9))

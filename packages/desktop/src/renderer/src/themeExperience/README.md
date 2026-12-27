@@ -42,7 +42,9 @@ In **独战七神**, scroll down to bring seven streaks of fire down on the page
 
 In **四档 · 路飞** (Gear Fourth), click the right side of a chapter cover for its attack. The five covers use Kong Gun, King Kong Gun, Cannonball, Black Mamba and King Cobra in order. The cover lettering gives way to your own title when you edit the heading or pin a different cover.
 
-Click in the document for Kong Gun. Hold for about a second and a half, then release for King Kong Gun. Right-click for Culverin, press the wheel for Leo Bazooka, or draw a circle in either direction for Black Mamba. Switching documents releases steam before the next chapter opens. Choose **Covers → Effect gallery** to replay the 20 effects, slow them down or scrub through a strike.
+Middle-click to activate Gear Fourth. Steam gathers at the pointer, black armor spreads up the forearm and the title rebounds twice. Hold **Shift** while pressing the middle button for the double palm strike, Leo Bazooka.
+
+Click in the document for Kong Gun. Hold for about a second and a half, then release for King Kong Gun. Right-click for Culverin or draw a circle in either direction for Black Mamba. Switching documents releases steam before the next chapter opens. Choose **Covers → Effect gallery** to replay the 21 effects, slow them down or scrub through a strike.
 
 In **剑风传奇** (Berserk), the covers cycle through the Black Swordsman, the Eclipse and the Dream of the Bonfire. Click to swing the greatsword or right-click for the White Hawk’s thrust. Hold and release for the arm cannon, middle-click for throwing knives, or draw a circle to eclipse the sun. Open **Covers** to pin an illustration or replay all 18 effects.
 

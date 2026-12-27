@@ -25,14 +25,16 @@ test('Gear Fourth offers five covers without replacing the document in the theme
     await page.locator('.covers-trigger').click()
     await page.locator('.effects-trigger').click()
     const gallery = page.locator('.gear-fourth-gallery')
-    await expect(gallery.locator('.effects button')).toHaveCount(20)
-    await gallery.getByRole('button', { name: /中键.*狮子火箭炮/ }).click()
-    await expect(gallery.locator('.effects button[aria-pressed=true]')).toContainText('狮子火箭炮')
+    await expect(gallery.locator('.effects button')).toHaveCount(21)
+    await gallery.getByRole('button', { name: /中键.*四档变身/ }).click()
+    await expect(gallery.locator('.effects button[aria-pressed=true]')).toContainText('四档变身')
     await gallery.locator('input[type=range]').evaluate((slider: HTMLInputElement) => {
       slider.value = '0.47'
       slider.dispatchEvent(new Event('input'))
     })
     await expect(gallery.locator('input[type=range]')).toHaveValue('0.47')
+    await gallery.getByRole('button', { name: /Shift.*中键.*狮子火箭炮/ }).click()
+    await expect(gallery.locator('.effects button[aria-pressed=true]')).toContainText('狮子火箭炮')
   } finally {
     await app.close()
   }
@@ -84,7 +86,8 @@ test('Gear Fourth paints punches, palms and transitions outside editable text', 
       })
       expect(ink, kind).toBe(true)
     }
-    const pointer = (type: string, button = 0) => host.dispatchEvent(type, {
+    const pointer = (type: string, button = 0, shiftKey = false) => host.dispatchEvent(type, {
+      shiftKey,
       pointerType: 'mouse', pointerId: 1, isPrimary: true, clientX: x, clientY: y, button,
       buttons: type === 'pointerdown' ? (button === 1 ? 4 : 1) : 0
     })
@@ -106,7 +109,16 @@ test('Gear Fourth paints punches, palms and transitions outside editable text', 
     await pointer('pointerdown', 1)
     await pointer('pointerup', 1)
     await painted('middle', 720)
+    await pointer('pointermove')
+    await painted('middle', 1950)
+    await expect(response('dwell')).toHaveCount(0)
+    await page.clock.fastForward(700)
+    await expect(response('middle')).toHaveCount(0)
+    await pointer('pointerdown', 1, true)
+    await pointer('pointerup', 1, true)
+    await painted('middle', 720)
     await page.clock.fastForward(1100)
+    await expect(response('middle')).toHaveCount(0)
     await host.evaluate((el, { x, y }) => {
       for (let i = 0; i <= 32; i++) {
         const angle = i * Math.PI / 16

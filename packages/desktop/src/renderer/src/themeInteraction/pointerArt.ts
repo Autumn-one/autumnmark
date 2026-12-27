@@ -22,7 +22,7 @@ import { eruptionDuration } from './marineford/sun'
 import { duration as shisuiDuration, radius as shisuiRadius } from './shisui'
 import { duration as crowDuration } from './itachi'
 import { circleDuration as novaDuration } from './namek/nova'
-import { gearDurations } from './gearFourth'
+import { gearDurations, leoBazooka } from './gearFourth'
 import { gateDurations, type GateGesture } from './eightGates'
 import { flightDuration, SwordFlight, swordTrail, tianyaCast } from './tianya/gestures'
 
@@ -353,14 +353,15 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     })
   }
 
-  function drawInPane(kind: GateGesture, point: Point, power = 1, angle = 0, spin = 1) {
-    const duration = paneTimings[kind]
+  function drawInPane(kind: GateGesture | 'bazooka', point: Point, power = 1, angle = 0, spin = 1) {
+    const duration = kind === 'bazooka' ? leoBazooka.duration : paneTimings[kind]
+    const draw = kind === 'bazooka' ? leoBazooka.draw : design[kind]
     const radius = kind === 'wheel' ? 258 * scale : Infinity
     let last = 0
     let flow = 0
     let swirl = 0
     let envelope = 0
-    animate(kind, point, radius, kind === 'charge' ? Infinity : duration, (c, age, remaining, box) => {
+    animate(kind === 'bazooka' ? 'middle' : kind, point, radius, kind === 'charge' ? Infinity : duration, (c, age, remaining, box) => {
       const left = Math.max(box.left, 0)
       const top = Math.max(box.top, 0)
       let viewport = {
@@ -382,7 +383,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         })
         return
       }
-      design[kind](c, {
+      draw(c, {
         viewport, t: unit(age / duration), a: kind === 'flick' ? angle : age / 260,
         power, i: spin, accent: scene.primary
       })
@@ -494,7 +495,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     }
   }
 
-  function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene, angle = 0, guard = false) {
+  function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene, angle = 0, alternate = false) {
     if (shanks) {
       shanksStage(kind, point, strength)
       return
@@ -540,7 +541,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       return
     }
     if (sharingan) {
-      sharinganStage(kind, point, strength, guard ? -1 : 1)
+      sharinganStage(kind, point, strength, alternate ? -1 : 1)
       return
     }
     if (mulberry) {
@@ -548,7 +549,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       return
     }
     if (paneStage) {
-      drawInPane(kind, point, strength)
+      const bazooka = scene.effect === 'gearFourth' && kind === 'middle' && alternate
+      drawInPane(bazooka ? 'bazooka' : kind, point, strength)
       return
     }
     if (namek) {
