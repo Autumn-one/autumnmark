@@ -41,6 +41,12 @@ it.each(Object.keys(bundled.themes))('keeps packaged styles, covers and motion s
   const themes = new FeaturedThemes(cache, vi.fn(), root)
   const pack = await themes.load(name)
   expect(pack.css).not.toBe('')
+  if (name === 'shanks') {
+    for (const asset of ['shanks/crew.svg', 'shanks/sea.webp', 'shanks/wing.webp', 'shanks/kamusari.webp',
+      'shanks/title.webp', 'themeInteraction/shanks/wave.webp']) {
+      expect(pack.media[asset]).toMatch(/^data:image\//)
+    }
+  }
   if (name === 'moon-lions') {
     for (const sheet of ['techniques', 'portrait', 'script', 'sight', 'return']) {
       expect(pack.media['themeInteraction/moonLions/' + sheet + '.webp']).toMatch(/^data:image\/webp;base64,/)

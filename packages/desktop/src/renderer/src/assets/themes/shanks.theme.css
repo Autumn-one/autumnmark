@@ -1,0 +1,135 @@
+:root {
+  color-scheme: dark;
+  --editorBgColor: #121011;
+  --editorColor: #e6dbd0;
+  --sideBarBgColor: #171314;
+  --sideBarColor: #cbbab0;
+  --itemBgColor: #46201b;
+  --themeColor: #ff745a;
+  --selectionColor: #ad342883;
+  --folio-ink: #f9e3c0;
+  --folio-soft: #c8ad9b;
+  --folio-rule: #654034;
+  --folio-print: #e45436;
+  --folio-second: #f7c782;
+  --folio-tint: #2d1c1a;
+  --folio-quote: #241818;
+  --folio-inline: #ffbd82;
+  --folio-literal: #e6b87c;
+  --folio-mark: #723025;
+  --folio-mark-ink: #ffddbf;
+  --h1Color: #fff6de;
+  --h3Color: #ff9874;
+  --story-font: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  --cover-font: KaiTi, 'Kaiti SC', var(--story-font);
+  --cover-art: url('./shanks/sunset.webp?inline');
+  --shanks-title: url('./shanks/title.webp?inline');
+  --shanks-kamusari: url('./shanks/kamusari.webp?inline');
+  --shanks-quote-1: url('./shanks/hat.webp?inline');
+  --shanks-quote-2: url('./shanks/wing.webp?inline');
+  --cover-height: min(100cqi / 3, max(10cqi, 435px));
+  --cover-sky: #100d0f;
+  --cover-veil: #160b0bc9;
+  --cover-shadow: 0 2px 6px #100506;
+  --cover-caption: 'RED-HAIRED SHANKS';
+  --cover-caption-2: 'KAMUSARI';
+  --caption-color: #f6ce92;
+  --chapter-rule: linear-gradient(90deg, #a44536, #5c3227 69%, #bd8046);
+  --chapter-icon: url('./shanks/scars.svg?inline');
+  --chapter-end: url('./shanks/sabers.svg?inline');
+  --subheading-mark: var(--chapter-icon) center / contain no-repeat;
+  --divider-icon: url('./shanks/crew.svg?inline');
+}
+.theme-sidebar::before {
+  background: url('./shanks/sea.webp?inline') 99.7% bottom / cover no-repeat;
+  aspect-ratio: 2 / 3;
+  max-height: 55%;
+  mask-image: linear-gradient(transparent, #000 45%);
+  opacity: 0.77;
+}
+@scope (.mu-container) to (pre, figure, table, :is(.mu-paragraph, .mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope .mu-paragraph {
+    --strong-color: #fc9073;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    --am-feather: linear-gradient(90deg, transparent, #000 21%);
+    --am-extension: linear-gradient(#100d0fb8, #100d0fb8), var(--am-panorama, none) right center / auto var(--am-height) no-repeat;
+    padding: 0.24em calc(96% - var(--shanks-measure, 46cqi)) 0.24em 4%;
+    text-align: center;
+    font: 700 var(--am-title-size, clamp(18px, 6.3cqi, 80px)) / 1.2 var(--cover-font);
+    border-radius: 5px;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading)::before {
+    background:
+      radial-gradient(ellipse 30% 65% at 18% 44%, var(--shanks-shade, transparent) 28%, transparent),
+      linear-gradient(var(--am-wash), var(--am-wash)),
+      var(--am-picture, var(--cover-art)) center / contain no-repeat;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    display: block;
+    width: 100%;
+    position: relative;
+    min-height: min(15cqi, 192px);
+    align-content: center;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::before {
+    content: '';
+    inset: auto 0 100%;
+    height: min(4cqi, 54px);
+    background:
+      var(--divider-icon) center / contain no-repeat,
+      linear-gradient(90deg, transparent, #dd9457) left 23% center / 19% 1px no-repeat,
+      linear-gradient(90deg, #dd9457, transparent) right 23% center / 19% 1px no-repeat;
+  }
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after {
+    content: var(--am-caption, var(--cover-caption));
+    width: 100%;
+    margin-top: 2cqi;
+    font: 600 clamp(9px, 1.22cqi, 17px) / 1.4 Georgia, serif;
+    letter-spacing: 0.32em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    padding-left: 1.65em;
+    font-size: 1.56em;
+    background-size: calc(100% - 4.9em) 1px;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::before {
+    width: 1.02em;
+  }
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    width: 1.24em;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+    padding: 1.15em 31% 1.15em 3.4em;
+    min-height: min(13cqi, 6.5em);
+    align-content: center;
+    background:
+      var(--shanks-quote, var(--shanks-quote-1)) right 3% center / min(25cqi, 13em) auto no-repeat,
+      linear-gradient(95deg, #351b1a, #231616 57%, #181213);
+    background-blend-mode: screen;
+    border-radius: 1px;
+    box-shadow: inset 3px 0 #f2452d;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child)::before {
+    content: '“';
+    inset: 0.2em auto auto 0.32em;
+    background: none;
+    color: #d7744c;
+    font: 3.5em/1 Georgia, serif;
+  }
+  :scope .mu-block-quote:not(.mu-github-alert) > .mu-paragraph:only-child {
+    font: 400 1.36em/1.5 var(--cover-font);
+    color: #f5d4a5;
+    letter-spacing: 0.05em;
+  }
+  @container (width < 520px) {
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active):has(> .mu-content:not(:empty))::after,
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content:not(:empty)::before {
+      display: none;
+    }
+    :scope .mu-block-quote:not(.mu-github-alert):has(> .mu-paragraph:only-child):not(:has(.mu-inline-image, .mu-embedded-image, video)) {
+      padding-right: 1em;
+      background: var(--folio-quote);
+    }
+  }
+}

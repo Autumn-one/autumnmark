@@ -476,6 +476,7 @@
     "parasyteHint": "Sahne için kapağın sağına, sinir sinyali için bir H2 başlığına tıklayın. İki bıçağı açmak için basılı tutup bırakın.",
     "animeHint": "Fareyi hareket ettirin, tıklayın, çift tıklayın veya sağ tıklayın. Kapağı canlandırmak için bir H1 üzerinde bekleyin.",
     "shisuiHint": "Kotoamatsukami için tamamen dolunca bırakın veya bir daire çizin. Ani hareket için orta tuşa, zümrüt iğneler için Shift ile orta tuşa basın.",
+    "shanksHint": "Kamusari için sol düğmeyi basılı tutup bırakın. Sağ tık kral hakisini açığa çıkarır, orta tık göğü yarar. Bayrağı çekmek için bir daire çizin.",
     "moonLionsHint": "Güç toplamak için sol tuşu basılı tutup saldırmak için bırakın. Kalkan için daire çizin, Vakum Avucu için orta tuşa basın.",
     "hinataHint": "İki aslanı çağırmak için herhangi bir H1 başlığının sağındaki resme tıklayın.",
     "capabilities": "Hareket, etkileşim ve müzik",
@@ -646,6 +647,10 @@
       "3": "Ardıl görüntüler",
       "4": "Hale Dansı",
       "5": "Susanoo"
+    },
+    "shanks": {
+      "1": "Kızıl Saçlı Shanks",
+      "2": "Kamusari"
     },
     "moon-lions": {
       "1": "Ay ışığında aslanlar",

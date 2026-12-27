@@ -1,5 +1,6 @@
 import type { Cue, Scene } from '../themeExperience/registry'
 import { battleLayout, castTime, FireVolley, type Battle } from './sevenGods'
+import { timings as shanksTimings } from './shanks/effects'
 import { backdrop } from './moonLions/art'
 import { prepareBattle } from './sevenGods/art'
 import { circleDuration, turn, unit, type Design, type Phase } from './designs/motion'
@@ -53,6 +54,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   const sand = scene.effect === 'sandBone'
   const moon = scene.effect === 'soulPearl'
   const heaven = scene.effect === 'heavenWheel'
+  const shanks = scene.effect === 'shanks'
   const lions = scene.effect === 'moonLions'
   const kimimaro = scene.effect === 'ivoryDance'
   const seven = scene.effect === 'dragonSeal'
@@ -93,6 +95,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       : responseCanvas(width, height, kind, 1600000)
     if (!pen) return
     pen.canvas.dataset.design = scene.effect
+    if (shanks && (kind === 'wheel' || kind === 'arrival')) pen.canvas.style.mixBlendMode = 'screen'
     if (lions || moon || wind || danxin || huang || shiYi) pen.canvas.style.mixBlendMode = 'screen'
     if (translucentInk) {
       // Composite the ink once so overlapping petals cannot obscure the writing underneath.
@@ -115,7 +118,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         return
       }
       // A resting pointer can stay here for minutes, even on high refresh rate displays.
-      if (kind === 'dwell' || (huang && kind === 'wheel') || ((shisui || lions || moon || danxin || jietian || madara || namek || gates || mulberry) && (kind === 'circle' || kind === 'charge'))) {
+      if (kind === 'dwell' || (huang && kind === 'wheel') || ((shisui || shanks || lions || moon || danxin || jietian || madara || namek || gates || mulberry) && (kind === 'circle' || kind === 'charge'))) {
         const tick = Math.floor(age / (1000 / (namek && !full ? 24 : 30)))
         if (tick === lastTick) {
           layer.frame = requestAnimationFrame(frame)
@@ -131,7 +134,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         pen.translate(center.x - left, center.y - top)
       }
       // Composite dense effects once so overlapping needles and plasma fade together.
-      if (moon || namek || gates || madara || sharingan || jietian) {
+      if (shanks || moon || namek || gates || madara || sharingan || jietian) {
         pen.canvas.style.opacity = String((full ? 1 : 0.76) * Math.min(1, age / 48, remaining / Math.min(300, duration * 0.31)))
       } else if (pine && kind === 'circle') {
         pen.canvas.style.opacity = String((full ? 1 : 0.8) * Math.min(1, age / 48, remaining / 390))
@@ -146,6 +149,21 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       layer.frame = requestAnimationFrame(frame)
     }
     layer.frame = requestAnimationFrame(frame)
+  }
+
+  function shanksStage(kind: keyof typeof shanksTimings, point: Point, power = 1, direction = 1, angle = 0) {
+    const duration = shanksTimings[kind]
+    animate(kind, point, Infinity, kind === 'charge' ? Infinity : duration, (c, age, _, box) => {
+      const left = Math.max(0, box.left)
+      const top = Math.max(0, box.top)
+      const width = Math.min(window.innerWidth, box.right) - left
+      const height = Math.min(window.innerHeight, box.bottom) - top
+      const t = unit(age / duration)
+      design[kind](c, {
+        viewport: { x: point.x - left, y: point.y - top, width, height, scale },
+        t, a: kind === 'flick' ? angle : age / 1000, power, i: direction, accent: scene.primary
+      })
+    })
   }
 
   function stage(
@@ -384,6 +402,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function charge(point: Point, art: Scene) {
+    if (shanks) {
+      shanksStage('charge', point)
+      return
+    }
     if (lions) {
       stage('charge', point, 215 * scale, 1100, art)
       return
@@ -459,6 +481,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function burst(kind: 'release' | 'middle' | 'combo', point: Point, strength: number, art: Scene, angle = 0, guard = false) {
+    if (shanks) {
+      shanksStage(kind, point, strength)
+      return
+    }
     if (lions) {
       if (kind === 'release' && strength === 1) {
         const box = host.getBoundingClientRect()
@@ -570,6 +596,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function circle(point: Loop) {
+    if (shanks) {
+      shanksStage('circle', point, point.radius / 140, point.spin)
+      return
+    }
     if (lions) {
       const box = host.getBoundingClientRect()
       const radius = Math.min(box.width * 0.49, box.height * 0.72, 460, Math.max(135, point.radius * 2.1))
@@ -683,6 +713,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function flick(landing: Point, angle: number) {
+    if (shanks) {
+      shanksStage('flick', landing, 1, 1, angle)
+      return
+    }
     if (moon) {
       moonStage('flick', landing, 1, Math.cos(angle) > 0 ? -1 : 1)
       return
@@ -758,7 +792,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         design.stroke(c, { path: points, t: unit(age / 300), a: age / 920, power: scale, i: 0, accent: art.primary })
         return
       }
-      if (danxin || jietian || namek || gates || pupils || huang) {
+      if (shanks || danxin || jietian || namek || gates || pupils || huang) {
         design.stroke(c, { path: points, t: unit(age / 300), a: age / 260, power: scale, i: 0, accent: art.primary })
         return
       }
@@ -814,6 +848,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function dwell(point: Point) {
+    if (shanks) {
+      shanksStage('dwell', point)
+      return
+    }
     if (jietian) {
       spell('dwell', point)
       return
@@ -848,6 +886,10 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   }
 
   function edge(kind: 'arrival' | 'departure', point: Point) {
+    if (shanks) {
+      shanksStage(kind, point)
+      return
+    }
     if (jietian) {
       spell(kind, point)
       return
@@ -985,6 +1027,13 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
   let wheelPower = 0
   let blade: Point
   function wheel(point: Point, dx: number, dy: number) {
+    if (shanks) {
+      const direction = Math.sign(dy || dx)
+      if (active?.kind === 'wheel' && wheelDirection === direction && active.until - performance.now() > 400) return
+      wheelDirection = direction
+      shanksStage('wheel', point, 1, direction)
+      return
+    }
     if (huang) {
       blade = point
       wheelDirection = Math.sign(dy)

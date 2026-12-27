@@ -1335,6 +1335,30 @@
         "themeInteraction/shisui/cut.webp": "948424aaa915e786293f3d6ee45349cb5162303bf935a8e1a4f8d2912d54f709",
         "themeInteraction/shisui/eye.webp": "5bf0ab011284c8d042a7b0d7145d774116ce4025b526fbd32a4883b19d312479"
       }
+    },
+    "shanks": {
+      "revision": 1,
+      "files": {
+        "assets/themes/shanks.theme.css": "54077fad33c985860be566d0541f66067349fbd4743f153acc67fe03deefd155",
+        "assets/themes/shanks/crew.svg": "a23cbb4dc076188607cde16bafb1fad43d3c36ab2fe802d3c439d46bafa2aed8",
+        "assets/themes/shanks/hat.webp": "c56b26f59c371a2d18a171a76161c9897583c1981ff753106b1ec792b55e4649",
+        "assets/themes/shanks/kamusari.webp": "1d92c283344469d14aa829d5989dffbd010aca8ef539070867fbd5cca87f61a3",
+        "assets/themes/shanks/sabers.svg": "58dd13c0efabe8b29cd5cf250aeb0e318588b89bb8fa1da882e6a94ca45e6bad",
+        "assets/themes/shanks/scars.svg": "5489dda10db0d2676440f846f166d0631a3b8e8d288620ed6f73267dc61a9e61",
+        "assets/themes/shanks/sea.webp": "1dbb35bcde0c321f9cdae51ffaac8e1063d9a95b65d01f7e002ad028303d4862",
+        "assets/themes/shanks/sunset.webp": "154f32b6ce6d7631fa60f2b384296286ead4cadfe909ad7a8d9fbf8bcbe9d007",
+        "assets/themes/shanks/title.webp": "3db06a81a658e4769a936b10c01bf4e1fb7deb83200b7e73747c5ccbae198a34",
+        "assets/themes/shanks/wing.webp": "607c5f1e133dd0fa02ad7370a260a7c284e59cacd653daa0ae2362d2c5273bef",
+        "themeAudio/sounds/chime.ogg": "07564973f61c1e321ad2229867292e60f8d57e2c976a9b748d5252fbab9d5b4a",
+        "themeAudio/sounds/paper.ogg": "8d51eb25a6626c8e605ca94829e5dbc8dfabd3fdeeb24d4ecbd493c1506bb28c",
+        "themeAudio/sounds/rift.ogg": "c9999e6e71c663261ff652931e13c03d2cf7cfce72226eadc7976221beb412f7",
+        "themeAudio/sounds/spark.ogg": "a9d8d81c8c3ecc5230fb5a0084ecd1c62e382ae8f8af31aa740ae4d4c4bde1c8",
+        "themeAudio/sounds/waves.ogg": "d787a9843e91993660055094c2253d612adb87c8bb543f08960d559be89c838c",
+        "themeCovers/art/shanks-1-wide.webp": "abdeda5e894482843a2217339b2fe9c63f04905e0c5941534537d010b564413a",
+        "themeCovers/art/shanks-2-wide.webp": "d96b9e2db7ffa0c0e3f231816e6bd53d81474f22590137eaf3783240d5ec9008",
+        "themeCovers/art/shanks-2.webp": "c96e2ee4803dc8429e9648f91683e92c9dfa2bff4d7842f3917e88f09d6ce75e",
+        "themeInteraction/shanks/wave.webp": "528283729c4bf9c892a110c778b7c75d2d88a531226c63b44566c26f0d523d20"
+      }
     }
   }
 }

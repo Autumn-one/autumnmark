@@ -12,8 +12,9 @@ import {
 describe('illustrated heading covers', () => {
   it('keeps distinct artwork for all default and optional cover slots', () => {
     const sets = featuredThemes.map(theme => theme.id).filter(hasCovers)
-    expect(sets).toHaveLength(42)
+    expect(sets).toHaveLength(43)
     expect(sets).toContain('shisui')
+    expect(sets).toContain('shanks')
     expect(sets).toContain('xianni-danxin')
     expect(sets).toContain('monv')
     expect(sets).toContain('huang-tiandi')
@@ -44,7 +45,7 @@ describe('illustrated heading covers', () => {
       const files: Record<string, string> = index.themes[id].files
       const images = coverImages(id, files)
       const choices = availableSlots(id)
-      expect(choices.slice(0, slots.length)).toEqual(id === 'monv' ? [1, 2] : ['moon-lions', 'madara', 'tempest', 'twin-shi', 'shi-yi', 'huo-linger', 'huang-tiandi', 'willow-god', 'berserk'].includes(id) ? [1, 2, 3] : slots)
+      expect(choices.slice(0, slots.length)).toEqual(['monv', 'shanks'].includes(id) ? [1, 2] : ['moon-lions', 'madara', 'tempest', 'twin-shi', 'shi-yi', 'huo-linger', 'huang-tiandi', 'willow-god', 'berserk'].includes(id) ? [1, 2, 3] : slots)
       for (const slot of choices) {
         const path = `themeCovers/art/${id}-${slot}`
         if (slot !== 1) {
@@ -63,6 +64,20 @@ describe('illustrated heading covers', () => {
     }
     expect(artwork.size).toBe(sets.reduce((total, id) => total + availableSlots(id).length - 1, 0))
     expect(panoramas.size).toBe(artwork.size + sets.length - availableSlots('monv').length)
+  })
+
+  it('uses Shanks lettering only for matching inactive headings and follows pinned covers in quotes', () => {
+    const headings = [{ title: '红发香克斯', key: 'a' }, { title: '神避', key: 'b' }, { title: '草帽', key: 'c' }]
+    const css = titleLayoutRules('shanks', headings)
+    expect(css).toContain(':not(.mu-active) > .mu-content')
+    expect(css).toContain('var(--shanks-title)')
+    expect(css).toContain('var(--shanks-kamusari)')
+    expect(css).not.toContain(':nth-child(3 of')
+    const pinned = coverRules({ order: [1, 2], pins: { b: 1 } }, headings, 'shanks')
+    expect(pinned.match(/--shanks-quote:var\(--shanks-quote-\d/g)).toEqual(
+      Array(3).fill('--shanks-quote:var(--shanks-quote-1')
+    )
+    expect(coverImages('shanks', {})).not.toContain('--shanks-lettering')
   })
 
   it('keeps Tempest within its three covers and scopes the paper choice to the document', () => {

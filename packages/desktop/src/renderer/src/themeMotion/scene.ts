@@ -342,6 +342,13 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'shisui':
       flecks(title, full ? 16 : 7, ['#bafce3', '#86c9c8'], 'glint', [1.4, 3])
       break
+    case 'shanks':
+      flecks(title, full ? 24 : 9, ['#ff4024', '#ffc272'], 'ember', [1.2, 2.6])
+      for (let i = 0; i < (full ? 16 : 6); i++) {
+        const glint = point(title, random(6, 43), random(84, 95), random(2, 6), '#ffce8c', 'glint')
+        loop(glint, 'reflection', random(1.9, 4.2))
+      }
+      break
     case 'moon-lions':
       haze(title, 44, 64, 28, 60, '#48c8ff63', 'halo', 2.4)
       haze(title, 91, 72, 21, 58, '#7defff66', 'halo', 3.2)
@@ -638,6 +645,10 @@ export function createThemeScene(id: string, full: boolean, preview = false): HT
     case 'shisui':
       falls(air, full ? 11 : 5, 'leaf', '#94e7ab', '#168471', [7, 15], 17)
       flecks(air, full ? 18 : 7, ['#9de8d0', '#6fbbbc'], 'glint', [1.3, 3])
+      break
+    case 'shanks':
+      haze(air, 98, 76, 26, 55, '#ce200e33', 'mist', 7)
+      flecks(air, full ? 33 : 11, ['#ff4824', '#f9af53', '#ffddb0'], 'ember', [1.2, 3])
       break
     case 'moon-lions':
       falls(air, full ? 10 : 5, 'leaf', '#eb8baf', '#864c9b', [5, 11], 19)

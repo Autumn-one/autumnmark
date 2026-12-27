@@ -23,6 +23,8 @@ import { positionCanvas, responseCanvas, type Point } from './canvas'
 import { boneResponse, type BoneEffect } from './kimimaro'
 import { coverTechnique, isTechnique, techniqueResponse, type Technique } from './jujutsu'
 import { backdrop } from './moonLions/art'
+import { timings as shanksTimings } from './shanks/effects'
+import { shanksWriting } from './shanks/reactions'
 import { moonWriting } from './moonLions/ink'
 import { twinLions } from './hinata'
 import { paintFujihana, type FujihanaEffect } from './fujihana'
@@ -54,6 +56,9 @@ const heavenDurations: Partial<Record<ResponseKind, number>> = { click: 480, dou
 
 const shisuiTimings: Partial<Record<ResponseKind, number>> = writingTimes
 const shisuiSizes: Partial<Record<ResponseKind, number>> = { click: 396, double: 292, context: 278, reward: 448 }
+const redHairTimings: Partial<Record<ResponseKind, number>> = {
+  click: 690, double: 820, context: 1380, type: 450, open: shanksTimings.arrival, leave: shanksTimings.departure
+}
 const lionTimings: Partial<Record<ResponseKind, number>> = {
   click: 260, double: 405, context: 360, type: 220, open: 720, leave: 560, save: 680, reward: 540
 }
@@ -91,6 +96,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
   const wind = scene.effect === 'westWind'
   const arc = arcFor(scene.effect)
   const shisui = scene.effect === 'shisui'
+  const shanks = scene.effect === 'shanks'
   const lions = scene.effect === 'moonLions'
   const gates = scene.effect === 'eightGates'
   const anime = isAnimeTheme(scene.effect) ? scene.effect : undefined
@@ -127,18 +133,20 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     else if (largeContext) size = full ? 366 : 238
     else if (kind === 'type') size = 72
     else if (kind === 'double') size = full ? 248 : 164
+    if (shanks && kind === 'click') size = full ? 540 : 366
+    if (shanks && kind === 'type') size = 96
     if (gates && (kind === 'click' || kind === 'double')) {
       const radius = full ? 255 : 168
       rect = new DOMRect(point.x - radius, point.y - radius, radius * 2, radius * 2)
     }
-    if (gates && (kind === 'context' || kind === 'scene')) {
+    if ((gates && kind === 'scene') || ((shanks || gates) && kind === 'context')) {
       const left = Math.max(bounds.left, 0)
       const top = Math.max(bounds.top, 0)
       rect = new DOMRect(left, top, Math.min(bounds.right, window.innerWidth) - left, Math.min(bounds.bottom, window.innerHeight) - top)
     }
     if (kind === 'context' && shisui) {
       point = besideMenu(point, bounds, full ? 61 : 41)
-    } else if (kind === 'context' && !anime && !lions) {
+    } else if (kind === 'context' && !anime && !lions && !shanks) {
       const radius = gates ? Math.min(bounds.width * .27, 240) : scene.effect === 'void' ? (full ? 140 : 92) : size / 2
       point = besideMenu(point, bounds, pupils ? Math.min(radius, bounds.width / 3, bounds.height / 3) : radius)
     }
@@ -169,12 +177,13 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const left = area?.left ?? point.x - width / 2
     const top = area?.top ?? point.y - height / 2
     const origin = { x: point.x - left, y: point.y - top }
-    const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind, gates || lions || shisui ? 1600000 : Infinity)
+    const c = responseCanvas(width, height, anime ? anime + '-' + kind : kind, shanks || gates || lions || shisui ? 1600000 : Infinity)
     if (!c) return
     const { canvas } = c
     if (shisui && (kind === 'click' || kind === 'reward' || kind === 'scene' || kind === 'open')) {
       canvas.style.mixBlendMode = 'screen'
     }
+    if (shanks && kind === 'open') canvas.style.mixBlendMode = 'screen'
     if (lions) {
       if (kind === 'open' || kind === 'leave') backdrop(canvas, kind === 'open' ? 'sight' : 'return')
       else canvas.style.mixBlendMode = 'screen'
@@ -190,7 +199,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
     const storm = scene.effect === 'clash' && kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
     const heavenDuration = scene.effect === 'heavenWheel' ? heavenDurations[kind] : undefined
     const namekDuration = scene.effect === 'kiSurge' && kind === 'scene' ? surgeDuration(artwork.slot) : undefined
-    const gateTiming = shisui ? shisuiTimings[kind] : lions ? lionTimings[kind] : gates ? gateTimings[kind] : undefined
+    const gateTiming = shisui ? shisuiTimings[kind] : shanks ? redHairTimings[kind] : lions ? lionTimings[kind] : gates ? gateTimings[kind] : undefined
     const flowerDuration = jietian && kind === 'context' ? 2120 : undefined
     const themeDuration = danxin ? danxinDurations[kind] : willow ? willowDurations[kind] : undefined
     const windDuration = wind ? windDurations[kind] : undefined
@@ -210,6 +219,8 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
         response.paint(c, t)
       } else if (shisui && (kind === 'open' || kind === 'leave' || kind === 'type')) {
         shisuiWriting(c, kind, t, width, height)
+      } else if (shanks && (kind === 'open' || kind === 'leave' || kind === 'type')) {
+        shanksWriting(c, kind, t, width, height)
       } else if (lions && (kind === 'open' || kind === 'leave' || kind === 'type')) {
         moonWriting(c, kind, t, width, height)
       } else if (crow && (kind === 'type' || kind === 'open' || kind === 'leave')) {

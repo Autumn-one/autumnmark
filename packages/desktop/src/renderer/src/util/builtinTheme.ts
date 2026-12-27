@@ -91,6 +91,7 @@ import twinShiStyles from '../assets/themes/twin-shi.theme.css?raw'
 import sandBoneStyles from '../assets/themes/sand-bone.theme.css?raw'
 import kimimaroStyles from '../assets/themes/kimimaro.theme.css?raw'
 import shisuiStyles from '../assets/themes/shisui.theme.css?raw'
+import shanksStyles from '../assets/themes/shanks.theme.css?raw'
 import moonLionsStyles from '../assets/themes/moon-lions.theme.css?raw'
 import hinataStyles from '../assets/themes/hinata.theme.css?raw'
 import hakuStyles from '../assets/themes/haku.theme.css?raw'
@@ -162,6 +163,7 @@ const builtinStyles: Record<string, (css?: string) => string> = {
   'twin-shi': (css = twinShiStyles) => folio(dark(), afterSchoolStyles, animeStyles, css),
   'sand-bone': (css = sandBoneStyles) => folio(lightTheme, afterSchoolStyles, animeStyles, css),
   kimimaro: (css = kimimaroStyles) => folio(lightTheme, afterSchoolStyles, css),
+  shanks: (css = shanksStyles) => folio(dark(), afterSchoolStyles, css),
   'moon-lions': (css = moonLionsStyles) => folio(dark(), afterSchoolStyles, css),
   hinata: (css = hinataStyles) => folio(lightTheme, afterSchoolStyles, css),
   haku: (css = hakuStyles) => folio(lightTheme, afterSchoolStyles, css),

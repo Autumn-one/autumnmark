@@ -476,6 +476,7 @@
     "parasyteHint": "Klik rechts op de omslag voor de scène of op een H2 voor een zenuwimpuls. Houd ingedrukt en laat los om twee messen uit te klappen.",
     "animeHint": "Beweeg de muis, klik, dubbelklik of klik met rechts. Houd de muis boven een H1 om de omslag te animeren.",
     "shisuiHint": "Laat bij volledige lading los of teken een cirkel voor Kotoamatsukami. Klik met de middelste muisknop voor Shunshin en houd daarbij Shift ingedrukt voor smaragdgroene naalden.",
+    "shanksHint": "Houd de linkermuisknop vast en laat los voor Kamusari. Rechtsklik voor koningshaki, klik met de middelste knop om de hemel te splijten. Teken een cirkel om de vlag te hijsen.",
     "moonLionsHint": "Houd de linkermuisknop ingedrukt en laat los om toe te slaan. Teken een cirkel voor een schild of druk op de middelste muisknop voor de vacuümpalm.",
     "hinataHint": "Klik op de illustratie rechts van een H1-kop om de twee leeuwen op te roepen.",
     "capabilities": "Beweging, interactie en muziek",
@@ -646,6 +647,10 @@
       "3": "Nabeelden",
       "4": "Dans van de halo",
       "5": "Susanoo"
+    },
+    "shanks": {
+      "1": "Shanks de Roodharige",
+      "2": "Kamusari"
     },
     "moon-lions": {
       "1": "Leeuwen in het maanlicht",

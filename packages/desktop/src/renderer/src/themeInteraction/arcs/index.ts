@@ -26,6 +26,7 @@ import { bloodMoon } from './xianni'
 import { heavenWheel } from '../heaven'
 import { ripple, lights, clash } from './valley'
 import { ivoryDance } from '../kimimaro'
+import { shanksReaction } from '../shanks/reactions'
 import { lionReaction } from '../moonLions/ink'
 import { lionGuard } from '../hinata'
 import { fireOath } from './marineford'
@@ -86,6 +87,7 @@ const reactions = {
   twinShi: { duration: 2010, draw: duelResponse },
   sandBone: { duration: 1740, draw: sandResponse },
   ivoryDance: { duration: 1850, draw: ivoryDance },
+  shanks: { duration: 1450, draw: shanksReaction },
   moonLions: { duration: 880, draw: lionReaction },
   lionGuard: { duration: 1800, draw: lionGuard },
   fireOath: { duration: 1960, draw: fireOath },

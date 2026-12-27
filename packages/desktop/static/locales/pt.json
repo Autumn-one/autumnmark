@@ -476,6 +476,7 @@
     "parasyteHint": "Clique à direita da capa para ver a cena ou num título H2 para gerar um impulso nervoso. Mantenha pressionado e solte para abrir duas lâminas.",
     "animeHint": "Mova o ponteiro, clique, clique duas vezes ou use o botão direito. Passe sobre um título H1 para animar a capa.",
     "shisuiHint": "Solte com a carga completa ou desenhe um círculo para usar Kotoamatsukami. Clique do meio para o deslocamento instantâneo, Shift + clique do meio para as agulhas esmeralda.",
+    "shanksHint": "Mantenha o botão esquerdo pressionado e solte para usar Kamusari. O botão direito libera o Haki do Rei e o central divide o céu. Desenhe um círculo para içar a bandeira.",
     "moonLionsHint": "Segure o botão esquerdo e solte para atacar. Desenhe um círculo para criar uma barreira ou pressione o botão do meio para usar a Palma de Vácuo.",
     "hinataHint": "Clique na ilustração à direita de um título de nível 1 para invocar os dois leões.",
     "capabilities": "Animação, interação e música",
@@ -646,6 +647,10 @@
       "3": "Imagens residuais",
       "4": "Dança do halo",
       "5": "Susanoo"
+    },
+    "shanks": {
+      "1": "Shanks, o Ruivo",
+      "2": "Kamusari"
     },
     "moon-lions": {
       "1": "Leões ao luar",

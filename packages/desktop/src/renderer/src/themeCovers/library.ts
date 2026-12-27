@@ -18,6 +18,7 @@ const accents = {
   bleach: [[70, 49, '#ed4434'], [80, 70, '#ed3922'], [68, 32, '#f785ab'], [72, 65, '#ffe4d2']],
   inuyasha: [[65, 16, '#fffdb7'], [71, 51, '#ff9aef'], [66, 29, '#ffe780'], [82, 61, '#ffd098']],
   'attack-on-titan': [[77, 19, '#ffd080'], [70, 57, '#ff6d24'], [70, 66, '#ffd68a'], [70, 29, '#fff8b5']],
+  shanks: [[35, 76, '#ff8648']],
   'moon-lions': [[72, 54, '#cebaff'], [87, 52, '#67dfff']],
   hinata: [[25, 50, '#b8a3e7'], [27, 71, '#da773a'], [28, 77, '#54caff'], [16, 84, '#f2ba6a']],
   jujutsu: [[21, 52, '#ff6d70', 'flash'], [24, 56, '#76d6bd', 'shadow'], [20, 50, '#ffaf72', 'nail'], [20, 50, '#ff5367', 'slash']],
@@ -66,6 +67,9 @@ export const coverSelector = `.mu-container > ${coverHeading}`
 
 export function coverImages(base: CoverTheme, media: Record<string, string>, singleCover = false): string {
   const images = ['--am-art-1:var(--cover-art)']
+  if (base === 'shanks' && media['shanks/title.webp'] && media['shanks/kamusari.webp']) {
+    images.push('--shanks-lettering:transparent')
+  }
   for (const slot of singleCover ? [1] : availableSlots(base)) {
     const path = 'themeCovers/art/' + base + '-' + slot
     const panorama = media[path + '-wide.webp']
@@ -154,6 +158,7 @@ export function movedPins(previous: ReturnType<typeof headingsIn>, next: ReturnT
 }
 
 export function coverLettering(base: string): string | undefined {
+  if (base === 'shanks') return '红发香克斯'
   if (base === 'moon-lions') return '月下双狮'
   if (base === 'madara') return '宇智波斑'
   if (base === 'huang-tiandi') return '荒天帝'
@@ -161,6 +166,16 @@ export function coverLettering(base: string): string | undefined {
 
 // Keep presentation out of the editable DOM and never interpolate the document's text into stylesheets.
 export function titleLayoutRules(base: string, headings: readonly { title: string }[]): string {
+  if (base === 'shanks') {
+    return headings.map(({ title }, i) => {
+      const heading = coverSelector + ':nth-child(' + (i + 1) + ' of ' + coverHeading + ')'
+      const ink = title === coverLettering(base) ? 'title' : title === '神避' ? 'kamusari' : undefined
+      if (!ink) return title.length > 7 ? heading + '{--am-title-size:clamp(16px,4cqi,44px)}' : ''
+      return heading + ':not(.mu-active) > .mu-content{' +
+        'background:var(--shanks-' + ink + ') center / contain no-repeat;mix-blend-mode:screen;' +
+        '-webkit-text-fill-color:var(--shanks-lettering,currentColor);text-shadow:none;white-space:nowrap;transform:rotate(-4deg)}'
+    }).join('\n')
+  }
   if (base === 'double-pupils') {
     return headings.map(({ title }, index) => {
       const units = Array.from(title).reduce((sum, char) => sum + (/^[ -~]$/.test(char) ? 0.55 : 1), 0)
@@ -201,6 +216,7 @@ export function titleLayoutRules(base: string, headings: readonly { title: strin
 export function coverRules(plan: CoverPlan, headings: readonly { key: string }[], base?: CoverTheme): string {
   const rule = (position: string, slot: number) => `${coverSelector}:nth-child(${position} of ${coverHeading}){
     --am-slot:${slot};
+    ${base === 'shanks' ? slot === 2 ? '--shanks-shade:#100708e3;--shanks-measure:32cqi;' : '--shanks-shade:transparent;--shanks-measure:46cqi;' : ''}
     ${base === 'moon-lions' ? '--lions-edge:var(--lions-edge-' + slot + ');' : ''}
     ${base === 'jujutsu' ? `--jjk-seal:var(--jjk-seal-${slot});--jjk-name:var(--jjk-name-${slot});--jjk-caption:var(--jjk-caption-${slot});` : ''}
     --am-caption:var(--cover-caption-${slot},var(--cover-caption));
@@ -222,7 +238,11 @@ export function coverRules(plan: CoverPlan, headings: readonly { key: string }[]
   headings.forEach(({ key }, index) => {
     const pin = plan.pins[key]
     if (pin) rules.push(rule(String(index + 1), pin))
-    if (base === 'jujutsu') {
+    if (base === 'shanks') {
+      const chapter = pin ?? plan.order[index % plan.order.length]
+      rules.push(coverSelector + ':nth-child(' + (index + 1) + ' of ' + coverHeading +
+        ') ~ .mu-block-quote{--shanks-quote:var(--shanks-quote-' + chapter + ')}')
+    } else if (base === 'jujutsu') {
       // Equal specificity in document order lets the nearest preceding H1 own the quote.
       const slot = pin ?? plan.order[index % plan.order.length]
       rules.push(`${coverSelector}:nth-child(${index + 1} of ${coverHeading}) ~ :is(.mu-block-quote,h2,h3) {

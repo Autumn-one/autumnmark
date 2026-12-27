@@ -175,6 +175,10 @@ export const featuredThemes = [
   {
     id: 'shisui', name: '瞬身止水', dark: true, background: '#071417',
     keywords: '火影忍者 宇智波止水 宇智波シスイ うちはシスイ 瞬身之术 万花筒写轮眼 萬花筒寫輪眼 别天神 別天神 南贺川 须佐能乎 Naruto Shisui Uchiha Kotoamatsukami Sharingan'
+  },
+  {
+    id: 'shanks', name: '红发香克斯', dark: true, background: '#121011',
+    keywords: '海贼王 航海王 海賊王 红发海贼团 紅髮傑克 紅髮香克斯 四皇 神避 霸王色霸气 格里芬 赤髪のシャンクス One Piece Red-Haired Shanks Kamusari Divine Departure Gryphon'
   }
 ] as const
 
