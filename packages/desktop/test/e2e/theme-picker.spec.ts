@@ -755,11 +755,20 @@ test('each featured preview shows its sidebar, animated margins and four painted
       expect(pictures.has(picture), id).toBe(false)
       pictures.add(picture)
       const heading = sample.locator('.mu-container > h1').first()
-      // Monv places its title and divider below the illustration, outside the cover frame.
-      const height = await heading.evaluate((el, theme) => theme === 'monv'
-        ? parseFloat(getComputedStyle(el, '::before').height) : el.clientHeight, id)
-      expect(height, id).toBeGreaterThan(0)
-      expect(height, id).toBeLessThanOrEqual(211)
+      // These two themes put the divider and editable title below the illustration.
+      const frame = await heading.evaluate((el, theme) => {
+        const art = getComputedStyle(el, '::before')
+        const separate = theme === 'monv' || theme === 'youji'
+        return {
+          height: separate ? parseFloat(art.height) : el.clientHeight,
+          width: parseFloat(art.width),
+          headingWidth: el.getBoundingClientRect().width
+        }
+      }, id)
+      expect(frame.height, id).toBeGreaterThan(0)
+      if (id === 'monv' || id === 'youji') expect(frame.width, id).toBeCloseTo(frame.headingWidth, 0)
+      if (id === 'monv') expect(frame.height).toBeCloseTo(frame.width / 3, 0)
+      else expect(frame.height, id).toBeLessThanOrEqual(211)
 
       const painted = async(name: string) => {
         const response = isAnimeTheme(id) ? id + '-' + name : name

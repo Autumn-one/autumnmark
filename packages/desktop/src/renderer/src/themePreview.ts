@@ -70,9 +70,6 @@ body.picker-preview main[data-sample-theme="eight-gates"].gates-sample .mu-conta
 body.picker-preview main[data-sample-theme="shisui"] {
   --am-title-size: clamp(24px, 9.4cqi, 64px);
 }
-body.picker-preview main[data-sample-theme="monv"] .mu-container > h1 {
-  --cover-height: min(100cqi / 3, 210px);
-}
 body.picker-preview.heading-gallery .mu-container { padding-inline: clamp(14px, 6vw, 48px); }
 body.heading-gallery .sample-level { display: none; }
 body.picker-preview .mu-container:has(> h6:nth-child(6)) > :is(h1,h2,h3,h4,h5,h6):nth-child(-n+6) {
@@ -296,7 +293,8 @@ window.addEventListener('message', event => {
   const headings = hasCovers(base) ? headingsIn(main) : []
   const plates = base === 'sand-bone' && nextDemo && !local
   const builtinSample = picker && !gallery && !local
-  main.classList.toggle('compact-covers', builtinSample && hasCovers(base))
+  // Monv has no panorama behind its 3:1 artwork, so capping its height also cuts its width.
+  main.classList.toggle('compact-covers', builtinSample && hasCovers(base) && base !== 'monv')
   main.dataset.sampleTheme = builtinSample ? base : ''
   main.classList.toggle('illustrated-sample', plates)
   main.classList.toggle('gates-sample', base === 'eight-gates' && nextDemo && /^# 八门遁甲\r?$/m.test(data.markdown))
