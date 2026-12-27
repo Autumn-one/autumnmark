@@ -5,7 +5,7 @@ import { timings as shanksTimings } from './shanks/effects'
 import { backdrop } from './moonLions/art'
 import { prepareBattle } from './sevenGods/art'
 import { circleDuration, turn, unit, type Design, type Phase } from './designs/motion'
-import { beginTrailFrame, positionCanvas, responseCanvas, type Point } from './canvas'
+import { beginTrailFrame, positionCanvas, responseCanvas, trailCanvas, type Point } from './canvas'
 import { distance, type Loop } from './pointerPath'
 import { BoneWave } from './boneSpurs/wheel'
 import type { Pen } from './arcs/ink'
@@ -95,19 +95,21 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
     if (width <= 0 || height <= 0) return
     // Directional wheel gestures can reverse and move across the pane. Keep a fixed local surface.
     const pen = followsPointer
-      ? responseCanvas(2 * radius, 2 * radius, kind)
+      ? trailCanvas(2 * radius, kind)
       : responseCanvas(width, height, kind, 1600000)
     if (!pen) return
     pen.canvas.dataset.design = scene.effect
-    if (shanks && (kind === 'wheel' || kind === 'arrival')) pen.canvas.style.mixBlendMode = 'screen'
-    if (lions || moon || wind || danxin || huang || shiYi) pen.canvas.style.mixBlendMode = 'screen'
+    const brightEdge = (shanks || madara) && kind === 'arrival'
+    if (brightEdge || (shanks && kind === 'wheel') || lions || moon || wind || danxin || huang || shiYi) {
+      pen.canvas.style.mixBlendMode = 'screen'
+    }
     if (translucentInk) {
       // Composite the ink once so overlapping petals cannot obscure the writing underneath.
       pen.canvas.style.mixBlendMode = 'multiply'
       pen.canvas.style.opacity = full ? '0.85' : '0.68'
     }
     if (teng && kind === 'dwell') pen.canvas.style.mixBlendMode = 'lighten'
-    if (!followsPointer) positionCanvas(pen, box, left, top)
+    if (!followsPointer) positionCanvas(pen, box, new DOMRect(left, top, width, height), { center, radius })
     pen.lineCap = 'round'
     pen.lineJoin = 'round'
     const start = performance.now()
@@ -304,7 +306,7 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
         i: direction, power, accent: scene.primary
       })
     })
-    // The blade texture has a black matte. The iris and its ink blades need normal compositing.
+    // Preserve the iris's black ink while letting the luminous slashes shine through the text.
     if (shisui && active?.kind === kind && (kind === 'middle' || kind === 'combo' || kind === 'flick' ||
       kind === 'wheel' || kind === 'arrival' || (kind === 'release' && power < 1))) {
       active.canvas.style.mixBlendMode = 'screen'
@@ -1033,7 +1035,8 @@ export function pointerArt(host: HTMLElement, design: Design, scene: Scene, full
       const radius = scene.effect === 'symbiosis' ? 56 : 102
       const inset = (scene.effect === 'symbiosis' ? 48 : offset) * scale - nearest.distance
       const center = { x: x + Math.cos(nearest.angle) * inset, y: y + Math.sin(nearest.angle) * inset }
-      stage(kind, center, radius * scale, duration, scene, 1, scene.effect === 'berserk' || madara || pupils ? 0 : nearest.angle)
+      const upright = scene.effect === 'berserk' || (madara && kind === 'departure') || pupils
+      stage(kind, center, radius * scale, duration, scene, 1, upright ? 0 : nearest.angle)
       return
     }
     if (teng) {

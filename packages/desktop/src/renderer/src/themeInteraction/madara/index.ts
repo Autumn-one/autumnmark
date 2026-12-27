@@ -1,7 +1,7 @@
 import type { Frame, Pen } from '../arcs/ink'
 import type { Point } from '../canvas'
 import type { Design, Phase } from '../designs/motion'
-import { battlefield, beam, dragon, light, pupil, ring } from './battlefield'
+import { battlefield, beam, dragon, fireWave, light, pupil, ring } from './battlefield'
 
 export { prepareMadara } from './battlefield'
 
@@ -65,6 +65,12 @@ export function paintMadara(
 
 export function replayMadara(c: Pen, kind: MadaraEffect, t: number) {
   const { width, height } = c.canvas
+  if (kind === 'arrival') {
+    const scale = Math.min(width / 115, height / 100)
+    c.scale(scale, scale)
+    fireWave(c, t)
+    return
+  }
   c.translate(-width / 2, -height / 2)
   if (kind === 'release') {
     const elapsed = t * (durations.release + chargeTime)
@@ -102,7 +108,9 @@ export const madara: Design = {
   circle: cast('circle'),
   middle: cast('middle'),
   combo: cast('double'),
-  arrival: cast('arrival'),
+  arrival(c, { t }) {
+    fireWave(c, t)
+  },
   departure: cast('departure'),
   charge(c, { t, a }) {
     battlefield(c, 126, 126).charge(t, 0, 0, a * 260)
@@ -141,22 +149,28 @@ export const madara: Design = {
   }
 }
 
-export function dragonTrail(c: Pen, points: Point[], full: boolean) {
-  let gap = 60
-  let count = 0
-  for (let i = points.length - 1; i > 0; i--) {
-    const { x, y } = points[i]
-    const prev = points[i - 1]
-    const strength = i / points.length
-    const angle = Math.atan2(y - prev.y, x - prev.x)
-    gap += Math.hypot(x - prev.x, y - prev.y)
-    beam(c, x, y, prev.x, prev.y, strength * 4, '#f53b13')
-    beam(c, x, y, prev.x, prev.y, strength, '#fff7c5')
-    light(c, x, y, 14, 14, '#ff3509', strength * 0.6)
-    if (gap >= (full ? 55 : 37) && count < 4) {
-      dragon(c, x, y, angle, (full ? 72 : 44) * strength, strength)
-      gap = 0
-      count++
-    }
+export function dragonTrail(c: Pen, marks: { point: Point; born: number }[], full: boolean, now: number) {
+  const last = marks.length - 1
+  if (last < 1) return
+  const size = full ? 1 : 0.68
+  c.lineCap = 'round'
+  for (let i = 1; i <= last; i++) {
+    const { point: { x, y }, born } = marks[i]
+    const prev = marks[i - 1].point
+    const strength = i / last
+    const width = strength * size
+    beam(c, x, y, prev.x, prev.y, width * 10, '#ff260434')
+    beam(c, x, y, prev.x, prev.y, width * 4, '#f53b13')
+    beam(c, x, y, prev.x, prev.y, width * 1.3, '#ffeb9c')
+    light(c, x, y, 15, 15, '#ff3509', strength * 0.57)
+    // Anchor each ember to its sample so it keeps rising when older points expire.
+    const age = (now - born) / 1000
+    const drift = Math.sin(born * 0.13)
+    const dx = drift * age * 61 * size
+    const dy = age * (62 + 41 * Math.cos(born)) * size
+    beam(c, x + dx, y - dy, x + dx * 0.8, y - dy * 0.75, width * 1.7, '#ffb455')
   }
+  const { x, y } = marks[last].point
+  const from = marks[Math.max(0, last - 3)].point
+  dragon(c, x, y, Math.atan2(y - from.y, x - from.x), 72 * size, 1)
 }

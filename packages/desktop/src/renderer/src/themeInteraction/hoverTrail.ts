@@ -2,7 +2,7 @@ import type { Scene } from '../themeExperience/registry'
 import { trail as soulTrail } from './teng/motion'
 import { prepareTeng } from './teng/sprites'
 import { arcFor } from './arcs'
-import { beginTrailFrame, responseCanvas, type Point } from './canvas'
+import { beginTrailFrame, trailCanvas, type Point } from './canvas'
 import { chapterScene, paintFujihana } from './fujihana'
 import { techniqueResponse } from './jujutsu'
 import { distance } from './pointerPath'
@@ -126,7 +126,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
       return
     }
     if (!pen) {
-      pen = responseCanvas(size, size, dust ? 'dust' : 'hover')
+      pen = trailCanvas(size, dust ? 'dust' : 'hover')
       if (!pen) {
         reset()
         return
@@ -135,7 +135,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         pen.canvas.dataset.arc = scene.effect
         pen.canvas.dataset.slot = String(scene.slot ?? 1)
       }
-      if (huang) pen.canvas.style.mixBlendMode = 'screen'
+      if (huang || madara) pen.canvas.style.mixBlendMode = 'screen'
       if (teng) {
         void prepareTeng()
         pen.canvas.style.mixBlendMode = 'lighten'
@@ -158,7 +158,7 @@ export function hoverTrail(host: HTMLElement, scene: Scene, full: boolean) {
         else if (gates) steamTrail(pen, points, now)
         else if (namek) electricTrail(pen, points, now / 1000, true)
         else if (tianya) swordTrail(pen, points, now / 1000, full ? 1 : 0.72)
-        else if (madara) dragonTrail(pen, points, full)
+        else if (madara) dragonTrail(pen, marks, full, now)
         else if (fire) fireTrail(pen, points, now / 1000, full)
         else if (command) commandTrail(pen, points)
         else if (tempest) tempestTrail(pen, points, now / 1000)

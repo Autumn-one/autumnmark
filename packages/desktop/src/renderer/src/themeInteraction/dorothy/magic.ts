@@ -1,27 +1,47 @@
 import { featuredPack } from '../../util/featuredPacks'
 import { dot, glint, oval, trace, turn, wash, type Pen } from '../arcs/ink'
 import type { Point } from '../canvas'
+import { prepareSprite } from '../sprite'
 
 const sheets = ['cast', 'guardian', 'trails'] as const
-const atlas = new Map<string, HTMLImageElement>()
 const tiles = {
   flash: [0, 0], zipper: [0, 1], charge: [0, 2], tornado: [0, 3],
   broom: [1, 0], crest: [1, 1], gate: [1, 2], return: [1, 3],
   dagger: [2, 1], hat: [2, 3], fan: [2, 6], quill: [2, 7], seal: [2, 8]
 } as const
 
+type Tile = keyof typeof tiles
+let sprites: Partial<Record<Tile, HTMLCanvasElement>> = {}
+let revision: number | undefined
 let loading: Promise<void> | undefined
 
 async function decodeWind() {
   const pack = await featuredPack('dorothy')
-  await Promise.all(sheets.map(async key => {
-    const src = pack.media['themeInteraction/dorothy/' + key + '.webp']
-    if (atlas.get(key)?.src === src) return
+  if (revision === pack.revision) return
+  const images = await Promise.all(sheets.map(async key => {
     const image = new Image()
-    image.src = src
+    image.src = pack.media['themeInteraction/dorothy/' + key + '.webp']
     await image.decode()
-    atlas.set(key, image)
+    return image
   }))
+  const next: typeof sprites = {}
+  for (const tile of Object.keys(tiles) as Tile[]) {
+    const [sheet, cell] = tiles[tile]
+    const image = images[sheet]
+    const cols = sheet === 2 ? 3 : 2
+    const row = Math.floor(cell / cols)
+    // The last sheet has unequal gutters between the three rows.
+    const cuts = sheet === 2 ? [0, 339, 650, 1024] : [0, 512, 1024]
+    const sw = image.naturalWidth / cols
+    const sh = image.naturalHeight * (cuts[row + 1] - cuts[row]) / 1024
+    next[tile] = prepareSprite(image, {
+      crop: [sw * (cell % cols) + 2, image.naturalHeight * cuts[row] / 1024 + 2, sw - 4, sh - 4],
+      feather: tile === 'tornado' ? 'ellipse' : 0.09,
+      blackMatte: true
+    })
+  }
+  sprites = next
+  revision = pack.revision
 }
 
 export function prepareWind() {
@@ -35,34 +55,15 @@ export const pink = '#ff80bf'
 export const gold = '#ffda8e'
 export const blue = '#91acff'
 
-export function light(c: Pen, tile: keyof typeof tiles, x: number, y: number, width: number, angle = 0) {
-  const [sheet, cell] = tiles[tile]
-  const image = atlas.get(sheets[sheet])
-  if (!image?.naturalWidth || width <= 0) return
-  const cols = sheet === 2 ? 3 : 2
-  const row = Math.floor(cell / cols)
-  // The last sheet has unequal gutters between the three rows.
-  const cuts = sheet === 2 ? [0, 339, 650, 1024] : [0, 512, 1024]
-  const sw = image.naturalWidth / cols
-  const sh = image.naturalHeight * (cuts[row + 1] - cuts[row]) / 1024
-  const height = width * sh / sw
+export function light(c: Pen, tile: Tile, x: number, y: number, width: number, angle = 0) {
+  const image = sprites[tile]
+  if (!image || width <= 0) return
+  const height = width * image.height / image.width
   c.save()
   c.translate(x, y)
   c.rotate(angle)
   c.globalCompositeOperation = 'screen'
-  c.drawImage(image, sw * (cell % cols) + 2, image.naturalHeight * cuts[row] / 1024 + 2,
-    sw - 4, sh - 4, -width / 2, -height / 2, width, height)
-  if (tile === 'tornado') {
-    // The cyclone fills its entire tile. Fade its rim before drawing the surrounding shock waves.
-    c.scale(width / 2, height / 2)
-    const rim = c.createRadialGradient(0, 0, 0.57, 0, 0, 1)
-    rim.addColorStop(0, '#fff')
-    rim.addColorStop(1, '#fff0')
-    c.globalCompositeOperation = 'destination-in'
-    c.globalAlpha = 1
-    c.fillStyle = rim
-    c.fillRect(-1, -1, 2, 2)
-  }
+  c.drawImage(image, -width / 2, -height / 2, width, height)
   c.restore()
 }
 

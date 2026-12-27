@@ -184,6 +184,7 @@ test('featured themes paint their own responses on the cover and in the text', a
       if (!row) throw new Error('Missing paragraph')
       await page.mouse.move(row.x + 96, row.y + 8, { steps: 6 })
       await expect(response('hover')).toHaveCSS('pointer-events', 'none')
+      await expect(response('hover')).toHaveCSS('mask-image', /^radial-gradient/)
       await painted('hover')
       await paragraph.click({ delay: 170 })
       await expect(response('click')).toHaveCSS('pointer-events', 'none')

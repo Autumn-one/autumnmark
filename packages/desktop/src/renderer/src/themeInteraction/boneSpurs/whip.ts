@@ -1,5 +1,5 @@
 import { unit as clamp, ease, type Pen } from '../arcs/ink'
-import { beginTrailFrame, responseCanvas, type Point } from '../canvas'
+import { beginTrailFrame, trailCanvas, type Point } from '../canvas'
 import {
   alpha,
   deep,
@@ -259,7 +259,7 @@ export function spineTrail(host: HTMLElement, full: boolean, suppressed: () => b
     while (samples.length > 2 && (s - samples[1].s > maxLength || stamp - samples[1].stamp > life))
       samples.shift()
     if (!pen) {
-      pen = responseCanvas(size, size, 'spine')
+      pen = trailCanvas(size, 'spine')
       if (!pen) return
       pen.lineCap = 'round'
       pen.lineJoin = 'round'

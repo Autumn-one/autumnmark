@@ -134,7 +134,7 @@ export function selectionArt(
       // Keep the text ink visible even over an opaque illustration, code block or table.
       pen.canvas.style.mixBlendMode = isDarkThemeId(id) ? 'lighten' : 'darken'
       pen.canvas.style.zIndex = '1'
-      positionCanvas(pen, bounds, left, top)
+      positionCanvas(pen, bounds, viewport)
       pen.translate(-left, -top)
       pen.lineCap = 'round'
       pen.lineJoin = 'round'

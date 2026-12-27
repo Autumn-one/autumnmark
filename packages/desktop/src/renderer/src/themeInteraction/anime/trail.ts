@@ -2,7 +2,7 @@ import type { AnimeTheme } from '@shared/themeExperience'
 import { createBrush, PI, sin, cos, clamp } from './brush'
 import { spark } from './getsuga'
 import { wash, type Pen } from '../arcs/ink'
-import { beginTrailFrame, responseCanvas, type Point } from '../canvas'
+import { beginTrailFrame, trailCanvas, type Point } from '../canvas'
 interface Sample extends Point {
   time: number
   n: number
@@ -167,7 +167,7 @@ export function animeTrail(host: HTMLElement, theme: AnimeTheme, full: boolean) 
     if (trail.length > 64) trail.shift()
     if (trail.length < 2) return
     if (!pen) {
-      pen = responseCanvas(size, size, theme + '-trail')
+      pen = trailCanvas(size, theme + '-trail')
       if (pen) paint = painter(pen)
     }
     if (!frame) frame = requestAnimationFrame(render)

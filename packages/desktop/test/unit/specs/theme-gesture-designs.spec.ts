@@ -8,6 +8,8 @@ import { duelEffects, paintDuelEffect } from '@/themeInteraction/duelGallery'
 import { attachInteraction } from '@/themeInteraction'
 import { selectedRows } from '@/themeInteraction/selection'
 import { pointerGestures } from '@/themeInteraction/pointer'
+import { prepareSprite } from '@/themeInteraction/sprite'
+import { positionCanvas } from '@/themeInteraction/canvas'
 import { scenes } from '@/themeExperience/registry'
 
 // Record paths and transforms only. A different color or gradient cannot make a duplicate pass.
@@ -44,6 +46,32 @@ function geometryProbe() {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('featured theme choreography', () => {
+  it('anchors the fade to the pointer when a split pane crops the effect', () => {
+    const { c } = geometryProbe()
+    const canvas = document.createElement('canvas')
+    const pen = Object.assign(Object.create(c), { canvas })
+    const pane = new DOMRect(320, 64, 400, 500)
+    positionCanvas(pen, pane, new DOMRect(320, 64, 104, 122), { center: { x: 324, y: 86 }, radius: 100 })
+    expect(canvas.style.maskImage).toContain('100px at 4px 22px')
+  })
+
+  it('removes black backing without making translucent artwork opaque', () => {
+    const data = new Uint8ClampedArray([0, 0, 0, 255, 128, 64, 0, 255, 0, 64, 128, 128])
+    const { c } = geometryProbe()
+    const write = vi.fn()
+    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function(this: HTMLCanvasElement) {
+      return Object.assign(Object.create(c), { canvas: this, getImageData: () => ({ data }), putImageData: write })
+    })
+    try {
+      prepareSprite(new Image(), { crop: [0, 0, 3, 1], blackMatte: true })
+      expect(write).toHaveBeenCalledWith({ data: new Uint8ClampedArray([
+        0, 0, 0, 0, 255, 128, 0, 128, 0, 128, 255, 64
+      ]) }, 0, 0)
+    } finally {
+      context.mockRestore()
+    }
+  })
+
   it.each(duelEffects)('uses the selected theme to replay %s in the gallery', kind => {
     const { c, calls } = geometryProbe()
     const signature = (theme: 'xianni-danxin' | 'dorothy' | 'twin-shi' | 'huang-tiandi' | 'willow-god' | 'berserk') => {

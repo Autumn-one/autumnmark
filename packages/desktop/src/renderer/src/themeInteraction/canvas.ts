@@ -23,9 +23,41 @@ export function responseCanvas(width: number, height: number, kind: string, pixe
   return pen
 }
 
-export function positionCanvas(pen: CanvasRenderingContext2D, bounds: DOMRect, left: number, top: number) {
+const falloff = '#000 58%, #000e 68%, #0008 79%, #0002 91%, transparent 99%'
+const fadeIn = 'transparent 1%, #0002 5%, #0008 11%, #000 22%'
+const fadeOut = '#000 78%, #0008 89%, #0002 95%, transparent 99%'
+
+export function trailCanvas(size: number, kind: string) {
+  const pen = responseCanvas(size, size, kind)
+  if (pen) pen.canvas.style.maskImage = `radial-gradient(closest-side, ${falloff})`
+  return pen
+}
+
+// Fade the composited light once so overlapping sparks cannot build the cut edge back up.
+// The pane itself is a natural boundary. A full-width slash only needs to fade vertically.
+export function positionCanvas(
+  pen: CanvasRenderingContext2D, bounds: DOMRect, area: DOMRect, spot?: { center: Point; radius: number }
+) {
+  const { left, top } = area
   pen.canvas.style.left = left + 'px'
   pen.canvas.style.top = top + 'px'
+  const atLeft = left <= Math.max(0, bounds.left)
+  const atTop = top <= Math.max(0, bounds.top)
+  const atRight = area.right >= Math.min(window.innerWidth, bounds.right)
+  const atBottom = area.bottom >= Math.min(window.innerHeight, bounds.bottom)
+  const across = atLeft && atRight
+  const tall = atTop && atBottom
+  if (!across && !tall) {
+    // Pointer canvases are trimmed at the pane edges. Keep the peak under the pointer.
+    const shape = spot
+      ? `${spot.radius}px at ${spot.center.x - left}px ${spot.center.y - top}px`
+      : 'ellipse closest-side'
+    pen.canvas.style.maskImage = `radial-gradient(${shape}, ${falloff})`
+  } else if (across !== tall) {
+    const start = (across ? atTop : atLeft) ? '#000' : fadeIn
+    const end = (across ? atBottom : atRight) ? '#000' : fadeOut
+    pen.canvas.style.maskImage = `linear-gradient(to ${across ? 'bottom' : 'right'}, ${start}, ${end})`
+  }
   pen.beginPath()
   pen.rect(bounds.left - left, bounds.top - top, bounds.width, bounds.height)
   pen.clip()

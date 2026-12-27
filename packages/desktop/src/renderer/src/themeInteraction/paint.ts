@@ -209,7 +209,7 @@ export function painter(host: HTMLElement, scene: Scene, full: boolean) {
       canvas.dataset.slot = String(artwork.slot ?? 1)
     }
     if (kind === 'scene' && scene.effect === 'void') canvas.dataset.technique = artwork.effect
-    positionCanvas(c, bounds, left, top)
+    positionCanvas(c, bounds, new DOMRect(left, top, width, height))
     let start = wind || danxin || scene.effect === 'paths' || scene.effect === 'requiem' || duel || willow || scene.effect === 'sandBone' ? undefined : performance.now()
     const storm = scene.effect === 'clash' && kind === 'scene' && isStorm(artwork.effect) ? artwork.effect : undefined
     const heavenDuration = scene.effect === 'heavenWheel' ? heavenDurations[kind] : undefined

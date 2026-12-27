@@ -1,5 +1,6 @@
 import { featuredPack } from '../../util/featuredPacks'
 import type { Pen } from '../arcs/ink'
+import { prepareSprite } from '../sprite'
 
 const sheets = ['power', 'blade', 'relic'] as const
 const artCuts = {
@@ -37,28 +38,10 @@ async function decode() {
   const next: Sprites = {}
   for (const name of Object.keys(artCuts) as Sprite[]) {
     const [index, x, y, width, height] = artCuts[name]
-    const plate = document.createElement('canvas')
-    plate.width = width
-    plate.height = height
-    const c = plate.getContext('2d')
-    if (!c) return
-    c.drawImage(images[index], x, y, width, height, 0, 0, width, height)
-    // Fade the atlas edges once, before the wings and lightning are drawn over text.
-    c.globalCompositeOperation = 'destination-in'
-    const fade = name === 'kun' || name === 'bolt' ? 0.09 : 0.042
-    for (const [dx, dy] of [
-      [width, 0],
-      [0, height]
-    ]) {
-      const mask = c.createLinearGradient(0, 0, dx, dy)
-      mask.addColorStop(0, '#0000')
-      mask.addColorStop(fade, '#000')
-      mask.addColorStop(1 - fade, '#000')
-      mask.addColorStop(1, '#0000')
-      c.fillStyle = mask
-      c.fillRect(0, 0, width, height)
-    }
-    next[name] = plate
+    next[name] = prepareSprite(images[index], {
+      crop: [x, y, width, height],
+      feather: name === 'kun' || name === 'bolt' ? 0.09 : 0.042
+    })
   }
   plates = next
   revision = pack.revision

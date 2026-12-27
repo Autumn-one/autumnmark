@@ -1,5 +1,6 @@
 import { featuredPack, onFeaturedUpdate } from '../../util/featuredPacks'
 import type { Pen } from '../arcs/ink'
+import { prepareSprite } from '../sprite'
 
 const resources = ['techniques', 'portrait', 'return', 'sight', 'script'] as const
 type Resource = typeof resources[number]
@@ -12,7 +13,9 @@ const frames = {
   left: [769, 656, 383, 367],
   right: [1152, 656, 383, 367]
 } as const
-let art: Partial<Record<Resource, HTMLImageElement>> = {}
+type Frame = keyof typeof frames
+type Artwork = Partial<Record<Exclude<Resource, 'techniques'>, HTMLImageElement> & Record<Frame, HTMLCanvasElement>>
+let art: Artwork = {}
 let loading: Promise<void> | undefined
 
 export function prepareLions() {
@@ -25,7 +28,11 @@ export function prepareLions() {
       const image = new Image()
       image.src = source
       await image.decode()
-      next[name] = image
+      if (name === 'techniques') {
+        for (const key of Object.keys(frames) as Frame[]) {
+          next[key] = prepareSprite(image, { crop: frames[key], blackMatte: true })
+        }
+      } else next[name] = image
     }))
     if (loading === request) art = next
   }).catch(() => {
@@ -41,13 +48,13 @@ onFeaturedUpdate(id => {
   void prepareLions()
 })
 
-export function imprint(c: Pen, frame: keyof typeof frames, width: number, x = 0, y = 0) {
-  if (!art.techniques) return
-  const [left, top, w, h] = frames[frame]
-  const height = width * h / w
+export function imprint(c: Pen, frame: Frame, width: number, x = 0, y = 0) {
+  const tile = art[frame]
+  if (!tile) return
+  const height = width * tile.height / tile.width
   c.save()
   c.globalCompositeOperation = 'lighter'
-  c.drawImage(art.techniques, left, top, w, h, x - width / 2, y - height / 2, width, height)
+  c.drawImage(tile, x - width / 2, y - height / 2, width, height)
   c.restore()
 }
 

@@ -1,6 +1,7 @@
 import { featuredPack, onFeaturedUpdate } from '../../util/featuredPacks'
 import { dot, ease, fill, glint, stroke, trace, turn, wash, type Pen } from '../arcs/ink'
 import type { Point } from '../canvas'
+import { prepareSprite } from '../sprite'
 
 const sources = {
   cut: 'themeInteraction/shisui/cut.webp',
@@ -8,7 +9,7 @@ const sources = {
   water: 'themeCovers/art/shisui-2.webp'
 }
 type SceneKey = keyof typeof sources
-export const art: Partial<Record<SceneKey, HTMLImageElement>> = {}
+export const art: Partial<Record<SceneKey, HTMLImageElement | HTMLCanvasElement>> = {}
 let pending: Promise<void> | undefined
 
 export function prepareShisui() {
@@ -20,7 +21,10 @@ export function prepareShisui() {
       const image = new Image()
       image.src = url
       await image.decode()
-      if (request === pending) art[key] = image
+      if (request !== pending) return
+      if (key === 'eye') art.eye = prepareSprite(image, { feather: 'ellipse' })
+      else if (key === 'cut') art.cut = prepareSprite(image, { blackMatte: true })
+      else art.water = image
     }))
   }).catch(() => {
     if (request === pending) pending = undefined

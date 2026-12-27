@@ -1,4 +1,5 @@
 import type { Pen } from '../arcs/ink'
+import { prepareSprite } from '../sprite'
 
 const PI = Math.PI
 const TAU = 2 * PI
@@ -92,7 +93,7 @@ export function light(
   g.fillRect(-1, -1, 2, 2)
   g.restore()
 }
-let texture: HTMLImageElement | undefined
+const textures: (HTMLCanvasElement | undefined)[] = []
 let preparing: Promise<void> | undefined
 
 export function prepareMadara() {
@@ -102,7 +103,12 @@ export function prepareMadara() {
         const image = new Image()
         image.src = url
         await image.decode()
-        texture = image
+        const k = image.naturalWidth / 2
+        for (const idx of [0, 2, 3]) {
+          textures[idx] = prepareSprite(image, {
+            crop: [k * (idx % 2 + 0.008), k * (Math.floor(idx / 2) + 0.006), k * 0.984, k * 0.977]
+          })
+        }
       })
       .catch(() => {
         preparing = undefined
@@ -121,22 +127,11 @@ function sprite(
   alpha = 1,
   mode: GlobalCompositeOperation = 'screen'
 ) {
-  const sheet = texture
-  if (!sheet || alpha < 0.005) return
-  const k = sheet.naturalWidth / 2
+  const tile = textures[idx]
+  if (!tile || alpha < 0.005) return
   at(g, x, y, angle, size, alpha, () => {
     g.globalCompositeOperation = mode
-    g.drawImage(
-      sheet,
-      k * (idx % 2) + k * 0.008,
-      Math.floor(idx / 2) * k + k * 0.006,
-      k * 0.984,
-      k * 0.977,
-      -0.5,
-      -0.5,
-      1,
-      1
-    )
+    g.drawImage(tile, -0.5, -0.5, 1, 1)
   })
 }
 function drawTomoe(g: Pen, color: string) {
@@ -294,6 +289,50 @@ export function dragon(g: Pen, x: number, y: number, angle: number, size: number
     light(g, 0, 0, size * 0.7, size * 0.49, '#ff3204', 0.41)
     sprite(g, 3, size * 0.27, 0, size, 0, 0.94)
   })
+}
+
+// The local gesture faces into the page. The full-page transition has a different scale and horizon.
+export function fireWave(c: Pen, t: number) {
+  const heat = fade(t, 0.12, 0.46)
+  const front = -39 + 70 * out(t * 0.91)
+  light(c, front - 6, 0, 35, 24, '#ff3706', heat * 0.64)
+  c.globalCompositeOperation = 'lighter'
+  for (let i = 0; i < 24; i++) {
+    const side = (i / 23 - 0.5) * 2
+    const u = ramp(t, noise(i) * 0.18, 0.58 + noise(i + 27) * 0.41)
+    if (u <= 0 || u >= 1) continue
+    const phase = 13 * u + 8 * noise(i + 72)
+    const reach = 65 + noise(i + 48) * 24 - side ** 2 * 17
+    const tip = -43 + reach * (1 - (1 - u) ** 2)
+    const base = -43 + reach * u ** 1.6
+    const length = tip - base
+    const y = side * (10 + 26 * u) + 4 * sin(phase)
+    const curl = 5 * sin(phase + 1.2) + side * 4
+    const width = (1.4 + 3.6 * noise(i + 35)) * sin(PI * u)
+    const alpha = fade(u, 0.21, 0.52) * (1 - side ** 2 * 0.59)
+    const flame = new Path2D()
+    flame.moveTo(base, y * 0.47)
+    flame.bezierCurveTo(base + length * 0.49, y - width * 2, tip - length * 0.22, y + curl, tip, y - curl)
+    flame.bezierCurveTo(tip - length * 0.26, y + curl + width, base + length * 0.46, y + width, base, y * 0.47)
+    const fire = c.createLinearGradient(base, 0, tip, 0)
+    fire.addColorStop(0, '#ff2d0000')
+    fire.addColorStop(0.36, '#ff3a0966')
+    fire.addColorStop(0.72, '#ff9a22ce')
+    fire.addColorStop(1, '#ff4b0c22')
+    at(c, 0, 0, 0, 1, alpha, () => {
+      path(c, flame, fire)
+      light(c, tip - length * 0.3, y, 13, 7, '#ff3704', 0.4)
+    })
+  }
+  for (let i = 0; i < 56; i++) {
+    const u = ramp(t, noise(i + 83) * 0.4, 0.57 + noise(i) * 0.43)
+    if (u <= 0 || u >= 1) continue
+    const x = -35 + (68 + noise(i + 22) * 38) * (1 - (1 - u) ** 2)
+    const y = (noise(i + 3) - 0.5) * (14 + 97 * u) + 3 * sin(13 * u + i)
+    at(c, x, y, y * 0.021, 1, sin(u * PI), () => {
+      beam(c, -5 * (1 - u), 0, 0, 0, 0.38 + noise(i + 46), i % 3 ? '#ff671f' : '#ffe68a')
+    })
+  }
 }
 
 export function battlefield(c: Pen, W: number, H: number) {

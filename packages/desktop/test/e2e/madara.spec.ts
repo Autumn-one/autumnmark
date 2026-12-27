@@ -23,7 +23,8 @@ test('Madara keeps live titles editable and offers nine replayable techniques', 
     await expect(titles.first().locator('.mu-content')).toHaveCSS('background-image', /data:image\/webp/)
     await expect.poll(() => titles.first().evaluate(el => getComputedStyle(el, '::before').backgroundImage.includes('data:image/webp'))).toBe(true)
     await expect(titles.last().locator('.mu-content')).not.toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)')
-    await titles.first().click()
+    // The preceding paragraph click starts a 150 ms cooldown for single-tap effects.
+    await titles.first().click({ delay: 170 })
     await expect(page.locator('[data-arc="madara"][data-response="scene"]')).toBeVisible()
     await expect(titles.first().locator('.mu-content')).not.toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)')
     await page.locator('.covers-trigger').click()
@@ -71,6 +72,9 @@ test('Madara paints gestures outside the text and clears them for reduced motion
     const painted = async(kind: string) => {
       const canvas = page.locator(`canvas:is([data-design="madara"],[data-arc="madara"])[data-response="${kind}"]`).last()
       await expect(canvas).toHaveCSS('pointer-events', 'none', { timeout: 2100 })
+      const pane = ['release', 'middle', 'circle'].includes(kind)
+      const band = ['double', 'open', 'leave'].includes(kind)
+      await expect(canvas).toHaveCSS('mask-image', pane ? 'none' : band ? /^linear-gradient/ : /^radial-gradient/)
       await expect.poll(() => canvas.evaluate((el: HTMLCanvasElement) => {
         const data = el.getContext('2d')?.getImageData(0, 0, el.width, el.height).data
         return data?.some((v, i) => i % 4 === 3 && v > 0)
