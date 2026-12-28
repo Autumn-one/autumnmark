@@ -1,3 +1,13 @@
+## AutumnMark 0.33.0
+
+- **Online themes and Stargazers**. Open Online themes in the theme picker or in Preferences → Theme. Sign in with GitHub and star AutumnMark to preview, download and update online themes. Click the ginkgo badge to see your personal bookplate in four colorways. Built-in themes and your own themes work without signing in.
+- **Theme management**. Download themes individually or in batches, stop the queue, retry failed items and update installed themes from the local list. Plugins run in isolated sandboxes. Featured assets are cached on demand, and the theme studio can apply or duplicate a theme. No donation is required in this release.
+- **Illustrated covers and gestures**. Browse heading covers in the sidebar and choose one for the document or a single top-level heading. Toggle individual interactions such as hovering, holding, drawing a circle, flicking and selecting text. Effects now keep playing during fast pointer movements and scrolling, and refresh when a cover changes.
+- **Theme audio**. Adjust music, ambience, sound effects and voice recordings independently. Import your own audio and lower background volume automatically during voice playback.
+- **Editing and image uploads**. Check off tasks directly in split preview, add superscripts and subscripts from the top toolbar, and upload images through the PicList HTTP service with system-protected key storage.
+- **Large documents and saving**. Start up and switch tabs or themes faster. Fixes cover copying large code blocks, extending selections, scrolling past folded blocks and composing text with an IME. Task lists, drawings and embedded media survive more save and reopen scenarios.
+- **Export and updates**. PDF and HTML exports restore missing code highlighting. Find and replace, external file change detection, and verification and recovery for Windows portable updates have also been improved.
+
 ## AutumnMark 0.32.16
 
 - **Expanded theme stories**. In the theme picker, turn on Sample to explore all 19 featured themes through longer, illustrated stories in English and Chinese. Each read-only story includes tables, math, code, and diagrams.
