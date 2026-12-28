@@ -265,14 +265,16 @@ test('downloads can stop across close, retry a new revision and keep an unrelate
 
 test('both online catalogs require a Star and the status badge opens all four bookplates', async() => {
   const { app, page } = await launchWithMarkdown('# Star', {
-    env: stargazerEnv,
+    env: { AUTUMNMARK_GITHUB_OAUTH_CLIENT_ID: '' },
     preferences: { language: 'en', theme: 'light', followSystemTheme: false, editorBottomBarStyle: 'bar', titleBarStyle: 'custom' }
   })
   try {
     const server = await serveThemes(app)
     await page.locator('.theme-picker-trigger').click()
     await page.locator('.theme-picker .theme-sources button').last().click()
-    await expect(page.locator('.star-gate')).toBeVisible()
+    const gate = page.locator('.star-gate')
+    await expect(gate.getByRole('button', { name: 'Sign in with GitHub' })).toBeEnabled()
+    await expect(gate).not.toContainText(/daily|7 days|client id/i)
     expect(await server.evaluate(state => state.requests)).toEqual([])
     await expect(page.evaluate(() => window.electron.ipcRenderer.invoke('mt::theme::catalog', true))).rejects.toThrow('ONLINE_THEME_ACCESS_DENIED')
     await expect(page.evaluate(() => window.electron.ipcRenderer.invoke('mt::theme::plugin-list'))).rejects.toThrow('ONLINE_THEME_ACCESS_DENIED')

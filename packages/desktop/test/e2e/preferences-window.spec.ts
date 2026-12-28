@@ -945,6 +945,27 @@ test('theme preview compares and switches samples before applying a local theme'
   }
 })
 
+test('online themes offer GitHub sign-in in local builds without showing internal policy details', async() => {
+  const { app, page } = await launchWithMarkdown('# 本地编辑', {
+    env: { AUTUMNMARK_GITHUB_OAUTH_CLIENT_ID: '' },
+    preferences: { language: 'zh-CN' }
+  })
+  try {
+    const settings = await openSettings(app, page)
+    await settings.getByRole('button', { name: '主题', exact: true }).click()
+    await settings.getByRole('button', { name: '在线主题', exact: true }).click()
+    const gate = settings.locator('.star-gate')
+    await expect(gate.getByRole('button', { name: '登录 GitHub 验证' })).toBeEnabled()
+    await expect(gate).not.toContainText(/Client ID|每天|7 天|回退|自动核验/)
+    await settings.locator('.pref-sidebar .stargazer-entry').click()
+    const dialog = settings.locator('.stargazer-dialog')
+    await expect(dialog.getByRole('button', { name: '登录 GitHub 验证' })).toBeEnabled()
+    await expect(dialog).not.toContainText(/Client ID|每天|7 天|回退|自动核验/)
+  } finally {
+    await app.close()
+  }
+})
+
 test('online themes install, apply, update and uninstall through the local theme library', async() => {
   const { app, page } = await launchWithMarkdown('# Online themes\n', {
     env: stargazerEnv,

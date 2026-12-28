@@ -2212,8 +2212,7 @@
     },
     "status": {
       "checking": "正在核驗 {'@'}{login} 的 Star 狀態…",
-      "notStarred": "暫未偵測到 {'@'}{login} 對 AutumnMark 倉庫的 Star。",
-      "returnHint": "在 GitHub 點完 Star 後切回秋箋，將自動為你核驗點亮。"
+      "notStarred": "暫未偵測到 {'@'}{login} 對 AutumnMark 倉庫的 Star。"
     },
     "actions": {
       "signInAndVerify": "登入 GitHub 驗證",
@@ -2236,7 +2235,7 @@
       "showBadgeNote": "在狀態列或原生視窗的側邊欄顯示鎏金銀杏葉。"
     },
     "errors": {
-      "unconfigured": "目前建置尚未設定 GitHub OAuth Client ID，暫時無法裝置登入；你仍可直接前往 GitHub 點 Star。",
+      "unconfigured": "暫時無法登入 GitHub。",
       "expired": "裝置驗證碼已過期，請重新發起登入取得新驗證碼。",
       "denied": "已取消 GitHub 授權登入。",
       "auth_invalid": "GitHub 登入憑證已失效，請重新登入。",
@@ -2245,7 +2244,6 @@
     "online": {
       "title": "點亮線上主題",
       "description": "在 GitHub 為秋箋點一顆 Star，即可預覽、下載和更新線上主題。",
-      "offline": "每天自動驗證。連續 7 天無法驗證或取消 Star 後，已安裝的線上主題會停用，並切回預設主題。",
       "verified": "已驗證 GitHub Star",
       "pending": "已登入 · Star 狀態待驗證",
       "sessionOnly": "系統安全儲存無法使用，登入僅在本次執行期間有效。"

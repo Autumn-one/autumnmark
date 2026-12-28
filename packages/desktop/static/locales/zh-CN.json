@@ -2212,8 +2212,7 @@
     },
     "status": {
       "checking": "正在核验 {'@'}{login} 的 Star 状态…",
-      "notStarred": "暂未检测到 {'@'}{login} 对 AutumnMark 仓库的 Star。",
-      "returnHint": "在 GitHub 点完 Star 后切回秋笺，将自动为你核验点亮。"
+      "notStarred": "暂未检测到 {'@'}{login} 对 AutumnMark 仓库的 Star。"
     },
     "actions": {
       "signInAndVerify": "登录 GitHub 验证",
@@ -2236,7 +2235,7 @@
       "showBadgeNote": "在状态栏或原生窗口的侧边栏显示鎏金银杏叶。"
     },
     "errors": {
-      "unconfigured": "当前构建尚未配置 GitHub OAuth Client ID，暂时无法设备登录；你仍可直接前往 GitHub 点 Star。",
+      "unconfigured": "暂时无法登录 GitHub。",
       "expired": "设备验证码已过期，请重新发起登录获取新验证码。",
       "denied": "已取消 GitHub 授权登录。",
       "auth_invalid": "GitHub 登录凭证已失效，请重新登录。",
@@ -2245,7 +2244,6 @@
     "online": {
       "title": "点亮在线主题",
       "description": "在 GitHub 为秋笺点一颗 Star，即可预览、下载和更新在线主题。",
-      "offline": "每天自动核验。连续 7 天无法核验或取消 Star 后，已安装的在线主题将停用，并回退到默认主题。",
       "verified": "已验证 GitHub Star",
       "pending": "已登录 · Star 状态待核验",
       "sessionOnly": "系统安全存储不可用，登录仅在本次运行期间有效。"

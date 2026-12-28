@@ -2212,8 +2212,7 @@
     },
     "status": {
       "checking": "Checking star status for {'@'}{login}…",
-      "notStarred": "We could not find a Star for AutumnMark on {'@'}{login} yet.",
-      "returnHint": "After starring on GitHub, return to AutumnMark and verification will run automatically."
+      "notStarred": "We could not find a Star for AutumnMark on {'@'}{login} yet."
     },
     "actions": {
       "signInAndVerify": "Sign in with GitHub",
@@ -2236,7 +2235,7 @@
       "showBadgeNote": "Show the gold ginkgo in the status bar or sidebar with native window controls."
     },
     "errors": {
-      "unconfigured": "GitHub OAuth Device Flow is not configured in this build yet. You can still visit GitHub to star AutumnMark.",
+      "unconfigured": "GitHub sign-in is currently unavailable.",
       "expired": "The verification code expired. Start sign-in again to get a fresh code.",
       "denied": "GitHub sign-in was canceled.",
       "auth_invalid": "Your GitHub session expired or was revoked. Please sign in again.",
@@ -2245,7 +2244,6 @@
     "online": {
       "title": "Unlock online themes",
       "description": "Star AutumnMark on GitHub to preview, download and update online themes.",
-      "offline": "We check daily. Removing your Star or going 7 days without verification disables installed online themes and restores the default theme.",
       "verified": "GitHub Star verified",
       "pending": "Signed in · Star verification pending",
       "sessionOnly": "Secure storage is unavailable. Sign-in lasts only for this session."

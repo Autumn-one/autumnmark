@@ -164,12 +164,6 @@
         >
           {{ t('stargazer.status.notStarred', { login: snapshot.account.login }) }}
         </div>
-        <p
-          v-if="stargazer.awaitingStarReturn"
-          class="stargazer-hint"
-        >
-          {{ t('stargazer.status.returnHint') }}
-        </p>
         <div class="stargazer-actions">
           <el-button
             type="primary"
@@ -380,17 +374,12 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
-.stargazer-privacy,
-.stargazer-hint {
+.stargazer-privacy {
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
   color: var(--editorColor50);
   text-align: center;
-}
-
-.stargazer-hint {
-  color: var(--themeColor);
 }
 
 .stargazer-notice {

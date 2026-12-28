@@ -2212,8 +2212,7 @@
     },
     "status": {
       "checking": "Sterstatus controleren voor {'@'}{login}…",
-      "notStarred": "We hebben nog geen ster voor AutumnMark gevonden bij {'@'}{login}.",
-      "returnHint": "Keer na het geven van een ster terug naar AutumnMark voor automatische controle."
+      "notStarred": "We hebben nog geen ster voor AutumnMark gevonden bij {'@'}{login}."
     },
     "actions": {
       "signInAndVerify": "Inloggen met GitHub",
@@ -2236,7 +2235,7 @@
       "showBadgeNote": "Toon het gouden ginkgoblad in de statusbalk of de zijbalk van systeemeigen vensters."
     },
     "errors": {
-      "unconfigured": "GitHub OAuth Device Flow is nog niet geconfigureerd in deze build. Je kunt AutumnMark nog steeds direct op GitHub een ster geven.",
+      "unconfigured": "Aanmelden bij GitHub is momenteel niet beschikbaar.",
       "expired": "De verificatiecode is verlopen. Start het inloggen opnieuw voor een nieuwe code.",
       "denied": "Inloggen met GitHub is geannuleerd.",
       "auth_invalid": "Je GitHub-sessie is verlopen of ingetrokken. Log opnieuw in.",
@@ -2245,7 +2244,6 @@
     "online": {
       "title": "Online thema’s ontgrendelen",
       "description": "Geef AutumnMark een ster op GitHub om online thema’s te bekijken, downloaden en bij te werken.",
-      "offline": "Dagelijkse controle. Zonder ster of na 7 dagen zonder verificatie worden geïnstalleerde online thema’s uitgeschakeld en wordt het standaardthema hersteld.",
       "verified": "GitHub-ster geverifieerd",
       "pending": "Aangemeld · Verificatie in behandeling",
       "sessionOnly": "Geen veilige opslag beschikbaar. De aanmelding geldt alleen voor deze sessie."

@@ -2212,8 +2212,7 @@
     },
     "status": {
       "checking": "{'@'}{login} için yıldız durumu kontrol ediliyor…",
-      "notStarred": "{'@'}{login} hesabında AutumnMark için henüz bir yıldız bulunamadı.",
-      "returnHint": "GitHub’da yıldız verdikten sonra AutumnMark’a dönün; doğrulama otomatik olarak çalışır."
+      "notStarred": "{'@'}{login} hesabında AutumnMark için henüz bir yıldız bulunamadı."
     },
     "actions": {
       "signInAndVerify": "GitHub ile Giriş Yap",
@@ -2236,7 +2235,7 @@
       "showBadgeNote": "Altın ginkgo yaprağını durum çubuğunda veya yerel pencerenin kenar çubuğunda göster."
     },
     "errors": {
-      "unconfigured": "Bu derlemede GitHub OAuth Device Flow henüz yapılandırılmamış. Yine de GitHub üzerinden doğrudan yıldız verebilirsiniz.",
+      "unconfigured": "Şu anda GitHub ile oturum açılamıyor.",
       "expired": "Doğrulama kodunun süresi doldu. Yeni bir kod almak için girişi yeniden başlatın.",
       "denied": "GitHub girişi iptal edildi.",
       "auth_invalid": "GitHub oturumunuz sona erdi veya iptal edildi. Lütfen tekrar giriş yapın.",
@@ -2245,7 +2244,6 @@
     "online": {
       "title": "Çevrimiçi temaları aç",
       "description": "Çevrimiçi temaları önizlemek, indirmek ve güncellemek için GitHub’da AutumnMark’a yıldız verin.",
-      "offline": "Her gün kontrol edilir. Yıldızı kaldırırsanız veya 7 gün boyunca doğrulama yapılamazsa yüklü çevrimiçi temalar devre dışı kalır ve varsayılan temaya dönülür.",
       "verified": "GitHub yıldızı doğrulandı",
       "pending": "Oturum açık · Yıldız doğrulaması bekleniyor",
       "sessionOnly": "Güvenli depolama kullanılamıyor. Giriş yalnızca bu oturum için geçerlidir."

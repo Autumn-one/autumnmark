@@ -39,7 +39,6 @@
         {{ t('stargazer.actions.switchAccount') }}
       </button>
     </template>
-    <small>{{ t('stargazer.online.offline') }}</small>
   </section>
 </template>
 
@@ -94,8 +93,7 @@ function signIn(): void {
   box-shadow: 0 0 0 1px #d9b369, inset 0 0 0 4px #fff9e7, 0 0 0 9px #f0ae2923;
 }
 .star-gate h3 { margin: 22px 0 8px; font: 600 20px/1.5 'Noto Serif SC', serif; }
-.star-gate p, .star-gate small { max-width: 310px; margin: 0 0 16px; color: var(--editorColor80); overflow-wrap: anywhere; }
-.star-gate small { margin: 14px 0 0; font-size: 12px; }
+.star-gate p { max-width: 310px; margin: 0 0 16px; color: var(--editorColor80); overflow-wrap: anywhere; }
 .star-gate button { width: min(100%, 280px); }
 .star-gate .connect { background: #292932; color: white; border: 1px solid #ffffff40; margin-bottom: 4px; }
 .star-gate button:enabled:hover, .online-identity button:hover { box-shadow: inset 0 0 0 1px var(--themeColor); }

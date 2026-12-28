@@ -13,8 +13,8 @@ export const useStargazerStore = defineStore('stargazer', () => {
   const dialogOpen = ref(false)
   const busy = ref(false)
   const newlyUnlocked = ref(false)
-  const awaitingStarReturn = ref(false)
 
+  let awaitingStarReturn = false
   let initialized = false
   let requestingCode = false
   let unlockTimer: ReturnType<typeof setTimeout> | null = null
@@ -37,7 +37,7 @@ export const useStargazerStore = defineStore('stargazer', () => {
       }, 2400)
     }
     if (next.verified !== null) {
-      awaitingStarReturn.value = false
+      awaitingStarReturn = false
     }
   }
 
@@ -72,7 +72,7 @@ export const useStargazerStore = defineStore('stargazer', () => {
 
   const closeDialog = (): void => {
     dialogOpen.value = false
-    awaitingStarReturn.value = false
+    awaitingStarReturn = false
     newlyUnlocked.value = false
     if (requestingCode || snapshot.value.phase === 'authorizing') {
       void cancelSignIn()
@@ -121,7 +121,7 @@ export const useStargazerStore = defineStore('stargazer', () => {
     if (busy.value) return
     busy.value = true
     try {
-      awaitingStarReturn.value = false
+      awaitingStarReturn = false
       newlyUnlocked.value = false
       const next = await window.electron.ipcRenderer.invoke('mt::stargazer::sign-out')
       applySnapshot(next)
@@ -132,14 +132,14 @@ export const useStargazerStore = defineStore('stargazer', () => {
 
   const openRepository = async(): Promise<void> => {
     if (snapshot.value.account) {
-      awaitingStarReturn.value = true
+      awaitingStarReturn = true
     }
     await window.electron.shell.openExternal(GITHUB_REPO_URL)
   }
 
   const handleWindowFocus = (): void => {
-    if (!awaitingStarReturn.value) return
-    awaitingStarReturn.value = false
+    if (!awaitingStarReturn) return
+    awaitingStarReturn = false
     if (snapshot.value.phase !== 'authorizing' && snapshot.value.account) {
       void verify()
     }
@@ -150,7 +150,6 @@ export const useStargazerStore = defineStore('stargazer', () => {
     dialogOpen,
     busy,
     newlyUnlocked,
-    awaitingStarReturn,
     isVerified,
     canDownload,
     edition,

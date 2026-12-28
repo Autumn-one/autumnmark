@@ -2212,8 +2212,7 @@
     },
     "status": {
       "checking": "{'@'}{login} の Star 状態を確認しています…",
-      "notStarred": "{'@'}{login} による AutumnMark への Star がまだ見つかりませんでした。",
-      "returnHint": "GitHub で Star を付けたあとアプリに戻ると自動で再確認します。"
+      "notStarred": "{'@'}{login} による AutumnMark への Star がまだ見つかりませんでした。"
     },
     "actions": {
       "signInAndVerify": "GitHub でサインイン",
@@ -2236,7 +2235,7 @@
       "showBadgeNote": "ステータスバーまたはネイティブウィンドウのサイドバーに金色のイチョウを表示します。"
     },
     "errors": {
-      "unconfigured": "このビルドには GitHub OAuth Client ID がまだ設定されていません。GitHub で直接 Star することは可能です。",
+      "unconfigured": "現在 GitHub にログインできません。",
       "expired": "認証コードの有効期限が切れました。もう一度サインインを開始してください。",
       "denied": "GitHub サインインがキャンセルされました。",
       "auth_invalid": "GitHub の認証情報が無効になりました。再度サインインしてください。",
@@ -2245,7 +2244,6 @@
     "online": {
       "title": "オンラインテーマを有効にする",
       "description": "GitHub で AutumnMark にスターを付けると、オンラインテーマをプレビュー、ダウンロード、更新できます。",
-      "offline": "毎日確認します。スターを外すか、7 日間確認できない場合、インストール済みのオンラインテーマは無効になり、既定のテーマに戻ります。",
       "verified": "GitHub スター確認済み",
       "pending": "ログイン済み · スター確認待ち",
       "sessionOnly": "安全なストレージを利用できないため、ログインは今回のみ有効です。"

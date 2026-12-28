@@ -2212,8 +2212,7 @@
     },
     "status": {
       "checking": "Prüfe Star-Status für {'@'}{login}…",
-      "notStarred": "Für {'@'}{login} wurde noch kein Star bei AutumnMark gefunden.",
-      "returnHint": "Kehre nach dem Sternchen auf GitHub zurück — die Prüfung startet automatisch."
+      "notStarred": "Für {'@'}{login} wurde noch kein Star bei AutumnMark gefunden."
     },
     "actions": {
       "signInAndVerify": "Mit GitHub anmelden",
@@ -2236,7 +2235,7 @@
       "showBadgeNote": "Zeigt das goldene Ginkgoblatt in der Statusleiste oder bei nativen Fenstern in der Seitenleiste."
     },
     "errors": {
-      "unconfigured": "GitHub OAuth Device Flow ist in diesem Build noch nicht konfiguriert. Du kannst AutumnMark trotzdem direkt auf GitHub einen Star geben.",
+      "unconfigured": "Die GitHub-Anmeldung ist derzeit nicht verfügbar.",
       "expired": "Der Bestätigungscode ist abgelaufen. Starte die Anmeldung erneut.",
       "denied": "Die GitHub-Anmeldung wurde abgebrochen.",
       "auth_invalid": "Deine GitHub-Sitzung ist abgelaufen oder wurde widerrufen. Bitte melde dich erneut an.",
@@ -2245,7 +2244,6 @@
     "online": {
       "title": "Online-Designs freischalten",
       "description": "Gib AutumnMark auf GitHub einen Stern, um Online-Designs anzusehen, herunterzuladen und zu aktualisieren.",
-      "offline": "Tägliche Prüfung. Ohne Stern oder nach 7 Tagen ohne Bestätigung werden installierte Online-Designs deaktiviert und das Standarddesign wiederhergestellt.",
       "verified": "GitHub-Stern bestätigt",
       "pending": "Angemeldet · Sternprüfung ausstehend",
       "sessionOnly": "Kein sicherer Speicher verfügbar. Die Anmeldung gilt nur für diese Sitzung."

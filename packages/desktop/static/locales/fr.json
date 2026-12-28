@@ -2212,8 +2212,7 @@
     },
     "status": {
       "checking": "Vérification de l’étoile pour {'@'}{login}…",
-      "notStarred": "Aucune étoile pour AutumnMark n’a encore été détectée pour {'@'}{login}.",
-      "returnHint": "Après avoir ajouté une étoile sur GitHub, revenez ici pour une vérification automatique."
+      "notStarred": "Aucune étoile pour AutumnMark n’a encore été détectée pour {'@'}{login}."
     },
     "actions": {
       "signInAndVerify": "Se connecter avec GitHub",
@@ -2236,7 +2235,7 @@
       "showBadgeNote": "Afficher le ginkgo doré dans la barre d’état ou dans la barre latérale des fenêtres natives."
     },
     "errors": {
-      "unconfigured": "GitHub OAuth Device Flow n’est pas encore configuré dans cette version. Vous pouvez tout de même visiter GitHub pour étoiler AutumnMark.",
+      "unconfigured": "La connexion à GitHub est momentanément indisponible.",
       "expired": "Le code de vérification a expiré. Relancez la connexion pour en obtenir un nouveau.",
       "denied": "La connexion GitHub a été annulée.",
       "auth_invalid": "Votre session GitHub a expiré ou été révoquée. Veuillez vous reconnecter.",
@@ -2245,7 +2244,6 @@
     "online": {
       "title": "Débloquer les thèmes en ligne",
       "description": "Ajoutez une étoile à AutumnMark sur GitHub pour prévisualiser, télécharger et mettre à jour les thèmes en ligne.",
-      "offline": "Vérification quotidienne. Sans étoile ou après 7 jours sans vérification, les thèmes en ligne installés sont désactivés et le thème par défaut est rétabli.",
       "verified": "Étoile GitHub vérifiée",
       "pending": "Connecté · Vérification en attente",
       "sessionOnly": "Stockage sécurisé indisponible. La connexion ne durera que le temps de cette session."

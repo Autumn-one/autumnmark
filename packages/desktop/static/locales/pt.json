@@ -2212,8 +2212,7 @@
     },
     "status": {
       "checking": "Verificando status de Star para {'@'}{login}…",
-      "notStarred": "Ainda não encontramos uma Star para o AutumnMark em {'@'}{login}.",
-      "returnHint": "Depois de dar Star no GitHub, volte ao AutumnMark e a verificação será feita automaticamente."
+      "notStarred": "Ainda não encontramos uma Star para o AutumnMark em {'@'}{login}."
     },
     "actions": {
       "signInAndVerify": "Entrar com GitHub",
@@ -2236,7 +2235,7 @@
       "showBadgeNote": "Mostrar o ginkgo dourado na barra de status ou na barra lateral das janelas nativas."
     },
     "errors": {
-      "unconfigured": "O GitHub OAuth Device Flow ainda não está configurado nesta compilação. Você ainda pode visitar o GitHub para dar Star.",
+      "unconfigured": "O login no GitHub está indisponível no momento.",
       "expired": "O código de verificação expirou. Inicie o login novamente para obter um novo código.",
       "denied": "O login com GitHub foi cancelado.",
       "auth_invalid": "Sua sessão do GitHub expirou ou foi revogada. Entre novamente.",
@@ -2245,7 +2244,6 @@
     "online": {
       "title": "Desbloquear temas online",
       "description": "Dê uma estrela ao AutumnMark no GitHub para visualizar, baixar e atualizar temas online.",
-      "offline": "Verificação diária. Ao remover a estrela ou após 7 dias sem verificação, os temas online instalados são desativados e o tema padrão é restaurado.",
       "verified": "Estrela do GitHub verificada",
       "pending": "Sessão iniciada · Verificação pendente",
       "sessionOnly": "Armazenamento seguro indisponível. O login vale apenas para esta sessão."
