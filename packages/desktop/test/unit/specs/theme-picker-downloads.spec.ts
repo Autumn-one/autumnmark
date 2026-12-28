@@ -1,11 +1,15 @@
-import { shallowRef } from 'vue'
+import { shallowRef, reactive } from 'vue'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { LocalTheme } from '@shared/localTheme'
 import { bindPluginState, setThemePlugins, type PluginState } from '@shared/themePlugin'
 import { matchesTheme } from '@/prefComponents/theme/useThemeCatalog'
 import { useOnlineThemes } from '@/components/themePicker/useOnlineThemes'
 
+const stars = reactive({ canDownload: true })
+vi.mock('@/store/stargazer', () => ({ useStargazerStore: () => stars }))
+
 afterEach(() => {
+  stars.canDownload = true
   setThemePlugins({ installed: [], missing: [] })
   vi.unstubAllGlobals()
 })
@@ -109,4 +113,20 @@ it('rechecks installed revisions before dispatch and treats a rejected preferenc
   await downloads.enqueue(['online:orchid'])
   expect(downloads.total.value).toBe(1)
   expect(downloads.failed.value).toEqual(['online:orchid'])
+})
+
+it('drops both catalogs and pending jobs when authorization is lost mid-download', async() => {
+  const { downloads, install } = fixture()
+  await downloads.refresh()
+  let finish!: () => void
+  install.mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve }))
+  const batch = downloads.enqueue(['plugin:orchid', 'online:orchid'])
+  stars.canDownload = false
+  expect(downloads.entries.value).toEqual([])
+  expect(downloads.queue.value).toEqual([])
+  expect(downloads.running.value).toBe(false)
+  finish()
+  await batch
+  expect(install).toHaveBeenCalledTimes(1)
+  expect(downloads.completed.value).toBe(0)
 })

@@ -284,6 +284,7 @@
         </button>
       </div>
       <editor-bottom-controls
+        :active="isActivePane"
         :file="currentDrawing || loadingTab ? null : paneFile"
         :source="paneSourceCode"
         :code-file="codeFile"

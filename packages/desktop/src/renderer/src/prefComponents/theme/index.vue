@@ -161,7 +161,11 @@
         {{ t(checking ? 'featuredDownloads.checking' : 'featuredDownloads.check') }}
       </button>
     </div>
-    <div class="theme-catalog-tools">
+    <online-theme-access v-if="source === 'online'" />
+    <div
+      v-if="source === 'local' || canDownload"
+      class="theme-catalog-tools"
+    >
       <div
         class="theme-segments"
         role="group"
@@ -450,6 +454,8 @@
 </template>
 
 <script setup lang="ts">
+import OnlineThemeAccess from '@/components/stargazer/onlineThemeAccess.vue'
+import { isOnlineThemeAccessError } from '@shared/stargazer'
 import { plugins } from '@/themeExperience/pluginFrame'
 import { themePlugin, type PluginEntry } from '@shared/themePlugin'
 import { clearTracks } from '@/themeAudio/tracks'
@@ -541,7 +547,7 @@ const currentBase = computed(() => {
   const base = themeBaseId(theme.value)
   return themes.some(item => item.name === base) ? base : 'light'
 })
-const { catalog, pluginCatalog, onlineChoices, pluginChoices, canUpdate, loadCatalog, loading } = useThemeCatalog(library, t)
+const { canDownload, catalog, pluginCatalog, onlineChoices, pluginChoices, canUpdate, loadCatalog, loading } = useThemeCatalog(library, t)
 const slots = computed(() => followSystemTheme.value ? [
   { key: 'lightModeTheme', id: lightModeTheme.value, filter: 'light' },
   { key: 'darkModeTheme', id: darkModeTheme.value, filter: 'dark' }
@@ -568,6 +574,7 @@ const visibleThemes = computed(() => {
 })
 const catalogStatus = computed(() => {
   if (source.value === 'online') {
+    if (!canDownload.value) return ''
     if (loading.value) return t('preferences.theme.loading')
     if (visibleThemes.value.length && pluginChoices.value.length) return ''
     if (catalog.value?.status === 'unavailable') return t('preferences.theme.unavailable')
@@ -575,6 +582,20 @@ const catalogStatus = computed(() => {
     if (catalog.value?.themes.length === 0) return t('preferences.theme.emptyCatalog')
   }
   return visibleThemes.value.length === 0 ? t('preferences.theme.noResults') : ''
+})
+
+watch(previewChoice, choice => {
+  if (!choice && previewKey.value) closePreview()
+})
+
+watch(canDownload, enabled => {
+  if (!enabled) {
+    if (previewKey.value.startsWith('online:')) closePreview()
+    error.value = ''
+    notice.value = ''
+  } else if (source.value === 'online') {
+    void loadCatalog(false)
+  }
 })
 
 watch([followSystemTheme, activeTone], () => {
@@ -622,7 +643,8 @@ async function changePreferences(request: () => Promise<boolean>, failure: strin
     }
     notice.value = success
     return true
-  } catch {
+  } catch (cause) {
+    if (isOnlineThemeAccessError(cause)) return false
     error.value = failure
     return false
   } finally {

@@ -16,6 +16,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  AUTUMNMARK_GITHUB_OAUTH_CLIENT_ID: ${{ vars.AUTUMNMARK_GITHUB_OAUTH_CLIENT_ID }}
+
 jobs:
   validate:
     name: Validate tag

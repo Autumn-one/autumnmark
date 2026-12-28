@@ -13,6 +13,9 @@
         interactive
       />
       <span>{{ t('stargazer.welcomeSignature', { login: stargazer.snapshot.verified.login }) }}</span>
+      <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" />
+      </svg>
     </button>
     <EmptyStateButton
       class="new-file"

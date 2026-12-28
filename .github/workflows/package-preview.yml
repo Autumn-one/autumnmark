@@ -15,6 +15,9 @@ concurrency:
   group: preview-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  AUTUMNMARK_GITHUB_OAUTH_CLIENT_ID: ${{ vars.AUTUMNMARK_GITHUB_OAUTH_CLIENT_ID }}
+
 jobs:
   verify:
     runs-on: ubuntu-latest

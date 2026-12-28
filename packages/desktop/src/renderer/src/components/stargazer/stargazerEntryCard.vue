@@ -97,7 +97,8 @@ const ctaText = computed(() =>
 
 .stargazer-entry.is-announcement {
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  text-align: center;
   gap: 8px;
   padding: 12px;
   border-color: color-mix(in srgb, #ca7848 27%, var(--floatBgColor));
@@ -138,6 +139,15 @@ const ctaText = computed(() =>
   min-width: 0;
 }
 
+.is-lit .entry-emblem {
+  border-radius: 50%;
+  background: linear-gradient(140deg, #fffbed, #ffe7ac);
+  box-shadow: 0 0 0 1px #d9b369, inset 0 0 0 2px #fff9e7;
+}
+.stargazer-entry.is-lit {
+  background: linear-gradient(115deg, color-mix(in srgb, #e1a63b 15%, var(--floatBgColor)), var(--floatBgColor));
+  border-color: color-mix(in srgb, #d29a36 54%, var(--floatBorderColor));
+}
 .entry-title {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -156,8 +166,9 @@ const ctaText = computed(() =>
   line-height: 1.35;
 }
 
-.stargazer-entry.is-announcement .entry-subtitle {
+.stargazer-entry:is(.is-announcement, .is-sidebar) .entry-subtitle {
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .entry-cta {
@@ -171,7 +182,7 @@ const ctaText = computed(() =>
   border: 1px solid rgba(197, 139, 48, 0.28);
 }
 
-:global(body.dark) .entry-cta {
+:global(body.dark .stargazer-entry .entry-cta) {
   color: #ffe09a;
   background: #43331e;
   border-color: rgba(242, 193, 98, 0.28);

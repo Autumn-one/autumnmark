@@ -162,6 +162,7 @@
 </template>
 
 <script setup lang="ts">
+import { isOnlineThemeAccessError } from '@shared/stargazer'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Grid } from '@element-plus/icons-vue'
 import PreviewAudio from '@/themeExperience/previewAudio.vue'
@@ -223,7 +224,11 @@ async function loadPreview(): Promise<void> {
     if (pendingId !== requestId) return
     remoteTheme.value = theme
     status.value = 'ready'
-  } catch {
+  } catch (error) {
+    if (isOnlineThemeAccessError(error)) {
+      if (pendingId === requestId) close()
+      return
+    }
     if (pendingId === requestId) status.value = 'failed'
   }
 }

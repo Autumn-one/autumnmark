@@ -1,3 +1,4 @@
+import { mockStargazer, stargazerEnv } from './stargazer'
 import { createHash } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import { clickMenuById, launchWithMarkdown } from './helpers'
@@ -35,9 +36,11 @@ test('an independent theme installs from the online tab and handles gestures wit
   ] })
   source['catalog.json'] = JSON.stringify({ version: 1, themes: [] })
   const { app, page } = await launchWithMarkdown('# Private heading\n\nA private paragraph', {
+    env: stargazerEnv,
     preferences: { language: 'en', theme: id, followSystemTheme: false, themeMotionReduce: false, themeMotion: 'full' }
   })
   try {
+    await mockStargazer(app, page)
     await app.evaluate(({ net }, files) => {
       const fetch = net.fetch.bind(net)
       net.fetch = (url, options) => {

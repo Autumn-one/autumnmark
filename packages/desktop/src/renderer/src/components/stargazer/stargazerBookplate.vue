@@ -36,34 +36,26 @@
         />
       </svg>
 
-      <!-- Subtle stationery watermark leaf in the lower-right corner -->
-      <svg
-        class="bookplate-watermark"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <path
-          d="M11.6 17.5C7.3 15.3 3.9 17.1 1.6 15.8c-1.2-.7-1.4-2.9-.1-4.5-.1-2.1 1.2-3.9 2.7-4.1.6-1.8 2.4-2.4 3.6-2.2l2.3 5.2-.6-5.7c2.1-1.3 4.5-.5 5.1.3 1.4-.3 3.2.8 3.5 1.9 1.7 1.2 2.1 3.4.7 4.5-2.1 1.4-5.2 2.2-7.2 6.3Z"
-          fill="none"
-          :stroke="edition.accent"
-          stroke-width="0.65"
-        />
-        <path
-          d="M11.2 15.6q.8 2.9 6.2 5.4"
-          fill="none"
-          :stroke="edition.accent"
-          stroke-width="0.65"
-          stroke-linecap="round"
-        />
+      <svg class="bookplate-watermark" viewBox="0 0 250 252" aria-hidden="true">
+        <defs>
+          <g :id="leafId">
+            <path
+              d="M0 0C-13-27-44-18-59-39Q-66-50-53-55Q-56-68-39-66Q-33-78-22-73Q-11-80-7-73L-1-36 4-70Q7-79 19-73Q32-76 38-63Q52-66 54-50Q70-42 55-34C39-21 14-26 0 0Z"
+              fill="currentColor"
+              fill-opacity=".12"
+            />
+            <path :d="veins" stroke-width=".65" />
+            <path d="M0 0Q-3 12 4 37" stroke-width="1.6" />
+          </g>
+        </defs>
+        <path d="M242 233Q152 194 124 146Q101 99 103 72M209 219Q156 201 100 202Q70 201 61 194M147 177Q155 154 174 127M216 224Q192 196 201 172" stroke-width="1.7" />
+        <use v-for="pose in leaves" :key="pose" :href="`#${leafId}`" :transform="pose" />
       </svg>
 
       <div class="bookplate-frame">
         <header class="bookplate-header">
           <div class="bookplate-brand">
             <span class="bookplate-exlibris">EX LIBRIS · {{ APP_NAME.toUpperCase() }}</span>
-            <span class="bookplate-edition">
-              {{ t(`stargazer.editions.${edition.id}`) }}
-            </span>
           </div>
           <div
             class="bookplate-seal"
@@ -117,7 +109,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { APP_NAME } from '@shared/brand'
 import {
@@ -125,6 +117,7 @@ import {
   deriveStargazerEdition,
   formatStargazerDate,
   type StargazerAccount,
+  type StargazerEdition,
   type StargazerRecord
 } from '@shared/stargazer'
 import StargazerEmblem from './stargazerEmblem.vue'
@@ -133,6 +126,8 @@ const props = defineProps<{
   verified: StargazerRecord | null
   account: StargazerAccount | null
   newlyUnlocked?: boolean
+  preview?: StargazerEdition
+  unverified?: boolean
 }>()
 
 const { t } = useI18n()
@@ -146,7 +141,20 @@ const avatarBroken = ref(false)
 
 const isLit = computed(() => props.verified !== null)
 const identityId = computed(() => props.verified?.githubId ?? props.account?.id ?? null)
-const edition = computed(() => deriveStargazerEdition(identityId.value))
+const edition = computed(() => props.preview ?? deriveStargazerEdition(identityId.value))
+const leafId = useId()
+const leaves = [
+  'translate(122 97) rotate(18) scale(1.08)', 'translate(88 126) rotate(-55) scale(1.12)',
+  'translate(183 98) rotate(36) scale(.83)', 'translate(170 157) rotate(61) scale(.94)',
+  'translate(70 183) rotate(-70) scale(.77)', 'translate(128 192) rotate(-23) scale(.66)',
+  'translate(106 213) rotate(-115) scale(.55)', 'translate(199 205) rotate(47) scale(.62)'
+]
+const veins = Array.from({ length: 41 }, (_, i) => {
+  const ratio = (i - 20) / 20
+  const x = 58 * Math.sin(ratio * 1.35)
+  const y = -73 + ratio * ratio * 33
+  return `M0 0Q${x * .28} ${y * .56} ${x} ${y}`
+}).join('')
 const stars = computed(() => deriveStargazerConstellation(identityId.value))
 
 const avatarUrl = computed(() => props.verified?.avatarUrl ?? props.account?.avatarUrl)
@@ -172,6 +180,7 @@ const subtitle = computed(() => {
       : t('stargazer.badgeTitle')
   }
   if (props.account) {
+    if (props.unverified) return t('stargazer.online.pending')
     return t('stargazer.bookplate.awaitingStar')
   }
   return t('stargazer.bookplate.previewSubtitle')
@@ -307,14 +316,17 @@ const resetTilt = (): void => {
 
 .bookplate-watermark {
   position: absolute;
-  right: 12px;
-  bottom: 8px;
-  width: 96px;
-  height: 96px;
-  opacity: 0.13;
-  transform: rotate(-10deg);
+  top: 11%;
+  right: 1%;
+  width: 50%;
+  height: 69%;
+  color: var(--bp-accent);
+  opacity: .84;
+  stroke: currentColor;
+  fill: none;
   pointer-events: none;
 }
+.bookplate-card:not(.is-lit) .bookplate-watermark { opacity: .32; }
 
 .bookplate-frame {
   position: relative;
@@ -323,7 +335,7 @@ const resetTilt = (): void => {
   flex-direction: column;
   justify-content: space-between;
   gap: 16px;
-  min-height: 184px;
+  min-height: 218px;
   padding: 14px 16px;
   border-radius: 9px;
   border: 1px solid color-mix(in srgb, var(--bp-accent) 28%, transparent);
@@ -351,20 +363,6 @@ const resetTilt = (): void => {
   color: var(--bp-ink-muted);
 }
 
-.bookplate-edition {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--bp-accent) 36%, transparent);
-  background: var(--bp-accent-soft);
-  color: var(--bp-accent);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
 .bookplate-seal {
   display: grid;
   place-items: center;
@@ -385,7 +383,9 @@ const resetTilt = (): void => {
 
 .bookplate-body {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 52%;
   gap: 12px;
   min-width: 0;
 }
@@ -412,6 +412,7 @@ const resetTilt = (): void => {
 }
 
 .bookplate-identity {
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -419,8 +420,7 @@ const resetTilt = (): void => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 17px;
-  font-weight: 650;
+  font: 22px Georgia, serif;
   letter-spacing: 0.01em;
   color: var(--bp-ink);
 }
@@ -436,6 +436,7 @@ const resetTilt = (): void => {
 
 .bookplate-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;

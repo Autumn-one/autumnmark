@@ -9,6 +9,7 @@ import { pluginId, setThemePlugins, type PluginState } from '@shared/themePlugin
 import type Accessor from '../app/accessor'
 import { WindowType } from '../windows/base'
 import { requireModelWindow } from './aiModels'
+import type { StargazerService } from './githubStargazer'
 import { PluginStore } from './pluginStore'
 
 const scheme = 'am-theme'
@@ -38,15 +39,19 @@ function page(script: string) {
   } })
 }
 
-export function registerThemePlugins(accessor: Accessor) {
+export function registerThemePlugins(accessor: Accessor, access: StargazerService) {
   const store = new PluginStore(path.join(accessor.paths.userDataPath, 'theme-plugins'), MARKTEXT_VERSION,
     (url, init) => net.fetch(url, init))
+  const installedIds = () => new Map(store.list().map(plugin => [plugin.id, plugin.dark]))
+  // Hide protected selections during asynchronous keychain restore without overwriting them.
+  accessor.preferences.setThemeAccess(installedIds(), true)
+  let allowed: boolean | undefined
   const tones = new Map<string, boolean>()
   const snapshot = (): PluginState => {
     const prefs = accessor.preferences.getAll()
     const darkBase = themeBaseId(prefs.darkModeTheme)
     const ids = new Set([themeBaseId(prefs.theme), themeBaseId(prefs.lightModeTheme), darkBase])
-    const installed = store.list()
+    const installed = allowed ? store.list() : []
     for (const item of installed) tones.set(item.id, item.dark)
     if (Array.isArray(prefs.localThemes)) {
       for (const local of prefs.localThemes) {
@@ -67,6 +72,26 @@ export function registerThemePlugins(accessor: Accessor) {
       if (!win.webContents.isDestroyed()) win.webContents.send('mt::theme::plugins-changed', state)
     }
   }
+  const synchronize = (): void => {
+    const enabled = access.canUseInstalled()
+    if (enabled === allowed) return
+    if (allowed === undefined && !enabled && access.getState().phase === 'checking') return
+    allowed = enabled
+    const previous = state.installed
+    publish(snapshot())
+    accessor.preferences.setThemeAccess(enabled ? undefined : installedIds())
+    if (!enabled) {
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (win.webContents.isDestroyed()) continue
+        for (const plugin of previous) win.webContents.send('mt::theme::featured-updated', plugin.id, 0, true)
+      }
+    }
+  }
+  access.onAccessChange(synchronize)
+  void app.whenReady().then(async() => {
+    await access.initialize()
+    synchronize()
+  })
   onInternalChannel('broadcast-preferences-changed', (change: Record<string, unknown>) => {
     if (!['theme', 'lightModeTheme', 'darkModeTheme', 'localThemes'].some(key => key in change)) return
     const next = snapshot()
@@ -76,21 +101,36 @@ export function registerThemePlugins(accessor: Accessor) {
     event.returnValue = event.senderFrame === event.sender.mainFrame ? state : null
   })
   const requireThemePicker = (event: IpcMainInvokeEvent) => requireModelWindow(accessor, event, WindowType.SETTINGS, WindowType.EDITOR)
-  ipcMain.handle('mt::theme::plugin-list', event => {
+  ipcMain.handle('mt::theme::plugin-list', async event => {
     requireThemePicker(event)
-    return store.catalog()
+    const guard = await access.authorizeDownload()
+    const catalog = await store.catalog()
+    guard()
+    return catalog
   })
-  ipcMain.handle('mt::theme::plugin-preview', (event, id: string, revision: number) => {
+  ipcMain.handle('mt::theme::plugin-preview', async(event, id: string, revision: number) => {
     requireThemePicker(event)
-    return store.preview(id, revision)
+    if (store.hasRevision(id, revision)) {
+      access.requireInstalled()
+      return store.preview(id, revision)
+    }
+    const guard = await access.authorizeDownload()
+    const preview = await store.preview(id, revision)
+    guard()
+    return preview
   })
-  async function change(id: string, revision?: number) {
-    await store.change(id, revision)
-    publish(snapshot())
+  function updateWindows() {
     const prefs = accessor.preferences.getAll()
     nativeTheme.themeSource = getNativeThemeSource(prefs)
     const background = resolveThemeBackground(prefs.theme, prefs.localThemes)
     for (const window of accessor.windowManager.windows.values()) window.setThemeBackgroundColor(background)
+  }
+  async function change(id: string, revision?: number) {
+    const guard = revision !== undefined ? await access.authorizeDownload() : undefined
+    await store.change(id, revision, guard)
+    guard?.()
+    publish(snapshot())
+    updateWindows()
     for (const win of BrowserWindow.getAllWindows()) {
       if (win.webContents.isDestroyed()) continue
       win.webContents.send('mt::theme::featured-updated', id, revision ?? 0, true)
@@ -116,7 +156,9 @@ export function registerThemePlugins(accessor: Accessor) {
       const match = /^am-theme:\/\/effects\/([a-z0-9-]+)\/(\d+)$/.exec(request.url)
       if (match && request.method === 'GET') {
         try {
+          access.requireInstalled()
           const source = await store.script(match[1], Number(match[2]))
+          access.requireInstalled()
           return page(source)
         } catch {
           return new Response(null, { status: 410 })

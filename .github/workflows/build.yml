@@ -12,6 +12,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  AUTUMNMARK_GITHUB_OAUTH_CLIENT_ID: ${{ vars.AUTUMNMARK_GITHUB_OAUTH_CLIENT_ID }}
+
 jobs:
   run-on-pr-head:
     # Release and hotfix branches build all three platforms on tag push via release.yml.

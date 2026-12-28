@@ -1,3 +1,4 @@
+import { mockStargazer, stargazerEnv } from './stargazer'
 import { createHash } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication } from 'playwright'
@@ -57,9 +58,11 @@ async function serveThemes(app: ElectronApplication) {
 
 test('a missing active plugin keeps local stories available and restores its own story on install', async() => {
   const { app, page } = await launchWithMarkdown('# Draft', {
+    env: stargazerEnv,
     preferences: { language: 'zh-CN', theme: 'star-field', followSystemTheme: false }
   })
   try {
+    await mockStargazer(app, page)
     const server = await serveThemes(app)
     const picker = page.locator('.theme-picker')
     const sample = page.locator('.theme-sample')
@@ -91,9 +94,11 @@ test('a missing active plugin keeps local stories available and restores its own
 test('online picker installs without switching and exposes both kinds of updates in the local picker', async() => {
   test.setTimeout(60000)
   const { app, page } = await launchWithMarkdown('# Draft', {
+    env: stargazerEnv,
     preferences: { language: 'zh-CN', theme: 'light', followSystemTheme: false }
   })
   try {
+    const github = await mockStargazer(app, page)
     const server = await serveThemes(app)
     const picker = page.locator('.theme-picker')
     const local = picker.locator('.theme-sources button').first()
@@ -175,6 +180,22 @@ test('online picker installs without switching and exposes both kinds of updates
     await expect.poll(async() => (await prefs()).theme).toBe(paperId)
     await expect(page.evaluate(() => window.electron.ipcRenderer.invoke('mt::theme::install', 'test/paper', 2, true))).rejects.toThrow()
     await expect(page.evaluate(() => window.electron.ipcRenderer.invoke('mt::theme::plugin-remove', 'star-field'))).rejects.toThrow()
+
+    await local.click()
+    await picker.locator('[data-theme-id="star-field"]').click()
+    await expect(picker.locator('.exit-preview')).toBeVisible()
+    await github.evaluate(state => { state.status = 404 })
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::stargazer::verify'))
+    await expect.poll(async() => (await prefs()).theme).toBe('pine-ink')
+    await expect(picker.locator('.exit-preview')).toHaveCount(0)
+    expect(await plugins()).toEqual([])
+    expect((await prefs()).localThemes).toEqual([])
+    await expect(page.evaluate(() => window.electron.ipcRenderer.invoke('mt::theme::featured-pack', 'star-field'))).rejects.toThrow('ONLINE_THEME_ACCESS_DENIED')
+    await github.evaluate(state => { state.status = 204 })
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::stargazer::verify'))
+    expect(await plugins()).toHaveLength(2)
+    expect((await prefs()).localThemes).toMatchObject([{ id: paperId }])
+    expect((await prefs()).theme).toBe('pine-ink')
   } finally {
     await app.close()
   }
@@ -183,9 +204,11 @@ test('online picker installs without switching and exposes both kinds of updates
 test('downloads can stop across close, retry a new revision and keep an unrelated local preview intact', async() => {
   test.setTimeout(60000)
   const { app, page } = await launchWithMarkdown('# Draft', {
+    env: stargazerEnv,
     preferences: { language: 'en', theme: 'light', followSystemTheme: false }
   })
   try {
+    await mockStargazer(app, page)
     const server = await serveThemes(app)
     const picker = page.locator('.theme-picker')
     const open = page.locator('.theme-picker-trigger')
@@ -234,6 +257,38 @@ test('downloads can stop across close, retry a new revision and keep an unrelate
     await picker.locator('.refresh-themes').click()
     await expect(paper.locator('.update-theme')).toBeEnabled()
     await expect(picker.locator('[data-theme-key="plugin:star-field"] .update-theme')).toHaveCount(0)
+  } finally {
+    await app.close()
+  }
+})
+
+test('both online catalogs require a Star and the status badge opens all four bookplates', async() => {
+  const { app, page } = await launchWithMarkdown('# Star', {
+    env: stargazerEnv,
+    preferences: { language: 'en', theme: 'light', followSystemTheme: false, editorBottomBarStyle: 'bar', titleBarStyle: 'custom' }
+  })
+  try {
+    const server = await serveThemes(app)
+    await page.locator('.theme-picker-trigger').click()
+    await page.locator('.theme-picker .theme-sources button').last().click()
+    await expect(page.locator('.star-gate')).toBeVisible()
+    expect(await server.evaluate(state => state.requests)).toEqual([])
+    await expect(page.evaluate(() => window.electron.ipcRenderer.invoke('mt::theme::catalog', true))).rejects.toThrow('ONLINE_THEME_ACCESS_DENIED')
+    await expect(page.evaluate(() => window.electron.ipcRenderer.invoke('mt::theme::plugin-list'))).rejects.toThrow('ONLINE_THEME_ACCESS_DENIED')
+    await mockStargazer(app, page)
+    await expect(page.locator('.online-identity')).toContainText('@reader')
+    await expect(page.locator('[data-theme-key="plugin:star-field"]')).toBeVisible()
+    await page.locator('.close-picker').click()
+    await expect(page.locator('.title-brand .stargazer-trigger')).toHaveCount(0)
+    await page.locator('.bottom-controls .stargazer-trigger').hover()
+    await expect(page.locator('.star-float')).toBeVisible()
+    await page.locator('.bottom-controls .stargazer-trigger').click()
+    const choices = page.locator('.edition-swatch')
+    await expect(choices).toHaveCount(4)
+    await choices.last().click()
+    await expect(choices.last()).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: 'Sign Out', exact: true }).click()
+    await expect(page.locator('.bottom-controls .stargazer-trigger')).toHaveCount(0)
   } finally {
     await app.close()
   }

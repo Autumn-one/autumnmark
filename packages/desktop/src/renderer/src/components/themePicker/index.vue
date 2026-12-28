@@ -80,7 +80,9 @@
           {{ t(follow ? 'preferences.theme.followSystemTheme' : 'themePicker.fixed') }}
         </button>
       </div>
+      <online-theme-access v-if="online && canDownload" />
       <div
+        v-if="!online || canDownload"
         class="filters"
         role="group"
         :aria-label="t('preferences.theme.filterLabel')"
@@ -100,7 +102,7 @@
         </button>
       </div>
       <div
-        v-if="online"
+        v-if="online && canDownload"
         class="theme-search"
       >
         <Search aria-hidden="true" />
@@ -133,7 +135,8 @@
         ref="list"
         class="themes"
       >
-        <template v-if="online">
+        <online-theme-access v-if="online && !canDownload" />
+        <template v-else-if="online">
           <p
             v-for="status in catalogMessages"
             :key="status"
@@ -416,6 +419,7 @@ import { displayedTheme } from '@/themeMotion/preferences'
 import { thumbnailColors } from './palette'
 import { rememberReadingPosition } from './readingPosition'
 import { useOnlineThemes } from './useOnlineThemes'
+import OnlineThemeAccess from '@/components/stargazer/onlineThemeAccess.vue'
 import DownloadBar from './downloadBar.vue'
 
 const { t, locale } = useI18n()
@@ -457,7 +461,7 @@ const deferred = computed(() => preferences.followSystemTheme && !!candidate.val
 const library = computed(() => localThemeList(preferences.localThemes))
 const choices = computed(() => localThemeChoices(library.value, t))
 const transfers = useOnlineThemes(library, t)
-const { catalog, pluginCatalog, entries, loading, running, missing, updates, queue, current, stopped, failed } = transfers
+const { canDownload, catalog, pluginCatalog, entries, loading, running, missing, updates, queue, current, stopped, failed } = transfers
 const original = computed(() => candidate.value ? preferences.theme : initialTheme.value)
 const selected = computed(() => candidate.value ?? preferences.theme)
 const canCompare = computed(() => selected.value !== original.value && choices.value.some(item => item.id === original.value))
@@ -652,11 +656,22 @@ watch(() => editor.currentFile?.id, () => {
 function chooseSource(tab: Source): void {
   if (source.value === tab || saving.value) return
   browse('all', tab)
-  if (tab === 'online' && !checkedOnline && !running.value) {
+  if (tab === 'online' && canDownload.value && !checkedOnline && !running.value) {
     checkedOnline = true
     void transfers.refresh()
   }
 }
+
+watch(canDownload, enabled => {
+  checkedOnline = false
+  if (!enabled) {
+    if (online.value) reset()
+    dismiss()
+  } else if (online.value && visible.value) {
+    checkedOnline = true
+    void transfers.refresh()
+  }
+})
 
 watch(query, () => {
   if (!online.value) return
@@ -862,11 +877,10 @@ watch([
   }
 })
 watch(choices, (next, before) => {
-  if (saving.value) return
   const changed = [candidate.value, previewCandidate.value].some(id => {
     if (!id) return false
     const item = next.find(choice => choice.id === id)
-    return !item || !isEqual(item.local, before.find(choice => choice.id === id)?.local)
+    return !item || (!saving.value && !isEqual(item.local, before.find(choice => choice.id === id)?.local))
   })
   if (changed) reset()
 })

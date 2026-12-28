@@ -181,7 +181,7 @@ const leafClipId = useId()
   transition: transform 180ms ease, filter 180ms ease;
 }
 
-:global(body.dark) .stargazer-emblem {
+:global(body.dark .stargazer-emblem) {
   --sg-leaf-0: #b27722;
   --sg-leaf-1: #eeb852;
   --sg-leaf-2: #fff0b6;
@@ -198,12 +198,13 @@ const leafClipId = useId()
 }
 
 .emblem-sheen {
+  pointer-events: none;
   transform: translate(-18px, -18px);
   opacity: 0;
 }
 
 .stargazer-emblem.is-interactive:hover .emblem-sheen,
-:global(.stargazer-trigger:hover) .stargazer-emblem.is-interactive .emblem-sheen {
+.stargazer-trigger:hover .stargazer-emblem.is-interactive .emblem-sheen {
   animation: stargazer-sheen 650ms ease-out 1;
 }
 

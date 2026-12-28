@@ -9,10 +9,9 @@ const GITHUB_WEB_ORIGIN = 'https://github.com'
 const GITHUB_API_ORIGIN = 'https://api.github.com'
 const REQUEST_TIMEOUT_MS = 15_000
 const MAX_AUTH_JSON_BYTES = 64 * 1024
-const MAX_STAR_LIST_BYTES = 512 * 1024
 
 const CLIENT_ID_PATTERN = /^[A-Za-z0-9._-]{1,64}$/
-const TOKEN_PATTERN = /^[A-Za-z0-9_]{1,255}$/
+const TOKEN_PATTERN = /^[A-Za-z0-9_.-]{1,1024}$/
 const USER_CODE_PATTERN = /^[A-Z0-9-]{1,32}$/
 const LOGIN_PATTERN = /^[A-Za-z0-9-]{1,39}$/
 
@@ -24,22 +23,22 @@ export interface GitHubDeviceCode {
   intervalSeconds: number
 }
 
+export interface GitHubCredential {
+  token: string
+  refreshToken?: string
+  expiresInSeconds?: number
+}
+
 export type GitHubTokenPollResult =
   | { status: 'pending' }
   | { status: 'slow_down'; intervalSeconds?: number }
   | { status: 'expired' }
   | { status: 'denied' }
-  | { status: 'token'; token: string }
-
-export interface GitHubStarCheckResult {
-  starred: boolean
-  /** UTC epoch milliseconds if GitHub's recent-star feed reported starred_at. */
-  starredAt: number | null
-}
+  | ({ status: 'token' } & GitHubCredential)
 
 /** Typed authentication error that never exposes OAuth tokens or device codes. */
 export class GitHubAuthError extends Error {
-  constructor(public readonly code: StargazerErrorCode) {
+  constructor(public readonly code: StargazerErrorCode, public readonly retryMs?: number) {
     super(`GitHub authentication error: ${code}`)
     this.name = 'GitHubAuthError'
   }
@@ -51,6 +50,27 @@ export const isValidGitHubClientId = (value: unknown): value is string =>
 const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
 
+const credential = (data: Record<string, unknown>): GitHubCredential => {
+  const { access_token: token, refresh_token: refreshToken, expires_in: expires } = data
+  if (typeof token !== 'string' || !TOKEN_PATTERN.test(token)) throw new GitHubAuthError('network_error')
+  if (refreshToken === undefined && expires === undefined) return { token }
+  if (typeof refreshToken !== 'string' || !TOKEN_PATTERN.test(refreshToken) ||
+    typeof expires !== 'number' || !Number.isSafeInteger(expires) || expires < 1) {
+    throw new GitHubAuthError('network_error')
+  }
+  return { token, refreshToken, expiresInSeconds: expires }
+}
+
+const checkRateLimit = async(response: Response): Promise<void> => {
+  if (response.status !== 429 && response.status !== 403) return
+  const after = Number(response.headers.get('retry-after')) * 1000
+  const reset = response.headers.get('x-ratelimit-remaining') === '0'
+    ? Number(response.headers.get('x-ratelimit-reset')) * 1000 - Date.now()
+    : 0
+  await response.body?.cancel().catch(() => {})
+  throw new GitHubAuthError('network_error', Math.min(3_600_000, Math.max(60_000, after || 0, reset || 0)))
+}
+
 const parseVerificationUri = (value: unknown): string | null => {
   if (typeof value !== 'string') return null
   try {
@@ -58,6 +78,7 @@ const parseVerificationUri = (value: unknown): string | null => {
     if (
       parsed.protocol !== 'https:' ||
       parsed.hostname !== 'github.com' ||
+      parsed.pathname !== '/login/device' ||
       parsed.port !== '' ||
       parsed.username !== '' ||
       parsed.password !== ''
@@ -148,11 +169,20 @@ export class GitHubDeviceFlow {
     }
     if (data.error !== undefined) throw new GitHubAuthError('network_error')
 
-    const token = data.access_token
-    if (typeof token !== 'string' || !TOKEN_PATTERN.test(token)) {
-      throw new GitHubAuthError('network_error')
+    return { status: 'token', ...credential(data) }
+  }
+
+  async refresh(clientId: string, refreshToken: string): Promise<GitHubCredential> {
+    const data = await this._postForm('/login/oauth/access_token', {
+      client_id: clientId,
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken
+    })
+    if (data.error === 'bad_refresh_token' || data.error === 'invalid_grant') {
+      throw new GitHubAuthError('auth_invalid')
     }
-    return { status: 'token', token }
+    if (data.error === 'incorrect_client_credentials') throw new GitHubAuthError('unconfigured')
+    return credential(data)
   }
 
   async fetchUser(token: string): Promise<StargazerAccount> {
@@ -187,52 +217,18 @@ export class GitHubDeviceFlow {
     }
   }
 
-  async checkRepoStarred(token: string, ownerRepo: string): Promise<GitHubStarCheckResult> {
+  async checkRepoStarred(token: string, ownerRepo: string): Promise<boolean> {
     const response = await this._apiGet(
       `/user/starred/${ownerRepo}`,
       token,
       'application/vnd.github+json'
     )
     await response.body?.cancel().catch(() => {})
-    if (response.status === 404) return { starred: false, starredAt: null }
+    if (response.status === 404) return false
     if (response.status === 401) throw new GitHubAuthError('auth_invalid')
     if (response.status !== 204) throw new GitHubAuthError('network_error')
 
-    const starredAt = await this._tryReadStarredAt(token, ownerRepo)
-    return { starred: true, starredAt }
-  }
-
-  private async _tryReadStarredAt(token: string, ownerRepo: string): Promise<number | null> {
-    try {
-      const response = await this._apiGet(
-        '/user/starred?per_page=50&sort=created&direction=desc',
-        token,
-        'application/vnd.github.star+json'
-      )
-      if (response.status !== 200) {
-        await response.body?.cancel().catch(() => {})
-        return null
-      }
-      const decoded = await parseJsonBody(response, MAX_STAR_LIST_BYTES)
-      if (!Array.isArray(decoded)) return null
-      const expected = ownerRepo.toLowerCase()
-      for (const item of decoded) {
-        if (!isPlainRecord(item) || !isPlainRecord(item.repo)) continue
-        const fullName = item.repo.full_name
-        const starredAt = item.starred_at
-        if (
-          typeof fullName === 'string' &&
-          fullName.toLowerCase() === expected &&
-          typeof starredAt === 'string'
-        ) {
-          const parsed = Date.parse(starredAt)
-          if (Number.isFinite(parsed) && parsed > 0) return parsed
-        }
-      }
-      return null
-    } catch {
-      return null
-    }
+    return true
   }
 
   private async _postForm(
@@ -257,6 +253,7 @@ export class GitHubDeviceFlow {
     } catch {
       throw new GitHubAuthError('network_error')
     }
+    await checkRateLimit(response)
     // RFC 8628 permits 400 for pending/slow_down/expired errors alongside GitHub's 200 JSON responses.
     if (response.status !== 200 && response.status !== 400) {
       await response.body?.cancel().catch(() => {})
@@ -269,7 +266,7 @@ export class GitHubDeviceFlow {
 
   private async _apiGet(pathname: string, token: string, accept: string): Promise<Response> {
     try {
-      return await this.fetchSource(`${GITHUB_API_ORIGIN}${pathname}`, {
+      const response = await this.fetchSource(`${GITHUB_API_ORIGIN}${pathname}`, {
         method: 'GET',
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         cache: 'no-store',
@@ -282,7 +279,10 @@ export class GitHubDeviceFlow {
           'User-Agent': 'AutumnMark'
         }
       })
-    } catch {
+      await checkRateLimit(response)
+      return response
+    } catch (error) {
+      if (error instanceof GitHubAuthError) throw error
       throw new GitHubAuthError('network_error')
     }
   }

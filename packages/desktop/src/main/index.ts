@@ -138,8 +138,8 @@ registerSelectionTranslation(accessor, savedModelSettings)
 registerDocumentChat(accessor, savedModelSettings)
 const skillTheme = registerThemeStudio(accessor, savedModelSettings)
 registerAutumnMarkSkill(accessor, skillTheme)
-registerThemeCatalog(accessor)
-registerGitHubStargazer(accessor)
+const stargazer = registerGitHubStargazer(accessor)
+registerThemeCatalog(accessor, stargazer)
 
 const appController = new App(accessor, args as unknown as { _: string[] })
 if (isPortableUpdatable()) {

@@ -2179,8 +2179,8 @@
   },
   "stargazer": {
     "badgeTitle": "AutumnMark スターサポーター",
-    "tooltip": "AutumnMark スターサポーター · @{login}",
-    "welcomeSignature": "スターをありがとうございます · @{login}",
+    "tooltip": "AutumnMark スターサポーター · {'@'}{login}",
+    "welcomeSignature": "スターをありがとうございます · {'@'}{login}",
     "editions": {
       "amber-ginkgo": "黄金の銀杏",
       "crimson-maple": "霜染めの紅葉",
@@ -2199,7 +2199,7 @@
     "dialog": {
       "titleLit": "AutumnMark 蔵書票",
       "titleUnlit": "金銀杏スターバッジを灯す",
-      "description": "GitHub でサインインして AutumnMark への Star を確認すると、タイトルバーの金銀杏エンブレムと専用の蔵書票が点灯します。",
+      "description": "GitHub でサインインして AutumnMark への Star を確認すると、金銀杏エンブレムと専用の蔵書票が点灯します。",
       "privacyNote": "スコープなしの GitHub Device Flow を使用し、公開プロフィールと Star 状態のみを参照します。"
     },
     "device": {
@@ -2211,8 +2211,8 @@
       "waiting": "GitHub での承認を待っています · {time}"
     },
     "status": {
-      "checking": "@{login} の Star 状態を確認しています…",
-      "notStarred": "@{login} による AutumnMark への Star がまだ見つかりませんでした。",
+      "checking": "{'@'}{login} の Star 状態を確認しています…",
+      "notStarred": "{'@'}{login} による AutumnMark への Star がまだ見つかりませんでした。",
       "returnHint": "GitHub で Star を付けたあとアプリに戻ると自動で再確認します。"
     },
     "actions": {
@@ -2232,8 +2232,8 @@
       "viewBookplate": "蔵書票"
     },
     "preferences": {
-      "showBadge": "タイトルバーに GitHub Star バッジを表示",
-      "showBadgeNote": "認証後にアプリ名の隣へ控えめな金銀杏スターエンブレムを表示します。"
+      "showBadge": "星のバッジを表示",
+      "showBadgeNote": "ステータスバーまたはネイティブウィンドウのサイドバーに金色のイチョウを表示します。"
     },
     "errors": {
       "unconfigured": "このビルドには GitHub OAuth Client ID がまだ設定されていません。GitHub で直接 Star することは可能です。",
@@ -2241,6 +2241,14 @@
       "denied": "GitHub サインインがキャンセルされました。",
       "auth_invalid": "GitHub の認証情報が無効になりました。再度サインインしてください。",
       "network_error": "現在 GitHub に接続できません。ネットワークを確認して再試行してください。"
+    },
+    "online": {
+      "title": "オンラインテーマを有効にする",
+      "description": "GitHub で AutumnMark にスターを付けると、オンラインテーマをプレビュー、ダウンロード、更新できます。",
+      "offline": "毎日確認します。スターを外すか、7 日間確認できない場合、インストール済みのオンラインテーマは無効になり、既定のテーマに戻ります。",
+      "verified": "GitHub スター確認済み",
+      "pending": "ログイン済み · スター確認待ち",
+      "sessionOnly": "安全なストレージを利用できないため、ログインは今回のみ有効です。"
     }
   },
   "themePlugins": {

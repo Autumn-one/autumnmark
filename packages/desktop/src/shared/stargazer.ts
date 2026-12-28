@@ -57,7 +57,14 @@ export type StargazerErrorCode =
   | 'auth_invalid'
   | 'network_error'
 
+export const ONLINE_THEME_ACCESS_DENIED = 'ONLINE_THEME_ACCESS_DENIED'
+
+export const isOnlineThemeAccessError = (error: unknown): boolean =>
+  String(error).includes(ONLINE_THEME_ACCESS_DENIED)
+
 export interface StargazerSnapshot {
+  onlineThemeAccess: 'granted' | 'unauthenticated' | 'not_starred' | 'expired_network' | 'unconfigured' | 'checking'
+  persistenceUnavailable: boolean
   configured: boolean
   phase: StargazerPhase
   account: StargazerAccount | null
@@ -195,6 +202,8 @@ export const normalizeGitHubAvatarUrl = (value: unknown): string | undefined => 
 
 export const createEmptyStargazerSnapshot = (configured: boolean): StargazerSnapshot => ({
   configured,
+  onlineThemeAccess: configured ? 'unauthenticated' : 'unconfigured',
+  persistenceUnavailable: false,
   phase: 'idle',
   account: null,
   verified: null,

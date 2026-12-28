@@ -9,9 +9,9 @@
       <span class="current-name">{{ stopped ? t('themePicker.stopping') : current.name }}</span>
       <button
         v-if="queue.length"
+        v-tooltip="t('themePicker.stopping')"
         type="button"
         class="stop-downloads"
-        :title="t('themePicker.stopping')"
         @click="downloads.stop"
       >
         {{ t('themePicker.stopDownloads') }}

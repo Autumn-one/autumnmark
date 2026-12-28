@@ -29,6 +29,7 @@ function mountControls() {
   const toggleSource = vi.fn()
   const app = createApp(() => h(Controls, {
     ...state,
+    active: false,
     file: file as IFileState,
     images: { embedded: 1, pending: 1 },
     progress,

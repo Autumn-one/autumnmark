@@ -16,8 +16,10 @@ export const useStargazerStore = defineStore('stargazer', () => {
   const awaitingStarReturn = ref(false)
 
   let initialized = false
+  let requestingCode = false
   let unlockTimer: ReturnType<typeof setTimeout> | null = null
 
+  const canDownload = computed(() => snapshot.value.onlineThemeAccess === 'granted')
   const isVerified = computed(() => snapshot.value.verified !== null)
   const edition = computed(() =>
     deriveStargazerEdition(snapshot.value.verified?.githubId ?? snapshot.value.account?.id)
@@ -72,7 +74,7 @@ export const useStargazerStore = defineStore('stargazer', () => {
     dialogOpen.value = false
     awaitingStarReturn.value = false
     newlyUnlocked.value = false
-    if (snapshot.value.phase === 'authorizing') {
+    if (requestingCode || snapshot.value.phase === 'authorizing') {
       void cancelSignIn()
     }
   }
@@ -81,9 +83,16 @@ export const useStargazerStore = defineStore('stargazer', () => {
     if (busy.value) return
     busy.value = true
     try {
+      requestingCode = true
       const next = await window.electron.ipcRenderer.invoke('mt::stargazer::start-sign-in')
+      requestingCode = false
       applySnapshot(next)
+      if (next.device && dialogOpen.value) {
+        const copied = await window.electron.clipboard.writeText(next.device.userCode)
+        if (copied && dialogOpen.value) await window.electron.shell.openExternal(next.device.verificationUri)
+      }
     } finally {
+      requestingCode = false
       busy.value = false
     }
   }
@@ -122,16 +131,16 @@ export const useStargazerStore = defineStore('stargazer', () => {
   }
 
   const openRepository = async(): Promise<void> => {
-    if (!isVerified.value && snapshot.value.account) {
+    if (snapshot.value.account) {
       awaitingStarReturn.value = true
     }
     await window.electron.shell.openExternal(GITHUB_REPO_URL)
   }
 
   const handleWindowFocus = (): void => {
-    if (!dialogOpen.value || !awaitingStarReturn.value) return
+    if (!awaitingStarReturn.value) return
     awaitingStarReturn.value = false
-    if (!isVerified.value && snapshot.value.phase !== 'authorizing' && snapshot.value.account) {
+    if (snapshot.value.phase !== 'authorizing' && snapshot.value.account) {
       void verify()
     }
   }
@@ -143,6 +152,7 @@ export const useStargazerStore = defineStore('stargazer', () => {
     newlyUnlocked,
     awaitingStarReturn,
     isVerified,
+    canDownload,
     edition,
     ensureInitialized,
     refresh,

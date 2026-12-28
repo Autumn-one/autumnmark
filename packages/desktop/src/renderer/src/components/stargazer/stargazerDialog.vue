@@ -27,9 +27,14 @@
       <stargazer-bookplate
         :verified="snapshot.verified"
         :account="snapshot.account"
+        :preview="preview"
+        :unverified="snapshot.onlineThemeAccess !== 'not_starred'"
         :newly-unlocked="stargazer.newlyUnlocked"
       />
 
+      <div v-if="snapshot.persistenceUnavailable" class="stargazer-notice is-warning" role="status">
+        {{ t('stargazer.online.sessionOnly') }}
+      </div>
       <div
         v-if="errorMessage"
         class="stargazer-notice"
@@ -105,26 +110,24 @@
         v-else-if="snapshot.phase === 'verified' && snapshot.verified"
         class="stargazer-verified-panel"
       >
-        <label class="badge-toggle-row">
-          <span class="badge-toggle-text">
-            <strong>{{ t('stargazer.preferences.showBadge') }}</strong>
-            <span>{{ t('stargazer.preferences.showBadgeNote') }}</span>
-          </span>
-          <el-switch
-            :model-value="preferencesStore.showStargazerBadge"
-            @change="onToggleTitleBarBadge"
+        <div class="editions">
+          <span>{{ t(`stargazer.editions.${selected.id}`) }}</span>
+          <button
+            v-for="item in STARGAZER_EDITIONS"
+            :key="item.id"
+            v-tooltip="t(`stargazer.editions.${item.id}`)"
+            class="plain-button edition-swatch"
+            type="button"
+            :aria-label="t(`stargazer.editions.${item.id}`)"
+            :aria-pressed="item.id === selected.id"
+            :style="{ '--edition': item.surfaceMid }"
+            @click="preview = item"
           />
-        </label>
-
+        </div>
         <div class="stargazer-footer-links">
-          <el-button
-            text
-            size="small"
-            :disabled="stargazer.busy"
-            @click="stargazer.openRepository()"
-          >
-            {{ t('stargazer.actions.visitRepo') }}
-          </el-button>
+          <span class="verified-label">
+            <Check /> {{ t('stargazer.online.verified') }}
+          </span>
           <el-button
             text
             size="small"
@@ -144,7 +147,13 @@
         </div>
       </section>
 
-      <!-- Signed in, star not yet detected -->
+      <section v-else-if="snapshot.onlineThemeAccess === 'expired_network'" class="stargazer-actions">
+        <el-button :disabled="stargazer.busy" @click="stargazer.verify()">
+          {{ t('stargazer.actions.verifyAgain') }}
+        </el-button>
+        <el-button text @click="stargazer.signOut()">{{ t('stargazer.actions.signOut') }}</el-button>
+      </section>
+
       <section
         v-else-if="snapshot.phase === 'not_starred' && snapshot.account"
         class="stargazer-action-panel"
@@ -200,7 +209,7 @@
           <el-button
             type="primary"
             class="stargazer-primary-btn"
-            :disabled="stargazer.busy"
+            :disabled="!snapshot.configured || stargazer.busy"
             @click="stargazer.startSignIn()"
           >
             {{ t('stargazer.actions.signInAndVerify') }}
@@ -222,13 +231,17 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, CopyDocument } from '@element-plus/icons-vue'
 import { useStargazerStore } from '@/store/stargazer'
-import { usePreferencesStore } from '@/store/preferences'
+import { STARGAZER_EDITIONS, type StargazerEdition } from '@shared/stargazer'
 import StargazerEmblem from './stargazerEmblem.vue'
 import StargazerBookplate from './stargazerBookplate.vue'
 
 const { t } = useI18n()
 const stargazer = useStargazerStore()
-const preferencesStore = usePreferencesStore()
+const preview = ref<StargazerEdition>()
+const selected = computed(() => preview.value ?? stargazer.edition)
+watch([() => stargazer.dialogOpen, () => stargazer.snapshot.verified?.githubId], () => {
+  preview.value = undefined
+})
 const snapshot = computed(() => stargazer.snapshot)
 
 const copied = ref(false)
@@ -245,6 +258,7 @@ const remainingLabel = computed(() => {
 })
 
 const errorMessage = computed(() => {
+  if (!snapshot.value.configured) return t('stargazer.errors.unconfigured')
   const code = snapshot.value.error
   if (!code) return ''
   return t(`stargazer.errors.${code}`)
@@ -301,13 +315,6 @@ const copyAndOpenGitHub = async(): Promise<void> => {
   await window.electron.shell.openExternal(device.verificationUri)
 }
 
-const onToggleTitleBarBadge = (value: string | number | boolean): void => {
-  preferencesStore.SET_SINGLE_PREFERENCE({
-    type: 'showStargazerBadge',
-    value: Boolean(value)
-  })
-}
-
 const onDialogVisibilityChange = (visible: boolean): void => {
   if (!visible) stargazer.closeDialog()
 }
@@ -316,13 +323,19 @@ const onWindowFocus = (): void => {
   stargazer.handleWindowFocus()
 }
 
+const onReconnect = (): void => {
+  if (snapshot.value.onlineThemeAccess === 'expired_network') void stargazer.verify()
+}
+
 onMounted(() => {
   stargazer.ensureInitialized()
   window.addEventListener('focus', onWindowFocus)
+  window.addEventListener('online', onReconnect)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('focus', onWindowFocus)
+  window.removeEventListener('online', onReconnect)
   stopCountdown()
   if (copiedTimer) clearTimeout(copiedTimer)
 })
@@ -485,35 +498,19 @@ onBeforeUnmount(() => {
   }
 }
 
-.badge-toggle-row {
+.editions, .verified-label {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--floatBorderColor);
-  background: var(--editorColor04);
-  cursor: pointer;
-}
-
-.badge-toggle-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.badge-toggle-text strong {
+  gap: 7px;
   font-size: 13px;
-  font-weight: 600;
-  color: var(--editorColor80);
 }
-
-.badge-toggle-text span {
-  font-size: 11.5px;
-  color: var(--floatFontColor);
-}
+.editions { padding: 0 0 13px; border-bottom: 1px solid var(--editorColor10); }
+.editions span { flex: 1; }
+.edition-swatch { border-radius: 50%; padding: 4px; }
+.edition-swatch::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--edition); }
+.edition-swatch[aria-pressed=true] { box-shadow: 0 0 0 1px var(--editorColor60); }
+.verified-label { margin-inline-end: auto; color: var(--editorColor80); font-size: 12px; }
+.verified-label svg { width: 15px; }
 
 .stargazer-footer-links {
   display: flex;

@@ -2179,8 +2179,8 @@
   },
   "stargazer": {
     "badgeTitle": "AutumnMark Stargazer",
-    "tooltip": "AutumnMark Stargazer · @{login}",
-    "welcomeSignature": "Bedankt voor je ster · @{login}",
+    "tooltip": "AutumnMark Stargazer · {'@'}{login}",
+    "welcomeSignature": "Bedankt voor je ster · {'@'}{login}",
     "editions": {
       "amber-ginkgo": "Gouden Ginkgo",
       "crimson-maple": "Herfstesdoorn",
@@ -2211,8 +2211,8 @@
       "waiting": "Wachten op goedkeuring bij GitHub · {time}"
     },
     "status": {
-      "checking": "Sterstatus controleren voor @{login}…",
-      "notStarred": "We hebben nog geen ster voor AutumnMark gevonden bij @{login}.",
+      "checking": "Sterstatus controleren voor {'@'}{login}…",
+      "notStarred": "We hebben nog geen ster voor AutumnMark gevonden bij {'@'}{login}.",
       "returnHint": "Keer na het geven van een ster terug naar AutumnMark voor automatische controle."
     },
     "actions": {
@@ -2232,8 +2232,8 @@
       "viewBookplate": "Ex-libris"
     },
     "preferences": {
-      "showBadge": "GitHub Star-embleem in titelbalk tonen",
-      "showBadgeNote": "Toont het vergulde ginkgo-embleem naast de app-naam zodra je ster is geverifieerd."
+      "showBadge": "Sterbadge tonen",
+      "showBadgeNote": "Toon het gouden ginkgoblad in de statusbalk of de zijbalk van systeemeigen vensters."
     },
     "errors": {
       "unconfigured": "GitHub OAuth Device Flow is nog niet geconfigureerd in deze build. Je kunt AutumnMark nog steeds direct op GitHub een ster geven.",
@@ -2241,6 +2241,14 @@
       "denied": "Inloggen met GitHub is geannuleerd.",
       "auth_invalid": "Je GitHub-sessie is verlopen of ingetrokken. Log opnieuw in.",
       "network_error": "GitHub is momenteel niet bereikbaar. Controleer je verbinding en probeer het opnieuw."
+    },
+    "online": {
+      "title": "Online thema’s ontgrendelen",
+      "description": "Geef AutumnMark een ster op GitHub om online thema’s te bekijken, downloaden en bij te werken.",
+      "offline": "Dagelijkse controle. Zonder ster of na 7 dagen zonder verificatie worden geïnstalleerde online thema’s uitgeschakeld en wordt het standaardthema hersteld.",
+      "verified": "GitHub-ster geverifieerd",
+      "pending": "Aangemeld · Verificatie in behandeling",
+      "sessionOnly": "Geen veilige opslag beschikbaar. De aanmelding geldt alleen voor deze sessie."
     }
   },
   "themePlugins": {

@@ -1,3 +1,4 @@
+import type { StargazerService } from './githubStargazer'
 import { registerThemePlugins } from './themePlugins'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
@@ -9,8 +10,8 @@ import { requireModelWindow } from './aiModels'
 import { ThemeCatalogDownload } from './themeCatalogDownload'
 import { FeaturedThemes } from './featuredThemes'
 
-export const registerThemeCatalog = (app: Accessor): void => {
-  const plugins = registerThemePlugins(app)
+export const registerThemeCatalog = (app: Accessor, access: StargazerService): void => {
+  const plugins = registerThemePlugins(app, access)
   const featured = new FeaturedThemes(
     path.join(app.paths.userDataPath, 'featured-themes'),
     (url, options) => net.fetch(url, options),
@@ -29,12 +30,18 @@ export const registerThemeCatalog = (app: Accessor): void => {
   })
   ipcMain.handle('mt::theme::featured-pack', (event, id: string, revision?: number) => {
     requireModelWindow(app, event, WindowType.EDITOR, WindowType.SETTINGS, WindowType.STUDIO)
-    if (plugins.has(id)) return plugins.pack(id)
+    if (plugins.has(id)) {
+      access.requireInstalled()
+      return plugins.pack(id)
+    }
     return featured.load(id, revision)
   })
   ipcMain.handle('mt::theme::featured-track', (event, id: string, name: string) => {
     requireModelWindow(app, event, WindowType.EDITOR, WindowType.SETTINGS, WindowType.STUDIO)
-    if (plugins.has(id)) return plugins.sound(id, name)
+    if (plugins.has(id)) {
+      access.requireInstalled()
+      return plugins.sound(id, name)
+    }
     return featured.track(id, name)
   })
 
@@ -53,9 +60,12 @@ export const registerThemeCatalog = (app: Accessor): void => {
     return true
   })
 
-  ipcMain.handle('mt::theme::catalog', (event, refresh: unknown) => {
+  ipcMain.handle('mt::theme::catalog', async(event, refresh: unknown) => {
     requireModelWindow(app, event, WindowType.SETTINGS, WindowType.EDITOR)
-    return catalog.list(refresh === true)
+    const guard = await access.authorizeDownload()
+    const snapshot = await catalog.list(refresh === true)
+    guard()
+    return snapshot
   })
 
   const findRelease = async(id: unknown, revision: unknown, requireFresh = false) => {
@@ -69,27 +79,38 @@ export const registerThemeCatalog = (app: Accessor): void => {
 
   ipcMain.handle('mt::theme::sounds', async(event, id: unknown, revision: unknown) => {
     requireModelWindow(app, event, WindowType.SETTINGS, WindowType.EDITOR)
+    const guard = await access.authorizeDownload()
     const entry = await findRelease(id, revision)
-    return catalog.soundPack(entry)
+    guard()
+    const sounds = await catalog.soundPack(entry)
+    guard()
+    return sounds
   })
 
   ipcMain.handle('mt::theme::preview', async(event, id: unknown, revision: unknown) => {
     requireModelWindow(app, event, WindowType.SETTINGS)
+    const guard = await access.authorizeDownload()
     const entry = await findRelease(id, revision)
-    return catalog.download(entry)
+    guard()
+    const pack = await catalog.download(entry)
+    guard()
+    return pack
   })
 
   ipcMain.handle('mt::theme::install', async(event, id: unknown, revision: unknown, apply: unknown) => {
     const source = requireModelWindow(app, event, WindowType.SETTINGS, WindowType.EDITOR)
     const editor = source === WindowType.EDITOR
     if (typeof apply !== 'boolean' || (editor && apply)) throw new Error('Invalid theme request')
+    const guard = await access.authorizeDownload()
     const entry = await findRelease(id, revision, editor)
+    guard()
     const installedBeforeDownload = localThemeList(app.preferences.getAll().localThemes)
       .find(item => item.catalog?.id === entry.id)
     const downloaded = (installedBeforeDownload?.catalog?.revision ?? 0) < entry.revision
       ? await catalog.download(entry)
       : undefined
 
+    guard()
     // Re-read after the download because another request or Studio may have saved themes meanwhile.
     const prefs = app.preferences.getAll()
     const library = localThemeList(prefs.localThemes)

@@ -247,6 +247,10 @@ export class PluginStore {
     return bytes
   }
 
+  hasRevision(id: string, revision: number): boolean {
+    return this.installed.get(id)?.entry.revision === revision && Number.isSafeInteger(revision)
+  }
+
   async preview(id: string, revision: number) {
     const installed = this.installed.get(id)
     if (installed?.entry.revision === revision) return this.uri(installed.entry.preview)
@@ -257,7 +261,7 @@ export class PluginStore {
   }
 
   // Only the ledger publishes a revision. Garbage collection and installs share this queue.
-  change(id: string, revision?: number): Promise<void> {
+  change(id: string, revision?: number, guard?: () => void): Promise<void> {
     const commit = this.operations.then(async() => {
       check(pluginId(id))
       const next = new Map(this.installed)
@@ -265,6 +269,7 @@ export class PluginStore {
         check(next.has(id))
         next.delete(id)
       } else {
+        guard?.()
         const entry = await this.current(id, revision)
         const previous = next.get(id)
         check(!previous || previous.entry.revision < revision)
@@ -275,6 +280,7 @@ export class PluginStore {
           for (;;) {
             const file = queue.pop()
             if (!file) return
+            guard?.()
             await this.bytes(file, true)
           }
         }
@@ -284,6 +290,7 @@ export class PluginStore {
         check(latest.manifest.sha256 === entry.manifest.sha256)
         next.set(id, { entry, manifest })
       }
+      guard?.()
       await writeFileAtomic(this.ledger, JSON.stringify([...next.values()].map(copy => copy.entry)))
       this.installed.clear()
       for (const [key, value] of next) this.installed.set(key, value)

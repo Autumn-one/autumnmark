@@ -2179,8 +2179,8 @@
   },
   "stargazer": {
     "badgeTitle": "AutumnMark Yıldız Destekçisi",
-    "tooltip": "AutumnMark Yıldız Destekçisi · @{login}",
-    "welcomeSignature": "Yıldızınız için teşekkürler · @{login}",
+    "tooltip": "AutumnMark Yıldız Destekçisi · {'@'}{login}",
+    "welcomeSignature": "Yıldızınız için teşekkürler · {'@'}{login}",
     "editions": {
       "amber-ginkgo": "Altın Ginkgo",
       "crimson-maple": "Sonbahar Akçaağacı",
@@ -2199,7 +2199,7 @@
     "dialog": {
       "titleLit": "AutumnMark Ex-Libris",
       "titleUnlit": "Altın Ginkgo Yıldız Rozetini Yak",
-      "description": "AutumnMark deposundaki yıldızınızı doğrulamak ve başlık çubuğundaki altın ginkgo amblemi ile kişisel kitap mührünüzü aydınlatmak için GitHub ile giriş yapın.",
+      "description": "AutumnMark deposundaki yıldızınızı doğrulamak ve altın ginkgo amblemi ile kişisel kitap mührünüzü aydınlatmak için GitHub ile giriş yapın.",
       "privacyNote": "Yetkisiz (zero-scope) GitHub Device Flow kullanır — yalnızca herkese açık profilinizi ve yıldız durumunuzu okur."
     },
     "device": {
@@ -2211,8 +2211,8 @@
       "waiting": "GitHub onayı bekleniyor · {time}"
     },
     "status": {
-      "checking": "@{login} için yıldız durumu kontrol ediliyor…",
-      "notStarred": "@{login} hesabında AutumnMark için henüz bir yıldız bulunamadı.",
+      "checking": "{'@'}{login} için yıldız durumu kontrol ediliyor…",
+      "notStarred": "{'@'}{login} hesabında AutumnMark için henüz bir yıldız bulunamadı.",
       "returnHint": "GitHub’da yıldız verdikten sonra AutumnMark’a dönün; doğrulama otomatik olarak çalışır."
     },
     "actions": {
@@ -2232,8 +2232,8 @@
       "viewBookplate": "Kitap Mührü"
     },
     "preferences": {
-      "showBadge": "Başlık çubuğunda GitHub Star amblemini göster",
-      "showBadgeNote": "Doğrulandıktan sonra uygulama adının yanında altın ginkgo yıldız amblemini gösterir."
+      "showBadge": "Yıldız rozetini göster",
+      "showBadgeNote": "Altın ginkgo yaprağını durum çubuğunda veya yerel pencerenin kenar çubuğunda göster."
     },
     "errors": {
       "unconfigured": "Bu derlemede GitHub OAuth Device Flow henüz yapılandırılmamış. Yine de GitHub üzerinden doğrudan yıldız verebilirsiniz.",
@@ -2241,6 +2241,14 @@
       "denied": "GitHub girişi iptal edildi.",
       "auth_invalid": "GitHub oturumunuz sona erdi veya iptal edildi. Lütfen tekrar giriş yapın.",
       "network_error": "Şu anda GitHub’a ulaşılamıyor. Bağlantınızı kontrol edip tekrar deneyin."
+    },
+    "online": {
+      "title": "Çevrimiçi temaları aç",
+      "description": "Çevrimiçi temaları önizlemek, indirmek ve güncellemek için GitHub’da AutumnMark’a yıldız verin.",
+      "offline": "Her gün kontrol edilir. Yıldızı kaldırırsanız veya 7 gün boyunca doğrulama yapılamazsa yüklü çevrimiçi temalar devre dışı kalır ve varsayılan temaya dönülür.",
+      "verified": "GitHub yıldızı doğrulandı",
+      "pending": "Oturum açık · Yıldız doğrulaması bekleniyor",
+      "sessionOnly": "Güvenli depolama kullanılamıyor. Giriş yalnızca bu oturum için geçerlidir."
     }
   },
   "themePlugins": {

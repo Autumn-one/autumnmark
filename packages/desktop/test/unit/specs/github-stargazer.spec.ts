@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -151,39 +151,15 @@ describe('GitHubDeviceFlow', () => {
     expect(await flow.pollToken('Ov23liValid', 'dev1')).toEqual({ status: 'token', token: 'gho_validToken123' })
   })
 
-  it('verifies 204 star status and extracts starred_at timestamp', async() => {
-    const flow = new GitHubDeviceFlow(async(url, init) => {
-      const headers = init.headers as Record<string, string>
-      expect(init.redirect).toBe('error')
-      expect(headers.Authorization).toBe('Bearer gho_tok')
-      if (url.endsWith('/user/starred/Autumn-one/autumnmark')) {
-        return new Response(null, { status: 204 })
-      }
-      if (url.includes('/user/starred?per_page=50')) {
-        expect(headers.Accept).toBe('application/vnd.github.star+json')
-        return jsonResponse([
-          {
-            starred_at: '2026-12-20T08:30:00Z',
-            repo: { full_name: 'Autumn-one/autumnmark' }
-          }
-        ])
-      }
-      throw new Error(`Unexpected URL ${url}`)
-    })
-
-    const result = await flow.checkRepoStarred('gho_tok', 'Autumn-one/autumnmark')
-    expect(result).toEqual({
-      starred: true,
-      starredAt: Date.parse('2026-12-20T08:30:00Z')
-    })
-  })
-
-  it('treats 404 as not starred and 401 as auth_invalid', async() => {
-    const notStarredFlow = new GitHubDeviceFlow(async() => new Response(null, { status: 404 }))
-    expect(await notStarredFlow.checkRepoStarred('gho_tok', 'Autumn-one/autumnmark')).toEqual({
-      starred: false,
-      starredAt: null
-    })
+  it('only queries the requested repository and distinguishes 204, 404 and 401', async() => {
+    const request = vi.fn(async(_url: string, _init: RequestInit) => new Response(null, { status: 204 }))
+    const flow = new GitHubDeviceFlow(request)
+    expect(await flow.checkRepoStarred('gho_tok', 'Autumn-one/autumnmark')).toBe(true)
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(request.mock.calls[0][0]).toBe('https://api.github.com/user/starred/Autumn-one/autumnmark')
+    expect(request.mock.calls[0][1]).toMatchObject({ redirect: 'error', headers: { Authorization: 'Bearer gho_tok' } })
+    const missing = new GitHubDeviceFlow(async() => new Response(null, { status: 404 }))
+    expect(await missing.checkRepoStarred('gho_tok', 'Autumn-one/autumnmark')).toBe(false)
 
     const revokedFlow = new GitHubDeviceFlow(async() => new Response(null, { status: 401 }))
     await expect(revokedFlow.checkRepoStarred('gho_tok', 'Autumn-one/autumnmark')).rejects.toBeInstanceOf(GitHubAuthError)
@@ -244,14 +220,6 @@ describe('StargazerService', () => {
       if (url.endsWith('/user/starred/Autumn-one/autumnmark')) {
         return new Response(null, { status: 204 })
       }
-      if (url.includes('/user/starred?per_page=50')) {
-        return jsonResponse([
-          {
-            starred_at: '2026-12-24T10:00:00Z',
-            repo: { full_name: 'Autumn-one/autumnmark' }
-          }
-        ])
-      }
       throw new Error(`Unexpected URL ${url}`)
     }
 
@@ -290,7 +258,7 @@ describe('StargazerService', () => {
       login: 'autumn-reader',
       name: 'Autumn Reader',
       avatarUrl: 'https://avatars.githubusercontent.com/u/9527?v=4',
-      starredAt: Date.parse('2026-12-24T10:00:00Z'),
+      starredAt: null,
       verifiedAt: now
     })
     expect(updates.some((s) => s.phase === 'verified')).toBe(true)
@@ -305,8 +273,11 @@ describe('StargazerService', () => {
       storagePath,
       clientId: 'Ov23liAutumnMark',
       deviceFlow: new GitHubDeviceFlow(fetchMock),
-      cipher
+      cipher,
+      now: () => now
     })
+    await restored.initialize()
+    restored.dispose()
     expect(restored.getState().phase).toBe('verified')
     expect(restored.getState().verified?.login).toBe('autumn-reader')
   })
@@ -362,9 +333,8 @@ describe('StargazerService', () => {
     expect(verifiedSnapshot.phase).toBe('verified')
     expect(verifiedSnapshot.verified?.login).toBe('ginkgo-fan')
 
-    const persisted = JSON.parse(readFileSync(storagePath, 'utf8')) as Record<string, unknown>
-    expect(persisted.encryptedToken).toBeUndefined()
-    expect(JSON.stringify(persisted)).not.toContain('gho_mem_only_token')
+    expect(verifiedSnapshot.persistenceUnavailable).toBe(true)
+    expect(existsSync(storagePath)).toBe(false)
 
     // Sign out clears stored file and resets to idle
     const signedOut = service.signOut()
@@ -411,5 +381,177 @@ describe('StargazerService', () => {
     pendingTimers.shift()?.()
     await Promise.resolve()
     expect(service.getState().phase).toBe('idle')
+  })
+})
+
+const day = 86_400_000
+
+async function signedIn() {
+  const storagePath = makeTempStorage()
+  let now = 1_800_000_000_000
+  const cipher = createMockCipher()
+  const clientId = 'Ov23test'
+  const flow = new GitHubDeviceFlow(async() => { throw new Error('unexpected request') })
+  vi.spyOn(flow, 'fetchUser').mockResolvedValue({ id: 42, login: 'reader' })
+  const star = vi.spyOn(flow, 'checkRepoStarred').mockResolvedValue(true)
+  const schedule = vi.fn((_fn: () => void, _delay: number) => 1 as unknown as ReturnType<typeof setTimeout>)
+  const options = { storagePath, clientId, cipher, deviceFlow: flow, now: () => now, schedule, clearScheduled: vi.fn() }
+  const encryptedToken = await cipher.encrypt('gho_legacy')
+  writeFileSync(storagePath, JSON.stringify({ version: 1, encryptedToken, verified: { githubId: 99 } }))
+  const service = new StargazerService(options)
+  await service.checkIfDue()
+  expect(service.getState().verified?.githubId).toBe(42)
+  return { service, options, star, flow, tick: (duration: number) => { now += duration } }
+}
+
+describe('daily repository checks', () => {
+  it('does not trust a plaintext positive result', async() => {
+    const { options } = await signedIn()
+    writeFileSync(options.storagePath, JSON.stringify({ version: 1, verified: { githubId: 42, login: 'reader', verifiedAt: Date.now() } }))
+    const service = new StargazerService(options)
+    await service.checkIfDue()
+    expect(service.getState().verified).toBeNull()
+    await expect(service.authorizeDownload()).rejects.toThrow('ONLINE_THEME_ACCESS_DENIED')
+  })
+
+  it('restores sealed results, coalesces daily checks and cancels outstanding grants on unstar', async() => {
+    const { options, star, tick } = await signedIn()
+    const service = new StargazerService(options)
+    const guard = await service.authorizeDownload()
+    expect(star).toHaveBeenCalledTimes(1)
+    expect(options.schedule.mock.calls.at(-1)?.[1]).toBe(day)
+    const first = service.getState().verified?.verifiedAt
+    tick(day)
+    await Promise.all([service.checkIfDue(), service.checkIfDue(), service.authorizeDownload()])
+    expect(star).toHaveBeenCalledTimes(2)
+    expect(service.getState().verified?.verifiedAt).toBe(first)
+    star.mockResolvedValue(false)
+    await service.verify()
+    expect(guard).toThrow('ONLINE_THEME_ACCESS_DENIED')
+    expect(service.getState()).toMatchObject({ onlineThemeAccess: 'not_starred', verified: null, account: { id: 42 } })
+    star.mockResolvedValue(true)
+    await service.verify()
+    expect(service.canUseInstalled()).toBe(true)
+    expect(guard).toThrow('ONLINE_THEME_ACCESS_DENIED')
+  })
+
+  it('ends offline use exactly seven days after the last success, even across restarts', async() => {
+    const { options, service, star, tick } = await signedIn()
+    star.mockRejectedValue(new GitHubAuthError('network_error'))
+    tick(day)
+    await expect(service.authorizeDownload()).rejects.toThrow('ONLINE_THEME_ACCESS_DENIED')
+    expect(service.getState().onlineThemeAccess).toBe('expired_network')
+    expect(service.canUseInstalled()).toBe(true)
+    tick(6 * day - 1)
+    const restored = new StargazerService(options)
+    await restored.checkIfDue()
+    expect(restored.canUseInstalled()).toBe(true)
+    expect(options.schedule.mock.calls.at(-1)?.[1]).toBe(1)
+    tick(1)
+    await restored.checkIfDue()
+    expect(restored.canUseInstalled()).toBe(false)
+    expect(restored.getState().verified).toBeNull()
+    expect(restored.getState().account?.login).toBe('reader')
+    expect(restored.getState().phase).toBe('idle')
+    star.mockResolvedValue(true)
+    await restored.verify()
+    expect(restored.canUseInstalled()).toBe(true)
+  })
+
+  it('does not revoke a valid selection just because the application was closed for a week', async() => {
+    const { service, options, tick } = await signedIn()
+    const originalDate = service.getState().verified?.verifiedAt
+    tick(8 * day)
+    const states: StargazerSnapshot[] = []
+    const restored = new StargazerService({ ...options, onChanged: snapshot => states.push(snapshot) })
+    await restored.checkIfDue()
+    expect(states.every(s => s.phase === 'checking' || s.phase === 'verified')).toBe(true)
+    expect(restored.canUseInstalled()).toBe(true)
+    expect(restored.getState().verified?.verifiedAt).toBe(originalDate)
+  })
+
+  it('caps an invalidly long rate limit at one hour', async() => {
+    const client = new GitHubDeviceFlow(async() => new Response(null, {
+      status: 429, headers: { 'Retry-After': '999999999999999' }
+    }))
+    await expect(client.checkRepoStarred('token', 'owner/repo')).rejects.toMatchObject({ retryMs: 3_600_000 })
+  })
+
+  it('rotates only once on premature 401 before requiring authorization again', async() => {
+    const { options, star, flow } = await signedIn()
+    const encryptedToken = await options.cipher.encrypt(JSON.stringify({
+      clientId: options.clientId, repo: 'Autumn-one/autumnmark',
+      session: { token: 'old', refreshToken: 'first', expiresAt: options.now() + day }
+    }))
+    writeFileSync(options.storagePath, JSON.stringify({ version: 2, encryptedToken }))
+    const refresh = vi.spyOn(flow, 'refresh').mockResolvedValue({ token: 'new', refreshToken: 'second', expiresInSeconds: 28800 })
+    star.mockRejectedValueOnce(new GitHubAuthError('auth_invalid'))
+    const service = new StargazerService(options)
+    await service.checkIfDue()
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(service.canUseInstalled()).toBe(true)
+    star.mockRejectedValue(new GitHubAuthError('auth_invalid'))
+    await service.verify()
+    expect(refresh).toHaveBeenCalledTimes(2)
+    expect(service.getState()).toMatchObject({ error: 'auth_invalid', verified: null, account: null })
+  })
+
+  it('honors Retry-After on manual and automatic checks', async() => {
+    const { service, star, tick } = await signedIn()
+    star.mockRejectedValueOnce(new GitHubAuthError('network_error', 180_000))
+    tick(day)
+    await service.verify()
+    tick(90_000)
+    await service.verify()
+    await service.checkIfDue()
+    expect(star).toHaveBeenCalledTimes(2)
+    tick(90_000)
+    await service.checkIfDue()
+    expect(star).toHaveBeenCalledTimes(3)
+  })
+
+  it('forces revalidation on clock rollback and clears revoked credentials', async() => {
+    const { service, options, star, tick } = await signedIn()
+    tick(-301_000)
+    star.mockRejectedValueOnce(new GitHubAuthError('auth_invalid'))
+    await service.checkIfDue()
+    expect(service.getState()).toMatchObject({ phase: 'idle', verified: null, account: null, error: 'auth_invalid' })
+    expect(existsSync(options.storagePath)).toBe(false)
+  })
+
+  it('ignores a late verification result after sign-out', async() => {
+    const { service, options, star } = await signedIn()
+    let complete!: (ok: boolean) => void
+    star.mockImplementationOnce(() => new Promise(resolve => { complete = resolve }))
+    const check = service.verify()
+    await vi.waitFor(() => expect(star).toHaveBeenCalledTimes(2))
+    service.signOut()
+    complete(true)
+    await check
+    expect(service.getState().verified).toBeNull()
+    expect(existsSync(options.storagePath)).toBe(false)
+  })
+
+  it('rotates expiring device credentials without a client secret and persists the new pair before checking', async() => {
+    const { options, flow, star, tick } = await signedIn()
+    const encryptedToken = await options.cipher.encrypt(JSON.stringify({
+      clientId: options.clientId, repo: 'Autumn-one/autumnmark',
+      session: { token: 'old', refreshToken: 'refresh_old', expiresAt: options.now() }
+    }))
+    writeFileSync(options.storagePath, JSON.stringify({ version: 2, encryptedToken }))
+    const refresh = vi.spyOn(flow, 'refresh').mockResolvedValue({ token: 'new', refreshToken: 'refresh_new', expiresInSeconds: 28800 })
+    star.mockRejectedValueOnce(new GitHubAuthError('network_error'))
+    const service = new StargazerService(options)
+    await service.checkIfDue()
+    expect(star).toHaveBeenLastCalledWith('new', 'Autumn-one/autumnmark')
+    expect(JSON.stringify(service.getState())).not.toContain('refresh_new')
+    expect(readFileSync(options.storagePath, 'utf8')).not.toContain('refresh_new')
+    tick(day)
+    const restored = new StargazerService(options)
+    await restored.checkIfDue()
+    expect(refresh).toHaveBeenLastCalledWith(options.clientId, 'refresh_new')
+    const request = vi.fn(async(_url: string, _init: RequestInit) => jsonResponse({ error: 'bad_refresh_token' }))
+    await expect(new GitHubDeviceFlow(request).refresh('client', 'refresh')).rejects.toMatchObject({ code: 'auth_invalid' })
+    expect(request.mock.calls[0][1].body).toBe('client_id=client&grant_type=refresh_token&refresh_token=refresh')
   })
 })

@@ -1,3 +1,4 @@
+import { mockStargazer, stargazerEnv } from './stargazer'
 import { createHash } from 'node:crypto'
 import { expect, test, type FrameLocator } from '@playwright/test'
 import { bundledThemes } from '../../src/common/theme'
@@ -262,10 +263,13 @@ test('online wheel gestures survive changes under the pointer in the editor and 
     })
   `
   const { app, page } = await launchWithMarkdown(sample, {
+    env: stargazerEnv,
     userDataFiles: installedIllustrations(script, sample),
     preferences: { theme: 'test-plates', followSystemTheme: false, themeMotionReduce: false }
   })
   try {
+    const github = await mockStargazer(app, page)
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'test-plates' }))
     await page.bringToFront()
     const layer = 'iframe[data-plugin-layer="interaction"]'
     const editor = page.locator('.editor-wrapper')
@@ -300,6 +304,24 @@ test('online wheel gestures survive changes under the pointer in the editor and 
     await expect(previewLog).toHaveAttribute('data-point', `135,${height}`)
     await expect.poll(() => previewLog.evaluate(el => Number(el.dataset.progress))).toBeGreaterThan(0)
     expect(await preview.locator(layer).evaluate(el => el.getBoundingClientRect().top)).toBe(0)
+
+    await github.evaluate(state => { state.status = 503 })
+    const advance = async(days: number) => app.evaluate(({ powerMonitor }, elapsed) => {
+      const now = Date.now
+      Date.now = () => now() + elapsed
+      powerMonitor.emit('resume')
+    }, days * 86_400_000)
+    const auth = () => page.evaluate(() => window.electron.ipcRenderer.invoke('mt::stargazer::state'))
+    const preferences = () => page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
+    await advance(1)
+    await expect.poll(auth).toMatchObject({ onlineThemeAccess: 'expired_network' })
+    expect((await preferences()).theme).toBe('test-plates')
+    await advance(6)
+    await expect.poll(auth).toMatchObject({ verified: null })
+    await expect.poll(preferences).toMatchObject({ theme: 'violet-diary' })
+    await expect(page.locator(layer)).toHaveCount(0)
+    const result = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'test-plates' }))
+    expect(result.status).toBe('failed')
   } finally {
     await app.close()
   }
@@ -310,10 +332,12 @@ test('returning to a long original restores the selection and shows covers as th
   const titles = Array.from({ length: 18 }, (_, i) => `# Title ${i}`)
   titles.splice(9, 0, 'Anchor paragraph.')
   const { app, page } = await launchWithMarkdown(titles.join('\n\n'), {
+    env: stargazerEnv,
     userDataFiles: installedIllustrations(),
     preferences: { theme: 'pine-ink', followSystemTheme: false }
   })
   try {
+    await mockStargazer(app, page)
     const picker = page.locator('.theme-picker')
     const paragraph = page.locator('.editor-component .mu-paragraph')
     const before = await paragraph.evaluate(el => {

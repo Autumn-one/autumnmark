@@ -2179,8 +2179,8 @@
   },
   "stargazer": {
     "badgeTitle": "Stargazer do AutumnMark",
-    "tooltip": "Stargazer do AutumnMark · @{login}",
-    "welcomeSignature": "Obrigado pela estrela · @{login}",
+    "tooltip": "Stargazer do AutumnMark · {'@'}{login}",
+    "welcomeSignature": "Obrigado pela estrela · {'@'}{login}",
     "editions": {
       "amber-ginkgo": "Ginkgo Dourado",
       "crimson-maple": "Bordo de Outono",
@@ -2211,8 +2211,8 @@
       "waiting": "Aguardando aprovação no GitHub · {time}"
     },
     "status": {
-      "checking": "Verificando status de Star para @{login}…",
-      "notStarred": "Ainda não encontramos uma Star para o AutumnMark em @{login}.",
+      "checking": "Verificando status de Star para {'@'}{login}…",
+      "notStarred": "Ainda não encontramos uma Star para o AutumnMark em {'@'}{login}.",
       "returnHint": "Depois de dar Star no GitHub, volte ao AutumnMark e a verificação será feita automaticamente."
     },
     "actions": {
@@ -2232,8 +2232,8 @@
       "viewBookplate": "Ex-libris"
     },
     "preferences": {
-      "showBadge": "Mostrar emblema GitHub Star na barra de título",
-      "showBadgeNote": "Exibe o emblema dourado de ginkgo ao lado do nome do app após a verificação."
+      "showBadge": "Mostrar distintivo de estrela",
+      "showBadgeNote": "Mostrar o ginkgo dourado na barra de status ou na barra lateral das janelas nativas."
     },
     "errors": {
       "unconfigured": "O GitHub OAuth Device Flow ainda não está configurado nesta compilação. Você ainda pode visitar o GitHub para dar Star.",
@@ -2241,6 +2241,14 @@
       "denied": "O login com GitHub foi cancelado.",
       "auth_invalid": "Sua sessão do GitHub expirou ou foi revogada. Entre novamente.",
       "network_error": "Não foi possível conectar ao GitHub agora. Verifique sua conexão e tente novamente."
+    },
+    "online": {
+      "title": "Desbloquear temas online",
+      "description": "Dê uma estrela ao AutumnMark no GitHub para visualizar, baixar e atualizar temas online.",
+      "offline": "Verificação diária. Ao remover a estrela ou após 7 dias sem verificação, os temas online instalados são desativados e o tema padrão é restaurado.",
+      "verified": "Estrela do GitHub verificada",
+      "pending": "Sessão iniciada · Verificação pendente",
+      "sessionOnly": "Armazenamento seguro indisponível. O login vale apenas para esta sessão."
     }
   },
   "themePlugins": {

@@ -1,3 +1,4 @@
+import { mockStargazer, stargazerEnv } from './stargazer'
 import { expect, test } from '@playwright/test'
 import en from '../../static/locales/en.json'
 import type * as CodeMirror from '@/codeMirror'
@@ -946,10 +947,12 @@ test('theme preview compares and switches samples before applying a local theme'
 
 test('online themes install, apply, update and uninstall through the local theme library', async() => {
   const { app, page } = await launchWithMarkdown('# Online themes\n', {
+    env: stargazerEnv,
     preferences: { language: 'en', theme: 'light', followSystemTheme: false },
     suppressErrorDialog: true
   })
   try {
+    const github = await mockStargazer(app, page)
     const assets = [1, 2].map(revision => {
       const file = JSON.stringify({
         version: 1, id: 'local:nord:21111111-2222-4333-8444-555555555555',
@@ -1000,6 +1003,16 @@ test('online themes install, apply, update and uninstall through the local theme
     await expect(settings.getByText('Showing the last downloaded catalog.')).toBeVisible()
     await settings.getByRole('button', { name: 'Local themes', exact: true }).click()
     await settings.getByRole('textbox', { name: 'Search themes', exact: true }).fill('Evening Paper')
+    await settings.getByRole('button', { name: 'Preview · Evening Paper', exact: true }).click()
+    const localPreview = settings.getByRole('dialog', { name: 'Theme preview' })
+    await expect(localPreview).toBeVisible()
+    await github.evaluate(state => { state.status = 404 })
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::stargazer::verify'))
+    await expect(localPreview).toHaveCount(0)
+    await github.evaluate(state => { state.status = 204 })
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::stargazer::verify'))
+    await expect(settings.getByRole('button', { name: 'Preview · Evening Paper', exact: true })).toBeVisible()
+    await expect(localPreview).toHaveCount(0)
     await settings.getByRole('button', { name: 'Apply · Evening Paper', exact: true }).click()
     const activeId = /^local:nord:/
     await expect.poll(() => preferences(app)).toMatchObject({ theme: expect.stringMatching(activeId) })

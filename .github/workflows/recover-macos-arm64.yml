@@ -20,6 +20,9 @@ concurrency:
   group: recover-macos-arm64-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  AUTUMNMARK_GITHUB_OAUTH_CLIENT_ID: ${{ vars.AUTUMNMARK_GITHUB_OAUTH_CLIENT_ID }}
+
 jobs:
   select:
     runs-on: ubuntu-latest

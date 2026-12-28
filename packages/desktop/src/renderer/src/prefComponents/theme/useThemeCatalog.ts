@@ -1,4 +1,6 @@
-import { computed, ref, shallowRef, type Ref } from 'vue'
+import { computed, ref, shallowRef, watch, type Ref } from 'vue'
+import { useStargazerStore } from '@/store/stargazer'
+import { isOnlineThemeAccessError } from '@shared/stargazer'
 import { isFeaturedTheme } from 'common/theme'
 import type { LocalTheme } from '@shared/localTheme'
 import { themeCatalogBase, type ThemeCatalogSnapshot } from '@shared/themeCatalog'
@@ -49,28 +51,38 @@ export function useThemeCatalog(library: Readonly<Ref<LocalTheme[]>>, t: (key: s
     return !!choice.remote?.compatible && !!choice.local?.catalog && choice.remote.revision > choice.local.catalog.revision
   }
 
+  const stars = useStargazerStore()
+  const canDownload = computed(() => stars.canDownload)
+  let request = 0
+  watch(canDownload, enabled => {
+    if (enabled) return
+    request++
+    loading.value = false
+    catalog.value = undefined
+    pluginCatalog.value = undefined
+  }, { flush: 'sync' })
+
   async function loadCatalog(refresh: boolean): Promise<void> {
-    if (loading.value) return
+    if (!canDownload.value || loading.value) return
+    const id = ++request
     loading.value = true
-    try {
-      await Promise.all([
-        ipc.invoke('mt::theme::catalog', refresh).then(snapshot => {
-          catalog.value = snapshot
-        }).catch(() => {
-          const themes = catalog.value?.themes ?? []
-          catalog.value = { themes, status: themes.length ? 'cached' : 'unavailable' }
-        }),
-        ipc.invoke('mt::theme::plugin-list').then(snapshot => {
-          pluginCatalog.value = snapshot
-        }).catch(() => {
-          const plugins = pluginCatalog.value?.plugins ?? []
-          pluginCatalog.value = { plugins, status: plugins.length ? 'cached' : 'unavailable' }
-        })
-      ])
-    } finally {
-      loading.value = false
+    const [themes, plugins] = await Promise.allSettled([
+      ipc.invoke('mt::theme::catalog', refresh),
+      ipc.invoke('mt::theme::plugin-list')
+    ])
+    if (id !== request) return
+    loading.value = false
+    if ([themes, plugins].some(result => result.status === 'rejected' && isOnlineThemeAccessError(result.reason))) {
+      await stars.refresh()
+      return
     }
+    const cachedThemes = catalog.value?.themes ?? []
+    const cachedPlugins = pluginCatalog.value?.plugins ?? []
+    catalog.value = themes.status === 'fulfilled' ? themes.value
+      : { themes: cachedThemes, status: cachedThemes.length ? 'cached' : 'unavailable' }
+    pluginCatalog.value = plugins.status === 'fulfilled' ? plugins.value
+      : { plugins: cachedPlugins, status: cachedPlugins.length ? 'cached' : 'unavailable' }
   }
 
-  return { catalog, pluginCatalog, onlineChoices, pluginChoices, canUpdate, loadCatalog, loading }
+  return { canDownload, catalog, pluginCatalog, onlineChoices, pluginChoices, canUpdate, loadCatalog, loading }
 }

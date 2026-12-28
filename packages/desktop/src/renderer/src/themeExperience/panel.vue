@@ -222,6 +222,8 @@
 </template>
 
 <script setup lang="ts">
+import { useStargazerStore } from '@/store/stargazer'
+import { isOnlineThemeAccessError } from '@shared/stargazer'
 import { pluginLabels } from '@shared/themePlugin'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -238,6 +240,7 @@ const { t, locale } = useI18n()
 const { options, scene, available, audition, preview, patch, endPreview } = useSession()
 const hint = computed(() => pluginLabels(scene.value, locale.value)?.hint ?? t('experience.hint'))
 const title = computed(() => typeof props.theme === 'string' ? themeLabel(props.theme) : props.theme.name)
+const stars = useStargazerStore()
 const pack = computed(() => typeof props.theme !== 'string' && props.theme.soundPack ? props.theme.catalog : undefined)
 const levels = ['off', 'gentle', 'full'] as const
 const levelLabels = { off: 'motionOff', gentle: 'motionGentle', full: 'motionFull' }
@@ -297,6 +300,10 @@ function reset() {
 }
 async function download() {
   if (!pack.value) return
+  if (!stars.canDownload) {
+    stars.openDialog()
+    return
+  }
   busy.value = true
   const { id, revision } = pack.value
   try {
@@ -305,7 +312,10 @@ async function download() {
     const edits = channels.flatMap(channel => sounds[channel]
       ? [{ channel, name: t('experience.pack'), blob: new Blob([sounds[channel]]) }] : [])
     await replace(edits)
-  } catch { failed.value = true } finally { busy.value = false }
+  } catch (error) {
+    if (isOnlineThemeAccessError(error)) stars.openDialog()
+    else failed.value = true
+  } finally { busy.value = false }
 }
 </script>
 

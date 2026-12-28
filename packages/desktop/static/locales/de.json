@@ -2179,8 +2179,8 @@
   },
   "stargazer": {
     "badgeTitle": "AutumnMark Stargazer",
-    "tooltip": "AutumnMark Stargazer · @{login}",
-    "welcomeSignature": "Danke für deinen Star · @{login}",
+    "tooltip": "AutumnMark Stargazer · {'@'}{login}",
+    "welcomeSignature": "Danke für deinen Star · {'@'}{login}",
     "editions": {
       "amber-ginkgo": "Goldener Ginkgo",
       "crimson-maple": "Herbstahorn",
@@ -2211,8 +2211,8 @@
       "waiting": "Warte auf Bestätigung bei GitHub · {time}"
     },
     "status": {
-      "checking": "Prüfe Star-Status für @{login}…",
-      "notStarred": "Für @{login} wurde noch kein Star bei AutumnMark gefunden.",
+      "checking": "Prüfe Star-Status für {'@'}{login}…",
+      "notStarred": "Für {'@'}{login} wurde noch kein Star bei AutumnMark gefunden.",
       "returnHint": "Kehre nach dem Sternchen auf GitHub zurück — die Prüfung startet automatisch."
     },
     "actions": {
@@ -2232,8 +2232,8 @@
       "viewBookplate": "Exlibris"
     },
     "preferences": {
-      "showBadge": "GitHub-Star-Abzeichen in der Titelleiste anzeigen",
-      "showBadgeNote": "Zeigt das vergoldete Ginkgo-Sternabzeichen nach der Prüfung neben dem App-Namen."
+      "showBadge": "Sternabzeichen anzeigen",
+      "showBadgeNote": "Zeigt das goldene Ginkgoblatt in der Statusleiste oder bei nativen Fenstern in der Seitenleiste."
     },
     "errors": {
       "unconfigured": "GitHub OAuth Device Flow ist in diesem Build noch nicht konfiguriert. Du kannst AutumnMark trotzdem direkt auf GitHub einen Star geben.",
@@ -2241,6 +2241,14 @@
       "denied": "Die GitHub-Anmeldung wurde abgebrochen.",
       "auth_invalid": "Deine GitHub-Sitzung ist abgelaufen oder wurde widerrufen. Bitte melde dich erneut an.",
       "network_error": "GitHub ist derzeit nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
+    },
+    "online": {
+      "title": "Online-Designs freischalten",
+      "description": "Gib AutumnMark auf GitHub einen Stern, um Online-Designs anzusehen, herunterzuladen und zu aktualisieren.",
+      "offline": "Tägliche Prüfung. Ohne Stern oder nach 7 Tagen ohne Bestätigung werden installierte Online-Designs deaktiviert und das Standarddesign wiederhergestellt.",
+      "verified": "GitHub-Stern bestätigt",
+      "pending": "Angemeldet · Sternprüfung ausstehend",
+      "sessionOnly": "Kein sicherer Speicher verfügbar. Die Anmeldung gilt nur für diese Sitzung."
     }
   },
   "themePlugins": {

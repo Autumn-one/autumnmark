@@ -1,9 +1,9 @@
-import { computed, ref, shallowRef, type Ref } from 'vue'
+import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import type { LocalTheme } from '@shared/localTheme'
 import { useThemeCatalog, type OnlineTheme } from '@/prefComponents/theme/useThemeCatalog'
 
 export function useOnlineThemes(library: Readonly<Ref<LocalTheme[]>>, t: (key: string) => string) {
-  const { catalog, pluginCatalog, pluginChoices, onlineChoices, loading, loadCatalog, canUpdate } = useThemeCatalog(library, t)
+  const { canDownload, catalog, pluginCatalog, pluginChoices, onlineChoices, loading, loadCatalog, canUpdate } = useThemeCatalog(library, t)
   const entries = computed(() => [...pluginChoices.value, ...onlineChoices.value])
   const byKey = computed(() => new Map(entries.value.map(item => [item.key, item])))
   const missing = computed(() => entries.value.filter(item => !item.id && item.compatible && item.ready))
@@ -46,8 +46,18 @@ export function useOnlineThemes(library: Readonly<Ref<LocalTheme[]>>, t: (key: s
     }
   }
 
+  let batch = 0
+  watch(canDownload, enabled => {
+    if (enabled) return
+    batch++
+    queue.value = []
+    current.value = undefined
+    clearResult()
+  }, { flush: 'sync' })
+
   async function enqueue(keys: string[]): Promise<void> {
-    if (loading.value || !keys.length) return
+    if (!canDownload.value || loading.value || !keys.length) return
+    const id = batch
     if (running.value) {
       if (stopped.value) return
       for (const key of keys) {
@@ -59,6 +69,7 @@ export function useOnlineThemes(library: Readonly<Ref<LocalTheme[]>>, t: (key: s
     }
     // A rejected revision may already have been superseded during the previous batch.
     if (keys.some(key => failed.value.includes(key))) await refresh()
+    if (batch !== id) return
     clearResult()
     queue.value = [...new Set(keys)]
     total.value = queue.value.length
@@ -80,8 +91,10 @@ export function useOnlineThemes(library: Readonly<Ref<LocalTheme[]>>, t: (key: s
       current.value = item
       try {
         await install(item)
+        if (id !== batch) return
         completed.value++
       } catch {
+        if (id !== batch) return
         failed.value.push(key)
       }
     }
@@ -89,7 +102,7 @@ export function useOnlineThemes(library: Readonly<Ref<LocalTheme[]>>, t: (key: s
   }
 
   return {
-    catalog, pluginCatalog, loading, refresh, entries, missing, updates,
+    canDownload, catalog, pluginCatalog, loading, refresh, entries, missing, updates,
     queue, current, running, failed, total, completed, stopped, clearResult, stop, enqueue
   }
 }

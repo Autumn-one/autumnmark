@@ -49,6 +49,7 @@
         :menu-items="menuItems"
         @toggle-reading="emit('toggle-reading', { id: file.id, readOnly: $event })"
       />
+      <stargazer-badge v-if="active && file" />
     </div>
   </div>
   <div v-else class="preview-actions"><slot /></div>
@@ -61,9 +62,11 @@ import { useLayoutStore } from '@/store/layout'
 import { usePreferencesStore } from '@/store/preferences'
 import type { FileWordCount, IFileState } from '@shared/types/files'
 import type { ContextMenuItem } from '@/contextMenu/popupMenu'
+import StargazerBadge from '../stargazer/stargazerBadge.vue'
 import DocumentStatistics from '../titleBar/documentStatistics.vue'
 
 defineProps<{
+  active: boolean
   file: IFileState | null
   source: boolean
   codeFile: boolean

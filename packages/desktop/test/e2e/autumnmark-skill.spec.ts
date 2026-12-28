@@ -1,3 +1,4 @@
+import { mockStargazer, stargazerEnv } from './stargazer'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -266,9 +267,11 @@ test('reloading the editor keeps the applied theme and rejects collaboration aga
     catalog: { id: 'downloaded-theme', revision: 1 }
   }
   const { app, page } = await launchWithMarkdown('# Title\n\n## Subtitle\n', {
+    env: stargazerEnv,
     preferences: { language: 'en', theme: 'dracula', followSystemTheme: false, localThemes: [source] }
   })
   try {
+    await mockStargazer(app, page)
     const home = await app.evaluate(() => process.env.MARKTEXT_TEST_SKILL_HOME ?? '')
     await expect(page.evaluate(() => window.electron.ipcRenderer.invoke('mt::autumnmark-skill::status'))).resolves.toBe('ready')
     const prefs = () => page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
