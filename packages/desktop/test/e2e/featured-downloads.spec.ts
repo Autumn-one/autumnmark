@@ -142,9 +142,10 @@ test('sidebar theme picker exposes inline and preview update buttons without hid
     await expect(bannerUpdate).toBeVisible()
 
     await bannerUpdate.click()
-    await expect(bannerUpdate).toBeDisabled()
-    await expect(bannerUpdate).toHaveAttribute('aria-busy', 'true')
-    await expect(bannerUpdate).toHaveText('更新中…')
+    const updating = banner.getByRole('button', { name: '更新中… · 鎏金剧场', exact: true })
+    await expect(updating).toBeDisabled()
+    await expect(updating).toHaveAttribute('aria-busy', 'true')
+    await expect(updating).toHaveText('更新中…')
     await expect(applyButton).toBeDisabled()
 
     await app.evaluate(() => {
