@@ -340,7 +340,7 @@ async function inspectSplit(page: Page, app: ElectronApplication, phase: string)
 
 test('split panes follow the same Markdown blocks when either pane scrolls', async() => {
   const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="800"/>').toString('base64')
-  const paragraphs = Array.from({ length: 54 }, (_, i) => `Paragraph ${i}.`)
+  const paragraphs = Array.from({ length: 80 }, (_, i) => `Paragraph ${i}.`)
   const markdown = [`![Tall image](data:image/svg+xml;base64,${svg})`, '- Item\n- [x] Task\n- Another item', ...paragraphs].join('\n\n')
   const { app, page } = await launchWithMarkdown(markdown, {
     preferences: { language: 'en', editorLayout: 'split', compactMode: false },
@@ -363,8 +363,8 @@ test('split panes follow the same Markdown blocks when either pane scrolls', asy
   const distanceFromBottom = (pane: Locator) => pane.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)
 
   try {
-    await expect.poll(() => preview.locator('img').evaluate(img => img.getBoundingClientRect().height)).toBeGreaterThan(500)
     await inspectSplit(page, app, 'before-scroll')
+    await expect.poll(() => preview.locator('img').evaluate(img => img.getBoundingClientRect().height)).toBeGreaterThan(500)
     await page.locator('.source-code .CodeMirror').evaluate(el => {
       const { CodeMirror: cm } = el as Element & { CodeMirror?: CodeMirror.Editor }
       if (!cm) throw new Error('Source editor was not initialized')

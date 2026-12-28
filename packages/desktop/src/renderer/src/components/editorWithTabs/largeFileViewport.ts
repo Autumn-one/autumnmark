@@ -115,6 +115,7 @@ type SavedViewport = {
     version?: string
     draft?: string
     memory?: string
+    selection?: SourceSelection
     range?: MarkdownViewportRange
     syntax?: ViewportSyntax
   }
@@ -1022,7 +1023,8 @@ export class LargeFileViewport {
     const last = this._pages.at(-1)?.disk.index
     const source = this._source && first !== undefined && last !== undefined ? {
       center: this._center, first, last, split: this.port.splitMode(), version: old.largeFileVersion, draft: old.largeFileEdits,
-      memory: old.bufferedMemory ? old.markdown : undefined, range, syntax: this._sourceSyntax
+      memory: old.bufferedMemory ? old.markdown : undefined, range, syntax: this._sourceSyntax,
+      selection: this._sourceSelection
     } : undefined
     if (anchor) this._tabPositions.set(old.id, { anchor, version: old.largeFileVersion, atEnd: this._atEnd, visual, source })
   }
@@ -2891,17 +2893,19 @@ export class LargeFileViewport {
         if (captured) this._adoptScrollSelection(captured)
         let visibleSelection = this._scrollSelection ? this._sourceProjection() : this._visibleRange()
         let focusSource = focus
-        if (selection && !visibleSelection) {
+        // Only a matching tab window can reuse a caret independently of its scroll anchor.
+        const sourceSelection = selection ?? scope?.selection
+        if (sourceSelection && !visibleSelection) {
           const localOffset = (point: Anchor) => {
             if (point.page < first || point.page > last) return
             const offset = this._sourceOffset(point)
             if (offset >= startOffset && offset <= endOffset) return offset - startOffset
           }
-          const start = localOffset(selection.anchor)
-          const end = localOffset(selection.focus)
+          const start = localOffset(sourceSelection.anchor)
+          const end = localOffset(sourceSelection.focus)
           if (start !== undefined && end !== undefined) {
             visibleSelection = { start, end }
-            focusSource = !installVersion || !!this.port.sourceScroller()?.contains(document.activeElement)
+            if (selection) focusSource = !installVersion || !!this.port.sourceScroller()?.contains(document.activeElement)
             // The source view does not report caret changes while installing the window.
             this.rememberSourceSelection(epoch, start, end)
           }
