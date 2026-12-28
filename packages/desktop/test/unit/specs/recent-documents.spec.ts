@@ -155,7 +155,7 @@ describe('RecentDocumentsStore', () => {
     fs.symlinkSync(tempDir, alias, 'junction')
     try {
       makeFile('draft.md')
-      const realRoot = fs.realpathSync(tempDir)
+      const realRoot = fs.realpathSync.native(tempDir)
       const source = path.join(realRoot, 'draft.md')
       const folder = path.join(realRoot, 'notes')
       fs.mkdirSync(folder)

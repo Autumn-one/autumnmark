@@ -2,7 +2,7 @@
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { chmod, copyFile, mkdir, mkdtemp, readdir, readFile, rm, symlink, utimes, writeFile } from 'node:fs/promises'
+import { chmod, copyFile, mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, utimes, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
@@ -474,9 +474,10 @@ describe.skipIf(process.platform !== 'win32')('portable Windows replacement', ()
     await finishWindowsUpdate()
     expect(message).toHaveBeenCalledOnce()
     const detail = message.mock.calls[0][0].detail
-    expect(detail).toContain(work)
-    expect(detail).toContain(legacy)
-    expect(detail).not.toContain(linked)
+    const canonicalRoot = await realpath(root)
+    expect(detail).toContain(path.join(canonicalRoot, path.basename(work)))
+    expect(detail).toContain(path.join(canonicalRoot, path.basename(legacy)))
+    expect(detail).not.toContain(path.join(canonicalRoot, path.basename(linked)))
     expect(await readFile(path.join(work, 'backup', 'notes.md'), 'utf8')).toBe('keep')
   })
 })
