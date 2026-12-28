@@ -321,6 +321,23 @@ test('the split divider resizes both panes and keeps its width across tabs and p
   }
 })
 
+async function inspectSplit(page: Page, app: ElectronApplication, phase: string) {
+  const status = await page.evaluate(async() => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const source = document.querySelector('.source-code .CodeMirror') as HTMLElement & { CodeMirror?: CodeMirror.Editor }
+    const cm = source?.CodeMirror
+    const preview = document.querySelector('.split-preview')
+    const active = preview?.querySelector('[data-split-caret-block]')
+    return { cursor: cm?.getCursor(), focus: cm?.hasFocus(), activeElement: document.activeElement?.className,
+      active: active?.textContent?.slice(0, 40), previewTop: preview?.scrollTop, sourceTop: source?.parentElement?.scrollTop,
+      sourcePane: source?.parentElement?.className, sourceLines: source?.querySelectorAll('.CodeMirror-line').length,
+      lines: cm?.lineCount(), blocks: Array.from(active?.parentElement?.children ?? []).slice(0, 6).map(item => item.className),
+      last: source?.querySelector('.CodeMirror-line:last-child')?.textContent?.slice(0, 34) }
+  })
+  console.log('split-position', phase, JSON.stringify(status))
+  await expectNoRendererErrors(app)
+}
+
 test('split panes follow the same Markdown blocks when either pane scrolls', async() => {
   const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="800"/>').toString('base64')
   const paragraphs = Array.from({ length: 80 }, (_, i) => `Paragraph ${i}.`)
@@ -347,6 +364,7 @@ test('split panes follow the same Markdown blocks when either pane scrolls', asy
 
   try {
     await expect.poll(() => preview.locator('img').evaluate(img => img.getBoundingClientRect().height)).toBeGreaterThan(500)
+    await inspectSplit(page, app, 'before-scroll')
     await scrollTo(sourceText('Paragraph 37.'))
     await expect.poll(() => offset(previewText('Paragraph 37.'))).toBeLessThan(3)
     await scrollTo(previewText('Paragraph 24.'))
@@ -419,6 +437,7 @@ test('split preview aligns the caret block at the same viewport proportion', asy
       cm.focus()
       cm.setCursor(line, cm.getLine(line).length)
     })
+    await inspectSplit(page, app, 'caret')
     await expect(paragraph).toBeInViewport({ ratio: 1 })
     await expect.poll(() => positionDifference(paragraph)).toBeLessThan(0.02)
     await expect.poll(() => page.locator('.split-preview-caret-highlight').evaluate(el => {
@@ -493,6 +512,7 @@ test('split preview follows the first source click at a restored caret after swi
       cm.focus()
       cm.setCursor(cm.coordsChar(point, 'window'))
     }, initialPoint)
+    await inspectSplit(page, app, 'heading')
     await expect(heading).toBeInViewport({ ratio: 1 })
     const selectedCaret = await caret()
     expect(selectedCaret).toMatchObject({ line: 4, ch: 0 })
@@ -542,6 +562,7 @@ test('split preview highlights the current block and saves the chosen style and 
       cm.focus()
       cm.setCursor(2, 0)
     })
+    await inspectSplit(page, app, 'second')
     await expect(activeBlock).toHaveText('Second paragraph.')
     const geometry = await indicator.evaluate(el => {
       const wrapper = el.parentElement
