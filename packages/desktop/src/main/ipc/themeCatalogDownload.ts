@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto'
+import { readFileSync, statSync } from 'node:fs'
 import { mkdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import writeFileAtomic from 'write-file-atomic'
+import { ThemeDonations } from '../preferences/themeDonations'
 import { isLocalTheme, type LocalTheme } from '@shared/localTheme'
 import { parseThemeCatalog, supportsCatalogTheme, themeCatalogBase, type CatalogTheme, type ThemeCatalogSnapshot } from '@shared/themeCatalog'
 
@@ -17,17 +19,37 @@ export class ThemeCatalogDownload {
   constructor(
     private readonly cache: string,
     private readonly appVersion: string,
-    private readonly fetcher: (url: string, options: RequestInit) => Promise<Response>
-  ) {}
+    private readonly fetcher: (url: string, options: RequestInit) => Promise<Response>,
+    private readonly donations = new ThemeDonations()
+  ) {
+    if (donations.enforcing) {
+      try {
+        if (statSync(cache).size <= maxCatalogBytes) donations.setPublished('catalog', this.decode(readFileSync(cache)))
+      } catch {
+        // An installed theme also carries its own published restriction for offline use.
+      }
+    }
+  }
 
   list(refresh: boolean): Promise<ThemeCatalogSnapshot> {
     if (this.pending) return this.pending
     if (this.snapshot && !refresh) return Promise.resolve(this.snapshot)
-    this.pending = this.refresh().finally(() => { this.pending = undefined })
+    this.pending = this.refresh().then(result => {
+      if (result.status !== 'unavailable') this.donations.setPublished('catalog', result.themes)
+      return result
+    }).finally(() => { this.pending = undefined })
     return this.pending
   }
 
-  download(entry: CatalogTheme): Promise<LocalTheme> {
+  async download(entry: CatalogTheme): Promise<LocalTheme> {
+    this.donations.requireCatalog(entry)
+    const theme = await this.contents(entry)
+    // Equal hashes share bytes across listings, never permission decisions.
+    this.donations.requireCatalog(entry, theme.experience)
+    return theme
+  }
+
+  private contents(entry: CatalogTheme): Promise<LocalTheme> {
     const key = `${entry.base}:${entry.sha256}`
     const cached = this.downloads.get(key)
     if (cached) return cached
@@ -42,7 +64,7 @@ export class ThemeCatalogDownload {
   }
 
   async soundPack(entry: CatalogTheme) {
-    const { soundPack } = await this.download(entry)
+    const { soundPack, experience } = await this.download(entry)
     if (!soundPack) throw new Error('No audio for this release')
     const sounds: Record<string, Uint8Array> = {}
     for (const [channel, asset] of Object.entries(soundPack)) {
@@ -50,6 +72,7 @@ export class ThemeCatalogDownload {
       if (createHash('sha256').update(bytes).digest('hex') !== asset.sha256) throw new Error('Invalid sound checksum')
       sounds[channel] = new Uint8Array(bytes)
     }
+    this.donations.requireCatalog(entry, experience)
     return sounds
   }
 
@@ -57,21 +80,25 @@ export class ThemeCatalogDownload {
     const file = await this.read(entry.path, maxThemeBytes)
     if (createHash('sha256').update(file).digest('hex') !== entry.sha256) throw new Error('Invalid theme checksum')
     const theme: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(file))
+    if (theme && typeof theme === 'object' && 'experience' in theme && typeof theme.experience === 'string') {
+      this.donations.requireBase(theme.experience)
+    }
     if (!isLocalTheme(theme) || theme.base !== entry.base) throw new Error('Invalid theme file')
     return theme
   }
 
+  private decode(bytes: Uint8Array) {
+    const manifest: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+    return parseThemeCatalog(manifest, id => this.donations.hasPlugin(id)).map(theme => ({
+      ...theme,
+      compatible: supportsCatalogTheme(theme, this.appVersion)
+    }))
+  }
+
   private async refresh(): Promise<ThemeCatalogSnapshot> {
-    const decode = (bytes: Uint8Array) => {
-      const manifest: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
-      return parseThemeCatalog(manifest).map(theme => ({
-        ...theme,
-        compatible: supportsCatalogTheme(theme, this.appVersion)
-      }))
-    }
     try {
       const bytes = await this.read('catalog.json', maxCatalogBytes)
-      const themes = decode(bytes)
+      const themes = this.decode(bytes)
       await mkdir(path.dirname(this.cache), { recursive: true })
         .then(() => writeFileAtomic(this.cache, bytes))
         .catch(() => {})
@@ -81,7 +108,7 @@ export class ThemeCatalogDownload {
       if (!themes) {
         try {
           const bytes = await readFile(this.cache)
-          if (bytes.length <= maxCatalogBytes) themes = decode(bytes)
+          if (bytes.length <= maxCatalogBytes) themes = this.decode(bytes)
         } catch {
           themes = undefined
         }

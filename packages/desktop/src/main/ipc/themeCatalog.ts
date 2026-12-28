@@ -12,6 +12,7 @@ import { FeaturedThemes } from './featuredThemes'
 
 export const registerThemeCatalog = (app: Accessor, access: StargazerService): void => {
   const plugins = registerThemePlugins(app, access)
+  const { donations } = app.preferences
   const featured = new FeaturedThemes(
     path.join(app.paths.userDataPath, 'featured-themes'),
     (url, options) => net.fetch(url, options),
@@ -34,6 +35,7 @@ export const registerThemeCatalog = (app: Accessor, access: StargazerService): v
       access.requireInstalled()
       return plugins.pack(id)
     }
+    donations.requireBase(id)
     return featured.load(id, revision)
   })
   ipcMain.handle('mt::theme::featured-track', (event, id: string, name: string) => {
@@ -42,13 +44,15 @@ export const registerThemeCatalog = (app: Accessor, access: StargazerService): v
       access.requireInstalled()
       return plugins.sound(id, name)
     }
+    donations.requireBase(id)
     return featured.track(id, name)
   })
 
   const catalog = new ThemeCatalogDownload(
     path.join(app.paths.userDataPath, 'theme-catalog-autumnmark-theme.json'),
     MARKTEXT_VERSION,
-    (url, options) => net.fetch(url, options)
+    (url, options) => net.fetch(url, options),
+    donations
   )
 
   let owner: WebContents | undefined
@@ -74,6 +78,7 @@ export const registerThemeCatalog = (app: Accessor, access: StargazerService): v
     if (requireFresh && snapshot.status !== 'ready') throw new Error('Theme catalog unavailable')
     const entry = snapshot.themes.find(item => item.id === id && item.revision === revision && item.compatible)
     if (!entry) throw new Error('Theme version unavailable')
+    donations.requireCatalog(entry)
     return entry
   }
 
@@ -126,16 +131,20 @@ export const registerThemeCatalog = (app: Accessor, access: StargazerService): v
         ...(downloaded.soundPack ? { soundPack: downloaded.soundPack } : {}),
         values: downloaded.values,
         css: downloaded.css,
-        catalog: { id: entry.id, revision: entry.revision }
+        catalog: {
+          id: entry.id, revision: entry.revision,
+          ...(entry.donationOnly !== undefined ? { donationOnly: entry.donationOnly } : {})
+        }
       }
       : undefined
     const theme = replacement ?? existing
     if (!theme) throw new Error('Theme version unavailable')
+    donations.requireCatalog(entry, theme.experience)
     if (replacement || apply) {
       const result = app.preferences.update({
         ...(replacement ? { localThemes: [...library.filter(item => item.id !== theme.id), theme] } : {}),
         ...(apply ? themeSelectionPatch(prefs, theme.id, nativeTheme.shouldUseDarkColors) : {})
-      })
+      }, entry)
       if (result.status !== 'persisted') return null
     }
     return app.preferences.getAll()

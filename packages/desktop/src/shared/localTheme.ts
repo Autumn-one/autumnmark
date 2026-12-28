@@ -40,6 +40,7 @@ export interface LocalTheme {
   catalog?: CatalogThemeSource
 }
 export interface CatalogThemeSource {
+  donationOnly?: boolean
   id: string
   revision: number
 }
@@ -48,7 +49,8 @@ export const isCatalogThemeId = (value: unknown): value is string =>
 
 export const isCatalogThemeSource = (value: unknown): value is CatalogThemeSource => {
   if (!value || typeof value !== 'object') return false
-  const { id, revision } = value as Partial<CatalogThemeSource>
+  const { id, revision, donationOnly } = value as Partial<CatalogThemeSource>
+  if (donationOnly !== undefined && typeof donationOnly !== 'boolean') return false
   return isCatalogThemeId(id) && typeof revision === 'number' && Number.isSafeInteger(revision) && revision > 0
 }
 export interface ThemeMessage { role: 'user' | 'assistant'; content: string }

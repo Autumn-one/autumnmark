@@ -3,6 +3,8 @@ import log from 'electron-log'
 import { isWindows } from '../config'
 import { onInternalChannel } from '../utils/internalIpc'
 import { TypedEmitter } from '@shared/types/typedEmitter'
+import type { CatalogThemeSource, LocalTheme } from '@shared/localTheme'
+import { ThemeDonations } from './themeDonations'
 import { ThemeAccess } from './themeAccess'
 import { PreferenceFile } from './preferenceFile'
 import type { PreferenceUpdateResult, UserPreferences } from '@shared/types/preferences'
@@ -17,44 +19,61 @@ class Preference extends TypedEmitter<PreferenceEvents> {
   public readonly preferencesPath: string
   public readonly hasPreferencesFile: boolean
   private readonly file: PreferenceFile
-  private restriction?: ThemeAccess
+  private restriction: ThemeAccess
+  private plugins: ReadonlyMap<string, boolean> = new Map()
+  private starred = false
 
-  constructor(paths: AppPaths, private readonly isSettings: (sender: Electron.WebContents) => boolean = () => false) {
+  constructor(
+    paths: AppPaths,
+    private readonly isSettings: (sender: Electron.WebContents) => boolean = () => false,
+    readonly donations = new ThemeDonations()
+  ) {
     super()
     this.preferencesPath = paths.preferencesPath
     this.file = new PreferenceFile(paths.preferencesPath, { dark: nativeTheme.shouldUseDarkColors })
+    this.restriction = this.themeAccess(this.file.get())
     this.hasPreferencesFile = this.file.exists
     if (this.file.readOnly) log.warn('Preferences are unavailable; using read-only defaults')
     this._listenForIpcMain()
   }
 
   getAll(): UserPreferences & Record<string, unknown> {
-    const prefs = this.file.get()
-    return this.restriction ? this.restriction.visible(prefs) : prefs
+    return this.restriction.visible(this.file.get())
   }
 
-  setThemeAccess(plugins: ReadonlyMap<string, boolean> | undefined, restoring = false): void {
+  private themeAccess(prefs: UserPreferences): ThemeAccess {
+    return new ThemeAccess(this.plugins, prefs.localThemes ?? [], this.donations, this.starred)
+  }
+
+  requireThemeDonation(id: string, input?: LocalTheme): void {
+    this.restriction.requireDonation(id, input)
+  }
+
+  setThemeAccess(plugins: ReadonlyMap<string, boolean>, starred: boolean, restoring = false): void {
+    this.plugins = plugins
+    this.starred = starred
     const raw = this.file.get()
-    this.restriction = plugins ? new ThemeAccess(plugins, raw.localThemes ?? []) : undefined
+    this.restriction = this.themeAccess(raw)
     if (restoring) return
-    if (this.restriction) {
-      const patch = this.restriction.fallback(raw)
-      if (Object.keys(patch).length) {
-        const result = this.file.update(patch)
-        if (result.status === 'failed') log.warn('Could not persist the default theme')
-      }
+    const patch = this.restriction.fallback(raw)
+    if (Object.keys(patch).length) {
+      const result = this.file.update(patch)
+      if (result.status === 'failed') log.warn('Could not persist the default theme')
     }
     const { theme, lightModeTheme, darkModeTheme, localThemes } = this.getAll()
     ipcMain.emit('broadcast-preferences-changed', { theme, lightModeTheme, darkModeTheme, localThemes })
   }
 
-  update(patch: unknown): PreferenceUpdateResult {
-    const prepared = this.restriction && patch && typeof patch === 'object' && !Array.isArray(patch)
-      ? this.restriction.prepare(patch)
+  update(patch: unknown, installation?: CatalogThemeSource): PreferenceUpdateResult {
+    const prepared = patch && typeof patch === 'object' && !Array.isArray(patch)
+      ? this.restriction.prepare(patch, installation)
       : patch
     const result = this.file.update(prepared)
     if (result.status === 'persisted') {
-      if (this.restriction) result.preferences = this.restriction.visible(result.preferences)
+      if (prepared && typeof prepared === 'object' && 'localThemes' in prepared) {
+        this.restriction = this.themeAccess(result.preferences)
+      }
+      result.preferences = this.restriction.visible(result.preferences)
       ipcMain.emit('broadcast-preferences-changed', { ...(patch as Record<string, unknown>) })
     }
     return result
@@ -65,7 +84,7 @@ class Preference extends TypedEmitter<PreferenceEvents> {
   }
 
   getItem<T = unknown>(key: string): T {
-    if (this.restriction && ['theme', 'lightModeTheme', 'darkModeTheme', 'localThemes'].includes(key)) {
+    if (['theme', 'lightModeTheme', 'darkModeTheme', 'localThemes'].includes(key)) {
       return this.getAll()[key] as T
     }
     return this.file.getItem(key) as T

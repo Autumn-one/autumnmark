@@ -38,6 +38,8 @@ export const registerThemeStudio = (app: Accessor, savedSettings: (id: string) =
   }
 
   const openStudio = async(id: string, editing: boolean): Promise<void> => {
+    if (typeof id !== 'string') throw new Error('invalidRequest')
+    app.preferences.requireThemeDonation(id)
     const library = localThemeList(app.preferences.getAll().localThemes)
     const local = library.find(item => item.id === id)
     if (typeof editing !== 'boolean' || (!local && (editing || !themeBases.includes(id)))) throw new Error('invalidRequest')
@@ -89,6 +91,7 @@ export const registerThemeStudio = (app: Accessor, savedSettings: (id: string) =
     }
   })
   function persistTheme(theme: LocalTheme, patch: Partial<UserPreferences>, existing?: LocalTheme, change?: AppliedThemeChange): LocalTheme | null {
+    app.preferences.requireThemeDonation(theme.id, theme)
     let record: (() => void) | undefined
     if (change) {
       try { record = activeVersions.stage(theme, existing, change) }
@@ -104,6 +107,7 @@ export const registerThemeStudio = (app: Accessor, savedSettings: (id: string) =
   }
 
   const saveTheme = (input: LocalTheme, apply: boolean, copy = false, change?: AppliedThemeChange): LocalTheme | null => {
+    app.preferences.requireThemeDonation(input.id, input)
     const { version, base, values, css } = input
     let { id, name } = input
     name = name.trim()
@@ -156,6 +160,7 @@ export const registerThemeStudio = (app: Accessor, savedSettings: (id: string) =
     if (!isLocalTheme(input) || input.catalog || typeof sourceId !== 'string') throw new Error('invalidRequest')
     const prefs = app.preferences.getAll()
     const themes = localThemeList(prefs.localThemes)
+    app.preferences.requireThemeDonation(sourceId)
     const source = themes.find(theme => theme.id === sourceId)
     if (sourceId !== prefs.theme || !isDeepStrictEqual(source ?? null, expected)) throw new Error('activeThemeChanged')
     const copy = !source || !!source.catalog
@@ -300,6 +305,7 @@ export const registerThemeStudio = (app: Accessor, savedSettings: (id: string) =
 
   function activeTheme() {
     const { theme: id, localThemes } = app.preferences.getAll()
+    app.preferences.requireThemeDonation(id)
     const source = localThemeList(localThemes).find(item => item.id === id)
     const name = source?.name ?? builtinThemeName(id) ?? id
     const target: SkillTheme = { id, name, base: source?.base ?? id, scope: 'active' }

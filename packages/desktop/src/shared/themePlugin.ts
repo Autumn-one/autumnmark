@@ -5,6 +5,7 @@ export interface PluginFile {
 }
 
 export interface PluginEntry {
+  donationOnly?: boolean
   id: string
   name: string
   author: string

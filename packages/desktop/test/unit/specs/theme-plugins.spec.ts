@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { getThemeBackgroundColor, isDarkThemeId } from 'common/theme'
 import { localThemeList, themeBases } from '@shared/localTheme'
 import { setThemePlugins, type PluginEntry } from '@shared/themePlugin'
+import { DONATION_THEME_ACCESS_DENIED, ThemeDonations } from '../../../src/main/preferences/themeDonations'
 import { PluginStore } from '../../../src/main/ipc/pluginStore'
 
 let folder: string
@@ -139,4 +140,44 @@ it('preserves local copies when their base becomes unavailable and restores the 
   expect(themeBases).toContain(id)
   expect(isDarkThemeId(local.id)).toBe(true)
   expect(getThemeBackgroundColor(local.id)).toBe('#012345')
+})
+
+it('keeps the catalog and static preview available but gates per-plugin installs and offline resources', async() => {
+  const { store, publish, fetch } = fixture()
+  const plugin = publish()
+  Object.assign(plugin, { donationOnly: true })
+  const other = publish('other')
+  const donations = new ThemeDonations('non-donor')
+  const restricted = new PluginStore(folder, '0.4.0', fetch, donations)
+  expect((await restricted.catalog()).plugins).toMatchObject([plugin, other])
+  await expect(restricted.preview(plugin.id, 1)).resolves.toMatch(/^data:image/)
+  await expect(restricted.change(plugin.id, 1)).rejects.toThrow(DONATION_THEME_ACCESS_DENIED)
+  await store.change(plugin.id, 1)
+  await store.change(other.id, 1)
+  const offline = new PluginStore(folder, '0.4.0', fetch, new ThemeDonations('non-donor'))
+  expect(offline.list().find(item => item.id === plugin.id)?.donationOnly).toBe(true)
+  await expect(offline.preview(plugin.id, 1)).resolves.toMatch(/^data:image/)
+  await expect(offline.script(plugin.id, 1)).rejects.toThrow(DONATION_THEME_ACCESS_DENIED)
+  await expect(offline.pack(plugin.id)).rejects.toThrow(DONATION_THEME_ACCESS_DENIED)
+  await expect(offline.sound(plugin.id, 'bell')).rejects.toThrow(DONATION_THEME_ACCESS_DENIED)
+  await expect(offline.pack(other.id)).resolves.toMatchObject({ revision: 1 })
+  await offline.change(plugin.id)
+  expect(offline.has(plugin.id)).toBe(false)
+})
+
+it('blocks a newly restricted installed plugin when a fresh catalog is received', async() => {
+  const { publish, fetch } = fixture()
+  const donations = new ThemeDonations('non-donor')
+  const store = new PluginStore(folder, '0.4.0', fetch, donations)
+  const plugin = publish()
+  await store.change(plugin.id, 1)
+  const changed = vi.fn()
+  donations.onChange = changed
+  Object.assign(publish(plugin.id, 2), { donationOnly: true })
+  await store.catalog()
+  expect(changed).toHaveBeenCalledTimes(1)
+  await expect(store.pack(plugin.id)).rejects.toThrow(DONATION_THEME_ACCESS_DENIED)
+  await expect(store.change(plugin.id, 2)).rejects.toThrow(DONATION_THEME_ACCESS_DENIED)
+  const restored = new PluginStore(folder, '0.4.0', fetch, new ThemeDonations('non-donor'))
+  await expect(restored.script(plugin.id, 1)).rejects.toThrow(DONATION_THEME_ACCESS_DENIED)
 })

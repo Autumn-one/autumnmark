@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { mkdir, readFile, readdir, unlink } from 'node:fs/promises'
 import path from 'node:path'
 import writeFileAtomic from 'write-file-atomic'
@@ -7,6 +7,7 @@ import { bundledBases } from '@shared/localTheme'
 import { themeCatalogBase } from '@shared/themeCatalog'
 import { themeCssIssue } from '@shared/themeCss'
 import { pluginId, type InstalledPlugin, type PluginCatalog, type PluginEntry, type PluginFile, type PluginOptions } from '@shared/themePlugin'
+import { ThemeDonations } from '../preferences/themeDonations'
 import type { FeaturedPack } from '@shared/featuredPack'
 
 const MiB = 1024 * 1024
@@ -33,6 +34,7 @@ function verifyEntry(entry: PluginEntry) {
     positive(entry.revision, Number.MAX_SAFE_INTEGER) && positive(entry.api, 1000) &&
     /^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(entry.minAppVersion) && string(entry.name) && string(entry.author) &&
     typeof entry.dark === 'boolean' && color(entry.background) &&
+    (entry.donationOnly === undefined || typeof entry.donationOnly === 'boolean') &&
     (entry.keywords === undefined || string(entry.keywords, 1024)))
   verifyFile(entry.manifest, MiB)
   verifyFile(entry.preview, 2 * MiB)
@@ -137,10 +139,22 @@ export class PluginStore {
   private readonly ledger: string
   private readonly cache: string
 
-  constructor(private root: string, private version: string, private fetcher: FetchPlugin) {
+  constructor(
+    private root: string,
+    private version: string,
+    private fetcher: FetchPlugin,
+    private readonly donations = new ThemeDonations()
+  ) {
     this.blobs = path.join(root, 'files')
     this.ledger = path.join(root, 'installed.json')
     this.cache = path.join(root, 'catalog.json')
+    if (donations.enforcing) {
+      try {
+        if (statSync(this.cache).size <= MiB) donations.setPublished('plugin', this.parse(readFileSync(this.cache)))
+      } catch {
+        // The installed ledger remains authoritative if the catalog is absent or unreadable.
+      }
+    }
     let entries: PluginEntry[]
     try {
       entries = JSON.parse(readFileSync(this.ledger, 'utf8'))
@@ -158,6 +172,7 @@ export class PluginStore {
         // One damaged installation must not hide other themes at startup.
       }
     }
+    donations.setInstalled(this.list())
   }
 
   list(): InstalledPlugin[] {
@@ -207,7 +222,10 @@ export class PluginStore {
 
   catalog(): Promise<PluginCatalog> {
     if (!this.checking) {
-      this.checking = this.refresh().finally(() => { this.checking = undefined })
+      this.checking = this.refresh().then(result => {
+        if (result.status !== 'unavailable') this.donations.setPublished('plugin', result.plugins)
+        return result
+      }).finally(() => { this.checking = undefined })
     }
     return this.checking
   }
@@ -271,6 +289,7 @@ export class PluginStore {
       } else {
         guard?.()
         const entry = await this.current(id, revision)
+        this.donations.requirePlugin(entry)
         const previous = next.get(id)
         check(!previous || previous.entry.revision < revision)
         await mkdir(this.blobs, { recursive: true })
@@ -287,13 +306,15 @@ export class PluginStore {
         const results = await Promise.allSettled(Array.from({ length: 6 }, worker))
         check(results.every(r => r.status === 'fulfilled'))
         const latest = await this.current(id, revision)
+        this.donations.requirePlugin(latest)
         check(latest.manifest.sha256 === entry.manifest.sha256)
-        next.set(id, { entry, manifest })
+        next.set(id, { entry: latest, manifest })
       }
       guard?.()
       await writeFileAtomic(this.ledger, JSON.stringify([...next.values()].map(copy => copy.entry)))
       this.installed.clear()
       for (const [key, value] of next) this.installed.set(key, value)
+      this.donations.setInstalled(this.list())
     }).finally(async() => {
       const used = new Set<string>()
       for (const { entry, manifest } of this.installed.values()) {
@@ -316,12 +337,16 @@ export class PluginStore {
   }
 
   async sound(id: string, name: string) {
+    this.donations.requirePlugin({ id })
     const file = this.installed.get(id)?.manifest.files['themeAudio/sounds/' + name + '.ogg']
     check(pluginId(name) && file)
-    return this.uri(file)
+    const audio = await this.uri(file)
+    this.donations.requirePlugin({ id })
+    return audio
   }
 
   async pack(id: string): Promise<FeaturedPack> {
+    this.donations.requirePlugin({ id })
     const copy = this.installed.get(id)
     check(copy)
     const { files, styles } = copy.manifest
@@ -330,10 +355,12 @@ export class PluginStore {
       if (key === 'main.js' || key.endsWith('.ogg')) return
       media[key] = await this.uri(file)
     }))
+    this.donations.requirePlugin(copy.entry)
     return { revision: copy.entry.revision, css: styles.join('\n'), media }
   }
 
   async script(id: string, revision: number) {
+    this.donations.requirePlugin({ id })
     const copy = this.installed.get(id)
     check(copy && copy.entry.revision === revision)
     return (await this.bytes(copy.manifest.files['main.js'])).toString()

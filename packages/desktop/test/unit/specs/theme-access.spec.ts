@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { DONATION_THEME_ACCESS_DENIED, ThemeDonations } from '../../../src/main/preferences/themeDonations'
+import { isOnlineThemeAccessError } from '@shared/stargazer'
 import { ThemeAccess } from '../../../src/main/preferences/themeAccess'
 import { preferenceDefaults } from '../../../src/main/preferences/preferenceFile'
 import type { LocalTheme } from '@shared/localTheme'
@@ -33,5 +35,95 @@ describe('loss of Star access', () => {
     expect(access.prepare({ lightModeTheme: paper.id })).toBeNull()
     expect(access.prepare({ localThemes: [{ ...privateTheme, id: paper.id }] })).toBeNull()
     expect(access.prepare({ theme: privateTheme.id })).toEqual({ theme: privateTheme.id })
+  })
+})
+
+describe('per-theme donation rules', () => {
+  const plugins = new Map([['night-sky', true]])
+  const marked: LocalTheme = { ...paper, catalog: { id: 'test/paper', revision: 2, donationOnly: true } }
+  const rules = { builtin: ['airmail'], local: [privateTheme.id], plugin: ['night-sky'] }
+
+  it.each(['open', 'donor'] as const)('does not replace Star checks in %s mode', eligibility => {
+    const donations = new ThemeDonations(eligibility, rules)
+    const themes = [marked, privateTheme, hybrid]
+    const prefs = { ...preferenceDefaults(), localThemes: themes }
+    const withStar = new ThemeAccess(plugins, themes, donations, true)
+    const withoutStar = new ThemeAccess(plugins, themes, donations, false)
+    expect(withStar.visible(prefs).localThemes).toEqual(themes)
+    expect(withoutStar.visible(prefs).localThemes).toEqual([privateTheme])
+    expect(withoutStar.prepare({ theme: 'airmail' })).toEqual({ theme: 'airmail' })
+    expect(withoutStar.prepare({ theme: 'night-sky' })).toBeNull()
+    expect(withStar.prepare({ theme: marked.id })).toBeTruthy()
+  })
+
+  it('keeps builtin, custom, catalog and plugin identities distinct and follows dependencies', () => {
+    const donations = new ThemeDonations('non-donor', rules)
+    const other = { ...privateTheme, id: 'local:light:other' }
+    const themes = [marked, privateTheme, hybrid, other]
+    const withStar = new ThemeAccess(plugins, themes, donations, true)
+    expect(withStar.visible({ ...preferenceDefaults(), localThemes: themes }).localThemes).toEqual([other])
+    expect(withStar.prepare({ localThemes: [other] })?.localThemes).toEqual([other, marked, privateTheme, hybrid])
+    expect(withStar.prepare({ theme: 'night-sky' })).toBeNull()
+    expect(withStar.prepare({ theme: marked.id })).toBeNull()
+    expect(withStar.prepare({ theme: 'local:airmail:new' })).toBeNull()
+    expect(withStar.prepare({ localThemes: [{ ...other, experience: 'airmail' }] })).toBeNull()
+    expect(() => withStar.requireDonation('airmail')).toThrow(DONATION_THEME_ACCESS_DENIED)
+    expect(() => withStar.requireDonation(privateTheme.id)).toThrow(DONATION_THEME_ACCESS_DENIED)
+    expect(() => withStar.requireDonation(marked.id, { ...marked, catalog: undefined })).toThrow(DONATION_THEME_ACCESS_DENIED)
+    expect(() => withStar.requireDonation(other.id, { ...other, experience: 'night-sky' })).toThrow(DONATION_THEME_ACCESS_DENIED)
+    expect(() => donations.requireCatalog({ id: 'night-sky', base: 'light' })).not.toThrow()
+    expect(isOnlineThemeAccessError(new Error(DONATION_THEME_ACCESS_DENIED))).toBe(false)
+  })
+
+  it('resolves a catalog rule by publication ID across installations and revisions', () => {
+    const donations = new ThemeDonations('non-donor', { catalog: ['test/paper'] })
+    const next = { ...paper, id: 'local:light:replacement', catalog: { id: 'test/paper', revision: 9, donationOnly: false } }
+    expect(donations.blocksTheme(paper)).toBe(true)
+    expect(donations.blocksTheme(next)).toBe(true)
+    expect(donations.blocksTheme({ ...paper, catalog: { id: 'test/plain', revision: 2 } })).toBe(false)
+    expect(donations.blocksTheme({ ...next, catalog: undefined })).toBe(false)
+  })
+
+  it('keeps a light and dark fallback even when both preferred defaults are marked', () => {
+    const donations = new ThemeDonations('non-donor', { builtin: ['light', 'dark', 'pine-ink', 'violet-diary'] })
+    const restricted = new ThemeAccess(plugins, [], donations, true)
+    const prefs = preferenceDefaults(true)
+    const fallback = restricted.fallback(prefs)
+    expect(fallback).toEqual({ theme: 'dark', lightModeTheme: 'light', darkModeTheme: 'dark' })
+    expect(restricted.fallback({ ...prefs, ...fallback })).toEqual({})
+  })
+
+  it('only replaces the hidden previous copy when installing a matching newer free release', () => {
+    const other = { ...marked, id: 'local:light:other', catalog: { id: 'other', revision: 1, donationOnly: true } }
+    const policy = new ThemeAccess(plugins, [marked, other], new ThemeDonations('non-donor'), true)
+    const next = { id: 'test/paper', revision: 3, donationOnly: false }
+    const free = { ...paper, id: 'local:light:new', catalog: next }
+    const patch = { localThemes: [free], theme: free.id }
+    expect(policy.prepare(patch, next)?.localThemes).toEqual([free, other])
+    expect(policy.prepare({ localThemes: [] }, next)?.localThemes).toEqual([marked, other])
+    expect(policy.prepare({ localThemes: [privateTheme] })?.localThemes).toEqual([privateTheme, marked, other])
+  })
+
+  it.each(['open', 'donor'] as const)('remembers published flags without changing access in %s mode', eligibility => {
+    const donations = new ThemeDonations(eligibility)
+    const changed = vi.fn()
+    donations.onChange = changed
+    donations.setPublished('catalog', [{ id: 'paper', donationOnly: true }])
+    expect(donations.isDonationOnly('catalog', 'paper')).toBe(true)
+    expect(donations.blocked('catalog', 'paper')).toBe(false)
+    expect(donations.isDonationOnly('plugin', 'paper')).toBe(false)
+    donations.setPublished('catalog', [{ id: 'paper', donationOnly: false }])
+    expect(donations.isDonationOnly('catalog', 'paper')).toBe(false)
+    expect(changed).not.toHaveBeenCalled()
+  })
+
+  it('prevents catalog metadata stripping even while donation checks are open', () => {
+    const policy = new ThemeAccess(plugins, [marked], new ThemeDonations(), true)
+    const next = { id: 'test/paper', revision: 3, donationOnly: false }
+    expect(policy.prepare({ localThemes: [{ ...marked, catalog: undefined }] })).toBeNull()
+    expect(policy.prepare({ localThemes: [paper] })).toBeNull()
+    const update = { localThemes: [{ ...marked, catalog: next }] }
+    expect(policy.prepare(update)).toBeNull()
+    expect(policy.prepare(update, next)).toEqual(update)
   })
 })

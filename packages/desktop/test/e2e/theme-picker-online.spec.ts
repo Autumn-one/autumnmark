@@ -23,7 +23,7 @@ function releases(revision: number) {
       id, revision, api: 1, options: { samples }, styles: [`:root{--star:${revision}}`],
       files: { 'main.js': script, 'preview.png': preview }
     }))
-    return { id, revision, api: 1, minAppVersion, name, author: 'North', keywords: 'night sky',
+    return { id, revision, api: 1, minAppVersion, donationOnly: id === 'star-field', name, author: 'North', keywords: 'night sky',
       dark: true, background: '#0a1020', manifest, preview }
   }
   const paper = file('paper.theme.json', JSON.stringify({
@@ -34,7 +34,7 @@ function releases(revision: number) {
     plugin('star-field', 'Star Field'), plugin('blue-moon', 'Blue Moon'), plugin('next-season', 'Future', '99.0.0')
   ] })
   files['catalog.json'] = JSON.stringify({ version: 1, themes: [
-    { id: 'test/paper', name: 'Paper', author: 'South', revision, base: 'light', path: paper.path, sha256: paper.sha256 }
+    { id: 'test/paper', name: 'Paper', author: 'South', donationOnly: true, revision, base: 'light', path: paper.path, sha256: paper.sha256 }
   ] })
   return files
 }
@@ -172,7 +172,8 @@ test('online picker installs without switching and exposes both kinds of updates
     await picker.locator('.update-all').click()
     await expect(picker.locator('.update-all')).toHaveCount(0)
     await expect(picker.locator('.result')).toContainText('已完成 2 个')
-    expect((await prefs()).localThemes).toMatchObject([{ id: paperId, catalog: { revision: 2 } }])
+    expect((await prefs()).localThemes).toMatchObject([{ id: paperId, catalog: { revision: 2, donationOnly: true } }])
+    expect((await plugins()).find(item => item.id === 'star-field')?.donationOnly).toBe(true)
     expect((await plugins()).map(entry => entry.revision)).toEqual([2, 2])
     expect((await prefs()).theme).toBe('light')
     await paper.locator('.theme-option').click()

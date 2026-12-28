@@ -40,18 +40,21 @@ function page(script: string) {
 }
 
 export function registerThemePlugins(accessor: Accessor, access: StargazerService) {
+  const { donations } = accessor.preferences
   const store = new PluginStore(path.join(accessor.paths.userDataPath, 'theme-plugins'), MARKTEXT_VERSION,
-    (url, init) => net.fetch(url, init))
+    (url, init) => net.fetch(url, init), donations)
   const installedIds = () => new Map(store.list().map(plugin => [plugin.id, plugin.dark]))
   // Hide protected selections during asynchronous keychain restore without overwriting them.
-  accessor.preferences.setThemeAccess(installedIds(), true)
+  accessor.preferences.setThemeAccess(installedIds(), false, true)
   let allowed: boolean | undefined
   const tones = new Map<string, boolean>()
   const snapshot = (): PluginState => {
     const prefs = accessor.preferences.getAll()
     const darkBase = themeBaseId(prefs.darkModeTheme)
     const ids = new Set([themeBaseId(prefs.theme), themeBaseId(prefs.lightModeTheme), darkBase])
-    const installed = allowed ? store.list() : []
+    const installed = allowed
+      ? store.list().filter(item => !donations.blocked('plugin', item.id, item.donationOnly))
+      : []
     for (const item of installed) tones.set(item.id, item.dark)
     if (Array.isArray(prefs.localThemes)) {
       for (const local of prefs.localThemes) {
@@ -72,22 +75,27 @@ export function registerThemePlugins(accessor: Accessor, access: StargazerServic
       if (!win.webContents.isDestroyed()) win.webContents.send('mt::theme::plugins-changed', state)
     }
   }
+  const refreshAccess = (): void => {
+    if (allowed === undefined) return
+    const previous = state.installed
+    publish(snapshot())
+    accessor.preferences.setThemeAccess(installedIds(), allowed)
+    const visible = new Set(state.installed.map(plugin => plugin.id))
+    const revoked = previous.filter(plugin => !visible.has(plugin.id))
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (win.webContents.isDestroyed()) continue
+      for (const plugin of revoked) win.webContents.send('mt::theme::featured-updated', plugin.id, 0, true)
+    }
+  }
   const synchronize = (): void => {
     const enabled = access.canUseInstalled()
     if (enabled === allowed) return
     if (allowed === undefined && !enabled && access.getState().phase === 'checking') return
     allowed = enabled
-    const previous = state.installed
-    publish(snapshot())
-    accessor.preferences.setThemeAccess(enabled ? undefined : installedIds())
-    if (!enabled) {
-      for (const win of BrowserWindow.getAllWindows()) {
-        if (win.webContents.isDestroyed()) continue
-        for (const plugin of previous) win.webContents.send('mt::theme::featured-updated', plugin.id, 0, true)
-      }
-    }
+    refreshAccess()
   }
   access.onAccessChange(synchronize)
+  donations.onChange = refreshAccess
   void app.whenReady().then(async() => {
     await access.initialize()
     synchronize()
@@ -129,7 +137,7 @@ export function registerThemePlugins(accessor: Accessor, access: StargazerServic
     const guard = revision !== undefined ? await access.authorizeDownload() : undefined
     await store.change(id, revision, guard)
     guard?.()
-    publish(snapshot())
+    refreshAccess()
     updateWindows()
     for (const win of BrowserWindow.getAllWindows()) {
       if (win.webContents.isDestroyed()) continue
@@ -159,6 +167,7 @@ export function registerThemePlugins(accessor: Accessor, access: StargazerServic
           access.requireInstalled()
           const source = await store.script(match[1], Number(match[2]))
           access.requireInstalled()
+          donations.requirePlugin({ id: match[1] })
           return page(source)
         } catch {
           return new Response(null, { status: 410 })

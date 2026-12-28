@@ -11,6 +11,7 @@ const electron = vi.hoisted(() => ({
 vi.mock('electron', () => electron)
 vi.mock('electron-log', () => ({ default: { warn: vi.fn() } }))
 import Preference from '../../../src/main/preferences'
+import { ThemeDonations } from '../../../src/main/preferences/themeDonations'
 const profiles: string[] = []
 afterEach(() => {
   profiles.splice(0).forEach((path) => rmSync(path, { recursive: true, force: true }))
@@ -44,4 +45,29 @@ it('restricts the media destination to the settings main frame', () => {
   expect(preferences.getItem('imageRelativeDirectoryName')).toBe('assets')
   update({ sender, senderFrame: sender.mainFrame }, patch)
   expect(preferences.getAll()).toMatchObject(patch)
+})
+
+it('keeps donation rules in force through Star changes and preserves locked files', () => {
+  const path = mkdtempSync(join(tmpdir(), 'mt-theme-permissions-'))
+  profiles.push(path)
+  const theme = {
+    version: 1, id: 'local:light:paper', name: 'Paper', base: 'light', values: {},
+    catalog: { id: 'test/paper', revision: 1, donationOnly: true }
+  }
+  const free = { ...theme, id: 'local:light:free', catalog: { id: 'test/free', revision: 1 } }
+  writeFileSync(join(path, 'preferences.json'), JSON.stringify({ theme: theme.id, localThemes: [theme, free] }))
+  const donations = new ThemeDonations('non-donor', { builtin: ['airmail'] })
+  const preferences = new Preference({ preferencesPath: path }, undefined, donations)
+  expect(preferences.update({ theme: 'airmail' }).status).toBe('failed')
+  preferences.setThemeAccess(new Map(), true)
+  expect(preferences.getAll()).toMatchObject({ theme: 'pine-ink', localThemes: [free] })
+  expect(preferences.update({ theme: theme.id }).status).toBe('failed')
+  expect(preferences.update({ localThemes: [free], theme: free.id }).status).toBe('persisted')
+  preferences.setThemeAccess(new Map(), false)
+  expect(preferences.getAll()).toMatchObject({ theme: 'pine-ink', localThemes: [] })
+  preferences.setThemeAccess(new Map(), true)
+  expect(preferences.getAll().localThemes).toEqual([free])
+  const donor = new Preference({ preferencesPath: path }, undefined, new ThemeDonations('donor'))
+  donor.setThemeAccess(new Map(), true)
+  expect(donor.getAll().localThemes).toEqual([free, theme])
 })
